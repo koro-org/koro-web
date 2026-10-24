@@ -1,0 +1,108 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { SESSION_COOKIE } from '../session';
+import { ApiError } from './http';
+
+const incoming = vi.hoisted(() => ({ headers: new Headers() }));
+vi.mock('next/headers', () => ({ headers: async () => incoming.headers }));
+
+const { buildForwardHeaders, publicFetch, resolveApiUrl, serverFetch } = await import('./server');
+
+const BASE = 'http://koro-api.internal:8080';
+
+function okFetch(body: unknown = { ok: true }) {
+  return vi.fn<typeof fetch>(async () => Response.json(body));
+}
+
+beforeEach(() => {
+  incoming.headers = new Headers({
+    cookie: `theme=dark; ${SESSION_COOKIE}=tok_ABC-123_xyz; _umami=1`,
+    'accept-language': 'tr-TR,tr;q=0.9',
+    'user-agent': 'Vitest/5',
+    'x-forwarded-for': '203.0.113.7',
+    'x-request-id': 'req-1',
+    'x-nonce': 'must-not-leak',
+  });
+});
+
+describe('buildForwardHeaders', () => {
+  it('yalnız oturum cookie’sini iletir, diğer cookie’leri atar', () => {
+    const h = buildForwardHeaders(incoming.headers);
+    expect(h.get('cookie')).toBe(`${SESSION_COOKIE}=tok_ABC-123_xyz`);
+    expect(h.get('x-koro-client')).toBe('web');
+    expect(h.get('x-forwarded-for')).toBe('203.0.113.7');
+    expect(h.get('accept-language')).toBe('tr-TR,tr;q=0.9');
+    expect(h.get('x-request-id')).toBe('req-1');
+    expect(h.get('x-nonce')).toBeNull();
+  });
+
+  it('çağıranın verdiği Cookie/Authorization başlıklarını geçirmez', () => {
+    const h = buildForwardHeaders(new Headers(), { Cookie: 'x=1', Authorization: 'Bearer evil' });
+    expect(h.get('cookie')).toBeNull();
+    expect(h.get('authorization')).toBeNull();
+  });
+
+  it('oturum cookie’si yoksa Cookie başlığı yok', () => {
+    const h = buildForwardHeaders(new Headers({ cookie: 'theme=dark' }));
+    expect(h.get('cookie')).toBeNull();
+  });
+});
+
+describe('serverFetch', () => {
+  it('gelen isteğin oturum cookie’sini iç API adresine iletir ve önbelleğe almaz', async () => {
+    const fetchImpl = okFetch({ id: 'u1' });
+    const res = await serverFetch<{ data: { id: string }; status: number }>('/api/v1/me', {
+      baseUrl: BASE,
+      fetchImpl,
+    });
+    expect(res.data).toEqual({ id: 'u1' });
+    expect(res.status).toBe(200);
+
+    const [url, init] = fetchImpl.mock.calls[0]!;
+    expect(String(url)).toBe(`${BASE}/api/v1/me`);
+    const sent = new Headers(init?.headers);
+    expect(sent.get('cookie')).toBe(`${SESSION_COOKIE}=tok_ABC-123_xyz`);
+    expect(init?.cache).toBe('no-store');
+    expect(init?.redirect).toBe('manual');
+  });
+
+  it('problem+json yanıtını ApiError’a çevirir', async () => {
+    const fetchImpl = vi.fn<typeof fetch>(async () =>
+      Response.json(
+        { type: 'urn:koro:problem:unauthenticated', title: 'Unauthenticated', status: 401 },
+        { status: 401, headers: { 'Content-Type': 'application/problem+json' } },
+      ),
+    );
+    const err = (await serverFetch('/api/v1/me', { baseUrl: BASE, fetchImpl }).catch(
+      (e: unknown) => e,
+    )) as ApiError;
+    expect(err).toBeInstanceOf(ApiError);
+    expect(err.status).toBe(401);
+    expect(err.code).toBe('unauthenticated');
+  });
+});
+
+describe('publicFetch', () => {
+  it('cookie iletmez (public, "use cache" uyumlu)', async () => {
+    const fetchImpl = okFetch();
+    await publicFetch('/api/v1/clubs', { baseUrl: BASE, fetchImpl });
+    const [, init] = fetchImpl.mock.calls[0]!;
+    expect(new Headers(init?.headers).get('cookie')).toBeNull();
+    expect(init?.cache).toBeUndefined();
+  });
+});
+
+describe('resolveApiUrl', () => {
+  it.each(['//evil.example/api', 'http://evil.example/api', 'api/v1/me', '/\\evil.example'])(
+    '%s reddedilir',
+    (path) => {
+      expect(() => resolveApiUrl(path, BASE)).toThrow();
+    },
+  );
+
+  it('taban yol önekini korur', () => {
+    expect(resolveApiUrl('/api/v1/me?x=1', 'http://api:8080/').toString()).toBe(
+      'http://api:8080/api/v1/me?x=1',
+    );
+  });
+});

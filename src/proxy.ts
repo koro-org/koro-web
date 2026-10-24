@@ -1,0 +1,56 @@
+import createIntlMiddleware from 'next-intl/middleware';
+import { type NextRequest, NextResponse } from 'next/server';
+
+import { routing } from './i18n/routing';
+import { isProtectedPath, LOGIN_PATH } from './lib/routes';
+import { buildCsp, createNonce } from './lib/security/csp';
+import { readSessionCookie } from './lib/session';
+
+/**
+ * Next 16 proxy (eski middleware). Yalnızca:
+ * 1. dil (next-intl: öneksiz tr, `/en/...`),
+ * 2. **iyimser** oturum yönlendirmesi: korumalı gruplarda oturum cookie'si yoksa `/giris?next=…`
+ *    (cookie'nin geçerliliğini ve yetkiyi Go denetler; burada iş kuralı/yetki yok),
+ * 3. istek başına CSP nonce'u.
+ * Giriş sayfasından "cookie var → panele" yönlendirmesi bilerek yok: süresi dolmuş cookie döngü yaratır.
+ */
+const intl = createIntlMiddleware(routing);
+
+/** `/en/panel` → { prefix: '/en', path: '/panel' }; `/panel` → { prefix: '', path: '/panel' }. */
+export function splitLocale(pathname: string): { prefix: string; path: string } {
+  for (const locale of routing.locales) {
+    if (pathname === `/${locale}` || pathname.startsWith(`/${locale}/`)) {
+      const rest = pathname.slice(locale.length + 1) || '/';
+      return { prefix: locale === routing.defaultLocale ? '' : `/${locale}`, path: rest };
+    }
+  }
+  return { prefix: '', path: pathname };
+}
+
+export function proxy(request: NextRequest): NextResponse {
+  const { prefix, path } = splitLocale(request.nextUrl.pathname);
+
+  if (isProtectedPath(path) && !readSessionCookie(request.headers.get('cookie'))) {
+    const url = request.nextUrl.clone();
+    url.pathname = `${prefix}${LOGIN_PATH}`;
+    url.search = '';
+    url.searchParams.set('next', `${path}${request.nextUrl.search}`);
+    return NextResponse.redirect(url);
+  }
+
+  const nonce = createNonce();
+  const csp = buildCsp(nonce, { dev: process.env.NODE_ENV === 'development' });
+  // next-intl, gelen istek başlıklarını kopyalayıp Next'e iletir; nonce render'a böyle ulaşır.
+  request.headers.set('x-nonce', nonce);
+  request.headers.set('content-security-policy', csp);
+
+  const response = intl(request);
+  response.headers.set('Content-Security-Policy', csp);
+  return response;
+}
+
+export const config = {
+  // API (Go'ya Traefik yönlendirir; yerelde rewrite), Next iç dosyaları, metadata ve uzantılı statik dosyalar
+  // hariç her yol. Prefetch istekleri de geçer: next-intl'in dil yeniden yazması onlara da gerekir.
+  matcher: ['/((?!api|_next|_vercel|favicon.ico|robots.txt|sitemap.xml|.*\\..*).*)'],
+};

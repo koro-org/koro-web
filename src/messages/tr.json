@@ -1,0 +1,49 @@
+{
+  "common": {
+    "appName": "Koro",
+    "comingSoon": "Bu sayfa tasarım tamamlanınca burada olacak.",
+    "skipToContent": "İçeriğe geç"
+  },
+  "pages": {
+    "home": "Koro",
+    "clubs": "Kulüp",
+    "events": "Etkinlik",
+    "companies": "Şirket",
+    "login": "Giriş yap",
+    "register": "Kayıt ol",
+    "verify": "E-posta doğrulama",
+    "dashboard": "Panel",
+    "profile": "Profil",
+    "messages": "Mesajlar",
+    "announcements": "Duyurular",
+    "myEvents": "Etkinliklerim",
+    "notifications": "Bildirimler",
+    "clubPanel": "Kulüp paneli",
+    "companyPanel": "Şirket paneli",
+    "universityPanel": "Üniversite paneli",
+    "admin": "Yönetim",
+    "notFound": "Sayfa bulunamadı"
+  },
+  "errors": {
+    "generic": "Bir şeyler ters gitti. Lütfen tekrar deneyin.",
+    "network": "Sunucuya ulaşılamadı. Bağlantınızı kontrol edin.",
+    "bad_request": "İstek geçersiz.",
+    "conflict": "Bu işlem güncel durumla çakışıyor. Sayfayı yenileyip tekrar deneyin.",
+    "csrf_rejected": "Güvenlik denetimi başarısız oldu. Sayfayı yenileyip tekrar deneyin.",
+    "forbidden": "Bu işlem için yetkiniz yok.",
+    "gone": "Bu içerik artık mevcut değil.",
+    "internal_error": "Beklenmeyen bir hata oluştu. Lütfen daha sonra tekrar deneyin.",
+    "method_not_allowed": "Bu işlem desteklenmiyor.",
+    "not_acceptable": "İstenen biçim desteklenmiyor.",
+    "not_found": "Aradığınız içerik bulunamadı.",
+    "payload_too_large": "Gönderilen veri çok büyük.",
+    "precondition_failed": "İçerik siz düzenlerken değişti. Sayfayı yenileyip tekrar deneyin.",
+    "precondition_required": "İşlem için güncel sürüm bilgisi gerekli. Sayfayı yenileyin.",
+    "rate_limited": "Çok fazla deneme yaptınız. Biraz bekleyip tekrar deneyin.",
+    "request_timeout": "İstek zaman aşımına uğradı. Tekrar deneyin.",
+    "unauthenticated": "Oturumunuz kapanmış. Lütfen tekrar giriş yapın.",
+    "unavailable": "Hizmet şu anda kullanılamıyor. Biraz sonra tekrar deneyin.",
+    "unsupported_media_type": "Dosya ya da veri türü desteklenmiyor.",
+    "validation_failed": "Bazı alanlar hatalı. Lütfen kontrol edin."
+  }
+}
