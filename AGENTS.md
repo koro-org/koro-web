@@ -30,7 +30,8 @@ npm run api:sync -- <commit|tag>   # belirli sürüm
   - `src/lib/api/server.ts` (`server-only`): `serverFetch` (gelen isteğin oturum cookie'sini iletir, `no-store`) ve `publicFetch` (cookie'siz; "use cache" + `cacheTag` ile önbelleklenebilir). Yol için Orval'ın `get…Url()` yardımcıları, tip için üretilen yanıt tipleri.
   - `src/lib/api/client.ts`: tarayıcı, aynı origin `/api`; Orval TanStack Query hook'ları bunu kullanır. Hata = `ApiError` (RFC 9457).
 - **Hata metni:** `problemMessageKey()` (`src/lib/api/problems.ts`) → `errors.<code>` çevirisi, yoksa durum koduna göre genel mesaj. Kodlar `api/problems.json`'dan üretilir; olmayan kod uydurma.
-- **Önbellek:** `cacheComponents: true`. Kişisel veri asla "use cache"e girmez. Public içerik değişince Go `POST /api/revalidate` (HMAC imzalı, `src/lib/revalidate.ts`) çağırır.
+- **Önbellek:** `cacheComponents: true`. Kişisel veri asla "use cache"e girmez. Public içerik değişince Go `POST /api/revalidate` (HMAC imzalı, `src/lib/revalidate.ts`) çağırır. Etiketler yalnız `src/lib/cache-tags.ts`'ten (Go `internal/platform/webcache` ile birebir); etkinlik sayfası `eventPageTags` ile düzenleyen org etiketini de taşır.
+- **Dağıtım sözleşmesi (koro-infra):** `GET /healthz` (canlılık; proxy dışı), sırlar `*_FILE` ile (`src/lib/env.ts`, `src/instrumentation.ts`), SIGTERM'de boşaltma (`src/lib/shutdown.ts`). Ayrıntı README "Çalışma sözleşmesi"; değiştirirsen koro-infra stack'i ve `scripts/docker-smoke.sh` de değişir.
 - **CSP:** istek başına nonce (proxy), `unsafe-inline` yok, `frame-ancestors 'none'`. Bu yüzden HTML sayfaları dinamik render edilir; statik shell'e nonce'suz inline script ekleme.
 
 ## Klasör yapısı
@@ -43,11 +44,13 @@ src/
     (app)/             # panel, profil, mesajlar, duyurular, etkinliklerim, bildirimler (noindex, oturum)
     (org)/             # kulup, sirket, universite panelleri (noindex, oturum)
     (admin)/admin/     # yönetim (noindex, oturum)
-  app/sitemap.ts · app/robots.ts · app/api/revalidate/route.ts
+  app/sitemap.ts · app/robots.ts · app/api/revalidate/route.ts · app/healthz/route.ts
+  instrumentation.ts   # açılış: *_FILE sırları (Next'in okudukları) + kesintisiz kapanış
   proxy.ts             # yalnız dil + iyimser oturum yönlendirmesi + CSP nonce
   i18n/                # next-intl yönlendirme/istek yapılandırması; messages/{tr,en}.json
   lib/api/             # server.ts, client.ts, http.ts, problems.ts, generated/ (git'e girmez)
-  lib/                 # env.ts (sunucu env, zod), session.ts, routes.ts, revalidate.ts, security/csp.ts
+  lib/                 # env.ts (sunucu env, zod, *_FILE), session.ts, routes.ts, revalidate.ts, cache-tags.ts,
+                       # shutdown.ts, security/csp.ts
   features/<alan>/{components,hooks,actions}
   components/ui/       # tasarım sistemi bileşenleri (tasarım gelince)
 api/                   # backend sözleşmesi kopyası (openapi.yaml, problems.json, SOURCE) — elle düzenleme

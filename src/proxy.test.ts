@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server';
 import { describe, expect, it } from 'vitest';
 
 import { SESSION_COOKIE } from './lib/session';
-import { proxy, splitLocale } from './proxy';
+import { config, proxy, splitLocale } from './proxy';
 
 function get(path: string, cookie?: string) {
   return new NextRequest(new URL(path, 'https://koro.example'), {
@@ -47,4 +47,16 @@ describe('proxy', () => {
     const res = proxy(get('/kulupler/odtu-robotik'));
     expect(res.headers.get('location')).toBeNull();
   });
+});
+
+describe('config.matcher', () => {
+  // Next matcher'ı yolun tamamına uygular; aynı düzenli ifadeyi burada sınıyoruz.
+  const re = new RegExp(`^${config.matcher[0]}$`);
+  it.each(['/healthz', '/api/revalidate', '/api/v1/me', '/robots.txt', '/_next/static/x.js'])(
+    '%s proxy’ye girmez',
+    (path) => expect(re.test(path)).toBe(false),
+  );
+  it.each(['/', '/panel', '/en/kulupler/a', '/giris'])('%s proxy’den geçer', (path) =>
+    expect(re.test(path)).toBe(true),
+  );
 });

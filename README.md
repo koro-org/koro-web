@@ -35,15 +35,31 @@ Orval (`orval.config.ts`) üretir: TanStack Query hook'ları + istek fonksiyonla
 
 ## Mimari özet
 
-| Konu        | Karar                                                                                       |
-| ----------- | ------------------------------------------------------------------------------------------- |
-| Yönlendirme | Traefik: `/api/*` → Go, gerisi → Next (aynı origin, CORS yok)                               |
-| Oturum      | Go'nun `__Host-koro_session` HttpOnly cookie'si; Next yalnız iletir                         |
-| Yetki       | Her istekte Go'da; `proxy.ts` yalnız iyimser "giriş yapmamışsa yönlendir"                   |
-| Dil         | next-intl: tr (öneksiz, varsayılan) + en (`/en`)                                            |
-| Önbellek    | `cacheComponents`; public veri "use cache" + tag; Go → `POST /api/revalidate` (HMAC)        |
-| Güvenlik    | Nonce'lu CSP (unsafe-inline yok), HSTS, nosniff, frame-ancestors 'none', Permissions-Policy |
-| Dağıtım     | `Dockerfile` (standalone, tek container, yetkisiz kullanıcı); üretim: OPS-006               |
+| Konu        | Karar                                                                                          |
+| ----------- | ---------------------------------------------------------------------------------------------- |
+| Yönlendirme | Traefik: `/api/*` → Go, gerisi → Next (aynı origin, CORS yok)                                  |
+| Oturum      | Go'nun `__Host-koro_session` HttpOnly cookie'si; Next yalnız iletir                            |
+| Yetki       | Her istekte Go'da; `proxy.ts` yalnız iyimser "giriş yapmamışsa yönlendir"                      |
+| Dil         | next-intl: tr (öneksiz, varsayılan) + en (`/en`)                                               |
+| Önbellek    | `cacheComponents`; public veri "use cache" + tag; Go → `POST /api/revalidate` (HMAC)           |
+| Güvenlik    | Nonce'lu CSP (unsafe-inline yok), HSTS, nosniff, frame-ancestors 'none', Permissions-Policy    |
+| Dağıtım     | `Dockerfile` (standalone, tek container, yetkisiz kullanıcı); üretim: koro-infra (OPS-006/007) |
+
+### Çalışma sözleşmesi (koro-infra)
+
+- **Port** `PORT` (3000), **adres** `HOSTNAME=0.0.0.0` (imajda sabit).
+- **`GET /healthz`** → `200 {"status":"ok"}`: yalnız canlılık (Go'ya bakmaz); dil öneki/CSP proxy'si uygulanmaz.
+  Swarm healthcheck'i ve Traefik sağlık denetimi bunu kullanır.
+- **Sırlar `*_FILE` ile:** `KORO_REVALIDATE_SECRET_FILE` (`serverEnv()` okur, `process.env`'e yazılmaz) ve
+  `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY_FILE` (Next kendisi `process.env`'den okuduğu için `src/instrumentation.ts`
+  açılışta oraya koyar). `X` ile `X_FILE` birlikte verilemez; sondaki satır sonu kırpılır (Go ile aynı kural).
+- **Kesintisiz kapanış** (`src/lib/shutdown.ts`): SIGTERM → `/healthz` 503 → `KORO_SHUTDOWN_DELAY_SECONDS`
+  (üretimde varsayılan 15) boyunca istekler karşılanır (Traefik görevi dengeleyiciden çıkarsın) → Next yeni
+  bağlantı almaz, süren istekleri bitirir, 143 ile çıkar. Next'in sinyal işleyicisi devralınıp gecikmeli çağrılır
+  (`NEXT_MANUAL_SIG_HANDLE` kullanılmaz). Swarm `stop_grace_period` (koro-infra: 45 sn) gecikme + en uzun istekten
+  büyük olmalı.
+- **Akış (streaming) tamponlanmaz:** Traefik'te `buffering` ara katmanı yok; Next'in parçalı yanıtları anında iletilir.
+- CI imajı derler ve `scripts/docker-smoke.sh` ile bu sözleşmeyi sınar (gönderim yok).
 
 ### Yayın webhook'u (Go → Next)
 
@@ -52,8 +68,13 @@ Orval (`orval.config.ts`) üretir: TanStack Query hook'ları + istek fonksiyonla
 ```
 X-Koro-Timestamp: <unix saniye>              (±300 sn)
 X-Koro-Signature: sha256=<hex HMAC-SHA256(KORO_REVALIDATE_SECRET, "<timestamp>.<ham gövde>")>
-{"tags": ["club:<slug>", "event:<slug>", "sitemap"]}
+{"tags": ["club:<slug>", "company:<slug>", "event:<slug>", "sitemap"]}
 ```
+
+Gönderici Go `koro worker`'dır (koro-backend `internal/platform/webcache`, BE-106; `KORO_WEB_INTERNAL_URL`,
+`KORO_REVALIDATE_SECRET[_FILE]`, sır iki tarafta aynı). Etiket adları `src/lib/cache-tags.ts`'te ve Go'dakilerle
+birebirdir. Go org değişince yalnız `club:`/`company:<slug>` gönderir; bu yüzden etkinlik sayfası verisi
+`eventPageTags(slug, organizer)` ile düzenleyen org'un etiketini de taşır.
 
 ## Ajanlar
 

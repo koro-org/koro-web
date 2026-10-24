@@ -50,7 +50,8 @@ export function proxy(request: NextRequest): NextResponse {
 }
 
 export const config = {
-  // API (Go'ya Traefik yönlendirir; yerelde rewrite), Next iç dosyaları, metadata ve uzantılı statik dosyalar
-  // hariç her yol. Prefetch istekleri de geçer: next-intl'in dil yeniden yazması onlara da gerekir.
-  matcher: ['/((?!api|_next|_vercel|favicon.ico|robots.txt|sitemap.xml|.*\\..*).*)'],
+  // API (Go'ya Traefik yönlendirir; yerelde rewrite), sağlık ucu (`/healthz`, dil öneki almaz), Next iç
+  // dosyaları, metadata ve uzantılı statik dosyalar hariç her yol. Prefetch istekleri de geçer: next-intl'in dil
+  // yeniden yazması onlara da gerekir.
+  matcher: ['/((?!api|healthz|_next|_vercel|favicon.ico|robots.txt|sitemap.xml|.*\\..*).*)'],
 };

@@ -1,11 +1,17 @@
 import 'server-only';
 
+import { readFileSync } from 'node:fs';
+
 import { z } from 'zod';
 
 /**
  * Sunucu tarafı ortam değişkenleri. `NEXT_PUBLIC_*` önekli değişkenler build'e gömülür; **sır ve Go'nun iç
  * adresi asla bu önekle tanımlanmaz** (teknik rapor §4.3). Değerler ilk kullanımda doğrulanır (build sırasında
  * env olmayabilir). Açıklamalar: `.env.example`.
+ *
+ * Sırlar üretimde Swarm secret dosyasından gelir (koro-infra): `X_FILE=/run/secrets/x` verilirse dosyanın
+ * içeriği `X` olur (sondaki satır sonları kırpılır; `X` ile `X_FILE` birlikte verilemez). Go'daki
+ * `config.resolveFiles` ile aynı kural.
  */
 const isProduction = process.env.NODE_ENV === 'production';
 const httpUrl = z.url({ protocol: /^https?$/ });
@@ -18,7 +24,7 @@ const schema = z.object({
   KORO_API_INTERNAL_URL: urlWithDevDefault('http://localhost:8080'),
   /** Sitenin dışarıdan görünen adresi (sitemap, robots, mutlak bağlantılar). */
   KORO_PUBLIC_SITE_URL: urlWithDevDefault('http://localhost:3000'),
-  /** Go → Next yayın webhook'u (POST /api/revalidate) HMAC-SHA256 sırrı; en az 32 karakter. */
+  /** Go → Next yayın webhook'u (POST /api/revalidate) HMAC-SHA256 sırrı; en az 32 karakter. `_FILE` destekli. */
   KORO_REVALIDATE_SECRET: z.preprocess(
     (v) => (v === '' ? undefined : v),
     z.string().min(32).optional(),
@@ -32,14 +38,79 @@ const schema = z.object({
 
 export type ServerEnv = z.infer<typeof schema>;
 
+type Env = Record<string, string | undefined>;
+type ReadFile = (path: string) => string;
+
+const readUtf8: ReadFile = (path) => readFileSync(path, 'utf8');
+
+/** `serverEnv()`'in `_FILE` ile okuduğu sırlar (değerleri `process.env`'e yazılmaz). */
+export const FILE_SECRETS = ['KORO_REVALIDATE_SECRET'] as const;
+
+/**
+ * Next'in kendisinin `process.env`'den okuduğu sırlar: dosyadan okunup `process.env`'e konmak zorunda
+ * (`applyProcessSecretFiles`, sunucu açılışında `instrumentation.ts`).
+ */
+export const PROCESS_FILE_SECRETS = ['NEXT_SERVER_ACTIONS_ENCRYPTION_KEY'] as const;
+
+/** `X_FILE` → `X`. Hata mesajı yalnız değişken adını taşır (değer ve yol yok). */
+export function resolveSecretFiles(
+  env: Env,
+  keys: readonly string[],
+  readFile: ReadFile = readUtf8,
+): Env {
+  const out: Env = { ...env };
+  for (const key of keys) {
+    const path = env[`${key}_FILE`];
+    if (!path) continue;
+    if (env[key]) throw new Error(`env: ${key} ve ${key}_FILE birlikte verilemez`);
+    let content: string;
+    try {
+      content = readFile(path);
+    } catch {
+      throw new Error(`env: ${key}_FILE okunamadı`);
+    }
+    out[key] = content.replace(/[\r\n]+$/, '');
+  }
+  return out;
+}
+
 let cached: ServerEnv | undefined;
 
 export function serverEnv(): ServerEnv {
-  cached ??= schema.parse(process.env);
+  cached ??= schema.parse(resolveSecretFiles(process.env, FILE_SECRETS));
   return cached;
 }
 
 /** Yalnız testlerde: önbelleği sıfırlar. */
 export function resetServerEnvForTests() {
   cached = undefined;
+}
+
+/**
+ * `PROCESS_FILE_SECRETS` için `X_FILE` verilmişse içeriği `process.env.X`'e koyar. Next isteği işlemeden önce
+ * bir kez çağrılır (`instrumentation.ts` → `register`). Okunamayan dosya açılışı durdurur (Go gibi hızlı hata).
+ */
+export function applyProcessSecretFiles(readFile: ReadFile = readUtf8): void {
+  const resolved = resolveSecretFiles(process.env, PROCESS_FILE_SECRETS, readFile);
+  for (const key of PROCESS_FILE_SECRETS) {
+    const value = resolved[key];
+    if (value !== undefined) process.env[key] = value;
+  }
+}
+
+/** Varsayılan boşaltma gecikmesi: üretimde 15 sn (koro-infra stop_grace_period'u buna göre), aksi hâlde 0. */
+export const DEFAULT_SHUTDOWN_DELAY_SECONDS = isProduction ? 15 : 0;
+
+/**
+ * SIGTERM'den sonra `/healthz` 503 dönerken isteklere hizmetin sürdüğü saniye (`KORO_SHUTDOWN_DELAY_SECONDS`,
+ * 0–60). Diğer değişkenlerden bağımsız okunur: açılışta ve sinyal anında `serverEnv()`'in hatası buna yansımaz.
+ */
+export function shutdownDelaySeconds(env: Env = process.env): number {
+  const raw = env.KORO_SHUTDOWN_DELAY_SECONDS;
+  if (raw === undefined || raw === '') return DEFAULT_SHUTDOWN_DELAY_SECONDS;
+  const n = Number(raw);
+  if (!Number.isInteger(n) || n < 0 || n > 60) {
+    throw new Error('env: KORO_SHUTDOWN_DELAY_SECONDS 0 ile 60 arasında tam sayı olmalı');
+  }
+  return n;
 }
