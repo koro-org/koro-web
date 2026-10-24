@@ -1,0 +1,33 @@
+import type { NextConfig } from 'next';
+import createNextIntlPlugin from 'next-intl/plugin';
+
+import { securityHeaders } from './src/lib/security/csp';
+
+const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
+
+const devApiTarget = process.env.KORO_API_INTERNAL_URL ?? 'http://localhost:8080';
+
+const nextConfig: NextConfig = {
+  // Tek container, `node server.js` (Dockerfile). Dağıtım: OPS-006.
+  output: 'standalone',
+  // Teknik rapor §4.1: yeni projede baştan açık. Public veriler "use cache" + cacheTag ile önbelleklenir.
+  cacheComponents: true,
+  poweredByHeader: false,
+  reactStrictMode: true,
+  typedRoutes: false,
+  experimental: {
+    // Yerel Mac yük kuralı: `KORO_BUILD_CPUS=1 npm run build` ile tek işçi (CI'da boş → Next varsayılanı).
+    cpus: Number(process.env.KORO_BUILD_CPUS) || undefined,
+  },
+  async headers() {
+    return [{ source: '/:path*', headers: securityHeaders }];
+  },
+  // Üretimde `/api/*` → Go yönlendirmesini Traefik yapar (teknik rapor §2.2). Yerelde Traefik olmadığı için
+  // yalnız `next dev`'de Go'ya ters vekil; aynı origin korunur, cookie ve CSRF davranışı üretimle aynı kalır.
+  async rewrites() {
+    if (process.env.NODE_ENV !== 'development') return [];
+    return [{ source: '/api/v1/:path*', destination: `${devApiTarget}/api/v1/:path*` }];
+  },
+};
+
+export default withNextIntl(nextConfig);

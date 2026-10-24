@@ -1,0 +1,49 @@
+{
+  "common": {
+    "appName": "Koro",
+    "comingSoon": "This page will be here once the design is ready.",
+    "skipToContent": "Skip to content"
+  },
+  "pages": {
+    "home": "Koro",
+    "clubs": "Club",
+    "events": "Event",
+    "companies": "Company",
+    "login": "Sign in",
+    "register": "Sign up",
+    "verify": "Email verification",
+    "dashboard": "Dashboard",
+    "profile": "Profile",
+    "messages": "Messages",
+    "announcements": "Announcements",
+    "myEvents": "My events",
+    "notifications": "Notifications",
+    "clubPanel": "Club panel",
+    "companyPanel": "Company panel",
+    "universityPanel": "University panel",
+    "admin": "Administration",
+    "notFound": "Page not found"
+  },
+  "errors": {
+    "generic": "Something went wrong. Please try again.",
+    "network": "Could not reach the server. Check your connection.",
+    "bad_request": "The request is invalid.",
+    "conflict": "This action conflicts with the current state. Refresh and try again.",
+    "csrf_rejected": "Security check failed. Refresh the page and try again.",
+    "forbidden": "You are not allowed to do this.",
+    "gone": "This content is no longer available.",
+    "internal_error": "An unexpected error occurred. Please try again later.",
+    "method_not_allowed": "This action is not supported.",
+    "not_acceptable": "The requested format is not supported.",
+    "not_found": "We could not find what you are looking for.",
+    "payload_too_large": "The data you sent is too large.",
+    "precondition_failed": "The content changed while you were editing. Refresh and try again.",
+    "precondition_required": "An up-to-date version is required. Refresh the page.",
+    "rate_limited": "Too many attempts. Please wait a moment and try again.",
+    "request_timeout": "The request timed out. Try again.",
+    "unauthenticated": "Your session has ended. Please sign in again.",
+    "unavailable": "The service is unavailable right now. Try again shortly.",
+    "unsupported_media_type": "This file or data type is not supported.",
+    "validation_failed": "Some fields are invalid. Please check them."
+  }
+}

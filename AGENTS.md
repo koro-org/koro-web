@@ -1,0 +1,72 @@
+# Koro Web — Ajan Talimatları
+
+Koro'nun web uygulaması (Next.js App Router, TypeScript). **SSR + ince BFF**: sayfaları sunucuda hazırlar, Go API'yi iç ağdan çağırır. Kodun tamamını AI ajanları yazar; Yusuf (web + backend sahibi) yönetir. Bu dosya her oturumda okunur; kısa tutulur.
+
+## Durum
+
+İskelet kurulu (issue #1 / WEB-001): rota grupları (yer tutucu sayfalar), sunucu/tarayıcı API istemcisi, Orval, next-intl (tr + en), proxy (dil + iyimser oturum yönlendirmesi + CSP nonce), sitemap/robots, imzalı yayın webhook'u, güvenlik başlıkları, Dockerfile, CI. **Ekran tasarımı yok**; tasarım gelince eklenir (bileşen kütüphanesi: teknik rapor §4.1 → Tailwind 4 + shadcn/ui).
+
+## Komutlar
+
+```bash
+npm install            # bağımlılıklar + API istemcisini üretir (postinstall → api:gen)
+npm run dev            # geliştirme sunucusu (yalnız kullanıcı isterse; ajanlar arka planda bırakmaz)
+npm run check          # tip + lint + biçim + birim testleri (iş bitmeden geçmeli)
+npm run build          # üretim derlemesi (standalone)
+npm run api:sync       # backend sözleşmesini (koro-backend main) indir ve istemciyi yeniden üret
+npm run api:sync -- <commit|tag>   # belirli sürüm
+```
+
+**Mac yük kuralı (zorunlu, koro-files `CLAUDE.md`):** `npm install`, `npm run check`, `npm test`, `npm run build` yerelde yalnız `/Users/yusssss/Projects/koro-files/scripts/serial.sh <komut>` ile (ortak kilit, `nice -n 15`, yük < 8). Vitest tek işçiyle koşar (`vitest.config.ts`). Mümkünse CI'a güven.
+
+## Mimari (teknik rapor §2.2, §4; backend ADR-0001/0002/0005/0006)
+
+- **Aynı origin:** Traefik `site/api/*` → Go, gerisi → Next. CORS yok. Yerelde `next dev` `/api/v1/*`'ı `KORO_API_INTERNAL_URL`'e ters vekiller.
+- **Next'te iş mantığı ve veritabanı yok; gerçek yetki her istekte Go'da** (`authz.Can`). Next yetki kararı vermez, rol çözmez, oturum doğrulamaz.
+- **Oturum:** Go'nun verdiği `__Host-koro_session` (HttpOnly, opak). Next değeri okumaz/çözmez; yalnız
+  - `src/proxy.ts`: varlığına bakıp korumalı gruplarda `/giris?next=…`'e **iyimser** yönlendirme,
+  - `src/lib/api/server.ts`: Go'ya iletme.
+- **İki istemci:**
+  - `src/lib/api/server.ts` (`server-only`): `serverFetch` (gelen isteğin oturum cookie'sini iletir, `no-store`) ve `publicFetch` (cookie'siz; "use cache" + `cacheTag` ile önbelleklenebilir). Yol için Orval'ın `get…Url()` yardımcıları, tip için üretilen yanıt tipleri.
+  - `src/lib/api/client.ts`: tarayıcı, aynı origin `/api`; Orval TanStack Query hook'ları bunu kullanır. Hata = `ApiError` (RFC 9457).
+- **Hata metni:** `problemMessageKey()` (`src/lib/api/problems.ts`) → `errors.<code>` çevirisi, yoksa durum koduna göre genel mesaj. Kodlar `api/problems.json`'dan üretilir; olmayan kod uydurma.
+- **Önbellek:** `cacheComponents: true`. Kişisel veri asla "use cache"e girmez. Public içerik değişince Go `POST /api/revalidate` (HMAC imzalı, `src/lib/revalidate.ts`) çağırır.
+- **CSP:** istek başına nonce (proxy), `unsafe-inline` yok, `frame-ancestors 'none'`. Bu yüzden HTML sayfaları dinamik render edilir; statik shell'e nonce'suz inline script ekleme.
+
+## Klasör yapısı
+
+```
+src/
+  app/[locale]/
+    (public)/          # SEO'lu, kişisel veri yok: kulupler/[slug], etkinlikler/[slug], sirketler/[slug]
+    (auth)/            # giris, kayit, dogrula (noindex)
+    (app)/             # panel, profil, mesajlar, duyurular, etkinliklerim, bildirimler (noindex, oturum)
+    (org)/             # kulup, sirket, universite panelleri (noindex, oturum)
+    (admin)/admin/     # yönetim (noindex, oturum)
+  app/sitemap.ts · app/robots.ts · app/api/revalidate/route.ts
+  proxy.ts             # yalnız dil + iyimser oturum yönlendirmesi + CSP nonce
+  i18n/                # next-intl yönlendirme/istek yapılandırması; messages/{tr,en}.json
+  lib/api/             # server.ts, client.ts, http.ts, problems.ts, generated/ (git'e girmez)
+  lib/                 # env.ts (sunucu env, zod), session.ts, routes.ts, revalidate.ts, security/csp.ts
+  features/<alan>/{components,hooks,actions}
+  components/ui/       # tasarım sistemi bileşenleri (tasarım gelince)
+api/                   # backend sözleşmesi kopyası (openapi.yaml, problems.json, SOURCE) — elle düzenleme
+```
+
+## İlgili repolar (yalnız oku, asla yazma)
+
+- `koro-org/koro-backend` (public): Go API. Sözleşme `openapi/openapi.yaml` (OpenAPI 3.1), hata kataloğu `openapi/problems.json`.
+- `koro-org/koro-mobile`: aynı sözleşmeyi aynı düzenle (`api/SOURCE`, `scripts/api-sync.sh`, Orval) tüketir; desenler tutarlı kalsın.
+- `koro-org/koro-docs` (private): tasarım dokümanları, teknik rapor, ADR'ler. Terimler: `docs/CONTEXT.md`.
+- Backend'de eksik bir şey gerekiyorsa koda geçici çözüm yazma; issue/ticket notuna yaz, orkestratör iletir.
+
+## Bağlayıcı kurallar
+
+- **Sır yok.** `NEXT_PUBLIC_*` build'e gömülür: sır, iç adres, kişisel veri bu önekle tanımlanmaz. Env yalnız `src/lib/env.ts` (`serverEnv()`) üzerinden okunur (ESLint kuralı). Yeni değişken = `.env.example`'a açıklamalı satır.
+- **Yetki Go'da.** Next'te rol/izin hesaplama, kullanıcı verisi filtreleme, iş kuralı yazma. `GET /api/v1/me` capabilities yalnız menü ipucudur.
+- **Kişisel veri:** öğrenci profilleri ve oturumlu tüm gruplar `noindex`; OG görsellerinde kişisel veri yok; kişisel veri URL'ye (query string) konmaz; loglara PII yazılmaz.
+- **Üretilen kod elle düzenlenmez** (`src/lib/api/generated/`, `api/`). Sözleşme değişikliği = `npm run api:sync` + `api/SOURCE` commit'i.
+- **Metin yok.** Kullanıcıya görünen her metin `messages/tr.json` + `en.json` anahtarıdır (tr kaynak, anahtarlar test denetler). Yol adları Türkçe.
+- Bağlantılar `@/i18n/navigation`'dan (`Link`, `redirect`), `next/link` değil.
+- **Sürümler sabit** (`.npmrc` `save-exact`); yeni bağımlılık eklemeden önce sor, gerekçeyi karar kaydına yaz.
+- Commit: tek ticket = tek commit; mesaj `WEB-NNN: <Türkçe emir kipi özet>`, son satır `Co-Authored-By`. Push/PR/issue işlemini orkestratör yapar.

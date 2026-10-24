@@ -1,0 +1,12 @@
+node_modules
+.next
+coverage
+.git
+.github
+.env
+.env*.local
+src/lib/api/generated
+*.md
+!README.md
+Dockerfile
+.dockerignore

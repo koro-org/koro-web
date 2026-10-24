@@ -1,0 +1,29 @@
+# bağımlılıklar
+node_modules/
+
+# Next.js
+.next/
+out/
+next-env.d.ts
+
+# test / kapsama
+coverage/
+
+# üretilen API istemcisi (npm install sonrası `npm run api:gen`)
+src/lib/api/generated/
+
+# ortam dosyaları (yalnız .env.example repoda)
+.env
+.env*.local
+.env.development
+.env.production
+
+# typescript
+*.tsbuildinfo
+
+# debug
+npm-debug.log*
+
+# macOS
+.DS_Store
+*.pem

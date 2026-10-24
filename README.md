@@ -1,3 +1,60 @@
 # koro-web
 
 Koro web uygulaması — Next.js (App Router), SSR + ince BFF. Yetki, iş kuralları ve veri **Go API**'de (`koro-org/koro-backend`); bu uygulama sayfaları sunucuda hazırlar ve Go'yu iç ağdan, kullanıcının oturum cookie'sini ileterek çağırır. Mimari: koro-docs `docs/reports/teknik-rapor.txt` §2.2, §4; ADR-0001/0002/0005/0006.
+
+## Gereksinimler
+
+- Node.js 24 LTS (`.nvmrc`: 24.22.1), npm 11
+- Yerelde Go API (isteğe bağlı): `KORO_API_INTERNAL_URL` (varsayılan `http://localhost:8080`)
+
+## Geliştirme
+
+```bash
+cp .env.example .env.local   # değerleri açıklamalara göre doldur
+npm install                  # postinstall API istemcisini üretir (src/lib/api/generated, git'e girmez)
+npm run dev                  # http://localhost:3000 ; /api/v1/* → KORO_API_INTERNAL_URL
+npm run check                # typecheck + lint + prettier + vitest
+npm run build                # .next/standalone
+```
+
+Standalone sunucuyu elle çalıştırırken `HOSTNAME=0.0.0.0` kullan (Dockerfile'daki gibi): `127.0.0.1` ile next-intl'in dil rewrite'ı dış rewrite sayılıp 307 döngüsüne giriyor.
+
+## API sözleşmesi
+
+`api/openapi.yaml` ve `api/problems.json`, koro-backend'in `openapi/` klasörünün kopyasıdır; hangi commit'ten alındığı `api/SOURCE`'ta yazar. Güncellemek için:
+
+```bash
+npm run api:sync              # koro-backend main
+npm run api:sync -- <ref>     # dal, etiket ya da 40 karakterlik commit
+```
+
+Orval (`orval.config.ts`) üretir: TanStack Query hook'ları + istek fonksiyonları + URL yardımcıları (`endpoints/`), tipler (`model/`), Zod 4 şemaları (`zod/`); `scripts/gen-problem-codes.mjs` hata kodlarını (`problem-codes.ts`).
+
+- Tarayıcı (Client Component): üretilen hook'lar → `src/lib/api/client.ts` (aynı origin `/api`).
+- Sunucu (Server Component, Route Handler, Server Action): `serverFetch(getXxxUrl())` (oturum cookie'si iletilir, önbelleğe alınmaz) ya da public uçlar için `publicFetch` ("use cache" uyumlu).
+
+## Mimari özet
+
+| Konu        | Karar                                                                                       |
+| ----------- | ------------------------------------------------------------------------------------------- |
+| Yönlendirme | Traefik: `/api/*` → Go, gerisi → Next (aynı origin, CORS yok)                               |
+| Oturum      | Go'nun `__Host-koro_session` HttpOnly cookie'si; Next yalnız iletir                         |
+| Yetki       | Her istekte Go'da; `proxy.ts` yalnız iyimser "giriş yapmamışsa yönlendir"                   |
+| Dil         | next-intl: tr (öneksiz, varsayılan) + en (`/en`)                                            |
+| Önbellek    | `cacheComponents`; public veri "use cache" + tag; Go → `POST /api/revalidate` (HMAC)        |
+| Güvenlik    | Nonce'lu CSP (unsafe-inline yok), HSTS, nosniff, frame-ancestors 'none', Permissions-Policy |
+| Dağıtım     | `Dockerfile` (standalone, tek container, yetkisiz kullanıcı); üretim: OPS-006               |
+
+### Yayın webhook'u (Go → Next)
+
+`POST /api/revalidate` yalnız iç ağdan erişilir (Traefik `/api/*`'ı Go'ya gönderdiği için dışarıdan ulaşılmaz) ve yine de imzalıdır:
+
+```
+X-Koro-Timestamp: <unix saniye>              (±300 sn)
+X-Koro-Signature: sha256=<hex HMAC-SHA256(KORO_REVALIDATE_SECRET, "<timestamp>.<ham gövde>")>
+{"tags": ["club:<slug>", "event:<slug>", "sitemap"]}
+```
+
+## Ajanlar
+
+Kurallar: [`AGENTS.md`](AGENTS.md) (Claude Code `CLAUDE.md` üzerinden okur).
