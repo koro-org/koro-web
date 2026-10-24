@@ -10,8 +10,10 @@ import { z } from 'zod';
  *
  *   X-Koro-Timestamp: <unix saniye>
  *   X-Koro-Signature: sha256=<hex(HMAC-SHA256(KORO_REVALIDATE_SECRET, "<timestamp>.<ham gövde>"))>
- *   Gövde: {"tags": ["club:<slug>", "event:<slug>", "sitemap"]}
+ *   Gövde: {"tags": ["club:<slug>", "company:<slug>", "event:<slug>", "sitemap"]}
  *
+ * Etiket adları `src/lib/cache-tags.ts`'te (Go göndericisi: koro-backend `internal/platform/webcache`, BE-106;
+ * yalnız `koro worker` gönderir, sır `KORO_REVALIDATE_SECRET[_FILE]` iki tarafta aynı).
  * Zaman toleransı ±5 dk (yeniden oynatma penceresi). İmza sabit zamanlı karşılaştırılır.
  */
 export const SIGNATURE_HEADER = 'x-koro-signature';

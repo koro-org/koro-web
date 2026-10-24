@@ -3,7 +3,7 @@ import { initLocale } from '@/i18n/server';
 
 type Props = { params: Promise<{ locale: string; slug: string }> };
 
-/** Public, SEO'lu sayfa. Veri: cookie'siz `publicFetch` + "use cache" + cacheTag('club:<slug>'). */
+/** Public, SEO'lu sayfa. Veri: cookie'siz `publicFetch` + "use cache" + cacheTag(clubTag(slug)) (`@/lib/cache-tags`). */
 export default async function Page({ params }: Props) {
   await initLocale(params);
   const { slug } = await params;

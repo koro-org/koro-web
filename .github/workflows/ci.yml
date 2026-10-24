@@ -34,19 +34,19 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
 
-      - name: Next.js derleme önbelleği
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .next/cache
-          key: next-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ hashFiles('src/**', 'api/openapi.yaml') }}
-          restore-keys: next-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
-
       # postinstall: Orval ile API istemcisi api/openapi.yaml'dan üretilir (üretim kırılırsa CI kırılır).
       - run: npm ci --no-audit
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run format:check
       - run: npm test
-      - run: npm run build
+      # Üretim derlemesi imajın içinde (`next build` Dockerfile'da; ayrıca `npm run build` koşmaz, dakika sınırlı).
+      # İmaj gönderilmez (GHCR'a gönderim + imza ayrı iş: OPS-006 öneri 1).
+      - name: Docker imajı (push yok)
+        env:
+          DOCKER_BUILDKIT: '1'
+        run: docker build -t koro-web:ci-${{ github.sha }} .
+      - name: İmaj sözleşme denemesi (healthz, _FILE sır, kesintisiz kapanış)
+        run: bash scripts/docker-smoke.sh koro-web:ci-${{ github.sha }}
       - name: Bağımlılık açıkları (yüksek ve üstü)
         run: npm audit --omit=dev --audit-level=high

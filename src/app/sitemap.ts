@@ -6,7 +6,7 @@ import { serverEnv } from '@/lib/env';
 
 /**
  * Yalnız public sayfalar. Kulüp/etkinlik/şirket listeleri tasarımla birlikte cookie'siz `publicFetch` +
- * "use cache" + cacheTag('sitemap') ile eklenecek (Go yayın webhook'u tag'i geçersiz kılar).
+ * "use cache" + cacheTag(SITEMAP_TAG) (`@/lib/cache-tags`) ile eklenecek (Go yayın webhook'u tag'i geçersiz kılar).
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   await connection();

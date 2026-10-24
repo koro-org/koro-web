@@ -1,0 +1,122 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import {
+  applyProcessSecretFiles,
+  DEFAULT_SHUTDOWN_DELAY_SECONDS,
+  resetServerEnvForTests,
+  resolveSecretFiles,
+  serverEnv,
+  shutdownDelaySeconds,
+} from './env';
+
+const SECRET = 'file-secret-0123456789abcdefghijklmnop';
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  resetServerEnvForTests();
+});
+
+describe('resolveSecretFiles (X_FILE → X)', () => {
+  const read = (files: Record<string, string>) => (path: string) => {
+    const v = files[path];
+    if (v === undefined) throw new Error('ENOENT');
+    return v;
+  };
+
+  it('dosya içeriğini alır, sondaki satır sonlarını kırpar (Go resolveFiles gibi)', () => {
+    const out = resolveSecretFiles(
+      { KORO_REVALIDATE_SECRET_FILE: '/run/secrets/rv' },
+      ['KORO_REVALIDATE_SECRET'],
+      read({ '/run/secrets/rv': `${SECRET}\r\n` }),
+    );
+    expect(out.KORO_REVALIDATE_SECRET).toBe(SECRET);
+  });
+
+  it('_FILE yoksa değere dokunmaz', () => {
+    const out = resolveSecretFiles(
+      { KORO_REVALIDATE_SECRET: 'x' },
+      ['KORO_REVALIDATE_SECRET'],
+      read({}),
+    );
+    expect(out.KORO_REVALIDATE_SECRET).toBe('x');
+  });
+
+  it('ikisi birden verilirse hata (değer ve yol mesaja girmez)', () => {
+    const run = () =>
+      resolveSecretFiles(
+        { KORO_REVALIDATE_SECRET: 'gizli-deger', KORO_REVALIDATE_SECRET_FILE: '/run/secrets/rv' },
+        ['KORO_REVALIDATE_SECRET'],
+        read({ '/run/secrets/rv': SECRET }),
+      );
+    expect(run).toThrow('KORO_REVALIDATE_SECRET ve KORO_REVALIDATE_SECRET_FILE birlikte verilemez');
+    expect(run).not.toThrow(/gizli-deger|run\/secrets/);
+  });
+
+  it('okunamayan dosya hata verir, yolu sızdırmaz', () => {
+    const run = () =>
+      resolveSecretFiles(
+        { KORO_REVALIDATE_SECRET_FILE: '/run/secrets/yok' },
+        ['KORO_REVALIDATE_SECRET'],
+        read({}),
+      );
+    expect(run).toThrow('KORO_REVALIDATE_SECRET_FILE okunamadı');
+    expect(run).not.toThrow(/yok/);
+  });
+});
+
+describe('serverEnv', () => {
+  it('KORO_REVALIDATE_SECRET_FILE ile sırrı okur, process.env’e yazmaz', async () => {
+    const { mkdtempSync, writeFileSync, rmSync } = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const { join } = await import('node:path');
+    const dir = mkdtempSync(join(tmpdir(), 'koro-web-env-'));
+    try {
+      const file = join(dir, 'rv');
+      writeFileSync(file, `${SECRET}\n`);
+      vi.stubEnv('KORO_REVALIDATE_SECRET', '');
+      vi.stubEnv('KORO_REVALIDATE_SECRET_FILE', file);
+      resetServerEnvForTests();
+      expect(serverEnv().KORO_REVALIDATE_SECRET).toBe(SECRET);
+      expect(process.env.KORO_REVALIDATE_SECRET).toBe('');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('applyProcessSecretFiles', () => {
+  it('NEXT_SERVER_ACTIONS_ENCRYPTION_KEY_FILE → process.env (Next kendisi okur)', () => {
+    vi.stubEnv('NEXT_SERVER_ACTIONS_ENCRYPTION_KEY', '');
+    vi.stubEnv('NEXT_SERVER_ACTIONS_ENCRYPTION_KEY_FILE', '/run/secrets/sa');
+    applyProcessSecretFiles((p) => (p === '/run/secrets/sa' ? 'a2V5\n' : ''));
+    expect(process.env.NEXT_SERVER_ACTIONS_ENCRYPTION_KEY).toBe('a2V5');
+  });
+
+  it('_FILE yoksa hiçbir şey yapmaz', () => {
+    vi.stubEnv('NEXT_SERVER_ACTIONS_ENCRYPTION_KEY', 'mevcut');
+    vi.stubEnv('NEXT_SERVER_ACTIONS_ENCRYPTION_KEY_FILE', '');
+    applyProcessSecretFiles(() => {
+      throw new Error('okunmamalı');
+    });
+    expect(process.env.NEXT_SERVER_ACTIONS_ENCRYPTION_KEY).toBe('mevcut');
+  });
+});
+
+describe('shutdownDelaySeconds', () => {
+  it('boşsa varsayılan (testte 0)', () => {
+    expect(shutdownDelaySeconds({})).toBe(DEFAULT_SHUTDOWN_DELAY_SECONDS);
+    expect(DEFAULT_SHUTDOWN_DELAY_SECONDS).toBe(0);
+  });
+  it.each([
+    ['15', 15],
+    ['0', 0],
+    ['60', 60],
+  ])('%s → %d', (raw, n) =>
+    expect(shutdownDelaySeconds({ KORO_SHUTDOWN_DELAY_SECONDS: raw })).toBe(n),
+  );
+  it.each(['-1', '61', '1.5', 'on'])('%s reddedilir', (raw) =>
+    expect(() => shutdownDelaySeconds({ KORO_SHUTDOWN_DELAY_SECONDS: raw })).toThrow(
+      'KORO_SHUTDOWN_DELAY_SECONDS',
+    ),
+  );
+});
