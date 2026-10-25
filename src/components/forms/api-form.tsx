@@ -144,13 +144,16 @@ function ErrorSummary() {
 
   const formMessage =
     typeof errors.root?.server?.message === 'string' ? errors.root.server.message : undefined;
-  const labelled = Object.keys(labels).flatMap((name) => {
+  const names = Object.keys(labels);
+  const labelled = names.flatMap((name) => {
     const key = fieldErrorKey(errors, name);
     return key ? [{ name, key }] : [];
   });
-  // Görünmeyen alanların (ör. bağlantıdaki belirteç) hataları bağlantısız listelenir.
+  // Görünmeyen alanların (ör. bağlantıdaki belirteç) hataları bağlantısız listelenir. İç içe alanların kökü
+  // (`answers.tshirt` → `answers`) görünen alanların toplamıdır, ayrıca listelenmez.
   const unlabelled = Object.keys(errors)
     .filter((name) => name !== 'root' && !(name in labels))
+    .filter((name) => !names.some((label) => label.startsWith(`${name}.`)))
     .flatMap((name) => {
       const key = fieldErrorKey(errors, name);
       return key ? [key] : [];

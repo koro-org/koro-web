@@ -1,0 +1,65 @@
+// @vitest-environment jsdom
+import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+
+import {
+  getFollowOrgMockHandler,
+  getMuteOrgMockHandler,
+  getUnfollowOrgMockHandler,
+} from '@/lib/api/generated/endpoints/feed/feed.msw';
+import { getJoinClubMockHandler } from '@/lib/api/generated/endpoints/orgs/orgs.msw';
+import { problem, server } from '@/test/msw';
+import { renderWithProviders } from '@/test/render';
+
+import { OrgActionButtons } from './org-action-buttons';
+
+vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation-mock')).navigationMock);
+
+const ORG = '0192f0a4-1111-7000-8000-000000000001';
+
+describe('OrgActionButtons', () => {
+  it('takip et → takibi bırak; durum duyurulur, istekler idempotent uçlara', async () => {
+    const calls: string[] = [];
+    server.use(
+      getFollowOrgMockHandler(
+        ({ request }) => void calls.push(`${request.method} ${new URL(request.url).pathname}`),
+      ),
+      getUnfollowOrgMockHandler(
+        ({ request }) => void calls.push(`${request.method} ${new URL(request.url).pathname}`),
+      ),
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<OrgActionButtons orgId={ORG} joinable={false} />);
+    expect(screen.queryByRole('button', { name: 'Kulübe katıl' })).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Takip et' }));
+    expect(await screen.findByText('Takip ediyorsun.')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Takibi bırak' }));
+    expect(await screen.findByText('Takibi bıraktın.')).toBeTruthy();
+    expect(calls).toEqual([`PUT /api/v1/me/follows/${ORG}`, `DELETE /api/v1/me/follows/${ORG}`]);
+  });
+
+  it('kulübe katıl: onaylı kulüpte "onay bekliyor"; zaten üyeyse Go iletisi', async () => {
+    server.use(getJoinClubMockHandler({ membership_id: 'm1', status: 'pending' }));
+    const user = userEvent.setup();
+    renderWithProviders(<OrgActionButtons orgId={ORG} joinable />);
+    await user.click(screen.getByRole('button', { name: 'Kulübe katıl' }));
+    expect(await screen.findByText(/kulüp yönetimi onaylayınca üye olursun/)).toBeTruthy();
+  });
+
+  it('hata role=alert ile; düğme yerinde kalır', async () => {
+    server.use(
+      problem('post', `/api/v1/clubs/${ORG}/join-requests`, {
+        status: 409,
+        code: 'orgs.already_member',
+      }),
+      getMuteOrgMockHandler(),
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<OrgActionButtons orgId={ORG} joinable />);
+    await user.click(screen.getByRole('button', { name: 'Kulübe katıl' }));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/Zaten üyesin/);
+    expect(screen.getByRole('button', { name: 'Kulübe katıl' })).toBeTruthy();
+  });
+});

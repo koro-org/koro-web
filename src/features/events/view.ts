@@ -45,8 +45,17 @@ const organizerOf = (org: EventOrgDTO): EventOrganizer => ({
   slug: org.slug,
 });
 
+/** Önbelleğe giren görünüm: yalnız `public` etkinlik. */
 export function toEventView(dto: EventDTO): EventView | null {
-  if (dto.visibility !== 'public' || !isPublicStatus(dto.status)) return null;
+  return dto.visibility === 'public' ? toSignedInEventView(dto) : null;
+}
+
+/**
+ * Oturumlu okurun gördüğü etkinlik (`university`/`members` dahil; WEB-005). Aynı izin listesi; **önbelleğe girmez**
+ * (yalnız `serverFetch` yanıtından, istek başına). Taslak yine `null`.
+ */
+export function toSignedInEventView(dto: EventDTO): EventView | null {
+  if (!isPublicStatus(dto.status)) return null;
   return {
     eventId: dto.event_id,
     slug: dto.slug,
@@ -91,7 +100,12 @@ export type EventCardView = Pick<
 >;
 
 export function toEventCardView(dto: EventCardDTO): EventCardView | null {
-  if (dto.visibility !== 'public' || !isPublicStatus(dto.status)) return null;
+  return dto.visibility === 'public' ? toSignedInEventCardView(dto) : null;
+}
+
+/** Oturumlu listelerin kartı (ör. kulüplerimin etkinlikleri); önbelleğe girmez. */
+export function toSignedInEventCardView(dto: EventCardDTO): EventCardView | null {
+  if (!isPublicStatus(dto.status)) return null;
   return {
     eventId: dto.event_id,
     slug: dto.slug,
@@ -109,8 +123,13 @@ export function toEventCardView(dto: EventCardDTO): EventCardView | null {
   };
 }
 
-export const toEventCards = (items: EventCardDTO[]): EventCardView[] =>
-  items.map(toEventCardView).filter((e): e is EventCardView => e !== null);
+const cards =
+  (map: (dto: EventCardDTO) => EventCardView | null) =>
+  (items: EventCardDTO[]): EventCardView[] =>
+    items.map(map).filter((e): e is EventCardView => e !== null);
+
+export const toEventCards = cards(toEventCardView);
+export const toSignedInEventCards = cards(toSignedInEventCardView);
 
 /** Kayıt bağlantısı gösterilsin mi: yalnız yayımlı ve kayıt isteyen etkinlik (pencere/kontenjan kararı Go'da). */
 export function offersRegistration(event: EventView): boolean {

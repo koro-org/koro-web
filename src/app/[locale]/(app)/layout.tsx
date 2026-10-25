@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 
 import { SessionBar } from '@/features/auth/components/session-bar';
+import { AppNav } from '@/features/me/components/app-nav';
 import { initLocale, type LocaleParams } from '@/i18n/server';
 
 /**
@@ -15,6 +16,7 @@ export default async function Layout({ children, params }: LocaleParams & { chil
   return (
     <>
       <SessionBar />
+      <AppNav />
       {children}
     </>
   );

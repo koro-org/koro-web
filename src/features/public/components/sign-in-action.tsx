@@ -4,9 +4,8 @@ import { Link } from '@/i18n/navigation';
 import { LOGIN_PATH } from '@/lib/routes';
 
 /**
- * Oturum gerektiren eylemin (kayıt ol, katıl, takip et) yeri. Public sayfa oturumu bilmez ve önbellekli veriyle
- * render edilir; bu yüzden şimdilik girişe, dönüşte bu sayfaya götüren bağlantıdır. Eylemin kendisi (oturum
- * durumuna göre düğme + Go çağrısı) WEB-004'te bu bileşenin yerine gelir.
+ * Oturum gerektiren eylemin (kayıt ol, katıl, takip et) anonim hâli: girişe, dönüşte bu sayfaya götüren bağlantı.
+ * Oturum cookie'si varsa yerine eylemin kendisi çizilir (`RegistrationAction`, `OrgActions`; WEB-005).
  */
 export function signInHref(returnPath: string) {
   return { pathname: LOGIN_PATH, query: { next: returnPath } };

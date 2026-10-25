@@ -95,3 +95,17 @@ export async function serverFetch<T>(path: string, init: FetchOptions = {}): Pro
 export async function publicFetch<T>(path: string, init: FetchOptions = {}): Promise<T> {
   return send<T>(path, null, init, false);
 }
+
+/** Gelen istek başlıklarında oturum cookie'si var mı (saf; birim testli). */
+export function carriesSession(incoming: HeaderSource | null): boolean {
+  return Boolean(readSessionCookie(incoming?.get('cookie')));
+}
+
+/**
+ * **İyimser** oturum ipucu (proxy.ts ile aynı ilke): cookie var mı. Geçerliliğine Go karar verir; bu yalnız public
+ * sayfada "giriş bağlantısı mı, eylem düğmesi mi" seçimi içindir. İstek başlığı okuduğu için "use cache" içinde
+ * çağrılamaz (çağıran bileşen önbellek dışındaki `<Suspense>` deliğidir).
+ */
+export async function hasSessionCookie(): Promise<boolean> {
+  return carriesSession(await nextHeaders());
+}

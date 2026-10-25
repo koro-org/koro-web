@@ -4,6 +4,7 @@ import { getTranslations } from 'next-intl/server';
 import { EventDetails } from '@/features/events/components/event-details';
 import { requirePublicEvent } from '@/features/events/resolve';
 import { eventDescription } from '@/features/events/seo';
+import { RegistrationAction } from '@/features/registration/components/registration-action';
 import { eventPath, orgPath } from '@/features/public/paths';
 import { absoluteUrl, publicPageMetadata, siteUrl } from '@/features/public/seo';
 import { initLocale } from '@/i18n/server';
@@ -13,7 +14,8 @@ type Props = { params: Promise<{ locale: string; slug: string }> };
 
 /**
  * Public etkinlik sayfası. Veri cookie'siz ve önbellekli: `cacheTag(...eventPageTags(slug, düzenleyen))`;
- * düzenleyen org adı/doğrulaması değişince de yenilenir. Anonim okumada yalnız `public` etkinlik görünür.
+ * düzenleyen org adı/doğrulaması değişince de yenilenir. Anonim okumada yalnız `public` etkinlik görünür. Kayıt
+ * eylemi (`RegistrationAction`) önbellek dışı `<Suspense>` deliğidir: oturumlu veri önbelleğe karışmaz.
  */
 async function resolveEvent(params: Props['params']) {
   const locale = await initLocale(params);
@@ -39,11 +41,13 @@ export default async function Page({ params }: Props) {
   const { locale, event } = await resolveEvent(params);
   const base = siteUrl();
   const organizer = orgPath(event.organizer.kind, event.organizer.slug);
+  const path = eventPath(event.eventId, event.slug);
   return (
     <EventDetails
       event={event}
-      url={absoluteUrl(eventPath(event.eventId, event.slug), locale, base)}
+      url={absoluteUrl(path, locale, base)}
       organizerUrl={organizer ? absoluteUrl(organizer, locale, base) : undefined}
+      action={<RegistrationAction eventId={event.eventId} returnPath={path} />}
     />
   );
 }

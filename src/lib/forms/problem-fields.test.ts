@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { ApiError } from '@/lib/api/http';
 import tr from '@/messages/tr.json';
 
-import { fieldFromLocation, FormMessageError, problemOutcome } from './problem-fields';
+import { fieldForLocation, FormMessageError, problemOutcome } from './problem-fields';
 
 function keysOf(obj: object, prefix = ''): string[] {
   return Object.entries(obj).flatMap(([k, v]) =>
@@ -14,15 +14,19 @@ const keys = new Set(keysOf(tr));
 const has = (key: string) => keys.has(key);
 const fields = ['email', 'password', 'consents'];
 
-describe('fieldFromLocation', () => {
+describe('fieldForLocation', () => {
+  const known = [...fields, 'new_password', 'answers.tshirt', 'answers'];
   it.each([
     ['body.email', 'email'],
     ['body.consents[0].text_sha256', 'consents'],
     ['body.new_password', 'new_password'],
+    ['body.answers.tshirt', 'answers.tshirt'],
+    ['body.answers.other', 'answers'],
+    ['body.emailx', undefined],
     ['body', undefined],
     ['path.org_id', undefined],
     [undefined, undefined],
-  ])('%s → %s', (location, field) => expect(fieldFromLocation(location)).toBe(field));
+  ])('%s → %s', (location, field) => expect(fieldForLocation(location, known)).toBe(field));
 });
 
 describe('problemOutcome', () => {
@@ -60,6 +64,17 @@ describe('problemOutcome', () => {
         { field: 'email', messageKey: 'forms.errors.invalid' },
         { field: 'consents', messageKey: 'forms.errors.invalid' },
       ],
+    });
+  });
+
+  it('iç içe alan (dinamik form) kendi adına bağlanır', () => {
+    const e = new ApiError(422, {
+      code: 'validation_failed',
+      status: 422,
+      errors: [{ location: 'body.answers.tshirt', message: 'x' }],
+    });
+    expect(problemOutcome(e, ['answers.tshirt', 'answers.motivation'], has)).toEqual({
+      fieldIssues: [{ field: 'answers.tshirt', messageKey: 'forms.errors.invalid' }],
     });
   });
 

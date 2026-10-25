@@ -1,7 +1,34 @@
-import { Placeholder } from '@/components/placeholder';
-import { initLocale, type LocaleParams } from '@/i18n/server';
+import { getTranslations } from 'next-intl/server';
 
-export default async function Page({ params }: LocaleParams) {
-  await initLocale(params);
-  return <Placeholder page="messages" />;
+import { PAGE_SIZE, readMineList } from '@/features/me/list';
+import { appTitle } from '@/features/me/metadata';
+import { fetchMine } from '@/features/me/server/fetch';
+import { ContactRequestList } from '@/features/messages/components/contact-request-list';
+import { Pager } from '@/features/public/components/pager';
+import type { ListPageProps } from '@/features/public/list-page';
+import {
+  getListMyContactRequestsUrl,
+  type listMyContactRequestsResponse,
+} from '@/lib/api/generated/endpoints/messaging/messaging';
+import { MESSAGES_PATH } from '@/lib/routes';
+
+export const generateMetadata = appTitle('messages');
+
+/** Mesajlar: şirketlerden gelen iletişim talepleri (v1'de serbest mesajlaşma yok). */
+export default async function Page(props: ListPageProps) {
+  const { cursor } = await readMineList(props);
+  const [t, page] = await Promise.all([
+    getTranslations('messages'),
+    fetchMine<listMyContactRequestsResponse>(
+      getListMyContactRequestsUrl({ limit: PAGE_SIZE, cursor }),
+    ),
+  ]);
+  return (
+    <main id="main">
+      <h1>{t('title')}</h1>
+      <p>{t('intro')}</p>
+      {page.items.length > 0 ? <ContactRequestList items={page.items} /> : <p>{t('empty')}</p>}
+      <Pager path={MESSAGES_PATH} nextCursor={page.next_cursor} />
+    </main>
+  );
 }

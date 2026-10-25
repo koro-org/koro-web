@@ -145,7 +145,6 @@
     "website": "Website",
     "city": "City",
     "followers": "{count, plural, one {# follower} other {# followers}}",
-    "follow": "Follow",
     "details": "Details",
     "followersTitle": "Followers"
   },
@@ -180,7 +179,6 @@
     "unclaimed": "This club page has not been claimed by the club yet.",
     "founded": "Founded",
     "social": "Social media",
-    "join": "Join the club",
     "upcomingEvents": "Upcoming events",
     "noEvents": "No upcoming events.",
     "membership": "Members"
@@ -225,7 +223,8 @@
     "description": "Description",
     "cancelled": "This event has been cancelled.",
     "cancelReason": "Reason for cancellation",
-    "completed": "This event has ended."
+    "completed": "This event has ended.",
+    "onlineLink": "Online joining link"
   },
   "companies": {
     "listTitle": "Companies",
@@ -286,6 +285,338 @@
     "unauthenticated": "Your session has ended. Please sign in again.",
     "unavailable": "The service is unavailable right now. Try again shortly.",
     "unsupported_media_type": "This file or data type is not supported.",
-    "validation_failed": "Some fields are invalid. Please check them."
+    "validation_failed": "Some fields are invalid. Please check them.",
+    "events": {
+      "already_registered": "You are already registered for this event.",
+      "capacity_full": "The event is full.",
+      "form_version_stale": "The registration form has changed. Reload the page and fill in the form again.",
+      "invalid_state": "The registration or the event does not allow this now.",
+      "registration_closed": "Registration or cancellation for this event has closed."
+    },
+    "students": {
+      "verification_required": "This needs student verification. You can verify your student status in your profile.",
+      "minor_restricted": "This is not available to users under 18."
+    },
+    "orgs": {
+      "already_member": "You are already a member or your request is pending.",
+      "last_admin": "You cannot leave as the last admin; appoint another admin first.",
+      "member_state": "Your membership does not allow this now.",
+      "org_suspended": "This organisation is suspended.",
+      "invalid_state": "The organisation does not allow this now."
+    },
+    "directory": {
+      "claim_state": "Only a claim under review can be withdrawn."
+    },
+    "messaging": {
+      "invalid_state": "This request is no longer awaiting an answer."
+    },
+    "notify": {
+      "notification_not_found": "Notification not found."
+    },
+    "idempotency": {
+      "key_reused": "The request changed; reload the page and try again.",
+      "in_progress": "Your request is still being processed. Wait a moment and reload the page."
+    }
+  },
+  "appShell": {
+    "nav": {
+      "label": "Student area",
+      "myEvents": "My events",
+      "notifications": "Notifications",
+      "feed": "Announcements",
+      "follows": "Following",
+      "memberships": "My memberships",
+      "messages": "Messages"
+    },
+    "titles": {
+      "myEvents": "My events",
+      "clubEvents": "Events of my clubs",
+      "staffEvents": "Events I staff",
+      "registration": "My registration",
+      "ticket": "My ticket",
+      "notifications": "Notifications",
+      "feed": "Announcements",
+      "savedPosts": "Saved",
+      "follows": "Following",
+      "mutes": "Muted",
+      "memberships": "My memberships",
+      "clubClaims": "My club ownership claims",
+      "messages": "Messages",
+      "contactRequest": "Contact request"
+    },
+    "actions": {
+      "working": "Working…",
+      "confirm": "Yes: {action}",
+      "cancel": "Cancel",
+      "retry": "Try again"
+    },
+    "error": {
+      "title": "This page could not be loaded",
+      "body": "Something went wrong. You can try again in a moment.",
+      "retry": "Try again"
+    }
+  },
+  "myEvents": {
+    "title": "My events",
+    "nav": {
+      "label": "Event tabs",
+      "registrations": "My registrations",
+      "clubEvents": "Events of my clubs",
+      "staffEvents": "Events I staff"
+    },
+    "showUpcoming": "Upcoming events only",
+    "showAll": "All, including past events",
+    "empty": "You have no upcoming event registrations.",
+    "emptyAll": "You have not registered for an event yet.",
+    "statusLabel": "Status",
+    "statuses": {
+      "pending": "Awaiting approval",
+      "confirmed": "Confirmed",
+      "waitlisted": "On the waiting list",
+      "rejected": "Rejected",
+      "cancelled": "Cancelled",
+      "checked_in": "Attended",
+      "no_show": "Did not attend",
+      "expired": "Expired",
+      "withdrawn": "Withdrawn"
+    },
+    "waitlistPosition": "Your place: {position}",
+    "eventCancelled": "This event has been cancelled.",
+    "ticketLink": "Show ticket",
+    "eventLink": "Event page",
+    "statusTitle": "Registration status",
+    "waitlistTitle": "Waiting list",
+    "times": {
+      "createdAt": "Registered",
+      "confirmedAt": "Confirmed",
+      "waitlistedAt": "Put on the waiting list",
+      "cancelledAt": "Cancelled"
+    },
+    "answersTitle": "Your answers",
+    "sensitiveTitle": "Your special-category answers",
+    "consentsTitle": "Your permissions",
+    "yes": "Yes",
+    "no": "No",
+    "clubEventsTitle": "Events of my clubs",
+    "clubEventsEmpty": "The clubs you belong to or follow have no upcoming events.",
+    "staffEventsTitle": "Events I staff",
+    "staffEventsEmpty": "You do not staff the door of any upcoming event.",
+    "cancel": {
+      "title": "Cancel registration",
+      "intro": "If you cancel a confirmed registration, your ticket stops working and your seat goes to the first person on the waiting list. A pending or waitlisted registration is withdrawn.",
+      "reason": "Reason",
+      "reasonHint": "Optional; shared with the organiser.",
+      "submit": "Cancel registration",
+      "done": "Your registration has been cancelled."
+    },
+    "ticket": {
+      "title": "My ticket",
+      "back": "Back to registration",
+      "loading": "Loading the ticket…",
+      "manualCode": "Entry code",
+      "version": "Ticket version",
+      "issuedAt": "Issued",
+      "qrNote": "If the QR cannot be read at the door, tell the staff your entry code. The QR image is also in the ticket e-mail.",
+      "secretNote": "Your ticket is personal; do not share the code or the QR.",
+      "reissued": "A new ticket was issued; the old QR and code no longer work. The new ticket was also e-mailed to you.",
+      "resent": "The ticket was e-mailed to you again.",
+      "resend": "E-mail the ticket again",
+      "reissue": "Issue a new ticket",
+      "reissueConfirm": "Once a new ticket is issued, the old QR and entry code stop working. Continue?"
+    },
+    "staff": {
+      "doorAccess": "Your door access",
+      "doorAccesses": {
+        "scanner": "Scan tickets",
+        "manager": "Scan and manage attendance"
+      },
+      "checkin": "Check-in",
+      "checkinOn": "On",
+      "checkinOff": "Off"
+    }
+  },
+  "registration": {
+    "start": "Register",
+    "formTitle": "Registration form",
+    "loadingForm": "Loading the registration form…",
+    "blocked": "This event's registration form cannot be filled in on the web right now. Try the mobile app or contact the organiser.",
+    "noQuestions": "No extra information is needed for this event.",
+    "submit": "Complete registration",
+    "purpose": "Why we ask: {purpose}",
+    "readConsent": "Read the consent text",
+    "result": {
+      "confirmed": "Your registration is confirmed. You will find your ticket in My events.",
+      "waitlisted": "The event is full; you are on the waiting list.",
+      "pending": "Your registration was received and awaits the organiser's approval."
+    },
+    "waitlistPosition": "Your place: {position}",
+    "viewRegistration": "View your registration",
+    "alreadyRegistered": "You are registered for this event ({status})."
+  },
+  "notifications": {
+    "title": "Notifications",
+    "filterLabel": "Notification filter",
+    "all": "All",
+    "unreadOnly": "Unread",
+    "markAllRead": "Mark all as read",
+    "empty": "You have no notifications.",
+    "emptyUnread": "You have no unread notifications.",
+    "read": "Read",
+    "unread": "Unread",
+    "markRead": "Mark as read"
+  },
+  "feed": {
+    "title": "Announcements",
+    "nav": {
+      "label": "Announcement tabs",
+      "discover": "Discover",
+      "following": "Following",
+      "saved": "Saved"
+    },
+    "empty": "No announcements to show for now.",
+    "emptyFollowing": "The organisations you follow have no announcements.",
+    "savedTitle": "Saved",
+    "savedEmpty": "You have no saved announcements.",
+    "verified": "Verified",
+    "edited": "Edited",
+    "commercial": "Promotion",
+    "media": "Images",
+    "imageWithoutAlt": "Image without description",
+    "eventShare": "Event",
+    "opportunityType": "Opportunity type",
+    "workMode": "Work mode",
+    "city": "City",
+    "deadline": "Deadline",
+    "applyVia": "How to apply",
+    "applyExternal": "Go to the application page",
+    "applyContact": "The company reaches you with a contact request.",
+    "likes": "{count, plural, one {# like} other {# likes}}",
+    "like": "Like",
+    "unlike": "Remove like",
+    "liked": "Liked.",
+    "unliked": "Like removed.",
+    "save": "Save",
+    "unsave": "Remove from saved",
+    "saved": "Saved.",
+    "unsaved": "Removed from saved.",
+    "opportunityTypes": {
+      "internship": "Internship",
+      "job": "Job",
+      "part_time": "Part-time",
+      "project": "Project",
+      "volunteer": "Volunteering",
+      "talent_call": "Talent call"
+    },
+    "workModes": {
+      "onsite": "On site",
+      "hybrid": "Hybrid",
+      "remote": "Remote"
+    }
+  },
+  "follows": {
+    "title": "Following",
+    "nav": {
+      "label": "Following and membership tabs",
+      "follows": "Following",
+      "mutes": "Muted",
+      "memberships": "My memberships",
+      "clubClaims": "Club claims"
+    },
+    "verified": "Verified",
+    "sources": {
+      "manual": "You follow",
+      "auto_membership": "Came with your membership",
+      "auto_university": "Came with your university"
+    },
+    "notifyOn": "Notifications on",
+    "empty": "You do not follow any organisation.",
+    "mutesTitle": "Muted",
+    "mutesIntro": "Announcements of the organisations you mute do not appear in your feed; their pages stay readable.",
+    "mutesEmpty": "You have not muted any organisation.",
+    "membershipsTitle": "My memberships",
+    "membershipsEmpty": "You are not a member of any organisation.",
+    "roles": {
+      "member": "Member",
+      "club_admin": "Club admin",
+      "university_rep": "University representative",
+      "career_staff": "Career centre",
+      "company_owner": "Company owner",
+      "company_admin": "Company admin",
+      "recruiter": "Recruiter",
+      "staff": "Staff",
+      "ngo_admin": "NGO admin",
+      "ngo_member": "NGO member"
+    },
+    "membershipStatuses": {
+      "pending": "Awaiting approval",
+      "active": "Active",
+      "ended": "Ended"
+    },
+    "joinedAt": "Joined:",
+    "withdrawJoinConfirm": "Withdraw your request to join {name}?",
+    "leaveConfirm": "Are you sure you want to leave {name}?",
+    "clubClaimsTitle": "My club ownership claims",
+    "clubClaimsEmpty": "You have no club ownership claims.",
+    "claimStatus": "Status",
+    "claimStatuses": {
+      "pending": "Under review",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "withdrawn": "Withdrawn"
+    },
+    "claimRole": "Your role in the club",
+    "claimCreatedAt": "Submitted",
+    "claimDecidedAt": "Decided",
+    "withdrawClaimConfirm": "Withdraw your ownership claim for {name}?",
+    "actions": {
+      "join": "Join the club",
+      "joined": "You are now a member of this club.",
+      "joinPending": "Your request was sent; you become a member once the club approves it.",
+      "follow": "Follow",
+      "unfollow": "Unfollow",
+      "followed": "You follow this organisation.",
+      "unfollowed": "You unfollowed this organisation.",
+      "mute": "Mute",
+      "unmute": "Unmute",
+      "muted": "Muted; its announcements will not appear in your feed.",
+      "unmuted": "No longer muted.",
+      "withdrawJoin": "Withdraw request",
+      "leave": "Leave",
+      "withdrawClaim": "Withdraw claim"
+    }
+  },
+  "messages": {
+    "title": "Messages",
+    "intro": "Contact requests companies sent you. A request you do not answer closes when it expires.",
+    "empty": "You have no contact requests.",
+    "statuses": {
+      "pending": "Awaiting your answer",
+      "accepted": "You accepted",
+      "declined": "You declined",
+      "expired": "Expired",
+      "withdrawn": "Withdrawn by the company"
+    },
+    "statusLabel": "Status",
+    "receivedAt": "Received:",
+    "expiresAt": "Answer by:",
+    "respondedAt": "Answered",
+    "opportunity": "Related opportunity",
+    "message": "Message",
+    "back": "All requests",
+    "respond": {
+      "title": "Answer",
+      "acceptMeans": "If you accept, {company} can see your full profile and your current CV. You can take this access back later in your profile settings.",
+      "decision": "Your answer",
+      "accept": "Accept",
+      "decline": "Decline (no reason needed; the company is not given one)",
+      "shareContact": "Also share my e-mail address",
+      "shareContactHint": "Shared with {company} only; no other company sees it.",
+      "readConsent": "Read the consent text",
+      "noticeLoading": "Loading the consent text…",
+      "submit": "Send answer",
+      "acceptedDone": "You accepted the request.",
+      "declinedDone": "You declined the request.",
+      "noticeMissing": "The consent text could not be loaded. You can accept without sharing your e-mail, or reload the page and try again."
+    }
   }
 }

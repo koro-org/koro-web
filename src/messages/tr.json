@@ -145,7 +145,6 @@
     "website": "Web sitesi",
     "city": "Şehir",
     "followers": "{count, plural, other {# takipçi}}",
-    "follow": "Takip et",
     "details": "Bilgiler",
     "followersTitle": "Takipçiler"
   },
@@ -180,7 +179,6 @@
     "unclaimed": "Bu kulübün sayfası henüz kulüp yönetimi tarafından sahiplenilmedi.",
     "founded": "Kuruluş yılı",
     "social": "Sosyal medya",
-    "join": "Kulübe katıl",
     "upcomingEvents": "Yaklaşan etkinlikler",
     "noEvents": "Yaklaşan etkinlik yok.",
     "membership": "Üyeler"
@@ -225,7 +223,8 @@
     "description": "Açıklama",
     "cancelled": "Bu etkinlik iptal edildi.",
     "cancelReason": "İptal gerekçesi",
-    "completed": "Bu etkinlik sona erdi."
+    "completed": "Bu etkinlik sona erdi.",
+    "onlineLink": "Çevrim içi katılım bağlantısı"
   },
   "companies": {
     "listTitle": "Şirketler",
@@ -286,6 +285,338 @@
     "unauthenticated": "Oturumunuz kapanmış. Lütfen tekrar giriş yapın.",
     "unavailable": "Hizmet şu anda kullanılamıyor. Biraz sonra tekrar deneyin.",
     "unsupported_media_type": "Dosya ya da veri türü desteklenmiyor.",
-    "validation_failed": "Bazı alanlar hatalı. Lütfen kontrol edin."
+    "validation_failed": "Bazı alanlar hatalı. Lütfen kontrol edin.",
+    "events": {
+      "already_registered": "Bu etkinliğe zaten kaydın var.",
+      "capacity_full": "Etkinlik dolu.",
+      "form_version_stale": "Kayıt formu değişti. Sayfayı yenileyip formu yeniden doldur.",
+      "invalid_state": "Kayıt ya da etkinlik bu işleme uygun durumda değil.",
+      "registration_closed": "Bu etkinlik için kayıt ya da iptal süresi kapandı."
+    },
+    "students": {
+      "verification_required": "Bu işlem için öğrenci doğrulaması gerekiyor. Profilinden öğrenciliğini doğrulayabilirsin.",
+      "minor_restricted": "Bu işlem 18 yaşından küçükler için kullanılamıyor."
+    },
+    "orgs": {
+      "already_member": "Zaten üyesin ya da katılma isteğin bekliyor.",
+      "last_admin": "Son yönetici olduğun için ayrılamazsın; önce başka bir yönetici ata.",
+      "member_state": "Üyeliğin bu işleme uygun durumda değil.",
+      "org_suspended": "Bu organizasyon askıya alındı.",
+      "invalid_state": "Organizasyon bu işleme uygun durumda değil."
+    },
+    "directory": {
+      "claim_state": "Yalnız incelenmekte olan talep geri çekilebilir."
+    },
+    "messaging": {
+      "invalid_state": "Bu talep artık yanıt beklemiyor."
+    },
+    "notify": {
+      "notification_not_found": "Bildirim bulunamadı."
+    },
+    "idempotency": {
+      "key_reused": "İstek değişti; sayfayı yenileyip tekrar dene.",
+      "in_progress": "İsteğin hâlâ işleniyor. Biraz bekleyip sayfayı yenile."
+    }
+  },
+  "appShell": {
+    "nav": {
+      "label": "Öğrenci alanı",
+      "myEvents": "Etkinliklerim",
+      "notifications": "Bildirimler",
+      "feed": "Duyurular",
+      "follows": "Takip",
+      "memberships": "Üyeliklerim",
+      "messages": "Mesajlar"
+    },
+    "titles": {
+      "myEvents": "Etkinliklerim",
+      "clubEvents": "Kulüplerimin etkinlikleri",
+      "staffEvents": "Görevli olduğum etkinlikler",
+      "registration": "Kaydım",
+      "ticket": "Biletim",
+      "notifications": "Bildirimler",
+      "feed": "Duyurular",
+      "savedPosts": "Kaydedilenler",
+      "follows": "Takip ettiklerim",
+      "mutes": "Sessize alınanlar",
+      "memberships": "Üyeliklerim",
+      "clubClaims": "Kulüp sahiplik taleplerim",
+      "messages": "Mesajlar",
+      "contactRequest": "İletişim talebi"
+    },
+    "actions": {
+      "working": "İşleniyor…",
+      "confirm": "Evet: {action}",
+      "cancel": "Vazgeç",
+      "retry": "Tekrar dene"
+    },
+    "error": {
+      "title": "Bu sayfa yüklenemedi",
+      "body": "Bir sorun oluştu. Biraz sonra tekrar deneyebilirsin.",
+      "retry": "Tekrar dene"
+    }
+  },
+  "myEvents": {
+    "title": "Etkinliklerim",
+    "nav": {
+      "label": "Etkinlik sekmeleri",
+      "registrations": "Kayıtlarım",
+      "clubEvents": "Kulüplerimin etkinlikleri",
+      "staffEvents": "Görevli olduğum etkinlikler"
+    },
+    "showUpcoming": "Yalnız yaklaşan etkinlikler",
+    "showAll": "Geçmiş etkinlikler dahil tümü",
+    "empty": "Yaklaşan bir etkinlik kaydın yok.",
+    "emptyAll": "Henüz bir etkinliğe kaydolmadın.",
+    "statusLabel": "Durum",
+    "statuses": {
+      "pending": "Onay bekliyor",
+      "confirmed": "Onaylandı",
+      "waitlisted": "Bekleme listesinde",
+      "rejected": "Reddedildi",
+      "cancelled": "İptal edildi",
+      "checked_in": "Katıldı",
+      "no_show": "Katılmadı",
+      "expired": "Süresi doldu",
+      "withdrawn": "Geri çekildi"
+    },
+    "waitlistPosition": "Sıran: {position}",
+    "eventCancelled": "Bu etkinlik iptal edildi.",
+    "ticketLink": "Bileti göster",
+    "eventLink": "Etkinlik sayfası",
+    "statusTitle": "Kayıt durumu",
+    "waitlistTitle": "Bekleme listesi",
+    "times": {
+      "createdAt": "Kayıt tarihi",
+      "confirmedAt": "Onay tarihi",
+      "waitlistedAt": "Bekleme listesine alınma",
+      "cancelledAt": "İptal tarihi"
+    },
+    "answersTitle": "Yanıtların",
+    "sensitiveTitle": "Özel nitelikli yanıtların",
+    "consentsTitle": "İzinlerin",
+    "yes": "Evet",
+    "no": "Hayır",
+    "clubEventsTitle": "Kulüplerimin etkinlikleri",
+    "clubEventsEmpty": "Üyesi olduğun ya da takip ettiğin kulüplerin yaklaşan etkinliği yok.",
+    "staffEventsTitle": "Görevli olduğum etkinlikler",
+    "staffEventsEmpty": "Kapısında görevli olduğun yaklaşan bir etkinlik yok.",
+    "cancel": {
+      "title": "Kaydı iptal et",
+      "intro": "Onaylı kaydını iptal edersen biletin geçersiz olur ve yerin bekleme listesindeki ilk kişiye geçer. Onay bekleyen ya da bekleme listesindeki kaydın geri çekilir.",
+      "reason": "Gerekçe",
+      "reasonHint": "İsteğe bağlı; düzenleyiciyle paylaşılır.",
+      "submit": "Kaydı iptal et",
+      "done": "Kaydın iptal edildi."
+    },
+    "ticket": {
+      "title": "Biletim",
+      "back": "Kayda dön",
+      "loading": "Bilet yükleniyor…",
+      "manualCode": "Giriş kodu",
+      "version": "Bilet sürümü",
+      "issuedAt": "Oluşturulma",
+      "qrNote": "Kapıda QR okunamazsa görevliye giriş kodunu söyle. QR görüntüsü bilet e-postasında da var.",
+      "secretNote": "Bilet sana özeldir; kodu ve QR'ı kimseyle paylaşma.",
+      "reissued": "Yeni bilet üretildi; eski QR ve kod artık geçersiz. Yeni bilet e-posta adresine de gönderildi.",
+      "resent": "Bilet e-posta adresine yeniden gönderildi.",
+      "resend": "Bileti e-postayla yeniden gönder",
+      "reissue": "Yeni bilet üret",
+      "reissueConfirm": "Yeni bilet üretilince eski QR ve giriş kodu çalışmaz. Devam edilsin mi?"
+    },
+    "staff": {
+      "doorAccess": "Kapı yetkin",
+      "doorAccesses": {
+        "scanner": "Bilet okutma",
+        "manager": "Okutma ve yoklama yönetimi"
+      },
+      "checkin": "Giriş kontrolü",
+      "checkinOn": "Açık",
+      "checkinOff": "Kapalı"
+    }
+  },
+  "registration": {
+    "start": "Kayıt ol",
+    "formTitle": "Kayıt formu",
+    "loadingForm": "Kayıt formu yükleniyor…",
+    "blocked": "Bu etkinliğin kayıt formu şu anda web'de doldurulamıyor. Mobil uygulamayı dene ya da düzenleyiciyle iletişime geç.",
+    "noQuestions": "Bu etkinlik için ek bilgi istenmiyor.",
+    "submit": "Kaydı tamamla",
+    "purpose": "Neden soruyoruz: {purpose}",
+    "readConsent": "İzin metnini oku",
+    "result": {
+      "confirmed": "Kaydın onaylandı. Biletini Etkinliklerim'de bulabilirsin.",
+      "waitlisted": "Etkinlik dolu; bekleme listesine alındın.",
+      "pending": "Kaydın alındı; düzenleyicinin onayını bekliyor."
+    },
+    "waitlistPosition": "Sıran: {position}",
+    "viewRegistration": "Kaydını görüntüle",
+    "alreadyRegistered": "Bu etkinliğe kaydın var ({status})."
+  },
+  "notifications": {
+    "title": "Bildirimler",
+    "filterLabel": "Bildirim süzgeci",
+    "all": "Tümü",
+    "unreadOnly": "Okunmamışlar",
+    "markAllRead": "Tümünü okundu işaretle",
+    "empty": "Bildirimin yok.",
+    "emptyUnread": "Okunmamış bildirimin yok.",
+    "read": "Okundu",
+    "unread": "Okunmadı",
+    "markRead": "Okundu işaretle"
+  },
+  "feed": {
+    "title": "Duyurular",
+    "nav": {
+      "label": "Duyuru sekmeleri",
+      "discover": "Keşfet",
+      "following": "Takip ettiklerim",
+      "saved": "Kaydedilenler"
+    },
+    "empty": "Şimdilik gösterilecek duyuru yok.",
+    "emptyFollowing": "Takip ettiğin organizasyonların duyurusu yok.",
+    "savedTitle": "Kaydedilenler",
+    "savedEmpty": "Kaydettiğin duyuru yok.",
+    "verified": "Doğrulanmış",
+    "edited": "Düzenlendi",
+    "commercial": "Tanıtım",
+    "media": "Görseller",
+    "imageWithoutAlt": "Açıklamasız görsel",
+    "eventShare": "Etkinlik",
+    "opportunityType": "Fırsat türü",
+    "workMode": "Çalışma biçimi",
+    "city": "Şehir",
+    "deadline": "Son başvuru",
+    "applyVia": "Başvuru",
+    "applyExternal": "Başvuru sayfasına git",
+    "applyContact": "Şirket seninle iletişim talebiyle bağlantı kurar.",
+    "likes": "{count, plural, other {# beğeni}}",
+    "like": "Beğen",
+    "unlike": "Beğeniyi kaldır",
+    "liked": "Beğendin.",
+    "unliked": "Beğeni kaldırıldı.",
+    "save": "Kaydet",
+    "unsave": "Kayıtlılardan çıkar",
+    "saved": "Kaydedildi.",
+    "unsaved": "Kayıtlılardan çıkarıldı.",
+    "opportunityTypes": {
+      "internship": "Staj",
+      "job": "İş",
+      "part_time": "Yarı zamanlı",
+      "project": "Proje",
+      "volunteer": "Gönüllülük",
+      "talent_call": "Yetenek çağrısı"
+    },
+    "workModes": {
+      "onsite": "Yerinde",
+      "hybrid": "Hibrit",
+      "remote": "Uzaktan"
+    }
+  },
+  "follows": {
+    "title": "Takip ettiklerim",
+    "nav": {
+      "label": "Takip ve üyelik sekmeleri",
+      "follows": "Takip ettiklerim",
+      "mutes": "Sessize alınanlar",
+      "memberships": "Üyeliklerim",
+      "clubClaims": "Kulüp talepleri"
+    },
+    "verified": "Doğrulanmış",
+    "sources": {
+      "manual": "Takip ediyorsun",
+      "auto_membership": "Üyeliğinle birlikte geldi",
+      "auto_university": "Üniversitenle birlikte geldi"
+    },
+    "notifyOn": "Bildirim açık",
+    "empty": "Takip ettiğin bir organizasyon yok.",
+    "mutesTitle": "Sessize alınanlar",
+    "mutesIntro": "Sessize aldığın organizasyonların duyuruları akışında görünmez; sayfaları okunabilir kalır.",
+    "mutesEmpty": "Sessize aldığın bir organizasyon yok.",
+    "membershipsTitle": "Üyeliklerim",
+    "membershipsEmpty": "Bir organizasyona üyeliğin yok.",
+    "roles": {
+      "member": "Üye",
+      "club_admin": "Kulüp yöneticisi",
+      "university_rep": "Üniversite temsilcisi",
+      "career_staff": "Kariyer merkezi",
+      "company_owner": "Şirket sahibi",
+      "company_admin": "Şirket yöneticisi",
+      "recruiter": "İşe alım",
+      "staff": "Ekip",
+      "ngo_admin": "STK yöneticisi",
+      "ngo_member": "STK üyesi"
+    },
+    "membershipStatuses": {
+      "pending": "Onay bekliyor",
+      "active": "Etkin",
+      "ended": "Sona erdi"
+    },
+    "joinedAt": "Katılım:",
+    "withdrawJoinConfirm": "{name} kulübüne katılma isteğin geri çekilsin mi?",
+    "leaveConfirm": "{name} üyeliğinden ayrılmak istediğine emin misin?",
+    "clubClaimsTitle": "Kulüp sahiplik taleplerim",
+    "clubClaimsEmpty": "Kulüp sahiplik talebin yok.",
+    "claimStatus": "Durum",
+    "claimStatuses": {
+      "pending": "İnceleniyor",
+      "approved": "Onaylandı",
+      "rejected": "Reddedildi",
+      "withdrawn": "Geri çekildi"
+    },
+    "claimRole": "Kulüpteki görevin",
+    "claimCreatedAt": "Gönderilme",
+    "claimDecidedAt": "Karar",
+    "withdrawClaimConfirm": "{name} için sahiplik talebin geri çekilsin mi?",
+    "actions": {
+      "join": "Kulübe katıl",
+      "joined": "Artık bu kulübün üyesisin.",
+      "joinPending": "Katılma isteğin gönderildi; kulüp yönetimi onaylayınca üye olursun.",
+      "follow": "Takip et",
+      "unfollow": "Takibi bırak",
+      "followed": "Takip ediyorsun.",
+      "unfollowed": "Takibi bıraktın.",
+      "mute": "Sessize al",
+      "unmute": "Sesi aç",
+      "muted": "Sessize alındı; duyuruları akışında görünmeyecek.",
+      "unmuted": "Sessize alma kaldırıldı.",
+      "withdrawJoin": "İsteği geri çek",
+      "leave": "Üyelikten ayrıl",
+      "withdrawClaim": "Talebi geri çek"
+    }
+  },
+  "messages": {
+    "title": "Mesajlar",
+    "intro": "Şirketlerin sana gönderdiği iletişim talepleri. Yanıt vermediğin talep süresi dolunca kapanır.",
+    "empty": "Sana gelen bir iletişim talebi yok.",
+    "statuses": {
+      "pending": "Yanıt bekliyor",
+      "accepted": "Kabul ettin",
+      "declined": "Reddettin",
+      "expired": "Süresi doldu",
+      "withdrawn": "Şirket geri çekti"
+    },
+    "statusLabel": "Durum",
+    "receivedAt": "Geliş:",
+    "expiresAt": "Son yanıt:",
+    "respondedAt": "Yanıt tarihi",
+    "opportunity": "İlgili fırsat",
+    "message": "Mesaj",
+    "back": "Tüm talepler",
+    "respond": {
+      "title": "Yanıtla",
+      "acceptMeans": "Kabul edersen {company} profilinin tamamını ve güncel CV'ni görebilir. Bu erişimi sonradan profil ayarlarından geri alabilirsin.",
+      "decision": "Yanıtın",
+      "accept": "Kabul et",
+      "decline": "Reddet (gerekçe gerekmez, şirkete gerekçe gitmez)",
+      "shareContact": "E-posta adresimi de paylaş",
+      "shareContactHint": "Yalnız {company} ile paylaşılır; başka şirket görmez.",
+      "readConsent": "İzin metnini oku",
+      "noticeLoading": "İzin metni yükleniyor…",
+      "submit": "Yanıtı gönder",
+      "acceptedDone": "Talebi kabul ettin.",
+      "declinedDone": "Talebi reddettin.",
+      "noticeMissing": "İzin metni yüklenemedi. E-posta paylaşmadan kabul edebilir ya da sayfayı yenileyip tekrar deneyebilirsin."
+    }
   }
 }

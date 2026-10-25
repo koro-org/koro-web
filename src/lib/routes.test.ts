@@ -11,10 +11,17 @@ import {
 } from './routes';
 
 describe('isProtectedPath', () => {
-  it.each(['/panel', '/profil/duzenle', '/kulup', '/kulup/ayarlar', '/admin', '/universite'])(
-    '%s korumalı',
-    (p) => expect(isProtectedPath(p)).toBe(true),
-  );
+  it.each([
+    '/panel',
+    '/profil/duzenle',
+    '/kulup',
+    '/kulup/ayarlar',
+    '/admin',
+    '/universite',
+    '/takip/sessize-alinanlar',
+    '/uyeliklerim',
+    '/etkinliklerim/etkinlik/x',
+  ])('%s korumalı', (p) => expect(isProtectedPath(p)).toBe(true));
   it.each(['/', '/kulupler/odtu-robotik', '/etkinlikler/x', '/sirketler/y', '/giris', '/paneller'])(
     '%s public',
     (p) => expect(isProtectedPath(p)).toBe(false),

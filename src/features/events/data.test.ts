@@ -11,11 +11,16 @@ import { problem, server } from '@/test/msw';
 import { cacheCalls, digestOf, resetCacheCalls } from '@/test/next-cache';
 
 vi.mock('next/cache', async () => (await import('@/test/next-cache')).nextCacheMock);
+const incoming = vi.hoisted(() => ({ headers: new Headers() }));
+vi.mock('next/headers', () => ({ headers: async () => incoming.headers }));
 
 const { loadEvent, loadEventList, loadOrgEvents } = await import('./data');
 const { requirePublicEvent } = await import('./resolve');
 
-beforeEach(resetCacheCalls);
+beforeEach(() => {
+  resetCacheCalls();
+  incoming.headers = new Headers();
+});
 
 describe('loadEvent', () => {
   it('cookie’siz okur; etiketler etkinlik + düzenleyen org (eventPageTags)', async () => {
@@ -108,6 +113,15 @@ describe('requirePublicEvent', () => {
     expect(await digestOf(requirePublicEvent(`${EVENT_ID}-x`, 'tr'))).toBe(
       'NEXT_HTTP_ERROR_FALLBACK;404',
     );
+  });
+
+  it('anonim okumada görünmeyen etkinlik + oturum cookie’si: oturumlu görünüme geçici yönlendirme', async () => {
+    incoming.headers = new Headers({ cookie: '__Host-koro_session=tok' });
+    server.use(problem('get', `/api/v1/events/${EVENT_ID}`, { status: 404, code: 'not_found' }));
+    const digest = await digestOf(requirePublicEvent(`${EVENT_ID}-uye-toplantisi`, 'tr'));
+    expect(digest).toContain('NEXT_REDIRECT');
+    expect(digest).toContain(`/etkinliklerim/etkinlik/${EVENT_ID}-uye-toplantisi`);
+    expect(digest).toContain('307');
   });
 
   it('kanonik anahtar: görünüm döner', async () => {
