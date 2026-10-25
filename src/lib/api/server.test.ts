@@ -1,13 +1,22 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { resetServerEnvForTests } from '../env';
 import { SESSION_COOKIE } from '../session';
 import { ApiError } from './http';
 
 const incoming = vi.hoisted(() => ({ headers: new Headers() }));
 vi.mock('next/headers', () => ({ headers: async () => incoming.headers }));
 
-const { buildForwardHeaders, hasSessionCookie, publicFetch, resolveApiUrl, serverFetch } =
-  await import('./server');
+const {
+  buildForwardHeaders,
+  hasSessionCookie,
+  publicFetch,
+  resolveApiUrl,
+  serverFetch,
+  withWebKey,
+} = await import('./server');
+
+const WEB_KEY = 'web-key-0123456789abcdefghijklmnopqrstuv';
 
 const BASE = 'http://koro-api.internal:8080';
 
@@ -90,6 +99,90 @@ describe('publicFetch', () => {
     const [, init] = fetchImpl.mock.calls[0]!;
     expect(new Headers(init?.headers).get('cookie')).toBeNull();
     expect(init?.cache).toBeUndefined();
+  });
+});
+
+describe('X-Koro-Web-Key (BE-119)', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    resetServerEnvForTests();
+  });
+
+  function withKey() {
+    vi.stubEnv('KORO_API_WEB_KEY', WEB_KEY);
+    resetServerEnvForTests();
+  }
+
+  it('publicFetch GET/HEAD isteğine anahtarı ekler; cookie, Authorization, XFF yok', async () => {
+    withKey();
+    for (const method of [undefined, 'GET', 'HEAD']) {
+      const fetchImpl = okFetch();
+      await publicFetch('/api/v1/clubs', { baseUrl: BASE, fetchImpl, method });
+      const sent = new Headers(fetchImpl.mock.calls[0]![1]?.headers);
+      expect(sent.get('x-koro-web-key')).toBe(WEB_KEY);
+      for (const name of ['cookie', 'authorization', 'x-forwarded-for', 'x-real-ip', 'forwarded']) {
+        expect(sent.get(name)).toBeNull();
+      }
+    }
+  });
+
+  it('anahtar tanımsızsa başlık yok', async () => {
+    const fetchImpl = okFetch();
+    await publicFetch('/api/v1/clubs', { baseUrl: BASE, fetchImpl });
+    expect(new Headers(fetchImpl.mock.calls[0]![1]?.headers).has('x-koro-web-key')).toBe(false);
+  });
+
+  it('GET/HEAD dışı public istekte başlık yok', async () => {
+    withKey();
+    const fetchImpl = okFetch();
+    await publicFetch('/api/v1/clubs', { baseUrl: BASE, fetchImpl, method: 'POST' });
+    expect(new Headers(fetchImpl.mock.calls[0]![1]?.headers).has('x-koro-web-key')).toBe(false);
+  });
+
+  it('serverFetch (oturumlu) asla göndermez; çağıranın verdiği başlık da silinir', async () => {
+    withKey();
+    const fetchImpl = okFetch();
+    await serverFetch('/api/v1/me', {
+      baseUrl: BASE,
+      fetchImpl,
+      headers: { 'X-Koro-Web-Key': 'caller-supplied' },
+    });
+    const sent = new Headers(fetchImpl.mock.calls[0]![1]?.headers);
+    expect(sent.has('x-koro-web-key')).toBe(false);
+    expect(sent.get('cookie')).toBe(`${SESSION_COOKIE}=tok_ABC-123_xyz`);
+  });
+
+  it('withWebKey: kimlik ya da istemci IP’si taşıyan başlıklarda eklenmez', () => {
+    for (const name of ['cookie', 'authorization', 'x-forwarded-for', 'x-real-ip', 'forwarded']) {
+      const h = withWebKey(new Headers({ [name]: 'x' }), 'GET', WEB_KEY);
+      expect(h.has('x-koro-web-key')).toBe(false);
+    }
+    expect(withWebKey(new Headers(), 'get', WEB_KEY).get('x-koro-web-key')).toBe(WEB_KEY);
+    expect(withWebKey(new Headers(), 'GET', undefined).has('x-koro-web-key')).toBe(false);
+  });
+
+  it('anahtar hata iletisine ve ApiError’a girmez', async () => {
+    withKey();
+    const failing = vi.fn<typeof fetch>(async () => {
+      throw new TypeError('fetch failed');
+    });
+    const netErr = await publicFetch('/api/v1/clubs', { baseUrl: BASE, fetchImpl: failing }).catch(
+      (e: unknown) => e,
+    );
+    expect(String(netErr)).not.toContain(WEB_KEY);
+    const problemFetch = vi.fn<typeof fetch>(async () =>
+      Response.json(
+        { type: 'urn:koro:problem:rate_limited', title: 'Too Many Requests', status: 429 },
+        { status: 429, headers: { 'Content-Type': 'application/problem+json' } },
+      ),
+    );
+    const apiErr = (await publicFetch('/api/v1/clubs', {
+      baseUrl: BASE,
+      fetchImpl: problemFetch,
+    }).catch((e: unknown) => e)) as ApiError;
+    expect(apiErr).toBeInstanceOf(ApiError);
+    expect(JSON.stringify(apiErr)).not.toContain(WEB_KEY);
+    expect(apiErr.message).not.toContain(WEB_KEY);
   });
 });
 

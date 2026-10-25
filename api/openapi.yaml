@@ -18,6 +18,16 @@ components:
       required:
         - token
       type: object
+    AcceptTermsInputBody:
+      additionalProperties: false
+      properties:
+        notice_version_id:
+          description: The terms of use version shown and accepted
+          format: uuid
+          type: string
+      required:
+        - notice_version_id
+      type: object
     AcceptedInvitationDTO:
       additionalProperties: false
       properties:
@@ -2473,8 +2483,8 @@ components:
           maxLength: 1024
           type: string
         new_password:
-          maxLength: 1024
-          minLength: 1
+          maxLength: 128
+          minLength: 8
           type: string
         reauth:
           $ref: "#/components/schemas/ReauthDTO"
@@ -4276,11 +4286,11 @@ components:
           minLength: 1
           type: string
         org_id:
-          description: Owning organisation (required for org_logo, event_cover, post_media)
+          description: "Owning organisation (x-koro-upload-rules org_id: required, optional or none)"
           format: uuid
           type: string
         purpose:
-          description: What the file is for; decides the MIME/size allow-list and who may upload (03 k30)
+          description: What the file is for; decides the MIME/size allow-list and who may upload (03 k30; x-koro-upload-rules)
           enum:
             - avatar
             - cv
@@ -4298,7 +4308,7 @@ components:
             - delivery_evidence
           type: string
         size_bytes:
-          description: "Exact size in bytes (the purpose may allow less: avatar 5 MB)"
+          description: Exact size in bytes; the purpose may allow less (x-koro-upload-rules max_bytes)
           format: int64
           maximum: 10485760
           minimum: 1
@@ -4318,8 +4328,8 @@ components:
             - rejected
           type: string
         review_note:
-          description: At most 500 characters; shown to the student on a rejection
-          maxLength: 2000
+          description: Shown to the student on a rejection
+          maxLength: 500
           type: string
         university_id:
           description: Required to approve
@@ -5025,7 +5035,7 @@ components:
       additionalProperties: false
       properties:
         new_email:
-          maxLength: 320
+          maxLength: 254
           type: string
         reauth:
           $ref: "#/components/schemas/ReauthDTO"
@@ -5058,7 +5068,7 @@ components:
       additionalProperties: false
       properties:
         email:
-          maxLength: 320
+          maxLength: 254
           type: string
       required:
         - email
@@ -6234,9 +6244,9 @@ components:
       additionalProperties: false
       properties:
         reason:
-          description: 5-500 characters; audited
-          maxLength: 1000
-          minLength: 1
+          description: Audited
+          maxLength: 500
+          minLength: 5
           type: string
         reauth:
           $ref: "#/components/schemas/ReauthDTO"
@@ -7570,6 +7580,9 @@ components:
           type: string
         student:
           $ref: "#/components/schemas/StudentDTO"
+        terms:
+          $ref: "#/components/schemas/TermsDTO"
+          description: Terms of use acceptance (BE-118)
         user_id:
           format: uuid
           type: string
@@ -7586,6 +7599,7 @@ components:
         - memberships
         - platform_roles
         - capabilities
+        - terms
       type: object
     MediaBody:
       additionalProperties: false
@@ -8123,6 +8137,12 @@ components:
           type: string
         retired_at:
           format: date-time
+          type: string
+        scope_type:
+          description: "listCurrentNotices, consent_text only: none = granted once for the account (consents page); registration = granted per event registration with the event form, never from the consents page (a grant without scope_id is 422 consent.scope_required): show no grant button"
+          enum:
+            - none
+            - registration
           type: string
         status:
           description: Retired versions stay readable as proof
@@ -10418,9 +10438,9 @@ components:
       additionalProperties: false
       properties:
         reason:
-          description: 5-500 characters; audited
-          maxLength: 1000
-          minLength: 1
+          description: Audited
+          maxLength: 500
+          minLength: 5
           type: string
       required:
         - reason
@@ -10757,14 +10777,14 @@ components:
           maxItems: 10
           type: array
         email:
-          maxLength: 320
+          maxLength: 254
           type: string
         first_name:
-          maxLength: 200
+          maxLength: 100
           minLength: 1
           type: string
         last_name:
-          maxLength: 200
+          maxLength: 100
           minLength: 1
           type: string
         locale:
@@ -10773,9 +10793,9 @@ components:
             - en-US
           type: string
         password:
-          description: 15-128 characters; common passwords are refused
-          maxLength: 1024
-          minLength: 1
+          description: Common passwords are refused
+          maxLength: 128
+          minLength: 15
           type: string
         privacy_notice_version_id:
           description: The privacy notice shown on the page
@@ -10788,6 +10808,10 @@ components:
             - university
             - club
           type: string
+        terms_notice_version_id:
+          description: The terms of use accepted (mandatory box)
+          format: uuid
+          type: string
       required:
         - email
         - password
@@ -10796,6 +10820,7 @@ components:
         - signup_persona
         - locale
         - privacy_notice_version_id
+        - terms_notice_version_id
       type: object
     RegisterPushInputBody:
       additionalProperties: false
@@ -11246,8 +11271,8 @@ components:
       additionalProperties: false
       properties:
         new_password:
-          maxLength: 1024
-          minLength: 1
+          maxLength: 128
+          minLength: 8
           type: string
         token:
           maxLength: 128
@@ -11261,9 +11286,9 @@ components:
       additionalProperties: false
       properties:
         reason:
-          description: 5-500 characters; audited
-          maxLength: 1000
-          minLength: 1
+          description: Audited
+          maxLength: 500
+          minLength: 5
           type: string
         reauth:
           $ref: "#/components/schemas/ReauthDTO"
@@ -11406,9 +11431,9 @@ components:
       additionalProperties: false
       properties:
         reason:
-          description: 5-500 characters; audited
-          maxLength: 1000
-          minLength: 1
+          description: Audited
+          maxLength: 500
+          minLength: 5
           type: string
         reauth:
           $ref: "#/components/schemas/ReauthDTO"
@@ -11954,7 +11979,7 @@ components:
       properties:
         edu_email:
           description: A .edu.tr address of the caller's university
-          maxLength: 320
+          maxLength: 254
           type: string
       required:
         - edu_email
@@ -12417,11 +12442,15 @@ components:
           maximum: 5
           minimum: 1
           type: integer
+        name:
+          description: Catalog name of the skill (Turkish); empty when the catalog no longer lists it
+          type: string
         skill_id:
           format: uuid
           type: string
       required:
         - skill_id
+        - name
       type: object
     StudentSkillList:
       additionalProperties: false
@@ -13319,6 +13348,29 @@ components:
         - commercial_label
         - like_count
       type: object
+    TermsDTO:
+      additionalProperties: false
+      properties:
+        acceptance_required:
+          description: "true: the current terms of use are not accepted yet; show them (getNoticeVersion current_notice_version_id) and call acceptTerms"
+          type: boolean
+        accepted_at:
+          format: date-time
+          type: string
+        accepted_notice_version_id:
+          description: "The accepted version: the current one if accepted, else the newest accepted"
+          format: uuid
+          type: string
+        current_notice_version_id:
+          description: The terms of use in force for the caller's audience and locale; absent when none is published
+          format: uuid
+          type: string
+        current_version:
+          description: Version of the current terms (YYYY.MM.DD)
+          type: string
+      required:
+        - acceptance_required
+      type: object
     TicketDTO:
       additionalProperties: false
       properties:
@@ -13628,11 +13680,11 @@ components:
       additionalProperties: false
       properties:
         first_name:
-          maxLength: 200
+          maxLength: 100
           minLength: 1
           type: string
         last_name:
-          maxLength: 200
+          maxLength: 100
           minLength: 1
           type: string
         locale:
@@ -21599,7 +21651,7 @@ paths:
       x-koro-surface: public
   /api/v1/auth/register:
     post:
-      description: Always 202 for a valid request, whether the address is new or already registered (no account enumeration); a verification e-mail follows. birth_date is required for students (age gate). The privacy notice shown on the page is recorded as shown, never as consent; consents are optional, one per purpose.
+      description: Always 202 for a valid request, whether the address is new or already registered (no account enumeration); a verification e-mail follows. birth_date is required for students (age gate). The privacy notice shown on the page is recorded as shown, never as consent; terms_notice_version_id is the current terms of use the user accepted with the mandatory box (422 consent.terms_not_current otherwise); consents are optional, one per purpose.
       operationId: registerAccount
       parameters:
         - description: Client kind (consent channel); default web
@@ -23541,7 +23593,7 @@ paths:
       x-koro-surface: self
   /api/v1/files/uploads:
     post:
-      description: Checks the purpose's MIME/size allow-list and returns a presigned PUT URL (valid 10 minutes) for the object storage. Send exactly upload_headers with the PUT; the API never receives the file itself (04 §1.14).
+      description: Checks the purpose's MIME/size allow-list and returns a presigned PUT URL (valid 10 minutes) for the object storage. Send exactly upload_headers with the PUT; the API never receives the file itself (04 §1.14). The allow-list of every purpose (mime_types, max_bytes, whether org_id is required, optional or none) is the x-koro-upload-rules extension of this operation; clients may pre-check a file with it, the API checks every upload itself.
       operationId: createUpload
       parameters:
         - description: "Optional client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
@@ -23582,6 +23634,104 @@ paths:
       x-koro-idempotency: optional
       x-koro-rate-limit: upload
       x-koro-surface: self
+      x-koro-upload-rules:
+        avatar:
+          mime_types:
+            - image/jpeg
+            - image/png
+            - image/webp
+          max_bytes: 5242880
+          org_id: none
+        bank_account_evidence:
+          mime_types:
+            - application/pdf
+            - image/jpeg
+            - image/png
+          max_bytes: 10485760
+          org_id: optional
+        club_claim_evidence:
+          mime_types:
+            - application/pdf
+            - image/jpeg
+            - image/png
+          max_bytes: 10485760
+          org_id: none
+        cv:
+          mime_types:
+            - application/pdf
+          max_bytes: 10485760
+          org_id: none
+        delivery_evidence:
+          mime_types:
+            - application/pdf
+            - image/jpeg
+            - image/png
+            - image/webp
+          max_bytes: 10485760
+          org_id: required
+        edu_document:
+          mime_types:
+            - application/pdf
+            - image/jpeg
+            - image/png
+          max_bytes: 10485760
+          org_id: none
+        event_cover:
+          mime_types:
+            - image/jpeg
+            - image/png
+            - image/webp
+          max_bytes: 10485760
+          org_id: required
+        invoice_pdf:
+          mime_types:
+            - application/pdf
+            - image/jpeg
+            - image/png
+          max_bytes: 10485760
+          org_id: optional
+        org_logo:
+          mime_types:
+            - image/jpeg
+            - image/png
+            - image/webp
+          max_bytes: 10485760
+          org_id: required
+        party_document:
+          mime_types:
+            - application/pdf
+            - image/jpeg
+            - image/png
+          max_bytes: 10485760
+          org_id: optional
+        payout_receipt:
+          mime_types:
+            - application/pdf
+            - image/jpeg
+            - image/png
+          max_bytes: 10485760
+          org_id: none
+        post_media:
+          mime_types:
+            - image/jpeg
+            - image/png
+            - image/webp
+          max_bytes: 10485760
+          org_id: required
+        refund_receipt:
+          mime_types:
+            - application/pdf
+            - image/jpeg
+            - image/png
+          max_bytes: 10485760
+          org_id: none
+        transfer_receipt:
+          mime_types:
+            - application/pdf
+            - image/jpeg
+            - image/png
+          max_bytes: 10485760
+          org_id: none
   /api/v1/files/{file_id}:
     delete:
       description: Deletes a file the caller uploaded and no record uses yet; an attached file is deleted where it is used (409).
@@ -24516,7 +24666,7 @@ paths:
       x-koro-surface: self
   /api/v1/me/cvs:
     get:
-      description: At most 3, oldest first. The current CV is the one a company with level 3 access may download.
+      description: "At most 3, oldest first. The current CV is the one a company with level 3 access may download. Without an active student verification (never verified, or lapsed): 403 students.verification_required, also for CVs stored while verified; they stay stored and are part of the KVKK data export (createMyDataRequest)."
       operationId: listMyCvs
       responses:
         "200":
@@ -24541,7 +24691,7 @@ paths:
       x-koro-rate-limit: read_default
       x-koro-surface: self
     post:
-      description: "file_id is a cv upload of yours (createUpload purpose cv: PDF only, 10 MB; the file is virus scanned and its metadata removed before it is served). At most 3 CVs: a fourth is 409 students.cv_limit. The first CV is current; make_current moves the mark to the new one."
+      description: "file_id is a cv upload of yours (createUpload purpose cv; its types and size are createUpload's x-koro-upload-rules; the file is virus scanned and its metadata removed before it is served). At most 3 CVs: a fourth is 409 students.cv_limit. The first CV is current; make_current moves the mark to the new one."
       operationId: createMyCv
       parameters:
         - description: "Optional client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
@@ -25712,7 +25862,7 @@ paths:
       x-koro-surface: self
   /api/v1/me/privacy:
     get:
-      description: Everything is off until the student turns it on; the activity ranking choice starts at default.
+      description: "Everything is off until the student turns it on; the activity ranking choice starts at default. Without an active student verification (never verified, or lapsed): 403 students.verification_required; the stored settings are kept, but no company search or level 3 view shows the account meanwhile."
       operationId: getMyPrivacy
       responses:
         "200":
@@ -26568,6 +26718,49 @@ paths:
       tags:
         - students
       x-koro-action: students.profile_section.manage
+      x-koro-rate-limit: write_default
+      x-koro-surface: self
+  /api/v1/me/terms-acceptances:
+    post:
+      description: When getMe answers terms.acceptance_required (a new version was published), the client shows the current terms and sends their notice_version_id here. Anything but the current terms of use of the caller's audience is 422 consent.terms_not_current. Accepting a version again changes nothing (same answer, so a retry is safe).
+      operationId: acceptTerms
+      parameters:
+        - description: Client kind (acceptance channel); default web
+          in: header
+          name: X-Koro-Client
+          schema:
+            description: Client kind (acceptance channel); default web
+            enum:
+              - web
+              - mobile
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AcceptTermsInputBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TermsDTO"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Error
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      summary: Accept the current terms of use
+      tags:
+        - identity
+      x-koro-action: identity.account.update_own
+      x-koro-idempotency: optional
       x-koro-rate-limit: write_default
       x-koro-surface: self
   /api/v1/notices/current:

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { collectableConsents, consentProof } from '@/features/consent/notices';
+import { TERMS_REQUIRED_KEY, termsAcceptedField } from '@/features/consent/terms';
 import type { Locale } from '@/i18n/routing';
 import { apiLocale } from '@/i18n/api-locale';
 import type { NoticeDTO, RegisterInputBody } from '@/lib/api/generated/model';
@@ -10,7 +11,8 @@ import { blankAsUndefined, filled } from '@/lib/forms/schema';
 
 /**
  * Kayıt formu: alan kuralları `RegisterAccountBody`'den (Orval). Görünmeyen alanlar (dil, gösterilen aydınlatma
- * metni, rıza kanıtları) gönderimde eklenir. `consents`: amaç kodu → işaretli mi (kutular varsayılan boş).
+ * metni, kabul edilen kullanım koşulu sürümü, rıza kanıtları) gönderimde eklenir. `consents`: amaç kodu → işaretli mi
+ * (kutular varsayılan boş). `terms_accepted`: zorunlu kullanım koşulları kutusu (Q-17, BE-118).
  */
 export const registerFormSchema = z.object({
   signup_persona: RegisterAccountBody.shape.signup_persona,
@@ -19,6 +21,7 @@ export const registerFormSchema = z.object({
   email: filled(RegisterAccountBody.shape.email),
   password: RegisterAccountBody.shape.password,
   birth_date: blankAsUndefined(RegisterAccountBody.shape.birth_date),
+  terms_accepted: termsAcceptedField,
   consents: z.record(z.string(), z.boolean()),
 });
 
@@ -38,16 +41,19 @@ export function registrationNotices(notices: readonly NoticeDTO[]) {
 }
 
 /**
- * Form değerleri + gösterilen metinler → `registerAccount` gövdesi. Aydınlatma metni gösterilmeden kayıt olmaz
- * (Go da reddeder: `identity.privacy_notice_invalid`). Rıza kanıtı, kullanıcının gördüğü metnin sürümü ve özeti.
+ * Form değerleri + gösterilen metinler → `registerAccount` gövdesi. Aydınlatma metni gösterilmeden ve kullanım
+ * koşulları kabul edilmeden kayıt olmaz (Go da reddeder: `identity.privacy_notice_invalid`, 422 /
+ * `consent.terms_not_current`). Kabul edilen koşul sürümü kullanıcının gördüğü metnin sürümüdür. Rıza kanıtı,
+ * kullanıcının gördüğü metnin sürümü ve özeti.
  */
 export function registerBody(
   values: RegisterFormValues,
   notices: readonly NoticeDTO[],
   locale: Locale,
 ): RegisterInputBody {
-  const { privacy, consents } = registrationNotices(notices);
-  if (!privacy) throw new FormMessageError('auth.register.noticesUnavailable');
+  const { privacy, terms, consents } = registrationNotices(notices);
+  if (!privacy || !terms) throw new FormMessageError('auth.register.noticesUnavailable');
+  if (values.terms_accepted !== true) throw new FormMessageError(TERMS_REQUIRED_KEY);
   const granted = consents
     .filter((n) => values.consents[n.purpose_code] === true)
     .map((n) => ({ purpose_code: n.purpose_code, ...consentProof(n) }));
@@ -61,6 +67,7 @@ export function registerBody(
     ...(isStudent && values.birth_date ? { birth_date: values.birth_date } : {}),
     locale: apiLocale(locale),
     privacy_notice_version_id: privacy.notice_version_id,
+    terms_notice_version_id: terms.notice_version_id,
     ...(granted.length > 0 ? { consents: granted } : {}),
   };
 }

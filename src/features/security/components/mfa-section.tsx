@@ -8,6 +8,7 @@ import { ApiForm } from '@/components/forms/api-form';
 import { SubmitButton, TextField } from '@/components/forms/fields';
 import { focusOnMount } from '@/components/forms/focus';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { QrCode } from '@/components/qr-code';
 import { useRouter } from '@/i18n/navigation';
 import {
   confirmTotp,
@@ -35,9 +36,10 @@ import { EMPTY_REAUTH, ReauthField, reauthSchema, useReauthLabels } from '../rea
  *
  * Sır ve kodlar: yalnız bu bileşenin durumunda (bellek). Orval'ın **ham** istek fonksiyonları kullanılır (mutation
  * hook'u yanıtı TanStack önbelleğinde tutardı); URL'ye, tarayıcı deposuna, loga girmez; "kaydettim"
- * ya da sayfadan ayrılınca silinir. `otpauth://` bağlantısı da çizilmez (sır bir URL'ye girmesin; QR kod tasarımla).
+ * ya da sayfadan ayrılınca silinir. `otpauth://` URI'si yalnız tarayıcıda QR olarak çizilir (`QrCode`, Q-19); bağlantı
+ * (`href`) ya da metin olarak sayfaya girmez. Elle giriş için anahtar ayrıca gösterilir.
  */
-type Secret = { secret: string };
+type Secret = { secret: string; uri: string };
 
 export function MfaSection({ enabled }: { enabled: boolean }) {
   const t = useTranslations('security.mfa');
@@ -91,7 +93,7 @@ function MfaEnroll({ onCodes }: { onCodes: (codes: string[]) => void }) {
           submit={(data) => guard(async () => okData(await enrollTotp(data)))}
           onSuccess={(result) => {
             startForm.reset({ reauth: EMPTY_REAUTH });
-            setSecret({ secret: result.secret_base32 });
+            setSecret({ secret: result.secret_base32, uri: result.otpauth_uri });
           }}
         >
           <ReauthField kind="password" />
@@ -106,6 +108,7 @@ function MfaEnroll({ onCodes }: { onCodes: (codes: string[]) => void }) {
         {t('secretTitle')}
       </h3>
       <p>{t('secretIntro')}</p>
+      <QrCode value={secret.uri} label={t('qrLabel')} />
       <p>
         {t('secretLabel')} <code translate="no">{groupSecret(secret.secret)}</code>
       </p>

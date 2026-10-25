@@ -1,26 +1,26 @@
 'use client';
 
-import { useQueryClient } from '@tanstack/react-query';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { ActionButton } from '@/components/actions/action-button';
 import { QueryStatus } from '@/components/actions/query-status';
+import { QrCode } from '@/components/qr-code';
 import {
-  getGetMyTicketQueryKey,
+  getMyTicket,
   reissueMyTicket,
   resendMyTicket,
-  useGetMyTicket,
 } from '@/lib/api/generated/endpoints/events/events';
-import type { TicketDTO } from '@/lib/api/generated/model';
+import { useEphemeralRead } from '@/lib/api/ephemeral';
 import { okData } from '@/lib/api/http';
 import { useIdempotencyKeeper } from '@/lib/idempotency';
 
 /**
  * Bilet (`getMyTicket`). Go'nun verdiği biçim: kapıda okutulacak QR yükü (`qr_payload`, `KORO1:<token>`) ve QR
  * okunamazsa söylenecek 8 karakterlik elle giriş kodu (`manual_code`). Yük **taşıyıcı kimlik bilgisidir**: tarayıcıdan
- * okunur, sunucuda çizilmez, URL'ye/loga yazılmaz; sorgu önbelleği bileşenle birlikte silinir (`gcTime: 0`). QR
- * görüntüsü bu ticket'ta yok (bağımlılık kararı bekliyor; WEB-005 kararı): elle giriş kodu kapıda geçerlidir.
+ * ham fonksiyonla okunur (`useEphemeralRead`; TanStack önbelleği yok), yalnız bu bileşenin belleğinde durur ve
+ * sökülünce silinir; sunucuda çizilmez, URL'ye/loga yazılmaz. QR tarayıcıda SVG olarak çizilir (`QrCode`, Q-19);
+ * yük metin olarak sayfaya yazılmaz.
  *
  * Eylemler: aynı bileti e-postayla yeniden gönder (`resendMyTicket`, 202; saatte en çok 3) ve yeni bilet üret
  * (`reissueMyTicket`; eski QR ve kod geçersiz olur, onay ister). Her bilinçli tık yeni `Idempotency-Key`.
@@ -28,11 +28,9 @@ import { useIdempotencyKeeper } from '@/lib/idempotency';
 export function TicketPanel({ registrationId }: { registrationId: string }) {
   const t = useTranslations('myEvents.ticket');
   const format = useFormatter();
-  const queryClient = useQueryClient();
-  const queryKey = getGetMyTicketQueryKey(registrationId);
-  const query = useGetMyTicket(registrationId, {
-    query: { select: okData, gcTime: 0, staleTime: 0, refetchOnWindowFocus: false },
-  });
+  const query = useEphemeralRead(registrationId, async (signal) =>
+    okData(await getMyTicket(registrationId, { signal })),
+  );
   const resendKey = useIdempotencyKeeper();
   const reissueKey = useIdempotencyKeeper();
   const [resent, setResent] = useState(false);
@@ -40,11 +38,6 @@ export function TicketPanel({ registrationId }: { registrationId: string }) {
 
   const ticket = query.data;
   if (!ticket) return <QueryStatus query={query} loading={t('loading')} />;
-
-  const replace = (next: TicketDTO) =>
-    queryClient.setQueryData(queryKey, (old: unknown) =>
-      old && typeof old === 'object' ? { ...old, data: next } : old,
-    );
 
   return (
     <section aria-labelledby="ticket-title">
@@ -59,6 +52,7 @@ export function TicketPanel({ registrationId }: { registrationId: string }) {
         </time>
         {ticket.event.location_name ? ` · ${ticket.event.location_name}` : null}
       </p>
+      <QrCode value={ticket.qr_payload} label={t('qrLabel')} />
       <dl>
         <dt>{t('manualCode')}</dt>
         <dd>
@@ -103,7 +97,7 @@ export function TicketPanel({ registrationId }: { registrationId: string }) {
               return next;
             }}
             onDone={(next) => {
-              replace(next);
+              query.replace(next);
               setReissued(true);
             }}
           >

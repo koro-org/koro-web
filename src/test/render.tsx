@@ -9,7 +9,7 @@ import tr from '@/messages/tr.json';
 
 afterEach(() => cleanup());
 
-/** Bileşeni uygulamadaki istemci sağlayıcılarıyla (next-intl, TanStack Query; yeniden deneme yok) çizer. */
+/** Bileşeni uygulamadaki istemci sağlayıcılarıyla (next-intl, TanStack Query; yeniden deneme yok) çizer; sorgu istemcisi `client`. */
 export function renderWithProviders(
   ui: ReactElement,
   { locale = 'tr' }: { locale?: 'tr' | 'en' } = {},
@@ -17,7 +17,7 @@ export function renderWithProviders(
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
-  return render(
+  const result = render(
     <NextIntlClientProvider
       locale={locale}
       messages={locale === 'tr' ? tr : en}
@@ -26,4 +26,5 @@ export function renderWithProviders(
       <QueryClientProvider client={client}>{ui}</QueryClientProvider>
     </NextIntlClientProvider>,
   );
+  return { ...result, client };
 }

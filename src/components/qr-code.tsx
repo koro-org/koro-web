@@ -1,0 +1,42 @@
+import { useMemo } from 'react';
+import { encode } from 'uqr';
+
+/**
+ * Tarayıcıda QR kodu (Q-19; `uqr`, MIT, bağımlılıksız): bilet QR yükü ve TOTP kurulum URI'si
+ * (`otpauth://`). Değer yalnız çağıran bileşenin belleğindedir; sunucuya, URL'ye, tarayıcı deposuna, loga gitmez.
+ *
+ * CSP (`src/lib/security/csp.ts`, `unsafe-inline` yok): SVG React DOM öğesi olarak çizilir; `dangerouslySetInnerHTML`,
+ * `data:`/`blob:` adresi, `<img>`, satır içi `style` yok (yalnız SVG sunum öznitelikleri). Değer metin olarak sayfaya
+ * yazılmaz; yalnız modül deseni (`path`) olarak görünür. Erişilebilir ad değeri içermez (`label`).
+ */
+const QUIET_ZONE = 4;
+
+/** Değer → koyu modüllerin tek SVG yolu (saf; birim testli). `size` sessiz bölge dahil kenar uzunluğu. */
+export function qrPath(value: string): { size: number; path: string } {
+  const { size, data } = encode(value, { ecc: 'M', border: QUIET_ZONE });
+  let path = '';
+  data.forEach((row, y) =>
+    row.forEach((dark, x) => {
+      if (dark) path += `M${x} ${y}h1v1h-1z`;
+    }),
+  );
+  return { size, path };
+}
+
+export function QrCode({ value, label }: { value: string; label: string }) {
+  const { size, path } = useMemo(() => qrPath(value), [value]);
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      role="img"
+      aria-label={label}
+      viewBox={`0 0 ${size} ${size}`}
+      width={240}
+      height={240}
+      shapeRendering="crispEdges"
+    >
+      <rect width={size} height={size} fill="#fff" />
+      <path d={path} fill="#000" />
+    </svg>
+  );
+}

@@ -8,6 +8,8 @@ import { ApiForm } from '@/components/forms/api-form';
 import { CheckboxGroup, RadioGroup, SubmitButton, TextField } from '@/components/forms/fields';
 import { ResultPanel } from '@/components/forms/result-panel';
 import { NoticeText } from '@/features/consent/notice-text';
+import { isTermsNotCurrent } from '@/features/consent/terms';
+import { TermsField } from '@/features/consent/terms-field';
 import { useCurrentNotices } from '@/features/consent/use-current-notices';
 import { Link } from '@/i18n/navigation';
 import { useRegisterAccount } from '@/lib/api/generated/endpoints/identity/identity';
@@ -24,8 +26,10 @@ import {
 
 /**
  * Kayıt (`registerAccount`). Yanıt her geçerli istekte 202'dir (adres yeni ya da kayıtlı; sızıntı yok): sonuç
- * metni de tektir. Aydınlatma metni ve kullanım koşulları gösterilir (onay kutusu değil); isteğe bağlı rızalar
- * boş kutulardır ve yalnız Go'nun `collectable: true` dediği amaçlar için çıkar. Öğrenci `.edu.tr` adresiyle kayıt
+ * metni de tektir. Aydınlatma metni gösterilir (onay kutusu değil); kullanım koşulları zorunlu "okudum, kabul
+ * ediyorum" kutusudur (Q-17, BE-118): gösterilen sürüm `terms_notice_version_id` olarak gider; Go sürüm artık güncel
+ * değil derse (`consent.terms_not_current`) metin yeniden çekilir, kutu boşalır, kullanıcı yeni metni onaylar.
+ * İsteğe bağlı rızalar boş kutulardır ve yalnız Go'nun `collectable: true` dediği amaçlar için çıkar. Öğrenci `.edu.tr` adresiyle kayıt
  * olursa aynı doğrulama bağlantısı öğrenci doğrulamasını da tamamlar (BE-097; istemcide ek adım yok).
  */
 export function RegisterForm() {
@@ -39,6 +43,7 @@ export function RegisterForm() {
     email: '',
     password: '',
     birth_date: '',
+    terms_accepted: false,
     consents: {},
   });
   const persona = useWatch({ control: form.control, name: 'signup_persona' });
@@ -67,6 +72,7 @@ export function RegisterForm() {
     email: t('fields.email'),
     password: t('fields.password'),
     ...(persona === 'student' ? { birth_date: t('fields.birthDate') } : {}),
+    ...(shown.terms && shown.privacy ? { terms_accepted: t('fields.termsAccepted') } : {}),
     ...(shown.consents.length > 0 ? { consents: t('fields.consents') } : {}),
   };
 
@@ -76,7 +82,15 @@ export function RegisterForm() {
       form={form}
       labels={labels}
       submit={async (values) => {
-        await mutateAsync({ data: registerBody(values, notices.data ?? [], locale) });
+        try {
+          await mutateAsync({ data: registerBody(values, notices.data ?? [], locale) });
+        } catch (error) {
+          if (isTermsNotCurrent(error)) {
+            form.setValue('terms_accepted', false);
+            await notices.refetch();
+          }
+          throw error;
+        }
       }}
       onSuccess={() => setRegistered(true)}
     >
@@ -112,6 +126,7 @@ export function RegisterForm() {
         />
       ) : null}
       <RegistrationNotices query={notices} />
+      {shown.terms && shown.privacy ? <TermsField notice={shown.terms} /> : null}
       {shown.consents.length > 0 ? (
         <CheckboxGroup
           name="consents"
@@ -128,7 +143,10 @@ export function RegisterForm() {
   );
 }
 
-/** Aydınlatma metni + kullanım koşulları (gösterim; onay kutusu yok) ve metin yükleme durumu. */
+/**
+ * Aydınlatma metni (gösterim; onay kutusu yok) ve metin yükleme durumu. Kullanım koşulları zorunlu kutunun altında
+ * (`TermsField`); ikisinden biri yoksa kayıt yapılamaz.
+ */
 function RegistrationNotices({ query }: { query: ReturnType<typeof useCurrentNotices> }) {
   const t = useTranslations('auth.register');
   const { tk, has } = useKeyTranslator();
@@ -144,13 +162,12 @@ function RegistrationNotices({ query }: { query: ReturnType<typeof useCurrentNot
     );
   }
   const { privacy, terms } = registrationNotices(query.data);
-  if (!privacy) return <p role="alert">{t('noticesUnavailable')}</p>;
+  if (!privacy || !terms) return <p role="alert">{t('noticesUnavailable')}</p>;
   return (
     <section aria-labelledby="register-notices">
       <h2 id="register-notices">{t('noticesTitle')}</h2>
       <p>{t('privacyIntro')}</p>
       <NoticeText notice={privacy} />
-      {terms ? <NoticeText notice={terms} /> : null}
     </section>
   );
 }

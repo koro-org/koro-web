@@ -9,6 +9,7 @@ import {
   getEnrollTotpMockHandler,
   getRegenerateRecoveryCodesMockHandler,
 } from '@/lib/api/generated/endpoints/identity/identity.msw';
+import { qrPath } from '@/components/qr-code';
 import { problem, recorder, server } from '@/test/msw';
 import { navigationMock } from '@/test/navigation-mock';
 import { renderWithProviders } from '@/test/render';
@@ -50,8 +51,16 @@ describe('MfaSection: kurulum', () => {
     const secretTitle = await screen.findByRole('heading', { name: 'Anahtarı uygulamana ekle' });
     expect(document.activeElement).toBe(secretTitle);
     expect(screen.getByText(groupSecret(SECRET))).toBeTruthy();
-    // sır bir bağlantıya (otpauth://) konmaz
+    // otpauth:// URI'si yalnız QR deseni olarak çizilir: bağlantı ya da metin olarak sayfada yok (Q-19)
+    const qr = screen.getByRole('img', {
+      name: 'Kimlik doğrulama uygulamasıyla okutulacak QR kod',
+    });
+    expect(qr.tagName.toLowerCase()).toBe('svg');
+    expect(qr.querySelector('path')?.getAttribute('d')).toBe(
+      qrPath(`otpauth://totp/Koro:x?secret=${SECRET}`).path,
+    );
     expect(document.body.innerHTML).not.toContain('otpauth');
+    expect(document.querySelector('a[href], img, [style]')).toBeNull();
     expect(enroll.bodies).toEqual([{ reauth: { password: PASSWORD } }]);
 
     await user.type(screen.getByLabelText('Uygulamadaki kod'), '123456');

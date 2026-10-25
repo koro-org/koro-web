@@ -10,11 +10,18 @@ import type {
  */
 export type ConsentNotice = NoticeDTO & { purpose_code: string };
 
-/** Şu an verilebilecek rızaların metinleri (`collectable: false` → kutu/düğme gösterilmez; BE-114). */
+/**
+ * Şu an hesap için verilebilecek rızaların metinleri (`collectable: false` → kutu/düğme gösterilmez; BE-114).
+ * `scope_type: 'registration'` amaçlar yalnız etkinlik kaydı formunda verilir (kayıtsız 422 `consent.scope_required`;
+ * BE-123): kayıt sayfasında ve İzinlerim'de kutu/düğme almaz.
+ */
 export function collectableConsents(notices: readonly NoticeDTO[]): ConsentNotice[] {
   return notices.filter(
     (n): n is ConsentNotice =>
-      n.kind === 'consent_text' && n.collectable === true && !!n.purpose_code,
+      n.kind === 'consent_text' &&
+      n.collectable === true &&
+      n.scope_type !== 'registration' &&
+      !!n.purpose_code,
   );
 }
 

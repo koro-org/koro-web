@@ -18,7 +18,12 @@ export { ApiError, type Problem } from './http';
  * - İstemci IP'si (`X-Forwarded-For`; Go yalnız TRUSTED_PROXIES'ten gelene güvenir), `User-Agent`,
  *   `Accept-Language` ve `X-Request-ID` taşınır; böylece Go'daki hız sınırı ve denetim kaydı gerçek istemciyi görür.
  * - Yetki kararı burada verilmez; 401/403 Go'dan `ApiError` olarak gelir.
+ * - `X-Koro-Web-Key` (BE-119) yalnız `publicFetch`'in GET/HEAD isteklerinde ve yalnız `KORO_API_WEB_KEY` tanımlıysa
+ *   eklenir (`withWebKey`); `serverFetch` asla göndermez, çağıranın verdiği başlık her zaman silinir.
  */
+
+/** BE-119 başlığı: Go bunu yalnız GET/HEAD, Cookie/Authorization/X-Forwarded-For'suz istekte kova seçimi sayar. */
+export const WEB_KEY_HEADER = 'X-Koro-Web-Key';
 
 /** Gelen istekten Go'ya taşınan başlıklar (küçük harf). Cookie ayrıca ve yalnız oturum için eklenir. */
 const FORWARDED = ['accept-language', 'user-agent', 'x-forwarded-for', 'x-request-id'] as const;
@@ -35,6 +40,8 @@ export function buildForwardHeaders(
   // Çağıranın verdiği Cookie/Authorization asla geçmez: kimlik yalnız gelen istekten türetilir.
   out.delete('cookie');
   out.delete('authorization');
+  // Web anahtarı yalnız `withWebKey` ile, yalnız cookie'siz public okumaya eklenir.
+  out.delete(WEB_KEY_HEADER);
   out.set('Accept', 'application/json, application/problem+json');
   out.set('X-Koro-Client', 'web');
   if (incoming) {
@@ -48,6 +55,19 @@ export function buildForwardHeaders(
     }
   }
   return out;
+}
+
+/**
+ * Public okumaya web anahtarını ekler (saf; birim testli): yalnız anahtar varsa, yöntem GET/HEAD ise ve başlıklarda
+ * kimlik ya da istemci IP'si yoksa (Go aynı koşulu arar; sağlanmazsa anahtarı yok sayar).
+ */
+export function withWebKey(headers: Headers, method: string | undefined, key: string | undefined) {
+  const safe = ['GET', 'HEAD'].includes((method ?? 'GET').toUpperCase());
+  const anonymous = !['cookie', 'authorization', 'x-forwarded-for', 'x-real-ip', 'forwarded'].some(
+    (name) => headers.has(name),
+  );
+  if (key && safe && anonymous) headers.set(WEB_KEY_HEADER, key);
+  return headers;
 }
 
 /** Göreli API yolunu iç adrese çözer; başka origin'e (ör. `//evil`, `http://…`) çıkışı engeller. */
@@ -71,6 +91,7 @@ async function send<T>(
 ): Promise<T> {
   const url = resolveApiUrl(path, baseUrl ?? serverEnv().KORO_API_INTERNAL_URL);
   const headers = buildForwardHeaders(incoming, init.headers, { withSession });
+  if (!withSession) withWebKey(headers, init.method, serverEnv().KORO_API_WEB_KEY);
   const response = await fetchImpl(url, {
     ...init,
     headers,
@@ -90,7 +111,8 @@ export async function serverFetch<T>(path: string, init: FetchOptions = {}): Pro
 
 /**
  * Cookie'siz sunucu çağrısı (public, kişisel veri içermeyen uçlar: kulüp, etkinlik, şirket sayfaları).
- * İstek başlıklarına bağlı olmadığı için "use cache" içinde güvenle çağrılabilir.
+ * İstek başlıklarına bağlı olmadığı için "use cache" içinde güvenle çağrılabilir. GET/HEAD'de `X-Koro-Web-Key`
+ * taşır (anahtar tanımlıysa; BE-119): Go bu okumaları web'in IP'si yerine ayrı `web_internal` kovasında sayar.
  */
 export async function publicFetch<T>(path: string, init: FetchOptions = {}): Promise<T> {
   return send<T>(path, null, init, false);

@@ -8,7 +8,10 @@ import { describe, expect, it } from 'vitest';
  * İstemcide sır saklanmaz (WEB-004 kabul kriteri; kaynak taraması):
  * - MFA kurulum sırrı, kurtarma kodları ve doğrulama kodu dönen/alan uçlar Orval'ın mutation hook'larıyla değil ham
  *   istek fonksiyonlarıyla çağrılır: hook, yanıtı ve değişkenleri TanStack `MutationCache`'te tutar.
- * - İmzalı indirme adresi sorgu hook'uyla alınmaz (sorgu önbelleğine girer).
+ * - İmzalı indirme adresi ve bilet (QR yükü taşıyıcı kimlik bilgisidir) sorgu hook'uyla alınmaz (sorgu önbelleğine
+ *   girer); bilet `useEphemeralRead` ile bileşen belleğinde okunur.
+ * - QR (Q-19): `otpauth_uri` ve `qr_payload` yalnız kendi bileşenlerinde, yalnız `QrCode`'a verilir; QR bileşeni
+ *   SVG'yi React öğesi olarak çizer (HTML enjeksiyonu, `<img>`/`data:`/`blob:` adresi, satır içi stil yok → CSP).
  * - Uygulama kodu tarayıcı deposuna (Web Storage, IndexedDB, cookie) yazmaz; arayüz kodu (`features/`,
  *   `components/`) konsola yazdırmaz (sunucu kapanış logu `lib/shutdown.ts` bu kuralın dışında).
  */
@@ -39,8 +42,9 @@ describe('istemcide sır yok', () => {
     );
   });
 
-  it('imzalı indirme adresleri sorgu hook’uyla alınmaz', () => {
+  it('imzalı indirme adresleri ve bilet sorgu/mutation hook’uyla alınmaz', () => {
     expect(offenders(/\buse(DownloadMyCv|DownloadMyDataExport)\b/)).toEqual([]);
+    expect(offenders(/\buse(GetMyTicket|ReissueMyTicket)\b/)).toEqual([]);
   });
 
   it('tarayıcı deposu ve konsol kullanılmaz', () => {
@@ -48,7 +52,24 @@ describe('istemcide sır yok', () => {
     expect(offenders(/\bconsole\.(log|info|debug|warn|error)\b/, ui)).toEqual([]);
   });
 
-  it('otpauth URI’si çizilmez (sır bir URL’ye girmez)', () => {
-    expect(offenders(/otpauth_uri/)).toEqual([]);
+  it('otpauth URI’si ve bilet yükü yalnız QR bileşenine verilir (bağlantı/metin değil)', () => {
+    expect(offenders(/otpauth_uri/)).toEqual(['features/security/components/mfa-section.tsx']);
+    expect(offenders(/qr_payload/)).toEqual(['features/my-events/components/ticket-panel.tsx']);
+    const mfa = files.find((f) => f.path.endsWith('mfa-section.tsx'))!.text;
+    expect(mfa).toMatch(/<QrCode value=\{secret\.uri\}/);
+    expect(mfa.match(/secret\.uri/g)).toHaveLength(1);
+    const ticket = files.find((f) => f.path.endsWith('ticket-panel.tsx'))!.text;
+    expect(ticket.match(/\.qr_payload/g)).toHaveLength(1);
+    expect(ticket).toMatch(/<QrCode value=\{ticket\.qr_payload\}/);
+  });
+
+  it('QR bileşeni CSP uyumlu: HTML enjeksiyonu, görsel adresi, satır içi stil yok', () => {
+    const qr = files
+      .find((f) => f.path === 'components/qr-code.tsx')!
+      .text.replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/^\s*\/\/.*$/gm, '');
+    expect(qr).not.toMatch(
+      /dangerouslySetInnerHTML|<img|data:|blob:|createObjectURL|style=|innerHTML/,
+    );
   });
 });
