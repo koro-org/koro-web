@@ -42,4 +42,14 @@ describe('fetchMine', () => {
     serverFetch.mockRejectedValue(new ApiError(503, { code: 'unavailable' }));
     await expect(fetchMine<R>('/x', { missing: [404] })).rejects.toMatchObject({ status: 503 });
   });
+
+  it('missing Go sorun kodu da olabilir: yalnız o kod null, aynı durumlu başka hata fırlar', async () => {
+    const opts = { missing: ['students.verification_required'] } as const;
+    serverFetch.mockRejectedValue(
+      new ApiError(403, { code: 'students.verification_required', status: 403 }),
+    );
+    await expect(fetchMine<R>('/api/v1/me/student-profile', opts)).resolves.toBeNull();
+    serverFetch.mockRejectedValue(new ApiError(403, { code: 'forbidden', status: 403 }));
+    await expect(fetchMine<R>('/api/v1/me/student-profile', opts)).rejects.toBeInstanceOf(ApiError);
+  });
 });

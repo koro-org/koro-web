@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { collectableConsents, consentProof } from '@/features/consent/notices';
 import type { Locale } from '@/i18n/routing';
 import { apiLocale } from '@/i18n/api-locale';
 import type { NoticeDTO, RegisterInputBody } from '@/lib/api/generated/model';
@@ -32,10 +33,7 @@ export function registrationNotices(notices: readonly NoticeDTO[]) {
     privacy: notices.find((n) => n.kind === 'privacy_notice'),
     terms: notices.find((n) => n.kind === 'terms_of_use'),
     // Yalnız şu an toplanabilir rızaların kutusu gösterilir (`collectable: false` → kutu yok; BE-114).
-    consents: notices.filter(
-      (n): n is NoticeDTO & { purpose_code: string } =>
-        n.kind === 'consent_text' && n.collectable === true && !!n.purpose_code,
-    ),
+    consents: collectableConsents(notices),
   };
 }
 
@@ -52,11 +50,7 @@ export function registerBody(
   if (!privacy) throw new FormMessageError('auth.register.noticesUnavailable');
   const granted = consents
     .filter((n) => values.consents[n.purpose_code] === true)
-    .map((n) => ({
-      purpose_code: n.purpose_code,
-      notice_version_id: n.notice_version_id,
-      text_sha256: n.body_sha256,
-    }));
+    .map((n) => ({ purpose_code: n.purpose_code, ...consentProof(n) }));
   const isStudent = values.signup_persona === 'student';
   return {
     signup_persona: values.signup_persona,

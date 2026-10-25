@@ -15,6 +15,15 @@
       "format": "Bu değerin biçimi geçersiz.",
       "choose": "Bir seçenek seçin.",
       "invalid": "Bu değer geçersiz."
+    },
+    "saved": "Kaydedildi.",
+    "loading": "Yükleniyor…",
+    "loadMore": "Daha fazla göster",
+    "upload": {
+      "required": "Bir dosya seç.",
+      "type": "Bu dosya türü kabul edilmiyor.",
+      "size": "Dosya boş ya da izin verilen boyuttan büyük.",
+      "transfer": "Dosya yüklenemedi. Bağlantını kontrol edip tekrar dene."
     }
   },
   "auth": {
@@ -240,33 +249,657 @@
       "1000+": "1000+"
     }
   },
+  "profile": {
+    "title": "Profil",
+    "cvLink": "CV'lerini yönet",
+    "verificationRequired": {
+      "title": "Öğrenci doğrulaması gerekli",
+      "body": "Öğrenci profili, CV ve gizlilik ayarları için geçerli bir öğrenci doğrulaman olmalı.",
+      "link": "Öğrenci doğrulamasına git"
+    },
+    "dashboard": {
+      "title": "Panel",
+      "greeting": "Merhaba {name}!",
+      "accountTitle": "Hesabın",
+      "name": "Ad soyad",
+      "email": "E-posta",
+      "emailStatus": "E-posta doğrulaması",
+      "emailVerified": "{date} tarihinde doğrulandı",
+      "emailNotVerified": "Doğrulanmadı",
+      "mfa": "İki adımlı doğrulama",
+      "mfaOn": "Açık.",
+      "mfaOff": "Kapalı.",
+      "mfaLink": "Güvenlik ayarları",
+      "studentTitle": "Öğrenci doğrulaması",
+      "studentStatus": {
+        "none": "Öğrenci doğrulaman yok.",
+        "verified": "Öğrenci hesabın doğrulanmış.",
+        "lapsed": "Öğrenci doğrulamanın süresi doldu; yenilemen gerekiyor."
+      },
+      "studentExpires": "{date} tarihine kadar geçerli.",
+      "studentPending": "İncelemede bekleyen bir öğrenci belgen var.",
+      "studentVerifyLink": "Öğrenci doğrulamasına git",
+      "linksTitle": "Hızlı bağlantılar",
+      "links": {
+        "profile": "Profilim",
+        "cv": "CV'lerim",
+        "edu": "Öğrenci doğrulaması",
+        "privacy": "Gizlilik ayarları",
+        "accessGrants": "Profilimi görebilen şirketler",
+        "account": "E-posta ve parola",
+        "security": "Güvenlik",
+        "kvkk": "Kişisel veri başvurularım",
+        "settings": "Bütün ayarlar"
+      }
+    },
+    "account": {
+      "title": "Hesap bilgileri",
+      "firstName": "Ad",
+      "lastName": "Soyad",
+      "locale": "E-posta dili",
+      "localeHint": "Sana gönderdiğimiz e-postaların dili.",
+      "locales": {
+        "tr-TR": "Türkçe",
+        "en-US": "İngilizce"
+      },
+      "submit": "Kaydet"
+    },
+    "student": {
+      "title": "Öğrenci profili",
+      "university": "Üniversite",
+      "status": "Öğrencilik durumu",
+      "statuses": {
+        "active": "Öğrenci",
+        "graduated": "Mezun",
+        "inactive": "Etkin değil"
+      },
+      "headline": "Başlık",
+      "headlineHint": "Kendini tek cümleyle tanıt.",
+      "about": "Hakkımda",
+      "city": "Şehir",
+      "degreeLevel": "Öğrenim düzeyi",
+      "department": "Bölüm",
+      "departmentNone": "Seçilmedi",
+      "classYear": "Sınıf",
+      "classYearNone": "Seçilmedi",
+      "classYearOption": "{year}. sınıf",
+      "expectedGraduation": "Beklenen mezuniyet",
+      "expectedGraduationHint": "Yıl ve ay (YYYY-AA). Boş bırakırsan silinir.",
+      "submit": "Profili kaydet"
+    },
+    "degreeLevels": {
+      "associate": "Ön lisans",
+      "bachelor": "Lisans",
+      "master": "Yüksek lisans",
+      "doctorate": "Doktora"
+    },
+    "experiences": {
+      "title": "Deneyimler",
+      "empty": "Henüz deneyim eklemedin.",
+      "kind": "Tür",
+      "kinds": {
+        "internship": "Staj",
+        "job": "İş",
+        "volunteer": "Gönüllülük",
+        "project": "Proje",
+        "club_role": "Kulüp görevi"
+      },
+      "titleField": "Unvan",
+      "organization": "Kurum",
+      "startMonth": "Başlangıç",
+      "endMonth": "Bitiş",
+      "monthHint": "Yıl ve ay (YYYY-AA).",
+      "endMonthHint": "Devam ediyorsa boş bırak.",
+      "description": "Açıklama",
+      "period": "{start} – {end}",
+      "ongoing": "devam ediyor",
+      "edit": "Düzenle",
+      "delete": "Sil",
+      "deleteConfirm": "Bu deneyim kalıcı olarak silinsin mi?",
+      "save": "Kaydet",
+      "cancel": "Vazgeç",
+      "addTitle": "Deneyim ekle",
+      "add": "Ekle"
+    },
+    "languages": {
+      "title": "Diller",
+      "empty": "Henüz dil eklemedin.",
+      "entry": "{n}. dil",
+      "language": "{n}. dil",
+      "level": "{n}. dilin düzeyi",
+      "remove": "{n}. dili kaldır",
+      "add": "Dil ekle",
+      "submit": "Dilleri kaydet"
+    },
+    "languageLevels": {
+      "A1": "A1 (başlangıç)",
+      "A2": "A2 (temel)",
+      "B1": "B1 (orta)",
+      "B2": "B2 (orta üstü)",
+      "C1": "C1 (ileri)",
+      "C2": "C2 (üst düzey)",
+      "native": "Anadil"
+    },
+    "languageNames": {
+      "tr": "Türkçe",
+      "en": "İngilizce",
+      "de": "Almanca",
+      "fr": "Fransızca",
+      "es": "İspanyolca",
+      "it": "İtalyanca",
+      "pt": "Portekizce",
+      "nl": "Felemenkçe",
+      "ru": "Rusça",
+      "ar": "Arapça",
+      "fa": "Farsça",
+      "ku": "Kürtçe",
+      "az": "Azerbaycan Türkçesi",
+      "el": "Yunanca",
+      "bg": "Bulgarca",
+      "pl": "Lehçe",
+      "sv": "İsveççe",
+      "zh": "Çince",
+      "ja": "Japonca",
+      "ko": "Korece"
+    },
+    "skills": {
+      "title": "Beceriler",
+      "empty": "Henüz beceri eklemedin.",
+      "level": "{name}: düzey",
+      "levelNone": "Düzey belirtme",
+      "levelOption": "{level}/5",
+      "remove": "{name} becerisini kaldır",
+      "pick": "Eklenecek beceri",
+      "pickNone": "Seç…",
+      "add": "Ekle",
+      "submit": "Becerileri kaydet"
+    },
+    "skillCategories": {
+      "technical": "Teknik",
+      "tool": "Araçlar",
+      "soft": "Kişisel beceriler",
+      "domain": "Alan bilgisi",
+      "language_tool": "Dil araçları",
+      "other": "Diğer"
+    },
+    "cv": {
+      "title": "CV'lerim",
+      "intro": "Güncel CV'n, profiline erişim verdiğin şirketlerin indirebildiği CV'dir.",
+      "listTitle": "Yüklü CV'ler",
+      "empty": "Henüz CV yüklemedin.",
+      "unnamed": "Adsız dosya",
+      "uploadedAt": "Yüklenme:",
+      "current": "Güncel CV",
+      "makeCurrent": "Güncel yap",
+      "download": "İndir",
+      "delete": "Sil",
+      "deleteConfirm": "Bu CV kalıcı olarak silinsin mi?",
+      "uploadTitle": "CV yükle",
+      "limitHint": "En çok 3 CV yükleyebilirsin; ilk CV'n kendiliğinden güncel olur.",
+      "file": "CV dosyası",
+      "fileHint": "Yalnız PDF, en çok {mb} MB. Dosya virüs taramasından geçer; meta verileri silinir.",
+      "makeCurrentField": "Bunu güncel CV'm yap",
+      "upload": "Yükle"
+    },
+    "edu": {
+      "title": "Öğrenci doğrulaması",
+      "intro": "Öğrenci doğrulaması bir yıl geçerlidir; süresi dolunca yenileyebilirsin.",
+      "statusTitle": "Durum",
+      "status": "Durum",
+      "statuses": {
+        "none": "Doğrulama yok",
+        "pending": "İncelemede",
+        "verified": "Doğrulandı",
+        "lapsed": "Süresi doldu",
+        "rejected": "Reddedildi"
+      },
+      "university": "Üniversite",
+      "method": "Yöntem",
+      "methods": {
+        "edu_email": "Üniversite e-postası",
+        "document": "Öğrenci belgesi"
+      },
+      "eduEmail": "Üniversite e-postası",
+      "verifiedAt": "Doğrulama tarihi",
+      "expiresAt": "Geçerlilik sonu",
+      "reviewNote": "İnceleme notu",
+      "pendingDocument": "{university} için {date} tarihinde gönderdiğin belge incelemede.",
+      "emailTitle": "Üniversite e-postasıyla doğrula",
+      "emailIntro": "Üniversitenin .edu.tr adresine tek kullanımlık bir bağlantı göndeririz.",
+      "eduEmailField": "Üniversite e-posta adresin",
+      "eduEmailHint": "Üniversitenin verdiği .edu.tr uzantılı adres.",
+      "emailSubmit": "Doğrulama bağlantısı gönder",
+      "emailSentTitle": "Üniversite e-postanı kontrol et",
+      "emailSentBody": "Adres bir üniversiteye aitse 24 saat geçerli bir doğrulama bağlantısı gönderdik.",
+      "documentTitle": "Öğrenci belgesiyle doğrula",
+      "documentIntro": ".edu.tr adresin yoksa (ör. açık öğretim) öğrenci belgeni yükle; platform ekibi inceler.",
+      "documentPending": "İncelemede bekleyen bir belgen var; sonuçlanınca yenisini gönderebilirsin.",
+      "universityField": "Üniversite",
+      "universitySearch": "Üniversite ara",
+      "universitySearchSubmit": "Ara",
+      "universitySearching": "Aranıyor…",
+      "universityNoResults": "Sonuç bulunamadı.",
+      "documentField": "Öğrenci belgesi",
+      "documentHint": "PDF, JPEG ya da PNG, en çok {mb} MB.",
+      "documentSubmit": "Belgeyi gönder"
+    }
+  },
+  "settings": {
+    "title": "Ayarlar",
+    "navLabel": "Ayarlar menüsü",
+    "sections": {
+      "account": {
+        "title": "E-posta ve parola",
+        "description": "E-posta adresini ve parolanı değiştir."
+      },
+      "security": {
+        "title": "Güvenlik",
+        "description": "İki adımlı doğrulama, açık oturumlar ve güvenlik olayları."
+      },
+      "notifications": {
+        "title": "Bildirim tercihleri",
+        "description": "Hangi bildirimleri hangi kanaldan alacağını seç."
+      },
+      "privacy": {
+        "title": "Gizlilik",
+        "description": "Şirketlerin profilini nasıl görebileceğini seç."
+      },
+      "consents": {
+        "title": "İzinlerim",
+        "description": "Verdiğin açık rızaları gör, ver ya da geri çek."
+      },
+      "accessGrants": {
+        "title": "Şirket erişimleri",
+        "description": "Profilini görebilen ve engellediğin şirketler."
+      },
+      "kvkk": {
+        "title": "Kişisel veri başvuruları",
+        "description": "KVKK kapsamındaki haklarını kullan, verilerini indir."
+      }
+    },
+    "email": {
+      "title": "E-posta adresi",
+      "current": "Şu anki adresin: {email}",
+      "newEmail": "Yeni e-posta adresi",
+      "submit": "Değişikliği başlat",
+      "sentTitle": "Yeni adresini kontrol et",
+      "sentBody": "Yeni adresine bir onay bağlantısı gönderdik (24 saat geçerli); şu anki adresine de bilgilendirme gönderdik. Adresin, bağlantıya tıkladığında değişir."
+    },
+    "password": {
+      "title": "Parola",
+      "current": "Mevcut parola",
+      "new": "Yeni parola",
+      "submit": "Parolayı değiştir",
+      "doneTitle": "Parolan değişti",
+      "doneBody": "Güvenliğin için diğer bütün oturumların kapatıldı; bu oturum açık kalıyor."
+    },
+    "notifications": {
+      "intro": "Her bildirim türü için kanalları seç.",
+      "securityHint": "Güvenlik bildirimleri kapatılamaz. Kampanya ve duyuru iletileri İzinlerim sayfasından yönetilir.",
+      "submit": "Tercihleri kaydet",
+      "noChanges": "Değiştirilmiş bir tercih yok.",
+      "categories": {
+        "security": "Güvenlik",
+        "registration_updates": "Etkinlik kayıtlarım",
+        "event_updates": "Etkinlik güncellemeleri",
+        "contact_requests": "İletişim talepleri",
+        "feed_follows": "Takip ettiklerim",
+        "orders_payments": "Sipariş ve ödemeler",
+        "moderation": "Moderasyon"
+      },
+      "channels": {
+        "email": "E-posta",
+        "push": "Mobil bildirim",
+        "in_app": "Uygulama içi"
+      }
+    },
+    "emailConfirm": {
+      "title": "E-posta değişikliği",
+      "confirmIntro": "Yeni e-posta adresini onaylamak için aşağıdaki düğmeye bas.",
+      "confirmSubmit": "Yeni adresimi onayla",
+      "doneTitle": "E-posta adresin değişti",
+      "doneBody": "Bundan sonra bu adresle giriş yapacaksın.",
+      "panelLink": "Panele git",
+      "noToken": "Bu sayfa e-postadaki onay bağlantısıyla açılır.",
+      "settingsLink": "Hesap ayarlarına git"
+    }
+  },
+  "security": {
+    "stepUp": {
+      "title": "Bu oturumu doğrula",
+      "intro": "Bu işlem için oturumunun iki adımlı doğrulamayla onaylanması gerekiyor. Kimlik doğrulama uygulamandaki kodu gir; işlem ardından kendiliğinden yinelenir.",
+      "code": "Doğrulama kodu",
+      "submit": "Doğrula",
+      "cancel": "Vazgeç"
+    },
+    "reauth": {
+      "password": "Mevcut parolan",
+      "passwordHint": "Güvenliğin için bu işlemde parolanı yeniden girmen gerekiyor.",
+      "totpCode": "Doğrulama kodu",
+      "totpHint": "Kimlik doğrulama uygulamandaki 6 haneli kod (kurtarma kodu kabul edilmez)."
+    },
+    "mfa": {
+      "title": "İki adımlı doğrulama",
+      "statusOn": "İki adımlı doğrulama açık.",
+      "statusOff": "İki adımlı doğrulama kapalı.",
+      "enrollIntro": "Açarsan girişte parolanın yanında kimlik doğrulama uygulamandaki kod da istenir. Başlamak için parolanı gir.",
+      "enrollSubmit": "Kurulumu başlat",
+      "secretTitle": "Anahtarı uygulamana ekle",
+      "secretIntro": "Kimlik doğrulama uygulamanda yeni hesap ekle ve bu anahtarı elle gir. Sonra uygulamanın gösterdiği kodu ve parolanı yaz.",
+      "secretLabel": "Anahtar:",
+      "secretOnce": "Bu anahtar yalnız şimdi gösterilir ve tarayıcıda saklanmaz. Sayfadan ayrılırsan kurulumu baştan başlatman gerekir.",
+      "code": "Uygulamadaki kod",
+      "confirmSubmit": "Doğrula ve aç",
+      "cancel": "Kurulumdan vazgeç",
+      "regenerateTitle": "Kurtarma kodlarını yenile",
+      "regenerateIntro": "Yeni on kod üretilir; eski kodların hepsi geçersiz olur.",
+      "regenerateSubmit": "Yeni kodlar üret",
+      "disableTitle": "İki adımlı doğrulamayı kapat",
+      "disableIntro": "Kapatırsan girişte yalnız parolan istenir. Bazı roller (ör. şirket yöneticisi) iki adımlı doğrulamayı zorunlu tutar.",
+      "disableSubmit": "Kapat",
+      "codesTitle": "Kurtarma kodların",
+      "codesIntro": "Telefonuna erişemezsen bu kodlarla giriş yapabilirsin; her kod yalnız bir kez geçerlidir. Kodlar bir daha gösterilmez: şimdi güvenli bir yere kaydet.",
+      "codesDone": "Kodları kaydettim"
+    },
+    "sessions": {
+      "title": "Açık oturumlar",
+      "clients": {
+        "web": "Web tarayıcısı",
+        "mobile": "Mobil uygulama"
+      },
+      "current": "bu oturum",
+      "createdAt": "Açılış:",
+      "lastSeenAt": "Son etkinlik:",
+      "currentHint": "Bu oturumu kapatmak için çıkış yap.",
+      "revoke": "Oturumu kapat",
+      "revokeConfirm": "Bu oturum kapatılsın mı?"
+    },
+    "events": {
+      "title": "Güvenlik olayları",
+      "empty": "Henüz kayıtlı bir olay yok.",
+      "outcomes": {
+        "success": "başarılı",
+        "denied": "reddedildi",
+        "failure": "başarısız"
+      },
+      "breakGlass": "Koro destek ekibi verilerine erişti. Gerekçe:",
+      "reason": "Neden:",
+      "attempts": "{count, plural, other {# deneme}}",
+      "firstAttempt": "İlki:",
+      "actions": {
+        "identity_session_create": "Giriş",
+        "identity_session_delete_current": "Çıkış",
+        "identity_session_revoke_own": "Oturum kapatma",
+        "identity_password_change": "Parola değişikliği",
+        "identity_password_reset": "Parola sıfırlama",
+        "identity_mfa_enroll": "İki adımlı doğrulama kurulumu",
+        "identity_mfa_confirm": "İki adımlı doğrulamayı açma",
+        "identity_mfa_disable": "İki adımlı doğrulamayı kapatma",
+        "identity_mfa_verify": "Oturum doğrulama",
+        "identity_mfa_recovery_regenerate": "Kurtarma kodlarını yenileme",
+        "identity_email_change_request": "E-posta değişikliği isteği",
+        "identity_email_change_confirm": "E-posta değişikliği",
+        "identity_user_reset_mfa": "İki adımlı doğrulamanın destek ekibince sıfırlanması",
+        "identity_user_revoke_sessions": "Oturumların destek ekibince kapatılması",
+        "consent_record_create": "İzin kaydı"
+      },
+      "reasons": {
+        "invalid_credentials": "yanlış parola",
+        "locked": "hesap geçici olarak kilitli",
+        "invalid_mfa_code": "yanlış doğrulama kodu",
+        "reauth_failed": "yeniden doğrulama başarısız"
+      }
+    }
+  },
+  "privacy": {
+    "settings": {
+      "title": "Gizlilik",
+      "intro": "Bu ayarların hepsi sen açana kadar kapalıdır. Her değişiklik kayıt altına alınır.",
+      "readText": "Rıza metnini oku",
+      "discoverable": "Şirketler anonim profilimi bulabilsin",
+      "discoverableHint": "Açarsan profilin takma adla şirketlerin keşif ekranında görünür (2. düzey). Bu bir açık rızadır; kapatınca rızan geri çekilir.",
+      "showContact": "İletişim talebini kabul ettiğimde e-postamı paylaş",
+      "showContactHint": "Bir şirketin iletişim talebini kabul ederken e-postanı paylaşma kutusu varsayılan olarak işaretli gelir. Bu bir açık rızadır; kapatırsan bütün paylaşımlar hemen durur.",
+      "showClubs": "Erişim verdiğim şirketler kulüp üyeliklerimi görsün",
+      "showClubsHint": "Hassas kategorideki kulüpler hiçbir zaman gösterilmez.",
+      "ranking": "Etkinlik sıralaması",
+      "rankingHint": "Etkinlik ve topluluk aktivitelerine dayalı sıralamada yer alma tercihin.",
+      "rankingOptions": {
+        "default": "Varsayılan",
+        "enabled": "Yer almak istiyorum",
+        "disabled": "Yer almak istemiyorum"
+      },
+      "minorHint": "18 yaşından küçükler keşfedilebilirliği ve iletişim paylaşımını açamaz.",
+      "submit": "Kaydet",
+      "noticeUnavailable": "Rıza metni şu anda yüklenemedi. Bu ayarı açmak için sayfayı yenileyip tekrar dene."
+    },
+    "consents": {
+      "title": "İzinlerim",
+      "intro": "Verdiğin açık rızaları buradan yönetebilirsin. Bir izni her zaman geri çekebilirsin.",
+      "currentTitle": "İzinler",
+      "loading": "Metinler yükleniyor…",
+      "readText": "Metni oku",
+      "managedInPrivacy": "Bu izin gizlilik ayarıyla birlikte değişir.",
+      "privacyLink": "Gizlilik ayarlarına git",
+      "withdraw": "İzni geri çek",
+      "grant": "İzin ver",
+      "noTexts": "Şu anda verebileceğin bir izin yok.",
+      "otherTitle": "Diğer izinlerin",
+      "otherIntro": "Şu anda yeniden verilemeyen ya da bir etkinlik kaydına bağlı izinlerin.",
+      "scoped": "etkinlik kaydına bağlı",
+      "stateNone": "Bu izni vermedin.",
+      "stateGranted": "{date} tarihinden beri izin veriyorsun.",
+      "stateWithdrawn": "{date} tarihinde geri çektin.",
+      "historyTitle": "Geçmiş",
+      "historyEmpty": "Henüz bir izin kaydın yok.",
+      "historyGranted": "İzin verildi: {purpose}",
+      "historyWithdrawn": "İzin geri çekildi: {purpose}"
+    }
+  },
+  "kvkk": {
+    "requests": {
+      "title": "Kişisel veri başvurularım",
+      "intro": "KVKK md. 11 kapsamındaki haklarını buradan kullanabilirsin. Başvurun en geç 30 gün içinde yanıtlanır.",
+      "newTitle": "Yeni başvuru",
+      "newIntro": "Her türden aynı anda yalnız bir açık başvurun olabilir.",
+      "type": "Başvuru türü",
+      "types": {
+        "access": "Verilerimi öğrenme",
+        "export": "Verilerimin bir kopyası",
+        "rectification": "Düzeltme",
+        "erasure": "Silme (hesabımı kapat)",
+        "restriction": "İşlemenin kısıtlanması",
+        "objection": "İtiraz",
+        "profiling_access": "Otomatik değerlendirme hakkında bilgi",
+        "profiling_objection": "Otomatik değerlendirmeye itiraz",
+        "info": "Bilgi talebi"
+      },
+      "typeDescriptions": {
+        "access": "Hangi kişisel verilerinin işlendiğini öğren.",
+        "export": "Verilerinin indirilebilir bir kopyasını iste.",
+        "rectification": "Yanlış ya da eksik verilerinin düzeltilmesini iste.",
+        "erasure": "Hesabının kapatılmasını ve verilerinin silinmesini iste. Yeniden kimlik doğrulama gerekir.",
+        "restriction": "Verilerinin işlenmesinin sınırlandırılmasını iste.",
+        "objection": "Verilerinin işlenmesine itiraz et.",
+        "profiling_access": "Hakkında otomatik yapılan değerlendirmeleri öğren.",
+        "profiling_objection": "Otomatik değerlendirmenin sonucuna itiraz et.",
+        "info": "Kişisel verilerinle ilgili başka bir soru sor."
+      },
+      "details": "Açıklama",
+      "detailsHint": "İsteğe bağlı. Başvurunu açıklamak istersen yaz.",
+      "submit": "Başvuruyu gönder",
+      "created": "Başvurunu aldık.",
+      "listTitle": "Başvurularım",
+      "empty": "Henüz bir başvurun yok.",
+      "detailLink": "Ayrıntılar ve yanıt",
+      "status": "Durum",
+      "statuses": {
+        "received": "Alındı",
+        "identity_check": "Kimlik doğrulanıyor",
+        "in_progress": "İnceleniyor",
+        "awaiting_second_approval": "Onay bekliyor",
+        "completed": "Yanıtlandı",
+        "rejected": "Reddedildi",
+        "cancelled": "Geri çekildi"
+      },
+      "receivedAt": "Başvuru tarihi",
+      "dueAt": "Son yanıt tarihi",
+      "cancel": "Başvuruyu geri çek",
+      "cancelConfirm": "Başvurun geri çekilsin mi?",
+      "download": "Verilerimi indir",
+      "detailTitle": "Başvuru ayrıntısı",
+      "response": "Yanıt",
+      "rejectionReason": "Ret gerekçesi",
+      "backLink": "Başvurularıma dön"
+    },
+    "grants": {
+      "title": "Profilimi görebilen şirketler",
+      "intro": "İletişim talebini kabul ettiğin şirketler tam profilini ve güncel CV'ni görebilir. Erişimi istediğin zaman geri çekebilirsin.",
+      "empty": "Profilini gören bir şirket yok.",
+      "status": "Durum",
+      "statuses": {
+        "active": "Etkin",
+        "suspended": "Askıda (öğrenci doğrulamanın süresi doldu; şirket hiçbir şey görmüyor)"
+      },
+      "source": "Kaynak",
+      "sources": {
+        "contact_request": "İletişim talebi",
+        "application": "Başvuru"
+      },
+      "grantedAt": "Erişim tarihi",
+      "contact": "E-posta paylaşımı",
+      "contactSharedSince": "{date} tarihinden beri paylaşılıyor",
+      "contactNotShared": "Paylaşılmıyor",
+      "suspendedAt": "Askıya alındı",
+      "resumableUntil": "Devam ettirme son tarihi",
+      "unshare": "E-posta paylaşımını kaldır",
+      "unshareConfirm": "Şirket e-posta adresini bundan sonra göremeyecek. Emin misin?",
+      "resume": "Erişimi devam ettir",
+      "resumeConfirm": "{company} profilini yeniden görebilsin mi?",
+      "revoke": "Erişimi geri çek",
+      "revokeIntro": "{company} profilini ve CV'ni artık göremeyecek.",
+      "revokeReason": "Not",
+      "revokeReasonHint": "İsteğe bağlı; şirkete hiç gösterilmez.",
+      "revokeSubmit": "Erişimi geri çek",
+      "revokeCancel": "Vazgeç"
+    },
+    "blocks": {
+      "title": "Engellediğim şirketler",
+      "intro": "Engellediğin şirket sana iletişim talebi gönderemez; bekleyen talepleri reddedilir. Şirkete bildirilmez.",
+      "empty": "Engellediğin bir şirket yok.",
+      "block": "Şirketi engelle",
+      "blockConfirm": "Bu şirket sana iletişim talebi gönderemeyecek ve bekleyen talepleri reddedilecek. Emin misin?",
+      "unblock": "Engeli kaldır"
+    }
+  },
   "errors": {
     "generic": "Bir şeyler ters gitti. Lütfen tekrar deneyin.",
     "network": "Sunucuya ulaşılamadı. Bağlantınızı kontrol edin.",
+    "authz": {
+      "mfa_required": "Bu işlem için oturumunun iki adımlı doğrulamayla onaylanması gerekiyor."
+    },
     "consent": {
+      "channel_not_allowed": "Bu izin buradan verilemiyor.",
       "iys_unavailable": "Bu izin şu anda alınamıyor.",
       "minor_restricted": "Bu izin 18 yaşından küçükler için kullanılamıyor.",
       "notice_mismatch": "İzin metni güncellendi. Sayfayı yenileyip tekrar dene.",
       "notice_not_current": "İzin metni güncellendi. Sayfayı yenileyip tekrar dene.",
       "proof_required": "İzin metni doğrulanamadı. Sayfayı yenileyip tekrar dene.",
       "purpose_inactive": "Bu izin artık alınmıyor.",
-      "text_mismatch": "İzin metni güncellendi. Sayfayı yenileyip tekrar dene."
+      "reauth_unavailable": "Kimlik doğrulama şu anda yapılamıyor. Biraz sonra tekrar dene.",
+      "scope_required": "Bu izin etkinlik kaydı sırasında verilir.",
+      "text_mismatch": "İzin metni güncellendi. Sayfayı yenileyip tekrar dene.",
+      "unknown_purpose": "Bu izin artık tanımlı değil."
+    },
+    "directory": {
+      "claim_state": "Yalnız incelenmekte olan talep geri çekilebilir.",
+      "unknown_skill": "Seçilen becerilerden biri artık katalogda yok. Sayfayı yenileyip tekrar dene."
+    },
+    "events": {
+      "already_registered": "Bu etkinliğe zaten kaydın var.",
+      "capacity_full": "Etkinlik dolu.",
+      "form_version_stale": "Kayıt formu değişti. Sayfayı yenileyip formu yeniden doldur.",
+      "invalid_state": "Kayıt ya da etkinlik bu işleme uygun durumda değil.",
+      "registration_closed": "Bu etkinlik için kayıt ya da iptal süresi kapandı."
+    },
+    "files": {
+      "already_attached": "Bu dosya başka bir kayıtta kullanılıyor. Dosyayı yeniden yükle.",
+      "attached": "Dosya kullanımda; kullanıldığı yerden sil.",
+      "checksum_mismatch": "Dosya yüklenirken bozuldu. Tekrar dene.",
+      "content_mismatch": "Dosyanın içeriği türüyle uyuşmuyor.",
+      "invalid_upload": "Dosya yüklenemedi. Tekrar dene.",
+      "not_active": "Dosya yüklemesi tamamlanmadı. Tekrar dene.",
+      "not_clean": "Dosya henüz virüs taramasından geçmedi. Birkaç dakika sonra tekrar dene.",
+      "object_missing": "Dosya yüklenemedi. Tekrar dene.",
+      "purpose_mismatch": "Bu dosya burada kullanılamaz.",
+      "rejected": "Dosya işlenemedi. Başka bir dosya yükle.",
+      "size_mismatch": "Dosya yüklenirken bozuldu. Tekrar dene.",
+      "storage_unavailable": "Dosya deposu şu anda kullanılamıyor. Biraz sonra tekrar dene.",
+      "too_large": "Dosya bu kullanım için çok büyük."
+    },
+    "idempotency": {
+      "in_progress": "İsteğin hâlâ işleniyor. Biraz bekleyip sayfayı yenile.",
+      "key_reused": "İstek değişti; sayfayı yenileyip tekrar dene."
     },
     "identity": {
       "birth_date_required": "Öğrenciler için doğum tarihi zorunludur.",
       "duplicate_consent": "Aynı izin iki kez gönderildi. Sayfayı yenileyip tekrar dene.",
       "edu_domain_unknown": "Bu e-posta alan adı tanınan bir üniversiteye ait değil. Öğrenci belgesiyle doğrulama yapabilirsin.",
       "edu_email_taken": "Bu üniversite adresi başka bir hesabı doğruluyor.",
+      "edu_verification_pending": "İncelemede bekleyen bir öğrenci belgen var.",
       "email_not_verified": "E-posta adresin henüz doğrulanmadı. E-postadaki bağlantıya tıkla ya da doğrulama e-postasını yeniden iste.",
+      "email_taken": "Bu e-posta adresi kullanılıyor.",
+      "empty_patch": "Değiştirilmiş bir bilgi yok.",
       "invalid_birth_date": "Doğum tarihi geçersiz.",
       "invalid_credentials": "E-posta adresi ya da parola hatalı.",
+      "invalid_edu_document": "Öğrenci belgesi geçersiz.",
       "invalid_email": "Geçerli bir e-posta adresi yaz.",
+      "invalid_mfa_code": "Kod geçersiz ya da daha önce kullanılmış.",
       "invalid_name": "Geçerli bir ad yaz.",
       "invalid_token": "Bağlantı geçersiz, kullanılmış ya da süresi dolmuş. Yeni bir bağlantı iste.",
+      "mfa_already_enabled": "İki adımlı doğrulama zaten açık.",
       "mfa_login_failed": "Kod doğrulanamadı. Kodu kontrol edip tekrar dene ya da baştan giriş yap.",
+      "mfa_not_enabled": "İki adımlı doğrulama açık değil.",
+      "mfa_not_enrolled": "Kurulumun süresi doldu. Kurulumu baştan başlat.",
+      "mfa_required_by_role": "Rolün iki adımlı doğrulamayı zorunlu tutuyor; kapatılamaz.",
       "mfa_unavailable": "İki adımlı doğrulama şu anda kullanılamıyor. Biraz sonra tekrar dene.",
+      "password_unchanged": "Yeni parola mevcut parolanla aynı olamaz.",
       "privacy_notice_invalid": "Bilgilendirme metni güncellendi. Sayfayı yenileyip tekrar dene.",
+      "reauth_failed": "Parola ya da doğrulama kodu hatalı.",
+      "reauth_required": "Bu işlem için kimliğini yeniden doğrulaman gerekiyor. Formu kontrol edip tekrar gönder.",
+      "university_unknown": "Seçilen üniversite tanınmıyor.",
       "weak_password": "Parola kurallara uymuyor: 15–128 karakter olmalı, yaygın bir parola olmamalı, adını ya da e-postanı içermemeli."
+    },
+    "kvkk": {
+      "duplicate_request": "Bu türden açık bir başvurun zaten var.",
+      "export_expired": "Dışa aktarma dosyasının süresi doldu. Yeni bir başvuru yapabilirsin.",
+      "export_not_ready": "Dışa aktarma dosyan henüz hazır değil.",
+      "invalid_request": "Başvuru geçersiz.",
+      "invalid_state": "Başvuru bu aşamada geri çekilemez.",
+      "reauth_unavailable": "Kimlik doğrulama şu anda yapılamıyor. Biraz sonra tekrar dene."
+    },
+    "messaging": {
+      "invalid_state": "Bu talep artık yanıt beklemiyor."
+    },
+    "notify": {
+      "notification_not_found": "Bildirim bulunamadı.",
+      "security_preference_locked": "Güvenlik bildirimleri kapatılamaz."
+    },
+    "orgs": {
+      "already_member": "Zaten üyesin ya da katılma isteğin bekliyor.",
+      "invalid_state": "Organizasyon bu işleme uygun durumda değil.",
+      "last_admin": "Son yönetici olduğun için ayrılamazsın; önce başka bir yönetici ata.",
+      "member_state": "Üyeliğin bu işleme uygun durumda değil.",
+      "org_suspended": "Bu organizasyon askıya alındı."
+    },
+    "students": {
+      "cv_limit": "En çok 3 CV yükleyebilirsin. Yenisini yüklemek için birini sil.",
+      "empty_patch": "Değiştirilmiş bir bilgi yok.",
+      "invalid_state": "Erişimin şu anki durumu bu işleme izin vermiyor.",
+      "minor_restricted": "Bu işlem 18 yaşından küçükler için kullanılamıyor.",
+      "resume_window_expired": "Erişim artık devam ettirilemez; şirketin yeni bir iletişim talebi göndermesi gerekir.",
+      "unknown_department": "Seçilen bölüm üniversitende bulunamadı.",
+      "verification_required": "Bu işlem için öğrenci doğrulaması gerekiyor. Profilinden öğrenciliğini doğrulayabilirsin."
     },
     "bad_request": "İstek geçersiz.",
     "conflict": "Bu işlem güncel durumla çakışıyor. Sayfayı yenileyip tekrar deneyin.",
@@ -285,42 +918,14 @@
     "unauthenticated": "Oturumunuz kapanmış. Lütfen tekrar giriş yapın.",
     "unavailable": "Hizmet şu anda kullanılamıyor. Biraz sonra tekrar deneyin.",
     "unsupported_media_type": "Dosya ya da veri türü desteklenmiyor.",
-    "validation_failed": "Bazı alanlar hatalı. Lütfen kontrol edin.",
-    "events": {
-      "already_registered": "Bu etkinliğe zaten kaydın var.",
-      "capacity_full": "Etkinlik dolu.",
-      "form_version_stale": "Kayıt formu değişti. Sayfayı yenileyip formu yeniden doldur.",
-      "invalid_state": "Kayıt ya da etkinlik bu işleme uygun durumda değil.",
-      "registration_closed": "Bu etkinlik için kayıt ya da iptal süresi kapandı."
-    },
-    "students": {
-      "verification_required": "Bu işlem için öğrenci doğrulaması gerekiyor. Profilinden öğrenciliğini doğrulayabilirsin.",
-      "minor_restricted": "Bu işlem 18 yaşından küçükler için kullanılamıyor."
-    },
-    "orgs": {
-      "already_member": "Zaten üyesin ya da katılma isteğin bekliyor.",
-      "last_admin": "Son yönetici olduğun için ayrılamazsın; önce başka bir yönetici ata.",
-      "member_state": "Üyeliğin bu işleme uygun durumda değil.",
-      "org_suspended": "Bu organizasyon askıya alındı.",
-      "invalid_state": "Organizasyon bu işleme uygun durumda değil."
-    },
-    "directory": {
-      "claim_state": "Yalnız incelenmekte olan talep geri çekilebilir."
-    },
-    "messaging": {
-      "invalid_state": "Bu talep artık yanıt beklemiyor."
-    },
-    "notify": {
-      "notification_not_found": "Bildirim bulunamadı."
-    },
-    "idempotency": {
-      "key_reused": "İstek değişti; sayfayı yenileyip tekrar dene.",
-      "in_progress": "İsteğin hâlâ işleniyor. Biraz bekleyip sayfayı yenile."
-    }
+    "validation_failed": "Bazı alanlar hatalı. Lütfen kontrol edin."
   },
   "appShell": {
     "nav": {
       "label": "Öğrenci alanı",
+      "dashboard": "Panel",
+      "profile": "Profil",
+      "settings": "Ayarlar",
       "myEvents": "Etkinliklerim",
       "notifications": "Bildirimler",
       "feed": "Duyurular",

@@ -15,6 +15,15 @@
       "format": "This value is not in a valid format.",
       "choose": "Choose an option.",
       "invalid": "This value is not valid."
+    },
+    "saved": "Saved.",
+    "loading": "Loading…",
+    "loadMore": "Show more",
+    "upload": {
+      "required": "Choose a file.",
+      "type": "This file type is not accepted.",
+      "size": "The file is empty or larger than allowed.",
+      "transfer": "The file could not be uploaded. Check your connection and try again."
     }
   },
   "auth": {
@@ -240,33 +249,657 @@
       "1000+": "1000+"
     }
   },
+  "profile": {
+    "title": "Profile",
+    "cvLink": "Manage your CVs",
+    "verificationRequired": {
+      "title": "Student verification required",
+      "body": "The student profile, CVs and privacy settings need a valid student verification.",
+      "link": "Go to student verification"
+    },
+    "dashboard": {
+      "title": "Dashboard",
+      "greeting": "Hello {name}!",
+      "accountTitle": "Your account",
+      "name": "Name",
+      "email": "E-mail",
+      "emailStatus": "E-mail verification",
+      "emailVerified": "Verified on {date}",
+      "emailNotVerified": "Not verified",
+      "mfa": "Two-step verification",
+      "mfaOn": "On.",
+      "mfaOff": "Off.",
+      "mfaLink": "Security settings",
+      "studentTitle": "Student verification",
+      "studentStatus": {
+        "none": "You have no student verification.",
+        "verified": "Your student account is verified.",
+        "lapsed": "Your student verification has expired; please renew it."
+      },
+      "studentExpires": "Valid until {date}.",
+      "studentPending": "A student document of yours is under review.",
+      "studentVerifyLink": "Go to student verification",
+      "linksTitle": "Quick links",
+      "links": {
+        "profile": "My profile",
+        "cv": "My CVs",
+        "edu": "Student verification",
+        "privacy": "Privacy settings",
+        "accessGrants": "Companies that see my profile",
+        "account": "E-mail and password",
+        "security": "Security",
+        "kvkk": "My personal data requests",
+        "settings": "All settings"
+      }
+    },
+    "account": {
+      "title": "Account details",
+      "firstName": "First name",
+      "lastName": "Last name",
+      "locale": "E-mail language",
+      "localeHint": "The language of the e-mails we send you.",
+      "locales": {
+        "tr-TR": "Turkish",
+        "en-US": "English"
+      },
+      "submit": "Save"
+    },
+    "student": {
+      "title": "Student profile",
+      "university": "University",
+      "status": "Student status",
+      "statuses": {
+        "active": "Student",
+        "graduated": "Graduate",
+        "inactive": "Inactive"
+      },
+      "headline": "Headline",
+      "headlineHint": "Introduce yourself in one sentence.",
+      "about": "About me",
+      "city": "City",
+      "degreeLevel": "Degree level",
+      "department": "Department",
+      "departmentNone": "Not selected",
+      "classYear": "Year",
+      "classYearNone": "Not selected",
+      "classYearOption": "Year {year}",
+      "expectedGraduation": "Expected graduation",
+      "expectedGraduationHint": "Year and month (YYYY-MM). Leave empty to clear it.",
+      "submit": "Save profile"
+    },
+    "degreeLevels": {
+      "associate": "Associate",
+      "bachelor": "Bachelor's",
+      "master": "Master's",
+      "doctorate": "Doctorate"
+    },
+    "experiences": {
+      "title": "Experience",
+      "empty": "You have not added any experience yet.",
+      "kind": "Type",
+      "kinds": {
+        "internship": "Internship",
+        "job": "Job",
+        "volunteer": "Volunteering",
+        "project": "Project",
+        "club_role": "Club role"
+      },
+      "titleField": "Title",
+      "organization": "Organization",
+      "startMonth": "Start",
+      "endMonth": "End",
+      "monthHint": "Year and month (YYYY-MM).",
+      "endMonthHint": "Leave empty if it is ongoing.",
+      "description": "Description",
+      "period": "{start} – {end}",
+      "ongoing": "ongoing",
+      "edit": "Edit",
+      "delete": "Delete",
+      "deleteConfirm": "Delete this experience permanently?",
+      "save": "Save",
+      "cancel": "Cancel",
+      "addTitle": "Add experience",
+      "add": "Add"
+    },
+    "languages": {
+      "title": "Languages",
+      "empty": "You have not added any languages yet.",
+      "entry": "Language {n}",
+      "language": "Language {n}",
+      "level": "Level of language {n}",
+      "remove": "Remove language {n}",
+      "add": "Add a language",
+      "submit": "Save languages"
+    },
+    "languageLevels": {
+      "A1": "A1 (beginner)",
+      "A2": "A2 (elementary)",
+      "B1": "B1 (intermediate)",
+      "B2": "B2 (upper intermediate)",
+      "C1": "C1 (advanced)",
+      "C2": "C2 (proficient)",
+      "native": "Native"
+    },
+    "languageNames": {
+      "tr": "Turkish",
+      "en": "English",
+      "de": "German",
+      "fr": "French",
+      "es": "Spanish",
+      "it": "Italian",
+      "pt": "Portuguese",
+      "nl": "Dutch",
+      "ru": "Russian",
+      "ar": "Arabic",
+      "fa": "Persian",
+      "ku": "Kurdish",
+      "az": "Azerbaijani",
+      "el": "Greek",
+      "bg": "Bulgarian",
+      "pl": "Polish",
+      "sv": "Swedish",
+      "zh": "Chinese",
+      "ja": "Japanese",
+      "ko": "Korean"
+    },
+    "skills": {
+      "title": "Skills",
+      "empty": "You have not added any skills yet.",
+      "level": "{name}: level",
+      "levelNone": "No level",
+      "levelOption": "{level}/5",
+      "remove": "Remove {name}",
+      "pick": "Skill to add",
+      "pickNone": "Choose…",
+      "add": "Add",
+      "submit": "Save skills"
+    },
+    "skillCategories": {
+      "technical": "Technical",
+      "tool": "Tools",
+      "soft": "Soft skills",
+      "domain": "Domain knowledge",
+      "language_tool": "Language tools",
+      "other": "Other"
+    },
+    "cv": {
+      "title": "My CVs",
+      "intro": "Your current CV is the one the companies you gave access to your profile can download.",
+      "listTitle": "Uploaded CVs",
+      "empty": "You have not uploaded a CV yet.",
+      "unnamed": "Untitled file",
+      "uploadedAt": "Uploaded:",
+      "current": "Current CV",
+      "makeCurrent": "Make current",
+      "download": "Download",
+      "delete": "Delete",
+      "deleteConfirm": "Delete this CV permanently?",
+      "uploadTitle": "Upload a CV",
+      "limitHint": "You can upload at most 3 CVs; your first CV becomes current automatically.",
+      "file": "CV file",
+      "fileHint": "PDF only, at most {mb} MB. The file is virus scanned and its metadata is removed.",
+      "makeCurrentField": "Make this my current CV",
+      "upload": "Upload"
+    },
+    "edu": {
+      "title": "Student verification",
+      "intro": "A student verification is valid for one year; you can renew it when it expires.",
+      "statusTitle": "Status",
+      "status": "Status",
+      "statuses": {
+        "none": "Not verified",
+        "pending": "Under review",
+        "verified": "Verified",
+        "lapsed": "Expired",
+        "rejected": "Rejected"
+      },
+      "university": "University",
+      "method": "Method",
+      "methods": {
+        "edu_email": "University e-mail",
+        "document": "Student document"
+      },
+      "eduEmail": "University e-mail",
+      "verifiedAt": "Verified on",
+      "expiresAt": "Valid until",
+      "reviewNote": "Review note",
+      "pendingDocument": "The document you sent for {university} on {date} is under review.",
+      "emailTitle": "Verify with your university e-mail",
+      "emailIntro": "We send a single-use link to your university's .edu.tr address.",
+      "eduEmailField": "Your university e-mail address",
+      "eduEmailHint": "The .edu.tr address your university gave you.",
+      "emailSubmit": "Send verification link",
+      "emailSentTitle": "Check your university e-mail",
+      "emailSentBody": "If the address belongs to a university, we sent a verification link valid for 24 hours.",
+      "documentTitle": "Verify with a student document",
+      "documentIntro": "If you have no .edu.tr address (e.g. open education), upload your student document; the platform team reviews it.",
+      "documentPending": "A document of yours is under review; you can send a new one once it is decided.",
+      "universityField": "University",
+      "universitySearch": "Search universities",
+      "universitySearchSubmit": "Search",
+      "universitySearching": "Searching…",
+      "universityNoResults": "No results.",
+      "documentField": "Student document",
+      "documentHint": "PDF, JPEG or PNG, at most {mb} MB.",
+      "documentSubmit": "Send document"
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "navLabel": "Settings menu",
+    "sections": {
+      "account": {
+        "title": "E-mail and password",
+        "description": "Change your e-mail address and password."
+      },
+      "security": {
+        "title": "Security",
+        "description": "Two-step verification, open sessions and security events."
+      },
+      "notifications": {
+        "title": "Notification preferences",
+        "description": "Choose which notifications you get on which channel."
+      },
+      "privacy": {
+        "title": "Privacy",
+        "description": "Choose how companies can see your profile."
+      },
+      "consents": {
+        "title": "My consents",
+        "description": "See, give or withdraw your explicit consents."
+      },
+      "accessGrants": {
+        "title": "Company access",
+        "description": "Companies that see your profile and companies you blocked."
+      },
+      "kvkk": {
+        "title": "Personal data requests",
+        "description": "Use your rights under the KVKK and download your data."
+      }
+    },
+    "email": {
+      "title": "E-mail address",
+      "current": "Your current address: {email}",
+      "newEmail": "New e-mail address",
+      "submit": "Start the change",
+      "sentTitle": "Check your new address",
+      "sentBody": "We sent a confirmation link to your new address (valid for 24 hours) and a notice to your current address. Your address changes when you click the link."
+    },
+    "password": {
+      "title": "Password",
+      "current": "Current password",
+      "new": "New password",
+      "submit": "Change password",
+      "doneTitle": "Your password has changed",
+      "doneBody": "For your security, all your other sessions were closed; this session stays open."
+    },
+    "notifications": {
+      "intro": "Choose the channels for each kind of notification.",
+      "securityHint": "Security notifications cannot be turned off. Campaign and announcement messages are managed on the My consents page.",
+      "submit": "Save preferences",
+      "noChanges": "No preference was changed.",
+      "categories": {
+        "security": "Security",
+        "registration_updates": "My event registrations",
+        "event_updates": "Event updates",
+        "contact_requests": "Contact requests",
+        "feed_follows": "Things I follow",
+        "orders_payments": "Orders and payments",
+        "moderation": "Moderation"
+      },
+      "channels": {
+        "email": "E-mail",
+        "push": "Mobile notification",
+        "in_app": "In the app"
+      }
+    },
+    "emailConfirm": {
+      "title": "E-mail change",
+      "confirmIntro": "Press the button below to confirm your new e-mail address.",
+      "confirmSubmit": "Confirm my new address",
+      "doneTitle": "Your e-mail address has changed",
+      "doneBody": "From now on you sign in with this address.",
+      "panelLink": "Go to the dashboard",
+      "noToken": "This page opens with the confirmation link in the e-mail.",
+      "settingsLink": "Go to account settings"
+    }
+  },
+  "security": {
+    "stepUp": {
+      "title": "Verify this session",
+      "intro": "This action needs your session to be confirmed with two-step verification. Enter the code from your authenticator app; the action is then repeated automatically.",
+      "code": "Verification code",
+      "submit": "Verify",
+      "cancel": "Cancel"
+    },
+    "reauth": {
+      "password": "Your current password",
+      "passwordHint": "For your security, this action needs your password again.",
+      "totpCode": "Verification code",
+      "totpHint": "The 6-digit code from your authenticator app (recovery codes are not accepted)."
+    },
+    "mfa": {
+      "title": "Two-step verification",
+      "statusOn": "Two-step verification is on.",
+      "statusOff": "Two-step verification is off.",
+      "enrollIntro": "When it is on, signing in also asks for the code from your authenticator app. Enter your password to start.",
+      "enrollSubmit": "Start setup",
+      "secretTitle": "Add the key to your app",
+      "secretIntro": "Add a new account in your authenticator app and enter this key manually. Then type the code the app shows and your password.",
+      "secretLabel": "Key:",
+      "secretOnce": "This key is shown only now and is not stored in the browser. If you leave the page, you need to start the setup again.",
+      "code": "Code from the app",
+      "confirmSubmit": "Verify and turn on",
+      "cancel": "Cancel setup",
+      "regenerateTitle": "Renew recovery codes",
+      "regenerateIntro": "Ten new codes are created; all your old codes stop working.",
+      "regenerateSubmit": "Create new codes",
+      "disableTitle": "Turn off two-step verification",
+      "disableIntro": "When it is off, signing in asks only for your password. Some roles (e.g. company admin) require two-step verification.",
+      "disableSubmit": "Turn off",
+      "codesTitle": "Your recovery codes",
+      "codesIntro": "If you cannot reach your phone, you can sign in with these codes; each code works only once. The codes are not shown again: save them somewhere safe now.",
+      "codesDone": "I saved the codes"
+    },
+    "sessions": {
+      "title": "Open sessions",
+      "clients": {
+        "web": "Web browser",
+        "mobile": "Mobile app"
+      },
+      "current": "this session",
+      "createdAt": "Opened:",
+      "lastSeenAt": "Last active:",
+      "currentHint": "Sign out to close this session.",
+      "revoke": "Close session",
+      "revokeConfirm": "Close this session?"
+    },
+    "events": {
+      "title": "Security events",
+      "empty": "No events recorded yet.",
+      "outcomes": {
+        "success": "succeeded",
+        "denied": "refused",
+        "failure": "failed"
+      },
+      "breakGlass": "Koro support accessed your data. Justification:",
+      "reason": "Reason:",
+      "attempts": "{count, plural, one {# attempt} other {# attempts}}",
+      "firstAttempt": "First:",
+      "actions": {
+        "identity_session_create": "Sign-in",
+        "identity_session_delete_current": "Sign-out",
+        "identity_session_revoke_own": "Session closed",
+        "identity_password_change": "Password change",
+        "identity_password_reset": "Password reset",
+        "identity_mfa_enroll": "Two-step verification setup",
+        "identity_mfa_confirm": "Two-step verification turned on",
+        "identity_mfa_disable": "Two-step verification turned off",
+        "identity_mfa_verify": "Session verification",
+        "identity_mfa_recovery_regenerate": "Recovery codes renewed",
+        "identity_email_change_request": "E-mail change request",
+        "identity_email_change_confirm": "E-mail change",
+        "identity_user_reset_mfa": "Two-step verification reset by support",
+        "identity_user_revoke_sessions": "Sessions closed by support",
+        "consent_record_create": "Consent record"
+      },
+      "reasons": {
+        "invalid_credentials": "wrong password",
+        "locked": "account temporarily locked",
+        "invalid_mfa_code": "wrong verification code",
+        "reauth_failed": "re-authentication failed"
+      }
+    }
+  },
+  "privacy": {
+    "settings": {
+      "title": "Privacy",
+      "intro": "All of these settings are off until you turn them on. Every change is recorded.",
+      "readText": "Read the consent text",
+      "discoverable": "Let companies find my anonymous profile",
+      "discoverableHint": "When it is on, your profile appears under a pseudonym in the companies' discovery screen (level 2). This is an explicit consent; turning it off withdraws your consent.",
+      "showContact": "Share my e-mail when I accept a contact request",
+      "showContactHint": "When you accept a company's contact request, the box to share your e-mail comes ticked. This is an explicit consent; turning it off stops every share at once.",
+      "showClubs": "Let the companies I gave access see my club memberships",
+      "showClubsHint": "Clubs in sensitive categories are never shown.",
+      "ranking": "Activity ranking",
+      "rankingHint": "Your choice about appearing in the ranking based on event and community activity.",
+      "rankingOptions": {
+        "default": "Default",
+        "enabled": "I want to appear",
+        "disabled": "I do not want to appear"
+      },
+      "minorHint": "Users under 18 cannot turn on discoverability or contact sharing.",
+      "submit": "Save",
+      "noticeUnavailable": "The consent text could not be loaded. Reload the page and try again to turn this setting on."
+    },
+    "consents": {
+      "title": "My consents",
+      "intro": "Manage the explicit consents you gave here. You can always withdraw a consent.",
+      "currentTitle": "Consents",
+      "loading": "Loading the texts…",
+      "readText": "Read the text",
+      "managedInPrivacy": "This consent changes together with a privacy setting.",
+      "privacyLink": "Go to privacy settings",
+      "withdraw": "Withdraw consent",
+      "grant": "Give consent",
+      "noTexts": "There is no consent you can give right now.",
+      "otherTitle": "Your other consents",
+      "otherIntro": "Consents that cannot be given again right now or that belong to an event registration.",
+      "scoped": "belongs to an event registration",
+      "stateNone": "You have not given this consent.",
+      "stateGranted": "Given since {date}.",
+      "stateWithdrawn": "Withdrawn on {date}.",
+      "historyTitle": "History",
+      "historyEmpty": "You have no consent records yet.",
+      "historyGranted": "Consent given: {purpose}",
+      "historyWithdrawn": "Consent withdrawn: {purpose}"
+    }
+  },
+  "kvkk": {
+    "requests": {
+      "title": "My personal data requests",
+      "intro": "Use your rights under KVKK article 11 here. Your request is answered within 30 days at the latest.",
+      "newTitle": "New request",
+      "newIntro": "You can have only one open request of each type at a time.",
+      "type": "Request type",
+      "types": {
+        "access": "Learn about my data",
+        "export": "A copy of my data",
+        "rectification": "Correction",
+        "erasure": "Erasure (close my account)",
+        "restriction": "Restriction of processing",
+        "objection": "Objection",
+        "profiling_access": "Information about automated assessment",
+        "profiling_objection": "Objection to automated assessment",
+        "info": "Information request"
+      },
+      "typeDescriptions": {
+        "access": "Learn which personal data of yours is processed.",
+        "export": "Ask for a downloadable copy of your data.",
+        "rectification": "Ask for wrong or incomplete data to be corrected.",
+        "erasure": "Ask for your account to be closed and your data erased. Needs re-authentication.",
+        "restriction": "Ask for the processing of your data to be restricted.",
+        "objection": "Object to the processing of your data.",
+        "profiling_access": "Learn about automated assessments made about you.",
+        "profiling_objection": "Object to the result of an automated assessment.",
+        "info": "Ask another question about your personal data."
+      },
+      "details": "Details",
+      "detailsHint": "Optional. Write if you want to explain your request.",
+      "submit": "Send request",
+      "created": "We received your request.",
+      "listTitle": "My requests",
+      "empty": "You have no requests yet.",
+      "detailLink": "Details and answer",
+      "status": "Status",
+      "statuses": {
+        "received": "Received",
+        "identity_check": "Identity check",
+        "in_progress": "In progress",
+        "awaiting_second_approval": "Awaiting approval",
+        "completed": "Answered",
+        "rejected": "Rejected",
+        "cancelled": "Withdrawn"
+      },
+      "receivedAt": "Received on",
+      "dueAt": "Answer due by",
+      "cancel": "Withdraw request",
+      "cancelConfirm": "Withdraw your request?",
+      "download": "Download my data",
+      "detailTitle": "Request details",
+      "response": "Answer",
+      "rejectionReason": "Reason for rejection",
+      "backLink": "Back to my requests"
+    },
+    "grants": {
+      "title": "Companies that see my profile",
+      "intro": "Companies whose contact request you accepted see your full profile and current CV. You can revoke the access at any time.",
+      "empty": "No company sees your profile.",
+      "status": "Status",
+      "statuses": {
+        "active": "Active",
+        "suspended": "Suspended (your student verification lapsed; the company sees nothing)"
+      },
+      "source": "Source",
+      "sources": {
+        "contact_request": "Contact request",
+        "application": "Application"
+      },
+      "grantedAt": "Access since",
+      "contact": "E-mail sharing",
+      "contactSharedSince": "Shared since {date}",
+      "contactNotShared": "Not shared",
+      "suspendedAt": "Suspended on",
+      "resumableUntil": "Can be resumed until",
+      "unshare": "Stop sharing my e-mail",
+      "unshareConfirm": "The company will no longer see your e-mail address. Are you sure?",
+      "resume": "Resume access",
+      "resumeConfirm": "Let {company} see your profile again?",
+      "revoke": "Revoke access",
+      "revokeIntro": "{company} will no longer see your profile and CV.",
+      "revokeReason": "Note",
+      "revokeReasonHint": "Optional; never shown to the company.",
+      "revokeSubmit": "Revoke access",
+      "revokeCancel": "Cancel"
+    },
+    "blocks": {
+      "title": "Companies I blocked",
+      "intro": "A company you blocked cannot send you contact requests; its pending requests are declined. The company is not told.",
+      "empty": "You have not blocked any company.",
+      "block": "Block company",
+      "blockConfirm": "This company will not be able to send you contact requests and its pending requests will be declined. Are you sure?",
+      "unblock": "Unblock"
+    }
+  },
   "errors": {
     "generic": "Something went wrong. Please try again.",
     "network": "Could not reach the server. Check your connection.",
+    "authz": {
+      "mfa_required": "This action needs your session to be confirmed with two-step verification."
+    },
     "consent": {
+      "channel_not_allowed": "This consent cannot be given here.",
       "iys_unavailable": "This permission cannot be collected right now.",
       "minor_restricted": "This permission is not available to users under 18.",
       "notice_mismatch": "The permission text has changed. Reload the page and try again.",
       "notice_not_current": "The permission text has changed. Reload the page and try again.",
       "proof_required": "The permission text could not be verified. Reload the page and try again.",
       "purpose_inactive": "This permission is no longer collected.",
-      "text_mismatch": "The permission text has changed. Reload the page and try again."
+      "reauth_unavailable": "Re-authentication is not available right now. Try again a little later.",
+      "scope_required": "This consent is given during an event registration.",
+      "text_mismatch": "The permission text has changed. Reload the page and try again.",
+      "unknown_purpose": "This consent no longer exists."
+    },
+    "directory": {
+      "claim_state": "Only a claim under review can be withdrawn.",
+      "unknown_skill": "One of the selected skills is no longer in the catalog. Reload the page and try again."
+    },
+    "events": {
+      "already_registered": "You are already registered for this event.",
+      "capacity_full": "The event is full.",
+      "form_version_stale": "The registration form has changed. Reload the page and fill in the form again.",
+      "invalid_state": "The registration or the event does not allow this now.",
+      "registration_closed": "Registration or cancellation for this event has closed."
+    },
+    "files": {
+      "already_attached": "This file is used by another record. Upload the file again.",
+      "attached": "The file is in use; delete it where it is used.",
+      "checksum_mismatch": "The file was damaged during the upload. Try again.",
+      "content_mismatch": "The file's content does not match its type.",
+      "invalid_upload": "The file could not be uploaded. Try again.",
+      "not_active": "The file upload is not complete. Try again.",
+      "not_clean": "The file has not passed the virus scan yet. Try again in a few minutes.",
+      "object_missing": "The file could not be uploaded. Try again.",
+      "purpose_mismatch": "This file cannot be used here.",
+      "rejected": "The file could not be processed. Upload another file.",
+      "size_mismatch": "The file was damaged during the upload. Try again.",
+      "storage_unavailable": "File storage is not available right now. Try again a little later.",
+      "too_large": "The file is too large for this use."
+    },
+    "idempotency": {
+      "in_progress": "Your request is still being processed. Wait a moment and reload the page.",
+      "key_reused": "The request changed; reload the page and try again."
     },
     "identity": {
       "birth_date_required": "Date of birth is required for students.",
       "duplicate_consent": "The same permission was sent twice. Reload the page and try again.",
       "edu_domain_unknown": "This email domain does not belong to a known university. You can verify with a student document instead.",
       "edu_email_taken": "This university address already verifies another account.",
+      "edu_verification_pending": "A student document of yours is already under review.",
       "email_not_verified": "Your email address is not verified yet. Click the link in the email or request the verification email again.",
+      "email_taken": "This e-mail address is in use.",
+      "empty_patch": "Nothing was changed.",
       "invalid_birth_date": "The date of birth is not valid.",
       "invalid_credentials": "The email address or password is incorrect.",
+      "invalid_edu_document": "The student document is invalid.",
       "invalid_email": "Enter a valid email address.",
+      "invalid_mfa_code": "The code is invalid or was already used.",
       "invalid_name": "Enter a valid name.",
       "invalid_token": "The link is invalid, already used or expired. Request a new link.",
+      "mfa_already_enabled": "Two-step verification is already on.",
       "mfa_login_failed": "The code could not be verified. Check it and try again, or start over.",
+      "mfa_not_enabled": "Two-step verification is not on.",
+      "mfa_not_enrolled": "The setup has expired. Start the setup again.",
+      "mfa_required_by_role": "Your role requires two-step verification; it cannot be turned off.",
       "mfa_unavailable": "Two-step verification is not available right now. Try again later.",
+      "password_unchanged": "The new password cannot be the same as your current password.",
       "privacy_notice_invalid": "The information text has changed. Reload the page and try again.",
+      "reauth_failed": "The password or verification code is wrong.",
+      "reauth_required": "This action needs you to re-authenticate. Check the form and send it again.",
+      "university_unknown": "The selected university is not recognised.",
       "weak_password": "The password does not meet the rules: 15–128 characters, not a common password, and not containing your name or email."
+    },
+    "kvkk": {
+      "duplicate_request": "You already have an open request of this type.",
+      "export_expired": "The export file has expired. You can make a new request.",
+      "export_not_ready": "Your export file is not ready yet.",
+      "invalid_request": "The request is invalid.",
+      "invalid_state": "The request cannot be withdrawn at this stage.",
+      "reauth_unavailable": "Re-authentication is not available right now. Try again a little later."
+    },
+    "messaging": {
+      "invalid_state": "This request is no longer awaiting an answer."
+    },
+    "notify": {
+      "notification_not_found": "Notification not found.",
+      "security_preference_locked": "Security notifications cannot be turned off."
+    },
+    "orgs": {
+      "already_member": "You are already a member or your request is pending.",
+      "invalid_state": "The organisation does not allow this now.",
+      "last_admin": "You cannot leave as the last admin; appoint another admin first.",
+      "member_state": "Your membership does not allow this now.",
+      "org_suspended": "This organisation is suspended."
+    },
+    "students": {
+      "cv_limit": "You can upload at most 3 CVs. Delete one to upload a new one.",
+      "empty_patch": "Nothing was changed.",
+      "invalid_state": "The current state of the access does not allow this.",
+      "minor_restricted": "This is not available to users under 18.",
+      "resume_window_expired": "The access can no longer be resumed; the company needs to send a new contact request.",
+      "unknown_department": "The selected department was not found at your university.",
+      "verification_required": "This needs student verification. You can verify your student status in your profile."
     },
     "bad_request": "The request is invalid.",
     "conflict": "This action conflicts with the current state. Refresh and try again.",
@@ -285,42 +918,14 @@
     "unauthenticated": "Your session has ended. Please sign in again.",
     "unavailable": "The service is unavailable right now. Try again shortly.",
     "unsupported_media_type": "This file or data type is not supported.",
-    "validation_failed": "Some fields are invalid. Please check them.",
-    "events": {
-      "already_registered": "You are already registered for this event.",
-      "capacity_full": "The event is full.",
-      "form_version_stale": "The registration form has changed. Reload the page and fill in the form again.",
-      "invalid_state": "The registration or the event does not allow this now.",
-      "registration_closed": "Registration or cancellation for this event has closed."
-    },
-    "students": {
-      "verification_required": "This needs student verification. You can verify your student status in your profile.",
-      "minor_restricted": "This is not available to users under 18."
-    },
-    "orgs": {
-      "already_member": "You are already a member or your request is pending.",
-      "last_admin": "You cannot leave as the last admin; appoint another admin first.",
-      "member_state": "Your membership does not allow this now.",
-      "org_suspended": "This organisation is suspended.",
-      "invalid_state": "The organisation does not allow this now."
-    },
-    "directory": {
-      "claim_state": "Only a claim under review can be withdrawn."
-    },
-    "messaging": {
-      "invalid_state": "This request is no longer awaiting an answer."
-    },
-    "notify": {
-      "notification_not_found": "Notification not found."
-    },
-    "idempotency": {
-      "key_reused": "The request changed; reload the page and try again.",
-      "in_progress": "Your request is still being processed. Wait a moment and reload the page."
-    }
+    "validation_failed": "Some fields are invalid. Please check them."
   },
   "appShell": {
     "nav": {
       "label": "Student area",
+      "dashboard": "Dashboard",
+      "profile": "Profile",
+      "settings": "Settings",
       "myEvents": "My events",
       "notifications": "Notifications",
       "feed": "Announcements",

@@ -1,0 +1,107 @@
+import { getFormatter, getTranslations } from 'next-intl/server';
+
+import { Link } from '@/i18n/navigation';
+import type { MeDTO, MyEduVerificationDTO } from '@/lib/api/generated/model';
+import {
+  ACCESS_GRANTS_PATH,
+  ACCOUNT_SETTINGS_PATH,
+  CV_PATH,
+  DATA_REQUESTS_PATH,
+  EDU_VERIFICATION_PATH,
+  PRIVACY_SETTINGS_PATH,
+  PROFILE_PATH,
+  SECURITY_PATH,
+  SETTINGS_PATH,
+} from '@/lib/routes';
+
+import { showsStudentSections } from '../student';
+
+/**
+ * Panel özeti (`getMe` + öğrenci doğrulaması): kim olduğun, e-posta ve öğrenci doğrulaması, iki adımlı doğrulama,
+ * hızlı bağlantılar. Yalnız gösterim; menü ipuçları (`capabilities`) yetki sayılmaz, her eylemi Go denetler.
+ */
+export async function Dashboard({ me, edu }: { me: MeDTO; edu: MyEduVerificationDTO | null }) {
+  const [t, format] = await Promise.all([getTranslations('profile.dashboard'), getFormatter()]);
+  const date = (value: string) => format.dateTime(new Date(value), { dateStyle: 'medium' });
+  const isStudent = showsStudentSections(me);
+  return (
+    <>
+      <p>{t('greeting', { name: me.first_name })}</p>
+      <section aria-labelledby="dashboard-account">
+        <h2 id="dashboard-account">{t('accountTitle')}</h2>
+        <dl>
+          <dt>{t('name')}</dt>
+          <dd>
+            {me.first_name} {me.last_name}
+          </dd>
+          <dt>{t('email')}</dt>
+          <dd>{me.email}</dd>
+          <dt>{t('emailStatus')}</dt>
+          <dd>
+            {me.email_verified_at
+              ? t('emailVerified', { date: date(me.email_verified_at) })
+              : t('emailNotVerified')}
+          </dd>
+          <dt>{t('mfa')}</dt>
+          <dd>
+            {me.mfa_enabled ? t('mfaOn') : t('mfaOff')}{' '}
+            <Link href={SECURITY_PATH}>{t('mfaLink')}</Link>
+          </dd>
+        </dl>
+      </section>
+      {isStudent ? (
+        <section aria-labelledby="dashboard-student">
+          <h2 id="dashboard-student">{t('studentTitle')}</h2>
+          <p>
+            {t(`studentStatus.${me.student.status}`)}
+            {edu?.status === 'verified' && edu.expires_at
+              ? ` ${t('studentExpires', { date: date(edu.expires_at) })}`
+              : null}
+          </p>
+          {edu?.status === 'pending' || edu?.pending_document ? <p>{t('studentPending')}</p> : null}
+          {me.student.status !== 'verified' ? (
+            <p>
+              <Link href={EDU_VERIFICATION_PATH}>{t('studentVerifyLink')}</Link>
+            </p>
+          ) : null}
+        </section>
+      ) : null}
+      <nav aria-labelledby="dashboard-links">
+        <h2 id="dashboard-links">{t('linksTitle')}</h2>
+        <ul>
+          <li>
+            <Link href={PROFILE_PATH}>{t('links.profile')}</Link>
+          </li>
+          {isStudent ? (
+            <>
+              <li>
+                <Link href={CV_PATH}>{t('links.cv')}</Link>
+              </li>
+              <li>
+                <Link href={EDU_VERIFICATION_PATH}>{t('links.edu')}</Link>
+              </li>
+              <li>
+                <Link href={PRIVACY_SETTINGS_PATH}>{t('links.privacy')}</Link>
+              </li>
+              <li>
+                <Link href={ACCESS_GRANTS_PATH}>{t('links.accessGrants')}</Link>
+              </li>
+            </>
+          ) : null}
+          <li>
+            <Link href={ACCOUNT_SETTINGS_PATH}>{t('links.account')}</Link>
+          </li>
+          <li>
+            <Link href={SECURITY_PATH}>{t('links.security')}</Link>
+          </li>
+          <li>
+            <Link href={DATA_REQUESTS_PATH}>{t('links.kvkk')}</Link>
+          </li>
+          <li>
+            <Link href={SETTINGS_PATH}>{t('links.settings')}</Link>
+          </li>
+        </ul>
+      </nav>
+    </>
+  );
+}

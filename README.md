@@ -59,6 +59,9 @@ Orval (`orval.config.ts`) üretir: TanStack Query hook'ları + istek fonksiyonla
   (`NEXT_MANUAL_SIG_HANDLE` kullanılmaz). Swarm `stop_grace_period` (koro-infra: 45 sn) gecikme + en uzun istekten
   büyük olmalı.
 - **Akış (streaming) tamponlanmaz:** Traefik'te `buffering` ara katmanı yok; Next'in parçalı yanıtları anında iletilir.
+- **Nesne depolama origin'i** `KORO_STORAGE_ORIGIN` (Go `S3_PRESIGN_ENDPOINT`'in origin'i, yalnız https; WEB-004):
+  tarayıcı dosyayı Go'nun imzaladığı adrese doğrudan `PUT` eder, origin CSP `connect-src`'ye eklenir. Boşsa yükleme
+  CSP'ye takılır; geçersiz değer açılışı durdurur (`src/instrumentation.ts`). Depolamada bu sitenin origin'i için `PUT` CORS kuralı gerekir.
 - CI imajı derler ve `scripts/docker-smoke.sh` ile bu sözleşmeyi sınar (PR'da gönderim yok).
 
 ### İmaj ve dağıtım hattı (OPS-008)

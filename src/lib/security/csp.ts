@@ -10,7 +10,43 @@ export function createNonce(): string {
   return btoa(String.fromCharCode(...bytes));
 }
 
-export function buildCsp(nonce: string, { dev = false }: { dev?: boolean } = {}): string {
+/**
+ * Nesne depolamanın tarayıcıdan erişilen origin'i (`KORO_STORAGE_ORIGIN`; Go `S3_PRESIGN_ENDPOINT` ile aynı host).
+ * Dosya yüklemede tarayıcı Go'nun imzaladığı adrese doğrudan `PUT` eder (backend 04 §1.14; Go dosyayı hiç almaz):
+ * bu origin `connect-src`'ye girmezse CSP yüklemeyi engeller. Boş → `undefined` (yükleme yapılamaz). Yalnız
+ * şema + host + port kabul edilir (yol, sorgu, kimlik bilgisi yok); üretimde yalnız https. Geçersiz değer açılışta
+ * hata verir (sessizce yok sayılmaz).
+ */
+export function parseStorageOrigin(
+  value: string | undefined,
+  { dev = false }: { dev?: boolean } = {},
+): string | undefined {
+  if (!value) return undefined;
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new Error('env: KORO_STORAGE_ORIGIN geçerli bir origin olmalı');
+  }
+  const protocols = dev ? ['https:', 'http:'] : ['https:'];
+  if (
+    !protocols.includes(url.protocol) ||
+    url.username ||
+    url.password ||
+    url.search ||
+    url.hash ||
+    (url.pathname !== '/' && url.pathname !== '') ||
+    value.replace(/\/$/, '') !== url.origin
+  ) {
+    throw new Error('env: KORO_STORAGE_ORIGIN yalnız şema + host (+ port) olmalı');
+  }
+  return url.origin;
+}
+
+export function buildCsp(
+  nonce: string,
+  { dev = false, storageOrigin }: { dev?: boolean; storageOrigin?: string } = {},
+): string {
   const directives: Record<string, string[]> = {
     'default-src': ["'self'"],
     // 'strict-dynamic': nonce'lu script'in yüklediği script'ler de güvenilir; 'self' eski tarayıcılar için.
@@ -24,8 +60,9 @@ export function buildCsp(nonce: string, { dev = false }: { dev?: boolean } = {})
     'style-src': ["'self'", `'nonce-${nonce}'`],
     'img-src': ["'self'", 'blob:', 'data:'],
     'font-src': ["'self'"],
-    // Aynı origin: /api (Go) ve realtime WebSocket ('self' ws/wss'yi de kapsar).
-    'connect-src': ["'self'"],
+    // Aynı origin: /api (Go) ve realtime WebSocket ('self' ws/wss'yi de kapsar). Nesne depolama: imzalı
+    // adrese doğrudan yükleme (`parseStorageOrigin`).
+    'connect-src': ["'self'", ...(storageOrigin ? [storageOrigin] : [])],
     'object-src': ["'none'"],
     'base-uri': ["'self'"],
     'form-action': ["'self'"],
