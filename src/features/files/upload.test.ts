@@ -1,0 +1,142 @@
+// @vitest-environment jsdom
+import { createHash } from 'node:crypto';
+
+import { beforeAll, describe, expect, it } from 'vitest';
+
+import { getDeleteMyFileMockHandler } from '@/lib/api/generated/endpoints/files/files.msw';
+import { ApiError } from '@/lib/api/http';
+import { FormMessageError } from '@/lib/forms/problem-fields';
+import {
+  ensureWebCrypto,
+  FILE_ID,
+  fileList,
+  pdf,
+  storagePut,
+  UPLOAD_URL,
+  uploadHandlers,
+} from '@/test/files';
+import { problem, server } from '@/test/msw';
+
+import { fileSchema, UPLOAD_ERROR_KEYS, uploadAndAttach, uploadFile } from './upload';
+
+beforeAll(ensureWebCrypto);
+
+const MB = 1024 * 1024;
+
+describe('fileSchema (istemci ön denetimi)', () => {
+  const messages = (value: unknown) => {
+    const r = fileSchema('cv').safeParse(value);
+    return r.success ? [] : r.error.issues.map((i) => i.message);
+  };
+
+  it('tek, uygun dosyayı File olarak döndürür', () => {
+    const file = { name: 'cv.pdf', type: 'application/pdf', size: 1000 };
+    expect(fileSchema('cv').parse(fileList(file))).toBe(file);
+  });
+
+  it.each([
+    ['dosya yok', fileList(), UPLOAD_ERROR_KEYS.required],
+    ['boş değer', undefined, UPLOAD_ERROR_KEYS.required],
+    [
+      'CV için görsel',
+      fileList({ name: 'a.png', type: 'image/png', size: 10 }),
+      UPLOAD_ERROR_KEYS.type,
+    ],
+    ['SVG', fileList({ name: 'a.svg', type: 'image/svg+xml', size: 10 }), UPLOAD_ERROR_KEYS.type],
+    [
+      '10 MB üstü',
+      fileList({ name: 'a.pdf', type: 'application/pdf', size: 10 * MB + 1 }),
+      UPLOAD_ERROR_KEYS.size,
+    ],
+    [
+      'boş dosya',
+      fileList({ name: 'a.pdf', type: 'application/pdf', size: 0 }),
+      UPLOAD_ERROR_KEYS.size,
+    ],
+  ])('%s → %s', (_, value, key) => expect(messages(value)).toEqual([key]));
+
+  it('öğrenci belgesi görsel de olabilir', () => {
+    const png = { name: 'belge.png', type: 'image/png', size: 10 };
+    expect(fileSchema('edu_document').parse(fileList(png))).toBe(png);
+  });
+});
+
+describe('uploadFile', () => {
+  it('Go’dan imzalı adres alır, dosyayı cookie’siz ve yalnız verilen başlıklarla PUT eder, özetle tamamlar', async () => {
+    const api = uploadHandlers();
+    server.use(...api.handlers);
+    const put = storagePut();
+    const file = pdf('Özgeçmiş.pdf', '%PDF-1.7 içerik');
+
+    await expect(uploadFile(file, 'cv', { fetchImpl: put })).resolves.toBe(FILE_ID);
+
+    expect(api.create.bodies).toEqual([
+      {
+        purpose: 'cv',
+        filename: 'Özgeçmiş.pdf',
+        content_type: 'application/pdf',
+        size_bytes: file.size,
+      },
+    ]);
+    expect(put).toHaveBeenCalledTimes(1);
+    const [url, init] = put.mock.calls[0]!;
+    expect(url).toBe(UPLOAD_URL);
+    expect(init).toMatchObject({
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/pdf' },
+      credentials: 'omit',
+      cache: 'no-store',
+      referrerPolicy: 'no-referrer',
+    });
+    expect(new TextDecoder().decode(init?.body as Uint8Array)).toBe('%PDF-1.7 içerik');
+    const sha256 = createHash('sha256').update('%PDF-1.7 içerik').digest('hex');
+    expect(api.complete.bodies).toEqual([{ sha256 }]);
+  });
+
+  it('depolama yüklemeyi reddederse form iletisi; tamamlama çağrılmaz', async () => {
+    const api = uploadHandlers();
+    server.use(...api.handlers);
+    const err = await uploadFile(pdf(), 'cv', { fetchImpl: storagePut(403) }).catch((e) => e);
+    expect(err).toBeInstanceOf(FormMessageError);
+    expect((err as FormMessageError).messageKey).toBe(UPLOAD_ERROR_KEYS.transfer);
+    expect(api.complete.bodies).toEqual([]);
+  });
+
+  it('Go’nun doğrulama hatası (ör. içerik türü) olduğu gibi fırlar', async () => {
+    const api = uploadHandlers();
+    server.use(
+      api.handlers[0]!,
+      problem('post', '/api/v1/files/:id/complete', {
+        code: 'files.content_mismatch',
+        status: 422,
+      }),
+    );
+    const err = await uploadFile(pdf(), 'cv', { fetchImpl: storagePut() }).catch((e) => e);
+    expect(err).toBeInstanceOf(ApiError);
+    expect((err as ApiError).code).toBe('files.content_mismatch');
+  });
+});
+
+describe('uploadAndAttach', () => {
+  it('bağlama başarısızsa bağlanmamış dosyayı siler ve ilk hatayı fırlatır', async () => {
+    const api = uploadHandlers();
+    const deleted: string[] = [];
+    server.use(
+      ...api.handlers,
+      getDeleteMyFileMockHandler(({ params }) => void deleted.push(String(params.fileId))),
+    );
+    const failure = new ApiError(409, { code: 'students.cv_limit', status: 409 });
+    await expect(
+      uploadAndAttach(pdf(), 'cv', () => Promise.reject(failure), { fetchImpl: storagePut() }),
+    ).rejects.toBe(failure);
+    expect(deleted).toEqual([FILE_ID]);
+  });
+
+  it('başarıda bağlamanın sonucunu döndürür, dosyayı silmez', async () => {
+    const api = uploadHandlers();
+    server.use(...api.handlers);
+    await expect(
+      uploadAndAttach(pdf(), 'cv', async (id) => ({ attached: id }), { fetchImpl: storagePut() }),
+    ).resolves.toEqual({ attached: FILE_ID });
+  });
+});

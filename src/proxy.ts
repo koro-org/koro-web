@@ -3,7 +3,7 @@ import { type NextRequest, NextResponse } from 'next/server';
 
 import { routing } from './i18n/routing';
 import { isProtectedPath, LOGIN_PATH } from './lib/routes';
-import { buildCsp, createNonce } from './lib/security/csp';
+import { buildCsp, createNonce, parseStorageOrigin } from './lib/security/csp';
 import { readSessionCookie } from './lib/session';
 
 /**
@@ -15,6 +15,10 @@ import { readSessionCookie } from './lib/session';
  * Giriş sayfasından "cookie var → panele" yönlendirmesi bilerek yok: süresi dolmuş cookie döngü yaratır.
  */
 const intl = createIntlMiddleware(routing);
+
+const dev = process.env.NODE_ENV === 'development';
+/** Nesne depolama origin'i (CSP connect-src; imzalı adrese dosya yükleme). Geçersizse açılışta hata. */
+const storageOrigin = parseStorageOrigin(process.env.KORO_STORAGE_ORIGIN, { dev });
 
 /** `/en/panel` → { prefix: '/en', path: '/panel' }; `/panel` → { prefix: '', path: '/panel' }. */
 export function splitLocale(pathname: string): { prefix: string; path: string } {
@@ -39,7 +43,7 @@ export function proxy(request: NextRequest): NextResponse {
   }
 
   const nonce = createNonce();
-  const csp = buildCsp(nonce, { dev: process.env.NODE_ENV === 'development' });
+  const csp = buildCsp(nonce, { dev, storageOrigin });
   // next-intl, gelen istek başlıklarını kopyalayıp Next'e iletir; nonce render'a böyle ulaşır.
   request.headers.set('x-nonce', nonce);
   request.headers.set('content-security-policy', csp);

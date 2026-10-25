@@ -39,7 +39,7 @@ type TextFieldProps = {
   name: string;
   type?: Extract<
     HTMLInputTypeAttribute,
-    'text' | 'email' | 'password' | 'date' | 'tel' | 'url' | 'number'
+    'text' | 'email' | 'password' | 'date' | 'month' | 'tel' | 'url' | 'number'
   >;
   autoComplete?: HTMLInputAutoCompleteAttribute;
   inputMode?: 'text' | 'numeric' | 'decimal' | 'email' | 'tel' | 'url';
@@ -278,5 +278,80 @@ export function SubmitButton({ children }: { children: ReactNode }) {
     <button type="submit" aria-disabled={isSubmitting || undefined}>
       {isSubmitting ? t('submitting') : children}
     </button>
+  );
+}
+
+/**
+ * Açılır liste. Seçenekler sözleşmedeki enum'dan (ya da Go'dan gelen listeden) kurulur; `empty` verilirse en başta
+ * değeri boş metin olan seçenek çıkar ("seçilmedi" / "temizle").
+ */
+export function SelectField({
+  name,
+  options,
+  empty,
+  hint,
+  required,
+}: {
+  name: string;
+  options: readonly { value: string; label: ReactNode }[];
+  empty?: ReactNode;
+  hint?: ReactNode;
+  required?: boolean;
+}) {
+  const { register, inputId, label, error, hintId, errorId } = useField(name);
+  return (
+    <div>
+      <label htmlFor={inputId}>{label}</label>
+      {hint ? <p id={hintId}>{hint}</p> : null}
+      {error ? <p id={errorId}>{error}</p> : null}
+      <select
+        id={inputId}
+        required={required}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={describedBy(hint ? hintId : false, error ? errorId : false)}
+        {...register(name)}
+      >
+        {empty !== undefined ? <option value="">{empty}</option> : null}
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+/**
+ * Dosya seçimi (değer `FileList`). `accept` tarayıcının seçim penceresini daraltır; tür/boyut ön denetimi Zod
+ * şemasında (`fileSchema`), asıl denetim Go'da (içerik baytları, virüs taraması).
+ */
+export function FileField({
+  name,
+  accept,
+  hint,
+  required,
+}: {
+  name: string;
+  accept: readonly string[];
+  hint?: ReactNode;
+  required?: boolean;
+}) {
+  const { register, inputId, label, error, hintId, errorId } = useField(name);
+  return (
+    <div>
+      <label htmlFor={inputId}>{label}</label>
+      {hint ? <p id={hintId}>{hint}</p> : null}
+      {error ? <p id={errorId}>{error}</p> : null}
+      <input
+        id={inputId}
+        type="file"
+        accept={accept.join(',')}
+        required={required}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={describedBy(hint ? hintId : false, error ? errorId : false)}
+        {...register(name)}
+      />
+    </div>
   );
 }

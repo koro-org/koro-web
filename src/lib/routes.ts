@@ -12,6 +12,7 @@ export const PROTECTED_PREFIXES = [
   '/bildirimler',
   '/takip',
   '/uyeliklerim',
+  '/ayarlar',
   // (org): organizasyon panelleri
   '/kulup',
   '/sirket',
@@ -26,9 +27,29 @@ export const LOGIN_PATH = '/giris';
 export const REGISTER_PATH = '/kayit';
 export const VERIFY_EMAIL_PATH = '/dogrula';
 export const VERIFY_EDU_PATH = '/dogrula/ogrenci';
+export const CONFIRM_EMAIL_CHANGE_PATH = '/dogrula/eposta-degisikligi';
 export const PASSWORD_RESET_PATH = '/sifre-sifirla';
 /** Girişten sonra varsayılan hedef. */
 export const HOME_AFTER_LOGIN = '/panel';
+
+// Öğrenci paneli: profil, ayarlar, güvenlik, KVKK (`(app)` grubu; WEB-004).
+export const DASHBOARD_PATH = HOME_AFTER_LOGIN;
+export const PROFILE_PATH = '/profil';
+export const CV_PATH = '/profil/cv';
+export const EDU_VERIFICATION_PATH = '/profil/ogrenci-dogrulama';
+export const SETTINGS_PATH = '/ayarlar';
+export const ACCOUNT_SETTINGS_PATH = '/ayarlar/hesap';
+export const NOTIFICATION_SETTINGS_PATH = '/ayarlar/bildirimler';
+export const PRIVACY_SETTINGS_PATH = '/ayarlar/gizlilik';
+export const CONSENTS_PATH = '/ayarlar/izinler';
+export const SECURITY_PATH = '/ayarlar/guvenlik';
+export const DATA_REQUESTS_PATH = '/ayarlar/kvkk';
+export const ACCESS_GRANTS_PATH = '/ayarlar/erisim-izinleri';
+
+/** Veri talebinin ayrıntı sayfası (kimlik yolda; kişisel veri query string'e girmez). */
+export function dataRequestPath(dsrId: string): string {
+  return `${DATA_REQUESTS_PATH}/${encodeURIComponent(dsrId)}`;
+}
 
 /**
  * Öğrenci alanı (`(app)` grubu, WEB-005): etkinliklerim, bildirimler, akış, takip/üyelik, mesajlar. Kimlikler
@@ -56,13 +77,13 @@ export const contactRequestPath = (requestId: string) => `${MESSAGES_PATH}/${req
 /**
  * E-posta bağlantılarının yolları Go'nun istemci sözleşmesidir, değişmez (backend `internal/platform/applink`,
  * 04 §2.1): `<site><yol>#token=…`. Türkçe sayfalara geçici yönlendirme (next.config.ts `redirects`); tarayıcı
- * URL parçasını (`#token=…`) yönlendirmede korur. `/auth/confirm-email-change` ve `/invitations/accept`
- * profil/davet sayfalarıyla (WEB-004 ve sonrası) eklenecek.
+ * URL parçasını (`#token=…`) yönlendirmede korur. `/invitations/accept` davet sayfasıyla eklenecek.
  */
 export const EMAIL_LINK_REDIRECTS = [
   { source: '/auth/verify-email', destination: VERIFY_EMAIL_PATH },
   { source: '/auth/reset-password', destination: PASSWORD_RESET_PATH },
   { source: '/auth/verify-edu', destination: VERIFY_EDU_PATH },
+  { source: '/auth/confirm-email-change', destination: CONFIRM_EMAIL_CHANGE_PATH },
 ] as const;
 
 /** Arama motoruna kapalı kimlik yolları (robots.ts). `/auth` e-posta bağlantısı yönlendirmeleridir. */

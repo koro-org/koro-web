@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import {
   AUTH_PATHS,
+  CONFIRM_EMAIL_CHANGE_PATH,
+  dataRequestPath,
   EMAIL_LINK_REDIRECTS,
   isProtectedPath,
   PASSWORD_RESET_PATH,
@@ -14,6 +16,8 @@ describe('isProtectedPath', () => {
   it.each([
     '/panel',
     '/profil/duzenle',
+    '/ayarlar',
+    '/ayarlar/guvenlik',
     '/kulup',
     '/kulup/ayarlar',
     '/admin',
@@ -78,11 +82,13 @@ describe('safeNextPath (açık yönlendirme yok)', () => {
 
 describe('kimlik yolları', () => {
   it('e-posta bağlantıları Go applink sözleşmesindeki yollardan Türkçe sayfalara gider', () => {
-    // backend internal/platform/applink: VerifyEmail, ResetPassword, VerifyEdu (değişmez yollar)
+    // backend internal/platform/applink: VerifyEmail, ResetPassword, VerifyEdu, ConfirmEmailChange
+    // (değişmez yollar)
     expect(Object.fromEntries(EMAIL_LINK_REDIRECTS.map((r) => [r.source, r.destination]))).toEqual({
       '/auth/verify-email': VERIFY_EMAIL_PATH,
       '/auth/reset-password': PASSWORD_RESET_PATH,
       '/auth/verify-edu': VERIFY_EDU_PATH,
+      '/auth/confirm-email-change': CONFIRM_EMAIL_CHANGE_PATH,
     });
   });
 
@@ -94,5 +100,14 @@ describe('kimlik yolları', () => {
         true,
       );
     }
+  });
+});
+
+describe('dataRequestPath', () => {
+  it('kimliği yola koyar, query string kullanmaz', () => {
+    expect(dataRequestPath('0190a000-0000-7000-8000-000000000001')).toBe(
+      '/ayarlar/kvkk/0190a000-0000-7000-8000-000000000001',
+    );
+    expect(dataRequestPath('a/b?c')).toBe('/ayarlar/kvkk/a%2Fb%3Fc');
   });
 });
