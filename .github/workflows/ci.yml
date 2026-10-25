@@ -41,7 +41,7 @@ jobs:
       - run: npm run format:check
       - run: npm test
       # Üretim derlemesi imajın içinde (`next build` Dockerfile'da; ayrıca `npm run build` koşmaz, dakika sınırlı).
-      # İmaj gönderilmez (GHCR'a gönderim + imza ayrı iş: OPS-006 öneri 1).
+      # İmaj gönderilmez: main'de GHCR'a gönderim + imza + SBOM image.yml'de (OPS-008).
       - name: Docker imajı (push yok)
         env:
           DOCKER_BUILDKIT: '1'

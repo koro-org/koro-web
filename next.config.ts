@@ -12,6 +12,9 @@ const nextConfig: NextConfig = {
   output: 'standalone',
   // Teknik rapor §4.1: yeni projede baştan açık. Public veriler "use cache" + cacheTag ile önbelleklenir.
   cacheComponents: true,
+  // Sürüm kayması koruması (Next self-hosting): istemci her istekte bu kimliği yollar; sunucudaki sürüm
+  // farklıysa gezinme tam sayfa yüklemesine döner. Değer imaj derlemesinde git SHA'sı (Dockerfile GIT_SHA).
+  deploymentId: process.env.KORO_DEPLOYMENT_ID || undefined,
   poweredByHeader: false,
   reactStrictMode: true,
   typedRoutes: false,
