@@ -3296,6 +3296,7 @@ components:
             - email_link
             - admin
             - import
+            - iys
           type: string
         consent_id:
           format: uuid
@@ -5849,17 +5850,24 @@ components:
             - company
             - ngo
           type: string
+        logo_url:
+          description: Short-lived download URL of the org's logo (at most 5 minutes); absent when the org has no logo or the scan has not cleared it. Do not cache past its expiry; refetch the list. Carried by listMyFollows and listMyMutes; absent in admin report targets.
+          type: string
         name:
           type: string
         org_id:
           type: string
         slug:
           type: string
+        verified:
+          description: True when a platform admin has verified the org (the verification badge)
+          type: boolean
       required:
         - org_id
         - kind
         - name
         - slug
+        - verified
       type: object
     FeedOrgList:
       additionalProperties: false
@@ -8089,6 +8097,9 @@ components:
         body_sha256:
           description: Lower-case hex SHA-256 of the UTF-8 bytes of body_md
           type: string
+        collectable:
+          description: "listCurrentNotices, consent_text only: whether a grant of the purpose can be recorded now. false: the purpose is switched off, or it needs İYS and no İYS connection is configured (a grant would be 409 consent.iys_unavailable): do not show its checkbox. Minors are still refused the restricted purposes (422 consent.minor_restricted)."
+          type: boolean
         kind:
           enum:
             - privacy_notice
@@ -8725,6 +8736,12 @@ components:
           items:
             $ref: "#/components/schemas/DirectPaymentDTO"
           type: array
+        direct_payments_status:
+          description: "Present only when direct_payments may be shown: an MFA-verified buyer administrator reading an unpaid, unconfirmed model C order. available: direct_payments lists every payee transfer. unavailable: a payee has no approved bank account now (revoked or not yet approved; getOrderPaymentInstructions answers 409 parties.no_approved_account) or cannot be paid directly (409 orders.invalid_state); direct_payments is then absent, no payee account is disclosed (not even an approved one) and the rest of the order reads as usual"
+          enum:
+            - available
+            - unavailable
+          type: string
         direct_to_payee_amount:
           format: int64
           type: integer
@@ -11815,6 +11832,112 @@ components:
         - first_name
         - last_name
         - role
+      type: object
+    StaffEventDTO:
+      additionalProperties: false
+      properties:
+        capacity:
+          format: int64
+          type: integer
+        category:
+          type: string
+        checkin_enabled:
+          description: Whether check-in is on for the event (createCheckin answers 409 otherwise)
+          type: boolean
+        city:
+          type: string
+        cover_url:
+          description: Short-lived download URL (at most 5 minutes)
+          type: string
+        display_timezone:
+          enum:
+            - Europe/Istanbul
+          type: string
+        door_access:
+          description: "scanner: scan tickets, list check-ins and read the counters; manager: also void check-ins and close the attendance"
+          enum:
+            - scanner
+            - manager
+          type: string
+        ends_at:
+          format: date-time
+          type: string
+        event_id:
+          type: string
+        format:
+          enum:
+            - in_person
+            - online
+            - hybrid
+          type: string
+        location_name:
+          type: string
+        org:
+          $ref: "#/components/schemas/EventOrgDTO"
+        registration_mode:
+          enum:
+            - auto
+            - manual
+          type: string
+        requires_registration:
+          type: boolean
+        slug:
+          type: string
+        staff_role:
+          description: The caller's staff role on the event; absent when it works the door as one of the organiser's managers
+          enum:
+            - scanner
+            - manager
+          type: string
+        starts_at:
+          format: date-time
+          type: string
+        status:
+          enum:
+            - draft
+            - published
+            - cancelled
+            - completed
+          type: string
+        summary:
+          type: string
+        title:
+          type: string
+        visibility:
+          enum:
+            - public
+            - university
+            - members
+          type: string
+      required:
+        - checkin_enabled
+        - door_access
+        - event_id
+        - org
+        - title
+        - slug
+        - category
+        - format
+        - starts_at
+        - ends_at
+        - display_timezone
+        - visibility
+        - status
+        - requires_registration
+        - registration_mode
+      type: object
+    StaffEventList:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/StaffEventDTO"
+          type: array
+        next_cursor:
+          description: Cursor of the next page; absent on the last page
+          type: string
+      required:
+        - items
       type: object
     StaffList:
       additionalProperties: false
@@ -23989,6 +24112,52 @@ paths:
       x-koro-idempotency: optional
       x-koro-rate-limit: write_default
       x-koro-surface: self
+  /api/v1/me/club-events:
+    get:
+      description: Upcoming and running published events (not ended yet) of the clubs the caller is an active member of or follows, in one list. Visibility is listEvents' (a members-only event only for the club's members and the event's staff, a university event only for that university's verified students, the club's members and the staff), so a followed club's members-only events are not listed. The response does not say whether a club is followed or joined. Sorted by starts_at (soonest first); no total count.
+      operationId: listMyClubEvents
+      parameters:
+        - description: Page size
+          explode: false
+          in: query
+          name: limit
+          schema:
+            default: 25
+            description: Page size
+            format: int64
+            maximum: 100
+            minimum: 1
+            type: integer
+        - description: Opaque cursor from next_cursor
+          explode: false
+          in: query
+          name: cursor
+          schema:
+            description: Opaque cursor from next_cursor
+            maxLength: 512
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventCardList"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Error
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      summary: List upcoming events of my clubs
+      tags:
+        - events
+      x-koro-action: events.club_event.list_own
+      x-koro-rate-limit: read_default
+      x-koro-surface: self
   /api/v1/me/company-blocks:
     get:
       description: Newest first.
@@ -26122,6 +26291,52 @@ paths:
       x-koro-action: identity.session.revoke_own
       x-koro-rate-limit: write_default
       x-koro-surface: self
+  /api/v1/me/staff-events:
+    get:
+      description: "Upcoming and running published events (not ended yet) the caller may scan tickets for: the events it is staff of (scanner or manager) and the events of the orgs it manages events of (club_admin, university_rep, career_staff; platform_admin for the platform org). Every listed event passes the same authorization as createCheckin. door_access tells what the caller may do at the door; checkin_enabled tells whether scanning is on. Sorted by starts_at (soonest first); no total count."
+      operationId: listMyStaffEvents
+      parameters:
+        - description: Page size
+          explode: false
+          in: query
+          name: limit
+          schema:
+            default: 25
+            description: Page size
+            format: int64
+            maximum: 100
+            minimum: 1
+            type: integer
+        - description: Opaque cursor from next_cursor
+          explode: false
+          in: query
+          name: cursor
+          schema:
+            description: Opaque cursor from next_cursor
+            maxLength: 512
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StaffEventList"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Error
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      summary: List the events whose door I work
+      tags:
+        - events
+      x-koro-action: events.staff_event.list_own
+      x-koro-rate-limit: read_default
+      x-koro-surface: self
   /api/v1/me/student-profile:
     get:
       description: "The full profile with its sections and privacy settings (only its owner sees it). A verified student who never edited it gets the profile it starts with. Without an active student verification: 403 students.verification_required."
@@ -26929,7 +27144,7 @@ paths:
       x-koro-surface: resource
   /api/v1/orders/{order_id}:
     get:
-      description: "The buyer's members and platform staff get the whole order (view buyer: totals, payment, every line; never the commission). Only MFA-verified buyer administrators see approved payee bank instructions on an unpaid, unconfirmed model C order; bank access is audited. A seller's club admin or university representative gets only its own lines with its net share and the commission, and the buyer's title (view seller). Anyone else: 404."
+      description: "The buyer's members and platform staff get the whole order (view buyer: totals, payment, every line; never the commission). Only MFA-verified buyer administrators see approved payee bank instructions on an unpaid, unconfirmed model C order; bank access is audited. When a payee has no approved bank account (direct_payments_status unavailable) the order still reads in full without any payee account; only the payment instructions answer 409. A seller's club admin or university representative gets only its own lines with its net share and the commission, and the buyer's title (view seller). Anyone else: 404."
       operationId: getOrder
       parameters:
         - description: Order ID (an unknown or malformed ID is 404)
@@ -31394,6 +31609,50 @@ paths:
       tags:
         - notify
       x-koro-action: notify.provider_webhook.receive
+      x-koro-idempotency: optional
+      x-koro-rate-limit: webhook
+      x-koro-surface: webhook
+  /api/v1/webhooks/iys/{provider}/{token}:
+    post:
+      description: "İYS's answers to Koro's consent uploads and the approvals and refusals recipients give İYS itself, pushed by the configured İYS integrator (netgsm, BE-110). The identity is the secret token of the URL (and the source address when CONSENT_IYS_NETGSM_WEBHOOK_ALLOWED_IPS is set): cookies and bearer tokens are ignored. A wrong token or address is 401 and nothing is stored; a body that is not the integrator's item list is 422; a stored delivery (a redelivery too) is 200, its items are applied by consent.iys_status_sync. A provider that is not the configured, pushing one is 404."
+      operationId: receiveIYSWebhook
+      parameters:
+        - description: "The İYS integrator (CONSENT_IYS_PROVIDER): netgsm"
+          in: path
+          name: provider
+          required: true
+          schema:
+            description: "The İYS integrator (CONSENT_IYS_PROVIDER): netgsm"
+            maxLength: 32
+            type: string
+        - description: The secret of the webhook URL (CONSENT_IYS_NETGSM_WEBHOOK_TOKEN)
+          in: path
+          name: token
+          required: true
+          schema:
+            description: The secret of the webhook URL (CONSENT_IYS_NETGSM_WEBHOOK_TOKEN)
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              contentMediaType: application/octet-stream
+              format: binary
+              type: string
+        required: true
+      responses:
+        "200":
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Error
+      summary: Receive an İYS integrator webhook
+      tags:
+        - consent
+      x-koro-action: consent.iys_webhook.receive
       x-koro-idempotency: optional
       x-koro-rate-limit: webhook
       x-koro-surface: webhook

@@ -4,7 +4,7 @@ Koro'nun web uygulaması (Next.js App Router, TypeScript). **SSR + ince BFF**: s
 
 ## Durum
 
-İskelet kurulu (issue #1 / WEB-001): rota grupları (yer tutucu sayfalar), sunucu/tarayıcı API istemcisi, Orval, next-intl (tr + en), proxy (dil + iyimser oturum yönlendirmesi + CSP nonce), sitemap/robots, imzalı yayın webhook'u, güvenlik başlıkları, Dockerfile, CI. **Ekran tasarımı yok**; tasarım gelince eklenir (bileşen kütüphanesi: teknik rapor §4.1 → Tailwind 4 + shadcn/ui).
+İskelet kurulu (issue #1 / WEB-001): rota grupları (yer tutucu sayfalar), sunucu/tarayıcı API istemcisi, Orval, next-intl (tr + en), proxy (dil + iyimser oturum yönlendirmesi + CSP nonce), sitemap/robots, imzalı yayın webhook'u, güvenlik başlıkları, Dockerfile, CI. Kimlik akışları (WEB-002): giriş + MFA, kayıt, e-posta/öğrenci doğrulama, parola sıfırlama, çıkış — stilsiz semantik HTML. **Ekran tasarımı yok**; tasarım gelince eklenir (bileşen kütüphanesi: teknik rapor §4.1 → Tailwind 4 + shadcn/ui).
 
 ## Komutlar
 
@@ -33,6 +33,9 @@ npm run api:sync -- <commit|tag>   # belirli sürüm
 - **Önbellek:** `cacheComponents: true`. Kişisel veri asla "use cache"e girmez. Public içerik değişince Go `POST /api/revalidate` (HMAC imzalı, `src/lib/revalidate.ts`) çağırır. Etiketler yalnız `src/lib/cache-tags.ts`'ten (Go `internal/platform/webcache` ile birebir); etkinlik sayfası `eventPageTags` ile düzenleyen org etiketini de taşır.
 - **Dağıtım sözleşmesi (koro-infra):** `GET /healthz` (canlılık; proxy dışı), sırlar `*_FILE` ile (`src/lib/env.ts`, `src/instrumentation.ts`), SIGTERM'de boşaltma (`src/lib/shutdown.ts`). Ayrıntı README "Çalışma sözleşmesi"; değiştirirsen koro-infra stack'i ve `scripts/docker-smoke.sh` de değişir.
 - **CSP:** istek başına nonce (proxy), `unsafe-inline` yok, `frame-ancestors 'none'`. Bu yüzden HTML sayfaları dinamik render edilir; statik shell'e nonce'suz inline script ekleme.
+- **Formlar (tek kalıp, WEB-002):** `useApiForm(şema, varsayılanlar)` (`src/lib/forms`; react-hook-form + Orval'ın Zod şeması, kural kopyası yok; yalnız `filled`/`blankAsUndefined`) + `<ApiForm id form labels submit onSuccess>` ve `TextField`/`RadioGroup`/`CheckboxGroup`/`SubmitButton`/`ResultPanel` (`src/components/forms`). Gönderim tarayıcıdan Orval mutation'ı (`mutateAsync`) ile aynı origin Go'ya; Server Action değil (oturum cookie'sini Go yazar, Next görmez). Çift gönderim koruması, hata özeti + odak, `errors[].location` → alan, iletiler çeviri anahtarı. Yeni form bu parçaları kullanır, yenisini yazmaz.
+- **E-posta bağlantıları:** Go'nun değişmez yolları (`/auth/verify-email#token=…` …) `EMAIL_LINK_REDIRECTS` (`src/lib/routes.ts`) ile Türkçe sayfalara yönlenir; belirteç URL parçasından okunur (`useHashToken`), yalnız düğmeyle POST edilir.
+- **Testler:** Vitest; bileşen testleri dosya başında `// @vitest-environment jsdom`, API taklidi MSW (`src/test/msw.ts` + Orval'ın ürettiği `*.msw.ts` işleyicileri, hata için `problem()`), çizim `renderWithProviders` (`src/test/render.tsx`).
 
 ## Klasör yapısı
 
@@ -40,7 +43,7 @@ npm run api:sync -- <commit|tag>   # belirli sürüm
 src/
   app/[locale]/
     (public)/          # SEO'lu, kişisel veri yok: kulupler/[slug], etkinlikler/[slug], sirketler/[slug]
-    (auth)/            # giris, kayit, dogrula (noindex)
+    (auth)/            # giris, kayit, dogrula(/ogrenci), sifre-sifirla (noindex)
     (app)/             # panel, profil, mesajlar, duyurular, etkinliklerim, bildirimler (noindex, oturum)
     (org)/             # kulup, sirket, universite panelleri (noindex, oturum)
     (admin)/admin/     # yönetim (noindex, oturum)
@@ -49,6 +52,9 @@ src/
   proxy.ts             # yalnız dil + iyimser oturum yönlendirmesi + CSP nonce
   i18n/                # next-intl yönlendirme/istek yapılandırması; messages/{tr,en}.json
   lib/api/             # server.ts, client.ts, http.ts, problems.ts, generated/ (git'e girmez)
+  lib/forms/           # form kalıbı: useApiForm, Zod ileti anahtarları, Go hatası → alan
+  components/forms/    # stilsiz form bileşenleri (ApiForm, alanlar, sonuç paneli)
+  test/                # test yardımcıları (MSW, sağlayıcılarla çizim, gezinme taklidi, örnek veri)
   lib/                 # env.ts (sunucu env, zod, *_FILE), session.ts, routes.ts, revalidate.ts, cache-tags.ts,
                        # shutdown.ts, security/csp.ts
   features/<alan>/{components,hooks,actions}

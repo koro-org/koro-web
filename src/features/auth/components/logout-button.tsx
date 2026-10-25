@@ -1,0 +1,53 @@
+'use client';
+
+import { useQueryClient } from '@tanstack/react-query';
+import { useLocale, useTranslations } from 'next-intl';
+import { useRef, useState } from 'react';
+
+import { getPathname } from '@/i18n/navigation';
+import { useDeleteCurrentSession } from '@/lib/api/generated/endpoints/identity/identity';
+import { ApiError } from '@/lib/api/http';
+import { problemMessageKey } from '@/lib/api/problems';
+import { useKeyTranslator } from '@/lib/forms/use-api-form';
+import { hardNavigate } from '@/lib/hard-navigate';
+import { LOGIN_PATH } from '@/lib/routes';
+
+/**
+ * Çıkış (`deleteCurrentSession`): Go oturumu kapatır ve cookie'yi siler. Ardından istemci önbelleği temizlenir ve
+ * giriş sayfasına tam sayfa geçilir. Oturum zaten geçersizse (401) sonuç aynıdır.
+ */
+export function LogoutButton() {
+  const t = useTranslations('auth.session');
+  const { tk, has } = useKeyTranslator();
+  const locale = useLocale();
+  const queryClient = useQueryClient();
+  const { mutateAsync, isPending } = useDeleteCurrentSession();
+  const inFlight = useRef(false);
+  const [errorKey, setErrorKey] = useState<string>();
+
+  const logout = async () => {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setErrorKey(undefined);
+    try {
+      await mutateAsync();
+    } catch (error) {
+      if (!(error instanceof ApiError && error.status === 401)) {
+        setErrorKey(problemMessageKey(error, has));
+        inFlight.current = false;
+        return;
+      }
+    }
+    queryClient.clear();
+    hardNavigate(getPathname({ href: LOGIN_PATH, locale }));
+  };
+
+  return (
+    <>
+      <button type="button" onClick={() => void logout()} aria-disabled={isPending || undefined}>
+        {t('logout')}
+      </button>
+      {errorKey ? <p role="alert">{tk(errorKey)}</p> : null}
+    </>
+  );
+}

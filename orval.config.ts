@@ -21,8 +21,13 @@ export default defineConfig({
       clean: true,
       override: {
         mutator: { path: './src/lib/api/client.ts', name: 'apiClient' },
-        query: { useQuery: true, useInfinite: false, signal: true },
+        // `useQuery` bilerek verilmez: Orval varsayılanı GET → useQuery, diğer yöntemler → useMutation.
+        // (`useQuery: true` POST/PUT/DELETE'i de sorgu kancasına çeviriyordu; WEB-002.)
+        query: { useInfinite: false, signal: true },
       },
+      // Testlerde API taklidi: her uç için MSW işleyicisi (`*.msw.ts`, faker ile örnek yanıt). Yalnız testler
+      // içe aktarır; uygulama paketine girmez.
+      mock: { generators: [{ type: 'msw', delay: false }] },
     },
   },
   koroZod: {
