@@ -1,11 +1,11 @@
 import { getTranslations } from 'next-intl/server';
 
 import { EventCardList } from '@/features/events/components/event-card-list';
+import { OrgActions } from '@/features/follows/components/org-actions';
 import type { EventCardView } from '@/features/events/view';
 import { ExternalLink } from '@/features/public/components/external-link';
 import { JsonLd } from '@/features/public/components/json-ld';
 import { Paragraphs } from '@/features/public/components/paragraphs';
-import { SignInAction } from '@/features/public/components/sign-in-action';
 import { labelOr } from '@/features/public/labels';
 import { clubPath } from '@/features/public/paths';
 
@@ -107,14 +107,7 @@ export async function ClubProfile({
 
         {org.suspended ? null : (
           <footer>
-            <ul>
-              <li>
-                <SignInAction returnPath={path}>{t('clubs.join')}</SignInAction>
-              </li>
-              <li>
-                <SignInAction returnPath={path}>{t('public.follow')}</SignInAction>
-              </li>
-            </ul>
+            <OrgActions orgId={org.orgId} joinable returnPath={path} />
           </footer>
         )}
       </article>

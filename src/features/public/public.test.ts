@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { clubPath, eventPath, isOrgSlug, orgPath, readCursor } from './paths';
 import { languageAlternates, publicPageMetadata, serializeJsonLd } from './seo';
-import { safeExternalUrl, summarize } from './text';
+import { htmlToText, safeExternalUrl, summarize } from './text';
 import { signInHref } from './components/sign-in-action';
 
 const ENV = { KORO_PUBLIC_SITE_URL: 'https://koro.example', KORO_NOINDEX: false };
@@ -120,5 +120,16 @@ describe('metin yardımcıları', () => {
     }
     expect(safeExternalUrl('mailto:a@b.org')).toBeUndefined();
     expect(safeExternalUrl('mailto:a@b.org', { mailto: true })).toBe('mailto:a@b.org');
+  });
+});
+
+describe('htmlToText', () => {
+  it('etiketleri atar, varlıkları çözer, HTML üretmez', () => {
+    expect(htmlToText('<p>Kısa <strong>bilgi</strong> &amp; not</p><p>İkinci</p>')).toBe(
+      'Kısa bilgi & not İkinci',
+    );
+    expect(htmlToText('<a href="javascript:x">tık</a>&lt;script&gt;')).toBe('tık<script>');
+    expect(htmlToText('<br>')).toBeUndefined();
+    expect(htmlToText(undefined)).toBeUndefined();
   });
 });

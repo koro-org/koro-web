@@ -1,9 +1,11 @@
 import { getTranslations } from 'next-intl/server';
+import type { ReactNode } from 'react';
 
+import { ExternalLink } from '@/features/public/components/external-link';
 import { JsonLd } from '@/features/public/components/json-ld';
-import { SignInAction } from '@/features/public/components/sign-in-action';
 import { labelOr } from '@/features/public/labels';
-import { eventPath, orgPath } from '@/features/public/paths';
+import { orgPath } from '@/features/public/paths';
+import { safeExternalUrl } from '@/features/public/text';
 import { Link } from '@/i18n/navigation';
 
 import { eventJsonLd } from '../seo';
@@ -11,19 +13,28 @@ import { type EventView, offersRegistration } from '../view';
 import { EventTime } from './event-time';
 import { RichText } from './rich-text';
 
-/** Etkinlik sayfası (stilsiz semantik HTML). Kayıt düğmesinin yeri; eylem WEB-004'te. */
+/**
+ * Etkinlik sayfası (stilsiz semantik HTML). Public sayfada (`url` verilir) yapılandırılmış veri de basılır; oturumlu
+ * görünümde (WEB-005, `university`/`members`) basılmaz. `action` kayıt eyleminin yeridir (public sayfada oturuma göre
+ * giriş bağlantısı ya da kayıt formu, `RegistrationAction`); `onlineUrl` yalnız Go onu oturumlu okura verdiyse.
+ */
 export async function EventDetails({
   event,
   url,
   organizerUrl,
+  action,
+  onlineUrl,
 }: {
   event: EventView;
-  url: string;
+  url?: string;
   organizerUrl?: string;
+  action?: ReactNode;
+  onlineUrl?: string;
 }) {
   const t = await getTranslations('events');
   const categories = await getTranslations('events.categories');
   const organizerPath = orgPath(event.organizer.kind, event.organizer.slug);
+  const online = event.format !== 'in_person' ? safeExternalUrl(onlineUrl) : undefined;
   const place = [event.locationName, event.address, event.city].filter(Boolean).join(', ');
   const notes = [
     event.capacity ? t('capacity', { count: event.capacity }) : null,
@@ -32,7 +43,7 @@ export async function EventDetails({
   ].filter((n): n is string => n !== null);
   return (
     <main id="main">
-      <JsonLd data={eventJsonLd(event, url, organizerUrl)} />
+      {url ? <JsonLd data={eventJsonLd(event, url, organizerUrl)} /> : null}
       <article>
         <header>
           <h1>{event.title}</h1>
@@ -80,7 +91,12 @@ export async function EventDetails({
             )}
           </dd>
         </dl>
-        {event.format !== 'in_person' ? <p>{t('onlineNote')}</p> : null}
+        {event.format !== 'in_person' && !online ? <p>{t('onlineNote')}</p> : null}
+        {online ? (
+          <p>
+            {t('onlineLink')}: <ExternalLink href={online}>{online}</ExternalLink>
+          </p>
+        ) : null}
 
         {event.description.length > 0 ? (
           <section aria-labelledby="event-description">
@@ -124,13 +140,7 @@ export async function EventDetails({
           ) : (
             <p>{t('registrationNotRequired')}</p>
           )}
-          {offersRegistration(event) ? (
-            <p>
-              <SignInAction returnPath={eventPath(event.eventId, event.slug)}>
-                {t('register')}
-              </SignInAction>
-            </p>
-          ) : null}
+          {offersRegistration(event) && action ? <div>{action}</div> : null}
         </section>
       </article>
     </main>

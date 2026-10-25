@@ -37,9 +37,13 @@ function describedBy(...ids: (string | false | undefined)[]): string | undefined
 
 type TextFieldProps = {
   name: string;
-  type?: Extract<HTMLInputTypeAttribute, 'text' | 'email' | 'password' | 'date' | 'tel'>;
+  type?: Extract<
+    HTMLInputTypeAttribute,
+    'text' | 'email' | 'password' | 'date' | 'tel' | 'url' | 'number'
+  >;
   autoComplete?: HTMLInputAutoCompleteAttribute;
-  inputMode?: 'text' | 'numeric' | 'email' | 'tel';
+  inputMode?: 'text' | 'numeric' | 'decimal' | 'email' | 'tel' | 'url';
+  step?: 'any' | number;
   hint?: ReactNode;
   required?: boolean;
   spellCheck?: boolean;
@@ -66,7 +70,114 @@ export function TextField({ name, type = 'text', hint, required, ...input }: Tex
   );
 }
 
+/** Çok satırlı metin (`<textarea>`); erişilebilirlik sözleşmesi `TextField` ile aynı. */
+export function TextAreaField({
+  name,
+  hint,
+  required,
+  rows = 4,
+}: {
+  name: string;
+  hint?: ReactNode;
+  required?: boolean;
+  rows?: number;
+}) {
+  const { register, inputId, label, error, hintId, errorId } = useField(name);
+  return (
+    <div>
+      <label htmlFor={inputId}>{label}</label>
+      {hint ? <p id={hintId}>{hint}</p> : null}
+      {error ? <p id={errorId}>{error}</p> : null}
+      <textarea
+        id={inputId}
+        rows={rows}
+        required={required}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={describedBy(hint ? hintId : false, error ? errorId : false)}
+        {...register(name)}
+      />
+    </div>
+  );
+}
+
+/**
+ * Tek onay kutusu: alan değeri boolean. Açıklama (ör. açılır rıza metni) `description` ile kutuya bağlanır. Zorunlu
+ * kutu (sözleşmede `const: true`) yalnız işaretlenince geçer.
+ */
+export function CheckboxField({
+  name,
+  hint,
+  description,
+  required,
+}: {
+  name: string;
+  hint?: ReactNode;
+  description?: ReactNode;
+  required?: boolean;
+}) {
+  const { register, inputId, label, error, hintId, errorId } = useField(name);
+  const descriptionId = `${inputId}-description`;
+  return (
+    <div>
+      {error ? <p id={errorId}>{error}</p> : null}
+      <input
+        id={inputId}
+        type="checkbox"
+        required={required}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={describedBy(
+          hint ? hintId : false,
+          description ? descriptionId : false,
+          error ? errorId : false,
+        )}
+        {...register(name)}
+      />
+      <label htmlFor={inputId}>{label}</label>
+      {hint ? <p id={hintId}>{hint}</p> : null}
+      {description ? <div id={descriptionId}>{description}</div> : null}
+    </div>
+  );
+}
+
 type Option = { value: string; label: ReactNode; description?: ReactNode };
+
+/**
+ * Çoklu seçim: kutuların hepsi aynı alanı (`name`) yazar, değer seçilen `value`'ların dizisidir. (Tek kutulu grupta
+ * react-hook-form dizi yerine değer/`false` döndürür; şema bunu diziye çevirir.) Hata grup adına yazılır.
+ */
+export function ChoiceGroup({
+  name,
+  options,
+  hint,
+}: {
+  name: string;
+  options: readonly Option[];
+  hint?: ReactNode;
+}) {
+  const { register, inputId, label, error, hintId, errorId } = useField(name);
+  return (
+    <fieldset aria-describedby={describedBy(hint ? hintId : false, error ? errorId : false)}>
+      <legend>{label}</legend>
+      {hint ? <p id={hintId}>{hint}</p> : null}
+      {error ? <p id={errorId}>{error}</p> : null}
+      {options.map((option, i) => {
+        const id = i === 0 ? inputId : `${inputId}-${option.value}`;
+        return (
+          <div key={option.value}>
+            <input
+              id={id}
+              type="checkbox"
+              value={option.value}
+              aria-invalid={error ? true : undefined}
+              {...register(name)}
+            />
+            <label htmlFor={id}>{option.label}</label>
+          </div>
+        );
+      })}
+    </fieldset>
+  );
+}
 
 /**
  * Tek seçim (radyo) grubu; `name` bir alan, her seçenek bir değer. `aria-invalid` radyoda değil grupta

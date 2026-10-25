@@ -1,0 +1,198 @@
+// @vitest-environment jsdom
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+
+import {
+  getCreateRegistrationMockHandler,
+  getCreateRegistrationResponseMock,
+  getGetEventFormMockHandler,
+} from '@/lib/api/generated/endpoints/events/events.msw';
+import type { EventFormDTO, NoticeDTO } from '@/lib/api/generated/model';
+import { problem, server } from '@/test/msw';
+import { renderWithProviders } from '@/test/render';
+
+import { EventRegistration } from './event-registration';
+
+vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation-mock')).navigationMock);
+
+const EVENT_ID = '0192f0a4-7b1c-7d2e-8f3a-123456789abc';
+const REG_ID = '0192f0a4-2222-7000-8000-000000000002';
+
+const notice = {
+  notice_version_id: '0192f0a4-3333-7000-8000-000000000003',
+  kind: 'consent_text',
+  purpose_code: 'event_sponsor_share',
+  title: 'Sponsorla paylaşım açık rıza metni',
+  body_md: 'Bilgilerin sponsorla paylaşılır.',
+  body_sha256: 'c'.repeat(64),
+  locale: 'tr-TR',
+} as NoticeDTO;
+
+const eventForm = {
+  form_version_id: 'fv-3',
+  version_no: 3,
+  schema: {
+    schema_version: 1,
+    fields: [
+      {
+        key: 'motivation',
+        type: 'long_text',
+        required: true,
+        label: { tr: 'Neden katılmak istiyorsun?' },
+        purpose: { tr: 'Başvuruları değerlendirmek için' },
+      },
+      {
+        key: 'tshirt',
+        type: 'single_select',
+        required: false,
+        label: { tr: 'Tişört bedeni' },
+        options: [
+          { value: 's', label: { tr: 'S' } },
+          { value: 'm', label: { tr: 'M' } },
+        ],
+      },
+      { key: 'share', type: 'consent', required: false, consent_purpose: 'event_sponsor_share' },
+    ],
+  },
+  answers_schema: {
+    type: 'object',
+    properties: {
+      motivation: { type: 'string', maxLength: 800 },
+      tshirt: { type: 'string', enum: ['s', 'm'] },
+      share: { type: 'boolean' },
+    },
+    required: ['motivation'],
+  },
+  consent_notices: [notice],
+} as unknown as EventFormDTO;
+
+function recordRegistration(status: 'confirmed' | 'waitlisted' = 'confirmed') {
+  const calls: { body: unknown; key: string | null }[] = [];
+  server.use(
+    getCreateRegistrationMockHandler(async ({ request }) => {
+      calls.push({ body: await request.json(), key: request.headers.get('Idempotency-Key') });
+      return getCreateRegistrationResponseMock({
+        registration_id: REG_ID,
+        status,
+        waitlist_position: status === 'waitlisted' ? 4 : null,
+      });
+    }),
+  );
+  return calls;
+}
+
+async function openForm() {
+  const user = userEvent.setup();
+  renderWithProviders(<EventRegistration eventId={EVENT_ID} />);
+  await user.click(screen.getByRole('button', { name: 'Kayıt ol' }));
+  await screen.findByLabelText('Neden katılmak istiyorsun?');
+  return user;
+}
+
+describe('EventRegistration', () => {
+  it('kaydı varsa form yerine durum ve kayıt bağlantısı', () => {
+    renderWithProviders(
+      <EventRegistration
+        eventId={EVENT_ID}
+        registration={{ registration_id: REG_ID, status: 'waitlisted' }}
+      />,
+    );
+    expect(screen.getByText(/Bu etkinliğe kaydın var \(Bekleme listesinde\)/)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Kaydını görüntüle' }).getAttribute('href')).toBe(
+      `/etkinliklerim/kayit/${REG_ID}`,
+    );
+    expect(screen.queryByRole('button', { name: 'Kayıt ol' })).toBeNull();
+  });
+
+  it('Go şemasından alanlar; zorunlu alan istemcide durur (istek yok)', async () => {
+    server.use(getGetEventFormMockHandler(eventForm));
+    const calls = recordRegistration();
+    const user = await openForm();
+    expect(screen.getByText(/Neden soruyoruz: Başvuruları değerlendirmek için/)).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'M' })).toBeTruthy();
+    const consent = screen.getByRole('checkbox', { name: notice.title }) as HTMLInputElement;
+    expect(consent.checked).toBe(false);
+
+    await user.click(screen.getByRole('button', { name: 'Kaydı tamamla' }));
+    const summary = await screen.findByRole('alert');
+    expect(
+      within(summary).getByText(/Neden katılmak istiyorsun\?: Bu alanı doldurun\./),
+    ).toBeTruthy();
+    expect(calls).toEqual([]);
+  });
+
+  it('gövde: yanıtlar + "evet" rızasının kanıtı + Idempotency-Key; sonuç duyurulur', async () => {
+    server.use(getGetEventFormMockHandler(eventForm));
+    const calls = recordRegistration();
+    const user = await openForm();
+    await user.type(screen.getByLabelText('Neden katılmak istiyorsun?'), 'Go öğrenmek');
+    await user.click(screen.getByRole('radio', { name: 'M' }));
+    await user.click(screen.getByRole('checkbox', { name: notice.title }));
+    await user.click(screen.getByRole('button', { name: 'Kaydı tamamla' }));
+
+    expect(await screen.findByText(/Kaydın onaylandı/)).toBeTruthy();
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.body).toEqual({
+      form_version_id: 'fv-3',
+      answers: { motivation: 'Go öğrenmek', tshirt: 'm', share: true },
+      consents: [
+        {
+          purpose_code: 'event_sponsor_share',
+          notice_version_id: notice.notice_version_id,
+          text_sha256: notice.body_sha256,
+        },
+      ],
+    });
+    expect(calls[0]?.key).toMatch(/^[A-Za-z0-9_-]{8,255}$/);
+  });
+
+  it('Go alan hatası (body.answers.<key>) o alana yazılır', async () => {
+    server.use(
+      getGetEventFormMockHandler(eventForm),
+      problem('post', `/api/v1/events/${EVENT_ID}/registrations`, {
+        status: 422,
+        code: 'validation_failed',
+        errors: [{ location: 'body.answers.motivation', message: 'contains control characters' }],
+      }),
+    );
+    const user = await openForm();
+    await user.type(screen.getByLabelText('Neden katılmak istiyorsun?'), 'x');
+    await user.click(screen.getByRole('button', { name: 'Kaydı tamamla' }));
+    const field = screen.getByLabelText('Neden katılmak istiyorsun?');
+    await vi.waitFor(() => expect(field.getAttribute('aria-invalid')).toBe('true'));
+    expect(screen.queryByText('contains control characters')).toBeNull();
+  });
+
+  it('modül hatası form düzeyinde çevrilir (doğrulama gerekli)', async () => {
+    server.use(
+      getGetEventFormMockHandler(eventForm),
+      problem('post', `/api/v1/events/${EVENT_ID}/registrations`, {
+        status: 403,
+        code: 'students.verification_required',
+      }),
+    );
+    const user = await openForm();
+    await user.type(screen.getByLabelText('Neden katılmak istiyorsun?'), 'x');
+    await user.click(screen.getByRole('button', { name: 'Kaydı tamamla' }));
+    expect(await screen.findByText(/öğrenci doğrulaması gerekiyor/)).toBeTruthy();
+  });
+
+  it('web’de doldurulamayan zorunlu alan: form gösterilmez', async () => {
+    server.use(
+      getGetEventFormMockHandler({
+        ...eventForm,
+        schema: {
+          schema_version: 1,
+          fields: [{ key: 'sig', type: 'signature' as never, required: true }],
+        },
+        answers_schema: { type: 'object', properties: { sig: {} }, required: ['sig'] },
+      }),
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<EventRegistration eventId={EVENT_ID} />);
+    await user.click(screen.getByRole('button', { name: 'Kayıt ol' }));
+    expect(await screen.findByText(/web'de doldurulamıyor/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Kaydı tamamla' })).toBeNull();
+  });
+});

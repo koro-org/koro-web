@@ -10,6 +10,8 @@ export const PROTECTED_PREFIXES = [
   '/duyurular',
   '/etkinliklerim',
   '/bildirimler',
+  '/takip',
+  '/uyeliklerim',
   // (org): organizasyon panelleri
   '/kulup',
   '/sirket',
@@ -27,6 +29,29 @@ export const VERIFY_EDU_PATH = '/dogrula/ogrenci';
 export const PASSWORD_RESET_PATH = '/sifre-sifirla';
 /** Girişten sonra varsayılan hedef. */
 export const HOME_AFTER_LOGIN = '/panel';
+
+/**
+ * Öğrenci alanı (`(app)` grubu, WEB-005): etkinliklerim, bildirimler, akış, takip/üyelik, mesajlar. Kimlikler
+ * Go'nun UUID'leridir (sayfa biçimi denetler); kişisel veri yol ya da sorgu dizgesinde taşınmaz.
+ */
+export const MY_EVENTS_PATH = '/etkinliklerim';
+export const MY_CLUB_EVENTS_PATH = `${MY_EVENTS_PATH}/kulupler`;
+export const MY_STAFF_EVENTS_PATH = `${MY_EVENTS_PATH}/gorevli`;
+export const myRegistrationPath = (registrationId: string) =>
+  `${MY_EVENTS_PATH}/kayit/${registrationId}`;
+export const myTicketPath = (registrationId: string) =>
+  `${myRegistrationPath(registrationId)}/bilet`;
+/** Oturumlu etkinlik görünümü (`university`/`members` görünürlüğü); `key` = `<event_id>-<slug>`. */
+export const signedInEventPath = (key: string) => `${MY_EVENTS_PATH}/etkinlik/${key}`;
+export const NOTIFICATIONS_PATH = '/bildirimler';
+export const FEED_PATH = '/duyurular';
+export const SAVED_POSTS_PATH = `${FEED_PATH}/kaydedilenler`;
+export const FOLLOWS_PATH = '/takip';
+export const MUTES_PATH = `${FOLLOWS_PATH}/sessize-alinanlar`;
+export const MEMBERSHIPS_PATH = '/uyeliklerim';
+export const CLUB_CLAIMS_PATH = `${MEMBERSHIPS_PATH}/kulup-talepleri`;
+export const MESSAGES_PATH = '/mesajlar';
+export const contactRequestPath = (requestId: string) => `${MESSAGES_PATH}/${requestId}`;
 
 /**
  * E-posta bağlantılarının yolları Go'nun istemci sözleşmesidir, değişmez (backend `internal/platform/applink`,

@@ -5,8 +5,8 @@ import { FORM_ERROR_KEYS } from './zod-messages';
 
 /**
  * Go'nun RFC 9457 yanıtını forma dağıtır (saf fonksiyon; birim testli):
- * - `errors[].location` `body.<alan>` biçimindedir (`body.consents[0].text_sha256` → `consents`); formda o ad
- *   varsa hata o alana yazılır,
+ * - `errors[].location` `body.<alan>` biçimindedir (`body.consents[0].text_sha256` → `consents`,
+ *   `body.answers.tshirt` → `answers.tshirt`); formda o ad varsa hata o alana yazılır,
  * - alana bağlanamayan her şey (alan hatası olmayan sorun, bilinmeyen konum) form düzeyindeki iletiye düşer.
  *
  * İletiler çeviri anahtarıdır. Alanın iletisi, sorun kodunun kendi çevirisi varsa odur (ör.
@@ -32,10 +32,24 @@ export class FormMessageError extends Error {
   }
 }
 
-/** `body.consents[0].text_sha256` → `consents`; `body` dışı konum (path, query, header) → undefined. */
-export function fieldFromLocation(location: string | undefined): string | undefined {
-  const match = /^body\.([A-Za-z0-9_]+)/.exec(location ?? '');
-  return match?.[1];
+/**
+ * Go konumunu formdaki alana bağlar: `body.` sonrası yol, en uzun eşleşen alan adı (nokta/dizin sınırında).
+ * `body.consents[0].text_sha256` → `consents`; iç içe alanlarda `body.answers.tshirt` → `answers.tshirt` (dinamik
+ * etkinlik formu, WEB-005). `body` dışı konum (path, query, header) ya da formda olmayan alan → undefined.
+ */
+export function fieldForLocation(
+  location: string | undefined,
+  fields: readonly string[],
+): string | undefined {
+  const rest = /^body\.(.+)$/.exec(location ?? '')?.[1];
+  if (!rest) return undefined;
+  const path = rest.replace(/\[(\d+)\]/g, '.$1');
+  let best: string | undefined;
+  for (const field of fields) {
+    const hit = path === field || path.startsWith(`${field}.`);
+    if (hit && (!best || field.length > best.length)) best = field;
+  }
+  return best;
 }
 
 export function problemOutcome(
@@ -55,8 +69,8 @@ export function problemOutcome(
   const fieldIssues: FieldIssue[] = [];
   let unmapped = false;
   for (const detail of details) {
-    const field = fieldFromLocation(detail.location);
-    if (!field || !fields.includes(field)) {
+    const field = fieldForLocation(detail.location, fields);
+    if (!field) {
       unmapped = true;
       continue;
     }

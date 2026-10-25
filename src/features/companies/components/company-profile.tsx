@@ -1,10 +1,10 @@
 import { getTranslations } from 'next-intl/server';
 
+import { OrgActions } from '@/features/follows/components/org-actions';
 import type { OrgView } from '@/features/orgs/view';
 import { ExternalLink } from '@/features/public/components/external-link';
 import { JsonLd } from '@/features/public/components/json-ld';
 import { Paragraphs } from '@/features/public/components/paragraphs';
-import { SignInAction } from '@/features/public/components/sign-in-action';
 import { companyPath } from '@/features/public/paths';
 
 import { asSizeBand, companyJsonLd } from '../view';
@@ -59,7 +59,7 @@ export async function CompanyProfile({ org, url }: { org: OrgView; url: string }
 
         {org.suspended ? null : (
           <footer>
-            <SignInAction returnPath={companyPath(org.slug)}>{t('public.follow')}</SignInAction>
+            <OrgActions orgId={org.orgId} joinable={false} returnPath={companyPath(org.slug)} />
           </footer>
         )}
       </article>

@@ -6,7 +6,8 @@ import { ApiError } from './http';
 const incoming = vi.hoisted(() => ({ headers: new Headers() }));
 vi.mock('next/headers', () => ({ headers: async () => incoming.headers }));
 
-const { buildForwardHeaders, publicFetch, resolveApiUrl, serverFetch } = await import('./server');
+const { buildForwardHeaders, hasSessionCookie, publicFetch, resolveApiUrl, serverFetch } =
+  await import('./server');
 
 const BASE = 'http://koro-api.internal:8080';
 
@@ -104,5 +105,20 @@ describe('resolveApiUrl', () => {
     expect(resolveApiUrl('/api/v1/me?x=1', 'http://api:8080/').toString()).toBe(
       'http://api:8080/api/v1/me?x=1',
     );
+  });
+});
+
+describe('hasSessionCookie (iyimser ipucu)', () => {
+  it('oturum cookie’si varsa true', async () => {
+    expect(await hasSessionCookie()).toBe(true);
+  });
+
+  it('yoksa ya da biçim dışıysa false', async () => {
+    incoming.headers = new Headers({ cookie: 'theme=dark' });
+    expect(await hasSessionCookie()).toBe(false);
+    incoming.headers = new Headers({ cookie: `${SESSION_COOKIE}="x y"` });
+    expect(await hasSessionCookie()).toBe(false);
+    incoming.headers = new Headers();
+    expect(await hasSessionCookie()).toBe(false);
   });
 });

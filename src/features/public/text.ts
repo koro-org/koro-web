@@ -29,3 +29,29 @@ export function safeExternalUrl(
   }
   return undefined;
 }
+
+const ENTITIES: Record<string, string> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  nbsp: ' ',
+  '#39': "'",
+};
+
+/**
+ * Go'nun izin listesiyle temizlediği kısa HTML parçası (form açıklaması, alan yardımı) → düz metin. HTML basılmaz
+ * (`dangerouslySetInnerHTML` yok); etiketler atılır, blok sonları boşluk olur, yaygın varlıklar çözülür, gerisi
+ * olduğu gibi kalır (React metni kaçırır). Biçim (bağlantı, kalın) tasarımla birlikte bir işleyiciyle gelir.
+ */
+export function htmlToText(html: string | undefined | null): string | undefined {
+  if (!html) return undefined;
+  const text = html
+    .replace(/<\s*(br|\/p|\/li|\/h[1-6])\b[^>]*>/gi, ' ')
+    .replace(/<[^>]*>/g, '')
+    .replace(/&(amp|lt|gt|quot|apos|nbsp|#39);/g, (_, name: string) => ENTITIES[name] ?? '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return text || undefined;
+}
