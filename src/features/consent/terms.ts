@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import type { TermsDTO } from '@/lib/api/generated/model';
 import { ApiError } from '@/lib/api/http';
 
 /**
@@ -20,4 +21,10 @@ export const termsAcceptedField = z.boolean().refine((value) => value, {
  */
 export function isTermsNotCurrent(error: unknown): boolean {
   return error instanceof ApiError && error.code === 'consent.terms_not_current';
+}
+
+/** `getMe.terms` → kabul edilecek sürüm: yalnız Go kabul isterse ve güncel sürüm yayımlıysa. */
+export function termsToAccept(terms: TermsDTO | undefined): string | null {
+  if (!terms?.acceptance_required) return null;
+  return terms.current_notice_version_id ?? null;
 }

@@ -5,6 +5,7 @@ import { connection } from 'next/server';
 import type { ReactNode } from 'react';
 
 import { Providers } from '@/components/providers';
+import { TermsPromptProvider } from '@/features/consent/terms-prompt';
 import { initLocale, type LocaleParams } from '@/i18n/server';
 import { routing } from '@/i18n/routing';
 
@@ -14,6 +15,8 @@ import { routing } from '@/i18n/routing';
  * istek başına render edilir (`connection()`), statik shell doğrulaması kapalıdır (`instant = false`).
  * Önbellek veri katmanında kalır: public veri "use cache" + cacheTag (Go yayın webhook'u geçersiz kılar).
  * Statik HTML + hash/SRI tabanlı CSP ileride değerlendirilebilir (Next `experimental.sri`).
+ * `TermsPromptProvider`: Go `consent.terms_acceptance_required` derse koşul kabul diyaloğu (WEB-009); public sayfa
+ * eylemleri ve paneller de yazma yaptığı için kökte.
  */
 export const instant = false;
 
@@ -37,7 +40,9 @@ export default async function LocaleLayout({
     <html lang={locale}>
       <body>
         <NextIntlClientProvider>
-          <Providers>{children}</Providers>
+          <Providers>
+            <TermsPromptProvider>{children}</TermsPromptProvider>
+          </Providers>
         </NextIntlClientProvider>
       </body>
     </html>

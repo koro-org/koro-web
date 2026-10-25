@@ -24,6 +24,8 @@ import {
 import { problemOutcome } from '@/lib/forms/problem-fields';
 import { useKeyTranslator } from '@/lib/forms/use-api-form';
 
+import { useTermsGate } from './terms-retry';
+
 /**
  * Tek form kalıbı (WEB-002; WEB-003/004 aynısını kullanır). Stilsiz, anlamlı HTML; tasarım gelince yalnız sınıf ve
  * bileşen giydirilir.
@@ -34,6 +36,8 @@ import { useKeyTranslator } from '@/lib/forms/use-api-form';
  * - Çift gönderim: istek sürerken yeni gönderim yok sayılır; düğme `aria-disabled`, form `aria-busy`.
  * - Hata: Go'nun RFC 9457 yanıtı alanlara (`errors[].location`) ve form düzeyine dağıtılır (`problemOutcome`);
  *   hata özeti (`role="alert"`) her başarısız gönderimde odak alır, alan bağlantıları ilgili girdiye götürür.
+ * - Koşul kapısı: Go `consent.terms_acceptance_required` derse kabul diyaloğu açılır, kabulde gönderim bir kez
+ *   yinelenir (`useTermsGate`; WEB-009).
  * - `labels`: görünen alanların adları, sayfa sırasıyla. Hem `<label>` hem hata özeti buradan okur; Go hatası
  *   yalnız bu alanlara bağlanır (gizli alanların hatası form düzeyine düşer).
  */
@@ -83,12 +87,13 @@ export function ApiForm<TIn extends FieldValues, TOut, TResult>({
   ...rest
 }: ApiFormProps<TIn, TOut, TResult>) {
   const { has } = useKeyTranslator();
+  const termsGate = useTermsGate();
   const inFlight = useRef(false);
   const fieldLabels = labels as Readonly<Record<string, string>>;
 
   const onValid = async (values: TOut) => {
     try {
-      const result = await submit(values);
+      const result = await termsGate(() => submit(values));
       await onSuccess?.(result, values);
     } catch (error) {
       const outcome = problemOutcome(error, Object.keys(fieldLabels), has);

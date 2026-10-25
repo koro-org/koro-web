@@ -6,6 +6,7 @@ import {
   NOTIFICATION_SETTINGS_PATH,
   PRIVACY_SETTINGS_PATH,
   SECURITY_PATH,
+  TERMS_PATH,
 } from '@/lib/routes';
 
 /** Ayarlar bölümleri (gezinme ve dizin sayfası aynı listeden). Anahtar `settings.sections.<key>`. */
@@ -15,6 +16,7 @@ export const SETTINGS_SECTIONS = [
   { key: 'notifications', href: NOTIFICATION_SETTINGS_PATH },
   { key: 'privacy', href: PRIVACY_SETTINGS_PATH },
   { key: 'consents', href: CONSENTS_PATH },
+  { key: 'terms', href: TERMS_PATH },
   { key: 'accessGrants', href: ACCESS_GRANTS_PATH },
   { key: 'kvkk', href: DATA_REQUESTS_PATH },
 ] as const;

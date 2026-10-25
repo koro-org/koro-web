@@ -511,6 +511,10 @@
         "title": "İzinlerim",
         "description": "Verdiğin açık rızaları gör, ver ya da geri çek."
       },
+      "terms": {
+        "title": "Kullanım koşulları",
+        "description": "Yürürlükteki kullanım koşullarını ve kabul ettiğin sürümü gör."
+      },
       "accessGrants": {
         "title": "Şirket erişimleri",
         "description": "Profilini görebilen ve engellediğin şirketler."
@@ -709,6 +713,18 @@
       "accept": "Kullanım koşullarını okudum, kabul ediyorum",
       "submit": "Kabul et ve devam et",
       "loading": "Kullanım koşulları yükleniyor…"
+    },
+    "prompt": {
+      "title": "Kullanım koşullarını kabul et",
+      "intro": "Bu işleme devam etmek için güncel kullanım koşullarını okuyup kabul etmelisin. Kabul edince işlem kendiliğinden yinelenir.",
+      "cancel": "Vazgeç"
+    },
+    "page": {
+      "title": "Kullanım koşulları",
+      "accepted": "{version} sürümünü {date} tarihinde kabul ettin.",
+      "text": "Kullanım koşulları (sürüm {version})",
+      "none": "Şu an yürürlükte kullanım koşulları metni yok.",
+      "loading": "Kullanım koşulları yükleniyor…"
     }
   },
   "kvkk": {
@@ -825,7 +841,8 @@
       "scope_required": "Bu izin etkinlik kaydı sırasında verilir.",
       "text_mismatch": "İzin metni güncellendi. Sayfayı yenileyip tekrar dene.",
       "unknown_purpose": "Bu izin artık tanımlı değil.",
-      "terms_not_current": "Kullanım koşulları güncellendi. Yeni metni okuyup yeniden onayla."
+      "terms_not_current": "Kullanım koşulları güncellendi. Yeni metni okuyup yeniden onayla.",
+      "terms_acceptance_required": "Devam etmek için güncel kullanım koşullarını kabul etmelisin."
     },
     "directory": {
       "claim_state": "Yalnız incelenmekte olan talep geri çekilebilir.",
