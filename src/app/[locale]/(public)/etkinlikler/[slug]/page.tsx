@@ -1,15 +1,49 @@
-import { Placeholder } from '@/components/placeholder';
+import type { Metadata } from 'next';
+import { getTranslations } from 'next-intl/server';
+
+import { EventDetails } from '@/features/events/components/event-details';
+import { requirePublicEvent } from '@/features/events/resolve';
+import { eventDescription } from '@/features/events/seo';
+import { eventPath, orgPath } from '@/features/public/paths';
+import { absoluteUrl, publicPageMetadata, siteUrl } from '@/features/public/seo';
 import { initLocale } from '@/i18n/server';
 
+/** `slug` segmenti etkinlik anahtarıdır: `<event_id>-<slug>` (`@/features/events/key`, WEB-003 kararı). */
 type Props = { params: Promise<{ locale: string; slug: string }> };
 
 /**
- * Public, SEO'lu sayfa. Veri: cookie'siz `publicFetch` + "use cache" +
- * cacheTag(...eventPageTags(slug, organizer)) (`@/lib/cache-tags`): düzenleyen org'un etiketi de, org adı/logosu
- * değişince bu sayfa da yenilensin (Go org değişikliğinde yalnız org etiketini gönderir).
+ * Public etkinlik sayfası. Veri cookie'siz ve önbellekli: `cacheTag(...eventPageTags(slug, düzenleyen))`;
+ * düzenleyen org adı/doğrulaması değişince de yenilenir. Anonim okumada yalnız `public` etkinlik görünür.
  */
-export default async function Page({ params }: Props) {
-  await initLocale(params);
+async function resolveEvent(params: Props['params']) {
+  const locale = await initLocale(params);
   const { slug } = await params;
-  return <Placeholder page="events" detail={slug} />;
+  return { locale, event: await requirePublicEvent(slug, locale) };
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { locale, event } = await resolveEvent(params);
+  const t = await getTranslations({ locale });
+  return publicPageMetadata({
+    path: eventPath(event.eventId, event.slug),
+    locale,
+    title: event.title,
+    description:
+      eventDescription(event) ??
+      t('events.metaDescription', { organizer: event.organizer.name, title: event.title }),
+    siteName: t('common.appName'),
+  });
+}
+
+export default async function Page({ params }: Props) {
+  const { locale, event } = await resolveEvent(params);
+  const base = siteUrl();
+  const organizer = orgPath(event.organizer.kind, event.organizer.slug);
+  return (
+    <EventDetails
+      event={event}
+      url={absoluteUrl(eventPath(event.eventId, event.slug), locale, base)}
+      organizerUrl={organizer ? absoluteUrl(organizer, locale, base) : undefined}
+    />
+  );
 }

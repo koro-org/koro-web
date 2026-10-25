@@ -1,11 +1,54 @@
-import { Placeholder } from '@/components/placeholder';
+import type { Metadata } from 'next';
+import { getTranslations } from 'next-intl/server';
+import { notFound } from 'next/navigation';
+
+import { ClubProfile } from '@/features/clubs/components/club-profile';
+import { loadClub } from '@/features/clubs/data';
+import { loadOrgEvents } from '@/features/events/data';
+import { requirePublicOrg } from '@/features/orgs/resolve';
+import { clubPath } from '@/features/public/paths';
+import { absoluteUrl, publicPageMetadata, siteUrl } from '@/features/public/seo';
+import { summarize } from '@/features/public/text';
 import { initLocale } from '@/i18n/server';
 
 type Props = { params: Promise<{ locale: string; slug: string }> };
 
-/** Public, SEO'lu sayfa. Veri: cookie'siz `publicFetch` + "use cache" + cacheTag(clubTag(slug)) (`@/lib/cache-tags`). */
-export default async function Page({ params }: Props) {
-  await initLocale(params);
+/**
+ * Public kulüp sayfası. Veri cookie'siz ve önbellekli (`club:<slug>`); kişisel veri yok (üye listesi yok,
+ * sayılar Go'da k-anonim). Yoksa gerçek 404, başka türün slug'ıysa o türün sayfasına 308.
+ */
+async function resolveClub(params: Props['params']) {
+  const locale = await initLocale(params);
   const { slug } = await params;
-  return <Placeholder page="clubs" detail={slug} />;
+  const org = await requirePublicOrg(slug, 'club', locale);
+  const club = await loadClub(org.orgId);
+  if (!club) notFound();
+  return { locale, club };
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { locale, club } = await resolveClub(params);
+  const t = await getTranslations({ locale });
+  return publicPageMetadata({
+    path: clubPath(club.org.slug),
+    locale,
+    title: club.org.name,
+    description:
+      summarize(club.org.description) ??
+      t('clubs.metaDescription', { name: club.org.name, university: club.university.name }),
+    siteName: t('common.appName'),
+    indexable: !club.org.suspended,
+  });
+}
+
+export default async function Page({ params }: Props) {
+  const { locale, club } = await resolveClub(params);
+  const events = await loadOrgEvents(club.org);
+  return (
+    <ClubProfile
+      club={club}
+      events={events}
+      url={absoluteUrl(clubPath(club.org.slug), locale, siteUrl())}
+    />
+  );
 }

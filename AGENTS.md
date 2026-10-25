@@ -4,7 +4,7 @@ Koro'nun web uygulaması (Next.js App Router, TypeScript). **SSR + ince BFF**: s
 
 ## Durum
 
-İskelet kurulu (issue #1 / WEB-001): rota grupları (yer tutucu sayfalar), sunucu/tarayıcı API istemcisi, Orval, next-intl (tr + en), proxy (dil + iyimser oturum yönlendirmesi + CSP nonce), sitemap/robots, imzalı yayın webhook'u, güvenlik başlıkları, Dockerfile, CI. Kimlik akışları (WEB-002): giriş + MFA, kayıt, e-posta/öğrenci doğrulama, parola sıfırlama, çıkış — stilsiz semantik HTML. **Ekran tasarımı yok**; tasarım gelince eklenir (bileşen kütüphanesi: teknik rapor §4.1 → Tailwind 4 + shadcn/ui).
+İskelet kurulu (issue #1 / WEB-001): rota grupları (yer tutucu sayfalar), sunucu/tarayıcı API istemcisi, Orval, next-intl (tr + en), proxy (dil + iyimser oturum yönlendirmesi + CSP nonce), sitemap/robots, imzalı yayın webhook'u, güvenlik başlıkları, Dockerfile, CI. Kimlik akışları (WEB-002): giriş + MFA, kayıt, e-posta/öğrenci doğrulama, parola sıfırlama, çıkış — stilsiz semantik HTML. Public sayfalar (WEB-003): kulüp/şirket/etkinlik ayrıntı + liste sayfaları, metadata/JSON-LD, sitemap. **Ekran tasarımı yok**; tasarım gelince eklenir (bileşen kütüphanesi: teknik rapor §4.1 → Tailwind 4 + shadcn/ui).
 
 ## Komutlar
 
@@ -35,7 +35,8 @@ npm run api:sync -- <commit|tag>   # belirli sürüm
 - **CSP:** istek başına nonce (proxy), `unsafe-inline` yok, `frame-ancestors 'none'`. Bu yüzden HTML sayfaları dinamik render edilir; statik shell'e nonce'suz inline script ekleme.
 - **Formlar (tek kalıp, WEB-002):** `useApiForm(şema, varsayılanlar)` (`src/lib/forms`; react-hook-form + Orval'ın Zod şeması, kural kopyası yok; yalnız `filled`/`blankAsUndefined`) + `<ApiForm id form labels submit onSuccess>` ve `TextField`/`RadioGroup`/`CheckboxGroup`/`SubmitButton`/`ResultPanel` (`src/components/forms`). Gönderim tarayıcıdan Orval mutation'ı (`mutateAsync`) ile aynı origin Go'ya; Server Action değil (oturum cookie'sini Go yazar, Next görmez). Çift gönderim koruması, hata özeti + odak, `errors[].location` → alan, iletiler çeviri anahtarı. Yeni form bu parçaları kullanır, yenisini yazmaz.
 - **E-posta bağlantıları:** Go'nun değişmez yolları (`/auth/verify-email#token=…` …) `EMAIL_LINK_REDIRECTS` (`src/lib/routes.ts`) ile Türkçe sayfalara yönlenir; belirteç URL parçasından okunur (`useHashToken`), yalnız düğmeyle POST edilir.
-- **Testler:** Vitest; bileşen testleri dosya başında `// @vitest-environment jsdom`, API taklidi MSW (`src/test/msw.ts` + Orval'ın ürettiği `*.msw.ts` işleyicileri, hata için `problem()`), çizim `renderWithProviders` (`src/test/render.tsx`).
+- **Public sayfalar (WEB-003):** yükleyici (`features/<alan>/data.ts`: `'use cache'` + `publicFetch` + `cache-tags.ts` etiketi) yalnız izin listesiyle eşlenmiş görünüm modelini döndürür (`view.ts`; DTO önbelleğe girmez); sayfa başı `requirePublicOrg`/`requirePublicEvent` (geçersiz → `notFound`, kanonik değil → `permanentRedirect`), metadata `publicPageMetadata`, yapılandırılmış veri `<JsonLd>`. Etkinlik URL'si `/etkinlikler/<id>-<slug>`. cacheComponents kabuğu tarayıcıda durumu 200'e sabitler (yumuşak 404 + noindex); arama botları `htmlLimitedBots` ile gerçek 404/308 alır. İmzalı görsel adresleri (`logo_url`, `cover_url`) önbelleğe alınmaz. Oturum isteyen eylem yeri `SignInAction`.
+- **Testler:** Vitest; bileşen testleri dosya başında `// @vitest-environment jsdom`, API taklidi MSW (`src/test/msw.ts` + Orval'ın ürettiği `*.msw.ts` işleyicileri, hata için `problem()`; `next/cache` taklidi `src/test/next-cache.ts`), çizim `renderWithProviders` (`src/test/render.tsx`).
 
 ## Klasör yapısı
 
