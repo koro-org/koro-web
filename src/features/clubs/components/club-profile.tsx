@@ -6,6 +6,7 @@ import type { EventCardView } from '@/features/events/view';
 import { ExternalLink } from '@/features/public/components/external-link';
 import { JsonLd } from '@/features/public/components/json-ld';
 import { Paragraphs } from '@/features/public/components/paragraphs';
+import { PublicImage } from '@/features/public/components/public-image';
 import { labelOr } from '@/features/public/labels';
 import { clubPath } from '@/features/public/paths';
 
@@ -31,6 +32,9 @@ export async function ClubProfile({
       <JsonLd data={clubJsonLd(club, url)} />
       <article>
         <header>
+          {org.logoUrl ? (
+            <PublicImage src={org.logoUrl} alt={t('public.logoAlt', { name: org.name })} />
+          ) : null}
           <h1>{org.name}</h1>
           <p>{club.university.name}</p>
           {org.verified ? <p>{t('public.verified')}</p> : null}

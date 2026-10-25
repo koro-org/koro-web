@@ -156,7 +156,8 @@
     "city": "Şehir",
     "followers": "{count, plural, other {# takipçi}}",
     "details": "Bilgiler",
-    "followersTitle": "Takipçiler"
+    "followersTitle": "Takipçiler",
+    "logoAlt": "{name} logosu"
   },
   "clubs": {
     "listTitle": "Kulüpler",
@@ -234,7 +235,8 @@
     "cancelled": "Bu etkinlik iptal edildi.",
     "cancelReason": "İptal gerekçesi",
     "completed": "Bu etkinlik sona erdi.",
-    "onlineLink": "Çevrim içi katılım bağlantısı"
+    "onlineLink": "Çevrim içi katılım bağlantısı",
+    "coverAlt": "{title} kapak görseli"
   },
   "companies": {
     "listTitle": "Şirketler",
@@ -1191,7 +1193,9 @@
     "actions": {
       "join": "Kulübe katıl",
       "joined": "Artık bu kulübün üyesisin.",
+      "member": "Bu kulübün üyesisin.",
       "joinPending": "Katılma isteğin gönderildi; kulüp yönetimi onaylayınca üye olursun.",
+      "joinAwaiting": "Katılma isteğin kulüp yönetiminin onayını bekliyor.",
       "follow": "Takip et",
       "unfollow": "Takibi bırak",
       "followed": "Takip ediyorsun.",

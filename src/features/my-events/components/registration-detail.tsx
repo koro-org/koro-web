@@ -7,7 +7,7 @@ import { Link } from '@/i18n/navigation';
 import type { EventFormDTO, RegistrationSelfDTO } from '@/lib/api/generated/model';
 import { myTicketPath } from '@/lib/routes';
 
-import { type AnswerRow, answerRows, consentRows } from '../answers';
+import { answerLabels, type AnswerRow, answerRows, consentRows } from '../answers';
 import { CancelRegistrationForm } from './cancel-registration-form';
 
 /** İptal ya da geri çekme yapılabilecek durumlar (son karar Go'da: süre, etkinlik durumu). */
@@ -17,7 +17,10 @@ const CANCELLABLE: readonly RegistrationSelfDTO['status'][] = [
   'waitlisted',
 ];
 
-/** Kayıt ayrıntısı: etkinlik, durum, zaman çizelgesi, yanıtlar (özel nitelikli yanıtlar yalnız sahibine), iptal. */
+/**
+ * Kayıt ayrıntısı: etkinlik, durum, zaman çizelgesi, yanıtlar (özel nitelikli yanıtlar yalnız sahibine), iptal. Yanıt
+ * etiketleri yanıtlanan form sürümünden (`answered_form`), yoksa güncel formdan (`form`); rıza başlıkları güncel formdan.
+ */
 export async function RegistrationDetail({
   registration: r,
   form,
@@ -27,8 +30,9 @@ export async function RegistrationDetail({
 }) {
   const t = await getTranslations('myEvents');
   const locale = await getLocale();
-  const answers = answerRows(form, r.answers, locale);
-  const sensitive = answerRows(form, r.answers_sensitive, locale);
+  const labels = answerLabels(r.answered_form, form);
+  const answers = answerRows(labels, r.answers, locale);
+  const sensitive = answerRows(labels, r.answers_sensitive, locale);
   const consents = consentRows(form, r.consent_snapshot);
   const times = [
     ['createdAt', r.created_at],

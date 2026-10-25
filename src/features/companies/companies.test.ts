@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { getSearchOrgsMockHandler } from '@/lib/api/generated/endpoints/orgs/orgs.msw';
+import { getListCompaniesMockHandler } from '@/lib/api/generated/endpoints/orgs/orgs.msw';
 import { publicOrg } from '@/test/fixtures/public';
 import { server } from '@/test/msw';
 import { cacheCalls, resetCacheCalls } from '@/test/next-cache';
@@ -40,11 +40,11 @@ describe('şirket görünümü', () => {
 });
 
 describe('loadCompanyList', () => {
-  it('searchOrgs?kind=company; başka tür süzülür; sitemap etiketi', async () => {
-    let kind: string | null = null;
+  it('listCompanies (BE-120) ad sırası; başka tür süzülür; sitemap etiketi', async () => {
+    let query: URLSearchParams | undefined;
     server.use(
-      getSearchOrgsMockHandler(({ request }) => {
-        kind = new URL(request.url).searchParams.get('kind');
+      getListCompaniesMockHandler(({ request }) => {
+        query = new URL(request.url).searchParams;
         return {
           items: [
             { org_id: '1', kind: 'company', name: 'Acme', slug: 'acme', verified: true },
@@ -54,10 +54,11 @@ describe('loadCompanyList', () => {
       }),
     );
     expect(await loadCompanyList()).toEqual({
-      items: [{ name: 'Acme', slug: 'acme', city: undefined, verified: true }],
+      items: [{ orgId: '1', name: 'Acme', slug: 'acme', city: undefined, verified: true }],
       nextCursor: undefined,
     });
-    expect(kind).toBe('company');
+    expect(query?.get('sort')).toBe('name');
+    expect(query?.has('kind')).toBe(false);
     expect(cacheCalls.tags).toEqual(['sitemap']);
   });
 });

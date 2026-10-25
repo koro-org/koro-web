@@ -111,7 +111,7 @@ function CvUpload({ onUploaded }: { onUploaded: () => void }) {
       >
         <FileField
           name="file"
-          accept={UPLOAD_RULES.cv.types}
+          accept={UPLOAD_RULES.cv.mime_types}
           hint={t('fileHint', { mb: maxMegabytes('cv') })}
           required
         />

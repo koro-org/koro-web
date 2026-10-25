@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 
 import { ExternalLink } from '@/features/public/components/external-link';
 import { JsonLd } from '@/features/public/components/json-ld';
+import { PublicImage } from '@/features/public/components/public-image';
 import { labelOr } from '@/features/public/labels';
 import { orgPath } from '@/features/public/paths';
 import { safeExternalUrl } from '@/features/public/text';
@@ -46,6 +47,9 @@ export async function EventDetails({
       {url ? <JsonLd data={eventJsonLd(event, url, organizerUrl)} /> : null}
       <article>
         <header>
+          {event.coverUrl ? (
+            <PublicImage src={event.coverUrl} alt={t('coverAlt', { title: event.title })} />
+          ) : null}
           <h1>{event.title}</h1>
           {event.summary ? <p>{event.summary}</p> : null}
         </header>

@@ -17,7 +17,14 @@ import {
 } from '@/test/files';
 import { problem, server } from '@/test/msw';
 
-import { fileSchema, UPLOAD_ERROR_KEYS, uploadAndAttach, uploadFile } from './upload';
+import {
+  fileSchema,
+  maxMegabytes,
+  UPLOAD_ERROR_KEYS,
+  UPLOAD_RULES,
+  uploadAndAttach,
+  uploadFile,
+} from './upload';
 
 beforeAll(ensureWebCrypto);
 
@@ -54,6 +61,17 @@ describe('fileSchema (istemci ön denetimi)', () => {
       UPLOAD_ERROR_KEYS.size,
     ],
   ])('%s → %s', (_, value, key) => expect(messages(value)).toEqual([key]));
+
+  it('kurallar sözleşmeden (x-koro-upload-rules): amaç sınırı genel sınırdan dar olabilir', () => {
+    expect(UPLOAD_RULES.cv.mime_types).toEqual(['application/pdf']);
+    const avatar = (size: number) =>
+      fileSchema('avatar').safeParse(fileList({ name: 'a.webp', type: 'image/webp', size }))
+        .success;
+    expect(avatar(UPLOAD_RULES.avatar.max_bytes)).toBe(true);
+    expect(avatar(UPLOAD_RULES.avatar.max_bytes + 1)).toBe(false);
+    expect(UPLOAD_RULES.avatar.max_bytes).toBeLessThan(10 * MB);
+    expect(maxMegabytes('avatar')).toBe(5);
+  });
 
   it('öğrenci belgesi görsel de olabilir', () => {
     const png = { name: 'belge.png', type: 'image/png', size: 10 };

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildCsp, createNonce, parseStorageOrigin } from './csp';
+import { buildCsp, createNonce, parsePublicMediaOrigin, parseStorageOrigin } from './csp';
 
 describe('buildCsp', () => {
   it('üretimde nonce’lu, unsafe-inline/unsafe-eval içermez, çerçevelemeyi kapatır', () => {
@@ -61,6 +61,28 @@ describe('nesne depolama origin’i (imzalı adrese yükleme)', () => {
   it('geliştirmede http (yerel SeaweedFS) kabul edilir', () => {
     expect(parseStorageOrigin('http://127.0.0.1:8333', { dev: true })).toBe(
       'http://127.0.0.1:8333',
+    );
+  });
+});
+
+describe('public medya origin’i (kalıcı logo/kapak, BE-120)', () => {
+  it('verilmezse img-src dış origin içermez', () => {
+    expect(buildCsp('n')).toContain("img-src 'self' blob: data:;");
+  });
+
+  it('verilen origin yalnız img-src’ye eklenir', () => {
+    const publicMediaOrigin = parsePublicMediaOrigin('https://media.koro.example/');
+    const csp = buildCsp('n', { publicMediaOrigin });
+    expect(csp).toContain("img-src 'self' blob: data: https://media.koro.example;");
+    expect(csp).toContain("connect-src 'self';");
+  });
+
+  it('hata iletisi değişken adını taşır', () => {
+    expect(() => parsePublicMediaOrigin('https://media.koro.example/bucket')).toThrow(
+      'KORO_PUBLIC_MEDIA_ORIGIN',
+    );
+    expect(() => parseStorageOrigin('https://s3.koro.example/bucket')).toThrow(
+      'KORO_STORAGE_ORIGIN',
     );
   });
 });

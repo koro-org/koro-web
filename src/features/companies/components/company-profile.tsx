@@ -5,6 +5,7 @@ import type { OrgView } from '@/features/orgs/view';
 import { ExternalLink } from '@/features/public/components/external-link';
 import { JsonLd } from '@/features/public/components/json-ld';
 import { Paragraphs } from '@/features/public/components/paragraphs';
+import { PublicImage } from '@/features/public/components/public-image';
 import { companyPath } from '@/features/public/paths';
 
 import { asSizeBand, companyJsonLd } from '../view';
@@ -19,6 +20,9 @@ export async function CompanyProfile({ org, url }: { org: OrgView; url: string }
       <JsonLd data={companyJsonLd(org, url)} />
       <article>
         <header>
+          {org.logoUrl ? (
+            <PublicImage src={org.logoUrl} alt={t('public.logoAlt', { name: org.name })} />
+          ) : null}
           <h1>{org.name}</h1>
           {org.verified ? <p>{t('public.verified')}</p> : null}
         </header>

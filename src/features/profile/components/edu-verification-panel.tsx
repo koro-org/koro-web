@@ -212,7 +212,7 @@ function EduDocumentForm({ university }: { university?: MyEduVerificationDTO['un
       <RadioGroup name="university_id" options={[...known, ...results]} required />
       <FileField
         name="file"
-        accept={UPLOAD_RULES.edu_document.types}
+        accept={UPLOAD_RULES.edu_document.mime_types}
         hint={t('documentHint', { mb: maxMegabytes('edu_document') })}
         required
       />

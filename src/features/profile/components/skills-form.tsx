@@ -21,11 +21,13 @@ import { blankAsUndefined } from '@/lib/forms/schema';
 import { useApiForm } from '@/lib/forms/use-api-form';
 
 import type { SkillOption } from '../catalog';
+import { skillName } from '../skills';
 
 /**
  * Beceriler (`putMySkills`): liste bütünüyle değişir (en çok 30, yalnız katalogdaki etkin beceriler; Go denetler:
- * `directory.unknown_skill`). Düzey isteğe bağlı (1–5). Adlar public katalogdan (`loadSkillCatalog`); katalogda
- * bulunamayan (pasifleşmiş) beceri kimliğiyle gösterilir.
+ * `directory.unknown_skill`). Düzey isteğe bağlı (1–5). Adlar okurun dilindeki public katalogdan (`loadSkillCatalog`);
+ * katalogda bulunamayan beceri profilin kendi adıyla (`StudentSkillDTO.name`, BE-123; Türkçe), o da boşsa (katalogdan
+ * kalkmış) kimliğiyle gösterilir (`skillName`).
  */
 const ITEM = PutMySkillsBody.shape.items.element.shape;
 const LEVELS = Array.from({ length: putMySkillsBodyItemsItemLevelMax }, (_, i) => String(i + 1));
@@ -60,15 +62,12 @@ export function SkillsForm({
   const { fields, append, remove } = useFieldArray({ control: form.control, name: 'items' });
   const chosen = useWatch({ control: form.control, name: 'items' });
 
-  const names = new Map(catalog.map((s) => [s.skillId, s.name]));
+  const name = skillName(catalog, items);
   const taken = new Set(chosen.map((i) => i.skill_id));
   const available = catalog.filter((s) => !taken.has(s.skillId));
   const categories = [...new Set(available.map((s) => s.category))];
   const labels = Object.fromEntries(
-    fields.map((field, i) => [
-      `items.${i}.level`,
-      t('level', { name: names.get(field.skill_id) ?? field.skill_id }),
-    ]),
+    fields.map((field, i) => [`items.${i}.level`, t('level', { name: name(field.skill_id) })]),
   );
 
   return (
@@ -93,7 +92,7 @@ export function SkillsForm({
         {fields.length === 0 ? <p>{t('empty')}</p> : null}
         <ul>
           {fields.map((field, i) => {
-            const name = names.get(field.skill_id) ?? field.skill_id;
+            const label = name(field.skill_id);
             return (
               <li key={field.id}>
                 <SelectField
@@ -105,7 +104,7 @@ export function SkillsForm({
                   }))}
                 />
                 <button type="button" onClick={() => remove(i)}>
-                  {t('remove', { name })}
+                  {t('remove', { name: label })}
                 </button>
               </li>
             );

@@ -21,8 +21,8 @@ import { publicFetch } from '@/lib/api/server';
  * (`cache-tags.ts`): saatlik ömür; yeni beceri/bölüm en geç bir saatte görünür. Kişinin seçtikleri (profil) bu
  * dosyaya girmez; o veri `fetchMine` ile istek başına okunur.
  *
- * Profildeki beceri yalnız kimlik taşır (`StudentSkillDTO.skill_id`), adı katalogdan eşlenir. Sayfa sayısı
- * sınırlıdır; sınır aşılırsa liste eksik kalır (BE önerisi: profil DTO'sunda beceri adı).
+ * Profildeki becerinin adı okurun dilindeki katalogdan eşlenir; katalogda yoksa profilin kendi adı
+ * (`StudentSkillDTO.name`, BE-123), o da boşsa kimlik (`skillName`). Sayfa sayısı sınırlıdır (`MAX_PAGES`).
  */
 const MAX_PAGES = 20;
 

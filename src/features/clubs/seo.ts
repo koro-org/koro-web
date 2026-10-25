@@ -9,6 +9,7 @@ export function clubJsonLd(club: ClubView, url: string): object {
     name: club.org.name,
     url,
     description: club.org.description,
+    ...(club.org.logoUrl ? { logo: club.org.logoUrl } : {}),
     ...(sameAs.length ? { sameAs } : {}),
     ...(club.foundedYear ? { foundingDate: String(club.foundedYear) } : {}),
     parentOrganization: { '@type': 'CollegeOrUniversity', name: club.university.name },

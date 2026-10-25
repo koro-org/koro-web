@@ -45,6 +45,7 @@ export function eventJsonLd(event: EventView, url: string, organizerUrl?: string
     name: event.title,
     url,
     description: eventDescription(event),
+    ...(event.coverUrl ? { image: [event.coverUrl] } : {}),
     startDate: event.startsAt,
     endDate: event.endsAt,
     eventStatus: STATUS[event.status],

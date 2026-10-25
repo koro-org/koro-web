@@ -8,8 +8,8 @@ import { type ServerEnv, serverEnv } from '@/lib/env';
 
 /**
  * Public sayfaların SEO ortakları: mutlak kanonik adres, dil alternatifleri, Open Graph, robots ve JSON-LD.
- * Görsel (OG image, logo) bilerek yok: Go'nun `logo_url`/`cover_url` değerleri ≤ 5 dk geçerli imzalı adreslerdir;
- * önbelleklenen sayfada ve tarayıcıların sakladığı OG etiketinde bayatlar (WEB-003 kararı, BE önerisi).
+ * OG görseli yalnız kalıcı public medya adresidir (`logo_public_url`/`cover_public_url`, BE-120; `publicMediaUrl`):
+ * Go'nun imzalı `logo_url`/`cover_url` değerleri ≤ 5 dk geçerlidir, önbellekte ve paylaşım önizlemesinde bayatlar.
  */
 type SeoEnv = Pick<ServerEnv, 'KORO_PUBLIC_SITE_URL' | 'KORO_NOINDEX'>;
 
@@ -38,6 +38,8 @@ export type PublicPageMeta = {
   siteName: string;
   /** `false`: sayfa açılır ama dizine girmez (askıdaki org, imleçli liste sayfası). */
   indexable?: boolean;
+  /** OG/Twitter görseli: kalıcı public medya adresi; `cover` geniş kart, `logo` küçük kart. Yoksa görsel yok. */
+  image?: { url: string; kind: 'logo' | 'cover' };
 };
 
 /** Public sayfa metadata'sı (başlık, açıklama, canonical, hreflang, OG, Twitter, robots). Saf; env enjekte edilir. */
@@ -58,8 +60,14 @@ export function publicPageMetadata(page: PublicPageMeta, env: SeoEnv = serverEnv
       description: page.description,
       siteName: page.siteName,
       locale: OG_LOCALE[page.locale],
+      ...(page.image ? { images: [{ url: page.image.url, alt: page.title }] } : {}),
     },
-    twitter: { card: 'summary', title: page.title, description: page.description },
+    twitter: {
+      card: page.image?.kind === 'cover' ? 'summary_large_image' : 'summary',
+      title: page.title,
+      description: page.description,
+      ...(page.image ? { images: [page.image.url] } : {}),
+    },
     robots: { index: indexable, follow: true },
   };
 }

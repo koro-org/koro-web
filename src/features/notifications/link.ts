@@ -1,25 +1,25 @@
-import { CLUB_CLAIMS_PATH, myRegistrationPath } from '@/lib/routes';
+import { clubPath } from '@/features/public/paths';
+import { LEGACY_CLUB_PATTERN, matchAppLink, webRouteOf } from '@/lib/app-links';
+import { isUuid } from '@/lib/ids';
 
 /**
- * Bildirimin `link_path`'i Go'nun istemciden bağımsız uygulama yoludur (ör. `/events/<id>/registrations/<id>`;
- * mobil de aynısını kullanır). Web karşılığı bilinen yollar Türkçe sayfalara çevrilir; bilinmeyen yol bağlantı olmaz
- * (bildirim metni yine görünür). Kimlikler UUID biçiminde olmalı; başka hiçbir şey geçmez (açık yönlendirme yok).
+ * Bildirimin `link_path`'i → web bağlantısı. Eşleme tek tablodadır (`@/lib/app-links`, sözleşmenin
+ * `x-koro-link-paths` kataloğundan); web karşılığı olmayan ya da biçim dışı yol bağlantı olmaz (bildirim metni yine
+ * görünür). Eski biçim `/clubs/{club_org_id}` (BE-122 öncesi) kulüp kimliğiyle gelir: slug `clubSlug` ile (public,
+ * önbellekli `getClub`) bulunur; bulunamazsa bağlantı yok.
  */
-const ID = '([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})';
+export type ClubSlugLookup = (clubId: string) => Promise<string | undefined>;
 
-const RULES: readonly [RegExp, (m: RegExpExecArray) => string | undefined][] = [
-  [
-    new RegExp(`^/events/${ID}/registrations/${ID}$`),
-    (m) => (m[2] ? myRegistrationPath(m[2]) : undefined),
-  ],
-  [/^\/me\/club-claims$/, () => CLUB_CLAIMS_PATH],
-];
-
-export function notificationHref(linkPath: string | undefined): string | undefined {
-  if (!linkPath) return undefined;
-  for (const [pattern, build] of RULES) {
-    const match = pattern.exec(linkPath);
-    if (match) return build(match);
+export async function notificationHref(
+  linkPath: string | undefined,
+  clubSlug: ClubSlugLookup,
+): Promise<string | undefined> {
+  const match = matchAppLink(linkPath);
+  if (!match) return undefined;
+  if (match.pattern === LEGACY_CLUB_PATTERN) {
+    const id = match.params.club_org_id;
+    const slug = id && isUuid(id) ? await clubSlug(id).catch(() => undefined) : undefined;
+    return slug ? clubPath(slug) : undefined;
   }
-  return undefined;
+  return webRouteOf(match);
 }

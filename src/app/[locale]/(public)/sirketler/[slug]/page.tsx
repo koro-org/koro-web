@@ -26,6 +26,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: org.name,
     description: summarize(org.description) ?? t('companies.metaDescription', { name: org.name }),
     siteName: t('common.appName'),
+    ...(org.logoUrl ? { image: { url: org.logoUrl, kind: 'logo' as const } } : {}),
     indexable: !org.suspended,
   });
 }

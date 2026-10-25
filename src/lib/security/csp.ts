@@ -2,7 +2,7 @@
  * İçerik Güvenlik Politikası (teknik rapor §4.3, §8.9 madde 11: `unsafe-inline` yok, `frame-ancestors 'none'`).
  * Her istekte yeni nonce (proxy.ts); Next.js render sırasında istek başlığındaki CSP'den nonce'u okuyup kendi
  * script'lerine ekler. Bu yüzden HTML sayfaları dinamik render edilir (statik HTML'de nonce olamaz).
- * Dış kaynak (nesne depolama görselleri, analitik) eklenecekse burada, adıyla eklenir.
+ * Dış kaynak (nesne depolama, public medya, analitik) burada, adıyla eklenir.
  */
 export function createNonce(): string {
   const bytes = new Uint8Array(16);
@@ -11,13 +11,12 @@ export function createNonce(): string {
 }
 
 /**
- * Nesne depolamanın tarayıcıdan erişilen origin'i (`KORO_STORAGE_ORIGIN`; Go `S3_PRESIGN_ENDPOINT` ile aynı host).
- * Dosya yüklemede tarayıcı Go'nun imzaladığı adrese doğrudan `PUT` eder (backend 04 §1.14; Go dosyayı hiç almaz):
- * bu origin `connect-src`'ye girmezse CSP yüklemeyi engeller. Boş → `undefined` (yükleme yapılamaz). Yalnız
- * şema + host + port kabul edilir (yol, sorgu, kimlik bilgisi yok); üretimde yalnız https. Geçersiz değer açılışta
- * hata verir (sessizce yok sayılmaz).
+ * Tarayıcının doğrudan eriştiği dış origin'ler (CSP'ye adıyla girer). Yalnız şema + host + port kabul edilir (yol,
+ * sorgu, kimlik bilgisi yok); üretimde yalnız https. Boş → `undefined`. Geçersiz değer açılışta hata verir (sessizce
+ * yok sayılmaz; `instrumentation.ts`, `env.ts`). Hata iletisi yalnız değişken adını taşır.
  */
-export function parseStorageOrigin(
+export function parseOrigin(
+  name: string,
   value: string | undefined,
   { dev = false }: { dev?: boolean } = {},
 ): string | undefined {
@@ -26,7 +25,7 @@ export function parseStorageOrigin(
   try {
     url = new URL(value);
   } catch {
-    throw new Error('env: KORO_STORAGE_ORIGIN geçerli bir origin olmalı');
+    throw new Error(`env: ${name} geçerli bir origin olmalı`);
   }
   const protocols = dev ? ['https:', 'http:'] : ['https:'];
   if (
@@ -38,14 +37,34 @@ export function parseStorageOrigin(
     (url.pathname !== '/' && url.pathname !== '') ||
     value.replace(/\/$/, '') !== url.origin
   ) {
-    throw new Error('env: KORO_STORAGE_ORIGIN yalnız şema + host (+ port) olmalı');
+    throw new Error(`env: ${name} yalnız şema + host (+ port) olmalı`);
   }
   return url.origin;
 }
 
+/**
+ * Nesne depolamanın tarayıcıdan erişilen origin'i (`KORO_STORAGE_ORIGIN`; Go `S3_PRESIGN_ENDPOINT` ile aynı host).
+ * Dosya yüklemede tarayıcı Go'nun imzaladığı adrese doğrudan `PUT` eder (backend 04 §1.14; Go dosyayı hiç almaz):
+ * bu origin `connect-src`'ye girmezse CSP yüklemeyi engeller. Boş → yükleme yapılamaz.
+ */
+export const parseStorageOrigin = (value: string | undefined, opts?: { dev?: boolean }) =>
+  parseOrigin('KORO_STORAGE_ORIGIN', value, opts);
+
+/**
+ * Public medyanın origin'i (`KORO_PUBLIC_MEDIA_ORIGIN`; Go `S3_PUBLIC_BASE_URL` bununla başlar, koro-infra OPS-011).
+ * Kalıcı, önbelleklenebilir logo/kapak adresleri (`logo_public_url`, `cover_public_url`; BE-120) buradan yüklenir:
+ * `img-src`'ye eklenir. Boş → public görsel gösterilmez (`features/public/media.ts`).
+ */
+export const parsePublicMediaOrigin = (value: string | undefined, opts?: { dev?: boolean }) =>
+  parseOrigin('KORO_PUBLIC_MEDIA_ORIGIN', value, opts);
+
 export function buildCsp(
   nonce: string,
-  { dev = false, storageOrigin }: { dev?: boolean; storageOrigin?: string } = {},
+  {
+    dev = false,
+    storageOrigin,
+    publicMediaOrigin,
+  }: { dev?: boolean; storageOrigin?: string; publicMediaOrigin?: string } = {},
 ): string {
   const directives: Record<string, string[]> = {
     'default-src': ["'self'"],
@@ -58,7 +77,8 @@ export function buildCsp(
       ...(dev ? ["'unsafe-eval'"] : []),
     ],
     'style-src': ["'self'", `'nonce-${nonce}'`],
-    'img-src': ["'self'", 'blob:', 'data:'],
+    // Public medya (kalıcı logo/kapak adresleri, `parsePublicMediaOrigin`). İmzalı kısa ömürlü adresler hiç çizilmez.
+    'img-src': ["'self'", 'blob:', 'data:', ...(publicMediaOrigin ? [publicMediaOrigin] : [])],
     'font-src': ["'self'"],
     // Aynı origin: /api (Go) ve realtime WebSocket ('self' ws/wss'yi de kapsar). Nesne depolama: imzalı
     // adrese doğrudan yükleme (`parseStorageOrigin`).

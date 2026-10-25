@@ -34,6 +34,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       eventDescription(event) ??
       t('events.metaDescription', { organizer: event.organizer.name, title: event.title }),
     siteName: t('common.appName'),
+    ...(event.coverUrl ? { image: { url: event.coverUrl, kind: 'cover' as const } } : {}),
   });
 }
 

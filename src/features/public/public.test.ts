@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { publicMediaUrl } from './media';
 import { clubPath, eventPath, isOrgSlug, orgPath, readCursor } from './paths';
 import { languageAlternates, publicPageMetadata, serializeJsonLd } from './seo';
 import { htmlToText, safeExternalUrl, summarize } from './text';
@@ -79,6 +80,16 @@ describe('publicPageMetadata', () => {
     ).toEqual({ index: false, follow: true });
   });
 
+  it('OG görseli yalnız verilen kalıcı adres; kapak geniş Twitter kartı', () => {
+    const url = 'https://media.koro.example/koro-public/org-logo/ab12.webp';
+    const logo = publicPageMetadata({ ...page, locale: 'tr', image: { url, kind: 'logo' } }, ENV);
+    expect(logo.openGraph).toMatchObject({ images: [{ url, alt: 'ODTÜ Robotik' }] });
+    expect(logo.twitter).toMatchObject({ card: 'summary', images: [url] });
+    const cover = publicPageMetadata({ ...page, locale: 'tr', image: { url, kind: 'cover' } }, ENV);
+    expect(cover.twitter).toMatchObject({ card: 'summary_large_image' });
+    expect(publicPageMetadata({ ...page, locale: 'tr' }, ENV).twitter).not.toHaveProperty('images');
+  });
+
   it('ana sayfa alternatifleri', () => {
     expect(languageAlternates('/', 'https://koro.example')).toEqual({
       tr: 'https://koro.example/',
@@ -132,4 +143,29 @@ describe('htmlToText', () => {
     expect(htmlToText('<br>')).toBeUndefined();
     expect(htmlToText(undefined)).toBeUndefined();
   });
+});
+
+describe('publicMediaUrl (BE-120)', () => {
+  const ORIGIN = 'https://media.koro.example';
+  const URL_OK = `${ORIGIN}/koro-public/org-logo/ab12.webp`;
+
+  it('yalnız public medya origin’indeki kalıcı adres', () => {
+    expect(publicMediaUrl(URL_OK, ORIGIN)).toBe(URL_OK);
+  });
+
+  it.each([
+    ['alan yok', undefined, ORIGIN],
+    ['origin tanımsız', URL_OK, undefined],
+    [
+      'başka origin (imzalı depolama adresi)',
+      'https://s3.koro.example/x?X-Amz-Signature=a',
+      ORIGIN,
+    ],
+    ['http', 'http://media.koro.example/koro-public/x.webp', ORIGIN],
+    ['kimlik bilgili', 'https://u:p@media.koro.example/x.webp', ORIGIN],
+    ['kök', `${ORIGIN}/`, ORIGIN],
+    ['biçim dışı', 'javascript:alert(1)', ORIGIN],
+  ])('%s → görsel yok', (_, value, origin) =>
+    expect(publicMediaUrl(value, origin)).toBeUndefined(),
+  );
 });

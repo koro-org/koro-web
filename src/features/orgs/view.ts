@@ -1,10 +1,12 @@
 import type { OrgPublicDTO } from '@/lib/api/generated/model';
 
+import { publicMediaUrl } from '@/features/public/media';
 import { safeExternalUrl } from '@/features/public/text';
 
 /**
  * Org'un public görünümü: sayfanın ve "use cache"in taşıdığı tek biçim. Yalnız sayfada gösterilen, kişisel
- * olmayan alanlar seçilir (izin listesi); `logo_url` (≤ 5 dk imzalı adres) bilerek alınmaz.
+ * olmayan alanlar seçilir (izin listesi); `logo_url` (≤ 5 dk imzalı adres) bilerek alınmaz, yalnız kalıcı
+ * `logo_public_url` (BE-120; public medya origin'indeyse, `publicMediaUrl`).
  */
 export type OrgView = {
   orgId: string;
@@ -14,6 +16,8 @@ export type OrgView = {
   description?: string;
   city?: string;
   websiteUrl?: string;
+  /** Kalıcı public logo adresi (OG görseli de); yoksa logo gösterilmez. */
+  logoUrl?: string;
   verified: boolean;
   /** Go k-anonimlik: 10'un altında `null`. */
   followerCount: number | null;
@@ -22,7 +26,9 @@ export type OrgView = {
   company?: { hqCity?: string; sizeBand?: string };
 };
 
-export function toOrgView(dto: OrgPublicDTO): OrgView {
+/** `mediaOrigin`: `KORO_PUBLIC_MEDIA_ORIGIN` (yükleyici verir; yoksa görsel yok). */
+export function toOrgView(dto: OrgPublicDTO, mediaOrigin?: string): OrgView {
+  const logoUrl = publicMediaUrl(dto.logo_public_url, mediaOrigin);
   const company = dto.kind === 'company' && dto.company ? dto.company : undefined;
   return {
     orgId: dto.org_id,
@@ -32,6 +38,7 @@ export function toOrgView(dto: OrgPublicDTO): OrgView {
     description: dto.description || undefined,
     city: dto.city || undefined,
     websiteUrl: safeExternalUrl(dto.website_url),
+    ...(logoUrl ? { logoUrl } : {}),
     verified: dto.verified,
     followerCount: dto.follower_count ?? null,
     suspended: dto.status === 'suspended',

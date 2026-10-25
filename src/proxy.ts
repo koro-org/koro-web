@@ -3,7 +3,13 @@ import { type NextRequest, NextResponse } from 'next/server';
 
 import { routing } from './i18n/routing';
 import { isProtectedPath, LOGIN_PATH } from './lib/routes';
-import { buildCsp, createNonce, parseStorageOrigin } from './lib/security/csp';
+import { appLinkRedirect } from './lib/app-links';
+import {
+  buildCsp,
+  createNonce,
+  parsePublicMediaOrigin,
+  parseStorageOrigin,
+} from './lib/security/csp';
 import { readSessionCookie } from './lib/session';
 
 /**
@@ -11,7 +17,9 @@ import { readSessionCookie } from './lib/session';
  * 1. dil (next-intl: öneksiz tr, `/en/...`),
  * 2. **iyimser** oturum yönlendirmesi: korumalı gruplarda oturum cookie'si yoksa `/giris?next=…`
  *    (cookie'nin geçerliliğini ve yetkiyi Go denetler; burada iş kuralı/yetki yok),
- * 3. istek başına CSP nonce'u.
+ * 3. istek başına CSP nonce'u,
+ * 4. Go'nun e-postaya koyduğu uygulama yolları (`/me/registrations/<id>` …; T-377) → Türkçe sayfalara 307
+ *    (`appLinkRedirect`, bildirim kataloğundan; bilinmeyen yol olduğu gibi geçer → 404).
  * Giriş sayfasından "cookie var → panele" yönlendirmesi bilerek yok: süresi dolmuş cookie döngü yaratır.
  */
 const intl = createIntlMiddleware(routing);
@@ -19,6 +27,8 @@ const intl = createIntlMiddleware(routing);
 const dev = process.env.NODE_ENV === 'development';
 /** Nesne depolama origin'i (CSP connect-src; imzalı adrese dosya yükleme). Geçersizse açılışta hata. */
 const storageOrigin = parseStorageOrigin(process.env.KORO_STORAGE_ORIGIN, { dev });
+/** Public medya origin'i (CSP img-src; kalıcı logo/kapak adresleri, BE-120). */
+const publicMediaOrigin = parsePublicMediaOrigin(process.env.KORO_PUBLIC_MEDIA_ORIGIN, { dev });
 
 /** `/en/panel` → { prefix: '/en', path: '/panel' }; `/panel` → { prefix: '', path: '/panel' }. */
 export function splitLocale(pathname: string): { prefix: string; path: string } {
@@ -34,6 +44,15 @@ export function splitLocale(pathname: string): { prefix: string; path: string } 
 export function proxy(request: NextRequest): NextResponse {
   const { prefix, path } = splitLocale(request.nextUrl.pathname);
 
+  // Go dil öneki koymaz: yalnız öneksiz yol. Tarayıcı `#…` parçasını yönlendirmede korur.
+  const appLink = path === request.nextUrl.pathname ? appLinkRedirect(path) : undefined;
+  if (appLink) {
+    const url = request.nextUrl.clone();
+    url.pathname = appLink;
+    url.search = '';
+    return NextResponse.redirect(url, 307);
+  }
+
   if (isProtectedPath(path) && !readSessionCookie(request.headers.get('cookie'))) {
     const url = request.nextUrl.clone();
     url.pathname = `${prefix}${LOGIN_PATH}`;
@@ -43,7 +62,7 @@ export function proxy(request: NextRequest): NextResponse {
   }
 
   const nonce = createNonce();
-  const csp = buildCsp(nonce, { dev, storageOrigin });
+  const csp = buildCsp(nonce, { dev, storageOrigin, publicMediaOrigin });
   // next-intl, gelen istek başlıklarını kopyalayıp Next'e iletir; nonce render'a böyle ulaşır.
   request.headers.set('x-nonce', nonce);
   request.headers.set('content-security-policy', csp);

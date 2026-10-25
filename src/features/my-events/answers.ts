@@ -1,10 +1,11 @@
 import { localized } from '@/features/registration/form-model';
-import type { EventFormDTO } from '@/lib/api/generated/model';
+import type { EventFormDTO, FormSchema } from '@/lib/api/generated/model';
 
 /**
- * Kaydın yanıtları → gösterilecek satırlar (saf; birim testli). Etiket ve seçenek metinleri etkinliğin **güncel**
- * formundan (alan anahtarı Go'da başka türle yeniden kullanılmaz); güncel formda olmayan anahtar kendi adıyla,
- * bilinmeyen seçenek değeriyle gösterilir. Rıza yanıtları (`consent_snapshot`: amaç → evet/hayır) metnin başlığıyla.
+ * Kaydın yanıtları → gösterilecek satırlar (saf; birim testli). Etiket ve seçenek metinleri yanıtların verildiği form
+ * sürümünden (`answered_form.schema`, BE-122; sonraki sürüm değiştirmez), o yoksa etkinliğin güncel formundan; formda
+ * olmayan anahtar kendi adıyla, bilinmeyen seçenek değeriyle gösterilir. Rıza yanıtları (`consent_snapshot`: amaç →
+ * evet/hayır) güncel formun rıza metni başlığıyla (sürüm yanıtı rıza metni taşımaz).
  */
 export type AnswerValue = { kind: 'text'; text: string } | { kind: 'bool'; value: boolean };
 export type AnswerRow = { key: string; label: string; value: AnswerValue };
@@ -24,7 +25,7 @@ function display(value: unknown, options: Map<string, string>): AnswerValue | nu
 }
 
 export function answerRows(
-  form: Pick<EventFormDTO, 'schema'> | null | undefined,
+  form: { schema: FormSchema } | null | undefined,
   answers: Record<string, unknown> | undefined,
   locale: string,
 ): AnswerRow[] {
@@ -43,6 +44,22 @@ export function answerRows(
     if (!value) return [];
     return [{ key, label: localized(field?.label, locale) ?? key, value }];
   });
+}
+
+/** Yanıt etiketlerinin kaynağı: yanıtlanan form sürümü, yoksa güncel form. */
+export function answerLabels(
+  answeredForm: { schema: FormSchema } | undefined,
+  currentForm: { schema: FormSchema } | null | undefined,
+): { schema: FormSchema } | null {
+  return answeredForm ?? currentForm ?? null;
+}
+
+/** Güncel form gerekli mi: yanıtlanan sürüm yoksa ya da rıza başlıkları gösterilecekse. */
+export function needsCurrentForm(registration: {
+  answered_form?: unknown;
+  consent_snapshot?: Record<string, boolean>;
+}): boolean {
+  return !registration.answered_form || Object.keys(registration.consent_snapshot ?? {}).length > 0;
 }
 
 export function consentRows(

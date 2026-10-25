@@ -3,7 +3,7 @@ import 'server-only';
 import { cacheLife, cacheTag } from 'next/cache';
 
 import { fetchPublic, LIST_MISSING } from '@/features/public/fetch';
-import { getSearchOrgsUrl } from '@/lib/api/generated/endpoints/orgs/orgs';
+import { getListCompaniesUrl } from '@/lib/api/generated/endpoints/orgs/orgs';
 import type { OrgCardList } from '@/lib/api/generated/model';
 import { SITEMAP_TAG } from '@/lib/cache-tags';
 
@@ -12,8 +12,9 @@ import { type CompanyCardView, toCompanyCardView } from './view';
 export type CompanyListPage = { items: CompanyCardView[]; nextCursor?: string };
 
 /**
- * Şirket listesi. Go'da public `GET /companies` listesi yok (yalnız POST); `searchOrgs?kind=company` kullanılır
- * (hız sınıfı `search`; önbellek bu yüzden önemli). Ayrıntı sayfası `loadOrgBySlug` ile.
+ * Şirket listesi (`listCompanies`, BE-120): yalnız etkin şirketler (askıdaki/incelemedeki listeye girmez; ayrıntı
+ * sayfası askıdakini yine açar). `sort=name`: kulüp listesiyle aynı A–Z düzeni, imleç kararlı ve sayfa yeni şirket
+ * eklendikçe kaymaz (Go varsayılanı en yeni önce). Ayrıntı sayfası `loadOrgBySlug` ile.
  */
 export async function loadCompanyList(
   cursor?: string,
@@ -23,7 +24,7 @@ export async function loadCompanyList(
   cacheTag(SITEMAP_TAG);
   cacheLife('minutes');
   const page = await fetchPublic<OrgCardList>(
-    getSearchOrgsUrl({ kind: 'company', sort: 'name', limit, cursor }),
+    getListCompaniesUrl({ sort: 'name', limit, cursor }),
     { missing: LIST_MISSING },
   );
   if (!page) return null;

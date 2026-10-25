@@ -2,6 +2,7 @@ import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
 import { loadCompanyList } from '@/features/companies/data';
+import { OrgActions } from '@/features/follows/components/org-actions';
 import { Pager } from '@/features/public/components/pager';
 import { listPageMetadata, type ListPageProps, readListPage } from '@/features/public/list-page';
 import { companyPath, COMPANIES_PATH } from '@/features/public/paths';
@@ -10,12 +11,14 @@ import { Link } from '@/i18n/navigation';
 export const generateMetadata = (props: ListPageProps) =>
   listPageMetadata(props, COMPANIES_PATH, 'companies');
 
-/** Şirket listesi (`searchOrgs?kind=company`, ad sırası). */
+/** Şirket listesi (`listCompanies`, ad sırası; BE-120). Kartta takip düğmesi (okur durumu önbellek dışı). */
 export default async function Page(props: ListPageProps) {
   const { cursor } = await readListPage(props);
   const page = await loadCompanyList(cursor);
   if (!page) notFound();
   const t = await getTranslations();
+  // Okurun takip durumu sayfa başına tek toplu çağrıyla (önbellek dışı delikler aynı listeyi verir).
+  const orgIds = page.items.map((item) => item.orgId);
   return (
     <main id="main">
       <h1>{t('companies.listTitle')}</h1>
@@ -26,6 +29,12 @@ export default async function Page(props: ListPageProps) {
             <Link href={companyPath(c.slug)}>{c.name}</Link>
             {c.city ? <> · {c.city}</> : null}
             {c.verified ? <> · {t('public.verified')}</> : null}
+            <OrgActions
+              orgId={c.orgId}
+              joinable={false}
+              returnPath={COMPANIES_PATH}
+              pageOrgIds={orgIds}
+            />
           </li>
         ))}
       </ul>

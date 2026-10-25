@@ -35,6 +35,24 @@ describe('toEventView (izin listesi)', () => {
     });
   });
 
+  it('kapak yalnız kalıcı public adres (BE-120); JSON-LD görseli', () => {
+    const cover = 'https://media.koro.example/koro-public/event-cover/ef56.webp';
+    const dto = publicEvent({
+      cover_public_url: cover,
+      cover_url: 'https://s3.example/signed?X-Amz-Signature=abc',
+    });
+    const view = toEventView(dto, 'https://media.koro.example')!;
+    expect(view.coverUrl).toBe(cover);
+    expect(JSON.stringify(view)).not.toContain('X-Amz');
+    expect(eventJsonLd(view, 'https://koro.example/etkinlikler/x')).toMatchObject({
+      image: [cover],
+    });
+    expect(toEventView(dto)!.coverUrl).toBeUndefined();
+    expect(
+      toEventView(publicEvent({ cover_public_url: undefined }), 'https://media.koro.example'),
+    ).not.toHaveProperty('coverUrl');
+  });
+
   it.each([
     { visibility: 'university' as const },
     { visibility: 'members' as const },

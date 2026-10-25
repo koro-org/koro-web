@@ -1,11 +1,14 @@
 import type { EventCardDTO, EventDTO, EventOrgDTO } from '@/lib/api/generated/model';
 
+import { publicMediaUrl } from '@/features/public/media';
+
 import { type RichBlock, toRichBlocks } from './rich-text';
 
 /**
  * Etkinlik sayfasının görünümü: "use cache"e giren tek biçim. **İzin listesi**: kişisel ya da yöneticiye özel
  * alanlar (`my_registration`, `online_url`, `cover_file_id`, `is_sensitive_category`, `confirmed_count`) hiç
- * kopyalanmaz; `cover_url` ≤ 5 dk imzalı adres olduğu için alınmaz. Anonim istekte Go zaten yalnız public
+ * kopyalanmaz; `cover_url` ≤ 5 dk imzalı adres olduğu için alınmaz, yalnız kalıcı `cover_public_url` (BE-120; public
+ * medya origin'indeyse; `mediaOrigin` = `KORO_PUBLIC_MEDIA_ORIGIN`, yükleyici verir). Anonim istekte Go zaten yalnız public
  * etkinliği döndürür; public olmayan ya da taslak gelirse (savunma) görünüm `null` olur.
  */
 export type EventOrganizer = { kind: EventOrgDTO['kind']; name: string; slug: string };
@@ -32,6 +35,8 @@ export type EventView = {
   registrationOpensAt?: string;
   registrationClosesAt?: string;
   cancelReason?: string;
+  /** Kalıcı public kapak adresi (OG görseli de); yoksa kapak gösterilmez. */
+  coverUrl?: string;
   organizer: EventOrganizer;
 };
 
@@ -46,16 +51,17 @@ const organizerOf = (org: EventOrgDTO): EventOrganizer => ({
 });
 
 /** Önbelleğe giren görünüm: yalnız `public` etkinlik. */
-export function toEventView(dto: EventDTO): EventView | null {
-  return dto.visibility === 'public' ? toSignedInEventView(dto) : null;
+export function toEventView(dto: EventDTO, mediaOrigin?: string): EventView | null {
+  return dto.visibility === 'public' ? toSignedInEventView(dto, mediaOrigin) : null;
 }
 
 /**
  * Oturumlu okurun gördüğü etkinlik (`university`/`members` dahil; WEB-005). Aynı izin listesi; **önbelleğe girmez**
  * (yalnız `serverFetch` yanıtından, istek başına). Taslak yine `null`.
  */
-export function toSignedInEventView(dto: EventDTO): EventView | null {
+export function toSignedInEventView(dto: EventDTO, mediaOrigin?: string): EventView | null {
   if (!isPublicStatus(dto.status)) return null;
+  const coverUrl = publicMediaUrl(dto.cover_public_url, mediaOrigin);
   return {
     eventId: dto.event_id,
     slug: dto.slug,
@@ -78,6 +84,7 @@ export function toSignedInEventView(dto: EventDTO): EventView | null {
     registrationOpensAt: dto.registration_opens_at || undefined,
     registrationClosesAt: dto.registration_closes_at || undefined,
     cancelReason: dto.status === 'cancelled' ? dto.cancel_reason || undefined : undefined,
+    ...(coverUrl ? { coverUrl } : {}),
     organizer: organizerOf(dto.org),
   };
 }

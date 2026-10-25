@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs';
 
 import { z } from 'zod';
 
+import { parsePublicMediaOrigin } from './security/csp';
+
 /**
  * Sunucu tarafı ortam değişkenleri. `NEXT_PUBLIC_*` önekli değişkenler build'e gömülür; **sır ve Go'nun iç
  * adresi asla bu önekle tanımlanmaz** (teknik rapor §4.3). Değerler ilk kullanımda doğrulanır (build sırasında
@@ -45,6 +47,25 @@ const schema = z.object({
         error: 'KORO_API_WEB_KEY 32–256 karakter [A-Za-z0-9._~+/=-] olmalı',
       })
       .optional(),
+  ),
+  /**
+   * Public medyanın origin'i (Go `S3_PUBLIC_BASE_URL` bununla başlar; koro-infra OPS-011). Yalnız bu origin'deki
+   * kalıcı logo/kapak adresleri (`logo_public_url`, `cover_public_url`; BE-120) sayfaya girer; proxy aynı değeri CSP
+   * `img-src`'ye koyar. İsteğe bağlı: yoksa public görsel gösterilmez (üretimde açılışta uyarı).
+   */
+  KORO_PUBLIC_MEDIA_ORIGIN: z.preprocess(
+    (v) => (v === '' ? undefined : v),
+    z
+      .string()
+      .optional()
+      .transform((v, ctx) => {
+        try {
+          return parsePublicMediaOrigin(v, { dev: !isProduction });
+        } catch (error) {
+          ctx.addIssue({ code: 'custom', message: (error as Error).message });
+          return z.NEVER;
+        }
+      }),
   ),
   /** `true` ise tüm sayfalar noindex (staging/preview). */
   KORO_NOINDEX: z
@@ -125,6 +146,28 @@ export function webKeyStartupWarning(
 ): string | undefined {
   if (!production || env.KORO_API_WEB_KEY || env.KORO_API_WEB_KEY_FILE) return undefined;
   return 'env: KORO_API_WEB_KEY tanımsız; public okumalar Go web_internal kovası yerine IP kovasında sayılır (BE-119)';
+}
+
+/**
+ * Açılış uyarısı (BE-120): üretim derlemesinde `KORO_PUBLIC_MEDIA_ORIGIN` yoksa public logo/kapak görselleri hiç
+ * gösterilmez (CSP de yüklemez). Açılışı durdurmaz.
+ */
+export function publicMediaStartupWarning(
+  env: Env = process.env,
+  production: boolean = isProduction,
+): string | undefined {
+  if (!production || env.KORO_PUBLIC_MEDIA_ORIGIN) return undefined;
+  return 'env: KORO_PUBLIC_MEDIA_ORIGIN tanımsız; public logo/kapak görselleri gösterilmez (BE-120)';
+}
+
+/** Açılışta basılan uyarılar (`instrumentation.ts`); her biri yalnız değişken adını taşır. */
+export function startupWarnings(
+  env: Env = process.env,
+  production: boolean = isProduction,
+): string[] {
+  return [webKeyStartupWarning(env, production), publicMediaStartupWarning(env, production)].filter(
+    (w): w is string => w !== undefined,
+  );
 }
 
 /** Varsayılan boşaltma gecikmesi: üretimde 15 sn (koro-infra stop_grace_period'u buna göre), aksi hâlde 0. */

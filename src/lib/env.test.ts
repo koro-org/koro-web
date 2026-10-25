@@ -8,6 +8,7 @@ import {
   resolveSecretFiles,
   serverEnv,
   shutdownDelaySeconds,
+  startupWarnings,
   webKeyStartupWarning,
 } from './env';
 
@@ -133,6 +134,41 @@ describe('KORO_API_WEB_KEY (BE-119)', () => {
     expect(
       webKeyStartupWarning({ KORO_API_WEB_KEY_FILE: '/run/secrets/api_web_key' }, true),
     ).toBeUndefined();
+  });
+});
+
+describe('KORO_PUBLIC_MEDIA_ORIGIN (BE-120)', () => {
+  const KEY = 'web-key-0123456789abcdefghijklmnopqrstuv';
+
+  it('isteğe bağlı: boş ya da tanımsız → undefined', () => {
+    vi.stubEnv('KORO_PUBLIC_MEDIA_ORIGIN', '');
+    expect(serverEnv().KORO_PUBLIC_MEDIA_ORIGIN).toBeUndefined();
+  });
+
+  it('origin olarak okunur (sondaki / atılır)', () => {
+    vi.stubEnv('KORO_PUBLIC_MEDIA_ORIGIN', 'https://media.koro.example/');
+    expect(serverEnv().KORO_PUBLIC_MEDIA_ORIGIN).toBe('https://media.koro.example');
+  });
+
+  it.each(['https://media.koro.example/koro-public', 'ftp://media.koro.example', 'nope'])(
+    'yol taşıyan ya da biçim dışı değer reddedilir: %s',
+    (bad) => {
+      vi.stubEnv('KORO_PUBLIC_MEDIA_ORIGIN', bad);
+      expect(() => serverEnv()).toThrow('KORO_PUBLIC_MEDIA_ORIGIN');
+    },
+  );
+
+  it('açılış uyarısı yalnız üretimde ve değer yokken; uyarılar birlikte toplanır', () => {
+    expect(startupWarnings({}, false)).toEqual([]);
+    const warnings = startupWarnings({ KORO_API_WEB_KEY: KEY }, true);
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain('KORO_PUBLIC_MEDIA_ORIGIN');
+    expect(
+      startupWarnings(
+        { KORO_API_WEB_KEY: KEY, KORO_PUBLIC_MEDIA_ORIGIN: 'https://media.koro.example' },
+        true,
+      ),
+    ).toEqual([]);
   });
 });
 
