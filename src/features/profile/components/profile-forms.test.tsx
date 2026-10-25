@@ -39,7 +39,7 @@ const profile: StudentProfileSelfDTO = {
   cvs: [],
   experiences: [],
   languages: [{ language_code: 'en', level: 'B2' }],
-  skills: [{ skill_id: '0190a000-0000-7000-8000-000000000401', level: 3 }],
+  skills: [{ skill_id: '0190a000-0000-7000-8000-000000000401', name: 'Go', level: 3 }],
   privacy: {
     discoverable: false,
     show_clubs_on_grant: false,

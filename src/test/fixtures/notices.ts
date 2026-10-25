@@ -32,6 +32,7 @@ export const marketingConsent: NoticeDTO = {
   kind: 'consent_text',
   purpose_code: 'marketing_email',
   collectable: true,
+  scope_type: 'none',
   title: 'Kampanya e-postaları',
   body_md: 'Kampanya izni metni.',
   body_sha256: 'c'.repeat(64),
@@ -48,4 +49,23 @@ export const smsConsentUncollectable: NoticeDTO = {
   body_sha256: 'd'.repeat(64),
 };
 
-export const allNotices = [privacyNotice, termsNotice, marketingConsent, smsConsentUncollectable];
+/** Etkinlik kaydı başına verilen amaç (BE-123): hesap düzeyinde kutu/düğme almaz. */
+export const registrationScopedConsent: NoticeDTO = {
+  ...base,
+  notice_version_id: '0190a000-0000-7000-8000-000000000005',
+  kind: 'consent_text',
+  purpose_code: 'event_photo',
+  collectable: true,
+  scope_type: 'registration',
+  title: 'Etkinlik fotoğrafları',
+  body_md: 'Fotoğraf izni metni.',
+  body_sha256: 'e'.repeat(64),
+};
+
+export const allNotices = [
+  privacyNotice,
+  termsNotice,
+  marketingConsent,
+  smsConsentUncollectable,
+  registrationScopedConsent,
+];

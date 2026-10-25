@@ -3,10 +3,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   applyProcessSecretFiles,
   DEFAULT_SHUTDOWN_DELAY_SECONDS,
+  FILE_SECRETS,
   resetServerEnvForTests,
   resolveSecretFiles,
   serverEnv,
   shutdownDelaySeconds,
+  webKeyStartupWarning,
 } from './env';
 
 const SECRET = 'file-secret-0123456789abcdefghijklmnop';
@@ -81,6 +83,56 @@ describe('serverEnv', () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe('KORO_API_WEB_KEY (BE-119)', () => {
+  const KEY = 'web-key-0123456789abcdefghijklmnopqrstuv';
+
+  it('isteğe bağlı: boş ya da tanımsız → undefined', () => {
+    vi.stubEnv('KORO_API_WEB_KEY', '');
+    expect(serverEnv().KORO_API_WEB_KEY).toBeUndefined();
+  });
+
+  it('_FILE ile okunur, process.env’e yazılmaz', () => {
+    const out = resolveSecretFiles(
+      { KORO_API_WEB_KEY_FILE: '/run/secrets/api_web_key' },
+      FILE_SECRETS,
+      (p) => (p === '/run/secrets/api_web_key' ? `${KEY}\n` : ''),
+    );
+    expect(out.KORO_API_WEB_KEY).toBe(KEY);
+    expect(process.env.KORO_API_WEB_KEY).toBeUndefined();
+  });
+
+  it('geçerli değer kabul edilir', () => {
+    vi.stubEnv('KORO_API_WEB_KEY', KEY);
+    expect(serverEnv().KORO_API_WEB_KEY).toBe(KEY);
+  });
+
+  it.each([
+    'kisa-anahtar',
+    `${'a'.repeat(31)}`,
+    `${'a'.repeat(257)}`,
+    `bosluklu anahtar ${'a'.repeat(32)}`,
+  ])('biçim dışı değer reddedilir, hata değeri taşımaz', (bad) => {
+    vi.stubEnv('KORO_API_WEB_KEY', bad);
+    const run = () => serverEnv();
+    expect(run).toThrow('KORO_API_WEB_KEY');
+    try {
+      run();
+    } catch (e) {
+      expect(String(e)).not.toContain(bad);
+      expect(JSON.stringify(e)).not.toContain(bad);
+    }
+  });
+
+  it('açılış uyarısı yalnız üretimde ve anahtar yokken; değer basılmaz', () => {
+    expect(webKeyStartupWarning({}, false)).toBeUndefined();
+    expect(webKeyStartupWarning({}, true)).toContain('KORO_API_WEB_KEY');
+    expect(webKeyStartupWarning({ KORO_API_WEB_KEY: KEY }, true)).toBeUndefined();
+    expect(
+      webKeyStartupWarning({ KORO_API_WEB_KEY_FILE: '/run/secrets/api_web_key' }, true),
+    ).toBeUndefined();
   });
 });
 

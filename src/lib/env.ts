@@ -19,6 +19,9 @@ const httpUrl = z.url({ protocol: /^https?$/ });
 const urlWithDevDefault = (fallback: string) =>
   isProduction ? httpUrl : httpUrl.default(fallback);
 
+/** Go `RATE_LIMIT_WEB_KEYS` biçimi (BE-119). */
+const WEB_KEY_PATTERN = /^[A-Za-z0-9._~+/=-]{32,256}$/;
+
 const schema = z.object({
   /** Go API'nin iç ağ adresi (ör. http://koro-api:8080). Tarayıcıya gitmez. */
   KORO_API_INTERNAL_URL: urlWithDevDefault('http://localhost:8080'),
@@ -28,6 +31,20 @@ const schema = z.object({
   KORO_REVALIDATE_SECRET: z.preprocess(
     (v) => (v === '' ? undefined : v),
     z.string().min(32).optional(),
+  ),
+  /**
+   * koro-web'in cookie'siz önbellekli okumalarını (`publicFetch`) Go'nun ayrı `web_internal` oran sınırı kovasına
+   * yazdıran paylaşılan anahtar (BE-119; Go `RATE_LIMIT_WEB_KEYS`'ten biri). Kimlik/yetki vermez. İsteğe bağlı:
+   * yoksa `X-Koro-Web-Key` gönderilmez (web normal IP kovasında sayılır). `_FILE` destekli; değeri loglanmaz.
+   */
+  KORO_API_WEB_KEY: z.preprocess(
+    (v) => (v === '' ? undefined : v),
+    z
+      .string()
+      .regex(WEB_KEY_PATTERN, {
+        error: 'KORO_API_WEB_KEY 32–256 karakter [A-Za-z0-9._~+/=-] olmalı',
+      })
+      .optional(),
   ),
   /** `true` ise tüm sayfalar noindex (staging/preview). */
   KORO_NOINDEX: z
@@ -44,7 +61,7 @@ type ReadFile = (path: string) => string;
 const readUtf8: ReadFile = (path) => readFileSync(path, 'utf8');
 
 /** `serverEnv()`'in `_FILE` ile okuduğu sırlar (değerleri `process.env`'e yazılmaz). */
-export const FILE_SECRETS = ['KORO_REVALIDATE_SECRET'] as const;
+export const FILE_SECRETS = ['KORO_REVALIDATE_SECRET', 'KORO_API_WEB_KEY'] as const;
 
 /**
  * Next'in kendisinin `process.env`'den okuduğu sırlar: dosyadan okunup `process.env`'e konmak zorunda
@@ -96,6 +113,18 @@ export function applyProcessSecretFiles(readFile: ReadFile = readUtf8): void {
     const value = resolved[key];
     if (value !== undefined) process.env[key] = value;
   }
+}
+
+/**
+ * Açılış uyarısı (BE-119): üretim derlemesinde (staging/prod) `KORO_API_WEB_KEY` ya da `_FILE` yoksa public sayfa
+ * okumaları Go'da web'in tek IP kovasına düşer (oran sınırı riski). Açılışı durdurmaz; ileti değer ya da yol taşımaz.
+ */
+export function webKeyStartupWarning(
+  env: Env = process.env,
+  production: boolean = isProduction,
+): string | undefined {
+  if (!production || env.KORO_API_WEB_KEY || env.KORO_API_WEB_KEY_FILE) return undefined;
+  return 'env: KORO_API_WEB_KEY tanımsız; public okumalar Go web_internal kovası yerine IP kovasında sayılır (BE-119)';
 }
 
 /** Varsayılan boşaltma gecikmesi: üretimde 15 sn (koro-infra stop_grace_period'u buna göre), aksi hâlde 0. */

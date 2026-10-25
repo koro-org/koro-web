@@ -38,7 +38,8 @@
       "persona": "How are you joining Koro?",
       "consents": "Optional permissions",
       "totpCode": "Verification code",
-      "recoveryCode": "Recovery code"
+      "recoveryCode": "Recovery code",
+      "termsAccepted": "I have read and accept the terms of use"
     },
     "personas": {
       "student": "Student",
@@ -585,7 +586,7 @@
       "enrollIntro": "When it is on, signing in also asks for the code from your authenticator app. Enter your password to start.",
       "enrollSubmit": "Start setup",
       "secretTitle": "Add the key to your app",
-      "secretIntro": "Add a new account in your authenticator app and enter this key manually. Then type the code the app shows and your password.",
+      "secretIntro": "Add a new account in your authenticator app and scan this QR code, or enter the key manually. Then type the code the app shows and your password.",
       "secretLabel": "Key:",
       "secretOnce": "This key is shown only now and is not stored in the browser. If you leave the page, you need to start the setup again.",
       "code": "Code from the app",
@@ -599,7 +600,8 @@
       "disableSubmit": "Turn off",
       "codesTitle": "Your recovery codes",
       "codesIntro": "If you cannot reach your phone, you can sign in with these codes; each code works only once. The codes are not shown again: save them somewhere safe now.",
-      "codesDone": "I saved the codes"
+      "codesDone": "I saved the codes",
+      "qrLabel": "QR code to scan with your authenticator app"
     },
     "sessions": {
       "title": "Open sessions",
@@ -694,6 +696,17 @@
       "historyEmpty": "You have no consent records yet.",
       "historyGranted": "Consent given: {purpose}",
       "historyWithdrawn": "Consent withdrawn: {purpose}"
+    }
+  },
+  "terms": {
+    "required": "You need to accept the terms of use to continue.",
+    "gate": {
+      "title": "The terms of use have been updated",
+      "intro": "To keep using Koro, read and accept the current terms of use.",
+      "version": "Version: {version}",
+      "accept": "I have read and accept the terms of use",
+      "submit": "Accept and continue",
+      "loading": "Loading the terms of use…"
     }
   },
   "kvkk": {
@@ -809,7 +822,8 @@
       "reauth_unavailable": "Re-authentication is not available right now. Try again a little later.",
       "scope_required": "This consent is given during an event registration.",
       "text_mismatch": "The permission text has changed. Reload the page and try again.",
-      "unknown_purpose": "This consent no longer exists."
+      "unknown_purpose": "This consent no longer exists.",
+      "terms_not_current": "The terms of use have been updated. Read the new text and accept it again."
     },
     "directory": {
       "claim_state": "Only a claim under review can be withdrawn.",
@@ -1021,13 +1035,14 @@
       "manualCode": "Entry code",
       "version": "Ticket version",
       "issuedAt": "Issued",
-      "qrNote": "If the QR cannot be read at the door, tell the staff your entry code. The QR image is also in the ticket e-mail.",
+      "qrNote": "Show this QR code at the door. If it can't be scanned, tell the staff your entry code.",
       "secretNote": "Your ticket is personal; do not share the code or the QR.",
       "reissued": "A new ticket was issued; the old QR and code no longer work. The new ticket was also e-mailed to you.",
       "resent": "The ticket was e-mailed to you again.",
       "resend": "E-mail the ticket again",
       "reissue": "Issue a new ticket",
-      "reissueConfirm": "Once a new ticket is issued, the old QR and entry code stop working. Continue?"
+      "reissueConfirm": "Once a new ticket is issued, the old QR and entry code stop working. Continue?",
+      "qrLabel": "Ticket QR code"
     },
     "staff": {
       "doorAccess": "Your door access",

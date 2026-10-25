@@ -38,7 +38,8 @@
       "persona": "Koro'ya nasıl katılıyorsun?",
       "consents": "İsteğe bağlı izinler",
       "totpCode": "Doğrulama kodu",
-      "recoveryCode": "Kurtarma kodu"
+      "recoveryCode": "Kurtarma kodu",
+      "termsAccepted": "Kullanım koşullarını okudum, kabul ediyorum"
     },
     "personas": {
       "student": "Öğrenci",
@@ -585,7 +586,7 @@
       "enrollIntro": "Açarsan girişte parolanın yanında kimlik doğrulama uygulamandaki kod da istenir. Başlamak için parolanı gir.",
       "enrollSubmit": "Kurulumu başlat",
       "secretTitle": "Anahtarı uygulamana ekle",
-      "secretIntro": "Kimlik doğrulama uygulamanda yeni hesap ekle ve bu anahtarı elle gir. Sonra uygulamanın gösterdiği kodu ve parolanı yaz.",
+      "secretIntro": "Kimlik doğrulama uygulamanda yeni hesap ekle ve bu QR kodu okut ya da anahtarı elle gir. Sonra uygulamanın gösterdiği kodu ve parolanı yaz.",
       "secretLabel": "Anahtar:",
       "secretOnce": "Bu anahtar yalnız şimdi gösterilir ve tarayıcıda saklanmaz. Sayfadan ayrılırsan kurulumu baştan başlatman gerekir.",
       "code": "Uygulamadaki kod",
@@ -599,7 +600,8 @@
       "disableSubmit": "Kapat",
       "codesTitle": "Kurtarma kodların",
       "codesIntro": "Telefonuna erişemezsen bu kodlarla giriş yapabilirsin; her kod yalnız bir kez geçerlidir. Kodlar bir daha gösterilmez: şimdi güvenli bir yere kaydet.",
-      "codesDone": "Kodları kaydettim"
+      "codesDone": "Kodları kaydettim",
+      "qrLabel": "Kimlik doğrulama uygulamasıyla okutulacak QR kod"
     },
     "sessions": {
       "title": "Açık oturumlar",
@@ -694,6 +696,17 @@
       "historyEmpty": "Henüz bir izin kaydın yok.",
       "historyGranted": "İzin verildi: {purpose}",
       "historyWithdrawn": "İzin geri çekildi: {purpose}"
+    }
+  },
+  "terms": {
+    "required": "Devam etmek için kullanım koşullarını kabul etmelisin.",
+    "gate": {
+      "title": "Kullanım koşulları güncellendi",
+      "intro": "Koro'yu kullanmaya devam etmek için güncel kullanım koşullarını okuyup kabul etmelisin.",
+      "version": "Sürüm: {version}",
+      "accept": "Kullanım koşullarını okudum, kabul ediyorum",
+      "submit": "Kabul et ve devam et",
+      "loading": "Kullanım koşulları yükleniyor…"
     }
   },
   "kvkk": {
@@ -809,7 +822,8 @@
       "reauth_unavailable": "Kimlik doğrulama şu anda yapılamıyor. Biraz sonra tekrar dene.",
       "scope_required": "Bu izin etkinlik kaydı sırasında verilir.",
       "text_mismatch": "İzin metni güncellendi. Sayfayı yenileyip tekrar dene.",
-      "unknown_purpose": "Bu izin artık tanımlı değil."
+      "unknown_purpose": "Bu izin artık tanımlı değil.",
+      "terms_not_current": "Kullanım koşulları güncellendi. Yeni metni okuyup yeniden onayla."
     },
     "directory": {
       "claim_state": "Yalnız incelenmekte olan talep geri çekilebilir.",
@@ -1021,13 +1035,14 @@
       "manualCode": "Giriş kodu",
       "version": "Bilet sürümü",
       "issuedAt": "Oluşturulma",
-      "qrNote": "Kapıda QR okunamazsa görevliye giriş kodunu söyle. QR görüntüsü bilet e-postasında da var.",
+      "qrNote": "Kapıda bu QR'ı okut. Okunamazsa görevliye giriş kodunu söyle.",
       "secretNote": "Bilet sana özeldir; kodu ve QR'ı kimseyle paylaşma.",
       "reissued": "Yeni bilet üretildi; eski QR ve kod artık geçersiz. Yeni bilet e-posta adresine de gönderildi.",
       "resent": "Bilet e-posta adresine yeniden gönderildi.",
       "resend": "Bileti e-postayla yeniden gönder",
       "reissue": "Yeni bilet üret",
-      "reissueConfirm": "Yeni bilet üretilince eski QR ve giriş kodu çalışmaz. Devam edilsin mi?"
+      "reissueConfirm": "Yeni bilet üretilince eski QR ve giriş kodu çalışmaz. Devam edilsin mi?",
+      "qrLabel": "Bilet QR kodu"
     },
     "staff": {
       "doorAccess": "Kapı yetkin",

@@ -9,6 +9,7 @@ import {
   getReissueMyTicketMockHandler,
   getResendMyTicketMockHandler,
 } from '@/lib/api/generated/endpoints/events/events.msw';
+import { qrPath } from '@/components/qr-code';
 import { problem, server } from '@/test/msw';
 import { renderWithProviders } from '@/test/render';
 
@@ -37,11 +38,22 @@ function ticket(over: Parameters<typeof getGetMyTicketResponseMock>[0] = {}) {
 }
 
 describe('TicketPanel', () => {
-  it('elle giriş kodunu gösterir; QR yükü sayfaya yazılmaz', async () => {
+  it('elle giriş kodunu ve QR’ı gösterir; yük metin olarak sayfaya ve sorgu önbelleğine girmez', async () => {
     server.use(getGetMyTicketMockHandler(ticket()));
-    const { container } = renderWithProviders(<TicketPanel registrationId={REG} />);
+    const { container, client } = renderWithProviders(<TicketPanel registrationId={REG} />);
     expect(await screen.findByText('7KQ2M9TX')).toBeTruthy();
+    const qr = screen.getByRole('img', { name: 'Bilet QR kodu' });
+    expect(qr.querySelector('path')?.getAttribute('d')).toBe(qrPath(SECRET).path);
     expect(container.innerHTML).not.toContain(SECRET);
+    expect(container.querySelector('img, [style]')).toBeNull();
+    expect(
+      JSON.stringify(
+        client
+          .getQueryCache()
+          .getAll()
+          .map((q) => q.state.data),
+      ),
+    ).not.toContain(SECRET);
   });
 
   it('yeniden gönder: 202 → durum; yeni bilet: onaydan sonra kod değişir, her tık yeni anahtar', async () => {

@@ -5,6 +5,7 @@ import {
   allNotices,
   marketingConsent,
   privacyNotice,
+  registrationScopedConsent,
   smsConsentUncollectable,
   termsNotice,
 } from '@/test/fixtures/notices';
@@ -18,11 +19,12 @@ const values: RegisterFormValues = {
   email: 'deniz@ornek.edu.tr',
   password: 'uzun-ve-ozel-bir-parola',
   birth_date: '2005-03-01',
+  terms_accepted: true,
   consents: {},
 };
 
 describe('registrationNotices', () => {
-  it('yalnız toplanabilir rıza metinleri kutu olur', () => {
+  it('yalnız toplanabilir, hesap düzeyindeki rıza metinleri kutu olur (kayıt başına amaç değil)', () => {
     const shown = registrationNotices(allNotices);
     expect(shown.privacy).toBe(privacyNotice);
     expect(shown.terms).toBe(termsNotice);
@@ -41,12 +43,13 @@ describe('registerBody', () => {
       birth_date: '2005-03-01',
       locale: 'tr-TR',
       privacy_notice_version_id: privacyNotice.notice_version_id,
+      terms_notice_version_id: termsNotice.notice_version_id,
     });
   });
 
   it('işaretli rızayı gördüğü metnin sürümü ve özetiyle gönderir; toplanamayanı asla', () => {
     const body = registerBody(
-      { ...values, consents: { marketing_email: true, marketing_sms: true } },
+      { ...values, consents: { marketing_email: true, marketing_sms: true, event_photo: true } },
       allNotices,
       'en',
     );
@@ -59,6 +62,7 @@ describe('registerBody', () => {
       },
     ]);
     expect(JSON.stringify(body)).not.toContain(smsConsentUncollectable.notice_version_id);
+    expect(JSON.stringify(body)).not.toContain(registrationScopedConsent.notice_version_id);
   });
 
   it('doğum tarihi yalnız öğrencide gider', () => {
@@ -71,5 +75,14 @@ describe('registerBody', () => {
 
   it('aydınlatma metni yoksa gönderim yapılmaz', () => {
     expect(() => registerBody(values, [marketingConsent], 'tr')).toThrow(FormMessageError);
+  });
+
+  it('kullanım koşulları yoksa ya da kutu işaretli değilse gönderim yapılmaz (Q-17)', () => {
+    expect(() => registerBody(values, [privacyNotice, marketingConsent], 'tr')).toThrow(
+      FormMessageError,
+    );
+    expect(() => registerBody({ ...values, terms_accepted: false }, allNotices, 'tr')).toThrow(
+      'terms.required',
+    );
   });
 });

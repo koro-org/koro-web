@@ -53,6 +53,10 @@ Orval (`orval.config.ts`) üretir: TanStack Query hook'ları + istek fonksiyonla
 - **Sırlar `*_FILE` ile:** `KORO_REVALIDATE_SECRET_FILE` (`serverEnv()` okur, `process.env`'e yazılmaz) ve
   `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY_FILE` (Next kendisi `process.env`'den okuduğu için `src/instrumentation.ts`
   açılışta oraya koyar). `X` ile `X_FILE` birlikte verilemez; sondaki satır sonu kırpılır (Go ile aynı kural).
+- **Web anahtarı** `KORO_API_WEB_KEY_FILE=/run/secrets/api_web_key` (BE-119, koro-infra OPS-010; isteğe bağlı):
+  `publicFetch`'in GET/HEAD isteklerine `X-Koro-Web-Key` eklenir, Go bu okumaları ayrı `web_internal` kovasında sayar
+  (aynı secret Go'da `RATE_LIMIT_WEB_KEYS_FILE`). Oturumlu `serverFetch` göndermez. Üretimde tanımsızsa açılışta uyarı
+  (değer basılmaz). `KORO_API_INTERNAL_URL` doğrudan iç adres olmalı: Traefik üzerinden giden istekte Go anahtarı yok sayar.
 - **Kesintisiz kapanış** (`src/lib/shutdown.ts`): SIGTERM → `/healthz` 503 → `KORO_SHUTDOWN_DELAY_SECONDS`
   (üretimde varsayılan 15) boyunca istekler karşılanır (Traefik görevi dengeleyiciden çıkarsın) → Next yeni
   bağlantı almaz, süren istekleri bitirir, 143 ile çıkar. Next'in sinyal işleyicisi devralınıp gecikmeli çağrılır
