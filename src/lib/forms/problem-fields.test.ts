@@ -1,0 +1,88 @@
+import { describe, expect, it } from 'vitest';
+
+import { ApiError } from '@/lib/api/http';
+import tr from '@/messages/tr.json';
+
+import { fieldFromLocation, FormMessageError, problemOutcome } from './problem-fields';
+
+function keysOf(obj: object, prefix = ''): string[] {
+  return Object.entries(obj).flatMap(([k, v]) =>
+    v && typeof v === 'object' ? keysOf(v, `${prefix}${k}.`) : [`${prefix}${k}`],
+  );
+}
+const keys = new Set(keysOf(tr));
+const has = (key: string) => keys.has(key);
+const fields = ['email', 'password', 'consents'];
+
+describe('fieldFromLocation', () => {
+  it.each([
+    ['body.email', 'email'],
+    ['body.consents[0].text_sha256', 'consents'],
+    ['body.new_password', 'new_password'],
+    ['body', undefined],
+    ['path.org_id', undefined],
+    [undefined, undefined],
+  ])('%s → %s', (location, field) => expect(fieldFromLocation(location)).toBe(field));
+});
+
+describe('problemOutcome', () => {
+  it('alan hatası olmayan sorun form düzeyine düşer (hesap var/yok ipucu yok)', () => {
+    const e = new ApiError(401, { code: 'identity.invalid_credentials', status: 401 });
+    expect(problemOutcome(e, fields, has)).toEqual({
+      formMessageKey: 'errors.identity.invalid_credentials',
+      fieldIssues: [],
+    });
+  });
+
+  it('modül kodunun alan hatası o alana kodun iletisiyle yazılır', () => {
+    const e = new ApiError(422, {
+      code: 'identity.weak_password',
+      status: 422,
+      errors: [{ location: 'body.password', message: 'is too short' }],
+    });
+    expect(problemOutcome(e, fields, has)).toEqual({
+      fieldIssues: [{ field: 'password', messageKey: 'errors.identity.weak_password' }],
+    });
+  });
+
+  it('genel doğrulama hatasında alanlar genel iletiyi alır; Go metni kullanılmaz', () => {
+    const e = new ApiError(422, {
+      code: 'validation_failed',
+      status: 422,
+      errors: [
+        { location: 'body.email', message: 'expected length <= 320' },
+        { location: 'body.email', message: 'second' },
+        { location: 'body.consents[1].purpose_code', message: 'x' },
+      ],
+    });
+    expect(problemOutcome(e, fields, has)).toEqual({
+      fieldIssues: [
+        { field: 'email', messageKey: 'forms.errors.invalid' },
+        { field: 'consents', messageKey: 'forms.errors.invalid' },
+      ],
+    });
+  });
+
+  it('formda olmayan alanın hatası form düzeyine de yazılır', () => {
+    const e = new ApiError(422, {
+      code: 'identity.privacy_notice_invalid',
+      status: 422,
+      errors: [{ location: 'body.privacy_notice_version_id', message: 'x' }],
+    });
+    expect(problemOutcome(e, fields, has)).toEqual({
+      formMessageKey: 'errors.identity.privacy_notice_invalid',
+      fieldIssues: [],
+    });
+  });
+
+  it('ağ hatası, bilinmeyen hata ve FormMessageError', () => {
+    expect(problemOutcome(new TypeError('fetch failed'), fields, has).formMessageKey).toBe(
+      'errors.network',
+    );
+    expect(problemOutcome(new Error('x'), fields, has).formMessageKey).toBe('errors.generic');
+    expect(problemOutcome(new FormMessageError('auth.x'), fields, has)).toEqual({
+      formMessageKey: 'auth.x',
+      fieldIssues: [],
+    });
+  });
+});

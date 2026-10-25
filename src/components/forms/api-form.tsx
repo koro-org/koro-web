@@ -1,0 +1,197 @@
+'use client';
+
+import { useTranslations } from 'next-intl';
+import {
+  createContext,
+  type FormEvent,
+  type MouseEvent,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useRef,
+} from 'react';
+import {
+  type FieldErrors,
+  type FieldValues,
+  FormProvider,
+  get,
+  type Path,
+  useFormContext,
+  useFormState,
+  type UseFormReturn,
+} from 'react-hook-form';
+
+import { problemOutcome } from '@/lib/forms/problem-fields';
+import { useKeyTranslator } from '@/lib/forms/use-api-form';
+
+/**
+ * Tek form kalıbı (WEB-002; WEB-003/004 aynısını kullanır). Stilsiz, anlamlı HTML; tasarım gelince yalnız sınıf ve
+ * bileşen giydirilir.
+ *
+ * - `form`: `useApiForm(şema, varsayılanlar)` (react-hook-form + Orval Zod şeması).
+ * - `submit`: Orval'ın TanStack Query mutation'ı (`mutateAsync`). Tarayıcı Go'yu aynı origin'den çağırır; oturum
+ *   cookie'sini Go yazar, Next görmez.
+ * - Çift gönderim: istek sürerken yeni gönderim yok sayılır; düğme `aria-disabled`, form `aria-busy`.
+ * - Hata: Go'nun RFC 9457 yanıtı alanlara (`errors[].location`) ve form düzeyine dağıtılır (`problemOutcome`);
+ *   hata özeti (`role="alert"`) her başarısız gönderimde odak alır, alan bağlantıları ilgili girdiye götürür.
+ * - `labels`: görünen alanların adları, sayfa sırasıyla. Hem `<label>` hem hata özeti buradan okur; Go hatası
+ *   yalnız bu alanlara bağlanır (gizli alanların hatası form düzeyine düşer).
+ */
+type FormMeta = { id: string; labels: Readonly<Record<string, string>> };
+
+const FormMetaContext = createContext<FormMeta | null>(null);
+
+export function useFormMeta(): FormMeta {
+  const meta = useContext(FormMetaContext);
+  if (!meta) throw new Error('form alanı ApiForm içinde kullanılmalı');
+  return meta;
+}
+
+/** Alan girdisinin kimliği; hata özetindeki bağlantı buna gider. */
+export function fieldId(formId: string, name: string): string {
+  return `${formId}-${name.replace(/[^A-Za-z0-9_-]/g, '-')}`;
+}
+
+/** Alanın hata iletisi (çeviri anahtarı); dizi/nesne alanlarında ilk iç hata. */
+export function fieldErrorKey(errors: FieldErrors, name: string): string | undefined {
+  const error = get(errors, name);
+  if (!error) return undefined;
+  if (typeof error.message === 'string') return error.message;
+  const nested = Object.values(error as object).find(
+    (e): e is { message: string } => !!e && typeof e === 'object' && typeof e.message === 'string',
+  );
+  return nested?.message;
+}
+
+type ApiFormProps<TIn extends FieldValues, TOut, TResult> = {
+  id: string;
+  form: UseFormReturn<TIn, unknown, TOut>;
+  labels: Readonly<Partial<Record<Path<TIn>, string>>>;
+  submit: (values: TOut) => Promise<TResult>;
+  onSuccess?: (result: TResult, values: TOut) => void | Promise<void>;
+  children: ReactNode;
+  'aria-labelledby'?: string;
+};
+
+export function ApiForm<TIn extends FieldValues, TOut, TResult>({
+  id,
+  form,
+  labels,
+  submit,
+  onSuccess,
+  children,
+  ...rest
+}: ApiFormProps<TIn, TOut, TResult>) {
+  const { has } = useKeyTranslator();
+  const inFlight = useRef(false);
+  const fieldLabels = labels as Readonly<Record<string, string>>;
+
+  const onValid = async (values: TOut) => {
+    try {
+      const result = await submit(values);
+      await onSuccess?.(result, values);
+    } catch (error) {
+      const outcome = problemOutcome(error, Object.keys(fieldLabels), has);
+      for (const issue of outcome.fieldIssues) {
+        form.setError(issue.field as Path<TIn>, { type: 'server', message: issue.messageKey });
+      }
+      if (outcome.formMessageKey) {
+        form.setError('root.server', { type: 'server', message: outcome.formMessageKey });
+      }
+    }
+  };
+
+  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+    if (inFlight.current) {
+      event.preventDefault();
+      return;
+    }
+    inFlight.current = true;
+    void form
+      .handleSubmit(onValid)(event)
+      .finally(() => {
+        inFlight.current = false;
+      });
+  };
+
+  return (
+    <FormProvider {...form}>
+      <FormMetaContext.Provider value={{ id, labels: fieldLabels }}>
+        <form
+          id={id}
+          noValidate
+          onSubmit={onSubmit}
+          aria-busy={form.formState.isSubmitting || undefined}
+          {...rest}
+        >
+          <ErrorSummary />
+          {children}
+        </form>
+      </FormMetaContext.Provider>
+    </FormProvider>
+  );
+}
+
+/** Gönderim hatalarının özeti (GOV.UK kalıbı): başlık, form düzeyi ileti, alanlara bağlantılar. */
+function ErrorSummary() {
+  const { id, labels } = useFormMeta();
+  const { control } = useFormContext();
+  const { errors, submitCount } = useFormState({ control });
+  const t = useTranslations('forms');
+  const { tk } = useKeyTranslator();
+  const ref = useRef<HTMLDivElement>(null);
+  const focusedSubmit = useRef(0);
+
+  const formMessage =
+    typeof errors.root?.server?.message === 'string' ? errors.root.server.message : undefined;
+  const labelled = Object.keys(labels).flatMap((name) => {
+    const key = fieldErrorKey(errors, name);
+    return key ? [{ name, key }] : [];
+  });
+  // Görünmeyen alanların (ör. bağlantıdaki belirteç) hataları bağlantısız listelenir.
+  const unlabelled = Object.keys(errors)
+    .filter((name) => name !== 'root' && !(name in labels))
+    .flatMap((name) => {
+      const key = fieldErrorKey(errors, name);
+      return key ? [key] : [];
+    });
+  const hasErrors = Boolean(formMessage) || labelled.length > 0 || unlabelled.length > 0;
+
+  useEffect(() => {
+    if (hasErrors && submitCount !== focusedSubmit.current) {
+      focusedSubmit.current = submitCount;
+      ref.current?.focus();
+    }
+  }, [hasErrors, submitCount]);
+
+  if (!hasErrors) return null;
+
+  const titleId = `${id}-error-summary`;
+  const focusField = (event: MouseEvent<HTMLAnchorElement>, name: string) => {
+    const target = document.getElementById(fieldId(id, name));
+    if (!target) return;
+    event.preventDefault();
+    target.focus();
+  };
+
+  return (
+    <div ref={ref} tabIndex={-1} role="alert" aria-labelledby={titleId}>
+      <h2 id={titleId}>{t('summaryTitle')}</h2>
+      {formMessage ? <p>{tk(formMessage)}</p> : null}
+      {labelled.length > 0 || unlabelled.length > 0 ? (
+        <ul>
+          {labelled.map(({ name, key }) => (
+            <li key={name}>
+              <a href={`#${fieldId(id, name)}`} onClick={(event) => focusField(event, name)}>
+                {t('fieldError', { label: labels[name] ?? name, message: tk(key) })}
+              </a>
+            </li>
+          ))}
+          {unlabelled.map((key) => (
+            <li key={key}>{tk(key)}</li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}

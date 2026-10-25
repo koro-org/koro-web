@@ -33,6 +33,22 @@ export class ApiError extends Error {
 /** Orval'ın `fetch` istemcisinin beklediği yanıt biçimi. */
 export type ApiResponse<T> = { data: T; status: number; headers: Headers };
 
+type SuccessStatus = 200 | 201 | 202 | 204;
+
+/**
+ * Orval yanıt birliğinden (`xxxResponseSuccess | xxxResponseError`) başarılı gövdeyi alır. İstemciler 2xx dışını
+ * zaten `ApiError` olarak fırlatır; bu yalnız tipi daraltır (ve beklenmedik durumda yine `ApiError` fırlatır).
+ */
+export function okData<R extends { status: number; data: unknown }>(
+  response: R,
+): Extract<R, { status: SuccessStatus }>['data'] {
+  if (response.status < 200 || response.status >= 300) {
+    const problem = response.data && typeof response.data === 'object' ? response.data : null;
+    throw new ApiError(response.status, problem as Problem | null);
+  }
+  return response.data as Extract<R, { status: SuccessStatus }>['data'];
+}
+
 /** Yanıtı okur; 2xx değilse `ApiError` fırlatır. Orval üretilen tiplerde `T` = `{ data, status, headers }`. */
 export async function toApiResponse<T>(response: Response): Promise<T> {
   const text = response.status === 204 ? '' : await response.text();

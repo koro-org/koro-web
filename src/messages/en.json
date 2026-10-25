@@ -4,6 +4,118 @@
     "comingSoon": "This page will be here once the design is ready.",
     "skipToContent": "Skip to content"
   },
+  "forms": {
+    "summaryTitle": "There is a problem with the form",
+    "fieldError": "{label}: {message}",
+    "submitting": "Sending…",
+    "errors": {
+      "required": "Fill in this field.",
+      "tooShort": "This value is too short.",
+      "tooLong": "This value is too long.",
+      "format": "This value is not in a valid format.",
+      "choose": "Choose an option.",
+      "invalid": "This value is not valid."
+    }
+  },
+  "auth": {
+    "fields": {
+      "email": "Email address",
+      "password": "Password",
+      "newPassword": "New password",
+      "passwordHint": "15–128 characters. Common passwords and passwords containing your name or email are not accepted.",
+      "firstName": "First name",
+      "lastName": "Last name",
+      "birthDate": "Date of birth",
+      "persona": "How are you joining Koro?",
+      "consents": "Optional permissions",
+      "totpCode": "Verification code",
+      "recoveryCode": "Recovery code"
+    },
+    "personas": {
+      "student": "Student",
+      "company": "Company",
+      "university": "University",
+      "club": "Club"
+    },
+    "login": {
+      "title": "Sign in",
+      "submit": "Sign in",
+      "moreLabel": "Other options",
+      "forgotPassword": "I forgot my password",
+      "verifyEmail": "I did not get the verification email",
+      "register": "No account yet? Sign up"
+    },
+    "mfa": {
+      "title": "Two-step verification",
+      "totpIntro": "Enter the code from your authenticator app.",
+      "recoveryIntro": "Enter one of your recovery codes. Each code works only once.",
+      "submit": "Verify and sign in",
+      "useRecovery": "Use a recovery code",
+      "useTotp": "Use the app code",
+      "restartHint": "This step is valid for 5 minutes.",
+      "restart": "Start over"
+    },
+    "register": {
+      "title": "Sign up",
+      "submit": "Sign up",
+      "eduHint": "If you use your university's .edu.tr address, the same email link also completes your student verification.",
+      "birthDateHint": "Required for students (age limit).",
+      "consentsHint": "These permissions are optional; you can sign up without them. You can change them later in your profile.",
+      "readText": "Read the text",
+      "noticesTitle": "Information",
+      "privacyIntro": "The texts below explain how your personal data is processed.",
+      "noticesLoading": "Loading the texts…",
+      "noticesRetry": "Try again",
+      "noticesUnavailable": "Sign-up is not possible right now: the required information text could not be loaded. Try again later.",
+      "doneTitle": "Check your email",
+      "doneBody": "We received your sign-up. Click the link we sent to your email address to activate your account. If you already have an account with this address, you will get an information email instead.",
+      "resendLink": "No email? Send it again",
+      "loginLink": "Sign in",
+      "haveAccount": "Already have an account?"
+    },
+    "verify": {
+      "title": "Email verification",
+      "confirmIntro": "Press the button below to verify your email address.",
+      "confirmSubmit": "Verify my email",
+      "brokenLink": "Link not working?",
+      "requestNew": "Request a new link",
+      "doneTitle": "Your email address is verified",
+      "doneBody": "Your account is active. You can sign in now.",
+      "loginLink": "Sign in",
+      "resendTitle": "Send the verification email again",
+      "resendIntro": "Enter the email address you signed up with; if your account is not verified yet, we will send a new link.",
+      "resendSubmit": "Send again",
+      "resendDoneTitle": "Request received",
+      "resendDoneBody": "If there is an unverified account with this address, we sent a new verification link. Check your inbox and spam folder."
+    },
+    "eduVerify": {
+      "title": "Student verification",
+      "confirmIntro": "Press the button below to verify your university email address.",
+      "confirmSubmit": "Complete my student verification",
+      "doneTitle": "Your student verification is complete",
+      "doneBody": "Your student account counts as verified for one year.",
+      "panelLink": "Go to the dashboard",
+      "noToken": "This page opens from the verification link in the email. If the link does not work, start the verification again from your profile."
+    },
+    "reset": {
+      "title": "Password reset",
+      "requestTitle": "Request a reset link",
+      "requestIntro": "Enter your account's email address; we will send you a link to reset your password.",
+      "requestSubmit": "Send link",
+      "requestDoneTitle": "Check your email",
+      "requestDoneBody": "If there is an account with this address, we sent a password reset link. The link is valid for 30 minutes.",
+      "confirmSubmit": "Change my password",
+      "brokenLink": "Has the link expired?",
+      "requestNew": "Request a new link",
+      "doneTitle": "Your password has changed",
+      "doneBody": "For your security, all your sessions were signed out. You can sign in with your new password.",
+      "loginLink": "Sign in"
+    },
+    "session": {
+      "signedInAs": "Signed in as {name}",
+      "logout": "Sign out"
+    }
+  },
   "pages": {
     "home": "Koro",
     "clubs": "Club",
@@ -27,6 +139,31 @@
   "errors": {
     "generic": "Something went wrong. Please try again.",
     "network": "Could not reach the server. Check your connection.",
+    "consent": {
+      "iys_unavailable": "This permission cannot be collected right now.",
+      "minor_restricted": "This permission is not available to users under 18.",
+      "notice_mismatch": "The permission text has changed. Reload the page and try again.",
+      "notice_not_current": "The permission text has changed. Reload the page and try again.",
+      "proof_required": "The permission text could not be verified. Reload the page and try again.",
+      "purpose_inactive": "This permission is no longer collected.",
+      "text_mismatch": "The permission text has changed. Reload the page and try again."
+    },
+    "identity": {
+      "birth_date_required": "Date of birth is required for students.",
+      "duplicate_consent": "The same permission was sent twice. Reload the page and try again.",
+      "edu_domain_unknown": "This email domain does not belong to a known university. You can verify with a student document instead.",
+      "edu_email_taken": "This university address already verifies another account.",
+      "email_not_verified": "Your email address is not verified yet. Click the link in the email or request the verification email again.",
+      "invalid_birth_date": "The date of birth is not valid.",
+      "invalid_credentials": "The email address or password is incorrect.",
+      "invalid_email": "Enter a valid email address.",
+      "invalid_name": "Enter a valid name.",
+      "invalid_token": "The link is invalid, already used or expired. Request a new link.",
+      "mfa_login_failed": "The code could not be verified. Check it and try again, or start over.",
+      "mfa_unavailable": "Two-step verification is not available right now. Try again later.",
+      "privacy_notice_invalid": "The information text has changed. Reload the page and try again.",
+      "weak_password": "The password does not meet the rules: 15–128 characters, not a common password, and not containing your name or email."
+    },
     "bad_request": "The request is invalid.",
     "conflict": "This action conflicts with the current state. Refresh and try again.",
     "csrf_rejected": "Security check failed. Refresh the page and try again.",

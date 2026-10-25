@@ -1,6 +1,7 @@
 import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
 
+import { EMAIL_LINK_REDIRECTS } from './src/lib/routes';
 import { securityHeaders } from './src/lib/security/csp';
 
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
@@ -24,6 +25,15 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];
+  },
+  // Go'nun e-posta bağlantıları (`/auth/verify-email#token=…` …) → Türkçe sayfalar. Geçici (307): hedef sayfa
+  // adı değişebilir, kaynak yol değişmez. Tarayıcı `#token=…` parçasını yönlendirmede korur.
+  async redirects() {
+    return EMAIL_LINK_REDIRECTS.map(({ source, destination }) => ({
+      source,
+      destination,
+      permanent: false,
+    }));
   },
   // Üretimde `/api/*` → Go yönlendirmesini Traefik yapar (teknik rapor §2.2). Yerelde Traefik olmadığı için
   // yalnız `next dev`'de Go'ya ters vekil; aynı origin korunur, cookie ve CSRF davranışı üretimle aynı kalır.

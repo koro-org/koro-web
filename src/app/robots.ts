@@ -3,7 +3,7 @@ import { connection } from 'next/server';
 
 import { routing } from '@/i18n/routing';
 import { serverEnv } from '@/lib/env';
-import { LOGIN_PATH, PROTECTED_PREFIXES } from '@/lib/routes';
+import { AUTH_PATHS, PROTECTED_PREFIXES } from '@/lib/routes';
 
 /**
  * Korumalı gruplar ve giriş sayfaları taranmaz (öğrenci profilleri her zaman noindex; teknik rapor §4.3).
@@ -18,7 +18,7 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
     '',
     ...routing.locales.filter((l) => l !== routing.defaultLocale).map((l) => `/${l}`),
   ];
-  const privatePaths = [...PROTECTED_PREFIXES, LOGIN_PATH, '/kayit', '/dogrula'];
+  const privatePaths = [...PROTECTED_PREFIXES, ...AUTH_PATHS];
   return {
     rules: {
       userAgent: '*',

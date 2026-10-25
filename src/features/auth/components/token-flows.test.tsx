@@ -1,0 +1,171 @@
+// @vitest-environment jsdom
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import {
+  getConfirmEduVerificationMockHandler,
+  getConfirmEmailMockHandler,
+  getConfirmPasswordResetMockHandler,
+  getRequestPasswordResetMockHandler,
+  getResendEmailVerificationMockHandler,
+} from '@/lib/api/generated/endpoints/identity/identity.msw';
+import { problem, recorder, server } from '@/test/msw';
+import { renderWithProviders } from '@/test/render';
+
+import { EduVerification } from './edu-verification';
+import { EmailVerification } from './email-verification';
+import { PasswordReset } from './password-reset';
+
+vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation-mock')).navigationMock);
+
+const TOKEN = 'Zm9vYmFyYmF6cXV4LWJhcl9iYXo';
+
+function openLink(path: string, token?: string) {
+  window.history.replaceState(null, '', token ? `${path}#token=${token}` : path);
+}
+
+afterEach(() => window.history.replaceState(null, '', '/'));
+
+describe('EmailVerification (/dogrula)', () => {
+  it('bağlantıyı açmak hiçbir şey göndermez; düğmeyle belirteç olduğu gibi gider, sonra adresten silinir', async () => {
+    const calls = recorder();
+    server.use(getConfirmEmailMockHandler((info) => calls.record(info)));
+    openLink('/dogrula', TOKEN);
+    renderWithProviders(<EmailVerification />);
+
+    const button = await screen.findByRole('button', { name: 'E-postamı doğrula' });
+    expect(calls.bodies).toEqual([]);
+    await userEvent.setup().click(button);
+
+    const done = await screen.findByRole('heading', { name: 'E-posta adresin doğrulandı' });
+    expect(document.activeElement).toBe(done);
+    expect(calls.bodies).toEqual([{ token: TOKEN }]);
+    expect(window.location.hash).toBe('');
+    expect(window.location.pathname).toBe('/dogrula');
+  });
+
+  it('geçersiz belirteçte Go’nun iletisi ve yeni bağlantı isteme yolu', async () => {
+    server.use(
+      problem('post', '/api/v1/auth/email-verifications/confirm', {
+        code: 'identity.invalid_token',
+        status: 422,
+      }),
+      getResendEmailVerificationMockHandler({}),
+    );
+    openLink('/dogrula', TOKEN);
+    renderWithProviders(<EmailVerification />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'E-postamı doğrula' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('Bağlantı geçersiz');
+    await user.click(screen.getByRole('button', { name: 'Yeni bağlantı iste' }));
+    expect(
+      screen.getByRole('heading', { name: 'Doğrulama e-postasını yeniden gönder' }),
+    ).toBeTruthy();
+  });
+
+  it('belirteç yoksa yeniden gönderme; yanıt her durumda aynı (sızıntı yok)', async () => {
+    const calls = recorder();
+    server.use(
+      getResendEmailVerificationMockHandler(async (info) => (await calls.record(info), {})),
+    );
+    openLink('/dogrula');
+    renderWithProviders(<EmailVerification />);
+    const user = userEvent.setup();
+    const email = await screen.findByLabelText('E-posta adresi');
+    expect(email.getAttribute('autocomplete')).toBe('email');
+    await user.type(email, 'biri@ornek.test');
+    await user.click(screen.getByRole('button', { name: 'Yeniden gönder' }));
+    expect(await screen.findByRole('heading', { name: 'İsteğini aldık' })).toBeTruthy();
+    expect(screen.getByText(/doğrulanmamış bir hesap varsa/)).toBeTruthy();
+    expect(calls.bodies).toEqual([{ email: 'biri@ornek.test' }]);
+  });
+});
+
+describe('PasswordReset (/sifre-sifirla)', () => {
+  it('belirteç yoksa sıfırlama bağlantısı ister; sonuç adresten bağımsız', async () => {
+    const calls = recorder();
+    server.use(getRequestPasswordResetMockHandler(async (info) => (await calls.record(info), {})));
+    openLink('/sifre-sifirla');
+    renderWithProviders(<PasswordReset />);
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('E-posta adresi'), 'biri@ornek.test');
+    await user.click(screen.getByRole('button', { name: 'Bağlantı gönder' }));
+    expect(await screen.findByText(/Bu adresle bir hesap varsa/)).toBeTruthy();
+    expect(calls.bodies).toEqual([{ email: 'biri@ornek.test' }]);
+  });
+
+  it('belirteçle yeni parola: gövde { token, new_password }, parola alanı new-password', async () => {
+    const calls = recorder();
+    server.use(getConfirmPasswordResetMockHandler((info) => calls.record(info)));
+    openLink('/sifre-sifirla', TOKEN);
+    renderWithProviders(<PasswordReset />);
+    const user = userEvent.setup();
+    const password = await screen.findByLabelText('Yeni parola');
+    expect(password.getAttribute('type')).toBe('password');
+    expect(password.getAttribute('autocomplete')).toBe('new-password');
+    await user.type(password, 'yepyeni-uzun-bir-parola');
+    await user.click(screen.getByRole('button', { name: 'Parolamı değiştir' }));
+    expect(await screen.findByRole('heading', { name: 'Parolan değişti' })).toBeTruthy();
+    expect(calls.bodies).toEqual([{ token: TOKEN, new_password: 'yepyeni-uzun-bir-parola' }]);
+    expect(window.location.hash).toBe('');
+  });
+
+  it('zayıf parola alana yazılır', async () => {
+    server.use(
+      problem('post', '/api/v1/auth/password-resets/confirm', {
+        code: 'identity.weak_password',
+        status: 422,
+        errors: [{ location: 'body.new_password', message: 'is a common or breached password' }],
+      }),
+    );
+    openLink('/sifre-sifirla', TOKEN);
+    renderWithProviders(<PasswordReset />);
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('Yeni parola'), 'parola123parola123');
+    await user.click(screen.getByRole('button', { name: 'Parolamı değiştir' }));
+    await waitFor(() =>
+      expect(screen.getByLabelText('Yeni parola').getAttribute('aria-invalid')).toBe('true'),
+    );
+  });
+});
+
+describe('EduVerification (/dogrula/ogrenci)', () => {
+  it('belirteci onaylar', async () => {
+    const calls = recorder();
+    server.use(getConfirmEduVerificationMockHandler((info) => calls.record(info)));
+    openLink('/dogrula/ogrenci', TOKEN);
+    renderWithProviders(<EduVerification />);
+    await userEvent
+      .setup()
+      .click(await screen.findByRole('button', { name: 'Öğrenci doğrulamamı tamamla' }));
+    expect(
+      await screen.findByRole('heading', { name: 'Öğrenci doğrulaman tamamlandı' }),
+    ).toBeTruthy();
+    expect(calls.bodies).toEqual([{ token: TOKEN }]);
+  });
+
+  it('adres başka hesabı doğruluyorsa Go’nun iletisi', async () => {
+    server.use(
+      problem('post', '/api/v1/auth/edu-verifications/confirm', {
+        code: 'identity.edu_email_taken',
+        status: 409,
+      }),
+    );
+    openLink('/dogrula/ogrenci', TOKEN);
+    renderWithProviders(<EduVerification />);
+    await userEvent
+      .setup()
+      .click(await screen.findByRole('button', { name: 'Öğrenci doğrulamamı tamamla' }));
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'Bu üniversite adresi başka bir hesabı doğruluyor.',
+    );
+  });
+
+  it('belirteç yoksa istek yok', async () => {
+    openLink('/dogrula/ogrenci');
+    renderWithProviders(<EduVerification />);
+    expect(await screen.findByText(/doğrulama bağlantısıyla açılır/)).toBeTruthy();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+});

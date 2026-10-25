@@ -4,6 +4,118 @@
     "comingSoon": "Bu sayfa tasarım tamamlanınca burada olacak.",
     "skipToContent": "İçeriğe geç"
   },
+  "forms": {
+    "summaryTitle": "Formda düzeltilmesi gereken bir sorun var",
+    "fieldError": "{label}: {message}",
+    "submitting": "Gönderiliyor…",
+    "errors": {
+      "required": "Bu alanı doldurun.",
+      "tooShort": "Bu değer çok kısa.",
+      "tooLong": "Bu değer çok uzun.",
+      "format": "Bu değerin biçimi geçersiz.",
+      "choose": "Bir seçenek seçin.",
+      "invalid": "Bu değer geçersiz."
+    }
+  },
+  "auth": {
+    "fields": {
+      "email": "E-posta adresi",
+      "password": "Parola",
+      "newPassword": "Yeni parola",
+      "passwordHint": "15–128 karakter. Yaygın parolalar ve adını ya da e-postanı içeren parolalar kabul edilmez.",
+      "firstName": "Ad",
+      "lastName": "Soyad",
+      "birthDate": "Doğum tarihi",
+      "persona": "Koro'ya nasıl katılıyorsun?",
+      "consents": "İsteğe bağlı izinler",
+      "totpCode": "Doğrulama kodu",
+      "recoveryCode": "Kurtarma kodu"
+    },
+    "personas": {
+      "student": "Öğrenci",
+      "company": "Şirket",
+      "university": "Üniversite",
+      "club": "Kulüp"
+    },
+    "login": {
+      "title": "Giriş yap",
+      "submit": "Giriş yap",
+      "moreLabel": "Diğer seçenekler",
+      "forgotPassword": "Parolamı unuttum",
+      "verifyEmail": "Doğrulama e-postası gelmedi",
+      "register": "Hesabın yok mu? Kayıt ol"
+    },
+    "mfa": {
+      "title": "İki adımlı doğrulama",
+      "totpIntro": "Kimlik doğrulama uygulamandaki kodu gir.",
+      "recoveryIntro": "Kurtarma kodlarından birini gir. Her kod yalnız bir kez kullanılabilir.",
+      "submit": "Doğrula ve giriş yap",
+      "useRecovery": "Kurtarma kodu kullan",
+      "useTotp": "Uygulamadaki kodu kullan",
+      "restartHint": "Bu adım 5 dakika geçerlidir.",
+      "restart": "Baştan giriş yap"
+    },
+    "register": {
+      "title": "Kayıt ol",
+      "submit": "Kayıt ol",
+      "eduHint": "Üniversitenin .edu.tr adresini kullanırsan öğrenci doğrulaman da aynı e-postadaki bağlantıyla tamamlanır.",
+      "birthDateHint": "Öğrenciler için zorunludur (yaş sınırı).",
+      "consentsHint": "Bu izinler isteğe bağlıdır; vermesen de kayıt olabilirsin. Sonradan profilinden değiştirebilirsin.",
+      "readText": "Metni oku",
+      "noticesTitle": "Bilgilendirme",
+      "privacyIntro": "Kişisel verilerinin nasıl işlendiğini aşağıdaki metinlerde bulabilirsin.",
+      "noticesLoading": "Metinler yükleniyor…",
+      "noticesRetry": "Tekrar dene",
+      "noticesUnavailable": "Kayıt şu anda yapılamıyor: gerekli bilgilendirme metni yüklenemedi. Biraz sonra tekrar dene.",
+      "doneTitle": "E-postanı kontrol et",
+      "doneBody": "Kaydını aldık. Hesabını etkinleştirmek için e-posta adresine gönderdiğimiz bağlantıya tıkla. Bu adresle zaten bir hesabın varsa bilgilendirme e-postası alırsın.",
+      "resendLink": "E-posta gelmedi mi? Yeniden gönder",
+      "loginLink": "Giriş yap",
+      "haveAccount": "Zaten hesabın var mı?"
+    },
+    "verify": {
+      "title": "E-posta doğrulama",
+      "confirmIntro": "E-posta adresini doğrulamak için aşağıdaki düğmeye bas.",
+      "confirmSubmit": "E-postamı doğrula",
+      "brokenLink": "Bağlantı çalışmıyor mu?",
+      "requestNew": "Yeni bağlantı iste",
+      "doneTitle": "E-posta adresin doğrulandı",
+      "doneBody": "Hesabın etkin. Artık giriş yapabilirsin.",
+      "loginLink": "Giriş yap",
+      "resendTitle": "Doğrulama e-postasını yeniden gönder",
+      "resendIntro": "Kayıt olduğun e-posta adresini yaz; hesabın henüz doğrulanmadıysa yeni bir bağlantı göndeririz.",
+      "resendSubmit": "Yeniden gönder",
+      "resendDoneTitle": "İsteğini aldık",
+      "resendDoneBody": "Bu adresle doğrulanmamış bir hesap varsa yeni bir doğrulama bağlantısı gönderdik. Gelen kutunu ve gereksiz klasörünü kontrol et."
+    },
+    "eduVerify": {
+      "title": "Öğrenci doğrulama",
+      "confirmIntro": "Üniversite e-posta adresini doğrulamak için aşağıdaki düğmeye bas.",
+      "confirmSubmit": "Öğrenci doğrulamamı tamamla",
+      "doneTitle": "Öğrenci doğrulaman tamamlandı",
+      "doneBody": "Öğrenci hesabın bir yıl boyunca doğrulanmış sayılır.",
+      "panelLink": "Panele git",
+      "noToken": "Bu sayfa e-postadaki doğrulama bağlantısıyla açılır. Bağlantı çalışmıyorsa doğrulamayı profilinden yeniden başlat."
+    },
+    "reset": {
+      "title": "Parola sıfırlama",
+      "requestTitle": "Sıfırlama bağlantısı iste",
+      "requestIntro": "Hesabının e-posta adresini yaz; parolanı sıfırlaman için bir bağlantı göndereceğiz.",
+      "requestSubmit": "Bağlantı gönder",
+      "requestDoneTitle": "E-postanı kontrol et",
+      "requestDoneBody": "Bu adresle bir hesap varsa parola sıfırlama bağlantısı gönderdik. Bağlantı 30 dakika geçerlidir.",
+      "confirmSubmit": "Parolamı değiştir",
+      "brokenLink": "Bağlantının süresi mi doldu?",
+      "requestNew": "Yeni bağlantı iste",
+      "doneTitle": "Parolan değişti",
+      "doneBody": "Güvenliğin için bütün oturumların kapatıldı. Yeni parolanla giriş yapabilirsin.",
+      "loginLink": "Giriş yap"
+    },
+    "session": {
+      "signedInAs": "{name} olarak giriş yaptın",
+      "logout": "Çıkış yap"
+    }
+  },
   "pages": {
     "home": "Koro",
     "clubs": "Kulüp",
@@ -27,6 +139,31 @@
   "errors": {
     "generic": "Bir şeyler ters gitti. Lütfen tekrar deneyin.",
     "network": "Sunucuya ulaşılamadı. Bağlantınızı kontrol edin.",
+    "consent": {
+      "iys_unavailable": "Bu izin şu anda alınamıyor.",
+      "minor_restricted": "Bu izin 18 yaşından küçükler için kullanılamıyor.",
+      "notice_mismatch": "İzin metni güncellendi. Sayfayı yenileyip tekrar dene.",
+      "notice_not_current": "İzin metni güncellendi. Sayfayı yenileyip tekrar dene.",
+      "proof_required": "İzin metni doğrulanamadı. Sayfayı yenileyip tekrar dene.",
+      "purpose_inactive": "Bu izin artık alınmıyor.",
+      "text_mismatch": "İzin metni güncellendi. Sayfayı yenileyip tekrar dene."
+    },
+    "identity": {
+      "birth_date_required": "Öğrenciler için doğum tarihi zorunludur.",
+      "duplicate_consent": "Aynı izin iki kez gönderildi. Sayfayı yenileyip tekrar dene.",
+      "edu_domain_unknown": "Bu e-posta alan adı tanınan bir üniversiteye ait değil. Öğrenci belgesiyle doğrulama yapabilirsin.",
+      "edu_email_taken": "Bu üniversite adresi başka bir hesabı doğruluyor.",
+      "email_not_verified": "E-posta adresin henüz doğrulanmadı. E-postadaki bağlantıya tıkla ya da doğrulama e-postasını yeniden iste.",
+      "invalid_birth_date": "Doğum tarihi geçersiz.",
+      "invalid_credentials": "E-posta adresi ya da parola hatalı.",
+      "invalid_email": "Geçerli bir e-posta adresi yaz.",
+      "invalid_name": "Geçerli bir ad yaz.",
+      "invalid_token": "Bağlantı geçersiz, kullanılmış ya da süresi dolmuş. Yeni bir bağlantı iste.",
+      "mfa_login_failed": "Kod doğrulanamadı. Kodu kontrol edip tekrar dene ya da baştan giriş yap.",
+      "mfa_unavailable": "İki adımlı doğrulama şu anda kullanılamıyor. Biraz sonra tekrar dene.",
+      "privacy_notice_invalid": "Bilgilendirme metni güncellendi. Sayfayı yenileyip tekrar dene.",
+      "weak_password": "Parola kurallara uymuyor: 15–128 karakter olmalı, yaygın bir parola olmamalı, adını ya da e-postanı içermemeli."
+    },
     "bad_request": "İstek geçersiz.",
     "conflict": "Bu işlem güncel durumla çakışıyor. Sayfayı yenileyip tekrar deneyin.",
     "csrf_rejected": "Güvenlik denetimi başarısız oldu. Sayfayı yenileyip tekrar deneyin.",
