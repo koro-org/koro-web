@@ -1,6 +1,7 @@
 import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
 
+import { htmlLimitedBots } from './src/lib/html-limited-bots';
 import { EMAIL_LINK_REDIRECTS } from './src/lib/routes';
 import { securityHeaders } from './src/lib/security/csp';
 
@@ -16,6 +17,8 @@ const nextConfig: NextConfig = {
   // Sürüm kayması koruması (Next self-hosting): istemci her istekte bu kimliği yollar; sunucudaki sürüm
   // farklıysa gezinme tam sayfa yüklemesine döner. Değer imaj derlemesinde git SHA'sı (Dockerfile GIT_SHA).
   deploymentId: process.env.KORO_DEPLOYMENT_ID || undefined,
+  // Googlebot da gerçek 404/308 alsın (cacheComponents kabuğu durumu 200'e sabitler; WEB-003).
+  htmlLimitedBots,
   poweredByHeader: false,
   reactStrictMode: true,
   typedRoutes: false,

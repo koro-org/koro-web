@@ -1,0 +1,118 @@
+import type { EventCardDTO, EventDTO, EventOrgDTO } from '@/lib/api/generated/model';
+
+import { type RichBlock, toRichBlocks } from './rich-text';
+
+/**
+ * Etkinlik sayfasının görünümü: "use cache"e giren tek biçim. **İzin listesi**: kişisel ya da yöneticiye özel
+ * alanlar (`my_registration`, `online_url`, `cover_file_id`, `is_sensitive_category`, `confirmed_count`) hiç
+ * kopyalanmaz; `cover_url` ≤ 5 dk imzalı adres olduğu için alınmaz. Anonim istekte Go zaten yalnız public
+ * etkinliği döndürür; public olmayan ya da taslak gelirse (savunma) görünüm `null` olur.
+ */
+export type EventOrganizer = { kind: EventOrgDTO['kind']; name: string; slug: string };
+
+export type EventView = {
+  eventId: string;
+  slug: string;
+  title: string;
+  summary?: string;
+  description: RichBlock[];
+  category: string;
+  format: EventDTO['format'];
+  status: 'published' | 'cancelled' | 'completed';
+  startsAt: string;
+  endsAt: string;
+  timeZone: string;
+  locationName?: string;
+  address?: string;
+  city?: string;
+  capacity?: number;
+  waitlistEnabled: boolean;
+  requiresRegistration: boolean;
+  registrationMode: EventDTO['registration_mode'];
+  registrationOpensAt?: string;
+  registrationClosesAt?: string;
+  cancelReason?: string;
+  organizer: EventOrganizer;
+};
+
+type PublicStatus = EventView['status'];
+const PUBLIC_STATUSES: readonly string[] = ['published', 'cancelled', 'completed'];
+const isPublicStatus = (s: string): s is PublicStatus => PUBLIC_STATUSES.includes(s);
+
+const organizerOf = (org: EventOrgDTO): EventOrganizer => ({
+  kind: org.kind,
+  name: org.name,
+  slug: org.slug,
+});
+
+export function toEventView(dto: EventDTO): EventView | null {
+  if (dto.visibility !== 'public' || !isPublicStatus(dto.status)) return null;
+  return {
+    eventId: dto.event_id,
+    slug: dto.slug,
+    title: dto.title,
+    summary: dto.summary || undefined,
+    description: toRichBlocks(dto.description_json),
+    category: dto.category,
+    format: dto.format,
+    status: dto.status,
+    startsAt: dto.starts_at,
+    endsAt: dto.ends_at,
+    timeZone: dto.display_timezone,
+    locationName: dto.location_name || undefined,
+    address: dto.address || undefined,
+    city: dto.city || undefined,
+    ...(dto.capacity ? { capacity: dto.capacity } : {}),
+    waitlistEnabled: dto.waitlist_enabled,
+    requiresRegistration: dto.requires_registration,
+    registrationMode: dto.registration_mode,
+    registrationOpensAt: dto.registration_opens_at || undefined,
+    registrationClosesAt: dto.registration_closes_at || undefined,
+    cancelReason: dto.status === 'cancelled' ? dto.cancel_reason || undefined : undefined,
+    organizer: organizerOf(dto.org),
+  };
+}
+
+export type EventCardView = Pick<
+  EventView,
+  | 'eventId'
+  | 'slug'
+  | 'title'
+  | 'summary'
+  | 'category'
+  | 'format'
+  | 'status'
+  | 'startsAt'
+  | 'endsAt'
+  | 'timeZone'
+  | 'city'
+  | 'locationName'
+  | 'organizer'
+>;
+
+export function toEventCardView(dto: EventCardDTO): EventCardView | null {
+  if (dto.visibility !== 'public' || !isPublicStatus(dto.status)) return null;
+  return {
+    eventId: dto.event_id,
+    slug: dto.slug,
+    title: dto.title,
+    summary: dto.summary || undefined,
+    category: dto.category,
+    format: dto.format,
+    status: dto.status,
+    startsAt: dto.starts_at,
+    endsAt: dto.ends_at,
+    timeZone: dto.display_timezone,
+    city: dto.city || undefined,
+    locationName: dto.location_name || undefined,
+    organizer: organizerOf(dto.org),
+  };
+}
+
+export const toEventCards = (items: EventCardDTO[]): EventCardView[] =>
+  items.map(toEventCardView).filter((e): e is EventCardView => e !== null);
+
+/** Kayıt bağlantısı gösterilsin mi: yalnız yayımlı ve kayıt isteyen etkinlik (pencere/kontenjan kararı Go'da). */
+export function offersRegistration(event: EventView): boolean {
+  return event.status === 'published' && event.requiresRegistration;
+}

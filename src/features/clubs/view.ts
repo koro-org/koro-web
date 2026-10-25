@@ -1,0 +1,58 @@
+import type { ClubCardDTO, ClubDTO } from '@/lib/api/generated/model';
+
+import { type OrgView, toOrgView } from '@/features/orgs/view';
+import { safeExternalUrl } from '@/features/public/text';
+
+/** Kulüp sayfasının görünümü (izin listesi; kişisel veri yok, üye listesi hiç yok). */
+export type ClubView = {
+  clubId: string;
+  org: OrgView;
+  university: { name: string; shortName?: string; city: string };
+  category: string;
+  joinPolicy: ClubDTO['join_policy'];
+  claimed: boolean;
+  /** Hassas kulüp: üyelik hiç gösterilmez (sayı da). */
+  membershipPrivate: boolean;
+  /** Go k-anonimlik: 10'un altında ya da hassas kulüpte `null`. */
+  memberCount: number | null;
+  socialLinks: { network: string; url: string }[];
+  foundedYear?: number;
+};
+
+export function toClubView(dto: ClubDTO): ClubView {
+  return {
+    clubId: dto.club_id,
+    org: toOrgView(dto.org),
+    university: {
+      name: dto.university.name,
+      shortName: dto.university.short_name || undefined,
+      city: dto.university.city,
+    },
+    category: dto.category,
+    joinPolicy: dto.join_policy,
+    claimed: dto.claim_status === 'claimed',
+    membershipPrivate: dto.membership_private,
+    memberCount: dto.membership_private ? null : (dto.member_count ?? null),
+    socialLinks: Object.entries(dto.social_links ?? {})
+      .map(([network, url]) => ({ network, url: safeExternalUrl(url) }))
+      .filter((l): l is { network: string; url: string } => Boolean(l.url))
+      .sort((a, b) => a.network.localeCompare(b.network)),
+    ...(dto.founded_year ? { foundedYear: dto.founded_year } : {}),
+  };
+}
+
+export type ClubCardView = {
+  name: string;
+  slug: string;
+  category: string;
+  memberCount: number | null;
+};
+
+export function toClubCardView(dto: ClubCardDTO): ClubCardView {
+  return {
+    name: dto.name,
+    slug: dto.slug,
+    category: dto.category,
+    memberCount: dto.membership_private ? null : (dto.member_count ?? null),
+  };
+}

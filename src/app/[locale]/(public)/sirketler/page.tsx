@@ -1,0 +1,35 @@
+import { getTranslations } from 'next-intl/server';
+import { notFound } from 'next/navigation';
+
+import { loadCompanyList } from '@/features/companies/data';
+import { Pager } from '@/features/public/components/pager';
+import { listPageMetadata, type ListPageProps, readListPage } from '@/features/public/list-page';
+import { companyPath, COMPANIES_PATH } from '@/features/public/paths';
+import { Link } from '@/i18n/navigation';
+
+export const generateMetadata = (props: ListPageProps) =>
+  listPageMetadata(props, COMPANIES_PATH, 'companies');
+
+/** Şirket listesi (`searchOrgs?kind=company`, ad sırası). */
+export default async function Page(props: ListPageProps) {
+  const { cursor } = await readListPage(props);
+  const page = await loadCompanyList(cursor);
+  if (!page) notFound();
+  const t = await getTranslations();
+  return (
+    <main id="main">
+      <h1>{t('companies.listTitle')}</h1>
+      {page.items.length === 0 ? <p>{t('public.empty')}</p> : null}
+      <ul>
+        {page.items.map((c) => (
+          <li key={c.slug}>
+            <Link href={companyPath(c.slug)}>{c.name}</Link>
+            {c.city ? <> · {c.city}</> : null}
+            {c.verified ? <> · {t('public.verified')}</> : null}
+          </li>
+        ))}
+      </ul>
+      <Pager path={COMPANIES_PATH} nextCursor={page.nextCursor} />
+    </main>
+  );
+}
