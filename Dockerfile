@@ -13,7 +13,11 @@ RUN npm ci --ignore-scripts --no-audit
 
 FROM ${NODE_IMAGE} AS builder
 WORKDIR /app
-ENV NEXT_TELEMETRY_DISABLED=1
+# CI (image.yml) git SHA'sını verir → Next `deploymentId` (sürüm kayması: dağıtımdan sonra eski sekme yeni sürümü
+# görünce tam yeniden yüklenir; next.config.ts). Boşsa (yerel/PR derlemesi) deploymentId yok.
+ARG GIT_SHA=
+ENV NEXT_TELEMETRY_DISABLED=1 \
+    KORO_DEPLOYMENT_ID=${GIT_SHA}
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN npm run api:gen && npm run build

@@ -59,7 +59,20 @@ Orval (`orval.config.ts`) üretir: TanStack Query hook'ları + istek fonksiyonla
   (`NEXT_MANUAL_SIG_HANDLE` kullanılmaz). Swarm `stop_grace_period` (koro-infra: 45 sn) gecikme + en uzun istekten
   büyük olmalı.
 - **Akış (streaming) tamponlanmaz:** Traefik'te `buffering` ara katmanı yok; Next'in parçalı yanıtları anında iletilir.
-- CI imajı derler ve `scripts/docker-smoke.sh` ile bu sözleşmeyi sınar (gönderim yok).
+- CI imajı derler ve `scripts/docker-smoke.sh` ile bu sözleşmeyi sınar (PR'da gönderim yok).
+
+### İmaj ve dağıtım hattı (OPS-008)
+
+- **main push'u** (`.github/workflows/image.yml`; yalnız imajı etkileyen yollar): derle → sözleşme denemesi →
+  Trivy (HIGH/CRITICAL'da durur) → SBOM (Syft, artifact) → `ghcr.io/koro-org/koro-web:<git-sha>` (latest yok) →
+  cosign **anahtarsız** imza (GitHub OIDC; anahtar sırrı yok) + imzalı SBOM beyanı → `DEPLOY_ENABLED` ise
+  koro-infra `deploy.yml` ile staging'e dağıtım isteği. İmaj `GIT_SHA` ile derlenir → Next `deploymentId`.
+- **`v*` etiketi** (`.github/workflows/release.yml`): etiketli commit'in main'de üretilmiş imajı (yeniden derleme yok)
+  çözülür, imzası doğrulanır, prod dağıtım komutu özete yazılır. Prod onayı ve dağıtım: koro-infra
+  `docs/kurulum.md` §16.
+- Gereken ayarlar (depo → Settings → Secrets and variables → Actions): değişken `DEPLOY_ENABLED` (`true` olana dek
+  dağıtım isteği yok), `DEPLOY_APP_CLIENT_ID`, isteğe bağlı `PROD_AUTO_DISPATCH`; sır `DEPLOY_APP_PRIVATE_KEY`
+  (yalnız koro-infra'da Actions: write yetkili GitHub App).
 
 ### Yayın webhook'u (Go → Next)
 
