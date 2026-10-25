@@ -511,6 +511,10 @@
         "title": "My consents",
         "description": "See, give or withdraw your explicit consents."
       },
+      "terms": {
+        "title": "Terms of use",
+        "description": "See the terms of use in force and the version you accepted."
+      },
       "accessGrants": {
         "title": "Company access",
         "description": "Companies that see your profile and companies you blocked."
@@ -709,6 +713,18 @@
       "accept": "I have read and accept the terms of use",
       "submit": "Accept and continue",
       "loading": "Loading the terms of use…"
+    },
+    "prompt": {
+      "title": "Accept the terms of use",
+      "intro": "To continue with this action, read and accept the current terms of use. Once you accept, the action is retried automatically.",
+      "cancel": "Cancel"
+    },
+    "page": {
+      "title": "Terms of use",
+      "accepted": "You accepted version {version} on {date}.",
+      "text": "Terms of use (version {version})",
+      "none": "No terms of use are in force right now.",
+      "loading": "Loading the terms of use…"
     }
   },
   "kvkk": {
@@ -825,7 +841,8 @@
       "scope_required": "This consent is given during an event registration.",
       "text_mismatch": "The permission text has changed. Reload the page and try again.",
       "unknown_purpose": "This consent no longer exists.",
-      "terms_not_current": "The terms of use have been updated. Read the new text and accept it again."
+      "terms_not_current": "The terms of use have been updated. Read the new text and accept it again.",
+      "terms_acceptance_required": "Accept the current terms of use to continue."
     },
     "directory": {
       "claim_state": "Only a claim under review can be withdrawn.",

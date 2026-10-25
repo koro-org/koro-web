@@ -11,13 +11,10 @@ import { problem, recorder, server } from '@/test/msw';
 import { navigationMock } from '@/test/navigation-mock';
 import { renderWithProviders } from '@/test/render';
 
-import { isTermsNotCurrent } from './terms';
+import { isTermsNotCurrent, termsToAccept } from './terms';
 import { TermsAcceptance } from './terms-acceptance';
 
 vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation-mock')).navigationMock);
-vi.mock('@/features/auth/server/current-user', () => ({ getCurrentUser: vi.fn() }));
-
-const { termsToAccept } = await import('./terms-gate');
 
 const ID = termsNotice.notice_version_id;
 const BOX = 'Kullanım koşullarını okudum, kabul ediyorum';

@@ -13,6 +13,7 @@ import {
   FEED_PATH,
   myRegistrationPath,
   SECURITY_PATH,
+  TERMS_PATH,
 } from './routes';
 
 /**
@@ -39,6 +40,7 @@ const WEB_ROUTES = {
   '/me/contact-requests/{contact_request_id}': (p) => contactRequestPath(p.contact_request_id!),
   '/me/registrations/{registration_id}': (p) => myRegistrationPath(p.registration_id!),
   '/me/security-events': () => SECURITY_PATH,
+  '/me/terms': () => TERMS_PATH,
   '/orders/{order_id}': null,
   '/orders/{order_id}/payment-instructions': null,
   '/invoices/{invoice_id}': null,

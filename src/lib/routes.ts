@@ -45,6 +45,8 @@ export const CONSENTS_PATH = '/ayarlar/izinler';
 export const SECURITY_PATH = '/ayarlar/guvenlik';
 export const DATA_REQUESTS_PATH = '/ayarlar/kvkk';
 export const ACCESS_GRANTS_PATH = '/ayarlar/erisim-izinleri';
+/** Yürürlükteki kullanım koşulları ve kabul durumu (Go `/me/terms`, BE-124; WEB-009). */
+export const TERMS_PATH = '/ayarlar/kullanim-kosullari';
 
 /** Veri talebinin ayrıntı sayfası (kimlik yolda; kişisel veri query string'e girmez). */
 export function dataRequestPath(dsrId: string): string {
