@@ -20,7 +20,7 @@
     "test:watch": "vitest",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm test",
     "api:sync": "bash scripts/api-sync.sh",
-    "api:gen": "orval --config orval.config.ts && node scripts/gen-problem-codes.mjs && prettier --log-level warn --write src/lib/api/generated",
+    "api:gen": "orval --config orval.config.ts && node scripts/gen-contract.mjs && prettier --log-level warn --write src/lib/api/generated",
     "postinstall": "npm run --silent api:gen"
   },
   "dependencies": {

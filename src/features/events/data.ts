@@ -6,6 +6,7 @@ import { fetchPublic, LIST_MISSING } from '@/features/public/fetch';
 import { getGetEventUrl, getListEventsUrl } from '@/lib/api/generated/endpoints/events/events';
 import type { EventCardList, EventDTO } from '@/lib/api/generated/model';
 import { eventPageTags, orgTag, SITEMAP_TAG } from '@/lib/cache-tags';
+import { serverEnv } from '@/lib/env';
 
 import { type EventCardView, type EventView, toEventCards, toEventView } from './view';
 
@@ -17,7 +18,7 @@ import { type EventCardView, type EventView, toEventCards, toEventView } from '.
 export async function loadEvent(eventId: string): Promise<EventView | null> {
   'use cache';
   const dto = await fetchPublic<EventDTO>(getGetEventUrl(encodeURIComponent(eventId)));
-  const view = dto ? toEventView(dto) : null;
+  const view = dto ? toEventView(dto, serverEnv().KORO_PUBLIC_MEDIA_ORIGIN) : null;
   if (!dto || !view) {
     cacheLife('minutes');
     return null;

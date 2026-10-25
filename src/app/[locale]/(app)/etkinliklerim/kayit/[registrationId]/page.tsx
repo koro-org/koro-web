@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { fetchMine } from '@/features/me/server/fetch';
 import { appTitle } from '@/features/me/metadata';
 import { RegistrationDetail } from '@/features/my-events/components/registration-detail';
+import { needsCurrentForm } from '@/features/my-events/answers';
 import { loadFormForLabels } from '@/features/my-events/server/form';
 import { initLocale } from '@/i18n/server';
 import {
@@ -25,7 +26,10 @@ export default async function Page({ params }: Props) {
     { missing: [404] },
   );
   if (!registration) notFound();
-  const form = await loadFormForLabels(registration.event.event_id);
+  // Güncel form yalnız gerekiyorsa: yanıtlanan sürüm yoksa (eski kayıt) ya da rıza başlıkları için.
+  const form = needsCurrentForm(registration)
+    ? await loadFormForLabels(registration.event.event_id)
+    : null;
   return (
     <main id="main">
       <RegistrationDetail registration={registration} form={form} />

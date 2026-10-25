@@ -6,6 +6,7 @@ import { fetchPublic, LIST_MISSING } from '@/features/public/fetch';
 import { getGetClubUrl, getListClubsUrl } from '@/lib/api/generated/endpoints/directory/directory';
 import type { ClubCardList, ClubDTO } from '@/lib/api/generated/model';
 import { clubTag, SITEMAP_TAG } from '@/lib/cache-tags';
+import { serverEnv } from '@/lib/env';
 
 import { type ClubCardView, type ClubView, toClubCardView, toClubView } from './view';
 
@@ -18,7 +19,7 @@ export async function loadClub(clubId: string): Promise<ClubView | null> {
     return null;
   }
   cacheTag(clubTag(dto.org.slug));
-  return toClubView(dto);
+  return toClubView(dto, serverEnv().KORO_PUBLIC_MEDIA_ORIGIN);
 }
 
 export type ClubListPage = { items: ClubCardView[]; nextCursor?: string };

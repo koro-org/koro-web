@@ -66,7 +66,7 @@ async function Post({ post }: { post: PostDTO }) {
       {post.event ? (
         <p>
           {t('eventShare')}:{' '}
-          <Link href={eventPath(post.event.event_id, '')}>{post.event.title}</Link> ·{' '}
+          <Link href={eventPath(post.event.event_id, post.event.slug)}>{post.event.title}</Link> ·{' '}
           <EventTime value={post.event.starts_at} />
         </p>
       ) : null}

@@ -9,6 +9,7 @@ import type {
   CreateUploadInputBodyContentType,
   CreateUploadInputBodyPurpose,
 } from '@/lib/api/generated/model';
+import { UPLOAD_RULES } from '@/lib/api/generated/upload-rules';
 import { createUploadBodySizeBytesMax } from '@/lib/api/generated/zod/files/files.zod';
 import { okData } from '@/lib/api/http';
 import { FormMessageError } from '@/lib/forms/problem-fields';
@@ -24,23 +25,20 @@ import { FormMessageError } from '@/lib/forms/problem-fields';
  *    silinir (`deleteMyFile`, en iyi çaba).
  *
  * İstemci ön denetimi (tür, boyut) yalnız erken geri bildirimdir ve gereksiz istek gitmesin diyedir; asıl denetim
- * Go'dadır (içerik baytları, amaç sınırı, tarama). Amaç başına liste sözleşmede yok (yalnız genel tür listesi ve
- * 10 MB üst sınır): `UPLOAD_RULES` backend `internal/files/purpose.go` tablosunun bu sayfalarda kullanılan
- * satırlarıdır (WEB-004 karar kaydı; sözleşmeye girmesi BE önerisi).
+ * Go'dadır (içerik baytları, amaç sınırı, tarama). Amaç başına liste sözleşmenin `x-koro-upload-rules` uzantısından
+ * üretilir (`UPLOAD_RULES`, `scripts/gen-contract.mjs`; BE-123): kural kopyası yok.
  */
 export type UploadPurpose = CreateUploadInputBodyPurpose;
 type ContentType = CreateUploadInputBodyContentType;
 
 const MB = 1024 * 1024;
 
-export const UPLOAD_RULES = {
-  cv: { types: ['application/pdf'], maxBytes: 10 * MB },
-  edu_document: { types: ['application/pdf', 'image/jpeg', 'image/png'], maxBytes: 10 * MB },
-} as const satisfies Partial<
-  Record<UploadPurpose, { types: readonly ContentType[]; maxBytes: number }>
->;
+export { UPLOAD_RULES };
 
-export type RuledPurpose = keyof typeof UPLOAD_RULES;
+/** Org'a bağlı olmayan amaçlar (`org_id: none`): `uploadFile` org kimliği göndermez. */
+export type SelfUploadPurpose = {
+  [K in UploadPurpose]: (typeof UPLOAD_RULES)[K]['org_id'] extends 'none' ? K : never;
+}[UploadPurpose];
 
 export const UPLOAD_ERROR_KEYS = {
   required: 'forms.upload.required',
@@ -53,16 +51,16 @@ export const UPLOAD_ERROR_KEYS = {
 const CONTRACT_MAX_BYTES = createUploadBodySizeBytesMax;
 
 /** Dosya alanının (`FileField`, değer `FileList`) Zod şeması: tek dosya, amaca uygun tür ve boyut → `File`. */
-export function fileSchema(purpose: RuledPurpose) {
+export function fileSchema(purpose: UploadPurpose) {
   const rule = UPLOAD_RULES[purpose];
-  const maxBytes = Math.min(rule.maxBytes, CONTRACT_MAX_BYTES);
+  const maxBytes = Math.min(rule.max_bytes, CONTRACT_MAX_BYTES);
   return z.custom<FileList>().transform((list, ctx): File => {
     const file = list && typeof list === 'object' && 'length' in list ? list[0] : undefined;
     if (!file) {
       ctx.addIssue({ code: 'custom', message: UPLOAD_ERROR_KEYS.required });
       return z.NEVER;
     }
-    if (!(rule.types as readonly string[]).includes(file.type)) {
+    if (!(rule.mime_types as readonly string[]).includes(file.type)) {
       ctx.addIssue({ code: 'custom', message: UPLOAD_ERROR_KEYS.type });
       return z.NEVER;
     }
@@ -75,8 +73,8 @@ export function fileSchema(purpose: RuledPurpose) {
 }
 
 /** Megabayt cinsinden amaç sınırı (ipucu metni için). */
-export function maxMegabytes(purpose: RuledPurpose): number {
-  return Math.floor(UPLOAD_RULES[purpose].maxBytes / MB);
+export function maxMegabytes(purpose: UploadPurpose): number {
+  return Math.floor(Math.min(UPLOAD_RULES[purpose].max_bytes, CONTRACT_MAX_BYTES) / MB);
 }
 
 async function sha256Hex(bytes: BufferSource): Promise<string> {
@@ -89,7 +87,7 @@ type UploadOptions = { fetchImpl?: typeof fetch };
 /** 1–3. adımlar: dosyayı yükler ve doğrulatır; dosya kimliğini döner. Hata: `ApiError` ya da `FormMessageError`. */
 export async function uploadFile(
   file: File,
-  purpose: RuledPurpose,
+  purpose: SelfUploadPurpose,
   { fetchImpl = fetch }: UploadOptions = {},
 ): Promise<string> {
   // Dosya bir kez okunur (en çok 10 MB): özet ve gönderilen baytlar aynıdır.
@@ -124,7 +122,7 @@ export async function uploadFile(
 /** 1–4. adımlar: yükler, kayda bağlar; bağlama başarısızsa bağlanmamış dosyayı siler ve ilk hatayı fırlatır. */
 export async function uploadAndAttach<T>(
   file: File,
-  purpose: RuledPurpose,
+  purpose: SelfUploadPurpose,
   attach: (fileId: string) => Promise<T>,
   options?: UploadOptions,
 ): Promise<T> {

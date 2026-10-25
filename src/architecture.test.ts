@@ -9,6 +9,8 @@ import { describe, expect, it } from 'vitest';
  * - Next oturum cookie'sini okumaz/çözmez: oturum modülünü yalnız proxy (iyimser yönlendirme) ve sunucu istemcisi
  *   (Go'ya iletme) kullanır; `next/headers`'tan `cookies()` yok.
  * - Kişisel veri "use cache"e girmez: önbellek yönergesi taşıyan dosya kimlikli çağrı yapamaz.
+ * - İmzalı kısa ömürlü görsel adresi (`logo_url`, `cover_url`) hiç okunmaz; görsel yalnız kalıcı public medya
+ *   adresinden ve tek bileşenden (`PublicImage`, düz `<img>`; BE-120).
  */
 const root = fileURLToPath(new URL('.', import.meta.url));
 
@@ -52,5 +54,19 @@ describe('mimari', () => {
       .filter(({ text }) => directive.test(text) && personal.test(text))
       .map(({ path }) => path);
     expect(offenders).toEqual([]);
+  });
+
+  it('imzalı görsel adresleri okunmaz; <img> yalnız PublicImage’da', () => {
+    const code = (text: string) =>
+      text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+    const signed = files
+      .filter(({ path }) => !path.startsWith('test/'))
+      .filter(({ text }) => /\b(logo_url|cover_url)\b/.test(code(text)))
+      .map(({ path }) => path);
+    expect(signed).toEqual([]);
+    const images = files
+      .filter(({ text }) => /<img\b|from ['"]next\/image['"]/.test(code(text)))
+      .map(({ path }) => path);
+    expect(images).toEqual(['features/public/components/public-image.tsx']);
   });
 });

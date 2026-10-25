@@ -156,7 +156,8 @@
     "city": "City",
     "followers": "{count, plural, one {# follower} other {# followers}}",
     "details": "Details",
-    "followersTitle": "Followers"
+    "followersTitle": "Followers",
+    "logoAlt": "{name} logo"
   },
   "clubs": {
     "listTitle": "Clubs",
@@ -234,7 +235,8 @@
     "cancelled": "This event has been cancelled.",
     "cancelReason": "Reason for cancellation",
     "completed": "This event has ended.",
-    "onlineLink": "Online joining link"
+    "onlineLink": "Online joining link",
+    "coverAlt": "{title} cover image"
   },
   "companies": {
     "listTitle": "Companies",
@@ -1191,7 +1193,9 @@
     "actions": {
       "join": "Join the club",
       "joined": "You are now a member of this club.",
+      "member": "You are a member of this club.",
       "joinPending": "Your request was sent; you become a member once the club approves it.",
+      "joinAwaiting": "Your join request is awaiting approval by the club.",
       "follow": "Follow",
       "unfollow": "Unfollow",
       "followed": "You follow this organisation.",

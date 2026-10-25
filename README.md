@@ -28,7 +28,7 @@ npm run api:sync              # koro-backend main
 npm run api:sync -- <ref>     # dal, etiket ya da 40 karakterlik commit
 ```
 
-Orval (`orval.config.ts`) üretir: TanStack Query hook'ları + istek fonksiyonları + URL yardımcıları (`endpoints/`), tipler (`model/`), Zod 4 şemaları (`zod/`); `scripts/gen-problem-codes.mjs` hata kodlarını (`problem-codes.ts`).
+Orval (`orval.config.ts`) üretir: TanStack Query hook'ları + istek fonksiyonları + URL yardımcıları (`endpoints/`), tipler (`model/`), Zod 4 şemaları (`zod/`); `scripts/gen-contract.mjs` Orval'ın okumadığı parçaları: hata kodları (`problem-codes.ts`), bildirim bağlantı kataloğu (`link-paths.ts`, `x-koro-link-paths`), yükleme kuralları (`upload-rules.ts`, `x-koro-upload-rules`).
 
 - Tarayıcı (Client Component): üretilen hook'lar → `src/lib/api/client.ts` (aynı origin `/api`).
 - Sunucu (Server Component, Route Handler, Server Action): `serverFetch(getXxxUrl())` (oturum cookie'si iletilir, önbelleğe alınmaz) ya da public uçlar için `publicFetch` ("use cache" uyumlu).
@@ -66,6 +66,10 @@ Orval (`orval.config.ts`) üretir: TanStack Query hook'ları + istek fonksiyonla
 - **Nesne depolama origin'i** `KORO_STORAGE_ORIGIN` (Go `S3_PRESIGN_ENDPOINT`'in origin'i, yalnız https; WEB-004):
   tarayıcı dosyayı Go'nun imzaladığı adrese doğrudan `PUT` eder, origin CSP `connect-src`'ye eklenir. Boşsa yükleme
   CSP'ye takılır; geçersiz değer açılışı durdurur (`src/instrumentation.ts`). Depolamada bu sitenin origin'i için `PUT` CORS kuralı gerekir.
+- **Public medya origin'i** `KORO_PUBLIC_MEDIA_ORIGIN` (Go `S3_PUBLIC_BASE_URL`'nin origin'i, yalnız https; koro-infra
+  OPS-011, BE-120): kalıcı logo/kapak adresleri (`logo_public_url`, `cover_public_url`) yalnız bu origin'deyse sayfaya ve
+  OG görseline girer, origin CSP `img-src`'ye eklenir. İmzalı kısa ömürlü `logo_url`/`cover_url` hiç kullanılmaz. Boşsa
+  görsel yok, üretimde açılışta uyarı; geçersiz değer açılışı durdurur.
 - CI imajı derler ve `scripts/docker-smoke.sh` ile bu sözleşmeyi sınar (PR'da gönderim yok).
 
 ### İmaj ve dağıtım hattı (OPS-008)

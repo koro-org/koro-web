@@ -16,12 +16,25 @@ export function employeeRange(band: SizeBand): { minValue: number; maxValue?: nu
   return max ? { minValue: min!, maxValue: max } : { minValue: min! };
 }
 
-export type CompanyCardView = { name: string; slug: string; city?: string; verified: boolean };
+export type CompanyCardView = {
+  /** Okurun takip durumu için (`listMyOrgRelations`). */
+  orgId: string;
+  name: string;
+  slug: string;
+  city?: string;
+  verified: boolean;
+};
 
-/** `searchOrgs?kind=company` kartı; başka tür gelirse (savunma) `null`. */
+/** `listCompanies` kartı; başka tür gelirse (savunma) `null`. */
 export function toCompanyCardView(dto: OrgCardDTO): CompanyCardView | null {
   if (dto.kind !== 'company') return null;
-  return { name: dto.name, slug: dto.slug, city: dto.city || undefined, verified: dto.verified };
+  return {
+    orgId: dto.org_id,
+    name: dto.name,
+    slug: dto.slug,
+    city: dto.city || undefined,
+    verified: dto.verified,
+  };
 }
 
 /** schema.org `Organization` (şirket). */
@@ -34,6 +47,7 @@ export function companyJsonLd(org: OrgView, url: string): object {
     name: org.name,
     url,
     description: org.description,
+    ...(org.logoUrl ? { logo: org.logoUrl } : {}),
     ...(org.websiteUrl ? { sameAs: [org.websiteUrl] } : {}),
     ...(city ? { address: { '@type': 'PostalAddress', addressLocality: city } } : {}),
     ...(band

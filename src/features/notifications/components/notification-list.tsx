@@ -1,22 +1,27 @@
 import { getTranslations } from 'next-intl/server';
 
+import { loadClub } from '@/features/clubs/data';
 import { EventTime } from '@/features/events/components/event-time';
 import { MeActionButton } from '@/features/me/components/me-action-button';
 import { Link } from '@/i18n/navigation';
 import type { NotificationDTO } from '@/lib/api/generated/model';
 
-import { notificationHref } from '../link';
+import { type ClubSlugLookup, notificationHref } from '../link';
+
+/** Eski `/clubs/{id}` bağlantısı için slug: public, önbellekli kulüp okuması (kişisel veri yok). */
+const clubSlug: ClubSlugLookup = async (clubId) => (await loadClub(clubId))?.org.slug;
 
 /**
  * Bildirimler (`listMyNotifications`, en yeni önce). Metinler Go'da tür başına sabittir ve kişisel veri taşımaz.
- * Okunmamış bildirimde "Okundu işaretle"; bağlantı yalnız web karşılığı bilinen yollarda.
+ * Okunmamış bildirimde "Okundu işaretle"; bağlantı yalnız web karşılığı bilinen yollarda (`notificationHref`).
  */
 export async function NotificationList({ items }: { items: NotificationDTO[] }) {
   const t = await getTranslations('notifications');
+  const hrefs = await Promise.all(items.map((n) => notificationHref(n.link_path, clubSlug)));
   return (
     <ul>
-      {items.map((n) => {
-        const href = notificationHref(n.link_path);
+      {items.map((n, i) => {
+        const href = hrefs[i];
         return (
           <li key={n.notification_id}>
             <article aria-labelledby={`notification-${n.notification_id}`}>

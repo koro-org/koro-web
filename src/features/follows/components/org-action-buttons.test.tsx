@@ -62,4 +62,42 @@ describe('OrgActionButtons', () => {
     expect((await screen.findByRole('alert')).textContent).toMatch(/Zaten üyesin/);
     expect(screen.getByRole('button', { name: 'Kulübe katıl' })).toBeTruthy();
   });
+
+  it('başlangıç durumu okurun ilişkisinden: takipte, sessizde, üyelik bekliyor (BE-122)', async () => {
+    const calls: string[] = [];
+    server.use(
+      getUnfollowOrgMockHandler(
+        ({ request }) => void calls.push(`${request.method} ${new URL(request.url).pathname}`),
+      ),
+    );
+    const user = userEvent.setup();
+    renderWithProviders(
+      <OrgActionButtons
+        orgId={ORG}
+        joinable
+        initial={{ following: true, muted: true, membership: 'pending' }}
+      />,
+    );
+    expect(screen.queryByRole('button', { name: 'Kulübe katıl' })).toBeNull();
+    expect(screen.getByText(/onayını bekliyor/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Sesi aç' })).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Takibi bırak' }));
+    expect(await screen.findByText('Takibi bıraktın.')).toBeTruthy();
+    expect(calls).toEqual([`DELETE /api/v1/me/follows/${ORG}`]);
+  });
+
+  it('aktif üyede katıl düğmesi yok; liste kartında yalnız takip', () => {
+    const { unmount } = renderWithProviders(
+      <OrgActionButtons
+        orgId={ORG}
+        joinable
+        initial={{ following: false, muted: false, membership: 'active' }}
+      />,
+    );
+    expect(screen.getByText('Bu kulübün üyesisin.')).toBeTruthy();
+    unmount();
+    renderWithProviders(<OrgActionButtons orgId={ORG} joinable={false} followOnly />);
+    expect(screen.getByRole('button', { name: 'Takip et' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Sessize al' })).toBeNull();
+  });
 });

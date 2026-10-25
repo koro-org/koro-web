@@ -6,27 +6,41 @@ import { useState } from 'react';
 import { ActionButton } from '@/components/actions/action-button';
 import { ToggleAction } from '@/features/me/components/toggle-action';
 import { joinClub } from '@/lib/api/generated/endpoints/orgs/orgs';
-import type { JoinRequestDTO } from '@/lib/api/generated/model';
 import { okData } from '@/lib/api/http';
 
+import { NO_RELATION, type OrgRelation } from '../relations';
+
 /**
- * Oturumlu okurun org eylemleri (public kulüp/şirket sayfası): kulübe katıl, takip et/bırak, sessize al/aç. Go bu
- * sayfada okurun takip/üyelik durumunu döndürmediği için düğmeler açma eylemiyle başlar (uçlar idempotent; zaten
- * üyeyse Go `orgs.already_member` der). Durum yalnız bu bileşendedir; sayfa önbelleği değişmez.
+ * Oturumlu okurun org eylemleri (public kulüp/şirket sayfası): kulübe katıl, takip et/bırak, sessize al/aç. Başlangıç
+ * durumu okurun ilişkisinden (`initial`, `listMyOrgRelations`; BE-122): takipteyse "Takibi bırak", üyeyse ya da
+ * isteği bekliyorsa katıl düğmesi yerine durum. Okunamadıysa açma eylemiyle başlar (uçlar idempotent). Durum yalnız
+ * bu bileşendedir; sayfa önbelleği değişmez.
  */
-export function OrgActionButtons({ orgId, joinable }: { orgId: string; joinable: boolean }) {
+export function OrgActionButtons({
+  orgId,
+  joinable,
+  followOnly = false,
+  initial = NO_RELATION,
+}: {
+  orgId: string;
+  joinable: boolean;
+  /** Liste kartı: yalnız takip et/bırak. */
+  followOnly?: boolean;
+  initial?: OrgRelation;
+}) {
   const t = useTranslations('follows.actions');
   return (
     <ul>
       {joinable ? (
         <li>
-          <JoinClubButton clubId={orgId} />
+          <JoinClubButton clubId={orgId} membership={initial.membership} />
         </li>
       ) : null}
       <li>
         <ToggleAction
           on={{ kind: 'follow', orgId }}
           off={{ kind: 'unfollow', orgId }}
+          initial={initial.following}
           labels={{
             turnOn: t('follow'),
             turnOff: t('unfollow'),
@@ -35,31 +49,52 @@ export function OrgActionButtons({ orgId, joinable }: { orgId: string; joinable:
           }}
         />
       </li>
-      <li>
-        <ToggleAction
-          on={{ kind: 'mute', orgId }}
-          off={{ kind: 'unmute', orgId }}
-          labels={{
-            turnOn: t('mute'),
-            turnOff: t('unmute'),
-            onStatus: t('muted'),
-            offStatus: t('unmuted'),
-          }}
-        />
-      </li>
+      {followOnly ? null : (
+        <li>
+          <ToggleAction
+            on={{ kind: 'mute', orgId }}
+            off={{ kind: 'unmute', orgId }}
+            initial={initial.muted}
+            labels={{
+              turnOn: t('mute'),
+              turnOff: t('unmute'),
+              onStatus: t('muted'),
+              offStatus: t('unmuted'),
+            }}
+          />
+        </li>
+      )}
     </ul>
   );
 }
 
-/** Kulübe katılma isteği (`joinClub`): açık kulüpte üyelik hemen etkin, onaylı kulüpte yönetici onayı bekler. */
-function JoinClubButton({ clubId }: { clubId: string }) {
+/**
+ * Kulübe katılma isteği (`joinClub`): açık kulüpte üyelik hemen etkin, onaylı kulüpte yönetici onayı bekler. Üyeyse
+ * ya da istek bekliyorsa düğme yerine durum (ayrılma/geri çekme "Üyeliklerim"de).
+ */
+function JoinClubButton({
+  clubId,
+  membership,
+}: {
+  clubId: string;
+  membership: OrgRelation['membership'];
+}) {
   const t = useTranslations('follows.actions');
-  const [result, setResult] = useState<JoinRequestDTO['status']>();
-  if (result) return <p role="status">{t(result === 'active' ? 'joined' : 'joinPending')}</p>;
+  const [result, setResult] = useState<'pending' | 'active' | undefined>(
+    membership === 'none' ? undefined : membership,
+  );
+  const [justJoined, setJustJoined] = useState(false);
+  if (result === 'active') return <p role="status">{t(justJoined ? 'joined' : 'member')}</p>;
+  if (result === 'pending') {
+    return <p role="status">{t(justJoined ? 'joinPending' : 'joinAwaiting')}</p>;
+  }
   return (
     <ActionButton
       run={async () => okData(await joinClub(clubId, {}))}
-      onDone={(membership) => setResult(membership.status)}
+      onDone={(m) => {
+        setJustJoined(true);
+        setResult(m.status === 'active' ? 'active' : 'pending');
+      }}
     >
       {t('join')}
     </ActionButton>

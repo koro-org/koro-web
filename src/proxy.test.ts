@@ -43,6 +43,22 @@ describe('proxy', () => {
     expect(res.headers.get('x-middleware-request-content-security-policy')).toBe(csp);
   });
 
+  it('Go’nun e-posta uygulama yolu → Türkçe rota (307, sorgu atılır; T-377)', () => {
+    const id = '0192f0a4-7b1c-7d2e-8f3a-123456789abc';
+    const res = proxy(get(`/me/registrations/${id}?utm=x`));
+    expect(res.status).toBe(307);
+    const loc = new URL(res.headers.get('location')!);
+    expect(loc.origin).toBe('https://koro.example');
+    expect(loc.pathname).toBe(`/etkinliklerim/kayit/${id}`);
+    expect(loc.search).toBe('');
+  });
+
+  it('dil önekli ya da web karşılığı olmayan uygulama yolu yönlendirilmez', () => {
+    const id = '0192f0a4-7b1c-7d2e-8f3a-123456789abc';
+    expect(proxy(get(`/en/me/registrations/${id}`)).headers.get('location')).toBeNull();
+    expect(proxy(get(`/orders/${id}`)).headers.get('location')).toBeNull();
+  });
+
   it('public sayfada yönlendirme yok', () => {
     const res = proxy(get('/kulupler/odtu-robotik'));
     expect(res.headers.get('location')).toBeNull();
@@ -56,7 +72,8 @@ describe('config.matcher', () => {
     '%s proxy’ye girmez',
     (path) => expect(re.test(path)).toBe(false),
   );
-  it.each(['/', '/panel', '/en/kulupler/a', '/giris'])('%s proxy’den geçer', (path) =>
-    expect(re.test(path)).toBe(true),
+  it.each(['/', '/panel', '/en/kulupler/a', '/giris', '/me/registrations/x', '/posts/x'])(
+    '%s proxy’den geçer',
+    (path) => expect(re.test(path)).toBe(true),
   );
 });

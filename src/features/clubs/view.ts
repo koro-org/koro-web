@@ -19,10 +19,10 @@ export type ClubView = {
   foundedYear?: number;
 };
 
-export function toClubView(dto: ClubDTO): ClubView {
+export function toClubView(dto: ClubDTO, mediaOrigin?: string): ClubView {
   return {
     clubId: dto.club_id,
-    org: toOrgView(dto.org),
+    org: toOrgView(dto.org, mediaOrigin),
     university: {
       name: dto.university.name,
       shortName: dto.university.short_name || undefined,
@@ -42,6 +42,8 @@ export function toClubView(dto: ClubDTO): ClubView {
 }
 
 export type ClubCardView = {
+  /** Kulübün org kimliği (okurun takip durumu için; `listMyOrgRelations`). */
+  orgId: string;
   name: string;
   slug: string;
   category: string;
@@ -50,6 +52,7 @@ export type ClubCardView = {
 
 export function toClubCardView(dto: ClubCardDTO): ClubCardView {
   return {
+    orgId: dto.club_id,
     name: dto.name,
     slug: dto.slug,
     category: dto.category,

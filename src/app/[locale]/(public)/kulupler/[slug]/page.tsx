@@ -37,6 +37,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       summarize(club.org.description) ??
       t('clubs.metaDescription', { name: club.org.name, university: club.university.name }),
     siteName: t('common.appName'),
+    ...(club.org.logoUrl ? { image: { url: club.org.logoUrl, kind: 'logo' as const } } : {}),
     indexable: !club.org.suspended,
   });
 }

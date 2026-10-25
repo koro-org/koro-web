@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getGetOrgBySlugMockHandler } from '@/lib/api/generated/endpoints/orgs/orgs.msw';
 import { publicOrg } from '@/test/fixtures/public';
 import { problem, server } from '@/test/msw';
+import { resetServerEnvForTests } from '@/lib/env';
 import { cacheCalls, digestOf, resetCacheCalls } from '@/test/next-cache';
 
 vi.mock('next/cache', async () => (await import('@/test/next-cache')).nextCacheMock);
@@ -21,6 +22,17 @@ describe('toOrgView', () => {
     expect(toOrgView(publicOrg()).websiteUrl).toBe('https://robotik.example/');
   });
 
+  it('logo yalnız kalıcı public adresten ve public medya origin’indeyse (BE-120)', () => {
+    const logo = 'https://media.koro.example/koro-public/org-logo/ab12.webp';
+    const dto = publicOrg({ logo_public_url: logo });
+    expect(toOrgView(dto, 'https://media.koro.example').logoUrl).toBe(logo);
+    expect(toOrgView(dto).logoUrl).toBeUndefined();
+    expect(
+      toOrgView(publicOrg({ logo_public_url: undefined }), 'https://media.koro.example'),
+    ).not.toHaveProperty('logoUrl');
+    expect(toOrgView(dto, 'https://cdn.baska.example').logoUrl).toBeUndefined();
+  });
+
   it('şirket alanları yalnız şirkette', () => {
     const club = toOrgView(publicOrg({ company: { size_band: '11-50' } }));
     expect(club.company).toBeUndefined();
@@ -32,6 +44,21 @@ describe('toOrgView', () => {
 });
 
 describe('loadOrgBySlug', () => {
+  it('KORO_PUBLIC_MEDIA_ORIGIN verilince kalıcı logo görünüme girer; imzalı adres girmez', async () => {
+    vi.stubEnv('KORO_PUBLIC_MEDIA_ORIGIN', 'https://media.koro.example');
+    resetServerEnvForTests();
+    try {
+      const logo = 'https://media.koro.example/koro-public/org-logo/cd34.png';
+      server.use(getGetOrgBySlugMockHandler(publicOrg({ logo_public_url: logo })));
+      const view = await loadOrgBySlug('odtu-robotik');
+      expect(view?.logoUrl).toBe(logo);
+      expect(JSON.stringify(view)).not.toContain('X-Amz');
+    } finally {
+      vi.unstubAllEnvs();
+      resetServerEnvForTests();
+    }
+  });
+
   it.each([
     ['club', 'club:odtu-robotik'],
     ['company', 'company:odtu-robotik'],

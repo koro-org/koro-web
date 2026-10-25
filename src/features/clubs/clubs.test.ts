@@ -95,7 +95,13 @@ describe('loadClubList', () => {
     );
     expect(await loadClubList()).toEqual({
       items: [
-        { name: 'ODTÜ Robotik', slug: 'odtu-robotik', category: 'technology', memberCount: null },
+        {
+          orgId: CLUB_ORG_ID,
+          name: 'ODTÜ Robotik',
+          slug: 'odtu-robotik',
+          category: 'technology',
+          memberCount: null,
+        },
       ],
       nextCursor: 'c2',
     });

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { EventFormDTO } from '@/lib/api/generated/model';
 
-import { answerRows, consentRows } from './answers';
+import { answerLabels, answerRows, consentRows, needsCurrentForm } from './answers';
 
 const form = {
   schema: {
@@ -59,5 +59,38 @@ describe('consentRows', () => {
       },
       { key: 'other', label: 'other', value: { kind: 'bool', value: false } },
     ]);
+  });
+});
+
+describe('yanıtlanan form sürümü (answered_form, BE-122)', () => {
+  const answered = {
+    schema: {
+      schema_version: 1,
+      fields: [
+        { key: 'motivation', type: 'long_text', required: true, label: { tr: 'Eski soru' } },
+      ],
+    },
+  } as unknown as { schema: EventFormDTO['schema'] };
+
+  it('etiketler yanıtların verildiği sürümden; yoksa güncel formdan', () => {
+    expect(answerRows(answerLabels(answered, form), { motivation: 'Kariyer' }, 'tr')).toEqual([
+      { key: 'motivation', label: 'Eski soru', value: { kind: 'text', text: 'Kariyer' } },
+    ]);
+    expect(
+      answerRows(answerLabels(undefined, form), { motivation: 'Kariyer' }, 'tr')[0]!.label,
+    ).toBe('Neden?');
+    expect(answerLabels(undefined, null)).toBeNull();
+  });
+
+  it('güncel form yalnız sürüm yoksa ya da rıza başlığı gerekiyorsa okunur', () => {
+    expect(needsCurrentForm({})).toBe(true);
+    expect(needsCurrentForm({ answered_form: answered })).toBe(false);
+    expect(needsCurrentForm({ answered_form: answered, consent_snapshot: {} })).toBe(false);
+    expect(
+      needsCurrentForm({
+        answered_form: answered,
+        consent_snapshot: { event_sponsor_share: true },
+      }),
+    ).toBe(true);
   });
 });

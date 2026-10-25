@@ -6,6 +6,7 @@ import { fetchPublic } from '@/features/public/fetch';
 import { getGetOrgBySlugUrl } from '@/lib/api/generated/endpoints/orgs/orgs';
 import type { OrgPublicDTO } from '@/lib/api/generated/model';
 import { orgTag } from '@/lib/cache-tags';
+import { serverEnv } from '@/lib/env';
 
 import { isPublicOrg, type OrgView, toOrgView } from './view';
 
@@ -24,5 +25,5 @@ export async function loadOrgBySlug(slug: string): Promise<OrgView | null> {
   }
   if (tag) cacheTag(tag);
   else cacheLife('minutes');
-  return toOrgView(dto);
+  return toOrgView(dto, serverEnv().KORO_PUBLIC_MEDIA_ORIGIN);
 }
