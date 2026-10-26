@@ -3,17 +3,26 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { getAdminListPayeeReceivablesMockHandler } from '@/lib/api/generated/endpoints/ledger/ledger.msw';
 import {
   getAdminApproveBankAccountMockHandler,
   getAdminDownloadBankAccountEvidenceMockHandler,
+  getAdminQueryPayeesMockHandler,
 } from '@/lib/api/generated/endpoints/parties/parties.msw';
 import {
   getAdminApproveIncomingTransferReturnMockHandler,
   getAdminApproveRefundMockHandler,
+  getAdminCreateReceivableCollectionMockHandler,
   getAdminCreateRefundMockHandler,
+  getAdminDownloadIncomingTransferReceiptMockHandler,
   getAdminMatchIncomingTransferMockHandler,
 } from '@/lib/api/generated/endpoints/payments/payments.msw';
-import type { MatchResultDTO, RefundDTO } from '@/lib/api/generated/model';
+import type {
+  AdminPayeeDTO,
+  MatchResultDTO,
+  ReceivableCollectionDTO,
+  RefundDTO,
+} from '@/lib/api/generated/model';
 import { hardNavigate } from '@/lib/hard-navigate';
 import tr from '@/messages/tr.json';
 import { navigationMock } from '@/test/navigation-mock';
@@ -22,8 +31,10 @@ import { renderWithProviders } from '@/test/render';
 
 import { BankAccountQueue } from './bank-accounts/components/bank-account-queue';
 import { PayoutSteps } from './payouts/components/payout-steps';
+import { PayeeListView } from './payees/components/payee-search';
 import { CreateRefundForm } from './refunds/components/create-refund-form';
 import { RefundCard } from './refunds/components/refund-card';
+import { TransferReceiptDownload } from './transfers/components/transfer-receipt';
 import { TransferSteps } from './transfers/components/transfer-steps';
 import type { BankAccountAdminRow, PayoutAdminView, RefundView, TransferDetailView } from './view';
 
@@ -434,5 +445,143 @@ describe('TransferSteps (eşleştirme elle, iade dört göz)', () => {
     await u.click(screen.getAllByRole('button', { name: 'İadeyi onayla' }).at(-1)!);
     expect(await screen.findByText('İade onaylandı; EFT yapılabilir.')).toBeTruthy();
     expect(sent.calls[0]!.body).toEqual({ decision: 'approved', reauth: { totp_code: '654321' } });
+  });
+});
+
+const PAYEE = '0190a000-0000-7000-8000-0000000000b1';
+const LINE_A = '0190a000-0000-7000-8000-0000000000c1';
+const LINE_B = '0190a000-0000-7000-8000-0000000000c2';
+
+const adminPayee = (over: Partial<AdminPayeeDTO> = {}): AdminPayeeDTO => ({
+  payee_id: PAYEE,
+  org_id: ID,
+  org_name: 'Örnek Kulübü',
+  org_kind: 'club',
+  status: 'active',
+  is_default: true,
+  invoicing_capability: 'cannot_issue',
+  payout_method: 'bank_eft',
+  legal_party: {
+    party_id: ID,
+    title: 'Örnek Vakfı',
+    legal_type: 'foundation',
+    status: 'verified',
+  },
+  approved_account: {
+    bank_account_id: ID,
+    iban_masked: 'TR33 **** **** **** **** 8413 26',
+  },
+  created_at: '2026-10-01T08:00:00Z',
+  updated_at: '2026-10-01T08:00:00Z',
+  valid_from: '2026-10-01',
+  ...over,
+});
+
+describe('Alacak tahsilatı (BE-129: alacaklı araması + açık alacak kalemi seçimi)', () => {
+  it('kalem kimliği elle yazılmaz; arama POST gövdesinde, seçilen kalem anahtarla gönderilir', async () => {
+    const searches: { url: URL; body: unknown }[] = [];
+    const receivableUrls: string[] = [];
+    const sent = capture();
+    server.use(
+      getAdminQueryPayeesMockHandler(async ({ request }) => {
+        searches.push({ url: new URL(request.url), body: await request.clone().json() });
+        return { items: [adminPayee()] };
+      }),
+      getAdminListPayeeReceivablesMockHandler(({ request }) => {
+        receivableUrls.push(new URL(request.url).pathname);
+        return {
+          items: [
+            {
+              line_id: LINE_A,
+              order_id: ID,
+              order_no: 'KORO-AAA111',
+              payout_id: ID,
+              amount: 12000,
+              currency: 'TRY',
+            },
+            {
+              line_id: LINE_B,
+              order_id: ID,
+              order_no: 'KORO-BBB222',
+              payout_id: ID,
+              amount: 30000,
+              currency: 'TRY',
+            },
+          ],
+          total_amount: 42000,
+          currency: 'TRY',
+        };
+      }),
+      getAdminCreateReceivableCollectionMockHandler(async (info) => {
+        await sent.take(info);
+        return { collection_id: ID, status: 'requested' } as unknown as ReceivableCollectionDTO;
+      }),
+    );
+    renderWithProviders(<TransferSteps transfer={transfer()} me={ME} roles={FIN} reauth="totp" />);
+    const u = userEvent.setup();
+    await u.click(screen.getByRole('button', { name: 'Alacak tahsilatına ayır' }));
+    expect(screen.queryByLabelText('Kalem kimliği')).toBeNull();
+    await u.type(screen.getByLabelText('Unvan ya da vergi numarası'), 'Örnek');
+    await u.click(screen.getByRole('button', { name: 'Ara' }));
+    await u.click(await screen.findByRole('button', { name: 'Bu alacaklıyı seç' }));
+    expect(await screen.findByText(/Toplam açık alacak: .*420,00/)).toBeTruthy();
+    // Satırda maskeli IBAN dahil hesap bilgisi yok.
+    expect(document.body.textContent).not.toMatch(/\*\*\*\*/);
+    await u.click(screen.getByLabelText(/Sipariş KORO-BBB222/));
+    await u.click(screen.getAllByRole('button', { name: 'Alacak tahsilatına ayır' }).at(-1)!);
+    expect(
+      await screen.findByText('Alacak tahsilatı talebi açıldı; ikinci onay bekleniyor.'),
+    ).toBeTruthy();
+    expect(searches[0]!.url.search).toBe('');
+    expect(searches[0]!.body).toEqual({ q: 'Örnek', limit: 25 });
+    expect(receivableUrls[0]).toMatch(new RegExp(`/admin/payees/${PAYEE}/receivables$`));
+    expect(sent.calls[0]!.body).toEqual({
+      incoming_transfer_id: '0190a000-0000-7000-8000-0000000000t1',
+      order_line_id: LINE_B,
+    });
+    expect(sent.calls[0]!.key).toBeTruthy();
+  });
+
+  it('alacaklı listesi alacaklı sayfasına bağlanır; hesap bilgisi taşımaz', () => {
+    renderWithProviders(
+      <PayeeListView
+        params={{}}
+        first={{
+          items: [
+            {
+              payee_id: PAYEE,
+              org_id: ID,
+              org_name: 'Örnek Kulübü',
+              org_kind: 'club',
+              status: 'active',
+              title: 'Örnek Vakfı',
+            },
+          ],
+        }}
+      />,
+    );
+    const link = screen.getByRole('link', { name: 'Örnek Vakfı' });
+    expect(link.getAttribute('href')).toBe(`/admin/finans/kuruluslar/${ID}/alacaklilar/${PAYEE}`);
+    expect(screen.getByText(/Örnek Kulübü \(Kulüp\)/)).toBeTruthy();
+  });
+});
+
+describe('Gelen havale dekontu (BE-129)', () => {
+  it('dekont yalnız tıklanınca önbelleksiz açılır', async () => {
+    server.use(
+      getAdminDownloadIncomingTransferReceiptMockHandler({
+        url: 'https://s3.koro.example/dekont.pdf?sig=x',
+        expires_at: '2026-10-26T10:05:00Z',
+      }),
+    );
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    renderWithProviders(<TransferReceiptDownload transferId={ID} />);
+    expect(fetchSpy).not.toHaveBeenCalled();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Dekontu indir' }));
+    await vi.waitFor(() =>
+      expect(hardNavigate).toHaveBeenCalledWith('https://s3.koro.example/dekont.pdf?sig=x'),
+    );
+    expect(fetchSpy.mock.calls[0]?.[1]?.cache).toBe('no-store');
+    fetchSpy.mockRestore();
   });
 });

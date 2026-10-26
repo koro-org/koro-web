@@ -22,7 +22,7 @@ import {
 export const generateMetadata = adminTitle('collectionAccounts');
 
 /**
- * Koro tahsilat hesapları (WEB-017; 03 §5.16): bütün hesaplar en yeni önce (IBAN sunucuda maskelenir), dört göz
+ * Koro tahsilat hesapları (WEB-017; 03 §5.16): bütün hesaplar en yeni önce (IBAN yalnız Go'nun maskeli değeri, BE-129), dört göz
  * adımları ve yeni hesap formu (yalnız fin; hesap Koro'nun tek `platform` hukuki tarafına bağlanır, sayfa onu bulur).
  */
 export default async function Page({ params }: AdminRouteParams) {

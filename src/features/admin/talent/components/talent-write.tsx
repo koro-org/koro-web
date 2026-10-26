@@ -20,15 +20,15 @@ import { useIdempotencyKeeper } from '@/lib/idempotency';
 
 /**
  * Talent yazma eylemi (nötrle, nötrlemeyi kaldır, ters kayıt; 03 §5.12 `k-flag · R`): tek metin alanı (`note` ya da
- * `reason`; Go 1–500 karakter, sözleşmede sınır yok → BE önerisi) + yeniden doğrulama kanıtı, `Idempotency-Key`.
+ * `reason`; kuralı ucun sözleşme şemasından `rule`: ≤ 500, BE-129) + yeniden doğrulama kanıtı, `Idempotency-Key`.
  * Erişim gerekçesi başlığı okumadan gelir (`headers`). Kanıt yalnız bu isteğin gövdesinde.
  */
-const NOTE_MAX = 500;
 const REAUTH = CreateTalentNeutralizationBody.shape.reauth;
 
 export function TalentWriteForm<R>({
   id,
   field,
+  rule,
   required,
   label,
   hint,
@@ -41,6 +41,8 @@ export function TalentWriteForm<R>({
 }: {
   id: string;
   field: 'note' | 'reason';
+  /** Metnin sözleşme kuralı (`…Body.shape.note.unwrap()` …). */
+  rule: z.ZodString;
   required: boolean;
   label: string;
   hint: string;
@@ -58,7 +60,7 @@ export function TalentWriteForm<R>({
   const guard = useStepUpGuard();
   const idempotency = useIdempotencyKeeper();
   const reauthLabels = useReauthLabels(reauth);
-  const text = z.string().trim().max(NOTE_MAX);
+  const text = rule.trim();
   const form = useApiForm(
     z.object({
       text: required ? filled(text) : blankAsUndefined(text.optional()),

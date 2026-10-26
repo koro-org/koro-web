@@ -7,8 +7,11 @@ import { describe, expect, it } from 'vitest';
 /**
  * Finans yönetiminin para/IBAN/dört göz kuralları (WEB-017; kaynak taraması, `commerce-architecture.test.ts` ve
  * `admin/kvkk.test.ts` deseni). Kapsam `features/admin/finance/**` ve `app/[locale]/(admin)/admin/finans/**`:
- * - Tam IBAN alanlarına (`iban`, `iban_snapshot`, `sender_iban`, `target_iban`, `refund_iban`) değer olarak yalnız
- *   görünüm eşlemesi (`view.ts`: maskeleyip düşürür) ve IBAN girdisi olan formlar erişir; ekranda yalnız maskeli değer.
+ * - Go hiçbir finans yanıtında tam IBAN döndürmez (BE-129): tam IBAN alanlarına (`iban`, `iban_snapshot`, `sender_iban`,
+ *   `target_iban`, `refund_iban`) değer olarak yalnız IBAN girdisi olan formlar erişir; görünüm eşlemesi Go'nun maskeli
+ *   alanlarını (`*_masked`) aynen aktarır, web yeniden maskelemez. Bütün `src/` taranır: tam IBAN yanıt alanı okunmaz,
+ *   gerekçeli gösterme uçları (`adminReveal…Iban`) Q-27 kararına kadar hiç çağrılmaz/içe aktarılmaz.
+ * - Alacak tahsilatında kalem kimliği elle yazılmaz: alacaklı araması + Go'nun açık alacak kalemlerinden seçim.
  * - IBAN girdileri otomatik doldurmasız; isteğe bağlı anahtarlı uçta IBAN'lı gövde `Idempotency-Key` almaz.
  * - İmzalı adresler (banka hesabı kanıtı, hukuki taraf belgesi) yalnız tıklanınca `openSignedDownload` + `NO_STORE`;
  *   kullanımdan kalkan dekont alanı (`receipt_url`) hiç okunmaz (dekont `PayoutDetails` → `downloadOrgPayoutReceipt`).
@@ -47,7 +50,7 @@ describe('finans yönetimi: IBAN', () => {
     expect(files.length).toBeGreaterThan(40);
   });
 
-  it('tam IBAN alanına değer olarak yalnız eşleme ve IBAN girdili formlar erişir', () => {
+  it('tam IBAN alanına değer olarak yalnız IBAN girdili formlar erişir', () => {
     // `C.iban`, `MATCH.refund_iban` … sözleşme şemasıdır (değer değil).
     const access = /(?<![A-Z][A-Z_]*)\.(iban|iban_snapshot|sender_iban|target_iban|refund_iban)\b/;
     expect(offenders(access).sort()).toEqual(
@@ -55,16 +58,58 @@ describe('finans yönetimi: IBAN', () => {
         `${F}refunds/components/create-refund-form.tsx`,
         `${F}transfers/components/transfer-entry.tsx`,
         `${F}transfers/components/transfer-steps.tsx`,
-        `${F}view.ts`,
       ].sort(),
     );
-    // Eşleme tam değeri yalnız maskelemek için okur.
+    // Eşleme Go'nun maskeli alanlarını aynen aktarır (BE-129); yeniden maskeleme yok.
     const view = file(`${F}view.ts`);
-    for (const field of ['iban', 'iban_snapshot', 'sender_iban', 'target_iban']) {
-      expect(view).not.toMatch(new RegExp(`\\b${field}:\\s*(dto|r)\\.${field}\\b`));
+    for (const [field, from] of [
+      ['iban_masked', 'dto'],
+      ['sender_iban_masked', 'dto'],
+      ['target_iban_masked', 'dto'],
+      ['target_iban_masked', 'r'],
+    ] as const) {
+      expect(view).toMatch(new RegExp(`\\b${field}: ${from}\\.${field}\\b`));
     }
-    expect(view).toMatch(/iban_masked: maskIban\(dto\.iban\)/);
-    expect(view).toMatch(/sender_iban_masked: masked\(dto\.sender_iban\)/);
+    expect(view).not.toMatch(/\bmaskIban\b|\bmasked\(/);
+  });
+
+  it('bütün src/: tam IBAN yanıt alanı okunmaz, gösterme uçları çağrılmaz (Q-27)', () => {
+    const everywhere = sources(src)
+      .filter((path) => !path.includes('/lib/api/generated/'))
+      .map((path) => ({ path: relative(src, path), code: strip(readFileSync(path, 'utf8')) }));
+    expect(everywhere.length).toBeGreaterThan(300);
+    const users = (pattern: RegExp) =>
+      everywhere
+        .filter((f) => pattern.test(f.code))
+        .map((f) => f.path)
+        .sort();
+    expect(users(/\badminReveal\w*Iban\w*\b|\bIBANRevealDTO\b|\biban:reveal\b/)).toEqual([]);
+    expect(users(/\bmaskIban\b|\biban_snapshot\b/)).toEqual([]);
+    // Tam IBAN değeri yalnız girdi formlarında (gövde) ve ödeyenin havale talimatında (Go'nun tek istisnası).
+    expect(users(/(?<![A-Z][A-Z_]*)\.(sender_iban|target_iban|refund_iban)\b/)).toEqual(
+      [
+        `${F}refunds/components/create-refund-form.tsx`,
+        `${F}transfers/components/transfer-entry.tsx`,
+        `${F}transfers/components/transfer-steps.tsx`,
+      ].sort(),
+    );
+    expect(users(/(?<![A-Z][A-Z_]*)\.iban\b(?!_)/)).toEqual(
+      [
+        'features/payees/components/bank-account-form.tsx',
+        'features/purchases/components/payment-instructions.tsx',
+      ].sort(),
+    );
+  });
+
+  it('alacak tahsilatı: kalem Go’nun açık alacak listesinden seçilir (elle kimlik yok)', () => {
+    const collect = file(`${F}transfers/components/collect-action.tsx`);
+    expect(collect).toMatch(/adminListPayeeReceivables\(payee\.payee_id\)/);
+    expect(collect).toMatch(/<RadioGroup\s+name="order_line_id"/);
+    expect(collect).toMatch(/<StepForm\s+key=\{picked\.payee\.payee_id\}/);
+    expect(collect).not.toMatch(/<TextField\s+name="order_line_id"/);
+    expect(offenders(/\badminCreateReceivableCollection\(/)).toEqual([
+      `${F}transfers/components/collect-action.tsx`,
+    ]);
   });
 
   it('IBAN girdileri otomatik doldurmasız', () => {
@@ -91,7 +136,11 @@ describe('finans yönetimi: IBAN', () => {
 
 describe('finans yönetimi: imzalı adresler ve dekont', () => {
   it('kanıt ve belge yalnız tıklanınca, önbelleksiz', () => {
-    for (const fn of ['adminDownloadBankAccountEvidence', 'adminDownloadLegalPartyDocument']) {
+    for (const fn of [
+      'adminDownloadBankAccountEvidence',
+      'adminDownloadLegalPartyDocument',
+      'adminDownloadIncomingTransferReceipt',
+    ]) {
       const calls = files.filter(({ code }) => new RegExp(`\\b${fn}\\(`).test(code));
       expect(calls, fn).toHaveLength(1);
       const code = calls[0]!.code;
@@ -157,6 +206,8 @@ describe('finans yönetimi: eşleştirme ve dört göz', () => {
       `${F}transfers/components/transfer-list.tsx`,
       `${F}legal-parties/components/party-list.tsx`,
       `${F}orders/components/order-list.tsx`,
+      `${F}payees/components/payee-search.tsx`,
+      `${F}transfers/components/collect-action.tsx`,
     ]) {
       expect(file(path), path).not.toMatch(
         /\buseRouter\b|\buseSearchParams\b|\bhistory\.|\blocation\.|URLSearchParams|router\.(push|replace)/,

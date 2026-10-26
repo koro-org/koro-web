@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 
 import { adminTitle } from '@/features/admin/metadata';
+import { ADMIN_PAGE_SIZE } from '@/features/admin/list';
 import { BreachList } from '@/features/admin/privacy/breaches/components/breach-list';
 import { type AdminRouteParams, openAdminPage } from '@/features/admin/server/context';
 import { guardAdminPage } from '@/features/admin/server/guard';
@@ -12,7 +13,7 @@ import {
   type adminListBreachesResponse,
   getAdminListBreachesUrl,
 } from '@/lib/api/generated/endpoints/kvkk/kvkk';
-import { AdminListBreachesStatus } from '@/lib/api/generated/model';
+import { type AdminListBreachesParams, AdminListBreachesStatus } from '@/lib/api/generated/model';
 import { ADMIN_PATHS } from '@/lib/routes';
 
 export const generateMetadata = adminTitle('breaches');
@@ -21,7 +22,8 @@ const STATUSES = Object.values(AdminListBreachesStatus);
 
 /**
  * Kişisel veri ihlalleri (WEB-018; `adminListBreaches`: DPO + pad). Kurul bildirim süresi (72 saat) ve veri sorumlusu
- * bildirimi (24 saat) Go'nun son tarihleriyle; ihlal ayrıntısı önbelleksiz okunur, adrese yalnız durum süzgeci girer.
+ * bildirimi (24 saat) Go'nun son tarihleri ve kalan saatleriyle; liste sayfalı (BE-129), ihlal ayrıntısı önbelleksiz
+ * okunur, adrese yalnız durum süzgeci girer (imleç girmez).
  */
 export default async function Page({
   params,
@@ -31,11 +33,13 @@ export default async function Page({
   return guardAdminPage(async () => {
     const search = await searchParams;
     const status = enumParam(search, STATUS_PARAM, STATUSES);
+    const query: AdminListBreachesParams = status ? { status } : {};
     const [t, list] = await Promise.all([
       getTranslations('admin.privacy.breaches'),
-      fetchMine<adminListBreachesResponse>(getAdminListBreachesUrl(status ? { status } : {})),
+      fetchMine<adminListBreachesResponse>(
+        getAdminListBreachesUrl({ ...query, limit: ADMIN_PAGE_SIZE }),
+      ),
     ]);
-    const now = new Date().toISOString();
     return (
       <main id="main">
         <h1>{t('title')}</h1>
@@ -53,7 +57,7 @@ export default async function Page({
             ...STATUSES.map((value) => ({ value, label: t(`statuses.${value}`) })),
           ]}
         />
-        <BreachList breaches={list.items} me={ctx.userId} now={now} />
+        <BreachList key={JSON.stringify(query)} params={query} first={list} me={ctx.userId} />
       </main>
     );
   });

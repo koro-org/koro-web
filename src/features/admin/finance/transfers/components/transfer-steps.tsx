@@ -16,7 +16,6 @@ import {
 import { Link, useRouter } from '@/i18n/navigation';
 import {
   adminApproveIncomingTransferReturn,
-  adminCreateReceivableCollection,
   adminIgnoreIncomingTransfer,
   adminMarkIncomingTransferReturned,
   adminMatchIncomingTransfer,
@@ -25,7 +24,6 @@ import {
 import type { MatchResultDTO } from '@/lib/api/generated/model';
 import {
   AdminApproveIncomingTransferReturnBody,
-  AdminCreateReceivableCollectionBody,
   AdminIgnoreIncomingTransferBody,
   AdminMarkIncomingTransferReturnedBody,
   AdminMatchIncomingTransferBody,
@@ -49,6 +47,7 @@ import {
 import { StepAction } from '../../components/step-action';
 import { type TransferStep, transferSteps } from '../../four-eyes';
 import type { TransferDetailView } from '../../view';
+import { CollectAction } from './collect-action';
 
 /**
  * Gelen havalenin adımları (03 §5.16, §6.1 k27/k28; BE-041/068/081; WEB-017; yalnız fin):
@@ -57,14 +56,14 @@ import type { TransferDetailView } from '../../view';
  *   siparişi seçer ve **referans kodunu kendisi yazar** (`expected_order_no`, Go denetler: 422
  *   `payments.order_reference_mismatch`). Tek işlemde ödeme yakalanır, defter kaydı yazılır; geri alınamaz (açık onay
  *   kutusu). Siparişin beklediğinden fazlası fazla ödeme iadesi talebi açar (dört göz); hedef IBAN boşsa göndericinin.
- * - Yok sayma (gerekçe), alacak tahsilatına ayırma (ödenmiş kalemin alacaklıdan alacağı; başka bir fin onaylar).
+ * - Yok sayma (gerekçe), alacak tahsilatına ayırma (`CollectAction`: alacaklı araması + Go'nun açık alacak kalemlerinden
+ *   seçim, BE-129; başka bir fin onaylar).
  * - **Göndericiye iade** (06 H-56, 3 adım, R): fin A ister (gerekçe, hedef IBAN boşsa göndericinin) → **başka bir**
  *   fin B onaylar ya da reddeder (onay hedef IBAN'ı dondurur) → EFT sonrası herhangi bir fin dekont + banka
  *   referansıyla kaydeder. Onay ve EFT kaydı geri alınamaz.
  */
 const MATCH = AdminMatchIncomingTransferBody.shape;
 const IGNORE = AdminIgnoreIncomingTransferBody.shape;
-const COLLECT = AdminCreateReceivableCollectionBody.shape;
 const REQUEST = AdminRequestIncomingTransferReturnBody.shape;
 const DECIDE = AdminApproveIncomingTransferReturnBody.shape;
 const RETURNED = AdminMarkIncomingTransferReturnedBody.shape;
@@ -280,30 +279,7 @@ function TransferStepAction({
         </StepAction>
       );
     case 'collect':
-      return (
-        <StepAction
-          id={id}
-          label={t('collect')}
-          intro={t('collectIntro')}
-          schema={z.object({ order_line_id: COLLECT.order_line_id })}
-          defaults={{ order_line_id: '' }}
-          labels={{ order_line_id: t('lineId') }}
-          run={async ({ order_line_id }, keyFor) => {
-            const body = { incoming_transfer_id: tr.transfer_id, order_line_id };
-            return okData(await adminCreateReceivableCollection(body, { headers: keyFor(body) }));
-          }}
-          onDone={onDone}
-        >
-          <TextField
-            name="order_line_id"
-            autoComplete="off"
-            spellCheck={false}
-            autoCapitalize="off"
-            hint={t('lineIdHint')}
-            required
-          />
-        </StepAction>
-      );
+      return <CollectAction transfer={tr} onDone={onDone} />;
     case 'requestReturn':
       return (
         <StepAction

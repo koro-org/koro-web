@@ -4,9 +4,8 @@ import type { BreachDTO, BreachDTOStatus, DsrAdminDTO } from '@/lib/api/generate
  * Yasal sürelerin **gösterimi** (WEB-018; saf, birim testli). Süre kuralı Go'dadır: başvuruda `due_at` = alındı + 30
  * gün (KVKK md. 13) ve `days_left` (yanıt anındaki tam gün, yukarı yuvarlanmış; ≤ 0 = gecikmiş), ihlalde
  * `authority_deadline_at` = tespit + 72 saat (Kurul bildirimi), `controller_deadline_at` = tespit + 24 saat (veri
- * sorumlusuna bildirim) ve `authority_hours_left` (Kurul'a bildirilmemiş, kapanmamış ihlalde tam saat). Burada yalnız bu
- * değerler sınıflanır; istemci saati yalnız Go'nun saat sayısı vermediği veri sorumlusu bildiriminin "geçti mi"
- * gösteriminde kullanılır (karar değil).
+ * sorumlusuna bildirim) ve kalan tam saatler (`authority_hours_left`, `controller_hours_left`: bildirilmemiş, kapanmamış
+ * ihlalde; BE-129). Burada yalnız bu değerler sınıflanır; istemci saati hiç kullanılmaz.
  */
 
 /** Go `kvkk.WarnBefore` (01 §7 `kvkk.dsr_deadlines`): DPO son 7 günde uyarılır. Yalnız gösterim eşiği. */
@@ -30,40 +29,51 @@ export function dsrDeadline(d: Pick<DsrAdminDTO, 'status' | 'days_left'>): DsrDe
   return { state, daysLeft: d.days_left };
 }
 
-export type AuthorityClock =
+/** Bildirim saati (Kurul ya da veri sorumlusu): yapıldı, süre işliyor (Go'nun tam saati) ya da yapılmadan kapandı. */
+export type NoticeClock =
   | { state: 'notified'; at: string }
   | { state: 'running' | 'urgent' | 'overdue'; hoursLeft: number }
   | { state: 'closedUnnotified' };
 
-export type ControllerClock = { state: 'notified'; at: string } | { state: 'pending' | 'overdue' };
+export type BreachClock = { authority: NoticeClock; controller: NoticeClock };
 
-export type BreachClock = { authority: AuthorityClock; controller: ControllerClock };
+/** Veri sorumlusu bildiriminin (24 saat) son 6 saati "acil" gösterilir (Go 6 saat kala da uyarır). Yalnız gösterim. */
+export const CONTROLLER_URGENT_HOURS = 6;
 
+function noticeClock(
+  notifiedAt: string | undefined,
+  hoursLeft: number | undefined,
+  urgentHours: number,
+): NoticeClock {
+  if (notifiedAt) return { state: 'notified', at: notifiedAt };
+  if (hoursLeft === undefined) return { state: 'closedUnnotified' };
+  return {
+    state: hoursLeft <= 0 ? 'overdue' : hoursLeft <= urgentHours ? 'urgent' : 'running',
+    hoursLeft,
+  };
+}
+
+/**
+ * İhlalin iki bildirim saati yalnız Go'nun alanlarından (`authority_hours_left`, `controller_hours_left`: bildirim
+ * yapılmamış, kapanmamış kayıtta tam saat; BE-129). İstemci saati kullanılmaz.
+ */
 export function breachClock(
   b: Pick<
     BreachDTO,
     | 'authority_hours_left'
     | 'authority_notified_at'
-    | 'controller_deadline_at'
+    | 'controller_hours_left'
     | 'controller_notified_at'
-    | 'status'
   >,
-  now: Date,
 ): BreachClock {
-  let authority: AuthorityClock;
-  if (b.authority_notified_at) authority = { state: 'notified', at: b.authority_notified_at };
-  else if (b.authority_hours_left === undefined) authority = { state: 'closedUnnotified' };
-  else {
-    const hoursLeft = b.authority_hours_left;
-    authority = {
-      state: hoursLeft <= 0 ? 'overdue' : hoursLeft <= BREACH_URGENT_HOURS ? 'urgent' : 'running',
-      hoursLeft,
-    };
-  }
-  const controller: ControllerClock = b.controller_notified_at
-    ? { state: 'notified', at: b.controller_notified_at }
-    : { state: Date.parse(b.controller_deadline_at) <= now.getTime() ? 'overdue' : 'pending' };
-  return { authority, controller };
+  return {
+    authority: noticeClock(b.authority_notified_at, b.authority_hours_left, BREACH_URGENT_HOURS),
+    controller: noticeClock(
+      b.controller_notified_at,
+      b.controller_hours_left,
+      CONTROLLER_URGENT_HOURS,
+    ),
+  };
 }
 
 /** İhlal durumu yalnız ileri gider (Go: open → contained → notified → closed; kapanmış kayıt değişmez). */

@@ -28,18 +28,18 @@ describe('IBAN ön denetimi', () => {
 });
 
 describe('banka hesabı ve alacaklı görünümü: tam IBAN yok', () => {
-  const account: BankAccountDTO = {
+  // Go tam IBAN'ı hiçbir yanıtta döndürmez (BE-129); dönse bile izin listesi düşürür.
+  const account = {
     bank_account_id: '0190a000-0000-7000-8000-0000000000a1',
     bank_code: '00061',
     bank_name: 'Örnek Bank',
     holder_name: 'Örnek Üniversitesi Vakfı',
-    // Finans/platform yöneticisi paneli açarsa Go tam IBAN'ı da döndürebilir.
     iban: FULL_IBAN,
     iban_masked: 'TR33 **** **** **** **** 1326',
     payee_id: '0190a000-0000-7000-8000-0000000000ba',
     status: 'pending_approval',
     submitted_at: '2026-10-20T09:00:00Z',
-  };
+  } satisfies BankAccountDTO & { iban: string };
 
   it('satır yalnız izinli alanları taşır', () => {
     const row = toBankAccountRow(account);

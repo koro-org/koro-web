@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
-import { maskIban, trIbanSchema } from '@/features/payees/iban';
+import { trIbanSchema } from '@/features/payees/iban';
 import type {
   BankAccountAdminDTO,
   CollectionAccountDTO,
@@ -42,6 +42,8 @@ const THIRD = '0190a000-0000-7000-8000-0000000000a3';
 const ID = '0190a000-0000-7000-8000-0000000000f1';
 const FULL_IBAN = 'TR330006100519786457841326';
 const OTHER_IBAN = 'TR320010009999901234567890';
+const MASKED = 'TR33 **** **** **** **** 8413 26';
+const OTHER_MASKED = 'TR32 **** **** **** **** 5678 90';
 
 const keys = (groups: AdminNavGroup[]) => groups.flatMap((g) => g.items.map((i) => i.key));
 
@@ -217,14 +219,7 @@ describe('dört göz: başlatanın onay düğmesi yok', () => {
   });
 });
 
-describe('IBAN: görünüm modellerinde tam değer yok', () => {
-  it('maskIban Go’nun biçimiyle (ilk 4 + son 6), biçim dışı tamamen gizli', () => {
-    expect(maskIban(FULL_IBAN)).toBe('TR33 **** **** **** **** 8413 26');
-    expect(maskIban('tr33 0006 1005 1978 6457 8413 26')).toBe('TR33 **** **** **** **** 8413 26');
-    expect(maskIban('DE89370400440532013000')).toBe('****');
-    expect(maskIban('')).toBe('****');
-  });
-
+describe('IBAN: yanıtlarda ve görünüm modellerinde tam değer yok (BE-129)', () => {
   it('IBAN girdisi sadeleşir ve mod-97 ön denetiminden geçer', () => {
     const schema = trIbanSchema(z.string().max(42));
     expect(schema.parse(' tr33 0006 1005 1978-6457 8413 26 ')).toBe(FULL_IBAN);
@@ -232,8 +227,10 @@ describe('IBAN: görünüm modellerinde tam değer yok', () => {
   });
 
   const contains = (value: unknown, needle: string) => JSON.stringify(value).includes(needle);
+  /** Go yanlışlıkla tam alanı yeniden döndürse bile izin listesi düşürür (sözleşmede artık yok). */
+  const leaked = <T>(dto: T, extra: Record<string, unknown>) => ({ ...dto, ...extra }) as T;
 
-  it('banka hesabı kuyruğu: `iban` düşer', () => {
+  it('banka hesabı kuyruğu: Go’nun maskeli değeri aynen, kanıt kimliği düşer', () => {
     const dto = {
       bank_account_id: ID,
       payee_id: ID,
@@ -243,24 +240,29 @@ describe('IBAN: görünüm modellerinde tam değer yok', () => {
       holder_name: 'Örnek Vakfı',
       holder_matches_title: true,
       bank_code: '00061',
-      iban: FULL_IBAN,
-      iban_masked: 'TR33 **** **** **** **** 8413 26',
+      iban_masked: MASKED,
       evidence_file_id: ID,
       submitted_at: '2026-10-26T08:00:00Z',
       submitted_by: OTHER,
       submitted_by_admin: false,
     } satisfies BankAccountAdminDTO;
-    const row = toBankAccountAdminRow(dto);
+    const row = toBankAccountAdminRow(leaked(dto, { iban: FULL_IBAN }));
     expect(row).not.toHaveProperty('iban');
     expect(row).not.toHaveProperty('evidence_file_id');
     expect(contains(row, FULL_IBAN)).toBe(false);
-    expect(row.iban_masked).toBe(dto.iban_masked);
+    expect(row.iban_masked).toBe(MASKED);
     expect(
-      contains(mapPage({ items: [dto], next_cursor: 'c' }, toBankAccountAdminRow), FULL_IBAN),
+      contains(
+        mapPage(
+          { items: [leaked(dto, { iban: FULL_IBAN })], next_cursor: 'c' },
+          toBankAccountAdminRow,
+        ),
+        FULL_IBAN,
+      ),
     ).toBe(false);
   });
 
-  it('hakediş: dondurulan IBAN ve kullanımdan kalkan dekont adresi okunmaz; dekont yalnız ödenmişte', () => {
+  it('hakediş: maskeli IBAN aynen; kullanımdan kalkan dekont adresi okunmaz; dekont yalnız ödenmişte', () => {
     const dto = {
       payout_id: ID,
       payee_id: ID,
@@ -270,22 +272,22 @@ describe('IBAN: görünüm modellerinde tam değer yok', () => {
       amount: 108000000,
       currency: 'TRY',
       holder_snapshot: 'Örnek Vakfı',
-      iban_masked: 'TR33 **** **** **** **** 8413 26',
-      iban_snapshot: FULL_IBAN,
+      iban_masked: MASKED,
       created_at: '2026-10-20T08:00:00Z',
       created_by: OTHER,
       receipt_url: 'https://s3.koro.example/r.pdf?sig=x',
       receipt_url_expires_at: '2026-10-26T08:05:00Z',
     } satisfies PayoutAdminDTO;
-    const view = toPayoutAdminView(dto);
+    const view = toPayoutAdminView(leaked(dto, { iban_snapshot: FULL_IBAN }));
     expect(contains(view, FULL_IBAN)).toBe(false);
     expect(contains(view, 'sig=x')).toBe(false);
+    expect(view.iban_masked).toBe(MASKED);
     expect(view.hasReceipt).toBe(true);
     expect(toPayoutAdminView({ ...dto, status: 'approved' }).hasReceipt).toBe(false);
     expect(view.amount).toBe(108000000);
   });
 
-  it('havale: gönderen ve iade hedefi maskelenir; öneri yalnız gösterim alanları', () => {
+  it('havale: gönderen ve iade hedefi Go’nun maskeli alanlarından; öneri yalnız gösterim alanları', () => {
     const dto = {
       transfer_id: ID,
       collection_account_id: ID,
@@ -295,11 +297,11 @@ describe('IBAN: görünüm modellerinde tam değer yok', () => {
       value_date: '2026-10-25',
       description: 'KORO-ABC123',
       bank_reference: 'B-1',
-      sender_iban: FULL_IBAN,
+      sender_iban_masked: MASKED,
       entered_by: OTHER,
       entry_method: 'manual',
       created_at: '2026-10-25T08:00:00Z',
-      return: { requested_by: OTHER, target_iban: OTHER_IBAN, reason: 'Yanlış hesap' },
+      return: { requested_by: OTHER, target_iban_masked: OTHER_MASKED, reason: 'Yanlış hesap' },
       suggestions: [
         {
           order_id: ID,
@@ -310,11 +312,16 @@ describe('IBAN: görünüm modellerinde tam değer yok', () => {
         },
       ],
     } satisfies IncomingTransferDetailDTO;
-    const view = toTransferDetailView(dto);
+    const view = toTransferDetailView(
+      leaked(dto, {
+        sender_iban: FULL_IBAN,
+        return: leaked(dto.return, { target_iban: OTHER_IBAN }),
+      }),
+    );
     expect(contains(view, FULL_IBAN)).toBe(false);
     expect(contains(view, OTHER_IBAN)).toBe(false);
-    expect(view.sender_iban_masked).toBe(maskIban(FULL_IBAN));
-    expect(view.return?.target_iban_masked).toBe(maskIban(OTHER_IBAN));
+    expect(view.sender_iban_masked).toBe(MASKED);
+    expect(view.return?.target_iban_masked).toBe(OTHER_MASKED);
     expect(view.suggestions).toEqual(dto.suggestions);
   });
 
@@ -330,9 +337,11 @@ describe('IBAN: görünüm modellerinde tam değer yok', () => {
       reason: 'overpayment',
       requested_at: '2026-10-26T08:00:00Z',
       requested_by: OTHER,
-      target_iban: FULL_IBAN,
+      target_iban_masked: MASKED,
     } satisfies RefundDTO;
-    expect(contains(toRefundView(refund), FULL_IBAN)).toBe(false);
+    const refundView = toRefundView(leaked(refund, { target_iban: FULL_IBAN }));
+    expect(contains(refundView, FULL_IBAN)).toBe(false);
+    expect(refundView.target_iban_masked).toBe(MASKED);
     const payment = {
       payment_id: ID,
       order_id: ID,
@@ -345,24 +354,27 @@ describe('IBAN: görünüm modellerinde tam değer yok', () => {
       refunded_amount: 0,
       created_at: '2026-10-26T08:00:00Z',
       splits: [],
-      refunds: [refund],
+      refunds: [leaked(refund, { target_iban: FULL_IBAN })],
     } satisfies PaymentDetailDTO;
-    expect(contains(toPaymentDetailView(payment), FULL_IBAN)).toBe(false);
+    const paymentView = toPaymentDetailView(payment);
+    expect(contains(paymentView, FULL_IBAN)).toBe(false);
+    expect(paymentView.refunds[0]?.target_iban_masked).toBe(MASKED);
     const account = {
       account_id: ID,
       label: 'Ana hesap',
       legal_party_id: ID,
       holder_name: 'Koro',
       bank_name: 'Örnek Bank',
-      iban: FULL_IBAN,
+      iban_masked: MASKED,
       status: 'active',
       is_default: true,
       created_at: '2026-10-26T08:00:00Z',
       created_by: OTHER,
     } satisfies CollectionAccountDTO;
-    const view = toCollectionAccountView(account);
+    const view = toCollectionAccountView(leaked(account, { iban: FULL_IBAN }));
     expect(view).not.toHaveProperty('iban');
     expect(contains(view, FULL_IBAN)).toBe(false);
+    expect(view.iban_masked).toBe(MASKED);
   });
 });
 

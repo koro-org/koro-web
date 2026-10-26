@@ -6,7 +6,8 @@ import { z } from 'zod';
  * hesabın gerçekten alacaklıya ait olduğunu finans ekibi dört gözle onaylar (03 §6.1).
  *
  * Gizlilik: tam IBAN yalnız formun girdisinde ve o isteğin gövdesinde bulunur. Bu modül değeri saklamaz, loglamaz,
- * URL'ye koymaz; gösterimde her zaman Go'nun maskeli değeri (`iban_masked`) kullanılır.
+ * URL'ye koymaz; gösterimde her zaman Go'nun maskeli değeri (`iban_masked`, `*_iban_masked`) kullanılır. Go hiçbir
+ * yanıtta tam IBAN döndürmez (BE-129; ödeyenin havale talimatı hariç), web yeniden maskelemez.
  */
 const TR_IBAN = /^TR\d{24}$/;
 
@@ -31,21 +32,6 @@ function mod97(iban: string): number {
 /** Türk IBAN'ı biçimi: `TR` + 24 rakam ve geçerli denetim basamakları (girdi `compactIban` ile sadeleşmiş olmalı). */
 export function isValidTrIban(compact: string): boolean {
   return TR_IBAN.test(compact) && mod97(compact) === 1;
-}
-
-/**
- * Go'nun maskesiyle aynı gösterim (`internal/platform/iban.Mask`; `TR12 **** **** **** **** 1234 56`): ilk 4 ve son 6
- * karakter, arası yıldız, 4'lü gruplar. Go bazı yönetim DTO'larında maskesiz alan döndürür (gönderen/iade IBAN'ı,
- * tahsilat hesabı, hakediş dondurması); finans görünüm modeli (WEB-017) tam değeri bununla maskeleyip düşürür, tam IBAN
- * HTML'e, RSC yüküne ve istemci bileşenine girmez. Biçim dışı değer tamamen gizlenir (`****`).
- */
-const IBAN_LENGTH = 26;
-
-export function maskIban(raw: string): string {
-  const iban = compactIban(raw);
-  if (iban.length !== IBAN_LENGTH || !iban.startsWith('TR')) return '****';
-  const masked = `${iban.slice(0, 4)}${'*'.repeat(IBAN_LENGTH - 10)}${iban.slice(-6)}`;
-  return masked.replace(/(.{4})(?=.)/g, '$1 ');
 }
 
 /** Biçim dışı IBAN iletisi (çeviri anahtarı). */

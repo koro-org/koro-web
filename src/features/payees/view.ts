@@ -7,9 +7,8 @@ import type {
 
 /**
  * Alacaklı ve banka hesabı görünüm modelleri (WEB-012; saf, birim testli). Ekrana ve istemci bileşenlerine yalnız
- * izin listesindeki alanlar gider. **Tam IBAN hiçbir görünüm modelinde yok:** Go org rollerine `iban_masked` verir;
- * finans/platform yöneticisi paneli açarsa Go `iban`'ı da döndürebilir (okuma denetlenir), bu alan burada düşer ve
- * HTML'e, RSC yüküne, önbelleğe girmez.
+ * izin listesindeki alanlar gider. **Tam IBAN hiçbir görünüm modelinde yok:** Go herkese yalnız `iban_masked` verir
+ * (BE-129); izin listesi dışı alan HTML'e, RSC yüküne, önbelleğe girmez.
  */
 export type BankAccountRow = Pick<
   BankAccountDTO,

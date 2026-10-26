@@ -10,7 +10,9 @@ import tr from '@/messages/tr.json';
  * KVKK/DPO ve talent denetçisi bölümünün kuralları (WEB-018; kaynak taraması, `admin/kvkk.test.ts` genel kurallarına
  * ek). Kapsam `features/admin/{privacy,talent}/**` ve `app/[locale]/(admin)/admin/{kvkk,talent}/**`:
  * - Talent okumaları (öznenin kimliği, rapor, dağılım, yapılandırma) ve gerekçesi yalnız bileşen belleğinde:
- *   yönlendirici/URL API'si yok; uçların adres yardımcıları kullanılmaz (sunucuda yalnız gerekçesiz durum yoklaması).
+ *   yönlendirici/URL API'si yok; uçların adres yardımcıları kullanılmaz (sunucuda yalnız yan etkisiz durum ucu
+ *   `getTalentStatus`, BE-129; gerekçesiz `getTalentConfig` yoklaması ve 404/403/422 sırasına dayanma yok).
+ * - Talent yazma metinleri (`note`, `reason`, `notes`) sözleşmenin Zod kuralından (≤ 500, BE-129); elle sınır yok.
  * - Talent uçları yalnız talent bileşenlerinden, gerekçe başlığı `talentHeaders` → `breakGlassHeaders` ile.
  * - Başvurunun dışa aktarma dosyası yalnız tıklanınca `openSignedDownload(() => adminDownloadDataExport(…, NO_STORE))`.
  * - Başvuru kuyruğunun istemci bileşeni kişi alanlarını (ad, e-posta, açıklama, yanıt) okumaz.
@@ -67,17 +69,37 @@ describe('KVKK/DPO: kişisel veri ve talent yalnız bellekte', () => {
     }
   });
 
-  it('talent uçlarının adres yardımcıları kullanılmaz (yalnız durum yoklaması)', () => {
+  it('talent uçlarının adres yardımcıları kullanılmaz (yalnız yan etkisiz durum ucu)', () => {
     const helpers =
-      /\bget(GetTalentReport|GetTalentDistribution|CreateTalentNeutralization|LiftTalentNeutralization|ReverseTalentPointEvent|CreateTalentConfigVersion)Url\b/;
+      /\bget(GetTalentReport|GetTalentDistribution|GetTalentConfig|CreateTalentNeutralization|LiftTalentNeutralization|ReverseTalentPointEvent|CreateTalentConfigVersion)Url\b/;
     expect(everywhere.filter(({ text }) => helpers.test(code(text))).map((f) => f.path)).toEqual(
       [],
     );
     expect(
       everywhere
-        .filter(({ text }) => /\bgetGetTalentConfigUrl\b/.test(code(text)))
+        .filter(({ text }) => /\bgetGetTalentStatusUrl\b/.test(code(text)))
         .map((f) => f.path),
     ).toEqual(['features/admin/talent/server/state.ts']);
+    // Durum Go'nun bayrağından; hata durum kodlarına dayanan yoklama yok (BE-129).
+    const state = file('features/admin/talent/server/state.ts');
+    expect(state).toMatch(/auditor_api_enabled \? 'open' : 'closed'/);
+    expect(state).not.toMatch(/\b(404|422)\b|missing:/);
+  });
+
+  it('talent yazma metinlerinin sınırı sözleşmeden', () => {
+    const report = file('features/admin/talent/components/talent-report.tsx');
+    expect(report).toMatch(/rule=\{NEUTRALIZE\.note\.unwrap\(\)\}/);
+    expect(report).toMatch(/rule=\{LIFT\.note\.unwrap\(\)\}/);
+    expect(report).toMatch(/rule=\{REVERSE\.reason\.unwrap\(\)\}/);
+    expect(file('features/admin/talent/model.ts')).toMatch(
+      /notes: blankAsUndefined\(CreateTalentConfigVersionBody\.shape\.notes\)/,
+    );
+    for (const path of [
+      'features/admin/talent/components/talent-write.tsx',
+      'features/admin/talent/model.ts',
+    ]) {
+      expect(file(path), path).not.toMatch(/\.max\(500\)|NOTE_MAX/);
+    }
   });
 
   it('talent uçları yalnız talent bileşenlerinden çağrılır', () => {

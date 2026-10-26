@@ -25,7 +25,7 @@ const STATUSES = Object.values(AdminListBankAccountsStatus);
 
 /**
  * Alacaklı banka hesapları (WEB-017; `adminListBankAccounts`, eskiden yeniye): süzgeçsiz iki bekleyen durum (dört göz
- * kuyruğu), durum süzgeci adreste. Tam IBAN sunucuda düşer (`toBankAccountAdminRow`); kanıt belgesi yalnız tıklanınca.
+ * kuyruğu), durum süzgeci adreste. IBAN yalnız Go'nun maskeli değeri (`toBankAccountAdminRow`; BE-129); kanıt belgesi yalnız tıklanınca.
  */
 export default async function Page({
   params,

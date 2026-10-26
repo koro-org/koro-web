@@ -10,10 +10,16 @@ import { guardAdminPage } from '@/features/admin/server/guard';
 import { BankAccountForm } from '@/features/payees/components/bank-account-form';
 import { BankAccountList } from '@/features/payees/components/bank-accounts';
 import { PayeeSummary } from '@/features/payees/components/payee-summary';
+import { fetchMine } from '@/features/me/server/fetch';
 import { loadPayee } from '@/features/payees/server/payees';
 import { hasPendingAccount } from '@/features/payees/view';
 import { Link } from '@/i18n/navigation';
+import {
+  type adminListPayeeReceivablesResponse,
+  getAdminListPayeeReceivablesUrl,
+} from '@/lib/api/generated/endpoints/ledger/ledger';
 import { isUuid } from '@/lib/ids';
+import { formatMoney } from '@/lib/money';
 import { ADMIN_PATHS } from '@/lib/routes';
 
 export const generateMetadata = adminTitle('financePayee');
@@ -21,10 +27,11 @@ export const generateMetadata = adminTitle('financePayee');
 const F = ADMIN_PATHS.finance;
 
 /**
- * Alacaklı (WEB-017): WEB-012'nin okuyucusu (`loadPayee`: alacaklı + ETag, Go'nun bakiyesi, banka hesapları; finans
- * yöneticisine Go'nun döndürdüğü tam IBAN `toBankAccountRow`'da düşer) ve özet/hesap listesi bileşenleri; yönetim
+ * Alacaklı (WEB-017): WEB-012'nin okuyucusu (`loadPayee`: alacaklı + ETag, Go'nun bakiyesi, banka hesapları; IBAN
+ * herkese maskeli, BE-129) ve özet/hesap listesi bileşenleri; yönetim
  * eylemleri (etkinleştir, güncelle, askıya al, kapat) ve yönetici IBAN başvurusu (başvuran 1. göz; onay başka
- * yöneticide, banka hesabı kuyruğunda).
+ * yöneticide, banka hesabı kuyruğunda). Açık alacak kalemleri (`adminListPayeeReceivables`, BE-129): ödenmiş
+ * hakedişin sonradan iade edilen kalemleri ve kalan alacak, toplam Go'nun bakiyesindeki alacakla aynı (kuruş, Go'nun).
  */
 export default async function Page({
   params,
@@ -37,6 +44,9 @@ export default async function Page({
       getTranslations('admin.finance.payee'),
       loadPayee(kurulus, alacakli),
     ]);
+    const receivables = await fetchMine<adminListPayeeReceivablesResponse>(
+      getAdminListPayeeReceivablesUrl(data.payee.payee_id),
+    );
     const canManage = canHint(ctx.roles, 'payeeManage');
     return (
       <main id="main">
@@ -68,6 +78,26 @@ export default async function Page({
         {canManage ? (
           <PayeeAdminActions payee={data.payee} protocolRef={data.protocolRef} etag={data.etag} />
         ) : null}
+        <section aria-labelledby="payee-receivables-title">
+          <h2 id="payee-receivables-title">{t('openReceivablesTitle')}</h2>
+          <p>
+            {t('openReceivablesTotal', {
+              amount: formatMoney(receivables.total_amount, receivables.currency),
+            })}
+          </p>
+          {receivables.items.length === 0 ? <p>{t('noOpenReceivables')}</p> : null}
+          <ul>
+            {receivables.items.map((line) => (
+              <li key={line.line_id}>
+                {formatMoney(line.amount, line.currency)} ·{' '}
+                <Link href={F.order(line.order_id)}>
+                  {t('receivableOrder', { orderNo: line.order_no })}
+                </Link>{' '}
+                · <Link href={F.payout(line.payout_id)}>{t('receivablePayout')}</Link>
+              </li>
+            ))}
+          </ul>
+        </section>
         <section aria-labelledby="payee-accounts-title">
           <h2 id="payee-accounts-title">{t('accountsTitle')}</h2>
           <BankAccountList accounts={data.accounts} />

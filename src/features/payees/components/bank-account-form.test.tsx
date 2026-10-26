@@ -78,7 +78,7 @@ describe('banka hesabı başvurusu', () => {
           bank_account_id: '0190a000-0000-7000-8000-0000000000a1',
           bank_code: '00061',
           holder_name: 'Örnek Üniversitesi Vakfı',
-          // Go org rollerine tam IBAN döndürmez; döndürse bile gösterilmez.
+          // Go hiçbir yanıtta tam IBAN döndürmez (BE-129); döndürse bile gösterilmez.
           iban: IBAN,
           iban_masked: MASKED,
           payee_id: PAYEE,

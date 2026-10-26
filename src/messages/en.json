@@ -4510,8 +4510,9 @@
         "authorityNotified": "Board notified:",
         "authorityClosedUnnotified": "Closed without Board notification",
         "controller": "Data controller notice (24 hours)",
-        "controllerPending": "Not notified yet",
-        "controllerOverdue": "Not notified, deadline passed",
+        "controllerLeft": "{hours, plural, one {# hour left} other {# hours left}}",
+        "controllerOverdue": "{hours, plural, =0 {Not notified, deadline reached} one {Not notified, overdue by # hour} other {Not notified, overdue by # hours}}",
+        "controllerClosedUnnotified": "Closed without notifying the data controller",
         "controllerNotified": "Notified:"
       },
       "dsr": {
@@ -4668,7 +4669,7 @@
       },
       "notices": {
         "title": "Privacy notices, consent texts and terms of use",
-        "intro": "Versions in force by audience and language; when an audience or language has no text, Go falls back to the common text or another language. Drafts and old versions are not listed: a new draft opens on its own page, an old version can be opened by its ID.",
+        "intro": "Current versions are listed by audience and language; if there is no text for that audience or language, Go falls back to the shared text or the fallback language. Drafts and earlier versions are in the list of all versions below.",
         "newLink": "Create a new notice draft",
         "audienceFilter": "By audience",
         "localeFilter": "By language",
@@ -4754,12 +4755,11 @@
             "submit": "Retire"
           }
         },
-        "open": {
-          "title": "Open by version ID",
-          "intro": "Drafts and old versions are not listed; open one here if you know its ID.",
-          "id": "Notice version ID",
-          "submit": "Open"
-        }
+        "historyTitle": "All versions",
+        "historyIntro": "Draft, current and retired versions, newest first, across every audience and language. The kind filter applies to this list too.",
+        "historyEmpty": "No notice versions match this filter.",
+        "statusFilter": "By status",
+        "allStatuses": "All statuses"
       },
       "purposes": {
         "title": "Consent purposes",
@@ -5359,7 +5359,8 @@
           "returnRequested": "Requested by",
           "returnApproved": "Approved by",
           "returnedAt": "EFT recorded",
-          "returnBankReference": "Bank reference"
+          "returnBankReference": "Bank reference",
+          "receipt": "Bank receipt"
         },
         "suggestions": {
           "title": "Match suggestions",
@@ -5438,9 +5439,13 @@
           "ignore": "Ignore",
           "reason": "Reason",
           "collect": "Set against a receivable",
-          "collectIntro": "Sets this whole transfer against what a payee owes for a line that was paid out and later refunded. The transfer needs a receipt and a bank reference; another finance admin approves.",
-          "lineId": "Line ID",
-          "lineIdHint": "The order line the receivable comes from (UUID).",
+          "collectIntro": "Allocates the whole transfer to what a payee owes for a line that was paid out and later refunded. Find the payee first, then pick the open receivable line. The transfer needs a receipt and bank reference; another finance admin approves.",
+          "collectPick": "Pick this payee",
+          "collectLinesTitle": "{title} ({org}): open receivable lines",
+          "collectTotal": "Total open receivable: {amount}",
+          "collectNoLines": "This payee has no open receivable lines.",
+          "collectLine": "Receivable line",
+          "collectLineOption": "Order {orderNo} · {amount} still owed",
           "requestReturn": "Request a return to the sender",
           "requestReturnIntro": "{amount} will go back to the sender (default account: {iban}).",
           "targetIban": "Target IBAN",
@@ -5460,7 +5465,8 @@
           "approveReturn": "Return approved; the EFT can be made.",
           "rejectReturn": "Return request rejected; the transfer is unmatched again.",
           "markReturned": "Return recorded."
-        }
+        },
+        "receipt": "Download receipt"
       },
       "receivables": {
         "title": "Receivable collections",
@@ -5738,7 +5744,7 @@
       },
       "orgs": {
         "title": "Organisation finance",
-        "intro": "A club's or university's payees and payout balance, a company's rights. Open the organisation by its ID; the ID appears in the bank account queue, in payouts and on the organisation page.",
+        "intro": "Payees of every organisation (club and university) and their payout balances, and companies' entitlements. Find a payee in the list or by its title; open a company by its ID (shown on orders and the organisation page).",
         "bankAccountsLink": "Bank account queue",
         "payoutsLink": "Payouts",
         "orgsLink": "Organisation list",
@@ -5753,6 +5759,20 @@
         "lookup": {
           "orgId": "Organisation ID",
           "submit": "Open"
+        },
+        "allPayeesTitle": "Payees",
+        "payeeStatusFilter": "By payee status",
+        "allStatuses": "All statuses"
+      },
+      "payees": {
+        "empty": "No payees match this selection.",
+        "org": "{name} ({kind})",
+        "search": {
+          "title": "Search payees",
+          "q": "Title or tax number",
+          "qHint": "Part of the legal party's title (at least 2 characters) or the full 10-digit tax number. The search stays on this page only.",
+          "submit": "Search",
+          "results": "Payee search results"
         }
       },
       "payee": {
@@ -5791,7 +5811,12 @@
           "protocolRef": "University protocol",
           "partyHint": "The ID on the legal party page (UUID).",
           "submit": "Add"
-        }
+        },
+        "openReceivablesTitle": "Open receivable lines",
+        "openReceivablesTotal": "Total open receivable: {amount}",
+        "noOpenReceivables": "No open receivable lines.",
+        "receivableOrder": "Order {orderNo}",
+        "receivablePayout": "Payout that paid it"
       },
       "entitlements": {
         "revoke": "Revoke the right",
