@@ -1,0 +1,251 @@
+'use client';
+
+import { useTranslations } from 'next-intl';
+import { useMemo, useState } from 'react';
+import { z } from 'zod';
+
+import { TextField } from '@/components/forms/fields';
+import { trIbanSchema } from '@/features/payees/iban';
+import {
+  EMPTY_REAUTH,
+  ReauthField,
+  type ReauthKind,
+  reauthSchema,
+  useReauthLabels,
+} from '@/features/security/reauth';
+import { useRouter } from '@/i18n/navigation';
+import {
+  adminApproveCollectionAccount,
+  adminCreateCollectionAccount,
+  adminMakeDefaultCollectionAccount,
+  adminRetireCollectionAccount,
+} from '@/lib/api/generated/endpoints/payments/payments';
+import {
+  AdminApproveCollectionAccountBody,
+  AdminCreateCollectionAccountBody,
+  AdminMakeDefaultCollectionAccountBody,
+  AdminRetireCollectionAccountBody,
+} from '@/lib/api/generated/zod/payments/payments.zod';
+import { okData } from '@/lib/api/http';
+import { filled } from '@/lib/forms/schema';
+
+import { DateTime } from '../../../components/date-time';
+import { useEnumLabel } from '../../../components/use-enum-label';
+import { canHint } from '../../../roles';
+import { Eye, Field, WaitingNote } from '../../components/eyes';
+import { StepAction, StepForm } from '../../components/step-action';
+import { type CollectionAccountStep, collectionAccountSteps } from '../../four-eyes';
+import type { CollectionAccountView } from '../../view';
+
+/**
+ * Koro'nun tahsilat hesapları (`adminListCollectionAccounts`; 03 §5.16 `payments.collection_account.*`, §6.1; BE-041;
+ * WEB-017). Varsayılan etkin hesap her yeni ödeme talimatının IBAN'ıdır: **para hedefini değiştirir**. Bu yüzden yeni
+ * hesap fin A'nın yeniden doğrulamalı isteğiyle `pending_approval` açılır, oluşturandan **farklı** bir yönetici
+ * yeniden doğrulamayla onaylar ya da reddeder (onay varsayılan yapmaz); varsayılan yapma ve emekliye ayırma da R ister
+ * ve geri alınamaz (açık onay kutusu). Go bu uçta tam IBAN döndürür; görünüm modeli yalnız maskeli değeri taşır.
+ */
+const C = AdminCreateCollectionAccountBody.shape;
+const DECIDE = AdminApproveCollectionAccountBody.shape;
+const DEFAULT = AdminMakeDefaultCollectionAccountBody.shape;
+const RETIRE = AdminRetireCollectionAccountBody.shape;
+
+export function CollectionAccountList({
+  accounts,
+  me,
+  roles,
+  reauth,
+}: {
+  accounts: readonly CollectionAccountView[];
+  me: string;
+  roles: readonly string[];
+  reauth: ReauthKind;
+}) {
+  const t = useTranslations('admin.finance.collectionAccounts');
+  const label = useEnumLabel();
+  const router = useRouter();
+  const [notice, setNotice] = useState<string>();
+  const canManage = canHint(roles, 'collectionAccountManage');
+  return (
+    <>
+      <p role="status">{notice}</p>
+      {accounts.length === 0 ? <p>{t('empty')}</p> : null}
+      <ul>
+        {accounts.map((a) => {
+          const hint = collectionAccountSteps(a, me);
+          return (
+            <li key={a.account_id}>
+              <article aria-labelledby={`collection-${a.account_id}`}>
+                <h2 id={`collection-${a.account_id}`}>
+                  {a.label} · {a.iban_masked}
+                  {a.is_default ? ` · ${t('default')}` : null}
+                </h2>
+                <dl>
+                  <dt>{t('fields.status')}</dt>
+                  <dd>{label('admin.finance.collectionAccounts.statuses', a.status)}</dd>
+                  <dt>{t('fields.holder')}</dt>
+                  <dd>
+                    {a.holder_name} · {a.bank_name}
+                  </dd>
+                  <Eye label={t('fields.created')} by={a.created_by} at={a.created_at} me={me} />
+                  <Eye label={t('fields.decided')} by={a.approved_by} at={a.approved_at} me={me} />
+                  <Field
+                    label={t('fields.retired')}
+                    value={a.retired_at ? <DateTime iso={a.retired_at} /> : undefined}
+                  />
+                </dl>
+                {canManage ? <WaitingNote waiting={hint.waiting} /> : null}
+                {canManage
+                  ? hint.steps.map((step) => (
+                      <CollectionStepAction
+                        key={step}
+                        step={step}
+                        account={a}
+                        reauth={reauth}
+                        onDone={() => {
+                          setNotice(t(`results.${step}`));
+                          router.refresh();
+                        }}
+                      />
+                    ))
+                  : null}
+              </article>
+            </li>
+          );
+        })}
+      </ul>
+    </>
+  );
+}
+
+function CollectionStepAction({
+  step,
+  account: a,
+  reauth,
+  onDone,
+}: {
+  step: CollectionAccountStep;
+  account: CollectionAccountView;
+  reauth: ReauthKind;
+  onDone: () => void;
+}) {
+  const t = useTranslations('admin.finance.collectionAccounts.steps');
+  const tc = useTranslations('admin.finance.common');
+  const reauthLabels = useReauthLabels(reauth);
+  const id = `collection-${a.account_id}-${step}`;
+  const target = { label: a.label, iban: a.iban_masked, holder: a.holder_name };
+  const irreversible = step !== 'reject';
+  const contract =
+    step === 'makeDefault' ? DEFAULT.reauth : step === 'retire' ? RETIRE.reauth : DECIDE.reauth;
+  return (
+    <StepAction
+      id={id}
+      label={t(step)}
+      intro={t(`${step}Intro`, target)}
+      warning={irreversible ? { text: t(`${step}Warning`), ack: tc('ack') } : undefined}
+      schema={z.object({ reauth: reauthSchema(contract, reauth) })}
+      defaults={{ reauth: EMPTY_REAUTH }}
+      labels={reauthLabels}
+      run={async ({ reauth: proof }, keyFor) => {
+        if (step === 'makeDefault') {
+          const body = { reauth: proof };
+          return okData(
+            await adminMakeDefaultCollectionAccount(a.account_id, body, { headers: keyFor(body) }),
+          );
+        }
+        if (step === 'retire') {
+          const body = { reauth: proof };
+          return okData(
+            await adminRetireCollectionAccount(a.account_id, body, { headers: keyFor(body) }),
+          );
+        }
+        const body = {
+          decision: step === 'approve' ? ('approved' as const) : ('rejected' as const),
+          reauth: proof,
+        };
+        return okData(
+          await adminApproveCollectionAccount(a.account_id, body, { headers: keyFor(body) }),
+        );
+      }}
+      onDone={onDone}
+    >
+      <ReauthField kind={reauth} />
+    </StepAction>
+  );
+}
+
+/**
+ * Yeni tahsilat hesabı (yalnız fin · R). Hesap Koro'nun kendi hukuki tarafına aittir (`kind=platform`; sayfa bulur).
+ * IBAN biçim + mod-97 ön denetimi, otomatik doldurma kapalı; tam değer yalnız girdide ve isteğin gövdesinde,
+ * `Idempotency-Key` yok (aynı IBAN'ı Go 409 `payments.iban_in_use` ile reddeder). Başarıda form boşaltılır.
+ */
+const createSchema = (reauth: ReauthKind) =>
+  z.object({
+    label: filled(C.label),
+    holder_name: C.holder_name,
+    bank_name: C.bank_name,
+    iban: trIbanSchema(C.iban),
+    reauth: reauthSchema(C.reauth, reauth),
+  });
+
+export function CreateCollectionAccountForm({
+  platformPartyId,
+  reauth,
+}: {
+  platformPartyId?: string;
+  reauth: ReauthKind;
+}) {
+  const t = useTranslations('admin.finance.collectionAccounts.create');
+  const router = useRouter();
+  const reauthLabels = useReauthLabels(reauth);
+  const [generation, setGeneration] = useState(0);
+  const [created, setCreated] = useState<string>();
+  const schema = useMemo(() => createSchema(reauth), [reauth]);
+  return (
+    <section aria-labelledby="collection-create-title">
+      <h2 id="collection-create-title">{t('title')}</h2>
+      <p>{t('intro')}</p>
+      <p role="status">{created}</p>
+      {platformPartyId ? (
+        <StepForm
+          key={generation}
+          id="collection-create"
+          submitLabel={t('submit')}
+          schema={schema}
+          defaults={{ label: '', holder_name: '', bank_name: '', iban: '', reauth: EMPTY_REAUTH }}
+          labels={{
+            label: t('label'),
+            holder_name: t('holder'),
+            bank_name: t('bank'),
+            iban: t('iban'),
+            ...reauthLabels,
+          }}
+          run={async (values) =>
+            okData(
+              await adminCreateCollectionAccount({ ...values, legal_party_id: platformPartyId }),
+            )
+          }
+          onDone={() => {
+            setCreated(t('created'));
+            setGeneration((g) => g + 1);
+            router.refresh();
+          }}
+        >
+          <TextField name="label" hint={t('labelHint')} required />
+          <TextField name="holder_name" required />
+          <TextField name="bank_name" required />
+          <TextField
+            name="iban"
+            autoComplete="off"
+            spellCheck={false}
+            autoCapitalize="off"
+            hint={t('ibanHint')}
+            required
+          />
+          <ReauthField kind={reauth} />
+        </StepForm>
+      ) : (
+        <p>{t('noPlatformParty')}</p>
+      )}
+    </section>
+  );
+}

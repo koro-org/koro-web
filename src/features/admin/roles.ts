@@ -77,6 +77,37 @@ export const ADMIN_ACTIONS = {
   talentAudit: ['talent_auditor'],
   integrations: ['platform_admin', 'finance_admin'],
   emailSuppressions: ['support', 'platform_admin'],
+  // Finans (WEB-017; 03 §5.11 entitlements, §5.13 parties, §5.15 orders, §5.16 payments, §5.17 ledger, §5.18 billing).
+  // Para çıkaran/hedefini değiştiren adımlar dört göz (§6.1): başlatanın onay düğmesi `features/admin/finance/four-eyes.ts`.
+  transferList: ['platform_admin', 'finance_admin'],
+  // Elle giriş/CSV, eşleştirme (k27), yok sayma, göndericiye iade (k28) ve Model C doğrudan ödeme teyidi yalnız fin.
+  transferManage: ['finance_admin'],
+  paymentList: ['platform_admin', 'finance_admin'],
+  refundList: ['platform_admin', 'finance_admin'],
+  refundCreate: ['platform_admin', 'finance_admin'],
+  // Onay, ret, EFT kaydı, tamamlanmadan iptal/başarısız: yalnız fin.
+  refundManage: ['finance_admin'],
+  receivableList: ['platform_admin', 'finance_admin'],
+  receivableManage: ['finance_admin'],
+  payoutList: ['platform_admin', 'finance_admin'],
+  // Ödenebilir kalemler, hakediş oluşturma, onay, EFT kaydı, başarısız, iptal: yalnız fin.
+  payoutManage: ['finance_admin'],
+  bankAccountList: ['platform_admin', 'finance_admin'],
+  bankAccountReview: ['platform_admin', 'finance_admin'],
+  payeeManage: ['platform_admin', 'finance_admin'],
+  legalPartyManage: ['platform_admin', 'finance_admin'],
+  // 06 H-60 sahiplik düzeltmesi yalnız pad (BE-037).
+  legalPartyOwnership: ['platform_admin'],
+  collectionAccountList: ['platform_admin', 'finance_admin'],
+  collectionAccountCreate: ['finance_admin'],
+  collectionAccountManage: ['platform_admin', 'finance_admin'],
+  orderList: ['support', 'platform_admin', 'finance_admin'],
+  orderDispute: ['platform_admin', 'finance_admin'],
+  invoiceList: ['platform_admin', 'finance_admin'],
+  // Doğrulama (yükleyen ≠ doğrulayan), iptal, Koro'nun belgesini yükleme: yalnız fin.
+  invoiceManage: ['finance_admin'],
+  ledgerList: ['platform_admin', 'finance_admin'],
+  entitlementManage: ['platform_admin', 'finance_admin'],
 } as const satisfies Record<string, readonly PlatformRole[]>;
 
 export type AdminAction = keyof typeof ADMIN_ACTIONS;

@@ -97,6 +97,11 @@ export default async function Page({ params }: AdminRouteParams<{ kurulus: strin
               <Link href={panel.invitations}>{t('panelInvitations')}</Link>
             </li>
           ) : null}
+          {panel ? (
+            <li>
+              <Link href={ADMIN_PATHS.finance.org(org.org_id)}>{t('finance')}</Link>
+            </li>
+          ) : null}
           {publicPath && org.status === 'active' ? (
             <li>
               <Link href={publicPath}>{t('publicPage')}</Link>

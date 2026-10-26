@@ -294,6 +294,37 @@ const adminBreaches = `${adminKvkk}/ihlaller`;
 // Talent denetçisi (WEB-018): öznenin kimliği hiçbir yola ya da sorguya girmez (bileşen belleğinde).
 const adminTalent = `${ADMIN_PATH}/talent`;
 
+/**
+ * Finans (WEB-017): para hareketleri, hesaplar ve taraflar, kayıtlar. Yol yalnız kimlik (UUID) ve Go enum'u taşır;
+ * tutar, IBAN, gönderici adı, havale açıklaması, sipariş referansı araması yola ya da sorguya girmez.
+ */
+const adminFinance = `${ADMIN_PATH}/finans`;
+const financeOrgs = `${adminFinance}/kuruluslar`;
+
+export const ADMIN_FINANCE_PATHS = {
+  transfers: `${adminFinance}/gelen-havaleler`,
+  transfer: (transferId: string) => `${adminFinance}/gelen-havaleler/${transferId}`,
+  payments: `${adminFinance}/odemeler`,
+  payment: (paymentId: string) => `${adminFinance}/odemeler/${paymentId}`,
+  refunds: `${adminFinance}/iadeler`,
+  receivables: `${adminFinance}/alacak-tahsilatlari`,
+  payouts: `${adminFinance}/hakedisler`,
+  payout: (payoutId: string) => `${adminFinance}/hakedisler/${payoutId}`,
+  payables: `${adminFinance}/odenebilir-kalemler`,
+  bankAccounts: `${adminFinance}/banka-hesaplari`,
+  collectionAccounts: `${adminFinance}/tahsilat-hesaplari`,
+  orgs: financeOrgs,
+  org: (orgId: string) => `${financeOrgs}/${orgId}`,
+  payee: (orgId: string, payeeId: string) => `${financeOrgs}/${orgId}/alacaklilar/${payeeId}`,
+  legalParties: `${adminFinance}/yasal-taraflar`,
+  newLegalParty: `${adminFinance}/yasal-taraflar/yeni`,
+  legalParty: (partyId: string) => `${adminFinance}/yasal-taraflar/${partyId}`,
+  orders: `${adminFinance}/siparisler`,
+  order: (orderId: string) => `${adminFinance}/siparisler/${orderId}`,
+  invoices: `${adminFinance}/faturalar`,
+  ledger: `${adminFinance}/defter`,
+} as const;
+
 export const ADMIN_PATHS = {
   home: ADMIN_PATH,
   users: adminUsers,
@@ -333,4 +364,5 @@ export const ADMIN_PATHS = {
   audit: `${ADMIN_PATH}/denetim`,
   integrations: `${ADMIN_PATH}/entegrasyonlar`,
   emailSuppressions: `${ADMIN_PATH}/eposta-bastirma`,
+  finance: ADMIN_FINANCE_PATHS,
 } as const;

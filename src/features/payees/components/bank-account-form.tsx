@@ -17,13 +17,16 @@ import {
   useReauthLabels,
 } from '@/features/security/reauth';
 import { useRouter } from '@/i18n/navigation';
-import { submitPayeeBankAccount } from '@/lib/api/generated/endpoints/parties/parties';
+import {
+  adminSubmitBankAccount,
+  submitPayeeBankAccount,
+} from '@/lib/api/generated/endpoints/parties/parties';
 import { SubmitPayeeBankAccountBody } from '@/lib/api/generated/zod/parties/parties.zod';
 import { okData } from '@/lib/api/http';
 import { blankAsUndefined, filled } from '@/lib/forms/schema';
 import { useApiForm } from '@/lib/forms/use-api-form';
 
-import { compactIban, isValidTrIban } from '../iban';
+import { trIbanSchema } from '../iban';
 
 /**
  * Alacaklının banka hesabı başvurusu (`submitPayeeBankAccount`; WEB-012; 03 §5.13 `parties.bank_account.submit` S·R,
@@ -37,19 +40,13 @@ import { compactIban, isValidTrIban } from '../iban';
  *   yok (anahtar tutucusu gövdenin kopyasını saklardı; çift başvuruyu Go 409 `parties.bank_account_pending` ile
  *   zaten reddeder), tarayıcı otomatik doldurma kapalı, başarıdan sonra form boşaltılır;
  * - sonuç ve liste yalnız Go'nun maskeli değerini gösterir.
+ *
+ * Finans yönetimi (WEB-017, `surface="admin"`) aynı formu `adminSubmitBankAccount` ile kullanır: başvuran yönetici
+ * 1. gözdür, hesap `pending_approval` başlar ve **farklı** bir yönetici onaylar; kanıt yine alacaklının org'u adına.
  */
 const B = SubmitPayeeBankAccountBody.shape;
 
-export const IBAN_INVALID_KEY = 'payees.form.ibanInvalid';
-
-const ibanSchema = B.iban.transform((raw, ctx): string => {
-  const iban = compactIban(raw);
-  if (!isValidTrIban(iban)) {
-    ctx.addIssue({ code: 'custom', message: IBAN_INVALID_KEY });
-    return z.NEVER;
-  }
-  return iban;
-});
+const ibanSchema = trIbanSchema(B.iban);
 
 const EMPTY = { holder_name: '', bank_name: '', iban: '', reauth: EMPTY_REAUTH };
 
@@ -58,12 +55,14 @@ export function BankAccountForm({
   payeeId,
   reauth,
   pending,
+  surface = 'org',
 }: {
   orgId: string;
   payeeId: string;
   reauth: ReauthKind;
   /** Bekleyen başvuru var (ipucu: Go yenisini 409 ile reddeder). */
   pending: boolean;
+  surface?: 'org' | 'admin';
 }) {
   const t = useTranslations('payees.form');
   const router = useRouter();
@@ -86,7 +85,9 @@ export function BankAccountForm({
   if (submitted) {
     return (
       <ResultPanel title={t('submittedTitle')}>
-        <p>{t('submittedBody', { iban: submitted })}</p>
+        <p>
+          {t(surface === 'admin' ? 'adminSubmittedBody' : 'submittedBody', { iban: submitted })}
+        </p>
       </ResultPanel>
     );
   }
@@ -94,7 +95,7 @@ export function BankAccountForm({
   return (
     <section aria-labelledby="bank-account-form-title">
       <h2 id="bank-account-form-title">{t('title')}</h2>
-      <p>{t('intro')}</p>
+      <p>{t(surface === 'admin' ? 'adminIntro' : 'intro')}</p>
       <ApiForm
         id="bank-account"
         form={form}
@@ -110,16 +111,18 @@ export function BankAccountForm({
             uploadAndAttach(
               values.evidence,
               'bank_account_evidence',
-              async (fileId) =>
-                okData(
-                  await submitPayeeBankAccount(orgId, payeeId, {
-                    holder_name: values.holder_name,
-                    ...(values.bank_name ? { bank_name: values.bank_name } : {}),
-                    iban: values.iban,
-                    evidence_file_id: fileId,
-                    reauth: values.reauth,
-                  }),
-                ),
+              async (fileId) => {
+                const body = {
+                  holder_name: values.holder_name,
+                  ...(values.bank_name ? { bank_name: values.bank_name } : {}),
+                  iban: values.iban,
+                  evidence_file_id: fileId,
+                  reauth: values.reauth,
+                };
+                return surface === 'admin'
+                  ? okData(await adminSubmitBankAccount(payeeId, body))
+                  : okData(await submitPayeeBankAccount(orgId, payeeId, body));
+              },
               { orgId },
             ),
           )

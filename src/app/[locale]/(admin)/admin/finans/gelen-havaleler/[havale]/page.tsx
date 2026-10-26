@@ -1,0 +1,148 @@
+import { getTranslations } from 'next-intl/server';
+import { notFound } from 'next/navigation';
+
+import { DateTime } from '@/features/admin/components/date-time';
+import { Eye, Field } from '@/features/admin/finance/components/eyes';
+import { confidenceKey } from '@/features/admin/finance/model';
+import { getEnumLabel } from '@/features/admin/finance/server/labels';
+import { TransferSteps } from '@/features/admin/finance/transfers/components/transfer-steps';
+import { toTransferDetailView } from '@/features/admin/finance/view';
+import { adminTitle } from '@/features/admin/metadata';
+import { type AdminRouteParams, openAdminPage } from '@/features/admin/server/context';
+import { guardAdminPage } from '@/features/admin/server/guard';
+import { fetchMine } from '@/features/me/server/fetch';
+import { Link } from '@/i18n/navigation';
+import {
+  type adminGetIncomingTransferResponse,
+  getAdminGetIncomingTransferUrl,
+} from '@/lib/api/generated/endpoints/payments/payments';
+import { isUuid } from '@/lib/ids';
+import { formatMoney } from '@/lib/money';
+import { ADMIN_PATHS } from '@/lib/routes';
+
+export const generateMetadata = adminTitle('transfer');
+
+const F = ADMIN_PATHS.finance;
+
+/**
+ * Gelen havale (WEB-017; `adminGetIncomingTransfer`): Go'nun tutarı, banka bilgileri (gönderici ve iade hedefi IBAN'ı
+ * sunucuda maskelenir), eşleştirme önerileri ve uyumu (`match_confidence`: yalnız gösterim, seçim/sıralama yok),
+ * dört göz adımlarını atanlar ve finans yöneticisinin adımları.
+ */
+export default async function Page({ params }: AdminRouteParams<{ havale: string }>) {
+  const ctx = await openAdminPage(params);
+  const { havale } = await params;
+  if (!isUuid(havale)) notFound();
+  return guardAdminPage(async () => {
+    const [t, tStatus, tEntry, label, dto] = await Promise.all([
+      getTranslations('admin.finance.transfers'),
+      getTranslations('admin.finance.transfers.statuses'),
+      getTranslations('admin.finance.transfers.entryMethods'),
+      getEnumLabel(),
+      fetchMine<adminGetIncomingTransferResponse>(getAdminGetIncomingTransferUrl(havale)),
+    ]);
+    const tr = toTransferDetailView(dto);
+    const money = (amount: number) => formatMoney(amount, tr.currency);
+    return (
+      <main id="main">
+        <p>
+          <Link href={F.transfers}>{t('back')}</Link>
+        </p>
+        <h1>{t('detailTitle', { amount: money(tr.amount) })}</h1>
+        <p>{t(`explain.${tr.status}`)}</p>
+        <dl>
+          <dt>{t('fields.status')}</dt>
+          <dd>{tStatus(tr.status)}</dd>
+          <dt>{t('fields.valueDate')}</dt>
+          <dd>
+            <DateTime iso={tr.value_date} date />
+          </dd>
+          <dt>{t('fields.description')}</dt>
+          <dd>{tr.description}</dd>
+          <dt>{t('fields.bankReference')}</dt>
+          <dd>{tr.bank_reference}</dd>
+          <Field label={t('fields.reference')} value={tr.extracted_order_no} />
+          <Field label={t('fields.senderName')} value={tr.sender_name} />
+          <Field label={t('fields.senderIban')} value={tr.sender_iban_masked} />
+          <dt>{t('fields.entry')}</dt>
+          <dd>{tEntry(tr.entry_method)}</dd>
+          <Eye
+            label={t('fields.enteredBy')}
+            by={tr.entered_by}
+            at={tr.created_at}
+            me={ctx.userId}
+          />
+          <Eye
+            label={t('fields.matchedBy')}
+            by={tr.matched_by}
+            at={tr.matched_at}
+            me={ctx.userId}
+          />
+          <Field
+            label={t('fields.matchedOrder')}
+            value={
+              tr.matched_order_id ? (
+                <Link href={F.order(tr.matched_order_id)}>{t('fields.orderLink')}</Link>
+              ) : undefined
+            }
+          />
+          <Field label={t('fields.ignoreReason')} value={tr.ignore_reason} />
+        </dl>
+        {tr.return ? (
+          <section aria-labelledby="transfer-return-title">
+            <h2 id="transfer-return-title">{t('returnTitle')}</h2>
+            <dl>
+              <Field label={t('fields.returnReason')} value={tr.return.reason} />
+              <Field label={t('fields.targetIban')} value={tr.return.target_iban_masked} />
+              <Eye
+                label={t('fields.returnRequested')}
+                by={tr.return.requested_by}
+                at={tr.return.requested_at}
+                me={ctx.userId}
+              />
+              <Eye
+                label={t('fields.returnApproved')}
+                by={tr.return.approved_by}
+                at={tr.return.approved_at}
+                me={ctx.userId}
+              />
+              <Field
+                label={t('fields.returnedAt')}
+                value={tr.return.returned_at ? <DateTime iso={tr.return.returned_at} /> : undefined}
+              />
+              <Field label={t('fields.returnBankReference')} value={tr.return.bank_reference} />
+            </dl>
+          </section>
+        ) : null}
+        {tr.status === 'unmatched' ? (
+          <section aria-labelledby="transfer-suggestions-title">
+            <h2 id="transfer-suggestions-title">{t('suggestions.title')}</h2>
+            <p>{t('suggestions.intro')}</p>
+            {tr.suggestions.length === 0 ? <p>{t('suggestions.empty')}</p> : null}
+            <ul>
+              {tr.suggestions.map((s) => {
+                const key = confidenceKey(s.match_confidence);
+                return (
+                  <li key={s.order_id}>
+                    <Link href={F.order(s.order_id)}>
+                      {t('suggestions.order', { orderNo: s.order_no })}
+                    </Link>
+                    {' · '}
+                    {label('purchases.orderStatuses', s.order_status)}
+                    {' · '}
+                    {t('suggestions.due', { amount: money(s.amount_due_amount) })}
+                    {' · '}
+                    {key === 'unknown'
+                      ? t('suggestions.confidenceRaw', { value: String(s.match_confidence) })
+                      : t(`suggestions.confidence.${key}`)}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ) : null}
+        <TransferSteps transfer={tr} me={ctx.userId} roles={ctx.roles} reauth={ctx.reauth} />
+      </main>
+    );
+  });
+}
