@@ -7,11 +7,13 @@ import type { Locale } from '@/i18n/routing';
 import {
   getListDepartmentsUrl,
   getListSkillsUrl,
+  getListUniversitiesUrl,
 } from '@/lib/api/generated/endpoints/directory/directory';
-import type { DepartmentList, SkillList } from '@/lib/api/generated/model';
+import type { DepartmentList, SkillList, UniversityList } from '@/lib/api/generated/model';
 import {
   listDepartmentsQueryLimitMax,
   listSkillsQueryLimitMax,
+  listUniversitiesQueryLimitMax,
 } from '@/lib/api/generated/zod/directory/directory.zod';
 import { publicFetch } from '@/lib/api/server';
 
@@ -72,4 +74,19 @@ export async function loadDepartments(
     name: d.name,
     degreeLevel: d.degree_level,
   }));
+}
+
+export type UniversityOption = { universityId: string; name: string };
+
+/** Üniversite kataloğu (public dizin; WEB-013 şirket keşif süzgeci). Ada göre sıralı. */
+export async function loadUniversityCatalog(locale: Locale): Promise<UniversityOption[]> {
+  'use cache';
+  cacheLife('hours');
+  const items = await allPages<UniversityList['items'][number]>(
+    (cursor) => getListUniversitiesUrl({ limit: listUniversitiesQueryLimitMax, cursor }),
+    locale,
+  );
+  return items
+    .map((u) => ({ universityId: u.university_id, name: u.name }))
+    .sort((a, b) => a.name.localeCompare(b.name, 'tr'));
 }

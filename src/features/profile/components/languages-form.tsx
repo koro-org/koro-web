@@ -23,7 +23,7 @@ import { useApiForm } from '@/lib/forms/use-api-form';
  */
 const LEVELS = PutMyLanguagesBody.shape.items.element.shape.level.options;
 // prettier-ignore
-const COMMON_LANGUAGES = [
+export const COMMON_LANGUAGES = [
   'tr', 'en', 'de', 'fr', 'es', 'it', 'pt', 'nl', 'ru', 'ar',
   'fa', 'ku', 'az', 'el', 'bg', 'pl', 'sv', 'zh', 'ja', 'ko',
 ] as const;

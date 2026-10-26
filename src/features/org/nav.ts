@@ -15,7 +15,8 @@ export type OrgNavKey =
   | 'audit'
   | ClubCommunicationNavKey
   | SellerNavKey
-  | UniversityNavKey;
+  | UniversityNavKey
+  | CompanyNavKey;
 
 /** Kulübün iletişim öğeleri (WEB-011). */
 type ClubCommunicationNavKey = 'posts' | 'dispatches' | 'segments';
@@ -25,6 +26,9 @@ type SellerNavKey = 'offerings' | 'sales' | 'payments' | 'invoices' | 'legalPart
 
 /** Üniversite paneline özgü öğeler (WEB-014). */
 type UniversityNavKey = 'offeringApprovals' | 'clubClaims' | 'clubs';
+
+/** Şirket paneline özgü öğeler (WEB-013); teklif, fatura, yasal bilgiler ticaret öğeleriyle ortak. */
+type CompanyNavKey = 'orders' | 'entitlements' | 'discovery' | 'students' | 'contactRequests';
 
 const HREF: Record<OrgNavKey, (paths: OrgPanelPaths) => string> = {
   overview: (p) => p.home,
@@ -44,6 +48,11 @@ const HREF: Record<OrgNavKey, (paths: OrgPanelPaths) => string> = {
   payments: (p) => p.payments,
   invoices: (p) => p.invoices,
   legalParties: (p) => p.legalParties,
+  orders: (p) => p.company.orders,
+  entitlements: (p) => p.company.entitlements,
+  discovery: (p) => p.company.discovery,
+  students: (p) => p.company.students,
+  contactRequests: (p) => p.company.contactRequests,
 };
 
 /** Satıcı org'un ticaret menüsü (WEB-012; 03 §5.13–5.18 `cla`/`uni` S hücreleri; üniversite paneli de kullanır). */
@@ -78,6 +87,22 @@ const ORG_NAV: Partial<Record<PanelKind, readonly OrgNavKey[]>> = {
     'clubs',
     'audit',
   ],
+  // Alıcı şirket (WEB-013): katalog (`offerings` = satıştaki teklifler), siparişler, haklar, faturalar, fatura bilgileri.
+  company: [
+    'overview',
+    'profile',
+    'members',
+    'invitations',
+    'offerings',
+    'orders',
+    'entitlements',
+    'invoices',
+    'legalParties',
+    'discovery',
+    'students',
+    'contactRequests',
+    'audit',
+  ],
 };
 
 /**
@@ -86,6 +111,8 @@ const ORG_NAV: Partial<Record<PanelKind, readonly OrgNavKey[]>> = {
  */
 const HIDDEN_FOR_ROLE: Partial<Record<string, readonly OrgNavKey[]>> = {
   career_staff: ['profile', 'members', 'offeringApprovals', 'clubClaims', 'audit'],
+  // Şirkette işe alım (cmm) denetim kaydını göremez (03 §5.21: yalnız şirket yöneticisi/sahibi; WEB-013).
+  recruiter: ['audit'],
 };
 
 export function orgNavItems(

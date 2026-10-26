@@ -82,8 +82,7 @@ describe('rol ipuçları (yetki kararı değil)', () => {
       'audit',
     ]);
     expect(orgNavItems('club', 'member', paths)).toEqual([{ key: 'overview', href: paths.home }]);
-    // Listesi henüz olmayan tür (şirket paneli sonraki ticket): yalnız genel bakış.
-    expect(orgNavItems('company', 'company_admin', orgPanelPaths('company', ORG))).toHaveLength(1);
+    // Şirket gezinmesi (WEB-013) `features/company/company.test.ts`'te.
   });
 
   it('tehlikeli bölge: devir yalnız şirkette; kulüpte kapatma yalnız platform yöneticisine', () => {
