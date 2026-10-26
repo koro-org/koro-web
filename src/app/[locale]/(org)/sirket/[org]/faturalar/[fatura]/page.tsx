@@ -1,0 +1,48 @@
+import { getTranslations } from 'next-intl/server';
+import { notFound } from 'next/navigation';
+
+import { InvoicePdfDownload } from '@/features/invoices/components/invoice-actions';
+import { InvoiceDetails } from '@/features/invoices/components/invoice-details';
+import { invoiceBelongsTo } from '@/features/invoices/model';
+import { fetchMine } from '@/features/me/server/fetch';
+import { orgTitle } from '@/features/org/metadata';
+import { openOrgPage, type OrgRouteParams } from '@/features/org/server/context';
+import { guardOrgPage } from '@/features/org/server/guard';
+import { Link } from '@/i18n/navigation';
+import {
+  getGetInvoiceUrl,
+  type getInvoiceResponse,
+} from '@/lib/api/generated/endpoints/billing/billing';
+import { isUuid } from '@/lib/ids';
+
+export const generateMetadata = orgTitle('invoice');
+
+/**
+ * Fatura ayrıntısı (WEB-013; `getInvoice`, WEB-012'nin ortak bileşenleri): alıcı şirket yalnız okur ve PDF'i indirir
+ * (belge yüklemesi satıcının; k29). Başka org'un faturası bu panelde 404 (adres tutarlılığı; yetki Go'da).
+ */
+export default async function Page({ params }: OrgRouteParams<{ fatura: string }>) {
+  const ctx = await openOrgPage(params, 'company');
+  const { fatura } = await params;
+  if (!isUuid(fatura)) notFound();
+  return guardOrgPage(async () => {
+    const [t, tCompany, invoice] = await Promise.all([
+      getTranslations('invoices'),
+      getTranslations('purchases.invoices'),
+      fetchMine<getInvoiceResponse>(getGetInvoiceUrl(fatura), { missing: [404] }),
+    ]);
+    if (!invoice || !invoiceBelongsTo(invoice, ctx.orgId)) notFound();
+    return (
+      <main id="main">
+        <p>
+          <Link href={ctx.paths.invoices}>{tCompany('back')}</Link>
+        </p>
+        <h1>{t(`kinds.${invoice.kind}`)}</h1>
+        <InvoiceDetails invoice={invoice} />
+        {invoice.has_pdf && invoice.status === 'issued' ? (
+          <InvoicePdfDownload invoiceId={invoice.invoice_id} />
+        ) : null}
+      </main>
+    );
+  });
+}

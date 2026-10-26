@@ -4,6 +4,252 @@
     "comingSoon": "Bu sayfa tasarım tamamlanınca burada olacak.",
     "skipToContent": "İçeriğe geç"
   },
+  "company": {
+    "titles": {
+      "picker": "Şirket paneli",
+      "orders": "Siparişler",
+      "order": "Sipariş",
+      "payment": "Ödeme talimatı",
+      "entitlements": "Haklar",
+      "entitlement": "Hak",
+      "usages": "Hak kullanımı",
+      "discovery": "Keşif",
+      "discoveryProfile": "Aday profili",
+      "students": "Erişim izni veren öğrenciler",
+      "student": "Öğrenci profili",
+      "contactRequests": "İletişim talepleri",
+      "contactRequest": "İletişim talebi"
+    },
+    "overview": {
+      "title": "{name} şirket paneli",
+      "verification": "Doğrulama",
+      "verified": "Doğrulanmış şirket",
+      "notVerified": "Henüz doğrulanmadı",
+      "sector": "Sektör",
+      "size": "Çalışan sayısı",
+      "hqCity": "Merkez",
+      "links": {
+        "offerings": "Teklif kataloğuna göz at",
+        "orders": "Siparişleri gör",
+        "discovery": "Öğrenci keşfi",
+        "contactRequests": "İletişim talepleri",
+        "profile": "Şirket profilini düzenle"
+      },
+      "publicPage": "Şirketin herkese açık sayfası"
+    },
+    "profile": {
+      "title": "Şirket profili"
+    },
+    "details": {
+      "title": "Şirket bilgileri",
+      "sector": "Sektör kodu",
+      "sectorHint": "Küçük harf ve alt çizgi (ör. yazilim, enerji_uretimi).",
+      "size": "Çalışan sayısı",
+      "chooseSize": "Seç",
+      "hqCity": "Merkez şehri",
+      "emailDomain": "Yeni e-posta alan adı",
+      "emailDomainHint": "Yalnız değiştirmek istiyorsan yaz (ör. ornek.com.tr). Değişince alan adı doğrulaması baştan başlar; boş bırakırsan mevcut alan adı kalır.",
+      "save": "Şirket bilgilerini kaydet"
+    },
+    "danger": {
+      "ownerOnly": "Sahiplik devri ve şirketi kapatma yalnız şirket sahibine açıktır.",
+      "transferWarning": "Sahipliği devretmek geri alınamaz: yeni sahip onaylamadan sahipliği geri alamazsın, iki hesabın oturumları da kapanır.",
+      "transferAck": "Sahipliği devretmenin geri alınamayacağını anladım",
+      "closeWarning": "Şirketi kapatmak geri alınamaz: bütün üyelikler sona erer, sayfa yayından kalkar, erişim izinleri ve keşif sona erer.",
+      "closeAck": "Şirketi kapatmanın geri alınamayacağını anladım"
+    }
+  },
+  "companyStudents": {
+    "list": {
+      "title": "Erişim izni veren öğrenciler",
+      "intro": "İletişim talebini kabul edip şirketine profilini açan öğrenciler. Öğrenci izni istediği zaman geri alabilir.",
+      "search": "Ada göre ara",
+      "searchSubmit": "Ara",
+      "searching": "Aranıyor…",
+      "empty": "Henüz erişim izni veren bir öğrenci yok.",
+      "noMatch": "Bu adla eşleşen öğrenci yok.",
+      "classYear": "{year}. sınıf",
+      "grantedAt": "İzin tarihi: {date}"
+    },
+    "profile": {
+      "back": "Öğrencilere dön",
+      "university": "Üniversite",
+      "department": "Bölüm",
+      "degree": "Derece",
+      "classYear": "Sınıf",
+      "graduation": "Beklenen mezuniyet",
+      "city": "Şehir",
+      "email": "E-posta",
+      "grantedAt": "Erişim izni",
+      "request": "İletişim talebi",
+      "about": "Hakkında",
+      "skills": "Beceriler",
+      "skillLevel": "düzey {level}",
+      "languages": "Diller",
+      "experiences": "Deneyimler",
+      "period": "{start} – {end}",
+      "ongoing": "devam ediyor",
+      "clubs": "Kulüpler",
+      "cv": "Özgeçmiş",
+      "noCv": "Öğrencinin paylaşılmış güncel bir özgeçmişi yok."
+    },
+    "actions": {
+      "downloadCv": "Özgeçmişi indir",
+      "revokeTitle": "Erişimi bırak",
+      "revokeIntro": "Şirketin bu öğrencinin profiline ve özgeçmişine erişimi sona erer. Öğrenci yeniden izin vermedikçe geri açılmaz.",
+      "reason": "Not (isteğe bağlı)",
+      "reasonHint": "Öğrenciye gösterilmez; kayıt içindir.",
+      "confirm": "Erişimin sona ereceğini ve geri alınamayacağını anladım",
+      "revoke": "Erişimi bırak"
+    }
+  },
+  "contactRequests": {
+    "statuses": {
+      "pending": "Yanıt bekliyor",
+      "accepted": "Kabul edildi",
+      "declined": "Reddedildi",
+      "expired": "Süresi doldu",
+      "withdrawn": "Geri çekildi"
+    },
+    "form": {
+      "title": "İletişim talebi gönder",
+      "unitWarning": "Her talep bir iletişim talebi hakkı harcar; talep geri çekilse ya da reddedilse de hak geri verilmez. Öğrenci 14 gün içinde yanıtlar.",
+      "subject": "Konu",
+      "message": "Mesaj",
+      "messageHint": "Yalnız öğrenci görür; bildirimlerde yer almaz. En az 10 karakter.",
+      "submit": "Talebi gönder",
+      "sentTitle": "Talep gönderildi",
+      "sentBody": "Öğrenci kabul ederse profili ve iletişim bilgisi (paylaştıysa) sana açılır.",
+      "sentLink": "Talebi gör"
+    },
+    "list": {
+      "title": "İletişim talepleri",
+      "intro": "Şirketinin öğrencilere gönderdiği talepler. Yeni talep için",
+      "discoveryLink": "keşfe git",
+      "statusFilter": "Duruma göre",
+      "allStatuses": "Tümü",
+      "empty": "Henüz talep yok.",
+      "to": "Aday {code}"
+    },
+    "detail": {
+      "back": "İletişim taleplerine dön",
+      "status": "Durum",
+      "student": "Öğrenci",
+      "studentProfile": "Öğrenci profilini gör",
+      "anonProfile": "Aday {code} (takma adlı profil)",
+      "via": "Kaynak",
+      "vias": {
+        "discovery": "Keşif",
+        "opportunity_post": "Fırsat duyurusu"
+      },
+      "sender": "Gönderen",
+      "byYou": "Sen",
+      "byOther": "Şirketten başka bir kişi",
+      "createdAt": "Gönderildi",
+      "expiresAt": "Son yanıt zamanı",
+      "respondedAt": "Yanıtlandı",
+      "message": "Mesaj",
+      "withdrawNote": "Geri çekersen harcanan hak geri verilmez.",
+      "withdraw": "Talebi geri çek",
+      "withdrawConfirm": "Talep geri çekilsin mi? Harcanan hak geri verilmez."
+    }
+  },
+  "discovery": {
+    "title": "Öğrenci keşfi",
+    "intro": "Keşfedilebilir olmayı seçen öğrencilerin takma adlı profilleri. Ad, iletişim bilgisi ve özgeçmiş görünmez; öğrenci iletişim talebini kabul ederse açılır. Her arama ve profil görüntüleme kayıt altına alınır.",
+    "buyLink": "Keşif erişimi ya da iletişim talebi hakkı al",
+    "back": "Keşfe dön",
+    "profile": {
+      "title": "Aday {code}",
+      "university": "Üniversite",
+      "department": "Bölüm",
+      "degree": "Derece",
+      "classYear": "Sınıf",
+      "graduation": "Beklenen mezuniyet yılı",
+      "completeness": "Profil doluluğu",
+      "sections": "{count, plural, other {# bölüm dolu}}",
+      "skills": "Beceriler",
+      "skillLevel": "düzey {level}",
+      "languages": "Diller",
+      "experiences": "Deneyimler",
+      "years": "{start} – {end}",
+      "since": "{start} – devam ediyor"
+    },
+    "search": {
+      "title": "Ara",
+      "intro": "Ölçütleri seç ve ara. Ölçütler ve sonuçlar yalnız bu sayfada tutulur; sayfadan çıkınca silinir.",
+      "university": "Üniversite",
+      "degree": "Derece",
+      "classYear": "Sınıf",
+      "skill": "Beceri",
+      "language": "Dil",
+      "any": "Fark etmez",
+      "submit": "Ara",
+      "resultsTitle": "Sonuçlar",
+      "belowThreshold": "Bu ölçütlere uyan öğrenci sayısı 10’dan az; gizlilik için sonuç gösterilmiyor. Ölçütleri genişlet.",
+      "empty": "Sonuç yok.",
+      "contact": "İletişim talebi gönder"
+    }
+  },
+  "entitlements": {
+    "title": "Haklar",
+    "back": "Haklara dön",
+    "usageLink": "Kullanım geçmişi",
+    "buyLink": "Teklif kataloğu",
+    "availableTitle": "Şu an kullanılabilir",
+    "accessUntil": "{date} tarihine kadar",
+    "remaining": "{count, plural, other {# birim kaldı}}",
+    "none": "Yok",
+    "noneAvailable": "Kullanılabilir hak yok.",
+    "features": {
+      "targeted_post": "Hedefli gönderi",
+      "targeted_dispatch": "Hedefli bildirim",
+      "contact_request": "İletişim talebi",
+      "discovery_access": "Keşif erişimi"
+    },
+    "statuses": {
+      "pending": "Ödeme bekliyor",
+      "active": "Etkin",
+      "exhausted": "Tükendi",
+      "expired": "Süresi doldu",
+      "revoked": "Geri alındı"
+    },
+    "kinds": {
+      "quota": "Kota",
+      "access": "Süreli erişim"
+    },
+    "sources": {
+      "order_line": "Satın alma",
+      "admin_grant": "Platform tanımı",
+      "promo": "Kampanya"
+    },
+    "empty": "Hak yok.",
+    "used": "{total} birimden {used} kullanıldı",
+    "access": "Süreli erişim",
+    "validRange": "{from} – {to}",
+    "feature": "Özellik",
+    "kind": "Tür",
+    "status": "Durum",
+    "quantity": "Kullanım",
+    "validFrom": "Başlangıç",
+    "validTo": "Bitiş",
+    "source": "Kaynak",
+    "featureFilter": "Özelliğe göre",
+    "allFeatures": "Tümü",
+    "statusFilter": "Duruma göre",
+    "allStatuses": "Tümü",
+    "usage": {
+      "title": "Hak kullanım geçmişi",
+      "empty": "Kullanım kaydı yok.",
+      "consumed": "{count, plural, other {# birim harcandı}}",
+      "released": "{count, plural, other {# birim iade edildi}}",
+      "refs": {
+        "post": "Hedefli gönderi",
+        "dispatch": "Hedefli bildirim",
+        "contact_request": "İletişim talebi"
+      }
+    }
+  },
   "forms": {
     "summaryTitle": "Formda düzeltilmesi gereken bir sorun var",
     "fieldError": "{label}: {message}",
@@ -492,6 +738,199 @@
       "documentSubmit": "Belgeyi gönder"
     }
   },
+  "purchases": {
+    "categories": {
+      "sponsorship": "Sponsorluk",
+      "booth": "Stant",
+      "logo_placement": "Logo yerleşimi",
+      "talk_slot": "Konuşma",
+      "social_media_post": "Sosyal medya paylaşımı",
+      "workshop": "Atölye",
+      "targeted_post_quota": "Hedefli gönderi hakkı",
+      "contact_request_quota": "İletişim talebi hakkı",
+      "discovery_access": "Keşif erişimi",
+      "other": "Diğer"
+    },
+    "catalog": {
+      "title": "Teklif kataloğu",
+      "intro": "Kulüplerin, üniversitelerin ve platformun satıştaki paketleri. Fiyatlar KDV hariç birim fiyattır; sipariş tutarını Koro hesaplar.",
+      "search": "Başlıkta ara",
+      "searchSubmit": "Ara",
+      "categoryFilter": "Kategoriye göre",
+      "allCategories": "Tümü",
+      "sortLabel": "Sıralama",
+      "sorts": {
+        "-created_at": "En yeni",
+        "unit_price_amount": "Fiyat (artan)",
+        "sales_end_at": "Satışı en yakın biten"
+      },
+      "empty": "Bu ölçütlere uyan teklif yok.",
+      "unitPrice": "Birim fiyat {price} + KDV ({vat})",
+      "event": "Etkinlik: {title}, {date}",
+      "unlimited": "Stok sınırsız",
+      "remaining": "{count, plural, other {# adet kaldı}}",
+      "salesEnd": "Satış sonu {date}"
+    },
+    "offering": {
+      "back": "Kataloğa dön",
+      "seller": "Satıcı: {name}",
+      "adminOnly": "Satın alma yalnız şirket yöneticilerine açıktır."
+    },
+    "buy": {
+      "title": "Satın al",
+      "intro": "Sipariş şirketin adına, seçtiğin fatura bilgisiyle verilir. Ödeme banka havalesiyle yapılır; kart bilgisi istenmez.",
+      "noParty": "Sipariş için finans ekibinin doğruladığı bir fatura bilgisi gerekir.",
+      "partiesLink": "Fatura bilgilerine git",
+      "party": "Fatura bilgisi",
+      "chooseParty": "Seç",
+      "partyHint": "Yalnız doğrulanmış fatura bilgileri listelenir.",
+      "quantity": "Adet",
+      "perBuyerLimit": "{count, plural, other {Şirket başına en çok # adet.}}",
+      "priceNote": "KDV, tevkifat ve varsa platform ücreti siparişte Koro tarafından hesaplanır ve sipariş özetinde gösterilir.",
+      "submit": "Sipariş ver",
+      "placedTitle": "{count, plural, one {Sipariş verildi} other {# sipariş verildi}}",
+      "splitNote": "Kalemler farklı ödeme modellerine düştüğü için ayrı siparişler oluştu; her birini kendi referans koduyla öde.",
+      "orderNo": "Sipariş {no}",
+      "payBefore": "Son ödeme: {date}",
+      "paymentLink": "Ödeme talimatını gör"
+    },
+    "orderStatuses": {
+      "awaiting_payment": "Ödeme bekliyor",
+      "paid": "Ödendi",
+      "in_fulfilment": "Teslim sürüyor",
+      "completed": "Tamamlandı",
+      "cancelled": "İptal edildi",
+      "expired": "Süresi doldu",
+      "partially_refunded": "Kısmen iade edildi",
+      "refunded": "İade edildi",
+      "disputed": "İtirazlı"
+    },
+    "orders": {
+      "title": "Siparişler",
+      "statusFilter": "Duruma göre",
+      "allStatuses": "Tümü",
+      "empty": "Sipariş yok.",
+      "orderNo": "Sipariş {no}",
+      "placedAt": "Verildi: {date}",
+      "payable": "Ödenecek {amount}",
+      "paid": "ödenen {amount}"
+    },
+    "order": {
+      "back": "Siparişlere dön",
+      "title": "Sipariş {no}",
+      "reference": "Havale referans kodu",
+      "status": "Durum",
+      "dates": {
+        "placedAt": "Verildi",
+        "expiresAt": "Son ödeme",
+        "paidAt": "Ödendi",
+        "completedAt": "Tamamlandı",
+        "cancelledAt": "İptal edildi"
+      },
+      "paymentLink": "Ödeme talimatını gör",
+      "amountsTitle": "Tutarlar",
+      "amounts": {
+        "subtotal": "Ara toplam (KDV hariç)",
+        "vat": "KDV",
+        "vatWithheld": "KDV tevkifatı",
+        "buyerFee": "Platform ücreti",
+        "total": "Toplam",
+        "payable": "Ödenecek",
+        "koroCollect": "Koro hesabına",
+        "directToPayee": "Satıcıya doğrudan",
+        "paid": "Ödenen",
+        "refunded": "İade edilen"
+      },
+      "buyerTitle": "Fatura bilgisi",
+      "linesTitle": "Kalemler",
+      "line": {
+        "seller": "Satıcı",
+        "quantity": "Adet",
+        "unitPrice": "Birim fiyat",
+        "net": "Net",
+        "vat": "KDV",
+        "vatWithheld": "Tevkifat",
+        "buyerFee": "Platform ücreti",
+        "payable": "Ödenecek",
+        "fulfillment": "Teslim",
+        "fulfilledAt": "Teslim tarihi",
+        "disputeUntil": "İtiraz için son"
+      },
+      "fulfillment": {
+        "not_applicable": "Gerekmiyor",
+        "pending": "Bekliyor",
+        "marked": "Satıcı teslim ettiğini bildirdi",
+        "fulfilled": "Teslim edildi",
+        "disputed": "İtirazlı",
+        "cancelled": "İptal edildi"
+      },
+      "confirmLine": "Teslimi onayla",
+      "confirmLineQuestion": "“{title}” teslimi onaylansın mı? Onaydan sonra itiraz edilemez.",
+      "disputeLine": "İtiraz et",
+      "disputeReason": "İtiraz gerekçesi",
+      "disputeHint": "Neyin teslim edilmediğini yaz; platform ekibi inceler.",
+      "evidence": "Teslim kanıtını indir",
+      "cancel": "Siparişi iptal et",
+      "cancelReason": "İptal gerekçesi",
+      "cancelHint": "Yalnız ödeme bekleyen sipariş iptal edilebilir; ayrılan stok serbest kalır.",
+      "refundNote": "Ödenmiş siparişin iptali ve iadesi için platform destek ekibine başvur."
+    },
+    "payment": {
+      "back": "Siparişe dön",
+      "title": "Sipariş {no}: ödeme talimatı",
+      "notAwaiting": "Bu sipariş ödeme beklemiyor.",
+      "referenceNote": "Havale açıklamasına yalnız referans kodunu yaz; kod olmadan ödeme eşleşmeyebilir. Son ödeme zamanına kadar ödenmeyen sipariş iptal olur.",
+      "koroTitle": "Koro tahsilat hesabı",
+      "reference": "Referans kodu",
+      "amountDue": "Ödenecek tutar",
+      "iban": "IBAN",
+      "holder": "Hesap sahibi",
+      "bank": "Banka",
+      "expiresAt": "Son ödeme",
+      "directTitle": "Satıcılara doğrudan ödemeler",
+      "directIntro": "Bu siparişte hizmet bedeli satıcıya doğrudan ödenir; her satıcıya ayrı havale yap ve açıklamaya aynı referans kodunu yaz.",
+      "payee": "Alıcı",
+      "amount": "Tutar",
+      "notesTitle": "Açıklama",
+      "unavailable": "Ödeme talimatı şu an gösterilemiyor. Daha sonra tekrar dene ya da destekle iletişime geç."
+    },
+    "parties": {
+      "pageTitle": "Fatura bilgileri",
+      "intro": "Siparişlerin faturalanacağı şirket unvanları. Yeni ya da değişen bilgi finans ekibi doğrulayınca siparişte kullanılabilir.",
+      "back": "Fatura bilgilerine dön",
+      "legalType": "Tüzel kişilik türü",
+      "title": "Unvan",
+      "titleHint": "Faturada görünecek tam unvan.",
+      "taxOffice": "Vergi dairesi",
+      "taxNo": "Vergi kimlik numarası (VKN)",
+      "taxNoHint": "10 haneli vergi kimlik numarası.",
+      "mersisNo": "MERSİS numarası",
+      "mersisHint": "16 haneli; varsa.",
+      "keepHint": "Kayıtlı: {current}. Değiştirmek için yeni numarayı yaz; boş bırakırsan değişmez.",
+      "notSet": "yok",
+      "email": "Fatura e-postası",
+      "emailHint": "E-faturanın gideceği adres.",
+      "phone": "Telefon",
+      "phoneHint": "İsteğe bağlı; +90… biçiminde.",
+      "address": "Adres",
+      "line1": "Açık adres",
+      "district": "İlçe",
+      "city": "İl",
+      "postalCode": "Posta kodu",
+      "country": "Ülke kodu",
+      "countryHint": "İki harf (ör. TR); boş bırakırsan TR.",
+      "newTitle": "Yeni fatura bilgisi",
+      "newIntro": "Bilgiler finans ekibince doğrulanır; doğrulanana kadar sipariş verilemez.",
+      "create": "Fatura bilgisini kaydet",
+      "editTitle": "Fatura bilgisini düzenle",
+      "reverifyNote": "Değişiklik doğrulamayı yeniden başlatır; verilmiş siparişler eski bilgiyle kalır.",
+      "save": "Değişiklikleri kaydet"
+    },
+    "invoices": {
+      "intro": "Şirketine kesilen hizmet faturaları ve Koro’nun platform ücreti faturaları. PDF, fatura kesilince indirilebilir.",
+      "back": "Faturalara dön"
+    }
+  },
   "settings": {
     "title": "Ayarlar",
     "navLabel": "Ayarlar menüsü",
@@ -856,6 +1295,9 @@
       "invalid_state": "Kulüp bu işleme uygun durumda değil.",
       "sensitivity_required": "Bu kategori için önce kulübün hassas olarak işaretlenmesi gerekir; aşağıdan talep edebilirsin."
     },
+    "entitlements": {
+      "not_entitled": "Bu özellik için kullanılabilir hakkın yok. Teklif kataloğundan alabilirsin."
+    },
     "events": {
       "already_registered": "Bu etkinliğe zaten kaydın var.",
       "capacity_full": "Etkinlik dolu.",
@@ -929,7 +1371,8 @@
       "reauth_unavailable": "Kimlik doğrulama şu anda yapılamıyor. Biraz sonra tekrar dene."
     },
     "messaging": {
-      "invalid_state": "Bu talep artık yanıt beklemiyor."
+      "invalid_state": "Bu talep artık yanıt beklemiyor.",
+      "request_pending": "Bu öğrenciye yanıt bekleyen bir talebin zaten var."
     },
     "notify": {
       "notification_not_found": "Bildirim bulunamadı.",
@@ -953,6 +1396,9 @@
       "role_unchanged": "Üyenin rolü zaten bu.",
       "slug_taken": "Bu adres başka bir organizasyonda kullanılıyor.",
       "transfer_target_invalid": "Yeni sahip şirketin etkin bir yöneticisi olmalı."
+    },
+    "payments": {
+      "no_active_collection_account": "Koro tahsilat hesabı şu an tanımlı değil; ödeme talimatı verilemiyor. Destekle iletişime geç."
     },
     "students": {
       "cv_limit": "En çok 3 CV yükleyebilirsin. Yenisini yüklemek için birini sil.",
@@ -988,7 +1434,10 @@
       "service_not_sellable": "Teklifin hizmet türü şu an satılamıyor; teklif satışa çıkamaz.",
       "offering_incomplete": "Teklif onaya gönderilmeye hazır değil: eksik bilgileri tamamla.",
       "parent_mismatch": "Seçilen etkinlik ya da alacaklı bu organizasyona ait değil.",
-      "empty_patch": "Değişiklik yok."
+      "empty_patch": "Değişiklik yok.",
+      "not_on_sale": "Bu teklif şu an satışta değil.",
+      "per_buyer_limit": "Bu teklifte şirket başına alım sınırına ulaşıldı.",
+      "sold_out": "Yeterli stok kalmadı."
     },
     "feed": {
       "invalid_state": "Gönderinin durumu bu işleme izin vermiyor. Sayfayı yenile.",
@@ -1010,13 +1459,18 @@
     },
     "orders": {
       "invalid_state": "Sipariş ya da kalem bu durumdayken bu işlem yapılamaz.",
-      "order_not_paid": "Sipariş henüz ödenmedi; teslim, ödeme alındıktan sonra işaretlenebilir."
+      "order_not_paid": "Sipariş henüz ödenmedi; teslim, ödeme alındıktan sonra işaretlenebilir.",
+      "buyer_party_required": "Sipariş için şirketin doğrulanmış bir fatura bilgisi gerekir.",
+      "dispute_window_closed": "Bu kalem için itiraz süresi doldu."
     },
     "parties": {
       "iban_invalid": "IBAN geçersiz. TR ile başlayan 26 karakterlik IBAN’ı kontrol et.",
       "bank_account_pending": "Bu alacaklının incelemede bekleyen bir banka hesabı başvurusu var.",
       "no_approved_account": "Alacaklının onaylı bir banka hesabı yok.",
-      "invalid_state": "Kayıt bu durumdayken bu işlem yapılamaz."
+      "invalid_state": "Kayıt bu durumdayken bu işlem yapılamaz.",
+      "empty_patch": "Değişiklik yok.",
+      "org_not_company": "Fatura bilgisi yalnız şirketler için oluşturulur.",
+      "tax_id_taken": "Bu vergi numarasıyla kayıtlı başka bir fatura bilgisi var."
     },
     "billing": {
       "invalid_state": "Fatura bu durumdayken bu işlem yapılamaz.",
@@ -1359,7 +1813,12 @@
       "sales": "Satışlar",
       "payments": "Ödemeler",
       "invoices": "Faturalar",
-      "legalParties": "Yasal bilgiler"
+      "legalParties": "Yasal bilgiler",
+      "orders": "Siparişler",
+      "entitlements": "Haklar",
+      "discovery": "Keşif",
+      "students": "Öğrenciler",
+      "contactRequests": "İletişim talepleri"
     },
     "picker": {
       "titles": {

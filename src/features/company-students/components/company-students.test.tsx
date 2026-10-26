@@ -1,0 +1,107 @@
+// @vitest-environment jsdom
+import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import {
+  getDownloadCompanyStudentCvMockHandler,
+  getListCompanyGrantedStudentsMockHandler,
+  getRevokeCompanyAccessGrantMockHandler,
+} from '@/lib/api/generated/endpoints/students/students.msw';
+import type { StudentL3CardDTO } from '@/lib/api/generated/model';
+import { hardNavigate } from '@/lib/hard-navigate';
+import { navigationMock } from '@/test/navigation-mock';
+import { server } from '@/test/msw';
+import { renderWithProviders } from '@/test/render';
+
+import { CvDownload, RevokeAccessForm } from './student-actions';
+import { StudentListView } from './student-list';
+
+vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation-mock')).navigationMock);
+vi.mock('@/lib/hard-navigate', () => ({ hardNavigate: vi.fn() }));
+
+const ORG = '0190a000-0000-7000-8000-00000000c001';
+const STUDENT = '0190a000-0000-7000-8000-0000000000d1';
+
+const card = (over: Partial<StudentL3CardDTO>): StudentL3CardDTO => ({
+  user_id: STUDENT,
+  first_name: 'Deniz',
+  last_name: 'Yılmaz',
+  university: { name: 'Boğaziçi Üniversitesi' },
+  department: { name: 'Endüstri Mühendisliği' },
+  class_year: 4,
+  granted_at: '2026-10-20T10:00:00Z',
+  ...over,
+});
+
+beforeEach(() => {
+  navigationMock.router.push.mockClear();
+  navigationMock.router.replace.mockClear();
+  vi.mocked(hardNavigate).mockReset();
+});
+
+describe('erişim izni veren öğrenciler', () => {
+  it('ada göre arama yalnız istekte (q), adres çubuğuna yazılmaz', async () => {
+    const queries: (string | null)[] = [];
+    server.use(
+      getListCompanyGrantedStudentsMockHandler(({ request }) => {
+        queries.push(new URL(request.url).searchParams.get('q'));
+        return {
+          items: [card({ first_name: 'Ece', user_id: '0190a000-0000-7000-8000-0000000000d2' })],
+        };
+      }),
+    );
+    const before = window.location.href;
+    renderWithProviders(<StudentListView orgId={ORG} first={{ items: [card({})] }} />);
+    expect(screen.getByRole('link', { name: 'Deniz Yılmaz' }).getAttribute('href')).toBe(
+      `/sirket/${ORG}/ogrenciler/${STUDENT}`,
+    );
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText('Ada göre ara'), 'Ece');
+    await user.click(screen.getByRole('button', { name: 'Ara' }));
+    expect(await screen.findByRole('link', { name: 'Ece Yılmaz' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Deniz Yılmaz' })).toBeNull();
+    expect(queries).toEqual(['Ece']);
+    expect(window.location.href).toBe(before);
+    expect(navigationMock.router.push).not.toHaveBeenCalled();
+  });
+
+  it('CV adresi yalnız tıklanınca ve önbelleksiz alınır', async () => {
+    server.use(
+      getDownloadCompanyStudentCvMockHandler({
+        url: 'https://s3.koro.example/cv.pdf?X-Amz-Signature=x',
+        expires_at: '2026-10-26T10:01:00Z',
+      }),
+    );
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    renderWithProviders(<CvDownload orgId={ORG} userId={STUDENT} />);
+    expect(fetchSpy).not.toHaveBeenCalled();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Özgeçmişi indir' }));
+    await vi.waitFor(() =>
+      expect(hardNavigate).toHaveBeenCalledWith('https://s3.koro.example/cv.pdf?X-Amz-Signature=x'),
+    );
+    const call = fetchSpy.mock.calls.find(([url]) => String(url).endsWith('/cv'));
+    expect(call?.[1]?.cache).toBe('no-store');
+    fetchSpy.mockRestore();
+  });
+
+  it('erişimi bırakma açık onay ister; gerekçe isteğe bağlı; sonra listeye dönülür', async () => {
+    const bodies: unknown[] = [];
+    server.use(
+      getRevokeCompanyAccessGrantMockHandler(async ({ request }) => {
+        bodies.push(await request.clone().json());
+      }),
+    );
+    renderWithProviders(<RevokeAccessForm orgId={ORG} userId={STUDENT} />);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Erişimi bırak' }));
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(bodies).toEqual([]);
+    await user.click(screen.getByLabelText(/geri alınamayacağını anladım/));
+    await user.click(screen.getByRole('button', { name: 'Erişimi bırak' }));
+    await vi.waitFor(() =>
+      expect(navigationMock.router.replace).toHaveBeenCalledWith(`/sirket/${ORG}/ogrenciler`),
+    );
+    expect(bodies).toEqual([{}]);
+  });
+});

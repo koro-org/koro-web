@@ -198,6 +198,34 @@ function commercePanelPaths(home: string) {
   };
 }
 
+/**
+ * Şirket paneli alt sayfaları (WEB-013; `…/sirket/<org_id>/…`): siparişler, haklar, keşif, erişim izni veren öğrenciler,
+ * iletişim talepleri. Teklif, fatura ve yasal taraf yolları ticaret ağacındandır (`commercePanelPaths`, WEB-012; alıcı
+ * şirket aynı yolları kullanır). Kimlikler Go'nun UUID'leri; keşif profili şirketin takma adıyla (`anon_id`, 16
+ * karakter base32: kimlik değil). Kişisel veri (ad, arama metni) yol ya da sorguya girmez.
+ */
+function companyPanelPaths(home: string) {
+  const orders = `${home}/siparisler`;
+  const entitlements = `${home}/haklar`;
+  const discovery = `${home}/kesif`;
+  const students = `${home}/ogrenciler`;
+  const contactRequests = `${home}/iletisim-talepleri`;
+  return {
+    orders,
+    order: (orderId: string) => `${orders}/${orderId}`,
+    orderPayment: (orderId: string) => `${orders}/${orderId}/odeme`,
+    entitlements,
+    entitlement: (entitlementId: string) => `${entitlements}/${entitlementId}`,
+    usages: `${entitlements}/kullanim`,
+    discovery,
+    discoveryProfile: (anonId: string) => `${discovery}/${anonId}`,
+    students,
+    student: (userId: string) => `${students}/${userId}`,
+    contactRequests,
+    contactRequest: (requestId: string) => `${contactRequests}/${requestId}`,
+  };
+}
+
 /** Bir org panelinin yolları (dil öneksiz). Şirket/üniversite panelleri aynı ağacı kendi kökleriyle kullanır. */
 export function orgPanelPaths(kind: PanelKind, orgId: string) {
   const home = `${ORG_PANEL_PATHS[kind]}/${orgId}`;
@@ -225,6 +253,7 @@ export function orgPanelPaths(kind: PanelKind, orgId: string) {
     segment: (segmentId: string) => `${segments}/${segmentId}`,
     audit: `${home}/denetim`,
     ...commercePanelPaths(home),
+    company: companyPanelPaths(home),
   };
 }
 

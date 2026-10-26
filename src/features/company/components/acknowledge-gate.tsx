@@ -1,0 +1,38 @@
+'use client';
+
+import { type ReactNode, useId, useState } from 'react';
+
+/**
+ * Geri alınamaz işlemin açık onay kapısı (WEB-013: sahiplik devri, şirketi kapatma). Uyarı metni her zaman görünür;
+ * form (`children`) yalnız kullanıcı "anladım" kutusunu işaretleyince çizilir. Kutu kaldırılınca form ve içindeki
+ * girdiler (ör. yeniden doğrulama kanıtı) bellekten atılır. Asıl koruma Go'dadır (aynı istekte yeniden doğrulama
+ * kanıtı, `x-koro-reauth`); bu kapı yanlışlıkla gönderimi önler.
+ */
+export function AcknowledgeGate({
+  warning,
+  label,
+  children,
+}: {
+  warning: string;
+  label: string;
+  children: ReactNode;
+}) {
+  const id = useId();
+  const [acknowledged, setAcknowledged] = useState(false);
+  return (
+    <div>
+      <p id={`${id}-warning`}>{warning}</p>
+      <div>
+        <input
+          id={`${id}-ack`}
+          type="checkbox"
+          checked={acknowledged}
+          aria-describedby={`${id}-warning`}
+          onChange={(event) => setAcknowledged(event.target.checked)}
+        />
+        <label htmlFor={`${id}-ack`}>{label}</label>
+      </div>
+      {acknowledged ? children : null}
+    </div>
+  );
+}
