@@ -10,7 +10,9 @@ import type {
   PaymentDetailDTO,
   PayoutAdminDTO,
   RefundDTO,
+  RefundRequestDetailDTO,
 } from '@/lib/api/generated/model';
+import { refundRequestDto } from '@/test/fixtures/refund-requests';
 import { ADMIN_PATH, ADMIN_PATHS, isProtectedPath } from '@/lib/routes';
 
 import { ADMIN_NAV, type AdminNavGroup, adminNavGroups } from '../nav';
@@ -21,6 +23,7 @@ import {
   invoiceSteps,
   payoutSteps,
   receivableSteps,
+  refundRequestSteps,
   refundSteps,
   transferSteps,
 } from './four-eyes';
@@ -32,6 +35,7 @@ import {
   toCollectionAccountView,
   toPaymentDetailView,
   toPayoutAdminView,
+  toRefundRequestDetailView,
   toRefundView,
   toTransferDetailView,
 } from './view';
@@ -71,6 +75,13 @@ describe('finans gezinmesi (ipucu, 03 §5)', () => {
       `/admin/finans/kuruluslar/${ID}/alacaklilar/${OTHER}`,
     );
     expect(ADMIN_PATHS.finance.transfer(ID)).toBe(`/admin/finans/gelen-havaleler/${ID}`);
+    expect(ADMIN_PATHS.finance.refundRequest(ID)).toBe(`/admin/finans/iade-talepleri/${ID}`);
+  });
+
+  it('alıcı iade talepleri kuyruğu finans ve platform yöneticisinde (Q-29: karar ikisinde)', () => {
+    expect(keys(adminNavGroups(['platform_admin'], FINANCE_NAV))).toContain('refundRequests');
+    expect(keys(adminNavGroups(['finance_admin'], FINANCE_NAV))).toContain('refundRequests');
+    expect(keys(adminNavGroups(['support'], FINANCE_NAV))).not.toContain('refundRequests');
   });
 });
 
@@ -94,6 +105,32 @@ describe('dört göz: başlatanın onay düğmesi yok', () => {
     ]);
     for (const status of ['completed', 'failed', 'rejected', 'cancelled', 'processing'] as const) {
       expect(refundSteps({ status, requested_by: OTHER }, ME).steps).toEqual([]);
+    }
+  });
+
+  it('alıcının iade talebi (Q-29): talebi açan hiçbir adımı görmez; başkası inceler, kabul eder ya da reddeder', () => {
+    expect(refundRequestSteps({ status: 'open', requested_by: ME }, ME)).toEqual({
+      steps: [],
+      waiting: 'ownBuyerRequest',
+    });
+    expect(refundRequestSteps({ status: 'in_review', requested_by: ME }, ME)).toEqual({
+      steps: [],
+      waiting: 'ownBuyerRequest',
+    });
+    expect(refundRequestSteps({ status: 'open', requested_by: OTHER }, ME)).toEqual({
+      steps: ['review', 'accept', 'reject'],
+    });
+    expect(refundRequestSteps({ status: 'in_review', requested_by: OTHER }, ME)).toEqual({
+      steps: ['accept', 'reject'],
+    });
+    // Kimlik alanı yoksa (personel görünümünde hep var) düğme gösterilir, karar Go'nun.
+    expect(refundRequestSteps({ status: 'open' }, ME).steps).toEqual([
+      'review',
+      'accept',
+      'reject',
+    ]);
+    for (const status of ['accepted', 'rejected', 'withdrawn'] as const) {
+      expect(refundRequestSteps({ status, requested_by: OTHER }, ME)).toEqual({ steps: [] });
     }
   });
 
@@ -375,6 +412,40 @@ describe('IBAN: yanıtlarda ve görünüm modellerinde tam değer yok (BE-129)',
     expect(view).not.toHaveProperty('iban');
     expect(contains(view, FULL_IBAN)).toBe(false);
     expect(view.iban_masked).toBe(MASKED);
+  });
+
+  it('alıcının iade talebi: hedef Go’nun maskeli değeri; para bağlamı Go’nun tutarları; açılan iade maskeli', () => {
+    const refund = {
+      refund_id: ID,
+      payment_id: ID,
+      order_id: ID,
+      status: 'requested',
+      amount: 125050,
+      currency: 'TRY',
+      reason: 'not_fulfilled',
+      method: 'bank_eft',
+      requested_at: '2026-10-26T08:00:00Z',
+      requested_by: ME,
+      target_iban_masked: MASKED,
+    } satisfies RefundDTO;
+    const dto = {
+      ...refundRequestDto({ target_iban_masked: MASKED, reviewed_by: OTHER, refund_id: ID }),
+      line_refundable_amount: 50000,
+      payments: [{ payment_id: ID, available_amount: 200000 }],
+      refund: leaked(refund, { target_iban: FULL_IBAN }),
+    } satisfies RefundRequestDetailDTO;
+    const view = toRefundRequestDetailView(
+      leaked(dto, { target_iban: FULL_IBAN, explanation_raw: 'x' }),
+    );
+    expect(contains(view, FULL_IBAN)).toBe(false);
+    expect(view).not.toHaveProperty('target_iban');
+    expect(view).not.toHaveProperty('explanation_raw');
+    expect(view.target_iban_masked).toBe(MASKED);
+    expect(view.refund?.target_iban_masked).toBe(MASKED);
+    expect(view.line_refundable_amount).toBe(50000);
+    expect(view.payments).toEqual([{ payment_id: ID, available_amount: 200000 }]);
+    expect(view.reviewed_by).toBe(OTHER);
+    expect(toRefundRequestDetailView({ ...dto, refund: undefined }).refund).toBeUndefined();
   });
 });
 

@@ -87,9 +87,17 @@ const WEB_ROUTES = {
   '/orgs/{org_id}/contact-requests/{contact_request_id}': orgRoute({
     company: (o, p) => o.company.contactRequest(p.contact_request_id!),
   }),
+  // İade talepleri (BE-132, WEB-024): alıcı şirketin ve satıcı kulübün ekranları (üniversitenin satış paneli yok).
+  '/orgs/{org_id}/refund-requests/{refund_request_id}': orgRoute({
+    company: (o, p) => o.company.refundRequest(p.refund_request_id!),
+  }),
+  '/orgs/{org_id}/sales/refund-requests/{refund_request_id}': orgRoute({
+    club: (o, p) => o.salesRefundRequest(p.refund_request_id!),
+  }),
   // Eski kayıt biçimi (BE-127 öncesi): org kimliği yok, panel bulunamaz.
   '/events/{event_id}/registrations/{registration_id}': null,
-  // Platform yönetimi (web'de henüz yok).
+  // Platform yönetimi: bildirim bağlantıları henüz web'in yönetim sayfalarına eşlenmedi (bağlamsız proxy
+  // yönlendirmesi yalnız kişinin kendi ekranları içindir; yönetim eşlemesi ayrı iş).
   '/admin/audit-events': null,
   '/admin/bank-accounts': null,
   '/admin/breaches': null,
@@ -102,6 +110,7 @@ const WEB_ROUTES = {
   '/admin/platform-roles': null,
   '/admin/payouts/{payout_id}': null,
   '/admin/refunds/{refund_id}': null,
+  '/admin/refund-requests/{refund_request_id}': null,
   '/admin/reports/{report_id}': null,
   '/admin/review-queue': null,
   '/admin/incoming-transfers?status=unmatched': null,

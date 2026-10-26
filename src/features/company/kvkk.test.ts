@@ -9,8 +9,9 @@ import { describe, expect, it } from 'vitest';
  * paneli karşılığı):
  * - Öğrenci verisi (keşif profilleri, düzey 3 profil, CV, iletişim talepleri) ve şirketin ticari verisi (sipariş, fatura
  *   bilgisi, banka talimatı) önbelleğe girmez: "use cache" ve Orval TanStack hook'u yok (ham istek fonksiyonu).
- * - İmzalı indirme adresleri (CV, teslim kanıtı; fatura PDF'i ve yasal taraf belgesi WEB-012'nin ortak bileşenlerinde,
- *   `commerce-architecture.test.ts`) yalnız tıklanınca `openSignedDownload(() => fn(…, NO_STORE))` ile alınır.
+ * - İmzalı indirme adresleri (CV, teslim kanıtı, iade talebi kanıtı; fatura PDF'i ve yasal taraf belgesi WEB-012'nin
+ *   ortak bileşenlerinde, `commerce-architecture.test.ts`) yalnız tıklanınca `openSignedDownload(() => fn(…, NO_STORE))`
+ *   ile alınır.
  * - İmzalı avatar adresi (`avatar_url`) okunmaz.
  * - Keşif araması ve öğrenci adı araması adres çubuğuna/geçmişe yazılmaz (yönlendirici ve URL API'si yok); öğrenci adı
  *   Go'ya `queryCompanyGrantedStudents` POST gövdesiyle gider (BE-128), eski GET çağrılmaz.
@@ -37,6 +38,8 @@ const DIRS = [
   'features/discovery',
   'features/company-students',
   'features/contact-requests',
+  // Alıcının iade talebi (WEB-024; satıcı ve finans görünümüyle ortak parçalar).
+  'features/refund-requests',
   'app/[locale]/(org)/sirket',
 ];
 
@@ -60,7 +63,11 @@ describe('şirket paneli: önbellek ve KVKK', () => {
   });
 
   it('imzalı indirme adresleri yalnız tıklanınca, önbelleksiz', () => {
-    const fns = ['downloadCompanyStudentCv', 'getOrderLineEvidence'];
+    const fns = [
+      'downloadCompanyStudentCv',
+      'getOrderLineEvidence',
+      'downloadRefundRequestEvidence',
+    ];
     for (const fn of fns) {
       const calls = files.filter(({ text }) => new RegExp(`\\b${fn}\\(`).test(code(text)));
       expect(calls, fn).toHaveLength(1);

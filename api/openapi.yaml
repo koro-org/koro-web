@@ -18,6 +18,32 @@ components:
       required:
         - token
       type: object
+    AcceptRefundRequestInputBody:
+      additionalProperties: false
+      properties:
+        note:
+          description: The refund's note (audited; no personal data)
+          maxLength: 1000
+          type: string
+        payment_id:
+          description: "The captured payment the refund draws from; empty: the order's oldest one that holds the amount"
+          format: uuid
+          type: string
+        refund_reason:
+          description: "The refund's reason; empty: the buyer's"
+          enum:
+            - event_cancelled
+            - offering_cancelled
+            - not_fulfilled
+            - duplicate_payment
+            - goodwill
+            - other
+          type: string
+        target_iban:
+          description: Overrides the buyer's IBAN (TR); spaces are ignored
+          maxLength: 42
+          type: string
+      type: object
     AcceptTermsInputBody:
       additionalProperties: false
       properties:
@@ -4526,6 +4552,46 @@ components:
         - reason
         - target_iban
       type: object
+    CreateRefundRequestInputBody:
+      additionalProperties: false
+      properties:
+        amount:
+          description: Kuruş, at most the line's refundable_amount
+          format: int64
+          minimum: 1
+          type: integer
+        evidence_file_id:
+          description: A refund_request_evidence upload of the buying company
+          format: uuid
+          type: string
+        explanation:
+          description: What happened (the seller's admins and finance read it)
+          maxLength: 2000
+          minLength: 10
+          type: string
+        order_line_id:
+          description: The line of the order to refund
+          format: uuid
+          type: string
+        reason:
+          enum:
+            - not_fulfilled
+            - event_cancelled
+            - offering_cancelled
+            - duplicate_payment
+            - other
+          type: string
+        target_iban:
+          description: TR IBAN the money goes back to; spaces are ignored
+          maxLength: 42
+          type: string
+      required:
+        - order_line_id
+        - amount
+        - reason
+        - explanation
+        - target_iban
+      type: object
     CreateRegistrationInputBody:
       additionalProperties: false
       properties:
@@ -4660,6 +4726,7 @@ components:
             - refund_receipt
             - invoice_pdf
             - delivery_evidence
+            - refund_request_evidence
           type: string
         size_bytes:
           description: Exact size in bytes; the purpose may allow less (x-koro-upload-rules max_bytes)
@@ -5574,6 +5641,9 @@ components:
           type: string
         requires_registration:
           type: boolean
+        shareable_by_others:
+          description: "Whether an organisation other than the organiser may share the event in an event_share post (createPost): a published public event that is neither of a sensitive category nor organised by a sensitive club; false also while the organiser's sensitivity cannot be read. The organiser shares its own published public events whatever this says. Same rule as the 422 body.event_id of createPost (BE-133)."
+          type: boolean
         slug:
           type: string
         starts_at:
@@ -5610,6 +5680,7 @@ components:
         - status
         - requires_registration
         - registration_mode
+        - shareable_by_others
       type: object
     EventCardList:
       additionalProperties: false
@@ -5708,6 +5779,9 @@ components:
           type: string
         requires_registration:
           type: boolean
+        shareable_by_others:
+          description: "Whether an organisation other than the organiser may share the event in an event_share post (createPost): a published public event that is neither of a sensitive category nor organised by a sensitive club; false also while the organiser's sensitivity cannot be read. The organiser shares its own published public events whatever this says. Same rule as the 422 body.event_id of createPost (BE-133)."
+          type: boolean
         slug:
           type: string
         starts_at:
@@ -5756,6 +5830,7 @@ components:
         - status
         - requires_registration
         - registration_mode
+        - shareable_by_others
       type: object
     EventFormDTO:
       additionalProperties: false
@@ -5967,6 +6042,9 @@ components:
           type: string
         event_id:
           type: string
+        org:
+          $ref: "#/components/schemas/EventOrgDTO"
+          description: The organiser of the event (absent only if its org cannot be read)
         slug:
           description: "The event's public URL identifier (web: /etkinlikler/<event_id>-<slug>; BE-122)"
           type: string
@@ -8700,7 +8778,7 @@ components:
           description: The notification kind (template ID)
           type: string
         link_path:
-          description: "Client-independent in-app path (web and mobile map it to their own routes; a form a client does not know is shown without a link). One of: `/me/access-grants`; `/me/club-claims`; `/me/contact-requests/{contact_request_id}`; `/me/registrations/{registration_id}`; `/me/security-events`; `/me/terms`; `/me/student-verification`; `/orders/{order_id}`; `/orders/{order_id}/payment-instructions`; `/invoices/{invoice_id}`; `/posts/{post_id}`; `/clubs/by-slug/{club_slug}`; `/orgs/{org_id}/events/{event_id}/registrations/{registration_id}`; `/orgs/{org_id}/sales`; `/orgs/{org_id}/payouts/{payout_id}`; `/orgs/{org_id}/offerings`; `/orgs/{org_id}/offering-approvals`; `/orgs/{org_id}/posts`; `/orgs/{org_id}/payees/{payee_id}`; `/orgs/{org_id}/contact-requests/{contact_request_id}`; `/admin/audit-events`; `/admin/bank-accounts`; `/admin/breaches`; `/admin/clubs/{club_org_id}`; `/admin/club-claims/{claim_id}`; `/admin/collection-accounts`; `/admin/commerce-policies`; `/admin/offerings`; `/admin/orders?order_no={order_no}`; `/admin/platform-roles`; `/admin/payouts/{payout_id}`; `/admin/refunds/{refund_id}`; `/admin/reports/{report_id}`; `/admin/review-queue`; `/admin/incoming-transfers?status=unmatched`; `/clubs/{club_org_id}` (legacy); `/events/{event_id}/registrations/{registration_id}` (legacy). {<name>_id} is a UUID, {club_slug} an organization slug (getOrgBySlug), {order_no} an order number. Every current org form starts with /orgs/{org_id}/: the client opens it in the panel of that org's kind (getMe memberships[].org_kind). Legacy forms are no longer produced but older notifications may carry them."
+          description: "Client-independent in-app path (web and mobile map it to their own routes; a form a client does not know is shown without a link). One of: `/me/access-grants`; `/me/club-claims`; `/me/contact-requests/{contact_request_id}`; `/me/registrations/{registration_id}`; `/me/security-events`; `/me/terms`; `/me/student-verification`; `/orders/{order_id}`; `/orders/{order_id}/payment-instructions`; `/invoices/{invoice_id}`; `/posts/{post_id}`; `/clubs/by-slug/{club_slug}`; `/orgs/{org_id}/events/{event_id}/registrations/{registration_id}`; `/orgs/{org_id}/sales`; `/orgs/{org_id}/payouts/{payout_id}`; `/orgs/{org_id}/offerings`; `/orgs/{org_id}/offering-approvals`; `/orgs/{org_id}/posts`; `/orgs/{org_id}/payees/{payee_id}`; `/orgs/{org_id}/contact-requests/{contact_request_id}`; `/orgs/{org_id}/refund-requests/{refund_request_id}`; `/orgs/{org_id}/sales/refund-requests/{refund_request_id}`; `/admin/audit-events`; `/admin/bank-accounts`; `/admin/breaches`; `/admin/clubs/{club_org_id}`; `/admin/club-claims/{claim_id}`; `/admin/collection-accounts`; `/admin/commerce-policies`; `/admin/offerings`; `/admin/orders?order_no={order_no}`; `/admin/platform-roles`; `/admin/payouts/{payout_id}`; `/admin/refunds/{refund_id}`; `/admin/refund-requests/{refund_request_id}`; `/admin/reports/{report_id}`; `/admin/review-queue`; `/admin/incoming-transfers?status=unmatched`; `/clubs/{club_org_id}` (legacy); `/events/{event_id}/registrations/{registration_id}` (legacy). {<name>_id} is a UUID, {club_slug} an organization slug (getOrgBySlug), {order_no} an order number. Every current org form starts with /orgs/{org_id}/: the client opens it in the panel of that org's kind (getMe memberships[].org_kind). Legacy forms are no longer produced but older notifications may carry them."
           type: string
           x-koro-link-paths:
             - pattern: /me/access-grants
@@ -8743,6 +8821,10 @@ components:
               audience: org
             - pattern: /orgs/{org_id}/contact-requests/{contact_request_id}
               audience: org
+            - pattern: /orgs/{org_id}/refund-requests/{refund_request_id}
+              audience: org
+            - pattern: /orgs/{org_id}/sales/refund-requests/{refund_request_id}
+              audience: org
             - pattern: /admin/audit-events
               audience: admin
             - pattern: /admin/bank-accounts
@@ -8766,6 +8848,8 @@ components:
             - pattern: /admin/payouts/{payout_id}
               audience: admin
             - pattern: /admin/refunds/{refund_id}
+              audience: admin
+            - pattern: /admin/refund-requests/{refund_request_id}
               audience: admin
             - pattern: /admin/reports/{report_id}
               audience: admin
@@ -11620,6 +11704,343 @@ components:
       required:
         - items
       type: object
+    RefundOptionDTO:
+      additionalProperties: false
+      properties:
+        blocked_reason:
+          description: Why no request may be opened now
+          enum:
+            - order_state
+            - line_cancelled
+            - window_closed
+            - open_request
+            - nothing_left
+          type: string
+        eligible:
+          type: boolean
+        open_refund_request_id:
+          description: The line's waiting request
+          format: uuid
+          type: string
+        order_line_id:
+          format: uuid
+          type: string
+        refundable_amount:
+          description: Kuruş a request may ask now (0 when blocked)
+          format: int64
+          type: integer
+        request_deadline:
+          description: The line's delivery + the refund request window; absent while undelivered
+          format: date-time
+          type: string
+        seller_org_id:
+          format: uuid
+          type: string
+        title:
+          type: string
+      required:
+        - order_line_id
+        - title
+        - seller_org_id
+        - refundable_amount
+        - eligible
+      type: object
+    RefundOptionsDTO:
+      additionalProperties: false
+      properties:
+        currency:
+          enum:
+            - TRY
+          type: string
+        items:
+          description: The order's refund requests, newest first
+          items:
+            $ref: "#/components/schemas/RefundRequestDTO"
+          type: array
+        lines:
+          items:
+            $ref: "#/components/schemas/RefundOptionDTO"
+          type: array
+        order_id:
+          format: uuid
+          type: string
+        order_no:
+          type: string
+        status:
+          description: The order's status
+          type: string
+      required:
+        - order_id
+        - order_no
+        - status
+        - currency
+        - lines
+        - items
+      type: object
+    RefundRequestDTO:
+      additionalProperties: false
+      properties:
+        amount:
+          description: Kuruş
+          format: int64
+          type: integer
+        buyer_name:
+          type: string
+        currency:
+          enum:
+            - TRY
+          type: string
+        decided_at:
+          format: date-time
+          type: string
+        decided_by:
+          description: Staff view
+          format: uuid
+          type: string
+        explanation:
+          type: string
+        has_evidence:
+          description: downloadRefundRequestEvidence serves it to the parties
+          type: boolean
+        line_title:
+          type: string
+        order_id:
+          format: uuid
+          type: string
+        order_line_id:
+          format: uuid
+          type: string
+        order_no:
+          type: string
+        org_id:
+          description: The buying company
+          format: uuid
+          type: string
+        reason:
+          enum:
+            - not_fulfilled
+            - event_cancelled
+            - offering_cancelled
+            - duplicate_payment
+            - other
+          type: string
+        refund_id:
+          description: "Staff view: the refund an acceptance opened"
+          format: uuid
+          type: string
+        refund_request_id:
+          format: uuid
+          type: string
+        refund_status:
+          description: The status of that refund (one request's reads)
+          enum:
+            - requested
+            - approved
+            - processing
+            - completed
+            - failed
+            - rejected
+            - cancelled
+          type: string
+        rejection_reason:
+          type: string
+        requested_at:
+          format: date-time
+          type: string
+        requested_by:
+          description: The buyer's admin who asked (the buyer's and staff's view)
+          format: uuid
+          type: string
+        reviewed_at:
+          format: date-time
+          type: string
+        reviewed_by:
+          description: Staff view
+          format: uuid
+          type: string
+        seller_name:
+          type: string
+        seller_org_id:
+          description: The line's seller
+          format: uuid
+          type: string
+        status:
+          enum:
+            - open
+            - in_review
+            - accepted
+            - rejected
+            - withdrawn
+          type: string
+        target_iban_masked:
+          description: Where the money goes back, masked (the buyer's and staff's view)
+          type: string
+        withdrawn_at:
+          format: date-time
+          type: string
+      required:
+        - refund_request_id
+        - order_id
+        - order_no
+        - order_line_id
+        - line_title
+        - org_id
+        - buyer_name
+        - seller_org_id
+        - seller_name
+        - amount
+        - currency
+        - reason
+        - explanation
+        - has_evidence
+        - status
+        - requested_at
+      type: object
+    RefundRequestDetailDTO:
+      additionalProperties: false
+      properties:
+        amount:
+          description: Kuruş
+          format: int64
+          type: integer
+        buyer_name:
+          type: string
+        currency:
+          enum:
+            - TRY
+          type: string
+        decided_at:
+          format: date-time
+          type: string
+        decided_by:
+          description: Staff view
+          format: uuid
+          type: string
+        explanation:
+          type: string
+        has_evidence:
+          description: downloadRefundRequestEvidence serves it to the parties
+          type: boolean
+        line_refundable_amount:
+          description: Kuruş the line may still give back now (the request's own amount not counted)
+          format: int64
+          type: integer
+        line_title:
+          type: string
+        order_id:
+          format: uuid
+          type: string
+        order_line_id:
+          format: uuid
+          type: string
+        order_no:
+          type: string
+        org_id:
+          description: The buying company
+          format: uuid
+          type: string
+        payments:
+          description: The order's payments that can fund the refund
+          items:
+            $ref: "#/components/schemas/FundingPaymentDTO"
+          type: array
+        reason:
+          enum:
+            - not_fulfilled
+            - event_cancelled
+            - offering_cancelled
+            - duplicate_payment
+            - other
+          type: string
+        refund:
+          $ref: "#/components/schemas/RefundDTO"
+          description: The refund an acceptance opened
+        refund_id:
+          description: "Staff view: the refund an acceptance opened"
+          format: uuid
+          type: string
+        refund_request_id:
+          format: uuid
+          type: string
+        refund_status:
+          description: The status of that refund (one request's reads)
+          enum:
+            - requested
+            - approved
+            - processing
+            - completed
+            - failed
+            - rejected
+            - cancelled
+          type: string
+        rejection_reason:
+          type: string
+        requested_at:
+          format: date-time
+          type: string
+        requested_by:
+          description: The buyer's admin who asked (the buyer's and staff's view)
+          format: uuid
+          type: string
+        reviewed_at:
+          format: date-time
+          type: string
+        reviewed_by:
+          description: Staff view
+          format: uuid
+          type: string
+        seller_name:
+          type: string
+        seller_org_id:
+          description: The line's seller
+          format: uuid
+          type: string
+        status:
+          enum:
+            - open
+            - in_review
+            - accepted
+            - rejected
+            - withdrawn
+          type: string
+        target_iban_masked:
+          description: Where the money goes back, masked (the buyer's and staff's view)
+          type: string
+        withdrawn_at:
+          format: date-time
+          type: string
+      required:
+        - line_refundable_amount
+        - payments
+        - refund_request_id
+        - order_id
+        - order_no
+        - order_line_id
+        - line_title
+        - org_id
+        - buyer_name
+        - seller_org_id
+        - seller_name
+        - amount
+        - currency
+        - reason
+        - explanation
+        - has_evidence
+        - status
+        - requested_at
+      type: object
+    RefundRequestList:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/RefundRequestDTO"
+          type: array
+        next_cursor:
+          type: string
+      required:
+        - items
+      type: object
     RegisterInputBody:
       additionalProperties: false
       properties:
@@ -11963,6 +12384,17 @@ components:
           type: string
       required:
         - note
+      type: object
+    RejectRefundRequestInputBody:
+      additionalProperties: false
+      properties:
+        reason:
+          description: Why the request is rejected (shown to the buyer, audited)
+          maxLength: 1000
+          minLength: 1
+          type: string
+      required:
+        - reason
       type: object
     RemoveInputBody:
       additionalProperties: false
@@ -12795,6 +13227,9 @@ components:
           type: string
         requires_registration:
           type: boolean
+        shareable_by_others:
+          description: "Whether an organisation other than the organiser may share the event in an event_share post (createPost): a published public event that is neither of a sensitive category nor organised by a sensitive club; false also while the organiser's sensitivity cannot be read. The organiser shares its own published public events whatever this says. Same rule as the 422 body.event_id of createPost (BE-133)."
+          type: boolean
         slug:
           type: string
         staff_role:
@@ -12839,6 +13274,7 @@ components:
         - status
         - requires_registration
         - registration_mode
+        - shareable_by_others
       type: object
     StaffEventList:
       additionalProperties: false
@@ -15159,123 +15595,11 @@ components:
       name: __Host-koro_session
       type: apiKey
 info:
-  description: "Koro backend API. Errors are RFC 9457 application/problem+json with a stable `code`. A signed-in user who has not accepted the terms of use in force for them (getMe terms.acceptance_required) gets 403 consent.terms_acceptance_required from every operation marked x-koro-terms-gate: enforced until acceptTerms records the current version; reads and the operations marked exempt (the acceptance, logout, account security, KVKK rights, consent acts and searches sent as POST) stay open. Search criteria that name a person (an e-mail address, a name, a user ID) are never taken in a query string: the POST …/search operations take them in the body (the GET lists they replace are deprecated)."
+  description: "Koro backend API. Errors are RFC 9457 application/problem+json with a stable `code`. A signed-in user who has not accepted the terms of use in force for them (getMe terms.acceptance_required) gets 403 consent.terms_acceptance_required from every operation marked x-koro-terms-gate: enforced until acceptTerms records the current version; reads and the operations marked exempt (the acceptance, logout, account security, KVKK rights, consent acts and searches sent as POST) stay open. Search criteria that name a person (an e-mail address, a name, a user ID) are never taken in a query string: the POST …/search operations take them in the body."
   title: Koro API
   version: 1.0.0
 openapi: 3.1.0
 paths:
-  /api/v1/admin/audit-events:
-    get:
-      deprecated: true
-      description: "Deprecated (BE-128): adminQueryAuditEvents (POST /admin/audit-events/search) takes the criteria in the body. An actor_user_id in the query string is 422 (personal data stays out of URLs). The search itself is recorded in the audit log."
-      operationId: adminListAuditEvents
-      parameters:
-        - description: Page size
-          explode: false
-          in: query
-          name: limit
-          schema:
-            default: 25
-            description: Page size
-            format: int64
-            maximum: 100
-            minimum: 1
-            type: integer
-        - description: Opaque cursor from next_cursor
-          explode: false
-          in: query
-          name: cursor
-          schema:
-            description: Opaque cursor from next_cursor
-            maxLength: 512
-            type: string
-        - description: RFC 3339 time or YYYY-MM-DD (start of that day, Europe/Istanbul)
-          explode: false
-          in: query
-          name: occurred_from
-          required: true
-          schema:
-            description: RFC 3339 time or YYYY-MM-DD (start of that day, Europe/Istanbul)
-            maxLength: 40
-            type: string
-        - description: RFC 3339 time or YYYY-MM-DD (end of that day, Europe/Istanbul); inclusive
-          explode: false
-          in: query
-          name: occurred_to
-          required: true
-          schema:
-            description: RFC 3339 time or YYYY-MM-DD (end of that day, Europe/Istanbul); inclusive
-            maxLength: 40
-            type: string
-        - explode: false
-          in: query
-          name: org_id
-          schema:
-            format: uuid
-            type: string
-        - explode: false
-          in: query
-          name: resource_type
-          schema:
-            maxLength: 64
-            pattern: ^[a-z_]+$
-            type: string
-        - explode: false
-          in: query
-          name: resource_id
-          schema:
-            format: uuid
-            type: string
-        - description: Exact action name
-          explode: false
-          in: query
-          name: action
-          schema:
-            description: Exact action name
-            maxLength: 100
-            pattern: ^[a-z_]+(\.[a-z_]+)+$
-            type: string
-        - explode: false
-          in: query
-          name: outcome
-          schema:
-            enum:
-              - success
-              - denied
-              - failure
-            type: string
-        - description: Only break-glass accesses (true) or none of them (false)
-          explode: false
-          in: query
-          name: break_glass
-          schema:
-            description: Only break-glass accesses (true) or none of them (false)
-            enum:
-              - "true"
-              - "false"
-            type: string
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AuditEventList"
-          description: OK
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
-          description: Error
-      security:
-        - sessionCookie: []
-        - bearerAuth: []
-      summary: "Search all audit events (deprecated: adminQueryAuditEvents)"
-      tags:
-        - audit
-      x-koro-action: audit.event.list
-      x-koro-rate-limit: search
-      x-koro-surface: admin
   /api/v1/admin/audit-events/search:
     post:
       description: "Read-only: the criteria are in the body so that a person's user ID never reaches a URL or an access log (BE-128). occurred_from and occurred_to are required; next_cursor goes back in the body. The search itself is recorded in the audit log."
@@ -17245,68 +17569,6 @@ paths:
       x-koro-action: identity.edu_verification.review
       x-koro-rate-limit: read_default
       x-koro-surface: admin
-  /api/v1/admin/email-suppressions:
-    get:
-      deprecated: true
-      description: "Deprecated (BE-128): adminQueryEmailSuppressions (POST /admin/email-suppressions/search) takes the address in the body. This list pages every suppression, newest first; an email in the query string is 422 (personal data stays out of URLs). Break-glass: X-Koro-Access-Reason is mandatory and every read is audited. When the read concerns one user, the X-Koro-Access-Reason justification is shown to that user (support access notification; reason of the break_glass item of listMySecurityEvents): write no other person's data in it."
-      operationId: adminListEmailSuppressions
-      parameters:
-        - description: "Break-glass justification (03 §6.3; 10–500 characters, audited): plain ASCII text, or UTF-8'' followed by the percent-encoded UTF-8 text (RFC 8187 ext-value, e.g. \"UTF-8''\" + encodeURIComponent(reason)) for any other text"
-          in: header
-          name: X-Koro-Access-Reason
-          schema:
-            description: "Break-glass justification (03 §6.3; 10–500 characters, audited): plain ASCII text, or UTF-8'' followed by the percent-encoded UTF-8 text (RFC 8187 ext-value, e.g. \"UTF-8''\" + encodeURIComponent(reason)) for any other text"
-            maxLength: 6007
-            type: string
-        - description: Support ticket reference (optional)
-          in: header
-          name: X-Koro-Ticket-Ref
-          schema:
-            description: Support ticket reference (optional)
-            maxLength: 100
-            type: string
-        - description: Page size
-          explode: false
-          in: query
-          name: limit
-          schema:
-            default: 25
-            description: Page size
-            format: int64
-            maximum: 100
-            minimum: 1
-            type: integer
-        - description: Opaque cursor from next_cursor
-          explode: false
-          in: query
-          name: cursor
-          schema:
-            description: Opaque cursor from next_cursor
-            maxLength: 512
-            type: string
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/SuppressionList"
-          description: OK
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
-          description: Error
-      security:
-        - sessionCookie: []
-        - bearerAuth: []
-      summary: "List e-mail suppressions (deprecated: adminQueryEmailSuppressions)"
-      tags:
-        - notify
-      x-koro-action: notify.suppression.manage
-      x-koro-break-glass: true
-      x-koro-rate-limit: read_default
-      x-koro-surface: admin
   /api/v1/admin/email-suppressions/search:
     post:
       description: "Read-only: the address is in the body so that it never reaches a URL or an access log (BE-128). Addresses are kept as blind indexes only: email finds one address by exact match; without it every suppression, newest first (next_cursor goes back in the body). Break-glass: X-Koro-Access-Reason is mandatory and every read is audited (the address is neither stored nor audited). When the read concerns one user, the X-Koro-Access-Reason justification is shown to that user (support access notification; reason of the break_glass item of listMySecurityEvents): write no other person's data in it."
@@ -17556,82 +17818,6 @@ paths:
       x-koro-surface: admin
       x-koro-terms-gate: enforced
   /api/v1/admin/incoming-transfers:
-    get:
-      deprecated: true
-      description: "Deprecated (BE-128): adminQueryIncomingTransfers (POST /admin/incoming-transfers/search) takes the criteria in the body; a q in the query string is 422 (personal data stays out of URLs). Newest value date first."
-      operationId: adminListIncomingTransfers
-      parameters:
-        - description: Page size
-          explode: false
-          in: query
-          name: limit
-          schema:
-            default: 25
-            description: Page size
-            format: int64
-            maximum: 100
-            minimum: 1
-            type: integer
-        - description: Opaque cursor from next_cursor
-          explode: false
-          in: query
-          name: cursor
-          schema:
-            description: Opaque cursor from next_cursor
-            maxLength: 512
-            type: string
-        - explode: false
-          in: query
-          name: status
-          schema:
-            enum:
-              - unmatched
-              - matched
-              - ignored
-              - return_requested
-              - return_approved
-              - returned
-              - collection_requested
-              - collected
-            type: string
-        - description: YYYY-MM-DD (inclusive)
-          explode: false
-          in: query
-          name: value_date_from
-          schema:
-            description: YYYY-MM-DD (inclusive)
-            maxLength: 10
-            type: string
-        - description: YYYY-MM-DD (inclusive)
-          explode: false
-          in: query
-          name: value_date_to
-          schema:
-            description: YYYY-MM-DD (inclusive)
-            maxLength: 10
-            type: string
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/IncomingTransferList"
-          description: OK
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
-          description: Error
-      security:
-        - sessionCookie: []
-        - bearerAuth: []
-      summary: "List incoming bank transfers (deprecated: adminQueryIncomingTransfers)"
-      tags:
-        - payments
-      x-koro-action: payments.transfer.list
-      x-koro-rate-limit: read_default
-      x-koro-surface: admin
     post:
       description: The transfer is recorded unmatched on an approved collection account; the reference code of its description is extracted for the suggestions. A bank reference the account already has is 409 payments.duplicate_bank_reference.
       operationId: adminCreateIncomingTransfer
@@ -18488,72 +18674,6 @@ paths:
       x-koro-rate-limit: read_default
       x-koro-surface: admin
   /api/v1/admin/legal-parties:
-    get:
-      deprecated: true
-      description: "Deprecated (BE-128): adminQueryLegalParties (POST /admin/legal-parties/search) takes the criteria in the body; a q in the query string is 422 (personal data stays out of URLs). Newest first. Tax numbers are not masked here."
-      operationId: adminListLegalParties
-      parameters:
-        - description: Page size
-          explode: false
-          in: query
-          name: limit
-          schema:
-            default: 25
-            description: Page size
-            format: int64
-            maximum: 100
-            minimum: 1
-            type: integer
-        - description: Opaque cursor from next_cursor
-          explode: false
-          in: query
-          name: cursor
-          schema:
-            description: Opaque cursor from next_cursor
-            maxLength: 512
-            type: string
-        - explode: false
-          in: query
-          name: kind
-          schema:
-            enum:
-              - platform
-              - buyer_company
-              - payee
-            type: string
-        - explode: false
-          in: query
-          name: status
-          schema:
-            enum:
-              - draft
-              - pending_verification
-              - verified
-              - rejected
-              - inactive
-            type: string
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/LegalPartyList"
-          description: OK
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
-          description: Error
-      security:
-        - sessionCookie: []
-        - bearerAuth: []
-      summary: "List legal parties (deprecated: adminQueryLegalParties)"
-      tags:
-        - parties
-      x-koro-action: parties.legal_party.read
-      x-koro-rate-limit: read_default
-      x-koro-surface: admin
     post:
       description: "kind payee: the legal side of a payee (foundation, university, association, institution). In the MVP a payee is a legal entity: an individual or a sole proprietorship is 422 parties.natural_person_payee (06 H-54). kind platform: Koro's own party (one row; 409 parties.platform_exists). The national ID (tckn, individuals only) is stored envelope-encrypted with a blind index and never returned."
       operationId: adminCreateLegalParty
@@ -21105,6 +21225,260 @@ paths:
       x-koro-rate-limit: write_default
       x-koro-surface: admin
       x-koro-terms-gate: enforced
+  /api/v1/admin/refund-requests:
+    get:
+      description: Every buyer's requests, oldest first; pending=true keeps the waiting ones (open or in_review).
+      operationId: adminListRefundRequests
+      parameters:
+        - description: Page size
+          explode: false
+          in: query
+          name: limit
+          schema:
+            default: 25
+            description: Page size
+            format: int64
+            maximum: 100
+            minimum: 1
+            type: integer
+        - description: Opaque cursor from next_cursor
+          explode: false
+          in: query
+          name: cursor
+          schema:
+            description: Opaque cursor from next_cursor
+            maxLength: 512
+            type: string
+        - explode: false
+          in: query
+          name: status
+          schema:
+            enum:
+              - open
+              - in_review
+              - accepted
+              - rejected
+              - withdrawn
+            type: string
+        - description: Only the waiting requests (open or in_review)
+          explode: false
+          in: query
+          name: pending
+          schema:
+            description: Only the waiting requests (open or in_review)
+            type: boolean
+        - description: One order's requests
+          explode: false
+          in: query
+          name: order_id
+          schema:
+            description: One order's requests
+            maxLength: 36
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RefundRequestList"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Error
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      summary: List the refund requests (finance's queue)
+      tags:
+        - payments
+      x-koro-action: payments.refund_request.list_admin
+      x-koro-rate-limit: read_default
+      x-koro-surface: admin
+  /api/v1/admin/refund-requests/{refund_request_id}:
+    get:
+      description: The request, what its line may still give back now (line_refundable_amount) and the order's payments that can fund the refund, with the refund an acceptance opened.
+      operationId: adminGetRefundRequest
+      parameters:
+        - description: Refund request ID (an unknown or malformed ID is 404)
+          in: path
+          name: refund_request_id
+          required: true
+          schema:
+            description: Refund request ID (an unknown or malformed ID is 404)
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RefundRequestDetailDTO"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Error
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      summary: Get a refund request with its money
+      tags:
+        - payments
+      x-koro-action: payments.refund_request.list_admin
+      x-koro-rate-limit: read_default
+      x-koro-surface: admin
+  /api/v1/admin/refund-requests/{refund_request_id}/accept:
+    post:
+      description: "A waiting request (409 payments.invalid_state), never by its requester (403). In one transaction a refund of the request's line and amount is requested (adminCreateRefund's rules: every limit again, 422 orders.refund_exceeds_paid; a line in an open payout 409 payments.line_in_payout): it draws from payment_id or, when empty, the order's oldest captured bank transfer that still holds the amount (422 when none does); its IBAN is target_iban or the buyer's, its reason refund_reason or the buyer's. Another finance admin approves the refund (four eyes). The buyer and the seller are told."
+      operationId: adminAcceptRefundRequest
+      parameters:
+        - description: "Client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
+          in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            description: "Client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
+            maxLength: 255
+            minLength: 8
+            pattern: ^[A-Za-z0-9_-]+$
+            type: string
+        - description: Refund request ID (an unknown or malformed ID is 404)
+          in: path
+          name: refund_request_id
+          required: true
+          schema:
+            description: Refund request ID (an unknown or malformed ID is 404)
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AcceptRefundRequestInputBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RefundRequestDTO"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Error
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      summary: Accept a refund request
+      tags:
+        - payments
+      x-koro-action: payments.refund_request.accept
+      x-koro-idempotency: required
+      x-koro-rate-limit: write_default
+      x-koro-surface: admin
+      x-koro-terms-gate: enforced
+  /api/v1/admin/refund-requests/{refund_request_id}/reject:
+    post:
+      description: A waiting request (409 payments.invalid_state), never by its requester (403); the reason is shown to the buyer and audited.
+      operationId: adminRejectRefundRequest
+      parameters:
+        - description: "Optional client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
+          in: header
+          name: Idempotency-Key
+          schema:
+            description: "Optional client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
+            maxLength: 255
+            minLength: 8
+            pattern: ^[A-Za-z0-9_-]+$
+            type: string
+        - description: Refund request ID (an unknown or malformed ID is 404)
+          in: path
+          name: refund_request_id
+          required: true
+          schema:
+            description: Refund request ID (an unknown or malformed ID is 404)
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RejectRefundRequestInputBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RefundRequestDTO"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Error
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      summary: Reject a refund request
+      tags:
+        - payments
+      x-koro-action: payments.refund_request.reject
+      x-koro-idempotency: optional
+      x-koro-rate-limit: write_default
+      x-koro-surface: admin
+      x-koro-terms-gate: enforced
+  /api/v1/admin/refund-requests/{refund_request_id}/review:
+    post:
+      description: Only an open request (409 payments.invalid_state); never by its requester (403 authz.four_eyes_violation). The buyer is told.
+      operationId: adminReviewRefundRequest
+      parameters:
+        - description: "Optional client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
+          in: header
+          name: Idempotency-Key
+          schema:
+            description: "Optional client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
+            maxLength: 255
+            minLength: 8
+            pattern: ^[A-Za-z0-9_-]+$
+            type: string
+        - description: Refund request ID (an unknown or malformed ID is 404)
+          in: path
+          name: refund_request_id
+          required: true
+          schema:
+            description: Refund request ID (an unknown or malformed ID is 404)
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RefundRequestDTO"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Error
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      summary: Take a refund request into review
+      tags:
+        - payments
+      x-koro-action: payments.refund_request.review
+      x-koro-idempotency: optional
+      x-koro-rate-limit: write_default
+      x-koro-surface: admin
+      x-koro-terms-gate: enforced
   /api/v1/admin/refunds:
     get:
       description: Newest first; filter by status, order or payment.
@@ -22906,63 +23280,6 @@ paths:
       x-koro-rate-limit: write_default
       x-koro-surface: admin
       x-koro-terms-gate: enforced
-  /api/v1/admin/users:
-    get:
-      deprecated: true
-      description: "Deprecated (BE-128): adminQueryUsers (POST /admin/users/search) takes the search criteria in the body. This list filters by status only, newest first; a q in the query string is 422 (personal data stays out of URLs). Audited like the search."
-      operationId: adminSearchUsers
-      parameters:
-        - explode: false
-          in: query
-          name: status
-          schema:
-            enum:
-              - pending_email
-              - active
-              - suspended
-              - erased
-            type: string
-        - description: Page size
-          explode: false
-          in: query
-          name: limit
-          schema:
-            default: 25
-            description: Page size
-            format: int64
-            maximum: 100
-            minimum: 1
-            type: integer
-        - description: Opaque cursor from next_cursor
-          explode: false
-          in: query
-          name: cursor
-          schema:
-            description: Opaque cursor from next_cursor
-            maxLength: 512
-            type: string
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AdminUserList"
-          description: OK
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
-          description: Error
-      security:
-        - sessionCookie: []
-        - bearerAuth: []
-      summary: "List users (deprecated: adminQueryUsers)"
-      tags:
-        - identity
-      x-koro-action: identity.user.search
-      x-koro-rate-limit: search
-      x-koro-surface: admin
   /api/v1/admin/users/search:
     post:
       description: "Read-only: the criteria are in the body so that an e-mail address or a name never reaches a URL or an access log (BE-128). q is an exact e-mail address or a fragment of the name (2-100 characters); without q every account, newest first. Every search is audited (query kind and the users found, not the query). next_cursor goes back in the body."
@@ -25715,6 +26032,14 @@ paths:
             - image/png
           max_bytes: 10485760
           org_id: none
+        refund_request_evidence:
+          mime_types:
+            - application/pdf
+            - image/jpeg
+            - image/png
+            - image/webp
+          max_bytes: 10485760
+          org_id: required
         transfer_receipt:
           mime_types:
             - application/pdf
@@ -29793,86 +30118,6 @@ paths:
       x-koro-rate-limit: audience_count
       x-koro-surface: org
       x-koro-terms-gate: enforced
-  /api/v1/orgs/{org_id}/audit-events:
-    get:
-      deprecated: true
-      description: "Deprecated (BE-128): queryOrgAuditEvents (POST …/audit-events/search) takes the criteria in the body. An actor_user_id in the query string is 422 (personal data stays out of URLs). ip and user_agent are returned to dpo and platform_admin only."
-      operationId: listOrgAuditEvents
-      parameters:
-        - in: path
-          name: org_id
-          required: true
-          schema:
-            format: uuid
-            type: string
-        - description: Page size
-          explode: false
-          in: query
-          name: limit
-          schema:
-            default: 25
-            description: Page size
-            format: int64
-            maximum: 100
-            minimum: 1
-            type: integer
-        - description: Opaque cursor from next_cursor
-          explode: false
-          in: query
-          name: cursor
-          schema:
-            description: Opaque cursor from next_cursor
-            maxLength: 512
-            type: string
-        - description: RFC 3339 time or YYYY-MM-DD (start of that day, Europe/Istanbul)
-          explode: false
-          in: query
-          name: occurred_from
-          required: true
-          schema:
-            description: RFC 3339 time or YYYY-MM-DD (start of that day, Europe/Istanbul)
-            maxLength: 40
-            type: string
-        - description: RFC 3339 time or YYYY-MM-DD (end of that day, Europe/Istanbul); inclusive
-          explode: false
-          in: query
-          name: occurred_to
-          required: true
-          schema:
-            description: RFC 3339 time or YYYY-MM-DD (end of that day, Europe/Istanbul); inclusive
-            maxLength: 40
-            type: string
-        - description: Exact action name
-          explode: false
-          in: query
-          name: action
-          schema:
-            description: Exact action name
-            maxLength: 100
-            pattern: ^[a-z_]+(\.[a-z_]+)+$
-            type: string
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AuditEventList"
-          description: OK
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
-          description: Error
-      security:
-        - sessionCookie: []
-        - bearerAuth: []
-      summary: "List the audit events of an organisation (deprecated: queryOrgAuditEvents)"
-      tags:
-        - audit
-      x-koro-action: audit.event.list_org
-      x-koro-rate-limit: read_default
-      x-koro-surface: org
   /api/v1/orgs/{org_id}/audit-events/search:
     post:
       description: "Read-only: the criteria are in the body so that a person's user ID never reaches a URL or an access log (BE-128). occurred_from and occurred_to are required; next_cursor goes back in the body. ip and user_agent are returned to dpo and platform_admin only."
@@ -31969,7 +32214,7 @@ paths:
       x-koro-rate-limit: read_default
       x-koro-surface: org
     post:
-      description: "A company admin buys offerings for the company, billed to a verified buyer party of the company (422 orders.buyer_party_required). Prices, VAT, withholding and commission are computed on the server from the offering and the commerce policy in effect (none: 409 catalog.no_commerce_policy); lines under different money models become separate orders, each with its own reference code. The stock is reserved in the same transaction; an unpaid order expires after the payment window and releases it."
+      description: "A company admin buys offerings for the company, billed to a verified buyer party of the company (422 orders.buyer_party_required). The lines are the cart: 1-20 offerings of any sellers, one line each. Prices, VAT, withholding and commission are computed per line on the server from the offering and the commerce policy in effect (none: 409 catalog.no_commerce_policy); lines under different money models become separate orders, each with its own reference code, while the lines of several sellers under one model share one order and one transfer. The stock of every line is reserved in the same transaction: when one line is refused (sold out, not on sale, the per-buyer limit, no policy, an inactive payee) nothing is placed and the problem's errors[].location names the line (body.lines[i].offering_id). An unpaid order expires after the payment window and releases its stock."
       operationId: createOrder
       parameters:
         - description: "Client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
@@ -32015,6 +32260,105 @@ paths:
       tags:
         - orders
       x-koro-action: orders.order.create
+      x-koro-idempotency: required
+      x-koro-rate-limit: write_default
+      x-koro-surface: org
+      x-koro-terms-gate: enforced
+  /api/v1/orgs/{org_id}/orders/{order_id}/refund-requests:
+    get:
+      description: "The buying company's members: every line of the order with what a refund request may still ask of it (refundable_amount, kuruş: what Koro holds of the line — its buyer fee only in model C — less the refunds, the open refunds and, within the order, the other lines' waiting requests), the request deadline (the line's delivery + the refund request window; none while undelivered) and why a line cannot be asked (blocked_reason), and the order's requests, newest first. Another org's order is 404."
+      operationId: listOrderRefundRequests
+      parameters:
+        - description: Organization ID (an unknown or malformed ID is 404)
+          in: path
+          name: org_id
+          required: true
+          schema:
+            description: Organization ID (an unknown or malformed ID is 404)
+            type: string
+        - description: Order ID (an unknown or malformed ID, or another org's order, is 404)
+          in: path
+          name: order_id
+          required: true
+          schema:
+            description: Order ID (an unknown or malformed ID, or another org's order, is 404)
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RefundOptionsDTO"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Error
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      summary: List an order's refund options and requests
+      tags:
+        - payments
+      x-koro-action: payments.refund_request.list
+      x-koro-rate-limit: read_default
+      x-koro-surface: org
+    post:
+      description: "A company admin or owner of the buying company asks for a refund of one line of a paid order (the order is paid, in fulfilment, completed, disputed or partially refunded: 409 orders.order_not_paid or orders.invalid_state otherwise; a cancelled line is refunded by finance without a request, 409). An undelivered line may be asked any time, a delivered one within the refund request window after its delivery (409 payments.refund_request_window_closed); one waiting request per line (409 payments.refund_request_open). amount is at most the line's refundable_amount (422 orders.refund_exceeds_paid). target_iban is where the money goes back (a TR IBAN; shown masked). evidence_file_id, optional, is a completed refund_request_evidence upload of the buying company (422 otherwise; 409 files.rejected, files.not_clean or files.already_attached): the seller's admins and finance see it. The request waits for finance (open); the seller's admins and finance are told."
+      operationId: createOrderRefundRequest
+      parameters:
+        - description: "Client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
+          in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            description: "Client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
+            maxLength: 255
+            minLength: 8
+            pattern: ^[A-Za-z0-9_-]+$
+            type: string
+        - description: Organization ID (an unknown or malformed ID is 404)
+          in: path
+          name: org_id
+          required: true
+          schema:
+            description: Organization ID (an unknown or malformed ID is 404)
+            type: string
+        - description: Order ID (an unknown or malformed ID, or another org's order, is 404)
+          in: path
+          name: order_id
+          required: true
+          schema:
+            description: Order ID (an unknown or malformed ID, or another org's order, is 404)
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateRefundRequestInputBody"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RefundRequestDTO"
+          description: Created
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Error
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      summary: Ask for a refund of an order line
+      tags:
+        - payments
+      x-koro-action: payments.refund_request.create
       x-koro-idempotency: required
       x-koro-rate-limit: write_default
       x-koro-surface: org
@@ -32592,6 +32936,85 @@ paths:
       x-koro-action: feed.post.list_org_manage
       x-koro-rate-limit: read_default
       x-koro-surface: org
+  /api/v1/orgs/{org_id}/refund-requests:
+    get:
+      description: "Newest first; filter by status, waiting ones (pending: open or in_review) or one order."
+      operationId: listOrgRefundRequests
+      parameters:
+        - description: Organization ID (an unknown or malformed ID is 404)
+          in: path
+          name: org_id
+          required: true
+          schema:
+            description: Organization ID (an unknown or malformed ID is 404)
+            type: string
+        - description: Page size
+          explode: false
+          in: query
+          name: limit
+          schema:
+            default: 25
+            description: Page size
+            format: int64
+            maximum: 100
+            minimum: 1
+            type: integer
+        - description: Opaque cursor from next_cursor
+          explode: false
+          in: query
+          name: cursor
+          schema:
+            description: Opaque cursor from next_cursor
+            maxLength: 512
+            type: string
+        - explode: false
+          in: query
+          name: status
+          schema:
+            enum:
+              - open
+              - in_review
+              - accepted
+              - rejected
+              - withdrawn
+            type: string
+        - description: Only the waiting requests (open or in_review)
+          explode: false
+          in: query
+          name: pending
+          schema:
+            description: Only the waiting requests (open or in_review)
+            type: boolean
+        - description: One order's requests
+          explode: false
+          in: query
+          name: order_id
+          schema:
+            description: One order's requests
+            maxLength: 36
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RefundRequestList"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Error
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      summary: List a buying company's refund requests
+      tags:
+        - payments
+      x-koro-action: payments.refund_request.list
+      x-koro-rate-limit: read_default
+      x-koro-surface: org
   /api/v1/orgs/{org_id}/sales:
     get:
       description: The seller's lines, newest first, with the order's reference and status and the buyer's title.
@@ -32655,6 +33078,85 @@ paths:
       tags:
         - orders
       x-koro-action: orders.line.list_sales
+      x-koro-rate-limit: read_default
+      x-koro-surface: org
+  /api/v1/orgs/{org_id}/sales/refund-requests:
+    get:
+      description: "The selling org's club admins, university representatives and career staff, and finance and platform admins: the requests on the org's order lines, newest first (pending=true: the open ones; order_id: one order). The seller's view carries neither the buyer's IBAN nor its user."
+      operationId: listOrgSalesRefundRequests
+      parameters:
+        - description: Organization ID (an unknown or malformed ID is 404)
+          in: path
+          name: org_id
+          required: true
+          schema:
+            description: Organization ID (an unknown or malformed ID is 404)
+            type: string
+        - description: Page size
+          explode: false
+          in: query
+          name: limit
+          schema:
+            default: 25
+            description: Page size
+            format: int64
+            maximum: 100
+            minimum: 1
+            type: integer
+        - description: Opaque cursor from next_cursor
+          explode: false
+          in: query
+          name: cursor
+          schema:
+            description: Opaque cursor from next_cursor
+            maxLength: 512
+            type: string
+        - explode: false
+          in: query
+          name: status
+          schema:
+            enum:
+              - open
+              - in_review
+              - accepted
+              - rejected
+              - withdrawn
+            type: string
+        - description: Only the waiting requests (open or in_review)
+          explode: false
+          in: query
+          name: pending
+          schema:
+            description: Only the waiting requests (open or in_review)
+            type: boolean
+        - description: One order's requests
+          explode: false
+          in: query
+          name: order_id
+          schema:
+            description: One order's requests
+            maxLength: 36
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RefundRequestList"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Error
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      summary: List the refund requests on a seller's lines
+      tags:
+        - payments
+      x-koro-action: payments.refund_request.list_sales
       x-koro-rate-limit: read_default
       x-koro-surface: org
   /api/v1/orgs/{org_id}/segments:
@@ -32929,60 +33431,6 @@ paths:
       x-koro-rate-limit: write_default
       x-koro-surface: org
       x-koro-terms-gate: enforced
-  /api/v1/orgs/{org_id}/students:
-    get:
-      deprecated: true
-      description: "Deprecated (BE-128): queryCompanyGrantedStudents (POST /orgs/{org_id}/students/search) takes the name filter in the body; a q in the query string is 422 (personal data stays out of URLs). Students with an active level 3 grant of this company and an active student verification, newest grant first. Minors never appear."
-      operationId: listCompanyGrantedStudents
-      parameters:
-        - description: Company org ID
-          in: path
-          name: org_id
-          required: true
-          schema:
-            description: Company org ID
-            type: string
-        - description: Page size
-          explode: false
-          in: query
-          name: limit
-          schema:
-            default: 25
-            description: Page size
-            format: int64
-            maximum: 100
-            minimum: 1
-            type: integer
-        - description: Opaque cursor from next_cursor
-          explode: false
-          in: query
-          name: cursor
-          schema:
-            description: Opaque cursor from next_cursor
-            maxLength: 512
-            type: string
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/StudentL3CardList"
-          description: OK
-        default:
-          content:
-            application/problem+json:
-              schema:
-                $ref: "#/components/schemas/Problem"
-          description: Error
-      security:
-        - sessionCookie: []
-        - bearerAuth: []
-      summary: "List the students who granted the company access (deprecated: queryCompanyGrantedStudents)"
-      tags:
-        - students
-      x-koro-action: students.access_grant.list_company
-      x-koro-rate-limit: read_default
-      x-koro-surface: org
   /api/v1/orgs/{org_id}/students/search:
     post:
       description: "Read-only: the name filter is in the body so that it never reaches a URL or an access log (BE-128). Students with an active level 3 grant of this company (they accepted its contact request) and an active student verification, newest grant first; q filters by name. Minors never appear. next_cursor goes back in the body."
@@ -33648,6 +34096,123 @@ paths:
       x-koro-action: feed.post.stats
       x-koro-rate-limit: read_default
       x-koro-surface: resource
+  /api/v1/refund-requests/{refund_request_id}:
+    get:
+      description: "The buying company's members, the seller's staff (the seller's view: no IBAN, no buyer user) and support, finance and platform admins; anyone else 404. refund_status is the status of the refund an accepted request opened."
+      operationId: getRefundRequest
+      parameters:
+        - description: Refund request ID (an unknown or malformed ID is 404)
+          in: path
+          name: refund_request_id
+          required: true
+          schema:
+            description: Refund request ID (an unknown or malformed ID is 404)
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RefundRequestDTO"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Error
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      summary: Get a refund request
+      tags:
+        - payments
+      x-koro-action: payments.refund_request.read
+      x-koro-rate-limit: read_default
+      x-koro-surface: resource
+  /api/v1/refund-requests/{refund_request_id}/evidence:
+    get:
+      description: "A URL valid for 5 minutes of the buyer's evidence file, for the parties only: the buying company's admins, the seller's club admins and university representatives, finance and platform admins. A request without evidence is 404; 409 files.not_clean until the virus scan clears the file. Every download is audited."
+      operationId: downloadRefundRequestEvidence
+      parameters:
+        - description: Refund request ID (an unknown or malformed ID is 404)
+          in: path
+          name: refund_request_id
+          required: true
+          schema:
+            description: Refund request ID (an unknown or malformed ID is 404)
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReceiptLinkDTO"
+          description: OK
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Error
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      summary: Get a download URL of a refund request's evidence
+      tags:
+        - payments
+      x-koro-action: payments.refund_request.read_evidence
+      x-koro-rate-limit: read_default
+      x-koro-surface: resource
+  /api/v1/refund-requests/{refund_request_id}/withdraw:
+    post:
+      description: The buying company's admin, while it waits (open or in_review; 409 payments.invalid_state once decided).
+      operationId: withdrawRefundRequest
+      parameters:
+        - description: "Optional client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
+          in: header
+          name: Idempotency-Key
+          schema:
+            description: "Optional client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
+            maxLength: 255
+            minLength: 8
+            pattern: ^[A-Za-z0-9_-]+$
+            type: string
+        - description: Refund request ID (an unknown or malformed ID is 404)
+          in: path
+          name: refund_request_id
+          required: true
+          schema:
+            description: Refund request ID (an unknown or malformed ID is 404)
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RefundRequestDTO"
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Error
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      summary: Withdraw a refund request
+      tags:
+        - payments
+      x-koro-action: payments.refund_request.withdraw
+      x-koro-idempotency: optional
+      x-koro-rate-limit: write_default
+      x-koro-surface: resource
+      x-koro-terms-gate: enforced
   /api/v1/reports:
     post:
       description: "The target must be a published post or an organization the caller may see (404 otherwise). A user has one open report per target: reporting it again returns that report (200). The reported organization never learns who reported."

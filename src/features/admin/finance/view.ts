@@ -1,3 +1,7 @@
+import {
+  type BuyerRefundRequestView,
+  toBuyerRefundRequestView,
+} from '@/features/refund-requests/model';
 import type {
   AdminPayeeDTO,
   BankAccountAdminDTO,
@@ -8,6 +12,7 @@ import type {
   PaymentDetailDTO,
   PayoutAdminDTO,
   RefundDTO,
+  RefundRequestDetailDTO,
   TransferReturnDTO,
 } from '@/lib/api/generated/model';
 
@@ -282,6 +287,37 @@ export function toRefundView(dto: RefundDTO): RefundView {
   };
 }
 
+/**
+ * Alıcının iade talebi, finansın ayrıntısı (`adminGetRefundRequest`; BE-132, WEB-024): alıcı görünümünün alanları
+ * (hedef IBAN Go'nun maskeli değeri) + personel alanları (inceleyen, karar veren, açılan iade) + para bağlamı (kalemin
+ * şu an iade edebileceği tutar, iadeyi karşılayabilecek ödemeler; Go'nun tutarları, hesap yok) + kabulün açtığı iade
+ * (`toRefundView`, maskeli hedef).
+ */
+export type RefundRequestDetailView = BuyerRefundRequestView &
+  Pick<
+    RefundRequestDetailDTO,
+    'reviewed_by' | 'decided_by' | 'refund_id' | 'line_refundable_amount'
+  > & {
+    payments: { payment_id: string; available_amount: number }[];
+    refund?: RefundView;
+  };
+
+export function toRefundRequestDetailView(dto: RefundRequestDetailDTO): RefundRequestDetailView {
+  return {
+    ...toBuyerRefundRequestView(dto),
+    target_iban_masked: dto.target_iban_masked,
+    reviewed_by: dto.reviewed_by,
+    decided_by: dto.decided_by,
+    refund_id: dto.refund_id,
+    line_refundable_amount: dto.line_refundable_amount,
+    payments: dto.payments.map((p) => ({
+      payment_id: p.payment_id,
+      available_amount: p.available_amount,
+    })),
+    refund: dto.refund ? toRefundView(dto.refund) : undefined,
+  };
+}
+
 export type PaymentDetailView = Omit<PaymentDetailDTO, 'refunds'> & { refunds: RefundView[] };
 
 /** Ödeme ayrıntısı: IBAN taşıyan tek alan iadelerin maskeli hedefi; bölüşüm satırları Go'nun tutarlarıdır. */
@@ -382,26 +418,5 @@ export function toPayeeSearchRow(dto: AdminPayeeDTO): PayeeSearchRow {
   };
 }
 
-/** İmleçli listenin öğeleri görünüm modeline (sunucuda ilk sayfa). */
-export function mapPage<T, V>(
-  page: { items: readonly T[]; next_cursor?: string },
-  map: (item: T) => V,
-): { items: V[]; next_cursor?: string } {
-  return { items: page.items.map(map), next_cursor: page.next_cursor };
-}
-
-/**
- * `useCursorPages` için sonraki sayfa: Go'nun yanıtı istemcide de önce görünüm modeline çevrilir (izin listesi dışı
- * alan bileşen durumuna girmez). Hata yanıtı olduğu gibi döner (`okData` `ApiError`'a çevirir).
- */
-export async function mappedPage<T, V>(
-  request: Promise<{ status: number; data: unknown }>,
-  map: (item: T) => V,
-): Promise<{ status: number; data: unknown }> {
-  const response = await request;
-  if (response.status < 200 || response.status >= 300) return response;
-  return {
-    status: response.status,
-    data: mapPage(response.data as { items: T[]; next_cursor?: string }, map),
-  };
-}
+/** İmleçli sayfa eşlemesi ortak modülde (`lib/api/pages.ts`; iade talepleri de kullanır, WEB-024). */
+export { mappedPage, mapPage } from '@/lib/api/pages';

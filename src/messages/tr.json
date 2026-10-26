@@ -10,6 +10,9 @@
       "orders": "Siparişler",
       "order": "Sipariş",
       "payment": "Ödeme talimatı",
+      "orderRefund": "İade talebi",
+      "refundRequests": "İade talepleri",
+      "refundRequest": "İade talebi",
       "entitlements": "Haklar",
       "entitlement": "Hak",
       "usages": "Hak kullanımı",
@@ -915,7 +918,8 @@
       "cancel": "Siparişi iptal et",
       "cancelReason": "İptal gerekçesi",
       "cancelHint": "Yalnız ödeme bekleyen sipariş iptal edilebilir; ayrılan stok serbest kalır.",
-      "refundNote": "Ödenmiş siparişin iptali ve iadesi için platform destek ekibine başvur.",
+      "refundNote": "Ödenmiş siparişte kalem başına iade talep edebilirsin; kararı Koro finans ekibi verir.",
+      "refundLink": "İade talep et",
       "directPaymentsUnavailable": "Bir satıcının onaylı banka hesabı şu an yok: doğrudan havale talimatı verilemiyor. Satıcı hesabını onaylatınca talimat açılır."
     },
     "payment": {
@@ -972,6 +976,125 @@
     "invoices": {
       "intro": "Şirketine kesilen hizmet faturaları ve Koro’nun platform ücreti faturaları. PDF, fatura kesilince indirilebilir.",
       "back": "Faturalara dön"
+    }
+  },
+  "refundRequests": {
+    "statuses": {
+      "open": "İnceleme bekliyor",
+      "in_review": "İnceleniyor",
+      "accepted": "Kabul edildi",
+      "rejected": "Reddedildi",
+      "withdrawn": "Geri çekildi"
+    },
+    "explain": {
+      "open": "Talep Koro finans ekibine iletildi; incelemeye alınmayı bekliyor.",
+      "in_review": "Koro finans ekibi talebi inceliyor.",
+      "accepted": "Talep kabul edildi ve iade kaydı açıldı. Para, ikinci bir finans yöneticisinin onayından sonra bankadan EFT ile geri gönderilir.",
+      "rejected": "Talep reddedildi. Ret gerekçesi aşağıda.",
+      "withdrawn": "Talep alıcı tarafından geri çekildi."
+    },
+    "reasons": {
+      "not_fulfilled": "Teslim edilmedi",
+      "event_cancelled": "Etkinlik iptal edildi",
+      "offering_cancelled": "Teklif iptal edildi",
+      "duplicate_payment": "Mükerrer ödeme",
+      "other": "Diğer"
+    },
+    "refundStatuses": {
+      "requested": "Onay bekliyor",
+      "approved": "Onaylandı, EFT bekleniyor",
+      "processing": "İşleniyor",
+      "completed": "Para geri gönderildi",
+      "failed": "Başarısız",
+      "rejected": "Reddedildi",
+      "cancelled": "İptal edildi"
+    },
+    "blocked": {
+      "order_state": "Sipariş bu durumdayken iade talep edilemez.",
+      "line_cancelled": "Kalem iptal edildi; parasının iadesini Koro finans ekibi talep beklemeden açar.",
+      "window_closed": "Bu kalem için iade talep süresi doldu.",
+      "open_request": "Bu kalemin karar bekleyen bir iade talebi var.",
+      "nothing_left": "Bu kalemden iade edilebilecek tutar kalmadı."
+    },
+    "fields": {
+      "status": "Durum",
+      "order": "Sipariş",
+      "orderLink": "Sipariş {orderNo}",
+      "line": "Kalem",
+      "buyer": "Alıcı",
+      "seller": "Satıcı",
+      "amount": "Talep edilen tutar",
+      "reason": "Neden",
+      "explanation": "Açıklama",
+      "target": "İadenin gideceği hesap",
+      "evidence": "Kanıt dosyası",
+      "evidenceYes": "Var",
+      "evidenceNo": "Yok",
+      "requestedAt": "Talep tarihi",
+      "reviewedAt": "İncelemeye alındı",
+      "decidedAt": "Karar tarihi",
+      "withdrawnAt": "Geri çekildi",
+      "rejectionReason": "Ret gerekçesi",
+      "refundStatus": "İadenin durumu"
+    },
+    "list": {
+      "statusFilter": "Talep durumu",
+      "allStatuses": "Tümü",
+      "empty": "İade talebi yok.",
+      "rowTitle": "{line} · {amount}"
+    },
+    "evidence": "Kanıt dosyasını indir",
+    "buyer": {
+      "listTitle": "İade talepleri",
+      "listIntro": "Şirketin siparişleri için açtığı iade talepleri, en yeni önce. Talebi şirket sahibi ya da yöneticisi sipariş sayfasından açar; kararı Koro finans ekibi verir.",
+      "back": "İade taleplerine dön",
+      "detailTitle": "İade talebi · {orderNo}",
+      "withdraw": "Talebi geri çek",
+      "withdrawQuestion": "İade talebi geri çekilsin mi? Kalem için daha sonra yeniden talep açabilirsin (süre dolmadıysa).",
+      "rejectedNote": "Ret gerekçesi Koro finans ekibinin yazdığı gibidir; e-postayla da gönderildi.",
+      "adminOnly": "İade talebini yalnız şirket sahibi ya da yöneticisi açabilir ve geri çekebilir; sen talepleri görebilirsin."
+    },
+    "order": {
+      "title": "Sipariş {no} · iade talebi",
+      "back": "Siparişe dön",
+      "intro": "Kalem başına iade talep edebilirsin. Talep edilebilecek tutarı, süreyi ve engeli Koro hesaplar; teslim edilen kalemde süre teslimden sonra başlar.",
+      "linesTitle": "Kalemler",
+      "noLines": "Bu siparişte kalem yok.",
+      "refundable": "Talep edilebilecek tutar",
+      "deadline": "Talep için son",
+      "noDeadline": "Kalem henüz teslim edilmedi; talep için süre sınırı yok.",
+      "openRequest": "Karar bekleyen talebi gör",
+      "ask": "İade talep et",
+      "askFor": "“{title}” için iade talebi",
+      "requestsTitle": "Bu siparişin iade talepleri",
+      "noRequests": "Bu sipariş için iade talebi yok."
+    },
+    "form": {
+      "intro": "“{title}” kalemi için iade talebi. Talep Koro finans ekibine gider; satıcının yöneticileri de görür.",
+      "amount": "Tutar (TL)",
+      "amountHint": "En çok {max}. Örnek: 1.250,50.",
+      "amountTooBig": "Tutar, bu kalemden talep edilebilecek tutarı aşıyor.",
+      "reason": "Neden",
+      "explanation": "Açıklama",
+      "explanationHint": "Ne olduğunu yaz ({min}–{max} karakter). Satıcının yöneticileri ve Koro finans ekibi okur.",
+      "iban": "İadenin gideceği IBAN",
+      "ibanHint": "Şirketin TR ile başlayan 26 karakterlik IBAN’ı; boşluk olabilir. Sonra yalnız maskeli gösterilir.",
+      "evidence": "Kanıt dosyası",
+      "evidenceHint": "İsteğe bağlı PDF, JPEG, PNG ya da WebP; en çok {mb} MB. Satıcı ve Koro finans ekibi görür.",
+      "submit": "İade talebini gönder",
+      "cancel": "Vazgeç"
+    },
+    "seller": {
+      "listTitle": "İade talepleri",
+      "listIntro": "Alıcıların satılan kalemlerin için açtığı iade talepleri, en yeni önce. Kararı Koro finans ekibi verir; alıcının IBAN’ı satıcıya gösterilmez.",
+      "salesLink": "Satılan kalemlerin iade talepleri",
+      "salesBack": "Satışlara dön",
+      "back": "İade taleplerine dön",
+      "detailTitle": "İade talebi · {orderNo}",
+      "decisionNote": "Kararı Koro finans ekibi verir. Kabul edilen talebin parası alıcıya iade edilir; hakedişi ödenmiş kalemde satıcı payı alacak olarak kaydedilir.",
+      "orderSection": "Bu siparişin iade talepleri",
+      "noOrderRequests": "Bu siparişte kalemlerin için iade talebi yok.",
+      "allLink": "Bütün iade talepleri"
     }
   },
   "settings": {
@@ -1472,7 +1595,11 @@
       "transfer_target_invalid": "Yeni sahip şirketin etkin bir yöneticisi olmalı."
     },
     "payments": {
-      "no_active_collection_account": "Koro tahsilat hesabı şu an tanımlı değil; ödeme talimatı verilemiyor. Destekle iletişime geç."
+      "no_active_collection_account": "Koro tahsilat hesabı şu an tanımlı değil; ödeme talimatı verilemiyor. Destekle iletişime geç.",
+      "refund_request_open": "Bu kalemin karar bekleyen bir iade talebi var; yenisini açmadan önce onun sonuçlanmasını bekle ya da geri çek.",
+      "refund_request_window_closed": "Bu kalem için iade talep süresi doldu.",
+      "invalid_state": "Bu kayıt bu durumdayken bu işlem yapılamaz (ör. talep karara bağlandı).",
+      "line_in_payout": "Kalem açık bir hakediş ödemesinde; iade için önce hakediş ödemesinin sonuçlanması gerekir."
     },
     "students": {
       "cv_limit": "En çok 3 CV yükleyebilirsin. Yenisini yüklemek için birini sil.",
@@ -1543,7 +1670,8 @@
       "order_not_paid": "Sipariş henüz ödenmedi; teslim, ödeme alındıktan sonra işaretlenebilir.",
       "buyer_party_required": "Sipariş için şirketin doğrulanmış bir fatura bilgisi gerekir.",
       "commission_exceeds_share": "Bu kalemin platform komisyonu satıcının payını aşıyor; teklif şu an satın alınamıyor. Kalemi sepetten çıkar ya da platform ekibine başvur.",
-      "dispute_window_closed": "Bu kalem için itiraz süresi doldu."
+      "dispute_window_closed": "Bu kalem için itiraz süresi doldu.",
+      "refund_exceeds_paid": "Tutar, bu kalemden iade edilebilecek tutarı aşıyor."
     },
     "parties": {
       "iban_invalid": "IBAN geçersiz. TR ile başlayan 26 karakterlik IBAN’ı kontrol et.",
@@ -1737,6 +1865,7 @@
     "media": "Görseller",
     "imageWithoutAlt": "Açıklamasız görsel",
     "eventShare": "Etkinlik",
+    "eventOrganizer": "Düzenleyen",
     "opportunityType": "Fırsat türü",
     "workMode": "Çalışma biçimi",
     "city": "Şehir",
@@ -1906,6 +2035,7 @@
       "legalParties": "Yasal bilgiler",
       "cart": "Sepet",
       "orders": "Siparişler",
+      "refundRequests": "İade talepleri",
       "entitlements": "Haklar",
       "discovery": "Keşif",
       "students": "Öğrenciler",
@@ -1981,6 +2111,8 @@
       "offering": "Teklif",
       "sales": "Satışlar",
       "sale": "Sipariş",
+      "salesRefundRequests": "İade talepleri",
+      "salesRefundRequest": "İade talebi",
       "payments": "Ödemeler",
       "payee": "Alacaklı",
       "payouts": "Hakediş ödemeleri",
@@ -2761,7 +2893,8 @@
         "empty": "Bu aramayla paylaşılabilecek bir etkinlik bulunamadı.",
         "result": "{title} · {org}",
         "pick": "Seç",
-        "pickLabel": "{title} ({org}) etkinliğini seç"
+        "pickLabel": "{title} ({org}) etkinliğini seç",
+        "notShareable": "Bu etkinlik başka kuruluşlarca paylaşılamaz."
       },
       "opportunityGroup": "Fırsat",
       "applyVias": {
@@ -3498,6 +3631,8 @@
       "talentConfig": "Talent yapılandırması",
       "talentSubject": "Talent kişi raporu",
       "refunds": "İadeler",
+      "refundRequests": "Alıcı iade talepleri",
+      "refundRequest": "İade talebi",
       "payouts": "Hakediş ödemeleri",
       "payout": "Hakediş ödemesi",
       "payables": "Hakedişe hazır kalemler",
@@ -3564,6 +3699,7 @@
         "transfers": "Gelen havaleler",
         "payments": "Ödemeler",
         "refunds": "İadeler",
+        "refundRequests": "Alıcı iade talepleri",
         "receivables": "Alacak tahsilatları",
         "payouts": "Hakediş ödemeleri",
         "payables": "Hakedişe hazır kalemler",
@@ -3606,6 +3742,7 @@
         "transfers": "Tahsilat hesaplarına gelen havaleler, eşleştirme önerileri, göndericiye iade (dört göz).",
         "payments": "Yakalanan ödemeler, bölüşüm ve ödemeden iade talebi.",
         "refunds": "İade bekleyen para, iade talepleri, onay (dört göz) ve EFT kaydı.",
+        "refundRequests": "Şirketlerin sipariş kalemleri için açtığı iade talepleri: inceleme, kabul (iade kaydı açılır) ve ret.",
         "receivables": "Alacaklının Koro’ya borcunun havaleyle tahsili (dört göz).",
         "payouts": "Alacaklılara hakediş ödemeleri: onay (dört göz), EFT kaydı, dekont.",
         "payables": "Hakedişe hazır kalemler ve yeni hakediş.",
@@ -5174,7 +5311,8 @@
         "waiting": {
           "ownRequest": "Bu adımı sen başlattın: onay ikinci bir finans yöneticisini bekliyor.",
           "ownVerification": "Kontrolü sen yaptın: onay başvurandan ve senden farklı bir yöneticiyi bekliyor.",
-          "secondEye": "İptal ya da başarısız kapatma, talebi açandan farklı bir finans yöneticisi ister."
+          "secondEye": "İptal ya da başarısız kapatma, talebi açandan farklı bir finans yöneticisi ister.",
+          "ownBuyerRequest": "Bu talebi alıcı şirketin yöneticisi olarak sen açtın: kararı başka bir finans ya da platform yöneticisi verir."
         },
         "receipt": {
           "file": "Banka dekontu",
@@ -5295,6 +5433,57 @@
           "open": "İade talebi aç",
           "opened": "İade talebi açıldı; başka bir finans yöneticisinin onayını bekliyor.",
           "cancel": "Vazgeç"
+        }
+      },
+      "refundRequests": {
+        "title": "Alıcı iade talepleri",
+        "intro": "Şirketlerin ödenmiş sipariş kalemleri için açtığı talepler, en eski önce. Kabul aynı işlemde iade kaydı açar; parayı başka bir finans yöneticisi onaylar (dört göz). Talebi açan kişi (alıcı şirketin yöneticisi olarak) karar veremez.",
+        "statusFilter": "Talep durumu",
+        "pending": "Karar bekleyenler",
+        "allStatuses": "Bütün durumlar",
+        "filtered": "Bu liste bir siparişin talepleriyle süzüldü.",
+        "empty": "Bu süzgeçte iade talebi yok.",
+        "back": "Alıcı iade taleplerine dön",
+        "detailTitle": "İade talebi · {orderNo}",
+        "actors": {
+          "requested": "Talep eden",
+          "reviewed": "İncelemeye alan",
+          "decided": "Karar veren"
+        },
+        "moneyTitle": "Para bağlamı",
+        "lineRefundable": "Kalemin şu an iade edebileceği (bu talep hariç)",
+        "payments": "İadeyi karşılayabilecek ödemeler",
+        "paymentRow": "Ödeme {id}… (kullanılabilir {amount})",
+        "noPayments": "Tutarı tek başına karşılayan ödeme yok: kabul reddedilir. Gerekirse iadeyi iadeler sayfasından elle, ödemelere bölerek aç.",
+        "refundsLink": "Siparişin iadeleri",
+        "decisionTitle": "Karar",
+        "decided": "Talep karara bağlandı; adım yok.",
+        "refundTitle": "Kabulün açtığı iade",
+        "steps": {
+          "review": "İncelemeye al",
+          "reviewQuestion": "Talep incelemeye alınsın mı? Alıcıya bildirilir.",
+          "accept": "Talebi kabul et",
+          "acceptIntro": "{amount} tutarındaki iade {iban} hesabına açılacak (boş bırakırsan alıcının verdiği hesap). Kabul aynı işlemde iade kaydı açar; parayı başka bir finans yöneticisi onaylar.",
+          "acceptWarning": "Kabul geri alınamaz: talep kapanır ve iade kaydı açılır (iadenin talep edeni sen olursun). Gerekirse açılan iade onaydan önce iptal edilir.",
+          "payment": "Kaynak ödeme",
+          "paymentAuto": "Koro seçsin (tutarı karşılayan en eski havale)",
+          "paymentOption": "Ödeme {id}… (kullanılabilir {amount})",
+          "iban": "Farklı hedef IBAN",
+          "ibanHint": "Boş bırakırsan alıcının verdiği hesap kullanılır. TR ile başlayan 26 karakter; boşluk olabilir.",
+          "refundReason": "İadenin nedeni",
+          "refundReasonAuto": "Alıcının nedeni ({reason})",
+          "note": "Not",
+          "noteHint": "İsteğe bağlı; denetim kaydına girer. Kişisel veri yazma.",
+          "reject": "Talebi reddet",
+          "rejectReason": "Ret gerekçesi",
+          "rejectHint": "Alıcıya olduğu gibi gösterilir ve e-postayla gider; denetim kaydına girer.",
+          "rejectWarning": "Ret gerekçesi alıcıya aynen gösterilir ve e-postayla gönderilir: kişisel veri ya da iç not yazma. Ret geri alınamaz.",
+          "rejectAck": "Gerekçenin alıcıya aynen gideceğini ve retin geri alınamayacağını anladım."
+        },
+        "results": {
+          "review": "Talep incelemeye alındı; alıcıya bildirildi.",
+          "accept": "Talep kabul edildi; iade kaydı açıldı ve başka bir finans yöneticisinin onayını bekliyor.",
+          "reject": "Talep reddedildi; gerekçe alıcıya gönderildi."
         }
       },
       "payouts": {
@@ -5919,6 +6108,7 @@
         "cancelledAt": "İptal edildi",
         "paymentsLink": "Ödemeler",
         "refundsLink": "İadeler",
+        "refundRequestsLink": "Alıcı iade talepleri",
         "invoicesLink": "Faturalar",
         "ledgerLink": "Defter kayıtları",
         "buyerLink": "Alıcı şirketin finansı",

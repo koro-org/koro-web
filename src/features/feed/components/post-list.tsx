@@ -9,13 +9,14 @@ import { labelOr } from '@/features/public/labels';
 import { eventPath, orgPath } from '@/features/public/paths';
 import { safeExternalUrl } from '@/features/public/text';
 import { Link } from '@/i18n/navigation';
-import type { PostDTO } from '@/lib/api/generated/model';
+import type { EventOrgDTO, PostDTO } from '@/lib/api/generated/model';
 
 /**
  * Akış gönderileri (`getFeed`, `listMySavedPosts`; stilsiz semantik HTML). Gövde Tiptap JSON'u kapalı ağaçla
  * (`toRichBlocks`) çizilir. Görseller kısa ömürlü imzalı adreslerdir ve CSP `img-src 'self'` dış adresi yüklemez:
  * yalnız alternatif metinleri listelenir (tasarımla birlikte görsel vekili gelecek). "Tanıtım" etiketi ticari içeriği
- * işaretler. Kaydet/beğen durumu Go'nun `viewer` alanından.
+ * işaretler. Kaydet/beğen durumu Go'nun `viewer` alanından. Etkinlik paylaşımında etkinliği düzenleyen kuruluş Go'nun
+ * özetinden (`EventRefDTO.org`, BE-133; başka kuruluşun etkinliği paylaşılabilir, Q-24); public sayfası varsa bağlantı.
  */
 export async function PostList({ items }: { items: PostDTO[] }) {
   return (
@@ -68,6 +69,7 @@ async function Post({ post }: { post: PostDTO }) {
           {t('eventShare')}:{' '}
           <Link href={eventPath(post.event.event_id, post.event.slug)}>{post.event.title}</Link> ·{' '}
           <EventTime value={post.event.starts_at} />
+          {post.event.org ? <EventOrganizer org={post.event.org} /> : null}
         </p>
       ) : null}
       {opportunity ? (
@@ -136,5 +138,16 @@ async function Post({ post }: { post: PostDTO }) {
         </ul>
       </footer>
     </article>
+  );
+}
+
+async function EventOrganizer({ org }: { org: EventOrgDTO }) {
+  const t = await getTranslations('feed');
+  const path = orgPath(org.kind, org.slug);
+  return (
+    <>
+      {' · '}
+      {t('eventOrganizer')}: {path ? <Link href={path}>{org.name}</Link> : org.name}
+    </>
   );
 }

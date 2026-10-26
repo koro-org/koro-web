@@ -4,6 +4,7 @@ import { getGetPostResponseMock } from '@/lib/api/generated/endpoints/feed/feed.
 
 import {
   APPLY_VIAS,
+  canShareEvent,
   createPostBody,
   isShareableEvent,
   mediaBody,
@@ -16,6 +17,7 @@ import {
   targetedPostBody,
   targetedPostFormSchema,
   toEventOption,
+  toEventRefOption,
 } from './post-form-model';
 import { postActions, toPostRow } from './post-status';
 
@@ -279,6 +281,35 @@ describe('etkinlik paylaşımı seçenekleri (Q-24)', () => {
         org: { kind: 'club', name: 'Robotik Kulübü', org_id: ORG, slug: 'robotik' },
       }),
     ).toEqual({ value: EVENT, title: 'Robot Günü', org: 'Robotik Kulübü' });
+  });
+
+  it('BE-133: başka kuruluşun etkinliği Go’nun shareable_by_others bayrağıyla; kendi etkinliğine bayrak uygulanmaz', () => {
+    const OTHER_ORG = '0190a000-0000-7000-8000-00000000c0ff';
+    const event = (org_id: string, shareable_by_others: boolean) => ({
+      status: 'published' as const,
+      visibility: 'public' as const,
+      shareable_by_others,
+      org: { kind: 'club' as const, name: 'X', org_id, slug: 'x' },
+    });
+    expect(canShareEvent(event(OTHER_ORG, true), ORG)).toBe(true);
+    expect(canShareEvent(event(OTHER_ORG, false), ORG)).toBe(false);
+    expect(canShareEvent(event(ORG, false), ORG)).toBe(true);
+    // Yayımlanmamış ya da herkese açık olmayan hiç paylaşılamaz (kendi etkinliği de).
+    expect(canShareEvent({ ...event(ORG, true), status: 'draft' }, ORG)).toBe(false);
+    expect(canShareEvent({ ...event(OTHER_ORG, true), visibility: 'members' }, ORG)).toBe(false);
+  });
+
+  it('BE-133: gönderiye bağlı etkinliğin düzenleyeni özetin org’undan (ek okuma yok); org yoksa yalnız başlık', () => {
+    const org = { kind: 'club' as const, name: 'Robotik Kulübü', org_id: ORG, slug: 'robotik' };
+    expect(toEventRefOption({ event_id: EVENT, title: 'Robot Günü', org })).toEqual({
+      value: EVENT,
+      title: 'Robot Günü',
+      org: 'Robotik Kulübü',
+    });
+    expect(toEventRefOption({ event_id: EVENT, title: 'Robot Günü' })).toEqual({
+      value: EVENT,
+      title: 'Robot Günü',
+    });
   });
 
   it('aramadan seçilenler listeye eklenir; aynı etkinlik bir kez, sayfanınki önce', () => {

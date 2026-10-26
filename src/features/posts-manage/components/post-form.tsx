@@ -72,7 +72,7 @@ export function CreatePostForm({
       }
       onSuccess={() => router.push(orgPanelPaths(kind, orgId).posts)}
     >
-      <PostContentFields panelKind={kind} events={events} audience commercial />
+      <PostContentFields orgId={orgId} panelKind={kind} events={events} audience commercial />
       <SubmitButton>{t('create')}</SubmitButton>
     </ApiForm>
   );
@@ -153,6 +153,7 @@ function EditForm({
         }}
       >
         <PostContentFields
+          orgId={orgId}
           panelKind={kind}
           events={events}
           fixedKind

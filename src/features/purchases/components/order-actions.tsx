@@ -20,7 +20,7 @@ import { useIdempotencyKeeper } from '@/lib/idempotency';
  * Siparişin alıcı eylemleri (WEB-013; 03 §5.15): yalnız şirket yöneticisinin (Go denetler; düğmeler ipucu).
  *
  * - `CancelOrderAction`: yalnız ödeme bekleyen sipariş (Go: 409 `orders.invalid_state`); gerekçe zorunlu. Ödenmiş
- *   siparişte iade talebi web'de yok (platform yönetimi; Go'nun buna alıcı ucu yok).
+ *   siparişte iptal yerine kalem başına iade talebi açılır (`features/refund-requests`, WEB-024).
  * - `LineReceiptActions`: satıcı teslim ettiğini işaretlediyse kalem onaylanır ya da itiraz penceresinde itiraz edilir.
  * - `EvidenceDownload`: teslim kanıtı; ≤ 5 dk imzalı adres **yalnız tıklanınca** alınır (önbelleksiz), her indirme
  *   Go'da denetlenir.

@@ -1,5 +1,6 @@
 import { getFormatter, getTranslations } from 'next-intl/server';
 
+import { offersRefundRequest } from '@/features/refund-requests/model';
 import { Link } from '@/i18n/navigation';
 import type { OrderDTO, OrderLineDTO } from '@/lib/api/generated/model';
 import { formatMoney, formatRateBp } from '@/lib/money';
@@ -12,7 +13,8 @@ import { CancelOrderAction, EvidenceDownload, LineReceiptActions } from './order
  * tevkifat, alıcı ücreti, ödenecek, ödenen, iade); istemci toplamaz. Sipariş banka bilgisi taşımaz (BE-127): ödeme
  * talimatı ayrı sayfadadır (`getOrderPaymentInstructions`; Go her hesap erişimini denetler); Model C'de yalnız doğrudan
  * havalelerin hazır olup olmadığı (`direct_payments_status`) okunur. Eylemler (iptal, teslim onayı,
- * itiraz, kanıt) şirket yöneticisi ipucuyla (`admin`) gösterilir; karar Go'nun.
+ * itiraz, kanıt) şirket yöneticisi ipucuyla (`admin`) gösterilir; karar Go'nun. Ödenmiş siparişte iade talebi sayfasına
+ * bağlantı verilir (Q-26, WEB-024; kalem başına uygunluk ve tutar o sayfada Go'dan).
  */
 type Amount = { key: string; value?: number };
 
@@ -114,8 +116,10 @@ export async function OrderDetail({
         </ul>
       </section>
       {admin && awaiting ? <CancelOrderAction orderId={o.order_id} /> : null}
-      {!awaiting && o.status !== 'cancelled' && o.status !== 'expired' ? (
-        <p>{t('refundNote')}</p>
+      {offersRefundRequest(o.status) ? (
+        <p>
+          {t('refundNote')} <Link href={paths.orderRefund(o.order_id)}>{t('refundLink')}</Link>
+        </p>
       ) : null}
     </>
   );

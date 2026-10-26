@@ -22,6 +22,8 @@ import { describe, expect, it } from 'vitest';
  * - `match_confidence` yalnız gösterim: sıralama/süzme/otomatik eşleştirme yok, referans kodu formda ön dolu değil.
  * - Havale, taraf ve sipariş aramaları yalnız bileşen belleğinde (yönlendirici/URL API'si yok).
  * - Geri alınamaz para adımları açık onay kutusu (`warning` → `AcknowledgeGate`) arkasında.
+ * - Alıcının iade talebi (WEB-024): karar uçları yalnız karar bileşeninden; talebi açan kişi adım görmez (dört göz);
+ *   kabul `Idempotency-Key`'i gerçek gövdeyle, tutar formda yok (Go'nun).
  */
 const src = fileURLToPath(new URL('../../..', import.meta.url));
 
@@ -60,6 +62,7 @@ describe('finans yönetimi: IBAN', () => {
     expect(offenders(access).sort()).toEqual(
       [
         `${F}components/iban-reveal.tsx`,
+        `${F}refund-requests/components/refund-request-decision.tsx`,
         `${F}refunds/components/create-refund-form.tsx`,
         `${F}transfers/components/transfer-entry.tsx`,
         `${F}transfers/components/transfer-steps.tsx`,
@@ -95,9 +98,12 @@ describe('finans yönetimi: IBAN', () => {
     // Tam IBAN değeri yalnız girdi formlarında (gövde) ve ödeyenin havale talimatında (Go'nun tek istisnası).
     expect(users(/(?<![A-Z][A-Z_]*)\.(sender_iban|target_iban|refund_iban)\b/)).toEqual(
       [
+        `${F}refund-requests/components/refund-request-decision.tsx`,
         `${F}refunds/components/create-refund-form.tsx`,
         `${F}transfers/components/transfer-entry.tsx`,
         `${F}transfers/components/transfer-steps.tsx`,
+        // Alıcının iade talebi formu (WEB-024): IBAN'ı alıcı girer, gövdeye girer, sonra yalnız maskeli.
+        'features/refund-requests/components/refund-request-form.tsx',
       ].sort(),
     );
     expect(users(/(?<![A-Z][A-Z_]*)\.iban\b(?!_)/)).toEqual(
@@ -264,6 +270,11 @@ describe('finans yönetimi: eşleştirme ve dört göz', () => {
       [`${F}bank-accounts/components/bank-account-queue.tsx`, /approveWarning[\s\S]*revokeWarning/],
       [`${F}receivables/components/receivable-list.tsx`, /approveWarning/],
       [`${F}orders/components/order-admin-actions.tsx`, /Warning`\)[\s\S]*t\('warning'\)/],
+      // Alıcının iade talebi (WEB-024): kabul (iade açılır) ve ret (gerekçe alıcıya aynen) geri alınamaz.
+      [
+        `${F}refund-requests/components/refund-request-decision.tsx`,
+        /acceptWarning[\s\S]*rejectWarning'\), ack: t\('rejectAck'\)/,
+      ],
     ];
     for (const [path, pattern] of gated) expect(file(path), path).toMatch(pattern);
     expect(file(`${F}components/step-action.tsx`)).toMatch(
@@ -283,5 +294,37 @@ describe('finans yönetimi: eşleştirme ve dört göz', () => {
         /\buseRouter\b|\buseSearchParams\b|\bhistory\.|\blocation\.|URLSearchParams|router\.(push|replace)/,
       );
     }
+  });
+});
+
+describe('finans yönetimi: alıcının iade talebi (WEB-024)', () => {
+  const decision = `${F}refund-requests/components/refund-request-decision.tsx`;
+
+  it('karar uçları yalnız karar bileşeninden; kabul anahtarı gerçek gövdeyle; tutar formda yok', () => {
+    for (const fn of [
+      'adminReviewRefundRequest',
+      'adminAcceptRefundRequest',
+      'adminRejectRefundRequest',
+    ]) {
+      expect(offenders(new RegExp(`\\b${fn}\\(`)), fn).toEqual([decision]);
+    }
+    const code = file(decision);
+    expect(code).toMatch(
+      /adminAcceptRefundRequest\(r\.refund_request_id, body, \{ headers: keyFor\(body\) \}\)/,
+    );
+    expect(code).toMatch(/const hint = refundRequestSteps\(r, me\);/);
+    expect(code).toMatch(/canHint\(roles, 'refundRequestDecide'\)/);
+    expect(code).not.toMatch(/name="amount"|amount:\s*moneyInput/);
+    // Hedef IBAN boşsa alıcınınki; doluysa ön denetimli ve otomatik doldurmasız.
+    expect(code).toMatch(/trIbanSchema\(ACCEPT\.target_iban\.unwrap\(\)\)/);
+  });
+
+  it('ayrıntı: maskeli hedef görünüm modelinden; kabulün açtığı iade RefundCard ile (IBAN gösterme orada)', () => {
+    const view = file(`${F}view.ts`);
+    expect(view).toMatch(
+      /\.\.\.toBuyerRefundRequestView\(dto\),\s*target_iban_masked: dto\.target_iban_masked/,
+    );
+    expect(view).toMatch(/refund: dto\.refund \? toRefundView\(dto\.refund\) : undefined/);
+    expect(file(decision)).toMatch(/<RefundCard\s+refund=\{refund\}/);
   });
 });

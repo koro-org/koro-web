@@ -171,12 +171,14 @@ function eventPanelPaths(events: string, eventId: string) {
 
 /**
  * Ticaret alt sayfaları (WEB-012; satıcı kulüp/üniversite ve alıcı şirket aynı yolları kullanır): teklifler, satılan
- * kalemler (sipariş ayrıntısı satıcı görünümü), alacaklılar + bakiye + banka hesabı, hakediş ödemeleri, faturalar,
- * hukuki taraflar. Kimlikler Go'nun UUID'leri; tutar ya da IBAN yol/sorgu dizgesine girmez.
+ * kalemler (sipariş ayrıntısı satıcı görünümü), satılan kalemlerin iade talepleri (WEB-024, satıcı görünümü),
+ * alacaklılar + bakiye + banka hesabı, hakediş ödemeleri, faturalar, hukuki taraflar. Kimlikler Go'nun UUID'leri;
+ * tutar ya da IBAN yol/sorgu dizgesine girmez.
  */
 function commercePanelPaths(home: string) {
   const offerings = `${home}/teklifler`;
   const sales = `${home}/satislar`;
+  const salesRefundRequests = `${sales}/iade-talepleri`;
   const payments = `${home}/odemeler`;
   const payouts = `${payments}/hakedisler`;
   const invoices = `${home}/faturalar`;
@@ -187,6 +189,8 @@ function commercePanelPaths(home: string) {
     offering: (offeringId: string) => `${offerings}/${offeringId}`,
     sales,
     sale: (orderId: string) => `${sales}/${orderId}`,
+    salesRefundRequests,
+    salesRefundRequest: (refundRequestId: string) => `${salesRefundRequests}/${refundRequestId}`,
     payments,
     payee: (payeeId: string) => `${payments}/alacaklilar/${payeeId}`,
     payouts,
@@ -199,13 +203,15 @@ function commercePanelPaths(home: string) {
 }
 
 /**
- * Şirket paneli alt sayfaları (WEB-013; `…/sirket/<org_id>/…`): sepet (WEB-023), siparişler, haklar, keşif, erişim izni
- * veren öğrenciler, iletişim talepleri. Teklif, fatura ve yasal taraf yolları ticaret ağacındandır (`commercePanelPaths`, WEB-012; alıcı
- * şirket aynı yolları kullanır). Kimlikler Go'nun UUID'leri; keşif profili şirketin takma adıyla (`anon_id`, 16
+ * Şirket paneli alt sayfaları (WEB-013; `…/sirket/<org_id>/…`): sepet (WEB-023), siparişler + siparişin iade talebi
+ * sayfası ve şirketin iade talepleri (WEB-024), haklar, keşif, erişim izni veren öğrenciler, iletişim talepleri.
+ * Teklif, fatura ve yasal taraf yolları ticaret ağacındandır (`commercePanelPaths`, WEB-012; alıcı şirket aynı yolları
+ * kullanır). Kimlikler Go'nun UUID'leri; keşif profili şirketin takma adıyla (`anon_id`, 16
  * karakter base32: kimlik değil). Kişisel veri (ad, arama metni) yol ya da sorguya girmez.
  */
 function companyPanelPaths(home: string) {
   const orders = `${home}/siparisler`;
+  const refundRequests = `${home}/iade-talepleri`;
   const entitlements = `${home}/haklar`;
   const discovery = `${home}/kesif`;
   const students = `${home}/ogrenciler`;
@@ -215,6 +221,9 @@ function companyPanelPaths(home: string) {
     orders,
     order: (orderId: string) => `${orders}/${orderId}`,
     orderPayment: (orderId: string) => `${orders}/${orderId}/odeme`,
+    orderRefund: (orderId: string) => `${orders}/${orderId}/iade`,
+    refundRequests,
+    refundRequest: (refundRequestId: string) => `${refundRequests}/${refundRequestId}`,
     entitlements,
     entitlement: (entitlementId: string) => `${entitlements}/${entitlementId}`,
     usages: `${entitlements}/kullanim`,
@@ -308,6 +317,9 @@ export const ADMIN_FINANCE_PATHS = {
   payments: `${adminFinance}/odemeler`,
   payment: (paymentId: string) => `${adminFinance}/odemeler/${paymentId}`,
   refunds: `${adminFinance}/iadeler`,
+  // Alıcının iade talepleri (WEB-024, BE-132): finansın karar kuyruğu; kabul edilen talep iadeler akışına girer.
+  refundRequests: `${adminFinance}/iade-talepleri`,
+  refundRequest: (refundRequestId: string) => `${adminFinance}/iade-talepleri/${refundRequestId}`,
   receivables: `${adminFinance}/alacak-tahsilatlari`,
   payouts: `${adminFinance}/hakedisler`,
   payout: (payoutId: string) => `${adminFinance}/hakedisler/${payoutId}`,

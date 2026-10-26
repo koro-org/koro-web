@@ -23,6 +23,10 @@ describe('şirket paneli yolları', () => {
     expect(p.discoveryProfile('abcdefgh234567ab')).toBe(`/sirket/${ORG}/kesif/abcdefgh234567ab`);
     expect(p.student(ID)).toBe(`/sirket/${ORG}/ogrenciler/${ID}`);
     expect(p.contactRequest(ID)).toBe(`/sirket/${ORG}/iletisim-talepleri/${ID}`);
+    // İade talepleri (WEB-024): siparişin talep sayfası, şirketin talepleri.
+    expect(p.orderRefund(ID)).toBe(`/sirket/${ORG}/siparisler/${ID}/iade`);
+    expect(p.refundRequests).toBe(`/sirket/${ORG}/iade-talepleri`);
+    expect(p.refundRequest(ID)).toBe(`/sirket/${ORG}/iade-talepleri/${ID}`);
   });
 });
 
@@ -36,6 +40,7 @@ describe('şirket gezinmesi ve ipuçları', () => {
       'invitations',
       'offerings',
       'orders',
+      'refundRequests',
       'entitlements',
       'invoices',
       'legalParties',
