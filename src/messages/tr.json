@@ -980,7 +980,13 @@
     "unauthenticated": "Oturumunuz kapanmış. Lütfen tekrar giriş yapın.",
     "unavailable": "Hizmet şu anda kullanılamıyor. Biraz sonra tekrar deneyin.",
     "unsupported_media_type": "Dosya ya da veri türü desteklenmiyor.",
-    "validation_failed": "Bazı alanlar hatalı. Lütfen kontrol edin."
+    "validation_failed": "Bazı alanlar hatalı. Lütfen kontrol edin.",
+    "catalog": {
+      "invalid_state": "Teklif artık bu karara uygun durumda değil. Sayfayı yenile.",
+      "no_commerce_policy": "Bu teklif için geçerli bir ticaret politikası yok; onaylanınca satışa çıkamaz. Platform ekibine başvur.",
+      "payee_not_active": "Satıcı kulübün ödeme hesabı etkin değil; teklif satışa çıkamaz.",
+      "service_not_sellable": "Teklifin hizmet türü şu an satılamıyor; teklif satışa çıkamaz."
+    }
   },
   "appShell": {
     "nav": {
@@ -1306,7 +1312,11 @@
       "profile": "Profil",
       "members": "Üyeler",
       "invitations": "Davetler",
-      "events": "Etkinlikler"
+      "events": "Etkinlikler",
+      "offeringApprovals": "Teklif onayları",
+      "clubClaims": "Sahiplik talepleri",
+      "clubs": "Kulüpler",
+      "audit": "Denetim kaydı"
     },
     "picker": {
       "titles": {
@@ -1359,7 +1369,12 @@
       "registration": "Kayıt",
       "staff": "Görevliler",
       "door": "Kapı",
-      "exports": "Dışa aktarma"
+      "exports": "Dışa aktarma",
+      "universityPicker": "Üniversite paneli",
+      "offeringApprovals": "Teklif onayları",
+      "clubClaims": "Kulüp sahiplik talepleri",
+      "clubs": "Kulüpler",
+      "audit": "Denetim kaydı"
     },
     "forbidden": {
       "title": "Bu sayfaya erişimin yok",
@@ -1889,6 +1904,150 @@
       "submit": "Yoklamayı kesinleştir",
       "confirm": "Yoklama kesinleştirilsin mi? Bu işlem geri alınamaz.",
       "done": "{count, plural, =0 {Gelmeyen yok.} other {# kişi \"katılmadı\" olarak işaretleniyor.}}"
+    }
+  },
+  "university": {
+    "decision": {
+      "approved": "Onayla",
+      "rejected": "Reddet"
+    },
+    "overview": {
+      "title": "{name}",
+      "shortName": "Kısa ad",
+      "city": "Şehir",
+      "type": "Tür",
+      "types": {
+        "state": "Devlet üniversitesi",
+        "foundation": "Vakıf üniversitesi",
+        "other": "Diğer"
+      },
+      "noRecord": "Bu üniversitenin katalog kaydı bulunamadı.",
+      "offeringApprovals": "Onay bekleyen kulüp teklifleri",
+      "clubClaims": "Bekleyen kulüp sahiplik talepleri",
+      "clubs": "Üniversitenin kulüpleri",
+      "members": "Üniversite ekibi",
+      "audit": "Denetim kaydı",
+      "invitations": "Davetler (platform yöneticisi)",
+      "invitationsByPlatform": "Üniversite temsilcisi ve kariyer merkezi rolleri platform ekibi tarafından verilir."
+    },
+    "profile": {
+      "title": "Üniversite profili",
+      "catalogNote": "Fakülte, bölüm, YÖK kodu ve öğrenci e-posta alan adları platform ekibince yönetilir; değişiklik için destekle iletişime geç."
+    },
+    "members": {
+      "intro": "Üniversite ekibini burada görür ve çıkarırsın. Rol değişikliği ve yeni üye daveti platform ekibince yapılır."
+    },
+    "approvals": {
+      "title": "Teklif onayları",
+      "intro": "Üniversitenin kulüplerinin, üniversite onayı isteyen teklifleri. Onayladığın teklif platform da onayladıysa satışa çıkar; reddettiğin teklif kulübe taslak olarak döner.",
+      "empty": "Onay bekleyen teklif yok.",
+      "outcomes": {
+        "onSale": "“{title}” onaylandı ve satışa çıktı.",
+        "awaitingPlatform": "“{title}” onaylandı; platform incelemesinden sonra satışa çıkar.",
+        "rejected": "“{title}” reddedildi ve kulübe taslak olarak döndü."
+      },
+      "seller": "Kulüp",
+      "service": "Hizmet",
+      "event": "Etkinlik",
+      "unitPrice": "Birim fiyat",
+      "priceWithVat": "{price} + %{vat} KDV",
+      "quantity": "Adet",
+      "unlimited": "Sınırsız",
+      "perBuyer": "alıcı başına en çok {count}",
+      "salesWindow": "Satış dönemi",
+      "fulfilBy": "Teslim tarihi",
+      "submittedAt": "Onaya gönderildi",
+      "platformReview": "Platform incelemesi",
+      "platformApproved": "Platform onayladı",
+      "platformPending": "Platform incelemesi sürüyor",
+      "deliverables": "Kulübün sağlayacakları",
+      "decision": "Kararın",
+      "note": "Kulübe not",
+      "noteHint": "İsteğe bağlı, en çok 500 karakter. Kulüp yöneticilerine gösterilir; kişisel veri yazma.",
+      "submit": "Kararı kaydet"
+    },
+    "claims": {
+      "title": "Kulüp sahiplik talepleri",
+      "intro": "Temsil ettiğin üniversitelerin kulüpleri için gelen yönetim talepleri. Onaylarsan başvuran kulüp yöneticisi olur. 7 gün içinde karar verilmeyen talep platform ekibine devredilir; hassas kulüplerin talepleri her zaman platform ekibindedir.",
+      "statusFilter": "Talep durumu",
+      "filters": {
+        "pending": "Bekleyenler",
+        "approved": "Onaylananlar",
+        "rejected": "Reddedilenler",
+        "withdrawn": "Geri çekilenler"
+      },
+      "empty": "Bu süzgeçte talep yok.",
+      "approvedNotice": "{club} için talep onaylandı.",
+      "rejectedNotice": "{club} için talep reddedildi.",
+      "claimant": "Başvuran",
+      "unknownClaimant": "Adı paylaşılmadı",
+      "roleInClub": "Kulüpteki rolü",
+      "status": "Durum",
+      "statuses": {
+        "pending": "Bekliyor",
+        "approved": "Onaylandı",
+        "rejected": "Reddedildi",
+        "withdrawn": "Geri çekildi"
+      },
+      "createdAt": "Başvuru tarihi",
+      "clubState": "Kulüp",
+      "clubStates": {
+        "unclaimed": "Yöneticisi yok",
+        "claimed": "Yöneticisi var"
+      },
+      "reviewedAt": "Karar tarihi",
+      "decisionNote": "Karar notu",
+      "evidenceText": "Başvuranın açıklaması",
+      "downloadEvidence": "Kanıt dosyasını indir",
+      "evidenceStates": {
+        "none": "Bu talepte indirilebilir kanıt dosyası yok.",
+        "available": "Kanıt dosyası açılıyor.",
+        "not_clean": "Kanıt dosyası virüs taramasından henüz geçmedi; daha sonra tekrar dene."
+      },
+      "decision": "Kararın",
+      "note": "Karar notu",
+      "noteHint": "İsteğe bağlı, en çok 1000 karakter. Yalnız inceleyenler görür, başvurana gösterilmez.",
+      "submit": "Kararı kaydet"
+    },
+    "clubs": {
+      "title": "Üniversitenin kulüpleri",
+      "intro": "Katalogdaki kulüpler (herkese açık bilgi). Hassas kulüplerin üyeliği hiçbir yerde gösterilmez.",
+      "empty": "Bu süzgeçte kulüp yok.",
+      "claimFilter": "Yönetici durumu",
+      "allClubs": "Tümü",
+      "claimedFilter": {
+        "true": "Yöneticisi olanlar",
+        "false": "Yöneticisi olmayanlar"
+      },
+      "claimStates": {
+        "unclaimed": "yöneticisi yok",
+        "claimed": "yöneticisi var"
+      },
+      "membershipPrivate": "üyelik gizli",
+      "noRecord": "Bu üniversitenin katalog kaydı bulunamadığı için kulüp listesi gösterilemiyor."
+    },
+    "audit": {
+      "title": "Denetim kaydı",
+      "intro": "Bu organizasyonda yapılan işlemler. Aralık en çok {days} gün olabilir; tarihler Türkiye saatine göredir.",
+      "filterLabel": "Denetim kaydı süzgeci",
+      "from": "Başlangıç",
+      "to": "Bitiş",
+      "action": "İşlem kodu",
+      "actionHint": "İsteğe bağlı; tam işlem adı, örneğin orgs.member.remove.",
+      "apply": "Göster",
+      "invalidRange": "Tarih aralığı geçersizdi; son 30 gün gösteriliyor.",
+      "range": "{from} – {to} arası",
+      "empty": "Bu aralıkta kayıt yok.",
+      "outcomes": {
+        "success": "başarılı",
+        "denied": "reddedildi",
+        "failure": "başarısız"
+      },
+      "actor": "Yapan:",
+      "unknownActor": "bilinmeyen kullanıcı",
+      "system": "sistem",
+      "resource": "Kaynak:",
+      "reason": "Gerekçe:"
     }
   }
 }

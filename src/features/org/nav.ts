@@ -1,4 +1,4 @@
-import type { OrgPanelPaths, PanelKind } from '@/lib/routes';
+import { type OrgPanelPaths, type PanelKind, universityPanelPaths } from '@/lib/routes';
 
 import { showsManagement } from './roles';
 
@@ -6,7 +6,11 @@ import { showsManagement } from './roles';
  * Org panelinin gezinmesi, org türüne göre (saf; birim testli). Şirket/üniversite panelleri kendi listelerini ekler;
  * listesi olmayan tür yalnız genel bakışı gösterir. Görünürlük `showsManagement` ipucudur (yetki Go'da).
  */
-export type OrgNavKey = 'overview' | 'profile' | 'members' | 'invitations' | 'events';
+export type OrgNavKey =
+  'overview' | 'profile' | 'members' | 'invitations' | 'events' | UniversityNavKey;
+
+/** Üniversite paneline özgü öğeler (WEB-014). */
+type UniversityNavKey = 'offeringApprovals' | 'clubClaims' | 'clubs' | 'audit';
 
 const HREF: Record<OrgNavKey, (paths: OrgPanelPaths) => string> = {
   overview: (p) => p.home,
@@ -14,10 +18,32 @@ const HREF: Record<OrgNavKey, (paths: OrgPanelPaths) => string> = {
   members: (p) => p.members,
   invitations: (p) => p.invitations,
   events: (p) => p.events,
+  offeringApprovals: (p) => universityPanelPaths(p.home).offeringApprovals,
+  clubClaims: (p) => universityPanelPaths(p.home).clubClaims,
+  clubs: (p) => universityPanelPaths(p.home).clubs,
+  audit: (p) => universityPanelPaths(p.home).audit,
 };
 
 const ORG_NAV: Partial<Record<PanelKind, readonly OrgNavKey[]>> = {
   club: ['overview', 'profile', 'members', 'invitations', 'events'],
+  // Davetler yok: üniversite rolleri yalnız platform yöneticisince verilir (03 k5); sayfa genel bakıştan açılır.
+  university: [
+    'overview',
+    'profile',
+    'members',
+    'offeringApprovals',
+    'clubClaims',
+    'clubs',
+    'audit',
+  ],
+};
+
+/**
+ * Rolün göremeyeceği öğeler (ipucu; Go yine denetler). Kariyer merkezi (`career_staff`) üniversite temsilcisinin
+ * yetkilerini **k-cs hariç** taşır (03 §5.0): profil, üyeler, teklif onayı, sahiplik talepleri, denetim kaydı yok.
+ */
+const HIDDEN_FOR_ROLE: Partial<Record<string, readonly OrgNavKey[]>> = {
+  career_staff: ['profile', 'members', 'offeringApprovals', 'clubClaims', 'audit'],
 };
 
 export function orgNavItems(
@@ -29,5 +55,6 @@ export function orgNavItems(
   const management = showsManagement(kind, role);
   return keys
     .filter((key) => key === 'overview' || management)
+    .filter((key) => !(role && HIDDEN_FOR_ROLE[role]?.includes(key)))
     .map((key) => ({ key, href: HREF[key](paths) }));
 }
