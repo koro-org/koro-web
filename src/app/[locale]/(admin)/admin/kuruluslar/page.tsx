@@ -1,0 +1,105 @@
+import { getTranslations } from 'next-intl/server';
+
+import { ADMIN_PAGE_SIZE, KIND_PARAM, QUERY_PARAM, textParam } from '@/features/admin/list';
+import { adminTitle } from '@/features/admin/metadata';
+import { OrgList } from '@/features/admin/orgs/components/org-list';
+import { canHint } from '@/features/admin/roles';
+import { type AdminRouteParams, openAdminPage } from '@/features/admin/server/context';
+import { guardAdminPage } from '@/features/admin/server/guard';
+import { fetchMine } from '@/features/me/server/fetch';
+import { FilterNav } from '@/features/org/components/filter-nav';
+import { enumParam, type SearchParams, STATUS_PARAM } from '@/features/org/list';
+import { Link } from '@/i18n/navigation';
+import {
+  type adminListOrgsResponse,
+  getAdminListOrgsUrl,
+} from '@/lib/api/generated/endpoints/orgs/orgs';
+import {
+  type AdminListOrgsParams,
+  AdminListOrgsKind,
+  AdminListOrgsStatus,
+} from '@/lib/api/generated/model';
+import { adminListOrgsQueryQMax } from '@/lib/api/generated/zod/orgs/orgs.zod';
+import { ADMIN_PATHS } from '@/lib/routes';
+
+export const generateMetadata = adminTitle('orgs');
+
+const KINDS = Object.values(AdminListOrgsKind);
+const STATUSES = Object.values(AdminListOrgsStatus);
+
+/**
+ * Organizasyonlar (WEB-015; `adminListOrgs`). Süzgeçler (tür, durum, ad) kişisel veri değil: sayfanın adresinde, formun
+ * `action`'ı yok (aynı sayfaya GET). Satırdan org'un yönetim sayfasına gidilir.
+ */
+export default async function Page({
+  params,
+  searchParams,
+}: AdminRouteParams & { searchParams: Promise<SearchParams> }) {
+  const ctx = await openAdminPage(params);
+  return guardAdminPage(async () => {
+    const search = await searchParams;
+    const kind = enumParam(search, KIND_PARAM, KINDS);
+    const status = enumParam(search, STATUS_PARAM, STATUSES);
+    const q = textParam(search, QUERY_PARAM, adminListOrgsQueryQMax);
+    const query: AdminListOrgsParams = {
+      ...(kind ? { kind } : {}),
+      ...(status ? { status } : {}),
+      ...(q ? { q } : {}),
+    };
+    const [t, tKinds, tStatus, first] = await Promise.all([
+      getTranslations('admin.orgs'),
+      getTranslations('admin.orgKinds'),
+      getTranslations('admin.orgStatuses'),
+      fetchMine<adminListOrgsResponse>(getAdminListOrgsUrl({ ...query, limit: ADMIN_PAGE_SIZE })),
+    ]);
+    const current = { [KIND_PARAM]: kind, [STATUS_PARAM]: status, [QUERY_PARAM]: q };
+    return (
+      <main id="main">
+        <h1>{t('title')}</h1>
+        <p>{t('intro')}</p>
+        {canHint(ctx.roles, 'clubManage') ? (
+          <p>
+            <Link href={ADMIN_PATHS.newClub}>{t('newClubLink')}</Link>
+          </p>
+        ) : null}
+        <form role="search" aria-label={t('searchLabel')}>
+          {kind ? <input type="hidden" name={KIND_PARAM} value={kind} /> : null}
+          {status ? <input type="hidden" name={STATUS_PARAM} value={status} /> : null}
+          <label htmlFor="admin-org-q">{t('q')}</label>{' '}
+          <input
+            id="admin-org-q"
+            type="search"
+            name={QUERY_PARAM}
+            defaultValue={q ?? ''}
+            maxLength={adminListOrgsQueryQMax}
+            autoComplete="off"
+          />{' '}
+          <button type="submit">{t('searchSubmit')}</button>
+        </form>
+        <FilterNav
+          label={t('kindFilter')}
+          path={ADMIN_PATHS.orgs}
+          name={KIND_PARAM}
+          current={kind}
+          query={current}
+          options={[
+            { label: t('all') },
+            ...KINDS.map((value) => ({ value, label: tKinds(value) })),
+          ]}
+        />
+        <FilterNav
+          label={t('statusFilter')}
+          path={ADMIN_PATHS.orgs}
+          name={STATUS_PARAM}
+          current={status}
+          query={current}
+          options={[
+            { label: t('all') },
+            ...STATUSES.map((value) => ({ value, label: tStatus(value) })),
+          ]}
+        />
+        <OrgList key={JSON.stringify(query)} params={query} first={first} />
+      </main>
+    );
+  });
+}

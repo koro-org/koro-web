@@ -4,6 +4,7 @@ import { Link } from '@/i18n/navigation';
 import type { MeDTO, MyEduVerificationDTO } from '@/lib/api/generated/model';
 import {
   ACCESS_GRANTS_PATH,
+  ADMIN_PATH,
   ACCOUNT_SETTINGS_PATH,
   CV_PATH,
   DATA_REQUESTS_PATH,
@@ -18,7 +19,7 @@ import { showsStudentSections } from '../student';
 
 /**
  * Panel özeti (`getMe` + öğrenci doğrulaması): kim olduğun, e-posta ve öğrenci doğrulaması, iki adımlı doğrulama,
- * hızlı bağlantılar. Yalnız gösterim; menü ipuçları (`capabilities`) yetki sayılmaz, her eylemi Go denetler.
+ * hızlı bağlantılar (platform rolü varsa yönetim paneli). Yalnız gösterim; menü ipuçları (`capabilities`) yetki sayılmaz, her eylemi Go denetler.
  */
 export async function Dashboard({ me, edu }: { me: MeDTO; edu: MyEduVerificationDTO | null }) {
   const [t, format] = await Promise.all([getTranslations('profile.dashboard'), getFormatter()]);
@@ -100,6 +101,12 @@ export async function Dashboard({ me, edu }: { me: MeDTO; edu: MyEduVerification
           <li>
             <Link href={SETTINGS_PATH}>{t('links.settings')}</Link>
           </li>
+          {/* Platform rolü yalnız menü ipucu: yönetim paneli her istekte Go'nun kararını çizer (WEB-015). */}
+          {me.platform_roles.length > 0 ? (
+            <li>
+              <Link href={ADMIN_PATH}>{t('links.admin')}</Link>
+            </li>
+          ) : null}
         </ul>
       </nav>
     </>

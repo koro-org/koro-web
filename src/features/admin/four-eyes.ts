@@ -1,0 +1,80 @@
+import type { AccountActionDTO, PlatformRoleAssignmentDTO } from '@/lib/api/generated/model';
+
+import { isPrivilegedRole } from './roles';
+
+/**
+ * Dört göz akışlarının **gösterim** kuralları (03 §6.1, 06 H-17/H-47; WEB-015; saf, birim testli). Ayrılık kuralını
+ * Go zorlar (`authz.four_eyes_violation`, DB CHECK); burada yalnız hangi düğmenin gösterileceği ve bekleyen adımın kimde
+ * olduğu hesaplanır: kendi başlattığın isteği onaylama düğmesi gösterilmez, kendi rolün/hesabın üzerinde işlem
+ * düğmesi gösterilmez. Rol bilgisi eksikse (eski satır) Go'nun kararına bırakılır.
+ */
+export type RoleStep = 'approve' | 'reject' | 'withdraw' | 'revoke' | 'confirmRevoke';
+
+/** Satırda gösterilecek adımlar + kimin beklediği (`waiting`): kendi isteğin/geri alma isteğin ya da kendi rolün. */
+export type RoleRowHint = { steps: RoleStep[]; waiting?: 'ownRequest' | 'ownRevoke' | 'self' };
+
+export function roleRowHint(
+  a: Pick<
+    PlatformRoleAssignmentDTO,
+    'status' | 'requested_by' | 'revoke_requested_by' | 'role' | 'user'
+  >,
+  me: string,
+): RoleRowHint {
+  if (a.user.user_id === me) {
+    return {
+      steps: [],
+      waiting: a.status === 'pending' || a.status === 'revoke_pending' ? 'self' : undefined,
+    };
+  }
+  switch (a.status) {
+    case 'pending':
+      // İsteği açan geri çekebilir (geri alma çağrısı bekleyen isteği reddeder); onaylayamaz.
+      return a.requested_by === me
+        ? { steps: ['withdraw'], waiting: 'ownRequest' }
+        : { steps: ['approve', 'reject'] };
+    case 'active':
+      return { steps: ['revoke'] };
+    case 'revoke_pending':
+      return a.revoke_requested_by === me
+        ? { steps: [], waiting: 'ownRevoke' }
+        : { steps: ['confirmRevoke'] };
+    default:
+      return { steps: [] };
+  }
+}
+
+/** Verme/geri alma ikinci platform yöneticisini bekler mi (moderatör, destek, DPO hemen yürürlüğe girer). */
+export function roleNeedsSecondEye(role: string): boolean {
+  return isPrivilegedRole(role);
+}
+
+/**
+ * Hesap işlemleri (askıya alma, oturumları kapatma, MFA sıfırlama): hedef ayrıcalıklı rol taşıyorsa ilk çağrı 24 saatlik
+ * dört göz isteği açar (202), farklı bir platform yöneticisinin aynı çağrısı onaylar (06 H-47). Kendi hesabında işlem
+ * yok (Go 403/409).
+ */
+export function accountActionHint(
+  target: { user_id: string; platform_roles: readonly string[] },
+  me: string,
+): { self: boolean; privileged: boolean } {
+  return {
+    self: target.user_id === me,
+    privileged: target.platform_roles.some(isPrivilegedRole),
+  };
+}
+
+/**
+ * Hesap işlemi yanıtından açılan dört göz isteği: Go 202 döndürürse işlem **yapılmadı**, istek açıldı (askıya almada
+ * `AdminUserDTO.pending_action`, oturum kapatma/MFA sıfırlamada gövdenin kendisi); 200/204 = işlem yapıldı. Sözleşme
+ * 202'yi yanıt olarak listelemiyor (yalnız açıklamada; BE önerisi), bu yüzden durum çalışma anında okunur.
+ */
+export function openedRequest(response: {
+  status: number;
+  data: unknown;
+}): AccountActionDTO | undefined {
+  if (response.status !== 202 || !response.data || typeof response.data !== 'object')
+    return undefined;
+  const data = response.data as Partial<AccountActionDTO> & { pending_action?: AccountActionDTO };
+  if (data.pending_action) return data.pending_action;
+  return data.request_id ? (data as AccountActionDTO) : undefined;
+}

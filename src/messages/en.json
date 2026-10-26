@@ -543,7 +543,8 @@
         "account": "E-mail and password",
         "security": "Security",
         "kvkk": "My personal data requests",
-        "settings": "All settings"
+        "settings": "All settings",
+        "admin": "Platform administration"
       }
     },
     "account": {
@@ -1271,7 +1272,9 @@
     "generic": "Something went wrong. Please try again.",
     "network": "Could not reach the server. Check your connection.",
     "authz": {
-      "mfa_required": "This action needs your session to be confirmed with two-step verification."
+      "mfa_required": "This action needs your session to be confirmed with two-step verification.",
+      "break_glass_reason_required": "Write a reason to access this record (10–500 characters).",
+      "four_eyes_violation": "Four-eyes rule: the person who started this step or is its target cannot approve it; another authorised person must."
     },
     "consent": {
       "channel_not_allowed": "This consent cannot be given here.",
@@ -1293,7 +1296,11 @@
       "unknown_skill": "One of the selected skills is no longer in the catalog. Reload the page and try again.",
       "empty_patch": "There is nothing to change.",
       "invalid_state": "The club does not allow this change in its current state.",
-      "sensitivity_required": "This category needs the club to be marked sensitive first; you can request it below."
+      "sensitivity_required": "This category needs the club to be marked sensitive first; you can request it below.",
+      "department_exists": "This university already has this department.",
+      "domain_taken": "This e-mail domain belongs to another university.",
+      "skill_slug_taken": "Another skill uses this short name.",
+      "yok_code_taken": "Another university uses this YÖK code."
     },
     "entitlements": {
       "not_entitled": "You have no available entitlement for this feature. You can buy one in the offering catalogue."
@@ -1360,7 +1367,16 @@
       "reauth_failed": "The password or verification code is wrong.",
       "reauth_required": "This action needs you to re-authenticate. Check the form and send it again.",
       "university_unknown": "The selected university is not recognised.",
-      "weak_password": "The password does not meet the rules: 15–128 characters, not a common password, and not containing your name or email."
+      "weak_password": "The password does not meet the rules: 15–128 characters, not a common password, and not containing your name or email.",
+      "account_action_open": "A four-eyes request for this operation is already open; another platform admin must approve it.",
+      "edu_invalid_state": "This application is not waiting for review; refresh the page.",
+      "invalid_reason": "The reason is invalid.",
+      "invalid_state": "The role assignment is not in a state that allows this; refresh the page.",
+      "last_platform_admin": "The last active platform admin cannot be revoked.",
+      "last_privileged_holder": "The last active holder of this role cannot be suspended.",
+      "platform_role_open": "The person already has this role or an open request for it.",
+      "talent_auditor_limit": "There can be at most two talent auditors.",
+      "user_invalid_state": "The account is not in a state that allows this (for example already suspended, or your own account)."
     },
     "kvkk": {
       "duplicate_request": "You already have an open request of this type.",
@@ -1376,7 +1392,8 @@
     },
     "notify": {
       "notification_not_found": "Notification not found.",
-      "security_preference_locked": "Security notifications cannot be turned off."
+      "security_preference_locked": "Security notifications cannot be turned off.",
+      "suppression_not_found": "This record is no longer on the list."
     },
     "orgs": {
       "already_member": "You are already a member or your request is pending.",
@@ -1437,13 +1454,16 @@
       "empty_patch": "Nothing changed.",
       "not_on_sale": "This offering is not on sale right now.",
       "per_buyer_limit": "Your company has reached the purchase limit of this offering.",
-      "sold_out": "Not enough stock left."
+      "sold_out": "Not enough stock left.",
+      "policy_overlap": "The validity period overlaps another policy of this scope. Close the old one first.",
+      "service_code_taken": "A service with this code already exists."
     },
     "feed": {
       "invalid_state": "The post's status does not allow this. Refresh the page.",
       "published_immutable": "The type, audience and label of a published post cannot change.",
       "posting_suspended": "This organization cannot publish posts at the moment.",
-      "empty_patch": "There is nothing to change."
+      "empty_patch": "There is nothing to change.",
+      "moderation_action_required": "To close the report as actioned, first take a moderation decision linked to it."
     },
     "outreach": {
       "audience_too_small": "The audience is too small: it must reach at least 10 students.",
@@ -1455,7 +1475,9 @@
       "target_out_of_scope": "This audience is outside the organization's targeting scope. A club can target its own members only."
     },
     "audit": {
-      "invalid_range": "The date range is invalid."
+      "invalid_range": "The date range is invalid.",
+      "signer_not_configured": "Audit root signing is not configured; the chain cannot be verified now.",
+      "archive_not_configured": "The audit root archive is not configured; the chain cannot be verified now."
     },
     "orders": {
       "invalid_state": "This can’t be done in the order’s or line’s current state.",
@@ -2530,7 +2552,13 @@
       "decision": "Your decision",
       "note": "Decision note",
       "noteHint": "Optional, up to 1000 characters. Seen only by reviewers, never by the claimant.",
-      "submit": "Save decision"
+      "submit": "Save decision",
+      "approver": "Decided by",
+      "approvers": {
+        "university_rep": "University representative",
+        "platform_admin": "Platform admin"
+      },
+      "decidedByRep": "A university representative decides this claim (it moves to the platform admin after 7 days)."
     },
     "clubs": {
       "title": "The university's clubs",
@@ -3334,6 +3362,988 @@
         "authorization_letter": "Letter of authorization",
         "other": "Other"
       }
+    }
+  },
+  "admin": {
+    "titles": {
+      "home": "Administration",
+      "users": "Users",
+      "user": "Account summary",
+      "platformRoles": "Platform roles",
+      "eduVerifications": "Student documents",
+      "orgs": "Organisations",
+      "org": "Organisation",
+      "newClub": "Add a club",
+      "clubClaims": "Ownership claims",
+      "universities": "Universities",
+      "university": "University",
+      "reviewQueue": "Review queue",
+      "reports": "Reports",
+      "report": "Report",
+      "moderationActions": "Moderation decisions",
+      "skills": "Skills",
+      "services": "Services",
+      "offerings": "Offering approvals",
+      "commercePolicies": "Commerce policies",
+      "formLintRules": "Form rules",
+      "audit": "Audit log",
+      "integrations": "Integrations",
+      "emailSuppressions": "E-mail suppression list"
+    },
+    "nav": {
+      "label": "Administration sections",
+      "groups": {
+        "accounts": "Accounts",
+        "organizations": "Organisations",
+        "moderation": "Moderation",
+        "catalog": "Catalogue and policies",
+        "system": "System"
+      },
+      "items": {
+        "users": "Users",
+        "platformRoles": "Platform roles",
+        "eduVerifications": "Student documents",
+        "orgs": "Organisations",
+        "clubClaims": "Club ownership claims",
+        "universities": "Universities",
+        "reviewQueue": "Review queue",
+        "reports": "Reports",
+        "moderationActions": "Moderation decisions",
+        "skills": "Skills",
+        "services": "Services",
+        "offerings": "Offering approvals",
+        "commercePolicies": "Commerce policies",
+        "formLintRules": "Registration form rules",
+        "audit": "Audit log",
+        "integrations": "Integrations",
+        "emailSuppressions": "E-mail suppression list"
+      },
+      "descriptions": {
+        "users": "Account search, account summary, suspension, closing sessions, MFA reset, justified access to records.",
+        "platformRoles": "Platform role assignments; a second admin approves privileged roles.",
+        "eduVerifications": "Queue of student document verifications.",
+        "orgs": "Verify, suspend, moderate and close organisations; the sensitive club flag.",
+        "clubClaims": "Club management claims decided by the platform team.",
+        "universities": "University, department and e-mail domain records.",
+        "reviewQueue": "Posts of new or restricted organisations awaiting approval.",
+        "reports": "Users' reports of posts and organisations.",
+        "moderationActions": "History of moderation decisions.",
+        "skills": "The skill taxonomy of student profiles.",
+        "services": "Sellable services and their VAT profiles.",
+        "offerings": "Sellers' offerings awaiting platform approval.",
+        "commercePolicies": "Commission, collection and payout rules.",
+        "formLintRules": "Data protection checks on event registration forms.",
+        "audit": "The audit log of every operation and its chain verification.",
+        "integrations": "Accounting, payment, IYS and e-mail provider connections.",
+        "emailSuppressions": "Addresses that bounced or complained."
+      }
+    },
+    "shell": {
+      "dashboard": "Back to my dashboard",
+      "home": "Administration home",
+      "yourRoles": "Your platform roles:",
+      "noRoles": "Your account has no platform role. Administration pages are for the platform team; if you were just given a role, sign out and sign in again.",
+      "mfaMissing": "Platform roles need a session with two-step verification; your account has no two-step verification set up.",
+      "mfaSetup": "Set up two-step verification"
+    },
+    "home": {
+      "title": "Platform administration",
+      "intro": "The sections open to your roles are below. The server decides on every request what you may do; seeing a section does not mean every operation in it is open to you.",
+      "noSections": "No administration section is open to your roles."
+    },
+    "forbidden": {
+      "title": "You do not have access to this page",
+      "body": "This section is for the platform team's relevant roles. If your role just changed, sign out and sign in again.",
+      "noRole": "Administration pages are for the platform team; your account has no platform role.",
+      "mfaSetup": "Set up two-step verification (security settings)"
+    },
+    "roles": {
+      "platform_admin": "Platform admin",
+      "moderator": "Moderator",
+      "finance_admin": "Finance admin",
+      "talent_auditor": "Talent auditor",
+      "support": "Support",
+      "dpo": "Data protection officer (DPO)"
+    },
+    "orgKinds": {
+      "platform": "Platform",
+      "university": "University",
+      "club": "Club",
+      "company": "Company",
+      "ngo": "NGO"
+    },
+    "orgStatuses": {
+      "pending_review": "Pending review",
+      "active": "Active",
+      "suspended": "Suspended",
+      "closed": "Closed"
+    },
+    "actor": {
+      "system": "system",
+      "you": "you",
+      "other": "another user"
+    },
+    "common": {
+      "reasonHint": "Goes into the audit log. Do not write another person's data."
+    },
+    "breakGlass": {
+      "reason": "Access reason",
+      "reasonHint": "Required, 10–500 characters. The reason goes into the audit log and is shown to the person concerned: do not write another person's data. Turkish letters are sent as their ASCII equivalents (ş→s, ğ→g, ı→i).",
+      "reasonOptionalHint": "Your role may read this record without a reason; if you write one it goes into the audit log and is shown to the person. Turkish letters are sent as their ASCII equivalents.",
+      "ticketRef": "Support ticket number",
+      "ticketRefHint": "Optional."
+    },
+    "users": {
+      "title": "Users",
+      "intro": "Search by an exact e-mail address or part of a name. Every search is audited with the people found; the criteria and results stay only on this page and are gone when you leave it.",
+      "search": {
+        "title": "Search users",
+        "q": "E-mail address or name",
+        "qHint": "An exact e-mail address or at least 2 letters of a name. Leave it empty to list every account matching the status filter.",
+        "status": "Account status",
+        "anyStatus": "All",
+        "submit": "Search",
+        "results": "Results",
+        "empty": "No account matches these criteria.",
+        "noName": "Account without a name",
+        "mfaOn": "two-step verification on",
+        "mfaOff": "two-step verification off",
+        "createdAt": "opened on {date}"
+      },
+      "statuses": {
+        "pending_email": "E-mail not verified",
+        "active": "Active",
+        "suspended": "Suspended",
+        "erased": "Erased"
+      },
+      "detail": {
+        "back": "Back to user search",
+        "title": "Account summary",
+        "name": "Name",
+        "noName": "No name",
+        "email": "E-mail",
+        "status": "Status",
+        "suspendedAt": "Suspended",
+        "mfa": "Two-step verification",
+        "mfaOn": "On",
+        "mfaOff": "Off",
+        "createdAt": "Account opened",
+        "lastLogin": "Last sign-in",
+        "never": "Never signed in",
+        "locale": "Language",
+        "birthDate": "Date of birth",
+        "student": "Student verification",
+        "expiresAt": "valid until",
+        "platformRoles": "Platform roles",
+        "none": "None",
+        "memberships": "Memberships",
+        "clubsHidden": "Club memberships are not shown here (sensitive memberships are protected).",
+        "rolesLink": "Go to platform role assignments"
+      },
+      "actions": {
+        "title": "Account operations",
+        "self": "These operations are not available on your own account.",
+        "fourEyes": "This account holds a privileged platform role: suspension, closing sessions and MFA reset need four eyes. The first call does not act; it opens a request valid for 24 hours, and another platform admin approves it by doing the same operation on this page. The requester cannot approve.",
+        "reason": "Reason",
+        "reasonHint": "Required (at least 5 characters). Goes into the audit log.",
+        "suspend": "Suspend the account",
+        "unsuspend": "Lift the suspension",
+        "revokeSessions": "Close every session",
+        "resetMfa": "Reset two-step verification",
+        "resetMfaWarning": "This cannot be undone: the person's authenticator link and recovery codes are deleted, every session closes and the person gets a security notification. They must set up two-step verification again.",
+        "resetMfaAck": "I understand, reset it",
+        "opened": "A four-eyes request for {action} is open; another platform admin must do the same operation by {expires}. You cannot approve it.",
+        "names": {
+          "suspend": "suspension",
+          "revoke_sessions": "closing sessions",
+          "reset_mfa": "MFA reset"
+        },
+        "done": {
+          "suspend": "The account is suspended; every session closed.",
+          "unsuspend": "The suspension is lifted.",
+          "revoke_sessions": "Every session is closed.",
+          "reset_mfa": "Two-step verification is reset; the person was notified."
+        }
+      },
+      "records": {
+        "profile": {
+          "title": "Student profile (justified access)",
+          "intro": "Profile content, privacy settings and event registrations. The read is audited and the student is told with your reason. The data protection officer writes the ID of the student's open data subject request instead of a reason. CVs, sensitive clubs and form answers are never shown.",
+          "submit": "Read the profile",
+          "name": "Name",
+          "email": "E-mail",
+          "birthDate": "Date of birth",
+          "verification": "Student verification",
+          "headline": "Headline",
+          "about": "About",
+          "department": "Department",
+          "classYear": "Year {year}",
+          "skills": "Skills",
+          "none": "None",
+          "languages": "Languages",
+          "experiences": "Experience",
+          "ongoing": "ongoing",
+          "privacy": "Privacy settings",
+          "privacyFlags": "Discoverable: {discoverable, select, true {yes} other {no}} · contact sharing: {contact, select, true {yes} other {no}} · club sharing: {clubs, select, true {yes} other {no}}",
+          "registrations": "Event registrations"
+        },
+        "consents": {
+          "title": "Consent proof",
+          "intro": "Every grant and withdrawal: purpose, channel, text digest. The read is audited; support needs a reason and the person is told.",
+          "submit": "Read consent records",
+          "empty": "No consent records.",
+          "actions": {
+            "granted": "granted",
+            "withdrawn": "withdrawn"
+          },
+          "channels": {
+            "web": "web",
+            "mobile": "mobile",
+            "email_link": "e-mail link",
+            "admin": "administration",
+            "import": "import",
+            "iys": "IYS"
+          },
+          "digest": "text digest",
+          "ip": "IP {ip}"
+        },
+        "deliveries": {
+          "title": "Notification deliveries",
+          "intro": "Channel, template, status and time; never the content or the address. The read needs a reason, is audited and the person is told.",
+          "submit": "Read deliveries",
+          "empty": "No deliveries.",
+          "channels": {
+            "email": "e-mail",
+            "push": "push",
+            "in_app": "in-app"
+          }
+        }
+      }
+    },
+    "platformRoles": {
+      "title": "Platform roles",
+      "intro": "The platform admin, finance admin and talent auditor roles are granted and revoked by two platform admins: one opens the request, another approves it. Moderator, support and data protection officer roles take one step. Granting or removing a role closes every session of the person. To grant a role, go to the user's account summary.",
+      "roleFilter": "Role",
+      "allRoles": "All roles",
+      "historyFilter": "History",
+      "openOnly": "Open assignments",
+      "withHistory": "Including revoked and rejected",
+      "empty": "No assignment matches this filter.",
+      "noName": "Account without a name",
+      "status": "Status",
+      "statuses": {
+        "pending": "Awaiting second approval",
+        "active": "In effect",
+        "revoke_pending": "Revocation awaiting approval",
+        "revoked": "Revoked",
+        "rejected": "Rejected"
+      },
+      "requested": "Requested by",
+      "reason": "Reason",
+      "approved": "Approved by",
+      "revokeRequested": "Revocation requested by",
+      "revoked": "Revoked by",
+      "rejected": "Rejected by",
+      "waiting": {
+        "ownRequest": "You opened this request: another platform admin must approve it. You can withdraw it.",
+        "ownRevoke": "You requested this revocation: another platform admin must approve it; until then the role stays in effect.",
+        "self": "This assignment is yours: you cannot act on your own role."
+      },
+      "steps": {
+        "approve": "Approve",
+        "reject": "Reject",
+        "withdraw": "Withdraw the request",
+        "revoke": "Revoke the role",
+        "confirmRevoke": "Approve the revocation",
+        "revokeTwoStep": "This is a privileged role: a revocation request opens and the role stays in effect until another platform admin approves it."
+      },
+      "cancel": "Cancel",
+      "stepReason": "Reason",
+      "stepReasonHint": "Required (at least 5 characters). Goes into the audit log.",
+      "results": {
+        "pending": "A request for the {role} role is open; another platform admin must approve it.",
+        "active": "The {role} role is in effect.",
+        "revoke_pending": "A revocation of the {role} role is open; another platform admin must approve it.",
+        "revoked": "The {role} role is revoked.",
+        "rejected": "The {role} role request is rejected."
+      },
+      "grant": {
+        "title": "Grant a platform role",
+        "intro": "Privileged (two-step) roles take effect after another platform admin approves them. There can be at most two talent auditors. You cannot grant yourself a role.",
+        "role": "Role",
+        "choose": "Choose",
+        "twoStep": "{role} (needs a second approval)",
+        "reason": "Reason",
+        "reasonHint": "Required (at least 5 characters). Goes into the audit log and every platform admin is notified.",
+        "submit": "Grant the role"
+      }
+    },
+    "edu": {
+      "title": "Student documents",
+      "intro": "Applications to verify with a student document. Approving verifies the student for a year; a rejection note is shown to the student. Opening a document is audited. You cannot decide on your own document.",
+      "statusFilter": "Status",
+      "statuses": {
+        "pending": "Pending",
+        "verified": "Verified",
+        "rejected": "Rejected",
+        "expired": "Expired",
+        "revoked": "Revoked",
+        "superseded": "Superseded"
+      },
+      "empty": "No application matches this filter.",
+      "decided": {
+        "verified": "The student is verified.",
+        "rejected": "The application is rejected."
+      },
+      "noName": "Applicant without a name",
+      "method": "Method",
+      "methods": {
+        "edu_email": "University e-mail",
+        "document": "Student document"
+      },
+      "status": "Status",
+      "createdAt": "Applied",
+      "university": "University",
+      "unknownUniversity": "Name unknown",
+      "verifiedAt": "Validity",
+      "reviewNote": "Review note",
+      "userLink": "Applicant's account summary",
+      "openDocument": "Open the document",
+      "decision": "Your decision",
+      "universityChoice": "University",
+      "decisions": {
+        "verified": "Approve",
+        "rejected": "Reject"
+      },
+      "chooseUniversity": "Choose",
+      "universityHint": "Required to approve: the university on the document.",
+      "reviewNoteHint": "A rejection note is shown to the student; at most 500 characters.",
+      "submit": "Save the decision"
+    },
+    "orgs": {
+      "title": "Organisations",
+      "intro": "Club, company, university and platform organisations. Organisations pending review and closed ones are listed too.",
+      "newClub": {
+        "back": "Back to organisations",
+        "title": "Add a club to the catalogue",
+        "intro": "The club's organisation and catalogue entry open together; it has no admin, students apply with an ownership claim.",
+        "university": "University",
+        "name": "Club name",
+        "slug": "Address name",
+        "category": "Category",
+        "joinPolicy": "Join policy",
+        "isSensitive": "Sensitive club",
+        "sensitiveReason": "Sensitivity topic",
+        "chooseUniversity": "Choose",
+        "slugHint": "Optional; derived from the name when empty. Lower-case letters, digits and hyphens.",
+        "chooseCategory": "Choose",
+        "categoryHint": "Religious, political and identity categories need the sensitive flag.",
+        "joinPolicies": {
+          "open": "Open: a request makes a member directly",
+          "approval": "Approval: an admin approves"
+        },
+        "isSensitiveHint": "A club about special category data: membership is hidden.",
+        "chooseReason": "Choose",
+        "submit": "Add the club"
+      },
+      "searchLabel": "Search organisations",
+      "q": "Name",
+      "searchSubmit": "Search",
+      "kindFilter": "Kind",
+      "statusFilter": "Status",
+      "all": "All",
+      "empty": "No organisation matches this filter.",
+      "verified": "verified",
+      "createdAt": "opened on {date}",
+      "detail": {
+        "back": "Back to organisations",
+        "kind": "Kind",
+        "status": "Status",
+        "verified": "Verified",
+        "yes": "Yes",
+        "no": "No",
+        "slug": "Address name",
+        "city": "City",
+        "clubSensitive": "Sensitive club",
+        "clubClaimed": "Has an admin",
+        "university": "University",
+        "panelProfile": "Edit the profile in the organisation panel",
+        "panelInvitations": "Invite a university representative",
+        "publicPage": "Public page",
+        "history": "Moderation history"
+      },
+      "actions": {
+        "title": "Administration operations",
+        "done": {
+          "verified": "The organisation is verified.",
+          "suspended": "The organisation is suspended.",
+          "reactivated": "The organisation is reactivated.",
+          "moderated": "The moderation decision is saved; the organisation's managers were notified.",
+          "sensitivity": "The sensitive club flag is updated."
+        },
+        "verify": "Verify",
+        "verifyConfirm": "Verify and activate {name}?",
+        "suspend": "Suspend",
+        "suspendHint": "Required (at least 3 characters). A suspended organisation cannot be changed.",
+        "reason": "Reason",
+        "reactivate": "Reactivate",
+        "moderateTitle": "Feed moderation",
+        "moderateIntro": "Records a warning, sends posts to review or stops posting. The organisation's managers are notified with the reason code. You cannot moderate an organisation you belong to.",
+        "closeTitle": "Close the organisation",
+        "closeWarning": "Closing cannot be undone: every membership ends and the page goes offline. It cannot be closed with open orders or payments.",
+        "closeAck": "I understand, close it"
+      },
+      "sensitivity": {
+        "title": "Sensitive club flag",
+        "currentlySensitive": "The club is flagged sensitive: its membership is never shown.",
+        "currentlyOpen": "The club is not flagged sensitive.",
+        "isSensitive": "Sensitive club",
+        "reason": "Topic",
+        "isSensitiveHint": "When set, membership is hidden and the club's audience keys are removed. Religious, political and identity clubs stay sensitive.",
+        "chooseReason": "Choose",
+        "submit": "Save the flag"
+      },
+      "newClubLink": "Add a club to the catalogue"
+    },
+    "clubClaims": {
+      "title": "Club ownership claims",
+      "intro": "Students' claims to manage a club. Claims of sensitive clubs, of universities without a representative and those the representative did not decide within 7 days are the platform admin's; a university representative decides the others. Approving makes the claimant a club admin."
+    },
+    "universities": {
+      "title": "Universities",
+      "intro": "The university directory (only active universities are listed). Bulk import is a server command.",
+      "searchLabel": "Search universities",
+      "q": "Name, short name or city",
+      "searchSubmit": "Search",
+      "empty": "No university found.",
+      "form": {
+        "createTitle": "Add a university",
+        "name": "Name",
+        "shortName": "Short name",
+        "city": "City",
+        "type": "Type",
+        "yokCode": "YÖK code",
+        "website": "Website",
+        "create": "Add the university",
+        "updateTitle": "Directory details",
+        "isActive": "Active",
+        "clearHint": "Leave empty to remove it.",
+        "isActiveHint": "An inactive university is not listed in the directory.",
+        "save": "Save"
+      },
+      "departments": {
+        "empty": "No departments.",
+        "years": "{count} years",
+        "createTitle": "Add a department",
+        "created": "{name} added.",
+        "name": "Department name",
+        "degree": "Degree",
+        "faculty": "Faculty",
+        "duration": "Duration (years)",
+        "yokCode": "YÖK programme code",
+        "noFaculty": "No faculty",
+        "create": "Add the department"
+      },
+      "domains": {
+        "title": "E-mail domain",
+        "intro": "The university's domains for verifying students with an .edu.tr address. Sending an existing domain again updates its kind and state. The current domains cannot be listed yet.",
+        "savedActive": "{domain} saved ({kind}, active).",
+        "savedInactive": "{domain} saved ({kind}, inactive).",
+        "kinds": {
+          "student": "Student",
+          "staff": "Staff",
+          "mixed": "Mixed"
+        },
+        "domain": "Domain",
+        "kind": "Kind",
+        "isActive": "Active",
+        "domainHint": "A domain ending in .edu.tr, for example itu.edu.tr.",
+        "submit": "Save the domain"
+      },
+      "detail": {
+        "back": "Back to universities",
+        "yokCode": "YÖK code",
+        "active": "Active",
+        "yes": "Yes",
+        "no": "No",
+        "orgLink": "The organisation's administration page",
+        "panelLink": "University panel",
+        "faculties": "Faculties",
+        "noFaculties": "No faculties.",
+        "departments": "Departments"
+      }
+    },
+    "moderation": {
+      "reasonCodes": {
+        "spam": "Spam",
+        "harassment": "Harassment",
+        "hate": "Hate speech",
+        "sexual": "Sexual content",
+        "scam_or_misleading_job": "Scam or misleading job post",
+        "copyright": "Copyright",
+        "privacy": "Privacy violation",
+        "other": "Other"
+      },
+      "post": {
+        "action": "Decision",
+        "reasonCode": "Reason",
+        "note": "Moderator note",
+        "actions": {
+          "approve": "Approve (publish)",
+          "hide": "Hide",
+          "remove": "Remove",
+          "restore": "Restore"
+        },
+        "chooseReason": "Choose",
+        "reasonCodeHint": "Shown to the author organisation.",
+        "noteHint": "Optional; only moderators see it.",
+        "submit": "Save the decision"
+      },
+      "org": {
+        "action": "Decision",
+        "reasonCode": "Reason",
+        "note": "Moderator note",
+        "restrictedUntil": "Restriction ends",
+        "actions": {
+          "warn_org": "Warn",
+          "restrict_org": "Restrict",
+          "suspend_org": "Stop posting"
+        },
+        "descriptions": {
+          "warn_org": "A warning is recorded.",
+          "restrict_org": "Every post goes to review until the end time.",
+          "suspend_org": "The organisation cannot post (platform admins only)."
+        },
+        "chooseReason": "Choose",
+        "reasonCodeHint": "Shown to the organisation.",
+        "restrictedUntilHint": "Only for a restriction, and required there; at most a year ahead (Turkey time).",
+        "noteHint": "Optional; only moderators see it.",
+        "submit": "Save the decision"
+      },
+      "history": {
+        "title": "Moderation decisions",
+        "intro": "Every decision, newest first. Decisions are never deleted.",
+        "targetFilter": "Target",
+        "all": "All",
+        "empty": "No decisions.",
+        "actions": {
+          "approve": "Approved",
+          "hide": "Hidden",
+          "remove": "Removed",
+          "restore": "Restored",
+          "warn_org": "Warned",
+          "restrict_org": "Restricted",
+          "suspend_org": "Posting stopped"
+        },
+        "by": "Decided by:",
+        "targetOrg": "Organisation",
+        "targetPost": "Post",
+        "report": "Linked report",
+        "note": "Note:"
+      },
+      "targets": {
+        "post": "Post",
+        "org": "Organisation"
+      },
+      "audiences": {
+        "public": "Public",
+        "followers": "Followers",
+        "segment": "Targeted"
+      },
+      "trustLevels": {
+        "new": "new",
+        "trusted": "trusted",
+        "restricted": "restricted",
+        "suspended": "suspended"
+      },
+      "queue": {
+        "title": "Review queue",
+        "intro": "Posts of new or restricted organisations awaiting approval, oldest first. An approved post is published and counts towards the organisation's trust. You cannot decide on a post of an organisation you write for.",
+        "empty": "No posts awaiting approval.",
+        "decided": "Decision saved: the post is now {status}.",
+        "untitled": "Untitled post",
+        "author": "Author",
+        "kind": "Kind",
+        "audience": "Audience",
+        "createdAt": "Created",
+        "commercial": "Commercial content",
+        "yes": "Yes",
+        "media": "Images",
+        "noAlt": "Image {n} (no description)",
+        "openMedia": "Open image {n} in a new tab"
+      },
+      "reports": {
+        "title": "Reports",
+        "intro": "Users' reports of posts and organisations, oldest first by default. The reporter's identity is shown only in the details; the author organisation never sees it.",
+        "statusFilter": "Status",
+        "openStatuses": "Open and in review",
+        "reasonFilter": "Reason",
+        "targetFilter": "Target",
+        "sortFilter": "Order",
+        "all": "All",
+        "oldestFirst": "Oldest first",
+        "newestFirst": "Newest first",
+        "empty": "No reports match this filter.",
+        "statuses": {
+          "open": "Open",
+          "in_review": "In review",
+          "actioned": "Actioned",
+          "dismissed": "Dismissed"
+        }
+      },
+      "report": {
+        "back": "Back to reports",
+        "title": "Report",
+        "done": {
+          "moderated": "The moderation decision is saved and linked to the report.",
+          "in_review": "The report is taken into review.",
+          "actioned": "The report is closed as actioned; the reporter was told.",
+          "dismissed": "The report is dismissed; the reporter was told.",
+          "open": "The report is updated."
+        },
+        "reason": "Reason",
+        "status": "Status",
+        "createdAt": "Date",
+        "reporter": "Reporter",
+        "hidden": "Your role cannot see user accounts",
+        "assignedTo": "Taken by",
+        "details": "Details",
+        "resolvedAt": "Resolved",
+        "target": "Target",
+        "org": "Organisation",
+        "trust": "trust level {level}",
+        "openReports": "Open reports",
+        "post": "Post",
+        "untitled": "Untitled post",
+        "commercial": "commercial",
+        "postText": "Post text",
+        "moderatePost": "Decide on the post",
+        "moderateOrg": "Decide on the organisation",
+        "resolveTitle": "Resolve the report",
+        "resolveIntro": "Take it into review first; if you acted (with the decision above) close it as \"actioned\", or dismiss the report. A resolved report does not change. You cannot decide on your own report.",
+        "resolveStatus": "Outcome",
+        "assignToMe": "Assign to me",
+        "resolutionNote": "Resolution note",
+        "resolutions": {
+          "in_review": "Take into review",
+          "actioned": "Actioned",
+          "dismissed": "Dismiss"
+        },
+        "resolutionDescriptions": {
+          "in_review": "You take the report; other moderators see it is being reviewed.",
+          "actioned": "Needs a moderation decision linked to this report.",
+          "dismissed": "No action needed."
+        },
+        "assignToMeHint": "Only when taking it into review.",
+        "resolutionNoteHint": "Optional, at most 1000 characters.",
+        "resolveSubmit": "Save"
+      }
+    },
+    "skills": {
+      "title": "Skills",
+      "intro": "The skill taxonomy chosen on student profiles. The list shows active skills in the interface language. Skills are never deleted; they are deactivated.",
+      "searchLabel": "Search skills",
+      "q": "Name",
+      "searchSubmit": "Search",
+      "categoryFilter": "Category",
+      "all": "All",
+      "empty": "No skills found.",
+      "edit": "Edit {name}",
+      "updated": "{name} updated.",
+      "nameTr": "Turkish name",
+      "nameEn": "English name",
+      "category": "Category",
+      "isActive": "Active",
+      "unchangedHint": "Leave empty to keep it.",
+      "isActiveHint": "Untick to deactivate the skill: new profiles cannot choose it.",
+      "save": "Save",
+      "cancel": "Cancel",
+      "createTitle": "Add a skill",
+      "created": "{name} added.",
+      "slug": "Short name (slug)",
+      "slugHint": "Lower-case letters, digits and hyphens; it never changes.",
+      "chooseCategory": "Choose",
+      "create": "Add the skill"
+    },
+    "services": {
+      "title": "Services",
+      "intro": "The services clubs and universities may sell, their invoice wording and VAT profiles. Offerings of a service go on sale only after the accountant's review; a change to the VAT profile withdraws the review.",
+      "empty": "No services.",
+      "category": "Category",
+      "fulfillment": "Fulfilment",
+      "vat": "VAT",
+      "withholding": "withholding {code} ({num}/{den})",
+      "accounting": "Accountant's review",
+      "reviewedAt": "reviewed on {date}",
+      "notReviewed": "Not reviewed",
+      "active": "Active",
+      "yes": "Yes",
+      "no": "No",
+      "edit": "Edit",
+      "updated": "{name} updated.",
+      "fulfillmentTypes": {
+        "event_bound": "Event-bound",
+        "org_bound": "Organisation-bound",
+        "platform_native": "Platform right"
+      },
+      "vatClasses": {
+        "standard": "Standard",
+        "exempt": "Exempt",
+        "outside_scope": "Outside scope",
+        "withheld": "With withholding"
+      },
+      "form": {
+        "code": "Code",
+        "fulfillment": "Fulfilment",
+        "name": "Name",
+        "category": "Category",
+        "description": "Description",
+        "invoiceDescription": "Invoice wording",
+        "vatRate": "VAT rate (basis points)",
+        "vatClass": "VAT class",
+        "vatExemption": "Exemption code",
+        "withholdingCode": "Withholding code",
+        "withholdingNum": "Withholding numerator",
+        "withholdingDen": "Withholding denominator",
+        "template": "Entitlement template (JSON)",
+        "active": "Active",
+        "reviewed": "Reviewed by the accountant",
+        "reviewedRef": "Accountant's reference",
+        "codeHint": "Starts with a lower-case letter; letters, digits, underscores (3–41). It never changes.",
+        "chooseCategory": "Choose",
+        "invoiceDescriptionHint": "The text on the invoice.",
+        "vatRateHint": "Basis points as an integer: 2000 = 20%. 2000 when empty.",
+        "templateHint": "Platform right services only: a JSON object with feature, kind, quantity_per_unit (and optionally valid_days).",
+        "activeHint": "Untick to withdraw the service from sale.",
+        "reviewedHint": "The accountant reviewed the VAT profile (finance admins only).",
+        "reviewFinanceOnly": "Only a finance admin marks the accountant's review.",
+        "save": "Save",
+        "cancel": "Cancel",
+        "createTitle": "Add a service",
+        "created": "{name} added.",
+        "create": "Add the service"
+      }
+    },
+    "offerings": {
+      "title": "Offering approvals",
+      "intro": "Offerings sellers submitted for platform approval, oldest first. Approval puts an offering on sale after its payee, bank account and commerce policy are checked again (or waits for the university's approval if needed). The person who created the offering cannot decide on it.",
+      "empty": "No offerings awaiting approval.",
+      "seller": "Seller:",
+      "decision": "Your decision",
+      "rejectionReason": "Rejection reason",
+      "rejectionReasonHint": "Required to reject; shown to the seller, do not write personal data. At most 500 characters.",
+      "submit": "Save the decision",
+      "onSale": "“{title}” is approved and on sale.",
+      "rejected": "“{title}” is rejected and back with the seller as a draft.",
+      "awaitingUniversity": "“{title}” is approved; it goes on sale after the university's approval."
+    },
+    "policies": {
+      "title": "Commerce policies",
+      "intro": "Commission, collection and payout rules. A policy never changes: to change it, close it and open a new one. Periods of one scope never overlap and none starts in the past. Orders copy the policy in effect. Every change is notified to all platform and finance admins.",
+      "scopeFilter": "Scope",
+      "all": "All",
+      "empty": "No policies.",
+      "model": "model {code}",
+      "scopeId": "Scope ID",
+      "commission": "Commission",
+      "min": "at least {amount}",
+      "max": "at most {amount}",
+      "commissionVat": "VAT on commission",
+      "collection": "Collection",
+      "windows": "Periods",
+      "windowDays": "dispute {dispute} days · payout hold {hold} days",
+      "validity": "Validity",
+      "open": "open-ended",
+      "notes": "Note",
+      "close": "Close the policy",
+      "closed": "The policy is closed.",
+      "validTo": "End",
+      "closeHint": "Closes now when empty; cannot be in the past (Turkey time).",
+      "cancel": "Cancel",
+      "scopes": {
+        "default": "Default",
+        "seller_org": "Seller organisation",
+        "service": "Service",
+        "offering": "Offering"
+      },
+      "models": {
+        "A": "A",
+        "A2": "A2",
+        "B": "B",
+        "C": "C (direct to payee)"
+      },
+      "bases": {
+        "net_excl_vat": "on the amount excluding VAT",
+        "gross_incl_vat": "on the amount including VAT"
+      },
+      "payers": {
+        "seller": "seller pays",
+        "buyer": "buyer pays"
+      },
+      "collectionMethods": {
+        "bank_transfer": "Bank transfer",
+        "iyzico": "iyzico",
+        "direct_to_payee": "Direct to payee"
+      },
+      "invoiceAutomation": {
+        "manual": "manual invoicing",
+        "provider": "invoicing by the provider"
+      },
+      "form": {
+        "title": "New policy",
+        "intro": "Options left empty take the server's default. Amounts in TRY, rates in basis points (1000 = 10%).",
+        "created": "The policy is created.",
+        "scope": "Scope",
+        "scopeId": "Scope ID",
+        "model": "Model",
+        "rate": "Commission rate (basis points)",
+        "basis": "Commission basis",
+        "payer": "Commission payer",
+        "vatRate": "VAT rate on commission (basis points)",
+        "minAmount": "Minimum commission (TRY)",
+        "maxAmount": "Maximum commission (TRY)",
+        "collection": "Collection method",
+        "invoiceAutomation": "Invoicing",
+        "disputeDays": "Dispute window (days)",
+        "holdDays": "Payout hold (days)",
+        "validFrom": "Start",
+        "validTo": "End",
+        "notes": "Note",
+        "scopeIdHint": "Empty for the default scope; otherwise the organisation, service or offering ID.",
+        "rateHint": "Required, no default: 1000 = 10%.",
+        "goDefault": "Default",
+        "vatRateHint": "2000 (20%) when empty.",
+        "amountHint": "Optional; for example 250 or 1.250,50.",
+        "disputeDaysHint": "7 when empty.",
+        "holdDaysHint": "0 when empty.",
+        "validFromHint": "Now when empty; cannot be in the past (Turkey time).",
+        "submit": "Create the policy"
+      }
+    },
+    "lintRules": {
+      "title": "Registration form rules",
+      "intro": "Data protection checks on clubs' event registration forms. A rule is an RE2 expression matched on the lower-case, accent-free text of a field (\"saglik\"). Rules are never deleted; they are retired.",
+      "empty": "No rules.",
+      "classes": {
+        "blocked": "Block",
+        "warn_special": "Special category data warning",
+        "review_identifier": "Identifier review"
+      },
+      "classDescriptions": {
+        "blocked": "A form with this field cannot be published.",
+        "warn_special": "The club sees a special category data warning.",
+        "review_identifier": "Fields such as ID numbers go to review."
+      },
+      "active": "active",
+      "retired": "retired",
+      "edit": "Edit",
+      "updated": "The rule is updated.",
+      "pattern": "Expression (RE2)",
+      "class": "Class",
+      "description": "Description",
+      "isActive": "Active",
+      "patternHint": "Matched on lower-case, accent-free text; an expression that does not compile or matches empty text is refused.",
+      "activeHint": "Untick to retire the rule.",
+      "save": "Save",
+      "cancel": "Cancel",
+      "createTitle": "Add a rule",
+      "created": "The rule is added.",
+      "descriptionHint": "The Turkish description shown to the club.",
+      "create": "Add the rule"
+    },
+    "audit": {
+      "title": "Audit log",
+      "intro": "The tamper-evident record of every operation on the platform. Every search is audited with who searched for what; the criteria and results stay only on this page.",
+      "search": {
+        "title": "Search records",
+        "intro": "A date range is required (Turkey days, end inclusive). For the weekly break-glass review use the \"Justified access\" filter.",
+        "from": "Start",
+        "to": "End",
+        "action": "Action code",
+        "outcome": "Outcome",
+        "breakGlass": "Justified access",
+        "actor": "Actor's ID",
+        "org": "Organisation ID",
+        "resourceType": "Resource type",
+        "resourceId": "Resource ID",
+        "actionHint": "The exact action name, for example identity.user.suspend.",
+        "any": "All",
+        "breakGlassValues": {
+          "true": "Justified accesses only",
+          "false": "Without justified accesses"
+        },
+        "idHint": "Optional; an ID (UUID).",
+        "resourceTypeHint": "Optional; lower-case letters and underscores, for example user.",
+        "submit": "Search",
+        "today": "Today: {today}",
+        "results": "Records",
+        "empty": "No records match these criteria.",
+        "actorLabel": "By:",
+        "unknownActor": "unknown user",
+        "system": "system",
+        "resourceLabel": "Resource:",
+        "reasonLabel": "Reason:",
+        "technical": "Technical details",
+        "ip": "IP: {ip}",
+        "userAgent": "Browser: {ua}"
+      },
+      "verify": {
+        "title": "Chain verification",
+        "intro": "The record chain and the signed daily roots of the chosen days (at most 31) are computed again.",
+        "from": "First day",
+        "to": "Last day",
+        "submit": "Verify",
+        "ok": "The chain is consistent: {rows} records checked.",
+        "broken": "The chain is broken: {rows} records checked, first bad sequence {seq}."
+      }
+    },
+    "integrations": {
+      "title": "Integrations",
+      "intro": "External provider connections. Secret values are never shown, only whether they exist. A new token replaces the old one and is stored encrypted.",
+      "providers": {
+        "parasut": "Paraşüt (e-invoicing)",
+        "iyzico": "iyzico (payments)",
+        "iys": "IYS (message permissions)",
+        "email": "E-mail provider"
+      },
+      "account": "Account",
+      "tokens": "Tokens",
+      "tokenState": "access token: {access, select, true {set} other {none}} · refresh token: {refresh, select, true {set} other {none}}",
+      "expiresAt": "Access token expires",
+      "rotatedAt": "Last rotated",
+      "updatedAt": "Updated",
+      "notConnected": "Not connected.",
+      "update": "Update the connection",
+      "saved": "The {provider} connection is saved.",
+      "accessToken": "Access token",
+      "refreshToken": "Refresh token",
+      "tokenHint": "Not sent when empty. The value is never shown again.",
+      "save": "Save",
+      "cancel": "Cancel"
+    },
+    "suppressions": {
+      "title": "E-mail suppression list",
+      "intro": "Addresses that bounced, complained or were stopped on request. Addresses are not stored, only their blind indexes: a search takes an exact address and results show no address. Every read and removal needs a reason and is audited.",
+      "searchTitle": "Read the list",
+      "email": "Exact e-mail address",
+      "emailHint": "Optional; the whole list when empty. The address is gone when you leave this page.",
+      "submit": "Read",
+      "results": "Records",
+      "removed": "{count, plural, one {One record} other {# records}} removed; the address may receive e-mail again.",
+      "empty": "No records.",
+      "reasons": {
+        "hard_bounce": "Permanent delivery failure",
+        "complaint": "Spam complaint",
+        "manual": "Added by hand",
+        "invalid": "Invalid address"
+      },
+      "sources": {
+        "provider_webhook": "from the provider",
+        "admin": "by administration",
+        "user_request": "on the person's request"
+      },
+      "remove": "Remove from the list",
+      "removeConfirm": "Let this address receive e-mail again? The removal is audited with the same reason."
     }
   }
 }

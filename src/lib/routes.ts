@@ -272,3 +272,43 @@ export function universityPanelPaths(home: string) {
     audit: `${home}/denetim`,
   };
 }
+
+/**
+ * Platform yönetimi (`(admin)` grubu, WEB-015; finans WEB-017 ve KVKK/DPO WEB-018 kendi yollarını aynı köke ekler).
+ * Kimlikler Go'nun UUID'leridir (sayfa biçimi denetler). Kullanıcı arama ölçütleri, e-posta adresi, break-glass
+ * gerekçesi ve denetim araması yol ya da sorgu dizgesine **girmez** (bileşen belleğinde); süzgeç olarak yalnız Go'nun
+ * enum değerleri ve kişisel olmayan metin (org/üniversite/beceri adı) taşınır.
+ */
+export const ADMIN_PATH = '/admin';
+
+const adminUsers = `${ADMIN_PATH}/kullanicilar`;
+const adminOrgs = `${ADMIN_PATH}/kuruluslar`;
+const adminUniversities = `${ADMIN_PATH}/universiteler`;
+const adminModeration = `${ADMIN_PATH}/moderasyon`;
+const adminCatalog = `${ADMIN_PATH}/katalog`;
+
+export const ADMIN_PATHS = {
+  home: ADMIN_PATH,
+  users: adminUsers,
+  user: (userId: string) => `${adminUsers}/${userId}`,
+  platformRoles: `${ADMIN_PATH}/platform-rolleri`,
+  eduVerifications: `${ADMIN_PATH}/ogrenci-belgeleri`,
+  orgs: adminOrgs,
+  org: (orgId: string) => `${adminOrgs}/${orgId}`,
+  newClub: `${ADMIN_PATH}/kulupler/yeni`,
+  clubClaims: `${ADMIN_PATH}/sahiplik-talepleri`,
+  universities: adminUniversities,
+  university: (universityId: string) => `${adminUniversities}/${universityId}`,
+  reviewQueue: `${adminModeration}/inceleme`,
+  reports: `${adminModeration}/sikayetler`,
+  report: (reportId: string) => `${adminModeration}/sikayetler/${reportId}`,
+  moderationActions: `${adminModeration}/kararlar`,
+  skills: `${adminCatalog}/beceriler`,
+  services: `${adminCatalog}/hizmetler`,
+  offerings: `${adminCatalog}/teklifler`,
+  commercePolicies: `${adminCatalog}/ticaret-politikalari`,
+  formLintRules: `${adminCatalog}/form-kurallari`,
+  audit: `${ADMIN_PATH}/denetim`,
+  integrations: `${ADMIN_PATH}/entegrasyonlar`,
+  emailSuppressions: `${ADMIN_PATH}/eposta-bastirma`,
+} as const;

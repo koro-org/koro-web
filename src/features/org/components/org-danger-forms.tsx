@@ -27,7 +27,16 @@ import { DASHBOARD_PATH } from '@/lib/routes';
  * şirket sahibi ile platform yöneticisine açıktır; hangi panelde gösterileceğine `OrgDangerZone` karar verir (ipucu).
  * Devirden sonra iki kullanıcının oturumu kapanır, kapanışta bütün üyelikler biter: başarıda kişisel alana dönülür.
  */
-export function CloseOrgForm({ orgId, reauth }: { orgId: string; reauth: ReauthKind }) {
+export function CloseOrgForm({
+  orgId,
+  reauth,
+  doneHref = DASHBOARD_PATH,
+}: {
+  orgId: string;
+  reauth: ReauthKind;
+  /** Kapanıştan sonra gidilecek yol (org paneli: kişisel alan; yönetim paneli: org listesi). */
+  doneHref?: string;
+}) {
   const t = useTranslations('org.danger');
   const router = useRouter();
   const guard = useStepUpGuard();
@@ -53,7 +62,7 @@ export function CloseOrgForm({ orgId, reauth }: { orgId: string; reauth: ReauthK
             okData(await closeOrg(orgId, body, { headers: idempotency.headers(body) })),
           )
         }
-        onSuccess={() => router.replace(DASHBOARD_PATH)}
+        onSuccess={() => router.replace(doneHref)}
       >
         <TextAreaField name="reason" rows={3} required />
         <ReauthField kind={reauth} />

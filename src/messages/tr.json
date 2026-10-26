@@ -543,7 +543,8 @@
         "account": "E-posta ve parola",
         "security": "Güvenlik",
         "kvkk": "Kişisel veri başvurularım",
-        "settings": "Bütün ayarlar"
+        "settings": "Bütün ayarlar",
+        "admin": "Platform yönetimi"
       }
     },
     "account": {
@@ -1271,7 +1272,9 @@
     "generic": "Bir şeyler ters gitti. Lütfen tekrar deneyin.",
     "network": "Sunucuya ulaşılamadı. Bağlantınızı kontrol edin.",
     "authz": {
-      "mfa_required": "Bu işlem için oturumunun iki adımlı doğrulamayla onaylanması gerekiyor."
+      "mfa_required": "Bu işlem için oturumunun iki adımlı doğrulamayla onaylanması gerekiyor.",
+      "break_glass_reason_required": "Bu kayda erişmek için gerekçe yazman gerekiyor (10–500 karakter).",
+      "four_eyes_violation": "Dört göz kuralı: bu adımı başlatan ya da işlemin hedefi olan kişi onaylayamaz; başka bir yetkilinin onaylaması gerekiyor."
     },
     "consent": {
       "channel_not_allowed": "Bu izin buradan verilemiyor.",
@@ -1293,7 +1296,11 @@
       "unknown_skill": "Seçilen becerilerden biri artık katalogda yok. Sayfayı yenileyip tekrar dene.",
       "empty_patch": "Değiştirilecek bir şey yok.",
       "invalid_state": "Kulüp bu işleme uygun durumda değil.",
-      "sensitivity_required": "Bu kategori için önce kulübün hassas olarak işaretlenmesi gerekir; aşağıdan talep edebilirsin."
+      "sensitivity_required": "Bu kategori için önce kulübün hassas olarak işaretlenmesi gerekir; aşağıdan talep edebilirsin.",
+      "department_exists": "Bu üniversitede aynı bölüm zaten var.",
+      "domain_taken": "Bu e-posta alan adı başka bir üniversiteye ait.",
+      "skill_slug_taken": "Bu kısa ad başka bir yetkinlikte kullanılıyor.",
+      "yok_code_taken": "Bu YÖK kodu başka bir üniversitede kullanılıyor."
     },
     "entitlements": {
       "not_entitled": "Bu özellik için kullanılabilir hakkın yok. Teklif kataloğundan alabilirsin."
@@ -1360,7 +1367,16 @@
       "reauth_failed": "Parola ya da doğrulama kodu hatalı.",
       "reauth_required": "Bu işlem için kimliğini yeniden doğrulaman gerekiyor. Formu kontrol edip tekrar gönder.",
       "university_unknown": "Seçilen üniversite tanınmıyor.",
-      "weak_password": "Parola kurallara uymuyor: 15–128 karakter olmalı, yaygın bir parola olmamalı, adını ya da e-postanı içermemeli."
+      "weak_password": "Parola kurallara uymuyor: 15–128 karakter olmalı, yaygın bir parola olmamalı, adını ya da e-postanı içermemeli.",
+      "account_action_open": "Bu işlem için açık bir dört göz isteği zaten var; başka bir platform yöneticisinin onaylaması gerekiyor.",
+      "edu_invalid_state": "Bu başvuru incelemede değil; sayfayı yenile.",
+      "invalid_reason": "Gerekçe geçersiz.",
+      "invalid_state": "Rol ataması bu işleme uygun durumda değil; sayfayı yenile.",
+      "last_platform_admin": "Son etkin platform yöneticisinin rolü geri alınamaz.",
+      "last_privileged_holder": "Bu rolün son etkin sahibi askıya alınamaz.",
+      "platform_role_open": "Kişide bu rol ya da bu rol için açık bir istek zaten var.",
+      "talent_auditor_limit": "En çok iki talent denetçisi olabilir.",
+      "user_invalid_state": "Hesap bu işleme uygun durumda değil (ör. zaten askıda ya da kendi hesabın)."
     },
     "kvkk": {
       "duplicate_request": "Bu türden açık bir başvurun zaten var.",
@@ -1376,7 +1392,8 @@
     },
     "notify": {
       "notification_not_found": "Bildirim bulunamadı.",
-      "security_preference_locked": "Güvenlik bildirimleri kapatılamaz."
+      "security_preference_locked": "Güvenlik bildirimleri kapatılamaz.",
+      "suppression_not_found": "Bu kayıt artık listede yok."
     },
     "orgs": {
       "already_member": "Zaten üyesin ya da katılma isteğin bekliyor.",
@@ -1437,13 +1454,16 @@
       "empty_patch": "Değişiklik yok.",
       "not_on_sale": "Bu teklif şu an satışta değil.",
       "per_buyer_limit": "Bu teklifte şirket başına alım sınırına ulaşıldı.",
-      "sold_out": "Yeterli stok kalmadı."
+      "sold_out": "Yeterli stok kalmadı.",
+      "policy_overlap": "Bu kapsamın geçerlilik dönemi başka bir politikayla çakışıyor. Önce eskisini kapat.",
+      "service_code_taken": "Bu kodla bir hizmet zaten var."
     },
     "feed": {
       "invalid_state": "Gönderinin durumu bu işleme izin vermiyor. Sayfayı yenile.",
       "published_immutable": "Yayımlanmış gönderinin türü, kitlesi ve etiketi değiştirilemez.",
       "posting_suspended": "Bu organizasyonun gönderi paylaşması şu anda durduruldu.",
-      "empty_patch": "Değiştirilecek bir şey yok."
+      "empty_patch": "Değiştirilecek bir şey yok.",
+      "moderation_action_required": "Şikâyeti \"işlem yapıldı\" diye kapatmak için önce bu şikâyete bağlı bir moderasyon kararı ver."
     },
     "outreach": {
       "audience_too_small": "Kitle çok küçük: en az 10 öğrenciye ulaşmalı.",
@@ -1455,7 +1475,9 @@
       "target_out_of_scope": "Bu kitle organizasyonun hedefleyebileceği kapsamın dışında. Kulüp yalnız kendi üyelerini hedefleyebilir."
     },
     "audit": {
-      "invalid_range": "Tarih aralığı geçersiz."
+      "invalid_range": "Tarih aralığı geçersiz.",
+      "signer_not_configured": "Denetim kökü imzalama yapılandırılmamış; zincir şu anda doğrulanamıyor.",
+      "archive_not_configured": "Denetim kökü arşivi yapılandırılmamış; zincir şu anda doğrulanamıyor."
     },
     "orders": {
       "invalid_state": "Sipariş ya da kalem bu durumdayken bu işlem yapılamaz.",
@@ -2530,7 +2552,13 @@
       "decision": "Kararın",
       "note": "Karar notu",
       "noteHint": "İsteğe bağlı, en çok 1000 karakter. Yalnız inceleyenler görür, başvurana gösterilmez.",
-      "submit": "Kararı kaydet"
+      "submit": "Kararı kaydet",
+      "approver": "Karar veren",
+      "approvers": {
+        "university_rep": "Üniversite temsilcisi",
+        "platform_admin": "Platform yöneticisi"
+      },
+      "decidedByRep": "Bu talebe üniversite temsilcisi karar verir (7 gün dolunca platform yöneticisine geçer)."
     },
     "clubs": {
       "title": "Üniversitenin kulüpleri",
@@ -3334,6 +3362,988 @@
         "authorization_letter": "Yetki yazısı",
         "other": "Diğer"
       }
+    }
+  },
+  "admin": {
+    "titles": {
+      "home": "Yönetim",
+      "users": "Kullanıcılar",
+      "user": "Hesap özeti",
+      "platformRoles": "Platform rolleri",
+      "eduVerifications": "Öğrenci belgeleri",
+      "orgs": "Organizasyonlar",
+      "org": "Organizasyon",
+      "newClub": "Kulüp ekle",
+      "clubClaims": "Sahiplik talepleri",
+      "universities": "Üniversiteler",
+      "university": "Üniversite",
+      "reviewQueue": "Ön onay kuyruğu",
+      "reports": "Şikâyetler",
+      "report": "Şikâyet",
+      "moderationActions": "Moderasyon kararları",
+      "skills": "Yetkinlikler",
+      "services": "Hizmet türleri",
+      "offerings": "Teklif onayları",
+      "commercePolicies": "Ticaret politikaları",
+      "formLintRules": "Form kuralları",
+      "audit": "Denetim kaydı",
+      "integrations": "Entegrasyonlar",
+      "emailSuppressions": "E-posta bastırma listesi"
+    },
+    "nav": {
+      "label": "Yönetim bölümleri",
+      "groups": {
+        "accounts": "Hesaplar",
+        "organizations": "Organizasyonlar",
+        "moderation": "Moderasyon",
+        "catalog": "Katalog ve politikalar",
+        "system": "Sistem"
+      },
+      "items": {
+        "users": "Kullanıcılar",
+        "platformRoles": "Platform rolleri",
+        "eduVerifications": "Öğrenci belgeleri",
+        "orgs": "Organizasyonlar",
+        "clubClaims": "Kulüp sahiplik talepleri",
+        "universities": "Üniversiteler",
+        "reviewQueue": "Ön onay kuyruğu",
+        "reports": "Şikâyetler",
+        "moderationActions": "Moderasyon kararları",
+        "skills": "Yetkinlikler",
+        "services": "Hizmet türleri",
+        "offerings": "Teklif onayları",
+        "commercePolicies": "Ticaret politikaları",
+        "formLintRules": "Kayıt formu kuralları",
+        "audit": "Denetim kaydı",
+        "integrations": "Entegrasyonlar",
+        "emailSuppressions": "E-posta bastırma listesi"
+      },
+      "descriptions": {
+        "users": "Hesap arama, hesap özeti, askıya alma, oturum kapatma, MFA sıfırlama, gerekçeli kayıt erişimi.",
+        "platformRoles": "Platform rolü atamaları; ayrıcalıklı rollerde ikinci yönetici onayı.",
+        "eduVerifications": "Öğrenci belgesiyle doğrulama kuyruğu.",
+        "orgs": "Organizasyonları doğrulama, askıya alma, moderasyon, hassas kulüp bayrağı, kapatma.",
+        "clubClaims": "Platform ekibinin karar verdiği kulüp yönetimi talepleri.",
+        "universities": "Üniversite, bölüm ve e-posta alan adı kayıtları.",
+        "reviewQueue": "Yeni ya da kısıtlı organizasyonların onay bekleyen gönderileri.",
+        "reports": "Kullanıcıların gönderi ve organizasyon şikâyetleri.",
+        "moderationActions": "Verilen moderasyon kararlarının geçmişi.",
+        "skills": "Öğrenci profillerindeki yetkinlik taksonomisi.",
+        "services": "Satılabilecek hizmetler ve KDV profilleri.",
+        "offerings": "Satıcıların platform onayı bekleyen teklifleri.",
+        "commercePolicies": "Komisyon, tahsilat ve hakediş kuralları.",
+        "formLintRules": "Etkinlik kayıt formlarındaki KVKK denetim kuralları.",
+        "audit": "Bütün işlemlerin denetim kaydı ve zincir doğrulaması.",
+        "integrations": "Muhasebe, ödeme, İYS ve e-posta sağlayıcısı bağlantıları.",
+        "emailSuppressions": "Teslim edilemeyen ya da şikâyet edilen adreslerin listesi."
+      }
+    },
+    "shell": {
+      "dashboard": "Kişisel panelime dön",
+      "home": "Yönetim ana sayfası",
+      "yourRoles": "Platform rollerin:",
+      "noRoles": "Hesabında platform rolü görünmüyor. Yönetim sayfaları platform ekibine açıktır; rolün yeni verildiyse çıkış yapıp yeniden gir.",
+      "mfaMissing": "Platform rolleri iki adımlı doğrulamalı oturum ister; hesabında iki adımlı doğrulama kurulu değil.",
+      "mfaSetup": "İki adımlı doğrulamayı kur"
+    },
+    "home": {
+      "title": "Platform yönetimi",
+      "intro": "Rolüne açık bölümler aşağıda. Hangi işlemi yapabileceğine her istekte sunucu karar verir; bir bölümü görmen o bölümdeki her işlemin sana açık olduğu anlamına gelmez.",
+      "noSections": "Rolüne açık bir yönetim bölümü yok."
+    },
+    "forbidden": {
+      "title": "Bu sayfaya erişimin yok",
+      "body": "Bu bölüm platform ekibinin ilgili rollerine açık. Rolün yeni değiştiyse çıkış yapıp yeniden gir.",
+      "noRole": "Yönetim sayfaları platform ekibine açık; hesabında platform rolü yok.",
+      "mfaSetup": "İki adımlı doğrulamayı kur (güvenlik ayarları)"
+    },
+    "roles": {
+      "platform_admin": "Platform yöneticisi",
+      "moderator": "Moderatör",
+      "finance_admin": "Finans yöneticisi",
+      "talent_auditor": "Talent denetçisi",
+      "support": "Destek",
+      "dpo": "Veri koruma sorumlusu (DPO)"
+    },
+    "orgKinds": {
+      "platform": "Platform",
+      "university": "Üniversite",
+      "club": "Kulüp",
+      "company": "Şirket",
+      "ngo": "STK"
+    },
+    "orgStatuses": {
+      "pending_review": "İnceleme bekliyor",
+      "active": "Etkin",
+      "suspended": "Askıda",
+      "closed": "Kapalı"
+    },
+    "actor": {
+      "system": "sistem",
+      "you": "sen",
+      "other": "başka bir kullanıcı"
+    },
+    "common": {
+      "reasonHint": "Denetim kaydına girer. Başka bir kişinin verisini yazma."
+    },
+    "breakGlass": {
+      "reason": "Erişim gerekçesi",
+      "reasonHint": "Zorunlu, 10–500 karakter. Gerekçe denetim kaydına girer ve ilgili kişiye gösterilir: başka bir kişinin verisini yazma. Türkçe harfler ASCII karşılığıyla gönderilir (ş→s, ğ→g, ı→i).",
+      "reasonOptionalHint": "Rolün bu kaydı gerekçesiz okuyabiliyor; yazarsan denetim kaydına girer ve ilgili kişiye gösterilir. Türkçe harfler ASCII karşılığıyla gönderilir.",
+      "ticketRef": "Destek kaydı numarası",
+      "ticketRefHint": "İsteğe bağlı."
+    },
+    "users": {
+      "title": "Kullanıcılar",
+      "intro": "Tam e-posta adresiyle ya da adın bir parçasıyla ara. Her arama, bulunan kişilerle birlikte denetim kaydına girer; arama ölçütleri ve sonuçlar yalnız bu sayfada kalır, sayfadan çıkınca silinir.",
+      "search": {
+        "title": "Kullanıcı ara",
+        "q": "E-posta adresi ya da ad",
+        "qHint": "Tam e-posta adresi ya da adın en az 2 harfi. Boş bırakırsan durum süzgecine uyan bütün hesaplar listelenir.",
+        "status": "Hesap durumu",
+        "anyStatus": "Hepsi",
+        "submit": "Ara",
+        "results": "Sonuçlar",
+        "empty": "Bu ölçütlere uyan hesap yok.",
+        "noName": "Adı olmayan hesap",
+        "mfaOn": "iki adımlı doğrulama açık",
+        "mfaOff": "iki adımlı doğrulama kapalı",
+        "createdAt": "{date} tarihinde açıldı"
+      },
+      "statuses": {
+        "pending_email": "E-posta doğrulanmadı",
+        "active": "Etkin",
+        "suspended": "Askıda",
+        "erased": "Silindi"
+      },
+      "detail": {
+        "back": "Kullanıcı aramasına dön",
+        "title": "Hesap özeti",
+        "name": "Ad",
+        "noName": "Adı yok",
+        "email": "E-posta",
+        "status": "Durum",
+        "suspendedAt": "Askıya alındı",
+        "mfa": "İki adımlı doğrulama",
+        "mfaOn": "Açık",
+        "mfaOff": "Kapalı",
+        "createdAt": "Hesap açılışı",
+        "lastLogin": "Son giriş",
+        "never": "Hiç giriş yapılmadı",
+        "locale": "Dil",
+        "birthDate": "Doğum tarihi",
+        "student": "Öğrenci doğrulaması",
+        "expiresAt": "geçerlilik sonu",
+        "platformRoles": "Platform rolleri",
+        "none": "Yok",
+        "memberships": "Üyelikler",
+        "clubsHidden": "Kulüp üyelikleri burada gösterilmez (hassas üyelikler korunur).",
+        "rolesLink": "Platform rol atamalarına git"
+      },
+      "actions": {
+        "title": "Hesap işlemleri",
+        "self": "Kendi hesabında bu işlemler yapılamaz.",
+        "fourEyes": "Bu hesap ayrıcalıklı bir platform rolü taşıyor: askıya alma, oturumları kapatma ve MFA sıfırlama dört göz ister. İlk çağrı işlemi yapmaz, 24 saat geçerli bir istek açar; başka bir platform yöneticisi aynı işlemi bu sayfadan yaparak onaylar. İsteği açan onaylayamaz.",
+        "reason": "Gerekçe",
+        "reasonHint": "Zorunlu (en az 5 karakter). Denetim kaydına girer.",
+        "suspend": "Hesabı askıya al",
+        "unsuspend": "Askıyı kaldır",
+        "revokeSessions": "Bütün oturumlarını kapat",
+        "resetMfa": "İki adımlı doğrulamayı sıfırla",
+        "resetMfaWarning": "Bu işlem geri alınamaz: kişinin doğrulama uygulaması bağlantısı ve kurtarma kodları silinir, bütün oturumları kapanır ve kişiye güvenlik bildirimi gider. Kişi iki adımlı doğrulamayı yeniden kurmalıdır.",
+        "resetMfaAck": "Anladım, sıfırlamak istiyorum",
+        "opened": "{action} için dört göz isteği açıldı; {expires} tarihine kadar başka bir platform yöneticisinin aynı işlemi yapması gerekiyor. Sen onaylayamazsın.",
+        "names": {
+          "suspend": "Askıya alma",
+          "revoke_sessions": "Oturumları kapatma",
+          "reset_mfa": "MFA sıfırlama"
+        },
+        "done": {
+          "suspend": "Hesap askıya alındı; bütün oturumları kapandı.",
+          "unsuspend": "Askı kaldırıldı.",
+          "revoke_sessions": "Bütün oturumlar kapatıldı.",
+          "reset_mfa": "İki adımlı doğrulama sıfırlandı; kişiye bildirim gitti."
+        }
+      },
+      "records": {
+        "profile": {
+          "title": "Öğrenci profili (gerekçeli erişim)",
+          "intro": "Profil içeriği, gizlilik ayarları ve etkinlik kayıtları. Okuma denetim kaydına girer ve öğrenciye gerekçesiyle bildirilir. Veri koruma sorumlusu gerekçe yerine öğrencinin açık KVKK başvurusunun kimliğini yazar. CV, hassas kulüpler ve form cevapları gösterilmez.",
+          "submit": "Profili oku",
+          "name": "Ad",
+          "email": "E-posta",
+          "birthDate": "Doğum tarihi",
+          "verification": "Öğrenci doğrulaması",
+          "headline": "Başlık",
+          "about": "Hakkında",
+          "department": "Bölüm",
+          "classYear": "{year}. sınıf",
+          "skills": "Yetkinlikler",
+          "none": "Yok",
+          "languages": "Diller",
+          "experiences": "Deneyimler",
+          "ongoing": "devam ediyor",
+          "privacy": "Gizlilik ayarları",
+          "privacyFlags": "Keşifte görünür: {discoverable, select, true {evet} other {hayır}} · iletişim paylaşımı: {contact, select, true {evet} other {hayır}} · kulüp paylaşımı: {clubs, select, true {evet} other {hayır}}",
+          "registrations": "Etkinlik kayıtları"
+        },
+        "consents": {
+          "title": "Rıza ispatı",
+          "intro": "Her rıza verme ve geri alma kaydı: amaç, kanal, metin özeti. Okuma denetim kaydına girer; destek ekibinin okuması gerekçe ister ve kişiye bildirilir.",
+          "submit": "Rıza kayıtlarını oku",
+          "empty": "Rıza kaydı yok.",
+          "actions": {
+            "granted": "verildi",
+            "withdrawn": "geri alındı"
+          },
+          "channels": {
+            "web": "web",
+            "mobile": "mobil",
+            "email_link": "e-posta bağlantısı",
+            "admin": "yönetim",
+            "import": "içe aktarma",
+            "iys": "İYS"
+          },
+          "digest": "metin özeti",
+          "ip": "IP {ip}"
+        },
+        "deliveries": {
+          "title": "Bildirim teslim kayıtları",
+          "intro": "Kanal, şablon, durum ve zaman; içerik ve adres gösterilmez. Okuma gerekçe ister, denetim kaydına girer ve kişiye bildirilir.",
+          "submit": "Teslim kayıtlarını oku",
+          "empty": "Teslim kaydı yok.",
+          "channels": {
+            "email": "e-posta",
+            "push": "anlık bildirim",
+            "in_app": "uygulama içi"
+          }
+        }
+      }
+    },
+    "platformRoles": {
+      "title": "Platform rolleri",
+      "intro": "Platform yöneticisi, finans yöneticisi ve talent denetçisi rolleri iki platform yöneticisiyle verilir ve geri alınır: biri isteği açar, başka biri onaylar. Moderatör, destek ve veri koruma sorumlusu rolleri tek adımda. Rol verilince ya da alınınca kişinin bütün oturumları kapanır. Rol vermek için kullanıcının hesap özetine git.",
+      "roleFilter": "Rol",
+      "allRoles": "Bütün roller",
+      "historyFilter": "Geçmiş",
+      "openOnly": "Açık atamalar",
+      "withHistory": "Geri alınan ve reddedilenler dahil",
+      "empty": "Bu süzgeçte atama yok.",
+      "noName": "Adı olmayan hesap",
+      "status": "Durum",
+      "statuses": {
+        "pending": "İkinci onay bekliyor",
+        "active": "Yürürlükte",
+        "revoke_pending": "Geri alma onayı bekliyor",
+        "revoked": "Geri alındı",
+        "rejected": "Reddedildi"
+      },
+      "requested": "İsteyen",
+      "reason": "Gerekçe",
+      "approved": "Onaylayan",
+      "revokeRequested": "Geri almayı isteyen",
+      "revoked": "Geri alan",
+      "rejected": "Reddeden",
+      "waiting": {
+        "ownRequest": "Bu isteği sen açtın: başka bir platform yöneticisinin onaylaması gerekiyor. İstersen geri çekebilirsin.",
+        "ownRevoke": "Geri alma isteğini sen açtın: başka bir platform yöneticisinin onaylaması gerekiyor; o zamana kadar rol yürürlükte.",
+        "self": "Bu atama senin hesabına ait: kendi rolün üzerinde işlem yapamazsın."
+      },
+      "steps": {
+        "approve": "Onayla",
+        "reject": "Reddet",
+        "withdraw": "İsteği geri çek",
+        "revoke": "Rolü geri al",
+        "confirmRevoke": "Geri almayı onayla",
+        "revokeTwoStep": "Bu ayrıcalıklı bir rol: geri alma isteği açılır, rol başka bir platform yöneticisi onaylayana kadar yürürlükte kalır."
+      },
+      "cancel": "Vazgeç",
+      "stepReason": "Gerekçe",
+      "stepReasonHint": "Zorunlu (en az 5 karakter). Denetim kaydına girer.",
+      "results": {
+        "pending": "{role} rolü için istek açıldı; başka bir platform yöneticisinin onayı bekleniyor.",
+        "active": "{role} rolü yürürlükte.",
+        "revoke_pending": "{role} rolünü geri alma isteği açıldı; başka bir platform yöneticisinin onayı bekleniyor.",
+        "revoked": "{role} rolü geri alındı.",
+        "rejected": "{role} rolü isteği reddedildi."
+      },
+      "grant": {
+        "title": "Platform rolü ver",
+        "intro": "Ayrıcalıklı roller (iki adımlı) başka bir platform yöneticisinin onayından sonra yürürlüğe girer. En çok iki talent denetçisi olabilir. Kendine rol veremezsin.",
+        "role": "Rol",
+        "choose": "Seç",
+        "twoStep": "{role} (ikinci onay gerekir)",
+        "reason": "Gerekçe",
+        "reasonHint": "Zorunlu (en az 5 karakter). Denetim kaydına girer, bütün platform yöneticilerine bildirilir.",
+        "submit": "Rolü ver"
+      }
+    },
+    "edu": {
+      "title": "Öğrenci belgeleri",
+      "intro": "Öğrenci belgesiyle doğrulama başvuruları. Onaylarsan öğrenci bir yıl doğrulanmış olur; reddedersen notun öğrenciye gösterilir. Belgeyi açmak denetim kaydına girer. Kendi belgene karar veremezsin.",
+      "statusFilter": "Durum",
+      "statuses": {
+        "pending": "Bekleyenler",
+        "verified": "Doğrulananlar",
+        "rejected": "Reddedilenler",
+        "expired": "Süresi dolanlar",
+        "revoked": "İptal edilenler",
+        "superseded": "Yenilenenler"
+      },
+      "empty": "Bu süzgeçte başvuru yok.",
+      "decided": {
+        "verified": "Öğrenci doğrulandı.",
+        "rejected": "Başvuru reddedildi."
+      },
+      "noName": "Adı olmayan başvuran",
+      "method": "Yöntem",
+      "methods": {
+        "edu_email": "Üniversite e-postası",
+        "document": "Öğrenci belgesi"
+      },
+      "status": "Durum",
+      "createdAt": "Başvuru tarihi",
+      "university": "Üniversite",
+      "unknownUniversity": "Adı bilinmiyor",
+      "verifiedAt": "Geçerlilik",
+      "reviewNote": "İnceleme notu",
+      "userLink": "Başvuranın hesap özeti",
+      "openDocument": "Belgeyi aç",
+      "decision": "Kararın",
+      "universityChoice": "Üniversite",
+      "decisions": {
+        "verified": "Onayla",
+        "rejected": "Reddet"
+      },
+      "chooseUniversity": "Seç",
+      "universityHint": "Onay için zorunlu: belgedeki üniversite.",
+      "reviewNoteHint": "Ret notu öğrenciye gösterilir; en çok 500 karakter.",
+      "submit": "Kararı kaydet"
+    },
+    "orgs": {
+      "title": "Organizasyonlar",
+      "intro": "Kulüp, şirket, üniversite ve platform organizasyonları. İnceleme bekleyen ve kapalı organizasyonlar da listelenir.",
+      "newClub": {
+        "back": "Organizasyonlara dön",
+        "title": "Kataloğa kulüp ekle",
+        "intro": "Kulübün organizasyonu ve katalog kaydı birlikte açılır; yöneticisi olmaz, öğrenciler sahiplenme talebiyle başvurur.",
+        "university": "Üniversite",
+        "name": "Kulüp adı",
+        "slug": "Adres adı",
+        "category": "Kategori",
+        "joinPolicy": "Katılım politikası",
+        "isSensitive": "Hassas kulüp",
+        "sensitiveReason": "Hassasiyet konusu",
+        "chooseUniversity": "Seç",
+        "slugHint": "İsteğe bağlı; boşsa addan türetilir. Küçük harf, rakam ve tire.",
+        "chooseCategory": "Seç",
+        "categoryHint": "İnanç, siyaset ve kimlik kategorileri hassas işaret gerektirir.",
+        "joinPolicies": {
+          "open": "Açık: istekle doğrudan üye olunur",
+          "approval": "Onaylı: yönetici onaylar"
+        },
+        "isSensitiveHint": "Özel nitelikli bir konuyla ilgili kulüp: üyelik gizlenir.",
+        "chooseReason": "Seç",
+        "submit": "Kulübü ekle"
+      },
+      "searchLabel": "Organizasyon ara",
+      "q": "Ad",
+      "searchSubmit": "Ara",
+      "kindFilter": "Tür",
+      "statusFilter": "Durum",
+      "all": "Hepsi",
+      "empty": "Bu süzgeçte organizasyon yok.",
+      "verified": "doğrulanmış",
+      "createdAt": "{date} tarihinde açıldı",
+      "detail": {
+        "back": "Organizasyonlara dön",
+        "kind": "Tür",
+        "status": "Durum",
+        "verified": "Doğrulanmış",
+        "yes": "Evet",
+        "no": "Hayır",
+        "slug": "Adres adı",
+        "city": "Şehir",
+        "clubSensitive": "Hassas kulüp",
+        "clubClaimed": "Yöneticisi var",
+        "university": "Üniversite",
+        "panelProfile": "Profili organizasyon panelinde düzenle",
+        "panelInvitations": "Üniversite temsilcisi davet et",
+        "publicPage": "Herkese açık sayfası",
+        "history": "Moderasyon geçmişi"
+      },
+      "actions": {
+        "title": "Yönetim işlemleri",
+        "done": {
+          "verified": "Organizasyon doğrulandı.",
+          "suspended": "Organizasyon askıya alındı.",
+          "reactivated": "Organizasyon yeniden etkinleştirildi.",
+          "moderated": "Moderasyon kararı kaydedildi; organizasyonun yöneticilerine bildirildi.",
+          "sensitivity": "Hassas kulüp bayrağı güncellendi."
+        },
+        "verify": "Doğrula",
+        "verifyConfirm": "{name} doğrulansın ve etkinleşsin mi?",
+        "suspend": "Askıya al",
+        "suspendHint": "Zorunlu (en az 3 karakter). Askıdaki organizasyonda değişiklik yapılamaz.",
+        "reason": "Gerekçe",
+        "reactivate": "Yeniden etkinleştir",
+        "moderateTitle": "Akış moderasyonu",
+        "moderateIntro": "Uyarı kaydeder, gönderileri incelemeye alır ya da paylaşımı durdurur. Organizasyonun yöneticilerine gerekçe koduyla bildirilir. Üyesi olduğun organizasyonu modere edemezsin.",
+        "closeTitle": "Organizasyonu kapat",
+        "closeWarning": "Kapatma geri alınamaz: bütün üyelikler sona erer ve sayfa yayından kalkar. Açık sipariş ya da ödeme varken kapatılamaz.",
+        "closeAck": "Anladım, kapatmak istiyorum"
+      },
+      "sensitivity": {
+        "title": "Hassas kulüp bayrağı",
+        "currentlySensitive": "Kulüp şu an hassas işaretli: üyelik hiç gösterilmez.",
+        "currentlyOpen": "Kulüp şu an hassas işaretli değil.",
+        "isSensitive": "Hassas kulüp",
+        "reason": "Konu",
+        "isSensitiveHint": "İşaretlenince üyelik gizlenir ve kulübün kitle anahtarları silinir. İnanç, siyaset ve kimlik kulüpleri hassas kalır.",
+        "chooseReason": "Seç",
+        "submit": "Bayrağı kaydet"
+      },
+      "newClubLink": "Kataloğa kulüp ekle"
+    },
+    "clubClaims": {
+      "title": "Kulüp sahiplik talepleri",
+      "intro": "Öğrencilerin kulüp yönetimi talepleri. Hassas kulüplerin, temsilcisi olmayan üniversitelerin ve temsilcinin 7 gün içinde karar vermediği talepler platform yöneticisinde; diğerlerine üniversite temsilcisi karar verir. Onaylarsan başvuran kulüp yöneticisi olur."
+    },
+    "universities": {
+      "title": "Üniversiteler",
+      "intro": "Üniversite dizini (yalnız etkin üniversiteler listelenir). Toplu içe aktarma sunucu komutuyla yapılır.",
+      "searchLabel": "Üniversite ara",
+      "q": "Ad, kısa ad ya da şehir",
+      "searchSubmit": "Ara",
+      "empty": "Üniversite bulunamadı.",
+      "form": {
+        "createTitle": "Üniversite ekle",
+        "name": "Ad",
+        "shortName": "Kısa ad",
+        "city": "Şehir",
+        "type": "Tür",
+        "yokCode": "YÖK kodu",
+        "website": "Web adresi",
+        "create": "Üniversiteyi ekle",
+        "updateTitle": "Dizin bilgileri",
+        "isActive": "Etkin",
+        "clearHint": "Boş bırakırsan kaldırılır.",
+        "isActiveHint": "Etkin olmayan üniversite dizinde listelenmez.",
+        "save": "Kaydet"
+      },
+      "departments": {
+        "empty": "Bölüm yok.",
+        "years": "{count} yıl",
+        "createTitle": "Bölüm ekle",
+        "created": "{name} eklendi.",
+        "name": "Bölüm adı",
+        "degree": "Derece",
+        "faculty": "Fakülte",
+        "duration": "Süre (yıl)",
+        "yokCode": "YÖK program kodu",
+        "noFaculty": "Fakülte yok",
+        "create": "Bölümü ekle"
+      },
+      "domains": {
+        "title": "E-posta alan adı",
+        "intro": "Öğrencilerin .edu.tr adresiyle doğrulanması için üniversitenin alan adları. Var olan alan adını yeniden gönderirsen türü ve etkinliği güncellenir. Mevcut alan adlarının listesi henüz gösterilemiyor.",
+        "savedActive": "{domain} kaydedildi ({kind}, etkin).",
+        "savedInactive": "{domain} kaydedildi ({kind}, etkin değil).",
+        "kinds": {
+          "student": "Öğrenci",
+          "staff": "Personel",
+          "mixed": "Karma"
+        },
+        "domain": "Alan adı",
+        "kind": "Tür",
+        "isActive": "Etkin",
+        "domainHint": ".edu.tr ile biten alan adı, örneğin itu.edu.tr.",
+        "submit": "Alan adını kaydet"
+      },
+      "detail": {
+        "back": "Üniversitelere dön",
+        "yokCode": "YÖK kodu",
+        "active": "Etkin",
+        "yes": "Evet",
+        "no": "Hayır",
+        "orgLink": "Organizasyonun yönetim sayfası",
+        "panelLink": "Üniversite paneli",
+        "faculties": "Fakülteler",
+        "noFaculties": "Fakülte kaydı yok.",
+        "departments": "Bölümler"
+      }
+    },
+    "moderation": {
+      "reasonCodes": {
+        "spam": "Spam",
+        "harassment": "Taciz",
+        "hate": "Nefret söylemi",
+        "sexual": "Cinsel içerik",
+        "scam_or_misleading_job": "Dolandırıcılık ya da yanıltıcı iş ilanı",
+        "copyright": "Telif hakkı",
+        "privacy": "Gizlilik ihlali",
+        "other": "Diğer"
+      },
+      "post": {
+        "action": "Karar",
+        "reasonCode": "Gerekçe",
+        "note": "Moderatör notu",
+        "actions": {
+          "approve": "Onayla (yayımla)",
+          "hide": "Gizle",
+          "remove": "Kaldır",
+          "restore": "Geri yükle"
+        },
+        "chooseReason": "Seç",
+        "reasonCodeHint": "Yazar organizasyona gösterilir.",
+        "noteHint": "İsteğe bağlı; yalnız moderatörler görür.",
+        "submit": "Kararı kaydet"
+      },
+      "org": {
+        "action": "Karar",
+        "reasonCode": "Gerekçe",
+        "note": "Moderatör notu",
+        "restrictedUntil": "Kısıtlama bitişi",
+        "actions": {
+          "warn_org": "Uyar",
+          "restrict_org": "Kısıtla",
+          "suspend_org": "Paylaşımı durdur"
+        },
+        "descriptions": {
+          "warn_org": "Uyarı kaydedilir.",
+          "restrict_org": "Bitiş zamanına kadar bütün gönderiler ön onaya girer.",
+          "suspend_org": "Organizasyon gönderi paylaşamaz (yalnız platform yöneticisi)."
+        },
+        "chooseReason": "Seç",
+        "reasonCodeHint": "Organizasyona gösterilir.",
+        "restrictedUntilHint": "Yalnız kısıtlamada ve zorunlu; en çok bir yıl sonrası (Türkiye saati).",
+        "noteHint": "İsteğe bağlı; yalnız moderatörler görür.",
+        "submit": "Kararı kaydet"
+      },
+      "history": {
+        "title": "Moderasyon kararları",
+        "intro": "Verilen bütün kararlar, en yenisi önce. Kararlar silinmez.",
+        "targetFilter": "Hedef",
+        "all": "Hepsi",
+        "empty": "Karar yok.",
+        "actions": {
+          "approve": "Onaylandı",
+          "hide": "Gizlendi",
+          "remove": "Kaldırıldı",
+          "restore": "Geri yüklendi",
+          "warn_org": "Uyarıldı",
+          "restrict_org": "Kısıtlandı",
+          "suspend_org": "Paylaşımı durduruldu"
+        },
+        "by": "Karar veren:",
+        "targetOrg": "Organizasyon",
+        "targetPost": "Gönderi",
+        "report": "Bağlı şikâyet",
+        "note": "Not:"
+      },
+      "targets": {
+        "post": "Gönderi",
+        "org": "Organizasyon"
+      },
+      "audiences": {
+        "public": "Herkese açık",
+        "followers": "Takipçiler",
+        "segment": "Hedefli"
+      },
+      "trustLevels": {
+        "new": "yeni",
+        "trusted": "güvenilir",
+        "restricted": "kısıtlı",
+        "suspended": "durdurulmuş"
+      },
+      "queue": {
+        "title": "Ön onay kuyruğu",
+        "intro": "Yeni ya da kısıtlı organizasyonların onay bekleyen gönderileri, en eskisi önce. Onaylanan gönderi yayımlanır ve organizasyonun güvenine sayılır. Yazarı olduğun organizasyonun gönderisine karar veremezsin.",
+        "empty": "Onay bekleyen gönderi yok.",
+        "decided": "Karar kaydedildi: gönderi artık {status}.",
+        "untitled": "Başlıksız gönderi",
+        "author": "Yazar",
+        "kind": "Tür",
+        "audience": "Kitle",
+        "createdAt": "Oluşturuldu",
+        "commercial": "Ticari içerik",
+        "yes": "Evet",
+        "media": "Görseller",
+        "noAlt": "Görsel {n} (açıklama yok)",
+        "openMedia": "Görsel {n}'i yeni sekmede aç"
+      },
+      "reports": {
+        "title": "Şikâyetler",
+        "intro": "Kullanıcıların gönderi ve organizasyon şikâyetleri, varsayılan en eskisi önce. Şikâyet edenin kimliği yalnız ayrıntıda görünür; yazar organizasyon hiçbir zaman göremez.",
+        "statusFilter": "Durum",
+        "openStatuses": "Açık ve incelemede",
+        "reasonFilter": "Neden",
+        "targetFilter": "Hedef",
+        "sortFilter": "Sıra",
+        "all": "Hepsi",
+        "oldestFirst": "En eski önce",
+        "newestFirst": "En yeni önce",
+        "empty": "Bu süzgeçte şikâyet yok.",
+        "statuses": {
+          "open": "Açık",
+          "in_review": "İncelemede",
+          "actioned": "İşlem yapıldı",
+          "dismissed": "Reddedildi"
+        }
+      },
+      "report": {
+        "back": "Şikâyetlere dön",
+        "title": "Şikâyet",
+        "done": {
+          "moderated": "Moderasyon kararı kaydedildi ve şikâyete bağlandı.",
+          "in_review": "Şikâyet incelemeye alındı.",
+          "actioned": "Şikâyet işlem yapıldı olarak kapatıldı; şikâyet edene bildirildi.",
+          "dismissed": "Şikâyet reddedildi; şikâyet edene bildirildi.",
+          "open": "Şikâyet güncellendi."
+        },
+        "reason": "Neden",
+        "status": "Durum",
+        "createdAt": "Tarih",
+        "reporter": "Şikâyet eden",
+        "hidden": "Rolün kullanıcı hesaplarını göremiyor",
+        "assignedTo": "Üstlenen",
+        "details": "Açıklama",
+        "resolvedAt": "Sonuçlandı",
+        "target": "Hedef",
+        "org": "Organizasyon",
+        "trust": "güven seviyesi {level}",
+        "openReports": "Açık şikâyet sayısı",
+        "post": "Gönderi",
+        "untitled": "Başlıksız gönderi",
+        "commercial": "ticari",
+        "postText": "Gönderi metni",
+        "moderatePost": "Gönderiye karar ver",
+        "moderateOrg": "Organizasyona karar ver",
+        "resolveTitle": "Şikâyeti sonuçlandır",
+        "resolveIntro": "Önce incelemeye al; işlem yaptıysan (yukarıdaki kararla) \"işlem yapıldı\" diye kapat ya da şikâyeti reddet. Kapanan şikâyet değişmez. Kendi şikâyetine karar veremezsin.",
+        "resolveStatus": "Sonuç",
+        "assignToMe": "Kendime ata",
+        "resolutionNote": "Sonuç notu",
+        "resolutions": {
+          "in_review": "İncelemeye al",
+          "actioned": "İşlem yapıldı",
+          "dismissed": "Reddet"
+        },
+        "resolutionDescriptions": {
+          "in_review": "Şikâyeti üstlenirsin; diğer moderatörler incelendiğini görür.",
+          "actioned": "Bu şikâyete bağlı bir moderasyon kararı gerekir.",
+          "dismissed": "İşlem gerekmiyor."
+        },
+        "assignToMeHint": "Yalnız incelemeye alırken geçerli.",
+        "resolutionNoteHint": "İsteğe bağlı, en çok 1000 karakter.",
+        "resolveSubmit": "Kaydet"
+      }
+    },
+    "skills": {
+      "title": "Yetkinlikler",
+      "intro": "Öğrenci profillerinde seçilen yetkinlik taksonomisi. Liste yalnız etkin yetkinlikleri arayüz dilinde gösterir. Yetkinlikler silinmez; pasifleştirilir.",
+      "searchLabel": "Yetkinlik ara",
+      "q": "Ad",
+      "searchSubmit": "Ara",
+      "categoryFilter": "Kategori",
+      "all": "Hepsi",
+      "empty": "Yetkinlik bulunamadı.",
+      "edit": "{name}: düzenle",
+      "updated": "{name} güncellendi.",
+      "nameTr": "Türkçe ad",
+      "nameEn": "İngilizce ad",
+      "category": "Kategori",
+      "isActive": "Etkin",
+      "unchangedHint": "Boş bırakırsan değişmez.",
+      "isActiveHint": "İşareti kaldırırsan yetkinlik pasifleşir ve yeni profillerde seçilemez.",
+      "save": "Kaydet",
+      "cancel": "Vazgeç",
+      "createTitle": "Yetkinlik ekle",
+      "created": "{name} eklendi.",
+      "slug": "Kısa ad (slug)",
+      "slugHint": "Küçük harf, rakam ve tire; sonradan değişmez.",
+      "chooseCategory": "Seç",
+      "create": "Yetkinliği ekle"
+    },
+    "services": {
+      "title": "Hizmet türleri",
+      "intro": "Kulüp ve üniversitelerin satabileceği hizmetler, fatura metinleri ve KDV profilleri. Bir hizmetin teklifleri ancak mali müşavir onayından sonra satışa çıkar; KDV profili değişince onay düşer.",
+      "empty": "Hizmet yok.",
+      "category": "Kategori",
+      "fulfillment": "Teslim türü",
+      "vat": "KDV",
+      "withholding": "tevkifat {code} ({num}/{den})",
+      "accounting": "Mali müşavir onayı",
+      "reviewedAt": "{date} tarihinde onaylandı",
+      "notReviewed": "Onaylanmadı",
+      "active": "Etkin",
+      "yes": "Evet",
+      "no": "Hayır",
+      "edit": "Düzenle",
+      "updated": "{name} güncellendi.",
+      "fulfillmentTypes": {
+        "event_bound": "Etkinliğe bağlı",
+        "org_bound": "Organizasyona bağlı",
+        "platform_native": "Platform hakkı"
+      },
+      "vatClasses": {
+        "standard": "Standart",
+        "exempt": "İstisna",
+        "outside_scope": "Kapsam dışı",
+        "withheld": "Tevkifatlı"
+      },
+      "form": {
+        "code": "Kod",
+        "fulfillment": "Teslim türü",
+        "name": "Ad",
+        "category": "Kategori",
+        "description": "Açıklama",
+        "invoiceDescription": "Fatura metni",
+        "vatRate": "KDV oranı (baz puan)",
+        "vatClass": "KDV sınıfı",
+        "vatExemption": "İstisna kodu",
+        "withholdingCode": "Tevkifat kodu",
+        "withholdingNum": "Tevkifat payı",
+        "withholdingDen": "Tevkifat paydası",
+        "template": "Hak şablonu (JSON)",
+        "active": "Etkin",
+        "reviewed": "Mali müşavir onayladı",
+        "reviewedRef": "Müşavir referansı",
+        "codeHint": "Küçük harfle başlar; harf, rakam, alt çizgi (3–41). Sonradan değişmez.",
+        "chooseCategory": "Seç",
+        "invoiceDescriptionHint": "Faturada görünecek metin.",
+        "vatRateHint": "Baz puan tamsayısı: 2000 = %20. Boşsa 2000.",
+        "templateHint": "Yalnız platform hakkı hizmetlerinde: feature, kind, quantity_per_unit (ve isteğe bağlı valid_days) alanlı bir JSON nesnesi.",
+        "activeHint": "İşareti kaldırırsan hizmet satıştan çekilir.",
+        "reviewedHint": "KDV profilini mali müşavir onayladı (yalnız finans yöneticisi).",
+        "reviewFinanceOnly": "Mali müşavir onayını yalnız finans yöneticisi işaretler.",
+        "save": "Kaydet",
+        "cancel": "Vazgeç",
+        "createTitle": "Hizmet ekle",
+        "created": "{name} eklendi.",
+        "create": "Hizmeti ekle"
+      }
+    },
+    "offerings": {
+      "title": "Teklif onayları",
+      "intro": "Satıcıların platform onayına gönderdiği teklifler, en eskisi önce. Onay alacaklı, banka hesabı ve ticaret politikası yeniden denetlendikten sonra teklifi satışa çıkarır (üniversite onayı da gerekiyorsa o beklenir). Teklifi oluşturan kişi karar veremez.",
+      "empty": "Onay bekleyen teklif yok.",
+      "seller": "Satıcı:",
+      "decision": "Kararın",
+      "rejectionReason": "Ret gerekçesi",
+      "rejectionReasonHint": "Ret için zorunlu; satıcıya gösterilir, kişisel veri yazma. En çok 500 karakter.",
+      "submit": "Kararı kaydet",
+      "onSale": "“{title}” onaylandı ve satışa çıktı.",
+      "rejected": "“{title}” reddedildi ve satıcıya taslak olarak döndü.",
+      "awaitingUniversity": "“{title}” onaylandı; üniversite onayından sonra satışa çıkar."
+    },
+    "policies": {
+      "title": "Ticaret politikaları",
+      "intro": "Komisyon, tahsilat ve hakediş kuralları. Politika değişmez: değişiklik için eskisini kapatıp yenisini aç. Aynı kapsamın dönemleri çakışamaz; geçmişte başlayamaz. Siparişler o an geçerli politikayı kopyalar. Her değişiklik bütün platform ve finans yöneticilerine bildirilir.",
+      "scopeFilter": "Kapsam",
+      "all": "Hepsi",
+      "empty": "Politika yok.",
+      "model": "model {code}",
+      "scopeId": "Kapsam kimliği",
+      "commission": "Komisyon",
+      "min": "en az {amount}",
+      "max": "en çok {amount}",
+      "commissionVat": "Komisyon KDV'si",
+      "collection": "Tahsilat",
+      "windows": "Süreler",
+      "windowDays": "itiraz {dispute} gün · hakediş bekletme {hold} gün",
+      "validity": "Geçerlilik",
+      "open": "süresiz",
+      "notes": "Not",
+      "close": "Politikayı kapat",
+      "closed": "Politika kapatıldı.",
+      "validTo": "Bitiş",
+      "closeHint": "Boşsa hemen kapanır; geçmiş zaman olamaz (Türkiye saati).",
+      "cancel": "Vazgeç",
+      "scopes": {
+        "default": "Varsayılan",
+        "seller_org": "Satıcı organizasyon",
+        "service": "Hizmet",
+        "offering": "Teklif"
+      },
+      "models": {
+        "A": "A",
+        "A2": "A2",
+        "B": "B",
+        "C": "C (doğrudan alacaklıya)"
+      },
+      "bases": {
+        "net_excl_vat": "KDV hariç tutar üzerinden",
+        "gross_incl_vat": "KDV dahil tutar üzerinden"
+      },
+      "payers": {
+        "seller": "satıcı öder",
+        "buyer": "alıcı öder"
+      },
+      "collectionMethods": {
+        "bank_transfer": "Havale",
+        "iyzico": "iyzico",
+        "direct_to_payee": "Doğrudan alacaklıya"
+      },
+      "invoiceAutomation": {
+        "manual": "fatura elle",
+        "provider": "fatura sağlayıcıdan"
+      },
+      "form": {
+        "title": "Yeni politika",
+        "intro": "Boş bırakılan seçeneklerde sunucunun varsayılanı geçerli olur. Tutarlar TL, oranlar baz puan (1000 = %10).",
+        "created": "Politika oluşturuldu.",
+        "scope": "Kapsam",
+        "scopeId": "Kapsam kimliği",
+        "model": "Model",
+        "rate": "Komisyon oranı (baz puan)",
+        "basis": "Komisyon matrahı",
+        "payer": "Komisyonu ödeyen",
+        "vatRate": "Komisyon KDV oranı (baz puan)",
+        "minAmount": "En az komisyon (TL)",
+        "maxAmount": "En çok komisyon (TL)",
+        "collection": "Tahsilat yöntemi",
+        "invoiceAutomation": "Faturalama",
+        "disputeDays": "İtiraz süresi (gün)",
+        "holdDays": "Hakediş bekletme (gün)",
+        "validFrom": "Başlangıç",
+        "validTo": "Bitiş",
+        "notes": "Not",
+        "scopeIdHint": "Varsayılan kapsamda boş; diğerlerinde organizasyon, hizmet ya da teklif kimliği.",
+        "rateHint": "Zorunlu, varsayılanı yok: 1000 = %10.",
+        "goDefault": "Varsayılan",
+        "vatRateHint": "Boşsa 2000 (%20).",
+        "amountHint": "İsteğe bağlı; örneğin 250 ya da 1.250,50.",
+        "disputeDaysHint": "Boşsa 7.",
+        "holdDaysHint": "Boşsa 0.",
+        "validFromHint": "Boşsa hemen; geçmiş zaman olamaz (Türkiye saati).",
+        "submit": "Politikayı oluştur"
+      }
+    },
+    "lintRules": {
+      "title": "Kayıt formu kuralları",
+      "intro": "Kulüplerin etkinlik kayıt formlarına uygulanan KVKK denetimi. Kural, alan metninin küçük harfli ve aksansız hâline (\"saglik\") uygulanan bir RE2 ifadesidir. Kurallar silinmez; pasifleştirilir.",
+      "empty": "Kural yok.",
+      "classes": {
+        "blocked": "Engelle",
+        "warn_special": "Özel nitelikli veri uyarısı",
+        "review_identifier": "Kimlik numarası incelemesi"
+      },
+      "classDescriptions": {
+        "blocked": "Bu alanı içeren form yayımlanamaz.",
+        "warn_special": "Kulübe özel nitelikli veri uyarısı gösterilir.",
+        "review_identifier": "Kimlik numarası gibi alanlar incelemeye düşer."
+      },
+      "active": "etkin",
+      "retired": "pasif",
+      "edit": "Düzenle",
+      "updated": "Kural güncellendi.",
+      "pattern": "İfade (RE2)",
+      "class": "Sınıf",
+      "description": "Açıklama",
+      "isActive": "Etkin",
+      "patternHint": "Küçük harfli, aksansız metne uygulanır; derlenmeyen ya da boş metni eşleyen ifade kabul edilmez.",
+      "activeHint": "İşareti kaldırırsan kural emekli olur.",
+      "save": "Kaydet",
+      "cancel": "Vazgeç",
+      "createTitle": "Kural ekle",
+      "created": "Kural eklendi.",
+      "descriptionHint": "Kulübe gösterilen Türkçe açıklama.",
+      "create": "Kuralı ekle"
+    },
+    "audit": {
+      "title": "Denetim kaydı",
+      "intro": "Platformdaki bütün işlemlerin değiştirilemez kaydı. Her arama, kimin neyi aradığıyla birlikte denetim kaydına girer; ölçütler ve sonuçlar yalnız bu sayfada kalır.",
+      "search": {
+        "title": "Kayıt ara",
+        "intro": "Tarih aralığı zorunlu (Türkiye günü, bitiş dahil). Haftalık gerekçeli erişim incelemesi için \"Gerekçeli erişim\" süzgecini kullan.",
+        "from": "Başlangıç",
+        "to": "Bitiş",
+        "action": "İşlem kodu",
+        "outcome": "Sonuç",
+        "breakGlass": "Gerekçeli erişim",
+        "actor": "Yapan kişinin kimliği",
+        "org": "Organizasyon kimliği",
+        "resourceType": "Kaynak türü",
+        "resourceId": "Kaynak kimliği",
+        "actionHint": "Tam işlem adı, örneğin identity.user.suspend.",
+        "any": "Hepsi",
+        "breakGlassValues": {
+          "true": "Yalnız gerekçeli erişimler",
+          "false": "Gerekçeli erişimler hariç"
+        },
+        "idHint": "İsteğe bağlı; kimlik (UUID).",
+        "resourceTypeHint": "İsteğe bağlı; küçük harf ve alt çizgi, örneğin user.",
+        "submit": "Ara",
+        "today": "Bugün: {today}",
+        "results": "Kayıtlar",
+        "empty": "Bu ölçütlere uyan kayıt yok.",
+        "actorLabel": "Yapan:",
+        "unknownActor": "bilinmeyen kullanıcı",
+        "system": "sistem",
+        "resourceLabel": "Kaynak:",
+        "reasonLabel": "Gerekçe:",
+        "technical": "Teknik ayrıntı",
+        "ip": "IP: {ip}",
+        "userAgent": "Tarayıcı: {ua}"
+      },
+      "verify": {
+        "title": "Zincir doğrulama",
+        "intro": "Seçilen günlerin (en çok 31 gün) kayıt zinciri ve imzalı günlük kökleri yeniden hesaplanır.",
+        "from": "İlk gün",
+        "to": "Son gün",
+        "submit": "Doğrula",
+        "ok": "Zincir tutarlı: {rows} kayıt denetlendi.",
+        "broken": "Zincir bozuk: {rows} kayıt denetlendi, ilk bozuk sıra {seq}."
+      }
+    },
+    "integrations": {
+      "title": "Entegrasyonlar",
+      "intro": "Dış sağlayıcı bağlantıları. Gizli değerler hiçbir zaman gösterilmez; yalnız var olup olmadıkları. Yeni belirteç girince eskisinin yerine geçer ve şifreli saklanır.",
+      "providers": {
+        "parasut": "Paraşüt (e-fatura)",
+        "iyzico": "iyzico (ödeme)",
+        "iys": "İYS (ileti izinleri)",
+        "email": "E-posta sağlayıcısı"
+      },
+      "account": "Hesap",
+      "tokens": "Belirteçler",
+      "tokenState": "erişim belirteci: {access, select, true {var} other {yok}} · yenileme belirteci: {refresh, select, true {var} other {yok}}",
+      "expiresAt": "Erişim belirtecinin bitişi",
+      "rotatedAt": "Son değiştirme",
+      "updatedAt": "Güncellendi",
+      "notConnected": "Bağlantı yok.",
+      "update": "Bağlantıyı güncelle",
+      "saved": "{provider} bağlantısı kaydedildi.",
+      "accessToken": "Erişim belirteci",
+      "refreshToken": "Yenileme belirteci",
+      "tokenHint": "Boş bırakırsan gönderilmez. Değer bir daha gösterilmez.",
+      "save": "Kaydet",
+      "cancel": "Vazgeç"
+    },
+    "suppressions": {
+      "title": "E-posta bastırma listesi",
+      "intro": "Teslim edilemeyen, şikâyet edilen ya da isteğe bağlı olarak durdurulan adresler. Adresler saklanmaz, yalnız kör dizinleri tutulur: arama tam adresle yapılır, sonuçta adres görünmez. Her okuma ve kaldırma gerekçe ister ve denetim kaydına girer.",
+      "searchTitle": "Listeyi oku",
+      "email": "Tam e-posta adresi",
+      "emailHint": "İsteğe bağlı; boşsa bütün liste. Adres bu sayfadan çıkınca silinir.",
+      "submit": "Oku",
+      "results": "Kayıtlar",
+      "removed": "{count, plural, one {Bir kayıt} other {# kayıt}} kaldırıldı; adres yeniden e-posta alabilir.",
+      "empty": "Kayıt yok.",
+      "reasons": {
+        "hard_bounce": "Kalıcı teslim hatası",
+        "complaint": "Spam şikâyeti",
+        "manual": "Elle eklendi",
+        "invalid": "Geçersiz adres"
+      },
+      "sources": {
+        "provider_webhook": "sağlayıcıdan",
+        "admin": "yönetimden",
+        "user_request": "kişinin isteğiyle"
+      },
+      "remove": "Listeden kaldır",
+      "removeConfirm": "Bu adres yeniden e-posta alabilsin mi? İşlem aynı gerekçeyle denetim kaydına girer."
     }
   }
 }

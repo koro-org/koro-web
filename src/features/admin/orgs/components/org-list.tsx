@@ -1,0 +1,49 @@
+'use client';
+
+import { useFormatter, useTranslations } from 'next-intl';
+
+import { LoadMore } from '@/components/load-more';
+import { Link } from '@/i18n/navigation';
+import { adminListOrgs } from '@/lib/api/generated/endpoints/orgs/orgs';
+import type { AdminListOrgsParams, AdminOrgDTO, AdminOrgList } from '@/lib/api/generated/model';
+import { useCursorPages } from '@/lib/api/cursor-pages';
+import { ADMIN_PATHS } from '@/lib/routes';
+
+import { useEnumLabel } from '../../components/use-enum-label';
+import { ADMIN_PAGE_SIZE } from '../../list';
+
+/**
+ * Organizasyonlar (`adminListOrgs`; 03 §5.2 `orgs.org.list_admin`: moderatör, destek, pad). Süzgeçler (tür, durum, ad)
+ * kişisel veri değildir ve sayfanın adresindedir; devam sayfaları istemcide aynı süzgeçle.
+ */
+export function OrgList({ params, first }: { params: AdminListOrgsParams; first: AdminOrgList }) {
+  const t = useTranslations('admin.orgs');
+  const label = useEnumLabel();
+  const format = useFormatter();
+  const pages = useCursorPages<AdminOrgDTO>(first, (cursor) =>
+    adminListOrgs({ ...params, limit: ADMIN_PAGE_SIZE, cursor }),
+  );
+  if (pages.items.length === 0) return <p>{t('empty')}</p>;
+  return (
+    <>
+      <ul>
+        {pages.items.map((o) => (
+          <li key={o.org_id}>
+            <Link href={ADMIN_PATHS.org(o.org_id)}>{o.name}</Link>
+            {' · '}
+            {label('admin.orgKinds', o.kind)}
+            {' · '}
+            {label('admin.orgStatuses', o.status)}
+            {o.verified ? ` · ${t('verified')}` : null}
+            {o.city ? ` · ${o.city}` : null}
+            {' · '}
+            {t('createdAt', {
+              date: format.dateTime(new Date(o.created_at), { dateStyle: 'medium' }),
+            })}
+          </li>
+        ))}
+      </ul>
+      <LoadMore pages={pages} />
+    </>
+  );
+}

@@ -1,0 +1,45 @@
+import { getTranslations } from 'next-intl/server';
+import { notFound } from 'next/navigation';
+
+import { adminTitle } from '@/features/admin/metadata';
+import { ReportDetail } from '@/features/admin/moderation/components/report-detail';
+import { canHint } from '@/features/admin/roles';
+import { type AdminRouteParams, openAdminPage } from '@/features/admin/server/context';
+import { guardAdminPage } from '@/features/admin/server/guard';
+import { fetchMine } from '@/features/me/server/fetch';
+import { Link } from '@/i18n/navigation';
+import {
+  type adminGetReportResponse,
+  getAdminGetReportUrl,
+} from '@/lib/api/generated/endpoints/feed/feed';
+import { isUuid } from '@/lib/ids';
+import { ADMIN_PATHS } from '@/lib/routes';
+
+export const generateMetadata = adminTitle('report');
+
+/** Şikâyet ayrıntısı ve kararı (WEB-015; `adminGetReport`). Önbelleksiz; şikâyet edenin kimliği yalnız burada. */
+export default async function Page({ params }: AdminRouteParams<{ sikayet: string }>) {
+  const ctx = await openAdminPage(params);
+  const { sikayet } = await params;
+  if (!isUuid(sikayet)) notFound();
+  return guardAdminPage(async () => {
+    const [t, report] = await Promise.all([
+      getTranslations('admin.moderation.report'),
+      fetchMine<adminGetReportResponse>(getAdminGetReportUrl(sikayet)),
+    ]);
+    return (
+      <main id="main">
+        <p>
+          <Link href={ADMIN_PATHS.reports}>{t('back')}</Link>
+        </p>
+        <h1>{t('title')}</h1>
+        <ReportDetail
+          report={report}
+          me={ctx.userId}
+          canSuspendOrg={canHint(ctx.roles, 'orgSuspendPosting')}
+          canReadUsers={canHint(ctx.roles, 'userSearch')}
+        />
+      </main>
+    );
+  });
+}
