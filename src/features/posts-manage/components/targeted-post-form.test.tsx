@@ -1,0 +1,127 @@
+// @vitest-environment jsdom
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import {
+  getCreateTargetedPostMockHandler,
+  getCreateTargetedPostResponseMock,
+} from '@/lib/api/generated/endpoints/feed/feed.msw';
+import { getCountAudienceMockHandler } from '@/lib/api/generated/endpoints/outreach/outreach.msw';
+import { problem, recorder, server } from '@/test/msw';
+import { navigationMock } from '@/test/navigation-mock';
+import { renderWithProviders } from '@/test/render';
+
+import { CreateTargetedPostForm } from './targeted-post-form';
+
+vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation-mock')).navigationMock);
+
+const ORG = '0190a000-0000-7000-8000-00000000c001';
+const SEGMENT = '0190a000-0000-7000-8000-00000000b001';
+const definition = { club: [ORG] };
+
+beforeEach(() => navigationMock.router.push.mockClear());
+
+function renderForm(segments = [] as Parameters<typeof CreateTargetedPostForm>[0]['segments']) {
+  renderWithProviders(
+    <CreateTargetedPostForm
+      orgId={ORG}
+      kind="club"
+      definition={definition}
+      segments={segments}
+      events={[]}
+    />,
+  );
+  return userEvent.setup();
+}
+
+describe('hedefli gönderi', () => {
+  it('kulübün üyelerine: tanım gövdede, bildirim kanallarıyla, Idempotency-Key zorunlu', async () => {
+    const created = recorder();
+    const keys: (string | null)[] = [];
+    server.use(
+      getCreateTargetedPostMockHandler(async (info) => {
+        await created.record(info);
+        keys.push(info.request.headers.get('idempotency-key'));
+        return getCreateTargetedPostResponseMock();
+      }),
+    );
+    const user = renderForm();
+    expect(screen.queryByRole('radio', { name: 'Kayıtlı bir segment' })).toBeNull();
+    await user.type(screen.getByLabelText('Gönderi metni'), 'Genel kurul cuma');
+    await user.click(screen.getByRole('checkbox', { name: 'Yayımlanınca kitleye bildir' }));
+    await user.click(screen.getByRole('checkbox', { name: 'E-posta' }));
+    await user.click(screen.getByRole('button', { name: 'Hedefli taslağı kaydet' }));
+    await waitFor(() =>
+      expect(navigationMock.router.push).toHaveBeenCalledWith(`/kulup/${ORG}/duyurular`),
+    );
+    expect(created.bodies).toEqual([
+      expect.objectContaining({
+        kind: 'text',
+        audience: { definition },
+        dispatch: { channels: ['email'] },
+      }),
+    ]);
+    expect(keys[0]).toBeTruthy();
+  });
+
+  it('bildirim seçilip kanal seçilmezse istek gitmez', async () => {
+    const created = recorder();
+    server.use(
+      getCreateTargetedPostMockHandler(async (info) => {
+        await created.record(info);
+        return getCreateTargetedPostResponseMock();
+      }),
+    );
+    const user = renderForm();
+    await user.type(screen.getByLabelText('Gönderi metni'), 'x');
+    await user.click(screen.getByRole('checkbox', { name: 'Yayımlanınca kitleye bildir' }));
+    await user.click(screen.getByRole('button', { name: 'Hedefli taslağı kaydet' }));
+    expect(await screen.findByText(/Bildirim kanalları: Bir seçenek seçin/)).toBeTruthy();
+    expect(created.bodies).toEqual([]);
+  });
+
+  it('segment seçilir, saklanan tahmini gösterilir; kapsam dışı hata çevrilir', async () => {
+    server.use(
+      problem('post', '/api/v1/orgs/:orgId/targeted-posts', {
+        status: 422,
+        code: 'outreach.target_out_of_scope',
+      }),
+    );
+    const user = renderForm([
+      { value: SEGMENT, label: 'Yönetim', estimate: { key: 'belowThreshold' } },
+    ]);
+    await user.click(screen.getByRole('radio', { name: 'Kayıtlı bir segment' }));
+    await user.selectOptions(screen.getByLabelText('Segment'), SEGMENT);
+    expect(screen.getByText(/10'dan az öğrenci/)).toBeTruthy();
+    await user.type(screen.getByLabelText('Gönderi metni'), 'x');
+    await user.click(screen.getByRole('button', { name: 'Hedefli taslağı kaydet' }));
+    expect(await screen.findByText(/Kulüp yalnız kendi üyelerini hedefleyebilir/)).toBeTruthy();
+  });
+
+  it('kitle sayımı yalnız düğmeyle; 10’un altında sayı yok', async () => {
+    const counted = recorder();
+    server.use(
+      getCountAudienceMockHandler(async (info) => {
+        await counted.record(info);
+        return { below_threshold: true, count: null, dimensions: 1 };
+      }),
+    );
+    const user = renderForm();
+    expect(counted.bodies).toEqual([]);
+    await user.click(screen.getByRole('button', { name: 'Kitleyi say' }));
+    expect((await screen.findByText(/Tahmini kitle/)).textContent).toBe(
+      "Tahmini kitle: 10'dan az öğrenci",
+    );
+    expect(counted.bodies).toEqual([{ definition }]);
+  });
+
+  it('sayım bütçesi bitince çevrili hata', async () => {
+    server.use(
+      problem('post', '/api/v1/orgs/:orgId/audience-counts', { status: 429, code: 'rate_limited' }),
+    );
+    const user = renderForm();
+    await user.click(screen.getByRole('button', { name: 'Kitleyi say' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('Çok fazla deneme');
+  });
+});

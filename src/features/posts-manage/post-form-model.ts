@@ -1,0 +1,306 @@
+import { z } from 'zod';
+
+import { descriptionToText, textToDescription } from '@/features/events-manage/description';
+import { optionalFileSchema } from '@/features/files/upload';
+import { dispatchChannels } from '@/features/outreach/channels';
+import type {
+  MediaBody,
+  OpportunityBody,
+  PostDTO,
+  PostPatchBody,
+  PostWriteBody,
+  SegmentDefinitionDTO,
+  TargetedPostBody,
+} from '@/lib/api/generated/model';
+import {
+  CreatePostBody,
+  createPostBodyMediaMax,
+  createPostBodyOpportunityEligibleYearsMax,
+  CreateTargetedPostBody,
+} from '@/lib/api/generated/zod/feed/feed.zod';
+import { blankAsUndefined } from '@/lib/forms/schema';
+import { FORM_ERROR_KEYS } from '@/lib/forms/zod-messages';
+import type { PanelKind } from '@/lib/routes';
+
+/**
+ * Gönderi formu ↔ gövde (`createPost`, `createTargetedPost`, `updatePost`; WEB-011). Saf; birim testli.
+ *
+ * - Kurallar sözleşmeden (`CreatePostBody` …). Türün gerektirdikleri (metin gönderisi gövde, görsel gönderisi 1–10
+ *   görsel, etkinlik paylaşımı yayımlanmış public etkinlik, fırsat çağrısı fırsat + gövde), görsellerin taranmış
+ *   olması, kitle eşiği Go'da; Go'nun alan hatası (`body.media`, `body.opportunity.external_url` …) aynı adlı alana
+ *   düşer (form alanları gövde adlarını taşır).
+ * - Gövde düz metindir (`events-manage/description.ts`, etkinlik açıklamasıyla aynı Tiptap alt kümesi): zengin gövde
+ *   değiştirilmedikçe gönderilmez.
+ * - Yalnız seçili türün alanları gönderilir (görünmeyen alan gövdeye girmez).
+ * - Görseller formda dosya yuvalarıdır (`media.<i>.file` + `alt_text`); yüklenip kimlikleri `media`'ya girer.
+ */
+const C = CreatePostBody.shape;
+const T = CreateTargetedPostBody.shape;
+const O = C.opportunity.unwrap().shape;
+const M = C.media.unwrap().element.shape;
+type Clearable = NonNullable<PostPatchBody['clear']>[number];
+
+export const POST_KINDS = C.kind.options;
+export const POST_AUDIENCES = C.audience_kind.unwrap().options;
+export const OPPORTUNITY_TYPES = O.type.options;
+export const WORK_MODES = O.work_mode.unwrap().options;
+export const MAX_IMAGES = createPostBodyMediaMax;
+/** Sınıf yılları (sözleşme: "Class years 1-8"). */
+export const CLASS_YEARS = ['1', '2', '3', '4', '5', '6', '7', '8'] as const;
+
+/**
+ * Başvuru yolu ipucu (03 §5.7; Go `cleanOpportunity`): `contact_request` yalnız şirket gönderisinde; kulüp ve
+ * üniversite dış bağlantıyla başvurtur. Go yine denetler; burası yalnız anlamsız seçeneği göstermemek için.
+ */
+export const APPLY_VIAS: Record<PanelKind, readonly z.infer<typeof O.apply_via>[]> = {
+  club: ['external_url'],
+  university: ['external_url'],
+  company: O.apply_via.options,
+};
+
+const text = (schema: z.ZodString) => blankAsUndefined(schema.optional());
+
+const years = z.preprocess(
+  (value) => (Array.isArray(value) ? value : typeof value === 'string' ? [value] : []),
+  z.array(z.coerce.number().int()).max(createPostBodyOpportunityEligibleYearsMax),
+);
+
+const imageSlot = z.object({
+  file: optionalFileSchema('post_media'),
+  alt_text: M.alt_text.unwrap(),
+});
+
+const contentShape = {
+  kind: C.kind,
+  title: C.title.unwrap(),
+  body_json: z.string(),
+  commercial_flag: z.boolean(),
+  event_id: z.string(),
+  media: z.array(imageSlot).max(MAX_IMAGES),
+  opportunity: z.object({
+    type: O.type,
+    apply_via: O.apply_via,
+    external_url: text(O.external_url.unwrap()),
+    city: text(O.city.unwrap()),
+    deadline: text(O.deadline.unwrap()),
+    work_mode: blankAsUndefined(O.work_mode.unwrap().optional()),
+    eligible_years: years,
+  }),
+};
+
+export const postFormSchema = z.object({
+  ...contentShape,
+  audience_kind: C.audience_kind.unwrap(),
+});
+
+/** Hedefli gönderi: kitle (kulüp: kendi üyeleri ya da kayıtlı segment) + isteğe bağlı bildirim. */
+export const AUDIENCE_SOURCES = ['definition', 'segment'] as const;
+
+export const targetedPostFormSchema = z
+  .object({
+    ...contentShape,
+    audience_source: z.enum(AUDIENCE_SOURCES),
+    segment_id: z.string(),
+    notify: z.boolean(),
+    dispatch: z.object({
+      channels: z.preprocess(
+        (value) => (Array.isArray(value) ? value : typeof value === 'string' ? [value] : []),
+        z.array(T.dispatch.unwrap().shape.channels.element),
+      ),
+    }),
+  })
+  .superRefine((values, ctx) => {
+    if (values.audience_source === 'segment' && !values.segment_id) {
+      ctx.addIssue({ code: 'custom', path: ['segment_id'], message: FORM_ERROR_KEYS.choose });
+    }
+    // Sözleşme: bildirim en az bir kanal ister (`channels` minItems 1).
+    if (values.notify && values.dispatch.channels.length === 0) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['dispatch', 'channels'],
+        message: FORM_ERROR_KEYS.choose,
+      });
+    }
+  });
+
+export type PostFormInput = z.input<typeof postFormSchema>;
+export type PostFormValues = z.output<typeof postFormSchema>;
+export type TargetedPostFormInput = z.input<typeof targetedPostFormSchema>;
+export type TargetedPostFormValues = z.output<typeof targetedPostFormSchema>;
+type ContentValues = Pick<PostFormValues, keyof typeof contentShape>;
+
+function newContent(kind: PanelKind): z.input<z.ZodObject<typeof contentShape>> {
+  return {
+    kind: 'text',
+    title: '',
+    body_json: '',
+    commercial_flag: false,
+    event_id: '',
+    media: [{ alt_text: '' }],
+    opportunity: {
+      type: OPPORTUNITY_TYPES[0]!,
+      apply_via: APPLY_VIAS[kind][0]!,
+      external_url: '',
+      city: '',
+      deadline: '',
+      work_mode: '',
+      eligible_years: [],
+    },
+  };
+}
+
+export function newPostDefaults(kind: PanelKind): PostFormInput {
+  return { ...newContent(kind), audience_kind: 'public' };
+}
+
+export function newTargetedPostDefaults(kind: PanelKind): TargetedPostFormInput {
+  return {
+    ...newContent(kind),
+    audience_source: 'definition',
+    segment_id: '',
+    notify: false,
+    dispatch: { channels: [] },
+  };
+}
+
+/** Mevcut gönderi (`getPost`) → düzenleme formu; gövdenin düz metin olup olmadığı da döner. */
+export function postDefaults(
+  post: PostDTO,
+  kind: PanelKind,
+): { values: PostFormInput; plainBody: boolean } {
+  const body = descriptionToText(post.body_json);
+  const base = newContent(kind);
+  const op = post.opportunity;
+  return {
+    plainBody: body.plain,
+    values: {
+      ...base,
+      kind: post.kind,
+      title: post.title ?? '',
+      body_json: body.text,
+      commercial_flag: post.commercial_label,
+      event_id: post.event?.event_id ?? '',
+      media: [{ alt_text: '' }],
+      opportunity: op
+        ? {
+            type: op.type,
+            apply_via: op.apply_via,
+            external_url: op.external_url ?? '',
+            city: op.city ?? '',
+            deadline: op.deadline ?? '',
+            work_mode: op.work_mode ?? '',
+            eligible_years: (op.eligible_years ?? []).map(String),
+          }
+        : base.opportunity,
+      audience_kind: 'public',
+    },
+  };
+}
+
+/** Dolu görsel yuvalarının dosyaları (yükleme sırası = gönderi sırası). */
+export function chosenImages(values: Pick<ContentValues, 'media'>): {
+  file: File;
+  alt_text: string;
+}[] {
+  return values.media.flatMap((slot) =>
+    slot.file ? [{ file: slot.file, alt_text: slot.alt_text.trim() }] : [],
+  );
+}
+
+/** Yüklenen dosya kimlikleri + alternatif metinler → `media` gövdesi. */
+export function mediaBody(
+  images: readonly { alt_text: string }[],
+  fileIds: readonly string[],
+): MediaBody[] {
+  return fileIds.map((file_id, i) => {
+    const alt = images[i]?.alt_text;
+    return alt ? { file_id, alt_text: alt } : { file_id };
+  });
+}
+
+function opportunityBody(op: ContentValues['opportunity']): OpportunityBody {
+  const out: OpportunityBody = { type: op.type, apply_via: op.apply_via };
+  if (op.apply_via === 'external_url' && op.external_url) out.external_url = op.external_url;
+  if (op.city) out.city = op.city;
+  if (op.deadline) out.deadline = op.deadline;
+  if (op.work_mode) out.work_mode = op.work_mode;
+  if (op.eligible_years.length > 0) out.eligible_years = op.eligible_years;
+  return out;
+}
+
+function contentBody(values: ContentValues, media?: MediaBody[]): PostWriteBody {
+  const out: PostWriteBody = { kind: values.kind };
+  if (values.title.trim()) out.title = values.title;
+  const body = textToDescription(values.body_json);
+  if (body) out.body_json = body;
+  if (values.commercial_flag) out.commercial_flag = true;
+  if (values.kind === 'event_share' && values.event_id) out.event_id = values.event_id;
+  if (values.kind === 'opportunity_call') out.opportunity = opportunityBody(values.opportunity);
+  if (values.kind === 'image' && media) out.media = media;
+  return out;
+}
+
+export function createPostBody(values: PostFormValues, media?: MediaBody[]): PostWriteBody {
+  return { ...contentBody(values, media), audience_kind: values.audience_kind };
+}
+
+/** Seçili kanallar; ticari gönderide uygulama içi kanal (sonradan gizlendiyse) düşer. */
+function notifyChannels(values: TargetedPostFormValues) {
+  const allowed: readonly string[] = dispatchChannels(values.commercial_flag);
+  return values.dispatch.channels.filter((c) => allowed.includes(c));
+}
+
+/**
+ * Hedefli gönderinin gövdesi. Kitle: kayıtlı segment ya da sayfanın verdiği tanım (kulüp: `club = [kulüp]`; kapsam
+ * kuralı Go'da, 03 k16). Bildirim seçildiyse `dispatch` (ticari olup olmadığına gönderinin niteliğiyle Go karar verir).
+ */
+export function targetedPostBody(
+  values: TargetedPostFormValues,
+  definition: SegmentDefinitionDTO,
+  media?: MediaBody[],
+): TargetedPostBody {
+  const audience =
+    values.audience_source === 'segment' ? { segment_id: values.segment_id } : { definition };
+  return {
+    ...contentBody(values, media),
+    audience,
+    ...(values.notify ? { dispatch: { channels: notifyChannels(values) } } : {}),
+  };
+}
+
+/** react-hook-form `dirtyFields` değeri (iç içe nesne/dizi) en az bir değişiklik taşıyor mu. */
+export function isDirty(value: unknown): boolean {
+  if (value === true) return true;
+  if (value && typeof value === 'object') return Object.values(value).some(isDirty);
+  return false;
+}
+
+/**
+ * Düzenlemenin PATCH gövdesi: yalnız değişenler; boşaltılan başlık/gövde `clear`'a. Yeni görsel seçildiyse `media`
+ * hepsinin yerine geçer (sözleşme: "Replaces every image"). Tür, kitle ve ticari etiket düzenleme formunda yok.
+ */
+export function postPatchBody(
+  values: PostFormValues,
+  dirty: Partial<Record<keyof PostFormValues, unknown>>,
+  media?: MediaBody[],
+): PostPatchBody {
+  const body: PostPatchBody = {};
+  const clear = new Set<Clearable>();
+  if (isDirty(dirty.title)) {
+    if (values.title.trim()) body.title = values.title;
+    else clear.add('title');
+  }
+  if (isDirty(dirty.body_json)) {
+    const doc = textToDescription(values.body_json);
+    if (doc) body.body_json = doc;
+    else clear.add('body_json');
+  }
+  if (values.kind === 'event_share' && isDirty(dirty.event_id) && values.event_id) {
+    body.event_id = values.event_id;
+  }
+  if (values.kind === 'opportunity_call' && isDirty(dirty.opportunity)) {
+    body.opportunity = opportunityBody(values.opportunity);
+  }
+  if (values.kind === 'image' && media && media.length > 0) body.media = media;
+  return { ...body, ...(clear.size > 0 ? { clear: [...clear] } : {}) };
+}

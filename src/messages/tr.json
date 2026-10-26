@@ -986,6 +986,24 @@
       "no_commerce_policy": "Bu teklif için geçerli bir ticaret politikası yok; onaylanınca satışa çıkamaz. Platform ekibine başvur.",
       "payee_not_active": "Satıcı kulübün ödeme hesabı etkin değil; teklif satışa çıkamaz.",
       "service_not_sellable": "Teklifin hizmet türü şu an satılamıyor; teklif satışa çıkamaz."
+    },
+    "feed": {
+      "invalid_state": "Gönderinin durumu bu işleme izin vermiyor. Sayfayı yenile.",
+      "published_immutable": "Yayımlanmış gönderinin türü, kitlesi ve etiketi değiştirilemez.",
+      "posting_suspended": "Bu organizasyonun gönderi paylaşması şu anda durduruldu.",
+      "empty_patch": "Değiştirilecek bir şey yok."
+    },
+    "outreach": {
+      "audience_too_small": "Kitle çok küçük: en az 10 öğrenciye ulaşmalı.",
+      "dispatch_exists": "Bu gönderi için zaten bir bildirim planlandı.",
+      "empty_patch": "Değiştirilecek bir şey yok.",
+      "invalid_state": "Durum bu işleme izin vermiyor (ör. arşivlenmiş segment ya da başlamış dağıtım). Sayfayı yenile.",
+      "post_not_targeted": "Bildirim yalnız hedefli gönderiye planlanabilir.",
+      "sensitive_target": "Hassas kulüpler hedeflenemez.",
+      "target_out_of_scope": "Bu kitle organizasyonun hedefleyebileceği kapsamın dışında. Kulüp yalnız kendi üyelerini hedefleyebilir."
+    },
+    "audit": {
+      "invalid_range": "Tarih aralığı geçersiz."
     }
   },
   "appShell": {
@@ -1316,7 +1334,10 @@
       "offeringApprovals": "Teklif onayları",
       "clubClaims": "Sahiplik talepleri",
       "clubs": "Kulüpler",
-      "audit": "Denetim kaydı"
+      "audit": "Denetim kaydı",
+      "posts": "Duyurular",
+      "dispatches": "Dağıtımlar",
+      "segments": "Segmentler"
     },
     "picker": {
       "titles": {
@@ -1374,7 +1395,15 @@
       "offeringApprovals": "Teklif onayları",
       "clubClaims": "Kulüp sahiplik talepleri",
       "clubs": "Kulüpler",
-      "audit": "Denetim kaydı"
+      "audit": "Denetim kaydı",
+      "posts": "Duyurular",
+      "newPost": "Yeni gönderi",
+      "newTargetedPost": "Hedefli gönderi",
+      "post": "Gönderi",
+      "dispatches": "Dağıtımlar",
+      "dispatch": "Dağıtım",
+      "segments": "Segmentler",
+      "segment": "Segment"
     },
     "forbidden": {
       "title": "Bu sayfaya erişimin yok",
@@ -2025,29 +2054,284 @@
       },
       "membershipPrivate": "üyelik gizli",
       "noRecord": "Bu üniversitenin katalog kaydı bulunamadığı için kulüp listesi gösterilemiyor."
+    }
+  },
+  "audit": {
+    "title": "Denetim kaydı",
+    "intro": "Bu organizasyonda yapılan işlemler. Aralık en çok {days} gün olabilir; tarihler Türkiye saatine göredir.",
+    "filterLabel": "Denetim kaydı süzgeci",
+    "from": "Başlangıç",
+    "to": "Bitiş",
+    "action": "İşlem kodu",
+    "actionHint": "İsteğe bağlı; tam işlem adı, örneğin orgs.member.remove.",
+    "apply": "Göster",
+    "invalidRange": "Tarih aralığı geçersizdi; son 30 gün gösteriliyor.",
+    "range": "{from} – {to} arası",
+    "empty": "Bu aralıkta kayıt yok.",
+    "outcomes": {
+      "success": "başarılı",
+      "denied": "reddedildi",
+      "failure": "başarısız"
     },
-    "audit": {
-      "title": "Denetim kaydı",
-      "intro": "Bu organizasyonda yapılan işlemler. Aralık en çok {days} gün olabilir; tarihler Türkiye saatine göredir.",
-      "filterLabel": "Denetim kaydı süzgeci",
-      "from": "Başlangıç",
-      "to": "Bitiş",
-      "action": "İşlem kodu",
-      "actionHint": "İsteğe bağlı; tam işlem adı, örneğin orgs.member.remove.",
-      "apply": "Göster",
-      "invalidRange": "Tarih aralığı geçersizdi; son 30 gün gösteriliyor.",
-      "range": "{from} – {to} arası",
-      "empty": "Bu aralıkta kayıt yok.",
-      "outcomes": {
-        "success": "başarılı",
-        "denied": "reddedildi",
-        "failure": "başarısız"
+    "actor": "Yapan:",
+    "unknownActor": "bilinmeyen kullanıcı",
+    "system": "sistem",
+    "resource": "Kaynak:",
+    "reason": "Gerekçe:"
+  },
+  "postsManage": {
+    "newTitle": "Yeni gönderi",
+    "newIntro": "Gönderi taslak olarak kaydedilir; listeden yayımlarsın. Yeni kulüplerin ilk gönderileri yayımlanmadan önce moderatör onayından geçer.",
+    "targetedTitle": "Hedefli gönderi",
+    "targetedIntro": "Hedefli gönderi yalnız seçtiğin kitlede görünür. Kitle oluştururken sabitlenir, sonradan değişmez. İstersen gönderi yayımlanınca kitleye bildirim de gider.",
+    "editTitle": "Gönderiyi düzenle",
+    "backToList": "Gönderilere dön",
+    "list": {
+      "title": "Duyurular ve gönderiler",
+      "new": "Yeni gönderi",
+      "newTargeted": "Hedefli gönderi (üyelere)",
+      "statusFilter": "Duruma göre süz",
+      "allStatuses": "Tümü",
+      "empty": "Henüz gönderi yok.",
+      "kind": "Tür",
+      "status": "Durum",
+      "audience": "Kitle",
+      "audienceSize": "yaklaşık {count, number} öğrenci",
+      "label": "Etiket",
+      "commercial": "Tanıtım (ticari içerik)",
+      "created": "Oluşturuldu",
+      "publishedAt": "Yayımlandı",
+      "edited": "düzenlendi",
+      "moderation": "Moderasyon gerekçesi",
+      "counts": "Etkileşim",
+      "countsValue": "{likes, number} beğeni · {saves, number} kaydetme",
+      "open": "Aç ve düzenle"
+    },
+    "statuses": {
+      "draft": "Taslak",
+      "pending_review": "Onay bekliyor",
+      "published": "Yayımlandı",
+      "hidden": "Gizlendi",
+      "removed": "Kaldırıldı"
+    },
+    "audienceKinds": {
+      "public": "Herkese açık",
+      "followers": "Takipçiler ve üyeler",
+      "segment": "Hedefli"
+    },
+    "form": {
+      "kind": "Gönderi türü",
+      "title": "Başlık",
+      "body": "Gönderi metni",
+      "audience": "Kimler görsün",
+      "commercial": "Sponsorlu içerik",
+      "event": "Paylaşılacak etkinlik",
+      "images": "Görseller",
+      "opportunityType": "Fırsat türü",
+      "applyVia": "Başvuru yolu",
+      "externalUrl": "Başvuru bağlantısı",
+      "city": "Şehir",
+      "deadline": "Son başvuru tarihi",
+      "workMode": "Çalışma biçimi",
+      "eligibleYears": "Uygun sınıflar",
+      "imageFile": "{n}. görsel",
+      "imageAlt": "{n}. görselin açıklaması",
+      "contentGroup": "İçerik",
+      "kinds": {
+        "text": "Metin",
+        "image": "Görsel",
+        "event_share": "Etkinlik paylaşımı",
+        "opportunity_call": "Fırsat çağrısı"
       },
-      "actor": "Yapan:",
-      "unknownActor": "bilinmeyen kullanıcı",
-      "system": "sistem",
-      "resource": "Kaynak:",
-      "reason": "Gerekçe:"
+      "kindDescriptions": {
+        "text": "Yalnız metin; metin alanı zorunlu.",
+        "image": "1–10 görsel; metin isteğe bağlı.",
+        "event_share": "Yayımlanmış, herkese açık bir etkinliği paylaş.",
+        "opportunity_call": "Staj, proje, gönüllülük gibi bir fırsat; metin zorunlu."
+      },
+      "titleHint": "İsteğe bağlı, en çok 140 karakter.",
+      "bodyHint": "Boş satır paragrafları ayırır.",
+      "bodyRichHint": "Bu metin biçimli (başlık, liste, kalın, bağlantı). Değiştirirsen biçim kaybolur ve düz metin olarak kaydedilir.",
+      "eventGroup": "Etkinlik",
+      "noEvents": "Paylaşılabilecek yayımlanmış ve herkese açık bir etkinlik yok.",
+      "chooseEvent": "Etkinlik seç",
+      "eventHint": "Yalnız yayımlanmış ve herkese açık etkinlikler paylaşılabilir.",
+      "opportunityGroup": "Fırsat",
+      "applyVias": {
+        "contact_request": "Platformda iletişim talebiyle",
+        "external_url": "Dış bağlantıdan"
+      },
+      "externalUrlHint": "Yalnız https:// ile başlayan adres.",
+      "anyWorkMode": "Belirtilmedi",
+      "year": "{year}. sınıf",
+      "eligibleYearsHint": "Hiçbirini seçmezsen bütün sınıflar.",
+      "reachGroup": "Kitle ve etiket",
+      "audiences": {
+        "public": "Herkese açık",
+        "followers": "Takipçiler ve üyeler"
+      },
+      "audienceDescriptions": {
+        "public": "Kulüp sayfasında ve akışta herkes görür.",
+        "followers": "Yalnız kulübü takip edenler ve üyeler görür."
+      },
+      "commercialHint": "Sponsorlu ya da ticari içerikse işaretle: gönderide \"Tanıtım\" etiketi görünür, reşit olmayanlara gösterilmez. Yayımlandıktan sonra değişmez.",
+      "imagesHint": "En çok {max, number} görsel; JPEG, PNG ya da WebP, her biri en çok {mb, number} MB. Görseller virüs taramasından geçince yayımlanabilir.",
+      "currentImages": "Şu anki görseller:",
+      "imagePendingScan": "taramada",
+      "replaceImagesHint": "Yeni görsel seçersen mevcut görsellerin hepsi yenileriyle değişir.",
+      "imageAltHint": "Görme engelli okurlar için kısa açıklama.",
+      "addImage": "Görsel ekle",
+      "create": "Taslağı kaydet",
+      "save": "Değişiklikleri kaydet",
+      "publishedNote": "Bu gönderi yayımlandı: düzenlersen \"düzenlendi\" olarak işaretlenir. Tür, kitle ve etiket değişmez."
+    },
+    "targeted": {
+      "audience": "Kitle",
+      "segment": "Segment",
+      "notify": "Yayımlanınca kitleye bildir",
+      "channels": "Bildirim kanalları",
+      "create": "Hedefli taslağı kaydet",
+      "audienceGroup": "Kitle",
+      "audienceFixed": "Kitle burada sabitlenir; sonradan değişmez. Taslağı silersen yeniden oluşturabilirsin.",
+      "definitionSource": {
+        "club": "Kulübün bütün üyeleri",
+        "university": "Üniversitenin öğrencileri",
+        "company": "Tanımladığın kitle"
+      },
+      "segmentSource": "Kayıtlı bir segment",
+      "chooseSegment": "Segment seç",
+      "segmentEstimate": "Segmentin son tahmini:",
+      "dispatchGroup": "Bildirim",
+      "notifyHint": "Gönderi yayımlanınca kitleye bir kez bildirim gider. Gönderi başına tek bildirim olur; 18 yaşından küçükler bildirim almaz.",
+      "channelsHint": "Kulübün bilgilendirmesi izin gerektirmez.",
+      "commercialChannelsHint": "Sponsorlu gönderinin bildirimi ticari iletidir: yalnız ticari ileti izni veren öğrencilere, e-posta ya da anlık bildirimle gider."
+    },
+    "actions": {
+      "untitled": "Başlıksız gönderi",
+      "publish": "Yayımla",
+      "publishConfirm": "\"{title}\" yayımlansın mı?",
+      "published": "Gönderi yayımlandı.",
+      "sentToReview": "Gönderi moderatör onayına gönderildi; onaylanınca yayımlanır.",
+      "delete": "Taslağı sil",
+      "deleteConfirm": "\"{title}\" taslağı silinsin mi? Bu geri alınamaz.",
+      "remove": "Yayından kaldır",
+      "removeConfirm": "\"{title}\" yayından kaldırılsın mı? Okurlar artık göremez."
+    },
+    "stats": {
+      "title": "Sayılar",
+      "likes": "Beğeni",
+      "saves": "Kaydetme",
+      "eligible": "Bildirimin ulaştığı öğrenci",
+      "consented": "Kanaldan ulaşılabilen",
+      "sent": "Bildirim gönderilen"
+    }
+  },
+  "outreach": {
+    "estimate": {
+      "atLeast": "en az {count, number} öğrenci",
+      "belowThreshold": "10'dan az öğrenci",
+      "unknown": "Sayı yok (10'dan az ya da henüz hesaplanmadı)"
+    },
+    "count": {
+      "count": "Kitleyi say",
+      "counting": "Sayılıyor…",
+      "result": "Tahmini kitle:",
+      "hint": "Yalnız yuvarlanmış bir tahmin gösterilir; 10'dan az öğrencide sayı verilmez. Her sayım kulübün günlük sayım hakkından düşer."
+    },
+    "channels": {
+      "push": "Anlık bildirim",
+      "email": "E-posta",
+      "in_app": "Uygulama içi"
+    },
+    "dispatchForm": {
+      "open": "Kitleye bildir",
+      "title": "Kitleye bildirim planla",
+      "channels": "Kanallar",
+      "submit": "Bildirimi planla",
+      "informationalNote": "Gönderi yayımlanınca kitleye bir kez bildirim gider. Kulübün bilgilendirmesi izin gerektirmez.",
+      "commercialNote": "Bu sponsorlu bir gönderi: bildirim yalnız ticari ileti izni veren öğrencilere, e-posta ya da anlık bildirimle gider.",
+      "created": "Bildirim planlandı.",
+      "view": "Dağıtımı gör"
+    },
+    "statuses": {
+      "scheduled": "Planlandı",
+      "running": "Gönderiliyor",
+      "completed": "Tamamlandı",
+      "cancelled": "İptal edildi",
+      "failed": "Gönderilemedi"
+    },
+    "dispatch": {
+      "title": "Dağıtım",
+      "backToList": "Dağıtımlara dön",
+      "estimatesNote": "Sayılar yuvarlanmış tahminlerdir; 10'un altında ya da dağıtım başlamadan sayı gösterilmez.",
+      "status": "Durum",
+      "kind": "Tür",
+      "commercial": "Ticari ileti (yalnız izin verenlere)",
+      "informational": "Bilgilendirme",
+      "channels": "Kanallar",
+      "created": "Planlandı",
+      "started": "Başladı",
+      "completed": "Bitti",
+      "eligible": "Ulaşılan öğrenci",
+      "consented": "İzni olan ve ulaşılabilen",
+      "reachable": "Kanaldan ulaşılabilen",
+      "sent": "Bildirim gönderilen",
+      "failure": "Neden gönderilmedi",
+      "post": "Bağlantılar",
+      "openPost": "Gönderi",
+      "openSegment": "Segment",
+      "open": "Ayrıntı",
+      "cancel": "Dağıtımı iptal et",
+      "cancelConfirm": "Planlanmış bildirim iptal edilsin mi?"
+    },
+    "failureReasons": {
+      "postGone": "Gönderi silindi ya da kaldırıldı.",
+      "postNotPublished": "Gönderi yayında değil.",
+      "unknown": "Dağıtım tamamlanamadı."
+    },
+    "list": {
+      "title": "Dağıtımlar",
+      "empty": "Henüz dağıtım yok.",
+      "intro": "Hedefli gönderilerin kitlesine giden bildirimler. Bildirimi gönderi listesinden ya da hedefli gönderi formundan planlarsın."
+    }
+  },
+  "segments": {
+    "backToList": "Segmentlere dön",
+    "archivedNote": "Bu segment arşivlendi: değiştirilemez ve hedefli gönderide seçilemez.",
+    "form": {
+      "createTitle": "Yeni segment",
+      "name": "Segment adı",
+      "nameHint": "2–100 karakter; yalnız kulüp yönetimi görür.",
+      "definitionNote": {
+        "club": "Kulüp segmenti kulübün üyelerini kapsar. Kaydedince kitle yeniden sayılır (kulübün günlük sayım hakkından düşer).",
+        "university": "Üniversite segmenti üniversitenin öğrencilerini kapsar.",
+        "company": "Şirket segmenti tanımladığın kitleyi kapsar."
+      },
+      "create": "Segmenti kaydet",
+      "save": "Adı kaydet",
+      "renameTitle": "Adını değiştir",
+      "archiveTitle": "Arşivle",
+      "archiveIntro": "Arşivlenen segment değiştirilemez ve yeni hedefli gönderide seçilemez; eski gönderiler etkilenmez.",
+      "archive": "Segmenti arşivle",
+      "archiveConfirm": "\"{name}\" arşivlensin mi?"
+    },
+    "summary": {
+      "definition": "Kapsam",
+      "clubMembers": "Kulübün üyeleri",
+      "dimensions": "{uni, number} üniversite · {dept, number} bölüm · {year, number} sınıf · {club, number} kulüp",
+      "estimate": "Tahmini kitle",
+      "lastCounted": "Son sayım",
+      "archived": "Arşivlendi"
+    },
+    "list": {
+      "title": "Segmentler",
+      "empty": "Bu listede segment yok.",
+      "stateFilter": "Segmentleri süz",
+      "intro": "Segment, hedefli gönderilerde tekrar kullanılan kayıtlı bir kitledir. Tahminler her gün yenilenir; kişi listesi gösterilmez.",
+      "states": {
+        "active": "Etkin",
+        "archived": "Arşivlenmiş"
+      }
     }
   }
 }

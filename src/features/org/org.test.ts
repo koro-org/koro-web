@@ -64,6 +64,10 @@ describe('rol ipuçları (yetki kararı değil)', () => {
       'members',
       'invitations',
       'events',
+      'posts',
+      'dispatches',
+      'segments',
+      'audit',
     ]);
     expect(orgNavItems('club', 'member', paths)).toEqual([{ key: 'overview', href: paths.home }]);
     // Listesi henüz olmayan tür (şirket paneli sonraki ticket): yalnız genel bakış.
