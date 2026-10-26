@@ -17,6 +17,7 @@ import { useStepUpGuard } from '@/components/forms/step-up';
 import { useRouter } from '@/i18n/navigation';
 import {
   adminCreateDepartment,
+  adminCreateFaculty,
   adminCreateUniversity,
   adminPutUniversityEmailDomain,
   adminUpdateUniversity,
@@ -24,6 +25,7 @@ import {
 import type { EmailDomainDTO, UniversityDTO } from '@/lib/api/generated/model';
 import {
   AdminCreateDepartmentBody,
+  AdminCreateFacultyBody,
   AdminCreateUniversityBody,
   AdminPutUniversityEmailDomainBody,
   AdminUpdateUniversityBody,
@@ -40,14 +42,16 @@ import { normalizeEduDomain } from '../domain';
 
 /**
  * Üniversite dizini yönetimi (03 §5.3 `directory.university.manage`, pad; WEB-015): üniversite ekle/güncelle, bölüm
- * ekle, e-posta alan adı ekle/değiştir. Kurallar sözleşmeden; YÖK kodu/bölüm/alan adı çakışmaları Go'da (409). Org
- * profili (ad, logo) üniversite panelinin profil sayfasındadır (`updateOrg`). Toplu içe aktarma Go komutuyla
- * (`koro seed reference`). Fakülte ekleme ucu yok (BE önerisi).
+ * ekle, fakülte ekle (`adminCreateFaculty`, BE-128), e-posta alan adı ekle/değiştir. Kurallar sözleşmeden; YÖK
+ * kodu/fakülte/bölüm/alan adı çakışmaları Go'da (409). Org profili (ad, logo) üniversite panelinin profil sayfasındadır
+ * (`updateOrg`). Toplu içe aktarma Go komutuyla (`koro seed reference`). Fakülte güncelleme/pasifleştirme ucu yok (BE
+ * önerisi).
  */
 const C = AdminCreateUniversityBody.shape;
 const U = AdminUpdateUniversityBody.shape;
 const D = AdminCreateDepartmentBody.shape;
 const E = AdminPutUniversityEmailDomainBody.shape;
+const F = AdminCreateFacultyBody.shape;
 
 const TYPES = C.type.options;
 
@@ -249,6 +253,52 @@ export function CreateDepartmentForm({
   );
 }
 
+const facultySchema = z.object({
+  name: F.name.trim(),
+  yok_code: blankAsUndefined(F.yok_code.unwrap().trim().optional()),
+});
+
+/**
+ * Fakülte ekle (`adminCreateFaculty`, 201; aynı ad 409 `directory.faculty_exists`). Eklenen fakülte bölüm formunun
+ * seçeneklerine sayfa yenilenince girer.
+ */
+export function CreateFacultyForm({ universityId }: { universityId: string }) {
+  const t = useTranslations('admin.universities.faculties');
+  const router = useRouter();
+  const guard = useStepUpGuard();
+  const idempotency = useIdempotencyKeeper();
+  const [created, setCreated] = useState<string>();
+  const form = useApiForm(facultySchema, { name: '', yok_code: '' });
+  return (
+    <section aria-labelledby="admin-create-faculty-title">
+      <h3 id="admin-create-faculty-title">{t('createTitle')}</h3>
+      <p role="status">{created ? t('created', { name: created }) : null}</p>
+      <ApiForm
+        id="admin-create-faculty"
+        form={form}
+        labels={{ name: t('name'), yok_code: t('yokCode') }}
+        submit={(body) =>
+          guard(async () =>
+            okData(
+              await adminCreateFaculty(universityId, body, { headers: idempotency.headers(body) }),
+            ),
+          )
+        }
+        onSuccess={(faculty) => {
+          idempotency.reset();
+          setCreated(faculty.name);
+          form.reset();
+          router.refresh();
+        }}
+      >
+        <TextField name="name" required />
+        <TextField name="yok_code" spellCheck={false} autoComplete="off" />
+        <SubmitButton>{t('create')}</SubmitButton>
+      </ApiForm>
+    </section>
+  );
+}
+
 const domainSchema = z.object({
   domain: z.string().transform((value, ctx): string => {
     const domain = normalizeEduDomain(value);
@@ -263,11 +313,19 @@ const domainSchema = z.object({
 });
 
 /**
- * E-posta alan adı ekle/değiştir (`adminPutUniversityEmailDomain`; aynı alan adı yeniden gönderilince türü/etkinliği
- * güncellenir). Üniversitenin mevcut alan adlarını listeleyen uç yok (BE önerisi): sonuç bu oturumda gösterilir.
+ * E-posta alan adları: mevcutlar (`adminListUniversityEmailDomains`, BE-128; sayfa sunucuda okur, alan adına göre) ve
+ * ekle/değiştir (`adminPutUniversityEmailDomain`; aynı alan adı yeniden gönderilince türü/etkinliği güncellenir,
+ * başarıda liste yenilenir).
  */
-export function EmailDomainForm({ universityId }: { universityId: string }) {
+export function EmailDomainForm({
+  universityId,
+  domains,
+}: {
+  universityId: string;
+  domains: readonly EmailDomainDTO[];
+}) {
   const t = useTranslations('admin.universities.domains');
+  const router = useRouter();
   const guard = useStepUpGuard();
   const [saved, setSaved] = useState<EmailDomainDTO>();
   const form = useApiForm(domainSchema, { domain: '', is_active: true });
@@ -275,6 +333,18 @@ export function EmailDomainForm({ universityId }: { universityId: string }) {
     <section aria-labelledby="admin-email-domain-title">
       <h3 id="admin-email-domain-title">{t('title')}</h3>
       <p>{t('intro')}</p>
+      {domains.length === 0 ? (
+        <p>{t('empty')}</p>
+      ) : (
+        <ul aria-label={t('listLabel')}>
+          {domains.map((d) => (
+            <li key={d.domain}>
+              <code>{d.domain}</code> · {t(`kinds.${d.domain_kind}`)} ·{' '}
+              {d.is_active ? t('active') : t('inactive')}
+            </li>
+          ))}
+        </ul>
+      )}
       <p role="status">
         {saved
           ? t(saved.is_active ? 'savedActive' : 'savedInactive', {
@@ -290,7 +360,10 @@ export function EmailDomainForm({ universityId }: { universityId: string }) {
         submit={({ domain, ...body }) =>
           guard(async () => okData(await adminPutUniversityEmailDomain(universityId, domain, body)))
         }
-        onSuccess={setSaved}
+        onSuccess={(domain) => {
+          setSaved(domain);
+          router.refresh();
+        }}
       >
         <TextField
           name="domain"

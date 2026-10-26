@@ -11,10 +11,14 @@ import { LoadMore } from '@/components/load-more';
 import { useRouter } from '@/i18n/navigation';
 import {
   adminCreateSkill,
+  adminListSkills,
   adminUpdateSkill,
-  listSkills,
 } from '@/lib/api/generated/endpoints/directory/directory';
-import type { ListSkillsParams, SkillDTO, SkillList } from '@/lib/api/generated/model';
+import type {
+  AdminListSkillsParams,
+  AdminSkillDTO,
+  AdminSkillList,
+} from '@/lib/api/generated/model';
 import {
   AdminCreateSkillBody,
   AdminUpdateSkillBody,
@@ -29,9 +33,9 @@ import { ToggleSection } from '../../components/toggle-section';
 import { ADMIN_PAGE_SIZE } from '../../list';
 
 /**
- * Yetkinlik taksonomisi (03 §5.3 `directory.skill.manage`, pad; WEB-015). Liste public dizinden (`listSkills`: yalnız
- * etkin beceriler, ad arayüz dilinde); yönetim listesi (iki dil adı, pasifler) yok: BE önerisi. Güncellemede boş bırakılan
- * ad değişmez; "etkin" kutusu kaldırılırsa beceri pasifleşir (silinmez). Slug değişmez (409 `directory.skill_slug_taken`).
+ * Yetkinlik taksonomisi (03 §5.3 `directory.skill.manage`, pad; WEB-015, WEB-020). Liste yönetim ucundan
+ * (`adminListSkills`, BE-128: iki dil adı, pasifler dahil). Güncellemede boş bırakılan ad değişmez; "etkin" kutusu
+ * becerinin güncel durumuyla açılır, kaldırılırsa beceri pasifleşir (silinmez), işaretlenirse yeniden etkinleşir. Slug değişmez (409 `directory.skill_slug_taken`).
  */
 const C = AdminCreateSkillBody.shape;
 const U = AdminUpdateSkillBody.shape;
@@ -42,13 +46,19 @@ function useCategoryOptions() {
   return CATEGORIES.map((value) => ({ value, label: t.has(value) ? t(value) : value }));
 }
 
-export function SkillList({ params, first }: { params: ListSkillsParams; first: SkillList }) {
+export function SkillList({
+  params,
+  first,
+}: {
+  params: AdminListSkillsParams;
+  first: AdminSkillList;
+}) {
   const t = useTranslations('admin.skills');
   const tCategories = useTranslations('profile.skillCategories');
   const router = useRouter();
   const [notice, setNotice] = useState<string>();
-  const pages = useCursorPages<SkillDTO>(first, (cursor) =>
-    listSkills({ ...params, limit: ADMIN_PAGE_SIZE, cursor }),
+  const pages = useCursorPages<AdminSkillDTO>(first, (cursor) =>
+    adminListSkills({ ...params, limit: ADMIN_PAGE_SIZE, cursor }),
   );
   return (
     <>
@@ -57,9 +67,11 @@ export function SkillList({ params, first }: { params: ListSkillsParams; first: 
       <ul>
         {pages.items.map((skill) => (
           <li key={skill.skill_id}>
-            {skill.name} · <code>{skill.slug}</code> ·{' '}
-            {tCategories.has(skill.category) ? tCategories(skill.category) : skill.category}{' '}
-            <ToggleSection label={t('edit', { name: skill.name })}>
+            {skill.name_tr}
+            {skill.name_en ? ` / ${skill.name_en}` : null} · <code>{skill.slug}</code> ·{' '}
+            {tCategories.has(skill.category) ? tCategories(skill.category) : skill.category}
+            {skill.is_active ? null : ` · ${t('inactive')}`}{' '}
+            <ToggleSection label={t('edit', { name: skill.name_tr })}>
               {(close) => (
                 <UpdateSkillForm
                   skill={skill}
@@ -92,7 +104,7 @@ function UpdateSkillForm({
   onCancel,
   onDone,
 }: {
-  skill: SkillDTO;
+  skill: AdminSkillDTO;
   onCancel: () => void;
   onDone: (name: string) => void;
 }) {
@@ -103,7 +115,7 @@ function UpdateSkillForm({
     name_tr: '',
     name_en: '',
     category: skill.category,
-    is_active: true,
+    is_active: skill.is_active,
   });
   return (
     <ApiForm

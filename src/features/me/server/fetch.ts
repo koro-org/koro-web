@@ -17,15 +17,32 @@ type Success<R extends OrvalResponse> = Extract<R, { status: 200 | 201 | 202 | 2
  * geçersizse (401) giriş sayfasına yönlendirir; `missing` (HTTP durumu ya da Go sorun kodu, ör. `404`,
  * `'students.verification_required'`) `null` döner, diğer hatalar sayfanın hata sınırına (`(app)/error.tsx`) düşer.
  * Kod, durumdan daha dar seçimdir: "öğrenci doğrulaması yok" 403'ü başka bir 403'le karışmaz (WEB-004).
+ *
+ * `search`: kişisel ölçütlü listelerin okuması `POST …/search` gövdesiyledir (BE-128, WEB-020): ölçütler, `limit` ve
+ * imleç istek dizgisine (erişim loglarına) girmez. Okumadır: yine `no-store`, `Idempotency-Key` yok (Go'da isteğe
+ * bağlı ve etkisiz), koşul kapısından muaf.
  */
 type Missing = readonly (number | string)[];
+type ReadOptions = { search?: object };
+
+function searchInit(search: object): RequestInit {
+  return {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(search),
+  };
+}
 
 async function readMine<R extends OrvalResponse>(
   path: string,
   missing: Missing,
+  { search }: ReadOptions,
 ): Promise<R | null> {
   try {
-    const response = await serverFetch<R>(path);
+    const response =
+      search === undefined
+        ? await serverFetch<R>(path)
+        : await serverFetch<R>(path, searchInit(search));
     okData(response);
     return response;
   } catch (error) {
@@ -39,16 +56,19 @@ async function readMine<R extends OrvalResponse>(
   }
 }
 
-export async function fetchMine<R extends OrvalResponse>(path: string): Promise<Success<R>>;
 export async function fetchMine<R extends OrvalResponse>(
   path: string,
-  options: { missing: Missing },
+  options?: ReadOptions,
+): Promise<Success<R>>;
+export async function fetchMine<R extends OrvalResponse>(
+  path: string,
+  options: ReadOptions & { missing: Missing },
 ): Promise<Success<R> | null>;
 export async function fetchMine<R extends OrvalResponse>(
   path: string,
-  { missing = [] }: { missing?: Missing } = {},
+  { missing = [], ...options }: ReadOptions & { missing?: Missing } = {},
 ): Promise<Success<R> | null> {
-  const response = await readMine<R>(path, missing);
+  const response = await readMine<R>(path, missing, options);
   return response ? (okData(response) as Success<R>) : null;
 }
 
@@ -69,7 +89,7 @@ export async function fetchMineVersioned<R extends OrvalResponse>(
   path: string,
   { missing = [] }: { missing?: Missing } = {},
 ): Promise<Versioned<Success<R>> | null> {
-  const response = await readMine<R>(path, missing);
+  const response = await readMine<R>(path, missing, {});
   if (!response) return null;
   return { data: okData(response) as Success<R>, etag: etagOf(response) };
 }

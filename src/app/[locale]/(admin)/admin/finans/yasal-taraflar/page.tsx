@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server';
 import {
   PartyListView,
   PartySearch,
+  type PartySearchBody,
 } from '@/features/admin/finance/legal-parties/components/party-list';
 import { mapPage, toPartyRow } from '@/features/admin/finance/view';
 import { ADMIN_PAGE_SIZE, KIND_PARAM } from '@/features/admin/list';
@@ -14,24 +15,20 @@ import { FilterNav } from '@/features/org/components/filter-nav';
 import { enumParam, type SearchParams, STATUS_PARAM } from '@/features/org/list';
 import { Link } from '@/i18n/navigation';
 import {
-  type adminListLegalPartiesResponse,
-  getAdminListLegalPartiesUrl,
+  type adminQueryLegalPartiesResponse,
+  getAdminQueryLegalPartiesUrl,
 } from '@/lib/api/generated/endpoints/parties/parties';
-import {
-  type AdminListLegalPartiesParams,
-  AdminListLegalPartiesKind,
-  AdminListLegalPartiesStatus,
-} from '@/lib/api/generated/model';
+import { AdminQueryLegalPartiesBody } from '@/lib/api/generated/zod/parties/parties.zod';
 import { ADMIN_PATHS } from '@/lib/routes';
 
 export const generateMetadata = adminTitle('legalParties');
 
-const KINDS = Object.values(AdminListLegalPartiesKind);
-const STATUSES = Object.values(AdminListLegalPartiesStatus);
+const KINDS = AdminQueryLegalPartiesBody.shape.kind.unwrap().options;
+const STATUSES = AdminQueryLegalPartiesBody.shape.status.unwrap().options;
 
 /**
- * Hukuki taraflar (WEB-017; `adminListLegalParties`): tür ve durum süzgeci adreste (Go enum'u), unvan/vergi numarası
- * araması bellekte (`PartySearch`). Liste satırı yalnız unvan + enum'ları taşır (`toPartyRow`).
+ * Hukuki taraflar (WEB-017; `adminQueryLegalParties` POST gövdesi, BE-128): tür ve durum süzgeci adreste (Go enum'u),
+ * unvan/vergi numarası araması bellekte (`PartySearch`). Liste satırı yalnız unvan + enum'ları taşır (`toPartyRow`).
  */
 export default async function Page({
   params,
@@ -42,7 +39,7 @@ export default async function Page({
     const search = await searchParams;
     const kind = enumParam(search, KIND_PARAM, KINDS);
     const status = enumParam(search, STATUS_PARAM, STATUSES);
-    const query: AdminListLegalPartiesParams = {
+    const query: PartySearchBody = {
       ...(kind ? { kind } : {}),
       ...(status ? { status } : {}),
     };
@@ -50,9 +47,9 @@ export default async function Page({
       getTranslations('admin.finance.legalParties'),
       getTranslations('legalParties.kinds'),
       getTranslations('legalParties.statuses'),
-      fetchMine<adminListLegalPartiesResponse>(
-        getAdminListLegalPartiesUrl({ ...query, limit: ADMIN_PAGE_SIZE }),
-      ),
+      fetchMine<adminQueryLegalPartiesResponse>(getAdminQueryLegalPartiesUrl(), {
+        search: { ...query, limit: ADMIN_PAGE_SIZE },
+      }),
     ]);
     const current = { [KIND_PARAM]: kind, [STATUS_PARAM]: status };
     return (

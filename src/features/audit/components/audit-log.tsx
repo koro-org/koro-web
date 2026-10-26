@@ -4,12 +4,14 @@ import { useFormatter, useTranslations } from 'next-intl';
 
 import { LoadMore } from '@/components/load-more';
 import { ORG_PAGE_SIZE } from '@/features/org/list';
-import { listOrgAuditEvents } from '@/lib/api/generated/endpoints/audit/audit';
+import { queryOrgAuditEvents } from '@/lib/api/generated/endpoints/audit/audit';
 import type { AuditEventDTO, AuditEventList } from '@/lib/api/generated/model';
 import { useCursorPages } from '@/lib/api/cursor-pages';
 
+import { type AuditQuery, orgAuditSearch } from '../filters';
+
 /**
- * Org'un denetim kaydı (WEB-014; kulüp paneliyle ortak, WEB-011; `listOrgAuditEvents`, 03 §5.21
+ * Org'un denetim kaydı (WEB-014; kulüp paneliyle ortak, WEB-011; `queryOrgAuditEvents` POST gövdesi, BE-128; 03 §5.21
  * `audit.event.list_org`). Satır:
  * zaman, eylem adı (Go'nun authz eylem kodu, olduğu gibi), sonuç, yapan (Go'nun verdiği görünen ad; sistem işi için
  * "sistem"), kaynak türü ve gerekçe. KVKK veri en azaltma: Go döndürse de IP, tarayıcı bilgisi ve ayrıntı (metadata)
@@ -18,8 +20,6 @@ import { useCursorPages } from '@/lib/api/cursor-pages';
  * (`event_id`, BE-127): sayfalar birleşirken satır karışmaz, satır `#denetim-<event_id>` ile doğrudan açılır.
  */
 const auditAnchor = (eventId: string) => `denetim-${eventId}`;
-
-export type AuditQuery = { from: string; to: string; action?: string };
 
 export function AuditLog({
   orgId,
@@ -33,13 +33,7 @@ export function AuditLog({
   const t = useTranslations('audit');
   const format = useFormatter();
   const pages = useCursorPages<AuditEventDTO>(first, (cursor) =>
-    listOrgAuditEvents(orgId, {
-      occurred_from: query.from,
-      occurred_to: query.to,
-      ...(query.action ? { action: query.action } : {}),
-      limit: ORG_PAGE_SIZE,
-      cursor,
-    }),
+    queryOrgAuditEvents(orgId, orgAuditSearch(query, ORG_PAGE_SIZE, cursor)),
   );
   if (pages.items.length === 0) return <p>{t('empty')}</p>;
   return (

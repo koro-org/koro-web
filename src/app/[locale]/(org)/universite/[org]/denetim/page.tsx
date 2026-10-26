@@ -6,7 +6,7 @@ import { guardOrgPage } from '@/features/org/server/guard';
 
 export const generateMetadata = orgTitle('audit');
 
-/** Org'un denetim kaydı (`listOrgAuditEvents`; ortak `renderOrgAudit`, WEB-014/WEB-011). */
+/** Org'un denetim kaydı (`queryOrgAuditEvents`; ortak `renderOrgAudit`, WEB-014/WEB-011). */
 export default async function Page({
   params,
   searchParams,

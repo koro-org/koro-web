@@ -8,7 +8,7 @@ import { auditFilter, todayIn } from '@/features/audit/filters';
 export const generateMetadata = adminTitle('audit');
 
 /**
- * Platform denetim kaydı (WEB-015; `adminListAuditEvents`, `adminVerifyAuditChain`). Sunucuda okuma yok: her arama Go'da
+ * Platform denetim kaydı (WEB-015; `adminQueryAuditEvents` POST gövdesi, `adminVerifyAuditChain`). Sunucuda okuma yok: her arama Go'da
  * denetlenir, arama yalnız düğmeyle ve ölçütler bileşen belleğinde. Varsayılan aralık son 30 gün (Türkiye günü, org
  * denetim kaydıyla aynı kural `auditFilter`).
  */

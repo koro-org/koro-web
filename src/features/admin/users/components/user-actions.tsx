@@ -37,7 +37,13 @@ import {
 import { okData } from '@/lib/api/http';
 import { useApiForm } from '@/lib/forms/use-api-form';
 
-import { accountActionHint, openedRequest } from '../../four-eyes';
+import { ActorRef } from '../../components/actor-ref';
+import {
+  accountActionHint,
+  openedRequest,
+  type PendingAccountAction,
+  pendingAccountActions,
+} from '../../four-eyes';
 import { canHint } from '../../roles';
 
 /**
@@ -47,9 +53,10 @@ import { canHint } from '../../roles';
  *
  * **Dört göz (06 H-47):** hedef ayrıcalıklı rol (platform/finans yöneticisi, talent denetçisi) taşıyorsa ilk çağrı
  * işlemi yapmaz, 24 saatlik istek açar (202); farklı bir platform yöneticisi aynı işlemi bu sayfadan yaparak onaylar.
- * İsteği açanın ikinci çağrısı Go'da 403 `authz.four_eyes_violation`: bu oturumda açtığın isteğin düğmesi gizlenir ve
- * kimin beklediği yazılır. (Başkasının açtığı isteği Go hesap özetinde göstermiyor: BE önerisi.) Kendi hesabında
- * işlem yok. MFA sıfırlama geri alınamaz: açık onay kapısı + yeniden doğrulama kanıtı.
+ * İsteği açanın ikinci çağrısı Go'da 403 `authz.four_eyes_violation`. Açık istekler sayfa açılışında hesap özetinden
+ * gelir (`AdminUserDTO.pending_actions`, BE-128): kendi açtığın (bu oturumda ya da önce) isteğin düğmesi gizlenir ve
+ * kimin beklediği yazılır; başka bir yöneticinin isteğinde isteyen, zaman ve gerekçe gösterilir, aynı işlemi yapmak
+ * onaydır. Kendi hesabında işlem yok. MFA sıfırlama geri alınamaz: açık onay kapısı + yeniden doğrulama kanıtı.
  */
 type Opened = Partial<Record<AccountActionDTOAction, AccountActionDTO>>;
 
@@ -60,7 +67,10 @@ export function UserAccountActions({
   reauth,
 }: {
   /** Yalnız eylemlerin gördüğü alanlar (istemciye kişisel veri taşınmaz). */
-  user: Pick<AdminUserDTO, 'user_id' | 'status' | 'mfa_enabled' | 'platform_roles'>;
+  user: Pick<
+    AdminUserDTO,
+    'user_id' | 'status' | 'mfa_enabled' | 'platform_roles' | 'pending_actions'
+  >;
   me: string;
   roles: readonly string[];
   reauth: ReauthKind;
@@ -70,6 +80,10 @@ export function UserAccountActions({
   const [opened, setOpened] = useState<Opened>({});
   const [done, setDone] = useState<string>();
   const hint = accountActionHint(user, me);
+  const pending = pendingAccountActions(user.pending_actions, me);
+  // Kendi açtığın istekler: sayfa açılışındakiler + bu oturumda açılanlar (düğme gizlenir).
+  const own: Opened = { ...ownRequests(pending), ...opened };
+  const others = Object.values(pending).filter((request) => !request.own && !own[request.action]);
 
   if (hint.self) return <p>{t('self')}</p>;
 
@@ -90,10 +104,13 @@ export function UserAccountActions({
       <h2 id="admin-user-actions-title">{t('title')}</h2>
       {hint.privileged ? <p>{t('fourEyes')}</p> : null}
       <p role="status">{done}</p>
-      {Object.values(opened).map((request) => (
+      {Object.values(own).map((request) => (
         <OpenedRequest key={request.request_id} request={request} />
       ))}
-      {canSuspend && user.status !== 'suspended' && user.status !== 'erased' && !opened.suspend ? (
+      {others.map((request) => (
+        <PendingRequest key={request.request_id} request={request} me={me} />
+      ))}
+      {canSuspend && user.status !== 'suspended' && user.status !== 'erased' && !own.suspend ? (
         <ReasonAction
           id="admin-user-suspend"
           label={t('suspend')}
@@ -124,7 +141,7 @@ export function UserAccountActions({
           }}
         />
       ) : null}
-      {canHint(roles, 'userRevokeSessions') && !opened.revoke_sessions ? (
+      {canHint(roles, 'userRevokeSessions') && !own.revoke_sessions ? (
         <ReasonAction
           id="admin-user-revoke-sessions"
           label={t('revokeSessions')}
@@ -140,7 +157,7 @@ export function UserAccountActions({
           onDone={(request) => settle('revoke_sessions', request)}
         />
       ) : null}
-      {canHint(roles, 'userResetMfa') && user.mfa_enabled && !opened.reset_mfa ? (
+      {canHint(roles, 'userResetMfa') && user.mfa_enabled && !own.reset_mfa ? (
         <ResetMfa
           userId={user.user_id}
           reauth={reauth}
@@ -151,7 +168,13 @@ export function UserAccountActions({
   );
 }
 
-/** Bu oturumda açılan dört göz isteği: onay başka bir platform yöneticisinde. */
+function ownRequests(
+  pending: Partial<Record<AccountActionDTOAction, PendingAccountAction>>,
+): Opened {
+  return Object.fromEntries(Object.entries(pending).filter(([, request]) => request.own));
+}
+
+/** Kendi açtığın dört göz isteği (bu oturumda ya da önce): onay başka bir platform yöneticisinde. */
 function OpenedRequest({ request }: { request: AccountActionDTO }) {
   const t = useTranslations('admin.users.actions');
   const format = useFormatter();
@@ -165,6 +188,32 @@ function OpenedRequest({ request }: { request: AccountActionDTO }) {
         }),
       })}
     </p>
+  );
+}
+
+/** Başka bir yöneticinin açtığı istek: isteyen, zaman, gerekçe; aynı işlemi yapmak onaydır (Go ayrılığı zorlar). */
+function PendingRequest({ request, me }: { request: AccountActionDTO; me: string }) {
+  const t = useTranslations('admin.users.actions');
+  const format = useFormatter();
+  const when = (iso: string) =>
+    format.dateTime(new Date(iso), { dateStyle: 'medium', timeStyle: 'short' });
+  return (
+    <div role="status">
+      <p>
+        {t('pendingOther', {
+          action: t(`names.${request.action}`),
+          expires: when(request.expires_at),
+        })}
+      </p>
+      <p>
+        {t('requestedBy')} <ActorRef userId={request.requested_by} me={me} />
+        {' · '}
+        <time dateTime={request.requested_at}>{when(request.requested_at)}</time>
+      </p>
+      <p>
+        {t('requestReason')} <q>{request.reason}</q>
+      </p>
+    </div>
   );
 }
 

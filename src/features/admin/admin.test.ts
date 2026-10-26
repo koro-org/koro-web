@@ -1,18 +1,31 @@
 import { describe, expect, it } from 'vitest';
 
-import type { CatalogServiceDTO, PlatformRoleAssignmentDTO } from '@/lib/api/generated/model';
+import type {
+  AccountActionDTO,
+  AdminUserDTO,
+  CatalogServiceDTO,
+  PlatformRoleAssignmentDTO,
+} from '@/lib/api/generated/model';
 import { ADMIN_PATH, ADMIN_PATHS, isProtectedPath } from '@/lib/routes';
 
 import {
   ACCESS_REASON_HEADER,
   breakGlassHeaders,
   breakGlassSchema,
+  encodeHeaderText,
+  normalizeReasonText,
   TICKET_REF_HEADER,
-  toHeaderText,
 } from './break-glass';
 import { normalizeEduDomain } from './directory/domain';
 import { FINANCE_NAV } from './finance/nav';
-import { accountActionHint, openedRequest, roleNeedsSecondEye, roleRowHint } from './four-eyes';
+import {
+  accountActionHint,
+  openedRequest,
+  isOwnOffering,
+  pendingAccountActions,
+  roleNeedsSecondEye,
+  roleRowHint,
+} from './four-eyes';
 import { postModerationActions } from './moderation/model';
 import { ADMIN_NAV, type AdminNavGroup, adminNavGroups, OPERATIONS_NAV } from './nav';
 import { KVKK_NAV } from './privacy/nav';
@@ -97,30 +110,49 @@ describe('yönetim gezinmesi (ipucu)', () => {
   });
 });
 
-describe('break-glass gerekçesi (ASCII başlık)', () => {
-  it('Türkçe harfler ASCII karşılığına, satır sonları boşluğa çevrilir', () => {
-    expect(toHeaderText('  Kullanıcı şifre sıfırlama\ntalebi #123 ')).toBe(
-      'Kullanici sifre sifirlama talebi #123',
+describe('break-glass gerekçesi (UTF-8 başlık, RFC 8187)', () => {
+  it('metin Go textx.NormalizeText gibi normalleşir: Türkçe korunur, boşluk tekleşir, NFC', () => {
+    expect(normalizeReasonText('  Kullanıcı şifre sıfırlama\ntalebi #123 ')).toBe(
+      'Kullanıcı şifre sıfırlama talebi #123',
     );
-    expect(toHeaderText('İĞÜŞÖÇ ığüşöç')).toBe('IGUSOC igusoc');
-    expect(toHeaderText('café naïve')).toBe('cafe naive');
+    expect(normalizeReasonText('İĞÜŞÖÇ ığüşöç')).toBe('İĞÜŞÖÇ ığüşöç');
+    expect(normalizeReasonText('cafe\u0301 su\u200bnum')).toBe('café sunum');
+    expect(normalizeReasonText('destek 🙂 kaydı')).toBe('destek 🙂 kaydı');
   });
 
-  it('çevrilemeyen karakter gönderilmez', () => {
-    expect(toHeaderText('destek 🙂 kaydı')).toBeUndefined();
-    expect(toHeaderText('пример причины')).toBeUndefined();
+  it('kontrol ya da yön (bidi) karakteri gönderilmez (Go 422)', () => {
+    expect(normalizeReasonText('gerekçe\u0000 metni')).toBeUndefined();
+    expect(normalizeReasonText('gerekçe \u202emetni')).toBeUndefined();
+    expect(normalizeReasonText('gerekçe \u2066metni')).toBeUndefined();
   });
 
-  it('şema: 10–500 karakter, kayıt no isteğe bağlı; başlıklar yalnız doluysa', () => {
+  it("başlık değeri UTF-8'' + yüzde kodlu metin; attr-char olmayan '()* de kodlanır", () => {
+    expect(encodeHeaderText('Şikâyet #42')).toBe("UTF-8''%C5%9Eik%C3%A2yet%20%2342");
+    expect(encodeHeaderText("o'(x)*!")).toBe("UTF-8''o%27%28x%29%2A!");
+    const text = 'Kullanıcı ğüşöç İ 🙂 50% + &';
+    expect(decodeURIComponent(encodeHeaderText(text).slice("UTF-8''".length))).toBe(text);
+    expect(encodeHeaderText(text)).toMatch(/^UTF-8''[\x21-\x7e]*$/);
+  });
+
+  it('şema: 10–500 karakter (kod noktası), kayıt no isteğe bağlı ASCII; başlıklar yalnız doluysa', () => {
     const schema = breakGlassSchema();
     expect(schema.safeParse({ reason: 'kisa', ticket_ref: '' }).success).toBe(false);
+    expect(schema.safeParse({ reason: 'ş'.repeat(500), ticket_ref: '' }).success).toBe(true);
+    expect(schema.safeParse({ reason: '🙂'.repeat(500), ticket_ref: '' }).success).toBe(true);
     expect(schema.safeParse({ reason: 'x'.repeat(501), ticket_ref: '' }).success).toBe(false);
     expect(schema.safeParse({ reason: '', ticket_ref: '' }).success).toBe(false);
-    const ok = schema.parse({ reason: 'Şikâyet #42 inceleniyor', ticket_ref: '' });
-    expect(ok).toEqual({ reason: 'Sikayet #42 inceleniyor', ticket_ref: undefined });
-    expect(breakGlassHeaders(ok)).toEqual({ [ACCESS_REASON_HEADER]: 'Sikayet #42 inceleniyor' });
-    expect(breakGlassHeaders({ reason: 'Gerekce yeterli uzun', ticket_ref: 'DST-9' })).toEqual({
-      [ACCESS_REASON_HEADER]: 'Gerekce yeterli uzun',
+    expect(schema.safeParse({ reason: '   \n  ', ticket_ref: '' }).success).toBe(false);
+    expect(schema.safeParse({ reason: 'gerekçe \u202emetni', ticket_ref: '' }).success).toBe(false);
+    expect(schema.safeParse({ reason: 'Gerekçe yeterli', ticket_ref: 'DST-ş' }).success).toBe(
+      false,
+    );
+    const ok = schema.parse({ reason: ' Şikâyet  #42 inceleniyor ', ticket_ref: '' });
+    expect(ok).toEqual({ reason: 'Şikâyet #42 inceleniyor', ticket_ref: undefined });
+    expect(breakGlassHeaders(ok)).toEqual({
+      [ACCESS_REASON_HEADER]: encodeHeaderText('Şikâyet #42 inceleniyor'),
+    });
+    expect(breakGlassHeaders({ reason: 'Gerekçe yeterli uzun', ticket_ref: 'DST-9' })).toEqual({
+      [ACCESS_REASON_HEADER]: "UTF-8''Gerek%C3%A7e%20yeterli%20uzun",
       [TICKET_REF_HEADER]: 'DST-9',
     });
     const optional = breakGlassSchema({ optionalReason: true });
@@ -186,21 +218,55 @@ describe('dört göz gösterimi', () => {
   });
 
   it('202 açılan isteği taşır; 200/204 işlem yapıldı', () => {
-    const request = {
+    const request: AccountActionDTO = {
       request_id: '0190a000-0000-7000-8000-0000000000q1',
-      action: 'suspend' as const,
-      status: 'pending' as const,
+      action: 'suspend',
+      status: 'pending',
+      reason: 'Hesap ele geçirilmiş olabilir',
       requested_by: ME,
       requested_at: '2026-10-26T08:00:00Z',
       expires_at: '2026-10-27T08:00:00Z',
       user_id: TARGET,
     };
-    expect(openedRequest({ status: 202, data: { user_id: TARGET, pending_action: request } })).toBe(
-      request,
-    );
-    expect(openedRequest({ status: 202, data: request })).toBe(request);
-    expect(openedRequest({ status: 200, data: { user_id: TARGET } })).toBeUndefined();
-    expect(openedRequest({ status: 204, data: undefined })).toBeUndefined();
+    const headers = new Headers();
+    const target = { user_id: TARGET, pending_actions: [] } as unknown as AdminUserDTO;
+    expect(
+      openedRequest({ status: 202, data: { ...target, pending_action: request }, headers }),
+    ).toBe(request);
+    expect(openedRequest({ status: 202, data: request, headers })).toBe(request);
+    expect(openedRequest({ status: 200, data: target, headers })).toBeUndefined();
+    expect(openedRequest({ status: 204, data: request, headers })).toBeUndefined();
+  });
+
+  it('açık istekler: işlem başına, kendi isteğin işaretli, bekleyen dışındakiler yok', () => {
+    const base: AccountActionDTO = {
+      request_id: 'r1',
+      action: 'suspend',
+      status: 'pending',
+      reason: 'Gerekçe metni',
+      requested_by: ME,
+      requested_at: '2026-10-26T08:00:00Z',
+      expires_at: '2026-10-27T08:00:00Z',
+      user_id: TARGET,
+    };
+    const other = { ...base, request_id: 'r2', action: 'reset_mfa' as const, requested_by: OTHER };
+    const expired = {
+      ...base,
+      request_id: 'r3',
+      action: 'revoke_sessions' as const,
+      status: 'expired' as const,
+    };
+    expect(pendingAccountActions([base, other, expired], ME)).toEqual({
+      suspend: { ...base, own: true },
+      reset_mfa: { ...other, own: false },
+    });
+    expect(pendingAccountActions([], ME)).toEqual({});
+  });
+
+  it('teklif kuyruğu: oluşturan kendi teklifine karar vermez; bilgi yoksa Go karar verir', () => {
+    expect(isOwnOffering({ approval: { created_by: ME } }, ME)).toBe(true);
+    expect(isOwnOffering({ approval: { created_by: OTHER } }, ME)).toBe(false);
+    expect(isOwnOffering({}, ME)).toBe(false);
   });
 });
 

@@ -12,7 +12,8 @@ import { describe, expect, it } from 'vitest';
  * - İmzalı indirme adresleri (CV, teslim kanıtı; fatura PDF'i ve yasal taraf belgesi WEB-012'nin ortak bileşenlerinde,
  *   `commerce-architecture.test.ts`) yalnız tıklanınca `openSignedDownload(() => fn(…, NO_STORE))` ile alınır.
  * - İmzalı avatar adresi (`avatar_url`) okunmaz.
- * - Keşif araması ve öğrenci adı araması adres çubuğuna/geçmişe yazılmaz (yönlendirici ve URL API'si yok).
+ * - Keşif araması ve öğrenci adı araması adres çubuğuna/geçmişe yazılmaz (yönlendirici ve URL API'si yok); öğrenci adı
+ *   Go'ya `queryCompanyGrantedStudents` POST gövdesiyle gider (BE-128), eski GET çağrılmaz.
  * - Tutar hesaplanmaz (`commerce-architecture.test.ts` ile aynı kurallar): kayan noktalı para işlemi, `* 100`, tutar
  *   alanıyla aritmetik ve kendi `Intl.NumberFormat`'ı yok; biçim yalnız `lib/money.ts`'ten.
  * - IBAN yalnız havale talimatında (alıcının ödeme yapması için Go'nun verdiği hesaplar; MFA'lı alıcı yöneticisine,
@@ -89,6 +90,16 @@ describe('şirket paneli: önbellek ve KVKK', () => {
         /\buseRouter\b|\buseSearchParams\b|\bhistory\.|\blocation\.|URLSearchParams/,
       );
     }
+    // Öğrenci adı Go'ya da istek dizgisinde gitmez: POST ikizi (BE-128), eski GET hiç çağrılmaz.
+    const students = code(files.find((f) => f.path === memoryOnly[1])!.text);
+    expect(students).toMatch(/\bqueryCompanyGrantedStudents\(orgId, \{ \.\.\.\(q \? \{ q \}/);
+    const page = code(
+      files.find((f) => f.path === 'app/[locale]/(org)/sirket/[org]/ogrenciler/page.tsx')!.text,
+    );
+    expect(page).toMatch(/getQueryCompanyGrantedStudentsUrl\(ctx\.orgId\), \{\s*search: /);
+    expect(
+      files.filter(({ text }) => /\b(get)?[lL]istCompanyGrantedStudents(Url)?\b/.test(code(text))),
+    ).toEqual([]);
   });
 
   it('tutar hesabı yok: kayan nokta, * 100, tutar aritmetiği, kendi para biçimi yok', () => {

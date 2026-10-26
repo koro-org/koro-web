@@ -5,11 +5,12 @@ import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getAdminGetStudentProfileMockHandler } from '@/lib/api/generated/endpoints/students/students.msw';
-import {
-  getAdminRevokeUserSessionsMockHandler,
-  getAdminSearchUsersMockHandler,
-} from '@/lib/api/generated/endpoints/identity/identity.msw';
-import type { AdminStudentViewDTO, AdminUserDTO } from '@/lib/api/generated/model';
+import { getAdminQueryUsersMockHandler } from '@/lib/api/generated/endpoints/identity/identity.msw';
+import type {
+  AccountActionDTO,
+  AdminStudentViewDTO,
+  AdminUserDTO,
+} from '@/lib/api/generated/model';
 import { navigationMock } from '@/test/navigation-mock';
 import { recorder, server } from '@/test/msw';
 import { renderWithProviders } from '@/test/render';
@@ -34,6 +35,7 @@ const user = (over: Partial<AdminUserDTO> = {}): AdminUserDTO => ({
   mfa_enabled: true,
   memberships: [],
   platform_roles: [],
+  pending_actions: [],
   student: { status: 'none' },
   ...over,
 });
@@ -45,11 +47,13 @@ beforeEach(() => {
 });
 
 describe('UserSearch', () => {
-  it('arama yalnız düğmeyle; ölçüt istekte, adres çubuğunda değil', async () => {
+  it('arama yalnız düğmeyle; ölçüt POST gövdesinde, adres çubuğunda ve istek dizgisinde değil', async () => {
     const urls: string[] = [];
+    const bodies: unknown[] = [];
     server.use(
-      getAdminSearchUsersMockHandler(({ request }) => {
+      getAdminQueryUsersMockHandler(async ({ request }) => {
         urls.push(request.url);
+        bodies.push(await request.json());
         return {
           items: [
             {
@@ -72,7 +76,8 @@ describe('UserSearch', () => {
     await u.click(screen.getByRole('button', { name: 'Ara' }));
     const link = await screen.findByRole('link', { name: 'Ada Yılmaz' });
     expect(link.getAttribute('href')).toBe(`/admin/kullanicilar/${OTHER}`);
-    expect(new URL(urls[0]!).searchParams.get('q')).toBe('ada@example.com');
+    expect(new URL(urls[0]!).search).toBe('');
+    expect(bodies[0]).toEqual({ q: 'ada@example.com', limit: 25 });
     expect(navigationMock.router.push).not.toHaveBeenCalled();
     expect(navigationMock.router.replace).not.toHaveBeenCalled();
     expect(window.location.search).toBe('');
@@ -109,6 +114,7 @@ describe('UserAccountActions', () => {
               requested_at: '2026-10-26T08:00:00Z',
               expires_at: '2026-10-27T08:00:00Z',
               user_id: OTHER,
+              reason: 'Hesap ele geçirilmiş olabilir',
             },
           },
           { status: 202 },
@@ -134,8 +140,56 @@ describe('UserAccountActions', () => {
     expect(navigationMock.router.refresh).not.toHaveBeenCalled();
   });
 
+  it('sayfa açılışında açık istekler: kendi isteğinin düğmesi yok, başkasınınki onaylanabilir', () => {
+    const pending = (over: Partial<AccountActionDTO>): AccountActionDTO => ({
+      request_id: '0190a000-0000-7000-8000-0000000000q1',
+      action: 'suspend',
+      status: 'pending',
+      requested_by: ME,
+      requested_at: '2026-10-26T08:00:00Z',
+      expires_at: '2026-10-27T08:00:00Z',
+      user_id: OTHER,
+      reason: 'Hesap ele geçirilmiş olabilir',
+      ...over,
+    });
+    renderWithProviders(
+      <UserAccountActions
+        user={user({
+          platform_roles: ['finance_admin'],
+          pending_actions: [
+            pending({}),
+            pending({
+              request_id: '0190a000-0000-7000-8000-0000000000q2',
+              action: 'revoke_sessions',
+              requested_by: '0190a000-0000-7000-8000-0000000000a7',
+              reason: 'Şüpheli oturumlar görüldü',
+            }),
+          ],
+        })}
+        me={ME}
+        roles={['platform_admin']}
+        reauth="totp"
+      />,
+    );
+    expect(screen.getByText(/Askıya alma için dört göz isteği açıldı/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Hesabı askıya al' })).toBeNull();
+    expect(
+      screen.getByText(/Oturumları kapatma için başka bir platform yöneticisinin/),
+    ).toBeTruthy();
+    expect(screen.getByText('Şüpheli oturumlar görüldü')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'başka bir kullanıcı' }).getAttribute('href')).toBe(
+      '/admin/kullanicilar/0190a000-0000-7000-8000-0000000000a7',
+    );
+    expect(screen.getByRole('button', { name: 'Bütün oturumlarını kapat' })).toBeTruthy();
+  });
+
   it('destek rolü yalnız oturumları kapatır; 204 → yapıldı, sayfa yenilenir', async () => {
-    server.use(getAdminRevokeUserSessionsMockHandler());
+    server.use(
+      http.post(
+        '*/api/v1/admin/users/:userId/sessions/revoke',
+        () => new HttpResponse(null, { status: 204 }),
+      ),
+    );
     renderWithProviders(
       <UserAccountActions user={user()} me={ME} roles={['support']} reauth="totp" />,
     );
@@ -207,7 +261,7 @@ describe('UserRecords (break-glass)', () => {
     },
   };
 
-  it('gerekçesiz okuma yok; gerekçe ASCII başlıkta gider, sonuç yalnız bellekte', async () => {
+  it('gerekçesiz okuma yok; gerekçe UTF-8 (RFC 8187) başlıkta gider, sonuç yalnız bellekte', async () => {
     const seen: Request[] = [];
     server.use(
       getAdminGetStudentProfileMockHandler(({ request }) => {
@@ -225,7 +279,9 @@ describe('UserRecords (break-glass)', () => {
     await u.type(within(section).getByLabelText('Destek kaydı numarası'), 'DST-42');
     await u.click(within(section).getByRole('button', { name: 'Profili oku' }));
     expect(await within(section).findByText('Bilgisayar mühendisliği öğrencisi')).toBeTruthy();
-    expect(seen[0]!.headers.get('X-Koro-Access-Reason')).toBe('Sifre sifirlama sikayeti');
+    expect(seen[0]!.headers.get('X-Koro-Access-Reason')).toBe(
+      `UTF-8''${encodeURIComponent('Şifre sıfırlama şikâyeti')}`,
+    );
     expect(seen[0]!.headers.get('X-Koro-Ticket-Ref')).toBe('DST-42');
     expect(window.location.search).toBe('');
   });

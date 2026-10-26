@@ -1,3 +1,5 @@
+import { AdminListUniversitiesQueryParams } from '@/lib/api/generated/zod/directory/directory.zod';
+
 /**
  * Yönetim listelerinin ortak değerleri (WEB-015). Süzgeç parametreleri Türkçe ve yalnız Go'nun enum değerlerini ya
  * da kişisel olmayan metni (org/üniversite/beceri adı) taşır; kişi arama ölçütleri ve imleç URL'ye girmez (devamı
@@ -30,3 +32,11 @@ export function flagParam(search: Record<string, string | string[] | undefined>,
   const raw = search[name];
   return (Array.isArray(raw) ? raw[0] : raw) === '1';
 }
+
+/**
+ * Etkinlik süzgeci (`adminListUniversities`/`adminListSkills` `state`, BE-128): Go'nun varsayılanı `all` (süzgeçsiz);
+ * adreste yalnız `active`/`inactive` (`STATUS_PARAM`). Çeviri `admin.states.<değer>`.
+ */
+export const ACTIVE_STATES = AdminListUniversitiesQueryParams.shape.state
+  .unwrap()
+  .options.filter((s): s is Exclude<typeof s, 'all'> => s !== 'all');

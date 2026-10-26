@@ -6,8 +6,8 @@ import { fetchMine } from '@/features/me/server/fetch';
 import { ORG_PAGE_SIZE, type SearchParams } from '@/features/org/list';
 import type { OrgContext } from '@/features/org/server/context';
 import {
-  getListOrgAuditEventsUrl,
-  type listOrgAuditEventsResponse,
+  getQueryOrgAuditEventsUrl,
+  type queryOrgAuditEventsResponse,
 } from '@/lib/api/generated/endpoints/audit/audit';
 
 import type { ReactNode } from 'react';
@@ -17,6 +17,7 @@ import {
   AUDIT_MAX_DAYS,
   auditFilter,
   FROM_PARAM,
+  orgAuditSearch,
   TO_PARAM,
   todayIn,
 } from '../filters';
@@ -32,15 +33,10 @@ export async function renderOrgAudit(ctx: OrgContext, search: SearchParams): Pro
   const today = todayIn(new Date());
   let filter = auditFilter(search, today);
   const read = (f: typeof filter) =>
-    fetchMine<listOrgAuditEventsResponse>(
-      getListOrgAuditEventsUrl(ctx.orgId, {
-        occurred_from: f.from,
-        occurred_to: f.to,
-        ...(f.action ? { action: f.action } : {}),
-        limit: ORG_PAGE_SIZE,
-      }),
-      { missing: ['audit.invalid_range'] },
-    );
+    fetchMine<queryOrgAuditEventsResponse>(getQueryOrgAuditEventsUrl(ctx.orgId), {
+      search: orgAuditSearch(f, ORG_PAGE_SIZE),
+      missing: ['audit.invalid_range'],
+    });
   const t = await getTranslations('audit');
   let first = await read(filter);
   if (!first) {
