@@ -14,6 +14,7 @@ import { normalizeEduDomain } from './directory/domain';
 import { accountActionHint, openedRequest, roleNeedsSecondEye, roleRowHint } from './four-eyes';
 import { postModerationActions } from './moderation/model';
 import { ADMIN_NAV, type AdminNavGroup, adminNavGroups, OPERATIONS_NAV } from './nav';
+import { KVKK_NAV } from './privacy/nav';
 import { canHint, platformRolesOf } from './roles';
 import {
   createServiceBody,
@@ -36,33 +37,37 @@ describe('yönetim gezinmesi (ipucu)', () => {
   });
 
   it('rol başına 03 §5 hücreleri', () => {
-    expect(keys(adminNavGroups(['moderator']))).toEqual([
+    expect(keys(adminNavGroups(['moderator'], OPERATIONS_NAV))).toEqual([
       'orgs',
       'reviewQueue',
       'reports',
       'moderationActions',
     ]);
-    expect(keys(adminNavGroups(['dpo']))).toEqual([
+    expect(keys(adminNavGroups(['dpo'], OPERATIONS_NAV))).toEqual([
       'users',
       'platformRoles',
       'formLintRules',
       'audit',
     ]);
-    expect(keys(adminNavGroups(['support']))).toEqual([
+    expect(keys(adminNavGroups(['support'], OPERATIONS_NAV))).toEqual([
       'users',
       'eduVerifications',
       'orgs',
       'clubClaims',
       'emailSuppressions',
     ]);
-    expect(keys(adminNavGroups(['finance_admin']))).toEqual([
+    expect(keys(adminNavGroups(['finance_admin'], OPERATIONS_NAV))).toEqual([
       'services',
       'commercePolicies',
       'integrations',
     ]);
-    expect(adminNavGroups(['talent_auditor'])).toEqual([]);
+    expect(adminNavGroups(['talent_auditor'], OPERATIONS_NAV)).toEqual([]);
     // Platform yöneticisi bütün operasyon bölümlerini görür.
-    expect(keys(adminNavGroups(['platform_admin']))).toEqual(keys([...OPERATIONS_NAV]));
+    expect(keys(adminNavGroups(['platform_admin'], OPERATIONS_NAV))).toEqual(
+      keys([...OPERATIONS_NAV]),
+    );
+    // Diğer alanların bölümleri de ADMIN_NAV'da (KVKK/DPO WEB-018; kendi testi privacy/privacy.test.ts).
+    expect(ADMIN_NAV).toEqual(expect.arrayContaining([...OPERATIONS_NAV, ...KVKK_NAV]));
   });
 
   it('bölümler genişletilebilir; öğelerin hepsi korumalı /admin altında', () => {

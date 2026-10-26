@@ -61,6 +61,20 @@ export const ADMIN_ACTIONS = {
   policyManage: ['platform_admin', 'finance_admin'],
   formLintRules: ['dpo', 'platform_admin'],
   auditList: ['dpo', 'platform_admin'],
+  // KVKK/DPO (03 §5.5, §5.22; WEB-018). k32: pad başvuru kuyruğunda yalnız ikinci onay bekleyenleri görür.
+  dsrList: ['dpo', 'platform_admin'],
+  dsrManage: ['dpo'],
+  dsrApprove: ['dpo', 'platform_admin'],
+  noticeManage: ['dpo'],
+  purposeManage: ['dpo'],
+  retentionList: ['dpo', 'platform_admin'],
+  retentionManage: ['dpo'],
+  destructionLogList: ['dpo', 'platform_admin'],
+  breachManage: ['dpo', 'platform_admin'],
+  subprocessorList: ['dpo', 'platform_admin'],
+  subprocessorManage: ['dpo'],
+  // 03 §5.12 Y1: yalnız talent denetçisi (platform yöneticisi asla); bayrak kapalıyken herkese 404.
+  talentAudit: ['talent_auditor'],
   integrations: ['platform_admin', 'finance_admin'],
   emailSuppressions: ['support', 'platform_admin'],
 } as const satisfies Record<string, readonly PlatformRole[]>;

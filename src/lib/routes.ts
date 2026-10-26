@@ -286,6 +286,13 @@ const adminOrgs = `${ADMIN_PATH}/kuruluslar`;
 const adminUniversities = `${ADMIN_PATH}/universiteler`;
 const adminModeration = `${ADMIN_PATH}/moderasyon`;
 const adminCatalog = `${ADMIN_PATH}/katalog`;
+// KVKK/DPO (WEB-018): başvuru, metin sürümü ve ihlal kimlikleri Go'nun UUID'leridir; kişi bilgisi yola girmez.
+const adminKvkk = `${ADMIN_PATH}/kvkk`;
+const adminDataRequests = `${adminKvkk}/basvurular`;
+const adminNotices = `${adminKvkk}/metinler`;
+const adminBreaches = `${adminKvkk}/ihlaller`;
+// Talent denetçisi (WEB-018): öznenin kimliği hiçbir yola ya da sorguya girmez (bileşen belleğinde).
+const adminTalent = `${ADMIN_PATH}/talent`;
 
 export const ADMIN_PATHS = {
   home: ADMIN_PATH,
@@ -308,6 +315,21 @@ export const ADMIN_PATHS = {
   offerings: `${adminCatalog}/teklifler`,
   commercePolicies: `${adminCatalog}/ticaret-politikalari`,
   formLintRules: `${adminCatalog}/form-kurallari`,
+  dataRequests: adminDataRequests,
+  dataRequest: (dsrId: string) => `${adminDataRequests}/${dsrId}`,
+  newDataRequest: `${adminDataRequests}/yeni`,
+  notices: adminNotices,
+  notice: (noticeVersionId: string) => `${adminNotices}/${noticeVersionId}`,
+  newNotice: `${adminNotices}/yeni`,
+  consentPurposes: `${adminKvkk}/riza-amaclari`,
+  retentionPolicies: `${adminKvkk}/saklama-sureleri`,
+  destructionLogs: `${adminKvkk}/imha-kayitlari`,
+  breaches: adminBreaches,
+  newBreach: `${adminBreaches}/yeni`,
+  subprocessors: `${adminKvkk}/alt-isleyenler`,
+  talentDistribution: `${adminTalent}/dagilim`,
+  talentConfig: `${adminTalent}/yapilandirma`,
+  talentSubject: `${adminTalent}/kisi-raporu`,
   audit: `${ADMIN_PATH}/denetim`,
   integrations: `${ADMIN_PATH}/entegrasyonlar`,
   emailSuppressions: `${ADMIN_PATH}/eposta-bastirma`,

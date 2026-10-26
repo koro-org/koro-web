@@ -1289,7 +1289,14 @@
       "text_mismatch": "İzin metni güncellendi. Sayfayı yenileyip tekrar dene.",
       "unknown_purpose": "Bu izin artık tanımlı değil.",
       "terms_not_current": "Kullanım koşulları güncellendi. Yeni metni okuyup yeniden onayla.",
-      "terms_acceptance_required": "Devam etmek için güncel kullanım koşullarını kabul etmelisin."
+      "terms_acceptance_required": "Devam etmek için güncel kullanım koşullarını kabul etmelisin.",
+      "notice_state": "Metin bu durumda bu işleme uygun değil.",
+      "notice_version_taken": "Bu sürüm numarası bu metin için zaten kullanılmış.",
+      "invalid_notice": "Metin geçersiz: rıza metni tek bir amaca bağlı olmalı, diğer türler amaç taşımaz.",
+      "empty_patch": "Değiştirilecek bir şey yok.",
+      "not_consent_based": "Bu amaç açık rızaya dayanmıyor.",
+      "no_notice": "Yayımlanmış metin yok.",
+      "scope_not_allowed": "Bu amaç kapsam almıyor."
     },
     "directory": {
       "claim_state": "Yalnız incelenmekte olan talep geri çekilebilir.",
@@ -1383,8 +1390,14 @@
       "export_expired": "Dışa aktarma dosyasının süresi doldu. Yeni bir başvuru yapabilirsin.",
       "export_not_ready": "Dışa aktarma dosyan henüz hazır değil.",
       "invalid_request": "Başvuru geçersiz.",
-      "invalid_state": "Başvuru bu aşamada geri çekilemez.",
-      "reauth_unavailable": "Kimlik doğrulama şu anda yapılamıyor. Biraz sonra tekrar dene."
+      "invalid_state": "Başvuru bu aşamada bu işleme uygun değil.",
+      "reauth_unavailable": "Kimlik doğrulama şu anda yapılamıyor. Biraz sonra tekrar dene.",
+      "approval_not_applicable": "Bu başvuru türü onay almaz.",
+      "duplicate_subprocessor": "Bu adla bir alt işleyen zaten var.",
+      "identity_not_verified": "Başvuranın kimliği doğrulanmadan başvuru tamamlanamaz.",
+      "own_request": "Kendi başvurunu işleyemezsin.",
+      "second_approval_required": "Profil raporu için ikinci onay gerekli.",
+      "unknown_user": "Bu kimlikte bir kullanıcı yok."
     },
     "messaging": {
       "invalid_state": "Bu talep artık yanıt beklemiyor.",
@@ -1497,6 +1510,14 @@
     "billing": {
       "invalid_state": "Fatura bu durumdayken bu işlem yapılamaz.",
       "invoice_no_taken": "Bu fatura numarası başka bir faturada kullanılmış."
+    },
+    "talent": {
+      "already_neutralized": "Bu kişinin zaten süren bir denetçi nötrlemesi var.",
+      "already_reversed": "Bu defter satırı zaten ters kayıtla düzeltilmiş.",
+      "neutralization_not_active": "Bu nötrleme artık sürmüyor.",
+      "not_reversible": "Ters kayıt yeniden ters çevrilemez.",
+      "objection_permanent": "İtiraz nötrlemesi kalıcıdır, kaldırılamaz.",
+      "opt_out_student_owned": "Öğrencinin kendi tercihi yalnız öğrencinin gizlilik ayarıyla kalkar."
     }
   },
   "appShell": {
@@ -3388,7 +3409,22 @@
       "formLintRules": "Form kuralları",
       "audit": "Denetim kaydı",
       "integrations": "Entegrasyonlar",
-      "emailSuppressions": "E-posta bastırma listesi"
+      "emailSuppressions": "E-posta bastırma listesi",
+      "dataRequests": "Veri sahibi başvuruları",
+      "dataRequest": "Başvuru",
+      "newDataRequest": "Başvuru kaydet",
+      "notices": "Metinler",
+      "notice": "Metin sürümü",
+      "newNotice": "Yeni metin taslağı",
+      "consentPurposes": "Rıza amaçları",
+      "retentionPolicies": "Saklama süreleri",
+      "destructionLogs": "İmha kayıtları",
+      "breaches": "Veri ihlalleri",
+      "newBreach": "İhlal kaydı aç",
+      "subprocessors": "Alt işleyenler",
+      "talentDistribution": "Bant dağılımı",
+      "talentConfig": "Talent yapılandırması",
+      "talentSubject": "Talent kişi raporu"
     },
     "nav": {
       "label": "Yönetim bölümleri",
@@ -3397,7 +3433,9 @@
         "organizations": "Organizasyonlar",
         "moderation": "Moderasyon",
         "catalog": "Katalog ve politikalar",
-        "system": "Sistem"
+        "system": "Sistem",
+        "privacy": "KVKK ve veri koruma",
+        "talent": "Talent denetimi"
       },
       "items": {
         "users": "Kullanıcılar",
@@ -3416,7 +3454,17 @@
         "formLintRules": "Kayıt formu kuralları",
         "audit": "Denetim kaydı",
         "integrations": "Entegrasyonlar",
-        "emailSuppressions": "E-posta bastırma listesi"
+        "emailSuppressions": "E-posta bastırma listesi",
+        "dataRequests": "Veri sahibi başvuruları",
+        "notices": "Aydınlatma ve rıza metinleri",
+        "consentPurposes": "Rıza amaçları",
+        "retentionPolicies": "Saklama süreleri",
+        "destructionLogs": "İmha kayıtları",
+        "breaches": "Veri ihlalleri",
+        "subprocessors": "Alt işleyenler",
+        "talentDistribution": "Bant dağılımı",
+        "talentConfig": "Talent yapılandırması",
+        "talentSubject": "Kişi raporu"
       },
       "descriptions": {
         "users": "Hesap arama, hesap özeti, askıya alma, oturum kapatma, MFA sıfırlama, gerekçeli kayıt erişimi.",
@@ -3435,7 +3483,17 @@
         "formLintRules": "Etkinlik kayıt formlarındaki KVKK denetim kuralları.",
         "audit": "Bütün işlemlerin denetim kaydı ve zincir doğrulaması.",
         "integrations": "Muhasebe, ödeme, İYS ve e-posta sağlayıcısı bağlantıları.",
-        "emailSuppressions": "Teslim edilemeyen ya da şikâyet edilen adreslerin listesi."
+        "emailSuppressions": "Teslim edilemeyen ya da şikâyet edilen adreslerin listesi.",
+        "dataRequests": "KVKK md. 11 başvuruları: 30 günlük yanıt süresi, kimlik doğrulama, yanıt, ret, dışa aktarma.",
+        "notices": "Aydınlatma, rıza ve kullanım koşulları metinlerinin sürümleri; taslak, yayın, emeklilik.",
+        "consentPurposes": "Açık rıza amaçlarını açma/kapatma ve açıklamaları.",
+        "retentionPolicies": "Saklama süreleri, imha yöntemleri ve hukuk onayı (onaysız politika yalnız sayar).",
+        "destructionLogs": "Gece imha koşularının ve hesap silmelerinin değiştirilemez kaydı.",
+        "breaches": "Kişisel veri ihlalleri: Kurul'a 72 saat, veri sorumlusuna 24 saat bildirim takibi.",
+        "subprocessors": "Kişisel veriyi işleyen hizmet sağlayıcılar, ülke ve aktarım dayanağı.",
+        "talentDistribution": "Kullanıcıların bantlara göre toplu dağılımı (10'dan küçük sayı gösterilmez).",
+        "talentConfig": "Sinyal kataloğu ve puanlama parametreleri; yeni yapılandırma sürümü.",
+        "talentSubject": "Bir kişinin talent defteri, bandı ve nötrlemeleri; ters kayıt ve nötrleme."
       }
     },
     "shell": {
@@ -4344,6 +4402,621 @@
       },
       "remove": "Listeden kaldır",
       "removeConfirm": "Bu adres yeniden e-posta alabilsin mi? İşlem aynı gerekçeyle denetim kaydına girer."
+    },
+    "privacy": {
+      "deadlines": {
+        "dsrClosed": "Kapandı",
+        "dsrLeft": "{days, plural, one {Yanıt için # gün kaldı} other {Yanıt için # gün kaldı}}",
+        "dsrOverdue": "{days, plural, =0 {Yanıt süresi bugün doldu} one {Yanıt süresi # gün geçti} other {Yanıt süresi # gün geçti}}",
+        "dueAt": "son tarih",
+        "deadline": "son tarih",
+        "authority": "Kurul bildirimi (72 saat)",
+        "authorityLeft": "{hours, plural, one {# saat kaldı} other {# saat kaldı}}",
+        "authorityOverdue": "{hours, plural, =0 {Süre doldu} one {Süre # saat geçti} other {Süre # saat geçti}}",
+        "authorityNotified": "Kurul'a bildirildi:",
+        "authorityClosedUnnotified": "Kurul'a bildirilmeden kapatıldı",
+        "controller": "Veri sorumlusuna bildirim (24 saat)",
+        "controllerPending": "Henüz bildirilmedi",
+        "controllerOverdue": "Bildirilmedi, süre geçti",
+        "controllerNotified": "Bildirildi:"
+      },
+      "dsr": {
+        "title": "Veri sahibi başvuruları",
+        "intro": "KVKK md. 11 kapsamındaki başvurular. Yasal yanıt süresi başvurunun alındığı andan itibaren 30 gündür; süreyi Go hesaplar, son tarihi en yakın başvuru önce gelir. Kişi bilgileri yalnız başvurunun sayfasında görünür.",
+        "newLink": "Posta, KEP, e-posta ya da elden gelen başvuruyu kaydet",
+        "secondApprovalOnly": "Platform yöneticisi yalnız ikinci onay bekleyen profil raporu başvurularını görür.",
+        "statusFilter": "Duruma göre",
+        "typeFilter": "Türe göre",
+        "all": "Tümü",
+        "queueTitle": "Kuyruk",
+        "empty": "Bu süzgeçte başvuru yok.",
+        "types": {
+          "access": "Verilere erişim",
+          "export": "Verilerin kopyası",
+          "rectification": "Düzeltme",
+          "erasure": "Silme (hesabın kapatılması)",
+          "restriction": "İşlemenin kısıtlanması",
+          "objection": "İtiraz",
+          "profiling_access": "Profil raporu (otomatik değerlendirme)",
+          "profiling_objection": "Otomatik değerlendirmeye itiraz",
+          "info": "Bilgi talebi"
+        },
+        "statuses": {
+          "received": "Alındı",
+          "identity_check": "Kimlik doğrulanıyor",
+          "in_progress": "İşlemde",
+          "awaiting_second_approval": "İkinci onay bekliyor",
+          "completed": "Tamamlandı",
+          "rejected": "Reddedildi",
+          "cancelled": "Başvuran geri çekti"
+        },
+        "channels": {
+          "in_app": "Uygulama içi",
+          "email": "E-posta",
+          "post": "Posta",
+          "kep": "KEP",
+          "in_person": "Elden"
+        },
+        "status": "Durum",
+        "deadline": "Süre",
+        "receivedAt": "Alındığı an",
+        "channel": "Kanal",
+        "applicant": {
+          "account": "Hesabı olan başvuran",
+          "noAccount": "Hesabı olmayan başvuran",
+          "accountLink": "Başvuranın hesap özeti"
+        },
+        "assignedTo": "Üstlenen",
+        "unassigned": "Üstlenen yok",
+        "detailTitle": "Başvuru bilgileri",
+        "type": "Tür",
+        "applicantLabel": "Başvuran",
+        "identityVerifiedAt": "Kimlik doğrulandı",
+        "identityNotVerified": "Henüz doğrulanmadı",
+        "firstApprover": "Birinci onay",
+        "secondApprover": "İkinci onay",
+        "notYet": "Henüz yok",
+        "completedAt": "Kapandığı an",
+        "details": "Başvuru metni",
+        "noDetails": "Başvuran açıklama yazmamış.",
+        "responseSummary": "Yanıt",
+        "rejectionReason": "Ret gerekçesi",
+        "back": "Başvurulara dön",
+        "create": {
+          "back": "Başvurulara dön",
+          "title": "Başvuru kaydet",
+          "intro": "Posta, KEP, e-posta ya da elden gelen başvuruyu kaydet. 30 günlük süre kaydedildiği andan işler; başvuranın kimliğini doğruladığında başvurunun sayfasında işaretle.",
+          "type": "Başvuru türü",
+          "channel": "Geldiği kanal",
+          "applicant": "Başvuran",
+          "applicants": {
+            "account": "Koro hesabı var",
+            "noAccount": "Koro hesabı yok"
+          },
+          "userId": "Başvuranın kullanıcı kimliği",
+          "userIdHint": "Hesap özetindeki kimlik (UUID). Kullanıcı aramasından bulabilirsin.",
+          "requesterName": "Başvuranın adı",
+          "requesterNameHint": "İsteğe bağlı.",
+          "requesterEmail": "Başvuranın e-posta adresi",
+          "details": "Başvuru metni",
+          "detailsHint": "Başvurunun içeriği. Yalnız işlem için gereken bilgiyi yaz.",
+          "choose": "Seç",
+          "submit": "Başvuruyu kaydet"
+        },
+        "actions": {
+          "title": "İşlemler",
+          "own": "Bu başvuru senin hesabına ait. Personel kendi başvurusunu işleyemez; başka bir DPO işlemeli.",
+          "blockers": {
+            "identity": "Tamamlamak için önce başvuranın kimliğinin doğrulandığı anı kaydet.",
+            "secondApproval": "Profil raporu iki kişinin onayıyla gönderilir: önce birinci, sonra başka bir kişinin ikinci onayı gerekir.",
+            "ownFirstApproval": "Birinci onayı sen verdin. İkinci onayı başka bir DPO ya da platform yöneticisi vermeli."
+          },
+          "download": "Dışa aktarma dosyasını indir",
+          "done": {
+            "updated": "Başvuru güncellendi.",
+            "approved": "Onay kaydedildi.",
+            "completed": "Başvuru tamamlandı. Başlattığı işlemler arka planda yürür; başvuran sonuçtan haberdar edilir.",
+            "rejected": "Başvuru reddedildi; başvurana gerekçesiyle bildirildi."
+          },
+          "update": {
+            "open": "Başvuruyu işle",
+            "status": "Çalışma durumu",
+            "statusHints": {
+              "identity_check": "Başvuranın kimliğini doğruluyorsun.",
+              "in_progress": "Başvuru üzerinde çalışılıyor."
+            },
+            "take": "Başvuruyu üstlen",
+            "takeHint": "Üstlenen olarak sen kaydedilirsin.",
+            "identityVerifiedAt": "Kimliğin doğrulandığı an",
+            "identityHint": "Türkiye saatiyle. Başvurudan en çok 30 gün önce olabilir, gelecekte olamaz.",
+            "identityVerifiedAtSetHint": "Kaydedilmiş. Yalnız düzeltmek için değiştir.",
+            "responseSummary": "Yanıt taslağı",
+            "responseSummaryHint": "Başvurana gidecek yanıtın taslağı; tamamlarken yeniden gözden geçirirsin.",
+            "submit": "Kaydet",
+            "cancel": "Vazgeç"
+          },
+          "approve": {
+            "first": {
+              "title": "Profil raporunun birinci onayı",
+              "body": "Rapor iki kişinin onayıyla başvurana gönderilir. Birinci onaydan sonra ikinci onay başka bir kişiden beklenir.",
+              "confirm": "Profil raporunun gönderilmesine birinci onayı veriyor musun?",
+              "submit": "Birinci onayı ver"
+            },
+            "second": {
+              "title": "Profil raporunun ikinci onayı",
+              "body": "Birinci onayı başka bir kişi verdi. İkinci onayla başvuru yeniden işleme alınır; rapor tamamlanınca gönderilir.",
+              "confirm": "Profil raporunun gönderilmesine ikinci onayı veriyor musun?",
+              "submit": "İkinci onayı ver"
+            }
+          },
+          "complete": {
+            "title": "Başvuruyu yanıtla ve tamamla",
+            "warnings": {
+              "erasure": "Bu bir silme başvurusu: tamamladığında başvuranın hesabı kapatılır, bütün oturumları hemen sonlandırılır ve kişisel verileri modül modül silinir (yasal saklama süresi süren mali kayıtlar anonimleştirilmeden kalır). Bu işlem geri alınamaz.",
+              "export": "Tamamladığında başvuranın verilerinin dışa aktarma dosyası hazırlanır ve başvurana bildirilir; dosya 7 gün sonra silinir. Başvuru yeniden açılamaz.",
+              "answer": "Tamamladığında yanıt başvurana gönderilir ve başvuru kapanır. Başvuru yeniden açılamaz.",
+              "noAccount": "Başvuranın Koro hesabı yok: silinecek ya da dışa aktarılacak hesap verisi bulunmaz, yalnız yanıt gönderilir. Başvuru yeniden açılamaz."
+            },
+            "ack": "Sonucunu okudum; başvuruyu tamamlamak istiyorum.",
+            "responseSummary": "Başvurana yanıt",
+            "responseSummaryHint": "Zorunlu. Başvurana gönderilir ve başvuru kaydında saklanır.",
+            "submit": "Yanıtla ve tamamla"
+          },
+          "reject": {
+            "title": "Başvuruyu reddet",
+            "warning": "Ret başvuruyu kapatır ve gerekçesiyle başvurana bildirilir (KVKK md. 13). Geri alınamaz.",
+            "ack": "Başvuruyu gerekçesiyle reddetmek istiyorum.",
+            "submit": "Başvuruyu reddet",
+            "reason": "Ret gerekçesi",
+            "reasonHint": "Başvurana gösterilir. Başka bir kişinin verisini yazma."
+          }
+        }
+      },
+      "notices": {
+        "title": "Aydınlatma, rıza ve kullanım koşulları metinleri",
+        "intro": "Yürürlükteki sürümler kitle ve dile göre listelenir; o kitle ya da dil için metin yoksa Go ortak metne ya da yedek dile düşer. Taslaklar ve eski sürümler listelenmez: yeni taslak kendi sayfasında açılır, eski sürüm kimliğiyle açılabilir.",
+        "newLink": "Yeni metin taslağı oluştur",
+        "audienceFilter": "Kitleye göre",
+        "localeFilter": "Dile göre",
+        "kindFilter": "Türe göre",
+        "allKinds": "Bütün türler",
+        "currentTitle": "Yürürlükteki sürümler",
+        "empty": "Bu seçimde yürürlükte metin yok.",
+        "versionShort": "sürüm {version}",
+        "fallbackAudience": "ortak metin ({audience})",
+        "fallbackLocale": "yedek dil ({locale})",
+        "notCollectable": "şu an rıza alınamıyor (amaç kapalı ya da İYS bağlantısı yok)",
+        "back": "Metinlere dön",
+        "bodyTitle": "Metin",
+        "kind": "Tür",
+        "purpose": "Rıza amacı",
+        "audience": "Kitle",
+        "locale": "Dil",
+        "version": "Sürüm",
+        "status": "Durum",
+        "publishedAt": "Yayımlandı",
+        "retiredAt": "Emekli edildi",
+        "digest": "Metin özeti (SHA-256)",
+        "kinds": {
+          "privacy_notice": "Aydınlatma metni",
+          "consent_text": "Açık rıza metni",
+          "terms_of_use": "Kullanım koşulları",
+          "cookie_notice": "Çerez aydınlatması"
+        },
+        "kindHints": {
+          "privacy_notice": "KVKK md. 10 aydınlatma yükümlülüğü.",
+          "consent_text": "Tek bir açık rıza amacının metni; rıza kanıtı bu sürüme bağlanır.",
+          "terms_of_use": "Yayımlanınca bütün kullanıcılar yeniden kabul etmek zorunda kalır.",
+          "cookie_notice": "Çerez ve benzeri teknolojiler hakkında aydınlatma."
+        },
+        "audiences": {
+          "all": "Herkes (ortak)",
+          "student": "Öğrenciler",
+          "company": "Şirketler",
+          "club": "Kulüpler",
+          "university": "Üniversiteler"
+        },
+        "locales": {
+          "tr-TR": "Türkçe",
+          "en-US": "İngilizce"
+        },
+        "statuses": {
+          "draft": "Taslak",
+          "published": "Yayımda",
+          "retired": "Emekli"
+        },
+        "createTitle": "Yeni metin taslağı",
+        "createIntro": "Taslak yayımlanana kadar kimseye gösterilmez. Kaydedince taslağın sayfasına geçersin; yayın orada ayrı bir adımdır.",
+        "inactivePurpose": "{code} (kapalı)",
+        "titleField": "Başlık",
+        "body": "Metin",
+        "bodyHint": "Gösterildiği gibi saklanır (Markdown). Paragrafları boş satırla ayır.",
+        "choosePurpose": "Amaç seç",
+        "purposeHint": "Yalnız açık rızaya dayanan amaçlar.",
+        "audienceHint": "\"Herkes\" metni, kitleye özel metni olmayan herkese gösterilir.",
+        "versionHint": "YYYY.AA.GG biçiminde, aynı gün ikinci sürüm için -2 ekle (ör. 2026.10.26-2).",
+        "createSubmit": "Taslağı kaydet",
+        "transition": {
+          "title": "Yayın",
+          "none": "Emekli sürüm değiştirilemez; yalnız kanıt olarak okunur.",
+          "done": {
+            "publish": "Sürüm yayımlandı; aynı kitle ve dildeki önceki sürüm emekli edildi.",
+            "retire": "Sürüm emekli edildi."
+          },
+          "publishWarnings": {
+            "terms": "Bu bir KULLANIM KOŞULLARI sürümü. Yayımladığında aynı kitle ve dildeki önceki sürüm emekli olur, bütün kullanıcılar yeni sürümü kabul etmek zorunda kalır: kabul edene kadar yazma işlemleri en geç bir dakika içinde kapanır, uygulamada kabul ekranına düşerler ve herkese uygulama içi bildirim ile e-posta gider. Yayımlanan metin bir daha değiştirilemez; geri alınamaz.",
+            "consent": "Yayımladığında bu amacın önceki rıza metni emekli olur ve bundan sonraki rızalar bu sürüme bağlanır; önceki rızalar eski metinle kanıtlanmaya devam eder. Yayımlanan metin bir daha değiştirilemez; geri alınamaz.",
+            "notice": "Yayımladığında aynı kitle ve dildeki önceki sürüm emekli olur ve bu metin gösterilmeye başlar. Yayımlanan metin bir daha değiştirilemez; geri alınamaz."
+          },
+          "retireWarning": "Emekli edilen sürüm yeniden yayımlanamaz. Yerine yayımlı bir sürüm yoksa bu kitle ve dil için metin gösterilmez (kayıt ve rıza ekranları metinsiz kalabilir). Geri alınamaz.",
+          "publish": {
+            "title": "Taslağı yayımla",
+            "ack": "Yayının sonucunu okudum; bu sürümü yayımlamak istiyorum.",
+            "submit": "Yayımla"
+          },
+          "retire": {
+            "title": "Sürümü emekli et",
+            "ack": "Bu sürümü emekli etmek istiyorum.",
+            "submit": "Emekli et"
+          }
+        },
+        "open": {
+          "title": "Sürüm kimliğiyle aç",
+          "intro": "Taslak ya da eski sürüm listelenmiyor; kimliği biliyorsan buradan açabilirsin.",
+          "id": "Metin sürümünün kimliği",
+          "submit": "Aç"
+        }
+      },
+      "purposes": {
+        "title": "Rıza amaçları",
+        "intro": "Rıza amaçlarının kodu, hukuki dayanağı ve İYS gereği sabittir. Amacı kapatabilir ya da açıklamasını düzenleyebilirsin; kapalı amaç kimse için yürürlükte sayılmaz ve yeni rıza alınmaz (kayıtlar silinmez).",
+        "empty": "Tanımlı amaç yok.",
+        "active": "Açık",
+        "inactive": "Kapalı",
+        "legalBasis": "Hukuki dayanak",
+        "legalBases": {
+          "explicit_consent": "Açık rıza",
+          "contract": "Sözleşmenin ifası",
+          "legal_obligation": "Hukuki yükümlülük",
+          "legitimate_interest": "Meşru menfaat"
+        },
+        "iys": "İYS",
+        "iysRequired": "İYS kaydı gerekli ({channel})",
+        "iysChannels": {
+          "email": "e-posta",
+          "sms": "SMS",
+          "call": "arama"
+        },
+        "iysNotRequired": "Gerekmiyor",
+        "scope": "Kapsam",
+        "scopes": {
+          "none": "Hesap için bir kez",
+          "registration": "Her etkinlik kaydında ayrı"
+        },
+        "createdAt": "Tanımlandı",
+        "edit": "Düzenle",
+        "updated": "{code} amacı güncellendi.",
+        "isActive": "Amaç açık",
+        "activeHint": "Kapatırsan bu amaçla verilmiş rızalar kimse için yürürlükte sayılmaz ve yeni rıza alınmaz. Yeniden açabilirsin.",
+        "description": "Açıklama",
+        "descriptionHint": "Yönetim açıklaması (en çok 1000 karakter).",
+        "save": "Kaydet",
+        "cancel": "Vazgeç"
+      },
+      "retention": {
+        "title": "Saklama süreleri",
+        "intro": "Her politika için saklama süresi, çapası, imha yöntemi ve hukuk onayı. Hukuk onayı olmayan politika gece koşusunda yalnız deneme yapar: süresi dolan kayıtları sayar, silmez. Onaylı ve etkin politika kayıtları geri alınamaz biçimde işler.",
+        "summary": "Gerçekten işleyen: {live} · Yalnız deneme (hukuk onayı bekliyor): {dryRun} · Kapalı: {disabled} · Süpürücüsü olmayan: {noSweeper}",
+        "empty": "Politika yok.",
+        "updated": "{code} politikası güncellendi.",
+        "periods": {
+          "zero": "Hemen (0)",
+          "years": "{count, plural, one {# yıl} other {# yıl}}",
+          "months": "{count, plural, one {# ay} other {# ay}}",
+          "days": "{count, plural, one {# gün} other {# gün}}",
+          "hours": "{count, plural, one {# saat} other {# saat}}"
+        },
+        "states": {
+          "disabled": "Kapalı",
+          "noSweeper": "Süpürücü yok (iş akışı yürütür)",
+          "dryRun": "Yalnız deneme: hukuk onayı yok",
+          "live": "Hukuk onaylı: imha ediyor"
+        },
+        "target": "Hedef",
+        "period": "Saklama süresi",
+        "anchor": "çapa",
+        "method": "İmha yöntemi",
+        "methods": {
+          "hard_delete": "Kalıcı silme",
+          "anonymize": "Anonimleştirme",
+          "null_columns": "Sütunları boşaltma",
+          "file_delete": "Dosya silme"
+        },
+        "legalBasis": "Dayanak",
+        "legalApproval": "Hukuk onayı",
+        "approved": "Onaylı (referans: {ref})",
+        "notApproved": "Onay yok: yalnız deneme (sayar, silmez)",
+        "sweeper": "Gece süpürücüsü",
+        "sweeperRegistered": "Kayıtlı",
+        "sweeperMissing": "Kayıtlı değil",
+        "updatedAt": "Son değişiklik",
+        "logsLink": "Bu politikanın imha kayıtları",
+        "edit": "Düzenle",
+        "editWarning": "Hukuk onaylı ve etkin bir politika, süresi dolan kayıtları gece koşusunda geri alınamaz biçimde siler, anonimleştirir ya da boşaltır. Süreyi ya da yöntemi değiştirirsen onay düşer; aynı kayıtta referansıyla yeniden onaylamadıkça politika yalnız deneme yapar. Onayı yalnız hukukçu ya da mali müşavir onayı alındıysa ver.",
+        "editAck": "İmha sonuçlarını okudum; politikayı değiştirmek istiyorum.",
+        "periodHint": "ISO 8601 süre: P3Y (3 yıl), P12M (12 ay), P30D (30 gün), PT24H (24 saat), P0D (hemen).",
+        "enabled": "Politika etkin",
+        "enabledHint": "Kapalı politika hiç koşmaz.",
+        "legalApproved": "Hukuk onaylı",
+        "legalApprovedHint": "İşaretliyken bu kayıtla birlikte süre ve yöntem onaylanır; onay referansı zorunludur.",
+        "approvedRef": "Onay referansı",
+        "approvedRefHint": "Onay belgesinin ya da toplantının referansı.",
+        "save": "Kaydet",
+        "cancel": "Vazgeç"
+      },
+      "destruction": {
+        "title": "İmha kayıtları",
+        "intro": "Saklama politikalarının gece koşuları ve hesap silmeleri; kayıt değiştirilemez. Ayrıntıda yalnız sayılar ve hatalar bulunur, kişi verisi yoktur.",
+        "filterLabel": "İmha kaydı süzgeci",
+        "policy": "Politika",
+        "allPolicies": "Bütün politikalar",
+        "from": "Başlangıç günü",
+        "to": "Bitiş günü",
+        "filterSubmit": "Süz",
+        "listTitle": "Kayıtlar",
+        "empty": "Bu süzgeçte kayıt yok.",
+        "result": "Sonuç",
+        "dryRun": "{count, plural, one {Deneme: # kayıt uygun bulundu, silinmedi} other {Deneme: # kayıt uygun bulundu, silinmedi}}",
+        "destroyed": "{count, plural, one {# kayıt imha edildi} other {# kayıt imha edildi}}",
+        "target": "Hedef",
+        "cutoff": "Bu andan eski kayıtlar",
+        "run": "Koşu",
+        "details": "Ayrıntı"
+      },
+      "breaches": {
+        "title": "Kişisel veri ihlalleri",
+        "intro": "İhlal kayıtları ve bildirim süreleri: Kurul'a 72 saat, veri sorumlusuna 24 saat (tespit anından). Süreleri Go hesaplar ve DPO ile platform yöneticilerini uyarır. Başlıkta ve açıklamada kişi adı yazılmaz.",
+        "newLink": "Yeni ihlal kaydı aç",
+        "statusFilter": "Duruma göre",
+        "all": "Tümü",
+        "statuses": {
+          "open": "Açık",
+          "contained": "Kontrol altında",
+          "notified": "Kurul'a bildirildi",
+          "closed": "Kapandı"
+        },
+        "empty": "Bu süzgeçte ihlal kaydı yok.",
+        "updated": "İhlal kaydı güncellendi.",
+        "closed": "İhlal kaydı kapatıldı.",
+        "detectedAt": "Tespit anı",
+        "categories": "Veri kategorileri",
+        "noCategories": "Belirtilmedi",
+        "affectedEstimate": "Etkilenen kişi tahmini",
+        "unknown": "Bilinmiyor",
+        "owner": "Sorumlu",
+        "closedAt": "Kapandığı an",
+        "edit": "Kaydı güncelle",
+        "back": "İhlal kayıtlarına dön",
+        "createTitle": "İhlal kaydı aç",
+        "createIntro": "Kayıt açılınca DPO ve platform yöneticileri hemen, sonra 48, 24 ve 6 saat kala yeniden uyarılır. 72 saatlik Kurul süresi tespit anından işler.",
+        "titleField": "Başlık",
+        "description": "Açıklama",
+        "noNamesHint": "Kişi adı yazma; olayı ve etkisini anlat.",
+        "detectedAtHint": "Türkiye saatiyle. Süreler bu andan işler.",
+        "categoriesHint": "Virgülle ayır, küçük harf ve alt çizgiyle: identity, contact, health …",
+        "affectedEstimateHint": "İsteğe bağlı, tamsayı.",
+        "ownerHint": "İhlali yürüten personelin kullanıcı kimliği (UUID). Varsayılan sensin.",
+        "createSubmit": "Kaydı aç",
+        "status": "Durum",
+        "statusHint": "Durum yalnız ileri gider. \"Kurul'a bildirildi\" için Kurul bildirim anı gerekir; kapatma ayrı bir adımdır.",
+        "controllerNotifiedAt": "Veri sorumlusuna bildirildiği an",
+        "authorityNotifiedAt": "Kurul'a bildirildiği an",
+        "notifiedOnceHint": "Türkiye saatiyle; bir kez yazılır, sonra değiştirilemez.",
+        "detectedAtEarlierHint": "Yalnız daha erkene alınabilir (süre uzatılamaz).",
+        "save": "Kaydet",
+        "cancel": "Vazgeç",
+        "close": {
+          "title": "Kaydı kapat",
+          "warning": "Kapatılan ihlal kaydı bir daha değiştirilemez (bildirim zamanları dahil). Kurul bildirimi gerekiyorsa önce bildirim anını kaydet.",
+          "ack": "Kaydı kapatmak istiyorum.",
+          "confirm": "İhlal kaydı kapatılsın mı?",
+          "submit": "Kaydı kapat"
+        }
+      },
+      "subprocessors": {
+        "title": "Alt işleyenler",
+        "intro": "Kişisel veriyi Koro adına işleyen hizmet sağlayıcılar. Kayıt silinmez, emekliye ayrılır. Yurt dışındaki bir işleyen \"yurt içi\" aktarım olamaz (KVKK md. 9).",
+        "activeFilter": "Duruma göre",
+        "all": "Tümü",
+        "activeValues": {
+          "etkin": "Etkin",
+          "emekli": "Emekli"
+        },
+        "empty": "Bu süzgeçte alt işleyen yok.",
+        "updated": "{name} güncellendi.",
+        "active": "Etkin",
+        "retired": "Emekli",
+        "name": "Ad",
+        "service": "Hizmet",
+        "serviceHint": "Koro için ne yaptığı.",
+        "categories": "Veri kategorileri",
+        "categoriesHint": "En az bir kategori; virgülle ayır (identity, contact …).",
+        "location": "Konum",
+        "region": "Barındırma bölgesi",
+        "regionHint": "Ör. eu-central-1.",
+        "countryCode": "Ülke kodu",
+        "countryCodeHint": "İki harf (ISO 3166-1), ör. TR, DE.",
+        "mechanism": "Aktarım dayanağı",
+        "mechanismHint": "Yurt dışı aktarımda KVKK md. 9 dayanağı.",
+        "mechanisms": {
+          "domestic": "Yurt içi",
+          "standard_contract": "Standart sözleşme",
+          "adequacy": "Yeterlilik kararı",
+          "explicit_consent": "Açık rıza",
+          "undecided": "Karar verilmedi"
+        },
+        "contractSignedAt": "Sözleşme tarihi",
+        "authorityNotifiedAt": "Kurul'a bildirim tarihi",
+        "authorityNotifiedAtHint": "Standart sözleşmenin Kurul'a bildirildiği gün.",
+        "none": "Yok",
+        "notes": "Notlar",
+        "edit": "Düzenle",
+        "isActive": "Etkin",
+        "activeHint": "İşaret kaldırılırsa alt işleyen emekliye ayrılır (kayıt silinmez).",
+        "save": "Kaydet",
+        "cancel": "Vazgeç",
+        "createTitle": "Alt işleyen ekle",
+        "created": "Alt işleyen eklendi.",
+        "createSubmit": "Ekle"
+      }
+    },
+    "talent": {
+      "intro": "Bu bölüm yalnız talent denetçisine açıktır. Her okuma ve yazma bir erişim gerekçesi ister ve denetim kaydına yazılır; yanıtlarda ad ya da e-posta bulunmaz. Sonuçlar yalnız bu sayfanın belleğinde tutulur.",
+      "closedTitle": "Talent denetçi uçları kapalı",
+      "closedBody": "Platform yapılandırmasında talent denetçi uçları (talent.auditor_api_enabled) kapalı; bu yüzden hiçbir talent verisi okunamaz ve değiştirilemez. Açılması bir işletim kararıdır.",
+      "access": {
+        "reason": "Erişim gerekçesi",
+        "reasonHint": "Zorunlu, 10–500 karakter. Denetim kaydına bu gerekçeyle yazılır. Türkçe harfler ASCII karşılığıyla gönderilir (ş→s, ğ→g, ı→i).",
+        "userId": "Öznenin kullanıcı kimliği",
+        "userIdHint": "UUID. Adres çubuğuna ya da geçmişe yazılmaz.",
+        "university": "Üniversite",
+        "universityHint": "İsteğe bağlı: yalnız bu üniversitenin kohortları.",
+        "allUniversities": "Bütün kohortlar",
+        "closed": "Talent denetçi uçları kapalı (Go 404). Okuma yapılamadı."
+      },
+      "write": {
+        "cancel": "Vazgeç"
+      },
+      "report": {
+        "pageTitle": "Talent kişi raporu",
+        "title": "Kişi raporu",
+        "intro": "Bir kişinin talent defteri, son gece puanlaması ve nötrlemeleri.",
+        "submit": "Raporu oku",
+        "done": {
+          "neutralized": "Nötrleme eklendi; bant nötrleme sürdükçe 0'dır.",
+          "lifted": "Nötrleme kaldırıldı.",
+          "reversed": "Ters kayıt eklendi; asıl satır değişmedi."
+        },
+        "subject": "Özne",
+        "band": "Bant",
+        "score": "Ham puan (cp)",
+        "percentile": "Kohort yüzdeliği (baz puan)",
+        "cohort": "Kohort",
+        "signalCount": "Sinyal sayısı",
+        "computedAt": "Son puanlama",
+        "configVersion": "Yapılandırma sürümü",
+        "collection": "Veri toplama",
+        "collectionOn": "Açık",
+        "collectionOff": "Kapalı",
+        "rankingChoice": "Öğrencinin sıralama tercihi",
+        "rankingChoices": {
+          "default": "Varsayılan",
+          "enabled": "Açık",
+          "disabled": "Kapalı"
+        },
+        "generatedAt": "Rapor anı",
+        "noRun": "Henüz puanlanmadı",
+        "categoriesTitle": "Kategori toplamları",
+        "categoryLine": "{category}: {points} cp ({signals} sinyal)",
+        "topTitle": "En büyük katkılar",
+        "neutralizationsTitle": "Nötrlemeler",
+        "reasons": {
+          "opt_out": "Öğrencinin kendi tercihi",
+          "objection": "İtiraz (kalıcı)",
+          "admin": "Denetçi"
+        },
+        "active": "sürüyor",
+        "lifted": "kaldırıldı",
+        "fromDsr": "veri sahibi başvurusundan",
+        "neutralize": {
+          "open": "Denetçi nötrlemesi ekle",
+          "note": "Not",
+          "noteHint": "Zorunlu (1–500 karakter); nötrlemeyle saklanır.",
+          "submit": "Nötrle"
+        },
+        "lift": {
+          "open": "Nötrlemeyi kaldır",
+          "note": "Not",
+          "noteHint": "İsteğe bağlı; denetim kaydına yazılır.",
+          "submit": "Nötrlemeyi kaldır"
+        },
+        "ledgerTitle": "Defter",
+        "points": "{points} cp",
+        "capped": "tavana takıldı ({reason})",
+        "reversalRow": "ters kayıt",
+        "reverse": {
+          "open": "Ters kayıtla düzelt",
+          "reason": "Neden yanlış",
+          "reasonHint": "Zorunlu (1–500 karakter); denetim kaydına yazılır.",
+          "submit": "Ters kaydı ekle"
+        },
+        "none": "Yok."
+      },
+      "distribution": {
+        "pageTitle": "Talent bant dağılımı",
+        "title": "Bant dağılımı",
+        "intro": "Kullanıcıların bant 0–3'e göre sayısı; nötrlenmiş kullanıcılar sayılmaz, 10'dan küçük sayı gösterilmez.",
+        "submit": "Dağılımı oku",
+        "captionAll": "Bütün kohortlar",
+        "captionUniversity": "Seçilen üniversitenin kohortları",
+        "band": "Bant",
+        "count": "Kullanıcı",
+        "belowThreshold": "10'dan az"
+      },
+      "config": {
+        "pageTitle": "Talent yapılandırması",
+        "title": "Yapılandırma",
+        "intro": "Yürürlükteki yapılandırma sürümü ve sinyal kataloğu.",
+        "submit": "Yapılandırmayı oku",
+        "activeTitle": "Yürürlükteki sürüm",
+        "version": "Sürüm",
+        "effectiveFrom": "Yürürlük",
+        "notes": "Not",
+        "params": "Parametreler",
+        "paramsLine": "shrink k {shrink} · en küçük kohort {cohort} · pencere {lookback} gün",
+        "bands": "Bantlar",
+        "bandLine": "Bant {band}: yüzdelik ≥ {pct} bp, çarpan {mult} bp",
+        "noVersion": "Henüz yapılandırma sürümü yok.",
+        "signalsTitle": "Sinyal kataloğu",
+        "enabled": "açık",
+        "disabled": "kapalı",
+        "signalLine": "taban {base} cp · günlük tavan {daily} · haftalık tavan {weekly} · yarı ömür {halfLife} gün",
+        "excludedSensitive": "hassas kaynaktan sinyal üretmez",
+        "newVersion": {
+          "open": "Yeni yapılandırma sürümü",
+          "warning": "Yeni sürüm hemen yürürlüğe girer: bundan sonra yazılan her defter satırı bu sürümle dondurulur ve sonraki gece puanlaması bununla yapılır. Geri alınamaz; ancak yeni bir sürümle değiştirilebilir.",
+          "ack": "Sonucunu okudum; yeni sürüm oluşturmak istiyorum.",
+          "done": "Yeni yapılandırma sürümü yürürlüğe girdi.",
+          "paramsLegend": "Puanlama parametreleri",
+          "shrinkK": "Shrink k",
+          "shrinkKHint": "0–1000; ağırlık n / (n + k).",
+          "cohortMin": "En küçük kohort",
+          "cohortMinHint": "En az 10.",
+          "lookbackDays": "Pencere (gün)",
+          "lookbackDaysHint": "1–730.",
+          "minAccountAge": "Beğeni için en az hesap yaşı (gün)",
+          "minEventConfirmed": "Etkinlik için en az onaylı kayıt",
+          "minEventCheckins": "Etkinlik için en az farklı check-in",
+          "offHint": "Boş ya da 0: kapalı.",
+          "capsLegend": "Kategori tavanları (cp)",
+          "cap": "{category} tavanı",
+          "bandsLegend": "Bantlar",
+          "bandsHint": "Doldurulan satırlar sırayla bant 1, 2, 3 olur; yüzdelik (1–10000 bp) ve çarpan (10001–11500 bp) banda göre artmalı.",
+          "bandMinPct": "Bant {band} en küçük yüzdelik (bp)",
+          "bandMult": "Bant {band} çarpan (bp)",
+          "signalsLegend": "Sinyal tanımları",
+          "signalsHint": "Yalnız değiştirdiğin sinyaller gönderilir (bütün olarak); diğerleri kalır. Boş tavan ya da yarı ömür = yok.",
+          "signalBase": "{code} taban puan (cp)",
+          "signalDaily": "{code} günlük tavan (cp)",
+          "signalWeekly": "{code} haftalık tavan (cp)",
+          "signalHalfLife": "{code} yarı ömür (gün)",
+          "signalEnabled": "{code} açık",
+          "notes": "Neden değişiyor",
+          "notesHint": "İsteğe bağlı, en çok 500 karakter.",
+          "submit": "Sürümü yürürlüğe koy",
+          "cancel": "Vazgeç"
+        }
+      }
     }
   }
 }

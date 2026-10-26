@@ -1,6 +1,7 @@
 import { ADMIN_PATHS } from '@/lib/routes';
 import type messages from '@/messages/tr.json';
 
+import { KVKK_NAV } from './privacy/nav';
 import { ADMIN_ACTIONS, hasAnyRole, type PlatformRole } from './roles';
 
 /**
@@ -89,7 +90,7 @@ export const OPERATIONS_NAV: readonly AdminNavGroup[] = [
 ];
 
 /** Bütün bölümler, gezinme sırasıyla. WEB-017: `...FINANCE_NAV`; WEB-018: `...KVKK_NAV`. */
-export const ADMIN_NAV: readonly AdminNavGroup[] = [...OPERATIONS_NAV];
+export const ADMIN_NAV: readonly AdminNavGroup[] = [...OPERATIONS_NAV, ...KVKK_NAV];
 
 /** Oturumdaki kullanıcının platform rollerine göre görünen bölümler (ipucu; rolü yoksa boş). */
 export function adminNavGroups(

@@ -1289,7 +1289,14 @@
       "text_mismatch": "The permission text has changed. Reload the page and try again.",
       "unknown_purpose": "This consent no longer exists.",
       "terms_not_current": "The terms of use have been updated. Read the new text and accept it again.",
-      "terms_acceptance_required": "Accept the current terms of use to continue."
+      "terms_acceptance_required": "Accept the current terms of use to continue.",
+      "notice_state": "The notice does not allow this in its current state.",
+      "notice_version_taken": "This version number is already used for this notice.",
+      "invalid_notice": "The notice is invalid: a consent text belongs to exactly one purpose, other kinds carry none.",
+      "empty_patch": "Nothing to change.",
+      "not_consent_based": "This purpose does not rest on explicit consent.",
+      "no_notice": "No published notice.",
+      "scope_not_allowed": "This purpose takes no scope."
     },
     "directory": {
       "claim_state": "Only a claim under review can be withdrawn.",
@@ -1383,8 +1390,14 @@
       "export_expired": "The export file has expired. You can make a new request.",
       "export_not_ready": "Your export file is not ready yet.",
       "invalid_request": "The request is invalid.",
-      "invalid_state": "The request cannot be withdrawn at this stage.",
-      "reauth_unavailable": "Re-authentication is not available right now. Try again a little later."
+      "invalid_state": "The request does not allow this at its current stage.",
+      "reauth_unavailable": "Re-authentication is not available right now. Try again a little later.",
+      "approval_not_applicable": "This request type takes no approval.",
+      "duplicate_subprocessor": "A sub-processor with this name already exists.",
+      "identity_not_verified": "The request cannot be completed before the applicant's identity is verified.",
+      "own_request": "You cannot handle your own request.",
+      "second_approval_required": "The profiling report needs a second approval.",
+      "unknown_user": "There is no user with this ID."
     },
     "messaging": {
       "invalid_state": "This request is no longer awaiting an answer.",
@@ -1497,6 +1510,14 @@
     "billing": {
       "invalid_state": "This can’t be done in the invoice’s current state.",
       "invoice_no_taken": "This invoice number is already used on another invoice."
+    },
+    "talent": {
+      "already_neutralized": "This person already has an active auditor neutralisation.",
+      "already_reversed": "This ledger row has already been reversed.",
+      "neutralization_not_active": "This neutralisation is no longer active.",
+      "not_reversible": "A reversal cannot be reversed.",
+      "objection_permanent": "An objection neutralisation is permanent and cannot be lifted.",
+      "opt_out_student_owned": "A student's own choice is lifted only by the student's privacy setting."
     }
   },
   "appShell": {
@@ -3388,7 +3409,22 @@
       "formLintRules": "Form rules",
       "audit": "Audit log",
       "integrations": "Integrations",
-      "emailSuppressions": "E-mail suppression list"
+      "emailSuppressions": "E-mail suppression list",
+      "dataRequests": "Data subject requests",
+      "dataRequest": "Request",
+      "newDataRequest": "Record a request",
+      "notices": "Notices",
+      "notice": "Notice version",
+      "newNotice": "New notice draft",
+      "consentPurposes": "Consent purposes",
+      "retentionPolicies": "Retention periods",
+      "destructionLogs": "Destruction records",
+      "breaches": "Data breaches",
+      "newBreach": "Record a breach",
+      "subprocessors": "Sub-processors",
+      "talentDistribution": "Band distribution",
+      "talentConfig": "Talent configuration",
+      "talentSubject": "Talent subject report"
     },
     "nav": {
       "label": "Administration sections",
@@ -3397,7 +3433,9 @@
         "organizations": "Organisations",
         "moderation": "Moderation",
         "catalog": "Catalogue and policies",
-        "system": "System"
+        "system": "System",
+        "privacy": "Data protection (KVKK)",
+        "talent": "Talent audit"
       },
       "items": {
         "users": "Users",
@@ -3416,7 +3454,17 @@
         "formLintRules": "Registration form rules",
         "audit": "Audit log",
         "integrations": "Integrations",
-        "emailSuppressions": "E-mail suppression list"
+        "emailSuppressions": "E-mail suppression list",
+        "dataRequests": "Data subject requests",
+        "notices": "Notices and consent texts",
+        "consentPurposes": "Consent purposes",
+        "retentionPolicies": "Retention periods",
+        "destructionLogs": "Destruction records",
+        "breaches": "Data breaches",
+        "subprocessors": "Sub-processors",
+        "talentDistribution": "Band distribution",
+        "talentConfig": "Talent configuration",
+        "talentSubject": "Subject report"
       },
       "descriptions": {
         "users": "Account search, account summary, suspension, closing sessions, MFA reset, justified access to records.",
@@ -3435,7 +3483,17 @@
         "formLintRules": "Data protection checks on event registration forms.",
         "audit": "The audit log of every operation and its chain verification.",
         "integrations": "Accounting, payment, IYS and e-mail provider connections.",
-        "emailSuppressions": "Addresses that bounced or complained."
+        "emailSuppressions": "Addresses that bounced or complained.",
+        "dataRequests": "KVKK art. 11 requests: 30-day answer period, identity check, answer, rejection, export.",
+        "notices": "Versions of privacy notices, consent texts and terms of use; draft, publish, retire.",
+        "consentPurposes": "Switch explicit-consent purposes on or off and edit their descriptions.",
+        "retentionPolicies": "Retention periods, destruction methods and legal approval (unapproved policies only count).",
+        "destructionLogs": "The immutable record of nightly destruction runs and account erasures.",
+        "breaches": "Personal data breaches: 72-hour Board and 24-hour controller notification tracking.",
+        "subprocessors": "Service providers processing personal data, their country and transfer basis.",
+        "talentDistribution": "Aggregate distribution of users by band (counts below 10 are hidden).",
+        "talentConfig": "Signal catalogue and scoring parameters; new configuration version.",
+        "talentSubject": "A person's talent ledger, band and neutralisations; reversal and neutralisation."
       }
     },
     "shell": {
@@ -4344,6 +4402,621 @@
       },
       "remove": "Remove from the list",
       "removeConfirm": "Let this address receive e-mail again? The removal is audited with the same reason."
+    },
+    "privacy": {
+      "deadlines": {
+        "dsrClosed": "Closed",
+        "dsrLeft": "{days, plural, one {# day left to answer} other {# days left to answer}}",
+        "dsrOverdue": "{days, plural, =0 {Answer period ended today} one {Answer period passed # day ago} other {Answer period passed # days ago}}",
+        "dueAt": "due",
+        "deadline": "deadline",
+        "authority": "Board notification (72 hours)",
+        "authorityLeft": "{hours, plural, one {# hour left} other {# hours left}}",
+        "authorityOverdue": "{hours, plural, =0 {Deadline reached} one {Overdue by # hour} other {Overdue by # hours}}",
+        "authorityNotified": "Board notified:",
+        "authorityClosedUnnotified": "Closed without Board notification",
+        "controller": "Data controller notice (24 hours)",
+        "controllerPending": "Not notified yet",
+        "controllerOverdue": "Not notified, deadline passed",
+        "controllerNotified": "Notified:"
+      },
+      "dsr": {
+        "title": "Data subject requests",
+        "intro": "Requests under KVKK art. 11. The legal answer period is 30 days from receipt; Go computes it and the soonest deadline comes first. Personal details are shown only on the request's page.",
+        "newLink": "Record a postal, KEP, e-mail or in-person request",
+        "secondApprovalOnly": "Platform admins see only profiling report requests awaiting the second approval.",
+        "statusFilter": "By status",
+        "typeFilter": "By type",
+        "all": "All",
+        "queueTitle": "Queue",
+        "empty": "No requests match this filter.",
+        "types": {
+          "access": "Access to data",
+          "export": "Copy of data",
+          "rectification": "Rectification",
+          "erasure": "Erasure (account closure)",
+          "restriction": "Restriction of processing",
+          "objection": "Objection",
+          "profiling_access": "Profiling report (automated assessment)",
+          "profiling_objection": "Objection to automated assessment",
+          "info": "Information request"
+        },
+        "statuses": {
+          "received": "Received",
+          "identity_check": "Identity check",
+          "in_progress": "In progress",
+          "awaiting_second_approval": "Awaiting second approval",
+          "completed": "Completed",
+          "rejected": "Rejected",
+          "cancelled": "Withdrawn by applicant"
+        },
+        "channels": {
+          "in_app": "In app",
+          "email": "E-mail",
+          "post": "Post",
+          "kep": "KEP",
+          "in_person": "In person"
+        },
+        "status": "Status",
+        "deadline": "Deadline",
+        "receivedAt": "Received",
+        "channel": "Channel",
+        "applicant": {
+          "account": "Applicant with an account",
+          "noAccount": "Applicant without an account",
+          "accountLink": "Applicant's account summary"
+        },
+        "assignedTo": "Assigned to",
+        "unassigned": "Unassigned",
+        "detailTitle": "Request details",
+        "type": "Type",
+        "applicantLabel": "Applicant",
+        "identityVerifiedAt": "Identity verified",
+        "identityNotVerified": "Not verified yet",
+        "firstApprover": "First approval",
+        "secondApprover": "Second approval",
+        "notYet": "Not yet",
+        "completedAt": "Closed",
+        "details": "Request text",
+        "noDetails": "The applicant wrote no details.",
+        "responseSummary": "Answer",
+        "rejectionReason": "Reason for rejection",
+        "back": "Back to requests",
+        "create": {
+          "back": "Back to requests",
+          "title": "Record a request",
+          "intro": "Record a request received by post, KEP, e-mail or in person. The 30-day period runs from now; mark the identity check on the request's page once done.",
+          "type": "Request type",
+          "channel": "Received via",
+          "applicant": "Applicant",
+          "applicants": {
+            "account": "Has a Koro account",
+            "noAccount": "No Koro account"
+          },
+          "userId": "Applicant's user ID",
+          "userIdHint": "The ID (UUID) in the account summary. Find it with the user search.",
+          "requesterName": "Applicant's name",
+          "requesterNameHint": "Optional.",
+          "requesterEmail": "Applicant's e-mail address",
+          "details": "Request text",
+          "detailsHint": "The content of the request. Write only what is needed to handle it.",
+          "choose": "Choose",
+          "submit": "Record request"
+        },
+        "actions": {
+          "title": "Actions",
+          "own": "This request belongs to your account. Staff cannot handle their own request; another DPO must.",
+          "blockers": {
+            "identity": "Record when the applicant's identity was verified before completing.",
+            "secondApproval": "A profiling report is released with two approvals: the first, then a second from another person.",
+            "ownFirstApproval": "You gave the first approval. Another DPO or a platform admin must give the second."
+          },
+          "download": "Download the data export",
+          "done": {
+            "updated": "Request updated.",
+            "approved": "Approval recorded.",
+            "completed": "Request completed. What it sets in motion runs in the background; the applicant is told of the outcome.",
+            "rejected": "Request rejected; the applicant was told with the reason."
+          },
+          "update": {
+            "open": "Work on the request",
+            "status": "Working status",
+            "statusHints": {
+              "identity_check": "You are verifying the applicant's identity.",
+              "in_progress": "The request is being worked on."
+            },
+            "take": "Take the request",
+            "takeHint": "You are recorded as the handler.",
+            "identityVerifiedAt": "When the identity was verified",
+            "identityHint": "Turkey time. At most 30 days before receipt, never in the future.",
+            "identityVerifiedAtSetHint": "Recorded. Change it only to correct it.",
+            "responseSummary": "Draft answer",
+            "responseSummaryHint": "Draft of the answer to the applicant; you review it again when completing.",
+            "submit": "Save",
+            "cancel": "Cancel"
+          },
+          "approve": {
+            "first": {
+              "title": "First approval of the profiling report",
+              "body": "The report is sent to the applicant with two approvals. After the first, the second is expected from another person.",
+              "confirm": "Give the first approval to release the profiling report?",
+              "submit": "Give first approval"
+            },
+            "second": {
+              "title": "Second approval of the profiling report",
+              "body": "Another person gave the first approval. With the second the request returns to work; the report is sent when it is completed.",
+              "confirm": "Give the second approval to release the profiling report?",
+              "submit": "Give second approval"
+            }
+          },
+          "complete": {
+            "title": "Answer and complete the request",
+            "warnings": {
+              "erasure": "This is an erasure request: completing it closes the applicant's account, ends all their sessions at once and deletes their personal data module by module (financial records under a legal retention period stay without anonymisation). This cannot be undone.",
+              "export": "Completing it prepares the export of the applicant's data and notifies them; the file is deleted after 7 days. The request cannot be reopened.",
+              "answer": "Completing it sends the answer to the applicant and closes the request. The request cannot be reopened.",
+              "noAccount": "The applicant has no Koro account: there is no account data to erase or export, only the answer is sent. The request cannot be reopened."
+            },
+            "ack": "I have read the outcome; I want to complete the request.",
+            "responseSummary": "Answer to the applicant",
+            "responseSummaryHint": "Required. Sent to the applicant and kept with the request.",
+            "submit": "Answer and complete"
+          },
+          "reject": {
+            "title": "Reject the request",
+            "warning": "Rejection closes the request and the applicant is told with the reason (KVKK art. 13). This cannot be undone.",
+            "ack": "I want to reject the request with a reason.",
+            "submit": "Reject request",
+            "reason": "Reason for rejection",
+            "reasonHint": "Shown to the applicant. Do not write another person's data."
+          }
+        }
+      },
+      "notices": {
+        "title": "Privacy notices, consent texts and terms of use",
+        "intro": "Versions in force by audience and language; when an audience or language has no text, Go falls back to the common text or another language. Drafts and old versions are not listed: a new draft opens on its own page, an old version can be opened by its ID.",
+        "newLink": "Create a new notice draft",
+        "audienceFilter": "By audience",
+        "localeFilter": "By language",
+        "kindFilter": "By kind",
+        "allKinds": "All kinds",
+        "currentTitle": "Versions in force",
+        "empty": "No text in force for this selection.",
+        "versionShort": "version {version}",
+        "fallbackAudience": "common text ({audience})",
+        "fallbackLocale": "fallback language ({locale})",
+        "notCollectable": "consent cannot be collected now (purpose off or no İYS connection)",
+        "back": "Back to notices",
+        "bodyTitle": "Text",
+        "kind": "Kind",
+        "purpose": "Consent purpose",
+        "audience": "Audience",
+        "locale": "Language",
+        "version": "Version",
+        "status": "Status",
+        "publishedAt": "Published",
+        "retiredAt": "Retired",
+        "digest": "Text digest (SHA-256)",
+        "kinds": {
+          "privacy_notice": "Privacy notice",
+          "consent_text": "Explicit consent text",
+          "terms_of_use": "Terms of use",
+          "cookie_notice": "Cookie notice"
+        },
+        "kindHints": {
+          "privacy_notice": "The KVKK art. 10 duty to inform.",
+          "consent_text": "The text of one explicit-consent purpose; consent proof is tied to this version.",
+          "terms_of_use": "Once published, every user has to accept again.",
+          "cookie_notice": "Information about cookies and similar technologies."
+        },
+        "audiences": {
+          "all": "Everyone (common)",
+          "student": "Students",
+          "company": "Companies",
+          "club": "Clubs",
+          "university": "Universities"
+        },
+        "locales": {
+          "tr-TR": "Turkish",
+          "en-US": "English"
+        },
+        "statuses": {
+          "draft": "Draft",
+          "published": "Published",
+          "retired": "Retired"
+        },
+        "createTitle": "New notice draft",
+        "createIntro": "A draft is shown to nobody until it is published. After saving you go to the draft's page; publishing is a separate step there.",
+        "inactivePurpose": "{code} (off)",
+        "titleField": "Title",
+        "body": "Text",
+        "bodyHint": "Stored exactly as shown (Markdown). Separate paragraphs with a blank line.",
+        "choosePurpose": "Choose a purpose",
+        "purposeHint": "Explicit-consent purposes only.",
+        "audienceHint": "The \"everyone\" text is shown to every audience without its own text.",
+        "versionHint": "YYYY.MM.DD; add -2 for a second version on the same day (e.g. 2026.10.26-2).",
+        "createSubmit": "Save draft",
+        "transition": {
+          "title": "Publication",
+          "none": "A retired version cannot change; it stays readable as proof.",
+          "done": {
+            "publish": "Version published; the previous version of the same audience and language was retired.",
+            "retire": "Version retired."
+          },
+          "publishWarnings": {
+            "terms": "This is a TERMS OF USE version. Publishing it retires the previous version of the same audience and language and every user has to accept the new one: until they do, their write actions stop within one minute, the app shows them the acceptance screen and everyone receives an in-app notification and an e-mail. A published text never changes; this cannot be undone.",
+            "consent": "Publishing it retires the purpose's previous consent text and new consents are tied to this version; earlier consents stay proven by the old text. A published text never changes; this cannot be undone.",
+            "notice": "Publishing it retires the previous version of the same audience and language and this text is shown from now on. A published text never changes; this cannot be undone."
+          },
+          "retireWarning": "A retired version cannot be published again. Without a published replacement no text is shown for this audience and language (sign-up and consent screens may lack it). This cannot be undone.",
+          "publish": {
+            "title": "Publish the draft",
+            "ack": "I have read what publishing does; I want to publish this version.",
+            "submit": "Publish"
+          },
+          "retire": {
+            "title": "Retire the version",
+            "ack": "I want to retire this version.",
+            "submit": "Retire"
+          }
+        },
+        "open": {
+          "title": "Open by version ID",
+          "intro": "Drafts and old versions are not listed; open one here if you know its ID.",
+          "id": "Notice version ID",
+          "submit": "Open"
+        }
+      },
+      "purposes": {
+        "title": "Consent purposes",
+        "intro": "A purpose's code, legal basis and İYS requirement are fixed. You can switch a purpose off or edit its description; a purpose that is off is in force for nobody and takes no new consent (records are kept).",
+        "empty": "No purposes defined.",
+        "active": "On",
+        "inactive": "Off",
+        "legalBasis": "Legal basis",
+        "legalBases": {
+          "explicit_consent": "Explicit consent",
+          "contract": "Performance of a contract",
+          "legal_obligation": "Legal obligation",
+          "legitimate_interest": "Legitimate interest"
+        },
+        "iys": "İYS",
+        "iysRequired": "İYS record required ({channel})",
+        "iysChannels": {
+          "email": "e-mail",
+          "sms": "SMS",
+          "call": "call"
+        },
+        "iysNotRequired": "Not required",
+        "scope": "Scope",
+        "scopes": {
+          "none": "Once per account",
+          "registration": "Per event registration"
+        },
+        "createdAt": "Defined",
+        "edit": "Edit",
+        "updated": "Purpose {code} updated.",
+        "isActive": "Purpose on",
+        "activeHint": "If you switch it off, consents given for this purpose are in force for nobody and no new consent is taken. You can switch it on again.",
+        "description": "Description",
+        "descriptionHint": "Admin description (at most 1000 characters).",
+        "save": "Save",
+        "cancel": "Cancel"
+      },
+      "retention": {
+        "title": "Retention periods",
+        "intro": "Each policy's retention period, anchor, destruction method and legal approval. A policy without legal approval only runs as a dry run at night: it counts the expired records and deletes nothing. An approved, enabled policy processes records irreversibly.",
+        "summary": "Destroying: {live} · Dry run only (awaiting legal approval): {dryRun} · Disabled: {disabled} · Without a sweeper: {noSweeper}",
+        "empty": "No policies.",
+        "updated": "Policy {code} updated.",
+        "periods": {
+          "zero": "Immediately (0)",
+          "years": "{count, plural, one {# year} other {# years}}",
+          "months": "{count, plural, one {# month} other {# months}}",
+          "days": "{count, plural, one {# day} other {# days}}",
+          "hours": "{count, plural, one {# hour} other {# hours}}"
+        },
+        "states": {
+          "disabled": "Disabled",
+          "noSweeper": "No sweeper (run by a job)",
+          "dryRun": "Dry run only: no legal approval",
+          "live": "Legally approved: destroying"
+        },
+        "target": "Target",
+        "period": "Retention period",
+        "anchor": "anchor",
+        "method": "Destruction method",
+        "methods": {
+          "hard_delete": "Permanent deletion",
+          "anonymize": "Anonymisation",
+          "null_columns": "Clearing columns",
+          "file_delete": "File deletion"
+        },
+        "legalBasis": "Basis",
+        "legalApproval": "Legal approval",
+        "approved": "Approved (reference: {ref})",
+        "notApproved": "Not approved: dry run only (counts, deletes nothing)",
+        "sweeper": "Nightly sweeper",
+        "sweeperRegistered": "Registered",
+        "sweeperMissing": "Not registered",
+        "updatedAt": "Last change",
+        "logsLink": "Destruction records of this policy",
+        "edit": "Edit",
+        "editWarning": "An approved, enabled policy irreversibly deletes, anonymises or clears expired records in the nightly run. Changing the period or the method withdraws the approval; unless you approve again with a reference in the same save, the policy only dry-runs. Approve only when the lawyer or the accountant has approved.",
+        "editAck": "I have read the destruction consequences; I want to change the policy.",
+        "periodHint": "ISO 8601 duration: P3Y (3 years), P12M (12 months), P30D (30 days), PT24H (24 hours), P0D (immediately).",
+        "enabled": "Policy enabled",
+        "enabledHint": "A disabled policy never runs.",
+        "legalApproved": "Legally approved",
+        "legalApprovedHint": "While ticked the period and method are approved with this save; the approval reference is required.",
+        "approvedRef": "Approval reference",
+        "approvedRefHint": "Reference of the approval document or meeting.",
+        "save": "Save",
+        "cancel": "Cancel"
+      },
+      "destruction": {
+        "title": "Destruction records",
+        "intro": "Nightly runs of the retention policies and account erasures; the record cannot change. Details hold only counts and errors, no personal data.",
+        "filterLabel": "Destruction record filter",
+        "policy": "Policy",
+        "allPolicies": "All policies",
+        "from": "From day",
+        "to": "To day",
+        "filterSubmit": "Filter",
+        "listTitle": "Records",
+        "empty": "No records match this filter.",
+        "result": "Result",
+        "dryRun": "{count, plural, one {Dry run: # record eligible, nothing deleted} other {Dry run: # records eligible, nothing deleted}}",
+        "destroyed": "{count, plural, one {# record destroyed} other {# records destroyed}}",
+        "target": "Target",
+        "cutoff": "Records older than",
+        "run": "Run",
+        "details": "Details"
+      },
+      "breaches": {
+        "title": "Personal data breaches",
+        "intro": "Breach records and notification deadlines: 72 hours to the Board, 24 hours to the data controller (from detection). Go computes the deadlines and alerts the DPO and the platform admins. Never write a person's name in the title or the description.",
+        "newLink": "Record a new breach",
+        "statusFilter": "By status",
+        "all": "All",
+        "statuses": {
+          "open": "Open",
+          "contained": "Contained",
+          "notified": "Board notified",
+          "closed": "Closed"
+        },
+        "empty": "No breaches match this filter.",
+        "updated": "Breach record updated.",
+        "closed": "Breach record closed.",
+        "detectedAt": "Detected",
+        "categories": "Data categories",
+        "noCategories": "Not given",
+        "affectedEstimate": "Estimated affected people",
+        "unknown": "Unknown",
+        "owner": "Owner",
+        "closedAt": "Closed",
+        "edit": "Update record",
+        "back": "Back to breaches",
+        "createTitle": "Record a breach",
+        "createIntro": "Once recorded, the DPO and the platform admins are alerted at once and again at 48, 24 and 6 hours left. The 72-hour Board deadline runs from detection.",
+        "titleField": "Title",
+        "description": "Description",
+        "noNamesHint": "No person's name; describe the incident and its effect.",
+        "detectedAtHint": "Turkey time. The deadlines run from here.",
+        "categoriesHint": "Comma-separated, lower case with underscores: identity, contact, health …",
+        "affectedEstimateHint": "Optional, a whole number.",
+        "ownerHint": "User ID (UUID) of the staff member handling the breach. Defaults to you.",
+        "createSubmit": "Record breach",
+        "status": "Status",
+        "statusHint": "The status only moves forward. \"Board notified\" needs the time of the Board notification; closing is a separate step.",
+        "controllerNotifiedAt": "When the data controller was told",
+        "authorityNotifiedAt": "When the Board was notified",
+        "notifiedOnceHint": "Turkey time; written once, then it cannot change.",
+        "detectedAtEarlierHint": "May only move earlier (the deadline is never extended).",
+        "save": "Save",
+        "cancel": "Cancel",
+        "close": {
+          "title": "Close the record",
+          "warning": "A closed breach record never changes again (notification times included). If the Board must be notified, record that time first.",
+          "ack": "I want to close the record.",
+          "confirm": "Close the breach record?",
+          "submit": "Close record"
+        }
+      },
+      "subprocessors": {
+        "title": "Sub-processors",
+        "intro": "Service providers that process personal data on Koro's behalf. Records are never deleted, they are retired. A processor abroad can never be a \"domestic\" transfer (KVKK art. 9).",
+        "activeFilter": "By status",
+        "all": "All",
+        "activeValues": {
+          "etkin": "Active",
+          "emekli": "Retired"
+        },
+        "empty": "No sub-processors match this filter.",
+        "updated": "{name} updated.",
+        "active": "Active",
+        "retired": "Retired",
+        "name": "Name",
+        "service": "Service",
+        "serviceHint": "What it does for Koro.",
+        "categories": "Data categories",
+        "categoriesHint": "At least one category; comma-separated (identity, contact …).",
+        "location": "Location",
+        "region": "Hosting region",
+        "regionHint": "E.g. eu-central-1.",
+        "countryCode": "Country code",
+        "countryCodeHint": "Two letters (ISO 3166-1), e.g. TR, DE.",
+        "mechanism": "Transfer basis",
+        "mechanismHint": "The KVKK art. 9 basis of a transfer abroad.",
+        "mechanisms": {
+          "domestic": "Domestic",
+          "standard_contract": "Standard contract",
+          "adequacy": "Adequacy decision",
+          "explicit_consent": "Explicit consent",
+          "undecided": "Not decided"
+        },
+        "contractSignedAt": "Contract date",
+        "authorityNotifiedAt": "Board notification date",
+        "authorityNotifiedAtHint": "The day the standard contract was notified to the Board.",
+        "none": "None",
+        "notes": "Notes",
+        "edit": "Edit",
+        "isActive": "Active",
+        "activeHint": "Unticking retires the sub-processor (the record is kept).",
+        "save": "Save",
+        "cancel": "Cancel",
+        "createTitle": "Add a sub-processor",
+        "created": "Sub-processor added.",
+        "createSubmit": "Add"
+      }
+    },
+    "talent": {
+      "intro": "This section is open to the talent auditor only. Every read and write needs an access reason and is written to the audit record; responses carry no name or e-mail. Results are kept only in this page's memory.",
+      "closedTitle": "Talent auditor endpoints are closed",
+      "closedBody": "The talent auditor endpoints (talent.auditor_api_enabled) are switched off in the platform configuration, so no talent data can be read or changed. Opening them is an operations decision.",
+      "access": {
+        "reason": "Access reason",
+        "reasonHint": "Required, 10–500 characters. Written to the audit record with this reason. Turkish letters are sent as their ASCII equivalents (ş→s, ğ→g, ı→i).",
+        "userId": "Subject's user ID",
+        "userIdHint": "UUID. Never written to the address bar or history.",
+        "university": "University",
+        "universityHint": "Optional: only this university's cohorts.",
+        "allUniversities": "All cohorts",
+        "closed": "The talent auditor endpoints are closed (Go 404). Nothing was read."
+      },
+      "write": {
+        "cancel": "Cancel"
+      },
+      "report": {
+        "pageTitle": "Talent subject report",
+        "title": "Subject report",
+        "intro": "A person's talent ledger, last nightly scoring and neutralisations.",
+        "submit": "Read report",
+        "done": {
+          "neutralized": "Neutralisation added; the band is 0 while it lasts.",
+          "lifted": "Neutralisation lifted.",
+          "reversed": "Reversal added; the original row is unchanged."
+        },
+        "subject": "Subject",
+        "band": "Band",
+        "score": "Raw score (cp)",
+        "percentile": "Cohort percentile (bp)",
+        "cohort": "Cohort",
+        "signalCount": "Signals",
+        "computedAt": "Last scoring",
+        "configVersion": "Configuration version",
+        "collection": "Data collection",
+        "collectionOn": "On",
+        "collectionOff": "Off",
+        "rankingChoice": "Student's ranking choice",
+        "rankingChoices": {
+          "default": "Default",
+          "enabled": "On",
+          "disabled": "Off"
+        },
+        "generatedAt": "Report time",
+        "noRun": "Not scored yet",
+        "categoriesTitle": "Category totals",
+        "categoryLine": "{category}: {points} cp ({signals} signals)",
+        "topTitle": "Largest contributions",
+        "neutralizationsTitle": "Neutralisations",
+        "reasons": {
+          "opt_out": "Student's own choice",
+          "objection": "Objection (permanent)",
+          "admin": "Auditor"
+        },
+        "active": "active",
+        "lifted": "lifted",
+        "fromDsr": "from a data subject request",
+        "neutralize": {
+          "open": "Add an auditor neutralisation",
+          "note": "Note",
+          "noteHint": "Required (1–500 characters); stored with the neutralisation.",
+          "submit": "Neutralise"
+        },
+        "lift": {
+          "open": "Lift the neutralisation",
+          "note": "Note",
+          "noteHint": "Optional; written to the audit record.",
+          "submit": "Lift neutralisation"
+        },
+        "ledgerTitle": "Ledger",
+        "points": "{points} cp",
+        "capped": "capped ({reason})",
+        "reversalRow": "reversal",
+        "reverse": {
+          "open": "Correct with a reversal",
+          "reason": "Why it is wrong",
+          "reasonHint": "Required (1–500 characters); written to the audit record.",
+          "submit": "Add reversal"
+        },
+        "none": "None."
+      },
+      "distribution": {
+        "pageTitle": "Talent band distribution",
+        "title": "Band distribution",
+        "intro": "Users by band 0–3; neutralised users are not counted, counts below 10 are hidden.",
+        "submit": "Read distribution",
+        "captionAll": "All cohorts",
+        "captionUniversity": "Cohorts of the selected university",
+        "band": "Band",
+        "count": "Users",
+        "belowThreshold": "Fewer than 10"
+      },
+      "config": {
+        "pageTitle": "Talent configuration",
+        "title": "Configuration",
+        "intro": "The configuration version in force and the signal catalogue.",
+        "submit": "Read configuration",
+        "activeTitle": "Version in force",
+        "version": "Version",
+        "effectiveFrom": "In force from",
+        "notes": "Note",
+        "params": "Parameters",
+        "paramsLine": "shrink k {shrink} · smallest cohort {cohort} · window {lookback} days",
+        "bands": "Bands",
+        "bandLine": "Band {band}: percentile ≥ {pct} bp, multiplier {mult} bp",
+        "noVersion": "No configuration version yet.",
+        "signalsTitle": "Signal catalogue",
+        "enabled": "on",
+        "disabled": "off",
+        "signalLine": "base {base} cp · daily cap {daily} · weekly cap {weekly} · half-life {halfLife} days",
+        "excludedSensitive": "produces no signal from a sensitive source",
+        "newVersion": {
+          "open": "New configuration version",
+          "warning": "The new version is in force at once: every ledger row written from now on is frozen with it and the next nightly scoring uses it. This cannot be undone; it can only be replaced by another version.",
+          "ack": "I have read the consequences; I want to create a new version.",
+          "done": "The new configuration version is in force.",
+          "paramsLegend": "Scoring parameters",
+          "shrinkK": "Shrink k",
+          "shrinkKHint": "0–1000; weight n / (n + k).",
+          "cohortMin": "Smallest cohort",
+          "cohortMinHint": "At least 10.",
+          "lookbackDays": "Window (days)",
+          "lookbackDaysHint": "1–730.",
+          "minAccountAge": "Minimum account age for likes (days)",
+          "minEventConfirmed": "Minimum confirmed registrations per event",
+          "minEventCheckins": "Minimum distinct check-ins per event",
+          "offHint": "Empty or 0: off.",
+          "capsLegend": "Category caps (cp)",
+          "cap": "{category} cap",
+          "bandsLegend": "Bands",
+          "bandsHint": "Filled rows become bands 1, 2, 3 in order; the percentile (1–10000 bp) and the multiplier (10001–11500 bp) must grow with the band.",
+          "bandMinPct": "Band {band} minimum percentile (bp)",
+          "bandMult": "Band {band} multiplier (bp)",
+          "signalsLegend": "Signal definitions",
+          "signalsHint": "Only the signals you change are sent (as a whole); the others stay. Empty cap or half-life = none.",
+          "signalBase": "{code} base points (cp)",
+          "signalDaily": "{code} daily cap (cp)",
+          "signalWeekly": "{code} weekly cap (cp)",
+          "signalHalfLife": "{code} half-life (days)",
+          "signalEnabled": "{code} on",
+          "notes": "Why it changes",
+          "notesHint": "Optional, at most 500 characters.",
+          "submit": "Put the version in force",
+          "cancel": "Cancel"
+        }
+      }
     }
   }
 }
