@@ -980,7 +980,13 @@
     "unauthenticated": "Your session has ended. Please sign in again.",
     "unavailable": "The service is unavailable right now. Try again shortly.",
     "unsupported_media_type": "This file or data type is not supported.",
-    "validation_failed": "Some fields are invalid. Please check them."
+    "validation_failed": "Some fields are invalid. Please check them.",
+    "catalog": {
+      "invalid_state": "The offering no longer allows this decision. Refresh the page.",
+      "no_commerce_policy": "No commerce policy applies to this offering, so it cannot go on sale once approved. Contact the platform team.",
+      "payee_not_active": "The seller club's payout account is not active, so the offering cannot go on sale.",
+      "service_not_sellable": "The offering's service cannot be sold at the moment, so the offering cannot go on sale."
+    }
   },
   "appShell": {
     "nav": {
@@ -1306,7 +1312,11 @@
       "profile": "Profile",
       "members": "Members",
       "invitations": "Invitations",
-      "events": "Events"
+      "events": "Events",
+      "offeringApprovals": "Offering approvals",
+      "clubClaims": "Club claims",
+      "clubs": "Clubs",
+      "audit": "Audit log"
     },
     "picker": {
       "titles": {
@@ -1359,7 +1369,12 @@
       "registration": "Registration",
       "staff": "Staff",
       "door": "Door",
-      "exports": "Exports"
+      "exports": "Exports",
+      "universityPicker": "University panel",
+      "offeringApprovals": "Offering approvals",
+      "clubClaims": "Club claims",
+      "clubs": "Clubs",
+      "audit": "Audit log"
     },
     "forbidden": {
       "title": "You cannot access this page",
@@ -1889,6 +1904,150 @@
       "submit": "Finalise the attendance",
       "confirm": "Finalise the attendance? This cannot be undone.",
       "done": "{count, plural, =0 {No no-shows.} one {# person is being marked as no-show.} other {# people are being marked as no-show.}}"
+    }
+  },
+  "university": {
+    "decision": {
+      "approved": "Approve",
+      "rejected": "Reject"
+    },
+    "overview": {
+      "title": "{name}",
+      "shortName": "Short name",
+      "city": "City",
+      "type": "Type",
+      "types": {
+        "state": "State university",
+        "foundation": "Foundation university",
+        "other": "Other"
+      },
+      "noRecord": "This university's catalogue record was not found.",
+      "offeringApprovals": "Club offerings awaiting approval",
+      "clubClaims": "Pending club claims",
+      "clubs": "The university's clubs",
+      "members": "University team",
+      "audit": "Audit log",
+      "invitations": "Invitations (platform admin)",
+      "invitationsByPlatform": "University representative and career centre roles are granted by the platform team."
+    },
+    "profile": {
+      "title": "University profile",
+      "catalogNote": "Faculties, departments, the YÖK code and student e-mail domains are managed by the platform team; contact support to change them."
+    },
+    "members": {
+      "intro": "You can see and remove the university team here. Role changes and new invitations are made by the platform team."
+    },
+    "approvals": {
+      "title": "Offering approvals",
+      "intro": "Offerings of the university's clubs that need the university's approval. An offering you approve goes on sale once the platform has approved it too; an offering you reject returns to the club as a draft.",
+      "empty": "No offerings are awaiting approval.",
+      "outcomes": {
+        "onSale": "“{title}” was approved and is now on sale.",
+        "awaitingPlatform": "“{title}” was approved; it goes on sale after the platform review.",
+        "rejected": "“{title}” was rejected and returned to the club as a draft."
+      },
+      "seller": "Club",
+      "service": "Service",
+      "event": "Event",
+      "unitPrice": "Unit price",
+      "priceWithVat": "{price} + {vat}% VAT",
+      "quantity": "Quantity",
+      "unlimited": "Unlimited",
+      "perBuyer": "at most {count} per buyer",
+      "salesWindow": "Sales period",
+      "fulfilBy": "Deliver by",
+      "submittedAt": "Submitted for approval",
+      "platformReview": "Platform review",
+      "platformApproved": "Approved by the platform",
+      "platformPending": "Platform review in progress",
+      "deliverables": "What the club provides",
+      "decision": "Your decision",
+      "note": "Note to the club",
+      "noteHint": "Optional, up to 500 characters. Shown to the club admins; do not include personal data.",
+      "submit": "Save decision"
+    },
+    "claims": {
+      "title": "Club claims",
+      "intro": "Requests to manage clubs of the universities you represent. If you approve, the claimant becomes a club admin. A claim not decided within 7 days passes to the platform team; claims for sensitive clubs always stay with the platform team.",
+      "statusFilter": "Claim status",
+      "filters": {
+        "pending": "Pending",
+        "approved": "Approved",
+        "rejected": "Rejected",
+        "withdrawn": "Withdrawn"
+      },
+      "empty": "No claims match this filter.",
+      "approvedNotice": "The claim for {club} was approved.",
+      "rejectedNotice": "The claim for {club} was rejected.",
+      "claimant": "Claimant",
+      "unknownClaimant": "Name not shared",
+      "roleInClub": "Role in the club",
+      "status": "Status",
+      "statuses": {
+        "pending": "Pending",
+        "approved": "Approved",
+        "rejected": "Rejected",
+        "withdrawn": "Withdrawn"
+      },
+      "createdAt": "Submitted",
+      "clubState": "Club",
+      "clubStates": {
+        "unclaimed": "No admin",
+        "claimed": "Has an admin"
+      },
+      "reviewedAt": "Decided",
+      "decisionNote": "Decision note",
+      "evidenceText": "Claimant's explanation",
+      "downloadEvidence": "Download the evidence file",
+      "evidenceStates": {
+        "none": "This claim has no downloadable evidence file.",
+        "available": "Opening the evidence file.",
+        "not_clean": "The evidence file has not passed the virus scan yet; try again later."
+      },
+      "decision": "Your decision",
+      "note": "Decision note",
+      "noteHint": "Optional, up to 1000 characters. Seen only by reviewers, never by the claimant.",
+      "submit": "Save decision"
+    },
+    "clubs": {
+      "title": "The university's clubs",
+      "intro": "Clubs in the catalogue (public information). Membership of sensitive clubs is never shown anywhere.",
+      "empty": "No clubs match this filter.",
+      "claimFilter": "Admin status",
+      "allClubs": "All",
+      "claimedFilter": {
+        "true": "With an admin",
+        "false": "Without an admin"
+      },
+      "claimStates": {
+        "unclaimed": "no admin",
+        "claimed": "has an admin"
+      },
+      "membershipPrivate": "membership private",
+      "noRecord": "The club list cannot be shown because this university's catalogue record was not found."
+    },
+    "audit": {
+      "title": "Audit log",
+      "intro": "Actions taken in this organisation. The range can be at most {days} days; dates are in Turkey time.",
+      "filterLabel": "Audit log filter",
+      "from": "From",
+      "to": "To",
+      "action": "Action code",
+      "actionHint": "Optional; the exact action name, for example orgs.member.remove.",
+      "apply": "Show",
+      "invalidRange": "The date range was invalid; showing the last 30 days.",
+      "range": "{from} – {to}",
+      "empty": "No entries in this range.",
+      "outcomes": {
+        "success": "succeeded",
+        "denied": "denied",
+        "failure": "failed"
+      },
+      "actor": "By:",
+      "unknownActor": "unknown user",
+      "system": "system",
+      "resource": "Resource:",
+      "reason": "Reason:"
     }
   }
 }

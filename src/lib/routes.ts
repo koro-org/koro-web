@@ -187,3 +187,16 @@ export function orgPanelPaths(kind: PanelKind, orgId: string) {
 
 export type OrgPanelPaths = ReturnType<typeof orgPanelPaths>;
 export type EventPanelPaths = ReturnType<OrgPanelPaths['event']>;
+
+/**
+ * Üniversite paneline özgü sayfalar (WEB-014; `orgPanelPaths('university', …).home` altında): kulüp tekliflerinin
+ * üniversite onayı, üniversitenin kulüpleri, kulüp sahiplik talepleri, denetim kaydı.
+ */
+export function universityPanelPaths(home: string) {
+  return {
+    offeringApprovals: `${home}/teklif-onaylari`,
+    clubs: `${home}/kulupler`,
+    clubClaims: `${home}/sahiplik-talepleri`,
+    audit: `${home}/denetim`,
+  };
+}

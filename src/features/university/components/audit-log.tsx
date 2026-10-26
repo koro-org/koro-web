@@ -1,0 +1,78 @@
+'use client';
+
+import { useFormatter, useTranslations } from 'next-intl';
+
+import { LoadMore } from '@/components/load-more';
+import { ORG_PAGE_SIZE } from '@/features/org/list';
+import { listOrgAuditEvents } from '@/lib/api/generated/endpoints/audit/audit';
+import type { AuditEventDTO, AuditEventList } from '@/lib/api/generated/model';
+import { useCursorPages } from '@/lib/api/cursor-pages';
+
+/**
+ * Org'un denetim kaydı (WEB-014; `listOrgAuditEvents`, 03 §5.21 `audit.event.list_org`: S için temsilci, k-cs). Satır:
+ * zaman, eylem adı (Go'nun authz eylem kodu, olduğu gibi), sonuç, yapan (Go'nun verdiği görünen ad; sistem işi için
+ * "sistem"), kaynak türü ve gerekçe. KVKK veri en azaltma: Go döndürse de IP, tarayıcı bilgisi ve ayrıntı (metadata)
+ * gösterilmez. Kişisel veri: sunucuda önbelleksiz, devamı istemcide ham istekle, süzgeç aynı kalır. Bileşen org
+ * türünden bağımsızdır (kulüp/şirket panelleri de kullanabilir).
+ */
+export type AuditQuery = { from: string; to: string; action?: string };
+
+export function AuditLog({
+  orgId,
+  query,
+  first,
+}: {
+  orgId: string;
+  query: AuditQuery;
+  first: AuditEventList;
+}) {
+  const t = useTranslations('university.audit');
+  const format = useFormatter();
+  const pages = useCursorPages<AuditEventDTO>(first, (cursor) =>
+    listOrgAuditEvents(orgId, {
+      occurred_from: query.from,
+      occurred_to: query.to,
+      ...(query.action ? { action: query.action } : {}),
+      limit: ORG_PAGE_SIZE,
+      cursor,
+    }),
+  );
+  if (pages.items.length === 0) return <p>{t('empty')}</p>;
+  return (
+    <>
+      <ol>
+        {pages.items.map((e, i) => (
+          <li key={`${e.occurred_at}-${e.action}-${i}`}>
+            <p>
+              <time dateTime={e.occurred_at}>
+                {format.dateTime(new Date(e.occurred_at), {
+                  dateStyle: 'medium',
+                  timeStyle: 'short',
+                })}
+              </time>
+              {' · '}
+              <code>{e.action}</code>
+              {' · '}
+              {t(`outcomes.${e.outcome}`)}
+            </p>
+            <p>
+              {t('actor')} {e.actor.display ?? (e.actor.user_id ? t('unknownActor') : t('system'))}
+              {e.resource_type ? (
+                <>
+                  {' · '}
+                  {t('resource')} <code>{e.resource_type}</code>
+                </>
+              ) : null}
+            </p>
+            {e.reason ? (
+              <p>
+                {t('reason')} <q>{e.reason}</q>
+              </p>
+            ) : null}
+          </li>
+        ))}
+      </ol>
+      <LoadMore pages={pages} />
+    </>
+  );
+}
