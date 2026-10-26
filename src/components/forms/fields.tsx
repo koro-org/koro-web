@@ -39,7 +39,7 @@ type TextFieldProps = {
   name: string;
   type?: Extract<
     HTMLInputTypeAttribute,
-    'text' | 'email' | 'password' | 'date' | 'month' | 'tel' | 'url' | 'number'
+    'text' | 'email' | 'password' | 'date' | 'datetime-local' | 'month' | 'tel' | 'url' | 'number'
   >;
   autoComplete?: HTMLInputAutoCompleteAttribute;
   inputMode?: 'text' | 'numeric' | 'decimal' | 'email' | 'tel' | 'url';

@@ -61,6 +61,14 @@ export function StepUpProvider({ children }: { children: ReactNode }) {
 }
 
 /**
+ * Doğrulama panelini doğrudan açar (`true` = oturum doğrulandı): istek dışında MFA isteyen ekran (ör. sunucu okuması
+ * `authz.mfa_required` döndü; org paneli, WEB-010) panel sonrası sayfayı yeniler. Sağlayıcı yoksa `null`.
+ */
+export function useRequestStepUp(): RequestStepUp | null {
+  return useContext(StepUpContext);
+}
+
+/**
  * Yalnız `authz.mfa_required` adımı (yönlendirici gerekmez): formsuz eylemler (`useApiAction`) bunu kullanır.
  * Sağlayıcı yoksa çağrı olduğu gibi geçer.
  */

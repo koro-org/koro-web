@@ -50,6 +50,7 @@ describe('bildirim bağlantı kataloğu (x-koro-link-paths)', () => {
       '/me/registrations/{registration_id}',
       '/me/security-events',
       '/me/terms',
+      '/me/student-verification',
       '/posts/{post_id}',
       '/clubs/by-slug/{club_slug}',
     ]);

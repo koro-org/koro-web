@@ -138,5 +138,10 @@ function Field({ field }: { field: RenderedField }) {
           }
         />
       );
+    default: {
+      // Sözleşmeye yeni tür gelince (`FORM_FIELD_TYPES`) burası karar ister.
+      const unknown: never = field.type;
+      return unknown;
+    }
   }
 }

@@ -13,7 +13,7 @@ export const PROTECTED_PREFIXES = [
   '/takip',
   '/uyeliklerim',
   '/ayarlar',
-  // (org): organizasyon panelleri
+  // (org): organizasyon panelleri (WEB-010; `ORG_PANEL_PATHS` aşağıda)
   '/kulup',
   '/sirket',
   '/universite',
@@ -131,3 +131,59 @@ export function safeNextPath(
   if (underAny(url.pathname, [...AUTH_PATHS, '/api'])) return fallback;
   return `${url.pathname}${url.search}${url.hash}`;
 }
+
+/**
+ * Organizasyon panelleri (`(org)` grubu, WEB-010). Panel kökü org türüne göre; seçili org yolda **değişmez org
+ * kimliğiyle** (UUID) taşınır: slug ad değişince değişebilir, Go'nun yönetim uçları zaten `org_id` alır (slug → kimlik
+ * için ek okuma yok) ve panel adresleri dizine girmez (noindex; SEO'ya slug gerekmez). Etkinlik de kimliğiyle. Kimlik
+ * biçimi sayfa başında denetlenir (`isUuid`); kişisel veri yol ya da sorgu dizgesinde taşınmaz.
+ */
+export const CLUB_PANEL_PATH = '/kulup';
+export const COMPANY_PANEL_PATH = '/sirket';
+export const UNIVERSITY_PANEL_PATH = '/universite';
+
+export const ORG_PANEL_PATHS = {
+  club: CLUB_PANEL_PATH,
+  company: COMPANY_PANEL_PATH,
+  university: UNIVERSITY_PANEL_PATH,
+} as const;
+
+/** Paneli olan org türleri (Go `OrgPublicDTO.kind`'in alt kümesi; platform/STK paneli yok). */
+export type PanelKind = keyof typeof ORG_PANEL_PATHS;
+
+export function isPanelKind(kind: string): kind is PanelKind {
+  return Object.hasOwn(ORG_PANEL_PATHS, kind);
+}
+
+/** Etkinlik yönetimi alt sayfaları (`…/etkinlikler/<event_id>/…`). */
+function eventPanelPaths(events: string, eventId: string) {
+  const home = `${events}/${eventId}`;
+  return {
+    home,
+    form: `${home}/form`,
+    registrations: `${home}/kayitlar`,
+    registration: (registrationId: string) => `${home}/kayitlar/${registrationId}`,
+    staff: `${home}/gorevliler`,
+    door: `${home}/kapi`,
+    exports: `${home}/disa-aktarma`,
+  };
+}
+
+/** Bir org panelinin yolları (dil öneksiz). Şirket/üniversite panelleri aynı ağacı kendi kökleriyle kullanır. */
+export function orgPanelPaths(kind: PanelKind, orgId: string) {
+  const home = `${ORG_PANEL_PATHS[kind]}/${orgId}`;
+  const events = `${home}/etkinlikler`;
+  return {
+    home,
+    profile: `${home}/profil`,
+    members: `${home}/uyeler`,
+    member: (membershipId: string) => `${home}/uyeler/${membershipId}`,
+    invitations: `${home}/davetler`,
+    events,
+    newEvent: `${events}/yeni`,
+    event: (eventId: string) => eventPanelPaths(events, eventId),
+  };
+}
+
+export type OrgPanelPaths = ReturnType<typeof orgPanelPaths>;
+export type EventPanelPaths = ReturnType<OrgPanelPaths['event']>;

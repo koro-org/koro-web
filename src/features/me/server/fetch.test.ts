@@ -14,7 +14,7 @@ vi.mock('@/lib/api/server', async () => ({
 vi.mock('@/i18n/navigation', () => ({ redirect: (arg: unknown) => redirect(arg) }));
 vi.mock('next-intl/server', () => ({ getLocale: async () => 'tr' }));
 
-const { fetchMine } = await import('./fetch');
+const { fetchMine, fetchMineVersioned } = await import('./fetch');
 
 type R = { status: 200; data: { ok: boolean } } | { status: 404; data: unknown };
 
@@ -51,5 +51,25 @@ describe('fetchMine', () => {
     await expect(fetchMine<R>('/api/v1/me/student-profile', opts)).resolves.toBeNull();
     serverFetch.mockRejectedValue(new ApiError(403, { code: 'forbidden', status: 403 }));
     await expect(fetchMine<R>('/api/v1/me/student-profile', opts)).rejects.toBeInstanceOf(ApiError);
+  });
+});
+
+describe('fetchMineVersioned', () => {
+  it('gövde + ETag (If-Match için); yoksa etag tanımsız; kurallar fetchMine ile aynı', async () => {
+    serverFetch.mockResolvedValue({
+      status: 200,
+      data: { ok: true },
+      headers: new Headers({ ETag: '"v3"' }),
+    });
+    await expect(fetchMineVersioned<R>('/api/v1/orgs/x')).resolves.toEqual({
+      data: { ok: true },
+      etag: '"v3"',
+    });
+    serverFetch.mockResolvedValue({ status: 200, data: { ok: true }, headers: new Headers() });
+    await expect(fetchMineVersioned<R>('/x')).resolves.toEqual({ data: { ok: true } });
+    serverFetch.mockRejectedValue(new ApiError(404, { code: 'not_found' }));
+    await expect(fetchMineVersioned<R>('/x', { missing: [404] })).resolves.toBeNull();
+    serverFetch.mockRejectedValue(new ApiError(401, { code: 'unauthenticated' }));
+    await expect(fetchMineVersioned<R>('/x')).rejects.toThrow('NEXT_REDIRECT');
   });
 });

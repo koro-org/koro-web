@@ -41,6 +41,7 @@ const WEB_ROUTES = {
   '/me/registrations/{registration_id}': (p) => myRegistrationPath(p.registration_id!),
   '/me/security-events': () => SECURITY_PATH,
   '/me/terms': () => TERMS_PATH,
+  '/me/student-verification': () => EDU_VERIFICATION_PATH,
   '/orders/{order_id}': null,
   '/orders/{order_id}/payment-instructions': null,
   '/invoices/{invoice_id}': null,
@@ -67,20 +68,13 @@ const WEB_ROUTES = {
   '/admin/commerce-policies': null,
   '/admin/offerings': null,
   '/admin/orders?order_no={order_no}': null,
+  '/admin/platform-roles': null,
   '/admin/payouts/{payout_id}': null,
   '/admin/refunds/{refund_id}': null,
   '/admin/reports/{report_id}': null,
   '/admin/review-queue': null,
   '/admin/incoming-transfers?status=unmatched': null,
 } as const satisfies Record<LinkPathPattern, WebRoute>;
-
-/**
- * Katalog dışı e-posta yolları (T-377): Go bunları e-postada `APP_LINK_BASE_URL + yol` olarak gönderir ama bildirim
- * kataloğunda yoklar (BE önerisi: kataloğa girsinler). Yalnız proxy yönlendirmesinde kullanılır.
- */
-const EMAIL_ONLY_ROUTES: Readonly<Record<string, string>> = {
-  '/me/student-verification': EDU_VERIFICATION_PATH,
-};
 
 /** Go `internal/notify/links.go` parametre ifadeleri (sütun CHECK'leri). */
 const PARAM_EXPR: readonly [RegExp, string][] = [
@@ -150,5 +144,5 @@ export function appLinkHref(path: string | undefined): string | undefined {
  * → Türkçe rota. Yalnız dil öneksiz, sorgusuz yol; bilinmeyen yol `undefined` (Next 404 verir).
  */
 export function appLinkRedirect(pathname: string): string | undefined {
-  return EMAIL_ONLY_ROUTES[pathname] ?? appLinkHref(pathname);
+  return appLinkHref(pathname);
 }

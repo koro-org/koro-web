@@ -11,6 +11,9 @@ import { describe, expect, it } from 'vitest';
  * - Kişisel veri "use cache"e girmez: önbellek yönergesi taşıyan dosya kimlikli çağrı yapamaz.
  * - İmzalı kısa ömürlü görsel adresi (`logo_url`, `cover_url`) hiç okunmaz; görsel yalnız kalıcı public medya
  *   adresinden ve tek bileşenden (`PublicImage`, düz `<img>`; BE-120).
+ * - Org panelleri (WEB-010) kişisel veriyi (üye listesi, üye kartı, kayıt yanıtları, özel nitelikli yanıtlar, davet
+ *   e-postaları, okutmalar, dışa aktarma adresleri) önbelleğe koymaz: panel kodunda "use cache" ve Orval TanStack
+ *   hook'u yok (ham istek fonksiyonu; sunucu okuması `serverFetch` no-store).
  */
 const root = fileURLToPath(new URL('.', import.meta.url));
 
@@ -52,6 +55,20 @@ describe('mimari', () => {
     const personal = /\bserverFetch\b|\bgetCurrentUser\b|next\/headers|features\/auth\/server/;
     const offenders = files
       .filter(({ text }) => directive.test(text) && personal.test(text))
+      .map(({ path }) => path);
+    expect(offenders).toEqual([]);
+  });
+
+  it('org panelleri kişisel veriyi önbelleğe koymaz: "use cache" ve Orval hook’u yok', () => {
+    const panel =
+      /^(features\/(org|club|members|events-manage|form-builder|checkin)|app\/\[locale\]\/\(org\))\//;
+    const directive = /^\s*['"]use cache(?::\s*[\w-]+)?['"];?\s*$/m;
+    const hook =
+      /import\s*(type\s*)?{[^}]*\buse[A-Z]\w*[^}]*}\s*from\s*['"]@\/lib\/api\/generated\/endpoints\//;
+    const scanned = files.filter(({ path }) => panel.test(path));
+    expect(scanned.length).toBeGreaterThan(20);
+    const offenders = scanned
+      .filter(({ text }) => directive.test(text) || hook.test(text))
       .map(({ path }) => path);
     expect(offenders).toEqual([]);
   });

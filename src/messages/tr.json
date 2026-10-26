@@ -24,6 +24,11 @@
       "type": "Bu dosya türü kabul edilmiyor.",
       "size": "Dosya boş ya da izin verilen boyuttan büyük.",
       "transfer": "Dosya yüklenemedi. Bağlantını kontrol edip tekrar dene."
+    },
+    "stale": {
+      "body": "Bu kayıt sen düzenlerken başka biri tarafından güncellendi. Değişikliklerin kaydedilmedi; gerekirse not al, sonra güncel hâlini yükle.",
+      "reload": "Güncel hâlini yükle",
+      "reloading": "Yükleniyor…"
     }
   },
   "auth": {
@@ -846,14 +851,26 @@
     },
     "directory": {
       "claim_state": "Yalnız incelenmekte olan talep geri çekilebilir.",
-      "unknown_skill": "Seçilen becerilerden biri artık katalogda yok. Sayfayı yenileyip tekrar dene."
+      "unknown_skill": "Seçilen becerilerden biri artık katalogda yok. Sayfayı yenileyip tekrar dene.",
+      "empty_patch": "Değiştirilecek bir şey yok.",
+      "invalid_state": "Kulüp bu işleme uygun durumda değil.",
+      "sensitivity_required": "Bu kategori için önce kulübün hassas olarak işaretlenmesi gerekir; aşağıdan talep edebilirsin."
     },
     "events": {
       "already_registered": "Bu etkinliğe zaten kaydın var.",
       "capacity_full": "Etkinlik dolu.",
       "form_version_stale": "Kayıt formu değişti. Sayfayı yenileyip formu yeniden doldur.",
       "invalid_state": "Kayıt ya da etkinlik bu işleme uygun durumda değil.",
-      "registration_closed": "Bu etkinlik için kayıt ya da iptal süresi kapandı."
+      "registration_closed": "Bu etkinlik için kayıt ya da iptal süresi kapandı.",
+      "empty_patch": "Değiştirilecek bir şey yok.",
+      "export_not_ready": "Dosya hazır değil ya da süresi doldu.",
+      "form_blocked_field": "Form toplanamayacak bir veri soruyor; işaretli alanı kaldır.",
+      "form_incompatible": "Taslak, var olan kayıtların izleyemeyeceği bir değişiklik içeriyor (ör. yayımlanmış bir anahtarın türü ya da kayıt başladıktan sonra yeni zorunlu alan).",
+      "form_required": "Kayıtlı etkinliği yayımlamak için önce kayıt formunun bir sürümünü yayımla.",
+      "form_unchanged": "Taslak yayımlanmış sürümle aynı; yayımlanacak değişiklik yok.",
+      "lint_override_required": "Özel nitelikli ya da kimlik bilgisi soran alanlar için gerekçe yazmalısın.",
+      "slug_taken": "Bu adres kulübün başka bir etkinliğinde kullanılıyor.",
+      "staff_exists": "Bu kişi zaten etkinliğin görevlisi."
     },
     "files": {
       "already_attached": "Bu dosya başka bir kayıtta kullanılıyor. Dosyayı yeniden yükle.",
@@ -923,7 +940,19 @@
       "invalid_state": "Organizasyon bu işleme uygun durumda değil.",
       "last_admin": "Son yönetici olduğun için ayrılamazsın; önce başka bir yönetici ata.",
       "member_state": "Üyeliğin bu işleme uygun durumda değil.",
-      "org_suspended": "Bu organizasyon askıya alındı."
+      "org_suspended": "Bu organizasyon askıya alındı.",
+      "club_admin_requires_adult_student": "Kulüp yöneticisi yalnız öğrenciliği doğrulanmış reşit bir öğrenci olabilir.",
+      "company_field": "Bu alan yalnız şirketler içindir.",
+      "empty_patch": "Değiştirilecek bir şey yok.",
+      "invitation_exists": "Bu adrese açık bir davet zaten var.",
+      "invitation_expired": "Davetin süresi dolmuş.",
+      "no_owner": "Şirketin etkin bir sahibi yok.",
+      "open_commerce": "Açık sipariş ya da ödeme varken organizasyon kapatılamaz.",
+      "org_not_verified": "Organizasyon henüz doğrulanmadı.",
+      "role_not_allowed": "Bu rol bu organizasyonda kullanılamaz.",
+      "role_unchanged": "Üyenin rolü zaten bu.",
+      "slug_taken": "Bu adres başka bir organizasyonda kullanılıyor.",
+      "transfer_target_invalid": "Yeni sahip şirketin etkin bir yöneticisi olmalı."
     },
     "students": {
       "cv_limit": "En çok 3 CV yükleyebilirsin. Yenisini yüklemek için birini sil.",
@@ -1071,7 +1100,8 @@
       },
       "checkin": "Giriş kontrolü",
       "checkinOn": "Açık",
-      "checkinOff": "Kapalı"
+      "checkinOff": "Kapalı",
+      "doorLink": "Kapı ekranını aç"
     }
   },
   "registration": {
@@ -1258,6 +1288,607 @@
       "acceptedDone": "Talebi kabul ettin.",
       "declinedDone": "Talebi reddettin.",
       "noticeMissing": "İzin metni yüklenemedi. E-posta paylaşmadan kabul edebilir ya da sayfayı yenileyip tekrar deneyebilirsin."
+    }
+  },
+  "org": {
+    "area": {
+      "label": "Organizasyon alanı",
+      "dashboard": "Kişisel panelime dön"
+    },
+    "kinds": {
+      "club": "Kulüp",
+      "company": "Şirket",
+      "university": "Üniversite"
+    },
+    "nav": {
+      "label": "Panel gezinmesi",
+      "overview": "Genel bakış",
+      "profile": "Profil",
+      "members": "Üyeler",
+      "invitations": "Davetler",
+      "events": "Etkinlikler"
+    },
+    "picker": {
+      "titles": {
+        "club": "Yönettiğin kulüpler",
+        "company": "Yönettiğin şirketler",
+        "university": "Temsil ettiğin üniversiteler"
+      },
+      "empty": {
+        "club": "Yönettiğin bir kulüp yok. Kulübünün sayfasından sahiplik talebi gönderebilirsin.",
+        "company": "Yönettiğin bir şirket yok.",
+        "university": "Temsil ettiğin bir üniversite yok."
+      },
+      "findClub": "Kulüpleri keşfet",
+      "more": "Tüm üyeliklerini gör"
+    },
+    "roles": {
+      "member": "Üye",
+      "club_admin": "Kulüp yöneticisi",
+      "university_rep": "Üniversite temsilcisi",
+      "career_staff": "Kariyer merkezi",
+      "company_owner": "Şirket sahibi",
+      "company_admin": "Şirket yöneticisi",
+      "recruiter": "İşe alım",
+      "staff": "Platform ekibi",
+      "ngo_admin": "STK yöneticisi",
+      "ngo_member": "STK üyesi"
+    },
+    "shell": {
+      "yourRole": "Bu organizasyondaki rolün:",
+      "statuses": {
+        "pending_review": "Bu organizasyon inceleme bekliyor.",
+        "active": "Etkin.",
+        "suspended": "Bu organizasyon askıya alındı; değişiklik yapılamaz.",
+        "closed": "Bu organizasyon kapatıldı."
+      },
+      "notManager": "Bu organizasyonda yönetici rolün yok; yönetim sayfaları yöneticilere açıktır."
+    },
+    "titles": {
+      "clubPicker": "Kulüp paneli",
+      "overview": "Genel bakış",
+      "profile": "Profil",
+      "members": "Üyeler",
+      "memberCard": "Üye kartı",
+      "invitations": "Davetler",
+      "events": "Etkinlikler",
+      "newEvent": "Yeni etkinlik",
+      "event": "Etkinlik",
+      "form": "Kayıt formu",
+      "registrations": "Kayıtlar",
+      "registration": "Kayıt",
+      "staff": "Görevliler",
+      "door": "Kapı",
+      "exports": "Dışa aktarma"
+    },
+    "forbidden": {
+      "title": "Bu sayfaya erişimin yok",
+      "body": "Bu sayfa organizasyonun yetkili kişilerine açık. Rolün değiştiyse sayfayı yenile ya da organizasyonun yöneticisine başvur.",
+      "verify": "Öğrenci doğrulamasına git",
+      "stepUp": "Oturumunu doğrula"
+    },
+    "profile": {
+      "title": "Organizasyon bilgileri",
+      "name": "Ad",
+      "description": "Açıklama",
+      "descriptionHint": "Public sayfada görünür. Boş bırakırsan açıklama kaldırılır.",
+      "city": "Şehir",
+      "website": "Web sitesi",
+      "websiteHint": "Yalnız https:// ile başlayan adres. Boş bırakırsan kaldırılır.",
+      "save": "Kaydet",
+      "logoTitle": "Logo",
+      "logo": "Logo dosyası",
+      "logoHint": "JPEG, PNG ya da WebP; en çok {mb} MB.",
+      "logoAlt": "Organizasyon logosu",
+      "noLogo": "Görünen bir logo yok.",
+      "logoScanNote": "Yeni logo virüs taramasından sonra görünür.",
+      "uploadLogo": "Logoyu yükle",
+      "removeLogo": "Logoyu kaldır",
+      "removeLogoConfirm": "Logo kaldırılsın mı?"
+    },
+    "danger": {
+      "title": "Geri dönüşü zor işlemler",
+      "clubHandover": "Kulüp yönetimini devretmek için bir üyeyi kulüp yöneticisi yap; sonra istersen kendi rolünü üyeye düşür.",
+      "clubHandoverLink": "Üyelere git",
+      "closeByPlatform": "Organizasyonu kapatma işlemi platform yönetimi tarafından yapılır; gerekirse destekle iletişime geç.",
+      "closeTitle": "Organizasyonu kapat",
+      "closeIntro": "Kapatınca bütün üyelikler sona erer ve sayfa yayından kalkar. Açık sipariş ya da ödeme varken kapatılamaz.",
+      "closeReason": "Kapatma gerekçesi",
+      "closeSubmit": "Organizasyonu kapat",
+      "transferTitle": "Sahipliği devret",
+      "transferIntro": "Yeni sahip şirketin etkin bir yöneticisi olmalı. Devirden sonra sen yönetici olarak kalırsın; iki hesabın da oturumları kapanır.",
+      "noCandidates": "Sahipliği devredebileceğin etkin bir şirket yöneticisi yok.",
+      "newOwner": "Yeni sahip",
+      "chooseOwner": "Seç",
+      "newOwnerHint": "Yalnız etkin şirket yöneticileri listelenir.",
+      "transferSubmit": "Sahipliği devret"
+    }
+  },
+  "club": {
+    "overview": {
+      "title": "{name} kulüp paneli",
+      "members": "Üyeler",
+      "membershipPrivate": "Gizli (hassas kulüp)",
+      "fewMembers": "10'dan az (gösterilmiyor)",
+      "pendingRequests": "Bekleyen katılma talepleri",
+      "newEvent": "Yeni etkinlik oluştur",
+      "editProfile": "Kulüp profilini düzenle",
+      "publicPage": "Kulübün public sayfası"
+    },
+    "profile": {
+      "title": "Kulüp profili",
+      "sensitiveNote": "Bu kulüp hassas olarak işaretli: üyelik hiç gösterilmez, üye listesini yalnız kulüp yöneticileri görür."
+    },
+    "catalog": {
+      "title": "Katalog bilgisi",
+      "category": "Kategori",
+      "categoryHint": "İnanç, siyaset ve kimlik kategorileri önce kulübün hassas olarak işaretlenmesini gerektirir.",
+      "joinPolicy": "Katılım politikası",
+      "joinPolicyDescriptions": {
+        "open": "Öğrenciler katılma isteğiyle doğrudan üye olur.",
+        "approval": "Katılma istekleri bir kulüp yöneticisinin onayını bekler."
+      },
+      "foundedYear": "Kuruluş yılı",
+      "foundedYearHint": "Boş bırakırsan kaldırılır (en çok {max}).",
+      "links": "Sosyal bağlantılar",
+      "linksHint": "En çok {max} bağlantı. Ağ adı küçük harf (ör. instagram), adres https:// ile başlar. Kaydedince liste bütünüyle değişir.",
+      "linkGroup": "Bağlantı {n}",
+      "network": "Bağlantı {n}: ağ adı",
+      "url": "Bağlantı {n}: adres",
+      "removeLink": "Bağlantı {n}'i kaldır",
+      "addLink": "Bağlantı ekle",
+      "save": "Kaydet"
+    },
+    "sensitivity": {
+      "title": "Hassas kulüp talebi",
+      "intro": "İnanç, siyasi görüş, sağlık gibi özel nitelikli bir konuyla ilgili kulüpler hassas olarak işaretlenir: üyelik gizlenir. İşareti platform yöneticisi koyar.",
+      "reason": "Konu",
+      "reasons": {
+        "religion": "Din ya da inanç",
+        "political_opinion": "Siyasi görüş",
+        "philosophical_belief": "Felsefi inanç",
+        "lgbtiq": "LGBTİ+",
+        "ethnic_origin": "Etnik köken",
+        "health": "Sağlık",
+        "union": "Sendika",
+        "other": "Diğer"
+      },
+      "note": "Not",
+      "noteHint": "Platform yöneticilerine gösterilir. Başka bir kişinin bilgisini yazma.",
+      "submit": "Talebi gönder",
+      "sent": "Talebin platform yönetimine iletildi."
+    }
+  },
+  "members": {
+    "title": "Üyeler",
+    "statusFilter": "Duruma göre",
+    "allStatuses": "Tümü",
+    "filters": {
+      "pending": "Katılma talepleri",
+      "active": "Üyeler"
+    },
+    "roleFilter": "Role göre",
+    "allRoles": "Tüm roller",
+    "empty": "Bu süzgeçte kimse yok.",
+    "role": "Rol",
+    "status": "Durum",
+    "statuses": {
+      "pending": "Onay bekliyor",
+      "active": "Üye",
+      "ended": "Sona erdi"
+    },
+    "requestedAt": "Talep tarihi",
+    "joinedAt": "Katılım tarihi",
+    "approve": "Onayla",
+    "reject": "Reddet",
+    "rejectConfirm": "{name} adlı kişinin katılma talebi reddedilsin mi? Gerekçe öğrenciye gösterilmez.",
+    "cardLink": "{name}: üye kartı",
+    "makeRole": "{role} yap",
+    "roleConfirm": "{name} adlı üyenin rolü {role} olsun mu?",
+    "remove": "Üyelikten çıkar",
+    "removeConfirm": "{name} kulüpten çıkarılsın mı?",
+    "card": {
+      "university": "Üniversite",
+      "department": "Bölüm",
+      "classYear": "Sınıf",
+      "role": "Rol",
+      "joinedAt": "Katılım tarihi",
+      "registrations": "Kulüp etkinliklerine kayıt sayısı"
+    },
+    "invitations": {
+      "title": "Davetler",
+      "newTitle": "Yeni davet",
+      "newIntro": "Davet 7 gün geçerlidir ve yalnız bu e-posta adresine sahip hesap kabul edebilir.",
+      "email": "E-posta adresi",
+      "role": "Rol",
+      "submit": "Davet gönder",
+      "sent": "Davet gönderildi.",
+      "listTitle": "Açık davetler",
+      "empty": "Açık davet yok.",
+      "expires": "son gün: {date}",
+      "revoke": "Daveti geri al",
+      "revokeConfirm": "{email} adresine gönderilen davet geri alınsın mı?"
+    }
+  },
+  "eventsManage": {
+    "newTitle": "Yeni etkinlik",
+    "newIntro": "Etkinlik taslak olarak oluşur; kayıt formunu hazırlayıp yayımladıktan sonra etkinliği yayımlayabilirsin.",
+    "detailsTitle": "Etkinlik ayrıntıları",
+    "editTitle": "Bilgileri düzenle",
+    "statuses": {
+      "draft": "Taslak",
+      "published": "Yayında",
+      "cancelled": "İptal edildi",
+      "completed": "Tamamlandı"
+    },
+    "list": {
+      "title": "Etkinlikler",
+      "new": "Yeni etkinlik",
+      "statusFilter": "Duruma göre",
+      "allStatuses": "Tümü",
+      "empty": "Etkinlik yok."
+    },
+    "nav": {
+      "label": "Etkinlik yönetimi",
+      "details": "Ayrıntılar",
+      "form": "Kayıt formu",
+      "registrations": "Kayıtlar",
+      "staff": "Görevliler",
+      "door": "Kapı",
+      "exports": "Dışa aktarma",
+      "publicPage": "Etkinliğin sayfası"
+    },
+    "status": {
+      "title": "Durum",
+      "draftNote": "Etkinlik taslak; yalnız yöneticiler görüyor.",
+      "publish": "Yayımla",
+      "publishConfirm": "Etkinlik yayımlansın mı? Görünürlüğüne göre öğrenciler görüp kayıt olabilir.",
+      "delete": "Taslağı sil",
+      "deleteConfirm": "\"{title}\" taslağı kalıcı olarak silinsin mi?",
+      "cancel": "Etkinliği iptal et",
+      "cancelReason": "İptal gerekçesi",
+      "cancelHint": "Katılımcılara gösterilir. Kayıtlar ve biletler iptal edilir, katılımcılara bildirim gider."
+    },
+    "form": {
+      "basics": "Temel bilgiler",
+      "title": "Başlık",
+      "slug": "Adres parçası",
+      "slugHint": "Etkinlik adresinde görünür (küçük harf, rakam, tire). Boş bırakırsan başlıktan türetilir.",
+      "summary": "Kısa özet",
+      "description": "Açıklama",
+      "descriptionHint": "Boş satırla ayrılan bölümler paragraf olur.",
+      "descriptionRichHint": "Bu açıklamada başlık, liste ya da bağlantı gibi biçimler var. Değiştirirsen düz metin olarak kaydedilir ve biçim kaybolur; değiştirmezsen olduğu gibi kalır.",
+      "category": "Kategori",
+      "sensitiveCategory": "Hassas konu (inanç, siyaset vb.)",
+      "sensitiveCategoryHint": "Hassas konulu etkinliklere katılım hiçbir yetenek sinyali üretmez.",
+      "timeAndPlace": "Zaman ve yer",
+      "startsAt": "Başlangıç",
+      "endsAt": "Bitiş",
+      "timeHint": "Saat {timeZone} saatine göre.",
+      "format": "Biçim",
+      "locationName": "Mekân",
+      "address": "Adres",
+      "city": "Şehir",
+      "onlineUrl": "Çevrim içi bağlantı",
+      "onlineUrlHint": "https:// ile başlar; yalnız onaylı katılımcılarla paylaşılır. Çevrim içi ya da hibrit etkinliği yayımlamak için gerekir.",
+      "registrationGroup": "Kayıt",
+      "requiresRegistration": "Kayıt gerekli",
+      "registrationMode": "Kayıt onayı",
+      "registrationModes": {
+        "auto": "Otomatik",
+        "manual": "Yönetici onayıyla"
+      },
+      "registrationModeDescriptions": {
+        "auto": "Kontenjan varsa kayıt hemen onaylanır ve bilet verilir.",
+        "manual": "Kayıtlar onay bekler; kararı kayıtlar sayfasından verirsin."
+      },
+      "capacity": "Kontenjan",
+      "capacityHint": "Boş bırakırsan sınırsız.",
+      "waitlist": "Kontenjan dolunca bekleme listesi aç",
+      "registrationOpensAt": "Kayıt açılışı",
+      "registrationClosesAt": "Kayıt kapanışı",
+      "cancelDeadlineAt": "Kayıt iptali için son an",
+      "checkin": "Kapıda giriş kontrolü",
+      "checkinHint": "Açıksa kapıda bilet ya da elle kod okutulur.",
+      "visibilityGroup": "Görünürlük",
+      "visibility": "Kimler görebilir",
+      "visibilities": {
+        "public": "Herkes",
+        "university": "Üniversitemin öğrencileri",
+        "members": "Kulüp üyeleri"
+      },
+      "visibilityDescriptions": {
+        "public": "Public sayfada ve aramalarda görünür.",
+        "university": "Yalnız kulübün üniversitesinin doğrulanmış öğrencileri görür.",
+        "members": "Yalnız kulübün üyeleri görür."
+      },
+      "coverGroup": "Kapak görseli",
+      "cover": "Kapak dosyası",
+      "coverHint": "JPEG, PNG ya da WebP; en çok {mb} MB. Virüs taramasından sonra görünür.",
+      "coverAlt": "Etkinlik kapağı",
+      "removeCover": "Kapağı kaldır",
+      "create": "Taslağı oluştur",
+      "save": "Kaydet",
+      "readOnly": "İptal edilmiş ya da tamamlanmış etkinlik değiştirilemez.",
+      "publishedNote": "Etkinlik yayında: zaman ya da yer değişikliği katılımcılara bildirilir."
+    },
+    "registrations": {
+      "title": "Kayıtlar",
+      "auditNote": "Kayıt listesi kişisel veridir; her görüntüleme kayıt altına alınır. Özel nitelikli yanıtlar listede yer almaz.",
+      "statusFilter": "Duruma göre",
+      "allStatuses": "Tümü",
+      "caption": "Kayıtlar (en yeni önce)",
+      "name": "Ad",
+      "university": "Üniversite",
+      "status": "Durum",
+      "createdAt": "Kayıt zamanı",
+      "empty": "Kayıt yok."
+    },
+    "registration": {
+      "registrant": "Katılımcı",
+      "university": "Üniversite",
+      "department": "Bölüm",
+      "classYear": "Sınıf",
+      "status": "Durum",
+      "source": "Kaynak",
+      "sources": {
+        "web": "Web",
+        "mobile": "Mobil",
+        "admin": "Yönetim"
+      },
+      "times": {
+        "createdAt": "Kayıt",
+        "confirmedAt": "Onay",
+        "waitlistedAt": "Bekleme listesi",
+        "checkedInAt": "Giriş",
+        "cancelledAt": "İptal"
+      },
+      "decisionNote": "Karar notu (öğrenciye gösterilmez)",
+      "answers": "Yanıtlar",
+      "sensitive": "Özel nitelikli yanıtlar",
+      "sensitiveNote": "Bu yanıtlar şifreli saklanır, yalnız düzenleyicinin yöneticilerine gösterilir ve her görüntüleme kayıt altına alınır. Kopyalama, paylaşma.",
+      "consents": "Rızalar",
+      "actions": "İşlemler",
+      "decision": "Karar",
+      "decisions": {
+        "confirmed": "Onayla",
+        "rejected": "Reddet",
+        "waitlisted": "Bekleme listesine al"
+      },
+      "decisionNoteHint": "Yalnız düzenleyici görür; öğrenciye gösterilmez.",
+      "decide": "Kararı kaydet",
+      "cancel": "Kaydı iptal et",
+      "cancelReason": "İptal gerekçesi",
+      "cancelHint": "3–300 karakter. Onaylı kaydın yeri bekleme listesine geçer.",
+      "reissue": "Bileti yenile",
+      "reissueConfirm": "Bilet yenilensin mi? Eski QR geçersiz olur, yeni bilet katılımcıya e-postayla gider.",
+      "reissued": "Bilet yenilendi (sürüm {version}); katılımcıya e-postayla gönderildi.",
+      "noActions": "Bu kayıt için yapılabilecek işlem yok."
+    },
+    "staff": {
+      "title": "Görevliler",
+      "listTitle": "Etkinlik görevlileri",
+      "empty": "Görevli yok.",
+      "roles": {
+        "scanner": "Bilet okutma",
+        "manager": "Kapı yönetimi"
+      },
+      "roleDescriptions": {
+        "scanner": "Kapıda bilet ve elle kod okutur.",
+        "manager": "Okutmaya ek olarak girişi geçersiz kılar ve yoklamayı kesinleştirir."
+      },
+      "makeRole": "{role} yetkisi ver",
+      "remove": "Görevden al",
+      "removeConfirm": "{name} görevden alınsın mı?",
+      "addTitle": "Görevli ekle",
+      "addIntro": "Adres Koro'da etkin bir hesaba ait olmalı. Görevlilik kulüp üyeliği değildir; yalnız bu etkinlik içindir.",
+      "email": "E-posta adresi",
+      "role": "Görev",
+      "add": "Ekle",
+      "added": "Görevli eklendi."
+    },
+    "exports": {
+      "title": "Dışa aktarma",
+      "kvkkNote": "Dışa aktarılan dosya kişisel veri içerir: yalnız gerektiği kadar sütun seç, dosyayı paylaşma ve işin bitince sil. E-posta ve özel nitelikli yanıtlar hiçbir zaman dışa aktarılmaz.",
+      "newTitle": "Yeni dışa aktarma",
+      "intro": "Dosya arka planda hazırlanır ve 7 gün saklanır; yalnız talep eden indirebilir.",
+      "fields": "Sütunlar",
+      "fieldsHint": "En az bir sütun seç.",
+      "baseFields": {
+        "registration_id": "Kayıt kimliği",
+        "status": "Durum",
+        "source": "Kaynak",
+        "created_at": "Kayıt zamanı",
+        "confirmed_at": "Onay zamanı",
+        "waitlisted_at": "Bekleme listesi zamanı",
+        "checked_in_at": "Giriş zamanı",
+        "cancelled_at": "İptal zamanı",
+        "first_name": "Ad",
+        "last_name": "Soyad",
+        "university": "Üniversite",
+        "department": "Bölüm",
+        "class_year": "Sınıf"
+      },
+      "answerField": "Yanıt: {label}",
+      "format": "Dosya türü",
+      "formats": {
+        "xlsx": "Excel (xlsx)",
+        "csv": "CSV"
+      },
+      "reason": "Gerekçe",
+      "reasonHint": "Verinin neden gerektiği (10–500 karakter). Kayıt altına alınır.",
+      "submit": "Dışa aktarmayı başlat",
+      "queued": "Dışa aktarma sıraya alındı; hazır olunca listede indirme düğmesi çıkar.",
+      "listTitle": "Geçmiş",
+      "empty": "Dışa aktarma yok.",
+      "requestedAt": "Talep zamanı",
+      "requestedBy": "Talep eden",
+      "byYou": "Sen",
+      "byOther": "Başka bir yönetici",
+      "status": "Durum",
+      "statuses": {
+        "queued": "Hazırlanıyor",
+        "ready": "Hazır",
+        "failed": "Başarısız",
+        "purged": "Silindi"
+      },
+      "columns": "Sütun sayısı",
+      "rows": "Satır sayısı",
+      "downloads": "İndirme sayısı",
+      "expiresAt": "Silinme zamanı",
+      "download": "İndir"
+    }
+  },
+  "formBuilder": {
+    "title": "Kayıt formu",
+    "locked": "İptal edilmiş ya da tamamlanmış etkinliğin formu değiştirilemez.",
+    "draftTitle": "Taslak",
+    "currentVersion": "Yayımlanmış sürüm: {version}",
+    "noVersion": "Henüz yayımlanmış sürüm yok.",
+    "versionNote": "Yayımlanan sürüm değişmez; taslaktaki değişiklikler bir sonraki yayında yeni sürüm olur. Yayımlanmış alanların anahtarı ve türü değişmez.",
+    "description": "Form açıklaması",
+    "descriptionTr": "Form açıklaması (Türkçe)",
+    "descriptionEn": "Form açıklaması (İngilizce)",
+    "htmlHint": "Basit HTML kabul edilir; sunucu izin verilmeyen biçimleri temizler.",
+    "noFields": "Formda soru yok: kayıt yalnız onayla tamamlanır.",
+    "fieldN": "Alan {n}",
+    "fieldLegend": "Alan {n}: {key} ({type})",
+    "part": "Alan {n} · {part}",
+    "optionPart": "Alan {n}, seçenek {m} · {part}",
+    "parts": {
+      "key": "Anahtar",
+      "labelTr": "Etiket (Türkçe)",
+      "labelEn": "Etiket (İngilizce)",
+      "helpTr": "Yardım metni (Türkçe)",
+      "helpEn": "Yardım metni (İngilizce)",
+      "purposeTr": "Neden soruyoruz (Türkçe)",
+      "purposeEn": "Neden soruyoruz (İngilizce)",
+      "required": "Zorunlu",
+      "consentPurpose": "Rıza amacı",
+      "optionValue": "Değer",
+      "optionDeleted": "Artık seçilemesin",
+      "min_length": "En az karakter",
+      "max_length": "En çok karakter",
+      "pattern": "Desen",
+      "integer": "Yalnız tam sayı",
+      "min": "En küçük değer",
+      "max": "En büyük değer",
+      "min_select": "En az seçim",
+      "max_select": "En çok seçim",
+      "min_date": "En erken tarih",
+      "max_date": "En geç tarih",
+      "allowed_hosts": "İzin verilen alan adları"
+    },
+    "keyHint": "Küçük harfle başlar; küçük harf, rakam ve alt çizgi (2–41 karakter). Yayımlandıktan sonra değişmez.",
+    "keyLocked": "yayımlandı, değişmez",
+    "purposeHint": "KVKK: bu bilginin neden istendiği kayıt formunda gösterilir.",
+    "consentNote": "Rıza alanı her zaman isteğe bağlıdır ve önceden işaretlenmez; metni platformun yayımlı rıza metninden gelir.",
+    "consentPurposes": {
+      "event_sponsor_share": "Sponsorla paylaşım"
+    },
+    "options": "Alan {n} seçenekleri",
+    "optionN": "Seçenek {n}",
+    "noOptions": "Seçenek yok.",
+    "addOption": "Seçenek ekle",
+    "removeOption": "Seçenek {n}'i kaldır",
+    "optionDeletedHint": "Yayımlanmış seçenek silinmez; eski yanıtlar etiketini korur, yeni kayıtta seçilemez.",
+    "validation": "Alan {n} kuralları",
+    "hostsHint": "Satır başına bir alan adı (alt alan adları dahil).",
+    "patternHint": "İsteğe bağlı düzenli ifade (RE2).",
+    "unknownType": "Bu alan türü ({type}) web'de henüz düzenlenemiyor; olduğu gibi korunur.",
+    "moveUp": "Alan {n}'i yukarı taşı",
+    "moveDown": "Alan {n}'i aşağı taşı",
+    "removeField": "Alan {n}'i kaldır",
+    "addType": "Yeni alan türü",
+    "addField": "Alan ekle",
+    "maxFields": "Bir formda en çok {max} alan olabilir.",
+    "save": "Taslağı kaydet",
+    "types": {
+      "short_text": "Kısa metin",
+      "long_text": "Uzun metin",
+      "single_select": "Tek seçim",
+      "multi_select": "Çoklu seçim",
+      "checkbox": "Onay kutusu",
+      "number": "Sayı",
+      "url": "Bağlantı",
+      "phone": "Telefon",
+      "date": "Tarih",
+      "consent": "Rıza"
+    },
+    "errors": {
+      "duplicateKey": "Bu anahtar başka bir alanda kullanılıyor."
+    },
+    "lint": {
+      "title": "KVKK denetimi",
+      "clean": "Kayıtlı taslakta işaretlenen alan yok.",
+      "blocked": "Yayımlanamaz",
+      "blockedNote": "Bu alanlar toplanamayacak veri soruyor; kaldırmadan form yayımlanamaz.",
+      "warnSpecial": "Özel nitelikli veri",
+      "warnSpecialNote": "Yanıtlar şifreli saklanır, listede ve dışa aktarmada yer almaz; yayın gerekçe ister.",
+      "reviewIdentifier": "Kimlik bilgisi",
+      "reviewIdentifierNote": "Kimlik bilgisi soran alanlar yayında gerekçe ister.",
+      "formDescription": "Form açıklaması"
+    },
+    "publish": {
+      "title": "Yeni sürümü yayımla",
+      "intro": "Kayıtlı taslak bir sonraki sürüm olarak yayımlanır ve yeni kayıtlarda kullanılır.",
+      "unsaved": "Kaydedilmemiş değişiklikler var; yayımlamadan önce taslağı kaydet.",
+      "blocked": "Yayımlanamayan alanlar var; önce onları kaldır.",
+      "reason": "Gerekçe",
+      "reasonHint": "Özel nitelikli ya da kimlik bilgisini neden sorduğunu yaz (10–500 karakter).",
+      "submit": "Yayımla",
+      "done": "Sürüm {version} yayımlandı."
+    }
+  },
+  "checkin": {
+    "title": "Kapı",
+    "disabled": "Bu etkinlikte kapıda giriş kontrolü kapalı; ayrıntılardan açabilirsin.",
+    "cameraNote": "Kamerayla QR okuma web'de henüz yok: katılımcının biletindeki elle giriş kodunu yaz.",
+    "desk": {
+      "title": "Elle kod girişi",
+      "intro": "Kod girince sonuç hemen aşağıda görünür. Bağlantı koptuysa aynı kodu yeniden gönder: çift giriş olmaz.",
+      "code": "Bilet kodu",
+      "codeHint": "Biletteki elle giriş kodu (ör. 7KQ2-M9TX).",
+      "submit": "Girişi kaydet"
+    },
+    "results": {
+      "ok": "Giriş kaydedildi",
+      "already_checked_in": "Bu bilet daha önce okutuldu",
+      "not_confirmed": "Kayıt onaylı değil",
+      "revoked": "Bilet geçersiz (yenilenmiş ya da iptal)",
+      "wrong_event": "Bu bilet başka bir etkinliğe ait",
+      "not_found": "Kod bulunamadı",
+      "previous": "İlk okutma: {time} · {staff}"
+    },
+    "stats": {
+      "title": "Sayaç",
+      "confirmed": "Koltuk sahibi",
+      "checkedIn": "Giriş yapan",
+      "voided": "Geçersiz kılınan",
+      "waitlisted": "Bekleme listesinde",
+      "noShow": "Gelmeyen",
+      "updatedAt": "Son güncelleme: {time}",
+      "refresh": "Yenile",
+      "refreshing": "Yenileniyor…"
+    },
+    "list": {
+      "title": "Son okutmalar",
+      "empty": "Henüz okutma yok.",
+      "methods": {
+        "qr": "QR",
+        "manual_code": "Elle kod"
+      },
+      "voided": "geçersiz kılındı",
+      "void": "{name}: girişi geçersiz kıl",
+      "voidReason": "Gerekçe",
+      "voidHint": "5–300 karakter. Kayıt yeniden onaylı olur."
+    },
+    "finalize": {
+      "title": "Yoklamayı kesinleştir",
+      "intro": "Etkinlik bittikten sonra bir kez yapılır: girişi olmayan onaylı kayıtlar \"katılmadı\" olur ve okutma durur. Yapılmazsa bitişten 24 saat sonra kendiliğinden kapanır.",
+      "submit": "Yoklamayı kesinleştir",
+      "confirm": "Yoklama kesinleştirilsin mi? Bu işlem geri alınamaz.",
+      "done": "{count, plural, =0 {Gelmeyen yok.} other {# kişi \"katılmadı\" olarak işaretleniyor.}}"
     }
   }
 }
