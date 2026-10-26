@@ -169,6 +169,35 @@ function eventPanelPaths(events: string, eventId: string) {
   };
 }
 
+/**
+ * Ticaret alt sayfaları (WEB-012; satıcı kulüp/üniversite ve alıcı şirket aynı yolları kullanır): teklifler, satılan
+ * kalemler (sipariş ayrıntısı satıcı görünümü), alacaklılar + bakiye + banka hesabı, hakediş ödemeleri, faturalar,
+ * hukuki taraflar. Kimlikler Go'nun UUID'leri; tutar ya da IBAN yol/sorgu dizgesine girmez.
+ */
+function commercePanelPaths(home: string) {
+  const offerings = `${home}/teklifler`;
+  const sales = `${home}/satislar`;
+  const payments = `${home}/odemeler`;
+  const payouts = `${payments}/hakedisler`;
+  const invoices = `${home}/faturalar`;
+  const legalParties = `${home}/yasal`;
+  return {
+    offerings,
+    newOffering: `${offerings}/yeni`,
+    offering: (offeringId: string) => `${offerings}/${offeringId}`,
+    sales,
+    sale: (orderId: string) => `${sales}/${orderId}`,
+    payments,
+    payee: (payeeId: string) => `${payments}/alacaklilar/${payeeId}`,
+    payouts,
+    payout: (payoutId: string) => `${payouts}/${payoutId}`,
+    invoices,
+    invoice: (invoiceId: string) => `${invoices}/${invoiceId}`,
+    legalParties,
+    legalParty: (partyId: string) => `${legalParties}/${partyId}`,
+  };
+}
+
 /** Bir org panelinin yolları (dil öneksiz). Şirket/üniversite panelleri aynı ağacı kendi kökleriyle kullanır. */
 export function orgPanelPaths(kind: PanelKind, orgId: string) {
   const home = `${ORG_PANEL_PATHS[kind]}/${orgId}`;
@@ -195,6 +224,7 @@ export function orgPanelPaths(kind: PanelKind, orgId: string) {
     segments,
     segment: (segmentId: string) => `${segments}/${segmentId}`,
     audit: `${home}/denetim`,
+    ...commercePanelPaths(home),
   };
 }
 
