@@ -173,6 +173,10 @@ function eventPanelPaths(events: string, eventId: string) {
 export function orgPanelPaths(kind: PanelKind, orgId: string) {
   const home = `${ORG_PANEL_PATHS[kind]}/${orgId}`;
   const events = `${home}/etkinlikler`;
+  // İletişim (WEB-011): gönderiler/duyurular, hedefli dağıtımlar, segmentler, denetim kaydı.
+  const posts = `${home}/duyurular`;
+  const dispatches = `${home}/dagitimlar`;
+  const segments = `${home}/segmentler`;
   return {
     home,
     profile: `${home}/profil`,
@@ -182,6 +186,15 @@ export function orgPanelPaths(kind: PanelKind, orgId: string) {
     events,
     newEvent: `${events}/yeni`,
     event: (eventId: string) => eventPanelPaths(events, eventId),
+    posts,
+    newPost: `${posts}/yeni`,
+    newTargetedPost: `${posts}/hedefli`,
+    post: (postId: string) => `${posts}/${postId}`,
+    dispatches,
+    dispatch: (dispatchId: string) => `${dispatches}/${dispatchId}`,
+    segments,
+    segment: (segmentId: string) => `${segments}/${segmentId}`,
+    audit: `${home}/denetim`,
   };
 }
 

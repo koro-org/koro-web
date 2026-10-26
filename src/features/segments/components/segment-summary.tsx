@@ -1,0 +1,50 @@
+import { getTranslations } from 'next-intl/server';
+
+import { EventTime } from '@/features/events/components/event-time';
+import { EstimateText } from '@/features/outreach/components/estimate-text';
+import { audienceEstimate, isClubMembers } from '@/features/outreach/estimate';
+import type { SegmentDTO } from '@/lib/api/generated/model';
+
+/**
+ * Segmentin özeti (WEB-011): tanım (kulübün kendi üyeleri ya da boyut sayıları; kimlik listesi gösterilmez), saklanan
+ * tahmin (günde bir yenilenir; okumak sayım harcamaz), son sayım ve arşiv zamanı.
+ */
+export async function SegmentSummary({ orgId, segment }: { orgId: string; segment: SegmentDTO }) {
+  const t = await getTranslations('segments');
+  const d = segment.definition;
+  return (
+    <dl>
+      <dt>{t('summary.definition')}</dt>
+      <dd>
+        {isClubMembers(d, orgId)
+          ? t('summary.clubMembers')
+          : t('summary.dimensions', {
+              uni: d.uni?.length ?? 0,
+              dept: d.dept?.length ?? 0,
+              year: d.year?.length ?? 0,
+              club: d.club?.length ?? 0,
+            })}
+      </dd>
+      <dt>{t('summary.estimate')}</dt>
+      <dd>
+        <EstimateText estimate={audienceEstimate(segment.count)} />
+      </dd>
+      {segment.last_counted_at ? (
+        <>
+          <dt>{t('summary.lastCounted')}</dt>
+          <dd>
+            <EventTime value={segment.last_counted_at} />
+          </dd>
+        </>
+      ) : null}
+      {segment.archived_at ? (
+        <>
+          <dt>{t('summary.archived')}</dt>
+          <dd>
+            <EventTime value={segment.archived_at} />
+          </dd>
+        </>
+      ) : null}
+    </dl>
+  );
+}

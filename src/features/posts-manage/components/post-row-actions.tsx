@@ -1,0 +1,87 @@
+'use client';
+
+import { useTranslations } from 'next-intl';
+import { useState } from 'react';
+
+import { ActionButton } from '@/components/actions/action-button';
+import { DispatchAction } from '@/features/outreach/components/dispatch-form';
+import { useRouter } from '@/i18n/navigation';
+import { deletePost, publishPost } from '@/lib/api/generated/endpoints/feed/feed';
+import type { PostManageDTO } from '@/lib/api/generated/model';
+import { okData } from '@/lib/api/http';
+import { useIdempotencyKeeper } from '@/lib/idempotency';
+import type { PanelKind } from '@/lib/routes';
+
+import { postActions } from '../post-status';
+
+export type PostRow = Pick<
+  PostManageDTO,
+  'post_id' | 'status' | 'audience_kind' | 'commercial_flag' | 'title'
+>;
+
+/**
+ * Gönderi satırının eylemleri (WEB-011; geçerli geçişe Go karar verir, 409 `feed.invalid_state`): taslak → yayımla
+ * (`publishPost`; yeni org'un ilk gönderileri moderatör onayına düşer, görseller taranmış olmalı: 409
+ * `files.not_clean`), sil (hiç yayımlanmamış gönderi silinir, yayımlanmış olan yayından kaldırılır: `deletePost`),
+ * hedefli gönderide kitleye bildirim (`createDispatch`).
+ */
+export function PostRowActions({
+  orgId,
+  kind,
+  post,
+}: {
+  orgId: string;
+  kind: PanelKind;
+  post: PostRow;
+}) {
+  const t = useTranslations('postsManage.actions');
+  const router = useRouter();
+  const idempotency = useIdempotencyKeeper();
+  const [published, setPublished] = useState<string>();
+  const actions = postActions(post);
+  const name = post.title || t('untitled');
+  return (
+    <>
+      {published ? <p role="status">{published}</p> : null}
+      {actions.publish ? (
+        <ActionButton
+          run={async () =>
+            okData(
+              await publishPost(post.post_id, {
+                headers: idempotency.headers({ publish: post.post_id }),
+              }),
+            )
+          }
+          confirm={t('publishConfirm', { title: name })}
+          onDone={(result) => {
+            setPublished(result.status === 'pending_review' ? t('sentToReview') : t('published'));
+            router.refresh();
+          }}
+        >
+          {t('publish')}
+        </ActionButton>
+      ) : null}{' '}
+      {actions.remove ? (
+        <ActionButton
+          run={async () => okData(await deletePost(post.post_id))}
+          confirm={
+            actions.remove === 'delete'
+              ? t('deleteConfirm', { title: name })
+              : t('removeConfirm', { title: name })
+          }
+          onDone={() => router.refresh()}
+        >
+          {actions.remove === 'delete' ? t('delete') : t('remove')}
+        </ActionButton>
+      ) : null}{' '}
+      {actions.dispatch ? (
+        <DispatchAction
+          orgId={orgId}
+          kind={kind}
+          postId={post.post_id}
+          commercial={post.commercial_flag}
+        />
+      ) : null}
+    </>
+  );
+}

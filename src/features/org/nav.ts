@@ -7,10 +7,20 @@ import { showsManagement } from './roles';
  * listesi olmayan tür yalnız genel bakışı gösterir. Görünürlük `showsManagement` ipucudur (yetki Go'da).
  */
 export type OrgNavKey =
-  'overview' | 'profile' | 'members' | 'invitations' | 'events' | UniversityNavKey;
+  | 'overview'
+  | 'profile'
+  | 'members'
+  | 'invitations'
+  | 'events'
+  | 'audit'
+  | ClubCommunicationNavKey
+  | UniversityNavKey;
+
+/** Kulübün iletişim öğeleri (WEB-011). */
+type ClubCommunicationNavKey = 'posts' | 'dispatches' | 'segments';
 
 /** Üniversite paneline özgü öğeler (WEB-014). */
-type UniversityNavKey = 'offeringApprovals' | 'clubClaims' | 'clubs' | 'audit';
+type UniversityNavKey = 'offeringApprovals' | 'clubClaims' | 'clubs';
 
 const HREF: Record<OrgNavKey, (paths: OrgPanelPaths) => string> = {
   overview: (p) => p.home,
@@ -18,14 +28,27 @@ const HREF: Record<OrgNavKey, (paths: OrgPanelPaths) => string> = {
   members: (p) => p.members,
   invitations: (p) => p.invitations,
   events: (p) => p.events,
+  posts: (p) => p.posts,
+  dispatches: (p) => p.dispatches,
+  segments: (p) => p.segments,
+  audit: (p) => p.audit,
   offeringApprovals: (p) => universityPanelPaths(p.home).offeringApprovals,
   clubClaims: (p) => universityPanelPaths(p.home).clubClaims,
   clubs: (p) => universityPanelPaths(p.home).clubs,
-  audit: (p) => universityPanelPaths(p.home).audit,
 };
 
 const ORG_NAV: Partial<Record<PanelKind, readonly OrgNavKey[]>> = {
-  club: ['overview', 'profile', 'members', 'invitations', 'events'],
+  club: [
+    'overview',
+    'profile',
+    'members',
+    'invitations',
+    'events',
+    'posts',
+    'dispatches',
+    'segments',
+    'audit',
+  ],
   // Davetler yok: üniversite rolleri yalnız platform yöneticisince verilir (03 k5); sayfa genel bakıştan açılır.
   university: [
     'overview',

@@ -986,6 +986,24 @@
       "no_commerce_policy": "No commerce policy applies to this offering, so it cannot go on sale once approved. Contact the platform team.",
       "payee_not_active": "The seller club's payout account is not active, so the offering cannot go on sale.",
       "service_not_sellable": "The offering's service cannot be sold at the moment, so the offering cannot go on sale."
+    },
+    "feed": {
+      "invalid_state": "The post's status does not allow this. Refresh the page.",
+      "published_immutable": "The type, audience and label of a published post cannot change.",
+      "posting_suspended": "This organization cannot publish posts at the moment.",
+      "empty_patch": "There is nothing to change."
+    },
+    "outreach": {
+      "audience_too_small": "The audience is too small: it must reach at least 10 students.",
+      "dispatch_exists": "A notice is already scheduled for this post.",
+      "empty_patch": "There is nothing to change.",
+      "invalid_state": "The status does not allow this (for example an archived segment or a dispatch that has started). Refresh the page.",
+      "post_not_targeted": "A notice can be scheduled for a targeted post only.",
+      "sensitive_target": "Sensitive clubs cannot be targeted.",
+      "target_out_of_scope": "This audience is outside the organization's targeting scope. A club can target its own members only."
+    },
+    "audit": {
+      "invalid_range": "The date range is invalid."
     }
   },
   "appShell": {
@@ -1316,7 +1334,10 @@
       "offeringApprovals": "Offering approvals",
       "clubClaims": "Club claims",
       "clubs": "Clubs",
-      "audit": "Audit log"
+      "audit": "Audit log",
+      "posts": "Posts",
+      "dispatches": "Dispatches",
+      "segments": "Segments"
     },
     "picker": {
       "titles": {
@@ -1374,7 +1395,15 @@
       "offeringApprovals": "Offering approvals",
       "clubClaims": "Club claims",
       "clubs": "Clubs",
-      "audit": "Audit log"
+      "audit": "Audit log",
+      "posts": "Posts",
+      "newPost": "New post",
+      "newTargetedPost": "Targeted post",
+      "post": "Post",
+      "dispatches": "Dispatches",
+      "dispatch": "Dispatch",
+      "segments": "Segments",
+      "segment": "Segment"
     },
     "forbidden": {
       "title": "You cannot access this page",
@@ -2025,29 +2054,284 @@
       },
       "membershipPrivate": "membership private",
       "noRecord": "The club list cannot be shown because this university's catalogue record was not found."
+    }
+  },
+  "audit": {
+    "title": "Audit log",
+    "intro": "Actions taken in this organisation. The range can be at most {days} days; dates are in Turkey time.",
+    "filterLabel": "Audit log filter",
+    "from": "From",
+    "to": "To",
+    "action": "Action code",
+    "actionHint": "Optional; the exact action name, for example orgs.member.remove.",
+    "apply": "Show",
+    "invalidRange": "The date range was invalid; showing the last 30 days.",
+    "range": "{from} – {to}",
+    "empty": "No entries in this range.",
+    "outcomes": {
+      "success": "succeeded",
+      "denied": "denied",
+      "failure": "failed"
     },
-    "audit": {
-      "title": "Audit log",
-      "intro": "Actions taken in this organisation. The range can be at most {days} days; dates are in Turkey time.",
-      "filterLabel": "Audit log filter",
-      "from": "From",
-      "to": "To",
-      "action": "Action code",
-      "actionHint": "Optional; the exact action name, for example orgs.member.remove.",
-      "apply": "Show",
-      "invalidRange": "The date range was invalid; showing the last 30 days.",
-      "range": "{from} – {to}",
-      "empty": "No entries in this range.",
-      "outcomes": {
-        "success": "succeeded",
-        "denied": "denied",
-        "failure": "failed"
+    "actor": "By:",
+    "unknownActor": "unknown user",
+    "system": "system",
+    "resource": "Resource:",
+    "reason": "Reason:"
+  },
+  "postsManage": {
+    "newTitle": "New post",
+    "newIntro": "The post is saved as a draft; you publish it from the list. A new club's first posts go through moderator review before they are published.",
+    "targetedTitle": "Targeted post",
+    "targetedIntro": "A targeted post is shown only to the audience you choose. The audience is fixed when you create it. You can also notify the audience once the post is published.",
+    "editTitle": "Edit post",
+    "backToList": "Back to posts",
+    "list": {
+      "title": "Posts and announcements",
+      "new": "New post",
+      "newTargeted": "Targeted post (members)",
+      "statusFilter": "Filter by status",
+      "allStatuses": "All",
+      "empty": "No posts yet.",
+      "kind": "Type",
+      "status": "Status",
+      "audience": "Audience",
+      "audienceSize": "about {count, number} students",
+      "label": "Label",
+      "commercial": "Promotion (commercial content)",
+      "created": "Created",
+      "publishedAt": "Published",
+      "edited": "edited",
+      "moderation": "Moderation reason",
+      "counts": "Engagement",
+      "countsValue": "{likes, number} likes · {saves, number} saves",
+      "open": "Open and edit"
+    },
+    "statuses": {
+      "draft": "Draft",
+      "pending_review": "Awaiting review",
+      "published": "Published",
+      "hidden": "Hidden",
+      "removed": "Removed"
+    },
+    "audienceKinds": {
+      "public": "Public",
+      "followers": "Followers and members",
+      "segment": "Targeted"
+    },
+    "form": {
+      "kind": "Post type",
+      "title": "Title",
+      "body": "Post text",
+      "audience": "Who can see it",
+      "commercial": "Sponsored content",
+      "event": "Event to share",
+      "images": "Images",
+      "opportunityType": "Opportunity type",
+      "applyVia": "How to apply",
+      "externalUrl": "Application link",
+      "city": "City",
+      "deadline": "Application deadline",
+      "workMode": "Work mode",
+      "eligibleYears": "Eligible years",
+      "imageFile": "Image {n}",
+      "imageAlt": "Description of image {n}",
+      "contentGroup": "Content",
+      "kinds": {
+        "text": "Text",
+        "image": "Image",
+        "event_share": "Event share",
+        "opportunity_call": "Opportunity call"
       },
-      "actor": "By:",
-      "unknownActor": "unknown user",
-      "system": "system",
-      "resource": "Resource:",
-      "reason": "Reason:"
+      "kindDescriptions": {
+        "text": "Text only; the text is required.",
+        "image": "1–10 images; text is optional.",
+        "event_share": "Share a published, public event.",
+        "opportunity_call": "An internship, project, volunteering or similar opportunity; the text is required."
+      },
+      "titleHint": "Optional, at most 140 characters.",
+      "bodyHint": "An empty line separates paragraphs.",
+      "bodyRichHint": "This text is formatted (headings, lists, bold, links). If you change it, the formatting is lost and it is saved as plain text.",
+      "eventGroup": "Event",
+      "noEvents": "There is no published, public event to share.",
+      "chooseEvent": "Choose an event",
+      "eventHint": "Only published, public events can be shared.",
+      "opportunityGroup": "Opportunity",
+      "applyVias": {
+        "contact_request": "Through a contact request on the platform",
+        "external_url": "Through an external link"
+      },
+      "externalUrlHint": "Only an address starting with https://.",
+      "anyWorkMode": "Not specified",
+      "year": "Year {year}",
+      "eligibleYearsHint": "If you select none, every year is eligible.",
+      "reachGroup": "Audience and label",
+      "audiences": {
+        "public": "Public",
+        "followers": "Followers and members"
+      },
+      "audienceDescriptions": {
+        "public": "Everyone sees it on the club page and in the feed.",
+        "followers": "Only the club's followers and members see it."
+      },
+      "commercialHint": "Tick it for sponsored or commercial content: the post shows a \"Promotion\" label and is not shown to minors. It cannot change once published.",
+      "imagesHint": "At most {max, number} images; JPEG, PNG or WebP, each at most {mb, number} MB. Images can be published once the virus scan clears them.",
+      "currentImages": "Current images:",
+      "imagePendingScan": "being scanned",
+      "replaceImagesHint": "If you choose new images, they replace all current images.",
+      "imageAltHint": "A short description for blind readers.",
+      "addImage": "Add image",
+      "create": "Save draft",
+      "save": "Save changes",
+      "publishedNote": "This post is published: an edit marks it \"edited\". The type, audience and label cannot change."
+    },
+    "targeted": {
+      "audience": "Audience",
+      "segment": "Segment",
+      "notify": "Notify the audience once published",
+      "channels": "Notification channels",
+      "create": "Save targeted draft",
+      "audienceGroup": "Audience",
+      "audienceFixed": "The audience is fixed here and never changes. If you delete the draft, you can create it again.",
+      "definitionSource": {
+        "club": "All members of the club",
+        "university": "Students of the university",
+        "company": "The audience you define"
+      },
+      "segmentSource": "A saved segment",
+      "chooseSegment": "Choose a segment",
+      "segmentEstimate": "Latest estimate of the segment:",
+      "dispatchGroup": "Notification",
+      "notifyHint": "Once the post is published, the audience is notified once. A post has a single notification; students under 18 are not notified.",
+      "channelsHint": "A club's informational notice needs no consent.",
+      "commercialChannelsHint": "The notice of a sponsored post is a commercial message: it reaches only students who consented to commercial messages, by e-mail or push."
+    },
+    "actions": {
+      "untitled": "Untitled post",
+      "publish": "Publish",
+      "publishConfirm": "Publish \"{title}\"?",
+      "published": "The post is published.",
+      "sentToReview": "The post was sent to moderator review; it is published once approved.",
+      "delete": "Delete draft",
+      "deleteConfirm": "Delete the draft \"{title}\"? This cannot be undone.",
+      "remove": "Unpublish",
+      "removeConfirm": "Unpublish \"{title}\"? Readers will no longer see it."
+    },
+    "stats": {
+      "title": "Numbers",
+      "likes": "Likes",
+      "saves": "Saves",
+      "eligible": "Students reached by the notice",
+      "consented": "Reachable on a channel",
+      "sent": "Notified"
+    }
+  },
+  "outreach": {
+    "estimate": {
+      "atLeast": "at least {count, number} students",
+      "belowThreshold": "fewer than 10 students",
+      "unknown": "No number (fewer than 10 or not counted yet)"
+    },
+    "count": {
+      "count": "Count the audience",
+      "counting": "Counting…",
+      "result": "Estimated audience:",
+      "hint": "Only a rounded estimate is shown; there is no number below 10 students. Each count uses the club's daily count allowance."
+    },
+    "channels": {
+      "push": "Push notification",
+      "email": "E-mail",
+      "in_app": "In-app"
+    },
+    "dispatchForm": {
+      "open": "Notify the audience",
+      "title": "Schedule a notice to the audience",
+      "channels": "Channels",
+      "submit": "Schedule notice",
+      "informationalNote": "Once the post is published, the audience is notified once. A club's informational notice needs no consent.",
+      "commercialNote": "This is a sponsored post: the notice reaches only students who consented to commercial messages, by e-mail or push.",
+      "created": "The notice is scheduled.",
+      "view": "View dispatch"
+    },
+    "statuses": {
+      "scheduled": "Scheduled",
+      "running": "Sending",
+      "completed": "Completed",
+      "cancelled": "Cancelled",
+      "failed": "Failed"
+    },
+    "dispatch": {
+      "title": "Dispatch",
+      "backToList": "Back to dispatches",
+      "estimatesNote": "Numbers are rounded estimates; there is no number below 10 or before the dispatch runs.",
+      "status": "Status",
+      "kind": "Type",
+      "commercial": "Commercial message (consenting students only)",
+      "informational": "Informational notice",
+      "channels": "Channels",
+      "created": "Scheduled",
+      "started": "Started",
+      "completed": "Finished",
+      "eligible": "Students reached",
+      "consented": "Consenting and reachable",
+      "reachable": "Reachable on a channel",
+      "sent": "Notified",
+      "failure": "Why it was not sent",
+      "post": "Links",
+      "openPost": "Post",
+      "openSegment": "Segment",
+      "open": "Details",
+      "cancel": "Cancel dispatch",
+      "cancelConfirm": "Cancel the scheduled notice?"
+    },
+    "failureReasons": {
+      "postGone": "The post was deleted or removed.",
+      "postNotPublished": "The post is not published.",
+      "unknown": "The dispatch could not be completed."
+    },
+    "list": {
+      "title": "Dispatches",
+      "empty": "No dispatches yet.",
+      "intro": "Notices to the audience of targeted posts. You schedule a notice from the post list or the targeted post form."
+    }
+  },
+  "segments": {
+    "backToList": "Back to segments",
+    "archivedNote": "This segment is archived: it cannot change and cannot be chosen for a targeted post.",
+    "form": {
+      "createTitle": "New segment",
+      "name": "Segment name",
+      "nameHint": "2–100 characters; only the club's admins see it.",
+      "definitionNote": {
+        "club": "A club segment covers the club's members. Saving counts the audience again (it uses the club's daily count allowance).",
+        "university": "A university segment covers the university's students.",
+        "company": "A company segment covers the audience you define."
+      },
+      "create": "Save segment",
+      "save": "Save name",
+      "renameTitle": "Rename",
+      "archiveTitle": "Archive",
+      "archiveIntro": "An archived segment cannot change and cannot be chosen for a new targeted post; earlier posts are not affected.",
+      "archive": "Archive segment",
+      "archiveConfirm": "Archive \"{name}\"?"
+    },
+    "summary": {
+      "definition": "Scope",
+      "clubMembers": "The club's members",
+      "dimensions": "{uni, number} universities · {dept, number} departments · {year, number} years · {club, number} clubs",
+      "estimate": "Estimated audience",
+      "lastCounted": "Last counted",
+      "archived": "Archived"
+    },
+    "list": {
+      "title": "Segments",
+      "empty": "No segments in this list.",
+      "stateFilter": "Filter segments",
+      "intro": "A segment is a saved audience you reuse for targeted posts. Estimates are refreshed daily; no list of people is shown.",
+      "states": {
+        "active": "Active",
+        "archived": "Archived"
+      }
     }
   }
 }

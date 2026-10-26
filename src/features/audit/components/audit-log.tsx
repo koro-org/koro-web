@@ -9,7 +9,8 @@ import type { AuditEventDTO, AuditEventList } from '@/lib/api/generated/model';
 import { useCursorPages } from '@/lib/api/cursor-pages';
 
 /**
- * Org'un denetim kaydı (WEB-014; `listOrgAuditEvents`, 03 §5.21 `audit.event.list_org`: S için temsilci, k-cs). Satır:
+ * Org'un denetim kaydı (WEB-014; kulüp paneliyle ortak, WEB-011; `listOrgAuditEvents`, 03 §5.21
+ * `audit.event.list_org`). Satır:
  * zaman, eylem adı (Go'nun authz eylem kodu, olduğu gibi), sonuç, yapan (Go'nun verdiği görünen ad; sistem işi için
  * "sistem"), kaynak türü ve gerekçe. KVKK veri en azaltma: Go döndürse de IP, tarayıcı bilgisi ve ayrıntı (metadata)
  * gösterilmez. Kişisel veri: sunucuda önbelleksiz, devamı istemcide ham istekle, süzgeç aynı kalır. Bileşen org
@@ -26,7 +27,7 @@ export function AuditLog({
   query: AuditQuery;
   first: AuditEventList;
 }) {
-  const t = useTranslations('university.audit');
+  const t = useTranslations('audit');
   const format = useFormatter();
   const pages = useCursorPages<AuditEventDTO>(first, (cursor) =>
     listOrgAuditEvents(orgId, {

@@ -3,7 +3,7 @@ import { listOrgAuditEventsQueryActionRegExp } from '@/lib/api/generated/zod/aud
 import type { SearchParams } from '@/features/org/list';
 
 /**
- * Denetim kaydı süzgeci (WEB-014; `listOrgAuditEvents`, saf, birim testli). Go zaman aralığını zorunlu ister
+ * Org denetim kaydı süzgeci (WEB-014; WEB-011'de kulüp paneliyle ortak; `listOrgAuditEvents`, saf, birim testli). Go zaman aralığını zorunlu ister
  * (`occurred_from`/`occurred_to`; tarih = Europe/Istanbul günü, bitiş dahil; en çok 366 gün). Süzgeç değerleri kişisel
  * veri değildir (tarih, eylem adı) ve URL'de taşınır; kişi kimliği (`actor_user_id`) URL'ye konmaz, süzgeç olarak
  * sunulmaz. Geçersiz değer yok sayılır, varsayılan son 30 gündür.
