@@ -93,7 +93,7 @@ export function CreateTargetedPostForm({
       onSuccess={() => router.push(orgPanelPaths(kind, orgId).posts)}
     >
       <AudienceFields orgId={orgId} kind={kind} definition={definition} segments={segments} />
-      <PostContentFields panelKind={kind} events={events} commercial />
+      <PostContentFields orgId={orgId} panelKind={kind} events={events} commercial />
       <DispatchFields />
       <SubmitButton>{t('create')}</SubmitButton>
     </ApiForm>

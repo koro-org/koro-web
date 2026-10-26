@@ -87,6 +87,10 @@ export const ADMIN_ACTIONS = {
   refundCreate: ['platform_admin', 'finance_admin'],
   // Onay, ret, EFT kaydı, tamamlanmadan iptal/başarısız: yalnız fin.
   refundManage: ['finance_admin'],
+  // Alıcının iade talebi (Q-29, BE-132 `payments.refund_request.list_admin|review|accept|reject`): kuyruk ve karar
+  // finans + platform yöneticisi; talebi açan kişi karar veremez (dört göz, `refundRequestSteps`).
+  refundRequestList: ['platform_admin', 'finance_admin'],
+  refundRequestDecide: ['platform_admin', 'finance_admin'],
   receivableList: ['platform_admin', 'finance_admin'],
   receivableManage: ['finance_admin'],
   payoutList: ['platform_admin', 'finance_admin'],

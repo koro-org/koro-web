@@ -105,6 +105,9 @@ export default async function Page({ params }: AdminRouteParams<{ siparis: strin
             <Link href={{ pathname: F.refunds, query }}>{t('refundsLink')}</Link>
           </li>
           <li>
+            <Link href={{ pathname: F.refundRequests, query }}>{t('refundRequestsLink')}</Link>
+          </li>
+          <li>
             <Link href={{ pathname: F.invoices, query }}>{t('invoicesLink')}</Link>
           </li>
           <li>

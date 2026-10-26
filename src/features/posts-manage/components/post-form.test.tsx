@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -182,6 +182,7 @@ describe('gönderi oluşturma', () => {
       org: { kind: 'club', name: 'Robotik Kulübü', org_id: 'org-2', slug: 'robotik' },
       registration_mode: 'auto',
       requires_registration: false,
+      shareable_by_others: true,
       slug: 'robot-gunu',
       starts_at: '2026-11-20T15:00:00Z',
       status: 'published',
@@ -197,6 +198,15 @@ describe('gönderi oluşturma', () => {
             card({}),
             // Oturumlu liste üyelere açık etkinliği de döndürebilir: paylaşılamaz, listelenmez.
             card({ event_id: 'members-only', title: 'Üyelere özel', visibility: 'members' }),
+            // BE-133: hassas kulübün/kategorinin etkinliği başkasınca paylaşılamaz: görünür, seçilemez.
+            card({ event_id: 'sensitive', title: 'Destek Buluşması', shareable_by_others: false }),
+            // Kulübün kendi etkinliğine bayrak uygulanmaz.
+            card({
+              event_id: 'own-sensitive',
+              title: 'Kendi Buluşmamız',
+              shareable_by_others: false,
+              org: { kind: 'club', name: 'Bizim Kulüp', org_id: ORG, slug: 'bizim' },
+            }),
           ],
         };
       }),
@@ -221,6 +231,14 @@ describe('gönderi oluşturma', () => {
     expect(searches[0]!.searchParams.get('q')).toBe('robot');
     expect(created.bodies).toHaveLength(0);
     expect(screen.queryByText(/Üyelere özel/)).toBeNull();
+    const sensitive = screen.getByText(/Destek Buluşması/).closest('li')!;
+    expect(within(sensitive).queryByRole('button')).toBeNull();
+    expect(
+      within(sensitive).getByText('Bu etkinlik başka kuruluşlarca paylaşılamaz.'),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: 'Kendi Buluşmamız (Bizim Kulüp) etkinliğini seç' }),
+    ).toBeTruthy();
     await user.click(pick);
     const select = screen.getByLabelText('Paylaşılacak etkinlik') as HTMLSelectElement;
     await waitFor(() => expect(select.value).toBe(OTHER));

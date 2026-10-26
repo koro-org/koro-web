@@ -14,8 +14,8 @@ import { describe, expect, it } from 'vitest';
  *   bileşenler yönlendirici/URL API'si kullanmaz; bu uçların adres yardımcıları (`get…Url`) hiçbir yerde yok (arama
  *   ölçütü sayfa adresinden okunup sunucuda istenmez).
  * - Break-glass başlığı (`X-Koro-Access-Reason`) yalnız `break-glass.ts`'te kurulur (RFC 8187 UTF-8 kodlaması tek yerde).
- * - **Kişisel ölçüt istek dizgisine girmez (BE-128, WEB-020; bütün `src/`):** sözleşmede kullanımdan kalkan (deprecated)
- *   GET ikizleri hiç çağrılmaz, aramalar `POST …/search` gövdesiyle; kaynakta kişisel adlı bir sorgu parametresi
+ * - **Kişisel ölçüt istek dizgisine girmez (BE-128, WEB-020; bütün `src/`):** taşınan yedi aramanın eski GET'leri
+ *   sözleşmeden kaldırıldı (BE-133) ve adları kaynakta hiç geçmez, aramalar `POST …/search` gövdesiyle; kaynakta kişisel adlı bir sorgu parametresi
  *   (`?q=`, `&email=`, `…user_id=`; Go `httpx/personalquery.go` ad kuralı) yazılmaz; sözleşmede kişisel adlı sorgu
  *   parametresi yalnız Go'nun gerekçeli izin listesindeki uçlarda (kişi değil: katalog/kurum/beceri adı).
  * - İmzalı adresler (öğrenci belgesi) yalnız tıklanınca `openSignedDownload(() => …(…, NO_STORE))`.
@@ -178,7 +178,7 @@ const ALLOWED_PERSONAL_QUERY: Record<string, readonly string[]> = {
   adminListSkills: ['q'],
 };
 
-/** BE-128'in taşıdığı yedi liste: eski GET → POST ikizi. */
+/** BE-128'in taşıdığı yedi liste: eski GET (BE-133'te sözleşmeden kaldırıldı) → POST ikizi. */
 const MOVED_SEARCHES: Record<string, string> = {
   adminSearchUsers: 'adminQueryUsers',
   adminListEmailSuppressions: 'adminQueryEmailSuppressions',
@@ -215,21 +215,23 @@ describe('kişisel ölçüt istek dizgisine girmez (BE-128, WEB-020)', () => {
   const operations = contractOperations();
   const byId = new Map(operations.map((o) => [o.op.operationId, o]));
 
-  it('taşınan yedi arama sözleşmede deprecated GET + POST ikizi', () => {
+  it('taşınan yedi arama sözleşmede yalnız POST ikiziyle (eski GET kaldırıldı, BE-133)', () => {
     for (const [legacy, twin] of Object.entries(MOVED_SEARCHES)) {
-      expect(byId.get(legacy)?.method, legacy).toBe('get');
-      expect(byId.get(legacy)?.op.deprecated, legacy).toBe(true);
+      expect(byId.has(legacy), legacy).toBe(false);
       expect(byId.get(twin)?.method, twin).toBe('post');
       expect(byId.get(twin)?.path, twin).toMatch(/\/search$/);
+      // Aynı yolda kişisel ölçüt alan GET kalmadı (ölçütsüz bile; tek okuma yolu POST …/search).
+      const listPath = byId.get(twin)!.path.replace(/\/search$/, '');
+      const get = operations.find((o) => o.path === listPath && o.method === 'get');
+      expect(get?.op.operationId, listPath).toBeUndefined();
     }
   });
 
-  it('kullanımdan kalkan uçlar hiçbir yerde çağrılmaz (fonksiyon, adres yardımcısı, parametre tipi)', () => {
+  it('kaldırılan ve kullanımdan kalkan uçlar hiçbir yerde çağrılmaz (fonksiyon, adres yardımcısı, parametre tipi)', () => {
     const deprecated = operations.flatMap(({ op }) =>
       op.deprecated && op.operationId ? [op.operationId] : [],
     );
-    expect(deprecated).toEqual(expect.arrayContaining(Object.keys(MOVED_SEARCHES)));
-    const names = deprecated.flatMap((id) => [
+    const names = [...new Set([...Object.keys(MOVED_SEARCHES), ...deprecated])].flatMap((id) => [
       id,
       `get${upper(id)}Url`,
       `get${upper(id)}MockHandler`,

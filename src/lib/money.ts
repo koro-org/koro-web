@@ -84,10 +84,22 @@ export function moneyInputValue(amount: number | undefined): string {
 }
 
 /**
- * Fiyat alanının Zod şeması: TL metni → kuruş tamsayısı, ardından sözleşmenin kuralı (`contract`, ör.
- * `CreateOfferingBody.shape.unit_price_amount`: tamsayı, en az 1, en çok 1 milyar TL). Boş girdi zorunlu alan hatası.
+ * Tutar girdisinin Go'dan gelen üst sınırı (WEB-024; ör. iade talebinde kalemin `refundable_amount`'u, kuruş). Sınır
+ * istemcide hesaplanmaz, yalnız karşılaştırılır; aşan girdi `message` çeviri anahtarıyla reddedilir. Yetkili denetim
+ * yine Go'dadır (ör. 422 `orders.refund_exceeds_paid`).
  */
-export function moneyInputSchema<T extends z.ZodType<number, number>>(contract: T) {
+export type MoneyLimit = { max: number; message: string };
+
+/**
+ * Fiyat alanının Zod şeması: TL metni → kuruş tamsayısı, ardından sözleşmenin kuralı (`contract`, ör.
+ * `CreateOfferingBody.shape.unit_price_amount`: tamsayı, en az 1, en çok 1 milyar TL) ve varsa Go'nun üst sınırı
+ * (`limit`). Boş girdi zorunlu alan hatası.
+ */
+export function moneyInputSchema<T extends z.ZodType<number, number>>(
+  contract: T,
+  limit?: MoneyLimit,
+) {
+  if (limit) assertKurus(limit.max);
   return z
     .string()
     .min(1)
@@ -99,5 +111,8 @@ export function moneyInputSchema<T extends z.ZodType<number, number>>(contract: 
       }
       return amount;
     })
-    .pipe(contract);
+    .pipe(contract)
+    .refine((amount) => limit === undefined || amount <= limit.max, {
+      message: limit?.message ?? FORM_ERROR_KEYS.invalid,
+    });
 }

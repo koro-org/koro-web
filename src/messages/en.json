@@ -10,6 +10,9 @@
       "orders": "Orders",
       "order": "Order",
       "payment": "Payment instructions",
+      "orderRefund": "Refund request",
+      "refundRequests": "Refund requests",
+      "refundRequest": "Refund request",
       "entitlements": "Entitlements",
       "entitlement": "Entitlement",
       "usages": "Entitlement usage",
@@ -915,7 +918,8 @@
       "cancel": "Cancel order",
       "cancelReason": "Reason for cancelling",
       "cancelHint": "Only an order awaiting payment can be cancelled; the reserved stock is released.",
-      "refundNote": "To cancel or refund a paid order, contact the platform support team.",
+      "refundNote": "For a paid order you can request a refund per line; Koro finance decides.",
+      "refundLink": "Request a refund",
       "directPaymentsUnavailable": "A seller has no approved bank account right now, so direct transfer instructions cannot be given. They open once the seller’s account is approved."
     },
     "payment": {
@@ -972,6 +976,125 @@
     "invoices": {
       "intro": "Service invoices issued to your company and Koro’s platform fee invoices. The PDF can be downloaded once the invoice is issued.",
       "back": "Back to invoices"
+    }
+  },
+  "refundRequests": {
+    "statuses": {
+      "open": "Awaiting review",
+      "in_review": "In review",
+      "accepted": "Accepted",
+      "rejected": "Rejected",
+      "withdrawn": "Withdrawn"
+    },
+    "explain": {
+      "open": "The request was sent to Koro finance and is waiting to be reviewed.",
+      "in_review": "Koro finance is reviewing the request.",
+      "accepted": "The request was accepted and a refund was opened. The money is sent back by bank transfer after a second finance admin approves it.",
+      "rejected": "The request was rejected. The reason is below.",
+      "withdrawn": "The buyer withdrew the request."
+    },
+    "reasons": {
+      "not_fulfilled": "Not delivered",
+      "event_cancelled": "Event cancelled",
+      "offering_cancelled": "Offering cancelled",
+      "duplicate_payment": "Duplicate payment",
+      "other": "Other"
+    },
+    "refundStatuses": {
+      "requested": "Awaiting approval",
+      "approved": "Approved, awaiting transfer",
+      "processing": "Processing",
+      "completed": "Money sent back",
+      "failed": "Failed",
+      "rejected": "Rejected",
+      "cancelled": "Cancelled"
+    },
+    "blocked": {
+      "order_state": "A refund cannot be requested while the order is in this state.",
+      "line_cancelled": "The line was cancelled; Koro finance refunds its money without a request.",
+      "window_closed": "The refund request window for this line has ended.",
+      "open_request": "This line has a refund request waiting for a decision.",
+      "nothing_left": "Nothing is left to refund on this line."
+    },
+    "fields": {
+      "status": "Status",
+      "order": "Order",
+      "orderLink": "Order {orderNo}",
+      "line": "Line",
+      "buyer": "Buyer",
+      "seller": "Seller",
+      "amount": "Amount requested",
+      "reason": "Reason",
+      "explanation": "Explanation",
+      "target": "Account the money goes back to",
+      "evidence": "Evidence file",
+      "evidenceYes": "Yes",
+      "evidenceNo": "No",
+      "requestedAt": "Requested",
+      "reviewedAt": "Taken into review",
+      "decidedAt": "Decided",
+      "withdrawnAt": "Withdrawn",
+      "rejectionReason": "Reason for rejection",
+      "refundStatus": "Refund status"
+    },
+    "list": {
+      "statusFilter": "Request status",
+      "allStatuses": "All",
+      "empty": "No refund requests.",
+      "rowTitle": "{line} · {amount}"
+    },
+    "evidence": "Download the evidence file",
+    "buyer": {
+      "listTitle": "Refund requests",
+      "listIntro": "The refund requests the company opened for its orders, newest first. The company owner or an admin opens a request from the order page; Koro finance decides.",
+      "back": "Back to refund requests",
+      "detailTitle": "Refund request · {orderNo}",
+      "withdraw": "Withdraw the request",
+      "withdrawQuestion": "Withdraw this refund request? You can open a new request for the line later (while the window is open).",
+      "rejectedNote": "The reason is shown as Koro finance wrote it; it was also sent by e-mail.",
+      "adminOnly": "Only the company owner or an admin can open or withdraw a refund request; you can see the requests."
+    },
+    "order": {
+      "title": "Order {no} · refund request",
+      "back": "Back to the order",
+      "intro": "You can request a refund per line. Koro works out the amount you can ask for, the deadline and what blocks a request; for a delivered line the window starts at delivery.",
+      "linesTitle": "Lines",
+      "noLines": "This order has no lines.",
+      "refundable": "Amount you can request",
+      "deadline": "Request by",
+      "noDeadline": "The line is not delivered yet; there is no deadline for a request.",
+      "openRequest": "See the waiting request",
+      "ask": "Request a refund",
+      "askFor": "Refund request for “{title}”",
+      "requestsTitle": "Refund requests of this order",
+      "noRequests": "No refund requests for this order."
+    },
+    "form": {
+      "intro": "Refund request for the line “{title}”. It goes to Koro finance; the seller’s admins see it too.",
+      "amount": "Amount (TRY)",
+      "amountHint": "At most {max}. Example: 1.250,50.",
+      "amountTooBig": "The amount is more than you can request for this line.",
+      "reason": "Reason",
+      "explanation": "Explanation",
+      "explanationHint": "Describe what happened ({min}–{max} characters). The seller’s admins and Koro finance read it.",
+      "iban": "IBAN the money goes back to",
+      "ibanHint": "The company’s 26-character IBAN starting with TR; spaces are fine. It is shown masked afterwards.",
+      "evidence": "Evidence file",
+      "evidenceHint": "Optional PDF, JPEG, PNG or WebP; at most {mb} MB. The seller and Koro finance see it.",
+      "submit": "Send the refund request",
+      "cancel": "Cancel"
+    },
+    "seller": {
+      "listTitle": "Refund requests",
+      "listIntro": "The refund requests buyers opened for the lines you sold, newest first. Koro finance decides; the buyer’s IBAN is not shown to the seller.",
+      "salesLink": "Refund requests on the lines you sold",
+      "salesBack": "Back to sales",
+      "back": "Back to refund requests",
+      "detailTitle": "Refund request · {orderNo}",
+      "decisionNote": "Koro finance decides. The money of an accepted request is refunded to the buyer; for a line already paid out, the seller’s share is recorded as a receivable.",
+      "orderSection": "Refund requests of this order",
+      "noOrderRequests": "No refund requests on your lines in this order.",
+      "allLink": "All refund requests"
     }
   },
   "settings": {
@@ -1472,7 +1595,11 @@
       "transfer_target_invalid": "The new owner must be an active admin of the company."
     },
     "payments": {
-      "no_active_collection_account": "Koro’s collection account is not configured right now; payment instructions cannot be given. Contact support."
+      "no_active_collection_account": "Koro’s collection account is not configured right now; payment instructions cannot be given. Contact support.",
+      "refund_request_open": "This line has a refund request waiting for a decision; wait for it or withdraw it before opening a new one.",
+      "refund_request_window_closed": "The refund request window for this line has ended.",
+      "invalid_state": "This cannot be done while the record is in this state (e.g. the request is already decided).",
+      "line_in_payout": "The line is in an open payout; the payout has to finish before a refund."
     },
     "students": {
       "cv_limit": "You can upload at most 3 CVs. Delete one to upload a new one.",
@@ -1543,7 +1670,8 @@
       "order_not_paid": "The order isn’t paid yet; delivery can be marked once payment is received.",
       "buyer_party_required": "An order needs verified billing details of the company.",
       "commission_exceeds_share": "This item’s platform commission exceeds the seller’s share; the offering cannot be bought now. Remove it from the cart or contact the platform team.",
-      "dispute_window_closed": "The dispute window of this line has ended."
+      "dispute_window_closed": "The dispute window of this line has ended.",
+      "refund_exceeds_paid": "The amount is more than can be refunded for this line."
     },
     "parties": {
       "iban_invalid": "The IBAN is invalid. Check the 26-character IBAN starting with TR.",
@@ -1737,6 +1865,7 @@
     "media": "Images",
     "imageWithoutAlt": "Image without description",
     "eventShare": "Event",
+    "eventOrganizer": "Organised by",
     "opportunityType": "Opportunity type",
     "workMode": "Work mode",
     "city": "City",
@@ -1906,6 +2035,7 @@
       "legalParties": "Legal details",
       "cart": "Cart",
       "orders": "Orders",
+      "refundRequests": "Refund requests",
       "entitlements": "Entitlements",
       "discovery": "Discovery",
       "students": "Students",
@@ -1981,6 +2111,8 @@
       "offering": "Offering",
       "sales": "Sales",
       "sale": "Order",
+      "salesRefundRequests": "Refund requests",
+      "salesRefundRequest": "Refund request",
       "payments": "Payments",
       "payee": "Payee",
       "payouts": "Payouts",
@@ -2761,7 +2893,8 @@
         "empty": "No shareable event found for this search.",
         "result": "{title} · {org}",
         "pick": "Pick",
-        "pickLabel": "Pick {title} ({org})"
+        "pickLabel": "Pick {title} ({org})",
+        "notShareable": "Other organisations cannot share this event."
       },
       "opportunityGroup": "Opportunity",
       "applyVias": {
@@ -3498,6 +3631,8 @@
       "talentConfig": "Talent configuration",
       "talentSubject": "Talent subject report",
       "refunds": "Refunds",
+      "refundRequests": "Buyer refund requests",
+      "refundRequest": "Refund request",
       "payouts": "Payouts",
       "payout": "Payout",
       "payables": "Payable lines",
@@ -3564,6 +3699,7 @@
         "transfers": "Incoming transfers",
         "payments": "Payments",
         "refunds": "Refunds",
+        "refundRequests": "Buyer refund requests",
         "receivables": "Receivable collections",
         "payouts": "Payouts",
         "payables": "Payable lines",
@@ -3606,6 +3742,7 @@
         "transfers": "Transfers to the collection accounts, match suggestions, return to the sender (four eyes).",
         "payments": "Captured payments, splits and refund requests from a payment.",
         "refunds": "Money waiting for a refund, refund requests, approval (four eyes) and EFT records.",
+        "refundRequests": "Refund requests companies opened for order lines: review, accept (opens a refund) and reject.",
         "receivables": "Collecting what a payee owes Koro by transfer (four eyes).",
         "payouts": "Payouts to payees: approval (four eyes), EFT record, receipt.",
         "payables": "Payable lines and new payouts.",
@@ -5174,7 +5311,8 @@
         "waiting": {
           "ownRequest": "You started this step: approval waits for a second finance admin.",
           "ownVerification": "You did the check: approval waits for an admin other than the submitter and you.",
-          "secondEye": "Cancelling or closing as failed needs a finance admin other than the requester."
+          "secondEye": "Cancelling or closing as failed needs a finance admin other than the requester.",
+          "ownBuyerRequest": "You opened this request as an admin of the buying company: another finance or platform admin decides it."
         },
         "receipt": {
           "file": "Bank receipt",
@@ -5295,6 +5433,57 @@
           "open": "Request a refund",
           "opened": "Refund requested; it waits for another finance admin's approval.",
           "cancel": "Cancel"
+        }
+      },
+      "refundRequests": {
+        "title": "Buyer refund requests",
+        "intro": "Requests companies opened for lines of paid orders, oldest first. Accepting opens a refund in the same step; another finance admin approves the money (four eyes). The person who opened a request (as an admin of the buying company) cannot decide it.",
+        "statusFilter": "Request status",
+        "pending": "Waiting for a decision",
+        "allStatuses": "All statuses",
+        "filtered": "This list is filtered by an order.",
+        "empty": "No refund requests for this filter.",
+        "back": "Back to buyer refund requests",
+        "detailTitle": "Refund request · {orderNo}",
+        "actors": {
+          "requested": "Requested by",
+          "reviewed": "Taken into review by",
+          "decided": "Decided by"
+        },
+        "moneyTitle": "Money",
+        "lineRefundable": "What the line can still give back now (this request not counted)",
+        "payments": "Payments that can fund the refund",
+        "paymentRow": "Payment {id}… (available {amount})",
+        "noPayments": "No single payment holds the amount: accepting is refused. If needed, open the refund by hand from the refunds page, split across payments.",
+        "refundsLink": "Refunds of the order",
+        "decisionTitle": "Decision",
+        "decided": "The request is decided; nothing to do.",
+        "refundTitle": "Refund opened by the acceptance",
+        "steps": {
+          "review": "Take into review",
+          "reviewQuestion": "Take the request into review? The buyer is told.",
+          "accept": "Accept the request",
+          "acceptIntro": "A refund of {amount} to {iban} will be opened (the buyer’s account unless you enter another one). Accepting opens the refund in the same step; another finance admin approves the money.",
+          "acceptWarning": "Accepting cannot be undone: the request closes and a refund is opened (you become its requester). If needed, the refund can be cancelled before it is approved.",
+          "payment": "Source payment",
+          "paymentAuto": "Let Koro choose (the oldest transfer that holds the amount)",
+          "paymentOption": "Payment {id}… (available {amount})",
+          "iban": "Different target IBAN",
+          "ibanHint": "Leave empty to use the account the buyer gave. 26 characters starting with TR; spaces are fine.",
+          "refundReason": "Refund reason",
+          "refundReasonAuto": "The buyer’s reason ({reason})",
+          "note": "Note",
+          "noteHint": "Optional; goes to the audit log. Do not write personal data.",
+          "reject": "Reject the request",
+          "rejectReason": "Reason for rejection",
+          "rejectHint": "Shown to the buyer as written and sent by e-mail; goes to the audit log.",
+          "rejectWarning": "The reason is shown to the buyer as written and sent by e-mail: do not write personal data or internal notes. Rejecting cannot be undone.",
+          "rejectAck": "I understand the reason goes to the buyer as written and that rejecting cannot be undone."
+        },
+        "results": {
+          "review": "The request was taken into review; the buyer was told.",
+          "accept": "The request was accepted; a refund was opened and waits for another finance admin’s approval.",
+          "reject": "The request was rejected; the reason was sent to the buyer."
         }
       },
       "payouts": {
@@ -5919,6 +6108,7 @@
         "cancelledAt": "Cancelled",
         "paymentsLink": "Payments",
         "refundsLink": "Refunds",
+        "refundRequestsLink": "Buyer refund requests",
         "invoicesLink": "Invoices",
         "ledgerLink": "Ledger entries",
         "buyerLink": "The buying company's finance",

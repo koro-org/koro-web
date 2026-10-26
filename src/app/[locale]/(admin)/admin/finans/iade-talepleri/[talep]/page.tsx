@@ -1,0 +1,109 @@
+import { getTranslations } from 'next-intl/server';
+import { notFound } from 'next/navigation';
+
+import { Eye } from '@/features/admin/finance/components/eyes';
+import { ORDER_PARAM } from '@/features/admin/finance/model';
+import {
+  AcceptedRefund,
+  RefundRequestDecision,
+} from '@/features/admin/finance/refund-requests/components/refund-request-decision';
+import { toRefundRequestDetailView } from '@/features/admin/finance/view';
+import { adminTitle } from '@/features/admin/metadata';
+import { type AdminRouteParams, openAdminPage } from '@/features/admin/server/context';
+import { guardAdminPage } from '@/features/admin/server/guard';
+import { fetchMine } from '@/features/me/server/fetch';
+import { RefundEvidenceDownload } from '@/features/refund-requests/components/refund-request-actions';
+import { RefundRequestSummary } from '@/features/refund-requests/components/refund-request-summary';
+import { Link } from '@/i18n/navigation';
+import {
+  type adminGetRefundRequestResponse,
+  getAdminGetRefundRequestUrl,
+} from '@/lib/api/generated/endpoints/payments/payments';
+import { isUuid } from '@/lib/ids';
+import { formatMoney } from '@/lib/money';
+import { ADMIN_PATHS } from '@/lib/routes';
+
+export const generateMetadata = adminTitle('refundRequest');
+
+const F = ADMIN_PATHS.finance;
+
+/**
+ * Alıcının iade talebi, finansın ayrıntısı (WEB-024; `adminGetRefundRequest`): talep (hedef IBAN maskeli), adımları kim
+ * attı (dört göz gösterimi), kanıt (yalnız tıklanınca), para bağlamı (kalemin şu an iade edebileceği tutar ve iadeyi
+ * karşılayabilecek ödemeler; Go'nun tutarları, hesap yok), karar adımları ve kabulün açtığı iade (`RefundCard`).
+ */
+export default async function Page({ params }: AdminRouteParams<{ talep: string }>) {
+  const ctx = await openAdminPage(params);
+  const { talep } = await params;
+  if (!isUuid(talep)) notFound();
+  return guardAdminPage(async () => {
+    const [t, dto] = await Promise.all([
+      getTranslations('admin.finance.refundRequests'),
+      fetchMine<adminGetRefundRequestResponse>(getAdminGetRefundRequestUrl(talep)),
+    ]);
+    const r = toRefundRequestDetailView(dto);
+    const money = (amount: number) => formatMoney(amount, r.currency);
+    return (
+      <main id="main">
+        <p>
+          <Link href={F.refundRequests}>{t('back')}</Link>
+        </p>
+        <h1>{t('detailTitle', { orderNo: r.order_no })}</h1>
+        <RefundRequestSummary request={r} viewer="staff" orderHref={F.order(r.order_id)} />
+        <dl>
+          <Eye
+            label={t('actors.requested')}
+            by={r.requested_by}
+            at={r.requested_at}
+            me={ctx.userId}
+          />
+          <Eye label={t('actors.reviewed')} by={r.reviewed_by} at={r.reviewed_at} me={ctx.userId} />
+          <Eye label={t('actors.decided')} by={r.decided_by} at={r.decided_at} me={ctx.userId} />
+        </dl>
+        {r.has_evidence ? (
+          <div>
+            <RefundEvidenceDownload refundRequestId={r.refund_request_id} />
+          </div>
+        ) : null}
+        <section aria-labelledby="refund-request-money-title">
+          <h2 id="refund-request-money-title">{t('moneyTitle')}</h2>
+          <dl>
+            <dt>{t('lineRefundable')}</dt>
+            <dd>{money(r.line_refundable_amount)}</dd>
+          </dl>
+          <h3>{t('payments')}</h3>
+          {r.payments.length === 0 ? <p>{t('noPayments')}</p> : null}
+          <ul>
+            {r.payments.map((p) => (
+              <li key={p.payment_id}>
+                <Link href={F.payment(p.payment_id)}>
+                  {t('paymentRow', {
+                    id: p.payment_id.slice(0, 8),
+                    amount: money(p.available_amount),
+                  })}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <p>
+            <Link href={{ pathname: F.refunds, query: { [ORDER_PARAM]: r.order_id } }}>
+              {t('refundsLink')}
+            </Link>
+          </p>
+        </section>
+        <RefundRequestDecision request={r} me={ctx.userId} roles={ctx.roles} />
+        {r.refund ? (
+          <section aria-labelledby="refund-request-refund-title">
+            <h2 id="refund-request-refund-title">{t('refundTitle')}</h2>
+            <AcceptedRefund
+              refund={r.refund}
+              me={ctx.userId}
+              roles={ctx.roles}
+              reauth={ctx.reauth}
+            />
+          </section>
+        ) : null}
+      </main>
+    );
+  });
+}

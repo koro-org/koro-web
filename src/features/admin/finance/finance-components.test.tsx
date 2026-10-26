@@ -10,12 +10,15 @@ import {
   getAdminQueryPayeesMockHandler,
 } from '@/lib/api/generated/endpoints/parties/parties.msw';
 import {
+  getAdminAcceptRefundRequestMockHandler,
   getAdminApproveIncomingTransferReturnMockHandler,
   getAdminApproveRefundMockHandler,
   getAdminCreateReceivableCollectionMockHandler,
   getAdminCreateRefundMockHandler,
   getAdminDownloadIncomingTransferReceiptMockHandler,
   getAdminMatchIncomingTransferMockHandler,
+  getAdminRejectRefundRequestMockHandler,
+  getAdminReviewRefundRequestMockHandler,
 } from '@/lib/api/generated/endpoints/payments/payments.msw';
 import type {
   AdminPayeeDTO,
@@ -25,6 +28,7 @@ import type {
 } from '@/lib/api/generated/model';
 import { hardNavigate } from '@/lib/hard-navigate';
 import tr from '@/messages/tr.json';
+import { refundRequestDto } from '@/test/fixtures/refund-requests';
 import { navigationMock } from '@/test/navigation-mock';
 import { server } from '@/test/msw';
 import { renderWithProviders } from '@/test/render';
@@ -32,11 +36,19 @@ import { renderWithProviders } from '@/test/render';
 import { BankAccountQueue } from './bank-accounts/components/bank-account-queue';
 import { PayoutSteps } from './payouts/components/payout-steps';
 import { PayeeListView } from './payees/components/payee-search';
+import { RefundRequestDecision } from './refund-requests/components/refund-request-decision';
 import { CreateRefundForm } from './refunds/components/create-refund-form';
 import { RefundCard } from './refunds/components/refund-card';
 import { TransferReceiptDownload } from './transfers/components/transfer-receipt';
 import { TransferSteps } from './transfers/components/transfer-steps';
-import type { BankAccountAdminRow, PayoutAdminView, RefundView, TransferDetailView } from './view';
+import {
+  type BankAccountAdminRow,
+  type PayoutAdminView,
+  type RefundRequestDetailView,
+  type RefundView,
+  toRefundRequestDetailView,
+  type TransferDetailView,
+} from './view';
 
 vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation-mock')).navigationMock);
 vi.mock('@/lib/hard-navigate', () => ({ hardNavigate: vi.fn() }));
@@ -596,5 +608,134 @@ describe('Gelen havale dekontu (BE-129)', () => {
     );
     expect(fetchSpy.mock.calls[0]?.[1]?.cache).toBe('no-store');
     fetchSpy.mockRestore();
+  });
+});
+
+const refundRequest = (
+  over: Parameters<typeof refundRequestDto>[0] = {},
+): RefundRequestDetailView =>
+  toRefundRequestDetailView({
+    ...refundRequestDto({ requested_by: OTHER, ...over }),
+    line_refundable_amount: 0,
+    payments: [{ payment_id: ID, available_amount: 500000 }],
+  });
+
+describe('Alıcının iade talebine karar (WEB-024; Q-29, dört göz)', () => {
+  it('talebi açan (alıcı şirketin yöneticisi olarak) hiçbir adımı görmez; kimin karar vereceği yazılır', () => {
+    renderWithProviders(
+      <RefundRequestDecision request={refundRequest({ requested_by: ME })} me={ME} roles={FIN} />,
+    );
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.getByText(/alıcı şirketin yöneticisi olarak sen açtın/)).toBeTruthy();
+  });
+
+  it('karar finans ve platform yöneticisinde; diğer rollere adım yok', () => {
+    const { unmount } = renderWithProviders(
+      <RefundRequestDecision request={refundRequest()} me={ME} roles={['platform_admin']} />,
+    );
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual([
+      'İncelemeye al',
+      'Talebi kabul et',
+      'Talebi reddet',
+    ]);
+    unmount();
+    renderWithProviders(
+      <RefundRequestDecision request={refundRequest()} me={ME} roles={['support']} />,
+    );
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('incelemeye alma onay adımından sonra; incelemedeki talepte yalnız kabul ve ret', async () => {
+    const reviewed = vi.fn();
+    server.use(
+      getAdminReviewRefundRequestMockHandler(() => {
+        reviewed();
+        return refundRequestDto({ status: 'in_review' });
+      }),
+    );
+    const { unmount } = renderWithProviders(
+      <RefundRequestDecision request={refundRequest()} me={ME} roles={FIN} />,
+    );
+    const u = userEvent.setup();
+    await u.click(screen.getByRole('button', { name: 'İncelemeye al' }));
+    expect(reviewed).not.toHaveBeenCalled();
+    await u.click(screen.getByRole('button', { name: 'Evet: İncelemeye al' }));
+    await vi.waitFor(() => expect(navigationMock.router.refresh).toHaveBeenCalled());
+    expect(reviewed).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Talep incelemeye alındı; alıcıya bildirildi.')).toBeTruthy();
+    unmount();
+    renderWithProviders(
+      <RefundRequestDecision
+        request={refundRequest({ status: 'in_review' })}
+        me={ME}
+        roles={FIN}
+      />,
+    );
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual([
+      'Talebi kabul et',
+      'Talebi reddet',
+    ]);
+  });
+
+  it('kabul: açık onay kutusu; tutar formda yok; boş alanlar gövdeye girmez; anahtar zorunlu', async () => {
+    const sent = capture();
+    server.use(
+      getAdminAcceptRefundRequestMockHandler(async (info) => {
+        await sent.take(info);
+        return refundRequestDto({ status: 'accepted', refund_id: ID });
+      }),
+    );
+    renderWithProviders(<RefundRequestDecision request={refundRequest()} me={ME} roles={FIN} />);
+    const u = userEvent.setup();
+    await u.click(screen.getByRole('button', { name: 'Talebi kabul et' }));
+    expect(
+      screen.getByText(/₺1\.250,50 tutarındaki iade TR33 \*\*\*\* .* 8413 26 hesabına açılacak/),
+    ).toBeTruthy();
+    expect(screen.queryByLabelText('Kaynak ödeme')).toBeNull();
+    await u.click(screen.getByLabelText('Bu adımın geri alınamayacağını anladım.'));
+    expect(screen.queryByLabelText(/Tutar/)).toBeNull();
+    const iban = screen.getByLabelText('Farklı hedef IBAN');
+    expect(iban.getAttribute('autocomplete')).toBe('off');
+    await u.type(iban, 'TR34 0006 1005 1978 6457 8413 26');
+    await u.click(screen.getAllByRole('button', { name: 'Talebi kabul et' }).at(-1)!);
+    expect((await screen.findAllByText(IBAN_INVALID)).length).toBeGreaterThan(0);
+    expect(sent.calls).toHaveLength(0);
+    await u.clear(iban);
+    await u.selectOptions(screen.getByLabelText('Kaynak ödeme'), ID);
+    await u.click(screen.getAllByRole('button', { name: 'Talebi kabul et' }).at(-1)!);
+    await vi.waitFor(() => expect(sent.calls).toHaveLength(1));
+    expect(sent.calls[0]!.body).toEqual({ payment_id: ID });
+    expect(sent.calls[0]!.key).toMatch(/^[A-Za-z0-9_-]{8,}$/);
+    expect(
+      await screen.findByText(
+        'Talep kabul edildi; iade kaydı açıldı ve başka bir finans yöneticisinin onayını bekliyor.',
+      ),
+    ).toBeTruthy();
+  });
+
+  it('ret: gerekçenin alıcıya aynen gideceği onay kutusunda; gövde yalnız gerekçe', async () => {
+    const sent = capture();
+    server.use(
+      getAdminRejectRefundRequestMockHandler(async (info) => {
+        await sent.take(info);
+        return refundRequestDto({ status: 'rejected' });
+      }),
+    );
+    renderWithProviders(<RefundRequestDecision request={refundRequest()} me={ME} roles={FIN} />);
+    const u = userEvent.setup();
+    await u.click(screen.getByRole('button', { name: 'Talebi reddet' }));
+    expect(
+      screen.getByText(/Ret gerekçesi alıcıya aynen gösterilir ve e-postayla gönderilir/),
+    ).toBeTruthy();
+    expect(screen.queryByLabelText('Ret gerekçesi')).toBeNull();
+    await u.click(
+      screen.getByLabelText(
+        'Gerekçenin alıcıya aynen gideceğini ve retin geri alınamayacağını anladım.',
+      ),
+    );
+    await u.type(screen.getByLabelText('Ret gerekçesi'), 'Teslim kanıtı satıcıda mevcut.');
+    await u.click(screen.getAllByRole('button', { name: 'Talebi reddet' }).at(-1)!);
+    await vi.waitFor(() => expect(sent.calls).toHaveLength(1));
+    expect(sent.calls[0]!.body).toEqual({ reason: 'Teslim kanıtı satıcıda mevcut.' });
   });
 });

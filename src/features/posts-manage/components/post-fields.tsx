@@ -60,6 +60,7 @@ export function usePostLabels(): Record<string, string> {
  * oluşturmada (`audience`, `commercial`): yayımlanmış gönderide değişmez (Go 409 `feed.published_immutable`).
  */
 export function PostContentFields({
+  orgId,
   panelKind,
   events,
   fixedKind = false,
@@ -68,6 +69,7 @@ export function PostContentFields({
   richBody = false,
   currentMedia = [],
 }: {
+  orgId: string;
   panelKind: PanelKind;
   events: readonly EventOption[];
   fixedKind?: boolean;
@@ -106,7 +108,7 @@ export function PostContentFields({
         />
       </fieldset>
       {kind === 'image' ? <ImageSlots current={currentMedia} /> : null}
-      {kind === 'event_share' ? <EventPicker events={events} /> : null}
+      {kind === 'event_share' ? <EventPicker orgId={orgId} events={events} /> : null}
       {kind === 'opportunity_call' ? (
         <fieldset>
           <legend>{t('opportunityGroup')}</legend>

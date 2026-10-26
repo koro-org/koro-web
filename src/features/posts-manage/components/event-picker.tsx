@@ -16,6 +16,7 @@ import { useKeyTranslator } from '@/lib/forms/use-api-form';
 import { FORM_ERROR_KEYS } from '@/lib/forms/zod-messages';
 
 import {
+  canShareEvent,
   type EventOption,
   isShareableEvent,
   mergeEventOptions,
@@ -29,23 +30,34 @@ import {
  * kişisel olmayan metin, Go'nun izin listesinde; ham istek fonksiyonu, sorgu önbelleği yok), yalnız düğmeyle ya da
  * Enter'la; arama kutusu gönderi formunun alanı değildir (gövdeye girmez, iç içe form yok). Kural Go'da: yayımlanmış
  * public etkinlik, hassas kulübün ya da hassas kategorinin etkinliğini yalnız kendi kuruluşu paylaşır (422
- * `body.event_id` → alan hatası).
+ * `body.event_id` → alan hatası). Aramada başka kuruluşun etkinliği Go'nun `shareable_by_others` bayrağıyla işaretlenir
+ * (BE-133; `canShareEvent`): paylaşılamayan sonuç görünür ama seçilemez (nedeni yazılır); kulübün kendi etkinliğine
+ * bayrak uygulanmaz.
  */
 const SEARCH_PAGE_SIZE = 20;
 const Q_MIN = 2;
 
-type SearchRow = EventOption & { startsAt: string; timeZone: string };
+type SearchRow = EventOption & { startsAt: string; timeZone: string; shareable: boolean };
 
-function toSearchRow(e: EventCardDTO): SearchRow {
-  return { ...toEventOption(e), startsAt: e.starts_at, timeZone: e.display_timezone };
+function toSearchRow(e: EventCardDTO, orgId: string): SearchRow {
+  return {
+    ...toEventOption(e),
+    startsAt: e.starts_at,
+    timeZone: e.display_timezone,
+    shareable: canShareEvent(e, orgId),
+  };
 }
 
-async function searchPage(q: string, cursor?: string): Promise<CursorPage<SearchRow>> {
+async function searchPage(
+  orgId: string,
+  q: string,
+  cursor?: string,
+): Promise<CursorPage<SearchRow>> {
   const page = okData(
     await listEvents({ q, limit: SEARCH_PAGE_SIZE, ...(cursor ? { cursor } : {}) }),
   );
   return {
-    items: page.items.filter(isShareableEvent).map(toSearchRow),
+    items: page.items.filter(isShareableEvent).map((e) => toSearchRow(e, orgId)),
     next_cursor: page.next_cursor,
   };
 }
@@ -58,7 +70,7 @@ function queryError(text: string): string | undefined {
   return undefined;
 }
 
-export function EventPicker({ events }: { events: readonly EventOption[] }) {
+export function EventPicker({ orgId, events }: { orgId: string; events: readonly EventOption[] }) {
   const t = useTranslations('postsManage.form');
   const { setValue } = useFormContext();
   const selected = useWatch({ name: 'event_id' }) as string;
@@ -94,6 +106,7 @@ export function EventPicker({ events }: { events: readonly EventOption[] }) {
           : null}
       </p>
       <EventSearch
+        orgId={orgId}
         onPick={(row) => {
           pending.current = row.value;
           setPicked((list) => mergeEventOptions(list, [toOption(row)]));
@@ -108,7 +121,7 @@ const toOption = ({ value, title, org }: SearchRow): EventOption => ({ value, ti
 type Search = { q: string; first: CursorPage<SearchRow>; generation: number };
 
 /** Public etkinlik araması: metin ve sonuçlar yalnız bileşen belleğinde (adres, geçmiş, sorgu önbelleği yok). */
-function EventSearch({ onPick }: { onPick: (row: SearchRow) => void }) {
+function EventSearch({ orgId, onPick }: { orgId: string; onPick: (row: SearchRow) => void }) {
   const t = useTranslations('postsManage.form.eventSearch');
   const { tk, has } = useKeyTranslator();
   const id = useId();
@@ -125,7 +138,7 @@ function EventSearch({ onPick }: { onPick: (row: SearchRow) => void }) {
     if (invalid) return;
     setBusy(true);
     try {
-      const first = await searchPage(text);
+      const first = await searchPage(orgId, text);
       setSearch((s) => ({ q: text, first, generation: (s?.generation ?? 0) + 1 }));
     } catch (error) {
       setErrorKey(problemMessageKey(error, has));
@@ -168,6 +181,7 @@ function EventSearch({ onPick }: { onPick: (row: SearchRow) => void }) {
         {search ? (
           <SearchResults
             key={search.generation}
+            orgId={orgId}
             q={search.q}
             first={search.first}
             onPick={onPick}
@@ -179,10 +193,12 @@ function EventSearch({ onPick }: { onPick: (row: SearchRow) => void }) {
 }
 
 function SearchResults({
+  orgId,
   q,
   first,
   onPick,
 }: {
+  orgId: string;
   q: string;
   first: CursorPage<SearchRow>;
   onPick: (row: SearchRow) => void;
@@ -191,7 +207,7 @@ function SearchResults({
   const format = useFormatter();
   const pages = useCursorPages<SearchRow>(first, async (cursor) => ({
     status: 200,
-    data: await searchPage(q, cursor),
+    data: await searchPage(orgId, q, cursor),
   }));
   if (pages.items.length === 0) return <p>{t('empty')}</p>;
   return (
@@ -207,13 +223,17 @@ function SearchResults({
                 timeZone: row.timeZone,
               })}
             </time>{' '}
-            <button
-              type="button"
-              aria-label={t('pickLabel', { title: row.title, org: row.org ?? '' })}
-              onClick={() => onPick(row)}
-            >
-              {t('pick')}
-            </button>
+            {row.shareable ? (
+              <button
+                type="button"
+                aria-label={t('pickLabel', { title: row.title, org: row.org ?? '' })}
+                onClick={() => onPick(row)}
+              >
+                {t('pick')}
+              </button>
+            ) : (
+              <span>{t('notShareable')}</span>
+            )}
           </li>
         ))}
       </ul>

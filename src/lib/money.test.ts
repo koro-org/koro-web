@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { CreateOfferingBody } from '@/lib/api/generated/zod/catalog/catalog.zod';
+import { CreateOrderRefundRequestBody } from '@/lib/api/generated/zod/payments/payments.zod';
 
 import {
   formatMoney,
@@ -98,5 +99,25 @@ describe('fiyat girdisi (TL metni → kuruş)', () => {
     const bad = schema.safeParse('12abc');
     expect(bad.success).toBe(false);
     expect(bad.error?.issues[0]?.message).toBe('forms.errors.format');
+  });
+
+  it('Go’nun üst sınırı (WEB-024): yalnız karşılaştırma, aşan girdi verilen anahtarla reddedilir', () => {
+    const limit = { max: 125050, message: 'refundRequests.form.amountTooBig' };
+    const schema = moneyInputSchema(CreateOrderRefundRequestBody.shape.amount, limit);
+    expect(schema.parse('1.250,50')).toBe(125050);
+    expect(schema.parse('0,01')).toBe(1);
+    const over = schema.safeParse('1250,51');
+    expect(over.success).toBe(false);
+    expect(over.error?.issues[0]?.message).toBe(limit.message);
+    // Sözleşmenin kuralı önce: sıfır tutar sözleşmeden düşer.
+    expect(schema.safeParse('0').success).toBe(false);
+    expect(schema.safeParse('abc').error?.issues[0]?.message).toBe('forms.errors.format');
+    // Sınırsız şema eskisi gibi; kuruş olmayan sınır kabul edilmez.
+    expect(moneyInputSchema(CreateOrderRefundRequestBody.shape.amount).parse('99999')).toBe(
+      9999900,
+    );
+    expect(() =>
+      moneyInputSchema(CreateOrderRefundRequestBody.shape.amount, { max: 1.5, message: 'x' }),
+    ).toThrow(RangeError);
   });
 });

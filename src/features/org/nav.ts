@@ -29,7 +29,13 @@ type UniversityNavKey = 'offeringApprovals' | 'clubClaims' | 'clubs';
 
 /** Şirket paneline özgü öğeler (WEB-013); teklif, fatura, yasal bilgiler ticaret öğeleriyle ortak. */
 type CompanyNavKey =
-  'cart' | 'orders' | 'entitlements' | 'discovery' | 'students' | 'contactRequests';
+  | 'cart'
+  | 'orders'
+  | 'refundRequests'
+  | 'entitlements'
+  | 'discovery'
+  | 'students'
+  | 'contactRequests';
 
 const HREF: Record<OrgNavKey, (paths: OrgPanelPaths) => string> = {
   overview: (p) => p.home,
@@ -51,6 +57,7 @@ const HREF: Record<OrgNavKey, (paths: OrgPanelPaths) => string> = {
   legalParties: (p) => p.legalParties,
   cart: (p) => p.company.cart,
   orders: (p) => p.company.orders,
+  refundRequests: (p) => p.company.refundRequests,
   entitlements: (p) => p.company.entitlements,
   discovery: (p) => p.company.discovery,
   students: (p) => p.company.students,
@@ -89,8 +96,8 @@ const ORG_NAV: Partial<Record<PanelKind, readonly OrgNavKey[]>> = {
     'clubs',
     'audit',
   ],
-  // Alıcı şirket (WEB-013): katalog (`offerings` = satıştaki teklifler), sepet (WEB-023), siparişler, haklar, faturalar,
-  // fatura bilgileri.
+  // Alıcı şirket (WEB-013): katalog (`offerings` = satıştaki teklifler), sepet (WEB-023), siparişler, iade talepleri
+  // (WEB-024; işe alım da görür, yalnız yönetici açar), haklar, faturalar, fatura bilgileri.
   company: [
     'overview',
     'profile',
@@ -99,6 +106,7 @@ const ORG_NAV: Partial<Record<PanelKind, readonly OrgNavKey[]>> = {
     'offerings',
     'cart',
     'orders',
+    'refundRequests',
     'entitlements',
     'invoices',
     'legalParties',

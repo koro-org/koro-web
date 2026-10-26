@@ -5,6 +5,7 @@ import { optionalFileSchema } from '@/features/files/upload';
 import { dispatchChannels } from '@/features/outreach/channels';
 import type {
   EventCardDTO,
+  EventRefDTO,
   MediaBody,
   OpportunityBody,
   PostDTO,
@@ -103,15 +104,36 @@ export type EventOption = { value: string; title: string; org?: string };
 
 /**
  * Sözleşmenin paylaşım kuralının ipucu ("event_share: a published public event"): seçeneklere yalnız yayımlanmış ve
- * herkese açık etkinlik girer (oturumlu liste üyelere/üniversiteye açık etkinlikleri de döndürebilir). Hassas kulübün ya
- * da hassas kategorinin etkinliğini başkası paylaşamaz: kart bunu taşımaz, Go 422 `body.event_id` ile reddeder.
+ * herkese açık etkinlik girer (oturumlu liste üyelere/üniversiteye açık etkinlikleri de döndürebilir). Kulübün **kendi**
+ * etkinliğinde bu yeter (organizatör kendi yayındaki public etkinliğini bayraktan bağımsız paylaşır; BE-133).
  */
 export function isShareableEvent(e: Pick<EventCardDTO, 'status' | 'visibility'>): boolean {
   return e.status === 'published' && e.visibility === 'public';
 }
 
+/**
+ * Aramada bulunan etkinlik bu kulübün gönderisinde paylaşılabilir mi (Q-24, BE-133): başka kuruluşun etkinliğinde Go'nun
+ * `shareable_by_others` bayrağı (yayında + public + hassas kategori/hassas kulüp değil; okunamazsa false; `createPost`'un
+ * 422 `body.event_id` kuralıyla aynı kaynak), kendi etkinliğinde `isShareableEvent`. Yalnız ipucu: karar Go'da.
+ */
+export function canShareEvent(
+  e: Pick<EventCardDTO, 'status' | 'visibility' | 'shareable_by_others' | 'org'>,
+  orgId: string,
+): boolean {
+  if (!isShareableEvent(e)) return false;
+  return e.org.org_id === orgId || e.shareable_by_others;
+}
+
 export function toEventOption(e: Pick<EventCardDTO, 'event_id' | 'title' | 'org'>): EventOption {
   return { value: e.event_id, title: e.title, org: e.org.name };
+}
+
+/**
+ * Gönderiye bağlı etkinliğin seçeneği (`PostDTO.event`, `EventRefDTO`): düzenleyen org BE-133'ten beri özetin içinde
+ * (`org`; ek `getEvent` okuması yok). Org okunamadıysa (Go `org`'u göndermez) yalnız başlık.
+ */
+export function toEventRefOption(e: Pick<EventRefDTO, 'event_id' | 'title' | 'org'>): EventOption {
+  return { value: e.event_id, title: e.title, ...(e.org ? { org: e.org.name } : {}) };
 }
 
 /** Sayfanın verdiği seçenekler + aramadan seçilenler (aynı etkinlik bir kez; sayfanınki önce). */

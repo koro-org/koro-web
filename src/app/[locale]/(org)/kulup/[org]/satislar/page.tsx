@@ -7,6 +7,7 @@ import { orgTitle } from '@/features/org/metadata';
 import { openOrgPage, type OrgRouteParams } from '@/features/org/server/context';
 import { guardOrgPage } from '@/features/org/server/guard';
 import { SalesListView } from '@/features/sales/components/sales-list';
+import { Link } from '@/i18n/navigation';
 import {
   getListOrgSalesUrl,
   type listOrgSalesResponse,
@@ -17,7 +18,10 @@ export const generateMetadata = orgTitle('sales');
 
 const STATUSES = Object.values(ListOrgSalesFulfillmentStatus);
 
-/** Satışlar (`listOrgSales`; WEB-012): satılan kalemler, teslim durumu süzgeci (Go'nun değerleri), teslim eylemleri. */
+/**
+ * Satışlar (`listOrgSales`; WEB-012): satılan kalemler, teslim durumu süzgeci (Go'nun değerleri), teslim eylemleri;
+ * satılan kalemlerin iade taleplerine bağlantı (WEB-024).
+ */
 export default async function Page({
   params,
   searchParams,
@@ -26,8 +30,9 @@ export default async function Page({
   return guardOrgPage(async () => {
     const search = await searchParams;
     const fulfillment = enumParam(search, STATUS_PARAM, STATUSES);
-    const [t, first] = await Promise.all([
+    const [t, tRefund, first] = await Promise.all([
       getTranslations('sales'),
+      getTranslations('refundRequests.seller'),
       fetchMine<listOrgSalesResponse>(
         getListOrgSalesUrl(ctx.orgId, {
           limit: ORG_PAGE_SIZE,
@@ -39,6 +44,9 @@ export default async function Page({
       <main id="main">
         <h1>{t('list.title')}</h1>
         <p>{t('list.intro')}</p>
+        <p>
+          <Link href={ctx.paths.salesRefundRequests}>{tRefund('salesLink')}</Link>
+        </p>
         <FilterNav
           label={t('list.fulfillmentFilter')}
           path={ctx.paths.sales}

@@ -73,6 +73,23 @@ describe('bildirim bağlantı kataloğu (x-koro-link-paths)', () => {
     expect(appLinkHref(`/orgs/${ID}/sales`, { orgKind: () => undefined })).toBeUndefined();
   });
 
+  it('iade talebi bağlantıları (WEB-024): alıcı şirketin ve satıcı kulübün panelinde', () => {
+    const company = { orgKind: () => 'company' as const };
+    const club = { orgKind: () => 'club' as const };
+    expect(appLinkHref(`/orgs/${ID}/refund-requests/${ID2}`, company)).toBe(
+      `/sirket/${ID}/iade-talepleri/${ID2}`,
+    );
+    expect(appLinkHref(`/orgs/${ID}/refund-requests/${ID2}`, club)).toBeUndefined();
+    expect(appLinkHref(`/orgs/${ID}/sales/refund-requests/${ID2}`, club)).toBe(
+      `/kulup/${ID}/satislar/iade-talepleri/${ID2}`,
+    );
+    expect(
+      appLinkHref(`/orgs/${ID}/sales/refund-requests/${ID2}`, { orgKind: () => 'university' }),
+    ).toBeUndefined();
+    // Yönetim bağlantıları henüz eşlenmez (bağlamsız proxy yönlendirmesi yalnız kişinin kendi ekranları için).
+    expect(appLinkHref(`/admin/refund-requests/${ID}`)).toBeUndefined();
+  });
+
   it.each([
     ['/me/access-grants', '/ayarlar/erisim-izinleri'],
     ['/me/club-claims', '/uyeliklerim/kulup-talepleri'],

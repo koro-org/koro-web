@@ -15,6 +15,9 @@ import { describe, expect, it } from 'vitest';
  * - Tutar aritmetiği yasağı ticaret klasörleriyle sınırlı değil (WEB-016): bütün `features/` ve `app/` kodunda kuruşu
  *   bölme/çarpma (`/ 100`), `parseFloat`/`toFixed`, `_amount` alanıyla aritmetik, para birimi biçimi
  *   (`style: 'currency'`) ve `Intl.NumberFormat` yok; para metni yalnız `lib/money.ts`'ten.
+ * - İade talebi (WEB-024, `features/refund-requests` + şirket/kulüp sayfaları): talep edilebilir tutar yalnız Go'nun
+ *   `refundable_amount`'u (başlangıç değeri + `moneyInputSchema` üst sınırı, karşılaştırma `lib/money.ts`'te); IBAN
+ *   girdisi `trIbanSchema` + otomatik doldurmasız; gösterim yalnız maskeli alan; kanıt yalnız tıklanınca `NO_STORE`.
  */
 const root = fileURLToPath(new URL('.', import.meta.url));
 
@@ -29,7 +32,7 @@ function sources(dir: string): string[] {
 const strip = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 
 const COMMERCE =
-  /^(features\/(offerings|sales|payees|payouts|invoices|legal-parties)\/|lib\/money\.ts$|app\/\[locale\]\/\(org\)\/kulup\/\[org\]\/(teklifler|satislar|odemeler|faturalar|yasal)\/)/;
+  /^(features\/(offerings|sales|payees|payouts|invoices|legal-parties|refund-requests)\/|lib\/money\.ts$|app\/\[locale\]\/\(org\)\/(kulup\/\[org\]\/(teklifler|satislar|odemeler|faturalar|yasal)|sirket\/\[org\]\/(iade-talepleri|siparisler\/\[siparis\]\/iade))\/)/;
 
 const files = sources(root)
   .map((path) => ({ path: relative(root, path), text: readFileSync(path, 'utf8') }))
@@ -104,6 +107,7 @@ describe('ticaret paneli: para ve IBAN', () => {
       'downloadInvoicePdf',
       'downloadLegalPartyDocument',
       'downloadOrgPayoutReceipt',
+      'downloadRefundRequestEvidence',
     ]) {
       const calls = files.filter(({ code }) => new RegExp(`\\b${fn}\\(`).test(code));
       expect(calls, fn).toHaveLength(1);
@@ -113,5 +117,64 @@ describe('ticaret paneli: para ve IBAN', () => {
         new RegExp(`openSignedDownload\\(\\(\\) =>\\s*${fn}\\([^)]*NO_STORE,?\\s*\\)`),
       );
     }
+  });
+});
+
+describe('iade talebi: para ve IBAN (WEB-024)', () => {
+  const form = 'features/refund-requests/components/refund-request-form.tsx';
+  const code = (path: string) => {
+    const found = files.find((f) => f.path === path);
+    expect(found, path).toBeDefined();
+    return found!.code;
+  };
+
+  it('taranan dosyalar: ortak parçalar ve şirket/kulüp sayfaları', () => {
+    for (const path of [
+      form,
+      'features/refund-requests/model.ts',
+      'app/[locale]/(org)/sirket/[org]/siparisler/[siparis]/iade/page.tsx',
+      'app/[locale]/(org)/sirket/[org]/iade-talepleri/[talep]/page.tsx',
+      'app/[locale]/(org)/kulup/[org]/satislar/iade-talepleri/[talep]/page.tsx',
+    ]) {
+      code(path);
+    }
+  });
+
+  it('tutar Go’nun refundable_amount’u: başlangıç değeri ve yalnız karşılaştırılan üst sınır', () => {
+    const text = code(form);
+    expect(text).toMatch(/const max = line\.refundable_amount;/);
+    expect(text).toMatch(/moneyInputSchema\(B\.amount, \{ max, message: AMOUNT_TOO_BIG_KEY \}\)/);
+    expect(text).toMatch(/amount: moneyInputValue\(max\)/);
+    expect(
+      offenders(/\brefundable_amount\b\s*[-+*/%]|[-+*/%]\s*[\w.]*refundable_amount\b/),
+    ).toEqual([]);
+  });
+
+  it('IBAN girdisi ön denetimli ve otomatik doldurmasız; tam IBAN yalnız formun gövdesinde', () => {
+    const text = code(form);
+    expect(text).toMatch(/target_iban: trIbanSchema\(B\.target_iban\)/);
+    expect(text).toMatch(/<TextField\s+name="target_iban"\s+autoComplete="off"/);
+    const access = /(?<![A-Z][A-Z_]*)\.target_iban\b/;
+    expect(offenders(access)).toEqual([form]);
+    // Görünüm modelleri yalnız Go'nun maskeli alanını taşır; satıcı görünümü hiç taşımaz.
+    const model = code('features/refund-requests/model.ts');
+    expect(model).toMatch(/target_iban_masked: dto\.target_iban_masked/);
+    expect(model).not.toMatch(/maskIban|masked\(/);
+    const seller = model.slice(
+      model.indexOf('function common('),
+      model.indexOf('export type BuyerRefundRequestView'),
+    );
+    expect(seller).not.toMatch(/target_iban|requested_by/);
+  });
+
+  it('createOrderRefundRequest yalnız formdan, gövdeye bağlı Idempotency-Key ile; kanıt şirket adına yüklenir', () => {
+    expect(offenders(/\bcreateOrderRefundRequest\(/)).toEqual([form]);
+    const text = code(form);
+    expect(text).toMatch(
+      /createOrderRefundRequest\(orgId, orderId, body, \{\s*headers: idempotency\.headers\(body\),/,
+    );
+    expect(text).toMatch(
+      /uploadAndAttach\(values\.evidence, 'refund_request_evidence', send, \{ orgId \}\)/,
+    );
   });
 });

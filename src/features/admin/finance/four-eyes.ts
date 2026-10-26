@@ -7,6 +7,7 @@ import type {
   PayoutAdminDTO,
   ReceivableCollectionDTO,
   RefundDTO,
+  RefundRequestDTO,
 } from '@/lib/api/generated/model';
 
 /**
@@ -16,7 +17,7 @@ import type {
  * bekleniyor" yazılır. Kimlik alanı eksikse (eski satır) düğme gösterilir, karar Go'nundur. Rol ipucu (kim hangi
  * adımı yapabilir) ayrıca `ADMIN_ACTIONS`'tan gelir; bu modül durum + kimlik kuralıdır.
  */
-export type Waiting = 'ownRequest' | 'ownVerification' | 'secondEye';
+export type Waiting = 'ownRequest' | 'ownVerification' | 'secondEye' | 'ownBuyerRequest';
 
 export type StepHint<S extends string> = { steps: S[]; waiting?: Waiting };
 
@@ -46,6 +47,24 @@ export function refundSteps(
     default:
       return { steps: [] };
   }
+}
+
+/**
+ * Alıcının iade talebi (Q-26/Q-29, BE-132; WEB-024): `open` → incelemeye al, kabul et ya da reddet; `in_review` → kabul
+ * ya da ret. Karar finans ve platform yöneticisinindir (rol ipucu `ADMIN_ACTIONS.refundRequestDecide`). **Talebi açan
+ * kişi** (finansçı aynı zamanda alıcı şirketin yöneticisiyse) hiçbir adımı göremez: Go 403 `authz.four_eyes_violation`
+ * ve DB CHECK'leriyle zorlar, burada düğme yerine kararı başkasının vereceği yazılır. Kabul aynı işlemde iade kaydı
+ * açar; o iadenin onayı ayrıca iade akışının dört gözündedir (`refundSteps`).
+ */
+export type RefundRequestStep = 'review' | 'accept' | 'reject';
+
+export function refundRequestSteps(
+  r: Pick<RefundRequestDTO, 'status' | 'requested_by'>,
+  me: string,
+): StepHint<RefundRequestStep> {
+  if (r.status !== 'open' && r.status !== 'in_review') return { steps: [] };
+  if (mine(r.requested_by, me)) return { steps: [], waiting: 'ownBuyerRequest' };
+  return { steps: r.status === 'open' ? ['review', 'accept', 'reject'] : ['accept', 'reject'] };
 }
 
 /**
