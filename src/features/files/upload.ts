@@ -36,9 +36,13 @@ const MB = 1024 * 1024;
 
 export { UPLOAD_RULES };
 
-/** Org'a bağlı olmayan amaçlar (`org_id: none`): `uploadFile` org kimliği göndermez. */
+/**
+ * Org kimliği göndermeden yüklenebilen amaçlar (`org_id: none`, ayrıca `optional`): `uploadFile` org kimliği
+ * göndermez. Org kimliği isteğe bağlı amaç (hukuki taraf belgesi, banka hesabı kanıtı, fatura PDF'i) çağıranın
+ * kendi dosyası olarak da yüklenir: finans yönetimi (WEB-017) org'a bağlı olmayan taraf için belge ekler.
+ */
 export type SelfUploadPurpose = {
-  [K in UploadPurpose]: (typeof UPLOAD_RULES)[K]['org_id'] extends 'none' ? K : never;
+  [K in UploadPurpose]: (typeof UPLOAD_RULES)[K]['org_id'] extends 'none' | 'optional' ? K : never;
 }[UploadPurpose];
 
 /**

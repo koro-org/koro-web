@@ -1,0 +1,395 @@
+import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
+
+import { maskIban, trIbanSchema } from '@/features/payees/iban';
+import type {
+  BankAccountAdminDTO,
+  CollectionAccountDTO,
+  IncomingTransferDetailDTO,
+  InvoiceAdminDTO,
+  PaymentDetailDTO,
+  PayoutAdminDTO,
+  RefundDTO,
+} from '@/lib/api/generated/model';
+import { ADMIN_PATH, ADMIN_PATHS, isProtectedPath } from '@/lib/routes';
+
+import { ADMIN_NAV, type AdminNavGroup, adminNavGroups } from '../nav';
+import {
+  bankAccountSteps,
+  collectionAccountSteps,
+  documentCanVerify,
+  invoiceSteps,
+  payoutSteps,
+  receivableSteps,
+  refundSteps,
+  transferSteps,
+} from './four-eyes';
+import { confidenceKey, dayParam, idParam, paidBeforeApproval } from './model';
+import { FINANCE_NAV } from './nav';
+import {
+  mapPage,
+  toBankAccountAdminRow,
+  toCollectionAccountView,
+  toPaymentDetailView,
+  toPayoutAdminView,
+  toRefundView,
+  toTransferDetailView,
+} from './view';
+
+const ME = '0190a000-0000-7000-8000-0000000000a1';
+const OTHER = '0190a000-0000-7000-8000-0000000000a2';
+const THIRD = '0190a000-0000-7000-8000-0000000000a3';
+const ID = '0190a000-0000-7000-8000-0000000000f1';
+const FULL_IBAN = 'TR330006100519786457841326';
+const OTHER_IBAN = 'TR320010009999901234567890';
+
+const keys = (groups: AdminNavGroup[]) => groups.flatMap((g) => g.items.map((i) => i.key));
+
+describe('finans gezinmesi (ipucu, 03 §5)', () => {
+  it('finans yöneticisi bütün finans öğelerini görür; ödenebilir kalemler yalnız onda', () => {
+    expect(keys(adminNavGroups(['finance_admin'], FINANCE_NAV))).toEqual(keys([...FINANCE_NAV]));
+    expect(keys(adminNavGroups(['platform_admin'], FINANCE_NAV))).not.toContain('payables');
+    expect(keys(adminNavGroups(['platform_admin'], FINANCE_NAV))).toContain('payouts');
+  });
+
+  it('destek yalnız siparişleri görür; moderatör/DPO/talent finans görmez', () => {
+    expect(keys(adminNavGroups(['support'], FINANCE_NAV))).toEqual(['financeOrders']);
+    for (const role of ['moderator', 'dpo', 'talent_auditor']) {
+      expect(adminNavGroups([role], FINANCE_NAV)).toEqual([]);
+    }
+  });
+
+  it('finans bölümleri ADMIN_NAV’da; yollar korumalı /admin/finans altında, kimlik yolda', () => {
+    for (const group of FINANCE_NAV) expect(ADMIN_NAV).toContain(group);
+    for (const item of FINANCE_NAV.flatMap((g) => g.items)) {
+      expect(item.href.startsWith(`${ADMIN_PATH}/finans/`)).toBe(true);
+      expect(isProtectedPath(item.href)).toBe(true);
+    }
+    expect(ADMIN_PATHS.finance.payee(ID, OTHER)).toBe(
+      `/admin/finans/kuruluslar/${ID}/alacaklilar/${OTHER}`,
+    );
+    expect(ADMIN_PATHS.finance.transfer(ID)).toBe(`/admin/finans/gelen-havaleler/${ID}`);
+  });
+});
+
+describe('dört göz: başlatanın onay düğmesi yok', () => {
+  it('iade: talep eden yalnız geri çeker; onaylıyı herkes kaydeder, iptal/başarısızı başkası', () => {
+    expect(refundSteps({ status: 'requested', requested_by: ME }, ME)).toEqual({
+      steps: ['withdraw'],
+      waiting: 'ownRequest',
+    });
+    expect(refundSteps({ status: 'requested', requested_by: OTHER }, ME)).toEqual({
+      steps: ['approve', 'reject'],
+    });
+    expect(refundSteps({ status: 'approved', requested_by: ME }, ME)).toEqual({
+      steps: ['complete'],
+      waiting: 'secondEye',
+    });
+    expect(refundSteps({ status: 'approved', requested_by: OTHER }, ME).steps).toEqual([
+      'complete',
+      'cancel',
+      'markFailed',
+    ]);
+    for (const status of ['completed', 'failed', 'rejected', 'cancelled', 'processing'] as const) {
+      expect(refundSteps({ status, requested_by: OTHER }, ME).steps).toEqual([]);
+    }
+  });
+
+  it('hakediş: oluşturan onaylayamaz; onaylı hakedişte EFT kaydı', () => {
+    expect(payoutSteps({ status: 'pending_approval', created_by: ME }, ME)).toEqual({
+      steps: ['cancel'],
+      waiting: 'ownRequest',
+    });
+    expect(payoutSteps({ status: 'pending_approval', created_by: OTHER }, ME).steps).toEqual([
+      'approve',
+      'cancel',
+    ]);
+    expect(payoutSteps({ status: 'approved', created_by: ME }, ME).steps).toEqual([
+      'markPaid',
+      'markFailed',
+      'cancel',
+    ]);
+    expect(payoutSteps({ status: 'paid', created_by: OTHER }, ME).steps).toEqual([]);
+  });
+
+  it('havale iadesi: isteyen karar veremez; eşleşmemiş havalede eşleştirme var', () => {
+    expect(transferSteps({ status: 'unmatched' }, ME).steps).toEqual([
+      'match',
+      'collect',
+      'ignore',
+      'requestReturn',
+    ]);
+    expect(transferSteps({ status: 'ignored' }, ME).steps).toEqual(['requestReturn']);
+    expect(transferSteps({ status: 'return_requested', return: { requested_by: ME } }, ME)).toEqual(
+      { steps: [], waiting: 'ownRequest' },
+    );
+    expect(
+      transferSteps({ status: 'return_requested', return: { requested_by: OTHER } }, ME).steps,
+    ).toEqual(['approveReturn', 'rejectReturn']);
+    expect(transferSteps({ status: 'return_approved' }, ME).steps).toEqual(['markReturned']);
+    expect(transferSteps({ status: 'matched' }, ME).steps).toEqual([]);
+  });
+
+  it('banka hesabı: başvuran 1. göz olamaz; 2. göz ne başvuran ne 1. göz', () => {
+    const base = { submitted_by: OTHER, verified_by: undefined };
+    expect(bankAccountSteps({ ...base, status: 'pending_verification' }, ME).steps).toEqual([
+      'verify',
+      'reject',
+    ]);
+    expect(
+      bankAccountSteps({ ...base, status: 'pending_verification', submitted_by: ME }, ME),
+    ).toEqual({ steps: ['reject'], waiting: 'ownRequest' });
+    expect(
+      bankAccountSteps({ status: 'pending_approval', submitted_by: OTHER, verified_by: ME }, ME),
+    ).toEqual({ steps: ['reject'], waiting: 'ownVerification' });
+    // Admin başvurusu: başvuran 1. gözdür.
+    expect(
+      bankAccountSteps(
+        { status: 'pending_approval', submitted_by: ME, verified_by: undefined },
+        ME,
+      ),
+    ).toEqual({ steps: ['reject'], waiting: 'ownRequest' });
+    expect(
+      bankAccountSteps({ status: 'pending_approval', submitted_by: OTHER, verified_by: THIRD }, ME)
+        .steps,
+    ).toEqual(['approve', 'reject']);
+    expect(bankAccountSteps({ ...base, status: 'approved' }, ME).steps).toEqual(['revoke']);
+    expect(bankAccountSteps({ ...base, status: 'superseded' }, ME).steps).toEqual([]);
+  });
+
+  it('tahsilat hesabı, alacak tahsilatı, fatura ve belge', () => {
+    expect(
+      collectionAccountSteps({ status: 'pending_approval', created_by: ME, is_default: false }, ME),
+    ).toEqual({ steps: [], waiting: 'ownRequest' });
+    expect(
+      collectionAccountSteps(
+        { status: 'pending_approval', created_by: OTHER, is_default: false },
+        ME,
+      ).steps,
+    ).toEqual(['approve', 'reject']);
+    expect(
+      collectionAccountSteps({ status: 'active', created_by: ME, is_default: true }, ME).steps,
+    ).toEqual(['retire']);
+    expect(
+      collectionAccountSteps({ status: 'active', created_by: ME, is_default: false }, ME).steps,
+    ).toEqual(['makeDefault', 'retire']);
+    expect(receivableSteps({ status: 'requested', requested_by: ME }, ME)).toEqual({
+      steps: ['reject'],
+      waiting: 'ownRequest',
+    });
+    expect(receivableSteps({ status: 'requested', requested_by: OTHER }, ME).steps).toEqual([
+      'approve',
+      'reject',
+    ]);
+    expect(receivableSteps({ status: 'collected', requested_by: OTHER }, ME).steps).toEqual([]);
+
+    const invoice = (over: Partial<InvoiceAdminDTO>) =>
+      ({
+        status: 'planned',
+        kind: 'service_sale',
+        has_pdf: true,
+        uploaded_by: OTHER,
+        issuing_mode: 'seller_uploaded',
+        ...over,
+      }) as InvoiceAdminDTO;
+    expect(invoiceSteps(invoice({}), ME).steps).toEqual(['verify', 'cancel']);
+    expect(invoiceSteps(invoice({ uploaded_by: ME }), ME)).toEqual({
+      steps: ['cancel'],
+      waiting: 'ownRequest',
+    });
+    expect(
+      invoiceSteps(
+        invoice({ has_pdf: false, uploaded_by: undefined, issuing_mode: 'manual_upload' }),
+        ME,
+      ).steps,
+    ).toEqual(['upload', 'cancel']);
+    expect(
+      invoiceSteps(invoice({ status: 'mismatch', issuing_mode: 'provider' }), ME).steps,
+    ).toEqual(['cancel']);
+    expect(invoiceSteps(invoice({ status: 'cancelled' }), ME).steps).toEqual([]);
+    expect(invoiceSteps(invoice({ status: 'issued', kind: 'credit_note' }), ME).steps).toEqual([]);
+
+    expect(documentCanVerify({ uploaded_by: ME }, ME)).toBe(false);
+    expect(documentCanVerify({ uploaded_by: OTHER }, ME)).toBe(true);
+    expect(documentCanVerify({ uploaded_by: OTHER, verified_at: '2026-10-26T08:00:00Z' }, ME)).toBe(
+      false,
+    );
+  });
+});
+
+describe('IBAN: görünüm modellerinde tam değer yok', () => {
+  it('maskIban Go’nun biçimiyle (ilk 4 + son 6), biçim dışı tamamen gizli', () => {
+    expect(maskIban(FULL_IBAN)).toBe('TR33 **** **** **** **** 8413 26');
+    expect(maskIban('tr33 0006 1005 1978 6457 8413 26')).toBe('TR33 **** **** **** **** 8413 26');
+    expect(maskIban('DE89370400440532013000')).toBe('****');
+    expect(maskIban('')).toBe('****');
+  });
+
+  it('IBAN girdisi sadeleşir ve mod-97 ön denetiminden geçer', () => {
+    const schema = trIbanSchema(z.string().max(42));
+    expect(schema.parse(' tr33 0006 1005 1978-6457 8413 26 ')).toBe(FULL_IBAN);
+    expect(schema.safeParse('TR340006100519786457841326').success).toBe(false);
+  });
+
+  const contains = (value: unknown, needle: string) => JSON.stringify(value).includes(needle);
+
+  it('banka hesabı kuyruğu: `iban` düşer', () => {
+    const dto = {
+      bank_account_id: ID,
+      payee_id: ID,
+      org_id: ID,
+      status: 'pending_approval',
+      party_title: 'Örnek Vakfı',
+      holder_name: 'Örnek Vakfı',
+      holder_matches_title: true,
+      bank_code: '00061',
+      iban: FULL_IBAN,
+      iban_masked: 'TR33 **** **** **** **** 8413 26',
+      evidence_file_id: ID,
+      submitted_at: '2026-10-26T08:00:00Z',
+      submitted_by: OTHER,
+      submitted_by_admin: false,
+    } satisfies BankAccountAdminDTO;
+    const row = toBankAccountAdminRow(dto);
+    expect(row).not.toHaveProperty('iban');
+    expect(row).not.toHaveProperty('evidence_file_id');
+    expect(contains(row, FULL_IBAN)).toBe(false);
+    expect(row.iban_masked).toBe(dto.iban_masked);
+    expect(
+      contains(mapPage({ items: [dto], next_cursor: 'c' }, toBankAccountAdminRow), FULL_IBAN),
+    ).toBe(false);
+  });
+
+  it('hakediş: dondurulan IBAN ve kullanımdan kalkan dekont adresi okunmaz; dekont yalnız ödenmişte', () => {
+    const dto = {
+      payout_id: ID,
+      payee_id: ID,
+      org_id: ID,
+      bank_account_id: ID,
+      status: 'paid',
+      amount: 108000000,
+      currency: 'TRY',
+      holder_snapshot: 'Örnek Vakfı',
+      iban_masked: 'TR33 **** **** **** **** 8413 26',
+      iban_snapshot: FULL_IBAN,
+      created_at: '2026-10-20T08:00:00Z',
+      created_by: OTHER,
+      receipt_url: 'https://s3.koro.example/r.pdf?sig=x',
+      receipt_url_expires_at: '2026-10-26T08:05:00Z',
+    } satisfies PayoutAdminDTO;
+    const view = toPayoutAdminView(dto);
+    expect(contains(view, FULL_IBAN)).toBe(false);
+    expect(contains(view, 'sig=x')).toBe(false);
+    expect(view.hasReceipt).toBe(true);
+    expect(toPayoutAdminView({ ...dto, status: 'approved' }).hasReceipt).toBe(false);
+    expect(view.amount).toBe(108000000);
+  });
+
+  it('havale: gönderen ve iade hedefi maskelenir; öneri yalnız gösterim alanları', () => {
+    const dto = {
+      transfer_id: ID,
+      collection_account_id: ID,
+      status: 'return_requested',
+      amount: 50000,
+      currency: 'TRY',
+      value_date: '2026-10-25',
+      description: 'KORO-ABC123',
+      bank_reference: 'B-1',
+      sender_iban: FULL_IBAN,
+      entered_by: OTHER,
+      entry_method: 'manual',
+      created_at: '2026-10-25T08:00:00Z',
+      return: { requested_by: OTHER, target_iban: OTHER_IBAN, reason: 'Yanlış hesap' },
+      suggestions: [
+        {
+          order_id: ID,
+          order_no: 'KORO-ABC123',
+          order_status: 'awaiting_payment',
+          amount_due_amount: 50000,
+          match_confidence: 1,
+        },
+      ],
+    } satisfies IncomingTransferDetailDTO;
+    const view = toTransferDetailView(dto);
+    expect(contains(view, FULL_IBAN)).toBe(false);
+    expect(contains(view, OTHER_IBAN)).toBe(false);
+    expect(view.sender_iban_masked).toBe(maskIban(FULL_IBAN));
+    expect(view.return?.target_iban_masked).toBe(maskIban(OTHER_IBAN));
+    expect(view.suggestions).toEqual(dto.suggestions);
+  });
+
+  it('iade, ödeme ayrıntısı ve tahsilat hesabı', () => {
+    const refund = {
+      refund_id: ID,
+      payment_id: ID,
+      order_id: ID,
+      status: 'requested',
+      amount: 1000,
+      currency: 'TRY',
+      method: 'bank_eft',
+      reason: 'overpayment',
+      requested_at: '2026-10-26T08:00:00Z',
+      requested_by: OTHER,
+      target_iban: FULL_IBAN,
+    } satisfies RefundDTO;
+    expect(contains(toRefundView(refund), FULL_IBAN)).toBe(false);
+    const payment = {
+      payment_id: ID,
+      order_id: ID,
+      order_no: 'KORO-ABC123',
+      org_id: ID,
+      provider: 'bank_transfer',
+      status: 'captured',
+      amount: 1000,
+      currency: 'TRY',
+      refunded_amount: 0,
+      created_at: '2026-10-26T08:00:00Z',
+      splits: [],
+      refunds: [refund],
+    } satisfies PaymentDetailDTO;
+    expect(contains(toPaymentDetailView(payment), FULL_IBAN)).toBe(false);
+    const account = {
+      account_id: ID,
+      label: 'Ana hesap',
+      legal_party_id: ID,
+      holder_name: 'Koro',
+      bank_name: 'Örnek Bank',
+      iban: FULL_IBAN,
+      status: 'active',
+      is_default: true,
+      created_at: '2026-10-26T08:00:00Z',
+      created_by: OTHER,
+    } satisfies CollectionAccountDTO;
+    const view = toCollectionAccountView(account);
+    expect(view).not.toHaveProperty('iban');
+    expect(contains(view, FULL_IBAN)).toBe(false);
+  });
+});
+
+describe('gösterim kuralları', () => {
+  it('eşleştirme uyumu yalnız sözleşmenin dört değerine çevrilir', () => {
+    expect(confidenceKey(1)).toBe('exact');
+    expect(confidenceKey(0.7)).toBe('partial');
+    expect(confidenceKey(0.5)).toBe('overpayment');
+    expect(confidenceKey(0)).toBe('notDue');
+    expect(confidenceKey(0.9)).toBe('unknown');
+  });
+
+  it('erken EFT: çıkış zamanı ikinci onaydan önceyse (BE-092)', () => {
+    const approved = '2026-10-26T10:00:00Z';
+    expect(paidBeforeApproval('2026-10-26T09:59:00Z', approved)).toBe(true);
+    expect(paidBeforeApproval(approved, approved)).toBe(false);
+    expect(paidBeforeApproval('2026-10-26T10:01:00Z', approved)).toBe(false);
+    expect(paidBeforeApproval(undefined, approved)).toBe(false);
+    expect(paidBeforeApproval('2026-10-26T09:00:00Z', undefined)).toBe(false);
+  });
+
+  it('adres süzgeçleri yalnız kimlik ve gün', () => {
+    expect(idParam({ siparis: ID }, 'siparis')).toBe(ID);
+    expect(idParam({ siparis: 'KORO-ABC123' }, 'siparis')).toBeUndefined();
+    expect(idParam({ siparis: [ID, OTHER] }, 'siparis')).toBe(ID);
+    expect(dayParam({ baslangic: '2026-10-01' }, 'baslangic')).toBe('2026-10-01');
+    expect(dayParam({ baslangic: '2026-13-45' }, 'baslangic')).toBeUndefined();
+    expect(dayParam({ baslangic: '01.10.2026' }, 'baslangic')).toBeUndefined();
+  });
+});

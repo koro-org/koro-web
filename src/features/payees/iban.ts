@@ -1,3 +1,5 @@
+import { z } from 'zod';
+
 /**
  * IBAN ön denetimi (WEB-012; saf, birim testli). Yalnız **biçim** denetimidir: kullanıcı yanlış yazdıysa istek
  * gitmeden söylenir (reauth hız sınıfı boşa harcanmasın). Asıl doğrulama Go'dadır (422 `parties.iban_invalid`),
@@ -29,4 +31,38 @@ function mod97(iban: string): number {
 /** Türk IBAN'ı biçimi: `TR` + 24 rakam ve geçerli denetim basamakları (girdi `compactIban` ile sadeleşmiş olmalı). */
 export function isValidTrIban(compact: string): boolean {
   return TR_IBAN.test(compact) && mod97(compact) === 1;
+}
+
+/**
+ * Go'nun maskesiyle aynı gösterim (`internal/platform/iban.Mask`; `TR12 **** **** **** **** 1234 56`): ilk 4 ve son 6
+ * karakter, arası yıldız, 4'lü gruplar. Go bazı yönetim DTO'larında maskesiz alan döndürür (gönderen/iade IBAN'ı,
+ * tahsilat hesabı, hakediş dondurması); finans görünüm modeli (WEB-017) tam değeri bununla maskeleyip düşürür, tam IBAN
+ * HTML'e, RSC yüküne ve istemci bileşenine girmez. Biçim dışı değer tamamen gizlenir (`****`).
+ */
+const IBAN_LENGTH = 26;
+
+export function maskIban(raw: string): string {
+  const iban = compactIban(raw);
+  if (iban.length !== IBAN_LENGTH || !iban.startsWith('TR')) return '****';
+  const masked = `${iban.slice(0, 4)}${'*'.repeat(IBAN_LENGTH - 10)}${iban.slice(-6)}`;
+  return masked.replace(/(.{4})(?=.)/g, '$1 ');
+}
+
+/** Biçim dışı IBAN iletisi (çeviri anahtarı). */
+export const IBAN_INVALID_KEY = 'payees.form.ibanInvalid';
+
+/**
+ * IBAN girdisinin Zod şeması, ucun sözleşme kuralından (`…Body.shape.iban` / `target_iban` …): sadeleştirir
+ * (`compactIban`) ve `TR` + mod-97 ön denetimi yapar; asıl denetim Go'da (422 `parties.iban_invalid`). Değer yalnız
+ * formun girdisinde ve o isteğin gövdesindedir.
+ */
+export function trIbanSchema(contract: z.ZodString) {
+  return contract.transform((raw, ctx): string => {
+    const iban = compactIban(raw);
+    if (!isValidTrIban(iban)) {
+      ctx.addIssue({ code: 'custom', message: IBAN_INVALID_KEY });
+      return z.NEVER;
+    }
+    return iban;
+  });
 }

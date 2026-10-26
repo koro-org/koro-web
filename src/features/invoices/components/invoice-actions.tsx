@@ -42,7 +42,17 @@ const uploadSchema = z.object({
   ettn: blankAsUndefined(B.ettn),
 });
 
-export function InvoiceUploadForm({ orgId, invoiceId }: { orgId: string; invoiceId: string }) {
+/** `orgId` verilirse belge org adına yüklenir (satıcı paneli); verilmezse çağıranın dosyasıdır (finans yönetimi, WEB-017). */
+export function InvoiceUploadForm({
+  orgId,
+  invoiceId,
+  formId = 'invoice-upload',
+}: {
+  orgId?: string;
+  invoiceId: string;
+  /** Aynı sayfada birden çok form varsa ayrı kimlik (finans kuyruğu). */
+  formId?: string;
+}) {
   const t = useTranslations('invoices.upload');
   const tTypes = useTranslations('invoices.documentTypes');
   const router = useRouter();
@@ -54,11 +64,11 @@ export function InvoiceUploadForm({ orgId, invoiceId }: { orgId: string; invoice
     ettn: '',
   });
   return (
-    <section aria-labelledby="invoice-upload-title">
-      <h2 id="invoice-upload-title">{t('title')}</h2>
+    <section aria-labelledby={`${formId}-title`}>
+      <h2 id={`${formId}-title`}>{t('title')}</h2>
       <p>{t('intro')}</p>
       <ApiForm
-        id="invoice-upload"
+        id={formId}
         form={form}
         labels={{
           pdf: t('pdf'),
@@ -68,23 +78,21 @@ export function InvoiceUploadForm({ orgId, invoiceId }: { orgId: string; invoice
           ettn: t('ettn'),
         }}
         submit={({ pdf, ...values }) =>
-          guard(() =>
-            uploadAndAttach(
-              pdf,
-              'invoice_pdf',
-              async (fileId) =>
-                okData(
-                  await uploadInvoice(invoiceId, {
-                    invoice_no: values.invoice_no,
-                    issue_date: values.issue_date,
-                    document_type: values.document_type,
-                    ...(values.ettn ? { ettn: values.ettn } : {}),
-                    pdf_file_id: fileId,
-                  }),
-                ),
-              { orgId },
-            ),
-          )
+          guard(() => {
+            const attach = async (fileId: string) =>
+              okData(
+                await uploadInvoice(invoiceId, {
+                  invoice_no: values.invoice_no,
+                  issue_date: values.issue_date,
+                  document_type: values.document_type,
+                  ...(values.ettn ? { ettn: values.ettn } : {}),
+                  pdf_file_id: fileId,
+                }),
+              );
+            return orgId
+              ? uploadAndAttach(pdf, 'invoice_pdf', attach, { orgId })
+              : uploadAndAttach(pdf, 'invoice_pdf', attach);
+          })
         }
         onSuccess={() => router.refresh()}
       >

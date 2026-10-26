@@ -1,0 +1,96 @@
+import { getTranslations } from 'next-intl/server';
+
+import {
+  PartyListView,
+  PartySearch,
+} from '@/features/admin/finance/legal-parties/components/party-list';
+import { mapPage, toPartyRow } from '@/features/admin/finance/view';
+import { ADMIN_PAGE_SIZE, KIND_PARAM } from '@/features/admin/list';
+import { adminTitle } from '@/features/admin/metadata';
+import { type AdminRouteParams, openAdminPage } from '@/features/admin/server/context';
+import { guardAdminPage } from '@/features/admin/server/guard';
+import { fetchMine } from '@/features/me/server/fetch';
+import { FilterNav } from '@/features/org/components/filter-nav';
+import { enumParam, type SearchParams, STATUS_PARAM } from '@/features/org/list';
+import { Link } from '@/i18n/navigation';
+import {
+  type adminListLegalPartiesResponse,
+  getAdminListLegalPartiesUrl,
+} from '@/lib/api/generated/endpoints/parties/parties';
+import {
+  type AdminListLegalPartiesParams,
+  AdminListLegalPartiesKind,
+  AdminListLegalPartiesStatus,
+} from '@/lib/api/generated/model';
+import { ADMIN_PATHS } from '@/lib/routes';
+
+export const generateMetadata = adminTitle('legalParties');
+
+const KINDS = Object.values(AdminListLegalPartiesKind);
+const STATUSES = Object.values(AdminListLegalPartiesStatus);
+
+/**
+ * Hukuki taraflar (WEB-017; `adminListLegalParties`): tür ve durum süzgeci adreste (Go enum'u), unvan/vergi numarası
+ * araması bellekte (`PartySearch`). Liste satırı yalnız unvan + enum'ları taşır (`toPartyRow`).
+ */
+export default async function Page({
+  params,
+  searchParams,
+}: AdminRouteParams & { searchParams: Promise<SearchParams> }) {
+  await openAdminPage(params);
+  return guardAdminPage(async () => {
+    const search = await searchParams;
+    const kind = enumParam(search, KIND_PARAM, KINDS);
+    const status = enumParam(search, STATUS_PARAM, STATUSES);
+    const query: AdminListLegalPartiesParams = {
+      ...(kind ? { kind } : {}),
+      ...(status ? { status } : {}),
+    };
+    const [t, tKind, tStatus, list] = await Promise.all([
+      getTranslations('admin.finance.legalParties'),
+      getTranslations('legalParties.kinds'),
+      getTranslations('legalParties.statuses'),
+      fetchMine<adminListLegalPartiesResponse>(
+        getAdminListLegalPartiesUrl({ ...query, limit: ADMIN_PAGE_SIZE }),
+      ),
+    ]);
+    const current = { [KIND_PARAM]: kind, [STATUS_PARAM]: status };
+    return (
+      <main id="main">
+        <h1>{t('title')}</h1>
+        <p>{t('intro')}</p>
+        <p>
+          <Link href={ADMIN_PATHS.finance.newLegalParty}>{t('newLink')}</Link>
+        </p>
+        <FilterNav
+          label={t('kindFilter')}
+          path={ADMIN_PATHS.finance.legalParties}
+          name={KIND_PARAM}
+          current={kind}
+          query={current}
+          options={[
+            { label: t('allKinds') },
+            ...KINDS.map((value) => ({ value, label: tKind(value) })),
+          ]}
+        />
+        <FilterNav
+          label={t('statusFilter')}
+          path={ADMIN_PATHS.finance.legalParties}
+          name={STATUS_PARAM}
+          current={status}
+          query={current}
+          options={[
+            { label: t('allStatuses') },
+            ...STATUSES.map((value) => ({ value, label: tStatus(value) })),
+          ]}
+        />
+        <PartyListView
+          key={JSON.stringify(query)}
+          params={query}
+          first={mapPage(list, toPartyRow)}
+        />
+        <PartySearch />
+      </main>
+    );
+  });
+}

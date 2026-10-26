@@ -1,0 +1,104 @@
+import { getTranslations } from 'next-intl/server';
+import { notFound } from 'next/navigation';
+
+import { Eye } from '@/features/admin/finance/components/eyes';
+import { RECORD_PARAM } from '@/features/admin/finance/model';
+import { PaymentRefunds } from '@/features/admin/finance/payments/components/payment-refunds';
+import { getEnumLabel } from '@/features/admin/finance/server/labels';
+import { toPaymentDetailView } from '@/features/admin/finance/view';
+import { adminTitle } from '@/features/admin/metadata';
+import { type AdminRouteParams, openAdminPage } from '@/features/admin/server/context';
+import { guardAdminPage } from '@/features/admin/server/guard';
+import { fetchMine } from '@/features/me/server/fetch';
+import { Link } from '@/i18n/navigation';
+import {
+  type adminGetPaymentResponse,
+  getAdminGetPaymentUrl,
+} from '@/lib/api/generated/endpoints/payments/payments';
+import { isUuid } from '@/lib/ids';
+import { formatMoney } from '@/lib/money';
+import { ADMIN_PATHS } from '@/lib/routes';
+
+export const generateMetadata = adminTitle('payment');
+
+const F = ADMIN_PATHS.finance;
+
+/**
+ * Ödeme (WEB-017; `adminGetPayment`): Go'nun tutarı ve iade edilen kısmı, kaynak havale, siparişin kalem başına
+ * bölüşümü (alacaklı payı / Koro payı; Go'nun tutarları, toplanmaz) ve bu ödemeden çekilen iadeler (hedef IBAN
+ * maskeli) + yeni iade talebi.
+ */
+export default async function Page({ params }: AdminRouteParams<{ odeme: string }>) {
+  const ctx = await openAdminPage(params);
+  const { odeme } = await params;
+  if (!isUuid(odeme)) notFound();
+  return guardAdminPage(async () => {
+    const [t, label, dto] = await Promise.all([
+      getTranslations('admin.finance.payments'),
+      getEnumLabel(),
+      fetchMine<adminGetPaymentResponse>(getAdminGetPaymentUrl(odeme)),
+    ]);
+    const p = toPaymentDetailView(dto);
+    const money = (amount: number) => formatMoney(amount, p.currency);
+    return (
+      <main id="main">
+        <p>
+          <Link href={F.payments}>{t('back')}</Link>
+        </p>
+        <h1>{t('detailTitle', { amount: money(p.amount), orderNo: p.order_no })}</h1>
+        <dl>
+          <dt>{t('fields.status')}</dt>
+          <dd>{label('admin.finance.payments.statuses', p.status)}</dd>
+          <dt>{t('fields.provider')}</dt>
+          <dd>{label('admin.finance.payments.providers', p.provider)}</dd>
+          <dt>{t('fields.refunded')}</dt>
+          <dd>{money(p.refunded_amount)}</dd>
+          <Eye label={t('fields.captured')} by={p.captured_by} at={p.captured_at} me={ctx.userId} />
+          <dt>{t('fields.order')}</dt>
+          <dd>
+            <Link href={F.order(p.order_id)}>{t('fields.orderLink', { orderNo: p.order_no })}</Link>
+          </dd>
+          {p.incoming_transfer_id ? (
+            <>
+              <dt>{t('fields.transfer')}</dt>
+              <dd>
+                <Link href={F.transfer(p.incoming_transfer_id)}>{t('fields.transferLink')}</Link>
+              </dd>
+            </>
+          ) : null}
+        </dl>
+        <p>
+          <Link href={{ pathname: F.ledger, query: { [RECORD_PARAM]: p.payment_id } }}>
+            {t('ledgerLink')}
+          </Link>
+        </p>
+        <section aria-labelledby="payment-splits-title">
+          <h2 id="payment-splits-title">{t('splitsTitle')}</h2>
+          {p.splits.length === 0 ? <p>{t('noSplits')}</p> : null}
+          <ul>
+            {p.splits.map((s) => (
+              <li key={s.split_id}>
+                <code>{s.order_line_id}</code>
+                {' · '}
+                {t('split', {
+                  seller: money(s.seller_amount),
+                  platform: money(s.platform_amount),
+                  status: label('admin.finance.payments.splitStatuses', s.status),
+                })}
+              </li>
+            ))}
+          </ul>
+        </section>
+        <PaymentRefunds
+          paymentId={p.payment_id}
+          currency={p.currency}
+          lines={p.splits.map((s) => s.order_line_id)}
+          refunds={p.refunds}
+          me={ctx.userId}
+          roles={ctx.roles}
+          reauth={ctx.reauth}
+        />
+      </main>
+    );
+  });
+}

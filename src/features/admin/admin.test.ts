@@ -11,6 +11,7 @@ import {
   toHeaderText,
 } from './break-glass';
 import { normalizeEduDomain } from './directory/domain';
+import { FINANCE_NAV } from './finance/nav';
 import { accountActionHint, openedRequest, roleNeedsSecondEye, roleRowHint } from './four-eyes';
 import { postModerationActions } from './moderation/model';
 import { ADMIN_NAV, type AdminNavGroup, adminNavGroups, OPERATIONS_NAV } from './nav';
@@ -66,8 +67,11 @@ describe('yönetim gezinmesi (ipucu)', () => {
     expect(keys(adminNavGroups(['platform_admin'], OPERATIONS_NAV))).toEqual(
       keys([...OPERATIONS_NAV]),
     );
-    // Diğer alanların bölümleri de ADMIN_NAV'da (KVKK/DPO WEB-018; kendi testi privacy/privacy.test.ts).
-    expect(ADMIN_NAV).toEqual(expect.arrayContaining([...OPERATIONS_NAV, ...KVKK_NAV]));
+    // Diğer alanların bölümleri de ADMIN_NAV'da (finans WEB-017: finance/finance.test.ts; KVKK/DPO WEB-018:
+    // privacy/privacy.test.ts).
+    expect(ADMIN_NAV).toEqual(
+      expect.arrayContaining([...OPERATIONS_NAV, ...FINANCE_NAV, ...KVKK_NAV]),
+    );
   });
 
   it('bölümler genişletilebilir; öğelerin hepsi korumalı /admin altında', () => {

@@ -2,7 +2,7 @@ import 'server-only';
 
 import { notFound } from 'next/navigation';
 
-import { fetchMine } from '@/features/me/server/fetch';
+import { fetchMine, fetchMineVersioned } from '@/features/me/server/fetch';
 import {
   getGetPayeeBalanceUrl,
   type getPayeeBalanceResponse,
@@ -52,16 +52,21 @@ export async function loadPayees(orgId: string): Promise<PayeeWithBalance[]> {
   );
 }
 
-/** Tek alacaklı + bakiye + banka hesapları; biçim dışı/görünmeyen/başka org'un alacaklısı 404. */
+/**
+ * Tek alacaklı + bakiye + banka hesapları; biçim dışı/görünmeyen/başka org'un alacaklısı 404. `etag` alacaklının
+ * sürümü ve `protocolRef` üniversite protokolü yalnız finans yönetiminin güncelleme formu içindir (WEB-017; org
+ * görünüm modeline girmez).
+ */
 export async function loadPayee(
   orgId: string,
   payeeId: string,
-): Promise<PayeeWithBalance & { accounts: BankAccountRow[] }> {
+): Promise<PayeeWithBalance & { accounts: BankAccountRow[]; etag?: string; protocolRef?: string }> {
   if (!isUuid(payeeId)) notFound();
-  const dto = await fetchMine<getOrgPayeeResponse>(getGetOrgPayeeUrl(orgId, payeeId), {
+  const read = await fetchMineVersioned<getOrgPayeeResponse>(getGetOrgPayeeUrl(orgId, payeeId), {
     missing: [404],
   });
-  if (!dto || dto.org_id !== orgId) notFound();
+  const dto = read?.data;
+  if (!read || !dto || dto.org_id !== orgId) notFound();
   const [balance, accounts] = await Promise.all([
     balanceOf(orgId, payeeId),
     fetchMine<listPayeeBankAccountsResponse>(getListPayeeBankAccountsUrl(orgId, payeeId)),
@@ -70,5 +75,7 @@ export async function loadPayee(
     payee: toPayeeView(dto),
     balance,
     accounts: accounts.items.map(toBankAccountRow),
+    etag: read.etag,
+    protocolRef: dto.university_protocol_ref,
   };
 }

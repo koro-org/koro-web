@@ -1,0 +1,134 @@
+'use client';
+
+import { useTranslations } from 'next-intl';
+import { useState } from 'react';
+import { z } from 'zod';
+
+import { ApiForm } from '@/components/forms/api-form';
+import { SelectField, SubmitButton, TextField } from '@/components/forms/fields';
+import { useStepUpGuard } from '@/components/forms/step-up';
+import { adminListIncomingTransfers } from '@/lib/api/generated/endpoints/payments/payments';
+import {
+  type AdminListIncomingTransfersParams,
+  AdminListIncomingTransfersStatus,
+  type IncomingTransferDTO,
+} from '@/lib/api/generated/model';
+import { AdminListIncomingTransfersQueryParams } from '@/lib/api/generated/zod/payments/payments.zod';
+import { type CursorPage, useCursorPages } from '@/lib/api/cursor-pages';
+import { okData } from '@/lib/api/http';
+import { blankAsUndefined } from '@/lib/forms/schema';
+import { useApiForm } from '@/lib/forms/use-api-form';
+
+import { useEnumLabel } from '../../../components/use-enum-label';
+import { ADMIN_PAGE_SIZE } from '../../../list';
+import { mappedPage, mapPage, toTransferView, type TransferView } from '../../view';
+import { TransferRows } from './transfer-rows';
+
+/**
+ * Gelen havaleler (`adminListIncomingTransfers`, en yeni değer tarihi önce; 03 §5.16 `payments.transfer.list` pad +
+ * fin; WEB-017). Sunucudan gelen ilk sayfa görünüm modelidir (gönderici IBAN'ı maskeli), devamı tarayıcıdan eşlenerek.
+ */
+export function TransferListView({
+  params,
+  first,
+}: {
+  params: AdminListIncomingTransfersParams;
+  first: CursorPage<TransferView>;
+}) {
+  const pages = useCursorPages<TransferView>(first, (cursor) =>
+    mappedPage<IncomingTransferDTO, TransferView>(
+      adminListIncomingTransfers({ ...params, limit: ADMIN_PAGE_SIZE, cursor }),
+      toTransferView,
+    ),
+  );
+  return <TransferRows pages={pages} />;
+}
+
+/**
+ * Havale arama (WEB-017). Ölçüt açıklamanın, gönderici adının ya da banka referansının bir parçası, ya da tam
+ * referans kodu; değer tarihi aralığı ve durum. **KVKK:** gönderici adı kişi adı olabilir: ölçütler ve sonuçlar yalnız
+ * bu bileşenin belleğindedir (adres, geçmiş, sorgu önbelleği, tarayıcı deposu yok; otomatik doldurma kapalı), arama
+ * yalnız düğmeyle.
+ */
+const Q = AdminListIncomingTransfersQueryParams.shape;
+const STATUSES = Object.values(AdminListIncomingTransfersStatus);
+
+const schema = z.object({
+  q: blankAsUndefined(Q.q.unwrap().trim().optional()),
+  value_date_from: blankAsUndefined(Q.value_date_from.unwrap().optional()),
+  value_date_to: blankAsUndefined(Q.value_date_to.unwrap().optional()),
+  status: blankAsUndefined(Q.status.unwrap().optional()),
+});
+
+type Search = {
+  params: AdminListIncomingTransfersParams;
+  first: CursorPage<TransferView>;
+  generation: number;
+};
+
+export function TransferSearch() {
+  const t = useTranslations('admin.finance.transfers.search');
+  const label = useEnumLabel();
+  const guard = useStepUpGuard();
+  const [search, setSearch] = useState<Search>();
+  const form = useApiForm(schema, { q: '', value_date_from: '', value_date_to: '', status: '' });
+  return (
+    <>
+      <section aria-labelledby="transfer-search-title">
+        <h2 id="transfer-search-title">{t('title')}</h2>
+        <ApiForm
+          id="transfer-search"
+          form={form}
+          labels={{
+            q: t('q'),
+            value_date_from: t('from'),
+            value_date_to: t('to'),
+            status: t('status'),
+          }}
+          submit={(values) =>
+            guard(async () => {
+              const params: AdminListIncomingTransfersParams = {
+                ...(values.q ? { q: values.q } : {}),
+                ...(values.value_date_from ? { value_date_from: values.value_date_from } : {}),
+                ...(values.value_date_to ? { value_date_to: values.value_date_to } : {}),
+                ...(values.status ? { status: values.status } : {}),
+              };
+              const page = okData(
+                await adminListIncomingTransfers({ ...params, limit: ADMIN_PAGE_SIZE }),
+              );
+              return { params, first: mapPage(page, toTransferView) };
+            })
+          }
+          onSuccess={(result) =>
+            setSearch((s) => ({ ...result, generation: (s?.generation ?? 0) + 1 }))
+          }
+        >
+          <TextField
+            name="q"
+            hint={t('qHint')}
+            autoComplete="off"
+            spellCheck={false}
+            autoCapitalize="off"
+          />
+          <TextField name="value_date_from" type="date" />
+          <TextField name="value_date_to" type="date" />
+          <SelectField
+            name="status"
+            empty={t('anyStatus')}
+            options={STATUSES.map((value) => ({
+              value,
+              label: label('admin.finance.transfers.statuses', value),
+            }))}
+          />
+          <SubmitButton>{t('submit')}</SubmitButton>
+        </ApiForm>
+      </section>
+      {search ? (
+        <section aria-labelledby="transfer-results-title" aria-live="polite">
+          <h2 id="transfer-results-title">{t('results')}</h2>
+          <TransferListView key={search.generation} params={search.params} first={search.first} />
+        </section>
+      ) : null}
+    </>
+  );
+}
