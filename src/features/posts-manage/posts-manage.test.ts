@@ -5,7 +5,9 @@ import { getGetPostResponseMock } from '@/lib/api/generated/endpoints/feed/feed.
 import {
   APPLY_VIAS,
   createPostBody,
+  isShareableEvent,
   mediaBody,
+  mergeEventOptions,
   newPostDefaults,
   newTargetedPostDefaults,
   postDefaults,
@@ -13,6 +15,7 @@ import {
   postPatchBody,
   targetedPostBody,
   targetedPostFormSchema,
+  toEventOption,
 } from './post-form-model';
 import { postActions, toPostRow } from './post-status';
 
@@ -256,5 +259,34 @@ describe('iletişim yolları', () => {
     expect(p.dispatch('d')).toBe(`/kulup/${ORG}/dagitimlar/d`);
     expect(p.segment('s')).toBe(`/kulup/${ORG}/segmentler/s`);
     expect(p.audit).toBe(`/kulup/${ORG}/denetim`);
+  });
+});
+
+describe('etkinlik paylaşımı seçenekleri (Q-24)', () => {
+  it('yalnız yayımlanmış ve herkese açık etkinlik paylaşılabilir', () => {
+    expect(isShareableEvent({ status: 'published', visibility: 'public' })).toBe(true);
+    expect(isShareableEvent({ status: 'published', visibility: 'members' })).toBe(false);
+    expect(isShareableEvent({ status: 'published', visibility: 'university' })).toBe(false);
+    expect(isShareableEvent({ status: 'draft', visibility: 'public' })).toBe(false);
+    expect(isShareableEvent({ status: 'cancelled', visibility: 'public' })).toBe(false);
+  });
+
+  it('seçenek düzenleyen kuruluşun adını taşır', () => {
+    expect(
+      toEventOption({
+        event_id: EVENT,
+        title: 'Robot Günü',
+        org: { kind: 'club', name: 'Robotik Kulübü', org_id: ORG, slug: 'robotik' },
+      }),
+    ).toEqual({ value: EVENT, title: 'Robot Günü', org: 'Robotik Kulübü' });
+  });
+
+  it('aramadan seçilenler listeye eklenir; aynı etkinlik bir kez, sayfanınki önce', () => {
+    const own = { value: EVENT, title: 'Tanışma', org: 'Satranç' };
+    const other = { value: 'e2', title: 'Robot Günü', org: 'Robotik' };
+    expect(mergeEventOptions([own], [other, { ...own, title: 'kopya' }, other])).toEqual([
+      own,
+      other,
+    ]);
   });
 });

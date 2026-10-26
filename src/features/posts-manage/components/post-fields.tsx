@@ -19,15 +19,14 @@ import type { PanelKind } from '@/lib/routes';
 import {
   APPLY_VIAS,
   CLASS_YEARS,
+  type EventOption,
   MAX_IMAGES,
   OPPORTUNITY_TYPES,
   POST_AUDIENCES,
   POST_KINDS,
   WORK_MODES,
 } from '../post-form-model';
-
-/** Gönderi formunda seçilebilecek etkinlik (sayfa org'un yayımlanmış public etkinliklerini verir). */
-export type EventOption = { value: string; label: string };
+import { EventPicker } from './event-picker';
 
 /** Gönderi alanlarının etiketleri (hata özetiyle aynı metin; görsel yuvaları en çok `MAX_IMAGES`). */
 export function usePostLabels(): Record<string, string> {
@@ -107,18 +106,7 @@ export function PostContentFields({
         />
       </fieldset>
       {kind === 'image' ? <ImageSlots current={currentMedia} /> : null}
-      {kind === 'event_share' ? (
-        <fieldset>
-          <legend>{t('eventGroup')}</legend>
-          {events.length === 0 ? <p>{t('noEvents')}</p> : null}
-          <SelectField
-            name="event_id"
-            options={events}
-            empty={t('chooseEvent')}
-            hint={t('eventHint')}
-          />
-        </fieldset>
-      ) : null}
+      {kind === 'event_share' ? <EventPicker events={events} /> : null}
       {kind === 'opportunity_call' ? (
         <fieldset>
           <legend>{t('opportunityGroup')}</legend>

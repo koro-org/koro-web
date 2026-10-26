@@ -101,6 +101,8 @@ export const ADMIN_ACTIONS = {
   collectionAccountList: ['platform_admin', 'finance_admin'],
   collectionAccountCreate: ['finance_admin'],
   collectionAccountManage: ['platform_admin', 'finance_admin'],
+  // Q-27, BE-129 (`parties|payments|ledger.iban.reveal`, B): tam IBAN gerekçeyle, her çağrı denetimde (`IbanReveal`).
+  ibanReveal: ['platform_admin', 'finance_admin'],
   orderList: ['support', 'platform_admin', 'finance_admin'],
   orderDispute: ['platform_admin', 'finance_admin'],
   invoiceList: ['platform_admin', 'finance_admin'],

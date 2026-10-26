@@ -2699,16 +2699,31 @@
       "kindDescriptions": {
         "text": "Text only; the text is required.",
         "image": "1–10 images; text is optional.",
-        "event_share": "Share a published, public event.",
+        "event_share": "Share a published public event of the club or of another organization.",
         "opportunity_call": "An internship, project, volunteering or similar opportunity; the text is required."
       },
       "titleHint": "Optional, at most 140 characters.",
       "bodyHint": "An empty line separates paragraphs.",
       "bodyRichHint": "This text is formatted (headings, lists, bold, links). If you change it, the formatting is lost and it is saved as plain text.",
       "eventGroup": "Event",
-      "noEvents": "There is no published, public event to share.",
+      "noEvents": "The club has no published public event; you can search the events of other organizations below.",
       "chooseEvent": "Choose an event",
-      "eventHint": "Only published, public events can be shared.",
+      "eventHint": "Only published public events can be shared. An event of a sensitive club or of a sensitive category can be shared only by its own organization.",
+      "eventOption": "{title} · {org}",
+      "chosenEvent": "Chosen event: {title} · organizer: {org}",
+      "chosenEventNoOrg": "Chosen event: {title}",
+      "eventSearch": {
+        "title": "Events of other organizations",
+        "intro": "Search published public events. The event you pick is added to the list above and chosen.",
+        "q": "Search events",
+        "qHint": "{min}–{max} characters from the event name or description.",
+        "submit": "Search",
+        "searching": "Searching…",
+        "empty": "No shareable event found for this search.",
+        "result": "{title} · {org}",
+        "pick": "Pick",
+        "pickLabel": "Pick {title} ({org})"
+      },
       "opportunityGroup": "Opportunity",
       "applyVias": {
         "contact_request": "Through a contact request on the platform",
@@ -5971,6 +5986,28 @@
           "record": "Record ID",
           "recordHint": "A payment, order, payout or refund ID (UUID).",
           "submit": "Filter"
+        }
+      },
+      "ibanReveal": {
+        "show": "Show IBAN",
+        "intro": "The full number is shown only with a reason; every reveal is audited with its reason. It is hidden after {seconds} seconds or when you leave the page.",
+        "reason": "Reason for showing",
+        "reasonHint": "Required, 10–500 characters. It goes into the audit log: say why you need it (e.g. typing the EFT at the bank); no personal data.",
+        "submit": "Show with reason",
+        "fullIban": "Full IBAN",
+        "hidesIn": "Hidden in {seconds, plural, one {# second} other {# seconds}}.",
+        "copy": "Copy",
+        "copied": "Number copied to the clipboard.",
+        "copyFailed": "Could not copy; select the number and copy it by hand.",
+        "hide": "Hide",
+        "hidden": "Full IBAN hidden.",
+        "expired": "Time is up; the full IBAN is hidden.",
+        "clipboardHint": "A copied number stays on the clipboard; clear it when you are done.",
+        "errors": {
+          "forbidden": "Only finance and platform admins can see a full IBAN.",
+          "notFound": "This record has no IBAN to show, or it was not found.",
+          "reason": "Invalid reason: write a reason of 10–500 characters.",
+          "rateLimited": "Too many IBANs shown in a short time (justified access limit). Wait a little and try again."
         }
       }
     }

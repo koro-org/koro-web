@@ -21,13 +21,14 @@ import { uploadImagesAndAttach } from '../media';
 import {
   chosenImages,
   createPostBody,
+  type EventOption,
   mediaBody,
   newPostDefaults,
   postDefaults,
   postFormSchema,
   postPatchBody,
 } from '../post-form-model';
-import { type EventOption, PostContentFields, usePostLabels } from './post-fields';
+import { PostContentFields, usePostLabels } from './post-fields';
 
 /**
  * Gönderi oluşturma ve düzenleme (WEB-011). Oluşturma taslak açar (`createPost`; görseller önce `post_media` olarak

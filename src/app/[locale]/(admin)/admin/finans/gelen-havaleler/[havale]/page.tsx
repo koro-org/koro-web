@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 
 import { DateTime } from '@/features/admin/components/date-time';
 import { Eye, Field } from '@/features/admin/finance/components/eyes';
+import { IbanReveal } from '@/features/admin/finance/components/iban-reveal';
 import { confidenceKey } from '@/features/admin/finance/model';
 import { getEnumLabel } from '@/features/admin/finance/server/labels';
 import { TransferReceiptDownload } from '@/features/admin/finance/transfers/components/transfer-receipt';
@@ -27,7 +28,7 @@ const F = ADMIN_PATHS.finance;
 
 /**
  * Gelen havale (WEB-017; `adminGetIncomingTransfer`): Go'nun tutarı, banka bilgileri (gönderici ve iade hedefi IBAN'ı
- * yalnız Go'nun maskeli değeri, BE-129), dekont (yalnız tıklanınca), eşleştirme önerileri ve uyumu (`match_confidence`: yalnız gösterim, seçim/sıralama yok),
+ * yalnız Go'nun maskeli değeri, BE-129; iade EFT'si için tam numara gerekçeyle `IbanReveal`, Q-27), dekont (yalnız tıklanınca), eşleştirme önerileri ve uyumu (`match_confidence`: yalnız gösterim, seçim/sıralama yok),
  * dört göz adımlarını atanlar ve finans yöneticisinin adımları.
  */
 export default async function Page({ params }: AdminRouteParams<{ havale: string }>) {
@@ -64,7 +65,20 @@ export default async function Page({ params }: AdminRouteParams<{ havale: string
           <dd>{tr.bank_reference}</dd>
           <Field label={t('fields.reference')} value={tr.extracted_order_no} />
           <Field label={t('fields.senderName')} value={tr.sender_name} />
-          <Field label={t('fields.senderIban')} value={tr.sender_iban_masked} />
+          <Field
+            label={t('fields.senderIban')}
+            value={
+              tr.sender_iban_masked ? (
+                <>
+                  {tr.sender_iban_masked}
+                  <IbanReveal
+                    target={{ kind: 'transfer', id: tr.transfer_id, field: 'sender' }}
+                    roles={ctx.roles}
+                  />
+                </>
+              ) : undefined
+            }
+          />
           <dt>{t('fields.entry')}</dt>
           <dd>{tEntry(tr.entry_method)}</dd>
           <Eye
@@ -102,7 +116,20 @@ export default async function Page({ params }: AdminRouteParams<{ havale: string
             <h2 id="transfer-return-title">{t('returnTitle')}</h2>
             <dl>
               <Field label={t('fields.returnReason')} value={tr.return.reason} />
-              <Field label={t('fields.targetIban')} value={tr.return.target_iban_masked} />
+              <Field
+                label={t('fields.targetIban')}
+                value={
+                  tr.return.target_iban_masked ? (
+                    <>
+                      {tr.return.target_iban_masked}
+                      <IbanReveal
+                        target={{ kind: 'transfer', id: tr.transfer_id, field: 'return_target' }}
+                        roles={ctx.roles}
+                      />
+                    </>
+                  ) : undefined
+                }
+              />
               <Eye
                 label={t('fields.returnRequested')}
                 by={tr.return.requested_by}

@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 
 import { ActorRef } from '@/features/admin/components/actor-ref';
 import { DateTime } from '@/features/admin/components/date-time';
+import { IbanReveal } from '@/features/admin/finance/components/iban-reveal';
 import { PAYOUT_PARAM, RECORD_PARAM } from '@/features/admin/finance/model';
 import { PayoutSteps } from '@/features/admin/finance/payouts/components/payout-steps';
 import { toPayoutAdminView } from '@/features/admin/finance/view';
@@ -28,7 +29,8 @@ const F = ADMIN_PATHS.finance;
  * Hakediş ödemesi (WEB-017; `adminGetPayout`): Go'nun tutarı, dondurulan hesap (yalnız Go'nun maskeli değeri, BE-129;
  * kullanımdan kalkan dekont adresi hiç okunmaz: `toPayoutAdminView`), dört göz adımlarını atanlar, ödenen kalemler,
  * dekont (ödendiyse; `PayoutDetails` → yalnız tıklanınca denetimli `downloadOrgPayoutReceipt`, fin/pad'e açık; ayrı
- * yönetim ucu yok) ve finans yöneticisinin adımları (`PayoutSteps`).
+ * yönetim ucu yok) ve finans yöneticisinin adımları (`PayoutSteps`). EFT'yi bankada yazacak yönetici dondurulan
+ * hesabın tam IBAN'ını gerekçeyle görür (`IbanReveal`, Q-27; her gösterme denetimde).
  */
 export default async function Page({ params }: AdminRouteParams<{ hakedis: string }>) {
   const ctx = await openAdminPage(params);
@@ -47,6 +49,7 @@ export default async function Page({ params }: AdminRouteParams<{ hakedis: strin
         </p>
         <h1>{t('detailTitle', { amount: formatMoney(p.amount, p.currency) })}</h1>
         <PayoutDetails orgId={p.org_id} payout={p} saleHref={(orderId) => F.order(orderId)} />
+        <IbanReveal target={{ kind: 'payout', id: p.payout_id }} roles={ctx.roles} />
         <section aria-labelledby="payout-eyes-title">
           <h2 id="payout-eyes-title">{t('eyesTitle')}</h2>
           <dl>

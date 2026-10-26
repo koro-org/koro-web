@@ -7,7 +7,8 @@ import { z } from 'zod';
  *
  * Gizlilik: tam IBAN yalnız formun girdisinde ve o isteğin gövdesinde bulunur. Bu modül değeri saklamaz, loglamaz,
  * URL'ye koymaz; gösterimde her zaman Go'nun maskeli değeri (`iban_masked`, `*_iban_masked`) kullanılır. Go hiçbir
- * yanıtta tam IBAN döndürmez (BE-129; ödeyenin havale talimatı hariç), web yeniden maskelemez.
+ * yanıtta tam IBAN döndürmez (BE-129; ödeyenin havale talimatı ve finansın gerekçeli, denetimli gösterme uçları hariç:
+ * `features/admin/finance/components/iban-reveal.tsx`, Q-27), web yeniden maskelemez.
  */
 const TR_IBAN = /^TR\d{24}$/;
 
