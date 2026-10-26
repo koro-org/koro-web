@@ -1,0 +1,77 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { describe, expect, it } from 'vitest';
+
+/**
+ * Sepetin para ve durum kuralları (WEB-023; kaynak taraması; genel tutar aritmetiği yasağı
+ * `commerce-architecture.test.ts`'te):
+ * - `createOrder` bütün `src/`'te yalnız sepetin sipariş bileşeninden, bir kez, gövdeye bağlı `Idempotency-Key` ile
+ *   (tek kalemli ikinci bir satın alma yolu yok).
+ * - Sepet durumu (model + bellek deposu) tutar taşımaz ve biçimlemez; tarayıcı deposuna, adrese, yönlendiriciye
+ *   yazılmaz (sekme belleği).
+ * - Sepet bileşenlerinde toplam yok: dizi toplama (`.reduce(`) ve adetle çarpma yok.
+ */
+const src = fileURLToPath(new URL('../../..', import.meta.url));
+
+function sources(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) return ['generated', 'test'].includes(entry.name) ? [] : sources(path);
+    return /\.(ts|tsx)$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name) ? [path] : [];
+  });
+}
+
+const strip = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+
+const files = sources(src).map((path) => ({
+  path: relative(src, path),
+  code: strip(readFileSync(path, 'utf8')),
+}));
+
+const CHECKOUT = 'features/purchases/components/cart-checkout.tsx';
+const STATE = ['features/purchases/cart/model.ts', 'features/purchases/cart/store.ts'];
+const CART_UI = [
+  CHECKOUT,
+  'features/purchases/components/add-to-cart.tsx',
+  'features/purchases/components/cart-link.tsx',
+  'features/purchases/components/placed-orders.tsx',
+];
+
+const file = (path: string) => {
+  const found = files.find((f) => f.path === path);
+  if (!found) throw new Error(`${path} yok`);
+  return found.code;
+};
+
+describe('sepet: para ve durum', () => {
+  it('createOrder yalnız sepetten, bir kez, sepete bağlı Idempotency-Key ile', () => {
+    expect(files.filter(({ code }) => /\bcreateOrder\(/.test(code)).map((f) => f.path)).toEqual([
+      CHECKOUT,
+    ]);
+    const code = file(CHECKOUT);
+    expect(code.match(/\bcreateOrder\(/g)).toHaveLength(1);
+    expect(code).toMatch(/createOrder\(orgId, body, \{ headers: idempotency\.headers\(body\) \}\)/);
+    // Başarıda anahtar ve sepet birlikte sıfırlanır.
+    expect(code).toMatch(/onSuccess=\{\(result\) => \{\s*idempotency\.reset\(\);\s*clear\(\);/);
+  });
+
+  it('sepet durumu tutar taşımaz, depoya/adrese yazılmaz', () => {
+    for (const path of STATE) {
+      const code = file(path);
+      expect(code, path).not.toMatch(/_amount|\bprice\b|formatMoney|@\/lib\/money/);
+      expect(code, path).not.toMatch(
+        /localStorage|sessionStorage|indexedDB|document\.cookie|\bhistory\.|\blocation\.|URLSearchParams|\buseRouter\b|\buseSearchParams\b|postMessage|BroadcastChannel/,
+      );
+    }
+  });
+
+  it('sepet bileşenlerinde toplam ve satır tutarı hesaplanmaz', () => {
+    for (const path of CART_UI) {
+      const code = file(path);
+      expect(code, path).not.toMatch(/\.reduce\(/);
+      expect(code, path).not.toMatch(/quantity\s*\*|\*\s*[\w.]*quantity/);
+    }
+  });
+});

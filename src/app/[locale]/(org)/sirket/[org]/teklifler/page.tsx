@@ -6,6 +6,7 @@ import { FilterNav } from '@/features/org/components/filter-nav';
 import { enumParam, ORG_PAGE_SIZE, type SearchParams } from '@/features/org/list';
 import { openOrgPage, type OrgRouteParams } from '@/features/org/server/context';
 import { guardOrgPage } from '@/features/org/server/guard';
+import { CartLink } from '@/features/purchases/components/cart-link';
 import { OfferingListView } from '@/features/purchases/components/offering-list';
 import { QueryForm } from '@/features/purchases/components/query-form';
 import {
@@ -56,6 +57,7 @@ export default async function Page({
       <main id="main">
         <h1>{t('title')}</h1>
         <p>{t('intro')}</p>
+        <CartLink orgId={ctx.orgId} />
         <QueryForm
           path={path}
           name={SEARCH_PARAM}

@@ -782,23 +782,59 @@
       "seller": "Seller: {name}",
       "adminOnly": "Only company administrators can buy."
     },
-    "buy": {
-      "title": "Buy",
-      "intro": "The order is placed for your company with the billing detail you choose. Payment is by bank transfer; no card details are asked.",
+    "cart": {
+      "title": "Cart",
+      "intro": "Order several offerings at once. Koro computes the price, VAT, withholding and the platform fee; payment is by bank transfer and no card details are asked.",
+      "linesTitle": "{count, plural, =0 {No items in the cart} one {# item in the cart} other {# items in the cart}} (at most {max})",
+      "memoryNote": "The cart is kept in this tab only: it empties if you reload the page, close the tab or sign out.",
+      "unknownOutcome": "No answer came for the last attempt; the order may have been placed. Try again without changing the cart or the billing detail (the same request is repeated, no double order is created), or check your orders first.",
+      "allOrders": "Go to orders",
+      "empty": "Your cart is empty.",
+      "catalogLink": "Go to the offering catalogue",
+      "lineLabel": "{title}",
+      "totalNote": "The cart shows no total: VAT, withholding and any platform fee are computed by Koro when the order is placed. The exact amount appears in each order’s summary once it is placed.",
       "noParty": "An order needs billing details verified by the finance team.",
       "partiesLink": "Go to billing details",
       "party": "Billing detail",
       "chooseParty": "Choose",
       "partyHint": "Only verified billing details are listed.",
-      "quantity": "Quantity",
-      "perBuyerLimit": "{count, plural, other {At most # per company.}}",
-      "priceNote": "VAT, withholding and any platform fee are computed by Koro and shown in the order summary.",
+      "paymentNote": "Items under the same payment model become one order paid with one transfer, even from different sellers; items under different payment models become separate orders, each paid with its own reference code. If one item cannot be bought, no order is placed.",
       "submit": "Place order",
+      "quantity": "Quantity",
+      "quantityHint": "A whole number from {min} to {max}.",
+      "quantityInvalid": "Enter a valid quantity: a whole number within the range in the hint.",
+      "remove": "Remove from cart",
+      "lineMissing": "This offering can no longer be viewed; remove it from the cart.",
+      "lineReadError": "The offering’s current price could not be read.",
+      "retry": "Try again",
+      "seller": "Seller: {name}",
+      "buyerFee": "Estimated platform fee (per unit, VAT included): {amount}",
+      "perBuyerLimit": "{count, plural, other {At most # per company.}}",
+      "notOnSale": "This offering does not appear to be on sale now; the order may be refused.",
+      "full": "The cart is full; to add a new offering, remove an item first or place the order.",
+      "addTitle": "Add to cart",
+      "addIntro": "Put several offerings in the cart and buy them in one order; the billing detail is chosen in the cart.",
+      "inCart": "This offering is in the cart (quantity {quantity}).",
+      "add": "Add to cart",
+      "update": "Update the quantity in the cart",
+      "notices": {
+        "added": "Added to the cart.",
+        "updated": "Quantity in the cart updated.",
+        "removed": "Removed from the cart."
+      },
+      "goToCart": "{count, plural, one {Go to the cart (# item)} other {Go to the cart (# items)}}",
       "placedTitle": "{count, plural, one {Order placed} other {# orders placed}}",
-      "splitNote": "The lines fall under different payment models, so separate orders were created; pay each with its own reference code.",
+      "placedNote": "These are the exact amounts computed by Koro. Pay each order with its own reference code before its payment deadline.",
+      "splitNote": "The items fall under different payment models, so separate orders were created; pay each with its own payment instructions.",
       "orderNo": "Order {no}",
-      "payBefore": "Pay by {date}",
-      "paymentLink": "See payment instructions"
+      "modelLabel": "Payment method",
+      "models": {
+        "A": "One transfer: the whole amount to Koro’s account; Koro pays the sellers.",
+        "A2": "One transfer: the whole amount to Koro’s account; Koro pays the sellers.",
+        "B": "One transfer: the whole amount to Koro’s account.",
+        "C": "Direct transfers to the sellers, Koro’s share by a separate transfer; details in the payment instructions."
+      },
+      "placedLine": "{title}, quantity {quantity}"
     },
     "orderStatuses": {
       "awaiting_payment": "Awaiting payment",
@@ -1506,6 +1542,7 @@
       "invalid_state": "This can’t be done in the order’s or line’s current state.",
       "order_not_paid": "The order isn’t paid yet; delivery can be marked once payment is received.",
       "buyer_party_required": "An order needs verified billing details of the company.",
+      "commission_exceeds_share": "This item’s platform commission exceeds the seller’s share; the offering cannot be bought now. Remove it from the cart or contact the platform team.",
       "dispute_window_closed": "The dispute window of this line has ended."
     },
     "parties": {
@@ -1867,6 +1904,7 @@
       "payments": "Payments",
       "invoices": "Invoices",
       "legalParties": "Legal details",
+      "cart": "Cart",
       "orders": "Orders",
       "entitlements": "Entitlements",
       "discovery": "Discovery",
@@ -1950,7 +1988,8 @@
       "invoices": "Invoices",
       "invoice": "Invoice",
       "legalParties": "Legal details",
-      "legalParty": "Legal party"
+      "legalParty": "Legal party",
+      "cart": "Cart"
     },
     "forbidden": {
       "title": "You cannot access this page",

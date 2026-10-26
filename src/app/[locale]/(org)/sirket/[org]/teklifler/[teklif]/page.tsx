@@ -7,24 +7,19 @@ import { fetchMine } from '@/features/me/server/fetch';
 import { openOrgPage, type OrgRouteParams } from '@/features/org/server/context';
 import { guardOrgPage } from '@/features/org/server/guard';
 import { OfferingDetails } from '@/features/offerings/components/offering-details';
-import { PurchaseForm } from '@/features/purchases/components/purchase-form';
+import { AddToCart } from '@/features/purchases/components/add-to-cart';
 import { Link } from '@/i18n/navigation';
 import {
   getGetOfferingUrl,
   type getOfferingResponse,
 } from '@/lib/api/generated/endpoints/catalog/catalog';
-import {
-  getListOrgLegalPartiesUrl,
-  type listOrgLegalPartiesResponse,
-} from '@/lib/api/generated/endpoints/parties/parties';
 import { isUuid } from '@/lib/ids';
 
 export const generateMetadata = orgTitle('offering');
 
 /**
- * Teklif ve satın alma (WEB-013; `getOffering` + `createOrder`). Form yalnız satıştaki teklifte ve şirket yöneticisi
- * ipucunda; fatura bilgisi seçenekleri şirketin doğrulanmış alıcı tarafları (`listOrgLegalParties`, ipucu: Go
- * `orders.buyer_party_required` ile yine denetler). İşe alım rolünde fatura bilgisi okunmaz.
+ * Teklif (WEB-013; `getOffering`) ve sepete koyma (WEB-023). Sepet formu yalnız satıştaki teklifte ve şirket yöneticisi
+ * ipucunda; sipariş sepet sayfasında tek `createOrder` ile verilir (fatura bilgisi orada seçilir).
  */
 export default async function Page({ params }: OrgRouteParams<{ teklif: string }>) {
   const ctx = await openOrgPage(params, 'company');
@@ -32,18 +27,10 @@ export default async function Page({ params }: OrgRouteParams<{ teklif: string }
   if (!isUuid(teklif)) notFound();
   return guardOrgPage(async () => {
     const admin = companyAdminHint(ctx.role);
-    const [t, offering, parties] = await Promise.all([
+    const [t, offering] = await Promise.all([
       getTranslations('purchases.offering'),
       fetchMine<getOfferingResponse>(getGetOfferingUrl(teklif)),
-      admin
-        ? fetchMine<listOrgLegalPartiesResponse>(getListOrgLegalPartiesUrl(ctx.orgId), {
-            missing: [403],
-          })
-        : null,
     ]);
-    const buyerParties = (parties?.items ?? [])
-      .filter((p) => p.kind === 'buyer_company' && p.status === 'verified')
-      .map((p) => ({ partyId: p.party_id, title: p.title }));
     return (
       <main id="main">
         <p>
@@ -53,10 +40,10 @@ export default async function Page({ params }: OrgRouteParams<{ teklif: string }
         <p>{t('seller', { name: offering.seller.name })}</p>
         <OfferingDetails offering={offering} />
         {offering.status === 'active' && admin ? (
-          <PurchaseForm
+          <AddToCart
             orgId={ctx.orgId}
             offeringId={offering.offering_id}
-            parties={buyerParties}
+            title={offering.title}
             perBuyerLimit={offering.per_buyer_limit}
           />
         ) : null}
