@@ -12,8 +12,12 @@ import {
   EDU_VERIFICATION_PATH,
   FEED_PATH,
   myRegistrationPath,
+  orgPanelPaths,
+  type OrgPanelPaths,
+  type PanelKind,
   SECURITY_PATH,
   TERMS_PATH,
+  universityPanelPaths,
 } from './routes';
 
 /**
@@ -27,9 +31,28 @@ import {
  *   başka hiçbir şey eşleşmez (açık yönlendirme yok, yol çıkışı yok).
  * - Eski biçim `/clubs/{club_org_id}` (BE-122 öncesi) yalnız kulüp kimliğiyle gelir: slug `getClub` ile bulunur
  *   (`LEGACY_CLUB_PATTERN`, `features/notifications/link.ts`); eşzamanlı yönlendirmede (proxy) yoktur.
+ * - Org biçimleri hep `/orgs/{org_id}/…` (BE-127): yolda org türü yok, panel kökü türden (`orgPanelPaths`). Tür
+ *   okurun üyeliklerinden gelir (`getMe.memberships[].org_kind`; `RouteContext.orgKind`); türü bilinmeyen org ya da
+ *   o türün panelinde karşılığı olmayan sayfa bağlantı olmaz. Proxy'nin eşzamanlı yönlendirmesinde tür yoktur:
+ *   org yolları orada yönlenmez (404).
  */
 type Params = Readonly<Record<string, string>>;
-type WebRoute = ((p: Params) => string) | null;
+
+/** Eşlemenin istek bağlamı: org türü (okurun üyeliklerinden; yoksa `undefined`). */
+export type RouteContext = { orgKind?: (orgId: string) => PanelKind | undefined };
+type WebRoute = ((p: Params, ctx: RouteContext) => string | undefined) | null;
+
+type OrgPage = (paths: OrgPanelPaths, p: Params) => string;
+
+/** Org yolu: türün panelinde karşılığı olan sayfa (`pages[kind]`); tür bilinmiyorsa ya da sayfa yoksa bağlantı yok. */
+function orgRoute(pages: Partial<Record<PanelKind, OrgPage>>): WebRoute {
+  return (p, ctx) => {
+    const orgId = p.org_id!;
+    const kind = ctx.orgKind?.(orgId);
+    const page = kind ? pages[kind] : undefined;
+    return kind && page ? page(orgPanelPaths(kind, orgId), p) : undefined;
+  };
+}
 
 export const LEGACY_CLUB_PATTERN = '/clubs/{club_org_id}' satisfies LinkPathPattern;
 
@@ -49,15 +72,23 @@ const WEB_ROUTES = {
   '/posts/{post_id}': () => FEED_PATH,
   '/clubs/by-slug/{club_slug}': (p) => clubPath(p.club_slug!),
   [LEGACY_CLUB_PATTERN]: null,
-  // Organizasyon panelleri (web'de henüz yok).
+  // Organizasyon panelleri (WEB-010..014): panel türü okurun üyeliğinden.
+  '/orgs/{org_id}/events/{event_id}/registrations/{registration_id}': orgRoute({
+    club: (o, p) => o.event(p.event_id!).registration(p.registration_id!),
+  }),
+  '/orgs/{org_id}/sales': orgRoute({ club: (o) => o.sales }),
+  '/orgs/{org_id}/payouts/{payout_id}': orgRoute({ club: (o, p) => o.payout(p.payout_id!) }),
+  '/orgs/{org_id}/offerings': orgRoute({ club: (o) => o.offerings }),
+  '/orgs/{org_id}/offering-approvals': orgRoute({
+    university: (o) => universityPanelPaths(o.home).offeringApprovals,
+  }),
+  '/orgs/{org_id}/posts': orgRoute({ club: (o) => o.posts }),
+  '/orgs/{org_id}/payees/{payee_id}': orgRoute({ club: (o, p) => o.payee(p.payee_id!) }),
+  '/orgs/{org_id}/contact-requests/{contact_request_id}': orgRoute({
+    company: (o, p) => o.company.contactRequest(p.contact_request_id!),
+  }),
+  // Eski kayıt biçimi (BE-127 öncesi): org kimliği yok, panel bulunamaz.
   '/events/{event_id}/registrations/{registration_id}': null,
-  '/orgs/{org_id}/sales': null,
-  '/orgs/{org_id}/payouts/{payout_id}': null,
-  '/orgs/{org_id}/offerings': null,
-  '/orgs/{org_id}/offering-approvals': null,
-  '/orgs/{org_id}/posts': null,
-  '/orgs/{org_id}/payees/{payee_id}': null,
-  '/orgs/{org_id}/contact-requests/{contact_request_id}': null,
   // Platform yönetimi (web'de henüz yok).
   '/admin/audit-events': null,
   '/admin/bank-accounts': null,
@@ -128,15 +159,15 @@ export function matchAppLink(path: string | undefined): AppLinkMatch | undefined
 }
 
 /** Eşleşmenin web rotası (dil öneksiz); web'de karşılığı yoksa `undefined`. */
-export function webRouteOf(match: AppLinkMatch): string | undefined {
+export function webRouteOf(match: AppLinkMatch, ctx: RouteContext = {}): string | undefined {
   const route: WebRoute = WEB_ROUTES[match.pattern];
-  return route ? route(match.params) : undefined;
+  return route ? route(match.params, ctx) : undefined;
 }
 
-/** Uygulama yolu → web rotası (eşzamanlı; eski kulüp biçimi hariç). */
-export function appLinkHref(path: string | undefined): string | undefined {
+/** Uygulama yolu → web rotası (eşzamanlı; eski kulüp biçimi hariç, org türü bağlamdan). */
+export function appLinkHref(path: string | undefined, ctx: RouteContext = {}): string | undefined {
   const match = matchAppLink(path);
-  return match ? webRouteOf(match) : undefined;
+  return match ? webRouteOf(match, ctx) : undefined;
 }
 
 /**

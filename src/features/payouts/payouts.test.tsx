@@ -3,7 +3,7 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { getGetOrgPayoutMockHandler } from '@/lib/api/generated/endpoints/ledger/ledger.msw';
+import { getDownloadOrgPayoutReceiptMockHandler } from '@/lib/api/generated/endpoints/ledger/ledger.msw';
 import type { PayoutDTO } from '@/lib/api/generated/model';
 import { hardNavigate } from '@/lib/hard-navigate';
 import { server } from '@/test/msw';
@@ -33,8 +33,6 @@ const payout = (over: Partial<PayoutDTO> = {}): PayoutDTO => ({
   approved_at: '2026-11-19T09:00:00Z',
   paid_at: '2026-11-20T09:00:00Z',
   bank_reference: 'EFT-20261120-7781',
-  receipt_url: RECEIPT,
-  receipt_url_expires_at: '2026-11-20T09:05:00Z',
   items: [
     {
       line_id: '0190a000-0000-7000-8000-00000000001a',
@@ -47,17 +45,21 @@ const payout = (over: Partial<PayoutDTO> = {}): PayoutDTO => ({
 });
 
 describe('hakediş ödemesi', () => {
-  it('görünüm modeli dekontun imzalı adresini taşımaz', () => {
-    const view = toPayoutView(payout());
+  it('görünüm modeli dekont adresini hiç okumaz (eski receipt_url dahil); dekont yalnız ödenmişte', () => {
+    const view = toPayoutView({ ...payout(), receipt_url: RECEIPT });
     expect(JSON.stringify(view)).not.toContain('X-Amz-Signature');
     expect(view.hasReceipt).toBe(true);
-    expect(toPayoutView(payout({ receipt_url: undefined, status: 'approved' })).hasReceipt).toBe(
-      false,
-    );
+    expect(toPayoutView(payout({ status: 'approved' })).hasReceipt).toBe(false);
   });
 
-  it('tutar Go’nun; dekont yalnız tıklanınca önbelleksiz yeniden okunur ve açılır', async () => {
-    server.use(getGetOrgPayoutMockHandler(() => payout()));
+  it('tutar Go’nun; dekont yalnız tıklanınca ayrı uçtan önbelleksiz alınır ve açılır', async () => {
+    const urls: string[] = [];
+    server.use(
+      getDownloadOrgPayoutReceiptMockHandler(({ request }) => {
+        urls.push(new URL(request.url).pathname);
+        return { url: RECEIPT, expires_at: '2026-11-20T09:05:00Z' };
+      }),
+    );
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
     renderWithProviders(
       <PayoutDetails orgId={ORG} payout={toPayoutView(payout())} saleHref={(id) => `/s/${id}`} />,
@@ -70,6 +72,9 @@ describe('hakediş ödemesi', () => {
     await vi.waitFor(() => expect(hardNavigate).toHaveBeenCalledWith(RECEIPT));
     expect(fetchSpy).toHaveBeenCalledTimes(1);
     expect(fetchSpy.mock.calls[0]?.[1]?.cache).toBe('no-store');
+    expect(urls).toEqual([
+      `/api/v1/orgs/${ORG}/payouts/0190a000-0000-7000-8000-00000000003a/receipt`,
+    ]);
     fetchSpy.mockRestore();
   });
 });

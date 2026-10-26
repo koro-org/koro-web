@@ -106,13 +106,7 @@ export function OfferingDetails({ offering }: { offering: OfferingDTO }) {
               <>
                 <dt>{t('fields.blockedSponsorFlags')}</dt>
                 <dd>
-                  {a.blocked_sponsor_flags
-                    .map((flag) =>
-                      t.has(`sponsorFlags.${flag}` as never)
-                        ? t(`sponsorFlags.${flag}` as never)
-                        : flag,
-                    )
-                    .join(', ')}
+                  {a.blocked_sponsor_flags.map((flag) => t(`sponsorFlags.${flag}`)).join(', ')}
                 </dd>
               </>
             ) : null}

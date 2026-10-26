@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
+import { FAILURE_REASONS } from '@/lib/api/generated/contract-rules';
+import en from '@/messages/en.json';
+import tr from '@/messages/tr.json';
+
 import { DISPATCH_CHANNELS, dispatchChannels } from './channels';
 import {
   audienceEstimate,
@@ -45,12 +49,31 @@ describe('dağıtım', () => {
     expect(dispatchChannels(false)).toEqual(DISPATCH_CHANNELS);
   });
 
-  it('gönderilmeme nedeni: katalog kodu çevirisi, koşu nedeni kendi metni, bilinmeyen genel', () => {
+  it('gönderilmeme nedeni: katalog kodu çevirisi, bilinmeyen genel', () => {
     expect(failureReasonKey('outreach.audience_too_small', has)).toBe(
       'errors.outreach.audience_too_small',
     );
-    expect(failureReasonKey('outreach.post_gone', has)).toBe('outreach.failureReasons.postGone');
-    expect(failureReasonKey('notify.something_new', has)).toBe('outreach.failureReasons.unknown');
+    expect(failureReasonKey('outreach.post_gone', has)).toBe('outreach.failureReasons.unknown');
+    expect(failureReasonKey('notify.something_new', () => true)).toBe(
+      'outreach.failureReasons.unknown',
+    );
     expect(failureReasonKey(undefined, has)).toBeUndefined();
+  });
+});
+
+describe('sözleşmenin dağıtım nedenleri (x-koro-failure-reasons)', () => {
+  const lookup = (messages: unknown, key: string) =>
+    key
+      .split('.')
+      .reduce<unknown>(
+        (node, part) => (node as Record<string, unknown> | undefined)?.[part],
+        messages,
+      );
+
+  it.each(FAILURE_REASONS)('%s: tr ve en çevirisi var', (code) => {
+    for (const messages of [tr, en]) {
+      const has = (key: string) => typeof lookup(messages, key) === 'string';
+      expect(failureReasonKey(code, has)).toBe(`errors.${code}`);
+    }
   });
 });

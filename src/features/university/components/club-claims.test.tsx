@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   getAdminDecideClubClaimMockHandler,
   getAdminGetClubClaimMockHandler,
+  getAdminListClubClaimsMockHandler,
 } from '@/lib/api/generated/endpoints/directory/directory.msw';
 import type { AdminClubClaimDTO } from '@/lib/api/generated/model';
 import { hardNavigate } from '@/lib/hard-navigate';
@@ -117,5 +118,28 @@ describe('ClubClaimList', () => {
     );
     expect(screen.queryByRole('button', { name: 'Download the evidence file' })).toBeNull();
     expect(screen.getByRole('radio', { name: 'Approve' })).toBeTruthy();
+  });
+
+  it('üniversite panelinin kuyruğu: devam sayfası da yalnız o üniversitenin (university_org_id)', async () => {
+    const UNI_ORG = '0190a000-0000-7000-8000-0000000000f1';
+    const urls: URL[] = [];
+    server.use(
+      getAdminListClubClaimsMockHandler(({ request }) => {
+        urls.push(new URL(request.url));
+        return { items: [claim({ claim_id: '0190a000-0000-7000-8000-0000000000k2' })] };
+      }),
+    );
+    renderWithProviders(
+      <ClubClaimList
+        status="pending"
+        universityOrgId={UNI_ORG}
+        first={{ items: [claim()], next_cursor: 'c2' }}
+      />,
+    );
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Daha fazla göster' }));
+    await vi.waitFor(() => expect(urls).toHaveLength(1));
+    expect(urls[0]!.searchParams.get('university_org_id')).toBe(UNI_ORG);
+    expect(urls[0]!.searchParams.get('status')).toBe('pending');
+    expect(urls[0]!.searchParams.get('cursor')).toBe('c2');
   });
 });

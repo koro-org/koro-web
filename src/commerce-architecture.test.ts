@@ -9,8 +9,8 @@ import { describe, expect, it } from 'vitest';
  * - Tutar hesabı istemcide yok: kayan noktalı para işlemi (`parseFloat`, `toFixed`, `Math.round`, `* 100` …) ve tutar
  *   alanlarıyla aritmetik yok; biçim yalnız `lib/money.ts`'ten.
  * - Kişisel/parasal okuma önbelleğe girmez: "use cache" ve Orval TanStack hook'u yok (ham istek fonksiyonu).
- * - Tam IBAN yalnız başvuru formunun gönderdiği girdide; dekontun imzalı adresi yalnız görünüm eşlemesinde ve
- *   tıklanınca açan bileşende; imzalı indirme adresleri yalnız `openSignedDownload(() => …(…, NO_STORE))` ile.
+ * - Tam IBAN yalnız başvuru formunun gönderdiği girdide; kullanımdan kalkan dekont alanı (`receipt_url`) hiç okunmaz
+ *   (BE-127: `downloadOrgPayoutReceipt`); imzalı indirme adresleri yalnız `openSignedDownload(() => …(…, NO_STORE))` ile.
  * - Tutar bağlantı adresine (yol/sorgu) girmez.
  * - Tutar aritmetiği yasağı ticaret klasörleriyle sınırlı değil (WEB-016): bütün `features/` ve `app/` kodunda kuruşu
  *   bölme/çarpma (`/ 100`), `parseFloat`/`toFixed`, `_amount` alanıyla aritmetik, para birimi biçimi
@@ -94,18 +94,17 @@ describe('ticaret paneli: para ve IBAN', () => {
     expect(files.find((f) => f.path === form)!.code.match(access)).toEqual(['.iban']);
   });
 
-  it('dekont adresi yalnız eşleme ve tıklanınca açan bileşende', () => {
-    expect(offenders(/\breceipt_url\b/).sort()).toEqual([
-      'features/payouts/components/payout-receipt.tsx',
-      'features/payouts/view.ts',
-    ]);
-    const receipt = files.find((f) => f.path.endsWith('payout-receipt.tsx'))!.code;
-    expect(receipt).toMatch(/getOrgPayout\(orgId, payoutId, NO_STORE\)/);
-    expect(receipt).toMatch(/openSignedDownload\(\(\) => fetchReceiptLink\(/);
+  it('kullanımdan kalkan dekont adresi (receipt_url) org panellerinde okunmaz', () => {
+    expect(offenders(/\breceipt_url\b/)).toEqual([]);
   });
 
   it('imzalı indirme adresleri yalnız tıklanınca, önbelleksiz', () => {
-    for (const fn of ['getOrderLineEvidence', 'downloadInvoicePdf', 'downloadLegalPartyDocument']) {
+    for (const fn of [
+      'getOrderLineEvidence',
+      'downloadInvoicePdf',
+      'downloadLegalPartyDocument',
+      'downloadOrgPayoutReceipt',
+    ]) {
       const calls = files.filter(({ code }) => new RegExp(`\\b${fn}\\(`).test(code));
       expect(calls, fn).toHaveLength(1);
       const code = calls[0]!.code;

@@ -20,7 +20,7 @@ export default async function Page({ params }: OrgRouteParams) {
   return guardOrgPage(async () => {
     const [t, record] = await Promise.all([
       getTranslations('university.overview'),
-      loadUniversityRecord(ctx.orgId, ctx.org.name),
+      loadUniversityRecord(ctx.orgId),
     ]);
     const paths = universityPanelPaths(ctx.paths.home);
     const rep = ctx.management && ctx.role !== 'career_staff';

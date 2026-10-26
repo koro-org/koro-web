@@ -1,6 +1,7 @@
 import type { ClubCardDTO, ClubDTO } from '@/lib/api/generated/model';
 
 import { type OrgView, toOrgView } from '@/features/orgs/view';
+import { publicMediaUrl } from '@/features/public/media';
 import { safeExternalUrl } from '@/features/public/text';
 
 /** Kulüp sayfasının görünümü (izin listesi; kişisel veri yok, üye listesi hiç yok). */
@@ -48,14 +49,18 @@ export type ClubCardView = {
   slug: string;
   category: string;
   memberCount: number | null;
+  /** Kalıcı public logo (BE-126; hassas kulüpte Go vermez), public medya origin'indeyse. */
+  logoUrl?: string;
 };
 
-export function toClubCardView(dto: ClubCardDTO): ClubCardView {
+export function toClubCardView(dto: ClubCardDTO, mediaOrigin?: string): ClubCardView {
+  const logoUrl = publicMediaUrl(dto.logo_public_url, mediaOrigin);
   return {
     orgId: dto.club_id,
     name: dto.name,
     slug: dto.slug,
     category: dto.category,
     memberCount: dto.membership_private ? null : (dto.member_count ?? null),
+    ...(logoUrl ? { logoUrl } : {}),
   };
 }

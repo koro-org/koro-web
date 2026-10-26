@@ -9,6 +9,7 @@ import { guardOrgPage } from '@/features/org/server/guard';
 import { UniversityClubList } from '@/features/university/components/university-clubs';
 import { CLAIMED_PARAM } from '@/features/university/list';
 import { loadUniversityRecord } from '@/features/university/server/university';
+import { serverEnv } from '@/lib/env';
 import { universityPanelPaths } from '@/lib/routes';
 import {
   getListClubsUrl,
@@ -31,7 +32,7 @@ export default async function Page({
     const claimed = enumParam(search, CLAIMED_PARAM, CLAIMED);
     const [t, record] = await Promise.all([
       getTranslations('university.clubs'),
-      loadUniversityRecord(ctx.orgId, ctx.org.name),
+      loadUniversityRecord(ctx.orgId),
     ]);
     const first = record
       ? await fetchMine<listClubsResponse>(
@@ -63,6 +64,7 @@ export default async function Page({
               universityId={record.university_id}
               claimed={claimed}
               first={first}
+              mediaOrigin={serverEnv().KORO_PUBLIC_MEDIA_ORIGIN}
             />
           </>
         ) : (

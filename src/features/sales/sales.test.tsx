@@ -8,8 +8,10 @@ import {
   getGetOrderLineEvidenceMockHandler,
   getMarkOrderLineFulfilledMockHandler,
 } from '@/lib/api/generated/endpoints/orders/orders.msw';
-import type { OrderLineDTO, SellerLineDTO } from '@/lib/api/generated/model';
+import type { LineStateDTO, OrderLineDTO, SellerLineDTO } from '@/lib/api/generated/model';
 import { hardNavigate } from '@/lib/hard-navigate';
+import en from '@/messages/en.json';
+import tr from '@/messages/tr.json';
 import { ensureWebCrypto, FILE_ID, pdf, UPLOAD_URL, uploadHandlers } from '@/test/files';
 import { problem, recorder, server } from '@/test/msw';
 import { navigationMock } from '@/test/navigation-mock';
@@ -17,6 +19,7 @@ import { renderWithProviders } from '@/test/render';
 
 import { SalesListView } from './components/sales-list';
 import { SellerOrder } from './components/seller-order';
+import { STATUS_ENUMS } from './components/status-label';
 
 vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation-mock')).navigationMock);
 vi.mock('@/lib/hard-navigate', () => ({ hardNavigate: vi.fn() }));
@@ -36,6 +39,7 @@ const sale = (over: Partial<SellerLineDTO> = {}): SellerLineDTO => ({
   order_id: ORDER,
   order_no: 'KR7Q2M9TXA',
   order_status: 'paid',
+  currency: 'TRY',
   buyer_title: 'Örnek Teknoloji A.Ş.',
   title_snapshot: 'Bahar Şenliği Stant Paketi',
   quantity: 1,
@@ -46,7 +50,7 @@ const sale = (over: Partial<SellerLineDTO> = {}): SellerLineDTO => ({
   ...over,
 });
 
-const lineState = {
+const lineState: LineStateDTO = {
   line_id: LINE,
   order_id: ORDER,
   order_no: 'KR7Q2M9TXA',
@@ -170,7 +174,9 @@ describe('satışlar', () => {
           status: 'completed',
           buyer_title: 'Örnek Teknoloji A.Ş.',
           placed_at: '2026-10-04T09:00:00Z',
+          paid_at: '2026-10-05T09:00:00Z',
           currency: 'TRY',
+          model_code: 'C',
         }}
         lines={[line]}
       />,
@@ -192,5 +198,30 @@ describe('satışlar', () => {
     expect(text).not.toContain('KDV tevkifatı');
     expect(within(article).queryByRole('button')).toBeNull();
     expect(screen.getByText('Örnek Teknoloji A.Ş.')).toBeTruthy();
+    // Ödeme modeli ve ödenme zamanı satıcıya da döner (03 k26, BE-127).
+    expect(screen.getByText(/C: alıcı payını doğrudan/)).toBeTruthy();
+    expect(screen.getByText('Ödeme tarihi')).toBeTruthy();
+  });
+});
+
+describe('durum etiketleri', () => {
+  const lookup = (messages: unknown, key: string) =>
+    key
+      .split('.')
+      .reduce<unknown>(
+        (node, part) => (node as Record<string, unknown> | undefined)?.[part],
+        messages,
+      );
+
+  it('sözleşmenin her enum değerinin tr ve en çevirisi var', () => {
+    for (const messages of [tr, en]) {
+      for (const [group, values] of Object.entries(STATUS_ENUMS)) {
+        for (const value of values) {
+          expect(typeof lookup(messages, `sales.${group}.${value}`), `${group}.${value}`).toBe(
+            'string',
+          );
+        }
+      }
+    }
   });
 });

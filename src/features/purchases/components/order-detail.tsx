@@ -9,8 +9,9 @@ import { CancelOrderAction, EvidenceDownload, LineReceiptActions } from './order
 
 /**
  * Sipariş ayrıntısı (`getOrder`, alıcı görünümü; WEB-013). Bütün tutarlar Go'nun alanlarıdır (ara toplam, KDV,
- * tevkifat, alıcı ücreti, ödenecek, ödenen, iade); istemci toplamaz. Banka bilgileri burada gösterilmez: ödeme talimatı
- * ayrı sayfadadır (`getOrderPaymentInstructions`; Go her hesap erişimini denetler). Eylemler (iptal, teslim onayı,
+ * tevkifat, alıcı ücreti, ödenecek, ödenen, iade); istemci toplamaz. Sipariş banka bilgisi taşımaz (BE-127): ödeme
+ * talimatı ayrı sayfadadır (`getOrderPaymentInstructions`; Go her hesap erişimini denetler); Model C'de yalnız doğrudan
+ * havalelerin hazır olup olmadığı (`direct_payments_status`) okunur. Eylemler (iptal, teslim onayı,
  * itiraz, kanıt) şirket yöneticisi ipucuyla (`admin`) gösterilir; karar Go'nun.
  */
 type Amount = { key: string; value?: number };
@@ -73,6 +74,9 @@ export async function OrderDetail({
         <p>
           <Link href={paths.orderPayment(o.order_id)}>{t('paymentLink')}</Link>
         </p>
+      ) : null}
+      {awaiting && o.direct_payments_status === 'unavailable' ? (
+        <p role="status">{t('directPaymentsUnavailable')}</p>
       ) : null}
       <section aria-labelledby="order-amounts-title">
         <h2 id="order-amounts-title">{t('amountsTitle')}</h2>

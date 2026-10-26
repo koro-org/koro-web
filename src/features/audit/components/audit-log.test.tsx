@@ -11,7 +11,9 @@ import { renderWithProviders } from '@/test/render';
 import { AuditLog } from './audit-log';
 
 const ORG = '0190a000-0000-7000-8000-00000000a001';
+let seq = 0;
 const event = (over: Partial<AuditEventDTO> = {}): AuditEventDTO => ({
+  event_id: `0190a000-0000-7000-8000-${String(++seq).padStart(12, '0')}`,
   action: 'orgs.member.remove',
   actor: { user_id: '0190a000-0000-7000-8000-0000000000b1', display: 'Ayşe Demir' },
   occurred_at: '2026-10-25T10:00:00Z',
@@ -63,6 +65,18 @@ describe('AuditLog', () => {
     expect(url.searchParams.get('occurred_from')).toBe('2026-10-01');
     expect(url.searchParams.get('occurred_to')).toBe('2026-10-26');
     expect(url.searchParams.get('action')).toBe('orgs.member.remove');
+  });
+
+  it('satır Go’nun kayıt kimliğiyle anahtarlanır ve doğrudan açılabilir (event_id)', () => {
+    const id = '0190a000-0000-7000-8000-0000000000e1';
+    const { container } = renderWithProviders(
+      <AuditLog
+        orgId={ORG}
+        query={{ from: '2026-10-01', to: '2026-10-26' }}
+        first={{ items: [event({ event_id: id })] }}
+      />,
+    );
+    expect(container.querySelector(`li#denetim-${id}`)).not.toBeNull();
   });
 
   it('boş aralık', () => {

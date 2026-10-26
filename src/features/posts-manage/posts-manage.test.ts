@@ -14,7 +14,7 @@ import {
   targetedPostBody,
   targetedPostFormSchema,
 } from './post-form-model';
-import { postActions } from './post-status';
+import { postActions, toPostRow } from './post-status';
 
 const ORG = '0190a000-0000-7000-8000-00000000c001';
 const EVENT = '0190a000-0000-7000-8000-00000000e001';
@@ -219,6 +219,30 @@ describe('durum eylemleri (ipucu)', () => {
       dispatch: false,
     });
     expect(postActions({ status: 'hidden', audience_kind: 'public' }).remove).toBe('remove');
+    // Dağıtımı olan hedefli gönderide yeni dağıtım yok (BE-127 `dispatch_id`; bağlantı gösterilir).
+    expect(
+      postActions({ status: 'published', audience_kind: 'segment', dispatch_id: SEGMENT }).dispatch,
+    ).toBe(false);
+  });
+
+  it('satır eylemine yalnız eylem alanları gider', () => {
+    const row = toPostRow({
+      post_id: 'p1',
+      status: 'published',
+      audience_kind: 'segment',
+      commercial_flag: false,
+      title: 'Başlık',
+      dispatch_id: SEGMENT,
+      body_json: { type: 'doc' },
+    } as Parameters<typeof toPostRow>[0]);
+    expect(row).toEqual({
+      post_id: 'p1',
+      status: 'published',
+      audience_kind: 'segment',
+      commercial_flag: false,
+      title: 'Başlık',
+      dispatch_id: SEGMENT,
+    });
   });
 });
 

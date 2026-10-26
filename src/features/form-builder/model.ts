@@ -5,7 +5,11 @@ import {
   type FormFieldType,
   isFormFieldType,
 } from '@/features/registration/field-types';
-import type { FormFieldValidation, FormSchema } from '@/lib/api/generated/model';
+import {
+  FormFieldConsentPurpose,
+  type FormFieldValidation,
+  type FormSchema,
+} from '@/lib/api/generated/model';
 import {
   putEventFormDraftBodyDraftSchemaFieldsItemKeyRegExp as KEY_RE,
   putEventFormDraftBodyDraftSchemaFieldsItemOptionsItemValueRegExp as OPTION_VALUE_RE,
@@ -48,8 +52,8 @@ export const VALIDATION_KEYS = {
 
 export const SELECTABLE: readonly FormFieldType[] = ['single_select', 'multi_select'];
 
-/** Sözleşme: kayıt başına rıza amacı ("consent: the consent purpose (event_sponsor_share)"). */
-export const CONSENT_PURPOSES = ['event_sponsor_share'] as const;
+/** Kayıt başına rıza amacı: sözleşmenin enum'u (`FormField.consent_purpose`, BE-127). */
+export const CONSENT_PURPOSES = Object.values(FormFieldConsentPurpose);
 
 const NUMERIC_KEYS = [
   'min_length',
@@ -350,7 +354,7 @@ export function newField(type: FormFieldType, usedKeys: readonly string[]): Buil
     help: emptyLocal(),
     purpose: emptyLocal(),
     required: false,
-    consent_purpose: type === 'consent' ? CONSENT_PURPOSES[0] : '',
+    consent_purpose: type === 'consent' ? (CONSENT_PURPOSES[0] ?? '') : '',
     options: [],
     validation: emptyValidation(),
     extra: '{}',
@@ -419,6 +423,11 @@ const field = z
     if (!KEY_RE.test(f.key.trim())) issue(['key'], FORM_ERROR_KEYS.format);
     if (f.type !== 'consent' && !f.label.tr.trim())
       issue(['label', 'tr'], FORM_ERROR_KEYS.required);
+    if (
+      f.type === 'consent' &&
+      !(CONSENT_PURPOSES as readonly string[]).includes(f.consent_purpose)
+    )
+      issue(['consent_purpose'], FORM_ERROR_KEYS.choose);
     if (SELECTABLE.includes(f.type)) {
       f.options.forEach((o, i) => {
         if (!OPTION_VALUE_RE.test(o.value.trim())) {

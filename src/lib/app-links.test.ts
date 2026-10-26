@@ -10,10 +10,11 @@ import {
   matchAppLink,
   webRouteOf,
 } from './app-links';
-import { isProtectedPath } from './routes';
+import { isProtectedPath, ORG_PANEL_PATHS, type PanelKind } from './routes';
 
 const ID = '0192f0a4-7b1c-7d2e-8f3a-123456789abc';
 const ID2 = '0192f0a4-1111-7000-8000-000000000001';
+const ID3 = '0192f0a4-1111-7000-8000-000000000002';
 
 /** Katalog biçiminin örnek yolu: her parametreye Go kuralına uyan bir değer. */
 function sample(pattern: string): string {
@@ -21,7 +22,8 @@ function sample(pattern: string): string {
     .replace('{club_slug}', 'odtu-robotik')
     .replace('{order_no}', 'KR0123ABCD')
     .replace(/\{[a-z_]+_id\}/, ID)
-    .replace(/\{[a-z_]+_id\}/, ID2);
+    .replace(/\{[a-z_]+_id\}/, ID2)
+    .replace(/\{[a-z_]+_id\}/, ID3);
 }
 
 describe('bildirim bağlantı kataloğu (x-koro-link-paths)', () => {
@@ -38,7 +40,7 @@ describe('bildirim bağlantı kataloğu (x-koro-link-paths)', () => {
     }
   });
 
-  it('web rotası yalnız alıcının kendi ekranlarında (org/yönetim panelleri yok)', () => {
+  it('bağlamsız (proxy) web rotası yalnız alıcının kendi ekranlarında (org türü bilinmez)', () => {
     const routed = linkPathCatalog
       .filter(({ pattern }) => appLinkHref(sample(pattern)))
       .map(({ pattern, audience }) => ({ pattern, audience }));
@@ -54,6 +56,21 @@ describe('bildirim bağlantı kataloğu (x-koro-link-paths)', () => {
       '/posts/{post_id}',
       '/clubs/by-slug/{club_slug}',
     ]);
+  });
+
+  it('her güncel org biçimi en az bir panel türünde web sayfasına gider; eski kayıt biçimi gitmez', () => {
+    const kinds = Object.keys(ORG_PANEL_PATHS) as PanelKind[];
+    const routedFor = (pattern: string) =>
+      kinds.filter((kind) => appLinkHref(sample(pattern), { orgKind: () => kind }));
+    for (const { pattern, audience, legacy } of linkPathCatalog) {
+      if (audience !== 'org') continue;
+      if (legacy) expect(routedFor(pattern), pattern).toEqual([]);
+      else expect(routedFor(pattern).length, pattern).toBeGreaterThan(0);
+    }
+    expect(appLinkHref(`/orgs/${ID}/sales`, { orgKind: () => 'club' })).toBe(
+      `/kulup/${ID}/satislar`,
+    );
+    expect(appLinkHref(`/orgs/${ID}/sales`, { orgKind: () => undefined })).toBeUndefined();
   });
 
   it.each([

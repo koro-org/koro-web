@@ -15,7 +15,7 @@ import { server } from '@/test/msw';
 import { renderWithProviders } from '@/test/render';
 
 import { AcknowledgeGate } from './acknowledge-gate';
-import { CompanyDetailsForm } from './company-details-form';
+import { CompanyDetailsForm, type CompanyDetailsView } from './company-details-form';
 
 vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation-mock')).navigationMock);
 
@@ -44,10 +44,10 @@ describe('AcknowledgeGate (geri alınamaz işlem)', () => {
 
 describe('CompanyDetailsForm (updateOrg şirket alanları)', () => {
   const company = { sector_code: 'yazilim', size_band: '11-50', hq_city: 'İstanbul' };
-  const renderEditor = () =>
+  const renderEditor = (details: CompanyDetailsView = company) =>
     renderWithProviders(
       <OrgProfileEditor orgId={ORG} org={{ name: 'Örnek' }} etag={'"o1"'}>
-        <CompanyDetailsForm orgId={ORG} company={company} />
+        <CompanyDetailsForm orgId={ORG} company={details} />
       </OrgProfileEditor>,
     );
 
@@ -70,6 +70,30 @@ describe('CompanyDetailsForm (updateOrg şirket alanları)', () => {
     await user.click(screen.getByRole('button', { name: 'Şirket bilgilerini kaydet' }));
     await vi.waitFor(() => expect(navigationMock.router.refresh).toHaveBeenCalled());
     expect(seen).toEqual([{ ifMatch: '"o1"', body: { size_band: '51-200' } }]);
+  });
+
+  it('e-posta alan adı ön dolu, doğrulama durumu görünür; merkez şehri boşaltılınca temizlenir (BE-127)', async () => {
+    const seen: { ifMatch: string | null; body: unknown }[] = [];
+    server.use(patchHandler(seen));
+    renderEditor({
+      ...company,
+      email_domain: 'ornek.com.tr',
+      domain_verified_at: '2026-10-20T09:00:00Z',
+    });
+    expect((screen.getByLabelText('E-posta alan adı') as HTMLInputElement).value).toBe(
+      'ornek.com.tr',
+    );
+    expect(screen.getByText(/Alan adı doğrulandı/)).toBeTruthy();
+    const user = userEvent.setup();
+    await user.clear(screen.getByLabelText('Merkez şehri'));
+    await user.click(screen.getByRole('button', { name: 'Şirket bilgilerini kaydet' }));
+    await vi.waitFor(() => expect(seen).toHaveLength(1));
+    expect(seen[0]!.body).toEqual({ hq_city: '' });
+  });
+
+  it('doğrulanmamış alan adı', () => {
+    renderEditor({ ...company, email_domain: 'ornek.com.tr' });
+    expect(screen.getByText(/henüz doğrulanmadı/)).toBeTruthy();
   });
 
   it('profil formuyla tek ETag: profil kaydından sonra şirket formu yeni sürümle gider (412 yok)', async () => {

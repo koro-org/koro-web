@@ -8,6 +8,7 @@ import {
   type OfferingDeliverableDTO,
   type OfferingDTO,
   ListOrgOfferingsStatus,
+  OfferingBodyBlockedSponsorFlagsItem,
   type UpdateOfferingInputBody,
 } from '@/lib/api/generated/model';
 import {
@@ -36,8 +37,8 @@ const P = UpdateOfferingBody.shape;
 
 export const OFFERING_STATUSES = Object.values(ListOrgOfferingsStatus);
 export const INVOICE_TRIGGERS = C.invoice_trigger.unwrap().options;
-/** Satıcının reddettiği sponsor kategorileri (Go `catalog.SponsorFlags`; sözleşmede açıklama, enum değil: BE önerisi). */
-export const SPONSOR_FLAGS = ['alcohol', 'tobacco', 'gambling', 'political'] as const;
+/** Satıcının reddettiği sponsor kategorileri: sözleşmenin enum'u (`blocked_sponsor_flags`, BE-127). */
+export const SPONSOR_FLAGS = Object.values(OfferingBodyBlockedSponsorFlagsItem);
 const CLEARABLE = P.clear.unwrap().element.options;
 type Clearable = (typeof CLEARABLE)[number];
 

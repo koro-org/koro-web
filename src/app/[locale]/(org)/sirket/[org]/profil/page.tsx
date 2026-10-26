@@ -65,6 +65,8 @@ export default async function Page({ params }: OrgRouteParams) {
               sector_code: ctx.org.company?.sector_code,
               size_band: ctx.org.company?.size_band,
               hq_city: ctx.org.company?.hq_city,
+              email_domain: ctx.org.company?.email_domain,
+              domain_verified_at: ctx.org.company?.domain_verified_at,
             }}
           />
         </OrgProfileEditor>

@@ -1,10 +1,9 @@
 import type { PayoutDTO } from '@/lib/api/generated/model';
 
 /**
- * Hakediş ödemesi görünüm modeli (WEB-012; saf, birim testli). Yalnız gösterilen alanlar (izin listesi). Dekontun
- * imzalı adresi (`receipt_url`, 5 dk) görünüm modeline **girmez**: sayfa HTML'ine, RSC yüküne ve önbelleğe yazılmasın
- * diye yalnız "dekont var" bilgisi taşınır; adres tıklanınca tarayıcıdan ham istekle yeniden alınır
- * (`PayoutReceiptDownload`). IBAN yalnız Go'nun maskeli değeri.
+ * Hakediş ödemesi görünüm modeli (WEB-012; saf, birim testli). Yalnız gösterilen alanlar (izin listesi). Dekont
+ * adresi hiç okunmaz (kullanımdan kalkan `receipt_url` dahil; BE-127): dekont yalnız ödenmiş hakedişte vardır, adres
+ * tıklanınca `downloadOrgPayoutReceipt` ile alınır (`PayoutReceiptDownload`). IBAN yalnız Go'nun maskeli değeri.
  */
 export type PayoutView = Pick<
   PayoutDTO,
@@ -47,6 +46,6 @@ export function toPayoutView(dto: PayoutDTO): PayoutView {
       order_no: i.order_no,
       amount: i.amount,
     })),
-    hasReceipt: Boolean(dto.receipt_url),
+    hasReceipt: dto.status === 'paid',
   };
 }

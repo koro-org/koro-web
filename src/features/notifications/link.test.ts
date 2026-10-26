@@ -1,17 +1,21 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { notificationHref } from './link';
+import { notificationHref, orgKindLookup } from './link';
 
 const CLUB = '0192f0a4-1111-7000-8000-000000000001';
 const R = '0192f0a4-1111-7000-8000-000000000002';
+const COMPANY = '0192f0a4-1111-7000-8000-000000000003';
+const UNI = '0192f0a4-1111-7000-8000-000000000004';
+const E = '0192f0a4-1111-7000-8000-000000000005';
+const ctx = (clubSlug = vi.fn()) => ({ clubSlug });
 
 describe('notificationHref', () => {
   it('katalog biçimi tek tablodan Türkçe rotaya', async () => {
     const lookup = vi.fn();
-    expect(await notificationHref(`/me/registrations/${R}`, lookup)).toBe(
+    expect(await notificationHref(`/me/registrations/${R}`, ctx(lookup))).toBe(
       `/etkinliklerim/kayit/${R}`,
     );
-    expect(await notificationHref('/clubs/by-slug/odtu-robotik', lookup)).toBe(
+    expect(await notificationHref('/clubs/by-slug/odtu-robotik', ctx(lookup))).toBe(
       '/kulupler/odtu-robotik',
     );
     expect(lookup).not.toHaveBeenCalled();
@@ -19,21 +23,28 @@ describe('notificationHref', () => {
 
   it('eski /clubs/{club_org_id}: slug getClub ile bulunur', async () => {
     const lookup = vi.fn(async () => 'odtu-robotik');
-    expect(await notificationHref(`/clubs/${CLUB}`, lookup)).toBe('/kulupler/odtu-robotik');
+    expect(await notificationHref(`/clubs/${CLUB}`, { clubSlug: lookup })).toBe(
+      '/kulupler/odtu-robotik',
+    );
     expect(lookup).toHaveBeenCalledWith(CLUB);
   });
 
   it('eski biçimde kulüp bulunamazsa ya da okuma hata verirse bağlantı yok', async () => {
-    expect(await notificationHref(`/clubs/${CLUB}`, async () => undefined)).toBeUndefined();
     expect(
-      await notificationHref(`/clubs/${CLUB}`, () => Promise.reject(new Error('ağ'))),
+      await notificationHref(`/clubs/${CLUB}`, { clubSlug: async () => undefined }),
+    ).toBeUndefined();
+    expect(
+      await notificationHref(`/clubs/${CLUB}`, {
+        clubSlug: () => Promise.reject(new Error('ağ')),
+      }),
     ).toBeUndefined();
   });
 
   it.each([
     undefined,
     '',
-    `/events/${CLUB}/registrations/${R}`, // organizasyon paneli: web'de yok
+    `/events/${CLUB}/registrations/${R}`, // eski kayıt biçimi: org kimliği yok
+    `/orgs/${CLUB}/sales`, // okur bu org'un üyesi değil: panel türü bilinmez
     '/admin/review-queue',
     `/orders/${R}`,
     '/clubs/ODTU',
@@ -41,7 +52,42 @@ describe('notificationHref', () => {
     `/me/registrations/${R}/../../x`,
   ])('web karşılığı olmayan ya da biçim dışı yol bağlantı olmaz: %s', async (path) => {
     const lookup = vi.fn();
-    expect(await notificationHref(path, lookup)).toBeUndefined();
+    expect(await notificationHref(path, ctx(lookup))).toBeUndefined();
     expect(lookup).not.toHaveBeenCalled();
+  });
+
+  it('org biçimleri okurun üyelik türüne göre doğru panele', async () => {
+    const orgKind = orgKindLookup([
+      { org_id: CLUB, org_kind: 'club' },
+      { org_id: COMPANY, org_kind: 'company' },
+      { org_id: UNI, org_kind: 'university' },
+    ]);
+    const href = (path: string) => notificationHref(path, { clubSlug: vi.fn(), orgKind });
+    expect(await href(`/orgs/${CLUB}/events/${E}/registrations/${R}`)).toBe(
+      `/kulup/${CLUB}/etkinlikler/${E}/kayitlar/${R}`,
+    );
+    expect(await href(`/orgs/${CLUB}/sales`)).toBe(`/kulup/${CLUB}/satislar`);
+    expect(await href(`/orgs/${CLUB}/payouts/${R}`)).toBe(
+      `/kulup/${CLUB}/odemeler/hakedisler/${R}`,
+    );
+    expect(await href(`/orgs/${CLUB}/payees/${R}`)).toBe(
+      `/kulup/${CLUB}/odemeler/alacaklilar/${R}`,
+    );
+    expect(await href(`/orgs/${CLUB}/posts`)).toBe(`/kulup/${CLUB}/duyurular`);
+    expect(await href(`/orgs/${UNI}/offering-approvals`)).toBe(
+      `/universite/${UNI}/teklif-onaylari`,
+    );
+    expect(await href(`/orgs/${COMPANY}/contact-requests/${R}`)).toBe(
+      `/sirket/${COMPANY}/iletisim-talepleri/${R}`,
+    );
+    // Türün panelinde karşılığı yok: bağlantı yok.
+    expect(await href(`/orgs/${COMPANY}/sales`)).toBeUndefined();
+    expect(await href(`/orgs/${UNI}/posts`)).toBeUndefined();
+  });
+
+  it('paneli olmayan üyelik türü yok sayılır', () => {
+    const orgKind = orgKindLookup([{ org_id: CLUB, org_kind: 'platform' }]);
+    expect(orgKind(CLUB)).toBeUndefined();
+    expect(orgKind(COMPANY)).toBeUndefined();
   });
 });

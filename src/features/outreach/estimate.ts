@@ -40,18 +40,12 @@ export function isClubMembers(definition: SegmentDefinitionDTO, orgId: string): 
 }
 
 /**
- * Dağıtımın neden gönderilmediği (`failure_reason`, Go'nun sorun kodu). Katalogdaki kodun çevirisi `errors.<kod>`;
- * katalog dışı dağıtım nedenleri (`outreach.post_gone`, `outreach.post_not_published`) kendi metinleriyle; bilinmeyen
- * kod genel metne düşer (kod uydurulmaz).
+ * Dağıtımın neden gönderilmediği (`failure_reason`, Go'nun sorun kodu; olası değerler sözleşmenin
+ * `x-koro-failure-reasons` listesi → `FAILURE_REASONS`, hepsi problems.json'da, BE-127). Metin `errors.<kod>` çevirisi;
+ * çevirisi olmayan ya da yeni kod genel metne düşer (kod uydurulmaz).
  */
-const RUN_REASONS = {
-  'outreach.post_gone': 'outreach.failureReasons.postGone',
-  'outreach.post_not_published': 'outreach.failureReasons.postNotPublished',
-} as const;
-
 export function failureReasonKey(code: string | undefined, has: HasKey): string | undefined {
   if (!code) return undefined;
-  if (Object.hasOwn(RUN_REASONS, code)) return RUN_REASONS[code as keyof typeof RUN_REASONS];
   if (problemCodes.has(code) && has(`errors.${code}`)) return `errors.${code}`;
   return 'outreach.failureReasons.unknown';
 }
