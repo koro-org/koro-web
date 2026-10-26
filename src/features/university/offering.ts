@@ -1,14 +1,10 @@
 import type { OfferingDTO } from '@/lib/api/generated/model';
 
-/**
- * Üniversite onayı bekleyen teklifin gösterim hesabı (WEB-014; saf, birim testli). Tutarlar Go'da kuruştur
- * (`unit_price_amount` KDV hariç, `vat_rate_bp` baz puan); burada yalnız gösterim birimine çevrilir, fiyat ya da
- * komisyon hesaplanmaz (iş kuralı Go'da).
+/*
+ * Üniversite onayı bekleyen teklifin durum yardımcıları (WEB-014; saf, birim testli). Tutar ve KDV oranı burada
+ * çevrilmez: gösterim yalnız `lib/money.ts` (`formatMoney`, `formatRateBp`; kuruş basamak işlemiyle, kayan nokta yok;
+ * WEB-016).
  */
-export const kurusToMajor = (amount: number) => amount / 100;
-
-/** Baz puan → yüzde (1800 → 18). */
-export const basisPointsToPercent = (bp: number) => bp / 100;
 
 /**
  * Üniversite onayından sonra ne olur: platform onayı da verilmişse teklif satışa çıkar, verilmemişse platform

@@ -1,15 +1,15 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { Fragment, useState } from 'react';
+import { useState } from 'react';
 import { z } from 'zod';
 
 import { ApiForm } from '@/components/forms/api-form';
 import { SelectField, SubmitButton, TextField } from '@/components/forms/fields';
 import { SavedStatus } from '@/components/forms/saved-status';
-import { StaleNotice } from '@/components/forms/stale-notice';
 import { useStepUpGuard } from '@/components/forms/step-up';
 import { SIZE_BANDS } from '@/features/companies/view';
+import { useOrgProfileVersion } from '@/features/org/components/org-profile-editor';
 import { useRouter } from '@/i18n/navigation';
 import { updateOrg } from '@/lib/api/generated/endpoints/orgs/orgs';
 import { UpdateOrgBody } from '@/lib/api/generated/zod/orgs/orgs.zod';
@@ -17,12 +17,12 @@ import { okData } from '@/lib/api/http';
 import { dirtyValues } from '@/lib/forms/dirty';
 import { blankAsUndefined } from '@/lib/forms/schema';
 import { useApiForm } from '@/lib/forms/use-api-form';
-import { type EtagVersion, useEtagVersion } from '@/lib/forms/use-etag';
 
 /**
  * Şirket alanları (`updateOrg` şirket alanları; WEB-013): sektör kodu, çalışan aralığı, merkez şehri, e-posta alan adı.
- * Kaynak org profiliyle aynıdır (`getOrg` ETag'i, `If-Match`); profil formu kaydedilip sayfa yenilenince bu form da
- * güncel veriyle kurulur (`useEtagVersion` → `key={generation}`). Yalnız değişen alanlar gider; boş alan gönderilmez
+ * Kaynak org profiliyle aynıdır: `OrgProfileEditor`'ın ek alan yuvasında çizilir ve onun sürümünü kullanır
+ * (`useOrgProfileVersion`; tek ETag, `If-Match`; WEB-016). Profil ya da logo kaydı bu formun sürümünü de ilerletir;
+ * başkasının değişikliğinde hepsi birlikte güncel veriyle kurulur. Yalnız değişen alanlar gider; boş alan gönderilmez
  * (bu alanların "temizle" anlamı sözleşmede yok). E-posta alan adı `getOrg`'da dönmediği için ön dolu değildir: yazılırsa
  * değişir ve doğrulaması sıfırlanır (Go).
  */
@@ -40,30 +40,11 @@ export type CompanyDetailsView = { sector_code?: string; size_band?: string; hq_
 export function CompanyDetailsForm({
   orgId,
   company,
-  etag,
 }: {
   orgId: string;
   company: CompanyDetailsView;
-  etag?: string;
 }) {
-  const version = useEtagVersion(etag);
-  return (
-    <Fragment key={version.generation}>
-      <StaleNotice stale={version.stale} />
-      <DetailsForm orgId={orgId} company={company} send={version.send} />
-    </Fragment>
-  );
-}
-
-function DetailsForm({
-  orgId,
-  company,
-  send,
-}: {
-  orgId: string;
-  company: CompanyDetailsView;
-  send: EtagVersion['send'];
-}) {
+  const { send } = useOrgProfileVersion();
   const t = useTranslations('company.details');
   const tSize = useTranslations('companies.sizeBands');
   const router = useRouter();

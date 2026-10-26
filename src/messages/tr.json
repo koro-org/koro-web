@@ -2024,7 +2024,7 @@
     "makeRole": "{role} yap",
     "roleConfirm": "{name} adlı üyenin rolü {role} olsun mu?",
     "remove": "Üyelikten çıkar",
-    "removeConfirm": "{name} kulüpten çıkarılsın mı?",
+    "removeConfirm": "{name} üyelikten çıkarılsın mı?",
     "card": {
       "university": "Üniversite",
       "department": "Bölüm",
@@ -2473,7 +2473,7 @@
       "service": "Hizmet",
       "event": "Etkinlik",
       "unitPrice": "Birim fiyat",
-      "priceWithVat": "{price} + %{vat} KDV",
+      "priceWithVat": "{price} + {vat} KDV",
       "quantity": "Adet",
       "unlimited": "Sınırsız",
       "perBuyer": "alıcı başına en çok {count}",

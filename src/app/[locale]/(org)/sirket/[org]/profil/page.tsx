@@ -20,7 +20,7 @@ export const generateMetadata = orgTitle('profile');
 
 /**
  * Şirket profili (WEB-013): org profili + logo (WEB-010 `OrgProfileEditor`), şirket alanları (`CompanyDetailsForm`;
- * ikisi de `getOrg` ETag'iyle) ve tehlikeli bölge (sahiplik devri + kapatma; açık onay + yeniden doğrulama). Devir
+ * editörün ek alan yuvasında, aynı `getOrg` ETag'iyle; WEB-016) ve tehlikeli bölge (sahiplik devri + kapatma; açık onay + yeniden doğrulama). Devir
  * adayları org'un etkin `company_admin`'leri (`listOrgMembers`; yalnız devir gösterilecekse okunur, Go yine denetler).
  */
 export default async function Page({ params }: OrgRouteParams) {
@@ -58,16 +58,16 @@ export default async function Page({ params }: OrgRouteParams) {
           }}
           logoUrl={logoUrl}
           etag={ctx.etag}
-        />
-        <CompanyDetailsForm
-          orgId={ctx.orgId}
-          company={{
-            sector_code: ctx.org.company?.sector_code,
-            size_band: ctx.org.company?.size_band,
-            hq_city: ctx.org.company?.hq_city,
-          }}
-          etag={ctx.etag}
-        />
+        >
+          <CompanyDetailsForm
+            orgId={ctx.orgId}
+            company={{
+              sector_code: ctx.org.company?.sector_code,
+              size_band: ctx.org.company?.size_band,
+              hq_city: ctx.org.company?.hq_city,
+            }}
+          />
+        </OrgProfileEditor>
         <CompanyDangerZone ctx={ctx} candidates={candidates} />
       </main>
     );

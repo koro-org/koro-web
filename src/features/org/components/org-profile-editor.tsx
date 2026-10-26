@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { Fragment, useState } from 'react';
+import { createContext, Fragment, type ReactNode, useContext, useState } from 'react';
 import { z } from 'zod';
 
 import { ActionButton } from '@/components/actions/action-button';
@@ -25,8 +25,11 @@ import { type EtagVersion, useEtagVersion } from '@/lib/forms/use-etag';
  * Org profili (`updateOrg`; kulüp, şirket, üniversite ortak; WEB-010): ad, açıklama, şehir, web sitesi ve logo. Tek
  * kaynak, tek ETag: profil ve logo formu aynı sürümü paylaşır (`useEtagVersion`; `If-Match` zorunlu, bayatsa 412 →
  * "güncel hâlini yükle"). Yalnız değişen alanlar gider (`dirtyValues`); boş açıklama/web sitesi temizler (sözleşme).
- * Logo: `org_logo` yüklemesi (`orgId` zorunlu) → `logo_file_id`; virüs taraması bitince public logo görünür. Şirket
- * alanları (e-posta alan adı, sektör …) şirket panelinde eklenir.
+ * Logo: `org_logo` yüklemesi (`orgId` zorunlu) → `logo_file_id`; virüs taraması bitince public logo görünür.
+ *
+ * Ek alan yuvası (WEB-016): türe özgü alanlar (şirket panelinde `CompanyDetailsForm`) `children` olarak verilir ve
+ * aynı sürümü `useOrgProfileVersion()` ile kullanır. Böylece bir formun kaydı öbürünün `If-Match`'ini de ilerletir
+ * (ayrı ETag tutup kendi kaydından sonra 412 alma riski yok), bayatlık bildirimi tek, yeniden kurulum hepsinde birlikte.
  */
 const B = UpdateOrgBody.shape;
 
@@ -46,25 +49,40 @@ export type OrgProfileView = {
   website_url?: string;
 };
 
+const OrgProfileVersion = createContext<EtagVersion | null>(null);
+
+/** `OrgProfileEditor` yuvasındaki ek formun org sürümü (`getOrg` ETag'i; profil ve logo formuyla ortak). */
+export function useOrgProfileVersion(): EtagVersion {
+  const version = useContext(OrgProfileVersion);
+  if (!version) throw new Error('useOrgProfileVersion: OrgProfileEditor içinde kullanılmalı');
+  return version;
+}
+
 export function OrgProfileEditor({
   orgId,
   org,
   logoUrl,
   etag,
+  children,
 }: {
   orgId: string;
   org: OrgProfileView;
   /** Kalıcı public logo adresi (`publicMediaUrl` süzgecinden; yoksa önizleme yok). */
   logoUrl?: string;
   etag?: string;
+  /** Ek alan yuvası: aynı kaynağı (`updateOrg`) güncelleyen türe özgü formlar; sürümü `useOrgProfileVersion`. */
+  children?: ReactNode;
 }) {
   const version = useEtagVersion(etag);
   return (
-    <Fragment key={version.generation}>
-      <StaleNotice stale={version.stale} />
-      <ProfileForm orgId={orgId} org={org} version={version} />
-      <LogoForm orgId={orgId} logoUrl={logoUrl} version={version} />
-    </Fragment>
+    <OrgProfileVersion.Provider value={version}>
+      <Fragment key={version.generation}>
+        <StaleNotice stale={version.stale} />
+        <ProfileForm orgId={orgId} org={org} version={version} />
+        <LogoForm orgId={orgId} logoUrl={logoUrl} version={version} />
+        {children}
+      </Fragment>
+    </OrgProfileVersion.Provider>
   );
 }
 

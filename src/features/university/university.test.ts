@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { orgNavItems } from '@/features/org/nav';
 import { orgPanelPaths, universityPanelPaths } from '@/lib/routes';
 
-import { basisPointsToPercent, decisionOutcome, kurusToMajor, platformApproved } from './offering';
+import { decisionOutcome, platformApproved } from './offering';
 
 const ORG = '0190a000-0000-7000-8000-00000000u001';
 
@@ -48,11 +48,6 @@ describe('üniversite paneli yolları ve gezinme (ipucu)', () => {
 });
 
 describe('teklif gösterimi', () => {
-  it('kuruş ve baz puan yalnız gösterim birimine çevrilir', () => {
-    expect(kurusToMajor(150050)).toBe(1500.5);
-    expect(basisPointsToPercent(2000)).toBe(20);
-  });
-
   it('karar sonucu Go yanıtından', () => {
     expect(decisionOutcome({ status: 'active' })).toBe('onSale');
     expect(

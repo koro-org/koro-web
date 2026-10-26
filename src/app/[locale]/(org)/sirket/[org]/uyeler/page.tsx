@@ -72,7 +72,13 @@ export default async function Page({
             ...roles.map((value) => ({ value, label: tRoles(value) })),
           ]}
         />
-        <MemberListView orgId={ctx.orgId} kind="company" filter={filter} first={first} />
+        <MemberListView
+          orgId={ctx.orgId}
+          kind="company"
+          actor={{ role: ctx.role, platformAdmin: ctx.platformAdmin }}
+          filter={filter}
+          first={first}
+        />
       </main>
     );
   });

@@ -36,6 +36,7 @@ const pending = member({
   user: { user_id: 'u2', first_name: 'Ece', last_name: 'Kaya' },
 });
 const active = member({ membership_id: '0190a000-0000-7000-8000-0000000000a1' });
+const CLUB_ADMIN = { role: 'club_admin', platformAdmin: false };
 
 beforeEach(() => navigationMock.router.refresh.mockClear());
 
@@ -49,7 +50,13 @@ describe('MemberListView', () => {
       }),
     );
     renderWithProviders(
-      <MemberListView orgId={ORG} kind="club" filter={{}} first={{ items: [pending] }} />,
+      <MemberListView
+        orgId={ORG}
+        kind="club"
+        actor={CLUB_ADMIN}
+        filter={{}}
+        first={{ items: [pending] }}
+      />,
     );
     await userEvent.setup().click(screen.getByRole('button', { name: 'Onayla' }));
     await vi.waitFor(() => expect(navigationMock.router.refresh).toHaveBeenCalled());
@@ -67,7 +74,13 @@ describe('MemberListView', () => {
       getRemoveOrgMemberMockHandler(() => void removed++),
     );
     renderWithProviders(
-      <MemberListView orgId={ORG} kind="club" filter={{}} first={{ items: [active] }} />,
+      <MemberListView
+        orgId={ORG}
+        kind="club"
+        actor={CLUB_ADMIN}
+        filter={{}}
+        first={{ items: [active] }}
+      />,
     );
     const user = userEvent.setup();
     const row = screen.getByRole('article', { name: 'Deniz Yılmaz' });
@@ -96,6 +109,7 @@ describe('MemberListView', () => {
       <MemberListView
         orgId={ORG}
         kind="club"
+        actor={CLUB_ADMIN}
         filter={{ status: 'pending' }}
         first={{ items: [active], next_cursor: 'c2' }}
       />,
@@ -109,8 +123,69 @@ describe('MemberListView', () => {
 
   it('boş liste', () => {
     renderWithProviders(
-      <MemberListView orgId={ORG} kind="club" filter={{}} first={{ items: [] }} />,
+      <MemberListView
+        orgId={ORG}
+        kind="club"
+        actor={CLUB_ADMIN}
+        filter={{}}
+        first={{ items: [] }}
+      />,
     );
     expect(screen.getByText('Bu süzgeçte kimse yok.')).toBeTruthy();
+  });
+
+  it('şirkette üye kartı bağlantısı yok; sahip satırında rol/çıkar düğmesi yok', () => {
+    const owner = member({
+      membership_id: '0190a000-0000-7000-8000-0000000000a3',
+      role: 'company_owner',
+      user: { user_id: 'u3', first_name: 'Can', last_name: 'Ak' },
+    });
+    const recruiter = member({ role: 'recruiter' });
+    renderWithProviders(
+      <MemberListView
+        orgId={ORG}
+        kind="company"
+        actor={{ role: 'company_admin', platformAdmin: false }}
+        filter={{}}
+        first={{ items: [owner, recruiter] }}
+      />,
+    );
+    expect(screen.queryByRole('link')).toBeNull();
+    const ownerRow = screen.getByRole('article', { name: 'Can Ak' });
+    expect(within(ownerRow).queryByRole('button')).toBeNull();
+    const row = screen.getByRole('article', { name: 'Deniz Yılmaz' });
+    expect(within(row).getByRole('button', { name: 'Şirket yöneticisi yap' })).toBeTruthy();
+    expect(within(row).getByRole('button', { name: 'Üyelikten çıkar' })).toBeTruthy();
+  });
+
+  it('üniversitede temsilci çıkarır ama rol değiştirmez; kariyer personeli ikisini de görmez', () => {
+    const staff = member({ role: 'career_staff' });
+    const { unmount } = renderWithProviders(
+      <MemberListView
+        orgId={ORG}
+        kind="university"
+        actor={{ role: 'university_rep', platformAdmin: false }}
+        filter={{}}
+        first={{ items: [staff] }}
+      />,
+    );
+    const row = screen.getByRole('article', { name: 'Deniz Yılmaz' });
+    expect(
+      within(row)
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual(['Üyelikten çıkar']);
+    expect(within(row).queryByRole('link')).toBeNull();
+    unmount();
+    renderWithProviders(
+      <MemberListView
+        orgId={ORG}
+        kind="university"
+        actor={{ role: 'career_staff', platformAdmin: false }}
+        filter={{}}
+        first={{ items: [staff] }}
+      />,
+    );
+    expect(screen.queryByRole('button')).toBeNull();
   });
 });
