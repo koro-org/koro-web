@@ -4510,8 +4510,9 @@
         "authorityNotified": "Kurul'a bildirildi:",
         "authorityClosedUnnotified": "Kurul'a bildirilmeden kapatıldı",
         "controller": "Veri sorumlusuna bildirim (24 saat)",
-        "controllerPending": "Henüz bildirilmedi",
-        "controllerOverdue": "Bildirilmedi, süre geçti",
+        "controllerLeft": "{hours, plural, one {# saat kaldı} other {# saat kaldı}}",
+        "controllerOverdue": "{hours, plural, =0 {Bildirilmedi, süre doldu} one {Bildirilmedi, süre # saat geçti} other {Bildirilmedi, süre # saat geçti}}",
+        "controllerClosedUnnotified": "Veri sorumlusuna bildirilmeden kapatıldı",
         "controllerNotified": "Bildirildi:"
       },
       "dsr": {
@@ -4668,7 +4669,7 @@
       },
       "notices": {
         "title": "Aydınlatma, rıza ve kullanım koşulları metinleri",
-        "intro": "Yürürlükteki sürümler kitle ve dile göre listelenir; o kitle ya da dil için metin yoksa Go ortak metne ya da yedek dile düşer. Taslaklar ve eski sürümler listelenmez: yeni taslak kendi sayfasında açılır, eski sürüm kimliğiyle açılabilir.",
+        "intro": "Yürürlükteki sürümler kitle ve dile göre listelenir; o kitle ya da dil için metin yoksa Go ortak metne ya da yedek dile düşer. Taslaklar ve eski sürümler aşağıdaki bütün sürümler listesinde.",
         "newLink": "Yeni metin taslağı oluştur",
         "audienceFilter": "Kitleye göre",
         "localeFilter": "Dile göre",
@@ -4754,12 +4755,11 @@
             "submit": "Emekli et"
           }
         },
-        "open": {
-          "title": "Sürüm kimliğiyle aç",
-          "intro": "Taslak ya da eski sürüm listelenmiyor; kimliği biliyorsan buradan açabilirsin.",
-          "id": "Metin sürümünün kimliği",
-          "submit": "Aç"
-        }
+        "historyTitle": "Bütün sürümler",
+        "historyIntro": "Taslak, yürürlükte ve emekli sürümler, en yeni önce; bütün kitle ve dillerde. Tür süzgeci bu listeye de uygulanır.",
+        "historyEmpty": "Bu süzgeçte metin sürümü yok.",
+        "statusFilter": "Duruma göre",
+        "allStatuses": "Bütün durumlar"
       },
       "purposes": {
         "title": "Rıza amaçları",
@@ -5359,7 +5359,8 @@
           "returnRequested": "İsteyen",
           "returnApproved": "Onaylayan",
           "returnedAt": "EFT kaydı",
-          "returnBankReference": "Banka referansı"
+          "returnBankReference": "Banka referansı",
+          "receipt": "Banka dekontu"
         },
         "suggestions": {
           "title": "Eşleştirme önerileri",
@@ -5438,9 +5439,13 @@
           "ignore": "Yok say",
           "reason": "Gerekçe",
           "collect": "Alacak tahsilatına ayır",
-          "collectIntro": "Hakedişi ödenmiş ve sonra iade edilmiş bir kalemin alacaklıdan alacağına bu havalenin tamamını ayırır. Havalenin dekontu ve banka referansı olmalı; onay başka bir finans yöneticisinde.",
-          "lineId": "Kalem kimliği",
-          "lineIdHint": "Alacağın doğduğu sipariş kalemi (UUID).",
+          "collectIntro": "Hakedişi ödenmiş ve sonra iade edilmiş bir kalemin alacaklıdan alacağına bu havalenin tamamını ayırır. Önce alacaklıyı bul, sonra açık alacak kalemini seç. Havalenin dekontu ve banka referansı olmalı; onay başka bir finans yöneticisinde.",
+          "collectPick": "Bu alacaklıyı seç",
+          "collectLinesTitle": "{title} ({org}): açık alacak kalemleri",
+          "collectTotal": "Toplam açık alacak: {amount}",
+          "collectNoLines": "Bu alacaklının açık alacak kalemi yok.",
+          "collectLine": "Alacak kalemi",
+          "collectLineOption": "Sipariş {orderNo} · kalan alacak {amount}",
           "requestReturn": "Göndericiye iadesini iste",
           "requestReturnIntro": "{amount} göndericiye geri gönderilecek (varsayılan hesap: {iban}).",
           "targetIban": "Hedef IBAN",
@@ -5460,7 +5465,8 @@
           "approveReturn": "İade onaylandı; EFT yapılabilir.",
           "rejectReturn": "İade isteği reddedildi; havale yeniden eşleşmemiş.",
           "markReturned": "İade kaydedildi."
-        }
+        },
+        "receipt": "Dekontu indir"
       },
       "receivables": {
         "title": "Alacak tahsilatları",
@@ -5738,7 +5744,7 @@
       },
       "orgs": {
         "title": "Kuruluşların finansı",
-        "intro": "Kulüp ve üniversitenin alacaklıları ve hakediş bakiyesi, şirketin hakları. Kuruluşu kimliğiyle aç; kimlik banka hesabı kuyruğunda, hakedişlerde ve kuruluş sayfasında görünür.",
+        "intro": "Bütün kuruluşların alacaklıları (kulüp ve üniversite) ve hakediş bakiyeleri, şirketin hakları. Alacaklıyı listeden ya da unvanıyla bul; şirketi kimliğiyle aç (kimlik siparişlerde ve kuruluş sayfasında görünür).",
         "bankAccountsLink": "Banka hesabı kuyruğu",
         "payoutsLink": "Hakediş ödemeleri",
         "orgsLink": "Kuruluş listesi",
@@ -5753,6 +5759,20 @@
         "lookup": {
           "orgId": "Kuruluş kimliği",
           "submit": "Aç"
+        },
+        "allPayeesTitle": "Alacaklılar",
+        "payeeStatusFilter": "Alacaklı durumuna göre",
+        "allStatuses": "Bütün durumlar"
+      },
+      "payees": {
+        "empty": "Bu seçimde alacaklı yok.",
+        "org": "{name} ({kind})",
+        "search": {
+          "title": "Alacaklı ara",
+          "q": "Unvan ya da vergi numarası",
+          "qHint": "Hukuki tarafın unvanından bir parça (en az 2 karakter) ya da tam 10 haneli vergi numarası. Arama yalnız bu sayfada tutulur.",
+          "submit": "Ara",
+          "results": "Alacaklı arama sonuçları"
         }
       },
       "payee": {
@@ -5791,7 +5811,12 @@
           "protocolRef": "Üniversite protokolü",
           "partyHint": "Hukuki taraf sayfasındaki kimlik (UUID).",
           "submit": "Bağla"
-        }
+        },
+        "openReceivablesTitle": "Açık alacak kalemleri",
+        "openReceivablesTotal": "Toplam açık alacak: {amount}",
+        "noOpenReceivables": "Açık alacak kalemi yok.",
+        "receivableOrder": "Sipariş {orderNo}",
+        "receivablePayout": "Ödendiği hakediş"
       },
       "entitlements": {
         "revoke": "Hakkı geri al",

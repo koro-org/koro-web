@@ -6,6 +6,7 @@ import type {
   TalentConfigVersionDTO,
   TalentSignalDTO,
 } from '@/lib/api/generated/model';
+import { CreateTalentConfigVersionBody } from '@/lib/api/generated/zod/talent/talent.zod';
 import { ApiError } from '@/lib/api/http';
 import { blankAsUndefined } from '@/lib/forms/schema';
 
@@ -82,7 +83,7 @@ export const configFormSchema = z.object({
   ),
   bands: z.array(bandSchema).length(BAND_ROWS),
   signals: z.record(z.string(), signalSchema),
-  notes: blankAsUndefined(z.string().max(500).optional()),
+  notes: blankAsUndefined(CreateTalentConfigVersionBody.shape.notes),
 });
 
 export type ConfigFormInput = z.input<typeof configFormSchema>;

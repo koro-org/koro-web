@@ -1,5 +1,5 @@
-import { maskIban } from '@/features/payees/iban';
 import type {
+  AdminPayeeDTO,
   BankAccountAdminDTO,
   CollectionAccountDTO,
   IncomingTransferDetailDTO,
@@ -13,17 +13,14 @@ import type {
 
 /**
  * Finans yönetimi görünüm modelleri (WEB-017; saf, birim testli). Ekrana ve istemci bileşenlerine yalnız **izin
- * listesindeki** alanlar gider (Go yeni bir alan eklerse kendiliğinden sızmaz). **Tam IBAN hiçbir görünüm modelinde
- * yok:** Go finans ve platform yöneticisine bazı uçlarda maskesiz alan döndürür (banka hesabı kuyruğu `iban`, hakediş
- * `iban_snapshot`, havale `sender_iban` / iade hedefi `target_iban`, iade `target_iban`, tahsilat hesabı `iban`; okuma
- * Go'da denetlenir). Eşleme sunucu sayfasında ve sonraki sayfaları getiren istemci isteğinde ilk iş olarak çalışır; tam
- * değer yalnız maskeli hâliyle (`maskIban`, Go'nun biçimi) devam eder: HTML'e, RSC yüküne, istemci bileşenine,
- * önbelleğe girmez. Dekont adresi hiç okunmaz (kullanımdan kalkan `receipt_url` dahil; BE-127): dekont yalnız ödenmiş
- * hakedişte vardır, adresi tıklanınca denetimli ayrı uçtan alınır (`downloadOrgPayoutReceipt`, fin/pad'e açık). Tutarlar
- * Go'nun kuruş alanlarıdır; burada hesap yok.
+ * listesindeki** alanlar gider (Go yeni bir alan eklerse kendiliğinden sızmaz). **Tam IBAN hiçbir yanıtta ve görünüm
+ * modelinde yok (BE-129):** Go finans yanıtlarında yalnız kendi maskeli biçimini döndürür (banka hesabı ve hakediş
+ * `iban_masked`, havale `sender_iban_masked` / iade hedefi `return.target_iban_masked`, iade `target_iban_masked`, tahsilat
+ * hesabı `iban_masked`); web yeniden maskelemez, yalnız bu alanları aktarır. Tam numarayı veren gerekçeli gösterme uçları
+ * (`adminReveal…Iban`) Q-27 kararına kadar çağrılmaz (`finance-architecture.test.ts`). Dekont adresi hiç okunmaz
+ * (kullanımdan kalkan `receipt_url` dahil; BE-127): dekont yalnız ödenmiş hakedişte vardır, adresi tıklanınca denetimli
+ * ayrı uçtan alınır (`downloadOrgPayoutReceipt`, fin/pad'e açık). Tutarlar Go'nun kuruş alanlarıdır; burada hesap yok.
  */
-const masked = (iban: string | undefined) => (iban ? maskIban(iban) : undefined);
-
 export type BankAccountAdminRow = Pick<
   BankAccountAdminDTO,
   | 'bank_account_id'
@@ -147,7 +144,8 @@ export type ReturnView = Pick<
   | 'approved_by'
   | 'returned_at'
   | 'bank_reference'
-> & { target_iban_masked?: string };
+  | 'target_iban_masked'
+>;
 
 function toReturnView(r: TransferReturnDTO | undefined): ReturnView | undefined {
   if (!r) return undefined;
@@ -159,7 +157,7 @@ function toReturnView(r: TransferReturnDTO | undefined): ReturnView | undefined 
     approved_by: r.approved_by,
     returned_at: r.returned_at,
     bank_reference: r.bank_reference,
-    target_iban_masked: masked(r.target_iban),
+    target_iban_masked: r.target_iban_masked,
   };
 }
 
@@ -183,7 +181,8 @@ export type TransferView = Pick<
   | 'matched_order_id'
   | 'ignore_reason'
   | 'receipt_file_id'
-> & { sender_iban_masked?: string; return?: ReturnView };
+  | 'sender_iban_masked'
+> & { return?: ReturnView };
 
 export function toTransferView(dto: IncomingTransferDTO): TransferView {
   return {
@@ -205,7 +204,7 @@ export function toTransferView(dto: IncomingTransferDTO): TransferView {
     matched_order_id: dto.matched_order_id,
     ignore_reason: dto.ignore_reason,
     receipt_file_id: dto.receipt_file_id,
-    sender_iban_masked: masked(dto.sender_iban),
+    sender_iban_masked: dto.sender_iban_masked,
     return: toReturnView(dto.return),
   };
 }
@@ -250,7 +249,8 @@ export type RefundView = Pick<
   | 'closed_by'
   | 'cancel_reason'
   | 'failure_reason'
-> & { target_iban_masked?: string };
+  | 'target_iban_masked'
+>;
 
 export function toRefundView(dto: RefundDTO): RefundView {
   return {
@@ -277,13 +277,13 @@ export function toRefundView(dto: RefundDTO): RefundView {
     closed_by: dto.closed_by,
     cancel_reason: dto.cancel_reason,
     failure_reason: dto.failure_reason,
-    target_iban_masked: masked(dto.target_iban),
+    target_iban_masked: dto.target_iban_masked,
   };
 }
 
 export type PaymentDetailView = Omit<PaymentDetailDTO, 'refunds'> & { refunds: RefundView[] };
 
-/** Ödeme ayrıntısı: IBAN taşıyan tek alan iadelerin hedefi (eşlenir); bölüşüm satırları Go'nun tutarlarıdır. */
+/** Ödeme ayrıntısı: IBAN taşıyan tek alan iadelerin maskeli hedefi; bölüşüm satırları Go'nun tutarlarıdır. */
 export function toPaymentDetailView(dto: PaymentDetailDTO): PaymentDetailView {
   return {
     payment_id: dto.payment_id,
@@ -325,7 +325,8 @@ export type CollectionAccountView = Pick<
   | 'approved_at'
   | 'approved_by'
   | 'retired_at'
-> & { iban_masked: string };
+  | 'iban_masked'
+>;
 
 export function toCollectionAccountView(dto: CollectionAccountDTO): CollectionAccountView {
   return {
@@ -341,7 +342,7 @@ export function toCollectionAccountView(dto: CollectionAccountDTO): CollectionAc
     approved_at: dto.approved_at,
     approved_by: dto.approved_by,
     retired_at: dto.retired_at,
-    iban_masked: maskIban(dto.iban),
+    iban_masked: dto.iban_masked,
   };
 }
 
@@ -358,6 +359,28 @@ export function toPartyRow(p: LegalPartyDTO): PartyRow {
   };
 }
 
+/**
+ * Alacaklı arama satırı (`adminQueryPayees`, BE-129): kuruluş adı/türü, hukuki tarafın unvanı, durum. Onaylı hesap
+ * (maskeli IBAN), vergi ve fatura bilgisi istemciye gitmez; ayrıntı alacaklı sayfasında.
+ */
+export type PayeeSearchRow = Pick<
+  AdminPayeeDTO,
+  'payee_id' | 'org_id' | 'org_name' | 'org_kind' | 'status'
+> & {
+  title: string;
+};
+
+export function toPayeeSearchRow(dto: AdminPayeeDTO): PayeeSearchRow {
+  return {
+    payee_id: dto.payee_id,
+    org_id: dto.org_id,
+    org_name: dto.org_name,
+    org_kind: dto.org_kind,
+    status: dto.status,
+    title: dto.legal_party.title,
+  };
+}
+
 /** İmleçli listenin öğeleri görünüm modeline (sunucuda ilk sayfa). */
 export function mapPage<T, V>(
   page: { items: readonly T[]; next_cursor?: string },
@@ -367,8 +390,8 @@ export function mapPage<T, V>(
 }
 
 /**
- * `useCursorPages` için sonraki sayfa: Go'nun yanıtı istemcide de önce görünüm modeline çevrilir (tam IBAN bileşen
- * durumuna girmez). Hata yanıtı olduğu gibi döner (`okData` `ApiError`'a çevirir).
+ * `useCursorPages` için sonraki sayfa: Go'nun yanıtı istemcide de önce görünüm modeline çevrilir (izin listesi dışı
+ * alan bileşen durumuna girmez). Hata yanıtı olduğu gibi döner (`okData` `ApiError`'a çevirir).
  */
 export async function mappedPage<T, V>(
   request: Promise<{ status: number; data: unknown }>,

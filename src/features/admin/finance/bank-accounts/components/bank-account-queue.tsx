@@ -45,8 +45,8 @@ import { type BankAccountAdminRow, mappedPage, toBankAccountAdminRow } from '../
 
 /**
  * Alacaklı banka hesapları dört göz kuyruğu (`adminListBankAccounts`; 03 §5.13 `parties.bank_account.*`, §6.1; BE-037;
- * WEB-017). Go bu uçta tam IBAN döndürür (okuma denetlenir); satır sunucuda ve sonraki sayfalarda istemcide görünüm
- * modeline çevrilir: **yalnız Go'nun maskeli değeri** (`iban_masked`) kalır. Kontrol için kanıt belgesi (hesap özeti ya
+ * WEB-017). Go yalnız maskeli IBAN döndürür (`iban_masked`, BE-129); satır sunucuda ve sonraki sayfalarda istemcide
+ * izin listeli görünüm modeline çevrilir. Kontrol için kanıt belgesi (hesap özeti ya
  * da banka yazısı) yalnız tıklanınca ≤ 5 dk imzalı adresle, önbelleksiz açılır; hesap sahibi ile hukuki tarafın
  * unvanının Go'daki karşılaştırması yalnız ipucudur (`holder_matches_title`), kararı 1. göz verir.
  *

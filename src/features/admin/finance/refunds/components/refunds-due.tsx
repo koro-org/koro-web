@@ -5,7 +5,7 @@ import { useState } from 'react';
 
 import { Link, useRouter } from '@/i18n/navigation';
 import type { RefundDueDTO } from '@/lib/api/generated/model';
-import { DEFAULT_CURRENCY, formatMoney } from '@/lib/money';
+import { formatMoney } from '@/lib/money';
 import { ADMIN_PATHS } from '@/lib/routes';
 
 import { DateTime } from '../../../components/date-time';
@@ -16,18 +16,16 @@ import { CreateRefundForm } from './create-refund-form';
  * İade bekleyen para (`adminListRefundsDue`, en eski önce; 03 §5.16; WEB-017): ödenmiş siparişin iptal edilen kalemi
  * (teklif iptali, iadeyle sonuçlanan itiraz) ya da parası ödenmiş iptal/süresi dolmuş sipariş; açık iadelerin
  * karşıladığı kısım Go'da düşülmüştür. Satırdan iade talebi açılır (tutar Go'nun kalan tutarıyla başlar, kaynak ödeme
- * Go'nun önerdiği ödemelerden seçilir). Talep dört göze girer.
+ * Go'nun önerdiği ödemelerden seçilir). Talep dört göze girer. Para birimi satırın kendisinden (`currency`, BE-129).
  */
 const F = ADMIN_PATHS.finance;
 
 export function RefundsDue({
   items,
   canCreate,
-  currency = DEFAULT_CURRENCY,
 }: {
   items: readonly RefundDueDTO[];
   canCreate: boolean;
-  currency?: string;
 }) {
   const t = useTranslations('admin.finance.refunds.due');
   const router = useRouter();
@@ -43,7 +41,7 @@ export function RefundsDue({
             <li key={key}>
               <article aria-labelledby={`due-${key}`}>
                 <h3 id={`due-${key}`}>
-                  {formatMoney(d.amount, currency)} ·{' '}
+                  {formatMoney(d.amount, d.currency)} ·{' '}
                   <Link href={F.order(d.order_id)}>{t('order', { orderNo: d.order_no })}</Link>
                 </h3>
                 <dl>
@@ -61,7 +59,7 @@ export function RefundsDue({
                           <Link href={F.payment(p.payment_id)}>
                             {t('payment', {
                               id: p.payment_id.slice(0, 8),
-                              amount: formatMoney(p.available_amount, currency),
+                              amount: formatMoney(p.available_amount, d.currency),
                             })}
                           </Link>
                         </li>
@@ -76,7 +74,7 @@ export function RefundsDue({
                         <CreateRefundForm
                           id={`due-${key}-create`}
                           payments={d.payments}
-                          currency={currency}
+                          currency={d.currency}
                           fixedLineId={d.order_line_id}
                           amount={d.amount}
                           onDone={() => {

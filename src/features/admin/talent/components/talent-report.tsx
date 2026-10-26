@@ -15,6 +15,11 @@ import type {
   TalentReportDTO,
   TalentSignalDTO,
 } from '@/lib/api/generated/model';
+import {
+  CreateTalentNeutralizationBody,
+  LiftTalentNeutralizationBody,
+  ReverseTalentPointEventBody,
+} from '@/lib/api/generated/zod/talent/talent.zod';
 import { okData } from '@/lib/api/http';
 
 import { DateTime } from '../../components/date-time';
@@ -22,6 +27,11 @@ import { ToggleSection } from '../../components/toggle-section';
 import { reversibleRows } from '../model';
 import { type TalentReadContext, TalentRead } from './talent-read';
 import { TalentWriteForm } from './talent-write';
+
+/** Yazma metinlerinin kuralı sözleşmeden (≤ 500; BE-129). */
+const NEUTRALIZE = CreateTalentNeutralizationBody.shape;
+const LIFT = LiftTalentNeutralizationBody.shape;
+const REVERSE = ReverseTalentPointEventBody.shape;
 
 /**
  * Kişi bazlı talent raporu (`getTalentReport`; yalnız talent denetçisi, gerekçeli, denetlenir): bant, ham puan, kohort
@@ -138,6 +148,7 @@ function ReportView({
             <TalentWriteForm
               id="admin-talent-neutralize"
               field="note"
+              rule={NEUTRALIZE.note.unwrap()}
               required
               label={t('neutralize.note')}
               hint={t('neutralize.noteHint')}
@@ -208,6 +219,7 @@ function Neutralization({
             <TalentWriteForm
               id={`admin-talent-lift-${n.neutralization_id}`}
               field="note"
+              rule={LIFT.note.unwrap()}
               required={false}
               label={t('lift.note')}
               hint={t('lift.noteHint')}
@@ -259,6 +271,7 @@ function LedgerRow({
             <TalentWriteForm
               id={`admin-talent-reverse-${s.point_event_id}`}
               field="reason"
+              rule={REVERSE.reason.unwrap()}
               required
               label={t('reverse.reason')}
               hint={t('reverse.reasonHint')}

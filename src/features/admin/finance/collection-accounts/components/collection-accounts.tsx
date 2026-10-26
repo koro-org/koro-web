@@ -42,7 +42,7 @@ import type { CollectionAccountView } from '../../view';
  * WEB-017). Varsayılan etkin hesap her yeni ödeme talimatının IBAN'ıdır: **para hedefini değiştirir**. Bu yüzden yeni
  * hesap fin A'nın yeniden doğrulamalı isteğiyle `pending_approval` açılır, oluşturandan **farklı** bir yönetici
  * yeniden doğrulamayla onaylar ya da reddeder (onay varsayılan yapmaz); varsayılan yapma ve emekliye ayırma da R ister
- * ve geri alınamaz (açık onay kutusu). Go bu uçta tam IBAN döndürür; görünüm modeli yalnız maskeli değeri taşır.
+ * ve geri alınamaz (açık onay kutusu). Go yalnız maskeli IBAN döndürür (`iban_masked`, BE-129).
  */
 const C = AdminCreateCollectionAccountBody.shape;
 const DECIDE = AdminApproveCollectionAccountBody.shape;

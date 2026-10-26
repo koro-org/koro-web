@@ -1,20 +1,27 @@
 import { getLocale, getTranslations } from 'next-intl/server';
 
 import { DateTime } from '@/features/admin/components/date-time';
-import { KIND_PARAM } from '@/features/admin/list';
+import { ADMIN_PAGE_SIZE, KIND_PARAM } from '@/features/admin/list';
 import { adminTitle } from '@/features/admin/metadata';
 import { AUDIENCE_PARAM, LOCALE_PARAM } from '@/features/admin/privacy/list';
-import { OpenNoticeVersion } from '@/features/admin/privacy/notices/components/open-notice-version';
+import { NoticeHistory } from '@/features/admin/privacy/notices/components/notice-history';
 import { readCurrentNotices } from '@/features/admin/privacy/server/notices';
 import { canHint } from '@/features/admin/roles';
 import { type AdminRouteParams, openAdminPage } from '@/features/admin/server/context';
 import { guardAdminPage } from '@/features/admin/server/guard';
 import { FilterNav } from '@/features/org/components/filter-nav';
-import { enumParam, type SearchParams } from '@/features/org/list';
+import { fetchMine } from '@/features/me/server/fetch';
+import { enumParam, type SearchParams, STATUS_PARAM } from '@/features/org/list';
 import { apiLocale } from '@/i18n/api-locale';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
 import {
+  type adminListNoticesResponse,
+  getAdminListNoticesUrl,
+} from '@/lib/api/generated/endpoints/consent/consent';
+import {
+  type AdminListNoticesParams,
+  AdminListNoticesStatus,
   ListCurrentNoticesAudience,
   ListCurrentNoticesKind,
   NoticeDTOLocale,
@@ -26,12 +33,13 @@ export const generateMetadata = adminTitle('notices');
 const AUDIENCES = Object.values(ListCurrentNoticesAudience);
 const KINDS = Object.values(ListCurrentNoticesKind);
 const LOCALES = Object.values(NoticeDTOLocale);
+const STATUSES = Object.values(AdminListNoticesStatus);
 
 /**
  * Aydınlatma / rıza / kullanım koşulları metinleri (WEB-018). Yürürlükteki sürümler kitle ve dil seçimiyle
- * (`listCurrentNotices`; Go eksikte `all` kitlesine ve yedek dile düşer, kalem bunu söyler). Taslaklar ve geçmiş
- * sürümler Go'da listelenmiyor: yeni taslak kendi sayfasına açılır, eski sürüm kimliğiyle açılır (BE önerisi).
- * Yayın ve emeklilik sürüm sayfasında, açık onaylı ve yeniden doğrulamalı.
+ * (`listCurrentNotices`; Go eksikte `all` kitlesine ve yedek dile düşer, kalem bunu söyler). Bütün sürümler (taslak +
+ * yürürlükte + emekli) ayrı bölümde (`adminListNotices`, yalnız DPO, BE-129; başka rolde 403 → bölüm gizlenir): tür ve
+ * durum süzgeciyle, bütün kitle ve dillerde, sayfalı. Yayın ve emeklilik sürüm sayfasında, açık onaylı ve yeniden doğrulamalı.
  */
 export default async function Page({
   params,
@@ -44,11 +52,25 @@ export default async function Page({
     const kind = enumParam(search, KIND_PARAM, KINDS);
     const locale =
       enumParam(search, LOCALE_PARAM, LOCALES) ?? apiLocale((await getLocale()) as Locale);
-    const [t, notices] = await Promise.all([
+    const status = enumParam(search, STATUS_PARAM, STATUSES);
+    const historyQuery: AdminListNoticesParams = {
+      ...(kind ? { kind } : {}),
+      ...(status ? { status } : {}),
+    };
+    const [t, notices, history] = await Promise.all([
       getTranslations('admin.privacy.notices'),
       readCurrentNotices({ audience, ...(kind ? { kind } : {}) }, locale),
+      fetchMine<adminListNoticesResponse>(
+        getAdminListNoticesUrl({ ...historyQuery, limit: ADMIN_PAGE_SIZE }),
+        { missing: [403] },
+      ),
     ]);
-    const current = { [AUDIENCE_PARAM]: audience, [LOCALE_PARAM]: locale, [KIND_PARAM]: kind };
+    const current = {
+      [AUDIENCE_PARAM]: audience,
+      [LOCALE_PARAM]: locale,
+      [KIND_PARAM]: kind,
+      [STATUS_PARAM]: status,
+    };
     return (
       <main id="main">
         <h1>{t('title')}</h1>
@@ -119,7 +141,28 @@ export default async function Page({
             ))}
           </ul>
         </section>
-        <OpenNoticeVersion />
+        {history ? (
+          <section aria-labelledby="admin-notices-history-title">
+            <h2 id="admin-notices-history-title">{t('historyTitle')}</h2>
+            <p>{t('historyIntro')}</p>
+            <FilterNav
+              label={t('statusFilter')}
+              path={ADMIN_PATHS.notices}
+              name={STATUS_PARAM}
+              current={status}
+              query={current}
+              options={[
+                { label: t('allStatuses') },
+                ...STATUSES.map((value) => ({ value, label: t(`statuses.${value}`) })),
+              ]}
+            />
+            <NoticeHistory
+              key={JSON.stringify(historyQuery)}
+              params={historyQuery}
+              first={history}
+            />
+          </section>
+        ) : null}
       </main>
     );
   });

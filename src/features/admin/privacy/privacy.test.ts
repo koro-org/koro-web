@@ -100,50 +100,44 @@ describe('yasal süre göstergeleri (değerler Go’nun)', () => {
     expect(dsrDeadline(dsr({ days_left: -3, status: 'completed' }))).toEqual({ state: 'closed' });
   });
 
-  it('ihlal: Kurul saati Go’nun alanından; veri sorumlusu son tarihi yalnız gösterim', () => {
+  it('ihlal: iki bildirim saati de Go’nun alanlarından (BE-129); istemci saati yok', () => {
     const base: Pick<
       BreachDTO,
       | 'authority_hours_left'
       | 'authority_notified_at'
-      | 'controller_deadline_at'
+      | 'controller_hours_left'
       | 'controller_notified_at'
-      | 'status'
-    > = {
-      authority_hours_left: 50,
-      controller_deadline_at: '2026-10-26T10:00:00Z',
-      status: 'open',
-    };
-    const before = new Date('2026-10-26T09:00:00Z');
-    const after = new Date('2026-10-26T11:00:00Z');
-    expect(breachClock(base, before)).toEqual({
+    > = { authority_hours_left: 50, controller_hours_left: 2 };
+    expect(breachClock(base)).toEqual({
       authority: { state: 'running', hoursLeft: 50 },
-      controller: { state: 'pending' },
+      controller: { state: 'urgent', hoursLeft: 2 },
     });
-    expect(breachClock({ ...base, authority_hours_left: 6 }, after).authority).toEqual({
+    expect(breachClock({ ...base, controller_hours_left: 7 }).controller).toEqual({
+      state: 'running',
+      hoursLeft: 7,
+    });
+    expect(breachClock({ ...base, authority_hours_left: 6 }).authority).toEqual({
       state: 'urgent',
       hoursLeft: 6,
     });
-    expect(breachClock({ ...base, authority_hours_left: -2 }, after)).toEqual({
+    expect(breachClock({ authority_hours_left: -2, controller_hours_left: -26 })).toEqual({
       authority: { state: 'overdue', hoursLeft: -2 },
-      controller: { state: 'overdue' },
+      controller: { state: 'overdue', hoursLeft: -26 },
     });
     expect(
-      breachClock(
-        {
-          ...base,
-          authority_hours_left: undefined,
-          authority_notified_at: '2026-10-27T10:00:00Z',
-          controller_notified_at: '2026-10-26T08:00:00Z',
-        },
-        after,
-      ),
+      breachClock({
+        authority_notified_at: '2026-10-27T10:00:00Z',
+        controller_notified_at: '2026-10-26T08:00:00Z',
+      }),
     ).toEqual({
       authority: { state: 'notified', at: '2026-10-27T10:00:00Z' },
       controller: { state: 'notified', at: '2026-10-26T08:00:00Z' },
     });
-    expect(
-      breachClock({ ...base, authority_hours_left: undefined, status: 'closed' }, after).authority,
-    ).toEqual({ state: 'closedUnnotified' });
+    // Kapanmış kayıtta Go saat vermez: bildirim yapılmadıysa "bildirilmeden kapandı".
+    expect(breachClock({})).toEqual({
+      authority: { state: 'closedUnnotified' },
+      controller: { state: 'closedUnnotified' },
+    });
   });
 
   it('ihlal durumu yalnız ileri; kapanış formda yok (ayrı adım)', () => {

@@ -25,7 +25,7 @@ export const generateMetadata = adminTitle('payout');
 const F = ADMIN_PATHS.finance;
 
 /**
- * Hakediş ödemesi (WEB-017; `adminGetPayout`): Go'nun tutarı, dondurulan hesap (yalnız maskeli; tam IBAN sunucuda düşer,
+ * Hakediş ödemesi (WEB-017; `adminGetPayout`): Go'nun tutarı, dondurulan hesap (yalnız Go'nun maskeli değeri, BE-129;
  * kullanımdan kalkan dekont adresi hiç okunmaz: `toPayoutAdminView`), dört göz adımlarını atanlar, ödenen kalemler,
  * dekont (ödendiyse; `PayoutDetails` → yalnız tıklanınca denetimli `downloadOrgPayoutReceipt`, fin/pad'e açık; ayrı
  * yönetim ucu yok) ve finans yöneticisinin adımları (`PayoutSteps`).

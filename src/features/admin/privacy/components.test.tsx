@@ -4,11 +4,15 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { getAdminPublishNoticeMockHandler } from '@/lib/api/generated/endpoints/consent/consent.msw';
+import {
+  getAdminListNoticesMockHandler,
+  getAdminPublishNoticeMockHandler,
+} from '@/lib/api/generated/endpoints/consent/consent.msw';
 import {
   getAdminApproveDataRequestMockHandler,
   getAdminCompleteDataRequestMockHandler,
   getAdminDownloadDataExportMockHandler,
+  getAdminListBreachesMockHandler,
   getAdminUpdateBreachMockHandler,
   getAdminUpdateDataRequestMockHandler,
   getAdminUpdateRetentionPolicyMockHandler,
@@ -31,6 +35,7 @@ import { renderWithProviders } from '@/test/render';
 import { TalentSubjectReport } from '../talent/components/talent-report';
 import { BreachList } from './breaches/components/breach-list';
 import { DsrActions, type DsrActionFields } from './dsr/components/dsr-actions';
+import { NoticeHistory } from './notices/components/notice-history';
 import { NoticeTransition } from './notices/components/notice-transition';
 import { RetentionPolicies } from './retention/components/retention-policies';
 
@@ -335,6 +340,7 @@ describe('BreachList', () => {
     authority_deadline_at: '2026-10-28T08:00:00Z',
     controller_deadline_at: '2026-10-26T08:00:00Z',
     authority_hours_left: 50,
+    controller_hours_left: -1,
     data_categories: ['contact'],
     description: 'Toplu e-posta yanlış listeye gitti.',
     status: 'open',
@@ -352,10 +358,10 @@ describe('BreachList', () => {
         return { ...breach, status: 'closed', closed_at: '2026-10-26T10:00:00Z' };
       }),
     );
-    renderWithProviders(<BreachList breaches={[breach]} me={ME} now="2026-10-26T09:00:00Z" />);
+    renderWithProviders(<BreachList params={{}} first={{ items: [breach] }} me={ME} />);
     const item = screen.getByRole('article', { name: /Yanlış alıcıya e-posta/ });
     expect(within(item).getByText(/50 saat kaldı/)).toBeTruthy();
-    expect(within(item).getByText('Bildirilmedi, süre geçti')).toBeTruthy();
+    expect(within(item).getByText('Bildirilmedi, süre 1 saat geçti')).toBeTruthy();
     const u = userEvent.setup();
     expect(within(item).queryByRole('button', { name: 'Kaydı kapat' })).toBeNull();
     await u.click(within(item).getByLabelText('Kaydı kapatmak istiyorum.'));
@@ -364,6 +370,44 @@ describe('BreachList', () => {
     expect(await screen.findByText('İhlal kaydı kapatıldı.')).toBeTruthy();
     expect(requests[0]!.headers.get('If-Match')).toBe('"b1"');
     expect(await requests[0]!.json()).toEqual({ status: 'closed' });
+  });
+
+  it('devam sayfası aynı süzgeç + imleçle; kapanmış kayıtta bildirilmeden kapandı (BE-129)', async () => {
+    const urls: URL[] = [];
+    server.use(
+      getAdminListBreachesMockHandler(({ request }) => {
+        urls.push(new URL(request.url));
+        return {
+          items: [
+            {
+              ...breach,
+              breach_id: '0190a000-0000-7000-8000-0000000000b2',
+              title: 'Eski ihlal',
+              status: 'closed',
+              closed_at: '2026-10-20T08:00:00Z',
+              authority_hours_left: undefined,
+              controller_hours_left: undefined,
+            },
+          ],
+        };
+      }),
+    );
+    renderWithProviders(
+      <BreachList
+        params={{ status: 'closed' }}
+        first={{ items: [breach], next_cursor: 'c2' }}
+        me={ME}
+      />,
+    );
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Daha fazla göster' }));
+    const old = await screen.findByRole('article', { name: /Eski ihlal/ });
+    expect(within(old).getByText("Kurul'a bildirilmeden kapatıldı")).toBeTruthy();
+    expect(within(old).getByText('Veri sorumlusuna bildirilmeden kapatıldı')).toBeTruthy();
+    expect(Object.fromEntries(urls[0]!.searchParams)).toEqual({
+      status: 'closed',
+      limit: '25',
+      cursor: 'c2',
+    });
   });
 });
 
@@ -470,5 +514,64 @@ describe('TalentSubjectReport', () => {
     await u.click(screen.getByRole('button', { name: 'Raporu oku' }));
     expect(await screen.findByRole('alert')).toBeTruthy();
     expect(spy).not.toHaveBeenCalled();
+  });
+});
+
+describe('NoticeHistory (adminListNotices, BE-129)', () => {
+  it('taslak ve emekli sürümler listelenir; devam sayfası aynı süzgeç + imleçle', async () => {
+    const urls: URL[] = [];
+    server.use(
+      getAdminListNoticesMockHandler(({ request }) => {
+        urls.push(new URL(request.url));
+        return {
+          items: [
+            {
+              notice_version_id: '0190a000-0000-7000-8000-0000000000n2',
+              kind: 'privacy_notice',
+              audience: 'student',
+              locale: 'tr-TR',
+              version: '2026.01.01',
+              title: 'Eski aydınlatma metni',
+              body_sha256: 'b'.repeat(64),
+              status: 'retired',
+              created_at: '2026-01-01T08:00:00Z',
+              published_at: '2026-01-02T08:00:00Z',
+              retired_at: '2026-10-01T08:00:00Z',
+            },
+          ],
+        };
+      }),
+    );
+    renderWithProviders(
+      <NoticeHistory
+        params={{ kind: 'privacy_notice' }}
+        first={{
+          items: [
+            {
+              notice_version_id: '0190a000-0000-7000-8000-0000000000n1',
+              kind: 'privacy_notice',
+              audience: 'all',
+              locale: 'tr-TR',
+              version: '2026.10.26',
+              title: 'Yeni aydınlatma taslağı',
+              body_sha256: 'a'.repeat(64),
+              status: 'draft',
+              created_at: '2026-10-26T08:00:00Z',
+            },
+          ],
+          next_cursor: 'c2',
+        }}
+      />,
+    );
+    const draft = screen.getByRole('link', { name: 'Yeni aydınlatma taslağı' });
+    expect(draft.getAttribute('href')).toMatch(/0190a000-0000-7000-8000-0000000000n1$/);
+    expect(screen.getByText(/Taslak/)).toBeTruthy();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Daha fazla göster' }));
+    expect(await screen.findByRole('link', { name: 'Eski aydınlatma metni' })).toBeTruthy();
+    expect(Object.fromEntries(urls[0]!.searchParams)).toEqual({
+      kind: 'privacy_notice',
+      limit: '25',
+      cursor: 'c2',
+    });
   });
 });

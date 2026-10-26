@@ -28,7 +28,7 @@ const STATUSES = Object.values(AdminListRefundsStatus);
 /**
  * İadeler (WEB-017; 03 §5.16 `payments.refund.*`, §6.1 dört göz): iade bekleyen para kuyruğu (`adminListRefundsDue`;
  * satırdan talep açılır) ve iade listesi (`adminListRefunds`; durum süzgeci adreste, sipariş/ödeme süzgeci yalnız
- * kimlik). Hedef IBAN'lar sunucuda maskelenir (`toRefundView`).
+ * kimlik). Hedef IBAN'lar yalnız Go'nun maskeli değeri (`toRefundView`; BE-129).
  */
 export default async function Page({
   params,

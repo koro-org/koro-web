@@ -5,6 +5,7 @@ import { DateTime } from '@/features/admin/components/date-time';
 import { Eye, Field } from '@/features/admin/finance/components/eyes';
 import { confidenceKey } from '@/features/admin/finance/model';
 import { getEnumLabel } from '@/features/admin/finance/server/labels';
+import { TransferReceiptDownload } from '@/features/admin/finance/transfers/components/transfer-receipt';
 import { TransferSteps } from '@/features/admin/finance/transfers/components/transfer-steps';
 import { toTransferDetailView } from '@/features/admin/finance/view';
 import { adminTitle } from '@/features/admin/metadata';
@@ -26,7 +27,7 @@ const F = ADMIN_PATHS.finance;
 
 /**
  * Gelen havale (WEB-017; `adminGetIncomingTransfer`): Go'nun tutarı, banka bilgileri (gönderici ve iade hedefi IBAN'ı
- * sunucuda maskelenir), eşleştirme önerileri ve uyumu (`match_confidence`: yalnız gösterim, seçim/sıralama yok),
+ * yalnız Go'nun maskeli değeri, BE-129), dekont (yalnız tıklanınca), eşleştirme önerileri ve uyumu (`match_confidence`: yalnız gösterim, seçim/sıralama yok),
  * dört göz adımlarını atanlar ve finans yöneticisinin adımları.
  */
 export default async function Page({ params }: AdminRouteParams<{ havale: string }>) {
@@ -87,6 +88,14 @@ export default async function Page({ params }: AdminRouteParams<{ havale: string
             }
           />
           <Field label={t('fields.ignoreReason')} value={tr.ignore_reason} />
+          <Field
+            label={t('fields.receipt')}
+            value={
+              tr.receipt_file_id ? (
+                <TransferReceiptDownload transferId={tr.transfer_id} />
+              ) : undefined
+            }
+          />
         </dl>
         {tr.return ? (
           <section aria-labelledby="transfer-return-title">
