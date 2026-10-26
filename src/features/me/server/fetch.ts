@@ -3,11 +3,12 @@ import 'server-only';
 import { getLocale } from 'next-intl/server';
 
 import { redirect } from '@/i18n/navigation';
+import { etagOf } from '@/lib/api/etag';
 import { okData } from '@/lib/api/http';
 import { ApiError, serverFetch } from '@/lib/api/server';
 import { LOGIN_PATH } from '@/lib/routes';
 
-type OrvalResponse = { status: number; data: unknown };
+type OrvalResponse = { status: number; data: unknown; headers?: Headers };
 type Success<R extends OrvalResponse> = Extract<R, { status: 200 | 201 | 202 | 204 }>['data'];
 
 /**
@@ -19,17 +20,14 @@ type Success<R extends OrvalResponse> = Extract<R, { status: 200 | 201 | 202 | 2
  */
 type Missing = readonly (number | string)[];
 
-export async function fetchMine<R extends OrvalResponse>(path: string): Promise<Success<R>>;
-export async function fetchMine<R extends OrvalResponse>(
+async function readMine<R extends OrvalResponse>(
   path: string,
-  options: { missing: Missing },
-): Promise<Success<R> | null>;
-export async function fetchMine<R extends OrvalResponse>(
-  path: string,
-  { missing = [] }: { missing?: Missing } = {},
-): Promise<Success<R> | null> {
+  missing: Missing,
+): Promise<R | null> {
   try {
-    return okData(await serverFetch<R>(path)) as Success<R>;
+    const response = await serverFetch<R>(path);
+    okData(response);
+    return response;
   } catch (error) {
     if (error instanceof ApiError) {
       if (error.status === 401) redirect({ href: LOGIN_PATH, locale: await getLocale() });
@@ -39,4 +37,39 @@ export async function fetchMine<R extends OrvalResponse>(
     }
     throw error;
   }
+}
+
+export async function fetchMine<R extends OrvalResponse>(path: string): Promise<Success<R>>;
+export async function fetchMine<R extends OrvalResponse>(
+  path: string,
+  options: { missing: Missing },
+): Promise<Success<R> | null>;
+export async function fetchMine<R extends OrvalResponse>(
+  path: string,
+  { missing = [] }: { missing?: Missing } = {},
+): Promise<Success<R> | null> {
+  const response = await readMine<R>(path, missing);
+  return response ? (okData(response) as Success<R>) : null;
+}
+
+/**
+ * Sürümlü kaynağın okuması (WEB-010): gövde + Go'nun `ETag`'i (güncelleme `If-Match`'i; `useEtagVersion`). Kurallar
+ * `fetchMine` ile aynı. ETag opaktır; yalnız forma taşınır.
+ */
+export type Versioned<T> = { data: T; etag?: string };
+
+export async function fetchMineVersioned<R extends OrvalResponse>(
+  path: string,
+): Promise<Versioned<Success<R>>>;
+export async function fetchMineVersioned<R extends OrvalResponse>(
+  path: string,
+  options: { missing: Missing },
+): Promise<Versioned<Success<R>> | null>;
+export async function fetchMineVersioned<R extends OrvalResponse>(
+  path: string,
+  { missing = [] }: { missing?: Missing } = {},
+): Promise<Versioned<Success<R>> | null> {
+  const response = await readMine<R>(path, missing);
+  if (!response) return null;
+  return { data: okData(response) as Success<R>, etag: etagOf(response) };
 }

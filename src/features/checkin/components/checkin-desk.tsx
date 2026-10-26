@@ -1,0 +1,118 @@
+'use client';
+
+import { useFormatter, useTranslations } from 'next-intl';
+import { useRef, useState } from 'react';
+import { z } from 'zod';
+
+import { ApiForm } from '@/components/forms/api-form';
+import { SubmitButton, TextField } from '@/components/forms/fields';
+import { useStepUpGuard } from '@/components/forms/step-up';
+import { useRouter } from '@/i18n/navigation';
+import { createCheckin } from '@/lib/api/generated/endpoints/events/events';
+import type { CheckinResultDTO, CreateCheckinInputBody } from '@/lib/api/generated/model';
+import { CreateCheckinBody } from '@/lib/api/generated/zod/events/events.zod';
+import { okData } from '@/lib/api/http';
+import { filled } from '@/lib/forms/schema';
+import { useApiForm } from '@/lib/forms/use-api-form';
+import { IDEMPOTENCY_HEADER, newIdempotencyKey } from '@/lib/idempotency';
+
+/**
+ * Kapıda elle kod girişi (`createCheckin`, `method: manual_code`; WEB-010). Kamera ile QR okuma bu sürümde yok
+ * (bağımlılık + kamera izni; ticket'ta öneri). Her okutma bir "tarama"dır: `client_scan_id` + zorunlu
+ * `Idempotency-Key` + cihaz saati. Aynı kodun yeniden denemesi (ağ hatası) **aynı taramayı** gönderir: Go ilk cevabı
+ * yineler, çift giriş olmaz; cevap gelince sonraki kod yeni taramadır. İş sonuçları 200'dür (`result`): giriş
+ * yapıldı, daha önce okutuldu (ilk okutma zamanı + okutan), onaylı değil, bilet geçersiz, başka etkinliğin bileti,
+ * bulunamadı; son ikisinde katılımcı bilgisi gelmez. Katılımcı yalnız ad + soyadı baş harfiyle gösterilir.
+ */
+const schema = z.object({ manual_code: filled(CreateCheckinBody.shape.manual_code.unwrap()) });
+
+type Pending = { code: string; body: CreateCheckinInputBody; key: string };
+
+export function CheckinDesk({ eventId }: { eventId: string }) {
+  const t = useTranslations('checkin.desk');
+  const router = useRouter();
+  const guard = useStepUpGuard();
+  const pending = useRef<Pending | null>(null);
+  const [result, setResult] = useState<CheckinResultDTO>();
+  const form = useApiForm(schema, { manual_code: '' });
+
+  const scan = (code: string): Pending => {
+    if (pending.current?.code !== code) {
+      pending.current = {
+        code,
+        body: {
+          method: 'manual_code',
+          manual_code: code,
+          client_scan_id: crypto.randomUUID(),
+          scanned_at: new Date().toISOString(),
+        },
+        key: newIdempotencyKey(),
+      };
+    }
+    return pending.current;
+  };
+
+  return (
+    <section aria-labelledby="checkin-desk-title">
+      <h2 id="checkin-desk-title">{t('title')}</h2>
+      <p>{t('intro')}</p>
+      <ApiForm
+        id="checkin-desk"
+        form={form}
+        labels={{ manual_code: t('code') }}
+        submit={({ manual_code }) =>
+          guard(async () => {
+            const { body, key } = scan(manual_code.trim());
+            return okData(
+              await createCheckin(eventId, body, { headers: { [IDEMPOTENCY_HEADER]: key } }),
+            );
+          })
+        }
+        onSuccess={(answer) => {
+          pending.current = null;
+          setResult(answer);
+          form.reset({ manual_code: '' });
+          form.setFocus('manual_code');
+          router.refresh();
+        }}
+      >
+        <TextField
+          name="manual_code"
+          autoComplete="off"
+          spellCheck={false}
+          autoCapitalize="none"
+          hint={t('codeHint')}
+          required
+        />
+        <SubmitButton>{t('submit')}</SubmitButton>
+      </ApiForm>
+      <CheckinResult result={result} />
+    </section>
+  );
+}
+
+function CheckinResult({ result }: { result?: CheckinResultDTO }) {
+  const t = useTranslations('checkin.results');
+  const format = useFormatter();
+  const time = (iso: string) => format.dateTime(new Date(iso), { timeStyle: 'short' });
+  return (
+    <div role="status">
+      {result ? (
+        <>
+          <p>
+            <strong>{t(result.result)}</strong>
+            {result.attendee ? ` · ${result.attendee.attendee_display}` : null}
+          </p>
+          {result.result === 'already_checked_in' && result.previous ? (
+            <p>
+              {t('previous', {
+                time: time(result.previous.checked_in_at),
+                staff: result.previous.staff_display,
+              })}
+            </p>
+          ) : null}
+        </>
+      ) : null}
+    </div>
+  );
+}

@@ -21,7 +21,8 @@ import { FormMessageError } from '@/lib/forms/problem-fields';
  * 2. tarayıcı dosyayı **doğrudan** nesne depolamaya `PUT` eder (yalnız Go'nun verdiği `upload_headers`; cookie
  *    ve Referer gitmez; CSP `connect-src` → `KORO_STORAGE_ORIGIN`);
  * 3. `completeUpload` (SHA-256) → Go boyutu, özeti ve içerik baytlarını doğrular, virüs taramasını kuyruğa alır;
- * 4. dosya kimliği kayda bağlanır (`createMyCv`, `submitEduDocument`). Bağlama başarısızsa bağlanmamış dosya
+ * 4. dosya kimliği kayda bağlanır (`createMyCv`, `submitEduDocument`, org logosu `updateOrg`, etkinlik kapağı; org
+ *    amaçlarında `orgId` zorunlu: `OrgUploadPurpose`, WEB-010). Bağlama başarısızsa bağlanmamış dosya
  *    silinir (`deleteMyFile`, en iyi çaba).
  *
  * İstemci ön denetimi (tür, boyut) yalnız erken geri bildirimdir ve gereksiz istek gitmesin diyedir; asıl denetim
@@ -38,6 +39,11 @@ export { UPLOAD_RULES };
 /** Org'a bağlı olmayan amaçlar (`org_id: none`): `uploadFile` org kimliği göndermez. */
 export type SelfUploadPurpose = {
   [K in UploadPurpose]: (typeof UPLOAD_RULES)[K]['org_id'] extends 'none' ? K : never;
+}[UploadPurpose];
+
+/** Org'un dosyası (`org_id: required`; org logosu, etkinlik kapağı …): `uploadFile` `orgId` ister (WEB-010). */
+export type OrgUploadPurpose = {
+  [K in UploadPurpose]: (typeof UPLOAD_RULES)[K]['org_id'] extends 'required' ? K : never;
 }[UploadPurpose];
 
 export const UPLOAD_ERROR_KEYS = {
@@ -72,6 +78,17 @@ export function fileSchema(purpose: UploadPurpose) {
   });
 }
 
+/** İsteğe bağlı dosya alanı (ör. etkinlik kapağı; WEB-010): dosya seçilmediyse `undefined`, seçildiyse `fileSchema`. */
+export function optionalFileSchema(purpose: UploadPurpose) {
+  return z.preprocess(
+    (value) =>
+      value && typeof value === 'object' && 'length' in value && (value as FileList).length > 0
+        ? value
+        : undefined,
+    fileSchema(purpose).optional(),
+  );
+}
+
 /** Megabayt cinsinden amaç sınırı (ipucu metni için). */
 export function maxMegabytes(purpose: UploadPurpose): number {
   return Math.floor(Math.min(UPLOAD_RULES[purpose].max_bytes, CONTRACT_MAX_BYTES) / MB);
@@ -83,12 +100,31 @@ async function sha256Hex(bytes: BufferSource): Promise<string> {
 }
 
 type UploadOptions = { fetchImpl?: typeof fetch };
+type OrgUploadOptions = UploadOptions & { orgId: string };
 
 /** 1–3. adımlar: dosyayı yükler ve doğrulatır; dosya kimliğini döner. Hata: `ApiError` ya da `FormMessageError`. */
 export async function uploadFile(
   file: File,
   purpose: SelfUploadPurpose,
-  { fetchImpl = fetch }: UploadOptions = {},
+  options?: UploadOptions,
+): Promise<string>;
+export async function uploadFile(
+  file: File,
+  purpose: OrgUploadPurpose,
+  options: OrgUploadOptions,
+): Promise<string>;
+export async function uploadFile(
+  file: File,
+  purpose: SelfUploadPurpose | OrgUploadPurpose,
+  options?: UploadOptions & { orgId?: string },
+): Promise<string> {
+  return uploadAny(file, purpose, options);
+}
+
+async function uploadAny(
+  file: File,
+  purpose: UploadPurpose,
+  { fetchImpl = fetch, orgId }: UploadOptions & { orgId?: string } = {},
 ): Promise<string> {
   // Dosya bir kez okunur (en çok 10 MB): özet ve gönderilen baytlar aynıdır.
   const bytes = new Uint8Array(await file.arrayBuffer());
@@ -99,6 +135,7 @@ export async function uploadFile(
       filename: file.name || purpose,
       content_type: file.type as ContentType,
       size_bytes: file.size,
+      ...(orgId ? { org_id: orgId } : {}),
     }),
   );
   let response: Response;
@@ -125,8 +162,20 @@ export async function uploadAndAttach<T>(
   purpose: SelfUploadPurpose,
   attach: (fileId: string) => Promise<T>,
   options?: UploadOptions,
+): Promise<T>;
+export async function uploadAndAttach<T>(
+  file: File,
+  purpose: OrgUploadPurpose,
+  attach: (fileId: string) => Promise<T>,
+  options: OrgUploadOptions,
+): Promise<T>;
+export async function uploadAndAttach<T>(
+  file: File,
+  purpose: SelfUploadPurpose | OrgUploadPurpose,
+  attach: (fileId: string) => Promise<T>,
+  options?: UploadOptions & { orgId?: string },
 ): Promise<T> {
-  const fileId = await uploadFile(file, purpose, options);
+  const fileId = await uploadAny(file, purpose, options);
   try {
     return await attach(fileId);
   } catch (error) {

@@ -4,10 +4,12 @@ import { EventTime } from '@/features/events/components/event-time';
 import { eventPath } from '@/features/public/paths';
 import { Link } from '@/i18n/navigation';
 import type { StaffEventDTO } from '@/lib/api/generated/model';
+import { orgPanelPaths } from '@/lib/routes';
 
 /**
  * Kapısında görevli olduğum etkinlikler (`listMyStaffEvents`): kapı yetkisi (okutma / yönetim) ve check-in açık mı.
- * Kapı ekranı (QR okutma) bu ticket'ın kapsamı dışında; yetki her taramada Go'da.
+ * Kapı ekranı (elle kod girişi) kulüp panelinde (WEB-010; görevli de açar, Go `E` hücreleri); üniversite paneli
+ * gelince onun kapısı da bağlanır. Yetki her taramada Go'da.
  */
 export async function StaffEventList({ items }: { items: StaffEventDTO[] }) {
   const t = await getTranslations('myEvents.staff');
@@ -30,6 +32,13 @@ export async function StaffEventList({ items }: { items: StaffEventDTO[] }) {
               <dt>{t('checkin')}</dt>
               <dd>{t(e.checkin_enabled ? 'checkinOn' : 'checkinOff')}</dd>
             </dl>
+            {e.org.kind === 'club' && e.checkin_enabled ? (
+              <p>
+                <Link href={orgPanelPaths('club', e.org.org_id).event(e.event_id).door}>
+                  {t('doorLink')}
+                </Link>
+              </p>
+            ) : null}
           </article>
         </li>
       ))}

@@ -24,6 +24,11 @@
       "type": "This file type is not accepted.",
       "size": "The file is empty or larger than allowed.",
       "transfer": "The file could not be uploaded. Check your connection and try again."
+    },
+    "stale": {
+      "body": "Someone else updated this record while you were editing. Your changes were not saved; note them if needed, then load the current version.",
+      "reload": "Load the current version",
+      "reloading": "Loading…"
     }
   },
   "auth": {
@@ -846,14 +851,26 @@
     },
     "directory": {
       "claim_state": "Only a claim under review can be withdrawn.",
-      "unknown_skill": "One of the selected skills is no longer in the catalog. Reload the page and try again."
+      "unknown_skill": "One of the selected skills is no longer in the catalog. Reload the page and try again.",
+      "empty_patch": "There is nothing to change.",
+      "invalid_state": "The club does not allow this change in its current state.",
+      "sensitivity_required": "This category needs the club to be marked sensitive first; you can request it below."
     },
     "events": {
       "already_registered": "You are already registered for this event.",
       "capacity_full": "The event is full.",
       "form_version_stale": "The registration form has changed. Reload the page and fill in the form again.",
       "invalid_state": "The registration or the event does not allow this now.",
-      "registration_closed": "Registration or cancellation for this event has closed."
+      "registration_closed": "Registration or cancellation for this event has closed.",
+      "empty_patch": "There is nothing to change.",
+      "export_not_ready": "The file is not ready or has expired.",
+      "form_blocked_field": "The form asks for data that may not be collected; remove the flagged field.",
+      "form_incompatible": "The draft changes the form in a way existing registrations cannot follow (e.g. the type of a published key, or a new required field after registrations started).",
+      "form_required": "Publish a version of the registration form before publishing an event with registration.",
+      "form_unchanged": "The draft equals the published version; there is nothing to publish.",
+      "lint_override_required": "Give a reason for fields that ask for special-category or identifier data.",
+      "slug_taken": "This address is used by another event of the club.",
+      "staff_exists": "This person is already a staff member of the event."
     },
     "files": {
       "already_attached": "This file is used by another record. Upload the file again.",
@@ -923,7 +940,19 @@
       "invalid_state": "The organisation does not allow this now.",
       "last_admin": "You cannot leave as the last admin; appoint another admin first.",
       "member_state": "Your membership does not allow this now.",
-      "org_suspended": "This organisation is suspended."
+      "org_suspended": "This organisation is suspended.",
+      "club_admin_requires_adult_student": "A club admin must be a verified adult student.",
+      "company_field": "This field applies to companies only.",
+      "empty_patch": "There is nothing to change.",
+      "invitation_exists": "An open invitation to this address already exists.",
+      "invitation_expired": "The invitation has expired.",
+      "no_owner": "The company has no active owner.",
+      "open_commerce": "The organization cannot be closed while it has open orders or payouts.",
+      "org_not_verified": "The organization is not verified yet.",
+      "role_not_allowed": "This role is not available in this organization.",
+      "role_unchanged": "The member already has this role.",
+      "slug_taken": "This address is used by another organization.",
+      "transfer_target_invalid": "The new owner must be an active admin of the company."
     },
     "students": {
       "cv_limit": "You can upload at most 3 CVs. Delete one to upload a new one.",
@@ -1071,7 +1100,8 @@
       },
       "checkin": "Check-in",
       "checkinOn": "On",
-      "checkinOff": "Off"
+      "checkinOff": "Off",
+      "doorLink": "Open the door screen"
     }
   },
   "registration": {
@@ -1258,6 +1288,607 @@
       "acceptedDone": "You accepted the request.",
       "declinedDone": "You declined the request.",
       "noticeMissing": "The consent text could not be loaded. You can accept without sharing your e-mail, or reload the page and try again."
+    }
+  },
+  "org": {
+    "area": {
+      "label": "Organization area",
+      "dashboard": "Back to my dashboard"
+    },
+    "kinds": {
+      "club": "Club",
+      "company": "Company",
+      "university": "University"
+    },
+    "nav": {
+      "label": "Panel navigation",
+      "overview": "Overview",
+      "profile": "Profile",
+      "members": "Members",
+      "invitations": "Invitations",
+      "events": "Events"
+    },
+    "picker": {
+      "titles": {
+        "club": "Clubs you manage",
+        "company": "Companies you manage",
+        "university": "Universities you represent"
+      },
+      "empty": {
+        "club": "You do not manage a club. You can claim your club from its page.",
+        "company": "You do not manage a company.",
+        "university": "You do not represent a university."
+      },
+      "findClub": "Discover clubs",
+      "more": "See all your memberships"
+    },
+    "roles": {
+      "member": "Member",
+      "club_admin": "Club admin",
+      "university_rep": "University representative",
+      "career_staff": "Career centre",
+      "company_owner": "Company owner",
+      "company_admin": "Company admin",
+      "recruiter": "Recruiter",
+      "staff": "Platform team",
+      "ngo_admin": "NGO admin",
+      "ngo_member": "NGO member"
+    },
+    "shell": {
+      "yourRole": "Your role in this organization:",
+      "statuses": {
+        "pending_review": "This organization is awaiting review.",
+        "active": "Active.",
+        "suspended": "This organization is suspended; it cannot be changed.",
+        "closed": "This organization is closed."
+      },
+      "notManager": "You do not hold an admin role in this organization; management pages are open to its admins."
+    },
+    "titles": {
+      "clubPicker": "Club panel",
+      "overview": "Overview",
+      "profile": "Profile",
+      "members": "Members",
+      "memberCard": "Member card",
+      "invitations": "Invitations",
+      "events": "Events",
+      "newEvent": "New event",
+      "event": "Event",
+      "form": "Registration form",
+      "registrations": "Registrations",
+      "registration": "Registration",
+      "staff": "Staff",
+      "door": "Door",
+      "exports": "Exports"
+    },
+    "forbidden": {
+      "title": "You cannot access this page",
+      "body": "This page is open to the organization's authorised people. If your role changed, refresh the page or contact an admin of the organization.",
+      "verify": "Go to student verification",
+      "stepUp": "Verify your session"
+    },
+    "profile": {
+      "title": "Organization details",
+      "name": "Name",
+      "description": "Description",
+      "descriptionHint": "Shown on the public page. Leave it empty to remove it.",
+      "city": "City",
+      "website": "Website",
+      "websiteHint": "An https:// address only. Leave it empty to remove it.",
+      "save": "Save",
+      "logoTitle": "Logo",
+      "logo": "Logo file",
+      "logoHint": "JPEG, PNG or WebP; at most {mb} MB.",
+      "logoAlt": "Organization logo",
+      "noLogo": "No logo is shown.",
+      "logoScanNote": "A new logo appears after the virus scan.",
+      "uploadLogo": "Upload logo",
+      "removeLogo": "Remove logo",
+      "removeLogoConfirm": "Remove the logo?"
+    },
+    "danger": {
+      "title": "Hard-to-undo actions",
+      "clubHandover": "To hand over the club, make a member a club admin; then you can lower your own role to member.",
+      "clubHandoverLink": "Go to members",
+      "closeByPlatform": "Closing the organization is done by the platform team; contact support if needed.",
+      "closeTitle": "Close the organization",
+      "closeIntro": "Closing ends every membership and takes the page offline. It cannot be closed while it has open orders or payouts.",
+      "closeReason": "Reason for closing",
+      "closeSubmit": "Close the organization",
+      "transferTitle": "Transfer ownership",
+      "transferIntro": "The new owner must be an active admin of the company. You stay an admin; both accounts are signed out.",
+      "noCandidates": "There is no active company admin to transfer ownership to.",
+      "newOwner": "New owner",
+      "chooseOwner": "Choose",
+      "newOwnerHint": "Only active company admins are listed.",
+      "transferSubmit": "Transfer ownership"
+    }
+  },
+  "club": {
+    "overview": {
+      "title": "{name} club panel",
+      "members": "Members",
+      "membershipPrivate": "Hidden (sensitive club)",
+      "fewMembers": "Fewer than 10 (not shown)",
+      "pendingRequests": "Pending join requests",
+      "newEvent": "Create an event",
+      "editProfile": "Edit the club profile",
+      "publicPage": "The club's public page"
+    },
+    "profile": {
+      "title": "Club profile",
+      "sensitiveNote": "This club is marked sensitive: its membership is never shown and only club admins see the member list."
+    },
+    "catalog": {
+      "title": "Catalogue details",
+      "category": "Category",
+      "categoryHint": "Religious, political and identity categories need the club to be marked sensitive first.",
+      "joinPolicy": "Join policy",
+      "joinPolicyDescriptions": {
+        "open": "Students become members right away when they ask to join.",
+        "approval": "Join requests wait for a club admin's approval."
+      },
+      "foundedYear": "Year founded",
+      "foundedYearHint": "Leave it empty to remove it (at most {max}).",
+      "links": "Social links",
+      "linksHint": "At most {max} links. The network name is lower case (e.g. instagram), the address starts with https://. Saving replaces the whole list.",
+      "linkGroup": "Link {n}",
+      "network": "Link {n}: network",
+      "url": "Link {n}: address",
+      "removeLink": "Remove link {n}",
+      "addLink": "Add a link",
+      "save": "Save"
+    },
+    "sensitivity": {
+      "title": "Sensitive club request",
+      "intro": "Clubs about special-category topics such as religion, political opinion or health are marked sensitive: their membership is hidden. A platform admin sets the mark.",
+      "reason": "Topic",
+      "reasons": {
+        "religion": "Religion or belief",
+        "political_opinion": "Political opinion",
+        "philosophical_belief": "Philosophical belief",
+        "lgbtiq": "LGBTIQ+",
+        "ethnic_origin": "Ethnic origin",
+        "health": "Health",
+        "union": "Trade union",
+        "other": "Other"
+      },
+      "note": "Note",
+      "noteHint": "Shown to the platform admins. Do not write anyone else's data.",
+      "submit": "Send the request",
+      "sent": "Your request was sent to the platform team."
+    }
+  },
+  "members": {
+    "title": "Members",
+    "statusFilter": "By status",
+    "allStatuses": "All",
+    "filters": {
+      "pending": "Join requests",
+      "active": "Members"
+    },
+    "roleFilter": "By role",
+    "allRoles": "All roles",
+    "empty": "Nobody matches this filter.",
+    "role": "Role",
+    "status": "Status",
+    "statuses": {
+      "pending": "Awaiting approval",
+      "active": "Member",
+      "ended": "Ended"
+    },
+    "requestedAt": "Requested on",
+    "joinedAt": "Joined on",
+    "approve": "Approve",
+    "reject": "Reject",
+    "rejectConfirm": "Reject {name}'s join request? No reason is shown to the student.",
+    "cardLink": "{name}: member card",
+    "makeRole": "Make {role}",
+    "roleConfirm": "Change {name}'s role to {role}?",
+    "remove": "Remove from the club",
+    "removeConfirm": "Remove {name} from the club?",
+    "card": {
+      "university": "University",
+      "department": "Department",
+      "classYear": "Year",
+      "role": "Role",
+      "joinedAt": "Joined on",
+      "registrations": "Registrations for the club's events"
+    },
+    "invitations": {
+      "title": "Invitations",
+      "newTitle": "New invitation",
+      "newIntro": "An invitation is valid for 7 days and only the account with this e-mail address can accept it.",
+      "email": "E-mail address",
+      "role": "Role",
+      "submit": "Send the invitation",
+      "sent": "The invitation was sent.",
+      "listTitle": "Open invitations",
+      "empty": "No open invitations.",
+      "expires": "expires: {date}",
+      "revoke": "Revoke the invitation",
+      "revokeConfirm": "Revoke the invitation sent to {email}?"
+    }
+  },
+  "eventsManage": {
+    "newTitle": "New event",
+    "newIntro": "The event starts as a draft; publish it once its registration form is ready and published.",
+    "detailsTitle": "Event details",
+    "editTitle": "Edit the details",
+    "statuses": {
+      "draft": "Draft",
+      "published": "Published",
+      "cancelled": "Cancelled",
+      "completed": "Completed"
+    },
+    "list": {
+      "title": "Events",
+      "new": "New event",
+      "statusFilter": "By status",
+      "allStatuses": "All",
+      "empty": "No events."
+    },
+    "nav": {
+      "label": "Event management",
+      "details": "Details",
+      "form": "Registration form",
+      "registrations": "Registrations",
+      "staff": "Staff",
+      "door": "Door",
+      "exports": "Exports",
+      "publicPage": "The event's page"
+    },
+    "status": {
+      "title": "Status",
+      "draftNote": "The event is a draft; only admins see it.",
+      "publish": "Publish",
+      "publishConfirm": "Publish the event? Depending on its visibility, students can see it and register.",
+      "delete": "Delete the draft",
+      "deleteConfirm": "Permanently delete the draft \"{title}\"?",
+      "cancel": "Cancel the event",
+      "cancelReason": "Reason for cancelling",
+      "cancelHint": "Shown to the attendees. Registrations and tickets are cancelled and attendees are notified."
+    },
+    "form": {
+      "basics": "Basics",
+      "title": "Title",
+      "slug": "Address part",
+      "slugHint": "Shown in the event's address (lower case, digits, hyphens). Leave it empty to derive it from the title.",
+      "summary": "Short summary",
+      "description": "Description",
+      "descriptionHint": "Blocks separated by an empty line become paragraphs.",
+      "descriptionRichHint": "This description has formatting such as headings, lists or links. If you change it, it is saved as plain text and the formatting is lost; if you do not, it stays as it is.",
+      "category": "Category",
+      "sensitiveCategory": "Sensitive topic (religion, politics etc.)",
+      "sensitiveCategoryHint": "Attending events on sensitive topics never produces a talent signal.",
+      "timeAndPlace": "Time and place",
+      "startsAt": "Starts",
+      "endsAt": "Ends",
+      "timeHint": "Time in {timeZone}.",
+      "format": "Format",
+      "locationName": "Venue",
+      "address": "Address",
+      "city": "City",
+      "onlineUrl": "Online link",
+      "onlineUrlHint": "Starts with https://; shared with confirmed attendees only. Needed to publish an online or hybrid event.",
+      "registrationGroup": "Registration",
+      "requiresRegistration": "Registration required",
+      "registrationMode": "Registration approval",
+      "registrationModes": {
+        "auto": "Automatic",
+        "manual": "By an admin"
+      },
+      "registrationModeDescriptions": {
+        "auto": "If there is a seat, the registration is confirmed at once with a ticket.",
+        "manual": "Registrations wait for approval; you decide on the registrations page."
+      },
+      "capacity": "Capacity",
+      "capacityHint": "Leave it empty for no limit.",
+      "waitlist": "Open a waiting list when full",
+      "registrationOpensAt": "Registration opens",
+      "registrationClosesAt": "Registration closes",
+      "cancelDeadlineAt": "Last moment to cancel a registration",
+      "checkin": "Check-in at the door",
+      "checkinHint": "When on, tickets or manual codes are checked at the door.",
+      "visibilityGroup": "Visibility",
+      "visibility": "Who can see it",
+      "visibilities": {
+        "public": "Everyone",
+        "university": "Students of my university",
+        "members": "Club members"
+      },
+      "visibilityDescriptions": {
+        "public": "Shown on public pages and in search.",
+        "university": "Only verified students of the club's university see it.",
+        "members": "Only the club's members see it."
+      },
+      "coverGroup": "Cover image",
+      "cover": "Cover file",
+      "coverHint": "JPEG, PNG or WebP; at most {mb} MB. Shown after the virus scan.",
+      "coverAlt": "Event cover",
+      "removeCover": "Remove the cover",
+      "create": "Create the draft",
+      "save": "Save",
+      "readOnly": "A cancelled or completed event cannot be changed.",
+      "publishedNote": "The event is published: attendees are notified of time or venue changes."
+    },
+    "registrations": {
+      "title": "Registrations",
+      "auditNote": "The registration list is personal data; every view is recorded. Special-category answers are not in the list.",
+      "statusFilter": "By status",
+      "allStatuses": "All",
+      "caption": "Registrations (newest first)",
+      "name": "Name",
+      "university": "University",
+      "status": "Status",
+      "createdAt": "Registered",
+      "empty": "No registrations."
+    },
+    "registration": {
+      "registrant": "Attendee",
+      "university": "University",
+      "department": "Department",
+      "classYear": "Year",
+      "status": "Status",
+      "source": "Source",
+      "sources": {
+        "web": "Web",
+        "mobile": "Mobile",
+        "admin": "Admin"
+      },
+      "times": {
+        "createdAt": "Registered",
+        "confirmedAt": "Confirmed",
+        "waitlistedAt": "Waiting list",
+        "checkedInAt": "Checked in",
+        "cancelledAt": "Cancelled"
+      },
+      "decisionNote": "Decision note (never shown to the student)",
+      "answers": "Answers",
+      "sensitive": "Special-category answers",
+      "sensitiveNote": "These answers are stored encrypted, shown to the organiser's admins only, and every view is recorded. Do not copy or share them.",
+      "consents": "Consents",
+      "actions": "Actions",
+      "decision": "Decision",
+      "decisions": {
+        "confirmed": "Confirm",
+        "rejected": "Reject",
+        "waitlisted": "Put on the waiting list"
+      },
+      "decisionNoteHint": "Only the organiser sees it; never shown to the student.",
+      "decide": "Save the decision",
+      "cancel": "Cancel the registration",
+      "cancelReason": "Reason for cancelling",
+      "cancelHint": "3–300 characters. A confirmed seat goes to the waiting list.",
+      "reissue": "Reissue the ticket",
+      "reissueConfirm": "Reissue the ticket? The old QR stops working and the new ticket is e-mailed to the attendee.",
+      "reissued": "The ticket was reissued (version {version}) and e-mailed to the attendee.",
+      "noActions": "There is nothing to do for this registration."
+    },
+    "staff": {
+      "title": "Staff",
+      "listTitle": "Event staff",
+      "empty": "No staff.",
+      "roles": {
+        "scanner": "Ticket scanning",
+        "manager": "Door management"
+      },
+      "roleDescriptions": {
+        "scanner": "Scans tickets and manual codes at the door.",
+        "manager": "Scans, voids check-ins and finalises the attendance."
+      },
+      "makeRole": "Give {role} access",
+      "remove": "Remove from staff",
+      "removeConfirm": "Remove {name} from the staff?",
+      "addTitle": "Add a staff member",
+      "addIntro": "The address must belong to an active Koro account. Staff is not a club membership; it covers this event only.",
+      "email": "E-mail address",
+      "role": "Task",
+      "add": "Add",
+      "added": "The staff member was added."
+    },
+    "exports": {
+      "title": "Exports",
+      "kvkkNote": "An export file holds personal data: choose only the columns you need, do not share the file and delete it when you are done. E-mail addresses and special-category answers are never exported.",
+      "newTitle": "New export",
+      "intro": "The file is built in the background and kept for 7 days; only the requester can download it.",
+      "fields": "Columns",
+      "fieldsHint": "Choose at least one column.",
+      "baseFields": {
+        "registration_id": "Registration ID",
+        "status": "Status",
+        "source": "Source",
+        "created_at": "Registered at",
+        "confirmed_at": "Confirmed at",
+        "waitlisted_at": "Waiting list at",
+        "checked_in_at": "Checked in at",
+        "cancelled_at": "Cancelled at",
+        "first_name": "First name",
+        "last_name": "Last name",
+        "university": "University",
+        "department": "Department",
+        "class_year": "Year"
+      },
+      "answerField": "Answer: {label}",
+      "format": "File type",
+      "formats": {
+        "xlsx": "Excel (xlsx)",
+        "csv": "CSV"
+      },
+      "reason": "Reason",
+      "reasonHint": "Why the data is needed (10–500 characters). It is recorded.",
+      "submit": "Start the export",
+      "queued": "The export is queued; a download button appears in the list when it is ready.",
+      "listTitle": "History",
+      "empty": "No exports.",
+      "requestedAt": "Requested at",
+      "requestedBy": "Requested by",
+      "byYou": "You",
+      "byOther": "Another admin",
+      "status": "Status",
+      "statuses": {
+        "queued": "Being prepared",
+        "ready": "Ready",
+        "failed": "Failed",
+        "purged": "Deleted"
+      },
+      "columns": "Columns",
+      "rows": "Rows",
+      "downloads": "Downloads",
+      "expiresAt": "Deleted at",
+      "download": "Download"
+    }
+  },
+  "formBuilder": {
+    "title": "Registration form",
+    "locked": "The form of a cancelled or completed event cannot be changed.",
+    "draftTitle": "Draft",
+    "currentVersion": "Published version: {version}",
+    "noVersion": "No version is published yet.",
+    "versionNote": "A published version never changes; changes to the draft become a new version when you publish. The key and type of a published field never change.",
+    "description": "Form description",
+    "descriptionTr": "Form description (Turkish)",
+    "descriptionEn": "Form description (English)",
+    "htmlHint": "Simple HTML is accepted; the server removes formatting it does not allow.",
+    "noFields": "The form has no questions: registering only needs a confirmation.",
+    "fieldN": "Field {n}",
+    "fieldLegend": "Field {n}: {key} ({type})",
+    "part": "Field {n} · {part}",
+    "optionPart": "Field {n}, option {m} · {part}",
+    "parts": {
+      "key": "Key",
+      "labelTr": "Label (Turkish)",
+      "labelEn": "Label (English)",
+      "helpTr": "Help text (Turkish)",
+      "helpEn": "Help text (English)",
+      "purposeTr": "Why we ask (Turkish)",
+      "purposeEn": "Why we ask (English)",
+      "required": "Required",
+      "consentPurpose": "Consent purpose",
+      "optionValue": "Value",
+      "optionDeleted": "No longer selectable",
+      "min_length": "Minimum characters",
+      "max_length": "Maximum characters",
+      "pattern": "Pattern",
+      "integer": "Whole numbers only",
+      "min": "Minimum value",
+      "max": "Maximum value",
+      "min_select": "Minimum choices",
+      "max_select": "Maximum choices",
+      "min_date": "Earliest date",
+      "max_date": "Latest date",
+      "allowed_hosts": "Allowed host names"
+    },
+    "keyHint": "Starts with a lower-case letter; lower-case letters, digits and underscores (2–41 characters). Fixed once published.",
+    "keyLocked": "published, fixed",
+    "purposeHint": "KVKK: shown on the registration form to say why this is asked.",
+    "consentNote": "A consent field is always optional and never pre-ticked; its text comes from the platform's published consent text.",
+    "consentPurposes": {
+      "event_sponsor_share": "Sharing with the sponsor"
+    },
+    "options": "Options of field {n}",
+    "optionN": "Option {n}",
+    "noOptions": "No options.",
+    "addOption": "Add an option",
+    "removeOption": "Remove option {n}",
+    "optionDeletedHint": "A published option is not deleted; earlier answers keep its label, new registrations cannot choose it.",
+    "validation": "Rules of field {n}",
+    "hostsHint": "One host name per line (subdomains included).",
+    "patternHint": "Optional regular expression (RE2).",
+    "unknownType": "This field type ({type}) cannot be edited on the web yet; it is kept as it is.",
+    "moveUp": "Move field {n} up",
+    "moveDown": "Move field {n} down",
+    "removeField": "Remove field {n}",
+    "addType": "New field type",
+    "addField": "Add a field",
+    "maxFields": "A form has at most {max} fields.",
+    "save": "Save the draft",
+    "types": {
+      "short_text": "Short text",
+      "long_text": "Long text",
+      "single_select": "Single choice",
+      "multi_select": "Multiple choice",
+      "checkbox": "Checkbox",
+      "number": "Number",
+      "url": "Link",
+      "phone": "Phone",
+      "date": "Date",
+      "consent": "Consent"
+    },
+    "errors": {
+      "duplicateKey": "This key is used by another field."
+    },
+    "lint": {
+      "title": "KVKK check",
+      "clean": "No field of the saved draft is flagged.",
+      "blocked": "Cannot be published",
+      "blockedNote": "These fields ask for data that may not be collected; the form cannot be published until they are removed.",
+      "warnSpecial": "Special-category data",
+      "warnSpecialNote": "Answers are stored encrypted and are never in lists or exports; publishing needs a reason.",
+      "reviewIdentifier": "Identifier data",
+      "reviewIdentifierNote": "Fields asking for identifiers need a reason when publishing.",
+      "formDescription": "Form description"
+    },
+    "publish": {
+      "title": "Publish a new version",
+      "intro": "The saved draft is published as the next version and used for new registrations.",
+      "unsaved": "There are unsaved changes; save the draft before publishing.",
+      "blocked": "Some fields cannot be published; remove them first.",
+      "reason": "Reason",
+      "reasonHint": "Say why you ask for special-category or identifier data (10–500 characters).",
+      "submit": "Publish",
+      "done": "Version {version} was published."
+    }
+  },
+  "checkin": {
+    "title": "Door",
+    "disabled": "Check-in at the door is off for this event; you can turn it on in the details.",
+    "cameraNote": "Scanning QR codes with the camera is not on the web yet: type the manual code on the attendee's ticket.",
+    "desk": {
+      "title": "Manual code",
+      "intro": "The result appears right below. If the connection dropped, send the same code again: there is no double check-in.",
+      "code": "Ticket code",
+      "codeHint": "The manual code on the ticket (e.g. 7KQ2-M9TX).",
+      "submit": "Check in"
+    },
+    "results": {
+      "ok": "Checked in",
+      "already_checked_in": "This ticket was already scanned",
+      "not_confirmed": "The registration is not confirmed",
+      "revoked": "The ticket is not valid (reissued or cancelled)",
+      "wrong_event": "This ticket belongs to another event",
+      "not_found": "Code not found",
+      "previous": "First scan: {time} · {staff}"
+    },
+    "stats": {
+      "title": "Counter",
+      "confirmed": "Seat holders",
+      "checkedIn": "Checked in",
+      "voided": "Voided",
+      "waitlisted": "On the waiting list",
+      "noShow": "No-shows",
+      "updatedAt": "Last update: {time}",
+      "refresh": "Refresh",
+      "refreshing": "Refreshing…"
+    },
+    "list": {
+      "title": "Latest scans",
+      "empty": "No scans yet.",
+      "methods": {
+        "qr": "QR",
+        "manual_code": "Manual code"
+      },
+      "voided": "voided",
+      "void": "{name}: void the check-in",
+      "voidReason": "Reason",
+      "voidHint": "5–300 characters. The registration is confirmed again."
+    },
+    "finalize": {
+      "title": "Finalise the attendance",
+      "intro": "Done once after the event ends: confirmed registrations without a check-in become \"no-show\" and scanning stops. Otherwise it closes by itself 24 hours after the end.",
+      "submit": "Finalise the attendance",
+      "confirm": "Finalise the attendance? This cannot be undone.",
+      "done": "{count, plural, =0 {No no-shows.} one {# person is being marked as no-show.} other {# people are being marked as no-show.}}"
     }
   }
 }

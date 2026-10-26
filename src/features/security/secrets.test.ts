@@ -43,8 +43,27 @@ describe('istemcide sır yok', () => {
   });
 
   it('imzalı indirme adresleri ve bilet sorgu/mutation hook’uyla alınmaz', () => {
-    expect(offenders(/\buse(DownloadMyCv|DownloadMyDataExport)\b/)).toEqual([]);
+    expect(
+      offenders(
+        /\buse(DownloadMyCv|DownloadMyDataExport|DownloadEventExport|DownloadCompanyStudentCv)\b/,
+      ),
+    ).toEqual([]);
     expect(offenders(/\buse(GetMyTicket|ReissueMyTicket)\b/)).toEqual([]);
+  });
+
+  it('org panelinin kişisel okumaları sorgu hook’uyla alınmaz; dışa aktarma adresi yalnız tıklanınca açılır', () => {
+    expect(
+      offenders(
+        /\buse(ListOrgMembers|GetOrgMember|GetMemberCard|ListOrgInvitations|ListEventRegistrations|GetEventRegistration|ListCheckins|ListEventExports|ListEventStaff)\b/,
+      ),
+    ).toEqual([]);
+    const downloads = files.filter(({ text }) => /\bdownloadEventExport\(/.test(text));
+    expect(downloads.map(({ path }) => path)).toEqual([
+      'features/events-manage/components/export-manager.tsx',
+    ]);
+    const text = downloads[0]!.text;
+    expect(text.match(/\bdownloadEventExport\(/g)).toHaveLength(1);
+    expect(text).toMatch(/openSignedDownload\(\(\) => downloadEventExport\([^)]*NO_STORE\)\)/);
   });
 
   it('tarayıcı deposu ve konsol kullanılmaz', () => {

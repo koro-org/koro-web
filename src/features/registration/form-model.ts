@@ -11,6 +11,8 @@ import type {
 import { blankAsUndefined } from '@/lib/forms/schema';
 import { FORM_ERROR_KEYS } from '@/lib/forms/zod-messages';
 
+import { type FormFieldType, isFormFieldType } from './field-types';
+
 /**
  * Etkinlik kayıt formu (`getEventForm`) → çizilecek alanlar + Zod şeması (saf; birim testli).
  *
@@ -24,23 +26,8 @@ import { FORM_ERROR_KEYS } from '@/lib/forms/zod-messages';
  * - Rıza alanı (`consent`): metni `consent_notices`'tan (`purpose_code` = alanın `consent_purpose`'u); "evet"
  *   yanıtı gövdede metin kanıtını (`consents[]`) taşır (04 §E.2).
  */
-const KNOWN_TYPES = [
-  'short_text',
-  'long_text',
-  'single_select',
-  'multi_select',
-  'checkbox',
-  'number',
-  'url',
-  'phone',
-  'date',
-  'consent',
-] as const;
-
-export type KnownFieldType = (typeof KNOWN_TYPES)[number];
-
-const isKnownType = (type: string): type is KnownFieldType =>
-  (KNOWN_TYPES as readonly string[]).includes(type);
+/** Alan türleri sözleşmeden (`field-types.ts`; form oluşturucuyla ortak). */
+export type KnownFieldType = FormFieldType;
 
 export type RenderedField = {
   key: string;
@@ -183,7 +170,7 @@ function render(
   notices: readonly NoticeDTO[],
   locale: string,
 ): Omit<RenderedField, 'required'> | null {
-  if (!isKnownType(field.type)) return null;
+  if (!isFormFieldType(field.type)) return null;
   const notice =
     field.type === 'consent'
       ? notices.find((n) => n.kind === 'consent_text' && n.purpose_code === field.consent_purpose)

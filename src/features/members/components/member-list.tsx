@@ -1,0 +1,138 @@
+'use client';
+
+import { useFormatter, useTranslations } from 'next-intl';
+
+import { ActionButton } from '@/components/actions/action-button';
+import { LoadMore } from '@/components/load-more';
+import { ASSIGNABLE_ROLES } from '@/features/org/roles';
+import { RoleName } from '@/features/org/components/role-name';
+import { Link, useRouter } from '@/i18n/navigation';
+import {
+  approveJoinRequest,
+  changeOrgMemberRole,
+  listOrgMembers,
+  rejectJoinRequest,
+  removeOrgMember,
+} from '@/lib/api/generated/endpoints/orgs/orgs';
+import type { ListOrgMembersParams, MemberDTO, MemberList } from '@/lib/api/generated/model';
+import { useCursorPages } from '@/lib/api/cursor-pages';
+import { okData } from '@/lib/api/http';
+import { orgPanelPaths, type PanelKind } from '@/lib/routes';
+
+import { ORG_PAGE_SIZE } from '@/features/org/list';
+
+/**
+ * Org üyeleri ve katılma talepleri (`listOrgMembers`; WEB-010). İlk sayfa sunucuda, devamı istemcide (`useCursorPages`;
+ * imleç URL'ye girmez). Kişisel veri: yalnız Go'nun verdiği ad/soyad, rol, durum ve tarih; sorgu önbelleği yok (ham
+ * istek fonksiyonları). Satır eylemleri (onay, ret, rol değişikliği, çıkarma) Go'da yetkilendirilir; başarıdan sonra
+ * liste sunucuda yeniden okunur (`router.refresh()`). Rol değişince Go yeni üyelik açar (kimlik değişir).
+ */
+export function MemberListView({
+  orgId,
+  kind,
+  filter,
+  first,
+}: {
+  orgId: string;
+  kind: PanelKind;
+  filter: Pick<ListOrgMembersParams, 'status' | 'role'>;
+  first: MemberList;
+}) {
+  const t = useTranslations('members');
+  const pages = useCursorPages(first, (cursor) =>
+    listOrgMembers(orgId, { ...filter, limit: ORG_PAGE_SIZE, cursor }),
+  );
+  if (pages.items.length === 0) return <p>{t('empty')}</p>;
+  return (
+    <>
+      <ul>
+        {pages.items.map((member) => (
+          <li key={member.membership_id}>
+            <MemberRow orgId={orgId} kind={kind} member={member} />
+          </li>
+        ))}
+      </ul>
+      <LoadMore pages={pages} />
+    </>
+  );
+}
+
+function MemberRow({ orgId, kind, member }: { orgId: string; kind: PanelKind; member: MemberDTO }) {
+  const t = useTranslations('members');
+  const tRoles = useTranslations('org.roles');
+  const format = useFormatter();
+  const router = useRouter();
+  const refresh = () => router.refresh();
+  const name = `${member.user.first_name} ${member.user.last_name}`;
+  const titleId = `member-${member.membership_id}`;
+  const since = member.status === 'pending' ? member.requested_at : member.joined_at;
+  const id = member.membership_id;
+  return (
+    <article aria-labelledby={titleId}>
+      <h3 id={titleId}>{name}</h3>
+      <dl>
+        <dt>{t('role')}</dt>
+        <dd>
+          <RoleName role={member.role} />
+        </dd>
+        <dt>{t('status')}</dt>
+        <dd>{t(`statuses.${member.status}`)}</dd>
+        {since ? (
+          <>
+            <dt>{member.status === 'pending' ? t('requestedAt') : t('joinedAt')}</dt>
+            <dd>
+              <time dateTime={since}>
+                {format.dateTime(new Date(since), { dateStyle: 'medium' })}
+              </time>
+            </dd>
+          </>
+        ) : null}
+      </dl>
+      {member.status === 'pending' ? (
+        <p>
+          <ActionButton
+            run={async () => okData(await approveJoinRequest(orgId, id))}
+            onDone={refresh}
+          >
+            {t('approve')}
+          </ActionButton>{' '}
+          <ActionButton
+            run={async () => okData(await rejectJoinRequest(orgId, id))}
+            confirm={t('rejectConfirm', { name })}
+            onDone={refresh}
+          >
+            {t('reject')}
+          </ActionButton>
+        </p>
+      ) : null}
+      {member.status === 'active' ? (
+        <>
+          <p>
+            <Link href={orgPanelPaths(kind, orgId).member(id)}>{t('cardLink', { name })}</Link>
+          </p>
+          <p>
+            {ASSIGNABLE_ROLES[kind]
+              .filter((role) => role !== member.role)
+              .map((role) => (
+                <ActionButton
+                  key={role}
+                  run={async () => okData(await changeOrgMemberRole(orgId, id, { role }))}
+                  confirm={t('roleConfirm', { name, role: tRoles(role) })}
+                  onDone={refresh}
+                >
+                  {t('makeRole', { role: tRoles(role) })}
+                </ActionButton>
+              ))}{' '}
+            <ActionButton
+              run={async () => okData(await removeOrgMember(orgId, id, {}))}
+              confirm={t('removeConfirm', { name })}
+              onDone={refresh}
+            >
+              {t('remove')}
+            </ActionButton>
+          </p>
+        </>
+      ) : null}
+    </article>
+  );
+}
