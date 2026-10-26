@@ -782,23 +782,59 @@
       "seller": "Satıcı: {name}",
       "adminOnly": "Satın alma yalnız şirket yöneticilerine açıktır."
     },
-    "buy": {
-      "title": "Satın al",
-      "intro": "Sipariş şirketin adına, seçtiğin fatura bilgisiyle verilir. Ödeme banka havalesiyle yapılır; kart bilgisi istenmez.",
+    "cart": {
+      "title": "Sepet",
+      "intro": "Birden çok teklifi tek seferde sipariş et. Fiyatı, KDV’yi, tevkifatı ve platform ücretini Koro hesaplar; ödeme banka havalesiyle yapılır, kart bilgisi istenmez.",
+      "linesTitle": "{count, plural, =0 {Sepette kalem yok} other {Sepette # kalem}} (en çok {max})",
+      "memoryNote": "Sepet yalnız bu sekmede tutulur: sayfayı yenilersen, sekmeyi kapatırsan ya da çıkış yaparsan boşalır.",
+      "unknownOutcome": "Son denemenin yanıtı alınamadı; sipariş oluşmuş olabilir. Sepeti ve fatura bilgisini değiştirmeden yeniden dene (aynı istek tekrarlanır, çift sipariş oluşmaz) ya da önce siparişlerine bak.",
+      "allOrders": "Siparişlere git",
+      "empty": "Sepetin boş.",
+      "catalogLink": "Teklif kataloğuna git",
+      "lineLabel": "{title}",
+      "totalNote": "Sepette toplam gösterilmez: KDV, tevkifat ve varsa platform ücreti siparişte Koro tarafından hesaplanır. Kesin tutar, sipariş oluşunca her siparişin özetinde görünür.",
       "noParty": "Sipariş için finans ekibinin doğruladığı bir fatura bilgisi gerekir.",
       "partiesLink": "Fatura bilgilerine git",
       "party": "Fatura bilgisi",
       "chooseParty": "Seç",
       "partyHint": "Yalnız doğrulanmış fatura bilgileri listelenir.",
-      "quantity": "Adet",
-      "perBuyerLimit": "{count, plural, other {Şirket başına en çok # adet.}}",
-      "priceNote": "KDV, tevkifat ve varsa platform ücreti siparişte Koro tarafından hesaplanır ve sipariş özetinde gösterilir.",
+      "paymentNote": "Aynı ödeme modelindeki kalemler, satıcıları farklı olsa da tek sipariş olur ve tek havaleyle ödenir; farklı ödeme modelindeki kalemler ayrı sipariş olur, her biri kendi referans koduyla ödenir. Bir kalem satın alınamıyorsa hiçbir sipariş oluşmaz.",
       "submit": "Sipariş ver",
+      "quantity": "Adet",
+      "quantityHint": "{min}–{max} arası tam sayı.",
+      "quantityInvalid": "Geçerli bir adet yaz: ipucundaki aralıkta bir tam sayı.",
+      "remove": "Sepetten çıkar",
+      "lineMissing": "Bu teklif artık görüntülenemiyor; sepetten çıkar.",
+      "lineReadError": "Teklifin güncel fiyatı okunamadı.",
+      "retry": "Tekrar dene",
+      "seller": "Satıcı: {name}",
+      "buyerFee": "Tahmini platform ücreti (birim başına, KDV dahil): {amount}",
+      "perBuyerLimit": "{count, plural, other {Şirket başına en çok # adet.}}",
+      "notOnSale": "Bu teklif şu an satışta görünmüyor; sipariş reddedilebilir.",
+      "full": "Sepet dolu; yeni teklif eklemek için önce sepetten bir kalem çıkar ya da siparişi ver.",
+      "addTitle": "Sepete ekle",
+      "addIntro": "Birden çok teklifi sepete koyup tek siparişte alabilirsin; fatura bilgisi sepette seçilir.",
+      "inCart": "Bu teklif sepette: {quantity} adet.",
+      "add": "Sepete ekle",
+      "update": "Sepetteki adedi güncelle",
+      "notices": {
+        "added": "Sepete eklendi.",
+        "updated": "Sepetteki adet güncellendi.",
+        "removed": "Sepetten çıkarıldı."
+      },
+      "goToCart": "{count, plural, other {Sepete git (# kalem)}}",
       "placedTitle": "{count, plural, one {Sipariş verildi} other {# sipariş verildi}}",
-      "splitNote": "Kalemler farklı ödeme modellerine düştüğü için ayrı siparişler oluştu; her birini kendi referans koduyla öde.",
+      "placedNote": "Tutarlar Koro’nun hesapladığı kesin tutarlardır. Her siparişi son ödeme zamanına kadar kendi referans koduyla öde.",
+      "splitNote": "Kalemler farklı ödeme modellerine düştüğü için ayrı siparişler oluştu; her birini kendi ödeme talimatıyla öde.",
       "orderNo": "Sipariş {no}",
-      "payBefore": "Son ödeme: {date}",
-      "paymentLink": "Ödeme talimatını gör"
+      "modelLabel": "Ödeme biçimi",
+      "models": {
+        "A": "Tek havale: tutarın tamamı Koro’nun hesabına; satıcılara Koro öder.",
+        "A2": "Tek havale: tutarın tamamı Koro’nun hesabına; satıcılara Koro öder.",
+        "B": "Tek havale: tutarın tamamı Koro’nun hesabına.",
+        "C": "Satıcılara doğrudan havale, Koro’nun payı ayrı havaleyle; ayrıntı ödeme talimatında."
+      },
+      "placedLine": "{title}: {quantity} adet"
     },
     "orderStatuses": {
       "awaiting_payment": "Ödeme bekliyor",
@@ -1506,6 +1542,7 @@
       "invalid_state": "Sipariş ya da kalem bu durumdayken bu işlem yapılamaz.",
       "order_not_paid": "Sipariş henüz ödenmedi; teslim, ödeme alındıktan sonra işaretlenebilir.",
       "buyer_party_required": "Sipariş için şirketin doğrulanmış bir fatura bilgisi gerekir.",
+      "commission_exceeds_share": "Bu kalemin platform komisyonu satıcının payını aşıyor; teklif şu an satın alınamıyor. Kalemi sepetten çıkar ya da platform ekibine başvur.",
       "dispute_window_closed": "Bu kalem için itiraz süresi doldu."
     },
     "parties": {
@@ -1867,6 +1904,7 @@
       "payments": "Ödemeler",
       "invoices": "Faturalar",
       "legalParties": "Yasal bilgiler",
+      "cart": "Sepet",
       "orders": "Siparişler",
       "entitlements": "Haklar",
       "discovery": "Keşif",
@@ -1950,7 +1988,8 @@
       "invoices": "Faturalar",
       "invoice": "Fatura",
       "legalParties": "Yasal bilgiler",
-      "legalParty": "Hukuki taraf"
+      "legalParty": "Hukuki taraf",
+      "cart": "Sepet"
     },
     "forbidden": {
       "title": "Bu sayfaya erişimin yok",

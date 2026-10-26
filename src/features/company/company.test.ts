@@ -17,6 +17,7 @@ describe('şirket paneli yolları', () => {
     expect(paths.offering(ID)).toBe(`/sirket/${ORG}/teklifler/${ID}`);
     expect(paths.legalParty(ID)).toBe(`/sirket/${ORG}/yasal/${ID}`);
     expect(paths.invoice(ID)).toBe(`/sirket/${ORG}/faturalar/${ID}`);
+    expect(p.cart).toBe(`/sirket/${ORG}/sepet`);
     expect(p.orderPayment(ID)).toBe(`/sirket/${ORG}/siparisler/${ID}/odeme`);
     expect(p.usages).toBe(`/sirket/${ORG}/haklar/kullanim`);
     expect(p.discoveryProfile('abcdefgh234567ab')).toBe(`/sirket/${ORG}/kesif/abcdefgh234567ab`);
@@ -42,7 +43,16 @@ describe('şirket gezinmesi ve ipuçları', () => {
       'students',
       'contactRequests',
     ]);
-    // Denetim kaydı yalnız şirket yöneticisi/sahibi ipucunda (işe alım göremez).
+    // Sepet (WEB-023) ve denetim kaydı yalnız şirket yöneticisi/sahibi ipucunda (işe alım satın alamaz, denetimi
+    // göremez).
+    expect(
+      orgNavItems('company', 'company_admin', paths)
+        .map((i) => i.key)
+        .slice(4, 7),
+    ).toEqual(['offerings', 'cart', 'orders']);
+    expect(orgNavItems('company', undefined, paths).find((i) => i.key === 'cart')?.href).toBe(
+      `/sirket/${ORG}/sepet`,
+    );
     expect(orgNavItems('company', 'company_admin', paths).at(-1)).toEqual({
       key: 'audit',
       href: `/sirket/${ORG}/denetim`,

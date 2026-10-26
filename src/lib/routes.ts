@@ -199,8 +199,8 @@ function commercePanelPaths(home: string) {
 }
 
 /**
- * Şirket paneli alt sayfaları (WEB-013; `…/sirket/<org_id>/…`): siparişler, haklar, keşif, erişim izni veren öğrenciler,
- * iletişim talepleri. Teklif, fatura ve yasal taraf yolları ticaret ağacındandır (`commercePanelPaths`, WEB-012; alıcı
+ * Şirket paneli alt sayfaları (WEB-013; `…/sirket/<org_id>/…`): sepet (WEB-023), siparişler, haklar, keşif, erişim izni
+ * veren öğrenciler, iletişim talepleri. Teklif, fatura ve yasal taraf yolları ticaret ağacındandır (`commercePanelPaths`, WEB-012; alıcı
  * şirket aynı yolları kullanır). Kimlikler Go'nun UUID'leri; keşif profili şirketin takma adıyla (`anon_id`, 16
  * karakter base32: kimlik değil). Kişisel veri (ad, arama metni) yol ya da sorguya girmez.
  */
@@ -211,6 +211,7 @@ function companyPanelPaths(home: string) {
   const students = `${home}/ogrenciler`;
   const contactRequests = `${home}/iletisim-talepleri`;
   return {
+    cart: `${home}/sepet`,
     orders,
     order: (orderId: string) => `${orders}/${orderId}`,
     orderPayment: (orderId: string) => `${orders}/${orderId}/odeme`,
