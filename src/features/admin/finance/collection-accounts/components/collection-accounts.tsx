@@ -33,6 +33,7 @@ import { DateTime } from '../../../components/date-time';
 import { useEnumLabel } from '../../../components/use-enum-label';
 import { canHint } from '../../../roles';
 import { Eye, Field, WaitingNote } from '../../components/eyes';
+import { IbanReveal } from '../../components/iban-reveal';
 import { StepAction, StepForm } from '../../components/step-action';
 import { type CollectionAccountStep, collectionAccountSteps } from '../../four-eyes';
 import type { CollectionAccountView } from '../../view';
@@ -42,7 +43,8 @@ import type { CollectionAccountView } from '../../view';
  * WEB-017). Varsayılan etkin hesap her yeni ödeme talimatının IBAN'ıdır: **para hedefini değiştirir**. Bu yüzden yeni
  * hesap fin A'nın yeniden doğrulamalı isteğiyle `pending_approval` açılır, oluşturandan **farklı** bir yönetici
  * yeniden doğrulamayla onaylar ya da reddeder (onay varsayılan yapmaz); varsayılan yapma ve emekliye ayırma da R ister
- * ve geri alınamaz (açık onay kutusu). Go yalnız maskeli IBAN döndürür (`iban_masked`, BE-129).
+ * ve geri alınamaz (açık onay kutusu). Go yalnız maskeli IBAN döndürür (`iban_masked`, BE-129); onaydan önce bankayla
+ * karşılaştıracak göz tam IBAN'ı gerekçeyle görür (`IbanReveal`, Q-27; her gösterme denetimde).
  */
 const C = AdminCreateCollectionAccountBody.shape;
 const DECIDE = AdminApproveCollectionAccountBody.shape;
@@ -93,6 +95,10 @@ export function CollectionAccountList({
                     value={a.retired_at ? <DateTime iso={a.retired_at} /> : undefined}
                   />
                 </dl>
+                <IbanReveal
+                  target={{ kind: 'collectionAccount', id: a.account_id }}
+                  roles={roles}
+                />
                 {canManage ? <WaitingNote waiting={hint.waiting} /> : null}
                 {canManage
                   ? hint.steps.map((step) => (

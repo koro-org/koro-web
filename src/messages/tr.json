@@ -2699,16 +2699,31 @@
       "kindDescriptions": {
         "text": "Yalnız metin; metin alanı zorunlu.",
         "image": "1–10 görsel; metin isteğe bağlı.",
-        "event_share": "Yayımlanmış, herkese açık bir etkinliği paylaş.",
+        "event_share": "Kulübün ya da başka bir kuruluşun yayımlanmış, herkese açık bir etkinliğini paylaş.",
         "opportunity_call": "Staj, proje, gönüllülük gibi bir fırsat; metin zorunlu."
       },
       "titleHint": "İsteğe bağlı, en çok 140 karakter.",
       "bodyHint": "Boş satır paragrafları ayırır.",
       "bodyRichHint": "Bu metin biçimli (başlık, liste, kalın, bağlantı). Değiştirirsen biçim kaybolur ve düz metin olarak kaydedilir.",
       "eventGroup": "Etkinlik",
-      "noEvents": "Paylaşılabilecek yayımlanmış ve herkese açık bir etkinlik yok.",
+      "noEvents": "Kulübün yayımlanmış ve herkese açık bir etkinliği yok; başka kuruluşların etkinliklerini aşağıda arayabilirsin.",
       "chooseEvent": "Etkinlik seç",
-      "eventHint": "Yalnız yayımlanmış ve herkese açık etkinlikler paylaşılabilir.",
+      "eventHint": "Yalnız yayımlanmış ve herkese açık etkinlikler paylaşılabilir. Hassas kulübün ya da hassas kategorideki bir etkinliği yalnız kendi kuruluşu paylaşabilir.",
+      "eventOption": "{title} · {org}",
+      "chosenEvent": "Seçilen etkinlik: {title} · düzenleyen: {org}",
+      "chosenEventNoOrg": "Seçilen etkinlik: {title}",
+      "eventSearch": {
+        "title": "Başka kuruluşların etkinlikleri",
+        "intro": "Herkese açık, yayımlanmış etkinliklerde ara. Seçtiğin etkinlik yukarıdaki listeye eklenir ve seçilir.",
+        "q": "Etkinlik ara",
+        "qHint": "Etkinliğin adından ya da açıklamasından {min}–{max} karakter.",
+        "submit": "Ara",
+        "searching": "Aranıyor…",
+        "empty": "Bu aramayla paylaşılabilecek bir etkinlik bulunamadı.",
+        "result": "{title} · {org}",
+        "pick": "Seç",
+        "pickLabel": "{title} ({org}) etkinliğini seç"
+      },
       "opportunityGroup": "Fırsat",
       "applyVias": {
         "contact_request": "Platformda iletişim talebiyle",
@@ -5971,6 +5986,28 @@
           "record": "Kayıt kimliği",
           "recordHint": "Ödeme, sipariş, hakediş ya da iade kimliği (UUID).",
           "submit": "Süz"
+        }
+      },
+      "ibanReveal": {
+        "show": "IBAN'ı göster",
+        "intro": "Tam numara yalnız gerekçeyle gösterilir; her gösterme gerekçesiyle denetim kaydına girer. Numara {seconds} saniye sonra ya da sayfadan çıkınca gizlenir.",
+        "reason": "Gösterme gerekçesi",
+        "reasonHint": "Zorunlu, 10–500 karakter. Denetim kaydına girer: neden gerektiğini yaz (ör. EFT'yi bankada yazacağım); kişisel veri yazma.",
+        "submit": "Gerekçeyle göster",
+        "fullIban": "Tam IBAN",
+        "hidesIn": "{seconds} saniye sonra gizlenecek.",
+        "copy": "Kopyala",
+        "copied": "Numara panoya kopyalandı.",
+        "copyFailed": "Kopyalanamadı; numarayı seçip elle kopyala.",
+        "hide": "Gizle",
+        "hidden": "Tam IBAN gizlendi.",
+        "expired": "Süre doldu, tam IBAN gizlendi.",
+        "clipboardHint": "Kopyaladığın numara panoda kalır; işin bitince panoyu temizle.",
+        "errors": {
+          "forbidden": "Tam IBAN'ı yalnız finans ve platform yöneticileri görebilir.",
+          "notFound": "Bu kayıtta gösterilecek bir IBAN yok ya da kayıt bulunamadı.",
+          "reason": "Gerekçe geçersiz: 10–500 karakterlik bir gerekçe yaz.",
+          "rateLimited": "Kısa sürede çok fazla IBAN gösterildi (gerekçeli erişim sınırı). Biraz bekleyip yeniden dene."
         }
       }
     }

@@ -4,6 +4,7 @@ import { descriptionToText, textToDescription } from '@/features/events-manage/d
 import { optionalFileSchema } from '@/features/files/upload';
 import { dispatchChannels } from '@/features/outreach/channels';
 import type {
+  EventCardDTO,
   MediaBody,
   OpportunityBody,
   PostDTO,
@@ -26,7 +27,8 @@ import type { PanelKind } from '@/lib/routes';
  * Gönderi formu ↔ gövde (`createPost`, `createTargetedPost`, `updatePost`; WEB-011). Saf; birim testli.
  *
  * - Kurallar sözleşmeden (`CreatePostBody` …). Türün gerektirdikleri (metin gönderisi gövde, görsel gönderisi 1–10
- *   görsel, etkinlik paylaşımı yayımlanmış public etkinlik, fırsat çağrısı fırsat + gövde), görsellerin taranmış
+ *   görsel, etkinlik paylaşımı yayımlanmış public etkinlik: kulübün kendi ya da başka bir kuruluşun, Q-24; hassas
+ *   etkinliği yalnız kendi kuruluşu paylaşır, fırsat çağrısı fırsat + gövde), görsellerin taranmış
  *   olması, kitle eşiği Go'da; Go'nun alan hatası (`body.media`, `body.opportunity.external_url` …) aynı adlı alana
  *   düşer (form alanları gövde adlarını taşır).
  * - Gövde düz metindir (`events-manage/description.ts`, etkinlik açıklamasıyla aynı Tiptap alt kümesi): zengin gövde
@@ -92,6 +94,37 @@ export const postFormSchema = z.object({
   ...contentShape,
   audience_kind: C.audience_kind.unwrap(),
 });
+
+/**
+ * Etkinlik paylaşımında seçilebilecek etkinlik (Q-24): kulübün kendi ya da başka bir kuruluşun yayımlanmış public
+ * etkinliği; düzenleyen kuruluş (`org`) her seçenekte görünür (bağlı etkinlik artık görünmüyorsa yalnız başlık).
+ */
+export type EventOption = { value: string; title: string; org?: string };
+
+/**
+ * Sözleşmenin paylaşım kuralının ipucu ("event_share: a published public event"): seçeneklere yalnız yayımlanmış ve
+ * herkese açık etkinlik girer (oturumlu liste üyelere/üniversiteye açık etkinlikleri de döndürebilir). Hassas kulübün ya
+ * da hassas kategorinin etkinliğini başkası paylaşamaz: kart bunu taşımaz, Go 422 `body.event_id` ile reddeder.
+ */
+export function isShareableEvent(e: Pick<EventCardDTO, 'status' | 'visibility'>): boolean {
+  return e.status === 'published' && e.visibility === 'public';
+}
+
+export function toEventOption(e: Pick<EventCardDTO, 'event_id' | 'title' | 'org'>): EventOption {
+  return { value: e.event_id, title: e.title, org: e.org.name };
+}
+
+/** Sayfanın verdiği seçenekler + aramadan seçilenler (aynı etkinlik bir kez; sayfanınki önce). */
+export function mergeEventOptions(
+  base: readonly EventOption[],
+  added: readonly EventOption[],
+): EventOption[] {
+  const out = [...base];
+  for (const option of added) {
+    if (!out.some((o) => o.value === option.value)) out.push(option);
+  }
+  return out;
+}
 
 /** Hedefli gönderi: kitle (kulüp: kendi üyeleri ya da kayıtlı segment) + isteğe bağlı bildirim. */
 export const AUDIENCE_SOURCES = ['definition', 'segment'] as const;

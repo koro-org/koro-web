@@ -127,10 +127,23 @@ describe('RefundCard (dört göz)', () => {
     expect(onDone.mock.calls[0]![0]).toBe('approve');
   });
 
-  it('platform yöneticisi iadeyi görür ama onay düğmesi görmez (onay yalnız fin)', () => {
+  it('platform yöneticisi iadeyi görür ama onay düğmesi görmez (onay yalnız fin); IBAN’ı gerekçeyle görebilir', () => {
     renderWithProviders(
       <RefundCard
         refund={refund()}
+        me={ME}
+        roles={['platform_admin']}
+        reauth="totp"
+        onDone={vi.fn()}
+      />,
+    );
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(["IBAN'ı göster"]);
+  });
+
+  it('hedef IBAN’ı olmayan iadede (ör. kart) gösterme düğmesi yok', () => {
+    renderWithProviders(
+      <RefundCard
+        refund={refund({ target_iban_masked: undefined })}
         me={ME}
         roles={['platform_admin']}
         reauth="totp"

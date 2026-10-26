@@ -39,6 +39,7 @@ import { ADMIN_PATHS } from '@/lib/routes';
 import { ADMIN_PAGE_SIZE } from '../../../list';
 import { canHint } from '../../../roles';
 import { Eye, Field, WaitingNote } from '../../components/eyes';
+import { IbanReveal } from '../../components/iban-reveal';
 import { StepAction } from '../../components/step-action';
 import { type BankAccountStep, bankAccountSteps } from '../../four-eyes';
 import { type BankAccountAdminRow, mappedPage, toBankAccountAdminRow } from '../../view';
@@ -46,7 +47,8 @@ import { type BankAccountAdminRow, mappedPage, toBankAccountAdminRow } from '../
 /**
  * Alacaklı banka hesapları dört göz kuyruğu (`adminListBankAccounts`; 03 §5.13 `parties.bank_account.*`, §6.1; BE-037;
  * WEB-017). Go yalnız maskeli IBAN döndürür (`iban_masked`, BE-129); satır sunucuda ve sonraki sayfalarda istemcide
- * izin listeli görünüm modeline çevrilir. Kontrol için kanıt belgesi (hesap özeti ya
+ * izin listeli görünüm modeline çevrilir. Numarayı kanıtla karşılaştıracak göz tam IBAN'ı gerekçeyle görür
+ * (`IbanReveal`, Q-27; her gösterme denetimde). Kontrol için kanıt belgesi (hesap özeti ya
  * da banka yazısı) yalnız tıklanınca ≤ 5 dk imzalı adresle, önbelleksiz açılır; hesap sahibi ile hukuki tarafın
  * unvanının Go'daki karşılaştırması yalnız ipucudur (`holder_matches_title`), kararı 1. göz verir.
  *
@@ -92,6 +94,7 @@ export function BankAccountQueue({
             <BankAccountCard
               account={a}
               me={me}
+              roles={roles}
               canReview={canHint(roles, 'bankAccountReview')}
               reauth={reauth}
               onDone={(step) => {
@@ -110,12 +113,14 @@ export function BankAccountQueue({
 function BankAccountCard({
   account: a,
   me,
+  roles,
   canReview,
   reauth,
   onDone,
 }: {
   account: BankAccountAdminRow;
   me: string;
+  roles: readonly string[];
   canReview: boolean;
   reauth: ReauthKind;
   onDone: (step: BankAccountStep) => void;
@@ -158,6 +163,7 @@ function BankAccountCard({
         <Eye label={t('fields.revoked')} by={a.revoked_by} at={a.revoked_at} me={me} />
         <Field label={t('fields.revokeReason')} value={a.revoke_reason} />
       </dl>
+      <IbanReveal target={{ kind: 'bankAccount', id: a.bank_account_id }} roles={roles} />
       {canReview ? (
         <>
           <EvidenceDownload bankAccountId={a.bank_account_id} />

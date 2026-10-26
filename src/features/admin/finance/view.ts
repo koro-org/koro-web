@@ -17,7 +17,8 @@ import type {
  * modelinde yok (BE-129):** Go finans yanıtlarında yalnız kendi maskeli biçimini döndürür (banka hesabı ve hakediş
  * `iban_masked`, havale `sender_iban_masked` / iade hedefi `return.target_iban_masked`, iade `target_iban_masked`, tahsilat
  * hesabı `iban_masked`); web yeniden maskelemez, yalnız bu alanları aktarır. Tam numarayı veren gerekçeli gösterme uçları
- * (`adminReveal…Iban`) Q-27 kararına kadar çağrılmaz (`finance-architecture.test.ts`). Dekont adresi hiç okunmaz
+ * (`adminReveal…Iban`, Q-27) yalnız `components/iban-reveal.tsx`'ten çağrılır, numara görünüm modeline girmez
+ * (`finance-architecture.test.ts`). Dekont adresi hiç okunmaz
  * (kullanımdan kalkan `receipt_url` dahil; BE-127): dekont yalnız ödenmiş hakedişte vardır, adresi tıklanınca denetimli
  * ayrı uçtan alınır (`downloadOrgPayoutReceipt`, fin/pad'e açık). Tutarlar Go'nun kuruş alanlarıdır; burada hesap yok.
  */

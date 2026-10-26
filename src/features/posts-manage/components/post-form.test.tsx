@@ -9,6 +9,7 @@ import {
   getCreateUploadMockHandler,
   getDeleteMyFileMockHandler,
 } from '@/lib/api/generated/endpoints/files/files.msw';
+import { getListEventsMockHandler } from '@/lib/api/generated/endpoints/events/events.msw';
 import {
   getCreatePostMockHandler,
   getCreatePostResponseMock,
@@ -16,7 +17,7 @@ import {
   getUpdatePostMockHandler,
   getUpdatePostResponseMock,
 } from '@/lib/api/generated/endpoints/feed/feed.msw';
-import type { PostDTO } from '@/lib/api/generated/model';
+import type { EventCardDTO, PostDTO } from '@/lib/api/generated/model';
 import { ensureWebCrypto, UPLOAD_URL } from '@/test/files';
 import { problem, recorder, server } from '@/test/msw';
 import { navigationMock } from '@/test/navigation-mock';
@@ -138,7 +139,7 @@ describe('gönderi oluşturma', () => {
     expect(navigationMock.router.push).not.toHaveBeenCalled();
   });
 
-  it('etkinlik paylaşımı yalnız verilen etkinliklerden seçer', async () => {
+  it('etkinlik paylaşımı: kulübün etkinliği düzenleyeniyle listelenir ve seçilir', async () => {
     const created = recorder();
     server.use(
       getCreatePostMockHandler(async (info) => {
@@ -148,16 +149,90 @@ describe('gönderi oluşturma', () => {
     );
     const EVENT = '0190a000-0000-7000-8000-00000000e001';
     renderWithProviders(
-      <CreatePostForm orgId={ORG} kind="club" events={[{ value: EVENT, label: 'Tanışma' }]} />,
+      <CreatePostForm
+        orgId={ORG}
+        kind="club"
+        events={[{ value: EVENT, title: 'Tanışma', org: 'Satranç Kulübü' }]}
+      />,
     );
     const user = userEvent.setup();
     await user.click(screen.getByRole('radio', { name: 'Etkinlik paylaşımı' }));
+    expect(screen.getByRole('option', { name: 'Tanışma · Satranç Kulübü' })).toBeTruthy();
     await user.selectOptions(screen.getByLabelText('Paylaşılacak etkinlik'), EVENT);
+    expect(screen.getByText('Seçilen etkinlik: Tanışma · düzenleyen: Satranç Kulübü')).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Taslağı kaydet' }));
     await waitFor(() => expect(created.bodies).toHaveLength(1));
     expect(created.bodies[0]).toEqual({
       kind: 'event_share',
       event_id: EVENT,
+      audience_kind: 'public',
+    });
+  });
+
+  it('Q-24: başka kuruluşun public etkinliği aranıp seçilir; Enter gönderiyi göndermez', async () => {
+    const created = recorder();
+    const searches: URL[] = [];
+    const OTHER = '0190a000-0000-7000-8000-00000000e002';
+    const card = (over: Partial<EventCardDTO>): EventCardDTO => ({
+      category: 'talk',
+      display_timezone: 'Europe/Istanbul',
+      ends_at: '2026-11-20T18:00:00Z',
+      event_id: OTHER,
+      format: 'in_person',
+      org: { kind: 'club', name: 'Robotik Kulübü', org_id: 'org-2', slug: 'robotik' },
+      registration_mode: 'auto',
+      requires_registration: false,
+      slug: 'robot-gunu',
+      starts_at: '2026-11-20T15:00:00Z',
+      status: 'published',
+      title: 'Robot Günü',
+      visibility: 'public',
+      ...over,
+    });
+    server.use(
+      getListEventsMockHandler(({ request }) => {
+        searches.push(new URL(request.url));
+        return {
+          items: [
+            card({}),
+            // Oturumlu liste üyelere açık etkinliği de döndürebilir: paylaşılamaz, listelenmez.
+            card({ event_id: 'members-only', title: 'Üyelere özel', visibility: 'members' }),
+          ],
+        };
+      }),
+      getCreatePostMockHandler(async (info) => {
+        await created.record(info);
+        return getCreatePostResponseMock();
+      }),
+    );
+    renderWithProviders(<CreatePostForm orgId={ORG} kind="club" events={[]} />);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('radio', { name: 'Etkinlik paylaşımı' }));
+    expect(screen.getByText(/Kulübün yayımlanmış ve herkese açık bir etkinliği yok/)).toBeTruthy();
+    await user.type(screen.getByLabelText('Etkinlik ara'), 'r');
+    await user.keyboard('{Enter}');
+    expect(screen.getAllByText('Bu değer çok kısa.').length).toBeGreaterThan(0);
+    expect(searches).toHaveLength(0);
+    await user.type(screen.getByLabelText('Etkinlik ara'), 'obot{Enter}');
+    const pick = await screen.findByRole('button', {
+      name: 'Robot Günü (Robotik Kulübü) etkinliğini seç',
+    });
+    expect(searches).toHaveLength(1);
+    expect(searches[0]!.searchParams.get('q')).toBe('robot');
+    expect(created.bodies).toHaveLength(0);
+    expect(screen.queryByText(/Üyelere özel/)).toBeNull();
+    await user.click(pick);
+    const select = screen.getByLabelText('Paylaşılacak etkinlik') as HTMLSelectElement;
+    await waitFor(() => expect(select.value).toBe(OTHER));
+    expect(screen.getByRole('option', { name: 'Robot Günü · Robotik Kulübü' })).toBeTruthy();
+    expect(
+      screen.getByText('Seçilen etkinlik: Robot Günü · düzenleyen: Robotik Kulübü'),
+    ).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Taslağı kaydet' }));
+    await waitFor(() => expect(created.bodies).toHaveLength(1));
+    expect(created.bodies[0]).toEqual({
+      kind: 'event_share',
+      event_id: OTHER,
       audience_kind: 'public',
     });
   });

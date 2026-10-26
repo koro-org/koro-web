@@ -35,6 +35,7 @@ import { DateTime } from '../../../components/date-time';
 import { useEnumLabel } from '../../../components/use-enum-label';
 import { canHint } from '../../../roles';
 import { Eye, Field, WaitingNote } from '../../components/eyes';
+import { IbanReveal } from '../../components/iban-reveal';
 import {
   RECEIPT_DEFAULTS,
   ReceiptFields,
@@ -47,7 +48,8 @@ import { type RefundStep, refundSteps } from '../../four-eyes';
 import type { RefundView } from '../../view';
 
 /**
- * İade satırı (03 §5.16, §6.1; BE-043/068; WEB-017). Tutar ve hedef IBAN (maskeli) Go'nun; dört göz adımları:
+ * İade satırı (03 §5.16, §6.1; BE-043/068; WEB-017). Tutar ve hedef IBAN (maskeli) Go'nun; EFT'yi yazacak yönetici tam
+ * numarayı gerekçeyle görür (`IbanReveal`, Q-27; her gösterme denetimde). Dört göz adımları:
  * talep (`requested`, fin/pad A) → **başka bir** fin onayı (R; onay hedef IBAN'ı kapsar) → EFT bankada yapılır →
  * herhangi bir fin dekont + banka referansıyla kaydeder (`completed`, son durum). Talep eden yalnız geri çeker;
  * onaylı iadeyi tamamlanmadan iptal etmek ya da başarısız kapatmak talep edenden farklı bir fin + R + gerekçe ister.
@@ -92,7 +94,17 @@ export function RefundCard({
             </>
           ) : null}
         </dd>
-        <Field label={t('fields.target')} value={r.target_iban_masked} />
+        <Field
+          label={t('fields.target')}
+          value={
+            r.target_iban_masked ? (
+              <>
+                {r.target_iban_masked}
+                <IbanReveal target={{ kind: 'refund', id: r.refund_id }} roles={roles} />
+              </>
+            ) : undefined
+          }
+        />
         <Field
           label={t('fields.method')}
           value={label('admin.finance.refunds.methods', r.method)}

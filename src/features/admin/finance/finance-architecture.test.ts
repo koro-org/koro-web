@@ -9,8 +9,12 @@ import { describe, expect, it } from 'vitest';
  * `admin/kvkk.test.ts` deseni). Kapsam `features/admin/finance/**` ve `app/[locale]/(admin)/admin/finans/**`:
  * - Go hiçbir finans yanıtında tam IBAN döndürmez (BE-129): tam IBAN alanlarına (`iban`, `iban_snapshot`, `sender_iban`,
  *   `target_iban`, `refund_iban`) değer olarak yalnız IBAN girdisi olan formlar erişir; görünüm eşlemesi Go'nun maskeli
- *   alanlarını (`*_masked`) aynen aktarır, web yeniden maskelemez. Bütün `src/` taranır: tam IBAN yanıt alanı okunmaz,
- *   gerekçeli gösterme uçları (`adminReveal…Iban`) Q-27 kararına kadar hiç çağrılmaz/içe aktarılmaz.
+ *   alanlarını (`*_masked`) aynen aktarır, web yeniden maskelemez. Bütün `src/` taranır: tam IBAN yanıt alanı okunmaz.
+ * - Q-27 "IBAN'ı göster": gerekçeli gösterme uçları (`adminReveal…Iban`, BE-129) **yalnız** `components/iban-reveal.tsx`
+ *   bileşeninden, ham fonksiyonla, `NO_STORE` ve `breakGlassHeaders` gerekçesiyle çağrılır; numara yalnız o bileşenin
+ *   durumunda (ekran + pano), `REVEAL_SECONDS` / Gizle / `pagehide` / bileşenin kalkışıyla silinir; adres, depo, log,
+ *   sorgu önbelleği ve dışa aktarılan bir okuma yok. Beş ekran (banka hesabı, hakediş, tahsilat hesabı, havale
+ *   gönderici/iade hedefi, iade) bu bileşeni kendi hedefiyle kullanır.
  * - Alacak tahsilatında kalem kimliği elle yazılmaz: alacaklı araması + Go'nun açık alacak kalemlerinden seçim.
  * - IBAN girdileri otomatik doldurmasız; isteğe bağlı anahtarlı uçta IBAN'lı gövde `Idempotency-Key` almaz.
  * - İmzalı adresler (banka hesabı kanıtı, hukuki taraf belgesi) yalnız tıklanınca `openSignedDownload` + `NO_STORE`;
@@ -55,6 +59,7 @@ describe('finans yönetimi: IBAN', () => {
     const access = /(?<![A-Z][A-Z_]*)\.(iban|iban_snapshot|sender_iban|target_iban|refund_iban)\b/;
     expect(offenders(access).sort()).toEqual(
       [
+        `${F}components/iban-reveal.tsx`,
         `${F}refunds/components/create-refund-form.tsx`,
         `${F}transfers/components/transfer-entry.tsx`,
         `${F}transfers/components/transfer-steps.tsx`,
@@ -73,7 +78,7 @@ describe('finans yönetimi: IBAN', () => {
     expect(view).not.toMatch(/\bmaskIban\b|\bmasked\(/);
   });
 
-  it('bütün src/: tam IBAN yanıt alanı okunmaz, gösterme uçları çağrılmaz (Q-27)', () => {
+  it('bütün src/: tam IBAN yanıt alanı okunmaz; gösterme uçları yalnız IbanReveal’dan (Q-27)', () => {
     const everywhere = sources(src)
       .filter((path) => !path.includes('/lib/api/generated/'))
       .map((path) => ({ path: relative(src, path), code: strip(readFileSync(path, 'utf8')) }));
@@ -83,7 +88,9 @@ describe('finans yönetimi: IBAN', () => {
         .filter((f) => pattern.test(f.code))
         .map((f) => f.path)
         .sort();
-    expect(users(/\badminReveal\w*Iban\w*\b|\bIBANRevealDTO\b|\biban:reveal\b/)).toEqual([]);
+    expect(users(/\badminReveal\w*Iban\w*\b|\bIBANRevealDTO\b|\biban:reveal\b/)).toEqual([
+      `${F}components/iban-reveal.tsx`,
+    ]);
     expect(users(/\bmaskIban\b|\biban_snapshot\b/)).toEqual([]);
     // Tam IBAN değeri yalnız girdi formlarında (gövde) ve ödeyenin havale talimatında (Go'nun tek istisnası).
     expect(users(/(?<![A-Z][A-Z_]*)\.(sender_iban|target_iban|refund_iban)\b/)).toEqual(
@@ -95,10 +102,73 @@ describe('finans yönetimi: IBAN', () => {
     );
     expect(users(/(?<![A-Z][A-Z_]*)\.iban\b(?!_)/)).toEqual(
       [
+        `${F}components/iban-reveal.tsx`,
         'features/payees/components/bank-account-form.tsx',
         'features/purchases/components/payment-instructions.tsx',
       ].sort(),
     );
+  });
+
+  it('IbanReveal: beş uç tek yerden, önbelleksiz, gerekçe başlığıyla; numara bileşenden çıkmaz', () => {
+    const code = file(`${F}components/iban-reveal.tsx`);
+    const calls = [
+      'adminRevealBankAccountIban(target.id, init)',
+      'adminRevealPayoutIban(target.id, init)',
+      'adminRevealCollectionAccountIban(target.id, init)',
+      'adminRevealIncomingTransferIban(target.id, { field: target.field }, init)',
+      'adminRevealRefundIban(target.id, init)',
+    ];
+    for (const call of calls) expect(code.split(call), call).toHaveLength(2);
+    expect(code.match(/\badminReveal\w*Iban\(/g)).toHaveLength(calls.length);
+    expect(code).toMatch(/const init = \{ \.\.\.NO_STORE, headers \};/);
+    expect(code).toMatch(
+      /guard\(\(\) => revealNumber\(target, breakGlassHeaders\(\{ reason \}\)\)\)/,
+    );
+    // Gerekçe şeması break-glass'ınki (yalnız gerekçe; destek kaydı no bu uçlarda yok).
+    expect(code).toMatch(/breakGlassSchema\(\)\.pick\(\{ reason: true \}\)/);
+    // Tam numaraya üç erişim: yanıttan alma, ekrana dörderli gruplama, panoya kopyalama. Başka yere akmaz.
+    expect(code.match(/\.iban\b(?!_)/g)).toHaveLength(3);
+    expect(code).toMatch(/return okData\(await reveal\(target, headers\)\)\.iban;/);
+    expect(code).toMatch(/<code>\{grouped\(revealed\.iban\)\}<\/code>/);
+    expect(code).toMatch(/navigator\.clipboard\.writeText\(revealed\.iban\)/);
+    // Okuma dışa aktarılmaz; yalnız bileşen, hedef tipi, süre ve hata eşlemesi.
+    expect(
+      [...code.matchAll(/^export (?:const|function|type) (\w+)/gm)].map((m) => m[1]).sort(),
+    ).toEqual(['IbanReveal', 'IbanRevealTarget', 'REVEAL_SECONDS', 'revealError'].sort());
+    // Süre, el ile gizleme, bfcache ve sökülme.
+    expect(code).toMatch(/export const REVEAL_SECONDS = 60;/);
+    expect(code).toMatch(/addEventListener\('pagehide', hide\)/);
+    expect(code).toMatch(/clearInterval\(timer\)/);
+    expect(code).not.toMatch(
+      /\buseRouter\b|\buseSearchParams\b|\bhistory\.|\blocation\.|URLSearchParams|localStorage|sessionStorage|indexedDB|document\.cookie|console\.|\buse(Query|Mutation|QueryClient)\b|setQueryData|postMessage|sendBeacon|dangerouslySetInnerHTML/,
+    );
+  });
+
+  it('IbanReveal beş ekranda kendi hedefiyle', () => {
+    const screens: [string, RegExp][] = [
+      [
+        `${F}bank-accounts/components/bank-account-queue.tsx`,
+        /<IbanReveal\s+target=\{\{ kind: 'bankAccount', id: a\.bank_account_id \}\}\s+roles=\{roles\}\s*\/>/,
+      ],
+      [
+        'app/[locale]/(admin)/admin/finans/hakedisler/[hakedis]/page.tsx',
+        /<IbanReveal\s+target=\{\{ kind: 'payout', id: p\.payout_id \}\}\s+roles=\{ctx\.roles\}\s*\/>/,
+      ],
+      [
+        `${F}collection-accounts/components/collection-accounts.tsx`,
+        /<IbanReveal\s+target=\{\{ kind: 'collectionAccount', id: a\.account_id \}\}\s+roles=\{roles\}\s*\/>/,
+      ],
+      [
+        'app/[locale]/(admin)/admin/finans/gelen-havaleler/[havale]/page.tsx',
+        /tr\.sender_iban_masked \? \([\s\S]*?kind: 'transfer', id: tr\.transfer_id, field: 'sender'[\s\S]*?tr\.return\.target_iban_masked \? \([\s\S]*?kind: 'transfer', id: tr\.transfer_id, field: 'return_target'/,
+      ],
+      [
+        `${F}refunds/components/refund-card.tsx`,
+        /r\.target_iban_masked \? \([\s\S]*?<IbanReveal\s+target=\{\{ kind: 'refund', id: r\.refund_id \}\}\s+roles=\{roles\}\s*\/>/,
+      ],
+    ];
+    for (const [path, pattern] of screens) expect(file(path), path).toMatch(pattern);
+    expect(offenders(/<IbanReveal\b/).sort()).toEqual(screens.map(([path]) => path).sort());
   });
 
   it('alacak tahsilatı: kalem Go’nun açık alacak listesinden seçilir (elle kimlik yok)', () => {

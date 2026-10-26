@@ -28,12 +28,13 @@ import { uploadImagesAndAttach } from '../media';
 import {
   AUDIENCE_SOURCES,
   chosenImages,
+  type EventOption,
   mediaBody,
   newTargetedPostDefaults,
   targetedPostBody,
   targetedPostFormSchema,
 } from '../post-form-model';
-import { type EventOption, PostContentFields, usePostLabels } from './post-fields';
+import { PostContentFields, usePostLabels } from './post-fields';
 
 export type SegmentOption = { value: string; label: string; estimate: Estimate };
 
