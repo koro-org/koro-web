@@ -5,7 +5,14 @@ import { isPanelKind, isProtectedPath, ORG_PANEL_PATHS, orgPanelPaths } from '@/
 
 import { enumParam, filterQuery } from './list';
 import { orgNavItems } from './nav';
-import { ASSIGNABLE_ROLES, dangerActions, managedOrgs, roleHint, showsManagement } from './roles';
+import {
+  ASSIGNABLE_ROLES,
+  dangerActions,
+  managedOrgs,
+  memberActions,
+  roleHint,
+  showsManagement,
+} from './roles';
 
 const ORG = '0190a000-0000-7000-8000-00000000c001';
 const EVENT = '0190a000-0000-7000-8000-00000000e001';
@@ -95,6 +102,50 @@ describe('rol ipuçları (yetki kararı değil)', () => {
     expect(dangerActions('company', 'company_admin', false)).toEqual({
       transfer: false,
       close: false,
+    });
+  });
+
+  it('üye satırı eylemleri: kart yalnız kulüpte; rol/çıkarma 03 §5.2 rollerine', () => {
+    const as = (role: string | undefined, platformAdmin = false) => ({ role, platformAdmin });
+    expect(memberActions('club', as('club_admin'), 'member')).toEqual({
+      card: true,
+      roles: ['club_admin'],
+      remove: true,
+    });
+    expect(memberActions('club', as('member'), 'member')).toEqual({
+      card: true,
+      roles: [],
+      remove: false,
+    });
+    // Üniversitede rol değişikliği yalnız platform yöneticisi (k5); çıkarma temsilci (k-cs).
+    expect(memberActions('university', as('university_rep'), 'career_staff')).toEqual({
+      card: false,
+      roles: [],
+      remove: true,
+    });
+    expect(memberActions('university', as('career_staff'), 'career_staff').remove).toBe(false);
+    expect(memberActions('university', as(undefined, true), 'career_staff').roles).toEqual([
+      'university_rep',
+    ]);
+    // Şirkette işe alımcı yönetmez; sahip satırı bu listeden değişmez/çıkarılmaz (k5, k6).
+    expect(memberActions('company', as('recruiter'), 'recruiter')).toEqual({
+      card: false,
+      roles: [],
+      remove: false,
+    });
+    expect(memberActions('company', as('company_owner'), 'recruiter').roles).toEqual([
+      'company_admin',
+    ]);
+    expect(memberActions('company', as('company_admin'), 'company_owner')).toEqual({
+      card: false,
+      roles: [],
+      remove: false,
+    });
+    // Rol bilinmiyorsa (üye değil) her şey gösterilir; karar Go'nun.
+    expect(memberActions('university', as(undefined), 'university_rep')).toEqual({
+      card: false,
+      roles: ['career_staff'],
+      remove: true,
     });
   });
 

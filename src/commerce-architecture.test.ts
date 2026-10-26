@@ -12,6 +12,9 @@ import { describe, expect, it } from 'vitest';
  * - Tam IBAN yalnız başvuru formunun gönderdiği girdide; dekontun imzalı adresi yalnız görünüm eşlemesinde ve
  *   tıklanınca açan bileşende; imzalı indirme adresleri yalnız `openSignedDownload(() => …(…, NO_STORE))` ile.
  * - Tutar bağlantı adresine (yol/sorgu) girmez.
+ * - Tutar aritmetiği yasağı ticaret klasörleriyle sınırlı değil (WEB-016): bütün `features/` ve `app/` kodunda kuruşu
+ *   bölme/çarpma (`/ 100`), `parseFloat`/`toFixed`, `_amount` alanıyla aritmetik, para birimi biçimi
+ *   (`style: 'currency'`) ve `Intl.NumberFormat` yok; para metni yalnız `lib/money.ts`'ten.
  */
 const root = fileURLToPath(new URL('.', import.meta.url));
 
@@ -36,6 +39,15 @@ const files = sources(root)
 const offenders = (pattern: RegExp) =>
   files.filter(({ code }) => pattern.test(code)).map(({ path }) => path);
 
+/** Bütün uygulama kodu (ticaret dışı paneller dahil; WEB-016) + `lib/money.ts`. */
+const allFiles = sources(root)
+  .map((path) => ({ path: relative(root, path), text: readFileSync(path, 'utf8') }))
+  .filter(({ path }) => /^(features|app)\//.test(path) || path === 'lib/money.ts')
+  .map((f) => ({ ...f, code: strip(f.text) }));
+
+const allOffenders = (pattern: RegExp) =>
+  allFiles.filter(({ code }) => pattern.test(code)).map(({ path }) => path);
+
 describe('ticaret paneli: para ve IBAN', () => {
   it('taranan dosyalar', () => {
     expect(files.length).toBeGreaterThan(30);
@@ -55,6 +67,18 @@ describe('ticaret paneli: para ve IBAN', () => {
     expect(offenders(/[*/]\s*100\b|\b100\s*[*/]/)).toEqual([]);
     expect(offenders(/_amount\b\s*[-+*/%]\s*[\w(]|[\w)]\s*[-+*/%]\s*[\w.?]*_amount\b/)).toEqual([]);
     expect(offenders(/new Intl\.NumberFormat/)).toEqual(['lib/money.ts']);
+  });
+
+  it('bütün features/ ve app/ kodunda tutar aritmetiği yok', () => {
+    expect(allFiles.length).toBeGreaterThan(files.length);
+    expect(allOffenders(/\bparseFloat\b|\.toFixed\(/)).toEqual([]);
+    expect(allOffenders(/[*/]\s*100\b|\b100\s*[*/]/)).toEqual([]);
+    expect(allOffenders(/_amount\b\s*[-+*/%]\s*[\w(]|[\w)]\s*[-+*/%]\s*[\w.?]*_amount\b/)).toEqual(
+      [],
+    );
+    expect(allOffenders(/style:\s*['"]currency['"]|new Intl\.NumberFormat/)).toEqual([
+      'lib/money.ts',
+    ]);
   });
 
   it('tutar bağlantı adresine girmez', () => {

@@ -5,6 +5,7 @@ import { HttpResponse, http } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { WithdrawContactRequest } from '@/features/contact-requests/components/withdraw-action';
+import { OrgProfileEditor } from '@/features/org/components/org-profile-editor';
 import {
   getWithdrawContactRequestMockHandler,
   getWithdrawContactRequestResponseMock,
@@ -42,29 +43,50 @@ describe('AcknowledgeGate (geri alınamaz işlem)', () => {
 });
 
 describe('CompanyDetailsForm (updateOrg şirket alanları)', () => {
+  const company = { sector_code: 'yazilim', size_band: '11-50', hq_city: 'İstanbul' };
+  const renderEditor = () =>
+    renderWithProviders(
+      <OrgProfileEditor orgId={ORG} org={{ name: 'Örnek' }} etag={'"o1"'}>
+        <CompanyDetailsForm orgId={ORG} company={company} />
+      </OrgProfileEditor>,
+    );
+
+  function patchHandler(seen: { ifMatch: string | null; body: unknown }[]) {
+    return http.patch('*/api/v1/orgs/:orgId', async ({ request }) => {
+      seen.push({ ifMatch: request.headers.get('if-match'), body: await request.json() });
+      return HttpResponse.json(
+        { org_id: ORG, kind: 'company', name: 'Örnek', slug: 'ornek', status: 'active' },
+        { headers: { ETag: `"o${seen.length + 1}"` } },
+      );
+    });
+  }
+
   it('If-Match ile yalnız değişen alan; boş e-posta alan adı gönderilmez', async () => {
     const seen: { ifMatch: string | null; body: unknown }[] = [];
-    server.use(
-      http.patch('*/api/v1/orgs/:orgId', async ({ request }) => {
-        seen.push({ ifMatch: request.headers.get('if-match'), body: await request.json() });
-        return HttpResponse.json(
-          { org_id: ORG, kind: 'company', name: 'Örnek', slug: 'ornek', status: 'active' },
-          { headers: { ETag: '"o2"' } },
-        );
-      }),
-    );
-    renderWithProviders(
-      <CompanyDetailsForm
-        orgId={ORG}
-        company={{ sector_code: 'yazilim', size_band: '11-50', hq_city: 'İstanbul' }}
-        etag={'"o1"'}
-      />,
-    );
+    server.use(patchHandler(seen));
+    renderEditor();
     const user = userEvent.setup();
     await user.selectOptions(screen.getByLabelText('Çalışan sayısı'), '51-200');
     await user.click(screen.getByRole('button', { name: 'Şirket bilgilerini kaydet' }));
     await vi.waitFor(() => expect(navigationMock.router.refresh).toHaveBeenCalled());
     expect(seen).toEqual([{ ifMatch: '"o1"', body: { size_band: '51-200' } }]);
+  });
+
+  it('profil formuyla tek ETag: profil kaydından sonra şirket formu yeni sürümle gider (412 yok)', async () => {
+    const seen: { ifMatch: string | null; body: unknown }[] = [];
+    server.use(patchHandler(seen));
+    renderEditor();
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText('Şehir'), 'Ankara');
+    await user.click(screen.getByRole('button', { name: 'Kaydet' }));
+    await vi.waitFor(() => expect(seen).toHaveLength(1));
+    await user.selectOptions(screen.getByLabelText('Çalışan sayısı'), '51-200');
+    await user.click(screen.getByRole('button', { name: 'Şirket bilgilerini kaydet' }));
+    await vi.waitFor(() => expect(seen).toHaveLength(2));
+    expect(seen).toEqual([
+      { ifMatch: '"o1"', body: { city: 'Ankara' } },
+      { ifMatch: '"o2"', body: { size_band: '51-200' } },
+    ]);
   });
 });
 

@@ -15,14 +15,9 @@ import type { OfferingDTO, OfferingListOutputBody } from '@/lib/api/generated/mo
 import { DecideUniversityOfferingApprovalBody } from '@/lib/api/generated/zod/catalog/catalog.zod';
 import { useCursorPages } from '@/lib/api/cursor-pages';
 import { okData } from '@/lib/api/http';
+import { formatMoney, formatRateBp } from '@/lib/money';
 
-import {
-  basisPointsToPercent,
-  type DecisionOutcome,
-  decisionOutcome,
-  kurusToMajor,
-  platformApproved,
-} from '../offering';
+import { type DecisionOutcome, decisionOutcome, platformApproved } from '../offering';
 import { DecisionForm } from './decision-form';
 
 /**
@@ -90,8 +85,6 @@ function OfferingApproval({
       {format.dateTime(new Date(value), { dateStyle: 'medium', timeStyle: 'short' })}
     </time>
   );
-  const money = (amount: number) =>
-    format.number(kurusToMajor(amount), { style: 'currency', currency: o.currency });
   const description = o.description_json ? descriptionToText(o.description_json).text : '';
   const total = o.approval?.quantity_total;
   return (
@@ -113,8 +106,8 @@ function OfferingApproval({
         <dt>{t('unitPrice')}</dt>
         <dd>
           {t('priceWithVat', {
-            price: money(o.unit_price_amount),
-            vat: basisPointsToPercent(o.vat_rate_bp),
+            price: formatMoney(o.unit_price_amount, o.currency),
+            vat: formatRateBp(o.vat_rate_bp),
           })}
         </dd>
         <dt>{t('quantity')}</dt>

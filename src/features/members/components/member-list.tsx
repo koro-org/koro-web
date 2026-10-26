@@ -4,7 +4,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 
 import { ActionButton } from '@/components/actions/action-button';
 import { LoadMore } from '@/components/load-more';
-import { ASSIGNABLE_ROLES } from '@/features/org/roles';
+import { type MemberActor, memberActions } from '@/features/org/roles';
 import { RoleName } from '@/features/org/components/role-name';
 import { Link, useRouter } from '@/i18n/navigation';
 import {
@@ -26,15 +26,20 @@ import { ORG_PAGE_SIZE } from '@/features/org/list';
  * imleç URL'ye girmez). Kişisel veri: yalnız Go'nun verdiği ad/soyad, rol, durum ve tarih; sorgu önbelleği yok (ham
  * istek fonksiyonları). Satır eylemleri (onay, ret, rol değişikliği, çıkarma) Go'da yetkilendirilir; başarıdan sonra
  * liste sunucuda yeniden okunur (`router.refresh()`). Rol değişince Go yeni üyelik açar (kimlik değişir).
+ * Gösterilen bağlantı/düğmeler org türü + oturumdaki kullanıcının rol ipucuna göre (`memberActions`; WEB-016): üye kartı
+ * yalnız kulüpte; rol değişikliği ve çıkarma 03 §5.2'deki rollere. İpucudur, karar yine Go'nun.
  */
+
 export function MemberListView({
   orgId,
   kind,
+  actor,
   filter,
   first,
 }: {
   orgId: string;
   kind: PanelKind;
+  actor: MemberActor;
   filter: Pick<ListOrgMembersParams, 'status' | 'role'>;
   first: MemberList;
 }) {
@@ -48,7 +53,7 @@ export function MemberListView({
       <ul>
         {pages.items.map((member) => (
           <li key={member.membership_id}>
-            <MemberRow orgId={orgId} kind={kind} member={member} />
+            <MemberRow orgId={orgId} kind={kind} actor={actor} member={member} />
           </li>
         ))}
       </ul>
@@ -57,7 +62,17 @@ export function MemberListView({
   );
 }
 
-function MemberRow({ orgId, kind, member }: { orgId: string; kind: PanelKind; member: MemberDTO }) {
+function MemberRow({
+  orgId,
+  kind,
+  actor,
+  member,
+}: {
+  orgId: string;
+  kind: PanelKind;
+  actor: MemberActor;
+  member: MemberDTO;
+}) {
   const t = useTranslations('members');
   const tRoles = useTranslations('org.roles');
   const format = useFormatter();
@@ -67,6 +82,7 @@ function MemberRow({ orgId, kind, member }: { orgId: string; kind: PanelKind; me
   const titleId = `member-${member.membership_id}`;
   const since = member.status === 'pending' ? member.requested_at : member.joined_at;
   const id = member.membership_id;
+  const actions = memberActions(kind, actor, member.role);
   return (
     <article aria-labelledby={titleId}>
       <h3 id={titleId}>{name}</h3>
@@ -107,13 +123,14 @@ function MemberRow({ orgId, kind, member }: { orgId: string; kind: PanelKind; me
       ) : null}
       {member.status === 'active' ? (
         <>
-          <p>
-            <Link href={orgPanelPaths(kind, orgId).member(id)}>{t('cardLink', { name })}</Link>
-          </p>
-          <p>
-            {ASSIGNABLE_ROLES[kind]
-              .filter((role) => role !== member.role)
-              .map((role) => (
+          {actions.card ? (
+            <p>
+              <Link href={orgPanelPaths(kind, orgId).member(id)}>{t('cardLink', { name })}</Link>
+            </p>
+          ) : null}
+          {actions.roles.length > 0 || actions.remove ? (
+            <p>
+              {actions.roles.map((role) => (
                 <ActionButton
                   key={role}
                   run={async () => okData(await changeOrgMemberRole(orgId, id, { role }))}
@@ -123,14 +140,17 @@ function MemberRow({ orgId, kind, member }: { orgId: string; kind: PanelKind; me
                   {t('makeRole', { role: tRoles(role) })}
                 </ActionButton>
               ))}{' '}
-            <ActionButton
-              run={async () => okData(await removeOrgMember(orgId, id, {}))}
-              confirm={t('removeConfirm', { name })}
-              onDone={refresh}
-            >
-              {t('remove')}
-            </ActionButton>
-          </p>
+              {actions.remove ? (
+                <ActionButton
+                  run={async () => okData(await removeOrgMember(orgId, id, {}))}
+                  confirm={t('removeConfirm', { name })}
+                  onDone={refresh}
+                >
+                  {t('remove')}
+                </ActionButton>
+              ) : null}
+            </p>
+          ) : null}
         </>
       ) : null}
     </article>

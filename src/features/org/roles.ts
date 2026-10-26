@@ -65,3 +65,47 @@ export function dangerActions(
     close: kind === 'company' ? owner : platformAdmin,
   };
 }
+
+/**
+ * Üye satırında hangi eylemler anlamlı (ipucu; 03 §5.2 `orgs.member.change_role` / `orgs.member.remove`, k5, k6):
+ * - Üye kartı (`getMemberCard`) yalnız kulüpte; şirket ve üniversitede Go 404 döner.
+ * - Rol değişikliği: kulüpte `club_admin`, şirkette `company_owner`/`company_admin`, üniversitede yalnız platform
+ *   yöneticisi (k5). Şirket sahibinin rolü bu listeden değişmez (yalnız sahiplik devri; k5) ve çıkarılamaz (tek sahip; k6).
+ * - Çıkarma: kulüpte `club_admin`, üniversitede `university_rep` (`career_staff` değil; k-cs), şirkette sahip/yönetici;
+ *   platform yöneticisi hepsinde.
+ * - Rol bilinmiyorsa (üye değil; ör. platform personeli) her şey gösterilir ve karar Go'nundur (`showsManagement` gibi).
+ */
+const ROLE_CHANGERS = {
+  club: ['club_admin'],
+  university: [],
+  company: ['company_owner', 'company_admin'],
+} as const satisfies Record<PanelKind, readonly string[]>;
+
+const MEMBER_REMOVERS = {
+  club: ['club_admin'],
+  university: ['university_rep'],
+  company: ['company_owner', 'company_admin'],
+} as const satisfies Record<PanelKind, readonly string[]>;
+
+/** Oturumdaki kullanıcı (`OrgContext.role` / `platformAdmin` ipuçları). */
+export type MemberActor = { role?: string; platformAdmin: boolean };
+
+export type MemberActions = { card: boolean; roles: readonly AssignableRole[]; remove: boolean };
+
+export function memberActions(
+  kind: PanelKind,
+  actor: MemberActor,
+  memberRole: string,
+): MemberActions {
+  const may = (table: Record<PanelKind, readonly string[]>) =>
+    actor.platformAdmin || actor.role === undefined || table[kind].includes(actor.role);
+  const owner = kind === 'company' && memberRole === 'company_owner';
+  return {
+    card: kind === 'club',
+    roles:
+      owner || !may(ROLE_CHANGERS)
+        ? []
+        : ASSIGNABLE_ROLES[kind].filter((role) => role !== memberRole),
+    remove: !owner && may(MEMBER_REMOVERS),
+  };
+}

@@ -2024,7 +2024,7 @@
     "makeRole": "Make {role}",
     "roleConfirm": "Change {name}'s role to {role}?",
     "remove": "Remove from the club",
-    "removeConfirm": "Remove {name} from the club?",
+    "removeConfirm": "Remove {name} from the organization?",
     "card": {
       "university": "University",
       "department": "Department",
@@ -2473,7 +2473,7 @@
       "service": "Service",
       "event": "Event",
       "unitPrice": "Unit price",
-      "priceWithVat": "{price} + {vat}% VAT",
+      "priceWithVat": "{price} + {vat} VAT",
       "quantity": "Quantity",
       "unlimited": "Unlimited",
       "perBuyer": "at most {count} per buyer",
