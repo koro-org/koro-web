@@ -1,0 +1,34 @@
+import { getTranslations } from 'next-intl/server';
+
+import { OfferingReviewList } from '@/features/admin/catalog/components/offering-reviews';
+import { ADMIN_PAGE_SIZE } from '@/features/admin/list';
+import { adminTitle } from '@/features/admin/metadata';
+import { type AdminRouteParams, openAdminPage } from '@/features/admin/server/context';
+import { guardAdminPage } from '@/features/admin/server/guard';
+import { fetchMine } from '@/features/me/server/fetch';
+import {
+  type adminListOfferingReviewQueueResponse,
+  getAdminListOfferingReviewQueueUrl,
+} from '@/lib/api/generated/endpoints/catalog/catalog';
+
+export const generateMetadata = adminTitle('offerings');
+
+/** Platform onayı bekleyen teklifler (WEB-015; `adminListOfferingReviewQueue`). Önbelleksiz. */
+export default async function Page({ params }: AdminRouteParams) {
+  await openAdminPage(params);
+  return guardAdminPage(async () => {
+    const [t, first] = await Promise.all([
+      getTranslations('admin.offerings'),
+      fetchMine<adminListOfferingReviewQueueResponse>(
+        getAdminListOfferingReviewQueueUrl({ limit: ADMIN_PAGE_SIZE }),
+      ),
+    ]);
+    return (
+      <main id="main">
+        <h1>{t('title')}</h1>
+        <p>{t('intro')}</p>
+        <OfferingReviewList first={first} />
+      </main>
+    );
+  });
+}

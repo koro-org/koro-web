@@ -1,0 +1,73 @@
+import { getTranslations } from 'next-intl/server';
+
+import { CreateSkillForm, SkillList } from '@/features/admin/catalog/components/skills';
+import { ADMIN_PAGE_SIZE, CATEGORY_PARAM, QUERY_PARAM, textParam } from '@/features/admin/list';
+import { adminTitle } from '@/features/admin/metadata';
+import { type AdminRouteParams, openAdminPage } from '@/features/admin/server/context';
+import { guardAdminPage } from '@/features/admin/server/guard';
+import { fetchMine } from '@/features/me/server/fetch';
+import { FilterNav } from '@/features/org/components/filter-nav';
+import { enumParam, type SearchParams } from '@/features/org/list';
+import {
+  getListSkillsUrl,
+  type listSkillsResponse,
+} from '@/lib/api/generated/endpoints/directory/directory';
+import { type ListSkillsParams, ListSkillsCategory } from '@/lib/api/generated/model';
+import { listSkillsQueryQMax } from '@/lib/api/generated/zod/directory/directory.zod';
+import { ADMIN_PATHS } from '@/lib/routes';
+
+export const generateMetadata = adminTitle('skills');
+
+const CATEGORIES = Object.values(ListSkillsCategory);
+
+/** Yetkinlik taksonomisi (WEB-015; `listSkills` önbelleksiz + `adminCreateSkill`/`adminUpdateSkill`). */
+export default async function Page({
+  params,
+  searchParams,
+}: AdminRouteParams & { searchParams: Promise<SearchParams> }) {
+  await openAdminPage(params);
+  return guardAdminPage(async () => {
+    const search = await searchParams;
+    const category = enumParam(search, CATEGORY_PARAM, CATEGORIES);
+    const raw = textParam(search, QUERY_PARAM, listSkillsQueryQMax);
+    const q = raw && raw.length >= 2 ? raw : undefined;
+    const query: ListSkillsParams = { ...(category ? { category } : {}), ...(q ? { q } : {}) };
+    const [t, tCategories, first] = await Promise.all([
+      getTranslations('admin.skills'),
+      getTranslations('profile.skillCategories'),
+      fetchMine<listSkillsResponse>(getListSkillsUrl({ ...query, limit: ADMIN_PAGE_SIZE })),
+    ]);
+    return (
+      <main id="main">
+        <h1>{t('title')}</h1>
+        <p>{t('intro')}</p>
+        <form role="search" aria-label={t('searchLabel')}>
+          {category ? <input type="hidden" name={CATEGORY_PARAM} value={category} /> : null}
+          <label htmlFor="admin-skill-q">{t('q')}</label>{' '}
+          <input
+            id="admin-skill-q"
+            type="search"
+            name={QUERY_PARAM}
+            defaultValue={q ?? ''}
+            maxLength={listSkillsQueryQMax}
+            autoComplete="off"
+          />{' '}
+          <button type="submit">{t('searchSubmit')}</button>
+        </form>
+        <FilterNav
+          label={t('categoryFilter')}
+          path={ADMIN_PATHS.skills}
+          name={CATEGORY_PARAM}
+          current={category}
+          query={{ [CATEGORY_PARAM]: category, [QUERY_PARAM]: q }}
+          options={[
+            { label: t('all') },
+            ...CATEGORIES.map((value) => ({ value, label: tCategories(value) })),
+          ]}
+        />
+        <SkillList key={JSON.stringify(query)} params={query} first={first} />
+        <CreateSkillForm />
+      </main>
+    );
+  });
+}

@@ -32,15 +32,23 @@ import { DecisionForm } from './decision-form';
  * sunucuda önbelleksiz, devamı istemcide ham istekle. Kanıt dosyası yalnız tıklanınca `adminGetClubClaim` ile alınan
  * ≤ 5 dk'lık imzalı adresle açılır (`openSignedDownload`, `NO_STORE`; virüs taraması geçmemişse açılmaz). Onay başvuranı
  * kulüp yöneticisi yapar (aynı işlemde); not başvurana gösterilmez. Kendi talebine kimse karar veremez (Go 403).
+ *
+ * Yönetim paneli de aynı listeyi kullanır (WEB-015; `platform`): destek ve platform yöneticisi bütün talepleri görür,
+ * her talepte onaylayıcı (`approver`) yazılır; temsilcinin karar vereceği talepte platform yöneticisine form
+ * gösterilmez (Go 403), kararı yalnız platform yöneticisi verir (ipucu `canDecide`).
  */
+export type ClaimViewer = { platform: true; canDecide: boolean };
 const NOTE = AdminDecideClubClaimBody.shape.decision_note;
 
 export function ClubClaimList({
   status,
   first,
+  viewer,
 }: {
   status?: AdminListClubClaimsStatus;
   first: AdminClubClaimList;
+  /** Yönetim paneli görünümü (yoksa üniversite temsilcisi). */
+  viewer?: ClaimViewer;
 }) {
   const t = useTranslations('university.claims');
   const router = useRouter();
@@ -63,6 +71,7 @@ export function ClubClaimList({
           <li key={claim.claim_id}>
             <ClubClaim
               claim={claim}
+              viewer={viewer}
               onDecided={(result) => {
                 setDecided({ club: result.club.name, status: result.status });
                 router.refresh();
@@ -78,9 +87,11 @@ export function ClubClaimList({
 
 function ClubClaim({
   claim: c,
+  viewer,
   onDecided,
 }: {
   claim: AdminClubClaimDTO;
+  viewer?: ClaimViewer;
   onDecided: (result: AdminClubClaimDTO) => void;
 }) {
   const t = useTranslations('university.claims');
@@ -91,6 +102,8 @@ function ClubClaim({
     <time dateTime={value}>{format.dateTime(new Date(value), { dateStyle: 'medium' })}</time>
   );
   const claimant = [c.claimant.first_name, c.claimant.last_name].filter(Boolean).join(' ');
+  const decidedByRep = viewer?.platform && c.approver === 'university_rep';
+  const canDecide = viewer ? viewer.canDecide && !decidedByRep : true;
   return (
     <article aria-labelledby={titleId}>
       <h2 id={titleId}>{c.club.name}</h2>
@@ -105,6 +118,12 @@ function ClubClaim({
         <dd>{date(c.created_at)}</dd>
         <dt>{t('clubState')}</dt>
         <dd>{t(`clubStates.${c.club.claim_status}`)}</dd>
+        {viewer?.platform && c.approver ? (
+          <>
+            <dt>{t('approver')}</dt>
+            <dd>{t(`approvers.${c.approver}`)}</dd>
+          </>
+        ) : null}
         {c.reviewed_at ? (
           <>
             <dt>{t('reviewedAt')}</dt>
@@ -147,7 +166,8 @@ function ClubClaim({
           ) : null}
         </p>
       ) : null}
-      {c.status === 'pending' ? (
+      {c.status === 'pending' && decidedByRep ? <p>{t('decidedByRep')}</p> : null}
+      {c.status === 'pending' && canDecide ? (
         <DecisionForm
           id={`decide-claim-${c.claim_id}`}
           legend={t('decision')}

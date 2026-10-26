@@ -1,0 +1,28 @@
+import { getTranslations } from 'next-intl/server';
+
+import { adminTitle } from '@/features/admin/metadata';
+import { type AdminRouteParams, openAdminPage } from '@/features/admin/server/context';
+import { AuditChainVerify, AuditSearch } from '@/features/admin/system/components/audit-search';
+import { auditFilter, todayIn } from '@/features/audit/filters';
+
+export const generateMetadata = adminTitle('audit');
+
+/**
+ * Platform denetim kaydı (WEB-015; `adminListAuditEvents`, `adminVerifyAuditChain`). Sunucuda okuma yok: her arama Go'da
+ * denetlenir, arama yalnız düğmeyle ve ölçütler bileşen belleğinde. Varsayılan aralık son 30 gün (Türkiye günü, org
+ * denetim kaydıyla aynı kural `auditFilter`).
+ */
+export default async function Page({ params }: AdminRouteParams) {
+  await openAdminPage(params);
+  const t = await getTranslations('admin.audit');
+  const today = todayIn(new Date());
+  const range = auditFilter({}, today);
+  return (
+    <main id="main">
+      <h1>{t('title')}</h1>
+      <p>{t('intro')}</p>
+      <AuditSearch from={range.from} to={range.to} today={today} />
+      <AuditChainVerify from={today} to={today} />
+    </main>
+  );
+}

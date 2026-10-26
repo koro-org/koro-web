@@ -1,0 +1,94 @@
+import { getTranslations } from 'next-intl/server';
+import { notFound } from 'next/navigation';
+
+import { DepartmentListView } from '@/features/admin/directory/components/department-list';
+import {
+  CreateDepartmentForm,
+  EmailDomainForm,
+  UpdateUniversityForm,
+} from '@/features/admin/directory/components/university-forms';
+import { ADMIN_PAGE_SIZE } from '@/features/admin/list';
+import { adminTitle } from '@/features/admin/metadata';
+import { type AdminRouteParams, openAdminPage } from '@/features/admin/server/context';
+import { guardAdminPage } from '@/features/admin/server/guard';
+import { fetchMine } from '@/features/me/server/fetch';
+import { Link } from '@/i18n/navigation';
+import {
+  getGetUniversityUrl,
+  getListDepartmentsUrl,
+  type getUniversityResponse,
+  type listDepartmentsResponse,
+} from '@/lib/api/generated/endpoints/directory/directory';
+import { isUuid } from '@/lib/ids';
+import { ADMIN_PATHS, orgPanelPaths } from '@/lib/routes';
+
+export const generateMetadata = adminTitle('university');
+
+/**
+ * Üniversitenin dizin kaydı (WEB-015): bilgiler + güncelleme (`adminUpdateUniversity`), fakülteler, bölümler
+ * (`listDepartments` + `adminCreateDepartment`), e-posta alan adı (`adminPutUniversityEmailDomain`). Yolda katalog
+ * kimliği (`university_id`); org'un yönetim sayfasına bağlantı `org_id` ile. Public dizin verisi, ama yönetim güncel
+ * görsün diye önbelleksiz okunur.
+ */
+export default async function Page({ params }: AdminRouteParams<{ universite: string }>) {
+  await openAdminPage(params);
+  const { universite } = await params;
+  if (!isUuid(universite)) notFound();
+  return guardAdminPage(async () => {
+    const [t, university, departments] = await Promise.all([
+      getTranslations('admin.universities.detail'),
+      fetchMine<getUniversityResponse>(getGetUniversityUrl(universite)),
+      fetchMine<listDepartmentsResponse>(
+        getListDepartmentsUrl(universite, { limit: ADMIN_PAGE_SIZE }),
+      ),
+    ]);
+    const faculties = Object.fromEntries(university.faculties.map((f) => [f.faculty_id, f.name]));
+    return (
+      <main id="main">
+        <p>
+          <Link href={ADMIN_PATHS.universities}>{t('back')}</Link>
+        </p>
+        <h1>{university.name}</h1>
+        <dl>
+          <dt>{t('yokCode')}</dt>
+          <dd>
+            <code>{university.yok_code}</code>
+          </dd>
+          <dt>{t('active')}</dt>
+          <dd>{university.is_active ? t('yes') : t('no')}</dd>
+        </dl>
+        <ul>
+          <li>
+            <Link href={ADMIN_PATHS.org(university.org_id)}>{t('orgLink')}</Link>
+          </li>
+          <li>
+            <Link href={orgPanelPaths('university', university.org_id).home}>{t('panelLink')}</Link>
+          </li>
+        </ul>
+        <UpdateUniversityForm university={university} />
+        <section aria-labelledby="admin-university-faculties-title">
+          <h2 id="admin-university-faculties-title">{t('faculties')}</h2>
+          {university.faculties.length === 0 ? (
+            <p>{t('noFaculties')}</p>
+          ) : (
+            <ul>
+              {university.faculties.map((f) => (
+                <li key={f.faculty_id}>{f.name}</li>
+              ))}
+            </ul>
+          )}
+        </section>
+        <section aria-labelledby="admin-university-departments-title">
+          <h2 id="admin-university-departments-title">{t('departments')}</h2>
+          <DepartmentListView
+            universityId={university.university_id}
+            first={departments}
+            faculties={faculties}
+          />
+          <CreateDepartmentForm university={university} />
+        </section>
+        <EmailDomainForm universityId={university.university_id} />
+      </main>
+    );
+  });
+}
