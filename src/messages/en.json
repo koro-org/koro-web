@@ -47,9 +47,11 @@
       "size": "Employees",
       "chooseSize": "Choose",
       "hqCity": "Headquarters city",
-      "emailDomain": "New e-mail domain",
-      "emailDomainHint": "Fill in only to change it (e.g. example.com). A change restarts the domain verification; leave it empty to keep the current domain.",
-      "save": "Save company details"
+      "emailDomain": "E-mail domain",
+      "emailDomainHint": "E.g. example.com. Changing it restarts the domain verification.",
+      "save": "Save company details",
+      "domainVerified": "Domain verified ({date}).",
+      "domainNotVerified": "The domain is not verified yet."
     },
     "danger": {
       "ownerOnly": "Transferring ownership and closing the company are open to the company owner only.",
@@ -120,7 +122,10 @@
       "submit": "Send request",
       "sentTitle": "Request sent",
       "sentBody": "If the student accepts, their profile and contact details (if shared) open to you.",
-      "sentLink": "See the request"
+      "sentLink": "See the request",
+      "opportunity": "Opportunity call",
+      "noOpportunity": "None",
+      "opportunityHint": "Optional: link the request to one of the company’s published opportunity calls; the student sees the call."
     },
     "list": {
       "title": "Contact requests",
@@ -874,7 +879,8 @@
       "cancel": "Cancel order",
       "cancelReason": "Reason for cancelling",
       "cancelHint": "Only an order awaiting payment can be cancelled; the reserved stock is released.",
-      "refundNote": "To cancel or refund a paid order, contact the platform support team."
+      "refundNote": "To cancel or refund a paid order, contact the platform support team.",
+      "directPaymentsUnavailable": "A seller has no approved bank account right now, so direct transfer instructions cannot be given. They open once the seller’s account is approved."
     },
     "payment": {
       "back": "Back to the order",
@@ -1406,7 +1412,8 @@
     "notify": {
       "notification_not_found": "Notification not found.",
       "security_preference_locked": "Security notifications cannot be turned off.",
-      "suppression_not_found": "This record is no longer on the list."
+      "suppression_not_found": "This record is no longer on the list.",
+      "invalid_message": "The notification text could not be sent."
     },
     "orgs": {
       "already_member": "You are already a member or your request is pending.",
@@ -1485,7 +1492,9 @@
       "invalid_state": "The status does not allow this (for example an archived segment or a dispatch that has started). Refresh the page.",
       "post_not_targeted": "A notice can be scheduled for a targeted post only.",
       "sensitive_target": "Sensitive clubs cannot be targeted.",
-      "target_out_of_scope": "This audience is outside the organization's targeting scope. A club can target its own members only."
+      "target_out_of_scope": "This audience is outside the organization's targeting scope. A club can target its own members only.",
+      "post_gone": "The post was deleted or removed.",
+      "post_not_published": "The post is not published."
     },
     "audit": {
       "invalid_range": "The date range is invalid.",
@@ -2534,7 +2543,7 @@
     },
     "claims": {
       "title": "Club claims",
-      "intro": "Requests to manage clubs of the universities you represent. If you approve, the claimant becomes a club admin. A claim not decided within 7 days passes to the platform team; claims for sensitive clubs always stay with the platform team.",
+      "intro": "Requests to manage clubs of this university. If you approve, the claimant becomes a club admin. A claim not decided within 7 days passes to the platform team; claims for sensitive clubs always stay with the platform team.",
       "statusFilter": "Claim status",
       "filters": {
         "pending": "Pending",
@@ -2767,7 +2776,8 @@
       "eligible": "Students reached by the notice",
       "consented": "Reachable on a channel",
       "sent": "Notified"
-    }
+    },
+    "dispatchLink": "See the notification dispatch"
   },
   "outreach": {
     "estimate": {
@@ -2828,8 +2838,6 @@
       "cancelConfirm": "Cancel the scheduled notice?"
     },
     "failureReasons": {
-      "postGone": "The post was deleted or removed.",
-      "postNotPublished": "The post is not published.",
       "unknown": "The dispatch could not be completed."
     },
     "list": {
@@ -3065,7 +3073,8 @@
       "paidAt": "Payment date",
       "completedAt": "Completed",
       "cancelledAt": "Cancelled",
-      "deliverables": "Package contents"
+      "deliverables": "Package contents",
+      "model": "Payment model"
     },
     "order": {
       "title": "Order {orderNo}",
@@ -3082,6 +3091,12 @@
       "evidence": "Delivery evidence",
       "evidenceHint": "Optional photo or PDF; at most {mb} MB.",
       "downloadEvidence": "Download the delivery evidence"
+    },
+    "modelCodes": {
+      "A": "A: Koro collects, you issue the invoice",
+      "A2": "A2: Koro collects and invoices on your behalf",
+      "B": "B: Koro is the sole seller",
+      "C": "C: the buyer pays your payee directly (not in a Koro payout)"
     }
   },
   "payees": {

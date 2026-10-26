@@ -16,7 +16,8 @@ import { describe, expect, it } from 'vitest';
  * - Tutar hesaplanmaz (`commerce-architecture.test.ts` ile aynı kurallar): kayan noktalı para işlemi, `* 100`, tutar
  *   alanıyla aritmetik ve kendi `Intl.NumberFormat`'ı yok; biçim yalnız `lib/money.ts`'ten.
  * - IBAN yalnız havale talimatında (alıcının ödeme yapması için Go'nun verdiği hesaplar; MFA'lı alıcı yöneticisine,
- *   her erişim Go'da denetlenir); başka bileşen okumaz.
+ *   her erişim Go'da denetlenir); başka bileşen okumaz. Sipariş ayrıntısı banka bilgisi taşımaz (BE-127:
+ *   `OrderDTO.direct_payments` kaldırıldı); doğrudan havaleler (`direct_payments`) yalnız talimatın bileşeninde.
  */
 const src = fileURLToPath(new URL('../..', import.meta.url));
 
@@ -103,6 +104,13 @@ describe('şirket paneli: önbellek ve KVKK', () => {
   it('IBAN yalnız havale talimatında', () => {
     const access = /(?<!\bB)\.iban\b(?!_)/;
     expect(files.filter(({ text }) => access.test(code(text))).map((f) => f.path)).toEqual([
+      'features/purchases/components/payment-instructions.tsx',
+    ]);
+  });
+
+  it('doğrudan havale hesapları yalnız havale talimatında; sipariş ayrıntısı yalnız durumunu okur', () => {
+    const direct = /\.direct_payments\b(?!_)/;
+    expect(files.filter(({ text }) => direct.test(code(text))).map((f) => f.path)).toEqual([
       'features/purchases/components/payment-instructions.tsx',
     ]);
   });

@@ -31,6 +31,7 @@ describe('AuditSearch', () => {
         return {
           items: [
             {
+              event_id: '0190a000-0000-7000-8000-0000000000e1',
               action: 'students.profile.read_admin',
               outcome: 'success',
               occurred_at: '2026-10-25T09:00:00Z',

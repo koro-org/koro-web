@@ -36,5 +36,9 @@ export async function loadClubList(cursor?: string, limit = 25): Promise<ClubLis
     missing: LIST_MISSING,
   });
   if (!page) return null;
-  return { items: page.items.map(toClubCardView), nextCursor: page.next_cursor || undefined };
+  const mediaOrigin = serverEnv().KORO_PUBLIC_MEDIA_ORIGIN;
+  return {
+    items: page.items.map((item) => toClubCardView(item, mediaOrigin)),
+    nextCursor: page.next_cursor || undefined,
+  };
 }

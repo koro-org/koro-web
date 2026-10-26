@@ -49,7 +49,7 @@ export async function RegistrationDetail({
           {r.event.location_name ? ` · ${r.event.location_name}` : null}
         </p>
         <p>
-          <Link href={eventPath(r.event.event_id, '')}>{t('eventLink')}</Link>
+          <Link href={eventPath(r.event.event_id, r.event.slug)}>{t('eventLink')}</Link>
         </p>
       </header>
       {r.event.status === 'cancelled' ? <p role="status">{t('eventCancelled')}</p> : null}

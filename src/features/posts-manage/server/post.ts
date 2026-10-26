@@ -8,16 +8,19 @@ import {
   getListOrgEventsUrl,
   type listOrgEventsResponse,
 } from '@/lib/api/generated/endpoints/events/events';
-import { type getPostResponse, getGetPostUrl } from '@/lib/api/generated/endpoints/feed/feed';
+import {
+  type getPostManageResponse,
+  getGetPostManageUrl,
+} from '@/lib/api/generated/endpoints/feed/feed';
 import { isUuid } from '@/lib/ids';
 import type { PanelKind } from '@/lib/routes';
 
 import type { EventOption } from '../components/post-fields';
 
 /**
- * Düzenlenen gönderi (WEB-011): `getPost` oturumla (yazar org'un yazarları taslak/incelemede/gizlenen gönderiyi de
- * okur) + ETag (= `updatePost`'un `If-Match`'i). Biçim dışı kimlik, görünmeyen ya da kaldırılmış gönderi, yoldaki
- * org'un olmayan gönderi 404 (adres tutarlılığı; yetki yine Go'da).
+ * Yönetilen gönderi (WEB-011, BE-127): `getPostManage` oturumla — listedeki yönetim görünümünün tek gönderisi (durum,
+ * kitle, ticari etiket, `dispatch_id`; kaldırılmış gönderide yalnız durum) + ETag (= `updatePost`'un `If-Match`'i).
+ * Biçim dışı kimlik ve başka org'un gönderisi 404 (Go; yetki de Go'da).
  */
 export async function openPostPage(
   params: Promise<{ locale: string; org: string; gonderi: string }>,
@@ -26,10 +29,11 @@ export async function openPostPage(
   const ctx = await openOrgPage(params, kind);
   const { gonderi } = await params;
   if (!isUuid(gonderi)) notFound();
-  const post = await fetchMineVersioned<getPostResponse>(getGetPostUrl(gonderi), {
-    missing: [404],
-  });
-  if (!post || post.data.author.org_id !== ctx.orgId) notFound();
+  const post = await fetchMineVersioned<getPostManageResponse>(
+    getGetPostManageUrl(ctx.orgId, gonderi),
+    { missing: [404] },
+  );
+  if (!post) notFound();
   return { ctx, post };
 }
 

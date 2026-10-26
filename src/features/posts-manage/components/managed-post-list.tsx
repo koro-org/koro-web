@@ -5,7 +5,8 @@ import { Link } from '@/i18n/navigation';
 import type { PostManageDTO } from '@/lib/api/generated/model';
 import { orgPanelPaths, type PanelKind } from '@/lib/routes';
 
-import { postActions } from '../post-status';
+import { postActions, toPostRow } from '../post-status';
+import { DispatchLink } from './dispatch-link';
 import { PostRowActions } from './post-row-actions';
 
 /**
@@ -81,17 +82,8 @@ export async function ManagedPostList({
                   <Link href={paths.post(post.post_id)}>{t('list.open')}</Link>
                 </p>
               ) : null}
-              <PostRowActions
-                orgId={orgId}
-                kind={kind}
-                post={{
-                  post_id: post.post_id,
-                  status: post.status,
-                  audience_kind: post.audience_kind,
-                  commercial_flag: post.commercial_flag,
-                  title: post.title,
-                }}
-              />
+              <DispatchLink orgId={orgId} kind={kind} dispatchId={post.dispatch_id} />
+              <PostRowActions orgId={orgId} kind={kind} post={toPostRow(post)} />
             </article>
           </li>
         );

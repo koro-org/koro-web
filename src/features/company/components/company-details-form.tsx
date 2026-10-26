@@ -1,6 +1,6 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { z } from 'zod';
 
@@ -22,20 +22,27 @@ import { useApiForm } from '@/lib/forms/use-api-form';
  * Şirket alanları (`updateOrg` şirket alanları; WEB-013): sektör kodu, çalışan aralığı, merkez şehri, e-posta alan adı.
  * Kaynak org profiliyle aynıdır: `OrgProfileEditor`'ın ek alan yuvasında çizilir ve onun sürümünü kullanır
  * (`useOrgProfileVersion`; tek ETag, `If-Match`; WEB-016). Profil ya da logo kaydı bu formun sürümünü de ilerletir;
- * başkasının değişikliğinde hepsi birlikte güncel veriyle kurulur. Yalnız değişen alanlar gider; boş alan gönderilmez
- * (bu alanların "temizle" anlamı sözleşmede yok). E-posta alan adı `getOrg`'da dönmediği için ön dolu değildir: yazılırsa
- * değişir ve doğrulaması sıfırlanır (Go).
+ * başkasının değişikliğinde hepsi birlikte güncel veriyle kurulur. Yalnız değişen alanlar gider. Merkez şehri
+ * boşaltılırsa boş metin gider (sözleşme: "empty string clears it"); sektör, çalışan aralığı ve alan adının "temizle"
+ * anlamı sözleşmede yok (boşsa gönderilmez). E-posta alan adı düzenleyebilene `getOrg`'da döner (BE-127) ve ön doludur;
+ * doğrulanma zamanı yanında gösterilir; değişirse doğrulaması sıfırlanır (Go).
  */
 const B = UpdateOrgBody.shape;
 
 const schema = z.object({
   sector_code: blankAsUndefined(B.sector_code),
   size_band: blankAsUndefined(B.size_band),
-  hq_city: blankAsUndefined(B.hq_city),
+  hq_city: B.hq_city.unwrap(),
   email_domain: blankAsUndefined(B.email_domain),
 });
 
-export type CompanyDetailsView = { sector_code?: string; size_band?: string; hq_city?: string };
+export type CompanyDetailsView = {
+  sector_code?: string;
+  size_band?: string;
+  hq_city?: string;
+  email_domain?: string;
+  domain_verified_at?: string;
+};
 
 export function CompanyDetailsForm({
   orgId,
@@ -46,6 +53,7 @@ export function CompanyDetailsForm({
 }) {
   const { send } = useOrgProfileVersion();
   const t = useTranslations('company.details');
+  const format = useFormatter();
   const tSize = useTranslations('companies.sizeBands');
   const router = useRouter();
   const guard = useStepUpGuard();
@@ -54,7 +62,7 @@ export function CompanyDetailsForm({
     sector_code: company.sector_code ?? '',
     size_band: company.size_band ?? '',
     hq_city: company.hq_city ?? '',
-    email_domain: '',
+    email_domain: company.email_domain ?? '',
   });
   return (
     <section aria-labelledby="company-details-title">
@@ -77,7 +85,7 @@ export function CompanyDetailsForm({
           })
         }
         onSuccess={() => {
-          form.reset({ ...form.getValues(), email_domain: '' });
+          form.reset(form.getValues());
           setSaved(true);
           router.refresh();
         }}
@@ -95,6 +103,17 @@ export function CompanyDetailsForm({
           autoCapitalize="off"
           hint={t('emailDomainHint')}
         />
+        {company.email_domain ? (
+          <p>
+            {company.domain_verified_at
+              ? t('domainVerified', {
+                  date: format.dateTime(new Date(company.domain_verified_at), {
+                    dateStyle: 'medium',
+                  }),
+                })
+              : t('domainNotVerified')}
+          </p>
+        ) : null}
         <SubmitButton>{t('save')}</SubmitButton>
       </ApiForm>
     </section>

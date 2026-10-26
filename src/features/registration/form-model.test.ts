@@ -175,7 +175,13 @@ describe('buildRegistrationForm', () => {
     const model2 = buildRegistrationForm(
       form(
         [
-          { key: 'other', type: 'consent', required: true, consent_purpose: 'marketing_email' },
+          // Sözleşmede olmayan amaç (eski kayıt): metni de yok.
+          {
+            key: 'other',
+            type: 'consent',
+            required: true,
+            consent_purpose: 'marketing_email' as never,
+          },
           { key: 'ghost', type: 'short_text', required: false },
         ],
         { other: { type: 'boolean', const: true } },

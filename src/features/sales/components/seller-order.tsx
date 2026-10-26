@@ -9,8 +9,9 @@ import { useStatusLabel } from './status-label';
 /**
  * Siparişin satıcı görünümü (`getOrder`, `view: seller`; WEB-012; 03 k26, 04 §C.2 `SellerOrderView`): sipariş
  * referansı ve durumu, alıcının unvanı ve **yalnız bu org'un kalemleri** (sayfa süzer: adres tutarlılığı). Her kalemde
- * Go'nun tutarları: birim fiyat, net, KDV, tevkifat, brüt, komisyon ve komisyon KDV'si, satıcının net payı. Alıcının
- * sipariş toplamı ve ödeme ayrıntısı satıcıya dönmez; istemci de hesaplamaz.
+ * Go'nun tutarları: birim fiyat, net, KDV, tevkifat, brüt, komisyon ve komisyon KDV'si, satıcının net payı. Ödeme modeli
+ * (`model_code`) ve tam ödenme zamanı (`paid_at`) satıcıya da döner (03 k26, BE-127); alıcının sipariş toplamı ve ödeme
+ * ayrıntısı dönmez; istemci de hesaplamaz.
  */
 export function SellerOrder({
   orgId,
@@ -28,6 +29,7 @@ export function SellerOrder({
     | 'completed_at'
     | 'cancelled_at'
     | 'currency'
+    | 'model_code'
   >;
   lines: readonly OrderLineDTO[];
 }) {
@@ -49,6 +51,12 @@ export function SellerOrder({
         <dd>{order.order_no}</dd>
         <dt>{t('fields.orderStatus')}</dt>
         <dd>{label('orderStatuses', order.status)}</dd>
+        {order.model_code ? (
+          <>
+            <dt>{t('fields.model')}</dt>
+            <dd>{label('modelCodes', order.model_code)}</dd>
+          </>
+        ) : null}
         {order.buyer_title ? (
           <>
             <dt>{t('fields.buyer')}</dt>
@@ -94,7 +102,7 @@ function SellerLine({
   orgId: string;
   line: OrderLineDTO;
   currency: string;
-  orderStatus: string;
+  orderStatus: OrderDTO['status'];
 }) {
   const t = useTranslations('sales');
   const label = useStatusLabel();

@@ -14,8 +14,11 @@ import { useCursorPages } from '@/lib/api/cursor-pages';
  * zaman, eylem adı (Go'nun authz eylem kodu, olduğu gibi), sonuç, yapan (Go'nun verdiği görünen ad; sistem işi için
  * "sistem"), kaynak türü ve gerekçe. KVKK veri en azaltma: Go döndürse de IP, tarayıcı bilgisi ve ayrıntı (metadata)
  * gösterilmez. Kişisel veri: sunucuda önbelleksiz, devamı istemcide ham istekle, süzgeç aynı kalır. Bileşen org
- * türünden bağımsızdır (kulüp/şirket panelleri de kullanabilir).
+ * türünden bağımsızdır (kulüp/şirket panelleri de kullanabilir). Satır anahtarı Go'nun kalıcı kayıt kimliği
+ * (`event_id`, BE-127): sayfalar birleşirken satır karışmaz, satır `#denetim-<event_id>` ile doğrudan açılır.
  */
+const auditAnchor = (eventId: string) => `denetim-${eventId}`;
+
 export type AuditQuery = { from: string; to: string; action?: string };
 
 export function AuditLog({
@@ -42,8 +45,8 @@ export function AuditLog({
   return (
     <>
       <ol>
-        {pages.items.map((e, i) => (
-          <li key={`${e.occurred_at}-${e.action}-${i}`}>
+        {pages.items.map((e) => (
+          <li key={e.event_id} id={auditAnchor(e.event_id)}>
             <p>
               <time dateTime={e.occurred_at}>
                 {format.dateTime(new Date(e.occurred_at), {

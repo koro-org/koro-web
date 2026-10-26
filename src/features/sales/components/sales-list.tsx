@@ -81,9 +81,9 @@ function SaleRow({ orgId, href, line }: { orgId: string; href: string; line: Sel
         <dt>{t('fields.quantity')}</dt>
         <dd>{line.quantity}</dd>
         <dt>{t('fields.gross')}</dt>
-        <dd>{formatMoney(line.gross_amount)}</dd>
+        <dd>{formatMoney(line.gross_amount, line.currency)}</dd>
         <dt>{t('fields.sellerNet')}</dt>
-        <dd>{formatMoney(line.seller_net_amount)}</dd>
+        <dd>{formatMoney(line.seller_net_amount, line.currency)}</dd>
         <dt>{t('fields.orderStatus')}</dt>
         <dd>{label('orderStatuses', line.order_status)}</dd>
         <dt>{t('fields.fulfillment')}</dt>

@@ -18,7 +18,8 @@ import { problem, recorder, server } from '@/test/msw';
 import { navigationMock } from '@/test/navigation-mock';
 import { renderWithProviders } from '@/test/render';
 
-import { PostRowActions, type PostRow } from './post-row-actions';
+import { type PostRow } from '../post-status';
+import { PostRowActions } from './post-row-actions';
 
 vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation-mock')).navigationMock);
 
@@ -73,6 +74,32 @@ describe('gönderi satırı eylemleri', () => {
     await user.click(screen.getByRole('button', { name: 'Evet: Yayından kaldır' }));
     await waitFor(() => expect(navigationMock.router.refresh).toHaveBeenCalled());
     expect(deleted).toBe(1);
+  });
+
+  it('ayrıntı sayfasında silinen taslak listeye döner (removedHref)', async () => {
+    server.use(getDeletePostMockHandler(() => undefined));
+    navigationMock.router.push.mockClear();
+    renderWithProviders(
+      <PostRowActions orgId={ORG} kind="club" post={row()} removedHref="/kulup/x/duyurular" />,
+    );
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Taslağı sil' }));
+    await user.click(screen.getByRole('button', { name: 'Evet: Taslağı sil' }));
+    await waitFor(() =>
+      expect(navigationMock.router.push).toHaveBeenCalledWith('/kulup/x/duyurular'),
+    );
+  });
+
+  it('dağıtımı olan hedefli gönderide yeni bildirim düğmesi yok', () => {
+    renderWithProviders(
+      <PostRowActions
+        orgId={ORG}
+        kind="club"
+        post={row({ status: 'published', audience_kind: 'segment', dispatch_id: DISPATCH })}
+      />,
+    );
+    expect(screen.queryByRole('button', { name: 'Kitleye bildir' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Yayından kaldır' })).toBeTruthy();
   });
 
   it('hedefli gönderide kitleye bildirim: kanallar, Idempotency-Key, ayrıntı bağlantısı', async () => {

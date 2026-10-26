@@ -8,24 +8,16 @@ import {
   type listUniversitiesResponse,
 } from '@/lib/api/generated/endpoints/directory/directory';
 import type { UniversityCardDTO } from '@/lib/api/generated/model';
-import {
-  listUniversitiesQueryLimitMax,
-  listUniversitiesQueryQMax,
-} from '@/lib/api/generated/zod/directory/directory.zod';
 
 /**
- * Üniversite org'unun katalog kaydı (WEB-014; public katalog verisi, kişisel değil). Go org kimliğinden katalog
- * kimliğine doğrudan uç vermiyor (`getOrg` üniversite bloğu taşımıyor, `getUniversity` ve `listClubs?university_id`
- * katalog kimliği istiyor): org adıyla `listUniversities` aranır, `org_id`'si **birebir** eşleşen satır alınır (ad
- * benzerliğine güvenilmez). Bulunmazsa `null`; sayfa "katalog kaydı yok" der. İstek başına bir kez (React `cache`).
- * BE önerisi (ticket): `getOrg` üniversitede `university_id` döndürsün ya da `listUniversities?org_id=`.
+ * Üniversite org'unun katalog kaydı (WEB-014; public katalog verisi, kişisel değil): `listUniversities?org_id=`
+ * (BE-127; en çok bir öğe). `org_id`'si birebir eşleşmeyen satır alınmaz. Bulunmazsa `null`; sayfa "katalog kaydı yok"
+ * der. İstek başına bir kez (React `cache`).
  */
 export const loadUniversityRecord = cache(
-  async (orgId: string, name: string): Promise<UniversityCardDTO | null> => {
-    const q = name.trim().slice(0, listUniversitiesQueryQMax);
-    if (q.length < 2) return null;
+  async (orgId: string): Promise<UniversityCardDTO | null> => {
     const page = await fetchMine<listUniversitiesResponse>(
-      getListUniversitiesUrl({ q, limit: listUniversitiesQueryLimitMax }),
+      getListUniversitiesUrl({ org_id: orgId, limit: 1 }),
     );
     return page.items.find((u) => u.org_id === orgId) ?? null;
   },

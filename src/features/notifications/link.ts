@@ -1,18 +1,32 @@
 import { clubPath } from '@/features/public/paths';
-import { LEGACY_CLUB_PATTERN, matchAppLink, webRouteOf } from '@/lib/app-links';
+import { LEGACY_CLUB_PATTERN, matchAppLink, type RouteContext, webRouteOf } from '@/lib/app-links';
 import { isUuid } from '@/lib/ids';
+import { isPanelKind, type PanelKind } from '@/lib/routes';
 
 /**
  * Bildirimin `link_path`'i → web bağlantısı. Eşleme tek tablodadır (`@/lib/app-links`, sözleşmenin
  * `x-koro-link-paths` kataloğundan); web karşılığı olmayan ya da biçim dışı yol bağlantı olmaz (bildirim metni yine
  * görünür). Eski biçim `/clubs/{club_org_id}` (BE-122 öncesi) kulüp kimliğiyle gelir: slug `clubSlug` ile (public,
- * önbellekli `getClub`) bulunur; bulunamazsa bağlantı yok.
+ * önbellekli `getClub`) bulunur; bulunamazsa bağlantı yok. Org biçimleri (`/orgs/{org_id}/…`, BE-127) okurun o
+ * org'daki üyeliğinin türüyle doğru panele gider (`orgKindLookup`); üye olmadığı org'un bağlantısı yok.
  */
 export type ClubSlugLookup = (clubId: string) => Promise<string | undefined>;
 
+export type NotificationLinkContext = RouteContext & { clubSlug: ClubSlugLookup };
+
+/** Üyelik listesinden org türü (panel kökü; `getMe.memberships`). Paneli olmayan tür (platform, STK) yok sayılır. */
+export function orgKindLookup(
+  memberships: readonly { org_id: string; org_kind: string }[],
+): (orgId: string) => PanelKind | undefined {
+  return (orgId) => {
+    const kind = memberships.find((m) => m.org_id === orgId)?.org_kind;
+    return kind && isPanelKind(kind) ? kind : undefined;
+  };
+}
+
 export async function notificationHref(
   linkPath: string | undefined,
-  clubSlug: ClubSlugLookup,
+  { clubSlug, ...ctx }: NotificationLinkContext,
 ): Promise<string | undefined> {
   const match = matchAppLink(linkPath);
   if (!match) return undefined;
@@ -21,5 +35,5 @@ export async function notificationHref(
     const slug = id && isUuid(id) ? await clubSlug(id).catch(() => undefined) : undefined;
     return slug ? clubPath(slug) : undefined;
   }
-  return webRouteOf(match);
+  return webRouteOf(match, ctx);
 }

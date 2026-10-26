@@ -19,9 +19,9 @@ export const generateMetadata = orgTitle('clubClaims');
 const STATUSES = Object.values(AdminListClubClaimsStatus);
 
 /**
- * Kulüp sahiplik talepleri (WEB-014; `adminListClubClaims`, E-21). Go'nun kuyruğu org kapsamlı değil: temsilci,
- * temsil ettiği **bütün** üniversitelerin karar vereceği taleplerini görür (Next süzmez; BE önerisi ticket'ta).
- * Varsayılan bekleyenler (Go). Kişisel veri: önbelleksiz; her okuma Go'da denetlenir.
+ * Kulüp sahiplik talepleri (WEB-014; `adminListClubClaims`, E-21): yalnız bu panelin üniversitesinin kulüpleri
+ * (`university_org_id`, BE-127; temsilci başka üniversiteyi isterse Go 404). Next süzmez. Varsayılan bekleyenler (Go).
+ * Kişisel veri: önbelleksiz; her okuma Go'da denetlenir.
  */
 export default async function Page({
   params,
@@ -34,7 +34,11 @@ export default async function Page({
     const [t, first] = await Promise.all([
       getTranslations('university.claims'),
       fetchMine<adminListClubClaimsResponse>(
-        getAdminListClubClaimsUrl({ ...(status ? { status } : {}), limit: ORG_PAGE_SIZE }),
+        getAdminListClubClaimsUrl({
+          ...(status ? { status } : {}),
+          university_org_id: ctx.orgId,
+          limit: ORG_PAGE_SIZE,
+        }),
       ),
     ]);
     const path = universityPanelPaths(ctx.paths.home).clubClaims;
@@ -49,7 +53,7 @@ export default async function Page({
           current={status ?? 'pending'}
           options={STATUSES.map((value) => ({ value, label: t(`filters.${value}`) }))}
         />
-        <ClubClaimList status={status} first={first} />
+        <ClubClaimList status={status} universityOrgId={ctx.orgId} first={first} />
       </main>
     );
   });

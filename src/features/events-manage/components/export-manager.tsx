@@ -66,7 +66,7 @@ export function ExportRequestForm({
   const schema = useMemo(
     () =>
       z.object({
-        fields: z.preprocess(toArray, B.fields.min(1)),
+        fields: z.preprocess(toArray, B.fields),
         format: B.format.unwrap(),
         reason: filled(B.reason),
         reauth: reauthSchema(B.reauth, reauth),

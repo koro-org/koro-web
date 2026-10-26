@@ -47,9 +47,11 @@
       "size": "Çalışan sayısı",
       "chooseSize": "Seç",
       "hqCity": "Merkez şehri",
-      "emailDomain": "Yeni e-posta alan adı",
-      "emailDomainHint": "Yalnız değiştirmek istiyorsan yaz (ör. ornek.com.tr). Değişince alan adı doğrulaması baştan başlar; boş bırakırsan mevcut alan adı kalır.",
-      "save": "Şirket bilgilerini kaydet"
+      "emailDomain": "E-posta alan adı",
+      "emailDomainHint": "Ör. ornek.com.tr. Değiştirirsen alan adı doğrulaması baştan başlar.",
+      "save": "Şirket bilgilerini kaydet",
+      "domainVerified": "Alan adı doğrulandı ({date}).",
+      "domainNotVerified": "Alan adı henüz doğrulanmadı."
     },
     "danger": {
       "ownerOnly": "Sahiplik devri ve şirketi kapatma yalnız şirket sahibine açıktır.",
@@ -120,7 +122,10 @@
       "submit": "Talebi gönder",
       "sentTitle": "Talep gönderildi",
       "sentBody": "Öğrenci kabul ederse profili ve iletişim bilgisi (paylaştıysa) sana açılır.",
-      "sentLink": "Talebi gör"
+      "sentLink": "Talebi gör",
+      "opportunity": "Fırsat çağrısı",
+      "noOpportunity": "Bağlama",
+      "opportunityHint": "İsteğe bağlı: talebi şirketin yayındaki bir fırsat çağrısına bağla; öğrenci çağrıyı görür."
     },
     "list": {
       "title": "İletişim talepleri",
@@ -874,7 +879,8 @@
       "cancel": "Siparişi iptal et",
       "cancelReason": "İptal gerekçesi",
       "cancelHint": "Yalnız ödeme bekleyen sipariş iptal edilebilir; ayrılan stok serbest kalır.",
-      "refundNote": "Ödenmiş siparişin iptali ve iadesi için platform destek ekibine başvur."
+      "refundNote": "Ödenmiş siparişin iptali ve iadesi için platform destek ekibine başvur.",
+      "directPaymentsUnavailable": "Bir satıcının onaylı banka hesabı şu an yok: doğrudan havale talimatı verilemiyor. Satıcı hesabını onaylatınca talimat açılır."
     },
     "payment": {
       "back": "Siparişe dön",
@@ -1406,7 +1412,8 @@
     "notify": {
       "notification_not_found": "Bildirim bulunamadı.",
       "security_preference_locked": "Güvenlik bildirimleri kapatılamaz.",
-      "suppression_not_found": "Bu kayıt artık listede yok."
+      "suppression_not_found": "Bu kayıt artık listede yok.",
+      "invalid_message": "Bildirim metni gönderilemedi."
     },
     "orgs": {
       "already_member": "Zaten üyesin ya da katılma isteğin bekliyor.",
@@ -1485,7 +1492,9 @@
       "invalid_state": "Durum bu işleme izin vermiyor (ör. arşivlenmiş segment ya da başlamış dağıtım). Sayfayı yenile.",
       "post_not_targeted": "Bildirim yalnız hedefli gönderiye planlanabilir.",
       "sensitive_target": "Hassas kulüpler hedeflenemez.",
-      "target_out_of_scope": "Bu kitle organizasyonun hedefleyebileceği kapsamın dışında. Kulüp yalnız kendi üyelerini hedefleyebilir."
+      "target_out_of_scope": "Bu kitle organizasyonun hedefleyebileceği kapsamın dışında. Kulüp yalnız kendi üyelerini hedefleyebilir.",
+      "post_gone": "Gönderi silindi ya da kaldırıldı.",
+      "post_not_published": "Gönderi yayında değil."
     },
     "audit": {
       "invalid_range": "Tarih aralığı geçersiz.",
@@ -2534,7 +2543,7 @@
     },
     "claims": {
       "title": "Kulüp sahiplik talepleri",
-      "intro": "Temsil ettiğin üniversitelerin kulüpleri için gelen yönetim talepleri. Onaylarsan başvuran kulüp yöneticisi olur. 7 gün içinde karar verilmeyen talep platform ekibine devredilir; hassas kulüplerin talepleri her zaman platform ekibindedir.",
+      "intro": "Bu üniversitenin kulüpleri için gelen yönetim talepleri. Onaylarsan başvuran kulüp yöneticisi olur. 7 gün içinde karar verilmeyen talep platform ekibine devredilir; hassas kulüplerin talepleri her zaman platform ekibindedir.",
       "statusFilter": "Talep durumu",
       "filters": {
         "pending": "Bekleyenler",
@@ -2767,7 +2776,8 @@
       "eligible": "Bildirimin ulaştığı öğrenci",
       "consented": "Kanaldan ulaşılabilen",
       "sent": "Bildirim gönderilen"
-    }
+    },
+    "dispatchLink": "Bildirim dağıtımını gör"
   },
   "outreach": {
     "estimate": {
@@ -2828,8 +2838,6 @@
       "cancelConfirm": "Planlanmış bildirim iptal edilsin mi?"
     },
     "failureReasons": {
-      "postGone": "Gönderi silindi ya da kaldırıldı.",
-      "postNotPublished": "Gönderi yayında değil.",
       "unknown": "Dağıtım tamamlanamadı."
     },
     "list": {
@@ -3065,7 +3073,8 @@
       "paidAt": "Ödeme tarihi",
       "completedAt": "Tamamlanma",
       "cancelledAt": "İptal",
-      "deliverables": "Paket içeriği"
+      "deliverables": "Paket içeriği",
+      "model": "Ödeme modeli"
     },
     "order": {
       "title": "Sipariş {orderNo}",
@@ -3082,6 +3091,12 @@
       "evidence": "Teslim kanıtı",
       "evidenceHint": "İsteğe bağlı fotoğraf ya da PDF; en çok {mb} MB.",
       "downloadEvidence": "Teslim kanıtını indir"
+    },
+    "modelCodes": {
+      "A": "A: Koro tahsil eder, faturayı sen kesersin",
+      "A2": "A2: Koro tahsil eder, faturayı Koro senin adına keser",
+      "B": "B: Koro tek satıcı",
+      "C": "C: alıcı payını doğrudan alacaklına öder (Koro hakedişi değil)"
     }
   },
   "payees": {

@@ -42,10 +42,13 @@ const NOTE = AdminDecideClubClaimBody.shape.decision_note;
 
 export function ClubClaimList({
   status,
+  universityOrgId,
   first,
   viewer,
 }: {
   status?: AdminListClubClaimsStatus;
+  /** Üniversite panelinin kuyruğu: yalnız bu üniversitenin kulüpleri (`university_org_id`, BE-127). */
+  universityOrgId?: string;
   first: AdminClubClaimList;
   /** Yönetim paneli görünümü (yoksa üniversite temsilcisi). */
   viewer?: ClaimViewer;
@@ -54,7 +57,12 @@ export function ClubClaimList({
   const router = useRouter();
   const [decided, setDecided] = useState<{ club: string; status: string }>();
   const pages = useCursorPages<AdminClubClaimDTO>(first, (cursor) =>
-    adminListClubClaims({ ...(status ? { status } : {}), limit: ORG_PAGE_SIZE, cursor }),
+    adminListClubClaims({
+      ...(status ? { status } : {}),
+      ...(universityOrgId ? { university_org_id: universityOrgId } : {}),
+      limit: ORG_PAGE_SIZE,
+      cursor,
+    }),
   );
   return (
     <>

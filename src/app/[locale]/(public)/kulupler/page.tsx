@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { loadClubList } from '@/features/clubs/data';
 import { OrgActions } from '@/features/follows/components/org-actions';
 import { Pager } from '@/features/public/components/pager';
+import { PublicImage } from '@/features/public/components/public-image';
 import { labelOr } from '@/features/public/labels';
 import { listPageMetadata, type ListPageProps, readListPage } from '@/features/public/list-page';
 import { clubPath, CLUBS_PATH } from '@/features/public/paths';
@@ -31,6 +32,8 @@ export default async function Page(props: ListPageProps) {
       <ul>
         {page.items.map((c) => (
           <li key={c.slug}>
+            {/* Logo adın yanında süstür (ad bağlantıda): boş alt metin. */}
+            {c.logoUrl ? <PublicImage src={c.logoUrl} alt="" /> : null}
             <Link href={clubPath(c.slug)}>{c.name}</Link> · {labelOr(categories, c.category)}
             {c.memberCount !== null ? <> · {t('clubs.members', { count: c.memberCount })}</> : null}
             <OrgActions

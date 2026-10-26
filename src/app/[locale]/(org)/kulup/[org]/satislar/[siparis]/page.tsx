@@ -42,6 +42,7 @@ export default async function Page({ params }: OrgRouteParams<{ siparis: string 
             completed_at: order.completed_at,
             cancelled_at: order.cancelled_at,
             currency: order.currency,
+            ...(order.model_code ? { model_code: order.model_code } : {}),
           }}
           lines={lines}
         />

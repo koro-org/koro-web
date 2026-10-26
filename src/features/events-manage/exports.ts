@@ -1,27 +1,15 @@
 import { localized } from '@/features/registration/form-model';
+import { EXPORT_BASE_FIELDS } from '@/lib/api/generated/contract-rules';
 import type { EventFormDTO } from '@/lib/api/generated/model';
 
 /**
- * Dışa aktarma sütunları (WEB-010; saf). Kayıt sütunları sözleşmenin `createEventExport` açıklamasındaki izin
- * listesidir (sözleşmede enum yok: BE önerisi, ticket); yanıt sütunları etkinliğin yayımlanmış formundan
- * `answers.<anahtar>` (rıza alanları hariç). Özel nitelikli yanıtlar hiç dışa aktarılmaz: Go hangi yanıtın özel
- * nitelikli olduğunu bilir ve öyle bir sütunu 422 ile reddeder (alan hatası formda görünür). E-posta sütunu yoktur.
+ * Dışa aktarma sütunları (WEB-010; saf). Kayıt sütunları sözleşmenin taban sütun listesidir
+ * (`x-koro-export-base-fields` → `EXPORT_BASE_FIELDS`, `scripts/gen-contract.mjs`; belgesel, şemada desen yok: kural
+ * Go'da authz sonrası); yanıt sütunları etkinliğin yayımlanmış formundan `answers.<anahtar>` (rıza alanları hariç).
+ * Özel nitelikli yanıtlar hiç dışa aktarılmaz: Go hangi yanıtın özel nitelikli olduğunu bilir ve öyle bir sütunu 422
+ * ile reddeder (alan hatası formda görünür). E-posta sütunu yoktur.
  */
-export const EXPORT_BASE_FIELDS = [
-  'registration_id',
-  'status',
-  'source',
-  'created_at',
-  'confirmed_at',
-  'waitlisted_at',
-  'checked_in_at',
-  'cancelled_at',
-  'first_name',
-  'last_name',
-  'university',
-  'department',
-  'class_year',
-] as const;
+export { EXPORT_BASE_FIELDS };
 
 export type ExportBaseField = (typeof EXPORT_BASE_FIELDS)[number];
 

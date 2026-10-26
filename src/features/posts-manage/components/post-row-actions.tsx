@@ -7,32 +7,29 @@ import { ActionButton } from '@/components/actions/action-button';
 import { DispatchAction } from '@/features/outreach/components/dispatch-form';
 import { useRouter } from '@/i18n/navigation';
 import { deletePost, publishPost } from '@/lib/api/generated/endpoints/feed/feed';
-import type { PostManageDTO } from '@/lib/api/generated/model';
 import { okData } from '@/lib/api/http';
 import { useIdempotencyKeeper } from '@/lib/idempotency';
 import type { PanelKind } from '@/lib/routes';
 
-import { postActions } from '../post-status';
-
-export type PostRow = Pick<
-  PostManageDTO,
-  'post_id' | 'status' | 'audience_kind' | 'commercial_flag' | 'title'
->;
+import { postActions, type PostRow } from '../post-status';
 
 /**
  * Gönderi satırının eylemleri (WEB-011; geçerli geçişe Go karar verir, 409 `feed.invalid_state`): taslak → yayımla
  * (`publishPost`; yeni org'un ilk gönderileri moderatör onayına düşer, görseller taranmış olmalı: 409
  * `files.not_clean`), sil (hiç yayımlanmamış gönderi silinir, yayımlanmış olan yayından kaldırılır: `deletePost`),
- * hedefli gönderide kitleye bildirim (`createDispatch`).
+ * hedefli gönderide kitleye bildirim (`createDispatch`). Ayrıntı sayfasında silinen gönderi listeye döner
+ * (`removedHref`; kalıcı silinen taslak artık okunamaz).
  */
 export function PostRowActions({
   orgId,
   kind,
   post,
+  removedHref,
 }: {
   orgId: string;
   kind: PanelKind;
   post: PostRow;
+  removedHref?: string;
 }) {
   const t = useTranslations('postsManage.actions');
   const router = useRouter();
@@ -69,7 +66,7 @@ export function PostRowActions({
               ? t('deleteConfirm', { title: name })
               : t('removeConfirm', { title: name })
           }
-          onDone={() => router.refresh()}
+          onDone={() => (removedHref ? router.push(removedHref) : router.refresh())}
         >
           {actions.remove === 'delete' ? t('delete') : t('remove')}
         </ActionButton>

@@ -3,24 +3,20 @@
 import { useTranslations } from 'next-intl';
 
 import { ActionButton } from '@/components/actions/action-button';
-import { getOrgPayout } from '@/lib/api/generated/endpoints/ledger/ledger';
-import { okData } from '@/lib/api/http';
+import { downloadOrgPayoutReceipt } from '@/lib/api/generated/endpoints/ledger/ledger';
 import { NO_STORE, openSignedDownload } from '@/lib/download';
 
 /**
- * Hakediş dekontu (WEB-012). Go dekontun ≤ 5 dk imzalı adresini `getOrgPayout` yanıtında verir; sayfa bu adresi
- * taşımaz. Tıklanınca ödeme tarayıcıdan ham istekle (`NO_STORE`, sorgu önbelleği yok) yeniden okunur ve yalnız
- * adres açılır (`openSignedDownload`: http(s) denetimi, URL çubuğuna girmez).
+ * Hakediş dekontu (WEB-012, BE-127). Dekontun ≤ 5 dk imzalı adresi ayrı uçtan (`downloadOrgPayoutReceipt`; Go her
+ * indirmeyi denetler) yalnız tıklanınca, ham istekle ve önbelleksiz (`NO_STORE`) alınır; sayfa adresi hiç taşımaz.
+ * Ödenmemiş hakediş 409 `ledger.invalid_state`, taranmamış dosya 409 `files.not_clean` (düğmenin hata metni).
  */
-export async function fetchReceiptLink(orgId: string, payoutId: string) {
-  const payout = okData(await getOrgPayout(orgId, payoutId, NO_STORE));
-  return { status: 200, data: { url: payout.receipt_url } };
-}
-
 export function PayoutReceiptDownload({ orgId, payoutId }: { orgId: string; payoutId: string }) {
   const t = useTranslations('payouts');
   return (
-    <ActionButton run={() => openSignedDownload(() => fetchReceiptLink(orgId, payoutId))}>
+    <ActionButton
+      run={() => openSignedDownload(() => downloadOrgPayoutReceipt(orgId, payoutId, NO_STORE))}
+    >
       {t('downloadReceipt')}
     </ActionButton>
   );
