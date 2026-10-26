@@ -985,7 +985,10 @@
       "invalid_state": "Teklif artık bu karara uygun durumda değil. Sayfayı yenile.",
       "no_commerce_policy": "Bu teklif için geçerli bir ticaret politikası yok; onaylanınca satışa çıkamaz. Platform ekibine başvur.",
       "payee_not_active": "Satıcı kulübün ödeme hesabı etkin değil; teklif satışa çıkamaz.",
-      "service_not_sellable": "Teklifin hizmet türü şu an satılamıyor; teklif satışa çıkamaz."
+      "service_not_sellable": "Teklifin hizmet türü şu an satılamıyor; teklif satışa çıkamaz.",
+      "offering_incomplete": "Teklif onaya gönderilmeye hazır değil: eksik bilgileri tamamla.",
+      "parent_mismatch": "Seçilen etkinlik ya da alacaklı bu organizasyona ait değil.",
+      "empty_patch": "Değişiklik yok."
     },
     "feed": {
       "invalid_state": "Gönderinin durumu bu işleme izin vermiyor. Sayfayı yenile.",
@@ -1004,6 +1007,20 @@
     },
     "audit": {
       "invalid_range": "Tarih aralığı geçersiz."
+    },
+    "orders": {
+      "invalid_state": "Sipariş ya da kalem bu durumdayken bu işlem yapılamaz.",
+      "order_not_paid": "Sipariş henüz ödenmedi; teslim, ödeme alındıktan sonra işaretlenebilir."
+    },
+    "parties": {
+      "iban_invalid": "IBAN geçersiz. TR ile başlayan 26 karakterlik IBAN’ı kontrol et.",
+      "bank_account_pending": "Bu alacaklının incelemede bekleyen bir banka hesabı başvurusu var.",
+      "no_approved_account": "Alacaklının onaylı bir banka hesabı yok.",
+      "invalid_state": "Kayıt bu durumdayken bu işlem yapılamaz."
+    },
+    "billing": {
+      "invalid_state": "Fatura bu durumdayken bu işlem yapılamaz.",
+      "invoice_no_taken": "Bu fatura numarası başka bir faturada kullanılmış."
     }
   },
   "appShell": {
@@ -1337,7 +1354,12 @@
       "audit": "Denetim kaydı",
       "posts": "Duyurular",
       "dispatches": "Dağıtımlar",
-      "segments": "Segmentler"
+      "segments": "Segmentler",
+      "offerings": "Teklifler",
+      "sales": "Satışlar",
+      "payments": "Ödemeler",
+      "invoices": "Faturalar",
+      "legalParties": "Yasal bilgiler"
     },
     "picker": {
       "titles": {
@@ -1403,7 +1425,20 @@
       "dispatches": "Dağıtımlar",
       "dispatch": "Dağıtım",
       "segments": "Segmentler",
-      "segment": "Segment"
+      "segment": "Segment",
+      "offerings": "Teklifler",
+      "newOffering": "Yeni teklif",
+      "offering": "Teklif",
+      "sales": "Satışlar",
+      "sale": "Sipariş",
+      "payments": "Ödemeler",
+      "payee": "Alacaklı",
+      "payouts": "Hakediş ödemeleri",
+      "payout": "Hakediş ödemesi",
+      "invoices": "Faturalar",
+      "invoice": "Fatura",
+      "legalParties": "Yasal bilgiler",
+      "legalParty": "Hukuki taraf"
     },
     "forbidden": {
       "title": "Bu sayfaya erişimin yok",
@@ -2331,6 +2366,514 @@
       "states": {
         "active": "Etkin",
         "archived": "Arşivlenmiş"
+      }
+    }
+  },
+  "offerings": {
+    "list": {
+      "title": "Teklifler",
+      "intro": "Şirketlere sunduğun paketler. Teklif taslak olarak açılır, onaya gönderilir; platform (ve gerekiyorsa üniversiten) onaylayınca satışa çıkar.",
+      "new": "Yeni teklif oluştur",
+      "statusFilter": "Durum",
+      "allStatuses": "Tümü",
+      "empty": "Henüz teklif yok."
+    },
+    "statuses": {
+      "draft": "Taslak",
+      "pending_approval": "Onay bekliyor",
+      "active": "Satışta",
+      "sold_out": "Tükendi",
+      "closed": "Satışa kapandı",
+      "cancelled": "İptal edildi"
+    },
+    "universityStatuses": {
+      "not_required": "Gerekmiyor",
+      "pending": "Üniversite onayı bekleniyor",
+      "approved": "Üniversite onayladı",
+      "rejected": "Üniversite reddetti"
+    },
+    "invoiceTriggers": {
+      "on_payment": "Ödeme alınınca",
+      "on_fulfillment": "Teslimden sonra"
+    },
+    "sponsorFlags": {
+      "alcohol": "Alkol",
+      "tobacco": "Tütün",
+      "gambling": "Kumar ve şans oyunları",
+      "political": "Siyasi"
+    },
+    "fields": {
+      "status": "Durum",
+      "service": "Hizmet",
+      "unitPrice": "Birim fiyat",
+      "priceExclVat": "{price} (KDV hariç, KDV {vat})",
+      "buyerFee": "Alıcıdan alınacak tahmini hizmet bedeli (birim başına, KDV dahil)",
+      "remaining": "Kalan",
+      "unlimited": "Sınırsız",
+      "units": "{count} adet",
+      "sold": "Satılan",
+      "soldOf": "{sold} / {total} adet",
+      "soldOfUnlimited": "{sold} adet (stok sınırsız)",
+      "perBuyerLimit": "Alıcı başına en çok",
+      "event": "Etkinlik",
+      "salesStartAt": "Satış başlangıcı",
+      "salesEndAt": "Satış bitişi",
+      "fulfilBy": "Son teslim",
+      "universityApproval": "Üniversite onayı",
+      "invoiceTrigger": "Fatura zamanı",
+      "blockedSponsorFlags": "Kabul edilmeyen sponsor kategorileri",
+      "deliverables": "Paket içeriği",
+      "description": "Açıklama"
+    },
+    "approval": {
+      "title": "Onay ve satış durumu",
+      "explain": {
+        "draft": "Taslak yalnız sana ve platform ekibine görünür. Hazır olunca onaya gönder.",
+        "pending_approval": "Teklif platform ekibinin onayını bekliyor; onaylanınca satışa çıkar.",
+        "active": "Teklif satışta; şirketler pazaryerinde görebilir.",
+        "sold_out": "Stok tükendi.",
+        "closed": "Teklifin satış süresi bitti.",
+        "cancelled": "Teklif iptal edildi. Ödenmemiş siparişler iptal edildi, ödenmiş olanlar iade sürecinde."
+      },
+      "createdAt": "Oluşturuldu",
+      "submittedAt": "Onaya gönderildi",
+      "universityDecidedAt": "Üniversite kararı",
+      "approvedAt": "Onaylandı",
+      "rejectionReason": "Ret gerekçesi",
+      "cancelledAt": "İptal edildi",
+      "cancelReason": "İptal gerekçesi"
+    },
+    "actions": {
+      "title": "Teklif işlemleri",
+      "submitHint": "Onaya göndermeden önce hizmetin satışa açık, alacaklının etkin ve onaylı bir banka hesabının olması gerekir.",
+      "submit": "Onaya gönder",
+      "submitConfirm": "\"{title}\" onaya gönderilsin mi? Gönderdikten sonra taslağı düzenleyemezsin.",
+      "cancel": "Teklifi iptal et",
+      "cancelReason": "İptal gerekçesi",
+      "cancelHint": "Gerekçe kayda geçer. Ödenmemiş siparişler iptal edilir, ödenmiş olanlar iade sürecine girer. Kişisel veri yazma."
+    },
+    "form": {
+      "newTitle": "Yeni teklif",
+      "intro": "Teklif taslak olarak kaydedilir. Fiyatı KDV hariç gir; KDV oranı hizmetten, komisyon Koro politikasından gelir ve tutarları Koro hesaplar.",
+      "noServices": "Şu an satışa açık bir hizmet yok.",
+      "editTitle": "Taslağı düzenle",
+      "readOnly": "Yalnız taslak teklifler düzenlenebilir.",
+      "basics": "Temel bilgiler",
+      "service": "Hizmet",
+      "serviceHint": "Satılacak Koro hizmeti; KDV oranı hizmetten kopyalanır.",
+      "serviceOption": "{name} (KDV {vat})",
+      "choose": "Seç",
+      "title": "Başlık",
+      "description": "Açıklama",
+      "descriptionHint": "Düz metin; boş satır yeni paragraf başlatır.",
+      "descriptionRichHint": "Açıklama biçimli. Değiştirirsen biçim (başlık, liste, kalın …) kaybolur.",
+      "deliverables": "Paket içeriği",
+      "deliverablesHint": "Her satıra bir kalem yaz (en çok 20 kalem, her biri en çok 120 karakter).",
+      "priceAndStock": "Fiyat ve stok",
+      "unitPrice": "Birim fiyat (TL, KDV hariç)",
+      "unitPriceHint": "Örnek: 10000 ya da 10.000,50. Kuruş için virgül kullan.",
+      "quantityTotal": "Stok",
+      "quantityTotalHint": "Boş bırakırsan sınırsız.",
+      "perBuyerLimit": "Alıcı başına en çok",
+      "perBuyerLimitHint": "Boş bırakırsan sınır yok.",
+      "links": "Etkinlik ve alacaklı",
+      "event": "Etkinlik",
+      "eventHint": "Etkinliğe bağlı hizmetlerde zorunlu.",
+      "noEvent": "Etkinlik yok",
+      "eventOption": "{title} ({date})",
+      "payee": "Alacaklı",
+      "payeeHint": "Ödemenin gönderileceği hukuki taraf.",
+      "defaultPayee": "Varsayılan alacaklı",
+      "payeeDefaultOption": "{title} (varsayılan)",
+      "timing": "Zamanlama",
+      "timeHint": "Saatler {timeZone} saatine göre.",
+      "salesStartAt": "Satış başlangıcı",
+      "salesEndAt": "Satış bitişi",
+      "fulfilBy": "Son teslim",
+      "terms": "Koşullar",
+      "invoiceTrigger": "Fatura zamanı",
+      "requiresUniversityApproval": "Üniversitem de onaylasın",
+      "requiresUniversityApprovalHint": "İşaretlersen teklif platform onayına ek olarak üniversitenin onayından da geçer.",
+      "blockedSponsorFlags": "Kabul etmediğin sponsor kategorileri",
+      "blockedSponsorFlagsHint": "Bu kategorilerdeki şirketler teklifi satın alamaz.",
+      "create": "Taslağı oluştur",
+      "save": "Kaydet"
+    }
+  },
+  "sales": {
+    "list": {
+      "title": "Satışlar",
+      "intro": "Şirketlerin satın aldığı kalemler. Tutarlar Koro’nun hesabıdır: brüt tutar KDV dahildir, net payın komisyon ve komisyon KDV’si düşüldükten sonra sana kalan tutardır.",
+      "fulfillmentFilter": "Teslim durumu",
+      "allStatuses": "Tümü",
+      "empty": "Henüz satış yok."
+    },
+    "fulfillmentStatuses": {
+      "not_applicable": "Teslim gerekmiyor",
+      "pending": "Teslim bekliyor",
+      "marked": "Teslim edildi, alıcı onayı bekleniyor",
+      "fulfilled": "Teslim tamamlandı",
+      "disputed": "Alıcı itiraz etti",
+      "cancelled": "İptal edildi"
+    },
+    "orderStatuses": {
+      "awaiting_payment": "Ödeme bekleniyor",
+      "paid": "Ödendi",
+      "in_fulfilment": "Teslim sürecinde",
+      "completed": "Tamamlandı",
+      "cancelled": "İptal edildi",
+      "expired": "Süresi doldu",
+      "partially_refunded": "Kısmen iade edildi",
+      "refunded": "İade edildi",
+      "disputed": "İtirazlı"
+    },
+    "fulfilledVia": {
+      "buyer_confirmed": "alıcı onayladı",
+      "window_elapsed": "itiraz süresi doldu",
+      "admin": "Koro kararı",
+      "auto_platform": "otomatik"
+    },
+    "fields": {
+      "order": "Sipariş",
+      "orderLink": "Sipariş {orderNo}",
+      "orderNo": "Sipariş referansı",
+      "buyer": "Alıcı",
+      "quantity": "Adet",
+      "unitPrice": "Birim fiyat (KDV hariç)",
+      "net": "Net tutar",
+      "vatRate": "KDV oranı",
+      "vat": "KDV",
+      "vatWithheld": "KDV tevkifatı",
+      "gross": "Brüt tutar (KDV dahil)",
+      "commission": "Koro komisyonu",
+      "commissionVat": "Komisyon KDV’si",
+      "sellerNet": "Net payın",
+      "orderStatus": "Sipariş durumu",
+      "fulfillment": "Teslim",
+      "fulfilledAt": "Teslim tamamlandı",
+      "disputeWindowEndsAt": "İtiraz süresinin sonu",
+      "paidOutAt": "Hakedişi ödendi",
+      "placedAt": "Sipariş tarihi",
+      "paidAt": "Ödeme tarihi",
+      "completedAt": "Tamamlanma",
+      "cancelledAt": "İptal",
+      "deliverables": "Paket içeriği"
+    },
+    "order": {
+      "title": "Sipariş {orderNo}",
+      "intro": "Bu siparişte organizasyonuna ait kalemler. Alıcının sipariş toplamı ve ödeme ayrıntısı satıcıya gösterilmez.",
+      "linesTitle": "Kalemler"
+    },
+    "delivery": {
+      "awaitingPayment": "Sipariş ödenince teslimi işaretleyebilirsin.",
+      "mark": "Teslim edildi olarak işaretle",
+      "markTitle": "Teslimi işaretle",
+      "markIntro": "İşaretlediğinde alıcının itiraz süresi başlar. Kanıt dosyası kaleme kalıcı olarak bağlanır.",
+      "note": "Not",
+      "noteHint": "İsteğe bağlı; alıcı görebilir. Kişisel veri yazma.",
+      "evidence": "Teslim kanıtı",
+      "evidenceHint": "İsteğe bağlı fotoğraf ya da PDF; en çok {mb} MB.",
+      "downloadEvidence": "Teslim kanıtını indir"
+    }
+  },
+  "payees": {
+    "title": "Ödemeler",
+    "intro": "Satışların ödemesi kulüp adına alacaklıya (örneğin üniversite vakfı) gönderilir. Alacaklıyı Koro’nun finans ekibi tanımlar; banka hesabını sen başvurursun, iki ayrı finans yetkilisi onaylar.",
+    "payoutsLink": "Hakediş ödemelerini gör",
+    "empty": "Bu organizasyon için tanımlanmış bir alacaklı yok. Satışa başlamak için Koro ekibiyle iletişime geç.",
+    "detailTitle": "Alacaklı",
+    "legalPartyLink": "Hukuki taraf bilgileri ve belgeler",
+    "statuses": {
+      "draft": "Taslak",
+      "pending_verification": "Doğrulama bekliyor",
+      "active": "Etkin",
+      "suspended": "Askıda",
+      "closed": "Kapalı"
+    },
+    "payoutMethods": {
+      "bank_eft": "Banka havalesi (EFT)",
+      "iyzico": "iyzico",
+      "none": "Tanımlı değil"
+    },
+    "invoicing": {
+      "can_issue": "Fatura kesebilir",
+      "cannot_issue": "Fatura kesemez",
+      "unknown": "Bilinmiyor"
+    },
+    "fields": {
+      "status": "Durum",
+      "default": "Varsayılan",
+      "defaultYes": "Evet",
+      "payoutMethod": "Ödeme yöntemi",
+      "invoicing": "Fatura",
+      "approvedAccount": "Onaylı hesap",
+      "accountWithBank": "{iban} ({bank})",
+      "noApprovedAccount": "Onaylı hesap yok",
+      "validTo": "Geçerlilik sonu"
+    },
+    "balance": {
+      "title": "Hakediş bakiyesi",
+      "payable": "Ödenecek",
+      "pendingPayout": "Onay ya da transfer bekleyen",
+      "paidOut": "Bugüne kadar ödenen",
+      "receivable": "Koro’ya borç",
+      "explain": "Tutarlar Koro’nun defterinden: ödenmiş siparişlerdeki net payın, yapılan ödemeler düşülerek. Bekleyen ödemeler ödenecek tutarın içindedir."
+    },
+    "accounts": {
+      "title": "Banka hesapları",
+      "empty": "Henüz banka hesabı başvurusu yok.",
+      "status": "Durum",
+      "holder": "Hesap sahibi",
+      "bank": "Banka",
+      "submittedAt": "Başvuru",
+      "verifiedAt": "Kontrol edildi",
+      "approvedAt": "Onaylandı",
+      "rejectedAt": "Reddedildi",
+      "revokedAt": "İptal edildi",
+      "supersededAt": "Yerine yenisi geçti",
+      "rejectionReason": "Ret gerekçesi",
+      "revokeReason": "İptal gerekçesi",
+      "statuses": {
+        "pending_verification": "Kontrol bekliyor",
+        "pending_approval": "İkinci onay bekliyor",
+        "approved": "Onaylı",
+        "rejected": "Reddedildi",
+        "superseded": "Eski hesap",
+        "revoked": "İptal edildi"
+      },
+      "explain": {
+        "pending_verification": "Finans ekibinden bir yetkili belgeyi ve hesap sahibini kontrol edecek.",
+        "pending_approval": "Kontrol tamamlandı; farklı bir finans yetkilisinin onayı bekleniyor. Onaydan önce bu hesaba ödeme gönderilmez.",
+        "approved": "Ödemeler bu hesaba gönderilir.",
+        "rejected": "Başvuru reddedildi; ödemeler bu hesaba gönderilmez.",
+        "superseded": "Yeni onaylı hesap bunun yerine geçti.",
+        "revoked": "Hesap iptal edildi; ödemeler bu hesaba gönderilmez."
+      }
+    },
+    "form": {
+      "title": "Banka hesabı başvurusu",
+      "intro": "Yeni ya da değişen hesap için başvur. Hesap, iki ayrı finans yetkilisi onaylayana kadar kullanılmaz; organizasyonun yöneticilerine bildirim gider.",
+      "holderName": "Hesap sahibi",
+      "holderNameHint": "Bankanın yazdığı biçimde; hukuki tarafın unvanıyla aynı olmalı.",
+      "bankName": "Banka adı",
+      "iban": "IBAN",
+      "ibanHint": "TR ile başlayan 26 karakter; boşluk bırakabilirsin. IBAN kaydedildikten sonra yalnız maskeli gösterilir.",
+      "ibanInvalid": "IBAN biçimi ya da denetim basamakları hatalı. TR ile başlayan 26 karakteri kontrol et.",
+      "evidence": "Hesap kanıtı",
+      "evidenceHint": "Hesap özeti ya da banka yazısı (PDF, JPEG, PNG); en çok {mb} MB.",
+      "submit": "Başvuruyu gönder",
+      "submittedTitle": "Başvurun alındı",
+      "submittedBody": "{iban} hesabı için başvurun finans ekibine iletildi. Kontrol ve onaydan sonra ödemeler bu hesaba gönderilir.",
+      "pendingNote": "Bekleyen bir başvuru var. Sonuçlanınca yeni başvuru yapabilirsin."
+    }
+  },
+  "payouts": {
+    "title": "Hakediş ödemeleri",
+    "intro": "Koro’nun alacaklıya gönderdiği ödemeler. Ödemeyi finans ekibinden biri hazırlar, farklı biri onaylar; transferden sonra dekontla ödendi olarak işaretlenir.",
+    "paymentsLink": "Alacaklılara ve bakiyeye dön",
+    "empty": "Henüz hakediş ödemesi yok.",
+    "rowTitle": "{amount}, {date}",
+    "detailTitle": "Hakediş ödemesi",
+    "itemsTitle": "Ödenen satış kalemleri",
+    "itemValue": "Sipariş {orderNo}: {amount}",
+    "downloadReceipt": "Dekontu indir",
+    "statuses": {
+      "pending_approval": "Onay bekliyor",
+      "approved": "Onaylandı, transfer bekleniyor",
+      "paid": "Ödendi",
+      "failed": "Başarısız",
+      "cancelled": "İptal edildi"
+    },
+    "explain": {
+      "pending_approval": "Ödeme hazırlandı; farklı bir finans yetkilisinin onayı bekleniyor.",
+      "approved": "Ödeme onaylandı; banka transferi bekleniyor.",
+      "paid": "Ödeme yapıldı. Dekontu indirebilirsin.",
+      "failed": "Transfer başarısız oldu; kalemler yeniden ödenecekler arasına döndü.",
+      "cancelled": "Ödeme onaydan önce iptal edildi."
+    },
+    "fields": {
+      "amount": "Tutar",
+      "status": "Durum",
+      "account": "Hesap",
+      "accountValue": "{holder}, {iban}",
+      "createdAt": "Hazırlandı",
+      "approvedAt": "Onaylandı",
+      "paidAt": "Ödendi",
+      "cancelledAt": "İptal edildi",
+      "bankReference": "Banka referansı",
+      "cancelReason": "İptal gerekçesi",
+      "failureReason": "Başarısızlık nedeni"
+    }
+  },
+  "invoices": {
+    "title": "Faturalar",
+    "intro": "Alacaklının şirketlere kestiği hizmet faturaları ve Koro’nun komisyon faturaları. Planlı faturalar, ticaret modelinin beklediği belgelerdir; belgeyi yükleyince finans ekibi doğrular.",
+    "directionFilter": "Yön",
+    "allDirections": "Tümü",
+    "kindFilter": "Tür",
+    "allKinds": "Tümü",
+    "statusFilter": "Durum",
+    "allStatuses": "Tümü",
+    "empty": "Fatura yok.",
+    "rowTitle": "{kind}",
+    "rowTitleNo": "{kind}: {no}",
+    "issuer": "Düzenleyen",
+    "recipient": "Alıcı",
+    "linesTitle": "Kalemler",
+    "downloadPdf": "Faturayı indir",
+    "awaitingVerification": "Belge yüklendi; finans ekibinin doğrulaması bekleniyor.",
+    "directions": {
+      "issued": "Kestiğimiz",
+      "received": "Aldığımız"
+    },
+    "kinds": {
+      "service_sale": "Hizmet faturası",
+      "commission": "Komisyon faturası",
+      "platform_fee": "Platform hizmet bedeli",
+      "payee_to_koro": "Alacaklıdan Koro’ya fatura",
+      "credit_note": "İade faturası"
+    },
+    "statuses": {
+      "planned": "Planlandı",
+      "queued": "Sırada",
+      "provider_pending": "Sağlayıcıda bekliyor",
+      "issued": "Kesildi",
+      "failed": "Başarısız",
+      "mismatch": "Uyuşmuyor",
+      "cancelled": "İptal edildi"
+    },
+    "issuingModes": {
+      "provider": "Fatura sağlayıcısı",
+      "manual_upload": "Koro yükler",
+      "seller_uploaded": "Satıcı yükler",
+      "koro_on_behalf": "Koro adına keser"
+    },
+    "triggers": {
+      "on_payment": "Ödeme alınınca",
+      "on_fulfillment": "Teslimden sonra",
+      "on_payout": "Hakediş ödenince",
+      "manual": "Elle"
+    },
+    "documentTypes": {
+      "e_fatura": "e-Fatura",
+      "e_arsiv": "e-Arşiv fatura",
+      "paper": "Kâğıt fatura",
+      "unknown": "Bilinmiyor"
+    },
+    "fields": {
+      "status": "Durum",
+      "parties": "Taraflar",
+      "partiesValue": "{issuer} → {recipient}",
+      "kind": "Tür",
+      "issuingMode": "Düzenleme biçimi",
+      "trigger": "Zamanı",
+      "documentType": "Belge türü",
+      "invoiceNo": "Fatura numarası",
+      "issueDate": "Fatura tarihi",
+      "ettn": "ETTN",
+      "mismatchNote": "Uyuşmazlık notu",
+      "net": "Net tutar",
+      "vat": "KDV",
+      "vatWithheld": "KDV tevkifatı",
+      "total": "Toplam",
+      "payable": "Ödenecek",
+      "quantity": "Adet",
+      "unitPrice": "Birim fiyat",
+      "vatRate": "KDV oranı",
+      "title": "Unvan",
+      "taxOffice": "Vergi dairesi",
+      "taxNo": "Vergi numarası",
+      "address": "Adres"
+    },
+    "upload": {
+      "title": "Fatura belgesini yükle",
+      "intro": "Alacaklının bu satış için kestiği faturanın PDF’ini ve bilgilerini gir. Belgeyi senden farklı bir finans yetkilisi doğrular; tutar uyuşmazsa sana bildirilir.",
+      "pdf": "Fatura dosyası",
+      "pdfHint": "PDF; en çok {mb} MB.",
+      "invoiceNo": "Fatura numarası",
+      "issueDate": "Fatura tarihi",
+      "issueDateHint": "Belgedeki tarih; ileri bir tarih olamaz.",
+      "documentType": "Belge türü",
+      "ettn": "ETTN",
+      "ettnHint": "e-Fatura/e-Arşiv için belgedeki ETTN (isteğe bağlı).",
+      "submit": "Belgeyi yükle"
+    }
+  },
+  "legalParties": {
+    "title": "Yasal bilgiler",
+    "intro": "Kulüp adına ödeme alan ve fatura kesen hukuki taraflar (örneğin üniversite vakfı). Bilgileri Koro’nun finans ekibi doğrular ve günceller; belgeleri buradan ekleyebilirsin.",
+    "empty": "Tanımlı hukuki taraf yok.",
+    "maskedNote": "Vergi numarası ve MERSİS numarası güvenlik için son 4 hane dışında gizlenir.",
+    "kinds": {
+      "platform": "Platform",
+      "buyer_company": "Alıcı şirket",
+      "payee": "Alacaklı"
+    },
+    "legalTypes": {
+      "company": "Şirket",
+      "university": "Üniversite",
+      "foundation": "Vakıf",
+      "association": "Dernek",
+      "sole_prop": "Şahıs şirketi",
+      "individual": "Gerçek kişi",
+      "public_body": "Kamu kurumu",
+      "other": "Diğer"
+    },
+    "statuses": {
+      "draft": "Taslak",
+      "pending_verification": "Doğrulama bekliyor",
+      "verified": "Doğrulandı",
+      "rejected": "Reddedildi",
+      "inactive": "Etkin değil"
+    },
+    "explain": {
+      "draft": "Kayıt henüz tamamlanmadı.",
+      "pending_verification": "Finans ekibi bilgileri ve belgeleri doğrulayacak.",
+      "verified": "Bilgiler doğrulandı.",
+      "rejected": "Doğrulama reddedildi; eksik ya da hatalı belge için Koro ekibiyle iletişime geç.",
+      "inactive": "Bu hukuki taraf artık kullanılmıyor."
+    },
+    "vatStatuses": {
+      "vat_payer": "KDV mükellefi",
+      "vat_exempt": "KDV’den muaf",
+      "not_vat_payer": "KDV mükellefi değil",
+      "unknown": "Bilinmiyor"
+    },
+    "fields": {
+      "kind": "Tür",
+      "legalType": "Hukuki biçim",
+      "status": "Durum",
+      "vatStatus": "KDV durumu",
+      "taxOffice": "Vergi dairesi",
+      "taxNo": "Vergi numarası",
+      "mersisNo": "MERSİS numarası",
+      "address": "Adres",
+      "email": "E-posta",
+      "phone": "Telefon",
+      "eInvoiceAlias": "e-Fatura etiketi",
+      "verifiedAt": "Doğrulandı"
+    },
+    "documents": {
+      "title": "Belgeler",
+      "empty": "Belge yok.",
+      "kind": "Belge türü",
+      "uploadedAt": "Yüklendi",
+      "verification": "Doğrulama",
+      "verifiedOn": "{date} tarihinde doğrulandı",
+      "notVerified": "Doğrulama bekliyor",
+      "download": "Belgeyi indir",
+      "uploadTitle": "Belge ekle",
+      "uploadIntro": "Belgeyi senden farklı bir finans yetkilisi doğrular.",
+      "file": "Dosya",
+      "fileHint": "PDF, JPEG ya da PNG; en çok {mb} MB.",
+      "upload": "Belgeyi yükle",
+      "kinds": {
+        "tax_certificate": "Vergi levhası",
+        "signature_circular": "İmza sirküleri",
+        "foundation_deed": "Vakıf senedi",
+        "university_protocol": "Üniversite protokolü",
+        "authorization_letter": "Yetki yazısı",
+        "other": "Diğer"
       }
     }
   }

@@ -1,0 +1,123 @@
+import { useFormatter, useTranslations } from 'next-intl';
+
+import { Link } from '@/i18n/navigation';
+import type { LegalPartyDTO } from '@/lib/api/generated/model';
+
+import { DocumentDownload } from './documents';
+
+/**
+ * Hukuki taraf (WEB-012; 03 §5.13 `parties.legal_party.read` S·k21): kulübün alacaklısının arkasındaki tüzel kişi
+ * (ör. üniversite vakfı). TCKN hiçbir yanıtta yok; VKN ve MERSİS org rollerine Go'da son 4 hane dışında maskelenir
+ * (`tax_ids_masked`). Kulüp tarafı güncelleyemez (yalnız finans/platform); belge ekleyip indirebilir.
+ */
+export function LegalPartyList({
+  parties,
+  href,
+}: {
+  parties: readonly LegalPartyDTO[];
+  href: (partyId: string) => string;
+}) {
+  const t = useTranslations('legalParties');
+  if (parties.length === 0) return <p>{t('empty')}</p>;
+  return (
+    <ul>
+      {parties.map((p) => (
+        <li key={p.party_id}>
+          <article aria-labelledby={`party-${p.party_id}`}>
+            <h2 id={`party-${p.party_id}`}>
+              <Link href={href(p.party_id)}>{p.title}</Link>
+            </h2>
+            <dl>
+              <dt>{t('fields.kind')}</dt>
+              <dd>{t(`kinds.${p.kind}`)}</dd>
+              <dt>{t('fields.legalType')}</dt>
+              <dd>{t(`legalTypes.${p.legal_type}`)}</dd>
+              <dt>{t('fields.status')}</dt>
+              <dd>{t(`statuses.${p.status}`)}</dd>
+            </dl>
+          </article>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function LegalPartyDetails({ orgId, party }: { orgId: string; party: LegalPartyDTO }) {
+  const t = useTranslations('legalParties');
+  const format = useFormatter();
+  const when = (iso: string) => format.dateTime(new Date(iso), { dateStyle: 'medium' });
+  const a = party.address;
+  const address = a
+    ? [a.line1, a.district, a.city, a.postal_code, a.country].filter(Boolean).join(', ')
+    : '';
+  const optional = [
+    ['taxOffice', party.tax_office],
+    ['taxNo', party.tax_no],
+    ['mersisNo', party.mersis_no],
+    ['address', address],
+    ['email', party.email],
+    ['phone', party.phone],
+    ['eInvoiceAlias', party.e_invoice_alias],
+  ] as const;
+  return (
+    <>
+      <p>{t(`explain.${party.status}`)}</p>
+      <dl>
+        <dt>{t('fields.kind')}</dt>
+        <dd>{t(`kinds.${party.kind}`)}</dd>
+        <dt>{t('fields.legalType')}</dt>
+        <dd>{t(`legalTypes.${party.legal_type}`)}</dd>
+        <dt>{t('fields.status')}</dt>
+        <dd>{t(`statuses.${party.status}`)}</dd>
+        <dt>{t('fields.vatStatus')}</dt>
+        <dd>{t(`vatStatuses.${party.vat_status}`)}</dd>
+        {optional.map(([key, value]) =>
+          value ? (
+            <div key={key}>
+              <dt>{t(`fields.${key}`)}</dt>
+              <dd>{value}</dd>
+            </div>
+          ) : null,
+        )}
+        {party.verified_at ? (
+          <>
+            <dt>{t('fields.verifiedAt')}</dt>
+            <dd>
+              <time dateTime={party.verified_at}>{when(party.verified_at)}</time>
+            </dd>
+          </>
+        ) : null}
+      </dl>
+      {party.tax_ids_masked ? <p>{t('maskedNote')}</p> : null}
+      <section aria-labelledby="party-documents-title">
+        <h2 id="party-documents-title">{t('documents.title')}</h2>
+        {party.documents.length === 0 ? <p>{t('documents.empty')}</p> : null}
+        <ul>
+          {party.documents.map((d) => (
+            <li key={d.document_id}>
+              <dl>
+                <dt>{t('documents.kind')}</dt>
+                <dd>{t(`documents.kinds.${d.kind}`)}</dd>
+                <dt>{t('documents.uploadedAt')}</dt>
+                <dd>
+                  <time dateTime={d.uploaded_at}>{when(d.uploaded_at)}</time>
+                </dd>
+                <dt>{t('documents.verification')}</dt>
+                <dd>
+                  {d.verified_at ? (
+                    <time dateTime={d.verified_at}>
+                      {t('documents.verifiedOn', { date: when(d.verified_at) })}
+                    </time>
+                  ) : (
+                    t('documents.notVerified')
+                  )}
+                </dd>
+              </dl>
+              <DocumentDownload orgId={orgId} partyId={party.party_id} documentId={d.document_id} />
+            </li>
+          ))}
+        </ul>
+      </section>
+    </>
+  );
+}

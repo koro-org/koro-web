@@ -1,0 +1,72 @@
+import { useFormatter, useTranslations } from 'next-intl';
+
+import type { BankAccountRow } from '../view';
+
+/**
+ * Alacaklının banka hesapları (`listPayeeBankAccounts`, en yeni önce; WEB-012). IBAN yalnız Go'nun maskeli değeriyle
+ * (`iban_masked`). Durum dört göz akışını anlatır (03 §6.1): başvuru → finans ekibinden bir kişi belge ve hesap
+ * sahibini kontrol eder → **farklı** bir kişi onaylar; onaydan önce hesaba para gönderilmez. Karar ve denetim Go'da.
+ */
+export function BankAccountList({ accounts }: { accounts: readonly BankAccountRow[] }) {
+  const t = useTranslations('payees.accounts');
+  const format = useFormatter();
+  const when = (iso: string) =>
+    format.dateTime(new Date(iso), { dateStyle: 'medium', timeStyle: 'short' });
+  if (accounts.length === 0) return <p>{t('empty')}</p>;
+  return (
+    <ul>
+      {accounts.map((a) => {
+        const dates = [
+          ['submittedAt', a.submitted_at],
+          ['verifiedAt', a.verified_at],
+          ['approvedAt', a.approved_at],
+          ['rejectedAt', a.rejected_at],
+          ['revokedAt', a.revoked_at],
+          ['supersededAt', a.superseded_at],
+        ] as const;
+        return (
+          <li key={a.bank_account_id}>
+            <article aria-labelledby={`account-${a.bank_account_id}`}>
+              <h3 id={`account-${a.bank_account_id}`}>{a.iban_masked}</h3>
+              <p>{t(`explain.${a.status}`)}</p>
+              <dl>
+                <dt>{t('status')}</dt>
+                <dd>{t(`statuses.${a.status}`)}</dd>
+                <dt>{t('holder')}</dt>
+                <dd>{a.holder_name}</dd>
+                {a.bank_name ? (
+                  <>
+                    <dt>{t('bank')}</dt>
+                    <dd>{a.bank_name}</dd>
+                  </>
+                ) : null}
+                {dates.map(([key, iso]) =>
+                  iso ? (
+                    <div key={key}>
+                      <dt>{t(key)}</dt>
+                      <dd>
+                        <time dateTime={iso}>{when(iso)}</time>
+                      </dd>
+                    </div>
+                  ) : null,
+                )}
+                {a.rejection_reason ? (
+                  <>
+                    <dt>{t('rejectionReason')}</dt>
+                    <dd>{a.rejection_reason}</dd>
+                  </>
+                ) : null}
+                {a.revoke_reason ? (
+                  <>
+                    <dt>{t('revokeReason')}</dt>
+                    <dd>{a.revoke_reason}</dd>
+                  </>
+                ) : null}
+              </dl>
+            </article>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

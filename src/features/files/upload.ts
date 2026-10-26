@@ -41,9 +41,15 @@ export type SelfUploadPurpose = {
   [K in UploadPurpose]: (typeof UPLOAD_RULES)[K]['org_id'] extends 'none' ? K : never;
 }[UploadPurpose];
 
-/** Org'un dosyası (`org_id: required`; org logosu, etkinlik kapağı …): `uploadFile` `orgId` ister (WEB-010). */
+/**
+ * Org'un dosyası (`org_id: required`; org logosu, etkinlik kapağı …): `uploadFile` `orgId` ister (WEB-010). Org kimliği
+ * isteğe bağlı amaçlar (`org_id: optional`; hukuki taraf belgesi, banka hesabı kanıtı, fatura PDF'i) org panelinden
+ * de org adına yüklenir: Go'nun yükleme yetkisi org rolünü dosyanın org'undan okur (03 k30; WEB-012).
+ */
 export type OrgUploadPurpose = {
-  [K in UploadPurpose]: (typeof UPLOAD_RULES)[K]['org_id'] extends 'required' ? K : never;
+  [K in UploadPurpose]: (typeof UPLOAD_RULES)[K]['org_id'] extends 'required' | 'optional'
+    ? K
+    : never;
 }[UploadPurpose];
 
 export const UPLOAD_ERROR_KEYS = {

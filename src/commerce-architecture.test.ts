@@ -1,0 +1,94 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { describe, expect, it } from 'vitest';
+
+/**
+ * Ticaret panelinin para/IBAN kuralları (WEB-012; kaynak taraması):
+ * - Tutar hesabı istemcide yok: kayan noktalı para işlemi (`parseFloat`, `toFixed`, `Math.round`, `* 100` …) ve tutar
+ *   alanlarıyla aritmetik yok; biçim yalnız `lib/money.ts`'ten.
+ * - Kişisel/parasal okuma önbelleğe girmez: "use cache" ve Orval TanStack hook'u yok (ham istek fonksiyonu).
+ * - Tam IBAN yalnız başvuru formunun gönderdiği girdide; dekontun imzalı adresi yalnız görünüm eşlemesinde ve
+ *   tıklanınca açan bileşende; imzalı indirme adresleri yalnız `openSignedDownload(() => …(…, NO_STORE))` ile.
+ * - Tutar bağlantı adresine (yol/sorgu) girmez.
+ */
+const root = fileURLToPath(new URL('.', import.meta.url));
+
+function sources(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) return entry.name === 'generated' ? [] : sources(path);
+    return /\.(ts|tsx)$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name) ? [path] : [];
+  });
+}
+
+const strip = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+
+const COMMERCE =
+  /^(features\/(offerings|sales|payees|payouts|invoices|legal-parties)\/|lib\/money\.ts$|app\/\[locale\]\/\(org\)\/kulup\/\[org\]\/(teklifler|satislar|odemeler|faturalar|yasal)\/)/;
+
+const files = sources(root)
+  .map((path) => ({ path: relative(root, path), text: readFileSync(path, 'utf8') }))
+  .filter(({ path }) => COMMERCE.test(path))
+  .map((f) => ({ ...f, code: strip(f.text) }));
+
+const offenders = (pattern: RegExp) =>
+  files.filter(({ code }) => pattern.test(code)).map(({ path }) => path);
+
+describe('ticaret paneli: para ve IBAN', () => {
+  it('taranan dosyalar', () => {
+    expect(files.length).toBeGreaterThan(30);
+  });
+
+  it('"use cache" ve Orval hook’u yok', () => {
+    expect(offenders(/^\s*['"]use cache(?::\s*[\w-]+)?['"];?\s*$/m)).toEqual([]);
+    expect(
+      offenders(
+        /import\s*(type\s*)?{[^}]*\buse[A-Z]\w*[^}]*}\s*from\s*['"]@\/lib\/api\/generated\/endpoints\//,
+      ),
+    ).toEqual([]);
+  });
+
+  it('kayan noktalı para işlemi ve tutar aritmetiği yok', () => {
+    expect(offenders(/\bparseFloat\b|\.toFixed\(|Math\.(round|floor|ceil|trunc)\b/)).toEqual([]);
+    expect(offenders(/[*/]\s*100\b|\b100\s*[*/]/)).toEqual([]);
+    expect(offenders(/_amount\b\s*[-+*/%]\s*[\w(]|[\w)]\s*[-+*/%]\s*[\w.?]*_amount\b/)).toEqual([]);
+    expect(offenders(/new Intl\.NumberFormat/)).toEqual(['lib/money.ts']);
+  });
+
+  it('tutar bağlantı adresine girmez', () => {
+    expect(offenders(/href=\{[^}]*_amount/)).toEqual([]);
+    expect(offenders(/query:\s*{[^}]*_amount/)).toEqual([]);
+  });
+
+  it('tam IBAN yalnız başvuru formunun gövdesinde', () => {
+    const form = 'features/payees/components/bank-account-form.tsx';
+    // `B.iban` sözleşme şemasıdır (değer değil).
+    const access = /(?<!\bB)\.iban\b(?!_)/g;
+    expect(offenders(new RegExp(access.source))).toEqual([form]);
+    expect(files.find((f) => f.path === form)!.code.match(access)).toEqual(['.iban']);
+  });
+
+  it('dekont adresi yalnız eşleme ve tıklanınca açan bileşende', () => {
+    expect(offenders(/\breceipt_url\b/).sort()).toEqual([
+      'features/payouts/components/payout-receipt.tsx',
+      'features/payouts/view.ts',
+    ]);
+    const receipt = files.find((f) => f.path.endsWith('payout-receipt.tsx'))!.code;
+    expect(receipt).toMatch(/getOrgPayout\(orgId, payoutId, NO_STORE\)/);
+    expect(receipt).toMatch(/openSignedDownload\(\(\) => fetchReceiptLink\(/);
+  });
+
+  it('imzalı indirme adresleri yalnız tıklanınca, önbelleksiz', () => {
+    for (const fn of ['getOrderLineEvidence', 'downloadInvoicePdf', 'downloadLegalPartyDocument']) {
+      const calls = files.filter(({ code }) => new RegExp(`\\b${fn}\\(`).test(code));
+      expect(calls, fn).toHaveLength(1);
+      const code = calls[0]!.code;
+      expect(code.match(new RegExp(`\\b${fn}\\(`, 'g')), fn).toHaveLength(1);
+      expect(code, fn).toMatch(
+        new RegExp(`openSignedDownload\\(\\(\\) =>\\s*${fn}\\([^)]*NO_STORE,?\\s*\\)`),
+      );
+    }
+  });
+});

@@ -35,8 +35,8 @@ export const DEFAULT_EVENT_TIMEZONE = 'Europe/Istanbul';
 
 const text = (schema: z.ZodString) => blankAsUndefined(schema.optional());
 
-/** Saat dilimsiz girdi → ISO; zorunluysa boş geçmez. */
-function zonedTime(timeZone: string, required: boolean) {
+/** Saat dilimsiz girdi → ISO; zorunluysa boş geçmez. Teklif formu da kullanır (WEB-012). */
+export function zonedTime(timeZone: string, required: boolean) {
   const parsed = z.string().transform((value, ctx) => {
     const iso = fromZonedInput(value, timeZone);
     if (!iso) {

@@ -14,10 +14,14 @@ export type OrgNavKey =
   | 'events'
   | 'audit'
   | ClubCommunicationNavKey
+  | SellerNavKey
   | UniversityNavKey;
 
 /** Kulübün iletişim öğeleri (WEB-011). */
 type ClubCommunicationNavKey = 'posts' | 'dispatches' | 'segments';
+
+/** Satıcı org'un ticaret öğeleri (WEB-012). */
+type SellerNavKey = 'offerings' | 'sales' | 'payments' | 'invoices' | 'legalParties';
 
 /** Üniversite paneline özgü öğeler (WEB-014). */
 type UniversityNavKey = 'offeringApprovals' | 'clubClaims' | 'clubs';
@@ -35,7 +39,21 @@ const HREF: Record<OrgNavKey, (paths: OrgPanelPaths) => string> = {
   offeringApprovals: (p) => universityPanelPaths(p.home).offeringApprovals,
   clubClaims: (p) => universityPanelPaths(p.home).clubClaims,
   clubs: (p) => universityPanelPaths(p.home).clubs,
+  offerings: (p) => p.offerings,
+  sales: (p) => p.sales,
+  payments: (p) => p.payments,
+  invoices: (p) => p.invoices,
+  legalParties: (p) => p.legalParties,
 };
+
+/** Satıcı org'un ticaret menüsü (WEB-012; 03 §5.13–5.18 `cla`/`uni` S hücreleri; üniversite paneli de kullanır). */
+export const SELLER_NAV = [
+  'offerings',
+  'sales',
+  'payments',
+  'invoices',
+  'legalParties',
+] as const satisfies readonly SellerNavKey[];
 
 const ORG_NAV: Partial<Record<PanelKind, readonly OrgNavKey[]>> = {
   club: [
@@ -47,6 +65,7 @@ const ORG_NAV: Partial<Record<PanelKind, readonly OrgNavKey[]>> = {
     'posts',
     'dispatches',
     'segments',
+    ...SELLER_NAV,
     'audit',
   ],
   // Davetler yok: üniversite rolleri yalnız platform yöneticisince verilir (03 k5); sayfa genel bakıştan açılır.

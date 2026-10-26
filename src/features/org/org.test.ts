@@ -22,6 +22,13 @@ describe('org panel yolları', () => {
       `/kulup/${ORG}/etkinlikler/${EVENT}/kayitlar/r1`,
     );
     expect(orgPanelPaths('company', ORG).home).toBe(`/sirket/${ORG}`);
+    // Ticaret alt ağacı (WEB-012)
+    expect(p.offering('o1')).toBe(`/kulup/${ORG}/teklifler/o1`);
+    expect(p.sale('s1')).toBe(`/kulup/${ORG}/satislar/s1`);
+    expect(p.payee('p1')).toBe(`/kulup/${ORG}/odemeler/alacaklilar/p1`);
+    expect(p.payout('po1')).toBe(`/kulup/${ORG}/odemeler/hakedisler/po1`);
+    expect(p.invoice('i1')).toBe(`/kulup/${ORG}/faturalar/i1`);
+    expect(p.legalParty('l1')).toBe(`/kulup/${ORG}/yasal/l1`);
   });
 
   it('bütün panel kökleri korumalı önek (iyimser giriş yönlendirmesi)', () => {
@@ -67,6 +74,11 @@ describe('rol ipuçları (yetki kararı değil)', () => {
       'posts',
       'dispatches',
       'segments',
+      'offerings',
+      'sales',
+      'payments',
+      'invoices',
+      'legalParties',
       'audit',
     ]);
     expect(orgNavItems('club', 'member', paths)).toEqual([{ key: 'overview', href: paths.home }]);

@@ -1,0 +1,119 @@
+'use client';
+
+import { useFormatter, useTranslations } from 'next-intl';
+
+import { LoadMore } from '@/components/load-more';
+import { ORG_PAGE_SIZE } from '@/features/org/list';
+import { Link } from '@/i18n/navigation';
+import { listOrgSales } from '@/lib/api/generated/endpoints/orders/orders';
+import type {
+  ListOrgSalesFulfillmentStatus,
+  SalesOutputBody,
+  SellerLineDTO,
+} from '@/lib/api/generated/model';
+import { useCursorPages } from '@/lib/api/cursor-pages';
+import { formatMoney } from '@/lib/money';
+import { orgPanelPaths, type PanelKind } from '@/lib/routes';
+
+import { LineDelivery } from './line-delivery';
+import { useStatusLabel } from './status-label';
+
+/**
+ * Satılan kalemler (`listOrgSales`, satıcı görünümü, en yeni önce; WEB-012; 03 k26): kalem, sipariş referansı ve
+ * durumu, alıcının unvanı. Tutarlar Go'nun alanı: brüt (KDV dahil) ve satıcının net payı (komisyon ve komisyon KDV'si
+ * düşülmüş). Devam sayfaları istemcide (imleç URL'ye girmez); teslim eylemleri satırda.
+ */
+export function SalesListView({
+  orgId,
+  kind,
+  fulfillment,
+  first,
+}: {
+  orgId: string;
+  kind: PanelKind;
+  fulfillment?: ListOrgSalesFulfillmentStatus;
+  first: SalesOutputBody;
+}) {
+  const t = useTranslations('sales');
+  const pages = useCursorPages(first, (cursor) =>
+    listOrgSales(orgId, {
+      limit: ORG_PAGE_SIZE,
+      cursor,
+      ...(fulfillment ? { fulfillment_status: fulfillment } : {}),
+    }),
+  );
+  if (pages.items.length === 0) return <p>{t('list.empty')}</p>;
+  return (
+    <>
+      <ul>
+        {pages.items.map((line) => (
+          <li key={line.line_id}>
+            <SaleRow
+              orgId={orgId}
+              href={orgPanelPaths(kind, orgId).sale(line.order_id)}
+              line={line}
+            />
+          </li>
+        ))}
+      </ul>
+      <LoadMore pages={pages} />
+    </>
+  );
+}
+
+function SaleRow({ orgId, href, line }: { orgId: string; href: string; line: SellerLineDTO }) {
+  const t = useTranslations('sales');
+  const label = useStatusLabel();
+  const format = useFormatter();
+  const when = (iso: string) =>
+    format.dateTime(new Date(iso), { dateStyle: 'medium', timeStyle: 'short' });
+  const titleId = `sale-${line.line_id}`;
+  return (
+    <article aria-labelledby={titleId}>
+      <h3 id={titleId}>{line.title_snapshot}</h3>
+      <dl>
+        <dt>{t('fields.order')}</dt>
+        <dd>
+          <Link href={href}>{t('fields.orderLink', { orderNo: line.order_no })}</Link>
+        </dd>
+        <dt>{t('fields.buyer')}</dt>
+        <dd>{line.buyer_title}</dd>
+        <dt>{t('fields.quantity')}</dt>
+        <dd>{line.quantity}</dd>
+        <dt>{t('fields.gross')}</dt>
+        <dd>{formatMoney(line.gross_amount)}</dd>
+        <dt>{t('fields.sellerNet')}</dt>
+        <dd>{formatMoney(line.seller_net_amount)}</dd>
+        <dt>{t('fields.orderStatus')}</dt>
+        <dd>{label('orderStatuses', line.order_status)}</dd>
+        <dt>{t('fields.fulfillment')}</dt>
+        <dd>{label('fulfillmentStatuses', line.fulfillment_status)}</dd>
+        {line.dispute_window_ends_at ? (
+          <>
+            <dt>{t('fields.disputeWindowEndsAt')}</dt>
+            <dd>
+              <time dateTime={line.dispute_window_ends_at}>
+                {when(line.dispute_window_ends_at)}
+              </time>
+            </dd>
+          </>
+        ) : null}
+        {line.paid_out_at ? (
+          <>
+            <dt>{t('fields.paidOutAt')}</dt>
+            <dd>
+              <time dateTime={line.paid_out_at}>{when(line.paid_out_at)}</time>
+            </dd>
+          </>
+        ) : null}
+      </dl>
+      <LineDelivery
+        orgId={orgId}
+        lineId={line.line_id}
+        fulfillmentStatus={line.fulfillment_status}
+        orderStatus={line.order_status}
+        hasEvidence={line.has_fulfillment_evidence}
+      />
+    </article>
+  );
+}

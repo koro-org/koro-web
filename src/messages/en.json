@@ -985,7 +985,10 @@
       "invalid_state": "The offering no longer allows this decision. Refresh the page.",
       "no_commerce_policy": "No commerce policy applies to this offering, so it cannot go on sale once approved. Contact the platform team.",
       "payee_not_active": "The seller club's payout account is not active, so the offering cannot go on sale.",
-      "service_not_sellable": "The offering's service cannot be sold at the moment, so the offering cannot go on sale."
+      "service_not_sellable": "The offering's service cannot be sold at the moment, so the offering cannot go on sale.",
+      "offering_incomplete": "The offering isn’t ready for approval: complete the missing details.",
+      "parent_mismatch": "The selected event or payee doesn’t belong to this organization.",
+      "empty_patch": "Nothing changed."
     },
     "feed": {
       "invalid_state": "The post's status does not allow this. Refresh the page.",
@@ -1004,6 +1007,20 @@
     },
     "audit": {
       "invalid_range": "The date range is invalid."
+    },
+    "orders": {
+      "invalid_state": "This can’t be done in the order’s or line’s current state.",
+      "order_not_paid": "The order isn’t paid yet; delivery can be marked once payment is received."
+    },
+    "parties": {
+      "iban_invalid": "The IBAN is invalid. Check the 26-character IBAN starting with TR.",
+      "bank_account_pending": "This payee already has a bank account submission under review.",
+      "no_approved_account": "The payee has no approved bank account.",
+      "invalid_state": "This can’t be done in the record’s current state."
+    },
+    "billing": {
+      "invalid_state": "This can’t be done in the invoice’s current state.",
+      "invoice_no_taken": "This invoice number is already used on another invoice."
     }
   },
   "appShell": {
@@ -1337,7 +1354,12 @@
       "audit": "Audit log",
       "posts": "Posts",
       "dispatches": "Dispatches",
-      "segments": "Segments"
+      "segments": "Segments",
+      "offerings": "Offerings",
+      "sales": "Sales",
+      "payments": "Payments",
+      "invoices": "Invoices",
+      "legalParties": "Legal details"
     },
     "picker": {
       "titles": {
@@ -1403,7 +1425,20 @@
       "dispatches": "Dispatches",
       "dispatch": "Dispatch",
       "segments": "Segments",
-      "segment": "Segment"
+      "segment": "Segment",
+      "offerings": "Offerings",
+      "newOffering": "New offering",
+      "offering": "Offering",
+      "sales": "Sales",
+      "sale": "Order",
+      "payments": "Payments",
+      "payee": "Payee",
+      "payouts": "Payouts",
+      "payout": "Payout",
+      "invoices": "Invoices",
+      "invoice": "Invoice",
+      "legalParties": "Legal details",
+      "legalParty": "Legal party"
     },
     "forbidden": {
       "title": "You cannot access this page",
@@ -2331,6 +2366,514 @@
       "states": {
         "active": "Active",
         "archived": "Archived"
+      }
+    }
+  },
+  "offerings": {
+    "list": {
+      "title": "Offerings",
+      "intro": "The packages you offer to companies. An offering starts as a draft and is submitted for approval; it goes on sale once the platform (and your university, if required) approves it.",
+      "new": "Create an offering",
+      "statusFilter": "Status",
+      "allStatuses": "All",
+      "empty": "No offerings yet."
+    },
+    "statuses": {
+      "draft": "Draft",
+      "pending_approval": "Awaiting approval",
+      "active": "On sale",
+      "sold_out": "Sold out",
+      "closed": "Sales closed",
+      "cancelled": "Cancelled"
+    },
+    "universityStatuses": {
+      "not_required": "Not required",
+      "pending": "Awaiting university approval",
+      "approved": "Approved by the university",
+      "rejected": "Rejected by the university"
+    },
+    "invoiceTriggers": {
+      "on_payment": "When payment is received",
+      "on_fulfillment": "After delivery"
+    },
+    "sponsorFlags": {
+      "alcohol": "Alcohol",
+      "tobacco": "Tobacco",
+      "gambling": "Gambling",
+      "political": "Political"
+    },
+    "fields": {
+      "status": "Status",
+      "service": "Service",
+      "unitPrice": "Unit price",
+      "priceExclVat": "{price} (excl. VAT, VAT {vat})",
+      "buyerFee": "Estimated service fee charged to the buyer (per unit, VAT incl.)",
+      "remaining": "Remaining",
+      "unlimited": "Unlimited",
+      "units": "{count} units",
+      "sold": "Sold",
+      "soldOf": "{sold} / {total} units",
+      "soldOfUnlimited": "{sold} units (unlimited stock)",
+      "perBuyerLimit": "Max per buyer",
+      "event": "Event",
+      "salesStartAt": "Sales start",
+      "salesEndAt": "Sales end",
+      "fulfilBy": "Deliver by",
+      "universityApproval": "University approval",
+      "invoiceTrigger": "Invoice timing",
+      "blockedSponsorFlags": "Refused sponsor categories",
+      "deliverables": "Package contents",
+      "description": "Description"
+    },
+    "approval": {
+      "title": "Approval and sales status",
+      "explain": {
+        "draft": "A draft is visible only to you and the platform team. Submit it for approval when it’s ready.",
+        "pending_approval": "The offering is awaiting the platform team’s approval; it goes on sale once approved.",
+        "active": "The offering is on sale; companies can see it in the marketplace.",
+        "sold_out": "The stock is sold out.",
+        "closed": "The offering’s sales period has ended.",
+        "cancelled": "The offering was cancelled. Unpaid orders were cancelled; paid ones are being refunded."
+      },
+      "createdAt": "Created",
+      "submittedAt": "Submitted for approval",
+      "universityDecidedAt": "University decision",
+      "approvedAt": "Approved",
+      "rejectionReason": "Rejection reason",
+      "cancelledAt": "Cancelled",
+      "cancelReason": "Cancellation reason"
+    },
+    "actions": {
+      "title": "Offering actions",
+      "submitHint": "Before submitting, the service must be open for sale and the payee active with an approved bank account.",
+      "submit": "Submit for approval",
+      "submitConfirm": "Submit “{title}” for approval? You can’t edit the draft after submitting.",
+      "cancel": "Cancel the offering",
+      "cancelReason": "Cancellation reason",
+      "cancelHint": "The reason is recorded. Unpaid orders are cancelled and paid ones go to refund. Don’t include personal data."
+    },
+    "form": {
+      "newTitle": "New offering",
+      "intro": "The offering is saved as a draft. Enter the price excluding VAT; the VAT rate comes from the service, the commission from Koro’s policy, and Koro calculates the amounts.",
+      "noServices": "No service is open for sale right now.",
+      "editTitle": "Edit the draft",
+      "readOnly": "Only draft offerings can be edited.",
+      "basics": "Basics",
+      "service": "Service",
+      "serviceHint": "The Koro service being sold; its VAT rate is copied.",
+      "serviceOption": "{name} (VAT {vat})",
+      "choose": "Choose",
+      "title": "Title",
+      "description": "Description",
+      "descriptionHint": "Plain text; a blank line starts a new paragraph.",
+      "descriptionRichHint": "The description is formatted. If you change it, the formatting (headings, lists, bold …) is lost.",
+      "deliverables": "Package contents",
+      "deliverablesHint": "One item per line (at most 20 items, 120 characters each).",
+      "priceAndStock": "Price and stock",
+      "unitPrice": "Unit price (TRY, excl. VAT)",
+      "unitPriceHint": "For example 10000 or 10.000,50. Use a comma for kuruş.",
+      "quantityTotal": "Stock",
+      "quantityTotalHint": "Leave empty for unlimited.",
+      "perBuyerLimit": "Max per buyer",
+      "perBuyerLimitHint": "Leave empty for no limit.",
+      "links": "Event and payee",
+      "event": "Event",
+      "eventHint": "Required for event-bound services.",
+      "noEvent": "No event",
+      "eventOption": "{title} ({date})",
+      "payee": "Payee",
+      "payeeHint": "The legal party the payment goes to.",
+      "defaultPayee": "Default payee",
+      "payeeDefaultOption": "{title} (default)",
+      "timing": "Timing",
+      "timeHint": "Times are in {timeZone} time.",
+      "salesStartAt": "Sales start",
+      "salesEndAt": "Sales end",
+      "fulfilBy": "Deliver by",
+      "terms": "Terms",
+      "invoiceTrigger": "Invoice timing",
+      "requiresUniversityApproval": "My university should approve too",
+      "requiresUniversityApprovalHint": "If checked, the offering also needs your university’s approval in addition to the platform’s.",
+      "blockedSponsorFlags": "Sponsor categories you refuse",
+      "blockedSponsorFlagsHint": "Companies in these categories can’t buy the offering.",
+      "create": "Create the draft",
+      "save": "Save"
+    }
+  },
+  "sales": {
+    "list": {
+      "title": "Sales",
+      "intro": "The lines companies bought. Amounts are Koro’s: the gross amount includes VAT; your net share is what remains after the commission and its VAT.",
+      "fulfillmentFilter": "Delivery status",
+      "allStatuses": "All",
+      "empty": "No sales yet."
+    },
+    "fulfillmentStatuses": {
+      "not_applicable": "No delivery needed",
+      "pending": "Awaiting delivery",
+      "marked": "Delivered, awaiting buyer confirmation",
+      "fulfilled": "Delivery complete",
+      "disputed": "Disputed by the buyer",
+      "cancelled": "Cancelled"
+    },
+    "orderStatuses": {
+      "awaiting_payment": "Awaiting payment",
+      "paid": "Paid",
+      "in_fulfilment": "In delivery",
+      "completed": "Completed",
+      "cancelled": "Cancelled",
+      "expired": "Expired",
+      "partially_refunded": "Partially refunded",
+      "refunded": "Refunded",
+      "disputed": "Disputed"
+    },
+    "fulfilledVia": {
+      "buyer_confirmed": "confirmed by the buyer",
+      "window_elapsed": "dispute window elapsed",
+      "admin": "Koro decision",
+      "auto_platform": "automatic"
+    },
+    "fields": {
+      "order": "Order",
+      "orderLink": "Order {orderNo}",
+      "orderNo": "Order reference",
+      "buyer": "Buyer",
+      "quantity": "Quantity",
+      "unitPrice": "Unit price (excl. VAT)",
+      "net": "Net amount",
+      "vatRate": "VAT rate",
+      "vat": "VAT",
+      "vatWithheld": "VAT withholding",
+      "gross": "Gross amount (VAT incl.)",
+      "commission": "Koro commission",
+      "commissionVat": "Commission VAT",
+      "sellerNet": "Your net share",
+      "orderStatus": "Order status",
+      "fulfillment": "Delivery",
+      "fulfilledAt": "Delivery completed",
+      "disputeWindowEndsAt": "Dispute window ends",
+      "paidOutAt": "Paid out",
+      "placedAt": "Order date",
+      "paidAt": "Payment date",
+      "completedAt": "Completed",
+      "cancelledAt": "Cancelled",
+      "deliverables": "Package contents"
+    },
+    "order": {
+      "title": "Order {orderNo}",
+      "intro": "The lines of this order that belong to your organization. The buyer’s order total and payment details aren’t shown to sellers.",
+      "linesTitle": "Lines"
+    },
+    "delivery": {
+      "awaitingPayment": "You can mark the delivery once the order is paid.",
+      "mark": "Mark as delivered",
+      "markTitle": "Mark the delivery",
+      "markIntro": "Marking starts the buyer’s dispute window. The evidence file is attached to the line for good.",
+      "note": "Note",
+      "noteHint": "Optional; the buyer can see it. Don’t include personal data.",
+      "evidence": "Delivery evidence",
+      "evidenceHint": "Optional photo or PDF; at most {mb} MB.",
+      "downloadEvidence": "Download the delivery evidence"
+    }
+  },
+  "payees": {
+    "title": "Payments",
+    "intro": "Sales are paid to the payee on the club’s behalf (for example the university foundation). Koro’s finance team sets up the payee; you submit its bank account and two different finance staff approve it.",
+    "payoutsLink": "See payouts",
+    "empty": "No payee is set up for this organization. Contact the Koro team to start selling.",
+    "detailTitle": "Payee",
+    "legalPartyLink": "Legal party details and documents",
+    "statuses": {
+      "draft": "Draft",
+      "pending_verification": "Awaiting verification",
+      "active": "Active",
+      "suspended": "Suspended",
+      "closed": "Closed"
+    },
+    "payoutMethods": {
+      "bank_eft": "Bank transfer (EFT)",
+      "iyzico": "iyzico",
+      "none": "Not set"
+    },
+    "invoicing": {
+      "can_issue": "Can issue invoices",
+      "cannot_issue": "Can’t issue invoices",
+      "unknown": "Unknown"
+    },
+    "fields": {
+      "status": "Status",
+      "default": "Default",
+      "defaultYes": "Yes",
+      "payoutMethod": "Payout method",
+      "invoicing": "Invoicing",
+      "approvedAccount": "Approved account",
+      "accountWithBank": "{iban} ({bank})",
+      "noApprovedAccount": "No approved account",
+      "validTo": "Valid until"
+    },
+    "balance": {
+      "title": "Earnings balance",
+      "payable": "Payable",
+      "pendingPayout": "Awaiting approval or transfer",
+      "paidOut": "Paid out so far",
+      "receivable": "Owed to Koro",
+      "explain": "Amounts come from Koro’s ledger: your net share of paid orders minus what was paid out. Payouts in progress are part of the payable amount."
+    },
+    "accounts": {
+      "title": "Bank accounts",
+      "empty": "No bank account submitted yet.",
+      "status": "Status",
+      "holder": "Account holder",
+      "bank": "Bank",
+      "submittedAt": "Submitted",
+      "verifiedAt": "Checked",
+      "approvedAt": "Approved",
+      "rejectedAt": "Rejected",
+      "revokedAt": "Revoked",
+      "supersededAt": "Replaced",
+      "rejectionReason": "Rejection reason",
+      "revokeReason": "Revocation reason",
+      "statuses": {
+        "pending_verification": "Awaiting check",
+        "pending_approval": "Awaiting second approval",
+        "approved": "Approved",
+        "rejected": "Rejected",
+        "superseded": "Old account",
+        "revoked": "Revoked"
+      },
+      "explain": {
+        "pending_verification": "A finance staff member will check the evidence and the account holder.",
+        "pending_approval": "The check is done; a different finance staff member must approve. No payment goes to this account before then.",
+        "approved": "Payouts go to this account.",
+        "rejected": "The submission was rejected; no payouts go to this account.",
+        "superseded": "A newer approved account replaced this one.",
+        "revoked": "The account was revoked; no payouts go to this account."
+      }
+    },
+    "form": {
+      "title": "Bank account submission",
+      "intro": "Submit a new or changed account. It isn’t used until two different finance staff approve it; the organization’s admins are notified.",
+      "holderName": "Account holder",
+      "holderNameHint": "As the bank writes it; it must match the legal party’s title.",
+      "bankName": "Bank name",
+      "iban": "IBAN",
+      "ibanHint": "26 characters starting with TR; spaces are fine. Once saved, the IBAN is only shown masked.",
+      "ibanInvalid": "The IBAN’s format or check digits are wrong. Check the 26 characters starting with TR.",
+      "evidence": "Account evidence",
+      "evidenceHint": "An account statement or bank letter (PDF, JPEG, PNG); at most {mb} MB.",
+      "submit": "Submit",
+      "submittedTitle": "Submission received",
+      "submittedBody": "Your submission for {iban} was sent to the finance team. Payouts go to this account after it is checked and approved.",
+      "pendingNote": "A submission is pending. You can submit a new one once it’s decided."
+    }
+  },
+  "payouts": {
+    "title": "Payouts",
+    "intro": "Payments Koro sends to the payee. One finance staff member prepares a payout, a different one approves it; after the transfer it is marked paid with a bank receipt.",
+    "paymentsLink": "Back to payees and balance",
+    "empty": "No payouts yet.",
+    "rowTitle": "{amount}, {date}",
+    "detailTitle": "Payout",
+    "itemsTitle": "Sale lines paid",
+    "itemValue": "Order {orderNo}: {amount}",
+    "downloadReceipt": "Download the receipt",
+    "statuses": {
+      "pending_approval": "Awaiting approval",
+      "approved": "Approved, awaiting transfer",
+      "paid": "Paid",
+      "failed": "Failed",
+      "cancelled": "Cancelled"
+    },
+    "explain": {
+      "pending_approval": "The payout is prepared; a different finance staff member must approve it.",
+      "approved": "The payout is approved; the bank transfer is pending.",
+      "paid": "The payout was made. You can download the receipt.",
+      "failed": "The transfer failed; its lines are payable again.",
+      "cancelled": "The payout was cancelled before approval."
+    },
+    "fields": {
+      "amount": "Amount",
+      "status": "Status",
+      "account": "Account",
+      "accountValue": "{holder}, {iban}",
+      "createdAt": "Prepared",
+      "approvedAt": "Approved",
+      "paidAt": "Paid",
+      "cancelledAt": "Cancelled",
+      "bankReference": "Bank reference",
+      "cancelReason": "Cancellation reason",
+      "failureReason": "Failure reason"
+    }
+  },
+  "invoices": {
+    "title": "Invoices",
+    "intro": "The payee’s service invoices to companies and Koro’s commission invoices. Planned invoices are the documents the commerce model expects; once you upload one, the finance team verifies it.",
+    "directionFilter": "Direction",
+    "allDirections": "All",
+    "kindFilter": "Kind",
+    "allKinds": "All",
+    "statusFilter": "Status",
+    "allStatuses": "All",
+    "empty": "No invoices.",
+    "rowTitle": "{kind}",
+    "rowTitleNo": "{kind}: {no}",
+    "issuer": "Issuer",
+    "recipient": "Recipient",
+    "linesTitle": "Lines",
+    "downloadPdf": "Download the invoice",
+    "awaitingVerification": "The document is uploaded; awaiting the finance team’s verification.",
+    "directions": {
+      "issued": "Issued by us",
+      "received": "Received by us"
+    },
+    "kinds": {
+      "service_sale": "Service invoice",
+      "commission": "Commission invoice",
+      "platform_fee": "Platform fee",
+      "payee_to_koro": "Payee invoice to Koro",
+      "credit_note": "Credit note"
+    },
+    "statuses": {
+      "planned": "Planned",
+      "queued": "Queued",
+      "provider_pending": "Pending at the provider",
+      "issued": "Issued",
+      "failed": "Failed",
+      "mismatch": "Mismatch",
+      "cancelled": "Cancelled"
+    },
+    "issuingModes": {
+      "provider": "Invoicing provider",
+      "manual_upload": "Uploaded by Koro",
+      "seller_uploaded": "Uploaded by the seller",
+      "koro_on_behalf": "Issued by Koro on behalf"
+    },
+    "triggers": {
+      "on_payment": "When payment is received",
+      "on_fulfillment": "After delivery",
+      "on_payout": "When paid out",
+      "manual": "Manual"
+    },
+    "documentTypes": {
+      "e_fatura": "e-Invoice (e-Fatura)",
+      "e_arsiv": "e-Archive invoice",
+      "paper": "Paper invoice",
+      "unknown": "Unknown"
+    },
+    "fields": {
+      "status": "Status",
+      "parties": "Parties",
+      "partiesValue": "{issuer} → {recipient}",
+      "kind": "Kind",
+      "issuingMode": "Issuing mode",
+      "trigger": "Timing",
+      "documentType": "Document type",
+      "invoiceNo": "Invoice number",
+      "issueDate": "Issue date",
+      "ettn": "ETTN",
+      "mismatchNote": "Mismatch note",
+      "net": "Net amount",
+      "vat": "VAT",
+      "vatWithheld": "VAT withholding",
+      "total": "Total",
+      "payable": "Payable",
+      "quantity": "Quantity",
+      "unitPrice": "Unit price",
+      "vatRate": "VAT rate",
+      "title": "Title",
+      "taxOffice": "Tax office",
+      "taxNo": "Tax number",
+      "address": "Address"
+    },
+    "upload": {
+      "title": "Upload the invoice document",
+      "intro": "Enter the PDF and details of the invoice the payee issued for this sale. A finance staff member other than you verifies it; you are notified if the amounts don’t match.",
+      "pdf": "Invoice file",
+      "pdfHint": "PDF; at most {mb} MB.",
+      "invoiceNo": "Invoice number",
+      "issueDate": "Issue date",
+      "issueDateHint": "The date on the document; it can’t be in the future.",
+      "documentType": "Document type",
+      "ettn": "ETTN",
+      "ettnHint": "The ETTN on an e-invoice or e-archive document (optional).",
+      "submit": "Upload the document"
+    }
+  },
+  "legalParties": {
+    "title": "Legal details",
+    "intro": "The legal parties that receive payments and issue invoices on the club’s behalf (for example the university foundation). Koro’s finance team verifies and updates the details; you can add documents here.",
+    "empty": "No legal party is set up.",
+    "maskedNote": "For security, the tax number and MERSIS number are hidden except for the last 4 digits.",
+    "kinds": {
+      "platform": "Platform",
+      "buyer_company": "Buyer company",
+      "payee": "Payee"
+    },
+    "legalTypes": {
+      "company": "Company",
+      "university": "University",
+      "foundation": "Foundation",
+      "association": "Association",
+      "sole_prop": "Sole proprietorship",
+      "individual": "Individual",
+      "public_body": "Public body",
+      "other": "Other"
+    },
+    "statuses": {
+      "draft": "Draft",
+      "pending_verification": "Awaiting verification",
+      "verified": "Verified",
+      "rejected": "Rejected",
+      "inactive": "Inactive"
+    },
+    "explain": {
+      "draft": "The record isn’t complete yet.",
+      "pending_verification": "The finance team will verify the details and documents.",
+      "verified": "The details are verified.",
+      "rejected": "Verification was rejected; contact the Koro team about missing or wrong documents.",
+      "inactive": "This legal party is no longer used."
+    },
+    "vatStatuses": {
+      "vat_payer": "VAT payer",
+      "vat_exempt": "VAT exempt",
+      "not_vat_payer": "Not a VAT payer",
+      "unknown": "Unknown"
+    },
+    "fields": {
+      "kind": "Kind",
+      "legalType": "Legal form",
+      "status": "Status",
+      "vatStatus": "VAT status",
+      "taxOffice": "Tax office",
+      "taxNo": "Tax number",
+      "mersisNo": "MERSIS number",
+      "address": "Address",
+      "email": "Email",
+      "phone": "Phone",
+      "eInvoiceAlias": "e-Invoice alias",
+      "verifiedAt": "Verified"
+    },
+    "documents": {
+      "title": "Documents",
+      "empty": "No documents.",
+      "kind": "Document type",
+      "uploadedAt": "Uploaded",
+      "verification": "Verification",
+      "verifiedOn": "Verified on {date}",
+      "notVerified": "Awaiting verification",
+      "download": "Download the document",
+      "uploadTitle": "Add a document",
+      "uploadIntro": "A finance staff member other than you verifies the document.",
+      "file": "File",
+      "fileHint": "PDF, JPEG or PNG; at most {mb} MB.",
+      "upload": "Upload the document",
+      "kinds": {
+        "tax_certificate": "Tax certificate",
+        "signature_circular": "Signature circular",
+        "foundation_deed": "Foundation deed",
+        "university_protocol": "University protocol",
+        "authorization_letter": "Letter of authorization",
+        "other": "Other"
       }
     }
   }
