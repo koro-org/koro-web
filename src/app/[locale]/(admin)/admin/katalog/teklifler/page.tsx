@@ -15,7 +15,7 @@ export const generateMetadata = adminTitle('offerings');
 
 /** Platform onayı bekleyen teklifler (WEB-015; `adminListOfferingReviewQueue`). Önbelleksiz. */
 export default async function Page({ params }: AdminRouteParams) {
-  await openAdminPage(params);
+  const ctx = await openAdminPage(params);
   return guardAdminPage(async () => {
     const [t, first] = await Promise.all([
       getTranslations('admin.offerings'),
@@ -27,7 +27,7 @@ export default async function Page({ params }: AdminRouteParams) {
       <main id="main">
         <h1>{t('title')}</h1>
         <p>{t('intro')}</p>
-        <OfferingReviewList first={first} />
+        <OfferingReviewList first={first} me={ctx.userId} />
       </main>
     );
   });

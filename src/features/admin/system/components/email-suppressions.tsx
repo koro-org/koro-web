@@ -10,14 +10,14 @@ import { useStepUpGuard } from '@/components/forms/step-up';
 import { LoadMore } from '@/components/load-more';
 import {
   adminDeleteEmailSuppression,
-  adminListEmailSuppressions,
+  adminQueryEmailSuppressions,
 } from '@/lib/api/generated/endpoints/notify/notify';
 import type {
-  AdminListEmailSuppressionsParams,
+  AdminQuerySuppressionsInputBody,
   SuppressionDTO,
   SuppressionList,
 } from '@/lib/api/generated/model';
-import { AdminListEmailSuppressionsQueryParams } from '@/lib/api/generated/zod/notify/notify.zod';
+import { AdminQueryEmailSuppressionsBody } from '@/lib/api/generated/zod/notify/notify.zod';
 import { useCursorPages } from '@/lib/api/cursor-pages';
 import { okData } from '@/lib/api/http';
 import { blankAsUndefined } from '@/lib/forms/schema';
@@ -27,19 +27,19 @@ import { breakGlassHeaders, breakGlassSchema, EMPTY_BREAK_GLASS } from '../../br
 import { ADMIN_PAGE_SIZE } from '../../list';
 
 /**
- * E-posta bastırma listesi (`adminListEmailSuppressions`, `adminDeleteEmailSuppression`; 03 §5.19
+ * E-posta bastırma listesi (`adminQueryEmailSuppressions` POST gövdesi, BE-128; `adminDeleteEmailSuppression`; 03 §5.19
  * `notify.suppression.manage`: destek + pad, **break-glass**). Go adresleri yalnız kör dizin olarak tutar: arama tam
  * adresle (saklanmaz), sonuçta adres yok. Her okuma ve kaldırma gerekçeyle denetlenir; gerekçe ilgili kişiye
  * gösterilebilir. **KVKK:** adres, gerekçe ve sonuçlar yalnız bu bileşenin belleğinde (adres çubuğu, geçmiş, önbellek,
- * tarayıcı deposu yok; otomatik doldurma kapalı). Kaldırma aynı gerekçeyle yapılır ve onay adımı ister: adres yeniden
+ * tarayıcı deposu, istek dizgisi yok: adres, `limit` ve imleç gövdede; otomatik doldurma kapalı). Kaldırma aynı gerekçeyle yapılır ve onay adımı ister: adres yeniden
  * e-posta alabilir.
  */
-const Q = AdminListEmailSuppressionsQueryParams.shape;
+const Q = AdminQueryEmailSuppressionsBody.shape;
 
 const schema = breakGlassSchema().extend({ email: blankAsUndefined(Q.email) });
 
 type Search = {
-  params: AdminListEmailSuppressionsParams;
+  params: AdminQuerySuppressionsInputBody;
   headers: Record<string, string>;
   first: SuppressionList;
   generation: number;
@@ -67,9 +67,9 @@ export function EmailSuppressions() {
             guard(async () => {
               setSearch(undefined);
               const headers = breakGlassHeaders(access);
-              const params: AdminListEmailSuppressionsParams = email ? { email } : {};
+              const params: AdminQuerySuppressionsInputBody = email ? { email } : {};
               const first = okData(
-                await adminListEmailSuppressions(
+                await adminQueryEmailSuppressions(
                   { ...params, limit: ADMIN_PAGE_SIZE },
                   { headers },
                 ),
@@ -104,7 +104,7 @@ function SuppressionResults({ search }: { search: Search }) {
   const format = useFormatter();
   const [removed, setRemoved] = useState<readonly string[]>([]);
   const pages = useCursorPages<SuppressionDTO>(search.first, (cursor) =>
-    adminListEmailSuppressions(
+    adminQueryEmailSuppressions(
       { ...search.params, limit: ADMIN_PAGE_SIZE, cursor },
       { headers: search.headers },
     ),

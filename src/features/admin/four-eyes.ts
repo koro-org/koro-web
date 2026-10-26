@@ -1,4 +1,14 @@
-import type { AccountActionDTO, PlatformRoleAssignmentDTO } from '@/lib/api/generated/model';
+import type {
+  adminResetUserMfaResponse,
+  adminRevokeUserSessionsResponse,
+  adminSuspendUserResponse,
+} from '@/lib/api/generated/endpoints/identity/identity';
+import type {
+  AccountActionDTO,
+  AccountActionDTOAction,
+  AdminUserDTO,
+  PlatformRoleAssignmentDTO,
+} from '@/lib/api/generated/model';
 
 import { isPrivilegedRole } from './roles';
 
@@ -65,16 +75,45 @@ export function accountActionHint(
 
 /**
  * Hesap işlemi yanıtından açılan dört göz isteği: Go 202 döndürürse işlem **yapılmadı**, istek açıldı (askıya almada
- * `AdminUserDTO.pending_action`, oturum kapatma/MFA sıfırlamada gövdenin kendisi); 200/204 = işlem yapıldı. Sözleşme
- * 202'yi yanıt olarak listelemiyor (yalnız açıklamada; BE önerisi), bu yüzden durum çalışma anında okunur.
+ * `AdminUserDTO.pending_action`, oturum kapatma/MFA sıfırlamada gövdenin kendisi `AccountActionDTO`); 200/204 = işlem
+ * yapıldı. 202 sözleşmede yanıt şemasıyla (BE-128).
  */
-export function openedRequest(response: {
-  status: number;
-  data: unknown;
-}): AccountActionDTO | undefined {
-  if (response.status !== 202 || !response.data || typeof response.data !== 'object')
-    return undefined;
-  const data = response.data as Partial<AccountActionDTO> & { pending_action?: AccountActionDTO };
-  if (data.pending_action) return data.pending_action;
-  return data.request_id ? (data as AccountActionDTO) : undefined;
+export type AccountActionResponse =
+  adminSuspendUserResponse | adminRevokeUserSessionsResponse | adminResetUserMfaResponse;
+
+export function openedRequest(response: AccountActionResponse): AccountActionDTO | undefined {
+  if (response.status !== 202) return undefined;
+  const data: AccountActionDTO | AdminUserDTO = response.data;
+  return 'request_id' in data ? data : data.pending_action;
+}
+
+/**
+ * Sayfa açılışında hesabın açık dört göz istekleri (`AdminUserDTO.pending_actions`, BE-128; bekleyen ve süresi
+ * dolmamış, eskiden yeniye): işlem başına biri. Kendi başlattığın istekte o işlemin düğmesi gösterilmez (`own`); başka
+ * bir yöneticinin isteğinde aynı işlemi yapmak onaydır (düğme kalır, Go ayrılığı zorlar).
+ */
+export type PendingAccountAction = AccountActionDTO & { own: boolean };
+
+export function pendingAccountActions(
+  pending: readonly AccountActionDTO[],
+  me: string,
+): Partial<Record<AccountActionDTOAction, PendingAccountAction>> {
+  const out: Partial<Record<AccountActionDTOAction, PendingAccountAction>> = {};
+  for (const request of pending) {
+    if (request.status !== 'pending') continue;
+    out[request.action] = { ...request, own: request.requested_by === me };
+  }
+  return out;
+}
+
+/**
+ * Teklif onay kuyruğu (03 §5.14): teklifi oluşturan kişi karar veremez (Go 403 `authz.four_eyes_violation`). Oluşturan
+ * yönetim bloğunda (`approval.created_by`, BE-128): oturumdaki kişiyse karar formu gösterilmez. Bilgi yoksa Go karar
+ * verir.
+ */
+export function isOwnOffering(
+  offering: { approval?: { created_by?: string } },
+  me: string,
+): boolean {
+  return offering.approval?.created_by === me;
 }

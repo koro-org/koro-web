@@ -11,8 +11,8 @@ import { type AdminRouteParams, openAdminPage } from '@/features/admin/server/co
 import { guardAdminPage } from '@/features/admin/server/guard';
 import { fetchMine } from '@/features/me/server/fetch';
 import {
-  type adminListLegalPartiesResponse,
-  getAdminListLegalPartiesUrl,
+  type adminQueryLegalPartiesResponse,
+  getAdminQueryLegalPartiesUrl,
 } from '@/lib/api/generated/endpoints/parties/parties';
 import {
   type adminListCollectionAccountsResponse,
@@ -33,9 +33,9 @@ export default async function Page({ params }: AdminRouteParams) {
       getTranslations('admin.finance.collectionAccounts'),
       fetchMine<adminListCollectionAccountsResponse>(getAdminListCollectionAccountsUrl()),
       canCreate
-        ? fetchMine<adminListLegalPartiesResponse>(
-            getAdminListLegalPartiesUrl({ kind: 'platform', limit: 1 }),
-          )
+        ? fetchMine<adminQueryLegalPartiesResponse>(getAdminQueryLegalPartiesUrl(), {
+            search: { kind: 'platform', limit: 1 },
+          })
         : null,
     ]);
     return (

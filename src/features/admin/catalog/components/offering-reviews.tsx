@@ -17,19 +17,20 @@ import { useCursorPages } from '@/lib/api/cursor-pages';
 import { okData } from '@/lib/api/http';
 import { ADMIN_PATHS } from '@/lib/routes';
 
+import { isOwnOffering } from '../../four-eyes';
 import { ADMIN_PAGE_SIZE } from '../../list';
 
 /**
  * Platform onayı bekleyen teklifler (`adminListOfferingReviewQueue`, en eski gönderim önce; 03 §5.14
  * `catalog.offering.decide`, pad · k24). **Dört göz:** teklifi oluşturan kişi karar veremez (Go 403
- * `authz.four_eyes_violation`; teklif oluşturanı yanıtta yok, bu yüzden düğme gizlenemez — Go karar verir). Onay
+ * `authz.four_eyes_violation`): oluşturan `approval.created_by`'da (BE-128), kendi teklifinde karar formu yerine not. Onay
  * alacaklı, banka hesabı ve ticaret politikası yeniden denetlendikten sonra teklifi satışa çıkarır; üniversite onayı
  * da gerekiyorsa o beklenir. Ret gerekçe ister (satıcıya gösterilir, kişisel veri yazılmaz) ve teklifi taslağa
  * döndürür. Ayrıntı ve karar formu ortak parçalar (`OfferingDetails`, `DecisionForm`); tutarlar Go'nun alanı.
  */
 const NOTE = AdminDecideOfferingBody.shape.rejection_reason;
 
-export function OfferingReviewList({ first }: { first: OfferingListOutputBody }) {
+export function OfferingReviewList({ first, me }: { first: OfferingListOutputBody; me: string }) {
   const t = useTranslations('admin.offerings');
   const router = useRouter();
   const [notice, setNotice] = useState<string>();
@@ -49,31 +50,35 @@ export function OfferingReviewList({ first }: { first: OfferingListOutputBody })
                 {t('seller')} <Link href={ADMIN_PATHS.org(o.seller.org_id)}>{o.seller.name}</Link>
               </p>
               <OfferingDetails offering={o} />
-              <DecisionForm
-                id={`admin-decide-${o.offering_id}`}
-                legend={t('decision')}
-                noteField="rejection_reason"
-                note={NOTE}
-                noteLabel={t('rejectionReason')}
-                noteHint={t('rejectionReasonHint')}
-                submitLabel={t('submit')}
-                run={async (body, headers) =>
-                  okData(await adminDecideOffering(o.offering_id, body, { headers }))
-                }
-                onDone={(decided) => {
-                  setNotice(
-                    t(
-                      decided.status === 'active'
-                        ? 'onSale'
-                        : decided.status === 'draft'
-                          ? 'rejected'
-                          : 'awaitingUniversity',
-                      { title: o.title },
-                    ),
-                  );
-                  router.refresh();
-                }}
-              />
+              {isOwnOffering(o, me) ? (
+                <p>{t('ownOffering')}</p>
+              ) : (
+                <DecisionForm
+                  id={`admin-decide-${o.offering_id}`}
+                  legend={t('decision')}
+                  noteField="rejection_reason"
+                  note={NOTE}
+                  noteLabel={t('rejectionReason')}
+                  noteHint={t('rejectionReasonHint')}
+                  submitLabel={t('submit')}
+                  run={async (body, headers) =>
+                    okData(await adminDecideOffering(o.offering_id, body, { headers }))
+                  }
+                  onDone={(decided) => {
+                    setNotice(
+                      t(
+                        decided.status === 'active'
+                          ? 'onSale'
+                          : decided.status === 'draft'
+                            ? 'rejected'
+                            : 'awaitingUniversity',
+                        { title: o.title },
+                      ),
+                    );
+                    router.refresh();
+                  }}
+                />
+              )}
             </article>
           </li>
         ))}

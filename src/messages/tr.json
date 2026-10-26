@@ -1311,6 +1311,7 @@
       "invalid_state": "Kulüp bu işleme uygun durumda değil.",
       "sensitivity_required": "Bu kategori için önce kulübün hassas olarak işaretlenmesi gerekir; aşağıdan talep edebilirsin.",
       "department_exists": "Bu üniversitede aynı bölüm zaten var.",
+      "faculty_exists": "Bu üniversitede aynı adlı fakülte zaten var.",
       "domain_taken": "Bu e-posta alan adı başka bir üniversiteye ait.",
       "skill_slug_taken": "Bu kısa ad başka bir yetkinlikte kullanılıyor.",
       "yok_code_taken": "Bu YÖK kodu başka bir üniversitede kullanılıyor."
@@ -3608,13 +3609,18 @@
       "you": "sen",
       "other": "başka bir kullanıcı"
     },
+    "states": {
+      "all": "Hepsi",
+      "active": "Etkin",
+      "inactive": "Pasif"
+    },
     "common": {
       "reasonHint": "Denetim kaydına girer. Başka bir kişinin verisini yazma."
     },
     "breakGlass": {
       "reason": "Erişim gerekçesi",
-      "reasonHint": "Zorunlu, 10–500 karakter. Gerekçe denetim kaydına girer ve ilgili kişiye gösterilir: başka bir kişinin verisini yazma. Türkçe harfler ASCII karşılığıyla gönderilir (ş→s, ğ→g, ı→i).",
-      "reasonOptionalHint": "Rolün bu kaydı gerekçesiz okuyabiliyor; yazarsan denetim kaydına girer ve ilgili kişiye gösterilir. Türkçe harfler ASCII karşılığıyla gönderilir.",
+      "reasonHint": "Zorunlu, 10–500 karakter. Gerekçe denetim kaydına girer ve ilgili kişiye gösterilir: başka bir kişinin verisini yazma.",
+      "reasonOptionalHint": "Rolün bu kaydı gerekçesiz okuyabiliyor; yazarsan denetim kaydına girer ve ilgili kişiye gösterilir.",
       "ticketRef": "Destek kaydı numarası",
       "ticketRefHint": "İsteğe bağlı."
     },
@@ -3678,6 +3684,9 @@
         "resetMfaWarning": "Bu işlem geri alınamaz: kişinin doğrulama uygulaması bağlantısı ve kurtarma kodları silinir, bütün oturumları kapanır ve kişiye güvenlik bildirimi gider. Kişi iki adımlı doğrulamayı yeniden kurmalıdır.",
         "resetMfaAck": "Anladım, sıfırlamak istiyorum",
         "opened": "{action} için dört göz isteği açıldı; {expires} tarihine kadar başka bir platform yöneticisinin aynı işlemi yapması gerekiyor. Sen onaylayamazsın.",
+        "pendingOther": "{action} için başka bir platform yöneticisinin açtığı dört göz isteği bekliyor ({expires} tarihine kadar geçerli). Aynı işlemi aşağıdan yaparsan istek onaylanır.",
+        "requestedBy": "İsteyen:",
+        "requestReason": "Gerekçe:",
         "names": {
           "suspend": "Askıya alma",
           "revoke_sessions": "Oturumları kapatma",
@@ -3937,11 +3946,14 @@
     },
     "universities": {
       "title": "Üniversiteler",
-      "intro": "Üniversite dizini (yalnız etkin üniversiteler listelenir). Toplu içe aktarma sunucu komutuyla yapılır.",
+      "intro": "Üniversite dizini; etkin olmayan üniversiteler de listelenir (durum süzgeci). Toplu içe aktarma sunucu komutuyla yapılır.",
       "searchLabel": "Üniversite ara",
       "q": "Ad, kısa ad ya da şehir",
       "searchSubmit": "Ara",
       "empty": "Üniversite bulunamadı.",
+      "stateFilter": "Durum",
+      "yokCodeShort": "YÖK",
+      "inactive": "etkin değil",
       "form": {
         "createTitle": "Üniversite ekle",
         "name": "Ad",
@@ -3970,9 +3982,20 @@
         "noFaculty": "Fakülte yok",
         "create": "Bölümü ekle"
       },
+      "faculties": {
+        "createTitle": "Fakülte ekle",
+        "created": "{name} eklendi.",
+        "name": "Fakülte adı",
+        "yokCode": "YÖK kodu",
+        "create": "Fakülteyi ekle"
+      },
       "domains": {
         "title": "E-posta alan adı",
-        "intro": "Öğrencilerin .edu.tr adresiyle doğrulanması için üniversitenin alan adları. Var olan alan adını yeniden gönderirsen türü ve etkinliği güncellenir. Mevcut alan adlarının listesi henüz gösterilemiyor.",
+        "intro": "Öğrencilerin .edu.tr adresiyle doğrulanması için üniversitenin alan adları. Var olan alan adını yeniden gönderirsen türü ve etkinliği güncellenir.",
+        "listLabel": "Kayıtlı alan adları",
+        "empty": "Kayıtlı alan adı yok.",
+        "active": "etkin",
+        "inactive": "etkin değil",
         "savedActive": "{domain} kaydedildi ({kind}, etkin).",
         "savedInactive": "{domain} kaydedildi ({kind}, etkin değil).",
         "kinds": {
@@ -4167,13 +4190,15 @@
     },
     "skills": {
       "title": "Yetkinlikler",
-      "intro": "Öğrenci profillerinde seçilen yetkinlik taksonomisi. Liste yalnız etkin yetkinlikleri arayüz dilinde gösterir. Yetkinlikler silinmez; pasifleştirilir.",
+      "intro": "Öğrenci profillerinde seçilen yetkinlik taksonomisi; Türkçe ve İngilizce adlarıyla, pasif yetkinlikler dahil (durum süzgeci). Yetkinlikler silinmez; pasifleştirilir.",
       "searchLabel": "Yetkinlik ara",
       "q": "Ad",
       "searchSubmit": "Ara",
       "categoryFilter": "Kategori",
       "all": "Hepsi",
       "empty": "Yetkinlik bulunamadı.",
+      "stateFilter": "Durum",
+      "inactive": "pasif",
       "edit": "{name}: düzenle",
       "updated": "{name} güncellendi.",
       "nameTr": "Türkçe ad",
@@ -4181,7 +4206,7 @@
       "category": "Kategori",
       "isActive": "Etkin",
       "unchangedHint": "Boş bırakırsan değişmez.",
-      "isActiveHint": "İşareti kaldırırsan yetkinlik pasifleşir ve yeni profillerde seçilemez.",
+      "isActiveHint": "İşareti kaldırırsan yetkinlik pasifleşir ve yeni profillerde seçilemez; işaretlersen yeniden etkinleşir.",
       "save": "Kaydet",
       "cancel": "Vazgeç",
       "createTitle": "Yetkinlik ekle",
@@ -4259,6 +4284,7 @@
       "rejectionReason": "Ret gerekçesi",
       "rejectionReasonHint": "Ret için zorunlu; satıcıya gösterilir, kişisel veri yazma. En çok 500 karakter.",
       "submit": "Kararı kaydet",
+      "ownOffering": "Bu teklifi sen oluşturdun: kararı başka bir platform yöneticisi verir.",
       "onSale": "“{title}” onaylandı ve satışa çıktı.",
       "rejected": "“{title}” reddedildi ve satıcıya taslak olarak döndü.",
       "awaitingUniversity": "“{title}” onaylandı; üniversite onayından sonra satışa çıkar."
@@ -4944,7 +4970,7 @@
       "closedBody": "Platform yapılandırmasında talent denetçi uçları (talent.auditor_api_enabled) kapalı; bu yüzden hiçbir talent verisi okunamaz ve değiştirilemez. Açılması bir işletim kararıdır.",
       "access": {
         "reason": "Erişim gerekçesi",
-        "reasonHint": "Zorunlu, 10–500 karakter. Denetim kaydına bu gerekçeyle yazılır. Türkçe harfler ASCII karşılığıyla gönderilir (ş→s, ğ→g, ı→i).",
+        "reasonHint": "Zorunlu, 10–500 karakter. Denetim kaydına bu gerekçeyle yazılır.",
         "userId": "Öznenin kullanıcı kimliği",
         "userIdHint": "UUID. Adres çubuğuna ya da geçmişe yazılmaz.",
         "university": "Üniversite",

@@ -18,8 +18,8 @@ import { breakGlassHeaders, breakGlassSchema } from '../break-glass';
  * gerekçesi ister (10–500 karakter; denetim kaydına aynı adla yazılır; yalnız varlığı görünür, kişiye gösterilmez).
  * Sıra Go'da: bayrak (404) → yetki (403) → gerekçe (422) → yeniden doğrulama → veri. Yanıtlar ad/e-posta taşımaz.
  *
- * Gerekçe bir HTTP başlığıdır: break-glass ile aynı ASCII çevirisi ve uzunluk kuralı (`breakGlassSchema`), başlık
- * `breakGlassHeaders` ile kurulur (tek yer). Bir okumadan sonraki yazmalar (nötrleme, ters kayıt, yeni sürüm) aynı
+ * Gerekçe bir HTTP başlığıdır: break-glass ile aynı normalleştirme ve uzunluk kuralı (`breakGlassSchema`), başlık
+ * `breakGlassHeaders` ile RFC 8187 UTF-8 olarak kurulur (tek yer; Türkçe korunur). Bir okumadan sonraki yazmalar (nötrleme, ters kayıt, yeni sürüm) aynı
  * erişim gerekçesini taşır; yazmanın kendi gerekçesi gövdededir (`note` / `reason`).
  */
 export const talentReasonField = () => breakGlassSchema().shape.reason;

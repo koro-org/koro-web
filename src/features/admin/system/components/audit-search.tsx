@@ -10,17 +10,12 @@ import { useStepUpGuard } from '@/components/forms/step-up';
 import { LoadMore } from '@/components/load-more';
 import { Link } from '@/i18n/navigation';
 import {
-  adminListAuditEvents,
+  adminQueryAuditEvents,
   adminVerifyAuditChain,
 } from '@/lib/api/generated/endpoints/audit/audit';
-import type {
-  AdminListAuditEventsParams,
-  AuditEventDTO,
-  AuditEventList,
-  VerifyDTO,
-} from '@/lib/api/generated/model';
+import type { AuditEventDTO, AuditEventList, VerifyDTO } from '@/lib/api/generated/model';
 import {
-  AdminListAuditEventsQueryParams,
+  AdminQueryAuditEventsBody,
   AdminVerifyAuditChainBody,
 } from '@/lib/api/generated/zod/audit/audit.zod';
 import { useCursorPages } from '@/lib/api/cursor-pages';
@@ -33,31 +28,37 @@ import { ADMIN_PATHS } from '@/lib/routes';
 import { ADMIN_PAGE_SIZE } from '../../list';
 
 /**
- * Platform denetim kaydı araması (`adminListAuditEvents`; 03 §5.21 `audit.event.list`: DPO + pad) ve zincir doğrulama
+ * Platform denetim kaydı araması (`adminQueryAuditEvents`, POST gövdesi; BE-128; 03 §5.21 `audit.event.list`: DPO + pad) ve zincir doğrulama
  * (`adminVerifyAuditChain`, `audit.chain.verify`). **Her arama Go'da denetlenir** ("kim kimin kaydını aradı"; `search`
  * hız sınırı): arama yalnız düğmeyle; ölçütler (kişi/org/kaynak kimliği dahil) ve sonuçlar yalnız bu bileşenin
- * belleğinde — adres çubuğuna, geçmişe, önbelleğe yazılmaz. Aralık zorunlu (Türkiye günü, bitiş dahil). DPO'nun
+ * belleğinde — adres çubuğuna, geçmişe, önbelleğe, istek dizgisine yazılmaz (ölçütler, `limit`, imleç gövdede). Aralık zorunlu (Türkiye günü, bitiş dahil). DPO'nun
  * haftalık break-glass incelemesi için "yalnız gerekçeli erişimler" süzgeci var (03 §6.3). Satırın teknik ayrıntısı
  * (IP, tarayıcı, Go'nun metadata'sı; sır içermez) açılır bölümde.
  */
-const Q = AdminListAuditEventsQueryParams.shape;
+const Q = AdminQueryAuditEventsBody.shape;
 const OUTCOMES = Q.outcome.unwrap().options;
-const BREAK_GLASS = Q.break_glass.unwrap().options;
+/** Seçim kutusunun değerleri; gövdede boolean (`break_glass`). */
+const BREAK_GLASS = ['true', 'false'] as const;
 const DAY = z.iso.date();
+
+/** Gövde tipi (üretilen model adı `AdminQueryInputBody` başka modüllerle çakışıp numaralanabilir). */
+type AuditSearchBody = Parameters<typeof adminQueryAuditEvents>[0];
 
 const searchSchema = z.object({
   occurred_from: DAY,
   occurred_to: DAY,
   action: blankAsUndefined(Q.action),
   outcome: blankAsUndefined(Q.outcome),
-  break_glass: blankAsUndefined(Q.break_glass),
+  break_glass: blankAsUndefined(z.enum(BREAK_GLASS).optional()).transform((v) =>
+    v === undefined ? undefined : v === 'true',
+  ),
   actor_user_id: blankAsUndefined(Q.actor_user_id),
   org_id: blankAsUndefined(Q.org_id),
   resource_type: blankAsUndefined(Q.resource_type),
   resource_id: blankAsUndefined(Q.resource_id),
 });
 
-type Search = { params: AdminListAuditEventsParams; first: AuditEventList; generation: number };
+type Search = { params: AuditSearchBody; first: AuditEventList; generation: number };
 
 export function AuditSearch({ from, to, today }: { from: string; to: string; today: string }) {
   const t = useTranslations('admin.audit.search');
@@ -96,10 +97,10 @@ export function AuditSearch({ from, to, today }: { from: string; to: string; tod
           }}
           submit={(values) =>
             guard(async () => {
-              // Boş süzgeçler `undefined`: Orval'ın adres yardımcısı onları atlar.
-              const params: AdminListAuditEventsParams = values;
+              // Boş süzgeçler `undefined`: JSON gövdesine girmez.
+              const params: AuditSearchBody = values;
               const first = okData(
-                await adminListAuditEvents({ ...params, limit: ADMIN_PAGE_SIZE }),
+                await adminQueryAuditEvents({ ...params, limit: ADMIN_PAGE_SIZE }),
               );
               return { params, first };
             })
@@ -146,18 +147,12 @@ export function AuditSearch({ from, to, today }: { from: string; to: string; tod
   );
 }
 
-function AuditResults({
-  params,
-  first,
-}: {
-  params: AdminListAuditEventsParams;
-  first: AuditEventList;
-}) {
+function AuditResults({ params, first }: { params: AuditSearchBody; first: AuditEventList }) {
   const t = useTranslations('admin.audit.search');
   const tOutcome = useTranslations('audit.outcomes');
   const format = useFormatter();
   const pages = useCursorPages<AuditEventDTO>(first, (cursor) =>
-    adminListAuditEvents({ ...params, limit: ADMIN_PAGE_SIZE, cursor }),
+    adminQueryAuditEvents({ ...params, limit: ADMIN_PAGE_SIZE, cursor }),
   );
   return (
     <section aria-labelledby="admin-audit-results-title" aria-live="polite">

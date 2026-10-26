@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   getDownloadCompanyStudentCvMockHandler,
-  getListCompanyGrantedStudentsMockHandler,
+  getQueryCompanyGrantedStudentsMockHandler,
   getRevokeCompanyAccessGrantMockHandler,
 } from '@/lib/api/generated/endpoints/students/students.msw';
 import type { StudentL3CardDTO } from '@/lib/api/generated/model';
@@ -41,11 +41,12 @@ beforeEach(() => {
 });
 
 describe('erişim izni veren öğrenciler', () => {
-  it('ada göre arama yalnız istekte (q), adres çubuğuna yazılmaz', async () => {
-    const queries: (string | null)[] = [];
+  it('ada göre arama yalnız POST gövdesinde (q), adres çubuğuna ve istek dizgisine yazılmaz', async () => {
+    const queries: unknown[] = [];
     server.use(
-      getListCompanyGrantedStudentsMockHandler(({ request }) => {
-        queries.push(new URL(request.url).searchParams.get('q'));
+      getQueryCompanyGrantedStudentsMockHandler(async ({ request }) => {
+        expect(new URL(request.url).search).toBe('');
+        queries.push(await request.json());
         return {
           items: [card({ first_name: 'Ece', user_id: '0190a000-0000-7000-8000-0000000000d2' })],
         };
@@ -61,7 +62,7 @@ describe('erişim izni veren öğrenciler', () => {
     await user.click(screen.getByRole('button', { name: 'Ara' }));
     expect(await screen.findByRole('link', { name: 'Ece Yılmaz' })).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Deniz Yılmaz' })).toBeNull();
-    expect(queries).toEqual(['Ece']);
+    expect(queries).toEqual([{ q: 'Ece', limit: 25 }]);
     expect(window.location.href).toBe(before);
     expect(navigationMock.router.push).not.toHaveBeenCalled();
   });

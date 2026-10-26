@@ -24,7 +24,8 @@ export const generateMetadata = adminTitle('user');
 
 /**
  * Hesap özeti (WEB-015; `adminGetUser`, 03 §5.1 `identity.user.read`: destek, DPO, pad). Sunucuda önbelleksiz okunur;
- * kişinin adı başlığa girmez. Altında: hesap işlemleri (askıya alma, oturumları kapatma, MFA sıfırlama; dört göz),
+ * kişinin adı başlığa girmez. Altında: hesap işlemleri (askıya alma, oturumları kapatma, MFA sıfırlama; dört göz, açık
+ * istekler `pending_actions` ile sayfa açılışında),
  * platform rolü verme (pad), gerekçeli (break-glass) kayıt okumaları. Düğmeler rol ipucuna göre; karar Go'da.
  */
 export default async function Page({ params }: AdminRouteParams<{ kullanici: string }>) {
@@ -55,6 +56,7 @@ export default async function Page({ params }: AdminRouteParams<{ kullanici: str
             status: user.status,
             mfa_enabled: user.mfa_enabled,
             platform_roles: user.platform_roles,
+            pending_actions: user.pending_actions,
           }}
           me={ctx.userId}
           roles={ctx.roles}

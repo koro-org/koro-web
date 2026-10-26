@@ -38,6 +38,7 @@ const offering = (over: Partial<OfferingDTO> = {}): OfferingDTO => ({
   event: { event_id: EVENT, title: 'Bahar Şenliği', starts_at: '2026-11-10T12:00:00Z' },
   sales_end_at: '2026-11-10T21:00:00Z',
   approval: {
+    created_by: '0190a000-0000-7000-8000-0000000000b9',
     quantity_total: 5,
     quantity_sold: 0,
     invoice_trigger: 'on_fulfillment',

@@ -1311,6 +1311,7 @@
       "invalid_state": "The club does not allow this change in its current state.",
       "sensitivity_required": "This category needs the club to be marked sensitive first; you can request it below.",
       "department_exists": "This university already has this department.",
+      "faculty_exists": "This university already has a faculty with this name.",
       "domain_taken": "This e-mail domain belongs to another university.",
       "skill_slug_taken": "Another skill uses this short name.",
       "yok_code_taken": "Another university uses this YÖK code."
@@ -3608,13 +3609,18 @@
       "you": "you",
       "other": "another user"
     },
+    "states": {
+      "all": "All",
+      "active": "Active",
+      "inactive": "Inactive"
+    },
     "common": {
       "reasonHint": "Goes into the audit log. Do not write another person's data."
     },
     "breakGlass": {
       "reason": "Access reason",
-      "reasonHint": "Required, 10–500 characters. The reason goes into the audit log and is shown to the person concerned: do not write another person's data. Turkish letters are sent as their ASCII equivalents (ş→s, ğ→g, ı→i).",
-      "reasonOptionalHint": "Your role may read this record without a reason; if you write one it goes into the audit log and is shown to the person. Turkish letters are sent as their ASCII equivalents.",
+      "reasonHint": "Required, 10–500 characters. The reason goes into the audit log and is shown to the person concerned: do not write another person's data.",
+      "reasonOptionalHint": "Your role may read this record without a reason; if you write one it goes into the audit log and is shown to the person.",
       "ticketRef": "Support ticket number",
       "ticketRefHint": "Optional."
     },
@@ -3678,6 +3684,9 @@
         "resetMfaWarning": "This cannot be undone: the person's authenticator link and recovery codes are deleted, every session closes and the person gets a security notification. They must set up two-step verification again.",
         "resetMfaAck": "I understand, reset it",
         "opened": "A four-eyes request for {action} is open; another platform admin must do the same operation by {expires}. You cannot approve it.",
+        "pendingOther": "A four-eyes request for {action} opened by another platform admin is waiting (valid until {expires}). Doing the same action below approves it.",
+        "requestedBy": "Requested by:",
+        "requestReason": "Reason:",
         "names": {
           "suspend": "suspension",
           "revoke_sessions": "closing sessions",
@@ -3937,11 +3946,14 @@
     },
     "universities": {
       "title": "Universities",
-      "intro": "The university directory (only active universities are listed). Bulk import is a server command.",
+      "intro": "University directory; inactive universities are listed too (status filter). Bulk import is done with a server command.",
       "searchLabel": "Search universities",
       "q": "Name, short name or city",
       "searchSubmit": "Search",
       "empty": "No university found.",
+      "stateFilter": "Status",
+      "yokCodeShort": "YÖK",
+      "inactive": "inactive",
       "form": {
         "createTitle": "Add a university",
         "name": "Name",
@@ -3970,9 +3982,20 @@
         "noFaculty": "No faculty",
         "create": "Add the department"
       },
+      "faculties": {
+        "createTitle": "Add a faculty",
+        "created": "{name} added.",
+        "name": "Faculty name",
+        "yokCode": "YÖK code",
+        "create": "Add the faculty"
+      },
       "domains": {
         "title": "E-mail domain",
-        "intro": "The university's domains for verifying students with an .edu.tr address. Sending an existing domain again updates its kind and state. The current domains cannot be listed yet.",
+        "intro": "The university's domains, used to verify students by their .edu.tr address. Sending an existing domain again updates its kind and whether it is active.",
+        "listLabel": "Registered domains",
+        "empty": "No registered domain.",
+        "active": "active",
+        "inactive": "inactive",
         "savedActive": "{domain} saved ({kind}, active).",
         "savedInactive": "{domain} saved ({kind}, inactive).",
         "kinds": {
@@ -4167,13 +4190,15 @@
     },
     "skills": {
       "title": "Skills",
-      "intro": "The skill taxonomy chosen on student profiles. The list shows active skills in the interface language. Skills are never deleted; they are deactivated.",
+      "intro": "The skill taxonomy students pick from on their profiles, with Turkish and English names, inactive skills included (status filter). Skills are never deleted; they are deactivated.",
       "searchLabel": "Search skills",
       "q": "Name",
       "searchSubmit": "Search",
       "categoryFilter": "Category",
       "all": "All",
       "empty": "No skills found.",
+      "stateFilter": "Status",
+      "inactive": "inactive",
       "edit": "Edit {name}",
       "updated": "{name} updated.",
       "nameTr": "Turkish name",
@@ -4181,7 +4206,7 @@
       "category": "Category",
       "isActive": "Active",
       "unchangedHint": "Leave empty to keep it.",
-      "isActiveHint": "Untick to deactivate the skill: new profiles cannot choose it.",
+      "isActiveHint": "Untick to deactivate the skill so new profiles cannot pick it; tick to activate it again.",
       "save": "Save",
       "cancel": "Cancel",
       "createTitle": "Add a skill",
@@ -4259,6 +4284,7 @@
       "rejectionReason": "Rejection reason",
       "rejectionReasonHint": "Required to reject; shown to the seller, do not write personal data. At most 500 characters.",
       "submit": "Save the decision",
+      "ownOffering": "You created this offering: another platform admin decides.",
       "onSale": "“{title}” is approved and on sale.",
       "rejected": "“{title}” is rejected and back with the seller as a draft.",
       "awaitingUniversity": "“{title}” is approved; it goes on sale after the university's approval."
@@ -4944,7 +4970,7 @@
       "closedBody": "The talent auditor endpoints (talent.auditor_api_enabled) are switched off in the platform configuration, so no talent data can be read or changed. Opening them is an operations decision.",
       "access": {
         "reason": "Access reason",
-        "reasonHint": "Required, 10–500 characters. Written to the audit record with this reason. Turkish letters are sent as their ASCII equivalents (ş→s, ğ→g, ı→i).",
+        "reasonHint": "Required, 10–500 characters. Written to the audit record with this reason.",
         "userId": "Subject's user ID",
         "userIdHint": "UUID. Never written to the address bar or history.",
         "university": "University",

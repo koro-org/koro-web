@@ -6,9 +6,9 @@ import { type FormEvent, useId, useState } from 'react';
 import { LoadMore } from '@/components/load-more';
 import { ORG_PAGE_SIZE } from '@/features/org/list';
 import { Link } from '@/i18n/navigation';
-import { listCompanyGrantedStudents } from '@/lib/api/generated/endpoints/students/students';
+import { queryCompanyGrantedStudents } from '@/lib/api/generated/endpoints/students/students';
 import type { StudentL3CardDTO, StudentL3CardList } from '@/lib/api/generated/model';
-import { listCompanyGrantedStudentsQueryQMax } from '@/lib/api/generated/zod/students/students.zod';
+import { queryCompanyGrantedStudentsBodyQMax } from '@/lib/api/generated/zod/students/students.zod';
 import { useCursorPages } from '@/lib/api/cursor-pages';
 import { okData } from '@/lib/api/http';
 import { problemMessageKey } from '@/lib/api/problems';
@@ -16,9 +16,9 @@ import { useKeyTranslator } from '@/lib/forms/use-api-form';
 import { orgPanelPaths } from '@/lib/routes';
 
 /**
- * Şirkete düzey 3 erişim izni veren öğrenciler (`listCompanyGrantedStudents`; WEB-013, BE-046): ad, üniversite, bölüm,
- * sınıf, izin tarihi. **KVKK:** ilk sayfa sunucuda önbelleksiz; ada göre arama (kişisel veri) adres çubuğuna yazılmaz,
- * yalnız bu bileşenin belleğinde (ham istek, sorgu önbelleği yok). Avatar imzalı kısa ömürlü adres: gösterilmez.
+ * Şirkete düzey 3 erişim izni veren öğrenciler (`queryCompanyGrantedStudents`, POST gövdesi; WEB-013, BE-046, BE-128): ad, üniversite, bölüm,
+ * sınıf, izin tarihi. **KVKK:** ilk sayfa sunucuda önbelleksiz; ada göre arama (kişisel veri) adres çubuğuna ve istek
+ * dizgisine yazılmaz (ad, `limit`, imleç gövdede), yalnız bu bileşenin belleğinde (ham istek, sorgu önbelleği yok). Avatar imzalı kısa ömürlü adres: gösterilmez.
  */
 export function StudentListView({ orgId, first }: { orgId: string; first: StudentL3CardList }) {
   const t = useTranslations('companyStudents.list');
@@ -36,7 +36,7 @@ export function StudentListView({ orgId, first }: { orgId: string; first: Studen
     setErrorKey(undefined);
     try {
       const page = okData(
-        await listCompanyGrantedStudents(orgId, { ...(q ? { q } : {}), limit: ORG_PAGE_SIZE }),
+        await queryCompanyGrantedStudents(orgId, { ...(q ? { q } : {}), limit: ORG_PAGE_SIZE }),
       );
       setResult({ q, first: page });
     } catch (error) {
@@ -55,7 +55,7 @@ export function StudentListView({ orgId, first }: { orgId: string; first: Studen
           name="q"
           type="search"
           autoComplete="off"
-          maxLength={listCompanyGrantedStudentsQueryQMax}
+          maxLength={queryCompanyGrantedStudentsBodyQMax}
         />
         <button type="submit" aria-disabled={pending || undefined}>
           {pending ? t('searching') : t('searchSubmit')}
@@ -70,7 +70,7 @@ export function StudentListView({ orgId, first }: { orgId: string; first: Studen
 function Results({ orgId, q, first }: { orgId: string; q?: string; first: StudentL3CardList }) {
   const t = useTranslations('companyStudents.list');
   const pages = useCursorPages(first, (cursor) =>
-    listCompanyGrantedStudents(orgId, { ...(q ? { q } : {}), limit: ORG_PAGE_SIZE, cursor }),
+    queryCompanyGrantedStudents(orgId, { ...(q ? { q } : {}), limit: ORG_PAGE_SIZE, cursor }),
   );
   if (pages.items.length === 0) return <p role="status">{q ? t('noMatch') : t('empty')}</p>;
   return (

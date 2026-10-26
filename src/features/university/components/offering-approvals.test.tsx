@@ -33,6 +33,7 @@ const offering = (over: Partial<OfferingDTO> = {}): OfferingDTO => ({
   status: 'pending_approval',
   deliverables: [{ key: 'logo', label: 'Afişte logo' }],
   approval: {
+    created_by: '0190a000-0000-7000-8000-0000000000b9',
     quantity_total: 3,
     quantity_sold: 0,
     invoice_trigger: 'on_payment',

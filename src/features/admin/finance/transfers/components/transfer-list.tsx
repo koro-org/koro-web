@@ -7,13 +7,13 @@ import { z } from 'zod';
 import { ApiForm } from '@/components/forms/api-form';
 import { SelectField, SubmitButton, TextField } from '@/components/forms/fields';
 import { useStepUpGuard } from '@/components/forms/step-up';
-import { adminListIncomingTransfers } from '@/lib/api/generated/endpoints/payments/payments';
+import { adminQueryIncomingTransfers } from '@/lib/api/generated/endpoints/payments/payments';
 import {
-  type AdminListIncomingTransfersParams,
-  AdminListIncomingTransfersStatus,
   type IncomingTransferDTO,
+  type QueryTransfersInputBody,
+  QueryTransfersInputBodyStatus,
 } from '@/lib/api/generated/model';
-import { AdminListIncomingTransfersQueryParams } from '@/lib/api/generated/zod/payments/payments.zod';
+import { AdminQueryIncomingTransfersBody } from '@/lib/api/generated/zod/payments/payments.zod';
 import { type CursorPage, useCursorPages } from '@/lib/api/cursor-pages';
 import { okData } from '@/lib/api/http';
 import { blankAsUndefined } from '@/lib/forms/schema';
@@ -25,19 +25,19 @@ import { mappedPage, mapPage, toTransferView, type TransferView } from '../../vi
 import { TransferRows } from './transfer-rows';
 
 /**
- * Gelen havaleler (`adminListIncomingTransfers`, en yeni değer tarihi önce; 03 §5.16 `payments.transfer.list` pad +
+ * Gelen havaleler (`adminQueryIncomingTransfers` POST gövdesi, BE-128; en yeni değer tarihi önce; 03 §5.16 `payments.transfer.list` pad +
  * fin; WEB-017). Sunucudan gelen ilk sayfa görünüm modelidir (gönderici IBAN'ı maskeli), devamı tarayıcıdan eşlenerek.
  */
 export function TransferListView({
   params,
   first,
 }: {
-  params: AdminListIncomingTransfersParams;
+  params: QueryTransfersInputBody;
   first: CursorPage<TransferView>;
 }) {
   const pages = useCursorPages<TransferView>(first, (cursor) =>
     mappedPage<IncomingTransferDTO, TransferView>(
-      adminListIncomingTransfers({ ...params, limit: ADMIN_PAGE_SIZE, cursor }),
+      adminQueryIncomingTransfers({ ...params, limit: ADMIN_PAGE_SIZE, cursor }),
       toTransferView,
     ),
   );
@@ -47,11 +47,11 @@ export function TransferListView({
 /**
  * Havale arama (WEB-017). Ölçüt açıklamanın, gönderici adının ya da banka referansının bir parçası, ya da tam
  * referans kodu; değer tarihi aralığı ve durum. **KVKK:** gönderici adı kişi adı olabilir: ölçütler ve sonuçlar yalnız
- * bu bileşenin belleğindedir (adres, geçmiş, sorgu önbelleği, tarayıcı deposu yok; otomatik doldurma kapalı), arama
- * yalnız düğmeyle.
+ * bu bileşenin belleğindedir (adres, geçmiş, sorgu önbelleği, tarayıcı deposu, istek dizgisi yok; otomatik doldurma
+ * kapalı), arama yalnız düğmeyle.
  */
-const Q = AdminListIncomingTransfersQueryParams.shape;
-const STATUSES = Object.values(AdminListIncomingTransfersStatus);
+const Q = AdminQueryIncomingTransfersBody.shape;
+const STATUSES = Object.values(QueryTransfersInputBodyStatus);
 
 const schema = z.object({
   q: blankAsUndefined(Q.q.unwrap().trim().optional()),
@@ -61,7 +61,7 @@ const schema = z.object({
 });
 
 type Search = {
-  params: AdminListIncomingTransfersParams;
+  params: QueryTransfersInputBody;
   first: CursorPage<TransferView>;
   generation: number;
 };
@@ -87,14 +87,14 @@ export function TransferSearch() {
           }}
           submit={(values) =>
             guard(async () => {
-              const params: AdminListIncomingTransfersParams = {
+              const params: QueryTransfersInputBody = {
                 ...(values.q ? { q: values.q } : {}),
                 ...(values.value_date_from ? { value_date_from: values.value_date_from } : {}),
                 ...(values.value_date_to ? { value_date_to: values.value_date_to } : {}),
                 ...(values.status ? { status: values.status } : {}),
               };
               const page = okData(
-                await adminListIncomingTransfers({ ...params, limit: ADMIN_PAGE_SIZE }),
+                await adminQueryIncomingTransfers({ ...params, limit: ADMIN_PAGE_SIZE }),
               );
               return { params, first: mapPage(page, toTransferView) };
             })

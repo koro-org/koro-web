@@ -1,12 +1,14 @@
-import { listOrgAuditEventsQueryActionRegExp } from '@/lib/api/generated/zod/audit/audit.zod';
+import type { QueryOrgInputBody } from '@/lib/api/generated/model';
+import { queryOrgAuditEventsBodyActionRegExp } from '@/lib/api/generated/zod/audit/audit.zod';
 
 import type { SearchParams } from '@/features/org/list';
 
 /**
- * Org denetim kaydı süzgeci (WEB-014; WEB-011'de kulüp paneliyle ortak; `listOrgAuditEvents`, saf, birim testli). Go zaman aralığını zorunlu ister
+ * Org denetim kaydı süzgeci (WEB-014; WEB-011'de kulüp paneliyle ortak; `queryOrgAuditEvents`, saf, birim testli). Go zaman aralığını zorunlu ister
  * (`occurred_from`/`occurred_to`; tarih = Europe/Istanbul günü, bitiş dahil; en çok 366 gün). Süzgeç değerleri kişisel
  * veri değildir (tarih, eylem adı) ve URL'de taşınır; kişi kimliği (`actor_user_id`) URL'ye konmaz, süzgeç olarak
- * sunulmaz. Geçersiz değer yok sayılır, varsayılan son 30 gündür.
+ * sunulmaz. Geçersiz değer yok sayılır, varsayılan son 30 gündür. Go'ya istek `POST …/audit-events/search` gövdesiyle
+ * (BE-128; `orgAuditSearch`): sayfanın süzgeci adreste kalır, Go'ya giden ölçüt ve imleç istek dizgisinde değil.
  */
 export const FROM_PARAM = 'baslangic';
 export const TO_PARAM = 'bitis';
@@ -59,7 +61,7 @@ export function auditFilter(search: SearchParams, today: string): AuditFilter {
   const rawTo = one(search, TO_PARAM);
   const rawAction = one(search, ACTION_PARAM);
   const action =
-    rawAction && rawAction.length <= 100 && listOrgAuditEventsQueryActionRegExp.test(rawAction)
+    rawAction && rawAction.length <= 100 && queryOrgAuditEventsBodyActionRegExp.test(rawAction)
       ? rawAction
       : undefined;
   const end = dayNumber(today)!;
@@ -74,5 +76,23 @@ export function auditFilter(search: SearchParams, today: string): AuditFilter {
     to: dayString(to),
     action,
     invalid: Boolean(rawAction && !action),
+  };
+}
+
+/** Org denetim aramasının ölçütleri (sayfa süzgecinden; sunucu ilk sayfası ve istemci devamı aynı gövdeyi kurar). */
+export type AuditQuery = { from: string; to: string; action?: string };
+
+/** `queryOrgAuditEvents` gövdesi: ölçütler + `limit` (+ devamda `cursor`). */
+export function orgAuditSearch(
+  query: AuditQuery,
+  limit: number,
+  cursor?: string,
+): QueryOrgInputBody {
+  return {
+    occurred_from: query.from,
+    occurred_to: query.to,
+    ...(query.action ? { action: query.action } : {}),
+    limit,
+    ...(cursor ? { cursor } : {}),
   };
 }

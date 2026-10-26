@@ -1,4 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -12,7 +13,11 @@ import { describe, expect, it } from 'vitest';
  * - Kullanıcı araması, denetim araması, e-posta bastırma ve break-glass okumaları yalnız bileşen belleğinde: bu
  *   bileşenler yönlendirici/URL API'si kullanmaz; bu uçların adres yardımcıları (`get…Url`) hiçbir yerde yok (arama
  *   ölçütü sayfa adresinden okunup sunucuda istenmez).
- * - Break-glass başlığı (`X-Koro-Access-Reason`) yalnız `break-glass.ts`'te kurulur (ASCII çevirisi tek yerde).
+ * - Break-glass başlığı (`X-Koro-Access-Reason`) yalnız `break-glass.ts`'te kurulur (RFC 8187 UTF-8 kodlaması tek yerde).
+ * - **Kişisel ölçüt istek dizgisine girmez (BE-128, WEB-020; bütün `src/`):** sözleşmede kullanımdan kalkan (deprecated)
+ *   GET ikizleri hiç çağrılmaz, aramalar `POST …/search` gövdesiyle; kaynakta kişisel adlı bir sorgu parametresi
+ *   (`?q=`, `&email=`, `…user_id=`; Go `httpx/personalquery.go` ad kuralı) yazılmaz; sözleşmede kişisel adlı sorgu
+ *   parametresi yalnız Go'nun gerekçeli izin listesindeki uçlarda (kişi değil: katalog/kurum/beceri adı).
  * - İmzalı adresler (öğrenci belgesi) yalnız tıklanınca `openSignedDownload(() => …(…, NO_STORE))`.
  * - Entegrasyon belirteçleri yalnız yazılır: tek bileşen, parola alanı, otomatik doldurma kapalı.
  * - İmzalı avatar adresi okunmaz; tarayıcı deposu yok (`secrets.test.ts` genel kuralı da tarar).
@@ -125,3 +130,184 @@ describe('yönetim paneli: önbellek, adres ve gizli değerler', () => {
     );
   });
 });
+
+/**
+ * Go `internal/platform/httpx/personalquery.go` ad kuralı (BE-128): kişiyi adlandıran ölçüt sorgu dizgisine girmez.
+ * Yasak adlar + sonekler; izin listesi Go'da gerekçeli (hepsi `q`: public katalog, org adları, yönetimin katalog
+ * görünümü). Go listeyi değiştirirse bu test gözden geçirme ister.
+ */
+const PERSONAL_NAMES = new Set([
+  'q',
+  'query',
+  'search',
+  'text',
+  'term',
+  'email',
+  'phone',
+  'name',
+  'first_name',
+  'last_name',
+  'full_name',
+  'ip',
+  'ip_address',
+  'user_agent',
+  'address',
+  'birth_date',
+  'tckn',
+  'national_id',
+  'vkn',
+  'tax_number',
+  'iban',
+]);
+const PERSONAL_SUFFIXES = ['_email', '_phone', '_name', '_ip', '_iban', 'user_id'];
+const isPersonalQueryName = (name: string) =>
+  PERSONAL_NAMES.has(name.toLowerCase()) ||
+  PERSONAL_SUFFIXES.some((suffix) => name.toLowerCase().endsWith(suffix));
+
+/** Go'nun izin listesi (operationId → kişisel adlı ama kişi olmayan parametre). */
+const ALLOWED_PERSONAL_QUERY: Record<string, readonly string[]> = {
+  listClubs: ['q'],
+  listEvents: ['q'],
+  browseOfferings: ['q'],
+  searchOrgs: ['q'],
+  listSkills: ['q'],
+  listUniversities: ['q'],
+  listDepartments: ['q'],
+  adminListOrgs: ['q'],
+  adminListUniversities: ['q'],
+  adminListSkills: ['q'],
+};
+
+/** BE-128'in taşıdığı yedi liste: eski GET → POST ikizi. */
+const MOVED_SEARCHES: Record<string, string> = {
+  adminSearchUsers: 'adminQueryUsers',
+  adminListEmailSuppressions: 'adminQueryEmailSuppressions',
+  adminListAuditEvents: 'adminQueryAuditEvents',
+  listOrgAuditEvents: 'queryOrgAuditEvents',
+  listCompanyGrantedStudents: 'queryCompanyGrantedStudents',
+  adminListIncomingTransfers: 'adminQueryIncomingTransfers',
+  adminListLegalParties: 'adminQueryLegalParties',
+};
+
+type Operation = {
+  operationId?: string;
+  deprecated?: boolean;
+  parameters?: { in?: string; name?: string }[];
+};
+
+/** Sözleşme (api/openapi.yaml); YAML ayrıştırıcısı Orval'ın kendi bağımlılığı (gen-contract.mjs ile aynı). */
+function contractOperations(): { method: string; path: string; op: Operation }[] {
+  const require = createRequire(import.meta.url);
+  const yaml = createRequire(require.resolve('orval/package.json'))('js-yaml') as {
+    load: (text: string) => { paths: Record<string, Record<string, Operation>> };
+  };
+  const spec = yaml.load(readFileSync(join(src, '../api/openapi.yaml'), 'utf8'));
+  return Object.entries(spec.paths).flatMap(([path, ops]) =>
+    Object.entries(ops)
+      .filter(([method]) => ['get', 'post', 'put', 'patch', 'delete', 'head'].includes(method))
+      .map(([method, op]) => ({ method, path, op })),
+  );
+}
+
+const upper = (id: string) => id[0]!.toUpperCase() + id.slice(1);
+
+describe('kişisel ölçüt istek dizgisine girmez (BE-128, WEB-020)', () => {
+  const operations = contractOperations();
+  const byId = new Map(operations.map((o) => [o.op.operationId, o]));
+
+  it('taşınan yedi arama sözleşmede deprecated GET + POST ikizi', () => {
+    for (const [legacy, twin] of Object.entries(MOVED_SEARCHES)) {
+      expect(byId.get(legacy)?.method, legacy).toBe('get');
+      expect(byId.get(legacy)?.op.deprecated, legacy).toBe(true);
+      expect(byId.get(twin)?.method, twin).toBe('post');
+      expect(byId.get(twin)?.path, twin).toMatch(/\/search$/);
+    }
+  });
+
+  it('kullanımdan kalkan uçlar hiçbir yerde çağrılmaz (fonksiyon, adres yardımcısı, parametre tipi)', () => {
+    const deprecated = operations.flatMap(({ op }) =>
+      op.deprecated && op.operationId ? [op.operationId] : [],
+    );
+    expect(deprecated).toEqual(expect.arrayContaining(Object.keys(MOVED_SEARCHES)));
+    const names = deprecated.flatMap((id) => [
+      id,
+      `get${upper(id)}Url`,
+      `get${upper(id)}MockHandler`,
+      `${upper(id)}Params`,
+      `${upper(id)}QueryParams`,
+      `${id}Response`,
+    ]);
+    const used = new RegExp(`\\b(${names.join('|')})\\b`);
+    const allSources = [...everywhere, ...tests()];
+    expect(allSources.filter(({ text }) => used.test(code(text))).map((f) => f.path)).toEqual([]);
+  });
+
+  it('aramalar POST ikiziyle, kişisel ölçüt ve imleç gövdede', () => {
+    const expected: Record<string, readonly string[]> = {
+      adminQueryUsers: ['features/admin/users/components/user-search.tsx'],
+      adminQueryEmailSuppressions: ['features/admin/system/components/email-suppressions.tsx'],
+      adminQueryAuditEvents: ['features/admin/system/components/audit-search.tsx'],
+      queryOrgAuditEvents: ['features/audit/components/audit-log.tsx'],
+      queryCompanyGrantedStudents: ['features/company-students/components/student-list.tsx'],
+      adminQueryIncomingTransfers: [
+        'features/admin/finance/transfers/components/transfer-list.tsx',
+      ],
+      adminQueryLegalParties: ['features/admin/finance/legal-parties/components/party-list.tsx'],
+    };
+    for (const [fn, paths] of Object.entries(expected)) {
+      const calls = everywhere.filter(({ text }) => new RegExp(`\\b${fn}\\(`).test(code(text)));
+      expect(calls.map((f) => f.path).sort(), fn).toEqual([...paths].sort());
+    }
+    // Sunucu ilk sayfası da POST gövdesiyle (`fetchMine(…, { search })`); adres yardımcısı parametresiz.
+    for (const fn of Object.values(MOVED_SEARCHES)) {
+      const helper = new RegExp(`\\bget${upper(fn)}Url\\(([^)]*)\\)`, 'g');
+      for (const { path, text } of everywhere) {
+        for (const match of code(text).matchAll(helper)) {
+          expect(match[1]!.trim(), `${path}: ${match[0]}`).toMatch(/^(ctx\.orgId)?$/);
+          expect(code(text), path).toMatch(/\bsearch: /);
+        }
+      }
+    }
+  });
+
+  it('kaynakta kişisel adlı sorgu parametresi yazılmaz (?q=, &email=, URLSearchParams)', () => {
+    const literal = /[?&]([A-Za-z_]+)=/g;
+    const params =
+      /\.(?:set|append)\(\s*['"`]([A-Za-z_]+)['"`]|new URLSearchParams\(\s*\{([^}]*)\}/g;
+    const offenders = everywhere.flatMap(({ path, text }) => {
+      const body = code(text);
+      const found = [...body.matchAll(literal)].map((m) => m[1]!);
+      for (const m of body.matchAll(params)) {
+        if (m[1]) found.push(m[1]);
+        if (m[2]) found.push(...[...m[2].matchAll(/([A-Za-z_]+)\s*:/g)].map((k) => k[1]!));
+      }
+      return found.filter(isPersonalQueryName).map((name) => `${path}: ${name}`);
+    });
+    expect(offenders).toEqual([]);
+  });
+
+  it('sözleşmede kişisel adlı sorgu parametresi yalnız Go’nun izin listesindeki uçlarda', () => {
+    const personal = Object.fromEntries(
+      operations.flatMap(({ op }) => {
+        const names = (op.parameters ?? [])
+          .filter((p) => p.in === 'query' && p.name && isPersonalQueryName(p.name))
+          .map((p) => p.name!);
+        return names.length > 0 && op.operationId ? [[op.operationId, names]] : [];
+      }),
+    );
+    expect(personal).toEqual(ALLOWED_PERSONAL_QUERY);
+  });
+});
+
+/** Test dosyaları da (taklit işleyicileri eski GET'i taklit etmesin). */
+function tests() {
+  const all = (dir: string): string[] =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) return entry.name === 'generated' ? [] : all(path);
+      return /\.test\.tsx?$/.test(entry.name) && path !== fileURLToPath(import.meta.url)
+        ? [path]
+        : [];
+    });
+  return all(src).map(read);
+}

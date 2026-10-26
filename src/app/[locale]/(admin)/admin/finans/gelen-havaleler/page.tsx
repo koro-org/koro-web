@@ -16,23 +16,23 @@ import { FilterNav } from '@/features/org/components/filter-nav';
 import { enumParam, type SearchParams, STATUS_PARAM } from '@/features/org/list';
 import {
   type adminListCollectionAccountsResponse,
-  type adminListIncomingTransfersResponse,
+  type adminQueryIncomingTransfersResponse,
   getAdminListCollectionAccountsUrl,
-  getAdminListIncomingTransfersUrl,
+  getAdminQueryIncomingTransfersUrl,
 } from '@/lib/api/generated/endpoints/payments/payments';
 import {
-  type AdminListIncomingTransfersParams,
-  AdminListIncomingTransfersStatus,
+  type QueryTransfersInputBody,
+  QueryTransfersInputBodyStatus,
 } from '@/lib/api/generated/model';
 import { ADMIN_PATHS } from '@/lib/routes';
 
 export const generateMetadata = adminTitle('transfers');
 
-const STATUSES = Object.values(AdminListIncomingTransfersStatus);
+const STATUSES = Object.values(QueryTransfersInputBodyStatus);
 
 /**
  * Gelen havaleler (WEB-017; 03 §5.16 `payments.transfer.*`): durum süzgeci adreste (Go enum'u), metin/tarih araması
- * bellekte (`TransferSearch`), elle giriş ve CSV içe aktarma yalnız finans yöneticisinde (etkin tahsilat hesapları;
+ * bellekte (`TransferSearch`); Go'ya ikisi de `adminQueryIncomingTransfers` POST gövdesiyle (BE-128), elle giriş ve CSV içe aktarma yalnız finans yöneticisinde (etkin tahsilat hesapları;
  * hesap etiketi + maskeli IBAN). Eşleştirme ve iade adımları havale sayfasında.
  */
 export default async function Page({
@@ -42,14 +42,14 @@ export default async function Page({
   const ctx = await openAdminPage(params);
   return guardAdminPage(async () => {
     const status = enumParam(await searchParams, STATUS_PARAM, STATUSES);
-    const query: AdminListIncomingTransfersParams = status ? { status } : {};
+    const query: QueryTransfersInputBody = status ? { status } : {};
     const canEnter = canHint(ctx.roles, 'transferManage');
     const [t, tStatus, list, accounts] = await Promise.all([
       getTranslations('admin.finance.transfers'),
       getTranslations('admin.finance.transfers.statuses'),
-      fetchMine<adminListIncomingTransfersResponse>(
-        getAdminListIncomingTransfersUrl({ ...query, limit: ADMIN_PAGE_SIZE }),
-      ),
+      fetchMine<adminQueryIncomingTransfersResponse>(getAdminQueryIncomingTransfersUrl(), {
+        search: { ...query, limit: ADMIN_PAGE_SIZE },
+      }),
       canEnter
         ? fetchMine<adminListCollectionAccountsResponse>(getAdminListCollectionAccountsUrl(), {
             missing: [403],

@@ -41,11 +41,13 @@ describe('AuditLog', () => {
     expect(screen.queryByText(/Mozilla/)).toBeNull();
   });
 
-  it('devamı aynı süzgeçle istemcide', async () => {
+  it('devamı aynı süzgeçle istemcide, POST gövdesinde (BE-128)', async () => {
     const urls: string[] = [];
+    const bodies: unknown[] = [];
     server.use(
-      http.get('*/api/v1/orgs/:orgId/audit-events', ({ request }) => {
+      http.post('*/api/v1/orgs/:orgId/audit-events/search', async ({ request }) => {
         urls.push(request.url);
+        bodies.push(await request.json());
         return HttpResponse.json({
           items: [event({ action: 'catalog.offering.university_decide' })],
         });
@@ -60,11 +62,14 @@ describe('AuditLog', () => {
     );
     await userEvent.setup().click(screen.getByRole('button', { name: 'Daha fazla göster' }));
     expect(await screen.findByText('catalog.offering.university_decide')).toBeTruthy();
-    const url = new URL(urls[0]!);
-    expect(url.searchParams.get('cursor')).toBe('c2');
-    expect(url.searchParams.get('occurred_from')).toBe('2026-10-01');
-    expect(url.searchParams.get('occurred_to')).toBe('2026-10-26');
-    expect(url.searchParams.get('action')).toBe('orgs.member.remove');
+    expect(new URL(urls[0]!).search).toBe('');
+    expect(bodies[0]).toEqual({
+      occurred_from: '2026-10-01',
+      occurred_to: '2026-10-26',
+      action: 'orgs.member.remove',
+      limit: 25,
+      cursor: 'c2',
+    });
   });
 
   it('satır Go’nun kayıt kimliğiyle anahtarlanır ve doğrudan açılabilir (event_id)', () => {

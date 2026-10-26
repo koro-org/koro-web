@@ -1,26 +1,35 @@
 import { getTranslations } from 'next-intl/server';
 
 import { CreateSkillForm, SkillList } from '@/features/admin/catalog/components/skills';
-import { ADMIN_PAGE_SIZE, CATEGORY_PARAM, QUERY_PARAM, textParam } from '@/features/admin/list';
+import {
+  ACTIVE_STATES,
+  ADMIN_PAGE_SIZE,
+  CATEGORY_PARAM,
+  QUERY_PARAM,
+  textParam,
+} from '@/features/admin/list';
 import { adminTitle } from '@/features/admin/metadata';
 import { type AdminRouteParams, openAdminPage } from '@/features/admin/server/context';
 import { guardAdminPage } from '@/features/admin/server/guard';
 import { fetchMine } from '@/features/me/server/fetch';
 import { FilterNav } from '@/features/org/components/filter-nav';
-import { enumParam, type SearchParams } from '@/features/org/list';
+import { enumParam, type SearchParams, STATUS_PARAM } from '@/features/org/list';
 import {
-  getListSkillsUrl,
-  type listSkillsResponse,
+  type adminListSkillsResponse,
+  getAdminListSkillsUrl,
 } from '@/lib/api/generated/endpoints/directory/directory';
-import { type ListSkillsParams, ListSkillsCategory } from '@/lib/api/generated/model';
-import { listSkillsQueryQMax } from '@/lib/api/generated/zod/directory/directory.zod';
+import { AdminListSkillsCategory, type AdminListSkillsParams } from '@/lib/api/generated/model';
+import { adminListSkillsQueryQMax } from '@/lib/api/generated/zod/directory/directory.zod';
 import { ADMIN_PATHS } from '@/lib/routes';
 
 export const generateMetadata = adminTitle('skills');
 
-const CATEGORIES = Object.values(ListSkillsCategory);
+const CATEGORIES = Object.values(AdminListSkillsCategory);
 
-/** Yetkinlik taksonomisi (WEB-015; `listSkills` önbelleksiz + `adminCreateSkill`/`adminUpdateSkill`). */
+/**
+ * Yetkinlik taksonomisi (WEB-015, WEB-020; yönetim listesi `adminListSkills` önbelleksiz: iki dil adı, pasifler dahil,
+ * kategori ve durum süzgeci adreste + `adminCreateSkill`/`adminUpdateSkill`).
+ */
 export default async function Page({
   params,
   searchParams,
@@ -29,13 +38,22 @@ export default async function Page({
   return guardAdminPage(async () => {
     const search = await searchParams;
     const category = enumParam(search, CATEGORY_PARAM, CATEGORIES);
-    const raw = textParam(search, QUERY_PARAM, listSkillsQueryQMax);
+    const raw = textParam(search, QUERY_PARAM, adminListSkillsQueryQMax);
     const q = raw && raw.length >= 2 ? raw : undefined;
-    const query: ListSkillsParams = { ...(category ? { category } : {}), ...(q ? { q } : {}) };
-    const [t, tCategories, first] = await Promise.all([
+    const state = enumParam(search, STATUS_PARAM, ACTIVE_STATES);
+    const query: AdminListSkillsParams = {
+      ...(category ? { category } : {}),
+      ...(q ? { q } : {}),
+      ...(state ? { state } : {}),
+    };
+    const current = { [CATEGORY_PARAM]: category, [QUERY_PARAM]: q, [STATUS_PARAM]: state };
+    const [t, tCategories, tStates, first] = await Promise.all([
       getTranslations('admin.skills'),
       getTranslations('profile.skillCategories'),
-      fetchMine<listSkillsResponse>(getListSkillsUrl({ ...query, limit: ADMIN_PAGE_SIZE })),
+      getTranslations('admin.states'),
+      fetchMine<adminListSkillsResponse>(
+        getAdminListSkillsUrl({ ...query, limit: ADMIN_PAGE_SIZE }),
+      ),
     ]);
     return (
       <main id="main">
@@ -43,13 +61,14 @@ export default async function Page({
         <p>{t('intro')}</p>
         <form role="search" aria-label={t('searchLabel')}>
           {category ? <input type="hidden" name={CATEGORY_PARAM} value={category} /> : null}
+          {state ? <input type="hidden" name={STATUS_PARAM} value={state} /> : null}
           <label htmlFor="admin-skill-q">{t('q')}</label>{' '}
           <input
             id="admin-skill-q"
             type="search"
             name={QUERY_PARAM}
             defaultValue={q ?? ''}
-            maxLength={listSkillsQueryQMax}
+            maxLength={adminListSkillsQueryQMax}
             autoComplete="off"
           />{' '}
           <button type="submit">{t('searchSubmit')}</button>
@@ -59,10 +78,21 @@ export default async function Page({
           path={ADMIN_PATHS.skills}
           name={CATEGORY_PARAM}
           current={category}
-          query={{ [CATEGORY_PARAM]: category, [QUERY_PARAM]: q }}
+          query={current}
           options={[
             { label: t('all') },
             ...CATEGORIES.map((value) => ({ value, label: tCategories(value) })),
+          ]}
+        />
+        <FilterNav
+          label={t('stateFilter')}
+          path={ADMIN_PATHS.skills}
+          name={STATUS_PARAM}
+          current={state}
+          query={current}
+          options={[
+            { label: tStates('all') },
+            ...ACTIVE_STATES.map((value) => ({ value, label: tStates(value) })),
           ]}
         />
         <SkillList key={JSON.stringify(query)} params={query} first={first} />

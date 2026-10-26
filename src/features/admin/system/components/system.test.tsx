@@ -4,8 +4,8 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { getAdminListAuditEventsMockHandler } from '@/lib/api/generated/endpoints/audit/audit.msw';
-import { getAdminListEmailSuppressionsMockHandler } from '@/lib/api/generated/endpoints/notify/notify.msw';
+import { getAdminQueryAuditEventsMockHandler } from '@/lib/api/generated/endpoints/audit/audit.msw';
+import { getAdminQueryEmailSuppressionsMockHandler } from '@/lib/api/generated/endpoints/notify/notify.msw';
 import { navigationMock } from '@/test/navigation-mock';
 import { server } from '@/test/msw';
 import { renderWithProviders } from '@/test/render';
@@ -23,11 +23,13 @@ beforeEach(() => {
 });
 
 describe('AuditSearch', () => {
-  it('arama yalnız düğmeyle; boş süzgeç gönderilmez, ölçütler adrese yazılmaz', async () => {
+  it('arama yalnız düğmeyle, POST gövdesinde; boş süzgeç gönderilmez, ölçütler adrese yazılmaz', async () => {
     const urls: URL[] = [];
+    const bodies: unknown[] = [];
     server.use(
-      getAdminListAuditEventsMockHandler(({ request }) => {
+      getAdminQueryAuditEventsMockHandler(async ({ request }) => {
         urls.push(new URL(request.url));
+        bodies.push(await request.json());
         return {
           items: [
             {
@@ -55,12 +57,13 @@ describe('AuditSearch', () => {
     expect(within(result).getByRole('link', { name: 'Destek Kişisi' }).getAttribute('href')).toBe(
       `/admin/kullanicilar/${ACTOR}`,
     );
-    expect(Object.fromEntries(urls[0]!.searchParams)).toEqual({
+    expect(urls[0]!.search).toBe('');
+    expect(bodies[0]).toEqual({
       occurred_from: '2026-09-27',
       occurred_to: '2026-10-26',
-      break_glass: 'true',
+      break_glass: true,
       actor_user_id: ACTOR,
-      limit: '25',
+      limit: 25,
     });
     expect(navigationMock.router.push).not.toHaveBeenCalled();
     expect(window.location.search).toBe('');
@@ -68,12 +71,14 @@ describe('AuditSearch', () => {
 });
 
 describe('EmailSuppressions', () => {
-  it('okuma ve kaldırma aynı gerekçe başlığıyla; adres yalnız istekte', async () => {
+  it('okuma ve kaldırma aynı UTF-8 gerekçe başlığıyla; adres yalnız gövdede', async () => {
     const reads: Request[] = [];
+    const bodies: unknown[] = [];
     const deletes: Request[] = [];
     server.use(
-      getAdminListEmailSuppressionsMockHandler(({ request }) => {
+      getAdminQueryEmailSuppressionsMockHandler(async ({ request }) => {
         reads.push(request);
+        bodies.push(await request.json());
         return {
           items: [
             {
@@ -96,12 +101,15 @@ describe('EmailSuppressions', () => {
     await u.type(screen.getByLabelText('Erişim gerekçesi'), 'Kullanıcı e-posta alamıyor');
     await u.click(screen.getByRole('button', { name: 'Oku' }));
     expect(await screen.findByText(/Kalıcı teslim hatası/)).toBeTruthy();
-    expect(new URL(reads[0]!.url).searchParams.get('email')).toBe('ada@example.com');
-    expect(reads[0]!.headers.get('X-Koro-Access-Reason')).toBe('Kullanici e-posta alamiyor');
+    expect(new URL(reads[0]!.url).search).toBe('');
+    expect(bodies[0]).toEqual({ email: 'ada@example.com', limit: 25 });
+    const header = "UTF-8''Kullan%C4%B1c%C4%B1%20e-posta%20alam%C4%B1yor";
+    expect(reads[0]!.headers.get('X-Koro-Access-Reason')).toBe(header);
+    expect(decodeURIComponent(header.slice("UTF-8''".length))).toBe('Kullanıcı e-posta alamıyor');
     await u.click(screen.getByRole('button', { name: 'Listeden kaldır' }));
     await u.click(screen.getByRole('button', { name: 'Evet: Listeden kaldır' }));
     expect(await screen.findByText(/Bir kayıt kaldırıldı/)).toBeTruthy();
-    expect(deletes[0]!.headers.get('X-Koro-Access-Reason')).toBe('Kullanici e-posta alamiyor');
+    expect(deletes[0]!.headers.get('X-Koro-Access-Reason')).toBe(header);
     expect(window.location.search).toBe('');
   });
 });

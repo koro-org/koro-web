@@ -7,7 +7,7 @@ import { UserSearch } from '@/features/admin/users/components/user-search';
 export const generateMetadata = adminTitle('users');
 
 /**
- * Kullanıcılar (WEB-015; `adminSearchUsers`). Sunucuda okuma yok: arama ölçütleri kişisel veridir ve her arama Go'da
+ * Kullanıcılar (WEB-015; `adminQueryUsers`, POST gövdesi). Sunucuda okuma yok: arama ölçütleri kişisel veridir ve her arama Go'da
  * denetlenir; arama yalnız düğmeyle, sonuçlar bileşen belleğinde (`UserSearch`).
  */
 export default async function Page({ params }: AdminRouteParams) {

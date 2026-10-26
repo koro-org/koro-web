@@ -9,9 +9,9 @@ import { SubmitButton, TextField } from '@/components/forms/fields';
 import { useStepUpGuard } from '@/components/forms/step-up';
 import { LoadMore } from '@/components/load-more';
 import { Link } from '@/i18n/navigation';
-import { adminListLegalParties } from '@/lib/api/generated/endpoints/parties/parties';
-import type { AdminListLegalPartiesParams, LegalPartyList } from '@/lib/api/generated/model';
-import { AdminListLegalPartiesQueryParams } from '@/lib/api/generated/zod/parties/parties.zod';
+import { adminQueryLegalParties } from '@/lib/api/generated/endpoints/parties/parties';
+import type { LegalPartyList } from '@/lib/api/generated/model';
+import { AdminQueryLegalPartiesBody } from '@/lib/api/generated/zod/parties/parties.zod';
 import { type CursorPage, useCursorPages } from '@/lib/api/cursor-pages';
 import { okData } from '@/lib/api/http';
 import { useApiForm } from '@/lib/forms/use-api-form';
@@ -21,14 +21,16 @@ import { ADMIN_PAGE_SIZE } from '../../../list';
 import { type PartyRow, toPartyRow } from '../../view';
 
 /**
- * Hukuki taraflar (`adminListLegalParties`, en yeni önce; 03 §5.13 `parties.legal_party.*` pad + fin; WEB-017). Bu
+ * Hukuki taraflar (`adminQueryLegalParties` POST gövdesi, BE-128; en yeni önce; 03 §5.13 `parties.legal_party.*` pad + fin; WEB-017). Bu
  * yüzeyde vergi numarası maskesizdir (Go). Satır: unvan, tür, yasal biçim, durum; ayrıntı ve belgeler taraf
  * sayfasında. Liste satırı yalnız gösterilen alanları taşır (adres, e-posta, telefon, belgeler istemciye gitmez).
  */
+export type PartySearchBody = Parameters<typeof adminQueryLegalParties>[0];
+
 async function partyPage(
-  params: AdminListLegalPartiesParams,
+  params: PartySearchBody,
 ): Promise<{ status: number; data: CursorPage<PartyRow> }> {
-  const page = okData(await adminListLegalParties({ ...params, limit: ADMIN_PAGE_SIZE }));
+  const page = okData(await adminQueryLegalParties({ ...params, limit: ADMIN_PAGE_SIZE }));
   return {
     status: 200,
     data: { items: page.items.map(toPartyRow), next_cursor: page.next_cursor },
@@ -39,7 +41,7 @@ export function PartyListView({
   params,
   first,
 }: {
-  params: AdminListLegalPartiesParams;
+  params: PartySearchBody;
   first: CursorPage<PartyRow>;
 }) {
   const t = useTranslations('admin.finance.legalParties');
@@ -66,9 +68,10 @@ export function PartyListView({
 
 /**
  * Taraf arama: unvanın bir parçası (2–100) ya da tam 10 haneli vergi numarası. **KVKK:** şahıs şirketinin unvanı kişi
- * adıdır: ölçüt ve sonuçlar yalnız bu bileşenin belleğinde (adres, geçmiş, önbellek yok), arama yalnız düğmeyle.
+ * adıdır: ölçüt ve sonuçlar yalnız bu bileşenin belleğinde (adres, geçmiş, önbellek, istek dizgisi yok), arama yalnız
+ * düğmeyle.
  */
-const Q = AdminListLegalPartiesQueryParams.shape;
+const Q = AdminQueryLegalPartiesBody.shape;
 const searchSchema = z.object({ q: Q.q.unwrap().trim().min(2) });
 
 type Search = { q: string; first: LegalPartyList; generation: number };
@@ -89,7 +92,7 @@ export function PartySearch() {
           submit={(values) =>
             guard(async () => ({
               q: values.q,
-              first: okData(await adminListLegalParties({ q: values.q, limit: ADMIN_PAGE_SIZE })),
+              first: okData(await adminQueryLegalParties({ q: values.q, limit: ADMIN_PAGE_SIZE })),
             }))
           }
           onSuccess={(result) =>

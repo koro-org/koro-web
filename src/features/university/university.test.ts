@@ -93,7 +93,7 @@ describe('üniversite panelinde önbellek ve hook yok', () => {
 
   it('Orval sorgu/mutation hook’u ve "use cache" yok', () => {
     const offenders = files.filter(({ text }) =>
-      /\buse(ListUniversityOfferingApprovals|DecideUniversityOfferingApproval|AdminListClubClaims|AdminGetClubClaim|AdminDecideClubClaim|ListOrgAuditEvents)\b|['"]use cache['"]/.test(
+      /\buse(ListUniversityOfferingApprovals|DecideUniversityOfferingApproval|AdminListClubClaims|AdminGetClubClaim|AdminDecideClubClaim|QueryOrgAuditEvents)\b|['"]use cache['"]/.test(
         text,
       ),
     );

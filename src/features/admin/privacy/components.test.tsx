@@ -400,7 +400,7 @@ describe('TalentSubjectReport', () => {
     ...over,
   });
 
-  it('okuma gerekçe başlığıyla (ASCII), kimlik yalnız bellekte; ters kayıt aynı gerekçeyle ve rapor yeniden okunur', async () => {
+  it('okuma gerekçe başlığıyla (UTF-8), kimlik yalnız bellekte; ters kayıt aynı gerekçeyle ve rapor yeniden okunur', async () => {
     const reads: Request[] = [];
     const writes: Request[] = [];
     server.use(
@@ -420,7 +420,8 @@ describe('TalentSubjectReport', () => {
     await u.click(screen.getByRole('button', { name: 'Raporu oku' }));
     expect(await screen.findByText(SUBJECT)).toBeTruthy();
     expect(new URL(reads[0]!.url).pathname).toBe(`/api/v1/admin/talent/subjects/${SUBJECT}/report`);
-    expect(reads[0]!.headers.get('X-Koro-Access-Reason')).toBe('Itiraz incelemesi, basvuru DSR-12');
+    const reason = `UTF-8''${encodeURIComponent('İtiraz incelemesi, başvuru DSR-12')}`;
+    expect(reads[0]!.headers.get('X-Koro-Access-Reason')).toBe(reason);
     expect(window.location.search).toBe('');
     expect(navigationMock.router.push).not.toHaveBeenCalled();
 
@@ -429,9 +430,7 @@ describe('TalentSubjectReport', () => {
     await u.type(screen.getByLabelText('Mevcut parolan'), 'gizli-parola');
     await u.click(screen.getByRole('button', { name: 'Ters kaydı ekle' }));
     expect(await screen.findByText(/Ters kayıt eklendi/)).toBeTruthy();
-    expect(writes[0]!.headers.get('X-Koro-Access-Reason')).toBe(
-      'Itiraz incelemesi, basvuru DSR-12',
-    );
+    expect(writes[0]!.headers.get('X-Koro-Access-Reason')).toBe(reason);
     expect(writes[0]!.headers.get('Idempotency-Key')).toBeTruthy();
     expect(await writes[0]!.json()).toEqual({
       reason: 'Check-in yanlış etkinliğe yazılmış',

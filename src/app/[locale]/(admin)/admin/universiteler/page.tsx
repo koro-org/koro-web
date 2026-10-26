@@ -2,24 +2,27 @@ import { getTranslations } from 'next-intl/server';
 
 import { CreateUniversityForm } from '@/features/admin/directory/components/university-forms';
 import { UniversityListView } from '@/features/admin/directory/components/university-list';
-import { ADMIN_PAGE_SIZE, QUERY_PARAM, textParam } from '@/features/admin/list';
+import { ACTIVE_STATES, ADMIN_PAGE_SIZE, QUERY_PARAM, textParam } from '@/features/admin/list';
 import { adminTitle } from '@/features/admin/metadata';
 import { type AdminRouteParams, openAdminPage } from '@/features/admin/server/context';
 import { guardAdminPage } from '@/features/admin/server/guard';
 import { fetchMine } from '@/features/me/server/fetch';
-import type { SearchParams } from '@/features/org/list';
+import { FilterNav } from '@/features/org/components/filter-nav';
+import { enumParam, type SearchParams, STATUS_PARAM } from '@/features/org/list';
 import {
-  getListUniversitiesUrl,
-  type listUniversitiesResponse,
+  type adminListUniversitiesResponse,
+  getAdminListUniversitiesUrl,
 } from '@/lib/api/generated/endpoints/directory/directory';
-import type { ListUniversitiesParams } from '@/lib/api/generated/model';
-import { listUniversitiesQueryQMax } from '@/lib/api/generated/zod/directory/directory.zod';
+import type { AdminListUniversitiesParams } from '@/lib/api/generated/model';
+import { adminListUniversitiesQueryQMax } from '@/lib/api/generated/zod/directory/directory.zod';
+import { ADMIN_PATHS } from '@/lib/routes';
 
 export const generateMetadata = adminTitle('universities');
 
 /**
- * Üniversiteler (WEB-015): dizin listesi (`listUniversities`, ada göre; arama metni public veri, adreste) ve yeni
- * üniversite formu (`adminCreateUniversity`, pad). Go `q` için en az 2 karakter ister; daha kısası yok sayılır.
+ * Üniversiteler (WEB-015, WEB-020): yönetim listesi (`adminListUniversities`, ada göre; etkin olmayanlar dahil, durum
+ * süzgeci adreste; arama metni kurum adı, kişi değil — Go'nun izin listesinde) ve yeni üniversite formu
+ * (`adminCreateUniversity`, pad). Go `q` için en az 2 karakter ister; daha kısası yok sayılır.
  */
 export default async function Page({
   params,
@@ -28,13 +31,19 @@ export default async function Page({
   await openAdminPage(params);
   return guardAdminPage(async () => {
     const search = await searchParams;
-    const raw = textParam(search, QUERY_PARAM, listUniversitiesQueryQMax);
+    const raw = textParam(search, QUERY_PARAM, adminListUniversitiesQueryQMax);
     const q = raw && raw.length >= 2 ? raw : undefined;
-    const query: ListUniversitiesParams = { sort: 'name', ...(q ? { q } : {}) };
-    const [t, first] = await Promise.all([
+    const state = enumParam(search, STATUS_PARAM, ACTIVE_STATES);
+    const query: AdminListUniversitiesParams = {
+      sort: 'name',
+      ...(q ? { q } : {}),
+      ...(state ? { state } : {}),
+    };
+    const [t, tStates, first] = await Promise.all([
       getTranslations('admin.universities'),
-      fetchMine<listUniversitiesResponse>(
-        getListUniversitiesUrl({ ...query, limit: ADMIN_PAGE_SIZE }),
+      getTranslations('admin.states'),
+      fetchMine<adminListUniversitiesResponse>(
+        getAdminListUniversitiesUrl({ ...query, limit: ADMIN_PAGE_SIZE }),
       ),
     ]);
     return (
@@ -42,18 +51,30 @@ export default async function Page({
         <h1>{t('title')}</h1>
         <p>{t('intro')}</p>
         <form role="search" aria-label={t('searchLabel')}>
+          {state ? <input type="hidden" name={STATUS_PARAM} value={state} /> : null}
           <label htmlFor="admin-university-q">{t('q')}</label>{' '}
           <input
             id="admin-university-q"
             type="search"
             name={QUERY_PARAM}
             defaultValue={q ?? ''}
-            maxLength={listUniversitiesQueryQMax}
+            maxLength={adminListUniversitiesQueryQMax}
             autoComplete="off"
           />{' '}
           <button type="submit">{t('searchSubmit')}</button>
         </form>
-        <UniversityListView key={q ?? ''} params={query} first={first} />
+        <FilterNav
+          label={t('stateFilter')}
+          path={ADMIN_PATHS.universities}
+          name={STATUS_PARAM}
+          current={state}
+          query={{ [STATUS_PARAM]: state, [QUERY_PARAM]: q }}
+          options={[
+            { label: tStates('all') },
+            ...ACTIVE_STATES.map((value) => ({ value, label: tStates(value) })),
+          ]}
+        />
+        <UniversityListView key={JSON.stringify(query)} params={query} first={first} />
         <CreateUniversityForm />
       </main>
     );

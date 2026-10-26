@@ -7,7 +7,7 @@ import { guardOrgPage } from '@/features/org/server/guard';
 export const generateMetadata = orgTitle('audit');
 
 /**
- * Şirketin denetim kaydı (WEB-013; `listOrgAuditEvents`, ortak `renderOrgAudit`): Go'da yalnız şirket yöneticisi ve
+ * Şirketin denetim kaydı (WEB-013; `queryOrgAuditEvents`, ortak `renderOrgAudit`): Go'da yalnız şirket yöneticisi ve
  * sahibine açık (03 §5.21); işe alım rolüne menüde gösterilmez.
  */
 export default async function Page({
