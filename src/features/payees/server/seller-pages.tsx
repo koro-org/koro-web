@@ -1,0 +1,78 @@
+import 'server-only';
+
+import { getTranslations } from 'next-intl/server';
+import type { ReactNode } from 'react';
+
+import type { OrgContext } from '@/features/org/server/context';
+import { reauthKind } from '@/features/security/reauth';
+import { Link } from '@/i18n/navigation';
+
+import { BankAccountForm } from '../components/bank-account-form';
+import { BankAccountList } from '../components/bank-accounts';
+import { PayeeSummary } from '../components/payee-summary';
+import { hasPendingAccount } from '../view';
+import { loadPayee, loadPayees } from './payees';
+
+/**
+ * Satıcı org'un ödeme sayfaları (WEB-012; kulüp ve üniversite panelleri ortak, WEB-031). Bileşen değil işlevdir:
+ * okumalar sayfanın `guardOrgPage`'i içinde beklenir. Alacaklı, bakiye ve banka hesabı satıcı kulübün yöneticisine ve
+ * üniversite temsilcisine açıktır (03 §5.13/5.17 S; kariyer merkezine Go 403 döner, gezinmede yok). Tam IBAN yalnız
+ * başvuru formunun girdisinde; gösterim maskeli.
+ */
+
+/**
+ * Ödemeler: org adına ödeme alan alacaklılar (hukuki taraf, onaylı hesabın maskeli IBAN'ı) ve hakediş bakiyeleri
+ * (`listOrgPayees` + `getPayeeBalance`), hakediş ödemelerine bağlantı. Alacaklıyı finans ekibi tanımlar.
+ */
+export async function renderSellerPayees(ctx: OrgContext): Promise<ReactNode> {
+  const [t, payees] = await Promise.all([getTranslations('payees'), loadPayees(ctx.orgId)]);
+  return (
+    <main id="main">
+      <h1>{t('title')}</h1>
+      <p>{t('intro')}</p>
+      <p>
+        <Link href={ctx.paths.payouts}>{t('payoutsLink')}</Link>
+      </p>
+      {payees.length === 0 ? <p>{t('empty')}</p> : null}
+      <ul>
+        {payees.map(({ payee, balance }) => (
+          <li key={payee.payee_id}>
+            <PayeeSummary
+              payee={payee}
+              balance={balance}
+              href={ctx.paths.payee(payee.payee_id)}
+              headingLevel={2}
+            />
+          </li>
+        ))}
+      </ul>
+    </main>
+  );
+}
+
+/**
+ * Alacaklı ayrıntısı: bakiye, banka hesapları (maskeli) ve yeni hesap başvurusu (yeniden doğrulama + dört göz Go'da).
+ * Hukuki tarafın belgeleri "Yasal bilgiler" sayfasında.
+ */
+export async function renderSellerPayee(ctx: OrgContext, payeeId: string): Promise<ReactNode> {
+  const [t, data] = await Promise.all([getTranslations('payees'), loadPayee(ctx.orgId, payeeId)]);
+  return (
+    <main id="main">
+      <h1>{t('detailTitle')}</h1>
+      <PayeeSummary payee={data.payee} balance={data.balance} headingLevel={2} />
+      <p>
+        <Link href={ctx.paths.legalParty(data.payee.partyId)}>{t('legalPartyLink')}</Link>
+      </p>
+      <section aria-labelledby="payee-accounts-title">
+        <h2 id="payee-accounts-title">{t('accounts.title')}</h2>
+        <BankAccountList accounts={data.accounts} />
+      </section>
+      <BankAccountForm
+        orgId={ctx.orgId}
+        payeeId={data.payee.payee_id}
+        reauth={reauthKind(ctx.mfaEnabled)}
+        pending={hasPendingAccount(data.accounts)}
+      />
+    </main>
+  );
+}

@@ -7,8 +7,9 @@ import type { BalanceView, PayeeView } from '../view';
 
 /**
  * Alacaklı (payee) özeti ve hakediş bakiyesi (WEB-012; 03 §5.13 `parties.payee.read`, §5.17 `ledger.balance.read`).
- * Alacaklı, kulüp adına ödeme alan hukuki taraftır (ör. üniversite vakfı; 03 k21). Bakiye Go'nun defterinden: şu an
- * ödenecek, onay/transfer bekleyen hakediş, ödenmiş ve Koro'ya borç; istemci toplamaz/çıkarmaz.
+ * Alacaklı, satıcı org (kulüp/üniversite) adına ödeme alan hukuki taraftır (ör. üniversite vakfı; 03 k21). Bakiye
+ * Go'nun defterinden: şu an ödenecek, onay/transfer bekleyen hakediş, ödenmiş ve Koro'ya borç; istemci
+ * toplamaz/çıkarmaz.
  */
 export function PayeeSummary({
   payee,

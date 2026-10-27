@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import { orgNavItems } from '@/features/org/nav';
+import { sellerManagerHint } from '@/features/org/roles';
 import { orgPanelPaths, universityPanelPaths } from '@/lib/routes';
 
 import { decisionOutcome, platformApproved } from './offering';
@@ -24,7 +25,7 @@ describe('üniversite paneli yolları ve gezinme (ipucu)', () => {
     });
   });
 
-  it('temsilci her şeyi görür, davetler gezinmede yok (03 k5)', () => {
+  it('temsilci her şeyi görür (satıcı ticareti dahil, WEB-031), davetler gezinmede yok (03 k5)', () => {
     expect(orgNavItems('university', 'university_rep', paths).map((i) => i.key)).toEqual([
       'overview',
       'profile',
@@ -32,18 +33,38 @@ describe('üniversite paneli yolları ve gezinme (ipucu)', () => {
       'offeringApprovals',
       'clubClaims',
       'clubs',
+      'offerings',
+      'sales',
+      'payments',
+      'invoices',
+      'legalParties',
       'audit',
     ]);
+    expect(
+      orgNavItems('university', 'university_rep', paths).find((i) => i.key === 'sales'),
+    ).toEqual({ key: 'sales', href: `/universite/${ORG}/satislar` });
   });
 
   it('kariyer merkezi k-cs öğelerini görmez; üye olmayan (platform) hepsini görür', () => {
+    // Ticarette yalnız okunan listeler: teklifler (`list_org`) ve satışlar (`list_sales`, iade talepleri dahil).
     expect(orgNavItems('university', 'career_staff', paths)).toEqual([
       { key: 'overview', href: paths.home },
       { key: 'clubs', href: uni.clubs },
+      { key: 'offerings', href: paths.offerings },
+      { key: 'sales', href: paths.sales },
     ]);
-    expect(orgNavItems('university', undefined, paths)).toHaveLength(7);
+    expect(orgNavItems('university', undefined, paths)).toHaveLength(12);
     // Kulüp gezinmesi kendi listesiyle (WEB-010 + WEB-011 iletişim + WEB-012 ticaret öğeleri).
     expect(orgNavItems('club', 'club_admin', orgPanelPaths('club', ORG))).toHaveLength(14);
+  });
+});
+
+describe('satıcı ticareti ipucu (WEB-031, 03 §5.13–5.18 k-cs)', () => {
+  it('kariyer merkezi yalnız okur; kulüp yöneticisi, temsilci ve rolü bilinmeyen (platform) yazma ekranlarını görür', () => {
+    expect(sellerManagerHint('career_staff')).toBe(false);
+    expect(sellerManagerHint('university_rep')).toBe(true);
+    expect(sellerManagerHint('club_admin')).toBe(true);
+    expect(sellerManagerHint(undefined)).toBe(true);
   });
 });
 

@@ -3094,7 +3094,7 @@
   "offerings": {
     "list": {
       "title": "Offerings",
-      "intro": "The packages you offer to companies. An offering starts as a draft and is submitted for approval; it goes on sale once the platform (and your university, if required) approves it.",
+      "intro": "The packages you offer to companies. An offering starts as a draft and is submitted for approval; it goes on sale once the platform (and, for a club offering that asks for it, the university) approves it.",
       "new": "Create an offering",
       "statusFilter": "Status",
       "allStatuses": "All",
@@ -3307,7 +3307,7 @@
   },
   "payees": {
     "title": "Payments",
-    "intro": "Sales are paid to the payee on the club’s behalf (for example the university foundation). Koro’s finance team sets up the payee; you submit its bank account and two different finance staff approve it.",
+    "intro": "Sales are paid to the payee (for example the university foundation). Koro’s finance team sets up the payee; you submit its bank account and two different finance staff approve it.",
     "payoutsLink": "See payouts",
     "empty": "No payee is set up for this organization. Contact the Koro team to start selling.",
     "detailTitle": "Payee",
@@ -3532,7 +3532,7 @@
   },
   "legalParties": {
     "title": "Legal details",
-    "intro": "The legal parties that receive payments and issue invoices on the club’s behalf (for example the university foundation). Koro’s finance team verifies and updates the details; you can add documents here.",
+    "intro": "The legal parties that receive the sales payments and issue the invoices (for example the university foundation). Koro’s finance team verifies and updates the details; you can add documents here.",
     "empty": "No legal party is set up.",
     "maskedNote": "For security, the tax number and MERSIS number are hidden except for the last 4 digits.",
     "kinds": {

@@ -213,6 +213,72 @@ describe('satışlar', () => {
     fetchSpy.mockRestore();
   });
 
+  it('salt okur (kariyer merkezi, WEB-031): üniversite yolu, teslim işareti ve kanıt indirme yok', () => {
+    const UNI = '0190a000-0000-7000-8000-00000000u001';
+    const view = renderWithProviders(
+      <SalesListView
+        orgId={UNI}
+        kind="university"
+        delivery={false}
+        first={{
+          items: [
+            sale(),
+            sale({
+              line_id: '0190a000-0000-7000-8000-00000000001b',
+              fulfillment_status: 'marked',
+              has_fulfillment_evidence: true,
+            }),
+          ],
+        }}
+      />,
+    );
+    const links = screen.getAllByRole('link', { name: 'Sipariş KR7Q2M9TXA' });
+    expect(links.map((a) => a.getAttribute('href'))).toEqual([
+      `/universite/${UNI}/satislar/${ORDER}`,
+      `/universite/${UNI}/satislar/${ORDER}`,
+    ]);
+    expect(screen.queryByRole('button')).toBeNull();
+    view.unmount();
+    renderWithProviders(
+      <SellerOrder
+        orgId={UNI}
+        delivery={false}
+        order={{
+          order_no: 'KR7Q2M9TXA',
+          status: 'in_fulfilment',
+          buyer_title: 'Örnek Teknoloji A.Ş.',
+          placed_at: '2026-10-04T09:00:00Z',
+          currency: 'TRY',
+        }}
+        lines={[
+          {
+            line_id: LINE,
+            offering_id: '0190a000-0000-7000-8000-00000000000a',
+            title_snapshot: 'Bahar Şenliği Stant Paketi',
+            quantity: 1,
+            unit_price_amount: 1000000,
+            net_amount: 1000000,
+            vat_rate_bp: 2000,
+            vat_amount: 200000,
+            vat_withheld_amount: 0,
+            gross_amount: 1200000,
+            payable_amount: 1200000,
+            buyer_fee_amount: 0,
+            commission_amount: 100000,
+            commission_vat_amount: 20000,
+            seller_net_amount: 1080000,
+            fulfillment_status: 'marked',
+            has_fulfillment_evidence: true,
+            deliverables: [],
+            seller: { org_id: UNI, name: 'Örnek Üniversitesi' },
+          },
+        ]}
+      />,
+    );
+    expect(screen.getByRole('article', { name: 'Bahar Şenliği Stant Paketi' })).toBeTruthy();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
   it('satıcı görünümü: kalem tutarları, komisyon ve net pay Go’dan; alıcı toplamı yok', () => {
     const line: OrderLineDTO = {
       line_id: LINE,

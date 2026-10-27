@@ -87,6 +87,7 @@ const ORG_NAV: Partial<Record<PanelKind, readonly OrgNavKey[]>> = {
     'audit',
   ],
   // Davetler yok: üniversite rolleri yalnız platform yöneticisince verilir (03 k5); sayfa genel bakıştan açılır.
+  // Satıcı ticareti (WEB-031): üniversite kulüp gibi satıcıdır (03 §5.13–5.18 `uni` S hücreleri).
   university: [
     'overview',
     'profile',
@@ -94,6 +95,7 @@ const ORG_NAV: Partial<Record<PanelKind, readonly OrgNavKey[]>> = {
     'offeringApprovals',
     'clubClaims',
     'clubs',
+    ...SELLER_NAV,
     'audit',
   ],
   // Alıcı şirket (WEB-013): katalog (`offerings` = satıştaki teklifler), sepet (WEB-023), siparişler, iade talepleri
@@ -119,10 +121,20 @@ const ORG_NAV: Partial<Record<PanelKind, readonly OrgNavKey[]>> = {
 
 /**
  * Rolün göremeyeceği öğeler (ipucu; Go yine denetler). Kariyer merkezi (`career_staff`) üniversite temsilcisinin
- * yetkilerini **k-cs hariç** taşır (03 §5.0): profil, üyeler, teklif onayı, sahiplik talepleri, denetim kaydı yok.
+ * yetkilerini **k-cs hariç** taşır (03 §5.0): profil, üyeler, teklif onayı, sahiplik talepleri, denetim kaydı yok;
+ * ticarette teklifleri ve satışları görür, ödemeler/faturalar/yasal bilgiler yok (`sellerManagerHint`, WEB-031).
  */
 const HIDDEN_FOR_ROLE: Partial<Record<string, readonly OrgNavKey[]>> = {
-  career_staff: ['profile', 'members', 'offeringApprovals', 'clubClaims', 'audit'],
+  career_staff: [
+    'profile',
+    'members',
+    'offeringApprovals',
+    'clubClaims',
+    'payments',
+    'invoices',
+    'legalParties',
+    'audit',
+  ],
   // Şirkette işe alım (cmm) denetim kaydını göremez (03 §5.21: yalnız şirket yöneticisi/sahibi; WEB-013) ve satın
   // alamaz (sepet yalnız şirket yöneticisinde; `companyAdminHint`, WEB-023).
   recruiter: ['cart', 'audit'],

@@ -15,6 +15,8 @@ import { describe, expect, it } from 'vitest';
  * - Tutar aritmetiği yasağı ticaret klasörleriyle sınırlı değil (WEB-016): bütün `features/` ve `app/` kodunda kuruşu
  *   bölme/çarpma (`/ 100`), `parseFloat`/`toFixed`, `_amount` alanıyla aritmetik, para birimi biçimi
  *   (`style: 'currency'`) ve `Intl.NumberFormat` yok; para metni yalnız `lib/money.ts`'ten.
+ * - Satıcı sayfaları kulüp ve üniversite panellerinde ortak (WEB-031): rota dosyası yalnız paneli açar ve
+ *   `features/<alan>/server/seller-pages.tsx`'in işleyicisini çağırır; iki panelin dosyaları tür dışında aynıdır.
  * - İade talebi (WEB-024, `features/refund-requests` + şirket/kulüp sayfaları): talep edilebilir tutar yalnız Go'nun
  *   `refundable_amount`'u (başlangıç değeri + `moneyInputSchema` üst sınırı, karşılaştırma `lib/money.ts`'te); IBAN
  *   girdisi `trIbanSchema` + otomatik doldurmasız; gösterim yalnız maskeli alan; kanıt yalnız tıklanınca `NO_STORE`.
@@ -32,7 +34,7 @@ function sources(dir: string): string[] {
 const strip = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 
 const COMMERCE =
-  /^(features\/(offerings|sales|payees|payouts|invoices|legal-parties|refund-requests)\/|lib\/money\.ts$|app\/\[locale\]\/\(org\)\/(kulup\/\[org\]\/(teklifler|satislar|odemeler|faturalar|yasal)|sirket\/\[org\]\/(iade-talepleri|siparisler\/\[siparis\]\/iade))\/)/;
+  /^(features\/(offerings|sales|payees|payouts|invoices|legal-parties|refund-requests)\/|lib\/money\.ts$|app\/\[locale\]\/\(org\)\/((kulup|universite)\/\[org\]\/(teklifler|satislar|odemeler|faturalar|yasal)|sirket\/\[org\]\/(iade-talepleri|siparisler\/\[siparis\]\/iade))\/)/;
 
 const files = sources(root)
   .map((path) => ({ path: relative(root, path), text: readFileSync(path, 'utf8') }))
@@ -176,5 +178,51 @@ describe('iade talebi: para ve IBAN (WEB-024)', () => {
     expect(text).toMatch(
       /uploadAndAttach\(values\.evidence, 'refund_request_evidence', send, \{ orgId \}\)/,
     );
+  });
+});
+
+describe('satıcı sayfaları kulüp ve üniversitede ortak (WEB-031)', () => {
+  const panel = (kind: 'kulup' | 'universite', route: string) =>
+    `app/[locale]/(org)/${kind}/[org]/${route}/page.tsx`;
+  const SELLER_ROUTES = [
+    'teklifler',
+    'teklifler/yeni',
+    'teklifler/[teklif]',
+    'satislar',
+    'satislar/[siparis]',
+    'satislar/iade-talepleri',
+    'satislar/iade-talepleri/[talep]',
+    'odemeler',
+    'odemeler/alacaklilar/[alacakli]',
+    'odemeler/hakedisler',
+    'odemeler/hakedisler/[hakedis]',
+    'faturalar',
+    'faturalar/[fatura]',
+    'yasal',
+    'yasal/[taraf]',
+  ];
+  const routeFiles = files.filter(({ path }) =>
+    /^app\/.*\/(kulup|universite)\/\[org\]\//.test(path),
+  );
+
+  it('iki panelde de bütün satıcı sayfaları var, başka ticaret sayfası yok', () => {
+    const expected = SELLER_ROUTES.flatMap((r) => [panel('kulup', r), panel('universite', r)]);
+    expect(routeFiles.map((f) => f.path).sort()).toEqual(expected.sort());
+  });
+
+  it('rota dosyası yalnız paneli açar ve ortak işleyiciyi çağırır; iki panel tür dışında aynı', () => {
+    for (const route of SELLER_ROUTES) {
+      const club = routeFiles.find((f) => f.path === panel('kulup', route))!.code;
+      const uni = routeFiles.find((f) => f.path === panel('universite', route))!.code;
+      expect(club, route).toMatch(/openOrgPage\(params, 'club'\)/);
+      expect(club, route).toMatch(
+        /import \{ renderSeller\w+ \} from '@\/features\/[\w-]+\/server\/seller-pages';/,
+      );
+      expect(club, route).toMatch(/return guardOrgPage\(\(?.*renderSeller\w+\(ctx/);
+      expect(club, route).not.toMatch(/\bfetchMine|getTranslations|<main\b/);
+      expect(uni, route).toBe(
+        club.replace("openOrgPage(params, 'club')", "openOrgPage(params, 'university')"),
+      );
+    }
   });
 });

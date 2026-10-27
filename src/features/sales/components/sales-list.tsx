@@ -23,17 +23,21 @@ import { useStatusLabel } from './status-label';
  * Satılan kalemler (`listOrgSales`, satıcı görünümü, en yeni önce; WEB-012; 03 k26): kalem, sipariş referansı ve
  * durumu, alıcının unvanı. Tutarlar Go'nun alanı: brüt (KDV dahil) ve satıcının net payı (komisyon ve komisyon KDV'si
  * düşülmüş). Düşen kalem (`dropped_at`, BE-134) notla işaretlenir (WEB-025). Devam sayfaları istemcide (imleç URL'ye girmez); teslim eylemleri satırda.
+ * `delivery` teslim eylemlerinin ipucudur (`sellerManagerHint`, WEB-031): kariyer merkezi kalemleri görür, teslim
+ * işaretleyemez ve kanıtı indiremez (03 k-cs); karar yine Go'nun.
  */
 export function SalesListView({
   orgId,
   kind,
   fulfillment,
   first,
+  delivery = true,
 }: {
   orgId: string;
   kind: PanelKind;
   fulfillment?: ListOrgSalesFulfillmentStatus;
   first: SalesOutputBody;
+  delivery?: boolean;
 }) {
   const t = useTranslations('sales');
   const pages = useCursorPages(first, (cursor) =>
@@ -53,6 +57,7 @@ export function SalesListView({
               orgId={orgId}
               href={orgPanelPaths(kind, orgId).sale(line.order_id)}
               line={line}
+              delivery={delivery}
             />
           </li>
         ))}
@@ -62,7 +67,17 @@ export function SalesListView({
   );
 }
 
-function SaleRow({ orgId, href, line }: { orgId: string; href: string; line: SellerLineDTO }) {
+function SaleRow({
+  orgId,
+  href,
+  line,
+  delivery,
+}: {
+  orgId: string;
+  href: string;
+  line: SellerLineDTO;
+  delivery: boolean;
+}) {
   const t = useTranslations('sales');
   const label = useStatusLabel();
   const format = useFormatter();
@@ -109,13 +124,15 @@ function SaleRow({ orgId, href, line }: { orgId: string; href: string; line: Sel
           </>
         ) : null}
       </dl>
-      <LineDelivery
-        orgId={orgId}
-        lineId={line.line_id}
-        fulfillmentStatus={line.fulfillment_status}
-        orderStatus={line.order_status}
-        hasEvidence={line.has_fulfillment_evidence}
-      />
+      {delivery ? (
+        <LineDelivery
+          orgId={orgId}
+          lineId={line.line_id}
+          fulfillmentStatus={line.fulfillment_status}
+          orderStatus={line.order_status}
+          hasEvidence={line.has_fulfillment_evidence}
+        />
+      ) : null}
     </article>
   );
 }
