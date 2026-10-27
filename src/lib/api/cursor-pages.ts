@@ -30,7 +30,7 @@ function samePage<T>(a: CursorPage<T>, b: CursorPage<T>): boolean {
 }
 
 export function useCursorPages<T>(first: CursorPage<T>, fetchPage: FetchPage) {
-  const { has } = useKeyTranslator();
+  const { has, audience } = useKeyTranslator();
   const [state, setState] = useState<State<T>>({ first, more: [], cursor: first.next_cursor });
   const [loading, setLoading] = useState(false);
   const [errorKey, setErrorKey] = useState<string>();
@@ -57,7 +57,7 @@ export function useCursorPages<T>(first: CursorPage<T>, fetchPage: FetchPage) {
           : s,
       );
     } catch (error) {
-      setErrorKey(problemMessageKey(error, has));
+      setErrorKey(problemMessageKey(error, has, audience));
     } finally {
       inFlight.current = false;
       setLoading(false);

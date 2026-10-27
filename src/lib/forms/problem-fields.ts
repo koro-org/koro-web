@@ -1,5 +1,5 @@
 import { ApiError } from '@/lib/api/http';
-import { type HasKey, problemMessageKey } from '@/lib/api/problems';
+import { type HasKey, type ProblemAudience, problemMessageKey } from '@/lib/api/problems';
 
 import { FORM_ERROR_KEYS } from './zod-messages';
 
@@ -56,15 +56,17 @@ export function problemOutcome(
   error: unknown,
   fields: readonly string[],
   has: HasKey,
+  audience?: ProblemAudience,
 ): ProblemOutcome {
   if (error instanceof FormMessageError)
     return { formMessageKey: error.messageKey, fieldIssues: [] };
-  const messageKey = problemMessageKey(error, has);
+  const messageKey = problemMessageKey(error, has, audience);
   const details = error instanceof ApiError ? (error.problem?.errors ?? []) : [];
   if (details.length === 0) return { formMessageKey: messageKey, fieldIssues: [] };
 
   // Modül kodu (`identity.weak_password`) alana özgüdür; platform kodu (`validation_failed`) değildir.
-  const moduleCode = messageKey.slice('errors.'.length).includes('.');
+  // Ad alanı.modül.kod (`errors.identity.weak_password`, `buyerErrors.catalog.sold_out`) ↔ `errors.validation_failed`.
+  const moduleCode = messageKey.split('.').length > 2;
   const fieldMessage = moduleCode ? messageKey : FORM_ERROR_KEYS.invalid;
   const fieldIssues: FieldIssue[] = [];
   let unmapped = false;

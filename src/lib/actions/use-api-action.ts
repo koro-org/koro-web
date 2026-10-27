@@ -17,7 +17,7 @@ export type ActionResult<T> = { ok: true; value: T } | { ok: false };
  * `consent.terms_acceptance_required` derse koşullar kabul ettirilip eylem bir kez yinelenir (`useTermsGate`; WEB-009).
  */
 export function useApiAction() {
-  const { has } = useKeyTranslator();
+  const { has, audience } = useKeyTranslator();
   const stepUp = useMfaStepUp();
   const termsGate = useTermsGate();
   const inFlight = useRef(false);
@@ -32,7 +32,7 @@ export function useApiAction() {
     try {
       return { ok: true, value: await termsGate(() => stepUp(fn)) };
     } catch (error) {
-      setErrorKey(problemMessageKey(error, has));
+      setErrorKey(problemMessageKey(error, has, audience));
       return { ok: false };
     } finally {
       inFlight.current = false;

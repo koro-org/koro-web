@@ -1706,6 +1706,13 @@
       "opt_out_student_owned": "Öğrencinin kendi tercihi yalnız öğrencinin gizlilik ayarıyla kalkar."
     }
   },
+  "buyerErrors": {
+    "catalog": {
+      "no_commerce_policy": "Bu teklif şu an satın alınamıyor: satış koşulları henüz tanımlanmamış. Daha sonra yeniden dene ya da platform ekibine başvur.",
+      "payee_not_active": "Bu teklif şu an satın alınamıyor: satıcının ödeme bilgileri tamamlanmamış. Daha sonra yeniden dene.",
+      "service_not_sellable": "Bu teklif şu an satın alınamıyor: teklifteki hizmet geçici olarak satışa kapalı. Daha sonra yeniden dene."
+    }
+  },
   "appShell": {
     "nav": {
       "label": "Öğrenci alanı",

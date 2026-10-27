@@ -86,7 +86,7 @@ export function ApiForm<TIn extends FieldValues, TOut, TResult>({
   children,
   ...rest
 }: ApiFormProps<TIn, TOut, TResult>) {
-  const { has } = useKeyTranslator();
+  const { has, audience } = useKeyTranslator();
   const termsGate = useTermsGate();
   const inFlight = useRef(false);
   const fieldLabels = labels as Readonly<Record<string, string>>;
@@ -96,7 +96,7 @@ export function ApiForm<TIn extends FieldValues, TOut, TResult>({
       const result = await termsGate(() => submit(values));
       await onSuccess?.(result, values);
     } catch (error) {
-      const outcome = problemOutcome(error, Object.keys(fieldLabels), has);
+      const outcome = problemOutcome(error, Object.keys(fieldLabels), has, audience);
       for (const issue of outcome.fieldIssues) {
         form.setError(issue.field as Path<TIn>, { type: 'server', message: issue.messageKey });
       }

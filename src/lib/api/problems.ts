@@ -3,9 +3,9 @@ import { ApiError } from './http';
 
 /**
  * Hata → kullanıcıya gösterilecek çeviri anahtarı (backend `problems.json` kataloğundan).
- * Sıra: `errors.<code>` (ör. `errors.events.capacity_full`) çevirisi varsa o → durum koduna göre platform
- * kodu (`errors.not_found` …) → `errors.generic`. Ağ hatası `errors.network`.
- * Bilinmeyen (katalogda olmayan) kod hiçbir zaman anahtar olarak kullanılmaz.
+ * Sıra: okura özgü metin (`audience` verildiyse `<okur ad alanı>.<code>`, ör. `buyerErrors.catalog.payee_not_active`)
+ * → `errors.<code>` (ör. `errors.events.capacity_full`) → durum koduna göre platform kodu (`errors.not_found` …) →
+ * `errors.generic`. Ağ hatası `errors.network`. Bilinmeyen (katalogda olmayan) kod hiçbir zaman anahtar olarak kullanılmaz.
  */
 const BY_STATUS: Record<number, string> = {
   400: 'bad_request',
@@ -29,12 +29,31 @@ const BY_STATUS: Record<number, string> = {
 
 export type HasKey = (key: string) => boolean;
 
-export function problemMessageKey(error: unknown, has: HasKey): string {
+/**
+ * Hatayı okuyan taraf (WEB-026). `errors.<code>` metinleri satıcı/yönetici dilindedir; aynı kod alıcı yüzeyinde
+ * (şirket paneli: sepet, teklif, sipariş) başka söylenmeliyse metni bu okurun ad alanında durur. Okura özgü metni
+ * olmayan kod `errors.<code>`'a düşer. Okur React ağacında `ProblemAudienceProvider` ile verilir.
+ */
+export type ProblemAudience = 'buyer';
+
+export const AUDIENCE_NAMESPACES: Readonly<Record<ProblemAudience, string>> = {
+  buyer: 'buyerErrors',
+};
+
+export function problemMessageKey(
+  error: unknown,
+  has: HasKey,
+  audience?: ProblemAudience,
+): string {
   if (!(error instanceof ApiError)) {
     return error instanceof TypeError ? 'errors.network' : 'errors.generic';
   }
   const code = error.code;
-  if (code && problemCodes.has(code) && has(`errors.${code}`)) return `errors.${code}`;
+  if (code && problemCodes.has(code)) {
+    const forAudience = audience && `${AUDIENCE_NAMESPACES[audience]}.${code}`;
+    if (forAudience && has(forAudience)) return forAudience;
+    if (has(`errors.${code}`)) return `errors.${code}`;
+  }
   const byStatus = BY_STATUS[error.status];
   if (byStatus && has(`errors.${byStatus}`)) return `errors.${byStatus}`;
   return 'errors.generic';

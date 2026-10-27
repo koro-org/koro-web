@@ -1706,6 +1706,13 @@
       "opt_out_student_owned": "A student's own choice is lifted only by the student's privacy setting."
     }
   },
+  "buyerErrors": {
+    "catalog": {
+      "no_commerce_policy": "This offering cannot be purchased right now: its sales terms are not set yet. Try again later or contact the platform team.",
+      "payee_not_active": "This offering cannot be purchased right now: the seller's payment details are incomplete. Try again later.",
+      "service_not_sellable": "This offering cannot be purchased right now: its service is temporarily not for sale. Try again later."
+    }
+  },
   "appShell": {
     "nav": {
       "label": "Student area",

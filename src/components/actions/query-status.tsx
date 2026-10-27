@@ -17,11 +17,11 @@ export function QueryStatus({
   loading: string;
 }) {
   const t = useTranslations('appShell.actions');
-  const { tk, has } = useKeyTranslator();
+  const { tk, has, audience } = useKeyTranslator();
   if (query.isError) {
     return (
       <div role="alert">
-        <p>{tk(problemMessageKey(query.error, has))}</p>
+        <p>{tk(problemMessageKey(query.error, has, audience))}</p>
         <button type="button" onClick={() => void query.refetch()}>
           {t('retry')}
         </button>
