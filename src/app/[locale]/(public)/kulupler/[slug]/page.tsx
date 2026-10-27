@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 import { ClubProfile } from '@/features/clubs/components/club-profile';
 import { loadClub } from '@/features/clubs/data';
 import { loadOrgEvents } from '@/features/events/data';
+import { OrgPagePosts } from '@/features/feed/components/org-posts';
 import { requirePublicOrg } from '@/features/orgs/resolve';
 import { clubPath } from '@/features/public/paths';
 import { absoluteUrl, publicPageMetadata, siteUrl } from '@/features/public/seo';
@@ -15,7 +16,8 @@ type Props = { params: Promise<{ locale: string; slug: string }> };
 
 /**
  * Public kulüp sayfası. Veri cookie'siz ve önbellekli (`club:<slug>`); kişisel veri yok (üye listesi yok,
- * sayılar Go'da k-anonim). Yoksa gerçek 404, başka türün slug'ıysa o türün sayfasına 308.
+ * sayılar Go'da k-anonim). Yoksa gerçek 404, başka türün slug'ıysa o türün sayfasına 308. Duyurular (WEB-035)
+ * cookie'siz ama önbelleksiz (`OrgPagePosts`): moderasyonun kaldırdığı gönderi hemen düşer.
  */
 async function resolveClub(params: Props['params']) {
   const locale = await initLocale(params);
@@ -50,6 +52,7 @@ export default async function Page({ params }: Props) {
       club={club}
       events={events}
       url={absoluteUrl(clubPath(club.org.slug), locale, siteUrl())}
+      posts={<OrgPagePosts org={club.org} />}
     />
   );
 }

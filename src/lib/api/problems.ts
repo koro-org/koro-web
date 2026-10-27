@@ -34,10 +34,15 @@ export type HasKey = (key: string) => boolean;
  * (şirket paneli: sepet, teklif, sipariş) başka söylenmeliyse metni bu okurun ad alanında durur. Okura özgü metni
  * olmayan kod `errors.<code>`'a düşer. Okur React ağacında `ProblemAudienceProvider` ile verilir.
  */
-export type ProblemAudience = 'buyer';
+export type ProblemAudience = 'buyer' | 'reader';
 
+/**
+ * `reader` (WEB-035): gönderi/kuruluş okurunun güvenlik eylemleri (gizle, şikâyet et). Go görünmeyen hedefi var
+ * olmayanla aynı 404'le söyler; okura "içerik artık görüntülenemiyor" denir.
+ */
 export const AUDIENCE_NAMESPACES: Readonly<Record<ProblemAudience, string>> = {
   buyer: 'buyerErrors',
+  reader: 'readerErrors',
 };
 
 /**

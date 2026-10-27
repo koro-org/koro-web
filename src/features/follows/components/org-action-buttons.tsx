@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { ActionButton } from '@/components/actions/action-button';
+import { ReportAction } from '@/features/feed/components/report-action';
 import { ToggleAction } from '@/features/me/components/toggle-action';
 import { joinClub } from '@/lib/api/generated/endpoints/orgs/orgs';
 import { okData } from '@/lib/api/http';
@@ -11,7 +12,8 @@ import { okData } from '@/lib/api/http';
 import { NO_RELATION, type OrgRelation } from '../relations';
 
 /**
- * Oturumlu okurun org eylemleri (public kulüp/şirket sayfası): kulübe katıl, takip et/bırak, sessize al/aç. Başlangıç
+ * Oturumlu okurun org eylemleri (public kulüp/şirket sayfası): kulübe katıl, takip et/bırak, sessize al/aç, kuruluşu
+ * şikâyet et (WEB-035; liste kartında yok). Başlangıç
  * durumu okurun ilişkisinden (`initial`, `listMyOrgRelations`; BE-122): takipteyse "Takibi bırak", üyeyse ya da
  * isteği bekliyorsa katıl düğmesi yerine durum. Okunamadıysa açma eylemiyle başlar (uçlar idempotent). Durum yalnız
  * bu bileşendedir; sayfa önbelleği değişmez.
@@ -50,19 +52,24 @@ export function OrgActionButtons({
         />
       </li>
       {followOnly ? null : (
-        <li>
-          <ToggleAction
-            on={{ kind: 'mute', orgId }}
-            off={{ kind: 'unmute', orgId }}
-            initial={initial.muted}
-            labels={{
-              turnOn: t('mute'),
-              turnOff: t('unmute'),
-              onStatus: t('muted'),
-              offStatus: t('unmuted'),
-            }}
-          />
-        </li>
+        <>
+          <li>
+            <ToggleAction
+              on={{ kind: 'mute', orgId }}
+              off={{ kind: 'unmute', orgId }}
+              initial={initial.muted}
+              labels={{
+                turnOn: t('mute'),
+                turnOff: t('unmute'),
+                onStatus: t('muted'),
+                offStatus: t('unmuted'),
+              }}
+            />
+          </li>
+          <li>
+            <ReportAction target={{ target_type: 'org', target_id: orgId }} />
+          </li>
+        </>
       )}
     </ul>
   );

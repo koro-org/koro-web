@@ -1,0 +1,63 @@
+import type { Metadata } from 'next';
+import { getTranslations } from 'next-intl/server';
+
+import { PostArticle } from '@/features/feed/components/post-list';
+import { PostViewerActions } from '@/features/feed/components/post-viewer-actions';
+import { requirePublicPost } from '@/features/feed/resolve';
+import { postExcerpt, postJsonLd, postTitle } from '@/features/feed/seo';
+import { JsonLd } from '@/features/public/components/json-ld';
+import { orgPath, postPath } from '@/features/public/paths';
+import { absoluteUrl, publicPageMetadata, siteUrl } from '@/features/public/seo';
+import { initLocale } from '@/i18n/server';
+
+type Props = { params: Promise<{ locale: string; gonderi: string }> };
+
+/**
+ * Public gönderi sayfası (WEB-035; `getPost`): bildirim ve e-postadaki `/posts/{post_id}` bağlantısının hedefi
+ * (`app-links.ts`). Gövde cookie'siz anonim okumadır, yani yalnız kuruluş sayfalarının public, ticari olmayan
+ * gönderileri burada çizilir; metadata ve yapılandırılmış veri de yalnız bunlarda. Okuma önbelleksizdir
+ * (`loadPublicPost`; Go gönderi için yeniden doğrulama etiketi göndermez, kaldırılan gönderi hemen 404). Anonim
+ * okumada görünmeyen gönderi oturum cookie'si varsa oturumlu görünüme yönlenir (`requirePublicPost`). Okur eylemleri
+ * istek başına `<Suspense>` deliği (`PostViewerActions`). Gönderiler sitemap'e girmez (DECISIONS-LOG WEB-035).
+ */
+async function resolve(params: Props['params']) {
+  const locale = await initLocale(params);
+  const { gonderi } = await params;
+  return { locale, post: await requirePublicPost(gonderi, locale) };
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { locale, post } = await resolve(params);
+  const t = await getTranslations({ locale });
+  return publicPageMetadata({
+    path: postPath(post.post_id),
+    locale,
+    title: postTitle(post),
+    description:
+      postExcerpt(post) ?? t('feed.postMetaDescription', { organization: post.author.name }),
+    siteName: t('common.appName'),
+  });
+}
+
+export default async function Page({ params }: Props) {
+  const { locale, post } = await resolve(params);
+  const base = siteUrl();
+  const path = postPath(post.post_id);
+  const author = orgPath(post.author.kind, post.author.slug);
+  return (
+    <main id="main">
+      <JsonLd
+        data={postJsonLd(
+          post,
+          absoluteUrl(path, locale, base),
+          author ? absoluteUrl(author, locale, base) : undefined,
+        )}
+      />
+      <PostArticle
+        post={post}
+        headingLevel={1}
+        actions={<PostViewerActions postId={post.post_id} returnPath={path} />}
+      />
+    </main>
+  );
+}

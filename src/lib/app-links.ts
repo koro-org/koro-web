@@ -1,6 +1,6 @@
 import { type AdminAction, canHint } from '@/features/admin/roles';
 import { STATUS_PARAM } from '@/features/org/list';
-import { clubPath } from '@/features/public/paths';
+import { clubPath, postPath } from '@/features/public/paths';
 import {
   type LinkAudience,
   linkPathCatalog,
@@ -13,7 +13,6 @@ import {
   CLUB_CLAIMS_PATH,
   contactRequestPath,
   EDU_VERIFICATION_PATH,
-  FEED_PATH,
   myRegistrationPath,
   orgPanelPaths,
   type OrgPanelPaths,
@@ -94,8 +93,8 @@ const WEB_ROUTES = {
   '/orders/{order_id}': null,
   '/orders/{order_id}/payment-instructions': null,
   '/invoices/{invoice_id}': null,
-  // Gönderi ayrıntı sayfası yok: duyuru akışı (gönderi orada).
-  '/posts/{post_id}': () => FEED_PATH,
+  // Gönderi sayfası (WEB-035): public sayfa; anonim okumada görünmeyen gönderide oturumlu görünüme yönlenir.
+  '/posts/{post_id}': (p) => postPath(p.post_id!),
   '/clubs/by-slug/{club_slug}': (p) => clubPath(p.club_slug!),
   [LEGACY_CLUB_PATTERN]: null,
   // Organizasyon panelleri (WEB-010..014): panel türü okurun üyeliğinden.

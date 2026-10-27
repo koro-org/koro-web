@@ -7,11 +7,16 @@ import { eventKey } from '@/features/events/key';
 export const CLUBS_PATH = '/kulupler';
 export const COMPANIES_PATH = '/sirketler';
 export const EVENTS_PATH = '/etkinlikler';
+/** Gönderi (duyuru) sayfası (WEB-035): bildirim ve e-postadaki `/posts/{post_id}` bağlantısının hedefi. */
+export const POSTS_PATH = '/gonderiler';
 
 export const clubPath = (slug: string) => `${CLUBS_PATH}/${slug}`;
 export const companyPath = (slug: string) => `${COMPANIES_PATH}/${slug}`;
 export const eventPath = (eventId: string, slug: string) =>
   `${EVENTS_PATH}/${eventKey(eventId, slug)}`;
+
+/** Gönderi sayfası; kimlik Go'nun UUID'si (gönderinin slug'ı yok). */
+export const postPath = (postId: string) => `${POSTS_PATH}/${postId}`;
 
 /** Org'un public sayfası; sayfası olmayan tür (üniversite, platform, STK) için `undefined`. */
 export function orgPath(kind: string, slug: string): string | undefined {
@@ -19,6 +24,12 @@ export function orgPath(kind: string, slug: string): string | undefined {
   if (kind === 'club') return clubPath(slug);
   if (kind === 'company') return companyPath(slug);
   return undefined;
+}
+
+/** Org'un public duyuru listesi (`/kulupler/<slug>/duyurular`); public sayfası olmayan türde `undefined`. */
+export function orgPostsPath(kind: string, slug: string): string | undefined {
+  const base = orgPath(kind, slug);
+  return base ? `${base}/duyurular` : undefined;
 }
 
 /** Go org slug kuralı (02: `^[a-z0-9]+(-[a-z0-9]+)*$`, ≤ 80). Biçim dışı slug için API'ye gidilmez. */

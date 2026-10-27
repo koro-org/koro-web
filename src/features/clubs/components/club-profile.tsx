@@ -1,4 +1,5 @@
 import { getTranslations } from 'next-intl/server';
+import type { ReactNode } from 'react';
 
 import { EventCardList } from '@/features/events/components/event-card-list';
 import { OrgActions } from '@/features/follows/components/org-actions';
@@ -20,10 +21,13 @@ export async function ClubProfile({
   club,
   events,
   url,
+  posts,
 }: {
   club: ClubView;
   events: EventCardView[];
   url: string;
+  /** Duyurular bölümü (`OrgPostsSection`, WEB-035). */
+  posts?: ReactNode;
 }) {
   const t = await getTranslations();
   const categories = await getTranslations('clubs.categories');
@@ -110,6 +114,8 @@ export async function ClubProfile({
             <p>{t('clubs.noEvents')}</p>
           )}
         </section>
+
+        {posts}
 
         {org.suspended ? null : (
           <footer>

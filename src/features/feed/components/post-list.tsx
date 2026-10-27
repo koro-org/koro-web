@@ -1,15 +1,18 @@
 import { getTranslations } from 'next-intl/server';
+import type { ReactNode } from 'react';
 
 import { EventTime } from '@/features/events/components/event-time';
 import { RichText } from '@/features/events/components/rich-text';
 import { toRichBlocks } from '@/features/events/rich-text';
-import { ToggleAction } from '@/features/me/components/toggle-action';
 import { ExternalLink } from '@/features/public/components/external-link';
 import { labelOr } from '@/features/public/labels';
-import { eventPath, orgPath } from '@/features/public/paths';
+import { eventPath, orgPath, postPath } from '@/features/public/paths';
 import { safeExternalUrl } from '@/features/public/text';
 import { Link } from '@/i18n/navigation';
 import type { EventOrgDTO, PostDTO } from '@/lib/api/generated/model';
+
+import { postTitle } from '../seo';
+import { PostReaderActions } from './post-reader-actions';
 
 /**
  * Akış gönderileri (`getFeed`, `listMySavedPosts`; stilsiz semantik HTML). Gövde Tiptap JSON'u kapalı ağaçla
@@ -17,32 +20,61 @@ import type { EventOrgDTO, PostDTO } from '@/lib/api/generated/model';
  * yalnız alternatif metinleri listelenir (tasarımla birlikte görsel vekili gelecek). "Tanıtım" etiketi ticari içeriği
  * işaretler. Kaydet/beğen durumu Go'nun `viewer` alanından. Etkinlik paylaşımında etkinliği düzenleyen kuruluş Go'nun
  * özetinden (`EventRefDTO.org`, BE-133; başka kuruluşun etkinliği paylaşılabilir, Q-24); public sayfası varsa bağlantı.
+ *
+ * WEB-035: başlık gönderi sayfasına bağlanır; okur eylemleri (beğen, kaydet, gizle, şikâyet et) yalnız Go `viewer`
+ * döndürdüyse (oturumlu okur ipucu). `hide="refresh"`: akışta "gizle" kartı akıştan düşürür (kaydedilenlerde yok).
  */
-export async function PostList({ items }: { items: PostDTO[] }) {
+export async function PostList({ items, hide }: { items: PostDTO[]; hide?: 'refresh' }) {
   return (
     <ul>
       {items.map((post) => (
         <li key={post.post_id}>
-          <Post post={post} />
+          <PostArticle
+            post={post}
+            link
+            actions={
+              post.viewer ? (
+                <PostReaderActions postId={post.post_id} viewer={post.viewer} hide={hide} />
+              ) : null
+            }
+          />
         </li>
       ))}
     </ul>
   );
 }
 
-async function Post({ post }: { post: PostDTO }) {
+/**
+ * Tek gönderinin gövdesi (akış kartı ve gönderi sayfası ortak). `headingLevel` 1: gönderi sayfası. `actions`: okur
+ * eylemleri yuvası (akışta satır içi, public sayfada önbellek dışı oturum deliği).
+ */
+export async function PostArticle({
+  post,
+  headingLevel = 2,
+  link = false,
+  actions,
+}: {
+  post: PostDTO;
+  headingLevel?: 1 | 2;
+  /** Başlık gönderi sayfasına bağlanır (liste kartı). */
+  link?: boolean;
+  actions?: ReactNode;
+}) {
   const t = await getTranslations('feed');
   const types = await getTranslations('feed.opportunityTypes');
   const modes = await getTranslations('feed.workModes');
   const authorPath = orgPath(post.author.kind, post.author.slug);
   const titleId = `post-${post.post_id}`;
+  const Heading = headingLevel === 1 ? 'h1' : 'h2';
   const body = toRichBlocks(post.body_json);
   const opportunity = post.opportunity;
   const applyUrl = safeExternalUrl(opportunity?.external_url);
   return (
     <article aria-labelledby={titleId}>
       <header>
-        <h2 id={titleId}>{post.title || post.author.name}</h2>
+        <Heading id={titleId}>
+          {link ? <Link href={postPath(post.post_id)}>{postTitle(post)}</Link> : postTitle(post)}
+        </Heading>
         <p>
           {authorPath ? <Link href={authorPath}>{post.author.name}</Link> : post.author.name}
           {post.author.verified ? ` · ${t('verified')}` : null}
@@ -108,34 +140,7 @@ async function Post({ post }: { post: PostDTO }) {
       ) : null}
       <footer>
         <p>{t('likes', { count: post.like_count })}</p>
-        <ul>
-          <li>
-            <ToggleAction
-              on={{ kind: 'like', postId: post.post_id }}
-              off={{ kind: 'unlike', postId: post.post_id }}
-              initial={post.viewer?.liked}
-              labels={{
-                turnOn: t('like'),
-                turnOff: t('unlike'),
-                onStatus: t('liked'),
-                offStatus: t('unliked'),
-              }}
-            />
-          </li>
-          <li>
-            <ToggleAction
-              on={{ kind: 'save', postId: post.post_id }}
-              off={{ kind: 'unsave', postId: post.post_id }}
-              initial={post.viewer?.saved}
-              labels={{
-                turnOn: t('save'),
-                turnOff: t('unsave'),
-                onStatus: t('saved'),
-                offStatus: t('unsaved'),
-              }}
-            />
-          </li>
-        </ul>
+        {actions}
       </footer>
     </article>
   );

@@ -103,7 +103,7 @@ describe('bildirim bağlantı kataloğu (x-koro-link-paths)', () => {
     [`/me/registrations/${ID}`, `/etkinliklerim/kayit/${ID}`],
     ['/me/security-events', '/ayarlar/guvenlik'],
     ['/me/terms', '/ayarlar/kullanim-kosullari'],
-    [`/posts/${ID}`, '/duyurular'],
+    [`/posts/${ID}`, `/gonderiler/${ID}`],
     ['/clubs/by-slug/odtu-robotik', '/kulupler/odtu-robotik'],
   ])('%s → %s', (path, href) => expect(appLinkHref(path)).toBe(href));
 
@@ -141,7 +141,7 @@ describe('e-posta uygulama yolu yönlendirmesi (T-377)', () => {
   it.each([
     [`/me/registrations/${ID}`, `/etkinliklerim/kayit/${ID}`],
     [`/me/contact-requests/${ID}`, `/mesajlar/${ID}`],
-    [`/posts/${ID}`, '/duyurular'],
+    [`/posts/${ID}`, `/gonderiler/${ID}`],
     ['/me/student-verification', '/profil/ogrenci-dogrulama'],
     ['/me/terms', '/ayarlar/kullanim-kosullari'],
   ])('%s → %s', (path, href) => expect(appLinkRedirect(path)).toBe(href));

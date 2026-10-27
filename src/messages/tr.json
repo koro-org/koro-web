@@ -1746,6 +1746,9 @@
       "service_not_sellable": "Bu teklif şu an satın alınamıyor: teklifteki hizmet geçici olarak satışa kapalı. Daha sonra yeniden dene."
     }
   },
+  "readerErrors": {
+    "not_found": "Bu içerik artık görüntülenemiyor: kaldırılmış ya da görme iznin yok."
+  },
   "appShell": {
     "nav": {
       "label": "Öğrenci alanı",
@@ -1774,7 +1777,8 @@
       "clubClaims": "Kulüp sahiplik taleplerim",
       "messages": "Mesajlar",
       "contactRequest": "İletişim talebi",
-      "clubClaimNew": "Kulüp sahiplenme başvurusu"
+      "clubClaimNew": "Kulüp sahiplenme başvurusu",
+      "post": "Duyuru"
     },
     "actions": {
       "working": "İşleniyor…",
@@ -1946,6 +1950,41 @@
       "onsite": "Yerinde",
       "hybrid": "Hibrit",
       "remote": "Uzaktan"
+    },
+    "postMetaDescription": "{organization} kuruluşunun Koro duyurusu.",
+    "report": {
+      "openPost": "Şikâyet et",
+      "openOrg": "Kuruluşu şikâyet et",
+      "anonymityPost": "Şikâyetini Koro moderasyon ekibi inceler. Duyuruyu yayımlayan kuruluş şikâyet edenin kim olduğunu öğrenmez.",
+      "anonymityOrg": "Şikâyetini Koro moderasyon ekibi inceler. Kuruluş şikâyet edenin kim olduğunu öğrenmez.",
+      "reason": "Şikâyet nedeni",
+      "details": "Açıklama (isteğe bağlı)",
+      "detailsHint": "Moderasyon ekibinin bilmesi gereken ayrıntı varsa yaz. En çok 1000 karakter.",
+      "submit": "Şikâyeti gönder",
+      "created": "Şikâyetin alındı. Moderasyon ekibi inceleyecek.",
+      "existing": "Bu içerik için açık bir şikâyetin zaten var; moderasyon ekibi inceliyor.",
+      "reasons": {
+        "spam": "İstenmeyen içerik (spam)",
+        "harassment": "Taciz ya da zorbalık",
+        "hate": "Nefret söylemi",
+        "sexual": "Cinsel içerik",
+        "scam_or_misleading_job": "Dolandırıcılık ya da yanıltıcı iş ilanı",
+        "copyright": "Telif hakkı ihlali",
+        "privacy": "Kişisel verilerin izinsiz paylaşımı",
+        "other": "Diğer"
+      }
+    },
+    "hide": {
+      "action": "Akışımda gösterme",
+      "confirm": "Bu duyuru akışından kaldırılsın mı? Geri alınamaz; duyuru kuruluşun sayfasında ve bağlantısında görünmeye devam eder.",
+      "done": "Bu duyuru artık akışında görünmeyecek."
+    },
+    "orgPosts": {
+      "title": "Duyurular",
+      "empty": "Henüz duyuru yok.",
+      "all": "Bütün duyurular",
+      "pageTitle": "{name} duyuruları",
+      "pageDescription": "{name} kuruluşunun Koro’daki duyuruları."
     }
   },
   "follows": {

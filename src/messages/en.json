@@ -1746,6 +1746,9 @@
       "service_not_sellable": "This offering cannot be purchased right now: its service is temporarily not for sale. Try again later."
     }
   },
+  "readerErrors": {
+    "not_found": "This content is no longer available: it was removed or you are not allowed to see it."
+  },
   "appShell": {
     "nav": {
       "label": "Student area",
@@ -1774,7 +1777,8 @@
       "clubClaims": "My club ownership claims",
       "messages": "Messages",
       "contactRequest": "Contact request",
-      "clubClaimNew": "Club claim"
+      "clubClaimNew": "Club claim",
+      "post": "Announcement"
     },
     "actions": {
       "working": "Working…",
@@ -1946,6 +1950,41 @@
       "onsite": "On site",
       "hybrid": "Hybrid",
       "remote": "Remote"
+    },
+    "postMetaDescription": "An announcement by {organization} on Koro.",
+    "report": {
+      "openPost": "Report",
+      "openOrg": "Report organization",
+      "anonymityPost": "The Koro moderation team reviews your report. The organization that published the post never learns who reported it.",
+      "anonymityOrg": "The Koro moderation team reviews your report. The organization never learns who reported it.",
+      "reason": "Reason",
+      "details": "Details (optional)",
+      "detailsHint": "Add anything the moderation team should know. At most 1000 characters.",
+      "submit": "Send report",
+      "created": "Your report was received. The moderation team will review it.",
+      "existing": "You already have an open report for this content; the moderation team is reviewing it.",
+      "reasons": {
+        "spam": "Spam",
+        "harassment": "Harassment or bullying",
+        "hate": "Hate speech",
+        "sexual": "Sexual content",
+        "scam_or_misleading_job": "Scam or misleading job posting",
+        "copyright": "Copyright infringement",
+        "privacy": "Sharing personal data without permission",
+        "other": "Other"
+      }
+    },
+    "hide": {
+      "action": "Hide from my feed",
+      "confirm": "Remove this announcement from your feed? This cannot be undone; it stays visible on the organization page and at its link.",
+      "done": "This announcement will no longer appear in your feed."
+    },
+    "orgPosts": {
+      "title": "Announcements",
+      "empty": "No announcements yet.",
+      "all": "All announcements",
+      "pageTitle": "Announcements of {name}",
+      "pageDescription": "Announcements by {name} on Koro."
     }
   },
   "follows": {

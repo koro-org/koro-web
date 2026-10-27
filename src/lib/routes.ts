@@ -74,6 +74,11 @@ export const signedInEventPath = (key: string) => `${MY_EVENTS_PATH}/etkinlik/${
 export const NOTIFICATIONS_PATH = '/bildirimler';
 export const FEED_PATH = '/duyurular';
 export const SAVED_POSTS_PATH = `${FEED_PATH}/kaydedilenler`;
+/**
+ * Oturumlu gönderi görünümü (WEB-035): anonim okumada görünmeyen gönderi (takipçilere, hedefli, tanıtım). Public
+ * gönderi sayfası oturum cookie'si görünce buraya yönlendirir; görünürlük kararı Go'da.
+ */
+export const signedInPostPath = (postId: string) => `${FEED_PATH}/gonderi/${postId}`;
 export const FOLLOWS_PATH = '/takip';
 export const MUTES_PATH = `${FOLLOWS_PATH}/sessize-alinanlar`;
 export const MEMBERSHIPS_PATH = '/uyeliklerim';

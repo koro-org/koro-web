@@ -1,4 +1,5 @@
 import { getTranslations } from 'next-intl/server';
+import type { ReactNode } from 'react';
 
 import { OrgActions } from '@/features/follows/components/org-actions';
 import type { OrgView } from '@/features/orgs/view';
@@ -11,7 +12,16 @@ import { companyPath } from '@/features/public/paths';
 import { asSizeBand, companyJsonLd } from '../view';
 
 /** Şirket sayfası (stilsiz semantik HTML). Sektör kodu serbest metin olduğu için (katalog yok) gösterilmez. */
-export async function CompanyProfile({ org, url }: { org: OrgView; url: string }) {
+export async function CompanyProfile({
+  org,
+  url,
+  posts,
+}: {
+  org: OrgView;
+  url: string;
+  /** Duyurular bölümü (`OrgPostsSection`, WEB-035). */
+  posts?: ReactNode;
+}) {
   const t = await getTranslations();
   const band = asSizeBand(org.company?.sizeBand);
   const city = org.company?.hqCity ?? org.city;
@@ -60,6 +70,8 @@ export async function CompanyProfile({ org, url }: { org: OrgView; url: string }
             ) : null}
           </dl>
         </section>
+
+        {posts}
 
         {org.suspended ? null : (
           <footer>

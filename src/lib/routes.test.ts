@@ -26,11 +26,18 @@ describe('isProtectedPath', () => {
     '/takip/sessize-alinanlar',
     '/uyeliklerim',
     '/etkinliklerim/etkinlik/x',
+    '/duyurular/gonderi/x',
   ])('%s korumalı', (p) => expect(isProtectedPath(p)).toBe(true));
-  it.each(['/', '/kulupler/odtu-robotik', '/etkinlikler/x', '/sirketler/y', '/giris', '/paneller'])(
-    '%s public',
-    (p) => expect(isProtectedPath(p)).toBe(false),
-  );
+  it.each([
+    '/',
+    '/kulupler/odtu-robotik',
+    '/kulupler/odtu-robotik/duyurular',
+    '/etkinlikler/x',
+    '/gonderiler/x',
+    '/sirketler/y',
+    '/giris',
+    '/paneller',
+  ])('%s public', (p) => expect(isProtectedPath(p)).toBe(false));
 });
 
 describe('safeNextPath (açık yönlendirme yok)', () => {
