@@ -13,12 +13,13 @@ import { useStatusLabel } from './status-label';
  * Go'nun tutarları: birim fiyat, net, KDV, tevkifat, brüt, komisyon ve komisyon KDV'si, satıcının net payı. Ödeme modeli
  * (`model_code`) ve tam ödenme zamanı (`paid_at`) satıcıya da döner (03 k26, BE-127); alıcının sipariş toplamı ve ödeme
  * ayrıntısı dönmez; istemci de hesaplamaz. Ödenmeden teklifi iptal edilip siparişten çıkan kalem (`dropped_at`, BE-134)
- * "düştü" notuyla gösterilir (WEB-025).
+ * "düştü" notuyla gösterilir (WEB-025). `delivery`: teslim eylemlerinin ipucu (`SalesListView` gibi; WEB-031).
  */
 export function SellerOrder({
   orgId,
   order,
   lines,
+  delivery = true,
 }: {
   orgId: string;
   order: Pick<
@@ -34,6 +35,7 @@ export function SellerOrder({
     | 'model_code'
   >;
   lines: readonly OrderLineDTO[];
+  delivery?: boolean;
 }) {
   const t = useTranslations('sales');
   const label = useStatusLabel();
@@ -86,6 +88,7 @@ export function SellerOrder({
                 line={line}
                 currency={order.currency}
                 orderStatus={order.status}
+                delivery={delivery}
               />
             </li>
           ))}
@@ -100,11 +103,13 @@ function SellerLine({
   line,
   currency,
   orderStatus,
+  delivery,
 }: {
   orgId: string;
   line: OrderLineDTO;
   currency: string;
   orderStatus: OrderDTO['status'];
+  delivery: boolean;
 }) {
   const t = useTranslations('sales');
   const label = useStatusLabel();
@@ -175,13 +180,15 @@ function SellerLine({
           </ul>
         </>
       ) : null}
-      <LineDelivery
-        orgId={orgId}
-        lineId={line.line_id}
-        fulfillmentStatus={line.fulfillment_status}
-        orderStatus={orderStatus}
-        hasEvidence={line.has_fulfillment_evidence}
-      />
+      {delivery ? (
+        <LineDelivery
+          orgId={orgId}
+          lineId={line.line_id}
+          fulfillmentStatus={line.fulfillment_status}
+          orderStatus={orderStatus}
+          hasEvidence={line.has_fulfillment_evidence}
+        />
+      ) : null}
     </article>
   );
 }

@@ -6,9 +6,9 @@ import type { LegalPartyDTO } from '@/lib/api/generated/model';
 import { DocumentDownload } from './documents';
 
 /**
- * Hukuki taraf (WEB-012; 03 §5.13 `parties.legal_party.read` S·k21): kulübün alacaklısının arkasındaki tüzel kişi
+ * Hukuki taraf (WEB-012; 03 §5.13 `parties.legal_party.read` S·k21): satıcı org'un alacaklısının arkasındaki tüzel kişi
  * (ör. üniversite vakfı). TCKN hiçbir yanıtta yok; VKN ve MERSİS org rollerine Go'da son 4 hane dışında maskelenir
- * (`tax_ids_masked`). Kulüp tarafı güncelleyemez (yalnız finans/platform); belge ekleyip indirebilir.
+ * (`tax_ids_masked`). Satıcı tarafı güncelleyemez (yalnız finans/platform); belge ekleyip indirebilir.
  */
 export function LegalPartyList({
   parties,

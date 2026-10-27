@@ -3094,7 +3094,7 @@
   "offerings": {
     "list": {
       "title": "Teklifler",
-      "intro": "Şirketlere sunduğun paketler. Teklif taslak olarak açılır, onaya gönderilir; platform (ve gerekiyorsa üniversiten) onaylayınca satışa çıkar.",
+      "intro": "Şirketlere sunduğun paketler. Teklif taslak olarak açılır, onaya gönderilir; platform (kulüp teklifinde gerekiyorsa üniversite de) onaylayınca satışa çıkar.",
       "new": "Yeni teklif oluştur",
       "statusFilter": "Durum",
       "allStatuses": "Tümü",
@@ -3307,7 +3307,7 @@
   },
   "payees": {
     "title": "Ödemeler",
-    "intro": "Satışların ödemesi kulüp adına alacaklıya (örneğin üniversite vakfı) gönderilir. Alacaklıyı Koro’nun finans ekibi tanımlar; banka hesabını sen başvurursun, iki ayrı finans yetkilisi onaylar.",
+    "intro": "Satışların ödemesi alacaklıya (örneğin üniversite vakfı) gönderilir. Alacaklıyı Koro’nun finans ekibi tanımlar; banka hesabını sen başvurursun, iki ayrı finans yetkilisi onaylar.",
     "payoutsLink": "Hakediş ödemelerini gör",
     "empty": "Bu organizasyon için tanımlanmış bir alacaklı yok. Satışa başlamak için Koro ekibiyle iletişime geç.",
     "detailTitle": "Alacaklı",
@@ -3532,7 +3532,7 @@
   },
   "legalParties": {
     "title": "Yasal bilgiler",
-    "intro": "Kulüp adına ödeme alan ve fatura kesen hukuki taraflar (örneğin üniversite vakfı). Bilgileri Koro’nun finans ekibi doğrular ve günceller; belgeleri buradan ekleyebilirsin.",
+    "intro": "Satış ödemelerini alan ve faturaları kesen hukuki taraflar (örneğin üniversite vakfı). Bilgileri Koro’nun finans ekibi doğrular ve günceller; belgeleri buradan ekleyebilirsin.",
     "empty": "Tanımlı hukuki taraf yok.",
     "maskedNote": "Vergi numarası ve MERSİS numarası güvenlik için son 4 hane dışında gizlenir.",
     "kinds": {

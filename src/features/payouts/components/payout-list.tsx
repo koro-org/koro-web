@@ -15,7 +15,7 @@ import { type PayoutView, toPayoutView } from '../view';
 
 /**
  * Hakediş ödemeleri (`listOrgPayouts`, en yeni önce; WEB-012; 03 §5.17 `ledger.payout.list`). Ödemeyi finans ekibi
- * oluşturur, farklı bir kişi onaylar (dört göz), EFT'den sonra dekontla "ödendi" işaretlenir; kulüp izler. İlk sayfa
+ * oluşturur, farklı bir kişi onaylar (dört göz), EFT'den sonra dekontla "ödendi" işaretlenir; satıcı org izler. İlk sayfa
  * sunucuda görünüm modeline çevrilmiş gelir (dekont adresi yok); devam sayfaları da aynı eşlemeden geçer.
  */
 export function PayoutListView({

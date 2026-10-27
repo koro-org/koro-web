@@ -40,6 +40,20 @@ export function showsManagement(kind: PanelKind, role: string | undefined): bool
   return role === undefined || (MANAGER_ROLES[kind] as readonly string[]).includes(role);
 }
 
+/**
+ * Satıcı ticaretinde yazma ve para ekranları anlamlı mı (ipucu; WEB-031, 03 §5.13–5.18 `uni` sütunu ve k-cs). Satıcı
+ * kulübün yöneticisi ve üniversite temsilcisi (`university_rep`) hepsini görür. Kariyer merkezi (`career_staff`) yalnız
+ * okur: org'un teklifleri, satılan kalemleri ve sipariş satıcı görünümü, bunlara açılan iade talepleri. Teklif yazma,
+ * onaya gönderme ve iptal, teslim işareti, teslim ve talep kanıtı, alacaklı/bakiye/banka hesabı, hakediş, fatura ve yasal
+ * taraf onda yok (`orders.line.list_sales`, `catalog.offering.list_org`, `payments.refund_request.list_sales` k-cs'siz;
+ * gerisi k-cs). Rol bilinmiyorsa gösterilir ve karar Go'nundur (`showsManagement` ilkesi).
+ */
+export const SELLER_READ_ONLY_ROLES = ['career_staff'] as const;
+
+export function sellerManagerHint(role: string | undefined): boolean {
+  return !(role && (SELLER_READ_ONLY_ROLES as readonly string[]).includes(role));
+}
+
 /** Org seçici: bu türdeki etkin üyeliklerden yönetim rolü taşıyanlar (ada göre sıralı). */
 export function managedOrgs(memberships: readonly MyMembershipDTO[], kind: PanelKind) {
   return memberships
