@@ -86,6 +86,11 @@ describe('notificationHref', () => {
       `/kulup/${CLUB}/odemeler/alacaklilar/${R}`,
     );
     expect(await href(`/orgs/${CLUB}/posts`)).toBe(`/kulup/${CLUB}/duyurular`);
+    // Üniversite üyesinin satıcı bildirimleri üniversite paneline (WEB-029).
+    expect(await href(`/orgs/${UNI}/sales`)).toBe(`/universite/${UNI}/satislar`);
+    expect(await href(`/orgs/${UNI}/payouts/${R}`)).toBe(
+      `/universite/${UNI}/odemeler/hakedisler/${R}`,
+    );
     expect(await href(`/orgs/${UNI}/offering-approvals`)).toBe(
       `/universite/${UNI}/teklif-onaylari`,
     );

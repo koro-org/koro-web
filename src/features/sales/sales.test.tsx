@@ -39,6 +39,7 @@ const sale = (over: Partial<SellerLineDTO> = {}): SellerLineDTO => ({
   order_id: ORDER,
   order_no: 'KR7Q2M9TXA',
   order_status: 'paid',
+  seller_status: 'paid',
   currency: 'TRY',
   buyer_title: 'Örnek Teknoloji A.Ş.',
   title_snapshot: 'Bahar Şenliği Stant Paketi',
@@ -55,6 +56,7 @@ const lineState: LineStateDTO = {
   order_id: ORDER,
   order_no: 'KR7Q2M9TXA',
   order_status: 'in_fulfilment',
+  seller_status: 'in_fulfilment',
   fulfillment_status: 'marked',
   has_fulfillment_evidence: true,
 };
@@ -74,6 +76,7 @@ describe('satışlar', () => {
   it('düşen kalem (BE-134 dropped_at) satış listesinde ve satıcı sipariş görünümünde işaretlenir', () => {
     const dropped = sale({
       order_status: 'awaiting_payment',
+      seller_status: 'awaiting_payment',
       fulfillment_status: 'cancelled',
       dropped_at: '2026-10-27T09:30:00Z',
     });
@@ -96,7 +99,7 @@ describe('satışlar', () => {
         orgId={ORG}
         order={{
           order_no: 'KR7Q2M9TXA',
-          status: 'awaiting_payment',
+          seller_status: 'awaiting_payment',
           placed_at: '2026-10-26T09:00:00Z',
           currency: 'TRY',
         }}
@@ -147,11 +150,27 @@ describe('satışlar', () => {
       <SalesListView
         orgId={ORG}
         kind="club"
-        first={{ items: [sale({ order_status: 'awaiting_payment' })] }}
+        first={{ items: [sale({ seller_status: 'awaiting_payment' })] }}
       />,
     );
     expect(screen.queryByRole('button', { name: 'Teslim edildi olarak işaretle' })).toBeNull();
     expect(screen.getByText(/Sipariş ödenince/)).toBeTruthy();
+  });
+
+  it('satıcı durumu yalnız seller_status (BE-141, Q-31): eski order_status okunmaz', () => {
+    renderWithProviders(
+      <SalesListView
+        orgId={ORG}
+        kind="club"
+        // Eski alan farklı bir değer taşısa da (başka satıcının itirazı) gösterilen ve eylemi belirleyen seller_status.
+        first={{ items: [sale({ order_status: 'awaiting_payment', seller_status: 'paid' })] }}
+      />,
+    );
+    const row = screen.getByRole('article', { name: 'Bahar Şenliği Stant Paketi' });
+    expect(within(row).getByText('Ödendi')).toBeTruthy();
+    expect(within(row).queryByText('Ödeme bekleniyor')).toBeNull();
+    expect(within(row).getByRole('button', { name: 'Teslim edildi olarak işaretle' })).toBeTruthy();
+    expect(within(row).getByText('Sipariş durumu (kalemleriniz)')).toBeTruthy();
   });
 
   it('teslim işareti: not + kanıt (satıcı org adına yükleme), Idempotency-Key, sonra yenileme', async () => {
@@ -245,7 +264,7 @@ describe('satışlar', () => {
         delivery={false}
         order={{
           order_no: 'KR7Q2M9TXA',
-          status: 'in_fulfilment',
+          seller_status: 'in_fulfilment',
           buyer_title: 'Örnek Teknoloji A.Ş.',
           placed_at: '2026-10-04T09:00:00Z',
           currency: 'TRY',
@@ -308,7 +327,7 @@ describe('satışlar', () => {
         orgId={ORG}
         order={{
           order_no: 'KR7Q2M9TXA',
-          status: 'completed',
+          seller_status: 'completed',
           buyer_title: 'Örnek Teknoloji A.Ş.',
           placed_at: '2026-10-04T09:00:00Z',
           paid_at: '2026-10-05T09:00:00Z',

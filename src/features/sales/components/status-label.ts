@@ -8,7 +8,7 @@ import {
 } from '@/lib/api/generated/model';
 
 /**
- * Sipariş/kalem durumlarının etiketi (`SellerLineDTO.order_status`, `fulfillment_status`, `LineStateDTO`,
+ * Sipariş/kalem durumlarının etiketi (`seller_status`, `fulfillment_status`, `LineStateDTO`,
  * `OrderDTO.model_code` …; WEB-012). Değerler sözleşmenin enum'larıdır (BE-127): grup yalnız kendi enum'unu alır
  * (tip denetimi), her değerin `sales.<grup>.<değer>` çevirisi `STATUS_ENUMS` ile testte denetlenir.
  */

@@ -41,7 +41,8 @@ export type LineDeliveryProps = {
   orgId: string;
   lineId: string;
   fulfillmentStatus: string;
-  orderStatus: string;
+  /** Siparişin bu satıcının kalemlerinden durumu (`seller_status`, BE-141; Q-31). */
+  sellerStatus: string;
   hasEvidence: boolean;
 };
 
@@ -49,14 +50,14 @@ export function LineDelivery({
   orgId,
   lineId,
   fulfillmentStatus,
-  orderStatus,
+  sellerStatus,
   hasEvidence,
 }: LineDeliveryProps) {
   const t = useTranslations('sales.delivery');
   return (
     <>
       {fulfillmentStatus === 'pending' ? (
-        orderStatus === 'awaiting_payment' ? (
+        sellerStatus === 'awaiting_payment' ? (
           <p>{t('awaitingPayment')}</p>
         ) : (
           <MarkFulfilled orgId={orgId} lineId={lineId} />
