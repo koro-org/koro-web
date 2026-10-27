@@ -795,7 +795,6 @@
       "empty": "Your cart is empty.",
       "catalogLink": "Go to the offering catalogue",
       "lineLabel": "{title}",
-      "totalNote": "The cart shows no total: VAT, withholding and any platform fee are computed by Koro when the order is placed. The exact amount appears in each order’s summary once it is placed.",
       "noParty": "An order needs billing details verified by the finance team.",
       "partiesLink": "Go to billing details",
       "party": "Billing detail",
@@ -807,13 +806,8 @@
       "quantityHint": "A whole number from {min} to {max}.",
       "quantityInvalid": "Enter a valid quantity: a whole number within the range in the hint.",
       "remove": "Remove from cart",
-      "lineMissing": "This offering can no longer be viewed; remove it from the cart.",
-      "lineReadError": "The offering’s current price could not be read.",
-      "retry": "Try again",
       "seller": "Seller: {name}",
-      "buyerFee": "Estimated platform fee (per unit, VAT included): {amount}",
       "perBuyerLimit": "{count, plural, other {At most # per company.}}",
-      "notOnSale": "This offering does not appear to be on sale now; the order may be refused.",
       "full": "The cart is full; to add a new offering, remove an item first or place the order.",
       "addTitle": "Add to cart",
       "addIntro": "Put several offerings in the cart and buy them in one order; the billing detail is chosen in the cart.",
@@ -837,7 +831,20 @@
         "B": "One transfer: the whole amount to Koro’s account.",
         "C": "Direct transfers to the sellers, Koro’s share by a separate transfer; details in the payment instructions."
       },
-      "placedLine": "{title}, quantity {quantity}"
+      "placedLine": "{title}, quantity {quantity}",
+      "quote": {
+        "title": "Order preview",
+        "note": "Preview: Koro computes the amounts with the same rules as the order; stock and prices are final only when the order is placed.",
+        "needsParty": "Choose a billing detail to see the amounts.",
+        "needsQuantity": "Fix the quantities to see the amounts.",
+        "pending": "Computing the amounts…",
+        "lineRefused": "An item in the cart cannot be bought now; see the warning on its line.",
+        "retry": "Compute again",
+        "verify": "Verify the session and compute again",
+        "splitNote": "{count, plural, other {The items fall under different payment models, so # separate orders will be placed; each is paid with its own reference code.}}",
+        "orderTitle": "Draft order {n}",
+        "linesLabel": "Items"
+      }
     },
     "orderStatuses": {
       "awaiting_payment": "Awaiting payment",
@@ -976,6 +983,10 @@
     "invoices": {
       "intro": "Service invoices issued to your company and Koro’s platform fee invoices. The PDF can be downloaded once the invoice is issued.",
       "back": "Back to invoices"
+    },
+    "dropped": {
+      "buyer": "Dropped: the offering was cancelled, so this item left the unpaid order on <time>{date}</time>. Its amounts are not in the order total; it is not paid for or delivered.",
+      "seller": "Dropped: the offering was cancelled, so this item left the unpaid order on <time>{date}</time>. Nothing is paid for it and no delivery is needed."
     }
   },
   "refundRequests": {

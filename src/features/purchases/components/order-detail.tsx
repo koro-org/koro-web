@@ -3,9 +3,9 @@ import { getFormatter, getTranslations } from 'next-intl/server';
 import { offersRefundRequest } from '@/features/refund-requests/model';
 import { Link } from '@/i18n/navigation';
 import type { OrderDTO, OrderLineDTO } from '@/lib/api/generated/model';
-import { formatMoney, formatRateBp } from '@/lib/money';
 import type { OrgPanelPaths } from '@/lib/routes';
 
+import { DroppedLineNote, LineAmountItems, type OrderAmountKey, OrderAmountItems } from './amounts';
 import { CancelOrderAction, EvidenceDownload, LineReceiptActions } from './order-actions';
 
 /**
@@ -14,9 +14,21 @@ import { CancelOrderAction, EvidenceDownload, LineReceiptActions } from './order
  * talimatı ayrı sayfadadır (`getOrderPaymentInstructions`; Go her hesap erişimini denetler); Model C'de yalnız doğrudan
  * havalelerin hazır olup olmadığı (`direct_payments_status`) okunur. Eylemler (iptal, teslim onayı,
  * itiraz, kanıt) şirket yöneticisi ipucuyla (`admin`) gösterilir; karar Go'nun. Ödenmiş siparişte iade talebi sayfasına
- * bağlantı verilir (Q-26, WEB-024; kalem başına uygunluk ve tutar o sayfada Go'dan).
+ * bağlantı verilir (Q-26, WEB-024; kalem başına uygunluk ve tutar o sayfada Go'dan). Ödenmeden teklifi iptal edilen kalem
+ * (`dropped_at`, BE-134) "düştü" notuyla gösterilir; sipariş tutarları zaten kalan kalemlerindir (WEB-025).
  */
-type Amount = { key: string; value?: number };
+const AMOUNTS: readonly OrderAmountKey[] = [
+  'subtotal',
+  'vat',
+  'vatWithheld',
+  'buyerFee',
+  'total',
+  'payable',
+  'koroCollect',
+  'directToPayee',
+  'paid',
+  'refunded',
+];
 
 export async function OrderDetail({
   order: o,
@@ -40,18 +52,6 @@ export async function OrderDetail({
     { key: 'paidAt', value: o.paid_at },
     { key: 'completedAt', value: o.completed_at },
     { key: 'cancelledAt', value: o.cancelled_at },
-  ];
-  const amounts: Amount[] = [
-    { key: 'subtotal', value: o.subtotal_amount },
-    { key: 'vat', value: o.vat_amount },
-    { key: 'vatWithheld', value: o.vat_withheld_amount },
-    { key: 'buyerFee', value: o.buyer_fee_amount },
-    { key: 'total', value: o.total_amount },
-    { key: 'payable', value: o.payable_amount },
-    { key: 'koroCollect', value: o.koro_collect_amount },
-    { key: 'directToPayee', value: o.direct_to_payee_amount },
-    { key: 'paid', value: o.paid_amount },
-    { key: 'refunded', value: o.refunded_amount },
   ];
   const awaiting = o.status === 'awaiting_payment';
   return (
@@ -83,14 +83,7 @@ export async function OrderDetail({
       <section aria-labelledby="order-amounts-title">
         <h2 id="order-amounts-title">{t('amountsTitle')}</h2>
         <dl>
-          {amounts.map((a) =>
-            a.value !== undefined && (a.value !== 0 || a.key === 'payable') ? (
-              <div key={a.key}>
-                <dt>{t(`amounts.${a.key}` as never)}</dt>
-                <dd>{formatMoney(a.value, o.currency)}</dd>
-              </div>
-            ) : null,
-          )}
+          <OrderAmountItems amounts={o} keys={AMOUNTS} />
         </dl>
       </section>
       {o.buyer_snapshot ? (
@@ -140,33 +133,13 @@ async function OrderLine({
   return (
     <article aria-labelledby={`line-${line.line_id}`}>
       <h3 id={`line-${line.line_id}`}>{line.title_snapshot}</h3>
+      {line.dropped_at ? <DroppedLineNote at={line.dropped_at} view="buyer" /> : null}
       <dl>
         <dt>{t('line.seller')}</dt>
         <dd>{line.seller.name}</dd>
         <dt>{t('line.quantity')}</dt>
         <dd>{line.quantity}</dd>
-        <dt>{t('line.unitPrice')}</dt>
-        <dd>{formatMoney(line.unit_price_amount, currency)}</dd>
-        <dt>{t('line.net')}</dt>
-        <dd>{formatMoney(line.net_amount, currency)}</dd>
-        <dt>{t('line.vat')}</dt>
-        <dd>
-          {formatMoney(line.vat_amount, currency)} ({formatRateBp(line.vat_rate_bp)})
-        </dd>
-        {line.vat_withheld_amount !== 0 ? (
-          <>
-            <dt>{t('line.vatWithheld')}</dt>
-            <dd>{formatMoney(line.vat_withheld_amount, currency)}</dd>
-          </>
-        ) : null}
-        {line.buyer_fee_amount !== 0 ? (
-          <>
-            <dt>{t('line.buyerFee')}</dt>
-            <dd>{formatMoney(line.buyer_fee_amount, currency)}</dd>
-          </>
-        ) : null}
-        <dt>{t('line.payable')}</dt>
-        <dd>{formatMoney(line.payable_amount, currency)}</dd>
+        <LineAmountItems line={line} currency={currency} />
         <dt>{t('line.fulfillment')}</dt>
         <dd>{t(`fulfillment.${line.fulfillment_status}`)}</dd>
         {line.fulfilled_at ? (

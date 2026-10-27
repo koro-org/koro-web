@@ -5,8 +5,9 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { ResultPanel } from '@/components/forms/result-panel';
 import { Link } from '@/i18n/navigation';
 import type { OrderDTO } from '@/lib/api/generated/model';
-import { formatMoney } from '@/lib/money';
 import { orgPanelPaths } from '@/lib/routes';
+
+import { type OrderAmountKey, OrderAmountItems } from './amounts';
 
 /**
  * Sepetten verilen sipariş(ler) (`createOrder` yanıtı; WEB-023, Q-25/Q-28). Go kalemleri para modeline göre böler:
@@ -14,11 +15,7 @@ import { orgPanelPaths } from '@/lib/routes';
  * satıcılara doğrudan havale + Koro'nun payı). Kesin tutarlar yalnız buradan: Go'nun `payable_amount`,
  * `koro_collect_amount`, `direct_to_payee_amount` alanları biçimlenir, istemci toplamaz.
  */
-const AMOUNTS = [
-  ['payable', 'payable_amount'],
-  ['koroCollect', 'koro_collect_amount'],
-  ['directToPayee', 'direct_to_payee_amount'],
-] as const satisfies readonly (readonly [string, keyof OrderDTO])[];
+const AMOUNTS: readonly OrderAmountKey[] = ['payable', 'koroCollect', 'directToPayee'];
 
 export function PlacedOrders({ orgId, orders }: { orgId: string; orders: readonly OrderDTO[] }) {
   const t = useTranslations('purchases.cart');
@@ -46,15 +43,7 @@ export function PlacedOrders({ orgId, orders }: { orgId: string; orders: readonl
                     <dd>{t(`models.${o.model_code}`)}</dd>
                   </>
                 ) : null}
-                {AMOUNTS.map(([key, field]) => {
-                  const value = o[field];
-                  return value !== undefined && (value !== 0 || key === 'payable') ? (
-                    <div key={key}>
-                      <dt>{tOrder(`amounts.${key}`)}</dt>
-                      <dd>{formatMoney(value, o.currency)}</dd>
-                    </div>
-                  ) : null;
-                })}
+                <OrderAmountItems amounts={o} keys={AMOUNTS} />
                 {o.expires_at ? (
                   <>
                     <dt>{tOrder('dates.expiresAt')}</dt>

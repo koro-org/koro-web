@@ -12,6 +12,9 @@ import { describe, expect, it } from 'vitest';
  * - Sepet durumu (model + bellek deposu) tutar taşımaz ve biçimlemez; tarayıcı deposuna, adrese, yönlendiriciye
  *   yazılmaz (sekme belleği).
  * - Sepet bileşenlerinde toplam yok: dizi toplama (`.reduce(`) ve adetle çarpma yok.
+ * - Önizleme (WEB-025, BE-136): `quoteOrder` bütün `src/`'te yalnız `cart/quote.ts`'ten, bir kez, ham fonksiyonla
+ *   (`NO_STORE` + iptal sinyali; TanStack önbelleği ve `Idempotency-Key` yok), bekleme süresinden sonra; önizleme de
+ *   tarayıcı deposuna/adrese yazılmaz. Sepet sayfası teklifi satır başına okumaz (`getOffering` yok).
  */
 const src = fileURLToPath(new URL('../../..', import.meta.url));
 
@@ -32,8 +35,12 @@ const files = sources(src).map((path) => ({
 
 const CHECKOUT = 'features/purchases/components/cart-checkout.tsx';
 const STATE = ['features/purchases/cart/model.ts', 'features/purchases/cart/store.ts'];
+const QUOTE = 'features/purchases/cart/quote.ts';
 const CART_UI = [
   CHECKOUT,
+  QUOTE,
+  'features/purchases/components/cart-quote.tsx',
+  'features/purchases/components/amounts.tsx',
   'features/purchases/components/add-to-cart.tsx',
   'features/purchases/components/cart-link.tsx',
   'features/purchases/components/placed-orders.tsx',
@@ -65,6 +72,28 @@ describe('sepet: para ve durum', () => {
         /localStorage|sessionStorage|indexedDB|document\.cookie|\bhistory\.|\blocation\.|URLSearchParams|\buseRouter\b|\buseSearchParams\b|postMessage|BroadcastChannel/,
       );
     }
+  });
+
+  it('quoteOrder yalnız önizleme kancasından: bir kez, ham, önbelleksiz, iptal edilebilir, gecikmeli', () => {
+    expect(files.filter(({ code }) => /\bquoteOrder\(/.test(code)).map((f) => f.path)).toEqual([
+      QUOTE,
+    ]);
+    const code = file(QUOTE);
+    expect(code.match(/\bquoteOrder\(/g)).toHaveLength(1);
+    expect(code).toMatch(
+      /quoteOrder\(orgId, body, \{ \.\.\.NO_STORE, signal: controller\.signal \}\)/,
+    );
+    expect(code).toMatch(/setTimeout\([\s\S]*QUOTE_DELAY_MS\)/);
+    expect(code).not.toMatch(/useQuoteOrder|useMutation|Idempotency|idempotency/);
+    expect(code).not.toMatch(
+      /localStorage|sessionStorage|indexedDB|document\.cookie|\bhistory\.|\blocation\.|URLSearchParams|\buseRouter\b/,
+    );
+    // Yanıtı alınmış gövde yeniden istenmez.
+    expect(code).toMatch(/answered\.current === key\) return;/);
+  });
+
+  it('sepet sayfası teklifi satır başına okumaz', () => {
+    expect(file(CHECKOUT)).not.toMatch(/\bgetOffering\b/);
   });
 
   it('sepet bileşenlerinde toplam ve satır tutarı hesaplanmaz', () => {

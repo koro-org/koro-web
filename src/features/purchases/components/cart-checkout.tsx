@@ -2,20 +2,18 @@
 
 import { useTranslations } from 'next-intl';
 import { useEffect, useMemo, useState } from 'react';
-import { useFormContext, useFormState } from 'react-hook-form';
+import { useFormContext, useFormState, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 
 import { ApiForm, fieldErrorKey, fieldId } from '@/components/forms/api-form';
 import { SelectField, SubmitButton } from '@/components/forms/fields';
 import { useStepUpGuard } from '@/components/forms/step-up';
 import { Link } from '@/i18n/navigation';
-import { getOffering } from '@/lib/api/generated/endpoints/catalog/catalog';
 import { createOrder } from '@/lib/api/generated/endpoints/orders/orders';
 import type { OrderDTO } from '@/lib/api/generated/model';
 import { CreateOrderBody } from '@/lib/api/generated/zod/orders/orders.zod';
-import { useEphemeralRead } from '@/lib/api/ephemeral';
 import { ApiError, okData } from '@/lib/api/http';
-import { NO_STORE } from '@/lib/download';
+import { problemOutcome } from '@/lib/forms/problem-fields';
 import { useApiForm, useKeyTranslator } from '@/lib/forms/use-api-form';
 import { useIdempotencyKeeper } from '@/lib/idempotency';
 import { formatMoney, formatRateBp } from '@/lib/money';
@@ -29,7 +27,10 @@ import {
   cartOrderLinesSchema,
   toOrderLineInputs,
 } from '../cart/model';
+import { cartQuoteRequest, type QuotedLine, quotedLines, useCartQuote } from '../cart/quote';
 import { useCart } from '../cart/store';
+import { LineAmountItems } from './amounts';
+import { CartQuoteSection } from './cart-quote';
 import { PlacedOrders } from './placed-orders';
 
 /**
@@ -39,8 +40,11 @@ import { PlacedOrders } from './placed-orders';
  * göre siparişlere böler (`PlacedOrders`).
  *
  * Para önlemleri:
- * - **Toplam yok.** Satırda yalnız Go'dan taze okunan birim fiyat ve KDV oranı (`getOffering`, ham istek, önbelleksiz);
- *   istemci satır tutarı ya da sepet toplamı hesaplamaz, kesin tutar yalnız yanıttan.
+ * - **Tarayıcıda hesap yok.** Sepet değişince (adet, kalem, fatura bilgisi) Go'dan önizleme istenir (`useCartQuote`,
+ *   BE-136 `quoteOrder`: aynı gövde, `createOrder`'ın kod yolu, yazma yok; WEB-025): model başına taslak sipariş
+ *   kartları, toplamlar ve satırın tutarları yanıttandır, satırın teklif özeti (satıcı, birim fiyat, KDV oranı) da
+ *   (satır başına `getOffering` yok). Önizleme kesin değildir (stok ve fiyat sipariş anında kesinleşir); kesin tutar
+ *   `createOrder` yanıtının siparişlerinde (`PlacedOrders`). Önizlemenin kalem reddi (`errors[].location`) aynı satırda.
  * - **Tek `Idempotency-Key` sepet başına** (`useIdempotencyKeeper`: anahtar gövdeye bağlı). Sepet ve fatura bilgisi
  *   değişmeden yeniden deneme aynı anahtarı taşır (Go ilk yanıtı yeniden oynatır, çift sipariş olmaz); sepet değişince
  *   yeni anahtar. Başarıda anahtar ve sepet sıfırlanır.
@@ -81,6 +85,10 @@ export function CartCheckout({
     lines: [],
   });
   const lines = useMemo(() => toOrderLineInputs(cart), [cart]);
+  const partyId = useWatch({ control: form.control, name: 'buyer_party_id' });
+  const request = useMemo(() => cartQuoteRequest(cart, partyId), [cart, partyId]);
+  const quote = useCartQuote(orgId, request);
+  const { has } = useKeyTranslator();
 
   // Formun `lines` değeri sepetin kendisidir; sepet değişince eski doğrulama/ret hataları geçersizdir.
   useEffect(() => {
@@ -90,6 +98,19 @@ export function CartCheckout({
   }, [form, lines]);
 
   if (placed) return <PlacedOrders orgId={orgId} orders={placed} />;
+
+  // Önizlemenin reddi: satırın konumu (`body.lines[i].offering_id`) o satıra, gerisi önizleme bölümüne (sipariş formuyla
+  // aynı eşleme, `problemOutcome`).
+  const outcome =
+    quote.error === undefined
+      ? undefined
+      : problemOutcome(
+          quote.error,
+          cart.lines.map((_, i) => `lines.${i}`),
+          has,
+        );
+  const refused = new Map(outcome?.fieldIssues.map((issue) => [issue.field, issue.messageKey]));
+  const amounts = quote.orders ? quotedLines(quote.orders) : undefined;
 
   const labels = {
     ...(Object.fromEntries(
@@ -142,13 +163,15 @@ export function CartCheckout({
                   orgId={orgId}
                   index={i}
                   line={line}
+                  summary={quote.summaries.get(line.offeringId)}
+                  amounts={amounts?.get(line.offeringId)}
+                  refusedKey={refused.get(`lines.${i}`)}
                   onQuantity={(quantity) => setQuantity(line.offeringId, quantity)}
                   onRemove={() => remove(line.offeringId)}
                 />
               </li>
             ))}
           </ol>
-          <p>{t('totalNote')}</p>
           {parties.length === 0 ? (
             <p>
               {t('noParty')} <Link href={paths.legalParties}>{t('partiesLink')}</Link>
@@ -161,6 +184,11 @@ export function CartCheckout({
             hint={t('partyHint')}
             required
           />
+          <CartQuoteSection
+            quote={quote}
+            idle={'idle' in request ? request.idle : undefined}
+            formMessageKey={outcome?.formMessageKey}
+          />
           <p>{t('paymentNote')}</p>
           <SubmitButton>{t('submit')}</SubmitButton>
         </ApiForm>
@@ -170,28 +198,40 @@ export function CartCheckout({
 }
 
 /**
- * Sepet satırı: teklif (bağlantı), Go'dan taze birim fiyat, adet girdisi, çıkarma. Satırın hatası (Go reddi ya da adet
- * doğrulaması) formun `lines.<i>` alanından okunur; girdinin kimliği hata özetinin bağlantısıyla aynı.
+ * Sepet satırı: teklif (bağlantı), önizlemeden teklif özeti (satıcı; tutarlar gelmediyse birim fiyat + KDV oranı) ve
+ * ekrandaki sepetin kalem tutarları, adet girdisi, çıkarma. Satırın hatası (sipariş reddi ya da adet doğrulaması)
+ * formun `lines.<i>` alanından, yoksa önizlemenin aynı satırdaki reddinden okunur; girdinin kimliği hata özetinin
+ * bağlantısıyla aynı.
  */
 function CartLineItem({
   orgId,
   index,
   line,
+  summary,
+  amounts,
+  refusedKey,
   onQuantity,
   onRemove,
 }: {
   orgId: string;
   index: number;
   line: CartLine;
+  /** Son önizlemenin bu teklif için özeti (adetten bağımsız alanlar okunur). */
+  summary?: QuotedLine;
+  /** Ekrandaki sepetin önizlemesinde bu kalem (tutarlar). */
+  amounts?: QuotedLine;
+  /** Önizlemenin bu satırdaki reddi (çeviri anahtarı). */
+  refusedKey?: string;
   onQuantity: (quantity: string) => void;
   onRemove: () => void;
 }) {
   const t = useTranslations('purchases.cart');
+  const tCatalog = useTranslations('purchases.catalog');
   const { tk } = useKeyTranslator();
   const { control } = useFormContext();
   const name = `lines.${index}`;
   const { errors, isSubmitting } = useFormState({ control });
-  const errorKey = fieldErrorKey(errors, name);
+  const errorKey = fieldErrorKey(errors, name) ?? refusedKey;
   const inputId = fieldId(FORM_ID, name);
   const titleId = `${inputId}-title`;
   const hintId = `${inputId}-hint`;
@@ -202,7 +242,19 @@ function CartLineItem({
       <h3 id={titleId}>
         <Link href={paths.offering(line.offeringId)}>{line.title}</Link>
       </h3>
-      <LineOffering offeringId={line.offeringId} />
+      {summary ? <p>{t('seller', { name: summary.line.seller.name })}</p> : null}
+      {amounts ? (
+        <dl>
+          <LineAmountItems line={amounts.line} currency={amounts.currency} />
+        </dl>
+      ) : summary ? (
+        <p>
+          {tCatalog('unitPrice', {
+            price: formatMoney(summary.line.unit_price_amount, summary.currency),
+            vat: formatRateBp(summary.line.vat_rate_bp),
+          })}
+        </p>
+      ) : null}
       {errorKey ? <p id={errorId}>{tk(errorKey)}</p> : null}
       <label htmlFor={inputId}>{t('quantity')}</label>
       <p id={hintId}>{t('quantityHint', { min: CART_QUANTITY_MIN, max: CART_QUANTITY_MAX })}</p>
@@ -230,54 +282,5 @@ function CartLineItem({
         {t('remove')}
       </button>
     </article>
-  );
-}
-
-/**
- * Satırın teklifi Go'dan taze okunur (`getOffering`, ham istek, `NO_STORE`, bileşen belleğinde): satıcı, KDV hariç birim
- * fiyat + KDV oranı, alıcı ödüyorsa Go'nun birim başına tahmini platform ücreti, stok ve şirket başına sınır. Satışta
- * değilse uyarı (ipucu; karar Go'nun). Tutar sepete yazılmaz.
- */
-function LineOffering({ offeringId }: { offeringId: string }) {
-  const t = useTranslations('purchases.cart');
-  const tCatalog = useTranslations('purchases.catalog');
-  const tForms = useTranslations('forms');
-  const read = useEphemeralRead(offeringId, async (signal) =>
-    okData(await getOffering(offeringId, { ...NO_STORE, signal })),
-  );
-  if (read.isPending) return <p>{tForms('loading')}</p>;
-  if (read.isError) {
-    return read.error instanceof ApiError && read.error.status === 404 ? (
-      <p>{t('lineMissing')}</p>
-    ) : (
-      <p>
-        {t('lineReadError')}{' '}
-        <button type="button" onClick={read.refetch}>
-          {t('retry')}
-        </button>
-      </p>
-    );
-  }
-  const o = read.data!;
-  return (
-    <>
-      <p>{t('seller', { name: o.seller.name })}</p>
-      <p>
-        {tCatalog('unitPrice', {
-          price: formatMoney(o.unit_price_amount, o.currency),
-          vat: formatRateBp(o.vat_rate_bp),
-        })}
-      </p>
-      {o.buyer_fee_amount !== undefined ? (
-        <p>{t('buyerFee', { amount: formatMoney(o.buyer_fee_amount, o.currency) })}</p>
-      ) : null}
-      <p>
-        {o.quantity_remaining === null
-          ? tCatalog('unlimited')
-          : tCatalog('remaining', { count: o.quantity_remaining })}
-      </p>
-      {o.per_buyer_limit ? <p>{t('perBuyerLimit', { count: o.per_buyer_limit })}</p> : null}
-      {o.status !== 'active' ? <p>{t('notOnSale')}</p> : null}
-    </>
   );
 }

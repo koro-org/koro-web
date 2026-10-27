@@ -795,7 +795,6 @@
       "empty": "Sepetin boş.",
       "catalogLink": "Teklif kataloğuna git",
       "lineLabel": "{title}",
-      "totalNote": "Sepette toplam gösterilmez: KDV, tevkifat ve varsa platform ücreti siparişte Koro tarafından hesaplanır. Kesin tutar, sipariş oluşunca her siparişin özetinde görünür.",
       "noParty": "Sipariş için finans ekibinin doğruladığı bir fatura bilgisi gerekir.",
       "partiesLink": "Fatura bilgilerine git",
       "party": "Fatura bilgisi",
@@ -807,13 +806,8 @@
       "quantityHint": "{min}–{max} arası tam sayı.",
       "quantityInvalid": "Geçerli bir adet yaz: ipucundaki aralıkta bir tam sayı.",
       "remove": "Sepetten çıkar",
-      "lineMissing": "Bu teklif artık görüntülenemiyor; sepetten çıkar.",
-      "lineReadError": "Teklifin güncel fiyatı okunamadı.",
-      "retry": "Tekrar dene",
       "seller": "Satıcı: {name}",
-      "buyerFee": "Tahmini platform ücreti (birim başına, KDV dahil): {amount}",
       "perBuyerLimit": "{count, plural, other {Şirket başına en çok # adet.}}",
-      "notOnSale": "Bu teklif şu an satışta görünmüyor; sipariş reddedilebilir.",
       "full": "Sepet dolu; yeni teklif eklemek için önce sepetten bir kalem çıkar ya da siparişi ver.",
       "addTitle": "Sepete ekle",
       "addIntro": "Birden çok teklifi sepete koyup tek siparişte alabilirsin; fatura bilgisi sepette seçilir.",
@@ -837,7 +831,20 @@
         "B": "Tek havale: tutarın tamamı Koro’nun hesabına.",
         "C": "Satıcılara doğrudan havale, Koro’nun payı ayrı havaleyle; ayrıntı ödeme talimatında."
       },
-      "placedLine": "{title}: {quantity} adet"
+      "placedLine": "{title}: {quantity} adet",
+      "quote": {
+        "title": "Sipariş önizlemesi",
+        "note": "Önizleme: tutarları Koro, siparişle aynı kurallarla hesaplar; stok ve fiyat sipariş anında kesinleşir.",
+        "needsParty": "Tutarları görmek için fatura bilgisini seç.",
+        "needsQuantity": "Tutarları görmek için adetleri düzelt.",
+        "pending": "Tutarlar hesaplanıyor…",
+        "lineRefused": "Sepetteki bir kalem şu an satın alınamıyor; satırdaki uyarıya bak.",
+        "retry": "Yeniden hesapla",
+        "verify": "Oturumu doğrula ve yeniden hesapla",
+        "splitNote": "{count, plural, other {Kalemler farklı ödeme modellerine düştüğü için # ayrı sipariş oluşacak; her biri kendi referans koduyla ödenir.}}",
+        "orderTitle": "Taslak sipariş {n}",
+        "linesLabel": "Kalemler"
+      }
     },
     "orderStatuses": {
       "awaiting_payment": "Ödeme bekliyor",
@@ -976,6 +983,10 @@
     "invoices": {
       "intro": "Şirketine kesilen hizmet faturaları ve Koro’nun platform ücreti faturaları. PDF, fatura kesilince indirilebilir.",
       "back": "Faturalara dön"
+    },
+    "dropped": {
+      "buyer": "Düştü: teklif iptal edildiği için bu kalem <time>{date}</time> tarihinde ödenmemiş siparişten çıkarıldı. Tutarları sipariş toplamına dahil değil; ödenmez, teslim edilmez.",
+      "seller": "Düştü: teklif iptal edildiği için bu kalem <time>{date}</time> tarihinde ödenmemiş siparişten çıkarıldı. Bu kalem için ödeme yapılmaz, teslim gerekmez."
     }
   },
   "refundRequests": {

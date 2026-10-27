@@ -1,6 +1,7 @@
 import { useFormatter, useTranslations } from 'next-intl';
 
 import type { OrderDTO, OrderLineDTO } from '@/lib/api/generated/model';
+import { DroppedLineNote } from '@/features/purchases/components/amounts';
 import { formatMoney, formatRateBp } from '@/lib/money';
 
 import { LineDelivery } from './line-delivery';
@@ -11,7 +12,8 @@ import { useStatusLabel } from './status-label';
  * referansı ve durumu, alıcının unvanı ve **yalnız bu org'un kalemleri** (sayfa süzer: adres tutarlılığı). Her kalemde
  * Go'nun tutarları: birim fiyat, net, KDV, tevkifat, brüt, komisyon ve komisyon KDV'si, satıcının net payı. Ödeme modeli
  * (`model_code`) ve tam ödenme zamanı (`paid_at`) satıcıya da döner (03 k26, BE-127); alıcının sipariş toplamı ve ödeme
- * ayrıntısı dönmez; istemci de hesaplamaz.
+ * ayrıntısı dönmez; istemci de hesaplamaz. Ödenmeden teklifi iptal edilip siparişten çıkan kalem (`dropped_at`, BE-134)
+ * "düştü" notuyla gösterilir (WEB-025).
  */
 export function SellerOrder({
   orgId,
@@ -122,6 +124,7 @@ function SellerLine({
   return (
     <article aria-labelledby={titleId}>
       <h3 id={titleId}>{line.title_snapshot}</h3>
+      {line.dropped_at ? <DroppedLineNote at={line.dropped_at} view="seller" /> : null}
       <dl>
         <dt>{t('fields.quantity')}</dt>
         <dd>{line.quantity}</dd>
