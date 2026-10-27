@@ -88,7 +88,7 @@ export function CartCheckout({
   const partyId = useWatch({ control: form.control, name: 'buyer_party_id' });
   const request = useMemo(() => cartQuoteRequest(cart, partyId), [cart, partyId]);
   const quote = useCartQuote(orgId, request);
-  const { has } = useKeyTranslator();
+  const { has, audience } = useKeyTranslator();
 
   // Formun `lines` değeri sepetin kendisidir; sepet değişince eski doğrulama/ret hataları geçersizdir.
   useEffect(() => {
@@ -108,6 +108,7 @@ export function CartCheckout({
           quote.error,
           cart.lines.map((_, i) => `lines.${i}`),
           has,
+          audience,
         );
   const refused = new Map(outcome?.fieldIssues.map((issue) => [issue.field, issue.messageKey]));
   const amounts = quote.orders ? quotedLines(quote.orders) : undefined;

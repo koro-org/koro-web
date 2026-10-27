@@ -5,7 +5,7 @@ import tr from '@/messages/tr.json';
 
 import { problemCodes } from './generated/problem-codes';
 import { ApiError } from './http';
-import { problemMessageKey } from './problems';
+import { AUDIENCE_NAMESPACES, problemMessageKey } from './problems';
 
 function keysOf(obj: object, prefix = ''): string[] {
   return Object.entries(obj).flatMap(([k, v]) =>
@@ -28,6 +28,14 @@ describe('çeviriler', () => {
     expect(unknown).toEqual([]);
   });
 
+  it('okura özgü metinler (buyerErrors.*) katalogdaki, errors.* metni olan modül kodları içindir', () => {
+    for (const ns of Object.values(AUDIENCE_NAMESPACES)) {
+      const codes = keysOf((tr as Record<string, object>)[ns]!);
+      expect(codes.length).toBeGreaterThan(0);
+      expect(codes.filter((c) => !problemCodes.has(c) || !has(`errors.${c}`))).toEqual([]);
+    }
+  });
+
   it('tüm platform (önceksiz) kodlarının çevirisi var', () => {
     const missing = [...problemCodes].filter((c) => !c.includes('.')).filter((c) => !has(`errors.${c}`));
     expect(missing).toEqual([]);
@@ -48,6 +56,14 @@ describe('problemMessageKey', () => {
   it('type URI’sinden kodu çıkarır', () => {
     const e = new ApiError(401, { type: 'urn:koro:problem:unauthenticated' });
     expect(problemMessageKey(e, has)).toBe('errors.unauthenticated');
+  });
+
+  it('alıcı okurunda önce alıcı metni, yoksa errors.<kod>; okur yoksa satıcı metni (WEB-026)', () => {
+    const payee = new ApiError(409, { code: 'catalog.payee_not_active', status: 409 });
+    expect(problemMessageKey(payee, has, 'buyer')).toBe('buyerErrors.catalog.payee_not_active');
+    expect(problemMessageKey(payee, has)).toBe('errors.catalog.payee_not_active');
+    const soldOut = new ApiError(409, { code: 'catalog.sold_out', status: 409 });
+    expect(problemMessageKey(soldOut, has, 'buyer')).toBe('errors.catalog.sold_out');
   });
 
   it('ağ hatası ve bilinmeyen durum', () => {
