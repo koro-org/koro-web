@@ -14,7 +14,8 @@ import { OrgActionButtons } from './org-action-buttons';
  * durumuyla (`listMyOrgRelations`, BE-122) başlayan istemci düğmeleri. Eylemler tarayıcıdan aynı origin'e.
  *
  * `pageOrgIds` (liste kartı): sayfadaki bütün org'lar; her delik aynı listeyi verir, durum sayfa başına tek toplu
- * çağrıyla okunur (`myOrgRelations`). Kartta yalnız takip düğmesi; katıl/sessize al org sayfasında. Go oturumu geçersiz sayarsa (401) giriş bağlantısı.
+ * çağrıyla okunur (`myOrgRelations`). Kartta yalnız takip düğmesi; katıl/sessize al ve kuruluşu şikâyet et (WEB-035)
+ * org sayfasında. Go oturumu geçersiz sayarsa (401) giriş bağlantısı.
  */
 export async function OrgActions({
   orgId,
@@ -30,6 +31,7 @@ export async function OrgActions({
 }) {
   const card = pageOrgIds !== undefined;
   const t = await getTranslations('follows.actions');
+  const report = await getTranslations('feed.report');
   const signIn = (
     <ul>
       {joinable && !card ? (
@@ -40,6 +42,11 @@ export async function OrgActions({
       <li>
         <SignInAction returnPath={returnPath}>{t('follow')}</SignInAction>
       </li>
+      {card ? null : (
+        <li>
+          <SignInAction returnPath={returnPath}>{report('openOrg')}</SignInAction>
+        </li>
+      )}
     </ul>
   );
   return (

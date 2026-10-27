@@ -1,0 +1,46 @@
+import { getTranslations } from 'next-intl/server';
+import { type ReactNode, Suspense } from 'react';
+
+import { SignInAction } from '@/features/public/components/sign-in-action';
+import { hasSessionCookie } from '@/lib/api/server';
+
+import { loadViewerPost } from '../data';
+import { PostReaderActions } from './post-reader-actions';
+
+/**
+ * Public gönderi sayfasının okur eylemleri (WEB-035). Sayfa gövdesi cookie'siz anonim okumadır; bu bileşen istek
+ * başına çizilen `<Suspense>` deliğidir (`RegistrationAction` kalıbı): cookie yoksa giriş bağlantıları (dönüşte bu
+ * sayfa; Go'ya istek yok), varsa okurun beğeni/kayıt durumu önbelleksiz okunur ve eylemler çizilir. Go oturumu
+ * geçersiz sayarsa (401) giriş bağlantıları.
+ */
+export async function PostViewerActions({
+  postId,
+  returnPath,
+}: {
+  postId: string;
+  returnPath: string;
+}) {
+  const t = await getTranslations('feed');
+  const signIn = (
+    <ul>
+      <li>
+        <SignInAction returnPath={returnPath}>{t('like')}</SignInAction>
+      </li>
+      <li>
+        <SignInAction returnPath={returnPath}>{t('report.openPost')}</SignInAction>
+      </li>
+    </ul>
+  );
+  return (
+    <Suspense fallback={signIn}>
+      <ViewerActions postId={postId} signIn={signIn} />
+    </Suspense>
+  );
+}
+
+async function ViewerActions({ postId, signIn }: { postId: string; signIn: ReactNode }) {
+  if (!(await hasSessionCookie())) return signIn;
+  const state = await loadViewerPost(postId);
+  if (!state.signedIn) return signIn;
+  return <PostReaderActions postId={postId} viewer={state.viewer} hide="status" />;
+}

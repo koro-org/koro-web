@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
 import { publicMediaUrl } from './media';
-import { clubPath, eventPath, isOrgSlug, orgPath, readCursor } from './paths';
+import {
+  clubPath,
+  eventPath,
+  isOrgSlug,
+  orgPath,
+  orgPostsPath,
+  postPath,
+  readCursor,
+} from './paths';
 import { languageAlternates, publicPageMetadata, serializeJsonLd } from './seo';
 import { htmlToText, safeExternalUrl, summarize } from './text';
 import { signInHref } from './components/sign-in-action';
@@ -15,6 +23,13 @@ describe('public yollar', () => {
     expect(orgPath('university', 'odtu')).toBeUndefined();
     expect(orgPath('club', '')).toBeUndefined();
     expect(eventPath('id', 'x')).toBe('/etkinlikler/id-x');
+  });
+
+  it('gönderi sayfası ve kuruluşun duyuru listesi (WEB-035)', () => {
+    expect(postPath('id')).toBe('/gonderiler/id');
+    expect(orgPostsPath('club', 'a')).toBe('/kulupler/a/duyurular');
+    expect(orgPostsPath('company', 'b')).toBe('/sirketler/b/duyurular');
+    expect(orgPostsPath('university', 'odtu')).toBeUndefined();
   });
 
   it('org slug doğrulaması (Go kuralı)', () => {

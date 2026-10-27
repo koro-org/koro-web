@@ -86,7 +86,7 @@ describe('OrgActionButtons', () => {
     expect(calls).toEqual([`DELETE /api/v1/me/follows/${ORG}`]);
   });
 
-  it('aktif üyede katıl düğmesi yok; liste kartında yalnız takip', () => {
+  it('aktif üyede katıl düğmesi yok; liste kartında yalnız takip (şikâyet org sayfasında, WEB-035)', () => {
     const { unmount } = renderWithProviders(
       <OrgActionButtons
         orgId={ORG}
@@ -95,9 +95,11 @@ describe('OrgActionButtons', () => {
       />,
     );
     expect(screen.getByText('Bu kulübün üyesisin.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Kuruluşu şikâyet et' })).toBeTruthy();
     unmount();
     renderWithProviders(<OrgActionButtons orgId={ORG} joinable={false} followOnly />);
     expect(screen.getByRole('button', { name: 'Takip et' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Sessize al' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Kuruluşu şikâyet et' })).toBeNull();
   });
 });

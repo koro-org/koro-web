@@ -27,7 +27,7 @@ export default async function Page(props: ListPageProps) {
       <h1>{t('title')}</h1>
       <FeedNav current={following ? FOLLOWING_FEED_HREF : FEED_PATH} />
       {page.items.length > 0 ? (
-        <PostList items={page.items} />
+        <PostList items={page.items} hide="refresh" />
       ) : (
         <p>{t(following ? 'emptyFollowing' : 'empty')}</p>
       )}

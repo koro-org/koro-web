@@ -1,6 +1,7 @@
 import { withdrawMyClubClaim } from '@/lib/api/generated/endpoints/directory/directory';
 import {
   followOrg,
+  hidePost,
   likePost,
   muteOrg,
   savePost,
@@ -25,7 +26,7 @@ export type MeAction =
   | { kind: 'markNotificationRead'; notificationId: string }
   | { kind: 'markAllNotificationsRead' }
   | { kind: 'follow' | 'unfollow' | 'mute' | 'unmute'; orgId: string }
-  | { kind: 'save' | 'unsave' | 'like' | 'unlike'; postId: string }
+  | { kind: 'save' | 'unsave' | 'like' | 'unlike' | 'hide'; postId: string }
   | { kind: 'leaveMembership'; membershipId: string }
   | { kind: 'withdrawClubClaim'; claimId: string };
 
@@ -51,6 +52,8 @@ export function runMeAction(action: MeAction): Promise<unknown> {
       return likePost(action.postId);
     case 'unlike':
       return unlikePost(action.postId);
+    case 'hide':
+      return hidePost(action.postId);
     case 'leaveMembership':
       return leaveMyMembership(action.membershipId);
     case 'withdrawClubClaim':
