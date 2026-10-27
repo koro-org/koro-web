@@ -838,7 +838,7 @@
         "needsParty": "Choose a billing detail to see the amounts.",
         "needsQuantity": "Fix the quantities to see the amounts.",
         "pending": "Computing the amounts…",
-        "lineRefused": "An item in the cart cannot be bought now; see the warning on its line.",
+        "lineRefused": "{count, plural, one {An item in the cart cannot be bought now; see the warning on its line.} other {# items in the cart cannot be bought now; see the warnings on their lines.}}",
         "retry": "Compute again",
         "verify": "Verify the session and compute again",
         "splitNote": "{count, plural, other {The items fall under different payment models, so # separate orders will be placed; each is paid with its own reference code.}}",

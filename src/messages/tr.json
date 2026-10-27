@@ -838,7 +838,7 @@
         "needsParty": "Tutarları görmek için fatura bilgisini seç.",
         "needsQuantity": "Tutarları görmek için adetleri düzelt.",
         "pending": "Tutarlar hesaplanıyor…",
-        "lineRefused": "Sepetteki bir kalem şu an satın alınamıyor; satırdaki uyarıya bak.",
+        "lineRefused": "{count, plural, one {Sepetteki bir kalem şu an satın alınamıyor; satırdaki uyarıya bak.} other {Sepetteki # kalem şu an satın alınamıyor; satırlarındaki uyarılara bak.}}",
         "retry": "Yeniden hesapla",
         "verify": "Oturumu doğrula ve yeniden hesapla",
         "splitNote": "{count, plural, other {Kalemler farklı ödeme modellerine düştüğü için # ayrı sipariş oluşacak; her biri kendi referans koduyla ödenir.}}",

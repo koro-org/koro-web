@@ -40,6 +40,22 @@ export const AUDIENCE_NAMESPACES: Readonly<Record<ProblemAudience, string>> = {
   buyer: 'buyerErrors',
 };
 
+/**
+ * Katalogdaki bir kodun çeviri anahtarı (okura özgü metin → `errors.<code>`); kod katalogda yoksa ya da metni yoksa
+ * undefined. Problemin kodu (`problemMessageKey`) ve alan girdisinin kendi kodu (`errors[i].code`, BE-140;
+ * `problemOutcome`) aynı kuralla çevrilir.
+ */
+export function codeMessageKey(
+  code: string | undefined,
+  has: HasKey,
+  audience?: ProblemAudience,
+): string | undefined {
+  if (!code || !problemCodes.has(code)) return undefined;
+  const forAudience = audience && `${AUDIENCE_NAMESPACES[audience]}.${code}`;
+  if (forAudience && has(forAudience)) return forAudience;
+  return has(`errors.${code}`) ? `errors.${code}` : undefined;
+}
+
 export function problemMessageKey(
   error: unknown,
   has: HasKey,
@@ -48,12 +64,8 @@ export function problemMessageKey(
   if (!(error instanceof ApiError)) {
     return error instanceof TypeError ? 'errors.network' : 'errors.generic';
   }
-  const code = error.code;
-  if (code && problemCodes.has(code)) {
-    const forAudience = audience && `${AUDIENCE_NAMESPACES[audience]}.${code}`;
-    if (forAudience && has(forAudience)) return forAudience;
-    if (has(`errors.${code}`)) return `errors.${code}`;
-  }
+  const byCode = codeMessageKey(error.code, has, audience);
+  if (byCode) return byCode;
   const byStatus = BY_STATUS[error.status];
   if (byStatus && has(`errors.${byStatus}`)) return `errors.${byStatus}`;
   return 'errors.generic';

@@ -1,5 +1,10 @@
 import { ApiError } from '@/lib/api/http';
-import { type HasKey, type ProblemAudience, problemMessageKey } from '@/lib/api/problems';
+import {
+  codeMessageKey,
+  type HasKey,
+  type ProblemAudience,
+  problemMessageKey,
+} from '@/lib/api/problems';
 
 import { FORM_ERROR_KEYS } from './zod-messages';
 
@@ -9,8 +14,9 @@ import { FORM_ERROR_KEYS } from './zod-messages';
  *   `body.answers.tshirt` → `answers.tshirt`); formda o ad varsa hata o alana yazılır,
  * - alana bağlanamayan her şey (alan hatası olmayan sorun, bilinmeyen konum) form düzeyindeki iletiye düşer.
  *
- * İletiler çeviri anahtarıdır. Alanın iletisi, sorun kodunun kendi çevirisi varsa odur (ör.
- * `errors.identity.weak_password`); genel doğrulama hatasında `forms.errors.invalid`. Go'nun `errors[].message`
+ * İletiler çeviri anahtarıdır. Alanın iletisi, girdinin kendi kodu (`errors[i].code`, BE-140; ör. çok kalemli sepette
+ * her kalemin ret nedeni) yoksa problemin kodu üzerinden, o kodun kendi çevirisi varsa odur (ör.
+ * `errors.identity.weak_password`, okura göre `buyerErrors.…`); genel doğrulama hatasında `forms.errors.invalid`. Go'nun `errors[].message`
  * metni (İngilizce, teknik) gösterilmez ve istemci yanıta ek ipucu (ör. "bu e-posta kayıtlı") eklemez.
  */
 export type FieldIssue = { field: string; messageKey: string };
@@ -52,6 +58,14 @@ export function fieldForLocation(
   return best;
 }
 
+/**
+ * Modül kodu (`identity.weak_password`) alana özgüdür; platform kodu (`validation_failed`) değildir.
+ * Ad alanı.modül.kod (`errors.identity.weak_password`, `buyerErrors.catalog.sold_out`) ↔ `errors.validation_failed`.
+ */
+function fieldMessageKey(key: string): string {
+  return key.split('.').length > 2 ? key : FORM_ERROR_KEYS.invalid;
+}
+
 export function problemOutcome(
   error: unknown,
   fields: readonly string[],
@@ -64,10 +78,6 @@ export function problemOutcome(
   const details = error instanceof ApiError ? (error.problem?.errors ?? []) : [];
   if (details.length === 0) return { formMessageKey: messageKey, fieldIssues: [] };
 
-  // Modül kodu (`identity.weak_password`) alana özgüdür; platform kodu (`validation_failed`) değildir.
-  // Ad alanı.modül.kod (`errors.identity.weak_password`, `buyerErrors.catalog.sold_out`) ↔ `errors.validation_failed`.
-  const moduleCode = messageKey.split('.').length > 2;
-  const fieldMessage = moduleCode ? messageKey : FORM_ERROR_KEYS.invalid;
   const fieldIssues: FieldIssue[] = [];
   let unmapped = false;
   for (const detail of details) {
@@ -77,7 +87,8 @@ export function problemOutcome(
       continue;
     }
     if (!fieldIssues.some((i) => i.field === field)) {
-      fieldIssues.push({ field, messageKey: fieldMessage });
+      const key = codeMessageKey(detail.code, has, audience) ?? messageKey;
+      fieldIssues.push({ field, messageKey: fieldMessageKey(key) });
     }
   }
   return {

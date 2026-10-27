@@ -11,7 +11,8 @@ export type Problem = {
   instance?: string;
   /** Backend hata kodu (ör. `events.capacity_full`); çeviri anahtarı bundan türetilir. */
   code?: string;
-  errors?: { location?: string; message?: string; value?: unknown }[];
+  /** Alan girdileri; `code` girdinin kendi retinin kodu (BE-140, isteğe bağlı; yoksa problemin `code`'u geçerli). */
+  errors?: { location?: string; message?: string; code?: string; value?: unknown }[];
   [key: string]: unknown;
 };
 

@@ -90,6 +90,63 @@ describe('problemOutcome', () => {
     });
   });
 
+  describe('girdinin kendi kodu (BE-140)', () => {
+    const lines = ['lines.0', 'lines.1', 'lines.2'];
+    // Çok kalemli sepetin reddi (BE-139): problemin kodu ilk retin kodu, her girdi kendi kodunu taşır.
+    const cart = (errors: { location: string; code?: string }[]) =>
+      new ApiError(409, {
+        code: 'catalog.sold_out',
+        status: 409,
+        errors: errors.map((e) => ({ ...e, message: 'refused' })),
+      });
+
+    it('iki farklı kodlu ret: her alan kendi kodunun iletisini alır', () => {
+      const e = cart([
+        { location: 'body.lines[0].offering_id', code: 'catalog.sold_out' },
+        { location: 'body.lines[2].offering_id', code: 'catalog.per_buyer_limit' },
+      ]);
+      expect(problemOutcome(e, lines, has)).toEqual({
+        fieldIssues: [
+          { field: 'lines.0', messageKey: 'errors.catalog.sold_out' },
+          { field: 'lines.2', messageKey: 'errors.catalog.per_buyer_limit' },
+        ],
+      });
+    });
+
+    it('okura özgü metin girdinin koduna da uygulanır', () => {
+      const e = cart([
+        { location: 'body.lines[0].offering_id', code: 'catalog.sold_out' },
+        { location: 'body.lines[1].offering_id', code: 'catalog.payee_not_active' },
+      ]);
+      expect(problemOutcome(e, lines, has, 'buyer').fieldIssues).toEqual([
+        { field: 'lines.0', messageKey: 'errors.catalog.sold_out' },
+        { field: 'lines.1', messageKey: 'buyerErrors.catalog.payee_not_active' },
+      ]);
+    });
+
+    it('kodsuz eski yanıt, katalogda olmayan kod: problemin koduna düşer', () => {
+      const e = cart([
+        { location: 'body.lines[0].offering_id' },
+        { location: 'body.lines[1].offering_id', code: 'catalog.no_such_code' },
+      ]);
+      expect(problemOutcome(e, lines, has).fieldIssues).toEqual([
+        { field: 'lines.0', messageKey: 'errors.catalog.sold_out' },
+        { field: 'lines.1', messageKey: 'errors.catalog.sold_out' },
+      ]);
+    });
+
+    it('platform kodlu girdi genel iletiyi alır', () => {
+      const e = cart([
+        { location: 'body.lines[0].offering_id', code: 'catalog.sold_out' },
+        { location: 'body.lines[1].offering_id', code: 'validation_failed' },
+      ]);
+      expect(problemOutcome(e, lines, has).fieldIssues).toEqual([
+        { field: 'lines.0', messageKey: 'errors.catalog.sold_out' },
+        { field: 'lines.1', messageKey: 'forms.errors.invalid' },
+      ]);
+    });
+  });
+
   it('ağ hatası, bilinmeyen hata ve FormMessageError', () => {
     expect(problemOutcome(new TypeError('fetch failed'), fields, has).formMessageKey).toBe(
       'errors.network',

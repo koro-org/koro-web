@@ -30,11 +30,14 @@ export function CartQuoteSection({
   quote,
   idle,
   formMessageKey,
+  refusedLines = 0,
 }: {
   quote: CartQuote;
   idle?: QuoteIdle;
   /** Satıra bağlanamayan önizleme hatasının iletisi (satır retleri satırda). */
   formMessageKey?: string;
+  /** Önizlemenin reddettiği satır sayısı (her biri kendi satırında, BE-139/140). */
+  refusedLines?: number;
 }) {
   const t = useTranslations('purchases.cart.quote');
   return (
@@ -48,7 +51,7 @@ export function CartQuoteSection({
       ) : quote.pending ? (
         <p role="status">{t('pending')}</p>
       ) : quote.error !== undefined ? (
-        <QuoteError quote={quote} formMessageKey={formMessageKey} />
+        <QuoteError quote={quote} formMessageKey={formMessageKey} refusedLines={refusedLines} />
       ) : quote.orders ? (
         <QuoteOrders orders={quote.orders} />
       ) : null}
@@ -56,7 +59,15 @@ export function CartQuoteSection({
   );
 }
 
-function QuoteError({ quote, formMessageKey }: { quote: CartQuote; formMessageKey?: string }) {
+function QuoteError({
+  quote,
+  formMessageKey,
+  refusedLines,
+}: {
+  quote: CartQuote;
+  formMessageKey?: string;
+  refusedLines: number;
+}) {
   const t = useTranslations('purchases.cart.quote');
   const { tk } = useKeyTranslator();
   const requestStepUp = useRequestStepUp();
@@ -64,7 +75,7 @@ function QuoteError({ quote, formMessageKey }: { quote: CartQuote; formMessageKe
     quote.error instanceof ApiError && quote.error.code === 'authz.mfa_required' && requestStepUp;
   return (
     <p role="status">
-      {formMessageKey ? tk(formMessageKey) : t('lineRefused')}{' '}
+      {formMessageKey ? tk(formMessageKey) : t('lineRefused', { count: Math.max(refusedLines, 1) })}{' '}
       {mfa ? (
         <button
           type="button"
