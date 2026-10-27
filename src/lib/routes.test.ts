@@ -5,6 +5,7 @@ import {
   CONFIRM_EMAIL_CHANGE_PATH,
   dataRequestPath,
   EMAIL_LINK_REDIRECTS,
+  INVITATION_ACCEPT_PATH,
   isProtectedPath,
   PASSWORD_RESET_PATH,
   safeNextPath,
@@ -82,13 +83,14 @@ describe('safeNextPath (açık yönlendirme yok)', () => {
 
 describe('kimlik yolları', () => {
   it('e-posta bağlantıları Go applink sözleşmesindeki yollardan Türkçe sayfalara gider', () => {
-    // backend internal/platform/applink: VerifyEmail, ResetPassword, VerifyEdu, ConfirmEmailChange
+    // backend internal/platform/applink: VerifyEmail, ResetPassword, VerifyEdu, ConfirmEmailChange, AcceptInvitation
     // (değişmez yollar)
     expect(Object.fromEntries(EMAIL_LINK_REDIRECTS.map((r) => [r.source, r.destination]))).toEqual({
       '/auth/verify-email': VERIFY_EMAIL_PATH,
       '/auth/reset-password': PASSWORD_RESET_PATH,
       '/auth/verify-edu': VERIFY_EDU_PATH,
       '/auth/confirm-email-change': CONFIRM_EMAIL_CHANGE_PATH,
+      '/invitations/accept': INVITATION_ACCEPT_PATH,
     });
   });
 

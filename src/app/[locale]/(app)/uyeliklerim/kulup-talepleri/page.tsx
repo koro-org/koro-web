@@ -8,6 +8,8 @@ import { appTitle } from '@/features/me/metadata';
 import { fetchMine } from '@/features/me/server/fetch';
 import { Pager } from '@/features/public/components/pager';
 import type { ListPageProps } from '@/features/public/list-page';
+import { CLUBS_PATH } from '@/features/public/paths';
+import { Link } from '@/i18n/navigation';
 import {
   getListMyClubClaimsUrl,
   type listMyClubClaimsResponse,
@@ -27,6 +29,9 @@ export default async function Page(props: ListPageProps) {
     <main id="main">
       <h1>{t('clubClaimsTitle')}</h1>
       <FollowsNav current={CLUB_CLAIMS_PATH} />
+      <p>
+        {t('clubClaimsHint')} <Link href={CLUBS_PATH}>{t('clubClaimsHintLink')}</Link>
+      </p>
       {page.items.length > 0 ? (
         <ul>
           {page.items.map((c) => (

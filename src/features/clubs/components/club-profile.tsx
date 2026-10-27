@@ -9,6 +9,8 @@ import { Paragraphs } from '@/features/public/components/paragraphs';
 import { PublicImage } from '@/features/public/components/public-image';
 import { labelOr } from '@/features/public/labels';
 import { clubPath } from '@/features/public/paths';
+import { Link } from '@/i18n/navigation';
+import { newClubClaimPath } from '@/lib/routes';
 
 import { clubJsonLd } from '../seo';
 import type { ClubView } from '../view';
@@ -112,6 +114,13 @@ export async function ClubProfile({
         {org.suspended ? null : (
           <footer>
             <OrgActions orgId={org.orgId} joinable returnPath={path} />
+            {/* Sahiplenme başvurusu (WEB-034): sahiplenilmiş kulüp de başvuru alır (birden çok yönetici); oturumsuz okuru
+                proxy girişe, dönüşte forma götürür. Bağlantı herkes için aynıdır (önbellekli gövdede). */}
+            <p>
+              <Link href={newClubClaimPath(org.orgId)} rel="nofollow">
+                {t(club.claimed ? 'clubs.claimAsAdmin' : 'clubs.claim')}
+              </Link>
+            </p>
           </footer>
         )}
       </article>

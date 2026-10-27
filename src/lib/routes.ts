@@ -29,6 +29,11 @@ export const VERIFY_EMAIL_PATH = '/dogrula';
 export const VERIFY_EDU_PATH = '/dogrula/ogrenci';
 export const CONFIRM_EMAIL_CHANGE_PATH = '/dogrula/eposta-degisikligi';
 export const PASSWORD_RESET_PATH = '/sifre-sifirla';
+/**
+ * Org davetinin kabulü (WEB-034; bağlantı `/invitations/accept#token=…`). Oturumsuz da açılır (giriş sayfanın
+ * içinde, belirteç URL parçasında kalır); korumalı önek değildir, arama motoruna kapalıdır.
+ */
+export const INVITATION_ACCEPT_PATH = '/davet';
 /** Girişten sonra varsayılan hedef. */
 export const HOME_AFTER_LOGIN = '/panel';
 
@@ -73,13 +78,15 @@ export const FOLLOWS_PATH = '/takip';
 export const MUTES_PATH = `${FOLLOWS_PATH}/sessize-alinanlar`;
 export const MEMBERSHIPS_PATH = '/uyeliklerim';
 export const CLUB_CLAIMS_PATH = `${MEMBERSHIPS_PATH}/kulup-talepleri`;
+/** Kulüp sahiplenme başvurusu (WEB-034; `createClubClaim`): kulüp yolda değişmez org kimliğiyle (UUID). */
+export const newClubClaimPath = (clubId: string) => `${CLUB_CLAIMS_PATH}/yeni/${clubId}`;
 export const MESSAGES_PATH = '/mesajlar';
 export const contactRequestPath = (requestId: string) => `${MESSAGES_PATH}/${requestId}`;
 
 /**
  * E-posta bağlantılarının yolları Go'nun istemci sözleşmesidir, değişmez (backend `internal/platform/applink`,
  * 04 §2.1): `<site><yol>#token=…`. Türkçe sayfalara geçici yönlendirme (next.config.ts `redirects`); tarayıcı
- * URL parçasını (`#token=…`) yönlendirmede korur. `/invitations/accept` davet sayfasıyla eklenecek. Belirteçsiz
+ * URL parçasını (`#token=…`) yönlendirmede korur. Org daveti `/invitations/accept` → `/davet` (WEB-034). Belirteçsiz
  * uygulama yolları (`/me/registrations/<id>` …) bildirim kataloğundan proxy'de yönlenir (`./app-links`, T-377).
  */
 export const EMAIL_LINK_REDIRECTS = [
@@ -87,15 +94,21 @@ export const EMAIL_LINK_REDIRECTS = [
   { source: '/auth/reset-password', destination: PASSWORD_RESET_PATH },
   { source: '/auth/verify-edu', destination: VERIFY_EDU_PATH },
   { source: '/auth/confirm-email-change', destination: CONFIRM_EMAIL_CHANGE_PATH },
+  { source: '/invitations/accept', destination: INVITATION_ACCEPT_PATH },
 ] as const;
 
-/** Arama motoruna kapalı kimlik yolları (robots.ts). `/auth` e-posta bağlantısı yönlendirmeleridir. */
+/**
+ * Arama motoruna kapalı kimlik yolları (robots.ts). `/auth` ve `/invitations` e-posta bağlantısı yönlendirmeleridir.
+ * Girişten sonra dönüş hedefi olamazlar (`safeNextPath`).
+ */
 export const AUTH_PATHS = [
   LOGIN_PATH,
   REGISTER_PATH,
   VERIFY_EMAIL_PATH,
   PASSWORD_RESET_PATH,
+  INVITATION_ACCEPT_PATH,
   '/auth',
+  '/invitations',
 ] as const;
 
 function underAny(pathname: string, prefixes: readonly string[]): boolean {

@@ -16,9 +16,10 @@ import { LOGIN_PATH } from '@/lib/routes';
 /**
  * Çıkış (`deleteCurrentSession`): Go oturumu kapatır ve cookie'yi siler. Ardından istemci önbelleği temizlenir ve
  * giriş sayfasına tam sayfa geçilir. Oturum zaten geçersizse (401) sonuç aynıdır. Sekme deposundaki şirket sepetleri
- * de silinir (WEB-028: ortak bilgisayarda çıkıştan sonra kalmaz).
+ * de silinir (WEB-028: ortak bilgisayarda çıkıştan sonra kalmaz). `onLoggedOut` verilirse giriş sayfasına geçilmez,
+ * sayfa yerinde kalır (davet kabulünde "başka hesapla giriş yap", WEB-034).
  */
-export function LogoutButton() {
+export function LogoutButton({ onLoggedOut }: { onLoggedOut?: () => void } = {}) {
   const t = useTranslations('auth.session');
   const { tk, has } = useKeyTranslator();
   const locale = useLocale();
@@ -42,6 +43,11 @@ export function LogoutButton() {
     }
     queryClient.clear();
     cartStore.clearAll();
+    if (onLoggedOut) {
+      inFlight.current = false;
+      onLoggedOut();
+      return;
+    }
     hardNavigate(getPathname({ href: LOGIN_PATH, locale }));
   };
 
