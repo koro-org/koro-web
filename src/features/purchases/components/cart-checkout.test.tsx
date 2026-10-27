@@ -16,6 +16,7 @@ import type {
   OrderQuoteDTO,
   OrderQuoteLineDTO,
 } from '@/lib/api/generated/model';
+import { ProblemAudienceProvider } from '@/lib/api/problem-audience';
 import { problem, server } from '@/test/msw';
 import { renderWithProviders } from '@/test/render';
 
@@ -592,6 +593,113 @@ describe('CartCheckout (quoteOrder önizlemesi + createOrder, çok kalemli sepet
     expect(screen.getByText('Tutarları görmek için fatura bilgisini seç.')).toBeTruthy();
     await new Promise((resolve) => setTimeout(resolve, 1200));
     expect(quotes).toHaveLength(0);
+  });
+
+  /** Çok kalemli ret (BE-139/140): her reddedilen kalem kendi koduyla; problemin kodu ilk retin kodu. */
+  const twoRefusals = () =>
+    HttpResponse.json(
+      {
+        type: 'urn:koro:problem:catalog.sold_out',
+        title: 'Not enough stock left',
+        status: 409,
+        code: 'catalog.sold_out',
+        errors: [
+          {
+            location: 'body.lines[0].offering_id',
+            message: 'Not enough stock left',
+            code: 'catalog.sold_out',
+          },
+          {
+            location: 'body.lines[1].offering_id',
+            message: 'Payee is not active',
+            code: 'catalog.payee_not_active',
+          },
+        ],
+      },
+      { status: 409, headers: { 'Content-Type': 'application/problem+json' } },
+    );
+  const asBuyer = (locale: 'tr' | 'en' = 'tr') =>
+    renderWithProviders(
+      <ProblemAudienceProvider audience="buyer">
+        <CartCheckout orgId={ORG} parties={PARTIES} />
+      </ProblemAudienceProvider>,
+      { locale },
+    );
+  const BUYER_PAYEE = 'Bu teklif şu an satın alınamıyor: satıcının ödeme bilgileri tamamlanmamış.';
+
+  it('sipariş reddinde iki farklı kodlu kalem kendi satırında kendi metniyle (alıcı yüzeyi)', async () => {
+    server.use(
+      quoteHandler(),
+      http.post('*/api/v1/orgs/:orgId/orders', () => twoRefusals()),
+    );
+    fillCart(STAND, WORKSHOP);
+    asBuyer();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Sipariş ver' }));
+
+    const summary = await screen.findByRole('alert');
+    expect(
+      within(summary).getByRole('link', { name: 'Kariyer günü standı: Yeterli stok kalmadı.' }),
+    ).toBeTruthy();
+    expect(
+      within(summary).getByRole('link', { name: new RegExp(`^Atölye paketi: ${BUYER_PAYEE}`) }),
+    ).toBeTruthy();
+    expect(within(line('Kariyer günü standı')).getByText('Yeterli stok kalmadı.')).toBeTruthy();
+    expect(within(line('Atölye paketi')).getByText(new RegExp(BUYER_PAYEE))).toBeTruthy();
+    expect(within(line('Atölye paketi')).queryByText('Yeterli stok kalmadı.')).toBeNull();
+    for (const title of ['Kariyer günü standı', 'Atölye paketi']) {
+      expect(within(line(title)).getByLabelText('Adet').getAttribute('aria-invalid')).toBe('true');
+    }
+  });
+
+  it('önizleme reddinde iki farklı kodlu kalem aynı anda işaretlenir', async () => {
+    server.use(http.post('*/api/v1/orgs/:orgId/orders/quote', () => twoRefusals()));
+    fillCart(STAND, WORKSHOP);
+    asBuyer();
+    expect(
+      await within(line('Kariyer günü standı')).findByText('Yeterli stok kalmadı.', {}, LATER),
+    ).toBeTruthy();
+    expect(within(line('Atölye paketi')).getByText(new RegExp(BUYER_PAYEE))).toBeTruthy();
+    expect(screen.getByText(/Sepetteki 2 kalem şu an satın alınamıyor/)).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('kodsuz eski yanıtta bütün reddedilen kalemler problemin koduyla', async () => {
+    server.use(
+      http.post('*/api/v1/orgs/:orgId/orders/quote', () =>
+        HttpResponse.json(
+          {
+            type: 'urn:koro:problem:catalog.sold_out',
+            title: 'sold out',
+            status: 409,
+            code: 'catalog.sold_out',
+            errors: [
+              { location: 'body.lines[0].offering_id', message: 'sold out' },
+              { location: 'body.lines[1].offering_id', message: 'payee' },
+            ],
+          },
+          { status: 409, headers: { 'Content-Type': 'application/problem+json' } },
+        ),
+      ),
+    );
+    fillCart(STAND, WORKSHOP);
+    asBuyer();
+    expect(
+      await within(line('Atölye paketi')).findByText('Yeterli stok kalmadı.', {}, LATER),
+    ).toBeTruthy();
+    expect(within(line('Kariyer günü standı')).getByText('Yeterli stok kalmadı.')).toBeTruthy();
+  });
+
+  it('İngilizce: kalem başına kodlu ret', async () => {
+    server.use(http.post('*/api/v1/orgs/:orgId/orders/quote', () => twoRefusals()));
+    fillCart(STAND, WORKSHOP);
+    asBuyer('en');
+    expect(
+      await within(line('Kariyer günü standı')).findByText('Not enough stock left.', {}, LATER),
+    ).toBeTruthy();
+    expect(
+      within(line('Atölye paketi')).getByText(/the seller's payment details are incomplete/),
+    ).toBeTruthy();
+    expect(screen.getByText(/2 items in the cart cannot be bought now/)).toBeTruthy();
   });
 
   it('İngilizce', async () => {

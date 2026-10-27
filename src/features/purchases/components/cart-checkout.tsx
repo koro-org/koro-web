@@ -52,7 +52,9 @@ import { PlacedOrders } from './placed-orders';
  *   değiştirmeden yeniden denemeyi (aynı anahtar) ya da siparişlere bakmayı söyler.
  * - Gönderim sürerken sepet düzenlenemez (gönderilenle ekrandaki ayrışmasın).
  * - Satır reddi (BE-131): `errors[].location = body.lines[<i>].offering_id` → o satırın hatası (`ApiForm`, etiket
- *   `lines.<i>`); hata özetindeki bağlantı satırın adet girdisine gider. Sepet değişince eski ret silinir.
+ *   `lines.<i>`); hata özetindeki bağlantı satırın adet girdisine gider. Sepet değişince eski ret silinir. Reddedilen
+ *   bütün kalemler birlikte gelir (BE-139); her satırın metni kendi kodundan (`errors[i].code`, BE-140; alıcı metni
+ *   WEB-026), kodsuz girdide problemin `code`'undan (`problemOutcome`).
  */
 const FORM_ID = 'cart';
 const B = CreateOrderBody.shape;
@@ -100,7 +102,8 @@ export function CartCheckout({
   if (placed) return <PlacedOrders orgId={orgId} orders={placed} />;
 
   // Önizlemenin reddi: satırın konumu (`body.lines[i].offering_id`) o satıra, gerisi önizleme bölümüne (sipariş formuyla
-  // aynı eşleme, `problemOutcome`).
+  // aynı eşleme, `problemOutcome`). Reddedilen her kalem aynı anda işaretlenir (BE-139), metni girdinin kendi kodundan
+  // (`errors[i].code`, BE-140), yoksa problemin kodundan.
   const outcome =
     quote.error === undefined
       ? undefined
@@ -189,6 +192,7 @@ export function CartCheckout({
             quote={quote}
             idle={'idle' in request ? request.idle : undefined}
             formMessageKey={outcome?.formMessageKey}
+            refusedLines={refused.size}
           />
           <p>{t('paymentNote')}</p>
           <SubmitButton>{t('submit')}</SubmitButton>
