@@ -789,7 +789,7 @@
       "title": "Sepet",
       "intro": "Birden çok teklifi tek seferde sipariş et. Fiyatı, KDV’yi, tevkifatı ve platform ücretini Koro hesaplar; ödeme banka havalesiyle yapılır, kart bilgisi istenmez.",
       "linesTitle": "{count, plural, =0 {Sepette kalem yok} other {Sepette # kalem}} (en çok {max})",
-      "memoryNote": "Sepet yalnız bu sekmede tutulur: sayfayı yenilersen, sekmeyi kapatırsan ya da çıkış yaparsan boşalır.",
+      "memoryNote": "Sepet yalnız bu sekmede tutulur: sayfayı yenileyince kalır; sekmeyi kapatırsan, çıkış yaparsan ya da başka bir şirketin paneline geçersen boşalır.",
       "unknownOutcome": "Son denemenin yanıtı alınamadı; sipariş oluşmuş olabilir. Sepeti ve fatura bilgisini değiştirmeden yeniden dene (aynı istek tekrarlanır, çift sipariş oluşmaz) ya da önce siparişlerine bak.",
       "allOrders": "Siparişlere git",
       "empty": "Sepetin boş.",

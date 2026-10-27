@@ -12,6 +12,18 @@ export function newIdempotencyKey(): string {
   return crypto.randomUUID();
 }
 
+/** Son denemenin gövdesi (JSON) ve anahtarı. */
+export type IdempotencyAttempt = { body: string; key: string };
+
+/**
+ * İsteğe bağlı saklama (WEB-028): yenilemeden sonra aynı gövdeyle yeniden deneme aynı anahtarı taşısın diye son deneme
+ * sayfa dışında tutulabilir (yalnız sepet: `cartStore.idempotency`). Verilmezse anahtar yalnız bellekte.
+ */
+export type IdempotencyPersistence = {
+  load(): IdempotencyAttempt | undefined;
+  save(attempt: IdempotencyAttempt | undefined): void;
+};
+
 export type IdempotencyKeeper = {
   /** `body` için istek başlığı; gövde öncekinin aynısıysa anahtar da aynı. */
   headers(body?: unknown): Record<string, string>;
@@ -19,22 +31,35 @@ export type IdempotencyKeeper = {
   reset(): void;
 };
 
-export function idempotencyKeeper(newKey: () => string = newIdempotencyKey): IdempotencyKeeper {
-  let last: { body: string; key: string } | undefined;
+export function idempotencyKeeper(
+  newKey: () => string = newIdempotencyKey,
+  persistence?: IdempotencyPersistence,
+): IdempotencyKeeper {
+  let last: IdempotencyAttempt | undefined;
+  let loaded = false;
   return {
     headers(body) {
+      if (!loaded) {
+        loaded = true;
+        last ??= persistence?.load();
+      }
       const json = JSON.stringify(body ?? null);
-      if (last?.body !== json) last = { body: json, key: newKey() };
+      if (last?.body !== json) {
+        last = { body: json, key: newKey() };
+        persistence?.save(last);
+      }
       return { [IDEMPOTENCY_HEADER]: last.key };
     },
     reset() {
       last = undefined;
+      loaded = true;
+      persistence?.save(undefined);
     },
   };
 }
 
-/** Bileşen ömrü boyunca tek `IdempotencyKeeper`. */
-export function useIdempotencyKeeper(): IdempotencyKeeper {
-  const [keeper] = useState(() => idempotencyKeeper());
+/** Bileşen ömrü boyunca tek `IdempotencyKeeper` (saklama ilk çizimde sabitlenir). */
+export function useIdempotencyKeeper(persistence?: IdempotencyPersistence): IdempotencyKeeper {
+  const [keeper] = useState(() => idempotencyKeeper(newIdempotencyKey, persistence));
   return keeper;
 }

@@ -789,7 +789,7 @@
       "title": "Cart",
       "intro": "Order several offerings at once. Koro computes the price, VAT, withholding and the platform fee; payment is by bank transfer and no card details are asked.",
       "linesTitle": "{count, plural, =0 {No items in the cart} one {# item in the cart} other {# items in the cart}} (at most {max})",
-      "memoryNote": "The cart is kept in this tab only: it empties if you reload the page, close the tab or sign out.",
+      "memoryNote": "The cart is kept in this tab only: it survives a page reload and empties if you close the tab, sign out or switch to another company’s panel.",
       "unknownOutcome": "No answer came for the last attempt; the order may have been placed. Try again without changing the cart or the billing detail (the same request is repeated, no double order is created), or check your orders first.",
       "allOrders": "Go to orders",
       "empty": "Your cart is empty.",

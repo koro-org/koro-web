@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
 
+import { cartStore } from '@/features/purchases/cart/store';
 import { getPathname } from '@/i18n/navigation';
 import { useDeleteCurrentSession } from '@/lib/api/generated/endpoints/identity/identity';
 import { ApiError } from '@/lib/api/http';
@@ -14,7 +15,8 @@ import { LOGIN_PATH } from '@/lib/routes';
 
 /**
  * Çıkış (`deleteCurrentSession`): Go oturumu kapatır ve cookie'yi siler. Ardından istemci önbelleği temizlenir ve
- * giriş sayfasına tam sayfa geçilir. Oturum zaten geçersizse (401) sonuç aynıdır.
+ * giriş sayfasına tam sayfa geçilir. Oturum zaten geçersizse (401) sonuç aynıdır. Sekme deposundaki şirket sepetleri
+ * de silinir (WEB-028: ortak bilgisayarda çıkıştan sonra kalmaz).
  */
 export function LogoutButton() {
   const t = useTranslations('auth.session');
@@ -39,6 +41,7 @@ export function LogoutButton() {
       }
     }
     queryClient.clear();
+    cartStore.clearAll();
     hardNavigate(getPathname({ href: LOGIN_PATH, locale }));
   };
 
