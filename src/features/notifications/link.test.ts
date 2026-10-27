@@ -21,6 +21,18 @@ describe('notificationHref', () => {
     expect(lookup).not.toHaveBeenCalled();
   });
 
+  it('yönetim bağlantısı yalnız ekranın platform rolü olan okurda (WEB-032)', async () => {
+    const path = `/admin/refund-requests/${R}`;
+    expect(await notificationHref(path, { ...ctx(), platformRoles: ['finance_admin'] })).toBe(
+      `/admin/finans/iade-talepleri/${R}`,
+    );
+    expect(await notificationHref(path, { ...ctx(), platformRoles: [] })).toBeUndefined();
+    expect(
+      await notificationHref(path, { ...ctx(), platformRoles: ['moderator'] }),
+    ).toBeUndefined();
+    expect(await notificationHref(path, ctx())).toBeUndefined();
+  });
+
   it('eski /clubs/{club_org_id}: slug getClub ile bulunur', async () => {
     const lookup = vi.fn(async () => 'odtu-robotik');
     expect(await notificationHref(`/clubs/${CLUB}`, { clubSlug: lookup })).toBe(

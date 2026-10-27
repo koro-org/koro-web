@@ -15,11 +15,16 @@ const clubSlug: ClubSlugLookup = async (clubId) => (await loadClub(clubId))?.org
 /**
  * Bildirimler (`listMyNotifications`, en yeni önce). Metinler Go'da tür başına sabittir ve kişisel veri taşımaz.
  * Okunmamış bildirimde "Okundu işaretle"; bağlantı yalnız web karşılığı bilinen yollarda (`notificationHref`; org
- * bağlantısının paneli okurun üyelik türünden, `getMe` istek başına bir kez).
+ * bağlantısının paneli okurun üyelik türünden, yönetim bağlantısı yalnız ekranın platform rolü olan okurda; `getMe`
+ * istek başına bir kez).
  */
 export async function NotificationList({ items }: { items: NotificationDTO[] }) {
   const [t, me] = await Promise.all([getTranslations('notifications'), getCurrentUser()]);
-  const ctx = { clubSlug, orgKind: orgKindLookup(me.memberships) };
+  const ctx = {
+    clubSlug,
+    orgKind: orgKindLookup(me.memberships),
+    platformRoles: me.platform_roles,
+  };
   const hrefs = await Promise.all(items.map((n) => notificationHref(n.link_path, ctx)));
   return (
     <ul>

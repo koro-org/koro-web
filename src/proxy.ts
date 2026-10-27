@@ -19,7 +19,8 @@ import { readSessionCookie } from './lib/session';
  *    (cookie'nin geçerliliğini ve yetkiyi Go denetler; burada iş kuralı/yetki yok),
  * 3. istek başına CSP nonce'u,
  * 4. Go'nun e-postaya koyduğu uygulama yolları (`/me/registrations/<id>` …; T-377) → Türkçe sayfalara 307
- *    (`appLinkRedirect`, bildirim kataloğundan; bilinmeyen yol olduğu gibi geçer → 404).
+ *    (`appLinkRedirect`, bildirim kataloğundan; bilinmeyen yol olduğu gibi geçer → 404). Rol bilinmez: `/admin/…`
+ *    yolları yönetim ekranına gider, yetkiyi Go denetler (WEB-032).
  * Giriş sayfasından "cookie var → panele" yönlendirmesi bilerek yok: süresi dolmuş cookie döngü yaratır.
  */
 const intl = createIntlMiddleware(routing);
@@ -45,11 +46,13 @@ export function proxy(request: NextRequest): NextResponse {
   const { prefix, path } = splitLocale(request.nextUrl.pathname);
 
   // Go dil öneki koymaz: yalnız öneksiz yol. Tarayıcı `#…` parçasını yönlendirmede korur.
-  const appLink = path === request.nextUrl.pathname ? appLinkRedirect(path) : undefined;
+  const appLink =
+    path === request.nextUrl.pathname ? appLinkRedirect(path, request.nextUrl.search) : undefined;
   if (appLink) {
     const url = request.nextUrl.clone();
-    url.pathname = appLink;
-    url.search = '';
+    const [pathname, search] = appLink.split('?');
+    url.pathname = pathname!;
+    url.search = search ? `?${search}` : '';
     return NextResponse.redirect(url, 307);
   }
 
