@@ -21,7 +21,8 @@
       "students": "Erişim izni veren öğrenciler",
       "student": "Öğrenci profili",
       "contactRequests": "İletişim talepleri",
-      "contactRequest": "İletişim talebi"
+      "contactRequest": "İletişim talebi",
+      "create": "Şirket kaydı"
     },
     "overview": {
       "title": "{name} şirket paneli",
@@ -38,7 +39,13 @@
         "contactRequests": "İletişim talepleri",
         "profile": "Şirket profilini düzenle"
       },
-      "publicPage": "Şirketin herkese açık sayfası"
+      "publicPage": "Şirketin herkese açık sayfası",
+      "pending": {
+        "title": "Şirket kaydı inceleniyor",
+        "body": "Koro ekibi şirket kaydını onaylayana kadar sipariş veremez, öğrenci keşfini ve iletişim taleplerini kullanamaz, duyuru yayımlayamazsın.",
+        "meanwhile": "Bu sürede şirket profilini ve yasal taraf bilgilerini tamamlayabilirsin.",
+        "legalParties": "Yasal taraf bilgileri"
+      }
     },
     "profile": {
       "title": "Şirket profili"
@@ -62,6 +69,25 @@
       "transferAck": "Sahipliği devretmenin geri alınamayacağını anladım",
       "closeWarning": "Şirketi kapatmak geri alınamaz: bütün üyelikler sona erer, sayfa yayından kalkar, erişim izinleri ve keşif sona erer.",
       "closeAck": "Şirketi kapatmanın geri alınamayacağını anladım"
+    },
+    "create": {
+      "title": "Şirketini kaydet",
+      "intro": "Şirket kaydı herkese açık. Kaydı Koro ekibi inceler; onaylanana kadar şirket “inceleme bekliyor” durumunda kalır ve herkese açık şirket listesinde görünmez.",
+      "eligibility": "Şirket kaydını reşit ve platform ekibinde rolü olmayan hesaplar açabilir. Kaydı açan, şirketin sahibi olur.",
+      "name": "Şirket adı",
+      "slug": "Sayfa adresi",
+      "slugHint": "Şirketin herkese açık sayfasının adresi. Boş bırakırsan şirket adından türetilir.",
+      "websiteHint": "Yalnız https:// ile başlayan adres.",
+      "emailDomainHint": "Ör. ornek.com.tr. Alan adı sonradan doğrulanır.",
+      "legalNote": "Vergi numarası ve MERSİS bilgisi kayıttan sonra şirket panelindeki yasal taraf sayfasında istenir.",
+      "signOutNote": "Güvenlik gereği kayıttan sonra bütün oturumların kapatılır ve yeniden giriş yapman gerekir. Şirket rolleri iki adımlı doğrulama ister.",
+      "submit": "Şirketi kaydet",
+      "done": {
+        "title": "Şirket kaydın alındı",
+        "pending": "{name} Koro ekibinin incelemesini bekliyor. Onaylanınca şirket etkinleşir.",
+        "signedOut": "Güvenlik gereği bütün oturumların kapatıldı. Şirket paneline geçmek için yeniden giriş yap.",
+        "login": "Yeniden giriş yap"
+      }
     }
   },
   "companyStudents": {
@@ -511,7 +537,8 @@
       "51-200": "51–200",
       "201-1000": "201–1000",
       "1000+": "1000+"
-    }
+    },
+    "registerCta": "Şirketini Koro’ya kaydet"
   },
   "profile": {
     "title": "Profil",
@@ -554,7 +581,8 @@
         "security": "Güvenlik",
         "kvkk": "Kişisel veri başvurularım",
         "settings": "Bütün ayarlar",
-        "admin": "Platform yönetimi"
+        "admin": "Platform yönetimi",
+        "createCompany": "Şirketini kaydet"
       }
     },
     "account": {
@@ -2079,7 +2107,8 @@
         "university": "Temsil ettiğin bir üniversite yok."
       },
       "findClub": "Kulüpleri keşfet",
-      "more": "Tüm üyeliklerini gör"
+      "more": "Tüm üyeliklerini gör",
+      "createCompany": "Yeni şirket kaydı aç"
     },
     "roles": {
       "member": "Üye",

@@ -7,11 +7,15 @@ import { Pager } from '@/features/public/components/pager';
 import { listPageMetadata, type ListPageProps, readListPage } from '@/features/public/list-page';
 import { companyPath, COMPANIES_PATH } from '@/features/public/paths';
 import { Link } from '@/i18n/navigation';
+import { COMPANY_CREATE_PATH } from '@/lib/routes';
 
 export const generateMetadata = (props: ListPageProps) =>
   listPageMetadata(props, COMPANIES_PATH, 'companies');
 
-/** Şirket listesi (`listCompanies`, ad sırası; BE-120). Kartta takip düğmesi (okur durumu önbellek dışı). */
+/**
+ * Şirket listesi (`listCompanies`, ad sırası; BE-120). Kartta takip düğmesi (okur durumu önbellek dışı). Şirket kaydı
+ * bağlantısı (WEB-036) okurdan bağımsızdır; oturumsuz okuru proxy girişe gönderir.
+ */
 export default async function Page(props: ListPageProps) {
   const { cursor } = await readListPage(props);
   const page = await loadCompanyList(cursor);
@@ -39,6 +43,9 @@ export default async function Page(props: ListPageProps) {
         ))}
       </ul>
       <Pager path={COMPANIES_PATH} nextCursor={page.nextCursor} />
+      <p>
+        <Link href={COMPANY_CREATE_PATH}>{t('companies.registerCta')}</Link>
+      </p>
     </main>
   );
 }

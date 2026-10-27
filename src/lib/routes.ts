@@ -154,6 +154,11 @@ export function safeNextPath(
 export const CLUB_PANEL_PATH = '/kulup';
 export const COMPANY_PANEL_PATH = '/sirket';
 export const UNIVERSITY_PANEL_PATH = '/universite';
+/**
+ * Şirket kaydı (WEB-036, Q-33: herkese açık + platform admin onayı). Statik `yeni` bölümü `[org]`'dan önce eşleşir;
+ * org kimliği UUID olduğundan çakışmaz.
+ */
+export const COMPANY_CREATE_PATH = `${COMPANY_PANEL_PATH}/yeni`;
 
 export const ORG_PANEL_PATHS = {
   club: CLUB_PANEL_PATH,

@@ -9,6 +9,7 @@ import { ResultPanel } from '@/components/forms/result-panel';
 import { LoginForm } from '@/features/auth/components/login-form';
 import { LogoutButton } from '@/features/auth/components/logout-button';
 import { clearHashToken, useHashToken } from '@/features/auth/hash-token';
+import { useClearSessionState } from '@/features/auth/session-cleanup';
 import { signInHref } from '@/features/public/components/sign-in-action';
 import { Link, useRouter } from '@/i18n/navigation';
 import { acceptOrgInvitation } from '@/lib/api/generated/endpoints/orgs/orgs';
@@ -32,7 +33,8 @@ import { acceptedTarget } from '../target';
  *   `orgs.already_member`, `orgs.org_suspended`, `orgs.club_admin_requires_adult_student` ve koşul kapısı formun
  *   ortak hata yolundan (`errors.<code>`).
  * - Başarıda belirteç adresten silinir, panel türü Go'nun verisinden (`acceptedTarget`) okunur ve panele geçilir. Go
- *   yönetim rollerinde bütün oturumları kapatır: o zaman yeniden giriş bağlantısı (dönüşte aynı panel).
+ *   yönetim rollerinde bütün oturumları kapatır: o zaman istemci önbelleği ve sekme sepetleri çıkıştaki gibi silinir
+ *   (`useClearSessionState`, WEB-036) ve yeniden giriş bağlantısı gelir (dönüşte aynı panel).
  */
 type Phase =
   | { kind: 'ready' }
@@ -58,6 +60,7 @@ export function InvitationAccept({ signedIn }: { signedIn: boolean }) {
   const t = useTranslations('invitations');
   const token = useHashToken();
   const router = useRouter();
+  const clearSessionState = useClearSessionState();
   const [phase, setPhase] = useState<Phase>({ kind: signedIn ? 'ready' : 'signIn' });
 
   if (phase.kind === 'accepted') {
@@ -117,6 +120,8 @@ export function InvitationAccept({ signedIn }: { signedIn: boolean }) {
           if (outcome.kind === 'accepted') {
             clearHashToken();
             if (outcome.signedIn) router.replace(outcome.href);
+            // Go oturumları kapattı (şirket sahibi/yöneticisi, üniversite temsilcisi): kişisel istemci durumu kalmasın.
+            else clearSessionState();
           }
           setPhase(outcome);
         }}
