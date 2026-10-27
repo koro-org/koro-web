@@ -3346,7 +3346,7 @@
       "commission": "Koro komisyonu",
       "commissionVat": "Komisyon KDV’si",
       "sellerNet": "Net payın",
-      "orderStatus": "Sipariş durumu",
+      "orderStatus": "Sipariş durumu (kalemleriniz)",
       "fulfillment": "Teslim",
       "fulfilledAt": "Teslim tamamlandı",
       "disputeWindowEndsAt": "İtiraz süresinin sonu",

@@ -107,7 +107,8 @@ export async function renderSellerSale(ctx: OrgContext, orderId: string): Promis
         orgId={ctx.orgId}
         order={{
           order_no: order.order_no,
-          status: order.status,
+          // Satıcı görünümünde Go `status`'u da `seller_status` ile aynı verir (BE-141); alan şemada isteğe bağlı.
+          seller_status: order.seller_status ?? order.status,
           buyer_title: order.buyer_title,
           placed_at: order.placed_at,
           paid_at: order.paid_at,

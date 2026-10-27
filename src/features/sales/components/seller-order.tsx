@@ -7,9 +7,13 @@ import { formatMoney, formatRateBp } from '@/lib/money';
 import { LineDelivery } from './line-delivery';
 import { useStatusLabel } from './status-label';
 
+/** Siparişin bu satıcının kalemlerinden durumu (`OrderDTO.seller_status`, BE-141; Q-31). */
+export type SellerStatus = NonNullable<OrderDTO['seller_status']>;
+
 /**
  * Siparişin satıcı görünümü (`getOrder`, `view: seller`; WEB-012; 03 k26, 04 §C.2 `SellerOrderView`): sipariş
- * referansı ve durumu, alıcının unvanı ve **yalnız bu org'un kalemleri** (sayfa süzer: adres tutarlılığı). Her kalemde
+ * referansı ve **satıcı durumu** (`seller_status`: yalnız bu org'un kalemlerinden; başka satıcının iadesi/itirazı
+ * görünmez, WEB-029), alıcının unvanı ve **yalnız bu org'un kalemleri** (sayfa süzer: adres tutarlılığı). Her kalemde
  * Go'nun tutarları: birim fiyat, net, KDV, tevkifat, brüt, komisyon ve komisyon KDV'si, satıcının net payı. Ödeme modeli
  * (`model_code`) ve tam ödenme zamanı (`paid_at`) satıcıya da döner (03 k26, BE-127); alıcının sipariş toplamı ve ödeme
  * ayrıntısı dönmez; istemci de hesaplamaz. Ödenmeden teklifi iptal edilip siparişten çıkan kalem (`dropped_at`, BE-134)
@@ -25,7 +29,6 @@ export function SellerOrder({
   order: Pick<
     OrderDTO,
     | 'order_no'
-    | 'status'
     | 'buyer_title'
     | 'placed_at'
     | 'paid_at'
@@ -33,7 +36,7 @@ export function SellerOrder({
     | 'cancelled_at'
     | 'currency'
     | 'model_code'
-  >;
+  > & { seller_status: SellerStatus };
   lines: readonly OrderLineDTO[];
   delivery?: boolean;
 }) {
@@ -54,7 +57,7 @@ export function SellerOrder({
         <dt>{t('fields.orderNo')}</dt>
         <dd>{order.order_no}</dd>
         <dt>{t('fields.orderStatus')}</dt>
-        <dd>{label('orderStatuses', order.status)}</dd>
+        <dd>{label('orderStatuses', order.seller_status)}</dd>
         {order.model_code ? (
           <>
             <dt>{t('fields.model')}</dt>
@@ -87,7 +90,7 @@ export function SellerOrder({
                 orgId={orgId}
                 line={line}
                 currency={order.currency}
-                orderStatus={order.status}
+                sellerStatus={order.seller_status}
                 delivery={delivery}
               />
             </li>
@@ -102,13 +105,13 @@ function SellerLine({
   orgId,
   line,
   currency,
-  orderStatus,
+  sellerStatus,
   delivery,
 }: {
   orgId: string;
   line: OrderLineDTO;
   currency: string;
-  orderStatus: OrderDTO['status'];
+  sellerStatus: SellerStatus;
   delivery: boolean;
 }) {
   const t = useTranslations('sales');
@@ -185,7 +188,7 @@ function SellerLine({
           orgId={orgId}
           lineId={line.line_id}
           fulfillmentStatus={line.fulfillment_status}
-          orderStatus={orderStatus}
+          sellerStatus={sellerStatus}
           hasEvidence={line.has_fulfillment_evidence}
         />
       ) : null}

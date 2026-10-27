@@ -77,6 +77,14 @@ function adminRoute(action: AdminAction, page: (p: Params) => string): WebRoute 
       : undefined;
 }
 
+/**
+ * Satıcı ticaret sayfası (WEB-029): kulüp ve üniversite panelleri ortak satıcı sayfalarını kullanır (WEB-031), satış,
+ * hakediş, teklif, alacaklı ve satılan kalemin iade talebi bildirimi her iki türün paneline gider.
+ */
+function sellerRoute(page: OrgPage): WebRoute {
+  return orgRoute({ club: page, university: page });
+}
+
 const FINANCE = ADMIN_PATHS.finance;
 
 export const LEGACY_CLUB_PATTERN = '/clubs/{club_org_id}' satisfies LinkPathPattern;
@@ -90,6 +98,7 @@ const WEB_ROUTES = {
   '/me/security-events': () => SECURITY_PATH,
   '/me/terms': () => TERMS_PATH,
   '/me/student-verification': () => EDU_VERIFICATION_PATH,
+  // Alıcı sipariş ekranı org panelinde (şirket); bu biçimde org yok (`orders.line_dropped_direct` dahil) → BE-144.
   '/orders/{order_id}': null,
   '/orders/{order_id}/payment-instructions': null,
   '/invoices/{invoice_id}': null,
@@ -101,24 +110,25 @@ const WEB_ROUTES = {
   '/orgs/{org_id}/events/{event_id}/registrations/{registration_id}': orgRoute({
     club: (o, p) => o.event(p.event_id!).registration(p.registration_id!),
   }),
-  '/orgs/{org_id}/sales': orgRoute({ club: (o) => o.sales }),
-  '/orgs/{org_id}/payouts/{payout_id}': orgRoute({ club: (o, p) => o.payout(p.payout_id!) }),
-  '/orgs/{org_id}/offerings': orgRoute({ club: (o) => o.offerings }),
+  // Satıcı bildirimleri (`orders.sale_line_dropped_direct` dahil): kulüp ve üniversite paneli (WEB-029).
+  '/orgs/{org_id}/sales': sellerRoute((o) => o.sales),
+  '/orgs/{org_id}/payouts/{payout_id}': sellerRoute((o, p) => o.payout(p.payout_id!)),
+  '/orgs/{org_id}/offerings': sellerRoute((o) => o.offerings),
   '/orgs/{org_id}/offering-approvals': orgRoute({
     university: (o) => universityPanelPaths(o.home).offeringApprovals,
   }),
   '/orgs/{org_id}/posts': orgRoute({ club: (o) => o.posts }),
-  '/orgs/{org_id}/payees/{payee_id}': orgRoute({ club: (o, p) => o.payee(p.payee_id!) }),
+  '/orgs/{org_id}/payees/{payee_id}': sellerRoute((o, p) => o.payee(p.payee_id!)),
   '/orgs/{org_id}/contact-requests/{contact_request_id}': orgRoute({
     company: (o, p) => o.company.contactRequest(p.contact_request_id!),
   }),
-  // İade talepleri (BE-132, WEB-024): alıcı şirketin ve satıcı kulübün ekranları (üniversitenin satış paneli yok).
+  // İade talepleri (BE-132, WEB-024): alıcı şirketin ve satıcı kulüp/üniversitenin ekranları.
   '/orgs/{org_id}/refund-requests/{refund_request_id}': orgRoute({
     company: (o, p) => o.company.refundRequest(p.refund_request_id!),
   }),
-  '/orgs/{org_id}/sales/refund-requests/{refund_request_id}': orgRoute({
-    club: (o, p) => o.salesRefundRequest(p.refund_request_id!),
-  }),
+  '/orgs/{org_id}/sales/refund-requests/{refund_request_id}': sellerRoute((o, p) =>
+    o.salesRefundRequest(p.refund_request_id!),
+  ),
   // Eski kayıt biçimi (BE-127 öncesi): org kimliği yok, panel bulunamaz.
   '/events/{event_id}/registrations/{registration_id}': null,
   // Platform yönetimi (WEB-032): ekranın gezinme rolüyle (`ADMIN_NAV` ile aynı eylem). Ayrıntı sayfası olmayan

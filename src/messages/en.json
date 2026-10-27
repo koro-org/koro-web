@@ -3346,7 +3346,7 @@
       "commission": "Koro commission",
       "commissionVat": "Commission VAT",
       "sellerNet": "Your net share",
-      "orderStatus": "Order status",
+      "orderStatus": "Order status (your lines)",
       "fulfillment": "Delivery",
       "fulfilledAt": "Delivery completed",
       "disputeWindowEndsAt": "Dispute window ends",

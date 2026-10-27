@@ -20,8 +20,9 @@ import { LineDelivery } from './line-delivery';
 import { useStatusLabel } from './status-label';
 
 /**
- * Satılan kalemler (`listOrgSales`, satıcı görünümü, en yeni önce; WEB-012; 03 k26): kalem, sipariş referansı ve
- * durumu, alıcının unvanı. Tutarlar Go'nun alanı: brüt (KDV dahil) ve satıcının net payı (komisyon ve komisyon KDV'si
+ * Satılan kalemler (`listOrgSales`, satıcı görünümü, en yeni önce; WEB-012; 03 k26): kalem, sipariş referansı,
+ * siparişin bu org'un kalemlerinden durumu (`seller_status`, BE-141; eski `order_status` okunmaz, WEB-029) ve alıcının
+ * unvanı. Tutarlar Go'nun alanı: brüt (KDV dahil) ve satıcının net payı (komisyon ve komisyon KDV'si
  * düşülmüş). Düşen kalem (`dropped_at`, BE-134) notla işaretlenir (WEB-025). Devam sayfaları istemcide (imleç URL'ye girmez); teslim eylemleri satırda.
  * `delivery` teslim eylemlerinin ipucudur (`sellerManagerHint`, WEB-031): kariyer merkezi kalemleri görür, teslim
  * işaretleyemez ve kanıtı indiremez (03 k-cs); karar yine Go'nun.
@@ -102,7 +103,7 @@ function SaleRow({
         <dt>{t('fields.sellerNet')}</dt>
         <dd>{formatMoney(line.seller_net_amount, line.currency)}</dd>
         <dt>{t('fields.orderStatus')}</dt>
-        <dd>{label('orderStatuses', line.order_status)}</dd>
+        <dd>{label('orderStatuses', line.seller_status)}</dd>
         <dt>{t('fields.fulfillment')}</dt>
         <dd>{label('fulfillmentStatuses', line.fulfillment_status)}</dd>
         {line.dispute_window_ends_at ? (
@@ -129,7 +130,7 @@ function SaleRow({
           orgId={orgId}
           lineId={line.line_id}
           fulfillmentStatus={line.fulfillment_status}
-          orderStatus={line.order_status}
+          sellerStatus={line.seller_status}
           hasEvidence={line.has_fulfillment_evidence}
         />
       ) : null}

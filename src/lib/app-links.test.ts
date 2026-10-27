@@ -79,6 +79,25 @@ describe('bildirim bağlantı kataloğu (x-koro-link-paths)', () => {
     expect(appLinkHref(`/orgs/${ID}/sales`, { orgKind: () => undefined })).toBeUndefined();
   });
 
+  it.each([
+    [`/orgs/${ID}/sales`, `/satislar`],
+    [`/orgs/${ID}/payouts/${ID2}`, `/odemeler/hakedisler/${ID2}`],
+    [`/orgs/${ID}/offerings`, `/teklifler`],
+    [`/orgs/${ID}/payees/${ID2}`, `/odemeler/alacaklilar/${ID2}`],
+    [`/orgs/${ID}/sales/refund-requests/${ID2}`, `/satislar/iade-talepleri/${ID2}`],
+  ])(
+    'satıcı bildirimi %s kulüp ve üniversite panelinde aynı sayfaya gider (WEB-029)',
+    (path, page) => {
+      expect(appLinkHref(path, { orgKind: () => 'club' })).toBe(`/kulup/${ID}${page}`);
+      expect(appLinkHref(path, { orgKind: () => 'university' })).toBe(`/universite/${ID}${page}`);
+      expect(appLinkHref(path, { orgKind: () => 'company' })).toBeUndefined();
+    },
+  );
+
+  it('alıcı sipariş bağlantısı (`orders.line_dropped_direct` dahil) org taşımadığından eşlenmez (BE-144)', () => {
+    expect(appLinkHref(`/orders/${ID}`, { orgKind: () => 'company' })).toBeUndefined();
+  });
+
   it('iade talebi bağlantıları (WEB-024): alıcı şirketin ve satıcı kulübün panelinde', () => {
     const company = { orgKind: () => 'company' as const };
     const club = { orgKind: () => 'club' as const };
@@ -91,6 +110,9 @@ describe('bildirim bağlantı kataloğu (x-koro-link-paths)', () => {
     );
     expect(
       appLinkHref(`/orgs/${ID}/sales/refund-requests/${ID2}`, { orgKind: () => 'university' }),
+    ).toBe(`/universite/${ID}/satislar/iade-talepleri/${ID2}`);
+    expect(
+      appLinkHref(`/orgs/${ID}/sales/refund-requests/${ID2}`, { orgKind: () => 'company' }),
     ).toBeUndefined();
     // Rol bağlamı yoksa yönetim bağlantısı yok (güvenli varsayılan; WEB-032).
     expect(appLinkHref(`/admin/refund-requests/${ID}`)).toBeUndefined();
