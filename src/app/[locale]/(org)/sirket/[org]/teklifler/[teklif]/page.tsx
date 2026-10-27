@@ -42,6 +42,7 @@ export default async function Page({ params }: OrgRouteParams<{ teklif: string }
         {offering.status === 'active' && admin ? (
           <AddToCart
             orgId={ctx.orgId}
+            userId={ctx.userId}
             offeringId={offering.offering_id}
             title={offering.title}
             perBuyerLimit={offering.per_buyer_limit}

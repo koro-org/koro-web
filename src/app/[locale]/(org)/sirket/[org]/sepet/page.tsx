@@ -43,7 +43,7 @@ export default async function Page({ params }: OrgRouteParams) {
         <h1>{t('title')}</h1>
         <p>{t('intro')}</p>
         {admin ? (
-          <CartCheckout orgId={ctx.orgId} parties={buyerParties} />
+          <CartCheckout orgId={ctx.orgId} userId={ctx.userId} parties={buyerParties} />
         ) : (
           <p>{tOffering('adminOnly')}</p>
         )}
