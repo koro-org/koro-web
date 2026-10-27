@@ -451,7 +451,9 @@
     "social": "Social media",
     "upcomingEvents": "Upcoming events",
     "noEvents": "No upcoming events.",
-    "membership": "Members"
+    "membership": "Members",
+    "claim": "Do you run this club? Claim it",
+    "claimAsAdmin": "Are you on this club’s board? Apply to become an admin"
   },
   "events": {
     "listTitle": "Events",
@@ -1484,7 +1486,10 @@
       "faculty_exists": "This university already has a faculty with this name.",
       "domain_taken": "This e-mail domain belongs to another university.",
       "skill_slug_taken": "Another skill uses this short name.",
-      "yok_code_taken": "Another university uses this YÖK code."
+      "yok_code_taken": "Another university uses this YÖK code.",
+      "claim_pending": "You already have a claim for this club under review.",
+      "minor_restricted": "Club claims are open to adult students only.",
+      "university_mismatch": "This club is not at your verified university; you can only claim clubs of your own university."
     },
     "entitlements": {
       "not_entitled": "You have no available entitlement for this feature. You can buy one in the offering catalogue."
@@ -1740,7 +1745,8 @@
       "memberships": "My memberships",
       "clubClaims": "My club ownership claims",
       "messages": "Messages",
-      "contactRequest": "Contact request"
+      "contactRequest": "Contact request",
+      "clubClaimNew": "Club claim"
     },
     "actions": {
       "working": "Working…",
@@ -1986,7 +1992,9 @@
       "withdrawJoin": "Withdraw request",
       "leave": "Leave",
       "withdrawClaim": "Withdraw claim"
-    }
+    },
+    "clubClaimsHint": "For a new claim, use the “Claim it” link on the club’s page.",
+    "clubClaimsHintLink": "Clubs"
   },
   "messages": {
     "title": "Messages",
@@ -6257,6 +6265,46 @@
           "rateLimited": "Too many IBANs shown in a short time (justified access limit). Wait a little and try again."
         }
       }
+    }
+  },
+  "invitations": {
+    "title": "Accept invitation",
+    "intro": "An organization invited you to its team. If you accept, your membership starts right away.",
+    "submit": "Accept invitation",
+    "noToken": "The invitation link is missing or broken. Open the link in the invitation e-mail again.",
+    "signInTitle": "Sign in",
+    "signInIntro": "To accept the invitation, sign in with the e-mail address it was sent to. You stay on this page after signing in.",
+    "registerTitle": "No account yet?",
+    "registerIntro": "Sign up with the e-mail address the invitation was sent to. After verifying your e-mail, open the link in the invitation e-mail again.",
+    "registerLink": "Sign up",
+    "notFoundTitle": "Invitation not found for this account",
+    "notFoundBody": "The invitation may have been sent to another e-mail address, already used or revoked. Make sure you are signed in with the address it was sent to.",
+    "switchAccount": "To sign in with another account, sign out first; the sign-in form opens on this page.",
+    "acceptedTitle": "Invitation accepted",
+    "panelLink": "Go to the organization panel",
+    "reloginBody": "For this role your sessions were closed for security. Sign in again to go to the organization panel.",
+    "reloginLink": "Sign in again"
+  },
+  "clubClaims": {
+    "newTitle": "{name}: claim this club",
+    "intro": "If you are on the club’s board, apply; your university or the Koro team reviews it. If approved, you become a club admin.",
+    "eligibility": "Claims are open only to verified, adult students of the club’s university.",
+    "verifyLink": "Student verification",
+    "latestTitle": "Your latest claim for this club",
+    "status": "Status",
+    "createdAt": "Sent",
+    "claimsLink": "All my claims",
+    "pendingNotice": "You have a claim for this club under review. You cannot send a new one until it is decided; you can withdraw it on your claims page.",
+    "backToClub": "Back to {name}",
+    "form": {
+      "role": "Your role in the club",
+      "roleHint": "E.g. President, Board member.",
+      "evidenceText": "Evidence",
+      "evidenceTextHint": "Tell us how your role can be verified (at most {max} characters). Required without a file.",
+      "evidenceFile": "Evidence file",
+      "evidenceFileHint": "Optional: appointment letter, minutes etc. PDF, JPEG or PNG, at most {mb} MB.",
+      "evidenceRequired": "Write the evidence or attach an evidence file.",
+      "submit": "Send claim"
     }
   }
 }

@@ -30,10 +30,14 @@ import { safeNextPath } from '@/lib/routes';
  */
 type Step = { kind: 'password' } | { kind: 'mfa'; challengeId: string };
 
-export function LoginForm({ next }: { next: string }) {
+/**
+ * `next`: girişten sonra gidilecek yol (`safeNextPath`). `onDone` verilirse yönlendirme yerine o çağrılır: giriş başka
+ * bir sayfanın içindedir ve sayfa adresiyle (URL parçasıyla) birlikte yerinde kalır (davet kabulü, WEB-034).
+ */
+export function LoginForm({ next, onDone }: { next?: string; onDone?: () => void }) {
   const [step, setStep] = useState<Step>({ kind: 'password' });
   const router = useRouter();
-  const done = () => router.replace(safeNextPath(next));
+  const done = onDone ?? (() => router.replace(safeNextPath(next)));
 
   if (step.kind === 'mfa') {
     return (

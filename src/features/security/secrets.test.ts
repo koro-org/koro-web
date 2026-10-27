@@ -6,8 +6,9 @@ import { describe, expect, it } from 'vitest';
 
 /**
  * İstemcide sır saklanmaz (WEB-004 kabul kriteri; kaynak taraması):
- * - MFA kurulum sırrı, kurtarma kodları ve doğrulama kodu dönen/alan uçlar Orval'ın mutation hook'larıyla değil ham
- *   istek fonksiyonlarıyla çağrılır: hook, yanıtı ve değişkenleri TanStack `MutationCache`'te tutar.
+ * - MFA kurulum sırrı, kurtarma kodları, doğrulama kodu ve davet belirteci (WEB-034) dönen/alan uçlar Orval'ın
+ *   mutation hook'larıyla değil ham istek fonksiyonlarıyla çağrılır: hook, yanıtı ve değişkenleri TanStack
+ *   `MutationCache`'te tutar.
  * - İmzalı indirme adresi ve bilet (QR yükü taşıyıcı kimlik bilgisidir) sorgu hook'uyla alınmaz (sorgu önbelleğine
  *   girer); bilet `useEphemeralRead` ile bileşen belleğinde okunur.
  * - QR (Q-19): `otpauth_uri` ve `qr_payload` yalnız kendi bileşenlerinde, yalnız `QrCode`'a verilir; QR bileşeni
@@ -46,6 +47,11 @@ describe('istemcide sır yok', () => {
     expect(offenders(/\buse(EnrollTotp|ConfirmTotp|RegenerateRecoveryCodes|VerifyMfa)\b/)).toEqual(
       [],
     );
+    // Davet belirteci (WEB-034): yalnız ham istekle ve yalnız davet sayfasından gönderilir.
+    expect(offenders(/\buseAcceptOrgInvitation\b/)).toEqual([]);
+    expect(offenders(/\bacceptOrgInvitation\(/)).toEqual([
+      'features/invitations/components/invitation-accept.tsx',
+    ]);
   });
 
   it('imzalı indirme adresleri ve bilet sorgu/mutation hook’uyla alınmaz', () => {

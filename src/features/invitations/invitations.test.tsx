@@ -1,0 +1,189 @@
+// @vitest-environment jsdom
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import {
+  getCreateSessionMockHandler,
+  getDeleteCurrentSessionMockHandler,
+  getGetMeMockHandler,
+} from '@/lib/api/generated/endpoints/identity/identity.msw';
+import {
+  getAcceptOrgInvitationMockHandler,
+  getGetOrgMockHandler,
+} from '@/lib/api/generated/endpoints/orgs/orgs.msw';
+import type { MeDTO, OrgPublicDTO } from '@/lib/api/generated/model';
+import { MEMBERSHIPS_PATH } from '@/lib/routes';
+import { problem, server } from '@/test/msw';
+import { navigationMock } from '@/test/navigation-mock';
+import { renderWithProviders } from '@/test/render';
+
+import { InvitationAccept } from './components/invitation-accept';
+import { panelHome } from './target';
+
+vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation-mock')).navigationMock);
+vi.mock('@/lib/hard-navigate', () => ({ hardNavigate: vi.fn() }));
+
+const TOKEN = 'aW52aXRlLXRva2VuLWZvci10ZXN0cw';
+const ORG = '0190a000-0000-7000-8000-0000000000c1';
+const ACCEPT = '/api/v1/invitations/accept';
+
+const meWith = (memberships: MeDTO['memberships']) => ({ memberships }) as MeDTO;
+
+function openLink(token?: string) {
+  window.history.replaceState(null, '', token ? `/davet#token=${token}` : '/davet');
+}
+
+/** Kabul isteklerini (adres + gövde) kaydeden işleyici. */
+function acceptBackend() {
+  const requests: { url: string; body: unknown }[] = [];
+  server.use(
+    getAcceptOrgInvitationMockHandler(async ({ request }) => {
+      requests.push({ url: request.url, body: await request.clone().json() });
+      return { membership_id: '0190a000-0000-7000-8000-0000000000d1', org_id: ORG, role: 'member' };
+    }),
+  );
+  return requests;
+}
+
+async function signIn(user: ReturnType<typeof userEvent.setup>) {
+  await user.type(screen.getByLabelText('E-posta adresi'), 'deniz@ornek.test');
+  await user.type(screen.getByLabelText('Parola'), 'dogru-parola');
+  await user.click(screen.getByRole('button', { name: 'Giriş yap' }));
+}
+
+beforeEach(() => {
+  navigationMock.router.replace.mockReset();
+  openLink(TOKEN);
+});
+afterEach(() => window.history.replaceState(null, '', '/'));
+
+describe('InvitationAccept (/davet)', () => {
+  it('bağlantıyı açmak bir şey göndermez; belirteç yalnız POST gövdesinde gider, başarıda adresten silinir ve panele geçilir', async () => {
+    const requests = acceptBackend();
+    server.use(getGetMeMockHandler(meWith([{ org_id: ORG, org_kind: 'club', role: 'member' }])));
+    renderWithProviders(<InvitationAccept signedIn />);
+
+    const button = await screen.findByRole('button', { name: 'Daveti kabul et' });
+    expect(requests).toEqual([]);
+    await userEvent.setup().click(button);
+
+    await waitFor(() =>
+      expect(navigationMock.router.replace).toHaveBeenCalledWith(`/kulup/${ORG}`),
+    );
+    expect(requests).toHaveLength(1);
+    expect(requests[0]!.body).toEqual({ token: TOKEN });
+    const url = new URL(requests[0]!.url);
+    expect(url.pathname).toBe(ACCEPT);
+    expect(url.search).toBe('');
+    expect(window.location.hash).toBe('');
+    expect(screen.getByRole('heading', { name: 'Davet kabul edildi' })).toBeTruthy();
+  });
+
+  it('oturum yoksa giriş bu sayfada; girişten sonra adres (belirteç) yerinde, kabul düğmeyle', async () => {
+    const requests = acceptBackend();
+    server.use(
+      getCreateSessionMockHandler({
+        user_id: '0190a000-0000-7000-8000-0000000000aa',
+        mfa_required: false,
+      }),
+      getGetMeMockHandler(meWith([{ org_id: ORG, org_kind: 'company', role: 'recruiter' }])),
+    );
+    renderWithProviders(<InvitationAccept signedIn={false} />);
+    const user = userEvent.setup();
+
+    expect(await screen.findByRole('heading', { name: 'Giriş yap' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Kayıt ol' }).getAttribute('href')).toBe('/kayit');
+    await signIn(user);
+
+    await user.click(await screen.findByRole('button', { name: 'Daveti kabul et' }));
+    expect(navigationMock.router.replace).toHaveBeenCalledTimes(1);
+    expect(navigationMock.router.replace).toHaveBeenLastCalledWith(`/sirket/${ORG}`);
+    expect(requests.map((r) => r.body)).toEqual([{ token: TOKEN }]);
+  });
+
+  it('Go 401 (cookie geçersiz) → yerinde giriş formu; belirteç adreste kalır', async () => {
+    server.use(problem('post', ACCEPT, { code: 'unauthenticated', status: 401 }));
+    renderWithProviders(<InvitationAccept signedIn />);
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Daveti kabul et' }));
+    expect(await screen.findByRole('heading', { name: 'Giriş yap' })).toBeTruthy();
+    expect(window.location.hash).toBe(`#token=${TOKEN}`);
+  });
+
+  it('Go 404 (başka adrese gönderilmiş / kullanılmış) → açıklama, yerinde çıkış sonra giriş formu', async () => {
+    let logouts = 0;
+    server.use(
+      problem('post', ACCEPT, { code: 'not_found', status: 404 }),
+      getDeleteCurrentSessionMockHandler(() => void (logouts += 1)),
+    );
+    renderWithProviders(<InvitationAccept signedIn />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Daveti kabul et' }));
+
+    expect(
+      await screen.findByRole('heading', { name: 'Davet bu hesapta bulunamadı' }),
+    ).toBeTruthy();
+    expect(window.location.hash).toBe(`#token=${TOKEN}`);
+    await user.click(screen.getByRole('button', { name: 'Çıkış yap' }));
+    expect(await screen.findByRole('heading', { name: 'Giriş yap' })).toBeTruthy();
+    expect(logouts).toBe(1);
+  });
+
+  it.each([
+    ['orgs.invitation_expired', 409, 'Davetin süresi dolmuş.'],
+    ['orgs.already_member', 409, 'Zaten üyesin'],
+    ['orgs.club_admin_requires_adult_student', 422, 'reşit bir öğrenci'],
+  ])('Go %s → formun hata iletisi', async (code, status, text) => {
+    server.use(problem('post', ACCEPT, { code, status }));
+    renderWithProviders(<InvitationAccept signedIn />);
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Daveti kabul et' }));
+    expect((await screen.findByRole('alert')).textContent).toContain(text);
+    expect(navigationMock.router.replace).not.toHaveBeenCalled();
+  });
+
+  it('Go kabulden sonra oturumları kapattıysa (yönetim rolü) → yeniden giriş, tür public org okumasından', async () => {
+    acceptBackend();
+    server.use(
+      problem('get', '/api/v1/me', { code: 'unauthenticated', status: 401 }),
+      getGetOrgMockHandler({ org_id: ORG, kind: 'university' } as OrgPublicDTO),
+    );
+    renderWithProviders(<InvitationAccept signedIn />);
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Daveti kabul et' }));
+
+    expect(await screen.findByRole('link', { name: 'Yeniden giriş yap' })).toBeTruthy();
+    expect(screen.getByText(/oturumların kapatıldı/)).toBeTruthy();
+    expect(navigationMock.router.replace).not.toHaveBeenCalled();
+    expect(window.location.hash).toBe('');
+  });
+
+  it('belirteç yoksa istek atmaz, e-postadaki bağlantıyı yeniden açmayı söyler', async () => {
+    const requests = acceptBackend();
+    openLink();
+    renderWithProviders(<InvitationAccept signedIn />);
+    expect(await screen.findByText(/Davet bağlantısı eksik/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Daveti kabul et' })).toBeNull();
+    expect(requests).toEqual([]);
+  });
+});
+
+describe('panelHome', () => {
+  it('paneli olan tür → panel kökü; diğerleri → üyeliklerim', () => {
+    expect(panelHome('club', ORG)).toBe(`/kulup/${ORG}`);
+    expect(panelHome('company', ORG)).toBe(`/sirket/${ORG}`);
+    expect(panelHome('university', ORG)).toBe(`/universite/${ORG}`);
+    expect(panelHome('ngo', ORG)).toBe(MEMBERSHIPS_PATH);
+    expect(panelHome(undefined, ORG)).toBe(MEMBERSHIPS_PATH);
+  });
+});
+
+describe('kabul sonrası hedef', () => {
+  it('yeni üyelik getMe listesinde yoksa üyeliklerim sayfası', async () => {
+    acceptBackend();
+    server.use(getGetMeMockHandler(meWith([])));
+    renderWithProviders(<InvitationAccept signedIn />);
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Daveti kabul et' }));
+    await waitFor(() =>
+      expect(navigationMock.router.replace).toHaveBeenCalledWith(MEMBERSHIPS_PATH),
+    );
+  });
+});

@@ -451,7 +451,9 @@
     "social": "Sosyal medya",
     "upcomingEvents": "Yaklaşan etkinlikler",
     "noEvents": "Yaklaşan etkinlik yok.",
-    "membership": "Üyeler"
+    "membership": "Üyeler",
+    "claim": "Bu kulübü yönetiyor musun? Kulübü sahiplen",
+    "claimAsAdmin": "Bu kulübün yönetiminde misin? Yönetici olmak için başvur"
   },
   "events": {
     "listTitle": "Etkinlikler",
@@ -1484,7 +1486,10 @@
       "faculty_exists": "Bu üniversitede aynı adlı fakülte zaten var.",
       "domain_taken": "Bu e-posta alan adı başka bir üniversiteye ait.",
       "skill_slug_taken": "Bu kısa ad başka bir yetkinlikte kullanılıyor.",
-      "yok_code_taken": "Bu YÖK kodu başka bir üniversitede kullanılıyor."
+      "yok_code_taken": "Bu YÖK kodu başka bir üniversitede kullanılıyor.",
+      "claim_pending": "Bu kulüp için incelenen bir talebin zaten var.",
+      "minor_restricted": "Kulüp sahiplenme başvurusu yalnız reşit öğrencilere açık.",
+      "university_mismatch": "Bu kulüp doğrulanmış üniversitenin kulübü değil; yalnız kendi üniversitenin kulüplerini sahiplenebilirsin."
     },
     "entitlements": {
       "not_entitled": "Bu özellik için kullanılabilir hakkın yok. Teklif kataloğundan alabilirsin."
@@ -1740,7 +1745,8 @@
       "memberships": "Üyeliklerim",
       "clubClaims": "Kulüp sahiplik taleplerim",
       "messages": "Mesajlar",
-      "contactRequest": "İletişim talebi"
+      "contactRequest": "İletişim talebi",
+      "clubClaimNew": "Kulüp sahiplenme başvurusu"
     },
     "actions": {
       "working": "İşleniyor…",
@@ -1986,7 +1992,9 @@
       "withdrawJoin": "İsteği geri çek",
       "leave": "Üyelikten ayrıl",
       "withdrawClaim": "Talebi geri çek"
-    }
+    },
+    "clubClaimsHint": "Yeni talep için kulübün sayfasındaki “Kulübü sahiplen” bağlantısını kullan.",
+    "clubClaimsHintLink": "Kulüpler"
   },
   "messages": {
     "title": "Mesajlar",
@@ -6257,6 +6265,46 @@
           "rateLimited": "Kısa sürede çok fazla IBAN gösterildi (gerekçeli erişim sınırı). Biraz bekleyip yeniden dene."
         }
       }
+    }
+  },
+  "invitations": {
+    "title": "Daveti kabul et",
+    "intro": "Bir kuruluş seni ekibine davet etti. Kabul edersen üyeliğin hemen başlar.",
+    "submit": "Daveti kabul et",
+    "noToken": "Davet bağlantısı eksik ya da bozuk. Davet e-postasındaki bağlantıyı yeniden aç.",
+    "signInTitle": "Giriş yap",
+    "signInIntro": "Daveti kabul etmek için davetin gönderildiği e-posta adresiyle giriş yap. Giriş yapınca bu sayfada kalırsın.",
+    "registerTitle": "Hesabın yok mu?",
+    "registerIntro": "Davetin gönderildiği e-posta adresiyle kayıt ol. E-posta adresini doğruladıktan sonra davet e-postasındaki bağlantıyı yeniden aç.",
+    "registerLink": "Kayıt ol",
+    "notFoundTitle": "Davet bu hesapta bulunamadı",
+    "notFoundBody": "Davet başka bir e-posta adresine gönderilmiş, daha önce kullanılmış ya da geri alınmış olabilir. Davetin gönderildiği adresle giriş yaptığından emin ol.",
+    "switchAccount": "Başka bir hesapla giriş yapmak için önce çıkış yap; giriş formu bu sayfada açılır.",
+    "acceptedTitle": "Davet kabul edildi",
+    "panelLink": "Kuruluşun paneline git",
+    "reloginBody": "Bu rol için güvenlik gereği oturumların kapatıldı. Yeniden giriş yapınca kuruluşun paneline geçersin.",
+    "reloginLink": "Yeniden giriş yap"
+  },
+  "clubClaims": {
+    "newTitle": "{name}: kulübü sahiplen",
+    "intro": "Kulübün yönetiminde görevliysen başvur; üniversiten ya da Koro ekibi inceleyip karar verir. Onaylanırsan kulübün yöneticisi olursun.",
+    "eligibility": "Başvuru yalnız öğrenciliği doğrulanmış, reşit ve kulübün üniversitesinden öğrencilere açıktır.",
+    "verifyLink": "Öğrenci doğrulaması",
+    "latestTitle": "Bu kulübe son talebin",
+    "status": "Durum",
+    "createdAt": "Gönderildi",
+    "claimsLink": "Bütün taleplerim",
+    "pendingNotice": "Bu kulüp için incelenen bir talebin var. Karar verilene kadar yeni talep gönderemezsin; dilersen taleplerim sayfasından geri çekebilirsin.",
+    "backToClub": "{name} sayfasına dön",
+    "form": {
+      "role": "Kulüpteki görevin",
+      "roleHint": "Ör. Başkan, Yönetim kurulu üyesi.",
+      "evidenceText": "Kanıt açıklaması",
+      "evidenceTextHint": "Görevini nasıl doğrulayabileceğimizi anlat (en çok {max} karakter). Dosya eklemezsen zorunlu.",
+      "evidenceFile": "Kanıt dosyası",
+      "evidenceFileHint": "İsteğe bağlı: görevlendirme yazısı, tutanak vb. PDF, JPEG ya da PNG, en çok {mb} MB.",
+      "evidenceRequired": "Kanıt açıklaması yaz ya da kanıt dosyası ekle.",
+      "submit": "Başvuruyu gönder"
     }
   }
 }
