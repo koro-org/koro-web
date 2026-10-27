@@ -3,6 +3,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { cartStore } from '@/features/purchases/cart/store';
 import {
   getCreateSessionMockHandler,
   getDeleteCurrentSessionMockHandler,
@@ -154,6 +155,32 @@ describe('InvitationAccept (/davet)', () => {
     expect(screen.getByText(/oturumların kapatıldı/)).toBeTruthy();
     expect(navigationMock.router.replace).not.toHaveBeenCalled();
     expect(window.location.hash).toBe('');
+  });
+
+  it('oturumlar kapandıysa önbellek ve sepetler silinir; oturum sürüyorsa dokunulmaz (WEB-036)', async () => {
+    acceptBackend();
+    const clearAll = vi.spyOn(cartStore, 'clearAll');
+    server.use(getGetMeMockHandler(meWith([{ org_id: ORG, org_kind: 'club', role: 'member' }])));
+    const first = renderWithProviders(<InvitationAccept signedIn />);
+    first.client.setQueryData(['/api/v1/me'], { user_id: 'u1' });
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Daveti kabul et' }));
+    await waitFor(() => expect(navigationMock.router.replace).toHaveBeenCalled());
+    expect(clearAll).not.toHaveBeenCalled();
+    expect(first.client.getQueryData(['/api/v1/me'])).toEqual({ user_id: 'u1' });
+    first.unmount();
+
+    openLink(TOKEN);
+    server.use(
+      problem('get', '/api/v1/me', { code: 'unauthenticated', status: 401 }),
+      getGetOrgMockHandler({ org_id: ORG, kind: 'company' } as OrgPublicDTO),
+    );
+    const second = renderWithProviders(<InvitationAccept signedIn />);
+    second.client.setQueryData(['/api/v1/me'], { user_id: 'u1' });
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Daveti kabul et' }));
+    expect(await screen.findByRole('link', { name: 'Yeniden giriş yap' })).toBeTruthy();
+    expect(clearAll).toHaveBeenCalledTimes(1);
+    expect(second.client.getQueryData(['/api/v1/me'])).toBeUndefined();
+    clearAll.mockRestore();
   });
 
   it('belirteç yoksa istek atmaz, e-postadaki bağlantıyı yeniden açmayı söyler', async () => {

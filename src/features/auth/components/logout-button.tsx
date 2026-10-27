@@ -1,10 +1,8 @@
 'use client';
 
-import { useQueryClient } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
 
-import { cartStore } from '@/features/purchases/cart/store';
 import { getPathname } from '@/i18n/navigation';
 import { useDeleteCurrentSession } from '@/lib/api/generated/endpoints/identity/identity';
 import { ApiError } from '@/lib/api/http';
@@ -12,6 +10,8 @@ import { problemMessageKey } from '@/lib/api/problems';
 import { useKeyTranslator } from '@/lib/forms/use-api-form';
 import { hardNavigate } from '@/lib/hard-navigate';
 import { LOGIN_PATH } from '@/lib/routes';
+
+import { useClearSessionState } from '../session-cleanup';
 
 /**
  * Çıkış (`deleteCurrentSession`): Go oturumu kapatır ve cookie'yi siler. Ardından istemci önbelleği temizlenir ve
@@ -23,7 +23,7 @@ export function LogoutButton({ onLoggedOut }: { onLoggedOut?: () => void } = {})
   const t = useTranslations('auth.session');
   const { tk, has } = useKeyTranslator();
   const locale = useLocale();
-  const queryClient = useQueryClient();
+  const clearSessionState = useClearSessionState();
   const { mutateAsync, isPending } = useDeleteCurrentSession();
   const inFlight = useRef(false);
   const [errorKey, setErrorKey] = useState<string>();
@@ -41,8 +41,7 @@ export function LogoutButton({ onLoggedOut }: { onLoggedOut?: () => void } = {})
         return;
       }
     }
-    queryClient.clear();
-    cartStore.clearAll();
+    clearSessionState();
     if (onLoggedOut) {
       inFlight.current = false;
       onLoggedOut();

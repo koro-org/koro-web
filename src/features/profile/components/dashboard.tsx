@@ -6,6 +6,7 @@ import {
   ACCESS_GRANTS_PATH,
   ADMIN_PATH,
   ACCOUNT_SETTINGS_PATH,
+  COMPANY_CREATE_PATH,
   CV_PATH,
   DATA_REQUESTS_PATH,
   EDU_VERIFICATION_PATH,
@@ -101,6 +102,12 @@ export async function Dashboard({ me, edu }: { me: MeDTO; edu: MyEduVerification
           <li>
             <Link href={SETTINGS_PATH}>{t('links.settings')}</Link>
           </li>
+          {/* Şirket kaydı (WEB-036) ipucu: reşit ve platform rolü olmayan hesaba (03 k-cmp); karar Go'da. */}
+          {!me.is_minor && me.platform_roles.length === 0 ? (
+            <li>
+              <Link href={COMPANY_CREATE_PATH}>{t('links.createCompany')}</Link>
+            </li>
+          ) : null}
           {/* Platform rolü yalnız menü ipucu: yönetim paneli her istekte Go'nun kararını çizer (WEB-015). */}
           {me.platform_roles.length > 0 ? (
             <li>

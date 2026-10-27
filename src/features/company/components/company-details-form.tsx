@@ -5,10 +5,9 @@ import { useState } from 'react';
 import { z } from 'zod';
 
 import { ApiForm } from '@/components/forms/api-form';
-import { SelectField, SubmitButton, TextField } from '@/components/forms/fields';
+import { SubmitButton } from '@/components/forms/fields';
 import { SavedStatus } from '@/components/forms/saved-status';
 import { useStepUpGuard } from '@/components/forms/step-up';
-import { SIZE_BANDS } from '@/features/companies/view';
 import { useOrgProfileVersion } from '@/features/org/components/org-profile-editor';
 import { useRouter } from '@/i18n/navigation';
 import { updateOrg } from '@/lib/api/generated/endpoints/orgs/orgs';
@@ -18,6 +17,8 @@ import { dirtyValues } from '@/lib/forms/dirty';
 import { blankAsUndefined } from '@/lib/forms/schema';
 import { useApiForm } from '@/lib/forms/use-api-form';
 
+import { CompanyFields, useCompanyFieldLabels } from './company-fields';
+
 /**
  * Şirket alanları (`updateOrg` şirket alanları; WEB-013): sektör kodu, çalışan aralığı, merkez şehri, e-posta alan adı.
  * Kaynak org profiliyle aynıdır: `OrgProfileEditor`'ın ek alan yuvasında çizilir ve onun sürümünü kullanır
@@ -25,7 +26,8 @@ import { useApiForm } from '@/lib/forms/use-api-form';
  * başkasının değişikliğinde hepsi birlikte güncel veriyle kurulur. Yalnız değişen alanlar gider. Merkez şehri
  * boşaltılırsa boş metin gider (sözleşme: "empty string clears it"); sektör, çalışan aralığı ve alan adının "temizle"
  * anlamı sözleşmede yok (boşsa gönderilmez). E-posta alan adı düzenleyebilene `getOrg`'da döner (BE-127) ve ön doludur;
- * doğrulanma zamanı yanında gösterilir; değişirse doğrulaması sıfırlanır (Go).
+ * doğrulanma zamanı yanında gösterilir; değişirse doğrulaması sıfırlanır (Go). Girdiler şirket kaydıyla ortak
+ * (`CompanyFields`, WEB-036).
  */
 const B = UpdateOrgBody.shape;
 
@@ -54,7 +56,7 @@ export function CompanyDetailsForm({
   const { send } = useOrgProfileVersion();
   const t = useTranslations('company.details');
   const format = useFormatter();
-  const tSize = useTranslations('companies.sizeBands');
+  const labels = useCompanyFieldLabels();
   const router = useRouter();
   const guard = useStepUpGuard();
   const [saved, setSaved] = useState(false);
@@ -71,12 +73,7 @@ export function CompanyDetailsForm({
       <ApiForm
         id="company-details"
         form={form}
-        labels={{
-          sector_code: t('sector'),
-          size_band: t('size'),
-          hq_city: t('hqCity'),
-          email_domain: t('emailDomain'),
-        }}
+        labels={labels}
         submit={(values) =>
           guard(async () => {
             setSaved(false);
@@ -90,19 +87,7 @@ export function CompanyDetailsForm({
           router.refresh();
         }}
       >
-        <TextField name="sector_code" spellCheck={false} hint={t('sectorHint')} />
-        <SelectField
-          name="size_band"
-          empty={t('chooseSize')}
-          options={SIZE_BANDS.map((value) => ({ value, label: tSize(value) }))}
-        />
-        <TextField name="hq_city" autoComplete="address-level2" />
-        <TextField
-          name="email_domain"
-          spellCheck={false}
-          autoCapitalize="off"
-          hint={t('emailDomainHint')}
-        />
+        <CompanyFields emailDomainHint={t('emailDomainHint')} />
         {company.email_domain ? (
           <p>
             {company.domain_verified_at

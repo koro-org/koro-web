@@ -21,7 +21,8 @@
       "students": "Students who granted access",
       "student": "Student profile",
       "contactRequests": "Contact requests",
-      "contactRequest": "Contact request"
+      "contactRequest": "Contact request",
+      "create": "Company registration"
     },
     "overview": {
       "title": "{name} company panel",
@@ -38,7 +39,13 @@
         "contactRequests": "Contact requests",
         "profile": "Edit the company profile"
       },
-      "publicPage": "Public company page"
+      "publicPage": "Public company page",
+      "pending": {
+        "title": "Company registration under review",
+        "body": "Until the Koro team approves the registration, you cannot place orders, use student discovery or contact requests, or publish posts.",
+        "meanwhile": "In the meantime you can complete the company profile and the legal party details.",
+        "legalParties": "Legal party details"
+      }
     },
     "profile": {
       "title": "Company profile"
@@ -62,6 +69,25 @@
       "transferAck": "I understand that transferring ownership cannot be undone",
       "closeWarning": "Closing the company cannot be undone: all memberships end, the page is unpublished, access grants and discovery end.",
       "closeAck": "I understand that closing the company cannot be undone"
+    },
+    "create": {
+      "title": "Register your company",
+      "intro": "Anyone can register a company. The Koro team reviews each registration; until it is approved, the company stays “awaiting review” and does not appear in the public company list.",
+      "eligibility": "Adult accounts without a platform team role can register a company. Whoever registers it becomes its owner.",
+      "name": "Company name",
+      "slug": "Page address",
+      "slugHint": "The address of the company’s public page. Leave it blank to derive it from the company name.",
+      "websiteHint": "Only addresses starting with https://.",
+      "emailDomainHint": "E.g. example.com. The domain is verified later.",
+      "legalNote": "The tax number and MERSİS number are requested after registration, on the legal party page of the company panel.",
+      "signOutNote": "For security, all your sessions are closed after registration and you need to sign in again. Company roles require two-step verification.",
+      "submit": "Register the company",
+      "done": {
+        "title": "Your company registration was received",
+        "pending": "{name} is awaiting review by the Koro team. It becomes active once approved.",
+        "signedOut": "For security, all your sessions were closed. Sign in again to open the company panel.",
+        "login": "Sign in again"
+      }
     }
   },
   "companyStudents": {
@@ -511,7 +537,8 @@
       "51-200": "51–200",
       "201-1000": "201–1000",
       "1000+": "1000+"
-    }
+    },
+    "registerCta": "Register your company on Koro"
   },
   "profile": {
     "title": "Profile",
@@ -554,7 +581,8 @@
         "security": "Security",
         "kvkk": "My personal data requests",
         "settings": "All settings",
-        "admin": "Platform administration"
+        "admin": "Platform administration",
+        "createCompany": "Register your company"
       }
     },
     "account": {
@@ -2079,7 +2107,8 @@
         "university": "You do not represent a university."
       },
       "findClub": "Discover clubs",
-      "more": "See all your memberships"
+      "more": "See all your memberships",
+      "createCompany": "Register a new company"
     },
     "roles": {
       "member": "Member",

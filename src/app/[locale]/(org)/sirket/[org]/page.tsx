@@ -16,7 +16,8 @@ export const generateMetadata = orgTitle('overview');
 
 /**
  * Şirket paneli genel bakış (WEB-013): şirket özeti, kullanılabilir haklar (`listOrgEntitlements.available`; rolü
- * olmayan üyede Go 403 → özet gösterilmez) ve sık işler (bağlantılar kolaylık; yetki Go'da).
+ * olmayan üyede Go 403 → özet gösterilmez) ve sık işler (bağlantılar kolaylık; yetki Go'da). İncelemedeki şirkette
+ * (`pending_review`, WEB-036) neyin onayı beklediği ve bu sürede tamamlanabilecekler yazılır.
  */
 export default async function Page({ params }: OrgRouteParams) {
   const ctx = await openOrgPage(params, 'company');
@@ -34,6 +35,21 @@ export default async function Page({ params }: OrgRouteParams) {
     return (
       <main id="main">
         <h1>{t('title', { name: ctx.org.name })}</h1>
+        {ctx.org.status === 'pending_review' ? (
+          <section aria-labelledby="company-pending-title">
+            <h2 id="company-pending-title">{t('pending.title')}</h2>
+            <p>{t('pending.body')}</p>
+            <p>{t('pending.meanwhile')}</p>
+            <ul>
+              <li>
+                <Link href={ctx.paths.profile}>{t('links.profile')}</Link>
+              </li>
+              <li>
+                <Link href={ctx.paths.legalParties}>{t('pending.legalParties')}</Link>
+              </li>
+            </ul>
+          </section>
+        ) : null}
         <dl>
           <dt>{t('verification')}</dt>
           <dd>{ctx.org.verified ? t('verified') : t('notVerified')}</dd>

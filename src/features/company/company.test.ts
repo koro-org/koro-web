@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { isAnonId } from '@/features/discovery/anon-id';
 import { orgNavItems } from '@/features/org/nav';
 import { textParam } from '@/features/purchases/params';
-import { orgPanelPaths } from '@/lib/routes';
+import { COMPANY_CREATE_PATH, isProtectedPath, orgPanelPaths, safeNextPath } from '@/lib/routes';
 
 import { companyAdminHint } from './roles';
 
@@ -92,5 +92,15 @@ describe('yol ve sorgu parametreleri', () => {
     expect(textParam({ ara: ['a', 'b'] }, 'ara', 100)).toBe('a');
     expect(textParam({ ara: '   ' }, 'ara', 100)).toBeUndefined();
     expect(textParam({ ara: 'x'.repeat(150) }, 'ara', 100)).toHaveLength(100);
+  });
+});
+
+describe('şirket kaydı yolu (WEB-036)', () => {
+  it('oturum ister; yeni şirketin paneli girişten sonra dönüş hedefi olabilir; org kimliğiyle çakışmaz', () => {
+    expect(COMPANY_CREATE_PATH).toBe('/sirket/yeni');
+    expect(isProtectedPath(COMPANY_CREATE_PATH)).toBe(true);
+    const home = orgPanelPaths('company', ORG).home;
+    expect(safeNextPath(home)).toBe(home);
+    expect(home).not.toBe(COMPANY_CREATE_PATH);
   });
 });
