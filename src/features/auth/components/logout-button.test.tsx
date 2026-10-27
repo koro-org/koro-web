@@ -25,6 +25,20 @@ describe('LogoutButton', () => {
     expect(calls).toBe(1);
   });
 
+  it('çıkışta sekme deposundaki şirket sepetleri silinir (WEB-028)', async () => {
+    server.use(getDeleteCurrentSessionMockHandler());
+    window.sessionStorage.setItem('koro.cart.v1.0190a000-0000-7000-8000-00000000c001', '{}');
+    window.sessionStorage.setItem('baska.anahtar', 'kalir');
+    renderWithProviders(<LogoutButton />);
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Çıkış yap' }));
+    await waitFor(() => expect(hardNavigate).toHaveBeenCalled());
+    expect(
+      window.sessionStorage.getItem('koro.cart.v1.0190a000-0000-7000-8000-00000000c001'),
+    ).toBeNull();
+    expect(window.sessionStorage.getItem('baska.anahtar')).toBe('kalir');
+    window.sessionStorage.clear();
+  });
+
   it('oturum zaten kapalıysa (401) sonuç aynı', async () => {
     server.use(
       problem('delete', '/api/v1/auth/sessions/current', { code: 'unauthenticated', status: 401 }),

@@ -80,15 +80,17 @@ describe('AddToCart (istek yok, sepet sekme belleğinde)', () => {
   it('sepet şirkete özgü; bağlantı İngilizce', () => {
     cartStore.put(ORG, { offeringId: id(1), quantity: '1', title: 'Teklif' });
     cartStore.put(ORG, { offeringId: id(2), quantity: '3', title: 'Teklif 2' });
-    renderWithProviders(
-      <>
-        <CartLink orgId={ORG} />
-        <CartLink orgId={id(77)} />
-      </>,
-      { locale: 'en' },
-    );
+    expect(cartStore.read(id(77)).lines).toEqual([]);
+    renderWithProviders(<CartLink orgId={ORG} />, { locale: 'en' });
     expect(screen.getAllByRole('link').map((a) => a.textContent)).toEqual([
       'Go to the cart (2 items)',
     ]);
+  });
+
+  it('başka şirketin paneline geçince önceki şirketin sepeti silinir (WEB-028)', () => {
+    cartStore.put(ORG, { offeringId: id(1), quantity: '1', title: 'Teklif' });
+    renderWithProviders(<CartLink orgId={id(77)} />);
+    expect(screen.queryByRole('link')).toBeNull();
+    expect(cartStore.read(ORG).lines).toEqual([]);
   });
 });

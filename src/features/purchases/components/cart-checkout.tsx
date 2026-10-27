@@ -28,7 +28,7 @@ import {
   toOrderLineInputs,
 } from '../cart/model';
 import { cartQuoteRequest, type QuotedLine, quotedLines, useCartQuote } from '../cart/quote';
-import { useCart } from '../cart/store';
+import { cartStore, useCart } from '../cart/store';
 import { LineAmountItems } from './amounts';
 import { CartQuoteSection } from './cart-quote';
 import { PlacedOrders } from './placed-orders';
@@ -47,7 +47,8 @@ import { PlacedOrders } from './placed-orders';
  *   `createOrder` yanıtının siparişlerinde (`PlacedOrders`). Önizlemenin kalem reddi (`errors[].location`) aynı satırda.
  * - **Tek `Idempotency-Key` sepet başına** (`useIdempotencyKeeper`: anahtar gövdeye bağlı). Sepet ve fatura bilgisi
  *   değişmeden yeniden deneme aynı anahtarı taşır (Go ilk yanıtı yeniden oynatır, çift sipariş olmaz); sepet değişince
- *   yeni anahtar. Başarıda anahtar ve sepet sıfırlanır.
+ *   yeni anahtar. Başarıda anahtar ve sepet sıfırlanır. Anahtar sepetle birlikte sekme deposunda durur
+ *   (`cartStore.idempotency`, WEB-028): sayfa yenilendikten sonra aynı sepetle yeniden deneme de aynı anahtarı taşır.
  * - **Sonucu bilinmeyen deneme:** yanıt alınamazsa (ağ hatası, 5xx) sipariş oluşmuş olabilir; uyarı sepeti
  *   değiştirmeden yeniden denemeyi (aynı anahtar) ya da siparişlere bakmayı söyler.
  * - Gönderim sürerken sepet düzenlenemez (gönderilenle ekrandaki ayrışmasın).
@@ -77,7 +78,7 @@ export function CartCheckout({
 }) {
   const t = useTranslations('purchases.cart');
   const guard = useStepUpGuard();
-  const idempotency = useIdempotencyKeeper();
+  const idempotency = useIdempotencyKeeper(cartStore.idempotency(orgId));
   const { cart, setQuantity, remove, clear } = useCart(orgId);
   const [placed, setPlaced] = useState<OrderDTO[]>();
   const [uncertain, setUncertain] = useState(false);

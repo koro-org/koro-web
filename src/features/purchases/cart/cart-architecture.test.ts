@@ -9,8 +9,8 @@ import { describe, expect, it } from 'vitest';
  * `commerce-architecture.test.ts`'te):
  * - `createOrder` bütün `src/`'te yalnız sepetin sipariş bileşeninden, bir kez, gövdeye bağlı `Idempotency-Key` ile
  *   (tek kalemli ikinci bir satın alma yolu yok).
- * - Sepet durumu (model + bellek deposu) tutar taşımaz ve biçimlemez; tarayıcı deposuna, adrese, yönlendiriciye
- *   yazılmaz (sekme belleği).
+ * - Sepet durumu (model + depo) tutar taşımaz ve biçimlemez; adrese, yönlendiriciye, sekmeler arası kanala yazılmaz.
+ *   Tarayıcı deposu yalnız `store.ts`'te ve yalnız `sessionStorage` (Q-30, WEB-028; kayıt şeması `store.test.ts`).
  * - Sepet bileşenlerinde toplam yok: dizi toplama (`.reduce(`) ve adetle çarpma yok.
  * - Önizleme (WEB-025, BE-136): `quoteOrder` bütün `src/`'te yalnız `cart/quote.ts`'ten, bir kez, ham fonksiyonla
  *   (`NO_STORE` + iptal sinyali; TanStack önbelleği ve `Idempotency-Key` yok), bekleme süresinden sonra; önizleme de
@@ -64,14 +64,19 @@ describe('sepet: para ve durum', () => {
     expect(code).toMatch(/onSuccess=\{\(result\) => \{\s*idempotency\.reset\(\);\s*clear\(\);/);
   });
 
-  it('sepet durumu tutar taşımaz, depoya/adrese yazılmaz', () => {
+  it('sepet durumu tutar taşımaz, adrese yazılmaz; depo yalnız store.ts’te sessionStorage', () => {
     for (const path of STATE) {
       const code = file(path);
       expect(code, path).not.toMatch(/_amount|\bprice\b|formatMoney|@\/lib\/money/);
       expect(code, path).not.toMatch(
-        /localStorage|sessionStorage|indexedDB|document\.cookie|\bhistory\.|\blocation\.|URLSearchParams|\buseRouter\b|\buseSearchParams\b|postMessage|BroadcastChannel/,
+        /localStorage|indexedDB|document\.cookie|\bhistory\.|\blocation\.|URLSearchParams|\buseRouter\b|\buseSearchParams\b|postMessage|BroadcastChannel/,
       );
     }
+    expect(file(STATE[0]!)).not.toMatch(/sessionStorage/);
+    // Depoya tek yazım yeri: şemadan geçen kayıt (`StoredCart`).
+    const store = file(STATE[1]!);
+    expect(store.match(/\.setItem\(/g)).toHaveLength(1);
+    expect(store).toMatch(/const record: StoredCart = \{/);
   });
 
   it('quoteOrder yalnız önizleme kancasından: bir kez, ham, önbelleksiz, iptal edilebilir, gecikmeli', () => {
