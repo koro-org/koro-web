@@ -9,9 +9,9 @@ import { CART_MAX_LINES } from '../cart/model';
 import { useCart } from '../cart/store';
 
 /** Sepet doluysa sepete bağlantı (kalem sayısıyla; WEB-023). Katalog ve teklif sayfasında; boş sepette yok. */
-export function CartLink({ orgId }: { orgId: string }) {
+export function CartLink({ orgId, userId }: { orgId: string; userId: string }) {
   const t = useTranslations('purchases.cart');
-  const { cart } = useCart(orgId);
+  const { cart } = useCart({ orgId, userId });
   if (cart.lines.length === 0) return null;
   return (
     <p>

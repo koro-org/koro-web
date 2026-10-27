@@ -57,7 +57,7 @@ export default async function Page({
       <main id="main">
         <h1>{t('title')}</h1>
         <p>{t('intro')}</p>
-        <CartLink orgId={ctx.orgId} />
+        <CartLink orgId={ctx.orgId} userId={ctx.userId} />
         <QueryForm
           path={path}
           name={SEARCH_PARAM}

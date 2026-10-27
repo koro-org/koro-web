@@ -30,6 +30,8 @@ export type OrgContext = {
   kind: PanelKind;
   org: OrgPublicDTO;
   etag?: string;
+  /** Oturumdaki kullanıcı (`getMe.user_id`; şirket sepetinin sahibi, WEB-030). */
+  userId: string;
   /** Oturumdaki kullanıcının rolü (ipucu); üye değilse yok. */
   role?: string;
   /** Yönetim menüsü gösterilsin mi (ipucu; `showsManagement`). */
@@ -61,6 +63,7 @@ export const loadOrgContext = cache(async (orgId: string, kind: PanelKind): Prom
     kind,
     org: found.data,
     etag: found.etag,
+    userId: me.user_id,
     role,
     management: showsManagement(kind, role),
     mfaEnabled: me.mfa_enabled,

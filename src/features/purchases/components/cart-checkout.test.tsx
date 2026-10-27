@@ -26,6 +26,8 @@ import { CartCheckout } from './cart-checkout';
 vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation-mock')).navigationMock);
 
 const ORG = '0190a000-0000-7000-8000-00000000c001';
+const USER = '0190a000-0000-7000-8000-0000000000a1';
+const OWNER = { orgId: ORG, userId: USER };
 const PARTY = '0190a000-0000-7000-8000-0000000000a1';
 const STAND = '0190a000-0000-7000-8000-0000000000f1';
 const WORKSHOP = '0190a000-0000-7000-8000-0000000000f2';
@@ -223,13 +225,13 @@ const LATER = { timeout: 3000 };
 
 function fillCart(...ids: string[]) {
   for (const id of ids) {
-    cartStore.put(ORG, { offeringId: id, quantity: '1', title: OFFERINGS[id]!.title });
+    cartStore.put(OWNER, { offeringId: id, quantity: '1', title: OFFERINGS[id]!.title });
   }
 }
 
 const line = (title: string) => screen.getByRole('article', { name: title });
 
-afterEach(() => cartStore.clear(ORG));
+afterEach(() => cartStore.clear(OWNER));
 
 describe('CartCheckout (quoteOrder önizlemesi + createOrder, çok kalemli sepet)', () => {
   it('önizleme Go’dan: tek istek, taslak sipariş kartları ve kalem tutarları yanıttan; satır başına getOffering yok', async () => {
@@ -250,7 +252,7 @@ describe('CartCheckout (quoteOrder önizlemesi + createOrder, çok kalemli sepet
       }),
     );
     fillCart(STAND, WORKSHOP);
-    renderWithProviders(<CartCheckout orgId={ORG} parties={PARTIES} />);
+    renderWithProviders(<CartCheckout orgId={ORG} userId={USER} parties={PARTIES} />);
     const user = userEvent.setup();
 
     expect(screen.getByRole('heading', { name: 'Sepette 2 kalem (en çok 20)' })).toBeTruthy();
@@ -322,14 +324,14 @@ describe('CartCheckout (quoteOrder önizlemesi + createOrder, çok kalemli sepet
     expect(within(c).getByRole('link', { name: 'Ödeme talimatını gör' }).getAttribute('href')).toBe(
       `/sirket/${ORG}/siparisler/${ORDER_C.order_id}/odeme`,
     );
-    expect(cartStore.read(ORG).lines).toEqual([]);
+    expect(cartStore.read(OWNER).lines).toEqual([]);
   });
 
   it('önizleme isteği yalnız değişince: aynı sepete dönmek yeniden istemez, hızlı değişiklikler tek istek', async () => {
     const quotes: unknown[] = [];
     server.use(quoteHandler(quotes));
     fillCart(STAND);
-    renderWithProviders(<CartCheckout orgId={ORG} parties={PARTIES} />);
+    renderWithProviders(<CartCheckout orgId={ORG} userId={USER} parties={PARTIES} />);
     const user = userEvent.setup();
     await screen.findByRole('article', { name: 'Taslak sipariş 1' }, LATER);
     expect(quotes).toHaveLength(1);
@@ -359,6 +361,7 @@ describe('CartCheckout (quoteOrder önizlemesi + createOrder, çok kalemli sepet
     renderWithProviders(
       <CartCheckout
         orgId={ORG}
+        userId={USER}
         parties={[...PARTIES, { partyId: '0190a000-0000-7000-8000-0000000000a2', title: 'Şube' }]}
       />,
     );
@@ -402,7 +405,7 @@ describe('CartCheckout (quoteOrder önizlemesi + createOrder, çok kalemli sepet
       }),
     );
     fillCart(STAND, WORKSHOP);
-    renderWithProviders(<CartCheckout orgId={ORG} parties={PARTIES} />);
+    renderWithProviders(<CartCheckout orgId={ORG} userId={USER} parties={PARTIES} />);
     const user = userEvent.setup();
 
     expect(
@@ -445,7 +448,7 @@ describe('CartCheckout (quoteOrder önizlemesi + createOrder, çok kalemli sepet
       }),
     );
     fillCart(STAND);
-    renderWithProviders(<CartCheckout orgId={ORG} parties={PARTIES} />);
+    renderWithProviders(<CartCheckout orgId={ORG} userId={USER} parties={PARTIES} />);
     const user = userEvent.setup();
     expect(await screen.findByText(/Çok fazla deneme yaptınız/, {}, LATER)).toBeTruthy();
     await new Promise((resolve) => setTimeout(resolve, 1200));
@@ -481,7 +484,7 @@ describe('CartCheckout (quoteOrder önizlemesi + createOrder, çok kalemli sepet
       }),
     );
     fillCart(STAND, WORKSHOP);
-    renderWithProviders(<CartCheckout orgId={ORG} parties={PARTIES} />);
+    renderWithProviders(<CartCheckout orgId={ORG} userId={USER} parties={PARTIES} />);
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Sipariş ver' }));
 
@@ -523,13 +526,13 @@ describe('CartCheckout (quoteOrder önizlemesi + createOrder, çok kalemli sepet
       }),
     );
     fillCart(STAND, WORKSHOP);
-    renderWithProviders(<CartCheckout orgId={ORG} parties={PARTIES} />);
+    renderWithProviders(<CartCheckout orgId={ORG} userId={USER} parties={PARTIES} />);
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Sipariş ver' }));
     expect(await screen.findByRole('alert')).toBeTruthy();
     expect(screen.getByText(/sipariş oluşmuş olabilir/)).toBeTruthy();
     // Sepet duruyor (sipariş bilinmiyor).
-    expect(cartStore.read(ORG).lines).toHaveLength(2);
+    expect(cartStore.read(OWNER).lines).toHaveLength(2);
     await user.click(screen.getByRole('button', { name: 'Sipariş ver' }));
     expect(await screen.findByRole('heading', { name: '2 sipariş verildi' })).toBeTruthy();
     expect(keys).toHaveLength(2);
@@ -543,12 +546,12 @@ describe('CartCheckout (quoteOrder önizlemesi + createOrder, çok kalemli sepet
       getCreateOrderMockHandler(() => (sent(), { orders: [] })),
     );
     fillCart(STAND);
-    renderWithProviders(<CartCheckout orgId={ORG} parties={PARTIES} />);
+    renderWithProviders(<CartCheckout orgId={ORG} userId={USER} parties={PARTIES} />);
     const user = userEvent.setup();
     const quantity = within(line('Kariyer günü standı')).getByLabelText('Adet');
     await user.clear(quantity);
     await user.type(quantity, '0');
-    expect(cartStore.read(ORG).lines[0]?.quantity).toBe('0');
+    expect(cartStore.read(OWNER).lines[0]?.quantity).toBe('0');
     await user.click(screen.getByRole('button', { name: 'Sipariş ver' }));
     const summary = await screen.findByRole('alert');
     expect(
@@ -567,7 +570,7 @@ describe('CartCheckout (quoteOrder önizlemesi + createOrder, çok kalemli sepet
       }),
     );
     fillCart(STAND);
-    renderWithProviders(<CartCheckout orgId={ORG} parties={PARTIES} />);
+    renderWithProviders(<CartCheckout orgId={ORG} userId={USER} parties={PARTIES} />);
     await userEvent.setup().click(screen.getByRole('button', { name: 'Sipariş ver' }));
     expect(
       await screen.findByText('Sipariş için şirketin doğrulanmış bir fatura bilgisi gerekir.'),
@@ -578,7 +581,7 @@ describe('CartCheckout (quoteOrder önizlemesi + createOrder, çok kalemli sepet
   it('boş sepet kataloğa, fatura bilgisi yoksa fatura bilgilerine yönlendirir (önizleme yok)', async () => {
     const quotes: unknown[] = [];
     server.use(quoteHandler(quotes));
-    const view = renderWithProviders(<CartCheckout orgId={ORG} parties={PARTIES} />);
+    const view = renderWithProviders(<CartCheckout orgId={ORG} userId={USER} parties={PARTIES} />);
     expect(screen.getByText(/Sepetin boş/)).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Teklif kataloğuna git' }).getAttribute('href')).toBe(
       `/sirket/${ORG}/teklifler`,
@@ -586,7 +589,7 @@ describe('CartCheckout (quoteOrder önizlemesi + createOrder, çok kalemli sepet
     view.unmount();
 
     fillCart(STAND);
-    renderWithProviders(<CartCheckout orgId={ORG} parties={[]} />);
+    renderWithProviders(<CartCheckout orgId={ORG} userId={USER} parties={[]} />);
     expect(screen.getByRole('link', { name: 'Fatura bilgilerine git' }).getAttribute('href')).toBe(
       `/sirket/${ORG}/yasal`,
     );
@@ -621,7 +624,7 @@ describe('CartCheckout (quoteOrder önizlemesi + createOrder, çok kalemli sepet
   const asBuyer = (locale: 'tr' | 'en' = 'tr') =>
     renderWithProviders(
       <ProblemAudienceProvider audience="buyer">
-        <CartCheckout orgId={ORG} parties={PARTIES} />
+        <CartCheckout orgId={ORG} userId={USER} parties={PARTIES} />
       </ProblemAudienceProvider>,
       { locale },
     );
@@ -705,7 +708,9 @@ describe('CartCheckout (quoteOrder önizlemesi + createOrder, çok kalemli sepet
   it('İngilizce', async () => {
     server.use(quoteHandler());
     fillCart(STAND);
-    renderWithProviders(<CartCheckout orgId={ORG} parties={PARTIES} />, { locale: 'en' });
+    renderWithProviders(<CartCheckout orgId={ORG} userId={USER} parties={PARTIES} />, {
+      locale: 'en',
+    });
     expect(screen.getByRole('heading', { name: '1 item in the cart (at most 20)' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Place order' })).toBeTruthy();
     expect(screen.getByText(/kept in this tab only/)).toBeTruthy();

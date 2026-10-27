@@ -24,17 +24,20 @@ type Notice = 'added' | 'updated' | 'removed';
 
 export function AddToCart({
   orgId,
+  userId,
   offeringId,
   title,
   perBuyerLimit,
 }: {
   orgId: string;
+  /** Oturumdaki kullanıcı (sepetin sahibi; `OrgContext.userId`). */
+  userId: string;
   offeringId: string;
   title: string;
   perBuyerLimit?: number;
 }) {
   const t = useTranslations('purchases.cart');
-  const { cart, put, remove } = useCart(orgId);
+  const { cart, put, remove } = useCart({ orgId, userId });
   const [notice, setNotice] = useState<Notice>();
   const line = findLine(cart, offeringId);
   return (
@@ -67,7 +70,7 @@ export function AddToCart({
         </button>
       ) : null}
       <p role="status">{notice ? t(`notices.${notice}`) : null}</p>
-      <CartLink orgId={orgId} />
+      <CartLink orgId={orgId} userId={userId} />
     </section>
   );
 }

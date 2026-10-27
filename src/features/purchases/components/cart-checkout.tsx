@@ -70,16 +70,19 @@ function outcomeUnknown(error: unknown): boolean {
 
 export function CartCheckout({
   orgId,
+  userId,
   parties,
 }: {
   orgId: string;
+  /** Oturumdaki kullanıcı (sepetin sahibi; `OrgContext.userId`). */
+  userId: string;
   /** Şirketin doğrulanmış alıcı fatura bilgileri (ipucu; Go `orders.buyer_party_required` ile yine denetler). */
   parties: readonly BuyerPartyOption[];
 }) {
   const t = useTranslations('purchases.cart');
   const guard = useStepUpGuard();
-  const idempotency = useIdempotencyKeeper(cartStore.idempotency(orgId));
-  const { cart, setQuantity, remove, clear } = useCart(orgId);
+  const idempotency = useIdempotencyKeeper(cartStore.idempotency({ orgId, userId }));
+  const { cart, setQuantity, remove, clear } = useCart({ orgId, userId });
   const [placed, setPlaced] = useState<OrderDTO[]>();
   const [uncertain, setUncertain] = useState(false);
   const paths = orgPanelPaths('company', orgId);
