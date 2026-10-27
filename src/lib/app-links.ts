@@ -1,3 +1,5 @@
+import { type AdminAction, canHint } from '@/features/admin/roles';
+import { STATUS_PARAM } from '@/features/org/list';
 import { clubPath } from '@/features/public/paths';
 import {
   type LinkAudience,
@@ -7,6 +9,7 @@ import {
 
 import {
   ACCESS_GRANTS_PATH,
+  ADMIN_PATHS,
   CLUB_CLAIMS_PATH,
   contactRequestPath,
   EDU_VERIFICATION_PATH,
@@ -25,7 +28,7 @@ import {
  * rotaları. Katalog sözleşmeden üretilir (`x-koro-link-paths` → `linkPathCatalog`, `scripts/gen-contract.mjs`);
  * **eşleme tek tablo** (`WEB_ROUTES`): kataloğa yeni biçim gelince tip denetimi burada karar ister.
  *
- * - Hedef `null`: web'de o ekran yok (org/yönetim panelleri, sipariş, fatura): bildirim bağlantısız gösterilir,
+ * - Hedef `null`: web'de o ekran yok (sipariş, fatura, eski biçimler): bildirim bağlantısız gösterilir,
  *   e-posta yolu yönlendirilmez (404).
  * - Parametreler Go'nun kuralıyla doğrulanır (`{<ad>_id}` UUID, `{club_slug}` org slug'ı, `{order_no}` sipariş no);
  *   başka hiçbir şey eşleşmez (açık yönlendirme yok, yol çıkışı yok).
@@ -35,11 +38,24 @@ import {
  *   okurun üyeliklerinden gelir (`getMe.memberships[].org_kind`; `RouteContext.orgKind`); türü bilinmeyen org ya da
  *   o türün panelinde karşılığı olmayan sayfa bağlantı olmaz. Proxy'nin eşzamanlı yönlendirmesinde tür yoktur:
  *   org yolları orada yönlenmez (404).
+ * - Yönetim biçimleri `/admin/…` (WEB-032) yönetim paneline gider; bağlantı yalnız o ekranın gezinme rolü olan okurda
+ *   (`RouteContext.platformRoles` ← `getMe.platform_roles`, gezinme tablosuyla aynı `canHint` ipucu). Rolsüz okurda
+ *   bağlantı yok. Proxy rolü bilmez (`ROLES_UNKNOWN`): e-posta yolu yönetim ekranına yönlenir, yetkiyi Go denetler
+ *   (rolsüz kişi yönetim sayfasında Go'nun 403'ünü görür; yol adları gizli değildir).
  */
 type Params = Readonly<Record<string, string>>;
 
-/** Eşlemenin istek bağlamı: org türü (okurun üyeliklerinden; yoksa `undefined`). */
-export type RouteContext = { orgKind?: (orgId: string) => PanelKind | undefined };
+/** Rolü bilinmeyen bağlam (yalnız proxy): yönetim yolları yönlenir, yetki Go'da. */
+export const ROLES_UNKNOWN = 'unknown';
+
+/**
+ * Eşlemenin istek bağlamı: org türü (okurun üyeliklerinden) ve platform rolleri (`getMe.platform_roles` ipucu).
+ * Rol verilmezse yönetim bağlantısı yok (güvenli varsayılan); `ROLES_UNKNOWN` yalnız proxy içindir.
+ */
+export type RouteContext = {
+  orgKind?: (orgId: string) => PanelKind | undefined;
+  platformRoles?: readonly string[] | typeof ROLES_UNKNOWN;
+};
 type WebRoute = ((p: Params, ctx: RouteContext) => string | undefined) | null;
 
 type OrgPage = (paths: OrgPanelPaths, p: Params) => string;
@@ -53,6 +69,16 @@ function orgRoute(pages: Partial<Record<PanelKind, OrgPage>>): WebRoute {
     return kind && page ? page(orgPanelPaths(kind, orgId), p) : undefined;
   };
 }
+
+/** Yönetim yolu: ekranın gezinme rolü (`canHint`) olan okurda ya da rolün bilinmediği proxy'de. */
+function adminRoute(action: AdminAction, page: (p: Params) => string): WebRoute {
+  return (p, { platformRoles }) =>
+    platformRoles === ROLES_UNKNOWN || (platformRoles && canHint(platformRoles, action))
+      ? page(p)
+      : undefined;
+}
+
+const FINANCE = ADMIN_PATHS.finance;
 
 export const LEGACY_CLUB_PATTERN = '/clubs/{club_org_id}' satisfies LinkPathPattern;
 
@@ -96,24 +122,32 @@ const WEB_ROUTES = {
   }),
   // Eski kayıt biçimi (BE-127 öncesi): org kimliği yok, panel bulunamaz.
   '/events/{event_id}/registrations/{registration_id}': null,
-  // Platform yönetimi: bildirim bağlantıları henüz web'in yönetim sayfalarına eşlenmedi (bağlamsız proxy
-  // yönlendirmesi yalnız kişinin kendi ekranları içindir; yönetim eşlemesi ayrı iş).
-  '/admin/audit-events': null,
-  '/admin/bank-accounts': null,
-  '/admin/breaches': null,
-  '/admin/clubs/{club_org_id}': null,
-  '/admin/club-claims/{claim_id}': null,
-  '/admin/collection-accounts': null,
-  '/admin/commerce-policies': null,
-  '/admin/offerings': null,
-  '/admin/orders?order_no={order_no}': null,
-  '/admin/platform-roles': null,
-  '/admin/payouts/{payout_id}': null,
-  '/admin/refunds/{refund_id}': null,
-  '/admin/refund-requests/{refund_request_id}': null,
-  '/admin/reports/{report_id}': null,
-  '/admin/review-queue': null,
-  '/admin/incoming-transfers?status=unmatched': null,
+  // Platform yönetimi (WEB-032): ekranın gezinme rolüyle (`ADMIN_NAV` ile aynı eylem). Ayrıntı sayfası olmayan
+  // kayıt (sahiplik talebi, iade) listesine gider; sipariş numarası sorguya girmez (`ADMIN_PATHS` kuralı) → liste.
+  '/admin/audit-events': adminRoute('auditList', () => ADMIN_PATHS.audit),
+  '/admin/bank-accounts': adminRoute('bankAccountList', () => FINANCE.bankAccounts),
+  '/admin/breaches': adminRoute('breachManage', () => ADMIN_PATHS.breaches),
+  '/admin/clubs/{club_org_id}': adminRoute('orgList', (p) => ADMIN_PATHS.org(p.club_org_id!)),
+  '/admin/club-claims/{claim_id}': adminRoute('claimList', () => ADMIN_PATHS.clubClaims),
+  '/admin/collection-accounts': adminRoute(
+    'collectionAccountList',
+    () => FINANCE.collectionAccounts,
+  ),
+  '/admin/commerce-policies': adminRoute('policyManage', () => ADMIN_PATHS.commercePolicies),
+  '/admin/offerings': adminRoute('offeringDecide', () => ADMIN_PATHS.offerings),
+  '/admin/orders?order_no={order_no}': adminRoute('orderList', () => FINANCE.orders),
+  '/admin/platform-roles': adminRoute('roleList', () => ADMIN_PATHS.platformRoles),
+  '/admin/payouts/{payout_id}': adminRoute('payoutList', (p) => FINANCE.payout(p.payout_id!)),
+  '/admin/refunds/{refund_id}': adminRoute('refundList', () => FINANCE.refunds),
+  '/admin/refund-requests/{refund_request_id}': adminRoute('refundRequestList', (p) =>
+    FINANCE.refundRequest(p.refund_request_id!),
+  ),
+  '/admin/reports/{report_id}': adminRoute('moderation', (p) => ADMIN_PATHS.report(p.report_id!)),
+  '/admin/review-queue': adminRoute('moderation', () => ADMIN_PATHS.reviewQueue),
+  '/admin/incoming-transfers?status=unmatched': adminRoute(
+    'transferList',
+    () => `${FINANCE.transfers}?${STATUS_PARAM}=unmatched`,
+  ),
 } as const satisfies Record<LinkPathPattern, WebRoute>;
 
 /** Go `internal/notify/links.go` parametre ifadeleri (sütun CHECK'leri). */
@@ -181,8 +215,12 @@ export function appLinkHref(path: string | undefined, ctx: RouteContext = {}): s
 
 /**
  * Proxy yönlendirmesi (T-377): Go'nun e-postada web origin'ine eklediği uygulama yolu (`/me/registrations/<id>` …)
- * → Türkçe rota. Yalnız dil öneksiz, sorgusuz yol; bilinmeyen yol `undefined` (Next 404 verir).
+ * → Türkçe rota (sorgu içerebilir: `?durum=unmatched`). Dil öneksiz yol; önce sorgusuz yol (gelen sorgu atılır),
+ * eşleşmezse yol + sorgu (katalogdaki sorgulu yönetim biçimleri, birebir). Rol bilinmez (`ROLES_UNKNOWN`): yönetim
+ * yolları yönetim ekranına gider, yetki Go'da. Org türü bilinmez: org yolları yönlenmez. Bilinmeyen yol `undefined`
+ * (Next 404 verir).
  */
-export function appLinkRedirect(pathname: string): string | undefined {
-  return appLinkHref(pathname);
+export function appLinkRedirect(pathname: string, search = ''): string | undefined {
+  const ctx: RouteContext = { platformRoles: ROLES_UNKNOWN };
+  return appLinkHref(pathname, ctx) ?? (search ? appLinkHref(pathname + search, ctx) : undefined);
 }

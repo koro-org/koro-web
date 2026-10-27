@@ -53,6 +53,20 @@ describe('proxy', () => {
     expect(loc.search).toBe('');
   });
 
+  it('yönetim yolu: rol bilinmeden yönetim ekranına 307, sorgulu biçim hedef sorgusuyla (WEB-032)', () => {
+    const id = '0192f0a4-7b1c-7d2e-8f3a-123456789abc';
+    const detail = new URL(proxy(get(`/admin/refund-requests/${id}`)).headers.get('location')!);
+    expect(detail.pathname).toBe(`/admin/finans/iade-talepleri/${id}`);
+    const res = proxy(get('/admin/incoming-transfers?status=unmatched'));
+    expect(res.status).toBe(307);
+    const loc = new URL(res.headers.get('location')!);
+    expect(loc.pathname).toBe('/admin/finans/gelen-havaleler');
+    expect(loc.search).toBe('?durum=unmatched');
+    const order = new URL(proxy(get('/admin/orders?order_no=KR0123ABCD')).headers.get('location')!);
+    expect(order.pathname).toBe('/admin/finans/siparisler');
+    expect(order.search).toBe('');
+  });
+
   it('dil önekli ya da web karşılığı olmayan uygulama yolu yönlendirilmez', () => {
     const id = '0192f0a4-7b1c-7d2e-8f3a-123456789abc';
     expect(proxy(get(`/en/me/registrations/${id}`)).headers.get('location')).toBeNull();

@@ -1,4 +1,9 @@
+import { existsSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
+
+import { PLATFORM_ROLES } from '@/features/admin/roles';
 
 import { linkPathCatalog } from '@/lib/api/generated/link-paths';
 
@@ -8,6 +13,7 @@ import {
   compilePattern,
   LEGACY_CLUB_PATTERN,
   matchAppLink,
+  ROLES_UNKNOWN,
   webRouteOf,
 } from './app-links';
 import { isProtectedPath, ORG_PANEL_PATHS, type PanelKind } from './routes';
@@ -86,7 +92,7 @@ describe('bildirim bağlantı kataloğu (x-koro-link-paths)', () => {
     expect(
       appLinkHref(`/orgs/${ID}/sales/refund-requests/${ID2}`, { orgKind: () => 'university' }),
     ).toBeUndefined();
-    // Yönetim bağlantıları henüz eşlenmez (bağlamsız proxy yönlendirmesi yalnız kişinin kendi ekranları için).
+    // Rol bağlamı yoksa yönetim bağlantısı yok (güvenli varsayılan; WEB-032).
     expect(appLinkHref(`/admin/refund-requests/${ID}`)).toBeUndefined();
   });
 
@@ -141,9 +147,29 @@ describe('e-posta uygulama yolu yönlendirmesi (T-377)', () => {
   ])('%s → %s', (path, href) => expect(appLinkRedirect(path)).toBe(href));
 
   it.each([
+    [`/admin/refund-requests/${ID}`, '', `/admin/finans/iade-talepleri/${ID}`],
+    ['/admin/platform-roles', '', '/admin/platform-rolleri'],
+    ['/admin/review-queue', '?utm=x', '/admin/moderasyon/inceleme'],
+    [
+      '/admin/incoming-transfers',
+      '?status=unmatched',
+      '/admin/finans/gelen-havaleler?durum=unmatched',
+    ],
+    ['/admin/orders', '?order_no=KR0123ABCD', '/admin/finans/siparisler'],
+  ])('yönetim yolu rol bilinmeden yönetim ekranına (yetki Go’da): %s%s', (path, search, href) =>
+    expect(appLinkRedirect(path, search)).toBe(href),
+  );
+
+  it.each([
+    ['/admin/incoming-transfers', ''],
+    ['/admin/incoming-transfers', '?status=matched'],
+    ['/admin/orders', '?order_no=x'],
+  ])('sorgulu yönetim biçimi yalnız birebir sorguyla: %s%s', (path, search) =>
+    expect(appLinkRedirect(path, search)).toBeUndefined(),
+  );
+
+  it.each([
     `/orgs/${ID}/contact-requests/${ID2}`,
-    '/admin/platform-roles',
-    '/admin/review-queue',
     `/clubs/${ID}`,
     '/kulupler/odtu-robotik',
     '/panel',
@@ -153,11 +179,83 @@ describe('e-posta uygulama yolu yönlendirmesi (T-377)', () => {
 
   it('hiçbir katalog kaynağı web rotası değildir (döngü yok); hedefler Türkçe rotalar', () => {
     for (const { pattern } of linkPathCatalog) {
-      const href = appLinkHref(sample(pattern));
+      const href = appLinkHref(sample(pattern), { platformRoles: ROLES_UNKNOWN });
       if (!href) continue;
-      expect(appLinkRedirect(href)).toBeUndefined();
+      const [path, search] = href.split('?');
+      expect(appLinkRedirect(path!, search ? `?${search}` : '')).toBeUndefined();
       expect(href.startsWith('/') && !href.startsWith('//')).toBe(true);
     }
     expect(isProtectedPath('/me/registrations')).toBe(false);
   });
+});
+
+/** Web rotasının sayfa dosyası var mı (`src/app/[locale]/(grup)/…/page.tsx`; dinamik bölüm `[ad]`). */
+function hasPage(href: string): boolean {
+  const app = join(__dirname, '..', 'app', '[locale]');
+  const roots = readdirSync(app).filter((d) => d.startsWith('('));
+  const segments = href.split('?')[0]!.split('/').filter(Boolean);
+  return roots.some((root) => {
+    let dir = join(app, root);
+    for (const seg of segments) {
+      const next = existsSync(join(dir, seg))
+        ? seg
+        : readdirSync(dir).find((d) => d.startsWith('[') && !d.startsWith('[...'));
+      if (!next) return false;
+      dir = join(dir, next);
+    }
+    return existsSync(join(dir, 'page.tsx'));
+  });
+}
+
+describe('yönetim bildirim bağlantıları (WEB-032)', () => {
+  const adminPatterns = linkPathCatalog.filter(({ pattern }) => pattern.startsWith('/admin/'));
+  const all = { platformRoles: PLATFORM_ROLES };
+
+  it('katalogdaki her /admin biçimi bir rolde var olan yönetim sayfasına gider', () => {
+    expect(adminPatterns.length).toBeGreaterThan(0);
+    for (const { pattern } of adminPatterns) {
+      const href = appLinkHref(sample(pattern), all);
+      expect(href, pattern).toMatch(/^\/admin\//);
+      expect(hasPage(href!), `${pattern} → ${href}`).toBe(true);
+    }
+  });
+
+  it('rolsüz okurda (ya da rol bağlamı yokken) hiçbir yönetim bağlantısı yok', () => {
+    for (const { pattern } of adminPatterns) {
+      expect(appLinkHref(sample(pattern), { platformRoles: [] }), pattern).toBeUndefined();
+      expect(appLinkHref(sample(pattern)), pattern).toBeUndefined();
+    }
+  });
+
+  it('bağlantı gezinme tablosundaki rolle (canHint): ekranı göremeyen rolde yok', () => {
+    const fin = { platformRoles: ['finance_admin'] };
+    const mod = { platformRoles: ['moderator'] };
+    expect(appLinkHref(`/admin/refund-requests/${ID}`, fin)).toBe(
+      `/admin/finans/iade-talepleri/${ID}`,
+    );
+    expect(appLinkHref(`/admin/refund-requests/${ID}`, mod)).toBeUndefined();
+    expect(appLinkHref(`/admin/reports/${ID}`, mod)).toBe(`/admin/moderasyon/sikayetler/${ID}`);
+    expect(appLinkHref(`/admin/reports/${ID}`, fin)).toBeUndefined();
+    expect(appLinkHref('/admin/platform-roles', { platformRoles: ['dpo'] })).toBe(
+      '/admin/platform-rolleri',
+    );
+    expect(appLinkHref('/admin/platform-roles', mod)).toBeUndefined();
+    expect(appLinkHref(`/admin/clubs/${ID}`, { platformRoles: ['support'] })).toBe(
+      `/admin/kuruluslar/${ID}`,
+    );
+  });
+
+  it.each([
+    [`/admin/payouts/${ID}`, `/admin/finans/hakedisler/${ID}`],
+    [`/admin/refunds/${ID}`, '/admin/finans/iadeler'],
+    [`/admin/club-claims/${ID}`, '/admin/sahiplik-talepleri'],
+    ['/admin/orders?order_no=KR0123ABCD', '/admin/finans/siparisler'],
+    ['/admin/incoming-transfers?status=unmatched', '/admin/finans/gelen-havaleler?durum=unmatched'],
+    ['/admin/bank-accounts', '/admin/finans/banka-hesaplari'],
+    ['/admin/collection-accounts', '/admin/finans/tahsilat-hesaplari'],
+    ['/admin/audit-events', '/admin/denetim'],
+    ['/admin/breaches', '/admin/kvkk/ihlaller'],
+    ['/admin/commerce-policies', '/admin/katalog/ticaret-politikalari'],
+    ['/admin/offerings', '/admin/katalog/teklifler'],
+  ])('%s → %s', (path, href) => expect(appLinkHref(path, all)).toBe(href));
 });
