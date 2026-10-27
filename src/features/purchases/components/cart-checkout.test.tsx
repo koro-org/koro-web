@@ -1,12 +1,21 @@
 // @vitest-environment jsdom
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { getGetOfferingMockHandler } from '@/lib/api/generated/endpoints/catalog/catalog.msw';
-import { getCreateOrderMockHandler } from '@/lib/api/generated/endpoints/orders/orders.msw';
-import type { OfferingDTO, OrderDTO, OrderLineDTO } from '@/lib/api/generated/model';
+import {
+  getCreateOrderMockHandler,
+  getQuoteOrderMockHandler,
+} from '@/lib/api/generated/endpoints/orders/orders.msw';
+import type {
+  CreateOrderInputBody,
+  OfferingDTO,
+  OrderDTO,
+  OrderLineDTO,
+  OrderQuoteDTO,
+  OrderQuoteLineDTO,
+} from '@/lib/api/generated/model';
 import { problem, server } from '@/test/msw';
 import { renderWithProviders } from '@/test/render';
 
@@ -107,9 +116,109 @@ const ORDER_C = order({
 
 const plain = (s: string | null | undefined) => (s ?? '').replace(/\s/g, ' ');
 
-function offeringsHandler() {
-  return getGetOfferingMockHandler(({ params }) => OFFERINGS[params.offeringId as string]!);
+/**
+ * Go'nun önizlemesi (BE-136) yerine sabit tablo: kalem ve sipariş tutarları testte yazılıdır (tarayıcı hesaplamaz;
+ * ekrandaki her tutar bu yanıttan gelmeli). STAND Model A, WORKSHOP Model C (alıcı ücretli).
+ */
+const QUOTE_LINES: Record<string, Record<number, Omit<OrderQuoteLineDTO, 'quantity'>>> = {
+  [STAND]: {
+    1: quoteLine(STAND, { unit: 100000, net: 100000, vat: 20000, rate: 2000, fee: 0, pay: 120000 }),
+    2: quoteLine(STAND, { unit: 100000, net: 200000, vat: 40000, rate: 2000, fee: 0, pay: 240000 }),
+  },
+  [WORKSHOP]: {
+    1: quoteLine(WORKSHOP, {
+      unit: 250000,
+      net: 250000,
+      vat: 25000,
+      rate: 1000,
+      fee: 6000,
+      pay: 281000,
+    }),
+    3: quoteLine(WORKSHOP, {
+      unit: 250000,
+      net: 750000,
+      vat: 75000,
+      rate: 1000,
+      fee: 18000,
+      pay: 843000,
+    }),
+  },
+};
+
+function quoteLine(
+  offeringId: string,
+  a: { unit: number; net: number; vat: number; rate: number; fee: number; pay: number },
+): Omit<OrderQuoteLineDTO, 'quantity'> {
+  const o = OFFERINGS[offeringId]!;
+  return {
+    offering_id: offeringId,
+    title_snapshot: o.title,
+    deliverables: [],
+    seller: { org_id: ORG, name: o.seller.name },
+    unit_price_amount: a.unit,
+    net_amount: a.net,
+    vat_rate_bp: a.rate,
+    vat_amount: a.vat,
+    vat_withheld_amount: 0,
+    gross_amount: a.net + a.vat,
+    buyer_fee_amount: a.fee,
+    payable_amount: a.pay,
+  };
 }
+
+/** Sepetin önizleme yanıtı: kalemler modele göre (STAND → A, WORKSHOP → C), toplamlar tabloda. */
+function quoteOf(body: CreateOrderInputBody): OrderQuoteDTO[] {
+  const lines = body.lines.map((l) => ({
+    ...QUOTE_LINES[l.offering_id]![l.quantity]!,
+    quantity: l.quantity,
+  }));
+  const a = lines.filter((l) => l.offering_id === STAND);
+  const c = lines.filter((l) => l.offering_id === WORKSHOP);
+  const orders: OrderQuoteDTO[] = [];
+  for (const line of a) {
+    orders.push({
+      model_code: 'A',
+      currency: 'TRY',
+      subtotal_amount: line.net_amount,
+      vat_amount: line.vat_amount,
+      vat_withheld_amount: 0,
+      buyer_fee_amount: 0,
+      total_amount: line.payable_amount,
+      payable_amount: line.payable_amount,
+      koro_collect_amount: line.payable_amount,
+      direct_to_payee_amount: 0,
+      lines: [line],
+    });
+  }
+  for (const line of c) {
+    orders.push({
+      model_code: 'C',
+      currency: 'TRY',
+      subtotal_amount: line.net_amount,
+      vat_amount: line.vat_amount,
+      vat_withheld_amount: 0,
+      buyer_fee_amount: line.buyer_fee_amount,
+      total_amount: line.payable_amount,
+      payable_amount: line.payable_amount,
+      koro_collect_amount: line.buyer_fee_amount,
+      direct_to_payee_amount: line.net_amount + line.vat_amount,
+      lines: [line],
+    });
+  }
+  return orders;
+}
+
+/** Önizleme ucu; gövdeleri `bodies`'e yazar. */
+function quoteHandler(bodies: unknown[] = []) {
+  return getQuoteOrderMockHandler(async ({ request }) => {
+    const body = (await request.clone().json()) as CreateOrderInputBody;
+    bodies.push(body);
+    return { orders: quoteOf(body) };
+  });
+}
+
+/** Önizleme gecikmesi (800 ms) + istek: varsayılan 1 sn bekleme yetmez. */
+const LATER = { timeout: 3000 };
 
 function fillCart(...ids: string[]) {
   for (const id of ids) {
@@ -121,12 +230,18 @@ const line = (title: string) => screen.getByRole('article', { name: title });
 
 afterEach(() => cartStore.clear(ORG));
 
-describe('CartCheckout (createOrder, çok kalemli sepet)', () => {
-  it('bütün satırlar tek istekle; satırda yalnız Go’nun birim fiyatı, toplam yok; tutarlar yanıttan', async () => {
+describe('CartCheckout (quoteOrder önizlemesi + createOrder, çok kalemli sepet)', () => {
+  it('önizleme Go’dan: tek istek, taslak sipariş kartları ve kalem tutarları yanıttan; satır başına getOffering yok', async () => {
+    const quotes: unknown[] = [];
+    const offeringReads = vi.fn();
     const bodies: unknown[] = [];
     const keys: (string | null)[] = [];
     server.use(
-      offeringsHandler(),
+      quoteHandler(quotes),
+      http.get('*/api/v1/offerings/:offeringId', () => {
+        offeringReads();
+        return HttpResponse.json({});
+      }),
       getCreateOrderMockHandler(async ({ request }) => {
         bodies.push(await request.clone().json());
         keys.push(request.headers.get('idempotency-key'));
@@ -138,63 +253,213 @@ describe('CartCheckout (createOrder, çok kalemli sepet)', () => {
     const user = userEvent.setup();
 
     expect(screen.getByRole('heading', { name: 'Sepette 2 kalem (en çok 20)' })).toBeTruthy();
-    expect(
-      await within(line('Kariyer günü standı')).findByText(/Birim fiyat ₺1\.000,00 \+ KDV/),
-    ).toBeTruthy();
-    expect(await within(line('Atölye paketi')).findByText(/₺60,00/)).toBeTruthy();
-    expect(within(line('Kariyer günü standı')).getByText('5 adet kaldı')).toBeTruthy();
-    expect(
-      within(line('Kariyer günü standı')).getByText('Şirket başına en çok 2 adet.'),
-    ).toBeTruthy();
-    // Ekrandaki tutarlar yalnız Go'nun birim fiyatları ve birim başına ücret tahmini: satır tutarı ya da toplam yok.
-    expect(plain(document.body.textContent).match(/₺[\d.,]+/g)).toEqual([
-      '₺1.000,00',
-      '₺2.500,00',
-      '₺60,00',
-    ]);
-
-    const quantity = within(line('Atölye paketi')).getByLabelText('Adet');
-    await user.clear(quantity);
-    await user.type(quantity, '3');
-    await user.click(screen.getByRole('button', { name: 'Sipariş ver' }));
-
-    expect(await screen.findByRole('heading', { name: '2 sipariş verildi' })).toBeTruthy();
-    expect(bodies).toEqual([
+    expect(screen.getByText(/stok ve fiyat sipariş anında kesinleşir/)).toBeTruthy();
+    expect(screen.getByText('Tutarlar hesaplanıyor…')).toBeTruthy();
+    const draftA = await screen.findByRole('article', { name: 'Taslak sipariş 1' }, LATER);
+    expect(quotes).toEqual([
       {
         buyer_party_id: PARTY,
         lines: [
           { offering_id: STAND, quantity: 1 },
-          { offering_id: WORKSHOP, quantity: 3 },
+          { offering_id: WORKSHOP, quantity: 1 },
         ],
       },
     ]);
+    expect(offeringReads).not.toHaveBeenCalled();
+    expect(plain(draftA.textContent)).toContain('Ödenecek₺1.200,00');
+    expect(plain(draftA.textContent)).toContain('Koro hesabına₺1.200,00');
+    expect(within(draftA).getByText(/Tek havale/)).toBeTruthy();
+    expect(within(draftA).getByText('Kariyer günü standı: 1 adet')).toBeTruthy();
+    const draftC = screen.getByRole('article', { name: 'Taslak sipariş 2' });
+    expect(plain(draftC.textContent)).toContain('Platform ücreti₺60,00');
+    expect(plain(draftC.textContent)).toContain('Ödenecek₺2.810,00');
+    expect(plain(draftC.textContent)).toContain('Koro hesabına₺60,00');
+    expect(plain(draftC.textContent)).toContain('Satıcıya doğrudan₺2.750,00');
+    expect(screen.getByText(/2 ayrı sipariş oluşacak/)).toBeTruthy();
+    const stand = line('Kariyer günü standı');
+    expect(within(stand).getByText('Satıcı: Bilgisayar Kulübü')).toBeTruthy();
+    expect(plain(stand.textContent)).toContain('KDV₺200,00 (%20)');
+    expect(plain(stand.textContent)).toContain('Ödenecek₺1.200,00');
+    expect(plain(line('Atölye paketi').textContent)).toContain('Platform ücreti₺60,00');
+
+    // Adet değişince eski tutarlar kalkar; yazma bitince tek yeni önizleme (ara değer '' istek göndermez).
+    const quantity = within(line('Atölye paketi')).getByLabelText('Adet');
+    await user.clear(quantity);
+    await user.type(quantity, '3');
+    expect(screen.queryByRole('article', { name: 'Taslak sipariş 1' })).toBeNull();
+    expect(plain(line('Atölye paketi').textContent)).not.toContain('Ödenecek');
+    // Teklif özeti (satıcı, birim fiyat) son önizlemeden satırda kalır.
+    expect(within(line('Atölye paketi')).getByText(/Birim fiyat ₺2\.500,00 \+ KDV/)).toBeTruthy();
+    await waitFor(
+      () => expect(plain(line('Atölye paketi').textContent)).toContain('Ödenecek₺8.430,00'),
+      LATER,
+    );
+    expect(quotes).toHaveLength(2);
+    expect(quotes[1]).toEqual({
+      buyer_party_id: PARTY,
+      lines: [
+        { offering_id: STAND, quantity: 1 },
+        { offering_id: WORKSHOP, quantity: 3 },
+      ],
+    });
+    expect(plain(screen.getByRole('article', { name: 'Taslak sipariş 2' }).textContent)).toContain(
+      'Satıcıya doğrudan₺8.250,00',
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Sipariş ver' }));
+    expect(await screen.findByRole('heading', { name: '2 sipariş verildi' })).toBeTruthy();
+    expect(bodies).toEqual([quotes[1]]);
     expect(keys[0]).toMatch(/^[A-Za-z0-9_-]{8,}$/);
+    // Önizleme gövdesi Idempotency-Key taşımaz; sipariş sonrası yeni önizleme yok.
+    expect(quotes).toHaveLength(2);
 
     const a = screen.getByRole('article', { name: 'Sipariş KR-2026-000201' });
     expect(plain(a.textContent)).toContain('Ödenecek₺1.200,00');
-    expect(plain(a.textContent)).toContain('Koro hesabına₺1.200,00');
     expect(plain(a.textContent)).not.toContain('Satıcıya doğrudan');
-    expect(within(a).getByText(/Tek havale/)).toBeTruthy();
-    expect(within(a).getByText('Kariyer günü standı: 1 adet')).toBeTruthy();
     const c = screen.getByRole('article', { name: 'Sipariş KR-2026-000202' });
-    expect(plain(c.textContent)).toContain('Ödenecek₺8.310,00');
-    expect(plain(c.textContent)).toContain('Koro hesabına₺810,00');
     expect(plain(c.textContent)).toContain('Satıcıya doğrudan₺7.500,00');
-    expect(within(c).getByText(/Satıcılara doğrudan havale/)).toBeTruthy();
     expect(within(c).getByRole('link', { name: 'Ödeme talimatını gör' }).getAttribute('href')).toBe(
       `/sirket/${ORG}/siparisler/${ORDER_C.order_id}/odeme`,
     );
-    expect(screen.getByText(/ayrı siparişler oluştu/)).toBeTruthy();
-    // Verilen sepet boşalır.
     expect(cartStore.read(ORG).lines).toEqual([]);
   });
 
-  it('reddedilen kalem satırında gösterilir; kalem çıkarılınca yeni anahtarla kalanlar gider', async () => {
+  it('önizleme isteği yalnız değişince: aynı sepete dönmek yeniden istemez, hızlı değişiklikler tek istek', async () => {
+    const quotes: unknown[] = [];
+    server.use(quoteHandler(quotes));
+    fillCart(STAND);
+    renderWithProviders(<CartCheckout orgId={ORG} parties={PARTIES} />);
+    const user = userEvent.setup();
+    await screen.findByRole('article', { name: 'Taslak sipariş 1' }, LATER);
+    expect(quotes).toHaveLength(1);
+    const quantity = within(line('Kariyer günü standı')).getByLabelText('Adet');
+    // 1 → 2 → 1, bekleme süresi dolmadan: istek yok (son gövde zaten yanıtlandı).
+    await user.clear(quantity);
+    await user.type(quantity, '2');
+    await user.clear(quantity);
+    await user.type(quantity, '1');
+    expect(await screen.findByRole('article', { name: 'Taslak sipariş 1' })).toBeTruthy();
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    expect(quotes).toHaveLength(1);
+    // 1 → 2: tek yeni istek.
+    await user.clear(quantity);
+    await user.type(quantity, '2');
+    await waitFor(
+      () => expect(plain(line('Kariyer günü standı').textContent)).toContain('Ödenecek₺2.400,00'),
+      LATER,
+    );
+    expect(quotes).toHaveLength(2);
+  });
+
+  it('fatura bilgisi seçilmeden ya da adet geçersizken önizleme istenmez', async () => {
+    const quotes: unknown[] = [];
+    server.use(quoteHandler(quotes));
+    fillCart(STAND);
+    renderWithProviders(
+      <CartCheckout
+        orgId={ORG}
+        parties={[...PARTIES, { partyId: '0190a000-0000-7000-8000-0000000000a2', title: 'Şube' }]}
+      />,
+    );
+    const user = userEvent.setup();
+    expect(screen.getByText('Tutarları görmek için fatura bilgisini seç.')).toBeTruthy();
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    expect(quotes).toHaveLength(0);
+
+    await user.selectOptions(screen.getByLabelText('Fatura bilgisi'), PARTY);
+    await screen.findByRole('article', { name: 'Taslak sipariş 1' }, LATER);
+    expect(quotes).toHaveLength(1);
+
+    const quantity = within(line('Kariyer günü standı')).getByLabelText('Adet');
+    await user.clear(quantity);
+    await user.type(quantity, '0');
+    expect(screen.getByText('Tutarları görmek için adetleri düzelt.')).toBeTruthy();
+    expect(screen.queryByRole('article', { name: 'Taslak sipariş 1' })).toBeNull();
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    expect(quotes).toHaveLength(1);
+  });
+
+  it('önizlemenin kalem reddi aynı satırda; kalem çıkarılınca kalanların önizlemesi', async () => {
+    const quotes: CreateOrderInputBody[] = [];
+    server.use(
+      http.post('*/api/v1/orgs/:orgId/orders/quote', async ({ request }) => {
+        const body = (await request.clone().json()) as CreateOrderInputBody;
+        quotes.push(body);
+        if (body.lines.some((l) => l.offering_id === WORKSHOP)) {
+          return HttpResponse.json(
+            {
+              type: 'urn:koro:problem:catalog.sold_out',
+              title: 'sold out',
+              status: 409,
+              code: 'catalog.sold_out',
+              errors: [{ location: 'body.lines[1].offering_id', message: 'sold out' }],
+            },
+            { status: 409, headers: { 'Content-Type': 'application/problem+json' } },
+          );
+        }
+        return HttpResponse.json({ orders: quoteOf(body) });
+      }),
+    );
+    fillCart(STAND, WORKSHOP);
+    renderWithProviders(<CartCheckout orgId={ORG} parties={PARTIES} />);
+    const user = userEvent.setup();
+
+    expect(
+      await within(line('Atölye paketi')).findByText('Yeterli stok kalmadı.', {}, LATER),
+    ).toBeTruthy();
+    expect(within(line('Atölye paketi')).getByLabelText('Adet').getAttribute('aria-invalid')).toBe(
+      'true',
+    );
+    expect(within(line('Kariyer günü standı')).queryByText('Yeterli stok kalmadı.')).toBeNull();
+    expect(screen.getByText(/satırdaki uyarıya bak/)).toBeTruthy();
+    expect(screen.queryByRole('article', { name: 'Taslak sipariş 1' })).toBeNull();
+    // Önizleme reddi sipariş formunun hata özeti değildir.
+    expect(screen.queryByRole('alert')).toBeNull();
+
+    await user.click(within(line('Atölye paketi')).getByRole('button', { name: 'Sepetten çıkar' }));
+    expect(screen.queryByText('Yeterli stok kalmadı.')).toBeNull();
+    await screen.findByRole('article', { name: 'Taslak sipariş 1' }, LATER);
+    expect(quotes.map((q) => q.lines.length)).toEqual([2, 1]);
+  });
+
+  it('oran sınırı (429): ileti ve yalnız düğmeyle yeniden hesaplama', async () => {
+    let calls = 0;
+    server.use(
+      http.post('*/api/v1/orgs/:orgId/orders/quote', async ({ request }) => {
+        calls++;
+        if (calls === 1) {
+          return HttpResponse.json(
+            {
+              type: 'urn:koro:problem:rate_limited',
+              title: 'rate',
+              status: 429,
+              code: 'rate_limited',
+            },
+            { status: 429, headers: { 'Content-Type': 'application/problem+json' } },
+          );
+        }
+        return HttpResponse.json({
+          orders: quoteOf((await request.clone().json()) as CreateOrderInputBody),
+        });
+      }),
+    );
+    fillCart(STAND);
+    renderWithProviders(<CartCheckout orgId={ORG} parties={PARTIES} />);
+    const user = userEvent.setup();
+    expect(await screen.findByText(/Çok fazla deneme yaptınız/, {}, LATER)).toBeTruthy();
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    expect(calls).toBe(1);
+    await user.click(screen.getByRole('button', { name: 'Yeniden hesapla' }));
+    await screen.findByRole('article', { name: 'Taslak sipariş 1' }, LATER);
+    expect(calls).toBe(2);
+  });
+
+  it('sipariş reddi satırında gösterilir; kalem çıkarılınca yeni anahtarla kalanlar gider', async () => {
     const bodies: unknown[] = [];
     const keys: (string | null)[] = [];
     let first = true;
     server.use(
-      offeringsHandler(),
+      quoteHandler(),
       http.post('*/api/v1/orgs/:orgId/orders', async ({ request }) => {
         bodies.push(await request.clone().json());
         keys.push(request.headers.get('idempotency-key'));
@@ -246,7 +511,7 @@ describe('CartCheckout (createOrder, çok kalemli sepet)', () => {
     const keys: (string | null)[] = [];
     let first = true;
     server.use(
-      offeringsHandler(),
+      quoteHandler(),
       http.post('*/api/v1/orgs/:orgId/orders', ({ request }) => {
         keys.push(request.headers.get('idempotency-key'));
         if (first) {
@@ -273,7 +538,7 @@ describe('CartCheckout (createOrder, çok kalemli sepet)', () => {
   it('geçersiz adet istek göndermez ve satırda gösterilir', async () => {
     const sent = vi.fn();
     server.use(
-      offeringsHandler(),
+      quoteHandler(),
       getCreateOrderMockHandler(() => (sent(), { orders: [] })),
     );
     fillCart(STAND);
@@ -294,7 +559,7 @@ describe('CartCheckout (createOrder, çok kalemli sepet)', () => {
 
   it('Go’nun genel reddi form düzeyinde (fatura bilgisi doğrulanmamış)', async () => {
     server.use(
-      offeringsHandler(),
+      quoteHandler(),
       problem('post', '/api/v1/orgs/:orgId/orders', {
         code: 'orders.buyer_party_required',
         status: 422,
@@ -309,7 +574,9 @@ describe('CartCheckout (createOrder, çok kalemli sepet)', () => {
     expect(screen.queryByText(/sipariş oluşmuş olabilir/)).toBeNull();
   });
 
-  it('boş sepet kataloğa, fatura bilgisi yoksa fatura bilgilerine yönlendirir; okunamayan teklif işaretlenir', async () => {
+  it('boş sepet kataloğa, fatura bilgisi yoksa fatura bilgilerine yönlendirir (önizleme yok)', async () => {
+    const quotes: unknown[] = [];
+    server.use(quoteHandler(quotes));
     const view = renderWithProviders(<CartCheckout orgId={ORG} parties={PARTIES} />);
     expect(screen.getByText(/Sepetin boş/)).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Teklif kataloğuna git' }).getAttribute('href')).toBe(
@@ -317,22 +584,26 @@ describe('CartCheckout (createOrder, çok kalemli sepet)', () => {
     );
     view.unmount();
 
-    server.use(problem('get', '/api/v1/offerings/:offeringId', { code: 'not_found', status: 404 }));
     fillCart(STAND);
     renderWithProviders(<CartCheckout orgId={ORG} parties={[]} />);
     expect(screen.getByRole('link', { name: 'Fatura bilgilerine git' }).getAttribute('href')).toBe(
       `/sirket/${ORG}/yasal`,
     );
-    expect(await screen.findByText(/artık görüntülenemiyor/)).toBeTruthy();
+    expect(screen.getByText('Tutarları görmek için fatura bilgisini seç.')).toBeTruthy();
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    expect(quotes).toHaveLength(0);
   });
 
   it('İngilizce', async () => {
-    server.use(offeringsHandler());
+    server.use(quoteHandler());
     fillCart(STAND);
     renderWithProviders(<CartCheckout orgId={ORG} parties={PARTIES} />, { locale: 'en' });
     expect(screen.getByRole('heading', { name: '1 item in the cart (at most 20)' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Place order' })).toBeTruthy();
     expect(screen.getByText(/kept in this tab only/)).toBeTruthy();
-    expect(await screen.findByText(/Unit price ₺1\.000,00 \+ VAT/)).toBeTruthy();
+    expect(screen.getByText(/final only when the order is placed/)).toBeTruthy();
+    const draft = await screen.findByRole('article', { name: 'Draft order 1' }, LATER);
+    expect(plain(draft.textContent)).toContain('₺1.200,00');
+    expect(within(line('Kariyer günü standı')).getByText('Seller: Bilgisayar Kulübü')).toBeTruthy();
   });
 });

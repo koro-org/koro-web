@@ -12,6 +12,7 @@ import type {
   SellerLineDTO,
 } from '@/lib/api/generated/model';
 import { useCursorPages } from '@/lib/api/cursor-pages';
+import { DroppedLineNote } from '@/features/purchases/components/amounts';
 import { formatMoney } from '@/lib/money';
 import { orgPanelPaths, type PanelKind } from '@/lib/routes';
 
@@ -21,7 +22,7 @@ import { useStatusLabel } from './status-label';
 /**
  * Satılan kalemler (`listOrgSales`, satıcı görünümü, en yeni önce; WEB-012; 03 k26): kalem, sipariş referansı ve
  * durumu, alıcının unvanı. Tutarlar Go'nun alanı: brüt (KDV dahil) ve satıcının net payı (komisyon ve komisyon KDV'si
- * düşülmüş). Devam sayfaları istemcide (imleç URL'ye girmez); teslim eylemleri satırda.
+ * düşülmüş). Düşen kalem (`dropped_at`, BE-134) notla işaretlenir (WEB-025). Devam sayfaları istemcide (imleç URL'ye girmez); teslim eylemleri satırda.
  */
 export function SalesListView({
   orgId,
@@ -71,6 +72,7 @@ function SaleRow({ orgId, href, line }: { orgId: string; href: string; line: Sel
   return (
     <article aria-labelledby={titleId}>
       <h3 id={titleId}>{line.title_snapshot}</h3>
+      {line.dropped_at ? <DroppedLineNote at={line.dropped_at} view="seller" /> : null}
       <dl>
         <dt>{t('fields.order')}</dt>
         <dd>

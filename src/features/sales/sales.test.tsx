@@ -71,6 +71,77 @@ describe('satışlar', () => {
     expect(within(row).getByText('Teslim bekliyor')).toBeTruthy();
   });
 
+  it('düşen kalem (BE-134 dropped_at) satış listesinde ve satıcı sipariş görünümünde işaretlenir', () => {
+    const dropped = sale({
+      order_status: 'awaiting_payment',
+      fulfillment_status: 'cancelled',
+      dropped_at: '2026-10-27T09:30:00Z',
+    });
+    const view = renderWithProviders(
+      <SalesListView
+        orgId={ORG}
+        kind="club"
+        first={{ items: [dropped, sale({ line_id: ORDER })] }}
+      />,
+    );
+    const rows = screen.getAllByRole('article');
+    expect(within(rows[0]!).getByText(/^Düştü: teklif iptal edildiği için/)).toBeTruthy();
+    expect(rows[0]!.querySelector('time')?.getAttribute('dateTime')).toBe('2026-10-27T09:30:00Z');
+    expect(within(rows[0]!).getByText(/Bu kalem için ödeme yapılmaz/)).toBeTruthy();
+    expect(within(rows[1]!).queryByText(/Düştü/)).toBeNull();
+    view.unmount();
+
+    renderWithProviders(
+      <SellerOrder
+        orgId={ORG}
+        order={{
+          order_no: 'KR7Q2M9TXA',
+          status: 'awaiting_payment',
+          placed_at: '2026-10-26T09:00:00Z',
+          currency: 'TRY',
+        }}
+        lines={[
+          {
+            line_id: LINE,
+            offering_id: '0190a000-0000-7000-8000-00000000000a',
+            title_snapshot: 'Bahar Şenliği Stant Paketi',
+            quantity: 1,
+            unit_price_amount: 1000000,
+            net_amount: 1000000,
+            vat_rate_bp: 2000,
+            vat_amount: 200000,
+            vat_withheld_amount: 0,
+            gross_amount: 1200000,
+            payable_amount: 1200000,
+            buyer_fee_amount: 0,
+            fulfillment_status: 'cancelled',
+            has_fulfillment_evidence: false,
+            deliverables: [],
+            seller: { org_id: ORG, name: 'Veri Kulübü' },
+            dropped_at: '2026-10-27T09:30:00Z',
+          },
+        ]}
+      />,
+    );
+    const article = screen.getByRole('article', { name: 'Bahar Şenliği Stant Paketi' });
+    expect(within(article).getByText(/^Düştü:/)).toBeTruthy();
+    expect(within(article).getByText('İptal edildi')).toBeTruthy();
+  });
+
+  it('düşen kalem İngilizce', () => {
+    renderWithProviders(
+      <SalesListView
+        orgId={ORG}
+        kind="club"
+        first={{
+          items: [sale({ fulfillment_status: 'cancelled', dropped_at: '2026-10-27T09:30:00Z' })],
+        }}
+      />,
+      { locale: 'en' },
+    );
+    expect(screen.getByText(/^Dropped: the offering was cancelled/)).toBeTruthy();
+  });
+
   it('ödenmemiş siparişte teslim işareti yok; ipucu var', () => {
     renderWithProviders(
       <SalesListView
