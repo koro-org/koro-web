@@ -1,6 +1,7 @@
 import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
 
+import { UNSUBSCRIBE_HEADER_RULES, UNSUBSCRIBE_LOG_IGNORE } from './src/features/unsubscribe/link';
 import { htmlLimitedBots } from './src/lib/html-limited-bots';
 import { EMAIL_LINK_REDIRECTS } from './src/lib/routes';
 import { securityHeaders } from './src/lib/security/csp';
@@ -26,9 +27,13 @@ const nextConfig: NextConfig = {
     // Yerel Mac yük kuralı: `KORO_BUILD_CPUS=1 npm run build` ile tek işçi (CI'da boş → Next varsayılanı).
     cpus: Number(process.env.KORO_BUILD_CPUS) || undefined,
   },
+  // Abonelikten çıkma yolunda belirteç var (WEB-037): sonraki kurallar (sayfa + tek tık iç hedefi) Referrer-Policy'yi
+  // `no-referrer`'a çevirir, önbellek ve dizin kapalı. `next dev`'in istek logu bu yolları yazmaz (üretim sunucusu
+  // istek logu tutmaz).
   async headers() {
-    return [{ source: '/:path*', headers: securityHeaders }];
+    return [{ source: '/:path*', headers: securityHeaders }, ...UNSUBSCRIBE_HEADER_RULES];
   },
+  logging: { incomingRequests: { ignore: UNSUBSCRIBE_LOG_IGNORE } },
   // Go'nun e-posta bağlantıları (`/auth/verify-email#token=…` …) → Türkçe sayfalar. Geçici (307): hedef sayfa
   // adı değişebilir, kaynak yol değişmez. Tarayıcı `#token=…` parçasını yönlendirmede korur.
   async redirects() {

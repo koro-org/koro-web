@@ -1378,6 +1378,21 @@
       "loading": "Kullanım koşulları yükleniyor…"
     }
   },
+  "unsubscribe": {
+    "title": "E-posta aboneliğinden çık",
+    "intro": "Bu bağlantıyla aşağıdaki e-postaların sana gönderilmesini durdurursun:",
+    "purposes": {
+      "commercial_email": "Koro'nun tanıtım ve kampanya e-postaları (ticari elektronik ileti)"
+    },
+    "keeps": "Hesabın, güvenliğin ve etkinlik kayıtlarınla ilgili e-postalar (ör. bilet, parola sıfırlama) bundan etkilenmez.",
+    "submit": "Abonelikten çık",
+    "doneTitle": "Çıkışın alındı",
+    "doneBody": "Koro'nun tanıtım ve kampanya e-postaları artık sana gönderilmeyecek. Fikrini değiştirirsen Ayarlar'daki İzinlerim sayfasından yeniden izin verebilirsin.",
+    "consentsLink": "İzinlerim sayfasına git",
+    "invalid": "Bu bağlantı geçersiz ya da süresi dolmuş.",
+    "invalidHelp": "Tanıtım e-postalarından çıkmak için hesabına giriş yapıp İzinlerim sayfasından ticari ileti iznini geri çekebilirsin.",
+    "unavailable": "Bağlantı şu anda doğrulanamadı. Biraz sonra sayfayı yenileyip tekrar dene."
+  },
   "kvkk": {
     "requests": {
       "title": "Kişisel veri başvurularım",
@@ -1502,7 +1517,8 @@
       "empty_patch": "Değiştirilecek bir şey yok.",
       "not_consent_based": "Bu amaç açık rızaya dayanmıyor.",
       "no_notice": "Yayımlanmış metin yok.",
-      "scope_not_allowed": "Bu amaç kapsam almıyor."
+      "scope_not_allowed": "Bu amaç kapsam almıyor.",
+      "invalid_unsubscribe_link": "Bu abonelikten çıkma bağlantısı geçersiz ya da süresi dolmuş."
     },
     "directory": {
       "claim_state": "Yalnız incelenmekte olan talep geri çekilebilir.",

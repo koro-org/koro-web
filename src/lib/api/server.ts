@@ -19,7 +19,7 @@ export { ApiError, type Problem } from './http';
  *   `Accept-Language` ve `X-Request-ID` taşınır; böylece Go'daki hız sınırı ve denetim kaydı gerçek istemciyi görür.
  * - Yetki kararı burada verilmez; 401/403 Go'dan `ApiError` olarak gelir.
  * - `X-Koro-Web-Key` (BE-119) yalnız `publicFetch`'in GET/HEAD isteklerinde ve yalnız `KORO_API_WEB_KEY` tanımlıysa
- *   eklenir (`withWebKey`); `serverFetch` asla göndermez, çağıranın verdiği başlık her zaman silinir.
+ *   eklenir (`withWebKey`); `serverFetch` ve `anonymousFetch` asla göndermez, çağıranın verdiği başlık her zaman silinir.
  */
 
 /** BE-119 başlığı: Go bunu yalnız GET/HEAD, Cookie/Authorization/X-Forwarded-For'suz istekte kova seçimi sayar. */
@@ -83,20 +83,26 @@ export function resolveApiUrl(path: string, baseUrl: string): URL {
 
 type FetchOptions = RequestInit & { baseUrl?: string; fetchImpl?: typeof fetch };
 
+/**
+ * `session`: oturum cookie'si + istemci başlıkları, önbelleksiz; `public`: cookie'siz, istekten bağımsız, web anahtarlı;
+ * `anonymous`: cookie'siz ama istemci başlıklı (IP, UA, istek kimliği), web anahtarsız, önbelleksiz.
+ */
+type Mode = 'session' | 'public' | 'anonymous';
+
 async function send<T>(
   path: string,
   incoming: HeaderSource | null,
   { baseUrl, fetchImpl = fetch, ...init }: FetchOptions,
-  withSession: boolean,
+  mode: Mode,
 ): Promise<T> {
   const url = resolveApiUrl(path, baseUrl ?? serverEnv().KORO_API_INTERNAL_URL);
-  const headers = buildForwardHeaders(incoming, init.headers, { withSession });
-  if (!withSession) withWebKey(headers, init.method, serverEnv().KORO_API_WEB_KEY);
+  const headers = buildForwardHeaders(incoming, init.headers, { withSession: mode === 'session' });
+  if (mode === 'public') withWebKey(headers, init.method, serverEnv().KORO_API_WEB_KEY);
   const response = await fetchImpl(url, {
     ...init,
     headers,
     redirect: 'manual',
-    ...(withSession ? { cache: 'no-store' as const } : {}),
+    ...(mode === 'public' ? {} : { cache: 'no-store' as const }),
   });
   return toApiResponse<T>(response);
 }
@@ -106,7 +112,7 @@ async function send<T>(
  * tipidir (`{ data, status, headers }`); yol için üretilen `get…Url()` yardımcılarını kullan.
  */
 export async function serverFetch<T>(path: string, init: FetchOptions = {}): Promise<T> {
-  return send<T>(path, await nextHeaders(), init, true);
+  return send<T>(path, await nextHeaders(), init, 'session');
 }
 
 /**
@@ -115,7 +121,17 @@ export async function serverFetch<T>(path: string, init: FetchOptions = {}): Pro
  * taşır (anahtar tanımlıysa; BE-119): Go bu okumaları web'in IP'si yerine ayrı `web_internal` kovasında sayar.
  */
 export async function publicFetch<T>(path: string, init: FetchOptions = {}): Promise<T> {
-  return send<T>(path, null, init, false);
+  return send<T>(path, null, init, 'public');
+}
+
+/**
+ * Cookie'siz, istemciye bağlı sunucu çağrısı: kimliği yoldaki belirteç olan public uçlar (abonelikten çıkma bağlantısı,
+ * WEB-037). Oturum cookie'si iletilmez (Go bu uçlarda yok sayar; veri en aza), istemci IP'si/UA/istek kimliği iletilir
+ * (Go'nun IP başına hız sınırı ve denetim kaydı gerçek istemciyi, ör. posta sağlayıcısını görür, bütün çağrılar web'in
+ * tek IP kovasına düşmez), web anahtarı eklenmez (o kova önbelleklenebilir public okumalar içindir), önbelleğe alınmaz.
+ */
+export async function anonymousFetch<T>(path: string, init: FetchOptions = {}): Promise<T> {
+  return send<T>(path, await nextHeaders(), init, 'anonymous');
 }
 
 /** Gelen istek başlıklarında oturum cookie'si var mı (saf; birim testli). */

@@ -8,6 +8,7 @@ const incoming = vi.hoisted(() => ({ headers: new Headers() }));
 vi.mock('next/headers', () => ({ headers: async () => incoming.headers }));
 
 const {
+  anonymousFetch,
   buildForwardHeaders,
   hasSessionCookie,
   publicFetch,
@@ -99,6 +100,29 @@ describe('publicFetch', () => {
     const [, init] = fetchImpl.mock.calls[0]!;
     expect(new Headers(init?.headers).get('cookie')).toBeNull();
     expect(init?.cache).toBeUndefined();
+  });
+});
+
+describe('anonymousFetch (WEB-037)', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    resetServerEnvForTests();
+  });
+
+  it('cookie ve web anahtarı iletmez; istemci IP’si, UA ve istek kimliği gider; önbelleğe almaz', async () => {
+    vi.stubEnv('KORO_API_WEB_KEY', WEB_KEY);
+    resetServerEnvForTests();
+    const fetchImpl = okFetch();
+    await anonymousFetch('/api/v1/unsubscribe-links/tok', { baseUrl: BASE, fetchImpl });
+    const [, init] = fetchImpl.mock.calls[0]!;
+    const sent = new Headers(init?.headers);
+    expect(sent.get('cookie')).toBeNull();
+    expect(sent.has('x-koro-web-key')).toBe(false);
+    expect(sent.get('x-forwarded-for')).toBe('203.0.113.7');
+    expect(sent.get('user-agent')).toBe('Vitest/5');
+    expect(sent.get('x-request-id')).toBe('req-1');
+    expect(init?.cache).toBe('no-store');
+    expect(init?.redirect).toBe('manual');
   });
 });
 
