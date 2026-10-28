@@ -79,6 +79,52 @@ describe('proxy', () => {
   });
 });
 
+describe('proxy: abonelikten çıkma (WEB-037)', () => {
+  const token =
+    'AQEBkPAKexwXfS6POhI0VniavA-_AAAAAGdnfHgCazFDmVsbtS3ewS3gsw7aQ-VnBtDlPdnNlG_WmY1sK4o';
+
+  function post(path: string) {
+    return new NextRequest(new URL(path, 'https://koro.example'), {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: 'List-Unsubscribe=One-Click',
+    });
+  }
+
+  it('RFC 8058 POST’u route handler’a iç yeniden yazımla gider (yönlendirme yok, sorgu atılır, CSP/dil adımı yok)', () => {
+    const res = proxy(post(`/abonelikten-cik/${token}?utm=x`));
+    expect(res.headers.get('location')).toBeNull();
+    expect(res.headers.get('x-middleware-rewrite')).toBe(
+      `https://koro.example/api/one-click-unsubscribe/${token}`,
+    );
+    expect(res.headers.get('content-security-policy')).toBeNull();
+  });
+
+  it('GET sayfadır: oturumsuz açılır (girişe yönlenmez), route handler’a gitmez', () => {
+    const res = proxy(get(`/abonelikten-cik/${token}`));
+    expect(res.headers.get('location')).toBeNull();
+    // next-intl'in iç dil yeniden yazımı (`/tr/…`), handler değil.
+    expect(res.headers.get('x-middleware-rewrite')).toBe(
+      `https://koro.example/tr/abonelikten-cik/${token}`,
+    );
+    expect(res.headers.get('content-security-policy')).toMatch(/'nonce-/);
+  });
+
+  it('dil önekli ya da çok parçalı yoldaki POST route handler’a gitmez', () => {
+    for (const path of [`/en/abonelikten-cik/${token}`, `/abonelikten-cik/${token}/x`]) {
+      const rewrite = proxy(post(path)).headers.get('x-middleware-rewrite') ?? '';
+      expect(rewrite).not.toContain('/api/one-click-unsubscribe');
+    }
+  });
+
+  it('matcher yolu kapsar (belirteçte nokta yok; `/api` hariç kalır)', () => {
+    const [pattern] = config.matcher;
+    const re = new RegExp(`^${pattern}$`);
+    expect(re.test(`/abonelikten-cik/${token}`)).toBe(true);
+    expect(re.test(`/api/one-click-unsubscribe/${token}`)).toBe(false);
+  });
+});
+
 describe('config.matcher', () => {
   // Next matcher'ı yolun tamamına uygular; aynı düzenli ifadeyi burada sınıyoruz.
   const re = new RegExp(`^${config.matcher[0]}$`);

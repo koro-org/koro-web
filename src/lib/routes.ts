@@ -103,6 +103,13 @@ export const EMAIL_LINK_REDIRECTS = [
 ] as const;
 
 /**
+ * Ticari e-postanın abonelikten çıkma bağlantısı (WEB-037, Q-34): Go `<CONSENT_UNSUBSCRIBE_BASE_URL>/<belirteç>`
+ * üretir, taban `https://<site>/abonelikten-cik`. Oturumsuz, dizine kapalı; aynı yoldaki RFC 8058 POST'u proxy
+ * route handler'a yeniden yazar (`features/unsubscribe/link.ts`).
+ */
+export const UNSUBSCRIBE_PATH = '/abonelikten-cik';
+
+/**
  * Arama motoruna kapalı kimlik yolları (robots.ts). `/auth` ve `/invitations` e-posta bağlantısı yönlendirmeleridir.
  * Girişten sonra dönüş hedefi olamazlar (`safeNextPath`).
  */

@@ -70,6 +70,10 @@ Orval (`orval.config.ts`) üretir: TanStack Query hook'ları + istek fonksiyonla
   OPS-011, BE-120): kalıcı logo/kapak adresleri (`logo_public_url`, `cover_public_url`) yalnız bu origin'deyse sayfaya ve
   OG görseline girer, origin CSP `img-src`'ye eklenir. İmzalı kısa ömürlü `logo_url`/`cover_url` hiç kullanılmaz. Boşsa
   görsel yok, üretimde açılışta uyarı; geçersiz değer açılışı durdurur.
+- **Abonelikten çıkma tabanı** (WEB-037, Q-34): Go `CONSENT_UNSUBSCRIBE_BASE_URL=https://<site>/abonelikten-cik`.
+  Aynı adres hem e-posta altbilgisi (GET → sayfa) hem `List-Unsubscribe-Post` (RFC 8058 POST → proxy iç yeniden yazımı
+  → `/api/one-click-unsubscribe/<belirteç>` → Go `confirmUnsubscribe`). Yeni env yok; iç hedef `/api/*` altında olduğu
+  için Traefik'ten dışarı açılmaz. Web, Go'ya istemcinin `X-Forwarded-For`'unu iletir (Go'nun IP başına sınırı).
 - CI imajı derler ve `scripts/docker-smoke.sh` ile bu sözleşmeyi sınar (PR'da gönderim yok).
 
 ### İmaj ve dağıtım hattı (OPS-008)

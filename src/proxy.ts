@@ -1,6 +1,7 @@
 import createIntlMiddleware from 'next-intl/middleware';
 import { type NextRequest, NextResponse } from 'next/server';
 
+import { oneClickRewritePath } from './features/unsubscribe/link';
 import { routing } from './i18n/routing';
 import { isProtectedPath, LOGIN_PATH } from './lib/routes';
 import { appLinkRedirect } from './lib/app-links';
@@ -20,7 +21,10 @@ import { readSessionCookie } from './lib/session';
  * 3. istek başına CSP nonce'u,
  * 4. Go'nun e-postaya koyduğu uygulama yolları (`/me/registrations/<id>` …; T-377) → Türkçe sayfalara 307
  *    (`appLinkRedirect`, bildirim kataloğundan; bilinmeyen yol olduğu gibi geçer → 404). Rol bilinmez: `/admin/…`
- *    yolları yönetim ekranına gider, yetkiyi Go denetler (WEB-032).
+ *    yolları yönetim ekranına gider, yetkiyi Go denetler (WEB-032),
+ * 5. RFC 8058 tek tık abonelikten çıkma: posta sağlayıcısının `POST /abonelikten-cik/<belirteç>` isteği aynı yoldaki
+ *    sayfaya değil route handler'a iç yeniden yazımla gider (`oneClickRewritePath`; WEB-037). Yalnız POST, yalnız dil
+ *    öneksiz tek parça; GET sayfadır. Dil, oturum, CSP adımları bu isteğe uygulanmaz; yol (belirteç) loglanmaz.
  * Giriş sayfasından "cookie var → panele" yönlendirmesi bilerek yok: süresi dolmuş cookie döngü yaratır.
  */
 const intl = createIntlMiddleware(routing);
@@ -43,6 +47,14 @@ export function splitLocale(pathname: string): { prefix: string; path: string } 
 }
 
 export function proxy(request: NextRequest): NextResponse {
+  const oneClick = oneClickRewritePath(request.method, request.nextUrl.pathname);
+  if (oneClick) {
+    const url = request.nextUrl.clone();
+    url.pathname = oneClick;
+    url.search = '';
+    return NextResponse.rewrite(url);
+  }
+
   const { prefix, path } = splitLocale(request.nextUrl.pathname);
 
   // Go dil öneki koymaz: yalnız öneksiz yol. Tarayıcı `#…` parçasını yönlendirmede korur.

@@ -1378,6 +1378,21 @@
       "loading": "Loading the terms of use…"
     }
   },
+  "unsubscribe": {
+    "title": "Unsubscribe from e-mails",
+    "intro": "This link stops the following e-mails from being sent to you:",
+    "purposes": {
+      "commercial_email": "Koro's promotional and campaign e-mails (commercial electronic messages)"
+    },
+    "keeps": "E-mails about your account, its security and your event registrations (e.g. tickets, password resets) are not affected.",
+    "submit": "Unsubscribe",
+    "doneTitle": "You have been unsubscribed",
+    "doneBody": "Koro's promotional and campaign e-mails will no longer be sent to you. If you change your mind, you can give your consent again on the My consents page in Settings.",
+    "consentsLink": "Go to My consents",
+    "invalid": "This link is invalid or has expired.",
+    "invalidHelp": "To stop promotional e-mails, sign in and withdraw your consent to commercial messages on the My consents page.",
+    "unavailable": "The link could not be checked right now. Reload the page in a moment and try again."
+  },
   "kvkk": {
     "requests": {
       "title": "My personal data requests",
@@ -1502,7 +1517,8 @@
       "empty_patch": "Nothing to change.",
       "not_consent_based": "This purpose does not rest on explicit consent.",
       "no_notice": "No published notice.",
-      "scope_not_allowed": "This purpose takes no scope."
+      "scope_not_allowed": "This purpose takes no scope.",
+      "invalid_unsubscribe_link": "This unsubscribe link is invalid or has expired."
     },
     "directory": {
       "claim_state": "Only a claim under review can be withdrawn.",
