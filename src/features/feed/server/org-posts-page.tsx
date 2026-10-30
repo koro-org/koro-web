@@ -22,7 +22,7 @@ export type OrgPostsPageProps = {
 
 /**
  * Kulüp/şirket duyuru listesi (`/kulupler/<slug>/duyurular`, `/sirketler/<slug>/duyurular`; WEB-035). İki rota yalnız
- * türü verir. Okuma cookie'siz ve önbelleksiz (`loadOrgPosts`): yalnız public, ticari olmayan gönderiler. İmleç
+ * türü verir. Okuma cookie'siz, kuruluş etiketiyle önbellekli (`loadOrgPosts`, WEB-040): yalnız public, ticari olmayan gönderiler. İmleç
  * `?sonraki=` (Go'nun opak `next_cursor`'ı); imleçli sayfa dizine girmez. Geçersiz imleç 404.
  */
 async function resolve(props: OrgPostsPageProps, kind: PublicOrgKind) {
@@ -51,7 +51,7 @@ export async function orgPostsPageMetadata(
 
 export async function renderOrgPostsPage(props: OrgPostsPageProps, kind: PublicOrgKind) {
   const { org, cursor, path } = await resolve(props, kind);
-  const page = await loadOrgPosts(org.orgId, { cursor });
+  const page = await loadOrgPosts(org, { cursor });
   if (!page) notFound();
   const t = await getTranslations('feed.orgPosts');
   return (

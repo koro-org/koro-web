@@ -15,8 +15,9 @@ type Props = { params: Promise<{ locale: string; gonderi: string }> };
 /**
  * Public gönderi sayfası (WEB-035; `getPost`): bildirim ve e-postadaki `/posts/{post_id}` bağlantısının hedefi
  * (`app-links.ts`). Gövde cookie'siz anonim okumadır, yani yalnız kuruluş sayfalarının public, ticari olmayan
- * gönderileri burada çizilir; metadata ve yapılandırılmış veri de yalnız bunlarda. Okuma önbelleksizdir
- * (`loadPublicPost`; Go gönderi için yeniden doğrulama etiketi göndermez, kaldırılan gönderi hemen 404). Anonim
+ * gönderileri burada çizilir; metadata ve yapılandırılmış veri de yalnız bunlarda. Okuma önbellekli
+ * (`loadPublicPost`, WEB-040): `post:<id>` + kuruluş etiketi, Go gönderi değişince ya da moderasyon kaldırınca
+ * geçersiz kılar (BE-149); okura özel veri önbelleğe girmez. Anonim
  * okumada görünmeyen gönderi oturum cookie'si varsa oturumlu görünüme yönlenir (`requirePublicPost`). Okur eylemleri
  * istek başına `<Suspense>` deliği (`PostViewerActions`). Gönderiler sitemap'e girmez (DECISIONS-LOG WEB-035).
  */

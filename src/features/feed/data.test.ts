@@ -10,7 +10,8 @@ vi.mock('next/cache', async () => (await import('@/test/next-cache')).nextCacheM
 const incoming = vi.hoisted(() => ({ headers: new Headers() }));
 vi.mock('next/headers', () => ({ headers: async () => incoming.headers }));
 
-const { loadOrgPosts, loadPublicPost, loadViewerPost } = await import('./data');
+const { loadOrgPosts, loadPublicPost } = await import('./data');
+const { loadViewerPost } = await import('./viewer');
 const { requirePublicPost } = await import('./resolve');
 const { postExcerpt, postJsonLd, postTitle } = await import('./seo');
 
@@ -22,7 +23,7 @@ beforeEach(() => {
 });
 
 describe('loadPublicPost', () => {
-  it('cookie’siz okur ve önbelleğe koymaz (Go gönderi etiketi göndermez)', async () => {
+  it('cookie’siz okur; gönderi + yayınlayan kuruluş etiketiyle kısa ömürlü önbellekler (BE-149)', async () => {
     incoming.headers = new Headers({ cookie: SESSION });
     let cookie: string | null = 'unset';
     server.use(
@@ -33,18 +34,38 @@ describe('loadPublicPost', () => {
     );
     expect((await loadPublicPost(POST_ID))?.title).toBe('Bahar şenliği başvuruları açıldı');
     expect(cookie).toBeNull();
-    expect(cacheCalls.tags).toEqual([]);
-    expect(cacheCalls.life).toEqual([]);
+    expect(cacheCalls.tags).toEqual([`post:${POST_ID}`, 'club:odtu-robotik']);
+    expect(cacheCalls.life).toEqual(['minutes']);
   });
 
-  it('görünmeyen ya da olmayan gönderi: null', async () => {
+  it('şirket gönderisi şirket etiketini taşır', async () => {
+    server.use(
+      getGetPostMockHandler(() =>
+        publicPost({ author: { ...publicPost().author, kind: 'company', slug: 'acme' } }),
+      ),
+    );
+    await loadPublicPost(POST_ID);
+    expect(cacheCalls.tags).toEqual([`post:${POST_ID}`, 'company:acme']);
+  });
+
+  it('görünmeyen ya da olmayan gönderi: null; yalnız gönderi etiketi (yayınlanınca düşer)', async () => {
     server.use(problem('get', `/api/v1/posts/${POST_ID}`, { status: 404, code: 'not_found' }));
     expect(await loadPublicPost(POST_ID)).toBeNull();
+    expect(cacheCalls.tags).toEqual([`post:${POST_ID}`]);
+    expect(cacheCalls.life).toEqual(['minutes']);
+  });
+
+  it('sunucu hatası önbelleğe etiketlenmeden fırlar', async () => {
+    server.use(problem('get', `/api/v1/posts/${POST_ID}`, { status: 503, code: 'unavailable' }));
+    await expect(loadPublicPost(POST_ID)).rejects.toThrow();
+    expect(cacheCalls.tags).toEqual([]);
   });
 });
 
+const CLUB = { orgId: CLUB_ORG_ID, kind: 'club', slug: 'odtu-robotik' };
+
 describe('loadOrgPosts', () => {
-  it('org kimliği, sayfa boyu ve imleçle cookie’siz okur', async () => {
+  it('org kimliği, sayfa boyu ve imleçle cookie’siz okur; kuruluş etiketiyle önbellekler', async () => {
     incoming.headers = new Headers({ cookie: SESSION });
     let url: URL | undefined;
     let cookie: string | null = 'unset';
@@ -55,23 +76,31 @@ describe('loadOrgPosts', () => {
         return HttpResponse.json({ items: [publicPost()], next_cursor: 'c2' });
       }),
     );
-    const page = await loadOrgPosts(CLUB_ORG_ID, { limit: 5, cursor: 'c1' });
+    const page = await loadOrgPosts(CLUB, { limit: 5, cursor: 'c1' });
     expect(page?.items.map((p) => p.post_id)).toEqual([POST_ID]);
     expect(page?.nextCursor).toBe('c2');
     expect(url?.searchParams.get('org_id')).toBe(CLUB_ORG_ID);
     expect(url?.searchParams.get('limit')).toBe('5');
     expect(url?.searchParams.get('cursor')).toBe('c1');
     expect(cookie).toBeNull();
+    expect(cacheCalls.tags).toEqual(['club:odtu-robotik']);
+    expect(cacheCalls.life).toEqual(['minutes']);
+  });
+
+  it('şirket listesi şirket etiketini taşır', async () => {
+    server.use(http.get('*/api/v1/posts', () => HttpResponse.json({ items: [], next_cursor: '' })));
+    await loadOrgPosts({ orgId: CLUB_ORG_ID, kind: 'company', slug: 'acme' });
+    expect(cacheCalls.tags).toEqual(['company:acme']);
   });
 
   it('son sayfa: imleç yok', async () => {
     server.use(http.get('*/api/v1/posts', () => HttpResponse.json({ items: [], next_cursor: '' })));
-    expect(await loadOrgPosts(CLUB_ORG_ID)).toEqual({ items: [], nextCursor: undefined });
+    expect(await loadOrgPosts(CLUB)).toEqual({ items: [], nextCursor: undefined });
   });
 
   it.each([400, 422])('geçersiz imleç (%s): null', async (status) => {
     server.use(problem('get', '/api/v1/posts', { status, code: 'validation_failed' }));
-    expect(await loadOrgPosts(CLUB_ORG_ID, { cursor: 'bozuk' })).toBeNull();
+    expect(await loadOrgPosts(CLUB, { cursor: 'bozuk' })).toBeNull();
   });
 });
 

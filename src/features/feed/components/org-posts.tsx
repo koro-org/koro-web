@@ -72,13 +72,13 @@ export async function OrgPostsSection({
   );
 }
 
-/** Kuruluş sayfasının duyuru bölümü: ilk `ORG_PAGE_POSTS` gönderiyi cookie'siz okur (önbelleksiz, `loadOrgPosts`). */
+/** Kuruluş sayfasının duyuru bölümü: ilk `ORG_PAGE_POSTS` gönderiyi cookie'siz, kuruluş etiketiyle önbellekli okur (`loadOrgPosts`). */
 export async function OrgPagePosts({
   org,
 }: {
   org: { orgId: string; kind: string; slug: string };
 }) {
-  const page = await loadOrgPosts(org.orgId, { limit: ORG_PAGE_POSTS });
+  const page = await loadOrgPosts(org, { limit: ORG_PAGE_POSTS });
   return (
     <OrgPostsSection
       items={page?.items ?? []}
