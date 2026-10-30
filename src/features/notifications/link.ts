@@ -7,7 +7,7 @@ import { isPanelKind, type PanelKind } from '@/lib/routes';
  * Bildirimin `link_path`'i → web bağlantısı. Eşleme tek tablodadır (`@/lib/app-links`, sözleşmenin
  * `x-koro-link-paths` kataloğundan); web karşılığı olmayan ya da biçim dışı yol bağlantı olmaz (bildirim metni yine
  * görünür). Eski biçim `/clubs/{club_org_id}` (BE-122 öncesi) kulüp kimliğiyle gelir: slug `clubSlug` ile (public,
- * önbellekli `getClub`) bulunur; bulunamazsa bağlantı yok. Org biçimleri (`/orgs/{org_id}/…`, BE-127) okurun o
+ * önbellekli `getClub`) bulunur; bulunamazsa bağlantı yok. Org biçimleri (`/orgs/{org_id}[/…]`, BE-127, BE-144) okurun o
  * org'daki üyeliğinin türüyle doğru panele gider (`orgKindLookup`); üye olmadığı org'un bağlantısı yok.
  */
 export type ClubSlugLookup = (clubId: string) => Promise<string | undefined>;

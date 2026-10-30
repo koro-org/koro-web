@@ -94,8 +94,59 @@ describe('bildirim bağlantı kataloğu (x-koro-link-paths)', () => {
     },
   );
 
-  it('alıcı sipariş bağlantısı (`orders.line_dropped_direct` dahil) org taşımadığından eşlenmez (BE-144)', () => {
-    expect(appLinkHref(`/orders/${ID}`, { orgKind: () => 'company' })).toBeUndefined();
+  it('kuruluşlu sipariş/fatura/ana sayfa biçimleri panele gider (BE-144, WEB-039)', () => {
+    const company = { orgKind: () => 'company' as const };
+    const club = { orgKind: () => 'club' as const };
+    const university = { orgKind: () => 'university' as const };
+    // Alıcı sipariş + ödeme talimatı (`orders.line_dropped_direct` dahil): yalnız şirket paneli.
+    expect(appLinkHref(`/orgs/${ID}/orders/${ID2}`, company)).toBe(
+      `/sirket/${ID}/siparisler/${ID2}`,
+    );
+    expect(appLinkHref(`/orgs/${ID}/orders/${ID2}/payment-instructions`, company)).toBe(
+      `/sirket/${ID}/siparisler/${ID2}/odeme`,
+    );
+    expect(appLinkHref(`/orgs/${ID}/orders/${ID2}`, club)).toBeUndefined();
+    expect(appLinkHref(`/orgs/${ID}/orders/${ID2}/payment-instructions`, club)).toBeUndefined();
+    // Fatura: org türünün paneli.
+    expect(appLinkHref(`/orgs/${ID}/invoices/${ID2}`, company)).toBe(
+      `/sirket/${ID}/faturalar/${ID2}`,
+    );
+    expect(appLinkHref(`/orgs/${ID}/invoices/${ID2}`, club)).toBe(`/kulup/${ID}/faturalar/${ID2}`);
+    expect(appLinkHref(`/orgs/${ID}/invoices/${ID2}`, university)).toBe(
+      `/universite/${ID}/faturalar/${ID2}`,
+    );
+    // Kuruluş doğrulandı: panel ana sayfası.
+    expect(appLinkHref(`/orgs/${ID}`, company)).toBe(`/sirket/${ID}`);
+    expect(appLinkHref(`/orgs/${ID}`, club)).toBe(`/kulup/${ID}`);
+    expect(appLinkHref(`/orgs/${ID}`, university)).toBe(`/universite/${ID}`);
+    // Üye olunmayan org: bağlantı yok.
+    for (const path of [
+      `/orgs/${ID}`,
+      `/orgs/${ID}/orders/${ID2}`,
+      `/orgs/${ID}/invoices/${ID2}`,
+    ]) {
+      expect(appLinkHref(path, { orgKind: () => undefined }), path).toBeUndefined();
+      expect(appLinkHref(path), path).toBeUndefined();
+    }
+  });
+
+  it.each([`/orders/${ID}`, `/orders/${ID}/payment-instructions`, `/invoices/${ID}`])(
+    'eski sipariş/fatura biçimi %s eşleşir (legacy) ama org taşımadığından bağlantı olmaz',
+    (path) => {
+      expect(matchAppLink(path)).toMatchObject({ legacy: true, audience: 'user' });
+      expect(appLinkHref(path, { orgKind: () => 'company' })).toBeUndefined();
+    },
+  );
+
+  it('org sayfa hedeflerinin sayfa dosyası var (her panel türünde)', () => {
+    const kinds = Object.keys(ORG_PANEL_PATHS) as PanelKind[];
+    for (const { pattern, audience, legacy } of linkPathCatalog) {
+      if (audience !== 'org' || legacy) continue;
+      for (const kind of kinds) {
+        const href = appLinkHref(sample(pattern), { orgKind: () => kind });
+        if (href) expect(hasPage(href), `${pattern} → ${href}`).toBe(true);
+      }
+    }
   });
 
   it('iade talebi bağlantıları (WEB-024): alıcı şirketin ve satıcı kulübün panelinde', () => {
@@ -178,6 +229,8 @@ describe('e-posta uygulama yolu yönlendirmesi (T-377)', () => {
       '/admin/finans/gelen-havaleler?durum=unmatched',
     ],
     ['/admin/orders', '?order_no=KR0123ABCD', '/admin/finans/siparisler'],
+    ['/admin/orgs', '?status=pending_review', '/admin/kuruluslar?durum=pending_review'],
+    [`/admin/invoices/${ID}`, '', '/admin/finans/faturalar'],
   ])('yönetim yolu rol bilinmeden yönetim ekranına (yetki Go’da): %s%s', (path, search, href) =>
     expect(appLinkRedirect(path, search)).toBe(href),
   );
@@ -186,12 +239,17 @@ describe('e-posta uygulama yolu yönlendirmesi (T-377)', () => {
     ['/admin/incoming-transfers', ''],
     ['/admin/incoming-transfers', '?status=matched'],
     ['/admin/orders', '?order_no=x'],
+    ['/admin/orgs', ''],
+    ['/admin/orgs', '?status=active'],
   ])('sorgulu yönetim biçimi yalnız birebir sorguyla: %s%s', (path, search) =>
     expect(appLinkRedirect(path, search)).toBeUndefined(),
   );
 
   it.each([
     `/orgs/${ID}/contact-requests/${ID2}`,
+    `/orgs/${ID}`,
+    `/orgs/${ID}/orders/${ID2}`,
+    `/orders/${ID}`,
     `/clubs/${ID}`,
     '/kulupler/odtu-robotik',
     '/panel',
@@ -265,6 +323,13 @@ describe('yönetim bildirim bağlantıları (WEB-032)', () => {
     expect(appLinkHref(`/admin/clubs/${ID}`, { platformRoles: ['support'] })).toBe(
       `/admin/kuruluslar/${ID}`,
     );
+    // Fatura listesi finans + pad; kuruluş listesi mod/sup/pad (BE-144).
+    expect(appLinkHref(`/admin/invoices/${ID}`, fin)).toBe('/admin/finans/faturalar');
+    expect(appLinkHref(`/admin/invoices/${ID}`, mod)).toBeUndefined();
+    expect(appLinkHref('/admin/orgs?status=pending_review', mod)).toBe(
+      '/admin/kuruluslar?durum=pending_review',
+    );
+    expect(appLinkHref('/admin/orgs?status=pending_review', fin)).toBeUndefined();
   });
 
   it.each([
@@ -279,5 +344,7 @@ describe('yönetim bildirim bağlantıları (WEB-032)', () => {
     ['/admin/breaches', '/admin/kvkk/ihlaller'],
     ['/admin/commerce-policies', '/admin/katalog/ticaret-politikalari'],
     ['/admin/offerings', '/admin/katalog/teklifler'],
+    [`/admin/invoices/${ID}`, '/admin/finans/faturalar'],
+    ['/admin/orgs?status=pending_review', '/admin/kuruluslar?durum=pending_review'],
   ])('%s → %s', (path, href) => expect(appLinkHref(path, all)).toBe(href));
 });
