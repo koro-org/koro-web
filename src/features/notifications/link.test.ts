@@ -58,7 +58,13 @@ describe('notificationHref', () => {
     `/events/${CLUB}/registrations/${R}`, // eski kayıt biçimi: org kimliği yok
     `/orgs/${CLUB}/sales`, // okur bu org'un üyesi değil: panel türü bilinmez
     '/admin/review-queue',
-    `/orders/${R}`,
+    `/orders/${R}`, // eski sipariş biçimi (BE-144 öncesi): org kimliği yok
+    `/orders/${R}/payment-instructions`,
+    `/invoices/${R}`,
+    `/orgs/${CLUB}`, // üye olunmayan org
+    `/orgs/${COMPANY}/orders/${R}`,
+    `/orgs/${COMPANY}/invoices/${R}`,
+    '/admin/orgs?status=pending_review', // rol bağlamı yok
     '/clubs/ODTU',
     '//evil.example',
     `/me/registrations/${R}/../../x`,
@@ -97,7 +103,22 @@ describe('notificationHref', () => {
     expect(await href(`/orgs/${COMPANY}/contact-requests/${R}`)).toBe(
       `/sirket/${COMPANY}/iletisim-talepleri/${R}`,
     );
+    // Kuruluşlu sipariş/fatura/ana sayfa (BE-144, WEB-039).
+    expect(await href(`/orgs/${COMPANY}/orders/${R}`)).toBe(`/sirket/${COMPANY}/siparisler/${R}`);
+    expect(await href(`/orgs/${COMPANY}/orders/${R}/payment-instructions`)).toBe(
+      `/sirket/${COMPANY}/siparisler/${R}/odeme`,
+    );
+    expect(await href(`/orgs/${COMPANY}/invoices/${R}`)).toBe(`/sirket/${COMPANY}/faturalar/${R}`);
+    expect(await href(`/orgs/${CLUB}/invoices/${R}`)).toBe(`/kulup/${CLUB}/faturalar/${R}`);
+    expect(await href(`/orgs/${UNI}/invoices/${R}`)).toBe(`/universite/${UNI}/faturalar/${R}`);
+    expect(await href(`/orgs/${COMPANY}`)).toBe(`/sirket/${COMPANY}`);
+    expect(await href(`/orgs/${CLUB}`)).toBe(`/kulup/${CLUB}`);
+    // Yabancı org (okur üye değil) ve eski biçim: bağlantı yok.
+    expect(await href(`/orgs/${E}/orders/${R}`)).toBeUndefined();
+    expect(await href(`/orgs/${E}`)).toBeUndefined();
+    expect(await href(`/orders/${R}`)).toBeUndefined();
     // Türün panelinde karşılığı yok: bağlantı yok.
+    expect(await href(`/orgs/${CLUB}/orders/${R}`)).toBeUndefined();
     expect(await href(`/orgs/${COMPANY}/sales`)).toBeUndefined();
     expect(await href(`/orgs/${UNI}/posts`)).toBeUndefined();
   });

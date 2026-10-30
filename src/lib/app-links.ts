@@ -27,13 +27,13 @@ import {
  * rotaları. Katalog sözleşmeden üretilir (`x-koro-link-paths` → `linkPathCatalog`, `scripts/gen-contract.mjs`);
  * **eşleme tek tablo** (`WEB_ROUTES`): kataloğa yeni biçim gelince tip denetimi burada karar ister.
  *
- * - Hedef `null`: web'de o ekran yok (sipariş, fatura, eski biçimler): bildirim bağlantısız gösterilir,
- *   e-posta yolu yönlendirilmez (404).
+ * - Hedef `null`: web'de o ekran yok ya da yolda org yok (eski sipariş/fatura/kayıt biçimleri): bildirim bağlantısız
+ *   gösterilir, e-posta yolu yönlendirilmez (404).
  * - Parametreler Go'nun kuralıyla doğrulanır (`{<ad>_id}` UUID, `{club_slug}` org slug'ı, `{order_no}` sipariş no);
  *   başka hiçbir şey eşleşmez (açık yönlendirme yok, yol çıkışı yok).
  * - Eski biçim `/clubs/{club_org_id}` (BE-122 öncesi) yalnız kulüp kimliğiyle gelir: slug `getClub` ile bulunur
  *   (`LEGACY_CLUB_PATTERN`, `features/notifications/link.ts`); eşzamanlı yönlendirmede (proxy) yoktur.
- * - Org biçimleri hep `/orgs/{org_id}/…` (BE-127): yolda org türü yok, panel kökü türden (`orgPanelPaths`). Tür
+ * - Org biçimleri hep `/orgs/{org_id}` ya da `/orgs/{org_id}/…` (BE-127, BE-144): yolda org türü yok, panel kökü türden (`orgPanelPaths`). Tür
  *   okurun üyeliklerinden gelir (`getMe.memberships[].org_kind`; `RouteContext.orgKind`); türü bilinmeyen org ya da
  *   o türün panelinde karşılığı olmayan sayfa bağlantı olmaz. Proxy'nin eşzamanlı yönlendirmesinde tür yoktur:
  *   org yolları orada yönlenmez (404).
@@ -77,6 +77,11 @@ function adminRoute(action: AdminAction, page: (p: Params) => string): WebRoute 
       : undefined;
 }
 
+/** Her panel türünde aynı sayfa (org ana sayfası, fatura: ticaret ağacı üç panelde ortak). */
+function anyPanelRoute(page: OrgPage): WebRoute {
+  return orgRoute({ club: page, company: page, university: page });
+}
+
 /**
  * Satıcı ticaret sayfası (WEB-029): kulüp ve üniversite panelleri ortak satıcı sayfalarını kullanır (WEB-031), satış,
  * hakediş, teklif, alacaklı ve satılan kalemin iade talebi bildirimi her iki türün paneline gider.
@@ -98,7 +103,7 @@ const WEB_ROUTES = {
   '/me/security-events': () => SECURITY_PATH,
   '/me/terms': () => TERMS_PATH,
   '/me/student-verification': () => EDU_VERIFICATION_PATH,
-  // Alıcı sipariş ekranı org panelinde (şirket); bu biçimde org yok (`orders.line_dropped_direct` dahil) → BE-144.
+  // Eski sipariş/fatura biçimleri (BE-144 öncesi): org kimliği yok, panel bulunamaz. Güncelleri `/orgs/{org_id}/…`.
   '/orders/{order_id}': null,
   '/orders/{order_id}/payment-instructions': null,
   '/invoices/{invoice_id}': null,
@@ -107,6 +112,15 @@ const WEB_ROUTES = {
   '/clubs/by-slug/{club_slug}': (p) => clubPath(p.club_slug!),
   [LEGACY_CLUB_PATTERN]: null,
   // Organizasyon panelleri (WEB-010..014): panel türü okurun üyeliğinden.
+  // Kuruluş doğrulandı (`orgs.org_verified`, BE-144): panelin ana sayfası.
+  '/orgs/{org_id}': anyPanelRoute((o) => o.home),
+  // Alıcı sipariş ve ödeme talimatı (`orders.*`, `orders.line_dropped_direct` dahil; BE-144): şirket paneli (WEB-039).
+  '/orgs/{org_id}/orders/{order_id}': orgRoute({ company: (o, p) => o.company.order(p.order_id!) }),
+  '/orgs/{org_id}/orders/{order_id}/payment-instructions': orgRoute({
+    company: (o, p) => o.company.orderPayment(p.order_id!),
+  }),
+  // Fatura (BE-144): alıcı şirket ve satıcı kulüp/üniversite panellerinin ortak fatura sayfası.
+  '/orgs/{org_id}/invoices/{invoice_id}': anyPanelRoute((o, p) => o.invoice(p.invoice_id!)),
   '/orgs/{org_id}/events/{event_id}/registrations/{registration_id}': orgRoute({
     club: (o, p) => o.event(p.event_id!).registration(p.registration_id!),
   }),
@@ -144,6 +158,13 @@ const WEB_ROUTES = {
   ),
   '/admin/commerce-policies': adminRoute('policyManage', () => ADMIN_PATHS.commercePolicies),
   '/admin/offerings': adminRoute('offeringDecide', () => ADMIN_PATHS.offerings),
+  // Fatura ayrıntı sayfası yok → finans fatura listesi (BE-144).
+  '/admin/invoices/{invoice_id}': adminRoute('invoiceList', () => FINANCE.invoices),
+  // Kuruluş incelemesi istendi (`orgs.review_requested`, BE-144): incelemede bekleyen kuruluşlar.
+  '/admin/orgs?status=pending_review': adminRoute(
+    'orgList',
+    () => `${ADMIN_PATHS.orgs}?${STATUS_PARAM}=pending_review`,
+  ),
   '/admin/orders?order_no={order_no}': adminRoute('orderList', () => FINANCE.orders),
   '/admin/platform-roles': adminRoute('roleList', () => ADMIN_PATHS.platformRoles),
   '/admin/payouts/{payout_id}': adminRoute('payoutList', (p) => FINANCE.payout(p.payout_id!)),
