@@ -1,60 +1,53 @@
 import 'server-only';
 
-import { cache } from 'react';
+import { cacheLife, cacheTag } from 'next/cache';
 
 import { fetchPublic, LIST_MISSING } from '@/features/public/fetch';
-import {
-  type getPostResponse,
-  getGetPostUrl,
-  getListPostsUrl,
-} from '@/lib/api/generated/endpoints/feed/feed';
-import type { PostDTO, PostList, ViewerDTO } from '@/lib/api/generated/model';
-import { okData } from '@/lib/api/http';
-import { ApiError, serverFetch } from '@/lib/api/server';
+import { getGetPostUrl, getListPostsUrl } from '@/lib/api/generated/endpoints/feed/feed';
+import type { PostDTO, PostList } from '@/lib/api/generated/model';
+import { orgTag, postPageTags, postTag } from '@/lib/cache-tags';
 
 /**
- * Gönderi okuması (WEB-035). **Önbellek yok** ("use cache" yok, cookie'siz okumada da): Go gönderi değişince web'e
- * yeniden doğrulama etiketi göndermez (`cache-tags.ts` yalnız org/etkinlik/sitemap) ve moderasyonun kaldırdığı ya da
- * gizlediği gönderi hemen 404 olmalı; önbellekteki kopya bunu geciktirirdi. Anonim okuma cookie'siz (`publicFetch`):
- * Go yalnız kuruluş sayfalarının public, ticari olmayan gönderilerini döndürür; takipçilere, hedefli ve tanıtım
- * gönderileri anonim sayfaya hiç gelmez.
+ * Gönderi okuması (WEB-035, önbellek WEB-040). Anonim okumalar cookie'siz (`fetchPublic`) ve "use cache"li: Go
+ * yalnız kuruluş sayfalarının public, ticari olmayan gönderilerini döndürür; takipçilere, hedefli ve tanıtım
+ * gönderileri anonim okumaya hiç gelmez, okura özel alan (`viewer`) da yok. Okurun beğeni/kaydet durumu ayrı,
+ * önbelleksiz çağrıda (`viewer.ts`, `loadViewerPost`; kimlikli okuma "use cache"li dosyada olamaz). Go gönderi değişince (yayın, düzenleme, silme, moderasyon kaldırması)
+ * `post:<id>` + yayınlayan kuruluşun etiketini gönderir (BE-149, `cache-tags.ts`). Moderasyonun kaldırdığı gönderi
+ * hızla düşmeli: etikete ek olarak ömür kısa (`cacheLife('minutes')`), webhook kaybolsa da kopya en geç
+ * dakikalar içinde tazelenir.
  */
 
-/** Anonim gönderi okuması (`getPost`); görünmeyen ya da olmayan gönderi `null`. İstek başına bir okuma (metadata + sayfa). */
-export const loadPublicPost = cache((postId: string): Promise<PostDTO | null> =>
-  fetchPublic<PostDTO>(getGetPostUrl(postId)),
-);
+/**
+ * Anonim gönderi okuması (`getPost`); görünmeyen ya da olmayan gönderi `null`. Etiketler `postPageTags(id, yazar)`;
+ * `null` da `post:<id>` taşır: taslak yayınlanınca (Go `post:<id>` gönderir) 404 kopyası düşer. Önbellek anahtarı
+ * gönderi kimliği, metadata ile sayfa aynı girdiyi okur.
+ */
+export async function loadPublicPost(postId: string): Promise<PostDTO | null> {
+  'use cache';
+  cacheLife('minutes');
+  const post = await fetchPublic<PostDTO>(getGetPostUrl(postId));
+  cacheTag(...(post ? postPageTags(post.post_id, post.author) : [postTag(postId)]));
+  return post;
+}
 
 export type PostPage = { items: PostDTO[]; nextCursor?: string };
 
 /**
  * Kuruluş sayfasının gönderileri (`listPosts?org_id`, cookie'siz): yalnız public, ticari olmayan yayımlanmış
- * gönderiler. Geçersiz/bayat imleç (400/422) ya da görünmeyen org `null`.
+ * gönderiler. Geçersiz/bayat imleç (400/422) ya da görünmeyen org `null`. Etiket kuruluşunki (`club:`/`company:`):
+ * Go gönderi olaylarında yayınlayan kuruluşun etiketini de gönderir; public sayfası olmayan türde yalnız kısa ömür.
  */
 export async function loadOrgPosts(
-  orgId: string,
+  org: { orgId: string; kind: string; slug: string },
   { cursor, limit }: { cursor?: string; limit?: number } = {},
 ): Promise<PostPage | null> {
-  const page = await fetchPublic<PostList>(getListPostsUrl({ org_id: orgId, cursor, limit }), {
+  'use cache';
+  cacheLife('minutes');
+  const tag = orgTag(org.kind, org.slug);
+  if (tag) cacheTag(tag);
+  const page = await fetchPublic<PostList>(getListPostsUrl({ org_id: org.orgId, cursor, limit }), {
     missing: LIST_MISSING,
   });
   if (!page) return null;
   return { items: page.items, nextCursor: page.next_cursor || undefined };
-}
-
-export type ViewerPost = { signedIn: false } | { signedIn: true; viewer?: ViewerDTO };
-
-/**
- * Public gönderi sayfasındaki oturumlu okurun durumu (beğendi/kaydetti): `getPost` **oturumla ve önbelleksiz**
- * (`serverFetch`, `no-store`); yalnız `viewer` alınır, gövde anonim okumadan gelir. Oturum geçersizse (401) okur
- * anonimdir; başka hata eylemleri düşürmez (durum bilinmez, uçlar idempotent).
- */
-export async function loadViewerPost(postId: string): Promise<ViewerPost> {
-  try {
-    const post = okData(await serverFetch<getPostResponse>(getGetPostUrl(postId)));
-    return { signedIn: true, viewer: post.viewer };
-  } catch (error) {
-    if (error instanceof ApiError && error.status === 401) return { signedIn: false };
-    return { signedIn: true };
-  }
 }

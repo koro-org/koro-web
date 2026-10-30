@@ -4,7 +4,7 @@ import { type ReactNode, Suspense } from 'react';
 import { SignInAction } from '@/features/public/components/sign-in-action';
 import { hasSessionCookie } from '@/lib/api/server';
 
-import { loadViewerPost } from '../data';
+import { loadViewerPost } from '../viewer';
 import { PostReaderActions } from './post-reader-actions';
 
 /**

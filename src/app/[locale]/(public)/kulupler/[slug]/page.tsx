@@ -17,7 +17,8 @@ type Props = { params: Promise<{ locale: string; slug: string }> };
 /**
  * Public kulüp sayfası. Veri cookie'siz ve önbellekli (`club:<slug>`); kişisel veri yok (üye listesi yok,
  * sayılar Go'da k-anonim). Yoksa gerçek 404, başka türün slug'ıysa o türün sayfasına 308. Duyurular (WEB-035)
- * cookie'siz ama önbelleksiz (`OrgPagePosts`): moderasyonun kaldırdığı gönderi hemen düşer.
+ * cookie'siz, `club:<slug>` etiketiyle kısa ömürlü önbellekte (`OrgPagePosts`, WEB-040): Go gönderi değişince kulüp
+ * etiketini de gönderir (BE-149).
  */
 async function resolveClub(params: Props['params']) {
   const locale = await initLocale(params);

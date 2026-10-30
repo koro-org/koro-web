@@ -40,6 +40,16 @@ describe('POST /api/revalidate', () => {
     ]);
   });
 
+  it('gönderi etiketini (BE-149: post:<uuid> + kuruluş) kabul eder', async () => {
+    const post = 'post:0193a5b2-7c1d-7e4f-8a9b-0c1d2e3f4a5b';
+    const res = await POST(req(JSON.stringify({ tags: [post, 'company:acme'] })));
+    expect(res.status).toBe(200);
+    expect(revalidateTag.mock.calls).toEqual([
+      [post, 'max'],
+      ['company:acme', 'max'],
+    ]);
+  });
+
   it('yanlış imzada 401 ve hiçbir tag’e dokunmaz', async () => {
     const res = await POST(req(JSON.stringify({ tags: ['club:a'] }), { secret: `${SECRET}-wrong` }));
     expect(res.status).toBe(401);

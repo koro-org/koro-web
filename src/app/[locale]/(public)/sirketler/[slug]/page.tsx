@@ -13,7 +13,7 @@ type Props = { params: Promise<{ locale: string; slug: string }> };
 
 /**
  * Public şirket sayfası (`getOrgBySlug`, önbellek `company:<slug>`). Yoksa 404, kulüp slug'ıysa kulübe 308. Duyurular
- * (WEB-035) cookie'siz, önbelleksiz (`OrgPagePosts`); tanıtım gönderileri anonim okumada Go'dan gelmez.
+ * (WEB-035) cookie'siz, `company:<slug>` etiketiyle önbellekli (`OrgPagePosts`, WEB-040); tanıtım gönderileri anonim okumada Go'dan gelmez.
  */
 async function resolveCompany(params: Props['params']) {
   const locale = await initLocale(params);
