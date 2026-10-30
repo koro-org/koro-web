@@ -3,14 +3,17 @@ import { getTranslations } from 'next-intl/server';
 import { ToggleAction } from '@/features/me/components/toggle-action';
 import type { ViewerDTO } from '@/lib/api/generated/model';
 
-import { HidePostButton } from './hide-post-button';
+import { HiddenPostToggle, HidePostButton } from './hide-post-button';
 import { ReportAction } from './report-action';
+
+/** Gizle eyleminin biçimi: akışta kart düşer, gönderi sayfasında yerinde durum, gizlediklerimde geri al. */
+export type PostHideMode = 'refresh' | 'status' | 'undo';
 
 /**
  * Oturumlu okurun gönderi eylemleri (WEB-005 + WEB-035): beğen, kaydet, gizle, şikâyet et. Çağıran yalnız oturumlu
  * okurda çizer (`viewer` = Go'nun oturumlu okur alanı; ipucu, gerçek denetim Go'da). `viewer` bilinmiyorsa
  * beğen/kaydet açma eylemiyle başlar (uçlar idempotent). `hide`: `refresh` akışta kartı düşürür, `status` gönderi
- * sayfasında yerinde duyurur; verilmezse gizle yok (kaydedilenler).
+ * sayfasında yerinde duyurur, `undo` gizlediklerim listesinde geri alır (WEB-038); verilmezse gizle yok (kaydedilenler).
  */
 export async function PostReaderActions({
   postId,
@@ -19,7 +22,7 @@ export async function PostReaderActions({
 }: {
   postId: string;
   viewer?: ViewerDTO;
-  hide?: 'refresh' | 'status';
+  hide?: PostHideMode;
 }) {
   const t = await getTranslations('feed');
   return (
@@ -52,7 +55,11 @@ export async function PostReaderActions({
       </li>
       {hide ? (
         <li>
-          <HidePostButton postId={postId} refresh={hide === 'refresh'} />
+          {hide === 'undo' ? (
+            <HiddenPostToggle postId={postId} />
+          ) : (
+            <HidePostButton postId={postId} refresh={hide === 'refresh'} />
+          )}
         </li>
       ) : null}
       <li>

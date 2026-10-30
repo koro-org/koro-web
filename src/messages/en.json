@@ -1787,6 +1787,7 @@
       "notifications": "Notifications",
       "feed": "Announcements",
       "savedPosts": "Saved",
+      "hiddenPosts": "Hidden",
       "follows": "Following",
       "mutes": "Muted",
       "memberships": "My memberships",
@@ -1925,12 +1926,16 @@
       "label": "Announcement tabs",
       "discover": "Discover",
       "following": "Following",
-      "saved": "Saved"
+      "saved": "Saved",
+      "hidden": "Hidden"
     },
     "empty": "No announcements to show for now.",
     "emptyFollowing": "The organisations you follow have no announcements.",
     "savedTitle": "Saved",
     "savedEmpty": "You have no saved announcements.",
+    "hiddenTitle": "Hidden",
+    "hiddenIntro": "Announcements you hid from your feed. They stay visible on the organization page; you can bring them back to your feed.",
+    "hiddenEmpty": "You have not hidden any announcements.",
     "verified": "Verified",
     "edited": "Edited",
     "commercial": "Promotion",
@@ -1992,8 +1997,10 @@
     },
     "hide": {
       "action": "Hide from my feed",
-      "confirm": "Remove this announcement from your feed? This cannot be undone; it stays visible on the organization page and at its link.",
-      "done": "This announcement will no longer appear in your feed."
+      "confirm": "Remove this announcement from your feed? It stays visible on the organization page and at its link; you can bring it back any time from Announcements › Hidden.",
+      "done": "This announcement will no longer appear in your feed.",
+      "undo": "Show in my feed again",
+      "undone": "This announcement will appear in your feed again."
     },
     "orgPosts": {
       "title": "Announcements",

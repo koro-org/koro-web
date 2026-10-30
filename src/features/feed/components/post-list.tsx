@@ -12,19 +12,26 @@ import { Link } from '@/i18n/navigation';
 import type { EventOrgDTO, PostDTO } from '@/lib/api/generated/model';
 
 import { postTitle } from '../seo';
-import { PostReaderActions } from './post-reader-actions';
+import { type PostHideMode, PostReaderActions } from './post-reader-actions';
 
 /**
- * Akış gönderileri (`getFeed`, `listMySavedPosts`; stilsiz semantik HTML). Gövde Tiptap JSON'u kapalı ağaçla
+ * Akış gönderileri (`getFeed`, `listMySavedPosts`, `listMyHiddenPosts`; stilsiz semantik HTML). Gövde Tiptap JSON'u kapalı ağaçla
  * (`toRichBlocks`) çizilir. Görseller kısa ömürlü imzalı adreslerdir ve CSP `img-src 'self'` dış adresi yüklemez:
  * yalnız alternatif metinleri listelenir (tasarımla birlikte görsel vekili gelecek). "Tanıtım" etiketi ticari içeriği
  * işaretler. Kaydet/beğen durumu Go'nun `viewer` alanından. Etkinlik paylaşımında etkinliği düzenleyen kuruluş Go'nun
  * özetinden (`EventRefDTO.org`, BE-133; başka kuruluşun etkinliği paylaşılabilir, Q-24); public sayfası varsa bağlantı.
  *
  * WEB-035: başlık gönderi sayfasına bağlanır; okur eylemleri (beğen, kaydet, gizle, şikâyet et) yalnız Go `viewer`
- * döndürdüyse (oturumlu okur ipucu). `hide="refresh"`: akışta "gizle" kartı akıştan düşürür (kaydedilenlerde yok).
+ * döndürdüyse (oturumlu okur ipucu). `hide="refresh"`: akışta "gizle" kartı akıştan düşürür (kaydedilenlerde yok); `hide="undo"`: gizlediklerimde geri al
+ * (WEB-038).
  */
-export async function PostList({ items, hide }: { items: PostDTO[]; hide?: 'refresh' }) {
+export async function PostList({
+  items,
+  hide,
+}: {
+  items: PostDTO[];
+  hide?: Exclude<PostHideMode, 'status'>;
+}) {
   return (
     <ul>
       {items.map((post) => (

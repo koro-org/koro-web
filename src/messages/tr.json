@@ -1787,6 +1787,7 @@
       "notifications": "Bildirimler",
       "feed": "Duyurular",
       "savedPosts": "Kaydedilenler",
+      "hiddenPosts": "Gizlediklerim",
       "follows": "Takip ettiklerim",
       "mutes": "Sessize alınanlar",
       "memberships": "Üyeliklerim",
@@ -1925,12 +1926,16 @@
       "label": "Duyuru sekmeleri",
       "discover": "Keşfet",
       "following": "Takip ettiklerim",
-      "saved": "Kaydedilenler"
+      "saved": "Kaydedilenler",
+      "hidden": "Gizlediklerim"
     },
     "empty": "Şimdilik gösterilecek duyuru yok.",
     "emptyFollowing": "Takip ettiğin organizasyonların duyurusu yok.",
     "savedTitle": "Kaydedilenler",
     "savedEmpty": "Kaydettiğin duyuru yok.",
+    "hiddenTitle": "Gizlediklerim",
+    "hiddenIntro": "Akışından gizlediğin duyurular. Kuruluşun sayfasında görünmeye devam ederler; istersen akışına geri getirebilirsin.",
+    "hiddenEmpty": "Gizlediğin duyuru yok.",
     "verified": "Doğrulanmış",
     "edited": "Düzenlendi",
     "commercial": "Tanıtım",
@@ -1992,8 +1997,10 @@
     },
     "hide": {
       "action": "Akışımda gösterme",
-      "confirm": "Bu duyuru akışından kaldırılsın mı? Geri alınamaz; duyuru kuruluşun sayfasında ve bağlantısında görünmeye devam eder.",
-      "done": "Bu duyuru artık akışında görünmeyecek."
+      "confirm": "Bu duyuru akışından kaldırılsın mı? Duyuru kuruluşun sayfasında ve bağlantısında görünmeye devam eder; istediğinde Duyurular › Gizlediklerim'den akışına geri getirebilirsin.",
+      "done": "Bu duyuru artık akışında görünmeyecek.",
+      "undo": "Akışımda yeniden göster",
+      "undone": "Bu duyuru yeniden akışında görünecek."
     },
     "orgPosts": {
       "title": "Duyurular",
