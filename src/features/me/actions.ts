@@ -6,6 +6,7 @@ import {
   muteOrg,
   savePost,
   unfollowOrg,
+  unhidePost,
   unlikePost,
   unmuteOrg,
   unsavePost,
@@ -26,7 +27,7 @@ export type MeAction =
   | { kind: 'markNotificationRead'; notificationId: string }
   | { kind: 'markAllNotificationsRead' }
   | { kind: 'follow' | 'unfollow' | 'mute' | 'unmute'; orgId: string }
-  | { kind: 'save' | 'unsave' | 'like' | 'unlike' | 'hide'; postId: string }
+  | { kind: 'save' | 'unsave' | 'like' | 'unlike' | 'hide' | 'unhide'; postId: string }
   | { kind: 'leaveMembership'; membershipId: string }
   | { kind: 'withdrawClubClaim'; claimId: string };
 
@@ -54,6 +55,8 @@ export function runMeAction(action: MeAction): Promise<unknown> {
       return unlikePost(action.postId);
     case 'hide':
       return hidePost(action.postId);
+    case 'unhide':
+      return unhidePost(action.postId);
     case 'leaveMembership':
       return leaveMyMembership(action.membershipId);
     case 'withdrawClubClaim':

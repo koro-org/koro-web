@@ -27,6 +27,7 @@ describe('isProtectedPath', () => {
     '/uyeliklerim',
     '/etkinliklerim/etkinlik/x',
     '/duyurular/gonderi/x',
+    '/duyurular/gizlediklerim',
   ])('%s korumalı', (p) => expect(isProtectedPath(p)).toBe(true));
   it.each([
     '/',

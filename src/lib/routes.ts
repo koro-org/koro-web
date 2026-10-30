@@ -74,6 +74,8 @@ export const signedInEventPath = (key: string) => `${MY_EVENTS_PATH}/etkinlik/${
 export const NOTIFICATIONS_PATH = '/bildirimler';
 export const FEED_PATH = '/duyurular';
 export const SAVED_POSTS_PATH = `${FEED_PATH}/kaydedilenler`;
+/** Akışımdan gizlediğim gönderiler (WEB-038, Q-35; `listMyHiddenPosts`): buradan geri alınır. */
+export const HIDDEN_POSTS_PATH = `${FEED_PATH}/gizlediklerim`;
 /**
  * Oturumlu gönderi görünümü (WEB-035): anonim okumada görünmeyen gönderi (takipçilere, hedefli, tanıtım). Public
  * gönderi sayfası oturum cookie'si görünce buraya yönlendirir; görünürlük kararı Go'da.

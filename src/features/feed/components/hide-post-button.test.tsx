@@ -3,13 +3,16 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { getHidePostMockHandler } from '@/lib/api/generated/endpoints/feed/feed.msw';
+import {
+  getHidePostMockHandler,
+  getUnhidePostMockHandler,
+} from '@/lib/api/generated/endpoints/feed/feed.msw';
 import tr from '@/messages/tr.json';
 import { problem, server } from '@/test/msw';
 import { navigationMock } from '@/test/navigation-mock';
 import { renderWithProviders } from '@/test/render';
 
-import { HidePostButton } from './hide-post-button';
+import { HiddenPostToggle, HidePostButton } from './hide-post-button';
 
 vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation-mock')).navigationMock);
 
@@ -18,7 +21,12 @@ const POST = '0192f0a4-2222-7000-8000-000000000002';
 beforeEach(() => navigationMock.router.refresh.mockClear());
 
 describe('HidePostButton', () => {
-  it('akışta: geri alınamaz uyarısı → evet → POST hide + sayfa yenilenir (kart düşer)', async () => {
+  it('onay metni geri almanın yerini söyler (WEB-038)', () => {
+    expect(tr.feed.hide.confirm).toContain(tr.feed.nav.hidden);
+    expect(tr.feed.hide.confirm).not.toMatch(/geri alınamaz/i);
+  });
+
+  it('akışta: geri alınabilir uyarısı → evet → POST hide + sayfa yenilenir (kart düşer)', async () => {
     const calls: string[] = [];
     server.use(
       getHidePostMockHandler(
@@ -54,5 +62,32 @@ describe('HidePostButton', () => {
     expect((await screen.findByRole('alert')).textContent).toBe(tr.readerErrors.not_found);
     expect(screen.getByRole('button', { name: 'Akışımda gösterme' })).toBeTruthy();
     expect(navigationMock.router.refresh).not.toHaveBeenCalled();
+  });
+});
+
+describe('HiddenPostToggle (gizlediklerim, WEB-038)', () => {
+  it('onaysız geri al → DELETE hide, yerinde durum; aynı düğme yeniden gizler', async () => {
+    const calls: string[] = [];
+    const record = ({ request }: { request: Request }) =>
+      void calls.push(`${request.method} ${new URL(request.url).pathname}`);
+    server.use(getUnhidePostMockHandler(record), getHidePostMockHandler(record));
+    const user = userEvent.setup();
+    renderWithProviders(<HiddenPostToggle postId={POST} />);
+    await user.click(screen.getByRole('button', { name: tr.feed.hide.undo }));
+    expect((await screen.findByRole('status')).textContent).toBe(tr.feed.hide.undone);
+    expect(calls).toEqual([`DELETE /api/v1/posts/${POST}/hide`]);
+    await user.click(screen.getByRole('button', { name: tr.feed.hide.action }));
+    await vi.waitFor(() => expect(screen.getByRole('status').textContent).toBe(tr.feed.hide.done));
+    expect(calls).toEqual([`DELETE /api/v1/posts/${POST}/hide`, `POST /api/v1/posts/${POST}/hide`]);
+    expect(navigationMock.router.refresh).not.toHaveBeenCalled();
+  });
+
+  it('hata (404): okur dilinde, düğme geri al olarak kalır', async () => {
+    server.use(problem('delete', `/api/v1/posts/${POST}/hide`, { status: 404, code: 'not_found' }));
+    const user = userEvent.setup();
+    renderWithProviders(<HiddenPostToggle postId={POST} />);
+    await user.click(screen.getByRole('button', { name: tr.feed.hide.undo }));
+    expect((await screen.findByRole('alert')).textContent).toBe(tr.readerErrors.not_found);
+    expect(screen.getByRole('button', { name: tr.feed.hide.undo })).toBeTruthy();
   });
 });
