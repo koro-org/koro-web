@@ -8,6 +8,10 @@ import { ApiForm } from '@/components/forms/api-form';
 import { CheckboxField, SelectField, SubmitButton, TextField } from '@/components/forms/fields';
 import { StaleNotice } from '@/components/forms/stale-notice';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { buttonVariants } from '@/components/ui/button';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { DescriptionList } from '@/components/ui/description-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { AcknowledgeGate } from '@/features/company/components/acknowledge-gate';
 import {
   EMPTY_REAUTH,
@@ -52,11 +56,13 @@ export function RetentionPolicies({
   const [notice, setNotice] = useState<string>();
   return (
     <>
-      <p role="status">{notice}</p>
-      {policies.length === 0 ? <p>{t('empty')}</p> : null}
-      <ul>
+      <p role="status" className="text-sm font-medium text-success">
+        {notice}
+      </p>
+      {policies.length === 0 ? <EmptyState title={t('empty')} /> : null}
+      <CardList>
         {policies.map((p) => (
-          <li key={p.code}>
+          <CardListItem key={p.code}>
             <Policy
               policy={p}
               reauth={reauth}
@@ -66,9 +72,9 @@ export function RetentionPolicies({
                 router.refresh();
               }}
             />
-          </li>
+          </CardListItem>
         ))}
-      </ul>
+      </CardList>
     </>
   );
 }
@@ -102,7 +108,7 @@ function Policy({
         <code>{p.code}</code> · {t(`states.${state}`)}
       </h2>
       <p>{p.description_tr}</p>
-      <dl>
+      <DescriptionList>
         <dt>{t('target')}</dt>
         <dd>
           <code>{p.target}</code> ({p.owner_module})
@@ -125,7 +131,7 @@ function Policy({
         <dd>
           <DateTime iso={p.updated_at} />
         </dd>
-      </dl>
+      </DescriptionList>
       <p>
         <Link href={{ pathname: ADMIN_PATHS.destructionLogs, query: { [POLICY_PARAM]: p.code } }}>
           {t('logsLink')}
@@ -237,7 +243,7 @@ function PolicyForm({
       <TextField name="approved_ref" hint={t('approvedRefHint')} autoComplete="off" />
       <ReauthField kind={reauth} />
       <SubmitButton>{t('save')}</SubmitButton>
-      <button type="button" onClick={onCancel}>
+      <button type="button" onClick={onCancel} className={buttonVariants({ variant: 'outline' })}>
         {t('cancel')}
       </button>
     </ApiForm>

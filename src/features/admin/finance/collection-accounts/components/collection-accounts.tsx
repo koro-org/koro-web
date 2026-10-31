@@ -5,6 +5,11 @@ import { useMemo, useState } from 'react';
 import { z } from 'zod';
 
 import { TextField } from '@/components/forms/fields';
+import { Badge, statusBadgeVariant } from '@/components/ui/badge';
+import { SectionCard } from '@/components/ui/card';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { DescriptionList } from '@/components/ui/description-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { trIbanSchema } from '@/features/payees/iban';
 import {
   EMPTY_REAUTH,
@@ -69,21 +74,27 @@ export function CollectionAccountList({
   const canManage = canHint(roles, 'collectionAccountManage');
   return (
     <>
-      <p role="status">{notice}</p>
-      {accounts.length === 0 ? <p>{t('empty')}</p> : null}
-      <ul>
+      <p role="status" className="text-sm font-medium text-success">
+        {notice}
+      </p>
+      {accounts.length === 0 ? <EmptyState title={t('empty')} /> : null}
+      <CardList>
         {accounts.map((a) => {
           const hint = collectionAccountSteps(a, me);
           return (
-            <li key={a.account_id}>
+            <CardListItem key={a.account_id}>
               <article aria-labelledby={`collection-${a.account_id}`}>
                 <h2 id={`collection-${a.account_id}`}>
                   {a.label} · {a.iban_masked}
                   {a.is_default ? ` · ${t('default')}` : null}
                 </h2>
-                <dl>
+                <DescriptionList>
                   <dt>{t('fields.status')}</dt>
-                  <dd>{label('admin.finance.collectionAccounts.statuses', a.status)}</dd>
+                  <dd>
+                    <Badge variant={statusBadgeVariant(a.status)}>
+                      {label('admin.finance.collectionAccounts.statuses', a.status)}
+                    </Badge>
+                  </dd>
                   <dt>{t('fields.holder')}</dt>
                   <dd>
                     {a.holder_name} · {a.bank_name}
@@ -94,7 +105,7 @@ export function CollectionAccountList({
                     label={t('fields.retired')}
                     value={a.retired_at ? <DateTime iso={a.retired_at} /> : undefined}
                   />
-                </dl>
+                </DescriptionList>
                 <IbanReveal
                   target={{ kind: 'collectionAccount', id: a.account_id }}
                   roles={roles}
@@ -115,10 +126,10 @@ export function CollectionAccountList({
                     ))
                   : null}
               </article>
-            </li>
+            </CardListItem>
           );
         })}
-      </ul>
+      </CardList>
     </>
   );
 }
@@ -207,10 +218,12 @@ export function CreateCollectionAccountForm({
   const [created, setCreated] = useState<string>();
   const schema = useMemo(() => createSchema(reauth), [reauth]);
   return (
-    <section aria-labelledby="collection-create-title">
+    <SectionCard aria-labelledby="collection-create-title">
       <h2 id="collection-create-title">{t('title')}</h2>
       <p>{t('intro')}</p>
-      <p role="status">{created}</p>
+      <p role="status" className="text-sm font-medium text-success">
+        {created}
+      </p>
       {platformPartyId ? (
         <StepForm
           key={generation}
@@ -252,6 +265,6 @@ export function CreateCollectionAccountForm({
       ) : (
         <p>{t('noPlatformParty')}</p>
       )}
-    </section>
+    </SectionCard>
   );
 }

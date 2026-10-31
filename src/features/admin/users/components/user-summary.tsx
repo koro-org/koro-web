@@ -1,5 +1,8 @@
 import { useFormatter, useTranslations } from 'next-intl';
 
+import { Badge, statusBadgeVariant } from '@/components/ui/badge';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { DescriptionList } from '@/components/ui/description-list';
 import { RoleName } from '@/features/org/components/role-name';
 import { Link } from '@/i18n/navigation';
 import type { AdminUserDTO } from '@/lib/api/generated/model';
@@ -32,7 +35,7 @@ export function UserSummary({
   );
   const name = [user.first_name, user.last_name].filter(Boolean).join(' ');
   return (
-    <dl>
+    <DescriptionList>
       <dt>{t('name')}</dt>
       <dd>{name || t('noName')}</dd>
       {user.email ? (
@@ -42,7 +45,9 @@ export function UserSummary({
         </>
       ) : null}
       <dt>{t('status')}</dt>
-      <dd>{tStatus(user.status)}</dd>
+      <dd>
+        <Badge variant={statusBadgeVariant(user.status)}>{tStatus(user.status)}</Badge>
+      </dd>
       {user.suspended_at ? (
         <>
           <dt>{t('suspendedAt')}</dt>
@@ -100,19 +105,19 @@ export function UserSummary({
         {user.memberships.length === 0 ? (
           t('none')
         ) : (
-          <ul>
+          <CardList>
             {user.memberships.map((m) => (
-              <li key={`${m.org_id}-${m.role}`}>
+              <CardListItem key={`${m.org_id}-${m.role}`}>
                 <Link href={ADMIN_PATHS.org(m.org_id)}>
                   {tKind.has(m.org_kind as never) ? tKind(m.org_kind as never) : m.org_kind}
                 </Link>{' '}
                 · <RoleName role={m.role} />
-              </li>
+              </CardListItem>
             ))}
-          </ul>
+          </CardList>
         )}
         <p>{t('clubsHidden')}</p>
       </dd>
-    </dl>
+    </DescriptionList>
   );
 }

@@ -6,6 +6,17 @@ import { z } from 'zod';
 import { ApiForm } from '@/components/forms/api-form';
 import { SubmitButton, TextField } from '@/components/forms/fields';
 import { LoadMore } from '@/components/load-more';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { EmptyState } from '@/components/ui/empty-state';
+import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { Link, useRouter } from '@/i18n/navigation';
 import { adminListLedgerTransactions } from '@/lib/api/generated/endpoints/ledger/ledger';
 import type {
@@ -56,49 +67,55 @@ export function LedgerListView({
   const pages = useCursorPages<LedgerTransactionDTO>(first, (cursor) =>
     adminListLedgerTransactions({ ...params, limit: ADMIN_PAGE_SIZE, cursor }),
   );
-  if (pages.items.length === 0) return <p>{t('empty')}</p>;
+  if (pages.items.length === 0) return <EmptyState title={t('empty')} />;
   return (
     <>
-      <ul>
+      <CardList>
         {pages.items.map((tx) => (
-          <li key={tx.transaction_id}>
+          <CardListItem key={tx.transaction_id}>
             <article aria-labelledby={`ledger-${tx.transaction_id}`}>
               <h2 id={`ledger-${tx.transaction_id}`}>
                 {label('admin.finance.ledger.kinds', tx.kind)} · <DateTime iso={tx.occurred_at} />
               </h2>
-              <p>
+              <p className="text-sm">
                 <Link href={refHref(tx)}>
                   {t('ref', { type: label('admin.finance.ledger.refTypes', tx.ref_type) })}
                 </Link>
                 {tx.memo ? ` · ${tx.memo}` : null}
               </p>
-              <table>
-                <caption>{t('entries')}</caption>
-                <thead>
+              <Table className="mb-0">
+                <TableCaption>{t('entries')}</TableCaption>
+                <TableHead>
                   <tr>
-                    <th scope="col">{t('account')}</th>
-                    <th scope="col">{t('side')}</th>
-                    <th scope="col">{t('amount')}</th>
-                    <th scope="col">{t('payee')}</th>
+                    <TableHeader>{t('account')}</TableHeader>
+                    <TableHeader>{t('side')}</TableHeader>
+                    <TableHeader className="md:text-end">{t('amount')}</TableHeader>
+                    <TableHeader>{t('payee')}</TableHeader>
                   </tr>
-                </thead>
-                <tbody>
+                </TableHead>
+                <TableBody>
                   {tx.entries.map((e) => (
-                    <tr key={e.entry_id}>
-                      <td>
-                        <code>{e.account_code}</code>
-                      </td>
-                      <td>{e.amount < 0 ? t('credit') : t('debit')}</td>
-                      <td>{formatMoney(e.amount, e.currency)}</td>
-                      <td>{e.payee_id ? <code>{e.payee_id}</code> : null}</td>
-                    </tr>
+                    <TableRow key={e.entry_id} className="bg-muted md:bg-transparent">
+                      <TableCell label={t('account')}>
+                        <code className="break-all">{e.account_code}</code>
+                      </TableCell>
+                      <TableCell label={t('side')}>
+                        {e.amount < 0 ? t('credit') : t('debit')}
+                      </TableCell>
+                      <TableCell label={t('amount')} className="tabular-nums md:text-end">
+                        {formatMoney(e.amount, e.currency)}
+                      </TableCell>
+                      <TableCell label={t('payee')}>
+                        {e.payee_id ? <code className="break-all">{e.payee_id}</code> : null}
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </article>
-          </li>
+          </CardListItem>
         ))}
-      </ul>
+      </CardList>
       <LoadMore pages={pages} />
     </>
   );

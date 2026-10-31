@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { buttonVariants } from '@/components/ui/button';
 import { ADMIN_PAGE_SIZE } from '@/features/admin/list';
 import { adminTitle } from '@/features/admin/metadata';
 import { KVKK_TIME_ZONE } from '@/features/admin/privacy/forms';
@@ -73,7 +74,9 @@ export default async function Page({
           />{' '}
           <label htmlFor="destruction-to">{t('to')}</label>{' '}
           <input id="destruction-to" type="date" name={TO_PARAM} defaultValue={range.toDay ?? ''} />{' '}
-          <button type="submit">{t('filterSubmit')}</button>
+          <button type="submit" className={buttonVariants()}>
+            {t('filterSubmit')}
+          </button>
         </form>
         <DestructionLogs key={JSON.stringify(query)} params={query} first={first} />
       </main>

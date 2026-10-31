@@ -6,6 +6,9 @@ import { z } from 'zod';
 
 import { TextAreaField } from '@/components/forms/fields';
 import { LoadMore } from '@/components/load-more';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { DescriptionList } from '@/components/ui/description-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { EvidenceStateNote } from '@/features/files/components/evidence-file';
 import {
   EMPTY_REAUTH,
@@ -75,19 +78,21 @@ export function ReceivableListView({
   const canManage = canHint(roles, 'receivableManage');
   return (
     <>
-      <p role="status">{notice}</p>
-      {pages.items.length === 0 ? <p>{t('empty')}</p> : null}
-      <ul>
+      <p role="status" className="text-sm font-medium text-success">
+        {notice}
+      </p>
+      {pages.items.length === 0 ? <EmptyState title={t('empty')} /> : null}
+      <CardList>
         {pages.items.map((c) => {
           const hint = receivableSteps(c, me);
           return (
-            <li key={c.collection_id}>
+            <CardListItem key={c.collection_id}>
               <article aria-labelledby={`receivable-${c.collection_id}`}>
                 <h2 id={`receivable-${c.collection_id}`}>
                   {formatMoney(c.amount, c.currency)} ·{' '}
                   {label('admin.finance.receivables.statuses', c.status)}
                 </h2>
-                <dl>
+                <DescriptionList>
                   <dt>{t('fields.transfer')}</dt>
                   <dd>
                     <Link href={F.transfer(c.incoming_transfer_id)}>
@@ -112,7 +117,7 @@ export function ReceivableListView({
                   <Eye label={t('fields.approved')} by={c.approved_by} at={c.approved_at} me={me} />
                   <Eye label={t('fields.rejected')} by={c.rejected_by} at={c.rejected_at} me={me} />
                   <Field label={t('fields.rejectionReason')} value={c.rejection_reason} />
-                </dl>
+                </DescriptionList>
                 <EvidenceStateNote purpose="transfer_receipt" state={c.receipt_file_state} />
                 {canManage ? <WaitingNote waiting={hint.waiting} /> : null}
                 {canManage
@@ -130,10 +135,10 @@ export function ReceivableListView({
                     ))
                   : null}
               </article>
-            </li>
+            </CardListItem>
           );
         })}
-      </ul>
+      </CardList>
       <LoadMore pages={pages} />
     </>
   );

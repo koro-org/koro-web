@@ -3,6 +3,8 @@
 import { useTranslations } from 'next-intl';
 
 import { LoadMore } from '@/components/load-more';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Link } from '@/i18n/navigation';
 import { adminListNotices } from '@/lib/api/generated/endpoints/consent/consent';
 import type { AdminListNoticesParams, NoticeSummaryDTO } from '@/lib/api/generated/model';
@@ -28,12 +30,12 @@ export function NoticeHistory({
   const pages = useCursorPages<NoticeSummaryDTO>(first, (cursor) =>
     adminListNotices({ ...params, limit: ADMIN_PAGE_SIZE, cursor }),
   );
-  if (pages.items.length === 0) return <p>{t('historyEmpty')}</p>;
+  if (pages.items.length === 0) return <EmptyState title={t('historyEmpty')} />;
   return (
     <>
-      <ul>
+      <CardList>
         {pages.items.map((n) => (
-          <li key={n.notice_version_id}>
+          <CardListItem key={n.notice_version_id}>
             <Link href={ADMIN_PATHS.notice(n.notice_version_id)}>{n.title}</Link>
             {' · '}
             {t(`statuses.${n.status}`)}
@@ -53,9 +55,9 @@ export function NoticeHistory({
             {t('versionShort', { version: n.version })}
             {' · '}
             <DateTime iso={n.published_at ?? n.created_at} date />
-          </li>
+          </CardListItem>
         ))}
-      </ul>
+      </CardList>
       <LoadMore pages={pages} />
     </>
   );

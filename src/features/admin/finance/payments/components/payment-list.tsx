@@ -3,6 +3,8 @@
 import { useTranslations } from 'next-intl';
 
 import { LoadMore } from '@/components/load-more';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { EvidenceStateNote } from '@/features/files/components/evidence-file';
 import { Link } from '@/i18n/navigation';
 import { adminListPayments } from '@/lib/api/generated/endpoints/payments/payments';
@@ -34,12 +36,12 @@ export function PaymentListView({
   const pages = useCursorPages<PaymentDTO>(first, (cursor) =>
     adminListPayments({ ...params, limit: ADMIN_PAGE_SIZE, cursor }),
   );
-  if (pages.items.length === 0) return <p>{t('empty')}</p>;
+  if (pages.items.length === 0) return <EmptyState title={t('empty')} />;
   return (
     <>
-      <ul>
+      <CardList>
         {pages.items.map((p) => (
-          <li key={p.payment_id}>
+          <CardListItem key={p.payment_id}>
             <p>
               <Link href={F.payment(p.payment_id)}>{formatMoney(p.amount, p.currency)}</Link>
               {' · '}
@@ -60,9 +62,9 @@ export function PaymentListView({
               ) : null}
             </p>
             <EvidenceStateNote purpose="transfer_receipt" state={p.evidence_file_state} />
-          </li>
+          </CardListItem>
         ))}
-      </ul>
+      </CardList>
       <LoadMore pages={pages} />
     </>
   );

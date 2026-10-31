@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { buttonVariants } from '@/components/ui/button';
 import { CreateSkillForm, SkillList } from '@/features/admin/catalog/components/skills';
 import {
   ACTIVE_STATES,
@@ -71,7 +72,9 @@ export default async function Page({
             maxLength={adminListSkillsQueryQMax}
             autoComplete="off"
           />{' '}
-          <button type="submit">{t('searchSubmit')}</button>
+          <button type="submit" className={buttonVariants()}>
+            {t('searchSubmit')}
+          </button>
         </form>
         <FilterNav
           label={t('categoryFilter')}

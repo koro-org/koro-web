@@ -3,6 +3,7 @@
 import { useFormatter, useTranslations } from 'next-intl';
 
 import { LoadMore } from '@/components/load-more';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Link } from '@/i18n/navigation';
 import { adminListModerationActions } from '@/lib/api/generated/endpoints/feed/feed';
 import type {
@@ -37,7 +38,7 @@ export function ModerationHistory({
   const pages = useCursorPages<ModerationActionDTO>(first, (cursor) =>
     adminListModerationActions({ ...params, limit: ADMIN_PAGE_SIZE, cursor }),
   );
-  if (pages.items.length === 0) return <p>{t('empty')}</p>;
+  if (pages.items.length === 0) return <EmptyState title={t('empty')} />;
   return (
     <>
       <ol>

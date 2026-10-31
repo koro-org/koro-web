@@ -7,6 +7,8 @@ import { ApiForm } from '@/components/forms/api-form';
 import { SubmitButton, TextField } from '@/components/forms/fields';
 import { focusOnMount } from '@/components/forms/focus';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { buttonVariants } from '@/components/ui/button';
+import { noticeVariants } from '@/components/ui/notice';
 import { adminRevealPayoutIban } from '@/lib/api/generated/endpoints/ledger/ledger';
 import { adminRevealBankAccountIban } from '@/lib/api/generated/endpoints/parties/parties';
 import {
@@ -149,15 +151,23 @@ export function IbanReveal({
   return (
     <div>
       {revealed ? (
-        <div role="group" aria-labelledby={`${id}-shown`}>
-          <p id={`${id}-shown`} tabIndex={-1} ref={focusOnMount}>
+        <div
+          role="group"
+          aria-labelledby={`${id}-shown`}
+          className={noticeVariants({ variant: 'warning', className: 'mb-3 flex flex-col gap-2' })}
+        >
+          <p id={`${id}-shown`} tabIndex={-1} ref={focusOnMount} className="font-medium">
             {t('fullIban')}
           </p>
-          <p>
+          <p className="font-mono text-lg tracking-wider break-all">
             <code>{grouped(revealed.iban)}</code>
           </p>
-          <p>{t('hidesIn', { seconds: left })}</p>
-          <button type="button" onClick={() => void copy()}>
+          <p className="text-sm">{t('hidesIn', { seconds: left })}</p>
+          <button
+            type="button"
+            onClick={() => void copy()}
+            className={buttonVariants({ variant: 'outline' })}
+          >
             {t('copy')}
           </button>{' '}
           <button
@@ -166,6 +176,7 @@ export function IbanReveal({
               setRevealed(undefined);
               setNotice(t('hidden'));
             }}
+            className={buttonVariants({ variant: 'outline' })}
           >
             {t('hide')}
           </button>
@@ -187,7 +198,9 @@ export function IbanReveal({
           )}
         </ToggleSection>
       )}
-      <p role="status">{notice}</p>
+      <p role="status" className="text-sm font-medium text-success">
+        {notice}
+      </p>
     </div>
   );
 }
@@ -229,7 +242,7 @@ function RevealForm({
         <TextField name="reason" hint={t('reasonHint')} autoComplete="off" required />
         <SubmitButton>{t('submit')}</SubmitButton>
       </ApiForm>
-      <button type="button" onClick={onCancel}>
+      <button type="button" onClick={onCancel} className={buttonVariants({ variant: 'outline' })}>
         {tc('cancel')}
       </button>
     </div>

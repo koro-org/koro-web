@@ -1,6 +1,9 @@
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
+import { SectionCard } from '@/components/ui/card';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { DescriptionList } from '@/components/ui/description-list';
 import { DepartmentListView } from '@/features/admin/directory/components/department-list';
 import {
   CreateDepartmentForm,
@@ -56,14 +59,14 @@ export default async function Page({ params }: AdminRouteParams<{ universite: st
           <Link href={ADMIN_PATHS.universities}>{t('back')}</Link>
         </p>
         <h1>{university.name}</h1>
-        <dl>
+        <DescriptionList>
           <dt>{t('yokCode')}</dt>
           <dd>
             <code>{university.yok_code}</code>
           </dd>
           <dt>{t('active')}</dt>
           <dd>{university.is_active ? t('yes') : t('no')}</dd>
-        </dl>
+        </DescriptionList>
         <ul>
           <li>
             <Link href={ADMIN_PATHS.org(university.org_id)}>{t('orgLink')}</Link>
@@ -78,15 +81,15 @@ export default async function Page({ params }: AdminRouteParams<{ universite: st
           {university.faculties.length === 0 ? (
             <p>{t('noFaculties')}</p>
           ) : (
-            <ul>
+            <CardList>
               {university.faculties.map((f) => (
-                <li key={f.faculty_id}>{f.name}</li>
+                <CardListItem key={f.faculty_id}>{f.name}</CardListItem>
               ))}
-            </ul>
+            </CardList>
           )}
           <CreateFacultyForm universityId={university.university_id} />
         </section>
-        <section aria-labelledby="admin-university-departments-title">
+        <SectionCard aria-labelledby="admin-university-departments-title">
           <h2 id="admin-university-departments-title">{t('departments')}</h2>
           <DepartmentListView
             universityId={university.university_id}
@@ -94,7 +97,7 @@ export default async function Page({ params }: AdminRouteParams<{ universite: st
             faculties={faculties}
           />
           <CreateDepartmentForm university={university} />
-        </section>
+        </SectionCard>
         <EmailDomainForm universityId={university.university_id} domains={domains.items} />
       </main>
     );

@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { buttonVariants } from '@/components/ui/button';
 import { CreateUniversityForm } from '@/features/admin/directory/components/university-forms';
 import { UniversityListView } from '@/features/admin/directory/components/university-list';
 import { ACTIVE_STATES, ADMIN_PAGE_SIZE, QUERY_PARAM, textParam } from '@/features/admin/list';
@@ -61,7 +62,9 @@ export default async function Page({
             maxLength={adminListUniversitiesQueryQMax}
             autoComplete="off"
           />{' '}
-          <button type="submit">{t('searchSubmit')}</button>
+          <button type="submit" className={buttonVariants()}>
+            {t('searchSubmit')}
+          </button>
         </form>
         <FilterNav
           label={t('stateFilter')}

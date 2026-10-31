@@ -9,6 +9,7 @@ import { RadioGroup, SelectField, SubmitButton, TextField } from '@/components/f
 import { SavedStatus } from '@/components/forms/saved-status';
 import { StaleNotice } from '@/components/forms/stale-notice';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { SectionCard } from '@/components/ui/card';
 import { useRouter } from '@/i18n/navigation';
 import {
   adminCreateLegalParty,
@@ -274,7 +275,7 @@ export function UpdatePartyForm({
   );
   const form = useApiForm(updateSchema, defaults);
   return (
-    <section aria-labelledby="party-update-title">
+    <SectionCard aria-labelledby="party-update-title">
       <h2 id="party-update-title">{t('updateTitle')}</h2>
       <p>{t('updateIntro')}</p>
       <StaleNotice stale={version.stale} />
@@ -300,6 +301,6 @@ export function UpdatePartyForm({
         <SavedStatus saved={form.formState.isSubmitSuccessful} />
         <SubmitButton>{t('save')}</SubmitButton>
       </ApiForm>
-    </section>
+    </SectionCard>
   );
 }

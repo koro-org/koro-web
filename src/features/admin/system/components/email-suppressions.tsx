@@ -8,6 +8,9 @@ import { ApiForm } from '@/components/forms/api-form';
 import { SubmitButton, TextField } from '@/components/forms/fields';
 import { useStepUpGuard } from '@/components/forms/step-up';
 import { LoadMore } from '@/components/load-more';
+import { SectionCard } from '@/components/ui/card';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import {
   adminDeleteEmailSuppression,
   adminQueryEmailSuppressions,
@@ -53,7 +56,7 @@ export function EmailSuppressions() {
   const form = useApiForm(schema, { ...EMPTY_BREAK_GLASS, email: '' });
   return (
     <>
-      <section aria-labelledby="admin-suppression-search-title">
+      <SectionCard aria-labelledby="admin-suppression-search-title">
         <h2 id="admin-suppression-search-title">{t('searchTitle')}</h2>
         <ApiForm
           id="admin-suppression-search"
@@ -93,7 +96,7 @@ export function EmailSuppressions() {
           <TextField name="ticket_ref" hint={tBreakGlass('ticketRefHint')} autoComplete="off" />
           <SubmitButton>{t('submit')}</SubmitButton>
         </ApiForm>
-      </section>
+      </SectionCard>
       {search ? <SuppressionResults key={search.generation} search={search} /> : null}
     </>
   );
@@ -113,11 +116,13 @@ function SuppressionResults({ search }: { search: Search }) {
   return (
     <section aria-labelledby="admin-suppression-results-title" aria-live="polite">
       <h2 id="admin-suppression-results-title">{t('results')}</h2>
-      <p role="status">{removed.length > 0 ? t('removed', { count: removed.length }) : null}</p>
-      {items.length === 0 ? <p>{t('empty')}</p> : null}
-      <ul>
+      <p role="status" className="text-sm font-medium text-success">
+        {removed.length > 0 ? t('removed', { count: removed.length }) : null}
+      </p>
+      {items.length === 0 ? <EmptyState title={t('empty')} /> : null}
+      <CardList>
         {items.map((s) => (
-          <li key={s.suppression_id}>
+          <CardListItem key={s.suppression_id}>
             <time dateTime={s.created_at}>
               {format.dateTime(new Date(s.created_at), { dateStyle: 'medium', timeStyle: 'short' })}
             </time>
@@ -134,9 +139,9 @@ function SuppressionResults({ search }: { search: Search }) {
             >
               {t('remove')}
             </ActionButton>
-          </li>
+          </CardListItem>
         ))}
-      </ul>
+      </CardList>
       <LoadMore pages={pages} />
     </section>
   );

@@ -8,6 +8,9 @@ import { ApiForm } from '@/components/forms/api-form';
 import { SubmitButton, TextField } from '@/components/forms/fields';
 import { useStepUpGuard } from '@/components/forms/step-up';
 import { LoadMore } from '@/components/load-more';
+import { SectionCard } from '@/components/ui/card';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Link } from '@/i18n/navigation';
 import { adminQueryLegalParties } from '@/lib/api/generated/endpoints/parties/parties';
 import type { LegalPartyList } from '@/lib/api/generated/model';
@@ -49,18 +52,18 @@ export function PartyListView({
   const tType = useTranslations('legalParties.legalTypes');
   const tStatus = useTranslations('legalParties.statuses');
   const pages = useCursorPages<PartyRow>(first, (cursor) => partyPage({ ...params, cursor }));
-  if (pages.items.length === 0) return <p>{t('empty')}</p>;
+  if (pages.items.length === 0) return <EmptyState title={t('empty')} />;
   return (
     <>
-      <ul>
+      <CardList>
         {pages.items.map((p) => (
-          <li key={p.party_id}>
+          <CardListItem key={p.party_id}>
             <Link href={ADMIN_PATHS.finance.legalParty(p.party_id)}>{p.title}</Link>
             {' · '}
             {tKind(p.kind)} · {tType(p.legal_type)} · {tStatus(p.status)}
-          </li>
+          </CardListItem>
         ))}
-      </ul>
+      </CardList>
       <LoadMore pages={pages} />
     </>
   );
@@ -83,7 +86,7 @@ export function PartySearch() {
   const form = useApiForm(searchSchema, { q: '' });
   return (
     <>
-      <section aria-labelledby="party-search-title">
+      <SectionCard aria-labelledby="party-search-title">
         <h2 id="party-search-title">{t('title')}</h2>
         <ApiForm
           id="party-search"
@@ -109,9 +112,9 @@ export function PartySearch() {
           />
           <SubmitButton>{t('submit')}</SubmitButton>
         </ApiForm>
-      </section>
+      </SectionCard>
       {search ? (
-        <section aria-labelledby="party-results-title" aria-live="polite">
+        <SectionCard aria-labelledby="party-results-title" aria-live="polite">
           <h2 id="party-results-title">{t('results')}</h2>
           <PartyListView
             key={search.generation}
@@ -121,7 +124,7 @@ export function PartySearch() {
               next_cursor: search.first.next_cursor,
             }}
           />
-        </section>
+        </SectionCard>
       ) : null}
     </>
   );

@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { z } from 'zod';
 
 import { TextAreaField } from '@/components/forms/fields';
+import { DescriptionList } from '@/components/ui/description-list';
 import { EvidenceFile } from '@/features/files/components/evidence-file';
 import { evidenceDisplay } from '@/features/files/evidence';
 import {
@@ -87,7 +88,7 @@ export function RefundCard({
         {formatMoney(r.amount, r.currency)} · {label('admin.finance.refunds.statuses', r.status)}
       </h3>
       <p>{t(`explain.${r.status}`)}</p>
-      <dl>
+      <DescriptionList>
         <dt>{t('fields.reason')}</dt>
         <dd>
           {label('admin.finance.refunds.reasons', r.reason)}
@@ -148,7 +149,7 @@ export function RefundCard({
         <Eye label={t('fields.closed')} by={r.closed_by} at={r.closed_at} me={me} />
         <Field label={t('fields.cancelReason')} value={r.cancel_reason} />
         <Field label={t('fields.failureReason')} value={r.failure_reason} />
-      </dl>
+      </DescriptionList>
       {canManage ? <WaitingNote waiting={hint.waiting} /> : null}
       {canManage
         ? hint.steps.map((step) => (

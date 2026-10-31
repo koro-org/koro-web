@@ -8,6 +8,10 @@ import { ApiForm } from '@/components/forms/api-form';
 import { SubmitButton, TextField } from '@/components/forms/fields';
 import { useStepUpGuard } from '@/components/forms/step-up';
 import { LoadMore } from '@/components/load-more';
+import { buttonVariants } from '@/components/ui/button';
+import { SectionCard } from '@/components/ui/card';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Link } from '@/i18n/navigation';
 import { adminQueryPayees } from '@/lib/api/generated/endpoints/parties/parties';
 import { AdminQueryPayeesBody } from '@/lib/api/generated/zod/parties/parties.zod';
@@ -54,12 +58,12 @@ export function PayeeListView({
     status: 200,
     data: await payeePage(params, cursor),
   }));
-  if (pages.items.length === 0) return <p>{t('empty')}</p>;
+  if (pages.items.length === 0) return <EmptyState title={t('empty')} />;
   return (
     <>
-      <ul>
+      <CardList>
         {pages.items.map((p) => (
-          <li key={p.payee_id}>
+          <CardListItem key={p.payee_id}>
             {pick ? (
               p.title
             ) : (
@@ -75,14 +79,18 @@ export function PayeeListView({
             {pick ? (
               <>
                 {' '}
-                <button type="button" onClick={() => pick.onPick(p)}>
+                <button
+                  type="button"
+                  onClick={() => pick.onPick(p)}
+                  className={buttonVariants({ variant: 'outline' })}
+                >
                   {pick.label}
                 </button>
               </>
             ) : null}
-          </li>
+          </CardListItem>
         ))}
-      </ul>
+      </CardList>
       <LoadMore pages={pages} />
     </>
   );
@@ -105,7 +113,7 @@ export function PayeeSearch({ id, pick }: { id: string; pick?: PayeePick }) {
   const form = useApiForm(searchSchema, { q: '' });
   return (
     <>
-      <section aria-labelledby={`${id}-title`}>
+      <SectionCard aria-labelledby={`${id}-title`}>
         <h2 id={`${id}-title`}>{t('title')}</h2>
         <ApiForm
           id={id}
@@ -128,9 +136,9 @@ export function PayeeSearch({ id, pick }: { id: string; pick?: PayeePick }) {
           />
           <SubmitButton>{t('submit')}</SubmitButton>
         </ApiForm>
-      </section>
+      </SectionCard>
       {search ? (
-        <section aria-labelledby={`${id}-results`} aria-live="polite">
+        <SectionCard aria-labelledby={`${id}-results`} aria-live="polite">
           <h2 id={`${id}-results`}>{t('results')}</h2>
           <PayeeListView
             key={search.generation}
@@ -138,7 +146,7 @@ export function PayeeSearch({ id, pick }: { id: string; pick?: PayeePick }) {
             first={search.first}
             pick={pick}
           />
-        </section>
+        </SectionCard>
       ) : null}
     </>
   );

@@ -8,6 +8,9 @@ import { ApiForm } from '@/components/forms/api-form';
 import { SelectField, SubmitButton, TextField } from '@/components/forms/fields';
 import { useStepUpGuard } from '@/components/forms/step-up';
 import { LoadMore } from '@/components/load-more';
+import { SectionCard } from '@/components/ui/card';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Link } from '@/i18n/navigation';
 import { adminQueryUsers } from '@/lib/api/generated/endpoints/identity/identity';
 import {
@@ -50,7 +53,7 @@ export function UserSearch() {
   const form = useApiForm(schema, { q: '', status: '' });
   return (
     <>
-      <section aria-labelledby="admin-user-search-title">
+      <SectionCard aria-labelledby="admin-user-search-title">
         <h2 id="admin-user-search-title">{t('title')}</h2>
         <ApiForm
           id="admin-user-search"
@@ -84,7 +87,7 @@ export function UserSearch() {
           />
           <SubmitButton>{t('submit')}</SubmitButton>
         </ApiForm>
-      </section>
+      </SectionCard>
       {search ? (
         <UserResults key={search.generation} params={search.params} first={search.first} />
       ) : null}
@@ -102,12 +105,12 @@ function UserResults({ params, first }: { params: QueryUsersInputBody; first: Ad
   return (
     <section aria-labelledby="admin-user-results-title" aria-live="polite">
       <h2 id="admin-user-results-title">{t('results')}</h2>
-      {pages.items.length === 0 ? <p>{t('empty')}</p> : null}
-      <ul>
+      {pages.items.length === 0 ? <EmptyState title={t('empty')} /> : null}
+      <CardList>
         {pages.items.map((u) => {
           const name = [u.first_name, u.last_name].filter(Boolean).join(' ') || t('noName');
           return (
-            <li key={u.user_id}>
+            <CardListItem key={u.user_id}>
               <Link href={ADMIN_PATHS.user(u.user_id)}>{name}</Link>
               {u.email ? ` · ${u.email}` : null}
               {' · '}
@@ -118,10 +121,10 @@ function UserResults({ params, first }: { params: QueryUsersInputBody; first: Ad
               {t('createdAt', {
                 date: format.dateTime(new Date(u.created_at), { dateStyle: 'medium' }),
               })}
-            </li>
+            </CardListItem>
           );
         })}
-      </ul>
+      </CardList>
       <LoadMore pages={pages} />
     </section>
   );

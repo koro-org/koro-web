@@ -3,6 +3,10 @@
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
+import { buttonVariants } from '@/components/ui/button';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { DescriptionList } from '@/components/ui/description-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Link, useRouter } from '@/i18n/navigation';
 import type { RefundDueDTO } from '@/lib/api/generated/model';
 import { formatMoney } from '@/lib/money';
@@ -32,8 +36,10 @@ export function RefundsDue({
   const [notice, setNotice] = useState<string>();
   return (
     <>
-      <p role="status">{notice}</p>
-      {items.length === 0 ? <p>{t('empty')}</p> : null}
+      <p role="status" className="text-sm font-medium text-success">
+        {notice}
+      </p>
+      {items.length === 0 ? <EmptyState title={t('empty')} /> : null}
       <ul>
         {items.map((d) => {
           const key = `${d.order_id}-${d.order_line_id ?? 'order'}`;
@@ -44,7 +50,7 @@ export function RefundsDue({
                   {formatMoney(d.amount, d.currency)} ·{' '}
                   <Link href={F.order(d.order_id)}>{t('order', { orderNo: d.order_no })}</Link>
                 </h3>
-                <dl>
+                <DescriptionList>
                   <dt>{t('scope')}</dt>
                   <dd>{d.order_line_id ? t('line', { id: d.order_line_id }) : t('wholeOrder')}</dd>
                   <dt>{t('since')}</dt>
@@ -53,20 +59,20 @@ export function RefundsDue({
                   </dd>
                   <dt>{t('payments')}</dt>
                   <dd>
-                    <ul>
+                    <CardList>
                       {d.payments.map((p) => (
-                        <li key={p.payment_id}>
+                        <CardListItem key={p.payment_id}>
                           <Link href={F.payment(p.payment_id)}>
                             {t('payment', {
                               id: p.payment_id.slice(0, 8),
                               amount: formatMoney(p.available_amount, d.currency),
                             })}
                           </Link>
-                        </li>
+                        </CardListItem>
                       ))}
-                    </ul>
+                    </CardList>
                   </dd>
-                </dl>
+                </DescriptionList>
                 {canCreate && d.payments.length > 0 ? (
                   <ToggleSection label={t('open')}>
                     {(close) => (
@@ -83,7 +89,11 @@ export function RefundsDue({
                             router.refresh();
                           }}
                         />
-                        <button type="button" onClick={close}>
+                        <button
+                          type="button"
+                          onClick={close}
+                          className={buttonVariants({ variant: 'outline' })}
+                        >
                           {t('cancel')}
                         </button>
                       </div>

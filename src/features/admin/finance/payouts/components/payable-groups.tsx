@@ -4,6 +4,8 @@ import { useTranslations } from 'next-intl';
 import { z } from 'zod';
 
 import { ChoiceGroup } from '@/components/forms/fields';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Link, useRouter } from '@/i18n/navigation';
 import { adminCreatePayout } from '@/lib/api/generated/endpoints/ledger/ledger';
 import type { PayableGroupDTO } from '@/lib/api/generated/model';
@@ -31,7 +33,7 @@ const schema = z.object({ order_line_ids: z.preprocess(toArray, z.array(z.uuid()
 export function PayableGroups({ groups }: { groups: readonly PayableGroupDTO[] }) {
   const t = useTranslations('admin.finance.payables');
   const router = useRouter();
-  if (groups.length === 0) return <p>{t('empty')}</p>;
+  if (groups.length === 0) return <EmptyState title={t('empty')} />;
   return (
     <ul>
       {groups.map((g) => (
@@ -41,9 +43,9 @@ export function PayableGroups({ groups }: { groups: readonly PayableGroupDTO[] }
               <Link href={F.payee(g.org_id, g.payee_id)}>{t('payee')}</Link> ·{' '}
               {t('total', { amount: formatMoney(g.total_amount, g.currency) })}
             </h2>
-            <ul>
+            <CardList>
               {g.lines.map((line) => (
-                <li key={line.line_id}>
+                <CardListItem key={line.line_id}>
                   <Link href={F.order(line.order_id)}>
                     {t('order', { orderNo: line.order_no })}
                   </Link>
@@ -51,9 +53,9 @@ export function PayableGroups({ groups }: { groups: readonly PayableGroupDTO[] }
                   {formatMoney(line.amount, g.currency)}
                   {' · '}
                   {t('fulfilledAt')} <DateTime iso={line.fulfilled_at} />
-                </li>
+                </CardListItem>
               ))}
-            </ul>
+            </CardList>
             <StepAction
               id={`payable-${g.payee_id}-create`}
               label={t('create')}

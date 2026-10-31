@@ -3,6 +3,8 @@
 import { useTranslations } from 'next-intl';
 
 import { LoadMore } from '@/components/load-more';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { EvidenceStateNote } from '@/features/files/components/evidence-file';
 import { Link } from '@/i18n/navigation';
 import { formatMoney } from '@/lib/money';
@@ -32,12 +34,12 @@ export function TransferRows({
 }) {
   const t = useTranslations('admin.finance.transfers');
   const label = useEnumLabel();
-  if (pages.items.length === 0) return <p>{t('empty')}</p>;
+  if (pages.items.length === 0) return <EmptyState title={t('empty')} />;
   return (
     <>
-      <ul>
+      <CardList>
         {pages.items.map((tr) => (
-          <li key={tr.transfer_id}>
+          <CardListItem key={tr.transfer_id}>
             <p>
               <Link href={F.transfer(tr.transfer_id)}>{formatMoney(tr.amount, tr.currency)}</Link>
               {' · '}
@@ -56,9 +58,9 @@ export function TransferRows({
             </p>
             <EvidenceStateNote purpose="transfer_receipt" state={tr.receipt_file_state} />
             <EvidenceStateNote purpose="refund_receipt" state={tr.return?.receipt_file_state} />
-          </li>
+          </CardListItem>
         ))}
-      </ul>
+      </CardList>
       <LoadMore pages={pages} />
     </>
   );

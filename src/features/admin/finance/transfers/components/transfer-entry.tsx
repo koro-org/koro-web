@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { z } from 'zod';
 
 import { FileField, SelectField, TextAreaField, TextField } from '@/components/forms/fields';
+import { SectionCard } from '@/components/ui/card';
 import {
   maxMegabytes,
   optionalFileSchema,
@@ -92,7 +93,7 @@ export function TransferEntry({ accounts }: { accounts: readonly CollectionAccou
   const first = accounts[0]!.account_id;
   return (
     <>
-      <section aria-labelledby="transfer-create-title">
+      <SectionCard aria-labelledby="transfer-create-title">
         <h2 id="transfer-create-title">{t('createTitle')}</h2>
         <p role="status">
           {created ? (
@@ -171,8 +172,8 @@ export function TransferEntry({ accounts }: { accounts: readonly CollectionAccou
             hint={t('receiptHint', { mb: maxMegabytes('transfer_receipt') })}
           />
         </StepForm>
-      </section>
-      <section aria-labelledby="transfer-import-title">
+      </SectionCard>
+      <SectionCard aria-labelledby="transfer-import-title">
         <h2 id="transfer-import-title">{t('importTitle')}</h2>
         <p>{t('importIntro')}</p>
         <StepForm
@@ -198,7 +199,7 @@ export function TransferEntry({ accounts }: { accounts: readonly CollectionAccou
           <FileField name="csv" accept={['.csv', 'text/csv']} hint={t('csvHint')} required />
         </StepForm>
         {imported ? <ImportResult result={imported} /> : null}
-      </section>
+      </SectionCard>
     </>
   );
 }
@@ -206,7 +207,7 @@ export function TransferEntry({ accounts }: { accounts: readonly CollectionAccou
 function ImportResult({ result }: { result: ImportResultDTO }) {
   const t = useTranslations('admin.finance.transfers.entry');
   return (
-    <section aria-labelledby="transfer-import-result" aria-live="polite">
+    <SectionCard aria-labelledby="transfer-import-result" aria-live="polite">
       <h3 id="transfer-import-result">
         {t('importResult', {
           imported: result.imported,
@@ -224,6 +225,6 @@ function ImportResult({ result }: { result: ImportResultDTO }) {
             </li>
           ))}
       </ul>
-    </section>
+    </SectionCard>
   );
 }

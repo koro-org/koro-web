@@ -6,6 +6,8 @@ import { z } from 'zod';
 
 import { RadioGroup, TextAreaField } from '@/components/forms/fields';
 import { LoadMore } from '@/components/load-more';
+import { DescriptionList } from '@/components/ui/description-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { EvidenceFile } from '@/features/files/components/evidence-file';
 import {
   InvoicePdfDownload,
@@ -75,8 +77,10 @@ export function InvoiceQueue({
   const canManage = canHint(roles, 'invoiceManage');
   return (
     <>
-      <p role="status">{notice}</p>
-      {pages.items.length === 0 ? <p>{t('empty')}</p> : null}
+      <p role="status" className="text-sm font-medium text-success">
+        {notice}
+      </p>
+      {pages.items.length === 0 ? <EmptyState title={t('empty')} /> : null}
       <ul>
         {pages.items.map((inv) => {
           const hint = invoiceSteps(inv, me);
@@ -101,10 +105,10 @@ export function InvoiceQueue({
                   })}
                   {inv.invoice_no ? ` · ${inv.invoice_no}` : null}
                 </p>
-                <dl>
+                <DescriptionList>
                   <Eye label={t('uploaded')} by={inv.uploaded_by} me={me} />
                   <Eye label={t('verified')} by={inv.verified_by} at={inv.verified_at} me={me} />
-                </dl>
+                </DescriptionList>
                 <ul>
                   {inv.order_id ? (
                     <li>

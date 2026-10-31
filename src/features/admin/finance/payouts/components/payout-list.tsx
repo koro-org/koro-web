@@ -3,6 +3,8 @@
 import { useTranslations } from 'next-intl';
 
 import { LoadMore } from '@/components/load-more';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { EvidenceStateNote } from '@/features/files/components/evidence-file';
 import { Link } from '@/i18n/navigation';
 import { adminListPayouts } from '@/lib/api/generated/endpoints/ledger/ledger';
@@ -42,14 +44,14 @@ export function PayoutListView({
       toPayoutAdminView,
     ),
   );
-  if (pages.items.length === 0) return <p>{t('empty')}</p>;
+  if (pages.items.length === 0) return <EmptyState title={t('empty')} />;
   return (
     <>
-      <ul>
+      <CardList>
         {pages.items.map((p) => {
           const waiting = payoutSteps(p, me).waiting;
           return (
-            <li key={p.payout_id}>
+            <CardListItem key={p.payout_id}>
               <p>
                 <Link href={F.payout(p.payout_id)}>{formatMoney(p.amount, p.currency)}</Link>
                 {' · '}
@@ -63,10 +65,10 @@ export function PayoutListView({
                 {waiting ? ` · ${tWaiting(waiting)}` : null}
               </p>
               <EvidenceStateNote purpose="payout_receipt" state={p.receipt_file_state} />
-            </li>
+            </CardListItem>
           );
         })}
-      </ul>
+      </CardList>
       <LoadMore pages={pages} />
     </>
   );

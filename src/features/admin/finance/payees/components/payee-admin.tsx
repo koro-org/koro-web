@@ -9,6 +9,7 @@ import { ApiForm } from '@/components/forms/api-form';
 import { CheckboxField, SelectField, SubmitButton, TextField } from '@/components/forms/fields';
 import { StaleNotice } from '@/components/forms/stale-notice';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { SectionCard } from '@/components/ui/card';
 import type { PayeeView } from '@/features/payees/view';
 import { useRouter } from '@/i18n/navigation';
 import {
@@ -67,9 +68,11 @@ export function PayeeAdminActions({
     payee.status === 'suspended';
   const open = payee.status !== 'closed';
   return (
-    <section aria-labelledby="payee-admin-title">
+    <SectionCard aria-labelledby="payee-admin-title">
       <h2 id="payee-admin-title">{t('title')}</h2>
-      <p role="status">{notice}</p>
+      <p role="status" className="text-sm font-medium text-success">
+        {notice}
+      </p>
       <StaleNotice stale={version.stale} />
       {canVerify ? (
         <ActionButton
@@ -129,7 +132,7 @@ export function PayeeAdminActions({
           onDone={() => done(t('closed'))}
         />
       ) : null}
-    </section>
+    </SectionCard>
   );
 }
 
@@ -227,7 +230,7 @@ export function CreatePayeeForm({ orgId }: { orgId: string }) {
     university_protocol_ref: '',
   });
   return (
-    <section aria-labelledby="payee-create-title">
+    <SectionCard aria-labelledby="payee-create-title">
       <h2 id="payee-create-title">{t('title')}</h2>
       <p>{t('intro')}</p>
       <ApiForm
@@ -273,6 +276,6 @@ export function CreatePayeeForm({ orgId }: { orgId: string }) {
         <TextField name="university_protocol_ref" />
         <SubmitButton>{t('submit')}</SubmitButton>
       </ApiForm>
-    </section>
+    </SectionCard>
   );
 }

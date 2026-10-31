@@ -6,6 +6,7 @@ import { type ReactNode, useMemo, useState } from 'react';
 import { ApiForm } from '@/components/forms/api-form';
 import { SubmitButton, TextField } from '@/components/forms/fields';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { SectionCard } from '@/components/ui/card';
 import { useApiForm } from '@/lib/forms/use-api-form';
 
 import { breakGlassHeaders, breakGlassSchema, EMPTY_BREAK_GLASS } from '../break-glass';
@@ -45,7 +46,7 @@ export function BreakGlassRead<T>({
     generation: number;
   }>();
   return (
-    <section aria-labelledby={`${id}-title`}>
+    <SectionCard aria-labelledby={`${id}-title`}>
       <h2 id={`${id}-title`}>{title}</h2>
       <p>{intro}</p>
       <ApiForm
@@ -75,6 +76,6 @@ export function BreakGlassRead<T>({
       <div aria-live="polite">
         {result ? <div key={result.generation}>{children(result.data, result.headers)}</div> : null}
       </div>
-    </section>
+    </SectionCard>
   );
 }

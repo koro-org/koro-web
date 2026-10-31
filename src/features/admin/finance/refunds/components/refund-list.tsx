@@ -4,6 +4,8 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { LoadMore } from '@/components/load-more';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import type { ReauthKind } from '@/features/security/reauth';
 import { useRouter } from '@/i18n/navigation';
 import { adminListRefunds } from '@/lib/api/generated/endpoints/payments/payments';
@@ -44,11 +46,13 @@ export function RefundListView({
   );
   return (
     <>
-      <p role="status">{notice}</p>
-      {pages.items.length === 0 ? <p>{t('empty')}</p> : null}
-      <ul>
+      <p role="status" className="text-sm font-medium text-success">
+        {notice}
+      </p>
+      {pages.items.length === 0 ? <EmptyState title={t('empty')} /> : null}
+      <CardList>
         {pages.items.map((r) => (
-          <li key={r.refund_id}>
+          <CardListItem key={r.refund_id}>
             <RefundCard
               refund={r}
               me={me}
@@ -65,9 +69,9 @@ export function RefundListView({
                 router.refresh();
               }}
             />
-          </li>
+          </CardListItem>
         ))}
-      </ul>
+      </CardList>
       <LoadMore pages={pages} />
     </>
   );

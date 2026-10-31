@@ -4,6 +4,8 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { LoadMore } from '@/components/load-more';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { OfferingDetails } from '@/features/offerings/components/offering-details';
 import { DecisionForm } from '@/features/university/components/decision-form';
 import { Link, useRouter } from '@/i18n/navigation';
@@ -39,11 +41,13 @@ export function OfferingReviewList({ first, me }: { first: OfferingListOutputBod
   );
   return (
     <>
-      <p role="status">{notice}</p>
-      {pages.items.length === 0 ? <p>{t('empty')}</p> : null}
-      <ul>
+      <p role="status" className="text-sm font-medium text-success">
+        {notice}
+      </p>
+      {pages.items.length === 0 ? <EmptyState title={t('empty')} /> : null}
+      <CardList>
         {pages.items.map((o) => (
-          <li key={o.offering_id}>
+          <CardListItem key={o.offering_id}>
             <article aria-labelledby={`offering-${o.offering_id}`}>
               <h2 id={`offering-${o.offering_id}`}>{o.title}</h2>
               <p>
@@ -80,9 +84,9 @@ export function OfferingReviewList({ first, me }: { first: OfferingListOutputBod
                 />
               )}
             </article>
-          </li>
+          </CardListItem>
         ))}
-      </ul>
+      </CardList>
       <LoadMore pages={pages} />
     </>
   );

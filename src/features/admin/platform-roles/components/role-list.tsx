@@ -9,6 +9,11 @@ import { SubmitButton, TextAreaField } from '@/components/forms/fields';
 import { focusOnMount } from '@/components/forms/focus';
 import { useStepUpGuard } from '@/components/forms/step-up';
 import { LoadMore } from '@/components/load-more';
+import { Badge, statusBadgeVariant } from '@/components/ui/badge';
+import { buttonVariants } from '@/components/ui/button';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { DescriptionList } from '@/components/ui/description-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import {
   EMPTY_REAUTH,
   ReauthField,
@@ -73,11 +78,13 @@ export function PlatformRoleListView({
   );
   return (
     <>
-      <p role="status">{notice}</p>
-      {pages.items.length === 0 ? <p>{t('empty')}</p> : null}
-      <ul>
+      <p role="status" className="text-sm font-medium text-success">
+        {notice}
+      </p>
+      {pages.items.length === 0 ? <EmptyState title={t('empty')} /> : null}
+      <CardList>
         {pages.items.map((a) => (
-          <li key={a.assignment_id}>
+          <CardListItem key={a.assignment_id}>
             <Assignment
               assignment={a}
               me={me}
@@ -88,9 +95,9 @@ export function PlatformRoleListView({
                 router.refresh();
               }}
             />
-          </li>
+          </CardListItem>
         ))}
-      </ul>
+      </CardList>
       <LoadMore pages={pages} />
     </>
   );
@@ -125,9 +132,11 @@ function Assignment({
         <Link href={ADMIN_PATHS.user(a.user.user_id)}>{name}</Link> ·{' '}
         <PlatformRoleName role={a.role} />
       </h2>
-      <dl>
+      <DescriptionList>
         <dt>{t('status')}</dt>
-        <dd>{t(`statuses.${a.status}`)}</dd>
+        <dd>
+          <Badge variant={statusBadgeVariant(a.status)}>{t(`statuses.${a.status}`)}</Badge>
+        </dd>
         <dt>{t('requested')}</dt>
         <dd>
           <ActorRef userId={a.requested_by} me={me} /> · {date(a.requested_at)}
@@ -174,8 +183,12 @@ function Assignment({
             </dd>
           </>
         ) : null}
-      </dl>
-      {hint.waiting ? <p>{t(`waiting.${hint.waiting}`)}</p> : null}
+      </DescriptionList>
+      {hint.waiting ? (
+        <p>
+          <Badge variant="warning">{t(`waiting.${hint.waiting}`)}</Badge>
+        </p>
+      ) : null}
       {canManage
         ? hint.steps.map((step) => (
             <RoleStepAction key={step} step={step} assignment={a} reauth={reauth} onDone={onDone} />
@@ -221,7 +234,7 @@ function RoleStepAction({
               onDone={onDone}
             />
           )}
-          <button type="button" onClick={close}>
+          <button type="button" onClick={close} className={buttonVariants({ variant: 'outline' })}>
             {t('cancel')}
           </button>
         </div>

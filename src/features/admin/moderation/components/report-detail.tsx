@@ -8,6 +8,9 @@ import { RefreshButton } from '@/components/actions/refresh-button';
 import { ApiForm } from '@/components/forms/api-form';
 import { CheckboxField, RadioGroup, SubmitButton, TextAreaField } from '@/components/forms/fields';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { Badge, statusBadgeVariant } from '@/components/ui/badge';
+import { SectionCard } from '@/components/ui/card';
+import { DescriptionList } from '@/components/ui/description-list';
 import { Link, useRouter } from '@/i18n/navigation';
 import { adminResolveReport } from '@/lib/api/generated/endpoints/feed/feed';
 import type { AdminReportDTO, ReportedPostDTO } from '@/lib/api/generated/model';
@@ -62,12 +65,18 @@ export function ReportDetail({
   const target = r.target;
   return (
     <>
-      <p role="status">{notice}</p>
-      <dl>
+      <p role="status" className="text-sm font-medium text-success">
+        {notice}
+      </p>
+      <DescriptionList>
         <dt>{t('reason')}</dt>
         <dd>{label('admin.moderation.reasonCodes', r.reason)}</dd>
         <dt>{t('status')}</dt>
-        <dd>{label('admin.moderation.reports.statuses', r.status)}</dd>
+        <dd>
+          <Badge variant={statusBadgeVariant(r.status)}>
+            {label('admin.moderation.reports.statuses', r.status)}
+          </Badge>
+        </dd>
         <dt>{t('createdAt')}</dt>
         <dd>{date(r.created_at)}</dd>
         <dt>{t('reporter')}</dt>
@@ -100,11 +109,11 @@ export function ReportDetail({
             </dd>
           </>
         ) : null}
-      </dl>
+      </DescriptionList>
       {target ? (
-        <section aria-labelledby="admin-report-target-title">
+        <SectionCard aria-labelledby="admin-report-target-title">
           <h2 id="admin-report-target-title">{t('target')}</h2>
-          <dl>
+          <DescriptionList>
             <dt>{t('org')}</dt>
             <dd>
               <Link href={ADMIN_PATHS.org(target.org.org_id)}>{target.org.name}</Link> ·{' '}
@@ -136,12 +145,12 @@ export function ReportDetail({
                 ) : null}
               </>
             ) : null}
-          </dl>
+          </DescriptionList>
           {target.post ? <ReportedPostMedia post={target.post} /> : null}
-        </section>
+        </SectionCard>
       ) : null}
       {open && target?.post ? (
-        <section aria-labelledby="admin-report-post-title">
+        <SectionCard aria-labelledby="admin-report-post-title">
           <h2 id="admin-report-post-title">{t('moderatePost')}</h2>
           <ModeratePostForm
             id="admin-report-moderate-post"
@@ -150,10 +159,10 @@ export function ReportDetail({
             reportId={r.report_id}
             onDone={() => done('moderated')}
           />
-        </section>
+        </SectionCard>
       ) : null}
       {open && target && r.target_type === 'org' ? (
-        <section aria-labelledby="admin-report-org-title">
+        <SectionCard aria-labelledby="admin-report-org-title">
           <h2 id="admin-report-org-title">{t('moderateOrg')}</h2>
           <ModerateOrgForm
             id="admin-report-moderate-org"
@@ -162,7 +171,7 @@ export function ReportDetail({
             canSuspend={canSuspendOrg}
             onDone={() => done('moderated')}
           />
-        </section>
+        </SectionCard>
       ) : null}
       {open ? <ResolveForm report={r} onDone={(status) => done(status)} /> : null}
     </>
@@ -181,19 +190,19 @@ function ReportedPostMedia({ post }: { post: ReportedPostDTO }) {
   return (
     <>
       {media.length > 0 ? (
-        <section aria-labelledby="admin-report-media-title">
+        <SectionCard aria-labelledby="admin-report-media-title">
           <h3 id="admin-report-media-title">{t('media')}</h3>
           <PostMediaList label={t('media')} media={media} />
-        </section>
+        </SectionCard>
       ) : (
         <p>{t('noMedia')}</p>
       )}
       {dropped.length > 0 ? (
-        <section aria-labelledby="admin-report-dropped-title">
+        <SectionCard aria-labelledby="admin-report-dropped-title">
           <h3 id="admin-report-dropped-title">{t('droppedMedia')}</h3>
           <p>{t('droppedMediaIntro')}</p>
           <PostMediaList label={t('droppedMedia')} media={dropped} />
-        </section>
+        </SectionCard>
       ) : null}
       <p>
         {t('mediaUrlsExpire')}{' '}
@@ -222,7 +231,7 @@ function ResolveForm({
   const statuses = R.status.options.filter((s) => s !== 'in_review' || r.status === 'open');
   const form = useApiForm(resolveSchema, { assign_to_me: true, resolution_note: '' });
   return (
-    <section aria-labelledby="admin-report-resolve-title">
+    <SectionCard aria-labelledby="admin-report-resolve-title">
       <h2 id="admin-report-resolve-title">{t('resolveTitle')}</h2>
       <p>{t('resolveIntro')}</p>
       <ApiForm
@@ -263,6 +272,6 @@ function ResolveForm({
         <TextAreaField name="resolution_note" hint={t('resolutionNoteHint')} rows={3} />
         <SubmitButton>{t('resolveSubmit')}</SubmitButton>
       </ApiForm>
-    </section>
+    </SectionCard>
   );
 }

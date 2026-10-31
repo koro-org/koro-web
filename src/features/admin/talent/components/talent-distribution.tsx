@@ -2,6 +2,16 @@
 
 import { useTranslations } from 'next-intl';
 
+import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableRowHeader,
+} from '@/components/ui/table';
 import { getTalentDistribution } from '@/lib/api/generated/endpoints/talent/talent';
 import type { TalentDistributionDTO } from '@/lib/api/generated/model';
 import { okData } from '@/lib/api/http';
@@ -36,23 +46,25 @@ export function TalentDistribution({
       }
     >
       {(d) => (
-        <table>
-          <caption>{d.university_id ? t('captionUniversity') : t('captionAll')}</caption>
-          <thead>
+        <Table>
+          <TableCaption>{d.university_id ? t('captionUniversity') : t('captionAll')}</TableCaption>
+          <TableHead>
             <tr>
-              <th scope="col">{t('band')}</th>
-              <th scope="col">{t('count')}</th>
+              <TableHeader>{t('band')}</TableHeader>
+              <TableHeader className="md:text-end">{t('count')}</TableHeader>
             </tr>
-          </thead>
-          <tbody>
+          </TableHead>
+          <TableBody>
             {d.buckets.map((b) => (
-              <tr key={b.band}>
-                <th scope="row">{b.band}</th>
-                <td>{b.count === null || b.below_threshold ? t('belowThreshold') : b.count}</td>
-              </tr>
+              <TableRow key={b.band}>
+                <TableRowHeader>{b.band}</TableRowHeader>
+                <TableCell label={t('count')} className="tabular-nums md:text-end">
+                  {b.count === null || b.below_threshold ? t('belowThreshold') : b.count}
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       )}
     </TalentRead>
   );

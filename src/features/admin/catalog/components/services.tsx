@@ -13,6 +13,11 @@ import {
   TextField,
 } from '@/components/forms/fields';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { buttonVariants } from '@/components/ui/button';
+import { SectionCard } from '@/components/ui/card';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { DescriptionList } from '@/components/ui/description-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { useRouter } from '@/i18n/navigation';
 import {
   adminCreateService,
@@ -58,16 +63,18 @@ export function ServiceList({
   const [notice, setNotice] = useState<string>();
   return (
     <>
-      <p role="status">{notice}</p>
-      {services.length === 0 ? <p>{t('empty')}</p> : null}
-      <ul>
+      <p role="status" className="text-sm font-medium text-success">
+        {notice}
+      </p>
+      {services.length === 0 ? <EmptyState title={t('empty')} /> : null}
+      <CardList>
         {services.map((s) => (
-          <li key={s.service_id}>
+          <CardListItem key={s.service_id}>
             <article aria-labelledby={`service-${s.service_id}`}>
               <h2 id={`service-${s.service_id}`}>
                 {s.name} (<code>{s.code}</code>)
               </h2>
-              <dl>
+              <DescriptionList>
                 <dt>{t('category')}</dt>
                 <dd>{label('purchases.categories', s.category)}</dd>
                 <dt>{t('fulfillment')}</dt>
@@ -98,7 +105,7 @@ export function ServiceList({
                 </dd>
                 <dt>{t('active')}</dt>
                 <dd>{s.active === false ? t('no') : t('yes')}</dd>
-              </dl>
+              </DescriptionList>
               <ToggleSection label={t('edit')}>
                 {(close) => (
                   <UpdateServiceForm
@@ -114,9 +121,9 @@ export function ServiceList({
                 )}
               </ToggleSection>
             </article>
-          </li>
+          </CardListItem>
         ))}
-      </ul>
+      </CardList>
     </>
   );
 }
@@ -233,7 +240,7 @@ function UpdateServiceForm({
     >
       <ServiceFields creating={false} canReview={canReview} />
       <SubmitButton>{t('save')}</SubmitButton>
-      <button type="button" onClick={onCancel}>
+      <button type="button" onClick={onCancel} className={buttonVariants({ variant: 'outline' })}>
         {t('cancel')}
       </button>
     </ApiForm>
@@ -249,9 +256,11 @@ export function CreateServiceForm({ canReview }: { canReview: boolean }) {
   const [created, setCreated] = useState<string>();
   const form = useApiForm(createServiceSchema, { code: '', ...serviceDefaults() });
   return (
-    <section aria-labelledby="admin-create-service-title">
+    <SectionCard aria-labelledby="admin-create-service-title">
       <h2 id="admin-create-service-title">{t('createTitle')}</h2>
-      <p role="status">{created ? t('created', { name: created }) : null}</p>
+      <p role="status" className="text-sm font-medium text-success">
+        {created ? t('created', { name: created }) : null}
+      </p>
       <ApiForm
         id="admin-create-service"
         form={form}
@@ -272,6 +281,6 @@ export function CreateServiceForm({ canReview }: { canReview: boolean }) {
         <ServiceFields creating canReview={canReview} />
         <SubmitButton>{t('create')}</SubmitButton>
       </ApiForm>
-    </section>
+    </SectionCard>
   );
 }

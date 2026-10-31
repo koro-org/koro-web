@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { ApiForm } from '@/components/forms/api-form';
 import { SelectField, SubmitButton, TextField } from '@/components/forms/fields';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { SectionCard } from '@/components/ui/card';
 import { adminQueryIncomingTransfers } from '@/lib/api/generated/endpoints/payments/payments';
 import {
   type IncomingTransferDTO,
@@ -74,7 +75,7 @@ export function TransferSearch() {
   const form = useApiForm(schema, { q: '', value_date_from: '', value_date_to: '', status: '' });
   return (
     <>
-      <section aria-labelledby="transfer-search-title">
+      <SectionCard aria-labelledby="transfer-search-title">
         <h2 id="transfer-search-title">{t('title')}</h2>
         <ApiForm
           id="transfer-search"
@@ -122,12 +123,12 @@ export function TransferSearch() {
           />
           <SubmitButton>{t('submit')}</SubmitButton>
         </ApiForm>
-      </section>
+      </SectionCard>
       {search ? (
-        <section aria-labelledby="transfer-results-title" aria-live="polite">
+        <SectionCard aria-labelledby="transfer-results-title" aria-live="polite">
           <h2 id="transfer-results-title">{t('results')}</h2>
           <TransferListView key={search.generation} params={search.params} first={search.first} />
-        </section>
+        </SectionCard>
       ) : null}
     </>
   );

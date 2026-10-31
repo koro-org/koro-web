@@ -4,6 +4,9 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { LoadMore } from '@/components/load-more';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { DescriptionList } from '@/components/ui/description-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { RichText } from '@/features/events/components/rich-text';
 import { toRichBlocks } from '@/features/events/rich-text';
 import { Link, useRouter } from '@/i18n/navigation';
@@ -32,11 +35,13 @@ export function ReviewQueue({ first }: { first: PostManageList }) {
   );
   return (
     <>
-      <p role="status">{notice}</p>
-      {pages.items.length === 0 ? <p>{t('empty')}</p> : null}
-      <ul>
+      <p role="status" className="text-sm font-medium text-success">
+        {notice}
+      </p>
+      {pages.items.length === 0 ? <EmptyState title={t('empty')} /> : null}
+      <CardList>
         {pages.items.map((post) => (
-          <li key={post.post_id}>
+          <CardListItem key={post.post_id}>
             <QueuedPost
               post={post}
               onDone={(status) => {
@@ -44,9 +49,9 @@ export function ReviewQueue({ first }: { first: PostManageList }) {
                 router.refresh();
               }}
             />
-          </li>
+          </CardListItem>
         ))}
-      </ul>
+      </CardList>
       <LoadMore pages={pages} />
     </>
   );
@@ -61,7 +66,7 @@ function QueuedPost({ post, onDone }: { post: PostManageDTO; onDone: (status: st
   return (
     <article aria-labelledby={titleId}>
       <h2 id={titleId}>{post.title || t('untitled')}</h2>
-      <dl>
+      <DescriptionList>
         <dt>{t('author')}</dt>
         <dd>
           <Link href={ADMIN_PATHS.org(post.author.org_id)}>{post.author.name}</Link>
@@ -85,7 +90,7 @@ function QueuedPost({ post, onDone }: { post: PostManageDTO; onDone: (status: st
             <dd>{t('yes')}</dd>
           </>
         ) : null}
-      </dl>
+      </DescriptionList>
       {blocks.length > 0 ? <RichText blocks={blocks} /> : null}
       {post.media.length > 0 ? <PostMediaList label={t('media')} media={post.media} /> : null}
       <ModeratePostForm

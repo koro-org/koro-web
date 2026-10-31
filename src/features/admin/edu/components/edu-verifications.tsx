@@ -9,6 +9,10 @@ import { ApiForm } from '@/components/forms/api-form';
 import { RadioGroup, SelectField, SubmitButton, TextAreaField } from '@/components/forms/fields';
 import { useStepUpGuard } from '@/components/forms/step-up';
 import { LoadMore } from '@/components/load-more';
+import { Badge, statusBadgeVariant } from '@/components/ui/badge';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { DescriptionList } from '@/components/ui/description-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Link, useRouter } from '@/i18n/navigation';
 import {
   adminDecideEduVerification,
@@ -62,11 +66,13 @@ export function EduVerificationList({
   );
   return (
     <>
-      <p role="status">{notice}</p>
-      {pages.items.length === 0 ? <p>{t('empty')}</p> : null}
-      <ul>
+      <p role="status" className="text-sm font-medium text-success">
+        {notice}
+      </p>
+      {pages.items.length === 0 ? <EmptyState title={t('empty')} /> : null}
+      <CardList>
         {pages.items.map((v) => (
-          <li key={v.verification_id}>
+          <CardListItem key={v.verification_id}>
             <Verification
               verification={v}
               universities={universities}
@@ -76,9 +82,9 @@ export function EduVerificationList({
                 router.refresh();
               }}
             />
-          </li>
+          </CardListItem>
         ))}
-      </ul>
+      </CardList>
       <LoadMore pages={pages} />
     </>
   );
@@ -106,11 +112,13 @@ function Verification({
   return (
     <article aria-labelledby={titleId}>
       <h2 id={titleId}>{name}</h2>
-      <dl>
+      <DescriptionList>
         <dt>{t('method')}</dt>
         <dd>{t(`methods.${v.method}`)}</dd>
         <dt>{t('status')}</dt>
-        <dd>{tStatus(v.status)}</dd>
+        <dd>
+          <Badge variant={statusBadgeVariant(v.status)}>{tStatus(v.status)}</Badge>
+        </dd>
         <dt>{t('createdAt')}</dt>
         <dd>{date(v.created_at)}</dd>
         {v.university ? (
@@ -134,7 +142,7 @@ function Verification({
             <dd>{v.review_note}</dd>
           </>
         ) : null}
-      </dl>
+      </DescriptionList>
       <p>
         <Link href={ADMIN_PATHS.user(v.user.id)}>{t('userLink')}</Link>
       </p>

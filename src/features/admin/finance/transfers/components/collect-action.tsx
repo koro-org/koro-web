@@ -6,6 +6,8 @@ import { z } from 'zod';
 
 import { RadioGroup } from '@/components/forms/fields';
 import { focusOnMount } from '@/components/forms/focus';
+import { buttonVariants } from '@/components/ui/button';
+import { SectionCard } from '@/components/ui/card';
 import { adminListPayeeReceivables } from '@/lib/api/generated/endpoints/ledger/ledger';
 import { adminCreateReceivableCollection } from '@/lib/api/generated/endpoints/payments/payments';
 import type { ReceivableLineList } from '@/lib/api/generated/model';
@@ -67,7 +69,7 @@ export function CollectAction({
           />
           <p role="alert">{errorKey ? tk(errorKey) : null}</p>
           {picked ? (
-            <section aria-labelledby="transfer-collect-lines-title" aria-live="polite">
+            <SectionCard aria-labelledby="transfer-collect-lines-title" aria-live="polite">
               <h2 id="transfer-collect-lines-title">
                 {t('collectLinesTitle', { title: picked.payee.title, org: picked.payee.org_name })}
               </h2>
@@ -110,9 +112,9 @@ export function CollectAction({
                   />
                 </StepForm>
               )}
-            </section>
+            </SectionCard>
           ) : null}
-          <button type="button" onClick={close}>
+          <button type="button" onClick={close} className={buttonVariants({ variant: 'outline' })}>
             {tc('cancel')}
           </button>
         </div>

@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { SectionCard } from '@/components/ui/card';
 import { OrgLookup } from '@/features/admin/finance/orgs/components/org-lookup';
 import {
   type PayeeSearchBody,
@@ -66,7 +67,7 @@ export default async function Page({
             </li>
           ) : null}
         </ul>
-        <section aria-labelledby="finance-payees-title">
+        <SectionCard aria-labelledby="finance-payees-title">
           <h2 id="finance-payees-title">{t('allPayeesTitle')}</h2>
           <FilterNav
             label={t('payeeStatusFilter')}
@@ -83,7 +84,7 @@ export default async function Page({
             params={query}
             first={mapPage(payees, toPayeeSearchRow)}
           />
-        </section>
+        </SectionCard>
         <PayeeSearch id="finance-payee-search" />
       </main>
     );

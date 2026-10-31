@@ -5,6 +5,7 @@ import { type ReactNode, useState } from 'react';
 import { z } from 'zod';
 
 import { FileField, TextAreaField, TextField } from '@/components/forms/fields';
+import { SectionCard } from '@/components/ui/card';
 import { fileSchema, maxMegabytes, UPLOAD_RULES, uploadAndAttach } from '@/features/files/upload';
 import { Link, useRouter } from '@/i18n/navigation';
 import { adminResolveOrderLineDispute } from '@/lib/api/generated/endpoints/orders/orders';
@@ -37,7 +38,9 @@ export function DisputeResolution({ lineId, title }: { lineId: string; title: st
   const [notice, setNotice] = useState<ReactNode>();
   return (
     <div>
-      <p role="status">{notice}</p>
+      <p role="status" className="text-sm font-medium text-success">
+        {notice}
+      </p>
       {(['fulfilled', 'refund'] as const).map((outcome) => (
         <StepAction
           key={outcome}
@@ -85,10 +88,12 @@ export function DirectPaymentConfirmation({ orderId }: { orderId: string }) {
   const router = useRouter();
   const [notice, setNotice] = useState<string>();
   return (
-    <section aria-labelledby="order-direct-title">
+    <SectionCard aria-labelledby="order-direct-title">
       <h2 id="order-direct-title">{t('title')}</h2>
       <p>{t('intro')}</p>
-      <p role="status">{notice}</p>
+      <p role="status" className="text-sm font-medium text-success">
+        {notice}
+      </p>
       <StepAction
         id="order-direct"
         label={t('action')}
@@ -122,6 +127,6 @@ export function DirectPaymentConfirmation({ orderId }: { orderId: string }) {
           required
         />
       </StepAction>
-    </section>
+    </SectionCard>
   );
 }

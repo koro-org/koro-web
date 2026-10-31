@@ -9,6 +9,7 @@ import { ApiForm } from '@/components/forms/api-form';
 import { SubmitButton } from '@/components/forms/fields';
 import { focusOnMount } from '@/components/forms/focus';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { buttonVariants } from '@/components/ui/button';
 import { AcknowledgeGate } from '@/features/company/components/acknowledge-gate';
 import { type ApiFormSchema, useApiForm } from '@/lib/forms/use-api-form';
 import { useIdempotencyKeeper } from '@/lib/idempotency';
@@ -91,7 +92,11 @@ export function StepAction<S extends ApiFormSchema, R>({
             ) : (
               form
             )}
-            <button type="button" onClick={close}>
+            <button
+              type="button"
+              onClick={close}
+              className={buttonVariants({ variant: 'outline' })}
+            >
               {t('cancel')}
             </button>
           </div>

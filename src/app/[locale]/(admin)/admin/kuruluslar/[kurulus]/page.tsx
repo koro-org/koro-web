@@ -1,6 +1,8 @@
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
+import { SectionCard } from '@/components/ui/card';
+import { DescriptionList } from '@/components/ui/description-list';
 import { ADMIN_PAGE_SIZE } from '@/features/admin/list';
 import { adminTitle } from '@/features/admin/metadata';
 import { ModerationHistory } from '@/features/admin/moderation/components/moderation-history';
@@ -58,7 +60,7 @@ export default async function Page({ params }: AdminRouteParams<{ kurulus: strin
           <Link href={ADMIN_PATHS.orgs}>{t('back')}</Link>
         </p>
         <h1>{org.name}</h1>
-        <dl>
+        <DescriptionList>
           <dt>{t('kind')}</dt>
           <dd>{tKinds.has(org.kind) ? tKinds(org.kind) : org.kind}</dd>
           <dt>{t('status')}</dt>
@@ -85,7 +87,7 @@ export default async function Page({ params }: AdminRouteParams<{ kurulus: strin
               <dd>{club.data.university.name}</dd>
             </>
           ) : null}
-        </dl>
+        </DescriptionList>
         <ul>
           {panel ? (
             <li>
@@ -115,10 +117,10 @@ export default async function Page({ params }: AdminRouteParams<{ kurulus: strin
           reauth={ctx.reauth}
         />
         {moderation ? (
-          <section aria-labelledby="admin-org-history-title">
+          <SectionCard aria-labelledby="admin-org-history-title">
             <h2 id="admin-org-history-title">{t('history')}</h2>
             <ModerationHistory params={history} first={moderation} me={ctx.userId} />
-          </section>
+          </SectionCard>
         ) : null}
       </main>
     );

@@ -6,6 +6,8 @@ import { useWatch } from 'react-hook-form';
 import { z } from 'zod';
 
 import { TextAreaField, TextField } from '@/components/forms/fields';
+import { SectionCard } from '@/components/ui/card';
+import { Notice } from '@/components/ui/notice';
 import { fromZonedInput } from '@/features/events-manage/datetime';
 import { DEFAULT_EVENT_TIMEZONE, zonedTime } from '@/features/events-manage/event-form-model';
 import {
@@ -76,9 +78,11 @@ export function PayoutSteps({
   if (!canHint(roles, 'payoutManage')) return null;
   const hint = payoutSteps(p, me);
   return (
-    <section aria-labelledby={`payout-${p.payout_id}-steps`}>
+    <SectionCard aria-labelledby={`payout-${p.payout_id}-steps`}>
       <h2 id={`payout-${p.payout_id}-steps`}>{t('stepsTitle')}</h2>
-      <p role="status">{notice}</p>
+      <p role="status" className="text-sm font-medium text-success">
+        {notice}
+      </p>
       <WaitingNote waiting={hint.waiting} />
       {hint.steps.length === 0 && !hint.waiting ? <p>{t('noSteps')}</p> : null}
       {hint.steps.map((step) => (
@@ -93,7 +97,7 @@ export function PayoutSteps({
           }}
         />
       ))}
-    </section>
+    </SectionCard>
   );
 }
 
@@ -210,5 +214,9 @@ function EarlyEftWarning({ approvedAt }: { approvedAt?: string }) {
   const t = useTranslations('admin.finance.payouts.steps');
   const paidAt = useWatch({ name: 'paid_at' }) as string | undefined;
   const iso = paidAt ? fromZonedInput(paidAt, TZ) : undefined;
-  return paidBeforeApproval(iso, approvedAt) ? <p role="alert">{t('earlyEft')}</p> : null;
+  return paidBeforeApproval(iso, approvedAt) ? (
+    <Notice role="alert" variant="destructive" className="mb-3">
+      {t('earlyEft')}
+    </Notice>
+  ) : null;
 }

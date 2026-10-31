@@ -3,6 +3,8 @@
 import { useTranslations } from 'next-intl';
 
 import { LoadMore } from '@/components/load-more';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { listDepartments } from '@/lib/api/generated/endpoints/directory/directory';
 import type { DepartmentDTO, DepartmentList } from '@/lib/api/generated/model';
 import { useCursorPages } from '@/lib/api/cursor-pages';
@@ -24,12 +26,12 @@ export function DepartmentListView({
   const pages = useCursorPages<DepartmentDTO>(first, (cursor) =>
     listDepartments(universityId, { limit: ADMIN_PAGE_SIZE, cursor }),
   );
-  if (pages.items.length === 0) return <p>{t('empty')}</p>;
+  if (pages.items.length === 0) return <EmptyState title={t('empty')} />;
   return (
     <>
-      <ul>
+      <CardList>
         {pages.items.map((d) => (
-          <li key={d.department_id}>
+          <CardListItem key={d.department_id}>
             {d.name} · {tDegree(d.degree_level)}
             {d.faculty_id && faculties[d.faculty_id] ? ` · ${faculties[d.faculty_id]}` : null}
             {d.duration_years ? ` · ${t('years', { count: d.duration_years })}` : null}
@@ -39,9 +41,9 @@ export function DepartmentListView({
                 <code>{d.yok_program_code}</code>
               </>
             ) : null}
-          </li>
+          </CardListItem>
         ))}
-      </ul>
+      </CardList>
       <LoadMore pages={pages} />
     </>
   );

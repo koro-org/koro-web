@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { buttonVariants } from '@/components/ui/button';
 import { ADMIN_PAGE_SIZE, KIND_PARAM, QUERY_PARAM, textParam } from '@/features/admin/list';
 import { adminTitle } from '@/features/admin/metadata';
 import { OrgList } from '@/features/admin/orgs/components/org-list';
@@ -74,7 +75,9 @@ export default async function Page({
             maxLength={adminListOrgsQueryQMax}
             autoComplete="off"
           />{' '}
-          <button type="submit">{t('searchSubmit')}</button>
+          <button type="submit" className={buttonVariants()}>
+            {t('searchSubmit')}
+          </button>
         </form>
         <FilterNav
           label={t('kindFilter')}

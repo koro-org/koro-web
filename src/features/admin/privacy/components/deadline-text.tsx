@@ -1,5 +1,7 @@
 import { useTranslations } from 'next-intl';
 
+import { DescriptionList } from '@/components/ui/description-list';
+
 import { DateTime } from '../../components/date-time';
 import type { BreachClock, DsrDeadline, NoticeClock } from '../deadlines';
 
@@ -40,7 +42,7 @@ export function BreachClockText({
 }) {
   const t = useTranslations('admin.privacy.deadlines');
   return (
-    <dl>
+    <DescriptionList>
       <dt>{t('authority')}</dt>
       <dd>
         <NoticeClockText clock={clock.authority} deadline={authorityDeadline} kind="authority" />
@@ -49,7 +51,7 @@ export function BreachClockText({
       <dd>
         <NoticeClockText clock={clock.controller} deadline={controllerDeadline} kind="controller" />
       </dd>
-    </dl>
+    </DescriptionList>
   );
 }
 

@@ -1,6 +1,8 @@
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
+import { SectionCard } from '@/components/ui/card';
+import { DescriptionList } from '@/components/ui/description-list';
 import { ActorRef } from '@/features/admin/components/actor-ref';
 import { DateTime } from '@/features/admin/components/date-time';
 import { IbanReveal } from '@/features/admin/finance/components/iban-reveal';
@@ -62,9 +64,9 @@ export default async function Page({ params }: AdminRouteParams<{ hakedis: strin
           }
         />
         <IbanReveal target={{ kind: 'payout', id: p.payout_id }} roles={ctx.roles} />
-        <section aria-labelledby="payout-eyes-title">
+        <SectionCard aria-labelledby="payout-eyes-title">
           <h2 id="payout-eyes-title">{t('eyesTitle')}</h2>
-          <dl>
+          <DescriptionList>
             <dt>{t('createdBy')}</dt>
             <dd>
               <ActorRef userId={p.created_by} me={ctx.userId} /> · <DateTime iso={p.created_at} />
@@ -92,8 +94,8 @@ export default async function Page({ params }: AdminRouteParams<{ hakedis: strin
                 </dd>
               </>
             ) : null}
-          </dl>
-        </section>
+          </DescriptionList>
+        </SectionCard>
         <ul>
           <li>
             <Link href={F.payee(p.org_id, p.payee_id)}>{t('payeeLink')}</Link>

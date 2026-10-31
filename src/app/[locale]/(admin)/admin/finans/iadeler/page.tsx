@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { SectionCard } from '@/components/ui/card';
 import { idParam, ORDER_PARAM, PAYMENT_PARAM } from '@/features/admin/finance/model';
 import { RefundListView } from '@/features/admin/finance/refunds/components/refund-list';
 import { RefundsDue } from '@/features/admin/finance/refunds/components/refunds-due';
@@ -62,12 +63,12 @@ export default async function Page({
       <main id="main">
         <h1>{t('title')}</h1>
         <p>{t('intro')}</p>
-        <section aria-labelledby="refunds-due-title">
+        <SectionCard aria-labelledby="refunds-due-title">
           <h2 id="refunds-due-title">{t('due.title')}</h2>
           <p>{t('due.intro')}</p>
           <RefundsDue items={due.items} canCreate={canHint(ctx.roles, 'refundCreate')} />
-        </section>
-        <section aria-labelledby="refunds-list-title">
+        </SectionCard>
+        <SectionCard aria-labelledby="refunds-list-title">
           <h2 id="refunds-list-title">{t('listTitle')}</h2>
           {orderId || paymentId ? <p>{t('filtered')}</p> : null}
           <FilterNav
@@ -89,7 +90,7 @@ export default async function Page({
             roles={ctx.roles}
             reauth={ctx.reauth}
           />
-        </section>
+        </SectionCard>
       </main>
     );
   });

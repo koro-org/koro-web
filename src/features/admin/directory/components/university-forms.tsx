@@ -14,6 +14,8 @@ import {
 } from '@/components/forms/fields';
 import { SavedStatus } from '@/components/forms/saved-status';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { SectionCard } from '@/components/ui/card';
+import { EmptyState } from '@/components/ui/empty-state';
 import { useRouter } from '@/i18n/navigation';
 import {
   adminCreateDepartment,
@@ -83,7 +85,7 @@ export function CreateUniversityForm() {
     website_url: '',
   });
   return (
-    <section aria-labelledby="admin-create-university-title">
+    <SectionCard aria-labelledby="admin-create-university-title">
       <h2 id="admin-create-university-title">{t('createTitle')}</h2>
       <ApiForm
         id="admin-create-university"
@@ -111,7 +113,7 @@ export function CreateUniversityForm() {
         <TextField name="website_url" type="url" />
         <SubmitButton>{t('create')}</SubmitButton>
       </ApiForm>
-    </section>
+    </SectionCard>
   );
 }
 
@@ -140,7 +142,7 @@ export function UpdateUniversityForm({ university: u }: { university: University
     is_active: u.is_active,
   });
   return (
-    <section aria-labelledby="admin-update-university-title">
+    <SectionCard aria-labelledby="admin-update-university-title">
       <h2 id="admin-update-university-title">{t('updateTitle')}</h2>
       <SavedStatus saved={saved} />
       <ApiForm
@@ -175,7 +177,7 @@ export function UpdateUniversityForm({ university: u }: { university: University
         <CheckboxField name="is_active" hint={t('isActiveHint')} />
         <SubmitButton>{t('save')}</SubmitButton>
       </ApiForm>
-    </section>
+    </SectionCard>
   );
 }
 
@@ -205,9 +207,11 @@ export function CreateDepartmentForm({
     yok_program_code: '',
   });
   return (
-    <section aria-labelledby="admin-create-department-title">
+    <SectionCard aria-labelledby="admin-create-department-title">
       <h3 id="admin-create-department-title">{t('createTitle')}</h3>
-      <p role="status">{created ? t('created', { name: created }) : null}</p>
+      <p role="status" className="text-sm font-medium text-success">
+        {created ? t('created', { name: created }) : null}
+      </p>
       <ApiForm
         id="admin-create-department"
         form={form}
@@ -249,7 +253,7 @@ export function CreateDepartmentForm({
         <TextField name="yok_program_code" spellCheck={false} />
         <SubmitButton>{t('create')}</SubmitButton>
       </ApiForm>
-    </section>
+    </SectionCard>
   );
 }
 
@@ -270,9 +274,11 @@ export function CreateFacultyForm({ universityId }: { universityId: string }) {
   const [created, setCreated] = useState<string>();
   const form = useApiForm(facultySchema, { name: '', yok_code: '' });
   return (
-    <section aria-labelledby="admin-create-faculty-title">
+    <SectionCard aria-labelledby="admin-create-faculty-title">
       <h3 id="admin-create-faculty-title">{t('createTitle')}</h3>
-      <p role="status">{created ? t('created', { name: created }) : null}</p>
+      <p role="status" className="text-sm font-medium text-success">
+        {created ? t('created', { name: created }) : null}
+      </p>
       <ApiForm
         id="admin-create-faculty"
         form={form}
@@ -295,7 +301,7 @@ export function CreateFacultyForm({ universityId }: { universityId: string }) {
         <TextField name="yok_code" spellCheck={false} autoComplete="off" />
         <SubmitButton>{t('create')}</SubmitButton>
       </ApiForm>
-    </section>
+    </SectionCard>
   );
 }
 
@@ -330,11 +336,11 @@ export function EmailDomainForm({
   const [saved, setSaved] = useState<EmailDomainDTO>();
   const form = useApiForm(domainSchema, { domain: '', is_active: true });
   return (
-    <section aria-labelledby="admin-email-domain-title">
+    <SectionCard aria-labelledby="admin-email-domain-title">
       <h3 id="admin-email-domain-title">{t('title')}</h3>
       <p>{t('intro')}</p>
       {domains.length === 0 ? (
-        <p>{t('empty')}</p>
+        <EmptyState title={t('empty')} />
       ) : (
         <ul aria-label={t('listLabel')}>
           {domains.map((d) => (
@@ -380,6 +386,6 @@ export function EmailDomainForm({
         <CheckboxField name="is_active" />
         <SubmitButton>{t('submit')}</SubmitButton>
       </ApiForm>
-    </section>
+    </SectionCard>
   );
 }

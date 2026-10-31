@@ -1,6 +1,8 @@
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
+import { Badge, statusBadgeVariant } from '@/components/ui/badge';
+import { DescriptionList } from '@/components/ui/description-list';
 import { DateTime } from '@/features/admin/components/date-time';
 import { Field } from '@/features/admin/finance/components/eyes';
 import { PartyEditor } from '@/features/admin/finance/legal-parties/components/party-editor';
@@ -48,13 +50,15 @@ export default async function Page({ params }: AdminRouteParams<{ taraf: string 
         </p>
         <h1>{p.title}</h1>
         <p>{tl(`explain.${p.status}`)}</p>
-        <dl>
+        <DescriptionList>
           <dt>{tl('fields.kind')}</dt>
           <dd>{tKind(p.kind)}</dd>
           <dt>{tl('fields.legalType')}</dt>
           <dd>{tType(p.legal_type)}</dd>
           <dt>{tl('fields.status')}</dt>
-          <dd>{tStatus(p.status)}</dd>
+          <dd>
+            <Badge variant={statusBadgeVariant(p.status)}>{tStatus(p.status)}</Badge>
+          </dd>
           <dt>{tl('fields.vatStatus')}</dt>
           <dd>{tVat(p.vat_status)}</dd>
           <Field label={tl('fields.taxNo')} value={p.tax_no} />
@@ -69,7 +73,7 @@ export default async function Page({ params }: AdminRouteParams<{ taraf: string 
             label={tl('fields.verifiedAt')}
             value={p.verified_at ? <DateTime iso={p.verified_at} /> : undefined}
           />
-        </dl>
+        </DescriptionList>
         <PartyEditor party={p} etag={party.etag} me={ctx.userId} roles={ctx.roles} />
       </main>
     );
