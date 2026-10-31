@@ -11,6 +11,7 @@ import {
   EVENT_ID,
   EVENT_SLUG,
   REGISTRATION_ID,
+  UNIVERSITY_ID,
 } from './fixtures';
 import { expect, test } from './test';
 
@@ -115,6 +116,8 @@ test.describe('oturumlu', () => {
     `/sirket/${COMPANY_ID}/konusmalar`,
     `/sirket/${COMPANY_ID}/konusmalar/${CONVERSATION_ID}`,
     '/universite',
+    // Panel ana sayfaları istatistikleriyle (WEB-049: BE-163 + BE-164 KPI, tarih aralığı seçici).
+    `/universite/${UNIVERSITY_ID}`,
     '/admin',
   ]) {
     test(path, async ({ page }) => audit(page, path));
@@ -142,6 +145,32 @@ test.describe('oturumlu', () => {
       page.getByRole('textbox', { name: tr.conversations.composer.label }),
     ).toBeVisible();
     await expect(page.getByRole('note')).toHaveText(tr.conversations.detail.contactNotice);
+  });
+
+  test('panel istatistikleri (WEB-049): kutucuklar, tahminler, aralık seçici', async ({ page }) => {
+    const S = tr.stats;
+    await audit(page, '/admin');
+    await expect(page.getByRole('region', { name: S.metrics.title })).toBeVisible();
+    await expect(page.getByText(S.metrics.names.engaged_verified_students)).toBeVisible();
+    await expect(page.getByText(S.metrics.suppressed)).toBeVisible();
+    await expect(page.getByRole('form', { name: S.range.label })).toBeVisible();
+    await page.getByLabel(S.range.from).fill('2026-10-01');
+    await page.getByRole('button', { name: S.range.apply }).click();
+    await page.waitForURL(/baslangic=2026-10-01/);
+    await expectPageChecks(page, '/admin (aralık seçili)');
+
+    await audit(page, `/kulup/${CLUB_ID}`);
+    await expect(page.getByRole('region', { name: S.club.members.title })).toBeVisible();
+    await expect(page.getByText(S.club.events.notHeld)).toBeVisible();
+
+    await audit(page, `/sirket/${COMPANY_ID}`);
+    const audience = page.getByRole('region', { name: S.company.audience.title });
+    await expect(audience.getByText('250+')).toBeVisible();
+    await expect(audience.getByText('< 10')).toBeVisible();
+
+    await audit(page, `/universite/${UNIVERSITY_ID}`);
+    await expect(page.getByRole('region', { name: S.university.students.title })).toBeVisible();
+    await expect(page.getByText(S.university.students.smallGroups)).toBeVisible();
   });
 
   test('mobil menü açıkken', async ({ page }) => {

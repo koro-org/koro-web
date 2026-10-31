@@ -6787,5 +6787,193 @@
       "external": "(opens another site)",
       "soon": "The Koala link will be here soon."
     }
+  },
+  "stats": {
+    "none": "—",
+    "estimate": {
+      "below": "< 10",
+      "atLeast": "{count, number}+",
+      "note": "Counts of people are estimates: fewer than 10 is not shown, others are rounded down."
+    },
+    "range": {
+      "label": "Statistics period",
+      "period": "Period: {from} – {to}",
+      "from": "From",
+      "to": "To",
+      "apply": "Apply",
+      "reset": "Back to the default period",
+      "hint": "Days are in Türkiye time, both ends included; a period is at most 366 days.",
+      "invalid": "The chosen period was invalid (future date, reversed or longer than 366 days); showing the default period."
+    },
+    "events": {
+      "registered": "Places kept",
+      "checkedIn": "Attended (check-in)",
+      "noShow": "No-show",
+      "attendanceRate": "Attendance rate"
+    },
+    "metrics": {
+      "title": "Product metrics",
+      "intro": "SR §6 metrics. Values counting people below 10 are not shown; monthly trends are in Metabase.",
+      "period": "Period metrics",
+      "current": "Current metrics",
+      "asOf": "Read at: {time}",
+      "suppressed": "Fewer than 10 people, not shown",
+      "noData": "No data",
+      "fraction": "{numerator, number} / {denominator, number}",
+      "note": "Ratios show numerator / denominator below. Revenue is gross order value per company (VAT included).",
+      "names": {
+        "engaged_verified_students": "Engaged verified students (north star)",
+        "verified_active_students": "Verified active students (30 days)",
+        "data_freshness_rate": "Data freshness rate (12 months)",
+        "verified_clubs": "Verified clubs",
+        "active_members_per_verified_club": "Active members per club",
+        "event_attendance_rate": "Event attendance rate",
+        "discoverability_rate": "Discoverability rate",
+        "contact_request_acceptance_rate": "Contact request acceptance rate",
+        "targeted_post_engagement_rate": "Targeted post engagement",
+        "paying_companies": "Paying companies",
+        "revenue_per_paying_company": "Revenue per paying company",
+        "package_renewal_rate": "Package renewal rate"
+      }
+    },
+    "admin": {
+      "queues": {
+        "title": "Waiting work",
+        "orgReviews": "Organizations awaiting review",
+        "clubClaims": "Pending club claims",
+        "contentReports": "Open or in-review reports",
+        "open": "Go to the queue"
+      },
+      "users": {
+        "title": "Users",
+        "total": "Total accounts",
+        "newInRange": "New in the period",
+        "emailVerified": "E-mail verified",
+        "verifiedStudents": "Verified students",
+        "byStatus": "By account status",
+        "byPersona": "By role chosen at sign-up"
+      },
+      "orgs": {
+        "title": "Organizations",
+        "newInRange": "New organizations in the period",
+        "kindNew": "{count, number} new in the period"
+      },
+      "content": {
+        "title": "Content",
+        "publishedInRange": "Posts published in the period",
+        "reportsInRange": "Reports filed in the period",
+        "postsByStatus": "Posts (by status)",
+        "reportsByStatus": "Reports (by status)"
+      },
+      "events": {
+        "title": "Events",
+        "upcoming": "Upcoming",
+        "heldInRange": "Held in the period",
+        "cancelledInRange": "Cancelled in the period"
+      }
+    },
+    "club": {
+      "members": {
+        "title": "Members",
+        "active": "Active members",
+        "pending": "Pending join requests",
+        "pendingLink": "See the requests",
+        "joined": "Joined",
+        "left": "Left",
+        "net": "Net growth",
+        "monthly": "Joins and departures by month",
+        "month": "Month"
+      },
+      "events": {
+        "title": "Events",
+        "count": "Events in the period",
+        "cancelled": "Cancelled",
+        "partial": "The period has more than 500 events; the figures cover the latest 500.",
+        "listCaption": "Events of the period (latest 50)",
+        "event": "Event",
+        "notHeld": "Not held yet",
+        "empty": "No events in this period."
+      },
+      "sponsorship": {
+        "title": "Sponsorship and offering orders",
+        "orders": "Orders in the period",
+        "byStatus": "Orders (by current status)",
+        "salesLink": "See the sales"
+      }
+    },
+    "company": {
+      "audience": {
+        "title": "Audience",
+        "activeSegments": "Active segments",
+        "caption": "Estimated audience of the segments (largest 20)",
+        "segment": "Segment",
+        "estimate": "Estimated audience",
+        "countedAt": "Last count",
+        "segmentsLink": "Segments and detailed audience count"
+      },
+      "posts": {
+        "title": "Post reach",
+        "published": "Published in the period",
+        "targeted": "Targeted",
+        "likes": "Likes",
+        "saves": "Saves"
+      },
+      "dispatches": {
+        "title": "Notification dispatches",
+        "count": "Dispatches in the period",
+        "eligible": "Students targeted",
+        "sent": "Students notified",
+        "byStatus": "Dispatches (by status)"
+      },
+      "contacts": {
+        "title": "Contact requests",
+        "sent": "Sent in the period",
+        "acceptanceRate": "Acceptance rate",
+        "rateHint": "Accepted / (accepted + declined + expired)",
+        "byStatus": "Requests (by status)"
+      },
+      "package": {
+        "title": "Package usage",
+        "caption": "Usable rights",
+        "feature": "Feature",
+        "total": "Total",
+        "used": "Used",
+        "remaining": "Remaining",
+        "accessUntil": "Access until {date}",
+        "empty": "No usable rights.",
+        "link": "Rights and usage"
+      }
+    },
+    "university": {
+      "students": {
+        "title": "Students",
+        "total": "Active student profiles",
+        "newInRange": "New profiles in the period",
+        "byDegree": "By degree level",
+        "byClassYear": "By class year",
+        "classYear": "Year {year}",
+        "byDepartment": "By department",
+        "unknownDepartment": "Department (name unknown)",
+        "smallGroups": "Counts are estimates; groups smaller than 10 are not listed."
+      },
+      "clubs": {
+        "title": "Club activity",
+        "total": "Clubs",
+        "claimed": "Clubs with an admin",
+        "activeInRange": "Clubs with events in the period",
+        "eventsInRange": "Events in the period",
+        "participants": "Participants (estimate)",
+        "caption": "Most active clubs (at most 50)",
+        "club": "Club",
+        "events": "Events",
+        "sensitiveNote": "Sensitive clubs and events in sensitive categories are not counted."
+      },
+      "pending": {
+        "title": "Pending requests",
+        "clubClaims": "Club claims",
+        "offeringApprovals": "Club offerings awaiting approval",
+        "open": "Go to the queue"
+      }
+    }
   }
 }
