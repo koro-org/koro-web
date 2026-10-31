@@ -3,6 +3,8 @@
 import { useFormatter, useTranslations } from 'next-intl';
 
 import { LoadMore } from '@/components/load-more';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { ORG_PAGE_SIZE } from '@/features/org/list';
 import { Link } from '@/i18n/navigation';
 import { listOrgOrders } from '@/lib/api/generated/endpoints/orders/orders';
@@ -31,12 +33,12 @@ export function OrderListView({
     listOrgOrders(orgId, { ...filter, limit: ORG_PAGE_SIZE, cursor }),
   );
   const paths = orgPanelPaths('company', orgId).company;
-  if (pages.items.length === 0) return <p>{t('empty')}</p>;
+  if (pages.items.length === 0) return <EmptyState title={t('empty')} />;
   return (
     <>
-      <ul>
+      <CardList>
         {pages.items.map((o) => (
-          <li key={o.order_id}>
+          <CardListItem key={o.order_id}>
             <p>
               <Link href={paths.order(o.order_id)}>{t('orderNo', { no: o.order_no })}</Link> ·{' '}
               {tStatus.has(o.status as never) ? tStatus(o.status as never) : o.status}
@@ -49,9 +51,9 @@ export function OrderListView({
               {t('paid', { amount: formatMoney(o.paid_amount, o.currency) })}
             </p>
             <p>{o.buyer_title}</p>
-          </li>
+          </CardListItem>
         ))}
-      </ul>
+      </CardList>
       <LoadMore pages={pages} />
     </>
   );

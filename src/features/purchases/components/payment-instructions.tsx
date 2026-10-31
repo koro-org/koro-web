@@ -1,5 +1,9 @@
 import { getFormatter, getTranslations } from 'next-intl/server';
 
+import { SectionCard } from '@/components/ui/card';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { DescriptionList } from '@/components/ui/description-list';
+import { Notice } from '@/components/ui/notice';
 import { Paragraphs } from '@/features/public/components/paragraphs';
 import type { PaymentInstructionsDTO } from '@/lib/api/generated/model';
 import { problemCodes } from '@/lib/api/generated/problem-codes';
@@ -19,9 +23,9 @@ export async function PaymentInstructions({
   return (
     <>
       <p>{t('referenceNote')}</p>
-      <section aria-labelledby="payment-koro-title">
+      <SectionCard aria-labelledby="payment-koro-title">
         <h2 id="payment-koro-title">{t('koroTitle')}</h2>
-        <dl>
+        <DescriptionList>
           <dt>{t('reference')}</dt>
           <dd>
             <strong>{p.reference_code}</strong>
@@ -40,16 +44,16 @@ export async function PaymentInstructions({
               {format.dateTime(new Date(p.expires_at), { dateStyle: 'long', timeStyle: 'short' })}
             </time>
           </dd>
-        </dl>
-      </section>
+        </DescriptionList>
+      </SectionCard>
       {p.direct_payments && p.direct_payments.length > 0 ? (
         <section aria-labelledby="payment-direct-title">
           <h2 id="payment-direct-title">{t('directTitle')}</h2>
           <p>{t('directIntro')}</p>
-          <ul>
+          <CardList>
             {p.direct_payments.map((d) => (
-              <li key={d.payee_id}>
-                <dl>
+              <CardListItem key={d.payee_id}>
+                <DescriptionList>
                   <dt>{t('payee')}</dt>
                   <dd>{d.title}</dd>
                   <dt>{t('amount')}</dt>
@@ -60,18 +64,18 @@ export async function PaymentInstructions({
                   <dd>{d.holder_name}</dd>
                   <dt>{t('bank')}</dt>
                   <dd>{d.bank_name}</dd>
-                </dl>
-              </li>
+                </DescriptionList>
+              </CardListItem>
             ))}
-          </ul>
+          </CardList>
         </section>
       ) : null}
-      <section aria-labelledby="payment-notes-title">
+      <SectionCard aria-labelledby="payment-notes-title">
         <h2 id="payment-notes-title">{t('notesTitle')}</h2>
         <div lang="tr">
           <Paragraphs text={p.instructions_tr} />
         </div>
-      </section>
+      </SectionCard>
     </>
   );
 }
@@ -83,5 +87,9 @@ export async function PaymentUnavailable({ code }: { code?: string }) {
     code && problemCodes.has(code) && t.has(`errors.${code}` as never)
       ? t(`errors.${code}` as never)
       : undefined;
-  return <p role="status">{known ?? t('purchases.payment.unavailable')}</p>;
+  return (
+    <Notice role="status" variant="warning">
+      {known ?? t('purchases.payment.unavailable')}
+    </Notice>
+  );
 }

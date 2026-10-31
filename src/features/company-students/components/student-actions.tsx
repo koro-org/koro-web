@@ -7,6 +7,7 @@ import { ActionButton } from '@/components/actions/action-button';
 import { ApiForm } from '@/components/forms/api-form';
 import { CheckboxField, SubmitButton, TextAreaField } from '@/components/forms/fields';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { SectionCard } from '@/components/ui/card';
 import { useRouter } from '@/i18n/navigation';
 import {
   downloadCompanyStudentCv,
@@ -52,7 +53,7 @@ export function RevokeAccessForm({ orgId, userId }: { orgId: string; userId: str
   const idempotency = useIdempotencyKeeper();
   const form = useApiForm(schema, { reason: '', confirm: false });
   return (
-    <section aria-labelledby="revoke-access-title">
+    <SectionCard aria-labelledby="revoke-access-title">
       <h2 id="revoke-access-title">{t('revokeTitle')}</h2>
       <p>{t('revokeIntro')}</p>
       <ApiForm
@@ -78,6 +79,6 @@ export function RevokeAccessForm({ orgId, userId }: { orgId: string; userId: str
         <CheckboxField name="confirm" required />
         <SubmitButton>{t('revoke')}</SubmitButton>
       </ApiForm>
-    </section>
+    </SectionCard>
   );
 }

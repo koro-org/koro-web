@@ -1,5 +1,10 @@
 import { getTranslations } from 'next-intl/server';
 
+import { actionBarClassName } from '@/components/ui/action-bar';
+import { Badge } from '@/components/ui/badge';
+import { buttonVariants } from '@/components/ui/button';
+import { SectionCard } from '@/components/ui/card';
+import { DescriptionList } from '@/components/ui/description-list';
 import { EntitlementAvailability } from '@/features/entitlements/components/availability';
 import { fetchMine } from '@/features/me/server/fetch';
 import { orgTitle } from '@/features/org/metadata';
@@ -36,23 +41,37 @@ export default async function Page({ params }: OrgRouteParams) {
       <main id="main">
         <h1>{t('title', { name: ctx.org.name })}</h1>
         {ctx.org.status === 'pending_review' ? (
-          <section aria-labelledby="company-pending-title">
+          <SectionCard
+            aria-labelledby="company-pending-title"
+            className="border-warning-foreground/30 bg-warning text-warning-foreground"
+          >
             <h2 id="company-pending-title">{t('pending.title')}</h2>
             <p>{t('pending.body')}</p>
             <p>{t('pending.meanwhile')}</p>
-            <ul>
+            <ul className={actionBarClassName}>
               <li>
-                <Link href={ctx.paths.profile}>{t('links.profile')}</Link>
+                <Link className={buttonVariants({ variant: 'outline' })} href={ctx.paths.profile}>
+                  {t('links.profile')}
+                </Link>
               </li>
               <li>
-                <Link href={ctx.paths.legalParties}>{t('pending.legalParties')}</Link>
+                <Link
+                  className={buttonVariants({ variant: 'outline' })}
+                  href={ctx.paths.legalParties}
+                >
+                  {t('pending.legalParties')}
+                </Link>
               </li>
             </ul>
-          </section>
+          </SectionCard>
         ) : null}
-        <dl>
+        <DescriptionList>
           <dt>{t('verification')}</dt>
-          <dd>{ctx.org.verified ? t('verified') : t('notVerified')}</dd>
+          <dd>
+            <Badge variant={ctx.org.verified ? 'success' : 'warning'}>
+              {ctx.org.verified ? t('verified') : t('notVerified')}
+            </Badge>
+          </dd>
           {company?.sector_code ? (
             <>
               <dt>{t('sector')}</dt>
@@ -71,24 +90,34 @@ export default async function Page({ params }: OrgRouteParams) {
               <dd>{company.hq_city}</dd>
             </>
           ) : null}
-        </dl>
+        </DescriptionList>
         {entitlements ? <EntitlementAvailability available={entitlements.available} /> : null}
         {ctx.management ? (
-          <ul>
+          <ul className={actionBarClassName}>
             <li>
-              <Link href={ctx.paths.offerings}>{t('links.offerings')}</Link>
+              <Link className={buttonVariants({ variant: 'outline' })} href={ctx.paths.offerings}>
+                {t('links.offerings')}
+              </Link>
             </li>
             <li>
-              <Link href={p.orders}>{t('links.orders')}</Link>
+              <Link className={buttonVariants({ variant: 'outline' })} href={p.orders}>
+                {t('links.orders')}
+              </Link>
             </li>
             <li>
-              <Link href={p.discovery}>{t('links.discovery')}</Link>
+              <Link className={buttonVariants({ variant: 'outline' })} href={p.discovery}>
+                {t('links.discovery')}
+              </Link>
             </li>
             <li>
-              <Link href={p.contactRequests}>{t('links.contactRequests')}</Link>
+              <Link className={buttonVariants({ variant: 'outline' })} href={p.contactRequests}>
+                {t('links.contactRequests')}
+              </Link>
             </li>
             <li>
-              <Link href={ctx.paths.profile}>{t('links.profile')}</Link>
+              <Link className={buttonVariants({ variant: 'outline' })} href={ctx.paths.profile}>
+                {t('links.profile')}
+              </Link>
             </li>
           </ul>
         ) : null}

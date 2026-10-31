@@ -9,6 +9,7 @@ import { SelectField, SubmitButton, TextField } from '@/components/forms/fields'
 import { SavedStatus } from '@/components/forms/saved-status';
 import { StaleNotice } from '@/components/forms/stale-notice';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { SectionCard } from '@/components/ui/card';
 import { useRouter } from '@/i18n/navigation';
 import {
   createBuyerLegalParty,
@@ -168,7 +169,7 @@ export function CreatePartyForm({ orgId }: { orgId: string }) {
     address: EMPTY_ADDRESS,
   });
   return (
-    <section aria-labelledby="party-new-heading">
+    <SectionCard aria-labelledby="party-new-heading">
       <h2 id="party-new-heading">{t('newTitle')}</h2>
       <p>{t('newIntro')}</p>
       <ApiForm
@@ -190,7 +191,7 @@ export function CreatePartyForm({ orgId }: { orgId: string }) {
         <PartyFields />
         <SubmitButton>{t('create')}</SubmitButton>
       </ApiForm>
-    </section>
+    </SectionCard>
   );
 }
 
@@ -244,7 +245,7 @@ function EditForm({
     },
   });
   return (
-    <section aria-labelledby="party-edit-heading">
+    <SectionCard aria-labelledby="party-edit-heading">
       <h2 id="party-edit-heading">{t('editTitle')}</h2>
       {party.status === 'verified' ? <p>{t('reverifyNote')}</p> : null}
       <SavedStatus saved={saved} />
@@ -270,6 +271,6 @@ function EditForm({
         <PartyFields current={party} />
         <SubmitButton>{t('save')}</SubmitButton>
       </ApiForm>
-    </section>
+    </SectionCard>
   );
 }

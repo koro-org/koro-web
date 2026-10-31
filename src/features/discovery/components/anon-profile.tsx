@@ -1,5 +1,7 @@
 import { useTranslations } from 'next-intl';
 
+import { CardList, CardListItem, ChipList, ChipListItem } from '@/components/ui/card-list';
+import { DescriptionList } from '@/components/ui/description-list';
 import type { AnonProfileDTO } from '@/lib/api/generated/model';
 
 /**
@@ -25,7 +27,7 @@ export function AnonProfile({
   return (
     <article aria-labelledby={titleId}>
       <Heading id={titleId}>{t('title', { code: p.anon_id })}</Heading>
-      <dl>
+      <DescriptionList>
         <dt>{t('university')}</dt>
         <dd>{p.university.name}</dd>
         {p.department ? (
@@ -50,48 +52,48 @@ export function AnonProfile({
         ) : null}
         <dt>{t('completeness')}</dt>
         <dd>{t('sections', { count: p.profile_completeness })}</dd>
-      </dl>
+      </DescriptionList>
       {p.skills.length > 0 ? (
         <>
           <p>{t('skills')}</p>
-          <ul>
+          <ChipList>
             {p.skills.map((s) => (
-              <li key={s.skill_id}>
+              <ChipListItem key={s.skill_id}>
                 {s.name}
                 {s.level ? ` · ${t('skillLevel', { level: s.level })}` : null}
-              </li>
+              </ChipListItem>
             ))}
-          </ul>
+          </ChipList>
         </>
       ) : null}
       {p.languages.length > 0 ? (
         <>
           <p>{t('languages')}</p>
-          <ul>
+          <ChipList>
             {p.languages.map((l) => (
-              <li key={l.language_code}>
+              <ChipListItem key={l.language_code}>
                 {tLang.has(l.language_code as never)
                   ? tLang(l.language_code as never)
                   : l.language_code}{' '}
                 · {tLevel(l.level)}
-              </li>
+              </ChipListItem>
             ))}
-          </ul>
+          </ChipList>
         </>
       ) : null}
       {p.experiences.length > 0 ? (
         <>
           <p>{t('experiences')}</p>
-          <ul>
+          <CardList>
             {p.experiences.map((e, i) => (
-              <li key={i}>
+              <CardListItem key={i}>
                 {tKind(e.kind)} · {e.title} ·{' '}
                 {e.end_year
                   ? t('years', { start: e.start_year, end: e.end_year })
                   : t('since', { start: e.start_year })}
-              </li>
+              </CardListItem>
             ))}
-          </ul>
+          </CardList>
         </>
       ) : null}
     </article>

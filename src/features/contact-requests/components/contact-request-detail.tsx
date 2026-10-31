@@ -1,5 +1,8 @@
 import { getFormatter, getTranslations } from 'next-intl/server';
 
+import { Badge, statusBadgeVariant } from '@/components/ui/badge';
+import { SectionCard } from '@/components/ui/card';
+import { DescriptionList } from '@/components/ui/description-list';
 import { Paragraphs } from '@/features/public/components/paragraphs';
 import { Link } from '@/i18n/navigation';
 import type { ContactRequestCompanyDTO } from '@/lib/api/generated/model';
@@ -33,9 +36,11 @@ export async function ContactRequestDetail({
   return (
     <>
       <h1>{r.subject}</h1>
-      <dl>
+      <DescriptionList>
         <dt>{t('status')}</dt>
-        <dd>{tStatus(r.status)}</dd>
+        <dd>
+          <Badge variant={statusBadgeVariant(r.status)}>{tStatus(r.status)}</Badge>
+        </dd>
         <dt>{t('student')}</dt>
         <dd>
           {r.student_user_id ? (
@@ -70,11 +75,11 @@ export async function ContactRequestDetail({
             </dd>
           </>
         ) : null}
-      </dl>
-      <section aria-labelledby="contact-message-title">
+      </DescriptionList>
+      <SectionCard aria-labelledby="contact-message-title">
         <h2 id="contact-message-title">{t('message')}</h2>
         <Paragraphs text={r.message} />
-      </section>
+      </SectionCard>
       {r.status === 'pending' ? (
         <>
           <p>{t('withdrawNote')}</p>

@@ -3,6 +3,10 @@
 import { useFormatter, useTranslations } from 'next-intl';
 
 import { ResultPanel } from '@/components/forms/result-panel';
+import { Badge, statusBadgeVariant } from '@/components/ui/badge';
+import { buttonVariants } from '@/components/ui/button';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { DescriptionList } from '@/components/ui/description-list';
 import { Link } from '@/i18n/navigation';
 import type { OrderDTO } from '@/lib/api/generated/model';
 import { orgPanelPaths } from '@/lib/routes';
@@ -27,16 +31,18 @@ export function PlacedOrders({ orgId, orders }: { orgId: string; orders: readonl
     <ResultPanel title={t('placedTitle', { count: orders.length })}>
       <p>{t('placedNote')}</p>
       {orders.length > 1 ? <p>{t('splitNote')}</p> : null}
-      <ul>
+      <CardList>
         {orders.map((o) => (
-          <li key={o.order_id}>
+          <CardListItem key={o.order_id}>
             <article aria-labelledby={`placed-${o.order_id}`}>
               <h3 id={`placed-${o.order_id}`}>
                 <Link href={paths.order(o.order_id)}>{t('orderNo', { no: o.order_no })}</Link>
               </h3>
-              <dl>
+              <DescriptionList>
                 <dt>{tOrder('status')}</dt>
-                <dd>{tStatus(o.status)}</dd>
+                <dd>
+                  <Badge variant={statusBadgeVariant(o.status)}>{tStatus(o.status)}</Badge>
+                </dd>
                 {o.model_code ? (
                   <>
                     <dt>{t('modelLabel')}</dt>
@@ -57,9 +63,9 @@ export function PlacedOrders({ orgId, orders }: { orgId: string; orders: readonl
                     </dd>
                   </>
                 ) : null}
-              </dl>
+              </DescriptionList>
               {o.lines.length > 0 ? (
-                <ul aria-label={tOrder('linesTitle')}>
+                <ul aria-label={tOrder('linesTitle')} className="list-disc ps-5 text-sm">
                   {o.lines.map((line) => (
                     <li key={line.line_id}>
                       {t('placedLine', { title: line.title_snapshot, quantity: line.quantity })}
@@ -69,13 +75,15 @@ export function PlacedOrders({ orgId, orders }: { orgId: string; orders: readonl
               ) : null}
               {o.status === 'awaiting_payment' ? (
                 <p>
-                  <Link href={paths.orderPayment(o.order_id)}>{tOrder('paymentLink')}</Link>
+                  <Link href={paths.orderPayment(o.order_id)} className={buttonVariants()}>
+                    {tOrder('paymentLink')}
+                  </Link>
                 </p>
               ) : null}
             </article>
-          </li>
+          </CardListItem>
         ))}
-      </ul>
+      </CardList>
       <p>
         <Link href={paths.orders}>{t('allOrders')}</Link>
       </p>
