@@ -6491,5 +6491,26 @@
       "evidenceRequired": "Write the evidence or attach an evidence file.",
       "submit": "Send claim"
     }
+  },
+  "footer": {
+    "label": "Site links",
+    "products": "Our products"
+  },
+  "products": {
+    "title": "Our products",
+    "description": "Koro and Koala are two platforms owned by the same parent company.",
+    "parentCompany": "Koro and Koala are two platforms under {name}.",
+    "koro": {
+      "title": "Koro",
+      "body": "A platform that brings students, clubs, universities and companies together. Students verify with their university email and decide for themselves who sees which of their details. Clubs announce their events; students find events and opportunities in one place.",
+      "current": "You are on Koro."
+    },
+    "koala": {
+      "title": "Koala",
+      "body": "Our other platform, owned by the same parent company as Koro.",
+      "link": "Go to Koala",
+      "external": "(opens another site)",
+      "soon": "The Koala link will be here soon."
+    }
   }
 }

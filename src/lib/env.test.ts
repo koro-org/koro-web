@@ -4,6 +4,7 @@ import {
   applyProcessSecretFiles,
   DEFAULT_SHUTDOWN_DELAY_SECONDS,
   FILE_SECRETS,
+  parseSecurityContact,
   resetServerEnvForTests,
   resolveSecretFiles,
   serverEnv,
@@ -169,6 +170,51 @@ describe('KORO_PUBLIC_MEDIA_ORIGIN (BE-120)', () => {
         true,
       ),
     ).toEqual([]);
+  });
+});
+
+describe('Ürünlerimiz ve security.txt ayarları (WEB-045)', () => {
+  it('boşken tanımsız', () => {
+    for (const k of [
+      'KORO_KOALA_URL',
+      'KORO_PARENT_COMPANY_NAME',
+      'KORO_SECURITY_CONTACT',
+      'KORO_SECURITY_POLICY_URL',
+    ]) {
+      vi.stubEnv(k, '');
+    }
+    const env = serverEnv();
+    expect(env.KORO_KOALA_URL).toBeUndefined();
+    expect(env.KORO_PARENT_COMPANY_NAME).toBeUndefined();
+    expect(env.KORO_SECURITY_CONTACT).toBeUndefined();
+    expect(env.KORO_SECURITY_POLICY_URL).toBeUndefined();
+  });
+
+  it('Koala adresi http(s) olmalı', () => {
+    vi.stubEnv('KORO_KOALA_URL', 'ftp://koala.example');
+    expect(() => serverEnv()).toThrow();
+  });
+
+  it('unvan kırpılır, 200 karakteri geçemez', () => {
+    vi.stubEnv('KORO_PARENT_COMPANY_NAME', '  Örnek A.Ş.  ');
+    expect(serverEnv().KORO_PARENT_COMPANY_NAME).toBe('Örnek A.Ş.');
+    resetServerEnvForTests();
+    vi.stubEnv('KORO_PARENT_COMPANY_NAME', 'x'.repeat(201));
+    expect(() => serverEnv()).toThrow();
+  });
+
+  it('güvenlik iletişimi: e-posta → mailto:, mailto: ve https: kalır, başka şema reddedilir', () => {
+    expect(parseSecurityContact('guvenlik@koro.example')).toBe('mailto:guvenlik@koro.example');
+    expect(parseSecurityContact('mailto:guvenlik@koro.example')).toBe(
+      'mailto:guvenlik@koro.example',
+    );
+    expect(parseSecurityContact('https://koro.example/guvenlik')).toBe(
+      'https://koro.example/guvenlik',
+    );
+    expect(parseSecurityContact('http://koro.example/guvenlik')).toBeUndefined();
+    expect(parseSecurityContact('javascript:alert(1)')).toBeUndefined();
+    vi.stubEnv('KORO_SECURITY_CONTACT', 'yanlis');
+    expect(() => serverEnv()).toThrow('KORO_SECURITY_CONTACT');
   });
 });
 

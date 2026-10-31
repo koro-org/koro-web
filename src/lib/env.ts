@@ -21,6 +21,27 @@ const httpUrl = z.url({ protocol: /^https?$/ });
 const urlWithDevDefault = (fallback: string) =>
   isProduction ? httpUrl : httpUrl.default(fallback);
 
+/** Boş dizgi = tanımsız (`.env` dosyasında `X=` satırı). */
+const blankAsUndefined = (v: unknown) => (typeof v === 'string' && v.trim() === '' ? undefined : v);
+
+/** Dış bağlantı adresi (Ürünlerimiz, güvenlik politikası): üretimde yalnız https, geliştirmede http de olur. */
+const externalUrl = z.url({ protocol: isProduction ? /^https$/ : /^https?$/ });
+
+/** E-posta adresi biçimi (security.txt `Contact`); `mailto:` önekiyle de verilebilir. */
+const EMAIL = /^[^\s@:/]+@[^\s@:/]+\.[^\s@:/]+$/;
+
+/**
+ * `KORO_SECURITY_CONTACT` → RFC 9116 `Contact` URI'si: `mailto:` adresi ya da `https:` adresi. Çıplak e-posta adresine
+ * `mailto:` eklenir. Başka şema (http, javascript …) reddedilir.
+ */
+export function parseSecurityContact(value: string): string | undefined {
+  const v = value.trim();
+  if (EMAIL.test(v)) return `mailto:${v}`;
+  if (v.startsWith('mailto:') && EMAIL.test(v.slice('mailto:'.length))) return v;
+  if (/^https:\/\//i.test(v) && z.url({ protocol: /^https$/ }).safeParse(v).success) return v;
+  return undefined;
+}
+
 /** Go `RATE_LIMIT_WEB_KEYS` biçimi (BE-119). */
 const WEB_KEY_PATTERN = /^[A-Za-z0-9._~+/=-]{32,256}$/;
 
@@ -67,6 +88,35 @@ const schema = z.object({
         }
       }),
   ),
+  /**
+   * Ürünlerimiz sayfası (WEB-045, Q-38): Koala'nın adresi. Sunucuda okunur (tek imaj, çok ortam; `NEXT_PUBLIC_*`
+   * değil). İsteğe bağlı: yoksa Koala bağlantısı gösterilmez. Üretimde yalnız https.
+   */
+  KORO_KOALA_URL: z.preprocess(blankAsUndefined, externalUrl.optional()),
+  /** Koro ve Koala'nın çatı firmasının ticari unvanı (Ürünlerimiz). İsteğe bağlı: yoksa unvan satırı gösterilmez. */
+  KORO_PARENT_COMPANY_NAME: z.preprocess(blankAsUndefined, z.string().trim().max(200).optional()),
+  /**
+   * `/.well-known/security.txt` (RFC 9116) `Contact` alanı: e-posta, `mailto:` ya da `https:` adresi. İsteğe bağlı:
+   * yoksa security.txt üretilmez (404; yer tutucu iletişim yayımlanmaz).
+   */
+  KORO_SECURITY_CONTACT: z.preprocess(
+    blankAsUndefined,
+    z
+      .string()
+      .optional()
+      .transform((v, ctx) => {
+        if (v === undefined) return undefined;
+        const contact = parseSecurityContact(v);
+        if (contact) return contact;
+        ctx.addIssue({
+          code: 'custom',
+          message: 'KORO_SECURITY_CONTACT e-posta, mailto: ya da https: adresi olmalı',
+        });
+        return z.NEVER;
+      }),
+  ),
+  /** security.txt `Policy` alanı: güvenlik açığı bildirme politikasının adresi. İsteğe bağlı: yoksa alan yazılmaz. */
+  KORO_SECURITY_POLICY_URL: z.preprocess(blankAsUndefined, externalUrl.optional()),
   /** `true` ise tüm sayfalar noindex (staging/preview). */
   KORO_NOINDEX: z
     .enum(['true', 'false'])

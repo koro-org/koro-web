@@ -6491,5 +6491,26 @@
       "evidenceRequired": "Kanıt açıklaması yaz ya da kanıt dosyası ekle.",
       "submit": "Başvuruyu gönder"
     }
+  },
+  "footer": {
+    "label": "Site bağlantıları",
+    "products": "Ürünlerimiz"
+  },
+  "products": {
+    "title": "Ürünlerimiz",
+    "description": "Koro ve Koala aynı çatı firmaya ait iki platformdur.",
+    "parentCompany": "Koro ve Koala, {name} çatısı altındaki iki platformdur.",
+    "koro": {
+      "title": "Koro",
+      "body": "Öğrencileri, kulüpleri, üniversiteleri ve şirketleri bir araya getiren platform. Öğrenciler üniversite e-postalarıyla doğrulanır ve hangi bilgilerinin kime görüneceğine kendileri karar verir. Kulüpler etkinliklerini duyurur, öğrenciler etkinlikleri ve fırsatları tek yerde bulur.",
+      "current": "Şu an Koro'dasın."
+    },
+    "koala": {
+      "title": "Koala",
+      "body": "Koro ile aynı çatı firmaya ait diğer platformumuz.",
+      "link": "Koala'ya git",
+      "external": "(başka sitede açılır)",
+      "soon": "Koala bağlantısı yakında burada olacak."
+    }
   }
 }
