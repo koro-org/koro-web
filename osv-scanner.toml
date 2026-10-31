@@ -1,0 +1,15 @@
+# OSV-Scanner istisnaları (OPS-013; .github/workflows/ci.yml). Tarama package-lock.json'daki bütün paketleri
+# (dev bağımlılıkları dahil) okur ve bilinen her açıkta kırılır.
+#
+# İstisna yalnız yanlış pozitif ya da Koro'dan erişilemeyen açık içindir; düzeltmeyi ertelemek için kullanılmaz.
+# Her kayıtta reason (neden geçerli değil, kim karar verdi, hangi ticket) ve ignoreUntil olur: tarih, açığın
+# önem derecesinin kapatma süresini (açık kapatma süreleri, DOC-001) geçmez; o gün tarama yeniden kırılır ve kayıt
+# gözden geçirilir. Önce paket yükseltmesi denenir.
+
+# minimatch < 11.0.1 (3.1.5 ve 10.2.6): yalnız dev bağımlılığı (eslint, @typescript-eslint, eslint-plugin-*);
+# imaja girmez (`npm audit --omit=dev` 0), glob kalıpları depodaki yapılandırmadan gelir, dışarıdan girdi yok.
+# Düzeltme eslint zincirinin minimatch 11'e geçmesiyle gelir; `npm audit fix --force` eslint'i kırar.
+[[IgnoredVulns]]
+id = "GHSA-g3hv-75wg-m249" # CVE-2026-118764
+ignoreUntil = 2027-01-31
+reason = "Yalnız dev bağımlılığı (eslint zinciri), imaja girmez; glob girdisi depo yapılandırmasından gelir (OPS-013)"
