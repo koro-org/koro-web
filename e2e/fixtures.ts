@@ -3,10 +3,12 @@ import { faker } from '@faker-js/faker';
 import {
   getGetClubMockHandler,
   getGetClubResponseMock,
+  getListClubsMockHandler,
 } from '@/lib/api/generated/endpoints/directory/directory.msw';
 import {
   getGetEventMockHandler,
   getGetEventResponseMock,
+  getListEventsMockHandler,
 } from '@/lib/api/generated/endpoints/events/events.msw';
 import {
   getGetMeMockHandler,
@@ -101,6 +103,26 @@ const EVENT = getGetEventResponseMock({
   org: { org_id: CLUB_ID, kind: 'club', slug: CLUB_SLUG, name: ORGS[CLUB_ID]!.name },
 });
 
+/** Ana sayfa ve listeler (WEB-050): yaklaşan public etkinlik + kulüp kartı sabit (kart alanları rastgele kalmasın). */
+const EVENT_CARDS = { items: [EVENT], next_cursor: undefined };
+const CLUB_CARDS = {
+  items: [
+    {
+      club_id: CLUB_ID,
+      name: ORGS[CLUB_ID]!.name,
+      slug: CLUB_SLUG,
+      university_id: UNIVERSITY_ID,
+      category: 'technology' as const,
+      join_policy: 'open' as const,
+      claim_status: 'claimed' as const,
+      membership_private: false,
+      member_count: 42,
+      logo_public_url: undefined,
+    },
+  ],
+  next_cursor: undefined,
+};
+
 export const fixtureHandlers = [
   getGetMeMockHandler(ME),
   getGetOrgMockHandler(({ params }) => org(String(params.orgId))),
@@ -109,6 +131,8 @@ export const fixtureHandlers = [
     return org(entry ? entry[0] : CLUB_ID);
   }),
   getGetEventMockHandler(EVENT),
+  getListEventsMockHandler(EVENT_CARDS),
+  getListClubsMockHandler(CLUB_CARDS),
   getGetClubMockHandler(({ params }) =>
     getGetClubResponseMock({
       club_id: String(params.clubId),
