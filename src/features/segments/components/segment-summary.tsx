@@ -7,7 +7,7 @@ import { audienceEstimate, isClubMembers } from '@/features/outreach/estimate';
 import type { SegmentDTO } from '@/lib/api/generated/model';
 
 /**
- * Segmentin özeti (WEB-011): tanım (kulübün kendi üyeleri ya da boyut sayıları; kimlik listesi gösterilmez), saklanan
+ * Segmentin özeti (WEB-011): tanım (kulübün kendi üyeleri ya da boyut sayıları, etkinlik boyutu ve "yalnız katılanlar" WEB-046; kimlik listesi gösterilmez), saklanan
  * tahmin (günde bir yenilenir; okumak sayım harcamaz), son sayım ve arşiv zamanı.
  */
 export async function SegmentSummary({ orgId, segment }: { orgId: string; segment: SegmentDTO }) {
@@ -24,7 +24,14 @@ export async function SegmentSummary({ orgId, segment }: { orgId: string; segmen
               dept: d.dept?.length ?? 0,
               year: d.year?.length ?? 0,
               club: d.club?.length ?? 0,
+              event: d.event?.length ?? 0,
             })}
+        {d.event?.length && d.event_attended ? (
+          <>
+            <br />
+            {t('summary.attendedOnly')}
+          </>
+        ) : null}
       </dd>
       <dt>{t('summary.estimate')}</dt>
       <dd>

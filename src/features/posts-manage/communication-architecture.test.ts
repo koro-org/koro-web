@@ -29,6 +29,8 @@ const roots = [
   'app/[locale]/(org)/kulup/[org]/dagitimlar',
   'app/[locale]/(org)/kulup/[org]/segmentler',
   'app/[locale]/(org)/kulup/[org]/denetim',
+  // Şirket segmentleri (WEB-046) aynı kurala uyar.
+  'app/[locale]/(org)/sirket/[org]/segmentler',
 ];
 
 const files = roots.flatMap((root) =>

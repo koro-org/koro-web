@@ -599,6 +599,15 @@
     "onlineLink": "Çevrim içi katılım bağlantısı",
     "coverAlt": "{title} kapak görseli"
   },
+  "eventSearch": {
+    "q": "Etkinlik ara",
+    "qHint": "Etkinliğin adından ya da açıklamasından {min}–{max} karakter.",
+    "submit": "Ara",
+    "searching": "Aranıyor…",
+    "result": "{title} · {org}",
+    "pick": "Seç",
+    "pickLabel": "{title} ({org}) etkinliğini seç"
+  },
   "companies": {
     "listTitle": "Şirketler",
     "listDescription": "Öğrencilerle buluşan şirketleri keşfet.",
@@ -1796,7 +1805,8 @@
       "sensitive_target": "Hassas kulüpler hedeflenemez.",
       "target_out_of_scope": "Bu kitle organizasyonun hedefleyebileceği kapsamın dışında. Kulüp yalnız kendi üyelerini hedefleyebilir.",
       "post_gone": "Gönderi silindi ya da kaldırıldı.",
-      "post_not_published": "Gönderi yayında değil."
+      "post_not_published": "Gönderi yayında değil.",
+      "event_not_targetable": "Bu etkinlik hedeflemede kullanılamaz (herkese açık değil, iptal edilmiş, hassas ya da bir yıldan eski)."
     },
     "audit": {
       "invalid_range": "Tarih aralığı geçersiz.",
@@ -3082,14 +3092,7 @@
       "eventSearch": {
         "title": "Başka kuruluşların etkinlikleri",
         "intro": "Herkese açık, yayımlanmış etkinliklerde ara. Seçtiğin etkinlik yukarıdaki listeye eklenir ve seçilir.",
-        "q": "Etkinlik ara",
-        "qHint": "Etkinliğin adından ya da açıklamasından {min}–{max} karakter.",
-        "submit": "Ara",
-        "searching": "Aranıyor…",
         "empty": "Bu aramayla paylaşılabilecek bir etkinlik bulunamadı.",
-        "result": "{title} · {org}",
-        "pick": "Seç",
-        "pickLabel": "{title} ({org}) etkinliğini seç",
         "notShareable": "Bu etkinlik başka kuruluşlarca paylaşılamaz."
       },
       "opportunityGroup": "Fırsat",
@@ -3173,7 +3176,7 @@
       "count": "Kitleyi say",
       "counting": "Sayılıyor…",
       "result": "Tahmini kitle:",
-      "hint": "Yalnız yuvarlanmış bir tahmin gösterilir; 10'dan az öğrencide sayı verilmez. Her sayım kulübün günlük sayım hakkından düşer."
+      "hint": "Yalnız yuvarlanmış bir tahmin gösterilir; 10'dan az öğrencide sayı verilmez. Her sayım kuruluşun günlük sayım hakkından düşer."
     },
     "channels": {
       "push": "Anlık bildirim",
@@ -3236,11 +3239,11 @@
     "form": {
       "createTitle": "Yeni segment",
       "name": "Segment adı",
-      "nameHint": "2–100 karakter; yalnız kulüp yönetimi görür.",
+      "nameHint": "2–100 karakter; yalnız kuruluşun yönetimi görür.",
       "definitionNote": {
         "club": "Kulüp segmenti kulübün üyelerini kapsar. Kaydedince kitle yeniden sayılır (kulübün günlük sayım hakkından düşer).",
         "university": "Üniversite segmenti üniversitenin öğrencilerini kapsar.",
-        "company": "Şirket segmenti tanımladığın kitleyi kapsar."
+        "company": "Şirket segmenti aşağıda tanımladığın kitleyi kapsar. Kaydedince kitle yeniden sayılır (şirketin günlük sayım hakkından düşer)."
       },
       "create": "Segmenti kaydet",
       "save": "Adı kaydet",
@@ -3248,15 +3251,19 @@
       "archiveTitle": "Arşivle",
       "archiveIntro": "Arşivlenen segment değiştirilemez ve yeni hedefli gönderide seçilemez; eski gönderiler etkilenmez.",
       "archive": "Segmenti arşivle",
-      "archiveConfirm": "\"{name}\" arşivlensin mi?"
+      "archiveConfirm": "\"{name}\" arşivlensin mi?",
+      "editTitle": "Segmenti düzenle",
+      "saveChanges": "Değişiklikleri kaydet",
+      "editNote": "Tanımı değiştirirsen kitle yeniden sayılır (şirketin günlük sayım hakkından düşer); yalnız adı değiştirmek saymaz."
     },
     "summary": {
       "definition": "Kapsam",
       "clubMembers": "Kulübün üyeleri",
-      "dimensions": "{uni, number} üniversite · {dept, number} bölüm · {year, number} sınıf · {club, number} kulüp",
+      "dimensions": "{uni, number} üniversite · {dept, number} bölüm · {year, number} sınıf · {club, number} kulüp · {event, number} etkinlik",
       "estimate": "Tahmini kitle",
       "lastCounted": "Son sayım",
-      "archived": "Arşivlendi"
+      "archived": "Arşivlendi",
+      "attendedOnly": "Etkinliklerde yalnız katılanlar (check-in)"
     },
     "list": {
       "title": "Segmentler",
@@ -3266,6 +3273,35 @@
       "states": {
         "active": "Etkin",
         "archived": "Arşivlenmiş"
+      }
+    },
+    "definition": {
+      "group": "Kitle tanımı",
+      "intro": "Bir boyutta seçtiklerinden biri yeter; boyutlar birlikte kitleyi daraltır. En çok {max, number} boyut birlikte kullanılabilir.",
+      "dimensions": "Kullanılan boyut: {count, number}/{max, number}",
+      "dimensionsLabel": "Boyutlar",
+      "tooManyDimensions": "En çok 4 boyut birlikte kullanılabilir; bir boyutu boşalt.",
+      "noDimension": "En az bir boyut seç (sınıf ya da etkinlik).",
+      "year": "Sınıf",
+      "yearOption": "{year, number}. sınıf",
+      "yearHint": "Seçmezsen sınıf boyutu kullanılmaz.",
+      "events": "Etkinlikler",
+      "eventsHint": "Seçtiğin etkinliklerden birine kaydolmuş öğrenciler. En çok {max, number} etkinlik.",
+      "eventsNone": "Etkinlik seçilmedi.",
+      "eventsConsent": "Etkinlik boyutu yalnız ticari ileti izni veren öğrencileri sayar; kimlik gösterilmez, 10'dan az ise sayı yok.",
+      "chosen": "{title} · {org}",
+      "unknownEvent": "Okunamayan etkinlik",
+      "notTargetable": "Artık hedeflemede kullanılamaz; kaydetmeden önce çıkar.",
+      "remove": "Çıkar",
+      "removeLabel": "{title} etkinliğini çıkar",
+      "attended": "Yalnız katılanlar (check-in)",
+      "attendedHint": "İşaretlersen yalnız etkinlikte check-in yapılan öğrenciler sayılır; check-in yapılmayan etkinlikte kimse yoktur.",
+      "preserved": "Bu segmentte web'de düzenlenemeyen boyutlar var ve aynen korunur: {uni, number} üniversite · {dept, number} bölüm · {club, number} kulüp.",
+      "search": {
+        "title": "Etkinlik ekle",
+        "intro": "Son bir yıl içinde başlamış ya da ileride başlayacak herkese açık etkinliklerde ara. Yalnız hedeflemede kullanılabilen etkinlik eklenir.",
+        "empty": "Bu aramayla etkinlik bulunamadı.",
+        "unavailable": "Hedeflemede kullanılamaz (herkese açık değil, iptal edilmiş, hassas ya da bir yıldan eski)."
       }
     }
   },

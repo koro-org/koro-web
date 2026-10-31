@@ -39,6 +39,7 @@ describe('kitle tahmini (Seviye 0)', () => {
     expect(isClubMembers(def, ORG)).toBe(true);
     expect(isClubMembers({ club: [ORG], year: [1] }, ORG)).toBe(false);
     expect(isClubMembers({ uni: ['u'] }, ORG)).toBe(false);
+    expect(isClubMembers({ club: [ORG], event: ['e'] }, ORG)).toBe(false);
   });
 });
 

@@ -27,7 +27,12 @@ describe('şirket görünümü', () => {
         kind: 'company',
         name: 'Acme',
         slug: 'acme',
-        company: { size_band: '1000+', hq_city: 'İstanbul' },
+        company: {
+          size_band: '1000+',
+          hq_city: 'İstanbul',
+          domain_verified: false,
+          tax_id_valid: false,
+        },
       }),
     );
     expect(companyJsonLd(org, 'https://koro.example/sirketler/acme')).toMatchObject({

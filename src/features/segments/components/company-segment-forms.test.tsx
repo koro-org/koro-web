@@ -1,0 +1,207 @@
+// @vitest-environment jsdom
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { getListEventsMockHandler } from '@/lib/api/generated/endpoints/events/events.msw';
+import {
+  getCountAudienceMockHandler,
+  getCountAudienceResponseMock,
+  getCreateSegmentMockHandler,
+  getCreateSegmentResponseMock,
+  getUpdateSegmentMockHandler,
+  getUpdateSegmentResponseMock,
+} from '@/lib/api/generated/endpoints/outreach/outreach.msw';
+import type { EventCardDTO } from '@/lib/api/generated/model';
+import { problem, recorder, server } from '@/test/msw';
+import { navigationMock } from '@/test/navigation-mock';
+import { renderWithProviders } from '@/test/render';
+
+import { CreateCompanySegmentForm, EditCompanySegmentForm } from './company-segment-forms';
+import { CreateSegmentForm } from './segment-forms';
+
+vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation-mock')).navigationMock);
+
+const ORG = '0190a000-0000-7000-8000-00000000c001';
+const SEGMENT = '0190a000-0000-7000-8000-00000000b001';
+const E1 = '0190a000-0000-7000-8000-00000000e001';
+const E2 = '0190a000-0000-7000-8000-00000000e002';
+
+const card = (over: Partial<EventCardDTO>): EventCardDTO => ({
+  category: 'career',
+  display_timezone: 'Europe/Istanbul',
+  ends_at: '2026-10-20T18:00:00Z',
+  event_id: E1,
+  format: 'in_person',
+  org: { kind: 'club', name: 'Kariyer Kulübü', org_id: 'org-2', slug: 'kariyer' },
+  registration_mode: 'auto',
+  requires_registration: true,
+  shareable_by_others: true,
+  slug: 'kariyer-gunleri',
+  starts_at: '2026-10-20T15:00:00Z',
+  status: 'published',
+  targetable: true,
+  title: 'Kariyer Günleri',
+  visibility: 'public',
+  ...over,
+});
+
+beforeEach(() => {
+  navigationMock.router.push.mockClear();
+  navigationMock.router.refresh.mockClear();
+});
+
+describe('şirket segmenti: etkinlik boyutu (WEB-046)', () => {
+  it('etkinlik aranır (son bir yıl, en yeni), yalnız hedeflenebilir olan eklenir; yalnız katılanlar gövdeye girer', async () => {
+    const created = recorder();
+    const searches: URL[] = [];
+    server.use(
+      getListEventsMockHandler(({ request }) => {
+        searches.push(new URL(request.url));
+        return {
+          items: [card({}), card({ event_id: E2, title: 'Destek Buluşması', targetable: false })],
+        };
+      }),
+      getCreateSegmentMockHandler(async (info) => {
+        await created.record(info);
+        return { ...getCreateSegmentResponseMock(), segment_id: SEGMENT };
+      }),
+    );
+    renderWithProviders(<CreateCompanySegmentForm orgId={ORG} />);
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText('Segment adı'), 'Kariyer adayları');
+    await user.click(screen.getByLabelText('3. sınıf'));
+    expect(screen.getByText('Kullanılan boyut: 1/4')).toBeTruthy();
+    expect(screen.queryByLabelText('Yalnız katılanlar (check-in)')).toBeNull();
+
+    await user.type(screen.getByLabelText('Etkinlik ara'), 'kariyer{Enter}');
+    const pick = await screen.findByRole('button', {
+      name: 'Kariyer Günleri (Kariyer Kulübü) etkinliğini seç',
+    });
+    expect(searches).toHaveLength(1);
+    expect(searches[0]!.searchParams.get('q')).toBe('kariyer');
+    expect(searches[0]!.searchParams.get('starts_from')).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(searches[0]!.searchParams.get('sort')).toBe('-published_at');
+    const sensitive = screen.getByText(/Destek Buluşması/).closest('li')!;
+    expect(within(sensitive).queryByRole('button')).toBeNull();
+    expect(within(sensitive).getByText(/Hedeflemede kullanılamaz/)).toBeTruthy();
+    expect(created.bodies).toHaveLength(0);
+
+    await user.click(pick);
+    expect(screen.getByRole('button', { name: 'Kariyer Günleri etkinliğini çıkar' })).toBeTruthy();
+    expect(screen.getByText('Kullanılan boyut: 2/4')).toBeTruthy();
+    expect(screen.getByText(/yalnız ticari ileti izni veren öğrencileri sayar/)).toBeTruthy();
+    await user.click(screen.getByLabelText('Yalnız katılanlar (check-in)'));
+    await user.click(screen.getByRole('button', { name: 'Segmenti kaydet' }));
+    await waitFor(() =>
+      expect(navigationMock.router.push).toHaveBeenCalledWith(
+        `/sirket/${ORG}/segmentler/${SEGMENT}`,
+      ),
+    );
+    expect(created.bodies).toEqual([
+      {
+        name: 'Kariyer adayları',
+        definition: { year: [3], event: [E1], event_attended: true },
+      },
+    ]);
+  });
+
+  it('boyutsuz tanım istemcide durur; kitle sayımı formun tanımıyla', async () => {
+    const counted = recorder();
+    server.use(
+      getCountAudienceMockHandler(async (info) => {
+        await counted.record(info);
+        return { ...getCountAudienceResponseMock(), count: null, below_threshold: true };
+      }),
+    );
+    renderWithProviders(<CreateCompanySegmentForm orgId={ORG} />);
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText('Segment adı'), 'Boş');
+    await user.click(screen.getByRole('button', { name: 'Segmenti kaydet' }));
+    expect((await screen.findAllByText(/En az bir boyut seç/)).length).toBeGreaterThan(0);
+
+    await user.click(screen.getByLabelText('1. sınıf'));
+    await user.click(screen.getByRole('button', { name: 'Kitleyi say' }));
+    expect(await screen.findByText("Tahmini kitle: 10'dan az öğrenci")).toBeTruthy();
+    expect(counted.bodies).toEqual([{ definition: { year: [1] } }]);
+  });
+
+  it('Go 422 outreach.event_not_targetable çevrili ileti', async () => {
+    server.use(
+      getListEventsMockHandler(() => ({ items: [card({})] })),
+      problem('post', '/api/v1/orgs/:orgId/segments', {
+        status: 422,
+        code: 'outreach.event_not_targetable',
+      }),
+    );
+    renderWithProviders(<CreateCompanySegmentForm orgId={ORG} />);
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText('Segment adı'), 'Etkinlik');
+    await user.type(screen.getByLabelText('Etkinlik ara'), 'kariyer{Enter}');
+    await user.click(
+      await screen.findByRole('button', {
+        name: 'Kariyer Günleri (Kariyer Kulübü) etkinliğini seç',
+      }),
+    );
+    await user.click(screen.getByRole('button', { name: 'Segmenti kaydet' }));
+    expect(await screen.findByText(/Bu etkinlik hedeflemede kullanılamaz/)).toBeTruthy();
+    expect(navigationMock.router.push).not.toHaveBeenCalled();
+  });
+
+  it('düzenleme: korunan boyutlarla en çok 4; etkinlik çıkarılınca yalnız değişen tanım If-Match ile gider', async () => {
+    const updated = recorder();
+    const ifMatch: (string | null)[] = [];
+    server.use(
+      getUpdateSegmentMockHandler(async (info) => {
+        ifMatch.push(info.request.headers.get('if-match'));
+        await updated.record(info);
+        return {
+          ...getUpdateSegmentResponseMock(),
+          name: 'Kariyer',
+          definition: { uni: ['u'], dept: ['d'], club: ['c'], year: [2] },
+        };
+      }),
+    );
+    renderWithProviders(
+      <EditCompanySegmentForm
+        orgId={ORG}
+        segment={{
+          segment_id: SEGMENT,
+          name: 'Kariyer',
+          definition: { uni: ['u'], dept: ['d'], club: ['c'], year: [2], event: [E1, E2] },
+        }}
+        etag={'"s1"'}
+        events={[
+          { value: E1, title: 'Kariyer Günleri', org: 'Kariyer Kulübü', targetable: true },
+          { value: E2, targetable: false },
+        ]}
+      />,
+    );
+    const user = userEvent.setup();
+    expect(screen.getByText(/1 üniversite · 1 bölüm · 1 kulüp/)).toBeTruthy();
+    expect(screen.getByText('Kullanılan boyut: 5/4')).toBeTruthy();
+    const unknown = screen.getByText(/Okunamayan etkinlik/, { selector: 'li' });
+    expect(within(unknown).getByText(/Artık hedeflemede kullanılamaz/)).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: 'Değişiklikleri kaydet' }));
+    expect((await screen.findAllByText(/En çok 4 boyut/)).length).toBeGreaterThan(0);
+    expect(updated.bodies).toHaveLength(0);
+
+    await user.click(screen.getByRole('button', { name: 'Kariyer Günleri etkinliğini çıkar' }));
+    await user.click(screen.getByRole('button', { name: 'Okunamayan etkinlik etkinliğini çıkar' }));
+    expect(screen.getByText('Etkinlik seçilmedi.')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Değişiklikleri kaydet' }));
+    await waitFor(() => expect(navigationMock.router.refresh).toHaveBeenCalled());
+    expect(ifMatch).toEqual(['"s1"']);
+    expect(updated.bodies).toEqual([
+      { definition: { uni: ['u'], dept: ['d'], club: ['c'], year: [2] } },
+    ]);
+  });
+
+  it('kulübün segment formunda etkinlik boyutu yok (tanım sabit: kulübün üyeleri)', () => {
+    renderWithProviders(<CreateSegmentForm orgId={ORG} kind="club" definition={{ club: [ORG] }} />);
+    expect(screen.queryByText('Etkinlikler')).toBeNull();
+    expect(screen.queryByLabelText('Etkinlik ara')).toBeNull();
+    expect(screen.queryByLabelText('Yalnız katılanlar (check-in)')).toBeNull();
+  });
+});

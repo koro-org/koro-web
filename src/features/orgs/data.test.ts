@@ -34,10 +34,20 @@ describe('toOrgView', () => {
   });
 
   it('şirket alanları yalnız şirkette', () => {
-    const club = toOrgView(publicOrg({ company: { size_band: '11-50' } }));
+    const club = toOrgView(
+      publicOrg({ company: { size_band: '11-50', domain_verified: false, tax_id_valid: false } }),
+    );
     expect(club.company).toBeUndefined();
     const company = toOrgView(
-      publicOrg({ kind: 'company', company: { size_band: '11-50', hq_city: 'İstanbul' } }),
+      publicOrg({
+        kind: 'company',
+        company: {
+          size_band: '11-50',
+          hq_city: 'İstanbul',
+          domain_verified: false,
+          tax_id_valid: false,
+        },
+      }),
     );
     expect(company.company).toEqual({ sizeBand: '11-50', hqCity: 'İstanbul' });
   });
