@@ -18,7 +18,7 @@ export type OrgNavKey =
   | UniversityNavKey
   | CompanyNavKey;
 
-/** Kulübün iletişim öğeleri (WEB-011). */
+/** Kulübün iletişim öğeleri (WEB-011); segmentler şirkette de (WEB-046). */
 type ClubCommunicationNavKey = 'posts' | 'dispatches' | 'segments';
 
 /** Satıcı org'un ticaret öğeleri (WEB-012). */
@@ -99,7 +99,8 @@ const ORG_NAV: Partial<Record<PanelKind, readonly OrgNavKey[]>> = {
     'audit',
   ],
   // Alıcı şirket (WEB-013): katalog (`offerings` = satıştaki teklifler), sepet (WEB-023), siparişler, iade talepleri
-  // (WEB-024; işe alım da görür, yalnız yönetici açar), haklar, faturalar, fatura bilgileri.
+  // (WEB-024; işe alım da görür, yalnız yönetici açar), haklar, faturalar, fatura bilgileri. Segmentler (WEB-046):
+  // şirketin kayıtlı kitleleri (işe alım da yönetir; 03 §5.8 `cmm` S).
   company: [
     'overview',
     'profile',
@@ -115,6 +116,7 @@ const ORG_NAV: Partial<Record<PanelKind, readonly OrgNavKey[]>> = {
     'discovery',
     'students',
     'contactRequests',
+    'segments',
     'audit',
   ],
 };

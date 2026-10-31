@@ -599,6 +599,15 @@
     "onlineLink": "Online joining link",
     "coverAlt": "{title} cover image"
   },
+  "eventSearch": {
+    "q": "Search events",
+    "qHint": "{min}–{max} characters from the event name or description.",
+    "submit": "Search",
+    "searching": "Searching…",
+    "result": "{title} · {org}",
+    "pick": "Pick",
+    "pickLabel": "Pick {title} ({org})"
+  },
   "companies": {
     "listTitle": "Companies",
     "listDescription": "Discover companies meeting students.",
@@ -1796,7 +1805,8 @@
       "sensitive_target": "Sensitive clubs cannot be targeted.",
       "target_out_of_scope": "This audience is outside the organization's targeting scope. A club can target its own members only.",
       "post_gone": "The post was deleted or removed.",
-      "post_not_published": "The post is not published."
+      "post_not_published": "The post is not published.",
+      "event_not_targetable": "This event cannot be used for targeting (it is not public, was cancelled, is sensitive or is more than a year old)."
     },
     "audit": {
       "invalid_range": "The date range is invalid.",
@@ -3082,14 +3092,7 @@
       "eventSearch": {
         "title": "Events of other organizations",
         "intro": "Search published public events. The event you pick is added to the list above and chosen.",
-        "q": "Search events",
-        "qHint": "{min}–{max} characters from the event name or description.",
-        "submit": "Search",
-        "searching": "Searching…",
         "empty": "No shareable event found for this search.",
-        "result": "{title} · {org}",
-        "pick": "Pick",
-        "pickLabel": "Pick {title} ({org})",
         "notShareable": "Other organisations cannot share this event."
       },
       "opportunityGroup": "Opportunity",
@@ -3173,7 +3176,7 @@
       "count": "Count the audience",
       "counting": "Counting…",
       "result": "Estimated audience:",
-      "hint": "Only a rounded estimate is shown; there is no number below 10 students. Each count uses the club's daily count allowance."
+      "hint": "Only a rounded estimate is shown; there is no number below 10 students. Each count uses the organization's daily count allowance."
     },
     "channels": {
       "push": "Push notification",
@@ -3236,11 +3239,11 @@
     "form": {
       "createTitle": "New segment",
       "name": "Segment name",
-      "nameHint": "2–100 characters; only the club's admins see it.",
+      "nameHint": "2–100 characters; only the organization's admins see it.",
       "definitionNote": {
         "club": "A club segment covers the club's members. Saving counts the audience again (it uses the club's daily count allowance).",
         "university": "A university segment covers the university's students.",
-        "company": "A company segment covers the audience you define."
+        "company": "A company segment covers the audience you define below. Saving counts the audience again (it uses the company's daily count allowance)."
       },
       "create": "Save segment",
       "save": "Save name",
@@ -3248,15 +3251,19 @@
       "archiveTitle": "Archive",
       "archiveIntro": "An archived segment cannot change and cannot be chosen for a new targeted post; earlier posts are not affected.",
       "archive": "Archive segment",
-      "archiveConfirm": "Archive \"{name}\"?"
+      "archiveConfirm": "Archive \"{name}\"?",
+      "editTitle": "Edit segment",
+      "saveChanges": "Save changes",
+      "editNote": "Changing the definition counts the audience again (it uses the company's daily count allowance); renaming alone does not."
     },
     "summary": {
       "definition": "Scope",
       "clubMembers": "The club's members",
-      "dimensions": "{uni, number} universities · {dept, number} departments · {year, number} years · {club, number} clubs",
+      "dimensions": "{uni, number} universities · {dept, number} departments · {year, number} years · {club, number} clubs · {event, number} events",
       "estimate": "Estimated audience",
       "lastCounted": "Last counted",
-      "archived": "Archived"
+      "archived": "Archived",
+      "attendedOnly": "Event attendees only (check-in)"
     },
     "list": {
       "title": "Segments",
@@ -3266,6 +3273,35 @@
       "states": {
         "active": "Active",
         "archived": "Archived"
+      }
+    },
+    "definition": {
+      "group": "Audience definition",
+      "intro": "Any one choice within a dimension is enough; dimensions together narrow the audience. At most {max, number} dimensions can be used together.",
+      "dimensions": "Dimensions used: {count, number}/{max, number}",
+      "dimensionsLabel": "Dimensions",
+      "tooManyDimensions": "At most 4 dimensions can be used together; clear one.",
+      "noDimension": "Choose at least one dimension (class year or event).",
+      "year": "Class year",
+      "yearOption": "Year {year, number}",
+      "yearHint": "Leave empty not to use the class year dimension.",
+      "events": "Events",
+      "eventsHint": "Students registered for one of the events you choose. At most {max, number} events.",
+      "eventsNone": "No event chosen.",
+      "eventsConsent": "The event dimension counts only students who agreed to commercial messages; no identities are shown and there is no number below 10.",
+      "chosen": "{title} · {org}",
+      "unknownEvent": "Event that could not be read",
+      "notTargetable": "No longer usable for targeting; remove it before saving.",
+      "remove": "Remove",
+      "removeLabel": "Remove {title}",
+      "attended": "Attendees only (check-in)",
+      "attendedHint": "If ticked, only students checked in at the event count; an event without check-in has none.",
+      "preserved": "This segment has dimensions that cannot be edited on the web; they are kept as they are: {uni, number} universities · {dept, number} departments · {club, number} clubs.",
+      "search": {
+        "title": "Add an event",
+        "intro": "Search public events that started within the last year or have yet to start. Only events usable for targeting can be added.",
+        "empty": "No event found for this search.",
+        "unavailable": "Cannot be used for targeting (not public, cancelled, sensitive or more than a year old)."
       }
     }
   },

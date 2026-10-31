@@ -47,6 +47,7 @@ describe('şirket gezinmesi ve ipuçları', () => {
       'discovery',
       'students',
       'contactRequests',
+      'segments',
     ]);
     // Sepet (WEB-023) ve denetim kaydı yalnız şirket yöneticisi/sahibi ipucunda (işe alım satın alamaz, denetimi
     // göremez).

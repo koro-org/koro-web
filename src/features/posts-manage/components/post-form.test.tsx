@@ -184,6 +184,7 @@ describe('gönderi oluşturma', () => {
       requires_registration: false,
       shareable_by_others: true,
       slug: 'robot-gunu',
+      targetable: true,
       starts_at: '2026-11-20T15:00:00Z',
       status: 'published',
       title: 'Robot Günü',

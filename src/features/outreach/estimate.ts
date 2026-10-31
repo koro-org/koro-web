@@ -23,7 +23,7 @@ export function dispatchCount(value: number | null): EstimateText {
 
 /**
  * Kulübün hedefleyebildiği tek kitle: kendi üyeleri (`club = [kulüp]`; 03 k16, Go `checkScope`). Başka boyut Go'da
- * 422 `outreach.target_out_of_scope` olur; şirket ve üniversite panelleri kendi tanım düzenleyicilerini getirir.
+ * 422 `outreach.target_out_of_scope` olur; şirketin tanım düzenleyicisi `features/segments/definition.ts` (WEB-046).
  */
 export function clubMembersDefinition(orgId: string): SegmentDefinitionDTO {
   return { club: [orgId] };
@@ -31,7 +31,10 @@ export function clubMembersDefinition(orgId: string): SegmentDefinitionDTO {
 
 /** Tanım yalnız bu kulübün üyeleri mi (liste özetinde "kulübün üyeleri" demek için). */
 export function isClubMembers(definition: SegmentDefinitionDTO, orgId: string): boolean {
-  const others = (definition.uni?.length ?? 0) + (definition.dept?.length ?? 0);
+  const others =
+    (definition.uni?.length ?? 0) +
+    (definition.dept?.length ?? 0) +
+    (definition.event?.length ?? 0);
   return (
     others + (definition.year?.length ?? 0) === 0 &&
     definition.club?.length === 1 &&
