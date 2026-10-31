@@ -55,6 +55,7 @@ export type BankAccountAdminRow = Pick<
   | 'superseded_at'
   | 'superseded_by_id'
   | 'evidence_file_state'
+  | 'evidence_uploaded_by'
 >;
 
 export function toBankAccountAdminRow(dto: BankAccountAdminDTO): BankAccountAdminRow {
@@ -85,6 +86,7 @@ export function toBankAccountAdminRow(dto: BankAccountAdminDTO): BankAccountAdmi
     superseded_at: dto.superseded_at,
     superseded_by_id: dto.superseded_by_id,
     evidence_file_state: dto.evidence_file_state,
+    evidence_uploaded_by: dto.evidence_uploaded_by,
   };
 }
 

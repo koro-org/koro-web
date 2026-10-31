@@ -3,7 +3,10 @@ import { notFound } from 'next/navigation';
 
 import { EvidenceFile } from '@/features/files/components/evidence-file';
 import { InvoicePdfDownload } from '@/features/invoices/components/invoice-actions';
-import { InvoiceDetails } from '@/features/invoices/components/invoice-details';
+import {
+  InvoiceDetails,
+  InvoicePdfReplacedNote,
+} from '@/features/invoices/components/invoice-details';
 import { invoiceBelongsTo } from '@/features/invoices/model';
 import { fetchMine } from '@/features/me/server/fetch';
 import { orgTitle } from '@/features/org/metadata';
@@ -21,7 +24,8 @@ export const generateMetadata = orgTitle('invoice');
 /**
  * Fatura ayrıntısı (WEB-013; `getInvoice`, WEB-012'nin ortak bileşenleri): alıcı şirket yalnız okur ve PDF'i indirir
  * (belge yüklemesi satıcının; k29). Başka org'un faturası bu panelde 404 (adres tutarlılığı; yetki Go'da). PDF
- * reddedilmişse rozet (satıcı yeniden yükler, BE-154b); yenilenen PDF'i finans doğrulayana dek Go 409 döner.
+ * reddedilmişse rozet (satıcı yeniden yükler, BE-154b); yenilenen PDF'i finans doğrulayana dek Go 409 döner ve sayfa
+ * "yeniden doğrulama bekliyor" der (`verified_at`, BE-159).
  */
 export default async function Page({ params }: OrgRouteParams<{ fatura: string }>) {
   const ctx = await openOrgPage(params, 'company');
@@ -48,7 +52,7 @@ export default async function Page({ params }: OrgRouteParams<{ fatura: string }
             download={<InvoicePdfDownload invoiceId={invoice.invoice_id} />}
           />
         ) : null}
-        {invoice.pdf_replaced_at ? <p>{t('pdfReplaced')}</p> : null}
+        <InvoicePdfReplacedNote invoice={invoice} />
       </main>
     );
   });

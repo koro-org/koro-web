@@ -1,4 +1,4 @@
-import { invoicePdfReplaceable } from '@/features/invoices/model';
+import { awaitsReverification, invoicePdfReplaceable } from '@/features/invoices/model';
 import type {
   BankAccountAdminDTO,
   CollectionAccountDTO,
@@ -18,7 +18,8 @@ import type {
  * bekleniyor" yazılır. Kimlik alanı eksikse (eski satır) düğme gösterilir, karar Go'nundur. Rol ipucu (kim hangi
  * adımı yapabilir) ayrıca `ADMIN_ACTIONS`'tan gelir; bu modül durum + kimlik kuralıdır.
  */
-export type Waiting = 'ownRequest' | 'ownVerification' | 'secondEye' | 'ownBuyerRequest';
+export type Waiting =
+  'ownRequest' | 'ownVerification' | 'ownEvidence' | 'secondEye' | 'ownBuyerRequest';
 
 export type StepHint<S extends string> = { steps: S[]; waiting?: Waiting };
 
@@ -127,21 +128,23 @@ export function transferSteps(
 /**
  * Alacaklı banka hesabı (BE-037): org başvurusu `pending_verification` → 1. göz (başvuran değil) belge + unvan
  * kontrolü → `pending_approval` → 2. göz (ne başvuran ne 1. göz) onay. Admin başvurusunda başvuran 1. gözdür.
- * Bekleyen hesabı herhangi biri reddeder; onaylı hesap yeniden doğrulamayla iptal edilir.
+ * Bekleyen hesabı herhangi biri reddeder; onaylı hesap yeniden doğrulamayla iptal edilir. Kanıtı yükleyen (başvuran ya
+ * da reddedilen kanıtı yenileyen; `evidence_uploaded_by`, BE-159) hiçbir gözü olamaz (Go 403, BE-154b): ona yalnız ret.
  */
 export type BankAccountStep = 'verify' | 'approve' | 'reject' | 'revoke';
 
 export function bankAccountSteps(
-  a: Pick<BankAccountAdminDTO, 'status' | 'submitted_by' | 'verified_by'>,
+  a: Pick<BankAccountAdminDTO, 'status' | 'submitted_by' | 'verified_by' | 'evidence_uploaded_by'>,
   me: string,
 ): StepHint<BankAccountStep> {
   switch (a.status) {
     case 'pending_verification':
-      return mine(a.submitted_by, me)
-        ? { steps: ['reject'], waiting: 'ownRequest' }
-        : { steps: ['verify', 'reject'] };
+      if (mine(a.submitted_by, me)) return { steps: ['reject'], waiting: 'ownRequest' };
+      if (mine(a.evidence_uploaded_by, me)) return { steps: ['reject'], waiting: 'ownEvidence' };
+      return { steps: ['verify', 'reject'] };
     case 'pending_approval':
       if (mine(a.submitted_by, me)) return { steps: ['reject'], waiting: 'ownRequest' };
+      if (mine(a.evidence_uploaded_by, me)) return { steps: ['reject'], waiting: 'ownEvidence' };
       if (mine(a.verified_by, me)) return { steps: ['reject'], waiting: 'ownVerification' };
       return { steps: ['approve', 'reject'] };
     case 'approved':
@@ -198,12 +201,7 @@ export function receivableSteps(
  */
 export type InvoiceStep = 'verify' | 'reverify' | 'upload' | 'replacePdf' | 'cancel';
 
-/** Kesilmiş faturanın yenilenen PDF'i yeniden doğrulama bekliyor (BE-154b). */
-export function awaitsReverification(
-  i: Pick<InvoiceAdminDTO, 'status' | 'pdf_replaced_at' | 'verified_at'>,
-): boolean {
-  return i.status === 'issued' && i.pdf_replaced_at !== undefined && i.verified_at === undefined;
-}
+export { awaitsReverification };
 
 export function invoiceSteps(
   i: Pick<

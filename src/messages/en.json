@@ -3741,7 +3741,8 @@
       "submit": "Upload the document"
     },
     "reverifyPending": "The PDF was replaced; it awaits the finance team’s verification again. Until then only the uploader side and finance can read it.",
-    "pdfReplaced": "The PDF was replaced after the security scan rejected it; the finance team verifies the new file."
+    "pdfReplaced": "The PDF was replaced after the security scan rejected it; the finance team verifies the new file.",
+    "pdfReplacedVerified": "The PDF was replaced after the security scan rejected it; the finance team verified the new file."
   },
   "legalParties": {
     "title": "Legal details",
@@ -5555,6 +5556,7 @@
         "waiting": {
           "ownRequest": "You started this step: approval waits for a second finance admin.",
           "ownVerification": "You did the check: approval waits for an admin other than the submitter and you.",
+          "ownEvidence": "You uploaded the evidence: the check and approval wait for other finance admins.",
           "secondEye": "Cancelling or closing as failed needs a finance admin other than the requester.",
           "ownBuyerRequest": "You opened this request as an admin of the buying company: another finance or platform admin decides it."
         },

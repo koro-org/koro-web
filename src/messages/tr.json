@@ -3741,7 +3741,8 @@
       "submit": "Belgeyi yükle"
     },
     "reverifyPending": "PDF yenilendi; finans ekibinin yeniden doğrulaması bekleniyor. O zamana kadar faturayı yalnız yükleyen taraf ve finans görür.",
-    "pdfReplaced": "PDF güvenlik taramasında reddedildiği için yenilendi; finans ekibi yeni dosyayı doğrular."
+    "pdfReplaced": "PDF güvenlik taramasında reddedildiği için yenilendi; finans ekibi yeni dosyayı doğrular.",
+    "pdfReplacedVerified": "PDF güvenlik taramasında reddedildiği için yenilendi; finans ekibi yeni dosyayı doğruladı."
   },
   "legalParties": {
     "title": "Yasal bilgiler",
@@ -5555,6 +5556,7 @@
         "waiting": {
           "ownRequest": "Bu adımı sen başlattın: onay ikinci bir finans yöneticisini bekliyor.",
           "ownVerification": "Kontrolü sen yaptın: onay başvurandan ve senden farklı bir yöneticiyi bekliyor.",
+          "ownEvidence": "Kanıt belgesini sen yükledin: kontrol ve onay başka finans yöneticilerini bekliyor.",
           "secondEye": "İptal ya da başarısız kapatma, talebi açandan farklı bir finans yöneticisi ister.",
           "ownBuyerRequest": "Bu talebi alıcı şirketin yöneticisi olarak sen açtın: kararı başka bir finans ya da platform yöneticisi verir."
         },

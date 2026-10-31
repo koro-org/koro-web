@@ -63,8 +63,8 @@ import { type BankAccountAdminRow, mappedPage, toBankAccountAdminRow } from '../
  * gerekçe + yeniden doğrulamayla iptal edilir (iptal edilen hesaba hakediş onaylanamaz).
  *
  * Kanıt reddedilmişse (BE-154b) rozet; indirme, doğrulama ve onay düğmesi yok (ret kalır). Yenileme alacaklı sayfasında
- * (`BankAccountList` + `ReplaceBankAccountEvidence`); kanıtı yükleyen kişi o hesabı doğrulayamaz/onaylayamaz (Go 403;
- * yanıtta yükleyen alanı yok, düğme gizlenmez).
+ * (`BankAccountList` + `ReplaceBankAccountEvidence`); kanıtı yükleyen kişi o hesabı doğrulayamaz/onaylayamaz (Go 403):
+ * `evidence_uploaded_by` (BE-159) bana eşitse doğrula/onayla düğmesi yerine bekleme notu (`bankAccountSteps`).
  */
 const F = ADMIN_PATHS.finance;
 const VERIFY = AdminVerifyBankAccountBody.shape;
