@@ -13,6 +13,7 @@ import {
   type SearchPage,
   type SearchRow,
 } from '@/components/item-search';
+import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { ChipList, ChipListItem } from '@/components/ui/card-list';
 import { FieldError, FieldHint, fieldClasses } from '@/components/ui/field';
@@ -49,6 +50,7 @@ import {
   MAX_DIMENSIONS,
   type PickerDimension,
   targetingStartsFrom,
+  toChosenDepartment,
   toDefinition,
 } from '../definition';
 
@@ -192,6 +194,12 @@ function PickerField({
                   {item?.title && item.detail
                     ? tCommon('chosen', { title: item.title, detail: item.detail })
                     : title}
+                  {item?.closed ? (
+                    <>
+                      {' '}
+                      <Badge variant="warning">{tCommon('closed')}</Badge>
+                    </>
+                  ) : null}
                   {item?.targetable === false ? <> · {t('notTargetable')}</> : null}{' '}
                   <button
                     type="button"
@@ -212,8 +220,8 @@ function PickerField({
   );
 }
 
-/** Dizin araması satırı: ad + ek bilgi (şehir, üniversite). */
-type DirectoryRow = SearchRow & { title: string; detail?: string };
+/** Dizin araması satırı: ad + ek bilgi (şehir, üniversite); seçilen öğe `chosen` (verildiyse). */
+type DirectoryRow = SearchRow & { title: string; detail?: string; chosen?: ChosenItem };
 
 const pageOptions = (q: string, cursor?: string) => ({
   q,
@@ -290,7 +298,8 @@ function UniversitySearch({ onPick }: { onPick: (item: ChosenItem) => void }) {
 
 /**
  * Bölüm araması iki adımlı: bölüm listesi üniversiteye bağlı (`listDepartments`), bu yüzden önce aramanın üniversitesi
- * seçilir (formun değeri değildir; bölüm üniversitesini zaten belirler). Seçilen bölüm üniversitesinin adıyla görünür.
+ * seçilir (formun değeri değildir; bölüm üniversitesini zaten belirler). Satır ve seçilen bölüm, Go'nun verdiği
+ * üniversite adıyla görünür (`DepartmentDTO.university`, BE-166).
  */
 function DepartmentSearch({ onPick }: { onPick: (item: ChosenItem) => void }) {
   const t = useTranslations('segments.definition.pickers.dept');
@@ -308,12 +317,16 @@ function DepartmentSearch({ onPick }: { onPick: (item: ChosenItem) => void }) {
   const search = async (q: string, cursor?: string): Promise<CursorPage<DirectoryRow>> => {
     const page = okData(await listDepartments(university.id, pageOptions(q, cursor)));
     return {
-      items: page.items.map((d) => ({
-        value: d.department_id,
-        title: d.name,
-        detail: university.name,
-        pickable: true,
-      })),
+      items: page.items.map((d) => {
+        const chosen = toChosenDepartment(d);
+        return {
+          value: chosen.value,
+          title: d.name,
+          detail: chosen.detail,
+          pickable: true,
+          chosen,
+        };
+      }),
       next_cursor: page.next_cursor,
     };
   };
@@ -335,7 +348,14 @@ function DepartmentSearch({ onPick }: { onPick: (item: ChosenItem) => void }) {
         search={search}
         max={listDepartmentsQueryQMax}
         onPick={(row) =>
-          onPick({ value: row.value, title: row.title, detail: row.detail, targetable: true })
+          onPick(
+            row.chosen ?? {
+              value: row.value,
+              title: row.title,
+              detail: row.detail,
+              targetable: true,
+            },
+          )
         }
       />
     </>

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { todayIn } from '@/features/audit/filters';
 import type {
   ClubCardDTO,
+  DepartmentDTO,
   EventCardDTO,
   SegmentDefinitionDTO,
   UniversityDTO,
@@ -179,9 +180,16 @@ export function targetingStartsFrom(now: Date): string {
 /**
  * Seçilmiş bir öğenin gösterimi (seçici boyutları ortak): ad + ek bilgi (etkinlikte düzenleyen, bölümde üniversite).
  * Okunamadıysa yalnız kimlik; `targetable` false ise (etkinlik artık hedeflenemez, kulüp hassas ya da okunamadı) okur
- * onu kaydetmeden önce çıkarır, aksi hâlde Go 422 ile reddeder.
+ * onu kaydetmeden önce çıkarır, aksi hâlde Go 422 ile reddeder. `closed`: kapanmış bölüm (BE-166 `is_active=false`;
+ * adı korunur, rozetle gösterilir, hedefleme kararı Go'nun).
  */
-export type ChosenItem = { value: string; title?: string; detail?: string; targetable: boolean };
+export type ChosenItem = {
+  value: string;
+  title?: string;
+  detail?: string;
+  targetable: boolean;
+  closed?: boolean;
+};
 
 /** Sayfanın verdiği seçili öğeler, boyut başına. */
 export type ChosenItems = Record<PickerDimension, readonly ChosenItem[]>;
@@ -196,6 +204,19 @@ export function toChosenEvent(
 
 export function toChosenUniversity(u: Pick<UniversityDTO, 'university_id' | 'name'>): ChosenItem {
   return { value: u.university_id, title: u.name, targetable: true };
+}
+
+/** Bölüm adı + üniversitesi (BE-166 `DepartmentDTO.university`); kapanmış bölüm `closed`. */
+export function toChosenDepartment(
+  d: Pick<DepartmentDTO, 'department_id' | 'name' | 'university' | 'is_active'>,
+): ChosenItem {
+  return {
+    value: d.department_id,
+    title: d.name,
+    detail: d.university.name,
+    targetable: true,
+    ...(d.is_active ? {} : { closed: true }),
+  };
 }
 
 /** Hassas kulüp (`membership_private`) şirket hedeflemesinde yasaktır (422 `outreach.sensitive_target`). */

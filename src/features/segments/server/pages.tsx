@@ -23,8 +23,10 @@ import {
 } from '@/lib/api/generated/endpoints/outreach/outreach';
 import {
   getGetClubUrl,
+  getGetDepartmentUrl,
   getGetUniversityUrl,
   type getClubResponse,
+  type getDepartmentResponse,
   type getUniversityResponse,
 } from '@/lib/api/generated/endpoints/directory/directory';
 import type { SegmentDefinitionDTO, SegmentDTO } from '@/lib/api/generated/model';
@@ -36,6 +38,7 @@ import {
   type ChosenItem,
   type ChosenItems,
   toChosenClub,
+  toChosenDepartment,
   toChosenEvent,
   toChosenUniversity,
 } from '../definition';
@@ -155,18 +158,24 @@ async function readOptional<R extends { status: number; data: unknown }>(
 
 /**
  * Tanımdaki seçili öğelerin gösterimi (WEB-046 etkinlik, WEB-052 üniversite/bölüm/kulüp), boyut başına en çok 100:
- * etkinlik `getEvent` (Go'nun `targetable` bayrağı), üniversite `getUniversity`, kulüp `getClub` (hassas kulüp
+ * etkinlik `getEvent` (Go'nun `targetable` bayrağı), üniversite `getUniversity`, bölüm `getDepartment` (WEB-053,
+ * BE-166: ad + üniversitesi; kapanmış bölüm `is_active=false` ile adını korur, rozetle), kulüp `getClub` (hassas kulüp
  * `membership_private` → hedeflenemez). Okunamayan öğe yalnız kimlikle ve hedeflenemez işaretiyle gelir; okur onu
- * çıkarır, aksi hâlde Go kaydı 422 ile reddeder. Bölümün tek okuma ucu yok (`listDepartments` üniversiteye bağlı,
- * `DepartmentDTO`'da üniversite yok): kayıtlı bölüm adsız gösterilir, hedeflenebilir sayılır (karar Go'nun).
+ * çıkarır, aksi hâlde Go kaydı 422 ile reddeder.
  */
 export async function loadChosenItems(definition: SegmentDefinitionDTO): Promise<ChosenItems> {
   const unreadable = (value: string): ChosenItem => ({ value, targetable: false });
-  const [uni, club, event] = await Promise.all([
+  const [uni, dept, club, event] = await Promise.all([
     Promise.all(
       (definition.uni ?? []).map(async (id) => {
         const u = await readOptional<getUniversityResponse>(id, getGetUniversityUrl);
         return u ? toChosenUniversity(u) : unreadable(id);
+      }),
+    ),
+    Promise.all(
+      (definition.dept ?? []).map(async (id) => {
+        const d = await readOptional<getDepartmentResponse>(id, getGetDepartmentUrl);
+        return d ? toChosenDepartment(d) : unreadable(id);
       }),
     ),
     Promise.all(
@@ -188,6 +197,5 @@ export async function loadChosenItems(definition: SegmentDefinitionDTO): Promise
       }),
     ),
   ]);
-  const dept = (definition.dept ?? []).map((value): ChosenItem => ({ value, targetable: true }));
   return { uni, dept, club, event };
 }

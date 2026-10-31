@@ -3368,6 +3368,7 @@
       "yearHint": "Leave empty not to use the class year dimension.",
       "eventsConsent": "The event dimension counts only students who agreed to commercial messages; no identities are shown and there is no number below 10.",
       "chosen": "{title} · {detail}",
+      "closed": "Closed department",
       "remove": "Remove",
       "full": "At most {max, number} choices; remove one to add another.",
       "attended": "Attendees only (check-in)",

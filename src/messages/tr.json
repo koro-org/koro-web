@@ -3368,6 +3368,7 @@
       "yearHint": "Seçmezsen sınıf boyutu kullanılmaz.",
       "eventsConsent": "Etkinlik boyutu yalnız ticari ileti izni veren öğrencileri sayar; kimlik gösterilmez, 10'dan az ise sayı yok.",
       "chosen": "{title} · {detail}",
+      "closed": "Kapanmış bölüm",
       "remove": "Çıkar",
       "full": "En çok {max, number} seçim yapılabilir; eklemek için birini çıkar.",
       "attended": "Yalnız katılanlar (check-in)",

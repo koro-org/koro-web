@@ -11,6 +11,7 @@ import {
   segmentPatch,
   targetingStartsFrom,
   toChosenClub,
+  toChosenDepartment,
   toDefinition,
 } from './definition';
 
@@ -59,6 +60,17 @@ describe('şirket segmentinin tanımı (WEB-046)', () => {
     });
     expect(
       toChosenClub({ club_id: 'k', name: 'Robotik', membership_private: false }).targetable,
+    ).toBe(true);
+  });
+
+  it('bölüm üniversitesinin adıyla; kapanmış bölüm adını korur, işaretlenir (WEB-053, BE-166)', () => {
+    const university = { university_id: 'u', org_id: 'o', name: 'Ege Üniversitesi', city: 'İzmir' };
+    expect(
+      toChosenDepartment({ department_id: 'd', name: 'Fizik', university, is_active: true }),
+    ).toEqual({ value: 'd', title: 'Fizik', detail: 'Ege Üniversitesi', targetable: true });
+    expect(
+      toChosenDepartment({ department_id: 'd', name: 'Fizik', university, is_active: false })
+        .closed,
     ).toBe(true);
   });
 
