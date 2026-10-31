@@ -1,0 +1,16 @@
+# ZAP pasif kural eşikleri (OPS-013; .github/workflows/zap.yml). Biçim (zap-baseline.py -c):
+# <kural no> SEKME <IGNORE|INFO|WARN|FAIL> SEKME <not>. Listede olmayan kural WARN: raporda görünür, koşu yeşil
+# kalır (-I). Yalnız FAIL kuralları koşuyu kırar. FAIL = sitenin her yanıtta garanti ettiği başlık/ifşa koruması
+# (src/lib/security/csp.ts, next.config.ts poweredByHeader: false): bulgu gerilemedir. IGNORE not sütununda gerekçe
+# ister; gerçek bulgu açık kapatma sürelerinde (DOC-001) düzeltilir.
+10020	FAIL	Anti-clickjacking (X-Frame-Options DENY + CSP frame-ancestors none)
+10021	FAIL	X-Content-Type-Options yok
+10023	FAIL	Bilgi ifşası: hata ayıklama mesajları
+10036	FAIL	Server başlığı sürüm sızdırıyor
+10037	FAIL	X-Powered-By başlığı (poweredByHeader: false)
+10038	FAIL	Content-Security-Policy başlığı yok
+10062	FAIL	Kişisel veri (PII) ifşası
+10098	FAIL	Alanlar arası yanlış yapılandırma (CORS)
+10096	IGNORE	Zaman damgası ifşası: Next derleme parçaları ve RSC yükü tasarım gereği zaman damgası taşır (OPS-013)
+10027	IGNORE	Şüpheli yorum: küçültülmüş Next/React paketlerindeki kütüphane yorumları, kaynak yorumu sunulmaz (OPS-013)
+10109	IGNORE	Modern web uygulaması: yalnız bilgi, tarayıcısız örümceğe Ajax örümceği önerisi (OPS-013)

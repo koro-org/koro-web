@@ -1,0 +1,6 @@
+# hadolint (OPS-013; .github/workflows/ci.yml) — Dockerfile. Uyarı ve hata işi kırar; info/style yalnız yazdırılır.
+#
+# Yok sayılan kural kendi satırında gerekçe (neden burada geçerli değil) ve karar veren ticket ister; mümkünse tek
+# talimatın üstüne `# hadolint ignore=DLxxxx` tercih edilir.
+failure-threshold: warning
+ignored: []
