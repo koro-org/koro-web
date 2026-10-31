@@ -110,4 +110,40 @@ describe('kanıt dosyası durumu (BE-154)', () => {
     expect(screen.getByText('Dekont reddedildi (güvenlik taraması).')).toBeTruthy();
     expect(screen.getByText('Dekont güvenlik taramasında.')).toBeTruthy();
   });
+
+  it('kapalı kayıt (BE-158): yenileme çizilmez, "artık yenilenemez"; yenilenme damgası her durumda', () => {
+    const { unmount } = renderWithProviders(
+      <EvidenceFile
+        purpose="delivery_evidence"
+        state="rejected"
+        closed
+        download={<button type="button">indir</button>}
+        replace={<button type="button">yenile</button>}
+      />,
+    );
+    expect(screen.getByText(/artık yenilenemez/)).toBeTruthy();
+    expect(screen.queryByText(/satıcı kanıtı yeniden yükleyecek/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'yenile' })).toBeNull();
+    unmount();
+    const { container } = renderWithProviders(
+      <EvidenceFile
+        purpose="delivery_evidence"
+        state="clean"
+        replacedAt="2026-10-30T09:00:00Z"
+        download={<button type="button">indir</button>}
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'indir' })).toBeTruthy();
+    expect(screen.getByText(/Dosya yenilendi/)).toBeTruthy();
+    expect(container.querySelector('time')?.getAttribute('dateTime')).toBe('2026-10-30T09:00:00Z');
+  });
+
+  it('yenilenme damgası alanı sözleşmede (BE-158)', () => {
+    expectTypeOf<OrderLineDTO['fulfillment_evidence_replaced_at']>().toEqualTypeOf<
+      string | undefined
+    >();
+    expectTypeOf<SellerLineDTO['fulfillment_evidence_replaced_at']>().toEqualTypeOf<
+      string | undefined
+    >();
+  });
 });

@@ -13,6 +13,7 @@ import type {
 } from '@/lib/api/generated/model';
 import { useCursorPages } from '@/lib/api/cursor-pages';
 import { DroppedLineNote } from '@/features/purchases/components/amounts';
+import { deliveryEvidenceOpen } from '@/features/purchases/line-evidence';
 import { formatMoney } from '@/lib/money';
 import { orgPanelPaths, type PanelKind } from '@/lib/routes';
 
@@ -133,6 +134,8 @@ function SaleRow({
           sellerStatus={line.seller_status}
           hasEvidence={line.has_fulfillment_evidence}
           evidenceState={line.fulfillment_evidence_file_state}
+          evidenceOpen={deliveryEvidenceOpen(line)}
+          evidenceReplacedAt={line.fulfillment_evidence_replaced_at}
         />
       ) : null}
     </article>

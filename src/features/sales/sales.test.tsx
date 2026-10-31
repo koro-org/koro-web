@@ -234,7 +234,7 @@ describe('satışlar', () => {
   });
 
   it('reddedilen kanıt (BE-154): rozet, indirme yok; satıcı yeniden yükler (org adına), Idempotency-Key', async () => {
-    const api = uploadHandlers();
+    const api = uploadHandlers(['pending', 'clean']);
     const replaced = recorder();
     const seen: { path: string; key: string | null }[] = [];
     server.use(
@@ -270,13 +270,99 @@ describe('satışlar', () => {
     await user.click(screen.getByRole('button', { name: 'Kanıtı yeniden yükle' }));
     await user.upload(screen.getByLabelText('Yeni teslim kanıtı'), pdf('stant.pdf'));
     await user.click(screen.getByRole('button', { name: 'Kanıtı yeniden yükle' }));
-    await waitFor(() => expect(navigationMock.router.refresh).toHaveBeenCalled());
+    await waitFor(() => expect(navigationMock.router.refresh).toHaveBeenCalled(), {
+      timeout: 4000,
+    });
     expect(api.create.bodies).toEqual([
       expect.objectContaining({ purpose: 'delivery_evidence', org_id: ORG }),
     ]);
     expect(replaced.bodies).toEqual([{ evidence_file_id: FILE_ID }]);
     expect(seen[0]!.path).toBe(`/api/v1/order-lines/${LINE}/replace-evidence`);
     expect(seen[0]!.key).toBeTruthy();
+    // BE-158: bağlamadan önce tarama beklenir (completeUpload aynı özetle yeniden sorulur).
+    expect(api.complete.bodies).toHaveLength(2);
+    expect(api.complete.bodies[1]).toEqual(api.complete.bodies[0]);
+  });
+
+  it('kapalı kalemde (BE-158) reddedilen kanıt yenilenmez: ödenmiş, itiraz penceresi bitmiş ya da teslim tamam', () => {
+    for (const over of [
+      { fulfillment_status: 'marked', paid_out_at: '2026-10-30T09:00:00Z' },
+      { fulfillment_status: 'marked', dispute_window_ends_at: '2020-01-01T00:00:00Z' },
+      { fulfillment_status: 'fulfilled' },
+    ] as const) {
+      const { unmount } = renderWithProviders(
+        <SalesListView
+          orgId={ORG}
+          kind="club"
+          first={{
+            items: [
+              sale({
+                ...over,
+                has_fulfillment_evidence: true,
+                fulfillment_evidence_file_state: 'rejected',
+              }),
+            ],
+          }}
+        />,
+      );
+      expect(screen.getByText(/artık yenilenemez/), JSON.stringify(over)).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Kanıtı yeniden yükle' })).toBeNull();
+      unmount();
+    }
+  });
+
+  it('itirazlı kalemde yenileme açık; yenilenen kanıtta damga (fulfillment_evidence_replaced_at)', () => {
+    renderWithProviders(
+      <SalesListView
+        orgId={ORG}
+        kind="club"
+        first={{
+          items: [
+            sale({
+              fulfillment_status: 'disputed',
+              has_fulfillment_evidence: true,
+              fulfillment_evidence_file_state: 'rejected',
+              fulfillment_evidence_replaced_at: '2026-10-30T09:00:00Z',
+            }),
+          ],
+        }}
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'Kanıtı yeniden yükle' })).toBeTruthy();
+    expect(screen.getByText(/Dosya yenilendi/)).toBeTruthy();
+    expect(document.querySelector('time[datetime="2026-10-30T09:00:00Z"]')).toBeTruthy();
+  });
+
+  it('yenileme 409 orders.invalid_state (kalem bu arada kapandı) çevrili ileti', async () => {
+    const api = uploadHandlers(['clean']);
+    server.use(
+      http.put(UPLOAD_URL.split('?')[0]!, () => new HttpResponse(null, { status: 200 })),
+      ...api.handlers,
+      problem('post', '/api/v1/order-lines/:lineId/replace-evidence', {
+        status: 409,
+        code: 'orders.invalid_state',
+      }),
+    );
+    renderWithProviders(
+      <SalesListView
+        orgId={ORG}
+        kind="club"
+        first={{
+          items: [
+            sale({
+              fulfillment_status: 'disputed',
+              has_fulfillment_evidence: true,
+              fulfillment_evidence_file_state: 'rejected',
+            }),
+          ],
+        }}
+      />,
+    );
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Kanıtı yeniden yükle' }));
+    await user.upload(screen.getByLabelText('Yeni teslim kanıtı'), pdf('stant.pdf'));
+    await user.click(screen.getByRole('button', { name: 'Kanıtı yeniden yükle' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('bu durumdayken');
   });
 
   it('taranmamış kanıt (pending) satıcı sipariş görünümünde: not, indirme ve yeniden yükleme yok', () => {

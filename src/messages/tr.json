@@ -303,7 +303,9 @@
       "required": "Bir dosya seç.",
       "type": "Bu dosya türü kabul edilmiyor.",
       "size": "Dosya boş ya da izin verilen boyuttan büyük.",
-      "transfer": "Dosya yüklenemedi. Bağlantını kontrol edip tekrar dene."
+      "transfer": "Dosya yüklenemedi. Bağlantını kontrol edip tekrar dene.",
+      "infected": "Dosya güvenlik taramasından geçmedi. Başka bir dosya yükle.",
+      "scanTimeout": "Dosya hâlâ güvenlik taramasında. Birkaç dakika sonra yeniden yükle."
     },
     "stale": {
       "body": "Bu kayıt sen düzenlerken başka biri tarafından güncellendi. Değişikliklerin kaydedilmedi; gerekirse not al, sonra güncel hâlini yükle.",
@@ -3541,6 +3543,8 @@
   },
   "evidence": {
     "pending": "Dosya güvenlik taramasında; tarama bitince indirilebilir.",
+    "closed": "Kayıt kapandığı için dosya artık yenilenemez.",
+    "replaced": "Dosya yenilendi (öncekini güvenlik taraması reddetmişti):",
     "payout_receipt": {
       "rejected": "Dekont reddedildi (güvenlik taraması).",
       "waiting": "Dosya indirilemez; finans ekibi dekontu yeniden yükleyecek.",
@@ -4514,9 +4518,7 @@
         "createdAt": "Oluşturuldu",
         "commercial": "Ticari içerik",
         "yes": "Evet",
-        "media": "Görseller",
-        "noAlt": "Görsel {n} (açıklama yok)",
-        "openMedia": "Görsel {n}'i yeni sekmede aç"
+        "media": "Görseller"
       },
       "reports": {
         "title": "Şikâyetler",
@@ -4562,7 +4564,15 @@
         "post": "Gönderi",
         "untitled": "Başlıksız gönderi",
         "commercial": "ticari",
+        "editedAt": "Son düzenleme",
         "postText": "Gönderi metni",
+        "media": "Gönderideki görseller",
+        "noMedia": "Gönderide şu an görsel yok.",
+        "droppedMedia": "Düzenlemeyle kaldırılan görseller",
+        "droppedMediaIntro": "Gönderi yayımlandıktan sonra düzenlemeyle çıkarılan görseller. Okurlar ve yazar organizasyon artık görmez; düzenlemeden sonra 12 ay ve gönderide açık şikâyet sürdükçe moderasyon için saklanır.",
+        "mediaUrlsExpire": "Görsel bağlantıları 5 dakika geçerlidir; süresi dolduysa sayfayı yenile.",
+        "refreshMedia": "Bağlantıları yenile",
+        "refreshingMedia": "Yenileniyor…",
         "moderatePost": "Gönderiye karar ver",
         "moderateOrg": "Organizasyona karar ver",
         "resolveTitle": "Şikâyeti sonuçlandır",
@@ -4583,6 +4593,12 @@
         "assignToMeHint": "Yalnız incelemeye alırken geçerli.",
         "resolutionNoteHint": "İsteğe bağlı, en çok 1000 karakter.",
         "resolveSubmit": "Kaydet"
+      },
+      "media": {
+        "noAlt": "Görsel {n} (açıklama yok)",
+        "open": "Görsel {n}'i yeni sekmede aç",
+        "noUrl": "dosya şu an sunulmuyor",
+        "droppedAt": "kaldırıldı:"
       }
     },
     "skills": {

@@ -8,6 +8,7 @@ import {
 import type {
   CreateUploadInputBodyContentType,
   CreateUploadInputBodyPurpose,
+  FileStateScanStatus,
 } from '@/lib/api/generated/model';
 import { UPLOAD_RULES } from '@/lib/api/generated/upload-rules';
 import { createUploadBodySizeBytesMax } from '@/lib/api/generated/zod/files/files.zod';
@@ -61,6 +62,8 @@ export const UPLOAD_ERROR_KEYS = {
   type: 'forms.upload.type',
   size: 'forms.upload.size',
   transfer: 'forms.upload.transfer',
+  infected: 'forms.upload.infected',
+  scanTimeout: 'forms.upload.scanTimeout',
 } as const;
 
 /** Sözleşmenin genel üst sınırı (`CreateUploadInputBody.size_bytes` maximum); amaç sınırı bunu aşamaz. */
@@ -110,6 +113,39 @@ async function sha256Hex(bytes: BufferSource): Promise<string> {
 }
 
 type UploadOptions = { fetchImpl?: typeof fetch };
+
+/**
+ * Bağlamadan önce virüs taramasını bekle (BE-158: kanıt yenileme uçları taranmamış dosyayı 409 `files.not_clean` ile
+ * reddeder). `completeUpload` aynı özetle yinelenince dosyanın güncel durumunu döndürür; `SCAN_POLL_DELAYS_MS`
+ * aralıklarıyla (~1 dk) sorulur. `clean`/`skipped` → bağla; `infected` → form iletisi; süre dolarsa form iletisi
+ * (dosya silinir, kullanıcı birkaç dakika sonra yeniden yükler). `sleep` yalnız testler için.
+ */
+type ScanOptions = { awaitScan?: boolean; sleep?: (ms: number) => Promise<void> };
+
+export const SCAN_POLL_DELAYS_MS: readonly number[] = [
+  1000, 2000, 3000, 4000, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000,
+];
+
+const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+type Uploaded = { fileId: string; sha256: string; scan: FileStateScanStatus };
+
+async function waitForScan(
+  { fileId, sha256, scan }: Uploaded,
+  sleep: (ms: number) => Promise<void> = delay,
+): Promise<void> {
+  let status = scan;
+  for (const ms of SCAN_POLL_DELAYS_MS) {
+    if (status === 'clean' || status === 'skipped') return;
+    if (status === 'infected') throw new FormMessageError(UPLOAD_ERROR_KEYS.infected);
+    await sleep(ms);
+    status = okData(await completeUpload(fileId, { sha256 })).scan_status;
+  }
+  if (status === 'clean' || status === 'skipped') return;
+  throw new FormMessageError(
+    status === 'infected' ? UPLOAD_ERROR_KEYS.infected : UPLOAD_ERROR_KEYS.scanTimeout,
+  );
+}
 type OrgUploadOptions = UploadOptions & { orgId: string };
 
 /** 1–3. adımlar: dosyayı yükler ve doğrulatır; dosya kimliğini döner. Hata: `ApiError` ya da `FormMessageError`. */
@@ -128,14 +164,14 @@ export async function uploadFile(
   purpose: SelfUploadPurpose | OrgUploadPurpose,
   options?: UploadOptions & { orgId?: string },
 ): Promise<string> {
-  return uploadAny(file, purpose, options);
+  return (await uploadAny(file, purpose, options)).fileId;
 }
 
 async function uploadAny(
   file: File,
   purpose: UploadPurpose,
   { fetchImpl = fetch, orgId }: UploadOptions & { orgId?: string } = {},
-): Promise<string> {
+): Promise<Uploaded> {
   // Dosya bir kez okunur (en çok 10 MB): özet ve gönderilen baytlar aynıdır.
   const bytes = new Uint8Array(await file.arrayBuffer());
   const sha256 = await sha256Hex(bytes);
@@ -162,31 +198,36 @@ async function uploadAny(
     throw new FormMessageError(UPLOAD_ERROR_KEYS.transfer);
   }
   if (!response.ok) throw new FormMessageError(UPLOAD_ERROR_KEYS.transfer);
-  okData(await completeUpload(upload.file_id, { sha256 }));
-  return upload.file_id;
+  const state = okData(await completeUpload(upload.file_id, { sha256 }));
+  return { fileId: upload.file_id, sha256, scan: state.scan_status };
 }
 
-/** 1–4. adımlar: yükler, kayda bağlar; bağlama başarısızsa bağlanmamış dosyayı siler ve ilk hatayı fırlatır. */
+/**
+ * 1–4. adımlar: yükler, kayda bağlar; bağlama (ya da `awaitScan` ile tarama beklemesi) başarısızsa bağlanmamış dosyayı
+ * siler ve ilk hatayı fırlatır.
+ */
 export async function uploadAndAttach<T>(
   file: File,
   purpose: SelfUploadPurpose,
   attach: (fileId: string) => Promise<T>,
-  options?: UploadOptions,
+  options?: UploadOptions & ScanOptions,
 ): Promise<T>;
 export async function uploadAndAttach<T>(
   file: File,
   purpose: OrgUploadPurpose,
   attach: (fileId: string) => Promise<T>,
-  options: OrgUploadOptions,
+  options: OrgUploadOptions & ScanOptions,
 ): Promise<T>;
 export async function uploadAndAttach<T>(
   file: File,
   purpose: SelfUploadPurpose | OrgUploadPurpose,
   attach: (fileId: string) => Promise<T>,
-  options?: UploadOptions & { orgId?: string },
+  options?: UploadOptions & ScanOptions & { orgId?: string },
 ): Promise<T> {
-  const fileId = await uploadAny(file, purpose, options);
+  const uploaded = await uploadAny(file, purpose, options);
+  const { fileId } = uploaded;
   try {
+    if (options?.awaitScan) await waitForScan(uploaded, options.sleep);
     return await attach(fileId);
   } catch (error) {
     await deleteMyFile(fileId).catch(() => undefined);

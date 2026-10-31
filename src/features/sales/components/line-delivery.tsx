@@ -42,7 +42,9 @@ import { useIdempotencyKeeper } from '@/lib/idempotency';
  *   (`openSignedDownload` + `NO_STORE`); her indirme Go'da denetlenir.
  * - Reddedilmiş kanıt (BE-154, `fulfillment_evidence_file_state`): indirme yerine rozet + "kanıtı yeniden yükle"
  *   (`replaceOrderLineEvidence`, işaretle ile aynı hücre; yeni `delivery_evidence` satıcı org'un yüklemesi). Teslim ve
- *   itiraz penceresi değişmez; Go 409 `files.not_rejected` / `orders.invalid_state`.
+ *   itiraz penceresi değişmez; Go 409 `files.not_rejected` / `orders.invalid_state`. BE-158: yalnız açık kalemde
+ *   (`evidenceOpen`, `deliveryEvidenceOpen`); kapalı kalemde "artık yenilenemez". Yeni dosya taramayı geçince bağlanır
+ *   (`ReplaceEvidence`, 409 `files.not_clean`); yenilenen kanıtta "yenilendi (tarih)" damgası (`evidenceReplacedAt`).
  */
 export type LineDeliveryProps = {
   orgId: string;
@@ -53,6 +55,10 @@ export type LineDeliveryProps = {
   hasEvidence: boolean;
   /** Kanıt dosyasının durumu (BE-154); yoksa indirme açık. */
   evidenceState?: EvidenceFileState;
+  /** Kalem açık mı (BE-158, `deliveryEvidenceOpen`): kapalı kalemde reddedilmiş kanıt yenilenmez. */
+  evidenceOpen: boolean;
+  /** Kanıtın son yenilenme anı (`fulfillment_evidence_replaced_at`, BE-158). */
+  evidenceReplacedAt?: string;
 };
 
 export function LineDelivery({
@@ -62,6 +68,8 @@ export function LineDelivery({
   sellerStatus,
   hasEvidence,
   evidenceState,
+  evidenceOpen,
+  evidenceReplacedAt,
 }: LineDeliveryProps) {
   const t = useTranslations('sales.delivery');
   return (
@@ -77,6 +85,8 @@ export function LineDelivery({
         <EvidenceFile
           purpose="delivery_evidence"
           state={evidenceState}
+          closed={!evidenceOpen}
+          replacedAt={evidenceReplacedAt}
           download={
             <ActionButton
               run={() => openSignedDownload(() => getOrderLineEvidence(lineId, NO_STORE))}
@@ -88,6 +98,7 @@ export function LineDelivery({
             <ReplaceEvidence
               id={`replace-evidence-${lineId}`}
               target={{ purpose: 'delivery_evidence', orgId }}
+              awaitScan
               send={async (fileId, keyFor) => {
                 const body: ReplaceEvidenceInputBody = { evidence_file_id: fileId };
                 return okData(
