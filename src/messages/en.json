@@ -79,10 +79,14 @@
       "chooseSize": "Choose",
       "hqCity": "Headquarters city",
       "emailDomain": "E-mail domain",
-      "emailDomainHint": "E.g. example.com. Changing it restarts the domain verification.",
+      "emailDomainHint": "E.g. example.com (free e-mail providers are not accepted). Changing it restarts the domain verification; it is verified at once when a company member whose e-mail is at the new domain saves it.",
       "save": "Save company details",
       "domainVerified": "Domain verified ({date}).",
-      "domainNotVerified": "The domain is not verified yet."
+      "domainNotVerified": "The domain is not verified yet.",
+      "taxIdMissing": "The company's tax ID is missing or invalid. Complete the VKN (or the TCKN for a sole proprietorship) and the tax office below.",
+      "vknOnFile": "Tax ID number (VKN) on file: {taxNo}",
+      "tcknOnFile": "Tax ID on file: TCKN (not stored or shown, under the KVKK).",
+      "taxIdNone": "No tax ID on file."
     },
     "danger": {
       "ownerOnly": "Transferring ownership and closing the company are open to the company owner only.",
@@ -99,8 +103,8 @@
       "slug": "Page address",
       "slugHint": "The address of the company’s public page. Leave it blank to derive it from the company name.",
       "websiteHint": "Only addresses starting with https://.",
-      "emailDomainHint": "E.g. example.com. The domain is verified later.",
-      "legalNote": "The tax number and MERSİS number are requested after registration, on the legal party page of the company panel.",
+      "emailDomainHint": "The company's own domain (e.g. example.com; free e-mail providers such as gmail.com are not accepted). If your account e-mail is at this domain, it is verified at once.",
+      "legalNote": "A tax ID (the company's VKN, or the owner's TCKN for a sole proprietorship) and the tax office are required at registration. The billing title, address and MERSİS number are requested after registration, on the billing details page of the company panel.",
       "signOutNote": "For security, all your sessions are closed after registration and you need to sign in again. Company roles require two-step verification.",
       "submit": "Register the company",
       "done": {
@@ -109,6 +113,29 @@
         "signedOut": "For security, all your sessions were closed. Sign in again to open the company panel.",
         "login": "Sign in again"
       }
+    },
+    "taxId": {
+      "kind": "Tax ID type",
+      "kinds": {
+        "vkn": "Company (legal entity): tax ID number (VKN)",
+        "tckn": "Sole proprietorship: the owner's national ID number (TCKN)"
+      },
+      "taxNo": "Tax ID number (VKN)",
+      "tckn": "National ID number (TCKN)",
+      "taxOffice": "Tax office",
+      "taxNoHint": "10-digit VKN. Spaces, dots and hyphens are ignored.",
+      "taxNoKeepHint": "On file: {current}. Leave it blank to keep it; a new number replaces the one on file.",
+      "tcknHint": "11-digit national ID number.",
+      "tcknKeepHint": "The TCKN on file is not shown. Leave it blank to keep it; a new number replaces the tax ID on file.",
+      "tcknPrivacy": "KVKK: Koro only checks this number; it does not store it or show it anywhere.",
+      "vknFormat": "A VKN has 10 digits.",
+      "tcknFormat": "A TCKN has 11 digits."
+    },
+    "review": {
+      "taxIdValid": "Tax ID valid",
+      "taxIdInvalid": "Tax ID missing",
+      "domainVerified": "Domain verified",
+      "domainUnverified": "Domain not verified"
     }
   },
   "companyStudents": {
@@ -1746,7 +1773,8 @@
       "role_not_allowed": "This role is not available in this organization.",
       "role_unchanged": "The member already has this role.",
       "slug_taken": "This address is used by another organization.",
-      "transfer_target_invalid": "The new owner must be an active admin of the company."
+      "transfer_target_invalid": "The new owner must be an active admin of the company.",
+      "tax_id_required": "A tax ID (VKN, or TCKN for a sole proprietorship) and the tax office are required."
     },
     "payments": {
       "no_active_collection_account": "Koro’s collection account is not configured right now; payment instructions cannot be given. Contact support.",
@@ -4565,7 +4593,16 @@
         "panelInvitations": "Invite a university representative",
         "publicPage": "Public page",
         "history": "Moderation history",
-        "finance": "Finance (payees, rights)"
+        "finance": "Finance (payees, rights)",
+        "company": {
+          "title": "Company application",
+          "taxId": "Tax ID",
+          "vkn": "VKN {taxNo}",
+          "tcknOnFile": "TCKN (checked; not stored or shown)",
+          "none": "None",
+          "taxOffice": "Tax office",
+          "emailDomain": "E-mail domain"
+        }
       },
       "actions": {
         "title": "Administration operations",

@@ -58,6 +58,8 @@ async function fillRequired(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText('Şirket adı'), 'Örnek Yazılım');
   await user.type(screen.getByLabelText('Sektör kodu'), 'yazilim');
   await user.selectOptions(screen.getByLabelText('Çalışan sayısı'), '11-50');
+  await user.type(screen.getByLabelText('Vergi kimlik numarası (VKN)'), '123 456 78-90');
+  await user.type(screen.getByLabelText('Vergi dairesi'), 'Kadıköy');
 }
 
 const submit = () => screen.getByRole('button', { name: 'Şirketi kaydet' });
@@ -75,6 +77,8 @@ describe('CompanyCreateForm (createCompany; WEB-036, Q-33)', () => {
     expect(within(summary).getByText(/Şirket adı/)).toBeTruthy();
     expect(within(summary).getByText(/Sektör kodu/)).toBeTruthy();
     expect(within(summary).getByText(/Çalışan sayısı/)).toBeTruthy();
+    expect(within(summary).getByText(/Vergi kimlik numarası \(VKN\)/)).toBeTruthy();
+    expect(within(summary).getByText(/Vergi dairesi/)).toBeTruthy();
     expect(seen).toEqual([]);
   });
 
@@ -105,6 +109,8 @@ describe('CompanyCreateForm (createCompany; WEB-036, Q-33)', () => {
       sector_code: 'yazilim',
       size_band: '11-50',
       website_url: 'https://ornek.com.tr',
+      tax_no: '1234567890',
+      tax_office: 'Kadıköy',
     });
     expect(seen[0]!.key).toMatch(/^[A-Za-z0-9_-]{8,255}$/);
     expect(clearAll).toHaveBeenCalledTimes(1);
@@ -157,5 +163,96 @@ describe('CompanyCreateForm (createCompany; WEB-036, Q-33)', () => {
     await user.click(submit());
     expect(await screen.findByRole('alert')).toBeTruthy();
     expect(submit()).toBeTruthy();
+  });
+
+  it('şahıs şirketi: yalnız TCKN gider (önce yazılan VKN gitmez); KVKK notu görünür (BE-165, WEB-054)', async () => {
+    const seen: Seen[] = [];
+    server.use(createHandler(seen));
+    renderWithProviders(<CompanyCreateForm />);
+    const user = userEvent.setup();
+    await fillRequired(user);
+    await user.click(screen.getByLabelText(/Şahıs şirketi/));
+    expect(screen.queryByLabelText('Vergi kimlik numarası (VKN)')).toBeNull();
+    const tckn = screen.getByLabelText('T.C. kimlik numarası (TCKN)');
+    expect(tckn.getAttribute('autocomplete')).toBe('off');
+    expect(screen.getByText(/yalnız doğrular; saklamaz/)).toBeTruthy();
+    await user.type(tckn, '10000000146');
+    await user.click(submit());
+    await vi.waitFor(() => expect(seen).toHaveLength(1));
+    expect(seen[0]!.body).toMatchObject({ tckn: '10000000146', tax_office: 'Kadıköy' });
+    expect(seen[0]!.body).not.toHaveProperty('tax_no');
+    expect(seen[0]!.body).not.toHaveProperty('tax_id_kind');
+  });
+
+  it('biçim dışı numara istemcide durur (VKN 10, TCKN 11 rakam)', async () => {
+    const seen: Seen[] = [];
+    server.use(createHandler(seen));
+    renderWithProviders(<CompanyCreateForm />);
+    const user = userEvent.setup();
+    await fillRequired(user);
+    const vkn = screen.getByLabelText('Vergi kimlik numarası (VKN)');
+    await user.clear(vkn);
+    await user.type(vkn, '12345');
+    await user.click(submit());
+    await vi.waitFor(() => expect(vkn.getAttribute('aria-invalid')).toBe('true'));
+    expect(screen.getAllByText('VKN 10 rakamdan oluşur.').length).toBeGreaterThan(0);
+    await user.click(screen.getByLabelText(/Şahıs şirketi/));
+    await user.type(screen.getByLabelText('T.C. kimlik numarası (TCKN)'), '1234567890');
+    await user.click(submit());
+    expect((await screen.findAllByText('TCKN 11 rakamdan oluşur.')).length).toBeGreaterThan(0);
+    expect(seen).toEqual([]);
+  });
+
+  it('Go 422 orgs.tax_id_required ve sağlama hatası alanların yanında görünür', async () => {
+    let calls = 0;
+    server.use(
+      http.post('*/api/v1/companies', () => {
+        calls += 1;
+        const body =
+          calls === 1
+            ? {
+                type: 'urn:koro:problem:orgs.tax_id_required',
+                title: 'Tax ID required',
+                status: 422,
+                code: 'orgs.tax_id_required',
+                errors: [
+                  { location: 'body.tax_no', message: 'required', code: 'orgs.tax_id_required' },
+                  {
+                    location: 'body.tax_office',
+                    message: 'required',
+                    code: 'orgs.tax_id_required',
+                  },
+                ],
+              }
+            : {
+                type: 'urn:koro:problem:validation_failed',
+                title: 'Validation failed',
+                status: 422,
+                code: 'validation_failed',
+                errors: [{ location: 'body.tax_no', message: 'must be a valid VKN' }],
+              };
+        return HttpResponse.json(body, {
+          status: 422,
+          headers: { 'Content-Type': 'application/problem+json' },
+        });
+      }),
+    );
+    renderWithProviders(<CompanyCreateForm />);
+    const user = userEvent.setup();
+    await fillRequired(user);
+    await user.click(submit());
+    const vkn = screen.getByLabelText('Vergi kimlik numarası (VKN)');
+    const office = screen.getByLabelText('Vergi dairesi');
+    await vi.waitFor(() => expect(vkn.getAttribute('aria-invalid')).toBe('true'));
+    expect(office.getAttribute('aria-invalid')).toBe('true');
+    expect(
+      screen.getAllByText(
+        'Vergi kimliği (VKN ya da şahıs şirketi için TCKN) ve vergi dairesi zorunlu.',
+      ).length,
+    ).toBeGreaterThan(0);
+    await user.click(submit());
+    await vi.waitFor(() => expect(calls).toBe(2));
+    await vi.waitFor(() => expect(vkn.getAttribute('aria-invalid')).toBe('true'));
+    expect(office.getAttribute('aria-invalid')).toBeNull();
   });
 });

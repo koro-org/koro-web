@@ -5,6 +5,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { LoadMore } from '@/components/load-more';
 import { CardList, CardListItem } from '@/components/ui/card-list';
 import { EmptyState } from '@/components/ui/empty-state';
+import { CompanyReviewBadges } from '@/features/company/components/company-review-badges';
 import { Link } from '@/i18n/navigation';
 import { adminListOrgs } from '@/lib/api/generated/endpoints/orgs/orgs';
 import type { AdminListOrgsParams, AdminOrgDTO, AdminOrgList } from '@/lib/api/generated/model';
@@ -16,7 +17,8 @@ import { ADMIN_PAGE_SIZE } from '../../list';
 
 /**
  * Organizasyonlar (`adminListOrgs`; 03 §5.2 `orgs.org.list_admin`: moderatör, destek, pad). Süzgeçler (tür, durum, ad)
- * kişisel veri değildir ve sayfanın adresindedir; devam sayfaları istemcide aynı süzgeçle.
+ * kişisel veri değildir ve sayfanın adresindedir; devam sayfaları istemcide aynı süzgeçle. Şirket satırında başvurunun
+ * inceleme bayrakları (`company`: vergi kimliği, alan adı; BE-165) rozet olarak: onay öncesi uyarı.
  */
 export function OrgList({ params, first }: { params: AdminListOrgsParams; first: AdminOrgList }) {
   const t = useTranslations('admin.orgs');
@@ -42,6 +44,15 @@ export function OrgList({ params, first }: { params: AdminListOrgsParams; first:
             {t('createdAt', {
               date: format.dateTime(new Date(o.created_at), { dateStyle: 'medium' }),
             })}
+            {o.company ? (
+              <>
+                {' '}
+                <CompanyReviewBadges
+                  taxIdValid={o.company.tax_id_valid}
+                  domainVerified={o.company.domain_verified}
+                />
+              </>
+            ) : null}
           </CardListItem>
         ))}
       </CardList>

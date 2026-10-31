@@ -79,10 +79,14 @@
       "chooseSize": "Seç",
       "hqCity": "Merkez şehri",
       "emailDomain": "E-posta alan adı",
-      "emailDomainHint": "Ör. ornek.com.tr. Değiştirirsen alan adı doğrulaması baştan başlar.",
+      "emailDomainHint": "Ör. ornek.com.tr (ücretsiz e-posta sağlayıcıları olmaz). Değiştirirsen alan adı doğrulaması baştan başlar; e-postası yeni alan adında olan bir şirket üyesi kaydederse hemen doğrulanır.",
       "save": "Şirket bilgilerini kaydet",
       "domainVerified": "Alan adı doğrulandı ({date}).",
-      "domainNotVerified": "Alan adı henüz doğrulanmadı."
+      "domainNotVerified": "Alan adı henüz doğrulanmadı.",
+      "taxIdMissing": "Şirketin vergi kimliği eksik ya da geçersiz. Aşağıdan VKN'yi (şahıs şirketiyse TCKN'yi) ve vergi dairesini tamamla.",
+      "vknOnFile": "Kayıtlı vergi kimlik numarası (VKN): {taxNo}",
+      "tcknOnFile": "Kayıtlı vergi kimliği: TCKN (KVKK gereği saklanmaz ve gösterilmez).",
+      "taxIdNone": "Kayıtlı vergi kimliği yok."
     },
     "danger": {
       "ownerOnly": "Sahiplik devri ve şirketi kapatma yalnız şirket sahibine açıktır.",
@@ -99,8 +103,8 @@
       "slug": "Sayfa adresi",
       "slugHint": "Şirketin herkese açık sayfasının adresi. Boş bırakırsan şirket adından türetilir.",
       "websiteHint": "Yalnız https:// ile başlayan adres.",
-      "emailDomainHint": "Ör. ornek.com.tr. Alan adı sonradan doğrulanır.",
-      "legalNote": "Vergi numarası ve MERSİS bilgisi kayıttan sonra şirket panelindeki yasal taraf sayfasında istenir.",
+      "emailDomainHint": "Şirketin kendi alan adı (ör. ornek.com.tr; gmail.com gibi ücretsiz e-posta sağlayıcıları olmaz). Hesabının e-postası bu alan adındaysa hemen doğrulanır.",
+      "legalNote": "Vergi kimliği (şirket için VKN, şahıs şirketi için sahibinin TCKN'si) ve vergi dairesi kayıtta zorunlu. Fatura unvanı, adres ve MERSİS kayıttan sonra şirket panelindeki fatura bilgileri sayfasında istenir.",
       "signOutNote": "Güvenlik gereği kayıttan sonra bütün oturumların kapatılır ve yeniden giriş yapman gerekir. Şirket rolleri iki adımlı doğrulama ister.",
       "submit": "Şirketi kaydet",
       "done": {
@@ -109,6 +113,29 @@
         "signedOut": "Güvenlik gereği bütün oturumların kapatıldı. Şirket paneline geçmek için yeniden giriş yap.",
         "login": "Yeniden giriş yap"
       }
+    },
+    "taxId": {
+      "kind": "Vergi kimliği türü",
+      "kinds": {
+        "vkn": "Şirket (tüzel kişi): vergi kimlik numarası (VKN)",
+        "tckn": "Şahıs şirketi: sahibinin T.C. kimlik numarası (TCKN)"
+      },
+      "taxNo": "Vergi kimlik numarası (VKN)",
+      "tckn": "T.C. kimlik numarası (TCKN)",
+      "taxOffice": "Vergi dairesi",
+      "taxNoHint": "10 haneli VKN. Boşluk, nokta ve tire yok sayılır.",
+      "taxNoKeepHint": "Kayıtlı: {current}. Boş bırakırsan değişmez; yeni numara yazarsan kayıtlı numaranın yerine geçer.",
+      "tcknHint": "11 haneli T.C. kimlik numarası.",
+      "tcknKeepHint": "Kayıtlı TCKN gösterilmez. Boş bırakırsan değişmez; yeni numara yazarsan kayıtlı kimliğin yerine geçer.",
+      "tcknPrivacy": "KVKK: Koro bu numarayı yalnız doğrular; saklamaz ve hiçbir yerde göstermez.",
+      "vknFormat": "VKN 10 rakamdan oluşur.",
+      "tcknFormat": "TCKN 11 rakamdan oluşur."
+    },
+    "review": {
+      "taxIdValid": "Vergi kimliği geçerli",
+      "taxIdInvalid": "Vergi kimliği eksik",
+      "domainVerified": "Alan adı doğrulandı",
+      "domainUnverified": "Alan adı doğrulanmadı"
     }
   },
   "companyStudents": {
@@ -1746,7 +1773,8 @@
       "role_not_allowed": "Bu rol bu organizasyonda kullanılamaz.",
       "role_unchanged": "Üyenin rolü zaten bu.",
       "slug_taken": "Bu adres başka bir organizasyonda kullanılıyor.",
-      "transfer_target_invalid": "Yeni sahip şirketin etkin bir yöneticisi olmalı."
+      "transfer_target_invalid": "Yeni sahip şirketin etkin bir yöneticisi olmalı.",
+      "tax_id_required": "Vergi kimliği (VKN ya da şahıs şirketi için TCKN) ve vergi dairesi zorunlu."
     },
     "payments": {
       "no_active_collection_account": "Koro tahsilat hesabı şu an tanımlı değil; ödeme talimatı verilemiyor. Destekle iletişime geç.",
@@ -4565,7 +4593,16 @@
         "panelInvitations": "Üniversite temsilcisi davet et",
         "publicPage": "Herkese açık sayfası",
         "history": "Moderasyon geçmişi",
-        "finance": "Finans (alacaklılar, haklar)"
+        "finance": "Finans (alacaklılar, haklar)",
+        "company": {
+          "title": "Şirket başvurusu",
+          "taxId": "Vergi kimliği",
+          "vkn": "VKN {taxNo}",
+          "tcknOnFile": "TCKN (doğrulandı; saklanmaz, gösterilmez)",
+          "none": "Yok",
+          "taxOffice": "Vergi dairesi",
+          "emailDomain": "E-posta alan adı"
+        }
       },
       "actions": {
         "title": "Yönetim işlemleri",

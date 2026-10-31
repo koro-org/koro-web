@@ -1,7 +1,7 @@
 'use client';
 
 import { useFormatter, useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { z } from 'zod';
 
 import { ApiForm } from '@/components/forms/api-form';
@@ -9,6 +9,7 @@ import { SubmitButton } from '@/components/forms/fields';
 import { SavedStatus } from '@/components/forms/saved-status';
 import { useStepUpGuard } from '@/components/forms/step-up';
 import { SectionCard } from '@/components/ui/card';
+import { Notice } from '@/components/ui/notice';
 import { useOrgProfileVersion } from '@/features/org/components/org-profile-editor';
 import { useRouter } from '@/i18n/navigation';
 import { updateOrg } from '@/lib/api/generated/endpoints/orgs/orgs';
@@ -18,7 +19,10 @@ import { dirtyValues } from '@/lib/forms/dirty';
 import { blankAsUndefined } from '@/lib/forms/schema';
 import { useApiForm } from '@/lib/forms/use-api-form';
 
+import { TAX_ID_CHECK, checkTaxId, isTaxIdKind, taxIdBody, type TaxIdKind } from '../tax-id';
 import { CompanyFields, useCompanyFieldLabels } from './company-fields';
+import { CompanyReviewBadges } from './company-review-badges';
+import { TaxIdFields, useTaxIdLabels } from './tax-id-fields';
 
 /**
  * Şirket alanları (`updateOrg` şirket alanları; WEB-013): sektör kodu, çalışan aralığı, merkez şehri, e-posta alan adı.
@@ -29,15 +33,33 @@ import { CompanyFields, useCompanyFieldLabels } from './company-fields';
  * anlamı sözleşmede yok (boşsa gönderilmez). E-posta alan adı düzenleyebilene `getOrg`'da döner (BE-127) ve ön doludur;
  * doğrulanma zamanı yanında gösterilir; değişirse doğrulaması sıfırlanır (Go). Girdiler şirket kaydıyla ortak
  * (`CompanyFields`, WEB-036).
+ *
+ * Vergi kimliği (BE-165, Q-45; WEB-054): kayıtlı tür, Go'nun maskeli VKN'si (`tax_no`, `tax_no_masked`; platform
+ * yöneticisine tam) ve vergi dairesi gösterilir; TCKN hiç gelmez ("kayıtlı, gösterilmez"). Numara girdisi boş başlar:
+ * boş = değişmez, yazılırsa yeni kimlik gider (yalnız seçilen türünki, `taxIdBody`); tür değiştirilirse numara gerekir.
+ * Vergi dairesi ön doludur; boşaltılırsa boş metin gider ve Go 422 `orgs.tax_id_required` ile reddeder (temizlenemez).
+ * Rozetler Go'nun inceleme bayraklarından (`tax_id_valid`, `domain_verified`); vergi kimliği olmayan eski şirkete
+ * "tamamla" uyarısı.
  */
 const B = UpdateOrgBody.shape;
 
-const schema = z.object({
-  sector_code: blankAsUndefined(B.sector_code),
-  size_band: blankAsUndefined(B.size_band),
-  hq_city: B.hq_city.unwrap(),
-  email_domain: blankAsUndefined(B.email_domain),
-});
+function detailsSchema(currentKind: TaxIdKind | undefined) {
+  return z
+    .object({
+      sector_code: blankAsUndefined(B.sector_code),
+      size_band: blankAsUndefined(B.size_band),
+      hq_city: B.hq_city.unwrap(),
+      email_domain: blankAsUndefined(B.email_domain),
+      tax_id_kind: z.string(),
+      tax_no: B.tax_no.unwrap(),
+      tckn: B.tckn.unwrap(),
+      tax_office: B.tax_office.unwrap(),
+    })
+    .superRefine(
+      (values, ctx) => checkTaxId(values, ctx, { required: false, currentKind }),
+      TAX_ID_CHECK,
+    );
+}
 
 export type CompanyDetailsView = {
   sector_code?: string;
@@ -45,6 +67,12 @@ export type CompanyDetailsView = {
   hq_city?: string;
   email_domain?: string;
   domain_verified_at?: string;
+  domain_verified?: boolean;
+  tax_id_kind?: string;
+  /** Go'nun döndürdüğü hâliyle (şirket rollerine son 4 hane maskeli). */
+  tax_no?: string;
+  tax_office?: string;
+  tax_id_valid?: boolean;
 };
 
 export function CompanyDetailsForm({
@@ -57,38 +85,65 @@ export function CompanyDetailsForm({
   const { send } = useOrgProfileVersion();
   const t = useTranslations('company.details');
   const format = useFormatter();
-  const labels = useCompanyFieldLabels();
+  const companyLabels = useCompanyFieldLabels();
+  const taxLabels = useTaxIdLabels();
   const router = useRouter();
   const guard = useStepUpGuard();
   const [saved, setSaved] = useState(false);
+  const currentKind = isTaxIdKind(company.tax_id_kind) ? company.tax_id_kind : undefined;
+  const schema = useMemo(() => detailsSchema(currentKind), [currentKind]);
   const form = useApiForm(schema, {
     sector_code: company.sector_code ?? '',
     size_band: company.size_band ?? '',
     hq_city: company.hq_city ?? '',
     email_domain: company.email_domain ?? '',
+    tax_id_kind: currentKind ?? 'vkn',
+    tax_no: '',
+    tckn: '',
+    tax_office: company.tax_office ?? '',
   });
   return (
     <SectionCard aria-labelledby="company-details-title">
       <h2 id="company-details-title">{t('title')}</h2>
+      <CompanyReviewBadges
+        taxIdValid={company.tax_id_valid}
+        domainVerified={company.domain_verified}
+      />
+      {company.tax_id_valid === false ? (
+        <Notice variant="warning">{t('taxIdMissing')}</Notice>
+      ) : null}
+      <p>
+        {currentKind === 'tckn'
+          ? t('tcknOnFile')
+          : currentKind === 'vkn'
+            ? t('vknOnFile', { taxNo: company.tax_no ?? '' })
+            : t('taxIdNone')}
+      </p>
       <SavedStatus saved={saved} />
       <ApiForm
         id="company-details"
         form={form}
-        labels={labels}
+        labels={{ ...companyLabels, ...taxLabels }}
         submit={(values) =>
           guard(async () => {
             setSaved(false);
-            const body = dirtyValues(values, form.formState.dirtyFields);
+            const { tax_id_kind, tax_no, tckn, ...rest } = values;
+            const body = {
+              ...dirtyValues(rest, form.formState.dirtyFields),
+              ...taxIdBody({ tax_id_kind, tax_no, tckn }),
+            };
             return okData(await send((headers) => updateOrg(orgId, body, { headers })));
           })
         }
         onSuccess={() => {
-          form.reset(form.getValues());
+          // Yazılan numara formda kalmaz: kayıtlı kimlik yalnız Go'nun (maskeli) hâliyle görünür.
+          form.reset({ ...form.getValues(), tax_no: '', tckn: '' });
           setSaved(true);
           router.refresh();
         }}
       >
         <CompanyFields emailDomainHint={t('emailDomainHint')} />
+        <TaxIdFields current={{ kind: currentKind, taxNo: company.tax_no }} />
         {company.email_domain ? (
           <p>
             {company.domain_verified_at

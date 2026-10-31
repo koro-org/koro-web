@@ -11,6 +11,7 @@ import { canHint } from '@/features/admin/roles';
 import { type AdminRouteParams, openAdminPage } from '@/features/admin/server/context';
 import { guardAdminPage } from '@/features/admin/server/guard';
 import { loadClub } from '@/features/club/server/club';
+import { CompanyReviewBadges } from '@/features/company/components/company-review-badges';
 import { fetchMine } from '@/features/me/server/fetch';
 import { orgPath } from '@/features/public/paths';
 import { Link } from '@/i18n/navigation';
@@ -28,7 +29,8 @@ export const generateMetadata = adminTitle('org');
 /**
  * Organizasyonun yönetim sayfası (WEB-015): profil özeti (`getOrg`; platform ekibi inceleme bekleyen ve kapalı org'u da
  * görür), kulüpse katalog kaydı (`getClub`: hassas bayrağı), yönetim eylemleri (doğrula, askıya al, moderasyon, hassas
- * bayrak, kapat) ve moderasyon geçmişi (yalnız moderasyon rolünde; Go 403 verirse bölüm yazılmaz). Profil/katalog
+ * bayrak, kapat), şirketse başvurunun inceleme bilgisi (BE-165: vergi kimliği türü, VKN — platform yöneticisine Go tam
+ * döndürür, TCKN hiç —, vergi dairesi, e-posta alan adı + `tax_id_valid`/`domain_verified` rozetleri) ve moderasyon geçmişi (yalnız moderasyon rolünde; Go 403 verirse bölüm yazılmaz). Profil/katalog
  * düzenleme ve üniversite temsilcisi daveti org panelinin kendi sayfalarındadır (platform yöneticisine açık).
  */
 export default async function Page({ params }: AdminRouteParams<{ kurulus: string }>) {
@@ -88,6 +90,29 @@ export default async function Page({ params }: AdminRouteParams<{ kurulus: strin
             </>
           ) : null}
         </DescriptionList>
+        {org.company ? (
+          <SectionCard aria-labelledby="admin-org-company-title">
+            <h2 id="admin-org-company-title">{t('company.title')}</h2>
+            <CompanyReviewBadges
+              taxIdValid={org.company.tax_id_valid}
+              domainVerified={org.company.domain_verified}
+            />
+            <DescriptionList>
+              <dt>{t('company.taxId')}</dt>
+              <dd>
+                {org.company.tax_id_kind === 'tckn'
+                  ? t('company.tcknOnFile')
+                  : org.company.tax_id_kind === 'vkn'
+                    ? t('company.vkn', { taxNo: org.company.tax_no ?? '' })
+                    : t('company.none')}
+              </dd>
+              <dt>{t('company.taxOffice')}</dt>
+              <dd>{org.company.tax_office ?? t('company.none')}</dd>
+              <dt>{t('company.emailDomain')}</dt>
+              <dd>{org.company.email_domain ?? t('company.none')}</dd>
+            </DescriptionList>
+          </SectionCard>
+        ) : null}
         <ul>
           {panel ? (
             <li>
