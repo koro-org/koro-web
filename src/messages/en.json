@@ -602,11 +602,13 @@
   "eventSearch": {
     "q": "Search events",
     "qHint": "{min}–{max} characters from the event name or description.",
+    "result": "{title} · {org}",
+    "pickLabel": "Pick {title} ({org})"
+  },
+  "itemSearch": {
     "submit": "Search",
     "searching": "Searching…",
-    "result": "{title} · {org}",
-    "pick": "Pick",
-    "pickLabel": "Pick {title} ({org})"
+    "pick": "Pick"
   },
   "companies": {
     "listTitle": "Companies",
@@ -3012,8 +3014,11 @@
   "postsManage": {
     "newTitle": "New post",
     "newIntro": "The post is saved as a draft; you publish it from the list. A new club's first posts go through moderator review before they are published.",
+    "companyCommercial": "A company post always carries the promotion (commercial) label: it is not shown to minors.",
     "targetedTitle": "Targeted post",
     "targetedIntro": "A targeted post is shown only to the audience you choose. The audience is fixed when you create it. You can also notify the audience once the post is published.",
+    "targetedCompanyNote": "A company's targeted post reaches an audience of at least 10 students without sensitive clubs and spends one targeted post unit; deleting the draft gives the unit back. Notifying the audience spends one targeted notification unit and reaches only students who agreed to commercial messages, by e-mail or push.",
+    "buyTargeting": "Get units (offering catalogue)",
     "editTitle": "Edit post",
     "backToList": "Back to posts",
     "list": {
@@ -3114,6 +3119,7 @@
         "followers": "Only the club's followers and members see it."
       },
       "commercialHint": "Tick it for sponsored or commercial content: the post shows a \"Promotion\" label and is not shown to minors. It cannot change once published.",
+      "commercialFixed": "A company post always carries the promotion (commercial) label; it is not shown to minors.",
       "imagesHint": "At most {max, number} images; JPEG, PNG or WebP, each at most {mb, number} MB. Images can be published once the virus scan clears them.",
       "currentImages": "Current images:",
       "imagePendingScan": "being scanned",
@@ -3164,7 +3170,8 @@
       "consented": "Reachable on a channel",
       "sent": "Notified"
     },
-    "dispatchLink": "See the notification dispatch"
+    "dispatchLink": "See the notification dispatch",
+    "companyIntro": "The company's posts are shown publicly, to followers or to a targeted audience. Company posts always carry the promotion (commercial) label and are not shown to minors."
   },
   "outreach": {
     "estimate": {
@@ -3281,27 +3288,93 @@
       "dimensions": "Dimensions used: {count, number}/{max, number}",
       "dimensionsLabel": "Dimensions",
       "tooManyDimensions": "At most 4 dimensions can be used together; clear one.",
-      "noDimension": "Choose at least one dimension (class year or event).",
+      "noDimension": "Choose at least one dimension.",
       "year": "Class year",
       "yearOption": "Year {year, number}",
       "yearHint": "Leave empty not to use the class year dimension.",
-      "events": "Events",
-      "eventsHint": "Students registered for one of the events you choose. At most {max, number} events.",
-      "eventsNone": "No event chosen.",
       "eventsConsent": "The event dimension counts only students who agreed to commercial messages; no identities are shown and there is no number below 10.",
-      "chosen": "{title} · {org}",
-      "unknownEvent": "Event that could not be read",
-      "notTargetable": "No longer usable for targeting; remove it before saving.",
+      "chosen": "{title} · {detail}",
       "remove": "Remove",
-      "removeLabel": "Remove {title}",
+      "full": "At most {max, number} choices; remove one to add another.",
       "attended": "Attendees only (check-in)",
       "attendedHint": "If ticked, only students checked in at the event count; an event without check-in has none.",
-      "preserved": "This segment has dimensions that cannot be edited on the web; they are kept as they are: {uni, number} universities · {dept, number} departments · {club, number} clubs.",
-      "search": {
-        "title": "Add an event",
-        "intro": "Search public events that started within the last year or have yet to start. Only events usable for targeting can be added.",
-        "empty": "No event found for this search.",
-        "unavailable": "Cannot be used for targeting (not public, cancelled, sensitive or more than a year old)."
+      "pickers": {
+        "uni": {
+          "title": "Universities",
+          "hint": "Students at one of the universities you choose. At most {max, number} universities.",
+          "none": "No university chosen.",
+          "unknown": "University that could not be read",
+          "notTargetable": "No longer readable; remove it before saving.",
+          "removeLabel": "Remove {title}",
+          "search": {
+            "title": "Add a university",
+            "intro": "Search active universities.",
+            "q": "Search universities",
+            "qHint": "{min}–{max} characters from the university name, short name or city.",
+            "empty": "No university found for this search.",
+            "unavailable": "Cannot be picked.",
+            "pickLabel": "Pick {title}"
+          }
+        },
+        "dept": {
+          "title": "Departments",
+          "hint": "Students in one of the departments you choose; a department implies its university, no need to choose the university as well. At most {max, number} departments.",
+          "none": "No department chosen.",
+          "unknown": "Department whose name cannot be shown",
+          "notTargetable": "No longer readable; remove it before saving.",
+          "removeLabel": "Remove {title}",
+          "scopeChosen": "Searching departments of {name}.",
+          "scopeChange": "Choose another university",
+          "scope": {
+            "title": "Add a department: university first",
+            "intro": "Departments are searched by university; choose the department's university first.",
+            "q": "Search the department's university",
+            "qHint": "{min}–{max} characters from the university name, short name or city.",
+            "empty": "No university found for this search.",
+            "unavailable": "Cannot be picked.",
+            "pickLabel": "Search departments of {title}"
+          },
+          "search": {
+            "title": "Add a department",
+            "intro": "Search the departments of the chosen university.",
+            "q": "Search departments",
+            "qHint": "{min}–{max} characters from the department name.",
+            "empty": "No department found for this search.",
+            "unavailable": "Cannot be picked.",
+            "pickLabel": "Pick {title}"
+          }
+        },
+        "club": {
+          "title": "Clubs",
+          "hint": "Members of one of the clubs you choose. Sensitive clubs cannot be chosen. At most {max, number} clubs.",
+          "none": "No club chosen.",
+          "unknown": "Club that could not be read",
+          "notTargetable": "A sensitive or unreadable club cannot be targeted; remove it before saving.",
+          "removeLabel": "Remove {title}",
+          "search": {
+            "title": "Add a club",
+            "intro": "Search clubs by name.",
+            "q": "Search clubs",
+            "qHint": "{min}–{max} characters from the club name.",
+            "empty": "No club found for this search.",
+            "unavailable": "Sensitive club: cannot be targeted.",
+            "pickLabel": "Pick {title}"
+          }
+        },
+        "event": {
+          "title": "Events",
+          "hint": "Students registered for one of the events you choose. At most {max, number} events.",
+          "none": "No event chosen.",
+          "unknown": "Event that could not be read",
+          "notTargetable": "No longer usable for targeting; remove it before saving.",
+          "removeLabel": "Remove {title}",
+          "search": {
+            "title": "Add an event",
+            "intro": "Search public events that started within the last year or have yet to start. Only events usable for targeting can be added.",
+            "empty": "No event found for this search.",
+            "unavailable": "Cannot be used for targeting (not public, cancelled, sensitive or more than a year old)."
+          }
+        }
       }
     }
   },

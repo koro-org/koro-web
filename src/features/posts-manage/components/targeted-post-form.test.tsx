@@ -7,6 +7,7 @@ import {
   getCreateTargetedPostMockHandler,
   getCreateTargetedPostResponseMock,
 } from '@/lib/api/generated/endpoints/feed/feed.msw';
+import { getListUniversitiesMockHandler } from '@/lib/api/generated/endpoints/directory/directory.msw';
 import { getCountAudienceMockHandler } from '@/lib/api/generated/endpoints/outreach/outreach.msw';
 import { problem, recorder, server } from '@/test/msw';
 import { navigationMock } from '@/test/navigation-mock';
@@ -27,7 +28,7 @@ function renderForm(segments = [] as Parameters<typeof CreateTargetedPostForm>[0
     <CreateTargetedPostForm
       orgId={ORG}
       kind="club"
-      definition={definition}
+      audience={{ definition }}
       segments={segments}
       events={[]}
     />,
@@ -123,5 +124,97 @@ describe('hedefli gönderi', () => {
     const user = renderForm();
     await user.click(screen.getByRole('button', { name: 'Kitleyi say' }));
     expect((await screen.findByRole('alert')).textContent).toContain('Çok fazla deneme');
+  });
+});
+
+describe('şirketin hedefli gönderisi (WEB-052)', () => {
+  const U1 = '0190a000-0000-7000-8000-0000000000a1';
+
+  function renderCompany(
+    segments = [] as Parameters<typeof CreateTargetedPostForm>[0]['segments'],
+  ) {
+    renderWithProviders(
+      <CreateTargetedPostForm
+        orgId={ORG}
+        kind="company"
+        audience={{ editable: true }}
+        segments={segments}
+        events={[]}
+      />,
+    );
+    return userEvent.setup();
+  }
+
+  it('kitle formda tanımlanır (boyutsuz istek gitmez); gönderi hep ticari, bildirim uygulama içine gitmez', async () => {
+    const created = recorder();
+    server.use(
+      getListUniversitiesMockHandler(() => ({
+        items: [
+          {
+            university_id: U1,
+            name: 'Ege Üniversitesi',
+            city: 'İzmir',
+            org_id: 'o',
+            type: 'state',
+          },
+        ],
+      })),
+      getCreateTargetedPostMockHandler(async (info) => {
+        await created.record(info);
+        return getCreateTargetedPostResponseMock();
+      }),
+    );
+    const user = renderCompany();
+    expect(screen.queryByRole('checkbox', { name: /Sponsorlu/ })).toBeNull();
+    expect(screen.getByText(/Şirket gönderisi her zaman tanıtım/)).toBeTruthy();
+    await user.type(screen.getByLabelText('Gönderi metni'), 'Staj programı');
+    await user.click(screen.getByRole('button', { name: 'Hedefli taslağı kaydet' }));
+    expect((await screen.findAllByText(/En az bir boyut seç/)).length).toBeGreaterThan(0);
+    expect(created.bodies).toEqual([]);
+
+    await user.click(screen.getByLabelText('4. sınıf'));
+    await user.type(screen.getByLabelText('Üniversite ara'), 'ege{Enter}');
+    await user.click(
+      await screen.findByRole('button', { name: 'Ege Üniversitesi üniversitesini seç' }),
+    );
+    await user.click(screen.getByRole('checkbox', { name: 'Yayımlanınca kitleye bildir' }));
+    expect(screen.queryByRole('checkbox', { name: 'Uygulama içi' })).toBeNull();
+    await user.click(screen.getByRole('checkbox', { name: 'E-posta' }));
+    await user.click(screen.getByRole('button', { name: 'Hedefli taslağı kaydet' }));
+    await waitFor(() =>
+      expect(navigationMock.router.push).toHaveBeenCalledWith(`/sirket/${ORG}/duyurular`),
+    );
+    expect(created.bodies).toEqual([
+      expect.objectContaining({
+        kind: 'text',
+        commercial_flag: true,
+        audience: { definition: { uni: [U1], year: [4] } },
+        dispatch: { channels: ['email'] },
+      }),
+    ]);
+  });
+
+  it('segmentle hedefler; hak yoksa çevrili hata', async () => {
+    const created = recorder();
+    server.use(
+      getCreateTargetedPostMockHandler(async (info) => {
+        await created.record(info);
+        return getCreateTargetedPostResponseMock();
+      }),
+    );
+    const user = renderCompany([
+      { value: SEGMENT, label: 'Mühendisler', estimate: { key: 'atLeast', count: 40 } },
+    ]);
+    await user.click(screen.getByRole('radio', { name: 'Kayıtlı bir segment' }));
+    await user.selectOptions(screen.getByLabelText('Segment'), SEGMENT);
+    await user.type(screen.getByLabelText('Gönderi metni'), 'x');
+    server.use(
+      problem('post', '/api/v1/orgs/:orgId/targeted-posts', {
+        status: 403,
+        code: 'entitlements.not_entitled',
+      }),
+    );
+    await user.click(screen.getByRole('button', { name: 'Hedefli taslağı kaydet' }));
+    expect(await screen.findByText(/kullanılabilir hakkın yok/)).toBeTruthy();
   });
 });

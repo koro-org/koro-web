@@ -19,6 +19,7 @@ import type { MediaDTO } from '@/lib/api/generated/model';
 import type { PanelKind } from '@/lib/routes';
 
 import {
+  ALWAYS_COMMERCIAL,
   APPLY_VIAS,
   CLASS_YEARS,
   type EventOption,
@@ -83,6 +84,8 @@ export function PostContentFields({
   const t = useTranslations('postsManage.form');
   const tFeed = useTranslations('feed');
   const kind = useWatch({ name: 'kind' }) as (typeof POST_KINDS)[number];
+  // Şirket gönderisi her zaman ticaridir (WEB-052): seçim yerine not.
+  const commercialFixed = commercial && ALWAYS_COMMERCIAL[panelKind];
   return (
     <>
       <fieldset>
@@ -167,7 +170,10 @@ export function PostContentFields({
               required
             />
           ) : null}
-          {commercial ? <CheckboxField name="commercial_flag" hint={t('commercialHint')} /> : null}
+          {commercial && !commercialFixed ? (
+            <CheckboxField name="commercial_flag" hint={t('commercialHint')} />
+          ) : null}
+          {commercialFixed ? <p>{t('commercialFixed')}</p> : null}
         </fieldset>
       ) : null}
     </>

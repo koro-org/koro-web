@@ -3,6 +3,11 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import {
+  getListClubsMockHandler,
+  getListDepartmentsMockHandler,
+  getListUniversitiesMockHandler,
+} from '@/lib/api/generated/endpoints/directory/directory.msw';
 import { getListEventsMockHandler } from '@/lib/api/generated/endpoints/events/events.msw';
 import {
   getCountAudienceMockHandler,
@@ -12,7 +17,7 @@ import {
   getUpdateSegmentMockHandler,
   getUpdateSegmentResponseMock,
 } from '@/lib/api/generated/endpoints/outreach/outreach.msw';
-import type { EventCardDTO } from '@/lib/api/generated/model';
+import type { ClubCardDTO, EventCardDTO, UniversityCardDTO } from '@/lib/api/generated/model';
 import { problem, recorder, server } from '@/test/msw';
 import { navigationMock } from '@/test/navigation-mock';
 import { renderWithProviders } from '@/test/render';
@@ -26,6 +31,32 @@ const ORG = '0190a000-0000-7000-8000-00000000c001';
 const SEGMENT = '0190a000-0000-7000-8000-00000000b001';
 const E1 = '0190a000-0000-7000-8000-00000000e001';
 const E2 = '0190a000-0000-7000-8000-00000000e002';
+const U1 = '0190a000-0000-7000-8000-0000000000a1';
+const D1 = '0190a000-0000-7000-8000-0000000000d1';
+const C1 = '0190a000-0000-7000-8000-0000000000c1';
+const C2 = '0190a000-0000-7000-8000-0000000000c2';
+
+const university = (over: Partial<UniversityCardDTO>): UniversityCardDTO => ({
+  city: 'Ankara',
+  name: 'Orta Doğu Teknik Üniversitesi',
+  org_id: 'org-u',
+  type: 'state',
+  university_id: U1,
+  ...over,
+});
+
+const club = (over: Partial<ClubCardDTO>): ClubCardDTO => ({
+  category: 'technology',
+  claim_status: 'claimed',
+  club_id: C1,
+  join_policy: 'open',
+  member_count: 40,
+  membership_private: false,
+  name: 'Robotik Kulübü',
+  slug: 'robotik',
+  university_id: U1,
+  ...over,
+});
 
 const card = (over: Partial<EventCardDTO>): EventCardDTO => ({
   category: 'career',
@@ -148,7 +179,78 @@ describe('şirket segmenti: etkinlik boyutu (WEB-046)', () => {
     expect(navigationMock.router.push).not.toHaveBeenCalled();
   });
 
-  it('düzenleme: korunan boyutlarla en çok 4; etkinlik çıkarılınca yalnız değişen tanım If-Match ile gider', async () => {
+  it('üniversite, bölüm (önce üniversitesi), kulüp seçicileri; hassas kulüp seçilemez (WEB-052)', async () => {
+    const created = recorder();
+    const deptSearches: URL[] = [];
+    const uniSearches: URL[] = [];
+    server.use(
+      getListUniversitiesMockHandler(({ request }) => {
+        uniSearches.push(new URL(request.url));
+        return { items: [university({})] };
+      }),
+      getListDepartmentsMockHandler(({ request }) => {
+        deptSearches.push(new URL(request.url));
+        return {
+          items: [{ department_id: D1, name: 'Bilgisayar Mühendisliği', degree_level: 'bachelor' }],
+        };
+      }),
+      getListClubsMockHandler(() => ({
+        items: [club({}), club({ club_id: C2, name: 'Destek Grubu', membership_private: true })],
+      })),
+      getCreateSegmentMockHandler(async (info) => {
+        await created.record(info);
+        return { ...getCreateSegmentResponseMock(), segment_id: SEGMENT };
+      }),
+    );
+    renderWithProviders(<CreateCompanySegmentForm orgId={ORG} />);
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText('Segment adı'), 'Mühendisler');
+
+    await user.type(screen.getByLabelText('Üniversite ara'), 'odtü{Enter}');
+    await user.click(
+      await screen.findByRole('button', {
+        name: 'Orta Doğu Teknik Üniversitesi üniversitesini seç',
+      }),
+    );
+    expect(uniSearches[0]!.searchParams.get('q')).toBe('odtü');
+    expect(uniSearches[0]!.searchParams.get('sort')).toBe('name');
+    expect(screen.getByText('Kullanılan boyut: 1/4')).toBeTruthy();
+
+    // Bölüm: önce aramanın üniversitesi (form değeri değil), sonra o üniversitenin bölümleri.
+    await user.type(screen.getByLabelText('Bölümün üniversitesini ara'), 'odtü{Enter}');
+    await user.click(
+      await screen.findByRole('button', {
+        name: 'Orta Doğu Teknik Üniversitesi üniversitesinin bölümlerinde ara',
+      }),
+    );
+    expect(screen.getByText('Kullanılan boyut: 1/4')).toBeTruthy();
+    await user.type(screen.getByLabelText('Bölüm ara'), 'bilgisayar{Enter}');
+    await user.click(
+      await screen.findByRole('button', { name: 'Bilgisayar Mühendisliği bölümünü seç' }),
+    );
+    expect(deptSearches[0]!.pathname).toBe(`/api/v1/universities/${U1}/departments`);
+    const deptChip = screen
+      .getByRole('button', { name: 'Bilgisayar Mühendisliği bölümünü çıkar' })
+      .closest('li')!;
+    expect(deptChip.textContent).toContain(
+      'Bilgisayar Mühendisliği · Orta Doğu Teknik Üniversitesi',
+    );
+
+    await user.type(screen.getByLabelText('Kulüp ara'), 'kulüp{Enter}');
+    await user.click(await screen.findByRole('button', { name: 'Robotik Kulübü kulübünü seç' }));
+    const sensitive = screen.getByText(/Destek Grubu/).closest('li')!;
+    expect(within(sensitive).queryByRole('button')).toBeNull();
+    expect(within(sensitive).getByText(/Hassas kulüp/)).toBeTruthy();
+    expect(screen.getByText('Kullanılan boyut: 3/4')).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: 'Segmenti kaydet' }));
+    await waitFor(() => expect(navigationMock.router.push).toHaveBeenCalled());
+    expect(created.bodies).toEqual([
+      { name: 'Mühendisler', definition: { uni: [U1], dept: [D1], club: [C1] } },
+    ]);
+  });
+
+  it('düzenleme: en çok 4 boyut; seçili öğeler adlarıyla, okunamayan işaretli; yalnız değişen tanım If-Match ile gider', async () => {
     const updated = recorder();
     const ifMatch: (string | null)[] = [];
     server.use(
@@ -158,7 +260,7 @@ describe('şirket segmenti: etkinlik boyutu (WEB-046)', () => {
         return {
           ...getUpdateSegmentResponseMock(),
           name: 'Kariyer',
-          definition: { uni: ['u'], dept: ['d'], club: ['c'], year: [2] },
+          definition: { uni: [U1], dept: [D1], club: [C2], year: [2] },
         };
       }),
     );
@@ -168,18 +270,26 @@ describe('şirket segmenti: etkinlik boyutu (WEB-046)', () => {
         segment={{
           segment_id: SEGMENT,
           name: 'Kariyer',
-          definition: { uni: ['u'], dept: ['d'], club: ['c'], year: [2], event: [E1, E2] },
+          definition: { uni: [U1], dept: [D1], club: [C2], year: [2], event: [E1, E2] },
         }}
         etag={'"s1"'}
-        events={[
-          { value: E1, title: 'Kariyer Günleri', org: 'Kariyer Kulübü', targetable: true },
-          { value: E2, targetable: false },
-        ]}
+        chosen={{
+          uni: [{ value: U1, title: 'ODTÜ', targetable: true }],
+          dept: [{ value: D1, targetable: true }],
+          club: [{ value: C2, title: 'Destek Grubu', targetable: false }],
+          event: [
+            { value: E1, title: 'Kariyer Günleri', detail: 'Kariyer Kulübü', targetable: true },
+            { value: E2, targetable: false },
+          ],
+        }}
       />,
     );
     const user = userEvent.setup();
-    expect(screen.getByText(/1 üniversite · 1 bölüm · 1 kulüp/)).toBeTruthy();
     expect(screen.getByText('Kullanılan boyut: 5/4')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'ODTÜ üniversitesini çıkar' })).toBeTruthy();
+    expect(screen.getByText(/Adı gösterilemeyen bölüm/, { selector: 'li' })).toBeTruthy();
+    const sensitive = screen.getByText(/Destek Grubu/, { selector: 'li' });
+    expect(within(sensitive).getByText(/Hassas ya da okunamayan kulüp/)).toBeTruthy();
     const unknown = screen.getByText(/Okunamayan etkinlik/, { selector: 'li' });
     expect(within(unknown).getByText(/Artık hedeflemede kullanılamaz/)).toBeTruthy();
 
@@ -194,7 +304,7 @@ describe('şirket segmenti: etkinlik boyutu (WEB-046)', () => {
     await waitFor(() => expect(navigationMock.router.refresh).toHaveBeenCalled());
     expect(ifMatch).toEqual(['"s1"']);
     expect(updated.bodies).toEqual([
-      { definition: { uni: ['u'], dept: ['d'], club: ['c'], year: [2] } },
+      { definition: { uni: [U1], dept: [D1], club: [C2], year: [2] } },
     ]);
   });
 

@@ -16,6 +16,11 @@ import { dispatchChannels } from '@/features/outreach/channels';
 import { AudienceCount } from '@/features/outreach/components/audience-count';
 import { EstimateText } from '@/features/outreach/components/estimate-text';
 import type { EstimateText as Estimate } from '@/features/outreach/estimate';
+import {
+  DefinitionFields,
+  useDefinitionLabels,
+} from '@/features/segments/components/definition-fields';
+import { NO_CHOSEN, toDefinition } from '@/features/segments/definition';
 import { useRouter } from '@/i18n/navigation';
 import { createTargetedPost } from '@/lib/api/generated/endpoints/feed/feed';
 import type { SegmentDefinitionDTO } from '@/lib/api/generated/model';
@@ -32,28 +37,35 @@ import {
   mediaBody,
   newTargetedPostDefaults,
   targetedPostBody,
-  targetedPostFormSchema,
+  targetedPostSchema,
 } from '../post-form-model';
 import { PostContentFields, usePostLabels } from './post-fields';
 
 export type SegmentOption = { value: string; label: string; estimate: Estimate };
 
 /**
- * Hedefli gönderi (`createTargetedPost`, `Idempotency-Key` zorunlu; WEB-011). Kitle oluşturmada sabitlenir: sayfanın
- * verdiği tanım (kulüp: kendi üyeleri) ya da org'un etkin bir segmenti. Kapsam (03 k16), eşik (k ≥ 10, kulübün kendi
- * üyelerinde yok), şirketin hakkı Go'da; hata kodu çevrilir. "Yayımlanınca bildir" seçilirse dağıtım aynı işlemde
+ * Tanımla hedeflemede kitle: sayfanın verdiği sabit tanım (kulüp: kendi üyeleri) ya da formda düzenlenen tanım (şirket,
+ * WEB-052: `DefinitionFields`; kapsam, eşik k ≥ 10, hassas kulüp yasağı Go'da).
+ */
+export type TargetedAudience = { definition: SegmentDefinitionDTO } | { editable: true };
+
+/**
+ * Hedefli gönderi (`createTargetedPost`, `Idempotency-Key` zorunlu; WEB-011, şirket WEB-052). Kitle oluşturmada
+ * sabitlenir: tanım (`TargetedAudience`) ya da org'un etkin bir segmenti. Kapsam (03 k16), eşik (k ≥ 10, kulübün kendi
+ * üyelerinde yok), şirketin `targeted_post`/`targeted_dispatch` hakkı Go'da; hata kodu (ör. 403
+ * `entitlements.not_entitled`) çevrilir. "Yayımlanınca bildir" seçilirse dağıtım aynı işlemde
  * planlanır (`dispatch`; ticari ileti yalnız rızası olanlara, uygulama içine gitmez). Taslak açılır; yayımlama listede.
  */
 export function CreateTargetedPostForm({
   orgId,
   kind,
-  definition,
+  audience,
   segments,
   events,
 }: {
   orgId: string;
   kind: PanelKind;
-  definition: SegmentDefinitionDTO;
+  audience: TargetedAudience;
   segments: readonly SegmentOption[];
   events: readonly EventOption[];
 }) {
@@ -61,9 +73,15 @@ export function CreateTargetedPostForm({
   const router = useRouter();
   const guard = useStepUpGuard();
   const idempotency = useIdempotencyKeeper();
-  const form = useApiForm(targetedPostFormSchema, newTargetedPostDefaults(kind));
+  const editable = 'editable' in audience;
+  const form = useApiForm(
+    targetedPostSchema({ editableDefinition: editable }),
+    newTargetedPostDefaults(kind),
+  );
+  const definitionLabels = useDefinitionLabels();
   const labels = {
     ...usePostLabels(),
+    ...(editable ? definitionLabels : {}),
     audience_source: t('audience'),
     segment_id: t('segment'),
     notify: t('notify'),
@@ -78,6 +96,8 @@ export function CreateTargetedPostForm({
         guard(async () => {
           const images = values.kind === 'image' ? chosenImages(values) : [];
           const create = async (fileIds: string[]) => {
+            const definition =
+              'definition' in audience ? audience.definition : toDefinition(values.definition);
             const body = targetedPostBody(values, definition, mediaBody(images, fileIds));
             return okData(
               await createTargetedPost(orgId, body, { headers: idempotency.headers(body) }),
@@ -92,7 +112,7 @@ export function CreateTargetedPostForm({
       }
       onSuccess={() => router.push(orgPanelPaths(kind, orgId).posts)}
     >
-      <AudienceFields orgId={orgId} kind={kind} definition={definition} segments={segments} />
+      <AudienceFields orgId={orgId} kind={kind} audience={audience} segments={segments} />
       <PostContentFields orgId={orgId} panelKind={kind} events={events} commercial />
       <DispatchFields />
       <SubmitButton>{t('create')}</SubmitButton>
@@ -103,12 +123,12 @@ export function CreateTargetedPostForm({
 function AudienceFields({
   orgId,
   kind,
-  definition,
+  audience,
   segments,
 }: {
   orgId: string;
   kind: PanelKind;
-  definition: SegmentDefinitionDTO;
+  audience: TargetedAudience;
   segments: readonly SegmentOption[];
 }) {
   const t = useTranslations('postsManage.targeted');
@@ -129,7 +149,16 @@ function AudienceFields({
         )}
         required
       />
-      {source === 'definition' ? <AudienceCount orgId={orgId} definition={definition} /> : null}
+      {'definition' in audience ? (
+        source === 'definition' ? (
+          <AudienceCount orgId={orgId} definition={audience.definition} />
+        ) : null
+      ) : (
+        // Segmente geçip dönünce seçimlerin adları kaybolmasın: düzenleyici takılı kalır, yalnız gizlenir.
+        <div hidden={source !== 'definition'}>
+          <DefinitionFields orgId={orgId} chosen={NO_CHOSEN} />
+        </div>
+      )}
       {source === 'segment' ? (
         <>
           <SelectField name="segment_id" options={segments} empty={t('chooseSegment')} required />
