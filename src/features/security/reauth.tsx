@@ -6,6 +6,8 @@ import { z } from 'zod';
 import { TextField } from '@/components/forms/fields';
 import { filled } from '@/lib/forms/schema';
 
+import type { ReauthKind } from './reauth-kind';
+
 /**
  * Yeniden kimlik doğrulama kanıtı (03 §6.2, 04 §1.11): gövdede `reauth` nesnesi — MFA'sız hesapta
  * `{ password }`, MFA'lı hesapta `{ totp_code }` (kurtarma kodu kabul edilmez). Hangi kanıtın isteneceğini
@@ -13,11 +15,7 @@ import { filled } from '@/lib/forms/schema';
  * beklerse 403 `identity.reauth_required` döner ve sayfa yenilenir (`useStepUpGuard`); yanlış kanıt 403
  * `identity.reauth_failed`. Kanıt yalnız o isteğin gövdesindedir: saklanmaz, önbelleğe girmez.
  */
-export type ReauthKind = 'password' | 'totp';
-
-export function reauthKind(mfaEnabled: boolean): ReauthKind {
-  return mfaEnabled ? 'totp' : 'password';
-}
+export { type ReauthKind, reauthKind } from './reauth-kind';
 
 /** Orval'ın ürettiği `…Body.shape.reauth` (bütün R uçlarında aynı biçim). */
 type ReauthContract = z.ZodOptional<

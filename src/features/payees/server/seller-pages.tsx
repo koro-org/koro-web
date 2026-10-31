@@ -7,7 +7,7 @@ import { SectionCard } from '@/components/ui/card';
 import { CardList, CardListItem } from '@/components/ui/card-list';
 import { EmptyState } from '@/components/ui/empty-state';
 import type { OrgContext } from '@/features/org/server/context';
-import { reauthKind } from '@/features/security/reauth';
+import { reauthKind } from '@/features/security/reauth-kind';
 import { Link } from '@/i18n/navigation';
 
 import { BankAccountForm } from '../components/bank-account-form';

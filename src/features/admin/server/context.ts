@@ -3,7 +3,7 @@ import 'server-only';
 import { cache } from 'react';
 
 import { getCurrentUser } from '@/features/auth/server/current-user';
-import { type ReauthKind, reauthKind } from '@/features/security/reauth';
+import { type ReauthKind, reauthKind } from '@/features/security/reauth-kind';
 import { initLocale } from '@/i18n/server';
 
 import { type PlatformRole, platformRolesOf } from '../roles';

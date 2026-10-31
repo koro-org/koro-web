@@ -8,7 +8,7 @@ import {
 } from '@/features/org/components/org-danger-forms';
 import { dangerActions } from '@/features/org/roles';
 import type { OrgContext } from '@/features/org/server/context';
-import { reauthKind } from '@/features/security/reauth';
+import { reauthKind } from '@/features/security/reauth-kind';
 
 import { AcknowledgeGate } from './acknowledge-gate';
 

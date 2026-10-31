@@ -1,0 +1,47 @@
+import { defineConfig, devices } from '@playwright/test';
+
+/**
+ * Uçtan uca: 360 px + erişilebilirlik (WEB-048c). Go'suz: API taklidi koşucu sürecinde (`e2e/global-setup.ts`),
+ * Next üretim derlemesi (`npm run build` önce) standalone sunucuyla. Yalnız Chromium; CI'da ayrı iş (`ci.yml` `e2e`).
+ * Yerelde: `/Users/yusssss/Projects/koro-files/scripts/serial.sh npm run e2e` (önce build).
+ */
+const PORT = Number(process.env.E2E_PORT ?? 3100);
+const MOCK_API_PORT = Number(process.env.E2E_MOCK_API_PORT ?? 4010);
+// `localhost` (127.0.0.1 değil): Next standalone, dil yeniden yazmasının adresini `localhost` ile kurar; başka bir
+// loopback adıyla gelen istekte yeniden yazma dış adres sayılır ve yönlendirme döngüsüne girer.
+const baseURL = `http://localhost:${PORT}`;
+
+export default defineConfig({
+  testDir: './e2e',
+  globalSetup: './e2e/global-setup.ts',
+  fullyParallel: false,
+  workers: 1,
+  forbidOnly: Boolean(process.env.CI),
+  retries: 0,
+  timeout: 60_000,
+  reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
+  use: {
+    ...devices['Desktop Chrome'],
+    baseURL,
+    viewport: { width: 360, height: 740 },
+    locale: 'tr-TR',
+    timezoneId: 'Europe/Istanbul',
+    trace: 'retain-on-failure',
+  },
+  projects: [{ name: 'chromium' }],
+  webServer: {
+    // Standalone çıktı statik dosyaları içermez (Dockerfile'daki gibi kopyalanır).
+    command: 'cp -R .next/static .next/standalone/.next/ && node .next/standalone/server.js',
+    url: `${baseURL}/healthz`,
+    reuseExistingServer: false,
+    timeout: 60_000,
+    env: {
+      PORT: String(PORT),
+      HOSTNAME: '0.0.0.0',
+      KORO_API_INTERNAL_URL: `http://127.0.0.1:${MOCK_API_PORT}`,
+      KORO_PUBLIC_SITE_URL: baseURL,
+      KORO_NOINDEX: 'true',
+      NEXT_TELEMETRY_DISABLED: '1',
+    },
+  },
+});

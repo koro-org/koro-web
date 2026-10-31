@@ -1,0 +1,41 @@
+import { test as base } from '@playwright/test';
+
+import { MOCK_API_PORT } from './global-setup';
+
+const SESSION = '__Host-koro_session=e2e-oturum';
+
+/**
+ * Ortak test kalıbı (WEB-048c): tarayıcının aynı origin `/api/v1/*` istekleri API taklidine yönlenir (üretim
+ * sunucusunda Next bu yolu Go'ya vekillemez; üretimde Traefik yapar). `signedIn` → her isteğe sahte oturum cookie'si:
+ * proxy'nin iyimser yönlendirmesi geçer, Next cookie'yi taklide iletir; değer anlamsızdır (taklit oturum doğrulamaz).
+ */
+export const test = base.extend<{ signedIn: boolean }>({
+  signedIn: [false, { option: true }],
+  context: async ({ context, signedIn }, use) => {
+    // `__Host-` önekli Secure cookie http'de depoya yazılamaz, `route.continue` da Cookie başlığını değiştiremez;
+    // Chromium ek başlığı her isteğe ekler.
+    if (signedIn) await context.setExtraHTTPHeaders({ cookie: SESSION });
+    await context.route('**/api/v1/**', async (route) => {
+      const request = route.request();
+      const url = new URL(request.url());
+      const response = await fetch(
+        `http://127.0.0.1:${MOCK_API_PORT}${url.pathname}${url.search}`,
+        {
+          method: request.method(),
+          headers: { 'content-type': request.headers()['content-type'] ?? 'application/json' },
+          body: ['GET', 'HEAD'].includes(request.method())
+            ? undefined
+            : (request.postData() ?? undefined),
+        },
+      );
+      return route.fulfill({
+        status: response.status,
+        headers: Object.fromEntries(response.headers),
+        body: Buffer.from(await response.arrayBuffer()),
+      });
+    });
+    await use(context);
+  },
+});
+
+export { expect } from '@playwright/test';

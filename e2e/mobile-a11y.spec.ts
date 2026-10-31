@@ -1,0 +1,110 @@
+import AxeBuilder from '@axe-core/playwright';
+import type { Page } from '@playwright/test';
+
+import tr from '@/messages/tr.json' with { type: 'json' };
+
+import { CLUB_ID, CLUB_SLUG, COMPANY_ID, EVENT_ID, EVENT_SLUG, REGISTRATION_ID } from './fixtures';
+import { expect, test } from './test';
+
+/**
+ * WEB-048c (Q-41, SR §14/§16-8, BA §6.3): kritik sayfalar 360×740'ta yatay kaydırmasız ve WCAG 2.2 AA'nın otomatik
+ * denetlenebilen kısmında kritik/ciddi ihlalsiz. Her sayfada tek `<main id="main">` ("İçeriğe geç" hedefi) aranır.
+ * Go yok: API taklidi `mock-api.ts` (sözleşmeden üretilen yanıtlar + `fixtures.ts`).
+ */
+const WIDTH = 360;
+const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+const EVENT_KEY = `${EVENT_ID}-${EVENT_SLUG}`;
+
+async function audit(page: Page, path: string) {
+  const response = await page.goto(path);
+  expect(response?.status(), `${path} durum kodu`).toBeLessThan(400);
+  await page.waitForLoadState('networkidle');
+  // Yönlendirme (ör. oturumsuz → giriş) denetimi boşa düşürmesin: istenen sayfa açık kalmalı.
+  expect(new URL(page.url()).pathname, `${path} yönlendirilmemeli`).toBe(path);
+  const heading = (await page.locator('h1').first().textContent())?.trim();
+  expect(heading, `${path} hata/404 ekranı açılmamalı`).not.toBe(tr.pages.notFound);
+  expect(heading, `${path} hata/404 ekranı açılmamalı`).not.toBe(tr.appShell.error.title);
+  await expectPageChecks(page, path);
+}
+
+async function expectPageChecks(page: Page, path: string) {
+  await expect(page.locator('main#main'), `${path}: tek <main id="main">`).toHaveCount(1);
+  await expect(page.getByRole('link', { name: tr.common.skipToContent })).toHaveAttribute(
+    'href',
+    '#main',
+  );
+  const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(scrollWidth, `${path}: ${WIDTH} px'de yatay kaydırma`).toBeLessThanOrEqual(WIDTH);
+  const { violations, passes } = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
+  expect(passes.length, `${path}: axe kural değerlendirdi`).toBeGreaterThan(0);
+  // Özet CI günlüğüne: orta/küçük ihlaller testi kırmaz ama görünür kalır (tasarım paketinde ele alınır).
+  const count = (impact: string) => violations.filter((v) => v.impact === impact).length;
+  console.log(
+    `[axe] ${path}: kritik ${count('critical')}, ciddi ${count('serious')}, orta ${count('moderate')}, küçük ${count('minor')}` +
+      (violations.length > 0 ? ` (${violations.map((v) => v.id).join(', ')})` : ''),
+  );
+  const blocking = violations
+    .filter((v) => v.impact === 'critical' || v.impact === 'serious')
+    .map((v) => ({
+      rule: v.id,
+      impact: v.impact,
+      help: v.help,
+      targets: v.nodes.slice(0, 5).map((n) => n.target.join(' ')),
+    }));
+  expect(blocking, `${path}: axe kritik/ciddi ihlal`).toEqual([]);
+}
+
+test.describe('oturumsuz', () => {
+  for (const path of [
+    '/',
+    '/giris',
+    '/kayit',
+    `/etkinlikler/${EVENT_KEY}`,
+    `/kulupler/${CLUB_SLUG}`,
+  ]) {
+    test(path, async ({ page }) => audit(page, path));
+  }
+});
+
+test.describe('oturumlu', () => {
+  test.use({ signedIn: true });
+
+  for (const path of [
+    '/duyurular',
+    '/etkinliklerim',
+    `/etkinliklerim/kayit/${REGISTRATION_ID}/bilet`,
+    '/kulup',
+    `/kulup/${CLUB_ID}`,
+    `/kulup/${CLUB_ID}/segmentler`,
+    '/sirket',
+    `/sirket/${COMPANY_ID}`,
+    `/sirket/${COMPANY_ID}/kesif`,
+    '/universite',
+    '/admin',
+  ]) {
+    test(path, async ({ page }) => audit(page, path));
+  }
+
+  test('etkinlik ayrıntısı + kayıt formu', async ({ page }) => {
+    const path = `/etkinlikler/${EVENT_KEY}`;
+    await audit(page, path);
+    const start = page.getByRole('button', { name: tr.registration.start, exact: true });
+    // Taklitte okurun bu etkinlikte kaydı varsa düğme yerine durum görünür; ikisi de denetlenir.
+    if ((await start.count()) > 0) {
+      await start.click();
+      await page.waitForLoadState('networkidle');
+      await expectPageChecks(page, `${path} (kayıt formu açık)`);
+    }
+  });
+
+  test('mobil menü açıkken', async ({ page }) => {
+    await audit(page, '/duyurular');
+    const menu = page.getByRole('button', { name: tr.shell.menu, exact: true });
+    await menu.click();
+    await expect(menu).toHaveAttribute('aria-expanded', 'true');
+    await expectPageChecks(page, '/duyurular (menü açık)');
+    await page.keyboard.press('Escape');
+    await expect(menu).toHaveAttribute('aria-expanded', 'false');
+    await expect(menu).toBeFocused();
+  });
+});

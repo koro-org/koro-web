@@ -30,6 +30,11 @@ export default defineConfig([
       ],
     },
   },
+  {
+    // Playwright fikstürlerinin `use` parametresi React kancası değil (WEB-048c).
+    files: ['e2e/**/*.ts'],
+    rules: { 'react-hooks/rules-of-hooks': 'off' },
+  },
   globalIgnores([
     '.next/**',
     'out/**',
@@ -37,5 +42,7 @@ export default defineConfig([
     'next-env.d.ts',
     'src/lib/api/generated/**',
     'coverage/**',
+    'playwright-report/**',
+    'test-results/**',
   ]),
 ]);
