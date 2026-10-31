@@ -22,7 +22,7 @@ export default async function Page({ params, searchParams }: Props) {
       {/* `?next=` yalnız aynı origin göreli yol olabilir (açık yönlendirme yok); form da yeniden denetler. */}
       <LoginForm next={safeNextPath(typeof next === 'string' ? next : undefined)} />
       <nav aria-label={t('moreLabel')}>
-        <ul>
+        <ul className="mt-6 flex list-none flex-col gap-2 border-t p-0 pt-4 text-sm">
           <li>
             <Link href={PASSWORD_RESET_PATH}>{t('forgotPassword')}</Link>
           </li>

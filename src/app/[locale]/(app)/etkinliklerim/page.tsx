@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { EmptyState } from '@/components/ui/empty-state';
 import { fetchMine } from '@/features/me/server/fetch';
 import { PAGE_SIZE, PAST_PARAM, readMineList } from '@/features/me/list';
 import { appTitle } from '@/features/me/metadata';
@@ -31,7 +32,7 @@ export default async function Page(props: ListPageProps) {
     <main id="main">
       <h1>{t('title')}</h1>
       <MyEventsNav current={MY_EVENTS_PATH} />
-      <p>
+      <p className="text-sm">
         {past ? (
           <Link href={MY_EVENTS_PATH}>{t('showUpcoming')}</Link>
         ) : (
@@ -43,7 +44,7 @@ export default async function Page(props: ListPageProps) {
       {page.items.length > 0 ? (
         <RegistrationList items={page.items} />
       ) : (
-        <p>{t(past ? 'emptyAll' : 'empty')}</p>
+        <EmptyState title={t(past ? 'emptyAll' : 'empty')} />
       )}
       <Pager path={MY_EVENTS_PATH} nextCursor={page.next_cursor} query={query} />
     </main>

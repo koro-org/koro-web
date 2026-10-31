@@ -10,6 +10,10 @@ import { ApiForm } from '@/components/forms/api-form';
 import { RadioGroup, SubmitButton, TextAreaField } from '@/components/forms/fields';
 import { useStepUpGuard } from '@/components/forms/step-up';
 import { LoadMore } from '@/components/load-more';
+import { SectionCard } from '@/components/ui/card';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { DescriptionList } from '@/components/ui/description-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import {
   EMPTY_REAUTH,
   ReauthField,
@@ -91,7 +95,7 @@ export function DataRequestForm({ mfaEnabled }: { mfaEnabled: boolean }) {
   const proofLabels = needsProof ? reauthLabels : {};
 
   return (
-    <section aria-labelledby="dsr-new-title">
+    <SectionCard aria-labelledby="dsr-new-title">
       <h2 id="dsr-new-title">{t('newTitle')}</h2>
       <p>{t('newIntro')}</p>
       <p role="status">{created ? t('created') : null}</p>
@@ -132,7 +136,7 @@ export function DataRequestForm({ mfaEnabled }: { mfaEnabled: boolean }) {
         {needsProof ? <ReauthField kind={kind} /> : null}
         <SubmitButton>{t('submit')}</SubmitButton>
       </ApiForm>
-    </section>
+    </SectionCard>
   );
 }
 
@@ -142,18 +146,18 @@ export function DataRequestList({ first }: { first: DsrSelfList }) {
   return (
     <section aria-labelledby="dsr-list-title">
       <h2 id="dsr-list-title">{t('listTitle')}</h2>
-      {pages.items.length === 0 ? <p>{t('empty')}</p> : null}
-      <ul>
+      {pages.items.length === 0 ? <EmptyState title={t('empty')} /> : null}
+      <CardList>
         {pages.items.map((dsr) => (
-          <li key={dsr.dsr_id}>
+          <CardListItem key={dsr.dsr_id}>
             <DataRequestSummary dsr={dsr} />
             <p>
               <Link href={dataRequestPath(dsr.dsr_id)}>{t('detailLink')}</Link>
             </p>
             <DataRequestActions dsr={dsr} />
-          </li>
+          </CardListItem>
         ))}
-      </ul>
+      </CardList>
       <LoadMore pages={pages} />
     </section>
   );
@@ -166,7 +170,7 @@ export function DataRequestSummary({ dsr }: { dsr: DsrSelfDTO }) {
     <time dateTime={value}>{format.dateTime(new Date(value), { dateStyle: 'medium' })}</time>
   );
   return (
-    <dl>
+    <DescriptionList>
       <dt>{t('type')}</dt>
       <dd>{t(`types.${dsr.type}`)}</dd>
       <dt>{t('status')}</dt>
@@ -175,7 +179,7 @@ export function DataRequestSummary({ dsr }: { dsr: DsrSelfDTO }) {
       <dd>{date(dsr.received_at)}</dd>
       <dt>{t('dueAt')}</dt>
       <dd>{date(dsr.due_at)}</dd>
-    </dl>
+    </DescriptionList>
   );
 }
 

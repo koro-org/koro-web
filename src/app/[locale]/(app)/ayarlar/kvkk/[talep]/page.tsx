@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
+import { SectionCard } from '@/components/ui/card';
 import { fetchMine } from '@/features/me/server/fetch';
 import { DataRequestActions, DataRequestSummary } from '@/features/kvkk/components/data-requests';
 import { Link } from '@/i18n/navigation';
@@ -38,16 +39,16 @@ export default async function Page({ params }: Props) {
       <h1>{t('detailTitle')}</h1>
       <DataRequestSummary dsr={dsr} />
       {dsr.response_summary ? (
-        <section aria-labelledby="dsr-response">
+        <SectionCard aria-labelledby="dsr-response">
           <h2 id="dsr-response">{t('response')}</h2>
           <p>{dsr.response_summary}</p>
-        </section>
+        </SectionCard>
       ) : null}
       {dsr.rejection_reason ? (
-        <section aria-labelledby="dsr-rejection">
+        <SectionCard aria-labelledby="dsr-rejection">
           <h2 id="dsr-rejection">{t('rejectionReason')}</h2>
           <p>{dsr.rejection_reason}</p>
-        </section>
+        </SectionCard>
       ) : null}
       <DataRequestActions dsr={dsr} />
       <p>

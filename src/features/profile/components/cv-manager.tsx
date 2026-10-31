@@ -7,6 +7,9 @@ import { ActionButton } from '@/components/actions/action-button';
 import { ApiForm } from '@/components/forms/api-form';
 import { CheckboxField, FileField, SubmitButton } from '@/components/forms/fields';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { SectionCard } from '@/components/ui/card';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { fileSchema, maxMegabytes, UPLOAD_RULES, uploadAndAttach } from '@/features/files/upload';
 import { useRouter } from '@/i18n/navigation';
 import {
@@ -39,10 +42,10 @@ export function CvManager({ cvs }: { cvs: readonly StudentCVDTO[] }) {
     <>
       <section aria-labelledby="cv-list-title">
         <h2 id="cv-list-title">{t('listTitle')}</h2>
-        {cvs.length === 0 ? <p>{t('empty')}</p> : null}
-        <ul>
+        {cvs.length === 0 ? <EmptyState title={t('empty')} /> : null}
+        <CardList>
           {cvs.map((cv) => (
-            <li key={cv.cv_id}>
+            <CardListItem key={cv.cv_id}>
               <article aria-labelledby={`cv-${cv.cv_id}`}>
                 <h3 id={`cv-${cv.cv_id}`}>{cv.file_name || t('unnamed')}</h3>
                 <p>
@@ -75,9 +78,9 @@ export function CvManager({ cvs }: { cvs: readonly StudentCVDTO[] }) {
                   </ActionButton>
                 </p>
               </article>
-            </li>
+            </CardListItem>
           ))}
-        </ul>
+        </CardList>
       </section>
       <CvUpload onUploaded={refresh} />
     </>
@@ -90,7 +93,7 @@ function CvUpload({ onUploaded }: { onUploaded: () => void }) {
   const { mutateAsync } = useCreateMyCv();
   const form = useApiForm(uploadSchema, { file: undefined, make_current: false });
   return (
-    <section aria-labelledby="cv-upload-title">
+    <SectionCard aria-labelledby="cv-upload-title">
       <h2 id="cv-upload-title">{t('uploadTitle')}</h2>
       <p>{t('limitHint')}</p>
       <ApiForm
@@ -118,6 +121,6 @@ function CvUpload({ onUploaded }: { onUploaded: () => void }) {
         <CheckboxField name="make_current" />
         <SubmitButton>{t('upload')}</SubmitButton>
       </ApiForm>
-    </section>
+    </SectionCard>
   );
 }

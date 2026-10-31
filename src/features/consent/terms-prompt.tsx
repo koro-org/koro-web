@@ -5,6 +5,8 @@ import { type ReactNode, useCallback, useRef, useState } from 'react';
 
 import { focusOnMount } from '@/components/forms/focus';
 import { type RequestTermsAcceptance, TermsPromptContext } from '@/components/forms/terms-retry';
+import { buttonVariants } from '@/components/ui/button';
+import { SectionCard } from '@/components/ui/card';
 import { getMe } from '@/lib/api/generated/endpoints/identity/identity';
 import { okData } from '@/lib/api/http';
 
@@ -84,7 +86,7 @@ function TermsPrompt({
 }) {
   const t = useTranslations('terms.prompt');
   return (
-    <section aria-labelledby="terms-prompt-title">
+    <SectionCard aria-labelledby="terms-prompt-title">
       <h2 id="terms-prompt-title" tabIndex={-1} ref={focusOnMount}>
         {t('title')}
       </h2>
@@ -95,9 +97,13 @@ function TermsPrompt({
         onAccepted={() => onDone(true)}
         onStale={onStale}
       />
-      <button type="button" onClick={() => onDone(false)}>
+      <button
+        type="button"
+        onClick={() => onDone(false)}
+        className={buttonVariants({ variant: 'outline' })}
+      >
         {t('cancel')}
       </button>
-    </section>
+    </SectionCard>
   );
 }

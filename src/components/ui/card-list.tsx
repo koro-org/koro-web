@@ -1,0 +1,40 @@
+import type { ComponentProps } from 'react';
+
+import { cn } from '@/lib/utils';
+
+import { cardClassName } from './card';
+
+/**
+ * Kart listesi (WEB-048b): kulüp/şirket/etkinlik/gönderi listeleri, panel satırları. Dar ekranda tek sütun, geniş
+ * ekranda `columns` kadar sütun; liste imi yok (`<ul>` anlamı korunur). Satır içindeki eylemler kartın altında sarar.
+ * Kart içi `h2`/`h3`/`p`/`dl` boşlukları sıkıdır (`CardListItem`); öğeler `gap` ile ayrılır.
+ */
+const COLUMNS = {
+  1: '',
+  2: 'sm:grid-cols-2',
+  3: 'sm:grid-cols-2 lg:grid-cols-3',
+} as const;
+
+export function CardList({
+  className,
+  columns = 1,
+  ...props
+}: ComponentProps<'ul'> & { columns?: keyof typeof COLUMNS }) {
+  return (
+    <ul className={cn('mb-6 grid list-none gap-3 p-0', COLUMNS[columns], className)} {...props} />
+  );
+}
+
+export function CardListItem({ className, ...props }: ComponentProps<'li'>) {
+  return (
+    <li
+      className={cn(
+        cardClassName,
+        // Kart içi başlık ve paragraflar sıkı: sayfa ölçeğindeki boşluklar kartta küçülür.
+        'flex min-w-0 flex-col gap-2 [&_:is(h2,h3)]:my-0 [&_:is(h2,h3)]:text-lg [&_dl]:mb-0 [&_p]:mb-0 [&>article]:flex [&>article]:flex-col [&>article]:gap-1.5',
+        className,
+      )}
+      {...props}
+    />
+  );
+}

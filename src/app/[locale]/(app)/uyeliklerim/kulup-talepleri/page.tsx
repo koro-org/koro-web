@@ -1,5 +1,9 @@
 import { getTranslations } from 'next-intl/server';
 
+import { Badge, statusBadgeVariant } from '@/components/ui/badge';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { DescriptionList } from '@/components/ui/description-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { EventTime } from '@/features/events/components/event-time';
 import { FollowsNav } from '@/features/follows/components/follows-nav';
 import { MeActionButton } from '@/features/me/components/me-action-button';
@@ -29,17 +33,21 @@ export default async function Page(props: ListPageProps) {
     <main id="main">
       <h1>{t('clubClaimsTitle')}</h1>
       <FollowsNav current={CLUB_CLAIMS_PATH} />
-      <p>
+      <p className="text-muted-foreground">
         {t('clubClaimsHint')} <Link href={CLUBS_PATH}>{t('clubClaimsHintLink')}</Link>
       </p>
       {page.items.length > 0 ? (
-        <ul>
+        <CardList>
           {page.items.map((c) => (
-            <li key={c.claim_id}>
-              <p>{c.club_name}</p>
-              <dl>
+            <CardListItem key={c.claim_id}>
+              <p className="mb-0 font-semibold">{c.club_name}</p>
+              <DescriptionList>
                 <dt>{t('claimStatus')}</dt>
-                <dd>{t(`claimStatuses.${c.status}`)}</dd>
+                <dd>
+                  <Badge variant={statusBadgeVariant(c.status)}>
+                    {t(`claimStatuses.${c.status}`)}
+                  </Badge>
+                </dd>
                 <dt>{t('claimRole')}</dt>
                 <dd>{c.role_in_club}</dd>
                 <dt>{t('claimCreatedAt')}</dt>
@@ -54,7 +62,7 @@ export default async function Page(props: ListPageProps) {
                     </dd>
                   </>
                 ) : null}
-              </dl>
+              </DescriptionList>
               {c.status === 'pending' ? (
                 <MeActionButton
                   action={{ kind: 'withdrawClubClaim', claimId: c.claim_id }}
@@ -62,11 +70,11 @@ export default async function Page(props: ListPageProps) {
                   confirm={t('withdrawClaimConfirm', { name: c.club_name })}
                 />
               ) : null}
-            </li>
+            </CardListItem>
           ))}
-        </ul>
+        </CardList>
       ) : (
-        <p>{t('clubClaimsEmpty')}</p>
+        <EmptyState title={t('clubClaimsEmpty')} />
       )}
       <Pager path={CLUB_CLAIMS_PATH} nextCursor={page.next_cursor} />
     </main>

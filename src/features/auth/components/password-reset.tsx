@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { ApiForm } from '@/components/forms/api-form';
 import { SubmitButton, TextField } from '@/components/forms/fields';
 import { ResultPanel } from '@/components/forms/result-panel';
+import { buttonVariants } from '@/components/ui/button';
 import { Link } from '@/i18n/navigation';
 import {
   useConfirmPasswordReset,
@@ -58,6 +59,7 @@ export function PasswordReset() {
               clearHashToken();
               setView('request');
             }}
+            className={buttonVariants({ variant: 'outline' })}
           >
             {t('requestNew')}
           </button>

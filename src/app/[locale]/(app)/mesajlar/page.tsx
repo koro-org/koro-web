@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { EmptyState } from '@/components/ui/empty-state';
 import { PAGE_SIZE, readMineList } from '@/features/me/list';
 import { appTitle } from '@/features/me/metadata';
 import { fetchMine } from '@/features/me/server/fetch';
@@ -26,8 +27,12 @@ export default async function Page(props: ListPageProps) {
   return (
     <main id="main">
       <h1>{t('title')}</h1>
-      <p>{t('intro')}</p>
-      {page.items.length > 0 ? <ContactRequestList items={page.items} /> : <p>{t('empty')}</p>}
+      <p className="text-muted-foreground">{t('intro')}</p>
+      {page.items.length > 0 ? (
+        <ContactRequestList items={page.items} />
+      ) : (
+        <EmptyState title={t('empty')} />
+      )}
       <Pager path={MESSAGES_PATH} nextCursor={page.next_cursor} />
     </main>
   );

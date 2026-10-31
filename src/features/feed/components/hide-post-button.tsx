@@ -19,7 +19,13 @@ export function HidePostButton({ postId, refresh }: { postId: string; refresh: b
   const t = useTranslations('feed.hide');
   const router = useRouter();
   const [hidden, setHidden] = useState(false);
-  if (hidden) return <p role="status">{t('done')}</p>;
+  if (hidden) {
+    return (
+      <p role="status" className="text-sm text-muted-foreground">
+        {t('done')}
+      </p>
+    );
+  }
   return (
     <ProblemAudienceProvider audience="reader">
       <ActionButton

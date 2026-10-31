@@ -1,5 +1,8 @@
 import { getTranslations } from 'next-intl/server';
 
+import { buttonVariants } from '@/components/ui/button';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { EventTime } from '@/features/events/components/event-time';
 import { orgPostsPath, postPath } from '@/features/public/paths';
 import { Link } from '@/i18n/navigation';
@@ -25,27 +28,27 @@ export async function PostSummaryList({
   const t = await getTranslations('feed');
   const Heading = headingLevel === 2 ? 'h2' : 'h3';
   return (
-    <ul>
+    <CardList>
       {items.map((post) => {
         const excerpt = postExcerpt(post, 200);
         return (
-          <li key={post.post_id}>
-            <article aria-labelledby={`post-${post.post_id}`}>
-              <Heading id={`post-${post.post_id}`}>
+          <CardListItem key={post.post_id}>
+            <article aria-labelledby={`post-${post.post_id}`} className="flex flex-col gap-1">
+              <Heading id={`post-${post.post_id}`} className="my-0 text-lg">
                 <Link href={postPath(post.post_id)}>{postTitle(post)}</Link>
               </Heading>
               {post.published_at || post.edited_at ? (
-                <p>
+                <p className="text-sm text-muted-foreground">
                   {post.published_at ? <EventTime value={post.published_at} /> : null}
                   {post.edited_at ? ` · ${t('edited')}` : null}
                 </p>
               ) : null}
-              {excerpt ? <p>{excerpt}</p> : null}
+              {excerpt ? <p className="text-sm">{excerpt}</p> : null}
             </article>
-          </li>
+          </CardListItem>
         );
       })}
-    </ul>
+    </CardList>
   );
 }
 
@@ -64,10 +67,18 @@ export async function OrgPostsSection({
 }) {
   const t = await getTranslations('feed.orgPosts');
   return (
-    <section aria-labelledby="org-posts">
+    <section aria-labelledby="org-posts" className="mb-6">
       <h2 id="org-posts">{t('title')}</h2>
-      {items.length > 0 ? <PostSummaryList items={items} headingLevel={3} /> : <p>{t('empty')}</p>}
-      {hasMore && allPath ? <Link href={allPath}>{t('all')}</Link> : null}
+      {items.length > 0 ? (
+        <PostSummaryList items={items} headingLevel={3} />
+      ) : (
+        <EmptyState title={t('empty')} />
+      )}
+      {hasMore && allPath ? (
+        <Link href={allPath} className={buttonVariants({ variant: 'outline' })}>
+          {t('all')}
+        </Link>
+      ) : null}
     </section>
   );
 }

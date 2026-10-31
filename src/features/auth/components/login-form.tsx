@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { ApiForm } from '@/components/forms/api-form';
 import { SubmitButton, TextField } from '@/components/forms/fields';
 import { focusOnMount } from '@/components/forms/focus';
+import { buttonVariants } from '@/components/ui/button';
 import { useRouter } from '@/i18n/navigation';
 import {
   useCompleteMfaLogin,
@@ -106,13 +107,21 @@ function MfaStep({
       <p>{t(mode === 'totp' ? 'totpIntro' : 'recoveryIntro')}</p>
       <MfaCodeForm key={mode} mode={mode} challengeId={challengeId} onDone={onDone} />
       <p>
-        <button type="button" onClick={() => setMode(mode === 'totp' ? 'recovery' : 'totp')}>
+        <button
+          type="button"
+          onClick={() => setMode(mode === 'totp' ? 'recovery' : 'totp')}
+          className={buttonVariants({ variant: 'outline' })}
+        >
           {t(mode === 'totp' ? 'useRecovery' : 'useTotp')}
         </button>
       </p>
       <p>
         {t('restartHint')}{' '}
-        <button type="button" onClick={onRestart}>
+        <button
+          type="button"
+          onClick={onRestart}
+          className={buttonVariants({ variant: 'outline' })}
+        >
           {t('restart')}
         </button>
       </p>

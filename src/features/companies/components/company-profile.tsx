@@ -1,12 +1,16 @@
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 
+import { Badge } from '@/components/ui/badge';
+import { SectionCard } from '@/components/ui/card';
+import { DescriptionList } from '@/components/ui/description-list';
+import { Notice } from '@/components/ui/notice';
 import { OrgActions } from '@/features/follows/components/org-actions';
 import type { OrgView } from '@/features/orgs/view';
 import { ExternalLink } from '@/features/public/components/external-link';
 import { JsonLd } from '@/features/public/components/json-ld';
 import { Paragraphs } from '@/features/public/components/paragraphs';
-import { PublicImage } from '@/features/public/components/public-image';
+import { ProfileHeader } from '@/features/public/components/profile-header';
 import { companyPath } from '@/features/public/paths';
 
 import { asSizeBand, companyJsonLd } from '../view';
@@ -29,19 +33,25 @@ export async function CompanyProfile({
     <main id="main">
       <JsonLd data={companyJsonLd(org, url)} />
       <article>
-        <header>
-          {org.logoUrl ? (
-            <PublicImage src={org.logoUrl} alt={t('public.logoAlt', { name: org.name })} />
-          ) : null}
-          <h1>{org.name}</h1>
-          {org.verified ? <p>{t('public.verified')}</p> : null}
-        </header>
-        {org.suspended ? <p role="status">{t('public.suspended')}</p> : null}
+        <ProfileHeader
+          title={org.name}
+          logo={
+            org.logoUrl
+              ? { src: org.logoUrl, alt: t('public.logoAlt', { name: org.name }) }
+              : undefined
+          }
+          badges={org.verified ? <Badge variant="success">{t('public.verified')}</Badge> : null}
+        />
+        {org.suspended ? (
+          <Notice role="status" variant="warning" className="mb-4">
+            {t('public.suspended')}
+          </Notice>
+        ) : null}
         <Paragraphs text={org.description} />
 
-        <section aria-labelledby="company-details">
+        <SectionCard aria-labelledby="company-details">
           <h2 id="company-details">{t('public.details')}</h2>
-          <dl>
+          <DescriptionList>
             {city ? (
               <>
                 <dt>{t('companies.headquarters')}</dt>
@@ -68,13 +78,13 @@ export async function CompanyProfile({
                 </dd>
               </>
             ) : null}
-          </dl>
-        </section>
+          </DescriptionList>
+        </SectionCard>
 
         {posts}
 
         {org.suspended ? null : (
-          <footer>
+          <footer className="border-t pt-4">
             <OrgActions orgId={org.orgId} joinable={false} returnPath={companyPath(org.slug)} />
           </footer>
         )}

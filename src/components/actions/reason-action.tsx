@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { ApiForm } from '@/components/forms/api-form';
 import { SubmitButton, TextAreaField } from '@/components/forms/fields';
 import { focusOnMount } from '@/components/forms/focus';
+import { buttonVariants } from '@/components/ui/button';
 import { useStepUpGuard } from '@/components/forms/step-up';
 import { useApiForm } from '@/lib/forms/use-api-form';
 
@@ -50,7 +51,12 @@ export function ReasonAction<T>({
 
   if (!open) {
     return (
-      <button type="button" ref={button} onClick={() => setOpen(true)}>
+      <button
+        type="button"
+        ref={button}
+        className={buttonVariants({ variant: 'outline' })}
+        onClick={() => setOpen(true)}
+      >
         {label}
       </button>
     );
@@ -107,8 +113,8 @@ function ReasonForm<T>({
   const guard = useStepUpGuard();
   const form = useApiForm(z.object({ [field]: schema }), { [field]: '' });
   return (
-    <div role="group" aria-labelledby={`${id}-title`}>
-      <p id={`${id}-title`} tabIndex={-1} ref={focusOnMount}>
+    <div role="group" aria-labelledby={`${id}-title`} className="rounded-lg border bg-card p-4">
+      <p id={`${id}-title`} tabIndex={-1} ref={focusOnMount} className="mb-3 font-medium">
         {label}
       </p>
       <ApiForm
@@ -119,10 +125,16 @@ function ReasonForm<T>({
         onSuccess={(value) => onDone(value)}
       >
         <TextAreaField name={field} hint={hint} rows={3} required />
-        <SubmitButton>{confirmLabel}</SubmitButton>
-        <button type="button" onClick={onCancel}>
-          {cancelLabel}
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <SubmitButton>{confirmLabel}</SubmitButton>
+          <button
+            type="button"
+            onClick={onCancel}
+            className={buttonVariants({ variant: 'outline' })}
+          >
+            {cancelLabel}
+          </button>
+        </div>
       </ApiForm>
     </div>
   );

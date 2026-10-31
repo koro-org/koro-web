@@ -6,6 +6,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { ApiForm } from '@/components/forms/api-form';
 import { RadioGroup, SubmitButton, TextAreaField } from '@/components/forms/fields';
 import { focusOnMount } from '@/components/forms/focus';
+import { buttonVariants } from '@/components/ui/button';
 import { ProblemAudienceProvider } from '@/lib/api/problem-audience';
 import { useApiForm } from '@/lib/forms/use-api-form';
 
@@ -40,14 +41,24 @@ export function ReportAction({ target }: { target: ReportTarget }) {
 
   if (outcome) {
     return (
-      <p role="status" tabIndex={-1} ref={focusOnMount}>
+      <p
+        role="status"
+        tabIndex={-1}
+        ref={focusOnMount}
+        className="text-sm font-medium text-success"
+      >
         {t(outcome === 'existing' ? 'existing' : 'created')}
       </p>
     );
   }
   if (!open) {
     return (
-      <button type="button" ref={button} onClick={() => setOpen(true)}>
+      <button
+        type="button"
+        ref={button}
+        onClick={() => setOpen(true)}
+        className={buttonVariants({ variant: 'ghost' })}
+      >
         {label}
       </button>
     );
@@ -84,11 +95,13 @@ function ReportForm({
   const titleId = useId();
   const form = useApiForm(reportFormSchema, { reason: undefined, details: '' });
   return (
-    <div role="group" aria-labelledby={titleId}>
-      <p id={titleId} tabIndex={-1} ref={focusOnMount}>
+    <div role="group" aria-labelledby={titleId} className="w-full rounded-lg border bg-card p-4">
+      <p id={titleId} tabIndex={-1} ref={focusOnMount} className="font-medium">
         {title}
       </p>
-      <p>{t(target.target_type === 'org' ? 'anonymityOrg' : 'anonymityPost')}</p>
+      <p className="text-sm text-muted-foreground">
+        {t(target.target_type === 'org' ? 'anonymityOrg' : 'anonymityPost')}
+      </p>
       <ApiForm
         id={id}
         form={form}
@@ -105,10 +118,16 @@ function ReportForm({
           }))}
         />
         <TextAreaField name="details" hint={t('detailsHint')} rows={4} />
-        <SubmitButton>{t('submit')}</SubmitButton>
-        <button type="button" onClick={onCancel}>
-          {actions('cancel')}
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <SubmitButton>{t('submit')}</SubmitButton>
+          <button
+            type="button"
+            onClick={onCancel}
+            className={buttonVariants({ variant: 'outline' })}
+          >
+            {actions('cancel')}
+          </button>
+        </div>
       </ApiForm>
     </div>
   );

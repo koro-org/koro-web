@@ -1,6 +1,9 @@
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 
+import { Badge } from '@/components/ui/badge';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { DescriptionList } from '@/components/ui/description-list';
 import { EventTime } from '@/features/events/components/event-time';
 import { RichText } from '@/features/events/components/rich-text';
 import { toRichBlocks } from '@/features/events/rich-text';
@@ -33,9 +36,9 @@ export async function PostList({
   hide?: Exclude<PostHideMode, 'status'>;
 }) {
   return (
-    <ul>
+    <CardList>
       {items.map((post) => (
-        <li key={post.post_id}>
+        <CardListItem key={post.post_id}>
           <PostArticle
             post={post}
             link
@@ -45,9 +48,9 @@ export async function PostList({
               ) : null
             }
           />
-        </li>
+        </CardListItem>
       ))}
-    </ul>
+    </CardList>
   );
 }
 
@@ -77,12 +80,12 @@ export async function PostArticle({
   const opportunity = post.opportunity;
   const applyUrl = safeExternalUrl(opportunity?.external_url);
   return (
-    <article aria-labelledby={titleId}>
-      <header>
-        <Heading id={titleId}>
+    <article aria-labelledby={titleId} className="flex min-w-0 flex-col gap-2">
+      <header className="flex flex-col gap-1">
+        <Heading id={titleId} className={headingLevel === 1 ? undefined : 'my-0 text-lg'}>
           {link ? <Link href={postPath(post.post_id)}>{postTitle(post)}</Link> : postTitle(post)}
         </Heading>
-        <p>
+        <p className="text-sm text-muted-foreground">
           {authorPath ? <Link href={authorPath}>{post.author.name}</Link> : post.author.name}
           {post.author.verified ? ` · ${t('verified')}` : null}
           {post.published_at ? (
@@ -93,7 +96,7 @@ export async function PostArticle({
           ) : null}
           {post.edited_at ? ` · ${t('edited')}` : null}
         </p>
-        {post.commercial_label ? <p>{t('commercial')}</p> : null}
+        {post.commercial_label ? <Badge variant="outline">{t('commercial')}</Badge> : null}
       </header>
       {body.length > 0 ? <RichText blocks={body} /> : null}
       {post.media.length > 0 ? (
@@ -104,7 +107,7 @@ export async function PostArticle({
         </ul>
       ) : null}
       {post.event ? (
-        <p>
+        <p className="rounded-md bg-muted px-3 py-2 text-sm">
           {t('eventShare')}:{' '}
           <Link href={eventPath(post.event.event_id, post.event.slug)}>{post.event.title}</Link> ·{' '}
           <EventTime value={post.event.starts_at} />
@@ -112,7 +115,7 @@ export async function PostArticle({
         </p>
       ) : null}
       {opportunity ? (
-        <dl>
+        <DescriptionList>
           <dt>{t('opportunityType')}</dt>
           <dd>{labelOr(types, opportunity.type)}</dd>
           {opportunity.work_mode ? (
@@ -143,10 +146,10 @@ export async function PostArticle({
               t('applyContact')
             )}
           </dd>
-        </dl>
+        </DescriptionList>
       ) : null}
-      <footer>
-        <p>{t('likes', { count: post.like_count })}</p>
+      <footer className="flex flex-col gap-1 border-t pt-2">
+        <p className="text-sm text-muted-foreground">{t('likes', { count: post.like_count })}</p>
         {actions}
       </footer>
     </article>

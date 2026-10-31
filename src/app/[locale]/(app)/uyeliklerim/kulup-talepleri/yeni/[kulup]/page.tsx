@@ -1,6 +1,9 @@
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
+import { SectionCard } from '@/components/ui/card';
+import { DescriptionList } from '@/components/ui/description-list';
+import { Notice } from '@/components/ui/notice';
 import { ClubClaimForm } from '@/features/club-claims/components/club-claim-form';
 import { latestClaimFor } from '@/features/club-claims/model';
 import { loadClub } from '@/features/clubs/data';
@@ -51,23 +54,25 @@ export default async function Page({ params }: Props) {
         {t('eligibility')} <Link href={EDU_VERIFICATION_PATH}>{t('verifyLink')}</Link>
       </p>
       {latest ? (
-        <section aria-labelledby="club-claim-latest">
+        <SectionCard aria-labelledby="club-claim-latest">
           <h2 id="club-claim-latest">{t('latestTitle')}</h2>
-          <dl>
+          <DescriptionList>
             <dt>{t('status')}</dt>
             <dd>{tStatus(latest.status)}</dd>
             <dt>{t('createdAt')}</dt>
             <dd>
               <EventTime value={latest.created_at} />
             </dd>
-          </dl>
+          </DescriptionList>
           <p>
             <Link href={CLUB_CLAIMS_PATH}>{t('claimsLink')}</Link>
           </p>
-        </section>
+        </SectionCard>
       ) : null}
       {latest?.status === 'pending' ? (
-        <p role="status">{t('pendingNotice')}</p>
+        <Notice role="status" variant="warning" className="mb-4">
+          {t('pendingNotice')}
+        </Notice>
       ) : (
         <ClubClaimForm clubId={club.org.orgId} />
       )}

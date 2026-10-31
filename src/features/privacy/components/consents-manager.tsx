@@ -5,6 +5,9 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { ActionButton } from '@/components/actions/action-button';
 import { QueryStatus } from '@/components/actions/query-status';
 import { LoadMore } from '@/components/load-more';
+import { SectionCard } from '@/components/ui/card';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { NoticeText } from '@/features/consent/notice-text';
 import { collectableConsents, consentProof } from '@/features/consent/notices';
 import { useCurrentNotices } from '@/features/consent/use-current-notices';
@@ -65,12 +68,12 @@ export function ConsentsManager({
       <section aria-labelledby="consents-current">
         <h2 id="consents-current">{t('currentTitle')}</h2>
         <QueryStatus query={notices} loading={t('loading')} />
-        <ul>
+        <CardList>
           {texts.map((notice) => {
             const state = current.get(stateKey(notice));
             const granted = state?.state === 'granted';
             return (
-              <li key={notice.notice_version_id}>
+              <CardListItem key={notice.notice_version_id}>
                 <article aria-labelledby={`consent-${notice.purpose_code}`}>
                   <h3 id={`consent-${notice.purpose_code}`}>{notice.title}</h3>
                   <NoticeText notice={notice} summary={t('readText')} />
@@ -101,19 +104,19 @@ export function ConsentsManager({
                     </ActionButton>
                   )}
                 </article>
-              </li>
+              </CardListItem>
             );
           })}
-        </ul>
+        </CardList>
         {notices.isSuccess && texts.length === 0 ? <p>{t('noTexts')}</p> : null}
       </section>
       {others.length > 0 ? (
         <section aria-labelledby="consents-other">
           <h2 id="consents-other">{t('otherTitle')}</h2>
           <p>{t('otherIntro')}</p>
-          <ul>
+          <CardList>
             {others.map((c) => (
-              <li key={stateKey(c)}>
+              <CardListItem key={stateKey(c)}>
                 {title(c.purpose_code)}
                 {c.scope_id ? ` (${t('scoped')})` : null} <ConsentState state={c} />
                 {c.state === 'granted' && !MIRRORED.has(c.purpose_code) ? (
@@ -121,9 +124,9 @@ export function ConsentsManager({
                     {t('withdraw')}
                   </ActionButton>
                 ) : null}
-              </li>
+              </CardListItem>
             ))}
-          </ul>
+          </CardList>
         </section>
       ) : null}
       <ConsentHistory first={consents} title={title} />
@@ -155,10 +158,10 @@ function ConsentHistory({
   const format = useFormatter();
   const pages = useCursorPages<ConsentDTO>(first, (cursor) => listMyConsents({ cursor }));
   return (
-    <section aria-labelledby="consents-history">
+    <SectionCard aria-labelledby="consents-history">
       <h2 id="consents-history">{t('historyTitle')}</h2>
-      {pages.items.length === 0 ? <p>{t('historyEmpty')}</p> : null}
-      <ol>
+      {pages.items.length === 0 ? <EmptyState title={t('historyEmpty')} /> : null}
+      <ol className="mb-4 list-none divide-y rounded-lg border bg-card p-0 text-sm [&>li]:px-4 [&>li]:py-2">
         {pages.items.map((item) => (
           <li key={item.consent_id}>
             <time dateTime={item.occurred_at}>
@@ -174,6 +177,6 @@ function ConsentHistory({
         ))}
       </ol>
       <LoadMore pages={pages} />
-    </section>
+    </SectionCard>
   );
 }

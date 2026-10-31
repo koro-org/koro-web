@@ -8,6 +8,10 @@ import { ActionButton } from '@/components/actions/action-button';
 import { ApiForm } from '@/components/forms/api-form';
 import { SelectField, SubmitButton, TextAreaField, TextField } from '@/components/forms/fields';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { buttonVariants } from '@/components/ui/button';
+import { SectionCard } from '@/components/ui/card';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { useRouter } from '@/i18n/navigation';
 import {
   useCreateMyExperience,
@@ -94,14 +98,14 @@ export function Experiences({ items }: { items: readonly StudentExperienceDTO[] 
   return (
     <section aria-labelledby="experiences-title">
       <h2 id="experiences-title">{t('title')}</h2>
-      {items.length === 0 ? <p>{t('empty')}</p> : null}
-      <ul>
+      {items.length === 0 ? <EmptyState title={t('empty')} /> : null}
+      <CardList>
         {items.map((item) => (
-          <li key={item.experience_id}>
+          <CardListItem key={item.experience_id}>
             <ExperienceItem item={item} />
-          </li>
+          </CardListItem>
         ))}
-      </ul>
+      </CardList>
       <AddExperience />
     </section>
   );
@@ -125,7 +129,11 @@ function ExperienceItem({ item }: { item: StudentExperienceDTO }) {
         <EditExperience item={item} onClose={() => setEditing(false)} />
       ) : (
         <p>
-          <button type="button" onClick={() => setEditing(true)}>
+          <button
+            type="button"
+            onClick={() => setEditing(true)}
+            className={buttonVariants({ variant: 'outline' })}
+          >
             {t('edit')}
           </button>{' '}
           <ActionButton
@@ -178,7 +186,7 @@ function EditExperience({ item, onClose }: { item: StudentExperienceDTO; onClose
     >
       <ExperienceFields />
       <SubmitButton>{t('save')}</SubmitButton>{' '}
-      <button type="button" onClick={onClose}>
+      <button type="button" onClick={onClose} className={buttonVariants({ variant: 'outline' })}>
         {t('cancel')}
       </button>
     </ApiForm>
@@ -193,7 +201,7 @@ function AddExperience() {
   const { mutateAsync } = useCreateMyExperience();
   const form = useApiForm(createSchema, EMPTY);
   return (
-    <section aria-labelledby="experience-add-heading">
+    <SectionCard aria-labelledby="experience-add-heading">
       <h3 id="experience-add-heading">{t('addTitle')}</h3>
       <ApiForm
         id="experience-add"
@@ -208,6 +216,6 @@ function AddExperience() {
         <ExperienceFields />
         <SubmitButton>{t('add')}</SubmitButton>
       </ApiForm>
-    </section>
+    </SectionCard>
   );
 }

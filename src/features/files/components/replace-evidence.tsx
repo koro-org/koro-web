@@ -9,6 +9,7 @@ import { ApiForm } from '@/components/forms/api-form';
 import { FileField, SubmitButton } from '@/components/forms/fields';
 import { focusOnMount } from '@/components/forms/focus';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { buttonVariants } from '@/components/ui/button';
 import {
   EMPTY_REAUTH,
   ReauthField,
@@ -150,7 +151,7 @@ function ReplaceForm({
         />
         {reauth ? <ReauthField kind={reauth.kind} /> : null}
         <SubmitButton>{t('replace')}</SubmitButton>
-        <button type="button" onClick={onClose}>
+        <button type="button" onClick={onClose} className={buttonVariants({ variant: 'outline' })}>
           {tActions('cancel')}
         </button>
       </ApiForm>

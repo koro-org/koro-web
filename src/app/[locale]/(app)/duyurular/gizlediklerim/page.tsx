@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { EmptyState } from '@/components/ui/empty-state';
 import { FeedNav } from '@/features/feed/components/feed-nav';
 import { PostList } from '@/features/feed/components/post-list';
 import { readMineList } from '@/features/me/list';
@@ -33,7 +34,7 @@ export default async function Page(props: ListPageProps) {
       {page.items.length > 0 ? (
         <PostList items={page.items} hide="undo" />
       ) : (
-        <p>{t('hiddenEmpty')}</p>
+        <EmptyState title={t('hiddenEmpty')} />
       )}
       <Pager path={HIDDEN_POSTS_PATH} nextCursor={page.next_cursor} />
     </main>

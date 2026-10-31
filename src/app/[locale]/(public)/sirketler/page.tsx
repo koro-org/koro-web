@@ -1,6 +1,10 @@
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
+import { Badge } from '@/components/ui/badge';
+import { buttonVariants } from '@/components/ui/button';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { loadCompanyList } from '@/features/companies/data';
 import { OrgActions } from '@/features/follows/components/org-actions';
 import { Pager } from '@/features/public/components/pager';
@@ -26,25 +30,34 @@ export default async function Page(props: ListPageProps) {
   return (
     <main id="main">
       <h1>{t('companies.listTitle')}</h1>
-      {page.items.length === 0 ? <p>{t('public.empty')}</p> : null}
-      <ul>
+      {page.items.length === 0 ? <EmptyState title={t('public.empty')} /> : null}
+      <CardList columns={3}>
         {page.items.map((c) => (
-          <li key={c.slug}>
-            <Link href={companyPath(c.slug)}>{c.name}</Link>
-            {c.city ? <> · {c.city}</> : null}
-            {c.verified ? <> · {t('public.verified')}</> : null}
+          <CardListItem key={c.slug}>
+            <div className="flex min-w-0 flex-col gap-1">
+              <Link
+                href={companyPath(c.slug)}
+                className="font-semibold text-primary hover:underline"
+              >
+                {c.name}
+              </Link>
+              {c.city ? <span className="text-sm text-muted-foreground">{c.city}</span> : null}
+              {c.verified ? <Badge variant="success">{t('public.verified')}</Badge> : null}
+            </div>
             <OrgActions
               orgId={c.orgId}
               joinable={false}
               returnPath={COMPANIES_PATH}
               pageOrgIds={orgIds}
             />
-          </li>
+          </CardListItem>
         ))}
-      </ul>
+      </CardList>
       <Pager path={COMPANIES_PATH} nextCursor={page.nextCursor} />
-      <p>
-        <Link href={COMPANY_CREATE_PATH}>{t('companies.registerCta')}</Link>
+      <p className="mt-6">
+        <Link href={COMPANY_CREATE_PATH} className={buttonVariants({ variant: 'outline' })}>
+          {t('companies.registerCta')}
+        </Link>
       </p>
     </main>
   );

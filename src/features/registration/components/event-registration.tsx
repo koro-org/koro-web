@@ -5,6 +5,8 @@ import { useId, useState } from 'react';
 
 import { focusOnMount } from '@/components/forms/focus';
 import { ResultPanel } from '@/components/forms/result-panel';
+import { buttonVariants } from '@/components/ui/button';
+import { noticeVariants } from '@/components/ui/notice';
 import { Link } from '@/i18n/navigation';
 import type { MyRegistrationDTO, RegistrationSelfDTO } from '@/lib/api/generated/model';
 import { myRegistrationPath } from '@/lib/routes';
@@ -43,7 +45,7 @@ export function EventRegistration({
   }
   if (registration) {
     return (
-      <p>
+      <p className={noticeVariants()}>
         {t('alreadyRegistered', { status: statuses(registration.status) })}{' '}
         <Link href={myRegistrationPath(registration.registration_id)}>{t('viewRegistration')}</Link>
       </p>
@@ -51,14 +53,18 @@ export function EventRegistration({
   }
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)}>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className={buttonVariants({ size: 'lg' })}
+      >
         {t('start')}
       </button>
     );
   }
   return (
     <section aria-labelledby={formTitleId}>
-      <h3 id={formTitleId} tabIndex={-1} ref={focusOnMount}>
+      <h3 id={formTitleId} tabIndex={-1} ref={focusOnMount} className="mt-0">
         {t('formTitle')}
       </h3>
       <RegistrationForm eventId={eventId} onRegistered={setCreated} />

@@ -1,5 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { FollowsNav } from '@/features/follows/components/follows-nav';
 import { OrgName } from '@/features/follows/components/org-name';
 import { MeActionButton } from '@/features/me/components/me-action-button';
@@ -28,13 +30,13 @@ export default async function Page(props: ListPageProps) {
       <h1>{t('title')}</h1>
       <FollowsNav current={FOLLOWS_PATH} />
       {page.items.length > 0 ? (
-        <ul>
+        <CardList>
           {page.items.map((f) => (
-            <li key={f.org.org_id}>
-              <p>
+            <CardListItem key={f.org.org_id}>
+              <p className="mb-0 font-semibold">
                 <OrgName org={f.org} />
               </p>
-              <p>
+              <p className="mb-0 text-sm text-muted-foreground">
                 {t(`sources.${f.source}`)}
                 {f.notify ? ` · ${t('notifyOn')}` : null}
               </p>
@@ -42,11 +44,11 @@ export default async function Page(props: ListPageProps) {
                 action={{ kind: 'unfollow', orgId: f.org.org_id }}
                 label={t('actions.unfollow')}
               />
-            </li>
+            </CardListItem>
           ))}
-        </ul>
+        </CardList>
       ) : (
-        <p>{t('empty')}</p>
+        <EmptyState title={t('empty')} />
       )}
       <Pager path={FOLLOWS_PATH} nextCursor={page.next_cursor} />
     </main>

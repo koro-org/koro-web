@@ -1,5 +1,8 @@
 import { getTranslations } from 'next-intl/server';
 
+import { Badge, statusBadgeVariant } from '@/components/ui/badge';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { FollowsNav } from '@/features/follows/components/follows-nav';
 import { OrgName } from '@/features/follows/components/org-name';
 import { EventTime } from '@/features/events/components/event-time';
@@ -34,14 +37,17 @@ export default async function Page(props: ListPageProps) {
       <h1>{t('membershipsTitle')}</h1>
       <FollowsNav current={MEMBERSHIPS_PATH} />
       {page.items.length > 0 ? (
-        <ul>
+        <CardList>
           {page.items.map((m) => (
-            <li key={m.membership_id}>
-              <p>
+            <CardListItem key={m.membership_id}>
+              <p className="mb-0 font-semibold">
                 <OrgName org={m.org} />
               </p>
-              <p>
-                {labelOr(roles, m.role)} · {t(`membershipStatuses.${m.status}`)}
+              <p className="mb-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+                {labelOr(roles, m.role)}{' '}
+                <Badge variant={statusBadgeVariant(m.status)}>
+                  {t(`membershipStatuses.${m.status}`)}
+                </Badge>
                 {m.joined_at ? (
                   <>
                     {' · '}
@@ -58,11 +64,11 @@ export default async function Page(props: ListPageProps) {
                   })}
                 />
               )}
-            </li>
+            </CardListItem>
           ))}
-        </ul>
+        </CardList>
       ) : (
-        <p>{t('membershipsEmpty')}</p>
+        <EmptyState title={t('membershipsEmpty')} />
       )}
       <Pager path={MEMBERSHIPS_PATH} nextCursor={page.next_cursor} />
     </main>

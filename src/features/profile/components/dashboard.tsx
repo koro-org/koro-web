@@ -1,5 +1,10 @@
 import { getFormatter, getTranslations } from 'next-intl/server';
 
+import { Badge } from '@/components/ui/badge';
+import { buttonVariants } from '@/components/ui/button';
+import { SectionCard } from '@/components/ui/card';
+import { DescriptionList } from '@/components/ui/description-list';
+import { Notice } from '@/components/ui/notice';
 import { Link } from '@/i18n/navigation';
 import type { MeDTO, MyEduVerificationDTO } from '@/lib/api/generated/model';
 import {
@@ -28,10 +33,10 @@ export async function Dashboard({ me, edu }: { me: MeDTO; edu: MyEduVerification
   const isStudent = showsStudentSections(me);
   return (
     <>
-      <p>{t('greeting', { name: me.first_name })}</p>
-      <section aria-labelledby="dashboard-account">
+      <p className="text-lg text-muted-foreground">{t('greeting', { name: me.first_name })}</p>
+      <SectionCard aria-labelledby="dashboard-account">
         <h2 id="dashboard-account">{t('accountTitle')}</h2>
-        <dl>
+        <DescriptionList>
           <dt>{t('name')}</dt>
           <dd>
             {me.first_name} {me.last_name}
@@ -40,19 +45,23 @@ export async function Dashboard({ me, edu }: { me: MeDTO; edu: MyEduVerification
           <dd>{me.email}</dd>
           <dt>{t('emailStatus')}</dt>
           <dd>
-            {me.email_verified_at
-              ? t('emailVerified', { date: date(me.email_verified_at) })
-              : t('emailNotVerified')}
+            <Badge variant={me.email_verified_at ? 'success' : 'warning'}>
+              {me.email_verified_at
+                ? t('emailVerified', { date: date(me.email_verified_at) })
+                : t('emailNotVerified')}
+            </Badge>
           </dd>
           <dt>{t('mfa')}</dt>
           <dd>
-            {me.mfa_enabled ? t('mfaOn') : t('mfaOff')}{' '}
+            <Badge variant={me.mfa_enabled ? 'success' : 'warning'}>
+              {me.mfa_enabled ? t('mfaOn') : t('mfaOff')}
+            </Badge>{' '}
             <Link href={SECURITY_PATH}>{t('mfaLink')}</Link>
           </dd>
-        </dl>
-      </section>
+        </DescriptionList>
+      </SectionCard>
       {isStudent ? (
-        <section aria-labelledby="dashboard-student">
+        <SectionCard aria-labelledby="dashboard-student">
           <h2 id="dashboard-student">{t('studentTitle')}</h2>
           <p>
             {t(`studentStatus.${me.student.status}`)}
@@ -60,17 +69,21 @@ export async function Dashboard({ me, edu }: { me: MeDTO; edu: MyEduVerification
               ? ` ${t('studentExpires', { date: date(edu.expires_at) })}`
               : null}
           </p>
-          {edu?.status === 'pending' || edu?.pending_document ? <p>{t('studentPending')}</p> : null}
+          {edu?.status === 'pending' || edu?.pending_document ? (
+            <Notice className="mb-3">{t('studentPending')}</Notice>
+          ) : null}
           {me.student.status !== 'verified' ? (
             <p>
-              <Link href={EDU_VERIFICATION_PATH}>{t('studentVerifyLink')}</Link>
+              <Link href={EDU_VERIFICATION_PATH} className={buttonVariants()}>
+                {t('studentVerifyLink')}
+              </Link>
             </p>
           ) : null}
-        </section>
+        </SectionCard>
       ) : null}
       <nav aria-labelledby="dashboard-links">
         <h2 id="dashboard-links">{t('linksTitle')}</h2>
-        <ul>
+        <ul className="grid list-none gap-2 p-0 sm:grid-cols-2 lg:grid-cols-3 [&_a]:flex [&_a]:min-h-11 [&_a]:items-center [&_a]:rounded-lg [&_a]:border [&_a]:bg-card [&_a]:px-4 [&_a]:py-3 [&_a]:font-medium [&_a]:no-underline [&_a:hover]:bg-accent">
           <li>
             <Link href={PROFILE_PATH}>{t('links.profile')}</Link>
           </li>

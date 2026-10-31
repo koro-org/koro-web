@@ -8,6 +8,7 @@ import { ApiForm } from '@/components/forms/api-form';
 import { RadioGroup, SubmitButton, TextField } from '@/components/forms/fields';
 import { SavedStatus } from '@/components/forms/saved-status';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { SectionCard } from '@/components/ui/card';
 import { useRouter } from '@/i18n/navigation';
 import { useUpdateMe } from '@/lib/api/generated/endpoints/identity/identity';
 import type { MeDTO } from '@/lib/api/generated/model';
@@ -38,7 +39,7 @@ export function AccountForm({ me }: { me: Pick<MeDTO, 'first_name' | 'last_name'
     locale: me.locale,
   });
   return (
-    <section aria-labelledby="account-title">
+    <SectionCard aria-labelledby="account-title">
       <h2 id="account-title">{t('title')}</h2>
       <ApiForm
         id="account"
@@ -72,6 +73,6 @@ export function AccountForm({ me }: { me: Pick<MeDTO, 'first_name' | 'last_name'
         <SubmitButton>{t('submit')}</SubmitButton>
         <SavedStatus saved={saved} />
       </ApiForm>
-    </section>
+    </SectionCard>
   );
 }

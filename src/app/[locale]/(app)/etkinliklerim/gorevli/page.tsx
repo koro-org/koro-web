@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { EmptyState } from '@/components/ui/empty-state';
 import { fetchMine } from '@/features/me/server/fetch';
 import { PAGE_SIZE, readMineList } from '@/features/me/list';
 import { appTitle } from '@/features/me/metadata';
@@ -29,7 +30,7 @@ export default async function Page(props: ListPageProps) {
       {page.items.length > 0 ? (
         <StaffEventList items={page.items} />
       ) : (
-        <p>{t('staffEventsEmpty')}</p>
+        <EmptyState title={t('staffEventsEmpty')} />
       )}
       <Pager path={MY_STAFF_EVENTS_PATH} nextCursor={page.next_cursor} />
     </main>

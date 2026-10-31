@@ -1,5 +1,9 @@
 import { getTranslations } from 'next-intl/server';
 
+import { actionBarClassName } from '@/components/ui/action-bar';
+import { Badge, statusBadgeVariant } from '@/components/ui/badge';
+import { buttonVariants } from '@/components/ui/button';
+import { CardList, CardListItem } from '@/components/ui/card-list';
 import { EventTime } from '@/features/events/components/event-time';
 import { eventPath } from '@/features/public/paths';
 import { Link } from '@/i18n/navigation';
@@ -13,35 +17,46 @@ import { myRegistrationPath, myTicketPath } from '@/lib/routes';
 export async function RegistrationList({ items }: { items: RegistrationSelfDTO[] }) {
   const t = await getTranslations('myEvents');
   return (
-    <ul>
+    <CardList>
       {items.map((r) => (
-        <li key={r.registration_id}>
+        <CardListItem key={r.registration_id}>
           <article>
             <h2>
               <Link href={myRegistrationPath(r.registration_id)}>{r.event.title}</Link>
             </h2>
-            <p>
+            <p className="text-sm text-muted-foreground">
               <EventTime value={r.event.starts_at} timeZone={r.event.display_timezone} />
               {r.event.location_name ? ` · ${r.event.location_name}` : null}
             </p>
-            <p>
-              {t('statusLabel')}: {t(`statuses.${r.status}`)}
+            <p className="flex flex-wrap items-center gap-2 text-sm">
+              {t('statusLabel')}:{' '}
+              <Badge variant={statusBadgeVariant(r.status)}>{t(`statuses.${r.status}`)}</Badge>
               {r.status === 'waitlisted' && r.waitlist_position !== null
-                ? ` · ${t('waitlistPosition', { position: r.waitlist_position })}`
+                ? t('waitlistPosition', { position: r.waitlist_position })
                 : null}
             </p>
-            <p>
-              <Link href={eventPath(r.event.event_id, r.event.slug)}>{t('eventLink')}</Link>
-            </p>
-            {r.event.status === 'cancelled' ? <p>{t('eventCancelled')}</p> : null}
-            {r.ticket_available ? (
-              <p>
-                <Link href={myTicketPath(r.registration_id)}>{t('ticketLink')}</Link>
-              </p>
+            {r.event.status === 'cancelled' ? (
+              <Badge variant="destructive">{t('eventCancelled')}</Badge>
             ) : null}
+            <p className={actionBarClassName}>
+              <Link
+                href={eventPath(r.event.event_id, r.event.slug)}
+                className={buttonVariants({ variant: 'outline', size: 'sm' })}
+              >
+                {t('eventLink')}
+              </Link>
+              {r.ticket_available ? (
+                <Link
+                  href={myTicketPath(r.registration_id)}
+                  className={buttonVariants({ size: 'sm' })}
+                >
+                  {t('ticketLink')}
+                </Link>
+              ) : null}
+            </p>
           </article>
-        </li>
+        </CardListItem>
       ))}
-    </ul>
+    </CardList>
   );
 }

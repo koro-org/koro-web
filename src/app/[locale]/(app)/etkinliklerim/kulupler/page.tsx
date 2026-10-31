@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { EmptyState } from '@/components/ui/empty-state';
 import { EventCardList } from '@/features/events/components/event-card-list';
 import { toSignedInEventCards } from '@/features/events/view';
 import { fetchMine } from '@/features/me/server/fetch';
@@ -32,7 +33,11 @@ export default async function Page(props: ListPageProps) {
     <main id="main">
       <h1>{t('clubEventsTitle')}</h1>
       <MyEventsNav current={MY_CLUB_EVENTS_PATH} />
-      {events.length > 0 ? <EventCardList events={events} /> : <p>{t('clubEventsEmpty')}</p>}
+      {events.length > 0 ? (
+        <EventCardList events={events} />
+      ) : (
+        <EmptyState title={t('clubEventsEmpty')} />
+      )}
       <Pager path={MY_CLUB_EVENTS_PATH} nextCursor={page.next_cursor} />
     </main>
   );

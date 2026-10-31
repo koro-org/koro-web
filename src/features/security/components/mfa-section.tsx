@@ -9,6 +9,8 @@ import { SubmitButton, TextField } from '@/components/forms/fields';
 import { focusOnMount } from '@/components/forms/focus';
 import { useStepUpGuard } from '@/components/forms/step-up';
 import { QrCode } from '@/components/qr-code';
+import { buttonVariants } from '@/components/ui/button';
+import { SectionCard } from '@/components/ui/card';
 import { useRouter } from '@/i18n/navigation';
 import {
   confirmTotp,
@@ -51,7 +53,7 @@ export function MfaSection({ enabled }: { enabled: boolean }) {
   };
 
   return (
-    <section aria-labelledby="mfa-title">
+    <SectionCard aria-labelledby="mfa-title">
       <h2 id="mfa-title">{t('title')}</h2>
       <p>{enabled ? t('statusOn') : t('statusOff')}</p>
       {codes ? (
@@ -64,7 +66,7 @@ export function MfaSection({ enabled }: { enabled: boolean }) {
       ) : (
         <MfaEnroll onCodes={setCodes} />
       )}
-    </section>
+    </SectionCard>
   );
 }
 
@@ -136,7 +138,11 @@ function MfaEnroll({ onCodes }: { onCodes: (codes: string[]) => void }) {
         <SubmitButton>{t('confirmSubmit')}</SubmitButton>
       </ApiForm>
       <p>
-        <button type="button" onClick={() => setSecret(null)}>
+        <button
+          type="button"
+          onClick={() => setSecret(null)}
+          className={buttonVariants({ variant: 'outline' })}
+        >
           {t('cancel')}
         </button>
       </p>
@@ -160,7 +166,7 @@ function RegenerateCodes({ onCodes }: { onCodes: (codes: string[]) => void }) {
   const guard = useStepUpGuard();
   const form = useApiForm(regenerateSchema, { reauth: EMPTY_REAUTH });
   return (
-    <section aria-labelledby="mfa-regenerate-title">
+    <SectionCard aria-labelledby="mfa-regenerate-title">
       <h3 id="mfa-regenerate-title">{t('regenerateTitle')}</h3>
       <p>{t('regenerateIntro')}</p>
       <ApiForm
@@ -176,7 +182,7 @@ function RegenerateCodes({ onCodes }: { onCodes: (codes: string[]) => void }) {
         <ReauthField kind="totp" />
         <SubmitButton>{t('regenerateSubmit')}</SubmitButton>
       </ApiForm>
-    </section>
+    </SectionCard>
   );
 }
 
@@ -186,7 +192,7 @@ function DisableMfa({ onDisabled }: { onDisabled: () => void }) {
   const guard = useStepUpGuard();
   const form = useApiForm(disableSchema, { reauth: EMPTY_REAUTH });
   return (
-    <section aria-labelledby="mfa-disable-title">
+    <SectionCard aria-labelledby="mfa-disable-title">
       <h3 id="mfa-disable-title">{t('disableTitle')}</h3>
       <p>{t('disableIntro')}</p>
       <ApiForm
@@ -199,7 +205,7 @@ function DisableMfa({ onDisabled }: { onDisabled: () => void }) {
         <ReauthField kind="totp" />
         <SubmitButton>{t('disableSubmit')}</SubmitButton>
       </ApiForm>
-    </section>
+    </SectionCard>
   );
 }
 
@@ -207,7 +213,11 @@ function DisableMfa({ onDisabled }: { onDisabled: () => void }) {
 function RecoveryCodes({ codes, onDone }: { codes: readonly string[]; onDone: () => void }) {
   const t = useTranslations('security.mfa');
   return (
-    <section role="status" aria-labelledby="mfa-codes-title">
+    <section
+      role="status"
+      aria-labelledby="mfa-codes-title"
+      className="mb-4 rounded-lg border-2 border-warning-foreground/30 bg-warning p-4 text-warning-foreground"
+    >
       <h3 id="mfa-codes-title" tabIndex={-1} ref={focusOnMount}>
         {t('codesTitle')}
       </h3>
@@ -220,7 +230,7 @@ function RecoveryCodes({ codes, onDone }: { codes: readonly string[]; onDone: ()
         ))}
       </ol>
       <p>
-        <button type="button" onClick={onDone}>
+        <button type="button" onClick={onDone} className={buttonVariants({ variant: 'outline' })}>
           {t('codesDone')}
         </button>
       </p>

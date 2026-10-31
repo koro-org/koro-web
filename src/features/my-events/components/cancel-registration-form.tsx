@@ -7,12 +7,14 @@ import { z } from 'zod';
 import { ApiForm } from '@/components/forms/api-form';
 import { SubmitButton, TextAreaField } from '@/components/forms/fields';
 import { ResultPanel } from '@/components/forms/result-panel';
+import { cardClassName } from '@/components/ui/card';
 import { useRouter } from '@/i18n/navigation';
 import { cancelMyRegistration } from '@/lib/api/generated/endpoints/events/events';
 import { CancelMyRegistrationBody } from '@/lib/api/generated/zod/events/events.zod';
 import { okData } from '@/lib/api/http';
 import { blankAsUndefined } from '@/lib/forms/schema';
 import { useApiForm } from '@/lib/forms/use-api-form';
+import { cn } from '@/lib/utils';
 
 const schema = z.object({ reason: blankAsUndefined(CancelMyRegistrationBody.shape.reason) });
 
@@ -28,9 +30,9 @@ export function CancelRegistrationForm({ registrationId }: { registrationId: str
   const form = useApiForm(schema, { reason: '' });
   if (done) return <ResultPanel title={t('done')} />;
   return (
-    <section aria-labelledby="cancel-registration-title">
+    <section aria-labelledby="cancel-registration-title" className={cn(cardClassName, 'mb-6')}>
       <h2 id="cancel-registration-title">{t('title')}</h2>
-      <p>{t('intro')}</p>
+      <p className="text-muted-foreground">{t('intro')}</p>
       <ApiForm
         id="cancel-registration"
         form={form}

@@ -1,5 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { FollowsNav } from '@/features/follows/components/follows-nav';
 import { OrgName } from '@/features/follows/components/org-name';
 import { MeActionButton } from '@/features/me/components/me-action-button';
@@ -27,23 +29,23 @@ export default async function Page(props: ListPageProps) {
     <main id="main">
       <h1>{t('mutesTitle')}</h1>
       <FollowsNav current={MUTES_PATH} />
-      <p>{t('mutesIntro')}</p>
+      <p className="text-muted-foreground">{t('mutesIntro')}</p>
       {page.items.length > 0 ? (
-        <ul>
+        <CardList>
           {page.items.map((org) => (
-            <li key={org.org_id}>
-              <p>
+            <CardListItem key={org.org_id}>
+              <p className="mb-0 font-semibold">
                 <OrgName org={org} />
               </p>
               <MeActionButton
                 action={{ kind: 'unmute', orgId: org.org_id }}
                 label={t('actions.unmute')}
               />
-            </li>
+            </CardListItem>
           ))}
-        </ul>
+        </CardList>
       ) : (
-        <p>{t('mutesEmpty')}</p>
+        <EmptyState title={t('mutesEmpty')} />
       )}
       <Pager path={MUTES_PATH} nextCursor={page.next_cursor} />
     </main>

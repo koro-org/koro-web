@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import { buttonVariants } from '@/components/ui/button';
 import { Link } from '@/i18n/navigation';
 import { LOGIN_PATH } from '@/lib/routes';
 
@@ -19,7 +20,11 @@ export function SignInAction({
   children: ReactNode;
 }) {
   return (
-    <Link href={signInHref(returnPath)} rel="nofollow">
+    <Link
+      href={signInHref(returnPath)}
+      rel="nofollow"
+      className={buttonVariants({ variant: 'outline' })}
+    >
       {children}
     </Link>
   );

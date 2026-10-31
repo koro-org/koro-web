@@ -9,6 +9,8 @@ import { ApiForm } from '@/components/forms/api-form';
 import { SelectField, SubmitButton, TextAreaField, TextField } from '@/components/forms/fields';
 import { SavedStatus } from '@/components/forms/saved-status';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { SectionCard } from '@/components/ui/card';
+import { DescriptionList } from '@/components/ui/description-list';
 import { useRouter } from '@/i18n/navigation';
 import { useUpdateMyStudentProfile } from '@/lib/api/generated/endpoints/students/students';
 import type { StudentProfileSelfDTO } from '@/lib/api/generated/model';
@@ -74,14 +76,14 @@ export function StudentProfileForm({
     .map((d) => ({ value: d.departmentId, label: d.name }));
 
   return (
-    <section aria-labelledby="student-profile-title">
+    <SectionCard aria-labelledby="student-profile-title">
       <h2 id="student-profile-title">{t('title')}</h2>
-      <dl>
+      <DescriptionList>
         <dt>{t('university')}</dt>
         <dd>{profile.university.name}</dd>
         <dt>{t('status')}</dt>
         <dd>{t(`statuses.${profile.status}`)}</dd>
-      </dl>
+      </DescriptionList>
       <ApiForm
         id="student-profile"
         form={form}
@@ -129,6 +131,6 @@ export function StudentProfileForm({
         <SubmitButton>{t('submit')}</SubmitButton>
         <SavedStatus saved={saved} />
       </ApiForm>
-    </section>
+    </SectionCard>
   );
 }
