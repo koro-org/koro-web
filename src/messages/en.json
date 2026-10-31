@@ -41,7 +41,9 @@
       "student": "Student profile",
       "contactRequests": "Contact requests",
       "contactRequest": "Contact request",
-      "create": "Company registration"
+      "create": "Company registration",
+      "conversations": "Conversations",
+      "conversation": "Conversation"
     },
     "overview": {
       "title": "{name} company panel",
@@ -204,7 +206,8 @@
       "message": "Message",
       "withdrawNote": "If you withdraw it, the spent unit is not given back.",
       "withdraw": "Withdraw request",
-      "withdrawConfirm": "Withdraw the request? The spent unit is not given back."
+      "withdrawConfirm": "Withdraw the request? The spent unit is not given back.",
+      "openConversation": "Go to the conversation"
     }
   },
   "discovery": {
@@ -1716,7 +1719,9 @@
     },
     "messaging": {
       "invalid_state": "This request is no longer awaiting an answer.",
-      "request_pending": "You already have a request awaiting this student’s reply."
+      "request_pending": "You already have a request awaiting this student’s reply.",
+      "awaiting_reply": "Wait for the student's reply: at most 5 messages can be sent before the student answers.",
+      "conversation_closed": "This conversation is closed; no more messages can be sent."
     },
     "notify": {
       "notification_not_found": "Notification not found.",
@@ -1885,7 +1890,9 @@
       "messages": "Messages",
       "contactRequest": "Contact request",
       "clubClaimNew": "Club claim",
-      "post": "Announcement"
+      "post": "Announcement",
+      "conversations": "Conversations",
+      "conversation": "Conversation"
     },
     "actions": {
       "working": "Working…",
@@ -2205,9 +2212,75 @@
       "readConsent": "Read the consent text",
       "noticeLoading": "Loading the consent text…",
       "submit": "Send answer",
-      "acceptedDone": "You accepted the request.",
+      "acceptedDone": "You accepted the request. A conversation with the company is open; write in the \"Conversations\" tab.",
       "declinedDone": "You declined the request.",
       "noticeMissing": "The consent text could not be loaded. You can accept without sharing your e-mail, or reload the page and try again."
+    },
+    "openConversation": "Go to the conversation"
+  },
+  "conversations": {
+    "tabs": {
+      "label": "Message sections",
+      "requests": "Contact requests",
+      "conversations": "Conversations",
+      "conversationsUnread": "Conversations ({count} unread)"
+    },
+    "statuses": {
+      "open": "Open",
+      "closed": "Closed"
+    },
+    "list": {
+      "title": "Conversations",
+      "introStudent": "Conversations started by the contact requests you accepted. You can write to the company here.",
+      "introCompany": "Conversations started by contact requests students accepted. You can send at most 5 messages before the student replies.",
+      "contactRequestsLink": "Contact requests",
+      "empty": "No conversations yet.",
+      "statusFilter": "Conversation status",
+      "allStatuses": "All",
+      "unread": "{count} unread",
+      "unreadTotal": "{count} unread messages in open conversations.",
+      "muted": "Muted",
+      "you": "You:",
+      "noMessages": "No messages yet.",
+      "lastActivity": "Last activity:",
+      "studentConversation": "Student conversation ({date})"
+    },
+    "detail": {
+      "back": "All conversations",
+      "titleFallback": "Conversation",
+      "studentTitle": "Student conversation",
+      "studentProfile": "Student's profile",
+      "mutedBadge": "Notifications muted",
+      "contactNotice": "The company sees any contact details you write in a message; your e-mail is shared only with \"share my contact\" when accepting.",
+      "messagesTitle": "Messages",
+      "loadOlder": "Show older messages",
+      "loadingOlder": "Loading…",
+      "noMessages": "No messages yet. You can write the first one.",
+      "newMessages": "{count} new messages arrived.",
+      "replyTitle": "Write a message",
+      "actionsTitle": "Conversation settings",
+      "mute": "Mute notifications",
+      "unmute": "Unmute notifications",
+      "close": "Close conversation",
+      "closeConfirm": "The conversation closes for good: neither side can write any more, messages stay readable. It cannot be reopened.",
+      "muteHintStudent": "Muting only stops your notifications; the company does not see it. If you block the company it cannot send you new requests and open conversations close.",
+      "muteHintCompany": "Muting only stops your notifications; the student and your team do not see it.",
+      "closed": "This conversation is closed.",
+      "closedByYou": "You closed this conversation. Messages stay readable.",
+      "closedByCompany": "The company closed this conversation. Messages stay readable.",
+      "closedByStudent": "The student closed this conversation. Messages stay readable.",
+      "cannotSendStudent": "Messages cannot be sent to this company right now.",
+      "cannotSendCompany": "You cannot send messages right now: wait for the student's reply (at most 5 unanswered messages) or check the company's status.",
+      "senderYou": "You",
+      "senderStudent": "Student",
+      "senderCompany": "Company",
+      "senderTeam": "A team member"
+    },
+    "composer": {
+      "label": "Your message",
+      "hint": "Plain text, at most {max} characters. The text never appears in notifications.",
+      "submit": "Send",
+      "unsafeCharacters": "The message cannot contain invisible control or text direction characters."
     }
   },
   "org": {
@@ -2245,7 +2318,8 @@
       "entitlements": "Entitlements",
       "discovery": "Discovery",
       "students": "Students",
-      "contactRequests": "Contact requests"
+      "contactRequests": "Contact requests",
+      "conversations": "Conversations"
     },
     "picker": {
       "titles": {

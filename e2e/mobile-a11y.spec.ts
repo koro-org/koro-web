@@ -3,7 +3,15 @@ import type { Page } from '@playwright/test';
 
 import tr from '@/messages/tr.json' with { type: 'json' };
 
-import { CLUB_ID, CLUB_SLUG, COMPANY_ID, EVENT_ID, EVENT_SLUG, REGISTRATION_ID } from './fixtures';
+import {
+  CLUB_ID,
+  CLUB_SLUG,
+  COMPANY_ID,
+  CONVERSATION_ID,
+  EVENT_ID,
+  EVENT_SLUG,
+  REGISTRATION_ID,
+} from './fixtures';
 import { expect, test } from './test';
 
 /**
@@ -102,6 +110,10 @@ test.describe('oturumlu', () => {
     `/sirket/${COMPANY_ID}/duyurular`,
     `/sirket/${COMPANY_ID}/duyurular/hedefli`,
     `/sirket/${COMPANY_ID}/dagitimlar`,
+    // Konuşmalar (WEB-047): liste + konuşma ekranı, öğrenci ve şirket.
+    '/mesajlar/konusmalar',
+    `/sirket/${COMPANY_ID}/konusmalar`,
+    `/sirket/${COMPANY_ID}/konusmalar/${CONVERSATION_ID}`,
     '/universite',
     '/admin',
   ]) {
@@ -118,6 +130,18 @@ test.describe('oturumlu', () => {
       await page.waitForLoadState('networkidle');
       await expectPageChecks(page, `${path} (kayıt formu açık)`);
     }
+  });
+
+  test('konuşma ekranı (WEB-047): mesajlar düz metin, yön karakteri etkisiz, yazma kutusu', async ({
+    page,
+  }) => {
+    const path = `/mesajlar/konusmalar/${CONVERSATION_ID}`;
+    await audit(page, path);
+    await expect(page.getByText('Eski kayıt: fatura\ufffdtxt.exe')).toBeVisible();
+    await expect(
+      page.getByRole('textbox', { name: tr.conversations.composer.label }),
+    ).toBeVisible();
+    await expect(page.getByRole('note')).toHaveText(tr.conversations.detail.contactNotice);
   });
 
   test('mobil menü açıkken', async ({ page }) => {

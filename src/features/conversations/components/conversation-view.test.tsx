@@ -1,0 +1,190 @@
+// @vitest-environment jsdom
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+
+import {
+  getCloseMyConversationMockHandler,
+  getGetMyConversationMockHandler,
+  getGetOrgConversationMockHandler,
+  getListMyConversationMessagesMockHandler,
+  getListOrgConversationMessagesMockHandler,
+  getMarkMyConversationReadMockHandler,
+  getSendMyConversationMessageMockHandler,
+} from '@/lib/api/generated/endpoints/messaging/messaging.msw';
+import type { ConversationDTO, MessageDTO } from '@/lib/api/generated/model';
+import { problem, server } from '@/test/msw';
+import { renderWithProviders } from '@/test/render';
+
+import { cannotSendKey, ConversationView } from './conversation-view';
+
+vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation-mock')).navigationMock);
+
+const C = '0192f0a4-0000-7000-8000-0000000000c1';
+const ORG = '0192f0a4-0000-7000-8000-0000000000a1';
+
+const conversation: ConversationDTO = {
+  conversation_id: C,
+  contact_request_id: '0192f0a4-0000-7000-8000-0000000000b1',
+  company: { org_id: ORG, kind: 'company', name: 'Örnek Teknoloji', slug: 'ornek-teknoloji' },
+  status: 'open',
+  can_send: true,
+  muted: false,
+  unread_count: 1,
+  last_activity_at: '2026-11-01T10:02:00Z',
+  created_at: '2026-11-01T09:00:00Z',
+};
+
+function msg(n: number, mine: boolean, text: string): MessageDTO {
+  return {
+    message_id: `0192f0a4-0000-7000-8000-00000000000${n}`,
+    conversation_id: C,
+    sender_side: mine ? 'student' : 'company',
+    mine,
+    text,
+    created_at: `2026-11-01T10:0${n}:00Z`,
+  };
+}
+
+const FIRST = { items: [msg(2, false, 'Görüşme için uygun musun?'), msg(1, true, 'Merhaba')] };
+
+function setup(initial: ConversationDTO = conversation) {
+  const reads: unknown[] = [];
+  const sends: unknown[] = [];
+  server.use(
+    getMarkMyConversationReadMockHandler(async ({ request }) => {
+      reads.push(await request.json());
+    }),
+    getSendMyConversationMessageMockHandler(async ({ request }) => {
+      const body = (await request.json()) as { text: string };
+      sends.push({ body, key: request.headers.get('Idempotency-Key') });
+      return { ...msg(3, true, body.text) };
+    }),
+    getGetMyConversationMockHandler({ ...initial, unread_count: 0 }),
+    getListMyConversationMessagesMockHandler({
+      items: [msg(3, true, 'Evet, uygunum.'), ...FIRST.items],
+    }),
+  );
+  renderWithProviders(
+    <ConversationView surface={{ kind: 'me' }} initial={initial} first={FIRST} />,
+  );
+  return { reads, sends, user: userEvent.setup() };
+}
+
+describe('ConversationView', () => {
+  it('mesajlar eskiden yeniye; gönderen metinle; en yeni karşı taraf mesajıyla okundu işareti', async () => {
+    const { reads } = setup();
+    const texts = screen.getAllByRole('listitem').map((li) => li.textContent ?? '');
+    expect(texts[0]).toContain('Sen');
+    expect(texts[0]).toContain('Merhaba');
+    expect(texts[1]).toContain('Şirket');
+    expect(texts[1]).toContain('Görüşme için uygun musun?');
+    await waitFor(() => expect(reads).toEqual([{ message_id: msg(2, false, '').message_id }]));
+    expect(screen.getByRole('note').textContent).toMatch(/iletişim bilgilerini şirket görür/);
+  });
+
+  it('gönderim: gövde + Idempotency-Key; mesaj eklenir, kutu boşalır', async () => {
+    const { sends, user } = setup();
+    const box = screen.getByRole('textbox', { name: /Mesajın/ });
+    await user.type(box, 'Evet, uygunum.');
+    await user.click(screen.getByRole('button', { name: 'Gönder' }));
+    await waitFor(() => expect(sends).toHaveLength(1));
+    expect(sends[0]).toMatchObject({ body: { text: 'Evet, uygunum.' } });
+    expect((sends[0] as { key: string }).key).toMatch(/^[A-Za-z0-9_-]{8,}$/);
+    expect(await screen.findByText('Evet, uygunum.')).toBeTruthy();
+    expect((box as HTMLTextAreaElement).value).toBe('');
+  });
+
+  it('yön karakterli metin gönderilmez; gösterimde yer tutucuya çevrilir', async () => {
+    server.use(getMarkMyConversationReadMockHandler());
+    renderWithProviders(
+      <ConversationView
+        surface={{ kind: 'me' }}
+        initial={conversation}
+        first={{ items: [msg(1, false, 'fatura\u202Etxt.exe')] }}
+      />,
+    );
+    expect(screen.getByText('fatura\uFFFDtxt.exe')).toBeTruthy();
+    const user = userEvent.setup();
+    await user.type(screen.getByRole('textbox', { name: /Mesajın/ }), 'abc\u202Edef');
+    await user.click(screen.getByRole('button', { name: 'Gönder' }));
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(screen.getAllByText(/yazı yönü karakterleri/).length).toBeGreaterThan(0);
+  });
+
+  it('şirket: 409 awaiting_reply → konuşma yeniden okunur, kutunun yerine nedeni (role=status)', async () => {
+    server.use(
+      problem('post', `/orgs/${ORG}/conversations/${C}/messages`, {
+        status: 409,
+        code: 'messaging.awaiting_reply',
+      }),
+      getGetOrgConversationMockHandler({ ...conversation, company: undefined, can_send: false }),
+      getListOrgConversationMessagesMockHandler(FIRST),
+    );
+    renderWithProviders(
+      <ConversationView
+        surface={{ kind: 'org', orgId: ORG }}
+        initial={{ ...conversation, company: undefined, student_user_id: ORG }}
+        first={{ items: [msg(1, true, 'Merhaba')] }}
+        studentProfileHref={`/sirket/${ORG}/ogrenciler/${ORG}`}
+      />,
+    );
+    const user = userEvent.setup();
+    await user.type(screen.getByRole('textbox', { name: /Mesajın/ }), 'Bir daha yazıyorum');
+    await user.click(screen.getByRole('button', { name: 'Gönder' }));
+    expect((await screen.findByText(/Şu an mesaj gönderemezsin/)).getAttribute('role')).toBe(
+      'status',
+    );
+    expect(screen.queryByRole('textbox', { name: /Mesajın/ })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Öğrencinin profili' })).toBeTruthy();
+    // Şirket görünümünde engelle/şikâyet yok.
+    expect(screen.queryByRole('button', { name: /Engelle/ })).toBeNull();
+  });
+
+  it('429: kutu açık kalır, ileti özette', async () => {
+    const { user } = setup();
+    server.use(
+      problem('post', `/me/conversations/${C}/messages`, { status: 429, code: 'rate_limited' }),
+    );
+    await user.type(screen.getByRole('textbox', { name: /Mesajın/ }), 'Merhaba');
+    await user.click(screen.getByRole('button', { name: 'Gönder' }));
+    expect(await screen.findByText(/Çok fazla deneme/)).toBeTruthy();
+    expect(screen.getByRole('textbox', { name: /Mesajın/ })).toBeTruthy();
+  });
+
+  it('kapatma onaylı ve kalıcı: yanıttaki durum gösterilir, kutu kapanır', async () => {
+    server.use(
+      getCloseMyConversationMockHandler({
+        ...conversation,
+        status: 'closed',
+        can_send: false,
+        closed_by: 'student',
+        closed_at: '2026-11-01T11:00:00Z',
+      }),
+    );
+    const { user } = setup();
+    await user.click(screen.getByRole('button', { name: 'Konuşmayı kapat' }));
+    expect(screen.getByText(/kalıcı olarak kapanır/)).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: /Evet/ }));
+    expect(await screen.findByText(/Bu konuşmayı kapattın/)).toBeTruthy();
+    expect(screen.queryByRole('textbox', { name: /Mesajın/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Konuşmayı kapat' })).toBeNull();
+  });
+});
+
+describe('cannotSendKey', () => {
+  it('kim kapattı (engel söylenmez) ve açıkken yüzeye göre neden', () => {
+    expect(cannotSendKey({ status: 'closed', closed_by: 'student' }, { kind: 'me' })).toBe(
+      'closedByYou',
+    );
+    expect(
+      cannotSendKey({ status: 'closed', closed_by: 'student' }, { kind: 'org', orgId: ORG }),
+    ).toBe('closedByStudent');
+    expect(cannotSendKey({ status: 'closed', closed_by: 'company' }, { kind: 'me' })).toBe(
+      'closedByCompany',
+    );
+    expect(cannotSendKey({ status: 'open' }, { kind: 'org', orgId: ORG })).toBe(
+      'cannotSendCompany',
+    );
+  });
+});

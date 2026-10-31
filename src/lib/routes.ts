@@ -89,6 +89,13 @@ export const CLUB_CLAIMS_PATH = `${MEMBERSHIPS_PATH}/kulup-talepleri`;
 export const newClubClaimPath = (clubId: string) => `${CLUB_CLAIMS_PATH}/yeni/${clubId}`;
 export const MESSAGES_PATH = '/mesajlar';
 export const contactRequestPath = (requestId: string) => `${MESSAGES_PATH}/${requestId}`;
+/**
+ * Kabul edilen iletişim talebinden doğan konuşmalar (WEB-047, BE-162 / Q-40): "Mesajlar"ın ikinci sekmesi. Statik
+ * `konusmalar` parçası talep ayrıntısının `[requestId]` parçasından önce eşleşir (talep kimliği UUID'dir).
+ */
+export const CONVERSATIONS_PATH = `${MESSAGES_PATH}/konusmalar`;
+export const conversationPath = (conversationId: string) =>
+  `${CONVERSATIONS_PATH}/${conversationId}`;
 
 /**
  * E-posta bağlantılarının yolları Go'nun istemci sözleşmesidir, değişmez (backend `internal/platform/applink`,
@@ -236,7 +243,8 @@ function commercePanelPaths(home: string) {
 
 /**
  * Şirket paneli alt sayfaları (WEB-013; `…/sirket/<org_id>/…`): sepet (WEB-023), siparişler + siparişin iade talebi
- * sayfası ve şirketin iade talepleri (WEB-024), haklar, keşif, erişim izni veren öğrenciler, iletişim talepleri.
+ * sayfası ve şirketin iade talepleri (WEB-024), haklar, keşif, erişim izni veren öğrenciler, iletişim talepleri,
+ * konuşmalar (WEB-047).
  * Teklif, fatura ve yasal taraf yolları ticaret ağacındandır (`commercePanelPaths`, WEB-012; alıcı şirket aynı yolları
  * kullanır). Kimlikler Go'nun UUID'leri; keşif profili şirketin takma adıyla (`anon_id`, 16
  * karakter base32: kimlik değil). Kişisel veri (ad, arama metni) yol ya da sorguya girmez.
@@ -248,6 +256,7 @@ function companyPanelPaths(home: string) {
   const discovery = `${home}/kesif`;
   const students = `${home}/ogrenciler`;
   const contactRequests = `${home}/iletisim-talepleri`;
+  const conversations = `${home}/konusmalar`;
   return {
     cart: `${home}/sepet`,
     orders,
@@ -265,6 +274,9 @@ function companyPanelPaths(home: string) {
     student: (userId: string) => `${students}/${userId}`,
     contactRequests,
     contactRequest: (requestId: string) => `${contactRequests}/${requestId}`,
+    // Kabul edilen talepten doğan konuşmalar (WEB-047, BE-162).
+    conversations,
+    conversation: (conversationId: string) => `${conversations}/${conversationId}`,
   };
 }
 

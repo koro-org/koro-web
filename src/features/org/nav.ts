@@ -35,7 +35,8 @@ type CompanyNavKey =
   | 'entitlements'
   | 'discovery'
   | 'students'
-  | 'contactRequests';
+  | 'contactRequests'
+  | 'conversations';
 
 const HREF: Record<OrgNavKey, (paths: OrgPanelPaths) => string> = {
   overview: (p) => p.home,
@@ -62,6 +63,7 @@ const HREF: Record<OrgNavKey, (paths: OrgPanelPaths) => string> = {
   discovery: (p) => p.company.discovery,
   students: (p) => p.company.students,
   contactRequests: (p) => p.company.contactRequests,
+  conversations: (p) => p.company.conversations,
 };
 
 /** Satıcı org'un ticaret menüsü (WEB-012; 03 §5.13–5.18 `cla`/`uni` S hücreleri; üniversite paneli de kullanır). */
@@ -116,6 +118,7 @@ const ORG_NAV: Partial<Record<PanelKind, readonly OrgNavKey[]>> = {
     'discovery',
     'students',
     'contactRequests',
+    'conversations',
     'segments',
     // Duyurular ve dağıtımlar (WEB-052): gönderi, hedefli gönderi, bildirim (03 §5.7–5.8 `cmm`/`cma` S).
     'posts',

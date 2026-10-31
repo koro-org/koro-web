@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 
 import { EmptyState } from '@/components/ui/empty-state';
+import { MessagesTabs } from '@/features/conversations/components/messages-tabs';
 import { PAGE_SIZE, readMineList } from '@/features/me/list';
 import { appTitle } from '@/features/me/metadata';
 import { fetchMine } from '@/features/me/server/fetch';
@@ -15,7 +16,10 @@ import { MESSAGES_PATH } from '@/lib/routes';
 
 export const generateMetadata = appTitle('messages');
 
-/** Mesajlar: şirketlerden gelen iletişim talepleri (v1'de serbest mesajlaşma yok). */
+/**
+ * Mesajlar: şirketlerden gelen iletişim talepleri. Kabul edilen talep bir konuşma açar (BE-162, Q-40); konuşmalar
+ * ikinci sekmede (`MessagesTabs`, WEB-047).
+ */
 export default async function Page(props: ListPageProps) {
   const { cursor } = await readMineList(props);
   const [t, page] = await Promise.all([
@@ -27,6 +31,7 @@ export default async function Page(props: ListPageProps) {
   return (
     <main id="main">
       <h1>{t('title')}</h1>
+      <MessagesTabs />
       <p className="text-muted-foreground">{t('intro')}</p>
       {page.items.length > 0 ? (
         <ContactRequestList items={page.items} />

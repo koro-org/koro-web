@@ -55,6 +55,7 @@ describe('bildirim bağlantı kataloğu (x-koro-link-paths)', () => {
       '/me/access-grants',
       '/me/club-claims',
       '/me/contact-requests/{contact_request_id}',
+      '/me/conversations/{conversation_id}',
       '/me/registrations/{registration_id}',
       '/me/security-events',
       '/me/terms',
@@ -260,6 +261,7 @@ describe('bildirim bağlantı kataloğu (x-koro-link-paths)', () => {
     ['/me/access-grants', '/ayarlar/erisim-izinleri'],
     ['/me/club-claims', '/uyeliklerim/kulup-talepleri'],
     [`/me/contact-requests/${ID}`, `/mesajlar/${ID}`],
+    [`/me/conversations/${ID}`, `/mesajlar/konusmalar/${ID}`],
     [`/me/registrations/${ID}`, `/etkinliklerim/kayit/${ID}`],
     ['/me/security-events', '/ayarlar/guvenlik'],
     ['/me/terms', '/ayarlar/kullanim-kosullari'],
@@ -301,6 +303,7 @@ describe('e-posta uygulama yolu yönlendirmesi (T-377)', () => {
   it.each([
     [`/me/registrations/${ID}`, `/etkinliklerim/kayit/${ID}`],
     [`/me/contact-requests/${ID}`, `/mesajlar/${ID}`],
+    [`/me/conversations/${ID}`, `/mesajlar/konusmalar/${ID}`],
     [`/posts/${ID}`, `/gonderiler/${ID}`],
     ['/me/student-verification', '/profil/ogrenci-dogrulama'],
     ['/me/terms', '/ayarlar/kullanim-kosullari'],
