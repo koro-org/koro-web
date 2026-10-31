@@ -9,6 +9,9 @@ import { ApiForm } from '@/components/forms/api-form';
 import { SelectField, SubmitButton } from '@/components/forms/fields';
 import { SavedStatus } from '@/components/forms/saved-status';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { buttonVariants } from '@/components/ui/button';
+import { SectionCard } from '@/components/ui/card';
+import { EmptyState } from '@/components/ui/empty-state';
 import { useRouter } from '@/i18n/navigation';
 import { usePutMyLanguages } from '@/lib/api/generated/endpoints/students/students';
 import type { StudentLanguageDTO } from '@/lib/api/generated/model';
@@ -57,7 +60,7 @@ export function LanguagesForm({ items }: { items: readonly StudentLanguageDTO[] 
   );
 
   return (
-    <section aria-labelledby="languages-title">
+    <SectionCard aria-labelledby="languages-title">
       <h2 id="languages-title">{t('title')}</h2>
       <ApiForm
         id="languages"
@@ -75,7 +78,7 @@ export function LanguagesForm({ items }: { items: readonly StudentLanguageDTO[] 
           router.refresh();
         }}
       >
-        {fields.length === 0 ? <p>{t('empty')}</p> : null}
+        {fields.length === 0 ? <EmptyState title={t('empty')} /> : null}
         {fields.map((field, i) => (
           <fieldset key={field.id}>
             <legend>{t('entry', { n: i + 1 })}</legend>
@@ -85,19 +88,27 @@ export function LanguagesForm({ items }: { items: readonly StudentLanguageDTO[] 
               options={LEVELS.map((value) => ({ value, label: tLevel(value) }))}
               required
             />
-            <button type="button" onClick={() => remove(i)}>
+            <button
+              type="button"
+              onClick={() => remove(i)}
+              className={buttonVariants({ variant: 'outline' })}
+            >
               {t('remove', { n: i + 1 })}
             </button>
           </fieldset>
         ))}
         <p>
-          <button type="button" onClick={() => append({ language_code: 'en', level: 'B1' })}>
+          <button
+            type="button"
+            onClick={() => append({ language_code: 'en', level: 'B1' })}
+            className={buttonVariants({ variant: 'outline' })}
+          >
             {t('add')}
           </button>
         </p>
         <SubmitButton>{t('submit')}</SubmitButton>
         <SavedStatus saved={saved} />
       </ApiForm>
-    </section>
+    </SectionCard>
   );
 }

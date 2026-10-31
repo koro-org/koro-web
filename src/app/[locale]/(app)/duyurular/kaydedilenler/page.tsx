@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { EmptyState } from '@/components/ui/empty-state';
 import { FeedNav } from '@/features/feed/components/feed-nav';
 import { PostList } from '@/features/feed/components/post-list';
 import { readMineList } from '@/features/me/list';
@@ -26,7 +27,11 @@ export default async function Page(props: ListPageProps) {
     <main id="main">
       <h1>{t('savedTitle')}</h1>
       <FeedNav current={SAVED_POSTS_PATH} />
-      {page.items.length > 0 ? <PostList items={page.items} /> : <p>{t('savedEmpty')}</p>}
+      {page.items.length > 0 ? (
+        <PostList items={page.items} />
+      ) : (
+        <EmptyState title={t('savedEmpty')} />
+      )}
       <Pager path={SAVED_POSTS_PATH} nextCursor={page.next_cursor} />
     </main>
   );

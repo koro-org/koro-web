@@ -6,6 +6,9 @@ import { useState } from 'react';
 import { ActionButton } from '@/components/actions/action-button';
 import { QueryStatus } from '@/components/actions/query-status';
 import { QrCode } from '@/components/qr-code';
+import { actionBarClassName } from '@/components/ui/action-bar';
+import { cardClassName } from '@/components/ui/card';
+import { DescriptionList } from '@/components/ui/description-list';
 import {
   getMyTicket,
   reissueMyTicket,
@@ -14,6 +17,7 @@ import {
 import { useEphemeralRead } from '@/lib/api/ephemeral';
 import { okData } from '@/lib/api/http';
 import { useIdempotencyKeeper } from '@/lib/idempotency';
+import { cn } from '@/lib/utils';
 
 /**
  * Bilet (`getMyTicket`). Go'nun verdiği biçim: kapıda okutulacak QR yükü (`qr_payload`, `KORO1:<token>`) ve QR
@@ -40,9 +44,9 @@ export function TicketPanel({ registrationId }: { registrationId: string }) {
   if (!ticket) return <QueryStatus query={query} loading={t('loading')} />;
 
   return (
-    <section aria-labelledby="ticket-title">
+    <section aria-labelledby="ticket-title" className={cn(cardClassName, 'mx-auto max-w-md')}>
       <h2 id="ticket-title">{ticket.event.title}</h2>
-      <p>
+      <p className="text-muted-foreground">
         <time dateTime={ticket.event.starts_at}>
           {format.dateTime(new Date(ticket.event.starts_at), {
             dateStyle: 'long',
@@ -53,10 +57,12 @@ export function TicketPanel({ registrationId }: { registrationId: string }) {
         {ticket.event.location_name ? ` · ${ticket.event.location_name}` : null}
       </p>
       <QrCode value={ticket.qr_payload} label={t('qrLabel')} />
-      <dl>
+      <DescriptionList className="mt-4">
         <dt>{t('manualCode')}</dt>
         <dd>
-          <code>{ticket.manual_code}</code>
+          <code className="rounded bg-muted px-2 py-1 font-mono text-lg tracking-wider">
+            {ticket.manual_code}
+          </code>
         </dd>
         <dt>{t('version')}</dt>
         <dd>{ticket.version}</dd>
@@ -69,12 +75,20 @@ export function TicketPanel({ registrationId }: { registrationId: string }) {
             })}
           </time>
         </dd>
-      </dl>
-      <p>{t('qrNote')}</p>
-      <p>{t('secretNote')}</p>
-      {reissued ? <p role="status">{t('reissued')}</p> : null}
-      {resent ? <p role="status">{t('resent')}</p> : null}
-      <ul>
+      </DescriptionList>
+      <p className="text-sm text-muted-foreground">{t('qrNote')}</p>
+      <p className="text-sm text-muted-foreground">{t('secretNote')}</p>
+      {reissued ? (
+        <p role="status" className="text-sm font-medium text-success">
+          {t('reissued')}
+        </p>
+      ) : null}
+      {resent ? (
+        <p role="status" className="text-sm font-medium text-success">
+          {t('resent')}
+        </p>
+      ) : null}
+      <ul className={actionBarClassName}>
         <li>
           <ActionButton
             run={async () => {

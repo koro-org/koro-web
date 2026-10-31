@@ -1,13 +1,19 @@
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 
+import { actionBarClassName } from '@/components/ui/action-bar';
+import { Badge } from '@/components/ui/badge';
+import { SectionCard } from '@/components/ui/card';
+import { DescriptionList } from '@/components/ui/description-list';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Notice } from '@/components/ui/notice';
 import { EventCardList } from '@/features/events/components/event-card-list';
 import { OrgActions } from '@/features/follows/components/org-actions';
 import type { EventCardView } from '@/features/events/view';
 import { ExternalLink } from '@/features/public/components/external-link';
 import { JsonLd } from '@/features/public/components/json-ld';
 import { Paragraphs } from '@/features/public/components/paragraphs';
-import { PublicImage } from '@/features/public/components/public-image';
+import { ProfileHeader } from '@/features/public/components/profile-header';
 import { labelOr } from '@/features/public/labels';
 import { clubPath } from '@/features/public/paths';
 import { Link } from '@/i18n/navigation';
@@ -37,21 +43,27 @@ export async function ClubProfile({
     <main id="main">
       <JsonLd data={clubJsonLd(club, url)} />
       <article>
-        <header>
-          {org.logoUrl ? (
-            <PublicImage src={org.logoUrl} alt={t('public.logoAlt', { name: org.name })} />
-          ) : null}
-          <h1>{org.name}</h1>
-          <p>{club.university.name}</p>
-          {org.verified ? <p>{t('public.verified')}</p> : null}
-        </header>
-        {org.suspended ? <p role="status">{t('public.suspended')}</p> : null}
-        {club.claimed ? null : <p>{t('clubs.unclaimed')}</p>}
+        <ProfileHeader
+          title={org.name}
+          logo={
+            org.logoUrl
+              ? { src: org.logoUrl, alt: t('public.logoAlt', { name: org.name }) }
+              : undefined
+          }
+          subtitle={club.university.name}
+          badges={org.verified ? <Badge variant="success">{t('public.verified')}</Badge> : null}
+        />
+        {org.suspended ? (
+          <Notice role="status" variant="warning" className="mb-4">
+            {t('public.suspended')}
+          </Notice>
+        ) : null}
+        {club.claimed ? null : <Notice className="mb-4">{t('clubs.unclaimed')}</Notice>}
         <Paragraphs text={org.description} />
 
-        <section aria-labelledby="club-details">
+        <SectionCard aria-labelledby="club-details">
           <h2 id="club-details">{t('public.details')}</h2>
-          <dl>
+          <DescriptionList>
             <dt>{t('clubs.university')}</dt>
             <dd>{club.university.name}</dd>
             <dt>{t('clubs.category')}</dt>
@@ -90,13 +102,13 @@ export async function ClubProfile({
                 </dd>
               </>
             ) : null}
-          </dl>
-        </section>
+          </DescriptionList>
+        </SectionCard>
 
         {club.socialLinks.length > 0 ? (
-          <section aria-labelledby="club-social">
+          <section aria-labelledby="club-social" className="mb-6">
             <h2 id="club-social">{t('clubs.social')}</h2>
-            <ul>
+            <ul className={actionBarClassName}>
               {club.socialLinks.map((l) => (
                 <li key={l.network}>
                   <ExternalLink href={l.url}>{l.network}</ExternalLink>
@@ -106,19 +118,19 @@ export async function ClubProfile({
           </section>
         ) : null}
 
-        <section aria-labelledby="club-events">
+        <section aria-labelledby="club-events" className="mb-6">
           <h2 id="club-events">{t('clubs.upcomingEvents')}</h2>
           {events.length > 0 ? (
             <EventCardList events={events} headingLevel={3} />
           ) : (
-            <p>{t('clubs.noEvents')}</p>
+            <EmptyState title={t('clubs.noEvents')} />
           )}
         </section>
 
         {posts}
 
         {org.suspended ? null : (
-          <footer>
+          <footer className="border-t pt-4">
             <OrgActions orgId={org.orgId} joinable returnPath={path} />
             {/* Sahiplenme başvurusu (WEB-034): sahiplenilmiş kulüp de başvuru alır (birden çok yönetici); oturumsuz okuru
                 proxy girişe, dönüşte forma götürür. Bağlantı herkes için aynıdır (önbellekli gövdede). */}

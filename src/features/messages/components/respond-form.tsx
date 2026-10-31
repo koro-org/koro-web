@@ -8,6 +8,7 @@ import { QueryStatus } from '@/components/actions/query-status';
 import { ApiForm } from '@/components/forms/api-form';
 import { CheckboxField, RadioGroup, SubmitButton } from '@/components/forms/fields';
 import { ResultPanel } from '@/components/forms/result-panel';
+import { SectionCard } from '@/components/ui/card';
 import { NoticeText } from '@/features/consent/notice-text';
 import { useCurrentNotices } from '@/features/consent/use-current-notices';
 import { useRouter } from '@/i18n/navigation';
@@ -39,9 +40,9 @@ export function RespondForm({ requestId, company }: { requestId: string; company
     return <ResultPanel title={t(answered === 'accepted' ? 'acceptedDone' : 'declinedDone')} />;
 
   return (
-    <section aria-labelledby="respond-title">
+    <SectionCard aria-labelledby="respond-title">
       <h2 id="respond-title">{t('title')}</h2>
-      <p>{t('acceptMeans', { company })}</p>
+      <p className="text-muted-foreground">{t('acceptMeans', { company })}</p>
       <ApiForm
         id="respond-contact-request"
         form={form}
@@ -82,6 +83,6 @@ export function RespondForm({ requestId, company }: { requestId: string; company
         ) : null}
         <SubmitButton>{t('submit')}</SubmitButton>
       </ApiForm>
-    </section>
+    </SectionCard>
   );
 }

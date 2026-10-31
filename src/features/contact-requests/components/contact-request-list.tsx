@@ -3,6 +3,8 @@
 import { useFormatter, useTranslations } from 'next-intl';
 
 import { LoadMore } from '@/components/load-more';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { ORG_PAGE_SIZE } from '@/features/org/list';
 import { Link } from '@/i18n/navigation';
 import { listSentContactRequests } from '@/lib/api/generated/endpoints/messaging/messaging';
@@ -32,12 +34,12 @@ export function ContactRequestListView({
     listSentContactRequests(orgId, { ...filter, limit: ORG_PAGE_SIZE, cursor }),
   );
   const paths = orgPanelPaths('company', orgId).company;
-  if (pages.items.length === 0) return <p>{t('list.empty')}</p>;
+  if (pages.items.length === 0) return <EmptyState title={t('list.empty')} />;
   return (
     <>
-      <ul>
+      <CardList>
         {pages.items.map((r) => (
-          <li key={r.request_id}>
+          <CardListItem key={r.request_id}>
             <p>
               <Link href={paths.contactRequest(r.request_id)}>{r.subject}</Link> ·{' '}
               {t(`statuses.${r.status}`)}
@@ -48,9 +50,9 @@ export function ContactRequestListView({
                 {format.dateTime(new Date(r.created_at), { dateStyle: 'medium' })}
               </time>
             </p>
-          </li>
+          </CardListItem>
         ))}
-      </ul>
+      </CardList>
       <LoadMore pages={pages} />
     </>
   );

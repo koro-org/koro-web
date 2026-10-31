@@ -1,6 +1,8 @@
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { loadClubList } from '@/features/clubs/data';
 import { OrgActions } from '@/features/follows/components/org-actions';
 import { Pager } from '@/features/public/components/pager';
@@ -28,23 +30,43 @@ export default async function Page(props: ListPageProps) {
   return (
     <main id="main">
       <h1>{t('clubs.listTitle')}</h1>
-      {page.items.length === 0 ? <p>{t('public.empty')}</p> : null}
-      <ul>
+      {page.items.length === 0 ? <EmptyState title={t('public.empty')} /> : null}
+      <CardList columns={3}>
         {page.items.map((c) => (
-          <li key={c.slug}>
-            {/* Logo adın yanında süstür (ad bağlantıda): boş alt metin. */}
-            {c.logoUrl ? <PublicImage src={c.logoUrl} alt="" /> : null}
-            <Link href={clubPath(c.slug)}>{c.name}</Link> · {labelOr(categories, c.category)}
-            {c.memberCount !== null ? <> · {t('clubs.members', { count: c.memberCount })}</> : null}
+          <CardListItem key={c.slug}>
+            <div className="flex items-start gap-3">
+              {/* Logo adın yanında süstür (ad bağlantıda): boş alt metin. */}
+              {c.logoUrl ? (
+                <PublicImage
+                  src={c.logoUrl}
+                  alt=""
+                  className="size-12 shrink-0 rounded-md border object-cover"
+                />
+              ) : null}
+              <div className="flex min-w-0 flex-col">
+                <Link
+                  href={clubPath(c.slug)}
+                  className="font-semibold text-primary hover:underline"
+                >
+                  {c.name}
+                </Link>
+                <span className="text-sm text-muted-foreground">
+                  {labelOr(categories, c.category)}
+                  {c.memberCount !== null ? (
+                    <> · {t('clubs.members', { count: c.memberCount })}</>
+                  ) : null}
+                </span>
+              </div>
+            </div>
             <OrgActions
               orgId={c.orgId}
               joinable={false}
               returnPath={CLUBS_PATH}
               pageOrgIds={orgIds}
             />
-          </li>
+          </CardListItem>
         ))}
-      </ul>
+      </CardList>
       <Pager path={CLUBS_PATH} nextCursor={page.nextCursor} />
     </main>
   );

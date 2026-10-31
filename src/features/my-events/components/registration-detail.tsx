@@ -1,6 +1,11 @@
 import { getLocale, getTranslations } from 'next-intl/server';
 import { Fragment } from 'react';
 
+import { Badge, statusBadgeVariant } from '@/components/ui/badge';
+import { buttonVariants } from '@/components/ui/button';
+import { SectionCard } from '@/components/ui/card';
+import { DescriptionList } from '@/components/ui/description-list';
+import { Notice } from '@/components/ui/notice';
 import { EventTime } from '@/features/events/components/event-time';
 import { eventPath } from '@/features/public/paths';
 import { Link } from '@/i18n/navigation';
@@ -42,9 +47,9 @@ export async function RegistrationDetail({
   ] as const;
   return (
     <article>
-      <header>
+      <header className="mb-6">
         <h1>{r.event.title}</h1>
-        <p>
+        <p className="text-muted-foreground">
           <EventTime value={r.event.starts_at} timeZone={r.event.display_timezone} />
           {r.event.location_name ? ` · ${r.event.location_name}` : null}
         </p>
@@ -52,13 +57,19 @@ export async function RegistrationDetail({
           <Link href={eventPath(r.event.event_id, r.event.slug)}>{t('eventLink')}</Link>
         </p>
       </header>
-      {r.event.status === 'cancelled' ? <p role="status">{t('eventCancelled')}</p> : null}
+      {r.event.status === 'cancelled' ? (
+        <Notice role="status" variant="destructive" className="mb-4">
+          {t('eventCancelled')}
+        </Notice>
+      ) : null}
 
-      <section aria-labelledby="registration-status">
+      <SectionCard aria-labelledby="registration-status">
         <h2 id="registration-status">{t('statusTitle')}</h2>
-        <dl>
+        <DescriptionList>
           <dt>{t('statusLabel')}</dt>
-          <dd>{t(`statuses.${r.status}`)}</dd>
+          <dd>
+            <Badge variant={statusBadgeVariant(r.status)}>{t(`statuses.${r.status}`)}</Badge>
+          </dd>
           {r.status === 'waitlisted' && r.waitlist_position !== null ? (
             <>
               <dt>{t('waitlistTitle')}</dt>
@@ -75,13 +86,15 @@ export async function RegistrationDetail({
               </Fragment>
             ) : null,
           )}
-        </dl>
+        </DescriptionList>
         {r.ticket_available ? (
           <p>
-            <Link href={myTicketPath(r.registration_id)}>{t('ticketLink')}</Link>
+            <Link href={myTicketPath(r.registration_id)} className={buttonVariants()}>
+              {t('ticketLink')}
+            </Link>
           </p>
         ) : null}
-      </section>
+      </SectionCard>
 
       <Answers title={t('answersTitle')} id="registration-answers" rows={answers} />
       <Answers title={t('sensitiveTitle')} id="registration-sensitive" rows={sensitive} />
@@ -98,9 +111,9 @@ async function Answers({ title, id, rows }: { title: string; id: string; rows: A
   if (rows.length === 0) return null;
   const t = await getTranslations('myEvents');
   return (
-    <section aria-labelledby={id}>
+    <SectionCard aria-labelledby={id}>
       <h2 id={id}>{title}</h2>
-      <dl>
+      <DescriptionList className="mb-0">
         {rows.map((row) => (
           <div key={row.key}>
             <dt>{row.label}</dt>
@@ -109,7 +122,7 @@ async function Answers({ title, id, rows }: { title: string; id: string; rows: A
             </dd>
           </div>
         ))}
-      </dl>
-    </section>
+      </DescriptionList>
+    </SectionCard>
   );
 }

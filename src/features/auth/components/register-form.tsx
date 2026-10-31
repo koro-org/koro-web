@@ -7,6 +7,9 @@ import { useWatch } from 'react-hook-form';
 import { ApiForm } from '@/components/forms/api-form';
 import { CheckboxGroup, RadioGroup, SubmitButton, TextField } from '@/components/forms/fields';
 import { ResultPanel } from '@/components/forms/result-panel';
+import { buttonVariants } from '@/components/ui/button';
+import { noticeVariants } from '@/components/ui/notice';
+import { Spinner } from '@/components/ui/spinner';
 import { NoticeText } from '@/features/consent/notice-text';
 import { isTermsNotCurrent } from '@/features/consent/terms';
 import { TermsField } from '@/features/consent/terms-field';
@@ -150,12 +153,16 @@ export function RegisterForm() {
 function RegistrationNotices({ query }: { query: ReturnType<typeof useCurrentNotices> }) {
   const t = useTranslations('auth.register');
   const { tk, has } = useKeyTranslator();
-  if (query.isPending) return <p role="status">{t('noticesLoading')}</p>;
+  if (query.isPending) return <Spinner label={t('noticesLoading')} />;
   if (query.isError) {
     return (
-      <div role="alert">
+      <div role="alert" className={noticeVariants({ variant: 'destructive', className: 'mb-4' })}>
         <p>{tk(problemMessageKey(query.error, has))}</p>
-        <button type="button" onClick={() => void query.refetch()}>
+        <button
+          type="button"
+          onClick={() => void query.refetch()}
+          className={buttonVariants({ variant: 'outline' })}
+        >
           {t('noticesRetry')}
         </button>
       </div>

@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 import { type ReactNode, Suspense } from 'react';
 
+import { actionBarClassName } from '@/components/ui/action-bar';
 import { SignInAction } from '@/features/public/components/sign-in-action';
 import { hasSessionCookie } from '@/lib/api/server';
 
@@ -33,7 +34,7 @@ export async function OrgActions({
   const t = await getTranslations('follows.actions');
   const report = await getTranslations('feed.report');
   const signIn = (
-    <ul>
+    <ul className={actionBarClassName}>
       {joinable && !card ? (
         <li>
           <SignInAction returnPath={returnPath}>{t('join')}</SignInAction>

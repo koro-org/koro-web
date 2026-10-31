@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
+import { EmptyState } from '@/components/ui/empty-state';
 import { EventCardList } from '@/features/events/components/event-card-list';
 import { loadEventList } from '@/features/events/data';
 import { Pager } from '@/features/public/components/pager';
@@ -19,7 +20,11 @@ export default async function Page(props: ListPageProps) {
   return (
     <main id="main">
       <h1>{t('events.listTitle')}</h1>
-      {page.items.length === 0 ? <p>{t('public.empty')}</p> : <EventCardList events={page.items} />}
+      {page.items.length === 0 ? (
+        <EmptyState title={t('public.empty')} />
+      ) : (
+        <EventCardList events={page.items} />
+      )}
       <Pager path={EVENTS_PATH} nextCursor={page.nextCursor} />
     </main>
   );

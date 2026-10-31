@@ -11,8 +11,12 @@ import { focusOnMount } from './focus';
 export function ResultPanel({ title, children }: { title: ReactNode; children?: ReactNode }) {
   const titleId = useId();
   return (
-    <section role="status" aria-labelledby={titleId}>
-      <h2 id={titleId} tabIndex={-1} ref={focusOnMount}>
+    <section
+      role="status"
+      aria-labelledby={titleId}
+      className="mb-4 rounded-lg border border-success/40 bg-card p-4 sm:p-5"
+    >
+      <h2 id={titleId} tabIndex={-1} ref={focusOnMount} className="mt-0 text-success">
         {title}
       </h2>
       {children}

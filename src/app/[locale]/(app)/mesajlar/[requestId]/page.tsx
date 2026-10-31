@@ -1,6 +1,9 @@
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
+import { Badge, statusBadgeVariant } from '@/components/ui/badge';
+import { SectionCard } from '@/components/ui/card';
+import { DescriptionList } from '@/components/ui/description-list';
 import { EventTime } from '@/features/events/components/event-time';
 import { OrgName } from '@/features/follows/components/org-name';
 import { appTitle } from '@/features/me/metadata';
@@ -34,46 +37,52 @@ export default async function Page({ params }: Props) {
   return (
     <main id="main">
       <article>
-        <header>
+        <header className="mb-4">
           <h1>{request.subject}</h1>
-          <p>
+          <p className="text-muted-foreground">
             <OrgName org={request.company} />
           </p>
         </header>
-        <dl>
-          <dt>{t('statusLabel')}</dt>
-          <dd>{t(`statuses.${request.status}`)}</dd>
-          <dt>{t('receivedAt')}</dt>
-          <dd>
-            <EventTime value={request.created_at} />
-          </dd>
-          {request.status === 'pending' ? (
-            <>
-              <dt>{t('expiresAt')}</dt>
-              <dd>
-                <EventTime value={request.expires_at} />
-              </dd>
-            </>
-          ) : null}
-          {request.responded_at ? (
-            <>
-              <dt>{t('respondedAt')}</dt>
-              <dd>
-                <EventTime value={request.responded_at} />
-              </dd>
-            </>
-          ) : null}
-          {request.opportunity_post?.title ? (
-            <>
-              <dt>{t('opportunity')}</dt>
-              <dd>{request.opportunity_post.title}</dd>
-            </>
-          ) : null}
-        </dl>
-        <section aria-labelledby="request-message">
+        <SectionCard>
+          <DescriptionList className="mb-0">
+            <dt>{t('statusLabel')}</dt>
+            <dd>
+              <Badge variant={statusBadgeVariant(request.status)}>
+                {t(`statuses.${request.status}`)}
+              </Badge>
+            </dd>
+            <dt>{t('receivedAt')}</dt>
+            <dd>
+              <EventTime value={request.created_at} />
+            </dd>
+            {request.status === 'pending' ? (
+              <>
+                <dt>{t('expiresAt')}</dt>
+                <dd>
+                  <EventTime value={request.expires_at} />
+                </dd>
+              </>
+            ) : null}
+            {request.responded_at ? (
+              <>
+                <dt>{t('respondedAt')}</dt>
+                <dd>
+                  <EventTime value={request.responded_at} />
+                </dd>
+              </>
+            ) : null}
+            {request.opportunity_post?.title ? (
+              <>
+                <dt>{t('opportunity')}</dt>
+                <dd>{request.opportunity_post.title}</dd>
+              </>
+            ) : null}
+          </DescriptionList>
+        </SectionCard>
+        <SectionCard aria-labelledby="request-message">
           <h2 id="request-message">{t('message')}</h2>
           <Paragraphs text={request.message} />
-        </section>
+        </SectionCard>
         {request.status === 'pending' ? (
           <RespondForm requestId={request.request_id} company={request.company.name} />
         ) : null}

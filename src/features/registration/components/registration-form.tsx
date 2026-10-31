@@ -13,6 +13,7 @@ import {
   TextAreaField,
   TextField,
 } from '@/components/forms/fields';
+import { Notice } from '@/components/ui/notice';
 import { NoticeText } from '@/features/consent/notice-text';
 import {
   createRegistration,
@@ -57,7 +58,13 @@ export function RegistrationForm({
     [query.data, locale],
   );
   if (!model) return <QueryStatus query={query} loading={t('loadingForm')} />;
-  if (model.blocked) return <p role="alert">{t('blocked')}</p>;
+  if (model.blocked) {
+    return (
+      <Notice role="alert" variant="destructive">
+        {t('blocked')}
+      </Notice>
+    );
+  }
   return (
     <DynamicForm
       key={model.formVersionId}

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 
 import { PageContainer } from '@/components/shell/page-container';
 import { SiteHeader } from '@/components/shell/site-header';
+import { Card } from '@/components/ui/card';
 
 /**
  * E-posta bağlantılarının oturumsuz hedefleri (WEB-037: abonelikten çıkma). Belirteç yolda olduğu için arama
@@ -19,7 +20,9 @@ export default function Layout({ children }: { children: ReactNode }) {
   return (
     <>
       <SiteHeader />
-      <PageContainer narrow>{children}</PageContainer>
+      <PageContainer narrow>
+        <Card className="sm:p-8">{children}</Card>
+      </PageContainer>
     </>
   );
 }

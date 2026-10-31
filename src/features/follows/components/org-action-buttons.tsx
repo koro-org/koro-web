@@ -4,6 +4,8 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { ActionButton } from '@/components/actions/action-button';
+import { actionBarClassName } from '@/components/ui/action-bar';
+import { Badge } from '@/components/ui/badge';
 import { ReportAction } from '@/features/feed/components/report-action';
 import { ToggleAction } from '@/features/me/components/toggle-action';
 import { joinClub } from '@/lib/api/generated/endpoints/orgs/orgs';
@@ -32,7 +34,7 @@ export function OrgActionButtons({
 }) {
   const t = useTranslations('follows.actions');
   return (
-    <ul>
+    <ul className={actionBarClassName}>
       {joinable ? (
         <li>
           <JoinClubButton clubId={orgId} membership={initial.membership} />
@@ -91,9 +93,19 @@ function JoinClubButton({
     membership === 'none' ? undefined : membership,
   );
   const [justJoined, setJustJoined] = useState(false);
-  if (result === 'active') return <p role="status">{t(justJoined ? 'joined' : 'member')}</p>;
+  if (result === 'active') {
+    return (
+      <Badge role="status" variant="success">
+        {t(justJoined ? 'joined' : 'member')}
+      </Badge>
+    );
+  }
   if (result === 'pending') {
-    return <p role="status">{t(justJoined ? 'joinPending' : 'joinAwaiting')}</p>;
+    return (
+      <Badge role="status" variant="warning">
+        {t(justJoined ? 'joinPending' : 'joinAwaiting')}
+      </Badge>
+    );
   }
   return (
     <ActionButton

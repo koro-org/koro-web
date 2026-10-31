@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { EmptyState } from '@/components/ui/empty-state';
 import { FeedNav, FOLLOWING_FEED_HREF } from '@/features/feed/components/feed-nav';
 import { PostList } from '@/features/feed/components/post-list';
 import { FOLLOWING_PARAM, readMineList } from '@/features/me/list';
@@ -29,7 +30,7 @@ export default async function Page(props: ListPageProps) {
       {page.items.length > 0 ? (
         <PostList items={page.items} hide="refresh" />
       ) : (
-        <p>{t(following ? 'emptyFollowing' : 'empty')}</p>
+        <EmptyState title={t(following ? 'emptyFollowing' : 'empty')} />
       )}
       <Pager
         path={FEED_PATH}

@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { CardList, CardListItem } from '@/components/ui/card-list';
 import { SETTINGS_SECTIONS } from '@/features/settings/sections';
 import { Link } from '@/i18n/navigation';
 import { titleMetadata } from '@/i18n/metadata';
@@ -13,14 +14,16 @@ export default async function Page({ params }: LocaleParams) {
   return (
     <main id="main">
       <h1>{t('title')}</h1>
-      <ul>
+      <CardList>
         {SETTINGS_SECTIONS.map(({ key, href }) => (
-          <li key={key}>
-            <Link href={href}>{t(`sections.${key}.title`)}</Link>
-            <p>{t(`sections.${key}.description`)}</p>
-          </li>
+          <CardListItem key={key}>
+            <Link href={href} className="font-semibold text-primary hover:underline">
+              {t(`sections.${key}.title`)}
+            </Link>
+            <p className="mb-0 text-sm text-muted-foreground">{t(`sections.${key}.description`)}</p>
+          </CardListItem>
         ))}
-      </ul>
+      </CardList>
     </main>
   );
 }

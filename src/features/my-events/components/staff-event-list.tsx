@@ -1,5 +1,8 @@
 import { getTranslations } from 'next-intl/server';
 
+import { buttonVariants } from '@/components/ui/button';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { DescriptionList } from '@/components/ui/description-list';
 import { EventTime } from '@/features/events/components/event-time';
 import { eventPath } from '@/features/public/paths';
 import { Link } from '@/i18n/navigation';
@@ -14,34 +17,37 @@ import { orgPanelPaths } from '@/lib/routes';
 export async function StaffEventList({ items }: { items: StaffEventDTO[] }) {
   const t = await getTranslations('myEvents.staff');
   return (
-    <ul>
+    <CardList>
       {items.map((e) => (
-        <li key={e.event_id}>
+        <CardListItem key={e.event_id}>
           <article>
             <h2>
               <Link href={eventPath(e.event_id, e.slug)}>{e.title}</Link>
             </h2>
-            <p>
+            <p className="text-sm text-muted-foreground">
               <EventTime value={e.starts_at} timeZone={e.display_timezone} />
               {e.location_name ? ` · ${e.location_name}` : null}
             </p>
-            <p>{e.org.name}</p>
-            <dl>
+            <p className="text-sm">{e.org.name}</p>
+            <DescriptionList>
               <dt>{t('doorAccess')}</dt>
               <dd>{t(`doorAccesses.${e.door_access}`)}</dd>
               <dt>{t('checkin')}</dt>
               <dd>{t(e.checkin_enabled ? 'checkinOn' : 'checkinOff')}</dd>
-            </dl>
+            </DescriptionList>
             {e.org.kind === 'club' && e.checkin_enabled ? (
               <p>
-                <Link href={orgPanelPaths('club', e.org.org_id).event(e.event_id).door}>
+                <Link
+                  href={orgPanelPaths('club', e.org.org_id).event(e.event_id).door}
+                  className={buttonVariants({ size: 'sm' })}
+                >
                   {t('doorLink')}
                 </Link>
               </p>
             ) : null}
           </article>
-        </li>
+        </CardListItem>
       ))}
-    </ul>
+    </CardList>
   );
 }

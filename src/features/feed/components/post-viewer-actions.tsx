@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 import { type ReactNode, Suspense } from 'react';
 
+import { actionBarClassName } from '@/components/ui/action-bar';
 import { SignInAction } from '@/features/public/components/sign-in-action';
 import { hasSessionCookie } from '@/lib/api/server';
 
@@ -22,7 +23,7 @@ export async function PostViewerActions({
 }) {
   const t = await getTranslations('feed');
   const signIn = (
-    <ul>
+    <ul className={actionBarClassName}>
       <li>
         <SignInAction returnPath={returnPath}>{t('like')}</SignInAction>
       </li>

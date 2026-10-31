@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { ResultPanel } from '@/components/forms/result-panel';
+import { buttonVariants } from '@/components/ui/button';
 import { Link } from '@/i18n/navigation';
 import {
   useConfirmEmail,
@@ -55,7 +56,11 @@ export function EmailVerification() {
         </TokenConfirmForm>
         <p>
           {t('brokenLink')}{' '}
-          <button type="button" onClick={() => setView('resend')}>
+          <button
+            type="button"
+            onClick={() => setView('resend')}
+            className={buttonVariants({ variant: 'outline' })}
+          >
             {t('requestNew')}
           </button>
         </p>

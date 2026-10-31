@@ -9,6 +9,10 @@ import { ApiForm } from '@/components/forms/api-form';
 import { SubmitButton, TextAreaField } from '@/components/forms/fields';
 import { useStepUpGuard } from '@/components/forms/step-up';
 import { LoadMore } from '@/components/load-more';
+import { buttonVariants } from '@/components/ui/button';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { DescriptionList } from '@/components/ui/description-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { orgPath } from '@/features/public/paths';
 import { Link, useRouter } from '@/i18n/navigation';
 import {
@@ -53,14 +57,14 @@ export function AccessGrants({ first }: { first: StudentAccessGrantList }) {
     <section aria-labelledby="grants-title">
       <h2 id="grants-title">{t('title')}</h2>
       <p>{t('intro')}</p>
-      {pages.items.length === 0 ? <p>{t('empty')}</p> : null}
-      <ul>
+      {pages.items.length === 0 ? <EmptyState title={t('empty')} /> : null}
+      <CardList>
         {pages.items.map((grant) => (
-          <li key={grant.grant_id}>
+          <CardListItem key={grant.grant_id}>
             <AccessGrant grant={grant} />
-          </li>
+          </CardListItem>
         ))}
-      </ul>
+      </CardList>
       <LoadMore pages={pages} />
     </section>
   );
@@ -81,7 +85,7 @@ function AccessGrant({ grant }: { grant: StudentAccessGrantDTO }) {
   return (
     <article aria-labelledby={titleId}>
       <h3 id={titleId}>{grant.company.name}</h3>
-      <dl>
+      <DescriptionList>
         <dt>{t('status')}</dt>
         <dd>{t(`statuses.${grant.status}`)}</dd>
         <dt>{t('source')}</dt>
@@ -108,7 +112,7 @@ function AccessGrant({ grant }: { grant: StudentAccessGrantDTO }) {
             <dd>{date(grant.resumable_until)}</dd>
           </>
         ) : null}
-      </dl>
+      </DescriptionList>
       <p>
         {grant.contact_shared_at ? (
           <ActionButton
@@ -129,7 +133,11 @@ function AccessGrant({ grant }: { grant: StudentAccessGrantDTO }) {
           </ActionButton>
         ) : null}{' '}
         {!revoking ? (
-          <button type="button" onClick={() => setRevoking(true)}>
+          <button
+            type="button"
+            onClick={() => setRevoking(true)}
+            className={buttonVariants({ variant: 'outline' })}
+          >
             {t('revoke')}
           </button>
         ) : null}{' '}
@@ -179,7 +187,7 @@ function RevokeGrantForm({
       <p>{t('revokeIntro', { company: grant.company.name })}</p>
       <TextAreaField name="reason" hint={t('revokeReasonHint')} rows={3} />
       <SubmitButton>{t('revokeSubmit')}</SubmitButton>{' '}
-      <button type="button" onClick={onClose}>
+      <button type="button" onClick={onClose} className={buttonVariants({ variant: 'outline' })}>
         {t('revokeCancel')}
       </button>
     </ApiForm>
@@ -216,12 +224,12 @@ export function CompanyBlocks({ first }: { first: CompanyBlockList }) {
     <section aria-labelledby="blocks-title">
       <h2 id="blocks-title">{t('title')}</h2>
       <p>{t('intro')}</p>
-      {pages.items.length === 0 ? <p>{t('empty')}</p> : null}
-      <ul>
+      {pages.items.length === 0 ? <EmptyState title={t('empty')} /> : null}
+      <CardList>
         {pages.items.map((company) => {
           const href = orgPath(company.kind, company.slug);
           return (
-            <li key={company.org_id}>
+            <CardListItem key={company.org_id}>
               {href ? <Link href={href}>{company.name}</Link> : company.name}{' '}
               <ActionButton
                 run={async () => okData(await mutateAsync({ orgId: company.org_id }))}
@@ -229,10 +237,10 @@ export function CompanyBlocks({ first }: { first: CompanyBlockList }) {
               >
                 {t('unblock')}
               </ActionButton>
-            </li>
+            </CardListItem>
           );
         })}
-      </ul>
+      </CardList>
       <LoadMore pages={pages} />
     </section>
   );

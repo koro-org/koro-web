@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { EmptyState } from '@/components/ui/empty-state';
 import { fetchMine } from '@/features/me/server/fetch';
 import { MeActionButton } from '@/features/me/components/me-action-button';
 import { SectionNav } from '@/features/me/components/section-nav';
@@ -44,12 +45,14 @@ export default async function Page(props: ListPageProps) {
         ]}
       />
       {page.items.some((n) => !n.read_at) ? (
-        <MeActionButton action={{ kind: 'markAllNotificationsRead' }} label={t('markAllRead')} />
+        <div className="mb-4">
+          <MeActionButton action={{ kind: 'markAllNotificationsRead' }} label={t('markAllRead')} />
+        </div>
       ) : null}
       {page.items.length > 0 ? (
         <NotificationList items={page.items} />
       ) : (
-        <p>{t(unread ? 'emptyUnread' : 'empty')}</p>
+        <EmptyState title={t(unread ? 'emptyUnread' : 'empty')} />
       )}
       <Pager path={NOTIFICATIONS_PATH} nextCursor={page.next_cursor} query={query} />
     </main>

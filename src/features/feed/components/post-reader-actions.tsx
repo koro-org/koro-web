@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { actionBarClassName } from '@/components/ui/action-bar';
 import { ToggleAction } from '@/features/me/components/toggle-action';
 import type { ViewerDTO } from '@/lib/api/generated/model';
 
@@ -26,7 +27,7 @@ export async function PostReaderActions({
 }) {
   const t = await getTranslations('feed');
   return (
-    <ul>
+    <ul className={actionBarClassName}>
       <li>
         <ToggleAction
           on={{ kind: 'like', postId }}

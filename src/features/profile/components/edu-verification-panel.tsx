@@ -8,6 +8,9 @@ import { ApiForm } from '@/components/forms/api-form';
 import { FileField, RadioGroup, SubmitButton, TextField } from '@/components/forms/fields';
 import { ResultPanel } from '@/components/forms/result-panel';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { buttonVariants } from '@/components/ui/button';
+import { SectionCard } from '@/components/ui/card';
+import { DescriptionList } from '@/components/ui/description-list';
 import { fileSchema, maxMegabytes, UPLOAD_RULES, uploadAndAttach } from '@/features/files/upload';
 import { useRouter } from '@/i18n/navigation';
 import { useListUniversities } from '@/lib/api/generated/endpoints/directory/directory';
@@ -43,12 +46,12 @@ export function EduVerificationPanel({ verification }: { verification: MyEduVeri
   return (
     <>
       <EduStatus verification={verification} />
-      <section aria-labelledby="edu-email-title">
+      <SectionCard aria-labelledby="edu-email-title">
         <h2 id="edu-email-title">{t('emailTitle')}</h2>
         <p>{t('emailIntro')}</p>
         <StartEduForm />
-      </section>
-      <section aria-labelledby="edu-document-title">
+      </SectionCard>
+      <SectionCard aria-labelledby="edu-document-title">
         <h2 id="edu-document-title">{t('documentTitle')}</h2>
         <p>{t('documentIntro')}</p>
         {verification.pending_document || verification.status === 'pending' ? (
@@ -56,7 +59,7 @@ export function EduVerificationPanel({ verification }: { verification: MyEduVeri
         ) : (
           <EduDocumentForm university={verification.university} />
         )}
-      </section>
+      </SectionCard>
     </>
   );
 }
@@ -69,9 +72,9 @@ function EduStatus({ verification: v }: { verification: MyEduVerificationDTO }) 
       <time dateTime={value}>{format.dateTime(new Date(value), { dateStyle: 'medium' })}</time>
     ) : null;
   return (
-    <section aria-labelledby="edu-status-title">
+    <SectionCard aria-labelledby="edu-status-title">
       <h2 id="edu-status-title">{t('statusTitle')}</h2>
-      <dl>
+      <DescriptionList>
         <dt>{t('status')}</dt>
         <dd>{t(`statuses.${v.status}`)}</dd>
         {v.university?.name ? (
@@ -110,9 +113,9 @@ function EduStatus({ verification: v }: { verification: MyEduVerificationDTO }) 
             <dd>{v.review_note}</dd>
           </>
         ) : null}
-      </dl>
+      </DescriptionList>
       {v.pending_document ? <PendingDocument doc={v.pending_document} /> : null}
-    </section>
+    </SectionCard>
   );
 }
 
@@ -264,7 +267,7 @@ function UniversitySearch({
         onChange={(e) => setText(e.target.value)}
         onKeyDown={onKeyDown}
       />{' '}
-      <button type="button" onClick={search}>
+      <button type="button" onClick={search} className={buttonVariants({ variant: 'outline' })}>
         {t('universitySearchSubmit')}
       </button>
       <p role="status">

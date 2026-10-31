@@ -1,5 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 
+import { Badge, statusBadgeVariant } from '@/components/ui/badge';
+import { CardList, CardListItem } from '@/components/ui/card-list';
 import { EventTime } from '@/features/events/components/event-time';
 import { Link } from '@/i18n/navigation';
 import type { ContactRequestStudentDTO } from '@/lib/api/generated/model';
@@ -9,17 +11,18 @@ import { contactRequestPath } from '@/lib/routes';
 export async function ContactRequestList({ items }: { items: ContactRequestStudentDTO[] }) {
   const t = await getTranslations('messages');
   return (
-    <ul>
+    <CardList>
       {items.map((r) => (
-        <li key={r.request_id}>
+        <CardListItem key={r.request_id}>
           <article aria-labelledby={`request-${r.request_id}`}>
             <h2 id={`request-${r.request_id}`}>
               <Link href={contactRequestPath(r.request_id)}>{r.subject}</Link>
             </h2>
-            <p>
-              {r.company.name} · {t(`statuses.${r.status}`)}
+            <p className="flex flex-wrap items-center gap-2 text-sm">
+              {r.company.name}
+              <Badge variant={statusBadgeVariant(r.status)}>{t(`statuses.${r.status}`)}</Badge>
             </p>
-            <p>
+            <p className="text-sm text-muted-foreground">
               {t('receivedAt')} <EventTime value={r.created_at} />
               {r.status === 'pending' ? (
                 <>
@@ -29,8 +32,8 @@ export async function ContactRequestList({ items }: { items: ContactRequestStude
               ) : null}
             </p>
           </article>
-        </li>
+        </CardListItem>
       ))}
-    </ul>
+    </CardList>
   );
 }

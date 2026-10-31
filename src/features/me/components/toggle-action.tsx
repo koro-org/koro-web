@@ -48,7 +48,9 @@ export function ToggleAction({
       >
         {state ? labels.turnOff : labels.turnOn}
       </ActionButton>
-      <span role="status">{changed ? (state ? labels.onStatus : labels.offStatus) : null}</span>
+      <span role="status" className="ms-2 text-sm text-muted-foreground">
+        {changed ? (state ? labels.onStatus : labels.offStatus) : null}
+      </span>
     </>
   );
 }

@@ -30,3 +30,50 @@ export function Badge({
 }: ComponentProps<'span'> & VariantProps<typeof badgeVariants>) {
   return <span className={cn(badgeVariants({ variant }), className)} {...props} />;
 }
+
+/**
+ * Go durum değerinin rozet tonu (yalnız görünüm; WEB-048b). Bilinen ortak adlar: olumlu (etkin, onaylı, katıldı),
+ * bekleyen (onay/sıra bekliyor), olumsuz (reddedildi, iptal, süresi doldu); bilinmeyen değer nötr. Metni her zaman
+ * çeviri verir; ton yalnız ek ipucudur.
+ */
+const SUCCESS = new Set([
+  'active',
+  'approved',
+  'confirmed',
+  'checked_in',
+  'granted',
+  'verified',
+  'completed',
+  'published',
+  'accepted',
+  'paid',
+  'delivered',
+]);
+const WARNING = new Set([
+  'pending',
+  'waitlisted',
+  'awaiting',
+  'in_review',
+  'processing',
+  'draft',
+  'open',
+]);
+const DESTRUCTIVE = new Set([
+  'rejected',
+  'cancelled',
+  'canceled',
+  'expired',
+  'no_show',
+  'revoked',
+  'suspended',
+  'failed',
+]);
+
+export function statusBadgeVariant(
+  status: string,
+): NonNullable<VariantProps<typeof badgeVariants>['variant']> {
+  if (SUCCESS.has(status)) return 'success';
+  if (WARNING.has(status)) return 'warning';
+  if (DESTRUCTIVE.has(status)) return 'destructive';
+  return 'outline';
+}

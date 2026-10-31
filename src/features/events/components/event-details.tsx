@@ -1,6 +1,9 @@
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 
+import { SectionCard } from '@/components/ui/card';
+import { DescriptionList } from '@/components/ui/description-list';
+import { Notice, noticeVariants } from '@/components/ui/notice';
 import { ExternalLink } from '@/features/public/components/external-link';
 import { JsonLd } from '@/features/public/components/json-ld';
 import { PublicImage } from '@/features/public/components/public-image';
@@ -46,16 +49,26 @@ export async function EventDetails({
     <main id="main">
       {url ? <JsonLd data={eventJsonLd(event, url, organizerUrl)} /> : null}
       <article>
-        <header>
+        <header className="mb-6">
           {event.coverUrl ? (
-            <PublicImage src={event.coverUrl} alt={t('coverAlt', { title: event.title })} />
+            <PublicImage
+              src={event.coverUrl}
+              alt={t('coverAlt', { title: event.title })}
+              className="mb-4 aspect-[2/1] w-full rounded-lg border object-cover"
+            />
           ) : null}
           <h1>{event.title}</h1>
-          {event.summary ? <p>{event.summary}</p> : null}
+          {event.summary ? <p className="text-lg text-muted-foreground">{event.summary}</p> : null}
         </header>
         {event.status === 'cancelled' ? (
-          <section role="status" aria-labelledby="event-cancelled">
-            <p id="event-cancelled">{t('cancelled')}</p>
+          <section
+            role="status"
+            aria-labelledby="event-cancelled"
+            className={noticeVariants({ variant: 'destructive', className: 'mb-4' })}
+          >
+            <p id="event-cancelled" className="font-semibold">
+              {t('cancelled')}
+            </p>
             {event.cancelReason ? (
               <p>
                 {t('cancelReason')}: {event.cancelReason}
@@ -63,53 +76,61 @@ export async function EventDetails({
             ) : null}
           </section>
         ) : null}
-        {event.status === 'completed' ? <p role="status">{t('completed')}</p> : null}
-
-        <dl>
-          <dt>{t('startsAt')}</dt>
-          <dd>
-            <EventTime value={event.startsAt} timeZone={event.timeZone} />
-          </dd>
-          <dt>{t('endsAt')}</dt>
-          <dd>
-            <EventTime value={event.endsAt} timeZone={event.timeZone} />
-          </dd>
-          <dt>{t('format')}</dt>
-          <dd>{t(`formats.${event.format}`)}</dd>
-          {event.format !== 'online' && place ? (
-            <>
-              <dt>{t('where')}</dt>
-              <dd>
-                <address>{place}</address>
-              </dd>
-            </>
-          ) : null}
-          <dt>{t('category')}</dt>
-          <dd>{labelOr(categories, event.category)}</dd>
-          <dt>{t('organizer')}</dt>
-          <dd>
-            {organizerPath ? (
-              <Link href={organizerPath}>{event.organizer.name}</Link>
-            ) : (
-              event.organizer.name
-            )}
-          </dd>
-        </dl>
-        {event.format !== 'in_person' && !online ? <p>{t('onlineNote')}</p> : null}
-        {online ? (
-          <p>
-            {t('onlineLink')}: <ExternalLink href={online}>{online}</ExternalLink>
-          </p>
+        {event.status === 'completed' ? (
+          <Notice role="status" className="mb-4">
+            {t('completed')}
+          </Notice>
         ) : null}
 
+        <SectionCard>
+          <DescriptionList className="mb-0">
+            <dt>{t('startsAt')}</dt>
+            <dd>
+              <EventTime value={event.startsAt} timeZone={event.timeZone} />
+            </dd>
+            <dt>{t('endsAt')}</dt>
+            <dd>
+              <EventTime value={event.endsAt} timeZone={event.timeZone} />
+            </dd>
+            <dt>{t('format')}</dt>
+            <dd>{t(`formats.${event.format}`)}</dd>
+            {event.format !== 'online' && place ? (
+              <>
+                <dt>{t('where')}</dt>
+                <dd>
+                  <address>{place}</address>
+                </dd>
+              </>
+            ) : null}
+            <dt>{t('category')}</dt>
+            <dd>{labelOr(categories, event.category)}</dd>
+            <dt>{t('organizer')}</dt>
+            <dd>
+              {organizerPath ? (
+                <Link href={organizerPath}>{event.organizer.name}</Link>
+              ) : (
+                event.organizer.name
+              )}
+            </dd>
+          </DescriptionList>
+          {event.format !== 'in_person' && !online ? (
+            <p className="mt-3 mb-0 text-sm text-muted-foreground">{t('onlineNote')}</p>
+          ) : null}
+          {online ? (
+            <p className="mt-3 mb-0">
+              {t('onlineLink')}: <ExternalLink href={online}>{online}</ExternalLink>
+            </p>
+          ) : null}
+        </SectionCard>
+
         {event.description.length > 0 ? (
-          <section aria-labelledby="event-description">
+          <section aria-labelledby="event-description" className="mb-6">
             <h2 id="event-description">{t('description')}</h2>
             <RichText blocks={event.description} />
           </section>
         ) : null}
 
-        <section aria-labelledby="event-registration">
+        <SectionCard aria-labelledby="event-registration">
           <h2 id="event-registration">{t('registration')}</h2>
           {event.requiresRegistration ? (
             <>
@@ -121,7 +142,7 @@ export async function EventDetails({
                 </ul>
               ) : null}
               {event.registrationOpensAt || event.registrationClosesAt ? (
-                <dl>
+                <DescriptionList>
                   {event.registrationOpensAt ? (
                     <>
                       <dt>{t('registrationOpens')}</dt>
@@ -138,14 +159,14 @@ export async function EventDetails({
                       </dd>
                     </>
                   ) : null}
-                </dl>
+                </DescriptionList>
               ) : null}
             </>
           ) : (
             <p>{t('registrationNotRequired')}</p>
           )}
-          {offersRegistration(event) && action ? <div>{action}</div> : null}
-        </section>
+          {offersRegistration(event) && action ? <div className="mt-4">{action}</div> : null}
+        </SectionCard>
       </article>
     </main>
   );

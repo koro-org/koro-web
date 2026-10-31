@@ -4,6 +4,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 
 import { ActionButton } from '@/components/actions/action-button';
 import { LoadMore } from '@/components/load-more';
+import { CardList, CardListItem } from '@/components/ui/card-list';
 import { useRouter } from '@/i18n/navigation';
 import {
   listMySessions,
@@ -29,9 +30,9 @@ export function SessionsList({ first }: { first: MySessionList }) {
   return (
     <section aria-labelledby="sessions-title">
       <h2 id="sessions-title">{t('title')}</h2>
-      <ul>
+      <CardList>
         {pages.items.map((s) => (
-          <li key={s.session_id}>
+          <CardListItem key={s.session_id}>
             <article aria-labelledby={`session-${s.session_id}`}>
               <h3 id={`session-${s.session_id}`}>
                 {s.device_label || t(`clients.${s.client_kind}`)}
@@ -54,9 +55,9 @@ export function SessionsList({ first }: { first: MySessionList }) {
                 </ActionButton>
               )}
             </article>
-          </li>
+          </CardListItem>
         ))}
-      </ul>
+      </CardList>
       <LoadMore pages={pages} />
     </section>
   );

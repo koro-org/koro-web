@@ -2,6 +2,9 @@
 
 import { useTranslations } from 'next-intl';
 
+import { buttonVariants } from '@/components/ui/button';
+import { noticeVariants } from '@/components/ui/notice';
+import { Spinner } from '@/components/ui/spinner';
 import { problemMessageKey } from '@/lib/api/problems';
 import { useKeyTranslator } from '@/lib/forms/use-api-form';
 
@@ -20,14 +23,21 @@ export function QueryStatus({
   const { tk, has, audience } = useKeyTranslator();
   if (query.isError) {
     return (
-      <div role="alert">
+      <div
+        role="alert"
+        className={noticeVariants({ variant: 'destructive', className: 'flex flex-col gap-2' })}
+      >
         <p>{tk(problemMessageKey(query.error, has, audience))}</p>
-        <button type="button" onClick={() => void query.refetch()}>
+        <button
+          type="button"
+          className={buttonVariants({ variant: 'outline', className: 'self-start' })}
+          onClick={() => void query.refetch()}
+        >
           {t('retry')}
         </button>
       </div>
     );
   }
-  if (query.isPending) return <p role="status">{loading}</p>;
+  if (query.isPending) return <Spinner label={loading} />;
   return null;
 }

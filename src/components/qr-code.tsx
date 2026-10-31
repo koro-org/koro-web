@@ -34,6 +34,7 @@ export function QrCode({ value, label }: { value: string; label: string }) {
       width={240}
       height={240}
       shapeRendering="crispEdges"
+      className="mx-auto my-4 block h-auto max-w-full rounded-md border"
     >
       <rect width={size} height={size} fill="#fff" />
       <path d={path} fill="#000" />

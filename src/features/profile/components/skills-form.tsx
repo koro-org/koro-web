@@ -9,6 +9,9 @@ import { ApiForm } from '@/components/forms/api-form';
 import { SelectField, SubmitButton } from '@/components/forms/fields';
 import { SavedStatus } from '@/components/forms/saved-status';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { buttonVariants } from '@/components/ui/button';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { useRouter } from '@/i18n/navigation';
 import { usePutMySkills } from '@/lib/api/generated/endpoints/students/students';
 import type { StudentSkillDTO } from '@/lib/api/generated/model';
@@ -89,12 +92,12 @@ export function SkillsForm({
           router.refresh();
         }}
       >
-        {fields.length === 0 ? <p>{t('empty')}</p> : null}
-        <ul>
+        {fields.length === 0 ? <EmptyState title={t('empty')} /> : null}
+        <CardList>
           {fields.map((field, i) => {
             const label = name(field.skill_id);
             return (
-              <li key={field.id}>
+              <CardListItem key={field.id}>
                 <SelectField
                   name={`items.${i}.level`}
                   empty={t('levelNone')}
@@ -103,13 +106,17 @@ export function SkillsForm({
                     label: t('levelOption', { level: value }),
                   }))}
                 />
-                <button type="button" onClick={() => remove(i)}>
+                <button
+                  type="button"
+                  onClick={() => remove(i)}
+                  className={buttonVariants({ variant: 'outline' })}
+                >
                   {t('remove', { name: label })}
                 </button>
-              </li>
+              </CardListItem>
             );
           })}
-        </ul>
+        </CardList>
         <p>
           <label htmlFor={pickerId}>{t('pick')}</label>
           <select id={pickerId} value={picked} onChange={(e) => setPicked(e.target.value)}>

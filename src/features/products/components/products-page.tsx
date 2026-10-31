@@ -1,5 +1,9 @@
 import { getTranslations } from 'next-intl/server';
 
+import { Badge } from '@/components/ui/badge';
+import { buttonVariants } from '@/components/ui/button';
+import { SectionCard } from '@/components/ui/card';
+
 import type { ProductsView } from '../view';
 
 /**
@@ -11,29 +15,34 @@ export async function ProductsPage({ view }: { view: ProductsView }) {
   return (
     <main id="main">
       <h1>{t('title')}</h1>
-      <p>
+      <p className="text-lg text-muted-foreground">
         {view.parentCompanyName
           ? t('parentCompany', { name: view.parentCompanyName })
           : t('description')}
       </p>
-      <section aria-labelledby="product-koro">
+      <SectionCard aria-labelledby="product-koro">
         <h2 id="product-koro">{t('koro.title')}</h2>
         <p>{t('koro.body')}</p>
-        <p>{t('koro.current')}</p>
-      </section>
-      <section aria-labelledby="product-koala">
+        <Badge variant="success">{t('koro.current')}</Badge>
+      </SectionCard>
+      <SectionCard aria-labelledby="product-koala">
         <h2 id="product-koala">{t('koala.title')}</h2>
         <p>{t('koala.body')}</p>
         {view.koalaUrl ? (
           <p>
-            <a href={view.koalaUrl} target="_blank" rel="noopener noreferrer">
-              {t('koala.link')} <span>{t('koala.external')}</span>
+            <a
+              href={view.koalaUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={buttonVariants({ variant: 'outline' })}
+            >
+              {t('koala.link')} <span className="text-muted-foreground">{t('koala.external')}</span>
             </a>
           </p>
         ) : (
-          <p>{t('koala.soon')}</p>
+          <Badge variant="outline">{t('koala.soon')}</Badge>
         )}
-      </section>
+      </SectionCard>
     </main>
   );
 }

@@ -3,6 +3,8 @@
 import { useFormatter, useTranslations } from 'next-intl';
 
 import { LoadMore } from '@/components/load-more';
+import { SectionCard } from '@/components/ui/card';
+import { EmptyState } from '@/components/ui/empty-state';
 import { listMySecurityEvents } from '@/lib/api/generated/endpoints/audit/audit';
 import type { SecurityEventDTO, SecurityEventList } from '@/lib/api/generated/model';
 import { useCursorPages } from '@/lib/api/cursor-pages';
@@ -27,10 +29,10 @@ export function SecurityEvents({ first }: { first: SecurityEventList }) {
     t.has(key as never) ? t(key as never) : fallback;
 
   return (
-    <section aria-labelledby="security-events-title">
+    <SectionCard aria-labelledby="security-events-title">
       <h2 id="security-events-title">{t('title')}</h2>
-      {pages.items.length === 0 ? <p>{t('empty')}</p> : null}
-      <ol>
+      {pages.items.length === 0 ? <EmptyState title={t('empty')} /> : null}
+      <ol className="mb-4 list-none divide-y rounded-lg border bg-card p-0 text-sm [&>li]:px-4 [&>li]:py-2">
         {pages.items.map((e, i) => (
           <li key={`${e.occurred_at}-${e.action}-${i}`}>
             <p>
@@ -68,6 +70,6 @@ export function SecurityEvents({ first }: { first: SecurityEventList }) {
         ))}
       </ol>
       <LoadMore pages={pages} />
-    </section>
+    </SectionCard>
   );
 }

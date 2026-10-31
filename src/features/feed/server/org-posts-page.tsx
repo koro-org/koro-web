@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
+import { EmptyState } from '@/components/ui/empty-state';
 import { requirePublicOrg } from '@/features/orgs/resolve';
 import { Pager } from '@/features/public/components/pager';
 import { CURSOR_PARAM, orgPath, orgPostsPath, readCursor } from '@/features/public/paths';
@@ -56,14 +57,14 @@ export async function renderOrgPostsPage(props: OrgPostsPageProps, kind: PublicO
   const t = await getTranslations('feed.orgPosts');
   return (
     <main id="main">
-      <p>
+      <p className="mb-2 text-sm">
         <Link href={orgPath(org.kind, org.slug)!}>{org.name}</Link>
       </p>
       <h1>{t('pageTitle', { name: org.name })}</h1>
       {page.items.length > 0 ? (
         <PostSummaryList items={page.items} headingLevel={2} />
       ) : (
-        <p>{t('empty')}</p>
+        <EmptyState title={t('empty')} />
       )}
       <Pager path={path} nextCursor={page.nextCursor} />
     </main>
