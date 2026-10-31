@@ -1,7 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 
 import { SectionCard } from '@/components/ui/card';
-import { reauthKind } from '@/features/security/reauth';
+import { reauthKind } from '@/features/security/reauth-kind';
 import { Link } from '@/i18n/navigation';
 
 import { dangerActions } from '../roles';

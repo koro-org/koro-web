@@ -8,6 +8,10 @@ next-env.d.ts
 
 # test / kapsama
 coverage/
+# Playwright (WEB-048c)
+playwright-report/
+test-results/
+blob-report/
 
 # üretilen API istemcisi (npm install sonrası `npm run api:gen`)
 src/lib/api/generated/

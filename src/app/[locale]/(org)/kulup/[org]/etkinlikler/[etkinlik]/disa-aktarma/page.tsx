@@ -11,7 +11,7 @@ import { loadFormForLabels } from '@/features/my-events/server/form';
 import { ORG_PAGE_SIZE } from '@/features/org/list';
 import { orgTitle } from '@/features/org/metadata';
 import { guardOrgPage } from '@/features/org/server/guard';
-import { reauthKind } from '@/features/security/reauth';
+import { reauthKind } from '@/features/security/reauth-kind';
 import {
   getListEventExportsUrl,
   type listEventExportsResponse,
