@@ -1,0 +1,106 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": [
+    "OPS-014 (uyum denetimi #118): haftalık, gruplu bağımlılık PR'ları. Otomatik merge YOK: her PR CI'dan geçer, orkestratör birleştirir.",
+    "npm sürümleri tam sabit (.npmrc save-exact, rangeStrategy pin); GitHub Actions commit SHA'ya, Docker taban imajı sürüm + @sha256 digest'e sabit.",
+    "Renovate GitHub App kurulumu repo sahibinin işi (koro-org ayarları)."
+  ],
+  "extends": [
+    "config:recommended",
+    "helpers:pinGitHubActionDigests",
+    "docker:pinDigests",
+    ":dependencyDashboard",
+    ":timezone(Europe/Istanbul)"
+  ],
+  "schedule": ["before 9am on monday"],
+  "automerge": false,
+  "platformAutomerge": false,
+  "prConcurrentLimit": 6,
+  "prHourlyLimit": 3,
+  "minimumReleaseAge": "7 days",
+  "rangeStrategy": "pin",
+  "labels": ["dependencies"],
+  "commitMessagePrefix": "deps:",
+  "osvVulnerabilityAlerts": true,
+  "vulnerabilityAlerts": {
+    "description": "Güvenlik düzeltmeleri takvim ve bekleme süresi beklemez; yine de otomatik merge yok.",
+    "schedule": ["at any time"],
+    "minimumReleaseAge": null,
+    "labels": ["dependencies", "security"]
+  },
+  "lockFileMaintenance": {
+    "enabled": true,
+    "schedule": ["before 9am on the first day of the month"]
+  },
+  "packageRules": [
+    {
+      "description": "Major sürümler ayrı PR ve panodan onayla açılır.",
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true,
+      "labels": ["dependencies", "major"]
+    },
+    {
+      "description": "Next.js ve React birlikte yükselir (eslint-config-next ve tipler dahil).",
+      "matchPackageNames": [
+        "next",
+        "eslint-config-next",
+        "react",
+        "react-dom",
+        "@types/react",
+        "@types/react-dom"
+      ],
+      "groupName": "Next.js + React"
+    },
+    {
+      "description": "Test araçları.",
+      "matchPackageNames": ["vitest", "jsdom", "msw", "@faker-js/faker", "@testing-library/{/,}**"],
+      "groupName": "Test araçları"
+    },
+    {
+      "description": "Lint, biçim, tip denetimi ve istemci üretimi.",
+      "matchPackageNames": ["eslint", "eslint-config-prettier", "prettier", "typescript", "orval"],
+      "groupName": "Geliştirme araçları"
+    },
+    {
+      "description": "Kalan npm bağımlılıklarının küçük ve yama sürümleri tek PR.",
+      "matchManagers": ["npm"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "matchPackageNames": [
+        "!next",
+        "!eslint-config-next",
+        "!react",
+        "!react-dom",
+        "!@types/react",
+        "!@types/react-dom",
+        "!vitest",
+        "!jsdom",
+        "!msw",
+        "!@faker-js/faker",
+        "!@testing-library/{/,}**",
+        "!eslint",
+        "!eslint-config-prettier",
+        "!prettier",
+        "!typescript",
+        "!orval",
+        "!node",
+        "!@types/node"
+      ],
+      "groupName": "npm bağımlılıkları (minor/patch)"
+    },
+    {
+      "description": "Node.js tek PR: .nvmrc, package.json engines, Dockerfile NODE_IMAGE ve @types/node aynı ana sürümde kalır.",
+      "matchDepNames": ["node", "@types/node"],
+      "groupName": "Node.js"
+    },
+    {
+      "description": "Node LTS dışına çıkılmaz (24.x); major geçiş bilinçli karar.",
+      "matchDepNames": ["node"],
+      "allowedVersions": "<25"
+    },
+    {
+      "description": "GitHub Actions: SHA sabit, sürüm yorumda; tek PR.",
+      "matchManagers": ["github-actions"],
+      "groupName": "GitHub Actions"
+    }
+  ]
+}
