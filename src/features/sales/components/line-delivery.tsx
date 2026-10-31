@@ -9,6 +9,9 @@ import { ApiForm } from '@/components/forms/api-form';
 import { FileField, SubmitButton, TextAreaField } from '@/components/forms/fields';
 import { focusOnMount } from '@/components/forms/focus';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { EvidenceFile } from '@/features/files/components/evidence-file';
+import { ReplaceEvidence } from '@/features/files/components/replace-evidence';
+import type { EvidenceFileState } from '@/features/files/evidence';
 import {
   maxMegabytes,
   optionalFileSchema,
@@ -19,8 +22,9 @@ import { useRouter } from '@/i18n/navigation';
 import {
   getOrderLineEvidence,
   markOrderLineFulfilled,
+  replaceOrderLineEvidence,
 } from '@/lib/api/generated/endpoints/orders/orders';
-import type { MarkInputBody } from '@/lib/api/generated/model';
+import type { MarkInputBody, ReplaceEvidenceInputBody } from '@/lib/api/generated/model';
 import { MarkOrderLineFulfilledBody } from '@/lib/api/generated/zod/orders/orders.zod';
 import { okData } from '@/lib/api/http';
 import { NO_STORE, openSignedDownload } from '@/lib/download';
@@ -36,6 +40,9 @@ import { useIdempotencyKeeper } from '@/lib/idempotency';
  *   Yalnız ödenmiş siparişin bekleyen kalemi (ipucu; Go 409 `orders.order_not_paid` / `orders.invalid_state`).
  * - Kanıt indirme (`getOrderLineEvidence`): ≤ 5 dk imzalı adres yalnız tıklanınca alınır, önbelleğe girmez
  *   (`openSignedDownload` + `NO_STORE`); her indirme Go'da denetlenir.
+ * - Reddedilmiş kanıt (BE-154, `fulfillment_evidence_file_state`): indirme yerine rozet + "kanıtı yeniden yükle"
+ *   (`replaceOrderLineEvidence`, işaretle ile aynı hücre; yeni `delivery_evidence` satıcı org'un yüklemesi). Teslim ve
+ *   itiraz penceresi değişmez; Go 409 `files.not_rejected` / `orders.invalid_state`.
  */
 export type LineDeliveryProps = {
   orgId: string;
@@ -44,6 +51,8 @@ export type LineDeliveryProps = {
   /** Siparişin bu satıcının kalemlerinden durumu (`seller_status`, BE-141; Q-31). */
   sellerStatus: string;
   hasEvidence: boolean;
+  /** Kanıt dosyasının durumu (BE-154); yoksa indirme açık. */
+  evidenceState?: EvidenceFileState;
 };
 
 export function LineDelivery({
@@ -52,6 +61,7 @@ export function LineDelivery({
   fulfillmentStatus,
   sellerStatus,
   hasEvidence,
+  evidenceState,
 }: LineDeliveryProps) {
   const t = useTranslations('sales.delivery');
   return (
@@ -64,9 +74,29 @@ export function LineDelivery({
         )
       ) : null}
       {hasEvidence ? (
-        <ActionButton run={() => openSignedDownload(() => getOrderLineEvidence(lineId, NO_STORE))}>
-          {t('downloadEvidence')}
-        </ActionButton>
+        <EvidenceFile
+          purpose="delivery_evidence"
+          state={evidenceState}
+          download={
+            <ActionButton
+              run={() => openSignedDownload(() => getOrderLineEvidence(lineId, NO_STORE))}
+            >
+              {t('downloadEvidence')}
+            </ActionButton>
+          }
+          replace={
+            <ReplaceEvidence
+              id={`replace-evidence-${lineId}`}
+              target={{ purpose: 'delivery_evidence', orgId }}
+              send={async (fileId, keyFor) => {
+                const body: ReplaceEvidenceInputBody = { evidence_file_id: fileId };
+                return okData(
+                  await replaceOrderLineEvidence(lineId, body, { headers: keyFor(body) }),
+                );
+              }}
+            />
+          }
+        />
       ) : null}
     </>
   );

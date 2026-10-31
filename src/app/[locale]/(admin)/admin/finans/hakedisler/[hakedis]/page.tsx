@@ -6,8 +6,10 @@ import { DateTime } from '@/features/admin/components/date-time';
 import { IbanReveal } from '@/features/admin/finance/components/iban-reveal';
 import { PAYOUT_PARAM, RECORD_PARAM } from '@/features/admin/finance/model';
 import { PayoutSteps } from '@/features/admin/finance/payouts/components/payout-steps';
+import { ReplacePayoutReceipt } from '@/features/admin/finance/payouts/components/replace-receipt';
 import { toPayoutAdminView } from '@/features/admin/finance/view';
 import { adminTitle } from '@/features/admin/metadata';
+import { canHint } from '@/features/admin/roles';
 import { type AdminRouteParams, openAdminPage } from '@/features/admin/server/context';
 import { guardAdminPage } from '@/features/admin/server/guard';
 import { fetchMine } from '@/features/me/server/fetch';
@@ -29,7 +31,8 @@ const F = ADMIN_PATHS.finance;
  * Hakediş ödemesi (WEB-017; `adminGetPayout`): Go'nun tutarı, dondurulan hesap (yalnız Go'nun maskeli değeri, BE-129;
  * kullanımdan kalkan dekont adresi hiç okunmaz: `toPayoutAdminView`), dört göz adımlarını atanlar, ödenen kalemler,
  * dekont (ödendiyse; `PayoutDetails` → yalnız tıklanınca denetimli `downloadOrgPayoutReceipt`, fin/pad'e açık; ayrı
- * yönetim ucu yok) ve finans yöneticisinin adımları (`PayoutSteps`). EFT'yi bankada yazacak yönetici dondurulan
+ * yönetim ucu yok; reddedilmiş dekontta rozet + finansa "dekontu yeniden yükle", BE-154) ve finans yöneticisinin
+ * adımları (`PayoutSteps`). EFT'yi bankada yazacak yönetici dondurulan
  * hesabın tam IBAN'ını gerekçeyle görür (`IbanReveal`, Q-27; her gösterme denetimde).
  */
 export default async function Page({ params }: AdminRouteParams<{ hakedis: string }>) {
@@ -48,7 +51,16 @@ export default async function Page({ params }: AdminRouteParams<{ hakedis: strin
           <Link href={F.payouts}>{t('back')}</Link>
         </p>
         <h1>{t('detailTitle', { amount: formatMoney(p.amount, p.currency) })}</h1>
-        <PayoutDetails orgId={p.org_id} payout={p} saleHref={(orderId) => F.order(orderId)} />
+        <PayoutDetails
+          orgId={p.org_id}
+          payout={p}
+          saleHref={(orderId) => F.order(orderId)}
+          receiptReplace={
+            canHint(ctx.roles, 'payoutManage') ? (
+              <ReplacePayoutReceipt payoutId={p.payout_id} />
+            ) : undefined
+          }
+        />
         <IbanReveal target={{ kind: 'payout', id: p.payout_id }} roles={ctx.roles} />
         <section aria-labelledby="payout-eyes-title">
           <h2 id="payout-eyes-title">{t('eyesTitle')}</h2>

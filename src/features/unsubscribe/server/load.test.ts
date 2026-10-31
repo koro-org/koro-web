@@ -16,6 +16,8 @@ vi.mock('next/headers', () => ({ headers: async () => incoming.headers }));
 const { loadUnsubscribeLink } = await import('./load');
 
 const TOKEN = 'AQEBkPAKexwXfS6POhI0VniavA-_AAAAAGdnfHgCazFDmVsbtS3ewS3gsw7aQ-VnBtDlPdnNlG_WmY1sK4o';
+/** BE-153'ün opak belirteci (43 karakter base64url). */
+const OPAQUE = 'q3J0Yv9mZ2xhZ1-_c2VjcmV0LXJhbmRvbS1ieXRlczA';
 const PATH = '/api/v1/unsubscribe-links/:token';
 
 describe('loadUnsubscribeLink', () => {
@@ -39,6 +41,21 @@ describe('loadUnsubscribeLink', () => {
     expect(seen[0]!.headers.get('x-forwarded-for')).toBe('203.0.113.9');
   });
 
+  it('opak belirteç (BE-153) de Go’ya aynen gider', async () => {
+    const seen: string[] = [];
+    server.use(
+      getGetUnsubscribeLinkMockHandler(({ request }) => {
+        seen.push(new URL(request.url).pathname);
+        return { purpose_code: 'commercial_email' };
+      }),
+    );
+    expect(await loadUnsubscribeLink(OPAQUE)).toEqual({
+      state: 'ready',
+      purpose: 'commercial_email',
+    });
+    expect(seen).toEqual([`/api/v1/unsubscribe-links/${OPAQUE}`]);
+  });
+
   it('biçim dışı belirteç Go’ya gitmez → invalid', async () => {
     let calls = 0;
     server.use(
@@ -47,7 +64,7 @@ describe('loadUnsubscribeLink', () => {
         return HttpResponse.json({ purpose_code: 'commercial_email' });
       }),
     );
-    for (const token of ['', 'a/../me', 'A'.repeat(201), 'x.y']) {
+    for (const token of ['', 'a/../me', 'A'.repeat(201), 'x.y', 'A'.repeat(44)]) {
       expect(await loadUnsubscribeLink(token)).toEqual({ state: 'invalid' });
     }
     expect(calls).toBe(0);

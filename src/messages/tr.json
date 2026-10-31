@@ -1562,6 +1562,7 @@
       "invalid_upload": "Dosya yüklenemedi. Tekrar dene.",
       "not_active": "Dosya yüklemesi tamamlanmadı. Tekrar dene.",
       "not_clean": "Dosya henüz virüs taramasından geçmedi. Birkaç dakika sonra tekrar dene.",
+      "not_rejected": "Yalnız reddedilmiş dosya yeniden yüklenebilir; dosyanın durumu değişti. Sayfayı yenile.",
       "object_missing": "Dosya yüklenemedi. Tekrar dene.",
       "purpose_mismatch": "Bu dosya burada kullanılamaz.",
       "rejected": "Dosya işlenemedi. Başka bir dosya yükle.",
@@ -1624,6 +1625,9 @@
       "own_request": "Kendi başvurunu işleyemezsin.",
       "second_approval_required": "Profil raporu için ikinci onay gerekli.",
       "unknown_user": "Bu kimlikte bir kullanıcı yok."
+    },
+    "ledger": {
+      "invalid_state": "Hakediş bu işleme uygun durumda değil. Sayfayı yenile."
     },
     "messaging": {
       "invalid_state": "Bu talep artık yanıt beklemiyor.",
@@ -3533,6 +3537,29 @@
       "bankReference": "Banka referansı",
       "cancelReason": "İptal gerekçesi",
       "failureReason": "Başarısızlık nedeni"
+    }
+  },
+  "evidence": {
+    "pending": "Dosya güvenlik taramasında; tarama bitince indirilebilir.",
+    "payout_receipt": {
+      "rejected": "Dekont reddedildi (güvenlik taraması).",
+      "waiting": "Dosya indirilemez; finans ekibi dekontu yeniden yükleyecek.",
+      "replaceHint": "Dosya indirilemez; bankanın dekontunu yeniden yükle.",
+      "pendingShort": "Dekont güvenlik taramasında.",
+      "replace": "Dekontu yeniden yükle",
+      "replaceIntro": "Bankanın EFT dekontunu yeniden yükle. Hakediş, defter kaydı, banka referansı ve onaylar değişmez; reddedilen dosya kayıtta kalır.",
+      "file": "Yeni dekont",
+      "fileHint": "PDF, JPEG ya da PNG; en çok {mb} MB."
+    },
+    "delivery_evidence": {
+      "rejected": "Teslim kanıtı reddedildi (güvenlik taraması).",
+      "waiting": "Dosya indirilemez; satıcı kanıtı yeniden yükleyecek.",
+      "replaceHint": "Dosya indirilemez; kanıtı yeniden yükle.",
+      "pendingShort": "Teslim kanıtı güvenlik taramasında.",
+      "replace": "Kanıtı yeniden yükle",
+      "replaceIntro": "Teslimi gösteren fotoğrafı ya da PDF’i yeniden yükle. Teslim tarihi ve alıcının itiraz süresi değişmez; reddedilen dosya kayıtta kalır.",
+      "file": "Yeni teslim kanıtı",
+      "fileHint": "Fotoğraf ya da PDF; en çok {mb} MB."
     }
   },
   "invoices": {

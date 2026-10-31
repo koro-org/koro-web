@@ -1562,6 +1562,7 @@
       "invalid_upload": "The file could not be uploaded. Try again.",
       "not_active": "The file upload is not complete. Try again.",
       "not_clean": "The file has not passed the virus scan yet. Try again in a few minutes.",
+      "not_rejected": "Only a rejected file can be uploaded again; the file’s state changed. Reload the page.",
       "object_missing": "The file could not be uploaded. Try again.",
       "purpose_mismatch": "This file cannot be used here.",
       "rejected": "The file could not be processed. Upload another file.",
@@ -1624,6 +1625,9 @@
       "own_request": "You cannot handle your own request.",
       "second_approval_required": "The profiling report needs a second approval.",
       "unknown_user": "There is no user with this ID."
+    },
+    "ledger": {
+      "invalid_state": "The payout is not in a state for this action. Reload the page."
     },
     "messaging": {
       "invalid_state": "This request is no longer awaiting an answer.",
@@ -3533,6 +3537,29 @@
       "bankReference": "Bank reference",
       "cancelReason": "Cancellation reason",
       "failureReason": "Failure reason"
+    }
+  },
+  "evidence": {
+    "pending": "The file is being scanned; it can be downloaded once the scan is done.",
+    "payout_receipt": {
+      "rejected": "Receipt rejected (security scan).",
+      "waiting": "The file cannot be downloaded; the finance team will upload the receipt again.",
+      "replaceHint": "The file cannot be downloaded; upload the bank receipt again.",
+      "pendingShort": "Receipt is being scanned.",
+      "replace": "Upload the receipt again",
+      "replaceIntro": "Upload the bank’s transfer receipt again. The payout, its ledger entries, bank reference and approvals do not change; the rejected file stays on record.",
+      "file": "New receipt",
+      "fileHint": "PDF, JPEG or PNG; at most {mb} MB."
+    },
+    "delivery_evidence": {
+      "rejected": "Delivery evidence rejected (security scan).",
+      "waiting": "The file cannot be downloaded; the seller will upload the evidence again.",
+      "replaceHint": "The file cannot be downloaded; upload the evidence again.",
+      "pendingShort": "Delivery evidence is being scanned.",
+      "replace": "Upload the evidence again",
+      "replaceIntro": "Upload a photo or PDF showing the delivery again. The delivery date and the buyer’s dispute window do not change; the rejected file stays on record.",
+      "file": "New delivery evidence",
+      "fileHint": "Photo or PDF; at most {mb} MB."
     }
   },
   "invoices": {

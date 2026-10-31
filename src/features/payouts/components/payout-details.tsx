@@ -1,4 +1,7 @@
 import { useFormatter, useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
+
+import { EvidenceFile } from '@/features/files/components/evidence-file';
 
 import { Link } from '@/i18n/navigation';
 import { formatMoney } from '@/lib/money';
@@ -8,16 +11,21 @@ import { PayoutReceiptDownload } from './payout-receipt';
 
 /**
  * Hakediş ödemesinin ayrıntısı (`getOrgPayout`; WEB-012): tutar (Go'nun), hesap (maskeli), durum ve dört göz adımları,
- * ödediği satış kalemleri, banka referansı ve dekont (ödendiyse; yalnız tıklanınca imzalı adres).
+ * ödediği satış kalemleri, banka referansı ve dekont (ödendiyse; yalnız tıklanınca imzalı adres). Dekont reddedildiyse
+ * (`receipt_file_state`, BE-154) indirme yerine rozet; yeniden yükleme yalnız finans yönetiminin sayfasında
+ * (`receiptReplace`, `adminReplacePayoutReceipt`), kulüp/üniversite "finans ekibi yeniden yükleyecek" notunu görür.
  */
 export function PayoutDetails({
   orgId,
   payout,
   saleHref,
+  receiptReplace,
 }: {
   orgId: string;
   payout: PayoutView;
   saleHref: (orderId: string) => string;
+  /** Reddedilmiş dekontu yenileme eylemi (finans yönetimi; yalnız rol ipucu varken). */
+  receiptReplace?: ReactNode;
 }) {
   const t = useTranslations('payouts');
   const format = useFormatter();
@@ -72,7 +80,12 @@ export function PayoutDetails({
         ) : null}
       </dl>
       {payout.hasReceipt ? (
-        <PayoutReceiptDownload orgId={orgId} payoutId={payout.payout_id} />
+        <EvidenceFile
+          purpose="payout_receipt"
+          state={payout.receipt_file_state}
+          download={<PayoutReceiptDownload orgId={orgId} payoutId={payout.payout_id} />}
+          replace={receiptReplace}
+        />
       ) : null}
       {payout.items && payout.items.length > 0 ? (
         <section aria-labelledby="payout-items-title">

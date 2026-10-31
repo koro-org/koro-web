@@ -7,6 +7,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   getGetOrderLineEvidenceMockHandler,
   getMarkOrderLineFulfilledMockHandler,
+  getReplaceOrderLineEvidenceMockHandler,
 } from '@/lib/api/generated/endpoints/orders/orders.msw';
 import type { LineStateDTO, OrderLineDTO, SellerLineDTO } from '@/lib/api/generated/model';
 import { hardNavigate } from '@/lib/hard-navigate';
@@ -230,6 +231,90 @@ describe('satışlar', () => {
     await vi.waitFor(() => expect(hardNavigate).toHaveBeenCalledWith(url));
     expect(fetchSpy.mock.calls[0]?.[1]?.cache).toBe('no-store');
     fetchSpy.mockRestore();
+  });
+
+  it('reddedilen kanıt (BE-154): rozet, indirme yok; satıcı yeniden yükler (org adına), Idempotency-Key', async () => {
+    const api = uploadHandlers();
+    const replaced = recorder();
+    const seen: { path: string; key: string | null }[] = [];
+    server.use(
+      http.put(UPLOAD_URL.split('?')[0]!, () => new HttpResponse(null, { status: 200 })),
+      ...api.handlers,
+      getReplaceOrderLineEvidenceMockHandler(async (info) => {
+        await replaced.record(info);
+        seen.push({
+          path: new URL(info.request.url).pathname,
+          key: info.request.headers.get('idempotency-key'),
+        });
+        return { ...lineState, fulfillment_evidence_file_state: 'pending' };
+      }),
+    );
+    renderWithProviders(
+      <SalesListView
+        orgId={ORG}
+        kind="club"
+        first={{
+          items: [
+            sale({
+              fulfillment_status: 'marked',
+              has_fulfillment_evidence: true,
+              fulfillment_evidence_file_state: 'rejected',
+            }),
+          ],
+        }}
+      />,
+    );
+    expect(screen.getByText('Teslim kanıtı reddedildi (güvenlik taraması).')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Teslim kanıtını indir' })).toBeNull();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Kanıtı yeniden yükle' }));
+    await user.upload(screen.getByLabelText('Yeni teslim kanıtı'), pdf('stant.pdf'));
+    await user.click(screen.getByRole('button', { name: 'Kanıtı yeniden yükle' }));
+    await waitFor(() => expect(navigationMock.router.refresh).toHaveBeenCalled());
+    expect(api.create.bodies).toEqual([
+      expect.objectContaining({ purpose: 'delivery_evidence', org_id: ORG }),
+    ]);
+    expect(replaced.bodies).toEqual([{ evidence_file_id: FILE_ID }]);
+    expect(seen[0]!.path).toBe(`/api/v1/order-lines/${LINE}/replace-evidence`);
+    expect(seen[0]!.key).toBeTruthy();
+  });
+
+  it('taranmamış kanıt (pending) satıcı sipariş görünümünde: not, indirme ve yeniden yükleme yok', () => {
+    renderWithProviders(
+      <SellerOrder
+        orgId={ORG}
+        order={{
+          order_no: 'KR7Q2M9TXA',
+          seller_status: 'in_fulfilment',
+          placed_at: '2026-10-26T09:00:00Z',
+          currency: 'TRY',
+        }}
+        lines={[
+          {
+            line_id: LINE,
+            offering_id: '0190a000-0000-7000-8000-00000000000a',
+            title_snapshot: 'Bahar Şenliği Stant Paketi',
+            quantity: 1,
+            unit_price_amount: 1000000,
+            net_amount: 1000000,
+            vat_rate_bp: 2000,
+            vat_amount: 200000,
+            vat_withheld_amount: 0,
+            gross_amount: 1200000,
+            payable_amount: 1200000,
+            buyer_fee_amount: 0,
+            fulfillment_status: 'marked',
+            has_fulfillment_evidence: true,
+            fulfillment_evidence_file_state: 'pending',
+            deliverables: [],
+            seller: { org_id: ORG, name: 'Veri Kulübü' },
+          },
+        ]}
+      />,
+    );
+    expect(screen.getByText(/güvenlik taramasında/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Teslim kanıtını indir' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Kanıtı yeniden yükle' })).toBeNull();
   });
 
   it('salt okur (kariyer merkezi, WEB-031): üniversite yolu, teslim işareti ve kanıt indirme yok', () => {

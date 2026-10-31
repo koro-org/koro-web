@@ -5,7 +5,6 @@ import { securityHeaders } from '@/lib/security/csp';
 
 import nextConfig from '../../../next.config';
 import {
-  isUnsubscribeToken,
   ONE_CLICK_HANDLER_PATH,
   oneClickRewritePath,
   UNSUBSCRIBE_HEADER_RULES,
@@ -14,26 +13,6 @@ import {
 } from './link';
 
 const TOKEN = 'AQEBkPAKexwXfS6POhI0VniavA-_AAAAAGdnfHgCazFDmVsbtS3ewS3gsw7aQ-VnBtDlPdnNlG_WmY1sK4o';
-
-describe('isUnsubscribeToken', () => {
-  it('yalnız base64url, 1–200 karakter', () => {
-    expect(isUnsubscribeToken(TOKEN)).toBe(true);
-    expect(isUnsubscribeToken('A'.repeat(200))).toBe(true);
-    for (const bad of [
-      '',
-      'A'.repeat(201),
-      'a/../x',
-      'a%2Fb',
-      'a.b',
-      'a=b',
-      'a b',
-      'ab\n',
-      'a+b',
-    ]) {
-      expect(isUnsubscribeToken(bad)).toBe(false);
-    }
-  });
-});
 
 describe('oneClickRewritePath', () => {
   it('yalnız POST /abonelikten-cik/<tek parça> → iç hedef', () => {

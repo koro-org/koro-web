@@ -132,6 +132,7 @@ function SaleRow({
           fulfillmentStatus={line.fulfillment_status}
           sellerStatus={line.seller_status}
           hasEvidence={line.has_fulfillment_evidence}
+          evidenceState={line.fulfillment_evidence_file_state}
         />
       ) : null}
     </article>

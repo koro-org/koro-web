@@ -8,7 +8,8 @@ import { type ProblemCode, problemCodes } from '@/lib/api/generated/problem-code
 import { problemResponse } from '@/lib/api/problem-response';
 import { anonymousFetch, ApiError } from '@/lib/api/server';
 
-import { isUnsubscribeToken, UNSUBSCRIBE_RESPONSE_HEADERS } from '../link';
+import { UNSUBSCRIBE_RESPONSE_HEADERS } from '../link';
+import { isUnsubscribeToken } from '../token';
 
 /**
  * RFC 8058 tek tık abonelikten çıkma (WEB-037): posta sağlayıcısının `POST /abonelikten-cik/<belirteç>` isteği (proxy
