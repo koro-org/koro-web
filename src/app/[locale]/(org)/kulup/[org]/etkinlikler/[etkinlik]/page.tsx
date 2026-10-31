@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { SectionCard } from '@/components/ui/card';
 import { loadClub } from '@/features/club/server/club';
 import { EditEventForm } from '@/features/events-manage/components/event-form';
 import { EventStatusActions } from '@/features/events-manage/components/event-status-actions';
@@ -34,7 +35,7 @@ export default async function Page({ params }: Props) {
             title: event.data.title,
           }}
         />
-        <section aria-labelledby="event-edit-title">
+        <SectionCard aria-labelledby="event-edit-title">
           <h2 id="event-edit-title">{t('editTitle')}</h2>
           <EditEventForm
             orgId={ctx.orgId}
@@ -43,7 +44,7 @@ export default async function Page({ params }: Props) {
             universityId={club.data.university.university_id}
             coverUrl={coverUrl}
           />
-        </section>
+        </SectionCard>
       </main>
     );
   });

@@ -4,6 +4,9 @@ import { useFormatter, useTranslations } from 'next-intl';
 
 import { ReasonAction } from '@/components/actions/reason-action';
 import { LoadMore } from '@/components/load-more';
+import { Badge } from '@/components/ui/badge';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { ORG_PAGE_SIZE } from '@/features/org/list';
 import { useRouter } from '@/i18n/navigation';
 import { listCheckins, voidCheckin } from '@/lib/api/generated/endpoints/events/events';
@@ -29,16 +32,17 @@ export function CheckinListView({ eventId, first }: { eventId: string; first: Ch
   return (
     <section aria-labelledby="checkin-list-title">
       <h2 id="checkin-list-title">{t('title')}</h2>
-      {pages.items.length === 0 ? <p>{t('empty')}</p> : null}
-      <ul>
+      {pages.items.length === 0 ? <EmptyState title={t('empty')} /> : null}
+      <CardList>
         {pages.items.map((c) => (
-          <li key={c.checkin_id}>
-            <p>
-              {c.attendee_display} · {t(`methods.${c.method}`)} ·{' '}
+          <CardListItem key={c.checkin_id}>
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span className="font-medium">{c.attendee_display}</span>
+              <span className="text-sm text-muted-foreground">{t(`methods.${c.method}`)}</span>
               <time dateTime={c.scanned_at}>
                 {format.dateTime(new Date(c.scanned_at), { timeStyle: 'short' })}
               </time>
-              {c.voided ? ` · ${t('voided')}` : null}
+              {c.voided ? <Badge variant="destructive">{t('voided')}</Badge> : null}
             </p>
             {!c.voided ? (
               <ReasonAction
@@ -59,9 +63,9 @@ export function CheckinListView({ eventId, first }: { eventId: string; first: Ch
                 onDone={() => router.refresh()}
               />
             ) : null}
-          </li>
+          </CardListItem>
         ))}
-      </ul>
+      </CardList>
       <LoadMore pages={pages} />
     </section>
   );

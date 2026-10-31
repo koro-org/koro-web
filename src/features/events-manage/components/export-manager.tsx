@@ -9,6 +9,11 @@ import { ApiForm } from '@/components/forms/api-form';
 import { ChoiceGroup, RadioGroup, SubmitButton, TextAreaField } from '@/components/forms/fields';
 import { useStepUpGuard } from '@/components/forms/step-up';
 import { LoadMore } from '@/components/load-more';
+import { Badge, statusBadgeVariant } from '@/components/ui/badge';
+import { SectionCard } from '@/components/ui/card';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { DescriptionList } from '@/components/ui/description-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { ORG_PAGE_SIZE } from '@/features/org/list';
 import {
   EMPTY_REAUTH,
@@ -77,10 +82,12 @@ export function ExportRequestForm({
   const form = useApiForm(schema, defaults);
   const answerFields = exportAnswerFields(eventForm, locale);
   return (
-    <section aria-labelledby="export-new-title">
+    <SectionCard aria-labelledby="export-new-title">
       <h2 id="export-new-title">{t('newTitle')}</h2>
       <p>{t('intro')}</p>
-      <p role="status">{queued ? t('queued') : null}</p>
+      <p role="status" className="text-sm font-medium text-success">
+        {queued ? t('queued') : null}
+      </p>
       <ApiForm
         id="export-new"
         form={form}
@@ -120,7 +127,7 @@ export function ExportRequestForm({
         <ReauthField kind={reauth} />
         <SubmitButton>{t('submit')}</SubmitButton>
       </ApiForm>
-    </section>
+    </SectionCard>
   );
 }
 
@@ -144,11 +151,11 @@ export function ExportListView({
   return (
     <section aria-labelledby="export-list-title">
       <h2 id="export-list-title">{t('listTitle')}</h2>
-      {pages.items.length === 0 ? <p>{t('empty')}</p> : null}
-      <ul>
+      {pages.items.length === 0 ? <EmptyState title={t('empty')} /> : null}
+      <CardList>
         {pages.items.map((x) => (
-          <li key={x.export_id}>
-            <dl>
+          <CardListItem key={x.export_id}>
+            <DescriptionList>
               <dt>{t('requestedAt')}</dt>
               <dd>
                 <time dateTime={x.created_at}>{when(x.created_at)}</time>
@@ -156,7 +163,9 @@ export function ExportListView({
               <dt>{t('requestedBy')}</dt>
               <dd>{x.requested_by === userId ? t('byYou') : t('byOther')}</dd>
               <dt>{t('status')}</dt>
-              <dd>{t(`statuses.${x.status}`)}</dd>
+              <dd>
+                <Badge variant={statusBadgeVariant(x.status)}>{t(`statuses.${x.status}`)}</Badge>
+              </dd>
               <dt>{t('reason')}</dt>
               <dd>{x.reason}</dd>
               <dt>{t('columns')}</dt>
@@ -173,7 +182,7 @@ export function ExportListView({
               <dd>
                 <time dateTime={x.expires_at}>{when(x.expires_at)}</time>
               </dd>
-            </dl>
+            </DescriptionList>
             {x.status === 'ready' && x.requested_by === userId ? (
               <ActionButton
                 run={() =>
@@ -183,9 +192,9 @@ export function ExportListView({
                 {t('download')}
               </ActionButton>
             ) : null}
-          </li>
+          </CardListItem>
         ))}
-      </ul>
+      </CardList>
       <LoadMore pages={pages} />
     </section>
   );

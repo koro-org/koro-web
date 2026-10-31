@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { Notice } from '@/components/ui/notice';
 import { CheckinDesk } from '@/features/checkin/components/checkin-desk';
 import { CheckinListView } from '@/features/checkin/components/checkin-list';
 import { CheckinStats } from '@/features/checkin/components/checkin-stats';
@@ -38,7 +39,11 @@ export default async function Page({ params }: Props) {
     return (
       <main id="main">
         <h1>{t('title')}</h1>
-        {!event.data.checkin_enabled ? <p role="status">{t('disabled')}</p> : null}
+        {!event.data.checkin_enabled ? (
+          <Notice role="status" variant="warning" className="mb-4">
+            {t('disabled')}
+          </Notice>
+        ) : null}
         <p>{t('cameraNote')}</p>
         <CheckinDesk eventId={id} />
         <CheckinStats stats={stats} />

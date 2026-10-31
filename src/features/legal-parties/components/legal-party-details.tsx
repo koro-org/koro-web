@@ -1,5 +1,9 @@
 import { useFormatter, useTranslations } from 'next-intl';
 
+import { Badge, statusBadgeVariant } from '@/components/ui/badge';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { DescriptionList } from '@/components/ui/description-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { EvidenceFile } from '@/features/files/components/evidence-file';
 import { Link } from '@/i18n/navigation';
 import type { LegalPartyDTO } from '@/lib/api/generated/model';
@@ -20,27 +24,29 @@ export function LegalPartyList({
   href: (partyId: string) => string;
 }) {
   const t = useTranslations('legalParties');
-  if (parties.length === 0) return <p>{t('empty')}</p>;
+  if (parties.length === 0) return <EmptyState title={t('empty')} />;
   return (
-    <ul>
+    <CardList>
       {parties.map((p) => (
-        <li key={p.party_id}>
+        <CardListItem key={p.party_id}>
           <article aria-labelledby={`party-${p.party_id}`}>
             <h2 id={`party-${p.party_id}`}>
               <Link href={href(p.party_id)}>{p.title}</Link>
             </h2>
-            <dl>
+            <DescriptionList>
               <dt>{t('fields.kind')}</dt>
               <dd>{t(`kinds.${p.kind}`)}</dd>
               <dt>{t('fields.legalType')}</dt>
               <dd>{t(`legalTypes.${p.legal_type}`)}</dd>
               <dt>{t('fields.status')}</dt>
-              <dd>{t(`statuses.${p.status}`)}</dd>
-            </dl>
+              <dd>
+                <Badge variant={statusBadgeVariant(p.status)}>{t(`statuses.${p.status}`)}</Badge>
+              </dd>
+            </DescriptionList>
           </article>
-        </li>
+        </CardListItem>
       ))}
-    </ul>
+    </CardList>
   );
 }
 
@@ -72,13 +78,15 @@ export function LegalPartyDetails({
   return (
     <>
       <p>{t(`explain.${party.status}`)}</p>
-      <dl>
+      <DescriptionList>
         <dt>{t('fields.kind')}</dt>
         <dd>{t(`kinds.${party.kind}`)}</dd>
         <dt>{t('fields.legalType')}</dt>
         <dd>{t(`legalTypes.${party.legal_type}`)}</dd>
         <dt>{t('fields.status')}</dt>
-        <dd>{t(`statuses.${party.status}`)}</dd>
+        <dd>
+          <Badge variant={statusBadgeVariant(party.status)}>{t(`statuses.${party.status}`)}</Badge>
+        </dd>
         <dt>{t('fields.vatStatus')}</dt>
         <dd>{t(`vatStatuses.${party.vat_status}`)}</dd>
         {optional.map(([key, value]) =>
@@ -97,15 +105,15 @@ export function LegalPartyDetails({
             </dd>
           </>
         ) : null}
-      </dl>
+      </DescriptionList>
       {party.tax_ids_masked ? <p>{t('maskedNote')}</p> : null}
       <section aria-labelledby="party-documents-title">
         <h2 id="party-documents-title">{t('documents.title')}</h2>
-        {party.documents.length === 0 ? <p>{t('documents.empty')}</p> : null}
-        <ul>
+        {party.documents.length === 0 ? <EmptyState title={t('documents.empty')} /> : null}
+        <CardList>
           {party.documents.map((d) => (
-            <li key={d.document_id}>
-              <dl>
+            <CardListItem key={d.document_id}>
+              <DescriptionList>
                 <dt>{t('documents.kind')}</dt>
                 <dd>{t(`documents.kinds.${d.kind}`)}</dd>
                 <dt>{t('documents.uploadedAt')}</dt>
@@ -122,7 +130,7 @@ export function LegalPartyDetails({
                     t('documents.notVerified')
                   )}
                 </dd>
-              </dl>
+              </DescriptionList>
               <EvidenceFile
                 purpose="party_document"
                 state={d.file_state}
@@ -143,9 +151,9 @@ export function LegalPartyDetails({
                   ) : undefined
                 }
               />
-            </li>
+            </CardListItem>
           ))}
-        </ul>
+        </CardList>
       </section>
     </>
   );

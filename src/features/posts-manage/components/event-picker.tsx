@@ -6,6 +6,9 @@ import { useFormContext, useWatch } from 'react-hook-form';
 
 import { SelectField } from '@/components/forms/fields';
 import { LoadMore } from '@/components/load-more';
+import { buttonVariants } from '@/components/ui/button';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { listEvents } from '@/lib/api/generated/endpoints/events/events';
 import type { EventCardDTO } from '@/lib/api/generated/model';
 import { listEventsQueryQMax } from '@/lib/api/generated/zod/events/events.zod';
@@ -174,7 +177,12 @@ function EventSearch({ orgId, onPick }: { orgId: string; onPick: (row: SearchRow
           }
         }}
       />{' '}
-      <button type="button" onClick={() => void run()} aria-disabled={busy || undefined}>
+      <button
+        type="button"
+        onClick={() => void run()}
+        aria-disabled={busy || undefined}
+        className={buttonVariants({ variant: 'outline' })}
+      >
         {busy ? t('searching') : t('submit')}
       </button>
       <div aria-live="polite">
@@ -209,12 +217,12 @@ function SearchResults({
     status: 200,
     data: await searchPage(orgId, q, cursor),
   }));
-  if (pages.items.length === 0) return <p>{t('empty')}</p>;
+  if (pages.items.length === 0) return <EmptyState title={t('empty')} />;
   return (
     <>
-      <ul>
+      <CardList>
         {pages.items.map((row) => (
-          <li key={row.value}>
+          <CardListItem key={row.value}>
             {t('result', { title: row.title, org: row.org ?? '' })} ·{' '}
             <time dateTime={row.startsAt}>
               {format.dateTime(new Date(row.startsAt), {
@@ -228,15 +236,16 @@ function SearchResults({
                 type="button"
                 aria-label={t('pickLabel', { title: row.title, org: row.org ?? '' })}
                 onClick={() => onPick(row)}
+                className={buttonVariants({ variant: 'outline' })}
               >
                 {t('pick')}
               </button>
             ) : (
               <span>{t('notShareable')}</span>
             )}
-          </li>
+          </CardListItem>
         ))}
-      </ul>
+      </CardList>
       <LoadMore pages={pages} />
     </>
   );

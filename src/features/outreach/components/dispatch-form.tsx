@@ -9,6 +9,7 @@ import { ChoiceGroup, SubmitButton } from '@/components/forms/fields';
 import { focusOnMount } from '@/components/forms/focus';
 import { useStepUpGuard } from '@/components/forms/step-up';
 import { dispatchChannels } from '../channels';
+import { buttonVariants } from '@/components/ui/button';
 import { Link } from '@/i18n/navigation';
 import { createDispatch } from '@/lib/api/generated/endpoints/outreach/outreach';
 import { CreateDispatchBody } from '@/lib/api/generated/zod/outreach/outreach.zod';
@@ -64,7 +65,12 @@ export function DispatchAction({
   }
   if (!open) {
     return (
-      <button type="button" ref={button} onClick={() => setOpen(true)}>
+      <button
+        type="button"
+        ref={button}
+        onClick={() => setOpen(true)}
+        className={buttonVariants({ variant: 'outline' })}
+      >
         {t('open')}
       </button>
     );
@@ -125,7 +131,7 @@ function DispatchForm({
           }))}
         />
         <SubmitButton>{t('submit')}</SubmitButton>
-        <button type="button" onClick={onCancel}>
+        <button type="button" onClick={onCancel} className={buttonVariants({ variant: 'outline' })}>
           {tActions('cancel')}
         </button>
       </ApiForm>

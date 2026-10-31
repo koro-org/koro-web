@@ -1,5 +1,8 @@
 import { useFormatter, useTranslations } from 'next-intl';
 
+import { Badge, statusBadgeVariant } from '@/components/ui/badge';
+import { SectionCard } from '@/components/ui/card';
+import { DescriptionList } from '@/components/ui/description-list';
 import { Link } from '@/i18n/navigation';
 import { formatMoney } from '@/lib/money';
 
@@ -31,9 +34,11 @@ export function PayeeSummary({
   return (
     <article aria-labelledby={titleId}>
       <Heading id={titleId}>{href ? <Link href={href}>{payee.title}</Link> : payee.title}</Heading>
-      <dl>
+      <DescriptionList>
         <dt>{t('fields.status')}</dt>
-        <dd>{t(`statuses.${payee.status}`)}</dd>
+        <dd>
+          <Badge variant={statusBadgeVariant(payee.status)}>{t(`statuses.${payee.status}`)}</Badge>
+        </dd>
         {payee.is_default ? (
           <>
             <dt>{t('fields.default')}</dt>
@@ -65,10 +70,10 @@ export function PayeeSummary({
             </dd>
           </>
         ) : null}
-      </dl>
-      <section aria-labelledby={`${titleId}-balance`}>
+      </DescriptionList>
+      <SectionCard aria-labelledby={`${titleId}-balance`}>
         <h3 id={`${titleId}-balance`}>{t('balance.title')}</h3>
-        <dl>
+        <DescriptionList>
           <dt>{t('balance.payable')}</dt>
           <dd>{money(balance.payable_amount)}</dd>
           <dt>{t('balance.pendingPayout')}</dt>
@@ -81,9 +86,9 @@ export function PayeeSummary({
               <dd>{money(balance.receivable_amount)}</dd>
             </>
           ) : null}
-        </dl>
+        </DescriptionList>
         <p>{t('balance.explain')}</p>
-      </section>
+      </SectionCard>
     </article>
   );
 }

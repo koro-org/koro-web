@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { ApiForm } from '@/components/forms/api-form';
 import { SelectField, SubmitButton, TextAreaField } from '@/components/forms/fields';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { SectionCard } from '@/components/ui/card';
 import {
   EMPTY_REAUTH,
   ReauthField,
@@ -50,7 +51,7 @@ export function CloseOrgForm({
     { reason: '', reauth: EMPTY_REAUTH },
   );
   return (
-    <section aria-labelledby="org-close-title">
+    <SectionCard aria-labelledby="org-close-title">
       <h2 id="org-close-title">{t('closeTitle')}</h2>
       <p>{t('closeIntro')}</p>
       <ApiForm
@@ -68,7 +69,7 @@ export function CloseOrgForm({
         <ReauthField kind={reauth} />
         <SubmitButton>{t('closeSubmit')}</SubmitButton>
       </ApiForm>
-    </section>
+    </SectionCard>
   );
 }
 
@@ -97,7 +98,7 @@ export function OwnershipTransferForm({
     { new_owner_user_id: '', reauth: EMPTY_REAUTH },
   );
   return (
-    <section aria-labelledby="org-transfer-title">
+    <SectionCard aria-labelledby="org-transfer-title">
       <h2 id="org-transfer-title">{t('transferTitle')}</h2>
       <p>{t('transferIntro')}</p>
       {candidates.length === 0 ? <p>{t('noCandidates')}</p> : null}
@@ -122,6 +123,6 @@ export function OwnershipTransferForm({
         <ReauthField kind={reauth} />
         <SubmitButton>{t('transferSubmit')}</SubmitButton>
       </ApiForm>
-    </section>
+    </SectionCard>
   );
 }

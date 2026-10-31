@@ -7,6 +7,7 @@ import { ActionButton } from '@/components/actions/action-button';
 import { ApiForm } from '@/components/forms/api-form';
 import { FileField, SelectField, SubmitButton } from '@/components/forms/fields';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { SectionCard } from '@/components/ui/card';
 import { ReplaceEvidence } from '@/features/files/components/replace-evidence';
 import { fileSchema, maxMegabytes, UPLOAD_RULES, uploadAndAttach } from '@/features/files/upload';
 import { useRouter } from '@/i18n/navigation';
@@ -87,7 +88,7 @@ export function DocumentUploadForm({ orgId, partyId }: { orgId: string; partyId:
   const guard = useStepUpGuard();
   const form = useApiForm(uploadSchema, { kind: 'tax_certificate' });
   return (
-    <section aria-labelledby="party-document-upload-title">
+    <SectionCard aria-labelledby="party-document-upload-title">
       <h2 id="party-document-upload-title">{t('uploadTitle')}</h2>
       <p>{t('uploadIntro')}</p>
       <ApiForm
@@ -128,6 +129,6 @@ export function DocumentUploadForm({ orgId, partyId }: { orgId: string; partyId:
         />
         <SubmitButton>{t('upload')}</SubmitButton>
       </ApiForm>
-    </section>
+    </SectionCard>
   );
 }

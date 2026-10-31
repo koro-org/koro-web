@@ -16,6 +16,9 @@ import {
 import { SavedStatus } from '@/components/forms/saved-status';
 import { StaleNotice } from '@/components/forms/stale-notice';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { buttonVariants } from '@/components/ui/button';
+import { SectionCard } from '@/components/ui/card';
+import { CardList, CardListItem } from '@/components/ui/card-list';
 import { isFormFieldType } from '@/features/registration/field-types';
 import { useRouter } from '@/i18n/navigation';
 import { publishEventForm, putEventFormDraft } from '@/lib/api/generated/endpoints/events/events';
@@ -110,7 +113,7 @@ function BuilderEditor({
 
   return (
     <>
-      <section aria-labelledby="form-builder-title">
+      <SectionCard aria-labelledby="form-builder-title">
         <h2 id="form-builder-title">{t('draftTitle')}</h2>
         <p>
           {draft.current_version_no
@@ -145,7 +148,7 @@ function BuilderEditor({
             <TextAreaField name="draft_schema.description.en" rows={3} />
           </fieldset>
           {fields.fields.length === 0 ? <p>{t('noFields')}</p> : null}
-          <ol>
+          <ol className="mb-4 flex list-none flex-col gap-3 p-0 [&>li]:rounded-lg [&>li]:border [&>li]:bg-card [&>li]:p-4">
             {fields.fields.map((item, index) => (
               <li key={item.id}>
                 <FieldEditor
@@ -180,6 +183,7 @@ function BuilderEditor({
                     ),
                   );
                 }}
+                className={buttonVariants({ variant: 'outline' })}
               >
                 {t('addField')}
               </button>
@@ -189,7 +193,7 @@ function BuilderEditor({
           )}
           <SubmitButton>{t('save')}</SubmitButton>
         </ApiForm>
-      </section>
+      </SectionCard>
       <LintReport lint={lint} />
       <PublishForm eventId={eventId} lint={lint} control={form.control} />
     </>
@@ -269,16 +273,24 @@ function FieldEditor({
       )}
       <p>
         {index > 0 ? (
-          <button type="button" onClick={() => onMove(index - 1)}>
+          <button
+            type="button"
+            onClick={() => onMove(index - 1)}
+            className={buttonVariants({ variant: 'outline' })}
+          >
             {t('moveUp', { n: index + 1 })}
           </button>
         ) : null}{' '}
         {!last ? (
-          <button type="button" onClick={() => onMove(index + 1)}>
+          <button
+            type="button"
+            onClick={() => onMove(index + 1)}
+            className={buttonVariants({ variant: 'outline' })}
+          >
             {t('moveDown', { n: index + 1 })}
           </button>
         ) : null}{' '}
-        <button type="button" onClick={onRemove}>
+        <button type="button" onClick={onRemove} className={buttonVariants({ variant: 'outline' })}>
           {t('removeField', { n: index + 1 })}
         </button>
       </p>
@@ -367,7 +379,11 @@ function OptionsEditor({ control, index }: { control: Control<BuilderValues>; in
             {option?.existing ? (
               <CheckboxField name={`${o}.deleted`} hint={t('optionDeletedHint')} />
             ) : (
-              <button type="button" onClick={() => options.remove(j)}>
+              <button
+                type="button"
+                onClick={() => options.remove(j)}
+                className={buttonVariants({ variant: 'outline' })}
+              >
                 {t('removeOption', { n: j + 1 })}
               </button>
             )}
@@ -378,6 +394,7 @@ function OptionsEditor({ control, index }: { control: Control<BuilderValues>; in
         <button
           type="button"
           onClick={() => options.append(newOption(current.map((x) => x.value)))}
+          className={buttonVariants({ variant: 'outline' })}
         >
           {t('addOption')}
         </button>
@@ -436,14 +453,14 @@ function LintReport({ lint }: { lint: FormLintReportDTO }) {
           <Fragment key={key}>
             <h3>{t(key)}</h3>
             <p>{t(`${key}Note`)}</p>
-            <ul>
+            <CardList>
               {hits.map((hit) => (
-                <li key={`${hit.rule_id}-${hit.field_key}`}>
+                <CardListItem key={`${hit.rule_id}-${hit.field_key}`}>
                   {hit.field_key ? <code>{hit.field_key}</code> : t('formDescription')}:{' '}
                   {hit.description_tr}
-                </li>
+                </CardListItem>
               ))}
-            </ul>
+            </CardList>
           </Fragment>
         ) : null,
       )}
@@ -473,10 +490,12 @@ function PublishForm({
   const form = useApiForm(publishSchema, { lint_override_reason: '' });
   const needsReason = lint.warn_special.length > 0 || lint.review_identifier.length > 0;
   return (
-    <section aria-labelledby="form-publish-title">
+    <SectionCard aria-labelledby="form-publish-title">
       <h2 id="form-publish-title">{t('title')}</h2>
       <p>{t('intro')}</p>
-      <p role="status">{published ? t('done', { version: published }) : null}</p>
+      <p role="status" className="text-sm font-medium text-success">
+        {published ? t('done', { version: published }) : null}
+      </p>
       {lint.blocked.length > 0 ? <p>{t('blocked')}</p> : null}
       {isDirty ? (
         <p>{t('unsaved')}</p>
@@ -506,6 +525,6 @@ function PublishForm({
           <SubmitButton>{t('submit')}</SubmitButton>
         </ApiForm>
       )}
-    </section>
+    </SectionCard>
   );
 }

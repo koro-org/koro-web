@@ -1,5 +1,8 @@
 import { getTranslations } from 'next-intl/server';
 
+import { actionBarClassName } from '@/components/ui/action-bar';
+import { buttonVariants } from '@/components/ui/button';
+import { DescriptionList } from '@/components/ui/description-list';
 import { orgTitle } from '@/features/org/metadata';
 import { guardOrgPage } from '@/features/org/server/guard';
 import { openOrgPage, type OrgRouteParams } from '@/features/org/server/context';
@@ -28,7 +31,7 @@ export default async function Page({ params }: OrgRouteParams) {
       <main id="main">
         <h1>{t('title', { name: ctx.org.name })}</h1>
         {record ? (
-          <dl>
+          <DescriptionList>
             {record.short_name ? (
               <>
                 <dt>{t('shortName')}</dt>
@@ -39,28 +42,42 @@ export default async function Page({ params }: OrgRouteParams) {
             <dd>{record.city}</dd>
             <dt>{t('type')}</dt>
             <dd>{t(`types.${record.type}`)}</dd>
-          </dl>
+          </DescriptionList>
         ) : (
           <p>{t('noRecord')}</p>
         )}
         {rep ? (
-          <ul>
+          <ul className={actionBarClassName}>
             <li>
-              <Link href={paths.offeringApprovals}>{t('offeringApprovals')}</Link>
+              <Link
+                className={buttonVariants({ variant: 'outline' })}
+                href={paths.offeringApprovals}
+              >
+                {t('offeringApprovals')}
+              </Link>
             </li>
             <li>
-              <Link href={{ pathname: paths.clubClaims, query: { [STATUS_PARAM]: 'pending' } }}>
+              <Link
+                className={buttonVariants({ variant: 'outline' })}
+                href={{ pathname: paths.clubClaims, query: { [STATUS_PARAM]: 'pending' } }}
+              >
                 {t('clubClaims')}
               </Link>
             </li>
             <li>
-              <Link href={paths.clubs}>{t('clubs')}</Link>
+              <Link className={buttonVariants({ variant: 'outline' })} href={paths.clubs}>
+                {t('clubs')}
+              </Link>
             </li>
             <li>
-              <Link href={ctx.paths.members}>{t('members')}</Link>
+              <Link className={buttonVariants({ variant: 'outline' })} href={ctx.paths.members}>
+                {t('members')}
+              </Link>
             </li>
             <li>
-              <Link href={paths.audit}>{t('audit')}</Link>
+              <Link className={buttonVariants({ variant: 'outline' })} href={paths.audit}>
+                {t('audit')}
+              </Link>
             </li>
           </ul>
         ) : (

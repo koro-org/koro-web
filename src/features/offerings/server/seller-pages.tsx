@@ -4,6 +4,7 @@ import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 
+import { SectionCard } from '@/components/ui/card';
 import { fetchMine, fetchMineVersioned } from '@/features/me/server/fetch';
 import { FilterNav } from '@/features/org/components/filter-nav';
 import { enumParam, ORG_PAGE_SIZE, type SearchParams, STATUS_PARAM } from '@/features/org/list';
@@ -110,10 +111,10 @@ export async function renderSellerOffering(
         />
       ) : null}
       {choices ? (
-        <section aria-labelledby="offering-edit-title">
+        <SectionCard aria-labelledby="offering-edit-title">
           <h2 id="offering-edit-title">{t('form.editTitle')}</h2>
           <EditOfferingForm offering={offering} etag={found.etag} choices={choices} />
-        </section>
+        </SectionCard>
       ) : manager ? (
         <p>{t('form.readOnly')}</p>
       ) : null}

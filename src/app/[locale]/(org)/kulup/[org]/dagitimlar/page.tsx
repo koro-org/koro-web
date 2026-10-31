@@ -1,5 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { fetchMine } from '@/features/me/server/fetch';
 import { ORG_PAGE_SIZE, type SearchParams } from '@/features/org/list';
 import { orgTitle } from '@/features/org/metadata';
@@ -36,14 +38,14 @@ export default async function Page({
       <main id="main">
         <h1>{t('list.title')}</h1>
         <p>{t('list.intro')}</p>
-        {page.items.length === 0 ? <p>{t('list.empty')}</p> : null}
-        <ul>
+        {page.items.length === 0 ? <EmptyState title={t('list.empty')} /> : null}
+        <CardList>
           {page.items.map((dispatch) => (
-            <li key={dispatch.dispatch_id}>
+            <CardListItem key={dispatch.dispatch_id}>
               <DispatchSummary orgId={ctx.orgId} kind="club" dispatch={dispatch} detailLink />
-            </li>
+            </CardListItem>
           ))}
-        </ul>
+        </CardList>
         <Pager path={ctx.paths.dispatches} nextCursor={page.next_cursor} />
       </main>
     );

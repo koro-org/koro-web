@@ -1,5 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 
+import { actionBarClassName } from '@/components/ui/action-bar';
+import { buttonVariants } from '@/components/ui/button';
 import { fetchMine } from '@/features/me/server/fetch';
 import { FilterNav } from '@/features/org/components/filter-nav';
 import { enumParam, ORG_PAGE_SIZE, type SearchParams, STATUS_PARAM } from '@/features/org/list';
@@ -44,12 +46,19 @@ export default async function Page({
     return (
       <main id="main">
         <h1>{t('list.title')}</h1>
-        <ul>
+        <ul className={actionBarClassName}>
           <li>
-            <Link href={ctx.paths.newPost}>{t('list.new')}</Link>
+            <Link className={buttonVariants({ variant: 'outline' })} href={ctx.paths.newPost}>
+              {t('list.new')}
+            </Link>
           </li>
           <li>
-            <Link href={ctx.paths.newTargetedPost}>{t('list.newTargeted')}</Link>
+            <Link
+              className={buttonVariants({ variant: 'outline' })}
+              href={ctx.paths.newTargetedPost}
+            >
+              {t('list.newTargeted')}
+            </Link>
           </li>
         </ul>
         <FilterNav

@@ -1,5 +1,8 @@
 import { useFormatter, useTranslations } from 'next-intl';
 
+import { Badge, statusBadgeVariant } from '@/components/ui/badge';
+import { SectionCard } from '@/components/ui/card';
+import { DescriptionList } from '@/components/ui/description-list';
 import type { InvoiceDTO, InvoicePartyDTO } from '@/lib/api/generated/model';
 import { formatMoney, formatRateBp } from '@/lib/money';
 
@@ -23,11 +26,15 @@ export function InvoiceDetails({ invoice }: { invoice: InvoiceDTO }) {
   ] as const;
   return (
     <>
-      <dl>
+      <DescriptionList>
         <dt>{t('fields.kind')}</dt>
         <dd>{t(`kinds.${invoice.kind}`)}</dd>
         <dt>{t('fields.status')}</dt>
-        <dd>{t(`statuses.${invoice.status}`)}</dd>
+        <dd>
+          <Badge variant={statusBadgeVariant(invoice.status)}>
+            {t(`statuses.${invoice.status}`)}
+          </Badge>
+        </dd>
         <dt>{t('fields.issuingMode')}</dt>
         <dd>{t(`issuingModes.${invoice.issuing_mode}`)}</dd>
         <dt>{t('fields.trigger')}</dt>
@@ -68,7 +75,7 @@ export function InvoiceDetails({ invoice }: { invoice: InvoiceDTO }) {
             </div>
           ) : null,
         )}
-      </dl>
+      </DescriptionList>
       <PartyBlock id="invoice-issuer" title={t('issuer')} party={invoice.issuer_snapshot} />
       <PartyBlock
         id="invoice-recipient"
@@ -76,13 +83,13 @@ export function InvoiceDetails({ invoice }: { invoice: InvoiceDTO }) {
         party={invoice.recipient_snapshot}
       />
       {invoice.lines && invoice.lines.length > 0 ? (
-        <section aria-labelledby="invoice-lines-title">
+        <SectionCard aria-labelledby="invoice-lines-title">
           <h2 id="invoice-lines-title">{t('linesTitle')}</h2>
-          <ol>
+          <ol className="mb-4 list-none divide-y rounded-lg border p-0 [&>li]:px-4 [&>li]:py-3">
             {invoice.lines.map((line) => (
               <li key={line.position}>
                 <p>{line.description}</p>
-                <dl>
+                <DescriptionList>
                   <dt>{t('fields.quantity')}</dt>
                   <dd>{line.quantity}</dd>
                   <dt>{t('fields.unitPrice')}</dt>
@@ -101,11 +108,11 @@ export function InvoiceDetails({ invoice }: { invoice: InvoiceDTO }) {
                   ) : null}
                   <dt>{t('fields.total')}</dt>
                   <dd>{money(line.total_amount)}</dd>
-                </dl>
+                </DescriptionList>
               </li>
             ))}
           </ol>
-        </section>
+        </SectionCard>
       ) : null}
     </>
   );
@@ -119,9 +126,9 @@ function PartyBlock({ id, title, party }: { id: string; title: string; party: In
         .join(', ')
     : '';
   return (
-    <section aria-labelledby={id}>
+    <SectionCard aria-labelledby={id}>
       <h2 id={id}>{title}</h2>
-      <dl>
+      <DescriptionList>
         <dt>{t('title')}</dt>
         <dd>{party.title}</dd>
         {party.tax_office ? (
@@ -142,7 +149,7 @@ function PartyBlock({ id, title, party }: { id: string; title: string; party: In
             <dd>{address}</dd>
           </>
         ) : null}
-      </dl>
-    </section>
+      </DescriptionList>
+    </SectionCard>
   );
 }

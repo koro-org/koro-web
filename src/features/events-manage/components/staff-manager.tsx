@@ -8,6 +8,9 @@ import { ActionButton } from '@/components/actions/action-button';
 import { ApiForm } from '@/components/forms/api-form';
 import { RadioGroup, SubmitButton, TextField } from '@/components/forms/fields';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { SectionCard } from '@/components/ui/card';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { useRouter } from '@/i18n/navigation';
 import {
   addEventStaff,
@@ -40,13 +43,13 @@ export function StaffManager({ eventId, staff }: { eventId: string; staff: reado
     <>
       <section aria-labelledby="staff-list-title">
         <h2 id="staff-list-title">{t('listTitle')}</h2>
-        {staff.length === 0 ? <p>{t('empty')}</p> : null}
-        <ul>
+        {staff.length === 0 ? <EmptyState title={t('empty')} /> : null}
+        <CardList>
           {staff.map((s) => {
             const name = `${s.first_name} ${s.last_name}`;
             const other = s.role === 'manager' ? 'scanner' : 'manager';
             return (
-              <li key={s.user_id}>
+              <CardListItem key={s.user_id}>
                 <p>
                   {name} · {t(`roles.${s.role}`)}
                 </p>
@@ -65,10 +68,10 @@ export function StaffManager({ eventId, staff }: { eventId: string; staff: reado
                 >
                   {t('remove')}
                 </ActionButton>
-              </li>
+              </CardListItem>
             );
           })}
-        </ul>
+        </CardList>
       </section>
       <AddStaffForm eventId={eventId} />
     </>
@@ -83,10 +86,12 @@ function AddStaffForm({ eventId }: { eventId: string }) {
   const [added, setAdded] = useState(false);
   const form = useApiForm(addSchema, { email: '', role: 'scanner' });
   return (
-    <section aria-labelledby="staff-add-title">
+    <SectionCard aria-labelledby="staff-add-title">
       <h2 id="staff-add-title">{t('addTitle')}</h2>
       <p>{t('addIntro')}</p>
-      <p role="status">{added ? t('added') : null}</p>
+      <p role="status" className="text-sm font-medium text-success">
+        {added ? t('added') : null}
+      </p>
       <ApiForm
         id="staff-add"
         form={form}
@@ -118,6 +123,6 @@ function AddStaffForm({ eventId }: { eventId: string }) {
         />
         <SubmitButton>{t('add')}</SubmitButton>
       </ApiForm>
-    </section>
+    </SectionCard>
   );
 }

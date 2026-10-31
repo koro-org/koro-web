@@ -1,5 +1,9 @@
 import { getTranslations } from 'next-intl/server';
 
+import { Badge } from '@/components/ui/badge';
+import { buttonVariants } from '@/components/ui/button';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Link } from '@/i18n/navigation';
 import { CLUBS_PATH } from '@/features/public/paths';
 import { COMPANY_CREATE_PATH, MEMBERSHIPS_PATH, orgPanelPaths, type PanelKind } from '@/lib/routes';
@@ -25,22 +29,33 @@ export async function OrgPicker({
     <main id="main">
       <h1>{t(`titles.${kind}`)}</h1>
       {items.length > 0 ? (
-        <ul>
+        <CardList columns={2}>
           {items.map((item) => (
-            <li key={item.orgId}>
-              <Link href={orgPanelPaths(kind, item.orgId).home}>{item.name}</Link> ·{' '}
-              <RoleName role={item.role} />
-            </li>
+            <CardListItem key={item.orgId}>
+              <Link
+                href={orgPanelPaths(kind, item.orgId).home}
+                className="text-lg font-semibold text-primary hover:underline"
+              >
+                {item.name}
+              </Link>
+              <Badge>
+                <RoleName role={item.role} />
+              </Badge>
+            </CardListItem>
           ))}
-        </ul>
+        </CardList>
       ) : (
         <>
-          <p>{t(`empty.${kind}`)}</p>
-          {kind === 'club' ? (
-            <p>
-              <Link href={CLUBS_PATH}>{t('findClub')}</Link>
-            </p>
-          ) : null}
+          <EmptyState
+            title={t(`empty.${kind}`)}
+            action={
+              kind === 'club' ? (
+                <Link href={CLUBS_PATH} className={buttonVariants({ variant: 'outline' })}>
+                  {t('findClub')}
+                </Link>
+              ) : null
+            }
+          />
         </>
       )}
       {more ? (
@@ -50,7 +65,9 @@ export async function OrgPicker({
       ) : null}
       {kind === 'company' ? (
         <p>
-          <Link href={COMPANY_CREATE_PATH}>{t('createCompany')}</Link>
+          <Link href={COMPANY_CREATE_PATH} className={buttonVariants()}>
+            {t('createCompany')}
+          </Link>
         </p>
       ) : null}
     </main>

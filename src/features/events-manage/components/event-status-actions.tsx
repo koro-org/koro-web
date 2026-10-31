@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 
 import { ActionButton } from '@/components/actions/action-button';
 import { ReasonAction } from '@/components/actions/reason-action';
+import { SectionCard } from '@/components/ui/card';
 import { useRouter } from '@/i18n/navigation';
 import {
   cancelEvent,
@@ -38,7 +39,7 @@ export function EventStatusActions({
   const id = event.event_id;
   if (event.status === 'draft') {
     return (
-      <section aria-labelledby="event-status-title">
+      <SectionCard aria-labelledby="event-status-title">
         <h2 id="event-status-title">{t('title')}</h2>
         <p>{t('draftNote')}</p>
         <ActionButton
@@ -57,12 +58,12 @@ export function EventStatusActions({
         >
           {t('delete')}
         </ActionButton>
-      </section>
+      </SectionCard>
     );
   }
   if (event.status === 'published') {
     return (
-      <section aria-labelledby="event-status-title">
+      <SectionCard aria-labelledby="event-status-title">
         <h2 id="event-status-title">{t('title')}</h2>
         <ReasonAction
           id="event-cancel"
@@ -77,7 +78,7 @@ export function EventStatusActions({
           }}
           onDone={refresh}
         />
-      </section>
+      </SectionCard>
     );
   }
   return null;

@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { ApiForm } from '@/components/forms/api-form';
 import { SelectField, SubmitButton, TextAreaField } from '@/components/forms/fields';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { SectionCard } from '@/components/ui/card';
 import { requestClubSensitivity } from '@/lib/api/generated/endpoints/directory/directory';
 import { RequestClubSensitivityBody } from '@/lib/api/generated/zod/directory/directory.zod';
 import { okData } from '@/lib/api/http';
@@ -33,10 +34,12 @@ export function SensitivityRequestForm({ clubId }: { clubId: string }) {
   const [sent, setSent] = useState(false);
   const form = useApiForm(schema, { sensitive_reason: REASONS[0], note: '' });
   return (
-    <section aria-labelledby="club-sensitivity-title">
+    <SectionCard aria-labelledby="club-sensitivity-title">
       <h2 id="club-sensitivity-title">{t('title')}</h2>
       <p>{t('intro')}</p>
-      <p role="status">{sent ? t('sent') : null}</p>
+      <p role="status" className="text-sm font-medium text-success">
+        {sent ? t('sent') : null}
+      </p>
       <ApiForm
         id="club-sensitivity"
         form={form}
@@ -63,6 +66,6 @@ export function SensitivityRequestForm({ clubId }: { clubId: string }) {
         <TextAreaField name="note" rows={3} hint={t('noteHint')} />
         <SubmitButton>{t('submit')}</SubmitButton>
       </ApiForm>
-    </section>
+    </SectionCard>
   );
 }

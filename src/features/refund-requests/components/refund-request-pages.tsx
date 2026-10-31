@@ -1,6 +1,7 @@
 'use client';
 
 import { LoadMore } from '@/components/load-more';
+import { CardList, CardListItem } from '@/components/ui/card-list';
 import {
   adminListRefundRequests,
   listOrgRefundRequests,
@@ -73,17 +74,17 @@ export function RefundRequestPages({
   if (pages.items.length === 0) return <p>{empty}</p>;
   return (
     <>
-      <ul>
+      <CardList>
         {pages.items.map((row) => (
-          <li key={row.refund_request_id}>
+          <CardListItem key={row.refund_request_id}>
             <RefundRequestRowView
               row={row}
               href={refundRequestHref(source, row.refund_request_id)}
               viewer={source.kind}
             />
-          </li>
+          </CardListItem>
         ))}
-      </ul>
+      </CardList>
       <LoadMore pages={pages} />
     </>
   );

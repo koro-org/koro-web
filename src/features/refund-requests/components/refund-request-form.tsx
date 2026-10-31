@@ -13,6 +13,7 @@ import {
   TextField,
 } from '@/components/forms/fields';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { buttonVariants } from '@/components/ui/button';
 import {
   maxMegabytes,
   optionalFileSchema,
@@ -168,7 +169,7 @@ export function RefundRequestForm({
         hint={t('evidenceHint', { mb: maxMegabytes('refund_request_evidence') })}
       />
       <SubmitButton>{t('submit')}</SubmitButton>
-      <button type="button" onClick={onCancel}>
+      <button type="button" onClick={onCancel} className={buttonVariants({ variant: 'outline' })}>
         {t('cancel')}
       </button>
     </ApiForm>

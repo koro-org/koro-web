@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
+import { SectionCard } from '@/components/ui/card';
 import { fetchMineVersioned } from '@/features/me/server/fetch';
 import { orgTitle } from '@/features/org/metadata';
 import { openOrgPage } from '@/features/org/server/context';
@@ -43,22 +44,22 @@ export default async function Page({ params }: Props) {
           <p>{t('archivedNote')}</p>
         ) : (
           <>
-            <section aria-labelledby="segment-rename-title">
+            <SectionCard aria-labelledby="segment-rename-title">
               <h2 id="segment-rename-title">{t('form.renameTitle')}</h2>
               <RenameSegmentForm
                 orgId={ctx.orgId}
                 segment={{ segment_id: s.segment_id, name: s.name }}
                 etag={segment.etag}
               />
-            </section>
-            <section aria-labelledby="segment-archive-title">
+            </SectionCard>
+            <SectionCard aria-labelledby="segment-archive-title">
               <h2 id="segment-archive-title">{t('form.archiveTitle')}</h2>
               <p>{t('form.archiveIntro')}</p>
               <ArchiveSegment
                 orgId={ctx.orgId}
                 segment={{ segment_id: s.segment_id, name: s.name }}
               />
-            </section>
+            </SectionCard>
           </>
         )}
       </main>

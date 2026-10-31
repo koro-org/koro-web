@@ -12,6 +12,7 @@ export const noticeVariants = cva('rounded-lg border px-4 py-3 text-sm', {
     variant: {
       info: 'border-border bg-muted text-foreground',
       warning: 'border-transparent bg-warning text-warning-foreground',
+      success: 'border-success/40 bg-card text-success',
       destructive: 'border-destructive/40 bg-card text-destructive',
     },
   },

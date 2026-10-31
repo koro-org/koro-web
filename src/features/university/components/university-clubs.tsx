@@ -3,6 +3,8 @@
 import { useTranslations } from 'next-intl';
 
 import { LoadMore } from '@/components/load-more';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { ORG_PAGE_SIZE } from '@/features/org/list';
 import { PublicImage } from '@/features/public/components/public-image';
 import { labelOr } from '@/features/public/labels';
@@ -43,14 +45,14 @@ export function UniversityClubList({
       cursor,
     }),
   );
-  if (pages.items.length === 0) return <p>{t('empty')}</p>;
+  if (pages.items.length === 0) return <EmptyState title={t('empty')} />;
   return (
     <>
-      <ul>
+      <CardList>
         {pages.items.map((c) => {
           const logo = publicMediaUrl(c.logo_public_url, mediaOrigin);
           return (
-            <li key={c.club_id}>
+            <CardListItem key={c.club_id}>
               {logo ? <PublicImage src={logo} alt="" /> : null}
               <Link href={clubPath(c.slug)}>{c.name}</Link> · {labelOr(categories, c.category)} ·{' '}
               {t(`claimStates.${c.claim_status}`)}
@@ -59,10 +61,10 @@ export function UniversityClubList({
               ) : c.member_count !== null ? (
                 <> · {tClubs('members', { count: c.member_count })}</>
               ) : null}
-            </li>
+            </CardListItem>
           );
         })}
-      </ul>
+      </CardList>
       <LoadMore pages={pages} />
     </>
   );

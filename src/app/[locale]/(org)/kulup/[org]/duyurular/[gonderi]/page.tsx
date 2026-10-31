@@ -1,5 +1,8 @@
 import { getTranslations } from 'next-intl/server';
 
+import { Badge, statusBadgeVariant } from '@/components/ui/badge';
+import { SectionCard } from '@/components/ui/card';
+import { DescriptionList } from '@/components/ui/description-list';
 import { fetchMine } from '@/features/me/server/fetch';
 import { orgTitle } from '@/features/org/metadata';
 import { guardOrgPage } from '@/features/org/server/guard';
@@ -41,9 +44,13 @@ export default async function Page({ params }: Props) {
         <p>
           <Link href={ctx.paths.posts}>{t('backToList')}</Link>
         </p>
-        <dl>
+        <DescriptionList>
           <dt>{t('list.status')}</dt>
-          <dd>{t(`statuses.${post.data.status}`)}</dd>
+          <dd>
+            <Badge variant={statusBadgeVariant(post.data.status)}>
+              {t(`statuses.${post.data.status}`)}
+            </Badge>
+          </dd>
           <dt>{t('list.audience')}</dt>
           <dd>{t(`audienceKinds.${post.data.audience_kind}`)}</dd>
           {post.data.reason_code ? (
@@ -54,7 +61,7 @@ export default async function Page({ params }: Props) {
               </dd>
             </>
           ) : null}
-        </dl>
+        </DescriptionList>
         <DispatchLink orgId={ctx.orgId} kind="club" dispatchId={post.data.dispatch_id} />
         <PostRowActions
           orgId={ctx.orgId}
@@ -64,7 +71,7 @@ export default async function Page({ params }: Props) {
         />
         {stats ? <PostStats stats={stats} /> : null}
         {actions.edit ? (
-          <section aria-labelledby="post-edit-title">
+          <SectionCard aria-labelledby="post-edit-title">
             <h2 id="post-edit-title">{t('editTitle')}</h2>
             <EditPostForm
               orgId={ctx.orgId}
@@ -73,7 +80,7 @@ export default async function Page({ params }: Props) {
               etag={post.etag}
               events={events}
             />
-          </section>
+          </SectionCard>
         ) : null}
       </main>
     );

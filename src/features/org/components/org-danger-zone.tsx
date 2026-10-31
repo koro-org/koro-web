@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { SectionCard } from '@/components/ui/card';
 import { reauthKind } from '@/features/security/reauth';
 import { Link } from '@/i18n/navigation';
 
@@ -31,7 +32,7 @@ export async function OrgDangerZone({
     ctx.platformAdmin,
   );
   return (
-    <section aria-labelledby="org-danger-title">
+    <SectionCard aria-labelledby="org-danger-title">
       <h2 id="org-danger-title">{t('title')}</h2>
       {ctx.kind === 'club' ? (
         <p>
@@ -43,6 +44,6 @@ export async function OrgDangerZone({
         <OwnershipTransferForm orgId={ctx.orgId} reauth={reauth} candidates={candidates} />
       ) : null}
       {showClose ? <CloseOrgForm orgId={ctx.orgId} reauth={reauth} /> : null}
-    </section>
+    </SectionCard>
   );
 }

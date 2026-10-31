@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { DescriptionList } from '@/components/ui/description-list';
 import { EventTime } from '@/features/events/components/event-time';
 import { EstimateText } from '@/features/outreach/components/estimate-text';
 import { audienceEstimate, isClubMembers } from '@/features/outreach/estimate';
@@ -13,7 +14,7 @@ export async function SegmentSummary({ orgId, segment }: { orgId: string; segmen
   const t = await getTranslations('segments');
   const d = segment.definition;
   return (
-    <dl>
+    <DescriptionList>
       <dt>{t('summary.definition')}</dt>
       <dd>
         {isClubMembers(d, orgId)
@@ -45,6 +46,6 @@ export async function SegmentSummary({ orgId, segment }: { orgId: string; segmen
           </dd>
         </>
       ) : null}
-    </dl>
+    </DescriptionList>
   );
 }

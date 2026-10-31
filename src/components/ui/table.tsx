@@ -86,3 +86,30 @@ export function TableCell({
     />
   );
 }
+
+/** Satır başlığı (`<th scope="row">`): kartın başlığı gibi kalın; geniş ekranda ilk hücre. */
+export function TableRowHeader({ className, ...props }: ComponentProps<'th'>) {
+  return (
+    <th
+      scope="row"
+      className={cn(
+        'block min-w-0 text-start font-semibold md:table-cell md:px-3 md:py-2 md:align-top',
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+/** Tablo başlığı (`<caption>`): tablonun üstünde, sola yaslı. */
+export function TableCaption({ className, ...props }: ComponentProps<'caption'>) {
+  return (
+    <caption
+      className={cn(
+        'mb-2 block text-start text-sm text-muted-foreground md:table-caption',
+        className,
+      )}
+      {...props}
+    />
+  );
+}

@@ -9,6 +9,8 @@ import { RadioGroup, SelectField, SubmitButton, TextField } from '@/components/f
 import { SavedStatus } from '@/components/forms/saved-status';
 import { StaleNotice } from '@/components/forms/stale-notice';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { buttonVariants } from '@/components/ui/button';
+import { SectionCard } from '@/components/ui/card';
 import { useRouter } from '@/i18n/navigation';
 import { updateClub } from '@/lib/api/generated/endpoints/directory/directory';
 import { okData } from '@/lib/api/http';
@@ -57,7 +59,7 @@ function CatalogForm({ club, version }: { club: CatalogClub; version: EtagVersio
   );
 
   return (
-    <section aria-labelledby="club-catalog-title">
+    <SectionCard aria-labelledby="club-catalog-title">
       <h2 id="club-catalog-title">{t('title')}</h2>
       <SavedStatus saved={saved} />
       <ApiForm
@@ -116,19 +118,27 @@ function CatalogForm({ club, version }: { club: CatalogClub; version: EtagVersio
             <div key={field.id} role="group" aria-label={t('linkGroup', { n: i + 1 })}>
               <TextField name={`links.${i}.network`} spellCheck={false} autoCapitalize="off" />
               <TextField name={`links.${i}.url`} type="url" inputMode="url" spellCheck={false} />
-              <button type="button" onClick={() => links.remove(i)}>
+              <button
+                type="button"
+                onClick={() => links.remove(i)}
+                className={buttonVariants({ variant: 'outline' })}
+              >
                 {t('removeLink', { n: i + 1 })}
               </button>
             </div>
           ))}
           {links.fields.length < MAX_SOCIAL_LINKS ? (
-            <button type="button" onClick={() => links.append({ network: '', url: '' })}>
+            <button
+              type="button"
+              onClick={() => links.append({ network: '', url: '' })}
+              className={buttonVariants({ variant: 'outline' })}
+            >
               {t('addLink')}
             </button>
           ) : null}
         </fieldset>
         <SubmitButton>{t('save')}</SubmitButton>
       </ApiForm>
-    </section>
+    </SectionCard>
   );
 }

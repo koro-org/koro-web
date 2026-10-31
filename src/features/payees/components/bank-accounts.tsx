@@ -1,5 +1,9 @@
 import { useFormatter, useTranslations } from 'next-intl';
 
+import { Badge, statusBadgeVariant } from '@/components/ui/badge';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { DescriptionList } from '@/components/ui/description-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { EvidenceFile } from '@/features/files/components/evidence-file';
 import type { ReauthKind } from '@/features/security/reauth';
 
@@ -24,9 +28,9 @@ export function BankAccountList({
   const format = useFormatter();
   const when = (iso: string) =>
     format.dateTime(new Date(iso), { dateStyle: 'medium', timeStyle: 'short' });
-  if (accounts.length === 0) return <p>{t('empty')}</p>;
+  if (accounts.length === 0) return <EmptyState title={t('empty')} />;
   return (
-    <ul>
+    <CardList>
       {accounts.map((a) => {
         const dates = [
           ['submittedAt', a.submitted_at],
@@ -37,13 +41,15 @@ export function BankAccountList({
           ['supersededAt', a.superseded_at],
         ] as const;
         return (
-          <li key={a.bank_account_id}>
+          <CardListItem key={a.bank_account_id}>
             <article aria-labelledby={`account-${a.bank_account_id}`}>
               <h3 id={`account-${a.bank_account_id}`}>{a.iban_masked}</h3>
               <p>{t(`explain.${a.status}`)}</p>
-              <dl>
+              <DescriptionList>
                 <dt>{t('status')}</dt>
-                <dd>{t(`statuses.${a.status}`)}</dd>
+                <dd>
+                  <Badge variant={statusBadgeVariant(a.status)}>{t(`statuses.${a.status}`)}</Badge>
+                </dd>
                 <dt>{t('holder')}</dt>
                 <dd>{a.holder_name}</dd>
                 {a.bank_name ? (
@@ -74,7 +80,7 @@ export function BankAccountList({
                     <dd>{a.revoke_reason}</dd>
                   </>
                 ) : null}
-              </dl>
+              </DescriptionList>
               <EvidenceFile
                 purpose="bank_account_evidence"
                 state={a.evidence_file_state}
@@ -91,9 +97,9 @@ export function BankAccountList({
                 }
               />
             </article>
-          </li>
+          </CardListItem>
         );
       })}
-    </ul>
+    </CardList>
   );
 }
