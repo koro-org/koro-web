@@ -132,6 +132,8 @@ const report = (over: Partial<AdminReportDTO> = {}): AdminReportDTO => ({
       audience_kind: 'public',
       commercial_flag: false,
       body_text: 'Başvuru ücreti 500 TL',
+      media: [],
+      dropped_media: [],
     },
   },
   ...over,
@@ -182,5 +184,63 @@ describe('ReportDetail', () => {
     );
     expect(screen.queryByRole('region', { name: 'Şikâyeti sonuçlandır' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Kararı kaydet' })).toBeNull();
+  });
+
+  it('gönderinin güncel ve düzenlemeyle kaldırılan görselleri (BE-158): ayrı bölüm, düşme zamanı, 5 dk adres', () => {
+    const base = report().target!;
+    renderWithProviders(
+      <ReportDetail
+        report={report({
+          target: {
+            ...base,
+            post: {
+              ...base.post!,
+              edited_at: '2026-10-26T08:00:00Z',
+              media: [
+                {
+                  file_id: 'f-now',
+                  alt_text: 'Afiş',
+                  url: 'https://s3.koro.example/media/now.png?X-Amz-Signature=a',
+                },
+              ],
+              dropped_media: [
+                {
+                  file_id: 'f-old',
+                  alt_text: 'Eski afiş',
+                  url: 'https://s3.koro.example/media/old.png?X-Amz-Signature=b',
+                  dropped_at: '2026-10-26T08:00:00Z',
+                },
+                { file_id: 'f-gone', dropped_at: '2026-10-26T08:05:00Z' },
+              ],
+            },
+          },
+        })}
+        me={ME}
+        canSuspendOrg={false}
+        canReadUsers={false}
+      />,
+    );
+    expect(screen.getByText('Son düzenleme')).toBeTruthy();
+    const current = screen.getByRole('list', { name: 'Gönderideki görseller' });
+    expect(within(current).getByText(/Afiş/)).toBeTruthy();
+    const dropped = screen.getByRole('region', { name: 'Düzenlemeyle kaldırılan görseller' });
+    const items = within(dropped).getAllByRole('listitem');
+    expect(items).toHaveLength(2);
+    expect(items[0]!.textContent).toContain('Eski afiş');
+    expect(items[0]!.textContent).toContain('kaldırıldı:');
+    expect(within(items[0]!).getByRole('link').getAttribute('href')).toBe(
+      'https://s3.koro.example/media/old.png?X-Amz-Signature=b',
+    );
+    expect(items[1]!.textContent).toContain('Görsel 2 (açıklama yok)');
+    expect(within(items[1]!).queryByRole('link')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Bağlantıları yenile' })).toBeTruthy();
+  });
+
+  it('görselsiz gönderide görsel bölümü yok', () => {
+    renderWithProviders(
+      <ReportDetail report={report()} me={ME} canSuspendOrg={false} canReadUsers={false} />,
+    );
+    expect(screen.queryByRole('region', { name: 'Düzenlemeyle kaldırılan görseller' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Bağlantıları yenile' })).toBeNull();
   });
 });

@@ -16,6 +16,7 @@ import { guardAdminPage } from '@/features/admin/server/guard';
 import { EvidenceFile } from '@/features/files/components/evidence-file';
 import { fetchMine } from '@/features/me/server/fetch';
 import { EvidenceDownload } from '@/features/purchases/components/order-actions';
+import { deliveryEvidenceOpen } from '@/features/purchases/line-evidence';
 import { Link } from '@/i18n/navigation';
 import { getGetOrderUrl, type getOrderResponse } from '@/lib/api/generated/endpoints/orders/orders';
 import { isUuid } from '@/lib/ids';
@@ -172,6 +173,8 @@ export default async function Page({ params }: AdminRouteParams<{ siparis: strin
                     <EvidenceFile
                       purpose="delivery_evidence"
                       state={line.fulfillment_evidence_file_state}
+                      closed={!deliveryEvidenceOpen(line)}
+                      replacedAt={line.fulfillment_evidence_replaced_at}
                       download={<EvidenceDownload lineId={line.line_id} />}
                     />
                   ) : null}

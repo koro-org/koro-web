@@ -303,7 +303,9 @@
       "required": "Choose a file.",
       "type": "This file type is not accepted.",
       "size": "The file is empty or larger than allowed.",
-      "transfer": "The file could not be uploaded. Check your connection and try again."
+      "transfer": "The file could not be uploaded. Check your connection and try again.",
+      "infected": "The file did not pass the security scan. Upload another file.",
+      "scanTimeout": "The file is still being scanned. Upload it again in a few minutes."
     },
     "stale": {
       "body": "Someone else updated this record while you were editing. Your changes were not saved; note them if needed, then load the current version.",
@@ -3541,6 +3543,8 @@
   },
   "evidence": {
     "pending": "The file is being scanned; it can be downloaded once the scan is done.",
+    "closed": "The record is closed, so the file can no longer be replaced.",
+    "replaced": "File replaced (the security scan had rejected the previous one):",
     "payout_receipt": {
       "rejected": "Receipt rejected (security scan).",
       "waiting": "The file cannot be downloaded; the finance team will upload the receipt again.",
@@ -4514,9 +4518,7 @@
         "createdAt": "Created",
         "commercial": "Commercial content",
         "yes": "Yes",
-        "media": "Images",
-        "noAlt": "Image {n} (no description)",
-        "openMedia": "Open image {n} in a new tab"
+        "media": "Images"
       },
       "reports": {
         "title": "Reports",
@@ -4562,7 +4564,15 @@
         "post": "Post",
         "untitled": "Untitled post",
         "commercial": "commercial",
+        "editedAt": "Last edited",
         "postText": "Post text",
+        "media": "Images on the post",
+        "noMedia": "The post shows no images now.",
+        "droppedMedia": "Images removed by an edit",
+        "droppedMediaIntro": "Images taken off the post by an edit after its publication. Readers and the author organization no longer see them; they are kept for moderation for 12 months after the edit and while a report on the post is open.",
+        "mediaUrlsExpire": "Image links are valid for 5 minutes; if they have expired, refresh the page.",
+        "refreshMedia": "Refresh links",
+        "refreshingMedia": "Refreshing…",
         "moderatePost": "Decide on the post",
         "moderateOrg": "Decide on the organisation",
         "resolveTitle": "Resolve the report",
@@ -4583,6 +4593,12 @@
         "assignToMeHint": "Only when taking it into review.",
         "resolutionNoteHint": "Optional, at most 1000 characters.",
         "resolveSubmit": "Save"
+      },
+      "media": {
+        "noAlt": "Image {n} (no description)",
+        "open": "Open image {n} in a new tab",
+        "noUrl": "file not served right now",
+        "droppedAt": "removed:"
       }
     },
     "skills": {

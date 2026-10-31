@@ -6,6 +6,7 @@ import {
   getCompleteUploadMockHandler,
   getCreateUploadMockHandler,
 } from '@/lib/api/generated/endpoints/files/files.msw';
+import type { FileStateScanStatus } from '@/lib/api/generated/model';
 
 import { recorder } from './msw';
 
@@ -21,8 +22,11 @@ export function ensureWebCrypto() {
 export const UPLOAD_URL = 'https://s3.koro.example/quarantine/obj?X-Amz-Signature=abc';
 export const FILE_ID = '0190a000-0000-7000-8000-0000000000f1';
 
-/** `createUpload` + `completeUpload` işleyicileri; gövdeleri sırayla kaydeder. */
-export function uploadHandlers() {
+/**
+ * `createUpload` + `completeUpload` işleyicileri; gövdeleri sırayla kaydeder. `scan`: `completeUpload`'un art arda
+ * döndürdüğü tarama durumları (sonuncusu yinelenir; tarama beklemesi `awaitScan`, BE-158).
+ */
+export function uploadHandlers(scan: readonly FileStateScanStatus[] = ['pending']) {
   const create = recorder();
   const complete = recorder();
   return {
@@ -40,7 +44,8 @@ export function uploadHandlers() {
       }),
       getCompleteUploadMockHandler(async (info) => {
         await complete.record(info);
-        return { file_id: FILE_ID, status: 'active', scan_status: 'pending' };
+        const scan_status = scan[Math.min(complete.bodies.length - 1, scan.length - 1)]!;
+        return { file_id: FILE_ID, status: 'active', scan_status };
       }),
     ],
   };

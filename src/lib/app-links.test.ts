@@ -172,6 +172,16 @@ describe('bildirim bağlantı kataloğu (x-koro-link-paths)', () => {
     );
   });
 
+  it('yenilenen teslim kanıtı bildirimi (BE-158 orders.delivery_evidence_replaced): alıcı sipariş + finans ekranı', () => {
+    // Alıcı şirket yöneticileri → /orgs/{org}/orders/{id}; itirazlı kalemde finans → /admin/orders?order_no=.
+    expect(appLinkHref(`/orgs/${ID}/orders/${ID2}`, { orgKind: () => 'company' })).toBe(
+      `/sirket/${ID}/siparisler/${ID2}`,
+    );
+    expect(
+      appLinkHref('/admin/orders?order_no=KR0123ABCD', { platformRoles: ['finance_admin'] }),
+    ).toBe('/admin/finans/siparisler');
+  });
+
   it.each([`/orders/${ID}`, `/orders/${ID}/payment-instructions`, `/invoices/${ID}`])(
     'eski sipariş/fatura biçimi %s eşleşir (legacy) ama org taşımadığından bağlantı olmaz',
     (path) => {

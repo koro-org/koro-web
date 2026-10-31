@@ -6,17 +6,16 @@ import { useState } from 'react';
 import { LoadMore } from '@/components/load-more';
 import { RichText } from '@/features/events/components/rich-text';
 import { toRichBlocks } from '@/features/events/rich-text';
-import { ExternalLink } from '@/features/public/components/external-link';
 import { Link, useRouter } from '@/i18n/navigation';
 import { adminListReviewQueue } from '@/lib/api/generated/endpoints/feed/feed';
 import type { PostManageDTO, PostManageList } from '@/lib/api/generated/model';
 import { useCursorPages } from '@/lib/api/cursor-pages';
-import { isDownloadUrl } from '@/lib/download';
 import { ADMIN_PATHS } from '@/lib/routes';
 
 import { useEnumLabel } from '../../components/use-enum-label';
 import { ADMIN_PAGE_SIZE } from '../../list';
 import { ModeratePostForm } from './moderation-forms';
+import { PostMediaList } from './post-media';
 
 /**
  * Ön onay kuyruğu (`adminListReviewQueue`; 03 §5.7 `feed.review_queue.list`: moderatör + pad): yeni ya da kısıtlı
@@ -88,21 +87,7 @@ function QueuedPost({ post, onDone }: { post: PostManageDTO; onDone: (status: st
         ) : null}
       </dl>
       {blocks.length > 0 ? <RichText blocks={blocks} /> : null}
-      {post.media.length > 0 ? (
-        <ul aria-label={t('media')}>
-          {post.media.map((m, i) => (
-            <li key={m.file_id}>
-              {m.alt_text || t('noAlt', { n: i + 1 })}
-              {m.url && isDownloadUrl(m.url) ? (
-                <>
-                  {' · '}
-                  <ExternalLink href={m.url}>{t('openMedia', { n: i + 1 })}</ExternalLink>
-                </>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-      ) : null}
+      {post.media.length > 0 ? <PostMediaList label={t('media')} media={post.media} /> : null}
       <ModeratePostForm
         id={`moderate-${post.post_id}`}
         postId={post.post_id}

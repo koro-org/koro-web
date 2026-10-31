@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { createHash } from 'node:crypto';
 
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { getDeleteMyFileMockHandler } from '@/lib/api/generated/endpoints/files/files.msw';
 import { ApiError } from '@/lib/api/http';
@@ -20,6 +20,7 @@ import { problem, server } from '@/test/msw';
 import {
   fileSchema,
   maxMegabytes,
+  SCAN_POLL_DELAYS_MS,
   UPLOAD_ERROR_KEYS,
   UPLOAD_RULES,
   uploadAndAttach,
@@ -156,5 +157,71 @@ describe('uploadAndAttach', () => {
     await expect(
       uploadAndAttach(pdf(), 'cv', async (id) => ({ attached: id }), { fetchImpl: storagePut() }),
     ).resolves.toEqual({ attached: FILE_ID });
+  });
+});
+
+describe('uploadAndAttach awaitScan (BE-158: yenileme taranmış dosya ister)', () => {
+  const noSleep = () => Promise.resolve();
+
+  it('tarama bitene dek completeUpload aynı özetle yeniden sorulur, sonra bağlanır', async () => {
+    const api = uploadHandlers(['pending', 'pending', 'clean']);
+    server.use(...api.handlers);
+    const waits: number[] = [];
+    const attach = vi.fn(async (id: string) => ({ attached: id }));
+    await expect(
+      uploadAndAttach(pdf(), 'cv', attach, {
+        fetchImpl: storagePut(),
+        awaitScan: true,
+        sleep: async (ms) => void waits.push(ms),
+      }),
+    ).resolves.toEqual({ attached: FILE_ID });
+    expect(api.complete.bodies).toHaveLength(3);
+    expect(new Set(api.complete.bodies.map((b) => JSON.stringify(b))).size).toBe(1);
+    expect(waits).toEqual(SCAN_POLL_DELAYS_MS.slice(0, 2));
+    expect(attach).toHaveBeenCalledTimes(1);
+  });
+
+  it('atlanan tarama (skipped) temiz sayılır; beklemesiz', async () => {
+    const api = uploadHandlers(['skipped']);
+    server.use(...api.handlers);
+    await expect(
+      uploadAndAttach(pdf(), 'cv', async (id) => id, {
+        fetchImpl: storagePut(),
+        awaitScan: true,
+        sleep: () => Promise.reject(new Error('beklememeli')),
+      }),
+    ).resolves.toBe(FILE_ID);
+    expect(api.complete.bodies).toHaveLength(1);
+  });
+
+  it.each([
+    [['pending', 'infected'], UPLOAD_ERROR_KEYS.infected],
+    [['pending'], UPLOAD_ERROR_KEYS.scanTimeout],
+  ] as const)('%j → form iletisi, bağlanmaz, dosya silinir', async (scan, key) => {
+    const api = uploadHandlers(scan);
+    const deleted: string[] = [];
+    server.use(
+      ...api.handlers,
+      getDeleteMyFileMockHandler(({ params }) => void deleted.push(String(params.fileId))),
+    );
+    const attach = vi.fn(async () => 'x');
+    const err = await uploadAndAttach(pdf(), 'cv', attach, {
+      fetchImpl: storagePut(),
+      awaitScan: true,
+      sleep: noSleep,
+    }).catch((e) => e);
+    expect(err).toBeInstanceOf(FormMessageError);
+    expect((err as FormMessageError).messageKey).toBe(key);
+    expect(attach).not.toHaveBeenCalled();
+    expect(deleted).toEqual([FILE_ID]);
+  });
+
+  it('awaitScan olmadan tarama beklenmez (teslim işareti, gönderi görselleri)', async () => {
+    const api = uploadHandlers(['pending']);
+    server.use(...api.handlers);
+    await expect(
+      uploadAndAttach(pdf(), 'cv', async (id) => id, { fetchImpl: storagePut() }),
+    ).resolves.toBe(FILE_ID);
+    expect(api.complete.bodies).toHaveLength(1);
   });
 });

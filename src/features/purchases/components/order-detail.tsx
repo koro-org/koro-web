@@ -6,6 +6,7 @@ import { Link } from '@/i18n/navigation';
 import type { OrderDTO, OrderLineDTO } from '@/lib/api/generated/model';
 import type { OrgPanelPaths } from '@/lib/routes';
 
+import { deliveryEvidenceOpen } from '../line-evidence';
 import { DroppedLineNote, LineAmountItems, type OrderAmountKey, OrderAmountItems } from './amounts';
 import { CancelOrderAction, EvidenceDownload, LineReceiptActions } from './order-actions';
 
@@ -176,6 +177,8 @@ async function OrderLine({
         <EvidenceFile
           purpose="delivery_evidence"
           state={line.fulfillment_evidence_file_state}
+          closed={!deliveryEvidenceOpen(line)}
+          replacedAt={line.fulfillment_evidence_replaced_at}
           download={<EvidenceDownload lineId={line.line_id} />}
         />
       ) : null}

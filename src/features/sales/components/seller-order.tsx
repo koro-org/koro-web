@@ -2,6 +2,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 
 import type { OrderDTO, OrderLineDTO } from '@/lib/api/generated/model';
 import { DroppedLineNote } from '@/features/purchases/components/amounts';
+import { deliveryEvidenceOpen } from '@/features/purchases/line-evidence';
 import { formatMoney, formatRateBp } from '@/lib/money';
 
 import { LineDelivery } from './line-delivery';
@@ -191,6 +192,8 @@ function SellerLine({
           sellerStatus={sellerStatus}
           hasEvidence={line.has_fulfillment_evidence}
           evidenceState={line.fulfillment_evidence_file_state}
+          evidenceOpen={deliveryEvidenceOpen(line)}
+          evidenceReplacedAt={line.fulfillment_evidence_replaced_at}
         />
       ) : null}
     </article>

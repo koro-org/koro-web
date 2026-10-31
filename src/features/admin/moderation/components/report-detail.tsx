@@ -4,12 +4,13 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { z } from 'zod';
 
+import { RefreshButton } from '@/components/actions/refresh-button';
 import { ApiForm } from '@/components/forms/api-form';
 import { CheckboxField, RadioGroup, SubmitButton, TextAreaField } from '@/components/forms/fields';
 import { useStepUpGuard } from '@/components/forms/step-up';
 import { Link, useRouter } from '@/i18n/navigation';
 import { adminResolveReport } from '@/lib/api/generated/endpoints/feed/feed';
-import type { AdminReportDTO } from '@/lib/api/generated/model';
+import type { AdminReportDTO, ReportedPostDTO } from '@/lib/api/generated/model';
 import { AdminResolveReportBody } from '@/lib/api/generated/zod/feed/feed.zod';
 import { okData } from '@/lib/api/http';
 import { blankAsUndefined } from '@/lib/forms/schema';
@@ -20,6 +21,7 @@ import { ADMIN_PATHS } from '@/lib/routes';
 import { ActorRef } from '../../components/actor-ref';
 import { useEnumLabel } from '../../components/use-enum-label';
 import { ModerateOrgForm, ModeratePostForm } from './moderation-forms';
+import { PostMediaList } from './post-media';
 
 /**
  * Şikâyetin ayrıntısı ve kararı (`adminGetReport`, `adminResolveReport`; 03 §5.7: moderatör + pad; 04 F.4). Akış:
@@ -120,6 +122,12 @@ export function ReportDetail({
                   {label('postsManage.form.kinds', target.post.kind)}
                   {target.post.commercial_flag ? ` · ${t('commercial')}` : null}
                 </dd>
+                {target.post.edited_at ? (
+                  <>
+                    <dt>{t('editedAt')}</dt>
+                    <dd>{date(target.post.edited_at)}</dd>
+                  </>
+                ) : null}
                 {target.post.body_text ? (
                   <>
                     <dt>{t('postText')}</dt>
@@ -129,6 +137,7 @@ export function ReportDetail({
               </>
             ) : null}
           </dl>
+          {target.post ? <ReportedPostMedia post={target.post} /> : null}
         </section>
       ) : null}
       {open && target?.post ? (
@@ -156,6 +165,40 @@ export function ReportDetail({
         </section>
       ) : null}
       {open ? <ResolveForm report={r} onDone={(status) => done(status)} /> : null}
+    </>
+  );
+}
+
+/**
+ * Şikâyet edilen gönderinin görselleri (BE-158): şu an gösterdikleri (`media`) ve yayımdan sonra düzenlemeyle
+ * kaldırılanlar (`dropped_media`; okur ve yazar org artık görmez, moderatör için 12 ay ve açık şikâyet sürdükçe
+ * saklanır). Adresler 5 dk geçerli: sayfa yeniden okununca (`RefreshButton`) tazelenir. Boş dizi = bölüm yok.
+ */
+function ReportedPostMedia({ post }: { post: ReportedPostDTO }) {
+  const t = useTranslations('admin.moderation.report');
+  const { media, dropped_media: dropped } = post;
+  if (media.length === 0 && dropped.length === 0) return null;
+  return (
+    <>
+      {media.length > 0 ? (
+        <section aria-labelledby="admin-report-media-title">
+          <h3 id="admin-report-media-title">{t('media')}</h3>
+          <PostMediaList label={t('media')} media={media} />
+        </section>
+      ) : (
+        <p>{t('noMedia')}</p>
+      )}
+      {dropped.length > 0 ? (
+        <section aria-labelledby="admin-report-dropped-title">
+          <h3 id="admin-report-dropped-title">{t('droppedMedia')}</h3>
+          <p>{t('droppedMediaIntro')}</p>
+          <PostMediaList label={t('droppedMedia')} media={dropped} />
+        </section>
+      ) : null}
+      <p>
+        {t('mediaUrlsExpire')}{' '}
+        <RefreshButton pendingLabel={t('refreshingMedia')}>{t('refreshMedia')}</RefreshButton>
+      </p>
     </>
   );
 }

@@ -1,4 +1,4 @@
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
 import { evidenceDisplay, type EvidenceFileState, type EvidencePurpose } from '../evidence';
@@ -7,36 +7,65 @@ import { evidenceDisplay, type EvidenceFileState, type EvidencePurpose } from '.
  * Kayda bağlı kanıt dosyası (dekont, teslim kanıtı …; BE-154): durum `clean` (ya da alan yok) → indirme düğmesi
  * (`download`; imzalı adres yine yalnız tıklanınca); `pending` → tarama notu, düğme yok; `rejected` → "reddedildi
  * (güvenlik taraması)" rozeti, düğme yok, okura kimin yenileyeceği; yenileyebilen rolde (ipucu çağıranda) `replace`
- * (`ReplaceEvidence`). Sunucu ve istemci bileşenlerinde kullanılır (durumsuz).
+ * (`ReplaceEvidence`). `closed`: kayıt kapandı, yenileme yok (ör. kapanan sipariş kalemi, BE-158; Go 409
+ * `orders.invalid_state`) → "artık yenilenemez", `replace` çizilmez. `replacedAt` (ör. `fulfillment_evidence_replaced_at`,
+ * BE-158): her durumda "dosya yenilendi (tarih)" damgası. Sunucu ve istemci bileşenlerinde kullanılır (durumsuz).
  */
 export function EvidenceFile({
   purpose,
   state,
   download,
   replace,
+  closed = false,
+  replacedAt,
 }: {
   purpose: EvidencePurpose;
   state: EvidenceFileState | undefined;
   download: ReactNode;
   replace?: ReactNode;
+  closed?: boolean;
+  replacedAt?: string;
 }) {
   const t = useTranslations('evidence');
+  const format = useFormatter();
+  const stamp = replacedAt ? (
+    <p>
+      {t('replaced')}{' '}
+      <time dateTime={replacedAt}>
+        {format.dateTime(new Date(replacedAt), { dateStyle: 'medium', timeStyle: 'short' })}
+      </time>
+    </p>
+  ) : null;
+  const action = closed ? undefined : replace;
+  const rejectedHint = () => {
+    if (closed) return t('closed');
+    return action ? t(`${purpose}.replaceHint`) : t(`${purpose}.waiting`);
+  };
+  let body: ReactNode;
   switch (evidenceDisplay(state)) {
     case 'download':
-      return <>{download}</>;
+      body = download;
+      break;
     case 'pending':
-      return <p>{t('pending')}</p>;
+      body = <p>{t('pending')}</p>;
+      break;
     case 'rejected':
-      return (
+      body = (
         <div>
           <p>
-            <strong>{t(`${purpose}.rejected`)}</strong>{' '}
-            {replace ? t(`${purpose}.replaceHint`) : t(`${purpose}.waiting`)}
+            <strong>{t(`${purpose}.rejected`)}</strong> {rejectedHint()}
           </p>
-          {replace ?? null}
+          {action ?? null}
         </div>
       );
+      break;
   }
+  return (
+    <>
+      {body}
+      {stamp}
+    </>
+  );
 }
 
 /** Liste satırı için kısa durum notu: yalnız reddedilmiş ya da taranmamış dosyada bir şey çizer. */
