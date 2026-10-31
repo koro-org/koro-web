@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 
 import { LoadMore } from '@/components/load-more';
+import { EvidenceStateNote } from '@/features/files/components/evidence-file';
 import { Link } from '@/i18n/navigation';
 import { adminListPayouts } from '@/lib/api/generated/endpoints/ledger/ledger';
 import type { AdminListPayoutsParams, PayoutAdminDTO } from '@/lib/api/generated/model';
@@ -18,7 +19,8 @@ import { mappedPage, type PayoutAdminView, toPayoutAdminView } from '../../view'
 
 /**
  * Hakediş ödemeleri (`adminListPayouts`, en yeni önce; WEB-017). Satır: Go'nun tutarı, alıcı unvan + maskeli IBAN
- * (dondurulan hesap), durum, oluşturan ve onay bekleyen adımın kimde olduğu. Adımlar ayrıntı sayfasında.
+ * (dondurulan hesap), durum, oluşturan ve onay bekleyen adımın kimde olduğu; reddedilmiş/taranmamış dekont notu
+ * (BE-154). Adımlar ve dekontu yeniden yükleme ayrıntı sayfasında.
  */
 const F = ADMIN_PATHS.finance;
 
@@ -60,6 +62,7 @@ export function PayoutListView({
                 <DateTime iso={p.created_at} />
                 {waiting ? ` · ${tWaiting(waiting)}` : null}
               </p>
+              <EvidenceStateNote purpose="payout_receipt" state={p.receipt_file_state} />
             </li>
           );
         })}

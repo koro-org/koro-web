@@ -130,6 +130,22 @@ describe('bildirim bağlantı kataloğu (x-koro-link-paths)', () => {
     }
   });
 
+  it('reddedilen kanıt bildirimleri (BE-154, WEB-041): satıcı panelinin hakediş/satış sayfası; finans ekranı', () => {
+    // ledger.payout_receipt_rejected → /orgs/{org}/payouts/{id} + /admin/payouts/{id};
+    // orders.delivery_evidence_rejected → /orgs/{org}/sales + /admin/orders?order_no=.
+    for (const kind of ['club', 'university'] as const) {
+      const ctx = { orgKind: () => kind };
+      const root = ORG_PANEL_PATHS[kind];
+      expect(appLinkHref(`/orgs/${ID}/payouts/${ID2}`, ctx)).toBe(
+        `${root}/${ID}/odemeler/hakedisler/${ID2}`,
+      );
+      expect(appLinkHref(`/orgs/${ID}/sales`, ctx)).toBe(`${root}/${ID}/satislar`);
+    }
+    const fin = { platformRoles: ['finance_admin'] };
+    expect(appLinkHref(`/admin/payouts/${ID}`, fin)).toBe(`/admin/finans/hakedisler/${ID}`);
+    expect(appLinkHref('/admin/orders?order_no=KR0123ABCD', fin)).toBe('/admin/finans/siparisler');
+  });
+
   it.each([`/orders/${ID}`, `/orders/${ID}/payment-instructions`, `/invoices/${ID}`])(
     'eski sipariş/fatura biçimi %s eşleşir (legacy) ama org taşımadığından bağlantı olmaz',
     (path) => {

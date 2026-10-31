@@ -22,6 +22,7 @@ export type PayoutView = Pick<
   | 'cancel_reason'
   | 'failure_reason'
   | 'items'
+  | 'receipt_file_state'
 > & { hasReceipt: boolean };
 
 export function toPayoutView(dto: PayoutDTO): PayoutView {
@@ -46,6 +47,7 @@ export function toPayoutView(dto: PayoutDTO): PayoutView {
       order_no: i.order_no,
       amount: i.amount,
     })),
+    receipt_file_state: dto.receipt_file_state,
     hasReceipt: dto.status === 'paid',
   };
 }

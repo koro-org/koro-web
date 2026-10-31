@@ -231,9 +231,13 @@ describe('finans yönetimi: imzalı adresler ve dekont', () => {
     expect(offenders(/\breceipt_url\b/)).toEqual([]);
     expect(file(`${F}view.ts`)).toMatch(/hasReceipt: dto\.status === 'paid'/);
     // Dekont düğmesi WEB-012/019'un `PayoutDetails`'i (denetimli `downloadOrgPayoutReceipt`, fin/pad'e açık).
-    expect(file('app/[locale]/(admin)/admin/finans/hakedisler/[hakedis]/page.tsx')).toMatch(
-      /<PayoutDetails orgId=\{p\.org_id\}/,
-    );
+    const page = file('app/[locale]/(admin)/admin/finans/hakedisler/[hakedis]/page.tsx');
+    expect(page).toMatch(/<PayoutDetails\s+orgId=\{p\.org_id\}/);
+    // Reddedilmiş dekontu yenileme (BE-154): yalnız `ReplacePayoutReceipt`'ten, rol ipucuyla `PayoutDetails`'e girer.
+    expect(page).toMatch(/canHint\(ctx\.roles, 'payoutManage'\) \?\s*\(?\s*<ReplacePayoutReceipt/);
+    expect(offenders(/\badminReplacePayoutReceipt\b/)).toEqual([
+      `${F}payouts/components/replace-receipt.tsx`,
+    ]);
   });
 });
 

@@ -108,6 +108,7 @@ export type PayoutAdminView = Pick<
   | 'cancel_reason'
   | 'failure_reason'
   | 'items'
+  | 'receipt_file_state'
 > & { hasReceipt: boolean };
 
 export function toPayoutAdminView(dto: PayoutAdminDTO): PayoutAdminView {
@@ -137,6 +138,7 @@ export function toPayoutAdminView(dto: PayoutAdminDTO): PayoutAdminView {
       order_no: i.order_no,
       amount: i.amount,
     })),
+    receipt_file_state: dto.receipt_file_state,
     hasReceipt: dto.status === 'paid',
   };
 }

@@ -13,6 +13,7 @@ import { adminTitle } from '@/features/admin/metadata';
 import { canHint } from '@/features/admin/roles';
 import { type AdminRouteParams, openAdminPage } from '@/features/admin/server/context';
 import { guardAdminPage } from '@/features/admin/server/guard';
+import { EvidenceFile } from '@/features/files/components/evidence-file';
 import { fetchMine } from '@/features/me/server/fetch';
 import { EvidenceDownload } from '@/features/purchases/components/order-actions';
 import { Link } from '@/i18n/navigation';
@@ -168,7 +169,11 @@ export default async function Page({ params }: AdminRouteParams<{ siparis: strin
                     </dd>
                   </dl>
                   {line.has_fulfillment_evidence && canHint(ctx.roles, 'orderDispute') ? (
-                    <EvidenceDownload lineId={line.line_id} />
+                    <EvidenceFile
+                      purpose="delivery_evidence"
+                      state={line.fulfillment_evidence_file_state}
+                      download={<EvidenceDownload lineId={line.line_id} />}
+                    />
                   ) : null}
                   {line.fulfillment_status === 'disputed' && canHint(ctx.roles, 'orderDispute') ? (
                     <DisputeResolution lineId={line.line_id} title={line.title_snapshot} />

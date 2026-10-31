@@ -190,6 +190,7 @@ function SellerLine({
           fulfillmentStatus={line.fulfillment_status}
           sellerStatus={sellerStatus}
           hasEvidence={line.has_fulfillment_evidence}
+          evidenceState={line.fulfillment_evidence_file_state}
         />
       ) : null}
     </article>

@@ -8,7 +8,7 @@ import type { UnsubscribeLinkDTOPurposeCode } from '@/lib/api/generated/model';
 import { okData } from '@/lib/api/http';
 import { anonymousFetch, ApiError } from '@/lib/api/server';
 
-import { isUnsubscribeToken } from '../link';
+import { isUnsubscribeToken } from '../token';
 
 export type UnsubscribeLinkState =
   | { state: 'ready'; purpose: UnsubscribeLinkDTOPurposeCode }

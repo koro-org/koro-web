@@ -1,5 +1,6 @@
 import { getFormatter, getTranslations } from 'next-intl/server';
 
+import { EvidenceFile } from '@/features/files/components/evidence-file';
 import { offersRefundRequest } from '@/features/refund-requests/model';
 import { Link } from '@/i18n/navigation';
 import type { OrderDTO, OrderLineDTO } from '@/lib/api/generated/model';
@@ -171,7 +172,13 @@ async function OrderLine({
       {admin && line.fulfillment_status === 'marked' ? (
         <LineReceiptActions lineId={line.line_id} title={line.title_snapshot} />
       ) : null}
-      {admin && line.has_fulfillment_evidence ? <EvidenceDownload lineId={line.line_id} /> : null}
+      {admin && line.has_fulfillment_evidence ? (
+        <EvidenceFile
+          purpose="delivery_evidence"
+          state={line.fulfillment_evidence_file_state}
+          download={<EvidenceDownload lineId={line.line_id} />}
+        />
+      ) : null}
     </article>
   );
 }

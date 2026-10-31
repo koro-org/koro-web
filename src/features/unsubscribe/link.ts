@@ -10,10 +10,10 @@ import { UNSUBSCRIBE_PATH } from '../../lib/routes';
  *   App Router'da aynı segmentte `page.tsx` ile `route.ts` olamadığı için proxy aynı yoldaki POST'u
  *   `ONE_CLICK_HANDLER_PATH` route handler'ına iç yeniden yazımla verir; handler Go'nun `confirmUnsubscribe`'ına iletir.
  *
- * Belirteç kimlik kanıtıdır (Go HMAC'i: kullanıcı kimliği + amaç + süre) ve yolda durur. Bu yüzden yanıtlar
- * önbelleğe girmez, dizine alınmaz, `Referer` taşımaz (`UNSUBSCRIBE_RESPONSE_HEADERS`; sayfada ayrıca
- * `<meta name="referrer">`), Next'in geliştirme istek logu bu yolları yazmaz (`UNSUBSCRIBE_LOG_IGNORE`) ve web kodu
- * belirteci hiçbir yere loglamaz.
+ * Belirteç kimlik kanıtıdır (BE-153: opak, rastgele, Go yalnız özetini saklar; eski BE-062 bağlantıları HMAC'li) ve
+ * yolda durur. Bu yüzden yanıtlar önbelleğe girmez, dizine alınmaz, `Referer` taşımaz
+ * (`UNSUBSCRIBE_RESPONSE_HEADERS`; sayfada ayrıca `<meta name="referrer">`), Next'in geliştirme istek logu bu
+ * yolları yazmaz (`UNSUBSCRIBE_LOG_IGNORE`) ve web kodu belirteci hiçbir yere loglamaz.
  */
 
 /**
@@ -22,24 +22,14 @@ import { UNSUBSCRIBE_PATH } from '../../lib/routes';
  */
 export const ONE_CLICK_HANDLER_PATH = '/api/one-click-unsubscribe';
 
-/**
- * Belirtecin biçimi: Go'nun ürettiği base64url (dolgusuz), en çok 200 karakter (Go `MaxUnsubscribeToken`; sözleşmede
- * yalnız açıklamada). Biçim dışı değer Go'ya gitmez: Orval'ın yol yardımcıları değeri kodlamaz, `/`, `..`, `%` ile
- * yol enjeksiyonu böyle kapanır. Geçerliliğe (imza, süre) yalnız Go karar verir.
- */
-const TOKEN = /^[A-Za-z0-9_-]{1,200}$/;
-
-export function isUnsubscribeToken(value: string): boolean {
-  return TOKEN.test(value);
-}
-
 /** Dil öneksiz `/abonelikten-cik/<tek parça>` (Go dil öneki koymaz). */
 const ONE_CLICK_SOURCE = new RegExp(`^${UNSUBSCRIBE_PATH}/([^/]+)$`);
 
 /**
  * Proxy için: RFC 8058 POST'u mu? Öyleyse iç hedef yol (`/api/one-click-unsubscribe/<parça>`), değilse `undefined`.
  * Yalnız `POST` ve yalnız Go'nun ürettiği biçim (dil öneki yok, tek parça); GET/HEAD sayfaya gider. Parça olduğu gibi
- * (yüzde kodlu) taşınır; biçimini handler denetler (`isUnsubscribeToken`) ve her bozuk bağlantıya aynı yanıtı verir.
+ * (yüzde kodlu) taşınır; biçimini handler denetler (`isUnsubscribeToken`, `token.ts`) ve her bozuk bağlantıya aynı
+ * yanıtı verir.
  */
 export function oneClickRewritePath(method: string, pathname: string): string | undefined {
   if (method.toUpperCase() !== 'POST') return undefined;

@@ -3,6 +3,7 @@
 import { useFormatter, useTranslations } from 'next-intl';
 
 import { LoadMore } from '@/components/load-more';
+import { EvidenceStateNote } from '@/features/files/components/evidence-file';
 import { ORG_PAGE_SIZE } from '@/features/org/list';
 import { Link } from '@/i18n/navigation';
 import { listOrgPayouts } from '@/lib/api/generated/endpoints/ledger/ledger';
@@ -68,6 +69,7 @@ export function PayoutListView({
                   </>
                 ) : null}
               </dl>
+              <EvidenceStateNote purpose="payout_receipt" state={p.receipt_file_state} />
             </article>
           </li>
         ))}
