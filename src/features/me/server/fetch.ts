@@ -8,8 +8,11 @@ import { okData } from '@/lib/api/http';
 import { ApiError, serverFetch } from '@/lib/api/server';
 import { LOGIN_PATH } from '@/lib/routes';
 
-type OrvalResponse = { status: number; data: unknown; headers?: Headers };
-type Success<R extends OrvalResponse> = Extract<R, { status: 200 | 201 | 202 | 204 }>['data'];
+export type OrvalResponse = { status: number; data: unknown; headers?: Headers };
+export type Success<R extends OrvalResponse> = Extract<
+  R,
+  { status: 200 | 201 | 202 | 204 }
+>['data'];
 
 /**
  * Oturumlu sunucu okuması (`serverFetch`: cookie iletilir, `no-store`; "use cache" yok, kişisel veri istekler arası

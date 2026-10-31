@@ -86,6 +86,7 @@ describe('mimari', () => {
       'app/[locale]/(admin)/admin/kvkk/imha-kayitlari/page.tsx',
       'app/[locale]/(admin)/admin/universiteler/page.tsx',
       'features/audit/server/org-audit.tsx',
+      'features/stats/components/parts.tsx',
     ];
     const forms = files.flatMap(({ path, text }) =>
       [...code(text).matchAll(/<form\b([^>]*)>/g)].map((m) => ({ path, attrs: m[1] ?? '' })),

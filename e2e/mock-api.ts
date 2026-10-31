@@ -23,6 +23,7 @@ import { getOrgsMock } from '@/lib/api/generated/endpoints/orgs/orgs.msw';
 import { getOutreachMock } from '@/lib/api/generated/endpoints/outreach/outreach.msw';
 import { getPartiesMock } from '@/lib/api/generated/endpoints/parties/parties.msw';
 import { getPaymentsMock } from '@/lib/api/generated/endpoints/payments/payments.msw';
+import { getStatsMock } from '@/lib/api/generated/endpoints/stats/stats.msw';
 import { getStudentsMock } from '@/lib/api/generated/endpoints/students/students.msw';
 import { getTalentMock } from '@/lib/api/generated/endpoints/talent/talent.msw';
 
@@ -58,6 +59,7 @@ const handlers: RequestHandler[] = [
     getOutreachMock,
     getPartiesMock,
     getPaymentsMock,
+    getStatsMock,
     getStudentsMock,
     getTalentMock,
   ].flatMap((mock) => mock()),

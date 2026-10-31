@@ -14,6 +14,13 @@ import {
   getGetMeMockHandler,
   getGetMeResponseMock,
 } from '@/lib/api/generated/endpoints/identity/identity.msw';
+import { getAdminGetProductMetricsMockHandler } from '@/lib/api/generated/endpoints/kvkk/kvkk.msw';
+import {
+  getGetAdminStatsMockHandler,
+  getGetClubStatsMockHandler,
+  getGetCompanyStatsMockHandler,
+  getGetUniversityStatsMockHandler,
+} from '@/lib/api/generated/endpoints/stats/stats.msw';
 import {
   getGetMyConversationMockHandler,
   getGetOrgConversationMockHandler,
@@ -176,6 +183,175 @@ function conversationMessages(view: 'student' | 'company'): MessageDTO[] {
   ];
 }
 
+/** Panel istatistikleri (WEB-049): sabit ve gerçekçi sayılar (tahminler kovalı, bir değer 10 altı/bastırılmış). */
+const RANGE = { from: '2026-10-04', to: '2026-10-31' };
+const kc = (pairs: Record<string, number>) =>
+  Object.entries(pairs).map(([key, count]) => ({ key, count }));
+const est = (count: number | null) => ({ below_threshold: count === null, count });
+
+const ADMIN_STATS = {
+  range: RANGE,
+  queues: { org_reviews: 3, club_claims: 5, content_reports: 2 },
+  users: {
+    total: 1840,
+    new_in_range: 120,
+    email_verified: 1710,
+    verified_students: 1320,
+    by_status: kc({ active: 1700, pending_email: 120, suspended: 4, erased: 16 }),
+    by_persona: kc({ student: 1600, club: 150, company: 70, university: 20 }),
+  },
+  orgs: {
+    new_in_range: 9,
+    by_kind: [
+      { kind: 'club' as const, total: 64, new_in_range: 6, by_status: kc({ active: 60 }) },
+      { kind: 'company' as const, total: 18, new_in_range: 3, by_status: kc({ active: 15 }) },
+    ],
+  },
+  content: {
+    posts_by_status: kc({ published: 310, draft: 22, hidden: 3 }),
+    published_in_range: 48,
+    reports_by_status: kc({ open: 2, dismissed: 7 }),
+    reports_in_range: 9,
+  },
+  events: {
+    upcoming: 14,
+    held_in_range: 21,
+    cancelled_in_range: 1,
+    registered: 930,
+    checked_in: 702,
+    attendance_rate: 0.755,
+  },
+};
+
+const metric = (
+  name: string,
+  unit: 'count' | 'ratio' | 'average' | 'kurus',
+  numerator: number | null,
+  denominator: number | null,
+  value: number | null,
+) => ({ metric: name, unit, numerator, denominator, value, suppressed: numerator === null });
+
+const PRODUCT_METRICS = {
+  from: RANGE.from,
+  to: RANGE.to,
+  as_of: NOW,
+  period: [
+    metric('engaged_verified_students', 'count', 412, null, 412),
+    metric('event_attendance_rate', 'ratio', 702, 930, 0.755),
+    metric('contact_request_acceptance_rate', 'ratio', null, null, null),
+    metric('targeted_post_engagement_rate', 'ratio', 88, 640, 0.138),
+    metric('paying_companies', 'count', 6, null, 6),
+    metric('revenue_per_paying_company', 'kurus', 4500000, 6, 750000),
+    metric('package_renewal_rate', 'ratio', 1, 2, 0.5),
+  ],
+  current: [
+    metric('verified_active_students', 'count', 860, 1320, 860),
+    metric('data_freshness_rate', 'ratio', 1100, 1500, 0.733),
+    metric('verified_clubs', 'count', 41, 60, 41),
+    metric('active_members_per_verified_club', 'average', 2050, 41, 50),
+    metric('discoverability_rate', 'ratio', 600, 1500, 0.4),
+  ],
+};
+
+const CLUB_STATS = {
+  range: { from: '2025-12-01', to: '2026-10-31' },
+  members: {
+    active: 42,
+    pending_requests: 3,
+    joined_in_range: 30,
+    left_in_range: 6,
+    net_growth: 24,
+    monthly: [
+      { month: '2026-09', joined: 12, left: 1 },
+      { month: '2026-10', joined: 9, left: 2 },
+      { month: '2026-11', joined: 1, left: 0 },
+    ],
+  },
+  events: {
+    count: 2,
+    cancelled: 0,
+    registered: 64,
+    checked_in: 51,
+    no_show: 13,
+    attendance_rate: 0.797,
+    partial: false,
+    items: [
+      {
+        event_id: EVENT_ID,
+        title: 'Bahar Kariyer Günü',
+        starts_at: '2026-12-10T09:00:00Z',
+        status: 'published' as const,
+        held: false,
+        registered: 20,
+        checked_in: 0,
+        no_show: 0,
+        attendance_rate: null,
+      },
+      {
+        event_id: REGISTRATION_ID,
+        title: 'Robot Yarışması Hazırlık Atölyesi',
+        starts_at: '2026-10-18T12:00:00Z',
+        status: 'completed' as const,
+        held: true,
+        registered: 44,
+        checked_in: 51,
+        no_show: 13,
+        attendance_rate: 0.797,
+      },
+    ],
+  },
+  sponsorship: { orders: 2, by_status: kc({ paid: 1, completed: 1 }) },
+};
+
+const COMPANY_STATS = {
+  range: RANGE,
+  audience: {
+    active_segments: 2,
+    segments: [
+      {
+        segment_id: EVENT_ID,
+        name: 'Bilgisayar mühendisliği 3. ve 4. sınıf',
+        estimate: est(250),
+        counted_at: NOW,
+      },
+      { segment_id: REGISTRATION_ID, name: 'Robotik kulübü üyeleri', estimate: est(null) },
+    ],
+  },
+  posts: { published: 4, targeted: 1, likes: 87, saves: 12 },
+  dispatches: { count: 1, by_status: kc({ completed: 1 }), eligible: est(250), sent: est(200) },
+  contact_requests: { sent: 5, by_status: kc({ accepted: 2, pending: 3 }), acceptance_rate: 1 },
+  package: [
+    { feature: 'contact_request' as const, total: 20, used: 5, remaining: 15 },
+    {
+      feature: 'discovery_access' as const,
+      total: 1,
+      used: 0,
+      remaining: 1,
+      access_until: '2027-01-31T21:00:00Z',
+    },
+  ],
+};
+
+const UNIVERSITY_STATS = {
+  range: { from: '2025-12-01', to: '2026-10-31' },
+  students: {
+    total: est(1300),
+    new_in_range: est(150),
+    by_degree_level: kc({ bachelor: 1100, master: 150 }),
+    by_class_year: kc({ '1': 300, '2': 300, '3': 250, '4': 250 }),
+    by_department: kc({ [EVENT_ID]: 300 }),
+  },
+  clubs: {
+    total: 40,
+    claimed: 31,
+    active_in_range: 12,
+    events_in_range: 25,
+    participants: est(900),
+    items: [{ org_id: CLUB_ID, name: 'Robotik Kulübü', events: 5, participants: est(200) }],
+  },
+  pending: { club_claims: 2, offering_approvals: 1 },
+};
+
 export const fixtureHandlers = [
   getListMyConversationsMockHandler({
     items: [{ ...STUDENT_CONVERSATION, last_message: conversationMessages('student')[0] }],
@@ -194,6 +370,11 @@ export const fixtureHandlers = [
     return org(entry ? entry[0] : CLUB_ID);
   }),
   getGetEventMockHandler(EVENT),
+  getGetAdminStatsMockHandler(ADMIN_STATS),
+  getAdminGetProductMetricsMockHandler(PRODUCT_METRICS),
+  getGetClubStatsMockHandler(CLUB_STATS),
+  getGetCompanyStatsMockHandler(COMPANY_STATS),
+  getGetUniversityStatsMockHandler(UNIVERSITY_STATS),
   getListEventsMockHandler(EVENT_CARDS),
   getListClubsMockHandler(CLUB_CARDS),
   getGetClubMockHandler(({ params }) =>

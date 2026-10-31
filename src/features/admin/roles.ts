@@ -77,6 +77,8 @@ export const ADMIN_ACTIONS = {
   talentAudit: ['talent_auditor'],
   integrations: ['platform_admin', 'finance_admin'],
   emailSuppressions: ['support', 'platform_admin'],
+  // Panel özetleri (BE-163 `stats.platform.read`, BE-164 `kvkk.metrics.read`): yalnız platform yöneticisi.
+  platformStats: ['platform_admin'],
   // Finans (WEB-017; 03 §5.11 entitlements, §5.13 parties, §5.15 orders, §5.16 payments, §5.17 ledger, §5.18 billing).
   // Para çıkaran/hedefini değiştiren adımlar dört göz (§6.1): başlatanın onay düğmesi `features/admin/finance/four-eyes.ts`.
   transferList: ['platform_admin', 'finance_admin'],

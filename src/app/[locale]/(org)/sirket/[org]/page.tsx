@@ -11,28 +11,50 @@ import { orgTitle } from '@/features/org/metadata';
 import { openOrgPage, type OrgRouteParams } from '@/features/org/server/context';
 import { guardOrgPage } from '@/features/org/server/guard';
 import { companyPath } from '@/features/public/paths';
+import { todayIn } from '@/features/audit/filters';
+import type { SearchParams } from '@/features/org/list';
+import { CompanyStatsView } from '@/features/stats/components/company-stats';
+import { StatsRangeForm } from '@/features/stats/components/parts';
+import { statsRange } from '@/features/stats/range';
+import { readStats } from '@/features/stats/server/read';
 import { Link } from '@/i18n/navigation';
 import {
   getListOrgEntitlementsUrl,
   type listOrgEntitlementsResponse,
 } from '@/lib/api/generated/endpoints/entitlements/entitlements';
+import {
+  getGetCompanyStatsUrl,
+  type getCompanyStatsResponse,
+} from '@/lib/api/generated/endpoints/stats/stats';
 
 export const generateMetadata = orgTitle('overview');
 
 /**
  * Şirket paneli genel bakış (WEB-013): şirket özeti, kullanılabilir haklar (`listOrgEntitlements.available`; rolü
  * olmayan üyede Go 403 → özet gösterilmez) ve sık işler (bağlantılar kolaylık; yetki Go'da). İncelemedeki şirkette
- * (`pending_review`, WEB-036) neyin onayı beklediği ve bu sürede tamamlanabilecekler yazılır.
+ * (`pending_review`, WEB-036) neyin onayı beklediği ve bu sürede tamamlanabilecekler yazılır. Yönetim rolünde
+ * istatistikler (WEB-049, BE-163 `getCompanyStats`; varsayılan son 30 gün; Go 403/404 → bölüm gizlenir).
  */
-export default async function Page({ params }: OrgRouteParams) {
+export default async function Page({
+  params,
+  searchParams,
+}: OrgRouteParams & { searchParams: Promise<SearchParams> }) {
   const ctx = await openOrgPage(params, 'company');
   return guardOrgPage(async () => {
-    const [t, tSize, entitlements] = await Promise.all([
+    const today = todayIn(new Date());
+    const range = statsRange(await searchParams, today);
+    const [t, tSize, entitlements, stats] = await Promise.all([
       getTranslations('company.overview'),
       getTranslations('companies.sizeBands'),
       fetchMine<listOrgEntitlementsResponse>(getListOrgEntitlementsUrl(ctx.orgId, { limit: 1 }), {
         missing: [403],
       }),
+      ctx.management
+        ? readStats<getCompanyStatsResponse>(
+            (query) => getGetCompanyStatsUrl(ctx.orgId, query),
+            range,
+          )
+        : null,
     ]);
     const company = ctx.org.company;
     const size = company?.size_band;
@@ -125,6 +147,18 @@ export default async function Page({ params }: OrgRouteParams) {
           <p>
             <Link href={companyPath(ctx.org.slug)}>{t('publicPage')}</Link>
           </p>
+        ) : null}
+        {stats ? (
+          <>
+            <StatsRangeForm
+              id="company-stats-range"
+              path={ctx.paths.home}
+              range={stats.data.range}
+              today={today}
+              invalid={stats.invalid}
+            />
+            <CompanyStatsView stats={stats.data} ctx={ctx} />
+          </>
         ) : null}
       </main>
     );

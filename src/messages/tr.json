@@ -6787,5 +6787,193 @@
       "external": "(başka sitede açılır)",
       "soon": "Koala bağlantısı yakında burada olacak."
     }
+  },
+  "stats": {
+    "none": "—",
+    "estimate": {
+      "below": "< 10",
+      "atLeast": "{count, number}+",
+      "note": "Kişi sayıları tahmindir: 10'dan az olan gösterilmez, diğerleri aşağı yuvarlanır."
+    },
+    "range": {
+      "label": "İstatistik dönemi",
+      "period": "Dönem: {from} – {to}",
+      "from": "Başlangıç",
+      "to": "Bitiş",
+      "apply": "Uygula",
+      "reset": "Varsayılan döneme dön",
+      "hint": "Günler Türkiye saatine göredir, iki uç da dahildir; dönem en çok 366 gün olabilir.",
+      "invalid": "Seçilen dönem geçersizdi (gelecek tarih, ters sıra ya da 366 günden uzun); varsayılan dönem gösteriliyor."
+    },
+    "events": {
+      "registered": "Yer tutan kayıt",
+      "checkedIn": "Katılan (check-in)",
+      "noShow": "Gelmeyen",
+      "attendanceRate": "Katılım oranı"
+    },
+    "metrics": {
+      "title": "Ürün ölçümleri",
+      "intro": "SR §6 ölçümleri. Kişi sayan değerler 10'un altındaysa gösterilmez; aylık eğilimler Metabase'te.",
+      "period": "Dönem ölçümleri",
+      "current": "Anlık ölçümler",
+      "asOf": "Okuma anı: {time}",
+      "suppressed": "10'dan az kişi, gösterilmiyor",
+      "noData": "Veri yok",
+      "fraction": "{numerator, number} / {denominator, number}",
+      "note": "Oranlarda altta pay / payda yazar. Gelir, şirket başına brüt sipariş tutarıdır (KDV dahil).",
+      "names": {
+        "engaged_verified_students": "Etkileşimli doğrulanmış öğrenci (kuzey yıldızı)",
+        "verified_active_students": "Doğrulanmış aktif öğrenci (30 gün)",
+        "data_freshness_rate": "Veri güncellik oranı (12 ay)",
+        "verified_clubs": "Doğrulanmış kulüp",
+        "active_members_per_verified_club": "Kulüp başına aktif üye",
+        "event_attendance_rate": "Etkinlik katılım oranı",
+        "discoverability_rate": "Keşfedilebilirlik oranı",
+        "contact_request_acceptance_rate": "İletişim talebi kabul oranı",
+        "targeted_post_engagement_rate": "Hedefli duyuru etkileşimi",
+        "paying_companies": "Ücretli şirket",
+        "revenue_per_paying_company": "Şirket başına gelir",
+        "package_renewal_rate": "Paket yenileme oranı"
+      }
+    },
+    "admin": {
+      "queues": {
+        "title": "Bekleyen işler",
+        "orgReviews": "İnceleme bekleyen kuruluş",
+        "clubClaims": "Bekleyen kulüp sahiplik talebi",
+        "contentReports": "Açık ya da incelenen şikâyet",
+        "open": "Kuyruğa git"
+      },
+      "users": {
+        "title": "Kullanıcılar",
+        "total": "Toplam hesap",
+        "newInRange": "Dönemde yeni",
+        "emailVerified": "E-postası doğrulanmış",
+        "verifiedStudents": "Doğrulanmış öğrenci",
+        "byStatus": "Hesap durumuna göre",
+        "byPersona": "Kayıtta seçilen role göre"
+      },
+      "orgs": {
+        "title": "Kuruluşlar",
+        "newInRange": "Dönemde yeni kuruluş",
+        "kindNew": "dönemde {count, number} yeni"
+      },
+      "content": {
+        "title": "İçerik",
+        "publishedInRange": "Dönemde yayımlanan gönderi",
+        "reportsInRange": "Dönemde gelen şikâyet",
+        "postsByStatus": "Gönderiler (duruma göre)",
+        "reportsByStatus": "Şikâyetler (duruma göre)"
+      },
+      "events": {
+        "title": "Etkinlikler",
+        "upcoming": "Yaklaşan",
+        "heldInRange": "Dönemde yapılan",
+        "cancelledInRange": "Dönemde iptal edilen"
+      }
+    },
+    "club": {
+      "members": {
+        "title": "Üyeler",
+        "active": "Aktif üye",
+        "pending": "Bekleyen katılma talebi",
+        "pendingLink": "Talepleri gör",
+        "joined": "Katılan",
+        "left": "Ayrılan",
+        "net": "Net büyüme",
+        "monthly": "Ay ay katılım ve ayrılış",
+        "month": "Ay"
+      },
+      "events": {
+        "title": "Etkinlikler",
+        "count": "Dönemde etkinlik",
+        "cancelled": "İptal edilen",
+        "partial": "Dönemde 500'den çok etkinlik var; sayılar en son 500 etkinliği kapsar.",
+        "listCaption": "Dönemin etkinlikleri (en yeni 50)",
+        "event": "Etkinlik",
+        "notHeld": "Henüz yapılmadı",
+        "empty": "Bu dönemde etkinlik yok."
+      },
+      "sponsorship": {
+        "title": "Sponsorluk ve teklif siparişleri",
+        "orders": "Dönemde sipariş",
+        "byStatus": "Siparişler (güncel duruma göre)",
+        "salesLink": "Satışları gör"
+      }
+    },
+    "company": {
+      "audience": {
+        "title": "Kitle",
+        "activeSegments": "Etkin segment",
+        "caption": "Segmentlerin tahmini kitlesi (en büyük 20)",
+        "segment": "Segment",
+        "estimate": "Tahmini kitle",
+        "countedAt": "Son sayım",
+        "segmentsLink": "Segmentler ve ayrıntılı kitle sayımı"
+      },
+      "posts": {
+        "title": "Duyuru erişimi",
+        "published": "Dönemde yayımlanan",
+        "targeted": "Hedefli",
+        "likes": "Beğeni",
+        "saves": "Kaydetme"
+      },
+      "dispatches": {
+        "title": "Bildirim dağıtımları",
+        "count": "Dönemde dağıtım",
+        "eligible": "Hedeflenen öğrenci",
+        "sent": "Bildirim ulaşan öğrenci",
+        "byStatus": "Dağıtımlar (duruma göre)"
+      },
+      "contacts": {
+        "title": "İletişim talepleri",
+        "sent": "Dönemde gönderilen",
+        "acceptanceRate": "Kabul oranı",
+        "rateHint": "Kabul / (kabul + ret + süresi geçen)",
+        "byStatus": "Talepler (duruma göre)"
+      },
+      "package": {
+        "title": "Paket kullanımı",
+        "caption": "Kullanılabilir haklar",
+        "feature": "Özellik",
+        "total": "Toplam",
+        "used": "Kullanılan",
+        "remaining": "Kalan",
+        "accessUntil": "Erişim {date} tarihine kadar",
+        "empty": "Kullanılabilir hak yok.",
+        "link": "Haklar ve kullanım"
+      }
+    },
+    "university": {
+      "students": {
+        "title": "Öğrenciler",
+        "total": "Aktif öğrenci profili",
+        "newInRange": "Dönemde yeni profil",
+        "byDegree": "Derece düzeyine göre",
+        "byClassYear": "Sınıfa göre",
+        "classYear": "{year}. sınıf",
+        "byDepartment": "Bölüme göre",
+        "unknownDepartment": "Bölüm (adı bilinmiyor)",
+        "smallGroups": "Sayılar tahmindir; 10'dan küçük gruplar listede gösterilmez."
+      },
+      "clubs": {
+        "title": "Kulüp etkinlik yoğunluğu",
+        "total": "Kulüp",
+        "claimed": "Yöneticisi olan kulüp",
+        "activeInRange": "Dönemde etkinlik yapan",
+        "eventsInRange": "Dönemde etkinlik",
+        "participants": "Katılımcı (tahmin)",
+        "caption": "En etkin kulüpler (en çok 50)",
+        "club": "Kulüp",
+        "events": "Etkinlik",
+        "sensitiveNote": "Hassas kulüpler ve hassas kategorideki etkinlikler bu sayılara girmez."
+      },
+      "pending": {
+        "title": "Bekleyen talepler",
+        "clubClaims": "Kulüp sahiplik talebi",
+        "offeringApprovals": "Onay bekleyen kulüp teklifi",
+        "open": "Kuyruğa git"
+      }
+    }
   }
 }

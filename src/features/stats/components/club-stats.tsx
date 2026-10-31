@@ -1,0 +1,171 @@
+import { getTranslations } from 'next-intl/server';
+
+import { Badge, statusBadgeVariant } from '@/components/ui/badge';
+import { Notice } from '@/components/ui/notice';
+import { Stat, StatGrid } from '@/components/ui/stat';
+import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableRowHeader,
+} from '@/components/ui/table';
+import { STATUS_PARAM } from '@/features/org/list';
+import type { OrgContext } from '@/features/org/server/context';
+import { Link } from '@/i18n/navigation';
+import type { ClubStats } from '@/lib/api/generated/model';
+
+import { labelOr } from '../format';
+import { Breakdown, StatsSection, statsText } from './parts';
+
+/**
+ * Kulüp paneli istatistikleri (WEB-049; BE-163 `getClubStats`, kulüp yöneticisi + platform yöneticisi). Kulübün kendi
+ * üye/kayıt sayıları tamdır (k ≥ 10 yok); ay ay katılım/ayrılış tablosu, etkinlik tablosu (yapılmamış etkinlikte oran
+ * yok), sponsorluk siparişlerinin durum dağılımı (tutar yok).
+ */
+export async function ClubStatsView({ stats, ctx }: { stats: ClubStats; ctx: OrgContext }) {
+  const { t, format, num, rate } = await statsText();
+  const [tOrders, tEvents] = await Promise.all([
+    getTranslations('sales.orderStatuses'),
+    getTranslations('eventsManage.statuses'),
+  ]);
+  const m = stats.members;
+  const e = stats.events;
+  // Go `YYYY-MM` verir; biçim dışı değer olduğu gibi gösterilir (geçersiz tarih sayfayı düşürmesin).
+  const month = (ym: string) =>
+    /^\d{4}-\d{2}$/.test(ym)
+      ? format.dateTime(new Date(`${ym}-15T12:00:00Z`), {
+          month: 'long',
+          year: 'numeric',
+          timeZone: 'Europe/Istanbul',
+        })
+      : ym;
+  return (
+    <>
+      <StatsSection id="stats-members" title={t('club.members.title')}>
+        <StatGrid>
+          <Stat label={t('club.members.active')} value={num(m.active)} />
+          <Stat
+            label={t('club.members.pending')}
+            value={num(m.pending_requests)}
+            hint={
+              <Link href={{ pathname: ctx.paths.members, query: { [STATUS_PARAM]: 'pending' } }}>
+                {t('club.members.pendingLink')}
+              </Link>
+            }
+          />
+          <Stat label={t('club.members.joined')} value={num(m.joined_in_range)} />
+          <Stat label={t('club.members.left')} value={num(m.left_in_range)} />
+          <Stat
+            label={t('club.members.net')}
+            value={format.number(m.net_growth, { signDisplay: 'exceptZero' })}
+          />
+        </StatGrid>
+        {m.monthly.length > 0 ? (
+          <Table>
+            <TableCaption>{t('club.members.monthly')}</TableCaption>
+            <TableHead>
+              <tr>
+                <TableHeader scope="col">{t('club.members.month')}</TableHeader>
+                <TableHeader scope="col">{t('club.members.joined')}</TableHeader>
+                <TableHeader scope="col">{t('club.members.left')}</TableHeader>
+              </tr>
+            </TableHead>
+            <TableBody>
+              {m.monthly.map((row) => (
+                <TableRow key={row.month}>
+                  <TableRowHeader>{month(row.month)}</TableRowHeader>
+                  <TableCell label={t('club.members.joined')} className="tabular-nums">
+                    {num(row.joined)}
+                  </TableCell>
+                  <TableCell label={t('club.members.left')} className="tabular-nums">
+                    {num(row.left)}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        ) : null}
+      </StatsSection>
+      <StatsSection id="stats-club-events" title={t('club.events.title')}>
+        <StatGrid className="lg:grid-cols-3">
+          <Stat label={t('club.events.count')} value={num(e.count)} />
+          <Stat label={t('club.events.cancelled')} value={num(e.cancelled)} />
+          <Stat label={t('events.registered')} value={num(e.registered)} />
+          <Stat label={t('events.checkedIn')} value={num(e.checked_in)} />
+          <Stat label={t('events.noShow')} value={num(e.no_show)} />
+          <Stat label={t('events.attendanceRate')} value={rate(e.attendance_rate)} />
+        </StatGrid>
+        {e.partial ? (
+          <Notice role="status" className="mb-2">
+            {t('club.events.partial')}
+          </Notice>
+        ) : null}
+        {e.items.length > 0 ? (
+          <Table>
+            <TableCaption>{t('club.events.listCaption')}</TableCaption>
+            <TableHead>
+              <tr>
+                <TableHeader scope="col">{t('club.events.event')}</TableHeader>
+                <TableHeader scope="col">{t('events.registered')}</TableHeader>
+                <TableHeader scope="col">{t('events.checkedIn')}</TableHeader>
+                <TableHeader scope="col">{t('events.noShow')}</TableHeader>
+                <TableHeader scope="col">{t('events.attendanceRate')}</TableHeader>
+              </tr>
+            </TableHead>
+            <TableBody>
+              {e.items.map((item) => (
+                <TableRow key={item.event_id}>
+                  <TableRowHeader>
+                    <Link href={ctx.paths.event(item.event_id).home}>{item.title}</Link>
+                    <span className="block text-sm font-normal text-muted-foreground">
+                      {format.dateTime(new Date(item.starts_at), { dateStyle: 'medium' })}{' '}
+                      {item.status === 'published' ? null : (
+                        <Badge variant={statusBadgeVariant(item.status)}>
+                          {labelOr(tEvents, '', item.status)}
+                        </Badge>
+                      )}
+                    </span>
+                  </TableRowHeader>
+                  <TableCell label={t('events.registered')} className="tabular-nums">
+                    {num(item.registered)}
+                  </TableCell>
+                  <TableCell label={t('events.checkedIn')} className="tabular-nums">
+                    {num(item.checked_in)}
+                  </TableCell>
+                  <TableCell label={t('events.noShow')} className="tabular-nums">
+                    {num(item.no_show)}
+                  </TableCell>
+                  <TableCell label={t('events.attendanceRate')} className="tabular-nums">
+                    {item.held ? rate(item.attendance_rate) : t('club.events.notHeld')}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        ) : (
+          <p className="text-muted-foreground">{t('club.events.empty')}</p>
+        )}
+      </StatsSection>
+      <StatsSection id="stats-sponsorship" title={t('club.sponsorship.title')}>
+        <StatGrid>
+          <Stat label={t('club.sponsorship.orders')} value={num(stats.sponsorship.orders)} />
+        </StatGrid>
+        <Breakdown
+          title={t('club.sponsorship.byStatus')}
+          rows={stats.sponsorship.by_status.map((s) => ({
+            key: s.key,
+            label: labelOr(tOrders, '', s.key),
+            value: num(s.count),
+          }))}
+        />
+        <p>
+          <Link href={ctx.paths.sales}>{t('club.sponsorship.salesLink')}</Link>
+        </p>
+      </StatsSection>
+    </>
+  );
+}

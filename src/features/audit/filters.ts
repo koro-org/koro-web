@@ -29,14 +29,15 @@ function one(search: SearchParams, name: string): string | undefined {
 }
 
 /** `YYYY-MM-DD` gerçek bir takvim günüyse gün sayısı (UTC gece yarısı), değilse `undefined`. */
-function dayNumber(value: string | undefined): number | undefined {
+export function dayNumber(value: string | undefined): number | undefined {
   if (!value || !DATE.test(value)) return undefined;
   const ms = Date.parse(`${value}T00:00:00Z`);
   if (Number.isNaN(ms) || new Date(ms).toISOString().slice(0, 10) !== value) return undefined;
   return ms / DAY_MS;
 }
 
-const dayString = (day: number) => new Date(day * DAY_MS).toISOString().slice(0, 10);
+/** Gün sayısı → `YYYY-MM-DD` (`dayNumber`'ın tersi). */
+export const dayString = (day: number) => new Date(day * DAY_MS).toISOString().slice(0, 10);
 
 /** `now` anında Istanbul'daki gün (`YYYY-MM-DD`). */
 export function todayIn(now: Date, timeZone = AUDIT_TIME_ZONE): string {
