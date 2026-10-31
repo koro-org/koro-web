@@ -67,6 +67,11 @@ export default async function Page({ params }: OrgRouteParams) {
               hq_city: ctx.org.company?.hq_city,
               email_domain: ctx.org.company?.email_domain,
               domain_verified_at: ctx.org.company?.domain_verified_at,
+              domain_verified: ctx.org.company?.domain_verified,
+              tax_id_kind: ctx.org.company?.tax_id_kind,
+              tax_no: ctx.org.company?.tax_no,
+              tax_office: ctx.org.company?.tax_office,
+              tax_id_valid: ctx.org.company?.tax_id_valid,
             }}
           />
         </OrgProfileEditor>

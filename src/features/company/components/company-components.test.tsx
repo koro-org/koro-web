@@ -114,6 +114,113 @@ describe('CompanyDetailsForm (updateOrg şirket alanları)', () => {
   });
 });
 
+describe('CompanyDetailsForm vergi kimliği (BE-165, WEB-054)', () => {
+  const base = { sector_code: 'yazilim', size_band: '11-50', hq_city: 'İstanbul' };
+  const renderEditor = (details: CompanyDetailsView) =>
+    renderWithProviders(
+      <OrgProfileEditor orgId={ORG} org={{ name: 'Örnek' }} etag={'"o1"'}>
+        <CompanyDetailsForm orgId={ORG} company={details} />
+      </OrgProfileEditor>,
+    );
+  const save = () => screen.getByRole('button', { name: 'Şirket bilgilerini kaydet' });
+
+  function patchHandler(seen: unknown[], problem?: object) {
+    return http.patch('*/api/v1/orgs/:orgId', async ({ request }) => {
+      seen.push(await request.json());
+      if (problem)
+        return HttpResponse.json(problem, {
+          status: 422,
+          headers: { 'Content-Type': 'application/problem+json' },
+        });
+      return HttpResponse.json(
+        { org_id: ORG, kind: 'company', name: 'Örnek', slug: 'ornek', status: 'active' },
+        { headers: { ETag: '"o2"' } },
+      );
+    });
+  }
+
+  it('maskeli VKN ve rozetler görünür; numara ön dolu değil; yeni VKN sadeleşip tek başına gider', async () => {
+    const seen: unknown[] = [];
+    server.use(patchHandler(seen));
+    renderEditor({
+      ...base,
+      tax_id_kind: 'vkn',
+      tax_no: '******7890',
+      tax_office: 'Kadıköy',
+      tax_id_valid: true,
+      domain_verified: false,
+    });
+    expect(screen.getByText(/Kayıtlı vergi kimlik numarası \(VKN\): \*{6}7890/)).toBeTruthy();
+    expect(screen.getByText('Vergi kimliği geçerli')).toBeTruthy();
+    expect(screen.getByText('Alan adı doğrulanmadı')).toBeTruthy();
+    const vkn = screen.getByLabelText('Vergi kimlik numarası (VKN)') as HTMLInputElement;
+    expect(vkn.value).toBe('');
+    expect((screen.getByLabelText('Vergi dairesi') as HTMLInputElement).value).toBe('Kadıköy');
+    const user = userEvent.setup();
+    await user.type(vkn, '9876.543.210');
+    await user.click(save());
+    await vi.waitFor(() => expect(navigationMock.router.refresh).toHaveBeenCalled());
+    expect(seen).toEqual([{ tax_no: '9876543210' }]);
+    await vi.waitFor(() =>
+      expect((screen.getByLabelText('Vergi kimlik numarası (VKN)') as HTMLInputElement).value).toBe(
+        '',
+      ),
+    );
+  });
+
+  it('vergi dairesi boşaltılınca boş metin gider; Go 422 orgs.tax_id_required alanda', async () => {
+    const seen: unknown[] = [];
+    server.use(
+      patchHandler(seen, {
+        type: 'urn:koro:problem:orgs.tax_id_required',
+        title: 'Tax ID required',
+        status: 422,
+        code: 'orgs.tax_id_required',
+        errors: [
+          { location: 'body.tax_office', message: 'required', code: 'orgs.tax_id_required' },
+        ],
+      }),
+    );
+    renderEditor({ ...base, tax_id_kind: 'vkn', tax_no: '******7890', tax_office: 'Kadıköy' });
+    const user = userEvent.setup();
+    const office = screen.getByLabelText('Vergi dairesi');
+    await user.clear(office);
+    await user.click(save());
+    await vi.waitFor(() => expect(office.getAttribute('aria-invalid')).toBe('true'));
+    expect(seen).toEqual([{ tax_office: '' }]);
+  });
+
+  it('kayıtlı TCKN gösterilmez; türü değiştiren yeni türün numarasını yazmadan gönderemez', async () => {
+    const seen: unknown[] = [];
+    server.use(patchHandler(seen));
+    renderEditor({ ...base, tax_id_kind: 'tckn', tax_office: 'Kadıköy', tax_id_valid: true });
+    expect(screen.getByText(/TCKN \(KVKK gereği saklanmaz ve gösterilmez\)/)).toBeTruthy();
+    expect((screen.getByLabelText('T.C. kimlik numarası (TCKN)') as HTMLInputElement).value).toBe(
+      '',
+    );
+    const user = userEvent.setup();
+    await user.click(screen.getByLabelText(/Şirket \(tüzel kişi\)/));
+    const vkn = screen.getByLabelText('Vergi kimlik numarası (VKN)');
+    await user.click(save());
+    await vi.waitFor(() => expect(vkn.getAttribute('aria-invalid')).toBe('true'));
+    expect(seen).toEqual([]);
+  });
+
+  it('vergi kimliği olmayan eski şirket: uyarı; diğer alanlar numarasız kaydedilir', async () => {
+    const seen: unknown[] = [];
+    server.use(patchHandler(seen));
+    renderEditor({ ...base, tax_id_valid: false, domain_verified: false });
+    expect(screen.getByText(/vergi kimliği eksik ya da geçersiz/)).toBeTruthy();
+    expect(screen.getByText('Vergi kimliği eksik')).toBeTruthy();
+    expect(screen.getByText('Kayıtlı vergi kimliği yok.')).toBeTruthy();
+    const user = userEvent.setup();
+    await user.selectOptions(screen.getByLabelText('Çalışan sayısı'), '51-200');
+    await user.click(save());
+    await vi.waitFor(() => expect(seen).toHaveLength(1));
+    expect(seen).toEqual([{ size_band: '51-200' }]);
+  });
+});
+
 describe('WithdrawContactRequest', () => {
   it('onay adımından sonra geri çeker; sayfa yenilenir', async () => {
     const withdrawn = vi.fn();

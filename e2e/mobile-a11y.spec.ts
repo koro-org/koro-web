@@ -173,6 +173,74 @@ test.describe('oturumlu', () => {
     await expect(page.getByText(S.university.students.smallGroups)).toBeVisible();
   });
 
+  test('şirket başvurusu (WEB-054): vergi kimliği zorunlu, Go 422 alanda, TCKN yalnız tek başına gider', async ({
+    page,
+  }) => {
+    const C = tr.company;
+    const bodies: Record<string, unknown>[] = [];
+    // Go'nun BE-165 yanıtı: ilk deneme 422 `orgs.tax_id_required` (alan hataları), ikincisi kayıt.
+    await page.route('**/api/v1/companies', async (route) => {
+      bodies.push(route.request().postDataJSON() as Record<string, unknown>);
+      if (bodies.length === 1) {
+        return route.fulfill({
+          status: 422,
+          contentType: 'application/problem+json',
+          body: JSON.stringify({
+            type: 'urn:koro:problem:orgs.tax_id_required',
+            title: 'A tax number (VKN) or a TCKN and the tax office are required',
+            status: 422,
+            code: 'orgs.tax_id_required',
+            errors: [
+              { location: 'body.tax_no', message: 'required', code: 'orgs.tax_id_required' },
+              { location: 'body.tax_office', message: 'required', code: 'orgs.tax_id_required' },
+            ],
+          }),
+        });
+      }
+      return route.fulfill({
+        status: 201,
+        contentType: 'application/json',
+        headers: { ETag: '"c1"' },
+        body: JSON.stringify({
+          org_id: COMPANY_ID,
+          kind: 'company',
+          name: 'Örnek Yazılım',
+          slug: 'ornek-yazilim',
+          status: 'pending_review',
+          verified: false,
+        }),
+      });
+    });
+    await audit(page, '/sirket/yeni');
+    await expect(page.getByText(C.create.legalNote)).toBeVisible();
+    await page.getByLabel(C.create.name).fill('Örnek Yazılım');
+    await page.getByLabel(C.details.sector).fill('yazilim');
+    await page.getByLabel(C.details.size).selectOption('11-50');
+    await page.getByLabel(C.taxId.taxNo, { exact: true }).fill('1234567890');
+    await page.getByLabel(C.taxId.taxOffice, { exact: true }).fill('Kadıköy');
+    await page.getByRole('button', { name: C.create.submit }).click();
+    await expect(page.getByLabel(C.taxId.taxNo, { exact: true })).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    );
+    await expect(page.getByLabel(C.taxId.taxOffice, { exact: true })).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    );
+    await expect(page.getByText(tr.errors.orgs.tax_id_required).first()).toBeVisible();
+    await expectPageChecks(page, '/sirket/yeni (422 alan hataları)');
+
+    await page.getByLabel(C.taxId.kinds.tckn, { exact: true }).check();
+    await expect(page.getByText(C.taxId.tcknPrivacy, { exact: false })).toBeVisible();
+    await page.getByLabel(C.taxId.tckn, { exact: true }).fill('10000000146');
+    await page.getByRole('button', { name: C.create.submit }).click();
+    await expect(page.getByRole('heading', { name: C.create.done.title })).toBeVisible();
+    expect(bodies[0]).toMatchObject({ tax_no: '1234567890', tax_office: 'Kadıköy' });
+    expect(bodies[1]).toMatchObject({ tckn: '10000000146', tax_office: 'Kadıköy' });
+    expect(bodies[1]).not.toHaveProperty('tax_no');
+    expect(bodies[1]).not.toHaveProperty('tax_id_kind');
+  });
+
   test('mobil menü açıkken', async ({ page }) => {
     await audit(page, '/duyurular');
     const menu = page.getByRole('button', { name: tr.shell.menu, exact: true });
