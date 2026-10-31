@@ -56,7 +56,8 @@ async function expectPageChecks(page: Page, path: string) {
 
 test.describe('oturumsuz', () => {
   for (const path of [
-    '/',
+    '/kulupler',
+    '/etkinlikler',
     '/giris',
     '/kayit',
     `/etkinlikler/${EVENT_KEY}`,
@@ -64,6 +65,23 @@ test.describe('oturumsuz', () => {
   ]) {
     test(path, async ({ page }) => audit(page, path));
   }
+});
+
+test('/ (ana sayfa): tanım, kimler için, etkinlik ve kulüp kartları', async ({ page }) => {
+  await audit(page, '/');
+  await expect(page.getByRole('heading', { level: 1, name: tr.home.title })).toBeVisible();
+  for (const name of [tr.home.audiences.title, tr.home.events.title, tr.home.clubs.title]) {
+    await expect(page.getByRole('heading', { level: 2, name, exact: true })).toBeVisible();
+  }
+  const events = page.getByRole('region', { name: tr.home.events.title });
+  await expect(events.getByRole('link', { name: 'Bahar Kariyer Günü' })).toHaveAttribute(
+    'href',
+    `/etkinlikler/${EVENT_KEY}`,
+  );
+  await expect(page.getByRole('link', { name: 'Robotik Kulübü' }).first()).toHaveAttribute(
+    'href',
+    `/kulupler/${CLUB_SLUG}`,
+  );
 });
 
 test.describe('oturumlu', () => {
