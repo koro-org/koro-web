@@ -3,11 +3,14 @@
 import { useTranslations } from 'next-intl';
 
 import { ActionButton } from '@/components/actions/action-button';
+import { ReplaceEvidence } from '@/features/files/components/replace-evidence';
 import { useRouter } from '@/i18n/navigation';
 import {
   downloadRefundRequestEvidence,
+  replaceRefundRequestEvidence,
   withdrawRefundRequest,
 } from '@/lib/api/generated/endpoints/payments/payments';
+import type { ReplaceRequestEvidenceInputBody } from '@/lib/api/generated/model';
 import { okData } from '@/lib/api/http';
 import { NO_STORE, openSignedDownload } from '@/lib/download';
 
@@ -19,6 +22,9 @@ import { NO_STORE, openSignedDownload } from '@/lib/download';
  *   virüs taraması bitmediyse 409 `files.not_clean`.
  * - `WithdrawRefundRequest`: alıcı şirketin yöneticisi, karar verilmeden önce (Go 409 `payments.invalid_state`). Gövde
  *   yok; onay adımından sonra çalışır, sayfa sunucuda yeniden okunur.
+ * - `ReplaceRefundRequestEvidence` (BE-154b): reddedilmiş kanıtı alıcı şirketin yöneticisi, talep karara bağlanmadan
+ *   yeniden yükler (`replaceRefundRequestEvidence`; yeni `refund_request_evidence` şirket adına; aksi 409
+ *   `payments.invalid_state`, `files.not_rejected`).
  */
 export function RefundEvidenceDownload({ refundRequestId }: { refundRequestId: string }) {
   const t = useTranslations('refundRequests');
@@ -42,5 +48,26 @@ export function WithdrawRefundRequest({ refundRequestId }: { refundRequestId: st
     >
       {t('withdraw')}
     </ActionButton>
+  );
+}
+
+export function ReplaceRefundRequestEvidence({
+  refundRequestId,
+  orgId,
+}: {
+  refundRequestId: string;
+  orgId: string;
+}) {
+  return (
+    <ReplaceEvidence
+      id={`refund-request-${refundRequestId}-replace-evidence`}
+      target={{ purpose: 'refund_request_evidence', orgId }}
+      send={async (fileId, keyFor) => {
+        const body: ReplaceRequestEvidenceInputBody = { evidence_file_id: fileId };
+        return okData(
+          await replaceRefundRequestEvidence(refundRequestId, body, { headers: keyFor(body) }),
+        );
+      }}
+    />
   );
 }

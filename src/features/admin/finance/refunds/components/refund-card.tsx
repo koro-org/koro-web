@@ -4,6 +4,8 @@ import { useTranslations } from 'next-intl';
 import { z } from 'zod';
 
 import { TextAreaField } from '@/components/forms/fields';
+import { EvidenceFile } from '@/features/files/components/evidence-file';
+import { evidenceDisplay } from '@/features/files/evidence';
 import {
   EMPTY_REAUTH,
   ReauthField,
@@ -34,6 +36,7 @@ import { ADMIN_PATHS } from '@/lib/routes';
 import { DateTime } from '../../../components/date-time';
 import { useEnumLabel } from '../../../components/use-enum-label';
 import { canHint } from '../../../roles';
+import { ReplaceRefundReceipt } from '../../components/evidence-replace';
 import { Eye, Field, WaitingNote } from '../../components/eyes';
 import { IbanReveal } from '../../components/iban-reveal';
 import {
@@ -53,7 +56,8 @@ import type { RefundView } from '../../view';
  * talep (`requested`, fin/pad A) → **başka bir** fin onayı (R; onay hedef IBAN'ı kapsar) → EFT bankada yapılır →
  * herhangi bir fin dekont + banka referansıyla kaydeder (`completed`, son durum). Talep eden yalnız geri çeker;
  * onaylı iadeyi tamamlanmadan iptal etmek ya da başarısız kapatmak talep edenden farklı bir fin + R + gerekçe ister.
- * Onay, EFT kaydı, iptal ve başarısız kapatma geri alınamaz: açık onay kutusu arkasındadır.
+ * Onay, EFT kaydı, iptal ve başarısız kapatma geri alınamaz: açık onay kutusu arkasındadır. Tamamlanmış iadenin dekontu
+ * reddedilmiş ya da taranmamışsa durumu; reddedilmişse fin'e yeniden yükleme (BE-154b; dekontun indirme ucu yok).
  */
 const F = ADMIN_PATHS.finance;
 
@@ -128,6 +132,19 @@ export function RefundCard({
           value={r.completed_at ? <DateTime iso={r.completed_at} /> : undefined}
         />
         <Field label={t('fields.bankReference')} value={r.bank_reference} />
+        <Field
+          label={t('fields.receipt')}
+          value={
+            r.status === 'completed' && evidenceDisplay(r.receipt_file_state) !== 'download' ? (
+              <EvidenceFile
+                purpose="refund_receipt"
+                state={r.receipt_file_state}
+                download={null}
+                replace={canManage ? <ReplaceRefundReceipt refundId={r.refund_id} /> : undefined}
+              />
+            ) : undefined
+          }
+        />
         <Eye label={t('fields.closed')} by={r.closed_by} at={r.closed_at} me={me} />
         <Field label={t('fields.cancelReason')} value={r.cancel_reason} />
         <Field label={t('fields.failureReason')} value={r.failure_reason} />

@@ -2,6 +2,10 @@ import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
 import { DateTime } from '@/features/admin/components/date-time';
+import {
+  ReplaceTransferReceipt,
+  ReplaceTransferReturnReceipt,
+} from '@/features/admin/finance/components/evidence-replace';
 import { Eye, Field } from '@/features/admin/finance/components/eyes';
 import { IbanReveal } from '@/features/admin/finance/components/iban-reveal';
 import { confidenceKey } from '@/features/admin/finance/model';
@@ -10,8 +14,11 @@ import { TransferReceiptDownload } from '@/features/admin/finance/transfers/comp
 import { TransferSteps } from '@/features/admin/finance/transfers/components/transfer-steps';
 import { toTransferDetailView } from '@/features/admin/finance/view';
 import { adminTitle } from '@/features/admin/metadata';
+import { canHint } from '@/features/admin/roles';
 import { type AdminRouteParams, openAdminPage } from '@/features/admin/server/context';
 import { guardAdminPage } from '@/features/admin/server/guard';
+import { EvidenceFile } from '@/features/files/components/evidence-file';
+import { evidenceDisplay } from '@/features/files/evidence';
 import { fetchMine } from '@/features/me/server/fetch';
 import { Link } from '@/i18n/navigation';
 import {
@@ -29,7 +36,8 @@ const F = ADMIN_PATHS.finance;
 /**
  * Gelen havale (WEB-017; `adminGetIncomingTransfer`): Go'nun tutarı, banka bilgileri (gönderici ve iade hedefi IBAN'ı
  * yalnız Go'nun maskeli değeri, BE-129; iade EFT'si için tam numara gerekçeyle `IbanReveal`, Q-27), dekont (yalnız tıklanınca), eşleştirme önerileri ve uyumu (`match_confidence`: yalnız gösterim, seçim/sıralama yok),
- * dört göz adımlarını atanlar ve finans yöneticisinin adımları.
+ * dört göz adımlarını atanlar ve finans yöneticisinin adımları. Dekont ve havale iadesinin dekontu reddedilmişse rozet;
+ * finans yöneticisine yeniden yükleme (BE-154b; iade dekontunun indirme ucu yok, yalnız taranmamış/reddedilmiş durumu).
  */
 export default async function Page({ params }: AdminRouteParams<{ havale: string }>) {
   const ctx = await openAdminPage(params);
@@ -45,6 +53,8 @@ export default async function Page({ params }: AdminRouteParams<{ havale: string
     ]);
     const tr = toTransferDetailView(dto);
     const money = (amount: number) => formatMoney(amount, tr.currency);
+    const canManage = canHint(ctx.roles, 'transferManage');
+    const returnReceipt = tr.return?.receipt_file_state;
     return (
       <main id="main">
         <p>
@@ -106,7 +116,14 @@ export default async function Page({ params }: AdminRouteParams<{ havale: string
             label={t('fields.receipt')}
             value={
               tr.receipt_file_id ? (
-                <TransferReceiptDownload transferId={tr.transfer_id} />
+                <EvidenceFile
+                  purpose="transfer_receipt"
+                  state={tr.receipt_file_state}
+                  download={<TransferReceiptDownload transferId={tr.transfer_id} />}
+                  replace={
+                    canManage ? <ReplaceTransferReceipt transferId={tr.transfer_id} /> : undefined
+                  }
+                />
               ) : undefined
             }
           />
@@ -147,6 +164,26 @@ export default async function Page({ params }: AdminRouteParams<{ havale: string
                 value={tr.return.returned_at ? <DateTime iso={tr.return.returned_at} /> : undefined}
               />
               <Field label={t('fields.returnBankReference')} value={tr.return.bank_reference} />
+              <Field
+                label={t('fields.returnReceipt')}
+                value={
+                  evidenceDisplay(returnReceipt) === 'download' ? undefined : (
+                    <EvidenceFile
+                      purpose="refund_receipt"
+                      state={returnReceipt}
+                      download={null}
+                      replace={
+                        canManage ? (
+                          <ReplaceTransferReturnReceipt
+                            transferId={tr.transfer_id}
+                            reauth={ctx.reauth}
+                          />
+                        ) : undefined
+                      }
+                    />
+                  )
+                }
+              />
             </dl>
           </section>
         ) : null}

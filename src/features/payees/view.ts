@@ -25,6 +25,7 @@ export type BankAccountRow = Pick<
   | 'revoked_at'
   | 'revoke_reason'
   | 'superseded_at'
+  | 'evidence_file_state'
 >;
 
 export function toBankAccountRow(dto: BankAccountDTO): BankAccountRow {
@@ -42,6 +43,7 @@ export function toBankAccountRow(dto: BankAccountDTO): BankAccountRow {
     revoked_at: dto.revoked_at,
     revoke_reason: dto.revoke_reason,
     superseded_at: dto.superseded_at,
+    evidence_file_state: dto.evidence_file_state,
   };
 }
 

@@ -59,6 +59,7 @@ type CommonFields =
   | 'reason'
   | 'explanation'
   | 'has_evidence'
+  | 'evidence_file_state'
   | 'status'
   | 'requested_at'
   | 'reviewed_at'
@@ -85,6 +86,7 @@ function common(dto: RefundRequestDTO): SellerRefundRequestView {
     reason: dto.reason,
     explanation: dto.explanation,
     has_evidence: dto.has_evidence,
+    evidence_file_state: dto.evidence_file_state,
     status: dto.status,
     requested_at: dto.requested_at,
     reviewed_at: dto.reviewed_at,
@@ -127,6 +129,7 @@ export type RefundRequestRow = Pick<
   | 'status'
   | 'requested_at'
   | 'has_evidence'
+  | 'evidence_file_state'
 >;
 
 export function toRefundRequestRow(dto: RefundRequestDTO): RefundRequestRow {
@@ -143,6 +146,7 @@ export function toRefundRequestRow(dto: RefundRequestDTO): RefundRequestRow {
     status: dto.status,
     requested_at: dto.requested_at,
     has_evidence: dto.has_evidence,
+    evidence_file_state: dto.evidence_file_state,
   };
 }
 

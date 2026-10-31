@@ -65,6 +65,8 @@ describe('iade talebi görünüm modelleri (izin listesi)', () => {
         'status',
         'requested_at',
         'has_evidence',
+        // BE-154b: kanıt dosyasının durumu (liste notu).
+        'evidence_file_state',
       ].sort(),
     );
   });

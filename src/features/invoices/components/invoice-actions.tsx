@@ -7,9 +7,15 @@ import { ActionButton } from '@/components/actions/action-button';
 import { ApiForm } from '@/components/forms/api-form';
 import { FileField, RadioGroup, SubmitButton, TextField } from '@/components/forms/fields';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { ReplaceEvidence } from '@/features/files/components/replace-evidence';
 import { fileSchema, maxMegabytes, UPLOAD_RULES, uploadAndAttach } from '@/features/files/upload';
 import { useRouter } from '@/i18n/navigation';
-import { downloadInvoicePdf, uploadInvoice } from '@/lib/api/generated/endpoints/billing/billing';
+import {
+  downloadInvoicePdf,
+  replaceInvoicePdf,
+  uploadInvoice,
+} from '@/lib/api/generated/endpoints/billing/billing';
+import type { ReplacePDFInputBody } from '@/lib/api/generated/model';
 import { UploadInvoiceBody } from '@/lib/api/generated/zod/billing/billing.zod';
 import { okData } from '@/lib/api/http';
 import { NO_STORE, openSignedDownload } from '@/lib/download';
@@ -21,6 +27,9 @@ import { useApiForm } from '@/lib/forms/use-api-form';
  * - PDF indirme (`downloadInvoicePdf`): ≤ 5 dk imzalı adres yalnız tıklanınca, önbelleksiz (`openSignedDownload`).
  * - Belge yükleme (`uploadInvoice`; k29): alacaklının alıcıya kestiği hizmet faturasının PDF'i + numara + tarih + tür
  *   (`invoice_pdf` org adına yüklenir). Doğrulamayı **yükleyenden farklı** bir finans yöneticisi yapar (dört göz, Go).
+ * - Reddedilmiş PDF'i yenileme (`replaceInvoicePdf`, BE-154b; `billing.invoice.upload` k29): düzenleyen org (org adına)
+ *   ya da finans (kendi dosyası). Numara, ETTN, tarih, tutar, taraflar değişmez; doğrulama sıfırlanır, kesilmiş faturada
+ *   finans yeniden doğrular ve o zamana dek PDF'i yalnız yükleyen taraf ile finans görür.
  */
 export function InvoicePdfDownload({ invoiceId }: { invoiceId: string }) {
   const t = useTranslations('invoices');
@@ -28,6 +37,20 @@ export function InvoicePdfDownload({ invoiceId }: { invoiceId: string }) {
     <ActionButton run={() => openSignedDownload(() => downloadInvoicePdf(invoiceId, NO_STORE))}>
       {t('downloadPdf')}
     </ActionButton>
+  );
+}
+
+export function ReplaceInvoicePdf({ invoiceId, orgId }: { invoiceId: string; orgId?: string }) {
+  const send = async (fileId: string, keyFor: (body: unknown) => Record<string, string>) => {
+    const body: ReplacePDFInputBody = { pdf_file_id: fileId };
+    return okData(await replaceInvoicePdf(invoiceId, body, { headers: keyFor(body) }));
+  };
+  return (
+    <ReplaceEvidence
+      id={`invoice-${invoiceId}-replace-pdf`}
+      target={orgId === undefined ? { purpose: 'invoice_pdf' } : { purpose: 'invoice_pdf', orgId }}
+      send={send}
+    />
   );
 }
 

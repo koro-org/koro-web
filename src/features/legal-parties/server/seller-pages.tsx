@@ -53,7 +53,7 @@ export async function renderSellerLegalParty(ctx: OrgContext, partyId: string): 
   return (
     <main id="main">
       <h1>{party.title}</h1>
-      <LegalPartyDetails orgId={ctx.orgId} party={party} />
+      <LegalPartyDetails orgId={ctx.orgId} party={party} canUpload />
       <DocumentUploadForm orgId={ctx.orgId} partyId={party.party_id} />
     </main>
   );

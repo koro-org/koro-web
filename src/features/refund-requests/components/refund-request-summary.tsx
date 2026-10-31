@@ -1,5 +1,6 @@
 import { useFormatter, useTranslations } from 'next-intl';
 
+import { EvidenceStateNote } from '@/features/files/components/evidence-file';
 import { Link } from '@/i18n/navigation';
 import { formatMoney } from '@/lib/money';
 
@@ -110,7 +111,10 @@ export function RefundRequestSummary({
   );
 }
 
-/** Liste satırı: talebin özeti ve ayrıntı bağlantısı (açıklama ve IBAN satırda yok). */
+/**
+ * Liste satırı: talebin özeti ve ayrıntı bağlantısı (açıklama ve IBAN satırda yok); kanıt reddedilmiş ya da taranmamışsa
+ * kısa not (BE-154b).
+ */
 export function RefundRequestRowView({
   row,
   href,
@@ -156,6 +160,9 @@ export function RefundRequestRowView({
           <When iso={row.requested_at} />
         </dd>
       </dl>
+      {row.has_evidence ? (
+        <EvidenceStateNote purpose="refund_request_evidence" state={row.evidence_file_state} />
+      ) : null}
     </article>
   );
 }

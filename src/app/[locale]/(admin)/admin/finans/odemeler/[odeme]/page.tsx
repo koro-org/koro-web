@@ -1,14 +1,18 @@
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
-import { Eye } from '@/features/admin/finance/components/eyes';
+import { ReplacePaymentEvidence } from '@/features/admin/finance/components/evidence-replace';
+import { Eye, Field } from '@/features/admin/finance/components/eyes';
 import { RECORD_PARAM } from '@/features/admin/finance/model';
 import { PaymentRefunds } from '@/features/admin/finance/payments/components/payment-refunds';
 import { getEnumLabel } from '@/features/admin/finance/server/labels';
 import { toPaymentDetailView } from '@/features/admin/finance/view';
 import { adminTitle } from '@/features/admin/metadata';
+import { canHint } from '@/features/admin/roles';
 import { type AdminRouteParams, openAdminPage } from '@/features/admin/server/context';
 import { guardAdminPage } from '@/features/admin/server/guard';
+import { EvidenceFile } from '@/features/files/components/evidence-file';
+import { evidenceDisplay } from '@/features/files/evidence';
 import { fetchMine } from '@/features/me/server/fetch';
 import { Link } from '@/i18n/navigation';
 import {
@@ -26,7 +30,8 @@ const F = ADMIN_PATHS.finance;
 /**
  * Ödeme (WEB-017; `adminGetPayment`): Go'nun tutarı ve iade edilen kısmı, kaynak havale, siparişin kalem başına
  * bölüşümü (alacaklı payı / Koro payı; Go'nun tutarları, toplanmaz) ve bu ödemeden çekilen iadeler (hedef IBAN
- * maskeli) + yeni iade talebi.
+ * maskeli) + yeni iade talebi. Doğrudan ödemenin kanıtı reddedilmiş ya da taranmamışsa durumu; reddedilmişse finans
+ * yöneticisine yeniden yükleme (BE-154b; kanıtın indirme ucu yok).
  */
 export default async function Page({ params }: AdminRouteParams<{ odeme: string }>) {
   const ctx = await openAdminPage(params);
@@ -66,6 +71,23 @@ export default async function Page({ params }: AdminRouteParams<{ odeme: string 
               </dd>
             </>
           ) : null}
+          <Field
+            label={t('fields.evidence')}
+            value={
+              p.evidence_file_id && evidenceDisplay(p.evidence_file_state) !== 'download' ? (
+                <EvidenceFile
+                  purpose="transfer_receipt"
+                  state={p.evidence_file_state}
+                  download={null}
+                  replace={
+                    canHint(ctx.roles, 'transferManage') ? (
+                      <ReplacePaymentEvidence paymentId={p.payment_id} />
+                    ) : undefined
+                  }
+                />
+              ) : undefined
+            }
+          />
         </dl>
         <p>
           <Link href={{ pathname: F.ledger, query: { [RECORD_PARAM]: p.payment_id } }}>

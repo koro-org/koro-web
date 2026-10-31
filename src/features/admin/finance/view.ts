@@ -54,6 +54,7 @@ export type BankAccountAdminRow = Pick<
   | 'revoke_reason'
   | 'superseded_at'
   | 'superseded_by_id'
+  | 'evidence_file_state'
 >;
 
 export function toBankAccountAdminRow(dto: BankAccountAdminDTO): BankAccountAdminRow {
@@ -83,6 +84,7 @@ export function toBankAccountAdminRow(dto: BankAccountAdminDTO): BankAccountAdmi
     revoke_reason: dto.revoke_reason,
     superseded_at: dto.superseded_at,
     superseded_by_id: dto.superseded_by_id,
+    evidence_file_state: dto.evidence_file_state,
   };
 }
 
@@ -153,6 +155,7 @@ export type ReturnView = Pick<
   | 'returned_at'
   | 'bank_reference'
   | 'target_iban_masked'
+  | 'receipt_file_state'
 >;
 
 function toReturnView(r: TransferReturnDTO | undefined): ReturnView | undefined {
@@ -166,6 +169,7 @@ function toReturnView(r: TransferReturnDTO | undefined): ReturnView | undefined 
     returned_at: r.returned_at,
     bank_reference: r.bank_reference,
     target_iban_masked: r.target_iban_masked,
+    receipt_file_state: r.receipt_file_state,
   };
 }
 
@@ -189,6 +193,7 @@ export type TransferView = Pick<
   | 'matched_order_id'
   | 'ignore_reason'
   | 'receipt_file_id'
+  | 'receipt_file_state'
   | 'sender_iban_masked'
 > & { return?: ReturnView };
 
@@ -212,6 +217,7 @@ export function toTransferView(dto: IncomingTransferDTO): TransferView {
     matched_order_id: dto.matched_order_id,
     ignore_reason: dto.ignore_reason,
     receipt_file_id: dto.receipt_file_id,
+    receipt_file_state: dto.receipt_file_state,
     sender_iban_masked: dto.sender_iban_masked,
     return: toReturnView(dto.return),
   };
@@ -258,6 +264,7 @@ export type RefundView = Pick<
   | 'cancel_reason'
   | 'failure_reason'
   | 'target_iban_masked'
+  | 'receipt_file_state'
 >;
 
 export function toRefundView(dto: RefundDTO): RefundView {
@@ -286,6 +293,7 @@ export function toRefundView(dto: RefundDTO): RefundView {
     cancel_reason: dto.cancel_reason,
     failure_reason: dto.failure_reason,
     target_iban_masked: dto.target_iban_masked,
+    receipt_file_state: dto.receipt_file_state,
   };
 }
 
@@ -339,6 +347,7 @@ export function toPaymentDetailView(dto: PaymentDetailDTO): PaymentDetailView {
     captured_by: dto.captured_by,
     incoming_transfer_id: dto.incoming_transfer_id,
     evidence_file_id: dto.evidence_file_id,
+    evidence_file_state: dto.evidence_file_state,
     splits: dto.splits.map((s) => ({
       split_id: s.split_id,
       order_line_id: s.order_line_id,

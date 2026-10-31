@@ -1,14 +1,16 @@
 import { useFormatter, useTranslations } from 'next-intl';
 
+import { EvidenceFile } from '@/features/files/components/evidence-file';
 import { Link } from '@/i18n/navigation';
 import type { LegalPartyDTO } from '@/lib/api/generated/model';
 
-import { DocumentDownload } from './documents';
+import { DocumentDownload, ReplaceDocumentFile } from './documents';
 
 /**
  * Hukuki taraf (WEB-012; 03 §5.13 `parties.legal_party.read` S·k21): satıcı org'un alacaklısının arkasındaki tüzel kişi
  * (ör. üniversite vakfı). TCKN hiçbir yanıtta yok; VKN ve MERSİS org rollerine Go'da son 4 hane dışında maskelenir
- * (`tax_ids_masked`). Satıcı tarafı güncelleyemez (yalnız finans/platform); belge ekleyip indirebilir.
+ * (`tax_ids_masked`). Satıcı tarafı güncelleyemez (yalnız finans/platform); belge ekleyip indirebilir. Reddedilmiş belge
+ * dosyası rozetle (indirme yok); `canUpload` (belge ekleyebilen panel) yeniden yükleme eylemini de açar (BE-154b).
  */
 export function LegalPartyList({
   parties,
@@ -42,7 +44,15 @@ export function LegalPartyList({
   );
 }
 
-export function LegalPartyDetails({ orgId, party }: { orgId: string; party: LegalPartyDTO }) {
+export function LegalPartyDetails({
+  orgId,
+  party,
+  canUpload,
+}: {
+  orgId: string;
+  party: LegalPartyDTO;
+  canUpload: boolean;
+}) {
   const t = useTranslations('legalParties');
   const format = useFormatter();
   const when = (iso: string) => format.dateTime(new Date(iso), { dateStyle: 'medium' });
@@ -113,7 +123,26 @@ export function LegalPartyDetails({ orgId, party }: { orgId: string; party: Lega
                   )}
                 </dd>
               </dl>
-              <DocumentDownload orgId={orgId} partyId={party.party_id} documentId={d.document_id} />
+              <EvidenceFile
+                purpose="party_document"
+                state={d.file_state}
+                download={
+                  <DocumentDownload
+                    orgId={orgId}
+                    partyId={party.party_id}
+                    documentId={d.document_id}
+                  />
+                }
+                replace={
+                  canUpload ? (
+                    <ReplaceDocumentFile
+                      orgId={orgId}
+                      partyId={party.party_id}
+                      documentId={d.document_id}
+                    />
+                  ) : undefined
+                }
+              />
             </li>
           ))}
         </ul>

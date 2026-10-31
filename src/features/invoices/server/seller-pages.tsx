@@ -4,6 +4,7 @@ import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 
+import { EvidenceFile } from '@/features/files/components/evidence-file';
 import { fetchMine } from '@/features/me/server/fetch';
 import { FilterNav } from '@/features/org/components/filter-nav';
 import { enumParam, ORG_PAGE_SIZE, type SearchParams, STATUS_PARAM } from '@/features/org/list';
@@ -16,10 +17,15 @@ import {
 } from '@/lib/api/generated/endpoints/billing/billing';
 import { isUuid } from '@/lib/ids';
 
-import { InvoicePdfDownload, InvoiceUploadForm } from '../components/invoice-actions';
+import {
+  InvoicePdfDownload,
+  InvoiceUploadForm,
+  ReplaceInvoicePdf,
+} from '../components/invoice-actions';
 import { InvoiceDetails } from '../components/invoice-details';
 import { InvoiceListView } from '../components/invoice-list';
 import {
+  canReplaceInvoicePdf,
   canUploadInvoice,
   DIRECTION_PARAM,
   INVOICE_DIRECTIONS,
@@ -99,7 +105,8 @@ export async function renderSellerInvoices(
 
 /**
  * Fatura ayrıntısı (`getInvoice`): PDF indirme (belge varsa) ve satıcının kestiği planlı faturanın belge yüklemesi
- * (k29, ipucu). Başka org'un faturası bu panelde 404 (adres tutarlılığı; yetki Go'da).
+ * (k29, ipucu). Başka org'un faturası bu panelde 404 (adres tutarlılığı; yetki Go'da). PDF reddedilmişse rozet; düzenleyen
+ * org yeniden yükler (BE-154b, `ReplaceInvoicePdf` org adına); yenilenmiş PDF'in notu (`pdf_replaced_at`).
  */
 export async function renderSellerInvoice(ctx: OrgContext, invoiceId: string): Promise<ReactNode> {
   if (!isUuid(invoiceId)) notFound();
@@ -113,7 +120,19 @@ export async function renderSellerInvoice(ctx: OrgContext, invoiceId: string): P
     <main id="main">
       <h1>{t(`kinds.${invoice.kind}`)}</h1>
       <InvoiceDetails invoice={invoice} />
-      {invoice.has_pdf ? <InvoicePdfDownload invoiceId={invoice.invoice_id} /> : null}
+      {invoice.has_pdf ? (
+        <EvidenceFile
+          purpose="invoice_pdf"
+          state={invoice.pdf_file_state}
+          download={<InvoicePdfDownload invoiceId={invoice.invoice_id} />}
+          replace={
+            canReplaceInvoicePdf(invoice, ctx.orgId) ? (
+              <ReplaceInvoicePdf invoiceId={invoice.invoice_id} orgId={ctx.orgId} />
+            ) : undefined
+          }
+        />
+      ) : null}
+      {invoice.pdf_replaced_at ? <p>{t('pdfReplaced')}</p> : null}
       {invoice.has_pdf && invoice.status === 'planned' ? <p>{t('awaitingVerification')}</p> : null}
       {uploadable ? <InvoiceUploadForm orgId={ctx.orgId} invoiceId={invoice.invoice_id} /> : null}
     </main>

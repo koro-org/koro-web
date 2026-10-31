@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 
 import { LoadMore } from '@/components/load-more';
+import { EvidenceStateNote } from '@/features/files/components/evidence-file';
 import { Link } from '@/i18n/navigation';
 import { adminListPayments } from '@/lib/api/generated/endpoints/payments/payments';
 import type { AdminListPaymentsParams, PaymentDTO } from '@/lib/api/generated/model';
@@ -16,7 +17,8 @@ import { ADMIN_PAGE_SIZE } from '../../../list';
 
 /**
  * Ödemeler (`adminListPayments`, en yeni önce; 03 §5.16 `payments.payment.list` pad + fin; WEB-017). Havale ödemesinin
- * tutarı havalenin tamamıdır (fazla ödeme dahil); iade edilen kısım Go'nun alanı. Bölüşüm ve iadeler ayrıntıda.
+ * tutarı havalenin tamamıdır (fazla ödeme dahil); iade edilen kısım Go'nun alanı. Bölüşüm ve iadeler ayrıntıda; doğrudan
+ * ödemenin kanıtı reddedilmiş ya da taranmamışsa kısa not (BE-154b).
  */
 const F = ADMIN_PATHS.finance;
 
@@ -57,6 +59,7 @@ export function PaymentListView({
                 </>
               ) : null}
             </p>
+            <EvidenceStateNote purpose="transfer_receipt" state={p.evidence_file_state} />
           </li>
         ))}
       </ul>
