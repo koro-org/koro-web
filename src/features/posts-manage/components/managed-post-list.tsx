@@ -1,5 +1,9 @@
 import { getTranslations } from 'next-intl/server';
 
+import { Badge, statusBadgeVariant } from '@/components/ui/badge';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { DescriptionList } from '@/components/ui/description-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { EventTime } from '@/features/events/components/event-time';
 import { Link } from '@/i18n/navigation';
 import type { PostManageDTO } from '@/lib/api/generated/model';
@@ -25,21 +29,25 @@ export async function ManagedPostList({
 }) {
   const t = await getTranslations('postsManage');
   const paths = orgPanelPaths(kind, orgId);
-  if (items.length === 0) return <p>{t('list.empty')}</p>;
+  if (items.length === 0) return <EmptyState title={t('list.empty')} />;
   return (
-    <ul>
+    <CardList>
       {items.map((post) => {
         const titleId = `post-${post.post_id}`;
         const actions = postActions(post);
         return (
-          <li key={post.post_id}>
+          <CardListItem key={post.post_id}>
             <article aria-labelledby={titleId}>
               <h2 id={titleId}>{post.title || t(`form.kinds.${post.kind}`)}</h2>
-              <dl>
+              <DescriptionList>
                 <dt>{t('list.kind')}</dt>
                 <dd>{t(`form.kinds.${post.kind}`)}</dd>
                 <dt>{t('list.status')}</dt>
-                <dd>{t(`statuses.${post.status}`)}</dd>
+                <dd>
+                  <Badge variant={statusBadgeVariant(post.status)}>
+                    {t(`statuses.${post.status}`)}
+                  </Badge>
+                </dd>
                 <dt>{t('list.audience')}</dt>
                 <dd>
                   {t(`audienceKinds.${post.audience_kind}`)}
@@ -76,7 +84,7 @@ export async function ManagedPostList({
                 ) : null}
                 <dt>{t('list.counts')}</dt>
                 <dd>{t('list.countsValue', { likes: post.like_count, saves: post.save_count })}</dd>
-              </dl>
+              </DescriptionList>
               {actions.edit ? (
                 <p>
                   <Link href={paths.post(post.post_id)}>{t('list.open')}</Link>
@@ -85,9 +93,9 @@ export async function ManagedPostList({
               <DispatchLink orgId={orgId} kind={kind} dispatchId={post.dispatch_id} />
               <PostRowActions orgId={orgId} kind={kind} post={toPostRow(post)} />
             </article>
-          </li>
+          </CardListItem>
         );
       })}
-    </ul>
+    </CardList>
   );
 }

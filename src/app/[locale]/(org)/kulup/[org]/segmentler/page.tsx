@@ -1,5 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { fetchMine } from '@/features/me/server/fetch';
 import { FilterNav } from '@/features/org/components/filter-nav';
 import { ORG_PAGE_SIZE, type SearchParams, STATUS_PARAM } from '@/features/org/list';
@@ -65,17 +67,17 @@ export default async function Page({
             label: t(`list.states.${value}`),
           }))}
         />
-        {page.items.length === 0 ? <p>{t('list.empty')}</p> : null}
-        <ul>
+        {page.items.length === 0 ? <EmptyState title={t('list.empty')} /> : null}
+        <CardList>
           {page.items.map((segment) => (
-            <li key={segment.segment_id}>
+            <CardListItem key={segment.segment_id}>
               <h2>
                 <Link href={ctx.paths.segment(segment.segment_id)}>{segment.name}</Link>
               </h2>
               <SegmentSummary orgId={ctx.orgId} segment={segment} />
-            </li>
+            </CardListItem>
           ))}
-        </ul>
+        </CardList>
         <Pager path={ctx.paths.segments} nextCursor={page.next_cursor} query={query} />
       </main>
     );

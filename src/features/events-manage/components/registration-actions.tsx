@@ -9,6 +9,7 @@ import { ReasonAction } from '@/components/actions/reason-action';
 import { ApiForm } from '@/components/forms/api-form';
 import { RadioGroup, SubmitButton, TextAreaField } from '@/components/forms/fields';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { SectionCard } from '@/components/ui/card';
 import { useRouter } from '@/i18n/navigation';
 import {
   cancelEventRegistration,
@@ -57,7 +58,7 @@ export function RegistrationActions({
   const refresh = () => router.refresh();
   const cancellable = status === 'pending' || status === 'waitlisted' || status === 'confirmed';
   return (
-    <section aria-labelledby="registration-actions-title">
+    <SectionCard aria-labelledby="registration-actions-title">
       <h2 id="registration-actions-title">{t('actions')}</h2>
       {manual && status === 'pending' ? <DecideForm eventId={eventId} registrationId={id} /> : null}
       {cancellable ? (
@@ -81,7 +82,9 @@ export function RegistrationActions({
       ) : null}
       {status === 'confirmed' ? (
         <>
-          <p role="status">{reissued ? t('reissued', { version: reissued }) : null}</p>
+          <p role="status" className="text-sm font-medium text-success">
+            {reissued ? t('reissued', { version: reissued }) : null}
+          </p>
           <ActionButton
             run={async () =>
               okData(
@@ -101,7 +104,7 @@ export function RegistrationActions({
         </>
       ) : null}
       {!cancellable ? <p>{t('noActions')}</p> : null}
-    </section>
+    </SectionCard>
   );
 }
 

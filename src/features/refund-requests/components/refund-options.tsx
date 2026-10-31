@@ -3,6 +3,8 @@
 import { useFormatter, useTranslations } from 'next-intl';
 
 import { ToggleSection } from '@/components/actions/toggle-section';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { DescriptionList } from '@/components/ui/description-list';
 import { Link } from '@/i18n/navigation';
 import { formatMoney } from '@/lib/money';
 import { orgPanelPaths } from '@/lib/routes';
@@ -36,15 +38,15 @@ export function RefundOptions({
   const paths = orgPanelPaths('company', orgId).company;
   if (lines.length === 0) return <p>{t('noLines')}</p>;
   return (
-    <ul>
+    <CardList>
       {lines.map((line) => {
         const titleId = `refund-line-${line.order_line_id}`;
         const open = canAskRefund(line);
         return (
-          <li key={line.order_line_id}>
+          <CardListItem key={line.order_line_id}>
             <article aria-labelledby={titleId}>
               <h3 id={titleId}>{line.title}</h3>
-              <dl>
+              <DescriptionList>
                 <dt>{t('refundable')}</dt>
                 <dd>{formatMoney(line.refundable_amount, currency)}</dd>
                 {line.request_deadline ? (
@@ -60,7 +62,7 @@ export function RefundOptions({
                     </dd>
                   </>
                 ) : null}
-              </dl>
+              </DescriptionList>
               {open && !line.request_deadline ? <p>{t('noDeadline')}</p> : null}
               {line.blocked_reason ? <p>{tBlocked(line.blocked_reason)}</p> : null}
               {line.open_refund_request_id ? (
@@ -86,9 +88,9 @@ export function RefundOptions({
                 </ToggleSection>
               ) : null}
             </article>
-          </li>
+          </CardListItem>
         );
       })}
-    </ul>
+    </CardList>
   );
 }

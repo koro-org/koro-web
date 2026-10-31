@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { ActionButton } from '@/components/actions/action-button';
+import { SectionCard } from '@/components/ui/card';
 import { useRouter } from '@/i18n/navigation';
 import { finalizeEventAttendance } from '@/lib/api/generated/endpoints/events/events';
 import { okData } from '@/lib/api/http';
@@ -20,10 +21,12 @@ export function FinalizeAttendance({ eventId }: { eventId: string }) {
   const idempotency = useIdempotencyKeeper();
   const [noShow, setNoShow] = useState<number>();
   return (
-    <section aria-labelledby="checkin-finalize-title">
+    <SectionCard aria-labelledby="checkin-finalize-title">
       <h2 id="checkin-finalize-title">{t('title')}</h2>
       <p>{t('intro')}</p>
-      <p role="status">{noShow !== undefined ? t('done', { count: noShow }) : null}</p>
+      <p role="status" className="text-sm font-medium text-success">
+        {noShow !== undefined ? t('done', { count: noShow }) : null}
+      </p>
       <ActionButton
         run={async () =>
           okData(
@@ -40,6 +43,6 @@ export function FinalizeAttendance({ eventId }: { eventId: string }) {
       >
         {t('submit')}
       </ActionButton>
-    </section>
+    </SectionCard>
   );
 }

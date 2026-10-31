@@ -7,6 +7,8 @@ import { z } from 'zod';
 import { ApiForm } from '@/components/forms/api-form';
 import { SubmitButton, TextField } from '@/components/forms/fields';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { SectionCard } from '@/components/ui/card';
+import { noticeVariants } from '@/components/ui/notice';
 import { useRouter } from '@/i18n/navigation';
 import { createCheckin } from '@/lib/api/generated/endpoints/events/events';
 import type { CheckinResultDTO, CreateCheckinInputBody } from '@/lib/api/generated/model';
@@ -53,54 +55,72 @@ export function CheckinDesk({ eventId }: { eventId: string }) {
   };
 
   return (
-    <section aria-labelledby="checkin-desk-title">
+    <SectionCard aria-labelledby="checkin-desk-title">
       <h2 id="checkin-desk-title">{t('title')}</h2>
-      <p>{t('intro')}</p>
-      <ApiForm
-        id="checkin-desk"
-        form={form}
-        labels={{ manual_code: t('code') }}
-        submit={({ manual_code }) =>
-          guard(async () => {
-            const { body, key } = scan(manual_code.trim());
-            return okData(
-              await createCheckin(eventId, body, { headers: { [IDEMPOTENCY_HEADER]: key } }),
-            );
-          })
-        }
-        onSuccess={(answer) => {
-          pending.current = null;
-          setResult(answer);
-          form.reset({ manual_code: '' });
-          form.setFocus('manual_code');
-          router.refresh();
-        }}
-      >
-        <TextField
-          name="manual_code"
-          autoComplete="off"
-          spellCheck={false}
-          autoCapitalize="none"
-          hint={t('codeHint')}
-          required
-        />
-        <SubmitButton>{t('submit')}</SubmitButton>
-      </ApiForm>
+      <p className="text-muted-foreground">{t('intro')}</p>
+      {/* Kapıda hızlı okuma: büyük, eş aralıklı kod alanı ve tam genişlik düğme (WEB-048b). */}
+      <div className="[&_button[type=submit]]:w-full sm:[&_button[type=submit]]:w-auto [&_input]:font-mono [&_input]:text-2xl [&_input]:tracking-widest">
+        <ApiForm
+          id="checkin-desk"
+          form={form}
+          labels={{ manual_code: t('code') }}
+          submit={({ manual_code }) =>
+            guard(async () => {
+              const { body, key } = scan(manual_code.trim());
+              return okData(
+                await createCheckin(eventId, body, { headers: { [IDEMPOTENCY_HEADER]: key } }),
+              );
+            })
+          }
+          onSuccess={(answer) => {
+            pending.current = null;
+            setResult(answer);
+            form.reset({ manual_code: '' });
+            form.setFocus('manual_code');
+            router.refresh();
+          }}
+        >
+          <TextField
+            name="manual_code"
+            autoComplete="off"
+            spellCheck={false}
+            autoCapitalize="none"
+            hint={t('codeHint')}
+            required
+          />
+          <SubmitButton>{t('submit')}</SubmitButton>
+        </ApiForm>
+      </div>
       <CheckinResult result={result} />
-    </section>
+    </SectionCard>
   );
 }
+
+/** Okutma sonucunun rengi (yalnız görünüm; metin sonucu söyler). */
+const RESULT_TONE = {
+  ok: 'success',
+  already_checked_in: 'warning',
+  not_confirmed: 'destructive',
+  revoked: 'destructive',
+  wrong_event: 'destructive',
+  not_found: 'destructive',
+} as const satisfies Record<CheckinResultDTO['result'], 'success' | 'warning' | 'destructive'>;
 
 function CheckinResult({ result }: { result?: CheckinResultDTO }) {
   const t = useTranslations('checkin.results');
   const format = useFormatter();
   const time = (iso: string) => format.dateTime(new Date(iso), { timeStyle: 'short' });
   return (
-    <div role="status">
+    <div role="status" className="mt-4">
       {result ? (
-        <>
+        <div
+          className={noticeVariants({
+            variant: RESULT_TONE[result.result],
+            className: 'border-2 text-base',
+          })}
+        >
           <p>
-            <strong>{t(result.result)}</strong>
+            <strong className="text-lg">{t(result.result)}</strong>
             {result.attendee ? ` · ${result.attendee.attendee_display}` : null}
           </p>
           {result.result === 'already_checked_in' && result.previous ? (
@@ -111,7 +131,7 @@ function CheckinResult({ result }: { result?: CheckinResultDTO }) {
               })}
             </p>
           ) : null}
-        </>
+        </div>
       ) : null}
     </div>
   );

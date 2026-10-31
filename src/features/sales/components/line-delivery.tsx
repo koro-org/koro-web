@@ -9,6 +9,7 @@ import { ApiForm } from '@/components/forms/api-form';
 import { FileField, SubmitButton, TextAreaField } from '@/components/forms/fields';
 import { focusOnMount } from '@/components/forms/focus';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { buttonVariants } from '@/components/ui/button';
 import { EvidenceFile } from '@/features/files/components/evidence-file';
 import { ReplaceEvidence } from '@/features/files/components/replace-evidence';
 import type { EvidenceFileState } from '@/features/files/evidence';
@@ -134,7 +135,12 @@ function MarkFulfilled({ orgId, lineId }: { orgId: string; lineId: string }) {
 
   if (!open) {
     return (
-      <button type="button" ref={button} onClick={() => setOpen(true)}>
+      <button
+        type="button"
+        ref={button}
+        onClick={() => setOpen(true)}
+        className={buttonVariants({ variant: 'outline' })}
+      >
         {t('mark')}
       </button>
     );
@@ -208,7 +214,7 @@ function MarkForm({
           hint={t('evidenceHint', { mb: maxMegabytes('delivery_evidence') })}
         />
         <SubmitButton>{tActions('confirm', { action: t('mark') })}</SubmitButton>
-        <button type="button" onClick={onClose}>
+        <button type="button" onClick={onClose} className={buttonVariants({ variant: 'outline' })}>
           {tActions('cancel')}
         </button>
       </ApiForm>

@@ -1,6 +1,9 @@
 import { getLocale, getTranslations } from 'next-intl/server';
 import { Fragment } from 'react';
 
+import { Badge, statusBadgeVariant } from '@/components/ui/badge';
+import { SectionCard } from '@/components/ui/card';
+import { DescriptionList } from '@/components/ui/description-list';
 import { EventTime } from '@/features/events/components/event-time';
 import { type AnswerRow, answerRows, consentRows } from '@/features/my-events/answers';
 import type { EventFormDTO, RegistrationOrgDTO } from '@/lib/api/generated/model';
@@ -37,9 +40,9 @@ export async function OrgRegistrationDetail({
       <h1>
         {r.user.first_name} {r.user.last_name}
       </h1>
-      <section aria-labelledby="registrant-title">
+      <SectionCard aria-labelledby="registrant-title">
         <h2 id="registrant-title">{t('registrant')}</h2>
-        <dl>
+        <DescriptionList>
           {r.user.university ? (
             <>
               <dt>{t('university')}</dt>
@@ -59,7 +62,9 @@ export async function OrgRegistrationDetail({
             </>
           ) : null}
           <dt>{t('status')}</dt>
-          <dd>{tStatus(r.status)}</dd>
+          <dd>
+            <Badge variant={statusBadgeVariant(r.status)}>{tStatus(r.status)}</Badge>
+          </dd>
           <dt>{t('source')}</dt>
           <dd>{t(`sources.${r.source}`)}</dd>
           {times.map(([key, value]) =>
@@ -78,15 +83,15 @@ export async function OrgRegistrationDetail({
               <dd>{r.decision_note}</dd>
             </>
           ) : null}
-        </dl>
-      </section>
+        </DescriptionList>
+      </SectionCard>
       <Answers id="registration-answers" title={t('answers')} rows={answers} />
       {sensitive.length > 0 ? (
-        <section aria-labelledby="registration-sensitive">
+        <SectionCard aria-labelledby="registration-sensitive">
           <h2 id="registration-sensitive">{t('sensitive')}</h2>
           <p>{t('sensitiveNote')}</p>
           <AnswerList rows={sensitive} />
-        </section>
+        </SectionCard>
       ) : null}
       <Answers id="registration-consents" title={t('consents')} rows={consents} />
     </>
@@ -96,23 +101,23 @@ export async function OrgRegistrationDetail({
 async function Answers({ id, title, rows }: { id: string; title: string; rows: AnswerRow[] }) {
   if (rows.length === 0) return null;
   return (
-    <section aria-labelledby={id}>
+    <SectionCard aria-labelledby={id}>
       <h2 id={id}>{title}</h2>
       <AnswerList rows={rows} />
-    </section>
+    </SectionCard>
   );
 }
 
 async function AnswerList({ rows }: { rows: AnswerRow[] }) {
   const t = await getTranslations('myEvents');
   return (
-    <dl>
+    <DescriptionList>
       {rows.map((row) => (
         <div key={row.key}>
           <dt>{row.label}</dt>
           <dd>{row.value.kind === 'bool' ? t(row.value.value ? 'yes' : 'no') : row.value.text}</dd>
         </div>
       ))}
-    </dl>
+    </DescriptionList>
   );
 }

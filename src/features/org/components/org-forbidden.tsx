@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 
+import { Notice } from '@/components/ui/notice';
 import { Link } from '@/i18n/navigation';
 import { problemCodes } from '@/lib/api/generated/problem-codes';
 import { EDU_VERIFICATION_PATH } from '@/lib/routes';
@@ -34,7 +35,9 @@ export async function ForbiddenScreen({
   return (
     <main id="main">
       <h1>{title}</h1>
-      <p>{known ?? fallback}</p>
+      <Notice variant="warning" className="mb-4">
+        {known ?? fallback}
+      </Notice>
       {stepUp && code === 'authz.mfa_required' ? <StepUpRetry /> : null}
       {children}
     </main>

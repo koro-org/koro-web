@@ -1,5 +1,9 @@
 import { useFormatter, useTranslations } from 'next-intl';
 
+import { Badge, statusBadgeVariant } from '@/components/ui/badge';
+import { SectionCard } from '@/components/ui/card';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { DescriptionList } from '@/components/ui/description-list';
 import { RichText } from '@/features/events/components/rich-text';
 import { toRichBlocks } from '@/features/events/rich-text';
 import type { OfferingDTO } from '@/lib/api/generated/model';
@@ -19,9 +23,13 @@ export function OfferingDetails({ offering }: { offering: OfferingDTO }) {
   const blocks = toRichBlocks(offering.description_json);
   return (
     <>
-      <dl>
+      <DescriptionList>
         <dt>{t('fields.status')}</dt>
-        <dd>{t(`statuses.${offering.status}`)}</dd>
+        <dd>
+          <Badge variant={statusBadgeVariant(offering.status)}>
+            {t(`statuses.${offering.status}`)}
+          </Badge>
+        </dd>
         <dt>{t('fields.service')}</dt>
         <dd>{offering.service.name}</dd>
         <dt>{t('fields.unitPrice')}</dt>
@@ -82,12 +90,12 @@ export function OfferingDetails({ offering }: { offering: OfferingDTO }) {
             </dd>
           </>
         ) : null}
-      </dl>
+      </DescriptionList>
       {a ? (
-        <section aria-labelledby="offering-approval-title">
+        <SectionCard aria-labelledby="offering-approval-title">
           <h2 id="offering-approval-title">{t('approval.title')}</h2>
           <p>{t(`approval.explain.${offering.status}`)}</p>
-          <dl>
+          <DescriptionList>
             <dt>{t('fields.sold')}</dt>
             <dd>
               {a.quantity_total === null
@@ -99,7 +107,11 @@ export function OfferingDetails({ offering }: { offering: OfferingDTO }) {
             {a.requires_university_approval ? (
               <>
                 <dt>{t('fields.universityApproval')}</dt>
-                <dd>{t(`universityStatuses.${a.university_approval_status}`)}</dd>
+                <dd>
+                  <Badge variant={statusBadgeVariant(a.university_approval_status)}>
+                    {t(`universityStatuses.${a.university_approval_status}`)}
+                  </Badge>
+                </dd>
               </>
             ) : null}
             {a.blocked_sponsor_flags.length > 0 ? (
@@ -158,22 +170,22 @@ export function OfferingDetails({ offering }: { offering: OfferingDTO }) {
                 <dd>{a.cancel_reason}</dd>
               </>
             ) : null}
-          </dl>
-        </section>
+          </DescriptionList>
+        </SectionCard>
       ) : null}
       <section aria-labelledby="offering-deliverables-title">
         <h2 id="offering-deliverables-title">{t('fields.deliverables')}</h2>
-        <ul>
+        <CardList>
           {offering.deliverables.map((d) => (
-            <li key={d.key}>{d.label}</li>
+            <CardListItem key={d.key}>{d.label}</CardListItem>
           ))}
-        </ul>
+        </CardList>
       </section>
       {blocks.length > 0 ? (
-        <section aria-labelledby="offering-description-title">
+        <SectionCard aria-labelledby="offering-description-title">
           <h2 id="offering-description-title">{t('fields.description')}</h2>
           <RichText blocks={blocks} />
-        </section>
+        </SectionCard>
       ) : null}
     </>
   );

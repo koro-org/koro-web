@@ -1,5 +1,8 @@
 import { getTranslations } from 'next-intl/server';
 
+import { actionBarClassName } from '@/components/ui/action-bar';
+import { buttonVariants } from '@/components/ui/button';
+import { DescriptionList } from '@/components/ui/description-list';
 import { loadClub } from '@/features/club/server/club';
 import { clubPath } from '@/features/public/paths';
 import { orgTitle } from '@/features/org/metadata';
@@ -23,7 +26,7 @@ export default async function Page({ params }: OrgRouteParams) {
     return (
       <main id="main">
         <h1>{t('title', { name: ctx.org.name })}</h1>
-        <dl>
+        <DescriptionList>
           <dt>{tClubs('university')}</dt>
           <dd>{c.university.name}</dd>
           <dt>{tClubs('category')}</dt>
@@ -42,19 +45,26 @@ export default async function Page({ params }: OrgRouteParams) {
                 ? t('fewMembers')
                 : tClubs('members', { count: c.member_count })}
           </dd>
-        </dl>
+        </DescriptionList>
         {ctx.management ? (
-          <ul>
+          <ul className={actionBarClassName}>
             <li>
-              <Link href={{ pathname: ctx.paths.members, query: { [STATUS_PARAM]: 'pending' } }}>
+              <Link
+                className={buttonVariants({ variant: 'outline' })}
+                href={{ pathname: ctx.paths.members, query: { [STATUS_PARAM]: 'pending' } }}
+              >
                 {t('pendingRequests')}
               </Link>
             </li>
             <li>
-              <Link href={ctx.paths.newEvent}>{t('newEvent')}</Link>
+              <Link className={buttonVariants({ variant: 'outline' })} href={ctx.paths.newEvent}>
+                {t('newEvent')}
+              </Link>
             </li>
             <li>
-              <Link href={ctx.paths.profile}>{t('editProfile')}</Link>
+              <Link className={buttonVariants({ variant: 'outline' })} href={ctx.paths.profile}>
+                {t('editProfile')}
+              </Link>
             </li>
           </ul>
         ) : null}

@@ -1,5 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { EventTime } from '@/features/events/components/event-time';
 import { Link } from '@/i18n/navigation';
 import type { EventCardDTO } from '@/lib/api/generated/model';
@@ -18,11 +20,11 @@ export async function OrgEventList({
   items: readonly EventCardDTO[];
 }) {
   const t = await getTranslations('eventsManage');
-  if (items.length === 0) return <p>{t('list.empty')}</p>;
+  if (items.length === 0) return <EmptyState title={t('list.empty')} />;
   return (
-    <ul>
+    <CardList>
       {items.map((e) => (
-        <li key={e.event_id}>
+        <CardListItem key={e.event_id}>
           <article aria-labelledby={`event-${e.event_id}`}>
             <h2 id={`event-${e.event_id}`}>
               <Link href={orgPanelPaths(kind, orgId).event(e.event_id).home}>{e.title}</Link>
@@ -33,8 +35,8 @@ export async function OrgEventList({
               {t(`form.visibilities.${e.visibility}`)}
             </p>
           </article>
-        </li>
+        </CardListItem>
       ))}
-    </ul>
+    </CardList>
   );
 }

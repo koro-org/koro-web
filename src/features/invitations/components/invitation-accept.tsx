@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { ApiForm } from '@/components/forms/api-form';
 import { SubmitButton } from '@/components/forms/fields';
 import { ResultPanel } from '@/components/forms/result-panel';
+import { SectionCard } from '@/components/ui/card';
 import { LoginForm } from '@/features/auth/components/login-form';
 import { LogoutButton } from '@/features/auth/components/logout-button';
 import { clearHashToken, useHashToken } from '@/features/auth/hash-token';
@@ -85,18 +86,18 @@ export function InvitationAccept({ signedIn }: { signedIn: boolean }) {
   if (phase.kind === 'signIn') {
     return (
       <>
-        <section aria-labelledby="invitation-sign-in">
+        <SectionCard aria-labelledby="invitation-sign-in">
           <h2 id="invitation-sign-in">{t('signInTitle')}</h2>
           <p>{t('signInIntro')}</p>
           <LoginForm onDone={() => setPhase({ kind: 'ready' })} />
-        </section>
-        <section aria-labelledby="invitation-register">
+        </SectionCard>
+        <SectionCard aria-labelledby="invitation-register">
           <h2 id="invitation-register">{t('registerTitle')}</h2>
           <p>{t('registerIntro')}</p>
           <p>
             <Link href={REGISTER_PATH}>{t('registerLink')}</Link>
           </p>
-        </section>
+        </SectionCard>
       </>
     );
   }

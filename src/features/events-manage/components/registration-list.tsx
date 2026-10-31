@@ -3,6 +3,18 @@
 import { useFormatter, useTranslations } from 'next-intl';
 
 import { LoadMore } from '@/components/load-more';
+import { Badge, statusBadgeVariant } from '@/components/ui/badge';
+import { EmptyState } from '@/components/ui/empty-state';
+import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableRowHeader,
+} from '@/components/ui/table';
 import { ORG_PAGE_SIZE } from '@/features/org/list';
 import { Link } from '@/i18n/navigation';
 import { listEventRegistrations } from '@/lib/api/generated/endpoints/events/events';
@@ -48,40 +60,42 @@ export function RegistrationListView({
       data: { items: page.items.map(toRegistrationRow), next_cursor: page.next_cursor },
     };
   });
-  if (pages.items.length === 0) return <p>{t('empty')}</p>;
+  if (pages.items.length === 0) return <EmptyState title={t('empty')} />;
   const paths = orgPanelPaths(kind, orgId).event(eventId);
   return (
     <>
-      <table>
-        <caption>{t('caption')}</caption>
-        <thead>
+      <Table>
+        <TableCaption>{t('caption')}</TableCaption>
+        <TableHead>
           <tr>
-            <th scope="col">{t('name')}</th>
-            <th scope="col">{t('university')}</th>
-            <th scope="col">{t('status')}</th>
-            <th scope="col">{t('createdAt')}</th>
+            <TableHeader>{t('name')}</TableHeader>
+            <TableHeader>{t('university')}</TableHeader>
+            <TableHeader>{t('status')}</TableHeader>
+            <TableHeader>{t('createdAt')}</TableHeader>
           </tr>
-        </thead>
-        <tbody>
+        </TableHead>
+        <TableBody>
           {pages.items.map((r) => (
-            <tr key={r.registrationId}>
-              <th scope="row">
+            <TableRow key={r.registrationId}>
+              <TableRowHeader>
                 <Link href={paths.registration(r.registrationId)}>{r.name}</Link>
-              </th>
-              <td>{r.university ?? ''}</td>
-              <td>{tStatus(r.status)}</td>
-              <td>
+              </TableRowHeader>
+              <TableCell label={t('university')}>{r.university ?? ''}</TableCell>
+              <TableCell label={t('status')}>
+                <Badge variant={statusBadgeVariant(r.status)}>{tStatus(r.status)}</Badge>
+              </TableCell>
+              <TableCell label={t('createdAt')}>
                 <time dateTime={r.createdAt}>
                   {format.dateTime(new Date(r.createdAt), {
                     dateStyle: 'medium',
                     timeStyle: 'short',
                   })}
                 </time>
-              </td>
-            </tr>
+              </TableCell>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
       <LoadMore pages={pages} />
     </>
   );

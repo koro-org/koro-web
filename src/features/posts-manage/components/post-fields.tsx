@@ -12,6 +12,8 @@ import {
   TextAreaField,
   TextField,
 } from '@/components/forms/fields';
+import { buttonVariants } from '@/components/ui/button';
+import { CardList, CardListItem } from '@/components/ui/card-list';
 import { maxMegabytes, UPLOAD_RULES } from '@/features/files/upload';
 import type { MediaDTO } from '@/lib/api/generated/model';
 import type { PanelKind } from '@/lib/routes';
@@ -189,14 +191,14 @@ function ImageSlots({ current }: { current: readonly MediaDTO[] }) {
       {current.length > 0 ? (
         <>
           <p>{t('currentImages')}</p>
-          <ul>
+          <CardList>
             {current.map((m) => (
-              <li key={m.file_id}>
+              <CardListItem key={m.file_id}>
                 {m.alt_text || tFeed('imageWithoutAlt')}
                 {m.url ? null : ` · ${t('imagePendingScan')}`}
-              </li>
+              </CardListItem>
             ))}
-          </ul>
+          </CardList>
           <p>{t('replaceImagesHint')}</p>
         </>
       ) : null}
@@ -207,7 +209,11 @@ function ImageSlots({ current }: { current: readonly MediaDTO[] }) {
         </div>
       ))}
       {fields.length < MAX_IMAGES ? (
-        <button type="button" onClick={() => append({ alt_text: '' })}>
+        <button
+          type="button"
+          onClick={() => append({ alt_text: '' })}
+          className={buttonVariants({ variant: 'outline' })}
+        >
           {t('addImage')}
         </button>
       ) : null}

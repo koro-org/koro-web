@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
+import { buttonVariants } from '@/components/ui/button';
 import { useApiAction } from '@/lib/actions/use-api-action';
 import { countAudience } from '@/lib/api/generated/endpoints/outreach/outreach';
 import type { SegmentDefinitionDTO } from '@/lib/api/generated/model';
@@ -36,7 +37,12 @@ export function AudienceCount({
   };
   return (
     <div>
-      <button type="button" onClick={() => void run()} aria-disabled={action.pending || undefined}>
+      <button
+        type="button"
+        onClick={() => void run()}
+        aria-disabled={action.pending || undefined}
+        className={buttonVariants({ variant: 'outline' })}
+      >
         {action.pending ? t('counting') : t('count')}
       </button>
       <p>{t('hint')}</p>

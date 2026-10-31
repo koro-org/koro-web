@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 
 import { ActionButton } from '@/components/actions/action-button';
 import { ReasonAction } from '@/components/actions/reason-action';
+import { SectionCard } from '@/components/ui/card';
 import { useRouter } from '@/i18n/navigation';
 import { cancelOffering, submitOffering } from '@/lib/api/generated/endpoints/catalog/catalog';
 import type { OfferingDTOStatus } from '@/lib/api/generated/model';
@@ -32,7 +33,7 @@ export function OfferingActions({
   const refresh = () => router.refresh();
   if (status === 'cancelled') return null;
   return (
-    <section aria-labelledby="offering-actions-title">
+    <SectionCard aria-labelledby="offering-actions-title">
       <h2 id="offering-actions-title">{t('title')}</h2>
       {status === 'draft' ? (
         <>
@@ -56,6 +57,6 @@ export function OfferingActions({
         run={async (reason) => okData(await cancelOffering(offeringId, { cancel_reason: reason }))}
         onDone={refresh}
       />
-    </section>
+    </SectionCard>
   );
 }

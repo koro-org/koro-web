@@ -10,6 +10,7 @@ import { FileField, SubmitButton, TextAreaField, TextField } from '@/components/
 import { SavedStatus } from '@/components/forms/saved-status';
 import { StaleNotice } from '@/components/forms/stale-notice';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { SectionCard } from '@/components/ui/card';
 import { fileSchema, maxMegabytes, UPLOAD_RULES, uploadAndAttach } from '@/features/files/upload';
 import { PublicImage } from '@/features/public/components/public-image';
 import { useRouter } from '@/i18n/navigation';
@@ -106,7 +107,7 @@ function ProfileForm({
     website_url: org.website_url ?? '',
   });
   return (
-    <section aria-labelledby="org-profile-title">
+    <SectionCard aria-labelledby="org-profile-title">
       <h2 id="org-profile-title">{t('title')}</h2>
       <SavedStatus saved={saved} />
       <ApiForm
@@ -143,7 +144,7 @@ function ProfileForm({
         />
         <SubmitButton>{t('save')}</SubmitButton>
       </ApiForm>
-    </section>
+    </SectionCard>
   );
 }
 
@@ -166,7 +167,7 @@ function LogoForm({
       await version.send((headers) => updateOrg(orgId, { logo_file_id: logoFileId }, { headers })),
     );
   return (
-    <section aria-labelledby="org-logo-title">
+    <SectionCard aria-labelledby="org-logo-title">
       <h2 id="org-logo-title">{t('logoTitle')}</h2>
       {logoUrl ? <PublicImage src={logoUrl} alt={t('logoAlt')} /> : <p>{t('noLogo')}</p>}
       <p>{t('logoScanNote')}</p>
@@ -204,6 +205,6 @@ function LogoForm({
           {t('removeLogo')}
         </ActionButton>
       ) : null}
-    </section>
+    </SectionCard>
   );
 }

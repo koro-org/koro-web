@@ -1,5 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 
+import { SectionCard } from '@/components/ui/card';
+import { DescriptionList } from '@/components/ui/description-list';
 import { EstimateText } from '@/features/outreach/components/estimate-text';
 import { dispatchCount } from '@/features/outreach/estimate';
 import type { StatsDTO } from '@/lib/api/generated/model';
@@ -11,9 +13,9 @@ import type { StatsDTO } from '@/lib/api/generated/model';
 export async function PostStats({ stats }: { stats: StatsDTO }) {
   const t = await getTranslations('postsManage.stats');
   return (
-    <section aria-labelledby="post-stats-title">
+    <SectionCard aria-labelledby="post-stats-title">
       <h2 id="post-stats-title">{t('title')}</h2>
-      <dl>
+      <DescriptionList>
         <dt>{t('likes')}</dt>
         <dd>{stats.like_count}</dd>
         <dt>{t('saves')}</dt>
@@ -34,7 +36,7 @@ export async function PostStats({ stats }: { stats: StatsDTO }) {
             </dd>
           </>
         ) : null}
-      </dl>
-    </section>
+      </DescriptionList>
+    </SectionCard>
   );
 }

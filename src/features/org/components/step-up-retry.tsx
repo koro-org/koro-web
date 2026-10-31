@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 
 import { useRequestStepUp } from '@/components/forms/step-up';
+import { buttonVariants } from '@/components/ui/button';
 import { useRouter } from '@/i18n/navigation';
 
 /**
@@ -20,6 +21,7 @@ export function StepUpRetry() {
       onClick={async () => {
         if (await requestStepUp()) router.refresh();
       }}
+      className={buttonVariants({ variant: 'outline' })}
     >
       {t('stepUp')}
     </button>

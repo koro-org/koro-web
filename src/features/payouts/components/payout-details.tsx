@@ -1,6 +1,9 @@
 import { useFormatter, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
+import { Badge, statusBadgeVariant } from '@/components/ui/badge';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { DescriptionList } from '@/components/ui/description-list';
 import { EvidenceFile } from '@/features/files/components/evidence-file';
 
 import { Link } from '@/i18n/navigation';
@@ -41,11 +44,15 @@ export function PayoutDetails({
   return (
     <>
       <p>{t(`explain.${payout.status}`)}</p>
-      <dl>
+      <DescriptionList>
         <dt>{t('fields.amount')}</dt>
         <dd>{money(payout.amount)}</dd>
         <dt>{t('fields.status')}</dt>
-        <dd>{t(`statuses.${payout.status}`)}</dd>
+        <dd>
+          <Badge variant={statusBadgeVariant(payout.status)}>
+            {t(`statuses.${payout.status}`)}
+          </Badge>
+        </dd>
         <dt>{t('fields.account')}</dt>
         <dd>
           {t('fields.accountValue', { holder: payout.holder_snapshot, iban: payout.iban_masked })}
@@ -78,7 +85,7 @@ export function PayoutDetails({
             <dd>{payout.failure_reason}</dd>
           </>
         ) : null}
-      </dl>
+      </DescriptionList>
       {payout.hasReceipt ? (
         <EvidenceFile
           purpose="payout_receipt"
@@ -90,15 +97,15 @@ export function PayoutDetails({
       {payout.items && payout.items.length > 0 ? (
         <section aria-labelledby="payout-items-title">
           <h2 id="payout-items-title">{t('itemsTitle')}</h2>
-          <ul>
+          <CardList>
             {payout.items.map((item) => (
-              <li key={item.line_id}>
+              <CardListItem key={item.line_id}>
                 <Link href={saleHref(item.order_id)}>
                   {t('itemValue', { orderNo: item.order_no, amount: money(item.amount) })}
                 </Link>
-              </li>
+              </CardListItem>
             ))}
-          </ul>
+          </CardList>
         </section>
       ) : null}
     </>

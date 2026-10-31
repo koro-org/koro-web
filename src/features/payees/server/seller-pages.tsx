@@ -3,6 +3,9 @@ import 'server-only';
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 
+import { SectionCard } from '@/components/ui/card';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import type { OrgContext } from '@/features/org/server/context';
 import { reauthKind } from '@/features/security/reauth';
 import { Link } from '@/i18n/navigation';
@@ -33,19 +36,19 @@ export async function renderSellerPayees(ctx: OrgContext): Promise<ReactNode> {
       <p>
         <Link href={ctx.paths.payouts}>{t('payoutsLink')}</Link>
       </p>
-      {payees.length === 0 ? <p>{t('empty')}</p> : null}
-      <ul>
+      {payees.length === 0 ? <EmptyState title={t('empty')} /> : null}
+      <CardList>
         {payees.map(({ payee, balance }) => (
-          <li key={payee.payee_id}>
+          <CardListItem key={payee.payee_id}>
             <PayeeSummary
               payee={payee}
               balance={balance}
               href={ctx.paths.payee(payee.payee_id)}
               headingLevel={2}
             />
-          </li>
+          </CardListItem>
         ))}
-      </ul>
+      </CardList>
     </main>
   );
 }
@@ -63,7 +66,7 @@ export async function renderSellerPayee(ctx: OrgContext, payeeId: string): Promi
       <p>
         <Link href={ctx.paths.legalParty(data.payee.partyId)}>{t('legalPartyLink')}</Link>
       </p>
-      <section aria-labelledby="payee-accounts-title">
+      <SectionCard aria-labelledby="payee-accounts-title">
         <h2 id="payee-accounts-title">{t('accounts.title')}</h2>
         <BankAccountList
           accounts={data.accounts}
@@ -73,7 +76,7 @@ export async function renderSellerPayee(ctx: OrgContext, payeeId: string): Promi
             reauth: reauthKind(ctx.mfaEnabled),
           }}
         />
-      </section>
+      </SectionCard>
       <BankAccountForm
         orgId={ctx.orgId}
         payeeId={data.payee.payee_id}

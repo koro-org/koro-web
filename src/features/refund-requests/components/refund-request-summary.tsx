@@ -1,5 +1,8 @@
 import { useFormatter, useTranslations } from 'next-intl';
 
+import { Badge, statusBadgeVariant } from '@/components/ui/badge';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { DescriptionList } from '@/components/ui/description-list';
 import { EvidenceStateNote } from '@/features/files/components/evidence-file';
 import { Link } from '@/i18n/navigation';
 import { formatMoney } from '@/lib/money';
@@ -45,9 +48,11 @@ export function RefundRequestSummary({
   return (
     <>
       <p>{t(`explain.${r.status}`)}</p>
-      <dl>
+      <DescriptionList>
         <dt>{t('fields.status')}</dt>
-        <dd>{t(`statuses.${r.status}`)}</dd>
+        <dd>
+          <Badge variant={statusBadgeVariant(r.status)}>{t(`statuses.${r.status}`)}</Badge>
+        </dd>
         <dt>{t('fields.order')}</dt>
         <dd>
           {orderHref ? (
@@ -103,10 +108,14 @@ export function RefundRequestSummary({
         {r.refund_status ? (
           <>
             <dt>{t('fields.refundStatus')}</dt>
-            <dd>{t(`refundStatuses.${r.refund_status}`)}</dd>
+            <dd>
+              <Badge variant={statusBadgeVariant(r.refund_status)}>
+                {t(`refundStatuses.${r.refund_status}`)}
+              </Badge>
+            </dd>
           </>
         ) : null}
-      </dl>
+      </DescriptionList>
     </>
   );
 }
@@ -136,9 +145,11 @@ export function RefundRequestRowView({
           })}
         </Link>
       </h3>
-      <dl>
+      <DescriptionList>
         <dt>{t('fields.status')}</dt>
-        <dd>{t(`statuses.${row.status}`)}</dd>
+        <dd>
+          <Badge variant={statusBadgeVariant(row.status)}>{t(`statuses.${row.status}`)}</Badge>
+        </dd>
         <dt>{t('fields.order')}</dt>
         <dd>{row.order_no}</dd>
         {viewer !== 'buyer' ? (
@@ -159,7 +170,7 @@ export function RefundRequestRowView({
         <dd>
           <When iso={row.requested_at} />
         </dd>
-      </dl>
+      </DescriptionList>
       {row.has_evidence ? (
         <EvidenceStateNote purpose="refund_request_evidence" state={row.evidence_file_state} />
       ) : null}
@@ -181,12 +192,12 @@ export function RefundRequestRows({
 }) {
   if (rows.length === 0) return <p>{empty}</p>;
   return (
-    <ul>
+    <CardList>
       {rows.map((row) => (
-        <li key={row.refund_request_id}>
+        <CardListItem key={row.refund_request_id}>
           <RefundRequestRowView row={row} href={hrefOf(row.refund_request_id)} viewer={viewer} />
-        </li>
+        </CardListItem>
       ))}
-    </ul>
+    </CardList>
   );
 }

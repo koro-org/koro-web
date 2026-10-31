@@ -3,6 +3,9 @@
 import { useFormatter, useTranslations } from 'next-intl';
 
 import { LoadMore } from '@/components/load-more';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { DescriptionList } from '@/components/ui/description-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { ORG_PAGE_SIZE } from '@/features/org/list';
 import { Link } from '@/i18n/navigation';
 import { listOrgSales } from '@/lib/api/generated/endpoints/orders/orders';
@@ -49,21 +52,21 @@ export function SalesListView({
       ...(fulfillment ? { fulfillment_status: fulfillment } : {}),
     }),
   );
-  if (pages.items.length === 0) return <p>{t('list.empty')}</p>;
+  if (pages.items.length === 0) return <EmptyState title={t('list.empty')} />;
   return (
     <>
-      <ul>
+      <CardList>
         {pages.items.map((line) => (
-          <li key={line.line_id}>
+          <CardListItem key={line.line_id}>
             <SaleRow
               orgId={orgId}
               href={orgPanelPaths(kind, orgId).sale(line.order_id)}
               line={line}
               delivery={delivery}
             />
-          </li>
+          </CardListItem>
         ))}
-      </ul>
+      </CardList>
       <LoadMore pages={pages} />
     </>
   );
@@ -90,7 +93,7 @@ function SaleRow({
     <article aria-labelledby={titleId}>
       <h3 id={titleId}>{line.title_snapshot}</h3>
       {line.dropped_at ? <DroppedLineNote at={line.dropped_at} view="seller" /> : null}
-      <dl>
+      <DescriptionList>
         <dt>{t('fields.order')}</dt>
         <dd>
           <Link href={href}>{t('fields.orderLink', { orderNo: line.order_no })}</Link>
@@ -125,7 +128,7 @@ function SaleRow({
             </dd>
           </>
         ) : null}
-      </dl>
+      </DescriptionList>
       {delivery ? (
         <LineDelivery
           orgId={orgId}

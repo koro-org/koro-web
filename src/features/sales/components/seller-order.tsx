@@ -1,5 +1,7 @@
 import { useFormatter, useTranslations } from 'next-intl';
 
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { DescriptionList } from '@/components/ui/description-list';
 import type { OrderDTO, OrderLineDTO } from '@/lib/api/generated/model';
 import { DroppedLineNote } from '@/features/purchases/components/amounts';
 import { deliveryEvidenceOpen } from '@/features/purchases/line-evidence';
@@ -54,7 +56,7 @@ export function SellerOrder({
   ] as const;
   return (
     <>
-      <dl>
+      <DescriptionList>
         <dt>{t('fields.orderNo')}</dt>
         <dd>{order.order_no}</dd>
         <dt>{t('fields.orderStatus')}</dt>
@@ -81,12 +83,12 @@ export function SellerOrder({
             </div>
           ) : null,
         )}
-      </dl>
+      </DescriptionList>
       <section aria-labelledby="order-lines-title">
         <h2 id="order-lines-title">{t('order.linesTitle')}</h2>
-        <ul>
+        <CardList>
           {lines.map((line) => (
-            <li key={line.line_id}>
+            <CardListItem key={line.line_id}>
               <SellerLine
                 orgId={orgId}
                 line={line}
@@ -94,9 +96,9 @@ export function SellerOrder({
                 sellerStatus={order.seller_status}
                 delivery={delivery}
               />
-            </li>
+            </CardListItem>
           ))}
-        </ul>
+        </CardList>
       </section>
     </>
   );
@@ -134,7 +136,7 @@ function SellerLine({
     <article aria-labelledby={titleId}>
       <h3 id={titleId}>{line.title_snapshot}</h3>
       {line.dropped_at ? <DroppedLineNote at={line.dropped_at} view="seller" /> : null}
-      <dl>
+      <DescriptionList>
         <dt>{t('fields.quantity')}</dt>
         <dd>{line.quantity}</dd>
         <dt>{t('fields.vatRate')}</dt>
@@ -173,15 +175,15 @@ function SellerLine({
             </dd>
           </>
         ) : null}
-      </dl>
+      </DescriptionList>
       {line.deliverables.length > 0 ? (
         <>
           <h4>{t('fields.deliverables')}</h4>
-          <ul>
+          <CardList>
             {line.deliverables.map((d) => (
-              <li key={d.key}>{d.label}</li>
+              <CardListItem key={d.key}>{d.label}</CardListItem>
             ))}
-          </ul>
+          </CardList>
         </>
       ) : null}
       {delivery ? (

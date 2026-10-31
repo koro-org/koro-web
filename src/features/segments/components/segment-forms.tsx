@@ -10,6 +10,7 @@ import { SubmitButton, TextField } from '@/components/forms/fields';
 import { SavedStatus } from '@/components/forms/saved-status';
 import { StaleNotice } from '@/components/forms/stale-notice';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { SectionCard } from '@/components/ui/card';
 import { useRouter } from '@/i18n/navigation';
 import {
   archiveSegment,
@@ -50,7 +51,7 @@ export function CreateSegmentForm({
   const idempotency = useIdempotencyKeeper();
   const form = useApiForm(createSchema, { name: '' });
   return (
-    <section aria-labelledby="segment-create-title">
+    <SectionCard aria-labelledby="segment-create-title">
       <h2 id="segment-create-title">{t('createTitle')}</h2>
       <p>{t(`definitionNote.${kind}`)}</p>
       <ApiForm
@@ -68,7 +69,7 @@ export function CreateSegmentForm({
         <TextField name="name" required hint={t('nameHint')} />
         <SubmitButton>{t('create')}</SubmitButton>
       </ApiForm>
-    </section>
+    </SectionCard>
   );
 }
 

@@ -1,5 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 
+import { Badge, statusBadgeVariant } from '@/components/ui/badge';
+import { DescriptionList } from '@/components/ui/description-list';
 import { EventTime } from '@/features/events/components/event-time';
 import { Link } from '@/i18n/navigation';
 import type { DispatchDTO } from '@/lib/api/generated/model';
@@ -27,9 +29,13 @@ export async function DispatchSummary({
   const t = await getTranslations('outreach');
   const paths = orgPanelPaths(kind, orgId);
   return (
-    <dl>
+    <DescriptionList>
       <dt>{t('dispatch.status')}</dt>
-      <dd>{t(`statuses.${dispatch.status}`)}</dd>
+      <dd>
+        <Badge variant={statusBadgeVariant(dispatch.status)}>
+          {t(`statuses.${dispatch.status}`)}
+        </Badge>
+      </dd>
       <dt>{t('dispatch.kind')}</dt>
       <dd>{dispatch.commercial ? t('dispatch.commercial') : t('dispatch.informational')}</dd>
       <dt>{t('dispatch.channels')}</dt>
@@ -94,6 +100,6 @@ export async function DispatchSummary({
           </>
         ) : null}
       </dd>
-    </dl>
+    </DescriptionList>
   );
 }

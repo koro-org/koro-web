@@ -1,5 +1,6 @@
 import { getFormatter, getTranslations } from 'next-intl/server';
 
+import { DescriptionList } from '@/components/ui/description-list';
 import { RoleName } from '@/features/org/components/role-name';
 import type { MemberCardDTO } from '@/lib/api/generated/model';
 
@@ -17,7 +18,7 @@ export async function MemberCard({ card }: { card: MemberCardDTO }) {
       <h1 id="member-card-title">
         {card.first_name} {card.last_name}
       </h1>
-      <dl>
+      <DescriptionList>
         {card.university ? (
           <>
             <dt>{t('university')}</dt>
@@ -56,7 +57,7 @@ export async function MemberCard({ card }: { card: MemberCardDTO }) {
             <dd>{card.club_event_registrations_count}</dd>
           </>
         ) : null}
-      </dl>
+      </DescriptionList>
     </article>
   );
 }

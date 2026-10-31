@@ -2,6 +2,8 @@ import 'server-only';
 
 import { getTranslations } from 'next-intl/server';
 
+import { buttonVariants } from '@/components/ui/button';
+import { Notice } from '@/components/ui/notice';
 import { fetchMine } from '@/features/me/server/fetch';
 import { ORG_PAGE_SIZE, type SearchParams } from '@/features/org/list';
 import type { OrgContext } from '@/features/org/server/context';
@@ -69,9 +71,15 @@ export async function renderOrgAudit(ctx: OrgContext, search: SearchParams): Pro
           />
         </p>
         <p id="audit-action-hint">{t('actionHint')}</p>
-        <button type="submit">{t('apply')}</button>
+        <button type="submit" className={buttonVariants()}>
+          {t('apply')}
+        </button>
       </form>
-      {filter.invalid ? <p role="alert">{t('invalidRange')}</p> : null}
+      {filter.invalid ? (
+        <Notice role="alert" variant="destructive" className="mb-4">
+          {t('invalidRange')}
+        </Notice>
+      ) : null}
       <p>{t('range', { from: filter.from, to: filter.to })}</p>
       {first ? (
         <AuditLog

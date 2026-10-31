@@ -5,6 +5,10 @@ import { useState } from 'react';
 
 import { ActionButton } from '@/components/actions/action-button';
 import { LoadMore } from '@/components/load-more';
+import { Badge, statusBadgeVariant } from '@/components/ui/badge';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { DescriptionList } from '@/components/ui/description-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { ORG_PAGE_SIZE } from '@/features/org/list';
 import { useRouter } from '@/i18n/navigation';
 import {
@@ -73,10 +77,10 @@ export function ClubClaimList({
             })
           : null}
       </p>
-      {pages.items.length === 0 ? <p>{t('empty')}</p> : null}
-      <ul>
+      {pages.items.length === 0 ? <EmptyState title={t('empty')} /> : null}
+      <CardList>
         {pages.items.map((claim) => (
-          <li key={claim.claim_id}>
+          <CardListItem key={claim.claim_id}>
             <ClubClaim
               claim={claim}
               viewer={viewer}
@@ -85,9 +89,9 @@ export function ClubClaimList({
                 router.refresh();
               }}
             />
-          </li>
+          </CardListItem>
         ))}
-      </ul>
+      </CardList>
       <LoadMore pages={pages} />
     </>
   );
@@ -115,13 +119,15 @@ function ClubClaim({
   return (
     <article aria-labelledby={titleId}>
       <h2 id={titleId}>{c.club.name}</h2>
-      <dl>
+      <DescriptionList>
         <dt>{t('claimant')}</dt>
         <dd>{claimant || t('unknownClaimant')}</dd>
         <dt>{t('roleInClub')}</dt>
         <dd>{c.role_in_club}</dd>
         <dt>{t('status')}</dt>
-        <dd>{t(`statuses.${c.status}`)}</dd>
+        <dd>
+          <Badge variant={statusBadgeVariant(c.status)}>{t(`statuses.${c.status}`)}</Badge>
+        </dd>
         <dt>{t('createdAt')}</dt>
         <dd>{date(c.created_at)}</dd>
         <dt>{t('clubState')}</dt>
@@ -144,7 +150,7 @@ function ClubClaim({
             <dd>{c.decision_note}</dd>
           </>
         ) : null}
-      </dl>
+      </DescriptionList>
       {c.evidence_text ? (
         <>
           <h3>{t('evidenceText')}</h3>

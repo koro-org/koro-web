@@ -8,6 +8,7 @@ import { ApiForm } from '@/components/forms/api-form';
 import { FileField, SubmitButton, TextField } from '@/components/forms/fields';
 import { ResultPanel } from '@/components/forms/result-panel';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { SectionCard } from '@/components/ui/card';
 import { fileSchema, maxMegabytes, UPLOAD_RULES, uploadAndAttach } from '@/features/files/upload';
 import {
   EMPTY_REAUTH,
@@ -93,7 +94,7 @@ export function BankAccountForm({
   }
   if (pending) return <p>{t('pendingNote')}</p>;
   return (
-    <section aria-labelledby="bank-account-form-title">
+    <SectionCard aria-labelledby="bank-account-form-title">
       <h2 id="bank-account-form-title">{t('title')}</h2>
       <p>{t(surface === 'admin' ? 'adminIntro' : 'intro')}</p>
       <ApiForm
@@ -152,6 +153,6 @@ export function BankAccountForm({
         <ReauthField kind={reauth} />
         <SubmitButton>{t('submit')}</SubmitButton>
       </ApiForm>
-    </section>
+    </SectionCard>
   );
 }

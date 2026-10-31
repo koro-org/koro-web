@@ -3,6 +3,7 @@
 import { useFormatter, useTranslations } from 'next-intl';
 
 import { LoadMore } from '@/components/load-more';
+import { EmptyState } from '@/components/ui/empty-state';
 import { ORG_PAGE_SIZE } from '@/features/org/list';
 import { queryOrgAuditEvents } from '@/lib/api/generated/endpoints/audit/audit';
 import type { AuditEventDTO, AuditEventList } from '@/lib/api/generated/model';
@@ -35,10 +36,10 @@ export function AuditLog({
   const pages = useCursorPages<AuditEventDTO>(first, (cursor) =>
     queryOrgAuditEvents(orgId, orgAuditSearch(query, ORG_PAGE_SIZE, cursor)),
   );
-  if (pages.items.length === 0) return <p>{t('empty')}</p>;
+  if (pages.items.length === 0) return <EmptyState title={t('empty')} />;
   return (
     <>
-      <ol>
+      <ol className="mb-4 list-none divide-y rounded-lg border bg-card p-0 text-sm [&>li]:px-4 [&>li]:py-3">
         {pages.items.map((e) => (
           <li key={e.event_id} id={auditAnchor(e.event_id)}>
             <p>

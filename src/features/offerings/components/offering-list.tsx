@@ -3,6 +3,10 @@
 import { useTranslations } from 'next-intl';
 
 import { LoadMore } from '@/components/load-more';
+import { Badge, statusBadgeVariant } from '@/components/ui/badge';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { DescriptionList } from '@/components/ui/description-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { ORG_PAGE_SIZE } from '@/features/org/list';
 import { Link } from '@/i18n/navigation';
 import { listOrgOfferings } from '@/lib/api/generated/endpoints/catalog/catalog';
@@ -34,19 +38,19 @@ export function OfferingListView({
   const pages = useCursorPages(first, (cursor) =>
     listOrgOfferings(orgId, { limit: ORG_PAGE_SIZE, cursor, ...(status ? { status } : {}) }),
   );
-  if (pages.items.length === 0) return <p>{t('list.empty')}</p>;
+  if (pages.items.length === 0) return <EmptyState title={t('list.empty')} />;
   return (
     <>
-      <ul>
+      <CardList>
         {pages.items.map((offering) => (
-          <li key={offering.offering_id}>
+          <CardListItem key={offering.offering_id}>
             <OfferingRow
               offering={offering}
               href={orgPanelPaths(kind, orgId).offering(offering.offering_id)}
             />
-          </li>
+          </CardListItem>
         ))}
-      </ul>
+      </CardList>
       <LoadMore pages={pages} />
     </>
   );
@@ -61,9 +65,13 @@ function OfferingRow({ offering, href }: { offering: OfferingDTO; href: string }
       <h3 id={titleId}>
         <Link href={href}>{offering.title}</Link>
       </h3>
-      <dl>
+      <DescriptionList>
         <dt>{t('fields.status')}</dt>
-        <dd>{t(`statuses.${offering.status}`)}</dd>
+        <dd>
+          <Badge variant={statusBadgeVariant(offering.status)}>
+            {t(`statuses.${offering.status}`)}
+          </Badge>
+        </dd>
         <dt>{t('fields.service')}</dt>
         <dd>{offering.service.name}</dd>
         <dt>{t('fields.unitPrice')}</dt>
@@ -94,10 +102,14 @@ function OfferingRow({ offering, href }: { offering: OfferingDTO; href: string }
         {approval?.requires_university_approval ? (
           <>
             <dt>{t('fields.universityApproval')}</dt>
-            <dd>{t(`universityStatuses.${approval.university_approval_status}`)}</dd>
+            <dd>
+              <Badge variant={statusBadgeVariant(approval.university_approval_status)}>
+                {t(`universityStatuses.${approval.university_approval_status}`)}
+              </Badge>
+            </dd>
           </>
         ) : null}
-      </dl>
+      </DescriptionList>
     </article>
   );
 }

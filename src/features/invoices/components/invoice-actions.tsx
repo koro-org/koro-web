@@ -7,6 +7,7 @@ import { ActionButton } from '@/components/actions/action-button';
 import { ApiForm } from '@/components/forms/api-form';
 import { FileField, RadioGroup, SubmitButton, TextField } from '@/components/forms/fields';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { SectionCard } from '@/components/ui/card';
 import { ReplaceEvidence } from '@/features/files/components/replace-evidence';
 import { fileSchema, maxMegabytes, UPLOAD_RULES, uploadAndAttach } from '@/features/files/upload';
 import { useRouter } from '@/i18n/navigation';
@@ -87,7 +88,7 @@ export function InvoiceUploadForm({
     ettn: '',
   });
   return (
-    <section aria-labelledby={`${formId}-title`}>
+    <SectionCard aria-labelledby={`${formId}-title`}>
       <h2 id={`${formId}-title`}>{t('title')}</h2>
       <p>{t('intro')}</p>
       <ApiForm
@@ -135,6 +136,6 @@ export function InvoiceUploadForm({
         <TextField name="ettn" spellCheck={false} autoCapitalize="off" hint={t('ettnHint')} />
         <SubmitButton>{t('submit')}</SubmitButton>
       </ApiForm>
-    </section>
+    </SectionCard>
   );
 }

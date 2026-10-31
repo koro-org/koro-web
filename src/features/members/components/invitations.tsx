@@ -9,6 +9,9 @@ import { ApiForm } from '@/components/forms/api-form';
 import { SelectField, SubmitButton, TextField } from '@/components/forms/fields';
 import { useStepUpGuard } from '@/components/forms/step-up';
 import { LoadMore } from '@/components/load-more';
+import { SectionCard } from '@/components/ui/card';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { RoleName } from '@/features/org/components/role-name';
 import { ORG_PAGE_SIZE } from '@/features/org/list';
 import { ASSIGNABLE_ROLES } from '@/features/org/roles';
@@ -45,10 +48,12 @@ export function InvitationForm({ orgId, kind }: { orgId: string; kind: PanelKind
   const [sent, setSent] = useState(false);
   const form = useApiForm(schema, { email: '', role: roles[0] });
   return (
-    <section aria-labelledby="invite-title">
+    <SectionCard aria-labelledby="invite-title">
       <h2 id="invite-title">{t('newTitle')}</h2>
       <p>{t('newIntro')}</p>
-      <p role="status">{sent ? t('sent') : null}</p>
+      <p role="status" className="text-sm font-medium text-success">
+        {sent ? t('sent') : null}
+      </p>
       <ApiForm
         id="invite"
         form={form}
@@ -76,7 +81,7 @@ export function InvitationForm({ orgId, kind }: { orgId: string; kind: PanelKind
         />
         <SubmitButton>{t('submit')}</SubmitButton>
       </ApiForm>
-    </section>
+    </SectionCard>
   );
 }
 
@@ -90,10 +95,10 @@ export function InvitationListView({ orgId, first }: { orgId: string; first: Inv
   return (
     <section aria-labelledby="invitations-title">
       <h2 id="invitations-title">{t('listTitle')}</h2>
-      {pages.items.length === 0 ? <p>{t('empty')}</p> : null}
-      <ul>
+      {pages.items.length === 0 ? <EmptyState title={t('empty')} /> : null}
+      <CardList>
         {pages.items.map((inv) => (
-          <li key={inv.invitation_id}>
+          <CardListItem key={inv.invitation_id}>
             <p>
               {inv.email} · <RoleName role={inv.role} /> ·{' '}
               {t('expires', {
@@ -110,9 +115,9 @@ export function InvitationListView({ orgId, first }: { orgId: string; first: Inv
             >
               {t('revoke')}
             </ActionButton>
-          </li>
+          </CardListItem>
         ))}
-      </ul>
+      </CardList>
       <LoadMore pages={pages} />
     </section>
   );

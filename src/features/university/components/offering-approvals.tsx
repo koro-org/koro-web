@@ -4,6 +4,9 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { LoadMore } from '@/components/load-more';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { DescriptionList } from '@/components/ui/description-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { descriptionToText } from '@/features/events-manage/description';
 import { ORG_PAGE_SIZE } from '@/features/org/list';
 import { useRouter } from '@/i18n/navigation';
@@ -48,10 +51,10 @@ export function OfferingApprovalList({
       <p role="status">
         {outcome ? t(`outcomes.${outcome.outcome}`, { title: outcome.title }) : null}
       </p>
-      {pages.items.length === 0 ? <p>{t('empty')}</p> : null}
-      <ul>
+      {pages.items.length === 0 ? <EmptyState title={t('empty')} /> : null}
+      <CardList>
         {pages.items.map((offering) => (
-          <li key={offering.offering_id}>
+          <CardListItem key={offering.offering_id}>
             <OfferingApproval
               orgId={orgId}
               offering={offering}
@@ -60,9 +63,9 @@ export function OfferingApprovalList({
                 router.refresh();
               }}
             />
-          </li>
+          </CardListItem>
         ))}
-      </ul>
+      </CardList>
       <LoadMore pages={pages} />
     </>
   );
@@ -90,7 +93,7 @@ function OfferingApproval({
   return (
     <article aria-labelledby={titleId}>
       <h2 id={titleId}>{o.title}</h2>
-      <dl>
+      <DescriptionList>
         <dt>{t('seller')}</dt>
         <dd>{o.seller.name}</dd>
         <dt>{t('service')}</dt>
@@ -137,16 +140,16 @@ function OfferingApproval({
         ) : null}
         <dt>{t('platformReview')}</dt>
         <dd>{platformApproved(o) ? t('platformApproved') : t('platformPending')}</dd>
-      </dl>
+      </DescriptionList>
       {description ? <p>{description}</p> : null}
       {o.deliverables.length > 0 ? (
         <>
           <h3>{t('deliverables')}</h3>
-          <ul>
+          <CardList>
             {o.deliverables.map((d) => (
-              <li key={d.key}>{d.label}</li>
+              <CardListItem key={d.key}>{d.label}</CardListItem>
             ))}
-          </ul>
+          </CardList>
         </>
       ) : null}
       <DecisionForm

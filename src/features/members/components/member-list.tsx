@@ -4,6 +4,10 @@ import { useFormatter, useTranslations } from 'next-intl';
 
 import { ActionButton } from '@/components/actions/action-button';
 import { LoadMore } from '@/components/load-more';
+import { Badge, statusBadgeVariant } from '@/components/ui/badge';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { DescriptionList } from '@/components/ui/description-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { type MemberActor, memberActions } from '@/features/org/roles';
 import { RoleName } from '@/features/org/components/role-name';
 import { Link, useRouter } from '@/i18n/navigation';
@@ -47,16 +51,16 @@ export function MemberListView({
   const pages = useCursorPages(first, (cursor) =>
     listOrgMembers(orgId, { ...filter, limit: ORG_PAGE_SIZE, cursor }),
   );
-  if (pages.items.length === 0) return <p>{t('empty')}</p>;
+  if (pages.items.length === 0) return <EmptyState title={t('empty')} />;
   return (
     <>
-      <ul>
+      <CardList>
         {pages.items.map((member) => (
-          <li key={member.membership_id}>
+          <CardListItem key={member.membership_id}>
             <MemberRow orgId={orgId} kind={kind} actor={actor} member={member} />
-          </li>
+          </CardListItem>
         ))}
-      </ul>
+      </CardList>
       <LoadMore pages={pages} />
     </>
   );
@@ -86,13 +90,17 @@ function MemberRow({
   return (
     <article aria-labelledby={titleId}>
       <h3 id={titleId}>{name}</h3>
-      <dl>
+      <DescriptionList>
         <dt>{t('role')}</dt>
         <dd>
           <RoleName role={member.role} />
         </dd>
         <dt>{t('status')}</dt>
-        <dd>{t(`statuses.${member.status}`)}</dd>
+        <dd>
+          <Badge variant={statusBadgeVariant(member.status)}>
+            {t(`statuses.${member.status}`)}
+          </Badge>
+        </dd>
         {since ? (
           <>
             <dt>{member.status === 'pending' ? t('requestedAt') : t('joinedAt')}</dt>
@@ -103,7 +111,7 @@ function MemberRow({
             </dd>
           </>
         ) : null}
-      </dl>
+      </DescriptionList>
       {member.status === 'pending' ? (
         <p>
           <ActionButton

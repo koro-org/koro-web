@@ -4,6 +4,7 @@ import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 
+import { SectionCard } from '@/components/ui/card';
 import { fetchMine } from '@/features/me/server/fetch';
 import { FilterNav } from '@/features/org/components/filter-nav';
 import { enumParam, ORG_PAGE_SIZE, type SearchParams, STATUS_PARAM } from '@/features/org/list';
@@ -121,7 +122,7 @@ export async function renderSellerSale(ctx: OrgContext, orderId: string): Promis
         delivery={sellerManagerHint(ctx.role)}
       />
       {refunds ? (
-        <section aria-labelledby="sale-refund-requests-title">
+        <SectionCard aria-labelledby="sale-refund-requests-title">
           <h2 id="sale-refund-requests-title">{tRefund('orderSection')}</h2>
           <RefundRequestRows
             rows={refunds.items.map(toRefundRequestRow)}
@@ -134,7 +135,7 @@ export async function renderSellerSale(ctx: OrgContext, orderId: string): Promis
               <Link href={ctx.paths.salesRefundRequests}>{tRefund('allLink')}</Link>
             </p>
           ) : null}
-        </section>
+        </SectionCard>
       ) : null}
     </main>
   );

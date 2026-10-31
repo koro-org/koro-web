@@ -3,6 +3,10 @@
 import { useFormatter, useTranslations } from 'next-intl';
 
 import { LoadMore } from '@/components/load-more';
+import { Badge, statusBadgeVariant } from '@/components/ui/badge';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { DescriptionList } from '@/components/ui/description-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { ORG_PAGE_SIZE } from '@/features/org/list';
 import { Link } from '@/i18n/navigation';
 import { listOrgInvoices } from '@/lib/api/generated/endpoints/billing/billing';
@@ -31,12 +35,12 @@ export function InvoiceListView({
   const pages = useCursorPages(first, (cursor) =>
     listOrgInvoices(orgId, { ...filter, limit: ORG_PAGE_SIZE, cursor }),
   );
-  if (pages.items.length === 0) return <p>{t('empty')}</p>;
+  if (pages.items.length === 0) return <EmptyState title={t('empty')} />;
   return (
     <>
-      <ul>
+      <CardList>
         {pages.items.map((inv) => (
-          <li key={inv.invoice_id}>
+          <CardListItem key={inv.invoice_id}>
             <article aria-labelledby={`invoice-${inv.invoice_id}`}>
               <h3 id={`invoice-${inv.invoice_id}`}>
                 <Link href={orgPanelPaths(kind, orgId).invoice(inv.invoice_id)}>
@@ -45,9 +49,13 @@ export function InvoiceListView({
                     : t('rowTitle', { kind: t(`kinds.${inv.kind}`) })}
                 </Link>
               </h3>
-              <dl>
+              <DescriptionList>
                 <dt>{t('fields.status')}</dt>
-                <dd>{t(`statuses.${inv.status}`)}</dd>
+                <dd>
+                  <Badge variant={statusBadgeVariant(inv.status)}>
+                    {t(`statuses.${inv.status}`)}
+                  </Badge>
+                </dd>
                 <dt>{t('fields.parties')}</dt>
                 <dd>
                   {t('fields.partiesValue', {
@@ -69,11 +77,11 @@ export function InvoiceListView({
                     </dd>
                   </>
                 ) : null}
-              </dl>
+              </DescriptionList>
             </article>
-          </li>
+          </CardListItem>
         ))}
-      </ul>
+      </CardList>
       <LoadMore pages={pages} />
     </>
   );
