@@ -3,8 +3,11 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { Badge, statusBadgeVariant } from '@/components/ui/badge';
 import { SectionCard } from '@/components/ui/card';
 import { DescriptionList } from '@/components/ui/description-list';
+import { Notice } from '@/components/ui/notice';
 import type { InvoiceDTO, InvoicePartyDTO } from '@/lib/api/generated/model';
 import { formatMoney, formatRateBp } from '@/lib/money';
+
+import { awaitsReverification } from '../model';
 
 /**
  * Faturanın ayrıntısı (`getInvoice`; WEB-012): tür, durum, belge bilgisi, düzenleyen ve alan tarafın kopyaları (Go'nun
@@ -152,4 +155,25 @@ function PartyBlock({ id, title, party }: { id: string; title: string; party: In
       </DescriptionList>
     </SectionCard>
   );
+}
+
+/**
+ * Reddedilen PDF'i yenilenmiş faturanın notu (BE-154b, BE-159; alıcı ve satıcı org sayfaları): kesilmiş faturada finans
+ * yeni PDF'i henüz doğrulamadıysa (`verified_at` yok) "yeniden doğrulama bekliyor" uyarısı, doğruladıysa nötr not.
+ */
+export function InvoicePdfReplacedNote({
+  invoice,
+}: {
+  invoice: Pick<InvoiceDTO, 'status' | 'pdf_replaced_at' | 'verified_at'>;
+}) {
+  const t = useTranslations('invoices');
+  if (!invoice.pdf_replaced_at) return null;
+  if (awaitsReverification(invoice)) {
+    return (
+      <Notice variant="warning" role="status">
+        {t('reverifyPending')}
+      </Notice>
+    );
+  }
+  return <Notice>{t(invoice.verified_at ? 'pdfReplacedVerified' : 'pdfReplaced')}</Notice>;
 }

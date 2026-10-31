@@ -22,7 +22,7 @@ import {
   InvoiceUploadForm,
   ReplaceInvoicePdf,
 } from '../components/invoice-actions';
-import { InvoiceDetails } from '../components/invoice-details';
+import { InvoiceDetails, InvoicePdfReplacedNote } from '../components/invoice-details';
 import { InvoiceListView } from '../components/invoice-list';
 import {
   canReplaceInvoicePdf,
@@ -106,7 +106,8 @@ export async function renderSellerInvoices(
 /**
  * Fatura ayrıntısı (`getInvoice`): PDF indirme (belge varsa) ve satıcının kestiği planlı faturanın belge yüklemesi
  * (k29, ipucu). Başka org'un faturası bu panelde 404 (adres tutarlılığı; yetki Go'da). PDF reddedilmişse rozet; düzenleyen
- * org yeniden yükler (BE-154b, `ReplaceInvoicePdf` org adına); yenilenmiş PDF'in notu (`pdf_replaced_at`).
+ * org yeniden yükler (BE-154b, `ReplaceInvoicePdf` org adına); yenilenmiş PDF'in notu (`pdf_replaced_at`;
+ * `verified_at` yoksa yeniden doğrulama bekliyor, BE-159).
  */
 export async function renderSellerInvoice(ctx: OrgContext, invoiceId: string): Promise<ReactNode> {
   if (!isUuid(invoiceId)) notFound();
@@ -132,7 +133,7 @@ export async function renderSellerInvoice(ctx: OrgContext, invoiceId: string): P
           }
         />
       ) : null}
-      {invoice.pdf_replaced_at ? <p>{t('pdfReplaced')}</p> : null}
+      <InvoicePdfReplacedNote invoice={invoice} />
       {invoice.has_pdf && invoice.status === 'planned' ? <p>{t('awaitingVerification')}</p> : null}
       {uploadable ? <InvoiceUploadForm orgId={ctx.orgId} invoiceId={invoice.invoice_id} /> : null}
     </main>

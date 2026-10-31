@@ -143,6 +143,9 @@ const WEB_ROUTES = {
   '/orgs/{org_id}/sales/refund-requests/{refund_request_id}': sellerRoute((o, p) =>
     o.salesRefundRequest(p.refund_request_id!),
   ),
+  // Reddedilen taraf belgesi (BE-159): partinin org'u — alıcı şirket ya da satıcı kulüp/üniversitenin kendi tarafı
+  // (yasal taraf sayfası üç panelde ortak ticaret ağacında).
+  '/orgs/{org_id}/legal-parties/{party_id}': anyPanelRoute((o, p) => o.legalParty(p.party_id!)),
   // Eski kayıt biçimi (BE-127 öncesi): org kimliği yok, panel bulunamaz.
   '/events/{event_id}/registrations/{registration_id}': null,
   // Platform yönetimi (WEB-032): ekranın gezinme rolüyle (`ADMIN_NAV` ile aynı eylem). Ayrıntı sayfası olmayan
@@ -160,6 +163,14 @@ const WEB_ROUTES = {
   '/admin/offerings': adminRoute('offeringDecide', () => ADMIN_PATHS.offerings),
   // Fatura ayrıntı sayfası yok → finans fatura listesi (BE-144).
   '/admin/invoices/{invoice_id}': adminRoute('invoiceList', () => FINANCE.invoices),
+  // Reddedilen mali kanıt (BE-159): havale/iade dekontu → havale, doğrudan ödeme kanıtı → ödeme, taraf belgesi → taraf.
+  '/admin/incoming-transfers/{transfer_id}': adminRoute('transferList', (p) =>
+    FINANCE.transfer(p.transfer_id!),
+  ),
+  '/admin/payments/{payment_id}': adminRoute('paymentList', (p) => FINANCE.payment(p.payment_id!)),
+  '/admin/legal-parties/{party_id}': adminRoute('legalPartyManage', (p) =>
+    FINANCE.legalParty(p.party_id!),
+  ),
   // Kuruluş incelemesi istendi (`orgs.review_requested`, BE-144): incelemede bekleyen kuruluşlar.
   '/admin/orgs?status=pending_review': adminRoute(
     'orgList',

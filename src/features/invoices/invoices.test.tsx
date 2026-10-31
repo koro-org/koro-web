@@ -16,8 +16,8 @@ import { navigationMock } from '@/test/navigation-mock';
 import { renderWithProviders } from '@/test/render';
 
 import { InvoicePdfDownload, InvoiceUploadForm } from './components/invoice-actions';
-import { InvoiceDetails } from './components/invoice-details';
-import { canUploadInvoice, invoiceBelongsTo } from './model';
+import { InvoiceDetails, InvoicePdfReplacedNote } from './components/invoice-details';
+import { awaitsReverification, canUploadInvoice, invoiceBelongsTo } from './model';
 
 vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation-mock')).navigationMock);
 vi.mock('@/lib/hard-navigate', () => ({ hardNavigate: vi.fn() }));
@@ -73,6 +73,37 @@ describe('faturalar', () => {
     );
     expect(invoiceBelongsTo(invoice({ issuer_org_id: OTHER }), ORG)).toBe(false);
     expect(invoiceBelongsTo(invoice({ issuer_org_id: undefined }), ORG)).toBe(true);
+  });
+
+  it('yenilenen PDF (BE-159 verified_at): doğrulanana dek yeniden doğrulama bekliyor', () => {
+    const replaced = {
+      status: 'issued' as const,
+      has_pdf: true,
+      pdf_replaced_at: '2026-11-16T09:00:00Z',
+    };
+    expect(awaitsReverification(invoice(replaced))).toBe(true);
+    expect(
+      awaitsReverification(invoice({ ...replaced, verified_at: '2026-11-17T09:00:00Z' })),
+    ).toBe(false);
+    expect(awaitsReverification(invoice({ status: 'issued', has_pdf: true }))).toBe(false);
+
+    const { unmount } = renderWithProviders(<InvoicePdfReplacedNote invoice={invoice(replaced)} />);
+    expect(screen.getByRole('status').textContent).toContain('yeniden doğrulaması bekleniyor');
+    unmount();
+    renderWithProviders(
+      <InvoicePdfReplacedNote
+        invoice={invoice({ ...replaced, verified_at: '2026-11-17T09:00:00Z' })}
+      />,
+    );
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(document.body.textContent).toContain('yeni dosyayı doğruladı');
+  });
+
+  it('PDF yenilenmemiş faturada not yok', () => {
+    const { container } = renderWithProviders(
+      <InvoicePdfReplacedNote invoice={invoice({ status: 'issued', has_pdf: true })} />,
+    );
+    expect(container.textContent).toBe('');
   });
 
   it('ayrıntı Go’nun tutarlarını biçimler; sıfır tevkifat yok', () => {

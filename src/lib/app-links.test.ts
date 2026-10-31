@@ -150,7 +150,7 @@ describe('bildirim bağlantı kataloğu (x-koro-link-paths)', () => {
     // payments.refund_receipt_rejected → /admin/refunds/{id}; payments.refund_request_evidence_rejected →
     // /orgs/{org}/refund-requests/{id} + /admin/refund-requests/{id}; parties.bank_account_evidence_rejected →
     // /orgs/{org}/payees/{id} + /admin/bank-accounts; billing.invoice_pdf_rejected → /orgs/{org}/invoices/{id} +
-    // /admin/invoices/{id}. Havale, doğrudan ödeme ve belge bildirimleri bağlantısız (T-399): metin yalnız.
+    // /admin/invoices/{id}. Havale, doğrudan ödeme ve belge bildirimleri BE-159'dan beri bağlantılı (aşağıda).
     const fin = { platformRoles: ['finance_admin'] };
     expect(appLinkHref(`/admin/refunds/${ID}`, fin)).toBe('/admin/finans/iadeler');
     expect(appLinkHref(`/admin/refund-requests/${ID}`, fin)).toBe(
@@ -169,6 +169,41 @@ describe('bildirim bağlantı kataloğu (x-koro-link-paths)', () => {
     const club = { orgKind: () => 'club' as const };
     expect(appLinkHref(`/orgs/${ID}/payees/${ID2}`, club)).toBe(
       `${ORG_PANEL_PATHS.club}/${ID}/odemeler/alacaklilar/${ID2}`,
+    );
+  });
+
+  it('reddedilen havale/ödeme/belge kanıtı (BE-159, WEB-044): finans ayrıntı ekranları; taraf belgesi org panelinde', () => {
+    // payments.notify_rejected_evidence: havale ve havale iadesi dekontu → /admin/incoming-transfers/{id},
+    // doğrudan ödeme → /admin/payments/{id}; parties belge → /admin/legal-parties/{id} + /orgs/{org}/legal-parties/{id}.
+    const fin = { platformRoles: ['finance_admin'] };
+    expect(appLinkHref(`/admin/incoming-transfers/${ID}`, fin)).toBe(
+      `/admin/finans/gelen-havaleler/${ID}`,
+    );
+    expect(appLinkHref(`/admin/payments/${ID}`, fin)).toBe(`/admin/finans/odemeler/${ID}`);
+    expect(appLinkHref(`/admin/legal-parties/${ID}`, fin)).toBe(
+      `/admin/finans/yasal-taraflar/${ID}`,
+    );
+    // Sorgulu liste biçimiyle karışmaz.
+    expect(appLinkHref('/admin/incoming-transfers?status=unmatched', fin)).toBe(
+      '/admin/finans/gelen-havaleler?durum=unmatched',
+    );
+    for (const path of [
+      `/admin/incoming-transfers/${ID}`,
+      `/admin/payments/${ID}`,
+      `/admin/legal-parties/${ID}`,
+    ]) {
+      // Yetkisiz rol ya da rolsüz okur: bağlantı yok; proxy (rol bilinmez) yönetim ekranına yönlendirir.
+      expect(appLinkHref(path, { platformRoles: ['support'] }), path).toBeUndefined();
+      expect(appLinkHref(path), path).toBeUndefined();
+      expect(appLinkRedirect(path), path).toMatch(/^\/admin\/finans\//);
+    }
+    for (const kind of ['company', 'club', 'university'] as const) {
+      expect(appLinkHref(`/orgs/${ID}/legal-parties/${ID2}`, { orgKind: () => kind })).toBe(
+        `${ORG_PANEL_PATHS[kind]}/${ID}/yasal/${ID2}`,
+      );
+    }
+    expect(appLinkHref(`/orgs/${ID}/legal-parties/${ID2}`, { orgKind: () => undefined })).toBe(
+      undefined,
     );
   });
 

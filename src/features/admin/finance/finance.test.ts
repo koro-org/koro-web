@@ -196,6 +196,35 @@ describe('dört göz: başlatanın onay düğmesi yok', () => {
     expect(bankAccountSteps({ ...base, status: 'superseded' }, ME).steps).toEqual([]);
   });
 
+  it('banka hesabı: kanıtı yükleyen (BE-159 evidence_uploaded_by) doğrulayamaz ve onaylayamaz', () => {
+    // Reddedilen kanıtı başvurandan başka biri yeniledi: o kişiye yalnız ret; başkalarına adımlar aynı.
+    const replaced = { submitted_by: OTHER, evidence_uploaded_by: ME };
+    expect(
+      bankAccountSteps({ ...replaced, status: 'pending_verification', verified_by: undefined }, ME),
+    ).toEqual({ steps: ['reject'], waiting: 'ownEvidence' });
+    expect(
+      bankAccountSteps({ ...replaced, status: 'pending_approval', verified_by: THIRD }, ME),
+    ).toEqual({ steps: ['reject'], waiting: 'ownEvidence' });
+    expect(
+      bankAccountSteps({ ...replaced, status: 'pending_approval', verified_by: THIRD }, OTHER),
+    ).toEqual({ steps: ['reject'], waiting: 'ownRequest' });
+    expect(
+      bankAccountSteps(
+        {
+          submitted_by: OTHER,
+          evidence_uploaded_by: THIRD,
+          status: 'pending_approval',
+          verified_by: undefined,
+        },
+        ME,
+      ).steps,
+    ).toEqual(['approve', 'reject']);
+    expect(
+      toBankAccountAdminRow({ evidence_uploaded_by: ME } as BankAccountAdminDTO)
+        .evidence_uploaded_by,
+    ).toBe(ME);
+  });
+
   it('tahsilat hesabı, alacak tahsilatı, fatura ve belge', () => {
     expect(
       collectionAccountSteps({ status: 'pending_approval', created_by: ME, is_default: false }, ME),

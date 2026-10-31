@@ -46,6 +46,16 @@ export function invoicePdfReplaceable(
   );
 }
 
+/**
+ * Kesilmiş faturanın yenilenen PDF'i yeniden doğrulama bekliyor (BE-154b): `pdf_replaced_at` dolu, `verified_at` boş.
+ * Org görünümü `verified_at`'i BE-159'dan beri taşır; finans kuyruğu (`invoiceSteps`) ile org fatura sayfası ortak.
+ */
+export function awaitsReverification(
+  i: Pick<InvoiceDTO, 'status' | 'pdf_replaced_at' | 'verified_at'>,
+): boolean {
+  return i.status === 'issued' && i.pdf_replaced_at !== undefined && i.verified_at === undefined;
+}
+
 /** Bu org reddedilmiş PDF'i yenileyebilir mi (ipucu; k29): satıcının kestiği ve düzenleyeni bu org olan fatura. */
 export function canReplaceInvoicePdf(
   invoice: Pick<
