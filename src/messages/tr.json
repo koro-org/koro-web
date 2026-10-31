@@ -4,6 +4,26 @@
     "comingSoon": "Bu sayfa tasarım tamamlanınca burada olacak.",
     "skipToContent": "İçeriğe geç"
   },
+  "shell": {
+    "menu": "Menü",
+    "areas": {
+      "label": "Alanların",
+      "personal": "Kişisel alan",
+      "club": "Kulüp paneli",
+      "company": "Şirket paneli",
+      "university": "Üniversite paneli",
+      "admin": "Yönetim"
+    },
+    "public": {
+      "navLabel": "Keşfet",
+      "clubs": "Kulüpler",
+      "events": "Etkinlikler",
+      "companies": "Şirketler",
+      "signIn": "Giriş yap",
+      "register": "Kayıt ol",
+      "myPanel": "Panelim"
+    }
+  },
   "company": {
     "titles": {
       "picker": "Şirket paneli",
@@ -2198,7 +2218,8 @@
         "suspended": "Bu organizasyon askıya alındı; değişiklik yapılamaz.",
         "closed": "Bu organizasyon kapatıldı."
       },
-      "notManager": "Bu organizasyonda yönetici rolün yok; yönetim sayfaları yöneticilere açıktır."
+      "notManager": "Bu organizasyonda yönetici rolün yok; yönetim sayfaları yöneticilere açıktır.",
+      "menu": "Panel menüsü"
     },
     "titles": {
       "clubPicker": "Kulüp paneli",
@@ -3971,7 +3992,8 @@
       "yourRoles": "Platform rollerin:",
       "noRoles": "Hesabında platform rolü görünmüyor. Yönetim sayfaları platform ekibine açıktır; rolün yeni verildiyse çıkış yapıp yeniden gir.",
       "mfaMissing": "Platform rolleri iki adımlı doğrulamalı oturum ister; hesabında iki adımlı doğrulama kurulu değil.",
-      "mfaSetup": "İki adımlı doğrulamayı kur"
+      "mfaSetup": "İki adımlı doğrulamayı kur",
+      "menu": "Yönetim menüsü"
     },
     "home": {
       "title": "Platform yönetimi",

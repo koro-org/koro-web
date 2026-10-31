@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useTransition } from 'react';
 
 import { focusOnMount } from '@/components/forms/focus';
+import { buttonVariants } from '@/components/ui/button';
 import { useRouter } from '@/i18n/navigation';
 
 /**
@@ -24,6 +25,7 @@ export function RouteError({ reset }: { error: Error & { digest?: string }; rese
       <p>{t('body')}</p>
       <button
         type="button"
+        className={buttonVariants()}
         aria-disabled={pending || undefined}
         onClick={() =>
           startTransition(() => {

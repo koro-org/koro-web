@@ -1,0 +1,259 @@
+/*
+ * Koro web teması (WEB-048, Q-41): Tailwind CSS 4 + shadcn/ui token'ları. Tasarım paketi (koro-design#1) gelince
+ * yalnız bu dosyadaki token değerleri değişir; bileşenler token adlarını (`bg-primary`, `text-muted-foreground` …)
+ * kullanır, ham renk yazmaz. Renk çiftleri WCAG 2.2 AA (normal metin ≥ 4.5:1) sağlar: ön plan/arka plan,
+ * `*-foreground`/zemini ve `muted-foreground` hem `background` hem `muted` üstünde. Koyu tema sistem tercihiyle
+ * (`prefers-color-scheme`) gelir; elle seçici yok.
+ */
+@import 'tailwindcss';
+
+:root {
+  color-scheme: light dark;
+  --radius: 0.5rem;
+
+  --background: oklch(0.99 0.002 260);
+  --foreground: oklch(0.22 0.02 260);
+  --card: oklch(1 0 0);
+  --card-foreground: var(--foreground);
+  --popover: oklch(1 0 0);
+  --popover-foreground: var(--foreground);
+  --primary: oklch(0.47 0.17 264);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.95 0.008 260);
+  --secondary-foreground: oklch(0.25 0.02 260);
+  --muted: oklch(0.96 0.006 260);
+  --muted-foreground: oklch(0.48 0.02 260);
+  --accent: oklch(0.94 0.02 264);
+  --accent-foreground: oklch(0.3 0.08 264);
+  --destructive: oklch(0.5 0.19 27);
+  --destructive-foreground: oklch(0.99 0 0);
+  --success: oklch(0.45 0.11 155);
+  --success-foreground: oklch(0.99 0 0);
+  --warning: oklch(0.96 0.05 85);
+  --warning-foreground: oklch(0.38 0.08 70);
+  --border: oklch(0.89 0.01 260);
+  --input: oklch(0.6 0.02 260);
+  --ring: oklch(0.47 0.17 264);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: oklch(0.18 0.012 260);
+    --foreground: oklch(0.95 0.005 260);
+    --card: oklch(0.22 0.014 260);
+    --card-foreground: var(--foreground);
+    --popover: oklch(0.22 0.014 260);
+    --popover-foreground: var(--foreground);
+    --primary: oklch(0.74 0.12 264);
+    --primary-foreground: oklch(0.18 0.03 264);
+    --secondary: oklch(0.28 0.015 260);
+    --secondary-foreground: oklch(0.95 0.005 260);
+    --muted: oklch(0.25 0.012 260);
+    --muted-foreground: oklch(0.75 0.015 260);
+    --accent: oklch(0.3 0.04 264);
+    --accent-foreground: oklch(0.95 0.01 264);
+    --destructive: oklch(0.7 0.16 25);
+    --destructive-foreground: oklch(0.18 0.03 25);
+    --success: oklch(0.75 0.13 155);
+    --success-foreground: oklch(0.18 0.03 155);
+    --warning: oklch(0.32 0.06 80);
+    --warning-foreground: oklch(0.93 0.06 90);
+    --border: oklch(0.34 0.015 260);
+    --input: oklch(0.6 0.02 260);
+    --ring: oklch(0.74 0.12 264);
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --font-sans:
+    system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif;
+}
+
+/*
+ * Temel katman: henüz bileşene geçirilmemiş (WEB-048b) stilsiz semantik HTML de okunur ve 360 px'de taşmaz.
+ * `:where()` sıfır özgüllüktür ve `@layer base` her zaman yardımcı sınıflara yenilir; sınıf taşıyan bileşen kendi
+ * görünümünü korur.
+ */
+@layer base {
+  * {
+    border-color: var(--color-border);
+    outline-color: var(--color-ring);
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    min-height: 100dvh;
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+
+  /* Odak görünürlüğü (WCAG 2.4.7 / 2.4.11): yalnız klavye odağında belirgin halka. */
+  :focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
+  }
+
+  :where(h1) {
+    font-size: 1.5rem;
+    line-height: 2rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    margin-block: 0 1rem;
+  }
+  :where(h2) {
+    font-size: 1.25rem;
+    line-height: 1.75rem;
+    font-weight: 600;
+    margin-block: 1.5rem 0.75rem;
+  }
+  :where(h3) {
+    font-size: 1.0625rem;
+    line-height: 1.5rem;
+    font-weight: 600;
+    margin-block: 1.25rem 0.5rem;
+  }
+  :where(main p, main dl, main form, main fieldset, main table, main section) {
+    margin-block-end: 1rem;
+  }
+  :where(main ul:not(nav ul), main ol:not(nav ol)) {
+    padding-inline-start: 1.25rem;
+    margin-block-end: 1rem;
+  }
+  :where(main ul:not(nav ul)) {
+    list-style: disc;
+  }
+  :where(main ol:not(nav ol)) {
+    list-style: decimal;
+  }
+  :where(main dt) {
+    font-weight: 600;
+  }
+  :where(main dd) {
+    margin-block-end: 0.5rem;
+  }
+  :where(a:not([class])) {
+    color: var(--color-primary);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  :where(a:not([class]):hover) {
+    text-decoration-thickness: 2px;
+  }
+
+  /* Form denetimleri: sınıfsız olanlar da sınırlı, dokunmaya uygun (≥ 44 px) ve kaba sığar. */
+  :where(
+    input:not([type='checkbox'], [type='radio'], [type='file'], [type='hidden'], [class]),
+    select:not([class]),
+    textarea:not([class])
+  ) {
+    display: block;
+    width: 100%;
+    max-width: 36rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--color-input);
+    border-radius: var(--radius-md);
+    background-color: var(--color-card);
+    color: var(--color-foreground);
+  }
+  :where(input[type='checkbox']:not([class]), input[type='radio']:not([class])) {
+    width: 1.125rem;
+    height: 1.125rem;
+    accent-color: var(--color-primary);
+    vertical-align: middle;
+    margin-inline-end: 0.5rem;
+  }
+  :where(input[type='file']:not([class])) {
+    max-width: 100%;
+  }
+  :where(label:not([class])) {
+    font-weight: 500;
+  }
+  :where(fieldset:not([class])) {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    padding: 0.75rem 1rem 1rem;
+    min-width: 0;
+  }
+  :where(legend:not([class])) {
+    font-weight: 600;
+    padding-inline: 0.25rem;
+  }
+  :where(button:not([class])) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--color-input);
+    border-radius: var(--radius-md);
+    background-color: var(--color-secondary);
+    color: var(--color-secondary-foreground);
+    font-weight: 500;
+    cursor: pointer;
+  }
+  :where(button:not([class]):hover) {
+    background-color: var(--color-accent);
+  }
+  :where(button[aria-disabled='true'], button:disabled) {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  /* Geniş içerik sayfayı yatay kaydırmaz (360 px kuralı): kendi kutusunda kayar. */
+  :where(main table:not([class])) {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    border-collapse: collapse;
+  }
+  :where(main th:not([class]), main td:not([class])) {
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--color-border);
+    text-align: start;
+    vertical-align: top;
+  }
+  :where(pre) {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  :where(img, svg, video, canvas) {
+    max-width: 100%;
+  }
+  :where([role='alert']:not([class])) {
+    color: var(--color-destructive);
+    font-weight: 500;
+  }
+}

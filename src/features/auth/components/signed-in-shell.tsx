@@ -1,23 +1,39 @@
 import type { ReactNode } from 'react';
 
 import { StepUpProvider } from '@/components/forms/step-up';
+import { PageContainer, PanelFrame } from '@/components/shell/page-container';
+import { SiteHeader } from '@/components/shell/site-header';
 import { TermsGate } from '@/features/consent/terms-gate';
 
 import { SessionBar } from './session-bar';
 
 /**
- * Oturumlu alanların ortak çerçevesi (`(app)`, `(org)` layout'ları): üst şerit, alan gezinmesi, `StepUpProvider`
- * (Go `authz.mfa_required` → oturumu doğrulat, isteği bir kez yinele; WEB-004) ve `TermsGate` (Go
- * `getMe.terms.acceptance_required` → içerik yerine kabul ekranı; BE-118, WEB-007). Yetki kararı yok.
+ * Oturumlu alanların ortak çerçevesi (`(app)`, `(org)`, `(admin)` layout'ları): üst çubuk (`SiteHeader`: alan
+ * gezinmesi `nav` + `SessionBar`; dar ekranda "Menü" arkasında), isteğe bağlı yan menü (`aside`: yönetim paneli),
+ * `StepUpProvider` (Go `authz.mfa_required` → oturumu doğrulat, isteği bir kez yinele; WEB-004) ve `TermsGate` (Go
+ * `getMe.terms.acceptance_required` → içerik yerine kabul ekranı; BE-118, WEB-007). Gezinme kapının dışındadır
+ * (kabul ekranında da görünür). Yetki kararı yok.
  */
-export function SignedInShell({ nav, children }: { nav?: ReactNode; children: ReactNode }) {
+export function SignedInShell({
+  nav,
+  aside,
+  children,
+}: {
+  nav?: ReactNode;
+  aside?: ReactNode;
+  children: ReactNode;
+}) {
+  const content = (
+    <StepUpProvider>
+      <TermsGate>{children}</TermsGate>
+    </StepUpProvider>
+  );
   return (
     <>
-      <SessionBar />
-      {nav}
-      <StepUpProvider>
-        <TermsGate>{children}</TermsGate>
-      </StepUpProvider>
+      <SiteHeader nav={nav} end={<SessionBar />} />
+      <PageContainer>
+        {aside ? <PanelFrame aside={aside}>{content}</PanelFrame> : content}
+      </PageContainer>
     </>
   );
 }

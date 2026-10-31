@@ -1,5 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 
+import { buttonVariants } from '@/components/ui/button';
+import { Pagination } from '@/components/ui/pagination';
 import { Link } from '@/i18n/navigation';
 
 import { CURSOR_PARAM } from '../paths';
@@ -20,10 +22,14 @@ export async function Pager({
   if (!nextCursor) return null;
   const t = await getTranslations('public');
   return (
-    <nav aria-label={t('pagination')}>
-      <Link href={{ pathname: path, query: { ...query, [CURSOR_PARAM]: nextCursor } }} rel="next">
+    <Pagination aria-label={t('pagination')}>
+      <Link
+        href={{ pathname: path, query: { ...query, [CURSOR_PARAM]: nextCursor } }}
+        rel="next"
+        className={buttonVariants({ variant: 'outline' })}
+      >
         {t('nextPage')}
       </Link>
-    </nav>
+    </Pagination>
   );
 }

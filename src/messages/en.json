@@ -4,6 +4,26 @@
     "comingSoon": "This page will be here once the design is ready.",
     "skipToContent": "Skip to content"
   },
+  "shell": {
+    "menu": "Menu",
+    "areas": {
+      "label": "Your areas",
+      "personal": "Personal area",
+      "club": "Club panel",
+      "company": "Company panel",
+      "university": "University panel",
+      "admin": "Administration"
+    },
+    "public": {
+      "navLabel": "Explore",
+      "clubs": "Clubs",
+      "events": "Events",
+      "companies": "Companies",
+      "signIn": "Sign in",
+      "register": "Sign up",
+      "myPanel": "My dashboard"
+    }
+  },
   "company": {
     "titles": {
       "picker": "Company panel",
@@ -2198,7 +2218,8 @@
         "suspended": "This organization is suspended; it cannot be changed.",
         "closed": "This organization is closed."
       },
-      "notManager": "You do not hold an admin role in this organization; management pages are open to its admins."
+      "notManager": "You do not hold an admin role in this organization; management pages are open to its admins.",
+      "menu": "Panel menu"
     },
     "titles": {
       "clubPicker": "Club panel",
@@ -3971,7 +3992,8 @@
       "yourRoles": "Your platform roles:",
       "noRoles": "Your account has no platform role. Administration pages are for the platform team; if you were just given a role, sign out and sign in again.",
       "mfaMissing": "Platform roles need a session with two-step verification; your account has no two-step verification set up.",
-      "mfaSetup": "Set up two-step verification"
+      "mfaSetup": "Set up two-step verification",
+      "menu": "Administration menu"
     },
     "home": {
       "title": "Platform administration",

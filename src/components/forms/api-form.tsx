@@ -21,6 +21,7 @@ import {
   type UseFormReturn,
 } from 'react-hook-form';
 
+import { noticeVariants } from '@/components/ui/notice';
 import { problemOutcome } from '@/lib/forms/problem-fields';
 import { useKeyTranslator } from '@/lib/forms/use-api-form';
 
@@ -183,14 +184,26 @@ function ErrorSummary() {
   };
 
   return (
-    <div ref={ref} tabIndex={-1} role="alert" aria-labelledby={titleId}>
-      <h2 id={titleId}>{t('summaryTitle')}</h2>
-      {formMessage ? <p>{tk(formMessage)}</p> : null}
+    <div
+      ref={ref}
+      tabIndex={-1}
+      role="alert"
+      aria-labelledby={titleId}
+      className={noticeVariants({ variant: 'destructive', className: 'mb-4 border-2' })}
+    >
+      <h2 id={titleId} className="mt-0 mb-2 text-base">
+        {t('summaryTitle')}
+      </h2>
+      {formMessage ? <p className="mb-2">{tk(formMessage)}</p> : null}
       {labelled.length > 0 || unlabelled.length > 0 ? (
-        <ul>
+        <ul className="list-disc ps-5">
           {labelled.map(({ name, key }) => (
             <li key={name}>
-              <a href={`#${fieldId(id, name)}`} onClick={(event) => focusField(event, name)}>
+              <a
+                href={`#${fieldId(id, name)}`}
+                onClick={(event) => focusField(event, name)}
+                className="text-destructive underline underline-offset-2"
+              >
                 {t('fieldError', { label: labels[name] ?? name, message: tk(key) })}
               </a>
             </li>

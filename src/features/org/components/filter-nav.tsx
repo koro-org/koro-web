@@ -1,3 +1,4 @@
+import { navLinkClass, navListClass } from '@/components/shell/nav-styles';
 import { Link } from '@/i18n/navigation';
 
 import { filterQuery } from '../list';
@@ -23,12 +24,13 @@ export function FilterNav({
 }) {
   return (
     <nav aria-label={label}>
-      <ul>
+      <ul className={navListClass.tabs}>
         {options.map((option) => (
           <li key={option.value ?? ''}>
             <Link
               href={{ pathname: path, query: filterQuery(query, name, option.value) }}
               aria-current={option.value === current ? 'page' : undefined}
+              className={navLinkClass}
             >
               {option.label}
             </Link>
