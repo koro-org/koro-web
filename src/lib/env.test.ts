@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   applyProcessSecretFiles,
+  errorTrackingStartupWarning,
   DEFAULT_SHUTDOWN_DELAY_SECONDS,
   FILE_SECRETS,
   parseSecurityContact,
@@ -161,12 +162,19 @@ describe('KORO_PUBLIC_MEDIA_ORIGIN (BE-120)', () => {
 
   it('açılış uyarısı yalnız üretimde ve değer yokken; uyarılar birlikte toplanır', () => {
     expect(startupWarnings({}, false)).toEqual([]);
-    const warnings = startupWarnings({ KORO_API_WEB_KEY: KEY }, true);
+    const warnings = startupWarnings(
+      { KORO_API_WEB_KEY: KEY, KORO_SENTRY_DSN_FILE: '/run/secrets/x' },
+      true,
+    );
     expect(warnings).toHaveLength(1);
     expect(warnings[0]).toContain('KORO_PUBLIC_MEDIA_ORIGIN');
     expect(
       startupWarnings(
-        { KORO_API_WEB_KEY: KEY, KORO_PUBLIC_MEDIA_ORIGIN: 'https://media.koro.example' },
+        {
+          KORO_API_WEB_KEY: KEY,
+          KORO_PUBLIC_MEDIA_ORIGIN: 'https://media.koro.example',
+          KORO_SENTRY_DSN: 'https://k@glitchtip.koro.example/1',
+        },
         true,
       ),
     ).toEqual([]);
@@ -253,4 +261,53 @@ describe('shutdownDelaySeconds', () => {
       'KORO_SHUTDOWN_DELAY_SECONDS',
     ),
   );
+});
+
+describe('KORO_SENTRY_DSN / KORO_SENTRY_ENVIRONMENT (OPS-014)', () => {
+  it('isteğe bağlı: boşsa hata takibi kapalı, ortam geliştirmede development', () => {
+    vi.stubEnv('KORO_SENTRY_DSN', '');
+    vi.stubEnv('KORO_SENTRY_ENVIRONMENT', '');
+    expect(serverEnv().KORO_SENTRY_DSN).toBeUndefined();
+    expect(serverEnv().KORO_SENTRY_ENVIRONMENT).toBe('development');
+  });
+
+  it('DSN zarf adresine ve anahtara çözülür; _FILE destekli', () => {
+    expect(FILE_SECRETS).toContain('KORO_SENTRY_DSN');
+    vi.stubEnv('KORO_SENTRY_DSN', 'https://pubkey@glitchtip.koro.example/3');
+    vi.stubEnv('KORO_SENTRY_ENVIRONMENT', 'staging');
+    expect(serverEnv().KORO_SENTRY_DSN).toEqual({
+      envelopeUrl: 'https://glitchtip.koro.example/api/3/envelope/',
+      publicKey: 'pubkey',
+    });
+    expect(serverEnv().KORO_SENTRY_ENVIRONMENT).toBe('staging');
+  });
+
+  it.each([
+    'glitchtip.koro.example/3',
+    'https://glitchtip.koro.example/3',
+    'https://k@glitchtip.koro.example/x',
+  ])('biçim dışı DSN reddedilir, ileti değeri taşımaz: %s', (bad) => {
+    vi.stubEnv('KORO_SENTRY_DSN', bad);
+    let message = '';
+    try {
+      serverEnv();
+    } catch (e) {
+      message = String(e);
+    }
+    expect(message).toContain('KORO_SENTRY_DSN');
+    expect(message).not.toContain('glitchtip.koro.example');
+  });
+
+  it('ortam adı biçimi', () => {
+    vi.stubEnv('KORO_SENTRY_ENVIRONMENT', 'Prod Ortamı');
+    expect(() => serverEnv()).toThrow('KORO_SENTRY_ENVIRONMENT');
+  });
+
+  it('açılış uyarısı yalnız üretimde ve DSN yokken', () => {
+    expect(errorTrackingStartupWarning({}, false)).toBeUndefined();
+    expect(errorTrackingStartupWarning({}, true)).toContain('KORO_SENTRY_DSN');
+    expect(
+      errorTrackingStartupWarning({ KORO_SENTRY_DSN_FILE: '/run/secrets/sentry_dsn' }, true),
+    ).toBeUndefined();
+  });
 });

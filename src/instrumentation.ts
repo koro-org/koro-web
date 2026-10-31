@@ -1,3 +1,5 @@
+import type { Instrumentation } from 'next';
+
 /**
  * Next sunucusu açılırken bir kez, istekler işlenmeden önce çalışır (Next `instrumentation.register`).
  * Yalnız Node çalışma zamanında: `*_FILE` sırlarını Next'in okuyacağı yere koyar, `KORO_STORAGE_ORIGIN` ve
@@ -19,3 +21,14 @@ export async function register() {
   parsePublicMediaOrigin(process.env.KORO_PUBLIC_MEDIA_ORIGIN, { dev });
   installGracefulShutdown({ delayMs: shutdownDelaySeconds() * 1000 });
 }
+
+/**
+ * Sunucu hatası (render, route handler, server action, proxy) → hata takibi (OPS-014, `src/lib/error-tracking`).
+ * `KORO_SENTRY_DSN` yoksa hiçbir şey yapmaz. İstek yolu, başlıkları ve çerezleri okunmaz; yalnız rota şablonu ve
+ * yöntem gider (KVKK: abonelik belirteci, oturum çerezi, sorgu dizesi olaya girmez).
+ */
+export const onRequestError: Instrumentation.onRequestError = async (error, request, context) => {
+  if (process.env.NEXT_RUNTIME !== 'nodejs') return;
+  const { reportRequestError } = await import('./lib/error-tracking/report');
+  await reportRequestError(error, { method: request.method }, context);
+};

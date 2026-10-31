@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 
 import { z } from 'zod';
 
+import { parseSentryDsn } from './error-tracking/dsn';
 import { parsePublicMediaOrigin } from './security/csp';
 
 /**
@@ -117,6 +118,36 @@ const schema = z.object({
   ),
   /** security.txt `Policy` alanı: güvenlik açığı bildirme politikasının adresi. İsteğe bağlı: yoksa alan yazılmaz. */
   KORO_SECURITY_POLICY_URL: z.preprocess(blankAsUndefined, externalUrl.optional()),
+  /**
+   * Hata takibi (OPS-014; GlitchTip, Sentry protokolü) DSN'i: `https://<anahtar>@<host>/<proje>`. Yoksa hata takibi
+   * tamamen kapalı. Alma anahtarını taşır: `_FILE` destekli, değeri loglanmaz. Yalnız sunucu (`NEXT_PUBLIC_` değil).
+   */
+  KORO_SENTRY_DSN: z.preprocess(
+    blankAsUndefined,
+    z
+      .string()
+      .optional()
+      .transform((v, ctx) => {
+        try {
+          return parseSentryDsn(v, { dev: !isProduction });
+        } catch (error) {
+          ctx.addIssue({ code: 'custom', message: (error as Error).message });
+          return z.NEVER;
+        }
+      }),
+  ),
+  /** Olayların ortam adı (`staging`, `prod`); boşsa üretimde `production`, aksi hâlde `development`. */
+  KORO_SENTRY_ENVIRONMENT: z
+    .preprocess(
+      blankAsUndefined,
+      z
+        .string()
+        .regex(/^[a-z0-9-]{1,32}$/, {
+          error: 'KORO_SENTRY_ENVIRONMENT küçük harf, rakam ve tire (en çok 32) olmalı',
+        })
+        .optional(),
+    )
+    .transform((v) => v ?? (isProduction ? 'production' : 'development')),
   /** `true` ise tüm sayfalar noindex (staging/preview). */
   KORO_NOINDEX: z
     .enum(['true', 'false'])
@@ -132,7 +163,11 @@ type ReadFile = (path: string) => string;
 const readUtf8: ReadFile = (path) => readFileSync(path, 'utf8');
 
 /** `serverEnv()`'in `_FILE` ile okuduğu sırlar (değerleri `process.env`'e yazılmaz). */
-export const FILE_SECRETS = ['KORO_REVALIDATE_SECRET', 'KORO_API_WEB_KEY'] as const;
+export const FILE_SECRETS = [
+  'KORO_REVALIDATE_SECRET',
+  'KORO_API_WEB_KEY',
+  'KORO_SENTRY_DSN',
+] as const;
 
 /**
  * Next'in kendisinin `process.env`'den okuduğu sırlar: dosyadan okunup `process.env`'e konmak zorunda
@@ -210,14 +245,28 @@ export function publicMediaStartupWarning(
   return 'env: KORO_PUBLIC_MEDIA_ORIGIN tanımsız; public logo/kapak görselleri gösterilmez (BE-120)';
 }
 
+/**
+ * Açılış uyarısı (OPS-014): üretim derlemesinde `KORO_SENTRY_DSN` ya da `_FILE` yoksa sunucu hataları yalnız loglanır,
+ * hata takibine gitmez. Açılışı durdurmaz.
+ */
+export function errorTrackingStartupWarning(
+  env: Env = process.env,
+  production: boolean = isProduction,
+): string | undefined {
+  if (!production || env.KORO_SENTRY_DSN || env.KORO_SENTRY_DSN_FILE) return undefined;
+  return 'env: KORO_SENTRY_DSN tanımsız; sunucu hataları hata takibine gönderilmez (OPS-014)';
+}
+
 /** Açılışta basılan uyarılar (`instrumentation.ts`); her biri yalnız değişken adını taşır. */
 export function startupWarnings(
   env: Env = process.env,
   production: boolean = isProduction,
 ): string[] {
-  return [webKeyStartupWarning(env, production), publicMediaStartupWarning(env, production)].filter(
-    (w): w is string => w !== undefined,
-  );
+  return [
+    webKeyStartupWarning(env, production),
+    publicMediaStartupWarning(env, production),
+    errorTrackingStartupWarning(env, production),
+  ].filter((w): w is string => w !== undefined);
 }
 
 /** Varsayılan boşaltma gecikmesi: üretimde 15 sn (koro-infra stop_grace_period'u buna göre), aksi hâlde 0. */
