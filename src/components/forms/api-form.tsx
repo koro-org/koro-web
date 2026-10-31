@@ -25,6 +25,7 @@ import { noticeVariants } from '@/components/ui/notice';
 import { problemOutcome } from '@/lib/forms/problem-fields';
 import { useKeyTranslator } from '@/lib/forms/use-api-form';
 
+import { ClientForm } from './client-form';
 import { useTermsGate } from './terms-retry';
 
 /**
@@ -35,6 +36,8 @@ import { useTermsGate } from './terms-retry';
  * - `submit`: Orval'ın TanStack Query mutation'ı (`mutateAsync`). Tarayıcı Go'yu aynı origin'den çağırır; oturum
  *   cookie'sini Go yazar, Next görmez.
  * - Çift gönderim: istek sürerken yeni gönderim yok sayılır; düğme `aria-disabled`, form `aria-busy`.
+ * - Hidrasyon öncesi gönderim yok (WEB-051): kök `ClientForm` (`method="post"`, `action` yok) ve `SubmitButton`
+ *   hidrasyona kadar `disabled`; alanlar hiçbir koşulda adrese (GET sorgusuna) düşmez.
  * - Hata: Go'nun RFC 9457 yanıtı alanlara (`errors[].location`) ve form düzeyine dağıtılır (`problemOutcome`);
  *   hata özeti (`role="alert"`) her başarısız gönderimde odak alır, alan bağlantıları ilgili girdiye götürür.
  * - Koşul kapısı: Go `consent.terms_acceptance_required` derse kabul diyaloğu açılır, kabulde gönderim bir kez
@@ -123,7 +126,7 @@ export function ApiForm<TIn extends FieldValues, TOut, TResult>({
   return (
     <FormProvider {...form}>
       <FormMetaContext.Provider value={{ id, labels: fieldLabels }}>
-        <form
+        <ClientForm
           id={id}
           noValidate
           onSubmit={onSubmit}
@@ -132,7 +135,7 @@ export function ApiForm<TIn extends FieldValues, TOut, TResult>({
         >
           <ErrorSummary />
           {children}
-        </form>
+        </ClientForm>
       </FormMetaContext.Provider>
     </FormProvider>
   );

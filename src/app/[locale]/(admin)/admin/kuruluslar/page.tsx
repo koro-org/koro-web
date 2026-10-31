@@ -63,7 +63,7 @@ export default async function Page({
             <Link href={ADMIN_PATHS.newClub}>{t('newClubLink')}</Link>
           </p>
         ) : null}
-        <form role="search" aria-label={t('searchLabel')}>
+        <form method="get" role="search" aria-label={t('searchLabel')}>
           {kind ? <input type="hidden" name={KIND_PARAM} value={kind} /> : null}
           {status ? <input type="hidden" name={STATUS_PARAM} value={status} /> : null}
           <label htmlFor="admin-org-q">{t('q')}</label>{' '}

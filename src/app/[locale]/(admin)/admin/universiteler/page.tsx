@@ -51,7 +51,7 @@ export default async function Page({
       <main id="main">
         <h1>{t('title')}</h1>
         <p>{t('intro')}</p>
-        <form role="search" aria-label={t('searchLabel')}>
+        <form method="get" role="search" aria-label={t('searchLabel')}>
           {state ? <input type="hidden" name={STATUS_PARAM} value={state} /> : null}
           <label htmlFor="admin-university-q">{t('q')}</label>{' '}
           <input

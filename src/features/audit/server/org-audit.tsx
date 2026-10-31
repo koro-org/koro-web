@@ -49,7 +49,7 @@ export async function renderOrgAudit(ctx: OrgContext, search: SearchParams): Pro
     <main id="main">
       <h1>{t('title')}</h1>
       <p>{t('intro', { days: AUDIT_MAX_DAYS })}</p>
-      <form aria-label={t('filterLabel')}>
+      <form method="get" aria-label={t('filterLabel')}>
         <p>
           <label htmlFor="audit-from">{t('from')}</label>{' '}
           <input id="audit-from" type="date" name={FROM_PARAM} defaultValue={filter.from} />

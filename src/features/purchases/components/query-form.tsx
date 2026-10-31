@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { type FormEvent, useId } from 'react';
 
-import { buttonVariants } from '@/components/ui/button';
+import { ClientForm, ClientSubmitButton } from '@/components/forms/client-form';
 import { filterQuery } from '@/features/org/list';
 import { useRouter } from '@/i18n/navigation';
 
@@ -34,12 +34,10 @@ export function QueryForm({
     router.push({ pathname: path, query: filterQuery(query, name, value || undefined) });
   };
   return (
-    <form role="search" onSubmit={submit}>
+    <ClientForm role="search" onSubmit={submit}>
       <label htmlFor={id}>{t('search')}</label>
       <input id={id} name={name} type="search" defaultValue={current} maxLength={maxLength} />
-      <button type="submit" className={buttonVariants()}>
-        {t('searchSubmit')}
-      </button>
-    </form>
+      <ClientSubmitButton>{t('searchSubmit')}</ClientSubmitButton>
+    </ClientForm>
   );
 }

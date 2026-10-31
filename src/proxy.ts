@@ -11,6 +11,7 @@ import {
   parsePublicMediaOrigin,
   parseStorageOrigin,
 } from './lib/security/csp';
+import { hasSensitiveQuery } from './lib/security/sensitive-query';
 import { readSessionCookie } from './lib/session';
 
 /**
@@ -25,6 +26,11 @@ import { readSessionCookie } from './lib/session';
  * 5. RFC 8058 tek tık abonelikten çıkma: posta sağlayıcısının `POST /abonelikten-cik/<belirteç>` isteği aynı yoldaki
  *    sayfaya değil route handler'a iç yeniden yazımla gider (`oneClickRewritePath`; WEB-037). Yalnız POST, yalnız dil
  *    öneksiz tek parça; GET sayfadır. Dil, oturum, CSP adımları bu isteğe uygulanmaz; yol (belirteç) loglanmaz.
+ * 6. Form güvenliği (WEB-051; `components/forms/client-form.tsx`): sayfaya gelen her POST (hidrasyondan önce
+ *    tarayıcının kendi form gönderimi; Server Action yok) gövdesi okunmadan aynı adrese 303 ile GET'e döner; hassas
+ *    adlı sorgu parametresi (`password`, `token`, `email` …; `lib/security/sensitive-query.ts`) taşıyan istek
+ *    sorgusuz adrese 303 ile yönlenir. İkisi de diğer adımlardan önce: korumalı sayfa yönlendirmesi sorguyu `next`'e
+ *    taşımasın.
  * Giriş sayfasından "cookie var → panele" yönlendirmesi bilerek yok: süresi dolmuş cookie döngü yaratır.
  */
 const intl = createIntlMiddleware(routing);
@@ -46,6 +52,21 @@ export function splitLocale(pathname: string): { prefix: string; path: string } 
   return { prefix: '', path: pathname };
 }
 
+/**
+ * Formun adrese ya da sayfaya düşen gönderimi (WEB-051). POST: tarayıcının kendi form gönderimi (`ClientForm`
+ * `method="post"`, `action` yok → o anki sayfa); Next sayfayı yine çizerdi, 303 ile yenilemede yeniden gönderim
+ * sorusu ve geçmişte POST kaydı kalmaz. `Next-Action` başlıklı istek Next'e bırakılır (Server Action yok; olursa
+ * Next kendisi denetler). Hassas sorgu: parametrelerin tamamı atılır (hepsi aynı formun alanlarıdır).
+ */
+function formSafetyRedirect(request: NextRequest): NextResponse | undefined {
+  const sensitive = hasSensitiveQuery(request.nextUrl.searchParams);
+  const formPost = request.method.toUpperCase() === 'POST' && !request.headers.has('next-action');
+  if (!formPost && !sensitive) return undefined;
+  const url = request.nextUrl.clone();
+  if (sensitive) url.search = '';
+  return NextResponse.redirect(url, 303);
+}
+
 export function proxy(request: NextRequest): NextResponse {
   const oneClick = oneClickRewritePath(request.method, request.nextUrl.pathname);
   if (oneClick) {
@@ -54,6 +75,9 @@ export function proxy(request: NextRequest): NextResponse {
     url.search = '';
     return NextResponse.rewrite(url);
   }
+
+  const formRedirect = formSafetyRedirect(request);
+  if (formRedirect) return formRedirect;
 
   const { prefix, path } = splitLocale(request.nextUrl.pathname);
 
