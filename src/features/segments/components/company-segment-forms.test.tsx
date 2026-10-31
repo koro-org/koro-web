@@ -33,6 +33,7 @@ const E1 = '0190a000-0000-7000-8000-00000000e001';
 const E2 = '0190a000-0000-7000-8000-00000000e002';
 const U1 = '0190a000-0000-7000-8000-0000000000a1';
 const D1 = '0190a000-0000-7000-8000-0000000000d1';
+const D2 = '0190a000-0000-7000-8000-0000000000d2';
 const C1 = '0190a000-0000-7000-8000-0000000000c1';
 const C2 = '0190a000-0000-7000-8000-0000000000c2';
 
@@ -191,7 +192,20 @@ describe('şirket segmenti: etkinlik boyutu (WEB-046)', () => {
       getListDepartmentsMockHandler(({ request }) => {
         deptSearches.push(new URL(request.url));
         return {
-          items: [{ department_id: D1, name: 'Bilgisayar Mühendisliği', degree_level: 'bachelor' }],
+          items: [
+            {
+              department_id: D1,
+              name: 'Bilgisayar Mühendisliği',
+              degree_level: 'bachelor',
+              is_active: true,
+              university: {
+                university_id: U1,
+                org_id: ORG,
+                name: 'Orta Doğu Teknik Üniversitesi',
+                city: 'Ankara',
+              },
+            },
+          ],
         };
       }),
       getListClubsMockHandler(() => ({
@@ -270,12 +284,21 @@ describe('şirket segmenti: etkinlik boyutu (WEB-046)', () => {
         segment={{
           segment_id: SEGMENT,
           name: 'Kariyer',
-          definition: { uni: [U1], dept: [D1], club: [C2], year: [2], event: [E1, E2] },
+          definition: { uni: [U1], dept: [D1, D2], club: [C2], year: [2], event: [E1, E2] },
         }}
         etag={'"s1"'}
         chosen={{
           uni: [{ value: U1, title: 'ODTÜ', targetable: true }],
-          dept: [{ value: D1, targetable: true }],
+          dept: [
+            {
+              value: D1,
+              title: 'Fizik',
+              detail: 'Ege Üniversitesi',
+              targetable: true,
+              closed: true,
+            },
+            { value: D2, targetable: false },
+          ],
           club: [{ value: C2, title: 'Destek Grubu', targetable: false }],
           event: [
             { value: E1, title: 'Kariyer Günleri', detail: 'Kariyer Kulübü', targetable: true },
@@ -287,7 +310,14 @@ describe('şirket segmenti: etkinlik boyutu (WEB-046)', () => {
     const user = userEvent.setup();
     expect(screen.getByText('Kullanılan boyut: 5/4')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'ODTÜ üniversitesini çıkar' })).toBeTruthy();
-    expect(screen.getByText(/Adı gösterilemeyen bölüm/, { selector: 'li' })).toBeTruthy();
+    // WEB-053: kayıtlı bölüm `getDepartment` adıyla + üniversitesiyle; kapanmış bölüm rozetli, okunamayan işaretli.
+    const closedDept = screen.getByText(/Fizik · Ege Üniversitesi/, { selector: 'li' });
+    expect(within(closedDept).getByText('Kapanmış bölüm')).toBeTruthy();
+    const unknownDept = screen.getByText(/Adı gösterilemeyen bölüm/, { selector: 'li' });
+    expect(within(unknownDept).getByText(/Artık okunamıyor/)).toBeTruthy();
+    await user.click(
+      screen.getByRole('button', { name: 'Adı gösterilemeyen bölüm bölümünü çıkar' }),
+    );
     const sensitive = screen.getByText(/Destek Grubu/, { selector: 'li' });
     expect(within(sensitive).getByText(/Hassas ya da okunamayan kulüp/)).toBeTruthy();
     const unknown = screen.getByText(/Okunamayan etkinlik/, { selector: 'li' });
