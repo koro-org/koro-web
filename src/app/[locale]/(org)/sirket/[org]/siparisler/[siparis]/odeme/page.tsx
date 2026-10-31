@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
+import { Notice } from '@/components/ui/notice';
 import { companyTitle } from '@/features/company/metadata';
 import { openOrgPage, type OrgRouteParams } from '@/features/org/server/context';
 import { guardOrgPage } from '@/features/org/server/guard';
@@ -37,7 +38,11 @@ export default async function Page({ params }: OrgRouteParams<{ siparis: string 
           <Link href={ctx.paths.company.order(order.order_id)}>{t('back')}</Link>
         </p>
         <h1>{t('title', { no: order.order_no })}</h1>
-        {read === null ? <p role="status">{t('notAwaiting')}</p> : null}
+        {read === null ? (
+          <Notice role="status" className="mb-4">
+            {t('notAwaiting')}
+          </Notice>
+        ) : null}
         {read?.ok ? <PaymentInstructions instructions={read.instructions} /> : null}
         {read && !read.ok ? <PaymentUnavailable code={read.code} /> : null}
       </main>

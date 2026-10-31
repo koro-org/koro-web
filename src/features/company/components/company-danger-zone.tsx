@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { SectionCard } from '@/components/ui/card';
 import {
   CloseOrgForm,
   OwnershipTransferForm,
@@ -31,7 +32,7 @@ export async function CompanyDangerZone({
   const reauth = reauthKind(ctx.mfaEnabled);
   const show = dangerActions('company', ctx.role, ctx.platformAdmin);
   return (
-    <section aria-labelledby="company-danger-title">
+    <SectionCard aria-labelledby="company-danger-title">
       <h2 id="company-danger-title">{t('title')}</h2>
       {!show.transfer && !show.close ? <p>{tCompany('ownerOnly')}</p> : null}
       {show.transfer ? (
@@ -44,6 +45,6 @@ export async function CompanyDangerZone({
           <CloseOrgForm orgId={ctx.orgId} reauth={reauth} />
         </AcknowledgeGate>
       ) : null}
-    </section>
+    </SectionCard>
   );
 }

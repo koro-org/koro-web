@@ -6,6 +6,8 @@ import { z } from 'zod';
 
 import { ApiForm } from '@/components/forms/api-form';
 import { SubmitButton, TextField } from '@/components/forms/fields';
+import { buttonVariants } from '@/components/ui/button';
+import { SectionCard } from '@/components/ui/card';
 import { FormMessageError } from '@/lib/forms/problem-fields';
 import { useApiForm } from '@/lib/forms/use-api-form';
 
@@ -41,7 +43,7 @@ export function AddToCart({
   const [notice, setNotice] = useState<Notice>();
   const line = findLine(cart, offeringId);
   return (
-    <section aria-labelledby="cart-add-title">
+    <SectionCard aria-labelledby="cart-add-title">
       <h2 id="cart-add-title">{t('addTitle')}</h2>
       <p>{t('addIntro')}</p>
       {line ? <p>{t('inCart', { quantity: line.quantity })}</p> : null}
@@ -65,13 +67,16 @@ export function AddToCart({
             remove(offeringId);
             setNotice('removed');
           }}
+          className={buttonVariants({ variant: 'outline' })}
         >
           {t('remove')}
         </button>
       ) : null}
-      <p role="status">{notice ? t(`notices.${notice}`) : null}</p>
+      <p role="status" className="text-sm font-medium text-success">
+        {notice ? t(`notices.${notice}`) : null}
+      </p>
       <CartLink orgId={orgId} userId={userId} />
-    </section>
+    </SectionCard>
   );
 }
 

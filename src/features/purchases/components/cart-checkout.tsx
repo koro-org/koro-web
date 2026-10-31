@@ -8,6 +8,11 @@ import { z } from 'zod';
 import { ApiForm, fieldErrorKey, fieldId } from '@/components/forms/api-form';
 import { SelectField, SubmitButton } from '@/components/forms/fields';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { buttonVariants } from '@/components/ui/button';
+import { SectionCard } from '@/components/ui/card';
+import { DescriptionList } from '@/components/ui/description-list';
+import { EmptyState } from '@/components/ui/empty-state';
+import { noticeVariants } from '@/components/ui/notice';
 import { Link } from '@/i18n/navigation';
 import { createOrder } from '@/lib/api/generated/endpoints/orders/orders';
 import type { OrderDTO } from '@/lib/api/generated/model';
@@ -127,18 +132,23 @@ export function CartCheckout({
     buyer_party_id: t('party'),
   };
   return (
-    <section aria-labelledby="cart-title">
+    <SectionCard aria-labelledby="cart-title">
       <h2 id="cart-title">{t('linesTitle', { count: cart.lines.length, max: CART_MAX_LINES })}</h2>
-      <p>{t('memoryNote')}</p>
+      <p className="text-sm text-muted-foreground">{t('memoryNote')}</p>
       {uncertain ? (
-        <p role="status">
+        <p role="status" className={noticeVariants({ variant: 'warning', className: 'mb-4' })}>
           {t('unknownOutcome')} <Link href={paths.company.orders}>{t('allOrders')}</Link>
         </p>
       ) : null}
       {cart.lines.length === 0 ? (
-        <p>
-          {t('empty')} <Link href={paths.offerings}>{t('catalogLink')}</Link>
-        </p>
+        <EmptyState
+          title={t('empty')}
+          action={
+            <Link href={paths.offerings} className={buttonVariants({ variant: 'outline' })}>
+              {t('catalogLink')}
+            </Link>
+          }
+        />
       ) : (
         <ApiForm
           id={FORM_ID}
@@ -164,7 +174,7 @@ export function CartCheckout({
             setPlaced(result.orders);
           }}
         >
-          <ol>
+          <ol className="mb-4 list-none divide-y p-0 [&>li]:py-4 [&>li:first-child]:pt-0">
             {cart.lines.map((line, i) => (
               <li key={line.offeringId}>
                 <CartLineItem
@@ -202,7 +212,7 @@ export function CartCheckout({
           <SubmitButton>{t('submit')}</SubmitButton>
         </ApiForm>
       )}
-    </section>
+    </SectionCard>
   );
 }
 
@@ -253,9 +263,9 @@ function CartLineItem({
       </h3>
       {summary ? <p>{t('seller', { name: summary.line.seller.name })}</p> : null}
       {amounts ? (
-        <dl>
+        <DescriptionList>
           <LineAmountItems line={amounts.line} currency={amounts.currency} />
-        </dl>
+        </DescriptionList>
       ) : summary ? (
         <p>
           {tCatalog('unitPrice', {
@@ -287,6 +297,7 @@ function CartLineItem({
         aria-disabled={isSubmitting || undefined}
         disabled={isSubmitting}
         aria-describedby={titleId}
+        className={buttonVariants({ variant: 'outline' })}
       >
         {t('remove')}
       </button>

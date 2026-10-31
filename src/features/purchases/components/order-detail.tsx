@@ -1,5 +1,10 @@
 import { getFormatter, getTranslations } from 'next-intl/server';
 
+import { Badge, statusBadgeVariant } from '@/components/ui/badge';
+import { SectionCard } from '@/components/ui/card';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { DescriptionList } from '@/components/ui/description-list';
+import { Notice } from '@/components/ui/notice';
 import { EvidenceFile } from '@/features/files/components/evidence-file';
 import { offersRefundRequest } from '@/features/refund-requests/model';
 import { Link } from '@/i18n/navigation';
@@ -58,11 +63,13 @@ export async function OrderDetail({
   const awaiting = o.status === 'awaiting_payment';
   return (
     <>
-      <dl>
+      <DescriptionList>
         <dt>{t('reference')}</dt>
         <dd>{o.order_no}</dd>
         <dt>{t('status')}</dt>
-        <dd>{tStatus(o.status)}</dd>
+        <dd>
+          <Badge variant={statusBadgeVariant(o.status)}>{tStatus(o.status)}</Badge>
+        </dd>
         {dates.map((d) =>
           d.value ? (
             <div key={d.key}>
@@ -73,23 +80,25 @@ export async function OrderDetail({
             </div>
           ) : null,
         )}
-      </dl>
+      </DescriptionList>
       {awaiting ? (
         <p>
           <Link href={paths.orderPayment(o.order_id)}>{t('paymentLink')}</Link>
         </p>
       ) : null}
       {awaiting && o.direct_payments_status === 'unavailable' ? (
-        <p role="status">{t('directPaymentsUnavailable')}</p>
+        <Notice role="status" variant="warning">
+          {t('directPaymentsUnavailable')}
+        </Notice>
       ) : null}
-      <section aria-labelledby="order-amounts-title">
+      <SectionCard aria-labelledby="order-amounts-title">
         <h2 id="order-amounts-title">{t('amountsTitle')}</h2>
-        <dl>
+        <DescriptionList>
           <OrderAmountItems amounts={o} keys={AMOUNTS} />
-        </dl>
-      </section>
+        </DescriptionList>
+      </SectionCard>
       {o.buyer_snapshot ? (
-        <section aria-labelledby="order-buyer-title">
+        <SectionCard aria-labelledby="order-buyer-title">
           <h2 id="order-buyer-title">{t('buyerTitle')}</h2>
           <p>{o.buyer_snapshot.title}</p>
           {o.buyer_snapshot.tax_office || o.buyer_snapshot.tax_no ? (
@@ -98,17 +107,17 @@ export async function OrderDetail({
             </p>
           ) : null}
           {o.buyer_snapshot.address ? <p>{o.buyer_snapshot.address}</p> : null}
-        </section>
+        </SectionCard>
       ) : null}
       <section aria-labelledby="order-lines-title">
         <h2 id="order-lines-title">{t('linesTitle')}</h2>
-        <ul>
+        <CardList>
           {o.lines.map((line) => (
-            <li key={line.line_id}>
+            <CardListItem key={line.line_id}>
               <OrderLine line={line} currency={o.currency} admin={admin} when={when} />
-            </li>
+            </CardListItem>
           ))}
-        </ul>
+        </CardList>
       </section>
       {admin && awaiting ? <CancelOrderAction orderId={o.order_id} /> : null}
       {offersRefundRequest(o.status) ? (
@@ -136,7 +145,7 @@ async function OrderLine({
     <article aria-labelledby={`line-${line.line_id}`}>
       <h3 id={`line-${line.line_id}`}>{line.title_snapshot}</h3>
       {line.dropped_at ? <DroppedLineNote at={line.dropped_at} view="buyer" /> : null}
-      <dl>
+      <DescriptionList>
         <dt>{t('line.seller')}</dt>
         <dd>{line.seller.name}</dd>
         <dt>{t('line.quantity')}</dt>
@@ -162,13 +171,13 @@ async function OrderLine({
             </dd>
           </>
         ) : null}
-      </dl>
+      </DescriptionList>
       {line.deliverables.length > 0 ? (
-        <ul>
+        <CardList>
           {line.deliverables.map((d) => (
-            <li key={d.key}>{d.label}</li>
+            <CardListItem key={d.key}>{d.label}</CardListItem>
           ))}
-        </ul>
+        </CardList>
       ) : null}
       {admin && line.fulfillment_status === 'marked' ? (
         <LineReceiptActions lineId={line.line_id} title={line.title_snapshot} />

@@ -3,6 +3,8 @@
 import { useFormatter, useTranslations } from 'next-intl';
 
 import { LoadMore } from '@/components/load-more';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { ORG_PAGE_SIZE } from '@/features/org/list';
 import { Link } from '@/i18n/navigation';
 import {
@@ -39,12 +41,12 @@ export function EntitlementListView({
   );
   const paths = orgPanelPaths('company', orgId).company;
   const day = (iso: string) => format.dateTime(new Date(iso), { dateStyle: 'medium' });
-  if (pages.items.length === 0) return <p>{t('empty')}</p>;
+  if (pages.items.length === 0) return <EmptyState title={t('empty')} />;
   return (
     <>
-      <ul>
+      <CardList>
         {pages.items.map((e) => (
-          <li key={e.entitlement_id}>
+          <CardListItem key={e.entitlement_id}>
             <p>
               <Link href={paths.entitlement(e.entitlement_id)}>{t(`features.${e.feature}`)}</Link> ·{' '}
               {t(`statuses.${e.status}`)}
@@ -55,9 +57,9 @@ export function EntitlementListView({
                 : t('access')}{' '}
               · {t('validRange', { from: day(e.valid_from), to: day(e.valid_to) })}
             </p>
-          </li>
+          </CardListItem>
         ))}
-      </ul>
+      </CardList>
       <LoadMore pages={pages} />
     </>
   );
@@ -78,12 +80,12 @@ export function UsageListView({
     listOrgEntitlementUsages(orgId, { ...filter, limit: ORG_PAGE_SIZE, cursor }),
   );
   const paths = orgPanelPaths('company', orgId).company;
-  if (pages.items.length === 0) return <p>{t('usage.empty')}</p>;
+  if (pages.items.length === 0) return <EmptyState title={t('usage.empty')} />;
   return (
     <>
-      <ul>
+      <CardList>
         {pages.items.map((u) => (
-          <li key={u.usage_id}>
+          <CardListItem key={u.usage_id}>
             <p>
               <time dateTime={u.created_at}>
                 {format.dateTime(new Date(u.created_at), {
@@ -103,9 +105,9 @@ export function UsageListView({
                 t(`usage.refs.${u.ref_type}`)
               )}
             </p>
-          </li>
+          </CardListItem>
         ))}
-      </ul>
+      </CardList>
       <LoadMore pages={pages} />
     </>
   );

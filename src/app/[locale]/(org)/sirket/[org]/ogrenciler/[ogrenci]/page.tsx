@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
+import { SectionCard } from '@/components/ui/card';
 import {
   CvDownload,
   RevokeAccessForm,
@@ -41,14 +42,14 @@ export default async function Page({ params }: OrgRouteParams<{ ogrenci: string 
           <Link href={ctx.paths.company.students}>{t('back')}</Link>
         </p>
         <StudentProfile profile={profile} paths={ctx.paths.company} />
-        <section aria-labelledby="student-cv-title">
+        <SectionCard aria-labelledby="student-cv-title">
           <h2 id="student-cv-title">{t('cv')}</h2>
           {profile.cv.available ? (
             <CvDownload orgId={ctx.orgId} userId={profile.user_id} />
           ) : (
             <p>{t('noCv')}</p>
           )}
-        </section>
+        </SectionCard>
         {ctx.management ? <RevokeAccessForm orgId={ctx.orgId} userId={profile.user_id} /> : null}
       </main>
     );

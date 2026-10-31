@@ -4,6 +4,9 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { type FormEvent, useId, useState } from 'react';
 
 import { LoadMore } from '@/components/load-more';
+import { buttonVariants } from '@/components/ui/button';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { ORG_PAGE_SIZE } from '@/features/org/list';
 import { Link } from '@/i18n/navigation';
 import { queryCompanyGrantedStudents } from '@/lib/api/generated/endpoints/students/students';
@@ -57,7 +60,7 @@ export function StudentListView({ orgId, first }: { orgId: string; first: Studen
           autoComplete="off"
           maxLength={queryCompanyGrantedStudentsBodyQMax}
         />
-        <button type="submit" aria-disabled={pending || undefined}>
+        <button type="submit" aria-disabled={pending || undefined} className={buttonVariants()}>
           {pending ? t('searching') : t('searchSubmit')}
         </button>
         {errorKey ? <p role="alert">{tk(errorKey)}</p> : null}
@@ -72,16 +75,22 @@ function Results({ orgId, q, first }: { orgId: string; q?: string; first: Studen
   const pages = useCursorPages(first, (cursor) =>
     queryCompanyGrantedStudents(orgId, { ...(q ? { q } : {}), limit: ORG_PAGE_SIZE, cursor }),
   );
-  if (pages.items.length === 0) return <p role="status">{q ? t('noMatch') : t('empty')}</p>;
+  if (pages.items.length === 0) {
+    return (
+      <div role="status">
+        <EmptyState title={q ? t('noMatch') : t('empty')} />
+      </div>
+    );
+  }
   return (
     <>
-      <ul>
+      <CardList>
         {pages.items.map((s) => (
-          <li key={s.user_id}>
+          <CardListItem key={s.user_id}>
             <StudentRow orgId={orgId} student={s} />
-          </li>
+          </CardListItem>
         ))}
-      </ul>
+      </CardList>
       <LoadMore pages={pages} />
     </>
   );

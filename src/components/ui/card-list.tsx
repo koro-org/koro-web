@@ -38,3 +38,23 @@ export function CardListItem({ className, ...props }: ComponentProps<'li'>) {
     />
   );
 }
+
+/**
+ * Etiket listesi (beceriler, diller, kulüpler gibi kısa öğeler): yan yana, sarar; her öğe yuvarlak etiket. Uzun içerik
+ * (deneyim, kayıt) için `CardList`.
+ */
+export function ChipList({ className, ...props }: ComponentProps<'ul'>) {
+  return <ul className={cn('mb-4 flex list-none flex-wrap gap-2 p-0', className)} {...props} />;
+}
+
+export function ChipListItem({ className, ...props }: ComponentProps<'li'>) {
+  return (
+    <li
+      className={cn(
+        'max-w-full rounded-full border bg-secondary px-3 py-1 text-sm text-secondary-foreground',
+        className,
+      )}
+      {...props}
+    />
+  );
+}

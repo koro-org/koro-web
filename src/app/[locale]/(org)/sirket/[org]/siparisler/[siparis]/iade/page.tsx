@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
+import { SectionCard } from '@/components/ui/card';
 import { companyTitle } from '@/features/company/metadata';
 import { companyAdminHint } from '@/features/company/roles';
 import { fetchMine } from '@/features/me/server/fetch';
@@ -42,7 +43,7 @@ export default async function Page({ params }: OrgRouteParams<{ siparis: string 
         <h1>{t('title', { no: options.order_no })}</h1>
         <p>{t('intro')}</p>
         {admin ? null : <p>{tBuyer('adminOnly')}</p>}
-        <section aria-labelledby="refund-lines-title">
+        <SectionCard aria-labelledby="refund-lines-title">
           <h2 id="refund-lines-title">{t('linesTitle')}</h2>
           <RefundOptions
             orgId={ctx.orgId}
@@ -51,8 +52,8 @@ export default async function Page({ params }: OrgRouteParams<{ siparis: string 
             lines={options.lines.map(toRefundOptionView)}
             admin={admin}
           />
-        </section>
-        <section aria-labelledby="refund-requests-title">
+        </SectionCard>
+        <SectionCard aria-labelledby="refund-requests-title">
           <h2 id="refund-requests-title">{t('requestsTitle')}</h2>
           <RefundRequestRows
             rows={options.items.map(toRefundRequestRow)}
@@ -60,7 +61,7 @@ export default async function Page({ params }: OrgRouteParams<{ siparis: string 
             viewer="buyer"
             empty={t('noRequests')}
           />
-        </section>
+        </SectionCard>
       </main>
     );
   });

@@ -8,6 +8,10 @@ import { ApiForm } from '@/components/forms/api-form';
 import { ChoiceGroup, SelectField, SubmitButton } from '@/components/forms/fields';
 import { useStepUpGuard } from '@/components/forms/step-up';
 import { LoadMore } from '@/components/load-more';
+import { buttonVariants } from '@/components/ui/button';
+import { SectionCard } from '@/components/ui/card';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { ContactRequestForm } from '@/features/contact-requests/components/contact-request-form';
 import { ORG_PAGE_SIZE } from '@/features/org/list';
 import { COMMON_LANGUAGES } from '@/features/profile/components/languages-form';
@@ -82,7 +86,7 @@ export function DiscoverySearch({
   });
   return (
     <>
-      <section aria-labelledby="discovery-search-title">
+      <SectionCard aria-labelledby="discovery-search-title">
         <h2 id="discovery-search-title">{t('title')}</h2>
         <p>{t('intro')}</p>
         <ApiForm
@@ -136,7 +140,7 @@ export function DiscoverySearch({
           />
           <SubmitButton>{t('submit')}</SubmitButton>
         </ApiForm>
-      </section>
+      </SectionCard>
       {search ? (
         <DiscoveryResults
           key={search.generation}
@@ -169,14 +173,16 @@ function DiscoveryResults({
     <section aria-labelledby="discovery-results-title" aria-live="polite">
       <h2 id="discovery-results-title">{t('resultsTitle')}</h2>
       {first.below_threshold ? <p>{t('belowThreshold')}</p> : null}
-      {!first.below_threshold && pages.items.length === 0 ? <p>{t('empty')}</p> : null}
-      <ul>
+      {!first.below_threshold && pages.items.length === 0 ? (
+        <EmptyState title={t('empty')} />
+      ) : null}
+      <CardList>
         {pages.items.map((profile) => (
-          <li key={profile.anon_id}>
+          <CardListItem key={profile.anon_id}>
             <ResultCard orgId={orgId} profile={profile} canContact={canContact} />
-          </li>
+          </CardListItem>
         ))}
-      </ul>
+      </CardList>
       <LoadMore pages={pages} />
     </section>
   );
@@ -197,7 +203,11 @@ function ResultCard({
     <>
       <AnonProfile profile={profile} headingLevel={3} />
       {canContact && !contacting ? (
-        <button type="button" onClick={() => setContacting(true)}>
+        <button
+          type="button"
+          onClick={() => setContacting(true)}
+          className={buttonVariants({ variant: 'outline' })}
+        >
           {t('contact')}
         </button>
       ) : null}

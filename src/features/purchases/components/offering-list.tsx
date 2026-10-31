@@ -3,6 +3,8 @@
 import { useFormatter, useTranslations } from 'next-intl';
 
 import { LoadMore } from '@/components/load-more';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { ORG_PAGE_SIZE } from '@/features/org/list';
 import { Link } from '@/i18n/navigation';
 import { browseOfferings } from '@/lib/api/generated/endpoints/catalog/catalog';
@@ -32,12 +34,12 @@ export function OfferingListView({
     browseOfferings({ ...filter, limit: ORG_PAGE_SIZE, cursor }),
   );
   const paths = orgPanelPaths('company', orgId);
-  if (pages.items.length === 0) return <p>{t('empty')}</p>;
+  if (pages.items.length === 0) return <EmptyState title={t('empty')} />;
   return (
     <>
-      <ul>
+      <CardList>
         {pages.items.map((o) => (
-          <li key={o.offering_id}>
+          <CardListItem key={o.offering_id}>
             <article aria-labelledby={`offering-${o.offering_id}`}>
               <h2 id={`offering-${o.offering_id}`}>
                 <Link href={paths.offering(o.offering_id)}>{o.title}</Link>
@@ -71,9 +73,9 @@ export function OfferingListView({
                   : null}
               </p>
             </article>
-          </li>
+          </CardListItem>
         ))}
-      </ul>
+      </CardList>
       <LoadMore pages={pages} />
     </>
   );

@@ -1,5 +1,7 @@
 import { getFormatter, getTranslations } from 'next-intl/server';
 
+import { SectionCard } from '@/components/ui/card';
+import { DescriptionList } from '@/components/ui/description-list';
 import type { AvailabilityDTO } from '@/lib/api/generated/model';
 
 /**
@@ -18,9 +20,9 @@ export async function EntitlementAvailability({
   const items = only ? available.filter((a) => only.includes(a.feature)) : available;
   const features = only ?? [...new Set(available.map((a) => a.feature))];
   return (
-    <section aria-labelledby="entitlement-availability-title">
+    <SectionCard aria-labelledby="entitlement-availability-title">
       <h2 id="entitlement-availability-title">{t('availableTitle')}</h2>
-      <dl>
+      <DescriptionList>
         {features.map((feature) => {
           const item = items.find((a) => a.feature === feature);
           return (
@@ -38,8 +40,8 @@ export async function EntitlementAvailability({
             </div>
           );
         })}
-      </dl>
+      </DescriptionList>
       {features.length === 0 ? <p>{t('noneAvailable')}</p> : null}
-    </section>
+    </SectionCard>
   );
 }

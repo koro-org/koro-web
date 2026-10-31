@@ -8,6 +8,7 @@ import { ApiForm } from '@/components/forms/api-form';
 import { SubmitButton } from '@/components/forms/fields';
 import { SavedStatus } from '@/components/forms/saved-status';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { SectionCard } from '@/components/ui/card';
 import { useOrgProfileVersion } from '@/features/org/components/org-profile-editor';
 import { useRouter } from '@/i18n/navigation';
 import { updateOrg } from '@/lib/api/generated/endpoints/orgs/orgs';
@@ -67,7 +68,7 @@ export function CompanyDetailsForm({
     email_domain: company.email_domain ?? '',
   });
   return (
-    <section aria-labelledby="company-details-title">
+    <SectionCard aria-labelledby="company-details-title">
       <h2 id="company-details-title">{t('title')}</h2>
       <SavedStatus saved={saved} />
       <ApiForm
@@ -101,6 +102,6 @@ export function CompanyDetailsForm({
         ) : null}
         <SubmitButton>{t('save')}</SubmitButton>
       </ApiForm>
-    </section>
+    </SectionCard>
   );
 }

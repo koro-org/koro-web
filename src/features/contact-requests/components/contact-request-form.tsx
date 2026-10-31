@@ -8,6 +8,7 @@ import { ApiForm } from '@/components/forms/api-form';
 import { SelectField, SubmitButton, TextAreaField, TextField } from '@/components/forms/fields';
 import { ResultPanel } from '@/components/forms/result-panel';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { SectionCard } from '@/components/ui/card';
 import { Link } from '@/i18n/navigation';
 import { createContactRequest } from '@/lib/api/generated/endpoints/messaging/messaging';
 import type { ContactRequestCompanyDTO } from '@/lib/api/generated/model';
@@ -64,7 +65,7 @@ export function ContactRequestForm({
   }
   const id = `contact-${anonId}`;
   return (
-    <section aria-labelledby={`${id}-title`}>
+    <SectionCard aria-labelledby={`${id}-title`}>
       <h3 id={`${id}-title`}>{t('title')}</h3>
       <p>{t('unitWarning')}</p>
       <ApiForm
@@ -100,6 +101,6 @@ export function ContactRequestForm({
         ) : null}
         <SubmitButton>{t('submit')}</SubmitButton>
       </ApiForm>
-    </section>
+    </SectionCard>
   );
 }

@@ -44,7 +44,9 @@ export function OrderAmountItems({
         return value !== undefined && (value !== 0 || key === 'payable') ? (
           <div key={key}>
             <dt>{t(key)}</dt>
-            <dd>{formatMoney(value, amounts.currency)}</dd>
+            <dd className={key === 'payable' ? 'font-semibold tabular-nums' : 'tabular-nums'}>
+              {formatMoney(value, amounts.currency)}
+            </dd>
           </div>
         ) : null;
       })}
@@ -89,7 +91,7 @@ export function LineAmountItems({ line, currency }: { line: LineAmounts; currenc
         </>
       ) : null}
       <dt>{t('payable')}</dt>
-      <dd>{formatMoney(line.payable_amount, currency)}</dd>
+      <dd className="font-semibold tabular-nums">{formatMoney(line.payable_amount, currency)}</dd>
     </>
   );
 }

@@ -1,5 +1,8 @@
 import { getFormatter, getTranslations } from 'next-intl/server';
 
+import { SectionCard } from '@/components/ui/card';
+import { CardList, CardListItem, ChipList, ChipListItem } from '@/components/ui/card-list';
+import { DescriptionList } from '@/components/ui/description-list';
 import { RoleName } from '@/features/org/components/role-name';
 import { Paragraphs } from '@/features/public/components/paragraphs';
 import { Link } from '@/i18n/navigation';
@@ -33,7 +36,7 @@ export async function StudentProfile({
         {p.first_name} {p.last_name}
       </h1>
       {p.headline ? <p>{p.headline}</p> : null}
-      <dl>
+      <DescriptionList>
         <dt>{t('university')}</dt>
         <dd>{p.university.name}</dd>
         {p.department ? (
@@ -80,68 +83,68 @@ export async function StudentProfile({
             </>
           ) : null}
         </dd>
-      </dl>
+      </DescriptionList>
       {p.about ? (
-        <section aria-labelledby="student-about-title">
+        <SectionCard aria-labelledby="student-about-title">
           <h2 id="student-about-title">{t('about')}</h2>
           <Paragraphs text={p.about} />
-        </section>
+        </SectionCard>
       ) : null}
       {p.skills.length > 0 ? (
         <section aria-labelledby="student-skills-title">
           <h2 id="student-skills-title">{t('skills')}</h2>
-          <ul>
+          <ChipList>
             {p.skills.map((s) => (
-              <li key={s.skill_id}>
+              <ChipListItem key={s.skill_id}>
                 {s.name}
                 {s.level ? ` · ${t('skillLevel', { level: s.level })}` : null}
-              </li>
+              </ChipListItem>
             ))}
-          </ul>
+          </ChipList>
         </section>
       ) : null}
       {p.languages.length > 0 ? (
         <section aria-labelledby="student-languages-title">
           <h2 id="student-languages-title">{t('languages')}</h2>
-          <ul>
+          <ChipList>
             {p.languages.map((l) => (
-              <li key={l.language_code}>
+              <ChipListItem key={l.language_code}>
                 {tLang.has(l.language_code as never)
                   ? tLang(l.language_code as never)
                   : l.language_code}{' '}
                 · {tLevel(l.level)}
-              </li>
+              </ChipListItem>
             ))}
-          </ul>
+          </ChipList>
         </section>
       ) : null}
       {p.experiences.length > 0 ? (
         <section aria-labelledby="student-experiences-title">
           <h2 id="student-experiences-title">{t('experiences')}</h2>
-          <ul>
+          <CardList>
             {p.experiences.map((e, i) => (
-              <li key={i}>
+              <CardListItem key={i}>
                 <p>
                   {tKind(e.kind)} · {e.title}
                   {e.organization_name ? ` · ${e.organization_name}` : null} ·{' '}
                   {t('period', { start: e.start_month, end: e.end_month ?? t('ongoing') })}
                 </p>
                 {e.description ? <Paragraphs text={e.description} /> : null}
-              </li>
+              </CardListItem>
             ))}
-          </ul>
+          </CardList>
         </section>
       ) : null}
       {p.clubs && p.clubs.length > 0 ? (
         <section aria-labelledby="student-clubs-title">
           <h2 id="student-clubs-title">{t('clubs')}</h2>
-          <ul>
+          <ChipList>
             {p.clubs.map((c) => (
-              <li key={c.org_id}>
+              <ChipListItem key={c.org_id}>
                 {c.name} · <RoleName role={c.role} />
-              </li>
+              </ChipListItem>
             ))}
-          </ul>
+          </ChipList>
         </section>
       ) : null}
     </>
