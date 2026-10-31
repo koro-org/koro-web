@@ -1,0 +1,401 @@
+'use client';
+
+import { useTranslations } from 'next-intl';
+import { type ReactNode, useState } from 'react';
+import { useFormContext, useFormState, useWatch } from 'react-hook-form';
+
+import { fieldErrorKey, fieldId, useFormMeta } from '@/components/forms/api-form';
+import { CheckboxField, ChoiceGroup } from '@/components/forms/fields';
+import {
+  ItemSearch,
+  SEARCH_PAGE_SIZE,
+  SEARCH_Q_MIN,
+  type SearchPage,
+  type SearchRow,
+} from '@/components/item-search';
+import { buttonVariants } from '@/components/ui/button';
+import { ChipList, ChipListItem } from '@/components/ui/card-list';
+import { FieldError, FieldHint, fieldClasses } from '@/components/ui/field';
+import {
+  EventSearch,
+  type EventSearchRow,
+  toEventSearchRow,
+} from '@/features/events/components/event-search';
+import { AudienceCount } from '@/features/outreach/components/audience-count';
+import {
+  listClubs,
+  listDepartments,
+  listUniversities,
+} from '@/lib/api/generated/endpoints/directory/directory';
+import { listEvents } from '@/lib/api/generated/endpoints/events/events';
+import type { SegmentDefinitionDTO } from '@/lib/api/generated/model';
+import {
+  listClubsQueryQMax,
+  listDepartmentsQueryQMax,
+  listUniversitiesQueryQMax,
+} from '@/lib/api/generated/zod/directory/directory.zod';
+import type { CursorPage } from '@/lib/api/cursor-pages';
+import { okData } from '@/lib/api/http';
+import { useKeyTranslator } from '@/lib/forms/use-api-form';
+
+import {
+  type ChosenItem,
+  type ChosenItems,
+  CLASS_YEARS,
+  type DefinitionFormValues,
+  dimensionCount,
+  DIMENSIONS_FIELD,
+  MAX_CHOICES,
+  MAX_DIMENSIONS,
+  type PickerDimension,
+  targetingStartsFrom,
+  toDefinition,
+} from '../definition';
+
+/**
+ * Şirketin kitle tanımı alanları (WEB-046, WEB-052): üniversite, bölüm, sınıf, kulüp, etkinlik (+ yalnız katılanlar),
+ * boyut sayacı ve kitle sayımı (düğmeyle). Segment formu ve şirketin hedefli gönderi formu ortak kullanır; alan adları
+ * `definition.*` (formun şemasında `definitionFormShape`). Seçicilerin araması dizin/etkinlik listesinin `q`'su (ham
+ * istek, bellekte; `ItemSearch`); yalnız Go'nun seçilebilir dediği eklenir (etkinlik `targetable`, hassas kulüp
+ * `membership_private` hayır). Seçim formun kimlik dizisidir; gösterim bilgisi yalnız bileşen belleğinde. Kapsam, eşik
+ * (k ≥ 10) ve rıza süzgeci Go'da.
+ */
+export function useDefinitionLabels() {
+  const t = useTranslations('segments.definition');
+  return {
+    [DIMENSIONS_FIELD]: t('dimensionsLabel'),
+    'definition.uni': t('pickers.uni.title'),
+    'definition.dept': t('pickers.dept.title'),
+    'definition.year': t('year'),
+    'definition.club': t('pickers.club.title'),
+    'definition.event': t('pickers.event.title'),
+    'definition.event_attended': t('attended'),
+  } as const;
+}
+
+export function DefinitionFields({ orgId, chosen }: { orgId: string; chosen: ChosenItems }) {
+  const t = useTranslations('segments.definition');
+  const values = useWatch({ name: 'definition' }) as DefinitionFormValues;
+  const definition = toDefinition(values);
+  return (
+    <fieldset className={fieldClasses.fieldset}>
+      <legend className={fieldClasses.legend}>{t('group')}</legend>
+      <p>{t('intro', { max: MAX_DIMENSIONS })}</p>
+      <PickerField dimension="uni" chosen={chosen.uni}>
+        {(add) => <UniversitySearch onPick={add} />}
+      </PickerField>
+      <PickerField dimension="dept" chosen={chosen.dept}>
+        {(add) => <DepartmentSearch onPick={add} />}
+      </PickerField>
+      <ChoiceGroup
+        name="definition.year"
+        options={CLASS_YEARS.map((year) => ({
+          value: String(year),
+          label: t('yearOption', { year }),
+        }))}
+        hint={t('yearHint')}
+      />
+      <PickerField dimension="club" chosen={chosen.club}>
+        {(add) => <ClubSearch onPick={add} />}
+      </PickerField>
+      <PickerField dimension="event" chosen={chosen.event} extraHint={t('eventsConsent')}>
+        {(add) => <TargetableEventSearch onPick={add} />}
+      </PickerField>
+      {values.event.length > 0 ? (
+        <CheckboxField name="definition.event_attended" hint={t('attendedHint')} />
+      ) : null}
+      <DimensionCounter definition={definition} />
+      <AudienceCount orgId={orgId} definition={definition} />
+    </fieldset>
+  );
+}
+
+/** Boyut sayısı (en çok 4) ve formun boyut hatası; hata özetindeki bağlantı buraya odaklanır. */
+function DimensionCounter({ definition }: { definition: SegmentDefinitionDTO }) {
+  const t = useTranslations('segments.definition');
+  const { id } = useFormMeta();
+  const { control } = useFormContext();
+  const { errors } = useFormState({ control, name: DIMENSIONS_FIELD });
+  const { tk } = useKeyTranslator();
+  const errorKey = fieldErrorKey(errors, DIMENSIONS_FIELD);
+  const counterId = fieldId(id, DIMENSIONS_FIELD);
+  return (
+    <div className={fieldClasses.root}>
+      {errorKey ? <FieldError id={`${counterId}-error`}>{tk(errorKey)}</FieldError> : null}
+      <p
+        id={counterId}
+        tabIndex={-1}
+        role="status"
+        aria-describedby={errorKey ? `${counterId}-error` : undefined}
+      >
+        {t('dimensions', { count: dimensionCount(definition), max: MAX_DIMENSIONS })}
+      </p>
+    </div>
+  );
+}
+
+/**
+ * Seçici boyutu (ortak): seçilenler (ad + ek bilgi; "Çıkar" düğmesi) + boyutun araması (`children(add)`). Seçim formun
+ * `definition.<boyut>` değeridir; en çok `MAX_CHOICES[boyut]` (sözleşme), fazlası eklenmez.
+ */
+function PickerField({
+  dimension,
+  chosen,
+  extraHint,
+  children,
+}: {
+  dimension: PickerDimension;
+  chosen: readonly ChosenItem[];
+  extraHint?: string;
+  children: (add: (item: ChosenItem) => void) => ReactNode;
+}) {
+  const t = useTranslations(`segments.definition.pickers.${dimension}`);
+  const tCommon = useTranslations('segments.definition');
+  const name = `definition.${dimension}`;
+  const { id } = useFormMeta();
+  const { setValue, control } = useFormContext();
+  const { errors } = useFormState({ control, name });
+  const { tk } = useKeyTranslator();
+  const selected = useWatch({ name }) as string[];
+  const [known, setKnown] = useState<readonly ChosenItem[]>(chosen);
+  const errorKey = fieldErrorKey(errors, name);
+  const listId = fieldId(id, name);
+  const max = MAX_CHOICES[dimension];
+
+  const update = (next: string[]) =>
+    setValue(name, next, { shouldDirty: true, shouldValidate: true });
+  const add = (item: ChosenItem) => {
+    setKnown((list) => (list.some((e) => e.value === item.value) ? list : [...list, item]));
+    if (!selected.includes(item.value) && selected.length < max) update([...selected, item.value]);
+  };
+  const remove = (value: string) => update(selected.filter((v) => v !== value));
+  const describe = (value: string) => known.find((e) => e.value === value);
+
+  return (
+    <div className={fieldClasses.fieldset} role="group" aria-labelledby={`${listId}-title`}>
+      <p id={`${listId}-title`} className={fieldClasses.legend}>
+        {t('title')}
+      </p>
+      <FieldHint>{t('hint', { max })}</FieldHint>
+      {extraHint ? <FieldHint>{extraHint}</FieldHint> : null}
+      {errorKey ? <FieldError id={`${listId}-error`}>{tk(errorKey)}</FieldError> : null}
+      <div id={listId} tabIndex={-1} aria-live="polite">
+        {selected.length === 0 ? (
+          <p>{t('none')}</p>
+        ) : (
+          <ChipList>
+            {selected.map((value) => {
+              const item = describe(value);
+              const title = item?.title ?? t('unknown');
+              return (
+                <ChipListItem key={value}>
+                  {item?.title && item.detail
+                    ? tCommon('chosen', { title: item.title, detail: item.detail })
+                    : title}
+                  {item?.targetable === false ? <> · {t('notTargetable')}</> : null}{' '}
+                  <button
+                    type="button"
+                    aria-label={t('removeLabel', { title })}
+                    onClick={() => remove(value)}
+                    className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                  >
+                    {tCommon('remove')}
+                  </button>
+                </ChipListItem>
+              );
+            })}
+          </ChipList>
+        )}
+      </div>
+      {selected.length < max ? children(add) : <p>{tCommon('full', { max })}</p>}
+    </div>
+  );
+}
+
+/** Dizin araması satırı: ad + ek bilgi (şehir, üniversite). */
+type DirectoryRow = SearchRow & { title: string; detail?: string };
+
+const pageOptions = (q: string, cursor?: string) => ({
+  q,
+  limit: SEARCH_PAGE_SIZE,
+  ...(cursor ? { cursor } : {}),
+});
+
+/** Dizin aramalarının metin alt ağaçları (bölümün üniversite adımı `dept.scope`). */
+type SearchTexts = 'uni.search' | 'dept.scope' | 'dept.search' | 'club.search';
+
+function useSearchTexts(texts: SearchTexts) {
+  const all = {
+    'uni.search': useTranslations('segments.definition.pickers.uni.search'),
+    'dept.scope': useTranslations('segments.definition.pickers.dept.scope'),
+    'dept.search': useTranslations('segments.definition.pickers.dept.search'),
+    'club.search': useTranslations('segments.definition.pickers.club.search'),
+  };
+  return all[texts] as (typeof all)['uni.search'];
+}
+
+function DirectorySearch({
+  texts,
+  search,
+  max,
+  onPick,
+}: {
+  texts: SearchTexts;
+  search: SearchPage<DirectoryRow>;
+  max: number;
+  onPick: (row: DirectoryRow) => void;
+}) {
+  const t = useSearchTexts(texts);
+  const tCommon = useTranslations('segments.definition');
+  return (
+    <ItemSearch
+      search={search}
+      onPick={onPick}
+      title={t('title')}
+      intro={t('intro')}
+      empty={t('empty')}
+      unavailable={t('unavailable')}
+      query={{ label: t('q'), hint: t('qHint', { min: SEARCH_Q_MIN, max }), max }}
+      renderRow={(row) =>
+        row.detail ? tCommon('chosen', { title: row.title, detail: row.detail }) : row.title
+      }
+      pickLabel={(row) => t('pickLabel', { title: row.title })}
+    />
+  );
+}
+
+async function searchUniversities(q: string, cursor?: string): Promise<CursorPage<DirectoryRow>> {
+  const page = okData(await listUniversities({ ...pageOptions(q, cursor), sort: 'name' }));
+  return {
+    items: page.items.map((u) => ({
+      value: u.university_id,
+      title: u.name,
+      detail: u.city,
+      pickable: true,
+    })),
+    next_cursor: page.next_cursor,
+  };
+}
+
+function UniversitySearch({ onPick }: { onPick: (item: ChosenItem) => void }) {
+  return (
+    <DirectorySearch
+      texts="uni.search"
+      search={searchUniversities}
+      max={listUniversitiesQueryQMax}
+      onPick={(row) => onPick({ value: row.value, title: row.title, targetable: true })}
+    />
+  );
+}
+
+/**
+ * Bölüm araması iki adımlı: bölüm listesi üniversiteye bağlı (`listDepartments`), bu yüzden önce aramanın üniversitesi
+ * seçilir (formun değeri değildir; bölüm üniversitesini zaten belirler). Seçilen bölüm üniversitesinin adıyla görünür.
+ */
+function DepartmentSearch({ onPick }: { onPick: (item: ChosenItem) => void }) {
+  const t = useTranslations('segments.definition.pickers.dept');
+  const [university, setUniversity] = useState<{ id: string; name: string }>();
+  if (!university) {
+    return (
+      <DirectorySearch
+        texts="dept.scope"
+        search={searchUniversities}
+        max={listUniversitiesQueryQMax}
+        onPick={(row) => setUniversity({ id: row.value, name: row.title })}
+      />
+    );
+  }
+  const search = async (q: string, cursor?: string): Promise<CursorPage<DirectoryRow>> => {
+    const page = okData(await listDepartments(university.id, pageOptions(q, cursor)));
+    return {
+      items: page.items.map((d) => ({
+        value: d.department_id,
+        title: d.name,
+        detail: university.name,
+        pickable: true,
+      })),
+      next_cursor: page.next_cursor,
+    };
+  };
+  return (
+    <>
+      <p>
+        {t('scopeChosen', { name: university.name })}{' '}
+        <button
+          type="button"
+          onClick={() => setUniversity(undefined)}
+          className={buttonVariants({ variant: 'outline', size: 'sm' })}
+        >
+          {t('scopeChange')}
+        </button>
+      </p>
+      <DirectorySearch
+        key={university.id}
+        texts="dept.search"
+        search={search}
+        max={listDepartmentsQueryQMax}
+        onPick={(row) =>
+          onPick({ value: row.value, title: row.title, detail: row.detail, targetable: true })
+        }
+      />
+    </>
+  );
+}
+
+async function searchClubs(q: string, cursor?: string): Promise<CursorPage<DirectoryRow>> {
+  const page = okData(await listClubs({ ...pageOptions(q, cursor), sort: 'name' }));
+  return {
+    items: page.items.map((c) => ({
+      value: c.club_id,
+      title: c.name,
+      // Hassas kulüp şirket kitlesine giremez (03 k16; Go 422 `outreach.sensitive_target`).
+      pickable: !c.membership_private,
+    })),
+    next_cursor: page.next_cursor,
+  };
+}
+
+function ClubSearch({ onPick }: { onPick: (item: ChosenItem) => void }) {
+  return (
+    <DirectorySearch
+      texts="club.search"
+      search={searchClubs}
+      max={listClubsQueryQMax}
+      onPick={(row) => onPick({ value: row.value, title: row.title, targetable: true })}
+    />
+  );
+}
+
+async function searchTargetable(q: string, cursor?: string): Promise<CursorPage<EventSearchRow>> {
+  const page = okData(
+    await listEvents({
+      ...pageOptions(q, cursor),
+      starts_from: targetingStartsFrom(new Date()),
+      sort: '-published_at',
+    }),
+  );
+  return {
+    items: page.items.map((e) => toEventSearchRow(e, e.targetable)),
+    next_cursor: page.next_cursor,
+  };
+}
+
+/**
+ * Etkinlik araması: `listEvents` `q` + `starts_from` = bugün − 365 gün, en yeni yayımlanan önce; yalnız Go'nun
+ * `targetable` bayrağı olan etkinlik eklenir (422 `outreach.event_not_targetable`).
+ */
+function TargetableEventSearch({ onPick }: { onPick: (item: ChosenItem) => void }) {
+  const t = useTranslations('segments.definition.pickers.event.search');
+  return (
+    <EventSearch
+      search={searchTargetable}
+      title={t('title')}
+      intro={t('intro')}
+      empty={t('empty')}
+      unavailable={t('unavailable')}
+      onPick={(row) =>
+        onPick({ value: row.value, title: row.title, detail: row.org, targetable: true })
+      }
+    />
+  );
+}

@@ -3,6 +3,11 @@ import { z } from 'zod';
 import { descriptionToText, textToDescription } from '@/features/events-manage/description';
 import { optionalFileSchema } from '@/features/files/upload';
 import { dispatchChannels } from '@/features/outreach/channels';
+import {
+  checkDimensions,
+  definitionFormShape,
+  EMPTY_DEFINITION_VALUES,
+} from '@/features/segments/definition';
 import type {
   EventCardDTO,
   EventRefDTO,
@@ -59,6 +64,16 @@ export const APPLY_VIAS: Record<PanelKind, readonly z.infer<typeof O.apply_via>[
   club: ['external_url'],
   university: ['external_url'],
   company: O.apply_via.options,
+};
+
+/**
+ * Şirket gönderisi her zaman ticaridir (sözleşme `createPost`: "A company post is always commercial"; WEB-052):
+ * şirket formunda ticari etiket seçimi yok, değer baştan `true` (gövdede de öyle gider).
+ */
+export const ALWAYS_COMMERCIAL: Record<PanelKind, boolean> = {
+  club: false,
+  university: false,
+  company: true,
 };
 
 const text = (schema: z.ZodString) => blankAsUndefined(schema.optional());
@@ -148,40 +163,53 @@ export function mergeEventOptions(
   return out;
 }
 
-/** Hedefli gönderi: kitle (kulüp: kendi üyeleri ya da kayıtlı segment) + isteğe bağlı bildirim. */
+/**
+ * Hedefli gönderi: kitle (kulüp: kendi üyeleri, şirket: formda tanımlanan kitle — `definition`, WEB-052 — ya da kayıtlı
+ * segment) + isteğe bağlı bildirim. Kitle tanımı düzenlenebilirse (şirket) boyut sayısı ön denetimi (1–4) yalnız tanımla
+ * hedeflerken uygulanır; sabit tanımlı panelde (kulüp) `definition` alanı kullanılmaz.
+ */
 export const AUDIENCE_SOURCES = ['definition', 'segment'] as const;
 
-export const targetedPostFormSchema = z
-  .object({
-    ...contentShape,
-    audience_source: z.enum(AUDIENCE_SOURCES),
-    segment_id: z.string(),
-    notify: z.boolean(),
-    dispatch: z.object({
-      channels: z.preprocess(
-        (value) => (Array.isArray(value) ? value : typeof value === 'string' ? [value] : []),
-        z.array(T.dispatch.unwrap().shape.channels.element),
-      ),
-    }),
-  })
-  .superRefine((values, ctx) => {
-    if (values.audience_source === 'segment' && !values.segment_id) {
-      ctx.addIssue({ code: 'custom', path: ['segment_id'], message: FORM_ERROR_KEYS.choose });
-    }
-    // Sözleşme: bildirim en az bir kanal ister (`channels` minItems 1).
-    if (values.notify && values.dispatch.channels.length === 0) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['dispatch', 'channels'],
-        message: FORM_ERROR_KEYS.choose,
-      });
-    }
-  });
+export function targetedPostSchema({ editableDefinition }: { editableDefinition: boolean }) {
+  return z
+    .object({
+      ...contentShape,
+      audience_source: z.enum(AUDIENCE_SOURCES),
+      segment_id: z.string(),
+      definition: definitionFormShape,
+      notify: z.boolean(),
+      dispatch: z.object({
+        channels: z.preprocess(
+          (value) => (Array.isArray(value) ? value : typeof value === 'string' ? [value] : []),
+          z.array(T.dispatch.unwrap().shape.channels.element),
+        ),
+      }),
+    })
+    .superRefine((values, ctx) => {
+      if (values.audience_source === 'segment' && !values.segment_id) {
+        ctx.addIssue({ code: 'custom', path: ['segment_id'], message: FORM_ERROR_KEYS.choose });
+      }
+      if (editableDefinition && values.audience_source === 'definition') {
+        checkDimensions(values.definition, ctx);
+      }
+      // Sözleşme: bildirim en az bir kanal ister (`channels` minItems 1).
+      if (values.notify && values.dispatch.channels.length === 0) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['dispatch', 'channels'],
+          message: FORM_ERROR_KEYS.choose,
+        });
+      }
+    });
+}
+
+/** Sabit tanımlı panelin (kulüp) şeması. */
+export const targetedPostFormSchema = targetedPostSchema({ editableDefinition: false });
 
 export type PostFormInput = z.input<typeof postFormSchema>;
 export type PostFormValues = z.output<typeof postFormSchema>;
-export type TargetedPostFormInput = z.input<typeof targetedPostFormSchema>;
-export type TargetedPostFormValues = z.output<typeof targetedPostFormSchema>;
+export type TargetedPostFormInput = z.input<ReturnType<typeof targetedPostSchema>>;
+export type TargetedPostFormValues = z.output<ReturnType<typeof targetedPostSchema>>;
 type ContentValues = Pick<PostFormValues, keyof typeof contentShape>;
 
 function newContent(kind: PanelKind): z.input<z.ZodObject<typeof contentShape>> {
@@ -189,7 +217,7 @@ function newContent(kind: PanelKind): z.input<z.ZodObject<typeof contentShape>> 
     kind: 'text',
     title: '',
     body_json: '',
-    commercial_flag: false,
+    commercial_flag: ALWAYS_COMMERCIAL[kind],
     event_id: '',
     media: [{ alt_text: '' }],
     opportunity: {
@@ -213,6 +241,7 @@ export function newTargetedPostDefaults(kind: PanelKind): TargetedPostFormInput 
     ...newContent(kind),
     audience_source: 'definition',
     segment_id: '',
+    definition: EMPTY_DEFINITION_VALUES,
     notify: false,
     dispatch: { channels: [] },
   };
@@ -306,8 +335,8 @@ function notifyChannels(values: TargetedPostFormValues) {
 }
 
 /**
- * Hedefli gönderinin gövdesi. Kitle: kayıtlı segment ya da sayfanın verdiği tanım (kulüp: `club = [kulüp]`; kapsam
- * kuralı Go'da, 03 k16). Bildirim seçildiyse `dispatch` (ticari olup olmadığına gönderinin niteliğiyle Go karar verir).
+ * Hedefli gönderinin gövdesi. Kitle: kayıtlı segment ya da verilen tanım (kulüp: sayfanın `club = [kulüp]`'ü; şirket:
+ * formun tanımı, `toDefinition`; kapsam kuralı Go'da, 03 k16). Bildirim seçildiyse `dispatch` (ticari olup olmadığına gönderinin niteliğiyle Go karar verir).
  */
 export function targetedPostBody(
   values: TargetedPostFormValues,

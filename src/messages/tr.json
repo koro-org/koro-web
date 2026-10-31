@@ -602,11 +602,13 @@
   "eventSearch": {
     "q": "Etkinlik ara",
     "qHint": "Etkinliğin adından ya da açıklamasından {min}–{max} karakter.",
+    "result": "{title} · {org}",
+    "pickLabel": "{title} ({org}) etkinliğini seç"
+  },
+  "itemSearch": {
     "submit": "Ara",
     "searching": "Aranıyor…",
-    "result": "{title} · {org}",
-    "pick": "Seç",
-    "pickLabel": "{title} ({org}) etkinliğini seç"
+    "pick": "Seç"
   },
   "companies": {
     "listTitle": "Şirketler",
@@ -3012,8 +3014,11 @@
   "postsManage": {
     "newTitle": "Yeni gönderi",
     "newIntro": "Gönderi taslak olarak kaydedilir; listeden yayımlarsın. Yeni kulüplerin ilk gönderileri yayımlanmadan önce moderatör onayından geçer.",
+    "companyCommercial": "Şirket gönderisi her zaman tanıtım (ticari) etiketlidir: reşit olmayanlara gösterilmez.",
     "targetedTitle": "Hedefli gönderi",
     "targetedIntro": "Hedefli gönderi yalnız seçtiğin kitlede görünür. Kitle oluştururken sabitlenir, sonradan değişmez. İstersen gönderi yayımlanınca kitleye bildirim de gider.",
+    "targetedCompanyNote": "Şirketin hedefli gönderisi en az 10 öğrencilik, hassas kulüp içermeyen bir kitleye gider ve bir hedefli gönderi hakkı harcar; taslağı silersen hak geri gelir. Kitleye bildirim bir hedefli bildirim hakkı harcar ve yalnız ticari ileti izni veren öğrencilere, e-posta ya da anlık bildirimle gider.",
+    "buyTargeting": "Hak al (teklif kataloğu)",
     "editTitle": "Gönderiyi düzenle",
     "backToList": "Gönderilere dön",
     "list": {
@@ -3114,6 +3119,7 @@
         "followers": "Yalnız kulübü takip edenler ve üyeler görür."
       },
       "commercialHint": "Sponsorlu ya da ticari içerikse işaretle: gönderide \"Tanıtım\" etiketi görünür, reşit olmayanlara gösterilmez. Yayımlandıktan sonra değişmez.",
+      "commercialFixed": "Şirket gönderisi her zaman tanıtım (ticari) etiketlidir; reşit olmayanlara gösterilmez.",
       "imagesHint": "En çok {max, number} görsel; JPEG, PNG ya da WebP, her biri en çok {mb, number} MB. Görseller virüs taramasından geçince yayımlanabilir.",
       "currentImages": "Şu anki görseller:",
       "imagePendingScan": "taramada",
@@ -3164,7 +3170,8 @@
       "consented": "Kanaldan ulaşılabilen",
       "sent": "Bildirim gönderilen"
     },
-    "dispatchLink": "Bildirim dağıtımını gör"
+    "dispatchLink": "Bildirim dağıtımını gör",
+    "companyIntro": "Şirketin duyuruları herkese açık, takipçilere ya da hedefli bir kitleye gösterilir. Şirket gönderileri her zaman tanıtım (ticari) etiketlidir ve reşit olmayanlara gösterilmez."
   },
   "outreach": {
     "estimate": {
@@ -3281,27 +3288,93 @@
       "dimensions": "Kullanılan boyut: {count, number}/{max, number}",
       "dimensionsLabel": "Boyutlar",
       "tooManyDimensions": "En çok 4 boyut birlikte kullanılabilir; bir boyutu boşalt.",
-      "noDimension": "En az bir boyut seç (sınıf ya da etkinlik).",
+      "noDimension": "En az bir boyut seç.",
       "year": "Sınıf",
       "yearOption": "{year, number}. sınıf",
       "yearHint": "Seçmezsen sınıf boyutu kullanılmaz.",
-      "events": "Etkinlikler",
-      "eventsHint": "Seçtiğin etkinliklerden birine kaydolmuş öğrenciler. En çok {max, number} etkinlik.",
-      "eventsNone": "Etkinlik seçilmedi.",
       "eventsConsent": "Etkinlik boyutu yalnız ticari ileti izni veren öğrencileri sayar; kimlik gösterilmez, 10'dan az ise sayı yok.",
-      "chosen": "{title} · {org}",
-      "unknownEvent": "Okunamayan etkinlik",
-      "notTargetable": "Artık hedeflemede kullanılamaz; kaydetmeden önce çıkar.",
+      "chosen": "{title} · {detail}",
       "remove": "Çıkar",
-      "removeLabel": "{title} etkinliğini çıkar",
+      "full": "En çok {max, number} seçim yapılabilir; eklemek için birini çıkar.",
       "attended": "Yalnız katılanlar (check-in)",
       "attendedHint": "İşaretlersen yalnız etkinlikte check-in yapılan öğrenciler sayılır; check-in yapılmayan etkinlikte kimse yoktur.",
-      "preserved": "Bu segmentte web'de düzenlenemeyen boyutlar var ve aynen korunur: {uni, number} üniversite · {dept, number} bölüm · {club, number} kulüp.",
-      "search": {
-        "title": "Etkinlik ekle",
-        "intro": "Son bir yıl içinde başlamış ya da ileride başlayacak herkese açık etkinliklerde ara. Yalnız hedeflemede kullanılabilen etkinlik eklenir.",
-        "empty": "Bu aramayla etkinlik bulunamadı.",
-        "unavailable": "Hedeflemede kullanılamaz (herkese açık değil, iptal edilmiş, hassas ya da bir yıldan eski)."
+      "pickers": {
+        "uni": {
+          "title": "Üniversiteler",
+          "hint": "Seçtiğin üniversitelerden birinde okuyan öğrenciler. En çok {max, number} üniversite.",
+          "none": "Üniversite seçilmedi.",
+          "unknown": "Okunamayan üniversite",
+          "notTargetable": "Artık okunamıyor; kaydetmeden önce çıkar.",
+          "removeLabel": "{title} üniversitesini çıkar",
+          "search": {
+            "title": "Üniversite ekle",
+            "intro": "Etkin üniversitelerde ara.",
+            "q": "Üniversite ara",
+            "qHint": "Üniversitenin adından, kısa adından ya da şehrinden {min}–{max} karakter.",
+            "empty": "Bu aramayla üniversite bulunamadı.",
+            "unavailable": "Seçilemez.",
+            "pickLabel": "{title} üniversitesini seç"
+          }
+        },
+        "dept": {
+          "title": "Bölümler",
+          "hint": "Seçtiğin bölümlerden birinde okuyan öğrenciler; bölüm üniversitesini de belirler, ayrıca üniversite seçmen gerekmez. En çok {max, number} bölüm.",
+          "none": "Bölüm seçilmedi.",
+          "unknown": "Adı gösterilemeyen bölüm",
+          "notTargetable": "Artık okunamıyor; kaydetmeden önce çıkar.",
+          "removeLabel": "{title} bölümünü çıkar",
+          "scopeChosen": "Bölümler şu üniversitede aranıyor: {name}.",
+          "scopeChange": "Başka üniversite seç",
+          "scope": {
+            "title": "Bölüm ekle: önce üniversite",
+            "intro": "Bölümler üniversiteye göre aranır; önce bölümün üniversitesini seç.",
+            "q": "Bölümün üniversitesini ara",
+            "qHint": "Üniversitenin adından, kısa adından ya da şehrinden {min}–{max} karakter.",
+            "empty": "Bu aramayla üniversite bulunamadı.",
+            "unavailable": "Seçilemez.",
+            "pickLabel": "{title} üniversitesinin bölümlerinde ara"
+          },
+          "search": {
+            "title": "Bölüm ekle",
+            "intro": "Seçtiğin üniversitenin bölümlerinde ara.",
+            "q": "Bölüm ara",
+            "qHint": "Bölümün adından {min}–{max} karakter.",
+            "empty": "Bu aramayla bölüm bulunamadı.",
+            "unavailable": "Seçilemez.",
+            "pickLabel": "{title} bölümünü seç"
+          }
+        },
+        "club": {
+          "title": "Kulüpler",
+          "hint": "Seçtiğin kulüplerden birinin üyesi olan öğrenciler. Hassas kulüpler seçilemez. En çok {max, number} kulüp.",
+          "none": "Kulüp seçilmedi.",
+          "unknown": "Okunamayan kulüp",
+          "notTargetable": "Hassas ya da okunamayan kulüp hedeflemede kullanılamaz; kaydetmeden önce çıkar.",
+          "removeLabel": "{title} kulübünü çıkar",
+          "search": {
+            "title": "Kulüp ekle",
+            "intro": "Kulüplerde ada göre ara.",
+            "q": "Kulüp ara",
+            "qHint": "Kulübün adından {min}–{max} karakter.",
+            "empty": "Bu aramayla kulüp bulunamadı.",
+            "unavailable": "Hassas kulüp: hedeflemede kullanılamaz.",
+            "pickLabel": "{title} kulübünü seç"
+          }
+        },
+        "event": {
+          "title": "Etkinlikler",
+          "hint": "Seçtiğin etkinliklerden birine kaydolmuş öğrenciler. En çok {max, number} etkinlik.",
+          "none": "Etkinlik seçilmedi.",
+          "unknown": "Okunamayan etkinlik",
+          "notTargetable": "Artık hedeflemede kullanılamaz; kaydetmeden önce çıkar.",
+          "removeLabel": "{title} etkinliğini çıkar",
+          "search": {
+            "title": "Etkinlik ekle",
+            "intro": "Son bir yıl içinde başlamış ya da ileride başlayacak herkese açık etkinliklerde ara. Yalnız hedeflemede kullanılabilen etkinlik eklenir.",
+            "empty": "Bu aramayla etkinlik bulunamadı.",
+            "unavailable": "Hedeflemede kullanılamaz (herkese açık değil, iptal edilmiş, hassas ya da bir yıldan eski)."
+          }
+        }
       }
     }
   },

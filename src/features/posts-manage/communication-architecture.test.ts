@@ -29,8 +29,10 @@ const roots = [
   'app/[locale]/(org)/kulup/[org]/dagitimlar',
   'app/[locale]/(org)/kulup/[org]/segmentler',
   'app/[locale]/(org)/kulup/[org]/denetim',
-  // Şirket segmentleri (WEB-046) aynı kurala uyar.
+  // Şirket segmentleri (WEB-046), duyuruları ve dağıtımları (WEB-052) aynı kurala uyar.
   'app/[locale]/(org)/sirket/[org]/segmentler',
+  'app/[locale]/(org)/sirket/[org]/duyurular',
+  'app/[locale]/(org)/sirket/[org]/dagitimlar',
 ];
 
 const files = roots.flatMap((root) =>
@@ -50,6 +52,17 @@ describe('kulüp iletişim alanı', () => {
       .filter(({ text }) => directive.test(text) || hook.test(text))
       .map(({ path }) => path);
     expect(offenders).toEqual([]);
+  });
+
+  it('duyuru ve dağıtım rota dosyaları kulüpte ve şirkette yalnız panel türüyle ayrışır (ortak `render…`)', () => {
+    const routes = files.filter(({ path }) => /\/(duyurular|dagitimlar)\//.test(path));
+    const club = routes.filter(({ path }) => path.includes('/kulup/'));
+    expect(club.length).toBe(6);
+    for (const { path, text } of club) {
+      const twin = routes.find((r) => r.path === path.replace('/kulup/', '/sirket/'));
+      expect(twin, path).toBeDefined();
+      expect(twin!.text.replace("'company'", "'club'"), path).toBe(text);
+    }
   });
 
   it('görsel ve denetim kaydı adresleri/kişisel alanları <img>’e ya da bağlantıya gitmez', () => {

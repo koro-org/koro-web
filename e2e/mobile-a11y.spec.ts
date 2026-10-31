@@ -97,6 +97,11 @@ test.describe('oturumlu', () => {
     '/sirket',
     `/sirket/${COMPANY_ID}`,
     `/sirket/${COMPANY_ID}/kesif`,
+    // Şirketin kitle ve duyuruları (WEB-046, WEB-052): segment tanımı seçicileri, hedefli gönderi + haklar.
+    `/sirket/${COMPANY_ID}/segmentler`,
+    `/sirket/${COMPANY_ID}/duyurular`,
+    `/sirket/${COMPANY_ID}/duyurular/hedefli`,
+    `/sirket/${COMPANY_ID}/dagitimlar`,
     '/universite',
     '/admin',
   ]) {

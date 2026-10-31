@@ -131,7 +131,8 @@ const WEB_ROUTES = {
   '/orgs/{org_id}/offering-approvals': orgRoute({
     university: (o) => universityPanelPaths(o.home).offeringApprovals,
   }),
-  '/orgs/{org_id}/posts': orgRoute({ club: (o) => o.posts }),
+  // Şirketin duyuruları da (WEB-052).
+  '/orgs/{org_id}/posts': orgRoute({ club: (o) => o.posts, company: (o) => o.posts }),
   '/orgs/{org_id}/payees/{payee_id}': sellerRoute((o, p) => o.payee(p.payee_id!)),
   '/orgs/{org_id}/contact-requests/{contact_request_id}': orgRoute({
     company: (o, p) => o.company.contactRequest(p.contact_request_id!),
@@ -146,6 +147,12 @@ const WEB_ROUTES = {
   // Reddedilen taraf belgesi (BE-159): partinin org'u — alıcı şirket ya da satıcı kulüp/üniversitenin kendi tarafı
   // (yasal taraf sayfası üç panelde ortak ticaret ağacında).
   '/orgs/{org_id}/legal-parties/{party_id}': anyPanelRoute((o, p) => o.legalParty(p.party_id!)),
+  // Sohbet (BE-162): web ekranı WEB-047'de. O gelene dek (sözleşme senkronu WEB-052) öğrencide bağlantı yok, şirkette
+  // sohbetin doğduğu iletişim talepleri listesi.
+  '/me/conversations/{conversation_id}': null,
+  '/orgs/{org_id}/conversations/{conversation_id}': orgRoute({
+    company: (o) => o.company.contactRequests,
+  }),
   // Eski kayıt biçimi (BE-127 öncesi): org kimliği yok, panel bulunamaz.
   '/events/{event_id}/registrations/{registration_id}': null,
   // Platform yönetimi (WEB-032): ekranın gezinme rolüyle (`ADMIN_NAV` ile aynı eylem). Ayrıntı sayfası olmayan

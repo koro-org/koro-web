@@ -21,12 +21,24 @@ import {
   type getSegmentResponse,
   type listSegmentsResponse,
 } from '@/lib/api/generated/endpoints/outreach/outreach';
-import type { SegmentDTO } from '@/lib/api/generated/model';
+import {
+  getGetClubUrl,
+  getGetUniversityUrl,
+  type getClubResponse,
+  type getUniversityResponse,
+} from '@/lib/api/generated/endpoints/directory/directory';
+import type { SegmentDefinitionDTO, SegmentDTO } from '@/lib/api/generated/model';
 import { isUuid } from '@/lib/ids';
 
 import { ArchiveSegment } from '../components/segment-forms';
 import { SegmentSummary } from '../components/segment-summary';
-import { type ChosenEvent, toChosenEvent } from '../definition';
+import {
+  type ChosenItem,
+  type ChosenItems,
+  toChosenClub,
+  toChosenEvent,
+  toChosenUniversity,
+} from '../definition';
 import { SEGMENT_STATES, segmentState } from '../list';
 
 /**
@@ -133,18 +145,49 @@ export async function renderSegment(
   );
 }
 
+/** Kimlik biçimindeyse okur (403/404 → `null`); biçim dışı kimlik okunmaz. */
+async function readOptional<R extends { status: number; data: unknown }>(
+  id: string,
+  url: (id: string) => string,
+) {
+  return isUuid(id) ? fetchMine<R>(url(id), { missing: [403, 404] }) : null;
+}
+
 /**
- * Tanımdaki etkinliklerin gösterimi (başlık, düzenleyen, Go'nun `targetable` bayrağı): `getEvent` ile, tanım başına en
- * çok 100. Okunamayan (silinmiş, görünmeyen) etkinlik yalnız kimlikle ve hedeflenemez işaretiyle gelir; okur onu
- * çıkarır, aksi hâlde Go kaydı 422 `outreach.event_not_targetable` ile reddeder.
+ * Tanımdaki seçili öğelerin gösterimi (WEB-046 etkinlik, WEB-052 üniversite/bölüm/kulüp), boyut başına en çok 100:
+ * etkinlik `getEvent` (Go'nun `targetable` bayrağı), üniversite `getUniversity`, kulüp `getClub` (hassas kulüp
+ * `membership_private` → hedeflenemez). Okunamayan öğe yalnız kimlikle ve hedeflenemez işaretiyle gelir; okur onu
+ * çıkarır, aksi hâlde Go kaydı 422 ile reddeder. Bölümün tek okuma ucu yok (`listDepartments` üniversiteye bağlı,
+ * `DepartmentDTO`'da üniversite yok): kayıtlı bölüm adsız gösterilir, hedeflenebilir sayılır (karar Go'nun).
  */
-export async function loadChosenEvents(eventIds: readonly string[] = []): Promise<ChosenEvent[]> {
-  return Promise.all(
-    eventIds.map(async (eventId): Promise<ChosenEvent> => {
-      const event = isUuid(eventId)
-        ? await fetchMine<getEventResponse>(getGetEventUrl(eventId), { missing: [403, 404] })
-        : null;
-      return event ? toChosenEvent(event) : { value: eventId, targetable: false };
-    }),
-  );
+export async function loadChosenItems(definition: SegmentDefinitionDTO): Promise<ChosenItems> {
+  const unreadable = (value: string): ChosenItem => ({ value, targetable: false });
+  const [uni, club, event] = await Promise.all([
+    Promise.all(
+      (definition.uni ?? []).map(async (id) => {
+        const u = await readOptional<getUniversityResponse>(id, getGetUniversityUrl);
+        return u ? toChosenUniversity(u) : unreadable(id);
+      }),
+    ),
+    Promise.all(
+      (definition.club ?? []).map(async (id) => {
+        const c = await readOptional<getClubResponse>(id, getGetClubUrl);
+        return c
+          ? toChosenClub({
+              club_id: c.club_id,
+              name: c.org.name,
+              membership_private: c.membership_private,
+            })
+          : unreadable(id);
+      }),
+    ),
+    Promise.all(
+      (definition.event ?? []).map(async (id) => {
+        const e = await readOptional<getEventResponse>(id, getGetEventUrl);
+        return e ? toChosenEvent(e) : unreadable(id);
+      }),
+    ),
+  ]);
+  const dept = (definition.dept ?? []).map((value): ChosenItem => ({ value, targetable: true }));
+  return { uni, dept, club, event };
 }
