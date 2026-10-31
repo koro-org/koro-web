@@ -4,6 +4,9 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState } from 'react';
 
 import { focusOnMount } from '@/components/forms/focus';
+import { buttonVariants } from '@/components/ui/button';
+import { FieldError } from '@/components/ui/field';
+import { noticeVariants } from '@/components/ui/notice';
 import { useApiAction } from '@/lib/actions/use-api-action';
 import { useKeyTranslator } from '@/lib/forms/use-api-form';
 
@@ -49,37 +52,46 @@ export function ActionButton<T>({
   return (
     <>
       {confirming ? (
-        <div role="group" aria-labelledby={questionId}>
+        <div
+          role="group"
+          aria-labelledby={questionId}
+          className={noticeVariants({ variant: 'warning', className: 'flex flex-col gap-3' })}
+        >
           <p id={questionId}>{confirm}</p>
-          <button
-            type="button"
-            ref={focusOnMount}
-            aria-disabled={action.pending || undefined}
-            onClick={() => void fire()}
-          >
-            {action.pending ? t('working') : t('confirm', { action: children })}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              returnFocus.current = true;
-              setConfirming(false);
-            }}
-          >
-            {t('cancel')}
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              ref={focusOnMount}
+              className={buttonVariants({ variant: 'destructive' })}
+              aria-disabled={action.pending || undefined}
+              onClick={() => void fire()}
+            >
+              {action.pending ? t('working') : t('confirm', { action: children })}
+            </button>
+            <button
+              type="button"
+              className={buttonVariants({ variant: 'outline' })}
+              onClick={() => {
+                returnFocus.current = true;
+                setConfirming(false);
+              }}
+            >
+              {t('cancel')}
+            </button>
+          </div>
         </div>
       ) : (
         <button
           type="button"
           ref={button}
+          className={buttonVariants({ variant: 'outline' })}
           aria-disabled={action.pending || undefined}
           onClick={() => (confirm ? setConfirming(true) : void fire())}
         >
           {action.pending ? t('working') : children}
         </button>
       )}
-      {action.errorKey ? <p role="alert">{tk(action.errorKey)}</p> : null}
+      {action.errorKey ? <FieldError role="alert">{tk(action.errorKey)}</FieldError> : null}
     </>
   );
 }

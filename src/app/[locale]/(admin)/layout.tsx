@@ -15,5 +15,5 @@ export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 export default async function Layout({ children, params }: LocaleParams & { children: ReactNode }) {
   await initLocale(params);
-  return <SignedInShell nav={<AdminShell />}>{children}</SignedInShell>;
+  return <SignedInShell aside={<AdminShell />}>{children}</SignedInShell>;
 }

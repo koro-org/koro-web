@@ -2,9 +2,11 @@
 
 import { useTranslations } from 'next-intl';
 
+import { buttonVariants } from '@/components/ui/button';
+import { paginationClassName } from '@/components/ui/pagination';
 import { useKeyTranslator } from '@/lib/forms/use-api-form';
 
-/** `useCursorPages` için "daha fazla göster" düğmesi + hata iletisi (stilsiz). */
+/** `useCursorPages` için "daha fazla göster" düğmesi + hata iletisi (sayfalama çubuğunda, WEB-048). */
 export function LoadMore({
   pages,
 }: {
@@ -14,17 +16,22 @@ export function LoadMore({
   const { tk } = useKeyTranslator();
   if (!pages.hasMore && !pages.errorKey) return null;
   return (
-    <p>
+    <p className={paginationClassName}>
       {pages.hasMore ? (
         <button
           type="button"
+          className={buttonVariants({ variant: 'outline' })}
           onClick={() => void pages.loadMore()}
           aria-disabled={pages.loading || undefined}
         >
           {pages.loading ? t('loading') : t('loadMore')}
         </button>
       ) : null}
-      {pages.errorKey ? <span role="alert">{tk(pages.errorKey)}</span> : null}
+      {pages.errorKey ? (
+        <span role="alert" className="text-sm font-medium text-destructive">
+          {tk(pages.errorKey)}
+        </span>
+      ) : null}
     </p>
   );
 }

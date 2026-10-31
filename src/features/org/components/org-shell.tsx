@@ -2,6 +2,10 @@ import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 
 import { PathNav } from '@/components/path-nav';
+import { NavDisclosure } from '@/components/shell/nav-disclosure';
+import { PanelFrame } from '@/components/shell/page-container';
+import { Badge } from '@/components/ui/badge';
+import { Notice } from '@/components/ui/notice';
 import { Link } from '@/i18n/navigation';
 import { ORG_PANEL_PATHS } from '@/lib/routes';
 
@@ -11,7 +15,8 @@ import { RoleName } from './role-name';
 
 /**
  * Org panelinin çerçevesi (layout): hangi org, oturumdaki kullanıcının rolü (ipucu), org durumu uyarısı, türe göre
- * gezinme. Yönetim rolü taşımayan üyeye yönetim öğeleri gösterilmez ve nedeni yazılır (yetki yine Go'da).
+ * gezinme. Yönetim rolü taşımayan üyeye yönetim öğeleri gösterilmez ve nedeni yazılır (yetki yine Go'da). Geniş
+ * ekranda yan menü, dar ekranda org bilgisi üstte ve gezinme "Panel menüsü" düğmesinin arkasında (WEB-048).
  */
 export async function OrgShell({ ctx, children }: { ctx: OrgContext; children: ReactNode }) {
   const t = await getTranslations('org');
@@ -20,26 +25,39 @@ export async function OrgShell({ ctx, children }: { ctx: OrgContext; children: R
     label: t(`nav.${item.key}`),
   }));
   return (
-    <>
-      <div>
-        <p>
-          <Link href={ORG_PANEL_PATHS[ctx.kind]}>{t(`picker.titles.${ctx.kind}`)}</Link>
-        </p>
-        <p>
-          {t(`kinds.${ctx.kind}`)}: <strong>{ctx.org.name}</strong>
-        </p>
-        {ctx.role ? (
-          <p>
-            {t('shell.yourRole')} <RoleName role={ctx.role} />
-          </p>
-        ) : null}
-        {ctx.org.status !== 'active' ? (
-          <p role="status">{t(`shell.statuses.${ctx.org.status}`)}</p>
-        ) : null}
-        {!ctx.management ? <p>{t('shell.notManager')}</p> : null}
-      </div>
-      <PathNav label={t('nav.label')} items={items} />
+    <PanelFrame
+      aside={
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-1 rounded-lg border bg-card p-4">
+            <p className="text-sm">
+              <Link href={ORG_PANEL_PATHS[ctx.kind]}>{t(`picker.titles.${ctx.kind}`)}</Link>
+            </p>
+            <p className="text-sm text-muted-foreground">
+              {t(`kinds.${ctx.kind}`)}:{' '}
+              <strong className="text-base text-foreground">{ctx.org.name}</strong>
+            </p>
+            {ctx.role ? (
+              <p className="flex flex-wrap items-center gap-1 text-sm">
+                {t('shell.yourRole')}{' '}
+                <Badge>
+                  <RoleName role={ctx.role} />
+                </Badge>
+              </p>
+            ) : null}
+          </div>
+          {ctx.org.status !== 'active' ? (
+            <Notice variant="warning" role="status">
+              {t(`shell.statuses.${ctx.org.status}`)}
+            </Notice>
+          ) : null}
+          {!ctx.management ? <Notice>{t('shell.notManager')}</Notice> : null}
+          <NavDisclosure label={t('shell.menu')}>
+            <PathNav label={t('nav.label')} items={items} variant="vertical" />
+          </NavDisclosure>
+        </div>
+      }
+    >
       {children}
-    </>
+    </PanelFrame>
   );
 }

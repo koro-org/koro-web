@@ -1,6 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
-import { Link } from '@/i18n/navigation';
+import { PathNav } from '@/components/path-nav';
 import {
   DASHBOARD_PATH,
   FEED_PATH,
@@ -25,18 +25,17 @@ const ITEMS = [
   { href: SETTINGS_PATH, key: 'settings' },
 ] as const;
 
-/** Öğrenci alanının ana gezinmesi (yalnız bağlantılar; görünürlük kararı yok, Go her sayfada yetkiyi denetler). */
+/**
+ * Öğrenci alanının ana gezinmesi (üst çubukta; yalnız bağlantılar, görünürlük kararı yok, Go her sayfada yetkiyi
+ * denetler). Geçerli bölüm `aria-current` ile işaretli (`PathNav`).
+ */
 export async function AppNav() {
   const t = await getTranslations('appShell.nav');
   return (
-    <nav aria-label={t('label')}>
-      <ul>
-        {ITEMS.map((item) => (
-          <li key={item.href}>
-            <Link href={item.href}>{t(item.key)}</Link>
-          </li>
-        ))}
-      </ul>
-    </nav>
+    <PathNav
+      label={t('label')}
+      items={ITEMS.map((item) => ({ href: item.href, label: t(item.key) }))}
+      variant="header"
+    />
   );
 }

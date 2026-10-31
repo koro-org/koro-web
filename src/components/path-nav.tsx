@@ -1,5 +1,6 @@
 'use client';
 
+import { navLinkClass, navListClass, type NavVariant } from '@/components/shell/nav-styles';
 import { Link, usePathname } from '@/i18n/navigation';
 
 /**
@@ -22,12 +23,15 @@ export function ariaCurrent(pathname: string, href: string, current: string | un
   return pathname === current ? 'page' : 'true';
 }
 
+/** `variant`: sekme satırı (varsayılan, sarar), yan menü (`vertical`) ya da üst çubuk (`header`; dar ekranda alt alta). */
 export function PathNav({
   label,
   items,
+  variant = 'tabs',
 }: {
   label: string;
   items: readonly { href: string; label: string }[];
+  variant?: NavVariant;
 }) {
   const pathname = usePathname();
   const current = currentHref(
@@ -36,10 +40,14 @@ export function PathNav({
   );
   return (
     <nav aria-label={label}>
-      <ul>
+      <ul className={navListClass[variant]}>
         {items.map((item) => (
           <li key={item.href}>
-            <Link href={item.href} aria-current={ariaCurrent(pathname, item.href, current)}>
+            <Link
+              href={item.href}
+              aria-current={ariaCurrent(pathname, item.href, current)}
+              className={navLinkClass}
+            >
               {item.label}
             </Link>
           </li>

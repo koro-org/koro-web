@@ -1,3 +1,4 @@
+import { navLinkClass, navListClass } from '@/components/shell/nav-styles';
 import { Link } from '@/i18n/navigation';
 
 /** Bölüm içi sekmeler (ör. Kayıtlarım · Kulüplerimin etkinlikleri). Geçerli sayfa `aria-current="page"`. */
@@ -12,10 +13,14 @@ export function SectionNav({
 }) {
   return (
     <nav aria-label={label}>
-      <ul>
+      <ul className={navListClass.tabs}>
         {items.map((item) => (
           <li key={item.href}>
-            <Link href={item.href} aria-current={item.href === current ? 'page' : undefined}>
+            <Link
+              href={item.href}
+              aria-current={item.href === current ? 'page' : undefined}
+              className={navLinkClass}
+            >
               {item.label}
             </Link>
           </li>

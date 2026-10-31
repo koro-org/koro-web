@@ -3,6 +3,8 @@
 import { useTranslations } from 'next-intl';
 import { useTransition } from 'react';
 
+import { buttonVariants } from '@/components/ui/button';
+import { noticeVariants } from '@/components/ui/notice';
 import { useRouter } from '@/i18n/navigation';
 
 /**
@@ -16,10 +18,14 @@ export function StaleNotice({ stale }: { stale: boolean }) {
   const [pending, startTransition] = useTransition();
   if (!stale) return null;
   return (
-    <div role="alert">
+    <div
+      role="alert"
+      className={noticeVariants({ variant: 'warning', className: 'mb-4 flex flex-col gap-3' })}
+    >
       <p>{t('body')}</p>
       <button
         type="button"
+        className={buttonVariants({ variant: 'outline', className: 'self-start' })}
         aria-disabled={pending || undefined}
         onClick={() => startTransition(() => router.refresh())}
       >

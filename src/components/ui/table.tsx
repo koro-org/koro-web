@@ -1,0 +1,88 @@
+import type { ComponentProps } from 'react';
+
+import { cn } from '@/lib/utils';
+
+/**
+ * Duyarlı tablo (WEB-048; tablo → mobil kart kalıbı). Tek DOM: geniş ekranda (`md` ≥ 768 px) gerçek tablo; dar
+ * ekranda her satır bir kart, her hücre "etiket: değer" satırı olur, başlık satırı yalnız ekran okuyucuya kalır.
+ * Hücre etiketi `label` ile verilir (`data-label` → CSS `::before`; ekran okuyucu tablo düzeninde sütun başlığını
+ * okur, kart düzeninde etiket görsel kalır). Yatay kaydırma yok: 360 px'de içerik sarar.
+ *
+ * ```tsx
+ * <Table>
+ *   <TableHead><tr><TableHeader>Ad</TableHeader><TableHeader>Durum</TableHeader></tr></TableHead>
+ *   <TableBody>
+ *     <TableRow><TableCell label="Ad">…</TableCell><TableCell label="Durum">…</TableCell></TableRow>
+ *   </TableBody>
+ * </Table>
+ * ```
+ */
+export function Table({ className, ...props }: ComponentProps<'table'>) {
+  return (
+    <table
+      className={cn('mb-4 block w-full text-sm md:table md:border-collapse', className)}
+      {...props}
+    />
+  );
+}
+
+export function TableHead({ className, ...props }: ComponentProps<'thead'>) {
+  return (
+    <thead className={cn('sr-only md:not-sr-only md:table-header-group', className)} {...props} />
+  );
+}
+
+export function TableBody({ className, ...props }: ComponentProps<'tbody'>) {
+  return (
+    <tbody
+      className={cn('flex flex-col gap-3 md:table-row-group md:gap-0', className)}
+      {...props}
+    />
+  );
+}
+
+export function TableRow({ className, ...props }: ComponentProps<'tr'>) {
+  return (
+    <tr
+      className={cn(
+        'flex flex-col gap-1 rounded-lg border bg-card p-3 md:table-row md:rounded-none md:border-0 md:border-b md:bg-transparent md:p-0',
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+export function TableHeader({ className, ...props }: ComponentProps<'th'>) {
+  return (
+    <th
+      scope="col"
+      className={cn(
+        'border-b px-3 py-2 text-start align-bottom font-semibold text-muted-foreground',
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+export function TableCell({
+  className,
+  label,
+  ...props
+}: ComponentProps<'td'> & {
+  /** Dar ekrandaki kartta değerin önündeki etiket (sütun başlığıyla aynı metin). */ label?: string;
+}) {
+  return (
+    <td
+      data-label={label}
+      className={cn(
+        'block min-w-0 md:table-cell md:px-3 md:py-2 md:align-top',
+        label &&
+          'before:mr-2 before:font-medium before:text-muted-foreground before:content-[attr(data-label)] md:before:content-none',
+        className,
+      )}
+      {...props}
+    />
+  );
+}

@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
 
+import { buttonVariants } from '@/components/ui/button';
 import { getPathname } from '@/i18n/navigation';
 import { useDeleteCurrentSession } from '@/lib/api/generated/endpoints/identity/identity';
 import { ApiError } from '@/lib/api/http';
@@ -52,10 +53,19 @@ export function LogoutButton({ onLoggedOut }: { onLoggedOut?: () => void } = {})
 
   return (
     <>
-      <button type="button" onClick={() => void logout()} aria-disabled={isPending || undefined}>
+      <button
+        type="button"
+        onClick={() => void logout()}
+        aria-disabled={isPending || undefined}
+        className={buttonVariants({ variant: 'outline', size: 'sm' })}
+      >
         {t('logout')}
       </button>
-      {errorKey ? <p role="alert">{tk(errorKey)}</p> : null}
+      {errorKey ? (
+        <p role="alert" className="text-sm font-medium text-destructive">
+          {tk(errorKey)}
+        </p>
+      ) : null}
     </>
   );
 }

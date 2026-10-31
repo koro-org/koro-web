@@ -4,13 +4,16 @@ import { useTranslations } from 'next-intl';
 import type { HTMLInputAutoCompleteAttribute, HTMLInputTypeAttribute, ReactNode } from 'react';
 import { useFormContext, useFormState } from 'react-hook-form';
 
+import { buttonVariants } from '@/components/ui/button';
+import { FieldError, FieldHint, fieldClasses } from '@/components/ui/field';
 import { useKeyTranslator } from '@/lib/forms/use-api-form';
+import { cn } from '@/lib/utils';
 
 import { fieldErrorKey, fieldId, useFormMeta } from './api-form';
 
 /**
- * Stilsiz form alanları (`ApiForm` içinde). Erişilebilirlik sözleşmesi: her girdinin `<label>`'ı var; ipucu ve hata
- * `aria-describedby` ile bağlı; hatalı girdi `aria-invalid`; grup alanları `<fieldset>` + `<legend>`. Etiket metni
+ * Form alanları (`ApiForm` içinde; görünüm `components/ui/field.tsx`, WEB-048). Erişilebilirlik sözleşmesi: her
+ * girdinin `<label>`'ı var; ipucu ve hata `aria-describedby` ile bağlı; hatalı girdi `aria-invalid`; grup alanları `<fieldset>` + `<legend>`. Etiket metni
  * `ApiForm`'un `labels` haritasından gelir (hata özetiyle aynı metin).
  */
 function useField(name: string) {
@@ -53,14 +56,17 @@ type TextFieldProps = {
 export function TextField({ name, type = 'text', hint, required, ...input }: TextFieldProps) {
   const { register, inputId, label, error, hintId, errorId } = useField(name);
   return (
-    <div>
-      <label htmlFor={inputId}>{label}</label>
-      {hint ? <p id={hintId}>{hint}</p> : null}
-      {error ? <p id={errorId}>{error}</p> : null}
+    <div className={fieldClasses.root}>
+      <label htmlFor={inputId} className={fieldClasses.label}>
+        {label}
+      </label>
+      {hint ? <FieldHint id={hintId}>{hint}</FieldHint> : null}
+      {error ? <FieldError id={errorId}>{error}</FieldError> : null}
       <input
         id={inputId}
         type={type}
         required={required}
+        className={fieldClasses.control}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy(hint ? hintId : false, error ? errorId : false)}
         {...input}
@@ -84,13 +90,16 @@ export function TextAreaField({
 }) {
   const { register, inputId, label, error, hintId, errorId } = useField(name);
   return (
-    <div>
-      <label htmlFor={inputId}>{label}</label>
-      {hint ? <p id={hintId}>{hint}</p> : null}
-      {error ? <p id={errorId}>{error}</p> : null}
+    <div className={fieldClasses.root}>
+      <label htmlFor={inputId} className={fieldClasses.label}>
+        {label}
+      </label>
+      {hint ? <FieldHint id={hintId}>{hint}</FieldHint> : null}
+      {error ? <FieldError id={errorId}>{error}</FieldError> : null}
       <textarea
         id={inputId}
         rows={rows}
+        className={cn(fieldClasses.control, fieldClasses.textarea)}
         required={required}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy(hint ? hintId : false, error ? errorId : false)}
@@ -118,23 +127,32 @@ export function CheckboxField({
   const { register, inputId, label, error, hintId, errorId } = useField(name);
   const descriptionId = `${inputId}-description`;
   return (
-    <div>
-      {error ? <p id={errorId}>{error}</p> : null}
-      <input
-        id={inputId}
-        type="checkbox"
-        required={required}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy(
-          hint ? hintId : false,
-          description ? descriptionId : false,
-          error ? errorId : false,
-        )}
-        {...register(name)}
-      />
-      <label htmlFor={inputId}>{label}</label>
-      {hint ? <p id={hintId}>{hint}</p> : null}
-      {description ? <div id={descriptionId}>{description}</div> : null}
+    <div className={fieldClasses.root}>
+      {error ? <FieldError id={errorId}>{error}</FieldError> : null}
+      <div className={fieldClasses.choice}>
+        <input
+          id={inputId}
+          type="checkbox"
+          required={required}
+          className={fieldClasses.choiceInput}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy(
+            hint ? hintId : false,
+            description ? descriptionId : false,
+            error ? errorId : false,
+          )}
+          {...register(name)}
+        />
+        <label htmlFor={inputId} className={fieldClasses.choiceLabel}>
+          {label}
+        </label>
+      </div>
+      {hint ? <FieldHint id={hintId}>{hint}</FieldHint> : null}
+      {description ? (
+        <div id={descriptionId} className={fieldClasses.hint}>
+          {description}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -156,22 +174,28 @@ export function ChoiceGroup({
 }) {
   const { register, inputId, label, error, hintId, errorId } = useField(name);
   return (
-    <fieldset aria-describedby={describedBy(hint ? hintId : false, error ? errorId : false)}>
-      <legend>{label}</legend>
-      {hint ? <p id={hintId}>{hint}</p> : null}
-      {error ? <p id={errorId}>{error}</p> : null}
+    <fieldset
+      aria-describedby={describedBy(hint ? hintId : false, error ? errorId : false)}
+      className={fieldClasses.fieldset}
+    >
+      <legend className={fieldClasses.legend}>{label}</legend>
+      {hint ? <FieldHint id={hintId}>{hint}</FieldHint> : null}
+      {error ? <FieldError id={errorId}>{error}</FieldError> : null}
       {options.map((option, i) => {
         const id = i === 0 ? inputId : `${inputId}-${option.value}`;
         return (
-          <div key={option.value}>
+          <div key={option.value} className={fieldClasses.choice}>
             <input
               id={id}
               type="checkbox"
               value={option.value}
+              className={fieldClasses.choiceInput}
               aria-invalid={error ? true : undefined}
               {...register(name)}
             />
-            <label htmlFor={id}>{option.label}</label>
+            <label htmlFor={id} className={fieldClasses.choiceLabel}>
+              {option.label}
+            </label>
           </div>
         );
       })}
@@ -202,24 +226,36 @@ export function RadioGroup({
       aria-labelledby={legendId}
       aria-invalid={error ? true : undefined}
       aria-describedby={describedBy(hint ? hintId : false, error ? errorId : false)}
+      className={fieldClasses.fieldset}
     >
-      <legend id={legendId}>{label}</legend>
-      {hint ? <p id={hintId}>{hint}</p> : null}
-      {error ? <p id={errorId}>{error}</p> : null}
+      <legend id={legendId} className={fieldClasses.legend}>
+        {label}
+      </legend>
+      {hint ? <FieldHint id={hintId}>{hint}</FieldHint> : null}
+      {error ? <FieldError id={errorId}>{error}</FieldError> : null}
       {options.map((option, i) => {
         const id = i === 0 ? inputId : `${inputId}-${option.value}`;
         return (
-          <div key={option.value}>
+          <div key={option.value} className={fieldClasses.choice}>
             <input
               id={id}
               type="radio"
               value={option.value}
+              className={fieldClasses.choiceInput}
               required={required}
               aria-describedby={option.description ? `${id}-description` : undefined}
               {...register(name)}
             />
-            <label htmlFor={id}>{option.label}</label>
-            {option.description ? <div id={`${id}-description`}>{option.description}</div> : null}
+            <div className="flex min-w-0 flex-col">
+              <label htmlFor={id} className={fieldClasses.choiceLabel}>
+                {option.label}
+              </label>
+              {option.description ? (
+                <div id={`${id}-description`} className={fieldClasses.hint}>
+                  {option.description}
+                </div>
+              ) : null}
+            </div>
           </div>
         );
       })}
@@ -242,23 +278,35 @@ export function CheckboxGroup({
 }) {
   const { register, inputId, label, error, hintId, errorId } = useField(name);
   return (
-    <fieldset aria-describedby={describedBy(hint ? hintId : false, error ? errorId : false)}>
-      <legend>{label}</legend>
-      {hint ? <p id={hintId}>{hint}</p> : null}
-      {error ? <p id={errorId}>{error}</p> : null}
+    <fieldset
+      aria-describedby={describedBy(hint ? hintId : false, error ? errorId : false)}
+      className={fieldClasses.fieldset}
+    >
+      <legend className={fieldClasses.legend}>{label}</legend>
+      {hint ? <FieldHint id={hintId}>{hint}</FieldHint> : null}
+      {error ? <FieldError id={errorId}>{error}</FieldError> : null}
       {items.map((item, i) => {
         const id = i === 0 ? inputId : `${inputId}-${item.key}`;
         return (
-          <div key={item.key}>
+          <div key={item.key} className={fieldClasses.choice}>
             <input
               id={id}
               type="checkbox"
+              className={fieldClasses.choiceInput}
               aria-invalid={error ? true : undefined}
               aria-describedby={item.description ? `${id}-description` : undefined}
               {...register(`${name}.${item.key}`)}
             />
-            <label htmlFor={id}>{item.label}</label>
-            {item.description ? <div id={`${id}-description`}>{item.description}</div> : null}
+            <div className="flex min-w-0 flex-col">
+              <label htmlFor={id} className={fieldClasses.choiceLabel}>
+                {item.label}
+              </label>
+              {item.description ? (
+                <div id={`${id}-description`} className={fieldClasses.hint}>
+                  {item.description}
+                </div>
+              ) : null}
+            </div>
           </div>
         );
       })}
@@ -275,7 +323,11 @@ export function SubmitButton({ children }: { children: ReactNode }) {
   const { isSubmitting } = useFormState({ control });
   const t = useTranslations('forms');
   return (
-    <button type="submit" aria-disabled={isSubmitting || undefined}>
+    <button
+      type="submit"
+      aria-disabled={isSubmitting || undefined}
+      className={buttonVariants({ variant: 'default' })}
+    >
       {isSubmitting ? t('submitting') : children}
     </button>
   );
@@ -300,13 +352,16 @@ export function SelectField({
 }) {
   const { register, inputId, label, error, hintId, errorId } = useField(name);
   return (
-    <div>
-      <label htmlFor={inputId}>{label}</label>
-      {hint ? <p id={hintId}>{hint}</p> : null}
-      {error ? <p id={errorId}>{error}</p> : null}
+    <div className={fieldClasses.root}>
+      <label htmlFor={inputId} className={fieldClasses.label}>
+        {label}
+      </label>
+      {hint ? <FieldHint id={hintId}>{hint}</FieldHint> : null}
+      {error ? <FieldError id={errorId}>{error}</FieldError> : null}
       <select
         id={inputId}
         required={required}
+        className={fieldClasses.control}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy(hint ? hintId : false, error ? errorId : false)}
         {...register(name)}
@@ -339,13 +394,16 @@ export function FileField({
 }) {
   const { register, inputId, label, error, hintId, errorId } = useField(name);
   return (
-    <div>
-      <label htmlFor={inputId}>{label}</label>
-      {hint ? <p id={hintId}>{hint}</p> : null}
-      {error ? <p id={errorId}>{error}</p> : null}
+    <div className={fieldClasses.root}>
+      <label htmlFor={inputId} className={fieldClasses.label}>
+        {label}
+      </label>
+      {hint ? <FieldHint id={hintId}>{hint}</FieldHint> : null}
+      {error ? <FieldError id={errorId}>{error}</FieldError> : null}
       <input
         id={inputId}
         type="file"
+        className={fieldClasses.file}
         accept={accept.join(',')}
         required={required}
         aria-invalid={error ? true : undefined}

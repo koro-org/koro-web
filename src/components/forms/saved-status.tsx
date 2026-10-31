@@ -8,5 +8,9 @@ import { useTranslations } from 'next-intl';
  */
 export function SavedStatus({ saved }: { saved: boolean }) {
   const t = useTranslations('forms');
-  return <p role="status">{saved ? t('saved') : null}</p>;
+  return (
+    <p role="status" className="text-sm font-medium text-success">
+      {saved ? t('saved') : null}
+    </p>
+  );
 }
