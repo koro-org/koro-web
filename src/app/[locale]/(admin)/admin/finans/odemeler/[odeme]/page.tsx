@@ -1,6 +1,9 @@
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
+import { Badge, statusBadgeVariant } from '@/components/ui/badge';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { DescriptionList } from '@/components/ui/description-list';
 import { ReplacePaymentEvidence } from '@/features/admin/finance/components/evidence-replace';
 import { Eye, Field } from '@/features/admin/finance/components/eyes';
 import { RECORD_PARAM } from '@/features/admin/finance/model';
@@ -51,9 +54,13 @@ export default async function Page({ params }: AdminRouteParams<{ odeme: string 
           <Link href={F.payments}>{t('back')}</Link>
         </p>
         <h1>{t('detailTitle', { amount: money(p.amount), orderNo: p.order_no })}</h1>
-        <dl>
+        <DescriptionList>
           <dt>{t('fields.status')}</dt>
-          <dd>{label('admin.finance.payments.statuses', p.status)}</dd>
+          <dd>
+            <Badge variant={statusBadgeVariant(p.status)}>
+              {label('admin.finance.payments.statuses', p.status)}
+            </Badge>
+          </dd>
           <dt>{t('fields.provider')}</dt>
           <dd>{label('admin.finance.payments.providers', p.provider)}</dd>
           <dt>{t('fields.refunded')}</dt>
@@ -88,7 +95,7 @@ export default async function Page({ params }: AdminRouteParams<{ odeme: string 
               ) : undefined
             }
           />
-        </dl>
+        </DescriptionList>
         <p>
           <Link href={{ pathname: F.ledger, query: { [RECORD_PARAM]: p.payment_id } }}>
             {t('ledgerLink')}
@@ -97,9 +104,9 @@ export default async function Page({ params }: AdminRouteParams<{ odeme: string 
         <section aria-labelledby="payment-splits-title">
           <h2 id="payment-splits-title">{t('splitsTitle')}</h2>
           {p.splits.length === 0 ? <p>{t('noSplits')}</p> : null}
-          <ul>
+          <CardList>
             {p.splits.map((s) => (
-              <li key={s.split_id}>
+              <CardListItem key={s.split_id}>
                 <code>{s.order_line_id}</code>
                 {' · '}
                 {t('split', {
@@ -107,9 +114,9 @@ export default async function Page({ params }: AdminRouteParams<{ odeme: string 
                   platform: money(s.platform_amount),
                   status: label('admin.finance.payments.splitStatuses', s.status),
                 })}
-              </li>
+              </CardListItem>
             ))}
-          </ul>
+          </CardList>
         </section>
         <PaymentRefunds
           paymentId={p.payment_id}

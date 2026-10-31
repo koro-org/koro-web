@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { ApiForm } from '@/components/forms/api-form';
 import { SelectField, SubmitButton, TextAreaField } from '@/components/forms/fields';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { SectionCard } from '@/components/ui/card';
 import {
   EMPTY_REAUTH,
   ReauthField,
@@ -58,10 +59,12 @@ export function GrantRoleForm({
     label: roleNeedsSecondEye(role) ? t('twoStep', { role: tRoles(role) }) : tRoles(role),
   }));
   return (
-    <section aria-labelledby="admin-grant-role-title">
+    <SectionCard aria-labelledby="admin-grant-role-title">
       <h2 id="admin-grant-role-title">{t('title')}</h2>
       <p>{t('intro')}</p>
-      <p role="status">{notice}</p>
+      <p role="status" className="text-sm font-medium text-success">
+        {notice}
+      </p>
       <ApiForm
         id="admin-grant-role"
         form={form}
@@ -80,6 +83,6 @@ export function GrantRoleForm({
         <ReauthField kind={reauth} />
         <SubmitButton>{t('submit')}</SubmitButton>
       </ApiForm>
-    </section>
+    </SectionCard>
   );
 }

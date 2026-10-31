@@ -1,6 +1,10 @@
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
+import { Badge, statusBadgeVariant } from '@/components/ui/badge';
+import { SectionCard } from '@/components/ui/card';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { DescriptionList } from '@/components/ui/description-list';
 import { DateTime } from '@/features/admin/components/date-time';
 import { Field } from '@/features/admin/finance/components/eyes';
 import { ORDER_PARAM, RECORD_PARAM } from '@/features/admin/finance/model';
@@ -63,9 +67,13 @@ export default async function Page({ params }: AdminRouteParams<{ siparis: strin
           <Link href={F.orders}>{t('back')}</Link>
         </p>
         <h1>{t('detailTitle', { orderNo: o.order_no })}</h1>
-        <dl>
+        <DescriptionList>
           <dt>{tp('status')}</dt>
-          <dd>{label('purchases.orderStatuses', o.status)}</dd>
+          <dd>
+            <Badge variant={statusBadgeVariant(o.status)}>
+              {label('purchases.orderStatuses', o.status)}
+            </Badge>
+          </dd>
           <Field label={t('modelLabel')} value={o.model_code} />
           <Field label={t('buyer')} value={o.buyer_snapshot?.title ?? o.buyer_title} />
           <dt>{t('placedAt')}</dt>
@@ -85,10 +93,10 @@ export default async function Page({ params }: AdminRouteParams<{ siparis: strin
             label={t('cancelledAt')}
             value={o.cancelled_at ? <DateTime iso={o.cancelled_at} /> : undefined}
           />
-        </dl>
-        <section aria-labelledby="order-amounts-title">
+        </DescriptionList>
+        <SectionCard aria-labelledby="order-amounts-title">
           <h2 id="order-amounts-title">{tp('amountsTitle')}</h2>
-          <dl>
+          <DescriptionList>
             {amounts.map(([key, value]) =>
               value !== undefined ? (
                 <div key={key}>
@@ -97,8 +105,8 @@ export default async function Page({ params }: AdminRouteParams<{ siparis: strin
                 </div>
               ) : null,
             )}
-          </dl>
-        </section>
+          </DescriptionList>
+        </SectionCard>
         <ul>
           <li>
             <Link href={{ pathname: F.payments, query }}>{t('paymentsLink')}</Link>
@@ -130,12 +138,12 @@ export default async function Page({ params }: AdminRouteParams<{ siparis: strin
         ) : null}
         <section aria-labelledby="order-lines-title">
           <h2 id="order-lines-title">{tp('linesTitle')}</h2>
-          <ul>
+          <CardList>
             {o.lines.map((line) => (
-              <li key={line.line_id}>
+              <CardListItem key={line.line_id}>
                 <article aria-labelledby={`line-${line.line_id}`}>
                   <h3 id={`line-${line.line_id}`}>{line.title_snapshot}</h3>
-                  <dl>
+                  <DescriptionList>
                     <dt>{tp('line.seller')}</dt>
                     <dd>{line.seller.name}</dd>
                     <dt>{tp('line.quantity')}</dt>
@@ -168,7 +176,7 @@ export default async function Page({ params }: AdminRouteParams<{ siparis: strin
                     <dd>
                       <code>{line.line_id}</code>
                     </dd>
-                  </dl>
+                  </DescriptionList>
                   {line.has_fulfillment_evidence && canHint(ctx.roles, 'orderDispute') ? (
                     <EvidenceFile
                       purpose="delivery_evidence"
@@ -182,9 +190,9 @@ export default async function Page({ params }: AdminRouteParams<{ siparis: strin
                     <DisputeResolution lineId={line.line_id} title={line.title_snapshot} />
                   ) : null}
                 </article>
-              </li>
+              </CardListItem>
             ))}
-          </ul>
+          </CardList>
         </section>
       </main>
     );

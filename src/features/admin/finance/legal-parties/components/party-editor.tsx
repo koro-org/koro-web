@@ -8,6 +8,10 @@ import { ActionButton } from '@/components/actions/action-button';
 import { FileField, SelectField, SubmitButton, TextAreaField } from '@/components/forms/fields';
 import { ApiForm } from '@/components/forms/api-form';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { SectionCard } from '@/components/ui/card';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { DescriptionList } from '@/components/ui/description-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { EvidenceFile } from '@/features/files/components/evidence-file';
 import { ReplaceEvidence } from '@/features/files/components/replace-evidence';
 import { evidenceDisplay } from '@/features/files/evidence';
@@ -77,8 +81,10 @@ export function PartyEditor({
   const decided = p.status === 'verified' || p.status === 'rejected';
   return (
     <>
-      <p role="status">{notice}</p>
-      <section aria-labelledby="party-verify-title">
+      <p role="status" className="text-sm font-medium text-success">
+        {notice}
+      </p>
+      <SectionCard aria-labelledby="party-verify-title">
         <h2 id="party-verify-title">{t('verify.title')}</h2>
         <p>{t('verify.intro')}</p>
         {p.status === 'inactive' || decided ? <p>{t('verify.decided')}</p> : null}
@@ -103,10 +109,10 @@ export function PartyEditor({
               </StepAction>
             ))
           : null}
-      </section>
+      </SectionCard>
       <UpdatePartyForm key={version.generation} party={p} version={version} />
       {p.status !== 'inactive' && p.kind !== 'platform' ? (
-        <section aria-labelledby="party-retire-title">
+        <SectionCard aria-labelledby="party-retire-title">
           <h2 id="party-retire-title">{t('retire.title')}</h2>
           <StepAction
             id="party-retire"
@@ -124,11 +130,11 @@ export function PartyEditor({
             }
             onDone={() => done(t('retire.done'))}
           />
-        </section>
+        </SectionCard>
       ) : null}
       <PartyDocuments partyId={p.party_id} documents={p.documents} me={me} onDone={done} />
       {canHint(roles, 'legalPartyOwnership') && p.status !== 'inactive' && p.tax_no ? (
-        <section aria-labelledby="party-ownership-title">
+        <SectionCard aria-labelledby="party-ownership-title">
           <h2 id="party-ownership-title">{t('ownership.title')}</h2>
           <p>{t('ownership.intro')}</p>
           <StepAction
@@ -158,7 +164,7 @@ export function PartyEditor({
               required
             />
           </StepAction>
-        </section>
+        </SectionCard>
       ) : null}
     </>
   );
@@ -180,16 +186,16 @@ function PartyDocuments({
   return (
     <section aria-labelledby="party-documents-title">
       <h2 id="party-documents-title">{t('title')}</h2>
-      {documents.length === 0 ? <p>{t('empty')}</p> : null}
-      <ul>
+      {documents.length === 0 ? <EmptyState title={t('empty')} /> : null}
+      <CardList>
         {documents.map((d) => (
-          <li key={d.document_id}>
+          <CardListItem key={d.document_id}>
             <article aria-labelledby={`document-${d.document_id}`}>
               <h3 id={`document-${d.document_id}`}>{tKind(d.kind)}</h3>
-              <dl>
+              <DescriptionList>
                 <Eye label={t('uploaded')} by={d.uploaded_by} at={d.uploaded_at} me={me} />
                 <Eye label={t('verified')} by={d.verified_by} at={d.verified_at} me={me} />
-              </dl>
+              </DescriptionList>
               {!d.verified_at && d.uploaded_by === me ? <p>{t('ownUpload')}</p> : null}
               <EvidenceFile
                 purpose="party_document"
@@ -230,9 +236,9 @@ function PartyDocuments({
                 </ActionButton>
               ) : null}
             </article>
-          </li>
+          </CardListItem>
         ))}
-      </ul>
+      </CardList>
       <DocumentUpload partyId={partyId} onDone={() => onDone(t('uploadedNotice'))} />
     </section>
   );
@@ -247,7 +253,7 @@ function DocumentUpload({ partyId, onDone }: { partyId: string; onDone: () => vo
   const guard = useStepUpGuard();
   const form = useApiForm(uploadSchema, { kind: 'tax_certificate' });
   return (
-    <section aria-labelledby="party-document-upload-title">
+    <SectionCard aria-labelledby="party-document-upload-title">
       <h3 id="party-document-upload-title">{t('uploadTitle')}</h3>
       <p>{t('uploadIntro')}</p>
       <ApiForm
@@ -284,6 +290,6 @@ function DocumentUpload({ partyId, onDone }: { partyId: string; onDone: () => vo
         />
         <SubmitButton>{t('upload')}</SubmitButton>
       </ApiForm>
-    </section>
+    </SectionCard>
   );
 }

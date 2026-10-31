@@ -5,6 +5,9 @@ import { Fragment, useState } from 'react';
 
 import { StaleNotice } from '@/components/forms/stale-notice';
 import { LoadMore } from '@/components/load-more';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { DescriptionList } from '@/components/ui/description-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { useRouter } from '@/i18n/navigation';
 import { adminListBreaches } from '@/lib/api/generated/endpoints/kvkk/kvkk';
 import type { AdminListBreachesParams, BreachDTO } from '@/lib/api/generated/model';
@@ -42,11 +45,13 @@ export function BreachList({
   );
   return (
     <>
-      <p role="status">{notice}</p>
-      {pages.items.length === 0 ? <p>{t('empty')}</p> : null}
-      <ul>
+      <p role="status" className="text-sm font-medium text-success">
+        {notice}
+      </p>
+      {pages.items.length === 0 ? <EmptyState title={t('empty')} /> : null}
+      <CardList>
         {pages.items.map((b) => (
-          <li key={b.breach_id}>
+          <CardListItem key={b.breach_id}>
             <Breach
               breach={b}
               me={me}
@@ -55,9 +60,9 @@ export function BreachList({
                 router.refresh();
               }}
             />
-          </li>
+          </CardListItem>
         ))}
-      </ul>
+      </CardList>
       <LoadMore pages={pages} />
     </>
   );
@@ -85,7 +90,7 @@ function Breach({
         authorityDeadline={b.authority_deadline_at}
         controllerDeadline={b.controller_deadline_at}
       />
-      <dl>
+      <DescriptionList>
         <dt>{t('detectedAt')}</dt>
         <dd>
           <DateTime iso={b.detected_at} />
@@ -106,7 +111,7 @@ function Breach({
             </dd>
           </>
         ) : null}
-      </dl>
+      </DescriptionList>
       <p>{b.description}</p>
       {closed ? null : (
         <Fragment key={version.generation}>

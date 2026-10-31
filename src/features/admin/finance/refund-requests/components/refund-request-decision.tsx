@@ -6,6 +6,7 @@ import { z } from 'zod';
 
 import { ActionButton } from '@/components/actions/action-button';
 import { SelectField, TextAreaField, TextField } from '@/components/forms/fields';
+import { SectionCard } from '@/components/ui/card';
 import { trIbanSchema } from '@/features/payees/iban';
 import type { ReauthKind } from '@/features/security/reauth';
 import { useRouter } from '@/i18n/navigation';
@@ -68,9 +69,11 @@ export function RefundRequestDecision({
     router.refresh();
   };
   return (
-    <section aria-labelledby="refund-request-decision-title">
+    <SectionCard aria-labelledby="refund-request-decision-title">
       <h2 id="refund-request-decision-title">{t('decisionTitle')}</h2>
-      <p role="status">{notice}</p>
+      <p role="status" className="text-sm font-medium text-success">
+        {notice}
+      </p>
       {canDecide ? <WaitingNote waiting={hint.waiting} /> : null}
       {canDecide && hint.steps.length === 0 && !hint.waiting ? <p>{t('decided')}</p> : null}
       {canDecide
@@ -78,7 +81,7 @@ export function RefundRequestDecision({
             <DecisionStep key={step} step={step} request={r} onDone={() => done(step)} />
           ))
         : null}
-    </section>
+    </SectionCard>
   );
 }
 
@@ -215,7 +218,9 @@ export function AcceptedRefund({
   const [notice, setNotice] = useState<string>();
   return (
     <>
-      <p role="status">{notice}</p>
+      <p role="status" className="text-sm font-medium text-success">
+        {notice}
+      </p>
       <RefundCard
         refund={refund}
         me={me}

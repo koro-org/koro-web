@@ -8,6 +8,8 @@ import { ApiForm } from '@/components/forms/api-form';
 import { SelectField, SubmitButton, TextField } from '@/components/forms/fields';
 import { useStepUpGuard } from '@/components/forms/step-up';
 import { LoadMore } from '@/components/load-more';
+import { SectionCard } from '@/components/ui/card';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Link } from '@/i18n/navigation';
 import {
   adminQueryAuditEvents,
@@ -78,7 +80,7 @@ export function AuditSearch({ from, to, today }: { from: string; to: string; tod
   });
   return (
     <>
-      <section aria-labelledby="admin-audit-search-title">
+      <SectionCard aria-labelledby="admin-audit-search-title">
         <h2 id="admin-audit-search-title">{t('title')}</h2>
         <p>{t('intro')}</p>
         <ApiForm
@@ -139,7 +141,7 @@ export function AuditSearch({ from, to, today }: { from: string; to: string; tod
           <SubmitButton>{t('submit')}</SubmitButton>
         </ApiForm>
         <p>{t('today', { today })}</p>
-      </section>
+      </SectionCard>
       {search ? (
         <AuditResults key={search.generation} params={search.params} first={search.first} />
       ) : null}
@@ -155,9 +157,9 @@ function AuditResults({ params, first }: { params: AuditSearchBody; first: Audit
     adminQueryAuditEvents({ ...params, limit: ADMIN_PAGE_SIZE, cursor }),
   );
   return (
-    <section aria-labelledby="admin-audit-results-title" aria-live="polite">
+    <SectionCard aria-labelledby="admin-audit-results-title" aria-live="polite">
       <h2 id="admin-audit-results-title">{t('results')}</h2>
-      {pages.items.length === 0 ? <p>{t('empty')}</p> : null}
+      {pages.items.length === 0 ? <EmptyState title={t('empty')} /> : null}
       <ol>
         {pages.items.map((e, i) => (
           <li key={`${e.occurred_at}-${e.action}-${i}`}>
@@ -212,7 +214,7 @@ function AuditResults({ params, first }: { params: AuditSearchBody; first: Audit
         ))}
       </ol>
       <LoadMore pages={pages} />
-    </section>
+    </SectionCard>
   );
 }
 
@@ -232,7 +234,7 @@ export function AuditChainVerify({ from, to }: { from: string; to: string }) {
   const [result, setResult] = useState<VerifyDTO>();
   const form = useApiForm(verifySchema, { from_day: from, to_day: to });
   return (
-    <section aria-labelledby="admin-audit-verify-title">
+    <SectionCard aria-labelledby="admin-audit-verify-title">
       <h2 id="admin-audit-verify-title">{t('title')}</h2>
       <p>{t('intro')}</p>
       <ApiForm
@@ -265,6 +267,6 @@ export function AuditChainVerify({ from, to }: { from: string; to: string }) {
           </p>
         ) : null}
       </div>
-    </section>
+    </SectionCard>
   );
 }

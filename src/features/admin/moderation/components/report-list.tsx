@@ -3,6 +3,8 @@
 import { useFormatter, useTranslations } from 'next-intl';
 
 import { LoadMore } from '@/components/load-more';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Link } from '@/i18n/navigation';
 import { adminListReports } from '@/lib/api/generated/endpoints/feed/feed';
 import type {
@@ -34,12 +36,12 @@ export function ReportList({
   const pages = useCursorPages<AdminReportDTO>(first, (cursor) =>
     adminListReports({ ...params, limit: ADMIN_PAGE_SIZE, cursor }),
   );
-  if (pages.items.length === 0) return <p>{t('empty')}</p>;
+  if (pages.items.length === 0) return <EmptyState title={t('empty')} />;
   return (
     <>
-      <ul>
+      <CardList>
         {pages.items.map((r) => (
-          <li key={r.report_id}>
+          <CardListItem key={r.report_id}>
             <Link href={ADMIN_PATHS.report(r.report_id)}>
               {r.target?.post?.title ||
                 r.target?.org.name ||
@@ -53,9 +55,9 @@ export function ReportList({
             <time dateTime={r.created_at}>
               {format.dateTime(new Date(r.created_at), { dateStyle: 'medium', timeStyle: 'short' })}
             </time>
-          </li>
+          </CardListItem>
         ))}
-      </ul>
+      </CardList>
       <LoadMore pages={pages} />
     </>
   );

@@ -14,6 +14,11 @@ import {
 } from '@/components/forms/fields';
 import { StaleNotice } from '@/components/forms/stale-notice';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { buttonVariants } from '@/components/ui/button';
+import { SectionCard } from '@/components/ui/card';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { DescriptionList } from '@/components/ui/description-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { useRouter } from '@/i18n/navigation';
 import {
   adminCreateSubprocessor,
@@ -61,11 +66,13 @@ export function SubprocessorList({
   const [notice, setNotice] = useState<string>();
   return (
     <>
-      <p role="status">{notice}</p>
-      {items.length === 0 ? <p>{t('empty')}</p> : null}
-      <ul>
+      <p role="status" className="text-sm font-medium text-success">
+        {notice}
+      </p>
+      {items.length === 0 ? <EmptyState title={t('empty')} /> : null}
+      <CardList>
         {items.map((s) => (
-          <li key={s.subprocessor_id}>
+          <CardListItem key={s.subprocessor_id}>
             <Subprocessor
               item={s}
               canManage={canManage}
@@ -74,9 +81,9 @@ export function SubprocessorList({
                 router.refresh();
               }}
             />
-          </li>
+          </CardListItem>
         ))}
-      </ul>
+      </CardList>
     </>
   );
 }
@@ -97,7 +104,7 @@ function Subprocessor({
       <h2 id={`sub-${s.subprocessor_id}`}>
         {s.name} · {s.active ? t('active') : t('retired')}
       </h2>
-      <dl>
+      <DescriptionList>
         <dt>{t('service')}</dt>
         <dd>{s.service}</dd>
         <dt>{t('categories')}</dt>
@@ -118,7 +125,7 @@ function Subprocessor({
             <dd>{s.notes}</dd>
           </>
         ) : null}
-      </dl>
+      </DescriptionList>
       {canManage ? (
         <Fragment key={version.generation}>
           <StaleNotice stale={version.stale} />
@@ -211,7 +218,7 @@ function UpdateForm({
       <Fields mechanisms={mechanisms} />
       <CheckboxField name="active" hint={t('activeHint')} />
       <SubmitButton>{t('save')}</SubmitButton>
-      <button type="button" onClick={onCancel}>
+      <button type="button" onClick={onCancel} className={buttonVariants({ variant: 'outline' })}>
         {t('cancel')}
       </button>
     </ApiForm>
@@ -284,9 +291,11 @@ export function SubprocessorCreateForm() {
     notes: '',
   });
   return (
-    <section aria-labelledby="admin-sub-create-title">
+    <SectionCard aria-labelledby="admin-sub-create-title">
       <h2 id="admin-sub-create-title">{t('createTitle')}</h2>
-      <p role="status">{created ? t('created') : null}</p>
+      <p role="status" className="text-sm font-medium text-success">
+        {created ? t('created') : null}
+      </p>
       <ApiForm
         id="admin-sub-create"
         form={form}
@@ -316,6 +325,6 @@ export function SubprocessorCreateForm() {
         <Fields mechanisms={mechanisms} />
         <SubmitButton>{t('createSubmit')}</SubmitButton>
       </ApiForm>
-    </section>
+    </SectionCard>
   );
 }

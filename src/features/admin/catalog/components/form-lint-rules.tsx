@@ -13,6 +13,10 @@ import {
   TextField,
 } from '@/components/forms/fields';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { buttonVariants } from '@/components/ui/button';
+import { SectionCard } from '@/components/ui/card';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { useRouter } from '@/i18n/navigation';
 import {
   adminCreateFormLintRule,
@@ -56,11 +60,13 @@ export function LintRuleList({ rules }: { rules: readonly FormLintRuleDTO[] }) {
   const [notice, setNotice] = useState<string>();
   return (
     <>
-      <p role="status">{notice}</p>
-      {rules.length === 0 ? <p>{t('empty')}</p> : null}
-      <ul>
+      <p role="status" className="text-sm font-medium text-success">
+        {notice}
+      </p>
+      {rules.length === 0 ? <EmptyState title={t('empty')} /> : null}
+      <CardList>
         {rules.map((rule) => (
-          <li key={rule.rule_id}>
+          <CardListItem key={rule.rule_id}>
             <p>
               <code>{rule.pattern}</code> · {t(`classes.${rule.class}`)} ·{' '}
               {rule.active ? t('active') : t('retired')}
@@ -79,9 +85,9 @@ export function LintRuleList({ rules }: { rules: readonly FormLintRuleDTO[] }) {
                 />
               )}
             </ToggleSection>
-          </li>
+          </CardListItem>
         ))}
-      </ul>
+      </CardList>
     </>
   );
 }
@@ -138,7 +144,7 @@ function UpdateRuleForm({
       <TextAreaField name="description_tr" rows={2} required />
       <CheckboxField name="active" hint={t('activeHint')} />
       <SubmitButton>{t('save')}</SubmitButton>
-      <button type="button" onClick={onCancel}>
+      <button type="button" onClick={onCancel} className={buttonVariants({ variant: 'outline' })}>
         {t('cancel')}
       </button>
     </ApiForm>
@@ -160,9 +166,11 @@ export function CreateRuleForm() {
   const [created, setCreated] = useState(false);
   const form = useApiForm(createSchema, { pattern: '', description_tr: '' });
   return (
-    <section aria-labelledby="admin-create-lint-rule-title">
+    <SectionCard aria-labelledby="admin-create-lint-rule-title">
       <h2 id="admin-create-lint-rule-title">{t('createTitle')}</h2>
-      <p role="status">{created ? t('created') : null}</p>
+      <p role="status" className="text-sm font-medium text-success">
+        {created ? t('created') : null}
+      </p>
       <ApiForm
         id="admin-create-lint-rule"
         form={form}
@@ -184,6 +192,6 @@ export function CreateRuleForm() {
         <TextAreaField name="description_tr" hint={t('descriptionHint')} rows={2} required />
         <SubmitButton>{t('create')}</SubmitButton>
       </ApiForm>
-    </section>
+    </SectionCard>
   );
 }

@@ -5,6 +5,7 @@ import { type ReactNode, useState } from 'react';
 import { z } from 'zod';
 
 import { TextAreaField, TextField } from '@/components/forms/fields';
+import { SectionCard } from '@/components/ui/card';
 import { trIbanSchema } from '@/features/payees/iban';
 import {
   EMPTY_REAUTH,
@@ -91,9 +92,11 @@ export function TransferSteps({
     router.refresh();
   };
   return (
-    <section aria-labelledby="transfer-steps-title">
+    <SectionCard aria-labelledby="transfer-steps-title">
       <h2 id="transfer-steps-title">{t('stepsTitle')}</h2>
-      <p role="status">{notice}</p>
+      <p role="status" className="text-sm font-medium text-success">
+        {notice}
+      </p>
       <WaitingNote waiting={hint.waiting} />
       {hint.steps.length === 0 && !hint.waiting ? <p>{t('noSteps')}</p> : null}
       {hint.steps.includes('match') ? (
@@ -110,7 +113,7 @@ export function TransferSteps({
             onDone={() => done(t(`results.${step}`))}
           />
         ))}
-    </section>
+    </SectionCard>
   );
 }
 

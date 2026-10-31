@@ -6,6 +6,8 @@ import { z } from 'zod';
 
 import { SelectField, TextAreaField, TextField } from '@/components/forms/fields';
 import { LoadMore } from '@/components/load-more';
+import { SectionCard } from '@/components/ui/card';
+import { CardList, CardListItem } from '@/components/ui/card-list';
 import { fromZonedInput } from '@/features/events-manage/datetime';
 import { DEFAULT_EVENT_TIMEZONE } from '@/features/events-manage/event-form-model';
 import { Link, useRouter } from '@/i18n/navigation';
@@ -64,11 +66,13 @@ export function AdminEntitlementList({
   );
   return (
     <>
-      <p role="status">{notice}</p>
+      <p role="status" className="text-sm font-medium text-success">
+        {notice}
+      </p>
       {pages.items.length === 0 ? <p>{te('empty')}</p> : null}
-      <ul>
+      <CardList>
         {pages.items.map((e) => (
-          <li key={e.entitlement_id}>
+          <CardListItem key={e.entitlement_id}>
             <article aria-labelledby={`entitlement-${e.entitlement_id}`}>
               <h3 id={`entitlement-${e.entitlement_id}`}>
                 {te(`features.${e.feature}`)} · {te(`statuses.${e.status}`)}
@@ -115,9 +119,9 @@ export function AdminEntitlementList({
                 </StepAction>
               ) : null}
             </article>
-          </li>
+          </CardListItem>
         ))}
-      </ul>
+      </CardList>
       <LoadMore pages={pages} />
     </>
   );
@@ -153,10 +157,12 @@ export function GrantEntitlementForm({ orgId }: { orgId: string }) {
   const [generation, setGeneration] = useState(0);
   const [notice, setNotice] = useState<string>();
   return (
-    <section aria-labelledby="entitlement-grant-title">
+    <SectionCard aria-labelledby="entitlement-grant-title">
       <h2 id="entitlement-grant-title">{t('title')}</h2>
       <p>{t('intro')}</p>
-      <p role="status">{notice}</p>
+      <p role="status" className="text-sm font-medium text-success">
+        {notice}
+      </p>
       <StepForm
         key={generation}
         id="entitlement-grant"
@@ -210,6 +216,6 @@ export function GrantEntitlementForm({ orgId }: { orgId: string }) {
         <TextField name="valid_to" type="datetime-local" hint={t('validToHint')} required />
         <TextAreaField name="reason" hint={t('reasonHint')} rows={2} required />
       </StepForm>
-    </section>
+    </SectionCard>
   );
 }

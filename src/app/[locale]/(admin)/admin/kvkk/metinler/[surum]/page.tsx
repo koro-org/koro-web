@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
+import { SectionCard } from '@/components/ui/card';
 import { adminTitle } from '@/features/admin/metadata';
 import { NoticeTransition } from '@/features/admin/privacy/notices/components/notice-transition';
 import { NoticeBody, NoticeFacts } from '@/features/admin/privacy/notices/components/notice-view';
@@ -48,10 +49,10 @@ export default async function Page({ params }: AdminRouteParams<{ surum: string 
             reauth={ctx.reauth}
           />
         ) : null}
-        <section aria-labelledby="admin-notice-body-title">
+        <SectionCard aria-labelledby="admin-notice-body-title">
           <h2 id="admin-notice-body-title">{t('bodyTitle')}</h2>
           <NoticeBody notice={notice} />
-        </section>
+        </SectionCard>
       </main>
     );
   });

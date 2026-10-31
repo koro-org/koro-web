@@ -7,6 +7,8 @@ import { ActionButton } from '@/components/actions/action-button';
 import { ApiForm } from '@/components/forms/api-form';
 import { SelectField, SubmitButton, TextAreaField, TextField } from '@/components/forms/fields';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { buttonVariants } from '@/components/ui/button';
+import { SectionCard } from '@/components/ui/card';
 import { AcknowledgeGate } from '@/features/company/components/acknowledge-gate';
 import { toZonedInput } from '@/features/events-manage/datetime';
 import { useRouter } from '@/i18n/navigation';
@@ -196,7 +198,7 @@ export function BreachUpdateForm({
       <TextField name="controller_notified_at" type="datetime-local" hint={t('notifiedOnceHint')} />
       <TextField name="authority_notified_at" type="datetime-local" hint={t('notifiedOnceHint')} />
       <SubmitButton>{t('save')}</SubmitButton>
-      <button type="button" onClick={onCancel}>
+      <button type="button" onClick={onCancel} className={buttonVariants({ variant: 'outline' })}>
         {t('cancel')}
       </button>
     </ApiForm>
@@ -215,7 +217,7 @@ export function BreachClose({
 }) {
   const t = useTranslations('admin.privacy.breaches.close');
   return (
-    <section aria-labelledby={`breach-close-${breachId}`}>
+    <SectionCard aria-labelledby={`breach-close-${breachId}`}>
       <h3 id={`breach-close-${breachId}`}>{t('title')}</h3>
       <AcknowledgeGate warning={t('warning')} label={t('ack')}>
         <ActionButton
@@ -232,6 +234,6 @@ export function BreachClose({
           {t('submit')}
         </ActionButton>
       </AcknowledgeGate>
-    </section>
+    </SectionCard>
   );
 }

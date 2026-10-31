@@ -3,6 +3,8 @@
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { DescriptionList } from '@/components/ui/description-list';
 import type { ReauthKind } from '@/features/security/reauth';
 import {
   createTalentNeutralization,
@@ -78,8 +80,10 @@ function ReportView({
   const reversible = reversibleRows(r.signals);
   return (
     <div>
-      <p role="status">{notice}</p>
-      <dl>
+      <p role="status" className="text-sm font-medium text-success">
+        {notice}
+      </p>
+      <DescriptionList>
         <dt>{t('subject')}</dt>
         <dd>
           <code>{r.user_id}</code>
@@ -106,42 +110,42 @@ function ReportView({
         <dd>
           <DateTime iso={r.generated_at} />
         </dd>
-      </dl>
+      </DescriptionList>
 
       <h3>{t('categoriesTitle')}</h3>
       {r.categories.length === 0 ? <p>{t('none')}</p> : null}
-      <ul>
+      <CardList>
         {r.categories.map((c) => (
-          <li key={c.category}>
+          <CardListItem key={c.category}>
             {t('categoryLine', { category: c.category, points: c.points_cp, signals: c.signals })}
-          </li>
+          </CardListItem>
         ))}
-      </ul>
+      </CardList>
 
       <h3>{t('topTitle')}</h3>
       {r.top_contributors.length === 0 ? <p>{t('none')}</p> : null}
-      <ul>
+      <CardList>
         {r.top_contributors.map((c) => (
-          <li key={c.signal_code}>
+          <CardListItem key={c.signal_code}>
             <code>{c.signal_code}</code> · {c.value_cp}
-          </li>
+          </CardListItem>
         ))}
-      </ul>
+      </CardList>
 
       <h3>{t('neutralizationsTitle')}</h3>
       {r.neutralizations.length === 0 ? <p>{t('none')}</p> : null}
-      <ul>
+      <CardList>
         {r.neutralizations.map((n) => (
-          <li key={n.neutralization_id}>
+          <CardListItem key={n.neutralization_id}>
             <Neutralization
               item={n}
               reauth={reauth}
               headers={context.headers}
               onLifted={() => done('lifted')}
             />
-          </li>
+          </CardListItem>
         ))}
-      </ul>
+      </CardList>
       {activeAdmin ? null : (
         <ToggleSection label={t('neutralize.open')}>
           {(close) => (
@@ -170,9 +174,9 @@ function ReportView({
 
       <h3>{t('ledgerTitle')}</h3>
       {r.signals.length === 0 ? <p>{t('none')}</p> : null}
-      <ul>
+      <CardList>
         {r.signals.map((s) => (
-          <li key={s.point_event_id}>
+          <CardListItem key={s.point_event_id}>
             <LedgerRow
               row={s}
               reversible={reversible.has(s.point_event_id)}
@@ -180,9 +184,9 @@ function ReportView({
               headers={context.headers}
               onReversed={() => done('reversed')}
             />
-          </li>
+          </CardListItem>
         ))}
-      </ul>
+      </CardList>
     </div>
   );
 }

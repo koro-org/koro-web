@@ -8,6 +8,8 @@ import { ReasonAction } from '@/components/actions/reason-action';
 import { ApiForm } from '@/components/forms/api-form';
 import { SubmitButton, TextAreaField } from '@/components/forms/fields';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { SectionCard } from '@/components/ui/card';
+import { noticeVariants } from '@/components/ui/notice';
 import { AcknowledgeGate } from '@/features/company/components/acknowledge-gate';
 import {
   EMPTY_REAUTH,
@@ -100,10 +102,12 @@ export function UserAccountActions({
   const reasonHint = t('reasonHint');
 
   return (
-    <section aria-labelledby="admin-user-actions-title">
+    <SectionCard aria-labelledby="admin-user-actions-title">
       <h2 id="admin-user-actions-title">{t('title')}</h2>
       {hint.privileged ? <p>{t('fourEyes')}</p> : null}
-      <p role="status">{done}</p>
+      <p role="status" className="text-sm font-medium text-success">
+        {done}
+      </p>
       {Object.values(own).map((request) => (
         <OpenedRequest key={request.request_id} request={request} />
       ))}
@@ -164,7 +168,7 @@ export function UserAccountActions({
           onDone={(request) => settle('reset_mfa', request)}
         />
       ) : null}
-    </section>
+    </SectionCard>
   );
 }
 
@@ -179,7 +183,7 @@ function OpenedRequest({ request }: { request: AccountActionDTO }) {
   const t = useTranslations('admin.users.actions');
   const format = useFormatter();
   return (
-    <p role="status">
+    <p role="status" className={noticeVariants({ variant: 'warning', className: 'mb-3' })}>
       {t('opened', {
         action: t(`names.${request.action}`),
         expires: format.dateTime(new Date(request.expires_at), {
@@ -198,8 +202,8 @@ function PendingRequest({ request, me }: { request: AccountActionDTO; me: string
   const when = (iso: string) =>
     format.dateTime(new Date(iso), { dateStyle: 'medium', timeStyle: 'short' });
   return (
-    <div role="status">
-      <p>
+    <div role="status" className={noticeVariants({ variant: 'warning', className: 'mb-3' })}>
+      <p className="font-medium">
         {t('pendingOther', {
           action: t(`names.${request.action}`),
           expires: when(request.expires_at),
@@ -236,7 +240,7 @@ function ResetMfa({
     reauth: EMPTY_REAUTH,
   });
   return (
-    <section aria-labelledby="admin-user-reset-mfa-title">
+    <SectionCard aria-labelledby="admin-user-reset-mfa-title">
       <h3 id="admin-user-reset-mfa-title">{t('resetMfa')}</h3>
       <AcknowledgeGate warning={t('resetMfaWarning')} label={t('resetMfaAck')}>
         <ApiForm
@@ -257,6 +261,6 @@ function ResetMfa({
           <SubmitButton>{t('resetMfa')}</SubmitButton>
         </ApiForm>
       </AcknowledgeGate>
-    </section>
+    </SectionCard>
   );
 }

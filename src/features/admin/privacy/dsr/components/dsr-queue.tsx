@@ -3,6 +3,10 @@
 import { useTranslations } from 'next-intl';
 
 import { LoadMore } from '@/components/load-more';
+import { Badge, statusBadgeVariant } from '@/components/ui/badge';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { DescriptionList } from '@/components/ui/description-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Link } from '@/i18n/navigation';
 import { adminListDataRequests } from '@/lib/api/generated/endpoints/kvkk/kvkk';
 import type { AdminListDataRequestsParams } from '@/lib/api/generated/model';
@@ -43,14 +47,14 @@ export function DsrQueue({
   return (
     <section aria-labelledby="admin-dsr-queue-title">
       <h2 id="admin-dsr-queue-title">{t('queueTitle')}</h2>
-      {pages.items.length === 0 ? <p>{t('empty')}</p> : null}
-      <ul>
+      {pages.items.length === 0 ? <EmptyState title={t('empty')} /> : null}
+      <CardList>
         {pages.items.map((row) => (
-          <li key={row.dsr_id}>
+          <CardListItem key={row.dsr_id}>
             <QueueRow row={row} me={me} />
-          </li>
+          </CardListItem>
         ))}
-      </ul>
+      </CardList>
       <LoadMore pages={pages} />
     </section>
   );
@@ -63,9 +67,11 @@ function QueueRow({ row, me }: { row: DsrQueueRow; me: string }) {
       <h3 id={`dsr-${row.dsr_id}`}>
         <Link href={ADMIN_PATHS.dataRequest(row.dsr_id)}>{t(`types.${row.type}`)}</Link>
       </h3>
-      <dl>
+      <DescriptionList>
         <dt>{t('status')}</dt>
-        <dd>{t(`statuses.${row.status}`)}</dd>
+        <dd>
+          <Badge variant={statusBadgeVariant(row.status)}>{t(`statuses.${row.status}`)}</Badge>
+        </dd>
         <dt>{t('deadline')}</dt>
         <dd>
           <DsrDeadlineText deadline={dsrDeadline(row)} dueAt={row.due_at} />
@@ -81,7 +87,7 @@ function QueueRow({ row, me }: { row: DsrQueueRow; me: string }) {
         </dd>
         <dt>{t('assignedTo')}</dt>
         <dd>{row.assignedTo ? <ActorRef userId={row.assignedTo} me={me} /> : t('unassigned')}</dd>
-      </dl>
+      </DescriptionList>
     </article>
   );
 }

@@ -7,6 +7,9 @@ import { z } from 'zod';
 import { ApiForm } from '@/components/forms/api-form';
 import { SubmitButton, TextField } from '@/components/forms/fields';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { buttonVariants } from '@/components/ui/button';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { DescriptionList } from '@/components/ui/description-list';
 import { DEFAULT_EVENT_TIMEZONE, zonedTime } from '@/features/events-manage/event-form-model';
 import {
   EMPTY_REAUTH,
@@ -57,16 +60,18 @@ export function IntegrationList({
   );
   return (
     <>
-      <p role="status">{notice}</p>
-      <ul>
+      <p role="status" className="text-sm font-medium text-success">
+        {notice}
+      </p>
+      <CardList>
         {PROVIDERS.map((provider) => {
           const i = integrations.find((x) => x.provider === provider);
           return (
-            <li key={provider}>
+            <CardListItem key={provider}>
               <article aria-labelledby={`integration-${provider}`}>
                 <h2 id={`integration-${provider}`}>{t(`providers.${provider}`)}</h2>
                 {i ? (
-                  <dl>
+                  <DescriptionList>
                     {i.external_account ? (
                       <>
                         <dt>{t('account')}</dt>
@@ -94,7 +99,7 @@ export function IntegrationList({
                     ) : null}
                     <dt>{t('updatedAt')}</dt>
                     <dd>{date(i.updated_at)}</dd>
-                  </dl>
+                  </DescriptionList>
                 ) : (
                   <p>{t('notConnected')}</p>
                 )}
@@ -114,10 +119,10 @@ export function IntegrationList({
                   )}
                 </ToggleSection>
               </article>
-            </li>
+            </CardListItem>
           );
         })}
-      </ul>
+      </CardList>
     </>
   );
 }
@@ -202,7 +207,7 @@ function IntegrationForm({
       <TextField name="expires_at" type="datetime-local" />
       <ReauthField kind={reauth} />
       <SubmitButton>{t('save')}</SubmitButton>
-      <button type="button" onClick={onCancel}>
+      <button type="button" onClick={onCancel} className={buttonVariants({ variant: 'outline' })}>
         {t('cancel')}
       </button>
     </ApiForm>

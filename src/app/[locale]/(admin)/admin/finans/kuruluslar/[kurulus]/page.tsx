@@ -1,6 +1,8 @@
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
+import { SectionCard } from '@/components/ui/card';
+import { CardList, CardListItem } from '@/components/ui/card-list';
 import {
   AdminEntitlementList,
   GrantEntitlementForm,
@@ -71,23 +73,23 @@ export default async function Page({ params }: AdminRouteParams<{ kurulus: strin
           <section aria-labelledby="finance-org-payees-title">
             <h2 id="finance-org-payees-title">{t('payeesTitle')}</h2>
             {payees.length === 0 ? <p>{t('noPayees')}</p> : null}
-            <ul>
+            <CardList>
               {payees.map(({ payee, balance }) => (
-                <li key={payee.payee_id}>
+                <CardListItem key={payee.payee_id}>
                   <PayeeSummary
                     payee={payee}
                     balance={balance}
                     href={F.payee(kurulus, payee.payee_id)}
                     headingLevel={3}
                   />
-                </li>
+                </CardListItem>
               ))}
-            </ul>
+            </CardList>
             {canManage ? <CreatePayeeForm orgId={kurulus} /> : null}
           </section>
         ) : null}
         {entitlements ? (
-          <section aria-labelledby="finance-org-entitlements-title">
+          <SectionCard aria-labelledby="finance-org-entitlements-title">
             <h2 id="finance-org-entitlements-title">{t('entitlementsTitle')}</h2>
             <EntitlementAvailability available={entitlements.available} />
             <AdminEntitlementList
@@ -103,7 +105,7 @@ export default async function Page({ params }: AdminRouteParams<{ kurulus: strin
                 {t('ordersLink')}
               </Link>
             </p>
-          </section>
+          </SectionCard>
         ) : null}
         {!seller && !company ? <p>{t('noFinance')}</p> : null}
       </main>

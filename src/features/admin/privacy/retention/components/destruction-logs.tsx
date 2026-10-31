@@ -3,6 +3,9 @@
 import { useTranslations } from 'next-intl';
 
 import { LoadMore } from '@/components/load-more';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { DescriptionList } from '@/components/ui/description-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { adminListDestructionLogs } from '@/lib/api/generated/endpoints/kvkk/kvkk';
 import type {
   AdminListDestructionLogsParams,
@@ -33,14 +36,14 @@ export function DestructionLogs({
   return (
     <section aria-labelledby="admin-destruction-title">
       <h2 id="admin-destruction-title">{t('listTitle')}</h2>
-      {pages.items.length === 0 ? <p>{t('empty')}</p> : null}
-      <ul>
+      {pages.items.length === 0 ? <EmptyState title={t('empty')} /> : null}
+      <CardList>
         {pages.items.map((log) => (
-          <li key={log.destruction_log_id}>
+          <CardListItem key={log.destruction_log_id}>
             <LogRow log={log} />
-          </li>
+          </CardListItem>
         ))}
-      </ul>
+      </CardList>
       <LoadMore pages={pages} />
     </section>
   );
@@ -56,7 +59,7 @@ function LogRow({ log }: { log: DestructionLogDTO }) {
       <h3 id={`destruction-${log.destruction_log_id}`}>
         <code>{log.policy_code}</code> · <DateTime iso={log.created_at} />
       </h3>
-      <dl>
+      <DescriptionList>
         <dt>{t('result')}</dt>
         <dd>
           {dryRun
@@ -80,18 +83,18 @@ function LogRow({ log }: { log: DestructionLogDTO }) {
           <>
             <dt>{t('details')}</dt>
             <dd>
-              <ul>
+              <CardList>
                 {details.map(([key, value]) => (
-                  <li key={key}>
+                  <CardListItem key={key}>
                     <code>{key}</code>:{' '}
                     {typeof value === 'object' ? JSON.stringify(value) : String(value)}
-                  </li>
+                  </CardListItem>
                 ))}
-              </ul>
+              </CardList>
             </dd>
           </>
         ) : null}
-      </dl>
+      </DescriptionList>
     </article>
   );
 }

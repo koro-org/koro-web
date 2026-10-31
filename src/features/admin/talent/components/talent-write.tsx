@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { ApiForm } from '@/components/forms/api-form';
 import { SubmitButton, TextAreaField } from '@/components/forms/fields';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { buttonVariants } from '@/components/ui/button';
 import {
   EMPTY_REAUTH,
   ReauthField,
@@ -91,7 +92,7 @@ export function TalentWriteForm<R>({
       <ReauthField kind={reauth} />
       <SubmitButton>{submitLabel}</SubmitButton>
       {onCancel ? (
-        <button type="button" onClick={onCancel}>
+        <button type="button" onClick={onCancel} className={buttonVariants({ variant: 'outline' })}>
           {t('cancel')}
         </button>
       ) : null}

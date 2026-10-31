@@ -7,6 +7,10 @@ import { z } from 'zod';
 import { ActionButton } from '@/components/actions/action-button';
 import { CheckboxField, TextAreaField } from '@/components/forms/fields';
 import { LoadMore } from '@/components/load-more';
+import { Badge, statusBadgeVariant } from '@/components/ui/badge';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { DescriptionList } from '@/components/ui/description-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { EvidenceFile } from '@/features/files/components/evidence-file';
 import { evidenceDisplay } from '@/features/files/evidence';
 import {
@@ -92,11 +96,13 @@ export function BankAccountQueue({
   );
   return (
     <>
-      <p role="status">{notice}</p>
-      {pages.items.length === 0 ? <p>{t('empty')}</p> : null}
-      <ul>
+      <p role="status" className="text-sm font-medium text-success">
+        {notice}
+      </p>
+      {pages.items.length === 0 ? <EmptyState title={t('empty')} /> : null}
+      <CardList>
         {pages.items.map((a) => (
-          <li key={a.bank_account_id}>
+          <CardListItem key={a.bank_account_id}>
             <BankAccountCard
               account={a}
               me={me}
@@ -108,9 +114,9 @@ export function BankAccountQueue({
                 router.refresh();
               }}
             />
-          </li>
+          </CardListItem>
         ))}
-      </ul>
+      </CardList>
       <LoadMore pages={pages} />
     </>
   );
@@ -144,9 +150,11 @@ function BankAccountCard({
       <h2 id={titleId}>
         {a.party_title} · {a.iban_masked}
       </h2>
-      <dl>
+      <DescriptionList>
         <dt>{t('fields.status')}</dt>
-        <dd>{tStatus(a.status)}</dd>
+        <dd>
+          <Badge variant={statusBadgeVariant(a.status)}>{tStatus(a.status)}</Badge>
+        </dd>
         <dt>{t('fields.holder')}</dt>
         <dd>
           {a.holder_name} ·{' '}
@@ -172,7 +180,7 @@ function BankAccountCard({
         <Field label={t('fields.rejectionReason')} value={a.rejection_reason} />
         <Eye label={t('fields.revoked')} by={a.revoked_by} at={a.revoked_at} me={me} />
         <Field label={t('fields.revokeReason')} value={a.revoke_reason} />
-      </dl>
+      </DescriptionList>
       <EvidenceFile purpose="bank_account_evidence" state={a.evidence_file_state} download={null} />
       <IbanReveal target={{ kind: 'bankAccount', id: a.bank_account_id }} roles={roles} />
       {canReview ? (

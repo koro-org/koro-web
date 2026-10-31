@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { ApiForm } from '@/components/forms/api-form';
 import { SubmitButton } from '@/components/forms/fields';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { SectionCard } from '@/components/ui/card';
 import { AcknowledgeGate } from '@/features/company/components/acknowledge-gate';
 import {
   EMPTY_REAUTH,
@@ -45,9 +46,11 @@ export function NoticeTransition({
   const router = useRouter();
   const [done, setDone] = useState<string>();
   return (
-    <section aria-labelledby="admin-notice-transition-title">
+    <SectionCard aria-labelledby="admin-notice-transition-title">
       <h2 id="admin-notice-transition-title">{t('title')}</h2>
-      <p role="status">{done}</p>
+      <p role="status" className="text-sm font-medium text-success">
+        {done}
+      </p>
       {noticeSteps(notice).length === 0 ? <p>{t('none')}</p> : null}
       {noticeSteps(notice).map((step) => (
         <TransitionForm
@@ -61,7 +64,7 @@ export function NoticeTransition({
           }}
         />
       ))}
-    </section>
+    </SectionCard>
   );
 }
 
@@ -89,7 +92,7 @@ function TransitionForm({
     step === 'publish' ? t(`publishWarnings.${publishImpact(notice)}`) : t('retireWarning');
   const run = step === 'publish' ? adminPublishNotice : adminRetireNotice;
   return (
-    <section aria-labelledby={`admin-notice-${step}-title`}>
+    <SectionCard aria-labelledby={`admin-notice-${step}-title`}>
       <h3 id={`admin-notice-${step}-title`}>{t(`${step}.title`)}</h3>
       <AcknowledgeGate warning={warning} label={t(`${step}.ack`)}>
         <ApiForm
@@ -112,6 +115,6 @@ function TransitionForm({
           <SubmitButton>{t(`${step}.submit`)}</SubmitButton>
         </ApiForm>
       </AcknowledgeGate>
-    </section>
+    </SectionCard>
   );
 }

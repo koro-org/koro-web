@@ -1,5 +1,8 @@
 import { getLocale, getTranslations } from 'next-intl/server';
 
+import { SectionCard } from '@/components/ui/card';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { DateTime } from '@/features/admin/components/date-time';
 import { ADMIN_PAGE_SIZE, KIND_PARAM } from '@/features/admin/list';
 import { adminTitle } from '@/features/admin/metadata';
@@ -109,10 +112,10 @@ export default async function Page({
         />
         <section aria-labelledby="admin-notices-current-title">
           <h2 id="admin-notices-current-title">{t('currentTitle')}</h2>
-          {notices.length === 0 ? <p>{t('empty')}</p> : null}
-          <ul>
+          {notices.length === 0 ? <EmptyState title={t('empty')} /> : null}
+          <CardList>
             {notices.map((n) => (
-              <li key={n.notice_version_id}>
+              <CardListItem key={n.notice_version_id}>
                 <Link href={ADMIN_PATHS.notice(n.notice_version_id)}>{n.title}</Link>
                 {' · '}
                 {t(`kinds.${n.kind}`)}
@@ -137,12 +140,12 @@ export default async function Page({
                   <> · {t('fallbackLocale', { locale: t(`locales.${n.locale}`) })}</>
                 ) : null}
                 {n.collectable === false ? <> · {t('notCollectable')}</> : null}
-              </li>
+              </CardListItem>
             ))}
-          </ul>
+          </CardList>
         </section>
         {history ? (
-          <section aria-labelledby="admin-notices-history-title">
+          <SectionCard aria-labelledby="admin-notices-history-title">
             <h2 id="admin-notices-history-title">{t('historyTitle')}</h2>
             <p>{t('historyIntro')}</p>
             <FilterNav
@@ -161,7 +164,7 @@ export default async function Page({
               params={historyQuery}
               first={history}
             />
-          </section>
+          </SectionCard>
         ) : null}
       </main>
     );

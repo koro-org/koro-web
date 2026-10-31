@@ -7,6 +7,8 @@ import { z } from 'zod';
 import { ApiForm } from '@/components/forms/api-form';
 import { SelectField, SubmitButton, TextField } from '@/components/forms/fields';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { SectionCard } from '@/components/ui/card';
+import { Notice } from '@/components/ui/notice';
 import { isUuid } from '@/lib/ids';
 import { blankAsUndefined } from '@/lib/forms/schema';
 import { useApiForm } from '@/lib/forms/use-api-form';
@@ -101,7 +103,7 @@ export function TalentRead<T>({
   };
 
   return (
-    <section aria-labelledby={`${id}-title`}>
+    <SectionCard aria-labelledby={`${id}-title`}>
       <h2 id={`${id}-title`}>{title}</h2>
       <p>{intro}</p>
       <ApiForm
@@ -146,7 +148,11 @@ export function TalentRead<T>({
         ) : null}
         <SubmitButton>{submitLabel}</SubmitButton>
       </ApiForm>
-      {closed ? <p role="status">{t('closed')}</p> : null}
+      {closed ? (
+        <Notice role="status" className="mb-3">
+          {t('closed')}
+        </Notice>
+      ) : null}
       <div aria-live="polite">
         {result ? (
           <div key={result.generation}>
@@ -154,6 +160,6 @@ export function TalentRead<T>({
           </div>
         ) : null}
       </div>
-    </section>
+    </SectionCard>
   );
 }

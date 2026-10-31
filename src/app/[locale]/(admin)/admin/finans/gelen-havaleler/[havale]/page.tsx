@@ -1,6 +1,11 @@
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
+import { Badge, statusBadgeVariant } from '@/components/ui/badge';
+import { SectionCard } from '@/components/ui/card';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { DescriptionList } from '@/components/ui/description-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { DateTime } from '@/features/admin/components/date-time';
 import {
   ReplaceTransferReceipt,
@@ -62,9 +67,11 @@ export default async function Page({ params }: AdminRouteParams<{ havale: string
         </p>
         <h1>{t('detailTitle', { amount: money(tr.amount) })}</h1>
         <p>{t(`explain.${tr.status}`)}</p>
-        <dl>
+        <DescriptionList>
           <dt>{t('fields.status')}</dt>
-          <dd>{tStatus(tr.status)}</dd>
+          <dd>
+            <Badge variant={statusBadgeVariant(tr.status)}>{tStatus(tr.status)}</Badge>
+          </dd>
           <dt>{t('fields.valueDate')}</dt>
           <dd>
             <DateTime iso={tr.value_date} date />
@@ -127,11 +134,11 @@ export default async function Page({ params }: AdminRouteParams<{ havale: string
               ) : undefined
             }
           />
-        </dl>
+        </DescriptionList>
         {tr.return ? (
-          <section aria-labelledby="transfer-return-title">
+          <SectionCard aria-labelledby="transfer-return-title">
             <h2 id="transfer-return-title">{t('returnTitle')}</h2>
-            <dl>
+            <DescriptionList>
               <Field label={t('fields.returnReason')} value={tr.return.reason} />
               <Field
                 label={t('fields.targetIban')}
@@ -184,19 +191,19 @@ export default async function Page({ params }: AdminRouteParams<{ havale: string
                   )
                 }
               />
-            </dl>
-          </section>
+            </DescriptionList>
+          </SectionCard>
         ) : null}
         {tr.status === 'unmatched' ? (
           <section aria-labelledby="transfer-suggestions-title">
             <h2 id="transfer-suggestions-title">{t('suggestions.title')}</h2>
             <p>{t('suggestions.intro')}</p>
-            {tr.suggestions.length === 0 ? <p>{t('suggestions.empty')}</p> : null}
-            <ul>
+            {tr.suggestions.length === 0 ? <EmptyState title={t('suggestions.empty')} /> : null}
+            <CardList>
               {tr.suggestions.map((s) => {
                 const key = confidenceKey(s.match_confidence);
                 return (
-                  <li key={s.order_id}>
+                  <CardListItem key={s.order_id}>
                     <Link href={F.order(s.order_id)}>
                       {t('suggestions.order', { orderNo: s.order_no })}
                     </Link>
@@ -208,10 +215,10 @@ export default async function Page({ params }: AdminRouteParams<{ havale: string
                     {key === 'unknown'
                       ? t('suggestions.confidenceRaw', { value: String(s.match_confidence) })
                       : t(`suggestions.confidence.${key}`)}
-                  </li>
+                  </CardListItem>
                 );
               })}
-            </ul>
+            </CardList>
           </section>
         ) : null}
         <TransferSteps transfer={tr} me={ctx.userId} roles={ctx.roles} reauth={ctx.reauth} />

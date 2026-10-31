@@ -8,6 +8,10 @@ import { ApiForm } from '@/components/forms/api-form';
 import { CheckboxField, SelectField, SubmitButton, TextField } from '@/components/forms/fields';
 import { useStepUpGuard } from '@/components/forms/step-up';
 import { LoadMore } from '@/components/load-more';
+import { buttonVariants } from '@/components/ui/button';
+import { SectionCard } from '@/components/ui/card';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { useRouter } from '@/i18n/navigation';
 import {
   adminCreateSkill,
@@ -62,11 +66,13 @@ export function SkillList({
   );
   return (
     <>
-      <p role="status">{notice}</p>
-      {pages.items.length === 0 ? <p>{t('empty')}</p> : null}
-      <ul>
+      <p role="status" className="text-sm font-medium text-success">
+        {notice}
+      </p>
+      {pages.items.length === 0 ? <EmptyState title={t('empty')} /> : null}
+      <CardList>
         {pages.items.map((skill) => (
-          <li key={skill.skill_id}>
+          <CardListItem key={skill.skill_id}>
             {skill.name_tr}
             {skill.name_en ? ` / ${skill.name_en}` : null} · <code>{skill.slug}</code> ·{' '}
             {tCategories.has(skill.category) ? tCategories(skill.category) : skill.category}
@@ -84,9 +90,9 @@ export function SkillList({
                 />
               )}
             </ToggleSection>
-          </li>
+          </CardListItem>
         ))}
-      </ul>
+      </CardList>
       <LoadMore pages={pages} />
     </>
   );
@@ -146,7 +152,7 @@ function UpdateSkillForm({
       <SelectField name="category" options={categories} required />
       <CheckboxField name="is_active" hint={t('isActiveHint')} />
       <SubmitButton>{t('save')}</SubmitButton>
-      <button type="button" onClick={onCancel}>
+      <button type="button" onClick={onCancel} className={buttonVariants({ variant: 'outline' })}>
         {t('cancel')}
       </button>
     </ApiForm>
@@ -169,9 +175,11 @@ export function CreateSkillForm() {
   const [created, setCreated] = useState<string>();
   const form = useApiForm(createSchema, { slug: '', name_tr: '', name_en: '' });
   return (
-    <section aria-labelledby="admin-create-skill-title">
+    <SectionCard aria-labelledby="admin-create-skill-title">
       <h2 id="admin-create-skill-title">{t('createTitle')}</h2>
-      <p role="status">{created ? t('created', { name: created }) : null}</p>
+      <p role="status" className="text-sm font-medium text-success">
+        {created ? t('created', { name: created }) : null}
+      </p>
       <ApiForm
         id="admin-create-skill"
         form={form}
@@ -205,6 +213,6 @@ export function CreateSkillForm() {
         <SelectField name="category" empty={t('chooseCategory')} options={categories} required />
         <SubmitButton>{t('create')}</SubmitButton>
       </ApiForm>
-    </section>
+    </SectionCard>
   );
 }

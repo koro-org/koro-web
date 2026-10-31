@@ -1,6 +1,8 @@
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
+import { Badge } from '@/components/ui/badge';
+
 import { ActorRef } from '../../components/actor-ref';
 import { DateTime } from '../../components/date-time';
 import type { Waiting } from '../four-eyes';
@@ -24,10 +26,17 @@ export function Eye({
   return (
     <>
       <dt>{label}</dt>
-      <dd>
-        {by ? <ActorRef userId={by} me={me} /> : null}
-        {by && at ? ' · ' : null}
-        {at ? <DateTime iso={at} /> : null}
+      <dd className="flex flex-wrap items-center gap-2">
+        {by ? (
+          <Badge variant="success">
+            <ActorRef userId={by} me={me} />
+          </Badge>
+        ) : null}
+        {at ? (
+          <span className="text-sm text-muted-foreground">
+            <DateTime iso={at} />
+          </span>
+        ) : null}
       </dd>
     </>
   );
@@ -35,7 +44,11 @@ export function Eye({
 
 export function WaitingNote({ waiting }: { waiting?: Waiting }) {
   const t = useTranslations('admin.finance.common.waiting');
-  return waiting ? <p>{t(waiting)}</p> : null;
+  return waiting ? (
+    <p>
+      <Badge variant="warning">{t(waiting)}</Badge>
+    </p>
+  ) : null;
 }
 
 /** Tanım listesinde isteğe bağlı satır (değer yoksa hiç çizilmez). */

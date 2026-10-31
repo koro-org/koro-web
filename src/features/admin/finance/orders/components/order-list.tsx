@@ -8,6 +8,9 @@ import { ApiForm } from '@/components/forms/api-form';
 import { SubmitButton, TextField } from '@/components/forms/fields';
 import { useStepUpGuard } from '@/components/forms/step-up';
 import { LoadMore } from '@/components/load-more';
+import { SectionCard } from '@/components/ui/card';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Link } from '@/i18n/navigation';
 import { adminListOrders } from '@/lib/api/generated/endpoints/orders/orders';
 import type {
@@ -42,12 +45,12 @@ export function OrderListView({
   const pages = useCursorPages<OrderCardDTO>(first, (cursor) =>
     adminListOrders({ ...params, limit: ADMIN_PAGE_SIZE, cursor }),
   );
-  if (pages.items.length === 0) return <p>{t('empty')}</p>;
+  if (pages.items.length === 0) return <EmptyState title={t('empty')} />;
   return (
     <>
-      <ul>
+      <CardList>
         {pages.items.map((o) => (
-          <li key={o.order_id}>
+          <CardListItem key={o.order_id}>
             <p>
               <Link href={ADMIN_PATHS.finance.order(o.order_id)}>{o.order_no}</Link>
               {' · '}
@@ -65,9 +68,9 @@ export function OrderListView({
               {' · '}
               <DateTime iso={o.placed_at} />
             </p>
-          </li>
+          </CardListItem>
         ))}
-      </ul>
+      </CardList>
       <LoadMore pages={pages} />
     </>
   );
@@ -89,7 +92,7 @@ export function OrderLookup() {
   const form = useApiForm(lookupSchema, { order_no: '' });
   return (
     <>
-      <section aria-labelledby="order-lookup-title">
+      <SectionCard aria-labelledby="order-lookup-title">
         <h2 id="order-lookup-title">{t('title')}</h2>
         <ApiForm
           id="order-lookup"
@@ -114,16 +117,16 @@ export function OrderLookup() {
           />
           <SubmitButton>{t('submit')}</SubmitButton>
         </ApiForm>
-      </section>
+      </SectionCard>
       {lookup ? (
-        <section aria-labelledby="order-lookup-results" aria-live="polite">
+        <SectionCard aria-labelledby="order-lookup-results" aria-live="polite">
           <h2 id="order-lookup-results">{t('results')}</h2>
           <OrderListView
             key={lookup.generation}
             params={{ order_no: lookup.orderNo }}
             first={lookup.first}
           />
-        </section>
+        </SectionCard>
       ) : null}
     </>
   );

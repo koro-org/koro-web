@@ -1,6 +1,8 @@
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
+import { SectionCard } from '@/components/ui/card';
+import { CardList, CardListItem } from '@/components/ui/card-list';
 import { PAYEE_PARAM } from '@/features/admin/finance/model';
 import { PayeeAdminActions } from '@/features/admin/finance/payees/components/payee-admin';
 import { adminTitle } from '@/features/admin/metadata';
@@ -86,19 +88,19 @@ export default async function Page({
             })}
           </p>
           {receivables.items.length === 0 ? <p>{t('noOpenReceivables')}</p> : null}
-          <ul>
+          <CardList>
             {receivables.items.map((line) => (
-              <li key={line.line_id}>
+              <CardListItem key={line.line_id}>
                 {formatMoney(line.amount, line.currency)} ·{' '}
                 <Link href={F.order(line.order_id)}>
                   {t('receivableOrder', { orderNo: line.order_no })}
                 </Link>{' '}
                 · <Link href={F.payout(line.payout_id)}>{t('receivablePayout')}</Link>
-              </li>
+              </CardListItem>
             ))}
-          </ul>
+          </CardList>
         </section>
-        <section aria-labelledby="payee-accounts-title">
+        <SectionCard aria-labelledby="payee-accounts-title">
           <h2 id="payee-accounts-title">{t('accountsTitle')}</h2>
           <BankAccountList
             accounts={data.accounts}
@@ -108,7 +110,7 @@ export default async function Page({
                 : undefined
             }
           />
-        </section>
+        </SectionCard>
         {canManage && data.payee.status !== 'closed' ? (
           <BankAccountForm
             orgId={kurulus}

@@ -7,6 +7,10 @@ import { z } from 'zod';
 import { ApiForm } from '@/components/forms/api-form';
 import { CheckboxField, SubmitButton, TextAreaField } from '@/components/forms/fields';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { buttonVariants } from '@/components/ui/button';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { DescriptionList } from '@/components/ui/description-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import {
   EMPTY_REAUTH,
   ReauthField,
@@ -45,17 +49,19 @@ export function ConsentPurposes({
   const [notice, setNotice] = useState<string>();
   return (
     <>
-      <p role="status">{notice}</p>
-      {purposes.length === 0 ? <p>{t('empty')}</p> : null}
-      <ul>
+      <p role="status" className="text-sm font-medium text-success">
+        {notice}
+      </p>
+      {purposes.length === 0 ? <EmptyState title={t('empty')} /> : null}
+      <CardList>
         {purposes.map((p) => (
-          <li key={p.purpose_code}>
+          <CardListItem key={p.purpose_code}>
             <article aria-labelledby={`purpose-${p.purpose_code}`}>
               <h2 id={`purpose-${p.purpose_code}`}>
                 <code>{p.purpose_code}</code> · {p.active ? t('active') : t('inactive')}
               </h2>
               <p>{p.description_tr}</p>
-              <dl>
+              <DescriptionList>
                 <dt>{t('legalBasis')}</dt>
                 <dd>{t(`legalBases.${p.legal_basis}`)}</dd>
                 <dt>{t('iys')}</dt>
@@ -70,7 +76,7 @@ export function ConsentPurposes({
                 <dd>
                   <DateTime iso={p.created_at} date />
                 </dd>
-              </dl>
+              </DescriptionList>
               {canManage ? (
                 <ToggleSection label={t('edit')}>
                   {(close) => (
@@ -88,9 +94,9 @@ export function ConsentPurposes({
                 </ToggleSection>
               ) : null}
             </article>
-          </li>
+          </CardListItem>
         ))}
-      </ul>
+      </CardList>
     </>
   );
 }
@@ -137,7 +143,7 @@ function PurposeForm({
       <TextAreaField name="description_tr" hint={t('descriptionHint')} rows={3} />
       <ReauthField kind={reauth} />
       <SubmitButton>{t('save')}</SubmitButton>
-      <button type="button" onClick={onCancel}>
+      <button type="button" onClick={onCancel} className={buttonVariants({ variant: 'outline' })}>
         {t('cancel')}
       </button>
     </ApiForm>

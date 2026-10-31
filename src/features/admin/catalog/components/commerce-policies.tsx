@@ -13,6 +13,11 @@ import {
   TextField,
 } from '@/components/forms/fields';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { buttonVariants } from '@/components/ui/button';
+import { SectionCard } from '@/components/ui/card';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { DescriptionList } from '@/components/ui/description-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { DEFAULT_EVENT_TIMEZONE, zonedTime } from '@/features/events-manage/event-form-model';
 import {
   EMPTY_REAUTH,
@@ -79,16 +84,18 @@ export function PolicyList({
   );
   return (
     <>
-      <p role="status">{notice}</p>
-      {policies.length === 0 ? <p>{t('empty')}</p> : null}
-      <ul>
+      <p role="status" className="text-sm font-medium text-success">
+        {notice}
+      </p>
+      {policies.length === 0 ? <EmptyState title={t('empty')} /> : null}
+      <CardList>
         {policies.map((p) => (
-          <li key={p.policy_id}>
+          <CardListItem key={p.policy_id}>
             <article aria-labelledby={`policy-${p.policy_id}`}>
               <h2 id={`policy-${p.policy_id}`}>
                 {label('admin.policies.scopes', p.scope)} · {t('model', { code: p.model_code })}
               </h2>
-              <dl>
+              <DescriptionList>
                 {p.scope_id ? (
                   <>
                     <dt>{t('scopeId')}</dt>
@@ -133,7 +140,7 @@ export function PolicyList({
                     <dd>{p.notes}</dd>
                   </>
                 ) : null}
-              </dl>
+              </DescriptionList>
               {canManage && !p.valid_to ? (
                 <ToggleSection label={t('close')}>
                   {(close) => (
@@ -151,9 +158,9 @@ export function PolicyList({
                 </ToggleSection>
               ) : null}
             </article>
-          </li>
+          </CardListItem>
         ))}
-      </ul>
+      </CardList>
     </>
   );
 }
@@ -197,7 +204,7 @@ function ClosePolicyForm({
       <TextField name="valid_to" type="datetime-local" hint={t('closeHint')} />
       <ReauthField kind={reauth} />
       <SubmitButton>{t('close')}</SubmitButton>
-      <button type="button" onClick={onCancel}>
+      <button type="button" onClick={onCancel} className={buttonVariants({ variant: 'outline' })}>
         {t('cancel')}
       </button>
     </ApiForm>
@@ -279,10 +286,12 @@ export function CreatePolicyForm({ reauth }: { reauth: ReauthKind }) {
     C.invoice_automation.unwrap().options,
   );
   return (
-    <section aria-labelledby="admin-create-policy-title">
+    <SectionCard aria-labelledby="admin-create-policy-title">
       <h2 id="admin-create-policy-title">{t('title')}</h2>
       <p>{t('intro')}</p>
-      <p role="status">{created ? t('created') : null}</p>
+      <p role="status" className="text-sm font-medium text-success">
+        {created ? t('created') : null}
+      </p>
       <ApiForm
         id="admin-create-policy"
         form={form}
@@ -339,6 +348,6 @@ export function CreatePolicyForm({ reauth }: { reauth: ReauthKind }) {
         <ReauthField kind={reauth} />
         <SubmitButton>{t('submit')}</SubmitButton>
       </ApiForm>
-    </section>
+    </SectionCard>
   );
 }

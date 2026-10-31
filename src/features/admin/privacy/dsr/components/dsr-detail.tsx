@@ -1,5 +1,8 @@
 import { useTranslations } from 'next-intl';
 
+import { Badge, statusBadgeVariant } from '@/components/ui/badge';
+import { SectionCard } from '@/components/ui/card';
+import { DescriptionList } from '@/components/ui/description-list';
 import { Link } from '@/i18n/navigation';
 import type { DsrAdminDTO } from '@/lib/api/generated/model';
 import { ADMIN_PATHS } from '@/lib/routes';
@@ -25,13 +28,15 @@ export function DsrDetail({
 }) {
   const t = useTranslations('admin.privacy.dsr');
   return (
-    <section aria-labelledby="admin-dsr-detail-title">
+    <SectionCard aria-labelledby="admin-dsr-detail-title">
       <h2 id="admin-dsr-detail-title">{t('detailTitle')}</h2>
-      <dl>
+      <DescriptionList>
         <dt>{t('type')}</dt>
         <dd>{t(`types.${dsr.type}`)}</dd>
         <dt>{t('status')}</dt>
-        <dd>{t(`statuses.${dsr.status}`)}</dd>
+        <dd>
+          <Badge variant={statusBadgeVariant(dsr.status)}>{t(`statuses.${dsr.status}`)}</Badge>
+        </dd>
         <dt>{t('deadline')}</dt>
         <dd>
           <DsrDeadlineText deadline={dsrDeadline(dsr)} dueAt={dsr.due_at} />
@@ -91,7 +96,7 @@ export function DsrDetail({
             </dd>
           </>
         ) : null}
-      </dl>
+      </DescriptionList>
       <h3>{t('details')}</h3>
       <p>{dsr.details || t('noDetails')}</p>
       {dsr.response_summary ? (
@@ -106,6 +111,6 @@ export function DsrDetail({
           <p>{dsr.rejection_reason}</p>
         </>
       ) : null}
-    </section>
+    </SectionCard>
   );
 }

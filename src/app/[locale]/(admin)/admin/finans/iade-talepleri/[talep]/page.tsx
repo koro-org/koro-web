@@ -1,6 +1,9 @@
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
+import { SectionCard } from '@/components/ui/card';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { DescriptionList } from '@/components/ui/description-list';
 import { Eye } from '@/features/admin/finance/components/eyes';
 import { ORDER_PARAM } from '@/features/admin/finance/model';
 import {
@@ -51,7 +54,7 @@ export default async function Page({ params }: AdminRouteParams<{ talep: string 
         </p>
         <h1>{t('detailTitle', { orderNo: r.order_no })}</h1>
         <RefundRequestSummary request={r} viewer="staff" orderHref={F.order(r.order_id)} />
-        <dl>
+        <DescriptionList>
           <Eye
             label={t('actors.requested')}
             by={r.requested_by}
@@ -60,7 +63,7 @@ export default async function Page({ params }: AdminRouteParams<{ talep: string 
           />
           <Eye label={t('actors.reviewed')} by={r.reviewed_by} at={r.reviewed_at} me={ctx.userId} />
           <Eye label={t('actors.decided')} by={r.decided_by} at={r.decided_at} me={ctx.userId} />
-        </dl>
+        </DescriptionList>
         {r.has_evidence ? (
           <div>
             <EvidenceFile
@@ -72,24 +75,24 @@ export default async function Page({ params }: AdminRouteParams<{ talep: string 
         ) : null}
         <section aria-labelledby="refund-request-money-title">
           <h2 id="refund-request-money-title">{t('moneyTitle')}</h2>
-          <dl>
+          <DescriptionList>
             <dt>{t('lineRefundable')}</dt>
             <dd>{money(r.line_refundable_amount)}</dd>
-          </dl>
+          </DescriptionList>
           <h3>{t('payments')}</h3>
           {r.payments.length === 0 ? <p>{t('noPayments')}</p> : null}
-          <ul>
+          <CardList>
             {r.payments.map((p) => (
-              <li key={p.payment_id}>
+              <CardListItem key={p.payment_id}>
                 <Link href={F.payment(p.payment_id)}>
                   {t('paymentRow', {
                     id: p.payment_id.slice(0, 8),
                     amount: money(p.available_amount),
                   })}
                 </Link>
-              </li>
+              </CardListItem>
             ))}
-          </ul>
+          </CardList>
           <p>
             <Link href={{ pathname: F.refunds, query: { [ORDER_PARAM]: r.order_id } }}>
               {t('refundsLink')}
@@ -98,7 +101,7 @@ export default async function Page({ params }: AdminRouteParams<{ talep: string 
         </section>
         <RefundRequestDecision request={r} me={ctx.userId} roles={ctx.roles} />
         {r.refund ? (
-          <section aria-labelledby="refund-request-refund-title">
+          <SectionCard aria-labelledby="refund-request-refund-title">
             <h2 id="refund-request-refund-title">{t('refundTitle')}</h2>
             <AcceptedRefund
               refund={r.refund}
@@ -106,7 +109,7 @@ export default async function Page({ params }: AdminRouteParams<{ talep: string 
               roles={ctx.roles}
               reauth={ctx.reauth}
             />
-          </section>
+          </SectionCard>
         ) : null}
       </main>
     );

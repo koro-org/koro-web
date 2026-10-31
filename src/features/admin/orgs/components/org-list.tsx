@@ -3,6 +3,8 @@
 import { useFormatter, useTranslations } from 'next-intl';
 
 import { LoadMore } from '@/components/load-more';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Link } from '@/i18n/navigation';
 import { adminListOrgs } from '@/lib/api/generated/endpoints/orgs/orgs';
 import type { AdminListOrgsParams, AdminOrgDTO, AdminOrgList } from '@/lib/api/generated/model';
@@ -23,12 +25,12 @@ export function OrgList({ params, first }: { params: AdminListOrgsParams; first:
   const pages = useCursorPages<AdminOrgDTO>(first, (cursor) =>
     adminListOrgs({ ...params, limit: ADMIN_PAGE_SIZE, cursor }),
   );
-  if (pages.items.length === 0) return <p>{t('empty')}</p>;
+  if (pages.items.length === 0) return <EmptyState title={t('empty')} />;
   return (
     <>
-      <ul>
+      <CardList>
         {pages.items.map((o) => (
-          <li key={o.org_id}>
+          <CardListItem key={o.org_id}>
             <Link href={ADMIN_PATHS.org(o.org_id)}>{o.name}</Link>
             {' · '}
             {label('admin.orgKinds', o.kind)}
@@ -40,9 +42,9 @@ export function OrgList({ params, first }: { params: AdminListOrgsParams; first:
             {t('createdAt', {
               date: format.dateTime(new Date(o.created_at), { dateStyle: 'medium' }),
             })}
-          </li>
+          </CardListItem>
         ))}
-      </ul>
+      </CardList>
       <LoadMore pages={pages} />
     </>
   );

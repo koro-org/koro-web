@@ -1,5 +1,7 @@
 import { useTranslations } from 'next-intl';
 
+import { Badge, statusBadgeVariant } from '@/components/ui/badge';
+import { DescriptionList } from '@/components/ui/description-list';
 import type { NoticeDTO } from '@/lib/api/generated/model';
 
 import { DateTime } from '../../../components/date-time';
@@ -9,7 +11,7 @@ import { noticeParagraphs } from '../model';
 export function NoticeFacts({ notice }: { notice: NoticeDTO }) {
   const t = useTranslations('admin.privacy.notices');
   return (
-    <dl>
+    <DescriptionList>
       <dt>{t('kind')}</dt>
       <dd>{t(`kinds.${notice.kind}`)}</dd>
       {notice.purpose_code ? (
@@ -27,7 +29,9 @@ export function NoticeFacts({ notice }: { notice: NoticeDTO }) {
       <dt>{t('version')}</dt>
       <dd>{notice.version}</dd>
       <dt>{t('status')}</dt>
-      <dd>{t(`statuses.${notice.status}`)}</dd>
+      <dd>
+        <Badge variant={statusBadgeVariant(notice.status)}>{t(`statuses.${notice.status}`)}</Badge>
+      </dd>
       {notice.published_at ? (
         <>
           <dt>{t('publishedAt')}</dt>
@@ -48,7 +52,7 @@ export function NoticeFacts({ notice }: { notice: NoticeDTO }) {
       <dd>
         <code>{notice.body_sha256}</code>
       </dd>
-    </dl>
+    </DescriptionList>
   );
 }
 

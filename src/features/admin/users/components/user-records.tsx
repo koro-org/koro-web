@@ -3,6 +3,9 @@
 import { useTranslations } from 'next-intl';
 
 import { LoadMore } from '@/components/load-more';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { DescriptionList } from '@/components/ui/description-list';
+import { EmptyState } from '@/components/ui/empty-state';
 import { adminListUserConsents } from '@/lib/api/generated/endpoints/consent/consent';
 import { adminListUserDeliveries } from '@/lib/api/generated/endpoints/notify/notify';
 import { adminGetStudentProfile } from '@/lib/api/generated/endpoints/students/students';
@@ -81,7 +84,7 @@ function StudentProfileView({ profile: s }: { profile: AdminStudentViewDTO }) {
   const label = useEnumLabel();
   const p = s.profile;
   return (
-    <dl>
+    <DescriptionList>
       <dt>{t('name')}</dt>
       <dd>{[s.first_name, s.last_name].filter(Boolean).join(' ')}</dd>
       <dt>{t('email')}</dt>
@@ -136,16 +139,16 @@ function StudentProfileView({ profile: s }: { profile: AdminStudentViewDTO }) {
         {p.experiences.length === 0 ? (
           t('none')
         ) : (
-          <ul>
+          <CardList>
             {p.experiences.map((e) => (
-              <li key={e.experience_id}>
+              <CardListItem key={e.experience_id}>
                 {e.title}
                 {e.organization_name ? ` · ${e.organization_name}` : null} ·{' '}
                 {label('profile.experiences.kinds', e.kind)} · {e.start_month}–
                 {e.end_month ?? t('ongoing')}
-              </li>
+              </CardListItem>
             ))}
-          </ul>
+          </CardList>
         )}
       </dd>
       <dt>{t('privacy')}</dt>
@@ -163,18 +166,18 @@ function StudentProfileView({ profile: s }: { profile: AdminStudentViewDTO }) {
             {s.registrations.length === 0 ? (
               t('none')
             ) : (
-              <ul>
+              <CardList>
                 {s.registrations.map((r) => (
-                  <li key={r.event_id}>
+                  <CardListItem key={r.event_id}>
                     {r.event_title} · {r.status} · <DateTime iso={r.registered_at} />
-                  </li>
+                  </CardListItem>
                 ))}
-              </ul>
+              </CardList>
             )}
           </dd>
         </>
       ) : null}
-    </dl>
+    </DescriptionList>
   );
 }
 
@@ -191,7 +194,7 @@ function ConsentList({
   const pages = useCursorPages<ConsentProofDTO>(first, (cursor) =>
     adminListUserConsents(userId, { limit: ADMIN_PAGE_SIZE, cursor }, { headers }),
   );
-  if (pages.items.length === 0) return <p>{t('empty')}</p>;
+  if (pages.items.length === 0) return <EmptyState title={t('empty')} />;
   return (
     <>
       <ol>
@@ -227,7 +230,7 @@ function DeliveryListView({
   const pages = useCursorPages<DeliveryDTO>(first, (cursor) =>
     adminListUserDeliveries(userId, { limit: ADMIN_PAGE_SIZE, cursor }, { headers }),
   );
-  if (pages.items.length === 0) return <p>{t('empty')}</p>;
+  if (pages.items.length === 0) return <EmptyState title={t('empty')} />;
   return (
     <>
       <ol>

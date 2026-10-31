@@ -16,6 +16,8 @@ import {
 } from '@/components/forms/fields';
 import { StaleNotice } from '@/components/forms/stale-notice';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { buttonVariants } from '@/components/ui/button';
+import { SectionCard } from '@/components/ui/card';
 import { AcknowledgeGate } from '@/features/company/components/acknowledge-gate';
 import { toZonedInput } from '@/features/events-manage/datetime';
 import {
@@ -100,9 +102,11 @@ export function DsrActions({
   };
 
   return (
-    <section aria-labelledby="admin-dsr-actions-title">
+    <SectionCard aria-labelledby="admin-dsr-actions-title">
       <h2 id="admin-dsr-actions-title">{t('title')}</h2>
-      <p role="status">{notice}</p>
+      <p role="status" className="text-sm font-medium text-success">
+        {notice}
+      </p>
       {hint.own ? <p>{t('own')}</p> : null}
       {hint.blockers.map((b) => (
         <p key={b}>{t(`blockers.${b}`)}</p>
@@ -145,7 +149,7 @@ export function DsrActions({
       {hint.steps.includes('reject') ? (
         <RejectSection dsrId={dsr.dsr_id} onDone={() => done('rejected')} />
       ) : null}
-    </section>
+    </SectionCard>
   );
 }
 
@@ -222,7 +226,7 @@ function UpdateForm({
       />
       <TextAreaField name="response_summary" hint={t('responseSummaryHint')} rows={6} />
       <SubmitButton>{t('submit')}</SubmitButton>
-      <button type="button" onClick={onCancel}>
+      <button type="button" onClick={onCancel} className={buttonVariants({ variant: 'outline' })}>
         {t('cancel')}
       </button>
     </ApiForm>
@@ -242,7 +246,7 @@ function ApproveButton({
   const idempotency = useIdempotencyKeeper();
   const body = { stage };
   return (
-    <section aria-labelledby={`dsr-approve-${stage}-title`}>
+    <SectionCard aria-labelledby={`dsr-approve-${stage}-title`}>
       <h3 id={`dsr-approve-${stage}-title`}>{t(`${stage}.title`)}</h3>
       <p>{t(`${stage}.body`)}</p>
       <ActionButton
@@ -257,7 +261,7 @@ function ApproveButton({
       >
         {t(`${stage}.submit`)}
       </ActionButton>
-    </section>
+    </SectionCard>
   );
 }
 
@@ -285,7 +289,7 @@ function CompleteForm({
   );
   const outcome = dsrOutcome(dsr);
   return (
-    <section aria-labelledby="dsr-complete-title">
+    <SectionCard aria-labelledby="dsr-complete-title">
       <h3 id="dsr-complete-title">{t('title')}</h3>
       <AcknowledgeGate warning={t(`warnings.${outcome}`)} label={t('ack')}>
         <ApiForm
@@ -316,7 +320,7 @@ function CompleteForm({
           <SubmitButton>{t('submit')}</SubmitButton>
         </ApiForm>
       </AcknowledgeGate>
-    </section>
+    </SectionCard>
   );
 }
 
@@ -324,7 +328,7 @@ function RejectSection({ dsrId, onDone }: { dsrId: string; onDone: () => void })
   const t = useTranslations('admin.privacy.dsr.actions.reject');
   const idempotency = useIdempotencyKeeper();
   return (
-    <section aria-labelledby="dsr-reject-title">
+    <SectionCard aria-labelledby="dsr-reject-title">
       <h3 id="dsr-reject-title">{t('title')}</h3>
       <AcknowledgeGate warning={t('warning')} label={t('ack')}>
         <ReasonAction
@@ -346,6 +350,6 @@ function RejectSection({ dsrId, onDone }: { dsrId: string; onDone: () => void })
           }}
         />
       </AcknowledgeGate>
-    </section>
+    </SectionCard>
   );
 }

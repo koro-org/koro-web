@@ -8,6 +8,7 @@ import { ActionButton } from '@/components/actions/action-button';
 import { ApiForm } from '@/components/forms/api-form';
 import { CheckboxField, SelectField, SubmitButton } from '@/components/forms/fields';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { SectionCard } from '@/components/ui/card';
 import { AcknowledgeGate } from '@/features/company/components/acknowledge-gate';
 import { CloseOrgForm } from '@/features/org/components/org-danger-forms';
 import {
@@ -70,7 +71,9 @@ export function OrgAdminActions({
   return (
     <section aria-labelledby="admin-org-actions-title">
       <h2 id="admin-org-actions-title">{t('title')}</h2>
-      <p role="status">{notice}</p>
+      <p role="status" className="text-sm font-medium text-success">
+        {notice}
+      </p>
       {manage && org.status === 'pending_review' ? (
         <ActionButton
           run={async () => okData(await adminVerifyOrg(org.org_id, {}))}
@@ -116,7 +119,7 @@ export function OrgAdminActions({
         </ToggleSection>
       ) : null}
       {canHint(roles, 'orgModerate') && org.kind !== 'platform' ? (
-        <section aria-labelledby="admin-org-moderate-title">
+        <SectionCard aria-labelledby="admin-org-moderate-title">
           <h3 id="admin-org-moderate-title">{t('moderateTitle')}</h3>
           <p>{t('moderateIntro')}</p>
           <ModerateOrgForm
@@ -125,7 +128,7 @@ export function OrgAdminActions({
             canSuspend={canHint(roles, 'orgSuspendPosting')}
             onDone={() => done('moderated')}
           />
-        </section>
+        </SectionCard>
       ) : null}
       {canHint(roles, 'clubManage') && org.kind === 'club' && sensitive !== undefined ? (
         <SensitivityForm
@@ -136,12 +139,12 @@ export function OrgAdminActions({
         />
       ) : null}
       {manage && org.status !== 'closed' && org.kind !== 'platform' ? (
-        <section aria-labelledby="admin-org-close-title">
+        <SectionCard aria-labelledby="admin-org-close-title">
           <h3 id="admin-org-close-title">{t('closeTitle')}</h3>
           <AcknowledgeGate warning={t('closeWarning')} label={t('closeAck')}>
             <CloseOrgForm orgId={org.org_id} reauth={reauth} doneHref={ADMIN_PATHS.orgs} />
           </AcknowledgeGate>
-        </section>
+        </SectionCard>
       ) : null}
     </section>
   );
@@ -184,7 +187,7 @@ function SensitivityForm({
     { is_sensitive: sensitive, sensitive_reason: '', reauth: EMPTY_REAUTH },
   );
   return (
-    <section aria-labelledby="admin-club-sensitivity-title">
+    <SectionCard aria-labelledby="admin-club-sensitivity-title">
       <h3 id="admin-club-sensitivity-title">{t('title')}</h3>
       <p>{sensitive ? t('currentlySensitive') : t('currentlyOpen')}</p>
       <ApiForm
@@ -216,6 +219,6 @@ function SensitivityForm({
         <ReauthField kind={reauth} />
         <SubmitButton>{t('submit')}</SubmitButton>
       </ApiForm>
-    </section>
+    </SectionCard>
   );
 }

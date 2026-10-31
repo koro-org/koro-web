@@ -6,6 +6,9 @@ import { useState } from 'react';
 import { ApiForm } from '@/components/forms/api-form';
 import { CheckboxField, SubmitButton, TextAreaField, TextField } from '@/components/forms/fields';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { buttonVariants } from '@/components/ui/button';
+import { CardList, CardListItem } from '@/components/ui/card-list';
+import { DescriptionList } from '@/components/ui/description-list';
 import { AcknowledgeGate } from '@/features/company/components/acknowledge-gate';
 import {
   EMPTY_REAUTH,
@@ -71,10 +74,12 @@ function ConfigView({
   const active = config.active_version as TalentConfigVersionDTO | null;
   return (
     <div>
-      <p role="status">{notice}</p>
+      <p role="status" className="text-sm font-medium text-success">
+        {notice}
+      </p>
       <h3>{t('activeTitle')}</h3>
       {active ? (
-        <dl>
+        <DescriptionList>
           <dt>{t('version')}</dt>
           <dd>
             <code>{active.config_version_id}</code>
@@ -99,22 +104,22 @@ function ConfigView({
           </dd>
           <dt>{t('bands')}</dt>
           <dd>
-            <ul>
+            <CardList>
               {active.params.bands.map((b) => (
-                <li key={b.band}>
+                <CardListItem key={b.band}>
                   {t('bandLine', { band: b.band, pct: b.min_pct_bp, mult: b.mult_bp })}
-                </li>
+                </CardListItem>
               ))}
-            </ul>
+            </CardList>
           </dd>
-        </dl>
+        </DescriptionList>
       ) : (
         <p>{t('noVersion')}</p>
       )}
       <h3>{t('signalsTitle')}</h3>
-      <ul>
+      <CardList>
         {config.signal_defs.map((s) => (
-          <li key={s.code}>
+          <CardListItem key={s.code}>
             <code>{s.code}</code> · {s.category} · {s.enabled ? t('enabled') : t('disabled')} ·{' '}
             {t('signalLine', {
               base: s.base_points_cp,
@@ -123,9 +128,9 @@ function ConfigView({
               halfLife: s.half_life_days ?? '—',
             })}
             {s.excluded_when_sensitive ? <> · {t('excludedSensitive')}</> : null}
-          </li>
+          </CardListItem>
         ))}
-      </ul>
+      </CardList>
       <ToggleSection label={t('newVersion.open')}>
         {(close) => (
           <AcknowledgeGate warning={t('newVersion.warning')} label={t('newVersion.ack')}>
@@ -264,7 +269,7 @@ function NewVersionForm({
       <TextAreaField name="notes" hint={t('notesHint')} rows={3} />
       <ReauthField kind={reauth} />
       <SubmitButton>{t('submit')}</SubmitButton>
-      <button type="button" onClick={onCancel}>
+      <button type="button" onClick={onCancel} className={buttonVariants({ variant: 'outline' })}>
         {t('cancel')}
       </button>
     </ApiForm>
