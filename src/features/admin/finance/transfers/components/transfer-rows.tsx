@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 
 import { LoadMore } from '@/components/load-more';
+import { EvidenceStateNote } from '@/features/files/components/evidence-file';
 import { Link } from '@/i18n/navigation';
 import { formatMoney } from '@/lib/money';
 import { ADMIN_PATHS } from '@/lib/routes';
@@ -13,7 +14,8 @@ import type { TransferView } from '../../view';
 
 /**
  * Gelen havale satırları (liste ve bellek içi arama ortak; WEB-017): değer tarihi, Go'nun tutarı, durum, banka
- * referansı, açıklamada bulunan referans kodu, gönderici (ad + maskeli IBAN). Ayrıntı ve adımlar havale sayfasında.
+ * referansı, açıklamada bulunan referans kodu, gönderici (ad + maskeli IBAN); dekontu ya da iade dekontu reddedilmiş ya da
+ * taranmamışsa kısa not (BE-154b). Ayrıntı ve adımlar havale sayfasında.
  */
 const F = ADMIN_PATHS.finance;
 
@@ -52,6 +54,8 @@ export function TransferRows({
               {tr.sender_name ?? t('noSender')}
               {tr.sender_iban_masked ? ` · ${tr.sender_iban_masked}` : null}
             </p>
+            <EvidenceStateNote purpose="transfer_receipt" state={tr.receipt_file_state} />
+            <EvidenceStateNote purpose="refund_receipt" state={tr.return?.receipt_file_state} />
           </li>
         ))}
       </ul>

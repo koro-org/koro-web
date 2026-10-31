@@ -65,7 +65,14 @@ export async function renderSellerPayee(ctx: OrgContext, payeeId: string): Promi
       </p>
       <section aria-labelledby="payee-accounts-title">
         <h2 id="payee-accounts-title">{t('accounts.title')}</h2>
-        <BankAccountList accounts={data.accounts} />
+        <BankAccountList
+          accounts={data.accounts}
+          replace={{
+            orgId: ctx.orgId,
+            payeeId: data.payee.payee_id,
+            reauth: reauthKind(ctx.mfaEnabled),
+          }}
+        />
       </section>
       <BankAccountForm
         orgId={ctx.orgId}

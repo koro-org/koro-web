@@ -53,7 +53,7 @@ describe('hukuki taraf', () => {
       getDownloadLegalPartyDocumentMockHandler({ url, expires_at: '2026-10-26T09:05:00Z' }),
     );
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
-    renderWithProviders(<LegalPartyDetails orgId={ORG} party={party} />);
+    renderWithProviders(<LegalPartyDetails orgId={ORG} party={party} canUpload />);
     expect(screen.getByText('******7890')).toBeTruthy();
     expect(screen.getByText(/son 4 hane dışında gizlenir/)).toBeTruthy();
     expect(screen.getByText('Vergi levhası')).toBeTruthy();

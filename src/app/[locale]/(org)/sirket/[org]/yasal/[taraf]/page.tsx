@@ -42,7 +42,7 @@ export default async function Page({ params }: OrgRouteParams<{ taraf: string }>
           <Link href={ctx.paths.legalParties}>{t('back')}</Link>
         </p>
         <h1>{party.data.title}</h1>
-        <LegalPartyDetails orgId={ctx.orgId} party={party.data} />
+        <LegalPartyDetails orgId={ctx.orgId} party={party.data} canUpload={admin} />
         {admin ? <EditPartyForm orgId={ctx.orgId} party={party.data} etag={party.etag} /> : null}
         {admin ? <DocumentUploadForm orgId={ctx.orgId} partyId={party.data.party_id} /> : null}
       </main>

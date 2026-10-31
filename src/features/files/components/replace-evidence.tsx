@@ -9,6 +9,13 @@ import { ApiForm } from '@/components/forms/api-form';
 import { FileField, SubmitButton } from '@/components/forms/fields';
 import { focusOnMount } from '@/components/forms/focus';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import {
+  EMPTY_REAUTH,
+  ReauthField,
+  type ReauthKind,
+  reauthSchema,
+  useReauthLabels,
+} from '@/features/security/reauth';
 import { useRouter } from '@/i18n/navigation';
 import { useApiForm } from '@/lib/forms/use-api-form';
 import { useIdempotencyKeeper } from '@/lib/idempotency';
@@ -16,11 +23,27 @@ import { useIdempotencyKeeper } from '@/lib/idempotency';
 import type { EvidenceUploadTarget } from '../evidence';
 import { fileSchema, maxMegabytes, UPLOAD_RULES, uploadAndAttach } from '../upload';
 
-/** Uç çağrısı: yeni dosyanın kimliğiyle gövdeyi kurar, `keyFor(gövde)` ile `Idempotency-Key` başlığını alır. */
+/** Yeniden doğrulama kanıtı (`reauth` alanı) bu formda değeriyle; boş kalan kanıt gövdeye girmez. */
+export type ReplaceReauthProof = { password?: string; totp_code?: string };
+
+/**
+ * Uç çağrısı: yeni dosyanın kimliğiyle gövdeyi kurar, `keyFor(gövde)` ile `Idempotency-Key` başlığını alır; R uçta
+ * (`reauth` verildiyse) formun kanıtı üçüncü argümandır.
+ */
 export type ReplaceSend = (
   fileId: string,
   keyFor: (body: unknown) => Record<string, string>,
+  reauth?: ReplaceReauthProof,
 ) => Promise<unknown>;
+
+/**
+ * R uç (BE-154b: havale iade dekontu, banka hesabı kanıtı): ucun sözleşme şemasının `reauth`'u (Orval Zod
+ * `…Body.shape.reauth`) ve hesabın kanıt türü (`reauthKind(mfaEnabled)`).
+ */
+export type ReplaceReauth = {
+  kind: ReauthKind;
+  contract: Parameters<typeof reauthSchema>[0];
+};
 
 /**
  * Reddedilmiş kanıtı yeniden yükle (BE-154; tek kalıp, türden bağımsız): düğme yerinde formu açar (`ToggleSection`),
@@ -28,21 +51,26 @@ export type ReplaceSend = (
  * `target.orgId` ile; uç başarısızsa bağlanmamış dosya silinir) → `send` (ör. `adminReplacePayoutReceipt`,
  * `replaceOrderLineEvidence`; `Idempotency-Key` gerçek gövdeyle). Go'nun 409'ları (`files.not_rejected`: dosya artık
  * reddedilmiş değil; `files.rejected`/`files.not_clean`/`files.already_attached`; kaydın durumu) form özetinde.
- * Başarıda sunucu verisi yenilenir: yeni dosya taranırken durum `pending` görünür.
+ * Başarıda sunucu verisi yenilenir: yeni dosya taranırken durum `pending` görünür. R uçta (`reauth`) form parola ya da
+ * TOTP alanını da taşır (BE-154b).
  */
 export function ReplaceEvidence({
   id,
   target,
   send,
+  reauth,
 }: {
   id: string;
   target: EvidenceUploadTarget;
   send: ReplaceSend;
+  reauth?: ReplaceReauth;
 }) {
   const t = useTranslations(`evidence.${target.purpose}`);
   return (
     <ToggleSection label={t('replace')}>
-      {(close) => <ReplaceForm id={id} target={target} send={send} onClose={close} />}
+      {(close) => (
+        <ReplaceForm id={id} target={target} send={send} reauth={reauth} onClose={close} />
+      )}
     </ToggleSection>
   );
 }
@@ -51,11 +79,13 @@ function ReplaceForm({
   id,
   target,
   send,
+  reauth,
   onClose,
 }: {
   id: string;
   target: EvidenceUploadTarget;
   send: ReplaceSend;
+  reauth: ReplaceReauth | undefined;
   onClose: () => void;
 }) {
   const { purpose } = target;
@@ -64,9 +94,16 @@ function ReplaceForm({
   const router = useRouter();
   const guard = useStepUpGuard();
   const idempotency = useIdempotencyKeeper();
-  const schema = useMemo(() => z.object({ file: fileSchema(purpose) }), [purpose]);
-  const form = useApiForm(schema, {});
-  const attach = (fileId: string) => send(fileId, (body) => idempotency.headers(body));
+  const reauthLabels = useReauthLabels(reauth?.kind ?? 'password');
+  const schema = useMemo(
+    () =>
+      z.object({
+        file: fileSchema(purpose),
+        reauth: reauth ? reauthSchema(reauth.contract, reauth.kind) : z.undefined().optional(),
+      }),
+    [purpose, reauth],
+  );
+  const form = useApiForm(schema, reauth ? { reauth: EMPTY_REAUTH } : {});
   return (
     <div role="group" aria-labelledby={`${id}-title`}>
       <p id={`${id}-title`} tabIndex={-1} ref={focusOnMount}>
@@ -76,14 +113,16 @@ function ReplaceForm({
       <ApiForm
         id={id}
         form={form}
-        labels={{ file: t('file') }}
-        submit={({ file }) =>
-          guard(() =>
+        labels={{ file: t('file'), ...(reauth ? reauthLabels : {}) }}
+        submit={({ file, reauth: proof }) => {
+          const attach = (fileId: string) =>
+            send(fileId, (body) => idempotency.headers(body), proof);
+          return guard(() =>
             target.orgId === undefined
               ? uploadAndAttach(file, target.purpose, attach)
               : uploadAndAttach(file, target.purpose, attach, { orgId: target.orgId }),
-          )
-        }
+          );
+        }}
         onSuccess={() => {
           idempotency.reset();
           onClose();
@@ -96,6 +135,7 @@ function ReplaceForm({
           hint={t('fileHint', { mb: maxMegabytes(purpose) })}
           required
         />
+        {reauth ? <ReauthField kind={reauth.kind} /> : null}
         <SubmitButton>{t('replace')}</SubmitButton>
         <button type="button" onClick={onClose}>
           {tActions('cancel')}

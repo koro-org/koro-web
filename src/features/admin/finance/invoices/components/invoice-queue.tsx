@@ -6,9 +6,11 @@ import { z } from 'zod';
 
 import { RadioGroup, TextAreaField } from '@/components/forms/fields';
 import { LoadMore } from '@/components/load-more';
+import { EvidenceFile } from '@/features/files/components/evidence-file';
 import {
   InvoicePdfDownload,
   InvoiceUploadForm,
+  ReplaceInvoicePdf,
 } from '@/features/invoices/components/invoice-actions';
 import { InvoiceDetails } from '@/features/invoices/components/invoice-details';
 import { Link, useRouter } from '@/i18n/navigation';
@@ -33,7 +35,7 @@ import { ADMIN_PAGE_SIZE } from '../../../list';
 import { canHint } from '../../../roles';
 import { Eye, WaitingNote } from '../../components/eyes';
 import { StepAction } from '../../components/step-action';
-import { invoiceSteps } from '../../four-eyes';
+import { awaitsReverification, invoiceSteps } from '../../four-eyes';
 
 /**
  * Faturalar (`adminListInvoices`, en yeni önce; 03 §5.18 `billing.invoice.*`; WEB-017). Ayrıntı WEB-012'nin
@@ -45,6 +47,9 @@ import { invoiceSteps } from '../../four-eyes';
  * - Belge yükleme (Koro'nun düzenlediği faturalar; fin): WEB-012 formu, dosya çağıranın kendi dosyası.
  * - **İptal** (fin): düzenlenmemiş fatura iptal olur; düzenlenmiş fatura iptal edilir ve kredi notu planlanır (geri
  *   alınamaz: açık onay kutusu).
+ * - **Reddedilmiş PDF** (BE-154b): rozet, indirme ve doğrulama yok; fin yeniden yükler (`ReplaceInvoicePdf`, kendi
+ *   dosyası). Kesilmiş faturada yenilenen PDF "yeniden doğrulama bekliyor": yükleyenden farklı fin yalnız `issued`
+ *   sonucuyla yeniden doğrular (`mismatch` Go'da 422; yanlış belge iptal + iade faturasıyla düzeltilir).
  */
 const VERIFY = AdminVerifyInvoiceBody.shape;
 const CANCEL = AdminCancelInvoiceBody.shape;
@@ -75,6 +80,9 @@ export function InvoiceQueue({
       <ul>
         {pages.items.map((inv) => {
           const hint = invoiceSteps(inv, me);
+          const verifyStep = hint.steps.find((s) => s === 'verify' || s === 'reverify');
+          const results =
+            verifyStep === 'reverify' ? (['issued'] as const) : (['issued', 'mismatch'] as const);
           const done = (message: string) => {
             setNotice(message);
             router.refresh();
@@ -115,13 +123,25 @@ export function InvoiceQueue({
                   <summary>{t('details')}</summary>
                   <InvoiceDetails invoice={inv} />
                 </details>
-                {inv.has_pdf ? <InvoicePdfDownload invoiceId={inv.invoice_id} /> : null}
+                {inv.has_pdf ? (
+                  <EvidenceFile
+                    purpose="invoice_pdf"
+                    state={inv.pdf_file_state}
+                    download={<InvoicePdfDownload invoiceId={inv.invoice_id} />}
+                    replace={
+                      canManage && hint.steps.includes('replacePdf') ? (
+                        <ReplaceInvoicePdf invoiceId={inv.invoice_id} />
+                      ) : undefined
+                    }
+                  />
+                ) : null}
+                {awaitsReverification(inv) ? <p>{tInv('reverifyPending')}</p> : null}
                 {canManage ? <WaitingNote waiting={hint.waiting} /> : null}
-                {canManage && hint.steps.includes('verify') ? (
+                {canManage && verifyStep ? (
                   <StepAction
                     id={`invoice-${inv.invoice_id}-verify`}
-                    label={t('verify')}
-                    intro={t('verifyIntro')}
+                    label={t(verifyStep)}
+                    intro={t(`${verifyStep}Intro`)}
                     schema={z
                       .object({ result: VERIFY.result, note: blankAsUndefined(VERIFY.note) })
                       .superRefine((v, ctx) => {
@@ -146,7 +166,7 @@ export function InvoiceQueue({
                   >
                     <RadioGroup
                       name="result"
-                      options={(['issued', 'mismatch'] as const).map((value) => ({
+                      options={results.map((value) => ({
                         value,
                         label: t(`results.${value}`),
                       }))}

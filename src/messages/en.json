@@ -1495,7 +1495,7 @@
     "authz": {
       "mfa_required": "This action needs your session to be confirmed with two-step verification.",
       "break_glass_reason_required": "Write a reason to access this record (10–500 characters).",
-      "four_eyes_violation": "Four-eyes rule: the person who started this step or is its target cannot approve it; another authorised person must."
+      "four_eyes_violation": "Four-eyes rule: the person who started this step, uploaded its evidence or document, or is its target cannot approve it; another authorised person must."
     },
     "consent": {
       "channel_not_allowed": "This consent cannot be given here.",
@@ -3560,6 +3560,66 @@
       "replaceIntro": "Upload a photo or PDF showing the delivery again. The delivery date and the buyer’s dispute window do not change; the rejected file stays on record.",
       "file": "New delivery evidence",
       "fileHint": "Photo or PDF; at most {mb} MB."
+    },
+    "transfer_receipt": {
+      "rejected": "Transfer receipt rejected (security scan).",
+      "waiting": "The file cannot be downloaded; the finance team will upload the receipt again.",
+      "replaceHint": "The file cannot be downloaded; upload the bank receipt again.",
+      "pendingShort": "Transfer receipt is being scanned.",
+      "replace": "Upload the receipt again",
+      "replaceIntro": "Upload the bank’s transfer receipt again. The record, amount, match and collection do not change; the rejected file stays on record.",
+      "file": "New receipt",
+      "fileHint": "PDF, JPEG or PNG; at most {mb} MB."
+    },
+    "refund_receipt": {
+      "rejected": "Refund receipt rejected (security scan).",
+      "waiting": "The file cannot be downloaded; the finance team will upload the refund receipt again.",
+      "replaceHint": "The file cannot be downloaded; upload the bank’s refund transfer receipt again.",
+      "pendingShort": "Refund receipt is being scanned.",
+      "replace": "Upload the refund receipt again",
+      "replaceIntro": "Upload the bank’s refund transfer receipt again. The refund, amount, bank reference and approvals do not change; the rejected file stays on record.",
+      "file": "New refund receipt",
+      "fileHint": "PDF, JPEG or PNG; at most {mb} MB."
+    },
+    "refund_request_evidence": {
+      "rejected": "The refund request’s evidence was rejected (security scan).",
+      "waiting": "The file cannot be downloaded; the requesting company will upload the evidence again.",
+      "replaceHint": "The file cannot be downloaded; upload the evidence again before the request is decided.",
+      "pendingShort": "The request’s evidence is being scanned.",
+      "replace": "Upload the evidence again",
+      "replaceIntro": "Upload the photo or PDF supporting your request again. The request, reason and amount do not change; the rejected file stays on record.",
+      "file": "New evidence",
+      "fileHint": "Photo or PDF; at most {mb} MB."
+    },
+    "bank_account_evidence": {
+      "rejected": "Bank account evidence rejected (security scan).",
+      "waiting": "The file cannot be downloaded; the side that submitted the account will upload the evidence again. An approved account is submitted again.",
+      "replaceHint": "The file cannot be downloaded; upload the evidence again while the account awaits approval.",
+      "pendingShort": "Bank account evidence is being scanned.",
+      "replace": "Upload the evidence again",
+      "replaceIntro": "Upload the bank document showing the account is yours again. The IBAN, holder and submitter do not change; a submission waiting for the second approval goes back to the first review, and whoever uploads the evidence may not verify or approve this account. The rejected file stays on record.",
+      "file": "New evidence",
+      "fileHint": "PDF, JPEG or PNG; at most {mb} MB."
+    },
+    "party_document": {
+      "rejected": "Document file rejected (security scan).",
+      "waiting": "The file cannot be downloaded; the document will be uploaded again and the finance team will verify it again.",
+      "replaceHint": "The file cannot be downloaded; upload the document again.",
+      "pendingShort": "Document is being scanned.",
+      "replace": "Upload the document again",
+      "replaceIntro": "Upload the document’s file again. The document type does not change; you become its uploader, the verification is reset and another finance admin verifies it again. The rejected file stays on record.",
+      "file": "New document file",
+      "fileHint": "PDF, JPEG or PNG; at most {mb} MB."
+    },
+    "invoice_pdf": {
+      "rejected": "Invoice PDF rejected (security scan).",
+      "waiting": "The file cannot be downloaded; the side that uploaded the invoice will upload the PDF again.",
+      "replaceHint": "The file cannot be downloaded; upload the invoice’s PDF again.",
+      "pendingShort": "Invoice PDF is being scanned.",
+      "replace": "Upload the PDF again",
+      "replaceIntro": "Upload the same invoice’s PDF again. The invoice number, ETTN, date, amounts and parties do not change; the verification is reset and another finance admin verifies the new file again. The rejected file stays on record.",
+      "file": "New invoice PDF",
+      "fileHint": "PDF, JPEG or PNG; at most {mb} MB."
     }
   },
   "invoices": {
@@ -3654,7 +3714,9 @@
       "ettn": "ETTN",
       "ettnHint": "The ETTN on an e-invoice or e-archive document (optional).",
       "submit": "Upload the document"
-    }
+    },
+    "reverifyPending": "The PDF was replaced; it awaits the finance team’s verification again. Until then only the uploader side and finance can read it.",
+    "pdfReplaced": "The PDF was replaced after the security scan rejected it; the finance team verifies the new file."
   },
   "legalParties": {
     "title": "Legal details",
@@ -5520,7 +5582,8 @@
           "bankReference": "Bank reference",
           "closed": "Closed by",
           "cancelReason": "Cancellation reason",
-          "failureReason": "Failure reason"
+          "failureReason": "Failure reason",
+          "receipt": "Refund receipt"
         },
         "steps": {
           "approve": "Approve the refund",
@@ -5747,7 +5810,8 @@
           "returnApproved": "Approved by",
           "returnedAt": "EFT recorded",
           "returnBankReference": "Bank reference",
-          "receipt": "Bank receipt"
+          "receipt": "Bank receipt",
+          "returnReceipt": "Return receipt"
         },
         "suggestions": {
           "title": "Match suggestions",
@@ -5939,7 +6003,8 @@
           "order": "Order",
           "orderLink": "Order {orderNo}",
           "transfer": "Source transfer",
-          "transferLink": "Open the transfer"
+          "transferLink": "Open the transfer",
+          "evidence": "Payment evidence (receipt)"
         }
       },
       "bankAccounts": {
@@ -6320,7 +6385,9 @@
         "reason": "Reason",
         "reasonHint": "Goes into the audit log. Do not write personal data.",
         "cancelled": "Invoice cancelled.",
-        "cancelledWithCredit": "Invoice cancelled; a credit note is planned."
+        "cancelledWithCredit": "Invoice cancelled; a credit note is planned.",
+        "reverify": "Verify the replaced document again",
+        "reverifyIntro": "The issued invoice’s PDF was replaced after the security scan rejected it. Is the new file the same invoice’s document (number, date, amounts)? Only “matches” can be chosen; a wrong document is corrected by cancelling the invoice with a credit note."
       },
       "ledger": {
         "title": "Ledger",

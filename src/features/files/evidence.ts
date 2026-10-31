@@ -9,14 +9,21 @@ import type { OrgUploadPurpose, SelfUploadPurpose, UploadPurpose } from './uploa
 export type EvidenceFileState = 'clean' | 'pending' | 'rejected';
 
 /**
- * Durum alanı ve yenileme ucu web'e bağlanmış kanıt türleri (yükleme amacı). BE-154b kalan türleri getirir
- * (`transfer_receipt`, `refund_receipt`, `refund_request_evidence`, `bank_account_evidence`, `party_document`,
- * `invoice_pdf`): türü buraya ve `evidence.<tür>` metinlerine eklemek yeter; bileşenler (`EvidenceFile`,
- * `EvidenceStateNote`, `ReplaceEvidence`) türden bağımsızdır.
+ * Durum alanı ve yenileme ucu web'e bağlanmış kanıt türleri (yükleme amacı): BE-154 (`payout_receipt`,
+ * `delivery_evidence`) ve BE-154b (havale dekontu + doğrudan ödeme kanıtı `transfer_receipt`, iade ve havale iadesi
+ * dekontu `refund_receipt`, iade talebi kanıtı, banka hesabı kanıtı, hukuki taraf belgesi, fatura PDF'i; WEB-042).
+ * Yeni tür = buraya ve `evidence.<tür>` metinlerine ekleme; bileşenler (`EvidenceFile`, `EvidenceStateNote`,
+ * `ReplaceEvidence`) türden bağımsızdır. Bir tür birden çok yuvada kullanılırsa metinleri ikisini de kapsar.
  */
 export const EVIDENCE_PURPOSES = [
   'payout_receipt',
   'delivery_evidence',
+  'transfer_receipt',
+  'refund_receipt',
+  'refund_request_evidence',
+  'bank_account_evidence',
+  'party_document',
+  'invoice_pdf',
 ] as const satisfies readonly UploadPurpose[];
 
 export type EvidencePurpose = (typeof EVIDENCE_PURPOSES)[number];

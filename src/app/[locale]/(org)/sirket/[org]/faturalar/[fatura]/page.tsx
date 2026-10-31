@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
+import { EvidenceFile } from '@/features/files/components/evidence-file';
 import { InvoicePdfDownload } from '@/features/invoices/components/invoice-actions';
 import { InvoiceDetails } from '@/features/invoices/components/invoice-details';
 import { invoiceBelongsTo } from '@/features/invoices/model';
@@ -19,7 +20,8 @@ export const generateMetadata = orgTitle('invoice');
 
 /**
  * Fatura ayrıntısı (WEB-013; `getInvoice`, WEB-012'nin ortak bileşenleri): alıcı şirket yalnız okur ve PDF'i indirir
- * (belge yüklemesi satıcının; k29). Başka org'un faturası bu panelde 404 (adres tutarlılığı; yetki Go'da).
+ * (belge yüklemesi satıcının; k29). Başka org'un faturası bu panelde 404 (adres tutarlılığı; yetki Go'da). PDF
+ * reddedilmişse rozet (satıcı yeniden yükler, BE-154b); yenilenen PDF'i finans doğrulayana dek Go 409 döner.
  */
 export default async function Page({ params }: OrgRouteParams<{ fatura: string }>) {
   const ctx = await openOrgPage(params, 'company');
@@ -40,8 +42,13 @@ export default async function Page({ params }: OrgRouteParams<{ fatura: string }
         <h1>{t(`kinds.${invoice.kind}`)}</h1>
         <InvoiceDetails invoice={invoice} />
         {invoice.has_pdf && invoice.status === 'issued' ? (
-          <InvoicePdfDownload invoiceId={invoice.invoice_id} />
+          <EvidenceFile
+            purpose="invoice_pdf"
+            state={invoice.pdf_file_state}
+            download={<InvoicePdfDownload invoiceId={invoice.invoice_id} />}
+          />
         ) : null}
+        {invoice.pdf_replaced_at ? <p>{t('pdfReplaced')}</p> : null}
       </main>
     );
   });

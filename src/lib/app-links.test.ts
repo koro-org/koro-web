@@ -146,6 +146,32 @@ describe('bildirim bağlantı kataloğu (x-koro-link-paths)', () => {
     expect(appLinkHref('/admin/orders?order_no=KR0123ABCD', fin)).toBe('/admin/finans/siparisler');
   });
 
+  it('reddedilen mali kanıt bildirimleri (BE-154b, WEB-042): bağlantılılar mevcut biçimlerle eşlenir', () => {
+    // payments.refund_receipt_rejected → /admin/refunds/{id}; payments.refund_request_evidence_rejected →
+    // /orgs/{org}/refund-requests/{id} + /admin/refund-requests/{id}; parties.bank_account_evidence_rejected →
+    // /orgs/{org}/payees/{id} + /admin/bank-accounts; billing.invoice_pdf_rejected → /orgs/{org}/invoices/{id} +
+    // /admin/invoices/{id}. Havale, doğrudan ödeme ve belge bildirimleri bağlantısız (T-399): metin yalnız.
+    const fin = { platformRoles: ['finance_admin'] };
+    expect(appLinkHref(`/admin/refunds/${ID}`, fin)).toBe('/admin/finans/iadeler');
+    expect(appLinkHref(`/admin/refund-requests/${ID}`, fin)).toBe(
+      `/admin/finans/iade-talepleri/${ID}`,
+    );
+    expect(appLinkHref('/admin/bank-accounts', fin)).toBe('/admin/finans/banka-hesaplari');
+    expect(appLinkHref(`/admin/invoices/${ID}`, fin)).toBe('/admin/finans/faturalar');
+    const company = { orgKind: () => 'company' as const };
+    const root = ORG_PANEL_PATHS.company;
+    expect(appLinkHref(`/orgs/${ID}/refund-requests/${ID2}`, company)).toBe(
+      `${root}/${ID}/iade-talepleri/${ID2}`,
+    );
+    expect(appLinkHref(`/orgs/${ID}/invoices/${ID2}`, company)).toBe(
+      `${root}/${ID}/faturalar/${ID2}`,
+    );
+    const club = { orgKind: () => 'club' as const };
+    expect(appLinkHref(`/orgs/${ID}/payees/${ID2}`, club)).toBe(
+      `${ORG_PANEL_PATHS.club}/${ID}/odemeler/alacaklilar/${ID2}`,
+    );
+  });
+
   it.each([`/orders/${ID}`, `/orders/${ID}/payment-instructions`, `/invoices/${ID}`])(
     'eski sipariş/fatura biçimi %s eşleşir (legacy) ama org taşımadığından bağlantı olmaz',
     (path) => {

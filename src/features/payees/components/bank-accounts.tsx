@@ -1,13 +1,25 @@
 import { useFormatter, useTranslations } from 'next-intl';
 
-import type { BankAccountRow } from '../view';
+import { EvidenceFile } from '@/features/files/components/evidence-file';
+import type { ReauthKind } from '@/features/security/reauth';
+
+import { type BankAccountRow, hasPendingAccount } from '../view';
+import { ReplaceBankAccountEvidence } from './replace-account-evidence';
 
 /**
  * Alacaklının banka hesapları (`listPayeeBankAccounts`, en yeni önce; WEB-012). IBAN yalnız Go'nun maskeli değeriyle
  * (`iban_masked`). Durum dört göz akışını anlatır (03 §6.1): başvuru → finans ekibinden bir kişi belge ve hesap
  * sahibini kontrol eder → **farklı** bir kişi onaylar; onaydan önce hesaba para gönderilmez. Karar ve denetim Go'da.
+ * Kanıt bu listede indirilmez; reddedilmiş ya da taranmamışsa durumu görünür (BE-154b), `replace` verilirse (başvuru
+ * yapabilen panel) göz bekleyen hesapta yeniden yükleme açılır.
  */
-export function BankAccountList({ accounts }: { accounts: readonly BankAccountRow[] }) {
+export function BankAccountList({
+  accounts,
+  replace,
+}: {
+  accounts: readonly BankAccountRow[];
+  replace?: { orgId: string; payeeId: string; reauth: ReauthKind };
+}) {
   const t = useTranslations('payees.accounts');
   const format = useFormatter();
   const when = (iso: string) =>
@@ -63,6 +75,21 @@ export function BankAccountList({ accounts }: { accounts: readonly BankAccountRo
                   </>
                 ) : null}
               </dl>
+              <EvidenceFile
+                purpose="bank_account_evidence"
+                state={a.evidence_file_state}
+                download={null}
+                replace={
+                  replace && hasPendingAccount([a]) ? (
+                    <ReplaceBankAccountEvidence
+                      orgId={replace.orgId}
+                      payeeId={replace.payeeId}
+                      bankAccountId={a.bank_account_id}
+                      reauth={replace.reauth}
+                    />
+                  ) : undefined
+                }
+              />
             </article>
           </li>
         );

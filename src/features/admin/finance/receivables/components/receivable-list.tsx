@@ -6,6 +6,7 @@ import { z } from 'zod';
 
 import { TextAreaField } from '@/components/forms/fields';
 import { LoadMore } from '@/components/load-more';
+import { EvidenceStateNote } from '@/features/files/components/evidence-file';
 import {
   EMPTY_REAUTH,
   ReauthField,
@@ -45,6 +46,7 @@ import { type ReceivableStep, receivableSteps } from '../../four-eyes';
  * havaleyle öderse finans o havaleyi (dekontlu, eşleşmemiş) kalemin alacağına ayırır. Tutar havalenin tamamıdır
  * (Go'nun). Talep edenden **farklı** bir fin yeniden doğrulamayla onaylar: tahsilat, banka dekontu ve dengeli defter
  * kaydı birlikte yazılır (geri alınamaz; otomatik hakediş mahsubu yok). Ret herhangi bir fin, havale serbest kalır.
+ * Kaynak havalenin dekontu reddedilmişse kısa not; yenileme havale sayfasında (tahsilat aynı dosyayı izler, BE-154b).
  */
 const F = ADMIN_PATHS.finance;
 const APPROVE = AdminApproveReceivableCollectionBody.shape;
@@ -111,6 +113,7 @@ export function ReceivableListView({
                   <Eye label={t('fields.rejected')} by={c.rejected_by} at={c.rejected_at} me={me} />
                   <Field label={t('fields.rejectionReason')} value={c.rejection_reason} />
                 </dl>
+                <EvidenceStateNote purpose="transfer_receipt" state={c.receipt_file_state} />
                 {canManage ? <WaitingNote waiting={hint.waiting} /> : null}
                 {canManage
                   ? hint.steps.map((step) => (

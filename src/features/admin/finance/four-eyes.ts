@@ -1,3 +1,4 @@
+import { invoicePdfReplaceable } from '@/features/invoices/model';
 import type {
   BankAccountAdminDTO,
   CollectionAccountDTO,
@@ -189,20 +190,45 @@ export function receivableSteps(
  * Fatura (06 H-19): yüklenen belgeyi yükleyenden farklı bir fin doğrular (planlı + yüklenmiş: Go
  * `AwaitsVerification`); iptal edilmiş fatura ve düzenlenmiş kredi notu son durumdur. Belgeyi henüz yüklenmemiş
  * (ya da eşleşmediği bulunmuş) Koro faturasının belgesini fin yükler.
+ *
+ * BE-154b: kesilmiş faturanın reddedilen PDF'i yenilenince (`pdf_replaced_at` dolu, `verified_at` boş) yeni PDF'i
+ * yükleyenden farklı bir fin **yeniden doğrular** (`reverify`; sonuç yalnız `issued`). Yüklenmiş (sağlayıcının ya da
+ * Koro adına kesilmiş olmayan) PDF reddedilmişse yükleyen taraf ya da fin yeniden yükler (`replacePdf`); reddedilmiş ya
+ * da taranmamış PDF doğrulanmaz.
  */
-export type InvoiceStep = 'verify' | 'upload' | 'cancel';
+export type InvoiceStep = 'verify' | 'reverify' | 'upload' | 'replacePdf' | 'cancel';
+
+/** Kesilmiş faturanın yenilenen PDF'i yeniden doğrulama bekliyor (BE-154b). */
+export function awaitsReverification(
+  i: Pick<InvoiceAdminDTO, 'status' | 'pdf_replaced_at' | 'verified_at'>,
+): boolean {
+  return i.status === 'issued' && i.pdf_replaced_at !== undefined && i.verified_at === undefined;
+}
 
 export function invoiceSteps(
-  i: Pick<InvoiceAdminDTO, 'status' | 'kind' | 'has_pdf' | 'uploaded_by' | 'issuing_mode'>,
+  i: Pick<
+    InvoiceAdminDTO,
+    | 'status'
+    | 'kind'
+    | 'has_pdf'
+    | 'uploaded_by'
+    | 'issuing_mode'
+    | 'pdf_file_state'
+    | 'pdf_replaced_at'
+    | 'verified_at'
+  >,
   me: string,
 ): StepHint<InvoiceStep> {
   const steps: InvoiceStep[] = [];
   let waiting: Waiting | undefined;
   const uploaded = i.has_pdf && i.uploaded_by !== undefined;
-  if (i.status === 'planned' && uploaded) {
+  const checkable = i.pdf_file_state !== 'rejected' && i.pdf_file_state !== 'pending';
+  const verify = (i.status === 'planned' && uploaded) || awaitsReverification(i);
+  if (verify && checkable) {
     if (mine(i.uploaded_by, me)) waiting = 'ownRequest';
-    else steps.push('verify');
+    else steps.push(i.status === 'issued' ? 'reverify' : 'verify');
   }
+  if (invoicePdfReplaceable(i)) steps.push('replacePdf');
   const uploadable = (i.status === 'planned' && !uploaded) || i.status === 'mismatch';
   if (uploadable && i.issuing_mode !== 'provider') steps.push('upload');
   const final = i.status === 'cancelled' || (i.kind === 'credit_note' && i.status === 'issued');

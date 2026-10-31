@@ -100,7 +100,14 @@ export default async function Page({
         </section>
         <section aria-labelledby="payee-accounts-title">
           <h2 id="payee-accounts-title">{t('accountsTitle')}</h2>
-          <BankAccountList accounts={data.accounts} />
+          <BankAccountList
+            accounts={data.accounts}
+            replace={
+              canManage
+                ? { orgId: kurulus, payeeId: data.payee.payee_id, reauth: ctx.reauth }
+                : undefined
+            }
+          />
         </section>
         {canManage && data.payee.status !== 'closed' ? (
           <BankAccountForm

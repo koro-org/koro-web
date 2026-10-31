@@ -8,17 +8,21 @@ import { ActionButton } from '@/components/actions/action-button';
 import { FileField, SelectField, SubmitButton, TextAreaField } from '@/components/forms/fields';
 import { ApiForm } from '@/components/forms/api-form';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { EvidenceFile } from '@/features/files/components/evidence-file';
+import { ReplaceEvidence } from '@/features/files/components/replace-evidence';
+import { evidenceDisplay } from '@/features/files/evidence';
 import { fileSchema, maxMegabytes, UPLOAD_RULES, uploadAndAttach } from '@/features/files/upload';
 import { useRouter } from '@/i18n/navigation';
 import {
   adminCorrectLegalPartyOwnership,
   adminDownloadLegalPartyDocument,
+  adminReplaceLegalPartyDocumentFile,
   adminUpdateLegalParty,
   adminUploadLegalPartyDocument,
   adminVerifyLegalParty,
   adminVerifyLegalPartyDocument,
 } from '@/lib/api/generated/endpoints/parties/parties';
-import type { DocumentDTO, LegalPartyDTO } from '@/lib/api/generated/model';
+import type { DocumentDTO, FileBody, LegalPartyDTO } from '@/lib/api/generated/model';
 import {
   AdminCorrectLegalPartyOwnershipBody,
   AdminUploadLegalPartyDocumentBody,
@@ -42,6 +46,8 @@ import { UpdatePartyForm } from './party-forms';
  * emekliye ayırma (finansal kayıtlar için saklanır; geri alınamaz), belgeler ve 06 H-60 sahiplik düzeltmesi (yalnız
  * pad; geri alınamaz). **Belge dört gözü:** yükleyen doğrulayamaz (Go 403 `authz.four_eyes_violation`): kendi
  * yüklediğin belgenin doğrulama düğmesi yoktur. Belge indirme ≤ 5 dk imzalı adres, yalnız tıklanınca, önbelleksiz.
+ * Reddedilmiş belge dosyası (BE-154b): rozet, indirme ve doğrulama yok; yeniden yükleme (`adminReplaceLegalPartyDocumentFile`,
+ * yöneticinin kendi `party_document` yüklemesi): yenileyen yükleyici olur, doğrulama sıfırlanır.
  */
 const VERIFY = AdminVerifyLegalPartyBody.shape;
 const DOC = AdminUploadLegalPartyDocumentBody.shape;
@@ -185,14 +191,36 @@ function PartyDocuments({
                 <Eye label={t('verified')} by={d.verified_by} at={d.verified_at} me={me} />
               </dl>
               {!d.verified_at && d.uploaded_by === me ? <p>{t('ownUpload')}</p> : null}
-              <ActionButton
-                run={() =>
-                  openSignedDownload(() => adminDownloadLegalPartyDocument(d.document_id, NO_STORE))
+              <EvidenceFile
+                purpose="party_document"
+                state={d.file_state}
+                download={
+                  <ActionButton
+                    run={() =>
+                      openSignedDownload(() =>
+                        adminDownloadLegalPartyDocument(d.document_id, NO_STORE),
+                      )
+                    }
+                  >
+                    {t('download')}
+                  </ActionButton>
                 }
-              >
-                {t('download')}
-              </ActionButton>
-              {documentCanVerify(d, me) ? (
+                replace={
+                  <ReplaceEvidence
+                    id={`document-${d.document_id}-replace`}
+                    target={{ purpose: 'party_document' }}
+                    send={async (fileId, keyFor) => {
+                      const body: FileBody = { file_id: fileId };
+                      return okData(
+                        await adminReplaceLegalPartyDocumentFile(d.document_id, body, {
+                          headers: keyFor(body),
+                        }),
+                      );
+                    }}
+                  />
+                }
+              />
+              {documentCanVerify(d, me) && evidenceDisplay(d.file_state) === 'download' ? (
                 <ActionButton
                   confirm={t('verifyQuestion')}
                   run={async () => okData(await adminVerifyLegalPartyDocument(d.document_id))}

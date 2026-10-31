@@ -7,6 +7,8 @@ import { z } from 'zod';
 import { ActionButton } from '@/components/actions/action-button';
 import { CheckboxField, TextAreaField } from '@/components/forms/fields';
 import { LoadMore } from '@/components/load-more';
+import { EvidenceFile } from '@/features/files/components/evidence-file';
+import { evidenceDisplay } from '@/features/files/evidence';
 import {
   EMPTY_REAUTH,
   ReauthField,
@@ -55,6 +57,10 @@ import { type BankAccountAdminRow, mappedPage, toBankAccountAdminRow } from '../
  * Adımlar: 1. göz (başvuran değil) belge + unvan kontrol listesi → 2. göz (ne başvuran ne 1. göz) yeniden doğrulamayla
  * onay (eski onaylı hesabın yerine geçer; geri alınamaz). Bekleyen hesabı herhangi biri reddeder; onaylı hesap
  * gerekçe + yeniden doğrulamayla iptal edilir (iptal edilen hesaba hakediş onaylanamaz).
+ *
+ * Kanıt reddedilmişse (BE-154b) rozet; indirme, doğrulama ve onay düğmesi yok (ret kalır). Yenileme alacaklı sayfasında
+ * (`BankAccountList` + `ReplaceBankAccountEvidence`); kanıtı yükleyen kişi o hesabı doğrulayamaz/onaylayamaz (Go 403;
+ * yanıtta yükleyen alanı yok, düğme gizlenmez).
  */
 const F = ADMIN_PATHS.finance;
 const VERIFY = AdminVerifyBankAccountBody.shape;
@@ -128,6 +134,10 @@ function BankAccountCard({
   const t = useTranslations('admin.finance.bankAccounts');
   const tStatus = useTranslations('payees.accounts.statuses');
   const hint = bankAccountSteps(a, me);
+  const steps =
+    a.evidence_file_state === 'rejected'
+      ? hint.steps.filter((step) => step !== 'verify' && step !== 'approve')
+      : hint.steps;
   const titleId = `bank-account-${a.bank_account_id}`;
   return (
     <article aria-labelledby={titleId}>
@@ -163,12 +173,15 @@ function BankAccountCard({
         <Eye label={t('fields.revoked')} by={a.revoked_by} at={a.revoked_at} me={me} />
         <Field label={t('fields.revokeReason')} value={a.revoke_reason} />
       </dl>
+      <EvidenceFile purpose="bank_account_evidence" state={a.evidence_file_state} download={null} />
       <IbanReveal target={{ kind: 'bankAccount', id: a.bank_account_id }} roles={roles} />
       {canReview ? (
         <>
-          <EvidenceDownload bankAccountId={a.bank_account_id} />
+          {evidenceDisplay(a.evidence_file_state) === 'download' ? (
+            <EvidenceDownload bankAccountId={a.bank_account_id} />
+          ) : null}
           <WaitingNote waiting={hint.waiting} />
-          {hint.steps.map((step) => (
+          {steps.map((step) => (
             <BankAccountStepAction
               key={step}
               step={step}

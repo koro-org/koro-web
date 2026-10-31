@@ -11,6 +11,7 @@ import { toRefundRequestDetailView } from '@/features/admin/finance/view';
 import { adminTitle } from '@/features/admin/metadata';
 import { type AdminRouteParams, openAdminPage } from '@/features/admin/server/context';
 import { guardAdminPage } from '@/features/admin/server/guard';
+import { EvidenceFile } from '@/features/files/components/evidence-file';
 import { fetchMine } from '@/features/me/server/fetch';
 import { RefundEvidenceDownload } from '@/features/refund-requests/components/refund-request-actions';
 import { RefundRequestSummary } from '@/features/refund-requests/components/refund-request-summary';
@@ -62,7 +63,11 @@ export default async function Page({ params }: AdminRouteParams<{ talep: string 
         </dl>
         {r.has_evidence ? (
           <div>
-            <RefundEvidenceDownload refundRequestId={r.refund_request_id} />
+            <EvidenceFile
+              purpose="refund_request_evidence"
+              state={r.evidence_file_state}
+              download={<RefundEvidenceDownload refundRequestId={r.refund_request_id} />}
+            />
           </div>
         ) : null}
         <section aria-labelledby="refund-request-money-title">

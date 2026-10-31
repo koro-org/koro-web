@@ -248,6 +248,39 @@ describe('dört göz: başlatanın onay düğmesi yok', () => {
     expect(invoiceSteps(invoice({ status: 'cancelled' }), ME).steps).toEqual([]);
     expect(invoiceSteps(invoice({ status: 'issued', kind: 'credit_note' }), ME).steps).toEqual([]);
 
+    // BE-154b: reddedilmiş PDF yenilenir, doğrulanmaz; kesilmişte yenilenen PDF yeniden doğrulanır (yükleyen değil).
+    expect(invoiceSteps(invoice({ pdf_file_state: 'rejected' }), ME).steps).toEqual([
+      'replacePdf',
+      'cancel',
+    ]);
+    expect(invoiceSteps(invoice({ pdf_file_state: 'pending' }), ME).steps).toEqual(['cancel']);
+    expect(
+      invoiceSteps(invoice({ status: 'issued', pdf_file_state: 'rejected' }), ME).steps,
+    ).toEqual(['replacePdf', 'cancel']);
+    expect(
+      invoiceSteps(invoice({ status: 'issued', pdf_replaced_at: '2026-10-31T09:00:00Z' }), ME)
+        .steps,
+    ).toEqual(['reverify', 'cancel']);
+    expect(
+      invoiceSteps(
+        invoice({ status: 'issued', pdf_replaced_at: '2026-10-31T09:00:00Z', uploaded_by: ME }),
+        ME,
+      ),
+    ).toEqual({ steps: ['cancel'], waiting: 'ownRequest' });
+    expect(
+      invoiceSteps(
+        invoice({
+          status: 'issued',
+          pdf_replaced_at: '2026-10-31T09:00:00Z',
+          verified_at: '2026-10-31T10:00:00Z',
+        }),
+        ME,
+      ).steps,
+    ).toEqual(['cancel']);
+    expect(
+      invoiceSteps(invoice({ issuing_mode: 'provider', pdf_file_state: 'rejected' }), ME).steps,
+    ).not.toContain('replacePdf');
+
     expect(documentCanVerify({ uploaded_by: ME }, ME)).toBe(false);
     expect(documentCanVerify({ uploaded_by: OTHER }, ME)).toBe(true);
     expect(documentCanVerify({ uploaded_by: OTHER, verified_at: '2026-10-26T08:00:00Z' }, ME)).toBe(

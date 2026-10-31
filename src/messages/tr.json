@@ -1495,7 +1495,7 @@
     "authz": {
       "mfa_required": "Bu işlem için oturumunun iki adımlı doğrulamayla onaylanması gerekiyor.",
       "break_glass_reason_required": "Bu kayda erişmek için gerekçe yazman gerekiyor (10–500 karakter).",
-      "four_eyes_violation": "Dört göz kuralı: bu adımı başlatan ya da işlemin hedefi olan kişi onaylayamaz; başka bir yetkilinin onaylaması gerekiyor."
+      "four_eyes_violation": "Dört göz kuralı: bu adımı başlatan, kanıtı ya da belgeyi yükleyen veya işlemin hedefi olan kişi onaylayamaz; başka bir yetkilinin onaylaması gerekiyor."
     },
     "consent": {
       "channel_not_allowed": "Bu izin buradan verilemiyor.",
@@ -3560,6 +3560,66 @@
       "replaceIntro": "Teslimi gösteren fotoğrafı ya da PDF’i yeniden yükle. Teslim tarihi ve alıcının itiraz süresi değişmez; reddedilen dosya kayıtta kalır.",
       "file": "Yeni teslim kanıtı",
       "fileHint": "Fotoğraf ya da PDF; en çok {mb} MB."
+    },
+    "transfer_receipt": {
+      "rejected": "Havale dekontu reddedildi (güvenlik taraması).",
+      "waiting": "Dosya indirilemez; finans ekibi dekontu yeniden yükleyecek.",
+      "replaceHint": "Dosya indirilemez; bankanın dekontunu yeniden yükle.",
+      "pendingShort": "Havale dekontu güvenlik taramasında.",
+      "replace": "Dekontu yeniden yükle",
+      "replaceIntro": "Bankanın havale dekontunu yeniden yükle. Kayıt, tutar, eşleşme ve tahsilat değişmez; reddedilen dosya kayıtta kalır.",
+      "file": "Yeni dekont",
+      "fileHint": "PDF, JPEG ya da PNG; en çok {mb} MB."
+    },
+    "refund_receipt": {
+      "rejected": "İade dekontu reddedildi (güvenlik taraması).",
+      "waiting": "Dosya indirilemez; finans ekibi iade dekontunu yeniden yükleyecek.",
+      "replaceHint": "Dosya indirilemez; bankanın iade EFT dekontunu yeniden yükle.",
+      "pendingShort": "İade dekontu güvenlik taramasında.",
+      "replace": "İade dekontunu yeniden yükle",
+      "replaceIntro": "Bankanın iade EFT dekontunu yeniden yükle. İade, tutar, banka referansı ve onaylar değişmez; reddedilen dosya kayıtta kalır.",
+      "file": "Yeni iade dekontu",
+      "fileHint": "PDF, JPEG ya da PNG; en çok {mb} MB."
+    },
+    "refund_request_evidence": {
+      "rejected": "İade talebinin kanıtı reddedildi (güvenlik taraması).",
+      "waiting": "Dosya indirilemez; talebi açan şirket kanıtı yeniden yükleyecek.",
+      "replaceHint": "Dosya indirilemez; talep karara bağlanmadan kanıtı yeniden yükle.",
+      "pendingShort": "Talebin kanıtı güvenlik taramasında.",
+      "replace": "Kanıtı yeniden yükle",
+      "replaceIntro": "Talebini destekleyen fotoğrafı ya da PDF’i yeniden yükle. Talep, gerekçe ve tutar değişmez; reddedilen dosya kayıtta kalır.",
+      "file": "Yeni kanıt",
+      "fileHint": "Fotoğraf ya da PDF; en çok {mb} MB."
+    },
+    "bank_account_evidence": {
+      "rejected": "Banka hesabı kanıtı reddedildi (güvenlik taraması).",
+      "waiting": "Dosya indirilemez; hesabı başvuran taraf kanıtı yeniden yükleyecek. Onaylı hesap için yeniden başvurulur.",
+      "replaceHint": "Dosya indirilemez; hesap onay beklerken kanıtı yeniden yükle.",
+      "pendingShort": "Banka hesabı kanıtı güvenlik taramasında.",
+      "replace": "Kanıtı yeniden yükle",
+      "replaceIntro": "Hesabın sana ait olduğunu gösteren banka belgesini yeniden yükle. IBAN, hesap sahibi ve başvuran değişmez; ikinci onay bekleyen başvuru ilk incelemeye döner ve kanıtı yükleyen kişi bu hesabı doğrulayamaz ya da onaylayamaz. Reddedilen dosya kayıtta kalır.",
+      "file": "Yeni kanıt",
+      "fileHint": "PDF, JPEG ya da PNG; en çok {mb} MB."
+    },
+    "party_document": {
+      "rejected": "Belge dosyası reddedildi (güvenlik taraması).",
+      "waiting": "Dosya indirilemez; belge yeniden yüklenecek ve finans ekibi yeniden doğrulayacak.",
+      "replaceHint": "Dosya indirilemez; belgeyi yeniden yükle.",
+      "pendingShort": "Belge güvenlik taramasında.",
+      "replace": "Belgeyi yeniden yükle",
+      "replaceIntro": "Belgenin dosyasını yeniden yükle. Belge türü değişmez; belgeyi artık sen yüklemiş olursun, doğrulama sıfırlanır ve başka bir finans yöneticisi yeniden doğrular. Reddedilen dosya kayıtta kalır.",
+      "file": "Yeni belge dosyası",
+      "fileHint": "PDF, JPEG ya da PNG; en çok {mb} MB."
+    },
+    "invoice_pdf": {
+      "rejected": "Fatura PDF’i reddedildi (güvenlik taraması).",
+      "waiting": "Dosya indirilemez; faturayı yükleyen taraf PDF’i yeniden yükleyecek.",
+      "replaceHint": "Dosya indirilemez; faturanın PDF’ini yeniden yükle.",
+      "pendingShort": "Fatura PDF’i güvenlik taramasında.",
+      "replace": "PDF’i yeniden yükle",
+      "replaceIntro": "Aynı faturanın PDF’ini yeniden yükle. Fatura numarası, ETTN, tarih, tutar ve taraflar değişmez; doğrulama sıfırlanır ve başka bir finans yöneticisi yeni dosyayı yeniden doğrular. Reddedilen dosya kayıtta kalır.",
+      "file": "Yeni fatura PDF’i",
+      "fileHint": "PDF, JPEG ya da PNG; en çok {mb} MB."
     }
   },
   "invoices": {
@@ -3654,7 +3714,9 @@
       "ettn": "ETTN",
       "ettnHint": "e-Fatura/e-Arşiv için belgedeki ETTN (isteğe bağlı).",
       "submit": "Belgeyi yükle"
-    }
+    },
+    "reverifyPending": "PDF yenilendi; finans ekibinin yeniden doğrulaması bekleniyor. O zamana kadar faturayı yalnız yükleyen taraf ve finans görür.",
+    "pdfReplaced": "PDF güvenlik taramasında reddedildiği için yenilendi; finans ekibi yeni dosyayı doğrular."
   },
   "legalParties": {
     "title": "Yasal bilgiler",
@@ -5520,7 +5582,8 @@
           "bankReference": "Banka referansı",
           "closed": "Kapatan",
           "cancelReason": "İptal gerekçesi",
-          "failureReason": "Başarısızlık nedeni"
+          "failureReason": "Başarısızlık nedeni",
+          "receipt": "İade dekontu"
         },
         "steps": {
           "approve": "İadeyi onayla",
@@ -5747,7 +5810,8 @@
           "returnApproved": "Onaylayan",
           "returnedAt": "EFT kaydı",
           "returnBankReference": "Banka referansı",
-          "receipt": "Banka dekontu"
+          "receipt": "Banka dekontu",
+          "returnReceipt": "İade dekontu"
         },
         "suggestions": {
           "title": "Eşleştirme önerileri",
@@ -5939,7 +6003,8 @@
           "order": "Sipariş",
           "orderLink": "Sipariş {orderNo}",
           "transfer": "Kaynak havale",
-          "transferLink": "Havaleyi aç"
+          "transferLink": "Havaleyi aç",
+          "evidence": "Ödeme kanıtı (dekont)"
         }
       },
       "bankAccounts": {
@@ -6320,7 +6385,9 @@
         "reason": "Gerekçe",
         "reasonHint": "Denetim kaydına girer. Kişisel veri yazma.",
         "cancelled": "Fatura iptal edildi.",
-        "cancelledWithCredit": "Fatura iptal edildi; kredi notu planlandı."
+        "cancelledWithCredit": "Fatura iptal edildi; kredi notu planlandı.",
+        "reverify": "Yenilenen belgeyi yeniden doğrula",
+        "reverifyIntro": "Kesilmiş faturanın PDF’i güvenlik taramasında reddedildiği için yenilendi. Yeni dosya aynı faturanın (numara, tarih, tutarlar) belgesi mi? Yalnız “eşleşiyor” seçilebilir; yanlış belgeyse fatura iptal edilip iade faturasıyla düzeltilir."
       },
       "ledger": {
         "title": "Defter",

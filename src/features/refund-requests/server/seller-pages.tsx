@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 
 import { fetchMine } from '@/features/me/server/fetch';
+import { EvidenceFile } from '@/features/files/components/evidence-file';
 import { FilterNav } from '@/features/org/components/filter-nav';
 import { enumParam, ORG_PAGE_SIZE, type SearchParams, STATUS_PARAM } from '@/features/org/list';
 import { sellerManagerHint } from '@/features/org/roles';
@@ -97,9 +98,17 @@ export async function renderSellerRefundRequest(
       <h1>{t('detailTitle', { orderNo: r.order_no })}</h1>
       <p>{t('decisionNote')}</p>
       <RefundRequestSummary request={r} viewer="seller" orderHref={ctx.paths.sale(r.order_id)} />
-      {r.has_evidence && sellerManagerHint(ctx.role) ? (
+      {r.has_evidence ? (
         <div>
-          <RefundEvidenceDownload refundRequestId={r.refund_request_id} />
+          <EvidenceFile
+            purpose="refund_request_evidence"
+            state={r.evidence_file_state}
+            download={
+              sellerManagerHint(ctx.role) ? (
+                <RefundEvidenceDownload refundRequestId={r.refund_request_id} />
+              ) : null
+            }
+          />
         </div>
       ) : null}
     </main>

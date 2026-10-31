@@ -7,12 +7,15 @@ import { ActionButton } from '@/components/actions/action-button';
 import { ApiForm } from '@/components/forms/api-form';
 import { FileField, SelectField, SubmitButton } from '@/components/forms/fields';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { ReplaceEvidence } from '@/features/files/components/replace-evidence';
 import { fileSchema, maxMegabytes, UPLOAD_RULES, uploadAndAttach } from '@/features/files/upload';
 import { useRouter } from '@/i18n/navigation';
 import {
   downloadLegalPartyDocument,
+  replaceLegalPartyDocumentFile,
   uploadLegalPartyDocument,
 } from '@/lib/api/generated/endpoints/parties/parties';
+import type { FileBody } from '@/lib/api/generated/model';
 import { UploadLegalPartyDocumentBody } from '@/lib/api/generated/zod/parties/parties.zod';
 import { okData } from '@/lib/api/http';
 import { NO_STORE, openSignedDownload } from '@/lib/download';
@@ -22,6 +25,8 @@ import { useApiForm } from '@/lib/forms/use-api-form';
  * Hukuki taraf belgeleri (WEB-012; 03 §5.13 `parties.document.upload/read` S·k21): vergi levhası, imza sirküleri,
  * vakıf senedi, üniversite protokolü, yetki yazısı. Yükleme `party_document` (org adına); belgeyi **yükleyenden farklı**
  * bir finans/platform yöneticisi doğrular (Go). İndirme ≤ 5 dk imzalı adres, yalnız tıklanınca, önbelleksiz.
+ * Reddedilmiş dosya (BE-154b) `ReplaceDocumentFile` ile org adına yeniden yüklenir (`replaceLegalPartyDocumentFile`):
+ * yenileyen yükleyici olur, doğrulama sıfırlanır (finans yeniden doğrular); pasif tarafta Go 409.
  */
 export function DocumentDownload({
   orgId,
@@ -41,6 +46,31 @@ export function DocumentDownload({
     >
       {t('download')}
     </ActionButton>
+  );
+}
+
+export function ReplaceDocumentFile({
+  orgId,
+  partyId,
+  documentId,
+}: {
+  orgId: string;
+  partyId: string;
+  documentId: string;
+}) {
+  return (
+    <ReplaceEvidence
+      id={`document-${documentId}-replace`}
+      target={{ purpose: 'party_document', orgId }}
+      send={async (fileId, keyFor) => {
+        const body: FileBody = { file_id: fileId };
+        return okData(
+          await replaceLegalPartyDocumentFile(orgId, partyId, documentId, body, {
+            headers: keyFor(body),
+          }),
+        );
+      }}
+    />
   );
 }
 
