@@ -56,7 +56,7 @@ describe('RespondForm', () => {
     await user.click(screen.getByRole('checkbox', { name: 'E-posta adresimi de paylaş' }));
     expect(await screen.findByText('İzin metnini oku')).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Yanıtı gönder' }));
-    expect(await screen.findByText('Talebi kabul ettin.')).toBeTruthy();
+    expect(await screen.findByText(/^Talebi kabul ettin\./)).toBeTruthy();
     expect(bodies).toEqual([
       {
         decision: 'accepted',

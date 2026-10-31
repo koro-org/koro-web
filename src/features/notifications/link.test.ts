@@ -103,6 +103,9 @@ describe('notificationHref', () => {
     expect(await href(`/orgs/${COMPANY}/contact-requests/${R}`)).toBe(
       `/sirket/${COMPANY}/iletisim-talepleri/${R}`,
     );
+    expect(await href(`/orgs/${COMPANY}/conversations/${R}`)).toBe(
+      `/sirket/${COMPANY}/konusmalar/${R}`,
+    );
     // Kuruluşlu sipariş/fatura/ana sayfa (BE-144, WEB-039).
     expect(await href(`/orgs/${COMPANY}/orders/${R}`)).toBe(`/sirket/${COMPANY}/siparisler/${R}`);
     expect(await href(`/orgs/${COMPANY}/orders/${R}/payment-instructions`)).toBe(

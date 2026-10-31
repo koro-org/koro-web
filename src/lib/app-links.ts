@@ -12,6 +12,7 @@ import {
   ADMIN_PATHS,
   CLUB_CLAIMS_PATH,
   contactRequestPath,
+  conversationPath,
   EDU_VERIFICATION_PATH,
   myRegistrationPath,
   orgPanelPaths,
@@ -99,6 +100,8 @@ const WEB_ROUTES = {
   '/me/access-grants': () => ACCESS_GRANTS_PATH,
   '/me/club-claims': () => CLUB_CLAIMS_PATH,
   '/me/contact-requests/{contact_request_id}': (p) => contactRequestPath(p.contact_request_id!),
+  // Konuşmada yeni mesaj (BE-162, WEB-047): bildirim metni sabit, mesaj metni yok.
+  '/me/conversations/{conversation_id}': (p) => conversationPath(p.conversation_id!),
   '/me/registrations/{registration_id}': (p) => myRegistrationPath(p.registration_id!),
   '/me/security-events': () => SECURITY_PATH,
   '/me/terms': () => TERMS_PATH,
@@ -137,6 +140,9 @@ const WEB_ROUTES = {
   '/orgs/{org_id}/contact-requests/{contact_request_id}': orgRoute({
     company: (o, p) => o.company.contactRequest(p.contact_request_id!),
   }),
+  '/orgs/{org_id}/conversations/{conversation_id}': orgRoute({
+    company: (o, p) => o.company.conversation(p.conversation_id!),
+  }),
   // İade talepleri (BE-132, WEB-024): alıcı şirketin ve satıcı kulüp/üniversitenin ekranları.
   '/orgs/{org_id}/refund-requests/{refund_request_id}': orgRoute({
     company: (o, p) => o.company.refundRequest(p.refund_request_id!),
@@ -147,12 +153,6 @@ const WEB_ROUTES = {
   // Reddedilen taraf belgesi (BE-159): partinin org'u — alıcı şirket ya da satıcı kulüp/üniversitenin kendi tarafı
   // (yasal taraf sayfası üç panelde ortak ticaret ağacında).
   '/orgs/{org_id}/legal-parties/{party_id}': anyPanelRoute((o, p) => o.legalParty(p.party_id!)),
-  // Sohbet (BE-162): web ekranı WEB-047'de. O gelene dek (sözleşme senkronu WEB-052) öğrencide bağlantı yok, şirkette
-  // sohbetin doğduğu iletişim talepleri listesi.
-  '/me/conversations/{conversation_id}': null,
-  '/orgs/{org_id}/conversations/{conversation_id}': orgRoute({
-    company: (o) => o.company.contactRequests,
-  }),
   // Eski kayıt biçimi (BE-127 öncesi): org kimliği yok, panel bulunamaz.
   '/events/{event_id}/registrations/{registration_id}': null,
   // Platform yönetimi (WEB-032): ekranın gezinme rolüyle (`ADMIN_NAV` ile aynı eylem). Ayrıntı sayfası olmayan

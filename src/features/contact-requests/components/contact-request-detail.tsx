@@ -20,11 +20,14 @@ export async function ContactRequestDetail({
   request: r,
   paths,
   userId,
+  conversationId,
 }: {
   orgId: string;
   request: ContactRequestCompanyDTO;
   paths: OrgPanelPaths['company'];
   userId: string;
+  /** Kabul edilen talebin konuşması (BE-162; WEB-047), bulunduysa. */
+  conversationId?: string;
 }) {
   const [t, tStatus, format] = await Promise.all([
     getTranslations('contactRequests.detail'),
@@ -76,6 +79,11 @@ export async function ContactRequestDetail({
           </>
         ) : null}
       </DescriptionList>
+      {conversationId ? (
+        <p>
+          <Link href={paths.conversation(conversationId)}>{t('openConversation')}</Link>
+        </p>
+      ) : null}
       <SectionCard aria-labelledby="contact-message-title">
         <h2 id="contact-message-title">{t('message')}</h2>
         <Paragraphs text={r.message} />

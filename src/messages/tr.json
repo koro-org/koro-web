@@ -41,7 +41,9 @@
       "student": "Öğrenci profili",
       "contactRequests": "İletişim talepleri",
       "contactRequest": "İletişim talebi",
-      "create": "Şirket kaydı"
+      "create": "Şirket kaydı",
+      "conversations": "Konuşmalar",
+      "conversation": "Konuşma"
     },
     "overview": {
       "title": "{name} şirket paneli",
@@ -204,7 +206,8 @@
       "message": "Mesaj",
       "withdrawNote": "Geri çekersen harcanan hak geri verilmez.",
       "withdraw": "Talebi geri çek",
-      "withdrawConfirm": "Talep geri çekilsin mi? Harcanan hak geri verilmez."
+      "withdrawConfirm": "Talep geri çekilsin mi? Harcanan hak geri verilmez.",
+      "openConversation": "Konuşmaya git"
     }
   },
   "discovery": {
@@ -1716,7 +1719,9 @@
     },
     "messaging": {
       "invalid_state": "Bu talep artık yanıt beklemiyor.",
-      "request_pending": "Bu öğrenciye yanıt bekleyen bir talebin zaten var."
+      "request_pending": "Bu öğrenciye yanıt bekleyen bir talebin zaten var.",
+      "awaiting_reply": "Öğrencinin yanıtını bekleyin: öğrenci yanıt vermeden en çok 5 mesaj gönderilebilir.",
+      "conversation_closed": "Bu konuşma kapandı; artık mesaj gönderilemez."
     },
     "notify": {
       "notification_not_found": "Bildirim bulunamadı.",
@@ -1885,7 +1890,9 @@
       "messages": "Mesajlar",
       "contactRequest": "İletişim talebi",
       "clubClaimNew": "Kulüp sahiplenme başvurusu",
-      "post": "Duyuru"
+      "post": "Duyuru",
+      "conversations": "Konuşmalar",
+      "conversation": "Konuşma"
     },
     "actions": {
       "working": "İşleniyor…",
@@ -2205,9 +2212,75 @@
       "readConsent": "İzin metnini oku",
       "noticeLoading": "İzin metni yükleniyor…",
       "submit": "Yanıtı gönder",
-      "acceptedDone": "Talebi kabul ettin.",
+      "acceptedDone": "Talebi kabul ettin. Şirketle konuşma açıldı; \"Konuşmalar\" sekmesinden yazabilirsin.",
       "declinedDone": "Talebi reddettin.",
       "noticeMissing": "İzin metni yüklenemedi. E-posta paylaşmadan kabul edebilir ya da sayfayı yenileyip tekrar deneyebilirsin."
+    },
+    "openConversation": "Konuşmaya git"
+  },
+  "conversations": {
+    "tabs": {
+      "label": "Mesaj bölümleri",
+      "requests": "İletişim talepleri",
+      "conversations": "Konuşmalar",
+      "conversationsUnread": "Konuşmalar ({count} okunmamış)"
+    },
+    "statuses": {
+      "open": "Açık",
+      "closed": "Kapalı"
+    },
+    "list": {
+      "title": "Konuşmalar",
+      "introStudent": "Kabul ettiğin iletişim taleplerinden açılan konuşmalar. Şirketle buradan yazışabilirsin.",
+      "introCompany": "Öğrencilerin kabul ettiği iletişim taleplerinden açılan konuşmalar. Öğrenci yanıt vermeden en çok 5 mesaj gönderebilirsin.",
+      "contactRequestsLink": "İletişim talepleri",
+      "empty": "Henüz konuşma yok.",
+      "statusFilter": "Konuşma durumu",
+      "allStatuses": "Tümü",
+      "unread": "{count} okunmamış",
+      "unreadTotal": "Açık konuşmalarda {count} okunmamış mesaj var.",
+      "muted": "Sessizde",
+      "you": "Sen:",
+      "noMessages": "Henüz mesaj yok.",
+      "lastActivity": "Son etkinlik:",
+      "studentConversation": "Öğrenci konuşması ({date})"
+    },
+    "detail": {
+      "back": "Tüm konuşmalar",
+      "titleFallback": "Konuşma",
+      "studentTitle": "Öğrenci konuşması",
+      "studentProfile": "Öğrencinin profili",
+      "mutedBadge": "Bildirimleri sessizde",
+      "contactNotice": "Mesajda yazdığın iletişim bilgilerini şirket görür; e-posta paylaşımı yalnız kabulde \"iletişimimi paylaş\" ile yapılır.",
+      "messagesTitle": "Mesajlar",
+      "loadOlder": "Daha eski mesajları göster",
+      "loadingOlder": "Yükleniyor…",
+      "noMessages": "Henüz mesaj yok. İlk mesajı sen yazabilirsin.",
+      "newMessages": "{count} yeni mesaj geldi.",
+      "replyTitle": "Mesaj yaz",
+      "actionsTitle": "Konuşma ayarları",
+      "mute": "Bildirimleri sessize al",
+      "unmute": "Bildirimleri aç",
+      "close": "Konuşmayı kapat",
+      "closeConfirm": "Konuşma kalıcı olarak kapanır: iki taraf da artık yazamaz, mesajlar okunabilir kalır. Yeniden açılamaz.",
+      "muteHintStudent": "Sessize alma yalnız senin bildirimlerini durdurur; şirket bunu görmez. Engellersen şirket sana yeni talep gönderemez ve açık konuşmalar kapanır.",
+      "muteHintCompany": "Sessize alma yalnız senin bildirimlerini durdurur; öğrenci ve ekibin başka üyeleri bunu görmez.",
+      "closed": "Bu konuşma kapandı.",
+      "closedByYou": "Bu konuşmayı kapattın. Mesajlar okunabilir kalır.",
+      "closedByCompany": "Şirket bu konuşmayı kapattı. Mesajlar okunabilir kalır.",
+      "closedByStudent": "Öğrenci bu konuşmayı kapattı. Mesajlar okunabilir kalır.",
+      "cannotSendStudent": "Şu an bu şirkete mesaj gönderilemiyor.",
+      "cannotSendCompany": "Şu an mesaj gönderemezsin: öğrencinin yanıtını bekle (yanıtsız en çok 5 mesaj) ya da şirketin durumunu kontrol et.",
+      "senderYou": "Sen",
+      "senderStudent": "Öğrenci",
+      "senderCompany": "Şirket",
+      "senderTeam": "Ekipten biri"
+    },
+    "composer": {
+      "label": "Mesajın",
+      "hint": "Düz metin, en çok {max} karakter. Mesaj metni bildirimlerde görünmez.",
+      "submit": "Gönder",
+      "unsafeCharacters": "Mesaj görünmez kontrol ya da yazı yönü karakterleri içeremez."
     }
   },
   "org": {
@@ -2245,7 +2318,8 @@
       "entitlements": "Haklar",
       "discovery": "Keşif",
       "students": "Öğrenciler",
-      "contactRequests": "İletişim talepleri"
+      "contactRequests": "İletişim talepleri",
+      "conversations": "Konuşmalar"
     },
     "picker": {
       "titles": {

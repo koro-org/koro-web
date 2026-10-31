@@ -23,6 +23,9 @@ describe('şirket paneli yolları', () => {
     expect(p.discoveryProfile('abcdefgh234567ab')).toBe(`/sirket/${ORG}/kesif/abcdefgh234567ab`);
     expect(p.student(ID)).toBe(`/sirket/${ORG}/ogrenciler/${ID}`);
     expect(p.contactRequest(ID)).toBe(`/sirket/${ORG}/iletisim-talepleri/${ID}`);
+    // Konuşmalar (WEB-047).
+    expect(p.conversations).toBe(`/sirket/${ORG}/konusmalar`);
+    expect(p.conversation(ID)).toBe(`/sirket/${ORG}/konusmalar/${ID}`);
     // İade talepleri (WEB-024): siparişin talep sayfası, şirketin talepleri.
     expect(p.orderRefund(ID)).toBe(`/sirket/${ORG}/siparisler/${ID}/iade`);
     expect(p.refundRequests).toBe(`/sirket/${ORG}/iade-talepleri`);
@@ -47,6 +50,7 @@ describe('şirket gezinmesi ve ipuçları', () => {
       'discovery',
       'students',
       'contactRequests',
+      'conversations',
       'segments',
       'posts',
       'dispatches',

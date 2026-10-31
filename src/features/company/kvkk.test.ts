@@ -40,6 +40,8 @@ const DIRS = [
   'features/contact-requests',
   // Alıcının iade talebi (WEB-024; satıcı ve finans görünümüyle ortak parçalar).
   'features/refund-requests',
+  // Konuşmalar (WEB-047; öğrenci ve şirket yüzeyi ortak): mesaj metni kişisel veridir.
+  'features/conversations',
   'app/[locale]/(org)/sirket',
 ];
 
