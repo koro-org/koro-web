@@ -1,6 +1,7 @@
 import { getPathMatch } from 'next/dist/shared/lib/router/utils/path-match';
 import { describe, expect, it } from 'vitest';
 
+import { REQUEST_LOG_IGNORE } from '@/lib/request-log';
 import { securityHeaders } from '@/lib/security/csp';
 
 import nextConfig from '../../../next.config';
@@ -68,8 +69,10 @@ describe('başlıklar ve log maskesi', () => {
   });
 
   it('Next istek logu belirteçli yolları yazmaz (next.config logging)', () => {
-    expect(nextConfig.logging).toEqual({ incomingRequests: { ignore: UNSUBSCRIBE_LOG_IGNORE } });
-    const ignored = (url: string) => UNSUBSCRIBE_LOG_IGNORE.some((re) => re.test(url));
+    // Ortak liste (WEB-051 hassas sorgu kuralını da taşır); abonelik kuralları içinde kalmalı.
+    expect(nextConfig.logging).toEqual({ incomingRequests: { ignore: REQUEST_LOG_IGNORE } });
+    expect(REQUEST_LOG_IGNORE).toEqual(expect.arrayContaining(UNSUBSCRIBE_LOG_IGNORE));
+    const ignored = (url: string) => REQUEST_LOG_IGNORE.some((re) => re.test(url));
     for (const url of [
       `/abonelikten-cik/${TOKEN}`,
       `/en/abonelikten-cik/${TOKEN}?x=1`,

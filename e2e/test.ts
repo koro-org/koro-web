@@ -1,4 +1,4 @@
-import { test as base } from '@playwright/test';
+import { expect, test as base } from '@playwright/test';
 
 import { MOCK_API_PORT } from './global-setup';
 
@@ -11,6 +11,16 @@ const SESSION = '__Host-koro_session=e2e-oturum';
  */
 export const test = base.extend<{ signedIn: boolean }>({
   signedIn: [false, { option: true }],
+  // CSP ihlali (WEB-051): üretim derlemesinde nonce'suz satır içi betik/stil olmamalı (`unsafe-inline` yok). Tarayıcı
+  // ihlali konsola yazar; her test sonunda boş olmalı. (`next dev`'in araç çubuğu nonce'suz stil ekler: yalnız dev.)
+  page: async ({ page }, use) => {
+    const violations: string[] = [];
+    page.on('console', (message) => {
+      if (/Content Security Policy/i.test(message.text())) violations.push(message.text());
+    });
+    await use(page);
+    expect([...new Set(violations)], `${page.url()}: CSP ihlali`).toEqual([]);
+  },
   context: async ({ context, signedIn }, use) => {
     // `__Host-` önekli Secure cookie http'de depoya yazılamaz, `route.continue` da Cookie başlığını değiştiremez;
     // Chromium ek başlığı her isteğe ekler.
@@ -38,4 +48,4 @@ export const test = base.extend<{ signedIn: boolean }>({
   },
 });
 
-export { expect } from '@playwright/test';
+export { expect };

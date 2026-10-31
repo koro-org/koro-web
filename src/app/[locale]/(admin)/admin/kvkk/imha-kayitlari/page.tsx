@@ -55,7 +55,7 @@ export default async function Page({
       <main id="main">
         <h1>{t('title')}</h1>
         <p>{t('intro')}</p>
-        <form aria-label={t('filterLabel')}>
+        <form method="get" aria-label={t('filterLabel')}>
           <label htmlFor="destruction-policy">{t('policy')}</label>{' '}
           <select id="destruction-policy" name={POLICY_PARAM} defaultValue={policy ?? ''}>
             <option value="">{t('allPolicies')}</option>

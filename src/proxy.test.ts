@@ -73,6 +73,47 @@ describe('proxy', () => {
     expect(proxy(get(`/orders/${id}`)).headers.get('location')).toBeNull();
   });
 
+  it('sayfaya gelen form POST’u gövdesi okunmadan aynı adrese 303 (WEB-051)', () => {
+    const res = proxy(
+      new NextRequest(new URL('/giris?next=%2Fpanel', 'https://koro.example'), {
+        method: 'POST',
+        headers: { 'content-type': 'application/x-www-form-urlencoded' },
+        body: 'email=a%40b.example&password=gizli',
+      }),
+    );
+    expect(res.status).toBe(303);
+    const loc = new URL(res.headers.get('location')!);
+    expect(loc.pathname).toBe('/giris');
+    expect(loc.search).toBe('?next=%2Fpanel');
+  });
+
+  it('hassas sorgulu POST da sorgusuz adrese; Next-Action başlıklı istek Next’e bırakılır', () => {
+    const post = (path: string, headers: Record<string, string> = {}) =>
+      proxy(new NextRequest(new URL(path, 'https://koro.example'), { method: 'POST', headers }));
+    const loc = new URL(post('/en/kayit?password=x').headers.get('location')!);
+    expect(loc.pathname).toBe('/en/kayit');
+    expect(loc.search).toBe('');
+    expect(post('/kayit', { 'next-action': 'abc' }).headers.get('location')).toBeNull();
+  });
+
+  it('hassas adlı sorgu → sorgusuz adrese 303, oturum yönlendirmesinden önce (WEB-051)', () => {
+    const login = proxy(get('/giris?email=a%40b.example&password=gizli&next=%2Fpanel'));
+    expect(login.status).toBe(303);
+    expect(login.headers.get('location')).toBe('https://koro.example/giris');
+    // Korumalı sayfa: parola `next=` ile giriş adresine taşınmaz.
+    const panel = proxy(get('/ayarlar/guvenlik?reauth.password=x'));
+    expect(panel.status).toBe(303);
+    expect(panel.headers.get('location')).toBe('https://koro.example/ayarlar/guvenlik');
+    const en = proxy(get('/en/sifre-sifirla?token=t&new_password=x'));
+    expect(en.headers.get('location')).toBe('https://koro.example/en/sifre-sifirla');
+  });
+
+  it('sayfaların kendi sorgu parametreleri dokunulmadan geçer', () => {
+    expect(proxy(get('/giris?next=%2Fpanel')).headers.get('location')).toBeNull();
+    const list = proxy(get('/admin/kuruluslar?ara=password&tur=club', `${SESSION_COOKIE}=tok`));
+    expect(list.headers.get('location')).toBeNull();
+  });
+
   it('public sayfada yönlendirme yok', () => {
     const res = proxy(get('/kulupler/odtu-robotik'));
     expect(res.headers.get('location')).toBeNull();
@@ -112,8 +153,12 @@ describe('proxy: abonelikten çıkma (WEB-037)', () => {
 
   it('dil önekli ya da çok parçalı yoldaki POST route handler’a gitmez', () => {
     for (const path of [`/en/abonelikten-cik/${token}`, `/abonelikten-cik/${token}/x`]) {
-      const rewrite = proxy(post(path)).headers.get('x-middleware-rewrite') ?? '';
-      expect(rewrite).not.toContain('/api/one-click-unsubscribe');
+      const res = proxy(post(path));
+      expect(res.headers.get('x-middleware-rewrite') ?? '').not.toContain(
+        '/api/one-click-unsubscribe',
+      );
+      // Sayfaya POST (WEB-051): aynı adrese 303 → GET sayfası.
+      expect(res.status).toBe(303);
     }
   });
 

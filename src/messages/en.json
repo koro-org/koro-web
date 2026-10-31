@@ -307,6 +307,7 @@
     "summaryTitle": "There is a problem with the form",
     "fieldError": "{label}: {message}",
     "submitting": "Sending…",
+    "scriptRequired": "JavaScript must be enabled in your browser to submit this form.",
     "errors": {
       "required": "Fill in this field.",
       "tooShort": "This value is too short.",

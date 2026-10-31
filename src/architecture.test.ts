@@ -11,6 +11,9 @@ import { describe, expect, it } from 'vitest';
  * - Kişisel veri "use cache"e girmez: önbellek yönergesi taşıyan dosya kimlikli çağrı yapamaz.
  * - İmzalı kısa ömürlü görsel adresi (`logo_url`, `cover_url`) hiç okunmaz; görsel yalnız kalıcı public medya
  *   adresinden ve tek bileşenden (`PublicImage`, düz `<img>`; BE-120).
+ * - Form alanları adrese düşmez (WEB-051): `<form>` yalnız `ClientForm`'da (`method="post"`, gönder düğmesi
+ *   hidrasyona kadar kapalı) ve izin listesindeki sunucu tarafı GET süzgeçlerinde (`method="get"` açık yazılır, kişisel
+ *   ya da gizli alan yok).
  * - Org panelleri (WEB-010) kişisel veriyi (üye listesi, üye kartı, kayıt yanıtları, özel nitelikli yanıtlar, davet
  *   e-postaları, okutmalar, dışa aktarma adresleri) önbelleğe koymaz: panel kodunda "use cache" ve Orval TanStack
  *   hook'u yok (ham istek fonksiyonu; sunucu okuması `serverFetch` no-store).
@@ -71,6 +74,43 @@ describe('mimari', () => {
       .filter(({ text }) => directive.test(text) || hook.test(text))
       .map(({ path }) => path);
     expect(offenders).toEqual([]);
+  });
+
+  it('formlar adrese düşmez: <form> yalnız ClientForm’da ve bilinçli GET süzgeçlerinde (WEB-051)', () => {
+    const code = (text: string) =>
+      text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+    // JS'siz de çalışan sunucu bileşeni süzgeçleri: parametreleri Türkçe ve kişisel olmayan (ad/enum/tarih).
+    const getFilters = [
+      'app/[locale]/(admin)/admin/katalog/beceriler/page.tsx',
+      'app/[locale]/(admin)/admin/kuruluslar/page.tsx',
+      'app/[locale]/(admin)/admin/kvkk/imha-kayitlari/page.tsx',
+      'app/[locale]/(admin)/admin/universiteler/page.tsx',
+      'features/audit/server/org-audit.tsx',
+    ];
+    const forms = files.flatMap(({ path, text }) =>
+      [...code(text).matchAll(/<form\b([^>]*)>/g)].map((m) => ({ path, attrs: m[1] ?? '' })),
+    );
+    expect(forms.length).toBeGreaterThan(getFilters.length);
+    const posts = forms
+      .filter(({ attrs }) => /\bmethod="post"/.test(attrs))
+      .map(({ path }) => path);
+    expect(posts).toEqual(['components/forms/client-form.tsx']);
+    const others = forms.filter(({ attrs }) => !/\bmethod="post"/.test(attrs));
+    expect(others.filter(({ attrs }) => !/\bmethod="get"/.test(attrs))).toEqual([]);
+    expect(others.map(({ path }) => path).sort()).toEqual(getFilters);
+    for (const path of getFilters) {
+      const text = files.find((f) => f.path === path)!.text;
+      expect(text, path).not.toMatch(/^['"]use client['"]/m);
+      expect(text, path).not.toMatch(
+        /type="(password|email|tel)"|autoComplete="(current-password|new-password|one-time-code|email|tel)"/,
+      );
+    }
+    // Gönder düğmesi yalnız ClientSubmitButton (hidrasyon kapısı) ve GET süzgeçlerinde yazılır.
+    const submits = files
+      .filter(({ text }) => /type=\{?["']submit["']\}?/.test(code(text)))
+      .map(({ path }) => path)
+      .sort();
+    expect(submits).toEqual(['components/forms/client-form.tsx', ...getFilters].sort());
   });
 
   it('imzalı görsel adresleri okunmaz; <img> yalnız PublicImage’da', () => {

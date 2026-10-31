@@ -307,6 +307,7 @@
     "summaryTitle": "Formda düzeltilmesi gereken bir sorun var",
     "fieldError": "{label}: {message}",
     "submitting": "Gönderiliyor…",
+    "scriptRequired": "Bu formu göndermek için tarayıcında JavaScript açık olmalı.",
     "errors": {
       "required": "Bu alanı doldurun.",
       "tooShort": "Bu değer çok kısa.",

@@ -3,8 +3,8 @@
 import { useFormatter, useTranslations } from 'next-intl';
 import { type FormEvent, useId, useState } from 'react';
 
+import { ClientForm, ClientSubmitButton } from '@/components/forms/client-form';
 import { LoadMore } from '@/components/load-more';
-import { buttonVariants } from '@/components/ui/button';
 import { CardList, CardListItem } from '@/components/ui/card-list';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ORG_PAGE_SIZE } from '@/features/org/list';
@@ -51,7 +51,7 @@ export function StudentListView({ orgId, first }: { orgId: string; first: Studen
 
   return (
     <>
-      <form role="search" onSubmit={(event) => void search(event)}>
+      <ClientForm role="search" onSubmit={(event) => void search(event)}>
         <label htmlFor={inputId}>{t('search')}</label>
         <input
           id={inputId}
@@ -60,11 +60,11 @@ export function StudentListView({ orgId, first }: { orgId: string; first: Studen
           autoComplete="off"
           maxLength={queryCompanyGrantedStudentsBodyQMax}
         />
-        <button type="submit" aria-disabled={pending || undefined} className={buttonVariants()}>
+        <ClientSubmitButton busy={pending}>
           {pending ? t('searching') : t('searchSubmit')}
-        </button>
+        </ClientSubmitButton>
         {errorKey ? <p role="alert">{tk(errorKey)}</p> : null}
-      </form>
+      </ClientForm>
       <Results key={result.q ?? ''} orgId={orgId} q={result.q} first={result.first} />
     </>
   );

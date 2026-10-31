@@ -1,8 +1,9 @@
 import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
 
-import { UNSUBSCRIBE_HEADER_RULES, UNSUBSCRIBE_LOG_IGNORE } from './src/features/unsubscribe/link';
+import { UNSUBSCRIBE_HEADER_RULES } from './src/features/unsubscribe/link';
 import { htmlLimitedBots } from './src/lib/html-limited-bots';
+import { REQUEST_LOG_IGNORE } from './src/lib/request-log';
 import { EMAIL_LINK_REDIRECTS } from './src/lib/routes';
 import { securityHeaders } from './src/lib/security/csp';
 
@@ -21,19 +22,29 @@ const nextConfig: NextConfig = {
   // Googlebot da gerçek 404/308 alsın (cacheComponents kabuğu durumu 200'e sabitler; WEB-003).
   htmlLimitedBots,
   poweredByHeader: false,
+  // `next dev` bir AI ajanı görünce kök `AGENTS.md`'ye kendi yönetilen bloğunu yazıyor (WEB-051); ajan talimatları
+  // elle yazılır, Next sürümüne özgü belgeler gerekirse `node_modules/next/dist/docs/`'tan okunur.
+  agentRules: false,
   reactStrictMode: true,
   typedRoutes: false,
   experimental: {
     // Yerel Mac yük kuralı: `KORO_BUILD_CPUS=1 npm run build` ile tek işçi (CI'da boş → Next varsayılanı).
     cpus: Number(process.env.KORO_BUILD_CPUS) || undefined,
+    // Anında gezinme denetimi yalnız `instant` yazan bölümlerde (WEB-051). Varsayılan ('warning') `next dev`'de her
+    // sayfayı denetler ve hepsine "runtime/uncached data during prerendering or a navigation" yazar: HTML sayfaları
+    // CSP nonce'u için bilerek istek anında çizilir ve sayfa okumaları `<Suspense>` dışında beklenir (kök layout
+    // `instant = false`, `connection()`). Derleme ve üretim davranışı değişmez; yükleme ekranı tasarlanan bir sayfa
+    // `export const instant = true` + `<Suspense>`/`loading.tsx` ile denetime katılır.
+    instantInsights: { validationLevel: 'manual-warning' },
   },
   // Abonelikten çıkma yolunda belirteç var (WEB-037): sonraki kurallar (sayfa + tek tık iç hedefi) Referrer-Policy'yi
-  // `no-referrer`'a çevirir, önbellek ve dizin kapalı. `next dev`'in istek logu bu yolları yazmaz (üretim sunucusu
+  // `no-referrer`'a çevirir, önbellek ve dizin kapalı. `next dev`'in istek logu bu yolları ve hassas adlı sorgu
+  // parametresi taşıyan adresleri (WEB-051: `?password=…`; proxy bunları 303 ile temizler) yazmaz (üretim sunucusu
   // istek logu tutmaz).
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }, ...UNSUBSCRIBE_HEADER_RULES];
   },
-  logging: { incomingRequests: { ignore: UNSUBSCRIBE_LOG_IGNORE } },
+  logging: { incomingRequests: { ignore: REQUEST_LOG_IGNORE } },
   // Go'nun e-posta bağlantıları (`/auth/verify-email#token=…` …) → Türkçe sayfalar. Geçici (307): hedef sayfa
   // adı değişebilir, kaynak yol değişmez. Tarayıcı `#token=…` parçasını yönlendirmede korur.
   async redirects() {

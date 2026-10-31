@@ -4,12 +4,12 @@ import { useTranslations } from 'next-intl';
 import type { HTMLInputAutoCompleteAttribute, HTMLInputTypeAttribute, ReactNode } from 'react';
 import { useFormContext, useFormState } from 'react-hook-form';
 
-import { buttonVariants } from '@/components/ui/button';
 import { FieldError, FieldHint, fieldClasses } from '@/components/ui/field';
 import { useKeyTranslator } from '@/lib/forms/use-api-form';
 import { cn } from '@/lib/utils';
 
 import { fieldErrorKey, fieldId, useFormMeta } from './api-form';
+import { ClientSubmitButton } from './client-form';
 
 /**
  * Form alanları (`ApiForm` içinde; görünüm `components/ui/field.tsx`, WEB-048). Erişilebilirlik sözleşmesi: her
@@ -315,21 +315,17 @@ export function CheckboxGroup({
 }
 
 /**
- * Gönder düğmesi: istek sürerken `aria-disabled` ve "gönderiliyor" metni (odak kaybolmasın diye `disabled`
- * değil; çift gönderimi `ApiForm` engeller).
+ * Gönder düğmesi: hidrasyona kadar `disabled` (WEB-051, `ClientSubmitButton`); istek sürerken `aria-disabled` ve
+ * "gönderiliyor" metni (odak kaybolmasın diye `disabled` değil; çift gönderimi `ApiForm` engeller).
  */
 export function SubmitButton({ children }: { children: ReactNode }) {
   const { control } = useFormContext();
   const { isSubmitting } = useFormState({ control });
   const t = useTranslations('forms');
   return (
-    <button
-      type="submit"
-      aria-disabled={isSubmitting || undefined}
-      className={buttonVariants({ variant: 'default' })}
-    >
+    <ClientSubmitButton busy={isSubmitting}>
       {isSubmitting ? t('submitting') : children}
-    </button>
+    </ClientSubmitButton>
   );
 }
 
