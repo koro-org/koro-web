@@ -12,6 +12,8 @@ coverage/
 playwright-report/
 test-results/
 blob-report/
+# gerçek backend'li e2e'nin koşu durumu (WEB-055; sentetik hesapların TOTP sırrı)
+e2e-real/.state.json
 
 # üretilen API istemcisi (npm install sonrası `npm run api:gen`)
 src/lib/api/generated/

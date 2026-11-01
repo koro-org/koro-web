@@ -1,0 +1,90 @@
+import tr from '@/messages/tr.json' with { type: 'json' };
+
+import { DEMO, RUN } from './env';
+import { api, myOrgId, openUser, signIn } from './session';
+import { expect, test } from './test';
+
+/**
+ * Sohbet (kritik akış 7): öğrenci iletişim talebini kabul eder, açılan konuşmaya yazar; mesaj şirket tarafında
+ * görünür. Hazırlık (akışın konusu değil) aynı origin API'den: öğrenci keşfe açılır (`updateMyPrivacy`, yayımlı
+ * `discovery_profile` rıza metniyle; metin `e2e-real/prep.sql`), işe alımcı (`demo.ik`, MFA istemeyen rol) keşifte
+ * takma adı bulup talep gönderir (`createContactRequest`; `discovery_access` + `contact_request` hakkı prep.sql'de).
+ */
+type Notice = { notice_version_id: string; body_sha256: string };
+const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
+
+test('öğrenci iletişim talebini kabul edip mesaj yazar; şirket mesajı görür', async ({
+  page,
+  browser,
+}) => {
+  await signIn(page, DEMO.student);
+  const notices = await api<{ items: Notice[] }>(
+    page,
+    'GET',
+    '/api/v1/notices/current?audience=student&kind=consent_text&purpose_code=discovery_profile',
+  );
+  const text = notices.items[0];
+  if (!text) throw new Error('discovery_profile rıza metni yok (e2e-real/prep.sql koşmadı mı?)');
+  await api(page, 'PATCH', '/api/v1/me/privacy', {
+    discoverable: true,
+    consent: {
+      discovery_profile: {
+        notice_version_id: text.notice_version_id,
+        text_sha256: text.body_sha256,
+      },
+    },
+  });
+
+  const recruiter = await openUser(browser);
+  await signIn(recruiter, DEMO.recruiter);
+  const orgId = await myOrgId(recruiter, 'company');
+  const profiles = await api<{ items: { anon_id: string }[] }>(
+    recruiter,
+    'GET',
+    `/api/v1/orgs/${orgId}/discovery/profiles?limit=20`,
+  );
+  // Demo verisinde keşfe açık tek öğrenci yukarıdaki.
+  expect(profiles.items).toHaveLength(1);
+  const subject = `Gerçek uçtan uca görüşme ${RUN}`;
+  const request = await api<{ request_id: string }>(
+    recruiter,
+    'POST',
+    `/api/v1/orgs/${orgId}/contact-requests`,
+    {
+      anon_id: profiles.items[0]!.anon_id,
+      subject,
+      message: 'Staj programımız hakkında seninle görüşmek isteriz.',
+    },
+    { idempotent: true },
+  );
+
+  // Öğrenci: talebi kabul eder, konuşmaya yazar.
+  await page.goto(`/mesajlar/${request.request_id}`);
+  const main = page.getByRole('main');
+  await expect(main.getByText(subject)).toBeVisible();
+  const respond = tr.messages.respond;
+  await main.getByLabel(respond.accept, { exact: true }).check();
+  await main.getByRole('button', { name: respond.submit, exact: true }).click();
+  await expect(main.getByRole('heading', { name: respond.acceptedDone })).toBeVisible();
+  await page.reload();
+  await main.getByRole('link', { name: tr.messages.openConversation }).click();
+  await page.waitForURL(new RegExp(`/mesajlar/konusmalar/${UUID}$`));
+
+  const message = `Merhaba, görüşmeye açığım. (${RUN})`;
+  const composer = tr.conversations.composer;
+  await main.getByLabel(composer.label, { exact: true }).fill(message);
+  await main.getByRole('button', { name: composer.submit, exact: true }).click();
+  await expect(main.getByText(message)).toBeVisible();
+
+  // Şirket tarafı: aynı konuşmada öğrencinin mesajı.
+  const conversations = await api<{ items: { conversation_id: string }[] }>(
+    recruiter,
+    'GET',
+    `/api/v1/orgs/${orgId}/conversations?limit=20`,
+  );
+  const conversationId = conversations.items[0]?.conversation_id;
+  if (!conversationId) throw new Error('şirketin konuşma listesi boş');
+  await recruiter.goto(`/sirket/${orgId}/konusmalar/${conversationId}`);
+  await expect(recruiter.getByRole('main').getByText(message)).toBeVisible();
+  await recruiter.context().close();
+});

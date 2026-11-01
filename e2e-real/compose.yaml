@@ -1,0 +1,26 @@
+# Gerçek backend'li uçtan uca test (WEB-055): koro-backend `loadtest/compose.yaml`'ın üstüne bindirme. Yalnız web'le
+# birlikte çalışmanın gerektirdiği değişkenler (yerel tam yığın notu, INDEX 1 Kasım ~01:30): güvenilen origin, web
+# anahtarı, revalidate sırrı + web'in iç adresi, tarayıcının erişeceği S3 imza adresi. Sırlar koşuya özgü rastgele
+# değerlerdir (scripts/e2e-real-stack.sh üretir); burada göreli yol yok (proje dizini koro-backend/loadtest).
+x-web-env: &web-env
+  TRUSTED_ORIGINS: http://localhost:3000
+  APP_LINK_BASE_URL: http://localhost:3000
+  PUBLIC_BASE_URL: http://localhost:3000
+  RATE_LIMIT_WEB_KEYS: ${KORO_API_WEB_KEY:?KORO_API_WEB_KEY gerekli}
+  KORO_REVALIDATE_SECRET: ${KORO_REVALIDATE_SECRET:?KORO_REVALIDATE_SECRET gerekli}
+  # Next üretim sunucusu koşucuda (Playwright webServer, 0.0.0.0:3100); konteynerden ana makineye.
+  KORO_WEB_INTERNAL_URL: http://host.docker.internal:3100
+  S3_PRESIGN_ENDPOINT: http://localhost:8333
+
+services:
+  # GHCR imajı çekilip etiketlendiyse yeniden derlenmesin (temel dosyada `pull_policy: build`).
+  migrate:
+    pull_policy: never
+  api:
+    environment: *web-env
+    extra_hosts: ['host.docker.internal:host-gateway']
+  worker:
+    environment: *web-env
+    extra_hosts: ['host.docker.internal:host-gateway']
+  seaweedfs:
+    ports: ['127.0.0.1:8333:8333']

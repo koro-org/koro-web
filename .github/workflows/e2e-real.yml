@@ -1,0 +1,142 @@
+# Gerçek backend'le kritik akışlar (WEB-055): mock'lu `e2e` işi (ci.yml) Go'nun kural değişikliklerini (zorunlu alan,
+# yeni kapı; uyum #116 / WEB-054) yakalamaz. Bu iş koro-backend'in (public) yük testi yığınını (loadtest/compose.yaml:
+# PostgreSQL, Redis, Mailpit, SeaweedFS, `koro api` + `koro worker`, demo verisi) + `e2e-real/compose.yaml`
+# bindirmesini kurar, bu deponun üretim derlemesini standalone sunucuyla açar ve `e2e-real/` takımını koşturur:
+# kayıt (Mailpit doğrulama), giriş + koşul kabulü, kulüp etkinliği + öğrenci kaydı + bilet, şirket başvurusu (VKN),
+# segment + hedefli duyuru sayımı, sohbet, yönetim KPI sayfası.
+#
+# PR'da koşmaz (repo private, Actions dakikası sınırlı): main'e push + günlük + elle. Hedef < 15 dk: backend imajı
+# (GHCR'de commit'in imajı, yoksa kaynaktan) ve yığın arka planda kurulurken npm ci + Next derlemesi koşar. Action'lar
+# commit SHA'sıyla sabit; sır kullanılmaz (web anahtarı ve revalidate sırrı koşuya özgü rastgele), GITHUB_TOKEN salt
+# okunur (public koro-backend'i okumaya yeter).
+name: e2e-real
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+  schedule:
+    - cron: '23 3 * * *' # her gün 03:23 UTC
+  workflow_dispatch:
+    inputs:
+      backend_ref:
+        description: koro-backend dalı, etiketi ya da commit'i
+        default: main
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-real-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash # -eo pipefail
+
+jobs:
+  e2e-real:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.cache/ms-playwright
+      KORO_BACKEND_DIR: ${{ github.workspace }}/backend
+      # Bu atılık ortamın demo hesaplarının sentetik parolası (koro seed demo -password); sır değil.
+      KORO_DEMO_PASSWORD: demo-demo-demo-demo-2026
+    steps:
+      # İki depo ayrı alt klasörde: web'in derleme ve biçim denetimine backend girmesin.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: web
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: koro-org/koro-backend
+          ref: ${{ inputs.backend_ref || 'main' }}
+          path: backend
+          persist-credentials: false
+
+      - name: Koşuya özgü web anahtarı ve revalidate sırrı
+        run: |
+          key=$(openssl rand -hex 32)
+          secret=$(openssl rand -hex 32)
+          echo "::add-mask::$key"
+          echo "::add-mask::$secret"
+          {
+            echo "KORO_API_WEB_KEY=$key"
+            echo "KORO_REVALIDATE_SECRET=$secret"
+          } >>"$GITHUB_ENV"
+
+      # Arka planda: imaj + altyapı + migration + demo verisi + api/worker (~4–6 dk). Bitince işaret dosyası yazar;
+      # "Yığını bekle" adımı onu bekler.
+      - name: Backend yığını (arka planda)
+        run: nohup bash web/scripts/e2e-real-stack.sh up >"$RUNNER_TEMP/stack.log" 2>&1 &
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      # postinstall: Orval ile API istemcisi api/openapi.yaml'dan üretilir.
+      - run: npm ci --no-audit
+        working-directory: web
+
+      - name: Playwright sürümü
+        id: pw
+        working-directory: web
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Tarayıcı önbelleği
+        id: browsers
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ steps.pw.outputs.version }}
+
+      - name: Chromium (yalnız headless shell) + sistem bağımlılıkları
+        working-directory: web
+        run: |
+          if [ "${{ steps.browsers.outputs.cache-hit }}" = 'true' ]; then
+            npx playwright install-deps chromium
+          else
+            npx playwright install --with-deps --only-shell chromium
+          fi
+
+      - run: npm run build
+        working-directory: web
+
+      - name: Yığını bekle
+        run: |
+          status=0
+          bash web/scripts/e2e-real-stack.sh wait || status=$?
+          cat "$RUNNER_TEMP/stack.log"
+          exit "$status"
+
+      - run: npm run e2e:real
+        working-directory: web
+
+      - name: Yığın günlükleri (yalnız hata olursa)
+        if: failure()
+        run: bash web/scripts/e2e-real-stack.sh logs "$RUNNER_TEMP/e2e-real-logs"
+
+      - name: Rapor (yalnız hata olursa)
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-real-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            web/playwright-report/e2e-real/
+            web/test-results/e2e-real/
+            ${{ runner.temp }}/e2e-real-logs/
+            ${{ runner.temp }}/stack.log
+          retention-days: 7
+          if-no-files-found: warn
+
+      - name: Yığını durdur
+        if: always()
+        run: bash web/scripts/e2e-real-stack.sh down || true
