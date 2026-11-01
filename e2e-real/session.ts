@@ -1,0 +1,181 @@
+import { randomBytes } from 'node:crypto';
+
+import { type Browser, expect, type Page } from '@playwright/test';
+
+import tr from '@/messages/tr.json' with { type: 'json' };
+
+import { BASE_URL, DEMO_PASSWORD, RUN } from './env';
+import { emailLink } from './mailpit';
+import { accountState, rememberAccount } from './state';
+import { freshTotp } from './totp';
+
+/**
+ * Oturum ve kurulum yardımcıları. Kullanıcının yaptığı işler (kayıt, doğrulama, giriş, MFA adımı, koşul kabulü)
+ * arayüzden; yalnız akışın konusu olmayan hazırlık (MFA kaydı, keşfe açılma, iletişim talebi) tarayıcının içinden
+ * aynı origin Go'ya (`api`), web istemcisinin yaptığı gibi (`X-Koro-Client: web`, oturum cookie'si).
+ */
+
+/** Ek kullanıcı için ayrı tarayıcı bağlamı (cookie'ler ayrı); ayarlar yapılandırmadakiyle aynı. */
+export async function openUser(browser: Browser): Promise<Page> {
+  const context = await browser.newContext({
+    baseURL: BASE_URL,
+    locale: 'tr-TR',
+    timezoneId: 'Europe/Istanbul',
+  });
+  return context.newPage();
+}
+
+/** Yeni hesabın parolası: e-postanın hiçbir parçasını içermez (Go parola kuralı), 15+ karakter. */
+export function newPassword(): string {
+  return `Koro-Uctan-Uca-${randomBytes(6).toString('hex')}`;
+}
+
+function mainOf(page: Page) {
+  return page.getByRole('main');
+}
+
+/** Giriş sayfasından oturum açar; MFA'lı hesapta TOTP adımını geçer, sonra koşul kapısını (istenirse) kabul eder. */
+export async function signIn(
+  page: Page,
+  email: string,
+  { acceptTerms = true }: { acceptTerms?: boolean } = {},
+): Promise<void> {
+  const state = accountState(email);
+  await page.goto('/giris');
+  const main = mainOf(page);
+  await main.getByLabel(tr.auth.fields.email, { exact: true }).fill(email);
+  await main
+    .getByLabel(tr.auth.fields.password, { exact: true })
+    .fill(state.password ?? DEMO_PASSWORD);
+  await main.getByRole('button', { name: tr.auth.login.submit, exact: true }).click();
+  if (state.totpSecret) {
+    await expect(main.getByRole('heading', { name: tr.auth.mfa.title })).toBeVisible();
+    const { code, step } = await freshTotp(state.totpSecret, state.lastStep);
+    rememberAccount(email, { lastStep: step });
+    await main.getByLabel(tr.auth.fields.totpCode, { exact: true }).fill(code);
+    await main.getByRole('button', { name: tr.auth.mfa.submit, exact: true }).click();
+  }
+  await page.waitForURL((url) => !/\/giris\/?$/.test(url.pathname), { timeout: 30_000 });
+  if (acceptTerms) await acceptTermsIfAsked(page);
+}
+
+/** Yeniden kabul kapısı (`TermsGate`) panelde görünüyorsa kutuyu işaretleyip kabul eder. */
+export async function acceptTermsIfAsked(page: Page): Promise<void> {
+  await page.goto('/panel');
+  await page.locator('main#main').first().waitFor();
+  const gate = page.getByRole('heading', { level: 1, name: tr.terms.gate.title });
+  if (await gate.isVisible()) await acceptTerms(page);
+}
+
+/** Kapı ekranındaki kabul: kutu + "Kabul et ve devam et"; ekran kalkar. */
+export async function acceptTerms(page: Page): Promise<void> {
+  const main = mainOf(page);
+  await main.getByLabel(tr.terms.gate.accept, { exact: true }).check();
+  await main.getByRole('button', { name: tr.terms.gate.submit, exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: tr.terms.gate.title })).toBeHidden();
+}
+
+/** Tarayıcının içinden aynı origin Go çağrısı (sayfa bu origin'de olmalı). 2xx dışında hata fırlatır. */
+export async function api<T = unknown>(
+  page: Page,
+  method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE',
+  path: string,
+  body?: unknown,
+  { idempotent = false }: { idempotent?: boolean } = {},
+): Promise<T> {
+  if (!page.url().startsWith(BASE_URL)) await page.goto('/');
+  const result = await page.evaluate(
+    async ({ method, path, body, idempotent }) => {
+      const headers: Record<string, string> = {
+        Accept: 'application/json, application/problem+json',
+        'X-Koro-Client': 'web',
+      };
+      if (body !== undefined) headers['Content-Type'] = 'application/json';
+      if (idempotent) headers['Idempotency-Key'] = crypto.randomUUID();
+      const response = await fetch(path, {
+        method,
+        headers,
+        credentials: 'same-origin',
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      return { status: response.status, text: await response.text() };
+    },
+    { method, path, body, idempotent },
+  );
+  if (result.status < 200 || result.status >= 300) {
+    throw new Error(`${method} ${path}: HTTP ${result.status} ${result.text.slice(0, 500)}`);
+  }
+  return (result.text ? JSON.parse(result.text) : undefined) as T;
+}
+
+type Membership = { org_id: string; org_kind: string; role: string };
+
+/**
+ * Oturumdaki kullanıcının `kind` türündeki kuruluşunun kimliği (`getMe.memberships`); `role` verilirse o roldeki
+ * (demo kulüp yöneticisi başka kulüplerin üyesi de olabilir).
+ */
+export async function myOrgId(
+  page: Page,
+  kind: 'club' | 'company' | 'university',
+  role?: string,
+): Promise<string> {
+  const me = await api<{ memberships?: Membership[] }>(page, 'GET', '/api/v1/me');
+  const membership = (me.memberships ?? []).find(
+    (m) => m.org_kind === kind && (role === undefined || m.role === role),
+  );
+  if (!membership) throw new Error(`getMe: ${kind}${role ? `/${role}` : ''} üyeliği yok`);
+  return membership.org_id;
+}
+
+/**
+ * MFA isteyen rol (şirket sahibi, platform yöneticisi; 03 k-mfa) için oturum: hesapta TOTP yoksa önce parolayla
+ * girilir, TOTP kaydedilip onaylanır (sır yalnız durum dosyasında), cookie'ler silinir ve TOTP adımıyla yeniden
+ * girilir (oturum MFA doğrulanmış olur).
+ */
+export async function signInWithMfa(page: Page, email: string): Promise<void> {
+  if (!accountState(email).totpSecret) {
+    await signIn(page, email);
+    const password = accountState(email).password ?? DEMO_PASSWORD;
+    const enrolment = await api<{ secret_base32: string }>(page, 'POST', '/api/v1/me/mfa/totp', {
+      reauth: { password },
+    });
+    const { code, step } = await freshTotp(enrolment.secret_base32, undefined);
+    await api(page, 'POST', '/api/v1/me/mfa/totp/confirm', { code, reauth: { password } });
+    rememberAccount(email, { totpSecret: enrolment.secret_base32, lastStep: step });
+    await page.context().clearCookies();
+  }
+  await signIn(page, email);
+}
+
+export type Persona = 'student' | 'company';
+
+/**
+ * Arayüzden yeni hesap: kayıt formu (zorunlu kullanım koşulları kutusu) → Mailpit'teki doğrulama bağlantısı →
+ * "E-postamı doğrula". Döner: e-posta adresi (parola durum dosyasında).
+ */
+export async function registerAccount(page: Page, persona: Persona): Promise<string> {
+  const email = `gercek.${persona === 'student' ? 'ogrenci' : 'sirket'}.${RUN}@example.test`;
+  const password = newPassword();
+  await page.goto('/kayit');
+  const main = mainOf(page);
+  await main.getByLabel(tr.auth.personas[persona], { exact: true }).check();
+  await main.getByLabel(tr.auth.fields.firstName, { exact: true }).fill('Deniz');
+  await main.getByLabel(tr.auth.fields.lastName, { exact: true }).fill('Yılmaz');
+  await main.getByLabel(tr.auth.fields.email, { exact: true }).fill(email);
+  await main.getByLabel(tr.auth.fields.password, { exact: true }).fill(password);
+  if (persona === 'student') {
+    await main.getByLabel(tr.auth.fields.birthDate, { exact: true }).fill('2003-05-20');
+  }
+  await main.getByLabel(tr.auth.fields.termsAccepted, { exact: true }).check();
+  const since = new Date();
+  await main.getByRole('button', { name: tr.auth.register.submit, exact: true }).click();
+  await expect(main.getByRole('heading', { name: tr.auth.register.doneTitle })).toBeVisible();
+  rememberAccount(email, { password });
+
+  await page.goto(await emailLink(email, 'verify-email', { since }));
+  await mainOf(page)
+    .getByRole('button', { name: tr.auth.verify.confirmSubmit, exact: true })
+    .click();
+  await expect(mainOf(page).getByRole('heading', { name: tr.auth.verify.doneTitle })).toBeVisible();
+  return email;
+}

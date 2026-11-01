@@ -1,0 +1,34 @@
+/**
+ * Gerçek backend'li uçtan uca testlerin (WEB-055) ortak ayarları. Yığın `scripts/e2e-real-stack.sh` ile kalkar
+ * (koro-backend `loadtest/compose.yaml` + `e2e-real/compose.yaml`): Go API `127.0.0.1:8080`, Mailpit `127.0.0.1:8025`.
+ * Next üretim sunucusu `WEB_PORT`'ta; tarayıcı yalnız kenar vekiline (`EDGE_PORT`, üretimdeki Traefik'in yerine:
+ * `/api/v1/*` → Go, gerisi → Next) gider, böylece oturum cookie'si ve aynı origin davranışı üretimdeki gibidir.
+ */
+export const EDGE_PORT = Number(process.env.E2E_REAL_PORT ?? 3000);
+export const WEB_PORT = Number(process.env.E2E_REAL_WEB_PORT ?? 3100);
+/** `localhost` (127.0.0.1 değil): Chromium `__Host-` Secure cookie'yi yalnız `localhost`'ta http üzerinden yazar. */
+export const BASE_URL = `http://localhost:${EDGE_PORT}`;
+export const API_URL = (process.env.E2E_REAL_API_URL ?? 'http://127.0.0.1:8080').replace(
+  /\/+$/,
+  '',
+);
+export const MAILPIT_URL = (process.env.E2E_REAL_MAILPIT_URL ?? 'http://127.0.0.1:8025').replace(
+  /\/+$/,
+  '',
+);
+
+/** Demo hesaplarının sentetik parolası (`koro seed demo -password`; koro-backend `loadtest/compose.yaml`). Sır değil. */
+export const DEMO_PASSWORD = process.env.KORO_DEMO_PASSWORD ?? 'demo-demo-demo-demo-2026';
+
+/** Demo verisinin iyi bilinen hesapları (koro-backend `db/seed/seed.go`). Kişisel veri değil, `@example.test`. */
+export const DEMO = {
+  student: 'demo.ogrenci@example.test',
+  clubAdmin: 'demo.kulup@example.test',
+  companyOwner: 'demo.sirket@example.test',
+  recruiter: 'demo.ik@example.test',
+  /** Platform yöneticisi: demo parolası yok (06 H-66); parola sıfırlama + TOTP ile açılır. */
+  admin: 'demo.yonetici1@example.test',
+} as const;
+
+/** Koşuya özgü ek: yeni hesaplar, segment ve konu adları her koşuda farklı olsun (yerel tekrar koşu dahil). */
+export const RUN = `${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`;

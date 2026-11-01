@@ -31,8 +31,8 @@ export default defineConfig([
     },
   },
   {
-    // Playwright fikstürlerinin `use` parametresi React kancası değil (WEB-048c).
-    files: ['e2e/**/*.ts'],
+    // Playwright fikstürlerinin `use` parametresi React kancası değil (WEB-048c, WEB-055).
+    files: ['e2e/**/*.ts', 'e2e-real/**/*.ts'],
     rules: { 'react-hooks/rules-of-hooks': 'off' },
   },
   globalIgnores([
