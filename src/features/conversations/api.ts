@@ -11,12 +11,19 @@ import {
   markOrgConversationRead,
   muteMyConversation,
   muteOrgConversation,
+  reportMyConversationMessage,
+  reportOrgConversationMessage,
   sendMyConversationMessage,
   sendOrgConversationMessage,
   unmuteMyConversation,
   unmuteOrgConversation,
 } from '@/lib/api/generated/endpoints/messaging/messaging';
-import type { ListMyConversationsParams, SendMessageBody } from '@/lib/api/generated/model';
+import { reportOutcome } from '@/features/feed/report';
+import type {
+  ListMyConversationsParams,
+  ReportReasonBody,
+  SendMessageBody,
+} from '@/lib/api/generated/model';
 import { okData } from '@/lib/api/http';
 import { NO_STORE } from '@/lib/download';
 import { conversationPath, orgPanelPaths } from '@/lib/routes';
@@ -31,6 +38,11 @@ export type ConversationSurface = { kind: 'me' } | { kind: 'org'; orgId: string 
 
 export const ME_SURFACE: ConversationSurface = { kind: 'me' };
 
+/** Yüzeyin kendi tarafı (mesajın `sender_side`'ıyla karşılaştırılır: şikâyet yalnız karşı tarafın mesajına). */
+export function ownSide(surface: ConversationSurface): 'student' | 'company' {
+  return surface.kind === 'me' ? 'student' : 'company';
+}
+
 export function conversationHref(surface: ConversationSurface, conversationId: string): string {
   return surface.kind === 'me'
     ? conversationPath(conversationId)
@@ -39,7 +51,10 @@ export function conversationHref(surface: ConversationSurface, conversationId: s
 
 type Options = { headers?: Record<string, string> };
 
-/** Yüzeyin istekleri (2xx dışı `ApiError` fırlatır; başarı gövdesi `okData` ile). */
+/**
+ * Yüzeyin istekleri (2xx dışı `ApiError` fırlatır; başarı gövdesi `okData` ile). Mesaj şikâyeti (BE-162b) yeni
+ * şikâyette `created`, aynı mesaja açık şikâyetin varsa (200) `existing` döndürür.
+ */
 export function conversationApi(surface: ConversationSurface) {
   if (surface.kind === 'me') {
     return {
@@ -55,6 +70,8 @@ export function conversationApi(surface: ConversationSurface) {
       close: async (id: string) => okData(await closeMyConversation(id)),
       setMuted: async (id: string, muted: boolean) =>
         okData(await (muted ? muteMyConversation(id) : unmuteMyConversation(id))),
+      report: async (id: string, messageId: string, body: ReportReasonBody, options: Options) =>
+        reportOutcome(await reportMyConversationMessage(id, messageId, body, options)),
     };
   }
   const { orgId } = surface;
@@ -71,6 +88,8 @@ export function conversationApi(surface: ConversationSurface) {
     close: async (id: string) => okData(await closeOrgConversation(orgId, id)),
     setMuted: async (id: string, muted: boolean) =>
       okData(await (muted ? muteOrgConversation(orgId, id) : unmuteOrgConversation(orgId, id))),
+    report: async (id: string, messageId: string, body: ReportReasonBody, options: Options) =>
+      reportOutcome(await reportOrgConversationMessage(orgId, id, messageId, body, options)),
   };
 }
 

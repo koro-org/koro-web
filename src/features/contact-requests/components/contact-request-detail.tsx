@@ -13,21 +13,19 @@ import { WithdrawContactRequest } from './withdraw-action';
 /**
  * İletişim talebinin ayrıntısı (`getSentContactRequest`; WEB-013). Öğrenci kabul edene kadar yalnız takma adıyla
  * görünür (düzey 2 profil bağlantısı); kabulde Go `student_user_id` verir ve düzey 3 profil bağlantısı çıkar. İstemci
- * takma adı kimlikle eşlemez: bağlantı yalnız Go alanı varsa. Gönderen, oturumdaki kullanıcıysa "sen" yazılır.
+ * takma adı kimlikle eşlemez: bağlantı yalnız Go alanı varsa. Gönderen, oturumdaki kullanıcıysa "sen" yazılır. Kabul
+ * edilen talepte konuşmaya bağlantı Go'nun `conversation_id`'siyle (BE-162b).
  */
 export async function ContactRequestDetail({
   orgId,
   request: r,
   paths,
   userId,
-  conversationId,
 }: {
   orgId: string;
   request: ContactRequestCompanyDTO;
   paths: OrgPanelPaths['company'];
   userId: string;
-  /** Kabul edilen talebin konuşması (BE-162; WEB-047), bulunduysa. */
-  conversationId?: string;
 }) {
   const [t, tStatus, format] = await Promise.all([
     getTranslations('contactRequests.detail'),
@@ -79,9 +77,9 @@ export async function ContactRequestDetail({
           </>
         ) : null}
       </DescriptionList>
-      {conversationId ? (
+      {r.conversation_id ? (
         <p>
-          <Link href={paths.conversation(conversationId)}>{t('openConversation')}</Link>
+          <Link href={paths.conversation(r.conversation_id)}>{t('openConversation')}</Link>
         </p>
       ) : null}
       <SectionCard aria-labelledby="contact-message-title">

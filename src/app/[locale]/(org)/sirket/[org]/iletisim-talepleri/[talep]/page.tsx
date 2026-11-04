@@ -4,7 +4,6 @@ import { notFound } from 'next/navigation';
 import { getCurrentUser } from '@/features/auth/server/current-user';
 import { ContactRequestDetail } from '@/features/contact-requests/components/contact-request-detail';
 import { companyTitle } from '@/features/company/metadata';
-import { conversationForRequest } from '@/features/conversations/server/read';
 import { fetchMine } from '@/features/me/server/fetch';
 import { openOrgPage, type OrgRouteParams } from '@/features/org/server/context';
 import { guardOrgPage } from '@/features/org/server/guard';
@@ -19,7 +18,7 @@ export const generateMetadata = companyTitle('contactRequest');
 
 /**
  * İletişim talebi (WEB-013; `getSentContactRequest` + geri çekme). Önbelleksiz; mesaj yalnız bu sayfada. Kabul
- * edilmişse konuşmasına bağlantı (WEB-047).
+ * edilmişse konuşmasına bağlantı (WEB-047; Go'nun `conversation_id`'si, BE-162b).
  */
 export default async function Page({ params }: OrgRouteParams<{ talep: string }>) {
   const ctx = await openOrgPage(params, 'company');
@@ -31,10 +30,6 @@ export default async function Page({ params }: OrgRouteParams<{ talep: string }>
       fetchMine<getSentContactRequestResponse>(getGetSentContactRequestUrl(ctx.orgId, talep)),
       getCurrentUser(),
     ]);
-    const conversationId =
-      request.status === 'accepted'
-        ? await conversationForRequest({ kind: 'org', orgId: ctx.orgId }, request.request_id)
-        : undefined;
     return (
       <main id="main">
         <p>
@@ -45,7 +40,6 @@ export default async function Page({ params }: OrgRouteParams<{ talep: string }>
           request={request}
           paths={ctx.paths.company}
           userId={me.user_id}
-          conversationId={conversationId}
         />
       </main>
     );

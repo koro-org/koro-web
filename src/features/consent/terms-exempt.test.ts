@@ -1,0 +1,41 @@
+import { describe, expect, it } from 'vitest';
+
+import { isTermsExemptPath, termsExemptHref } from './terms-exempt';
+
+const ORG = '0192f0a4-0000-7000-8000-0000000000a1';
+const C = '0192f0a4-0000-7000-8000-0000000000c1';
+
+describe('koşul kapısı muafiyeti (T-404, BE-162b)', () => {
+  it('yalnız konuşma listesi ve konuşma ekranları muaf (öğrenci + şirket)', () => {
+    for (const path of [
+      '/mesajlar/konusmalar',
+      `/mesajlar/konusmalar/${C}`,
+      `/sirket/${ORG}/konusmalar`,
+      `/sirket/${ORG}/konusmalar/${C}`,
+    ]) {
+      expect(isTermsExemptPath(path), path).toBe(true);
+    }
+    for (const path of [
+      '/mesajlar',
+      `/mesajlar/${C}`,
+      '/mesajlar/konusmalar/x',
+      `/mesajlar/konusmalar/${C}/ek`,
+      `/sirket/${ORG}`,
+      `/sirket/${ORG}/iletisim-talepleri`,
+      `/sirket/yeni/konusmalar`,
+      `/kulup/${ORG}/konusmalar`,
+      '/panel',
+      '/admin',
+    ]) {
+      expect(isTermsExemptPath(path), path).toBe(false);
+    }
+  });
+
+  it('kabul ekranındaki bağlantı alana göre: şirket paneli o şirketin konuşmaları, yönetimde yok', () => {
+    expect(termsExemptHref(`/sirket/${ORG}/siparisler`)).toBe(`/sirket/${ORG}/konusmalar`);
+    expect(termsExemptHref('/panel')).toBe('/mesajlar/konusmalar');
+    expect(termsExemptHref(`/kulup/${ORG}`)).toBe('/mesajlar/konusmalar');
+    expect(termsExemptHref('/admin/moderasyon')).toBeUndefined();
+    expect(termsExemptHref('/sirket/yeni')).toBeUndefined();
+  });
+});

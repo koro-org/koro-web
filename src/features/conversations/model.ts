@@ -61,6 +61,19 @@ export function readMarkTarget(
   return newest.message_id;
 }
 
+/**
+ * Şirket görünümünde öğrencinin adı (BE-162b): Go `student_name`'i yalnız şirket öğrenciyi o an düzey 3'te görürken
+ * verir (izin geri alınınca düşer); yoksa `undefined` ve ekran "Öğrenci" yazar. İstemci adı başka yerden tamamlamaz.
+ */
+export function studentName(
+  conversation: Pick<ConversationDTO, 'student_name'>,
+): string | undefined {
+  const name = conversation.student_name;
+  if (!name) return undefined;
+  const full = displayText(`${name.first_name} ${name.last_name}`).trim();
+  return full || undefined;
+}
+
 /** Okunmamış sayacı: Go'nun konuşma başına `unread_count`'larının toplamı. */
 export function unreadTotal(items: readonly Pick<ConversationDTO, 'unread_count'>[]): number {
   return items.reduce((sum, c) => sum + Math.max(0, c.unread_count), 0);

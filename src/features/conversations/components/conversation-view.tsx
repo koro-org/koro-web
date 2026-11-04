@@ -4,20 +4,24 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { ActionButton } from '@/components/actions/action-button';
+import { isTermsAcceptanceRequired } from '@/components/forms/terms-retry';
+import { useStepUpGuard } from '@/components/forms/step-up';
 import { Badge, statusBadgeVariant } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { SectionCard } from '@/components/ui/card';
 import { Notice } from '@/components/ui/notice';
 import { paginationClassName } from '@/components/ui/pagination';
 import { ReportAction } from '@/features/feed/components/report-action';
+import { reportReasonBody } from '@/features/feed/report';
 import { BlockCompanyButton } from '@/features/kvkk/components/access-grants';
 import { Link } from '@/i18n/navigation';
 import type { ConversationDTO, MessageDTO, MessageList } from '@/lib/api/generated/model';
 import { problemMessageKey } from '@/lib/api/problems';
 import { useKeyTranslator } from '@/lib/forms/use-api-form';
+import { useIdempotencyKeeper } from '@/lib/idempotency';
 import { cn } from '@/lib/utils';
 
-import { conversationApi, type ConversationSurface } from '../api';
+import { type ConversationApi, conversationApi, type ConversationSurface, ownSide } from '../api';
 import {
   displayText,
   MESSAGE_PAGE_SIZE,
@@ -26,15 +30,18 @@ import {
   POLL_MS,
   readMarkTarget,
 } from '../model';
+import { useConversationLive, usePageVisible } from '../use-live';
 import { MessageComposer } from './message-composer';
 
 /**
  * Konuşma ekranı (WEB-047, BE-162): mesajlar eskiden yeniye (Go en yeni önce verir; "daha eski" `next_cursor` ile),
- * yazma kutusu `can_send`'e göre, sessize al/aç, kalıcı kapat (onaylı). Gerçek zamanlı kanal yok (BE-162b): açık
- * konuşmada sekme görünürken `POLL_MS`'de bir konuşma + ilk mesaj sayfası yeniden okunur, sekme görünür olunca
- * hemen. Ekranda görünen en yeni karşı taraf mesajıyla okundu işareti (`mark…Read`; karşı tarafa gösterilmez).
- * Mesaj metni düz metindir (`displayText` + `dir="auto"`: HTML yok, yön karakteri görsel yanıltma yapamaz).
- * Öğrenci yüzeyinde şirketi engelleme (konuşmayı kapatır; şirket engeli öğrenmez) ve şikâyet (`target_type=org`).
+ * yazma kutusu `can_send`'e göre, sessize al/aç, kalıcı kapat (onaylı). Gerçek zamanlı sinyal (BE-162b, WEB-056):
+ * açık konuşmada sekme görünürken WebSocket (`useConversationLive`); bu konuşmanın sinyalinde konuşma + ilk mesaj
+ * sayfası REST'ten yeniden okunur (sinyal metin taşımaz). Bağlantı yokken yedek yoklama `POLL_MS`; sekme görünür
+ * olunca hemen okunur. Ekranda görünen en yeni karşı taraf mesajıyla okundu işareti (`mark…Read`; karşı tarafa
+ * gösterilmez). Mesaj metni düz metindir (`displayText` + `dir="auto"`: HTML yok, yön karakteri görsel yanıltma
+ * yapamaz). Karşı tarafın mesajı şikâyet edilebilir (BE-162b; kapalı konuşmada da). Öğrenci yüzeyinde şirketi
+ * engelleme (konuşmayı kapatır; şirket engeli öğrenmez) ve şirketi şikâyet (`target_type=org`).
  */
 export function ConversationView({
   surface,
@@ -60,8 +67,10 @@ export function ConversationView({
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [olderErrorKey, setOlderErrorKey] = useState<string>();
   const [announcement, setAnnouncement] = useState('');
-  const [visible, setVisible] = useState(true);
+  const visible = usePageVisible();
   const marked = useRef(initial.last_read_message_id);
+  // Koşul kabulü bekleniyorsa (Go 403) okundu işareti kabul edilene dek yeniden denenmez.
+  const markBlocked = useRef(false);
   const messagesRef = useRef(messages);
   useEffect(() => {
     messagesRef.current = messages;
@@ -82,20 +91,20 @@ export function ConversationView({
     }
   }, [api, id, t]);
 
-  // Sekme görünürlüğü: yoklama ve okundu işareti yalnız görünürken.
-  useEffect(() => {
-    const update = () => setVisible(document.visibilityState === 'visible');
-    update();
-    document.addEventListener('visibilitychange', update);
-    return () => document.removeEventListener('visibilitychange', update);
-  }, []);
-
   const open = conversation.status === 'open';
+  const live = useConversationLive(surface, open && visible, {
+    onSignal: (signal) => {
+      if (signal.conversationId === id) void refresh();
+    },
+    onReconnect: () => void refresh(),
+  });
+
+  // Yedek yoklama: yalnız canlı bağlantı yokken.
   useEffect(() => {
-    if (!open || !visible) return;
+    if (!open || !visible || live.connected) return;
     const timer = window.setInterval(() => void refresh(), POLL_MS);
     return () => window.clearInterval(timer);
-  }, [open, visible, refresh]);
+  }, [open, visible, live.connected, refresh]);
 
   // Sekmeye geri dönülünce beklemeden yenile (ilk çizimde değil: veri sunucudan taze geldi).
   const wasVisible = useRef(true);
@@ -106,10 +115,11 @@ export function ConversationView({
 
   useEffect(() => {
     const target = readMarkTarget(messages, marked.current);
-    if (!target || !visible) return;
+    if (!target || !visible || markBlocked.current) return;
     marked.current = target;
-    api.markRead(id, target).catch(() => {
-      // İşaret düşmediyse bir sonraki görünür mesajda yeniden denenir.
+    api.markRead(id, target).catch((error: unknown) => {
+      // İşaret düşmediyse bir sonraki görünür mesajda yeniden denenir (koşul kapısında değil).
+      if (isTermsAcceptanceRequired(error)) markBlocked.current = true;
       if (marked.current === target) marked.current = undefined;
     });
   }, [api, id, messages, visible]);
@@ -131,6 +141,11 @@ export function ConversationView({
 
   return (
     <>
+      {conversation.subject ? (
+        <p className="text-muted-foreground">
+          {t('subject')} <span dir="auto">{displayText(conversation.subject)}</span>
+        </p>
+      ) : null}
       <p className="flex flex-wrap items-center gap-2">
         <Badge variant={statusBadgeVariant(conversation.status)}>
           {tStatus(conversation.status)}
@@ -168,7 +183,7 @@ export function ConversationView({
         {messages.length > 0 ? (
           <ol className="m-0 flex list-none flex-col gap-3 p-0">
             {messages.map((m) => (
-              <MessageItem key={m.message_id} message={m} surface={surface} />
+              <MessageItem key={m.message_id} message={m} surface={surface} api={api} />
             ))}
           </ol>
         ) : (
@@ -186,6 +201,8 @@ export function ConversationView({
             api={api}
             conversationId={id}
             onSent={(message) => {
+              // Gönderim kapıdan geçti: koşullar kabul edilmiş, okundu işareti yeniden açık.
+              markBlocked.current = false;
               marked.current = message.message_id;
               setMessages((current) => mergeMessages(current, [message]));
               // Şirketin yanıtsız sınırı (5) ya da durum değişmiş olabilir: `can_send` Go'dan.
@@ -269,9 +286,11 @@ export function cannotSendKey(
 function MessageItem({
   message: m,
   surface,
+  api,
 }: {
   message: MessageDTO;
   surface: ConversationSurface;
+  api: ConversationApi;
 }) {
   const t = useTranslations('conversations.detail');
   const format = useFormatter();
@@ -298,6 +317,37 @@ function MessageItem({
       <p dir="auto" className="m-0 mt-1 break-words whitespace-pre-wrap">
         {displayText(m.text)}
       </p>
+      {m.sender_side !== ownSide(surface) ? (
+        <div className="mt-1">
+          <MessageReport api={api} message={m} />
+        </div>
+      ) : null}
     </li>
+  );
+}
+
+/**
+ * Mesajı şikâyet et (BE-162b): yalnız karşı tarafın mesajında (kendi tarafın mesajı Go'da 422). Gövde gönderi
+ * şikâyetiyle aynı (`ReportReasonBody`); `Idempotency-Key` gövdeye bağlı (ağ hatasından sonra yeniden deneme ikinci
+ * kopya açmaz). Şirketin yöneticisi MFA'lı oturum ister (`useStepUpGuard`). Mesaj metni gövdeye girmez: Go şikâyet
+ * edilen mesajı ve öncesindeki 5 mesajı kendi kopyalar.
+ */
+function MessageReport({ api, message }: { api: ConversationApi; message: MessageDTO }) {
+  const guard = useStepUpGuard();
+  const idempotency = useIdempotencyKeeper();
+  return (
+    <ReportAction
+      target={{
+        target_type: 'message',
+        target_id: message.message_id,
+        send: (values) =>
+          guard(() => {
+            const body = reportReasonBody(values);
+            return api.report(message.conversation_id, message.message_id, body, {
+              headers: idempotency.headers(body),
+            });
+          }),
+      }}
+    />
   );
 }

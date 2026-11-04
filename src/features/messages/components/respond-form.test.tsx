@@ -19,6 +19,7 @@ import { RespondForm } from './respond-form';
 vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation-mock')).navigationMock);
 
 const REQ = '0192f0a4-5555-7000-8000-000000000005';
+const CONVERSATION = '0192f0a4-7777-7000-8000-000000000007';
 const shareNotice: NoticeDTO = {
   ...marketingConsent,
   notice_version_id: '0192f0a4-6666-7000-8000-000000000006',
@@ -27,13 +28,13 @@ const shareNotice: NoticeDTO = {
   body_sha256: 'd'.repeat(64),
 };
 
-function setup() {
+function setup(conversationId?: string) {
   const bodies: unknown[] = [];
   server.use(
     getListCurrentNoticesMockHandler({ items: [...allNotices, shareNotice] }),
     getRespondMyContactRequestMockHandler(async ({ request }) => {
       bodies.push(await request.json());
-      return getRespondMyContactRequestResponseMock();
+      return { ...getRespondMyContactRequestResponseMock(), conversation_id: conversationId };
     }),
   );
   renderWithProviders(<RespondForm requestId={REQ} company="Örnek Teknoloji" />);
@@ -50,7 +51,7 @@ describe('RespondForm', () => {
     expect((box as HTMLInputElement).checked).toBe(false);
   });
 
-  it('kabul + paylaşım: gösterilen rıza metninin kanıtı gider; sayfa yenilenir', async () => {
+  it('kabul + paylaşım: gösterilen rıza metninin kanıtı gider; konuşma kimliği yoksa sayfa yenilenir', async () => {
     const { bodies, user } = setup();
     await user.click(screen.getByRole('radio', { name: 'Kabul et' }));
     await user.click(screen.getByRole('checkbox', { name: 'E-posta adresimi de paylaş' }));
@@ -70,6 +71,15 @@ describe('RespondForm', () => {
       },
     ]);
     expect(navigationMock.router.refresh).toHaveBeenCalled();
+  });
+
+  it('kabulden sonra Go’nun conversation_id’siyle doğrudan konuşmaya gidilir (BE-162b)', async () => {
+    navigationMock.router.push.mockClear();
+    const { user } = setup(CONVERSATION);
+    await user.click(screen.getByRole('radio', { name: 'Kabul et' }));
+    await user.click(screen.getByRole('button', { name: 'Yanıtı gönder' }));
+    expect(await screen.findByText(/^Talebi kabul ettin\./)).toBeTruthy();
+    expect(navigationMock.router.push).toHaveBeenCalledWith(`/mesajlar/konusmalar/${CONVERSATION}`);
   });
 
   it('ret yalnız kararı gönderir; karar seçilmeden gönderilmez', async () => {

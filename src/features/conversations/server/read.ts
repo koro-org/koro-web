@@ -36,19 +36,3 @@ export async function openUnreadTotal(surface: ConversationSurface): Promise<num
   const page = await scanOpen(surface);
   return page ? unreadTotal(page.items) : 0;
 }
-
-/**
- * Kabul edilen iletişim talebinin konuşması (BE-162 Web notu: talep DTO'sunda `conversation_id` yok, BE-162b; liste
- * öğesinin `contact_request_id`'siyle eşlenir). Kapanmış konuşma da aranır (talep kabul edilmiş, konuşma sonradan
- * kapanmış olabilir); son 100 konuşmada yoksa bağlantı gösterilmez.
- */
-export async function conversationForRequest(
-  surface: ConversationSurface,
-  requestId: string,
-): Promise<string | undefined> {
-  const page = await fetchMine<listMyConversationsResponse>(
-    listUrl(surface, { limit: UNREAD_SCAN_LIMIT }),
-    { missing: [403, 404] },
-  );
-  return page?.items.find((c) => c.contact_request_id === requestId)?.conversation_id;
-}

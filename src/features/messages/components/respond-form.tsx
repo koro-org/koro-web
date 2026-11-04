@@ -16,6 +16,7 @@ import { respondMyContactRequest } from '@/lib/api/generated/endpoints/messaging
 import { okData } from '@/lib/api/http';
 import { useApiForm } from '@/lib/forms/use-api-form';
 import { useIdempotencyKeeper } from '@/lib/idempotency';
+import { conversationPath } from '@/lib/routes';
 
 import { contactShareNotice, respondBody, respondFormSchema } from '../respond-body';
 
@@ -23,7 +24,8 @@ import { contactShareNotice, respondBody, respondFormSchema } from '../respond-b
  * İletişim talebine yanıt (`respondMyContactRequest`). Kabul şirkete profilin tamamına (seviye 3) ve güncel CV'ye
  * erişim verir; bu sonuç yanıt verilmeden önce açıkça yazılır. E-posta paylaşımı ayrı, varsayılanı kapalı bir kutudur
  * ve yalnız kabulde görünür; işaretlenirse rıza metni (`contact_info_share`) gösterilir ve kanıtı gövdeye girer.
- * Ret gerekçe istemez, şirkete gerekçe gitmez.
+ * Ret gerekçe istemez, şirkete gerekçe gitmez. Kabulden sonra Go'nun yanıtındaki `conversation_id` ile doğrudan açılan
+ * konuşmaya gidilir (BE-162b); kimlik yoksa sonuç paneli + sayfa yenilenir.
  */
 export function RespondForm({ requestId, company }: { requestId: string; company: string }) {
   const t = useTranslations('messages.respond');
@@ -56,9 +58,13 @@ export function RespondForm({ requestId, company }: { requestId: string; company
             await respondMyContactRequest(requestId, body, { headers: idempotency.headers(body) }),
           );
         }}
-        onSuccess={(_, values) => {
+        onSuccess={(result, values) => {
           setAnswered(values.decision);
-          router.refresh();
+          if (values.decision === 'accepted' && result.conversation_id) {
+            router.push(conversationPath(result.conversation_id));
+          } else {
+            router.refresh();
+          }
         }}
       >
         <RadioGroup

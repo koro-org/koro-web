@@ -11,6 +11,7 @@ import { ProblemAudienceProvider } from '@/lib/api/problem-audience';
 import { useApiForm } from '@/lib/forms/use-api-form';
 
 import {
+  type MessageReportTarget,
   REPORT_REASONS,
   type ReportOutcome,
   type ReportTarget,
@@ -18,19 +19,30 @@ import {
   sendReport,
 } from '../report';
 
+/** Gönderi/kuruluş (`createContentReport`) ya da konuşma mesajı (BE-162b; gönderimi konuşma yüzeyi yapar). */
+type Target = ReportTarget | MessageReportTarget;
+
+const COPY = {
+  post: { open: 'openPost', anonymity: 'anonymityPost' },
+  org: { open: 'openOrg', anonymity: 'anonymityOrg' },
+  message: { open: 'openMessage', anonymity: 'anonymityMessage' },
+} as const;
+
 /**
  * "Şikâyet et" (WEB-035; 03: oturumlu her okur, anonim okur giriş bağlantısı görür). Düğme yerinde küçük bir form
  * açar: gerekçe (sözleşmenin kodları) + isteğe bağlı açıklama; şikâyet edilen kuruluşun şikâyet edeni öğrenmediği
  * formda yazılır. Sonuç yerinde duyurulur (yeni şikâyet / zaten açık şikâyetin var). Hata metinleri okur dilinden
  * (`readerErrors.*`: görünmeyen hedef "artık görüntülenemiyor"), yoksa `errors.*`. Gerçek denetim Go'da.
+ * Konuşma mesajı (WEB-056) aynı formla: bilgi metni moderatöre şikâyet edilen mesajla öncesindeki 5 mesajın
+ * gittiğini ve karşı tarafın şikâyet edeni görmediğini söyler.
  */
-export function ReportAction({ target }: { target: ReportTarget }) {
+export function ReportAction({ target }: { target: Target }) {
   const t = useTranslations('feed.report');
   const [open, setOpen] = useState(false);
   const [outcome, setOutcome] = useState<ReportOutcome>();
   const returnFocus = useRef(false);
   const button = useRef<HTMLButtonElement>(null);
-  const label = t(target.target_type === 'org' ? 'openOrg' : 'openPost');
+  const label = t(COPY[target.target_type].open);
 
   useEffect(() => {
     if (!open && returnFocus.current) {
@@ -84,7 +96,7 @@ function ReportForm({
   onDone,
   onCancel,
 }: {
-  target: ReportTarget;
+  target: Target;
   title: string;
   onDone: (outcome: ReportOutcome) => void;
   onCancel: () => void;
@@ -99,14 +111,14 @@ function ReportForm({
       <p id={titleId} tabIndex={-1} ref={focusOnMount} className="font-medium">
         {title}
       </p>
-      <p className="text-sm text-muted-foreground">
-        {t(target.target_type === 'org' ? 'anonymityOrg' : 'anonymityPost')}
-      </p>
+      <p className="text-sm text-muted-foreground">{t(COPY[target.target_type].anonymity)}</p>
       <ApiForm
         id={id}
         form={form}
         labels={{ reason: t('reason'), details: t('details') }}
-        submit={(values) => sendReport(target, values)}
+        submit={(values) =>
+          target.target_type === 'message' ? target.send(values) : sendReport(target, values)
+        }
         onSuccess={(outcome) => onDone(outcome)}
       >
         <RadioGroup

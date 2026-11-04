@@ -1,7 +1,7 @@
 'use client';
 
 import { useFormatter, useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { z } from 'zod';
 
 import { RefreshButton } from '@/components/actions/refresh-button';
@@ -17,6 +17,7 @@ import type { AdminReportDTO, ReportedPostDTO } from '@/lib/api/generated/model'
 import { AdminResolveReportBody } from '@/lib/api/generated/zod/feed/feed.zod';
 import { okData } from '@/lib/api/http';
 import { blankAsUndefined } from '@/lib/forms/schema';
+import { FORM_ERROR_KEYS } from '@/lib/forms/zod-messages';
 import { useApiForm } from '@/lib/forms/use-api-form';
 import { useIdempotencyKeeper } from '@/lib/idempotency';
 import { ADMIN_PATHS } from '@/lib/routes';
@@ -25,6 +26,7 @@ import { ActorRef } from '../../components/actor-ref';
 import { useEnumLabel } from '../../components/use-enum-label';
 import { ModerateOrgForm, ModeratePostForm } from './moderation-forms';
 import { PostMediaList } from './post-media';
+import { ReportedMessages } from './reported-messages';
 
 /**
  * Şikâyetin ayrıntısı ve kararı (`adminGetReport`, `adminResolveReport`; 03 §5.7: moderatör + pad; 04 F.4). Akış:
@@ -32,6 +34,10 @@ import { PostMediaList } from './post-media';
  * yapıldı" diye kapat (bağlı karar yoksa Go 409 `feed.moderation_action_required`) ya da reddet. Kapanmış şikâyet
  * değişmez (409 `feed.invalid_state`). Kendi şikâyetine karar veremezsin (Go 403). Şikâyet eden kişi yalnız kimliğiyle
  * (hesap özetine bağlantı); şikâyet edene "ele alındı" bildirimi Go'dan gider.
+ *
+ * **Mesaj şikâyeti** (BE-162b, `target_type=message`): Go hedef özeti vermez; mesajlar yalnız gerekçeyle okunan kopyadan
+ * (`ReportedMessages`). Gönderi/org moderasyon formları yoktur (tedbir başka ekranda: şirket ya da kullanıcı askıya
+ * alma); "işlem yapıldı" alınan tedbiri yazan bir sonuç notu ister (Go 422).
  */
 const R = AdminResolveReportBody.shape;
 const OPEN = ['open', 'in_review'];
@@ -63,6 +69,7 @@ export function ReportDetail({
   };
   const open = OPEN.includes(r.status);
   const target = r.target;
+  const message = r.target_type === 'message';
   return (
     <>
       <p role="status" className="text-sm font-medium text-success">
@@ -149,6 +156,9 @@ export function ReportDetail({
           {target.post ? <ReportedPostMedia post={target.post} /> : null}
         </SectionCard>
       ) : null}
+      {message ? (
+        <ReportedMessages reportId={r.report_id} me={me} canReadUsers={canReadUsers} />
+      ) : null}
       {open && target?.post ? (
         <SectionCard aria-labelledby="admin-report-post-title">
           <h2 id="admin-report-post-title">{t('moderatePost')}</h2>
@@ -218,6 +228,22 @@ const resolveSchema = z.object({
   resolution_note: blankAsUndefined(R.resolution_note),
 });
 
+/**
+ * Mesaj şikâyetinde "işlem yapıldı" bir sonuç notu ister (BE-162b: tedbir başka ekranda alınır, not onu anlatır); not
+ * incelemeye alınırken yazıldıysa yenisi gerekmez. Asıl kural Go'da (422); bu yalnız erken geri bildirim.
+ */
+function messageResolveSchema(existingNote: string | undefined) {
+  return resolveSchema.superRefine((value, ctx) => {
+    if (value.status === 'actioned' && !value.resolution_note && !existingNote) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['resolution_note'],
+        message: FORM_ERROR_KEYS.required,
+      });
+    }
+  });
+}
+
 function ResolveForm({
   report: r,
   onDone,
@@ -229,11 +255,16 @@ function ResolveForm({
   const guard = useStepUpGuard();
   const idempotency = useIdempotencyKeeper();
   const statuses = R.status.options.filter((s) => s !== 'in_review' || r.status === 'open');
-  const form = useApiForm(resolveSchema, { assign_to_me: true, resolution_note: '' });
+  const message = r.target_type === 'message';
+  const schema = useMemo(
+    () => (message ? messageResolveSchema(r.resolution_note) : resolveSchema),
+    [message, r.resolution_note],
+  );
+  const form = useApiForm(schema, { assign_to_me: true, resolution_note: '' });
   return (
     <SectionCard aria-labelledby="admin-report-resolve-title">
       <h2 id="admin-report-resolve-title">{t('resolveTitle')}</h2>
-      <p>{t('resolveIntro')}</p>
+      <p>{t(message ? 'resolveIntroMessage' : 'resolveIntro')}</p>
       <ApiForm
         id="admin-report-resolve"
         form={form}
@@ -264,12 +295,19 @@ function ResolveForm({
           options={statuses.map((value) => ({
             value,
             label: t(`resolutions.${value}`),
-            description: t(`resolutionDescriptions.${value}`),
+            description:
+              message && value === 'actioned'
+                ? t('resolutionActionedMessage')
+                : t(`resolutionDescriptions.${value}`),
           }))}
           required
         />
         <CheckboxField name="assign_to_me" hint={t('assignToMeHint')} />
-        <TextAreaField name="resolution_note" hint={t('resolutionNoteHint')} rows={3} />
+        <TextAreaField
+          name="resolution_note"
+          hint={t(message ? 'resolutionNoteHintMessage' : 'resolutionNoteHint')}
+          rows={3}
+        />
         <SubmitButton>{t('resolveSubmit')}</SubmitButton>
       </ApiForm>
     </SectionCard>

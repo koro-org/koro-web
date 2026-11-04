@@ -17,7 +17,8 @@ import { orgPanelPaths } from '@/lib/routes';
 
 /**
  * Şirketin gönderdiği iletişim talepleri (`listSentContactRequests`; WEB-013): öğrenci şirketin takma adıyla
- * (`anon_id`) görünür; konu, durum, tarih. Mesaj metni yalnız ayrıntıda. Devamı istemcide ham istekle.
+ * (`anon_id`) görünür; konu, durum, tarih. Mesaj metni yalnız ayrıntıda. Kabul edilen talepte Go'nun `conversation_id`'siyle
+ * "Konuşmaya git" (BE-162b). Devamı istemcide ham istekle.
  */
 export function ContactRequestListView({
   orgId,
@@ -50,6 +51,13 @@ export function ContactRequestListView({
                 {format.dateTime(new Date(r.created_at), { dateStyle: 'medium' })}
               </time>
             </p>
+            {r.conversation_id ? (
+              <p>
+                <Link href={paths.conversation(r.conversation_id)}>
+                  {t('detail.openConversation')}
+                </Link>
+              </p>
+            ) : null}
           </CardListItem>
         ))}
       </CardList>

@@ -1475,6 +1475,10 @@
     "gate": {
       "title": "Kullanım koşulları güncellendi",
       "intro": "Koro'yu kullanmaya devam etmek için güncel kullanım koşullarını okuyup kabul etmelisin.",
+      "exemptIntro": "Koşulları kabul etmeden de konuşmalarını kapatabilir ya da bildirimlerini sessize alabilirsin.",
+      "exemptLink": "Konuşmalara git",
+      "exemptNotice": "Güncel kullanım koşullarını henüz kabul etmedin. Bu ekranda konuşmayı kapatabilir ya da bildirimlerini sessize alabilirsin; mesaj göndermek ve şikâyet etmek için koşulları kabul etmelisin.",
+      "exemptAccept": "Koşulları oku ve kabul et",
       "version": "Sürüm: {version}",
       "accept": "Kullanım koşullarını okudum, kabul ediyorum",
       "submit": "Kabul et ve devam et",
@@ -2101,8 +2105,10 @@
     "report": {
       "openPost": "Şikâyet et",
       "openOrg": "Kuruluşu şikâyet et",
+      "openMessage": "Şikâyet et",
       "anonymityPost": "Şikâyetini Koro moderasyon ekibi inceler. Duyuruyu yayımlayan kuruluş şikâyet edenin kim olduğunu öğrenmez.",
       "anonymityOrg": "Şikâyetini Koro moderasyon ekibi inceler. Kuruluş şikâyet edenin kim olduğunu öğrenmez.",
+      "anonymityMessage": "Şikâyet edilen mesaj ve öncesindeki 5 mesaj moderatörlere iletilir; karşı taraf kimin şikâyet ettiğini görmez.",
       "reason": "Şikâyet nedeni",
       "details": "Açıklama (isteğe bağlı)",
       "detailsHint": "Moderasyon ekibinin bilmesi gereken ayrıntı varsa yaz. En çok 1000 karakter.",
@@ -2270,14 +2276,16 @@
       "muted": "Sessizde",
       "you": "Sen:",
       "noMessages": "Henüz mesaj yok.",
-      "lastActivity": "Son etkinlik:",
-      "studentConversation": "Öğrenci konuşması ({date})"
+      "student": "Öğrenci",
+      "subject": "Konu:",
+      "lastActivity": "Son etkinlik:"
     },
     "detail": {
       "back": "Tüm konuşmalar",
       "titleFallback": "Konuşma",
       "studentTitle": "Öğrenci konuşması",
       "studentProfile": "Öğrencinin profili",
+      "subject": "Konu:",
       "mutedBadge": "Bildirimleri sessizde",
       "contactNotice": "Mesajda yazdığın iletişim bilgilerini şirket görür; e-posta paylaşımı yalnız kabulde \"iletişimimi paylaş\" ile yapılır.",
       "messagesTitle": "Mesajlar",
@@ -4789,7 +4797,8 @@
       },
       "targets": {
         "post": "Gönderi",
-        "org": "Organizasyon"
+        "org": "Organizasyon",
+        "message": "Konuşma mesajı"
       },
       "audiences": {
         "public": "Herkese açık",
@@ -4873,6 +4882,7 @@
         "moderateOrg": "Organizasyona karar ver",
         "resolveTitle": "Şikâyeti sonuçlandır",
         "resolveIntro": "Önce incelemeye al; işlem yaptıysan (yukarıdaki kararla) \"işlem yapıldı\" diye kapat ya da şikâyeti reddet. Kapanan şikâyet değişmez. Kendi şikâyetine karar veremezsin.",
+        "resolveIntroMessage": "Mesaj şikâyetinde gönderi ya da organizasyon kararı yoktur: tedbiri ilgili ekranda al (şirketi ya da kullanıcıyı askıya alma), sonra \"işlem yapıldı\" diye kapatıp notta ne yaptığını yaz; işlem gerekmiyorsa reddet. Kapanan şikâyet değişmez. Kendi şikâyetine karar veremezsin.",
         "resolveStatus": "Sonuç",
         "assignToMe": "Kendime ata",
         "resolutionNote": "Sonuç notu",
@@ -4886,9 +4896,28 @@
           "actioned": "Bu şikâyete bağlı bir moderasyon kararı gerekir.",
           "dismissed": "İşlem gerekmiyor."
         },
+        "resolutionActionedMessage": "Alınan tedbiri sonuç notuna yaz (not zorunlu).",
         "assignToMeHint": "Yalnız incelemeye alırken geçerli.",
         "resolutionNoteHint": "İsteğe bağlı, en çok 1000 karakter.",
+        "resolutionNoteHintMessage": "\"İşlem yapıldı\" için zorunlu: alınan tedbiri yaz. En çok 1000 karakter.",
         "resolveSubmit": "Kaydet"
+      },
+      "reportedMessages": {
+        "title": "Şikâyet edilen mesajlar",
+        "intro": "Moderatörler konuşmanın yalnız şikâyet anındaki kopyasını görür: şikâyet edilen mesaj ve öncesindeki en çok 5 mesaj. Her okuma gerekçesiyle denetim kaydına girer ve saatte 30 okumayla sınırlıdır; sonuç bu sekmede kalır, sayfadan çıkınca kaybolur.",
+        "submit": "Mesajları göster",
+        "reasonHint": "Zorunlu, 10–500 karakter. Gerekçe denetim kaydına girer; konuşmanın taraflarına bildirim gitmez. Başka bir kişinin verisini yazma.",
+        "company": "Şirket",
+        "student": "Öğrenci",
+        "hiddenUser": "Rolün kullanıcı hesaplarını göremiyor",
+        "reportedSide": "Şikâyet edilen mesajı yazan",
+        "takenAt": "Kopya zamanı (şikâyet anı)",
+        "messagesTitle": "Mesajlar (eskiden yeniye)",
+        "reported": "Şikâyet edilen mesaj",
+        "sides": {
+          "student": "Öğrenci",
+          "company": "Şirket"
+        }
       },
       "media": {
         "noAlt": "Görsel {n} (açıklama yok)",

@@ -8,7 +8,8 @@ import {
   getAdminModeratePostMockHandler,
   getAdminResolveReportMockHandler,
 } from '@/lib/api/generated/endpoints/feed/feed.msw';
-import type { AdminReportDTO } from '@/lib/api/generated/model';
+import { getAdminGetReportedMessagesMockHandler } from '@/lib/api/generated/endpoints/messaging/messaging.msw';
+import type { AdminReportDTO, ReportedMessagesDTO } from '@/lib/api/generated/model';
 import { navigationMock } from '@/test/navigation-mock';
 import { problem, recorder, server } from '@/test/msw';
 import { renderWithProviders } from '@/test/render';
@@ -242,5 +243,122 @@ describe('ReportDetail', () => {
     );
     expect(screen.queryByRole('region', { name: 'Düzenlemeyle kaldırılan görseller' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Bağlantıları yenile' })).toBeNull();
+  });
+});
+
+describe('ReportDetail — mesaj şikâyeti (BE-162b)', () => {
+  const MSG = '0190a000-0000-7000-8000-0000000000m2';
+  const STUDENT = '0190a000-0000-7000-8000-0000000000s1';
+  const messageReport = (over: Partial<AdminReportDTO> = {}) =>
+    report({ target_type: 'message', target_id: MSG, target: undefined, ...over });
+  const copy: ReportedMessagesDTO = {
+    report_id: REPORT,
+    conversation_id: '0190a000-0000-7000-8000-0000000000c1',
+    message_id: MSG,
+    reported_side: 'company',
+    company: { org_id: ORG, name: 'Örnek Şirket', slug: 'ornek', kind: 'company' },
+    company_status: 'active',
+    student_user_id: STUDENT,
+    taken_at: '2026-11-03T12:00:00Z',
+    messages: [
+      {
+        message_id: '0190a000-0000-7000-8000-0000000000m1',
+        sender_side: 'student',
+        sender_user_id: STUDENT,
+        reported: false,
+        text: 'Merhaba, ilgileniyorum.',
+        sent_at: '2026-11-03T10:00:00Z',
+      },
+      {
+        message_id: MSG,
+        sender_side: 'company',
+        sender_user_id: '0190a000-0000-7000-8000-0000000000u2',
+        reported: true,
+        text: 'Kaba bir mesaj\u202e',
+        sent_at: '2026-11-03T11:00:00Z',
+      },
+    ],
+  };
+
+  it('hedef özeti ve moderasyon formları yok; mesajlar yalnız gerekçeyle, bir kez, UTF-8 başlıkla', async () => {
+    const reads: (string | null)[] = [];
+    server.use(
+      getAdminGetReportedMessagesMockHandler(({ request }) => {
+        reads.push(request.headers.get('X-Koro-Access-Reason'));
+        expect(request.headers.get('X-Koro-Ticket-Ref')).toBeNull();
+        return copy;
+      }),
+    );
+    renderWithProviders(
+      <ReportDetail report={messageReport()} me={ME} canSuspendOrg canReadUsers={false} />,
+    );
+    expect(screen.queryByRole('region', { name: 'Hedef' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Gönderiye karar ver' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Organizasyona karar ver' })).toBeNull();
+    const section = screen.getByRole('region', { name: 'Şikâyet edilen mesajlar' });
+    expect(within(section).queryByRole('textbox', { name: /Destek kaydı/ })).toBeNull();
+    const u = userEvent.setup();
+    await u.click(within(section).getByRole('button', { name: 'Mesajları göster' }));
+    expect(await within(section).findByRole('alert')).toBeTruthy();
+    expect(reads).toEqual([]);
+    await u.type(
+      within(section).getByRole('textbox', { name: /Erişim gerekçesi/ }),
+      'Şikâyet incelemesi için gerekli',
+    );
+    await u.click(within(section).getByRole('button', { name: 'Mesajları göster' }));
+    const items = await within(section).findAllByRole('listitem');
+    expect(reads).toEqual(["UTF-8''" + encodeURIComponent('Şikâyet incelemesi için gerekli')]);
+    expect(items).toHaveLength(2);
+    expect(items[0]!.textContent).toContain('Merhaba, ilgileniyorum.');
+    expect(items[1]!.textContent).toContain('Şikâyet edilen mesaj');
+    expect(items[1]!.textContent).toContain('Kaba bir mesaj\ufffd');
+    expect(within(section).getByRole('link', { name: 'Örnek Şirket' })).toBeTruthy();
+    // Sonuç sekmede kalır, form kalkar: yeniden okuma (denetimli, 30/saat) yok.
+    expect(within(section).queryByRole('button', { name: 'Mesajları göster' })).toBeNull();
+    expect(within(section).queryByRole('textbox')).toBeNull();
+  });
+
+  it('işlem yapıldı sonuç notu ister (istek yok); incelemede yazılmış not yeterli', async () => {
+    const bodies = recorder();
+    server.use(
+      getAdminResolveReportMockHandler(async (info) => {
+        await bodies.record(info);
+        return messageReport({ status: 'actioned' });
+      }),
+    );
+    const { unmount } = renderWithProviders(
+      <ReportDetail report={messageReport()} me={ME} canSuspendOrg canReadUsers />,
+    );
+    let resolve = screen.getByRole('region', { name: 'Şikâyeti sonuçlandır' });
+    expect(within(resolve).getByText(/Alınan tedbiri sonuç notuna yaz/)).toBeTruthy();
+    const u = userEvent.setup();
+    await u.click(within(resolve).getByRole('radio', { name: /İşlem yapıldı/ }));
+    await u.click(within(resolve).getByRole('button', { name: 'Kaydet' }));
+    expect(await within(resolve).findByRole('alert')).toBeTruthy();
+    expect(bodies.bodies).toEqual([]);
+    await u.type(
+      within(resolve).getByRole('textbox', { name: /Sonuç notu/ }),
+      'Şirket askıya alındı',
+    );
+    await u.click(within(resolve).getByRole('button', { name: 'Kaydet' }));
+    expect(await screen.findByText(/işlem yapıldı olarak kapatıldı/)).toBeTruthy();
+    expect(bodies.bodies).toEqual([
+      { status: 'actioned', resolution_note: 'Şirket askıya alındı' },
+    ]);
+    unmount();
+
+    renderWithProviders(
+      <ReportDetail
+        report={messageReport({ status: 'in_review', resolution_note: 'Kullanıcı askıya alındı' })}
+        me={ME}
+        canSuspendOrg
+        canReadUsers
+      />,
+    );
+    resolve = screen.getByRole('region', { name: 'Şikâyeti sonuçlandır' });
+    await u.click(within(resolve).getByRole('radio', { name: /İşlem yapıldı/ }));
+    await u.click(within(resolve).getByRole('button', { name: 'Kaydet' }));
+    await vi.waitFor(() => expect(bodies.bodies).toHaveLength(2));
+    expect(bodies.bodies[1]).toEqual({ status: 'actioned' });
   });
 });
