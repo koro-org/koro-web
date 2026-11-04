@@ -1475,6 +1475,10 @@
     "gate": {
       "title": "The terms of use have been updated",
       "intro": "To keep using Koro, read and accept the current terms of use.",
+      "exemptIntro": "You can close your conversations or mute their notifications without accepting the terms.",
+      "exemptLink": "Go to conversations",
+      "exemptNotice": "You have not accepted the current terms of use yet. On this screen you can close the conversation or mute its notifications; to send messages or report, accept the terms.",
+      "exemptAccept": "Read and accept the terms",
       "version": "Version: {version}",
       "accept": "I have read and accept the terms of use",
       "submit": "Accept and continue",
@@ -2101,8 +2105,10 @@
     "report": {
       "openPost": "Report",
       "openOrg": "Report organization",
+      "openMessage": "Report",
       "anonymityPost": "The Koro moderation team reviews your report. The organization that published the post never learns who reported it.",
       "anonymityOrg": "The Koro moderation team reviews your report. The organization never learns who reported it.",
+      "anonymityMessage": "The reported message and the 5 messages before it are sent to the moderators; the other side never sees who reported.",
       "reason": "Reason",
       "details": "Details (optional)",
       "detailsHint": "Add anything the moderation team should know. At most 1000 characters.",
@@ -2270,14 +2276,16 @@
       "muted": "Muted",
       "you": "You:",
       "noMessages": "No messages yet.",
-      "lastActivity": "Last activity:",
-      "studentConversation": "Student conversation ({date})"
+      "student": "Student",
+      "subject": "Subject:",
+      "lastActivity": "Last activity:"
     },
     "detail": {
       "back": "All conversations",
       "titleFallback": "Conversation",
       "studentTitle": "Student conversation",
       "studentProfile": "Student's profile",
+      "subject": "Subject:",
       "mutedBadge": "Notifications muted",
       "contactNotice": "The company sees any contact details you write in a message; your e-mail is shared only with \"share my contact\" when accepting.",
       "messagesTitle": "Messages",
@@ -4789,7 +4797,8 @@
       },
       "targets": {
         "post": "Post",
-        "org": "Organisation"
+        "org": "Organisation",
+        "message": "Conversation message"
       },
       "audiences": {
         "public": "Public",
@@ -4873,6 +4882,7 @@
         "moderateOrg": "Decide on the organisation",
         "resolveTitle": "Resolve the report",
         "resolveIntro": "Take it into review first; if you acted (with the decision above) close it as \"actioned\", or dismiss the report. A resolved report does not change. You cannot decide on your own report.",
+        "resolveIntroMessage": "A message report has no post or organization decision: take the measure on its own screen (suspend the company or the user), then close it as \"actioned\" and write what you did in the note; dismiss it if nothing is needed. A resolved report cannot change. You cannot decide on your own report.",
         "resolveStatus": "Outcome",
         "assignToMe": "Assign to me",
         "resolutionNote": "Resolution note",
@@ -4886,9 +4896,28 @@
           "actioned": "Needs a moderation decision linked to this report.",
           "dismissed": "No action needed."
         },
+        "resolutionActionedMessage": "Write the measure taken in the resolution note (required).",
         "assignToMeHint": "Only when taking it into review.",
         "resolutionNoteHint": "Optional, at most 1000 characters.",
+        "resolutionNoteHintMessage": "Required for \"actioned\": write the measure taken. At most 1000 characters.",
         "resolveSubmit": "Save"
+      },
+      "reportedMessages": {
+        "title": "Reported messages",
+        "intro": "Moderators see only the copy taken when the report was filed: the reported message and at most 5 messages before it. Every read is recorded with its justification and limited to 30 an hour; the result stays in this tab and is gone when you leave the page.",
+        "submit": "Show the messages",
+        "reasonHint": "Required, 10–500 characters. The justification is recorded in the audit log; the conversation's parties are not notified. Do not write another person's data.",
+        "company": "Company",
+        "student": "Student",
+        "hiddenUser": "Your role cannot see user accounts",
+        "reportedSide": "Written by",
+        "takenAt": "Copy taken (when reported)",
+        "messagesTitle": "Messages (oldest first)",
+        "reported": "Reported message",
+        "sides": {
+          "student": "Student",
+          "company": "Company"
+        }
       },
       "media": {
         "noAlt": "Image {n} (no description)",

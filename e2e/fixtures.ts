@@ -14,6 +14,7 @@ import {
   getGetMeMockHandler,
   getGetMeResponseMock,
 } from '@/lib/api/generated/endpoints/identity/identity.msw';
+import { getAdminGetReportMockHandler } from '@/lib/api/generated/endpoints/feed/feed.msw';
 import { getAdminGetProductMetricsMockHandler } from '@/lib/api/generated/endpoints/kvkk/kvkk.msw';
 import {
   getGetAdminStatsMockHandler,
@@ -22,14 +23,23 @@ import {
   getGetUniversityStatsMockHandler,
 } from '@/lib/api/generated/endpoints/stats/stats.msw';
 import {
+  getAdminGetReportedMessagesMockHandler,
+  getGetMyContactRequestMockHandler,
+  getGetMyContactRequestResponseMock,
   getGetMyConversationMockHandler,
   getGetOrgConversationMockHandler,
+  getListMyContactRequestsMockHandler,
   getListMyConversationMessagesMockHandler,
   getListMyConversationsMockHandler,
   getListOrgConversationMessagesMockHandler,
   getListOrgConversationsMockHandler,
 } from '@/lib/api/generated/endpoints/messaging/messaging.msw';
-import type { ConversationDTO, MessageDTO } from '@/lib/api/generated/model';
+import type {
+  AdminReportDTO,
+  ConversationDTO,
+  MessageDTO,
+  ReportedMessagesDTO,
+} from '@/lib/api/generated/model';
 import {
   getGetOrgBySlugMockHandler,
   getGetOrgMockHandler,
@@ -46,6 +56,8 @@ export const UNIVERSITY_ID = '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c03';
 export const EVENT_ID = '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c04';
 export const REGISTRATION_ID = '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c05';
 export const CONVERSATION_ID = '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c06';
+export const CONTACT_REQUEST_ID = '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c07';
+export const MESSAGE_REPORT_ID = '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c08';
 export const CLUB_SLUG = 'e2e-kulup';
 export const EVENT_SLUG = 'bahar-kariyer-gunu';
 
@@ -141,13 +153,16 @@ const CLUB_CARDS = {
 };
 
 /**
- * Konuşma (WEB-047): açık, öğrenci görünümünde şirket adı, şirket görünümünde öğrenci kimliği; mesajlarda uzun
- * kırılmaz kelime ve satır sonu (360 px'de taşmamalı) ile U+202E taşıyan eski bir metin (gösterimde etkisiz).
+ * Konuşma (WEB-047): açık, öğrenci görünümünde şirket adı, şirket görünümünde öğrenci kimliği ve adı (BE-162b
+ * `student_name`, düzey 3 sürerken), iki görünümde talebin konusu; mesajlarda uzun kırılmaz kelime ve satır sonu
+ * (360 px'de taşmamalı) ile U+202E taşıyan eski bir metin (gösterimde etkisiz).
  */
 const STUDENT_ID = ME.user_id;
+export const CONVERSATION_SUBJECT = 'Yaz stajı görüşmesi';
 const CONVERSATION: ConversationDTO = {
   conversation_id: CONVERSATION_ID,
-  contact_request_id: '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c07',
+  contact_request_id: CONTACT_REQUEST_ID,
+  subject: CONVERSATION_SUBJECT,
   status: 'open',
   can_send: true,
   muted: false,
@@ -164,7 +179,68 @@ const STUDENT_CONVERSATION: ConversationDTO = {
     slug: 'ornek-teknoloji',
   },
 };
-const COMPANY_CONVERSATION: ConversationDTO = { ...CONVERSATION, student_user_id: STUDENT_ID };
+const COMPANY_CONVERSATION: ConversationDTO = {
+  ...CONVERSATION,
+  student_user_id: STUDENT_ID,
+  student_name: { first_name: 'Deniz', last_name: 'Yılmaz' },
+};
+
+/** Kabul edilmiş iletişim talebi (BE-162b): Go `conversation_id` verir, "Konuşmaya git" doğrudan ona. */
+const ACCEPTED_REQUEST = getGetMyContactRequestResponseMock({
+  request_id: CONTACT_REQUEST_ID,
+  status: 'accepted',
+  conversation_id: CONVERSATION_ID,
+  subject: CONVERSATION_SUBJECT,
+  message: 'Staj programımız hakkında seninle görüşmek isteriz.',
+  company: STUDENT_CONVERSATION.company!,
+  created_at: '2026-10-31T09:00:00Z',
+  expires_at: '2026-11-14T09:00:00Z',
+  responded_at: '2026-11-01T09:00:00Z',
+  opportunity_post: undefined,
+});
+
+/**
+ * Mesaj şikâyeti (BE-162b): Go hedef özeti vermez; moderatör kopyayı gerekçeyle okur (şikâyet edilen mesaj + öncesi,
+ * eskiden yeniye).
+ */
+const MESSAGE_REPORT: AdminReportDTO = {
+  report_id: MESSAGE_REPORT_ID,
+  reason: 'harassment',
+  status: 'open',
+  reporter_user_id: STUDENT_ID,
+  target_type: 'message',
+  target_id: '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7d03',
+  created_at: NOW,
+  updated_at: NOW,
+};
+const REPORTED_MESSAGES: ReportedMessagesDTO = {
+  report_id: MESSAGE_REPORT_ID,
+  conversation_id: CONVERSATION_ID,
+  message_id: '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7d03',
+  reported_side: 'company',
+  company: STUDENT_CONVERSATION.company!,
+  company_status: 'active',
+  student_user_id: STUDENT_ID,
+  taken_at: NOW,
+  messages: [
+    {
+      message_id: '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7d02',
+      sender_side: 'student',
+      sender_user_id: STUDENT_ID,
+      reported: false,
+      text: `Merhaba, ilanınızla ilgileniyorum. ${'a'.repeat(80)}`,
+      sent_at: '2026-11-02T09:02:00Z',
+    },
+    {
+      message_id: '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7d03',
+      sender_side: 'company',
+      sender_user_id: '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c0a',
+      reported: true,
+      text: 'Teşekkürler! Salı 14.00 uygun mu?\nAdres: Örnek Plaza, kat 3.',
+      sent_at: '2026-11-02T09:03:00Z',
+    },
+  ],
+};
 
 function conversationMessages(view: 'student' | 'company'): MessageDTO[] {
   const message = (n: number, side: 'student' | 'company', text: string): MessageDTO => ({
@@ -363,6 +439,10 @@ export const fixtureHandlers = [
   }),
   getGetOrgConversationMockHandler(COMPANY_CONVERSATION),
   getListOrgConversationMessagesMockHandler({ items: conversationMessages('company') }),
+  getListMyContactRequestsMockHandler({ items: [ACCEPTED_REQUEST], next_cursor: undefined }),
+  getGetMyContactRequestMockHandler(ACCEPTED_REQUEST),
+  getAdminGetReportMockHandler(MESSAGE_REPORT),
+  getAdminGetReportedMessagesMockHandler(REPORTED_MESSAGES),
   getGetMeMockHandler(ME),
   getGetOrgMockHandler(({ params }) => org(String(params.orgId))),
   getGetOrgBySlugMockHandler(({ params }) => {

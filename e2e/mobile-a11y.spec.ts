@@ -7,9 +7,12 @@ import {
   CLUB_ID,
   CLUB_SLUG,
   COMPANY_ID,
+  CONTACT_REQUEST_ID,
   CONVERSATION_ID,
+  CONVERSATION_SUBJECT,
   EVENT_ID,
   EVENT_SLUG,
+  MESSAGE_REPORT_ID,
   REGISTRATION_ID,
   UNIVERSITY_ID,
 } from './fixtures';
@@ -115,6 +118,9 @@ test.describe('oturumlu', () => {
     '/mesajlar/konusmalar',
     `/sirket/${COMPANY_ID}/konusmalar`,
     `/sirket/${COMPANY_ID}/konusmalar/${CONVERSATION_ID}`,
+    // İletişim talepleri (BE-162b): kabul edilmiş talepte Go'nun conversation_id'siyle "Konuşmaya git".
+    '/mesajlar',
+    `/mesajlar/${CONTACT_REQUEST_ID}`,
     '/universite',
     // Panel ana sayfaları istatistikleriyle (WEB-049: BE-163 + BE-164 KPI, tarih aralığı seçici).
     `/universite/${UNIVERSITY_ID}`,
@@ -145,6 +151,114 @@ test.describe('oturumlu', () => {
       page.getByRole('textbox', { name: tr.conversations.composer.label }),
     ).toBeVisible();
     await expect(page.getByRole('note')).toHaveText(tr.conversations.detail.contactNotice);
+  });
+
+  test('iletişim talebi (WEB-056): kabul edilmiş talepten konuşmaya doğrudan bağlantı', async ({
+    page,
+  }) => {
+    await audit(page, '/mesajlar');
+    const main = page.getByRole('main');
+    await expect(
+      main.getByRole('link', { name: tr.messages.openConversation }).first(),
+    ).toHaveAttribute('href', `/mesajlar/konusmalar/${CONVERSATION_ID}`);
+    await audit(page, `/mesajlar/${CONTACT_REQUEST_ID}`);
+    await expect(main.getByRole('link', { name: tr.messages.openConversation })).toHaveAttribute(
+      'href',
+      `/mesajlar/konusmalar/${CONVERSATION_ID}`,
+    );
+  });
+
+  test('konuşmalar (WEB-056): şirket listesinde öğrenci adı ve konu, iki ekranda konu', async ({
+    page,
+  }) => {
+    await audit(page, `/sirket/${COMPANY_ID}/konusmalar`);
+    const main = page.getByRole('main');
+    await expect(main.getByRole('link', { name: 'Deniz Yılmaz' })).toBeVisible();
+    await expect(main.getByText(CONVERSATION_SUBJECT)).toBeVisible();
+    await audit(page, `/sirket/${COMPANY_ID}/konusmalar/${CONVERSATION_ID}`);
+    await expect(page.getByRole('heading', { level: 1, name: 'Deniz Yılmaz' })).toBeVisible();
+    await audit(page, '/mesajlar/konusmalar');
+    await expect(main.getByText(CONVERSATION_SUBJECT)).toBeVisible();
+  });
+
+  test('mesaj şikâyeti (WEB-056): yalnız karşı tarafın mesajında, bilgi metniyle', async ({
+    page,
+  }) => {
+    const R = tr.feed.report;
+    const path = `/mesajlar/konusmalar/${CONVERSATION_ID}`;
+    const reports: string[] = [];
+    page.on('request', (request) => {
+      if (request.method() === 'POST' && request.url().endsWith('/report')) {
+        reports.push(new URL(request.url()).pathname);
+      }
+    });
+    await audit(page, path);
+    const messages = page.getByRole('region', {
+      name: tr.conversations.detail.messagesTitle,
+      exact: true,
+    });
+    const own = messages.getByRole('listitem').filter({ hasText: 'ilanınızla ilgileniyorum' });
+    await expect(own.getByRole('button', { name: R.openMessage })).toHaveCount(0);
+    const theirs = messages.getByRole('listitem').filter({ hasText: 'Salı 14.00' });
+    await theirs.getByRole('button', { name: R.openMessage }).click();
+    await expect(theirs.getByText(R.anonymityMessage)).toBeVisible();
+    await expectPageChecks(page, `${path} (şikâyet formu açık)`);
+    await theirs.getByLabel(R.reasons.harassment).check();
+    await theirs.getByRole('button', { name: R.submit }).click();
+    await expect(theirs.getByRole('status')).toHaveText(R.created);
+    expect(reports).toEqual([
+      `/api/v1/me/conversations/${CONVERSATION_ID}/messages/0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7d03/report`,
+    ]);
+  });
+
+  test('gerçek zamanlı sinyal (WEB-056): aynı origin, belirteçsiz; sinyal konuşmayı REST’ten okutur', async ({
+    page,
+  }) => {
+    const urls: string[] = [];
+    await page.routeWebSocket('**/api/v1/me/conversations/live', (ws) => {
+      urls.push(ws.url());
+      setTimeout(() => {
+        ws.send(
+          JSON.stringify({
+            type: 'message',
+            conversation_id: CONVERSATION_ID,
+            at: '2026-11-02T10:05:00Z',
+          }),
+        );
+      }, 1_000);
+    });
+    const refreshed = page.waitForRequest(
+      (request) =>
+        request.method() === 'GET' &&
+        new URL(request.url()).pathname === `/api/v1/me/conversations/${CONVERSATION_ID}`,
+    );
+    await page.goto(`/mesajlar/konusmalar/${CONVERSATION_ID}`);
+    await refreshed;
+    expect(urls).toHaveLength(1);
+    const url = new URL(urls[0]!);
+    expect(url.protocol).toBe('ws:');
+    expect(url.host).toBe(new URL(page.url()).host);
+    expect(url.search).toBe('');
+  });
+
+  test('moderasyon (WEB-056): mesaj şikâyetinde mesajlar gerekçeyle bir kez', async ({ page }) => {
+    const M = tr.admin.moderation.reportedMessages;
+    const path = `/admin/moderasyon/sikayetler/${MESSAGE_REPORT_ID}`;
+    const reasons: (string | undefined)[] = [];
+    page.on('request', (request) => {
+      if (new URL(request.url()).pathname.endsWith(`/reports/${MESSAGE_REPORT_ID}/messages`)) {
+        reasons.push(request.headers()['x-koro-access-reason']);
+      }
+    });
+    await audit(page, path);
+    const section = page.getByRole('region', { name: M.title });
+    await section.getByLabel(tr.admin.breakGlass.reason).fill('Şikâyet incelemesi için gerekli');
+    await section.getByRole('button', { name: M.submit }).click();
+    await expect(section.getByText(M.reported, { exact: true })).toBeVisible();
+    await expect(section.getByRole('button', { name: M.submit })).toHaveCount(0);
+    expect(reasons).toEqual([`UTF-8''${encodeURIComponent('Şikâyet incelemesi için gerekli')}`]);
+    expect(page.url()).not.toContain('gerekli');
+    await expectPageChecks(page, `${path} (mesajlar açık)`);
   });
 
   test('panel istatistikleri (WEB-049): kutucuklar, tahminler, aralık seçici', async ({ page }) => {

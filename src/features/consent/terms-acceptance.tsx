@@ -8,7 +8,7 @@ import { ApiForm } from '@/components/forms/api-form';
 import { SubmitButton } from '@/components/forms/fields';
 import { focusOnMount } from '@/components/forms/focus';
 import { useStepUpGuard } from '@/components/forms/step-up';
-import { useRouter } from '@/i18n/navigation';
+import { Link, useRouter } from '@/i18n/navigation';
 import { useGetNoticeVersion } from '@/lib/api/generated/endpoints/consent/consent';
 import { useAcceptTerms } from '@/lib/api/generated/endpoints/identity/identity';
 import { okData } from '@/lib/api/http';
@@ -21,9 +21,16 @@ const schema = z.object({ terms_accepted: termsAcceptedField });
 
 /**
  * Engelleyici yeniden kabul ekranı (`TermsGate`). Başarıda sayfa verisi yenilenir (`getMe` artık kabul istemez →
- * içerik görünür); sürüm artık güncel değilse de sayfa yenilenir ve yeni sürümün metni gösterilir.
+ * içerik görünür); sürüm artık güncel değilse de sayfa yenilenir ve yeni sürümün metni gösterilir. `exemptHref`:
+ * kabulsüz açık kalan konuşmalara bağlantı (kapat / sessize al; T-404).
  */
-export function TermsAcceptance({ noticeVersionId }: { noticeVersionId: string }) {
+export function TermsAcceptance({
+  noticeVersionId,
+  exemptHref,
+}: {
+  noticeVersionId: string;
+  exemptHref?: string;
+}) {
   const t = useTranslations('terms.gate');
   const router = useRouter();
   return (
@@ -32,6 +39,11 @@ export function TermsAcceptance({ noticeVersionId }: { noticeVersionId: string }
         {t('title')}
       </h1>
       <p>{t('intro')}</p>
+      {exemptHref ? (
+        <p className="text-muted-foreground">
+          {t('exemptIntro')} <Link href={exemptHref}>{t('exemptLink')}</Link>
+        </p>
+      ) : null}
       <TermsAcceptanceForm
         id="terms-acceptance"
         noticeVersionId={noticeVersionId}

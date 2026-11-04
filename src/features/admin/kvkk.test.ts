@@ -62,6 +62,7 @@ describe('yönetim paneli: önbellek, adres ve gizli değerler', () => {
       'features/admin/users/components/user-search.tsx',
       'features/admin/users/components/user-records.tsx',
       'features/admin/components/break-glass-read.tsx',
+      'features/admin/moderation/components/reported-messages.tsx',
       'features/admin/system/components/audit-search.tsx',
       'features/admin/system/components/email-suppressions.tsx',
     ];
@@ -71,7 +72,7 @@ describe('yönetim paneli: önbellek, adres ve gizli değerler', () => {
       );
     }
     const urlHelpers =
-      /\bget(AdminSearchUsers|AdminListAuditEvents|AdminGetStudentProfile|AdminListUserConsents|AdminListUserDeliveries|AdminListEmailSuppressions)Url\b/;
+      /\bget(AdminSearchUsers|AdminListAuditEvents|AdminGetStudentProfile|AdminListUserConsents|AdminListUserDeliveries|AdminListEmailSuppressions|AdminGetReportedMessages)Url\b/;
     expect(everywhere.filter(({ text }) => urlHelpers.test(code(text))).map((f) => f.path)).toEqual(
       [],
     );

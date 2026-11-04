@@ -5,8 +5,9 @@ import { api, myOrgId, openUser, signIn } from './session';
 import { expect, test } from './test';
 
 /**
- * Sohbet (kritik akış 7): öğrenci iletişim talebini kabul eder, açılan konuşmaya yazar; mesaj şirket tarafında
- * görünür. Hazırlık (akışın konusu değil) aynı origin API'den: öğrenci keşfe açılır (`updateMyPrivacy`, yayımlı
+ * Sohbet (kritik akış 7): öğrenci iletişim talebini kabul eder, kabulden doğrudan açılan konuşmaya gider (Go'nun
+ * `conversation_id`'si, BE-162b) ve yazar; mesaj şirket tarafında görünür, işe alımcı öğrencinin mesajını şikâyet eder
+ * (mesaj şikâyeti, BE-162b). Hazırlık (akışın konusu değil) aynı origin API'den: öğrenci keşfe açılır (`updateMyPrivacy`, yayımlı
  * `discovery_profile` rıza metniyle; metin `e2e-real/prep.sql`), işe alımcı (`demo.ik`, MFA istemeyen rol) keşifte
  * takma adı bulup talep gönderir (`createContactRequest`; `discovery_access` + `contact_request` hakkı prep.sql'de).
  * Keşif toplamda 10'dan az eşleşmede boş döner (k ≥ 10, T-68): eşiği prep.sql'in başka üniversiteden keşfe açtığı 10
@@ -72,9 +73,7 @@ test('öğrenci iletişim talebini kabul edip mesaj yazar; şirket mesajı gör�
   const respond = tr.messages.respond;
   await main.getByLabel(respond.accept, { exact: true }).check();
   await main.getByRole('button', { name: respond.submit, exact: true }).click();
-  await expect(main.getByRole('heading', { name: respond.acceptedDone })).toBeVisible();
-  await page.reload();
-  await main.getByRole('link', { name: tr.messages.openConversation }).click();
+  // Kabul yanıtındaki conversation_id ile doğrudan konuşmaya (BE-162b).
   await page.waitForURL(new RegExp(`/mesajlar/konusmalar/${UUID}$`));
 
   const message = `Merhaba, görüşmeye açığım. (${RUN})`;
@@ -92,6 +91,15 @@ test('öğrenci iletişim talebini kabul edip mesaj yazar; şirket mesajı gör�
   const conversationId = conversations.items[0]?.conversation_id;
   if (!conversationId) throw new Error('şirketin konuşma listesi boş');
   await recruiter.goto(`/sirket/${orgId}/konusmalar/${conversationId}`);
-  await expect(recruiter.getByRole('main').getByText(message)).toBeVisible();
+  const thread = recruiter.getByRole('main');
+  await expect(thread.getByText(message)).toBeVisible();
+
+  // Mesaj şikâyeti (BE-162b): işe alımcı öğrencinin mesajını şikâyet eder; Go şikâyeti moderasyon kuyruğuna alır.
+  const report = tr.feed.report;
+  const item = thread.getByRole('listitem').filter({ hasText: message });
+  await item.getByRole('button', { name: report.openMessage, exact: true }).click();
+  await item.getByLabel(report.reasons.spam, { exact: true }).check();
+  await item.getByRole('button', { name: report.submit, exact: true }).click();
+  await expect(item.getByRole('status')).toHaveText(report.created);
   await recruiter.context().close();
 });

@@ -5,9 +5,12 @@ import { CardList, CardListItem } from '@/components/ui/card-list';
 import { EventTime } from '@/features/events/components/event-time';
 import { Link } from '@/i18n/navigation';
 import type { ContactRequestStudentDTO } from '@/lib/api/generated/model';
-import { contactRequestPath } from '@/lib/routes';
+import { contactRequestPath, conversationPath } from '@/lib/routes';
 
-/** Bana gelen iletişim talepleri (`listMyContactRequests`, en yeni önce). */
+/**
+ * Bana gelen iletişim talepleri (`listMyContactRequests`, en yeni önce). Kabul edilen talepte Go'nun
+ * `conversation_id`'siyle "Konuşmaya git" (BE-162b).
+ */
 export async function ContactRequestList({ items }: { items: ContactRequestStudentDTO[] }) {
   const t = await getTranslations('messages');
   return (
@@ -31,6 +34,11 @@ export async function ContactRequestList({ items }: { items: ContactRequestStude
                 </>
               ) : null}
             </p>
+            {r.conversation_id ? (
+              <p className="text-sm">
+                <Link href={conversationPath(r.conversation_id)}>{t('openConversation')}</Link>
+              </p>
+            ) : null}
           </article>
         </CardListItem>
       ))}

@@ -4,8 +4,6 @@ import { notFound } from 'next/navigation';
 import { Badge, statusBadgeVariant } from '@/components/ui/badge';
 import { SectionCard } from '@/components/ui/card';
 import { DescriptionList } from '@/components/ui/description-list';
-import { ME_SURFACE } from '@/features/conversations/api';
-import { conversationForRequest } from '@/features/conversations/server/read';
 import { EventTime } from '@/features/events/components/event-time';
 import { OrgName } from '@/features/follows/components/org-name';
 import { appTitle } from '@/features/me/metadata';
@@ -27,7 +25,7 @@ export const generateMetadata = appTitle('contactRequest');
 
 /**
  * İletişim talebi ayrıntısı (`getMyContactRequest`) + bekleyen talepte yanıt formu. Kabul edilen talepte konuşmaya
- * bağlantı (BE-162: kabul konuşmayı açar; WEB-047).
+ * bağlantı (BE-162: kabul konuşmayı açar; WEB-047) Go'nun `conversation_id`'siyle (BE-162b).
  */
 export default async function Page({ params }: Props) {
   await initLocale(params);
@@ -38,12 +36,8 @@ export default async function Page({ params }: Props) {
     { missing: [404] },
   );
   if (!request) notFound();
-  const [t, conversationId] = await Promise.all([
-    getTranslations('messages'),
-    request.status === 'accepted'
-      ? conversationForRequest(ME_SURFACE, request.request_id)
-      : undefined,
-  ]);
+  const t = await getTranslations('messages');
+  const conversationId = request.conversation_id;
   return (
     <main id="main">
       <article>

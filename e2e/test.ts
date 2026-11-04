@@ -44,6 +44,10 @@ export const test = base.extend<{ signedIn: boolean }>({
         body: Buffer.from(await response.arrayBuffer()),
       });
     });
+    // Konuşma sinyali (BE-162b): Go yok, Next de WebSocket'i vekillemez. Bağlantı sunucuya gitmeden açık tutulur
+    // (sinyal yok: yoklama yedeği de çalışmaz, ekran sunucudan geldiği gibi kalır). Sinyal gönderen test kendi
+    // `page.routeWebSocket` taklidini kurar (sayfa yolu bağlamınkinden önce gelir).
+    await context.routeWebSocket(/\/api\/v1\/.*conversations\/live$/, () => {});
     await use(context);
   },
 });

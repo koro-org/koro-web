@@ -4,12 +4,15 @@ import { afterAll, afterEach, beforeAll } from 'vitest';
 
 import type { Problem } from '@/lib/api/http';
 
+import { quietLive } from './live';
+
 /**
  * Testlerde API taklidi (MSW, teknik rapor §4.1). Başarılı yanıtlar Orval'ın ürettiği işleyicilerden
  * (`@/lib/api/generated/endpoints/<etiket>/<etiket>.msw.ts`); hata yanıtları `problem()` ile RFC 9457 biçiminde.
- * Bu modülü içe aktaran test dosyası sunucuyu kendi yaşam döngüsüne bağlar; işlenmeyen istek testi kırar.
+ * Bu modülü içe aktaran test dosyası sunucuyu kendi yaşam döngüsüne bağlar; işlenmeyen istek testi kırar. Konuşma
+ * sinyali WebSocket'leri varsayılan olarak sessizce kabul edilir (`test/live.ts`).
  */
-export const server = setupServer();
+export const server = setupServer(...quietLive);
 
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 afterEach(() => server.resetHandlers());

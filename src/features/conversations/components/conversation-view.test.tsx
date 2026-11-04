@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
@@ -10,9 +11,12 @@ import {
   getListMyConversationMessagesMockHandler,
   getListOrgConversationMessagesMockHandler,
   getMarkMyConversationReadMockHandler,
+  getMarkOrgConversationReadMockHandler,
+  getReportMyConversationMessageMockHandler,
   getSendMyConversationMessageMockHandler,
 } from '@/lib/api/generated/endpoints/messaging/messaging.msw';
 import type { ConversationDTO, MessageDTO } from '@/lib/api/generated/model';
+import { meLive } from '@/test/live';
 import { problem, server } from '@/test/msw';
 import { renderWithProviders } from '@/test/render';
 
@@ -169,6 +173,100 @@ describe('ConversationView', () => {
     expect(await screen.findByText(/Bu konuşmayı kapattın/)).toBeTruthy();
     expect(screen.queryByRole('textbox', { name: /Mesajın/ })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Konuşmayı kapat' })).toBeNull();
+  });
+});
+
+describe('mesaj şikâyeti (BE-162b)', () => {
+  it('yalnız karşı tarafın mesajında; bilgi metni; gövde gerekçe + açıklama, Idempotency-Key', async () => {
+    const reports: { url: string; body: unknown; key: string | null }[] = [];
+    server.use(
+      getReportMyConversationMessageMockHandler(async ({ request }) => {
+        reports.push({
+          url: new URL(request.url).pathname,
+          body: await request.json(),
+          key: request.headers.get('Idempotency-Key'),
+        });
+        return { report_id: '0192f0a4-0000-7000-8000-0000000000e1' };
+      }),
+    );
+    const { user } = setup();
+    const [mine, theirs] = screen.getAllByRole('listitem');
+    expect(within(mine!).queryByRole('button', { name: 'Şikâyet et' })).toBeNull();
+    await user.click(within(theirs!).getByRole('button', { name: 'Şikâyet et' }));
+    expect(
+      screen.getByText(/öncesindeki 5 mesaj moderatörlere iletilir; karşı taraf kimin/),
+    ).toBeTruthy();
+    await user.click(screen.getByRole('radio', { name: 'Taciz ya da zorbalık' }));
+    await user.type(screen.getByRole('textbox', { name: /Açıklama/ }), 'Israrlı ve kaba');
+    await user.click(screen.getByRole('button', { name: 'Şikâyeti gönder' }));
+    expect(await screen.findByText(/Şikâyetin alındı/)).toBeTruthy();
+    expect(reports).toEqual([
+      {
+        url: `/api/v1/me/conversations/${C}/messages/${msg(2, false, '').message_id}/report`,
+        body: { reason: 'harassment', details: 'Israrlı ve kaba' },
+        key: expect.stringMatching(/^[A-Za-z0-9_-]{8,}$/),
+      },
+    ]);
+  });
+
+  it('şirket: öğrencinin mesajı kendi yolundan; ekibin mesajında düğme yok; açık şikâyet (200) "zaten"', async () => {
+    const urls: string[] = [];
+    server.use(
+      getMarkOrgConversationReadMockHandler(),
+      http.post(
+        '*/api/v1/orgs/:orgId/conversations/:conversationId/messages/:messageId/report',
+        ({ request }) => {
+          urls.push(new URL(request.url).pathname);
+          return HttpResponse.json({ report_id: 'r1' }, { status: 200 });
+        },
+      ),
+    );
+    const student = {
+      ...msg(2, false, 'Merhaba, ilgileniyorum.'),
+      sender_side: 'student' as const,
+    };
+    const team = { ...msg(1, false, 'Ekipten yazıyorum'), sender_side: 'company' as const };
+    renderWithProviders(
+      <ConversationView
+        surface={{ kind: 'org', orgId: ORG }}
+        initial={{ ...conversation, company: undefined }}
+        first={{ items: [student, team] }}
+      />,
+    );
+    const user = userEvent.setup();
+    const [teamItem, studentItem] = screen.getAllByRole('listitem');
+    expect(within(teamItem!).queryByRole('button', { name: 'Şikâyet et' })).toBeNull();
+    await user.click(within(studentItem!).getByRole('button', { name: 'Şikâyet et' }));
+    await user.click(screen.getByRole('radio', { name: 'İstenmeyen içerik (spam)' }));
+    await user.click(screen.getByRole('button', { name: 'Şikâyeti gönder' }));
+    expect(await screen.findByText(/açık bir şikâyetin zaten var/)).toBeTruthy();
+    expect(urls).toEqual([
+      `/api/v1/orgs/${ORG}/conversations/${C}/messages/${student.message_id}/report`,
+    ]);
+  });
+});
+
+describe('gerçek zamanlı sinyal (BE-162b)', () => {
+  it('bu konuşmanın sinyali REST’ten yeniden okutur; başka konuşmanınki okutmaz', async () => {
+    const OTHER = '0192f0a4-0000-7000-8000-0000000000c2';
+    let gets = 0;
+    server.use(
+      meLive.addEventListener('connection', ({ client }) => {
+        client.send(JSON.stringify({ type: 'message', conversation_id: OTHER, at: 'x' }));
+        setTimeout(() => {
+          client.send(JSON.stringify({ type: 'message', conversation_id: C, at: 'x' }));
+        }, 50);
+      }),
+    );
+    setup();
+    server.use(
+      getGetMyConversationMockHandler(() => {
+        gets += 1;
+        return { ...conversation, unread_count: 0 };
+      }),
+    );
+    expect(await screen.findByText('Evet, uygunum.')).toBeTruthy();
+    expect(gets).toBe(1);
   });
 });
 
