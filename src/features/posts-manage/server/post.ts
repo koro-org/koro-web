@@ -3,7 +3,7 @@ import 'server-only';
 import { notFound } from 'next/navigation';
 
 import { fetchMine, fetchMineVersioned } from '@/features/me/server/fetch';
-import { openOrgPage } from '@/features/org/server/context';
+import { openOrgPage, type OrgContext } from '@/features/org/server/context';
 import {
   getListOrgEventsUrl,
   type listOrgEventsResponse,
@@ -49,15 +49,25 @@ export async function openPostPage(
  * public etkinlikleri formda aranır (`EventPicker`, Q-24). Gönderiye bağlı etkinlik (`current`) bu listede yoksa (başka
  * kuruluşun ya da daha eski) seçenek olarak kalır; düzenleyeni gönderinin etkinlik özetinden (`EventRefDTO.org`,
  * BE-133: ek `getEvent` okuması yok; org okunamadıysa yalnız başlık).
+ *
+ * Şirket etkinlik düzenlemez (Go `events.event.list_org` yalnız kulüp/üniversite yöneticilerine; şirket rolüne 403):
+ * şirket panelinde kendi etkinlik listesi okunmaz, yalnız başka kuruluşların etkinlikleri aranır. Okunsaydı 403 bütün
+ * sayfayı "erişimin yok"a çevirirdi (WEB-055 gerçek backend koşusu; mock API'de görünmüyordu).
  */
 export async function loadEventOptions(
-  orgId: string,
+  { orgId, kind }: Pick<OrgContext, 'orgId' | 'kind'>,
   current?: Pick<EventRefDTO, 'event_id' | 'title' | 'org'>,
 ): Promise<EventOption[]> {
-  const page = await fetchMine<listOrgEventsResponse>(
-    getListOrgEventsUrl(orgId, { status: ['published'], limit: 100 }),
-  );
-  const options = page.items.filter(isShareableEvent).map(toEventOption);
+  const options =
+    kind === 'company'
+      ? []
+      : (
+          await fetchMine<listOrgEventsResponse>(
+            getListOrgEventsUrl(orgId, { status: ['published'], limit: 100 }),
+          )
+        ).items
+          .filter(isShareableEvent)
+          .map(toEventOption);
   if (current && !options.some((o) => o.value === current.event_id)) {
     options.unshift(toEventRefOption(current));
   }

@@ -9,8 +9,11 @@ import { expect, test } from './test';
  * görünür. Hazırlık (akışın konusu değil) aynı origin API'den: öğrenci keşfe açılır (`updateMyPrivacy`, yayımlı
  * `discovery_profile` rıza metniyle; metin `e2e-real/prep.sql`), işe alımcı (`demo.ik`, MFA istemeyen rol) keşifte
  * takma adı bulup talep gönderir (`createContactRequest`; `discovery_access` + `contact_request` hakkı prep.sql'de).
+ * Keşif toplamda 10'dan az eşleşmede boş döner (k ≥ 10, T-68): eşiği prep.sql'in başka üniversiteden keşfe açtığı 10
+ * demo öğrenci doldurur; demo öğrenci, takma adı şirkete özgü olduğundan, profildeki üniversitesiyle seçilir.
  */
 type Notice = { notice_version_id: string; body_sha256: string };
+type University = { university: { university_id: string } };
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 
 test('öğrenci iletişim talebini kabul edip mesaj yazar; şirket mesajı görür', async ({
@@ -18,6 +21,7 @@ test('öğrenci iletişim talebini kabul edip mesaj yazar; şirket mesajı gör�
   browser,
 }) => {
   await signIn(page, DEMO.student);
+  const own = await api<University>(page, 'GET', '/api/v1/me/student-profile');
   const notices = await api<{ items: Notice[] }>(
     page,
     'GET',
@@ -38,20 +42,23 @@ test('öğrenci iletişim talebini kabul edip mesaj yazar; şirket mesajı gör�
   const recruiter = await openUser(browser);
   await signIn(recruiter, DEMO.recruiter);
   const orgId = await myOrgId(recruiter, 'company');
-  const profiles = await api<{ items: { anon_id: string }[] }>(
+  const profiles = await api<{ items: ({ anon_id: string } & University)[] }>(
     recruiter,
     'GET',
     `/api/v1/orgs/${orgId}/discovery/profiles?limit=20`,
   );
-  // Demo verisinde keşfe açık tek öğrenci yukarıdaki.
-  expect(profiles.items).toHaveLength(1);
+  // Keşfe açık öğrenciler: prep.sql'in 10'u (başka üniversite) + yukarıdaki; kendi üniversitesinden tek o.
+  const mine = profiles.items.filter(
+    (p) => p.university.university_id === own.university.university_id,
+  );
+  expect(mine).toHaveLength(1);
   const subject = `Gerçek uçtan uca görüşme ${RUN}`;
   const request = await api<{ request_id: string }>(
     recruiter,
     'POST',
     `/api/v1/orgs/${orgId}/contact-requests`,
     {
-      anon_id: profiles.items[0]!.anon_id,
+      anon_id: mine[0]!.anon_id,
       subject,
       message: 'Staj programımız hakkında seninle görüşmek isteriz.',
     },

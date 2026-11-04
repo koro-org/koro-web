@@ -101,10 +101,7 @@ export async function renderPostList(ctx: OrgContext, search: SearchParams): Pro
 
 /** Yeni gönderi (taslak; `createPost`). Kitle: herkese açık ya da takipçiler. */
 export async function renderNewPost(ctx: OrgContext): Promise<ReactNode> {
-  const [t, events] = await Promise.all([
-    getTranslations('postsManage'),
-    loadEventOptions(ctx.orgId),
-  ]);
+  const [t, events] = await Promise.all([getTranslations('postsManage'), loadEventOptions(ctx)]);
   return (
     <main id="main">
       <h1>{t('newTitle')}</h1>
@@ -128,7 +125,7 @@ export async function renderTargetedPost(ctx: OrgContext): Promise<ReactNode> {
   const company = ctx.kind === 'company';
   const [t, events, segments, entitlements] = await Promise.all([
     getTranslations('postsManage'),
-    loadEventOptions(ctx.orgId),
+    loadEventOptions(ctx),
     fetchMine<listSegmentsResponse>(getListSegmentsUrl(ctx.orgId, { limit: 100 })),
     company
       ? fetchMine<listOrgEntitlementsResponse>(getListOrgEntitlementsUrl(ctx.orgId, { limit: 1 }))
@@ -178,7 +175,7 @@ export async function renderPost(
     actions.edit
       ? fetchMine<getPostStatsResponse>(getGetPostStatsUrl(post.data.post_id))
       : undefined,
-    actions.edit ? loadEventOptions(ctx.orgId, post.data.event) : [],
+    actions.edit ? loadEventOptions(ctx, post.data.event) : [],
   ]);
   return (
     <main id="main">
