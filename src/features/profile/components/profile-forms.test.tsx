@@ -45,6 +45,7 @@ const profile: StudentProfileSelfDTO = {
     show_clubs_on_grant: false,
     show_contact_on_grant: false,
     activity_ranking_choice: 'default',
+    recommendation_choice: 'default',
   },
 };
 

@@ -1469,6 +1469,13 @@
         "enabled": "I want to appear",
         "disabled": "I do not want to appear"
       },
+      "recommendation": "Personal recommendations",
+      "recommendationHint": "The \"For you\" section of your dashboard shows events and clubs that may suit you. Recommendations are made only from your own data on the platform (the clubs you follow and belong to, the events you attended, your university and department) and are shown only to you; they are never disclosed to any organisation or company. Clubs and events of a sensitive category are never used.",
+      "recommendationOptions": {
+        "default": "Default ({minor, select, true {off for users under 18} other {on}})",
+        "enabled": "On",
+        "disabled": "Off"
+      },
       "minorHint": "Users under 18 cannot turn on discoverability or contact sharing.",
       "submit": "Save",
       "noticeUnavailable": "The consent text could not be loaded. Reload the page and try again to turn this setting on."
@@ -1494,6 +1501,27 @@
       "historyEmpty": "You have no consent records yet.",
       "historyGranted": "Consent given: {purpose}",
       "historyWithdrawn": "Consent withdrawn: {purpose}"
+    }
+  },
+  "recommendations": {
+    "title": "For you",
+    "eventsTitle": "Events",
+    "clubsTitle": "Clubs",
+    "empty": "We have nothing to recommend yet. Recommendations appear here as you follow clubs and attend events.",
+    "offTitle": "You turned recommendations off",
+    "offerTitle": "Would you like to turn on recommendations?",
+    "offDescription": "Recommendations are made only from your own data and shown only to you. You can turn them on or off in your privacy settings.",
+    "settingsLink": "Privacy settings",
+    "reasons": {
+      "followedClub": "A club you follow",
+      "followedOrg": "An organisation you follow",
+      "attendedCategory": "Like events you attended",
+      "sameUniversity": "At your university",
+      "popular": "Popular",
+      "startingSoon": "Soon",
+      "attendedOrganiser": "Organised an event you attended",
+      "popularInDepartment": "Popular in your department",
+      "popularInUniversity": "Popular at your university"
     }
   },
   "terms": {

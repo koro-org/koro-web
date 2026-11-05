@@ -29,10 +29,12 @@ import { useApiForm } from '@/lib/forms/use-api-form';
  * anonim profili bulabilir) ve `show_contact_on_grant` (iletişim paylaşımı) **açık rızanın** aynasıdır: açarken
  * gösterilen rıza metninin kanıtı (`consent.discovery_profile` / `consent.contact_info_share`) gönderilir,
  * kapatmak rızayı geri çeker; ayar ve rıza kaydı Go'da tek işlemde değişir. 18 yaş altı bu ikisini açamaz (Go:
- * 422 `students.minor_restricted`). Yalnız değişen alanlar gönderilir.
+ * 422 `students.minor_restricted`). `recommendation_choice` (BE-174 "Senin için" önerileri) rıza aynası değildir.
+ * Yalnız değişen alanlar gönderilir.
  */
 const B = UpdateMyPrivacyBody.shape;
 const RANKING = B.activity_ranking_choice.unwrap().options;
+const RECOMMENDATION = B.recommendation_choice.unwrap().options;
 
 /** Ayar → aynası olduğu rıza amacı (backend `internal/students/privacy.go`; amaç kodları consent kataloğunda). */
 export const PRIVACY_CONSENT_PURPOSES = {
@@ -45,6 +47,7 @@ const schema = z.object({
   show_clubs_on_grant: B.show_clubs_on_grant.unwrap(),
   show_contact_on_grant: B.show_contact_on_grant.unwrap(),
   activity_ranking_choice: B.activity_ranking_choice.unwrap(),
+  recommendation_choice: B.recommendation_choice.unwrap(),
 });
 
 type Values = z.output<typeof schema>;
@@ -82,6 +85,7 @@ export function PrivacyForm({
     show_clubs_on_grant: privacy.show_clubs_on_grant,
     show_contact_on_grant: privacy.show_contact_on_grant,
     activity_ranking_choice: privacy.activity_ranking_choice,
+    recommendation_choice: privacy.recommendation_choice,
   });
   const text = (purpose: string) => {
     const notice = notices.data ? consentNoticeFor(notices.data, purpose) : undefined;
@@ -97,6 +101,7 @@ export function PrivacyForm({
         show_contact_on_grant: t('showContact'),
         show_clubs_on_grant: t('showClubs'),
         activity_ranking_choice: t('ranking'),
+        recommendation_choice: t('recommendation'),
       }}
       submit={(values) =>
         guard(async () => {
@@ -138,6 +143,16 @@ export function PrivacyForm({
         name="activity_ranking_choice"
         hint={t('rankingHint')}
         options={RANKING.map((value) => ({ value, label: t(`rankingOptions.${value}`) }))}
+      />
+      {/* Kişisel öneriler (BE-174): rıza değil, kendi verinle yalnız sana; reşit olmayan da açabilir. "Varsayılan"
+          ürün ayarını izler (yetişkinde açık, 18 yaş altında kapalı). */}
+      <RadioGroup
+        name="recommendation_choice"
+        hint={t('recommendationHint')}
+        options={RECOMMENDATION.map((value) => ({
+          value,
+          label: t(`recommendationOptions.${value}`, { minor: String(isMinor) }),
+        }))}
       />
       <SubmitButton>{t('submit')}</SubmitButton>
       <SavedStatus saved={saved} />

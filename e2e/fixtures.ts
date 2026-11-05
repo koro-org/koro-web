@@ -19,6 +19,7 @@ import {
 import { getAdminGetReportMockHandler } from '@/lib/api/generated/endpoints/feed/feed.msw';
 import { getAdminGetProductMetricsMockHandler } from '@/lib/api/generated/endpoints/kvkk/kvkk.msw';
 import { getGetMyWebPushConfigMockHandler } from '@/lib/api/generated/endpoints/notify/notify.msw';
+import { getListMyRecommendationsMockHandler } from '@/lib/api/generated/endpoints/recommend/recommend.msw';
 import {
   getGetAdminStatsMockHandler,
   getGetClubStatsMockHandler,
@@ -235,6 +236,17 @@ const CLUB_CARDS = {
     },
   ],
   next_cursor: undefined,
+};
+
+/**
+ * Panelin "Senin için" bölümü (WEB-062, BE-174): öneriler açık, bir etkinlik (asıl rozet + "Yakında" ek rozeti) ve
+ * bir kulüp; a11y taraması bölümü dolu hâliyle görür.
+ */
+const RECOMMENDATIONS = {
+  enabled: true,
+  choice: 'default' as const,
+  events: [{ event: EVENT, reasons: ['followed_org' as const, 'starting_soon' as const] }],
+  clubs: [{ club: CLUB_CARDS.items[0]!, reasons: ['popular_in_university' as const] }],
 };
 
 /**
@@ -573,6 +585,7 @@ export const fixtureHandlers = [
   getGetUniversityStatsMockHandler(UNIVERSITY_STATS),
   getListEventsMockHandler(EVENT_CARDS),
   getListClubsMockHandler(CLUB_CARDS),
+  getListMyRecommendationsMockHandler(RECOMMENDATIONS),
   getGetClubMockHandler(({ params }) =>
     getGetClubResponseMock({
       club_id: String(params.clubId),
