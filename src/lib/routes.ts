@@ -13,6 +13,8 @@ export const PROTECTED_PREFIXES = [
   '/takip',
   '/uyeliklerim',
   '/ayarlar',
+  // Bildirim/e-posta bağlantısı çözücüsü (WEB-061; route handler, `NOTIFICATION_OPEN_PATH`)
+  '/bildirim-ac',
   // (org): organizasyon panelleri (WEB-010; `ORG_PANEL_PATHS` aşağıda)
   '/kulup',
   '/sirket',
@@ -72,6 +74,13 @@ export const myTicketPath = (registrationId: string) =>
 /** Oturumlu etkinlik görünümü (`university`/`members` görünürlüğü); `key` = `<event_id>-<slug>`. */
 export const signedInEventPath = (key: string) => `${MY_EVENTS_PATH}/etkinlik/${key}`;
 export const NOTIFICATIONS_PATH = '/bildirimler';
+/**
+ * Org'lu uygulama yollarının oturumlu çözücüsü (WEB-061; `app/[locale]/bildirim-ac/[...yol]/route.ts`):
+ * `/bildirim-ac/orgs/<org_id>/…` → okurun üyelik türüyle panel yolu, olmazsa `NOTIFICATIONS_PATH`. Go yolu olduğu gibi
+ * eklenir (yalnız katalog biçimleri; kimlikler UUID, kişisel veri yok).
+ */
+export const NOTIFICATION_OPEN_PATH = '/bildirim-ac';
+export const notificationOpenPath = (appPath: string) => `${NOTIFICATION_OPEN_PATH}${appPath}`;
 export const FEED_PATH = '/duyurular';
 export const SAVED_POSTS_PATH = `${FEED_PATH}/kaydedilenler`;
 /** Akışımdan gizlediğim gönderiler (WEB-038, Q-35; `listMyHiddenPosts`): buradan geri alınır. */

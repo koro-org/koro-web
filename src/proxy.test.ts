@@ -67,6 +67,27 @@ describe('proxy', () => {
     expect(order.search).toBe('');
   });
 
+  it('org yolu (tür bilinmez) → oturumlu çözücü; oturumsuzsa ikinci adımda giriş, dönüş çözücüye (WEB-061)', () => {
+    const org = '0192f0a4-7b1c-7d2e-8f3a-123456789abc';
+    const order = '0192f0a4-1111-7000-8000-000000000001';
+    const res = proxy(get(`/orgs/${org}/orders/${order}?utm=x`));
+    expect(res.status).toBe(307);
+    const loc = new URL(res.headers.get('location')!);
+    expect(loc.origin).toBe('https://koro.example');
+    expect(loc.pathname).toBe(`/bildirim-ac/orgs/${org}/orders/${order}`);
+    expect(loc.search).toBe('');
+
+    const login = new URL(proxy(get(loc.pathname)).headers.get('location')!);
+    expect(login.pathname).toBe('/giris');
+    expect(login.searchParams.get('next')).toBe(loc.pathname);
+
+    const signedIn = proxy(get(loc.pathname, `${SESSION_COOKIE}=abc`));
+    expect(signedIn.headers.get('location')).toBeNull();
+
+    // Biçim dışı org yolu çözücüye de gitmez (Next 404).
+    expect(proxy(get('/orgs/not-a-uuid')).headers.get('location')).toBeNull();
+  });
+
   it('dil önekli ya da web karşılığı olmayan uygulama yolu yönlendirilmez', () => {
     const id = '0192f0a4-7b1c-7d2e-8f3a-123456789abc';
     expect(proxy(get(`/en/me/registrations/${id}`)).headers.get('location')).toBeNull();
