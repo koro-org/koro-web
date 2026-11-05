@@ -1,7 +1,7 @@
 import tr from '@/messages/tr.json' with { type: 'json' };
 import { ADMIN_PATHS, orgPanelPaths } from '@/lib/routes';
 
-import { MODEL_A_OFFERING, payOrder, paymentInstructions, placeOrder } from './commerce';
+import { MODEL_A_OFFERING, payOrder, paymentInstructions, placeOrder, UUID } from './commerce';
 import { fmt, syntheticIban } from './data';
 import { DEMO } from './env';
 import { myOrgId, openUser, reauthTotp, signInStaff, signInWithMfa } from './session';
@@ -15,8 +15,6 @@ import { expect, test } from './test';
  * finans yöneticisi (talep edenden farklı göz) iadeyi yeniden doğrulamayla (TOTP) onaylar → alıcı talebin kabul
  * edildiğini ve iadenin "onaylandı, EFT bekleniyor" durumunu görür. EFT kaydı (dekont yüklemesi) bu akışın dışında.
  */
-const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
-
 test('alıcı iade talep eder, platform kabul eder, finans onaylar, alıcı durumu görür', async ({
   page,
   browser,

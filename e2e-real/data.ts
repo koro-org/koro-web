@@ -44,3 +44,36 @@ export function syntheticIban(account: number): string {
 export function pastDate(days: number): string {
   return new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 }
+
+/**
+ * Yüklenecek sentetik kanıt belgesi (banka hesabı kanıtı, transfer/EFT dekontu; WEB-064): tek sayfalık geçerli PDF
+ * (Go içerik baytlarını `%PDF-` ile tanır, `internal/files`). Playwright `setInputFiles` biçiminde. Metin ASCII ve
+ * sentetiktir; gerçek bir hesap ya da işlem değildir.
+ */
+export function syntheticPdf(name: string, text: string) {
+  const line = text.replace(/[^\x20-\x7e]/g, '?').replace(/[()\\]/g, '');
+  const content = `BT /F1 12 Tf 72 720 Td (${line}) Tj ET`;
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
+    `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+  ];
+  let pdf = '%PDF-1.4\n';
+  const offsets = objects.map((body, i) => {
+    const offset = pdf.length;
+    pdf += `${i + 1} 0 obj\n${body}\nendobj\n`;
+    return offset;
+  });
+  const xref = pdf.length;
+  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  pdf += offsets.map((o) => `${String(o).padStart(10, '0')} 00000 n \n`).join('');
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return { name, mimeType: 'application/pdf', buffer: Buffer.from(pdf, 'latin1') };
+}
+
+/** Metinle başlayan erişilebilir ad (ör. `"Sipariş {orderNo}: {amount}"` şablonunun tutarsız başı). */
+export function startsWith(text: string): RegExp {
+  return new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`);
+}

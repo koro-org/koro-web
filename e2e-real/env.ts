@@ -17,6 +17,16 @@ export const MAILPIT_URL = (process.env.E2E_REAL_MAILPIT_URL ?? 'http://127.0.0.
   '',
 );
 
+/**
+ * SeaweedFS (S3 API; yığında `127.0.0.1:8333`) ve yığının bucket'ları (koro-backend `.env.example` `S3_BUCKET_*`,
+ * `loadtest/compose.yaml` `seaweedfs-buckets`). Kenar vekili bu bucket yollarını depolamaya geçirir (WEB-064).
+ */
+export const STORAGE_URL = (process.env.E2E_REAL_STORAGE_URL ?? 'http://127.0.0.1:8333').replace(
+  /\/+$/,
+  '',
+);
+export const STORAGE_BUCKETS = ['koro-quarantine-dev', 'koro-files-dev'] as const;
+
 /** Demo hesaplarının sentetik parolası (`koro seed demo -password`; koro-backend `loadtest/compose.yaml`). Sır değil. */
 export const DEMO_PASSWORD = process.env.KORO_DEMO_PASSWORD ?? 'demo-demo-demo-demo-2026';
 
