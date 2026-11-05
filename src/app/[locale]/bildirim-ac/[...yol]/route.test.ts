@@ -4,6 +4,10 @@ import {
   getGetMeMockHandler,
   getGetMeResponseMock,
 } from '@/lib/api/generated/endpoints/identity/identity.msw';
+import {
+  getGetOrgMockHandler,
+  getGetOrgResponseMock,
+} from '@/lib/api/generated/endpoints/orgs/orgs.msw';
 import type { MembershipDTO } from '@/lib/api/generated/model';
 import { problem, server } from '@/test/msw';
 
@@ -146,5 +150,114 @@ describe('org bağlantı çözücüsü (WEB-061)', () => {
   it('geçersiz dil parametresi varsayılan dile düşer', async () => {
     server.use(me(MEMBER_OF_ALL));
     expect(await target(`/orgs/${CLUB}`, 'xx')).toBe(`/kulup/${CLUB}`);
+  });
+});
+
+describe('platform ekibi: üye olunmayan org → yönetim karşılığı (WEB-065)', () => {
+  /** `getOrg` taklidi: yoldaki org'u verilen türle döndürür; her çağrının org kimliği kaydedilir. */
+  function org(kind: 'club' | 'company' | 'university' | 'ngo', asked: string[] = []) {
+    return getGetOrgMockHandler(({ params }) => {
+      asked.push(String(params.orgId));
+      return getGetOrgResponseMock({
+        org_id: String(params.orgId),
+        kind,
+        status: 'pending_review',
+      });
+    });
+  }
+
+  it.each([
+    ['company', `/orgs/${STRANGER}/orders/${ID}`, `/admin/finans/siparisler/${ID}`],
+    [
+      'company',
+      `/orgs/${STRANGER}/orders/${ID}/payment-instructions`,
+      `/admin/finans/siparisler/${ID}`,
+    ],
+    ['club', `/orgs/${STRANGER}`, `/admin/kuruluslar/${STRANGER}`],
+    ['club', `/orgs/${STRANGER}/payouts/${ID}`, `/admin/finans/hakedisler/${ID}`],
+    ['university', `/orgs/${STRANGER}/sales`, `/admin/finans/kuruluslar/${STRANGER}`],
+    [
+      'club',
+      `/orgs/${STRANGER}/payees/${ID}`,
+      `/admin/finans/kuruluslar/${STRANGER}/alacaklilar/${ID}`,
+    ],
+    ['company', `/orgs/${STRANGER}/invoices/${ID}`, '/admin/finans/faturalar'],
+    ['club', `/orgs/${STRANGER}/legal-parties/${ID}`, `/admin/finans/yasal-taraflar/${ID}`],
+    ['company', `/orgs/${STRANGER}/refund-requests/${ID}`, `/admin/finans/iade-talepleri/${ID}`],
+    ['club', `/orgs/${STRANGER}/offerings`, '/admin/katalog/teklifler'],
+    // Kişisel veri ekranı / yönetimde ayrı ekran yok → kuruluşun yönetim sayfası.
+    ['club', `/orgs/${STRANGER}/events/${ID}/registrations/${ID}`, `/admin/kuruluslar/${STRANGER}`],
+    ['company', `/orgs/${STRANGER}/conversations/${ID}`, `/admin/kuruluslar/${STRANGER}`],
+    // Türün panelinde karşılığı yok (kulübün alıcı siparişi) ya da paneli olmayan tür.
+    ['club', `/orgs/${STRANGER}/orders/${ID}`, `/admin/kuruluslar/${STRANGER}`],
+    ['ngo', `/orgs/${STRANGER}/sales`, `/admin/kuruluslar/${STRANGER}`],
+  ] as const)('platform yöneticisi, %s: %s → %s', async (kind, path, href) => {
+    const asked: string[] = [];
+    server.use(me([], ['platform_admin']), org(kind, asked));
+    expect(await target(path)).toBe(href);
+    expect(asked).toEqual([STRANGER]);
+  });
+
+  it('ekranın gezinme rolü yoksa kuruluşun yönetim sayfası (destek: sipariş var, hakediş yok)', async () => {
+    server.use(me([], ['support']), org('club'));
+    expect(await target(`/orgs/${STRANGER}/payouts/${ID}`)).toBe(`/admin/kuruluslar/${STRANGER}`);
+    server.use(me([], ['support']), org('company'));
+    expect(await target(`/orgs/${STRANGER}/orders/${ID}`)).toBe(`/admin/finans/siparisler/${ID}`);
+  });
+
+  it('İngilizce önek korunur', async () => {
+    server.use(me([], ['platform_admin']), org('club'));
+    expect(await target(`/orgs/${STRANGER}`, 'en')).toBe(`/en/admin/kuruluslar/${STRANGER}`);
+  });
+
+  it('üyelik önce gelir: platform yöneticisi üyesi olduğu org’da panele, getOrg sorulmaz', async () => {
+    const asked: string[] = [];
+    server.use(me(MEMBER_OF_ALL, ['platform_admin']), org('company', asked));
+    expect(await target(`/orgs/${COMPANY}/orders/${ID}`)).toBe(
+      `/sirket/${COMPANY}/siparisler/${ID}`,
+    );
+    // Üye ama türün panelinde karşılık yok: eskisi gibi /bildirimler, yönetime düşmez.
+    expect(await target(`/orgs/${CLUB}/orders/${ID}`)).toBe('/bildirimler');
+    expect(asked).toEqual([]);
+  });
+
+  it.each([
+    ['rolsüz', []],
+    [
+      'kuruluş ekranı ipucu olmayan rol (finans, DPO, talent)',
+      ['finance_admin', 'dpo', 'talent_auditor'],
+    ],
+  ])('%s okur: davranış ve var/yok gizliliği aynı, Go’ya yalnız /me sorulur', async (_, roles) => {
+    const paths: string[] = [];
+    server.use(me(MEMBER_OF_ALL, roles), org('company'));
+    server.events.on('request:start', ({ request }) => paths.push(new URL(request.url).pathname));
+    const outcomes = await Promise.all([
+      target(`/orgs/${STRANGER}/orders/${ID}`),
+      target(`/orgs/${STRANGER}`),
+    ]);
+    server.events.removeAllListeners();
+    expect(outcomes).toEqual(['/bildirimler', '/bildirimler']);
+    expect(paths).toEqual(['/api/v1/me', '/api/v1/me']);
+  });
+
+  it.each([404, 403, 503])('yönetimin org okuması %i → /bildirimler', async (status) => {
+    server.use(
+      me([], ['platform_admin']),
+      problem('get', '/api/v1/orgs/:orgId', { status, code: 'orgs.not_found' }),
+    );
+    expect(await target(`/orgs/${STRANGER}/orders/${ID}`)).toBe('/bildirimler');
+  });
+
+  it('katalog dışı yol platform yöneticisinde de Go’ya sorulmaz', async () => {
+    let asked = false;
+    server.use(
+      me([], ['platform_admin']),
+      getGetOrgMockHandler(() => {
+        asked = true;
+        return getGetOrgResponseMock();
+      }),
+    );
+    expect(await target(`/orgs/${STRANGER}/orders/${ID}/extra`)).toBe('/bildirimler');
+    expect(asked).toBe(false);
   });
 });

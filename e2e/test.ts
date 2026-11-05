@@ -11,6 +11,12 @@ import { MOCK_API_PORT } from './global-setup';
 export const SESSION = '__Host-koro_session=e2e-oturum';
 
 /**
+ * Platform rolü olmayan okurun sahte oturumu (WEB-065): taklit `getMe` bu değerde `platform_roles: []` döndürür
+ * (`e2e/fixtures.ts` `PLAIN_SESSION_VALUE`); üyelikler aynı. Yalnız `request` zinciriyle kullanılır.
+ */
+export const PLAIN_SESSION = '__Host-koro_session=e2e-rolsuz';
+
+/**
  * Ortak test kalıbı (WEB-048c): tarayıcının aynı origin `/api/v1/*` istekleri API taklidine yönlenir (üretim
  * sunucusunda Next bu yolu Go'ya vekillemez; üretimde Traefik yapar). `signedIn` → her isteğe sahte oturum cookie'si:
  * proxy'nin iyimser yönlendirmesi geçer, Next cookie'yi taklide iletir; değer anlamsızdır (taklit oturum doğrulamaz).
