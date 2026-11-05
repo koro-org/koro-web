@@ -44,9 +44,7 @@ export async function signIn(
   await page.goto('/giris');
   const main = mainOf(page);
   await main.getByLabel(tr.auth.fields.email, { exact: true }).fill(email);
-  await main
-    .getByLabel(tr.auth.fields.password, { exact: true })
-    .fill(state.password ?? DEMO_PASSWORD);
+  await main.getByLabel(tr.auth.fields.password, { exact: true }).fill(passwordOf(email));
   await main.getByRole('button', { name: tr.auth.login.submit, exact: true }).click();
   if (state.totpSecret) {
     await expect(main.getByRole('heading', { name: tr.auth.mfa.title })).toBeVisible();
@@ -127,6 +125,11 @@ export async function myOrgId(
   return membership.org_id;
 }
 
+/** Hesabın bu koşudaki parolası (sıfırlandıysa durum dosyasındaki, değilse demo parolası); yeniden doğrulama için. */
+export function passwordOf(email: string): string {
+  return accountState(email).password ?? DEMO_PASSWORD;
+}
+
 /**
  * MFA isteyen rol (şirket sahibi, platform yöneticisi; 03 k-mfa) için oturum: hesapta TOTP yoksa önce parolayla
  * girilir, TOTP kaydedilip onaylanır (sır yalnız durum dosyasında), cookie'ler silinir ve TOTP adımıyla yeniden
@@ -135,7 +138,7 @@ export async function myOrgId(
 export async function signInWithMfa(page: Page, email: string): Promise<void> {
   if (!accountState(email).totpSecret) {
     await signIn(page, email);
-    const password = accountState(email).password ?? DEMO_PASSWORD;
+    const password = passwordOf(email);
     const enrolment = await api<{ secret_base32: string }>(page, 'POST', '/api/v1/me/mfa/totp', {
       reauth: { password },
     });

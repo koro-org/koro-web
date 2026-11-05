@@ -1,7 +1,8 @@
 # Gerçek backend'li uçtan uca test (WEB-055): koro-backend `loadtest/compose.yaml`'ın üstüne bindirme. Yalnız web'le
 # birlikte çalışmanın gerektirdiği değişkenler (yerel tam yığın notu, INDEX 1 Kasım ~01:30): güvenilen origin, web
-# anahtarı, revalidate sırrı + web'in iç adresi, tarayıcının erişeceği S3 imza adresi. Sırlar koşuya özgü rastgele
-# değerlerdir (scripts/e2e-real-stack.sh üretir); burada göreli yol yok (proje dizini koro-backend/loadtest).
+# anahtarı, revalidate sırrı + web'in iç adresi, tarayıcının erişeceği S3 imza adresi (kenar vekili). Sırlar koşuya
+# özgü rastgele değerlerdir (scripts/e2e-real-stack.sh üretir); burada göreli yol yok (proje dizini
+# koro-backend/loadtest).
 x-web-env: &web-env
   TRUSTED_ORIGINS: http://localhost:3000
   APP_LINK_BASE_URL: http://localhost:3000
@@ -10,7 +11,9 @@ x-web-env: &web-env
   KORO_REVALIDATE_SECRET: ${KORO_REVALIDATE_SECRET:?KORO_REVALIDATE_SECRET gerekli}
   # Next üretim sunucusu koşucuda (Playwright webServer, 0.0.0.0:3100); konteynerden ana makineye.
   KORO_WEB_INTERNAL_URL: http://host.docker.internal:3100
-  S3_PRESIGN_ENDPOINT: http://localhost:8333
+  # İmzalı yükleme/indirme adresleri kenar vekilinin origin'i için (WEB-064): vekil bucket yollarını SeaweedFS'e geçirir,
+  # tarayıcının doğrudan PUT'u aynı origin'de kalır (üretim derlemesinin CSP'si http depolama origin'ini kabul etmez).
+  S3_PRESIGN_ENDPOINT: http://localhost:3000
 
 services:
   # GHCR imajı çekilip etiketlendiyse yeniden derlenmesin (temel dosyada `pull_policy: build`).
