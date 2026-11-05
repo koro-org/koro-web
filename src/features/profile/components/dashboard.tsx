@@ -1,10 +1,12 @@
 import { getFormatter, getTranslations } from 'next-intl/server';
+import { Suspense } from 'react';
 
 import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { SectionCard } from '@/components/ui/card';
 import { DescriptionList } from '@/components/ui/description-list';
 import { Notice } from '@/components/ui/notice';
+import { ForYou } from '@/features/recommendations/components/for-you';
 import { Link } from '@/i18n/navigation';
 import type { MeDTO, MyEduVerificationDTO } from '@/lib/api/generated/model';
 import {
@@ -25,7 +27,8 @@ import { showsStudentSections } from '../student';
 
 /**
  * Panel özeti (`getMe` + öğrenci doğrulaması): kim olduğun, e-posta ve öğrenci doğrulaması, iki adımlı doğrulama,
- * hızlı bağlantılar (platform rolü varsa yönetim paneli). Yalnız gösterim; menü ipuçları (`capabilities`) yetki sayılmaz, her eylemi Go denetler.
+ * doğrulanmış öğrencide "Senin için" önerileri (BE-174; kendi deliğinde, Go 403/hata → bölüm yok), hızlı bağlantılar
+ * (platform rolü varsa yönetim paneli). Yalnız gösterim; menü ipuçları (`capabilities`) yetki sayılmaz, her eylemi Go denetler.
  */
 export async function Dashboard({ me, edu }: { me: MeDTO; edu: MyEduVerificationDTO | null }) {
   const [t, format] = await Promise.all([getTranslations('profile.dashboard'), getFormatter()]);
@@ -80,6 +83,12 @@ export async function Dashboard({ me, edu }: { me: MeDTO; edu: MyEduVerification
             </p>
           ) : null}
         </SectionCard>
+      ) : null}
+      {/* Öneri ucu yalnız doğrulanmış öğrenciye açık (diğerine Go 403); ipucu yalnız gereksiz isteği önler. */}
+      {me.student.status === 'verified' ? (
+        <Suspense fallback={null}>
+          <ForYou />
+        </Suspense>
       ) : null}
       <nav aria-labelledby="dashboard-links">
         <h2 id="dashboard-links">{t('linksTitle')}</h2>

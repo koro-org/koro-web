@@ -1469,6 +1469,13 @@
         "enabled": "Yer almak istiyorum",
         "disabled": "Yer almak istemiyorum"
       },
+      "recommendation": "Kişisel öneriler",
+      "recommendationHint": "Panelindeki \"Senin için\" bölümünde sana uygun olabilecek etkinlik ve kulüpler gösterilir. Öneriler yalnızca platformdaki kendi verinle (takip ettiğin ve üyesi olduğun kulüpler, katıldığın etkinlikler, üniversiten ve bölümün) hazırlanır ve yalnızca sana gösterilir; hiçbir kuruma ya da şirkete açılmaz. Hassas kategorideki kulüpler ve etkinlikler öneride kullanılmaz.",
+      "recommendationOptions": {
+        "default": "Varsayılan ({minor, select, true {18 yaşından küçükler için kapalı} other {açık}})",
+        "enabled": "Açık",
+        "disabled": "Kapalı"
+      },
       "minorHint": "18 yaşından küçükler keşfedilebilirliği ve iletişim paylaşımını açamaz.",
       "submit": "Kaydet",
       "noticeUnavailable": "Rıza metni şu anda yüklenemedi. Bu ayarı açmak için sayfayı yenileyip tekrar dene."
@@ -1494,6 +1501,27 @@
       "historyEmpty": "Henüz bir izin kaydın yok.",
       "historyGranted": "İzin verildi: {purpose}",
       "historyWithdrawn": "İzin geri çekildi: {purpose}"
+    }
+  },
+  "recommendations": {
+    "title": "Senin için",
+    "eventsTitle": "Etkinlikler",
+    "clubsTitle": "Kulüpler",
+    "empty": "Şimdilik sana önerebileceğimiz bir şey yok. Kulüpleri takip ettikçe ve etkinliklere katıldıkça öneriler burada görünür.",
+    "offTitle": "Önerileri kapattın",
+    "offerTitle": "Önerileri açmak ister misin?",
+    "offDescription": "Öneriler yalnızca kendi verinle hazırlanır ve yalnızca sana gösterilir. Gizlilik ayarlarından açıp kapatabilirsin.",
+    "settingsLink": "Gizlilik ayarları",
+    "reasons": {
+      "followedClub": "Takip ettiğin kulüp",
+      "followedOrg": "Takip ettiğin kurum",
+      "attendedCategory": "Katıldığın etkinliklere benzer",
+      "sameUniversity": "Üniversitende",
+      "popular": "Popüler",
+      "startingSoon": "Yakında",
+      "attendedOrganiser": "Etkinliğine katıldığın kulüp",
+      "popularInDepartment": "Bölümünde popüler",
+      "popularInUniversity": "Üniversitende popüler"
     }
   },
   "terms": {

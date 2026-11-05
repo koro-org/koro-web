@@ -248,6 +248,7 @@ describe('UserRecords (break-glass)', () => {
       show_contact_on_grant: false,
       show_clubs_on_grant: false,
       activity_ranking_choice: 'default',
+      recommendation_choice: 'default',
     },
     profile: {
       headline: 'Bilgisayar mühendisliği öğrencisi',

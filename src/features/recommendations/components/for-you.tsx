@@ -1,0 +1,84 @@
+import { getTranslations } from 'next-intl/server';
+
+import { Badge } from '@/components/ui/badge';
+import { buttonVariants } from '@/components/ui/button';
+import { SectionCard } from '@/components/ui/card';
+import { CardList } from '@/components/ui/card-list';
+import { EmptyState } from '@/components/ui/empty-state';
+import { ClubCard } from '@/features/clubs/components/club-card';
+import { EventCardList } from '@/features/events/components/event-card-list';
+import { Link } from '@/i18n/navigation';
+import { PRIVACY_SETTINGS_PATH } from '@/lib/routes';
+
+import { loadRecommendations } from '../server/load';
+import type { RecommendationReasonKey, RecommendationsView } from '../view';
+
+/**
+ * Panelde "Senin için" (BE-174): okuma bölümün kendi `<Suspense>` deliğinde, panelin geri kalanını bekletmez. Go
+ * 403/hata → hiçbir şey çizilmez.
+ */
+export async function ForYou() {
+  const view = await loadRecommendations();
+  return view ? <ForYouSection view={view} /> : null;
+}
+
+/**
+ * Önerilen etkinlik ve kulüpler mevcut kartlarla; her kartta yalnız gerekçe rozeti (sayı/puan yok, Go vermez).
+ * Öneriler kapalıysa gizlilik ayarına bağlantılı boş durum: tercih `default` iken (reşit olmayanda ürün varsayılanı
+ * kapalı) "açmak ister misin?", açıkça kapatılmışsa "kapattın".
+ */
+export async function ForYouSection({ view }: { view: RecommendationsView }) {
+  const t = await getTranslations('recommendations');
+  const badge = (reason: RecommendationReasonKey) => <Badge>{t(`reasons.${reason}`)}</Badge>;
+  return (
+    <SectionCard aria-labelledby="for-you">
+      <h2 id="for-you">{t('title')}</h2>
+      {!view.enabled ? (
+        <EmptyState
+          title={view.offerToEnable ? t('offerTitle') : t('offTitle')}
+          description={t('offDescription')}
+          action={
+            <Link href={PRIVACY_SETTINGS_PATH} className={buttonVariants({ variant: 'outline' })}>
+              {t('settingsLink')}
+            </Link>
+          }
+        />
+      ) : view.events.length === 0 && view.clubs.length === 0 ? (
+        <EmptyState title={t('empty')} />
+      ) : (
+        <>
+          {view.events.length > 0 ? (
+            <section aria-labelledby="for-you-events">
+              <h3 id="for-you-events">{t('eventsTitle')}</h3>
+              <EventCardList
+                events={view.events.map((item) => item.event)}
+                headingLevel={4}
+                extra={(event) => {
+                  const item = view.events.find((i) => i.event.eventId === event.eventId)!;
+                  return (
+                    <p className="mt-1 flex flex-wrap gap-1">
+                      {badge(item.reason)}
+                      {item.startingSoon ? badge('startingSoon') : null}
+                    </p>
+                  );
+                }}
+              />
+            </section>
+          ) : null}
+          {view.clubs.length > 0 ? (
+            <section aria-labelledby="for-you-clubs">
+              <h3 id="for-you-clubs">{t('clubsTitle')}</h3>
+              <CardList columns={2}>
+                {view.clubs.map((item) => (
+                  <ClubCard key={item.club.orgId} club={item.club}>
+                    <p className="flex flex-wrap gap-1">{badge(item.reason)}</p>
+                  </ClubCard>
+                ))}
+              </CardList>
+            </section>
+          ) : null}
+        </>
+      )}
+    </SectionCard>
+  );
+}

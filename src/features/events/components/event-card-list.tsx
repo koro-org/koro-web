@@ -1,4 +1,5 @@
 import { getTranslations } from 'next-intl/server';
+import type { ReactNode } from 'react';
 
 import { CardList, CardListItem } from '@/components/ui/card-list';
 import { labelOr } from '@/features/public/labels';
@@ -8,16 +9,21 @@ import { Link } from '@/i18n/navigation';
 import type { EventCardView } from '../view';
 import { EventTime } from './event-time';
 
-/** Etkinlik kartları (liste sayfası, kulüp sayfası). */
+/**
+ * Etkinlik kartları (liste sayfası, kulüp sayfası, paneldeki öneriler). `extra` kartın altına ek satır koyar (ör.
+ * öneri gerekçesi rozeti); yalnız sunucu bileşeninden verilir.
+ */
 export async function EventCardList({
   events,
   headingLevel = 2,
+  extra,
 }: {
   events: EventCardView[];
-  headingLevel?: 2 | 3;
+  headingLevel?: 2 | 3 | 4;
+  extra?: (event: EventCardView) => ReactNode;
 }) {
   const categories = await getTranslations('events.categories');
-  const H = headingLevel === 2 ? 'h2' : 'h3';
+  const H = (['h2', 'h3', 'h4'] as const)[headingLevel - 2]!;
   return (
     <CardList columns={2}>
       {events.map((e) => (
@@ -33,6 +39,7 @@ export async function EventCardList({
               {e.organizer.name} · {labelOr(categories, e.category)}
             </p>
             {e.summary ? <p className="mt-1 text-sm">{e.summary}</p> : null}
+            {extra?.(e)}
           </article>
         </CardListItem>
       ))}

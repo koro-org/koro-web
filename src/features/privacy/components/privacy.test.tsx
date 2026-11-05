@@ -10,6 +10,7 @@ import {
 import { getUpdateMyPrivacyMockHandler } from '@/lib/api/generated/endpoints/students/students.msw';
 import type { MyConsentsDTO, NoticeDTO, StudentPrivacyDTO } from '@/lib/api/generated/model';
 import { FormMessageError } from '@/lib/forms/problem-fields';
+import tr from '@/messages/tr.json';
 import { marketingConsent, privacyNotice } from '@/test/fixtures/notices';
 import { problem, recorder, server } from '@/test/msw';
 import { navigationMock } from '@/test/navigation-mock';
@@ -43,6 +44,7 @@ const off: StudentPrivacyDTO = {
   show_clubs_on_grant: false,
   show_contact_on_grant: false,
   activity_ranking_choice: 'default',
+  recommendation_choice: 'default',
 };
 
 beforeEach(() => navigationMock.router.refresh.mockReset());
@@ -113,13 +115,49 @@ describe('PrivacyForm', () => {
     );
     renderWithProviders(<PrivacyForm privacy={off} isMinor />);
     const user = userEvent.setup();
-    expect(screen.getByText(/18 yaşından küçükler/)).toBeTruthy();
+    expect(screen.getByText(/18 yaşından küçükler keşfedilebilirliği/)).toBeTruthy();
     await screen.findByText('Keşif rıza metni.');
     await user.click(
       screen.getByRole('checkbox', { name: 'Şirketler anonim profilimi bulabilsin' }),
     );
     await user.click(screen.getByRole('button', { name: 'Kaydet' }));
     expect((await screen.findByRole('alert')).textContent).toContain('18 yaşından küçükler için');
+  });
+});
+
+describe('PrivacyForm: kişisel öneriler (BE-174)', () => {
+  const S = tr.privacy.settings;
+
+  it('açıklama metni; yalnız recommendation_choice gönderilir (rıza kanıtı yok)', async () => {
+    const calls = recorder();
+    server.use(
+      getListCurrentNoticesMockHandler({ items: notices }),
+      getUpdateMyPrivacyMockHandler(async (info) => {
+        await calls.record(info);
+        return { ...off, recommendation_choice: 'disabled' };
+      }),
+    );
+    renderWithProviders(<PrivacyForm privacy={off} isMinor={false} />);
+    const user = userEvent.setup();
+    const group = screen.getByRole('radiogroup', { name: S.recommendation });
+    expect(within(group).getByText(S.recommendationHint)).toBeTruthy();
+    expect(within(group).getByRole('radio', { name: 'Varsayılan (açık)' })).toHaveProperty(
+      'checked',
+      true,
+    );
+    await user.click(within(group).getByRole('radio', { name: S.recommendationOptions.disabled }));
+    await user.click(screen.getByRole('button', { name: 'Kaydet' }));
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Kaydedildi.'));
+    expect(calls.bodies).toEqual([{ recommendation_choice: 'disabled' }]);
+  });
+
+  it('18 yaş altında varsayılan kapalı olarak adlandırılır', async () => {
+    server.use(getListCurrentNoticesMockHandler({ items: notices }));
+    renderWithProviders(<PrivacyForm privacy={off} isMinor />);
+    const group = screen.getByRole('radiogroup', { name: S.recommendation });
+    expect(
+      within(group).getByRole('radio', { name: 'Varsayılan (18 yaşından küçükler için kapalı)' }),
+    ).toBeTruthy();
   });
 });
 
