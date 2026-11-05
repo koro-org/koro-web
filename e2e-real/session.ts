@@ -147,6 +147,48 @@ export async function signInWithMfa(page: Page, email: string): Promise<void> {
   await signIn(page, email);
 }
 
+/**
+ * Parola sıfırlama (giriş sayfasındaki "parolamı unuttum" akışı): istek → Mailpit'teki bağlantı → yeni parola. Demo
+ * parolası olmayan platform rolleri (yönetici, finans; 06 H-66) böyle açılır. Yeni parola durum dosyasına yazılır.
+ */
+export async function resetPassword(page: Page, email: string): Promise<void> {
+  await page.goto('/sifre-sifirla');
+  const main = mainOf(page);
+  const reset = tr.auth.reset;
+  await main.getByLabel(tr.auth.fields.email, { exact: true }).fill(email);
+  const since = new Date();
+  await main.getByRole('button', { name: reset.requestSubmit, exact: true }).click();
+  await expect(main.getByRole('heading', { name: reset.requestDoneTitle })).toBeVisible();
+
+  await page.goto(await emailLink(email, 'reset-password', { since }));
+  const password = newPassword();
+  await main.getByLabel(tr.auth.fields.newPassword, { exact: true }).fill(password);
+  await main.getByRole('button', { name: reset.confirmSubmit, exact: true }).click();
+  await expect(main.getByRole('heading', { name: reset.doneTitle })).toBeVisible();
+  rememberAccount(email, { password });
+}
+
+/**
+ * Platform personeli (yönetici, finans) için MFA'lı oturum: hesap bu koşuda henüz açılmadıysa (durum dosyasında parola
+ * yok) önce parola sıfırlanır, sonra `signInWithMfa`. Önceki bir dosya hesabı açtıysa yalnız giriş yapılır.
+ */
+export async function signInStaff(page: Page, email: string): Promise<void> {
+  if (!accountState(email).password) await resetPassword(page, email);
+  await signInWithMfa(page, email);
+}
+
+/**
+ * Yeniden doğrulama (R) için TOTP kodu: MFA'lı hesapta kanıt kod; Go aynı adımın kodunu ikinci kez kabul etmez, bu
+ * yüzden girişte kullanılan adımdan sonrakinin kodu beklenir (en çok 30 sn) ve adım durum dosyasına yazılır.
+ */
+export async function reauthTotp(email: string): Promise<string> {
+  const state = accountState(email);
+  if (!state.totpSecret) throw new Error(`${email}: TOTP kurulmamış (önce signInWithMfa)`);
+  const { code, step } = await freshTotp(state.totpSecret, state.lastStep);
+  rememberAccount(email, { lastStep: step });
+  return code;
+}
+
 export type Persona = 'student' | 'company';
 
 /**

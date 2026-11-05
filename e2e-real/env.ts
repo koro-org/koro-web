@@ -28,6 +28,9 @@ export const DEMO = {
   recruiter: 'demo.ik@example.test',
   /** Platform yöneticisi: demo parolası yok (06 H-66); parola sıfırlama + TOTP ile açılır. */
   admin: 'demo.yonetici1@example.test',
+  /** Finans yöneticileri (dört göz için iki kişi; WEB-060): yöneticiler gibi parola sıfırlama + TOTP ile açılır. */
+  finance1: 'demo.finans1@example.test',
+  finance2: 'demo.finans2@example.test',
 } as const;
 
 /** Koşuya özgü ek: yeni hesaplar, segment ve konu adları her koşuda farklı olsun (yerel tekrar koşu dahil). */
