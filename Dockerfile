@@ -28,6 +28,11 @@ ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     PORT=3000 \
     HOSTNAME=0.0.0.0
+# Çalışma anında paket yöneticisi gerekmez (CMD/HEALTHCHECK yalnız `node`). Taban imajın paketlediği npm, corepack ve
+# yarn kaldırılır: kendi bağımlılıkları (ör. npm'in brace-expansion/undici kopyaları) Trivy'de HIGH verip yayını
+# durduruyordu (WEB-066) ve uygulamanın lockfile'ıyla düzeltilemez; ayrıca saldırı yüzeyi küçülür.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-v* \
+      /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
 # node imajındaki yetkisiz `node` kullanıcısı (uid 1000).
 COPY --from=builder --chown=node:node /app/.next/standalone ./
 COPY --from=builder --chown=node:node /app/.next/static ./.next/static
