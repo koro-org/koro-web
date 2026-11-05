@@ -12,8 +12,9 @@ import { filled } from '@/lib/forms/schema';
 import { useApiForm } from '@/lib/forms/use-api-form';
 
 /**
- * Yalnız e-posta isteyen, yanıtı her zaman 202 olan sızıntısız istekler (`resendEmailVerification`,
- * `requestPasswordReset`; gövde `{ email }`). Sonuç metni adresin kayıtlı olup olmamasından bağımsızdır.
+ * Yalnız e-posta isteyen, yanıtı her zaman 202 olan sızıntısız istek (`resendEmailVerification`; gövde `{ email }`).
+ * Sonuç metni adresin kayıtlı olup olmamasından bağımsızdır. Parola sıfırlama isteği kanal seçimiyle kendi formunda
+ * (`password-reset.tsx`, WEB-063).
  */
 const schema = z.object({ email: filled(ResendEmailVerificationBody.shape.email) });
 

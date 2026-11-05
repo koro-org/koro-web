@@ -387,6 +387,7 @@
       "consents": "Optional permissions",
       "totpCode": "Verification code",
       "recoveryCode": "Recovery code",
+      "smsCode": "SMS code",
       "termsAccepted": "I have read and accept the terms of use"
     },
     "personas": {
@@ -407,9 +408,16 @@
       "title": "Two-step verification",
       "totpIntro": "Enter the code from your authenticator app.",
       "recoveryIntro": "Enter one of your recovery codes. Each code works only once.",
+      "smsIntro": "We can text a 6-digit code to your registered mobile number; enter it below.",
       "submit": "Verify and sign in",
+      "smsSend": "Send the code to {phone}",
+      "smsSendNoHint": "Send the code to my registered number",
+      "smsResend": "Send the code again",
+      "smsLimit": "At most {max} codes can be sent for this sign-in attempt. If none arrived, start over or choose another method.",
+      "smsNote": "After an SMS sign-in, some actions (such as administration) also ask for the code from your authenticator app.",
       "useRecovery": "Use a recovery code",
       "useTotp": "Use the app code",
+      "useSms": "Get a code by SMS",
       "restartHint": "This step is valid for 5 minutes.",
       "restart": "Start over"
     },
@@ -457,11 +465,21 @@
     },
     "reset": {
       "title": "Password reset",
-      "requestTitle": "Request a reset link",
-      "requestIntro": "Enter your account's email address; we will send you a link to reset your password.",
+      "requestTitle": "Request a reset link or code",
+      "requestIntro": "Enter your account's email address; we will email you a link to reset your password or, if you prefer, text a code to your phone.",
       "requestSubmit": "Send link",
+      "channel": "How should we send it?",
+      "channelEmail": "Email me a reset link",
+      "channelSms": "Send the code by SMS",
+      "channelSmsHint": "If your account has a verified phone number, the code comes by SMS; otherwise we email you a link.",
+      "requestSmsSubmit": "Send code",
       "requestDoneTitle": "Check your email",
       "requestDoneBody": "If there is an account with this address, we sent a password reset link. The link is valid for 30 minutes.",
+      "smsTitle": "Set a new password with the code",
+      "smsSentBody": "If your account has a verified number, we sent an SMS code; otherwise we sent an email link.",
+      "smsIntro": "The SMS code is valid for 10 minutes. If you received an email instead, continue with the link in it.",
+      "smsResend": "Request a new code",
+      "smsRestart": "Try another address or method",
       "confirmSubmit": "Change my password",
       "brokenLink": "Has the link expired?",
       "requestNew": "Request a new link",
@@ -473,6 +491,12 @@
       "signedInAs": "Signed in as {name}",
       "logout": "Sign out"
     }
+  },
+  "sms": {
+    "sent": "We sent the code to {phone} (valid until {time}).",
+    "sending": "Sending…",
+    "resendIn": "You can ask again in {seconds} s.",
+    "rateLimited": "Too many codes were requested. Wait a little and try again."
   },
   "pages": {
     "home": "Koro",
@@ -1401,6 +1425,44 @@
       "codesDone": "I saved the codes",
       "qrLabel": "QR code to scan with your authenticator app"
     },
+    "phone": {
+      "title": "Phone number",
+      "intro": "You can use a verified mobile number for two-step sign-in by SMS and for resetting your password by SMS. Only its last two digits are shown.",
+      "none": "You have no phone number on file.",
+      "current": "Your verified number:",
+      "verifiedAt": "Verified:",
+      "add": "Add a number",
+      "change": "Change number",
+      "number": "Mobile number",
+      "numberHint": "A Turkish mobile number, e.g. 0532 123 45 67 or +90 532 123 45 67.",
+      "send": "Send verification code",
+      "codeTitle": "Enter the verification code",
+      "code": "SMS code",
+      "confirm": "Verify number",
+      "resend": "No code? Send again",
+      "cancel": "Cancel",
+      "remove": {
+        "open": "Remove number",
+        "title": "Remove number",
+        "intro": "Removing your number also turns off two-step sign-in by SMS, and you can no longer reset your password by SMS.",
+        "submit": "Remove number",
+        "cancel": "Cancel"
+      },
+      "notices": {
+        "verified": "Your number is verified.",
+        "removed": "Your number was removed.",
+        "smsMfaOn": "Two-step sign-in by SMS is on.",
+        "smsMfaOff": "Two-step sign-in by SMS is off."
+      }
+    },
+    "smsMfa": {
+      "title": "Two-step sign-in by SMS",
+      "statusOn": "On: signing in also asks for a code sent to your phone.",
+      "statusOff": "Off: signing in does not ask for an SMS code.",
+      "risk": "SMS is less secure than an authenticator app (your SIM can be moved to another card). Administrative roles can only use the app code; after an SMS sign-in those actions also ask for the app code.",
+      "enable": "Turn on SMS sign-in",
+      "disable": "Turn off SMS sign-in"
+    },
     "sessions": {
       "title": "Open sessions",
       "clients": {
@@ -1439,6 +1501,10 @@
         "identity_mfa_recovery_regenerate": "Recovery codes renewed",
         "identity_email_change_request": "E-mail change request",
         "identity_email_change_confirm": "E-mail change",
+        "identity_phone_change": "Phone number change",
+        "identity_phone_verify": "Phone number verification",
+        "identity_sms_mfa_enable": "Turning on two-step sign-in by SMS",
+        "identity_sms_mfa_disable": "Turning off two-step sign-in by SMS",
         "identity_user_reset_mfa": "Two-step verification reset by support",
         "identity_user_revoke_sessions": "Sessions closed by support",
         "consent_record_create": "Consent record"
@@ -1783,7 +1849,13 @@
       "last_privileged_holder": "The last active holder of this role cannot be suspended.",
       "platform_role_open": "The person already has this role or an open request for it.",
       "talent_auditor_limit": "There can be at most two talent auditors.",
-      "user_invalid_state": "The account is not in a state that allows this (for example already suspended, or your own account)."
+      "user_invalid_state": "The account is not in a state that allows this (for example already suspended, or your own account).",
+      "invalid_phone": "Enter a valid Turkish mobile number (e.g. 0532 123 45 67).",
+      "invalid_sms_code": "The code is invalid, used or expired. Check it or request a new code.",
+      "phone_not_verified": "You have no verified phone number. Add and verify your number first.",
+      "phone_taken": "This number is verified on another account.",
+      "sms_mfa_not_allowed": "Your role can only use an authenticator app (TOTP); two-step sign-in by SMS cannot be turned on.",
+      "sms_unavailable": "SMS is not available right now. Try again a little later."
     },
     "kvkk": {
       "duplicate_request": "You already have an open request of this type.",

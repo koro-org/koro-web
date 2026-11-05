@@ -387,6 +387,7 @@
       "consents": "İsteğe bağlı izinler",
       "totpCode": "Doğrulama kodu",
       "recoveryCode": "Kurtarma kodu",
+      "smsCode": "SMS kodu",
       "termsAccepted": "Kullanım koşullarını okudum, kabul ediyorum"
     },
     "personas": {
@@ -407,9 +408,16 @@
       "title": "İki adımlı doğrulama",
       "totpIntro": "Kimlik doğrulama uygulamandaki kodu gir.",
       "recoveryIntro": "Kurtarma kodlarından birini gir. Her kod yalnız bir kez kullanılabilir.",
+      "smsIntro": "Kayıtlı cep telefonuna SMS ile 6 haneli bir kod gönderelim; gelen kodu aşağıya yaz.",
       "submit": "Doğrula ve giriş yap",
+      "smsSend": "Kodu {phone} numarasına gönder",
+      "smsSendNoHint": "Kodu kayıtlı numarama gönder",
+      "smsResend": "Kodu yeniden gönder",
+      "smsLimit": "Bu giriş denemesi için en çok {max} kod gönderilebilir. Kod gelmediyse baştan giriş yap ya da başka bir yöntem seç.",
+      "smsNote": "SMS ile açılan oturumda yönetim gibi bazı işlemler için kimlik doğrulama uygulamasındaki kod ayrıca istenir.",
       "useRecovery": "Kurtarma kodu kullan",
       "useTotp": "Uygulamadaki kodu kullan",
+      "useSms": "SMS ile kod al",
       "restartHint": "Bu adım 5 dakika geçerlidir.",
       "restart": "Baştan giriş yap"
     },
@@ -457,11 +465,21 @@
     },
     "reset": {
       "title": "Parola sıfırlama",
-      "requestTitle": "Sıfırlama bağlantısı iste",
-      "requestIntro": "Hesabının e-posta adresini yaz; parolanı sıfırlaman için bir bağlantı göndereceğiz.",
+      "requestTitle": "Sıfırlama bağlantısı ya da kodu iste",
+      "requestIntro": "Hesabının e-posta adresini yaz; parolanı sıfırlaman için e-postana bir bağlantı ya da istersen telefonuna SMS kodu göndereceğiz.",
       "requestSubmit": "Bağlantı gönder",
+      "channel": "Nasıl gönderelim?",
+      "channelEmail": "E-postama sıfırlama bağlantısı gönder",
+      "channelSms": "Kodu SMS ile gönder",
+      "channelSmsHint": "Hesabında doğrulanmış bir telefon numarası varsa kod SMS ile gelir; yoksa e-postana bağlantı göndeririz.",
+      "requestSmsSubmit": "Kod gönder",
       "requestDoneTitle": "E-postanı kontrol et",
       "requestDoneBody": "Bu adresle bir hesap varsa parola sıfırlama bağlantısı gönderdik. Bağlantı 30 dakika geçerlidir.",
+      "smsTitle": "Kodla yeni parola belirle",
+      "smsSentBody": "Hesabında doğrulanmış numara varsa SMS kodu, yoksa e-posta bağlantısı gönderildi.",
+      "smsIntro": "SMS kodu 10 dakika geçerlidir. SMS yerine e-posta geldiyse e-postadaki bağlantıyla devam et.",
+      "smsResend": "Yeni kod iste",
+      "smsRestart": "Başka bir adres ya da yöntem dene",
       "confirmSubmit": "Parolamı değiştir",
       "brokenLink": "Bağlantının süresi mi doldu?",
       "requestNew": "Yeni bağlantı iste",
@@ -473,6 +491,12 @@
       "signedInAs": "{name} olarak giriş yaptın",
       "logout": "Çıkış yap"
     }
+  },
+  "sms": {
+    "sent": "Kod {phone} numarasına gönderildi (son geçerlilik: {time}).",
+    "sending": "Gönderiliyor…",
+    "resendIn": "{seconds} sn sonra yeniden isteyebilirsin.",
+    "rateLimited": "Çok fazla kod istendi. Biraz bekleyip yeniden dene."
   },
   "pages": {
     "home": "Koro",
@@ -1401,6 +1425,44 @@
       "codesDone": "Kodları kaydettim",
       "qrLabel": "Kimlik doğrulama uygulamasıyla okutulacak QR kod"
     },
+    "phone": {
+      "title": "Telefon numarası",
+      "intro": "Doğrulanmış cep telefonu numaranı SMS ile iki adımlı giriş ve SMS ile parola sıfırlama için kullanabilirsin. Numaran yalnız son iki hanesiyle gösterilir.",
+      "none": "Kayıtlı telefon numaran yok.",
+      "current": "Doğrulanmış numaran:",
+      "verifiedAt": "Doğrulama:",
+      "add": "Numara ekle",
+      "change": "Numarayı değiştir",
+      "number": "Cep telefonu numarası",
+      "numberHint": "Türkiye cep telefonu numarası, ör. 0532 123 45 67 ya da +90 532 123 45 67.",
+      "send": "Doğrulama kodu gönder",
+      "codeTitle": "Doğrulama kodunu gir",
+      "code": "SMS kodu",
+      "confirm": "Numarayı doğrula",
+      "resend": "Kod gelmedi mi? Yeniden gönder",
+      "cancel": "Vazgeç",
+      "remove": {
+        "open": "Numarayı kaldır",
+        "title": "Numarayı kaldır",
+        "intro": "Numaran kaldırılınca SMS ile iki adımlı giriş de kapanır ve parolanı SMS ile sıfırlayamazsın.",
+        "submit": "Numarayı kaldır",
+        "cancel": "Vazgeç"
+      },
+      "notices": {
+        "verified": "Numaran doğrulandı.",
+        "removed": "Numaran kaldırıldı.",
+        "smsMfaOn": "SMS ile iki adımlı giriş açıldı.",
+        "smsMfaOff": "SMS ile iki adımlı giriş kapatıldı."
+      }
+    },
+    "smsMfa": {
+      "title": "SMS ile iki adımlı giriş",
+      "statusOn": "Açık: girişte parolanın yanında telefonuna gönderilen kod da istenir.",
+      "statusOff": "Kapalı: girişte SMS kodu istenmez.",
+      "risk": "SMS, kimlik doğrulama uygulamasından daha az güvenlidir (SIM kartın başkasına geçirilebilir). Yönetim rolleri yalnız uygulamadaki kodu kullanabilir; SMS ile açılan oturumda bu işlemler için uygulamadaki kod ayrıca istenir.",
+      "enable": "SMS ile girişi aç",
+      "disable": "SMS ile girişi kapat"
+    },
     "sessions": {
       "title": "Açık oturumlar",
       "clients": {
@@ -1439,6 +1501,10 @@
         "identity_mfa_recovery_regenerate": "Kurtarma kodlarını yenileme",
         "identity_email_change_request": "E-posta değişikliği isteği",
         "identity_email_change_confirm": "E-posta değişikliği",
+        "identity_phone_change": "Telefon numarası değişikliği",
+        "identity_phone_verify": "Telefon numarası doğrulama",
+        "identity_sms_mfa_enable": "SMS ile iki adımlı girişi açma",
+        "identity_sms_mfa_disable": "SMS ile iki adımlı girişi kapatma",
         "identity_user_reset_mfa": "İki adımlı doğrulamanın destek ekibince sıfırlanması",
         "identity_user_revoke_sessions": "Oturumların destek ekibince kapatılması",
         "consent_record_create": "İzin kaydı"
@@ -1783,7 +1849,13 @@
       "last_privileged_holder": "Bu rolün son etkin sahibi askıya alınamaz.",
       "platform_role_open": "Kişide bu rol ya da bu rol için açık bir istek zaten var.",
       "talent_auditor_limit": "En çok iki talent denetçisi olabilir.",
-      "user_invalid_state": "Hesap bu işleme uygun durumda değil (ör. zaten askıda ya da kendi hesabın)."
+      "user_invalid_state": "Hesap bu işleme uygun durumda değil (ör. zaten askıda ya da kendi hesabın).",
+      "invalid_phone": "Geçerli bir Türkiye cep telefonu numarası yaz (ör. 0532 123 45 67).",
+      "invalid_sms_code": "Kod geçersiz, kullanılmış ya da süresi dolmuş. Kodu kontrol et ya da yeni kod iste.",
+      "phone_not_verified": "Doğrulanmış bir telefon numaran yok. Önce numaranı ekleyip doğrula.",
+      "phone_taken": "Bu numara başka bir hesapta doğrulanmış.",
+      "sms_mfa_not_allowed": "Rolün yalnız kimlik doğrulama uygulamasını (TOTP) kullanabilir; SMS ile iki adımlı giriş açılamaz.",
+      "sms_unavailable": "SMS gönderimi şu anda kullanılamıyor. Biraz sonra tekrar dene."
     },
     "kvkk": {
       "duplicate_request": "Bu türden açık bir başvurun zaten var.",

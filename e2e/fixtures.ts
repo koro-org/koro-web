@@ -101,6 +101,9 @@ const ME = getGetMeResponseMock({
   platform_roles: ['platform_admin'],
   student: { status: 'verified', university_id: UNIVERSITY_ID },
   terms: { acceptance_required: false, accepted_at: NOW, current_version: '1' },
+  // SMS (WEB-063): güvenlik ayarlarında telefon bölümü ve SMS ikinci adımı görünsün.
+  sms_available: true,
+  phone: { number_hint: '***67', verified_at: NOW, sms_mfa_enabled: false },
 });
 
 type OrgKind = 'club' | 'company' | 'university';

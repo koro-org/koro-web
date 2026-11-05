@@ -1,26 +1,31 @@
 // @vitest-environment jsdom
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { LOGIN_MAX_SENDS, RESEND_SECONDS } from '@/features/sms/resend';
 import {
   getCompleteMfaLoginMockHandler,
   getCreateSessionMockHandler,
+  getSendMfaLoginSmsMockHandler,
 } from '@/lib/api/generated/endpoints/identity/identity.msw';
 import { problem, recorder, server } from '@/test/msw';
 import { navigationMock } from '@/test/navigation-mock';
 import { renderWithProviders } from '@/test/render';
 
-import { LoginForm } from './login-form';
+import { LoginForm, mfaModes } from './login-form';
 
 vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation-mock')).navigationMock);
 
 const CHALLENGE = '6f1c2a4e-1b7d-4c2a-9e3f-0a1b2c3d4e5f';
 const session = { user_id: '0190a000-0000-7000-8000-0000000000aa', mfa_required: false };
 
-async function fillAndSubmit(email = 'deniz@ornek.test', password = 'dogru-parola') {
-  const user = userEvent.setup();
+async function fillAndSubmit(
+  email = 'deniz@ornek.test',
+  password = 'dogru-parola',
+  user = userEvent.setup(),
+) {
   await user.type(screen.getByLabelText('E-posta adresi'), email);
   await user.type(screen.getByLabelText('Parola'), password);
   await user.click(screen.getByRole('button', { name: 'Giriş yap' }));
@@ -179,6 +184,169 @@ describe('LoginForm', () => {
       await user.click(screen.getByRole('button', { name: 'Baştan giriş yap' }));
       expect(screen.getByLabelText('Parola')).toBeTruthy();
       expect(navigationMock.router.replace).not.toHaveBeenCalled();
+    });
+  });
+  describe('MFA: SMS (WEB-063)', () => {
+    const PHONE_HINT = '***67';
+    const smsSession = {
+      mfa_required: true,
+      challenge_id: CHALLENGE,
+      expires_at: '2026-10-25T10:05:00Z',
+      mfa_methods: ['sms' as const],
+      phone_hint: PHONE_HINT,
+    };
+    const sent = { expires_at: '2026-10-25T10:04:00Z', phone_hint: PHONE_HINT };
+
+    it('kod parola adımında gitmez; düğmeyle istenir, maskeli numara, one-time-code, sms_code olarak gider', async () => {
+      const sends = recorder();
+      const completes = recorder();
+      server.use(
+        getCreateSessionMockHandler(smsSession),
+        getSendMfaLoginSmsMockHandler(async (info) => (await sends.record(info), sent)),
+        getCompleteMfaLoginMockHandler(async (info) => (await completes.record(info), session)),
+      );
+      renderWithProviders(<LoginForm next="/profil" />);
+      const user = await fillAndSubmit();
+
+      const send = await screen.findByRole('button', {
+        name: `Kodu ${PHONE_HINT} numarasına gönder`,
+      });
+      expect(sends.bodies).toEqual([]);
+      // Yalnız challenge'ın yöntemleri: TOTP ve kurtarma kodu yok.
+      expect(screen.queryByRole('button', { name: 'Kurtarma kodu kullan' })).toBeNull();
+      expect(screen.queryByLabelText('Doğrulama kodu')).toBeNull();
+      expect(screen.getByText(/uygulamasındaki kod ayrıca istenir/)).toBeTruthy();
+
+      await user.click(send);
+      const code = await screen.findByLabelText('SMS kodu');
+      expect(code.getAttribute('autocomplete')).toBe('one-time-code');
+      expect(code.getAttribute('inputmode')).toBe('numeric');
+      const status = screen.getByRole('status');
+      expect(status.textContent).toContain(PHONE_HINT);
+      // Gönder düğmesi kalkınca odak sonuca geçer (gövdeye düşmez).
+      expect(document.activeElement).toBe(status);
+
+      await user.type(code, '123456');
+      await user.click(screen.getByRole('button', { name: 'Doğrula ve giriş yap' }));
+      await waitFor(() => expect(navigationMock.router.replace).toHaveBeenCalledWith('/profil'));
+      expect(sends.bodies).toEqual([{ challenge_id: CHALLENGE }]);
+      expect(completes.bodies).toEqual([{ challenge_id: CHALLENGE, sms_code: '123456' }]);
+      expect(window.location.href).not.toContain('123456');
+    });
+
+    it('yeniden gönderme: geri sayım sürerken istek yok; challenge başına en çok üç kod', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      try {
+        let count = 0;
+        server.use(
+          getCreateSessionMockHandler(smsSession),
+          getSendMfaLoginSmsMockHandler(() => {
+            count += 1;
+            return sent;
+          }),
+        );
+        renderWithProviders(<LoginForm next="/panel" />);
+        const user = await fillAndSubmit(
+          undefined,
+          undefined,
+          userEvent.setup({ advanceTimers: vi.advanceTimersByTime }),
+        );
+        await user.click(
+          await screen.findByRole('button', { name: `Kodu ${PHONE_HINT} numarasına gönder` }),
+        );
+        const resend = await screen.findByRole('button', { name: 'Kodu yeniden gönder' });
+        expect(resend.getAttribute('aria-disabled')).toBe('true');
+        expect(screen.getByText(`${RESEND_SECONDS} sn sonra yeniden isteyebilirsin.`)).toBeTruthy();
+        await user.click(resend);
+        expect(count).toBe(1);
+
+        for (let n = 2; n <= LOGIN_MAX_SENDS; n += 1) {
+          await act(() => vi.advanceTimersByTimeAsync(RESEND_SECONDS * 1000));
+          const ready = screen.getByRole('button', { name: 'Kodu yeniden gönder' });
+          expect(ready.getAttribute('aria-disabled')).toBeNull();
+          await user.click(ready);
+          await waitFor(() => expect(count).toBe(n));
+        }
+        expect(screen.queryByRole('button', { name: 'Kodu yeniden gönder' })).toBeNull();
+        expect(screen.getByText(/en çok 3 kod gönderilebilir/)).toBeTruthy();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('429: bekleme iletisi, düğme bekler', async () => {
+      server.use(
+        getCreateSessionMockHandler(smsSession),
+        problem('post', '/api/v1/auth/sessions/mfa/sms', { code: 'rate_limited', status: 429 }),
+      );
+      renderWithProviders(<LoginForm next="/panel" />);
+      const user = await fillAndSubmit();
+      const send = await screen.findByRole('button', {
+        name: `Kodu ${PHONE_HINT} numarasına gönder`,
+      });
+      await user.click(send);
+      expect((await screen.findByRole('alert')).textContent).toContain('Çok fazla kod istendi');
+      expect(send.getAttribute('aria-disabled')).toBe('true');
+      expect(screen.queryByLabelText('SMS kodu')).toBeNull();
+    });
+
+    it('SMS kapalıysa (503) Go’nun iletisi; düğme yeniden denenebilir', async () => {
+      server.use(
+        getCreateSessionMockHandler(smsSession),
+        problem('post', '/api/v1/auth/sessions/mfa/sms', {
+          code: 'identity.sms_unavailable',
+          status: 503,
+        }),
+      );
+      renderWithProviders(<LoginForm next="/panel" />);
+      const user = await fillAndSubmit();
+      const send = await screen.findByRole('button', {
+        name: `Kodu ${PHONE_HINT} numarasına gönder`,
+      });
+      await user.click(send);
+      expect((await screen.findByRole('alert')).textContent).toContain(
+        'SMS gönderimi şu anda kullanılamıyor',
+      );
+      expect(send.getAttribute('aria-disabled')).toBeNull();
+    });
+
+    it('TOTP + SMS + kurtarma: önce uygulama kodu; SMS’e geçilir, gönderim durumu yöntem değişince korunur', async () => {
+      let count = 0;
+      server.use(
+        getCreateSessionMockHandler({
+          ...smsSession,
+          mfa_methods: ['recovery_code', 'sms', 'totp'],
+        }),
+        getSendMfaLoginSmsMockHandler(() => {
+          count += 1;
+          return sent;
+        }),
+      );
+      renderWithProviders(<LoginForm next="/panel" />);
+      const user = await fillAndSubmit();
+      expect(await screen.findByLabelText('Doğrulama kodu')).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Kurtarma kodu kullan' })).toBeTruthy();
+      await user.click(screen.getByRole('button', { name: 'SMS ile kod al' }));
+      await user.click(
+        screen.getByRole('button', { name: `Kodu ${PHONE_HINT} numarasına gönder` }),
+      );
+      expect(await screen.findByLabelText('SMS kodu')).toBeTruthy();
+      await user.click(screen.getByRole('button', { name: 'Uygulamadaki kodu kullan' }));
+      await user.click(screen.getByRole('button', { name: 'SMS ile kod al' }));
+      // Yeniden istek yok: kod ekranı ve geri sayım yerinde.
+      expect(screen.getByLabelText('SMS kodu')).toBeTruthy();
+      expect(
+        screen.getByRole('button', { name: 'Kodu yeniden gönder' }).getAttribute('aria-disabled'),
+      ).toBe('true');
+      expect(count).toBe(1);
+    });
+
+    it('mfaModes: ekran sırası, eski yanıt ve bilinmeyen yöntem', () => {
+      expect(mfaModes(undefined)).toEqual(['totp', 'recovery']);
+      expect(mfaModes([])).toEqual(['totp', 'recovery']);
+      expect(mfaModes(['sms'])).toEqual(['sms']);
+      expect(mfaModes(['recovery_code', 'sms', 'totp'])).toEqual(['totp', 'sms', 'recovery']);
+      expect(mfaModes(['passkey'])).toEqual(['totp', 'recovery']);
     });
   });
 });
