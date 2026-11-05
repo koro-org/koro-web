@@ -80,10 +80,11 @@ jobs:
 
   # Uçtan uca: 360 px + erişilebilirlik (WEB-048c). Go'suz: API taklidi Playwright sürecinde (`e2e/mock-api.ts`),
   # Next üretim derlemesi standalone sunucuyla. Yalnız Chromium (headless shell); tarayıcı Playwright sürümüne
-  # anahtarlı önbellekte. `check` ile paralel koşar; hedef < 5 dk.
+  # anahtarlı önbellekte. `check` ile paralel koşar. WEB-059: bütün sayfalar (rota envanteri, ~220) iki Playwright
+  # işçisinde; hedef < 12 dk. Aşılırsa matrisle `--shard` (her parça kendi build'i: dakika iki katı, bu yüzden şimdilik yok).
   e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     env:
       NEXT_TELEMETRY_DISABLED: '1'
       PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.cache/ms-playwright

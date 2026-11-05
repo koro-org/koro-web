@@ -31,9 +31,11 @@ export async function EventShell({
   ];
   return (
     <>
-      <div>
+      {/* Özet de bir landmark içinde (WEB-059, axe `region`): `main` dışında kalan içerik bölgesiz kalmasın. */}
+      <section aria-labelledby={`event-shell-${event.event_id}`}>
         <p>
-          <strong>{event.title}</strong> · <EventStatusName status={event.status} /> ·{' '}
+          <strong id={`event-shell-${event.event_id}`}>{event.title}</strong> ·{' '}
+          <EventStatusName status={event.status} /> ·{' '}
           <EventTime value={event.starts_at} timeZone={event.display_timezone} />
         </p>
         {event.status !== 'draft' ? (
@@ -41,7 +43,7 @@ export async function EventShell({
             <Link href={eventPath(event.event_id, event.slug)}>{t('publicPage')}</Link>
           </p>
         ) : null}
-      </div>
+      </section>
       <PathNav label={t('label')} items={items} />
       {children}
     </>

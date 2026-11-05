@@ -14,7 +14,20 @@ import { formatMoney, formatRateBp } from '@/lib/money';
  * onayı, ret/iptal gerekçesi), fiyat ve KDV oranı, stok, paket içeriği. Bütün tutarlar Go'nun alanı; `buyer_fee_amount`
  * komisyon alıcıdan alınıyorsa Go'nun birim başına tahminidir. Sunucuda da istemcide de çizilir (hook yok, async yok).
  */
-export function OfferingDetails({ offering }: { offering: OfferingDTO }) {
+export function OfferingDetails({
+  offering,
+  titleId,
+}: {
+  offering: OfferingDTO;
+  /**
+   * Teklif başlığının kimliği, liste kartında (WEB-059): alt bölümler "<bölüm> <teklif>" adını alır; aynı sayfadaki
+   * birden çok teklifin bölüm landmark'ları ayırt edilir (axe `landmark-unique`).
+   */
+  titleId?: string;
+}) {
+  const sectionId = (part: string) => `offering-${offering.offering_id}-${part}`;
+  const labelledBy = (part: string) =>
+    titleId ? `${sectionId(part)} ${titleId}` : sectionId(part);
   const t = useTranslations('offerings');
   const format = useFormatter();
   const when = (iso: string) =>
@@ -92,8 +105,8 @@ export function OfferingDetails({ offering }: { offering: OfferingDTO }) {
         ) : null}
       </DescriptionList>
       {a ? (
-        <SectionCard aria-labelledby="offering-approval-title">
-          <h2 id="offering-approval-title">{t('approval.title')}</h2>
+        <SectionCard aria-labelledby={labelledBy('approval')}>
+          <h2 id={sectionId('approval')}>{t('approval.title')}</h2>
           <p>{t(`approval.explain.${offering.status}`)}</p>
           <DescriptionList>
             <dt>{t('fields.sold')}</dt>
@@ -173,8 +186,8 @@ export function OfferingDetails({ offering }: { offering: OfferingDTO }) {
           </DescriptionList>
         </SectionCard>
       ) : null}
-      <section aria-labelledby="offering-deliverables-title">
-        <h2 id="offering-deliverables-title">{t('fields.deliverables')}</h2>
+      <section aria-labelledby={labelledBy('deliverables')}>
+        <h2 id={sectionId('deliverables')}>{t('fields.deliverables')}</h2>
         <CardList>
           {offering.deliverables.map((d) => (
             <CardListItem key={d.key}>{d.label}</CardListItem>
@@ -182,8 +195,8 @@ export function OfferingDetails({ offering }: { offering: OfferingDTO }) {
         </CardList>
       </section>
       {blocks.length > 0 ? (
-        <SectionCard aria-labelledby="offering-description-title">
-          <h2 id="offering-description-title">{t('fields.description')}</h2>
+        <SectionCard aria-labelledby={labelledBy('description')}>
+          <h2 id={sectionId('description')}>{t('fields.description')}</h2>
           <RichText blocks={blocks} />
         </SectionCard>
       ) : null}

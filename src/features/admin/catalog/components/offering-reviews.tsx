@@ -53,7 +53,7 @@ export function OfferingReviewList({ first, me }: { first: OfferingListOutputBod
               <p>
                 {t('seller')} <Link href={ADMIN_PATHS.org(o.seller.org_id)}>{o.seller.name}</Link>
               </p>
-              <OfferingDetails offering={o} />
+              <OfferingDetails offering={o} titleId={`offering-${o.offering_id}`} />
               {isOwnOffering(o, me) ? (
                 <p>{t('ownOffering')}</p>
               ) : (

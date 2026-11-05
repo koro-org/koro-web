@@ -6,6 +6,7 @@ import {
   getListClubsMockHandler,
 } from '@/lib/api/generated/endpoints/directory/directory.msw';
 import {
+  getGetEventFormMockHandler,
   getGetEventMockHandler,
   getGetEventResponseMock,
   getListEventsMockHandler,
@@ -37,9 +38,14 @@ import {
 import type {
   AdminReportDTO,
   ConversationDTO,
+  EventFormDTO,
   MessageDTO,
   ReportedMessagesDTO,
 } from '@/lib/api/generated/model';
+import {
+  getGetOrgLegalPartyMockHandler,
+  getGetOrgLegalPartyResponseMock,
+} from '@/lib/api/generated/endpoints/parties/parties.msw';
 import {
   getGetOrgBySlugMockHandler,
   getGetOrgMockHandler,
@@ -58,8 +64,16 @@ export const REGISTRATION_ID = '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c05';
 export const CONVERSATION_ID = '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c06';
 export const CONTACT_REQUEST_ID = '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c07';
 export const MESSAGE_REPORT_ID = '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c08';
+/** Yalnız üyelere açık etkinlik (WEB-059): oturumlu etkinlik görünümü (`/etkinliklerim/etkinlik/…`) için. */
+export const MEMBERS_EVENT_ID = '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c0b';
+/** Sabit verisi olmayan kayıtların yol kimliği (WEB-059): yanıt sözleşmeden üretilir. */
+export const RECORD_ID = '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c0c';
+/** Keşif takma adı biçimi (`a-z2-7`, 16 karakter; `discovery/anon-id.ts`). */
+export const ANON_PROFILE_ID = 'kesifprofilianon';
 export const CLUB_SLUG = 'e2e-kulup';
 export const EVENT_SLUG = 'bahar-kariyer-gunu';
+export const MEMBERS_EVENT_SLUG = 'uye-bulusmasi';
+export const COMPANY_SLUG = 'ornek-teknoloji';
 
 const NOW = '2026-11-02T10:00:00Z';
 
@@ -86,14 +100,20 @@ const ME = getGetMeResponseMock({
   terms: { acceptance_required: false, accepted_at: NOW, current_version: '1' },
 });
 
-const ORGS: Record<
-  string,
-  { kind: 'club' | 'company' | 'university'; name: string; slug: string }
-> = {
+type OrgKind = 'club' | 'company' | 'university';
+const ORGS: Record<string, { kind: OrgKind; name: string; slug: string }> = {
   [CLUB_ID]: { kind: 'club', name: 'Robotik Kulübü', slug: CLUB_SLUG },
-  [COMPANY_ID]: { kind: 'company', name: 'Örnek Teknoloji A.Ş.', slug: 'ornek-teknoloji' },
+  [COMPANY_ID]: { kind: 'company', name: 'Örnek Teknoloji A.Ş.', slug: COMPANY_SLUG },
   [UNIVERSITY_ID]: { kind: 'university', name: 'Örnek Üniversitesi', slug: 'ornek-universitesi' },
 };
+
+/**
+ * Sabit kuruluşların türü (WEB-059, `mock-api.ts`): org yolundaki kaydın üretilmiş yanıtı bu kuruluşa ait kılınır
+ * (panelin "başka org'un kaydı → 404" tutarlılık denetimi taklitte de geçsin).
+ */
+export const FIXTURE_ORG_KINDS: Readonly<Record<string, OrgKind>> = Object.fromEntries(
+  Object.entries(ORGS).map(([id, o]) => [id, o.kind]),
+);
 
 function org(orgId: string) {
   const known = ORGS[orgId] ?? { kind: 'club' as const, name: 'Kuruluş', slug: 'kurulus' };
@@ -130,7 +150,70 @@ const EVENT = getGetEventResponseMock({
   cover_url: undefined,
   online_url: undefined,
   org: { org_id: CLUB_ID, kind: 'club', slug: CLUB_SLUG, name: ORGS[CLUB_ID]!.name },
+  // Okurun kaydı yok (WEB-059): "Kayıt ol" düğmesi ve kayıt formu denetlenir (klavye akışı dahil).
+  my_registration: undefined,
 });
+
+/** Yalnız üyelere açık etkinlik: public sayfası yok, oturumlu görünümde kayıt eylemiyle (WEB-059). */
+const MEMBERS_EVENT = {
+  ...EVENT,
+  event_id: MEMBERS_EVENT_ID,
+  slug: MEMBERS_EVENT_SLUG,
+  title: 'Kulüp üyeleri buluşması',
+  visibility: 'members' as const,
+};
+
+/**
+ * Etkinlik kayıt formu (WEB-059): zorunlu uzun metin, tek seçim ve rıza alanı; klavye akışı bu sırayı izler. Rastgele
+ * şema alan çizmeyebilir (zorunlu alan desteklenmezse form kilitlenir), bu yüzden sabit.
+ */
+const EVENT_FORM = {
+  form_version_id: '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7d10',
+  version_no: 1,
+  schema: {
+    schema_version: 1,
+    fields: [
+      {
+        key: 'motivation',
+        type: 'long_text',
+        required: true,
+        label: { tr: 'Neden katılmak istiyorsun?' },
+        purpose: { tr: 'Başvuruları değerlendirmek için' },
+      },
+      {
+        key: 'tshirt',
+        type: 'single_select',
+        required: false,
+        label: { tr: 'Tişört bedeni' },
+        options: [
+          { value: 's', label: { tr: 'S' } },
+          { value: 'm', label: { tr: 'M' } },
+        ],
+      },
+      { key: 'share', type: 'consent', required: false, consent_purpose: 'event_sponsor_share' },
+    ],
+  },
+  answers_schema: {
+    type: 'object',
+    properties: {
+      motivation: { type: 'string', maxLength: 800 },
+      tshirt: { type: 'string', enum: ['s', 'm'] },
+      share: { type: 'boolean' },
+    },
+    required: ['motivation'],
+  },
+  consent_notices: [
+    {
+      notice_version_id: '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7d11',
+      kind: 'consent_text',
+      purpose_code: 'event_sponsor_share',
+      title: 'Sponsorla paylaşım açık rıza metni',
+      body_md: 'Ad, soyad ve e-posta adresin etkinlik sponsoruyla paylaşılır.',
+      body_sha256: 'c'.repeat(64),
+      locale: 'tr-TR',
+    },
+  ],
+} as unknown as EventFormDTO;
 
 /** Ana sayfa ve listeler (WEB-050): yaklaşan public etkinlik + kulüp kartı sabit (kart alanları rastgele kalmasın). */
 const EVENT_CARDS = { items: [EVENT], next_cursor: undefined };
@@ -176,7 +259,7 @@ const STUDENT_CONVERSATION: ConversationDTO = {
     org_id: COMPANY_ID,
     kind: 'company',
     name: ORGS[COMPANY_ID]!.name,
-    slug: 'ornek-teknoloji',
+    slug: COMPANY_SLUG,
   },
 };
 const COMPANY_CONVERSATION: ConversationDTO = {
@@ -449,7 +532,18 @@ export const fixtureHandlers = [
     const entry = Object.entries(ORGS).find(([, o]) => o.slug === params.slug);
     return org(entry ? entry[0] : CLUB_ID);
   }),
-  getGetEventMockHandler(EVENT),
+  getGetEventMockHandler(({ params }) =>
+    params.eventId === MEMBERS_EVENT_ID ? MEMBERS_EVENT : EVENT,
+  ),
+  getGetEventFormMockHandler(EVENT_FORM),
+  // Yasal taraf (WEB-059): şirket paneli yalnız alıcı tarafını, satıcı panelleri alacaklı tarafını çizer.
+  getGetOrgLegalPartyMockHandler(({ params }) =>
+    getGetOrgLegalPartyResponseMock({
+      party_id: String(params.partyId),
+      org_id: String(params.orgId),
+      kind: ORGS[String(params.orgId)]?.kind === 'company' ? 'buyer_company' : 'payee',
+    }),
+  ),
   getGetAdminStatsMockHandler(ADMIN_STATS),
   getAdminGetProductMetricsMockHandler(PRODUCT_METRICS),
   getGetClubStatsMockHandler(CLUB_STATS),
