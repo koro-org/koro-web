@@ -15,6 +15,7 @@ import {
   conversationPath,
   EDU_VERIFICATION_PATH,
   myRegistrationPath,
+  notificationOpenPath,
   orgPanelPaths,
   type OrgPanelPaths,
   type PanelKind,
@@ -37,7 +38,8 @@ import {
  * - Org biçimleri hep `/orgs/{org_id}` ya da `/orgs/{org_id}/…` (BE-127, BE-144): yolda org türü yok, panel kökü türden (`orgPanelPaths`). Tür
  *   okurun üyeliklerinden gelir (`getMe.memberships[].org_kind`; `RouteContext.orgKind`); türü bilinmeyen org ya da
  *   o türün panelinde karşılığı olmayan sayfa bağlantı olmaz. Proxy'nin eşzamanlı yönlendirmesinde tür yoktur:
- *   org yolları orada yönlenmez (404).
+ *   org yolları oturumlu çözücüye gider (`/bildirim-ac/<yol>`, WEB-061: `getMe.memberships` → panel, olmazsa
+ *   `/bildirimler`).
  * - Yönetim biçimleri `/admin/…` (WEB-032) yönetim paneline gider; bağlantı yalnız o ekranın gezinme rolü olan okurda
  *   (`RouteContext.platformRoles` ← `getMe.platform_roles`, gezinme tablosuyla aynı `canHint` ipucu). Rolsüz okurda
  *   bağlantı yok. Proxy rolü bilmez (`ROLES_UNKNOWN`): e-posta yolu yönetim ekranına yönlenir, yetkiyi Go denetler
@@ -255,6 +257,14 @@ export function webRouteOf(match: AppLinkMatch, ctx: RouteContext = {}): string 
   return route ? route(match.params, ctx) : undefined;
 }
 
+/**
+ * Org türü isteyen biçim (`/orgs/{org_id}[/…]` ve web'de karşılığı var): eşzamanlı yönlendirmede (proxy) tür
+ * bilinmez, oturumlu çözücü (`/bildirim-ac`, WEB-061) okurun üyeliğinden bulur.
+ */
+export function needsOrgKind(match: AppLinkMatch): boolean {
+  return match.params.org_id !== undefined && WEB_ROUTES[match.pattern] !== null;
+}
+
 /** Uygulama yolu → web rotası (eşzamanlı; eski kulüp biçimi hariç, org türü bağlamdan). */
 export function appLinkHref(path: string | undefined, ctx: RouteContext = {}): string | undefined {
   const match = matchAppLink(path);
@@ -265,10 +275,15 @@ export function appLinkHref(path: string | undefined, ctx: RouteContext = {}): s
  * Proxy yönlendirmesi (T-377): Go'nun e-postada web origin'ine eklediği uygulama yolu (`/me/registrations/<id>` …)
  * → Türkçe rota (sorgu içerebilir: `?durum=unmatched`). Dil öneksiz yol; önce sorgusuz yol (gelen sorgu atılır),
  * eşleşmezse yol + sorgu (katalogdaki sorgulu yönetim biçimleri, birebir). Rol bilinmez (`ROLES_UNKNOWN`): yönetim
- * yolları yönetim ekranına gider, yetki Go'da. Org türü bilinmez: org yolları yönlenmez. Bilinmeyen yol `undefined`
- * (Next 404 verir).
+ * yolları yönetim ekranına gider, yetki Go'da. Org türü bilinmez: org yolları oturumlu çözücüye (`/bildirim-ac/<yol>`,
+ * WEB-061; sorgu atılır). Bilinmeyen yol `undefined` (Next 404 verir).
  */
 export function appLinkRedirect(pathname: string, search = ''): string | undefined {
   const ctx: RouteContext = { platformRoles: ROLES_UNKNOWN };
-  return appLinkHref(pathname, ctx) ?? (search ? appLinkHref(pathname + search, ctx) : undefined);
+  const match = matchAppLink(pathname);
+  if (match && needsOrgKind(match)) return notificationOpenPath(pathname);
+  return (
+    (match ? webRouteOf(match, ctx) : undefined) ??
+    (search ? appLinkHref(pathname + search, ctx) : undefined)
+  );
 }

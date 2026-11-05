@@ -2,6 +2,8 @@ import { runInNewContext } from 'node:vm';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { appLinkRedirect } from '@/lib/app-links';
+
 import { offlinePath, PRECACHE_PATHS } from './files';
 import {
   buildServiceWorker,
@@ -315,6 +317,15 @@ describe('service worker: push', () => {
     sw.self.clients.matchAll.mockResolvedValue([win]);
     await sw.click({ link: '/posts/x' });
     expect(sw.self.clients.openWindow).toHaveBeenLastCalledWith(`${ORIGIN}/posts/x`);
+  });
+
+  it('tıklama: org bağlantısı Go yoluyla açılır; proxy onu oturumlu çözücüye götürür (WEB-061)', async () => {
+    const org = '0192f0a4-7b1c-7d2e-8f3a-123456789abc';
+    const order = '0192f0a4-1111-7000-8000-000000000001';
+    const link = `/orgs/${org}/orders/${order}`;
+    await sw.click({ link });
+    expect(sw.self.clients.openWindow).toHaveBeenCalledWith(`${ORIGIN}${link}`);
+    expect(appLinkRedirect(link)).toBe(`/bildirim-ac${link}`);
   });
 
   it.each([[undefined], [null], [{}], [{ link: 'https://kotu.example' }], [{ link: '//kotu' }]])(

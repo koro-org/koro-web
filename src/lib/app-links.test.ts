@@ -13,6 +13,7 @@ import {
   compilePattern,
   LEGACY_CLUB_PATTERN,
   matchAppLink,
+  needsOrgKind,
   ROLES_UNKNOWN,
   webRouteOf,
 } from './app-links';
@@ -335,10 +336,34 @@ describe('e-posta uygulama yolu yönlendirmesi (T-377)', () => {
     expect(appLinkRedirect(path, search)).toBeUndefined(),
   );
 
+  it('her güncel org biçimi oturumlu çözücüye gider (tür bilinmez; WEB-061), eski biçimler gitmez', () => {
+    for (const { pattern, audience, legacy } of linkPathCatalog) {
+      if (audience !== 'org') continue;
+      const path = sample(pattern);
+      const match = matchAppLink(path)!;
+      if (pattern.startsWith('/orgs/')) {
+        expect(needsOrgKind(match), pattern).toBe(true);
+        expect(appLinkRedirect(path, '?utm=x'), pattern).toBe(`/bildirim-ac${path}`);
+      } else {
+        expect(legacy || pattern.startsWith('/admin/'), pattern).toBe(true);
+        expect(needsOrgKind(match), pattern).toBe(false);
+      }
+    }
+    expect(isProtectedPath(`/bildirim-ac/orgs/${ID}`)).toBe(true);
+    // Çözücü yolu katalog biçimi değildir (döngü yok).
+    expect(matchAppLink(`/bildirim-ac/orgs/${ID}`)).toBeUndefined();
+  });
+
+  it.each([`/orgs/${ID}/contact-requests/${ID2}`, `/orgs/${ID}`, `/orgs/${ID}/orders/${ID2}`])(
+    'org yolu çözücüye: %s',
+    (path) => {
+      expect(appLinkRedirect(path)).toBe(`/bildirim-ac${path}`);
+    },
+  );
+
   it.each([
-    `/orgs/${ID}/contact-requests/${ID2}`,
-    `/orgs/${ID}`,
-    `/orgs/${ID}/orders/${ID2}`,
+    `/orgs/not-a-uuid`,
+    `/orgs/${ID}/orders`,
     `/orders/${ID}`,
     `/clubs/${ID}`,
     '/kulupler/odtu-robotik',

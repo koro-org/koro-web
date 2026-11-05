@@ -2,7 +2,13 @@ import { expect, test as base } from '@playwright/test';
 
 import { MOCK_API_PORT } from './global-setup';
 
-const SESSION = '__Host-koro_session=e2e-oturum';
+/**
+ * Sahte oturum cookie'si (`signedIn`). Chromium `setExtraHTTPHeaders` ile eklenen `Cookie` başlığını yönlendirme
+ * izlenirken **göndermez** (WEB-061 CI trace'i: 307'den sonraki istek cookie'siz → proxy girişe yollar). Gerçek
+ * tarayıcıda cookie depodadır ve aynı origin yönlendirmede gider; yönlendirme zinciri testleri adımları `request` ile
+ * bu başlıkla tek tek izler (`e2e/app-links.spec.ts`).
+ */
+export const SESSION = '__Host-koro_session=e2e-oturum';
 
 /**
  * Ortak test kalıbı (WEB-048c): tarayıcının aynı origin `/api/v1/*` istekleri API taklidine yönlenir (üretim

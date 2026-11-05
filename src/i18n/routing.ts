@@ -11,3 +11,8 @@ export const routing = defineRouting({
 });
 
 export type Locale = (typeof routing.locales)[number];
+
+/** Dilin yol öneki (`as-needed`): varsayılan dil öneksiz (`''`), öteki `/<dil>`. */
+export function localePrefix(locale: string): string {
+  return locale === routing.defaultLocale ? '' : `/${locale}`;
+}
