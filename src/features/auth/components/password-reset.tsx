@@ -2,33 +2,46 @@
 
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { useWatch } from 'react-hook-form';
+import { z } from 'zod';
 
 import { ApiForm } from '@/components/forms/api-form';
-import { SubmitButton, TextField } from '@/components/forms/fields';
+import { RadioGroup, SubmitButton, TextField } from '@/components/forms/fields';
+import { focusOnMount } from '@/components/forms/focus';
 import { ResultPanel } from '@/components/forms/result-panel';
 import { buttonVariants } from '@/components/ui/button';
+import { OneTimeCodeField, ResendControl } from '@/features/sms/components/sms-parts';
+import { type SmsResend, useSmsResend } from '@/features/sms/resend';
 import { Link } from '@/i18n/navigation';
 import {
+  confirmPasswordResetSms,
+  requestPasswordReset,
   useConfirmPasswordReset,
-  useRequestPasswordReset,
 } from '@/lib/api/generated/endpoints/identity/identity';
-import { ConfirmPasswordResetBody } from '@/lib/api/generated/zod/identity/identity.zod';
+import {
+  ConfirmPasswordResetBody,
+  ConfirmPasswordResetSmsBody,
+  RequestPasswordResetBody,
+} from '@/lib/api/generated/zod/identity/identity.zod';
+import { okData } from '@/lib/api/http';
+import { filled } from '@/lib/forms/schema';
 import { useApiForm } from '@/lib/forms/use-api-form';
 import { LOGIN_PATH } from '@/lib/routes';
 
 import { clearHashToken, useHashToken } from '../hash-token';
-import { EmailRequestForm } from './email-request-form';
 
 /**
- * `/sifre-sifirla` (bağlantı `/auth/reset-password#token=…`). Belirteç yoksa sıfırlama bağlantısı isteği
- * (`requestPasswordReset`, her zaman 202, bağlantı 30 dk geçerli); varsa yeni parola (`confirmPasswordReset`;
- * Go hesabın bütün oturumlarını kapatır). Güvenlik bildirimlerindeki belirteçsiz bağlantı da buraya gelir.
+ * `/sifre-sifirla` (bağlantı `/auth/reset-password#token=…`). Belirteç yoksa sıfırlama isteği (`requestPasswordReset`,
+ * her zaman 202): e-postayla bağlantı (30 dk) ya da "Kodu SMS ile gönder" (`channel: sms`, BE-172). Go SMS'i yalnız
+ * uygun hesaba (doğrulanmış numara, SMS ikinci adımı kapalı, MFA rolü yok) gönderir, gerisine aynı yanıtla e-posta
+ * bağlantısı; ekran da tek tip metinle hem kod formunu hem e-posta yolunu söyler (hesap/numara var mı sızmaz). Kod
+ * formu `confirmPasswordResetSms` (`email, code, new_password`; adres yalnız bellekte, formda yeniden sorulmaz).
+ * Belirteç varsa yeni parola (`confirmPasswordReset`). İki yolda da Go hesabın bütün oturumlarını kapatır.
  */
 export function PasswordReset() {
   const t = useTranslations('auth.reset');
   const token = useHashToken();
   const [view, setView] = useState<'auto' | 'request' | 'done'>('auto');
-  const request = useRequestPasswordReset();
 
   if (token === undefined) return null;
   if (view === 'done') {
@@ -67,17 +80,136 @@ export function PasswordReset() {
       </>
     );
   }
+  return <ResetRequest onDone={() => setView('done')} />;
+}
+
+const requestSchema = z.object({
+  email: filled(RequestPasswordResetBody.shape.email),
+  channel: RequestPasswordResetBody.shape.channel,
+});
+
+type Requested = { channel: 'email' } | { channel: 'sms'; email: string };
+
+function ResetRequest({ onDone }: { onDone: () => void }) {
+  const t = useTranslations('auth');
+  const [requested, setRequested] = useState<Requested>();
+  const form = useApiForm(requestSchema, { email: '', channel: 'email' });
+  const channel = useWatch({ control: form.control, name: 'channel' });
+  // Yeniden gönderim (kod ekranında) aynı adresle ve ilk gönderimin geri sayımıyla.
+  const smsEmail = requested?.channel === 'sms' ? requested.email : '';
+  const resend = useSmsResend({
+    send: async () => okData(await requestPasswordReset({ email: smsEmail, channel: 'sms' })),
+  });
+
+  if (requested?.channel === 'email') {
+    return (
+      <ResultPanel title={t('reset.requestDoneTitle')}>
+        <p>{t('reset.requestDoneBody')}</p>
+      </ResultPanel>
+    );
+  }
+  if (requested?.channel === 'sms') {
+    return (
+      <SmsResetConfirm
+        email={requested.email}
+        resend={resend}
+        onDone={onDone}
+        onRestart={() => setRequested(undefined)}
+      />
+    );
+  }
   return (
     <section aria-labelledby="reset-request-title">
-      <h2 id="reset-request-title">{t('requestTitle')}</h2>
-      <p>{t('requestIntro')}</p>
-      <EmailRequestForm
+      <h2 id="reset-request-title">{t('reset.requestTitle')}</h2>
+      <p>{t('reset.requestIntro')}</p>
+      <ApiForm
         id="reset-request"
-        send={(data) => request.mutateAsync({ data })}
-        submitLabel={t('requestSubmit')}
-        doneTitle={t('requestDoneTitle')}
-        doneBody={t('requestDoneBody')}
-      />
+        form={form}
+        labels={{ email: t('fields.email'), channel: t('reset.channel') }}
+        submit={async (data) => okData(await requestPasswordReset(data))}
+        onSuccess={(_, values) => {
+          if (values.channel === 'sms') {
+            resend.markSent();
+            setRequested({ channel: 'sms', email: values.email });
+          } else {
+            setRequested({ channel: 'email' });
+          }
+        }}
+      >
+        <TextField name="email" type="email" autoComplete="email" spellCheck={false} required />
+        <RadioGroup
+          name="channel"
+          options={[
+            { value: 'email', label: t('reset.channelEmail') },
+            {
+              value: 'sms',
+              label: t('reset.channelSms'),
+              description: t('reset.channelSmsHint'),
+            },
+          ]}
+        />
+        <SubmitButton>
+          {channel === 'sms' ? t('reset.requestSmsSubmit') : t('reset.requestSubmit')}
+        </SubmitButton>
+      </ApiForm>
+    </section>
+  );
+}
+
+const smsConfirmSchema = z.object({
+  code: filled(ConfirmPasswordResetSmsBody.shape.code),
+  new_password: ConfirmPasswordResetSmsBody.shape.new_password,
+});
+
+function SmsResetConfirm({
+  email,
+  resend,
+  onDone,
+  onRestart,
+}: {
+  email: string;
+  resend: SmsResend<unknown>;
+  onDone: () => void;
+  onRestart: () => void;
+}) {
+  const t = useTranslations('auth');
+  const form = useApiForm(smsConfirmSchema, { code: '', new_password: '' });
+  return (
+    <section aria-labelledby="reset-sms-title">
+      <h2 id="reset-sms-title" tabIndex={-1} ref={focusOnMount}>
+        {t('reset.smsTitle')}
+      </h2>
+      <p role="status">{t('reset.smsSentBody')}</p>
+      <p>{t('reset.smsIntro')}</p>
+      <ApiForm
+        id="reset-sms"
+        form={form}
+        labels={{ code: t('fields.smsCode'), new_password: t('fields.newPassword') }}
+        submit={async (data) => okData(await confirmPasswordResetSms({ email, ...data }))}
+        onSuccess={onDone}
+      >
+        <OneTimeCodeField />
+        <TextField
+          name="new_password"
+          type="password"
+          autoComplete="new-password"
+          hint={t('fields.passwordHint')}
+          required
+        />
+        <SubmitButton>{t('reset.confirmSubmit')}</SubmitButton>
+      </ApiForm>
+      <ResendControl state={resend} onResend={() => void resend.run()}>
+        {t('reset.smsResend')}
+      </ResendControl>
+      <p>
+        <button
+          type="button"
+          onClick={onRestart}
+          className={buttonVariants({ variant: 'outline' })}
+        >
+          {t('reset.smsRestart')}
+        </button>
+      </p>
     </section>
   );
 }

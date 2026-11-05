@@ -7,6 +7,7 @@ import {
   getConfirmEduVerificationMockHandler,
   getConfirmEmailMockHandler,
   getConfirmPasswordResetMockHandler,
+  getConfirmPasswordResetSmsMockHandler,
   getRequestPasswordResetMockHandler,
   getResendEmailVerificationMockHandler,
 } from '@/lib/api/generated/endpoints/identity/identity.msw';
@@ -92,7 +93,74 @@ describe('PasswordReset (/sifre-sifirla)', () => {
     await user.type(await screen.findByLabelText('E-posta adresi'), 'biri@ornek.test');
     await user.click(screen.getByRole('button', { name: 'Bağlantı gönder' }));
     expect(await screen.findByText(/Bu adresle bir hesap varsa/)).toBeTruthy();
-    expect(calls.bodies).toEqual([{ email: 'biri@ornek.test' }]);
+    expect(calls.bodies).toEqual([{ email: 'biri@ornek.test', channel: 'email' }]);
+  });
+
+  it('SMS kanalı (WEB-063): tek tip metin, kod + yeni parola, adres yalnız bellekte', async () => {
+    const requests = recorder();
+    const confirms = recorder();
+    server.use(
+      getRequestPasswordResetMockHandler(async (info) => (await requests.record(info), {})),
+      getConfirmPasswordResetSmsMockHandler((info) => confirms.record(info)),
+    );
+    openLink('/sifre-sifirla');
+    renderWithProviders(<PasswordReset />);
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('E-posta adresi'), 'biri@ornek.test');
+    expect(screen.getByRole('button', { name: 'Bağlantı gönder' })).toBeTruthy();
+    await user.click(screen.getByLabelText('Kodu SMS ile gönder'));
+    await user.click(screen.getByRole('button', { name: 'Kod gönder' }));
+
+    const title = await screen.findByRole('heading', { name: 'Kodla yeni parola belirle' });
+    expect(document.activeElement).toBe(title);
+    // Hesap/numara var mı sızmaz: metin her durumda aynı.
+    expect(screen.getByRole('status').textContent).toBe(
+      'Hesabında doğrulanmış numara varsa SMS kodu, yoksa e-posta bağlantısı gönderildi.',
+    );
+    expect(requests.bodies).toEqual([{ email: 'biri@ornek.test', channel: 'sms' }]);
+    expect(screen.queryByLabelText('E-posta adresi')).toBeNull();
+
+    const code = screen.getByLabelText('SMS kodu');
+    expect(code.getAttribute('autocomplete')).toBe('one-time-code');
+    const password = screen.getByLabelText('Yeni parola');
+    expect(password.getAttribute('autocomplete')).toBe('new-password');
+    expect(
+      screen.getByRole('button', { name: 'Yeni kod iste' }).getAttribute('aria-disabled'),
+    ).toBe('true');
+    await user.type(code, '123456');
+    await user.type(password, 'yepyeni-uzun-bir-parola');
+    await user.click(screen.getByRole('button', { name: 'Parolamı değiştir' }));
+
+    expect(await screen.findByRole('heading', { name: 'Parolan değişti' })).toBeTruthy();
+    expect(confirms.bodies).toEqual([
+      { email: 'biri@ornek.test', code: '123456', new_password: 'yepyeni-uzun-bir-parola' },
+    ]);
+    expect(window.location.href).not.toContain('biri');
+    expect(window.location.href).not.toContain('123456');
+  });
+
+  it('SMS kodu yanlışsa (422) Go’nun iletisi; başka yöntem baştan', async () => {
+    server.use(
+      getRequestPasswordResetMockHandler({}),
+      problem('post', '/api/v1/auth/password-resets/sms/confirm', {
+        code: 'identity.invalid_sms_code',
+        status: 422,
+      }),
+    );
+    openLink('/sifre-sifirla');
+    renderWithProviders(<PasswordReset />);
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('E-posta adresi'), 'biri@ornek.test');
+    await user.click(screen.getByLabelText('Kodu SMS ile gönder'));
+    await user.click(screen.getByRole('button', { name: 'Kod gönder' }));
+    await user.type(await screen.findByLabelText('SMS kodu'), '000000');
+    await user.type(screen.getByLabelText('Yeni parola'), 'yepyeni-uzun-bir-parola');
+    await user.click(screen.getByRole('button', { name: 'Parolamı değiştir' }));
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'Kod geçersiz, kullanılmış ya da süresi dolmuş.',
+    );
+    await user.click(screen.getByRole('button', { name: 'Başka bir adres ya da yöntem dene' }));
+    expect(screen.getByLabelText('E-posta adresi')).toBeTruthy();
   });
 
   it('belirteçle yeni parola: gövde { token, new_password }, parola alanı new-password', async () => {

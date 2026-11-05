@@ -348,6 +348,80 @@ test('/ (ana sayfa): tanım, kimler için, etkinlik ve kulüp kartları', async 
   );
 });
 
+test('SMS ile giriş (WEB-063): yöntem seçimi, maskeli numara, tek kullanımlık kod alanı', async ({
+  page,
+}) => {
+  const A = tr.auth;
+  const challenge = '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c0d';
+  const sends: unknown[] = [];
+  await page.route('**/api/v1/auth/sessions', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        mfa_required: true,
+        challenge_id: challenge,
+        expires_at: '2026-11-02T10:05:00Z',
+        mfa_methods: ['totp', 'sms', 'recovery_code'],
+        phone_hint: '***67',
+      }),
+    }),
+  );
+  await page.route('**/api/v1/auth/sessions/mfa/sms', (route) => {
+    sends.push(route.request().postDataJSON());
+    return route.fulfill({
+      status: 202,
+      contentType: 'application/json',
+      body: JSON.stringify({ expires_at: '2026-11-02T10:04:00Z', phone_hint: '***67' }),
+    });
+  });
+  await audit(page, '/giris');
+  await page
+    .getByRole('textbox', { name: A.fields.email, exact: true })
+    .fill('e2e-ogrenci@example.test');
+  await page.getByLabel(A.fields.password, { exact: true }).fill('e2e-gizli-parola-WEB063');
+  await page.getByRole('button', { name: A.login.submit, exact: true }).click();
+  await page.getByRole('button', { name: A.mfa.useSms }).click();
+  expect(sends, 'parola adımı SMS göndermez').toEqual([]);
+  await page.getByRole('button', { name: A.mfa.smsSend.replace('{phone}', '***67') }).click();
+  // Rol + tam ad: bölge/başlık adları alan adını içerebilir (getByLabel alt dizgi eşler).
+  const code = page.getByRole('textbox', { name: A.fields.smsCode, exact: true });
+  await expect(code).toHaveAttribute('autocomplete', 'one-time-code');
+  await expect(page.getByRole('status').filter({ hasText: '***67' })).toBeVisible();
+  await expectPageChecks(page, '/giris (SMS kodu)');
+  expect(sends).toEqual([{ challenge_id: challenge }]);
+  expect(page.url()).not.toContain('parola');
+});
+
+test('SMS ile parola sıfırlama (WEB-063): kanal seçimi, tek tip metin, kod ekranı', async ({
+  page,
+}) => {
+  const R = tr.auth.reset;
+  const bodies: unknown[] = [];
+  page.on('request', (request) => {
+    if (
+      request.method() === 'POST' &&
+      new URL(request.url()).pathname === '/api/v1/auth/password-resets'
+    ) {
+      bodies.push(request.postDataJSON());
+    }
+  });
+  await audit(page, '/sifre-sifirla');
+  await page
+    .getByRole('textbox', { name: tr.auth.fields.email, exact: true })
+    .fill('e2e-ogrenci@example.test');
+  await page.getByRole('radio', { name: R.channelSms, exact: true }).check();
+  await page.getByRole('button', { name: R.requestSmsSubmit, exact: true }).click();
+  await expect(page.getByRole('heading', { name: R.smsTitle })).toBeFocused();
+  await expect(page.getByRole('status')).toHaveText(R.smsSentBody);
+  await expect(
+    page.getByRole('textbox', { name: tr.auth.fields.smsCode, exact: true }),
+  ).toHaveAttribute('autocomplete', 'one-time-code');
+  await expectPageChecks(page, '/sifre-sifirla (SMS kodu)');
+  expect(bodies).toEqual([{ email: 'e2e-ogrenci@example.test', channel: 'sms' }]);
+  expect(page.url()).not.toContain('example');
+});
+
 test.describe('oturumlu', () => {
   test.use({ signedIn: true });
 
@@ -572,6 +646,45 @@ test.describe('oturumlu', () => {
     expect(bodies[1]).toMatchObject({ tckn: '10000000146', tax_office: 'Kadıköy' });
     expect(bodies[1]).not.toHaveProperty('tax_no');
     expect(bodies[1]).not.toHaveProperty('tax_id_kind');
+  });
+
+  test('telefon numarası (WEB-063): maskeli numara, SMS adımı, doğrulama kodu ekranı', async ({
+    page,
+  }) => {
+    const P = tr.security.phone;
+    const NUMBER = '0532 123 45 45';
+    const starts: unknown[] = [];
+    await page.route('**/api/v1/me/phone', (route) => {
+      starts.push(route.request().postDataJSON());
+      return route.fulfill({
+        status: 202,
+        contentType: 'application/json',
+        body: JSON.stringify({ expires_at: '2026-11-02T10:10:00Z', phone_hint: '***45' }),
+      });
+    });
+    await audit(page, '/ayarlar/guvenlik');
+    const section = page.getByRole('region', { name: P.title, exact: true });
+    await expect(section.getByText('***67', { exact: true })).toBeVisible();
+    await expect(
+      section.getByRole('region', { name: tr.security.smsMfa.title, exact: true }),
+    ).toBeVisible();
+    await section.getByRole('button', { name: P.change, exact: true }).click();
+    const change = section.getByRole('region', { name: P.change, exact: true });
+    await change.getByRole('textbox', { name: P.number, exact: true }).fill(NUMBER);
+    // Fikstür hesabında TOTP açık: kanıt uygulamadaki kod.
+    await change
+      .getByRole('textbox', { name: tr.security.reauth.totpCode, exact: true })
+      .fill('123456');
+    await change.getByRole('button', { name: P.send, exact: true }).click();
+    await expect(section.getByRole('heading', { name: P.codeTitle })).toBeFocused();
+    await expect(section.getByRole('textbox', { name: P.code, exact: true })).toHaveAttribute(
+      'autocomplete',
+      'one-time-code',
+    );
+    await expectPageChecks(page, '/ayarlar/guvenlik (telefon kodu)');
+    expect(starts).toEqual([{ phone: NUMBER, reauth: { totp_code: '123456' } }]);
+    expect(await page.content()).not.toContain(NUMBER);
+    expect(page.url()).not.toContain('532');
   });
 
   test('mobil menü açıkken', async ({ page }) => {

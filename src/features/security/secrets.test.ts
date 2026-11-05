@@ -8,7 +8,8 @@ import { describe, expect, it } from 'vitest';
  * İstemcide sır saklanmaz (WEB-004 kabul kriteri; kaynak taraması):
  * - MFA kurulum sırrı, kurtarma kodları, doğrulama kodu ve davet belirteci (WEB-034) dönen/alan uçlar Orval'ın
  *   mutation hook'larıyla değil ham istek fonksiyonlarıyla çağrılır: hook, yanıtı ve değişkenleri TanStack
- *   `MutationCache`'te tutar.
+ *   `MutationCache`'te tutar. SMS uçları da (WEB-063, BE-172): telefon numarası, SMS kodu, yeniden doğrulama kanıtı
+ *   ve girişin ikinci adımı (`completeMfaLogin`: TOTP/kurtarma/SMS kodu).
  * - İmzalı indirme adresi ve bilet (QR yükü taşıyıcı kimlik bilgisidir) sorgu hook'uyla alınmaz (sorgu önbelleğine
  *   girer); bilet `useEphemeralRead` ile bileşen belleğinde okunur.
  * - QR (Q-19): `otpauth_uri` ve `qr_payload` yalnız kendi bileşenlerinde, yalnız `QrCode`'a verilir; QR bileşeni
@@ -50,6 +51,12 @@ describe('istemcide sır yok', () => {
     expect(offenders(/\buse(EnrollTotp|ConfirmTotp|RegenerateRecoveryCodes|VerifyMfa)\b/)).toEqual(
       [],
     );
+    // SMS (WEB-063): numara, kod ve kanıt taşıyan uçlar; girişin ikinci adımı da.
+    expect(
+      offenders(
+        /\buse(StartPhoneVerification|ConfirmPhoneVerification|RemoveMyPhone|EnableSmsMfa|DisableSmsMfa|SendMfaLoginSms|CompleteMfaLogin|ConfirmPasswordResetSms)\b/,
+      ),
+    ).toEqual([]);
     // Davet belirteci (WEB-034): yalnız ham istekle ve yalnız davet sayfasından gönderilir.
     expect(offenders(/\buseAcceptOrgInvitation\b/)).toEqual([]);
     expect(offenders(/\bacceptOrgInvitation\(/)).toEqual([
