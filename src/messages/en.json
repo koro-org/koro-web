@@ -3,6 +3,17 @@
     "appName": "Koro",
     "skipToContent": "Skip to content"
   },
+  "pwa": {
+    "name": "Koro",
+    "shortName": "Koro",
+    "description": "The events and communication platform for students, clubs, universities and companies.",
+    "offline": {
+      "title": "You're offline",
+      "heading": "No internet connection",
+      "body": "Koro can't be reached right now. Try again once you're back online.",
+      "retry": "Try again"
+    }
+  },
   "shell": {
     "menu": "Menu",
     "areas": {

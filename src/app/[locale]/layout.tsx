@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { NextIntlClientProvider } from 'next-intl';
 import { getTranslations } from 'next-intl/server';
 import { connection } from 'next/server';
@@ -7,8 +7,12 @@ import type { ReactNode } from 'react';
 import { Providers } from '@/components/providers';
 import { SiteFooter } from '@/components/site-footer';
 import { TermsPromptProvider } from '@/features/consent/terms-prompt';
+import { APPLE_TOUCH_ICON_PATH, manifestPath, pwaPath } from '@/features/pwa/files';
+import { ServiceWorkerRegistration } from '@/features/pwa/registration';
+import { PWA_COLORS } from '@/features/pwa/theme';
 import { initLocale, type LocaleParams } from '@/i18n/server';
 import { routing } from '@/i18n/routing';
+import { serverEnv } from '@/lib/env';
 
 import '../globals.css';
 
@@ -22,6 +26,7 @@ import '../globals.css';
  * eylemleri ve paneller de yazma yaptığı için kökte. `SiteFooter`: her sayfada Ürünlerimiz bağlantısı (WEB-045).
  * Stil (WEB-048): tema token'ları `globals.css`; "İçeriğe geç" bağlantısı her sayfanın `<main id="main">`'ine atlar,
  * altbilgi sayfa kısa olsa da en altta (esnek sütun).
+ * PWA (WEB-057): dilin manifesti, simgeler, tema rengi (açık/koyu) ve service worker kaydı (`features/pwa`).
  */
 export const instant = false;
 
@@ -32,8 +37,20 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: LocaleParams): Promise<Metadata> {
   const locale = await initLocale(params);
   const t = await getTranslations({ locale, namespace: 'common' });
-  return { title: { default: t('appName'), template: `%s · ${t('appName')}` } };
+  return {
+    title: { default: t('appName'), template: `%s · ${t('appName')}` },
+    manifest: manifestPath(locale),
+    icons: { icon: pwaPath('icon-192.png'), apple: APPLE_TOUCH_ICON_PATH },
+    appleWebApp: { capable: true, title: t('appName'), statusBarStyle: 'default' },
+  };
 }
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: PWA_COLORS.light.theme },
+    { media: '(prefers-color-scheme: dark)', color: PWA_COLORS.dark.theme },
+  ],
+};
 
 export default async function LocaleLayout({
   children,
@@ -58,6 +75,7 @@ export default async function LocaleLayout({
             </div>
             <SiteFooter />
           </Providers>
+          <ServiceWorkerRegistration enabled={serverEnv().KORO_SERVICE_WORKER} />
         </NextIntlClientProvider>
       </body>
     </html>

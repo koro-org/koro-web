@@ -19,6 +19,12 @@ describe('buildCsp', () => {
     expect(csp).not.toContain('upgrade-insecure-requests');
   });
 
+  it('service worker ve manifest yalnız aynı origin’den (WEB-057; strict-dynamic’e düşmez)', () => {
+    const csp = buildCsp('n');
+    expect(csp).toContain("worker-src 'self';");
+    expect(csp).toContain("manifest-src 'self';");
+  });
+
   it('her nonce farklı ve en az 128 bit', () => {
     const a = createNonce();
     expect(a).not.toBe(createNonce());

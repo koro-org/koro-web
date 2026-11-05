@@ -27,6 +27,9 @@ export default defineConfig({
     locale: 'tr-TR',
     timezoneId: 'Europe/Istanbul',
     trace: 'retain-on-failure',
+    // PWA service worker'ı (WEB-057) yalnız `e2e/pwa.spec.ts`'te açık: öteki testlerde gezinme isteklerini araya
+    // girmeden tarayıcı yapsın (çerez başlığı, istek yönlendirmesi).
+    serviceWorkers: 'block',
   },
   projects: [{ name: 'chromium' }],
   webServer: {

@@ -3,6 +3,17 @@
     "appName": "Koro",
     "skipToContent": "İçeriğe geç"
   },
+  "pwa": {
+    "name": "Koro",
+    "shortName": "Koro",
+    "description": "Öğrenciler, kulüpler, üniversiteler ve şirketler için etkinlik ve iletişim platformu.",
+    "offline": {
+      "title": "Çevrimdışısın",
+      "heading": "İnternet bağlantısı yok",
+      "body": "Koro'ya şu an ulaşılamıyor. Bağlantın geri gelince yeniden dene.",
+      "retry": "Yeniden dene"
+    }
+  },
   "shell": {
     "menu": "Menü",
     "areas": {
