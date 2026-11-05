@@ -1,33 +1,67 @@
 import AxeBuilder from '@axe-core/playwright';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 import tr from '@/messages/tr.json' with { type: 'json' };
 
 import {
+  ANON_PROFILE_ID,
   CLUB_ID,
   CLUB_SLUG,
   COMPANY_ID,
+  COMPANY_SLUG,
   CONTACT_REQUEST_ID,
   CONVERSATION_ID,
   CONVERSATION_SUBJECT,
   EVENT_ID,
   EVENT_SLUG,
+  MEMBERS_EVENT_ID,
+  MEMBERS_EVENT_SLUG,
   MESSAGE_REPORT_ID,
+  RECORD_ID,
   REGISTRATION_ID,
   UNIVERSITY_ID,
 } from './fixtures';
+import { fillPattern, listRoutes, type RouteGroup } from './routes';
 import { expect, test } from './test';
 
 /**
- * WEB-048c (Q-41, SR §14/§16-8, BA §6.3): kritik sayfalar 360×740'ta yatay kaydırmasız ve WCAG 2.2 AA'nın otomatik
- * denetlenebilen kısmında kritik/ciddi ihlalsiz. Her sayfada tek `<main id="main">` ("İçeriğe geç" hedefi) aranır.
- * Go yok: API taklidi `mock-api.ts` (sözleşmeden üretilen yanıtlar + `fixtures.ts`).
+ * WEB-048c + WEB-059 (Q-41, SR §14/§16-8, BA §6.3, uyum #78): **bütün sayfalar** (`src/app/[locale]` altındaki
+ * her `page.tsx`, `routes.ts`) 360×740'ta yatay kaydırmasız ve WCAG 2.2 AA'nın otomatik denetlenebilen kısmında
+ * kritik/ciddi/**orta** ihlalsiz; landmark, başlık ve odak sırası kuralları da (axe best-practice'ten seçilmiş) kırar.
+ * Her sayfada tek `<main id="main">` ("İçeriğe geç" hedefi) aranır. Ana akışlarda (giriş, etkinlik kaydı, sohbet)
+ * klavye testi: sekme sırası + görünür odak. Go yok: API taklidi `mock-api.ts` (sözleşmeden üretilen yanıtlar +
+ * `fixtures.ts`).
  */
 const WIDTH = 360;
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+/**
+ * WCAG etiketli olmayan ama ticketın istediği yapı kuralları (landmark, sayfa başlığı, odak sırası): axe'ta
+ * `best-practice`. `heading-order` bilerek dışarıda (kart başlıklarının düzeyi tasarım paketinde ele alınacak).
+ */
+const STRUCTURE_RULES = [
+  'landmark-banner-is-top-level',
+  'landmark-complementary-is-top-level',
+  'landmark-contentinfo-is-top-level',
+  'landmark-main-is-top-level',
+  'landmark-no-duplicate-banner',
+  'landmark-no-duplicate-contentinfo',
+  'landmark-no-duplicate-main',
+  'landmark-one-main',
+  'landmark-unique',
+  'region',
+  'page-has-heading-one',
+  'empty-heading',
+  'skip-link',
+  'tabindex',
+];
+/** Testi kıran etki düzeyleri; `minor` yalnız günlükte. */
+const BLOCKING = new Set(['critical', 'serious', 'moderate']);
 const EVENT_KEY = `${EVENT_ID}-${EVENT_SLUG}`;
+const MEMBERS_EVENT_KEY = `${MEMBERS_EVENT_ID}-${MEMBERS_EVENT_SLUG}`;
 
-async function audit(page: Page, path: string) {
+type AuditOptions = { disableRules?: readonly string[] };
+
+async function audit(page: Page, path: string, options: AuditOptions = {}) {
   const response = await page.goto(path);
   expect(response?.status(), `${path} durum kodu`).toBeLessThan(400);
   await page.waitForLoadState('networkidle');
@@ -36,10 +70,10 @@ async function audit(page: Page, path: string) {
   const heading = (await page.locator('h1').first().textContent())?.trim();
   expect(heading, `${path} hata/404 ekranı açılmamalı`).not.toBe(tr.pages.notFound);
   expect(heading, `${path} hata/404 ekranı açılmamalı`).not.toBe(tr.appShell.error.title);
-  await expectPageChecks(page, path);
+  await expectPageChecks(page, path, options);
 }
 
-async function expectPageChecks(page: Page, path: string) {
+async function expectPageChecks(page: Page, path: string, options: AuditOptions = {}) {
   await expect(page.locator('main#main'), `${path}: tek <main id="main">`).toHaveCount(1);
   await expect(page.getByRole('link', { name: tr.common.skipToContent })).toHaveAttribute(
     'href',
@@ -47,37 +81,255 @@ async function expectPageChecks(page: Page, path: string) {
   );
   const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(scrollWidth, `${path}: ${WIDTH} px'de yatay kaydırma`).toBeLessThanOrEqual(WIDTH);
-  const { violations, passes } = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
+  const rules: Record<string, { enabled: boolean }> = {};
+  for (const id of STRUCTURE_RULES) rules[id] = { enabled: true };
+  for (const id of options.disableRules ?? []) rules[id] = { enabled: false };
+  const { violations, passes } = await new AxeBuilder({ page })
+    .options({ runOnly: { type: 'tag', values: AXE_TAGS }, rules })
+    .analyze();
   expect(passes.length, `${path}: axe kural değerlendirdi`).toBeGreaterThan(0);
-  // Özet CI günlüğüne: orta/küçük ihlaller testi kırmaz ama görünür kalır (tasarım paketinde ele alınır).
+  // Özet CI günlüğüne: küçük ihlaller testi kırmaz ama görünür kalır.
   const count = (impact: string) => violations.filter((v) => v.impact === impact).length;
   console.log(
     `[axe] ${path}: kritik ${count('critical')}, ciddi ${count('serious')}, orta ${count('moderate')}, küçük ${count('minor')}` +
       (violations.length > 0 ? ` (${violations.map((v) => v.id).join(', ')})` : ''),
   );
   const blocking = violations
-    .filter((v) => v.impact === 'critical' || v.impact === 'serious')
+    .filter((v) => BLOCKING.has(v.impact ?? ''))
     .map((v) => ({
       rule: v.id,
       impact: v.impact,
       help: v.help,
       targets: v.nodes.slice(0, 5).map((n) => n.target.join(' ')),
     }));
-  expect(blocking, `${path}: axe kritik/ciddi ihlal`).toEqual([]);
+  expect(blocking, `${path}: axe kritik/ciddi/orta ihlal`).toEqual([]);
 }
 
-test.describe('oturumsuz', () => {
-  for (const path of [
-    '/kulupler',
-    '/etkinlikler',
-    '/giris',
-    '/kayit',
-    `/etkinlikler/${EVENT_KEY}`,
-    `/kulupler/${CLUB_SLUG}`,
-  ]) {
-    test(path, async ({ page }) => audit(page, path));
+// --- Rota envanteri (WEB-059) ---
+
+/** Org panelinin kökü → sabit kuruluş. */
+const PANEL_ORGS: Readonly<Record<string, string>> = {
+  kulup: CLUB_ID,
+  sirket: COMPANY_ID,
+  universite: UNIVERSITY_ID,
+};
+
+/** Sabit verisi olan parametreler (her yerde aynı değer). */
+const FIXED_PARAMS: Readonly<Record<string, string>> = {
+  etkinlik: EVENT_ID,
+  registrationId: REGISTRATION_ID,
+  requestId: CONTACT_REQUEST_ID,
+  conversationId: CONVERSATION_ID,
+  konusma: CONVERSATION_ID,
+  sikayet: MESSAGE_REPORT_ID,
+  profil: ANON_PROFILE_ID,
+  kulup: CLUB_ID,
+  universite: UNIVERSITY_ID,
+  kurulus: COMPANY_ID,
+  // Abonelikten çıkma belirteci: BE-153 opak biçim (base64url, 43 karakter).
+  token: `e2e${'A'.repeat(40)}`,
+};
+
+/**
+ * Sabit verisi olmayan kayıt kimlikleri: yanıt sözleşmeden üretilir. Org panelinde kayıt kimliği yerine org'un kendi
+ * kimliği verilir: taklit, yolunda sabit kuruluş geçen yanıtın sahiplik alanlarını ona çevirir (`adoptOrg`), panelin
+ * "başka org'un kaydı → 404" denetimi geçer.
+ */
+const RECORD_PARAMS = new Set([
+  'alacakli',
+  'basvuru',
+  'dagitim',
+  'fatura',
+  'gonderi',
+  'hak',
+  'hakedis',
+  'havale',
+  'kayit',
+  'kullanici',
+  'odeme',
+  'ogrenci',
+  'segment',
+  'siparis',
+  'surum',
+  'talep',
+  'taraf',
+  'teklif',
+  'uyelik',
+]);
+
+function routeParam(name: string, before: readonly string[]): string | undefined {
+  const area = before[0] ?? '';
+  if (name === 'org') return PANEL_ORGS[area];
+  if (name === 'slug') {
+    return {
+      etkinlikler: EVENT_KEY,
+      kulupler: CLUB_SLUG,
+      sirketler: COMPANY_SLUG,
+      etkinliklerim: MEMBERS_EVENT_KEY,
+    }[area];
   }
+  if (FIXED_PARAMS[name]) return FIXED_PARAMS[name];
+  if (!RECORD_PARAMS.has(name)) return undefined;
+  return PANEL_ORGS[area] ?? RECORD_ID;
+}
+
+/**
+ * Dar istisna listesi: taklitle açılamayan ya da düzeltilemeyen ihlali olan sayfa. Her kayıt gerekçeli; `skip`
+ * sayfayı tümden atlar, `disableRules` yalnız o kuralları kapatır. Boş kalması hedeftir.
+ */
+const EXCEPTIONS: Readonly<
+  Record<string, { reason: string; skip?: true; disableRules?: readonly string[] }>
+> = {};
+
+const SIGNED_OUT: readonly RouteGroup[] = ['public', 'auth', 'email'];
+const ROUTES = listRoutes().map((route) => ({
+  ...route,
+  path: fillPattern(route.pattern, routeParam),
+  exception: EXCEPTIONS[route.pattern],
+}));
+
+test('rota envanteri: bütün gruplar, istisnalar güncel', () => {
+  expect(ROUTES.length, 'page.tsx envanteri').toBeGreaterThan(200);
+  expect(new Set(ROUTES.map((r) => r.group))).toEqual(
+    new Set(['public', 'auth', 'email', 'app', 'org', 'admin']),
+  );
+  const patterns = new Set(ROUTES.map((r) => r.pattern));
+  expect(
+    Object.keys(EXCEPTIONS).filter((p) => !patterns.has(p)),
+    'eskimiş istisna',
+  ).toEqual([]);
 });
+
+for (const signedIn of [false, true]) {
+  test.describe(signedIn ? 'envanter: oturumlu' : 'envanter: oturumsuz', () => {
+    // Her sayfa bağımsız: CI'da işçilere ve gerekirse parçalara (shard) dağılsın.
+    test.describe.configure({ mode: 'parallel' });
+    test.use({ signedIn });
+    for (const route of ROUTES.filter((r) => SIGNED_OUT.includes(r.group) !== signedIn)) {
+      const { exception } = route;
+      test(`${route.pattern} (${route.group})`, async ({ page }) => {
+        test.skip(Boolean(exception?.skip), exception?.reason);
+        await audit(page, route.path, { disableRules: exception?.disableRules });
+      });
+    }
+  });
+}
+
+// --- Klavye (WEB-059): sekme sırası ve görünür odak ---
+
+type Focused = { name: string; visible: boolean; indicator: boolean };
+
+/** Odaktaki öğe: adı (hata iletisi için), görünür mü, odak göstergesi (çerçeve ya da gölge halkası) var mı. */
+function focused(page: Page): Promise<Focused | null> {
+  return page.evaluate(() => {
+    const el = document.activeElement;
+    if (!(el instanceof HTMLElement) || el === document.body) return null;
+    const style = getComputedStyle(el);
+    const box = el.getBoundingClientRect();
+    const label = (el.getAttribute('aria-label') ?? el.textContent ?? '')
+      .trim()
+      .replace(/\s+/g, ' ')
+      .slice(0, 40);
+    return {
+      name: `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''}${label ? ` "${label}"` : ''}`,
+      visible: box.width > 0 && box.height > 0,
+      indicator:
+        (style.outlineStyle !== 'none' && Number.parseFloat(style.outlineWidth) >= 1) ||
+        style.boxShadow !== 'none',
+    };
+  });
+}
+
+/** Tab'a basar ve odağın görünür, göstergeli olduğunu denetler; adını döndürür. */
+async function tab(page: Page, key = 'Tab'): Promise<string> {
+  await page.keyboard.press(key);
+  const info = await focused(page);
+  expect(info, `${key}: odak sayfada kalmalı`).not.toBeNull();
+  expect(info!.visible, `${info!.name}: odaklanan öğe görünür`).toBe(true);
+  expect(info!.indicator, `${info!.name}: görünür odak göstergesi (WCAG 2.4.7)`).toBe(true);
+  return info!.name;
+}
+
+const isFocused = (locator: Locator) => locator.evaluate((el) => el === document.activeElement);
+
+/** Hedefe Tab'la gider (her adımda görünür odak); `within` verilirse yol boyunca odak onun içinde kalır. */
+async function tabTo(page: Page, target: Locator, within?: Locator, max = 60): Promise<string[]> {
+  const trail: string[] = [];
+  for (let i = 0; i < max; i += 1) {
+    trail.push(await tab(page));
+    if (within) {
+      const inside = await within.evaluate((el) => el.contains(document.activeElement));
+      expect(inside, `${trail.at(-1)}: odak bölümün içinde kalmalı`).toBe(true);
+    }
+    if (await isFocused(target)) return trail;
+  }
+  throw new Error(`${max} Tab'da hedefe ulaşılamadı: ${trail.join(' → ')}`);
+}
+
+test.describe('klavye', () => {
+  test('giriş: ilk Tab "İçeriğe geç", ardından e-posta → parola → gönder', async ({ page }) => {
+    await page.goto('/giris');
+    const submit = page.getByRole('button', { name: tr.auth.login.submit, exact: true });
+    await expect(submit).toBeEnabled(); // hidrasyon (WEB-051: o zamana dek kapalı)
+    await tab(page);
+    await expect(page.getByRole('link', { name: tr.common.skipToContent })).toBeFocused();
+    // "İçeriğe geç" sıralı gezinmenin başlangıcını `main`'e taşır: sonraki Tab ana içeriğin ilk alanı.
+    await page.keyboard.press('Enter');
+    await tab(page);
+    await expect(page.getByRole('textbox', { name: tr.auth.fields.email })).toBeFocused();
+    await tab(page);
+    await expect(page.getByLabel(tr.auth.fields.password)).toBeFocused();
+    await tabTo(page, submit, page.locator('main#main'));
+  });
+
+  test.describe('oturumlu', () => {
+    test.use({ signedIn: true });
+
+    test('etkinlik kaydı: düğmeye Tab, Enter formu açar, odak başlıkta, alanlar sırayla', async ({
+      page,
+    }) => {
+      await page.goto(`/etkinlikler/${EVENT_KEY}`);
+      await page.waitForLoadState('networkidle');
+      const start = page.getByRole('button', { name: tr.registration.start, exact: true });
+      await tabTo(page, start);
+      await page.keyboard.press('Enter');
+      const section = page.getByRole('region', { name: tr.registration.formTitle });
+      await expect(
+        section.getByRole('heading', { name: tr.registration.formTitle }),
+        'form açılınca odak başlığında (WCAG 2.4.3)',
+      ).toBeFocused();
+      const submit = section.getByRole('button', { name: tr.registration.submit, exact: true });
+      await expect(submit).toBeEnabled();
+      await tab(page);
+      await expect(
+        section.getByRole('textbox', { name: 'Neden katılmak istiyorsun?' }),
+      ).toBeFocused();
+      const trail = await tabTo(page, submit, section);
+      // Tişört bedeni, rıza alanı, gönder: hiçbiri atlanmaz.
+      expect(trail.length, trail.join(' → ')).toBeGreaterThanOrEqual(3);
+    });
+
+    test('sohbet: yazma kutusuna Tab, ardından Gönder, Shift+Tab geri', async ({ page }) => {
+      await page.goto(`/mesajlar/konusmalar/${CONVERSATION_ID}`);
+      const composer = page.getByRole('textbox', { name: tr.conversations.composer.label });
+      const send = page.getByRole('button', {
+        name: tr.conversations.composer.submit,
+        exact: true,
+      });
+      await expect(send).toBeEnabled();
+      const trail = await tabTo(page, composer);
+      expect(trail[0], 'ilk durak "İçeriğe geç"').toContain(tr.common.skipToContent);
+      await page.keyboard.type('Merhaba');
+      await tab(page);
+      await expect(send).toBeFocused();
+      await tab(page, 'Shift+Tab');
+      await expect(composer).toBeFocused();
+      await expect(composer).toHaveValue('Merhaba');
+    });
+  });
+});
+
+// --- Sayfaya özgü akışlar (WEB-048c … WEB-056) ---
 
 test('/ (ana sayfa): tanım, kimler için, etkinlik ve kulüp kartları', async ({ page }) => {
   await audit(page, '/');
@@ -99,46 +351,13 @@ test('/ (ana sayfa): tanım, kimler için, etkinlik ve kulüp kartları', async 
 test.describe('oturumlu', () => {
   test.use({ signedIn: true });
 
-  for (const path of [
-    '/duyurular',
-    '/etkinliklerim',
-    `/etkinliklerim/kayit/${REGISTRATION_ID}/bilet`,
-    '/kulup',
-    `/kulup/${CLUB_ID}`,
-    `/kulup/${CLUB_ID}/segmentler`,
-    '/sirket',
-    `/sirket/${COMPANY_ID}`,
-    `/sirket/${COMPANY_ID}/kesif`,
-    // Şirketin kitle ve duyuruları (WEB-046, WEB-052): segment tanımı seçicileri, hedefli gönderi + haklar.
-    `/sirket/${COMPANY_ID}/segmentler`,
-    `/sirket/${COMPANY_ID}/duyurular`,
-    `/sirket/${COMPANY_ID}/duyurular/hedefli`,
-    `/sirket/${COMPANY_ID}/dagitimlar`,
-    // Konuşmalar (WEB-047): liste + konuşma ekranı, öğrenci ve şirket.
-    '/mesajlar/konusmalar',
-    `/sirket/${COMPANY_ID}/konusmalar`,
-    `/sirket/${COMPANY_ID}/konusmalar/${CONVERSATION_ID}`,
-    // İletişim talepleri (BE-162b): kabul edilmiş talepte Go'nun conversation_id'siyle "Konuşmaya git".
-    '/mesajlar',
-    `/mesajlar/${CONTACT_REQUEST_ID}`,
-    '/universite',
-    // Panel ana sayfaları istatistikleriyle (WEB-049: BE-163 + BE-164 KPI, tarih aralığı seçici).
-    `/universite/${UNIVERSITY_ID}`,
-    '/admin',
-  ]) {
-    test(path, async ({ page }) => audit(page, path));
-  }
-
   test('etkinlik ayrıntısı + kayıt formu', async ({ page }) => {
     const path = `/etkinlikler/${EVENT_KEY}`;
     await audit(page, path);
-    const start = page.getByRole('button', { name: tr.registration.start, exact: true });
-    // Taklitte okurun bu etkinlikte kaydı varsa düğme yerine durum görünür; ikisi de denetlenir.
-    if ((await start.count()) > 0) {
-      await start.click();
-      await page.waitForLoadState('networkidle');
-      await expectPageChecks(page, `${path} (kayıt formu açık)`);
-    }
+    // Taklitte okurun kaydı yok (`fixtures.ts`): düğme ve açılan kayıt formu denetlenir.
+    await page.getByRole('button', { name: tr.registration.start, exact: true }).click();
+    await expect(page.getByRole('textbox', { name: 'Neden katılmak istiyorsun?' })).toBeVisible();
+    await expectPageChecks(page, `${path} (kayıt formu açık)`);
   });
 
   test('konuşma ekranı (WEB-047): mesajlar düz metin, yön karakteri etkisiz, yazma kutusu', async ({

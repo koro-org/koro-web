@@ -27,7 +27,7 @@ import { getStatsMock } from '@/lib/api/generated/endpoints/stats/stats.msw';
 import { getStudentsMock } from '@/lib/api/generated/endpoints/students/students.msw';
 import { getTalentMock } from '@/lib/api/generated/endpoints/talent/talent.msw';
 
-import { fixtureHandlers } from './fixtures';
+import { FIXTURE_ORG_KINDS, fixtureHandlers } from './fixtures';
 
 /**
  * Go API'nin uçtan uca test taklidi (WEB-048c): Next sunucusu (`KORO_API_INTERNAL_URL`) ve tarayıcı istekleri
@@ -36,34 +36,31 @@ import { fixtureHandlers } from './fixtures';
  * tohumlanır ve istekler sırayla işlenir: aynı istek her koşuda aynı yanıtı alır (axe ve 360 px sonucu kararlı).
  * Rastgele değerler arayüzü bozmasın diye yanıt `sanitize` edilir (geçerli saat dilimi, para birimi, makul sayı).
  */
-const handlers: RequestHandler[] = [
-  ...fixtureHandlers,
-  ...[
-    getAuditMock,
-    getBillingMock,
-    getCatalogMock,
-    getConsentMock,
-    getDirectoryMock,
-    getDiscoveryMock,
-    getEntitlementsMock,
-    getEventsMock,
-    getFeedMock,
-    getFilesMock,
-    getIdentityMock,
-    getKvkkMock,
-    getLedgerMock,
-    getMessagingMock,
-    getNotifyMock,
-    getOrdersMock,
-    getOrgsMock,
-    getOutreachMock,
-    getPartiesMock,
-    getPaymentsMock,
-    getStatsMock,
-    getStudentsMock,
-    getTalentMock,
-  ].flatMap((mock) => mock()),
-];
+const generatedHandlers: RequestHandler[] = [
+  getAuditMock,
+  getBillingMock,
+  getCatalogMock,
+  getConsentMock,
+  getDirectoryMock,
+  getDiscoveryMock,
+  getEntitlementsMock,
+  getEventsMock,
+  getFeedMock,
+  getFilesMock,
+  getIdentityMock,
+  getKvkkMock,
+  getLedgerMock,
+  getMessagingMock,
+  getNotifyMock,
+  getOrdersMock,
+  getOrgsMock,
+  getOutreachMock,
+  getPartiesMock,
+  getPaymentsMock,
+  getStatsMock,
+  getStudentsMock,
+  getTalentMock,
+].flatMap((mock) => mock());
 
 function seedFor(text: string): number {
   let hash = 0;
@@ -88,6 +85,42 @@ export function sanitize(value: unknown, key = ''): unknown {
   return value;
 }
 
+/**
+ * Org panelinin ayrıntı sayfaları kaydın yoldaki org'a ait olduğunu denetler (başka org'un kaydı → 404; ör. teklif
+ * `seller.org_id`, sipariş alıcı görünümü / satıcı kalemi, fatura düzenleyeni, hakediş `org_id`). Üretilmiş yanıt
+ * rastgele org taşır; WEB-059 kapsamı her ayrıntı ekranını açabilsin diye isteğin yolunda sabit bir kuruluşun kimliği
+ * varsa (`/orgs/<org>/…` ya da e2e'nin org panelinde kayıt kimliği olarak verdiği org kimliği, ör. `/orders/<org>`)
+ * yanıtın **üst düzey** sahiplik alanları o kuruluşa çevrilir. Liste öğelerine dokunulmaz (anahtarlar tekil kalır).
+ */
+export function adoptOrg(body: unknown, path: string): unknown {
+  const orgId = Object.keys(FIXTURE_ORG_KINDS).find((id) => path.includes(id));
+  if (!orgId || !body || typeof body !== 'object' || Array.isArray(body)) return body;
+  const out: Record<string, unknown> = { ...(body as Record<string, unknown>) };
+  const own = (value: unknown) =>
+    value && typeof value === 'object' && !Array.isArray(value) && 'org_id' in value
+      ? { ...value, org_id: orgId }
+      : value;
+  for (const key of ['org_id', 'seller_org_id', 'issuer_org_id']) {
+    if (key in out) out[key] = orgId;
+  }
+  for (const key of ['seller', 'org']) {
+    if (key in out) out[key] = own(out[key]);
+  }
+  if (Array.isArray(out.lines)) {
+    out.lines = out.lines.map((line: unknown) =>
+      line && typeof line === 'object' && 'seller' in line
+        ? { ...line, seller: own((line as { seller: unknown }).seller) }
+        : line,
+    );
+  }
+  const company = FIXTURE_ORG_KINDS[orgId] === 'company';
+  // Sipariş: şirket paneli alıcı görünümünü, satıcı panelleri satıcı görünümünü çizer.
+  if (out.view === 'buyer' || out.view === 'seller') out.view = company ? 'buyer' : 'seller';
+  // Fatura: taraf alanları isteğe bağlı (üretilen yanıtta olmayabilir); şirket alıcı, satıcı paneli düzenleyen.
+  if ('invoice_id' in out) out[company ? 'recipient_org_id' : 'issuer_org_id'] = orgId;
+  return out;
+}
+
 let queue: Promise<unknown> = Promise.resolve();
 
 /** Tek isteğin yanıtı (sıralı; faker tohumu isteğe bağlı). Eşleşmeyen istek 404 problem+json. */
@@ -97,7 +130,9 @@ export function respond(
   const run = async () => {
     const url = new URL(request.url);
     faker.seed(seedFor(`${request.method} ${url.pathname}${url.search}`));
-    const response = await getResponse(handlers, request);
+    // Sabit veri önce; yalnız üretilmiş yanıt yoldaki org'a uyarlanır (`adoptOrg`).
+    const fixed = await getResponse(fixtureHandlers, request.clone());
+    const response = fixed ?? (await getResponse(generatedHandlers, request));
     if (!response) {
       console.warn(`[mock-api] eşleşmeyen istek: ${request.method} ${url.pathname}`);
       return {
@@ -113,7 +148,9 @@ export function respond(
     }
     const text = await response.text();
     const type = response.headers.get('content-type') ?? '';
-    const body = type.includes('json') && text ? JSON.stringify(sanitize(JSON.parse(text))) : text;
+    const json = type.includes('json') && text ? sanitize(JSON.parse(text)) : undefined;
+    const body =
+      json === undefined ? text : JSON.stringify(fixed ? json : adoptOrg(json, url.pathname));
     return { status: response.status, headers: response.headers, body };
   };
   const next = queue.then(run, run);

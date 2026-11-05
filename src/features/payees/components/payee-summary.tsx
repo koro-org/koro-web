@@ -71,7 +71,8 @@ export function PayeeSummary({
           </>
         ) : null}
       </DescriptionList>
-      <SectionCard aria-labelledby={`${titleId}-balance`}>
+      {/* "Bakiye <alacaklı>": listede her kartın bölümü ayrı adlı landmark (WEB-059, axe `landmark-unique`). */}
+      <SectionCard aria-labelledby={`${titleId}-balance ${titleId}`}>
         <h3 id={`${titleId}-balance`}>{t('balance.title')}</h3>
         <DescriptionList>
           <dt>{t('balance.payable')}</dt>
