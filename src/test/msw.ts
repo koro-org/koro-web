@@ -20,16 +20,23 @@ afterAll(() => server.close());
 
 type Method = 'get' | 'post' | 'put' | 'patch' | 'delete';
 
-/** `path` için RFC 9457 hata yanıtı (`code`, `status`, isteğe bağlı `errors[]`). */
+/**
+ * `path` için RFC 9457 hata yanıtı (`code`, `status`, isteğe bağlı `errors[]`); `headers` ek yanıt başlıkları (ör. 429'un
+ * `Retry-After`'ı, WEB-067).
+ */
 export function problem(
   method: Method,
   path: string,
   body: Pick<Problem, 'code' | 'status'> & Partial<Problem>,
+  { headers }: { headers?: Record<string, string> } = {},
 ) {
   return http[method](`*${path}`, () =>
     HttpResponse.json(
       { type: `urn:koro:problem:${body.code}`, title: body.code, ...body },
-      { status: body.status, headers: { 'Content-Type': 'application/problem+json' } },
+      {
+        status: body.status,
+        headers: { 'Content-Type': 'application/problem+json', ...headers },
+      },
     ),
   );
 }

@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState } from 'react';
 
 import { focusOnMount } from '@/components/forms/focus';
+import { RetryAfterNote } from '@/components/forms/retry-after-note';
 import { buttonVariants } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field';
 import { noticeVariants } from '@/components/ui/notice';
@@ -13,7 +14,8 @@ import { useKeyTranslator } from '@/lib/forms/use-api-form';
 /**
  * Stilsiz eylem düğmesi (`useApiAction`). Geri alınamaz ya da sonucu ağır eylemde (`confirm`) ilk tık yerinde bir onay
  * sorusu açar; soru ve "Evet" düğmesi grup olarak duyurulur, odak "Evet"e geçer, vazgeçince düğmeye döner. İstek
- * sürerken düğme `aria-disabled` (odak kaybolmasın diye `disabled` değil). Hata `role="alert"` ile düğmenin altında.
+ * sürerken ve 429 `Retry-After` beklemesinde (WEB-067; kalan süre düğmenin açıklamasında) düğme `aria-disabled`
+ * (odak kaybolmasın diye `disabled` değil). Hata `role="alert"` ile düğmenin altında.
  */
 export function ActionButton<T>({
   run,
@@ -35,6 +37,8 @@ export function ActionButton<T>({
   const returnFocus = useRef(false);
   const button = useRef<HTMLButtonElement>(null);
   const questionId = useId();
+  const waitId = useId();
+  const describedBy = action.wait > 0 ? waitId : undefined;
 
   useEffect(() => {
     if (!confirming && returnFocus.current) {
@@ -63,7 +67,8 @@ export function ActionButton<T>({
               type="button"
               ref={focusOnMount}
               className={buttonVariants({ variant: 'destructive' })}
-              aria-disabled={action.pending || undefined}
+              aria-disabled={action.blocked || undefined}
+              aria-describedby={describedBy}
               onClick={() => void fire()}
             >
               {action.pending ? t('working') : t('confirm', { action: children })}
@@ -85,12 +90,18 @@ export function ActionButton<T>({
           type="button"
           ref={button}
           className={buttonVariants({ variant: 'outline' })}
-          aria-disabled={action.pending || undefined}
-          onClick={() => (confirm ? setConfirming(true) : void fire())}
+          aria-disabled={action.blocked || undefined}
+          aria-describedby={describedBy}
+          onClick={() => {
+            if (action.blocked) return;
+            if (confirm) setConfirming(true);
+            else void fire();
+          }}
         >
           {action.pending ? t('working') : children}
         </button>
       )}
+      <RetryAfterNote id={waitId} left={action.wait} />
       {action.errorKey ? <FieldError role="alert">{tk(action.errorKey)}</FieldError> : null}
     </>
   );

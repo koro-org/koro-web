@@ -43,8 +43,9 @@ import { safeNextPath } from '@/lib/routes';
  * söylemez); istemci ek ipucu vermez.
  *
  * SMS (WEB-063): kod parola adımında gitmez; kullanıcı düğmeyle ister (`sendMfaLoginSms`, challenge başına en çok
- * `LOGIN_MAX_SENDS`, yeniden gönderme geri sayımlı, 429'da bekleme). Numara yalnız Go'nun maskeli ipucuyla. SMS ile
- * açılan oturum MFA'lı sayılmaz: rol eyleminde Go 403 `authz.mfa_required` → mevcut `StepUpProvider` TOTP ister.
+ * `LOGIN_MAX_SENDS`, yeniden gönderme geri sayımlı, 429'da `Retry-After` kadar bekleme, süresiz 429'da baştan giriş).
+ * Numara yalnız Go'nun maskeli ipucuyla. SMS ile açılan oturum MFA'lı sayılmaz: rol eyleminde Go 403
+ * `authz.mfa_required` → mevcut `StepUpProvider` TOTP ister.
  * İkinci adım istekleri (kod taşır) Orval'ın ham fonksiyonlarıyla: kod TanStack `MutationCache`'e girmez.
  */
 type MfaMode = 'totp' | 'recovery' | 'sms';
@@ -153,6 +154,8 @@ function MfaStep({
   const sms = useSmsResend({
     send: async () => okData(await sendMfaLoginSms({ challenge_id: challenge.id })),
     max: LOGIN_MAX_SENDS,
+    // Bekleme süresiz 429: bu giriş denemesinin kod sınırı doldu (BE-178), yalnız baştan giriş yardımcı olur.
+    noWait: 'auth.mfa.smsRestart',
   });
   const sendSms = async () => {
     const result = await sms.run();

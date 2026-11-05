@@ -7,6 +7,7 @@ import { TextField } from '@/components/forms/fields';
 import { focusOnMount } from '@/components/forms/focus';
 import { buttonVariants } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field';
+import { useWaitText } from '@/lib/forms/cooldown';
 import { useKeyTranslator } from '@/lib/forms/use-api-form';
 
 /**
@@ -56,7 +57,7 @@ export function SmsSentNotice({
 
 /**
  * Yeniden gönderme düğmesi: geri sayım sürerken `aria-disabled` (odak kaybolmasın diye `disabled` değil) ve kalan
- * süre düğmenin açıklamasında; sınır dolunca düğme yerine `exhausted` metni. Hata (429 dahil) `role="alert"`.
+ * süre ("1 dk 30 sn"; 429'da Go'nun `Retry-After`'ı) düğmenin açıklamasında; sınır dolunca düğme yerine `exhausted` metni. Hata (429 dahil) `role="alert"`.
  */
 export function ResendControl({
   state,
@@ -71,6 +72,7 @@ export function ResendControl({
 }) {
   const t = useTranslations('sms');
   const { tk } = useKeyTranslator();
+  const waitText = useWaitText();
   const waitId = useId();
   const waiting = state.left > 0;
   const blocked = waiting || state.pending;
@@ -93,7 +95,7 @@ export function ResendControl({
           </button>
           {waiting ? (
             <span id={waitId} className="ms-2 text-sm text-muted-foreground">
-              {t('resendIn', { seconds: state.left })}
+              {t('resendIn', { wait: waitText(state.left) })}
             </span>
           ) : null}
         </p>

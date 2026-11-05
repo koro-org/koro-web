@@ -1,5 +1,5 @@
 import { isUuid } from '@/lib/ids';
-import { COMPANY_PANEL_PATH, CONVERSATIONS_PATH, orgPanelPaths } from '@/lib/routes';
+import { COMPANY_PANEL_PATH, CONVERSATIONS_PATH, orgPanelPaths, SECURITY_PATH } from '@/lib/routes';
 
 /**
  * Koşul kapısının muaf ekranları (T-404, BE-162b; saf, birim testli). Go konuşmayı kapat / sessize al / aç
@@ -40,4 +40,17 @@ export function termsExemptHref(pathname: string): string | undefined {
       : undefined;
   }
   return CONVERSATIONS_PATH;
+}
+
+/**
+ * Kabul ekranının altında açık kalan bölüm (WEB-067, BE-178): Go telefon/SMS uçlarını (numara ekle/doğrula/değiştir/
+ * kaldır, SMS ile iki adımlı giriş) koşul kapısından muaf tutar (`x-koro-terms-gate: exempt`; kullanıcı kararı). Bu
+ * yüzden güvenlik ayarları sayfasında kabul ekranı yalnız o bölümü (`PhoneSection`) de gösterir; sayfanın geri kalanı
+ * (MFA, oturumlar, güvenlik olayları) kabul ekranının arkasında kalır. Karar istemcide yoldan, bölümü sunucu kurar
+ * (`TermsGate`).
+ */
+export type TermsExemptSection = 'securityPhone';
+
+export function termsExemptSection(pathname: string): TermsExemptSection | undefined {
+  return pathname === SECURITY_PATH ? 'securityPhone' : undefined;
 }

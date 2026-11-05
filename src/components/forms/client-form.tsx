@@ -56,10 +56,13 @@ export function ClientForm({ children, ...props }: ClientFormProps) {
  */
 export function ClientSubmitButton({
   busy = false,
+  describedBy,
   className,
   children,
 }: {
   busy?: boolean;
+  /** Düğmenin neden kapalı olduğunu söyleyen öğe (ör. 429 beklemesi, WEB-067). */
+  describedBy?: string;
   className?: string;
   children: ReactNode;
 }) {
@@ -69,6 +72,7 @@ export function ClientSubmitButton({
       type="submit"
       disabled={!hydrated}
       aria-disabled={busy || undefined}
+      aria-describedby={describedBy}
       className={className ?? buttonVariants({ variant: 'default' })}
     >
       {children}

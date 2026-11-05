@@ -16,7 +16,8 @@ import {
   ResendControl,
   SmsSentNotice,
 } from '@/features/sms/components/sms-parts';
-import { RESEND_SECONDS, smsSendError, useCooldown } from '@/features/sms/resend';
+import { RESEND_SECONDS, smsSendError } from '@/features/sms/resend';
+import { useCooldown } from '@/lib/forms/cooldown';
 import { useRouter } from '@/i18n/navigation';
 import {
   confirmPhoneVerification,

@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils';
 
 import { fieldErrorKey, fieldId, useFormMeta } from './api-form';
 import { ClientSubmitButton } from './client-form';
+import { RetryAfterNote } from './retry-after-note';
 
 /**
  * Form alanları (`ApiForm` içinde; görünüm `components/ui/field.tsx`, WEB-048). Erişilebilirlik sözleşmesi: her
@@ -316,16 +317,24 @@ export function CheckboxGroup({
 
 /**
  * Gönder düğmesi: hidrasyona kadar `disabled` (WEB-051, `ClientSubmitButton`); istek sürerken `aria-disabled` ve
- * "gönderiliyor" metni (odak kaybolmasın diye `disabled` değil; çift gönderimi `ApiForm` engeller).
+ * "gönderiliyor" metni (odak kaybolmasın diye `disabled` değil; çift gönderimi `ApiForm` engeller); 429 `Retry-After`
+ * beklemesinde (WEB-067) yine `aria-disabled` ve kalan süre düğmenin açıklamasında.
  */
 export function SubmitButton({ children }: { children: ReactNode }) {
   const { control } = useFormContext();
   const { isSubmitting } = useFormState({ control });
+  const { id, wait } = useFormMeta();
   const t = useTranslations('forms');
+  const waiting = wait.left > 0;
+  const waitId = `${id}-retry-after`;
+  // Düğme hep aynı yerde kalır (sarmalayıcı yok): bekleme başlayınca yeniden kurulup odağı kaybetmesin.
   return (
-    <ClientSubmitButton busy={isSubmitting}>
-      {isSubmitting ? t('submitting') : children}
-    </ClientSubmitButton>
+    <>
+      <ClientSubmitButton busy={isSubmitting || waiting} describedBy={waiting ? waitId : undefined}>
+        {isSubmitting ? t('submitting') : children}
+      </ClientSubmitButton>
+      <RetryAfterNote id={waitId} left={wait.left} />
+    </>
   );
 }
 

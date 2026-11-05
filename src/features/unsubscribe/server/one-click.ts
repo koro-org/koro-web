@@ -6,6 +6,7 @@ import {
 } from '@/lib/api/generated/endpoints/consent/consent';
 import { type ProblemCode, problemCodes } from '@/lib/api/generated/problem-codes';
 import { problemResponse } from '@/lib/api/problem-response';
+import { retryAfterSeconds } from '@/lib/api/http';
 import { anonymousFetch, ApiError } from '@/lib/api/server';
 
 import { UNSUBSCRIBE_RESPONSE_HEADERS } from '../link';
@@ -114,11 +115,16 @@ export async function readOneClickBody(request: Request): Promise<BodyVerdict> {
   }
 }
 
-function refuse(code: ProblemCode, status?: number): Response {
-  return problemResponse(code, { status, headers: UNSUBSCRIBE_RESPONSE_HEADERS });
+function refuse(code: ProblemCode, status?: number, retryAfter?: number): Response {
+  const headers = new Headers(UNSUBSCRIBE_RESPONSE_HEADERS);
+  if (retryAfter) headers.set('Retry-After', String(retryAfter));
+  return problemResponse(code, { status, headers });
 }
 
-/** Go'nun hatası → sağlayıcıya yanıt: katalogdaki 4xx kodu durumuyla, gerisi 503. */
+/**
+ * Go'nun hatası → sağlayıcıya yanıt: katalogdaki 4xx kodu durumuyla, gerisi 503. 429'un `Retry-After`'ı (BE-178)
+ * aynen iletilir (WEB-067): posta sağlayıcısı yeniden denemesini ona göre zamanlar.
+ */
 function refuseFromGo(error: unknown): Response {
   if (
     error instanceof ApiError &&
@@ -126,7 +132,7 @@ function refuseFromGo(error: unknown): Response {
     error.code &&
     problemCodes.has(error.code)
   ) {
-    return refuse(error.code as ProblemCode, error.status);
+    return refuse(error.code as ProblemCode, error.status, retryAfterSeconds(error));
   }
   return refuse('unavailable');
 }

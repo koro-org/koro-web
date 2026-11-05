@@ -206,11 +206,27 @@ describe('POST /api/one-click-unsubscribe/[token] (RFC 8058)', () => {
     for (const spy of spies) expect(spy).not.toHaveBeenCalled();
   });
 
-  it('Go 429 → 429 rate_limited', async () => {
+  it('Go 429 → 429 rate_limited; Retry-After aynen iletilir (WEB-067)', async () => {
+    server.use(
+      problem(
+        'post',
+        '/api/v1/unsubscribe-links/:token',
+        { code: 'rate_limited', status: 429 },
+        { headers: { 'Retry-After': '120' } },
+      ),
+    );
+    const res = await oneClick();
+    expect(res.status).toBe(429);
+    expect(res.headers.get('Retry-After')).toBe('120');
+    expectPrivateHeaders(res);
+    expect(((await res.json()) as { code: string }).code).toBe('rate_limited');
+  });
+
+  it('Go 429 başlıksız → Retry-After yok', async () => {
     server.use(problem('post', '/api/v1/unsubscribe-links/:token', { code: 'rate_limited', status: 429 }));
     const res = await oneClick();
     expect(res.status).toBe(429);
-    expect(((await res.json()) as { code: string }).code).toBe('rate_limited');
+    expect(res.headers.get('Retry-After')).toBeNull();
   });
 
   it.each([

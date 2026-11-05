@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
 import { z } from 'zod';
 
 import { QueryStatus } from '@/components/actions/query-status';
@@ -22,14 +23,17 @@ const schema = z.object({ terms_accepted: termsAcceptedField });
 /**
  * Engelleyici yeniden kabul ekranı (`TermsGate`). Başarıda sayfa verisi yenilenir (`getMe` artık kabul istemez →
  * içerik görünür); sürüm artık güncel değilse de sayfa yenilenir ve yeni sürümün metni gösterilir. `exemptHref`:
- * kabulsüz açık kalan konuşmalara bağlantı (kapat / sessize al; T-404).
+ * kabulsüz açık kalan konuşmalara bağlantı (kapat / sessize al; T-404). `exemptSection`: bu ekranda kapıdan muaf
+ * kalan bölüm (güvenlik ayarlarının telefon/SMS bölümü; WEB-067), formun altında bir açıklamayla.
  */
 export function TermsAcceptance({
   noticeVersionId,
   exemptHref,
+  exemptSection,
 }: {
   noticeVersionId: string;
   exemptHref?: string;
+  exemptSection?: ReactNode;
 }) {
   const t = useTranslations('terms.gate');
   const router = useRouter();
@@ -50,6 +54,12 @@ export function TermsAcceptance({
         onAccepted={() => router.refresh()}
         onStale={() => router.refresh()}
       />
+      {exemptSection ? (
+        <div className="mt-8 flex flex-col gap-4">
+          <p className="text-muted-foreground">{t('exemptSectionIntro')}</p>
+          {exemptSection}
+        </div>
+      ) : null}
     </main>
   );
 }
