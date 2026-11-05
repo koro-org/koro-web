@@ -1,4 +1,5 @@
 import { faker } from '@faker-js/faker';
+import { http, HttpResponse } from 'msw';
 
 import {
   getGetClubMockHandler,
@@ -17,6 +18,7 @@ import {
 } from '@/lib/api/generated/endpoints/identity/identity.msw';
 import { getAdminGetReportMockHandler } from '@/lib/api/generated/endpoints/feed/feed.msw';
 import { getAdminGetProductMetricsMockHandler } from '@/lib/api/generated/endpoints/kvkk/kvkk.msw';
+import { getGetMyWebPushConfigMockHandler } from '@/lib/api/generated/endpoints/notify/notify.msw';
 import {
   getGetAdminStatsMockHandler,
   getGetClubStatsMockHandler,
@@ -511,7 +513,27 @@ const UNIVERSITY_STATS = {
   pending: { club_claims: 2, offering_approvals: 1 },
 };
 
+/** Web push (WEB-058): açık, geçerli bir VAPID genel anahtarıyla (bildirim ayarlarında bölüm hep çizilir). */
+export const VAPID_PUBLIC_KEY =
+  'BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U';
+
+/**
+ * Şikâyet uçları (BE-169): 201 = yeni şikâyet, 200 = okurun aynı hedefteki açık şikâyeti. Orval'ın ürettiği işleyici
+ * ilk başarılı yanıtı (200) verir; taklit Go'nun ilk şikâyetteki yanıtını (201) versin.
+ */
+const REPORT_PATHS = [
+  '*/api/v1/reports',
+  '*/api/v1/me/conversations/:conversationId/messages/:messageId/report',
+  '*/api/v1/orgs/:orgId/conversations/:conversationId/messages/:messageId/report',
+];
+
 export const fixtureHandlers = [
+  getGetMyWebPushConfigMockHandler({ enabled: true, vapid_public_key: VAPID_PUBLIC_KEY }),
+  ...REPORT_PATHS.map((path) =>
+    http.post(path, () =>
+      HttpResponse.json({ report_id: '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c0d' }, { status: 201 }),
+    ),
+  ),
   getListMyConversationsMockHandler({
     items: [{ ...STUDENT_CONVERSATION, last_message: conversationMessages('student')[0] }],
   }),

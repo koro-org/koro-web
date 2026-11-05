@@ -1334,7 +1334,22 @@
       "channels": {
         "email": "E-posta",
         "push": "Mobil bildirim",
+        "web_push": "Tarayıcı bildirimi",
         "in_app": "Uygulama içi"
+      },
+      "webPush": {
+        "title": "Tarayıcı bildirimleri",
+        "intro": "Koro bu tarayıcıda açık değilken de bildirim al. Hangi bildirimlerin geleceğini aşağıdaki tabloda “Tarayıcı bildirimi” sütunundan seçersin. Paylaşılan bir bilgisayarda çıkış yapınca bu tarayıcının bildirimleri kapanır.",
+        "enable": "Bu tarayıcıda bildirimleri aç",
+        "disable": "Bu tarayıcıda bildirimleri kapat",
+        "states": {
+          "on": "Bu tarayıcıda bildirimler açık.",
+          "off": "Bu tarayıcıda bildirimler kapalı.",
+          "denied": "Tarayıcın bu site için bildirimleri engelliyor. Açmak için tarayıcının site ayarlarından bildirim iznini değiştir.",
+          "unsupported": "Bu tarayıcıda bildirimler kullanılamıyor. iPhone ve iPad'de önce Koro'yu ana ekrana eklemen gerekir."
+        },
+        "dismissed": "Bildirim izni verilmedi. İstediğinde yeniden deneyebilirsin.",
+        "failed": "Bildirimler açılamadı. Biraz sonra tekrar dene."
       }
     },
     "emailConfirm": {
@@ -1769,7 +1784,8 @@
       "notification_not_found": "Bildirim bulunamadı.",
       "security_preference_locked": "Güvenlik bildirimleri kapatılamaz.",
       "suppression_not_found": "Bu kayıt artık listede yok.",
-      "invalid_message": "Bildirim metni gönderilemedi."
+      "invalid_message": "Bildirim metni gönderilemedi.",
+      "web_push_unavailable": "Tarayıcı bildirimleri şu anda kapalı."
     },
     "orgs": {
       "already_member": "Zaten üyesin ya da katılma isteğin bekliyor.",

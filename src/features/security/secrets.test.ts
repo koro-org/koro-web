@@ -13,10 +13,12 @@ import { describe, expect, it } from 'vitest';
  *   girer); bilet `useEphemeralRead` ile bileşen belleğinde okunur.
  * - QR (Q-19): `otpauth_uri` ve `qr_payload` yalnız kendi bileşenlerinde, yalnız `QrCode`'a verilir; QR bileşeni
  *   SVG'yi React öğesi olarak çizer (HTML enjeksiyonu, `<img>`/`data:`/`blob:` adresi, satır içi stil yok → CSP).
- * - Uygulama kodu tarayıcı deposuna (Web Storage, IndexedDB, cookie) yazmaz. **Tek, adlandırılmış istisna**
- *   (Q-30, WEB-028): şirket sepetinin deposu `features/purchases/cart/store.ts` yalnız `sessionStorage` kullanır; yazdığı
+ * - Uygulama kodu tarayıcı deposuna (Web Storage, IndexedDB, cookie) yazmaz. **İki adlandırılmış istisna:**
+ *   (Q-30, WEB-028) şirket sepetinin deposu `features/purchases/cart/store.ts` yalnız `sessionStorage` kullanır; yazdığı
  *   kaydın şeması `cart/store.test.ts`'te sabittir (teklif kimliği, adet, başlık + sipariş denemesinin anahtarı; tutar ve
- *   kişisel veri yok). Arayüz kodu (`features/`,
+ *   kişisel veri yok). (WEB-058) web push kaydı `features/web-push/store.ts` yalnız `localStorage`'da tek anahtar: Go'nun
+ *   abonelik kimliği + hesap kimliğinin özeti (kimlik, uç nokta, anahtar yok; `web-push/client.test.ts`), çıkışta
+ *   silinir. Arayüz kodu (`features/`,
  *   `components/`) konsola yazdırmaz (sunucu kapanış logu `lib/shutdown.ts` bu kuralın dışında).
  */
 const src = fileURLToPath(new URL('../..', import.meta.url));
@@ -37,8 +39,9 @@ const files = sources(src).map((path) => ({
 const offenders = (pattern: RegExp, scope: (path: string) => boolean = () => true) =>
   files.filter(({ path, text }) => scope(path) && pattern.test(text)).map(({ path }) => path);
 
-/** Tarayıcı deposu yasağının tek istisnası (WEB-028). */
+/** Tarayıcı deposu yasağının iki istisnası (WEB-028 sepet, WEB-058 web push kaydı). */
 const CART_STORE = 'features/purchases/cart/store.ts';
+const WEB_PUSH_STORE = 'features/web-push/store.ts';
 
 const ui = (path: string) => /^(features|components)\//.test(path);
 
@@ -78,15 +81,16 @@ describe('istemcide sır yok', () => {
     expect(text).toMatch(/openSignedDownload\(\(\) => downloadEventExport\([^)]*NO_STORE\)\)/);
   });
 
-  it('tarayıcı deposu ve konsol kullanılmaz (tek istisna: sepetin sessionStorage’ı)', () => {
+  it('tarayıcı deposu ve konsol kullanılmaz (istisnalar: sepetin sessionStorage’ı, web push kaydının localStorage’ı)', () => {
     expect(
       offenders(
         /\b(localStorage|sessionStorage|indexedDB|document\.cookie)\b/,
-        (path) => path !== CART_STORE,
+        (path) => path !== CART_STORE && path !== WEB_PUSH_STORE,
       ),
     ).toEqual([]);
-    expect(offenders(/\b(localStorage|indexedDB|document\.cookie)\b/)).toEqual([]);
+    expect(offenders(/\b(indexedDB|document\.cookie)\b/)).toEqual([]);
     expect(offenders(/\bsessionStorage\b/)).toEqual([CART_STORE]);
+    expect(offenders(/\blocalStorage\b/)).toEqual([WEB_PUSH_STORE]);
     expect(offenders(/\bconsole\.(log|info|debug|warn|error)\b/, ui)).toEqual([]);
   });
 

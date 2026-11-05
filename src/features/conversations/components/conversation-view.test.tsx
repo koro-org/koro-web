@@ -12,12 +12,11 @@ import {
   getListOrgConversationMessagesMockHandler,
   getMarkMyConversationReadMockHandler,
   getMarkOrgConversationReadMockHandler,
-  getReportMyConversationMessageMockHandler,
   getSendMyConversationMessageMockHandler,
 } from '@/lib/api/generated/endpoints/messaging/messaging.msw';
 import type { ConversationDTO, MessageDTO } from '@/lib/api/generated/model';
 import { meLive } from '@/test/live';
-import { problem, server } from '@/test/msw';
+import { created, problem, server } from '@/test/msw';
 import { renderWithProviders } from '@/test/render';
 
 import { cannotSendKey, ConversationView } from './conversation-view';
@@ -124,6 +123,8 @@ describe('ConversationView', () => {
       }),
       getGetOrgConversationMockHandler({ ...conversation, company: undefined, can_send: false }),
       getListOrgConversationMessagesMockHandler(FIRST),
+      // Okundu işareti (görünür karşı taraf mesajı): CI'da zamanlamaya göre gidiyor, işleyicisiz kalmasın.
+      getMarkOrgConversationReadMockHandler(),
     );
     renderWithProviders(
       <ConversationView
@@ -180,14 +181,17 @@ describe('mesaj şikâyeti (BE-162b)', () => {
   it('yalnız karşı tarafın mesajında; bilgi metni; gövde gerekçe + açıklama, Idempotency-Key', async () => {
     const reports: { url: string; body: unknown; key: string | null }[] = [];
     server.use(
-      getReportMyConversationMessageMockHandler(async ({ request }) => {
-        reports.push({
-          url: new URL(request.url).pathname,
-          body: await request.json(),
-          key: request.headers.get('Idempotency-Key'),
-        });
-        return { report_id: '0192f0a4-0000-7000-8000-0000000000e1' };
-      }),
+      created(
+        '/api/v1/me/conversations/:conversationId/messages/:messageId/report',
+        async ({ request }) => {
+          reports.push({
+            url: new URL(request.url).pathname,
+            body: await request.json(),
+            key: request.headers.get('Idempotency-Key'),
+          });
+          return { report_id: '0192f0a4-0000-7000-8000-0000000000e1' };
+        },
+      ),
     );
     const { user } = setup();
     const [mine, theirs] = screen.getAllByRole('listitem');

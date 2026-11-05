@@ -21,6 +21,7 @@ const config: ServiceWorkerConfig = {
   precache: PRECACHE_PATHS,
   offline: { tr: offlinePath('tr'), en: offlinePath('en') },
   defaultLocale: 'tr',
+  push: { title: 'Koro', icon: '/pwa/icon-192.png', fallbackPath: '/bildirimler' },
 };
 
 type Listener = (event: unknown) => void;
@@ -57,8 +58,12 @@ function setup(overrides: Partial<ServiceWorkerConfig> = {}) {
     location: new URL('/sw.js', ORIGIN),
     addEventListener: (type: string, listener: Listener) => listeners.set(type, listener),
     skipWaiting: vi.fn(async () => {}),
-    clients: { claim: vi.fn(async () => {}) },
-    registration: {},
+    clients: {
+      claim: vi.fn(async () => {}),
+      matchAll: vi.fn(async (): Promise<FakeWindow[]> => []),
+      openWindow: vi.fn(async () => null),
+    },
+    registration: { showNotification: vi.fn(async () => {}) },
   };
   /** Tarayıcıda göreli adres service worker'ın konumuna göre çözülür. */
   class SwRequest extends Request {
@@ -87,8 +92,45 @@ function setup(overrides: Partial<ServiceWorkerConfig> = {}) {
     return response ? await response : undefined;
   }
 
-  return { listeners, stores, network, caches, self, lifecycle, dispatch, source };
+  /** `push` olayı: yük `json()` ile okunur (bozuk yük → hata fırlatır). */
+  async function push(data: unknown) {
+    const pending: Promise<unknown>[] = [];
+    const event = {
+      data:
+        data === undefined
+          ? null
+          : {
+              json: () => (typeof data === 'string' ? JSON.parse(data) : data),
+            },
+      waitUntil: (p: Promise<unknown>) => pending.push(p),
+    };
+    listeners.get('push')!(event);
+    await Promise.all(pending);
+    return self.registration.showNotification.mock.calls.at(-1) as unknown as [
+      string,
+      NotificationOptions & { data: { link?: string } },
+    ];
+  }
+
+  async function click(data: unknown) {
+    const pending: Promise<unknown>[] = [];
+    const notification = { data, close: vi.fn() };
+    listeners.get('notificationclick')!({
+      notification,
+      waitUntil: (p: Promise<unknown>) => pending.push(p),
+    });
+    await Promise.all(pending);
+    return notification;
+  }
+
+  return { listeners, stores, network, caches, self, lifecycle, dispatch, push, click, source };
 }
+
+type FakeWindow = {
+  url: string;
+  focus: () => Promise<FakeWindow>;
+  navigate: (url: string) => Promise<FakeWindow | null>;
+};
 
 describe('service worker', () => {
   let sw: ReturnType<typeof setup>;
@@ -180,12 +222,108 @@ describe('service worker', () => {
     expect(sw.network).not.toHaveBeenCalled();
   });
 
-  it('push işleyicisi yer tutucu; izin istemi ve abonelik yok', () => {
-    expect(sw.listeners.has('push')).toBe(true);
-    expect(() => sw.listeners.get('push')!({})).not.toThrow();
-    expect(sw.source).not.toMatch(/requestPermission|pushManager|subscribe|showNotification/);
-    expect(sw.source).not.toMatch(/importScripts|eval\(|new Function/);
+  it('service worker izin istemez, abone olmaz (yalnız sayfada, kullanıcı eylemiyle); betik içe aktarımı yok', () => {
+    expect(sw.source).not.toMatch(/requestPermission|pushManager|subscribe/);
+    expect(sw.source).not.toMatch(/importScripts|eval\(|new Function|innerHTML/);
   });
+});
+
+describe('service worker: push', () => {
+  let sw: ReturnType<typeof setup>;
+  beforeEach(() => {
+    sw = setup();
+  });
+
+  it('yükten düz metin bildirim; data’dan yalnız doğrulanmış bağlantı kalır', async () => {
+    const [title, options] = await sw.push({
+      title: 'Kaydın onaylandı',
+      body: 'Bahar Kariyer Günü <b>kaydın</b> onaylandı.',
+      tag: 'd-1',
+      data: {
+        kind: 'registration.approved',
+        delivery_id: 'd-1',
+        registration_id: 'r-1',
+        link: '/me/registrations/0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c05',
+      },
+    });
+    expect(title).toBe('Kaydın onaylandı');
+    expect(options).toEqual({
+      body: 'Bahar Kariyer Günü <b>kaydın</b> onaylandı.',
+      tag: 'd-1',
+      icon: '/pwa/icon-192.png',
+      data: { link: '/me/registrations/0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c05' },
+    });
+  });
+
+  it('bozuk ya da boş yükte de bildirim gösterilir (sabit başlık, bağlantı yok); metin kırpılır', async () => {
+    expect(await sw.push('{bozuk')).toEqual(['Koro', { icon: '/pwa/icon-192.png', data: {} }]);
+    expect(await sw.push(undefined)).toEqual(['Koro', { icon: '/pwa/icon-192.png', data: {} }]);
+    expect(await sw.push({ title: 42, body: ['x'], data: 'y' })).toEqual([
+      'Koro',
+      { icon: '/pwa/icon-192.png', data: {} },
+    ]);
+    const [title, options] = await sw.push({ title: 'a'.repeat(500), body: 'b'.repeat(2000) });
+    expect(title).toHaveLength(120);
+    expect(options.body).toHaveLength(500);
+  });
+
+  it.each([
+    ['https://kotu.example/x'],
+    ['//kotu.example/x'],
+    ['/\\kotu.example/x'],
+    ['\\kotu.example'],
+    ['javascript:alert(1)'],
+    ['/me/x\nLocation: y'],
+    ['/api/v1/me'],
+    ['/api'],
+    ['me/registrations'],
+    [''],
+    [42],
+    ['/' + 'a'.repeat(600)],
+  ])('geçersiz bağlantı saklanmaz: %s', async (link) => {
+    const [, options] = await sw.push({ title: 't', tag: 'x', data: { link } });
+    expect(options.data).toEqual({});
+  });
+
+  it('tıklama: açık pencere bağlantıya götürülür ve öne gelir', async () => {
+    const navigate = vi.fn(async () => win);
+    const win: FakeWindow = { url: `${ORIGIN}/panel`, focus: vi.fn(async () => win), navigate };
+    const other: FakeWindow = {
+      url: 'https://baska.example/',
+      focus: vi.fn(async () => other),
+      navigate: vi.fn(),
+    };
+    sw.self.clients.matchAll.mockResolvedValue([other, win]);
+    const notification = await sw.click({ link: '/me/registrations/x?a=1' });
+    expect(notification.close).toHaveBeenCalled();
+    expect(navigate).toHaveBeenCalledWith(`${ORIGIN}/me/registrations/x?a=1`);
+    expect(other.focus).not.toHaveBeenCalled();
+    expect(sw.self.clients.openWindow).not.toHaveBeenCalled();
+  });
+
+  it('tıklama: pencere yoksa ya da yönlendirilemezse yeni pencere', async () => {
+    await sw.click({ link: '/me/terms' });
+    expect(sw.self.clients.openWindow).toHaveBeenCalledWith(`${ORIGIN}/me/terms`);
+
+    const win: FakeWindow = {
+      url: `${ORIGIN}/`,
+      focus: vi.fn(async () => win),
+      navigate: vi.fn(async () => {
+        throw new TypeError('not controlled');
+      }),
+    };
+    sw.self.clients.matchAll.mockResolvedValue([win]);
+    await sw.click({ link: '/posts/x' });
+    expect(sw.self.clients.openWindow).toHaveBeenLastCalledWith(`${ORIGIN}/posts/x`);
+  });
+
+  it.each([[undefined], [null], [{}], [{ link: 'https://kotu.example' }], [{ link: '//kotu' }]])(
+    'tıklama: bağlantı yok ya da geçersiz → bildirimler sayfası (%j)',
+    async (data) => {
+      await sw.click(data);
+      expect(sw.self.clients.openWindow).toHaveBeenCalledWith(`${ORIGIN}/bildirimler`);
+    },
+  );
 });
 
 describe('shellVersion', () => {
@@ -194,5 +332,19 @@ describe('shellVersion', () => {
     expect(shellVersion(['a', 'b'])).not.toBe(shellVersion(['a', 'c']));
     expect(shellVersion(['ab', ''])).not.toBe(shellVersion(['a', 'b']));
     expect(shellVersion(['x'])).toMatch(/^[0-9a-f]{16}$/);
+  });
+});
+
+describe('buildPwaShell', () => {
+  it('push yapılandırması: varsayılan dilde uygulama adı, kabuktaki simge, bildirimler sayfası', async () => {
+    const { buildPwaShell } = await import('./server');
+    const shell = await buildPwaShell();
+    const config = JSON.parse(/^const CONFIG = (.*);$/m.exec(shell.serviceWorker)![1]!);
+    expect(config.push).toEqual({
+      title: 'Koro',
+      icon: '/pwa/icon-192.png',
+      fallbackPath: '/bildirimler',
+    });
+    expect(PRECACHE_PATHS).toContain(config.push.icon);
   });
 });

@@ -101,3 +101,130 @@ test('bağlantı yokken gezinme dilin çevrimdışı sayfasını gösterir', asy
   await expect(page.locator('main#main')).toBeVisible();
   await expect(page.getByText(tr.pwa.offline.heading)).toHaveCount(0);
 });
+
+/**
+ * Web push (WEB-058): izin istemi yalnız düğmeyle; kabulde abonelik Go'ya bildirilir, kapatınca silinir. Gerçek push
+ * servisine gidilmez: `PushManager` aboneliği sayfada taklit edilir (uç nokta ve anahtarlar sabit). İzin durumu da
+ * sayfada taklit edilir (`stubPermission`): başsız Chromium kabuğu bildirimi desteklemez, `grantPermissions`'a rağmen
+ * `Notification.permission` "denied" kalır (CI'da görüldü); Playwright "reddedildi" durumunu da kuramaz.
+ */
+async function stubPermission(
+  page: Page,
+  initial: NotificationPermission,
+  answer: NotificationPermission,
+) {
+  await page.addInitScript(
+    ([first, reply]) => {
+      let permission = first;
+      const w = window as unknown as { __permissionAsked: number };
+      w.__permissionAsked = 0;
+      Object.defineProperty(Notification, 'permission', {
+        get: () => permission,
+        configurable: true,
+      });
+      Notification.requestPermission = async () => {
+        w.__permissionAsked += 1;
+        permission = reply;
+        return permission;
+      };
+    },
+    [initial, answer] as const,
+  );
+}
+test.describe('web push', () => {
+  test.use({ signedIn: true });
+
+  test.beforeEach(async ({ context }) => {
+    await context.addInitScript(() => {
+      type Sub = {
+        endpoint: string;
+        options: { applicationServerKey: ArrayBuffer | null; userVisibleOnly: boolean };
+        toJSON: () => unknown;
+        unsubscribe: () => Promise<boolean>;
+      };
+      let current: Sub | null = null;
+      const make = (key: ArrayBuffer | null): Sub => ({
+        endpoint: 'https://fcm.googleapis.com/fcm/send/e2e-abonelik',
+        options: { applicationServerKey: key, userVisibleOnly: true },
+        toJSON: () => ({
+          endpoint: 'https://fcm.googleapis.com/fcm/send/e2e-abonelik',
+          expirationTime: null,
+          keys: {
+            p256dh:
+              'BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM',
+            auth: 'tBHItJI5svbpez7KI4CCXg',
+          },
+        }),
+        unsubscribe: async () => {
+          current = null;
+          return true;
+        },
+      });
+      PushManager.prototype.getSubscription = async () => current as unknown as PushSubscription;
+      PushManager.prototype.subscribe = async (options?: PushSubscriptionOptionsInit) => {
+        const key = options?.applicationServerKey;
+        const bytes =
+          key && ArrayBuffer.isView(key)
+            ? new Uint8Array(key.buffer, key.byteOffset, key.byteLength).slice().buffer
+            : ((key as ArrayBuffer | undefined) ?? null);
+        current = make(bytes);
+        return current as unknown as PushSubscription;
+      };
+    });
+  });
+
+  const enable = () => tr.settings.notifications.webPush.enable;
+  const states = tr.settings.notifications.webPush.states;
+
+  test('izin verilince abone olunur, Go’ya yalnız uç nokta + anahtarlar gider; kapatınca silinir', async ({
+    page,
+  }) => {
+    await stubPermission(page, 'default', 'granted');
+    await page.goto('/ayarlar/bildirimler');
+    await expect(page.getByText(states.off)).toBeVisible();
+
+    const posted = page.waitForRequest(
+      (r) => r.method() === 'POST' && r.url().endsWith('/api/v1/me/web-push-subscriptions'),
+    );
+    await page.getByRole('button', { name: enable() }).click();
+    const body = (await posted).postDataJSON();
+    expect(Object.keys(body).sort()).toEqual(['endpoint', 'keys']);
+    expect(Object.keys(body.keys).sort()).toEqual(['auth', 'p256dh']);
+    await expect(page.getByText(states.on)).toBeVisible();
+    expect(
+      await page.evaluate(
+        () => (window as unknown as { __permissionAsked: number }).__permissionAsked,
+      ),
+    ).toBe(1);
+
+    const deleted = page.waitForRequest(
+      (r) =>
+        r.method() === 'DELETE' && /\/api\/v1\/me\/web-push-subscriptions\/[^/]+$/.test(r.url()),
+    );
+    await page.getByRole('button', { name: tr.settings.notifications.webPush.disable }).click();
+    await deleted;
+    await expect(page.getByText(states.off)).toBeVisible();
+  });
+
+  test('sayfa açılışında izin istenmez; ret tarayıcı ayarı yönergesini gösterir, istek gitmez', async ({
+    page,
+  }) => {
+    await stubPermission(page, 'default', 'denied');
+    const pushRequests: string[] = [];
+    page.on('request', (r) => {
+      if (r.url().includes('/api/v1/me/web-push-subscriptions')) pushRequests.push(r.method());
+    });
+    await page.goto('/ayarlar/bildirimler');
+    await expect(page.getByText(states.off)).toBeVisible();
+    expect(
+      await page.evaluate(
+        () => (window as unknown as { __permissionAsked: number }).__permissionAsked,
+      ),
+    ).toBe(0);
+
+    await page.getByRole('button', { name: enable() }).click();
+    await expect(page.getByText(states.denied)).toBeVisible();
+    await expect(page.getByRole('button', { name: enable() })).toHaveCount(0);
+    expect(pushRequests).toEqual([]);
+  });
+});

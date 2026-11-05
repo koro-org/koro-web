@@ -3,10 +3,14 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { decodeVapidKey } from '@/features/web-push/key';
+import { ownerTag, readWebPushRecord, writeWebPushRecord } from '@/features/web-push/store';
 import { getDeleteCurrentSessionMockHandler } from '@/lib/api/generated/endpoints/identity/identity.msw';
+import { getDeleteMyWebPushSubscriptionMockHandler } from '@/lib/api/generated/endpoints/notify/notify.msw';
 import { hardNavigate } from '@/lib/hard-navigate';
 import { problem, server } from '@/test/msw';
 import { renderWithProviders } from '@/test/render';
+import { installWebPushBrowser, uninstallWebPushBrowser, VAPID_KEY } from '@/test/web-push';
 
 import { LogoutButton } from './logout-button';
 
@@ -37,6 +41,25 @@ describe('LogoutButton', () => {
     ).toBeNull();
     expect(window.sessionStorage.getItem('baska.anahtar')).toBe('kalir');
     window.sessionStorage.clear();
+  });
+
+  it('web push: oturum kapanmadan önce Go’daki kayıt silinir, abonelik tarayıcıda kapanır (WEB-058)', async () => {
+    const browser = installWebPushBrowser({
+      permission: 'granted',
+      subscribedWith: decodeVapidKey(VAPID_KEY),
+    });
+    const id = '0190a000-0000-7000-8000-0000000000b1';
+    writeWebPushRecord({ id, owner: await ownerTag('0190a000-0000-7000-8000-0000000000a1') });
+    server.use(
+      getDeleteMyWebPushSubscriptionMockHandler(() => void browser.log.push('DELETE push')),
+      getDeleteCurrentSessionMockHandler(() => void browser.log.push('DELETE session')),
+    );
+    renderWithProviders(<LogoutButton />);
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Çıkış yap' }));
+    await waitFor(() => expect(hardNavigate).toHaveBeenCalled());
+    expect(browser.log).toEqual(['DELETE push', 'unsubscribe', 'DELETE session']);
+    expect(readWebPushRecord()).toBeUndefined();
+    uninstallWebPushBrowser();
   });
 
   it('oturum zaten kapalıysa (401) sonuç aynı', async () => {
