@@ -173,10 +173,18 @@ describe('proxy: abonelikten çıkma (WEB-037)', () => {
 describe('config.matcher', () => {
   // Next matcher'ı yolun tamamına uygular; aynı düzenli ifadeyi burada sınıyoruz.
   const re = new RegExp(`^${config.matcher[0]}$`);
-  it.each(['/healthz', '/api/revalidate', '/api/v1/me', '/robots.txt', '/_next/static/x.js'])(
-    '%s proxy’ye girmez',
-    (path) => expect(re.test(path)).toBe(false),
-  );
+  it.each([
+    '/healthz',
+    '/api/revalidate',
+    '/api/v1/me',
+    '/robots.txt',
+    '/_next/static/x.js',
+    // PWA (WEB-057): service worker ve kabuk dosyaları dil/oturum/sayfa CSP'si almaz.
+    '/sw.js',
+    '/pwa/manifest.tr.webmanifest',
+    '/pwa/offline.en.html',
+    '/pwa/icon-192.png',
+  ])('%s proxy’ye girmez', (path) => expect(re.test(path)).toBe(false));
   it.each(['/', '/panel', '/en/kulupler/a', '/giris', '/me/registrations/x', '/posts/x'])(
     '%s proxy’den geçer',
     (path) => expect(re.test(path)).toBe(true),

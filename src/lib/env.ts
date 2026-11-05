@@ -148,6 +148,13 @@ const schema = z.object({
         .optional(),
     )
     .transform((v) => v ?? (isProduction ? 'production' : 'development')),
+  /**
+   * Service worker (WEB-057, PWA): `off` → sayfalar kayıtlı service worker'ı siler, `/sw.js` 404 (acil kapatma
+   * anahtarı; yeni imaj gerekmez). Varsayılan `on`.
+   */
+  KORO_SERVICE_WORKER: z
+    .preprocess(blankAsUndefined, z.enum(['on', 'off']).default('on'))
+    .transform((v) => v === 'on'),
   /** `true` ise tüm sayfalar noindex (staging/preview). */
   KORO_NOINDEX: z
     .enum(['true', 'false'])

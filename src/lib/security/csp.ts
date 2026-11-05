@@ -83,6 +83,10 @@ export function buildCsp(
     // Aynı origin: /api (Go) ve realtime WebSocket ('self' ws/wss'yi de kapsar). Nesne depolama: imzalı
     // adrese doğrudan yükleme (`parseStorageOrigin`).
     'connect-src': ["'self'", ...(storageOrigin ? [storageOrigin] : [])],
+    // PWA (WEB-057): service worker yalnız aynı origin'den (`/sw.js`); `worker-src` yoksa `script-src`'ye düşer ve
+    // `'strict-dynamic'` orada `'self'`'i geçersiz kılar. Manifest de yalnız aynı origin'den (`/pwa/…`).
+    'worker-src': ["'self'"],
+    'manifest-src': ["'self'"],
     'object-src': ["'none'"],
     'base-uri': ["'self'"],
     'form-action': ["'self'"],
