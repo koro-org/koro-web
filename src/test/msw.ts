@@ -44,3 +44,19 @@ export function recorder() {
     },
   };
 }
+
+/**
+ * `POST path` → 201 (yeni kayıt). Orval'ın ürettiği işleyici yanıt durumu olarak sözleşmedeki **ilk** başarılı yanıtı
+ * kullanır: bir uç hem 200 (var olan kayıt) hem 201 (yeni kayıt) döndürüyorsa (ör. şikâyet uçları, BE-169) üretilen
+ * işleyici 200 verir. "Yeni" yolunu sınayan test bunu kullanır; gövde yanıt değerinden ya da işlevden.
+ */
+export function created<T extends object>(
+  path: string,
+  resolve: T | ((info: { request: Request; params: Record<string, unknown> }) => T | Promise<T>),
+) {
+  return http.post(`*${path}`, async (info) =>
+    HttpResponse.json(typeof resolve === 'function' ? await resolve(info) : resolve, {
+      status: 201,
+    }),
+  );
+}

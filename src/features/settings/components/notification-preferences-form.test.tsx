@@ -17,6 +17,7 @@ const items: PreferenceDTO[] = [
   { category: 'security', channel: 'in_app', enabled: true },
   { category: 'event_updates', channel: 'email', enabled: true },
   { category: 'event_updates', channel: 'push', enabled: false },
+  { category: 'event_updates', channel: 'web_push', enabled: false },
 ];
 
 describe('changedPreferences', () => {
@@ -52,6 +53,14 @@ describe('NotificationPreferencesForm', () => {
     expect(calls.bodies).toEqual([
       { items: [{ category: 'event_updates', channel: 'push', enabled: true }] },
     ]);
+  });
+
+  it('push = mobil, web_push = tarayıcı kanalı (BE-173)', () => {
+    renderWithProviders(<NotificationPreferencesForm items={items} />);
+    const events = screen.getByRole('group', { name: 'Etkinlik güncellemeleri' });
+    for (const name of ['E-posta', 'Mobil bildirim', 'Tarayıcı bildirimi']) {
+      expect(within(events).getByRole('checkbox', { name })).toBeTruthy();
+    }
   });
 
   it('değişiklik yoksa istek gitmez', async () => {

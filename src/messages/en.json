@@ -1334,7 +1334,22 @@
       "channels": {
         "email": "E-mail",
         "push": "Mobile notification",
+        "web_push": "Browser notification",
         "in_app": "In the app"
+      },
+      "webPush": {
+        "title": "Browser notifications",
+        "intro": "Get notifications in this browser even when Koro is not open. Choose which notifications arrive in the “Browser notification” column of the table below. Signing out on a shared computer turns this browser's notifications off.",
+        "enable": "Turn on notifications in this browser",
+        "disable": "Turn off notifications in this browser",
+        "states": {
+          "on": "Notifications are on in this browser.",
+          "off": "Notifications are off in this browser.",
+          "denied": "Your browser blocks notifications for this site. To turn them on, change the notification permission in your browser's site settings.",
+          "unsupported": "Notifications are not available in this browser. On iPhone and iPad, add Koro to your home screen first."
+        },
+        "dismissed": "Notification permission was not given. You can try again any time.",
+        "failed": "Notifications could not be turned on. Please try again later."
       }
     },
     "emailConfirm": {
@@ -1769,7 +1784,8 @@
       "notification_not_found": "Notification not found.",
       "security_preference_locked": "Security notifications cannot be turned off.",
       "suppression_not_found": "This record is no longer on the list.",
-      "invalid_message": "The notification text could not be sent."
+      "invalid_message": "The notification text could not be sent.",
+      "web_push_unavailable": "Browser notifications are off right now."
     },
     "orgs": {
       "already_member": "You are already a member or your request is pending.",

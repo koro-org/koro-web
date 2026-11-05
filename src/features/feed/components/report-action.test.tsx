@@ -4,10 +4,9 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 
-import { getCreateContentReportMockHandler } from '@/lib/api/generated/endpoints/feed/feed.msw';
 import en from '@/messages/en.json';
 import tr from '@/messages/tr.json';
-import { problem, recorder, server } from '@/test/msw';
+import { created, problem, recorder, server } from '@/test/msw';
 import { renderWithProviders } from '@/test/render';
 
 import { REPORT_REASONS } from '../report';
@@ -46,7 +45,7 @@ describe('ReportAction', () => {
   it('gönderi şikâyeti: gövde hedef + gerekçe + açıklama; yeni şikâyet duyurulur', async () => {
     const rec = recorder();
     server.use(
-      getCreateContentReportMockHandler(async (info) => {
+      created('/api/v1/reports', async (info) => {
         await rec.record(info);
         return { report_id: 'r1' };
       }),
@@ -80,7 +79,7 @@ describe('ReportAction', () => {
   it('gerekçesiz gönderim: istek yok, alan hatası', async () => {
     let calls = 0;
     server.use(
-      getCreateContentReportMockHandler(() => {
+      created('/api/v1/reports', () => {
         calls++;
         return { report_id: 'r1' };
       }),
@@ -116,7 +115,7 @@ describe('ReportAction', () => {
   it('kuruluş şikâyeti: hedef org, kuruluşa özgü metin', async () => {
     const rec = recorder();
     server.use(
-      getCreateContentReportMockHandler(async (info) => {
+      created('/api/v1/reports', async (info) => {
         await rec.record(info);
         return { report_id: 'r1' };
       }),

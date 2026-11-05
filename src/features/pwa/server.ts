@@ -3,8 +3,9 @@ import 'server-only';
 import { createTranslator } from 'next-intl';
 
 import { type Locale, routing } from '@/i18n/routing';
+import { NOTIFICATIONS_PATH } from '@/lib/routes';
 
-import { manifestFileName, offlineFileName, offlinePath, PRECACHE_PATHS } from './files';
+import { manifestFileName, offlineFileName, offlinePath, PRECACHE_PATHS, pwaPath } from './files';
 import { ICON_REVISION } from './icon';
 import { buildManifest, type PwaTexts } from './manifest';
 import { buildOfflinePage, offlinePageCsp } from './offline-page';
@@ -42,8 +43,10 @@ async function loadTexts(locale: Locale): Promise<PwaTexts> {
 
 export async function buildPwaShell(): Promise<PwaShell> {
   const texts = new Map<string, string>();
+  let pushTitle = '';
   for (const locale of routing.locales) {
     const t = await loadTexts(locale);
+    if (locale === routing.defaultLocale) pushTitle = t.shortName;
     texts.set(manifestFileName(locale), JSON.stringify(buildManifest(locale, t)));
     texts.set(offlineFileName(locale), buildOfflinePage(locale, t));
   }
@@ -52,6 +55,8 @@ export async function buildPwaShell(): Promise<PwaShell> {
     precache: PRECACHE_PATHS,
     offline: Object.fromEntries(routing.locales.map((l) => [l, offlinePath(l)])),
     defaultLocale: routing.defaultLocale,
+    // Push bildirimi (WEB-058): yük okunamazsa başlık, simge, bağlantısız bildirimin açtığı sayfa (proxy dili ekler).
+    push: { title: pushTitle, icon: pwaPath('icon-192.png'), fallbackPath: NOTIFICATIONS_PATH },
   };
   // Sürüm: service worker'ın kendi kaynağı (sürümsüz hâli) + önbelleğe giren her dosyanın içeriği + simge çizimi.
   const version = shellVersion([

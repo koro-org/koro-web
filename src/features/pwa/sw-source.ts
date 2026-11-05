@@ -16,7 +16,14 @@ import { createHash } from 'node:crypto';
  * - Sürüm: önbellek adı `koro-shell-<sürüm>`; sürüm kabuk içeriğinin özeti (`shellVersion`): içerik değişince
  *   service worker'ın baytı değişir → tarayıcı günceller → etkinleşince eski `koro-shell-*` önbellekleri silinir.
  *   Başka adlı önbelleğe dokunulmaz.
- * - Push (WEB-058, BE-173): işleyici yer tutucu; abonelik ve izin istemi yok (abonelik olmadan push olayı gelmez).
+ * - Push (WEB-058, BE-173): abonelik ve izin istemi sayfada (`features/web-push`; yalnız kullanıcı eylemiyle), burada
+ *   yalnız gösterim. Yük `{title, body?, tag, data: {link?, …}}`; bildirim **yalnız düz metin** (başlık/gövde kırpılır,
+ *   HTML yorumlanmaz), `data`'dan yalnız doğrulanmış `link` saklanır (kimlikler, `kind`, `delivery_id` bildirime
+ *   girmez). Yük okunamazsa da bildirim gösterilir (`userVisibleOnly`): sabit başlık. Tıklama: `link` yalnız aynı
+ *   origin'de göreli yol olabilir (`/` ile başlar; `//`, `\`, kontrol karakteri, `/api/*` yok; çözülen adresin origin'i
+ *   service worker'ınkiyle aynı) → açık pencere o adrese götürülür ya da yeni pencere açılır; geçersiz/eksik bağlantı →
+ *   bildirimler sayfası. Go'nun uygulama yolu (`/me/registrations/<id>` …) proxy'de Türkçe rotaya yönlenir
+ *   (`appLinkRedirect`).
  */
 
 export type ServiceWorkerConfig = {
@@ -25,7 +32,20 @@ export type ServiceWorkerConfig = {
   /** Dil → çevrimdışı sayfası yolu. */
   offline: Readonly<Record<string, string>>;
   defaultLocale: string;
+  push: {
+    /** Yük okunamazsa başlık (varsayılan dilde uygulama adı). */
+    title: string;
+    icon: string;
+    /** Bağlantısız ya da geçersiz bağlantılı bildirimin açtığı yol. */
+    fallbackPath: string;
+  };
 };
+
+/** Bildirim metni sınırları (Go'nun şablon metinleri bunların çok altında; kırpma yalnız savunma). */
+export const PUSH_TITLE_MAX = 120;
+export const PUSH_BODY_MAX = 500;
+export const PUSH_TAG_MAX = 64;
+export const PUSH_LINK_MAX = 512;
 
 /** Kabuğun içeriğinden kısa sürüm özeti: aynı içerik → aynı sürüm (gereksiz güncelleme yok). */
 export function shellVersion(parts: readonly string[]): string {
@@ -113,9 +133,74 @@ self.addEventListener('fetch', (event) => {
   }
 });
 
-// Push (WEB-058, BE-173): bildirim gösterimi ve tıklama işleyicisi buraya gelecek. Bu sürümde abonelik ve izin
-// istemi yok; işleyici bilerek boş.
-self.addEventListener('push', () => {});
+const PUSH = CONFIG.push;
+
+function plainText(value, max) {
+  if (typeof value !== 'string') return undefined;
+  const text = value.trim();
+  return text ? text.slice(0, max) : undefined;
+}
+
+// Aynı origin'de göreli yol; değilse undefined (açık yönlendirme yok).
+function appPath(link) {
+  if (typeof link !== 'string' || link.length === 0 || link.length > PUSH_LINK_MAX) return undefined;
+  if (link[0] !== '/' || link[1] === '/' || /[\\\u0000-\u001f\u007f]/.test(link)) return undefined;
+  let url;
+  try {
+    url = new URL(link, self.location.origin);
+  } catch (error) {
+    return undefined;
+  }
+  if (url.origin !== self.location.origin) return undefined;
+  if (url.pathname === '/api' || url.pathname.startsWith('/api/')) return undefined;
+  return url.pathname + url.search;
+}
+
+function pushMessage(data) {
+  let payload;
+  try {
+    payload = data ? data.json() : undefined;
+  } catch (error) {
+    payload = undefined;
+  }
+  const p = payload && typeof payload === 'object' ? payload : {};
+  const d = p.data && typeof p.data === 'object' ? p.data : {};
+  const options = { icon: PUSH.icon, data: {} };
+  const body = plainText(p.body, PUSH_BODY_MAX);
+  if (body) options.body = body;
+  const tag = plainText(p.tag, PUSH_TAG_MAX);
+  if (tag) options.tag = tag;
+  const link = appPath(d.link);
+  if (link) options.data.link = link;
+  return { title: plainText(p.title, PUSH_TITLE_MAX) || PUSH.title, options };
+}
+
+self.addEventListener('push', (event) => {
+  const message = pushMessage(event.data);
+  event.waitUntil(self.registration.showNotification(message.title, message.options));
+});
+
+async function openApp(href) {
+  const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  for (const client of windows) {
+    if (new URL(client.url).origin !== self.location.origin) continue;
+    try {
+      const focused = await client.focus();
+      if (focused && typeof focused.navigate === 'function' && (await focused.navigate(href))) return;
+    } catch (error) {
+      // Denetlenmeyen pencere yönlendirilemez: yeni pencere açılır.
+    }
+    break;
+  }
+  await self.clients.openWindow(href);
+}
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const data = event.notification.data;
+  const path = (data && appPath(data.link)) || PUSH.fallbackPath;
+  event.waitUntil(openApp(new URL(path, self.location.origin).href));
+});
 `;
 
 export function buildServiceWorker(config: ServiceWorkerConfig): string {
@@ -124,6 +209,10 @@ export function buildServiceWorker(config: ServiceWorkerConfig): string {
     "'use strict';",
     `const CONFIG = ${JSON.stringify(config)};`,
     `const CACHE_PREFIX = ${JSON.stringify(CACHE_PREFIX)};`,
+    `const PUSH_TITLE_MAX = ${PUSH_TITLE_MAX};`,
+    `const PUSH_BODY_MAX = ${PUSH_BODY_MAX};`,
+    `const PUSH_TAG_MAX = ${PUSH_TAG_MAX};`,
+    `const PUSH_LINK_MAX = ${PUSH_LINK_MAX};`,
     BODY.trim(),
     '',
   ].join('\n');

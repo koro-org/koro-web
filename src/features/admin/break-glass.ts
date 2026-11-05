@@ -71,7 +71,8 @@ function issue(ctx: z.RefinementCtx, message: string) {
 
 /** Gerekçe alanı: çıktı normalleştirilmiş UTF-8 metin; kodlanmış hâli sözleşmenin ham sınırına da uyar. */
 function reasonText() {
-  const header = H['X-Koro-Access-Reason'].unwrap();
+  // BE-169: sözleşmede zorunlu başlık (isteğe bağlı sarmalayıcı yok).
+  const header = H['X-Koro-Access-Reason'];
   return z.string().transform((value, ctx): string => {
     const text = normalizeReasonText(value);
     if (text === undefined) return issue(ctx, FORM_ERROR_KEYS.format);
