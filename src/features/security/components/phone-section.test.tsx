@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { RESEND_SECONDS } from '@/features/sms/resend';
@@ -119,7 +120,7 @@ describe('PhoneSection', () => {
     }
   });
 
-  it('geçersiz numara (422) alanda; 429 bekleme iletisi', async () => {
+  it('geçersiz numara (422) alanda; 429 + Retry-After bekleme iletisi ve kilit (WEB-067)', async () => {
     server.use(
       problem('post', '/api/v1/me/phone', {
         code: 'identity.invalid_phone',
@@ -139,12 +140,49 @@ describe('PhoneSection', () => {
       'Geçerli bir Türkiye cep telefonu numarası yaz',
     );
 
-    server.use(problem('post', '/api/v1/me/phone', { code: 'rate_limited', status: 429 }));
+    let calls = 0;
+    server.use(
+      http.post('*/api/v1/me/phone', () => {
+        calls += 1;
+        return HttpResponse.json(
+          {
+            type: 'urn:koro:problem:rate_limited',
+            title: 'rate_limited',
+            status: 429,
+            code: 'rate_limited',
+          },
+          {
+            status: 429,
+            headers: { 'Content-Type': 'application/problem+json', 'Retry-After': '45' },
+          },
+        );
+      }),
+    );
     await user.type(screen.getByLabelText('Mevcut parolan'), PASSWORD);
-    await user.click(screen.getByRole('button', { name: 'Doğrulama kodu gönder' }));
+    const submit = screen.getByRole('button', { name: 'Doğrulama kodu gönder' });
+    await user.click(submit);
     await waitFor(() =>
       expect(screen.getByRole('alert').textContent).toContain('Çok fazla kod istendi'),
     );
+    expect(screen.getByRole('alert').textContent).toContain('45 sn sonra tekrar deneyin.');
+    expect(submit.getAttribute('aria-disabled')).toBe('true');
+    expect(submit.getAttribute('aria-describedby')).toBeTruthy();
+    await user.click(submit);
+    expect(calls).toBe(1);
+  });
+
+  it('Retry-After’sız 429: bekleme yok, Go kodunun metni', async () => {
+    server.use(problem('post', '/api/v1/me/phone', { code: 'rate_limited', status: 429 }));
+    renderWithProviders(<PhoneSection available reauth="password" />);
+    const user = userEvent.setup();
+    await startVerification(user);
+    await waitFor(() =>
+      expect(screen.getByRole('alert').textContent).toContain('Çok fazla deneme yaptınız'),
+    );
+    expect(screen.queryByText(/sonra tekrar deneyin/)).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Doğrulama kodu gönder' }).getAttribute('aria-disabled'),
+    ).toBeNull();
   });
 
   it('numara başka hesapta doğrulandıysa (409) onayda Go’nun iletisi', async () => {

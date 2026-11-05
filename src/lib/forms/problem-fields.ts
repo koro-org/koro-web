@@ -1,4 +1,4 @@
-import { ApiError } from '@/lib/api/http';
+import { ApiError, retryAfterSeconds } from '@/lib/api/http';
 import {
   codeMessageKey,
   type HasKey,
@@ -25,6 +25,8 @@ export type ProblemOutcome = {
   /** Form düzeyinde gösterilecek ileti; tüm hatalar alanlara dağıldıysa yok. */
   formMessageKey?: string;
   fieldIssues: FieldIssue[];
+  /** 429'un `Retry-After`'ı (saniye, WEB-067): form o kadar yeniden gönderilmez, kalan süre gösterilir. */
+  retryAfter?: number;
 };
 
 /**
@@ -32,8 +34,14 @@ export type ProblemOutcome = {
  * iletiyi taşır; `problemOutcome` bunu Go hatası gibi işler.
  */
 export class FormMessageError extends Error {
-  constructor(readonly messageKey: string) {
+  readonly retryAfter?: number;
+
+  constructor(
+    readonly messageKey: string,
+    { retryAfter }: { retryAfter?: number } = {},
+  ) {
     super(messageKey);
+    this.retryAfter = retryAfter;
     this.name = 'FormMessageError';
   }
 }
@@ -73,10 +81,11 @@ export function problemOutcome(
   audience?: ProblemAudience,
 ): ProblemOutcome {
   if (error instanceof FormMessageError)
-    return { formMessageKey: error.messageKey, fieldIssues: [] };
+    return { formMessageKey: error.messageKey, fieldIssues: [], retryAfter: error.retryAfter };
+  const retryAfter = retryAfterSeconds(error);
   const messageKey = problemMessageKey(error, has, audience);
   const details = error instanceof ApiError ? (error.problem?.errors ?? []) : [];
-  if (details.length === 0) return { formMessageKey: messageKey, fieldIssues: [] };
+  if (details.length === 0) return { formMessageKey: messageKey, fieldIssues: [], retryAfter };
 
   const fieldIssues: FieldIssue[] = [];
   let unmapped = false;
@@ -94,5 +103,6 @@ export function problemOutcome(
   return {
     formMessageKey: unmapped || fieldIssues.length === 0 ? messageKey : undefined,
     fieldIssues,
+    retryAfter,
   };
 }

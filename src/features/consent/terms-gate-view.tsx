@@ -8,26 +8,39 @@ import { Link, usePathname } from '@/i18n/navigation';
 import { TERMS_PATH } from '@/lib/routes';
 
 import { TermsAcceptance } from './terms-acceptance';
-import { isTermsExemptPath, termsExemptHref } from './terms-exempt';
+import {
+  isTermsExemptPath,
+  termsExemptHref,
+  type TermsExemptSection,
+  termsExemptSection,
+} from './terms-exempt';
 
 /**
  * Kabul bekleyen kullanıcının ekranı (`TermsGate`'in istemci yarısı): yol muafsa (konuşmalar; T-404, BE-162b) içerik
  * bir notla görünür, değilse içerik yerine kabul ekranı. Karar yol değiştikçe yeniden verilir (düzen gezinmede yeniden
  * çizilmez; `usePathname` istemcide güncel). Muaf ekranda kapıdaki eylemler (gönder, şikâyet) Go'nun 403'üyle ortak
- * kabul diyaloğunu açar.
+ * kabul diyaloğunu açar. Kapıdan muaf bölümü olan ekranda (güvenlik ayarlarının telefon/SMS bölümü; WEB-067) kabul
+ * ekranının altında yalnız o bölüm (`exemptSections`, sunucuda `TermsGate` kurar) görünür.
  */
 export function TermsGateView({
   noticeVersionId,
+  exemptSections,
   children,
 }: {
   noticeVersionId: string;
+  exemptSections?: Partial<Record<TermsExemptSection, ReactNode>>;
   children: ReactNode;
 }) {
   const t = useTranslations('terms.gate');
   const pathname = usePathname();
   if (!isTermsExemptPath(pathname)) {
+    const section = termsExemptSection(pathname);
     return (
-      <TermsAcceptance noticeVersionId={noticeVersionId} exemptHref={termsExemptHref(pathname)} />
+      <TermsAcceptance
+        noticeVersionId={noticeVersionId}
+        exemptHref={termsExemptHref(pathname)}
+        exemptSection={section ? exemptSections?.[section] : undefined}
+      />
     );
   }
   return (

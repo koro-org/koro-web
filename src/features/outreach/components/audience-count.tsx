@@ -1,8 +1,9 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 
+import { RetryAfterNote } from '@/components/forms/retry-after-note';
 import { buttonVariants } from '@/components/ui/button';
 import { useApiAction } from '@/lib/actions/use-api-action';
 import { countAudience } from '@/lib/api/generated/endpoints/outreach/outreach';
@@ -28,6 +29,7 @@ export function AudienceCount({
   const t = useTranslations('outreach.count');
   const { tk } = useKeyTranslator();
   const action = useApiAction();
+  const waitId = useId();
   const [result, setResult] = useState<Estimate>();
   const run = async () => {
     const outcome = await action.run(async () =>
@@ -40,11 +42,13 @@ export function AudienceCount({
       <button
         type="button"
         onClick={() => void run()}
-        aria-disabled={action.pending || undefined}
+        aria-disabled={action.blocked || undefined}
+        aria-describedby={action.wait > 0 ? waitId : undefined}
         className={buttonVariants({ variant: 'outline' })}
       >
         {action.pending ? t('counting') : t('count')}
       </button>
+      <RetryAfterNote id={waitId} left={action.wait} />
       <p>{t('hint')}</p>
       <p role="status">
         {result ? (

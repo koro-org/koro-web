@@ -20,6 +20,11 @@ export class ApiError extends Error {
   constructor(
     readonly status: number,
     readonly problem: Problem | null,
+    /**
+     * 429'un `Retry-After`'ı (saniye, BE-178): Go'nun sınırlayıcısının kalan beklemesi. Başlık yoksa (beklemek işe
+     * yaramaz: kilitli hesap, giriş denemesi başına SMS sınırı) undefined. Okuma `retryAfterSeconds`.
+     */
+    readonly retryAfter?: number,
   ) {
     super(problem?.title ?? `HTTP ${status}`);
     this.name = 'ApiError';
@@ -29,6 +34,22 @@ export class ApiError extends Error {
   get code(): string | undefined {
     return this.problem?.code ?? this.problem?.type?.split(':').pop();
   }
+}
+
+/**
+ * `Retry-After` başlığı → saniye. Go yalnız tam sayı saniye yazar (sözleşme: `minimum: 1`); HTTP tarihi biçimi
+ * istemcinin saatine bağlı olacağından okunmaz. Geçersiz, sıfır ya da eksik değer → undefined.
+ */
+export function parseRetryAfter(value: string | null | undefined): number | undefined {
+  const text = value?.trim();
+  if (!text || !/^\d{1,9}$/.test(text)) return undefined;
+  const seconds = Number(text);
+  return seconds > 0 ? seconds : undefined;
+}
+
+/** Hata bir 429 ve Go bekleme süresi verdiyse o süre (saniye); öteki her durumda undefined. */
+export function retryAfterSeconds(error: unknown): number | undefined {
+  return error instanceof ApiError && error.status === 429 ? error.retryAfter : undefined;
 }
 
 /** Orval'ın `fetch` istemcisinin beklediği yanıt biçimi. */
@@ -63,7 +84,9 @@ export async function toApiResponse<T>(response: Response): Promise<T> {
   }
   if (!response.ok) {
     const problem = body && typeof body === 'object' ? (body as Problem) : null;
-    throw new ApiError(response.status, problem);
+    const retryAfter =
+      response.status === 429 ? parseRetryAfter(response.headers.get('Retry-After')) : undefined;
+    throw new ApiError(response.status, problem, retryAfter);
   }
   return { data: body, status: response.status, headers: response.headers } as T;
 }

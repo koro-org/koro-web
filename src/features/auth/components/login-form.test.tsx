@@ -274,10 +274,15 @@ describe('LoginForm', () => {
       }
     });
 
-    it('429: bekleme iletisi, düğme bekler', async () => {
+    it('429 + Retry-After: bekleme iletisi, düğme Go’nun süresi kadar bekler (WEB-067)', async () => {
       server.use(
         getCreateSessionMockHandler(smsSession),
-        problem('post', '/api/v1/auth/sessions/mfa/sms', { code: 'rate_limited', status: 429 }),
+        problem(
+          'post',
+          '/api/v1/auth/sessions/mfa/sms',
+          { code: 'rate_limited', status: 429 },
+          { headers: { 'Retry-After': '90' } },
+        ),
       );
       renderWithProviders(<LoginForm next="/panel" />);
       const user = await fillAndSubmit();
@@ -287,7 +292,27 @@ describe('LoginForm', () => {
       await user.click(send);
       expect((await screen.findByRole('alert')).textContent).toContain('Çok fazla kod istendi');
       expect(send.getAttribute('aria-disabled')).toBe('true');
+      expect(screen.getByText('1 dk 30 sn sonra yeniden isteyebilirsin.')).toBeTruthy();
       expect(screen.queryByLabelText('SMS kodu')).toBeNull();
+    });
+
+    it('Retry-After’sız 429 (challenge’ın kod sınırı): bekleme yok, baştan giriş metni, düğme kalkar', async () => {
+      server.use(
+        getCreateSessionMockHandler(smsSession),
+        problem('post', '/api/v1/auth/sessions/mfa/sms', { code: 'rate_limited', status: 429 }),
+      );
+      renderWithProviders(<LoginForm next="/panel" />);
+      const user = await fillAndSubmit();
+      await user.click(
+        await screen.findByRole('button', { name: `Kodu ${PHONE_HINT} numarasına gönder` }),
+      );
+      expect((await screen.findByRole('alert')).textContent).toContain(
+        'Çok fazla kod istendi. Girişi baştan başlatın.',
+      );
+      expect(
+        screen.queryByRole('button', { name: `Kodu ${PHONE_HINT} numarasına gönder` }),
+      ).toBeNull();
+      expect(screen.queryByText(/sonra yeniden isteyebilirsin/)).toBeNull();
     });
 
     it('SMS kapalıysa (503) Go’nun iletisi; düğme yeniden denenebilir', async () => {

@@ -348,6 +348,12 @@
     "summaryTitle": "There is a problem with the form",
     "fieldError": "{label}: {message}",
     "submitting": "Sending…",
+    "retryAfter": "Try again in {wait}.",
+    "wait": {
+      "minutes": "{minutes} min",
+      "seconds": "{seconds} s",
+      "both": "{minutes} min {seconds} s"
+    },
     "scriptRequired": "JavaScript must be enabled in your browser to submit this form.",
     "errors": {
       "required": "Fill in this field.",
@@ -419,7 +425,8 @@
       "useTotp": "Use the app code",
       "useSms": "Get a code by SMS",
       "restartHint": "This step is valid for 5 minutes.",
-      "restart": "Start over"
+      "restart": "Start over",
+      "smsRestart": "Too many codes were requested. Start signing in again."
     },
     "register": {
       "title": "Sign up",
@@ -495,7 +502,7 @@
   "sms": {
     "sent": "We sent the code to {phone} (valid until {time}).",
     "sending": "Sending…",
-    "resendIn": "You can ask again in {seconds} s.",
+    "resendIn": "You can request a new code in {wait}.",
     "rateLimited": "Too many codes were requested. Wait a little and try again."
   },
   "pages": {
@@ -1599,6 +1606,7 @@
       "exemptLink": "Go to conversations",
       "exemptNotice": "You have not accepted the current terms of use yet. On this screen you can close the conversation or mute its notifications; to send messages or report, accept the terms.",
       "exemptAccept": "Read and accept the terms",
+      "exemptSectionIntro": "You can manage your phone number and SMS two-step sign-in without accepting the terms.",
       "version": "Version: {version}",
       "accept": "I have read and accept the terms of use",
       "submit": "Accept and continue",

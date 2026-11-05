@@ -157,4 +157,13 @@ describe('problemOutcome', () => {
       fieldIssues: [],
     });
   });
+
+  it('429 bekleme süresi sonuçta (WEB-067): ApiError Retry-After’ı ve FormMessageError süresi', () => {
+    const limited = new ApiError(429, { code: 'rate_limited', status: 429 }, 90);
+    expect(problemOutcome(limited, fields, has).retryAfter).toBe(90);
+    expect(problemOutcome(new ApiError(429, null), fields, has).retryAfter).toBeUndefined();
+    expect(
+      problemOutcome(new FormMessageError('sms.rateLimited', { retryAfter: 30 }), fields, has),
+    ).toEqual({ formMessageKey: 'sms.rateLimited', fieldIssues: [], retryAfter: 30 });
+  });
 });

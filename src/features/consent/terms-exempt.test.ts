@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { isTermsExemptPath, termsExemptHref } from './terms-exempt';
+import { isTermsExemptPath, termsExemptHref, termsExemptSection } from './terms-exempt';
 
 const ORG = '0192f0a4-0000-7000-8000-0000000000a1';
 const C = '0192f0a4-0000-7000-8000-0000000000c1';
@@ -37,5 +37,20 @@ describe('koşul kapısı muafiyeti (T-404, BE-162b)', () => {
     expect(termsExemptHref(`/kulup/${ORG}`)).toBe('/mesajlar/konusmalar');
     expect(termsExemptHref('/admin/moderasyon')).toBeUndefined();
     expect(termsExemptHref('/sirket/yeni')).toBeUndefined();
+  });
+
+  it('kabul ekranının altında açık bölüm yalnız güvenlik ayarlarında: telefon/SMS (WEB-067, BE-178)', () => {
+    expect(termsExemptSection('/ayarlar/guvenlik')).toBe('securityPhone');
+    for (const path of [
+      '/ayarlar',
+      '/ayarlar/guvenlik/x',
+      '/ayarlar/hesap',
+      '/panel',
+      `/sirket/${ORG}`,
+    ]) {
+      expect(termsExemptSection(path), path).toBeUndefined();
+    }
+    // Sayfanın kendisi muaf değil: MFA, oturumlar, güvenlik olayları kabul ekranının arkasında kalır.
+    expect(isTermsExemptPath('/ayarlar/guvenlik')).toBe(false);
   });
 });

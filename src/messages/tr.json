@@ -348,6 +348,12 @@
     "summaryTitle": "Formda düzeltilmesi gereken bir sorun var",
     "fieldError": "{label}: {message}",
     "submitting": "Gönderiliyor…",
+    "retryAfter": "{wait} sonra tekrar deneyin.",
+    "wait": {
+      "minutes": "{minutes} dk",
+      "seconds": "{seconds} sn",
+      "both": "{minutes} dk {seconds} sn"
+    },
     "scriptRequired": "Bu formu göndermek için tarayıcında JavaScript açık olmalı.",
     "errors": {
       "required": "Bu alanı doldurun.",
@@ -419,7 +425,8 @@
       "useTotp": "Uygulamadaki kodu kullan",
       "useSms": "SMS ile kod al",
       "restartHint": "Bu adım 5 dakika geçerlidir.",
-      "restart": "Baştan giriş yap"
+      "restart": "Baştan giriş yap",
+      "smsRestart": "Çok fazla kod istendi. Girişi baştan başlatın."
     },
     "register": {
       "title": "Kayıt ol",
@@ -495,7 +502,7 @@
   "sms": {
     "sent": "Kod {phone} numarasına gönderildi (son geçerlilik: {time}).",
     "sending": "Gönderiliyor…",
-    "resendIn": "{seconds} sn sonra yeniden isteyebilirsin.",
+    "resendIn": "{wait} sonra yeniden isteyebilirsin.",
     "rateLimited": "Çok fazla kod istendi. Biraz bekleyip yeniden dene."
   },
   "pages": {
@@ -1599,6 +1606,7 @@
       "exemptLink": "Konuşmalara git",
       "exemptNotice": "Güncel kullanım koşullarını henüz kabul etmedin. Bu ekranda konuşmayı kapatabilir ya da bildirimlerini sessize alabilirsin; mesaj göndermek ve şikâyet etmek için koşulları kabul etmelisin.",
       "exemptAccept": "Koşulları oku ve kabul et",
+      "exemptSectionIntro": "Telefon numaranı ve SMS ile iki adımlı girişi koşulları kabul etmeden de yönetebilirsin.",
       "version": "Sürüm: {version}",
       "accept": "Kullanım koşullarını okudum, kabul ediyorum",
       "submit": "Kabul et ve devam et",

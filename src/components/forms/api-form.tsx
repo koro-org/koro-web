@@ -9,6 +9,7 @@ import {
   useContext,
   useEffect,
   useRef,
+  useState,
 } from 'react';
 import {
   type FieldErrors,
@@ -22,6 +23,7 @@ import {
 } from 'react-hook-form';
 
 import { noticeVariants } from '@/components/ui/notice';
+import { useCooldown, useWaitText } from '@/lib/forms/cooldown';
 import { problemOutcome } from '@/lib/forms/problem-fields';
 import { useKeyTranslator } from '@/lib/forms/use-api-form';
 
@@ -42,10 +44,18 @@ import { useTermsGate } from './terms-retry';
  *   hata özeti (`role="alert"`) her başarısız gönderimde odak alır, alan bağlantıları ilgili girdiye götürür.
  * - Koşul kapısı: Go `consent.terms_acceptance_required` derse kabul diyaloğu açılır, kabulde gönderim bir kez
  *   yinelenir (`useTermsGate`; WEB-009).
+ * - Oran sınırı (WEB-067, BE-178): Go 429'a `Retry-After` yazdıysa form o süre gönderilmez; gönder düğmesi
+ *   `aria-disabled` ve yanında kalan süre ("1 dk 30 sn sonra tekrar deneyin"), hata özetinde ilk bekleme. Başlık yoksa
+ *   (kilitli hesap gibi beklemenin işe yaramadığı durum) yalnız Go kodunun metni, bekleme yok.
  * - `labels`: görünen alanların adları, sayfa sırasıyla. Hem `<label>` hem hata özeti buradan okur; Go hatası
  *   yalnız bu alanlara bağlanır (gizli alanların hatası form düzeyine düşer).
  */
-type FormMeta = { id: string; labels: Readonly<Record<string, string>> };
+type FormMeta = {
+  id: string;
+  labels: Readonly<Record<string, string>>;
+  /** 429 `Retry-After` beklemesi: kalan saniye ve başlangıçtaki süre (hata özetinde). */
+  wait: { left: number; total?: number };
+};
 
 const FormMetaContext = createContext<FormMeta | null>(null);
 
@@ -93,6 +103,8 @@ export function ApiForm<TIn extends FieldValues, TOut, TResult>({
   const { has, audience } = useKeyTranslator();
   const termsGate = useTermsGate();
   const inFlight = useRef(false);
+  const cooldown = useCooldown();
+  const [waitTotal, setWaitTotal] = useState<number>();
   const fieldLabels = labels as Readonly<Record<string, string>>;
 
   const onValid = async (values: TOut) => {
@@ -107,11 +119,13 @@ export function ApiForm<TIn extends FieldValues, TOut, TResult>({
       if (outcome.formMessageKey) {
         form.setError('root.server', { type: 'server', message: outcome.formMessageKey });
       }
+      setWaitTotal(outcome.retryAfter);
+      if (outcome.retryAfter) cooldown.start(outcome.retryAfter);
     }
   };
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
-    if (inFlight.current) {
+    if (inFlight.current || cooldown.left > 0) {
       event.preventDefault();
       return;
     }
@@ -125,7 +139,13 @@ export function ApiForm<TIn extends FieldValues, TOut, TResult>({
 
   return (
     <FormProvider {...form}>
-      <FormMetaContext.Provider value={{ id, labels: fieldLabels }}>
+      <FormMetaContext.Provider
+        value={{
+          id,
+          labels: fieldLabels,
+          wait: { left: cooldown.left, total: cooldown.left > 0 ? waitTotal : undefined },
+        }}
+      >
         <ClientForm
           id={id}
           noValidate
@@ -143,10 +163,11 @@ export function ApiForm<TIn extends FieldValues, TOut, TResult>({
 
 /** Gönderim hatalarının özeti (GOV.UK kalıbı): başlık, form düzeyi ileti, alanlara bağlantılar. */
 function ErrorSummary() {
-  const { id, labels } = useFormMeta();
+  const { id, labels, wait } = useFormMeta();
   const { control } = useFormContext();
   const { errors, submitCount } = useFormState({ control });
   const t = useTranslations('forms');
+  const waitText = useWaitText();
   const { tk } = useKeyTranslator();
   const ref = useRef<HTMLDivElement>(null);
   const focusedSubmit = useRef(0);
@@ -198,6 +219,9 @@ function ErrorSummary() {
         {t('summaryTitle')}
       </h2>
       {formMessage ? <p className="mb-2">{tk(formMessage)}</p> : null}
+      {wait.total ? (
+        <p className="mb-2">{t('retryAfter', { wait: waitText(wait.total) })}</p>
+      ) : null}
       {labelled.length > 0 || unlabelled.length > 0 ? (
         <ul className="list-disc ps-5">
           {labelled.map(({ name, key }) => (
