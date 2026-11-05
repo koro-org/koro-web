@@ -1,3 +1,4 @@
+import { NextURL } from 'next/dist/server/web/next-url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -5,6 +6,7 @@ import {
   errorTrackingStartupWarning,
   DEFAULT_SHUTDOWN_DELAY_SECONDS,
   FILE_SECRETS,
+  listenHostnameError,
   parseSecurityContact,
   resetServerEnvForTests,
   resolveSecretFiles,
@@ -309,5 +311,33 @@ describe('KORO_SENTRY_DSN / KORO_SENTRY_ENVIRONMENT (OPS-014)', () => {
     expect(
       errorTrackingStartupWarning({ KORO_SENTRY_DSN_FILE: '/run/secrets/sentry_dsn' }, true),
     ).toBeUndefined();
+  });
+});
+
+describe("HOSTNAME geri döngü IP'si (OPS-015)", () => {
+  it.each(['127.0.0.1', '127.1.2.3', '::1', '[::1]', ' 127.0.0.1 '])(
+    'üretimde reddedilir: %s',
+    (hostname) => {
+      expect(listenHostnameError({ HOSTNAME: hostname }, true)).toContain('HOSTNAME=');
+    },
+  );
+
+  it.each([undefined, '', '0.0.0.0', 'localhost', '::', 'koro-web', '127.0.0.1.example'])(
+    'üretimde kabul edilir: %s',
+    (hostname) => {
+      expect(listenHostnameError({ HOSTNAME: hostname }, true)).toBeUndefined();
+    },
+  );
+
+  it('geliştirmede/testte denetlenmez', () => {
+    expect(listenHostnameError({ HOSTNAME: '127.0.0.1' }, false)).toBeUndefined();
+  });
+
+  // Kök neden Next'te: proxy'nin gördüğü adres geri döngü IP'sini localhost'a çevirir, yönlendiricininki çevirmez.
+  // Next bunu değiştirirse bu test kırılır: denetim gevşetilebilir mi diye yeniden bakın.
+  it("Next NextURL geri döngü IP'sini localhost yapar, 0.0.0.0'a dokunmaz", () => {
+    expect(new NextURL('http://127.0.0.1:3000/').host).toBe('localhost:3000');
+    expect(new NextURL('https://[::1]:3000/').host).toBe('localhost:3000');
+    expect(new NextURL('http://0.0.0.0:3000/').host).toBe('0.0.0.0:3000');
   });
 });

@@ -17,7 +17,7 @@ npm run check                # typecheck + lint + prettier + vitest
 npm run build                # .next/standalone
 ```
 
-Standalone sunucuyu elle çalıştırırken `HOSTNAME=0.0.0.0` kullan (Dockerfile'daki gibi): `127.0.0.1` ile next-intl'in dil rewrite'ı dış rewrite sayılıp 307 döngüsüne giriyor.
+Standalone sunucuyu elle çalıştırırken `HOSTNAME=0.0.0.0` kullan (Dockerfile'daki gibi): `127.0.0.1` ile next-intl'in dil rewrite'ı dış rewrite sayılıp 307 döngüsüne (`X-Forwarded-Proto: https` ile 500'e) giriyor; üretim derlemesi geri döngü IP'li `HOSTNAME` ile açılmaz (OPS-015, `listenHostnameError`).
 
 ## API sözleşmesi
 
