@@ -264,6 +264,27 @@ export function errorTrackingStartupWarning(
   return 'env: KORO_SENTRY_DSN tanımsız; sunucu hataları hata takibine gönderilmez (OPS-014)';
 }
 
+/** IPv4 geri döngü (127.0.0.0/8) ya da IPv6 `::1` (köşeli ayraçlı ya da değil) adres harfi. */
+const LOOPBACK_IP = /^(?:127(?:\.\d{1,3}){3}|::1|\[::1\])$/;
+
+/**
+ * Açılış denetimi (OPS-015; WEB-037/WEB-048c bulgusu): üretim derlemesinde `HOSTNAME` geri döngü IP'si
+ * (`127.0.0.1`, `::1`) olamaz, açılış durur. Kök neden Next'in kendisinde: proxy'ye verilen istek adresini Next
+ * `NextURL` ile kurar ve geri döngü IP'sini `localhost`'a çevirir; yönlendiricinin karşılaştırdığı adres ise
+ * `HOSTNAME`'in kendisiyle kalır (`http://127.0.0.1:3000`). Origin'ler tutmadığı için next-intl'in dil yeniden
+ * yazması (`/` → `/tr`) **dış** yeniden yazım sayılır: Next isteği `localhost`'a vekil olarak gönderir → 307 döngüsü;
+ * `X-Forwarded-Proto: https` ile `https://localhost:3000`'e TLS denenir → 500. `X-Forwarded-Host` bu yolu
+ * değiştirmez. `0.0.0.0` (imaj ve koro-infra), `localhost` ya da tanımsız `HOSTNAME`'de iki adres aynıdır.
+ */
+export function listenHostnameError(
+  env: Env = process.env,
+  production: boolean = isProduction,
+): string | undefined {
+  const hostname = env.HOSTNAME?.trim();
+  if (!production || !hostname || !LOOPBACK_IP.test(hostname)) return undefined;
+  return `env: HOSTNAME=${hostname} geri döngü IP'si; Next dil yeniden yazımını dış adres sayar (307 döngüsü / 500). 0.0.0.0 ya da localhost kullanın (OPS-015)`;
+}
+
 /** Açılışta basılan uyarılar (`instrumentation.ts`); her biri yalnız değişken adını taşır. */
 export function startupWarnings(
   env: Env = process.env,

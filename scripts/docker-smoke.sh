@@ -4,6 +4,8 @@
 #   - GET /healthz → 200; /robots.txt üretimde çalışıyor (env doğrulaması geçiyor)
 #   - KORO_REVALIDATE_SECRET_FILE okunuyor: imzasız webhook 401 (sır yoksa 503 olurdu)
 #   - abonelikten çıkma (WEB-037): sayfa no-referrer + noindex; RFC 8058 POST'u proxy'de route handler'a gider
+#   - dil yeniden yazımı vekil arkasında (OPS-015): / ve /giris 200 (yabancı Host + X-Forwarded-Proto https,
+#     X-Forwarded-Host'lu ve X-Forwarded-Host'suz), /tr/giris → /giris tek yönlendirme, iç adres sızmaz, döngü yok
 #   - PWA (WEB-057/065): /sw.js 200 + JavaScript + Cache-Control: no-cache + kendi CSP'si; manifest 200 + JSON;
 #     KORO_SERVICE_WORKER=off ile ayrı kapsayıcıda /sw.js 404 (acil kapatma anahtarı)
 #   - SIGTERM: /healthz 503'e döner, gecikmeden sonra süreç kendiliğinden çıkar (kesintisiz kapanış)
@@ -73,8 +75,39 @@ grep -qi '^x-robots-tag: noindex' "$work/unsub.headers" || fail "abonelikten ç�
 oc="$(code -X POST -H 'content-type: application/x-www-form-urlencoded' --data 'List-Unsubscribe=One-Click' "$unsub")"
 [ "$oc" = 422 ] || fail "RFC 8058 POST'u route handler'a ulaşmadı ($oc)"
 
-# PWA (WEB-057): service worker betiği ve manifest. Başlık adı büyük/küçük harf duyarsız, değer satır sonu (CR) atılarak.
+# Başlık değeri: ad büyük/küçük harf duyarsız, değer satır sonu (CR) atılarak.
 header() { grep -i "^$1:" "$2" | head -n 1 | cut -d: -f2- | tr -d '\r' | sed 's/^ *//'; }
+
+# Dil yeniden yazımı vekil arkasında (OPS-015; WEB-037/048c bulgusu): öneksiz sayfa next-intl'in iç yeniden yazımıyla
+# 200 döner, dış adrese vekil (307 döngüsü) ya da TLS denemesi (500) olmaz. Üç başlık kümesi: doğrudan; Traefik gibi
+# (X-Forwarded-Proto https + dış Host + X-Forwarded-Host); X-Forwarded-Host'suz (bulguda 500 veren durum).
+# Dil önekli varsayılan dil (/tr/giris) öneksiz adrese tek yönlendirme alır; Location iç adres (localhost, 0.0.0.0,
+# 127.0.0.1) taşımaz. Go bu kapsayıcıda yok: / ve /giris Go'suz çizilir.
+ext_host=koro.example.invalid
+lang_check() { # lang_check <ad> [curl başlık argümanı…]
+  local label="$1" path c loc
+  shift
+  for path in / /giris; do
+    c="$(curl -s -o /dev/null -D "$work/lang.headers" -w '%{http_code}' --max-redirs 0 "$@" "$base$path" || true)"
+    [ "$c" = 200 ] || fail "dil yeniden yazımı ($label): $path 200 değil ($c; Location: $(header location "$work/lang.headers"))"
+  done
+  c="$(curl -s -o /dev/null -D "$work/lang.headers" -w '%{http_code}' --max-redirs 0 "$@" "$base/tr/giris" || true)"
+  loc="$(header location "$work/lang.headers")"
+  case "$c" in 307 | 308) ;; *) fail "dil yeniden yazımı ($label): /tr/giris yönlendirmesi 307/308 değil ($c)" ;; esac
+  case "$loc" in
+    *localhost* | *0.0.0.0* | *127.0.0.1*) fail "dil yeniden yazımı ($label): Location iç adres taşıyor ($loc)" ;;
+    /giris | http*://*/giris) ;;
+    *) fail "dil yeniden yazımı ($label): /tr/giris → /giris değil ($loc)" ;;
+  esac
+}
+lang_check doğrudan
+lang_check traefik -H "Host: $ext_host" -H 'X-Forwarded-Proto: https' -H "X-Forwarded-Host: $ext_host"
+lang_check "X-Forwarded-Host yok" -H "Host: $ext_host" -H 'X-Forwarded-Proto: https'
+# Döngü yok: yönlendirmeler izlenince en çok 3 adımda 200.
+loop_code="$(curl -s -o /dev/null -w '%{http_code}' -L --max-redirs 3 "$base/tr/giris" || true)"
+[ "$loop_code" = 200 ] || fail "/tr/giris yönlendirmeleri izlenince 200 değil ($loop_code; döngü?)"
+
+# PWA (WEB-057): service worker betiği ve manifest.
 sw_code="$(curl -s -D "$work/sw.headers" -o "$work/sw.js" -w '%{http_code}' "$base/sw.js" || true)"
 [ "$sw_code" = 200 ] || fail "/sw.js 200 değil ($sw_code)"
 header content-type "$work/sw.headers" | grep -Eqi '^(application|text)/javascript' ||
@@ -114,4 +147,4 @@ for _ in $(seq 1 20); do
   sleep 1
 done
 [ "$(docker inspect -f '{{.State.Running}}' "$name")" = false ] || fail "SIGTERM sonrası süreç çıkmadı"
-echo "smoke tamam: healthz, uid, robots, _FILE sırrı, abonelikten çıkma, PWA (sw.js, manifest, kapatma anahtarı), kesintisiz kapanış (çıkış kodu $(docker inspect -f '{{.State.ExitCode}}' "$name"))"
+echo "smoke tamam: healthz, uid, robots, _FILE sırrı, abonelikten çıkma, dil yeniden yazımı (vekil başlıkları), PWA (sw.js, manifest, kapatma anahtarı), kesintisiz kapanış (çıkış kodu $(docker inspect -f '{{.State.ExitCode}}' "$name"))"
