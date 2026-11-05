@@ -14,6 +14,7 @@ import {
   contactRequestPath,
   conversationPath,
   EDU_VERIFICATION_PATH,
+  isPanelKind,
   myRegistrationPath,
   notificationOpenPath,
   orgPanelPaths,
@@ -199,6 +200,83 @@ const WEB_ROUTES = {
     () => `${FINANCE.transfers}?${STATUS_PARAM}=unmatched`,
   ),
 } as const satisfies Record<LinkPathPattern, WebRoute>;
+
+/** Org'lu katalog biçimleri (`/orgs/{org_id}[/…]`). */
+type OrgLinkPattern = Extract<LinkPathPattern, `/orgs/${string}`>;
+
+/** Yönetim karşılığı: ekranın gezinme eylemi (`canHint`) + yol; `null` = yönetimde ayrı ekran yok → org'un yönetim sayfası. */
+type AdminOrgRoute = { action: AdminAction; page: (p: Params) => string } | null;
+
+/**
+ * Org yollarının **yönetim** karşılığı (WEB-065): okur o org'un üyesi değil ama platform ekibindense (`orgList` ipucu)
+ * çözücü org türünü yönetimin okuduğu uçtan (`getOrg`; platform ekibi inceleme bekleyen/kapalı org'u da görür) alır ve
+ * buraya yönlendirir. Tablo tam olmak zorunda (kataloğa yeni org biçimi gelince tip denetimi karar ister). Kişisel
+ * veri ekranları (kayıt, iletişim talebi, konuşma) ve yönetimde karşılığı olmayan sayfalar `null`.
+ */
+const ADMIN_ORG_ROUTES = {
+  '/orgs/{org_id}': null,
+  '/orgs/{org_id}/orders/{order_id}': {
+    action: 'orderList',
+    page: (p) => FINANCE.order(p.order_id!),
+  },
+  '/orgs/{org_id}/orders/{order_id}/payment-instructions': {
+    action: 'orderList',
+    page: (p) => FINANCE.order(p.order_id!),
+  },
+  // Fatura ayrıntı sayfası yok → finans fatura listesi (yönetim biçimi `/admin/invoices/{id}` ile aynı).
+  '/orgs/{org_id}/invoices/{invoice_id}': { action: 'invoiceList', page: () => FINANCE.invoices },
+  '/orgs/{org_id}/events/{event_id}/registrations/{registration_id}': null,
+  '/orgs/{org_id}/sales': { action: 'payeeManage', page: (p) => FINANCE.org(p.org_id!) },
+  '/orgs/{org_id}/payouts/{payout_id}': {
+    action: 'payoutList',
+    page: (p) => FINANCE.payout(p.payout_id!),
+  },
+  '/orgs/{org_id}/offerings': { action: 'offeringDecide', page: () => ADMIN_PATHS.offerings },
+  '/orgs/{org_id}/offering-approvals': null,
+  '/orgs/{org_id}/posts': null,
+  '/orgs/{org_id}/payees/{payee_id}': {
+    action: 'payeeManage',
+    page: (p) => FINANCE.payee(p.org_id!, p.payee_id!),
+  },
+  '/orgs/{org_id}/contact-requests/{contact_request_id}': null,
+  '/orgs/{org_id}/conversations/{conversation_id}': null,
+  '/orgs/{org_id}/refund-requests/{refund_request_id}': {
+    action: 'refundRequestList',
+    page: (p) => FINANCE.refundRequest(p.refund_request_id!),
+  },
+  '/orgs/{org_id}/sales/refund-requests/{refund_request_id}': {
+    action: 'refundRequestList',
+    page: (p) => FINANCE.refundRequest(p.refund_request_id!),
+  },
+  '/orgs/{org_id}/legal-parties/{party_id}': {
+    action: 'legalPartyManage',
+    page: (p) => FINANCE.legalParty(p.party_id!),
+  },
+} as const satisfies Record<OrgLinkPattern, AdminOrgRoute>;
+
+/** Çözücünün org türünü yönetim ucundan sorabileceği okur (platform ekibi; yönetimin kuruluş ekranı ipucu). */
+export function readsOrgAsAdmin(platformRoles: readonly string[]): boolean {
+  return canHint(platformRoles, 'orgList');
+}
+
+/**
+ * Org yolunun yönetim karşılığı (dil öneksiz; WEB-065). `kind` = yönetimin okuduğu org türü (`getOrg.kind`). Biçim o
+ * türün panelinde karşılıksızsa (ör. kulübün alıcı siparişi), ekranın gezinme rolü yoksa ya da yönetimde ayrı ekran
+ * yoksa org'un yönetim sayfası. Org biçimi değilse ya da okur platform ekibinden değilse `undefined`.
+ */
+export function adminOrgRouteOf(
+  match: AppLinkMatch,
+  kind: string,
+  platformRoles: readonly string[],
+): string | undefined {
+  const orgId = match.params.org_id;
+  if (!orgId || !needsOrgKind(match) || !readsOrgAsAdmin(platformRoles)) return undefined;
+  const orgPage = ADMIN_PATHS.org(orgId);
+  const panelKind = isPanelKind(kind) ? kind : undefined;
+  if (!panelKind || !webRouteOf(match, { orgKind: () => panelKind })) return orgPage;
+  const route: AdminOrgRoute = ADMIN_ORG_ROUTES[match.pattern as OrgLinkPattern];
+  return route && canHint(platformRoles, route.action) ? route.page(match.params) : orgPage;
+}
 
 /** Go `internal/notify/links.go` parametre ifadeleri (sütun CHECK'leri). */
 const PARAM_EXPR: readonly [RegExp, string][] = [

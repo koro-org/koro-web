@@ -1,12 +1,13 @@
 import type { APIRequestContext } from '@playwright/test';
 
 import { CLUB_ID, COMPANY_ID, RECORD_ID } from './fixtures';
-import { expect, SESSION, test } from './test';
+import { expect, PLAIN_SESSION, SESSION, test } from './test';
 
 /**
  * WEB-061: Go'nun e-posta ve web push bağlantısındaki org yolları (`/orgs/{org_id}/…`; BE-127/BE-144) yolda org türü
  * taşımaz. Proxy onları oturumlu çözücüye (`/bildirim-ac/<yol>`) gönderir; çözücü `getMe.memberships`'in türüyle panel
- * yoluna 307 verir, üyelik yoksa tek tip `/bildirimler`. Taklitteki okur kulüp ve şirket üyesi (`fixtures.ts` `ME`).
+ * yoluna 307 verir, üyelik yoksa tek tip `/bildirimler`. Taklitteki okur kulüp ve şirket üyesi (`fixtures.ts` `ME`) ve platform yöneticisi (WEB-065: üye olmadığı org'da
+ * yönetim karşılığı); rolsüz okur `PLAIN_SESSION` ile.
  *
  * Zincir `request` ile adım adım ve her adımda oturum cookie'siyle izlenir: Chromium `setExtraHTTPHeaders` cookie'sini
  * yönlendirmede göndermez (`test.ts` `SESSION`); son sayfa doğrudan açılır.
@@ -54,12 +55,32 @@ test.describe('oturumlu', () => {
     await expect(page.locator('main#main h1')).toBeVisible();
   });
 
-  test('üye olunmayan kuruluşun bağlantısı → bildirimler (var/yok bilgisi yok)', async ({
+  test('platform rolü olmayan okur: üye olunmayan kuruluşun bağlantısı → bildirimler (var/yok bilgisi yok)', async ({
     request,
   }) => {
-    expect(await redirects(request, `/orgs/${STRANGER_ID}/orders/${RECORD_ID}`, SESSION)).toEqual([
-      `/bildirim-ac/orgs/${STRANGER_ID}/orders/${RECORD_ID}`,
-      '/bildirimler',
+    for (const path of [`/orgs/${STRANGER_ID}/orders/${RECORD_ID}`, `/orgs/${STRANGER_ID}`]) {
+      expect(await redirects(request, path, PLAIN_SESSION)).toEqual([
+        `/bildirim-ac${path}`,
+        '/bildirimler',
+      ]);
+    }
+  });
+
+  // WEB-065: taklitteki okur platform yöneticisi; üye olmadığı kuruluşun türü yönetimin okuduğu `getOrg`'dan
+  // (taklitte bilinmeyen kuruluş kulüp) → yönetim karşılığı.
+  test('platform yöneticisi: üye olunmayan kuruluşun bağlantısı → yönetim karşılığı', async ({
+    request,
+  }) => {
+    const payout = `/orgs/${STRANGER_ID}/payouts/${RECORD_ID}`;
+    expect(await redirects(request, payout, SESSION)).toEqual([
+      `/bildirim-ac${payout}`,
+      `/admin/finans/hakedisler/${RECORD_ID}`,
+    ]);
+    // Kulübün alıcı siparişi yok → kuruluşun yönetim sayfası.
+    const order = `/orgs/${STRANGER_ID}/orders/${RECORD_ID}`;
+    expect(await redirects(request, order, SESSION)).toEqual([
+      `/bildirim-ac${order}`,
+      `/admin/kuruluslar/${STRANGER_ID}`,
     ]);
   });
 });

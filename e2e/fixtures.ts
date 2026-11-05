@@ -83,6 +83,9 @@ const NOW = '2026-11-02T10:00:00Z';
 // Sabit yanıtların belirtilmeyen alanları da her koşuda aynı olsun.
 faker.seed(20261102);
 
+/** Platform rolsüz okurun oturum değeri (WEB-065; `e2e/test.ts` `PLAIN_SESSION`). */
+const PLAIN_SESSION_VALUE = 'e2e-rolsuz';
+
 const ME = getGetMeResponseMock({
   user_id: '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c09',
   first_name: 'Deniz',
@@ -563,7 +566,11 @@ export const fixtureHandlers = [
   getGetMyContactRequestMockHandler(ACCEPTED_REQUEST),
   getAdminGetReportMockHandler(MESSAGE_REPORT),
   getAdminGetReportedMessagesMockHandler(REPORTED_MESSAGES),
-  getGetMeMockHandler(ME),
+  getGetMeMockHandler(({ request }) =>
+    request.headers.get('cookie')?.includes(`=${PLAIN_SESSION_VALUE}`)
+      ? { ...ME, platform_roles: [] }
+      : ME,
+  ),
   getGetOrgMockHandler(({ params }) => org(String(params.orgId))),
   getGetOrgBySlugMockHandler(({ params }) => {
     const entry = Object.entries(ORGS).find(([, o]) => o.slug === params.slug);

@@ -4,16 +4,20 @@
 #   - GET /healthz → 200; /robots.txt üretimde çalışıyor (env doğrulaması geçiyor)
 #   - KORO_REVALIDATE_SECRET_FILE okunuyor: imzasız webhook 401 (sır yoksa 503 olurdu)
 #   - abonelikten çıkma (WEB-037): sayfa no-referrer + noindex; RFC 8058 POST'u proxy'de route handler'a gider
+#   - PWA (WEB-057/065): /sw.js 200 + JavaScript + Cache-Control: no-cache + kendi CSP'si; manifest 200 + JSON;
+#     KORO_SERVICE_WORKER=off ile ayrı kapsayıcıda /sw.js 404 (acil kapatma anahtarı)
 #   - SIGTERM: /healthz 503'e döner, gecikmeden sonra süreç kendiliğinden çıkar (kesintisiz kapanış)
 # Kullanım: scripts/docker-smoke.sh <imaj>
 set -Eeuo pipefail
 
 image="${1:?kullanım: docker-smoke.sh <imaj>}"
 name="koro-web-smoke-$$"
+name_off="koro-web-smoke-sw-off-$$"
 port="${SMOKE_PORT:-3999}"
+port_off="${SMOKE_PORT_SW_OFF:-3998}"
 work="$(mktemp -d)"
 cleanup() {
-  docker rm -f -v "$name" >/dev/null 2>&1 || true
+  docker rm -f -v "$name" "$name_off" >/dev/null 2>&1 || true
   rm -rf "$work"
 }
 trap cleanup EXIT
@@ -22,28 +26,39 @@ trap cleanup EXIT
 openssl rand -hex 32 >"$work/revalidate"
 chmod 0444 "$work/revalidate"
 
-docker run -d --name "$name" -p "127.0.0.1:$port:3000" \
-  --cap-drop ALL \
-  -v "$work/revalidate:/run/secrets/revalidate:ro" \
-  -e KORO_API_INTERNAL_URL=http://koro-api.invalid:8080 \
-  -e KORO_PUBLIC_SITE_URL=https://koro.example.invalid \
-  -e KORO_REVALIDATE_SECRET_FILE=/run/secrets/revalidate \
-  -e KORO_NOINDEX=true \
-  -e KORO_SHUTDOWN_DELAY_SECONDS=3 \
-  "$image" >/dev/null
+# start <ad> <port> [ek docker run argümanı…]: ortak sözleşme ortamıyla kapsayıcı başlatır.
+start() {
+  local container="$1" host_port="$2"
+  shift 2
+  docker run -d --name "$container" -p "127.0.0.1:$host_port:3000" \
+    --cap-drop ALL \
+    -v "$work/revalidate:/run/secrets/revalidate:ro" \
+    -e KORO_API_INTERNAL_URL=http://koro-api.invalid:8080 \
+    -e KORO_PUBLIC_SITE_URL=https://koro.example.invalid \
+    -e KORO_REVALIDATE_SECRET_FILE=/run/secrets/revalidate \
+    -e KORO_NOINDEX=true \
+    -e KORO_SHUTDOWN_DELAY_SECONDS=3 \
+    "$@" "$image" >/dev/null
+}
 
-base="http://127.0.0.1:$port"
 code() { curl -s -o /dev/null -w '%{http_code}' "$@" || true; }
-
-for _ in $(seq 1 30); do
-  [ "$(code "$base/healthz")" = 200 ] && break
-  sleep 1
-done
+# wait_healthy <taban adres>: /healthz 200 olana dek en çok 30 sn.
+wait_healthy() {
+  for _ in $(seq 1 30); do
+    [ "$(code "$1/healthz")" = 200 ] && break
+    sleep 1
+  done
+}
+failing="$name"
 fail() {
   echo "SMOKE BAŞARISIZ: $*" >&2
-  docker logs "$name" >&2 || true
+  docker logs "$failing" >&2 || true
   exit 1
 }
+
+start "$name" "$port"
+base="http://127.0.0.1:$port"
+wait_healthy "$base"
 [ "$(code "$base/healthz")" = 200 ] || fail "/healthz 200 değil"
 [ "$(docker exec "$name" id -u)" = 1000 ] || fail "kullanıcı uid 1000 değil"
 [ "$(code "$base/robots.txt")" = 200 ] || fail "/robots.txt 200 değil"
@@ -58,6 +73,39 @@ grep -qi '^x-robots-tag: noindex' "$work/unsub.headers" || fail "abonelikten ç�
 oc="$(code -X POST -H 'content-type: application/x-www-form-urlencoded' --data 'List-Unsubscribe=One-Click' "$unsub")"
 [ "$oc" = 422 ] || fail "RFC 8058 POST'u route handler'a ulaşmadı ($oc)"
 
+# PWA (WEB-057): service worker betiği ve manifest. Başlık adı büyük/küçük harf duyarsız, değer satır sonu (CR) atılarak.
+header() { grep -i "^$1:" "$2" | head -n 1 | cut -d: -f2- | tr -d '\r' | sed 's/^ *//'; }
+sw_code="$(curl -s -D "$work/sw.headers" -o "$work/sw.js" -w '%{http_code}' "$base/sw.js" || true)"
+[ "$sw_code" = 200 ] || fail "/sw.js 200 değil ($sw_code)"
+header content-type "$work/sw.headers" | grep -Eqi '^(application|text)/javascript' ||
+  fail "/sw.js Content-Type JavaScript değil ($(header content-type "$work/sw.headers"))"
+[ "$(header cache-control "$work/sw.headers")" = no-cache ] ||
+  fail "/sw.js Cache-Control: no-cache değil ($(header cache-control "$work/sw.headers"))"
+header content-security-policy "$work/sw.headers" | grep -q "script-src 'none'" ||
+  fail "/sw.js kendi CSP başlığını taşımıyor"
+[ -s "$work/sw.js" ] || fail "/sw.js gövdesi boş"
+mf="$base/pwa/manifest.tr.webmanifest"
+mf_code="$(curl -s -D "$work/manifest.headers" -o "$work/manifest.json" -w '%{http_code}' "$mf" || true)"
+[ "$mf_code" = 200 ] || fail "manifest 200 değil ($mf_code)"
+header content-type "$work/manifest.headers" | grep -qi 'json' || fail "manifest Content-Type JSON değil"
+# Kapsayıcı imajında node var; JSON'u ve zorunlu alanları onunla denetle (koşucuda jq şartı yok).
+docker exec -i "$name" node -e '
+  let s = ""; process.stdin.on("data", (d) => (s += d)).on("end", () => {
+    const m = JSON.parse(s);
+    if (!m.name || !m.start_url || !Array.isArray(m.icons) || m.icons.length === 0) process.exit(1);
+  });' <"$work/manifest.json" || fail "manifest geçerli JSON değil ya da name/start_url/icons eksik"
+
+# Acil kapatma anahtarı: ayrı kapsayıcıda KORO_SERVICE_WORKER=off → /sw.js 404, sayfa sunumu sürer.
+failing="$name_off"
+start "$name_off" "$port_off" -e KORO_SERVICE_WORKER=off
+base_off="http://127.0.0.1:$port_off"
+wait_healthy "$base_off"
+[ "$(code "$base_off/healthz")" = 200 ] || fail "KORO_SERVICE_WORKER=off kapsayıcısında /healthz 200 değil"
+off_code="$(code "$base_off/sw.js")"
+[ "$off_code" = 404 ] || fail "KORO_SERVICE_WORKER=off iken /sw.js 404 değil ($off_code)"
+docker rm -f -v "$name_off" >/dev/null 2>&1 || true
+failing="$name"
+
 docker kill --signal TERM "$name" >/dev/null
 sleep 1
 [ "$(code "$base/healthz")" = 503 ] || fail "SIGTERM sonrası /healthz 503 değil"
@@ -66,4 +114,4 @@ for _ in $(seq 1 20); do
   sleep 1
 done
 [ "$(docker inspect -f '{{.State.Running}}' "$name")" = false ] || fail "SIGTERM sonrası süreç çıkmadı"
-echo "smoke tamam: healthz, uid, robots, _FILE sırrı, abonelikten çıkma, kesintisiz kapanış (çıkış kodu $(docker inspect -f '{{.State.ExitCode}}' "$name"))"
+echo "smoke tamam: healthz, uid, robots, _FILE sırrı, abonelikten çıkma, PWA (sw.js, manifest, kapatma anahtarı), kesintisiz kapanış (çıkış kodu $(docker inspect -f '{{.State.ExitCode}}' "$name"))"

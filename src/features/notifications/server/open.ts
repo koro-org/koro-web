@@ -1,8 +1,17 @@
 import 'server-only';
 
 import { localePrefix } from '@/i18n/routing';
-import { needsOrgKind, matchAppLink, webRouteOf } from '@/lib/app-links';
+import {
+  adminOrgRouteOf,
+  type AppLinkMatch,
+  matchAppLink,
+  needsOrgKind,
+  readsOrgAsAdmin,
+  webRouteOf,
+} from '@/lib/app-links';
 import { getGetMeUrl, type getMeResponse } from '@/lib/api/generated/endpoints/identity/identity';
+import { getGetOrgUrl, type getOrgResponse } from '@/lib/api/generated/endpoints/orgs/orgs';
+import type { MeDTO } from '@/lib/api/generated/model';
 import { okData } from '@/lib/api/http';
 import { ApiError, serverFetch } from '@/lib/api/server';
 import { LOGIN_PATH, NOTIFICATIONS_PATH, notificationOpenPath, safeNextPath } from '@/lib/routes';
@@ -19,6 +28,10 @@ import { orgKindLookup } from '../link';
  *   hiç sorulmaz: üyelik dışı, var olmayan ve bilinmeyen yol aynı yanıtı alır (bilgi sızmaz).
  * - Oturum yok/geçersiz (Go 401) → giriş, dönüşte aynı çözücü (`?next=`, girişin `safeNextPath` kuralıyla).
  * - Go'ya başka bir hata → `/bildirimler` (o sayfa hatayı kendi gösterir).
+ * - Platform ekibi (WEB-065; `getMe.platform_roles`, yönetimin kuruluş ekranı ipucu `orgList`) üye olmadığı org'un
+ *   bağlantısında yönetim karşılığına gider (`adminOrgRouteOf`): tür, yönetimin kuruluş sayfasının okuduğu uçtan
+ *   (`getOrg`; platform ekibi inceleme bekleyen/kapalı org'u da görür). Bu okuma **yalnız** platform ekibinde yapılır:
+ *   rolsüz okurun yolu ve var/yok gizliliği değişmez. Go'nun o okumaya hatası (404 dahil) → `/bildirimler`.
  *
  * Hedef her zaman bu tablodan üretilmiş göreli yoldur (yine `safeNextPath`'ten geçer): yönlendirme aynı origin'de
  * kalır. Sorgu dizgesi kullanılmaz; yetki her panel okumasında Go'da.
@@ -41,9 +54,23 @@ export async function resolveOrgLink(segments: readonly string[], locale: string
     return fallback;
   }
 
-  const href = webRouteOf(match, {
-    orgKind: orgKindLookup(me.memberships),
-    platformRoles: me.platform_roles,
-  });
+  const href =
+    webRouteOf(match, {
+      orgKind: orgKindLookup(me.memberships),
+      platformRoles: me.platform_roles,
+    }) ?? (await adminTarget(match, me));
   return href ? `${prefix}${safeNextPath(href, NOTIFICATIONS_PATH)}` : fallback;
+}
+
+/** Üye olunmayan org'un yönetim karşılığı (yalnız platform ekibi; tür yönetimin okuduğu `getOrg`'dan). */
+async function adminTarget(match: AppLinkMatch, me: MeDTO): Promise<string | undefined> {
+  const orgId = match.params.org_id;
+  if (!orgId || me.memberships.some((m) => m.org_id === orgId)) return undefined;
+  if (!readsOrgAsAdmin(me.platform_roles)) return undefined;
+  try {
+    const org = okData(await serverFetch<getOrgResponse>(getGetOrgUrl(orgId)));
+    return adminOrgRouteOf(match, org.kind, me.platform_roles);
+  } catch {
+    return undefined;
+  }
 }
