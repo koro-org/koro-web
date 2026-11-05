@@ -24,35 +24,41 @@ jobs:
     timeout-minutes: 15
     env:
       NEXT_TELEMETRY_DISABLED: '1'
+      # OPS-020: sabit sürüm ikilileri job düzeyinde; aşağıdaki önbellek anahtarı SHA-256'larından oluşur.
+      OSV_SCANNER_VERSION: 2.7.0
+      OSV_SCANNER_SHA256: 160c6253e2922e9e0a6a9771c5c4c40a4b3c6090b34a3cdd5e80c96cc2e4218b
+      HADOLINT_VERSION: 2.15.1
+      HADOLINT_SHA256: c7187db94eeeeca956519a6af171adc31453941a1e777961f6e680f697c8c507
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      # OPS-020 (koro-backend OPS-019 kalıbı): sürüm indirmeleri .github/scripts/fetch-tool.sh'tan geçer (SHA-256
+      # denetimi, 504 dahil her hatada ~2 dk yeniden deneme) ve burada SHA-256'larıyla saklanır; çoğu koşu GitHub
+      # sürüm sunucularına hiç gitmez.
+      - name: Sürüm araçları önbelleği
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/koro-release-tools
+          key: release-tools-${{ runner.os }}-${{ env.OSV_SCANNER_SHA256 }}-${{ env.HADOLINT_SHA256 }}
 
       # Güvenlik taramaları (OPS-013), birkaç saniye; npm ci'den önce (lockfile yeter). Sürüm arşivleri SHA-256 ile
       # sabit. Gerekçeli istisnalar kodun yanında: osv-scanner.toml (her kayıtta reason + ignoreUntil), .hadolint.yaml.
       # Bulgu, açık kapatma sürelerinde (DOC-001) düzeltilir ya da gerekçeyle istisnaya alınır. ZAP baseline haftalık
       # ayrı iş akışında (zap.yml), PR'da değil.
       - name: OSV-Scanner (package-lock.json, dev bağımlılıkları dahil)
-        env:
-          OSV_SCANNER_VERSION: 2.7.0
-          OSV_SCANNER_SHA256: 160c6253e2922e9e0a6a9771c5c4c40a4b3c6090b34a3cdd5e80c96cc2e4218b
         run: |
           bin="$RUNNER_TEMP/osv-scanner"
-          curl -fsSL --retry 3 -o "$bin" "https://github.com/google/osv-scanner/releases/download/v${OSV_SCANNER_VERSION}/osv-scanner_linux_amd64"
-          echo "${OSV_SCANNER_SHA256}  $bin" | sha256sum -c -
+          .github/scripts/fetch-tool.sh "https://github.com/google/osv-scanner/releases/download/v${OSV_SCANNER_VERSION}/osv-scanner_linux_amd64" "$OSV_SCANNER_SHA256" "$bin"
           chmod +x "$bin"
           "$bin" scan source --config osv-scanner.toml --lockfile package-lock.json
 
       - name: hadolint (Dockerfile)
         if: success() || failure()
-        env:
-          HADOLINT_VERSION: 2.15.1
-          HADOLINT_SHA256: c7187db94eeeeca956519a6af171adc31453941a1e777961f6e680f697c8c507
         run: |
           bin="$RUNNER_TEMP/hadolint"
-          curl -fsSL --retry 3 -o "$bin" "https://github.com/hadolint/hadolint/releases/download/v${HADOLINT_VERSION}/hadolint-linux-x86_64"
-          echo "${HADOLINT_SHA256}  $bin" | sha256sum -c -
+          .github/scripts/fetch-tool.sh "https://github.com/hadolint/hadolint/releases/download/v${HADOLINT_VERSION}/hadolint-linux-x86_64" "$HADOLINT_SHA256" "$bin"
           chmod +x "$bin"
           "$bin" --config .hadolint.yaml Dockerfile
 
