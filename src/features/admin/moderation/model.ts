@@ -2,6 +2,8 @@ import {
   AdminListReportsReason,
   type ReportedOrgDTO,
   type ReportedOrgSnapshotDTO,
+  type ReportedPostDTO,
+  type ReportedSnapshotDTO,
 } from '@/lib/api/generated/model';
 import { AdminModeratePostBody } from '@/lib/api/generated/zod/feed/feed.zod';
 
@@ -30,6 +32,12 @@ export function postModerationActions(status: string): readonly PostModerationAc
   return BY_STATUS[status] ?? [];
 }
 
+/** Boş alan ile olmayan alan aynıdır. */
+const differs = (a: string | undefined, b: string | undefined) => (a ?? '') !== (b ?? '');
+
+const changedFields = <F extends string>(differing: Record<F, boolean>): ReadonlySet<F> =>
+  new Set((Object.keys(differing) as F[]).filter((field) => differing[field]));
+
 export type OrgProfileField = 'name' | 'description' | 'website_url' | 'social_links' | 'logo';
 
 const sortedLinks = (links: Readonly<Record<string, string>> | undefined) =>
@@ -43,12 +51,58 @@ export function changedOrgProfileFields(
   snapshot: ReportedOrgSnapshotDTO,
   current: ReportedOrgDTO,
 ): ReadonlySet<OrgProfileField> {
-  const differs: Record<OrgProfileField, boolean> = {
+  return changedFields<OrgProfileField>({
     name: snapshot.name !== current.name,
-    description: (snapshot.description ?? '') !== (current.description ?? ''),
-    website_url: (snapshot.website_url ?? '') !== (current.website_url ?? ''),
+    description: differs(snapshot.description, current.description),
+    website_url: differs(snapshot.website_url, current.website_url),
     social_links: sortedLinks(snapshot.social_links) !== sortedLinks(current.social_links),
-    logo: (snapshot.logo_file_id ?? '') !== (current.logo_file_id ?? ''),
-  };
-  return new Set((Object.keys(differs) as OrgProfileField[]).filter((field) => differs[field]));
+    logo: differs(snapshot.logo_file_id, current.logo_file_id),
+  });
+}
+
+export type PostContentField =
+  | 'title'
+  | 'body_text'
+  | 'event_id'
+  | 'type'
+  | 'apply_via'
+  | 'external_url'
+  | 'deadline'
+  | 'city'
+  | 'work_mode'
+  | 'eligible_years';
+
+const sortedYears = (years: readonly number[] | undefined) =>
+  [...(years ?? [])].sort((a, b) => a - b).join();
+
+/**
+ * Gönderi şikâyetinde kopya ile güncel gönderi arasında değişen alanlar (BE-160). Fırsat alan alan karşılaştırılır:
+ * yanıltıcı ilan şikâyetinde asıl değişen çoğu kez dış bağlantı ya da son tarihtir.
+ */
+export function changedPostContentFields(
+  snapshot: ReportedSnapshotDTO,
+  current: ReportedPostDTO,
+): ReadonlySet<PostContentField> {
+  const was = snapshot.opportunity;
+  const now = current.opportunity;
+  return changedFields<PostContentField>({
+    title: differs(snapshot.title, current.title),
+    body_text: differs(snapshot.body_text, current.body_text),
+    event_id: differs(snapshot.event_id, current.event_id),
+    type: differs(was?.type, now?.type),
+    apply_via: differs(was?.apply_via, now?.apply_via),
+    external_url: differs(was?.external_url, now?.external_url),
+    deadline: differs(was?.deadline, now?.deadline),
+    city: differs(was?.city, now?.city),
+    work_mode: differs(was?.work_mode, now?.work_mode),
+    eligible_years: sortedYears(was?.eligible_years) !== sortedYears(now?.eligible_years),
+  });
+}
+
+/** Gönderi şikâyetten sonra düzenlendi mi? Görsel değişikliği de sayılır; yalnız alan rozetine bakılamaz. */
+export function editedAfterSnapshot(
+  post: Pick<ReportedPostDTO, 'edited_at'>,
+  snapshot: Pick<ReportedSnapshotDTO, 'taken_at'>,
+): boolean {
+  return Boolean(post.edited_at) && Date.parse(post.edited_at!) > Date.parse(snapshot.taken_at);
 }

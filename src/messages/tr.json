@@ -5068,7 +5068,6 @@
         "untitled": "Başlıksız gönderi",
         "commercial": "ticari",
         "editedAt": "Son düzenleme",
-        "postText": "Gönderi metni",
         "media": "Gönderideki görseller",
         "noMedia": "Gönderide şu an görsel yok.",
         "droppedMedia": "Düzenlemeyle kaldırılan görseller",
@@ -5076,14 +5075,35 @@
         "mediaUrlsExpire": "Görsel bağlantıları 5 dakika geçerlidir; süresi dolduysa sayfayı yenile.",
         "refreshMedia": "Bağlantıları yenile",
         "refreshingMedia": "Yenileniyor…",
+        "comparison": {
+          "takenAt": "Kopyanın alındığı an:",
+          "changed": "Değişti",
+          "none": "Yok"
+        },
+        "postContent": {
+          "linksAsText": "Fırsatın dış bağlantısı şikâyet konusu olabileceği için düz metin gösterilir, tıklanamaz.",
+          "snapshotTitle": "Şikâyet anındaki içerik",
+          "noSnapshot": "Bu şikâyet için içerik kopyası yok",
+          "currentTitle": "Güncel içerik",
+          "editedAfterReport": "Şikâyetten sonra düzenlendi",
+          "fields": {
+            "title": "Başlık",
+            "body_text": "Metin",
+            "event_id": "Paylaşılan etkinlik (kimlik)",
+            "type": "Fırsat türü",
+            "apply_via": "Başvuru yolu",
+            "external_url": "Dış bağlantı",
+            "deadline": "Son başvuru tarihi",
+            "city": "Şehir",
+            "work_mode": "Çalışma biçimi",
+            "eligible_years": "Uygun sınıflar"
+          }
+        },
         "orgProfile": {
           "linksAsText": "Web sitesi ve sosyal bağlantılar şikâyet konusu olabileceği için düz metin gösterilir, tıklanamaz.",
           "snapshotTitle": "Şikâyet anındaki profil",
-          "takenAt": "Kopyanın alındığı an:",
           "noSnapshot": "Bu şikâyet için profil kopyası yok",
           "currentTitle": "Güncel profil",
-          "changed": "Değişti",
-          "none": "Yok",
           "fields": {
             "name": "Ad",
             "description": "Açıklama",

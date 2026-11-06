@@ -28,6 +28,7 @@ import { ModerateOrgForm, ModeratePostForm } from './moderation-forms';
 import { PostMediaList } from './post-media';
 import { ReportedMessages } from './reported-messages';
 import { ReportedOrgProfile } from './reported-org';
+import { ReportedPostContent } from './reported-post';
 
 /**
  * Şikâyetin ayrıntısı ve kararı (`adminGetReport`, `adminResolveReport`; 03 §5.7: moderatör + pad; 04 F.4). Akış:
@@ -42,6 +43,8 @@ import { ReportedOrgProfile } from './reported-org';
  *
  * **Kuruluş şikâyeti** (BE-180, `target_type=org`): şikâyet anındaki profil, güncel profil, saklanan logolar
  * (`ReportedOrgProfile`).
+ *
+ * **Gönderi şikâyeti** (BE-160, `target_type=post`): şikâyet anındaki içerik ve güncel içerik (`ReportedPostContent`).
  */
 const R = AdminResolveReportBody.shape;
 const OPEN = ['open', 'in_review'];
@@ -148,15 +151,10 @@ export function ReportDetail({
                     <dd>{date(target.post.edited_at)}</dd>
                   </>
                 ) : null}
-                {target.post.body_text ? (
-                  <>
-                    <dt>{t('postText')}</dt>
-                    <dd>{target.post.body_text}</dd>
-                  </>
-                ) : null}
               </>
             ) : null}
           </DescriptionList>
+          {target.post ? <ReportedPostContent post={target.post} /> : null}
           {target.post ? <ReportedPostMedia post={target.post} /> : null}
           {r.target_type === 'org' ? <ReportedOrgProfile org={target.org} /> : null}
         </SectionCard>
