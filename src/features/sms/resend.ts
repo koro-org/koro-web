@@ -13,7 +13,7 @@ import { useKeyTranslator } from '@/lib/forms/use-api-form';
  * saatte 5/5/30 SMS, giriş denemesi başına 3 kod; aşılınca 429). İstemci yalnız gereksiz isteği ve SMS maliyetini önler:
  *
  * - her gönderimden sonra yeniden gönderme `RESEND_SECONDS` kapalıdır (geri sayım düğmenin açıklamasında);
- * - 429'da Go'nun `Retry-After`'ı (BE-178) kadar bekletir: düğme kapalı, kalan süre "X dk Y sn" (`sms.rateLimited`);
+ * - 429'da Go'nun `Retry-After`'ı (BE-178) kadar bekletir: düğme kapalı, kalan süre "X dk Y sn" ya da "X sa Y dk" (`sms.rateLimited`);
  *   başlık yoksa beklemek işe yaramaz (giriş denemesinin kod sınırı, kilitli hesap): bekleme gösterilmez, `noWait`
  *   verildiyse düğme kalkar ve o metin çıkar (girişte "girişi baştan başlatın"), yoksa Go kodunun metni;
  * - en çok `max` gönderim (girişte `LOGIN_MAX_SENDS`, Go'nun challenge sınırı) sonra düğme kalkar.

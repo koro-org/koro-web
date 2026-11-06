@@ -296,6 +296,24 @@ describe('LoginForm', () => {
       expect(screen.queryByLabelText('SMS kodu')).toBeNull();
     });
 
+    it('saatlere çıkan Retry-After (WEB-075): kalan süre saat + dakika', async () => {
+      server.use(
+        getCreateSessionMockHandler(smsSession),
+        problem(
+          'post',
+          '/api/v1/auth/sessions/mfa/sms',
+          { code: 'rate_limited', status: 429 },
+          { headers: { 'Retry-After': '28799' } },
+        ),
+      );
+      renderWithProviders(<LoginForm next="/panel" />);
+      const user = await fillAndSubmit();
+      await user.click(
+        await screen.findByRole('button', { name: `Kodu ${PHONE_HINT} numarasına gönder` }),
+      );
+      expect(await screen.findByText('8 sa sonra yeniden isteyebilirsin.')).toBeTruthy();
+    });
+
     it('Retry-After’sız 429 (challenge’ın kod sınırı): bekleme yok, baştan giriş metni, düğme kalkar', async () => {
       server.use(
         getCreateSessionMockHandler(smsSession),

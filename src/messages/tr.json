@@ -351,6 +351,8 @@
     "submitting": "Gönderiliyor…",
     "retryAfter": "{wait} sonra tekrar deneyin.",
     "wait": {
+      "hours": "{hours} sa",
+      "hoursMinutes": "{hours} sa {minutes} dk",
       "minutes": "{minutes} dk",
       "seconds": "{seconds} sn",
       "both": "{minutes} dk {seconds} sn"
@@ -505,7 +507,7 @@
     "sent": "Kod {phone} numarasına gönderildi (son geçerlilik: {time}).",
     "sending": "Gönderiliyor…",
     "resendIn": "{wait} sonra yeniden isteyebilirsin.",
-    "rateLimited": "Çok fazla kod istendi. Biraz bekleyip yeniden dene."
+    "rateLimited": "Çok fazla kod istendi. Süre dolunca yeniden dene."
   },
   "pages": {
     "home": "Koro",

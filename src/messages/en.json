@@ -351,6 +351,8 @@
     "submitting": "Sending…",
     "retryAfter": "Try again in {wait}.",
     "wait": {
+      "hours": "{hours} h",
+      "hoursMinutes": "{hours} h {minutes} min",
       "minutes": "{minutes} min",
       "seconds": "{seconds} s",
       "both": "{minutes} min {seconds} s"
@@ -505,7 +507,7 @@
     "sent": "We sent the code to {phone} (valid until {time}).",
     "sending": "Sending…",
     "resendIn": "You can request a new code in {wait}.",
-    "rateLimited": "Too many codes were requested. Wait a little and try again."
+    "rateLimited": "Too many codes were requested. Try again when the wait is over."
   },
   "pages": {
     "home": "Koro",

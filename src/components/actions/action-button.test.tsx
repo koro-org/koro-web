@@ -68,6 +68,14 @@ describe('ActionButton 429 Retry-After (WEB-067)', () => {
     }
   });
 
+  it('saatlere çıkan bekleme (WEB-075): saat + dakika', async () => {
+    limited('29100');
+    const user = userEvent.setup();
+    renderWithProviders(<ActionButton run={send}>Takip et</ActionButton>);
+    await user.click(screen.getByRole('button', { name: 'Takip et' }));
+    expect(await screen.findByText('8 sa 5 dk sonra tekrar deneyin.')).toBeTruthy();
+  });
+
   it('başlıksız 429: bekleme yok, yalnız Go kodunun metni', async () => {
     const state = limited();
     const user = userEvent.setup();
