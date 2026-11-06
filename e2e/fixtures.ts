@@ -74,6 +74,7 @@ export const REGISTRATION_ID = '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c05';
 export const CONVERSATION_ID = '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c06';
 export const CONTACT_REQUEST_ID = '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c07';
 export const MESSAGE_REPORT_ID = '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c08';
+export const ORG_REPORT_ID = '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c10';
 /** Yalnız üyelere açık etkinlik (WEB-059): oturumlu etkinlik görünümü (`/etkinliklerim/etkinlik/…`) için. */
 export const MEMBERS_EVENT_ID = '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c0b';
 /** Sabit verisi olmayan kayıtların yol kimliği (WEB-059): yanıt sözleşmeden üretilir. */
@@ -418,6 +419,52 @@ const MESSAGE_REPORT: AdminReportDTO = {
   created_at: NOW,
   updated_at: NOW,
 };
+/**
+ * Kuruluş şikâyeti (BE-180): şikâyet anındaki profil, değişmiş güncel profil, şikâyet sürerken değiştirilen logo. Uzun
+ * adresler 360 px'de yatay kaydırma denetimi için.
+ */
+const ORG_REPORT: AdminReportDTO = {
+  report_id: ORG_REPORT_ID,
+  reason: 'spam',
+  status: 'open',
+  reporter_user_id: STUDENT_ID,
+  target_type: 'org',
+  target_id: CLUB_ID,
+  created_at: NOW,
+  updated_at: NOW,
+  target: {
+    type: 'org',
+    open_reports: 1,
+    trust_level: 'new',
+    org_status: 'active',
+    org: {
+      org_id: CLUB_ID,
+      kind: 'club',
+      name: 'Yeni Kulüp Adı',
+      slug: 'yeni-kulup',
+      verified: false,
+      description: 'Düzenlenmiş açıklama',
+      website_url: 'https://yeni.koro.example/',
+      logo_file_id: '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c11',
+      logo_url: 'https://s3.koro.example/media/yeni-logo.png?X-Amz-Signature=a',
+      dropped_logos: [
+        {
+          file_id: '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c12',
+          url: 'https://s3.koro.example/media/ara-logo.png?X-Amz-Signature=b',
+          dropped_at: NOW,
+        },
+      ],
+      reported_snapshot: {
+        name: 'Eski Kulüp Adı',
+        description: 'Şikâyet edilen açıklama',
+        website_url: `https://sikayet-konusu.koro.example/${'cok-uzun-yol/'.repeat(12)}`,
+        social_links: { instagram: 'https://instagram.koro.example/eski-kulup' },
+        logo_file_id: '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c13',
+        taken_at: NOW,
+      },
+    },
+  },
+};
 const REPORTED_MESSAGES: ReportedMessagesDTO = {
   report_id: MESSAGE_REPORT_ID,
   conversation_id: CONVERSATION_ID,
@@ -704,7 +751,9 @@ export const fixtureHandlers = [
     activity_ranking_choice: 'disabled',
   }),
   getGetMyContactRequestMockHandler(ACCEPTED_REQUEST),
-  getAdminGetReportMockHandler(MESSAGE_REPORT),
+  getAdminGetReportMockHandler(({ params }) =>
+    params.reportId === ORG_REPORT_ID ? ORG_REPORT : MESSAGE_REPORT,
+  ),
   getAdminGetReportedMessagesMockHandler(REPORTED_MESSAGES),
   getGetMeMockHandler(({ request }) =>
     request.headers.get('cookie')?.includes(`=${PLAIN_SESSION_VALUE}`)

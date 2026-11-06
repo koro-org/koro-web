@@ -1,4 +1,8 @@
-import { AdminListReportsReason } from '@/lib/api/generated/model';
+import {
+  AdminListReportsReason,
+  type ReportedOrgDTO,
+  type ReportedOrgSnapshotDTO,
+} from '@/lib/api/generated/model';
 import { AdminModeratePostBody } from '@/lib/api/generated/zod/feed/feed.zod';
 
 /**
@@ -24,4 +28,27 @@ const BY_STATUS: Record<string, readonly PostModerationAction[]> = {
 
 export function postModerationActions(status: string): readonly PostModerationAction[] {
   return BY_STATUS[status] ?? [];
+}
+
+export type OrgProfileField = 'name' | 'description' | 'website_url' | 'social_links' | 'logo';
+
+const sortedLinks = (links: Readonly<Record<string, string>> | undefined) =>
+  JSON.stringify(Object.entries(links ?? {}).sort(([a], [b]) => a.localeCompare(b)));
+
+/**
+ * Kuruluş şikâyetinde kopya ile güncel profil arasında değişen alanlar (BE-180). Boş alan ile olmayan alan aynıdır;
+ * logo adresi her okumada değiştiği için dosya kimliği karşılaştırılır.
+ */
+export function changedOrgProfileFields(
+  snapshot: ReportedOrgSnapshotDTO,
+  current: ReportedOrgDTO,
+): ReadonlySet<OrgProfileField> {
+  const differs: Record<OrgProfileField, boolean> = {
+    name: snapshot.name !== current.name,
+    description: (snapshot.description ?? '') !== (current.description ?? ''),
+    website_url: (snapshot.website_url ?? '') !== (current.website_url ?? ''),
+    social_links: sortedLinks(snapshot.social_links) !== sortedLinks(current.social_links),
+    logo: (snapshot.logo_file_id ?? '') !== (current.logo_file_id ?? ''),
+  };
+  return new Set((Object.keys(differs) as OrgProfileField[]).filter((field) => differs[field]));
 }

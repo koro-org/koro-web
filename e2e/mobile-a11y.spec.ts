@@ -18,6 +18,7 @@ import {
   MEMBERS_EVENT_SLUG,
   MESSAGE_REPORT_ID,
   NO_RESULT_QUERY,
+  ORG_REPORT_ID,
   PENDING_REQUEST_SUBJECT,
   RECORD_ID,
   REGISTRATION_ID,
@@ -647,6 +648,26 @@ test.describe('oturumlu', () => {
     expect(reasons).toEqual([`UTF-8''${encodeURIComponent('Şikâyet incelemesi için gerekli')}`]);
     expect(page.url()).not.toContain('gerekli');
     await expectPageChecks(page, `${path} (mesajlar açık)`);
+  });
+
+  test('moderasyon (WEB-068): kuruluş şikâyetinde kopya, güncel profil, saklanan logo', async ({
+    page,
+  }) => {
+    const O = tr.admin.moderation.report.orgProfile;
+    await audit(page, `/admin/moderasyon/sikayetler/${ORG_REPORT_ID}`);
+    const snapshot = page.getByRole('region', { name: O.snapshotTitle });
+    await expect(snapshot.getByText('Eski Kulüp Adı')).toBeVisible();
+    await expect(snapshot.getByText(O.logoGone)).toBeVisible();
+    // Şikâyet konusu bağlantılar düz metin: kopyada tek bağlantı bile yok.
+    await expect(snapshot.getByText(/sikayet-konusu\.koro\.example/)).toBeVisible();
+    await expect(snapshot.getByRole('link')).toHaveCount(0);
+    const current = page.getByRole('region', { name: O.currentTitle });
+    await expect(current.getByText('Yeni Kulüp Adı')).toBeVisible();
+    await expect(current.getByText(O.changed, { exact: true })).toHaveCount(5);
+    await expect(current.getByRole('link')).toHaveCount(1);
+    await expect(current.getByRole('link', { name: O.openCurrentLogo })).toBeVisible();
+    const dropped = page.getByRole('region', { name: O.droppedLogos });
+    await expect(dropped.getByRole('link', { name: 'Logo 1: yeni sekmede aç' })).toBeVisible();
   });
 
   test('panel istatistikleri (WEB-049): kutucuklar, tahminler, aralık seçici', async ({ page }) => {

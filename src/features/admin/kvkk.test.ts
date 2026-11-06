@@ -20,7 +20,8 @@ import { describe, expect, it } from 'vitest';
  *   parametresi yalnız Go'nun gerekçeli izin listesindeki uçlarda (kişi değil: katalog/kurum/beceri adı).
  * - İmzalı adresler (öğrenci belgesi) yalnız tıklanınca `openSignedDownload(() => …(…, NO_STORE))`.
  * - Entegrasyon belirteçleri yalnız yazılır: tek bileşen, parola alanı, otomatik doldurma kapalı.
- * - İmzalı avatar adresi okunmaz; tarayıcı deposu yok (`secrets.test.ts` genel kuralı da tarar).
+ * - İmzalı avatar adresi okunmaz (tek istisna WEB-068: moderatör şikâyet edilen kuruluşun logosunu kanıt olarak yeni
+ *   sekmede açar, `fetchMine` önbelleksiz, görsel gömülmez); tarayıcı deposu yok (`secrets.test.ts` genel kuralı da tarar).
  */
 const src = fileURLToPath(new URL('../..', import.meta.url));
 
@@ -113,12 +114,12 @@ describe('yönetim paneli: önbellek, adres ve gizli değerler', () => {
     expect(text).toMatch(/form\.reset\(\)/);
   });
 
-  it('imzalı avatar/logo adresi okunmaz', () => {
+  it('imzalı avatar/logo adresi okunmaz (istisna: şikâyet edilen logo, yalnız bağlantı)', () => {
     expect(
       files
         .filter(({ text }) => /\b(avatar_url|logo_url|cover_url)\b/.test(code(text)))
         .map((f) => f.path),
-    ).toEqual([]);
+    ).toEqual(['features/admin/moderation/components/reported-org.tsx']);
   });
 
   it('sayfalar okumayı guardAdminPage içinde yapar (403 → anlamlı ekran)', () => {
