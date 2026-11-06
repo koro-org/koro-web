@@ -17,6 +17,7 @@ import {
   MEMBERS_EVENT_ID,
   MEMBERS_EVENT_SLUG,
   MESSAGE_REPORT_ID,
+  NO_RESULT_QUERY,
   PENDING_REQUEST_SUBJECT,
   RECORD_ID,
   REGISTRATION_ID,
@@ -69,7 +70,7 @@ async function audit(page: Page, path: string, options: AuditOptions = {}) {
   expect(response?.status(), `${path} durum kodu`).toBeLessThan(400);
   await page.waitForLoadState('networkidle');
   // Yönlendirme (ör. oturumsuz → giriş) denetimi boşa düşürmesin: istenen sayfa açık kalmalı.
-  expect(new URL(page.url()).pathname, `${path} yönlendirilmemeli`).toBe(path);
+  expect(new URL(page.url()).pathname, `${path} yönlendirilmemeli`).toBe(path.split('?')[0]);
   const heading = (await page.locator('h1').first().textContent())?.trim();
   expect(heading, `${path} hata/404 ekranı açılmamalı`).not.toBe(tr.pages.notFound);
   expect(heading, `${path} hata/404 ekranı açılmamalı`).not.toBe(tr.appShell.error.title);
@@ -217,6 +218,25 @@ for (const signedIn of [false, true]) {
     }
   });
 }
+
+// --- Süzgeçli public listeler (WEB-069): açık süzgeç alanları ve boş sonuç, envanterdeki yalın adreslerde görünmez ---
+
+const FILTERED_LISTS = [
+  '/etkinlikler?ara=robotik&kategori=workshop&bicim=online&sehir=Ankara&kulup=robotik&baslangic=2026-11-01&bitis=2026-12-01',
+  `/etkinlikler?ara=${NO_RESULT_QUERY}`,
+  `/kulupler?ara=robotik&kategori=technology&sahiplenme=true&universite=${UNIVERSITY_ID}`,
+  `/kulupler?ara=${NO_RESULT_QUERY}`,
+  '/sirketler?ara=acme&sehir=Ankara',
+  `/sirketler?ara=${NO_RESULT_QUERY}`,
+];
+
+test.describe('süzgeçli public listeler', () => {
+  for (const path of FILTERED_LISTS) {
+    test(path, async ({ page }) => {
+      await audit(page, path);
+    });
+  }
+});
 
 // --- Klavye (WEB-059): sekme sırası ve görünür odak ---
 
@@ -377,7 +397,7 @@ test('üniversite dizini (WEB-070): liste, arama, boş sonuç, fakülte/bölüm/
   await expect(page.getByRole('searchbox', { name: U.searchQuery })).toHaveValue(
     UNIVERSITY_NO_MATCH,
   );
-  // `audit` yolu `pathname` ile karşılaştırır, sorgulu adres veremez: adresi yukarıdaki `toHaveURL` kesinleştirdi.
+  // Sayfa yeniden açılmadan denetlenir: adresi yukarıdaki `toHaveURL` kesinleştirdi.
   await expectPageChecks(page, `/universiteler?ara=${UNIVERSITY_NO_MATCH}`);
 
   await audit(page, detail);

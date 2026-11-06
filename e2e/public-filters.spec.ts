@@ -1,0 +1,84 @@
+import tr from '@/messages/tr.json' with { type: 'json' };
+
+import { NEXT_CURSOR, NO_RESULT_QUERY, PAGED_QUERY, UNIVERSITY_ID } from './fixtures';
+import { expect, test } from './test';
+
+const T = tr.public.filters;
+
+/**
+ * WEB-069: public etkinlik, kulüp ve şirket listelerinde arama + süzgeç. Durum adreste, form JS'siz çalışır; imleç
+ * süzgeçle taşınır, yeni gönderim imleci düşürür; süzgeçli adresin kanoniği süzgeçsiz liste (noindex birim testte:
+ * e2e sunucusu `KORO_NOINDEX=true`, metadata JS'siz akışta başa taşınmaz). Erişilebilirlik ve 360 px:
+ * `mobile-a11y.spec.ts` "süzgeçli public listeler".
+ */
+test.describe('JavaScript kapalı', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('etkinlik süzgeci adrese yazılır, değerler formda kalır, temizleme süzgeçsiz listeye döner', async ({
+    page,
+  }) => {
+    await page.goto('/etkinlikler');
+    await page.getByLabel(T.searchEvents).fill('robotik');
+    await page.getByText(T.more, { exact: true }).click();
+    await page.getByLabel(tr.events.category).selectOption('workshop');
+    await page.getByLabel(tr.public.city).fill('Ankara');
+    await page.getByRole('button', { name: T.submit, exact: true }).click();
+
+    await expect(page).toHaveURL(/\/etkinlikler\?/);
+    const query = new URL(page.url()).searchParams;
+    expect(query.get('ara')).toBe('robotik');
+    expect(query.get('kategori')).toBe('workshop');
+    expect(query.get('sehir')).toBe('Ankara');
+    await expect(page.getByLabel(T.searchEvents)).toHaveValue('robotik');
+    await expect(page.getByLabel(tr.events.category)).toHaveValue('workshop');
+    await expect(page.getByLabel(tr.public.city)).toHaveValue('Ankara');
+
+    await page.getByRole('link', { name: T.clear, exact: true }).click();
+    await expect(page).toHaveURL(/\/etkinlikler$/);
+    await expect(page.getByLabel(T.searchEvents)).toHaveValue('');
+  });
+});
+
+test('süzgeçli adresin kanoniği süzgeçsiz liste', async ({ page }) => {
+  await page.goto('/etkinlikler?ara=robotik&kategori=workshop');
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/etkinlikler$/);
+});
+
+test('üniversite sayfasının kulüp bağlantısı (WEB-070) süzgeçli liste açar', async ({ page }) => {
+  await page.goto(`/kulupler?universite=${UNIVERSITY_ID}`);
+  await expect(page.getByLabel(T.university, { exact: true })).toHaveValue(UNIVERSITY_ID);
+  await expect(page.getByRole('link', { name: T.clear, exact: true })).toBeVisible();
+});
+
+test('imleç süzgeçle taşınır, yeni gönderim imleci düşürür', async ({ page }) => {
+  await page.goto(`/kulupler?ara=${PAGED_QUERY}&kategori=technology`);
+  await page.getByRole('link', { name: tr.public.nextPage, exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`sonraki=${NEXT_CURSOR}`));
+  let query = new URL(page.url()).searchParams;
+  expect(query.get('ara')).toBe(PAGED_QUERY);
+  expect(query.get('kategori')).toBe('technology');
+  await page.getByRole('button', { name: T.submit, exact: true }).click();
+  await expect(page).not.toHaveURL(/sonraki=/);
+  query = new URL(page.url()).searchParams;
+  expect(query.get('ara')).toBe(PAGED_QUERY);
+  expect(query.get('kategori')).toBe('technology');
+});
+
+for (const path of ['/etkinlikler', '/kulupler', '/sirketler']) {
+  test(`${path}: boş sonuçta açıklama ve temizleme`, async ({ page }) => {
+    await page.goto(`${path}?ara=${NO_RESULT_QUERY}`);
+    await expect(page.getByText(T.noResults, { exact: true })).toBeVisible();
+    await page.getByRole('link', { name: T.clear, exact: true }).first().click();
+    await expect(page).toHaveURL(new RegExp(`${path}$`));
+    await expect(page.getByText(T.noResults, { exact: true })).toHaveCount(0);
+  });
+}
+
+test('Go’nun reddedeceği süzgeç değerleri yok sayılır, sayfa 404 olmaz', async ({ page }) => {
+  const response = await page.goto(
+    '/etkinlikler?ara=a&kategori=gecersiz&baslangic=2026-02-31&universite=kimlik-degil',
+  );
+  expect(response?.status()).toBe(200);
+  await expect(page.locator('main#main h1')).toHaveText(tr.events.listTitle);
+  await expect(page.getByLabel(T.searchEvents)).toHaveValue('');
+});

@@ -5,29 +5,34 @@ import { getTranslations } from 'next-intl/server';
 
 import { initLocale, type LocaleParams } from '@/i18n/server';
 
+import { hasFilterParam, type SearchParams } from './list-filters';
 import { CURSOR_PARAM, readCursor } from './paths';
 import { publicPageMetadata } from './seo';
 
-/** Liste sayfalarının ortak girdileri: dil + `?sonraki=` imleci. */
+/** Liste sayfalarının ortak girdileri: dil + `?sonraki=` imleci + süzgeçler. */
 export type ListPageProps = LocaleParams & {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
+  searchParams: Promise<SearchParams>;
 };
 
 export async function readListPage({ params, searchParams }: ListPageProps) {
   const locale = await initLocale(params);
-  const cursor = readCursor((await searchParams)[CURSOR_PARAM]);
-  return { locale, cursor };
+  const search = await searchParams;
+  return { locale, cursor: readCursor(search[CURSOR_PARAM]), search };
 }
 
 type ListNamespace = 'clubs' | 'events' | 'companies';
 
-/** Liste sayfası metadata'sı; imleçli sayfalar dizine girmez (kanonik = ilk sayfa), bağlantıları izlenir. */
+/**
+ * Liste sayfası metadata'sı; imleçli ve süzgeçli sayfalar dizine girmez (kanonik = süzgeçsiz ilk sayfa), bağlantıları
+ * izlenir.
+ */
 export async function listPageMetadata(
   props: ListPageProps,
   path: string,
   ns: ListNamespace,
+  filterParams: readonly string[],
 ): Promise<Metadata> {
-  const { locale, cursor } = await readListPage(props);
+  const { locale, cursor, search } = await readListPage(props);
   const t = await getTranslations({ locale });
   return publicPageMetadata({
     path,
@@ -35,6 +40,6 @@ export async function listPageMetadata(
     title: t(`${ns}.listTitle`),
     description: t(`${ns}.listDescription`),
     siteName: t('common.appName'),
-    indexable: !cursor,
+    indexable: !cursor && !hasFilterParam(search, filterParams),
   });
 }

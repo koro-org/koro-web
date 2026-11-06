@@ -59,6 +59,7 @@ import {
   getGetOrgBySlugMockHandler,
   getGetOrgMockHandler,
   getGetOrgResponseMock,
+  getSearchOrgsMockHandler,
 } from '@/lib/api/generated/endpoints/orgs/orgs.msw';
 
 /**
@@ -232,6 +233,28 @@ const EVENT_FORM = {
 
 /** Ana sayfa ve listeler (WEB-050): yaklaşan public etkinlik + kulüp kartı sabit (kart alanları rastgele kalmasın). */
 const EVENT_CARDS = { items: [EVENT], next_cursor: undefined };
+
+/** Süzgeçli liste testleri (WEB-069): bu aramalar boş sonuç ve sonraki sayfa verir. */
+export const NO_RESULT_QUERY = 'sonucsuz';
+export const PAGED_QUERY = 'sayfali';
+export const NEXT_CURSOR = 'e2e-sonraki';
+function byListQuery<T extends { items: unknown[] }>(cards: T, request: Request) {
+  const q = new URL(request.url).searchParams.get('q');
+  if (q === NO_RESULT_QUERY) return { ...cards, items: [], next_cursor: undefined };
+  return q === PAGED_QUERY ? { ...cards, next_cursor: NEXT_CURSOR } : cards;
+}
+const COMPANY_CARDS = {
+  items: [
+    {
+      org_id: COMPANY_ID,
+      kind: 'company' as const,
+      name: ORGS[COMPANY_ID]!.name,
+      slug: COMPANY_SLUG,
+      verified: true,
+    },
+  ],
+  next_cursor: undefined,
+};
 const CLUB_CARDS = {
   items: [
     {
@@ -710,8 +733,9 @@ export const fixtureHandlers = [
   getGetClubStatsMockHandler(CLUB_STATS),
   getGetCompanyStatsMockHandler(COMPANY_STATS),
   getGetUniversityStatsMockHandler(UNIVERSITY_STATS),
-  getListEventsMockHandler(EVENT_CARDS),
-  getListClubsMockHandler(CLUB_CARDS),
+  getListEventsMockHandler(({ request }) => byListQuery(EVENT_CARDS, request)),
+  getListClubsMockHandler(({ request }) => byListQuery(CLUB_CARDS, request)),
+  getSearchOrgsMockHandler(({ request }) => byListQuery(COMPANY_CARDS, request)),
   getListUniversitiesMockHandler(({ request }) => ({
     items:
       new URL(request.url).searchParams.get('q') === UNIVERSITY_NO_MATCH ? [] : [UNIVERSITY_RECORD],

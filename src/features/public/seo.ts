@@ -36,7 +36,7 @@ export type PublicPageMeta = {
   title: string;
   description?: string;
   siteName: string;
-  /** `false`: sayfa açılır ama dizine girmez (askıdaki org, imleçli liste sayfası). */
+  /** `false`: sayfa açılır ama dizine girmez (askıdaki org, imleçli ya da süzgeçli liste sayfası). */
   indexable?: boolean;
   /** OG/Twitter görseli: kalıcı public medya adresi; `cover` geniş kart, `logo` küçük kart. Yoksa görsel yok. */
   image?: { url: string; kind: 'logo' | 'cover' };
