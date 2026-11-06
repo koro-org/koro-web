@@ -27,6 +27,7 @@ import { useEnumLabel } from '../../components/use-enum-label';
 import { ModerateOrgForm, ModeratePostForm } from './moderation-forms';
 import { PostMediaList } from './post-media';
 import { ReportedMessages } from './reported-messages';
+import { ReportedOrgProfile } from './reported-org';
 
 /**
  * Şikâyetin ayrıntısı ve kararı (`adminGetReport`, `adminResolveReport`; 03 §5.7: moderatör + pad; 04 F.4). Akış:
@@ -38,6 +39,9 @@ import { ReportedMessages } from './reported-messages';
  * **Mesaj şikâyeti** (BE-162b, `target_type=message`): Go hedef özeti vermez; mesajlar yalnız gerekçeyle okunan kopyadan
  * (`ReportedMessages`). Gönderi/org moderasyon formları yoktur (tedbir başka ekranda: şirket ya da kullanıcı askıya
  * alma); "işlem yapıldı" alınan tedbiri yazan bir sonuç notu ister (Go 422).
+ *
+ * **Kuruluş şikâyeti** (BE-180, `target_type=org`): şikâyet anındaki profil, güncel profil, saklanan logolar
+ * (`ReportedOrgProfile`).
  */
 const R = AdminResolveReportBody.shape;
 const OPEN = ['open', 'in_review'];
@@ -154,6 +158,7 @@ export function ReportDetail({
             ) : null}
           </DescriptionList>
           {target.post ? <ReportedPostMedia post={target.post} /> : null}
+          {r.target_type === 'org' ? <ReportedOrgProfile org={target.org} /> : null}
         </SectionCard>
       ) : null}
       {message ? (

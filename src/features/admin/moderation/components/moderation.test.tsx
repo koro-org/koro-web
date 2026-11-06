@@ -9,11 +9,17 @@ import {
   getAdminResolveReportMockHandler,
 } from '@/lib/api/generated/endpoints/feed/feed.msw';
 import { getAdminGetReportedMessagesMockHandler } from '@/lib/api/generated/endpoints/messaging/messaging.msw';
-import type { AdminReportDTO, ReportedMessagesDTO } from '@/lib/api/generated/model';
+import type {
+  AdminReportDTO,
+  ReportedMessagesDTO,
+  ReportedOrgDTO,
+  ReportedOrgSnapshotDTO,
+} from '@/lib/api/generated/model';
 import { navigationMock } from '@/test/navigation-mock';
 import { problem, recorder, server } from '@/test/msw';
 import { renderWithProviders } from '@/test/render';
 
+import { changedOrgProfileFields } from '../model';
 import { ModerateOrgForm, ModeratePostForm } from './moderation-forms';
 import { ReportDetail } from './report-detail';
 
@@ -243,6 +249,198 @@ describe('ReportDetail', () => {
     );
     expect(screen.queryByRole('region', { name: 'Düzenlemeyle kaldırılan görseller' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Bağlantıları yenile' })).toBeNull();
+  });
+});
+
+describe('ReportDetail — kuruluş şikâyeti (BE-180)', () => {
+  const orgReport = (org: Partial<ReportedOrgDTO> = {}) =>
+    report({
+      target_type: 'org',
+      target_id: ORG,
+      target: {
+        type: 'org',
+        open_reports: 1,
+        trust_level: 'new',
+        org_status: 'active',
+        org: { org_id: ORG, name: 'Yeni Ad', slug: 'ornek', kind: 'club', verified: false, ...org },
+      },
+    });
+  const draw = (r: AdminReportDTO) =>
+    renderWithProviders(<ReportDetail report={r} me={ME} canSuspendOrg canReadUsers={false} />);
+  const snapshot = (over: Partial<ReportedOrgSnapshotDTO> = {}): ReportedOrgSnapshotDTO => ({
+    name: 'Eski Ad',
+    taken_at: '2026-10-25T10:00:00Z',
+    ...over,
+  });
+
+  it('şikâyet anındaki profil ve güncel profil yan yana; yalnız değişen alan işaretli', () => {
+    draw(
+      orgReport({
+        description: 'Aynı açıklama',
+        website_url: 'https://yeni.example/',
+        social_links: { instagram: 'https://instagram.example/ayni' },
+        logo_file_id: 'f-new',
+        logo_url: 'https://s3.koro.example/media/new.png?X-Amz-Signature=a',
+        reported_snapshot: snapshot({
+          description: 'Aynı açıklama',
+          website_url: 'https://eski.example/',
+          social_links: { instagram: 'https://instagram.example/ayni' },
+          logo_file_id: 'f-old',
+          logo_url: 'https://s3.koro.example/media/old.png?X-Amz-Signature=b',
+        }),
+      }),
+    );
+    const then = screen.getByRole('region', { name: 'Şikâyet anındaki profil' });
+    expect(within(then).getByText('Eski Ad')).toBeTruthy();
+    expect(within(then).getByText('https://eski.example/')).toBeTruthy();
+    expect(
+      within(then)
+        .getByRole('link', { name: 'Şikâyet anındaki logoyu yeni sekmede aç' })
+        .getAttribute('href'),
+    ).toBe('https://s3.koro.example/media/old.png?X-Amz-Signature=b');
+    expect(within(then).queryByText('Değişti')).toBeNull();
+
+    const now = screen.getByRole('region', { name: 'Güncel profil' });
+    expect(within(now).getByText('Yeni Ad')).toBeTruthy();
+    const marked = within(now)
+      .getAllByText('Değişti')
+      .map((badge) => badge.closest('dt')!.firstChild!.textContent);
+    expect(marked).toEqual(['Ad', 'Web sitesi', 'Logo']);
+    expect(within(now).getByRole('link', { name: 'Güncel logoyu yeni sekmede aç' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Bağlantıları yenile' })).toBeTruthy();
+  });
+
+  it('web sitesi ve sosyal bağlantılar tıklanamaz; yön karakteri zararsızlaştırılır', () => {
+    draw(
+      orgReport({
+        website_url: 'https://kotu.example/\u202eyol',
+        social_links: { x: 'https://x.example/kotu' },
+        reported_snapshot: snapshot({
+          website_url: 'https://kotu.example/eski',
+          social_links: { instagram: 'https://instagram.example/eski' },
+        }),
+      }),
+    );
+    const then = screen.getByRole('region', { name: 'Şikâyet anındaki profil' });
+    const now = screen.getByRole('region', { name: 'Güncel profil' });
+    expect(within(then).getByText('https://instagram.example/eski')).toBeTruthy();
+    expect(within(now).getByText('https://x.example/kotu')).toBeTruthy();
+    expect(within(now).getByText('https://kotu.example/\ufffdyol')).toBeTruthy();
+    expect(within(then).queryByRole('link')).toBeNull();
+    expect(within(now).queryByRole('link')).toBeNull();
+    // Logo adresi yok: 5 dk uyarısı ve yenileme de yok.
+    expect(screen.queryByRole('button', { name: 'Bağlantıları yenile' })).toBeNull();
+  });
+
+  it('kopya yoksa (BE-180 öncesi) "profil kopyası yok"; güncel profil yine görünür, işaret yok', () => {
+    draw(orgReport({ description: 'Güncel açıklama' }));
+    const then = screen.getByRole('region', { name: 'Şikâyet anındaki profil' });
+    expect(within(then).getByText('Bu şikâyet için profil kopyası yok')).toBeTruthy();
+    const now = screen.getByRole('region', { name: 'Güncel profil' });
+    expect(within(now).getByText('Güncel açıklama')).toBeTruthy();
+    expect(within(now).queryByText('Değişti')).toBeNull();
+  });
+
+  it('kopyada logo: dosya kimliği var adres yoksa saklanmıyor, kimlik de yoksa logo yok', () => {
+    const { unmount } = draw(
+      orgReport({ reported_snapshot: snapshot({ logo_file_id: 'f-gone' }) }),
+    );
+    const region = () => screen.getByRole('region', { name: 'Şikâyet anındaki profil' });
+    expect(within(region()).getByText('Logo artık saklanmıyor')).toBeTruthy();
+    unmount();
+    draw(orgReport({ reported_snapshot: snapshot() }));
+    expect(within(region()).queryByText('Logo artık saklanmıyor')).toBeNull();
+  });
+
+  it('güncel logo henüz sunulmuyorsa "saklanmıyor" denmez', () => {
+    draw(orgReport({ logo_file_id: 'f-scan', reported_snapshot: snapshot() }));
+    const now = screen.getByRole('region', { name: 'Güncel profil' });
+    expect(within(now).getByText('dosya şu an sunulmuyor')).toBeTruthy();
+    expect(within(now).queryByText('Logo artık saklanmıyor')).toBeNull();
+  });
+
+  it('şikâyet sürerken değiştirilen logolar: düşme zamanı, adres, adres yoksa düz metin', () => {
+    draw(
+      orgReport({
+        reported_snapshot: snapshot(),
+        dropped_logos: [
+          {
+            file_id: 'f-a',
+            url: 'https://s3.koro.example/media/a.png?X-Amz-Signature=a',
+            dropped_at: '2026-10-26T08:00:00Z',
+          },
+          { file_id: 'f-b', dropped_at: '2026-10-26T09:00:00Z' },
+        ],
+      }),
+    );
+    const dropped = screen.getByRole('region', { name: 'Şikâyet sürerken değiştirilen logolar' });
+    const items = within(dropped).getAllByRole('listitem');
+    expect(items).toHaveLength(2);
+    expect(items[0]!.textContent).toContain('değiştirildi:');
+    expect(within(items[0]!).getByRole('link', { name: 'Logo 1: yeni sekmede aç' })).toBeTruthy();
+    expect(within(items[1]!).queryByRole('link')).toBeNull();
+    expect(items[1]!.textContent).toContain('dosya şu an sunulmuyor');
+    expect(screen.getByRole('button', { name: 'Bağlantıları yenile' })).toBeTruthy();
+  });
+
+  it('javascript: adresi bağlantı olmaz', () => {
+    draw(
+      orgReport({
+        logo_file_id: 'f-x',
+        logo_url: 'javascript:alert(1)',
+        reported_snapshot: snapshot({ logo_file_id: 'f-y', logo_url: 'javascript:alert(2)' }),
+      }),
+    );
+    expect(screen.queryByRole('link', { name: /yeni sekmede aç/ })).toBeNull();
+  });
+
+  it('gönderi şikâyetinde kuruluş profili bölümleri yok', () => {
+    draw(report());
+    expect(screen.queryByRole('region', { name: 'Şikâyet anındaki profil' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Güncel profil' })).toBeNull();
+  });
+});
+
+describe('changedOrgProfileFields', () => {
+  const current = (over: Partial<ReportedOrgDTO> = {}): ReportedOrgDTO => ({
+    org_id: ORG,
+    name: 'Ad',
+    slug: 'ad',
+    kind: 'club',
+    verified: false,
+    ...over,
+  });
+
+  it('boş alan ile olmayan alan aynı; sosyal bağlantı sırası fark yaratmaz', () => {
+    expect([
+      ...changedOrgProfileFields(
+        {
+          name: 'Ad',
+          description: '',
+          social_links: { a: 'https://a.example', b: 'https://b.example' },
+          taken_at: 'x',
+        },
+        current({ social_links: { b: 'https://b.example', a: 'https://a.example' } }),
+      ),
+    ]).toEqual([]);
+    expect([
+      ...changedOrgProfileFields(
+        { name: 'Ad', social_links: {}, taken_at: 'x' },
+        current({ social_links: undefined }),
+      ),
+    ]).toEqual([]);
+  });
+
+  it('logo adresi değil dosya kimliği karşılaştırılır', () => {
+    expect([
+      ...changedOrgProfileFields(
+        { name: 'Ad', logo_file_id: 'f', logo_url: 'https://a.example/1', taken_at: 'x' },
+        current({ logo_file_id: 'f', logo_url: 'https://a.example/2' }),
+      ),
+    ]).toEqual([]);
+    expect([
+      ...changedOrgProfileFields({ name: 'Ad', logo_file_id: 'f', taken_at: 'x' }, current()),
+    ]).toEqual(['logo']);
   });
 });
 

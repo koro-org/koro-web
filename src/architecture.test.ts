@@ -123,7 +123,9 @@ describe('mimari', () => {
       .filter(({ path }) => !path.startsWith('test/'))
       .filter(({ text }) => /\b(logo_url|cover_url)\b/.test(code(text)))
       .map(({ path }) => path);
-    expect(signed).toEqual([]);
+    // Tek istisna (WEB-068, BE-180): moderatör şikâyet edilen logoyu kanıt olarak açar. Önbelleksiz okuma, yalnız
+    // bağlantı; <img> kuralı aşağıda onu da kapsar.
+    expect(signed).toEqual(['features/admin/moderation/components/reported-org.tsx']);
     const images = files
       .filter(({ text }) => /<img\b|from ['"]next\/image['"]/.test(code(text)))
       .map(({ path }) => path);
