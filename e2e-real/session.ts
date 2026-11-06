@@ -194,18 +194,34 @@ export async function reauthTotp(email: string): Promise<string> {
 
 export type Persona = 'student' | 'company';
 
+/** Yeni hesapların sentetik adı (bütün yeni hesaplarda aynı; yönetim kuyruklarında kart bu adla bulunur). */
+export const NEW_ACCOUNT_NAME = { first: 'Deniz', last: 'Yılmaz' } as const;
+
+/**
+ * Bu koşunun yeni hesabının adresi. Aynı personadan ikinci hesap `label` ister: adres tekildir, kayıtlı adrese ikinci
+ * kayıt doğrulama e-postası üretmez (Go adresin varlığını sızdırmaz).
+ */
+export function accountEmail(persona: Persona, label?: string): string {
+  const who = persona === 'student' ? 'ogrenci' : 'sirket';
+  return `gercek.${who}${label ? `.${label}` : ''}.${RUN}@example.test`;
+}
+
 /**
  * Arayüzden yeni hesap: kayıt formu (zorunlu kullanım koşulları kutusu) → Mailpit'teki doğrulama bağlantısı →
  * "E-postamı doğrula". Döner: e-posta adresi (parola durum dosyasında).
  */
-export async function registerAccount(page: Page, persona: Persona): Promise<string> {
-  const email = `gercek.${persona === 'student' ? 'ogrenci' : 'sirket'}.${RUN}@example.test`;
+export async function registerAccount(
+  page: Page,
+  persona: Persona,
+  { label }: { label?: string } = {},
+): Promise<string> {
+  const email = accountEmail(persona, label);
   const password = newPassword();
   await page.goto('/kayit');
   const main = mainOf(page);
   await main.getByLabel(tr.auth.personas[persona], { exact: true }).check();
-  await main.getByLabel(tr.auth.fields.firstName, { exact: true }).fill('Deniz');
-  await main.getByLabel(tr.auth.fields.lastName, { exact: true }).fill('Yılmaz');
+  await main.getByLabel(tr.auth.fields.firstName, { exact: true }).fill(NEW_ACCOUNT_NAME.first);
+  await main.getByLabel(tr.auth.fields.lastName, { exact: true }).fill(NEW_ACCOUNT_NAME.last);
   await main.getByLabel(tr.auth.fields.email, { exact: true }).fill(email);
   await main.getByLabel(tr.auth.fields.password, { exact: true }).fill(password);
   if (persona === 'student') {
