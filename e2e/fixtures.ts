@@ -11,6 +11,7 @@ import {
   getGetEventMockHandler,
   getGetEventResponseMock,
   getListEventsMockHandler,
+  getListMyRegistrationsMockHandler,
 } from '@/lib/api/generated/endpoints/events/events.msw';
 import {
   getGetMeMockHandler,
@@ -19,6 +20,7 @@ import {
 import { getAdminGetReportMockHandler } from '@/lib/api/generated/endpoints/feed/feed.msw';
 import { getAdminGetProductMetricsMockHandler } from '@/lib/api/generated/endpoints/kvkk/kvkk.msw';
 import { getGetMyWebPushConfigMockHandler } from '@/lib/api/generated/endpoints/notify/notify.msw';
+import { getGetMyPrivacyMockHandler } from '@/lib/api/generated/endpoints/students/students.msw';
 import { getListMyRecommendationsMockHandler } from '@/lib/api/generated/endpoints/recommend/recommend.msw';
 import {
   getGetAdminStatsMockHandler,
@@ -44,6 +46,7 @@ import type {
   EventFormDTO,
   MessageDTO,
   ReportedMessagesDTO,
+  RegistrationSelfDTO,
 } from '@/lib/api/generated/model';
 import {
   getGetOrgLegalPartyMockHandler,
@@ -301,6 +304,36 @@ const ACCEPTED_REQUEST = getGetMyContactRequestResponseMock({
   responded_at: '2026-11-01T09:00:00Z',
   opportunity_post: undefined,
 });
+
+/** Panel özeti (WEB-072): Go `status=pending` süzgecinin taklidi; talepler sayfası bütün talepleri okur. */
+export const PENDING_REQUEST_SUBJECT = 'Kampüs elçiliği teklifi';
+
+const PENDING_REQUEST = {
+  ...ACCEPTED_REQUEST,
+  request_id: '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c0e',
+  status: 'pending' as const,
+  subject: PENDING_REQUEST_SUBJECT,
+  conversation_id: undefined,
+  responded_at: undefined,
+};
+
+const MY_REGISTRATION: RegistrationSelfDTO = {
+  registration_id: REGISTRATION_ID,
+  status: 'confirmed',
+  ticket_available: true,
+  waitlist_position: null,
+  created_at: NOW,
+  event: {
+    event_id: EVENT_ID,
+    slug: EVENT_SLUG,
+    title: EVENT.title,
+    starts_at: EVENT.starts_at,
+    ends_at: EVENT.ends_at,
+    display_timezone: 'Europe/Istanbul',
+    location_name: 'Kongre Merkezi',
+    status: 'published',
+  },
+};
 
 /**
  * Mesaj şikâyeti (BE-162b): Go hedef özeti vermez; moderatör kopyayı gerekçeyle okur (şikâyet edilen mesaj + öncesi,
@@ -562,7 +595,22 @@ export const fixtureHandlers = [
   }),
   getGetOrgConversationMockHandler(COMPANY_CONVERSATION),
   getListOrgConversationMessagesMockHandler({ items: conversationMessages('company') }),
-  getListMyContactRequestsMockHandler({ items: [ACCEPTED_REQUEST], next_cursor: undefined }),
+  getListMyContactRequestsMockHandler(({ request }) => ({
+    items: [
+      new URL(request.url).searchParams.get('status') === 'pending'
+        ? PENDING_REQUEST
+        : ACCEPTED_REQUEST,
+    ],
+    next_cursor: undefined,
+  })),
+  getListMyRegistrationsMockHandler({ items: [MY_REGISTRATION], next_cursor: undefined }),
+  getGetMyPrivacyMockHandler({
+    discoverable: false,
+    show_contact_on_grant: false,
+    show_clubs_on_grant: true,
+    recommendation_choice: 'default',
+    activity_ranking_choice: 'disabled',
+  }),
   getGetMyContactRequestMockHandler(ACCEPTED_REQUEST),
   getAdminGetReportMockHandler(MESSAGE_REPORT),
   getAdminGetReportedMessagesMockHandler(REPORTED_MESSAGES),

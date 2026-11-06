@@ -727,6 +727,23 @@
       "studentExpires": "Valid until {date}.",
       "studentPending": "A student document of yours is under review.",
       "studentVerifyLink": "Go to student verification",
+      "summary": {
+        "loading": "Loading",
+        "failed": "This section could not be loaded. Try again shortly or open the page below.",
+        "on": "On",
+        "off": "Off",
+        "registrationsTitle": "Your upcoming registrations",
+        "registrationsEmpty": "You have no upcoming event registrations.",
+        "browseEvents": "Browse events",
+        "allRegistrations": "All my registrations",
+        "requestsTitle": "Pending contact requests",
+        "requestsEmpty": "No contact requests are waiting for your answer.",
+        "allRequests": "All my requests",
+        "privacyTitle": "Your privacy status",
+        "privacyUnverified": "Your privacy settings open once you are verified as a student.",
+        "privacyVerifyLink": "Go to student verification",
+        "privacyLink": "Change privacy settings"
+      },
       "linksTitle": "Quick links",
       "links": {
         "profile": "My profile",
