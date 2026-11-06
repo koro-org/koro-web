@@ -10,8 +10,22 @@ export const navigationMock = {
   useRouter() {
     return navigationMock.router;
   },
-  Link({ href, children }: { href: string; children: ReactNode }) {
-    return <a href={href}>{children}</a>;
+  Link({
+    href,
+    children,
+    target,
+    rel,
+  }: {
+    href: string;
+    children: ReactNode;
+    target?: string;
+    rel?: string;
+  }) {
+    return (
+      <a href={href} target={target} rel={rel}>
+        {children}
+      </a>
+    );
   },
   getPathname({ href, locale }: { href: string; locale: string }) {
     return locale === 'tr' ? href : `/${locale}${href}`;

@@ -14,8 +14,10 @@ import { NoticeText } from '@/features/consent/notice-text';
 import { isTermsNotCurrent } from '@/features/consent/terms';
 import { TermsField } from '@/features/consent/terms-field';
 import { useCurrentNotices } from '@/features/consent/use-current-notices';
+import { legalPath } from '@/features/legal/paths';
 import { Link } from '@/i18n/navigation';
 import { useRegisterAccount } from '@/lib/api/generated/endpoints/identity/identity';
+import type { ListCurrentNoticesAudience } from '@/lib/api/generated/model';
 import { problemMessageKey } from '@/lib/api/problems';
 import { useApiForm, useKeyTranslator } from '@/lib/forms/use-api-form';
 import { LOGIN_PATH, VERIFY_EMAIL_PATH } from '@/lib/routes';
@@ -128,7 +130,7 @@ export function RegisterForm() {
           required
         />
       ) : null}
-      <RegistrationNotices query={notices} />
+      <RegistrationNotices query={notices} audience={persona} />
       {shown.terms && shown.privacy ? <TermsField notice={shown.terms} /> : null}
       {shown.consents.length > 0 ? (
         <CheckboxGroup
@@ -150,8 +152,15 @@ export function RegisterForm() {
  * Aydınlatma metni (gösterim; onay kutusu yok) ve metin yükleme durumu. Kullanım koşulları zorunlu kutunun altında
  * (`TermsField`); ikisinden biri yoksa kayıt yapılamaz.
  */
-function RegistrationNotices({ query }: { query: ReturnType<typeof useCurrentNotices> }) {
+function RegistrationNotices({
+  query,
+  audience,
+}: {
+  query: ReturnType<typeof useCurrentNotices>;
+  audience: ListCurrentNoticesAudience;
+}) {
   const t = useTranslations('auth.register');
+  const legal = useTranslations('legal');
   const { tk, has } = useKeyTranslator();
   if (query.isPending) return <Spinner label={t('noticesLoading')} />;
   if (query.isError) {
@@ -175,6 +184,16 @@ function RegistrationNotices({ query }: { query: ReturnType<typeof useCurrentNot
       <h2 id="register-notices">{t('noticesTitle')}</h2>
       <p>{t('privacyIntro')}</p>
       <NoticeText notice={privacy} />
+      <p className="text-sm">
+        {t('noticePagesIntro')}{' '}
+        <Link href={legalPath('privacy_notice', audience)} target="_blank" rel="noopener">
+          {legal('privacy_notice.title')}
+        </Link>
+        {' · '}
+        <Link href={legalPath('terms_of_use', audience)} target="_blank" rel="noopener">
+          {legal('terms_of_use.title')}
+        </Link>
+      </p>
     </section>
   );
 }

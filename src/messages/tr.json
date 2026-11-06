@@ -437,6 +437,7 @@
       "readText": "Metni oku",
       "noticesTitle": "Bilgilendirme",
       "privacyIntro": "Kişisel verilerinin nasıl işlendiğini aşağıdaki metinlerde bulabilirsin.",
+      "noticePagesIntro": "Ayrı sayfada oku (yeni sekmede açılır, form yerinde kalır):",
       "noticesLoading": "Metinler yükleniyor…",
       "noticesRetry": "Tekrar dene",
       "noticesUnavailable": "Kayıt şu anda yapılamıyor: gerekli bilgilendirme metni yüklenemedi. Biraz sonra tekrar dene.",
@@ -6985,6 +6986,23 @@
       "evidenceRequired": "Kanıt açıklaması yaz ya da kanıt dosyası ekle.",
       "submit": "Başvuruyu gönder"
     }
+  },
+  "legal": {
+    "privacy_notice": {
+      "title": "Aydınlatma metni",
+      "description": "Koro'nun yürürlükteki aydınlatma metni.",
+      "empty": "Aydınlatma metni henüz yayımlanmadı."
+    },
+    "terms_of_use": {
+      "title": "Kullanım koşulları",
+      "description": "Koro'nun yürürlükteki kullanım koşulları.",
+      "empty": "Kullanım koşulları henüz yayımlanmadı."
+    },
+    "emptyDescription": "Metin yayımlandığında bu sayfada yer alacak.",
+    "unavailable": "Metin şu anda yüklenemedi. Biraz sonra tekrar dene.",
+    "version": "Sürüm: {version}",
+    "effectiveDate": "Yürürlük tarihi: {date}",
+    "otherLanguage": "Bu metin yalnız başka bir dilde yayımlanmıştır."
   },
   "footer": {
     "label": "Site bağlantıları",

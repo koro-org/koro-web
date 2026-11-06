@@ -578,7 +578,30 @@ const REPORT_PATHS = [
   '*/api/v1/orgs/:orgId/conversations/:conversationId/messages/:messageId/report',
 ];
 
+/**
+ * Herkese açık hukuki metin sayfaları (WEB-073): aydınlatma yayımlı, koşullar yayımsız; envanter (360 px + axe) ikisini
+ * de gezer. Yalnız bu sayfaların `kind` süzgeçli isteği; kayıt formu (süzgeçsiz) üretilmiş yanıtla kalır.
+ */
+export const LEGAL_PRIVACY_NOTICE = {
+  notice_version_id: '0190a000-0000-7000-8000-0000000000e1',
+  kind: 'privacy_notice',
+  audience: 'all',
+  locale: 'tr-TR',
+  version: '2026.11.01',
+  title: 'E2E sınama başlığı',
+  body_md: 'E2E sınama gövdesi, gerçek metin değildir.\n\nİkinci paragraf.',
+  body_sha256: 'd'.repeat(64),
+  status: 'published',
+  published_at: '2026-11-01T09:00:00Z',
+};
+
 export const fixtureHandlers = [
+  http.get('*/api/v1/notices/current', ({ request }) => {
+    const kind = new URL(request.url).searchParams.get('kind');
+    if (kind === 'privacy_notice') return HttpResponse.json({ items: [LEGAL_PRIVACY_NOTICE] });
+    if (kind === 'terms_of_use') return HttpResponse.json({ items: [] });
+    return undefined;
+  }),
   getGetMyWebPushConfigMockHandler({ enabled: true, vapid_public_key: VAPID_PUBLIC_KEY }),
   ...REPORT_PATHS.map((path) =>
     http.post(path, () =>
