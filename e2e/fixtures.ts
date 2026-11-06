@@ -75,6 +75,7 @@ export const CONVERSATION_ID = '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c06';
 export const CONTACT_REQUEST_ID = '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c07';
 export const MESSAGE_REPORT_ID = '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c08';
 export const ORG_REPORT_ID = '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c10';
+export const POST_REPORT_ID = '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c14';
 /** Yalnız üyelere açık etkinlik (WEB-059): oturumlu etkinlik görünümü (`/etkinliklerim/etkinlik/…`) için. */
 export const MEMBERS_EVENT_ID = '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c0b';
 /** Sabit verisi olmayan kayıtların yol kimliği (WEB-059): yanıt sözleşmeden üretilir. */
@@ -465,6 +466,54 @@ const ORG_REPORT: AdminReportDTO = {
     },
   },
 };
+/**
+ * Gönderi şikâyeti (BE-160): şikâyet anındaki metin ve fırsat, şikâyetten sonra düzenlenmiş güncel gönderi. Uzun adres ve
+ * bölünmez metin 360 px'de yatay kaydırma denetimi için.
+ */
+const POST_REPORT: AdminReportDTO = {
+  report_id: POST_REPORT_ID,
+  reason: 'scam_or_misleading_job',
+  status: 'open',
+  reporter_user_id: STUDENT_ID,
+  target_type: 'post',
+  target_id: '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c15',
+  created_at: NOW,
+  updated_at: NOW,
+  target: {
+    type: 'post',
+    open_reports: 1,
+    trust_level: 'new',
+    org_status: 'active',
+    org: { org_id: CLUB_ID, kind: 'club', name: 'Kulüp', slug: 'kulup', verified: false },
+    post: {
+      post_id: '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c15',
+      title: 'Düzenlenmiş staj ilanı',
+      status: 'published',
+      kind: 'opportunity_call',
+      audience_kind: 'public',
+      commercial_flag: false,
+      body_text: 'Başvuru ücretsizdir.',
+      edited_at: '2026-11-03T10:00:00Z',
+      media: [],
+      dropped_media: [],
+      opportunity: {
+        type: 'internship',
+        apply_via: 'external_url',
+        external_url: 'https://yeni.koro.example/basvuru',
+      },
+      reported_snapshot: {
+        title: 'Şikâyet edilen staj ilanı',
+        body_text: `Başvuru ücreti 500 TL. ${'uzunbolunmezmetin'.repeat(12)}`,
+        opportunity: {
+          type: 'internship',
+          apply_via: 'external_url',
+          external_url: `https://sikayet-konusu.koro.example/${'cok-uzun-yol/'.repeat(12)}`,
+        },
+        taken_at: NOW,
+      },
+    },
+  },
+};
 const REPORTED_MESSAGES: ReportedMessagesDTO = {
   report_id: MESSAGE_REPORT_ID,
   conversation_id: CONVERSATION_ID,
@@ -752,7 +801,11 @@ export const fixtureHandlers = [
   }),
   getGetMyContactRequestMockHandler(ACCEPTED_REQUEST),
   getAdminGetReportMockHandler(({ params }) =>
-    params.reportId === ORG_REPORT_ID ? ORG_REPORT : MESSAGE_REPORT,
+    params.reportId === ORG_REPORT_ID
+      ? ORG_REPORT
+      : params.reportId === POST_REPORT_ID
+        ? POST_REPORT
+        : MESSAGE_REPORT,
   ),
   getAdminGetReportedMessagesMockHandler(REPORTED_MESSAGES),
   getGetMeMockHandler(({ request }) =>

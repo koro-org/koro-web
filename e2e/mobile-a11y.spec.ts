@@ -20,6 +20,7 @@ import {
   NO_RESULT_QUERY,
   ORG_REPORT_ID,
   PENDING_REQUEST_SUBJECT,
+  POST_REPORT_ID,
   RECORD_ID,
   REGISTRATION_ID,
   UNIVERSITY_ID,
@@ -654,6 +655,7 @@ test.describe('oturumlu', () => {
     page,
   }) => {
     const O = tr.admin.moderation.report.orgProfile;
+    const C = tr.admin.moderation.report.comparison;
     await audit(page, `/admin/moderasyon/sikayetler/${ORG_REPORT_ID}`);
     const snapshot = page.getByRole('region', { name: O.snapshotTitle });
     await expect(snapshot.getByText('Eski Kulüp Adı')).toBeVisible();
@@ -663,11 +665,28 @@ test.describe('oturumlu', () => {
     await expect(snapshot.getByRole('link')).toHaveCount(0);
     const current = page.getByRole('region', { name: O.currentTitle });
     await expect(current.getByText('Yeni Kulüp Adı')).toBeVisible();
-    await expect(current.getByText(O.changed, { exact: true })).toHaveCount(5);
+    await expect(current.getByText(C.changed, { exact: true })).toHaveCount(5);
     await expect(current.getByRole('link')).toHaveCount(1);
     await expect(current.getByRole('link', { name: O.openCurrentLogo })).toBeVisible();
     const dropped = page.getByRole('region', { name: O.droppedLogos });
     await expect(dropped.getByRole('link', { name: 'Logo 1: yeni sekmede aç' })).toBeVisible();
+  });
+
+  test('moderasyon (WEB-076): gönderi şikâyetinde şikâyet anındaki içerik ve güncel içerik', async ({
+    page,
+  }) => {
+    const P = tr.admin.moderation.report.postContent;
+    const C = tr.admin.moderation.report.comparison;
+    await audit(page, `/admin/moderasyon/sikayetler/${POST_REPORT_ID}`);
+    const snapshot = page.getByRole('region', { name: P.snapshotTitle });
+    await expect(snapshot.getByText('Şikâyet edilen staj ilanı')).toBeVisible();
+    await expect(snapshot.getByText(/sikayet-konusu\.koro\.example/)).toBeVisible();
+    await expect(snapshot.getByRole('link')).toHaveCount(0);
+    const current = page.getByRole('region', { name: P.currentTitle });
+    await expect(current.getByText('Düzenlenmiş staj ilanı')).toBeVisible();
+    await expect(current.getByText(P.editedAfterReport)).toBeVisible();
+    await expect(current.getByText(C.changed, { exact: true })).toHaveCount(3);
+    await expect(current.getByRole('link')).toHaveCount(0);
   });
 
   test('panel istatistikleri (WEB-049): kutucuklar, tahminler, aralık seçici', async ({ page }) => {

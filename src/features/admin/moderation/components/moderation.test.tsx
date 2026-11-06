@@ -14,12 +14,14 @@ import type {
   ReportedMessagesDTO,
   ReportedOrgDTO,
   ReportedOrgSnapshotDTO,
+  ReportedPostDTO,
+  ReportedSnapshotDTO,
 } from '@/lib/api/generated/model';
 import { navigationMock } from '@/test/navigation-mock';
 import { problem, recorder, server } from '@/test/msw';
 import { renderWithProviders } from '@/test/render';
 
-import { changedOrgProfileFields } from '../model';
+import { changedOrgProfileFields, changedPostContentFields, editedAfterSnapshot } from '../model';
 import { ModerateOrgForm, ModeratePostForm } from './moderation-forms';
 import { ReportDetail } from './report-detail';
 
@@ -398,6 +400,179 @@ describe('ReportDetail — kuruluş şikâyeti (BE-180)', () => {
     draw(report());
     expect(screen.queryByRole('region', { name: 'Şikâyet anındaki profil' })).toBeNull();
     expect(screen.queryByRole('region', { name: 'Güncel profil' })).toBeNull();
+  });
+});
+
+describe('ReportDetail — gönderi şikâyeti (BE-160)', () => {
+  const TAKEN = '2026-10-25T10:00:00Z';
+  const postReport = (post: Partial<ReportedPostDTO>) => {
+    const base = report();
+    return { ...base, target: { ...base.target!, post: { ...base.target!.post!, ...post } } };
+  };
+  const snapshot = (over: Partial<ReportedSnapshotDTO> = {}): ReportedSnapshotDTO => ({
+    title: 'Staj ilanı',
+    body_text: 'Başvuru ücreti 500 TL',
+    taken_at: TAKEN,
+    ...over,
+  });
+  const draw = (r: AdminReportDTO) =>
+    renderWithProviders(
+      <ReportDetail report={r} me={ME} canSuspendOrg={false} canReadUsers={false} />,
+    );
+  const markedRows = (region: HTMLElement) =>
+    within(region)
+      .queryAllByText('Değişti')
+      .map((badge) => badge.closest('dt')!.firstChild!.textContent);
+
+  it('şikâyet anındaki metin güncel metinle yan yana; yalnız değişen alan işaretli, düzenleme rozeti', () => {
+    draw(
+      postReport({
+        body_text: 'Başvuru ücretsizdir',
+        edited_at: '2026-10-26T10:00:00Z',
+        reported_snapshot: snapshot(),
+      }),
+    );
+    const then = screen.getByRole('region', { name: 'Şikâyet anındaki içerik' });
+    expect(within(then).getByText('Başvuru ücreti 500 TL')).toBeTruthy();
+    expect(within(then).getByRole('time').getAttribute('datetime')).toBe(TAKEN);
+    expect(markedRows(then)).toEqual([]);
+    expect(within(then).queryByText('Şikâyetten sonra düzenlendi')).toBeNull();
+
+    const now = screen.getByRole('region', { name: 'Güncel içerik' });
+    expect(within(now).getByText('Başvuru ücretsizdir')).toBeTruthy();
+    expect(markedRows(now)).toEqual(['Metin']);
+    expect(within(now).getByText('Şikâyetten sonra düzenlendi')).toBeTruthy();
+    // Fırsat ve etkinlik olmayan gönderide satırları da yok.
+    expect(within(now).queryByText('Dış bağlantı')).toBeNull();
+    expect(within(now).queryByText('Paylaşılan etkinlik (kimlik)')).toBeNull();
+    expect(screen.queryByText(/düz metin gösterilir/)).toBeNull();
+  });
+
+  it('kopya yoksa (BE-160 öncesi) dürüst boş durum; güncel metin kopyaymış gibi gösterilmez, işaret yok', () => {
+    draw(postReport({ edited_at: '2026-10-26T10:00:00Z' }));
+    const then = screen.getByRole('region', { name: 'Şikâyet anındaki içerik' });
+    expect(within(then).getByText('Bu şikâyet için içerik kopyası yok')).toBeTruthy();
+    expect(within(then).queryByText('Başvuru ücreti 500 TL')).toBeNull();
+    const now = screen.getByRole('region', { name: 'Güncel içerik' });
+    expect(within(now).getByText('Başvuru ücreti 500 TL')).toBeTruthy();
+    expect(markedRows(now)).toEqual([]);
+    expect(within(now).queryByText('Şikâyetten sonra düzenlendi')).toBeNull();
+  });
+
+  it('fırsat alan alan karşılaştırılır; dış bağlantı tıklanamaz, biçim ve yön karakteri uygulanmaz', () => {
+    draw(
+      postReport({
+        opportunity: {
+          type: 'internship',
+          apply_via: 'external_url',
+          external_url: 'https://yeni.example/',
+          deadline: '2026-12-01',
+          eligible_years: [3, 2],
+        },
+        reported_snapshot: snapshot({
+          body_text: '<b>kalın</b> https://metin.example/ \u202Egizli',
+          opportunity: {
+            type: 'internship',
+            apply_via: 'external_url',
+            external_url: 'https://eski.example/',
+            deadline: '2026-11-01',
+            eligible_years: [2, 3],
+          },
+        }),
+      }),
+    );
+    const then = screen.getByRole('region', { name: 'Şikâyet anındaki içerik' });
+    expect(within(then).getByText('https://eski.example/')).toBeTruthy();
+    expect(within(then).getByText('Staj')).toBeTruthy();
+    expect(within(then).getByText('Dış bağlantıdan')).toBeTruthy();
+    expect(within(then).getByText('2. sınıf, 3. sınıf')).toBeTruthy();
+    expect(within(then).getByText('<b>kalın</b> https://metin.example/ \uFFFDgizli')).toBeTruthy();
+    expect(within(then).queryByRole('link')).toBeNull();
+
+    const now = screen.getByRole('region', { name: 'Güncel içerik' });
+    expect(within(now).queryByRole('link')).toBeNull();
+    expect(markedRows(now)).toEqual(['Metin', 'Dış bağlantı', 'Son başvuru tarihi']);
+    expect(screen.getByText(/düz metin gösterilir/)).toBeTruthy();
+  });
+
+  it('şikâyetten sonra gelen fırsat ve etkinlik: kopyada "Yok", güncelde işaretli', () => {
+    draw(
+      postReport({
+        event_id: 'e-1',
+        opportunity: { type: 'job', apply_via: 'contact_request' },
+        reported_snapshot: snapshot(),
+      }),
+    );
+    const then = screen.getByRole('region', { name: 'Şikâyet anındaki içerik' });
+    expect(within(then).getAllByText('Yok').length).toBeGreaterThan(0);
+    const now = screen.getByRole('region', { name: 'Güncel içerik' });
+    expect(markedRows(now)).toEqual([
+      'Paylaşılan etkinlik (kimlik)',
+      'Fırsat türü',
+      'Başvuru yolu',
+    ]);
+  });
+
+  it('kuruluş şikâyetinde gönderi içeriği bölümleri yok', () => {
+    const base = report();
+    draw({
+      ...base,
+      target_type: 'org',
+      target: { ...base.target!, type: 'org', post: undefined },
+    });
+    expect(screen.queryByRole('region', { name: 'Şikâyet anındaki içerik' })).toBeNull();
+  });
+});
+
+describe('changedPostContentFields', () => {
+  const current: ReportedPostDTO = {
+    post_id: POST,
+    status: 'published',
+    kind: 'opportunity_call',
+    audience_kind: 'public',
+    commercial_flag: false,
+    media: [],
+    dropped_media: [],
+  };
+
+  it('boş alan ile olmayan alan aynı; sınıf sırası fark yaratmaz', () => {
+    expect(
+      changedPostContentFields(
+        {
+          title: '',
+          taken_at: 'x',
+          opportunity: { type: 'job', apply_via: 'contact_request', eligible_years: [1, 2] },
+        },
+        {
+          ...current,
+          opportunity: {
+            type: 'job',
+            apply_via: 'contact_request',
+            city: '',
+            eligible_years: [2, 1],
+          },
+        },
+      ).size,
+    ).toBe(0);
+  });
+
+  it('fırsat kalkınca yalnız dolu olan alanları değişmiş sayılır', () => {
+    expect([
+      ...changedPostContentFields(
+        { taken_at: 'x', opportunity: { type: 'job', apply_via: 'contact_request' } },
+        current,
+      ),
+    ]).toEqual(['type', 'apply_via']);
+  });
+});
+
+describe('editedAfterSnapshot', () => {
+  const snapshot = { taken_at: '2026-10-25T10:00:00.5Z' };
+
+  it('zamanlar değer olarak karşılaştırılır (hassasiyet ve dilim farkı yanıltmaz)', () => {
+    expect(editedAfterSnapshot({}, snapshot)).toBe(false);
+    expect(editedAfterSnapshot({ edited_at: '2026-10-25T10:00:00Z' }, snapshot)).toBe(false);
+    expect(editedAfterSnapshot({ edited_at: '2026-10-25T13:00:01+03:00' }, snapshot)).toBe(true);
   });
 });
 

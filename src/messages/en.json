@@ -5066,7 +5066,6 @@
         "untitled": "Untitled post",
         "commercial": "commercial",
         "editedAt": "Last edited",
-        "postText": "Post text",
         "media": "Images on the post",
         "noMedia": "The post shows no images now.",
         "droppedMedia": "Images removed by an edit",
@@ -5074,14 +5073,35 @@
         "mediaUrlsExpire": "Image links are valid for 5 minutes; if they have expired, refresh the page.",
         "refreshMedia": "Refresh links",
         "refreshingMedia": "Refreshing…",
+        "comparison": {
+          "takenAt": "Copy taken:",
+          "changed": "Changed",
+          "none": "None"
+        },
+        "postContent": {
+          "linksAsText": "The external link of the opportunity may be what was reported, so it is shown as plain text and cannot be clicked.",
+          "snapshotTitle": "Content when reported",
+          "noSnapshot": "No copy of the content exists for this report",
+          "currentTitle": "Current content",
+          "editedAfterReport": "Edited after the report",
+          "fields": {
+            "title": "Title",
+            "body_text": "Text",
+            "event_id": "Shared event (ID)",
+            "type": "Opportunity type",
+            "apply_via": "How to apply",
+            "external_url": "External link",
+            "deadline": "Application deadline",
+            "city": "City",
+            "work_mode": "Work mode",
+            "eligible_years": "Eligible years"
+          }
+        },
         "orgProfile": {
           "linksAsText": "The website and social links may be what was reported, so they are shown as plain text and cannot be clicked.",
           "snapshotTitle": "Profile when reported",
-          "takenAt": "Copy taken:",
           "noSnapshot": "No copy of the profile exists for this report",
           "currentTitle": "Current profile",
-          "changed": "Changed",
-          "none": "None",
           "fields": {
             "name": "Name",
             "description": "Description",
