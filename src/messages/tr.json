@@ -727,6 +727,23 @@
       "studentExpires": "{date} tarihine kadar geçerli.",
       "studentPending": "İncelemede bekleyen bir öğrenci belgen var.",
       "studentVerifyLink": "Öğrenci doğrulamasına git",
+      "summary": {
+        "loading": "Yükleniyor",
+        "failed": "Bu bölüm şu anda yüklenemedi. Biraz sonra yeniden dene ya da aşağıdaki sayfayı aç.",
+        "on": "Açık",
+        "off": "Kapalı",
+        "registrationsTitle": "Yaklaşan kayıtların",
+        "registrationsEmpty": "Yaklaşan bir etkinlik kaydın yok.",
+        "browseEvents": "Etkinliklere göz at",
+        "allRegistrations": "Bütün kayıtlarım",
+        "requestsTitle": "Bekleyen iletişim talepleri",
+        "requestsEmpty": "Yanıt bekleyen iletişim talebin yok.",
+        "allRequests": "Bütün taleplerim",
+        "privacyTitle": "Gizlilik durumun",
+        "privacyUnverified": "Gizlilik ayarların öğrenci doğrulamandan sonra açılır.",
+        "privacyVerifyLink": "Öğrenci doğrulamasına git",
+        "privacyLink": "Gizlilik ayarlarını değiştir"
+      },
       "linksTitle": "Hızlı bağlantılar",
       "links": {
         "profile": "Profilim",

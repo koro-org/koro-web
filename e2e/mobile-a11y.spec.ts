@@ -17,6 +17,7 @@ import {
   MEMBERS_EVENT_ID,
   MEMBERS_EVENT_SLUG,
   MESSAGE_REPORT_ID,
+  PENDING_REQUEST_SUBJECT,
   RECORD_ID,
   REGISTRATION_ID,
   UNIVERSITY_ID,
@@ -432,6 +433,33 @@ test.describe('oturumlu', () => {
     await page.getByRole('button', { name: tr.registration.start, exact: true }).click();
     await expect(page.getByRole('textbox', { name: 'Neden katılmak istiyorsun?' })).toBeVisible();
     await expectPageChecks(page, `${path} (kayıt formu açık)`);
+  });
+
+  test('öğrenci paneli özeti (WEB-072): kayıt, bekleyen talep, gizlilik ve bağlantılar', async ({
+    page,
+  }) => {
+    const S = tr.profile.dashboard.summary;
+    await audit(page, '/panel');
+    const registrations = page.getByRole('region', { name: S.registrationsTitle });
+    await expect(registrations.getByText(tr.myEvents.statuses.confirmed)).toBeVisible();
+    await expect(registrations.getByRole('link', { name: S.allRegistrations })).toHaveAttribute(
+      'href',
+      '/etkinliklerim',
+    );
+    const requests = page.getByRole('region', { name: S.requestsTitle });
+    await expect(requests.getByRole('link', { name: PENDING_REQUEST_SUBJECT })).toBeVisible();
+    await expect(requests.getByRole('link', { name: S.allRequests })).toHaveAttribute(
+      'href',
+      '/mesajlar',
+    );
+    await expect(requests.getByText(CONVERSATION_SUBJECT)).toHaveCount(0);
+    const privacy = page.getByRole('region', { name: S.privacyTitle });
+    await expect(privacy.getByText(S.on, { exact: true })).toHaveCount(1);
+    await expect(privacy.getByText(S.off, { exact: true })).toHaveCount(2);
+    await expect(privacy.getByRole('link', { name: S.privacyLink })).toHaveAttribute(
+      'href',
+      '/ayarlar/gizlilik',
+    );
   });
 
   test('konuşma ekranı (WEB-047): mesajlar düz metin, yön karakteri etkisiz, yazma kutusu', async ({

@@ -24,9 +24,11 @@ import {
 } from '@/lib/routes';
 
 import { showsStudentSections } from '../student';
+import { StudentSummary } from './student-summary';
 
 /**
- * Panel özeti (`getMe` + öğrenci doğrulaması): kim olduğun, e-posta ve öğrenci doğrulaması, iki adımlı doğrulama,
+ * Panel özeti (`getMe` + öğrenci doğrulaması): öğrencide kayıt/talep/gizlilik özeti (`StudentSummary`, kendi delikleri),
+ * kim olduğun, e-posta ve öğrenci doğrulaması, iki adımlı doğrulama,
  * doğrulanmış öğrencide "Senin için" önerileri (BE-174; kendi deliğinde, Go 403/hata → bölüm yok), hızlı bağlantılar
  * (platform rolü varsa yönetim paneli). Yalnız gösterim; menü ipuçları (`capabilities`) yetki sayılmaz, her eylemi Go denetler.
  */
@@ -37,6 +39,7 @@ export async function Dashboard({ me, edu }: { me: MeDTO; edu: MyEduVerification
   return (
     <>
       <p className="text-lg text-muted-foreground">{t('greeting', { name: me.first_name })}</p>
+      {isStudent ? <StudentSummary isMinor={me.is_minor} /> : null}
       <SectionCard aria-labelledby="dashboard-account">
         <h2 id="dashboard-account">{t('accountTitle')}</h2>
         <DescriptionList>
