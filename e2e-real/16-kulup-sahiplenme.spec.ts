@@ -1,0 +1,148 @@
+import type { Page } from '@playwright/test';
+
+import tr from '@/messages/tr.json' with { type: 'json' };
+import { clubPath } from '@/features/public/paths';
+import type { ClubCardList } from '@/lib/api/generated/model';
+import {
+  ADMIN_PATHS,
+  CLUB_CLAIMS_PATH,
+  newClubClaimPath,
+  orgPanelPaths,
+  universityPanelPaths,
+} from '@/lib/routes';
+
+import { fmt } from './data';
+import { DEMO } from './env';
+import { DOCUMENT_STUDENT, unclaimedClub } from './onboarding';
+import {
+  accountEmail,
+  api,
+  myOrgId,
+  openUser,
+  signIn,
+  signInStaff,
+  signInWithMfa,
+} from './session';
+import { accountState } from './state';
+import { expect, test } from './test';
+
+/**
+ * Kulüp sahiplenme onayı (WEB-071; uyum #7, #116; kabul K2.2). Kararı kimin verdiğini Go belirler (E-21): hassas olmayan
+ * kulüpte üniversitenin temsilcisi, hassas kulüpte (ve temsilcisiz üniversitede, 7 günü geçen talepte) platform yöneticisi.
+ * İki yol da sınanır; onaylanan öğrenci aynı işlemde kulüp yöneticisi olur (Go oturumlarını kapatır, yeniden girer).
+ * Hassas kulüp testi demo öğrenciyi kulüp yöneticisi yapar: bu dosya takımın sonunda kalmalı ya da sonraki dosyalar bunu
+ * bilmeli.
+ */
+const form = tr.clubClaims.form;
+const claims = tr.university.claims;
+const statuses = tr.follows.claimStatuses;
+const EVIDENCE = 'Yönetim kurulu tutanağı kulüp danışmanında (uçtan uca test, sentetik).';
+
+/** Sahiplenme formunu rol + kanıt metniyle gönderir; talep "İnceleniyor" görünür. */
+async function submitClaim(page: Page) {
+  const main = page.getByRole('main');
+  await main.getByLabel(form.role, { exact: true }).fill('Başkan');
+  await main.getByLabel(form.evidenceText, { exact: true }).fill(EVIDENCE);
+  await main.getByRole('button', { name: form.submit, exact: true }).click();
+  await page.waitForURL(`**${CLUB_CLAIMS_PATH}`);
+  await expect(main.getByText(statuses.pending, { exact: true })).toBeVisible();
+}
+
+/** Karar veren kuyrukta kulübün kartından onaylar; karar bildirimi görünür. */
+async function approveClaim(page: Page, clubName: string) {
+  const main = page.getByRole('main');
+  const card = main
+    .getByRole('article')
+    .filter({ has: page.getByRole('heading', { name: clubName, exact: true }) });
+  await expect(card.getByText(EVIDENCE, { exact: true })).toBeVisible();
+  await card.getByRole('radio', { name: tr.university.decision.approved, exact: true }).check();
+  await card.getByRole('button', { name: claims.submit, exact: true }).click();
+  await expect(
+    main.getByText(fmt(claims.approvedNotice, { club: clubName }), { exact: true }),
+  ).toBeVisible();
+}
+
+/** Öğrenci yeniden girer (rol değişince Go oturumları kapatır): talep onaylı, kendisi kulübün yöneticisi. */
+async function expectClubAdmin(page: Page, email: string, clubId: string, clubName: string) {
+  await page.context().clearCookies();
+  await signIn(page, email);
+  const main = page.getByRole('main');
+  await page.goto(CLUB_CLAIMS_PATH);
+  await expect(main.getByText(statuses.approved, { exact: true })).toBeVisible();
+  expect(await myOrgId(page, 'club', 'club_admin')).toBe(clubId);
+  await page.goto(orgPanelPaths('club', clubId).home);
+  await expect(main.getByRole('heading', { level: 1 })).toContainText(clubName);
+  await expect(page.getByText(tr.org.shell.notManager, { exact: true })).toBeHidden();
+}
+
+test('öğrenci sahiplenilmemiş kulübe başvurur, üniversite temsilcisi onaylar', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(300_000);
+  const email = accountEmail('student', DOCUMENT_STUDENT);
+  if (!accountState(email).password) {
+    throw new Error('Belgeyle doğrulanan öğrenci yok: 15-ogrenci-belgesi-onayi düşmüş olmalı');
+  }
+  await signIn(page, email);
+  const club = await unclaimedClub(page);
+
+  await test.step('öğrenci kulübün sayfasından başvurur', async () => {
+    const main = page.getByRole('main');
+    await page.goto(clubPath(club.slug));
+    await expect(main.getByText(tr.clubs.unclaimed, { exact: true })).toBeVisible();
+    await main.getByRole('link', { name: tr.clubs.claim, exact: true }).click();
+    await page.waitForURL(`**${newClubClaimPath(club.club_id)}`);
+    await submitClaim(page);
+  });
+
+  const rep = await openUser(browser);
+  await test.step('temsilci kendi kuyruğunda onaylar', async () => {
+    await signInWithMfa(rep, DEMO.unclaimedClubRep);
+    const uniOrg = await myOrgId(rep, 'university', 'university_rep');
+    await rep.goto(universityPanelPaths(orgPanelPaths('university', uniOrg).home).clubClaims);
+    await approveClaim(rep, club.name);
+  });
+
+  await test.step('öğrenci kulübün yöneticisi olur', async () => {
+    await expectClubAdmin(page, email, club.club_id, club.name);
+  });
+
+  await rep.context().close();
+});
+
+test('öğrenci hassas kulübe başvurur, kararı platform yöneticisi verir', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(300_000);
+  await signIn(page, DEMO.student);
+  const own = await api<{ university: { university_id: string } }>(
+    page,
+    'GET',
+    '/api/v1/me/student-profile',
+  );
+  const { items } = await api<ClubCardList>(
+    page,
+    'GET',
+    `/api/v1/clubs?university_id=${own.university.university_id}&limit=100`,
+  );
+  const club = items.find((c) => c.membership_private);
+  if (!club) throw new Error('Ana üniversitede hassas demo kulübü yok');
+
+  await page.goto(newClubClaimPath(club.club_id));
+  await submitClaim(page);
+
+  const admin = await openUser(browser);
+  await test.step('yönetici kuyrukta onaylar', async () => {
+    await signInStaff(admin, DEMO.admin);
+    await admin.goto(ADMIN_PATHS.clubClaims);
+    await approveClaim(admin, club.name);
+  });
+
+  await test.step('öğrenci kulübün yöneticisi olur', async () => {
+    await expectClubAdmin(page, DEMO.student, club.club_id, club.name);
+  });
+
+  await admin.context().close();
+});

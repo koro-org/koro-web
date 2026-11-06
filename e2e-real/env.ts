@@ -36,6 +36,8 @@ export const DEMO = {
   clubAdmin: 'demo.kulup@example.test',
   companyOwner: 'demo.sirket@example.test',
   recruiter: 'demo.ik@example.test',
+  /** Üçüncü üniversitenin temsilcisi: seed'in tek sahiplenilmemiş kulübü bu üniversitede (`db/seed/build.go`). MFA'lı rol. */
+  unclaimedClubRep: 'demo.temsilci3@example.test',
   /** Platform yöneticisi: demo parolası yok (06 H-66); parola sıfırlama + TOTP ile açılır. */
   admin: 'demo.yonetici1@example.test',
   /** Finans yöneticileri (dört göz için iki kişi; WEB-060): yöneticiler gibi parola sıfırlama + TOTP ile açılır. */
