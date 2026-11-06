@@ -1,6 +1,13 @@
 import tr from '@/messages/tr.json' with { type: 'json' };
 
-import { NEXT_CURSOR, NO_RESULT_QUERY, PAGED_QUERY, UNIVERSITY_ID } from './fixtures';
+import {
+  ACTIVE_COMPANY_NAME,
+  NEXT_CURSOR,
+  NO_RESULT_QUERY,
+  PAGED_QUERY,
+  SUSPENDED_COMPANY_NAME,
+  UNIVERSITY_ID,
+} from './fixtures';
 import { expect, test } from './test';
 
 const T = tr.public.filters;
@@ -73,6 +80,12 @@ for (const path of ['/etkinlikler', '/kulupler', '/sirketler']) {
     await expect(page.getByText(T.noResults, { exact: true })).toHaveCount(0);
   });
 }
+
+test('/sirketler: süzgeçli listede askıdaki şirket görünmez (WEB-077)', async ({ page }) => {
+  await page.goto('/sirketler?ara=sirket&sehir=Ankara');
+  await expect(page.getByRole('link', { name: ACTIVE_COMPANY_NAME, exact: true })).toBeVisible();
+  await expect(page.getByText(SUSPENDED_COMPANY_NAME)).toHaveCount(0);
+});
 
 test('Go’nun reddedeceği süzgeç değerleri yok sayılır, sayfa 404 olmaz', async ({ page }) => {
   const response = await page.goto(

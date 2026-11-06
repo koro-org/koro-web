@@ -175,20 +175,34 @@ describe('boş sonuç ve sayfalama', () => {
     expect(Object.fromEntries(query)).toEqual({ ara: 'robotik', sehir: 'Van', sonraki: 'c2' });
   });
 
-  it('şirket: süzgeçli liste searchOrgs, süzgeçsiz listCompanies', async () => {
-    let searched: URLSearchParams | undefined;
+  it('şirket: süzgeçli liste de listCompanies; askıdaki şirket (searchOrgs) görünmez', async () => {
+    const card = (name: string, slug: string) => ({
+      org_id: slug,
+      kind: 'company' as const,
+      name,
+      slug,
+      verified: false,
+    });
+    const queries: URLSearchParams[] = [];
+    let searched = false;
     server.use(
-      getSearchOrgsMockHandler(({ request }) => {
-        searched = new URL(request.url).searchParams;
-        return { items: [] };
+      getListCompaniesMockHandler(({ request }) => {
+        queries.push(new URL(request.url).searchParams);
+        return { items: [card('Etkin Şirket', 'etkin')] };
+      }),
+      getSearchOrgsMockHandler(() => {
+        searched = true;
+        return { items: [card('Etkin Şirket', 'etkin'), card('Askıdaki Şirket', 'askida')] };
       }),
     );
-    await renderPage(companies.default);
-    expect(searched).toBeUndefined();
-    await renderPage(companies.default, { sehir: 'Van' });
-    expect(searched?.get('kind')).toBe('company');
-    expect(searched?.get('city')).toBe('Van');
-    expect(searched?.get('sort')).toBe('name');
+    await renderPage(companies.default, { ara: 'sirket', sehir: 'Van' });
+    expect(screen.getByRole('link', { name: 'Etkin Şirket' })).toBeTruthy();
+    expect(screen.queryByText('Askıdaki Şirket')).toBeNull();
+    expect(searched).toBe(false);
+    expect(queries[0]?.get('q')).toBe('sirket');
+    expect(queries[0]?.get('city')).toBe('Van');
+    expect(queries[0]?.get('sort')).toBe('name');
+    expect(queries[0]?.has('kind')).toBe(false);
   });
 });
 

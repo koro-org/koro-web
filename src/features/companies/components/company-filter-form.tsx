@@ -3,7 +3,10 @@ import { getTranslations } from 'next-intl/server';
 import { ListFilterForm } from '@/features/public/components/list-filter-form';
 import { CITY_PARAM } from '@/features/public/list-filters';
 import { COMPANIES_PATH } from '@/features/public/paths';
-import { searchOrgsQueryCityMax, searchOrgsQueryQMax } from '@/lib/api/generated/zod/orgs/orgs.zod';
+import {
+  listCompaniesQueryCityMax,
+  listCompaniesQueryQMax,
+} from '@/lib/api/generated/zod/orgs/orgs.zod';
 
 import type { CompanyFilters } from '../filters';
 
@@ -18,14 +21,14 @@ export async function CompanyFilterForm({ filters }: { filters: CompanyFilters }
       path={COMPANIES_PATH}
       searchLabel={t('searchCompanies')}
       query={filters.q}
-      queryMaxLength={searchOrgsQueryQMax}
+      queryMaxLength={listCompaniesQueryQMax}
       fields={[
         {
           kind: 'text',
           name: CITY_PARAM,
           label: tPublic('city'),
           value: filters.city,
-          maxLength: searchOrgsQueryCityMax,
+          maxLength: listCompaniesQueryCityMax,
         },
       ]}
     />

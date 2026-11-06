@@ -38,8 +38,9 @@ import { DecisionForm } from './decision-form';
  * kulüp yöneticisi yapar (aynı işlemde); not başvurana gösterilmez. Kendi talebine kimse karar veremez (Go 403).
  *
  * Yönetim paneli de aynı listeyi kullanır (WEB-015; `platform`): destek ve platform yöneticisi bütün talepleri görür,
- * her talepte onaylayıcı (`approver`) yazılır; temsilcinin karar vereceği talepte platform yöneticisine form
- * gösterilmez (Go 403), kararı yalnız platform yöneticisi verir (ipucu `canDecide`).
+ * her talepte onaylayıcı (`approver`; Go listede yalnız platform personeline verir, BE-184) yazılır; temsilcinin karar
+ * vereceği talepte platform yöneticisine form gösterilmez (Go 403), kararı yalnız platform yöneticisi verir (ipucu
+ * `canDecide`).
  */
 export type ClaimViewer = { platform: true; canDecide: boolean };
 const NOTE = AdminDecideClubClaimBody.shape.decision_note;

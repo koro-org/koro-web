@@ -66,4 +66,22 @@ describe('loadCompanyList', () => {
     expect(query?.has('kind')).toBe(false);
     expect(cacheCalls.tags).toEqual(['sitemap']);
   });
+
+  it('süzgeç de listCompanies ucuna gider (BE-184)', async () => {
+    let query: URLSearchParams | undefined;
+    server.use(
+      getListCompaniesMockHandler(({ request }) => {
+        query = new URL(request.url).searchParams;
+        return { items: [] };
+      }),
+    );
+    await loadCompanyList('c2', 25, { q: 'acme', city: 'Van' });
+    expect(Object.fromEntries(query!)).toEqual({
+      q: 'acme',
+      city: 'Van',
+      sort: 'name',
+      limit: '25',
+      cursor: 'c2',
+    });
+  });
 });
