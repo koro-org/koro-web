@@ -3,7 +3,7 @@ import 'server-only';
 import { cacheLife, cacheTag } from 'next/cache';
 
 import { fetchPublic, LIST_MISSING } from '@/features/public/fetch';
-import { getListCompaniesUrl, getSearchOrgsUrl } from '@/lib/api/generated/endpoints/orgs/orgs';
+import { getListCompaniesUrl } from '@/lib/api/generated/endpoints/orgs/orgs';
 import type { OrgCardList } from '@/lib/api/generated/model';
 import { SITEMAP_TAG } from '@/lib/cache-tags';
 
@@ -17,9 +17,8 @@ export type CompanyListPage = { items: CompanyCardView[]; nextCursor?: string };
  * sayfası askıdakini yine açar). `sort=name`: kulüp listesiyle aynı A–Z düzeni, imleç kararlı ve sayfa yeni şirket
  * eklendikçe kaymaz (Go varsayılanı en yeni önce). Ayrıntı sayfası `loadOrgBySlug` ile.
  *
- * Arama ve şehir süzgeci `listCompanies`'te yok: süzgeçli liste `searchOrgs?kind=company` (WEB-069; sitemap'in de
- * okuduğu uç). O uç askıdaki şirketi de döndürür, kart durum taşımadığından web eleyemez. İmleç ucuna özgü (Go parmak
- * izi); süzgeç sonraki sayfaya taşındığından aynı uçta kalır.
+ * Arama ve şehir süzgeci de bu uçta (`q`, `city`; BE-184, WEB-077): `searchOrgs?kind=company` askıdaki şirketi de
+ * döndürür, kullanılmaz. İmleç süzgece bağlı (Go parmak izi); süzgeç sonraki sayfaya taşındığından aynı kalır.
  */
 export async function loadCompanyList(
   cursor?: string,
@@ -29,11 +28,10 @@ export async function loadCompanyList(
   'use cache';
   cacheTag(SITEMAP_TAG);
   cacheLife('minutes');
-  const url =
-    filters.q || filters.city
-      ? getSearchOrgsUrl({ ...filters, kind: 'company', sort: 'name', limit, cursor })
-      : getListCompaniesUrl({ sort: 'name', limit, cursor });
-  const page = await fetchPublic<OrgCardList>(url, { missing: LIST_MISSING });
+  const page = await fetchPublic<OrgCardList>(
+    getListCompaniesUrl({ ...filters, sort: 'name', limit, cursor }),
+    { missing: LIST_MISSING },
+  );
   if (!page) return null;
   return {
     items: page.items.map(toCompanyCardView).filter((c): c is CompanyCardView => c !== null),

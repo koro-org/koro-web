@@ -172,6 +172,7 @@ const ALLOWED_PERSONAL_QUERY: Record<string, readonly string[]> = {
   listEvents: ['q'],
   browseOfferings: ['q'],
   searchOrgs: ['q'],
+  listCompanies: ['q'],
   listSkills: ['q'],
   listUniversities: ['q'],
   listDepartments: ['q'],

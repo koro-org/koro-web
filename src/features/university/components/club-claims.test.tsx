@@ -142,4 +142,62 @@ describe('ClubClaimList', () => {
     expect(urls[0]!.searchParams.get('status')).toBe('pending');
     expect(urls[0]!.searchParams.get('cursor')).toBe('c2');
   });
+
+  describe('yönetim paneli: form yalnız platformun karar vereceği talepte (BE-184 `approver`)', () => {
+    const SUBMIT = 'Kararı kaydet';
+    const REP_NOTE = /Bu talebe üniversite temsilcisi karar verir/;
+
+    it('temsilcinin talebinde platform yöneticisi formu görmez, kendi talebinde görür', () => {
+      renderWithProviders(
+        <ClubClaimList
+          viewer={{ platform: true, canDecide: true }}
+          first={{
+            items: [
+              claim({ approver: 'university_rep' }),
+              claim({
+                claim_id: '0190a000-0000-7000-8000-0000000000k2',
+                club: { ...claim().club, name: 'Hassas Kulüp' },
+                approver: 'platform_admin',
+              }),
+            ],
+          }}
+        />,
+      );
+      const rep = within(screen.getByRole('article', { name: 'Satranç Kulübü' }));
+      expect(rep.queryByRole('button', { name: SUBMIT })).toBeNull();
+      expect(rep.getByText(REP_NOTE)).toBeTruthy();
+      expect(rep.getByText('Üniversite temsilcisi')).toBeTruthy();
+      const own = within(screen.getByRole('article', { name: 'Hassas Kulüp' }));
+      expect(own.getByRole('button', { name: SUBMIT })).toBeTruthy();
+      expect(own.queryByText(REP_NOTE)).toBeNull();
+      expect(own.getByText('Platform yöneticisi')).toBeTruthy();
+    });
+
+    it('destek rolü karar veremez: platformun talebinde de form yok', () => {
+      renderWithProviders(
+        <ClubClaimList
+          viewer={{ platform: true, canDecide: false }}
+          first={{ items: [claim({ approver: 'platform_admin' })] }}
+        />,
+      );
+      expect(screen.queryByRole('button', { name: SUBMIT })).toBeNull();
+    });
+
+    it('kararı verilmiş temsilci talebinde not yazılmaz', () => {
+      renderWithProviders(
+        <ClubClaimList
+          viewer={{ platform: true, canDecide: true }}
+          first={{ items: [claim({ status: 'approved', approver: 'university_rep' })] }}
+        />,
+      );
+      expect(screen.queryByText(REP_NOTE)).toBeNull();
+      expect(screen.queryByRole('button', { name: SUBMIT })).toBeNull();
+    });
+
+    it('temsilci görünümünde alan yok: form görünür, onaylayıcı satırı yazılmaz', () => {
+      renderWithProviders(<ClubClaimList first={{ items: [claim()] }} />);
+      expect(screen.getByRole('button', { name: SUBMIT })).toBeTruthy();
+      expect(screen.queryByText('Karar veren')).toBeNull();
+    });
+  });
 });

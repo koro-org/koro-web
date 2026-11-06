@@ -2,6 +2,7 @@ import { faker } from '@faker-js/faker';
 import { http, HttpResponse } from 'msw';
 
 import {
+  getAdminListClubClaimsMockHandler,
   getGetClubMockHandler,
   getGetClubResponseMock,
   getGetUniversityMockHandler,
@@ -44,6 +45,7 @@ import {
   getListOrgConversationsMockHandler,
 } from '@/lib/api/generated/endpoints/messaging/messaging.msw';
 import type {
+  AdminClubClaimDTO,
   AdminReportDTO,
   ConversationDTO,
   EventFormDTO,
@@ -59,6 +61,7 @@ import {
   getGetOrgBySlugMockHandler,
   getGetOrgMockHandler,
   getGetOrgResponseMock,
+  getListCompaniesMockHandler,
   getSearchOrgsMockHandler,
 } from '@/lib/api/generated/endpoints/orgs/orgs.msw';
 
@@ -256,6 +259,58 @@ const COMPANY_CARDS = {
   ],
   next_cursor: undefined,
 };
+/** Go `searchOrgs` askıdaki şirketi de döndürür, `listCompanies` döndürmez (BE-184): `/sirketler`'de görünmemeli. */
+export const ACTIVE_COMPANY_NAME = ORGS[COMPANY_ID]!.name;
+export const SUSPENDED_COMPANY_NAME = 'Askıdaki Şirket A.Ş.';
+const SEARCHED_COMPANY_CARDS = {
+  ...COMPANY_CARDS,
+  items: [
+    ...COMPANY_CARDS.items,
+    {
+      org_id: '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c77',
+      kind: 'company' as const,
+      name: SUSPENDED_COMPANY_NAME,
+      slug: 'askidaki-sirket',
+      verified: false,
+    },
+  ],
+};
+/** Sahiplik talepleri (WEB-077): biri temsilcinin, biri platformun kararı. `approver` yalnız platform listesinde. */
+export const REP_CLAIM_CLUB = 'Temsilcili Kulüp';
+export const PLATFORM_CLAIM_CLUB = 'Hassas Kulüp';
+function clubClaims(request: Request) {
+  const query = new URL(request.url).searchParams;
+  const status = query.get('status');
+  if (status && status !== 'pending') return { items: [], next_cursor: undefined };
+  const platform = !query.has('university_org_id');
+  const row = (
+    suffix: string,
+    name: string,
+    approver: 'university_rep' | 'platform_admin',
+  ): AdminClubClaimDTO => ({
+    claim_id: `0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7d${suffix}`,
+    status: 'pending',
+    club: {
+      club_id: `0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7e${suffix}`,
+      name,
+      university_id: UNIVERSITY_ID,
+      claim_status: 'unclaimed',
+      membership_private: false,
+    },
+    claimant: { user_id: ME.user_id, first_name: 'Deniz', last_name: 'Yılmaz' },
+    role_in_club: 'Başkan',
+    evidence_state: 'none',
+    created_at: '2026-10-22T10:00:00Z',
+    ...(platform ? { approver } : {}),
+  });
+  return {
+    items: [
+      row('01', REP_CLAIM_CLUB, 'university_rep'),
+      row('02', PLATFORM_CLAIM_CLUB, 'platform_admin'),
+    ],
+    next_cursor: undefined,
+  };
+}
 const CLUB_CARDS = {
   items: [
     {
@@ -784,7 +839,9 @@ export const fixtureHandlers = [
   getGetUniversityStatsMockHandler(UNIVERSITY_STATS),
   getListEventsMockHandler(({ request }) => byListQuery(EVENT_CARDS, request)),
   getListClubsMockHandler(({ request }) => byListQuery(CLUB_CARDS, request)),
-  getSearchOrgsMockHandler(({ request }) => byListQuery(COMPANY_CARDS, request)),
+  getListCompaniesMockHandler(({ request }) => byListQuery(COMPANY_CARDS, request)),
+  getSearchOrgsMockHandler(({ request }) => byListQuery(SEARCHED_COMPANY_CARDS, request)),
+  getAdminListClubClaimsMockHandler(({ request }) => clubClaims(request)),
   getListUniversitiesMockHandler(({ request }) => ({
     items:
       new URL(request.url).searchParams.get('q') === UNIVERSITY_NO_MATCH ? [] : [UNIVERSITY_RECORD],
