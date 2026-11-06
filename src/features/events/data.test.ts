@@ -1,6 +1,7 @@
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { getListClubsMockHandler } from '@/lib/api/generated/endpoints/directory/directory.msw';
 import {
   getGetEventMockHandler,
   getListEventsMockHandler,
@@ -14,7 +15,7 @@ vi.mock('next/cache', async () => (await import('@/test/next-cache')).nextCacheM
 const incoming = vi.hoisted(() => ({ headers: new Headers() }));
 vi.mock('next/headers', () => ({ headers: async () => incoming.headers }));
 
-const { loadEvent, loadEventList, loadOrgEvents } = await import('./data');
+const { loadEvent, loadEventList, loadOrgEvents, searchEvents } = await import('./data');
 const { requirePublicEvent } = await import('./resolve');
 
 beforeEach(() => {
@@ -97,6 +98,82 @@ describe('etkinlik listeleri', () => {
     await loadOrgEvents({ orgId: CLUB_ORG_ID, kind: 'club', slug: 'odtu-robotik' });
     expect(orgIds).toEqual([CLUB_ORG_ID]);
     expect(cacheCalls.tags).toEqual(['club:odtu-robotik']);
+  });
+});
+
+describe('searchEvents (WEB-069)', () => {
+  const UNIVERSITY_ID = '0192f0a4-1111-7000-8000-00000000000a';
+  const watchListEvents = () => {
+    const seen: { query?: URLSearchParams } = {};
+    server.use(
+      getListEventsMockHandler(({ request }) => {
+        seen.query = new URL(request.url).searchParams;
+        return { items: [], next_cursor: 'c2' };
+      }),
+    );
+    return seen;
+  };
+
+  it('süzgeçler Go parametreleri olarak gider, imleç taşınır, etiket ve ömür değişmez', async () => {
+    const seen = watchListEvents();
+    const page = await searchEvents(
+      {
+        q: 'robotik',
+        category: 'workshop',
+        format: 'online',
+        city: 'Ankara',
+        university_id: UNIVERSITY_ID,
+        starts_from: '2026-11-01',
+        starts_to: '2026-11-30',
+      },
+      'c1',
+    );
+    expect(page).toEqual({ items: [], nextCursor: 'c2' });
+    expect(Object.fromEntries(seen.query!)).toMatchObject({
+      q: 'robotik',
+      category: 'workshop',
+      format: 'online',
+      city: 'Ankara',
+      university_id: UNIVERSITY_ID,
+      starts_from: '2026-11-01',
+      starts_to: '2026-11-30',
+      cursor: 'c1',
+    });
+    expect(seen.query!.has('club')).toBe(false);
+    expect(cacheCalls.tags).toEqual(['sitemap']);
+    expect(cacheCalls.life).toEqual(['minutes']);
+  });
+
+  it('kulüp adı org kimliklerine çevrilir', async () => {
+    let clubQuery: URLSearchParams | undefined;
+    server.use(
+      getListClubsMockHandler(({ request }) => {
+        clubQuery = new URL(request.url).searchParams;
+        return {
+          items: [
+            { club_id: CLUB_ORG_ID, name: 'Robotik', slug: 'robotik' },
+            { club_id: UNIVERSITY_ID, name: 'Robotik 2', slug: 'robotik-2' },
+          ],
+        } as never;
+      }),
+    );
+    const seen = watchListEvents();
+    await searchEvents({ club: 'robotik' });
+    expect(clubQuery?.get('q')).toBe('robotik');
+    expect(clubQuery?.get('limit')).toBe('20');
+    expect(seen.query!.getAll('org_id')).toEqual([CLUB_ORG_ID, UNIVERSITY_ID]);
+    expect(seen.query!.has('q')).toBe(false);
+  });
+
+  it('eşleşen kulüp yoksa boş sonuç: süzgeçsiz listeye düşmez', async () => {
+    server.use(getListClubsMockHandler({ items: [] }));
+    // onUnhandledRequest: 'error' — listEvents'e istek gitseydi test düşerdi.
+    server.use(
+      getListEventsMockHandler(() => {
+        throw new Error('listEvents çağrılmamalı');
+      }),
+    );
+    expect(await searchEvents({ club: 'olmayan' })).toEqual({ items: [] });
   });
 });
 

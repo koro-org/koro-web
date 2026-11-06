@@ -110,6 +110,32 @@ describe('loadClubList', () => {
     expect(cacheCalls.tags).toEqual(['sitemap']);
   });
 
+  it('süzgeçler Go parametreleri olarak gider; ad sırası ve sitemap etiketi korunur (WEB-069)', async () => {
+    let params = new URLSearchParams();
+    server.use(
+      getListClubsMockHandler(({ request }) => {
+        params = new URL(request.url).searchParams;
+        return { items: [] };
+      }),
+    );
+    await loadClubList('c1', undefined, {
+      q: 'satranç',
+      university_id: 'u1',
+      category: 'technology',
+      claimed: 'false',
+    });
+    expect(Object.fromEntries(params)).toMatchObject({
+      q: 'satranç',
+      university_id: 'u1',
+      category: 'technology',
+      claimed: 'false',
+      sort: 'name',
+      cursor: 'c1',
+    });
+    expect(cacheCalls.tags).toEqual(['sitemap']);
+    expect(cacheCalls.life).toEqual(['minutes']);
+  });
+
   it('geçersiz imleç (422) → null', async () => {
     server.use(problem('get', '/api/v1/clubs', { status: 422, code: 'validation_failed' }));
     expect(await loadClubList('bozuk')).toBeNull();

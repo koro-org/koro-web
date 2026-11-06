@@ -357,7 +357,7 @@ describe('/universiteler/[universite]', () => {
     stub({ next_cursor: 'n' });
     await render(await DetailPage({ params: detailParams() }));
     expect(screen.getByRole('link', { name: T.allClubs }).getAttribute('href')).toBe(
-      `/kulupler?university_id=${UNIVERSITY_ID}`,
+      `/kulupler?universite=${UNIVERSITY_ID}`,
     );
   });
 

@@ -538,7 +538,29 @@
     "followers": "{count, plural, other {# takipçi}}",
     "details": "Bilgiler",
     "followersTitle": "Takipçiler",
-    "logoAlt": "{name} logosu"
+    "logoAlt": "{name} logosu",
+    "filters": {
+      "label": "Listeyi süz",
+      "searchEvents": "Etkinlik ara",
+      "searchClubs": "Kulüp ara",
+      "searchCompanies": "Şirket ara",
+      "searchHint": "En az {min} karakter.",
+      "submit": "Ara",
+      "more": "Süzgeçler",
+      "all": "Tümü",
+      "clear": "Süzgeçleri temizle",
+      "noResults": "Bu ölçütlere uyan sonuç yok.",
+      "noResultsHint": "Süzgeçleri değiştirip yeniden dene ya da temizle.",
+      "university": "Üniversite",
+      "club": "Kulüp adı",
+      "from": "Şu tarihten itibaren",
+      "to": "Şu tarihe kadar",
+      "claimed": "Sahiplenme durumu",
+      "claimedValues": {
+        "true": "Sahiplenilmiş",
+        "false": "Henüz sahiplenilmemiş"
+      }
+    }
   },
   "home": {
     "metaTitle": "Öğrenciler, kulüpler, üniversiteler ve şirketler için platform",

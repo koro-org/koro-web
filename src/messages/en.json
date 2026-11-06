@@ -538,7 +538,29 @@
     "followers": "{count, plural, one {# follower} other {# followers}}",
     "details": "Details",
     "followersTitle": "Followers",
-    "logoAlt": "{name} logo"
+    "logoAlt": "{name} logo",
+    "filters": {
+      "label": "Filter the list",
+      "searchEvents": "Search events",
+      "searchClubs": "Search clubs",
+      "searchCompanies": "Search companies",
+      "searchHint": "At least {min} characters.",
+      "submit": "Search",
+      "more": "Filters",
+      "all": "All",
+      "clear": "Clear filters",
+      "noResults": "No results match these filters.",
+      "noResultsHint": "Change the filters and try again, or clear them.",
+      "university": "University",
+      "club": "Club name",
+      "from": "From this date",
+      "to": "Until this date",
+      "claimed": "Claim status",
+      "claimedValues": {
+        "true": "Claimed",
+        "false": "Not claimed yet"
+      }
+    }
   },
   "home": {
     "metaTitle": "A platform for students, clubs, universities and companies",

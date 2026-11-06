@@ -1,5 +1,7 @@
 import { eventKey } from '@/features/events/key';
 
+import { UNIVERSITY_PARAM } from './list-filters';
+
 /**
  * Public sayfa yolları (dil öneksiz; `Link`/`getPathname` dili ekler). Bağlantı, kanonik adres ve sitemap aynı
  * kaynaktan üretilir. Yol adları Türkçe (AGENTS.md).
@@ -15,9 +17,9 @@ export const clubPath = (slug: string) => `${CLUBS_PATH}/${slug}`;
 export const companyPath = (slug: string) => `${COMPANIES_PATH}/${slug}`;
 /** Üniversite sayfası; kimlik Go'nun katalog UUID'si (`university_id`; üniversitenin slug'ı yok). */
 export const universityPath = (universityId: string) => `${UNIVERSITIES_PATH}/${universityId}`;
-/** Kulüp listesi, üniversiteye süzülmüş (`university_id`: Go'daki süzgecin adı; kişisel veri değil). */
+/** Kulüp listesi, üniversiteye süzülmüş (WEB-069 süzgeç parametresi; kişisel veri değil). */
 export const universityClubsPath = (universityId: string) =>
-  `${CLUBS_PATH}?university_id=${encodeURIComponent(universityId)}`;
+  `${CLUBS_PATH}?${UNIVERSITY_PARAM}=${encodeURIComponent(universityId)}`;
 export const eventPath = (eventId: string, slug: string) =>
   `${EVENTS_PATH}/${eventKey(eventId, slug)}`;
 
