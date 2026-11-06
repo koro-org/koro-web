@@ -21,6 +21,8 @@ import {
   RECORD_ID,
   REGISTRATION_ID,
   UNIVERSITY_ID,
+  UNIVERSITY_NO_MATCH,
+  UNIVERSITY_RECORD,
 } from './fixtures';
 import { fillPattern, listRoutes, type RouteGroup } from './routes';
 import { expect, test } from './test';
@@ -347,6 +349,51 @@ test('/ (ana sayfa): tanım, kimler için, etkinlik ve kulüp kartları', async 
     'href',
     `/kulupler/${CLUB_SLUG}`,
   );
+});
+
+test('üniversite dizini (WEB-070): liste, arama, boş sonuç, fakülte/bölüm/kulüpler', async ({
+  page,
+}) => {
+  const U = tr.universities;
+  await audit(page, '/universiteler');
+  await expect(page.getByRole('heading', { level: 1, name: U.listTitle })).toBeVisible();
+  await page.getByRole('button', { name: tr.shell.menu, exact: true }).click();
+  await expect(
+    page
+      .getByRole('navigation', { name: tr.shell.public.navLabel })
+      .getByRole('link', { name: tr.shell.public.universities }),
+  ).toHaveAttribute('href', '/universiteler');
+  const detail = `/universiteler/${UNIVERSITY_ID}`;
+  await expect(page.getByRole('link', { name: UNIVERSITY_RECORD.name })).toHaveAttribute(
+    'href',
+    detail,
+  );
+
+  // JS'siz çalışan GET süzgeci: arama adrese `ara` olarak düşer, sonuç sunucudan gelir.
+  await page.getByRole('searchbox', { name: U.searchQuery }).fill(UNIVERSITY_NO_MATCH);
+  await page.getByRole('button', { name: U.searchSubmit, exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`\\?ara=${UNIVERSITY_NO_MATCH}$`));
+  await expect(page.getByText(U.noResults)).toBeVisible();
+  await expect(page.getByRole('searchbox', { name: U.searchQuery })).toHaveValue(
+    UNIVERSITY_NO_MATCH,
+  );
+  // `audit` yolu `pathname` ile karşılaştırır, sorgulu adres veremez: adresi yukarıdaki `toHaveURL` kesinleştirdi.
+  await expectPageChecks(page, `/universiteler?ara=${UNIVERSITY_NO_MATCH}`);
+
+  await audit(page, detail);
+  await expect(page.getByRole('heading', { level: 1, name: UNIVERSITY_RECORD.name })).toBeVisible();
+  const faculties = page.getByRole('region', { name: U.facultiesTitle });
+  await expect(
+    faculties.getByRole('heading', { level: 3, name: 'Mühendislik Fakültesi' }),
+  ).toBeVisible();
+  await expect(faculties.getByText('Bilgisayar Mühendisliği')).toBeVisible();
+  const clubs = page.getByRole('region', { name: U.clubsTitle });
+  await expect(clubs.getByRole('link', { name: 'Robotik Kulübü' })).toHaveAttribute(
+    'href',
+    `/kulupler/${CLUB_SLUG}`,
+  );
+  // Örnek veri kodu (`ORNEK-*`) okura gösterilmez.
+  await expect(page.getByText('ORNEK-')).toHaveCount(0);
 });
 
 test('SMS ile giriş (WEB-063): yöntem seçimi, maskeli numara, tek kullanımlık kod alanı', async ({

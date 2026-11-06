@@ -4,7 +4,10 @@ import { http, HttpResponse } from 'msw';
 import {
   getGetClubMockHandler,
   getGetClubResponseMock,
+  getGetUniversityMockHandler,
   getListClubsMockHandler,
+  getListDepartmentsMockHandler,
+  getListUniversitiesMockHandler,
 } from '@/lib/api/generated/endpoints/directory/directory.msw';
 import {
   getGetEventFormMockHandler,
@@ -242,6 +245,49 @@ const CLUB_CARDS = {
       membership_private: false,
       member_count: 42,
       logo_public_url: undefined,
+    },
+  ],
+  next_cursor: undefined,
+};
+
+/**
+ * Public üniversite dizini (WEB-070): sabit kayıt, kulüp kartı aynı üniversitede. `org_id` panel kuruluşu değil: panelin
+ * `listUniversities?org_id=` eşlemesi (`loadUniversityRecord`) "katalog kaydı yok" yolunda kalır. `q=bulunmayan` boş
+ * sonuç verir (süzme Go'da).
+ */
+export const UNIVERSITY_NO_MATCH = 'bulunmayan';
+const UNIVERSITY_CATALOG_ORG_ID = '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c0e';
+const FACULTY_ID = '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c0f';
+export const UNIVERSITY_RECORD = {
+  university_id: UNIVERSITY_ID,
+  org_id: UNIVERSITY_CATALOG_ORG_ID,
+  name: 'Örnek Üniversitesi',
+  short_name: 'ÖÜ',
+  city: 'Ankara',
+  type: 'state' as const,
+};
+const UNIVERSITY_DETAIL = {
+  ...UNIVERSITY_RECORD,
+  is_active: true,
+  yok_code: 'ORNEK-OU',
+  website_url: 'https://universite.example/',
+  faculties: [{ faculty_id: FACULTY_ID, name: 'Mühendislik Fakültesi' }],
+};
+const UNIVERSITY_DEPARTMENTS = {
+  items: [
+    {
+      department_id: EVENT_ID,
+      faculty_id: FACULTY_ID,
+      name: 'Bilgisayar Mühendisliği',
+      degree_level: 'bachelor' as const,
+      duration_years: 4,
+      is_active: true,
+      university: {
+        university_id: UNIVERSITY_ID,
+        org_id: UNIVERSITY_CATALOG_ORG_ID,
+        name: UNIVERSITY_RECORD.name,
+        city: UNIVERSITY_RECORD.city,
+      },
     },
   ],
   next_cursor: undefined,
@@ -666,6 +712,13 @@ export const fixtureHandlers = [
   getGetUniversityStatsMockHandler(UNIVERSITY_STATS),
   getListEventsMockHandler(EVENT_CARDS),
   getListClubsMockHandler(CLUB_CARDS),
+  getListUniversitiesMockHandler(({ request }) => ({
+    items:
+      new URL(request.url).searchParams.get('q') === UNIVERSITY_NO_MATCH ? [] : [UNIVERSITY_RECORD],
+    next_cursor: undefined,
+  })),
+  getGetUniversityMockHandler(UNIVERSITY_DETAIL),
+  getListDepartmentsMockHandler(UNIVERSITY_DEPARTMENTS),
   getListMyRecommendationsMockHandler(RECOMMENDATIONS),
   getGetClubMockHandler(({ params }) =>
     getGetClubResponseMock({

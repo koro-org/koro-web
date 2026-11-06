@@ -2,10 +2,19 @@ import 'server-only';
 
 import { cacheLife, cacheTag } from 'next/cache';
 
-import { getListClubsUrl } from '@/lib/api/generated/endpoints/directory/directory';
+import {
+  getListClubsUrl,
+  getListUniversitiesUrl,
+} from '@/lib/api/generated/endpoints/directory/directory';
 import { getListEventsUrl } from '@/lib/api/generated/endpoints/events/events';
 import { getSearchOrgsUrl } from '@/lib/api/generated/endpoints/orgs/orgs';
-import type { ClubCardList, EventCardList, OrgCardList } from '@/lib/api/generated/model';
+import type {
+  ClubCardList,
+  EventCardList,
+  OrgCardList,
+  UniversityList,
+} from '@/lib/api/generated/model';
+import { isUuid } from '@/lib/ids';
 import { SITEMAP_TAG } from '@/lib/cache-tags';
 
 import { toEventCards } from '@/features/events/view';
@@ -19,6 +28,8 @@ import {
   EVENTS_PATH,
   eventPath,
   isOrgSlug,
+  UNIVERSITIES_PATH,
+  universityPath,
 } from './paths';
 
 /** Liste başına üst sınır: 20 sayfa × 100 = 2000 kayıt (tek sitemap dosyası ≤ 50.000 URL). */
@@ -49,13 +60,14 @@ export async function collectPages<T>(
  * ve org durumu değişince gönderir) + saatlik yenileme.
  * - Hassas kulüpler (`membership_private`) sitemap'e girmez (sayfaları açık kalır; Go webcache notu).
  * - Etkinlikler: Go varsayılanı bitmemiş public etkinlikler; biten etkinlik sitemap'ten düşer.
+ * - Üniversiteler: etkin olanlar; Go dizin değişikliğinde etiket göndermez, saatlik yenilemeyle girer.
  */
 export async function loadSitemapPaths(): Promise<string[]> {
   'use cache';
   cacheTag(SITEMAP_TAG);
   cacheLife('hours');
   const limit = SITEMAP_PAGE_SIZE;
-  const [clubs, companies, events] = await Promise.all([
+  const [clubs, companies, events, universities] = await Promise.all([
     collectPages<ClubCardList['items'][number]>((cursor) =>
       getListClubsUrl({ limit, cursor, sort: 'name' }),
     ),
@@ -63,6 +75,9 @@ export async function loadSitemapPaths(): Promise<string[]> {
       getSearchOrgsUrl({ kind: 'company', sort: 'name', limit, cursor }),
     ),
     collectPages<EventCardList['items'][number]>((cursor) => getListEventsUrl({ limit, cursor })),
+    collectPages<UniversityList['items'][number]>((cursor) =>
+      getListUniversitiesUrl({ limit, cursor, sort: 'name' }),
+    ),
   ]);
   return [
     CLUBS_PATH,
@@ -73,5 +88,9 @@ export async function loadSitemapPaths(): Promise<string[]> {
       .map((c) => companyPath(c.slug)),
     EVENTS_PATH,
     ...toEventCards(events).map((e) => eventPath(e.eventId, e.slug)),
+    UNIVERSITIES_PATH,
+    ...universities
+      .filter((u) => isUuid(u.university_id))
+      .map((u) => universityPath(u.university_id)),
   ];
 }

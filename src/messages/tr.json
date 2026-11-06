@@ -29,6 +29,7 @@
       "clubs": "Kulüpler",
       "events": "Etkinlikler",
       "companies": "Şirketler",
+      "universities": "Üniversiteler",
       "signIn": "Giriş yap",
       "register": "Kayıt ol",
       "myPanel": "Panelim"
@@ -627,6 +628,26 @@
     "membership": "Üyeler",
     "claim": "Bu kulübü yönetiyor musun? Kulübü sahiplen",
     "claimAsAdmin": "Bu kulübün yönetiminde misin? Yönetici olmak için başvur"
+  },
+  "universities": {
+    "listTitle": "Üniversiteler",
+    "listDescription": "Üniversiteleri, fakültelerini, bölümlerini ve öğrenci kulüplerini keşfet.",
+    "metaDescription": "{name} ({city}): fakülteler, bölümler ve öğrenci kulüpleri.",
+    "searchLabel": "Üniversite ara",
+    "searchQuery": "Ad, kısa ad ya da şehir",
+    "searchSubmit": "Ara",
+    "noResults": "Aramanla eşleşen üniversite bulunamadı.",
+    "allUniversities": "Tüm üniversiteler",
+    "shortName": "Kısa ad",
+    "type": "Tür",
+    "facultiesTitle": "Fakülteler ve bölümler",
+    "noFaculties": "Bu üniversitenin fakülte ve bölüm bilgisi henüz eklenmedi.",
+    "noDepartments": "Bu fakültenin bölüm bilgisi henüz eklenmedi.",
+    "otherDepartments": "Diğer bölümler",
+    "years": "{count, plural, other {# yıl}}",
+    "clubsTitle": "Öğrenci kulüpleri",
+    "noClubs": "Bu üniversitenin Koro'da henüz kulübü yok.",
+    "allClubs": "Tüm kulüpleri gör"
   },
   "events": {
     "listTitle": "Etkinlikler",
