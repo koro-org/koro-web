@@ -30,19 +30,35 @@ export function useCooldown() {
   };
 }
 
-/** Süreyi dakika + saniyeye böler: 90 → { minutes: 1, seconds: 30 }. */
-export function waitParts(total: number): { minutes: number; seconds: number } {
+/**
+ * Süreyi gösterilecek parçalara böler. Bir saatten kısa süre dakika + saniye: 90 → { hours: 0, minutes: 1, seconds: 30 }.
+ * Bir saat ve üstü saat + dakika (BE-181 beklemeleri saatlere çıkar); kalan saniye dakikaya yukarı yuvarlanır, gösterilen
+ * süre gerçek beklemeden kısa olmasın: 28799 → { hours: 8, minutes: 0, seconds: 0 }.
+ */
+export function waitParts(total: number): { hours: number; minutes: number; seconds: number } {
   const whole = Math.max(0, Math.ceil(total));
-  return { minutes: Math.floor(whole / 60), seconds: whole % 60 };
+  if (whole < 3600) return { hours: 0, minutes: Math.floor(whole / 60), seconds: whole % 60 };
+  const minutes = Math.ceil(whole / 60);
+  return { hours: Math.floor(minutes / 60), minutes: minutes % 60, seconds: 0 };
 }
 
-/** "1 dk 30 sn" / "45 sn" / "2 dk" biçimleyicisi (`forms.wait.*`). */
+type WaitKey = 'hours' | 'hoursMinutes' | 'minutes' | 'seconds' | 'both';
+
+/** Süre metni (`forms.wait.*`): "8 sa 5 dk" / "8 sa" / "1 dk 30 sn" / "2 dk" / "45 sn". Bütün bekleme metinleri bundan geçer. */
+export function formatWait(
+  total: number,
+  t: (key: WaitKey, values: Record<string, number>) => string,
+): string {
+  const { hours, minutes, seconds } = waitParts(total);
+  if (hours > 0)
+    return minutes === 0 ? t('hours', { hours }) : t('hoursMinutes', { hours, minutes });
+  if (minutes === 0) return t('seconds', { seconds });
+  if (seconds === 0) return t('minutes', { minutes });
+  return t('both', { minutes, seconds });
+}
+
+/** `formatWait`'in etkin dildeki hâli. */
 export function useWaitText(): (total: number) => string {
   const t = useTranslations('forms.wait');
-  return (total) => {
-    const { minutes, seconds } = waitParts(total);
-    if (minutes === 0) return t('seconds', { seconds });
-    if (seconds === 0) return t('minutes', { minutes });
-    return t('both', { minutes, seconds });
-  };
+  return (total) => formatWait(total, t);
 }
