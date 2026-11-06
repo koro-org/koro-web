@@ -437,6 +437,7 @@
       "readText": "Read the text",
       "noticesTitle": "Information",
       "privacyIntro": "The texts below explain how your personal data is processed.",
+      "noticePagesIntro": "Read on a separate page (opens in a new tab, your form stays as it is):",
       "noticesLoading": "Loading the texts…",
       "noticesRetry": "Try again",
       "noticesUnavailable": "Sign-up is not possible right now: the required information text could not be loaded. Try again later.",
@@ -6985,6 +6986,23 @@
       "evidenceRequired": "Write the evidence or attach an evidence file.",
       "submit": "Send claim"
     }
+  },
+  "legal": {
+    "privacy_notice": {
+      "title": "Privacy notice",
+      "description": "The privacy notice of Koro in force.",
+      "empty": "The privacy notice has not been published yet."
+    },
+    "terms_of_use": {
+      "title": "Terms of use",
+      "description": "The terms of use of Koro in force.",
+      "empty": "The terms of use have not been published yet."
+    },
+    "emptyDescription": "The text will appear on this page once it is published.",
+    "unavailable": "The text could not be loaded right now. Try again later.",
+    "version": "Version: {version}",
+    "effectiveDate": "In force since: {date}",
+    "otherLanguage": "This text is published in Turkish only."
   },
   "footer": {
     "label": "Site links",

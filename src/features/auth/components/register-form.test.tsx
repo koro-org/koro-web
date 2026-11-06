@@ -57,6 +57,21 @@ describe('RegisterForm', () => {
     expect(screen.queryByLabelText('Doğum tarihi')).toBeNull();
   });
 
+  it('metinlerin herkese açık sayfalarına seçilen kişiliğin kitlesiyle, yeni sekmede bağlanır', async () => {
+    server.use(noticesFor([]));
+    renderWithProviders(<RegisterForm />);
+
+    const privacy = await screen.findByRole('link', { name: 'Aydınlatma metni' });
+    expect(privacy.getAttribute('href')).toContain('/aydinlatma-metni?kitle=student');
+    expect(privacy.getAttribute('target')).toBe('_blank');
+    await userEvent.setup().click(screen.getByRole('radio', { name: 'Şirket' }));
+    await waitFor(() =>
+      expect(
+        screen.getByRole('link', { name: 'Kullanım koşulları' }).getAttribute('href'),
+      ).toContain('/kullanim-kosullari?kitle=company'),
+    );
+  });
+
   it('gönderim gövdesi: gösterilen aydınlatma metni, dil, işaretli rızanın kanıtı', async () => {
     const calls = recorder();
     server.use(
