@@ -36,6 +36,8 @@ describe('isProtectedPath', () => {
     '/etkinlikler/x',
     '/gonderiler/x',
     '/sirketler/y',
+    '/universiteler',
+    '/universiteler/x',
     '/giris',
     '/paneller',
   ])('%s public', (p) => expect(isProtectedPath(p)).toBe(false));

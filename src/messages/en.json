@@ -29,6 +29,7 @@
       "clubs": "Clubs",
       "events": "Events",
       "companies": "Companies",
+      "universities": "Universities",
       "signIn": "Sign in",
       "register": "Sign up",
       "myPanel": "My dashboard"
@@ -627,6 +628,26 @@
     "membership": "Members",
     "claim": "Do you run this club? Claim it",
     "claimAsAdmin": "Are you on this club’s board? Apply to become an admin"
+  },
+  "universities": {
+    "listTitle": "Universities",
+    "listDescription": "Discover universities, their faculties, departments and student clubs.",
+    "metaDescription": "{name} ({city}): faculties, departments and student clubs.",
+    "searchLabel": "Search universities",
+    "searchQuery": "Name, short name or city",
+    "searchSubmit": "Search",
+    "noResults": "No university matches your search.",
+    "allUniversities": "All universities",
+    "shortName": "Short name",
+    "type": "Type",
+    "facultiesTitle": "Faculties and departments",
+    "noFaculties": "Faculty and department details for this university have not been added yet.",
+    "noDepartments": "Department details for this faculty have not been added yet.",
+    "otherDepartments": "Other departments",
+    "years": "{count, plural, one {# year} other {# years}}",
+    "clubsTitle": "Student clubs",
+    "noClubs": "This university has no clubs on Koro yet.",
+    "allClubs": "See all clubs"
   },
   "events": {
     "listTitle": "Events",

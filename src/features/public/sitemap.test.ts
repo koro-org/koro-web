@@ -1,7 +1,10 @@
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { getListClubsMockHandler } from '@/lib/api/generated/endpoints/directory/directory.msw';
+import {
+  getListClubsMockHandler,
+  getListUniversitiesMockHandler,
+} from '@/lib/api/generated/endpoints/directory/directory.msw';
 import { getListEventsMockHandler } from '@/lib/api/generated/endpoints/events/events.msw';
 import { getSearchOrgsMockHandler } from '@/lib/api/generated/endpoints/orgs/orgs.msw';
 import { EVENT_ID, publicEvent } from '@/test/fixtures/public';
@@ -13,6 +16,8 @@ vi.mock('next/cache', async () => (await import('@/test/next-cache')).nextCacheM
 const { collectPages, loadSitemapPaths } = await import('./sitemap');
 
 beforeEach(resetCacheCalls);
+
+const UNIVERSITY_ID = '0192f0a4-3333-7000-8000-000000000003';
 
 const club = (slug: string, membership_private = false) => ({
   club_id: slug,
@@ -52,6 +57,19 @@ describe('loadSitemapPaths', () => {
       getListEventsMockHandler({
         items: [{ ...publicEvent(), visibility: 'public' }],
       }),
+      getListUniversitiesMockHandler({
+        items: [
+          {
+            university_id: UNIVERSITY_ID,
+            org_id: 'o',
+            name: 'Örnek Üniversitesi',
+            city: 'Ankara',
+            type: 'state',
+          },
+          // Biçim dışı kimliğin sayfası açılmaz: sitemap'e girmez.
+          { university_id: 'x', org_id: 'o', name: 'Bozuk', city: 'Ankara', type: 'state' },
+        ],
+      }),
     );
     expect(await loadSitemapPaths()).toEqual([
       '/kulupler',
@@ -60,6 +78,8 @@ describe('loadSitemapPaths', () => {
       '/sirketler/acme',
       '/etkinlikler',
       `/etkinlikler/${EVENT_ID}-go-atolyesi`,
+      '/universiteler',
+      `/universiteler/${UNIVERSITY_ID}`,
     ]);
     expect(cacheCalls.tags).toEqual(['sitemap']);
     expect(cacheCalls.life).toEqual(['hours']);
@@ -70,6 +90,7 @@ describe('loadSitemapPaths', () => {
       problem('get', '/api/v1/clubs', { status: 503, code: 'unavailable' }),
       getSearchOrgsMockHandler({ items: [] }),
       getListEventsMockHandler({ items: [] }),
+      getListUniversitiesMockHandler({ items: [] }),
     );
     await expect(loadSitemapPaths()).rejects.toMatchObject({ status: 503 });
   });

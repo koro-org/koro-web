@@ -9,7 +9,7 @@ import { routing } from '@/i18n/routing';
 import { serverEnv } from '@/lib/env';
 
 /**
- * Yalnız public sayfalar: ana sayfa, Ürünlerimiz (WEB-045), hukuki metinler (WEB-073), kulüp/şirket/etkinlik listeleri ve ayrıntıları. Veri cookie'siz `publicFetch`
+ * Yalnız public sayfalar: ana sayfa, Ürünlerimiz (WEB-045), hukuki metinler (WEB-073), kulüp/şirket/etkinlik/üniversite listeleri ve ayrıntıları. Veri cookie'siz `publicFetch`
  * + "use cache" + `cacheTag(SITEMAP_TAG)` (`@/features/public/sitemap`); Go yayın webhook'u etiketi geçersiz kılar.
  * Her URL varsayılan dildedir, diğer diller `alternates` ile.
  */

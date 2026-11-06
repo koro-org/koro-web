@@ -7,11 +7,17 @@ import { eventKey } from '@/features/events/key';
 export const CLUBS_PATH = '/kulupler';
 export const COMPANIES_PATH = '/sirketler';
 export const EVENTS_PATH = '/etkinlikler';
+export const UNIVERSITIES_PATH = '/universiteler';
 /** Gönderi (duyuru) sayfası (WEB-035): bildirim ve e-postadaki `/posts/{post_id}` bağlantısının hedefi. */
 export const POSTS_PATH = '/gonderiler';
 
 export const clubPath = (slug: string) => `${CLUBS_PATH}/${slug}`;
 export const companyPath = (slug: string) => `${COMPANIES_PATH}/${slug}`;
+/** Üniversite sayfası; kimlik Go'nun katalog UUID'si (`university_id`; üniversitenin slug'ı yok). */
+export const universityPath = (universityId: string) => `${UNIVERSITIES_PATH}/${universityId}`;
+/** Kulüp listesi, üniversiteye süzülmüş (`university_id`: Go'daki süzgecin adı; kişisel veri değil). */
+export const universityClubsPath = (universityId: string) =>
+  `${CLUBS_PATH}?university_id=${encodeURIComponent(universityId)}`;
 export const eventPath = (eventId: string, slug: string) =>
   `${EVENTS_PATH}/${eventKey(eventId, slug)}`;
 
