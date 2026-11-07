@@ -29,6 +29,9 @@ jobs:
       OSV_SCANNER_SHA256: 160c6253e2922e9e0a6a9771c5c4c40a4b3c6090b34a3cdd5e80c96cc2e4218b
       HADOLINT_VERSION: 2.15.1
       HADOLINT_SHA256: c7187db94eeeeca956519a6af171adc31453941a1e777961f6e680f697c8c507
+      # WEB-080: koro-backend security işiyle aynı sürüm ve SHA-256 (BE-167).
+      OPENGREP_VERSION: 1.31.0
+      OPENGREP_SHA256: dbbe3c2058dbe600c449a8ba22ea79a1643a6660658400090d0323a8d0d31147
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -41,7 +44,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/koro-release-tools
-          key: release-tools-${{ runner.os }}-${{ env.OSV_SCANNER_SHA256 }}-${{ env.HADOLINT_SHA256 }}
+          key: release-tools-${{ runner.os }}-${{ env.OSV_SCANNER_SHA256 }}-${{ env.HADOLINT_SHA256 }}-${{ env.OPENGREP_SHA256 }}
 
       # Güvenlik taramaları (OPS-013), birkaç saniye; npm ci'den önce (lockfile yeter). Sürüm arşivleri SHA-256 ile
       # sabit. Gerekçeli istisnalar kodun yanında: osv-scanner.toml (her kayıtta reason + ignoreUntil), .hadolint.yaml.
@@ -61,6 +64,49 @@ jobs:
           .github/scripts/fetch-tool.sh "https://github.com/hadolint/hadolint/releases/download/v${HADOLINT_VERSION}/hadolint-linux-x86_64" "$HADOLINT_SHA256" "$bin"
           chmod +x "$bin"
           "$bin" --config .hadolint.yaml Dockerfile
+
+      # WEB-080 (uyum #115): Opengrep, koro-backend BE-167 düzeniyle. Kurallar: koro-web'in kendi kuralları
+      # (.opengrep/koro.yml) + opengrep-rules'un JS/TS güvenlik kuralları, sabit commit'te (backend'le aynı). Seçim:
+      # javascript/browser/security, javascript/node-crypto/security, javascript/lang/security ve
+      # typescript/react/security üst düzey dosyaları; audit/ dizinleri tavsiye niteliğinde, alınmaz (backend gibi).
+      # html-in-template-string (audit alt kategorisi, düşük güven) da alınmaz: PWA çevrimdışı sayfası escapeHtml'li
+      # şablon dizgisidir, React JSX'i zaten kaçırır. Kapsam `src/` (testler ve test yardımcıları hariç); npm ci'den
+      # önce, saniyeler. Bulgu işi kırar; istisna aynı satırda gerekçeli `// nosemgrep: <kural kimliği>`.
+      - name: opengrep-rules
+        if: success() || failure()
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: opengrep/opengrep-rules
+          ref: f1d2b562b414783763fd02a6ed2736eaed622efa # main, 2025-01-26
+          path: .opengrep-rules
+          persist-credentials: false
+          sparse-checkout: |
+            javascript
+            typescript
+      - name: Opengrep (TS/React)
+        if: success() || failure()
+        run: |
+          # Kural deposu sonraki adımlara (tsc, eslint, prettier) kalmasın.
+          trap 'rm -rf .opengrep-rules' EXIT
+          bin="$RUNNER_TEMP/opengrep"
+          .github/scripts/fetch-tool.sh "https://github.com/opengrep/opengrep/releases/download/v${OPENGREP_VERSION}/opengrep_manylinux_x86" "$OPENGREP_SHA256" "$bin"
+          chmod +x "$bin"
+          js=.opengrep-rules/javascript
+          ts=.opengrep-rules/typescript
+          rules=(
+            .opengrep/koro.yml
+            "$js/browser/security"
+            "$js/node-crypto/security"
+            "$js/lang/security/detect-buffer-noassert.yaml" "$js/lang/security/detect-child-process.yaml"
+            "$js/lang/security/detect-disable-mustache-escape.yaml" "$js/lang/security/detect-eval-with-expression.yaml"
+            "$js/lang/security/detect-insecure-websocket.yaml" "$js/lang/security/detect-no-csrf-before-method-override.yaml"
+            "$js/lang/security/detect-pseudoRandomBytes.yaml" "$js/lang/security/insecure-object-assign.yaml"
+            "$js/lang/security/spawn-git-clone.yaml"
+            "$ts/react/security/react-insecure-request.yaml" "$ts/react/security/react-markdown-insecure-html.yaml"
+          )
+          args=()
+          for c in "${rules[@]}"; do args+=(--config "$c"); done
+          "$bin" scan "${args[@]}" --error --exclude '*.test.ts' --exclude '*.test.tsx' --exclude test src
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -88,9 +134,10 @@ jobs:
   # Next üretim derlemesi standalone sunucuyla. Yalnız Chromium (headless shell); tarayıcı Playwright sürümüne
   # anahtarlı önbellekte. `check` ile paralel koşar. WEB-059: bütün sayfalar (rota envanteri, ~220) iki Playwright
   # işçisinde; hedef < 12 dk. Aşılırsa matrisle `--shard` (her parça kendi build'i: dakika iki katı, bu yüzden şimdilik yok).
+  # WEB-080: aynı işte, aynı derleme ve API taklidiyle mobil Lighthouse (ikinci build yok; ~3-4 dk ek).
   e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     env:
       NEXT_TELEMETRY_DISABLED: '1'
       PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.cache/ms-playwright
@@ -125,7 +172,8 @@ jobs:
             npx playwright install --with-deps --only-shell chromium
           fi
 
-      - run: npm run build
+      - id: build
+        run: npm run build
 
       - run: npm run e2e
 
@@ -137,4 +185,24 @@ jobs:
           path: |
             playwright-report/
             test-results/
+          retention-days: 7
+
+      # WEB-080 (uyum E-3, MVP 8): ana public sayfaların mobil Lighthouse ölçümü (`playwright.lighthouse.config.ts`:
+      # aynı standalone derleme + API taklidi; `@lhci/cli` sürümü sabit, npx ile). Eşik ilk sürümde uyarı (performans
+      # ≥ 80 BA §6.3, diğerleri ≥ 90): sahte API + paylaşımlı makine, kabul listesindeki yeri açık. Skorlar iş özetinde.
+      # Tarayıcı: koşucunun Google Chrome'u (Playwright'ın headless shell'i değil).
+      - name: Lighthouse (mobil, public sayfalar)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          CHROME_PATH="$(command -v google-chrome || command -v google-chrome-stable)"
+          export CHROME_PATH
+          npx playwright test -c playwright.lighthouse.config.ts
+
+      - name: Lighthouse raporu
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lighthouse-report
+          path: lighthouse-report/
+          if-no-files-found: ignore
           retention-days: 7

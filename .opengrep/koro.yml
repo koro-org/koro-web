@@ -1,0 +1,21 @@
+# koro-web'in kendi Opengrep kuralları (WEB-080, uyum #115). `.github/workflows/ci.yml` `check` işi bunları,
+# sabit commit'teki opengrep-rules alt kümesiyle birlikte `src/` üzerinde koşar (koro-backend BE-167 düzeni). Kural,
+# ESLint'in ve mimari testlerin (`src/architecture.test.ts`, `secrets.test.ts`) yakalamadığını kapsar. İstisna:
+# aynı satırda gerekçeli `// nosemgrep: <kural kimliği>` yorumu.
+rules:
+  - id: koro-web-dangerously-set-inner-html
+    languages: [typescript]
+    severity: ERROR
+    message: >-
+      dangerouslySetInnerHTML yalnız JsonLd'de (serializeJsonLd ile kaçışlı JSON-LD). Kullanıcı ya da Go metni
+      React öğesi olarak çizilir (rich-text.tsx, text.ts); ham HTML enjeksiyonu XSS açar ve CSP nonce'unu boşa çıkarır.
+    pattern-either:
+      - pattern: <$EL ... dangerouslySetInnerHTML={$X} ... />
+      - pattern: '{..., dangerouslySetInnerHTML: $X, ...}'
+    paths:
+      exclude:
+        - '**/features/public/components/json-ld.tsx'
+    metadata:
+      category: security
+      cwe:
+        - "CWE-79: Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting')"

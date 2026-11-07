@@ -9,7 +9,26 @@ const PORT = Number(process.env.E2E_PORT ?? 3100);
 const MOCK_API_PORT = Number(process.env.E2E_MOCK_API_PORT ?? 4010);
 // `localhost` (127.0.0.1 değil): Next standalone, dil yeniden yazmasının adresini `localhost` ile kurar; başka bir
 // loopback adıyla gelen istekte yeniden yazma dış adres sayılır ve yönlendirme döngüsüne girer.
-const baseURL = `http://localhost:${PORT}`;
+export const baseURL = `http://localhost:${PORT}`;
+
+/** Next standalone sunucusu (API taklidine bağlı); Lighthouse yapılandırması da kullanır (WEB-080). */
+export const webServer = {
+  // Standalone çıktı statik dosyaları içermez (Dockerfile'daki gibi kopyalanır).
+  command: 'cp -R .next/static .next/standalone/.next/ && node .next/standalone/server.js',
+  url: `${baseURL}/healthz`,
+  reuseExistingServer: false,
+  timeout: 60_000,
+  env: {
+    PORT: String(PORT),
+    HOSTNAME: '0.0.0.0',
+    KORO_API_INTERNAL_URL: `http://127.0.0.1:${MOCK_API_PORT}`,
+    KORO_PUBLIC_SITE_URL: baseURL,
+    KORO_NOINDEX: 'true',
+    // WEB-079: sorumlu ifşa sayfası ve security.txt iletişimli hâliyle sınanır (boş durum birim testinde).
+    KORO_SECURITY_CONTACT: 'guvenlik@koro.example',
+    NEXT_TELEMETRY_DISABLED: '1',
+  },
+};
 
 export default defineConfig({
   testDir: './e2e',
@@ -34,21 +53,5 @@ export default defineConfig({
     serviceWorkers: 'block',
   },
   projects: [{ name: 'chromium' }],
-  webServer: {
-    // Standalone çıktı statik dosyaları içermez (Dockerfile'daki gibi kopyalanır).
-    command: 'cp -R .next/static .next/standalone/.next/ && node .next/standalone/server.js',
-    url: `${baseURL}/healthz`,
-    reuseExistingServer: false,
-    timeout: 60_000,
-    env: {
-      PORT: String(PORT),
-      HOSTNAME: '0.0.0.0',
-      KORO_API_INTERNAL_URL: `http://127.0.0.1:${MOCK_API_PORT}`,
-      KORO_PUBLIC_SITE_URL: baseURL,
-      KORO_NOINDEX: 'true',
-      // WEB-079: sorumlu ifşa sayfası ve security.txt iletişimli hâliyle sınanır (boş durum birim testinde).
-      KORO_SECURITY_CONTACT: 'guvenlik@koro.example',
-      NEXT_TELEMETRY_DISABLED: '1',
-    },
-  },
+  webServer,
 });

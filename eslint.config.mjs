@@ -44,5 +44,8 @@ export default defineConfig([
     'coverage/**',
     'playwright-report/**',
     'test-results/**',
+    'lighthouse-report/**',
+    // CI'da Opengrep adımının geçici kural deposu (WEB-080).
+    '.opengrep-rules/**',
   ]),
 ]);
