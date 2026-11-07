@@ -14,13 +14,14 @@ describe('buildSecurityTxt (RFC 9116)', () => {
     expect(buildSecurityTxt({ ...base, KORO_SECURITY_CONTACT: undefined }, NOW)).toBeUndefined();
   });
 
-  it('zorunlu alanlar + dil + kanonik adres; politika yoksa Policy yok', () => {
+  it('zorunlu alanlar + dil + kanonik adres; politika ayarı yoksa Policy site içi /guvenlik', () => {
     expect(buildSecurityTxt(base, NOW)).toBe(
       [
         'Contact: mailto:guvenlik@koro.example',
         'Expires: 2027-04-29T00:00:00.000Z',
         'Preferred-Languages: tr, en',
         'Canonical: https://koro.example/.well-known/security.txt',
+        'Policy: https://koro.example/guvenlik',
         '',
       ].join('\n'),
     );
@@ -34,11 +35,11 @@ describe('buildSecurityTxt (RFC 9116)', () => {
     expect(expires.toISOString().endsWith('T00:00:00.000Z')).toBe(true);
   });
 
-  it('politika adresi verilince Policy satırı', () => {
-    const body = buildSecurityTxt(
-      { ...base, KORO_SECURITY_POLICY_URL: 'https://koro.example/guvenlik' },
-      NOW,
-    );
-    expect(body).toContain('Policy: https://koro.example/guvenlik\n');
+  it('dış politika adresi verilince Policy o adres (tek satır)', () => {
+    const body =
+      buildSecurityTxt({ ...base, KORO_SECURITY_POLICY_URL: 'https://policy.example/koro' }, NOW) ??
+      '';
+    expect(body).toContain('Policy: https://policy.example/koro\n');
+    expect(body.match(/^Policy:/gm)).toHaveLength(1);
   });
 });

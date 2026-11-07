@@ -98,7 +98,7 @@ const schema = z.object({
   KORO_PARENT_COMPANY_NAME: z.preprocess(blankAsUndefined, z.string().trim().max(200).optional()),
   /**
    * `/.well-known/security.txt` (RFC 9116) `Contact` alanı: e-posta, `mailto:` ya da `https:` adresi. İsteğe bağlı:
-   * yoksa security.txt üretilmez (404; yer tutucu iletişim yayımlanmaz).
+   * yoksa security.txt üretilmez (404; yer tutucu iletişim yayımlanmaz). Aynı değer `/guvenlik` sayfasında (WEB-079).
    */
   KORO_SECURITY_CONTACT: z.preprocess(
     blankAsUndefined,
@@ -116,7 +116,10 @@ const schema = z.object({
         return z.NEVER;
       }),
   ),
-  /** security.txt `Policy` alanı: güvenlik açığı bildirme politikasının adresi. İsteğe bağlı: yoksa alan yazılmaz. */
+  /**
+   * security.txt `Policy` alanı: ayrıca yayımlanmış dış politika adresi. İsteğe bağlı: yoksa `Policy` site içi
+   * `/guvenlik` sayfasıdır (WEB-079); verilirse o sayfa da bu adrese bağlantı verir.
+   */
   KORO_SECURITY_POLICY_URL: z.preprocess(blankAsUndefined, externalUrl.optional()),
   /**
    * Hata takibi (OPS-014; GlitchTip, Sentry protokolü) DSN'i: `https://<anahtar>@<host>/<proje>`. Yoksa hata takibi

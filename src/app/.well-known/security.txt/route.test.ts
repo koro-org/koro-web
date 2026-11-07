@@ -19,6 +19,7 @@ describe('GET /.well-known/security.txt', () => {
 
   it('iletişim verilince düz metin, çıplak e-postaya mailto: eklenir', async () => {
     vi.stubEnv('KORO_SECURITY_CONTACT', 'guvenlik@koro.example');
+    vi.stubEnv('KORO_SECURITY_POLICY_URL', '');
     const res = await GET();
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toBe('text/plain; charset=utf-8');
@@ -26,6 +27,6 @@ describe('GET /.well-known/security.txt', () => {
     expect(body).toMatch(/^Contact: mailto:guvenlik@koro\.example$/m);
     expect(body).toMatch(/^Expires: \d{4}-\d{2}-\d{2}T00:00:00\.000Z$/m);
     expect(body).toContain('Preferred-Languages: tr, en');
-    expect(body).not.toContain('Policy:');
+    expect(body).toMatch(/^Policy: https?:\/\/[^/]+\/guvenlik$/m); // ayar yok → site içi sayfa (WEB-079)
   });
 });

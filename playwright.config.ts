@@ -46,6 +46,8 @@ export default defineConfig({
       KORO_API_INTERNAL_URL: `http://127.0.0.1:${MOCK_API_PORT}`,
       KORO_PUBLIC_SITE_URL: baseURL,
       KORO_NOINDEX: 'true',
+      // WEB-079: sorumlu ifşa sayfası ve security.txt iletişimli hâliyle sınanır (boş durum birim testinde).
+      KORO_SECURITY_CONTACT: 'guvenlik@koro.example',
       NEXT_TELEMETRY_DISABLED: '1',
     },
   },
