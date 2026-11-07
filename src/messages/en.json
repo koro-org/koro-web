@@ -91,14 +91,18 @@
       "chooseSize": "Choose",
       "hqCity": "Headquarters city",
       "emailDomain": "E-mail domain",
-      "emailDomainHint": "E.g. example.com (free e-mail providers are not accepted). Changing it restarts the domain verification; it is verified at once when a company member whose e-mail is at the new domain saves it.",
+      "emailDomainHint": "The organization's own domain (e.g. example.com). Free, regional or disposable e-mail providers are not accepted; a university domain is accepted but not verified. Changing it restarts the domain verification; it is verified at once when a company member whose e-mail is at the new domain saves it.",
+      "emailDomainInvalid": "Enter a valid domain that is the organization's own; free, regional or disposable e-mail providers are not accepted.",
       "save": "Save company details",
       "domainVerified": "Domain verified ({date}).",
-      "domainNotVerified": "The domain is not verified yet.",
+      "domainNotVerified": "The domain is not verified yet. University and shared mail domains are not verified; the platform team reviews this information.",
       "taxIdMissing": "The company's tax ID is missing or invalid. Complete the VKN (or the TCKN for a sole proprietorship) and the tax office below.",
       "vknOnFile": "Tax ID number (VKN) on file: {taxNo}",
       "tcknOnFile": "Tax ID on file: TCKN (not stored or shown, under the KVKK).",
-      "taxIdNone": "No tax ID on file."
+      "taxIdNone": "No tax ID on file.",
+      "taxIdChangeWarning": "If you save the new tax ID, the company goes back to review: meanwhile its public profile is closed and no new orders or messages can be sent. Orders in progress and published posts are not affected. To confirm, verify your identity and save.",
+      "taxIdChangeAdmin": "You are correcting the tax ID as a platform admin; the company's status does not change. To confirm, verify your identity and save.",
+      "taxIdUnderReview": "Your tax ID changed and is under review again; meanwhile the public profile is closed and no new orders or messages can be sent."
     },
     "danger": {
       "ownerOnly": "Transferring ownership and closing the company are open to the company owner only.",
@@ -115,7 +119,7 @@
       "slug": "Page address",
       "slugHint": "The address of the company’s public page. Leave it blank to derive it from the company name.",
       "websiteHint": "Only addresses starting with https://.",
-      "emailDomainHint": "The company's own domain (e.g. example.com; free e-mail providers such as gmail.com are not accepted). If your account e-mail is at this domain, it is verified at once.",
+      "emailDomainHint": "The organization's own domain (e.g. example.com). Free, regional or disposable e-mail providers are not accepted; a university domain is accepted but not verified. It is verified at once when your account's e-mail is at this domain.",
       "legalNote": "A tax ID (the company's VKN, or the owner's TCKN for a sole proprietorship) and the tax office are required at registration. The billing title, address and MERSİS number are requested after registration, on the billing details page of the company panel.",
       "signOutNote": "For security, all your sessions are closed after registration and you need to sign in again. Company roles require two-step verification.",
       "submit": "Register the company",
@@ -4821,6 +4825,7 @@
         },
         "verify": "Verify",
         "verifyConfirm": "Verify and activate {name}?",
+        "reviewNote": "This queue also holds previously approved companies under review again because their tax ID changed. To reject one, close the organization; the founder is notified of the rejection.",
         "suspend": "Suspend",
         "suspendHint": "Required (at least 3 characters). A suspended organisation cannot be changed.",
         "reason": "Reason",
@@ -5035,6 +5040,7 @@
         "oldestFirst": "Oldest first",
         "newestFirst": "Newest first",
         "empty": "No reports match this filter.",
+        "emptyPage": "Nothing to show you on this page; there may be more on the next one.",
         "statuses": {
           "open": "Open",
           "in_review": "In review",
@@ -5043,6 +5049,8 @@
         }
       },
       "report": {
+        "interested": "You are a party to this report; another moderator must handle it.",
+        "messagesAdminOnly": "Only a platform admin can see the messages of a resolved report.",
         "back": "Back to reports",
         "title": "Report",
         "done": {

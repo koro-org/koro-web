@@ -19,7 +19,7 @@ import { useApiForm } from '@/lib/forms/use-api-form';
 import { orgPanelPaths } from '@/lib/routes';
 
 import { TAX_ID_CHECK, checkTaxId, taxIdBody } from '../tax-id';
-import { CompanyFields, useCompanyFieldLabels } from './company-fields';
+import { COMPANY_FIELD_INVALID, CompanyFields, useCompanyFieldLabels } from './company-fields';
 import { TaxIdFields, useTaxIdLabels } from './tax-id-fields';
 
 /**
@@ -87,6 +87,7 @@ export function CompanyCreateForm() {
     <ApiForm
       id="company-create"
       form={form}
+      invalidMessages={COMPANY_FIELD_INVALID}
       labels={{
         name: t('name'),
         slug: t('slug'),

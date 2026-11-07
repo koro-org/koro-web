@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils';
 import { ActorRef } from '../../components/actor-ref';
 import { BreakGlassRead } from '../../components/break-glass-read';
 import { useEnumLabel } from '../../components/use-enum-label';
+import { explainInterested } from '../interested';
 
 /**
  * Mesaj şikâyetinin mesajları (BE-162b, Q-43; `adminGetReportedMessages`): moderatörün konuşmaya tek bakışı, şikâyet
@@ -44,8 +45,10 @@ export function ReportedMessages({
       reasonHint={t('reasonHint')}
       ticketRef={false}
       once
-      read={async (headers) =>
-        okData(await adminGetReportedMessages(reportId, { ...NO_STORE, headers }))
+      read={(headers) =>
+        explainInterested(async () =>
+          okData(await adminGetReportedMessages(reportId, { ...NO_STORE, headers })),
+        )
       }
     >
       {(data) => <ReportedMessagesView data={data} me={me} canReadUsers={canReadUsers} />}

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -24,6 +25,7 @@ import { renderWithProviders } from '@/test/render';
 import { changedOrgProfileFields, changedPostContentFields, editedAfterSnapshot } from '../model';
 import { ModerateOrgForm, ModeratePostForm } from './moderation-forms';
 import { ReportDetail } from './report-detail';
+import { ReportList } from './report-list';
 
 vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation-mock')).navigationMock);
 
@@ -616,6 +618,90 @@ describe('changedOrgProfileFields', () => {
     expect([
       ...changedOrgProfileFields({ name: 'Ad', logo_file_id: 'f', taken_at: 'x' }, current()),
     ]).toEqual(['logo']);
+  });
+});
+
+describe('ReportDetail — taraf moderatör (BE-183)', () => {
+  const INTERESTED = 'Bu şikâyette tarafsınız, başka bir moderatör ele almalı.';
+  const messageReport = (over: Partial<AdminReportDTO> = {}) =>
+    report({ target_type: 'message', target: undefined, ...over });
+
+  it('karar 403 forbidden: başka moderatör ele almalı denir', async () => {
+    server.use(
+      problem('post', `/api/v1/admin/reports/${REPORT}/resolve`, {
+        status: 403,
+        code: 'forbidden',
+      }),
+    );
+    renderWithProviders(
+      <ReportDetail report={messageReport()} me={ME} canSuspendOrg={false} canReadUsers={false} />,
+    );
+    const resolve = screen.getByRole('region', { name: 'Şikâyeti sonuçlandır' });
+    const u = userEvent.setup();
+    await u.click(within(resolve).getByRole('radio', { name: 'Reddet' }));
+    await u.click(within(resolve).getByRole('button', { name: 'Kaydet' }));
+    expect(await within(resolve).findByText(INTERESTED)).toBeTruthy();
+  });
+
+  it('mesaj kopyası 403 forbidden: aynı metin; başka 403 kodu kendi metniyle', async () => {
+    server.use(
+      problem('get', `/api/v1/admin/reports/${REPORT}/messages`, {
+        status: 403,
+        code: 'forbidden',
+      }),
+    );
+    renderWithProviders(
+      <ReportDetail report={messageReport()} me={ME} canSuspendOrg={false} canReadUsers={false} />,
+    );
+    const section = screen.getByRole('region', { name: 'Şikâyet edilen mesajlar' });
+    const u = userEvent.setup();
+    await u.type(
+      within(section).getByRole('textbox', { name: /Erişim gerekçesi/ }),
+      'Şikâyet incelemesi için gerekli',
+    );
+    await u.click(within(section).getByRole('button', { name: 'Mesajları göster' }));
+    expect(await within(section).findByText(INTERESTED)).toBeTruthy();
+  });
+
+  it('çözülmüş mesaj şikâyeti: moderatöre okuma formu yok, platform yöneticisine var', () => {
+    const resolved = messageReport({ status: 'dismissed' });
+    const { unmount } = renderWithProviders(
+      <ReportDetail report={resolved} me={ME} canSuspendOrg={false} canReadUsers={false} />,
+    );
+    expect(screen.queryByRole('button', { name: 'Mesajları göster' })).toBeNull();
+    expect(screen.getByText(/yalnız platform yöneticisi görebilir/)).toBeTruthy();
+    unmount();
+    renderWithProviders(
+      <ReportDetail
+        report={resolved}
+        me={ME}
+        canSuspendOrg={false}
+        canReadUsers={false}
+        canReadResolvedMessages
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'Mesajları göster' })).toBeTruthy();
+  });
+});
+
+describe('ReportList (BE-183: kısa ya da boş sayfa)', () => {
+  it('boş sayfa + imleç: liste bitmiş sayılmaz, devam sayfası gelir', async () => {
+    server.use(
+      http.get('*/api/v1/admin/reports', () =>
+        HttpResponse.json({ items: [report()], next_cursor: undefined }),
+      ),
+    );
+    renderWithProviders(<ReportList params={{}} first={{ items: [], next_cursor: 'c1' }} />);
+    expect(screen.queryByText('Bu süzgeçte şikâyet yok.')).toBeNull();
+    expect(screen.getByText(/sonraki sayfada olabilir/)).toBeTruthy();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Daha fazla göster' }));
+    expect(await screen.findByRole('link')).toBeTruthy();
+    expect(screen.queryByText(/sonraki sayfada olabilir/)).toBeNull();
+  });
+
+  it('boş sayfa, imleç yok: gerçekten boş', () => {
+    renderWithProviders(<ReportList params={{}} first={{ items: [] }} />);
+    expect(screen.getByText('Bu süzgeçte şikâyet yok.')).toBeTruthy();
   });
 });
 

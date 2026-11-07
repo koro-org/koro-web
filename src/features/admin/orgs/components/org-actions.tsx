@@ -41,7 +41,8 @@ import { canHint } from '../../roles';
 
 /**
  * Org yönetimi eylemleri (WEB-015; 03 §5.2, §5.3, §5.7). Düğmeler org durumu ve rol ipucuna göre; karar Go'da.
- * - Doğrula (`adminVerifyOrg`, pad): inceleme bekleyen şirket → etkin.
+ * - Doğrula (`adminVerifyOrg`, pad): inceleme bekleyen şirket → etkin. Kuyrukta vergi kimliği değişen, daha önce
+ *   onaylanmış şirket de olur (BE-183); reddetmek kapatmaktır.
  * - Askıya al / yeniden etkinleştir (`adminSuspendOrg`/`adminReactivateOrg`, pad · R): gerekçe + yeniden doğrulama.
  * - Moderasyon (`adminModerateOrg`, moderatör + pad; paylaşımı durdurma yalnız pad, k17).
  * - Kulübün hassas bayrağı (`adminSetClubSensitivity`, pad · R): üyelik gizlenir, kulübün kitle anahtarları silinir;
@@ -74,6 +75,7 @@ export function OrgAdminActions({
       <p role="status" className="text-sm font-medium text-success">
         {notice}
       </p>
+      {manage && org.status === 'pending_review' ? <p>{t('reviewNote')}</p> : null}
       {manage && org.status === 'pending_review' ? (
         <ActionButton
           run={async () => okData(await adminVerifyOrg(org.org_id, {}))}

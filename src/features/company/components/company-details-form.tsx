@@ -2,6 +2,7 @@
 
 import { useFormatter, useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
+import { useWatch } from 'react-hook-form';
 import { z } from 'zod';
 
 import { ApiForm } from '@/components/forms/api-form';
@@ -11,16 +12,24 @@ import { useStepUpGuard } from '@/components/forms/step-up';
 import { SectionCard } from '@/components/ui/card';
 import { Notice } from '@/components/ui/notice';
 import { useOrgProfileVersion } from '@/features/org/components/org-profile-editor';
+import {
+  EMPTY_REAUTH,
+  ReauthField,
+  reauthKind,
+  type ReauthKind,
+  reauthSchema,
+  useReauthLabels,
+} from '@/features/security/reauth';
 import { useRouter } from '@/i18n/navigation';
 import { updateOrg } from '@/lib/api/generated/endpoints/orgs/orgs';
 import { UpdateOrgBody } from '@/lib/api/generated/zod/orgs/orgs.zod';
-import { okData } from '@/lib/api/http';
+import { ApiError, okData } from '@/lib/api/http';
 import { dirtyValues } from '@/lib/forms/dirty';
 import { blankAsUndefined } from '@/lib/forms/schema';
 import { useApiForm } from '@/lib/forms/use-api-form';
 
 import { TAX_ID_CHECK, checkTaxId, isTaxIdKind, taxIdBody, type TaxIdKind } from '../tax-id';
-import { CompanyFields, useCompanyFieldLabels } from './company-fields';
+import { COMPANY_FIELD_INVALID, CompanyFields, useCompanyFieldLabels } from './company-fields';
 import { CompanyReviewBadges } from './company-review-badges';
 import { TaxIdFields, useTaxIdLabels } from './tax-id-fields';
 
@@ -40,10 +49,16 @@ import { TaxIdFields, useTaxIdLabels } from './tax-id-fields';
  * Vergi dairesi ön doludur; boşaltılırsa boş metin gider ve Go 422 `orgs.tax_id_required` ile reddeder (temizlenemez).
  * Rozetler Go'nun inceleme bayraklarından (`tax_id_valid`, `domain_verified`); vergi kimliği olmayan eski şirkete
  * "tamamla" uyarısı.
+ *
+ * Vergi kimliği değişimi (BE-183, WEB-078): kanıtın gerekip gerekmediğini yalnız Go bilir (maskeli VKN'den "aynı numara"
+ * anlaşılmaz; aynı VKN, ilk kimlik ve inceleme bekleyen şirket kanıt istemez). Bu yüzden ilk gönderim kanıtsızdır; Go 403
+ * `identity.reauth_required` derse hiçbir şey değişmemiştir: form korunur, sonucu anlatan uyarı ve kanıt alanı açılır,
+ * aynı ETag'le yeniden gönderilir. Bu adım kaydetmeden önceki onaydır. Numara silinirse adım kapanır. Başarıda Go
+ * `pending_review` döndürdüyse yeniden inceleme uyarısı; platform yöneticisi düzeltmesinde şirket düşmez.
  */
 const B = UpdateOrgBody.shape;
 
-function detailsSchema(currentKind: TaxIdKind | undefined) {
+function detailsSchema(currentKind: TaxIdKind | undefined, proof: ReauthKind | 'none') {
   return z
     .object({
       sector_code: blankAsUndefined(B.sector_code),
@@ -54,6 +69,7 @@ function detailsSchema(currentKind: TaxIdKind | undefined) {
       tax_no: B.tax_no.unwrap(),
       tckn: B.tckn.unwrap(),
       tax_office: B.tax_office.unwrap(),
+      reauth: reauthSchema(B.reauth, proof),
     })
     .superRefine(
       (values, ctx) => checkTaxId(values, ctx, { required: false, currentKind }),
@@ -78,9 +94,15 @@ export type CompanyDetailsView = {
 export function CompanyDetailsForm({
   orgId,
   company,
+  mfaEnabled,
+  platformAdmin,
 }: {
   orgId: string;
   company: CompanyDetailsView;
+  /** Kanıt türü (`reauthKind`). */
+  mfaEnabled: boolean;
+  /** İpucu: platform yöneticisinin düzeltmesi şirketi incelemeye düşürmez (karar Go'da). */
+  platformAdmin: boolean;
 }) {
   const { send } = useOrgProfileVersion();
   const t = useTranslations('company.details');
@@ -90,8 +112,16 @@ export function CompanyDetailsForm({
   const router = useRouter();
   const guard = useStepUpGuard();
   const [saved, setSaved] = useState(false);
+  const [proofAsked, setProofAsked] = useState(false);
+  const [underReview, setUnderReview] = useState(false);
+  const kind = reauthKind(mfaEnabled);
+  const reauthLabels = useReauthLabels(kind);
   const currentKind = isTaxIdKind(company.tax_id_kind) ? company.tax_id_kind : undefined;
-  const schema = useMemo(() => detailsSchema(currentKind), [currentKind]);
+  const [proofOpen, setProofOpen] = useState(false);
+  const schema = useMemo(
+    () => detailsSchema(currentKind, proofOpen ? kind : 'none'),
+    [currentKind, proofOpen, kind],
+  );
   const form = useApiForm(schema, {
     sector_code: company.sector_code ?? '',
     size_band: company.size_band ?? '',
@@ -101,7 +131,16 @@ export function CompanyDetailsForm({
     tax_no: '',
     tckn: '',
     tax_office: company.tax_office ?? '',
+    reauth: EMPTY_REAUTH,
   });
+  const [tax_id_kind, tax_no, tckn] = useWatch({
+    control: form.control,
+    name: ['tax_id_kind', 'tax_no', 'tckn'],
+  });
+  // Kanıt adımı yalnız gönderilecek yeni numara varken açık kalır (render sırasında türetilir).
+  const proofNeeded =
+    proofAsked && Object.keys(taxIdBody({ tax_id_kind, tax_no, tckn })).length > 0;
+  if (proofOpen !== proofNeeded) setProofOpen(proofNeeded);
   return (
     <SectionCard aria-labelledby="company-details-title">
       <h2 id="company-details-title">{t('title')}</h2>
@@ -120,24 +159,38 @@ export function CompanyDetailsForm({
             : t('taxIdNone')}
       </p>
       <SavedStatus saved={saved} />
+      {underReview ? <Notice variant="warning">{t('taxIdUnderReview')}</Notice> : null}
       <ApiForm
         id="company-details"
         form={form}
-        labels={{ ...companyLabels, ...taxLabels }}
+        labels={{ ...companyLabels, ...taxLabels, ...(proofNeeded ? reauthLabels : {}) }}
+        invalidMessages={COMPANY_FIELD_INVALID}
         submit={(values) =>
           guard(async () => {
             setSaved(false);
-            const { tax_id_kind, tax_no, tckn, ...rest } = values;
+            setUnderReview(false);
+            const { tax_id_kind, tax_no, tckn, reauth, ...rest } = values;
             const body = {
               ...dirtyValues(rest, form.formState.dirtyFields),
               ...taxIdBody({ tax_id_kind, tax_no, tckn }),
+              ...(proofNeeded ? { reauth } : {}),
             };
-            return okData(await send((headers) => updateOrg(orgId, body, { headers })));
+            try {
+              const org = okData(await send((headers) => updateOrg(orgId, body, { headers })));
+              return { org, proved: proofNeeded };
+            } catch (error) {
+              if (error instanceof ApiError && error.code === 'identity.reauth_required') {
+                setProofAsked(true);
+              }
+              throw error;
+            }
           })
         }
-        onSuccess={() => {
-          // Yazılan numara formda kalmaz: kayıtlı kimlik yalnız Go'nun (maskeli) hâliyle görünür.
-          form.reset({ ...form.getValues(), tax_no: '', tckn: '' });
+        onSuccess={({ org, proved }) => {
+          // Yazılan numara ve kanıt formda kalmaz: kayıtlı kimlik yalnız Go'nun (maskeli) hâliyle görünür.
+          form.reset({ ...form.getValues(), tax_no: '', tckn: '', reauth: EMPTY_REAUTH });
+          setProofAsked(false);
+          setUnderReview(proved && org.status === 'pending_review');
           setSaved(true);
           router.refresh();
         }}
@@ -154,6 +207,14 @@ export function CompanyDetailsForm({
                 })
               : t('domainNotVerified')}
           </p>
+        ) : null}
+        {proofNeeded ? (
+          <>
+            <Notice variant="warning">
+              {t(platformAdmin ? 'taxIdChangeAdmin' : 'taxIdChangeWarning')}
+            </Notice>
+            <ReauthField kind={kind} />
+          </>
         ) : null}
         <SubmitButton>{t('save')}</SubmitButton>
       </ApiForm>

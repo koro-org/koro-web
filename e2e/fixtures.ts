@@ -79,6 +79,8 @@ export const CONTACT_REQUEST_ID = '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c07';
 export const MESSAGE_REPORT_ID = '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c08';
 export const ORG_REPORT_ID = '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c10';
 export const POST_REPORT_ID = '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c14';
+/** Oturumdaki kişinin taraf olduğu şikâyet (BE-183): Go okumayı 403 `forbidden` ile reddeder. */
+export const INTERESTED_REPORT_ID = '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c78';
 /** Yalnız üyelere açık etkinlik (WEB-059): oturumlu etkinlik görünümü (`/etkinliklerim/etkinlik/…`) için. */
 export const MEMBERS_EVENT_ID = '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c0b';
 /** Sabit verisi olmayan kayıtların yol kimliği (WEB-059): yanıt sözleşmeden üretilir. */
@@ -118,7 +120,13 @@ const ME = getGetMeResponseMock({
   terms: { acceptance_required: false, accepted_at: NOW, current_version: '1' },
   // SMS (WEB-063): güvenlik ayarlarında telefon bölümü ve SMS ikinci adımı görünsün.
   sms_available: true,
-  phone: { number_hint: '***67', verified_at: NOW, sms_mfa_enabled: false },
+  phone: {
+    number_hint: '***67',
+    verified_at: NOW,
+    sms_mfa_enabled: false,
+    sms_reset_allowed: false,
+    sms_reset_enabled: false,
+  },
 });
 
 type OrgKind = 'club' | 'company' | 'university';
@@ -855,6 +863,17 @@ export const fixtureHandlers = [
     activity_ranking_choice: 'disabled',
   }),
   getGetMyContactRequestMockHandler(ACCEPTED_REQUEST),
+  http.get(`*/api/v1/admin/reports/${INTERESTED_REPORT_ID}`, () =>
+    HttpResponse.json(
+      {
+        type: 'urn:koro:problem:forbidden',
+        title: 'Forbidden',
+        status: 403,
+        code: 'forbidden',
+      },
+      { status: 403, headers: { 'Content-Type': 'application/problem+json' } },
+    ),
+  ),
   getAdminGetReportMockHandler(({ params }) =>
     params.reportId === ORG_REPORT_ID
       ? ORG_REPORT

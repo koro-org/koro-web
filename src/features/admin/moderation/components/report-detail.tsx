@@ -11,6 +11,7 @@ import { useStepUpGuard } from '@/components/forms/step-up';
 import { Badge, statusBadgeVariant } from '@/components/ui/badge';
 import { SectionCard } from '@/components/ui/card';
 import { DescriptionList } from '@/components/ui/description-list';
+import { Notice } from '@/components/ui/notice';
 import { Link, useRouter } from '@/i18n/navigation';
 import { adminResolveReport } from '@/lib/api/generated/endpoints/feed/feed';
 import type { AdminReportDTO, ReportedPostDTO } from '@/lib/api/generated/model';
@@ -24,6 +25,7 @@ import { ADMIN_PATHS } from '@/lib/routes';
 
 import { ActorRef } from '../../components/actor-ref';
 import { useEnumLabel } from '../../components/use-enum-label';
+import { explainInterested } from '../interested';
 import { ModerateOrgForm, ModeratePostForm } from './moderation-forms';
 import { PostMediaList } from './post-media';
 import { ReportedMessages } from './reported-messages';
@@ -41,6 +43,9 @@ import { ReportedPostContent } from './reported-post';
  * (`ReportedMessages`). Gönderi/org moderasyon formları yoktur (tedbir başka ekranda: şirket ya da kullanıcı askıya
  * alma); "işlem yapıldı" alınan tedbiri yazan bir sonuç notu ister (Go 422).
  *
+ * Şikâyetin tarafı olan moderatöre Go 403 verir (BE-183): sayfa, karar formu ve mesaj kopyası bunu "başka bir moderatör
+ * ele almalı" diye söyler (`explainInterested`). Çözülmüş mesaj şikâyetinin kopyasını yalnız platform yöneticisi okur.
+ *
  * **Kuruluş şikâyeti** (BE-180, `target_type=org`): şikâyet anındaki profil, güncel profil, saklanan logolar
  * (`ReportedOrgProfile`).
  *
@@ -54,11 +59,14 @@ export function ReportDetail({
   me,
   canSuspendOrg,
   canReadUsers,
+  canReadResolvedMessages = false,
 }: {
   report: AdminReportDTO;
   me: string;
   canSuspendOrg: boolean;
   canReadUsers: boolean;
+  /** İpucu: çözülmüş mesaj şikâyetinin kopyası yalnız platform yöneticisine açık (BE-183; karar Go'da). */
+  canReadResolvedMessages?: boolean;
 }) {
   const t = useTranslations('admin.moderation.report');
   const label = useEnumLabel();
@@ -160,7 +168,11 @@ export function ReportDetail({
         </SectionCard>
       ) : null}
       {message ? (
-        <ReportedMessages reportId={r.report_id} me={me} canReadUsers={canReadUsers} />
+        open || canReadResolvedMessages ? (
+          <ReportedMessages reportId={r.report_id} me={me} canReadUsers={canReadUsers} />
+        ) : (
+          <Notice variant="info">{t('messagesAdminOnly')}</Notice>
+        )
       ) : null}
       {open && target?.post ? (
         <SectionCard aria-labelledby="admin-report-post-title">
@@ -283,8 +295,10 @@ function ResolveForm({
               ...(values.status === 'in_review' ? { assign_to_me: values.assign_to_me } : {}),
               ...(values.resolution_note ? { resolution_note: values.resolution_note } : {}),
             };
-            return okData(
-              await adminResolveReport(r.report_id, body, { headers: idempotency.headers(body) }),
+            return explainInterested(async () =>
+              okData(
+                await adminResolveReport(r.report_id, body, { headers: idempotency.headers(body) }),
+              ),
             );
           })
         }

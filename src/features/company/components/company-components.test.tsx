@@ -47,7 +47,12 @@ describe('CompanyDetailsForm (updateOrg şirket alanları)', () => {
   const renderEditor = (details: CompanyDetailsView = company) =>
     renderWithProviders(
       <OrgProfileEditor orgId={ORG} org={{ name: 'Örnek' }} etag={'"o1"'}>
-        <CompanyDetailsForm orgId={ORG} company={details} />
+        <CompanyDetailsForm
+          orgId={ORG}
+          company={details}
+          mfaEnabled={false}
+          platformAdmin={false}
+        />
       </OrgProfileEditor>,
     );
 
@@ -119,7 +124,12 @@ describe('CompanyDetailsForm vergi kimliği (BE-165, WEB-054)', () => {
   const renderEditor = (details: CompanyDetailsView) =>
     renderWithProviders(
       <OrgProfileEditor orgId={ORG} org={{ name: 'Örnek' }} etag={'"o1"'}>
-        <CompanyDetailsForm orgId={ORG} company={details} />
+        <CompanyDetailsForm
+          orgId={ORG}
+          company={details}
+          mfaEnabled={false}
+          platformAdmin={false}
+        />
       </OrgProfileEditor>,
     );
   const save = () => screen.getByRole('button', { name: 'Şirket bilgilerini kaydet' });
@@ -218,6 +228,157 @@ describe('CompanyDetailsForm vergi kimliği (BE-165, WEB-054)', () => {
     await user.click(save());
     await vi.waitFor(() => expect(seen).toHaveLength(1));
     expect(seen).toEqual([{ size_band: '51-200' }]);
+  });
+});
+
+describe('CompanyDetailsForm vergi kimliği değişimi (BE-183, WEB-078)', () => {
+  const NEW_VKN = '1234567890';
+  const company: CompanyDetailsView = {
+    sector_code: 'yazilim',
+    size_band: '11-50',
+    hq_city: 'İstanbul',
+    tax_id_kind: 'vkn',
+    tax_no: '******7890',
+    tax_office: 'Kadıköy',
+    tax_id_valid: true,
+  };
+  type Seen = { ifMatch: string | null; body: Record<string, unknown> };
+  const renderEditor = (mfaEnabled = false, platformAdmin = false) =>
+    renderWithProviders(
+      <OrgProfileEditor orgId={ORG} org={{ name: 'Örnek' }} etag={'"o1"'}>
+        <CompanyDetailsForm
+          orgId={ORG}
+          company={company}
+          mfaEnabled={mfaEnabled}
+          platformAdmin={platformAdmin}
+        />
+      </OrgProfileEditor>,
+    );
+  const save = () => screen.getByRole('button', { name: 'Şirket bilgilerini kaydet' });
+  const problemResponse = (code: string, status: number) =>
+    HttpResponse.json(
+      { type: `urn:koro:problem:${code}`, title: code, status, code },
+      { status, headers: { 'Content-Type': 'application/problem+json' } },
+    );
+
+  /** Go'nun akışı: kanıtsız 403 required; yanlış parola 403 failed; doğru kanıtla `status` döner. */
+  function goHandler(seen: Seen[], status: string) {
+    return http.patch('*/api/v1/orgs/:orgId', async ({ request }) => {
+      const body = (await request.json()) as Record<string, unknown>;
+      seen.push({ ifMatch: request.headers.get('if-match'), body });
+      const reauth = body.reauth as { password?: string; totp_code?: string } | undefined;
+      if (!reauth) return problemResponse('identity.reauth_required', 403);
+      if (reauth.password === 'yanlis') return problemResponse('identity.reauth_failed', 403);
+      return HttpResponse.json(
+        {
+          org_id: ORG,
+          kind: 'company',
+          name: 'Örnek',
+          slug: 'ornek',
+          status,
+          verified: status === 'active',
+        },
+        { headers: { ETag: '"o2"' } },
+      );
+    });
+  }
+
+  it('kanıtsız 403: form korunur, kanıt istenir; yanlış ve doğru parola aynı ETag ile; sonra inceleme uyarısı', async () => {
+    const seen: Seen[] = [];
+    server.use(goHandler(seen, 'pending_review'));
+    renderEditor();
+    expect(screen.queryByLabelText('Mevcut parola')).toBeNull();
+    const user = userEvent.setup();
+    const number = screen.getByLabelText('Vergi kimlik numarası (VKN)') as HTMLInputElement;
+    await user.type(number, NEW_VKN);
+    await user.click(save());
+
+    const proof = await screen.findByLabelText(/parola/i);
+    expect(number.value).toBe(NEW_VKN);
+    expect(screen.getByText(/yeniden incelemeye düşer/)).toBeTruthy();
+    expect(seen[0]!.body).toEqual({ tax_no: NEW_VKN });
+
+    await user.type(proof, 'yanlis');
+    await user.click(save());
+    await vi.waitFor(() => expect(seen).toHaveLength(2));
+    expect(await screen.findByText('Parola ya da doğrulama kodu hatalı.')).toBeTruthy();
+    expect(number.value).toBe(NEW_VKN);
+
+    await user.clear(proof);
+    await user.type(proof, 'dogru-parola');
+    await user.click(save());
+    expect(await screen.findByText(/Vergi kimliğiniz değişti, yeniden inceleniyor/)).toBeTruthy();
+    expect(seen.map((s) => s.ifMatch)).toEqual(['"o1"', '"o1"', '"o1"']);
+    expect(seen[2]!.body).toEqual({ tax_no: NEW_VKN, reauth: { password: 'dogru-parola' } });
+    expect(screen.queryByLabelText(/parola/i)).toBeNull();
+    expect(number.value).toBe('');
+  });
+
+  it('MFA hesabında kanıt TOTP; platform yöneticisi şirket düşmez, inceleme uyarısı yok', async () => {
+    const seen: Seen[] = [];
+    server.use(goHandler(seen, 'active'));
+    renderEditor(true, true);
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText('Vergi kimlik numarası (VKN)'), NEW_VKN);
+    await user.click(save());
+    const proof = await screen.findByRole('textbox', { name: /Doğrulama kodu/ });
+    expect(screen.getByText(/durumu değişmez/)).toBeTruthy();
+    await user.type(proof, '123456');
+    await user.click(save());
+    await vi.waitFor(() => expect(navigationMock.router.refresh).toHaveBeenCalled());
+    await vi.waitFor(() => expect(seen).toHaveLength(2));
+    expect(seen[1]!.body).toEqual({ tax_no: NEW_VKN, reauth: { totp_code: '123456' } });
+    expect(screen.queryByText(/yeniden inceleniyor/)).toBeNull();
+  });
+
+  it('numara silinince kanıt adımı kapanır, diğer alan kanıtsız gider', async () => {
+    const seen: Seen[] = [];
+    server.use(
+      http.patch('*/api/v1/orgs/:orgId', async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>;
+        seen.push({ ifMatch: request.headers.get('if-match'), body });
+        if (body.tax_no) return problemResponse('identity.reauth_required', 403);
+        return HttpResponse.json(
+          { org_id: ORG, kind: 'company', name: 'Örnek', slug: 'ornek', status: 'active' },
+          { headers: { ETag: '"o2"' } },
+        );
+      }),
+    );
+    renderEditor();
+    const user = userEvent.setup();
+    const number = screen.getByLabelText('Vergi kimlik numarası (VKN)');
+    await user.type(number, NEW_VKN);
+    await user.click(save());
+    await screen.findByLabelText(/parola/i);
+    await user.clear(number);
+    expect(screen.queryByLabelText(/parola/i)).toBeNull();
+    await user.selectOptions(screen.getByLabelText('Çalışan sayısı'), '51-200');
+    await user.click(save());
+    await vi.waitFor(() => expect(seen).toHaveLength(2));
+    expect(seen[1]!.body).toEqual({ size_band: '51-200' });
+  });
+
+  it('e-posta alan adı 422 (kodsuz alan hatası): alanın kuralı söylenir', async () => {
+    server.use(
+      http.patch('*/api/v1/orgs/:orgId', () =>
+        HttpResponse.json(
+          {
+            type: 'urn:koro:problem:validation_failed',
+            title: 'Validation failed',
+            status: 422,
+            code: 'validation_failed',
+            errors: [{ location: 'body.email_domain', message: 'free provider' }],
+          },
+          { status: 422, headers: { 'Content-Type': 'application/problem+json' } },
+        ),
+      ),
+    );
+    renderEditor();
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText('E-posta alan adı'), 'outlook.de');
+    await user.click(save());
+    expect((await screen.findAllByText(/kurumun kendi alan adı olmalı/)).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Bu değer geçersiz/)).toBeNull();
   });
 });
 

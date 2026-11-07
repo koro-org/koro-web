@@ -61,6 +61,8 @@ export default async function Page({ params }: OrgRouteParams) {
         >
           <CompanyDetailsForm
             orgId={ctx.orgId}
+            mfaEnabled={ctx.mfaEnabled}
+            platformAdmin={ctx.platformAdmin}
             company={{
               sector_code: ctx.org.company?.sector_code,
               size_band: ctx.org.company?.size_band,

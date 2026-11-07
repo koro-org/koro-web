@@ -91,14 +91,18 @@
       "chooseSize": "Seç",
       "hqCity": "Merkez şehri",
       "emailDomain": "E-posta alan adı",
-      "emailDomainHint": "Ör. ornek.com.tr (ücretsiz e-posta sağlayıcıları olmaz). Değiştirirsen alan adı doğrulaması baştan başlar; e-postası yeni alan adında olan bir şirket üyesi kaydederse hemen doğrulanır.",
+      "emailDomainHint": "Kurumun kendi alan adı (ör. ornek.com.tr). Ücretsiz, bölgesel ya da tek kullanımlık e-posta sağlayıcıları olmaz; üniversite alan adı kabul edilir ama doğrulanmaz. Değiştirirsen alan adı doğrulaması baştan başlar; e-postası yeni alan adında olan bir şirket üyesi kaydederse hemen doğrulanır.",
+      "emailDomainInvalid": "Geçerli bir alan adı ve kurumun kendi alan adı olmalı; ücretsiz, bölgesel ya da tek kullanımlık e-posta sağlayıcıları olmaz.",
       "save": "Şirket bilgilerini kaydet",
       "domainVerified": "Alan adı doğrulandı ({date}).",
-      "domainNotVerified": "Alan adı henüz doğrulanmadı.",
+      "domainNotVerified": "Alan adı henüz doğrulanmadı. Üniversite ve paylaşımlı e-posta alan adları doğrulanmaz; bilgiyi platform ekibi inceler.",
       "taxIdMissing": "Şirketin vergi kimliği eksik ya da geçersiz. Aşağıdan VKN'yi (şahıs şirketiyse TCKN'yi) ve vergi dairesini tamamla.",
       "vknOnFile": "Kayıtlı vergi kimlik numarası (VKN): {taxNo}",
       "tcknOnFile": "Kayıtlı vergi kimliği: TCKN (KVKK gereği saklanmaz ve gösterilmez).",
-      "taxIdNone": "Kayıtlı vergi kimliği yok."
+      "taxIdNone": "Kayıtlı vergi kimliği yok.",
+      "taxIdChangeWarning": "Yeni vergi kimliğini kaydedersen şirket yeniden incelemeye düşer: bu sürede herkese açık profil kapalı olur, yeni sipariş ve mesaj gönderilemez. Süren siparişler ve yayımlanmış gönderiler etkilenmez. Onaylıyorsan kimliğini doğrulayıp kaydet.",
+      "taxIdChangeAdmin": "Vergi kimliğini platform yöneticisi olarak düzeltiyorsun; şirketin durumu değişmez. Onaylıyorsan kimliğini doğrulayıp kaydet.",
+      "taxIdUnderReview": "Vergi kimliğiniz değişti, yeniden inceleniyor; bu sürede herkese açık profil kapalı, yeni sipariş ve mesaj gönderilemez."
     },
     "danger": {
       "ownerOnly": "Sahiplik devri ve şirketi kapatma yalnız şirket sahibine açıktır.",
@@ -115,7 +119,7 @@
       "slug": "Sayfa adresi",
       "slugHint": "Şirketin herkese açık sayfasının adresi. Boş bırakırsan şirket adından türetilir.",
       "websiteHint": "Yalnız https:// ile başlayan adres.",
-      "emailDomainHint": "Şirketin kendi alan adı (ör. ornek.com.tr; gmail.com gibi ücretsiz e-posta sağlayıcıları olmaz). Hesabının e-postası bu alan adındaysa hemen doğrulanır.",
+      "emailDomainHint": "Kurumun kendi alan adı (ör. ornek.com.tr). Ücretsiz, bölgesel ya da tek kullanımlık e-posta sağlayıcıları olmaz; üniversite alan adı kabul edilir ama doğrulanmaz. Hesabının e-postası bu alan adındaysa hemen doğrulanır.",
       "legalNote": "Vergi kimliği (şirket için VKN, şahıs şirketi için sahibinin TCKN'si) ve vergi dairesi kayıtta zorunlu. Fatura unvanı, adres ve MERSİS kayıttan sonra şirket panelindeki fatura bilgileri sayfasında istenir.",
       "signOutNote": "Güvenlik gereği kayıttan sonra bütün oturumların kapatılır ve yeniden giriş yapman gerekir. Şirket rolleri iki adımlı doğrulama ister.",
       "submit": "Şirketi kaydet",
@@ -4821,6 +4825,7 @@
         },
         "verify": "Doğrula",
         "verifyConfirm": "{name} doğrulansın ve etkinleşsin mi?",
+        "reviewNote": "Bu kuyrukta vergi kimliği değiştiği için yeniden incelenen, daha önce onaylanmış şirketler de olur. Reddetmek için organizasyonu kapat; kurucuya ret bildirimi gider.",
         "suspend": "Askıya al",
         "suspendHint": "Zorunlu (en az 3 karakter). Askıdaki organizasyonda değişiklik yapılamaz.",
         "reason": "Gerekçe",
@@ -5035,6 +5040,7 @@
         "oldestFirst": "En eski önce",
         "newestFirst": "En yeni önce",
         "empty": "Bu süzgeçte şikâyet yok.",
+        "emptyPage": "Bu sayfada sana gösterilecek şikâyet yok; sonraki sayfada olabilir.",
         "statuses": {
           "open": "Açık",
           "in_review": "İncelemede",
@@ -5043,6 +5049,8 @@
         }
       },
       "report": {
+        "interested": "Bu şikâyette tarafsınız, başka bir moderatör ele almalı.",
+        "messagesAdminOnly": "Çözülmüş şikâyetin mesajlarını yalnız platform yöneticisi görebilir.",
         "back": "Şikâyetlere dön",
         "title": "Şikâyet",
         "done": {
