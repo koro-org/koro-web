@@ -897,6 +897,85 @@ test.describe('oturumlu', () => {
     });
   });
 
+  test('SMS ile parola sıfırlama (WEB-074): rolde neden, kapalı → aç, bekleme tarihi', async ({
+    page,
+    context,
+  }) => {
+    const S = tr.security.smsReset;
+    const region = () => page.getByRole('region', { name: S.title, exact: true });
+
+    // Fikstür hesabının rolleri var: form yok, yalnız neden.
+    await audit(page, '/ayarlar/guvenlik');
+    await expect(region().getByText(S.blockedRole, { exact: true })).toBeVisible();
+    await expect(region().getByRole('button')).toHaveCount(0);
+
+    await context.setExtraHTTPHeaders({ cookie: '__Host-koro_session=e2e-sms-sifirlama-kapali' });
+    const bodies: unknown[] = [];
+    await page.route('**/api/v1/me/phone/sms-reset', (route) => {
+      bodies.push(route.request().postDataJSON());
+      return route.fulfill({ status: 204 });
+    });
+    await audit(page, '/ayarlar/guvenlik');
+    await expect(region().getByText(S.statusOff, { exact: true })).toBeVisible();
+    await expect(region().getByText(S.risk, { exact: true })).toBeVisible();
+    await region()
+      .getByLabel(tr.security.reauth.password, { exact: true })
+      .fill('uzun-ve-ozel-bir-parola');
+    await region().getByRole('button', { name: S.enable, exact: true }).click();
+    await expect(
+      page.getByText(tr.security.phone.notices.smsResetOn, { exact: true }),
+    ).toBeVisible();
+    expect(bodies).toEqual([{ reauth: { password: 'uzun-ve-ozel-bir-parola' } }]);
+
+    await context.setExtraHTTPHeaders({ cookie: '__Host-koro_session=e2e-sms-sifirlama-bekliyor' });
+    await audit(page, '/ayarlar/guvenlik');
+    await expect(region().getByText(/2099/)).toBeVisible();
+    await expect(region().getByRole('button', { name: S.disable, exact: true })).toBeVisible();
+  });
+
+  test('telefon faktörü (WEB-074): mevcut numaraya kod, sonra kaldır', async ({
+    page,
+    context,
+  }) => {
+    const C = tr.security.phoneCode;
+    const R = tr.security.phone.remove;
+    await context.setExtraHTTPHeaders({ cookie: '__Host-koro_session=e2e-sms-adimi' });
+    const sends: unknown[] = [];
+    const removes: unknown[] = [];
+    await page.route('**/api/v1/me/phone/change-code', (route) => {
+      sends.push(route.request().postDataJSON());
+      return route.fulfill({
+        status: 202,
+        contentType: 'application/json',
+        body: JSON.stringify({ expires_at: '2026-11-02T10:10:00Z', phone_hint: '***67' }),
+      });
+    });
+    await page.route('**/api/v1/me/phone/remove', (route) => {
+      removes.push(route.request().postDataJSON());
+      return route.fulfill({ status: 204 });
+    });
+    await audit(page, '/ayarlar/guvenlik');
+    await page.getByRole('button', { name: R.open, exact: true }).click();
+    const form = page.getByRole('region', { name: R.title, exact: true });
+    await expect(form.getByText(C.noAccess, { exact: true })).toBeVisible();
+    await form
+      .getByLabel(tr.security.reauth.password, { exact: true })
+      .fill('uzun-ve-ozel-bir-parola');
+    await form.getByRole('button', { name: C.send, exact: true }).click();
+    await expect(form.getByRole('status')).toContainText('***67');
+    const code = form.getByRole('textbox', { name: C.code, exact: true });
+    await expect(code).toHaveAttribute('autocomplete', 'one-time-code');
+    await expectPageChecks(page, '/ayarlar/guvenlik (mevcut numaraya kod)');
+    await code.fill('123456');
+    await form.getByRole('button', { name: R.submit, exact: true }).click();
+    await expect(page.getByText(tr.security.phone.notices.removed, { exact: true })).toBeVisible();
+    expect(sends).toEqual([{ reauth: { password: 'uzun-ve-ozel-bir-parola' } }]);
+    expect(removes).toEqual([
+      { reauth: { password: 'uzun-ve-ozel-bir-parola' }, phone_code: '123456' },
+    ]);
+    expect(page.url()).not.toContain('123456');
+  });
+
   test('mobil menü açıkken', async ({ page }) => {
     await audit(page, '/duyurular');
     const menu = page.getByRole('button', { name: tr.shell.menu, exact: true });

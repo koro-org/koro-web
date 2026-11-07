@@ -27,7 +27,7 @@ const PHONE = {
   number_hint: HINT,
   verified_at: '2026-10-20T10:00:00Z',
   sms_mfa_enabled: false,
-  sms_reset_allowed: false,
+  sms_reset_allowed: true,
   sms_reset_enabled: false,
 };
 const SENT = { expires_at: '2026-10-25T10:10:00Z', phone_hint: HINT };
@@ -262,14 +262,15 @@ describe('PhoneSection', () => {
     expect(enable.bodies).toEqual([{ reauth: { password: PASSWORD } }]);
     unmount();
 
+    // Parola kanıtıyla kapatma mevcut numaraya kod da ister (BE-186): `phone-code.test.tsx`.
     renderWithProviders(
-      <PhoneSection available phone={{ ...PHONE, sms_mfa_enabled: true }} reauth="password" />,
+      <PhoneSection available phone={{ ...PHONE, sms_mfa_enabled: true }} reauth="totp" />,
     );
     region = screen.getByRole('region', { name: 'SMS ile iki adımlı giriş' });
     expect(within(region).getByText(/Açık/)).toBeTruthy();
-    await user.type(within(region).getByLabelText('Mevcut parolan'), PASSWORD);
+    await user.type(within(region).getByLabelText('Doğrulama kodu'), '654321');
     await user.click(within(region).getByRole('button', { name: 'SMS ile girişi kapat' }));
     expect(await screen.findByText('SMS ile iki adımlı giriş kapatıldı.')).toBeTruthy();
-    expect(disable.bodies).toEqual([{ reauth: { password: PASSWORD } }]);
+    expect(disable.bodies).toEqual([{ reauth: { totp_code: '654321' } }]);
   });
 });
