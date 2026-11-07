@@ -16,6 +16,7 @@ import {
   EVENT_SLUG,
   MEMBERS_EVENT_ID,
   MEMBERS_EVENT_SLUG,
+  INTERESTED_REPORT_ID,
   MESSAGE_REPORT_ID,
   NO_RESULT_QUERY,
   ORG_REPORT_ID,
@@ -820,6 +821,80 @@ test.describe('oturumlu', () => {
     expect(starts).toEqual([{ phone: NUMBER, reauth: { totp_code: '123456' } }]);
     expect(await page.content()).not.toContain(NUMBER);
     expect(page.url()).not.toContain('532');
+  });
+
+  test('moderasyon (WEB-078): tarafı olunan şikâyette başka moderatör ele almalı denir', async ({
+    page,
+  }) => {
+    const R = tr.admin.moderation.report;
+    await audit(page, `/admin/moderasyon/sikayetler/${INTERESTED_REPORT_ID}`);
+    await expect(page.getByText(R.interested)).toBeVisible();
+    await expect(page.getByRole('link', { name: R.back })).toBeVisible();
+  });
+
+  test('şirket profili (WEB-078): vergi kimliği değişimi kanıt ister, form korunur, aynı ETag', async ({
+    page,
+  }) => {
+    const C = tr.company;
+    const seen: { ifMatch?: string; body: Record<string, unknown> }[] = [];
+    await page.route(`**/api/v1/orgs/${COMPANY_ID}`, async (route) => {
+      const request = route.request();
+      if (request.method() !== 'PATCH') return route.fallback();
+      const body = request.postDataJSON() as Record<string, unknown>;
+      seen.push({ ifMatch: request.headers()['if-match'], body });
+      if (!body.reauth) {
+        return route.fulfill({
+          status: 403,
+          contentType: 'application/problem+json',
+          body: JSON.stringify({
+            type: 'urn:koro:problem:identity.reauth_required',
+            title: 'Re-authentication required',
+            status: 403,
+            code: 'identity.reauth_required',
+          }),
+        });
+      }
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        headers: { ETag: '"o2"' },
+        body: JSON.stringify({
+          org_id: COMPANY_ID,
+          kind: 'company',
+          name: 'Örnek Yazılım',
+          slug: 'ornek-yazilim',
+          status: 'active',
+          verified: true,
+        }),
+      });
+    });
+    await audit(page, `/sirket/${COMPANY_ID}/profil`);
+    // Taklidin üretilmiş değerleri kurala uymayabilir: istemci doğrulamasına takılmayan sabit değerler.
+    await page.getByLabel(C.details.sector).fill('yazilim');
+    await page.getByLabel(C.details.size).selectOption('11-50');
+    await page.getByLabel(C.details.hqCity).fill('İstanbul');
+    await page.getByLabel(C.details.emailDomain).fill('ornek.com.tr');
+    await page.getByLabel(C.taxId.kinds.vkn, { exact: true }).check();
+    const number = page.getByLabel(C.taxId.taxNo, { exact: true });
+    await number.fill('1234567890');
+    await page.getByLabel(C.taxId.taxOffice, { exact: true }).fill('Kadıköy');
+    await page.getByRole('button', { name: C.details.save }).click();
+    // Fikstür hesabı TOTP'li platform yöneticisi: kanıt uygulamadaki kod, şirket düşmez.
+    const proof = page.getByRole('textbox', { name: tr.security.reauth.totpCode, exact: true });
+    await expect(proof).toBeVisible();
+    await expect(page.getByText(C.details.taxIdChangeAdmin)).toBeVisible();
+    await expect(number).toHaveValue('1234567890');
+    await expectPageChecks(page, `/sirket/${COMPANY_ID}/profil (kanıt adımı)`);
+    await proof.fill('123456');
+    await page.getByRole('button', { name: C.details.save }).click();
+    await expect(number).toHaveValue('');
+    await expect(proof).toHaveCount(0);
+    expect(seen).toHaveLength(2);
+    expect(seen[1]!.ifMatch).toBe(seen[0]!.ifMatch);
+    expect(seen[1]!.body).toMatchObject({
+      tax_no: '1234567890',
+      reauth: { totp_code: '123456' },
+    });
   });
 
   test('mobil menü açıkken', async ({ page }) => {

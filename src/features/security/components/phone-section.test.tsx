@@ -23,7 +23,13 @@ vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation-mock')
 const NUMBER = '0544 987 65 21';
 const HINT = '***21';
 const PASSWORD = 'uzun-ve-ozel-bir-parola';
-const PHONE = { number_hint: HINT, verified_at: '2026-10-20T10:00:00Z', sms_mfa_enabled: false };
+const PHONE = {
+  number_hint: HINT,
+  verified_at: '2026-10-20T10:00:00Z',
+  sms_mfa_enabled: false,
+  sms_reset_allowed: false,
+  sms_reset_enabled: false,
+};
 const SENT = { expires_at: '2026-10-25T10:10:00Z', phone_hint: HINT };
 
 beforeEach(() => {

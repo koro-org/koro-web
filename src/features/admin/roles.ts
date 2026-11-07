@@ -53,6 +53,8 @@ export const ADMIN_ACTIONS = {
   universityManage: ['platform_admin'],
   eduReview: ['support', 'platform_admin'],
   moderation: ['moderator', 'platform_admin'],
+  // BE-183: çözülmüş mesaj şikâyetinin kopyası.
+  reportedMessagesResolved: ['platform_admin'],
   skillManage: ['platform_admin'],
   serviceManage: ['platform_admin', 'finance_admin'],
   // k23: mali müşavir onayı yalnız finans yöneticisi.

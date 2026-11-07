@@ -26,6 +26,7 @@ import { noticeVariants } from '@/components/ui/notice';
 import { useCooldown, useWaitText } from '@/lib/forms/cooldown';
 import { problemOutcome } from '@/lib/forms/problem-fields';
 import { useKeyTranslator } from '@/lib/forms/use-api-form';
+import { FORM_ERROR_KEYS } from '@/lib/forms/zod-messages';
 
 import { ClientForm } from './client-form';
 import { useTermsGate } from './terms-retry';
@@ -47,6 +48,8 @@ import { useTermsGate } from './terms-retry';
  * - Oran sınırı (WEB-067, BE-178): Go 429'a `Retry-After` yazdıysa form o süre gönderilmez; gönder düğmesi
  *   `aria-disabled` ve yanında kalan süre ("1 dk 30 sn sonra tekrar deneyin"), hata özetinde ilk bekleme. Başlık yoksa
  *   (kilitli hesap gibi beklemenin işe yaramadığı durum) yalnız Go kodunun metni, bekleme yok.
+ * - `invalidMessages`: Go alan hatasını koduz (genel `validation_failed`) verdiğinde o alanın metni (çeviri anahtarı);
+ *   "Bu değer geçersiz." yerine alanın kuralını söyler (ör. şirketin e-posta alan adı, WEB-078).
  * - `labels`: görünen alanların adları, sayfa sırasıyla. Hem `<label>` hem hata özeti buradan okur; Go hatası
  *   yalnız bu alanlara bağlanır (gizli alanların hatası form düzeyine düşer).
  */
@@ -87,6 +90,7 @@ type ApiFormProps<TIn extends FieldValues, TOut, TResult> = {
   labels: Readonly<Partial<Record<Path<TIn>, string>>>;
   submit: (values: TOut) => Promise<TResult>;
   onSuccess?: (result: TResult, values: TOut) => void | Promise<void>;
+  invalidMessages?: Readonly<Partial<Record<Path<TIn>, string>>>;
   children: ReactNode;
   'aria-labelledby'?: string;
 };
@@ -97,6 +101,7 @@ export function ApiForm<TIn extends FieldValues, TOut, TResult>({
   labels,
   submit,
   onSuccess,
+  invalidMessages,
   children,
   ...rest
 }: ApiFormProps<TIn, TOut, TResult>) {
@@ -114,7 +119,14 @@ export function ApiForm<TIn extends FieldValues, TOut, TResult>({
     } catch (error) {
       const outcome = problemOutcome(error, Object.keys(fieldLabels), has, audience);
       for (const issue of outcome.fieldIssues) {
-        form.setError(issue.field as Path<TIn>, { type: 'server', message: issue.messageKey });
+        const specific =
+          issue.messageKey === FORM_ERROR_KEYS.invalid
+            ? invalidMessages?.[issue.field as Path<TIn>]
+            : undefined;
+        form.setError(issue.field as Path<TIn>, {
+          type: 'server',
+          message: specific ?? issue.messageKey,
+        });
       }
       if (outcome.formMessageKey) {
         form.setError('root.server', { type: 'server', message: outcome.formMessageKey });
