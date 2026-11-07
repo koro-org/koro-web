@@ -28,11 +28,3 @@ export function publishImpact(n: Pick<NoticeDTO, 'kind'>): PublishImpact {
 export function needsPurpose(kind: string | undefined): boolean {
   return kind === 'consent_text';
 }
-
-/** Gösterim: `body_md` olduğu gibi, boş satırla ayrılmış düz paragraflar (Markdown işlenmez; `NoticeText` ile aynı). */
-export function noticeParagraphs(body: string): string[] {
-  return body
-    .split(/\n\s*\n/)
-    .map((p) => p.trim())
-    .filter(Boolean);
-}

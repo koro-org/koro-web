@@ -5747,7 +5747,7 @@
         "inactivePurpose": "{code} (off)",
         "titleField": "Title",
         "body": "Text",
-        "bodyHint": "Stored exactly as shown (Markdown). Separate paragraphs with a blank line.",
+        "bodyHint": "Stored as Markdown and shown the same way everywhere: headings (#), lists, tables, bold/italic, links (http, https, mailto only). Raw HTML appears as plain text; images are not shown. Separate paragraphs with a blank line.",
         "choosePurpose": "Choose a purpose",
         "purposeHint": "Explicit-consent purposes only.",
         "audienceHint": "The \"everyone\" text is shown to every audience without its own text.",

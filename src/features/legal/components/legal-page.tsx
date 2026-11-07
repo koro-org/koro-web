@@ -5,7 +5,7 @@ import { getFormatter, getTranslations } from 'next-intl/server';
 import { connection } from 'next/server';
 
 import { EmptyState } from '@/components/ui/empty-state';
-import { NoticeBody } from '@/features/consent/notice-text';
+import { NoticeBody } from '@/features/consent/notice-body';
 import { publicPageMetadata } from '@/features/public/seo';
 import { initLocale, type LocaleParams } from '@/i18n/server';
 

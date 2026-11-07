@@ -4,10 +4,11 @@ import { notFound } from 'next/navigation';
 import { SectionCard } from '@/components/ui/card';
 import { adminTitle } from '@/features/admin/metadata';
 import { NoticeTransition } from '@/features/admin/privacy/notices/components/notice-transition';
-import { NoticeBody, NoticeFacts } from '@/features/admin/privacy/notices/components/notice-view';
+import { NoticeFacts } from '@/features/admin/privacy/notices/components/notice-view';
 import { canHint } from '@/features/admin/roles';
 import { type AdminRouteParams, openAdminPage } from '@/features/admin/server/context';
 import { guardAdminPage } from '@/features/admin/server/guard';
+import { NoticeBody } from '@/features/consent/notice-body';
 import { fetchMine } from '@/features/me/server/fetch';
 import { Link } from '@/i18n/navigation';
 import {
@@ -51,7 +52,7 @@ export default async function Page({ params }: AdminRouteParams<{ surum: string 
         ) : null}
         <SectionCard aria-labelledby="admin-notice-body-title">
           <h2 id="admin-notice-body-title">{t('bodyTitle')}</h2>
-          <NoticeBody notice={notice} />
+          <NoticeBody notice={notice} headingStart={3} />
         </SectionCard>
       </main>
     );
