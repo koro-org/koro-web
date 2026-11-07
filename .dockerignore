@@ -12,5 +12,10 @@ Dockerfile
 .dockerignore
 e2e
 playwright.config.ts
+# Lighthouse ölçümü (WEB-080): e2e/ ve playwright.config.ts'i içe aktarır, imaja girmez
+lighthouse
+playwright.lighthouse.config.ts
+lighthouserc.json
+lighthouse-report
 playwright-report
 test-results

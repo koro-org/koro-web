@@ -12,6 +12,9 @@ coverage/
 playwright-report/
 test-results/
 blob-report/
+# Lighthouse raporu ve Opengrep kural deposu (WEB-080; CI'da oluşur)
+lighthouse-report/
+.opengrep-rules/
 # gerçek backend'li e2e'nin koşu durumu (WEB-055; sentetik hesapların TOTP sırrı)
 e2e-real/.state.json
 
