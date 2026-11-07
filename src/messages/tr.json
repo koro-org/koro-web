@@ -481,17 +481,17 @@
     "reset": {
       "title": "Parola sıfırlama",
       "requestTitle": "Sıfırlama bağlantısı ya da kodu iste",
-      "requestIntro": "Hesabının e-posta adresini yaz; parolanı sıfırlaman için e-postana bir bağlantı ya da istersen telefonuna SMS kodu göndereceğiz.",
+      "requestIntro": "Hesabının e-posta adresini yaz; parolanı sıfırlaman için e-postana bir bağlantı göndereceğiz. SMS ile sıfırlamayı ayarlardan en az yedi gün önce açtıysan kodu SMS ile de isteyebilirsin.",
       "requestSubmit": "Bağlantı gönder",
       "channel": "Nasıl gönderelim?",
       "channelEmail": "E-postama sıfırlama bağlantısı gönder",
       "channelSms": "Kodu SMS ile gönder",
-      "channelSmsHint": "Hesabında doğrulanmış bir telefon numarası varsa kod SMS ile gelir; yoksa e-postana bağlantı göndeririz.",
+      "channelSmsHint": "SMS seçeneği yalnız ayarlardan en az yedi gün önce açtıysan çalışır, değilse bağlantı e-postana gider.",
       "requestSmsSubmit": "Kod gönder",
       "requestDoneTitle": "E-postanı kontrol et",
       "requestDoneBody": "Bu adresle bir hesap varsa parola sıfırlama bağlantısı gönderdik. Bağlantı 30 dakika geçerlidir.",
       "smsTitle": "Kodla yeni parola belirle",
-      "smsSentBody": "Hesabında doğrulanmış numara varsa SMS kodu, yoksa e-posta bağlantısı gönderildi.",
+      "smsSentBody": "İsteğin alındı. SMS seçeneği yalnız ayarlardan en az yedi gün önce açtıysan çalışır, değilse bağlantı e-postana gider.",
       "smsIntro": "SMS kodu 10 dakika geçerlidir. SMS yerine e-posta geldiyse e-postadaki bağlantıyla devam et.",
       "smsResend": "Yeni kod iste",
       "smsRestart": "Başka bir adres ya da yöntem dene",
@@ -1501,7 +1501,7 @@
     },
     "phone": {
       "title": "Telefon numarası",
-      "intro": "Doğrulanmış cep telefonu numaranı SMS ile iki adımlı giriş ve SMS ile parola sıfırlama için kullanabilirsin. Numaran yalnız son iki hanesiyle gösterilir.",
+      "intro": "Doğrulanmış cep telefonu numaranı SMS ile iki adımlı giriş için, ayrıca açarsan SMS ile parola sıfırlama için kullanabilirsin. Numaran yalnız son iki hanesiyle gösterilir.",
       "none": "Kayıtlı telefon numaran yok.",
       "current": "Doğrulanmış numaran:",
       "verifiedAt": "Doğrulama:",
@@ -1524,9 +1524,13 @@
       },
       "notices": {
         "verified": "Numaran doğrulandı.",
+        "verifiedResetOff": "Numaran doğrulandı. Numara değiştiği için SMS ile parola sıfırlama kapandı; istersen yeniden açabilirsin.",
         "removed": "Numaran kaldırıldı.",
         "smsMfaOn": "SMS ile iki adımlı giriş açıldı.",
-        "smsMfaOff": "SMS ile iki adımlı giriş kapatıldı."
+        "smsMfaOnResetOff": "SMS ile iki adımlı giriş açıldı. SMS ile parola sıfırlama kapandı.",
+        "smsMfaOff": "SMS ile iki adımlı giriş kapatıldı.",
+        "smsResetOn": "SMS ile parola sıfırlama açıldı. Yedi gün sonra çalışmaya başlar.",
+        "smsResetOff": "SMS ile parola sıfırlama kapatıldı. Parola sıfırlama bağlantısı e-postana gider."
       }
     },
     "smsMfa": {
@@ -1534,8 +1538,31 @@
       "statusOn": "Açık: girişte parolanın yanında telefonuna gönderilen kod da istenir.",
       "statusOff": "Kapalı: girişte SMS kodu istenmez.",
       "risk": "SMS, kimlik doğrulama uygulamasından daha az güvenlidir (SIM kartın başkasına geçirilebilir). Yönetim rolleri yalnız uygulamadaki kodu kullanabilir; SMS ile açılan oturumda bu işlemler için uygulamadaki kod ayrıca istenir.",
+      "resetWarning": "SMS ile iki adımlı girişi açarsan SMS ile parola sıfırlama kapanır.",
       "enable": "SMS ile girişi aç",
       "disable": "SMS ile girişi kapat"
+    },
+    "smsReset": {
+      "title": "SMS ile parola sıfırlama",
+      "statusOff": "Kapalı: parola sıfırlama bağlantısı e-postana gider.",
+      "statusOn": "Açık: parolanı e-posta yerine SMS koduyla da sıfırlayabilirsin.",
+      "statusWaiting": "Açık: {date} tarihinden itibaren çalışır. O zamana dek parola sıfırlama bağlantısı e-postana gider.",
+      "risk": "E-posta standart yoldur ve bu seçenek varsayılan olarak kapalıdır. Açarsan telefon hattına erişen kişi (ör. SIM kartın başkasına geçirilirse ya da numaran başkasına verilirse) parolanı sıfırlayabilir.",
+      "wait": "Açtıktan yedi gün sonra çalışır; kapatıp yeniden açarsan süre baştan başlar. Numaran değişirse, SMS ile iki adımlı girişi açarsan ya da hesabına bir rol eklenirse kendiliğinden kapanır.",
+      "totp": "Hesabını korumak için kimlik doğrulama uygulaması (TOTP) kullanmanı öneririz.",
+      "blockedSmsMfa": "SMS ile iki adımlı giriş açıkken kullanılamaz.",
+      "blockedRole": "Hesabındaki rol nedeniyle kullanılamaz.",
+      "enable": "SMS ile sıfırlamayı aç",
+      "disable": "SMS ile sıfırlamayı kapat"
+    },
+    "phoneCode": {
+      "intro": "SMS ile iki adımlı giriş açıkken bu işlem mevcut numarana gönderilen kodu da ister. Kanıtını yazdıktan sonra kodu iste.",
+      "send": "Mevcut numaraya kod gönder",
+      "resend": "Mevcut numaraya yeni kod gönder",
+      "code": "Mevcut numaraya gelen kod",
+      "codeHint": "Kod 10 dakika geçerlidir. Yanlış kod denemeleri hesabının geçici olarak kilitlenmesine yol açabilir.",
+      "noAccess": "Telefonuna erişemiyorsan destekle iletişime geç.",
+      "notRequired": "Bu işlem için artık kod gerekmiyor; kodsuz devam edebilirsin."
     },
     "sessions": {
       "title": "Açık oturumlar",
@@ -1579,6 +1606,8 @@
         "identity_phone_verify": "Telefon numarası doğrulama",
         "identity_sms_mfa_enable": "SMS ile iki adımlı girişi açma",
         "identity_sms_mfa_disable": "SMS ile iki adımlı girişi kapatma",
+        "identity_sms_reset_enable": "SMS ile parola sıfırlamayı açma",
+        "identity_sms_reset_disable": "SMS ile parola sıfırlamayı kapatma",
         "identity_user_reset_mfa": "İki adımlı doğrulamanın destek ekibince sıfırlanması",
         "identity_user_revoke_sessions": "Oturumların destek ekibince kapatılması",
         "consent_record_create": "İzin kaydı"
@@ -1587,6 +1616,7 @@
         "invalid_credentials": "yanlış parola",
         "locked": "hesap geçici olarak kilitli",
         "invalid_mfa_code": "yanlış doğrulama kodu",
+        "invalid_sms_code": "yanlış SMS kodu",
         "reauth_failed": "yeniden doğrulama başarısız"
       }
     }
@@ -1928,8 +1958,11 @@
       "invalid_phone": "Geçerli bir Türkiye cep telefonu numarası yaz (ör. 0532 123 45 67).",
       "invalid_sms_code": "Kod geçersiz, kullanılmış ya da süresi dolmuş. Kodu kontrol et ya da yeni kod iste.",
       "phone_not_verified": "Doğrulanmış bir telefon numaran yok. Önce numaranı ekleyip doğrula.",
+      "phone_code_required": "Bu işlem için mevcut numarana gönderilen kodu da yazman gerekiyor.",
+      "phone_code_not_required": "Bu işlem için mevcut numaraya kod gerekmiyor.",
       "phone_taken": "Bu numara başka bir hesapta doğrulanmış.",
       "sms_mfa_not_allowed": "Rolün yalnız kimlik doğrulama uygulamasını (TOTP) kullanabilir; SMS ile iki adımlı giriş açılamaz.",
+      "sms_reset_not_allowed": "Bu hesapta SMS ile parola sıfırlama kullanılamaz.",
       "sms_unavailable": "SMS gönderimi şu anda kullanılamıyor. Biraz sonra tekrar dene."
     },
     "kvkk": {

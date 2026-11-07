@@ -113,9 +113,9 @@ describe('PasswordReset (/sifre-sifirla)', () => {
 
     const title = await screen.findByRole('heading', { name: 'Kodla yeni parola belirle' });
     expect(document.activeElement).toBe(title);
-    // Hesap/numara var mı sızmaz: metin her durumda aynı.
+    // Hesap, numara, tercih var mı sızmaz: metin her durumda aynı (BE-186).
     expect(screen.getByRole('status').textContent).toBe(
-      'Hesabında doğrulanmış numara varsa SMS kodu, yoksa e-posta bağlantısı gönderildi.',
+      'İsteğin alındı. SMS seçeneği yalnız ayarlardan en az yedi gün önce açtıysan çalışır, değilse bağlantı e-postana gider.',
     );
     expect(requests.bodies).toEqual([{ email: 'biri@ornek.test', channel: 'sms' }]);
     expect(screen.queryByLabelText('E-posta adresi')).toBeNull();

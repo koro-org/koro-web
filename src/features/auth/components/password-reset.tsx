@@ -32,9 +32,10 @@ import { clearHashToken, useHashToken } from '../hash-token';
 
 /**
  * `/sifre-sifirla` (bağlantı `/auth/reset-password#token=…`). Belirteç yoksa sıfırlama isteği (`requestPasswordReset`,
- * her zaman 202): e-postayla bağlantı (30 dk) ya da "Kodu SMS ile gönder" (`channel: sms`, BE-172). Go SMS'i yalnız
- * uygun hesaba (doğrulanmış numara, SMS ikinci adımı kapalı, MFA rolü yok) gönderir, gerisine aynı yanıtla e-posta
- * bağlantısı; ekran da tek tip metinle hem kod formunu hem e-posta yolunu söyler (hesap/numara var mı sızmaz). Kod
+ * her zaman 202): e-postayla bağlantı (30 dk, varsayılan) ya da "Kodu SMS ile gönder" (`channel: sms`, BE-172). Go SMS'i
+ * yalnız sahibi ayarlardan açmış uygun hesaba (BE-186: tercih en az 7 gün önce açılmış, doğrulanmış numara, SMS ikinci
+ * adımı kapalı, org ve platform rolü yok) gönderir, gerisine aynı yanıtla e-posta bağlantısı; ekran da tek tip metinle
+ * hem kod formunu hem e-posta yolunu söyler (hesap, numara, tercih var mı sızmaz; yanıta göre dal yok). Kod
  * formu `confirmPasswordResetSms` (`email, code, new_password`; adres yalnız bellekte, formda yeniden sorulmaz).
  * Belirteç varsa yeni parola (`confirmPasswordReset`). İki yolda da Go hesabın bütün oturumlarını kapatır.
  */

@@ -29,7 +29,6 @@ import {
 import type { PhoneDTO, SMSCodeSentDTO } from '@/lib/api/generated/model';
 import {
   ConfirmPhoneVerificationBody,
-  EnableSmsMfaBody,
   StartPhoneVerificationBody,
 } from '@/lib/api/generated/zod/identity/identity.zod';
 import { okData } from '@/lib/api/http';
@@ -43,6 +42,8 @@ import {
   reauthSchema,
   useReauthLabels,
 } from '../reauth';
+import { PhoneCodeStep, phoneCodeField, phoneFactorSchema, usePhoneCodeRule } from './phone-code';
+import { SmsReset } from './sms-reset';
 
 /**
  * Telefon numarası ve SMS ile iki adımlı giriş (BE-172, WEB-063). Yalnız Go SMS'i sunuyorsa (`getMe.sms_available`)
@@ -53,6 +54,8 @@ import {
  * Numara yalnız Go'nun maskeli ipucuyla gösterilir (`number_hint`, `phone_hint`); tam numara API'de yoktur. Kullanıcının
  * yazdığı numara yalnız formun belleğinde durur (yeniden gönderimde tekrar yazılmasın diye) ve doğrulanınca ya da
  * vazgeçilince silinir. Bütün uçlar Orval'ın ham fonksiyonlarıyla (numara, kod ve kanıt TanStack önbelleğine girmez).
+ * BE-186 (WEB-074): SMS adımı açık ve kanıt parolaysa değiştir/kaldır/SMS adımını kapat mevcut numaraya kod da ister
+ * (`PhoneCodeStep`); SMS ile parola sıfırlama tercihi `SmsReset`, numara değişince ve SMS adımı açılınca kapanır.
  */
 export function PhoneSection({
   available,
@@ -66,7 +69,16 @@ export function PhoneSection({
   const t = useTranslations('security.phone');
   const format = useFormatter();
   const router = useRouter();
-  const [notice, setNotice] = useState<'verified' | 'removed' | 'smsMfaOn' | 'smsMfaOff'>();
+  const [notice, setNotice] = useState<
+    | 'verified'
+    | 'verifiedResetOff'
+    | 'removed'
+    | 'smsMfaOn'
+    | 'smsMfaOnResetOff'
+    | 'smsMfaOff'
+    | 'smsResetOn'
+    | 'smsResetOff'
+  >();
   if (!available) return null;
 
   const changed = (what: NonNullable<typeof notice>) => {
@@ -98,27 +110,50 @@ export function PhoneSection({
               <PhoneVerification
                 reauth={reauth}
                 title={t('change')}
+                smsMfaEnabled={phone.sms_mfa_enabled}
                 onCancel={close}
-                onVerified={() => changed('verified')}
+                // Aynı numara yeniden doğrulanırsa tercih değişmez; yanıt söyler.
+                onVerified={(result) =>
+                  changed(
+                    phone.sms_reset_enabled && !result.sms_reset_enabled
+                      ? 'verifiedResetOff'
+                      : 'verified',
+                  )
+                }
               />
             )}
           </ToggleSection>
           <ToggleSection label={t('remove.open')}>
             {(close) => (
-              <RemovePhone reauth={reauth} onCancel={close} onRemoved={() => changed('removed')} />
+              <RemovePhone
+                reauth={reauth}
+                smsMfaEnabled={phone.sms_mfa_enabled}
+                onCancel={close}
+                onRemoved={() => changed('removed')}
+              />
             )}
           </ToggleSection>
           <SmsMfa
             key={String(phone.sms_mfa_enabled)}
             enabled={phone.sms_mfa_enabled}
+            resetEnabled={phone.sms_reset_enabled}
             reauth={reauth}
-            onChanged={(on) => changed(on ? 'smsMfaOn' : 'smsMfaOff')}
+            onChanged={(on) =>
+              changed(!on ? 'smsMfaOff' : phone.sms_reset_enabled ? 'smsMfaOnResetOff' : 'smsMfaOn')
+            }
+          />
+          <SmsReset
+            key={String(phone.sms_reset_enabled)}
+            phone={phone}
+            reauth={reauth}
+            onChanged={(on) => changed(on ? 'smsResetOn' : 'smsResetOff')}
           />
         </>
       ) : (
         <PhoneVerification
           reauth={reauth}
           title={t('add')}
+          smsMfaEnabled={false}
           onVerified={() => changed('verified')}
         />
       )}
@@ -126,22 +161,25 @@ export function PhoneSection({
   );
 }
 
-const startSchema = (kind: ReauthKind) =>
+const startSchema = (kind: ReauthKind, codeRequired: boolean) =>
   z.object({
     phone: filled(StartPhoneVerificationBody.shape.phone),
     reauth: reauthSchema(StartPhoneVerificationBody.shape.reauth, kind),
+    phone_code: phoneCodeField(codeRequired),
   });
 const confirmSchema = z.object({ code: filled(ConfirmPhoneVerificationBody.shape.code) });
 
 function PhoneVerification({
   reauth,
   title,
+  smsMfaEnabled,
   onVerified,
   onCancel,
 }: {
   reauth: ReauthKind;
   title: string;
-  onVerified: () => void;
+  smsMfaEnabled: boolean;
+  onVerified: (result: PhoneDTO) => void;
   onCancel?: () => void;
 }) {
   const t = useTranslations('security.phone');
@@ -149,11 +187,16 @@ function PhoneVerification({
   const guard = useStepUpGuard();
   const cooldown = useCooldown();
   const [sent, setSent] = useState<SMSCodeSentDTO>();
-  const startForm = useApiForm(startSchema(reauth), { phone: '', reauth: EMPTY_REAUTH });
+  const phoneCode = usePhoneCodeRule(reauth, smsMfaEnabled);
+  const startForm = useApiForm(startSchema(reauth, phoneCode.required), {
+    phone: '',
+    reauth: EMPTY_REAUTH,
+    phone_code: '',
+  });
   const confirmForm = useApiForm(confirmSchema, { code: '' });
 
   const forget = () => {
-    startForm.reset({ phone: '', reauth: EMPTY_REAUTH });
+    startForm.reset({ phone: '', reauth: EMPTY_REAUTH, phone_code: '' });
     confirmForm.reset({ code: '' });
     setSent(undefined);
   };
@@ -165,17 +208,23 @@ function PhoneVerification({
         <ApiForm
           id="phone-start"
           form={startForm}
-          labels={{ phone: t('number'), ...reauthLabels }}
+          labels={{ phone: t('number'), ...reauthLabels, ...phoneCode.labels }}
           submit={async (data) => {
             try {
-              return await guard(async () => okData(await startPhoneVerification(data)));
+              return await guard(() =>
+                phoneCode.run(
+                  async () => okData(await startPhoneVerification(data)),
+                  () => startForm.setValue('phone_code', ''),
+                ),
+              );
             } catch (error) {
               throw smsSendError(error);
             }
           }}
           onSuccess={(result) => {
-            // Numara yeniden gönderim için formda kalır; kanıt her istekte baştan istenir.
+            // Numara yeniden gönderim için formda kalır; kanıt ve mevcut numaranın kodu her istekte baştan istenir.
             startForm.resetField('reauth', { defaultValue: EMPTY_REAUTH });
+            startForm.resetField('phone_code', { defaultValue: '' });
             cooldown.start(RESEND_SECONDS);
             setSent(result);
           }}
@@ -190,6 +239,7 @@ function PhoneVerification({
             required
           />
           <ReauthField kind={reauth} />
+          <PhoneCodeStep rule={phoneCode} reauth={reauth} />
           <SubmitButton>{t('send')}</SubmitButton>
         </ApiForm>
         {onCancel ? (
@@ -221,9 +271,9 @@ function PhoneVerification({
         form={confirmForm}
         labels={{ code: t('code') }}
         submit={(data) => guard(async () => okData(await confirmPhoneVerification(data)))}
-        onSuccess={() => {
+        onSuccess={(result) => {
           forget();
-          onVerified();
+          onVerified(result);
           onCancel?.();
         }}
       >
@@ -255,23 +305,25 @@ function PhoneVerification({
   );
 }
 
-/** Kaldırma, SMS adımını aç/kapat: gövde yalnız `reauth` (`ReauthOnlyInputBody`; üç uçta aynı şema). */
-const reauthOnlySchema = (kind: ReauthKind) =>
-  z.object({ reauth: reauthSchema(EnableSmsMfaBody.shape.reauth, kind) });
-
 function RemovePhone({
   reauth,
+  smsMfaEnabled,
   onCancel,
   onRemoved,
 }: {
   reauth: ReauthKind;
+  smsMfaEnabled: boolean;
   onCancel: () => void;
   onRemoved: () => void;
 }) {
   const t = useTranslations('security.phone.remove');
   const reauthLabels = useReauthLabels(reauth);
   const guard = useStepUpGuard();
-  const form = useApiForm(reauthOnlySchema(reauth), { reauth: EMPTY_REAUTH });
+  const phoneCode = usePhoneCodeRule(reauth, smsMfaEnabled);
+  const form = useApiForm(phoneFactorSchema(reauth, phoneCode.required), {
+    reauth: EMPTY_REAUTH,
+    phone_code: '',
+  });
   return (
     <SectionCard aria-labelledby="phone-remove-title">
       <h3 id="phone-remove-title" tabIndex={-1} ref={focusOnMount}>
@@ -281,11 +333,19 @@ function RemovePhone({
       <ApiForm
         id="phone-remove"
         form={form}
-        labels={reauthLabels}
-        submit={(data) => guard(async () => okData(await removeMyPhone(data)))}
+        labels={{ ...reauthLabels, ...phoneCode.labels }}
+        submit={(data) =>
+          guard(() =>
+            phoneCode.run(
+              async () => okData(await removeMyPhone(data)),
+              () => form.setValue('phone_code', ''),
+            ),
+          )
+        }
         onSuccess={onRemoved}
       >
         <ReauthField kind={reauth} />
+        <PhoneCodeStep rule={phoneCode} reauth={reauth} />
         <SubmitButton>{t('submit')}</SubmitButton>
       </ApiForm>
       <p>
@@ -299,32 +359,48 @@ function RemovePhone({
 
 function SmsMfa({
   enabled,
+  resetEnabled,
   reauth,
   onChanged,
 }: {
   enabled: boolean;
+  resetEnabled: boolean;
   reauth: ReauthKind;
   onChanged: (enabled: boolean) => void;
 }) {
   const t = useTranslations('security.smsMfa');
   const reauthLabels = useReauthLabels(reauth);
   const guard = useStepUpGuard();
-  const form = useApiForm(reauthOnlySchema(reauth), { reauth: EMPTY_REAUTH });
+  const phoneCode = usePhoneCodeRule(reauth, enabled);
+  const form = useApiForm(phoneFactorSchema(reauth, phoneCode.required), {
+    reauth: EMPTY_REAUTH,
+    phone_code: '',
+  });
   return (
     <SectionCard aria-labelledby="sms-mfa-title">
       <h3 id="sms-mfa-title">{t('title')}</h3>
       <p>{enabled ? t('statusOn') : t('statusOff')}</p>
       <p>{t('risk')}</p>
+      {!enabled && resetEnabled ? <p>{t('resetWarning')}</p> : null}
       <ApiForm
         id="sms-mfa"
         form={form}
-        labels={reauthLabels}
+        labels={{ ...reauthLabels, ...phoneCode.labels }}
         submit={(data) =>
-          guard(async () => okData(await (enabled ? disableSmsMfa(data) : enableSmsMfa(data))))
+          guard(() =>
+            phoneCode.run(
+              async () =>
+                okData(
+                  await (enabled ? disableSmsMfa(data) : enableSmsMfa({ reauth: data.reauth })),
+                ),
+              () => form.setValue('phone_code', ''),
+            ),
+          )
         }
         onSuccess={() => onChanged(!enabled)}
       >
         <ReauthField kind={reauth} />
+        <PhoneCodeStep rule={phoneCode} reauth={reauth} />
         <SubmitButton>{enabled ? t('disable') : t('enable')}</SubmitButton>
       </ApiForm>
     </SectionCard>

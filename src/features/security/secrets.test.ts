@@ -54,9 +54,15 @@ describe('istemcide sır yok', () => {
     // SMS (WEB-063): numara, kod ve kanıt taşıyan uçlar; girişin ikinci adımı da.
     expect(
       offenders(
-        /\buse(StartPhoneVerification|ConfirmPhoneVerification|RemoveMyPhone|EnableSmsMfa|DisableSmsMfa|SendMfaLoginSms|CompleteMfaLogin|ConfirmPasswordResetSms)\b/,
+        /\buse(StartPhoneVerification|ConfirmPhoneVerification|RemoveMyPhone|EnableSmsMfa|DisableSmsMfa|SendMfaLoginSms|CompleteMfaLogin|ConfirmPasswordResetSms|SendPhoneChangeCode|EnableSmsPasswordReset|DisableSmsPasswordReset)\b/,
       ),
     ).toEqual([]);
+    // SMS ile parola sıfırlama tercihi (BE-186, WEB-074) yalnız sahibinin güvenlik ayarlarında okunur: giriş öncesi
+    // ekran, yönetim, adres, log, analitik yok.
+    expect(offenders(/\bsms_reset_/).sort()).toEqual([
+      'features/security/components/phone-section.tsx',
+      'features/security/components/sms-reset.tsx',
+    ]);
     // Davet belirteci (WEB-034): yalnız ham istekle ve yalnız davet sayfasından gönderilir.
     expect(offenders(/\buseAcceptOrgInvitation\b/)).toEqual([]);
     expect(offenders(/\bacceptOrgInvitation\(/)).toEqual([

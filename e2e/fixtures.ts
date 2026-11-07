@@ -823,7 +823,33 @@ export const LEGAL_PRIVACY_NOTICE = {
   published_at: '2026-11-01T09:00:00Z',
 };
 
+/**
+ * Telefon bölümünün durumları (WEB-074, BE-186). Oturum değeri hesabı seçer: `getMe` parola kanıtlı (TOTP kapalı),
+ * rolsüz hesap döndürür. Değer anlamsızdır, yalnız taklit okur; tarayıcı istekleri cookie'siz taklide gider.
+ */
+export const PHONE_STATES = {
+  'e2e-sms-sifirlama-kapali': { sms_reset_allowed: true },
+  'e2e-sms-sifirlama-bekliyor': {
+    sms_reset_allowed: true,
+    sms_reset_enabled: true,
+    sms_reset_active_from: '2099-01-08T10:00:00Z',
+  },
+  'e2e-sms-adimi': { sms_mfa_enabled: true },
+};
+
 export const fixtureHandlers = [
+  http.get('*/api/v1/me', ({ request }) => {
+    const session = /__Host-koro_session=([^;]+)/.exec(request.headers.get('cookie') ?? '')?.[1];
+    const phone = PHONE_STATES[session as keyof typeof PHONE_STATES];
+    if (!phone) return undefined;
+    return HttpResponse.json({
+      ...ME,
+      mfa_enabled: false,
+      platform_roles: [],
+      memberships: [],
+      phone: { ...ME.phone, ...phone },
+    });
+  }),
   http.get('*/api/v1/notices/current', ({ request }) => {
     const kind = new URL(request.url).searchParams.get('kind');
     if (kind === 'privacy_notice') return HttpResponse.json({ items: [LEGAL_PRIVACY_NOTICE] });
