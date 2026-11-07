@@ -5747,7 +5747,7 @@
         "inactivePurpose": "{code} (kapalı)",
         "titleField": "Başlık",
         "body": "Metin",
-        "bodyHint": "Gösterildiği gibi saklanır (Markdown). Paragrafları boş satırla ayır.",
+        "bodyHint": "Markdown olarak saklanır ve her yerde aynı biçimde gösterilir: başlık (#), liste, tablo, kalın/eğik yazı, bağlantı (yalnız http, https, mailto). Ham HTML düz metin olarak görünür, görsel gösterilmez. Paragrafları boş satırla ayır.",
         "choosePurpose": "Amaç seç",
         "purposeHint": "Yalnız açık rızaya dayanan amaçlar.",
         "audienceHint": "\"Herkes\" metni, kitleye özel metni olmayan herkese gösterilir.",

@@ -24,6 +24,28 @@ test('altbilgiden aydınlatma metni: başlık, sürüm, yürürlük tarihi, göv
   await expect(page.getByText('E2E sınama gövdesi', { exact: false })).toBeVisible();
 });
 
+test('WEB-081: Markdown gövdesi biçimli, ham HTML / javascript: / görsel kapalı', async ({
+  page,
+}) => {
+  await page.goto('/aydinlatma-metni');
+  const main = page.getByRole('main');
+  await expect(main.getByRole('heading', { level: 2, name: 'Saklama süreleri' })).toBeVisible();
+  await expect(main.getByRole('heading', { level: 1 })).toHaveCount(1);
+  const table = main.getByRole('table');
+  await expect(table.getByRole('columnheader')).toHaveText(['Veri', 'Süre']);
+  await expect(table.getByRole('cell', { name: '10 yıl' })).toHaveClass(/text-right/);
+  const body = main.locator('div[lang]'); // NoticeBody
+  await expect(body.locator('[style]')).toHaveCount(0); // CSP: satır içi stil yok (ihlal denetimi de sıfır ister)
+  const link = main.getByRole('link', { name: 'KVKK Kurumu' });
+  await expect(link).toHaveAttribute('href', 'https://www.kvkk.gov.tr/');
+  await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+  await expect(main.getByRole('link', { name: 'tıkla' })).toHaveCount(0);
+  await expect(main.getByText('tıkla')).toBeVisible();
+  await expect(body.locator('script, img')).toHaveCount(0);
+  await expect(main.getByText('<script>window.__e2eXss = 1</script>')).toBeVisible();
+  expect(await page.evaluate(() => (window as { __e2eXss?: number }).__e2eXss)).toBeUndefined();
+});
+
 test('yayımlı metin yokken: boş durum, tarih ve sürüm yok', async ({ page }) => {
   await page.goto('/kullanim-kosullari');
   await expect(page).toHaveURL(/\/kullanim-kosullari$/);
