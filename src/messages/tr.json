@@ -7137,7 +7137,8 @@
   },
   "footer": {
     "label": "Site bağlantıları",
-    "products": "Ürünlerimiz"
+    "products": "Ürünlerimiz",
+    "security": "Güvenlik açığı bildir"
   },
   "products": {
     "title": "Ürünlerimiz",
@@ -7154,6 +7155,61 @@
       "link": "Koala'ya git",
       "external": "(başka sitede açılır)",
       "soon": "Koala bağlantısı yakında burada olacak."
+    }
+  },
+  "disclosure": {
+    "title": "Güvenlik açığı bildirimi",
+    "description": "Koro'da bulduğun bir güvenlik açığını bize nasıl bildireceğin, kapsam ve ne zaman yanıt alacağın.",
+    "intro": "Koro'yu güvende tutmak için araştırmacıların bildirimlerine değer veriyoruz. Bir güvenlik açığı bulduğunu düşünüyorsan önce bize özel olarak bildir; düzeltene kadar başkalarıyla paylaşma.",
+    "empty": "Güvenlik bildirim adresi henüz yayımlanmadı.",
+    "emptyDescription": "Adres yayımlandığında bildirim yolu ve kurallar bu sayfada yer alacak.",
+    "report": {
+      "title": "Nasıl bildirirsin",
+      "email": "Bildirimini şu adrese e-postayla gönder:",
+      "form": "Bildirimini şu adresten gönder:",
+      "include": "Bildiriminde şunlar olursa daha hızlı inceleriz:",
+      "items": {
+        "where": "Etkilenen sayfa, uç nokta ya da uygulama sürümü",
+        "steps": "Açığı yeniden üretmek için adımlar (gerekirse ekran görüntüsü ya da kısa video)",
+        "impact": "Açığın olası etkisi: kimin hangi veriye ya da işleve erişebildiği",
+        "contact": "Sana dönebileceğimiz bir iletişim yolu"
+      },
+      "noPersonalData": "Bildirimine başkalarının kişisel verilerini ekleme; açığı göstermek için yalnız kendi hesaplarının verisini kullan.",
+      "policy": "Ayrıntılı güvenlik politikasını oku (başka sitede açılabilir)"
+    },
+    "scope": {
+      "title": "Kapsam",
+      "inTitle": "Kapsamda olanlar",
+      "in": {
+        "web": "Koro web sitesi ve oturumlu paneller",
+        "api": "Koro API'si (aynı alan adı altındaki /api yolu)",
+        "mobile": "Koro'nun resmî mobil uygulamaları"
+      },
+      "outTitle": "Kapsam dışı olanlar",
+      "out": {
+        "dos": "Hizmet reddi (DoS) ve yük testleri",
+        "social": "Sosyal mühendislik, oltalama ve Koro çalışanlarına ya da kullanıcılarına yönelik girişimler",
+        "physical": "Fiziksel güvenlik ve altyapı sağlayıcılarımıza yönelik girişimler",
+        "thirdParty": "Koro'nun denetiminde olmayan üçüncü taraf hizmetlerdeki açıklar (bunları ilgili sağlayıcıya bildir)",
+        "noImpact": "Somut etkisi gösterilmemiş otomatik tarayıcı çıktıları ve yalnız en iyi uygulama önerileri"
+      }
+    },
+    "response": {
+      "title": "Ne zaman yanıt alırsın",
+      "acknowledge": "Bildirimini 3 iş günü içinde aldığımızı doğrularız.",
+      "assess": "10 iş günü içinde ilk değerlendirmemizi ve açığın önceliğini sana bildiririz.",
+      "resolve": "Düzeltme sürecinde seni bilgilendiririz ve açık kapandığında haber veririz."
+    },
+    "safeHarbor": {
+      "title": "Güvenli liman",
+      "body": "Bu sayfadaki kurallara uyarak iyi niyetle yaptığın araştırmayı yetkili sayarız ve bu araştırma nedeniyle sana karşı hukuki yola başvurmayız. Bunun için:",
+      "rules": {
+        "ownAccounts": "Yalnız kendi hesaplarını ya da açıkça izin verilmiş test hesaplarını kullan.",
+        "stopOnData": "Başkasının verisine eriştiğini fark edersen orada dur, veriyi saklama ya da paylaşma ve hemen bize bildir.",
+        "noDisruption": "Hizmeti bozacak, veri silecek ya da değiştirecek işlemler yapma.",
+        "confidential": "Açığı biz düzeltene ve yayımlamak için birlikte anlaşana kadar gizli tut."
+      },
+      "law": "Bu güvence yalnız Koro'nun kendi hakları için geçerlidir; yürürlükteki mevzuatın ve üçüncü kişilerin haklarının önüne geçmez."
     }
   },
   "stats": {

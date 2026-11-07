@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { DISCLOSURE_PATH } from '@/features/disclosure/view';
 import { LEGAL_PATHS, type LegalKind } from '@/features/legal/paths';
 import { PRODUCTS_PATH } from '@/features/products/view';
 import { Link } from '@/i18n/navigation';
@@ -11,7 +12,7 @@ const LEGAL_KINDS: readonly LegalKind[] = ['privacy_notice', 'terms_of_use'];
 
 /**
  * Bütün sayfaların altbilgisi (sade; tasarımla genişler). Ürünlerimiz bağlantısı (Q-38) ve herkese açık hukuki metinler
- * (WEB-073) her sayfada.
+ * (WEB-073) ve güvenlik açığı bildirimi (WEB-079) her sayfada.
  */
 export async function SiteFooter() {
   const [t, legal] = await Promise.all([getTranslations('footer'), getTranslations('legal')]);
@@ -31,6 +32,11 @@ export async function SiteFooter() {
               </Link>
             </li>
           ))}
+          <li>
+            <Link href={DISCLOSURE_PATH} className={LINK_CLASS}>
+              {t('security')}
+            </Link>
+          </li>
         </ul>
       </nav>
     </footer>

@@ -7137,7 +7137,8 @@
   },
   "footer": {
     "label": "Site links",
-    "products": "Our products"
+    "products": "Our products",
+    "security": "Report a vulnerability"
   },
   "products": {
     "title": "Our products",
@@ -7154,6 +7155,61 @@
       "link": "Go to Koala",
       "external": "(opens another site)",
       "soon": "The Koala link will be here soon."
+    }
+  },
+  "disclosure": {
+    "title": "Report a security vulnerability",
+    "description": "How to report a security vulnerability you found in Koro, what is in scope and when you will hear back.",
+    "intro": "We value reports from researchers who help keep Koro safe. If you think you have found a security vulnerability, report it to us privately first and do not share it with others until we fix it.",
+    "empty": "The security contact address has not been published yet.",
+    "emptyDescription": "Once the address is published, the reporting channel and rules will appear on this page.",
+    "report": {
+      "title": "How to report",
+      "email": "Send your report by email to:",
+      "form": "Send your report at:",
+      "include": "We can review your report faster if it includes:",
+      "items": {
+        "where": "The affected page, endpoint or app version",
+        "steps": "Steps to reproduce the issue (a screenshot or short video if needed)",
+        "impact": "The possible impact: who can access which data or function",
+        "contact": "A way for us to get back to you"
+      },
+      "noPersonalData": "Do not include other people's personal data in your report; use only data from your own accounts to demonstrate the issue.",
+      "policy": "Read the detailed security policy (may open on another site)"
+    },
+    "scope": {
+      "title": "Scope",
+      "inTitle": "In scope",
+      "in": {
+        "web": "The Koro website and signed-in panels",
+        "api": "The Koro API (the /api path on the same domain)",
+        "mobile": "Koro's official mobile apps"
+      },
+      "outTitle": "Out of scope",
+      "out": {
+        "dos": "Denial of service (DoS) and load testing",
+        "social": "Social engineering, phishing and attempts targeting Koro staff or users",
+        "physical": "Physical security and attempts targeting our infrastructure providers",
+        "thirdParty": "Vulnerabilities in third-party services Koro does not control (report these to the provider)",
+        "noImpact": "Automated scanner output without demonstrated impact and best-practice suggestions only"
+      }
+    },
+    "response": {
+      "title": "When you will hear back",
+      "acknowledge": "We confirm receipt of your report within 3 business days.",
+      "assess": "Within 10 business days we share our initial assessment and the priority of the issue.",
+      "resolve": "We keep you updated while we fix it and let you know when it is closed."
+    },
+    "safeHarbor": {
+      "title": "Safe harbor",
+      "body": "We consider research done in good faith under the rules on this page authorized, and we will not take legal action against you because of it. To qualify:",
+      "rules": {
+        "ownAccounts": "Use only your own accounts or test accounts you have explicit permission to use.",
+        "stopOnData": "If you notice you have accessed someone else's data, stop there, do not keep or share it and report it to us right away.",
+        "noDisruption": "Do not run actions that disrupt the service or delete or modify data.",
+        "confidential": "Keep the issue confidential until we have fixed it and agreed with you on disclosure."
+      },
+      "law": "This assurance covers only Koro's own rights; it does not override applicable law or the rights of third parties."
     }
   },
   "stats": {
