@@ -7266,6 +7266,9 @@
         "orgReviews": "Organizations awaiting review",
         "clubClaims": "Pending club claims",
         "contentReports": "Open or in-review reports",
+        "kvkkRequests": "KVKK requests",
+        "kvkkRequestsSecondApproval": "KVKK requests (second approval)",
+        "studentDocuments": "Student documents awaiting review",
         "open": "Go to the queue"
       },
       "users": {

@@ -55,6 +55,7 @@ const on = (over: Partial<RecommendationsDTO> = {}): RecommendationsDTO => ({
   choice: 'default',
   events: [{ event: event(), reasons: ['followed_org', 'starting_soon'] }],
   clubs: [{ club, reasons: ['popular_in_department', 'popular_in_university'] }],
+  opportunities: [],
   ...over,
 });
 

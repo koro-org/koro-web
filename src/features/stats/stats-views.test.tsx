@@ -13,7 +13,7 @@ import type {
   UniversityStats,
 } from '@/lib/api/generated/model';
 import tr from '@/messages/tr.json';
-import { orgPanelPaths } from '@/lib/routes';
+import { ADMIN_PATHS, orgPanelPaths } from '@/lib/routes';
 import { renderWithProviders } from '@/test/render';
 import { resolveServerTree } from '@/test/server-tree';
 
@@ -53,6 +53,53 @@ const section = (name: string) => screen.getByRole('region', { name });
 function ctx(kind: 'club' | 'company'): OrgContext {
   return { orgId: ORG, kind, paths: orgPanelPaths(kind, ORG) } as unknown as OrgContext;
 }
+
+const PLATFORM_STATS: PlatformStats = {
+  range: RANGE,
+  queues: {
+    org_reviews: 2,
+    club_claims: 3,
+    content_reports: 4,
+    kvkk_requests: null,
+    student_documents: 0,
+  },
+  users: {
+    total: 1200,
+    new_in_range: 40,
+    email_verified: 1100,
+    verified_students: 800,
+    by_status: [
+      { key: 'active', count: 1150 },
+      { key: 'yeni_durum', count: 1 },
+    ],
+    by_persona: [{ key: 'student', count: 1000 }],
+  },
+  orgs: {
+    new_in_range: 5,
+    by_kind: [
+      {
+        kind: 'club',
+        total: 30,
+        new_in_range: 2,
+        by_status: [{ key: 'active', count: 28 }],
+      },
+    ],
+  },
+  content: {
+    posts_by_status: [{ key: 'published', count: 50 }],
+    published_in_range: 12,
+    reports_by_status: [{ key: 'open', count: 4 }],
+    reports_in_range: 6,
+  },
+  events: {
+    upcoming: 9,
+    held_in_range: 11,
+    cancelled_in_range: 1,
+    registered: 200,
+    checked_in: 150,
+    attendance_rate: 0.75,
+  },
+};
 
 describe('yönetim ana sayfası istatistikleri', () => {
   it('ürün ölçümleri: kuzey yıldızı, bastırılmış değer, oran, tutar, veri yok', async () => {
@@ -129,50 +176,13 @@ describe('yönetim ana sayfası istatistikleri', () => {
   });
 
   it('operasyon sayıları: kuyruklar bağlantılı, kırılımlar çevrili, oran yüzde', async () => {
-    const stats: PlatformStats = {
-      range: RANGE,
-      queues: { org_reviews: 2, club_claims: 3, content_reports: 4 },
-      users: {
-        total: 1200,
-        new_in_range: 40,
-        email_verified: 1100,
-        verified_students: 800,
-        by_status: [
-          { key: 'active', count: 1150 },
-          { key: 'yeni_durum', count: 1 },
-        ],
-        by_persona: [{ key: 'student', count: 1000 }],
-      },
-      orgs: {
-        new_in_range: 5,
-        by_kind: [
-          {
-            kind: 'club',
-            total: 30,
-            new_in_range: 2,
-            by_status: [{ key: 'active', count: 28 }],
-          },
-        ],
-      },
-      content: {
-        posts_by_status: [{ key: 'published', count: 50 }],
-        published_in_range: 12,
-        reports_by_status: [{ key: 'open', count: 4 }],
-        reports_in_range: 6,
-      },
-      events: {
-        upcoming: 9,
-        held_in_range: 11,
-        cancelled_in_range: 1,
-        registered: 200,
-        checked_in: 150,
-        attendance_rate: 0.75,
-      },
-    };
-    await draw(<PlatformOverview stats={stats} />);
+    await draw(<PlatformOverview stats={PLATFORM_STATS} />);
     const queues = section(T.admin.queues.title);
     expect(stat(queues, T.admin.queues.orgReviews)).toMatch(/^2/);
-    expect(within(queues).getAllByRole('link', { name: T.admin.queues.open })).toHaveLength(3);
+    // BE-192: `null` = o kuyruğu işleyemezsin (satır yok); 0 gösterilir.
+    expect(within(queues).getAllByRole('link', { name: T.admin.queues.open })).toHaveLength(4);
+    expect(within(queues).queryByText(T.admin.queues.kvkkRequests)).toBeNull();
+    expect(stat(queues, T.admin.queues.studentDocuments)).toMatch(/^0/);
     const users = section(T.admin.users.title);
     expect(stat(users, T.admin.users.total)).toBe('1.200');
     expect(stat(users, tr.admin.users.statuses.active)).toBe('1.150');
@@ -185,6 +195,25 @@ describe('yönetim ana sayfası istatistikleri', () => {
     ).toBeTruthy();
     const events = section(T.admin.events.title);
     expect(stat(events, T.events.attendanceRate)).toBe('%75');
+  });
+
+  it('KVKK kuyruğu: dpo olmayan platform yöneticisine "ikinci onay" etiketi, başvurulara bağlantı', async () => {
+    await draw(
+      <PlatformOverview
+        stats={{ ...PLATFORM_STATS, queues: { ...PLATFORM_STATS.queues, kvkk_requests: 0 } }}
+        kvkkSecondApprovalOnly
+      />,
+    );
+    const queues = section(T.admin.queues.title);
+    expect(stat(queues, T.admin.queues.kvkkRequestsSecondApproval)).toMatch(/^0/);
+    expect(within(queues).queryByText(T.admin.queues.kvkkRequests)).toBeNull();
+    const links = within(queues).getAllByRole('link', { name: T.admin.queues.open });
+    expect(links.map((l) => l.getAttribute('href'))).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining(ADMIN_PATHS.dataRequests),
+        expect.stringContaining(ADMIN_PATHS.eduVerifications),
+      ]),
+    );
   });
 
   it('aralık seçici: Go’nun aralığıyla dolu GET formu, geçersiz uyarısı, varsayılana dönüş', async () => {

@@ -5082,7 +5082,7 @@
         }
       },
       "report": {
-        "interested": "Bu şikâyette tarafsınız, başka bir moderatör ele almalı.",
+        "interested": "Bu şikâyette tarafsın, başka bir moderatör ele almalı.",
         "messagesAdminOnly": "Çözülmüş şikâyetin mesajlarını yalnız platform yöneticisi görebilir.",
         "back": "Şikâyetlere dön",
         "title": "Şikâyet",
@@ -7266,6 +7266,9 @@
         "orgReviews": "İnceleme bekleyen kuruluş",
         "clubClaims": "Bekleyen kulüp sahiplik talebi",
         "contentReports": "Açık ya da incelenen şikâyet",
+        "kvkkRequests": "Bekleyen KVKK başvurusu",
+        "kvkkRequestsSecondApproval": "Bekleyen KVKK başvurusu (ikinci onay)",
+        "studentDocuments": "İnceleme bekleyen öğrenci belgesi",
         "open": "Kuyruğa git"
       },
       "users": {

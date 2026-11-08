@@ -21,8 +21,8 @@ import { ADMIN_PAGE_SIZE } from '../../list';
 /**
  * Şikâyet kuyruğu (`adminListReports`; 03 §5.7 `feed.report.list`: moderatör + pad), varsayılan en eskisi önce. Satır:
  * hedef (gönderi/org adı), neden, durum, tarih; ayrıntı ve karar şikâyet sayfasında. Şikâyet edenin kimliği yalnız
- * ayrıntıda (yazar org hiçbir uçtan göremez). Süzgeçler Go enum'ları (adreste). Go tarafı olunan mesaj şikâyetini sayfadan
- * çıkarır (BE-183): sayfa kısa, hatta boş olup devam imleci taşıyabilir; boş sayfa ancak imleç yoksa "liste bitti" demektir.
+ * ayrıntıda (yazar org hiçbir uçtan göremez). Süzgeçler Go enum'ları (adreste). Go tarafı olunan şikâyeti her hedefte sayfadan
+ * çıkarır (BE-183 mesaj, BE-194 gönderi/org): sayfa kısa, hatta boş olup devam imleci taşıyabilir; boş sayfa ancak imleç yoksa "liste bitti" demektir.
  */
 export function ReportList({
   params,
