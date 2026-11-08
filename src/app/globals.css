@@ -123,6 +123,11 @@
     outline: 2px solid var(--color-ring);
     outline-offset: 2px;
   }
+  /* "İçeriğe geç"in odak için geçici `tabindex="-1"` verdiği `main` (WEB-087): etkileşimli değil, sekme sırasında yok;
+     bütün içeriği saran halka yerine sonraki Tab'ın odağı görünür. */
+  [data-skip-focus]:focus-visible {
+    outline: none;
+  }
 
   :where(h1) {
     font-size: 1.5rem;
