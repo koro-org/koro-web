@@ -832,6 +832,18 @@ test.describe('oturumlu', () => {
     await expect(page.getByRole('link', { name: R.back })).toBeVisible();
   });
 
+  test('yönetim özeti (WEB-083): KVKK ve öğrenci belgesi kuyrukları, sıfır da gösterilir', async ({
+    page,
+  }) => {
+    const Q = tr.stats.admin.queues;
+    await audit(page, '/admin');
+    const queues = page.getByRole('region', { name: Q.title });
+    // Fikstür oturumu dpo olmayan platform yöneticisi: Go yalnız ikinci onay bekleyenleri sayar.
+    await expect(queues.getByText(Q.kvkkRequestsSecondApproval, { exact: true })).toBeVisible();
+    await expect(queues.getByText(Q.studentDocuments, { exact: true })).toBeVisible();
+    await expect(queues.getByRole('link', { name: Q.open })).toHaveCount(5);
+  });
+
   test('şirket profili (WEB-078): vergi kimliği değişimi kanıt ister, form korunur, aynı ETag', async ({
     page,
   }) => {

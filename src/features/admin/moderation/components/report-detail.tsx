@@ -43,7 +43,7 @@ import { ReportedPostContent } from './reported-post';
  * (`ReportedMessages`). Gönderi/org moderasyon formları yoktur (tedbir başka ekranda: şirket ya da kullanıcı askıya
  * alma); "işlem yapıldı" alınan tedbiri yazan bir sonuç notu ister (Go 422).
  *
- * Şikâyetin tarafı olan moderatöre Go 403 verir (BE-183): sayfa, karar formu ve mesaj kopyası bunu "başka bir moderatör
+ * Şikâyetin tarafı olan moderatöre Go her hedefte 403 verir (BE-183 mesaj, BE-194 gönderi/org): sayfa, karar formu ve mesaj kopyası bunu "başka bir moderatör
  * ele almalı" diye söyler (`explainInterested`). Çözülmüş mesaj şikâyetinin kopyasını yalnız platform yöneticisi okur.
  *
  * **Kuruluş şikâyeti** (BE-180, `target_type=org`): şikâyet anındaki profil, güncel profil, saklanan logolar

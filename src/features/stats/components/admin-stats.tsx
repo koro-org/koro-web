@@ -17,7 +17,7 @@ import { Breakdown, StatsSection, statsText } from './parts';
 
 /**
  * Yönetim ana sayfasının istatistikleri (WEB-049): ürün ölçümleri (BE-164 `adminGetProductMetrics`; kuzey yıldızı
- * başta, dönem ve anlık ölçümler ayrı) ve operasyon sayıları (BE-163 `getAdminStats`: kuyruklar, kullanıcılar,
+ * başta, dönem ve anlık ölçümler ayrı) ve operasyon sayıları (BE-163 `getAdminStats`: kuyruklar (BE-192 KVKK ve öğrenci belgesi dahil), kullanıcılar,
  * kurumlar, içerik, etkinlikler). İkisi de yalnız platform yöneticisine açık; okunamayan bölüm (`null`) çizilmez.
  */
 type Text = Awaited<ReturnType<typeof statsText>>;
@@ -91,7 +91,17 @@ function MetricStat({ metric, text }: { metric: MetricDTO; text: Text }) {
   );
 }
 
-export async function PlatformOverview({ stats }: { stats: PlatformStats }) {
+/**
+ * `kvkkSecondApprovalOnly`: ipucu (dpo olmayan platform yöneticisi); Go bu kişiye yalnız ikinci onay bekleyen KVKK
+ * başvurularını sayar (BE-192, 03 k32), etiket bunu söyler.
+ */
+export async function PlatformOverview({
+  stats,
+  kvkkSecondApprovalOnly = false,
+}: {
+  stats: PlatformStats;
+  kvkkSecondApprovalOnly?: boolean;
+}) {
   const text = await statsText();
   const { t, num, rate } = text;
   const [tUsers, tPersonas, tKinds, tOrgStatuses, tPosts, tReports] = await Promise.all([
@@ -117,6 +127,17 @@ export async function PlatformOverview({ stats }: { stats: PlatformStats }) {
       href: { pathname: ADMIN_PATHS.clubClaims, query: { [STATUS_PARAM]: 'pending' } },
     },
     { key: 'contentReports', value: q.content_reports, href: { pathname: ADMIN_PATHS.reports } },
+    // BE-192: o kuyruğu işleyemeyen çağırana `null` (satır gizlenir); 0 gösterilir.
+    {
+      key: kvkkSecondApprovalOnly ? 'kvkkRequestsSecondApproval' : 'kvkkRequests',
+      value: q.kvkk_requests,
+      href: ADMIN_PATHS.dataRequests,
+    },
+    {
+      key: 'studentDocuments',
+      value: q.student_documents,
+      href: ADMIN_PATHS.eduVerifications,
+    },
   ] as const;
   const u = stats.users;
   const e = stats.events;
@@ -125,14 +146,16 @@ export async function PlatformOverview({ stats }: { stats: PlatformStats }) {
     <>
       <StatsSection id="stats-queues" title={t('admin.queues.title')}>
         <StatGrid className="lg:grid-cols-3">
-          {queues.map((item) => (
-            <Stat
-              key={item.key}
-              label={t(`admin.queues.${item.key}`)}
-              value={num(item.value)}
-              hint={<Link href={item.href}>{t('admin.queues.open')}</Link>}
-            />
-          ))}
+          {queues.map((item) =>
+            item.value === null ? null : (
+              <Stat
+                key={item.key}
+                label={t(`admin.queues.${item.key}`)}
+                value={num(item.value)}
+                hint={<Link href={item.href}>{t('admin.queues.open')}</Link>}
+              />
+            ),
+          )}
         </StatGrid>
       </StatsSection>
       <StatsSection id="stats-users" title={t('admin.users.title')}>

@@ -390,6 +390,7 @@ const RECOMMENDATIONS = {
   choice: 'default' as const,
   events: [{ event: EVENT, reasons: ['followed_org' as const, 'starting_soon' as const] }],
   clubs: [{ club: CLUB_CARDS.items[0]!, reasons: ['popular_in_university' as const] }],
+  opportunities: [],
 };
 
 /**
@@ -631,7 +632,13 @@ const est = (count: number | null) => ({ below_threshold: count === null, count 
 
 const ADMIN_STATS = {
   range: RANGE,
-  queues: { org_reviews: 3, club_claims: 5, content_reports: 2 },
+  queues: {
+    org_reviews: 3,
+    club_claims: 5,
+    content_reports: 2,
+    kvkk_requests: 1,
+    student_documents: 0,
+  },
   users: {
     total: 1840,
     new_in_range: 120,

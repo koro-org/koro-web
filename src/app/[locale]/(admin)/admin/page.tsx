@@ -69,7 +69,12 @@ export default async function Page({
         />
       ) : null}
       {metrics ? <ProductMetrics metrics={metrics.data} /> : null}
-      {stats ? <PlatformOverview stats={stats.data} /> : null}
+      {stats ? (
+        <PlatformOverview
+          stats={stats.data}
+          kvkkSecondApprovalOnly={!canHint(ctx.roles, 'dsrManage')}
+        />
+      ) : null}
       {groups.length === 0 ? <EmptyState title={t('noSections')} /> : null}
       {groups.map((group) => (
         <section key={group.key} aria-labelledby={`admin-group-${group.key}`} className="mb-6">

@@ -622,7 +622,7 @@ describe('changedOrgProfileFields', () => {
 });
 
 describe('ReportDetail — taraf moderatör (BE-183)', () => {
-  const INTERESTED = 'Bu şikâyette tarafsınız, başka bir moderatör ele almalı.';
+  const INTERESTED = 'Bu şikâyette tarafsın, başka bir moderatör ele almalı.';
   const messageReport = (over: Partial<AdminReportDTO> = {}) =>
     report({ target_type: 'message', target: undefined, ...over });
 
@@ -635,6 +635,33 @@ describe('ReportDetail — taraf moderatör (BE-183)', () => {
     );
     renderWithProviders(
       <ReportDetail report={messageReport()} me={ME} canSuspendOrg={false} canReadUsers={false} />,
+    );
+    const resolve = screen.getByRole('region', { name: 'Şikâyeti sonuçlandır' });
+    const u = userEvent.setup();
+    await u.click(within(resolve).getByRole('radio', { name: 'Reddet' }));
+    await u.click(within(resolve).getByRole('button', { name: 'Kaydet' }));
+    expect(await within(resolve).findByText(INTERESTED)).toBeTruthy();
+  });
+
+  it.each([
+    ['gönderi', report()],
+    [
+      'kuruluş',
+      report({
+        target_type: 'org',
+        target_id: ORG,
+        target: { ...report().target!, type: 'org', post: undefined },
+      }),
+    ],
+  ])('%s şikâyetinde karar 403 forbidden (BE-194): aynı metin', async (_, r) => {
+    server.use(
+      problem('post', `/api/v1/admin/reports/${REPORT}/resolve`, {
+        status: 403,
+        code: 'forbidden',
+      }),
+    );
+    renderWithProviders(
+      <ReportDetail report={r} me={ME} canSuspendOrg={false} canReadUsers={false} />,
     );
     const resolve = screen.getByRole('region', { name: 'Şikâyeti sonuçlandır' });
     const u = userEvent.setup();
@@ -684,7 +711,7 @@ describe('ReportDetail — taraf moderatör (BE-183)', () => {
   });
 });
 
-describe('ReportList (BE-183: kısa ya da boş sayfa)', () => {
+describe('ReportList (BE-183, BE-194: her hedefte kısa ya da boş sayfa)', () => {
   it('boş sayfa + imleç: liste bitmiş sayılmaz, devam sayfası gelir', async () => {
     server.use(
       http.get('*/api/v1/admin/reports', () =>

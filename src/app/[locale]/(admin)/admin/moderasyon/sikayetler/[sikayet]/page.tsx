@@ -20,7 +20,9 @@ export const generateMetadata = adminTitle('report');
 
 /**
  * Şikâyet ayrıntısı ve kararı (WEB-015; `adminGetReport`). Önbelleksiz; şikâyet edenin kimliği yalnız burada. Moderasyon
- * rolündeki kişiye düz 403 `forbidden`: şikâyette taraf (BE-183), başka bir moderatör ele almalı.
+ * rolündeki kişiye düz 403 `forbidden`: şikâyette taraf (BE-183; BE-194'ten beri gönderi ve org hedefinde de), başka
+ * bir moderatör ele almalı. Yeni şikâyet bildiriminin bağlantısı (`/admin/reports/{report_id}`) da buraya açılır: hata
+ * sayfası değil, aynı metin.
  */
 export default async function Page({ params }: AdminRouteParams<{ sikayet: string }>) {
   const ctx = await openAdminPage(params);
