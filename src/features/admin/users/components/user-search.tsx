@@ -17,6 +17,8 @@ import {
   type AdminUserList,
   type AdminUserSummaryDTO,
   type QueryUsersInputBody,
+  QueryUsersInputBodyPlatformRole,
+  QueryUsersInputBodySignupPersona,
   QueryUsersInputBodyStatus,
 } from '@/lib/api/generated/model';
 import { AdminQueryUsersBody } from '@/lib/api/generated/zod/identity/identity.zod';
@@ -34,23 +36,32 @@ import { ADMIN_PAGE_SIZE } from '../../list';
  * yalnız bu bileşenin belleğindedir — adres çubuğuna, geçmişe, sorgu önbelleğine, tarayıcı deposuna yazılmaz; istek
  * dizgisine de girmez (ölçütler, `limit` ve imleç gövdede; erişim loglarına düşmez). Tarayıcı otomatik doldurması kapalı. Arama yalnız düğmeyle (Go her aramayı bulunan kişilerle denetim kaydına yazar, `search`
  * hız sınırı). Satırdan hesap özetine kimlikle (yol) gidilir; dönünce arama yeniden yapılır.
+ *
+ * Süzgeçler (WEB-085, BE-190): kayıt türü (`signup_persona`) herkese; platform rolü (`platform_role`; Go
+ * `identity.platform_role.list` ister) yalnız platform yöneticisi ipucuyla (`showPlatformRole`). Satırda kayıt türü.
  */
 const Q = AdminQueryUsersBody.shape;
 const STATUSES = Object.values(QueryUsersInputBodyStatus);
+const PERSONAS = Object.values(QueryUsersInputBodySignupPersona);
+const ROLES = Object.values(QueryUsersInputBodyPlatformRole);
 
 const schema = z.object({
   q: blankAsUndefined(Q.q.unwrap().trim().optional()),
   status: blankAsUndefined(Q.status.unwrap().optional()),
+  signup_persona: blankAsUndefined(Q.signup_persona.unwrap().optional()),
+  platform_role: blankAsUndefined(Q.platform_role.unwrap().optional()),
 });
 
 type Search = { params: QueryUsersInputBody; first: AdminUserList; generation: number };
 
-export function UserSearch() {
+export function UserSearch({ showPlatformRole = false }: { showPlatformRole?: boolean }) {
   const t = useTranslations('admin.users.search');
   const tStatus = useTranslations('admin.users.statuses');
+  const tPersona = useTranslations('admin.users.personas');
+  const tRole = useTranslations('admin.roles');
   const guard = useStepUpGuard();
   const [search, setSearch] = useState<Search>();
-  const form = useApiForm(schema, { q: '', status: '' });
+  const form = useApiForm(schema, { q: '', status: '', signup_persona: '', platform_role: '' });
   return (
     <>
       <SectionCard aria-labelledby="admin-user-search-title">
@@ -58,12 +69,21 @@ export function UserSearch() {
         <ApiForm
           id="admin-user-search"
           form={form}
-          labels={{ q: t('q'), status: t('status') }}
+          labels={{
+            q: t('q'),
+            status: t('status'),
+            signup_persona: t('persona'),
+            platform_role: t('platformRole'),
+          }}
           submit={(values) =>
             guard(async () => {
               const params: QueryUsersInputBody = {
                 ...(values.q ? { q: values.q } : {}),
                 ...(values.status ? { status: values.status } : {}),
+                ...(values.signup_persona ? { signup_persona: values.signup_persona } : {}),
+                ...(showPlatformRole && values.platform_role
+                  ? { platform_role: values.platform_role }
+                  : {}),
               };
               const first = okData(await adminQueryUsers({ ...params, limit: ADMIN_PAGE_SIZE }));
               return { params, first };
@@ -85,6 +105,19 @@ export function UserSearch() {
             empty={t('anyStatus')}
             options={STATUSES.map((value) => ({ value, label: tStatus(value) }))}
           />
+          <SelectField
+            name="signup_persona"
+            empty={t('anyPersona')}
+            options={PERSONAS.map((value) => ({ value, label: tPersona(value) }))}
+          />
+          {showPlatformRole ? (
+            <SelectField
+              name="platform_role"
+              empty={t('anyRole')}
+              hint={t('platformRoleHint')}
+              options={ROLES.map((value) => ({ value, label: tRole(value) }))}
+            />
+          ) : null}
           <SubmitButton>{t('submit')}</SubmitButton>
         </ApiForm>
       </SectionCard>
@@ -98,6 +131,7 @@ export function UserSearch() {
 function UserResults({ params, first }: { params: QueryUsersInputBody; first: AdminUserList }) {
   const t = useTranslations('admin.users.search');
   const tStatus = useTranslations('admin.users.statuses');
+  const tPersona = useTranslations('admin.users.personas');
   const format = useFormatter();
   const pages = useCursorPages<AdminUserSummaryDTO>(first, (cursor) =>
     adminQueryUsers({ ...params, limit: ADMIN_PAGE_SIZE, cursor }),
@@ -115,6 +149,12 @@ function UserResults({ params, first }: { params: QueryUsersInputBody; first: Ad
               {u.email ? ` · ${u.email}` : null}
               {' · '}
               {tStatus(u.status)}
+              {' · '}
+              {t('signupPersona', {
+                persona: tPersona.has(u.signup_persona)
+                  ? tPersona(u.signup_persona)
+                  : u.signup_persona,
+              })}
               {' · '}
               {u.mfa_enabled ? t('mfaOn') : t('mfaOff')}
               {' · '}

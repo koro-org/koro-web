@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { Notice } from '@/components/ui/notice';
 import { Stat, StatGrid } from '@/components/ui/stat';
 import {
   Table,
@@ -23,17 +24,25 @@ import { Breakdown, StatsSection, statsText } from './parts';
  * yöneticisi). Öğrenci sayıları yalnız tahmin (k ≥ 10, kova; 10 altı grup Go'dan hiç gelmez, tek seferde tek kırılım),
  * bölüm adları public dizinden (`listDepartments`; bulunmayan "adı bilinmiyor"). Hassas kulüpler ve hassas kategorili
  * etkinlikler rakamlarda yok (Go). `links`: bekleyen kuyruklara bağlantı (temsilci ipucu; kariyer merkezinde yok).
+ * Fakülte kırılımı (WEB-085, BE-190 `by_faculty`; adlar `getUniversity` fakültelerinden). Fakülte/bölüm süzgeci
+ * öğrenci kartını, kulüp süzgeci kulüp kartını daraltır (`filtered`): kartta not, eşik altı ve boş kırılım "yeterli
+ * veri yok" (10'dan küçük grup Go'dan gelmez, sayı uydurulmaz).
  */
 export async function UniversityStatsView({
   stats,
   departments,
+  faculties = new Map(),
   links,
+  filtered = { students: false, clubs: false },
 }: {
   stats: UniversityStats;
   departments: ReadonlyMap<string, string>;
+  faculties?: ReadonlyMap<string, string>;
   links?: { clubClaims: string; offeringApprovals: string };
+  filtered?: { students: boolean; clubs: boolean };
 }) {
   const { t, num, estimate } = await statsText();
+  const notEnough = (on: boolean) => (on ? t('filters.notEnoughGroups') : undefined);
   const tDegrees = await getTranslations('profile.degreeLevels');
   const s = stats.students;
   const c = stats.clubs;
@@ -46,17 +55,38 @@ export async function UniversityStatsView({
   return (
     <>
       <StatsSection id="stats-students" title={t('university.students.title')}>
+        {filtered.students ? (
+          <Notice role="note" className="mb-3">
+            {t('filters.filteredCard')}
+          </Notice>
+        ) : null}
         <StatGrid>
-          <Stat label={t('university.students.total')} value={estimate(s.total)} />
-          <Stat label={t('university.students.newInRange')} value={estimate(s.new_in_range)} />
+          <Stat
+            label={t('university.students.total')}
+            value={estimate(s.total, filtered.students)}
+          />
+          <Stat
+            label={t('university.students.newInRange')}
+            value={estimate(s.new_in_range, filtered.students)}
+          />
         </StatGrid>
         <Breakdown
           title={t('university.students.byDegree')}
           rows={groups(s.by_degree_level, (k) => labelOr(tDegrees, '', k))}
+          empty={notEnough(filtered.students)}
         />
         <Breakdown
           title={t('university.students.byClassYear')}
           rows={groups(s.by_class_year, (k) => t('university.students.classYear', { year: k }))}
+          empty={notEnough(filtered.students)}
+        />
+        <Breakdown
+          title={t('university.students.byFaculty')}
+          rows={groups(
+            s.by_faculty,
+            (k) => faculties.get(k) ?? t('university.students.unknownFaculty'),
+          )}
+          empty={notEnough(filtered.students)}
         />
         <Breakdown
           title={t('university.students.byDepartment')}
@@ -64,16 +94,25 @@ export async function UniversityStatsView({
             s.by_department,
             (k) => departments.get(k) ?? t('university.students.unknownDepartment'),
           )}
+          empty={notEnough(filtered.students)}
         />
         <p className="text-sm text-muted-foreground">{t('university.students.smallGroups')}</p>
       </StatsSection>
       <StatsSection id="stats-uni-clubs" title={t('university.clubs.title')}>
+        {filtered.clubs ? (
+          <Notice role="note" className="mb-3">
+            {t('filters.filteredCard')}
+          </Notice>
+        ) : null}
         <StatGrid className="lg:grid-cols-3">
           <Stat label={t('university.clubs.total')} value={num(c.total)} />
           <Stat label={t('university.clubs.claimed')} value={num(c.claimed)} />
           <Stat label={t('university.clubs.activeInRange')} value={num(c.active_in_range)} />
           <Stat label={t('university.clubs.eventsInRange')} value={num(c.events_in_range)} />
-          <Stat label={t('university.clubs.participants')} value={estimate(c.participants)} />
+          <Stat
+            label={t('university.clubs.participants')}
+            value={estimate(c.participants, filtered.clubs)}
+          />
         </StatGrid>
         {c.items.length > 0 ? (
           <Table>
@@ -93,12 +132,14 @@ export async function UniversityStatsView({
                     {num(item.events)}
                   </TableCell>
                   <TableCell label={t('university.clubs.participants')} className="tabular-nums">
-                    {estimate(item.participants)}
+                    {estimate(item.participants, filtered.clubs)}
                   </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
+        ) : filtered.clubs ? (
+          <p className="text-muted-foreground">{t('university.clubs.noneFiltered')}</p>
         ) : null}
         <p className="text-sm text-muted-foreground">{t('university.clubs.sensitiveNote')}</p>
       </StatsSection>

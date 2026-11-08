@@ -4583,7 +4583,13 @@
         "noName": "Account without a name",
         "mfaOn": "two-step verification on",
         "mfaOff": "two-step verification off",
-        "createdAt": "opened on {date}"
+        "createdAt": "opened on {date}",
+        "persona": "Sign-up type",
+        "anyPersona": "All",
+        "platformRole": "Platform role",
+        "anyRole": "All",
+        "platformRoleHint": "Accounts holding the role now (active or awaiting revocation).",
+        "signupPersona": "sign-up type: {persona}"
       },
       "statuses": {
         "pending_email": "E-mail not verified",
@@ -4696,6 +4702,13 @@
             "in_app": "in-app"
           }
         }
+      },
+      "personas": {
+        "student": "Student",
+        "company": "Company",
+        "university": "University",
+        "club": "Club",
+        "platform": "Platform team"
       }
     },
     "platformRoles": {
@@ -7332,7 +7345,10 @@
         "listCaption": "Events of the period (latest 50)",
         "event": "Event",
         "notHeld": "Not held yet",
-        "empty": "No events in this period."
+        "empty": "No events in this period.",
+        "filtered": "Showing the figures of “{title}” only.",
+        "chosen": "the event you chose",
+        "emptyFiltered": "The event you chose has no figures (it may be a draft)."
       },
       "sponsorship": {
         "title": "Sponsorship and offering orders",
@@ -7349,7 +7365,8 @@
         "segment": "Segment",
         "estimate": "Estimated audience",
         "countedAt": "Last count",
-        "segmentsLink": "Segments and detailed audience count"
+        "segmentsLink": "Segments and detailed audience count",
+        "noneFiltered": "No segment matches these filters."
       },
       "posts": {
         "title": "Post reach",
@@ -7382,6 +7399,39 @@
         "accessUntil": "Access until {date}",
         "empty": "No usable rights.",
         "link": "Rights and usage"
+      },
+      "sponsorship": {
+        "title": "Sponsorship results",
+        "empty": "You have no sponsorship orders in this period.",
+        "emptyHint": "Club and event offerings are in the catalog; the delivery status of your orders shows here.",
+        "offeringsLink": "Browse offerings",
+        "orders": "Orders in period",
+        "lines": "Delivery lines",
+        "delivered": "Delivered",
+        "awaitingConfirmation": "Awaiting your confirmation",
+        "awaitingHint": "The seller marked it delivered; confirm or dispute it before the window ends.",
+        "eventCount": "Linked events",
+        "byStatus": "Orders (by current status)",
+        "byFulfillment": "Delivery lines (by current status)",
+        "firstShown": "Showing the first {shown, number} events ({total, number} in total).",
+        "caption": "Results per event (latest order first)",
+        "event": "Event",
+        "eventOrders": "Orders",
+        "eventDelivery": "Delivery",
+        "evidence": "Delivery evidence",
+        "participation": "Participation (estimate)",
+        "unreadable": "Event details could not be read",
+        "statusCount": "{status}: {count, number}",
+        "deliveredOf": "{delivered, number} / {lines, number} delivered",
+        "evidenceYes": "Yes",
+        "evidenceNo": "No",
+        "evidenceRejected": "{count, plural, one {# evidence file was} other {# evidence files were}} rejected by the security scan; the club will upload again.",
+        "registered": "Registered: {value}",
+        "checkedIn": "Checked in: {value}",
+        "belowThreshold": "not enough data (fewer than 10)",
+        "noParticipation": "Not enough data",
+        "note": "No amounts or personal details. Participation figures are rounded estimates; “not enough data” shows when the event has not been held yet, is sensitive or has no data. You can open the evidence file on the order’s page.",
+        "ordersLink": "Go to your orders"
       }
     },
     "university": {
@@ -7394,7 +7444,9 @@
         "classYear": "Year {year}",
         "byDepartment": "By department",
         "unknownDepartment": "Department (name unknown)",
-        "smallGroups": "Counts are estimates; groups smaller than 10 are not listed."
+        "smallGroups": "Counts are estimates; groups smaller than 10 are not listed.",
+        "byFaculty": "By faculty",
+        "unknownFaculty": "Faculty (name unknown)"
       },
       "clubs": {
         "title": "Club activity",
@@ -7406,13 +7458,45 @@
         "caption": "Most active clubs (at most 50)",
         "club": "Club",
         "events": "Events",
-        "sensitiveNote": "Sensitive clubs and events in sensitive categories are not counted."
+        "sensitiveNote": "Sensitive clubs and events in sensitive categories are not counted.",
+        "noneFiltered": "The club you chose has no events to show in this period."
       },
       "pending": {
         "title": "Pending requests",
         "clubClaims": "Club claims",
         "offeringApprovals": "Club offerings awaiting approval",
         "open": "Go to the queue"
+      }
+    },
+    "filters": {
+      "legend": "Filters",
+      "all": "All",
+      "clear": "Remove filters",
+      "notEnough": "Not enough data (fewer than 10)",
+      "notEnoughGroups": "No group is large enough to show for this filter (groups under 10 are not shown).",
+      "filteredCard": "This card is narrowed by the filters you chose.",
+      "optionsUnavailable": "The options could not be loaded right now; try again later.",
+      "university": "University",
+      "department": "Department",
+      "departmentNeedsUniversity": "To pick a department, choose a university first and press Apply.",
+      "classYear": "Class year",
+      "classYearOption": "Year {year}",
+      "faculty": "Faculty",
+      "facultyOrDepartment": "You can pick a faculty or a department, not both.",
+      "club": "Club",
+      "event": "Event",
+      "eventHint": "Pick one of the period’s events; its figures are shown whatever its date.",
+      "eventOption": "{title} ({date})",
+      "rejected": {
+        "invalid": "This filter could not be applied (invalid value or not of this panel); unfiltered figures are shown.",
+        "unknown": "The value you chose is not in the list; the filter was not applied.",
+        "conflict": "A faculty and a department cannot be combined; the department filter was not applied.",
+        "needsUniversity": "Choose a university first for the department filter; it was not applied."
+      },
+      "notes": {
+        "company": "Filters narrow only the “{audience}” and “{dispatches}” cards; the other cards are all of your company’s figures.",
+        "university": "The faculty and department filters narrow only the “{students}” card, the club filter only the “{clubs}” card.",
+        "club": "Choosing an event narrows only the “{events}” card; members and sponsorship are the period’s figures."
       }
     }
   }

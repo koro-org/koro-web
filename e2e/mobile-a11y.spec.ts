@@ -718,7 +718,9 @@ test.describe('oturumlu', () => {
     await expect(current.getByRole('link')).toHaveCount(0);
   });
 
-  test('panel istatistikleri (WEB-049): kutucuklar, tahminler, aralık seçici', async ({ page }) => {
+  test('panel istatistikleri (WEB-049, WEB-085): kutucuklar, tahminler, aralık seçici, süzgeçler, sponsorluk', async ({
+    page,
+  }) => {
     const S = tr.stats;
     await audit(page, '/admin');
     await expect(page.getByRole('region', { name: S.metrics.title })).toBeVisible();
@@ -733,15 +735,30 @@ test.describe('oturumlu', () => {
     await audit(page, `/kulup/${CLUB_ID}`);
     await expect(page.getByRole('region', { name: S.club.members.title })).toBeVisible();
     await expect(page.getByText(S.club.events.notHeld)).toBeVisible();
+    // WEB-085: etkinlik seçimi dönemin etkinliklerinden.
+    await expect(page.getByLabel(S.filters.event, { exact: true })).toBeVisible();
 
     await audit(page, `/sirket/${COMPANY_ID}`);
     const audience = page.getByRole('region', { name: S.company.audience.title });
     await expect(audience.getByText('250+')).toBeVisible();
     await expect(audience.getByText('< 10')).toBeVisible();
+    // WEB-085 (BE-189): sponsorluk sonuçları; okunamayan etkinlik, eşik altı katılım.
+    const sponsorship = page.getByRole('region', { name: S.company.sponsorship.title });
+    await expect(sponsorship.getByText('Robot Yarışması Hazırlık Atölyesi')).toBeVisible();
+    await expect(sponsorship.getByText(S.company.sponsorship.unreadable)).toBeVisible();
+    await expect(sponsorship.getByText(/Katılan: yeterli veri yok/)).toBeVisible();
+    // Süzgeç (BE-190): aralıkla aynı GET formu, adrese yazılır, yalnız kitle/dağıtım kartında not.
+    await page.getByLabel(S.filters.classYear, { exact: true }).selectOption('3');
+    await page.getByRole('button', { name: S.range.apply }).click();
+    await page.waitForURL(/sinif=3/);
+    await expect(audience.getByText(S.filters.filteredCard)).toBeVisible();
+    await expect(page.getByRole('link', { name: S.filters.clear })).toBeVisible();
+    await expectPageChecks(page, '/sirket (süzgeç seçili)');
 
     await audit(page, `/universite/${UNIVERSITY_ID}`);
     await expect(page.getByRole('region', { name: S.university.students.title })).toBeVisible();
     await expect(page.getByText(S.university.students.smallGroups)).toBeVisible();
+    await expect(page.getByText(S.university.students.byFaculty)).toBeVisible();
   });
 
   test('şirket başvurusu (WEB-054): vergi kimliği zorunlu, Go 422 alanda, TCKN yalnız tek başına gider', async ({

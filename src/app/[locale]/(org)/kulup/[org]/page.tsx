@@ -12,7 +12,9 @@ import { type SearchParams, STATUS_PARAM } from '@/features/org/list';
 import { todayIn } from '@/features/audit/filters';
 import { ClubStatsView } from '@/features/stats/components/club-stats';
 import { StatsRangeForm } from '@/features/stats/components/parts';
+import { statsFilters } from '@/features/stats/filters';
 import { statsRange } from '@/features/stats/range';
+import { clubFilterSet } from '@/features/stats/server/panel-filters';
 import { readStats } from '@/features/stats/server/read';
 import { Link } from '@/i18n/navigation';
 import {
@@ -25,7 +27,8 @@ export const generateMetadata = orgTitle('overview');
 /**
  * Kulüp paneli genel bakış: katalog özeti, sık işler (bağlantılar yalnız kolaylık; yetki Go'da) ve yönetim rolünde
  * istatistikler (WEB-049, BE-163 `getClubStats`; varsayılan son 12 takvim ayı). İstatistik okuması ikincil: düz üyede
- * Go 403, hassas kulüpte platform personeline 404 → bölüm gizlenir.
+ * Go 403, hassas kulüpte platform personeline 404 → bölüm gizlenir. Etkinlik seçimi (WEB-085, BE-190 `event_id`):
+ * dönemin etkinliklerinden biri, aralık seçiciyle aynı formda; yalnız etkinlik kartı daralır.
  */
 export default async function Page({
   params,
@@ -34,15 +37,21 @@ export default async function Page({
   const ctx = await openOrgPage(params, 'club');
   return guardOrgPage(async () => {
     const today = todayIn(new Date());
-    const range = statsRange(await searchParams, today);
+    const search = await searchParams;
+    const range = statsRange(search, today);
     const [t, tClubs, club, stats] = await Promise.all([
       getTranslations('club.overview'),
       getTranslations('clubs'),
       loadClub(ctx.orgId),
       ctx.management
-        ? readStats<getClubStatsResponse>((query) => getGetClubStatsUrl(ctx.orgId, query), range)
+        ? readStats<getClubStatsResponse>(
+            (query) => getGetClubStatsUrl(ctx.orgId, query),
+            range,
+            statsFilters(search, 'club'),
+          )
         : null,
     ]);
+    const filterSet = stats ? await clubFilterSet(stats.data, stats, range) : null;
     const c = club.data;
     return (
       <main id="main">
@@ -102,8 +111,9 @@ export default async function Page({
               range={stats.data.range}
               today={today}
               invalid={stats.invalid}
+              filters={filterSet ?? undefined}
             />
-            <ClubStatsView stats={stats.data} ctx={ctx} />
+            <ClubStatsView stats={stats.data} ctx={ctx} eventId={stats.applied.event_id} />
           </>
         ) : null}
       </main>
