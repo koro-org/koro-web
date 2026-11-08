@@ -3,28 +3,75 @@ import 'server-only';
 import { fetchMine, type OrvalResponse, type Success } from '@/features/me/server/fetch';
 import { ApiError } from '@/lib/api/server';
 
+import { NO_FILTERS, type StatsFilterKey, type StatsFilters } from '../filters';
 import { hasRange, type StatsQuery, type StatsRange } from '../range';
 
 /**
  * Panel istatistiği okuması (WEB-049; `get…Stats`, `adminGetProductMetrics`). Sayfanın ikincil okumasıdır: Go 403
  * (rol yok, MFA'sız oturum) ya da 404 (hassas kulüpte platform personeli, BE-163 k41) → `null`, bölüm gizlenir, sayfa
- * düşmez. Go aralığı reddederse (422 `validation_failed`/`kvkk.invalid_period`) varsayılan aralıkla bir kez daha okunur
- * ve `invalid` işaretlenir. Önbellek yok (`fetchMine` no-store).
+ * düşmez. Önbellek yok (`fetchMine` no-store).
+ *
+ * Go 422 verirse (WEB-085) `errors[].location` okunur: `query.from`/`query.to` ya da konumsuz ret (`kvkk.invalid_period`)
+ * → aralık düşer, `invalid`; `query.<süzgeç>` → o süzgeç düşer ve `rejected`'a `invalid` olarak yazılır (alanında
+ * gösterilir). Kalanla bir kez daha okunur. Düşecek bir şey yoksa hata fırlar.
  */
 const HIDDEN = [403, 404] as const;
+const RANGE_PARAMS = ['from', 'to'];
 
-export type StatsRead<T> = { data: T; invalid: boolean };
+export type StatsRead<T> = {
+  data: T;
+  invalid: boolean;
+  /** Uygulanmayan süzgeçler ve nedenleri (ön eleme + Go reddi). */
+  rejected: StatsFilters['rejected'];
+  /** Yanıtın gerçekten daralttığı süzgeçler. */
+  applied: StatsFilters['query'];
+};
 
-export async function readStats<R extends OrvalResponse>(
-  url: (query: StatsQuery) => string,
+type Query = StatsQuery & StatsFilters['query'];
+
+function rejectedParams(error: ApiError): string[] {
+  return (error.problem?.errors ?? [])
+    .map((e) => e.location ?? '')
+    .filter((location) => location.startsWith('query.'))
+    .map((location) => location.slice('query.'.length));
+}
+
+export async function readStats<R extends OrvalResponse, P extends Query = Query>(
+  url: (query: P) => string,
   range: StatsRange,
+  filters: StatsFilters = NO_FILTERS,
 ): Promise<StatsRead<Success<R>> | null> {
+  const read = async (query: Query) => fetchMine<R>(url(query as P), { missing: HIDDEN });
+  const result = (
+    data: Success<R> | null,
+    invalid: boolean,
+    rejected: StatsFilters['rejected'],
+    applied: StatsFilters['query'],
+  ): StatsRead<Success<R>> | null => (data === null ? null : { data, invalid, rejected, applied });
   try {
-    const data = await fetchMine<R>(url(range.query), { missing: HIDDEN });
-    return data === null ? null : { data, invalid: range.invalid };
+    return result(
+      await read({ ...range.query, ...filters.query }),
+      range.invalid,
+      filters.rejected,
+      filters.query,
+    );
   } catch (error) {
-    if (!(error instanceof ApiError && error.status === 422 && hasRange(range.query))) throw error;
-    const data = await fetchMine<R>(url({}), { missing: HIDDEN });
-    return data === null ? null : { data, invalid: true };
+    if (!(error instanceof ApiError && error.status === 422)) throw error;
+    const params = rejectedParams(error);
+    const filterKeys = Object.keys(filters.query) as StatsFilterKey[];
+    const named = filterKeys.filter((key) => params.includes(key));
+    const badRange =
+      hasRange(range.query) && (params.some((p) => RANGE_PARAMS.includes(p)) || named.length === 0);
+    // Konumsuz ret aralıksız okumada: süzgeçlerin hepsi düşer (Go her süzgeç retinde parametreyi adlandırır).
+    const badFilters = named.length === 0 && !badRange ? filterKeys : named;
+    if (!badRange && badFilters.length === 0) throw error;
+    const rejected = { ...filters.rejected };
+    const applied: StatsFilters['query'] = {};
+    for (const key of filterKeys) {
+      if (badFilters.includes(key)) rejected[key] = 'invalid';
+      else applied[key] = filters.query[key];
+    }
+    const query: Query = { ...(badRange ? {} : range.query), ...applied };
+    return result(await read(query), range.invalid || badRange, rejected, applied);
   }
 }

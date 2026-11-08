@@ -17,7 +17,10 @@ import type {
   UniversityDTO,
   UniversityList,
 } from '@/lib/api/generated/model';
-import { listDepartmentsQueryLimitMax } from '@/lib/api/generated/zod/directory/directory.zod';
+import {
+  listClubsQueryLimitMax,
+  listDepartmentsQueryLimitMax,
+} from '@/lib/api/generated/zod/directory/directory.zod';
 import { SITEMAP_TAG } from '@/lib/cache-tags';
 import { serverEnv } from '@/lib/env';
 
@@ -95,4 +98,27 @@ export async function loadUniversityClubs(
     items: (page?.items ?? []).map((item) => toClubCardView(item, mediaOrigin)),
     hasMore: Boolean(page?.next_cursor),
   };
+}
+
+export type UniversityClubOption = { clubId: string; name: string };
+
+/**
+ * Üniversitenin bütün kulüpleri, ad sırasıyla (`listClubs?university_id`; WEB-085 üniversite paneli istatistik
+ * süzgeci). Yalnız kimlik ve ad; ömür kulüp listesiyle aynı (`sitemap` etiketi) ama seçenek listesi saatlik.
+ */
+export async function loadUniversityClubOptions(
+  universityId: string,
+): Promise<UniversityClubOption[]> {
+  'use cache';
+  cacheTag(SITEMAP_TAG);
+  cacheLife('hours');
+  const items = await collectPages<ClubCardList['items'][number]>((cursor) =>
+    getListClubsUrl({
+      university_id: universityId,
+      limit: listClubsQueryLimitMax,
+      sort: 'name',
+      cursor,
+    }),
+  );
+  return items.map((c) => ({ clubId: c.club_id, name: c.name }));
 }

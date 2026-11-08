@@ -4583,7 +4583,13 @@
         "noName": "Adı olmayan hesap",
         "mfaOn": "iki adımlı doğrulama açık",
         "mfaOff": "iki adımlı doğrulama kapalı",
-        "createdAt": "{date} tarihinde açıldı"
+        "createdAt": "{date} tarihinde açıldı",
+        "persona": "Kayıt türü",
+        "anyPersona": "Hepsi",
+        "platformRole": "Platform rolü",
+        "anyRole": "Hepsi",
+        "platformRoleHint": "Seçtiğin rolü şu an taşıyan (etkin ya da geri alınması bekleyen) hesaplar.",
+        "signupPersona": "kayıt türü: {persona}"
       },
       "statuses": {
         "pending_email": "E-posta doğrulanmadı",
@@ -4696,6 +4702,13 @@
             "in_app": "uygulama içi"
           }
         }
+      },
+      "personas": {
+        "student": "Öğrenci",
+        "company": "Şirket",
+        "university": "Üniversite",
+        "club": "Kulüp",
+        "platform": "Platform ekibi"
       }
     },
     "platformRoles": {
@@ -7332,7 +7345,10 @@
         "listCaption": "Dönemin etkinlikleri (en yeni 50)",
         "event": "Etkinlik",
         "notHeld": "Henüz yapılmadı",
-        "empty": "Bu dönemde etkinlik yok."
+        "empty": "Bu dönemde etkinlik yok.",
+        "filtered": "Yalnız “{title}” etkinliğinin sayıları gösteriliyor.",
+        "chosen": "seçtiğin etkinlik",
+        "emptyFiltered": "Seçtiğin etkinliğin sayısı yok (taslak olabilir)."
       },
       "sponsorship": {
         "title": "Sponsorluk ve teklif siparişleri",
@@ -7349,7 +7365,8 @@
         "segment": "Segment",
         "estimate": "Tahmini kitle",
         "countedAt": "Son sayım",
-        "segmentsLink": "Segmentler ve ayrıntılı kitle sayımı"
+        "segmentsLink": "Segmentler ve ayrıntılı kitle sayımı",
+        "noneFiltered": "Bu süzgeçlere uyan segment yok."
       },
       "posts": {
         "title": "Duyuru erişimi",
@@ -7382,6 +7399,39 @@
         "accessUntil": "Erişim {date} tarihine kadar",
         "empty": "Kullanılabilir hak yok.",
         "link": "Haklar ve kullanım"
+      },
+      "sponsorship": {
+        "title": "Sponsorluk sonuçları",
+        "empty": "Bu dönemde sponsorluk siparişin yok.",
+        "emptyHint": "Kulüp ve etkinlik teklifleri katalogda; siparişlerin teslim durumu burada görünür.",
+        "offeringsLink": "Teklifleri incele",
+        "orders": "Dönemde sipariş",
+        "lines": "Teslim kalemi",
+        "delivered": "Teslim edilen",
+        "awaitingConfirmation": "Onayını bekleyen",
+        "awaitingHint": "Satıcı teslim ettiğini bildirdi; süre bitmeden onayla ya da itiraz et.",
+        "eventCount": "Bağlı etkinlik",
+        "byStatus": "Siparişler (güncel duruma göre)",
+        "byFulfillment": "Teslim kalemleri (güncel duruma göre)",
+        "firstShown": "İlk {shown, number} etkinlik gösteriliyor (toplam {total, number}).",
+        "caption": "Etkinlik başına sonuçlar (en son sipariş önce)",
+        "event": "Etkinlik",
+        "eventOrders": "Sipariş",
+        "eventDelivery": "Teslim",
+        "evidence": "Teslim kanıtı",
+        "participation": "Katılım (tahmin)",
+        "unreadable": "Etkinlik bilgisi okunamadı",
+        "statusCount": "{status}: {count, number}",
+        "deliveredOf": "{delivered, number} / {lines, number} teslim",
+        "evidenceYes": "Var",
+        "evidenceNo": "Yok",
+        "evidenceRejected": "{count, plural, one {# kanıt} other {# kanıt}} güvenlik taramasında reddedildi; kulüp yeniden yükleyecek.",
+        "registered": "Kayıt: {value}",
+        "checkedIn": "Katılan: {value}",
+        "belowThreshold": "yeterli veri yok (10'dan az)",
+        "noParticipation": "Yeterli veri yok",
+        "note": "Tutar ve kişi bilgisi yok. Katılım sayıları yuvarlanmış tahmindir; etkinlik henüz yapılmadıysa, hassas bir etkinlikse ya da veri yoksa “yeterli veri yok” yazar. Kanıt dosyasını siparişin sayfasında açabilirsin.",
+        "ordersLink": "Siparişlerine git"
       }
     },
     "university": {
@@ -7394,7 +7444,9 @@
         "classYear": "{year}. sınıf",
         "byDepartment": "Bölüme göre",
         "unknownDepartment": "Bölüm (adı bilinmiyor)",
-        "smallGroups": "Sayılar tahmindir; 10'dan küçük gruplar listede gösterilmez."
+        "smallGroups": "Sayılar tahmindir; 10'dan küçük gruplar listede gösterilmez.",
+        "byFaculty": "Fakülteye göre",
+        "unknownFaculty": "Fakülte (adı bilinmiyor)"
       },
       "clubs": {
         "title": "Kulüp etkinlik yoğunluğu",
@@ -7406,13 +7458,45 @@
         "caption": "En etkin kulüpler (en çok 50)",
         "club": "Kulüp",
         "events": "Etkinlik",
-        "sensitiveNote": "Hassas kulüpler ve hassas kategorideki etkinlikler bu sayılara girmez."
+        "sensitiveNote": "Hassas kulüpler ve hassas kategorideki etkinlikler bu sayılara girmez.",
+        "noneFiltered": "Seçtiğin kulübün bu dönemde gösterilecek etkinliği yok."
       },
       "pending": {
         "title": "Bekleyen talepler",
         "clubClaims": "Kulüp sahiplik talebi",
         "offeringApprovals": "Onay bekleyen kulüp teklifi",
         "open": "Kuyruğa git"
+      }
+    },
+    "filters": {
+      "legend": "Süzgeçler",
+      "all": "Hepsi",
+      "clear": "Süzgeçleri kaldır",
+      "notEnough": "Yeterli veri yok (10'dan az)",
+      "notEnoughGroups": "Bu süzgeçte gösterilecek kadar büyük grup yok (10'dan küçük gruplar gösterilmez).",
+      "filteredCard": "Bu kart seçtiğin süzgeçlere göre daraltıldı.",
+      "optionsUnavailable": "Seçenekler şu an yüklenemedi; daha sonra yeniden dene.",
+      "university": "Üniversite",
+      "department": "Bölüm",
+      "departmentNeedsUniversity": "Bölüm seçmek için önce üniversite seçip Uygula’ya bas.",
+      "classYear": "Sınıf",
+      "classYearOption": "{year}. sınıf",
+      "faculty": "Fakülte",
+      "facultyOrDepartment": "Fakülte ya da bölümden yalnız birini seçebilirsin.",
+      "club": "Kulüp",
+      "event": "Etkinlik",
+      "eventHint": "Dönemin etkinliklerinden birini seç; seçtiğin etkinliğin sayıları tarihinden bağımsız gösterilir.",
+      "eventOption": "{title} ({date})",
+      "rejected": {
+        "invalid": "Bu süzgeç uygulanamadı (geçersiz değer ya da bu panele ait değil); süzgeçsiz sayılar gösteriliyor.",
+        "unknown": "Seçtiğin değer listede yok; süzgeç uygulanmadı.",
+        "conflict": "Fakülte ve bölüm birlikte seçilemez; bölüm süzgeci uygulanmadı.",
+        "needsUniversity": "Bölüm süzgeci için önce üniversite seçmelisin; bölüm süzgeci uygulanmadı."
+      },
+      "notes": {
+        "company": "Süzgeçler yalnız “{audience}” ve “{dispatches}” kartlarını daraltır; öteki kartlar şirketinin bütün sayılarıdır.",
+        "university": "Fakülte ve bölüm süzgeci yalnız “{students}” kartını, kulüp süzgeci yalnız “{clubs}” kartını daraltır.",
+        "club": "Etkinlik seçimi yalnız “{events}” kartını daraltır; üyeler ve sponsorluk dönemin sayılarıdır."
       }
     }
   }

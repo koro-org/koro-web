@@ -24,9 +24,18 @@ import { Breakdown, StatsSection, statsText } from './parts';
 /**
  * Kulüp paneli istatistikleri (WEB-049; BE-163 `getClubStats`, kulüp yöneticisi + platform yöneticisi). Kulübün kendi
  * üye/kayıt sayıları tamdır (k ≥ 10 yok); ay ay katılım/ayrılış tablosu, etkinlik tablosu (yapılmamış etkinlikte oran
- * yok), sponsorluk siparişlerinin durum dağılımı (tutar yok).
+ * yok), sponsorluk siparişlerinin durum dağılımı (tutar yok). Etkinlik seçimi (WEB-085, BE-190 `event_id`, `eventId`)
+ * yalnız etkinlik kartını o etkinliğe daraltır (tarihten bağımsız); üyeler ve sponsorluk dönemin sayılarıdır.
  */
-export async function ClubStatsView({ stats, ctx }: { stats: ClubStats; ctx: OrgContext }) {
+export async function ClubStatsView({
+  stats,
+  ctx,
+  eventId,
+}: {
+  stats: ClubStats;
+  ctx: OrgContext;
+  eventId?: string;
+}) {
   const { t, format, num, rate } = await statsText();
   const [tOrders, tEvents] = await Promise.all([
     getTranslations('sales.orderStatuses'),
@@ -91,6 +100,13 @@ export async function ClubStatsView({ stats, ctx }: { stats: ClubStats; ctx: Org
         ) : null}
       </StatsSection>
       <StatsSection id="stats-club-events" title={t('club.events.title')}>
+        {eventId ? (
+          <Notice role="note" className="mb-3">
+            {t('club.events.filtered', {
+              title: e.items.find((i) => i.event_id === eventId)?.title ?? t('club.events.chosen'),
+            })}
+          </Notice>
+        ) : null}
         <StatGrid className="lg:grid-cols-3">
           <Stat label={t('club.events.count')} value={num(e.count)} />
           <Stat label={t('club.events.cancelled')} value={num(e.cancelled)} />
@@ -147,7 +163,9 @@ export async function ClubStatsView({ stats, ctx }: { stats: ClubStats; ctx: Org
             </TableBody>
           </Table>
         ) : (
-          <p className="text-muted-foreground">{t('club.events.empty')}</p>
+          <p className="text-muted-foreground">
+            {eventId ? t('club.events.emptyFiltered') : t('club.events.empty')}
+          </p>
         )}
       </StatsSection>
       <StatsSection id="stats-sponsorship" title={t('club.sponsorship.title')}>

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/api/http';
 import type { MetricDTO } from '@/lib/api/generated/model';
 
+import { isFiltered, keepKnown, rangeSearch, statsFilters } from './filters';
 import { estimateView, labelOr, metricFraction, metricView, splitNorthStar } from './format';
 import { statsRange } from './range';
 
@@ -53,6 +54,68 @@ describe('statsRange', () => {
         invalid: true,
       });
     }
+  });
+});
+
+const U1 = '0192f0a4-1111-7000-8000-0000000000a1';
+const U2 = '0192f0a4-1111-7000-8000-0000000000a2';
+
+describe('statsFilters (WEB-085)', () => {
+  it('panelin süzgeçleri Türkçe adlarla okunur; başka panelin süzgeci yok sayılır', () => {
+    expect(statsFilters({ universite: U1, bolum: U2, sinif: '3', kulup: U1 }, 'company')).toEqual({
+      query: { university_id: U1, department_id: U2, class_year: '3' },
+      rejected: {},
+    });
+    expect(statsFilters({ etkinlik: U1, universite: U2 }, 'club')).toEqual({
+      query: { event_id: U1 },
+      rejected: {},
+    });
+    expect(statsFilters({ fakulte: U1, kulup: U2 }, 'university').query).toEqual({
+      faculty_id: U1,
+      club_id: U2,
+    });
+    expect(statsFilters({}, 'company')).toEqual({ query: {}, rejected: {} });
+  });
+
+  it("Go'nun 422 vereceği biçim önden düşer ve nedeniyle işaretlenir", () => {
+    expect(statsFilters({ universite: 'odtu', sinif: '9' }, 'company')).toEqual({
+      query: {},
+      rejected: { university_id: 'invalid', class_year: 'invalid' },
+    });
+    expect(statsFilters({ etkinlik: U1.toUpperCase() }, 'club').rejected).toEqual({
+      event_id: 'invalid',
+    });
+  });
+
+  it('üniversitede fakülte + bölüm: bölüm düşer (Go query.department_id)', () => {
+    expect(statsFilters({ fakulte: U1, bolum: U2 }, 'university')).toEqual({
+      query: { faculty_id: U1 },
+      rejected: { department_id: 'conflict' },
+    });
+  });
+
+  it('şirkette üniversitesiz bölüm düşer', () => {
+    expect(statsFilters({ bolum: U2 }, 'company')).toEqual({
+      query: {},
+      rejected: { department_id: 'needsUniversity' },
+    });
+  });
+
+  it('listede olmayan değer düşer; liste yoksa karar Go’nun', () => {
+    const f = statsFilters({ universite: U1 }, 'company');
+    expect(keepKnown(f, 'university_id', [U2])).toEqual({
+      query: {},
+      rejected: { university_id: 'unknown' },
+    });
+    expect(keepKnown(f, 'university_id', [U1])).toBe(f);
+    expect(keepKnown(f, 'university_id', undefined)).toBe(f);
+  });
+
+  it('uygulanan süzgeç ve aralığı koruyan arama', () => {
+    expect(isFiltered({})).toBe(false);
+    expect(isFiltered({ club_id: U1 }, ['faculty_id', 'department_id'])).toBe(false);
+    expect(isFiltered({ club_id: U1 }, ['club_id'])).toBe(true);
+    expect(rangeSearch({ from: '2026-10-01' })).toEqual({ baslangic: '2026-10-01' });
   });
 });
 
@@ -135,6 +198,8 @@ describe('readStats', () => {
     await expect(readStats<R>(url, { query: {}, invalid: true })).resolves.toEqual({
       data: { range: { from: 'a', to: 'b' } },
       invalid: true,
+      rejected: {},
+      applied: {},
     });
   });
 
@@ -150,11 +215,73 @@ describe('readStats', () => {
       .mockRejectedValueOnce(new ApiError(422, { code: 'kvkk.invalid_period' }))
       .mockResolvedValueOnce({ status: 200, data: { range: { from: 'a', to: 'b' } } });
     const read = await readStats<R>(url, { query: { from: '2026-10-01' }, invalid: false });
-    expect(read).toEqual({ data: { range: { from: 'a', to: 'b' } }, invalid: true });
+    expect(read).toEqual({
+      data: { range: { from: 'a', to: 'b' } },
+      invalid: true,
+      rejected: {},
+      applied: {},
+    });
     expect(serverFetch.mock.calls.map((c) => c[0])).toEqual([
       '/api/v1/admin/stats?from=2026-10-01',
       '/api/v1/admin/stats?',
     ]);
+  });
+
+  const fieldError = (location: string) =>
+    new ApiError(422, { code: 'validation_failed', errors: [{ location, message: 'x' }] });
+
+  it('Go bir süzgeci reddederse (422 query.<ad>) yalnız o düşer, aralık ve öteki süzgeçler kalır', async () => {
+    serverFetch
+      .mockRejectedValueOnce(fieldError('query.event_id'))
+      .mockResolvedValueOnce({ status: 200, data: { range: { from: 'a', to: 'b' } } });
+    const read = await readStats<R>(
+      url,
+      { query: { from: '2026-10-01' }, invalid: false },
+      { query: { event_id: U1 }, rejected: {} },
+    );
+    expect(read).toEqual({
+      data: { range: { from: 'a', to: 'b' } },
+      invalid: false,
+      rejected: { event_id: 'invalid' },
+      applied: {},
+    });
+    expect(serverFetch.mock.calls.map((c) => c[0])).toEqual([
+      `/api/v1/admin/stats?from=2026-10-01&event_id=${U1}`,
+      '/api/v1/admin/stats?from=2026-10-01',
+    ]);
+  });
+
+  it('aralık reddinde süzgeçler korunur; ön elemenin nedenleri taşınır', async () => {
+    serverFetch
+      .mockRejectedValueOnce(fieldError('query.from'))
+      .mockResolvedValueOnce({ status: 200, data: { range: { from: 'a', to: 'b' } } });
+    const read = await readStats<R>(
+      url,
+      { query: { from: '2026-10-01' }, invalid: false },
+      { query: { club_id: U1 }, rejected: { department_id: 'conflict' } },
+    );
+    expect(read).toMatchObject({
+      invalid: true,
+      rejected: { department_id: 'conflict' },
+      applied: { club_id: U1 },
+    });
+    expect(serverFetch.mock.calls[1]![0]).toBe(`/api/v1/admin/stats?club_id=${U1}`);
+  });
+
+  it('aralıksız okumada konumsuz 422: süzgeçlerin hepsi düşer', async () => {
+    serverFetch
+      .mockRejectedValueOnce(new ApiError(422, { code: 'validation_failed' }))
+      .mockResolvedValueOnce({ status: 200, data: { range: { from: 'a', to: 'b' } } });
+    const read = await readStats<R>(
+      url,
+      { query: {}, invalid: false },
+      { query: { university_id: U1, class_year: '2' }, rejected: {} },
+    );
+    expect(read).toMatchObject({
+      invalid: false,
+      rejected: { university_id: 'invalid', class_year: 'invalid' },
+      applied: {},
+    });
   });
 
   it('süzgeçsiz okumada 422 ve diğer hatalar fırlar', async () => {

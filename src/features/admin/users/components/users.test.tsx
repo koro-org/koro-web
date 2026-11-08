@@ -63,6 +63,7 @@ describe('UserSearch', () => {
               last_name: 'Yılmaz',
               status: 'active',
               mfa_enabled: false,
+              signup_persona: 'company',
               created_at: '2026-01-10T10:00:00Z',
             },
           ],
@@ -81,6 +82,26 @@ describe('UserSearch', () => {
     expect(navigationMock.router.push).not.toHaveBeenCalled();
     expect(navigationMock.router.replace).not.toHaveBeenCalled();
     expect(window.location.search).toBe('');
+    // BE-190: satırda kayıt türü; platform rolü süzgeci ipucu yoksa yok.
+    expect(screen.getByText(/kayıt türü: Şirket/)).toBeTruthy();
+    expect(screen.queryByLabelText('Platform rolü')).toBeNull();
+  });
+
+  it('kayıt türü ve (platform yöneticisine) platform rolü süzgeci gövdeye girer', async () => {
+    const bodies: unknown[] = [];
+    server.use(
+      getAdminQueryUsersMockHandler(async ({ request }) => {
+        bodies.push(await request.json());
+        return { items: [] };
+      }),
+    );
+    renderWithProviders(<UserSearch showPlatformRole />);
+    const u = userEvent.setup();
+    await u.selectOptions(screen.getByLabelText('Kayıt türü'), 'platform');
+    await u.selectOptions(screen.getByLabelText('Platform rolü'), 'support');
+    await u.click(screen.getByRole('button', { name: 'Ara' }));
+    await screen.findByText('Bu ölçütlere uyan hesap yok.');
+    expect(bodies[0]).toEqual({ signup_persona: 'platform', platform_role: 'support', limit: 25 });
   });
 });
 
