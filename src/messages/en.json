@@ -1119,7 +1119,10 @@
       "orderNo": "Order {no}",
       "placedAt": "Placed {date}",
       "payable": "Payable {amount}",
-      "paid": "paid {amount}"
+      "paid": "paid {amount}",
+      "eventFilter": "Showing only the orders linked to the event you chose.",
+      "eventFilterClear": "Show all orders",
+      "emptyEvent": "No orders are linked to this event."
     },
     "order": {
       "back": "Back to orders",
@@ -3874,7 +3877,10 @@
       "intro": "The lines companies bought. Amounts are Koro’s: the gross amount includes VAT; your net share is what remains after the commission and its VAT.",
       "fulfillmentFilter": "Delivery status",
       "allStatuses": "All",
-      "empty": "No sales yet."
+      "empty": "No sales yet.",
+      "eventFilter": "Showing only the sales of the event you chose.",
+      "eventFilterClear": "Show all sales",
+      "emptyEvent": "No sales for this event."
     },
     "fulfillmentStatuses": {
       "not_applicable": "No delivery needed",
@@ -7354,7 +7360,8 @@
         "title": "Sponsorship and offering orders",
         "orders": "Orders in the period",
         "byStatus": "Orders (by current status)",
-        "salesLink": "See the sales"
+        "salesLink": "See the sales",
+        "eventSalesLink": "See the sales of the chosen event"
       }
     },
     "company": {
@@ -7431,7 +7438,9 @@
         "belowThreshold": "not enough data (fewer than 10)",
         "noParticipation": "Not enough data",
         "note": "No amounts or personal details. Participation figures are rounded estimates; “not enough data” shows when the event has not been held yet, is sensitive or has no data. You can open the evidence file on the order’s page.",
-        "ordersLink": "Go to your orders"
+        "ordersLink": "Go to your orders",
+        "eventOrdersLink": "See orders",
+        "eventOrdersLinkLabel": "{title}: see orders"
       }
     },
     "university": {

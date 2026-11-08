@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { MyMembershipDTO } from '@/lib/api/generated/model';
 import { isPanelKind, isProtectedPath, ORG_PANEL_PATHS, orgPanelPaths } from '@/lib/routes';
 
-import { enumParam, filterQuery } from './list';
+import { enumParam, filterQuery, idParam } from './list';
 import { orgNavItems } from './nav';
 import {
   ASSIGNABLE_ROLES,
@@ -182,6 +182,15 @@ describe('liste süzgeçleri', () => {
     expect(enumParam({ durum: ['active', 'x'] }, 'durum', ['pending', 'active'])).toBe('active');
     expect(enumParam({ durum: 'drop table' }, 'durum', ['pending'])).toBeUndefined();
     expect(enumParam({}, 'durum', ['pending'])).toBeUndefined();
+  });
+
+  it('kimlik süzgeci (BE-199 etkinlik): yalnız UUID; biçimsiz değer Go’ya gitmez', () => {
+    const id = '0192f0a4-1111-7000-8000-000000000001';
+    expect(idParam({ etkinlik: id }, 'etkinlik')).toBe(id);
+    expect(idParam({ etkinlik: [id, 'x'] }, 'etkinlik')).toBe(id);
+    expect(idParam({ etkinlik: 'robot-yarismasi' }, 'etkinlik')).toBeUndefined();
+    expect(idParam({ etkinlik: id.toUpperCase() }, 'etkinlik')).toBeUndefined();
+    expect(idParam({}, 'etkinlik')).toBeUndefined();
   });
 
   it('süzgeç bağlantısı diğerlerini korur, boş değeri düşürür', () => {

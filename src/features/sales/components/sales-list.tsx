@@ -35,12 +35,15 @@ export function SalesListView({
   orgId,
   kind,
   fulfillment,
+  eventId,
   first,
   delivery = true,
 }: {
   orgId: string;
   kind: PanelKind;
   fulfillment?: ListOrgSalesFulfillmentStatus;
+  /** BE-199 etkinlik süzgeci (`event_id`); devam sayfaları da aynı süzgeçle. */
+  eventId?: string;
   first: SalesOutputBody;
   delivery?: boolean;
 }) {
@@ -50,9 +53,12 @@ export function SalesListView({
       limit: ORG_PAGE_SIZE,
       cursor,
       ...(fulfillment ? { fulfillment_status: fulfillment } : {}),
+      ...(eventId ? { event_id: eventId } : {}),
     }),
   );
-  if (pages.items.length === 0) return <EmptyState title={t('list.empty')} />;
+  if (pages.items.length === 0) {
+    return <EmptyState title={eventId ? t('list.emptyEvent') : t('list.empty')} />;
+  }
   return (
     <>
       <CardList>

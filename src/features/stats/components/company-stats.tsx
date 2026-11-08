@@ -14,6 +14,7 @@ import {
   TableRow,
   TableRowHeader,
 } from '@/components/ui/table';
+import { EVENT_PARAM } from '@/features/org/list';
 import type { OrgContext } from '@/features/org/server/context';
 import { Link } from '@/i18n/navigation';
 import type { CompanyStats, CompanySponsorshipDTO } from '@/lib/api/generated/model';
@@ -194,7 +195,8 @@ function FilteredNote({ text }: { text: string }) {
  * Sponsorluk sonuçları (WEB-085, BE-189 `sponsorship`): dönemin siparişleri ve teslim kalemleri (güncel durumlarıyla),
  * etkinlik başına satırlar (en son sipariş önce, en çok 50), teslim kanıtının varlığı ve yuvarlanmış katılım. Tutar,
  * alıcı ve kişi yok; sayılar Go'nun. Katılım `null` (etkinlik yapılmadı, hassas etkinlik, veri yok) ya da eşik altı →
- * "yeterli veri yok"; kanıt dosyası sipariş sayfasından (satır kimliği burada yok).
+ * "yeterli veri yok"; kanıt dosyası sipariş sayfasından (satır kimliği burada yok). Etkinlik satırı o etkinliğin
+ * siparişlerine bağlanır (BE-199, WEB-086: `/siparisler?etkinlik=<id>`).
  */
 async function SponsorshipSection({
   sponsorship: sp,
@@ -295,6 +297,19 @@ async function SponsorshipSection({
                 </TableRowHeader>
                 <TableCell label={t(`${S}.eventOrders`)}>
                   <span className="tabular-nums">{num(e.orders)}</span>
+                  {/* BE-199: o etkinliğe bağlı siparişler (`listOrgOrders?event_id`). */}
+                  <Link
+                    href={{
+                      pathname: ctx.paths.company.orders,
+                      query: { [EVENT_PARAM]: e.event_id },
+                    }}
+                    aria-label={t(`${S}.eventOrdersLinkLabel`, {
+                      title: e.title || t(`${S}.unreadable`),
+                    })}
+                    className="block text-sm"
+                  >
+                    {t(`${S}.eventOrdersLink`)}
+                  </Link>
                   {e.order_statuses.length > 0 ? (
                     <span className="block text-sm text-muted-foreground">
                       {e.order_statuses

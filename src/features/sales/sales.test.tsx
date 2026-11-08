@@ -6,6 +6,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   getGetOrderLineEvidenceMockHandler,
+  getListOrgSalesMockHandler,
   getMarkOrderLineFulfilledMockHandler,
   getReplaceOrderLineEvidenceMockHandler,
 } from '@/lib/api/generated/endpoints/orders/orders.msw';
@@ -63,6 +64,35 @@ const lineState: LineStateDTO = {
 };
 
 describe('satışlar', () => {
+  it('etkinlik süzgeci (BE-199): devam sayfası aynı event_id ile; boş listede etkinlik metni', async () => {
+    const EVENT = '0190a000-0000-7000-8000-0000000000e1';
+    const seen: URLSearchParams[] = [];
+    server.use(
+      getListOrgSalesMockHandler(({ request }) => {
+        seen.push(new URL(request.url).searchParams);
+        return { items: [sale({ line_id: '0190a000-0000-7000-8000-00000000001b' })] };
+      }),
+    );
+    renderWithProviders(
+      <SalesListView
+        orgId={ORG}
+        kind="club"
+        eventId={EVENT}
+        first={{ items: [sale()], next_cursor: 'c1' }}
+      />,
+    );
+    await userEvent.setup().click(screen.getByRole('button', { name: tr.forms.loadMore }));
+    await waitFor(() => expect(seen).toHaveLength(1));
+    expect(seen[0]!.get('event_id')).toBe(EVENT);
+    expect(seen[0]!.get('cursor')).toBe('c1');
+
+    document.body.innerHTML = '';
+    renderWithProviders(
+      <SalesListView orgId={ORG} kind="club" eventId={EVENT} first={{ items: [] }} />,
+    );
+    expect(screen.getByText(tr.sales.list.emptyEvent)).toBeTruthy();
+  });
+
   it('tutarlar Go’nun alanları (brüt ve net pay), sipariş bağlantısı kimlikle', () => {
     renderWithProviders(<SalesListView orgId={ORG} kind="club" first={{ items: [sale()] }} />);
     const row = screen.getByRole('article', { name: 'Bahar Şenliği Stant Paketi' });

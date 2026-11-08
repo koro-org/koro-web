@@ -747,6 +747,19 @@ test.describe('oturumlu', () => {
     await expect(sponsorship.getByText('Robot Yarışması Hazırlık Atölyesi')).toBeVisible();
     await expect(sponsorship.getByText(S.company.sponsorship.unreadable)).toBeVisible();
     await expect(sponsorship.getByText(/Katılan: yeterli veri yok/)).toBeVisible();
+    // WEB-086 (BE-199): etkinlik satırından o etkinliğin siparişlerine; süzgeç notu ve kaldırma bağlantısı.
+    // Sayfa denetimi tam yüklemeyle: Cache Components istemci geçişinde önceki sayfayı Activity ile gizli tutar
+    // (`display: none`, DOM'da), `main#main` sayısı o an 2 olur (Next "preserving-ui-state" rehberi).
+    const ordersHref = `/sirket/${COMPANY_ID}/siparisler?etkinlik=${REGISTRATION_ID}`;
+    await expect(
+      sponsorship.getByRole('link', { name: 'Robot Yarışması Hazırlık Atölyesi: siparişleri gör' }),
+    ).toHaveAttribute('href', ordersHref);
+    await audit(page, ordersHref);
+    await expect(page.getByText(tr.purchases.orders.eventFilter)).toBeVisible();
+    await expect(
+      page.getByRole('link', { name: tr.purchases.orders.eventFilterClear }),
+    ).toHaveAttribute('href', `/sirket/${COMPANY_ID}/siparisler`);
+    await audit(page, `/sirket/${COMPANY_ID}`);
     // Süzgeç (BE-190): aralıkla aynı GET formu, adrese yazılır, yalnız kitle/dağıtım kartında not.
     await page.getByLabel(S.filters.classYear, { exact: true }).selectOption('3');
     await page.getByRole('button', { name: S.range.apply }).click();
@@ -877,7 +890,7 @@ test.describe('oturumlu', () => {
     await expect(page.getByRole('link', { name: R.back })).toBeVisible();
   });
 
-  test('yönetim özeti (WEB-083): KVKK ve öğrenci belgesi kuyrukları, sıfır da gösterilir', async ({
+  test('yönetim özeti (WEB-083, WEB-086): kuyruk kartı getAdminQueues’tan, KVKK ve öğrenci belgesi, sıfır da gösterilir', async ({
     page,
   }) => {
     const Q = tr.stats.admin.queues;

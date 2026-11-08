@@ -15,7 +15,8 @@ import { orgPanelPaths } from '@/lib/routes';
 
 /**
  * Şirketin siparişleri (`listOrgOrders`, alıcı görünümü; WEB-013): referans, durum, Go'nun ödenecek/ödenen tutarları.
- * Devamı istemcide ham istekle (`useCursorPages`).
+ * Devamı istemcide ham istekle (`useCursorPages`), aynı süzgeçle (durum, BE-199 etkinlik): imleç süzgece bağlı, süzgeç
+ * değişince yeni ilk sayfa sunucudan gelir ve eklenen sayfalar sıfırlanır.
  */
 export function OrderListView({
   orgId,
@@ -23,7 +24,7 @@ export function OrderListView({
   first,
 }: {
   orgId: string;
-  filter: Pick<ListOrgOrdersParams, 'status'>;
+  filter: Pick<ListOrgOrdersParams, 'status' | 'event_id'>;
   first: CursorPage<OrderCardDTO>;
 }) {
   const t = useTranslations('purchases.orders');
@@ -33,7 +34,9 @@ export function OrderListView({
     listOrgOrders(orgId, { ...filter, limit: ORG_PAGE_SIZE, cursor }),
   );
   const paths = orgPanelPaths('company', orgId).company;
-  if (pages.items.length === 0) return <EmptyState title={t('empty')} />;
+  if (pages.items.length === 0) {
+    return <EmptyState title={filter.event_id ? t('emptyEvent') : t('empty')} />;
+  }
   return (
     <>
       <CardList>

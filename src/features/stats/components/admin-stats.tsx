@@ -1,24 +1,24 @@
 import { getTranslations } from 'next-intl/server';
 
 import { Stat, StatGrid } from '@/components/ui/stat';
-import { STATUS_PARAM } from '@/features/org/list';
-import { Link } from '@/i18n/navigation';
 import type {
   KeyCount,
   MetricDTO,
   PlatformStats,
   ProductMetricsDTO,
+  QueueStats,
 } from '@/lib/api/generated/model';
 import { formatMoney } from '@/lib/money';
-import { ADMIN_PATHS } from '@/lib/routes';
 
 import { labelOr, metricFraction, metricView, splitNorthStar } from '../format';
+import { AdminQueueGrid } from './admin-queues';
 import { Breakdown, StatsSection, statsText } from './parts';
 
 /**
  * Yönetim ana sayfasının istatistikleri (WEB-049): ürün ölçümleri (BE-164 `adminGetProductMetrics`; kuzey yıldızı
- * başta, dönem ve anlık ölçümler ayrı) ve operasyon sayıları (BE-163 `getAdminStats`: kuyruklar (BE-192 KVKK ve öğrenci belgesi dahil), kullanıcılar,
- * kurumlar, içerik, etkinlikler). İkisi de yalnız platform yöneticisine açık; okunamayan bölüm (`null`) çizilmez.
+ * başta, dönem ve anlık ölçümler ayrı) ve operasyon sayıları (BE-163 `getAdminStats`: kullanıcılar, kurumlar, içerik,
+ * etkinlikler). İkisi de yalnız platform yöneticisine açık; okunamayan bölüm (`null`) çizilmez. Kuyruk kartı her
+ * platform rolüne (BE-196 `getAdminQueues`, `AdminQueues`).
  */
 type Text = Awaited<ReturnType<typeof statsText>>;
 
@@ -92,16 +92,30 @@ function MetricStat({ metric, text }: { metric: MetricDTO; text: Text }) {
 }
 
 /**
- * `kvkkSecondApprovalOnly`: ipucu (dpo olmayan platform yöneticisi); Go bu kişiye yalnız ikinci onay bekleyen KVKK
- * başvurularını sayar (BE-192, 03 k32), etiket bunu söyler.
+ * Kuyruk kartı (BE-196 `getAdminQueues`, WEB-086): her platform rolüne, işleyebildiği kuyrukların anlık sayıları
+ * (`null` satır gizli; hepsi `null` → çağıran kartı hiç çizmez, `hasQueues`). Satırlar istemcide yenilenir
+ * (`AdminQueueGrid`). `kvkkSecondApprovalOnly`: ipucu (dpo olmayan platform yöneticisi), etiket "ikinci onay" der.
  */
-export async function PlatformOverview({
-  stats,
+export async function AdminQueues({
+  queues,
   kvkkSecondApprovalOnly = false,
 }: {
-  stats: PlatformStats;
+  queues: QueueStats;
   kvkkSecondApprovalOnly?: boolean;
 }) {
+  const { t } = await statsText();
+  return (
+    <StatsSection id="stats-queues" title={t('admin.queues.title')}>
+      <AdminQueueGrid initial={queues} kvkkSecondApprovalOnly={kvkkSecondApprovalOnly} />
+    </StatsSection>
+  );
+}
+
+/**
+ * Operasyon sayıları (BE-163 `getAdminStats`; yalnız platform yöneticisi): kullanıcılar, kurumlar, içerik, etkinlikler.
+ * Kuyruklar ayrı kartta (`AdminQueues`, BE-196: her platform rolü).
+ */
+export async function PlatformOverview({ stats }: { stats: PlatformStats }) {
   const text = await statsText();
   const { t, num, rate } = text;
   const [tUsers, tPersonas, tKinds, tOrgStatuses, tPosts, tReports] = await Promise.all([
@@ -114,50 +128,11 @@ export async function PlatformOverview({
   ]);
   const rows = (items: readonly KeyCount[], tr: Parameters<typeof labelOr>[0]) =>
     items.map((i) => ({ key: i.key, label: labelOr(tr, '', i.key), value: num(i.count) }));
-  const q = stats.queues;
-  const queues = [
-    {
-      key: 'orgReviews',
-      value: q.org_reviews,
-      href: { pathname: ADMIN_PATHS.orgs, query: { [STATUS_PARAM]: 'pending_review' } },
-    },
-    {
-      key: 'clubClaims',
-      value: q.club_claims,
-      href: { pathname: ADMIN_PATHS.clubClaims, query: { [STATUS_PARAM]: 'pending' } },
-    },
-    { key: 'contentReports', value: q.content_reports, href: { pathname: ADMIN_PATHS.reports } },
-    // BE-192: o kuyruğu işleyemeyen çağırana `null` (satır gizlenir); 0 gösterilir.
-    {
-      key: kvkkSecondApprovalOnly ? 'kvkkRequestsSecondApproval' : 'kvkkRequests',
-      value: q.kvkk_requests,
-      href: ADMIN_PATHS.dataRequests,
-    },
-    {
-      key: 'studentDocuments',
-      value: q.student_documents,
-      href: ADMIN_PATHS.eduVerifications,
-    },
-  ] as const;
   const u = stats.users;
   const e = stats.events;
   const c = stats.content;
   return (
     <>
-      <StatsSection id="stats-queues" title={t('admin.queues.title')}>
-        <StatGrid className="lg:grid-cols-3">
-          {queues.map((item) =>
-            item.value === null ? null : (
-              <Stat
-                key={item.key}
-                label={t(`admin.queues.${item.key}`)}
-                value={num(item.value)}
-                hint={<Link href={item.href}>{t('admin.queues.open')}</Link>}
-              />
-            ),
-          )}
-        </StatGrid>
-      </StatsSection>
       <StatsSection id="stats-users" title={t('admin.users.title')}>
         <StatGrid>
           <Stat label={t('admin.users.total')} value={num(u.total)} />

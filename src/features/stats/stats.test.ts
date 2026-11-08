@@ -5,6 +5,7 @@ import type { MetricDTO } from '@/lib/api/generated/model';
 
 import { isFiltered, keepKnown, rangeSearch, statsFilters } from './filters';
 import { estimateView, labelOr, metricFraction, metricView, splitNorthStar } from './format';
+import { hasQueues, queueRows } from './queues';
 import { statsRange } from './range';
 
 const serverFetch = vi.fn();
@@ -16,7 +17,7 @@ vi.mock('@/lib/api/server', async () => ({
 vi.mock('@/i18n/navigation', () => ({ redirect: vi.fn() }));
 vi.mock('next-intl/server', () => ({ getLocale: async () => 'tr' }));
 
-const { readStats } = await import('./server/read');
+const { readQueues, readStats } = await import('./server/read');
 
 const TODAY = '2026-11-01';
 
@@ -291,5 +292,55 @@ describe('readStats', () => {
     await expect(
       readStats<R>(url, { query: { from: '2026-10-01' }, invalid: false }),
     ).rejects.toMatchObject({ status: 503 });
+  });
+});
+
+describe('kuyruk kartı (BE-196, WEB-086)', () => {
+  const none = {
+    org_reviews: null,
+    club_claims: null,
+    content_reports: null,
+    kvkk_requests: null,
+    student_documents: null,
+  };
+
+  it('null satır düşer, 0 kalır; sıra ve hedefler sabit', () => {
+    const rows = queueRows({ ...none, content_reports: 0, org_reviews: 3 }, false);
+    expect(rows.map((r) => [r.key, r.value])).toEqual([
+      ['orgReviews', 3],
+      ['contentReports', 0],
+    ]);
+    expect(rows[0]!.href).toEqual({
+      pathname: '/admin/kuruluslar',
+      query: { durum: 'pending_review' },
+    });
+  });
+
+  it('dpo olmayan platform yöneticisinde KVKK satırı "ikinci onay" anahtarıyla', () => {
+    expect(queueRows({ ...none, kvkk_requests: 2 }, true).map((r) => r.key)).toEqual([
+      'kvkkRequestsSecondApproval',
+    ]);
+    expect(queueRows({ ...none, kvkk_requests: 2 }, false).map((r) => r.key)).toEqual([
+      'kvkkRequests',
+    ]);
+  });
+
+  it('okuma ikincil: 403/404/429 → kart yok, diğer hata sayfaya düşer', async () => {
+    serverFetch.mockReset();
+    const q = { ...none, org_reviews: 1 };
+    serverFetch.mockResolvedValue({ status: 200, data: q });
+    await expect(readQueues()).resolves.toEqual(q);
+    expect(serverFetch.mock.calls[0]![0]).toBe('/api/v1/admin/queues');
+    for (const status of [403, 404, 429]) {
+      serverFetch.mockRejectedValue(new ApiError(status, null));
+      await expect(readQueues()).resolves.toBeNull();
+    }
+    serverFetch.mockRejectedValue(new ApiError(500, null));
+    await expect(readQueues()).rejects.toThrow();
+  });
+
+  it('hepsi null (finans, talent) → kart yok', () => {
+    expect(hasQueues(none)).toBe(false);
+    expect(hasQueues({ ...none, student_documents: 0 })).toBe(true);
   });
 });

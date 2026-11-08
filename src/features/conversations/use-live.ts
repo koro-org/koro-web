@@ -12,17 +12,8 @@ import {
   reconnectDelay,
 } from './live';
 
-/** Sekme görünür mü (`visibilitychange`). Yoklama, okundu işareti ve canlı bağlantı yalnız görünürken. */
-export function usePageVisible(): boolean {
-  const [visible, setVisible] = useState(true);
-  useEffect(() => {
-    const update = () => setVisible(document.visibilityState === 'visible');
-    update();
-    document.addEventListener('visibilitychange', update);
-    return () => document.removeEventListener('visibilitychange', update);
-  }, []);
-  return visible;
-}
+/** Sekme görünür mü: ortak kanca (`lib/use-page-visible.ts`); konuşma ekranları buradan da alır. */
+export { usePageVisible } from '@/lib/use-page-visible';
 
 type Handlers = {
   /** Go'nun sinyali (içerik yok): ilgili konuşmayı ya da listeyi REST'ten yeniden oku. */

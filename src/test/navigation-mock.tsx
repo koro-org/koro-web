@@ -13,16 +13,23 @@ export const navigationMock = {
   Link({
     href,
     children,
-    target,
-    rel,
+    ...rest
   }: {
-    href: string;
+    href: string | { pathname: string; query?: Record<string, string> };
     children: ReactNode;
     target?: string;
     rel?: string;
+    className?: string;
+    'aria-label'?: string;
+    'aria-current'?: 'page';
   }) {
+    // Nesne adresi (`{ pathname, query }`) next-intl gibi sorgu dizgisine çevrilir.
+    const url =
+      typeof href === 'string'
+        ? href
+        : `${href.pathname}${href.query && Object.keys(href.query).length > 0 ? `?${new URLSearchParams(href.query).toString()}` : ''}`;
     return (
-      <a href={href} target={target} rel={rel}>
+      <a href={url} {...rest}>
         {children}
       </a>
     );
