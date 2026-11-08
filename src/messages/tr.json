@@ -1119,7 +1119,10 @@
       "orderNo": "Sipariş {no}",
       "placedAt": "Verildi: {date}",
       "payable": "Ödenecek {amount}",
-      "paid": "ödenen {amount}"
+      "paid": "ödenen {amount}",
+      "eventFilter": "Yalnız seçtiğin etkinliğe bağlı siparişler gösteriliyor.",
+      "eventFilterClear": "Tüm siparişleri göster",
+      "emptyEvent": "Bu etkinliğe bağlı sipariş yok."
     },
     "order": {
       "back": "Siparişlere dön",
@@ -3874,7 +3877,10 @@
       "intro": "Şirketlerin satın aldığı kalemler. Tutarlar Koro’nun hesabıdır: brüt tutar KDV dahildir, net payın komisyon ve komisyon KDV’si düşüldükten sonra sana kalan tutardır.",
       "fulfillmentFilter": "Teslim durumu",
       "allStatuses": "Tümü",
-      "empty": "Henüz satış yok."
+      "empty": "Henüz satış yok.",
+      "eventFilter": "Yalnız seçtiğin etkinliğin satışları gösteriliyor.",
+      "eventFilterClear": "Tüm satışları göster",
+      "emptyEvent": "Bu etkinliğe ait satış yok."
     },
     "fulfillmentStatuses": {
       "not_applicable": "Teslim gerekmiyor",
@@ -7354,7 +7360,8 @@
         "title": "Sponsorluk ve teklif siparişleri",
         "orders": "Dönemde sipariş",
         "byStatus": "Siparişler (güncel duruma göre)",
-        "salesLink": "Satışları gör"
+        "salesLink": "Satışları gör",
+        "eventSalesLink": "Seçili etkinliğin satışlarını gör"
       }
     },
     "company": {
@@ -7431,7 +7438,9 @@
         "belowThreshold": "yeterli veri yok (10'dan az)",
         "noParticipation": "Yeterli veri yok",
         "note": "Tutar ve kişi bilgisi yok. Katılım sayıları yuvarlanmış tahmindir; etkinlik henüz yapılmadıysa, hassas bir etkinlikse ya da veri yoksa “yeterli veri yok” yazar. Kanıt dosyasını siparişin sayfasında açabilirsin.",
-        "ordersLink": "Siparişlerine git"
+        "ordersLink": "Siparişlerine git",
+        "eventOrdersLink": "Siparişleri gör",
+        "eventOrdersLinkLabel": "{title}: siparişleri gör"
       }
     },
     "university": {

@@ -29,7 +29,7 @@ vi.mock('next-intl/server', () => ({
     }),
 }));
 
-const { PlatformOverview, ProductMetrics } = await import('./components/admin-stats');
+const { AdminQueues, PlatformOverview, ProductMetrics } = await import('./components/admin-stats');
 const { ClubStatsView } = await import('./components/club-stats');
 const { CompanyStatsView } = await import('./components/company-stats');
 const { UniversityStatsView } = await import('./components/university-stats');
@@ -176,14 +176,9 @@ describe('yönetim ana sayfası istatistikleri', () => {
     expect(stat(s, 'yeni_olcum')).toBe('3');
   });
 
-  it('operasyon sayıları: kuyruklar bağlantılı, kırılımlar çevrili, oran yüzde', async () => {
+  it('operasyon sayıları: kırılımlar çevrili, oran yüzde; kuyruklar ayrı kartta (WEB-086)', async () => {
     await draw(<PlatformOverview stats={PLATFORM_STATS} />);
-    const queues = section(T.admin.queues.title);
-    expect(stat(queues, T.admin.queues.orgReviews)).toMatch(/^2/);
-    // BE-192: `null` = o kuyruğu işleyemezsin (satır yok); 0 gösterilir.
-    expect(within(queues).getAllByRole('link', { name: T.admin.queues.open })).toHaveLength(4);
-    expect(within(queues).queryByText(T.admin.queues.kvkkRequests)).toBeNull();
-    expect(stat(queues, T.admin.queues.studentDocuments)).toMatch(/^0/);
+    expect(screen.queryByRole('region', { name: T.admin.queues.title })).toBeNull();
     const users = section(T.admin.users.title);
     expect(stat(users, T.admin.users.total)).toBe('1.200');
     expect(stat(users, tr.admin.users.statuses.active)).toBe('1.150');
@@ -198,10 +193,19 @@ describe('yönetim ana sayfası istatistikleri', () => {
     expect(stat(events, T.events.attendanceRate)).toBe('%75');
   });
 
+  it('kuyruk kartı (BE-196): null satır gizli, 0 gösterilir, satırlar kuyruğa bağlı', async () => {
+    await draw(<AdminQueues queues={PLATFORM_STATS.queues} />);
+    const queues = section(T.admin.queues.title);
+    expect(stat(queues, T.admin.queues.orgReviews)).toMatch(/^2/);
+    expect(within(queues).getAllByRole('link', { name: T.admin.queues.open })).toHaveLength(4);
+    expect(within(queues).queryByText(T.admin.queues.kvkkRequests)).toBeNull();
+    expect(stat(queues, T.admin.queues.studentDocuments)).toMatch(/^0/);
+  });
+
   it('KVKK kuyruğu: dpo olmayan platform yöneticisine "ikinci onay" etiketi, başvurulara bağlantı', async () => {
     await draw(
-      <PlatformOverview
-        stats={{ ...PLATFORM_STATS, queues: { ...PLATFORM_STATS.queues, kvkk_requests: 0 } }}
+      <AdminQueues
+        queues={{ ...PLATFORM_STATS.queues, kvkk_requests: 0 }}
         kvkkSecondApprovalOnly
       />,
     );
@@ -345,6 +349,9 @@ describe('kulüp paneli istatistikleri', () => {
     const sponsorship = section(T.club.sponsorship.title);
     expect(stat(sponsorship, tr.sales.orderStatuses.paid)).toBe('4');
     expect(within(events).queryByRole('note')).toBeNull();
+    expect(
+      within(sponsorship).queryByRole('link', { name: T.club.sponsorship.eventSalesLink }),
+    ).toBeNull();
 
     // WEB-085: etkinlik seçiliyken yalnız etkinlik kartında not (etkinliğin adıyla).
     document.body.innerHTML = '';
@@ -353,6 +360,12 @@ describe('kulüp paneli istatistikleri', () => {
       'Yalnız “Robot Yarışması” etkinliğinin sayıları gösteriliyor.',
     );
     expect(within(section(T.club.members.title)).queryByRole('note')).toBeNull();
+    // BE-199 (WEB-086): seçili etkinliğin satışlarına bağlantı.
+    expect(
+      within(section(T.club.sponsorship.title))
+        .getByRole('link', { name: T.club.sponsorship.eventSalesLink })
+        .getAttribute('href'),
+    ).toBe(`/kulup/${ORG}/satislar?etkinlik=e1`);
   });
 });
 
@@ -530,9 +543,18 @@ describe('şirket paneli istatistikleri', () => {
     expect(held.textContent).toMatch(/Katılan: yeterli veri yok \(10'dan az\)/);
     expect(held.textContent).toMatch(/1 kanıt güvenlik taramasında reddedildi/);
     expect(within(held).getByText(S.evidenceYes)).toBeTruthy();
+    // BE-199 (WEB-086): satır o etkinliğin siparişlerine bağlanır; bağlantı adı etkinliği söyler.
+    expect(
+      within(held)
+        .getByRole('link', { name: 'Kariyer Günü: siparişleri gör' })
+        .getAttribute('href'),
+    ).toBe(`/sirket/${ORG}/siparisler?etkinlik=e1`);
     const unread = within(sp).getByRole('row', { name: new RegExp(S.unreadable) });
     expect(within(unread).getByText(S.noParticipation)).toBeTruthy();
     expect(within(unread).getByText(S.evidenceNo)).toBeTruthy();
+    expect(
+      within(unread).getByRole('link', { name: `${S.unreadable}: siparişleri gör` }),
+    ).toBeTruthy();
     // Tutar yok.
     expect(sp.textContent).not.toMatch(/₺|TL/);
   });

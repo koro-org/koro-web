@@ -139,6 +139,57 @@ describe('PasswordReset (/sifre-sifirla)', () => {
     expect(window.location.href).not.toContain('123456');
   });
 
+  it('yanıt beklenirken (BE-195: en az ~0,5 sn) yükleniyor durumu, ikinci gönderim yok (e-posta ve SMS)', async () => {
+    // Go'nun gecikmesi kapıyla taklit edilir: kapı açılana dek yanıt yok (gerçek süreye bağlı değil).
+    const gate = () => {
+      let open = () => {};
+      const opened = new Promise<void>((resolve) => (open = resolve));
+      return { opened, open: () => open() };
+    };
+    const requestGate = gate();
+    const confirmGate = gate();
+    const requests = recorder();
+    const confirms = recorder();
+    server.use(
+      getRequestPasswordResetMockHandler(async (info) => {
+        await requests.record(info);
+        await requestGate.opened;
+        return {};
+      }),
+      getConfirmPasswordResetSmsMockHandler(async (info) => {
+        await confirms.record(info);
+        await confirmGate.opened;
+      }),
+    );
+    openLink('/sifre-sifirla');
+    renderWithProviders(<PasswordReset />);
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('E-posta adresi'), 'biri@ornek.test');
+    await user.click(screen.getByLabelText('Kodu SMS ile gönder'));
+    await user.click(screen.getByRole('button', { name: 'Kod gönder' }));
+
+    const busy = await screen.findByRole('button', { name: 'Gönderiliyor…' });
+    expect(busy.getAttribute('aria-disabled')).toBe('true');
+    expect(busy.closest('form')?.getAttribute('aria-busy')).toBe('true');
+    await user.click(busy);
+    await user.type(screen.getByLabelText('E-posta adresi'), '{Enter}');
+    await waitFor(() => expect(requests.bodies).toHaveLength(1));
+    requestGate.open();
+
+    await user.type(await screen.findByLabelText('SMS kodu'), '123456');
+    await user.type(screen.getByLabelText('Yeni parola'), 'yepyeni-uzun-bir-parola');
+    await user.click(screen.getByRole('button', { name: 'Parolamı değiştir' }));
+    const confirming = await screen.findByRole('button', { name: 'Gönderiliyor…' });
+    expect(confirming.getAttribute('aria-disabled')).toBe('true');
+    await user.click(confirming);
+    await waitFor(() => expect(confirms.bodies).toHaveLength(1));
+    confirmGate.open();
+
+    expect(await screen.findByRole('heading', { name: 'Parolan değişti' })).toBeTruthy();
+    expect(requests.bodies).toHaveLength(1);
+    expect(confirms.bodies).toHaveLength(1);
+  });
+
   it('SMS kodu yanlışsa (422) Go’nun iletisi; başka yöntem baştan', async () => {
     server.use(
       getRequestPasswordResetMockHandler({}),

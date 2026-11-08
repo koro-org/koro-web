@@ -32,6 +32,7 @@ import { getGetMyWebPushConfigMockHandler } from '@/lib/api/generated/endpoints/
 import { getGetMyPrivacyMockHandler } from '@/lib/api/generated/endpoints/students/students.msw';
 import { getListMyRecommendationsMockHandler } from '@/lib/api/generated/endpoints/recommend/recommend.msw';
 import {
+  getGetAdminQueuesMockHandler,
   getGetAdminStatsMockHandler,
   getGetClubStatsMockHandler,
   getGetCompanyStatsMockHandler,
@@ -1053,6 +1054,8 @@ export const fixtureHandlers = [
     }),
   ),
   getGetAdminStatsMockHandler(ADMIN_STATS),
+  // WEB-086 (BE-196): kuyruk kartı her platform rolüne kendi ucundan; sayılar özetinkilerle aynı.
+  getGetAdminQueuesMockHandler(ADMIN_STATS.queues),
   getAdminGetProductMetricsMockHandler(PRODUCT_METRICS),
   getGetClubStatsMockHandler(CLUB_STATS),
   getGetCompanyStatsMockHandler(COMPANY_STATS),

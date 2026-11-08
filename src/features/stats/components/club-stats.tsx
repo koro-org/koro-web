@@ -13,7 +13,7 @@ import {
   TableRow,
   TableRowHeader,
 } from '@/components/ui/table';
-import { STATUS_PARAM } from '@/features/org/list';
+import { EVENT_PARAM, STATUS_PARAM } from '@/features/org/list';
 import type { OrgContext } from '@/features/org/server/context';
 import { Link } from '@/i18n/navigation';
 import type { ClubStats } from '@/lib/api/generated/model';
@@ -183,6 +183,14 @@ export async function ClubStatsView({
         <p>
           <Link href={ctx.paths.sales}>{t('club.sponsorship.salesLink')}</Link>
         </p>
+        {eventId ? (
+          // BE-199: seçili etkinliğin satış satırları (`listOrgSales?event_id`).
+          <p>
+            <Link href={{ pathname: ctx.paths.sales, query: { [EVENT_PARAM]: eventId } }}>
+              {t('club.sponsorship.eventSalesLink')}
+            </Link>
+          </p>
+        ) : null}
       </StatsSection>
     </>
   );

@@ -1,5 +1,5 @@
 import { FROM_PARAM, TO_PARAM } from '@/features/audit/filters';
-import type { SearchParams } from '@/features/org/list';
+import { EVENT_PARAM, type SearchParams } from '@/features/org/list';
 import { isUuid } from '@/lib/ids';
 
 import type { StatsQuery } from './range';
@@ -18,7 +18,7 @@ import type { StatsQuery } from './range';
  * hesaplamaz; daraltılmış sayılar da Go'nundur.
  */
 export const STATS_FILTER_PARAMS = {
-  event_id: 'etkinlik',
+  event_id: EVENT_PARAM,
   university_id: 'universite',
   department_id: 'bolum',
   class_year: 'sinif',

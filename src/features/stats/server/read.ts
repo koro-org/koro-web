@@ -1,6 +1,11 @@
 import 'server-only';
 
 import { fetchMine, type OrvalResponse, type Success } from '@/features/me/server/fetch';
+import {
+  type getAdminQueuesResponse,
+  getGetAdminQueuesUrl,
+} from '@/lib/api/generated/endpoints/stats/stats';
+import type { QueueStats } from '@/lib/api/generated/model';
 import { ApiError } from '@/lib/api/server';
 
 import { NO_FILTERS, type StatsFilterKey, type StatsFilters } from '../filters';
@@ -74,4 +79,14 @@ export async function readStats<R extends OrvalResponse, P extends Query = Query
     const query: Query = { ...(badRange ? {} : range.query), ...applied };
     return result(await read(query), range.invalid || badRange, rejected, applied);
   }
+}
+
+/**
+ * Kuyruk kartının okuması (BE-196 `getAdminQueues`, WEB-086): sayfanın ikincil okuması, aralık ve süzgeç yok. Go
+ * 403/404 ya da oran sınırı (429) → `null`, kart gizlenir, sayfa düşmez.
+ */
+export async function readQueues(): Promise<QueueStats | null> {
+  return fetchMine<getAdminQueuesResponse>(getGetAdminQueuesUrl(), {
+    missing: [...HIDDEN, 429],
+  });
 }

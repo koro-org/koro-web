@@ -7,7 +7,16 @@ import type { ReactNode } from 'react';
 import { SectionCard } from '@/components/ui/card';
 import { fetchMine } from '@/features/me/server/fetch';
 import { FilterNav } from '@/features/org/components/filter-nav';
-import { enumParam, ORG_PAGE_SIZE, type SearchParams, STATUS_PARAM } from '@/features/org/list';
+import { FilterNote } from '@/features/org/components/filter-note';
+import {
+  enumParam,
+  EVENT_PARAM,
+  filterQuery,
+  idParam,
+  ORG_PAGE_SIZE,
+  type SearchParams,
+  STATUS_PARAM,
+} from '@/features/org/list';
 import { sellerManagerHint } from '@/features/org/roles';
 import type { OrgContext } from '@/features/org/server/context';
 import { RefundRequestRows } from '@/features/refund-requests/components/refund-request-summary';
@@ -39,10 +48,13 @@ const STATUSES = Object.values(ListOrgSalesFulfillmentStatus);
 
 /**
  * Satışlar (`listOrgSales`): satılan kalemler, teslim durumu süzgeci (Go'nun değerleri), teslim eylemleri; satılan
- * kalemlerin iade taleplerine bağlantı (WEB-024).
+ * kalemlerin iade taleplerine bağlantı (WEB-024). Etkinlik süzgeci (BE-199, WEB-086) kulüp istatistiklerinin seçili
+ * etkinliğinden gelir (`?etkinlik=<id>`, notla kaldırılır); teslim sekmeleri onu korur, devam sayfaları aynı süzgeçle.
  */
 export async function renderSellerSales(ctx: OrgContext, search: SearchParams): Promise<ReactNode> {
   const fulfillment = enumParam(search, STATUS_PARAM, STATUSES);
+  const eventId = idParam(search, EVENT_PARAM);
+  const query = { [STATUS_PARAM]: fulfillment, [EVENT_PARAM]: eventId };
   const [t, tRefund, first] = await Promise.all([
     getTranslations('sales'),
     getTranslations('refundRequests.seller'),
@@ -50,6 +62,7 @@ export async function renderSellerSales(ctx: OrgContext, search: SearchParams): 
       getListOrgSalesUrl(ctx.orgId, {
         limit: ORG_PAGE_SIZE,
         ...(fulfillment ? { fulfillment_status: fulfillment } : {}),
+        ...(eventId ? { event_id: eventId } : {}),
       }),
     ),
   ]);
@@ -60,11 +73,20 @@ export async function renderSellerSales(ctx: OrgContext, search: SearchParams): 
       <p>
         <Link href={ctx.paths.salesRefundRequests}>{tRefund('salesLink')}</Link>
       </p>
+      {eventId ? (
+        <FilterNote
+          clearLabel={t('list.eventFilterClear')}
+          clear={{ pathname: ctx.paths.sales, query: filterQuery(query, EVENT_PARAM, undefined) }}
+        >
+          {t('list.eventFilter')}
+        </FilterNote>
+      ) : null}
       <FilterNav
         label={t('list.fulfillmentFilter')}
         path={ctx.paths.sales}
         name={STATUS_PARAM}
         current={fulfillment}
+        query={query}
         options={[
           { label: t('list.allStatuses') },
           ...STATUSES.map((value) => ({ value, label: t(`fulfillmentStatuses.${value}`) })),
@@ -74,6 +96,7 @@ export async function renderSellerSales(ctx: OrgContext, search: SearchParams): 
         orgId={ctx.orgId}
         kind={ctx.kind}
         fulfillment={fulfillment}
+        eventId={eventId}
         first={first}
         delivery={sellerManagerHint(ctx.role)}
       />
