@@ -93,6 +93,21 @@ describe('loadOrgPosts', () => {
     expect(cacheCalls.tags).toEqual(['company:acme']);
   });
 
+  it('tür süzgeci (WEB-084): kanonik küme tekrarlanan kind parametresi olarak gider, etiket aynı', async () => {
+    let kinds: string[] = [];
+    server.use(
+      http.get('*/api/v1/posts', ({ request }) => {
+        kinds = new URL(request.url).searchParams.getAll('kind');
+        return HttpResponse.json({ items: [], next_cursor: '' });
+      }),
+    );
+    await loadOrgPosts(CLUB, { kinds: ['text', 'image'] });
+    expect(kinds).toEqual(['text', 'image']);
+    expect(cacheCalls.tags).toEqual(['club:odtu-robotik']);
+    await loadOrgPosts(CLUB);
+    expect(kinds).toEqual([]);
+  });
+
   it('son sayfa: imleç yok', async () => {
     server.use(http.get('*/api/v1/posts', () => HttpResponse.json({ items: [], next_cursor: '' })));
     expect(await loadOrgPosts(CLUB)).toEqual({ items: [], nextCursor: undefined });

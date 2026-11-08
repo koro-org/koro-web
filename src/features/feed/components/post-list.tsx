@@ -55,27 +55,30 @@ export async function PostList({
 }
 
 /**
- * Tek gönderinin gövdesi (akış kartı ve gönderi sayfası ortak). `headingLevel` 1: gönderi sayfası. `actions`: okur
- * eylemleri yuvası (akışta satır içi, public sayfada önbellek dışı oturum deliği).
+ * Tek gönderinin gövdesi (akış kartı, gönderi sayfası ve "Senin için" fırsat kartı ortak). `headingLevel` 1: gönderi
+ * sayfası; 4: panelin öneri bölümü. `actions`: okur eylemleri yuvası (akışta satır içi, public sayfada önbellek dışı
+ * oturum deliği). `badges`: başlık altındaki ek rozetler (öneri gerekçesi, WEB-084).
  */
 export async function PostArticle({
   post,
   headingLevel = 2,
   link = false,
   actions,
+  badges,
 }: {
   post: PostDTO;
-  headingLevel?: 1 | 2;
+  headingLevel?: 1 | 2 | 3 | 4;
   /** Başlık gönderi sayfasına bağlanır (liste kartı). */
   link?: boolean;
   actions?: ReactNode;
+  badges?: ReactNode;
 }) {
   const t = await getTranslations('feed');
   const types = await getTranslations('feed.opportunityTypes');
   const modes = await getTranslations('feed.workModes');
   const authorPath = orgPath(post.author.kind, post.author.slug);
   const titleId = `post-${post.post_id}`;
-  const Heading = headingLevel === 1 ? 'h1' : 'h2';
+  const Heading = `h${headingLevel}` as const;
   const body = toRichBlocks(post.body_json);
   const opportunity = post.opportunity;
   const applyUrl = safeExternalUrl(opportunity?.external_url);
@@ -97,6 +100,7 @@ export async function PostArticle({
           {post.edited_at ? ` · ${t('edited')}` : null}
         </p>
         {post.commercial_label ? <Badge variant="outline">{t('commercial')}</Badge> : null}
+        {badges}
       </header>
       {body.length > 0 ? <RichText blocks={body} /> : null}
       {post.media.length > 0 ? (

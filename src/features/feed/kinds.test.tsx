@@ -1,0 +1,166 @@
+// @vitest-environment jsdom
+import { screen, within } from '@testing-library/react';
+import { createFormatter, createTranslator } from 'next-intl';
+import type { ReactElement, ReactNode } from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { getGetFeedMockHandler } from '@/lib/api/generated/endpoints/feed/feed.msw';
+import tr from '@/messages/tr.json';
+import { publicPost } from '@/test/fixtures/public';
+import { problem, server } from '@/test/msw';
+import { renderWithProviders } from '@/test/render';
+import { resolveServerTree } from '@/test/server-tree';
+
+const incoming = vi.hoisted(() => ({ headers: new Headers() }));
+const redirects = vi.hoisted(() => [] as { href: string; locale: string }[]);
+vi.mock('next/headers', () => ({ headers: async () => incoming.headers }));
+vi.mock('@/i18n/navigation', async () => {
+  const { navigationMock } = await import('@/test/navigation-mock');
+  type Href = string | { pathname: string; query?: Record<string, string> };
+  return {
+    ...navigationMock,
+    // Sekme ve sonraki sayfa bağlantıları: nesne href'i adrese çevrilir, aria-current korunur.
+    Link: ({ href, children, ...rest }: { href: Href; children: ReactNode }) => (
+      <a
+        href={
+          typeof href === 'string'
+            ? href
+            : `${href.pathname}?${new URLSearchParams(href.query).toString()}`
+        }
+        {...rest}
+      >
+        {children}
+      </a>
+    ),
+    redirect: (target: { href: string; locale: string }) => {
+      redirects.push(target);
+      throw new Error('NEXT_REDIRECT');
+    },
+  };
+});
+vi.mock('next-intl/server', () => ({
+  setRequestLocale: () => undefined,
+  getLocale: async () => 'tr',
+  getFormatter: async () => createFormatter({ locale: 'tr', timeZone: 'Europe/Istanbul' }),
+  getTranslations: async (arg?: string | { namespace?: string }) =>
+    createTranslator({
+      locale: 'tr',
+      messages: tr,
+      namespace: (typeof arg === 'string' ? arg : arg?.namespace) as never,
+    }),
+}));
+
+const { canonicalKinds, KIND_FILTERS, kindsOf, MAX_KINDS, POST_KINDS, readKindFilter } =
+  await import('./kinds');
+const { kindHref } = await import('./components/kind-nav');
+const { default: FeedPage } = await import('@/app/[locale]/(app)/duyurular/page');
+
+const K = tr.feed.kinds;
+const params = Promise.resolve({ locale: 'tr' });
+
+beforeEach(() => {
+  incoming.headers = new Headers({ cookie: '__Host-koro_session=tok' });
+  redirects.length = 0;
+});
+
+describe('tür süzgeci (saf)', () => {
+  it('her sözleşme türü tam bir sekmede', () => {
+    const all = Object.values(KIND_FILTERS).flatMap((f) => [...f.kinds]);
+    expect([...all].sort()).toEqual([...POST_KINDS].sort());
+    expect(POST_KINDS.length).toBeLessThanOrEqual(MAX_KINDS);
+  });
+
+  it('kanonik küme: tekrar yok, sözleşme sırası, aynı küme farklı sırada aynı sonuç', () => {
+    expect(canonicalKinds(['image', 'text', 'image'])).toEqual(['text', 'image']);
+    expect(canonicalKinds(['opportunity_call', 'text'])).toEqual(
+      canonicalKinds(['text', 'opportunity_call']),
+    );
+    expect(canonicalKinds(['bilinmeyen'])).toEqual([]);
+  });
+
+  it('adres değeri: bilinmeyen/boş değer süzgeçsiz; dizide ilki', () => {
+    expect(readKindFilter('firsat')).toBe('firsat');
+    expect(readKindFilter(['etkinlik', 'firsat'])).toBe('etkinlik');
+    expect(readKindFilter('opportunity_call')).toBeUndefined();
+    expect(readKindFilter('')).toBeUndefined();
+    expect(readKindFilter(undefined)).toBeUndefined();
+    expect(kindsOf('gonderi')).toEqual(['text', 'image']);
+    expect(kindsOf(undefined)).toBeUndefined();
+  });
+
+  it('sekme bağlantısı diğer süzgeçleri korur, imleci taşımaz', () => {
+    expect(kindHref('/duyurular', 'firsat', { takip: '1' })).toBe('/duyurular?takip=1&tur=firsat');
+    expect(kindHref('/duyurular', undefined, { takip: '1' })).toBe('/duyurular?takip=1');
+    expect(kindHref('/duyurular', undefined)).toBe('/duyurular');
+  });
+});
+
+async function openFeed(search: Record<string, string>) {
+  const tree = await FeedPage({ params, searchParams: Promise.resolve(search) });
+  return renderWithProviders((await resolveServerTree(tree)) as ReactElement);
+}
+
+describe('/duyurular tür sekmeleri', () => {
+  it('sekme Go’ya kanonik tür kümesini ve takip sekmesini gönderir; sonraki sayfa süzgeci taşır', async () => {
+    let query: URLSearchParams | undefined;
+    server.use(
+      getGetFeedMockHandler(({ request }) => {
+        query = new URL(request.url).searchParams;
+        return { items: [publicPost()], next_cursor: 'c2' };
+      }),
+    );
+    await openFeed({ takip: '1', tur: 'gonderi' });
+    expect(query?.getAll('kind')).toEqual(['text', 'image']);
+    expect(query?.get('tab')).toBe('following');
+
+    const nav = screen.getByRole('navigation', { name: K.label });
+    const current = within(nav).getByRole('link', { name: K.posts });
+    expect(current.getAttribute('aria-current')).toBe('page');
+    expect(current.getAttribute('href')).toBe('/duyurular?takip=1&tur=gonderi');
+    expect(within(nav).getByRole('link', { name: K.all }).getAttribute('href')).toBe(
+      '/duyurular?takip=1',
+    );
+    const next = new URL(
+      screen.getByRole('link', { name: tr.public.nextPage }).getAttribute('href')!,
+      'http://x',
+    ).searchParams;
+    expect(Object.fromEntries(next)).toEqual({ takip: '1', tur: 'gonderi', sonraki: 'c2' });
+  });
+
+  it('süzgeçsiz: kind gitmez, "Tümü" seçili; bilinmeyen değer yok sayılır', async () => {
+    let kinds: string[] | undefined;
+    server.use(
+      getGetFeedMockHandler(({ request }) => {
+        kinds = new URL(request.url).searchParams.getAll('kind');
+        return { items: [], next_cursor: '' };
+      }),
+    );
+    await openFeed({ tur: 'opportunity_call' });
+    expect(kinds).toEqual([]);
+    const nav = screen.getByRole('navigation', { name: K.label });
+    expect(within(nav).getByRole('link', { name: K.all }).getAttribute('aria-current')).toBe(
+      'page',
+    );
+    expect(screen.getByText(tr.feed.empty)).toBeTruthy();
+  });
+
+  it('süzgeçli boş liste kendi metniyle', async () => {
+    server.use(getGetFeedMockHandler({ items: [], next_cursor: '' }));
+    await openFeed({ tur: 'firsat' });
+    expect(screen.getByText(tr.feed.emptyKind)).toBeTruthy();
+  });
+
+  it('başka süzgecin imleci (422 page.invalid_cursor) süzgecin ilk sayfasına döner', async () => {
+    server.use(problem('get', '/api/v1/feed', { status: 422, code: 'page.invalid_cursor' }));
+    await expect(openFeed({ tur: 'firsat', takip: '1', sonraki: 'eski' })).rejects.toThrow(
+      'NEXT_REDIRECT',
+    );
+    expect(redirects).toEqual([{ href: '/duyurular?takip=1&tur=firsat', locale: 'tr' }]);
+  });
+
+  it('imleçsiz okumada aynı hata yönlendirmez, hata sınırına düşer (döngü yok)', async () => {
+    server.use(problem('get', '/api/v1/feed', { status: 422, code: 'page.invalid_cursor' }));
+    await expect(openFeed({ tur: 'firsat' })).rejects.toThrow();
+    expect(redirects).toEqual([]);
+  });
+});

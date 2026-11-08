@@ -14,11 +14,13 @@ import {
   CONVERSATION_SUBJECT,
   EVENT_ID,
   EVENT_SLUG,
+  FEED_KIND_CURSOR,
   MEMBERS_EVENT_ID,
   MEMBERS_EVENT_SLUG,
   INTERESTED_REPORT_ID,
   MESSAGE_REPORT_ID,
   NO_RESULT_QUERY,
+  OPPORTUNITY_TITLE,
   ORG_REPORT_ID,
   PENDING_REQUEST_SUBJECT,
   POST_REPORT_ID,
@@ -503,6 +505,32 @@ test.describe('oturumlu', () => {
     await page.getByRole('button', { name: tr.registration.start, exact: true }).click();
     await expect(page.getByRole('textbox', { name: 'Neden katılmak istiyorsun?' })).toBeVisible();
     await expectPageChecks(page, `${path} (kayıt formu açık)`);
+  });
+
+  test('tür süzgeçli akış (WEB-084): Fırsatlar sekmesi seçili, kart, sonraki sayfa süzgeci taşır', async ({
+    page,
+  }) => {
+    await audit(page, '/duyurular?tur=firsat');
+    const kinds = page.getByRole('navigation', { name: tr.feed.kinds.label });
+    await expect(
+      kinds.getByRole('link', { name: tr.feed.kinds.opportunities, exact: true }),
+    ).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByRole('heading', { name: OPPORTUNITY_TITLE })).toBeVisible();
+    const next = page.getByRole('link', { name: tr.public.nextPage, exact: true });
+    await expect(next).toHaveAttribute('href', `/duyurular?tur=firsat&sonraki=${FEED_KIND_CURSOR}`);
+    await kinds.getByRole('link', { name: tr.feed.kinds.all, exact: true }).click();
+    await expect(page).toHaveURL(/\/duyurular$/);
+  });
+
+  test('"Senin için" fırsat çağrısı (WEB-084): gönderi kartı, gerekçe ve ek rozet', async ({
+    page,
+  }) => {
+    await audit(page, '/panel');
+    const calls = page.getByRole('region', { name: tr.recommendations.opportunitiesTitle });
+    await expect(calls.getByRole('heading', { level: 4, name: OPPORTUNITY_TITLE })).toBeVisible();
+    await expect(calls.getByText(tr.recommendations.reasons.eligibleYear)).toBeVisible();
+    await expect(calls.getByText(tr.recommendations.reasons.deadlineSoon)).toBeVisible();
+    await expect(calls.getByText(tr.feed.commercial, { exact: true })).toBeVisible();
   });
 
   test('öğrenci paneli özeti (WEB-072): kayıt, bekleyen talep, gizlilik ve bağlantılar', async ({

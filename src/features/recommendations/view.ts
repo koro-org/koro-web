@@ -1,10 +1,13 @@
 import { type ClubCardView, toClubCardView } from '@/features/clubs/view';
 import { type EventCardView, toSignedInEventCardView } from '@/features/events/view';
 import type {
+  PostDTO,
   RecommendationsDTO,
   RecommendedClubDTOReasonsItem,
   RecommendedEventDTO,
   RecommendedEventDTOReasonsItem,
+  RecommendedOpportunityDTO,
+  RecommendedOpportunityDTOReasonsItem,
 } from '@/lib/api/generated/model';
 
 /**
@@ -12,6 +15,9 @@ import type {
  * metin istemcide (`recommendations.reasons.<anahtar>`). Rozet `reasons[0]`'dır; `starting_soon` hiçbir zaman tek
  * gelmez ve yalnız ek rozettir ("Yakında"). `followed_org` düzenleyen kulüpse "takip ettiğin kulüp", değilse
  * "takip ettiğin kurum".
+ *
+ * Fırsat çağrıları (BE-191, WEB-084): `post` akıştaki gönderinin aynısı (mevcut gönderi kartı); `deadline_soon` yalnız ek
+ * rozettir ("Son başvuru yakında"), `attended_organiser` yazar kulüp değilse "etkinliğine katıldığın kurum".
  */
 export type RecommendationReasonKey =
   | 'followedClub'
@@ -22,7 +28,10 @@ export type RecommendationReasonKey =
   | 'startingSoon'
   | 'attendedOrganiser'
   | 'popularInDepartment'
-  | 'popularInUniversity';
+  | 'popularInUniversity'
+  | 'attendedOrganiserOrg'
+  | 'eligibleYear'
+  | 'deadlineSoon';
 
 const EVENT_REASONS: Record<
   Exclude<RecommendedEventDTOReasonsItem, 'followed_org'>,
@@ -49,11 +58,19 @@ export type RecommendedEventView = {
 
 export type RecommendedClubView = { club: ClubCardView; reason: RecommendationReasonKey };
 
+export type RecommendedOpportunityView = {
+  post: PostDTO;
+  reason: RecommendationReasonKey;
+  /** `deadline_soon` ek rozeti (asıl rozet başka bir kuraldır). */
+  deadlineSoon: boolean;
+};
+
 export type RecommendationsView =
   | {
       enabled: true;
       events: RecommendedEventView[];
       clubs: RecommendedClubView[];
+      opportunities: RecommendedOpportunityView[];
     }
   | {
       enabled: false;
@@ -79,6 +96,39 @@ export function eventReason(item: Pick<RecommendedEventDTO, 'event' | 'reasons'>
   };
 }
 
+const OPPORTUNITY_REASONS: Record<
+  Exclude<RecommendedOpportunityDTOReasonsItem, 'followed_org' | 'attended_organiser'>,
+  RecommendationReasonKey
+> = {
+  same_university: 'sameUniversity',
+  eligible_year: 'eligibleYear',
+  popular: 'popular',
+  deadline_soon: 'deadlineSoon',
+};
+
+/** Fırsatın asıl rozeti: ilk kural (`deadline_soon` yalnız ek rozet; tek başına gelirse yine de gösterilir). */
+export function opportunityReason(item: Pick<RecommendedOpportunityDTO, 'post' | 'reasons'>): {
+  reason: RecommendationReasonKey;
+  deadlineSoon: boolean;
+} {
+  const primary = item.reasons.find((r) => r !== 'deadline_soon') ?? item.reasons[0]!;
+  const club = item.post.author.kind === 'club';
+  const reason =
+    primary === 'followed_org'
+      ? club
+        ? 'followedClub'
+        : 'followedOrg'
+      : primary === 'attended_organiser'
+        ? club
+          ? 'attendedOrganiser'
+          : 'attendedOrganiserOrg'
+        : OPPORTUNITY_REASONS[primary];
+  return {
+    reason,
+    deadlineSoon: primary !== 'deadline_soon' && item.reasons.includes('deadline_soon'),
+  };
+}
+
 export function toRecommendationsView(
   dto: RecommendationsDTO,
   mediaOrigin?: string,
@@ -94,5 +144,9 @@ export function toRecommendationsView(
     club: toClubCardView(item.club, mediaOrigin),
     reason: CLUB_REASONS[item.reasons[0]!],
   }));
-  return { enabled: true, events, clubs };
+  // Yalnız fırsat çağrısı gelir (Go); başka tür gelirse öneri olarak gösterilmez.
+  const opportunities = dto.opportunities
+    .filter((item) => item.post.kind === 'opportunity_call')
+    .map((item) => ({ post: item.post, ...opportunityReason(item) }));
+  return { enabled: true, events, clubs, opportunities };
 }

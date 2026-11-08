@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getListMyRecommendationsMockHandler } from '@/lib/api/generated/endpoints/recommend/recommend.msw';
 import type { ClubCardDTO, EventCardDTO, RecommendationsDTO } from '@/lib/api/generated/model';
 import tr from '@/messages/tr.json';
-import { publicEvent } from '@/test/fixtures/public';
+import { publicEvent, publicPost } from '@/test/fixtures/public';
 import { problem, server } from '@/test/msw';
 import { renderWithProviders } from '@/test/render';
 import { resolveServerTree } from '@/test/server-tree';
@@ -26,7 +26,7 @@ vi.mock('next-intl/server', () => ({
     }),
 }));
 
-const { eventReason, toRecommendationsView } = await import('./view');
+const { eventReason, opportunityReason, toRecommendationsView } = await import('./view');
 const { loadRecommendations, RECOMMENDATION_LIMIT } = await import('./server/load');
 const { ForYou, ForYouSection } = await import('./components/for-you');
 
@@ -50,12 +50,29 @@ const club: ClubCardDTO = {
   logo_public_url: undefined,
 } as ClubCardDTO;
 
+const OPPORTUNITY_ID = '0192f0a4-2222-7000-8000-0000000000f1';
+const call = (over: Parameters<typeof publicPost>[0] = {}) =>
+  publicPost({
+    post_id: OPPORTUNITY_ID,
+    kind: 'opportunity_call',
+    title: 'Yaz stajı başvuruları',
+    commercial_label: true,
+    opportunity: {
+      type: 'internship',
+      apply_via: 'contact_request',
+      deadline: '2027-03-05',
+      eligible_years: [3, 4],
+    },
+    viewer: { liked: false, saved: false, following_author: false },
+    ...over,
+  });
+
 const on = (over: Partial<RecommendationsDTO> = {}): RecommendationsDTO => ({
   enabled: true,
   choice: 'default',
   events: [{ event: event(), reasons: ['followed_org', 'starting_soon'] }],
   clubs: [{ club, reasons: ['popular_in_department', 'popular_in_university'] }],
-  opportunities: [],
+  opportunities: [{ post: call(), reasons: ['eligible_year', 'deadline_soon'] }],
   ...over,
 });
 
@@ -86,13 +103,61 @@ describe('öneri gerekçesi (reasons[0] rozeti)', () => {
     });
   });
 
+  it('fırsat: deadline_soon yalnız ek rozet; followed_org/attended_organiser yazarın türüne göre', () => {
+    expect(
+      opportunityReason({ post: call(), reasons: ['eligible_year', 'deadline_soon'] }),
+    ).toEqual({ reason: 'eligibleYear', deadlineSoon: true });
+    const company = call({ author: { ...call().author, kind: 'company' } });
+    expect(opportunityReason({ post: company, reasons: ['followed_org'] }).reason).toBe(
+      'followedOrg',
+    );
+    expect(opportunityReason({ post: call(), reasons: ['followed_org'] }).reason).toBe(
+      'followedClub',
+    );
+    expect(opportunityReason({ post: company, reasons: ['attended_organiser'] }).reason).toBe(
+      'attendedOrganiserOrg',
+    );
+    expect(opportunityReason({ post: call(), reasons: ['attended_organiser'] }).reason).toBe(
+      'attendedOrganiser',
+    );
+    expect(opportunityReason({ post: call(), reasons: ['same_university'] }).reason).toBe(
+      'sameUniversity',
+    );
+    expect(opportunityReason({ post: call(), reasons: ['popular'] }).reason).toBe('popular');
+    expect(opportunityReason({ post: call(), reasons: ['deadline_soon'] })).toEqual({
+      reason: 'deadlineSoon',
+      deadlineSoon: false,
+    });
+  });
+
+  it('fırsat listesine yalnız fırsat çağrısı girer', () => {
+    const view = toRecommendationsView(
+      on({
+        opportunities: [
+          { post: call({ kind: 'text' }), reasons: ['popular'] },
+          { post: call(), reasons: ['popular'] },
+        ],
+      }),
+    );
+    expect(view.enabled && view.opportunities.map((o) => o.post.post_id)).toEqual([OPPORTUNITY_ID]);
+  });
+
   it('kapalı öneriler: tercih default ise teklif, disabled ise "kapattın"; yayımlanmamış etkinlik düşer', () => {
-    expect(toRecommendationsView({ ...on(), enabled: false, events: [], clubs: [] })).toEqual({
+    expect(
+      toRecommendationsView({ ...on(), enabled: false, events: [], clubs: [], opportunities: [] }),
+    ).toEqual({
       enabled: false,
       offerToEnable: true,
     });
     expect(
-      toRecommendationsView({ ...on(), enabled: false, choice: 'disabled', events: [], clubs: [] }),
+      toRecommendationsView({
+        ...on(),
+        enabled: false,
+        choice: 'disabled',
+        events: [],
+        clubs: [],
+        opportunities: [],
+      }),
     ).toEqual({ enabled: false, offerToEnable: false });
     const view = toRecommendationsView(
       on({
@@ -152,8 +217,26 @@ describe('"Senin için" bölümü', () => {
     expect(within(clubs).queryByText(R.popularInUniversity)).toBeNull();
   });
 
+  it('fırsat çağrıları akıştaki gönderi kartıyla: başlık bağlantısı, Tanıtım, gerekçe + ek rozet, okur eylemleri', async () => {
+    server.use(getListMyRecommendationsMockHandler(on()));
+    await draw(<ForYou />);
+    const region = screen.getByRole('region', { name: T.title });
+    const calls = within(region).getByRole('region', { name: T.opportunitiesTitle });
+    const heading = within(calls).getByRole('heading', { level: 4, name: 'Yaz stajı başvuruları' });
+    expect(within(heading).getByRole('link').getAttribute('href')).toBe(
+      `/gonderiler/${OPPORTUNITY_ID}`,
+    );
+    expect(within(calls).getByText(tr.feed.commercial)).toBeTruthy();
+    expect(within(calls).getByText(R.eligibleYear)).toBeTruthy();
+    expect(within(calls).getByText(R.deadlineSoon)).toBeTruthy();
+    expect(within(calls).getByRole('button', { name: tr.feed.save })).toBeTruthy();
+    expect(within(calls).getByRole('button', { name: tr.feed.like })).toBeTruthy();
+  });
+
   it('öneri yoksa boş durum', async () => {
-    await draw(<ForYouSection view={{ enabled: true, events: [], clubs: [] }} />);
+    await draw(
+      <ForYouSection view={{ enabled: true, events: [], clubs: [], opportunities: [] }} />,
+    );
     expect(screen.getByText(T.empty)).toBeTruthy();
   });
 

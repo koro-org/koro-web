@@ -21,7 +21,12 @@ import {
   getGetMeMockHandler,
   getGetMeResponseMock,
 } from '@/lib/api/generated/endpoints/identity/identity.msw';
-import { getAdminGetReportMockHandler } from '@/lib/api/generated/endpoints/feed/feed.msw';
+import {
+  getAdminGetReportMockHandler,
+  getGetFeedMockHandler,
+  getGetFeedResponseMock,
+  getGetPostResponseMock,
+} from '@/lib/api/generated/endpoints/feed/feed.msw';
 import { getAdminGetProductMetricsMockHandler } from '@/lib/api/generated/endpoints/kvkk/kvkk.msw';
 import { getGetMyWebPushConfigMockHandler } from '@/lib/api/generated/endpoints/notify/notify.msw';
 import { getGetMyPrivacyMockHandler } from '@/lib/api/generated/endpoints/students/students.msw';
@@ -381,17 +386,61 @@ const UNIVERSITY_DEPARTMENTS = {
   next_cursor: undefined,
 };
 
+/** Fırsat çağrısı (WEB-084): şirketin ticari ("Tanıtım") staj çağrısı; öneride ve tür süzgeçli akışta. */
+export const OPPORTUNITY_TITLE = 'Yaz stajı başvuruları';
+const OPPORTUNITY_POST = getGetPostResponseMock({
+  post_id: '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7f01',
+  kind: 'opportunity_call',
+  title: OPPORTUNITY_TITLE,
+  body_json: {
+    type: 'doc',
+    content: [
+      { type: 'paragraph', content: [{ type: 'text', text: 'Üçüncü ve dördüncü sınıflar.' }] },
+    ],
+  },
+  author: {
+    org_id: COMPANY_ID,
+    kind: 'company',
+    name: ORGS[COMPANY_ID]!.name,
+    slug: ORGS[COMPANY_ID]!.slug,
+    verified: true,
+    logo_url: undefined,
+  },
+  media: [],
+  commercial_label: true,
+  like_count: 12,
+  published_at: '2026-11-01T09:00:00Z',
+  edited_at: undefined,
+  event: undefined,
+  opportunity: {
+    type: 'internship',
+    apply_via: 'contact_request',
+    deadline: '2026-12-01',
+    eligible_years: [3, 4],
+    city: 'İstanbul',
+    work_mode: undefined,
+    external_url: undefined,
+  },
+  viewer: { liked: false, saved: false, following_author: false },
+});
+
 /**
- * Panelin "Senin için" bölümü (WEB-062, BE-174): öneriler açık, bir etkinlik (asıl rozet + "Yakında" ek rozeti) ve
- * bir kulüp; a11y taraması bölümü dolu hâliyle görür.
+ * Panelin "Senin için" bölümü (WEB-062, BE-174; fırsat WEB-084, BE-191): öneriler açık, bir etkinlik (asıl rozet +
+ * "Yakında" ek rozeti), bir kulüp ve bir fırsat çağrısı ("Sınıfına uygun" + "Son başvuru yakında"); a11y taraması
+ * bölümü dolu hâliyle görür.
  */
 const RECOMMENDATIONS = {
   enabled: true,
   choice: 'default' as const,
   events: [{ event: EVENT, reasons: ['followed_org' as const, 'starting_soon' as const] }],
   clubs: [{ club: CLUB_CARDS.items[0]!, reasons: ['popular_in_university' as const] }],
-  opportunities: [],
+  opportunities: [
+    { post: OPPORTUNITY_POST, reasons: ['eligible_year' as const, 'deadline_soon' as const] },
+  ],
 };
+
+/** Tür süzgeçli akış (WEB-084): `kind=opportunity_call` → fırsat kartı + sonraki sayfa; süzgeçsiz istek taklit veriyle. */
+export const FEED_KIND_CURSOR = 'firsat-sayfa-2';
 
 /**
  * Konuşma (WEB-047): açık, öğrenci görünümünde şirket adı, şirket görünümünde öğrenci kimliği ve adı (BE-162b
@@ -970,6 +1019,14 @@ export const fixtureHandlers = [
   getGetUniversityMockHandler(UNIVERSITY_DETAIL),
   getListDepartmentsMockHandler(UNIVERSITY_DEPARTMENTS),
   getListMyRecommendationsMockHandler(RECOMMENDATIONS),
+  getGetFeedMockHandler(({ request }) => {
+    const query = new URL(request.url).searchParams;
+    if (query.getAll('kind').join(',') !== 'opportunity_call') return getGetFeedResponseMock();
+    return {
+      items: [OPPORTUNITY_POST],
+      next_cursor: query.get('cursor') ? undefined : FEED_KIND_CURSOR,
+    };
+  }),
   getGetClubMockHandler(({ params }) =>
     getGetClubResponseMock({
       club_id: String(params.clubId),

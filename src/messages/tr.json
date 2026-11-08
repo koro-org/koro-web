@@ -1677,6 +1677,7 @@
     "title": "Senin için",
     "eventsTitle": "Etkinlikler",
     "clubsTitle": "Kulüpler",
+    "opportunitiesTitle": "Fırsatlar",
     "empty": "Şimdilik sana önerebileceğimiz bir şey yok. Kulüpleri takip ettikçe ve etkinliklere katıldıkça öneriler burada görünür.",
     "offTitle": "Önerileri kapattın",
     "offerTitle": "Önerileri açmak ister misin?",
@@ -1691,7 +1692,10 @@
       "startingSoon": "Yakında",
       "attendedOrganiser": "Etkinliğine katıldığın kulüp",
       "popularInDepartment": "Bölümünde popüler",
-      "popularInUniversity": "Üniversitende popüler"
+      "popularInUniversity": "Üniversitende popüler",
+      "attendedOrganiserOrg": "Etkinliğine katıldığın kurum",
+      "eligibleYear": "Sınıfına uygun",
+      "deadlineSoon": "Son başvuru yakında"
     }
   },
   "terms": {
@@ -2293,8 +2297,16 @@
       "saved": "Kaydedilenler",
       "hidden": "Gizlediklerim"
     },
+    "kinds": {
+      "label": "Gönderi türü",
+      "all": "Tümü",
+      "events": "Etkinlikler",
+      "opportunities": "Fırsatlar",
+      "posts": "Gönderiler"
+    },
     "empty": "Şimdilik gösterilecek duyuru yok.",
     "emptyFollowing": "Takip ettiğin organizasyonların duyurusu yok.",
+    "emptyKind": "Bu türde gösterilecek duyuru yok.",
     "savedTitle": "Kaydedilenler",
     "savedEmpty": "Kaydettiğin duyuru yok.",
     "hiddenTitle": "Gizlediklerim",
@@ -2373,7 +2385,8 @@
       "empty": "Henüz duyuru yok.",
       "all": "Bütün duyurular",
       "pageTitle": "{name} duyuruları",
-      "pageDescription": "{name} kuruluşunun Koro’daki duyuruları."
+      "pageDescription": "{name} kuruluşunun Koro’daki duyuruları.",
+      "emptyKind": "Bu türde duyuru yok."
     }
   },
   "follows": {

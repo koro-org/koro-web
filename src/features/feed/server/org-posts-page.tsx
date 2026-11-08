@@ -13,8 +13,10 @@ import { Link } from '@/i18n/navigation';
 import { initLocale } from '@/i18n/server';
 import type { PublicOrgKind } from '@/lib/cache-tags';
 
+import { KindNav } from '../components/kind-nav';
 import { PostSummaryList } from '../components/org-posts';
 import { loadOrgPosts } from '../data';
+import { KIND_PARAM, kindQuery, kindsOf, readKindFilter } from '../kinds';
 
 export type OrgPostsPageProps = {
   params: Promise<{ locale: string; slug: string }>;
@@ -25,20 +27,24 @@ export type OrgPostsPageProps = {
  * Kulüp/şirket duyuru listesi (`/kulupler/<slug>/duyurular`, `/sirketler/<slug>/duyurular`; WEB-035). İki rota yalnız
  * türü verir. Okuma cookie'siz, kuruluş etiketiyle önbellekli (`loadOrgPosts`, WEB-040): yalnız public, ticari olmayan gönderiler. İmleç
  * `?sonraki=` (Go'nun opak `next_cursor`'ı); imleçli sayfa dizine girmez. Geçersiz imleç 404.
+ * Tür sekmesi `?tur=` (WEB-084, örn. `firsat` = `kind=opportunity_call`): tür kümesi önbellek anahtarına girer,
+ * süzgeçli sayfa noindex (kanonik süzgeçsiz liste), sonraki sayfa süzgeci taşır, sekme bağlantıları imleci düşürür.
  */
 async function resolve(props: OrgPostsPageProps, kind: PublicOrgKind) {
   const locale = await initLocale(props.params);
   const { slug } = await props.params;
   const org = await requirePublicOrg(slug, kind, locale);
-  const cursor = readCursor((await props.searchParams)[CURSOR_PARAM]);
-  return { locale, org, cursor, path: orgPostsPath(org.kind, org.slug)! };
+  const search = await props.searchParams;
+  const cursor = readCursor(search[CURSOR_PARAM]);
+  const filter = readKindFilter(search[KIND_PARAM]);
+  return { locale, org, cursor, filter, path: orgPostsPath(org.kind, org.slug)! };
 }
 
 export async function orgPostsPageMetadata(
   props: OrgPostsPageProps,
   kind: PublicOrgKind,
 ): Promise<Metadata> {
-  const { locale, org, cursor, path } = await resolve(props, kind);
+  const { locale, org, cursor, filter, path } = await resolve(props, kind);
   const t = await getTranslations({ locale });
   return publicPageMetadata({
     path,
@@ -46,13 +52,13 @@ export async function orgPostsPageMetadata(
     title: t('feed.orgPosts.pageTitle', { name: org.name }),
     description: t('feed.orgPosts.pageDescription', { name: org.name }),
     siteName: t('common.appName'),
-    indexable: !cursor && !org.suspended,
+    indexable: !cursor && !filter && !org.suspended,
   });
 }
 
 export async function renderOrgPostsPage(props: OrgPostsPageProps, kind: PublicOrgKind) {
-  const { org, cursor, path } = await resolve(props, kind);
-  const page = await loadOrgPosts(org, { cursor });
+  const { org, cursor, filter, path } = await resolve(props, kind);
+  const page = await loadOrgPosts(org, { cursor, kinds: kindsOf(filter) });
   if (!page) notFound();
   const t = await getTranslations('feed.orgPosts');
   return (
@@ -61,12 +67,13 @@ export async function renderOrgPostsPage(props: OrgPostsPageProps, kind: PublicO
         <Link href={orgPath(org.kind, org.slug)!}>{org.name}</Link>
       </p>
       <h1>{t('pageTitle', { name: org.name })}</h1>
+      <KindNav path={path} current={filter} />
       {page.items.length > 0 ? (
         <PostSummaryList items={page.items} headingLevel={2} />
       ) : (
-        <EmptyState title={t('empty')} />
+        <EmptyState title={t(filter ? 'emptyKind' : 'empty')} />
       )}
-      <Pager path={path} nextCursor={page.nextCursor} />
+      <Pager path={path} nextCursor={page.nextCursor} query={kindQuery(filter)} />
     </main>
   );
 }
