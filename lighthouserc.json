@@ -4,7 +4,8 @@
       "numberOfRuns": 3,
       "settings": {
         "onlyCategories": ["performance", "accessibility", "best-practices", "seo"],
-        "chromeFlags": "--headless=new --no-sandbox --disable-dev-shm-usage --lang=tr-TR"
+        "chromeFlags": "--headless=new --no-sandbox --disable-dev-shm-usage",
+        "extraHeaders": { "Accept-Language": "tr-TR,tr;q=0.9" }
       }
     },
     "assert": {

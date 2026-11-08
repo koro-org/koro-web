@@ -9,6 +9,10 @@ import { AUTH_PATHS, PROTECTED_PREFIXES, UNSUBSCRIBE_PATH } from '@/lib/routes';
  * Korumalı gruplar, giriş sayfaları ve abonelikten çıkma bağlantıları (WEB-037) taranmaz (öğrenci profilleri her
  * zaman noindex; teknik rapor §4.3).
  * Staging/preview: `KORO_NOINDEX=true` → tamamen kapalı. Env çalışma zamanında okunur (tek imaj, çok ortam).
+ *
+ * robots.txt kuralı yol **önekidir** (RFC 9309 §2.2.2): çıplak `Disallow: /kulup` public `/kulupler`'i,
+ * `/sirket` `/sirketler`'i, `/universite` `/universiteler`'i de kapatır (WEB-082, Lighthouse "is-crawlable").
+ * Bu yüzden her yol iki kuralla yazılır: tam yol (`$` sonu, §2.2.3) ve alt ağaç (`/` ile).
  */
 export default async function robots(): Promise<MetadataRoute.Robots> {
   await connection();
@@ -24,8 +28,15 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
     rules: {
       userAgent: '*',
       allow: '/',
-      disallow: prefixes.flatMap((p) => privatePaths.map((path) => `${p}${path}`)),
+      disallow: prefixes.flatMap((p) =>
+        privatePaths.flatMap((path) => disallowRules(`${p}${path}`)),
+      ),
     },
     sitemap: new URL('/sitemap.xml', env.KORO_PUBLIC_SITE_URL).toString(),
   };
+}
+
+/** Yalnız yolun kendisini ve alt ağacını kapatan kurallar; adı onunla başlayan kardeş yolu kapatmaz. */
+function disallowRules(path: string): string[] {
+  return [`${path}$`, `${path}/`];
 }
