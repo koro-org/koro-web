@@ -1677,6 +1677,7 @@
     "title": "For you",
     "eventsTitle": "Events",
     "clubsTitle": "Clubs",
+    "opportunitiesTitle": "Opportunities",
     "empty": "We have nothing to recommend yet. Recommendations appear here as you follow clubs and attend events.",
     "offTitle": "You turned recommendations off",
     "offerTitle": "Would you like to turn on recommendations?",
@@ -1691,7 +1692,10 @@
       "startingSoon": "Soon",
       "attendedOrganiser": "Organised an event you attended",
       "popularInDepartment": "Popular in your department",
-      "popularInUniversity": "Popular at your university"
+      "popularInUniversity": "Popular at your university",
+      "attendedOrganiserOrg": "An organisation whose event you attended",
+      "eligibleYear": "Open to your class year",
+      "deadlineSoon": "Deadline soon"
     }
   },
   "terms": {
@@ -2293,8 +2297,16 @@
       "saved": "Saved",
       "hidden": "Hidden"
     },
+    "kinds": {
+      "label": "Post type",
+      "all": "All",
+      "events": "Events",
+      "opportunities": "Opportunities",
+      "posts": "Posts"
+    },
     "empty": "No announcements to show for now.",
     "emptyFollowing": "The organisations you follow have no announcements.",
+    "emptyKind": "No announcements of this type to show.",
     "savedTitle": "Saved",
     "savedEmpty": "You have no saved announcements.",
     "hiddenTitle": "Hidden",
@@ -2373,7 +2385,8 @@
       "empty": "No announcements yet.",
       "all": "All announcements",
       "pageTitle": "Announcements of {name}",
-      "pageDescription": "Announcements by {name} on Koro."
+      "pageDescription": "Announcements by {name} on Koro.",
+      "emptyKind": "No announcements of this type yet."
     }
   },
   "follows": {

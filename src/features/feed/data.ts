@@ -7,6 +7,8 @@ import { getGetPostUrl, getListPostsUrl } from '@/lib/api/generated/endpoints/fe
 import type { PostDTO, PostList } from '@/lib/api/generated/model';
 import { orgTag, postPageTags, postTag } from '@/lib/cache-tags';
 
+import type { PostKind } from './kinds';
+
 /**
  * Gönderi okuması (WEB-035, önbellek WEB-040). Anonim okumalar cookie'siz (`fetchPublic`) ve "use cache"li: Go
  * yalnız kuruluş sayfalarının public, ticari olmayan gönderilerini döndürür; takipçilere, hedefli ve tanıtım
@@ -36,18 +38,23 @@ export type PostPage = { items: PostDTO[]; nextCursor?: string };
  * Kuruluş sayfasının gönderileri (`listPosts?org_id`, cookie'siz): yalnız public, ticari olmayan yayımlanmış
  * gönderiler. Geçersiz/bayat imleç (400/422) ya da görünmeyen org `null`. Etiket kuruluşunki (`club:`/`company:`):
  * Go gönderi olaylarında yayınlayan kuruluşun etiketini de gönderir; public sayfası olmayan türde yalnız kısa ömür.
+ * `kinds` (WEB-084, BE-191): tür süzgeci; bağımsız değişken olduğu için önbellek anahtarına girer, çağıran kanonik
+ * kümeyi verir (`kindsOf`: aynı küme aynı anahtar). Etiket değişmez: kuruluşun etiketi bütün süzgeçli kopyaları düşürür.
  */
 export async function loadOrgPosts(
   org: { orgId: string; kind: string; slug: string },
-  { cursor, limit }: { cursor?: string; limit?: number } = {},
+  { cursor, limit, kinds }: { cursor?: string; limit?: number; kinds?: PostKind[] } = {},
 ): Promise<PostPage | null> {
   'use cache';
   cacheLife('minutes');
   const tag = orgTag(org.kind, org.slug);
   if (tag) cacheTag(tag);
-  const page = await fetchPublic<PostList>(getListPostsUrl({ org_id: org.orgId, cursor, limit }), {
-    missing: LIST_MISSING,
-  });
+  const page = await fetchPublic<PostList>(
+    getListPostsUrl({ org_id: org.orgId, cursor, limit, kind: kinds }),
+    {
+      missing: LIST_MISSING,
+    },
+  );
   if (!page) return null;
   return { items: page.items, nextCursor: page.next_cursor || undefined };
 }
