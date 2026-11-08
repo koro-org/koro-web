@@ -355,6 +355,58 @@ test.describe('klavye', () => {
       await expect(composer).toHaveValue('Merhaba');
     });
   });
+
+  /**
+   * WEB-087: Cache Components istemci geçişinde önceki sayfayı (en çok 3 rota) React Activity ile DOM'da gizli tutar
+   * (`display: none`); `main#main` yinelenir. "İçeriğe geç" görünür sayfanın `main`'ine odaklanmalı, ileri ve geri
+   * (popstate) geçişte. Kimlikle çözümleme (`label for`, `aria-labelledby`, `#main`) belge sırasındaki ilk öğeye gider:
+   * Next etkin dalı önce çizdiği sürece bu da görünür sayfadır; sıra değişirse bu test haber verir.
+   */
+  test('istemci geçişi: önceki sayfa gizli kalsa da "İçeriğe geç" görünür main’e odaklanır', async ({
+    page,
+  }) => {
+    const mains = page.locator('main#main');
+    const visibleMain = mains.filter({ visible: true });
+    const skip = page.getByRole('link', { name: tr.common.skipToContent });
+
+    async function expectSkipToVisibleMain(h1: string) {
+      await expect(visibleMain, 'tek görünür main').toHaveCount(1);
+      await expect(visibleMain.getByRole('heading', { level: 1, name: h1 })).toBeVisible();
+      const firstById = await page.evaluate(() => {
+        const el = document.getElementById('main');
+        return el ? el.checkVisibility() : null;
+      });
+      expect(firstById, 'belge sırasındaki ilk #main görünür sayfanın').toBe(true);
+      await skip.focus();
+      await page.keyboard.press('Enter');
+      await expect(visibleMain, 'odak görünür main’de').toBeFocused();
+      const name = await tab(page);
+      const inside = await visibleMain.evaluate((el) => el.contains(document.activeElement));
+      expect(inside, `${name}: sonraki Tab görünür sayfanın içinde`).toBe(true);
+      await expect(visibleMain, 'geçici tabindex odak çıkınca kalkar').not.toHaveAttribute(
+        'tabindex',
+      );
+    }
+
+    await page.goto('/');
+    await page.waitForLoadState('networkidle');
+    await page.getByRole('button', { name: tr.shell.menu, exact: true }).click();
+    await page
+      .getByRole('navigation', { name: tr.shell.public.navLabel })
+      .getByRole('link', { name: tr.shell.public.universities })
+      .click();
+    await expect(page).toHaveURL(/\/universiteler$/);
+    await expect(mains, 'önceki sayfanın main’i gizli kopya olarak DOM’da').toHaveCount(2);
+    await expectSkipToVisibleMain(tr.universities.listTitle);
+    await expect(page, 'atlama adrese #main yazmaz (yönlendiriciye dokunmaz)').toHaveURL(
+      /\/universiteler$/,
+    );
+
+    await page.goBack();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(mains).toHaveCount(2);
+    await expectSkipToVisibleMain(tr.home.title);
+  });
 });
 
 // --- Sayfaya özgü akışlar (WEB-048c … WEB-056) ---

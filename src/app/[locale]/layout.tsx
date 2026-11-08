@@ -5,6 +5,7 @@ import { connection } from 'next/server';
 import type { ReactNode } from 'react';
 
 import { Providers } from '@/components/providers';
+import { SkipLink } from '@/components/shell/skip-link';
 import { SiteFooter } from '@/components/site-footer';
 import { TermsPromptProvider } from '@/features/consent/terms-prompt';
 import { APPLE_TOUCH_ICON_PATH, manifestPath, pwaPath } from '@/features/pwa/files';
@@ -24,8 +25,9 @@ import '../globals.css';
  * Statik HTML + hash/SRI tabanlı CSP ileride değerlendirilebilir (Next `experimental.sri`).
  * `TermsPromptProvider`: Go `consent.terms_acceptance_required` derse koşul kabul diyaloğu (WEB-009); public sayfa
  * eylemleri ve paneller de yazma yaptığı için kökte. `SiteFooter`: her sayfada Ürünlerimiz bağlantısı (WEB-045).
- * Stil (WEB-048): tema token'ları `globals.css`; "İçeriğe geç" bağlantısı her sayfanın `<main id="main">`'ine atlar,
- * altbilgi sayfa kısa olsa da en altta (esnek sütun).
+ * Stil (WEB-048): tema token'ları `globals.css`; "İçeriğe geç" (`SkipLink`) her sayfanın `<main id="main">`'ine atlar
+ * (istemci geçişinde gizli tutulan önceki sayfanın `main`'ine değil, görünür olana; WEB-087), altbilgi sayfa kısa olsa
+ * da en altta (esnek sütun).
  * PWA (WEB-057): dilin manifesti, simgeler, tema rengi (açık/koyu) ve service worker kaydı (`features/pwa`).
  */
 export const instant = false;
@@ -62,12 +64,9 @@ export default async function LocaleLayout({
   return (
     <html lang={locale}>
       <body className="flex min-h-dvh flex-col antialiased">
-        <a
-          href="#main"
-          className="sr-only z-50 rounded-md bg-primary px-4 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
-        >
+        <SkipLink className="sr-only z-50 rounded-md bg-primary px-4 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
           {t('skipToContent')}
-        </a>
+        </SkipLink>
         <NextIntlClientProvider>
           <Providers>
             <div className="flex-1">
