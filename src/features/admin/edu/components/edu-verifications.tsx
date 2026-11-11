@@ -26,8 +26,9 @@ import type {
 } from '@/lib/api/generated/model';
 import { AdminDecideEduVerificationBody } from '@/lib/api/generated/zod/identity/identity.zod';
 import { useCursorPages } from '@/lib/api/cursor-pages';
-import { okData } from '@/lib/api/http';
+import { ApiError, okData } from '@/lib/api/http';
 import { NO_STORE, openSignedDownload } from '@/lib/download';
+import { FormMessageError } from '@/lib/forms/problem-fields';
 import { blankAsUndefined } from '@/lib/forms/schema';
 import { useApiForm } from '@/lib/forms/use-api-form';
 import { FORM_ERROR_KEYS } from '@/lib/forms/zod-messages';
@@ -41,6 +42,8 @@ import { ADMIN_PAGE_SIZE } from '../../list';
  * pad). Başvuran yalnız adıyla görünür; belge yalnız tıklanınca ≤ 5 dk'lık imzalı adresle açılır (`adminGetEduDocument`,
  * `NO_STORE`; her açılış Go'da denetlenir, virüs taraması geçmediyse 409 `files.not_clean`). Karar: onay üniversite seçimi
  * ister ve öğrenciyi bir yıllığına doğrular; ret notu öğrenciye gösterilir. Kendi belgene karar veremezsin (Go 403).
+ * Başvuranın doğum tarihi yoksa Go onayı 409 `identity.birth_date_missing` ile reddeder (BE-202; belge bekler):
+ * yöneticiye öğrenci tarihini ekleyince onaylanabileceği söylenir (`errors.*` metni öğrenciye yazılmıştır).
  * Kişisel veri: ilk sayfa sunucuda önbelleksiz, devamı istemcide ham istekle.
  */
 export type UniversityChoice = { value: string; label: string };
@@ -200,15 +203,22 @@ function DecisionForm({
         university_id: t('universityChoice'),
         review_note: t('reviewNote'),
       }}
-      submit={(body) =>
-        guard(async () =>
-          okData(
-            await adminDecideEduVerification(v.verification_id, body, {
-              headers: idempotency.headers(body),
-            }),
-          ),
-        )
-      }
+      submit={async (body) => {
+        try {
+          return await guard(async () =>
+            okData(
+              await adminDecideEduVerification(v.verification_id, body, {
+                headers: idempotency.headers(body),
+              }),
+            ),
+          );
+        } catch (error) {
+          if (error instanceof ApiError && error.code === 'identity.birth_date_missing') {
+            throw new FormMessageError('admin.edu.birthDateMissing');
+          }
+          throw error;
+        }
+      }}
       onSuccess={(result) => {
         idempotency.reset();
         onDecided(result);

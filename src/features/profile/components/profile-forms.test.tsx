@@ -64,19 +64,76 @@ const departments = [
 ];
 
 describe('AccountForm', () => {
+  const account = {
+    first_name: 'Deniz',
+    last_name: 'Örnek',
+    locale: 'tr-TR',
+    birth_date: '2004-05-17',
+    signup_persona: 'student',
+    student: { status: 'verified' },
+  } satisfies Parameters<typeof AccountForm>[0]['me'];
+
   it('yalnız değişen alan gönderilir; kaydedildi bildirimi', async () => {
     const calls = recorder();
     const me = { first_name: 'Deniz', last_name: 'Örnek', locale: 'tr-TR' } as MeDTO;
     server.use(getUpdateMeMockHandler(async (info) => (await calls.record(info), me)));
-    renderWithProviders(
-      <AccountForm me={{ first_name: 'Deniz', last_name: 'Örnek', locale: 'tr-TR' }} />,
-    );
+    renderWithProviders(<AccountForm me={account} />);
     const user = userEvent.setup();
     await user.click(screen.getByRole('radio', { name: 'İngilizce' }));
     await user.click(screen.getByRole('button', { name: 'Kaydet' }));
     await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Kaydedildi.'));
     expect(calls.bodies).toEqual([{ locale: 'en-US' }]);
     expect(navigationMock.router.refresh).toHaveBeenCalled();
+  });
+
+  it('kayıtlı doğum tarihi salt okunur; düzeltme kişisel veri başvurusuyla (BE-202)', () => {
+    renderWithProviders(<AccountForm me={account} />);
+    expect(screen.queryByLabelText('Doğum tarihi')).toBeNull();
+    expect(screen.getByText('17 Mayıs 2004').getAttribute('datetime')).toBe('2004-05-17');
+    expect(screen.getByRole('link', { name: 'Düzeltme başvurusu yap' }).getAttribute('href')).toBe(
+      '/ayarlar/kvkk',
+    );
+  });
+
+  it('tarih yokken öğrencide isteğe bağlı alan: boşsa gönderilmez, doluysa bir kez gider', async () => {
+    const calls = recorder();
+    server.use(getUpdateMeMockHandler(async (info) => (await calls.record(info), {} as MeDTO)));
+    renderWithProviders(<AccountForm me={{ ...account, birth_date: undefined }} />);
+    const field = screen.getByLabelText('Doğum tarihi');
+    expect(field.hasAttribute('required')).toBe(false);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('radio', { name: 'İngilizce' }));
+    await user.click(screen.getByRole('button', { name: 'Kaydet' }));
+    await waitFor(() => expect(calls.bodies).toEqual([{ locale: 'en-US' }]));
+    await user.type(field, '2004-05-17');
+    await user.click(screen.getByRole('button', { name: 'Kaydet' }));
+    await waitFor(() => expect(calls.bodies).toHaveLength(2));
+    expect(calls.bodies[1]).toEqual({ birth_date: '2004-05-17' });
+  });
+
+  it('Go tarihi kilitli derse (409) ileti form düzeyinde', async () => {
+    server.use(problem('patch', '/api/v1/me', { code: 'identity.birth_date_locked', status: 409 }));
+    renderWithProviders(<AccountForm me={{ ...account, birth_date: undefined }} />);
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText('Doğum tarihi'), '2004-05-17');
+    await user.click(screen.getByRole('button', { name: 'Kaydet' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('değiştirilemez');
+    expect(navigationMock.router.refresh).not.toHaveBeenCalled();
+  });
+
+  it('öğrenci olmayan hesaptan doğum tarihi istenmez', () => {
+    renderWithProviders(
+      <AccountForm
+        me={{
+          ...account,
+          birth_date: undefined,
+          signup_persona: 'company',
+          student: { status: 'none' },
+        }}
+      />,
+    );
+    expect(screen.queryByLabelText('Doğum tarihi')).toBeNull();
+    expect(screen.queryByText(/Doğum tarihi/)).toBeNull();
   });
 });
 

@@ -10,7 +10,7 @@ import {
 import type { AdminEduVerificationDTO } from '@/lib/api/generated/model';
 import { hardNavigate } from '@/lib/hard-navigate';
 import { navigationMock } from '@/test/navigation-mock';
-import { recorder, server } from '@/test/msw';
+import { problem, recorder, server } from '@/test/msw';
 import { renderWithProviders } from '@/test/render';
 
 import { EduVerificationList } from './edu-verifications';
@@ -60,6 +60,34 @@ describe('EduVerificationList', () => {
     expect(await screen.findByText('Öğrenci doğrulandı.')).toBeTruthy();
     expect(bodies.bodies).toEqual([{ decision: 'verified', university_id: UNI }]);
     expect(navigationMock.router.refresh).toHaveBeenCalled();
+  });
+
+  it('başvuranın doğum tarihi yoksa (409, BE-202) yöneticiye özgü ileti; sayfa yenilenmez', async () => {
+    server.use(
+      problem(
+        'post',
+        `/api/v1/admin/edu-verifications/${verification().verification_id}/decision`,
+        {
+          code: 'identity.birth_date_missing',
+          status: 409,
+        },
+      ),
+    );
+    renderWithProviders(
+      <EduVerificationList
+        first={{ items: [verification()] }}
+        universities={[{ value: UNI, label: 'Örnek Üniversitesi' }]}
+        canReview
+      />,
+    );
+    const u = userEvent.setup();
+    await u.click(screen.getByRole('radio', { name: 'Onayla' }));
+    await u.selectOptions(screen.getByLabelText('Üniversite'), UNI);
+    await u.click(screen.getByRole('button', { name: 'Kararı kaydet' }));
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'öğrenci ekleyince onaylayabilirsin',
+    );
+    expect(navigationMock.router.refresh).not.toHaveBeenCalled();
   });
 
   it('belge yalnız tıklanınca önbelleksiz açılır; inceleme rolü yoksa form yok', async () => {
