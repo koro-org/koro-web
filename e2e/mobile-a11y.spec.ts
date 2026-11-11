@@ -27,6 +27,9 @@ import {
   POST_REPORT_ID,
   RECORD_ID,
   REGISTRATION_ID,
+  TAX_REVIEW_COMPANY_ID,
+  TAX_REVIEW_COMPANY_NAME,
+  TAX_REVIEW_ETAG,
   UNIVERSITY_ID,
   UNIVERSITY_NO_MATCH,
   UNIVERSITY_RECORD,
@@ -963,7 +966,90 @@ test.describe('oturumlu', () => {
     // Fikstür oturumu dpo olmayan platform yöneticisi: Go yalnız ikinci onay bekleyenleri sayar.
     await expect(queues.getByText(Q.kvkkRequestsSecondApproval, { exact: true })).toBeVisible();
     await expect(queues.getByText(Q.studentDocuments, { exact: true })).toBeVisible();
-    await expect(queues.getByRole('link', { name: Q.open })).toHaveCount(5);
+    // BE-206 (WEB-091): vergi kimliği kararı bekleyenler (sıfır da) süzgeçli kuruluş listesine.
+    await expect(queues.getByText(Q.taxIdReviews, { exact: true })).toBeVisible();
+    await expect(queues.getByRole('link', { name: Q.open })).toHaveCount(6);
+    await expect(
+      queues.locator('a[href$="/admin/kuruluslar?vergi-incelemesi=1"]', { hasText: Q.open }),
+    ).toHaveCount(1);
+  });
+
+  test('vergi kimliği incelemesi (WEB-091): süzgeçli kuyruk, bekleme zamanı, If-Match’li karar, taraf 403 metni', async ({
+    page,
+  }) => {
+    const O = tr.admin.orgs;
+    const R = O.actions.taxIdReview;
+    await audit(page, '/admin/kuruluslar?vergi-incelemesi=1');
+    await expect(
+      page.getByRole('navigation', { name: O.taxIdReviewFilter }).getByRole('link', {
+        name: O.taxIdReviewPending,
+      }),
+    ).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByText(/vergi kimliği kararı bekliyor/)).toBeVisible();
+    await expect(page.getByRole('link', { name: TAX_REVIEW_COMPANY_NAME })).toHaveAttribute(
+      'href',
+      new RegExp(`/admin/kuruluslar/${TAX_REVIEW_COMPANY_ID}$`),
+    );
+
+    const seen: { action: string; ifMatch?: string; body: unknown }[] = [];
+    await page.route(
+      `**/api/v1/admin/orgs/${TAX_REVIEW_COMPANY_ID}/tax-id-change/*`,
+      async (route) => {
+        const request = route.request();
+        const action = request.url().split('/').pop()!;
+        seen.push({ action, ifMatch: request.headers()['if-match'], body: request.postDataJSON() });
+        if (action === 'reject') {
+          // Go'nun taraf kuralı (BE-208): şirketin üyesi olan platform yöneticisine düz 403.
+          return route.fulfill({
+            status: 403,
+            contentType: 'application/problem+json',
+            body: JSON.stringify({
+              type: 'urn:koro:problem:forbidden',
+              title: 'Forbidden',
+              status: 403,
+              code: 'forbidden',
+            }),
+          });
+        }
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          headers: { ETag: TAX_REVIEW_ETAG },
+          body: JSON.stringify({
+            org_id: TAX_REVIEW_COMPANY_ID,
+            kind: 'company',
+            name: TAX_REVIEW_COMPANY_NAME,
+            slug: 'ornek-lojistik',
+            status: 'active',
+            verified: true,
+            created_at: '2026-09-01T09:00:00Z',
+          }),
+        });
+      },
+    );
+    await audit(page, `/admin/kuruluslar/${TAX_REVIEW_COMPANY_ID}`);
+    const review = page.getByRole('region', { name: R.title });
+    await review.getByRole('button', { name: R.reject, exact: true }).click();
+    await expect(review.getByText(R.rejectWarning)).toBeVisible();
+    await review.getByLabel(R.reason, { exact: true }).fill('Vergi levhası eşleşmiyor.');
+    await review
+      .getByRole('textbox', { name: tr.security.reauth.totpCode, exact: true })
+      .fill('123456');
+    await review.getByRole('button', { name: R.reject, exact: true }).click();
+    await expect(review.getByText(R.party).first()).toBeVisible();
+    await expectPageChecks(page, `/admin/kuruluslar/${TAX_REVIEW_COMPANY_ID} (ret, taraf)`);
+
+    await review.getByRole('button', { name: R.approve, exact: true }).click();
+    await review.getByRole('button', { name: R.approveSubmit, exact: true }).click();
+    await expect(page.getByText(O.actions.done.taxIdApproved)).toBeVisible();
+    expect(seen).toEqual([
+      {
+        action: 'reject',
+        ifMatch: TAX_REVIEW_ETAG,
+        body: { reason: 'Vergi levhası eşleşmiyor.', reauth: { totp_code: '123456' } },
+      },
+      { action: 'approve', ifMatch: TAX_REVIEW_ETAG, body: {} },
+    ]);
   });
 
   test('şirket profili (WEB-078): vergi kimliği değişimi kanıt ister, form korunur, aynı ETag', async ({

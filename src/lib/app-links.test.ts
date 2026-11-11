@@ -323,6 +323,7 @@ describe('e-posta uygulama yolu yönlendirmesi (T-377)', () => {
     ],
     ['/admin/orders', '?order_no=KR0123ABCD', '/admin/finans/siparisler'],
     ['/admin/orgs', '?status=pending_review', '/admin/kuruluslar?durum=pending_review'],
+    ['/admin/orgs', '?tax_id_review=true', '/admin/kuruluslar?vergi-incelemesi=1'],
     [`/admin/invoices/${ID}`, '', '/admin/finans/faturalar'],
   ])('yönetim yolu rol bilinmeden yönetim ekranına (yetki Go’da): %s%s', (path, search, href) =>
     expect(appLinkRedirect(path, search)).toBe(href),
@@ -334,6 +335,7 @@ describe('e-posta uygulama yolu yönlendirmesi (T-377)', () => {
     ['/admin/orders', '?order_no=x'],
     ['/admin/orgs', ''],
     ['/admin/orgs', '?status=active'],
+    ['/admin/orgs', '?tax_id_review=false'],
   ])('sorgulu yönetim biçimi yalnız birebir sorguyla: %s%s', (path, search) =>
     expect(appLinkRedirect(path, search)).toBeUndefined(),
   );
@@ -447,6 +449,11 @@ describe('yönetim bildirim bağlantıları (WEB-032)', () => {
       '/admin/kuruluslar?durum=pending_review',
     );
     expect(appLinkHref('/admin/orgs?status=pending_review', fin)).toBeUndefined();
+    // Vergi kimliği incelemesi (BE-206, WEB-091): aynı liste, süzgeçli kuyruk; mod/sup/pad.
+    expect(appLinkHref('/admin/orgs?tax_id_review=true', mod)).toBe(
+      '/admin/kuruluslar?vergi-incelemesi=1',
+    );
+    expect(appLinkHref('/admin/orgs?tax_id_review=true', fin)).toBeUndefined();
   });
 
   it.each([
@@ -463,5 +470,6 @@ describe('yönetim bildirim bağlantıları (WEB-032)', () => {
     ['/admin/offerings', '/admin/katalog/teklifler'],
     [`/admin/invoices/${ID}`, '/admin/finans/faturalar'],
     ['/admin/orgs?status=pending_review', '/admin/kuruluslar?durum=pending_review'],
+    ['/admin/orgs?tax_id_review=true', '/admin/kuruluslar?vergi-incelemesi=1'],
   ])('%s → %s', (path, href) => expect(appLinkHref(path, all)).toBe(href));
 });

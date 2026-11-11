@@ -6,6 +6,8 @@ import { NavDisclosure } from '@/components/shell/nav-disclosure';
 import { PanelFrame } from '@/components/shell/page-container';
 import { Badge } from '@/components/ui/badge';
 import { Notice } from '@/components/ui/notice';
+import { CompanyTaxIdNotice } from '@/features/company/components/company-tax-id-notice';
+import { companyTaxIdState } from '@/features/company/tax-id-status';
 import { Link } from '@/i18n/navigation';
 import { ORG_PANEL_PATHS } from '@/lib/routes';
 
@@ -14,7 +16,8 @@ import type { OrgContext } from '../server/context';
 import { RoleName } from './role-name';
 
 /**
- * Org panelinin çerçevesi (layout): hangi org, oturumdaki kullanıcının rolü (ipucu), org durumu uyarısı, türe göre
+ * Org panelinin çerçevesi (layout): hangi org, oturumdaki kullanıcının rolü (ipucu), org durumu uyarısı (şirketin
+ * vergi kimliği incelemesi ya da reddi varsa onun bandı: `CompanyTaxIdNotice`, WEB-091), türe göre
  * gezinme. Yönetim rolü taşımayan üyeye yönetim öğeleri gösterilmez ve nedeni yazılır (yetki yine Go'da). Geniş
  * ekranda yan menü, dar ekranda org bilgisi üstte ve gezinme "Panel menüsü" düğmesinin arkasında (WEB-048).
  */
@@ -24,6 +27,7 @@ export async function OrgShell({ ctx, children }: { ctx: OrgContext; children: R
     href: item.href,
     label: t(`nav.${item.key}`),
   }));
+  const taxId = companyTaxIdState(ctx.org.status, ctx.org.company);
   return (
     <PanelFrame
       aside={
@@ -45,7 +49,9 @@ export async function OrgShell({ ctx, children }: { ctx: OrgContext; children: R
               </p>
             ) : null}
           </div>
-          {ctx.org.status !== 'active' ? (
+          {taxId ? (
+            <CompanyTaxIdNotice state={taxId} />
+          ) : ctx.org.status !== 'active' ? (
             <Notice variant="warning" role="status">
               {t(`shell.statuses.${ctx.org.status}`)}
             </Notice>

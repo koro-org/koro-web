@@ -1,5 +1,5 @@
 import { type AdminAction, canHint } from '@/features/admin/roles';
-import { STATUS_PARAM } from '@/features/org/list';
+import { STATUS_PARAM, TAX_ID_REVIEW_PARAM } from '@/features/org/list';
 import { clubPath, postPath } from '@/features/public/paths';
 import {
   type LinkAudience,
@@ -188,8 +188,11 @@ const WEB_ROUTES = {
     'orgList',
     () => `${ADMIN_PATHS.orgs}?${STATUS_PARAM}=pending_review`,
   ),
-  // BE-206 vergi kimliği incelemesi: kuruluş listesi (süzgeçli kuyruk WEB-091).
-  '/admin/orgs?tax_id_review=true': adminRoute('orgList', () => ADMIN_PATHS.orgs),
+  // Vergi kimliği incelemesi istendi (`orgs.tax_id_review_requested`, BE-206): karar bekleyen şirketler (WEB-091).
+  '/admin/orgs?tax_id_review=true': adminRoute(
+    'orgList',
+    () => `${ADMIN_PATHS.orgs}?${TAX_ID_REVIEW_PARAM}=1`,
+  ),
   '/admin/orders?order_no={order_no}': adminRoute('orderList', () => FINANCE.orders),
   '/admin/platform-roles': adminRoute('roleList', () => ADMIN_PATHS.platformRoles),
   '/admin/payouts/{payout_id}': adminRoute('payoutList', (p) => FINANCE.payout(p.payout_id!)),

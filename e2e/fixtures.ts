@@ -61,10 +61,12 @@ import {
 } from '@/lib/api/generated/endpoints/messaging/messaging.msw';
 import type {
   AdminClubClaimDTO,
+  AdminOrgDTO,
   AdminReportDTO,
   ConversationDTO,
   EventFormDTO,
   MessageDTO,
+  OrgPublicDTO,
   ReportedMessagesDTO,
   RegistrationSelfDTO,
 } from '@/lib/api/generated/model';
@@ -96,6 +98,13 @@ export const ORG_REPORT_ID = '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c10';
 export const POST_REPORT_ID = '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c14';
 /** Oturumdaki kişinin taraf olduğu şikâyet (BE-183): Go okumayı 403 `forbidden` ile reddeder. */
 export const INTERESTED_REPORT_ID = '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c78';
+/**
+ * Yeni vergi kimliği karar bekleyen şirket (BE-206, WEB-091): oturumdaki platform yöneticisi üyesi değil (taraf değil);
+ * `getOrg` ETag'iyle, yönetimin süzgeçli listesinde tek satır.
+ */
+export const TAX_REVIEW_COMPANY_ID = '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c16';
+export const TAX_REVIEW_COMPANY_NAME = 'Örnek Lojistik Ltd. Şti.';
+export const TAX_REVIEW_ETAG = '"vergi-1"';
 /** Yalnız üyelere açık etkinlik (WEB-059): oturumlu etkinlik görünümü (`/etkinliklerim/etkinlik/…`) için. */
 export const MEMBERS_EVENT_ID = '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c0b';
 /** Sabit verisi olmayan kayıtların yol kimliği (WEB-059): yanıt sözleşmeden üretilir. */
@@ -178,6 +187,45 @@ function org(orgId: string) {
     logo_url: undefined,
   });
 }
+
+const TAX_REVIEW_REQUESTED_AT = '2026-11-10T09:30:00Z';
+// Düz nesne (faker yok): sabit verinin tohumlu sırası değişmesin.
+const TAX_REVIEW_COMPANY: OrgPublicDTO = {
+  org_id: TAX_REVIEW_COMPANY_ID,
+  kind: 'company',
+  name: TAX_REVIEW_COMPANY_NAME,
+  slug: 'ornek-lojistik',
+  status: 'active',
+  verified: true,
+  follower_count: null,
+  description: 'Vergi kimliği incelemesi için örnek şirket.',
+  city: 'İzmir',
+  company: {
+    domain_verified: true,
+    tax_id_valid: true,
+    tax_id_kind: 'vkn',
+    tax_no: '1234567890',
+    tax_office: 'Konak',
+    email_domain: 'ornek-lojistik.com.tr',
+    tax_id_review_requested_at: TAX_REVIEW_REQUESTED_AT,
+  },
+};
+const TAX_REVIEW_ROW: AdminOrgDTO = {
+  org_id: TAX_REVIEW_COMPANY_ID,
+  kind: 'company',
+  name: TAX_REVIEW_COMPANY_NAME,
+  slug: 'ornek-lojistik',
+  status: 'active',
+  verified: true,
+  city: 'İzmir',
+  created_at: '2026-09-01T09:00:00Z',
+  company: {
+    domain_verified: true,
+    tax_id_valid: true,
+    tax_id_kind: 'vkn',
+    tax_id_review_requested_at: TAX_REVIEW_REQUESTED_AT,
+  },
+};
 
 const EVENT = getGetEventResponseMock({
   event_id: EVENT_ID,
@@ -1076,6 +1124,15 @@ export const fixtureHandlers = [
     request.headers.get('cookie')?.includes(`=${PLAIN_SESSION_VALUE}`)
       ? { ...ME, platform_roles: [] }
       : ME,
+  ),
+  // Vergi kimliği incelemesi (WEB-091): karar uçları `If-Match` ister → okuma ETag'li.
+  http.get(`*/api/v1/orgs/${TAX_REVIEW_COMPANY_ID}`, () =>
+    HttpResponse.json(TAX_REVIEW_COMPANY, { headers: { ETag: TAX_REVIEW_ETAG } }),
+  ),
+  http.get('*/api/v1/admin/orgs', ({ request }) =>
+    new URL(request.url).searchParams.get('tax_id_review') === 'true'
+      ? HttpResponse.json({ items: [TAX_REVIEW_ROW] })
+      : undefined,
   ),
   getGetOrgMockHandler(({ params }) => org(String(params.orgId))),
   getGetOrgBySlugMockHandler(({ params }) => {

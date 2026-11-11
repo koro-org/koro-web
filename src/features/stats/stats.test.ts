@@ -336,6 +336,20 @@ describe('kuyruk kartı (BE-196, WEB-086)', () => {
     });
   });
 
+  it('vergi kimliği incelemesi (BE-206, WEB-091): kuruluş kuyruğundan sonra, süzgeçli listeye', () => {
+    const rows = queueRows({ ...none, org_reviews: 1, tax_id_reviews: 0, club_claims: 2 }, false);
+    expect(rows.map((r) => [r.key, r.value])).toEqual([
+      ['orgReviews', 1],
+      ['taxIdReviews', 0],
+      ['clubClaims', 2],
+    ]);
+    expect(rows[1]!.href).toEqual({
+      pathname: '/admin/kuruluslar',
+      query: { 'vergi-incelemesi': '1' },
+    });
+    expect(queueRows({ ...none, org_reviews: 1 }, false).map((r) => r.key)).toEqual(['orgReviews']);
+  });
+
   it('dpo olmayan platform yöneticisinde KVKK satırı "ikinci onay" anahtarıyla', () => {
     expect(queueRows({ ...none, kvkk_requests: 2 }, true).map((r) => r.key)).toEqual([
       'kvkkRequestsSecondApproval',
