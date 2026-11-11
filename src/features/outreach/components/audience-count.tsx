@@ -12,19 +12,23 @@ import { okData } from '@/lib/api/http';
 import { useKeyTranslator } from '@/lib/forms/use-api-form';
 
 import { audienceEstimate, type EstimateText as Estimate } from '../estimate';
+import type { ValueFloor } from '../use-value-floor';
 import { EstimateText } from './estimate-text';
 
 /**
  * Kitle sayımı (`countAudience`; WEB-011): yalnız düğmeyle (her sayım org'un günlük sayım bütçesinden düşer, Go 429
- * `rate_limited`). Sonuç yalnız tahmindir: kimlik ya da örnek yok, 10'un altında sayı yok. Hata Go kodunun çevirisi
- * (ör. kapsam dışı kitle, askıdaki org).
+ * `rate_limited`). Sonuç yalnız tahmindir: kimlik ya da örnek yok, 10'un altında sayı yok; sayı yuvarlanmış ve tanıma
+ * bağlı sabit bir sapmalıdır (BE-203), "yaklaşık" yazılır. Hata Go kodunun çevirisi (ör. kapsam dışı kitle, askıdaki
+ * org); alt sınır reddinde (`outreach.audience_value_too_small`) `floor` verildiyse ilgili seçim işaretlenir, sayı yok.
  */
 export function AudienceCount({
   orgId,
   definition,
+  floor,
 }: {
   orgId: string;
   definition: SegmentDefinitionDTO;
+  floor?: ValueFloor;
 }) {
   const t = useTranslations('outreach.count');
   const { tk } = useKeyTranslator();
@@ -32,9 +36,8 @@ export function AudienceCount({
   const waitId = useId();
   const [result, setResult] = useState<Estimate>();
   const run = async () => {
-    const outcome = await action.run(async () =>
-      okData(await countAudience(orgId, { definition })),
-    );
+    const count = async () => okData(await countAudience(orgId, { definition }));
+    const outcome = await action.run(() => (floor ? floor.watch(definition, count) : count()));
     if (outcome.ok) setResult(audienceEstimate(outcome.value));
   };
   return (
@@ -50,6 +53,7 @@ export function AudienceCount({
       </button>
       <RetryAfterNote id={waitId} left={action.wait} />
       <p>{t('hint')}</p>
+      <p>{t('noise')}</p>
       <p role="status">
         {result ? (
           <>

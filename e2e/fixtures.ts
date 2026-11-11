@@ -688,6 +688,7 @@ const ADMIN_STATS = {
     content_reports: 2,
     kvkk_requests: 1,
     student_documents: 0,
+    tax_id_reviews: 0,
   },
   users: {
     total: 1840,

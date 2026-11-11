@@ -37,6 +37,7 @@ const profile: StudentProfileSelfDTO = {
   department: { department_id: '0190a000-0000-7000-8000-000000000301', name: 'Bilgisayar Müh.' },
   completed_sections: [],
   cvs: [],
+  interests: [],
   experiences: [],
   languages: [{ language_code: 'en', level: 'B2' }],
   skills: [{ skill_id: '0190a000-0000-7000-8000-000000000401', name: 'Go', level: 3 }],

@@ -20,9 +20,10 @@ import {
 /**
  * Şirket segmentinin (ve şirketin hedefli gönderisinin) kitle tanımı (WEB-046, WEB-052; BE-161; saf, birim testli).
  * Boyutlar sözleşmenin `SegmentDefinitionDTO`'su: bir boyutun içinde VEYA, boyutlar arasında VE; kapsam, eşik (k ≥ 10),
- * hassas kulüp yasağı ve etkinliğin hedeflenebilirliği Go'da. Web'de beş boyut da düzenlenir: üniversite, bölüm, kulüp
- * (arama seçicileri), sınıf, etkinlik (+ `event_attended`). Kulüp ve üniversite paneli bu tanımı kullanmaz (kulüp: kendi
- * üyeleri; etkinlik boyutu yalnız şirket ve platform, 422 `outreach.target_out_of_scope`).
+ * hassas kulüp yasağı, değer alt sınırı (BE-203) ve etkinliğin hedeflenebilirliği Go'da. Web'de altı boyut da
+ * düzenlenir: üniversite, bölüm, kulüp, etkinlik (arama seçicileri; + `event_attended`), sınıf ve kulüp kategorisi
+ * (sabit seçenekler, BE-207). Kulüp ve üniversite paneli bu tanımı kullanmaz (kulüp: kendi üyeleri; etkinlik ve kulüp
+ * kategorisi boyutu yalnız şirket ve platform, 422 `outreach.target_out_of_scope`).
  */
 
 /**
@@ -39,13 +40,20 @@ export const MAX_CHOICES = {
   event: createSegmentBodyDefinitionEventMax,
 } as const;
 export const MAX_EVENTS = MAX_CHOICES.event;
+/**
+ * Kulüp kategorisi seçenekleri (BE-207; sözleşmenin sabit listesi, sırası korunur). Hassas kategoriler (inanç, siyaset,
+ * kimlik) ve "Diğer" sözleşmede yoktur; etiketleri kulüp kataloğuyla ortak (`clubs.categories.<değer>`).
+ */
+export const CLUB_CATEGORY_CHOICES = D.club_category.unwrap().element.options;
+export type ClubCategoryChoice = (typeof CLUB_CATEGORY_CHOICES)[number];
+
 /** Sınıf yılları 1…8 (sözleşme: `year` en çok 8 değer, "Class years (1-8)"). */
 export const CLASS_YEARS: readonly number[] = Array.from(
   { length: createSegmentBodyDefinitionYearMax },
   (_, i) => i + 1,
 );
 
-const DIMENSIONS = ['uni', 'dept', 'year', 'club', 'event'] as const;
+const DIMENSIONS = ['uni', 'dept', 'year', 'club', 'club_category', 'event'] as const;
 /** Arama seçicisiyle düzenlenen boyutlar (kimlik dizisi). */
 export const PICKER_DIMENSIONS = ['uni', 'dept', 'club', 'event'] as const;
 export type PickerDimension = (typeof PICKER_DIMENSIONS)[number];
@@ -72,6 +80,7 @@ export const definitionFormShape = z.object({
   club: D.club.unwrap(),
   /** `ChoiceGroup` değerleri metindir; gövdede tamsayı. */
   year: z.array(z.string()),
+  club_category: D.club_category.unwrap(),
   event: D.event.unwrap(),
   event_attended: z.boolean(),
 });
@@ -83,19 +92,25 @@ export const EMPTY_DEFINITION_VALUES: DefinitionFormValues = {
   dept: [],
   club: [],
   year: [],
+  club_category: [],
   event: [],
   event_attended: false,
 };
 
-/** Form değerleri → gövdenin tanımı. Boş boyut gitmez; `event_attended` yalnız etkinlik varken. */
+/**
+ * Form değerleri → gövdenin tanımı. Boş boyut gitmez; `event_attended` yalnız etkinlik varken. Kulüp kategorisi
+ * seçeneklerin sırasıyla (tıklama sırası değil; aynı seçim aynı gövde).
+ */
 export function toDefinition(values: DefinitionFormValues): SegmentDefinitionDTO {
   const year = values.year.map(Number).sort((a, b) => a - b);
+  const categories = CLUB_CATEGORY_CHOICES.filter((c) => values.club_category.includes(c));
   const ids = (key: PickerDimension) => (values[key].length ? { [key]: [...values[key]] } : {});
   return {
     ...ids('uni'),
     ...ids('dept'),
     ...(year.length ? { year } : {}),
     ...ids('club'),
+    ...(categories.length ? { club_category: categories } : {}),
     ...ids('event'),
     ...(values.event.length && values.event_attended ? { event_attended: true } : {}),
   };
@@ -108,6 +123,7 @@ export function definitionValues(definition: SegmentDefinitionDTO): DefinitionFo
     dept: [...(definition.dept ?? [])],
     club: [...(definition.club ?? [])],
     year: (definition.year ?? []).map(String),
+    club_category: [...(definition.club_category ?? [])],
     event: [...(definition.event ?? [])],
     event_attended: Boolean(definition.event?.length && definition.event_attended),
   };
@@ -144,6 +160,7 @@ function sameDefinition(a: SegmentDefinitionDTO, b: SegmentDefinitionDTO): boole
       dept: [...(d.dept ?? [])].sort(),
       year: [...(d.year ?? [])].sort((x, y) => x - y),
       club: [...(d.club ?? [])].sort(),
+      club_category: [...(d.club_category ?? [])].sort(),
       event: [...(d.event ?? [])].sort(),
       event_attended: Boolean(d.event?.length && d.event_attended),
     });

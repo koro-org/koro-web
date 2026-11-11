@@ -19,6 +19,7 @@ import {
   keepKnown,
   NO_FILTERS,
   reject,
+  STATS_CLUB_CATEGORIES,
   type StatsFilters,
 } from '../filters';
 import type { StatsRange } from '../range';
@@ -69,7 +70,7 @@ function filterSet(
   };
 }
 
-// --- Şirket: üniversite, bölüm (seçili üniversitenin), sınıf ---
+// --- Şirket: üniversite, bölüm (seçili üniversitenin), sınıf, kulüp kategorisi ---
 
 export type CompanyFilterOptions = {
   filters: StatsFilters;
@@ -108,7 +109,10 @@ export async function companyFilterSet(
   outcome: Outcome,
   range: StatsRange,
 ): Promise<StatsFilterSet> {
-  const t = await getTranslations('stats');
+  const [t, tCategories] = await Promise.all([
+    getTranslations('stats'),
+    getTranslations('clubs.categories'),
+  ]);
   const unavailable = t('filters.optionsUnavailable');
   return filterSet(
     [
@@ -132,6 +136,11 @@ export async function companyFilterSet(
           value: year,
           label: t('filters.classYearOption', { year }),
         })),
+      }),
+      field('club_category', outcome, {
+        label: t('filters.clubCategory'),
+        hint: t('filters.clubCategoryHint'),
+        options: STATS_CLUB_CATEGORIES.map((value) => ({ value, label: tCategories(value) })),
       }),
     ],
     t('filters.notes.company', {

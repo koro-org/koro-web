@@ -108,6 +108,8 @@ const WEB_ROUTES = {
   '/me/registrations/{registration_id}': (p) => myRegistrationPath(p.registration_id!),
   '/me/security-events': () => SECURITY_PATH,
   '/me/terms': () => TERMS_PATH,
+  // BE-205/206 sözleşme senkronu (WEB-090'da yalnız derleme için; ayrıntısı WEB-088/091): güvenlik ayarları.
+  '/me/security': () => SECURITY_PATH,
   '/me/student-verification': () => EDU_VERIFICATION_PATH,
   // Eski sipariş/fatura biçimleri (BE-144 öncesi): org kimliği yok, panel bulunamaz. Güncelleri `/orgs/{org_id}/…`.
   '/orders/{order_id}': null,
@@ -186,6 +188,8 @@ const WEB_ROUTES = {
     'orgList',
     () => `${ADMIN_PATHS.orgs}?${STATUS_PARAM}=pending_review`,
   ),
+  // BE-206 vergi kimliği incelemesi: kuruluş listesi (süzgeçli kuyruk WEB-091).
+  '/admin/orgs?tax_id_review=true': adminRoute('orgList', () => ADMIN_PATHS.orgs),
   '/admin/orders?order_no={order_no}': adminRoute('orderList', () => FINANCE.orders),
   '/admin/platform-roles': adminRoute('roleList', () => ADMIN_PATHS.platformRoles),
   '/admin/payouts/{payout_id}': adminRoute('payoutList', (p) => FINANCE.payout(p.payout_id!)),

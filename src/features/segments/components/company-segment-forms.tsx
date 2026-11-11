@@ -9,6 +9,7 @@ import { SavedStatus } from '@/components/forms/saved-status';
 import { StaleNotice } from '@/components/forms/stale-notice';
 import { useStepUpGuard } from '@/components/forms/step-up';
 import { SectionCard } from '@/components/ui/card';
+import { useValueFloor } from '@/features/outreach/use-value-floor';
 import { useRouter } from '@/i18n/navigation';
 import { createSegment, updateSegment } from '@/lib/api/generated/endpoints/outreach/outreach';
 import type { SegmentDTO } from '@/lib/api/generated/model';
@@ -33,7 +34,8 @@ import { DefinitionFields, useDefinitionLabels } from './definition-fields';
  * Şirket segmenti (WEB-046, WEB-052; BE-161, Q-39): ad + kitle tanımı (`DefinitionFields`: üniversite, bölüm, sınıf,
  * kulüp, etkinlik + "yalnız katılanlar"). Oluşturma `createSegment` (`Idempotency-Key`), düzenleme `updateSegment`
  * (`If-Match` = `getSegment`'in ETag'i; yalnız değişen, tanım değişmezse yeniden sayım yok). Kapsam, hedeflenebilirlik
- * (422 `outreach.event_not_targetable`, `outreach.sensitive_target`), eşik (k ≥ 10) ve ticari rıza Go'da. Segment kişisel
+ * (422 `outreach.event_not_targetable`, `outreach.sensitive_target`), eşik (k ≥ 10), değer alt sınırı (422
+ * `outreach.audience_value_too_small`: seçim işaretlenir, `useValueFloor`) ve ticari rıza Go'da. Segment kişisel
  * veri taşımaz (toplu tanım).
  */
 function useSegmentLabels() {
@@ -47,6 +49,7 @@ export function CreateCompanySegmentForm({ orgId }: { orgId: string }) {
   const guard = useStepUpGuard();
   const idempotency = useIdempotencyKeeper();
   const labels = useSegmentLabels();
+  const floor = useValueFloor();
   const form = useApiForm(companySegmentSchema(), {
     name: '',
     definition: EMPTY_DEFINITION_VALUES,
@@ -62,7 +65,9 @@ export function CreateCompanySegmentForm({ orgId }: { orgId: string }) {
         submit={(values) =>
           guard(async () => {
             const body = { name: values.name, definition: toDefinition(values.definition) };
-            return okData(await createSegment(orgId, body, { headers: idempotency.headers(body) }));
+            return floor.watch(body.definition, async () =>
+              okData(await createSegment(orgId, body, { headers: idempotency.headers(body) })),
+            );
           })
         }
         onSuccess={(segment) =>
@@ -70,7 +75,7 @@ export function CreateCompanySegmentForm({ orgId }: { orgId: string }) {
         }
       >
         <TextField name="name" required hint={t('nameHint')} />
-        <DefinitionFields orgId={orgId} chosen={NO_CHOSEN} />
+        <DefinitionFields orgId={orgId} chosen={NO_CHOSEN} floor={floor} />
         <SubmitButton>{t('create')}</SubmitButton>
       </ApiForm>
     </SectionCard>
@@ -115,6 +120,7 @@ function EditForm({
   const router = useRouter();
   const guard = useStepUpGuard();
   const labels = useSegmentLabels();
+  const floor = useValueFloor();
   const [saved, setSaved] = useState(false);
   const [current, setCurrent] = useState({ name: segment.name, definition: segment.definition });
   const form = useApiForm(companySegmentSchema(), {
@@ -133,9 +139,11 @@ function EditForm({
           guard(async () => {
             setSaved(false);
             const body = segmentPatch(current, values);
-            return okData(
-              await version.send((headers) =>
-                updateSegment(orgId, segment.segment_id, body, { headers }),
+            return floor.watch(body.definition, async () =>
+              okData(
+                await version.send((headers) =>
+                  updateSegment(orgId, segment.segment_id, body, { headers }),
+                ),
               ),
             );
           })
@@ -148,7 +156,7 @@ function EditForm({
         }}
       >
         <TextField name="name" required hint={t('nameHint')} />
-        <DefinitionFields orgId={orgId} chosen={chosen} />
+        <DefinitionFields orgId={orgId} chosen={chosen} floor={floor} />
         <SubmitButton>{t('saveChanges')}</SubmitButton>
       </ApiForm>
     </>

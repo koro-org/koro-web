@@ -792,7 +792,9 @@ test.describe('oturumlu', () => {
 
     await audit(page, `/sirket/${COMPANY_ID}`);
     const audience = page.getByRole('region', { name: S.company.audience.title });
-    await expect(audience.getByText('250+')).toBeVisible();
+    // WEB-090 (BE-203): segment tahmini yaklaşık ("≈ N"), not sapmayı söyler.
+    await expect(audience.getByText('≈ 250')).toBeVisible();
+    await expect(audience.getByText(S.estimate.audienceNote)).toBeVisible();
     await expect(audience.getByText('< 10')).toBeVisible();
     // WEB-085 (BE-189): sponsorluk sonuçları; okunamayan etkinlik, eşik altı katılım.
     const sponsorship = page.getByRole('region', { name: S.company.sponsorship.title });
@@ -819,6 +821,15 @@ test.describe('oturumlu', () => {
     await expect(audience.getByText(S.filters.filteredCard)).toBeVisible();
     await expect(page.getByRole('link', { name: S.filters.clear })).toBeVisible();
     await expectPageChecks(page, '/sirket (süzgeç seçili)');
+    // WEB-090 (BE-207): kulüp kategorisi süzgeci aynı formda, hassas kategori seçeneklerde yok.
+    const category = page.getByLabel(S.filters.clubCategory, { exact: true });
+    await expect(
+      category.locator('option', { hasText: tr.clubs.categories.religious }),
+    ).toHaveCount(0);
+    await category.selectOption('technology');
+    await page.getByRole('button', { name: S.range.apply }).click();
+    await page.waitForURL(/kategori=technology/);
+    await expect(audience.getByText(S.filters.filteredCard)).toBeVisible();
 
     await audit(page, `/universite/${UNIVERSITY_ID}`);
     await expect(page.getByRole('region', { name: S.university.students.title })).toBeVisible();

@@ -1698,7 +1698,8 @@
       "popularInUniversity": "Üniversitende popüler",
       "attendedOrganiserOrg": "Etkinliğine katıldığın kurum",
       "eligibleYear": "Sınıfına uygun",
-      "deadlineSoon": "Son başvuru yakında"
+      "deadlineSoon": "Son başvuru yakında",
+      "matchesInterest": "İlgi alanına uygun"
     }
   },
   "terms": {
@@ -2087,7 +2088,8 @@
       "target_out_of_scope": "Bu kitle organizasyonun hedefleyebileceği kapsamın dışında. Kulüp yalnız kendi üyelerini hedefleyebilir.",
       "post_gone": "Gönderi silindi ya da kaldırıldı.",
       "post_not_published": "Gönderi yayında değil.",
-      "event_not_targetable": "Bu etkinlik hedeflemede kullanılamaz (herkese açık değil, iptal edilmiş, hassas ya da bir yıldan eski)."
+      "event_not_targetable": "Bu etkinlik hedeflemede kullanılamaz (herkese açık değil, iptal edilmiş, hassas ya da bir yıldan eski).",
+      "audience_value_too_small": "Bu seçim diğer ölçütlerle birlikte çok az öğrenciye ulaşıyor. Kaldır ya da ölçütleri genişlet."
     },
     "audit": {
       "invalid_range": "Tarih aralığı geçersiz.",
@@ -3538,13 +3540,15 @@
     "estimate": {
       "atLeast": "en az {count, number} öğrenci",
       "belowThreshold": "10'dan az öğrenci",
-      "unknown": "Sayı yok (10'dan az ya da henüz hesaplanmadı)"
+      "unknown": "Sayı yok (10'dan az ya da henüz hesaplanmadı)",
+      "approx": "yaklaşık {count, number} öğrenci"
     },
     "count": {
       "count": "Kitleyi say",
       "counting": "Sayılıyor…",
       "result": "Tahmini kitle:",
-      "hint": "Yalnız yuvarlanmış bir tahmin gösterilir; 10'dan az öğrencide sayı verilmez. Her sayım kuruluşun günlük sayım hakkından düşer."
+      "hint": "Yalnız yuvarlanmış bir tahmin gösterilir; 10'dan az öğrencide sayı verilmez. Her sayım kuruluşun günlük sayım hakkından düşer.",
+      "noise": "Gizlilik için sayılar yuvarlanır ve küçük bir sapma eklenir; aynı seçim aynı sayıyı gösterir. Küçük bir kitle, benzer bir seçim sayı göstermiş olsa bile “10'dan az” görünebilir."
     },
     "channels": {
       "push": "Anlık bildirim",
@@ -3631,7 +3635,9 @@
       "estimate": "Tahmini kitle",
       "lastCounted": "Son sayım",
       "archived": "Arşivlendi",
-      "attendedOnly": "Etkinliklerde yalnız katılanlar (check-in)"
+      "attendedOnly": "Etkinliklerde yalnız katılanlar (check-in)",
+      "clubCategories": "Kulüp kategorisi: {list}",
+      "estimateNote": "Yaklaşık: gizlilik için sayılar yuvarlanır ve küçük bir sapma eklenir; aynı seçim aynı sayıyı gösterir."
     },
     "list": {
       "title": "Segmentler",
@@ -3737,7 +3743,10 @@
             "unavailable": "Hedeflemede kullanılamaz (herkese açık değil, iptal edilmiş, hassas ya da bir yıldan eski)."
           }
         }
-      }
+      },
+      "clubCategory": "Kulüp kategorisi",
+      "clubCategoryHint": "Seçilen kategorilerdeki kulüplerin üyeleri. Hassas kulüplerin üyeleri hiçbir zaman dahil edilmez. Seçmezsen kulüp kategorisi boyutu kullanılmaz.",
+      "tooSmall": "Çok az öğrenci"
     }
   },
   "offerings": {
@@ -7249,7 +7258,9 @@
     "estimate": {
       "below": "< 10",
       "atLeast": "{count, number}+",
-      "note": "Kişi sayıları tahmindir: 10'dan az olan gösterilmez, diğerleri aşağı yuvarlanır."
+      "note": "Kişi sayıları tahmindir: 10'dan az olan gösterilmez, diğerleri aşağı yuvarlanır.",
+      "approx": "≈ {count, number}",
+      "audienceNote": "Kişi sayıları tahmindir: 10'dan az olan gösterilmez, diğerleri yuvarlanır. Segment tahminlerine gizlilik için küçük bir sapma da eklenir (≈); aynı seçim aynı sayıyı gösterir."
     },
     "range": {
       "label": "İstatistik dönemi",
@@ -7506,7 +7517,9 @@
         "company": "Süzgeçler yalnız “{audience}” ve “{dispatches}” kartlarını daraltır; öteki kartlar şirketinin bütün sayılarıdır.",
         "university": "Fakülte ve bölüm süzgeci yalnız “{students}” kartını, kulüp süzgeci yalnız “{clubs}” kartını daraltır.",
         "club": "Etkinlik seçimi yalnız “{events}” kartını daraltır; üyeler ve sponsorluk dönemin sayılarıdır."
-      }
+      },
+      "clubCategory": "Kulüp kategorisi",
+      "clubCategoryHint": "Yalnız bu kategoriyi adıyla anan segmentler ve gönderimler."
     }
   }
 }

@@ -17,7 +17,7 @@ const ORG = '0190a000-0000-7000-8000-00000000c001';
 const has = (key: string) => key === 'errors.outreach.audience_too_small';
 
 describe('kitle tahmini (Seviye 0)', () => {
-  it('10’un altında sayı yok; üstünde Go’nun yuvarlanmış sayısı olduğu gibi', () => {
+  it('10’un altında sayı yok; üstünde Go’nun sayısı olduğu gibi, "yaklaşık" (BE-203 sapma); dağıtım "en az"', () => {
     expect(audienceEstimate({ below_threshold: true, count: null })).toEqual({
       key: 'belowThreshold',
     });
@@ -25,7 +25,7 @@ describe('kitle tahmini (Seviye 0)', () => {
       key: 'belowThreshold',
     });
     expect(audienceEstimate({ below_threshold: false, count: 150 })).toEqual({
-      key: 'atLeast',
+      key: 'approx',
       count: 150,
     });
     expect(audienceEstimate(undefined)).toEqual({ key: 'unknown' });
@@ -40,6 +40,7 @@ describe('kitle tahmini (Seviye 0)', () => {
     expect(isClubMembers({ club: [ORG], year: [1] }, ORG)).toBe(false);
     expect(isClubMembers({ uni: ['u'] }, ORG)).toBe(false);
     expect(isClubMembers({ club: [ORG], event: ['e'] }, ORG)).toBe(false);
+    expect(isClubMembers({ club: [ORG], club_category: ['technology'] }, ORG)).toBe(false);
   });
 });
 

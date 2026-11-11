@@ -23,6 +23,8 @@ import {
   toEventSearchRow,
 } from '@/features/events/components/event-search';
 import { AudienceCount } from '@/features/outreach/components/audience-count';
+import type { ValueFloor } from '@/features/outreach/use-value-floor';
+import type { FlaggedValue } from '@/features/outreach/value-floor';
 import {
   listClubs,
   listDepartments,
@@ -43,6 +45,7 @@ import {
   type ChosenItem,
   type ChosenItems,
   CLASS_YEARS,
+  CLUB_CATEGORY_CHOICES,
   type DefinitionFormValues,
   dimensionCount,
   DIMENSIONS_FIELD,
@@ -55,8 +58,12 @@ import {
 } from '../definition';
 
 /**
- * Şirketin kitle tanımı alanları (WEB-046, WEB-052): üniversite, bölüm, sınıf, kulüp, etkinlik (+ yalnız katılanlar),
- * boyut sayacı ve kitle sayımı (düğmeyle). Segment formu ve şirketin hedefli gönderi formu ortak kullanır; alan adları
+ * Şirketin kitle tanımı alanları (WEB-046, WEB-052, WEB-090): üniversite, bölüm, sınıf, kulüp, kulüp kategorisi,
+ * etkinlik (+ yalnız katılanlar), boyut sayacı ve kitle sayımı (düğmeyle). Yalnız şirket düzenleyicisinde kullanılır
+ * (kulüp ve üniversite formunda tanım boyutu yok; kulüp kategorisi orada Go'da 422 `outreach.target_out_of_scope`).
+ * Kulüp kategorisi seçenekleri sözleşmenin sabit listesi (hassas kategori ve "Diğer" yok), etiketleri kulüp kataloğuyla
+ * ortak. Değer alt sınırı reddinde (BE-203) `floor.flagged` seçimi "çok az öğrenci" diye işaretlenir; sayı yok.
+ * Segment formu ve şirketin hedefli gönderi formu ortak kullanır; alan adları
  * `definition.*` (formun şemasında `definitionFormShape`). Seçicilerin araması dizin/etkinlik listesinin `q`'su (ham
  * istek, bellekte; `ItemSearch`); yalnız Go'nun seçilebilir dediği eklenir (etkinlik `targetable`, hassas kulüp
  * `membership_private` hayır). Seçim formun kimlik dizisidir; gösterim bilgisi yalnız bileşen belleğinde. Kapsam, eşik
@@ -70,46 +77,89 @@ export function useDefinitionLabels() {
     'definition.dept': t('pickers.dept.title'),
     'definition.year': t('year'),
     'definition.club': t('pickers.club.title'),
+    'definition.club_category': t('clubCategory'),
     'definition.event': t('pickers.event.title'),
     'definition.event_attended': t('attended'),
   } as const;
 }
 
-export function DefinitionFields({ orgId, chosen }: { orgId: string; chosen: ChosenItems }) {
+export function DefinitionFields({
+  orgId,
+  chosen,
+  floor,
+}: {
+  orgId: string;
+  chosen: ChosenItems;
+  floor: ValueFloor;
+}) {
   const t = useTranslations('segments.definition');
+  const tCategories = useTranslations('clubs.categories');
   const values = useWatch({ name: 'definition' }) as DefinitionFormValues;
   const definition = toDefinition(values);
+  const { flagged } = floor;
+  // Seçenek grubunda işaret yalnız seçili değerde (seçim kalkınca işaret de kalkar; seçicide çip zaten gider).
+  const choice = (dimension: 'year' | 'club_category', value: string, label: string) => ({
+    value,
+    label:
+      isFlagged(flagged, dimension, value) &&
+      (values[dimension] as readonly string[]).includes(value) ? (
+        <>
+          {label} <TooSmallBadge />
+        </>
+      ) : (
+        label
+      ),
+  });
   return (
     <fieldset className={fieldClasses.fieldset}>
       <legend className={fieldClasses.legend}>{t('group')}</legend>
       <p>{t('intro', { max: MAX_DIMENSIONS })}</p>
-      <PickerField dimension="uni" chosen={chosen.uni}>
+      <PickerField dimension="uni" chosen={chosen.uni} flagged={flagged}>
         {(add) => <UniversitySearch onPick={add} />}
       </PickerField>
-      <PickerField dimension="dept" chosen={chosen.dept}>
+      <PickerField dimension="dept" chosen={chosen.dept} flagged={flagged}>
         {(add) => <DepartmentSearch onPick={add} />}
       </PickerField>
       <ChoiceGroup
         name="definition.year"
-        options={CLASS_YEARS.map((year) => ({
-          value: String(year),
-          label: t('yearOption', { year }),
-        }))}
+        options={CLASS_YEARS.map((year) => choice('year', String(year), t('yearOption', { year })))}
         hint={t('yearHint')}
       />
-      <PickerField dimension="club" chosen={chosen.club}>
+      <PickerField dimension="club" chosen={chosen.club} flagged={flagged}>
         {(add) => <ClubSearch onPick={add} />}
       </PickerField>
-      <PickerField dimension="event" chosen={chosen.event} extraHint={t('eventsConsent')}>
+      <ChoiceGroup
+        name="definition.club_category"
+        options={CLUB_CATEGORY_CHOICES.map((category) =>
+          choice('club_category', category, tCategories(category)),
+        )}
+        hint={t('clubCategoryHint')}
+      />
+      <PickerField
+        dimension="event"
+        chosen={chosen.event}
+        flagged={flagged}
+        extraHint={t('eventsConsent')}
+      >
         {(add) => <TargetableEventSearch onPick={add} />}
       </PickerField>
       {values.event.length > 0 ? (
         <CheckboxField name="definition.event_attended" hint={t('attendedHint')} />
       ) : null}
       <DimensionCounter definition={definition} />
-      <AudienceCount orgId={orgId} definition={definition} />
+      <AudienceCount orgId={orgId} definition={definition} floor={floor} />
     </fieldset>
   );
+}
+
+function isFlagged(flagged: FlaggedValue | undefined, dimension: string, value: string): boolean {
+  return flagged?.dimension === dimension && flagged.value === value;
+}
+
+/** Alt sınır reddindeki seçimin işareti (sayı yok; neden alanın hatasında ve sayımın iletisinde). */
+function TooSmallBadge() {
+  const t = useTranslations('segments.definition');
+  return <Badge variant="warning">{t('tooSmall')}</Badge>;
 }
 
 /** Boyut sayısı (en çok 4) ve formun boyut hatası; hata özetindeki bağlantı buraya odaklanır. */
@@ -143,11 +193,13 @@ function DimensionCounter({ definition }: { definition: SegmentDefinitionDTO }) 
 function PickerField({
   dimension,
   chosen,
+  flagged,
   extraHint,
   children,
 }: {
   dimension: PickerDimension;
   chosen: readonly ChosenItem[];
+  flagged?: FlaggedValue;
   extraHint?: string;
   children: (add: (item: ChosenItem) => void) => ReactNode;
 }) {
@@ -198,6 +250,12 @@ function PickerField({
                     <>
                       {' '}
                       <Badge variant="warning">{tCommon('closed')}</Badge>
+                    </>
+                  ) : null}
+                  {isFlagged(flagged, dimension, value) ? (
+                    <>
+                      {' '}
+                      <TooSmallBadge />
                     </>
                   ) : null}
                   {item?.targetable === false ? <> · {t('notTargetable')}</> : null}{' '}

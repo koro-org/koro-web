@@ -642,6 +642,18 @@
     "type": "urn:koro:problem:identity.account_action_open"
   },
   {
+    "code": "identity.birth_date_locked",
+    "status": 409,
+    "title": "Birth date cannot be changed",
+    "type": "urn:koro:problem:identity.birth_date_locked"
+  },
+  {
+    "code": "identity.birth_date_missing",
+    "status": 409,
+    "title": "The account has no birth date",
+    "type": "urn:koro:problem:identity.birth_date_missing"
+  },
+  {
     "code": "identity.birth_date_required",
     "status": 422,
     "title": "Birth date is required",
@@ -1324,6 +1336,12 @@
     "status": 422,
     "title": "The audience is too small to target",
     "type": "urn:koro:problem:outreach.audience_too_small"
+  },
+  {
+    "code": "outreach.audience_value_too_small",
+    "status": 422,
+    "title": "A value of the audience reaches too few students",
+    "type": "urn:koro:problem:outreach.audience_value_too_small"
   },
   {
     "code": "outreach.dispatch_exists",

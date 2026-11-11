@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -203,7 +203,7 @@ describe('şirketin hedefli gönderisi (WEB-052)', () => {
       }),
     );
     const user = renderCompany([
-      { value: SEGMENT, label: 'Mühendisler', estimate: { key: 'atLeast', count: 40 } },
+      { value: SEGMENT, label: 'Mühendisler', estimate: { key: 'approx', count: 40 } },
     ]);
     await user.click(screen.getByRole('radio', { name: 'Kayıtlı bir segment' }));
     await user.selectOptions(screen.getByLabelText('Segment'), SEGMENT);
@@ -216,5 +216,48 @@ describe('şirketin hedefli gönderisi (WEB-052)', () => {
     );
     await user.click(screen.getByRole('button', { name: 'Hedefli taslağı kaydet' }));
     expect(await screen.findByText(/kullanılabilir hakkın yok/)).toBeTruthy();
+  });
+
+  it('değer alt sınırı (BE-203): kitle konumu forma çevrilir, seçim işaretlenir, sayı yok (WEB-090)', async () => {
+    server.use(
+      problem('post', '/api/v1/orgs/:orgId/targeted-posts', {
+        status: 422,
+        code: 'outreach.audience_value_too_small',
+        errors: [{ location: 'body.audience.definition.club_category[1]', message: 'x' }],
+      }),
+    );
+    const user = renderCompany();
+    await user.type(screen.getByLabelText('Gönderi metni'), 'Staj programı');
+    const group = screen.getByText('Kulüp kategorisi', { selector: 'legend' }).closest('fieldset')!;
+    await user.click(within(group).getByLabelText('Kariyer'));
+    await user.click(within(group).getByLabelText('Teknoloji'));
+    await user.click(screen.getByRole('button', { name: 'Hedefli taslağı kaydet' }));
+    // Gövde seçenek sırasıyla gider (teknoloji, kariyer); konumdaki 1. değer = kariyer.
+    expect(await within(group).findByText(/çok az öğrenciye ulaşıyor/)).toBeTruthy();
+    const flagged = within(group).getByText('Çok az öğrenci').closest('label')!;
+    expect(flagged.textContent).toContain('Kariyer');
+    expect(group.textContent).not.toMatch(/\d/);
+    expect(navigationMock.router.push).not.toHaveBeenCalled();
+  });
+
+  it('kayıtlı segmentin alt sınır reddi segment seçimine yazılır', async () => {
+    server.use(
+      problem('post', '/api/v1/orgs/:orgId/targeted-posts', {
+        status: 422,
+        code: 'outreach.audience_value_too_small',
+        errors: [{ location: 'body.audience.segment_id.dept[0]', message: 'x' }],
+      }),
+    );
+    const user = renderCompany([
+      { value: SEGMENT, label: 'Mühendisler', estimate: { key: 'approx', count: 40 } },
+    ]);
+    await user.click(screen.getByRole('radio', { name: 'Kayıtlı bir segment' }));
+    await user.selectOptions(screen.getByLabelText('Segment'), SEGMENT);
+    expect(screen.getByText(/yaklaşık 40 öğrenci/)).toBeTruthy();
+    await user.type(screen.getByLabelText('Gönderi metni'), 'x');
+    await user.click(screen.getByRole('button', { name: 'Hedefli taslağı kaydet' }));
+    const select = screen.getByLabelText('Segment');
+    await waitFor(() => expect(select.getAttribute('aria-invalid')).toBe('true'));
+    expect(screen.queryByText('Çok az öğrenci')).toBeNull();
   });
 });

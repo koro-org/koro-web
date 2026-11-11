@@ -304,6 +304,10 @@ components:
             - vkn
             - tckn
           type: string
+        tax_id_review_requested_at:
+          description: A member's new tax identifier waits for a decision since then (adminApproveTaxIdChange, adminRejectTaxIdChange); absent when nothing waits
+          format: date-time
+          type: string
         tax_id_valid:
           description: A VKN or TCKN that passes its check digits was given
           type: boolean
@@ -3705,6 +3709,10 @@ components:
             - vkn
             - tckn
           type: string
+        tax_id_review_requested_at:
+          description: A member's new tax identifier waits for a platform admin's decision since then (the company stays active); absent when nothing waits
+          format: date-time
+          type: string
         tax_id_valid:
           description: A VKN or TCKN that passes its check digits was given
           type: boolean
@@ -3791,6 +3799,10 @@ components:
           enum:
             - vkn
             - tckn
+          type: string
+        tax_id_review_requested_at:
+          description: Only for the company's editors. A member's new tax identifier waits for a platform admin's decision since then (the company stays active); absent when nothing waits
+          format: date-time
           type: string
         tax_id_valid:
           description: Only for the company's editors. A VKN or TCKN that passes its check digits was given
@@ -8839,6 +8851,9 @@ components:
         birth_date:
           format: date
           type: string
+        birth_date_required:
+          description: "A student without a birth date: ask for it (updateMe birth_date) before anything else; until then the account is protected as under 18"
+          type: boolean
         capabilities:
           description: Menu hints only; every request is authorized on its own
           items:
@@ -8852,6 +8867,7 @@ components:
         first_name:
           type: string
         is_minor:
+          description: "The protections of users under 18 apply: under 18, or a student whose birth date is unknown"
           type: boolean
         last_name:
           type: string
@@ -8901,6 +8917,7 @@ components:
         - signup_persona
         - mfa_enabled
         - is_minor
+        - birth_date_required
         - student
         - memberships
         - platform_roles
@@ -9695,7 +9712,7 @@ components:
           description: The notification kind (template ID)
           type: string
         link_path:
-          description: "Client-independent in-app path (web and mobile map it to their own routes; a form a client does not know is shown without a link). One of: `/me/access-grants`; `/me/club-claims`; `/me/contact-requests/{contact_request_id}`; `/me/conversations/{conversation_id}`; `/me/registrations/{registration_id}`; `/me/security-events`; `/me/terms`; `/me/student-verification`; `/posts/{post_id}`; `/clubs/by-slug/{club_slug}`; `/orgs/{org_id}`; `/orgs/{org_id}/orders/{order_id}`; `/orgs/{org_id}/orders/{order_id}/payment-instructions`; `/orgs/{org_id}/invoices/{invoice_id}`; `/orgs/{org_id}/events/{event_id}/registrations/{registration_id}`; `/orgs/{org_id}/sales`; `/orgs/{org_id}/payouts/{payout_id}`; `/orgs/{org_id}/offerings`; `/orgs/{org_id}/offering-approvals`; `/orgs/{org_id}/posts`; `/orgs/{org_id}/payees/{payee_id}`; `/orgs/{org_id}/contact-requests/{contact_request_id}`; `/orgs/{org_id}/conversations/{conversation_id}`; `/orgs/{org_id}/refund-requests/{refund_request_id}`; `/orgs/{org_id}/sales/refund-requests/{refund_request_id}`; `/orgs/{org_id}/legal-parties/{party_id}`; `/admin/audit-events`; `/admin/bank-accounts`; `/admin/breaches`; `/admin/clubs/{club_org_id}`; `/admin/club-claims/{claim_id}`; `/admin/collection-accounts`; `/admin/commerce-policies`; `/admin/offerings`; `/admin/incoming-transfers/{transfer_id}`; `/admin/invoices/{invoice_id}`; `/admin/legal-parties/{party_id}`; `/admin/orgs?status=pending_review`; `/admin/orders?order_no={order_no}`; `/admin/platform-roles`; `/admin/payments/{payment_id}`; `/admin/payouts/{payout_id}`; `/admin/refunds/{refund_id}`; `/admin/refund-requests/{refund_request_id}`; `/admin/reports/{report_id}`; `/admin/review-queue`; `/admin/incoming-transfers?status=unmatched`; `/clubs/{club_org_id}` (legacy); `/events/{event_id}/registrations/{registration_id}` (legacy); `/orders/{order_id}` (legacy); `/orders/{order_id}/payment-instructions` (legacy); `/invoices/{invoice_id}` (legacy). {<name>_id} is a UUID, {club_slug} an organization slug (getOrgBySlug), {order_no} an order number. Every current org form is /orgs/{org_id} or starts with /orgs/{org_id}/: the client opens it in the panel of that org's kind (getMe memberships[].org_kind). Legacy forms are no longer produced but older notifications may carry them."
+          description: "Client-independent in-app path (web and mobile map it to their own routes; a form a client does not know is shown without a link). One of: `/me/access-grants`; `/me/club-claims`; `/me/contact-requests/{contact_request_id}`; `/me/conversations/{conversation_id}`; `/me/registrations/{registration_id}`; `/me/security-events`; `/me/security`; `/me/terms`; `/me/student-verification`; `/posts/{post_id}`; `/clubs/by-slug/{club_slug}`; `/orgs/{org_id}`; `/orgs/{org_id}/orders/{order_id}`; `/orgs/{org_id}/orders/{order_id}/payment-instructions`; `/orgs/{org_id}/invoices/{invoice_id}`; `/orgs/{org_id}/events/{event_id}/registrations/{registration_id}`; `/orgs/{org_id}/sales`; `/orgs/{org_id}/payouts/{payout_id}`; `/orgs/{org_id}/offerings`; `/orgs/{org_id}/offering-approvals`; `/orgs/{org_id}/posts`; `/orgs/{org_id}/payees/{payee_id}`; `/orgs/{org_id}/contact-requests/{contact_request_id}`; `/orgs/{org_id}/conversations/{conversation_id}`; `/orgs/{org_id}/refund-requests/{refund_request_id}`; `/orgs/{org_id}/sales/refund-requests/{refund_request_id}`; `/orgs/{org_id}/legal-parties/{party_id}`; `/admin/audit-events`; `/admin/bank-accounts`; `/admin/breaches`; `/admin/clubs/{club_org_id}`; `/admin/club-claims/{claim_id}`; `/admin/collection-accounts`; `/admin/commerce-policies`; `/admin/offerings`; `/admin/incoming-transfers/{transfer_id}`; `/admin/invoices/{invoice_id}`; `/admin/legal-parties/{party_id}`; `/admin/orgs?status=pending_review`; `/admin/orgs?tax_id_review=true`; `/admin/orders?order_no={order_no}`; `/admin/platform-roles`; `/admin/payments/{payment_id}`; `/admin/payouts/{payout_id}`; `/admin/refunds/{refund_id}`; `/admin/refund-requests/{refund_request_id}`; `/admin/reports/{report_id}`; `/admin/review-queue`; `/admin/incoming-transfers?status=unmatched`; `/clubs/{club_org_id}` (legacy); `/events/{event_id}/registrations/{registration_id}` (legacy); `/orders/{order_id}` (legacy); `/orders/{order_id}/payment-instructions` (legacy); `/invoices/{invoice_id}` (legacy). {<name>_id} is a UUID, {club_slug} an organization slug (getOrgBySlug), {order_no} an order number. Every current org form is /orgs/{org_id} or starts with /orgs/{org_id}/: the client opens it in the panel of that org's kind (getMe memberships[].org_kind). Legacy forms are no longer produced but older notifications may carry them."
           type: string
           x-koro-link-paths:
             - pattern: /me/access-grants
@@ -9709,6 +9726,8 @@ components:
             - pattern: /me/registrations/{registration_id}
               audience: user
             - pattern: /me/security-events
+              audience: user
+            - pattern: /me/security
               audience: user
             - pattern: /me/terms
               audience: user
@@ -9773,6 +9792,8 @@ components:
             - pattern: /admin/legal-parties/{party_id}
               audience: admin
             - pattern: /admin/orgs?status=pending_review
+              audience: admin
+            - pattern: /admin/orgs?tax_id_review=true
               audience: admin
             - pattern: /admin/orders?order_no={order_no}
               audience: admin
@@ -11869,8 +11890,13 @@ components:
           type:
             - integer
             - "null"
+        tax_id_reviews:
+          description: Companies whose new tax identifier awaits a decision (adminListOrgs?tax_id_review=true; BE-206)
+          format: int64
+          type: integer
       required:
         - org_reviews
+        - tax_id_reviews
         - club_claims
         - content_reports
         - kvkk_requests
@@ -12751,8 +12777,15 @@ components:
           type:
             - integer
             - "null"
+        tax_id_reviews:
+          description: Companies whose new tax identifier awaits a decision (adminListOrgs?tax_id_review=true; BE-206); null without orgs.org.list_admin (moderator, support, platform_admin)
+          format: int64
+          type:
+            - integer
+            - "null"
       required:
         - org_reviews
+        - tax_id_reviews
         - club_claims
         - content_reports
         - kvkk_requests
@@ -13030,10 +13063,11 @@ components:
         club:
           $ref: "#/components/schemas/ClubCardDTO"
         reasons:
-          description: "The rules that picked the club, the strongest first (show the first): attended_organiser — it organised an event you attended; popular_in_department — at least 10 students of your department are members; popular_in_university — at least 10 students of your university are members"
+          description: "The rules that picked the club, the strongest first (show the first): attended_organiser — it organised an event you attended; matches_interest — its category is one of your profile's interests (a club of your university, or one another rule picked); popular_in_department — at least 10 students of your department are members; popular_in_university — at least 10 students of your university are members"
           items:
             enum:
               - attended_organiser
+              - matches_interest
               - popular_in_department
               - popular_in_university
             type: string
@@ -13049,10 +13083,11 @@ components:
         event:
           $ref: "#/components/schemas/EventCardDTO"
         reasons:
-          description: "The rules that picked the event, the strongest first (show the first; starting_soon never comes alone): followed_org — a club or org you follow or belong to; attended_category — like the events you attended in the last year; same_university — your university or one of its clubs; popular — at least 10 registrations; starting_soon — starts within 72 hours"
+          description: "The rules that picked the event, the strongest first (show the first; starting_soon never comes alone): followed_org — a club or org you follow or belong to; matches_interest — its category matches one of your profile's interests; attended_category — like the events you attended in the last year; same_university — your university or one of its clubs; popular — at least 10 registrations; starting_soon — starts within 72 hours"
           items:
             enum:
               - followed_org
+              - matches_interest
               - attended_category
               - same_university
               - popular
@@ -13070,11 +13105,12 @@ components:
         post:
           $ref: "#/components/schemas/PostDTO"
         reasons:
-          description: "The rules that picked the call, the strongest first (show the first; deadline_soon never comes alone): followed_org — a club or org you follow or belong to; attended_organiser — it organised an event you attended; same_university — your university or one of its clubs; eligible_year — open to your class year; popular — at least 10 likes or 10 saves; deadline_soon — the deadline is within 7 days"
+          description: "The rules that picked the call, the strongest first (show the first; deadline_soon never comes alone): followed_org — a club or org you follow or belong to; attended_organiser — it organised an event you attended; matches_interest — its type matches one of your profile's interests; same_university — your university or one of its clubs; eligible_year — open to your class year; popular — at least 10 likes or 10 saves; deadline_soon — the deadline is within 7 days"
           items:
             enum:
               - followed_org
               - attended_organiser
+              - matches_interest
               - same_university
               - eligible_year
               - popular
@@ -14914,6 +14950,22 @@ components:
             type: string
           maxItems: 100
           type: array
+        club_category:
+          description: "Club categories (BE-207; companies and the platform only): the active members of a club of one of the categories. Only these categories may be named: religious, political, identity and other never (422 validation_failed). A sensitive club's members are never counted or reached through this dimension, whatever its category."
+          items:
+            enum:
+              - academic
+              - technology
+              - career
+              - entrepreneurship
+              - arts
+              - culture
+              - sports
+              - social_responsibility
+              - hobby
+            type: string
+          maxItems: 9
+          type: array
         dept:
           description: Department IDs
           items:
@@ -14921,10 +14973,10 @@ components:
           maxItems: 100
           type: array
         event:
-          description: "Event IDs (BE-161; companies and the platform only): the students who registered for one of the events (a confirmed, checked-in or no-show registration). Only events whose targetable flag is true (listEvents, getEvent: a published or completed public event, neither of a sensitive category nor organised by a sensitive club, that started at most 365 days ago or has yet to start); any other is 422 outreach.event_not_targetable. Only students whose commercial message consent is in force are counted or reached through this dimension."
+          description: "Event IDs (BE-161; companies and the platform only; at most 10, BE-203): the students who registered for one of the events (a confirmed, checked-in or no-show registration). Only events whose targetable flag is true (listEvents, getEvent: a published or completed public event, neither of a sensitive category nor organised by a sensitive club, that started at most 365 days ago or has yet to start); any other is 422 outreach.event_not_targetable. Only students whose commercial message consent is in force are counted or reached through this dimension."
           items:
             type: string
-          maxItems: 100
+          maxItems: 10
           type: array
         event_attended:
           description: "With event: only the students checked in at one of the events (an event without check-in has none)"
@@ -15494,6 +15546,10 @@ components:
     StartEduInputBody:
       additionalProperties: false
       properties:
+        birth_date:
+          description: YYYY-MM-DD; required when the account has no birth date (a student's age must be known), ignored otherwise (set once)
+          format: date
+          type: string
         edu_email:
           description: A .edu.tr address of the caller's university
           maxLength: 254
@@ -15954,6 +16010,21 @@ components:
           type: array
         headline:
           type: string
+        interests:
+          description: Your interests (at most 5), used by your own recommendations only (GET /me/recommendations, reason matches_interest); never shown to a company or anyone else
+          items:
+            enum:
+              - academic
+              - technology
+              - career
+              - entrepreneurship
+              - arts
+              - culture
+              - sports
+              - social_responsibility
+              - hobby
+            type: string
+          type: array
         languages:
           items:
             $ref: "#/components/schemas/StudentLanguageDTO"
@@ -15982,6 +16053,7 @@ components:
         - degree_level
         - status
         - completed_sections
+        - interests
         - skills
         - experiences
         - languages
@@ -16122,6 +16194,10 @@ components:
     SubmitEduDocumentInputBody:
       additionalProperties: false
       properties:
+        birth_date:
+          description: YYYY-MM-DD; required when the account has no birth date (a student's age must be known), ignored otherwise (set once)
+          format: date
+          type: string
         document_file_id:
           description: A completed edu_document upload of the caller
           format: uuid
@@ -16913,6 +16989,28 @@ components:
         - commercial_label
         - like_count
       type: object
+    TaxIDApproveInputBody:
+      additionalProperties: false
+      properties:
+        note:
+          description: Internal note (audited)
+          maxLength: 500
+          type: string
+      type: object
+    TaxIDRejectInputBody:
+      additionalProperties: false
+      properties:
+        reason:
+          description: Why the identifier is rejected (audited; not shown to the company)
+          maxLength: 500
+          minLength: 3
+          type: string
+        reauth:
+          $ref: "#/components/schemas/ReauthDTO"
+          description: Re-authentication proof (03 §6.2)
+      required:
+        - reason
+      type: object
     TermsDTO:
       additionalProperties: false
       properties:
@@ -17357,6 +17455,10 @@ components:
     UpdateMeInputBody:
       additionalProperties: false
       properties:
+        birth_date:
+          description: "YYYY-MM-DD; set once: only while the account has none (getMe birth_date_required), another date than the stored one is 409 identity.birth_date_locked"
+          format: date
+          type: string
         first_name:
           maxLength: 100
           minLength: 1
@@ -17632,6 +17734,23 @@ components:
         headline:
           maxLength: 160
           type: string
+        interests:
+          description: Replaces your interests (at most 5; an empty list clears them). Used by your own recommendations only (reason matches_interest), never shown to a company. No special category of personal data (religion, politics, health, …) is an interest
+          items:
+            enum:
+              - academic
+              - technology
+              - career
+              - entrepreneurship
+              - arts
+              - culture
+              - sports
+              - social_responsibility
+              - hobby
+            type: string
+          maxItems: 5
+          type: array
+          uniqueItems: true
       type: object
     UpdatePurposeInputBody:
       additionalProperties: false
@@ -19974,7 +20093,7 @@ paths:
       x-koro-surface: admin
   /api/v1/admin/edu-verifications/{verification_id}/decision:
     post:
-      description: "verified needs university_id and a clean document; the student is verified for one year (a current verification is superseded). rejected keeps review_note for the student. Own document: 403; a decided verification: 409 identity.edu_invalid_state."
+      description: "verified needs university_id and a clean document; the student is verified for one year (a current verification is superseded). rejected keeps review_note for the student. Own document: 403; a decided verification: 409 identity.edu_invalid_state; an applicant without a birth date: 409 identity.birth_date_missing (the document stays pending until the student adds it)."
       operationId: adminDecideEduVerification
       parameters:
         - description: Verification ID (an unknown or malformed ID is 404)
@@ -22451,6 +22570,7 @@ paths:
       x-koro-surface: admin
   /api/v1/admin/orgs:
     get:
+      description: tax_id_review=true lists the companies whose new tax identifier waits for a platform admin's decision (any status but closed; company.tax_id_review_requested_at).
       operationId: adminListOrgs
       parameters:
         - description: Page size
@@ -22499,6 +22619,13 @@ paths:
           schema:
             maxLength: 100
             type: string
+        - description: "true: only the companies whose new tax identifier waits for a decision (BE-206)"
+          explode: false
+          in: query
+          name: tax_id_review
+          schema:
+            description: "true: only the companies whose new tax identifier waits for a decision (BE-206)"
+            type: boolean
       responses:
         "200":
           content:
@@ -22715,6 +22842,116 @@ paths:
         - sessionCookie: []
         - bearerAuth: []
       summary: Suspend an organization
+      tags:
+        - orgs
+      x-koro-action: orgs.org.suspend
+      x-koro-idempotency: optional
+      x-koro-rate-limit: reauth
+      x-koro-reauth: true
+      x-koro-surface: admin
+      x-koro-terms-gate: enforced
+  /api/v1/admin/orgs/{org_id}/tax-id-change/approve:
+    post:
+      description: "The company's pending tax identifier review ends; its status and verification stay. If-Match with the ETag of getOrg is required (missing → 428; stale → 412: the identifier changed since it was read). No pending review (or a closed org) → 409 orgs.invalid_state. The company's admins are told in-app."
+      operationId: adminApproveTaxIdChange
+      parameters:
+        - description: Organization ID
+          in: path
+          name: org_id
+          required: true
+          schema:
+            description: Organization ID
+            format: uuid
+            type: string
+        - description: "ETag of getOrg (required: missing → 428, stale → 412)"
+          in: header
+          name: If-Match
+          schema:
+            description: "ETag of getOrg (required: missing → 428, stale → 412)"
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TaxIDApproveInputBody"
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrgDTO"
+          description: OK
+          headers:
+            ETag:
+              schema:
+                type: string
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Error
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      summary: Approve a company's new tax identifier
+      tags:
+        - orgs
+      x-koro-action: orgs.org.verify
+      x-koro-idempotency: optional
+      x-koro-rate-limit: write_default
+      x-koro-surface: admin
+      x-koro-terms-gate: enforced
+  /api/v1/admin/orgs/{org_id}/tax-id-change/reject:
+    post:
+      description: With re-authentication and a reason (audited, not shown to the company). The pending review ends and an active company is suspended (a suspended one stays so); the company's admins are told in-app and by e-mail. A platform admin can then correct the identifier (updateOrg) and reactivate it. If-Match with the ETag of getOrg is required (428/412). No pending review (or a closed org) → 409 orgs.invalid_state.
+      operationId: adminRejectTaxIdChange
+      parameters:
+        - description: Organization ID
+          in: path
+          name: org_id
+          required: true
+          schema:
+            description: Organization ID
+            format: uuid
+            type: string
+        - description: "ETag of getOrg (required: missing → 428, stale → 412)"
+          in: header
+          name: If-Match
+          schema:
+            description: "ETag of getOrg (required: missing → 428, stale → 412)"
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TaxIDRejectInputBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrgDTO"
+          description: OK
+          headers:
+            ETag:
+              schema:
+                type: string
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Error
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      summary: Reject a company's new tax identifier
       tags:
         - orgs
       x-koro-action: orgs.org.suspend
@@ -27040,7 +27277,7 @@ paths:
       x-koro-terms-gate: enforced
   /api/v1/auth/edu-verifications/confirm:
     post:
-      description: Single use; an unknown, used or expired token is 422 identity.invalid_token. The account becomes a verified student for one year; a renewal supersedes the previous verification. An address that verifies another account is 409 identity.edu_email_taken.
+      description: "Single use; an unknown, used or expired token is 422 identity.invalid_token. The account becomes a verified student for one year; a renewal supersedes the previous verification. An address that verifies another account is 409 identity.edu_email_taken. An account without a birth date (a link sent before birth_date was required) is 409 identity.birth_date_missing and the token stays usable: add the birth date (updateMe), then confirm again."
       operationId: confirmEduVerification
       requestBody:
         content:
@@ -27123,7 +27360,7 @@ paths:
       x-koro-surface: public
   /api/v1/auth/email-verifications/resend:
     post:
-      description: Always 202 (no account enumeration).
+      description: Always 202 (no account enumeration). Past the address check and the rate limits, every answer takes at least 0.5 s (BE-200).
       operationId: resendEmailVerification
       requestBody:
         content:
@@ -27243,7 +27480,7 @@ paths:
       x-koro-surface: public
   /api/v1/auth/register:
     post:
-      description: Always 202 for a valid request, whether the address is new or already registered (no account enumeration); a verification e-mail follows. birth_date is required for students (age gate). The privacy notice shown on the page is recorded as shown, never as consent; terms_notice_version_id is the current terms of use the user accepted with the mandatory box (422 consent.terms_not_current otherwise); consents are optional, one per purpose.
+      description: Always 202 for a valid request, whether the address is new or already registered (no account enumeration); a verification e-mail follows. birth_date is required for students (age gate). The privacy notice shown on the page is recorded as shown, never as consent; terms_notice_version_id is the current terms of use the user accepted with the mandatory box (422 consent.terms_not_current otherwise); consents are optional, one per purpose. Past the request checks and the rate limit, every answer takes at least 0.5 s (BE-200).
       operationId: registerAccount
       parameters:
         - description: Client kind (consent channel); default web
@@ -29947,6 +30184,7 @@ paths:
       x-koro-rate-limit: read_default
       x-koro-surface: self
     patch:
+      description: "birth_date is set once: accepted while the account has none (a student without one sees birth_date_required in getMe and is protected as a minor until then); the stored date again changes nothing, another one is 409 identity.birth_date_locked (a correction goes through support)."
       operationId: updateMe
       requestBody:
         content:
@@ -29972,7 +30210,7 @@ paths:
       security:
         - sessionCookie: []
         - bearerAuth: []
-      summary: Update my name or language
+      summary: Update my name, language or birth date
       tags:
         - identity
       x-koro-action: identity.account.update_own
@@ -31553,7 +31791,7 @@ paths:
       x-koro-surface: self
   /api/v1/me/edu-verifications:
     post:
-      description: "A single-use link (valid 24 hours) goes to the address. 202 whether or not the address is free: an address that verifies another account gets nothing (no enumeration). An address whose domain is not a known university is 422 identity.edu_domain_unknown: submit a student document instead."
+      description: "A single-use link (valid 24 hours) goes to the address. 202 whether or not the address is free: an address that verifies another account gets nothing (no enumeration). An address whose domain is not a known university is 422 identity.edu_domain_unknown: submit a student document instead. An account without a birth date sends birth_date (422 identity.birth_date_required otherwise); an account that has one keeps it and the field is ignored. Past the address and domain checks and the rate limits, every answer takes at least 0.5 s (BE-200)."
       operationId: startEduVerification
       requestBody:
         content:
@@ -31589,7 +31827,7 @@ paths:
       x-koro-terms-gate: enforced
   /api/v1/me/edu-verifications/document:
     post:
-      description: For students without a .edu.tr address (open education). document_file_id is a completed edu_document upload of the caller (createUpload). The document waits for platform staff; one at a time (409 identity.edu_verification_pending).
+      description: For students without a .edu.tr address (open education). document_file_id is a completed edu_document upload of the caller (createUpload). The document waits for platform staff; one at a time (409 identity.edu_verification_pending). birth_date as in startEduVerification.
       operationId: submitEduDocument
       requestBody:
         content:
@@ -33498,7 +33736,7 @@ paths:
       x-koro-rate-limit: read_default
       x-koro-surface: self
     patch:
-      description: Partial update; an empty string clears an optional text. The university comes from the student verification and cannot be changed (an unknown member such as university_id is 422). The department must be an active department of that university (422 students.unknown_department).
+      description: Partial update; an empty string clears an optional text. The university comes from the student verification and cannot be changed (an unknown member such as university_id is 422). The department must be an active department of that university (422 students.unknown_department). interests replaces the list of interests (at most 5, from a fixed list without special categories of personal data); they feed your own recommendations only.
       operationId: updateMyStudentProfile
       requestBody:
         content:
@@ -34834,7 +35072,7 @@ paths:
       x-koro-rate-limit: read_default
       x-koro-surface: public
     patch:
-      description: "If-Match with the ETag of getOrg is required: missing → 428, stale → 412. Company fields apply to companies only. A suspended org cannot be changed by its members (403 orgs.org_suspended). Replacing the tax identifier on file of a company past its review needs re-authentication (reauth; 403 identity.reauth_required, identity.reauth_failed) and, when a member does it, sends the active company back to pending_review until a platform admin verifies it again. The other changes need no proof."
+      description: "If-Match with the ETag of getOrg is required: missing → 428, stale → 412. Company fields apply to companies only. A suspended org cannot be changed by its members (403 orgs.org_suspended). Replacing the tax identifier on file of a company past its review needs re-authentication (reauth; 403 identity.reauth_required, identity.reauth_failed). When a member does it, the active company stays active and the change waits for a platform admin (company.tax_id_review_requested_at; adminApproveTaxIdChange, adminRejectTaxIdChange). The other changes need no proof."
       operationId: updateOrg
       parameters:
         - description: Organization ID
@@ -34889,7 +35127,7 @@ paths:
       x-koro-terms-gate: enforced
   /api/v1/orgs/{org_id}/audience-counts:
     post:
-      description: "Level 0 (04 §V.2): a number only, never an identity or a sample. Below 10 students count is null and below_threshold true; from 10 on the count is rounded down (to 10 below 100, 50 below 1000, 100 below 10000, then 1000). Only audience eligible students count (verified, adult, active). The scope rules of createSegment apply. Each count spends the org's daily audience count budget (429 rate_limited when spent)."
+      description: "Level 0 (04 §V.2): a number only, never an identity or a sample, and an approximation (BE-203): a privacy offset of at most half a rounding step is added, then the count is rounded down (to 10 below 100, 50 below 1000, 100 below 10000, then 1000). The offset is fixed for a definition and its audience: the same definition (in any order) shows the same number until its audience changes, and the number can be one step away from the plain rounding. Below 10 students — exact or after the offset — count is null and below_threshold true. Only audience eligible students count (verified, adult, active). The scope and value rules of createSegment apply (422 outreach.audience_value_too_small). Each count spends the org's daily audience count budget (429 rate_limited when spent)."
       operationId: countAudience
       parameters:
         - description: "Optional client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
@@ -38940,7 +39178,7 @@ paths:
       x-koro-rate-limit: read_default
       x-koro-surface: org
     post:
-      description: "OR inside a dimension, AND across dimensions; one to four dimensions (a department already implies its university). Scope (03 k16): a club targets only its own members (club = [the club]); a university its own university (uni = [it]), narrowed by dept or year; a company every dimension but never a sensitive club (422 outreach.sensitive_target) nor an event that is not targetable (422 outreach.event_not_targetable; BE-161: the event dimension counts only students whose commercial message consent is in force). Out of scope → 422 outreach.target_out_of_scope. The estimate is null below 10 students and rounded down otherwise; counting spends the org's audience count budget."
+      description: "OR inside a dimension, AND across dimensions; one to four dimensions (a department already implies its university). Scope (03 k16): a club targets only its own members (club = [the club]); a university its own university (uni = [it]), narrowed by dept or year; a company every dimension but never a sensitive club (422 outreach.sensitive_target) nor an event that is not targetable (422 outreach.event_not_targetable; BE-161: the event dimension counts only students whose commercial message consent is in force); the club category (BE-207) reaches the members of the category's non-sensitive clubs only. Out of scope → 422 outreach.target_out_of_scope. When the organization needs at least 10 students (every scope but a club's own members), each value of a dimension with several values must reach 10 students together with the other dimensions (422 outreach.audience_value_too_small, the field names the value). The estimate follows countAudience; counting spends the org's audience count budget."
       operationId: createSegment
       parameters:
         - description: "Optional client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
@@ -39229,7 +39467,7 @@ paths:
       x-koro-surface: org
   /api/v1/orgs/{org_id}/stats/company:
     get:
-      description: "The company's saved audiences with their stored estimates, the reach of its posts and dispatches, its contact requests with their acceptance rate and its package usage (SR §8 Şirket). Numbers about students are estimates: null below 10, rounded down to their bucket. university_id, department_id and class_year narrow the audiences and dispatches to those whose audience names them (a department names its university); their stored estimates pass through, nothing is counted again and the daily count budget is not spent (BE-190). The other sections are not about an audience. Default range: the last 30 days. Another kind of org is not found. The range is whole days in Europe/Istanbul (from and to inclusive, at most 366 days)."
+      description: "The company's saved audiences with their stored estimates, the reach of its posts and dispatches, its contact requests with their acceptance rate and its package usage (SR §8 Şirket). Numbers about students are estimates: null below 10, rounded down to their bucket. university_id, department_id, class_year and club_category (BE-207) narrow the audiences and dispatches to those whose audience names them (a department names its university); their stored estimates pass through, nothing is counted again and the daily count budget is not spent (BE-190). The other sections are not about an audience. Default range: the last 30 days. Another kind of org is not found. The range is whole days in Europe/Istanbul (from and to inclusive, at most 366 days)."
       operationId: getCompanyStats
       parameters:
         - description: Org ID
@@ -39279,6 +39517,23 @@ paths:
           schema:
             description: Audiences and dispatches that name this class year (1-8)
             pattern: ^[1-8]$
+            type: string
+        - description: Audiences and dispatches that name this club category (BE-207; the categories an audience may name)
+          explode: false
+          in: query
+          name: club_category
+          schema:
+            description: Audiences and dispatches that name this club category (BE-207; the categories an audience may name)
+            enum:
+              - academic
+              - technology
+              - career
+              - entrepreneurship
+              - arts
+              - culture
+              - sports
+              - social_responsibility
+              - hobby
             type: string
       responses:
         "200":

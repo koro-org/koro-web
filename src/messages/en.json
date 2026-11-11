@@ -1698,7 +1698,8 @@
       "popularInUniversity": "Popular at your university",
       "attendedOrganiserOrg": "An organisation whose event you attended",
       "eligibleYear": "Open to your class year",
-      "deadlineSoon": "Deadline soon"
+      "deadlineSoon": "Deadline soon",
+      "matchesInterest": "Matches your interests"
     }
   },
   "terms": {
@@ -2087,7 +2088,8 @@
       "target_out_of_scope": "This audience is outside the organization's targeting scope. A club can target its own members only.",
       "post_gone": "The post was deleted or removed.",
       "post_not_published": "The post is not published.",
-      "event_not_targetable": "This event cannot be used for targeting (it is not public, was cancelled, is sensitive or is more than a year old)."
+      "event_not_targetable": "This event cannot be used for targeting (it is not public, was cancelled, is sensitive or is more than a year old).",
+      "audience_value_too_small": "Together with the other criteria, this choice reaches too few students. Remove it or widen the criteria."
     },
     "audit": {
       "invalid_range": "The date range is invalid.",
@@ -3538,13 +3540,15 @@
     "estimate": {
       "atLeast": "at least {count, number} students",
       "belowThreshold": "fewer than 10 students",
-      "unknown": "No number (fewer than 10 or not counted yet)"
+      "unknown": "No number (fewer than 10 or not counted yet)",
+      "approx": "about {count, number} students"
     },
     "count": {
       "count": "Count the audience",
       "counting": "Counting…",
       "result": "Estimated audience:",
-      "hint": "Only a rounded estimate is shown; there is no number below 10 students. Each count uses the organization's daily count allowance."
+      "hint": "Only a rounded estimate is shown; there is no number below 10 students. Each count uses the organization's daily count allowance.",
+      "noise": "For privacy, numbers are rounded and a small offset is added; the same choice always shows the same number. A small audience may show as “fewer than 10” even if a similar choice showed a number."
     },
     "channels": {
       "push": "Push notification",
@@ -3631,7 +3635,9 @@
       "estimate": "Estimated audience",
       "lastCounted": "Last counted",
       "archived": "Archived",
-      "attendedOnly": "Event attendees only (check-in)"
+      "attendedOnly": "Event attendees only (check-in)",
+      "clubCategories": "Club category: {list}",
+      "estimateNote": "Approximate: for privacy, numbers are rounded and a small offset is added; the same choice always shows the same number."
     },
     "list": {
       "title": "Segments",
@@ -3737,7 +3743,10 @@
             "unavailable": "Cannot be used for targeting (not public, cancelled, sensitive or more than a year old)."
           }
         }
-      }
+      },
+      "clubCategory": "Club category",
+      "clubCategoryHint": "Members of clubs in the chosen categories. Members of sensitive clubs are never included. Leave empty not to use the club category dimension.",
+      "tooSmall": "Too few students"
     }
   },
   "offerings": {
@@ -7249,7 +7258,9 @@
     "estimate": {
       "below": "< 10",
       "atLeast": "{count, number}+",
-      "note": "Counts of people are estimates: fewer than 10 is not shown, others are rounded down."
+      "note": "Counts of people are estimates: fewer than 10 is not shown, others are rounded down.",
+      "approx": "≈ {count, number}",
+      "audienceNote": "Counts of people are estimates: fewer than 10 is not shown, others are rounded. Audience estimates also carry a small privacy offset (≈); the same choice always shows the same number."
     },
     "range": {
       "label": "Statistics period",
@@ -7506,7 +7517,9 @@
         "company": "Filters narrow only the “{audience}” and “{dispatches}” cards; the other cards are all of your company’s figures.",
         "university": "The faculty and department filters narrow only the “{students}” card, the club filter only the “{clubs}” card.",
         "club": "Choosing an event narrows only the “{events}” card; members and sponsorship are the period’s figures."
-      }
+      },
+      "clubCategory": "Club category",
+      "clubCategoryHint": "Only audiences and dispatches that name this category."
     }
   }
 }
