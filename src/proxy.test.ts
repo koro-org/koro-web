@@ -53,6 +53,12 @@ describe('proxy', () => {
     expect(loc.search).toBe('');
   });
 
+  it('güvenlik bildiriminin yolu (BE-205) → güvenlik ayarları (307)', () => {
+    const res = proxy(get('/me/security'));
+    expect(res.status).toBe(307);
+    expect(new URL(res.headers.get('location')!).pathname).toBe('/ayarlar/guvenlik');
+  });
+
   it('yönetim yolu: rol bilinmeden yönetim ekranına 307, sorgulu biçim hedef sorgusuyla (WEB-032)', () => {
     const id = '0192f0a4-7b1c-7d2e-8f3a-123456789abc';
     const detail = new URL(proxy(get(`/admin/refund-requests/${id}`)).headers.get('location')!);

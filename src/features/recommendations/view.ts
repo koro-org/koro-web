@@ -18,6 +18,9 @@ import type {
  *
  * Fırsat çağrıları (BE-191, WEB-084): `post` akıştaki gönderinin aynısı (mevcut gönderi kartı); `deadline_soon` yalnız ek
  * rozettir ("Son başvuru yakında"), `attended_organiser` yazar kulüp değilse "etkinliğine katıldığın kurum".
+ *
+ * İlgi alanları (BE-204, WEB-089): üç türde de `matches_interest` → "İlgi alanına uygun". Profilde ilgi alanı yoksa
+ * (`interests: []`) bölüm profil düzenlemeye bağlantı verir (`suggestInterests`); profil okunamadıysa bağlantı yok.
  */
 export type RecommendationReasonKey =
   | 'followedClub'
@@ -74,6 +77,8 @@ export type RecommendationsView =
       events: RecommendedEventView[];
       clubs: RecommendedClubView[];
       opportunities: RecommendedOpportunityView[];
+      /** Profilde ilgi alanı yok: "İlgi alanlarını seç" bağlantısı. */
+      suggestInterests: boolean;
     }
   | {
       enabled: false;
@@ -136,6 +141,8 @@ export function opportunityReason(item: Pick<RecommendedOpportunityDTO, 'post' |
 export function toRecommendationsView(
   dto: RecommendationsDTO,
   mediaOrigin?: string,
+  /** Profilin ilgi alanları; `null` = okunamadı (bağlantı gösterilmez). */
+  interests: readonly string[] | null = null,
 ): RecommendationsView {
   if (!dto.enabled) return { enabled: false, offerToEnable: dto.choice === 'default' };
   const events: RecommendedEventView[] = [];
@@ -152,5 +159,11 @@ export function toRecommendationsView(
   const opportunities = dto.opportunities
     .filter((item) => item.post.kind === 'opportunity_call')
     .map((item) => ({ post: item.post, ...opportunityReason(item) }));
-  return { enabled: true, events, clubs, opportunities };
+  return {
+    enabled: true,
+    events,
+    clubs,
+    opportunities,
+    suggestInterests: interests !== null && interests.length === 0,
+  };
 }

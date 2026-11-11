@@ -71,7 +71,48 @@ describe('NotificationPreferencesForm', () => {
     );
   });
 
-  it('güvenlik bildirimi kapatılamaz: Go’nun iletisi', async () => {
+  it('güvenlik satırı her kanalda kilitli ve nedeni grupta (BE-205); diğer kategoriler gönderilir', async () => {
+    const calls = recorder();
+    server.use(
+      getPutMyNotificationPreferencesMockHandler(async (info) => {
+        await calls.record(info);
+        return { items };
+      }),
+    );
+    const locked: PreferenceDTO[] = [
+      ...(['email', 'push', 'in_app', 'web_push'] as const).map((channel) => ({
+        category: 'security' as const,
+        channel,
+        enabled: true,
+      })),
+      { category: 'event_updates', channel: 'email', enabled: true },
+    ];
+    renderWithProviders(<NotificationPreferencesForm items={locked} />);
+    const user = userEvent.setup();
+    const security = screen.getByRole('group', { name: 'Güvenlik' });
+    const boxes = within(security).getAllByRole('checkbox');
+    expect(boxes).toHaveLength(4);
+    for (const box of boxes) {
+      expect((box as HTMLInputElement).disabled).toBe(true);
+      expect((box as HTMLInputElement).checked).toBe(true);
+    }
+    expect(security.getAttribute('aria-describedby')).toBeTruthy();
+    expect(within(security).getByText(/her kanalda açık kalır/)).toBeTruthy();
+    await user.click(boxes[0]!);
+    expect((boxes[0] as HTMLInputElement).checked).toBe(true);
+    const events = screen.getByRole('group', { name: 'Etkinlik güncellemeleri' });
+    expect(
+      (within(events).getByRole('checkbox', { name: 'E-posta' }) as HTMLInputElement).disabled,
+    ).toBe(false);
+    await user.click(within(events).getByRole('checkbox', { name: 'E-posta' }));
+    await user.click(screen.getByRole('button', { name: 'Tercihleri kaydet' }));
+    await waitFor(() => expect(calls.bodies).toHaveLength(1));
+    expect(calls.bodies).toEqual([
+      { items: [{ category: 'event_updates', channel: 'email', enabled: false }] },
+    ]);
+  });
+
+  it('Go kilidi yine de dönerse (422) iletisi gösterilir', async () => {
     server.use(
       problem('put', '/api/v1/me/notification-preferences', {
         code: 'notify.security_preference_locked',
@@ -80,8 +121,8 @@ describe('NotificationPreferencesForm', () => {
     );
     renderWithProviders(<NotificationPreferencesForm items={items} />);
     const user = userEvent.setup();
-    const security = screen.getByRole('group', { name: 'Güvenlik' });
-    await user.click(within(security).getByRole('checkbox', { name: 'E-posta' }));
+    const events = screen.getByRole('group', { name: 'Etkinlik güncellemeleri' });
+    await user.click(within(events).getByRole('checkbox', { name: 'E-posta' }));
     await user.click(screen.getByRole('button', { name: 'Tercihleri kaydet' }));
     expect((await screen.findByRole('alert')).textContent).toContain(
       'Güvenlik bildirimleri kapatılamaz',

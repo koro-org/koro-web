@@ -5,6 +5,10 @@ import type { ReactElement, ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getListMyRecommendationsMockHandler } from '@/lib/api/generated/endpoints/recommend/recommend.msw';
+import {
+  getGetMyStudentProfileMockHandler,
+  getGetMyStudentProfileResponseMock,
+} from '@/lib/api/generated/endpoints/students/students.msw';
 import type { ClubCardDTO, EventCardDTO, RecommendationsDTO } from '@/lib/api/generated/model';
 import tr from '@/messages/tr.json';
 import { publicEvent, publicPost } from '@/test/fixtures/public';
@@ -80,8 +84,15 @@ async function draw(node: ReactNode) {
   return renderWithProviders((await resolveServerTree(node)) as ReactElement);
 }
 
+const profileWith = (interests: string[]) =>
+  getGetMyStudentProfileMockHandler({
+    ...getGetMyStudentProfileResponseMock(),
+    interests: interests as never,
+  });
+
 beforeEach(() => {
   incoming.headers = new Headers({ cookie: '__Host-koro_session=tok' });
+  server.use(profileWith(['technology']));
 });
 
 describe('öneri gerekçesi (reasons[0] rozeti)', () => {
@@ -128,6 +139,29 @@ describe('öneri gerekçesi (reasons[0] rozeti)', () => {
       reason: 'deadlineSoon',
       deadlineSoon: false,
     });
+  });
+
+  it('matches_interest üç türde de "İlgi alanına uygun" (BE-204)', () => {
+    expect(eventReason({ event: event(), reasons: ['matches_interest', 'starting_soon'] })).toEqual(
+      { reason: 'matchesInterest', startingSoon: true },
+    );
+    expect(opportunityReason({ post: call(), reasons: ['matches_interest'] }).reason).toBe(
+      'matchesInterest',
+    );
+    const view = toRecommendationsView(on({ clubs: [{ club, reasons: ['matches_interest'] }] }));
+    expect(view.enabled && view.clubs.map((c) => c.reason)).toEqual(['matchesInterest']);
+    expect(R.matchesInterest).toBe('İlgi alanına uygun');
+  });
+
+  it('ilgi alanı bağlantısı yalnız profil okunmuş ve ilgi alanı boşken', () => {
+    const suggest = (interests: readonly string[] | null) => {
+      const view = toRecommendationsView(on(), undefined, interests);
+      return view.enabled && view.suggestInterests;
+    };
+    expect(suggest([])).toBe(true);
+    expect(suggest(['technology'])).toBe(false);
+    expect(suggest(null)).toBe(false);
+    expect(suggest(undefined as never)).toBe(false);
   });
 
   it('fırsat listesine yalnız fırsat çağrısı girer', () => {
@@ -233,9 +267,43 @@ describe('"Senin için" bölümü', () => {
     expect(within(calls).getByRole('button', { name: tr.feed.like })).toBeTruthy();
   });
 
+  it('ilgi alanı boşsa profildeki ilgi alanlarına bağlantı; doluysa yok', async () => {
+    server.use(getListMyRecommendationsMockHandler(on()), profileWith([]));
+    const { unmount } = await draw(<ForYou />);
+    const region = screen.getByRole('region', { name: T.title });
+    expect(within(region).getByRole('link', { name: T.interestsLink }).getAttribute('href')).toBe(
+      '/profil#ilgi-alanlari',
+    );
+    unmount();
+    server.use(profileWith(['arts']));
+    await draw(<ForYou />);
+    expect(screen.queryByRole('link', { name: T.interestsLink })).toBeNull();
+  });
+
+  it('profil okunamazsa öneriler yine görünür, bağlantı yok', async () => {
+    server.use(
+      getListMyRecommendationsMockHandler(on()),
+      problem('get', '/api/v1/me/student-profile', { status: 503, code: 'unavailable' }),
+    );
+    await draw(<ForYou />);
+    expect(screen.getByRole('region', { name: T.eventsTitle })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: T.interestsLink })).toBeNull();
+  });
+
+  it('kulüp kartında "İlgi alanına uygun" rozeti', async () => {
+    server.use(
+      getListMyRecommendationsMockHandler(on({ clubs: [{ club, reasons: ['matches_interest'] }] })),
+    );
+    await draw(<ForYou />);
+    const clubs = screen.getByRole('region', { name: T.clubsTitle });
+    expect(within(clubs).getByText(R.matchesInterest)).toBeTruthy();
+  });
+
   it('öneri yoksa boş durum', async () => {
     await draw(
-      <ForYouSection view={{ enabled: true, events: [], clubs: [], opportunities: [] }} />,
+      <ForYouSection
+        view={{ enabled: true, events: [], clubs: [], opportunities: [], suggestInterests: false }}
+      />,
     );
     expect(screen.getByText(T.empty)).toBeTruthy();
   });

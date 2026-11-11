@@ -18,11 +18,16 @@ import { useApiForm } from '@/lib/forms/use-api-form';
 /**
  * Bildirim tercihleri (`getMyNotificationPreferences` / `putMyNotificationPreferences`): her kategori × kanal
  * çifti bir onay kutusu; yalnız değişen çiftler gönderilir. Güvenlik bildirimleri kapatılamaz (Go: 422
- * `notify.security_preference_locked`); ticari iletiler burada değil, izinlerde (rıza) yönetilir.
+ * `notify.security_preference_locked`; BE-205: e-posta, mobil, uygulama içi ve tarayıcı bildirimi dahil her kanalda):
+ * `security` satırının bütün kutuları kilitli ve nedeni grubun ipucunda. Ticari iletiler burada değil, izinlerde (rıza)
+ * yönetilir.
  */
 type Values = Record<string, Record<string, boolean>>;
 
 const schema = z.record(z.string(), z.record(z.string(), z.boolean()));
+
+/** Kapatılamayan kategori (Go'nun kilidi; gösterim için). */
+export const LOCKED_CATEGORY = 'security';
 
 function toValues(items: readonly PreferenceDTO[]): Values {
   const values: Values = {};
@@ -80,9 +85,11 @@ export function NotificationPreferencesForm({ items }: { items: readonly Prefere
         <CheckboxGroup
           key={category}
           name={category}
+          hint={category === LOCKED_CATEGORY ? t('securityLocked') : undefined}
           items={channelsOf(category).map((channel) => ({
             key: channel,
             label: t(`channels.${channel}`),
+            disabled: category === LOCKED_CATEGORY,
           }))}
         />
       ))}

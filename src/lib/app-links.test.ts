@@ -266,6 +266,7 @@ describe('bildirim bağlantı kataloğu (x-koro-link-paths)', () => {
     [`/me/conversations/${ID}`, `/mesajlar/konusmalar/${ID}`],
     [`/me/registrations/${ID}`, `/etkinliklerim/kayit/${ID}`],
     ['/me/security-events', '/ayarlar/guvenlik'],
+    ['/me/security', '/ayarlar/guvenlik'],
     ['/me/terms', '/ayarlar/kullanim-kosullari'],
     [`/posts/${ID}`, `/gonderiler/${ID}`],
     ['/clubs/by-slug/odtu-robotik', '/kulupler/odtu-robotik'],

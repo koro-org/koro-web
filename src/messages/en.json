@@ -844,6 +844,12 @@
       "expectedGraduationHint": "Year and month (YYYY-MM). Leave empty to clear it.",
       "submit": "Save profile"
     },
+    "interests": {
+      "title": "Interests",
+      "label": "Your interests",
+      "hint": "You can choose up to {max}. Used only to show you recommendations; nobody else can see them.",
+      "submit": "Save interests"
+    },
     "degreeLevels": {
       "associate": "Associate",
       "bachelor": "Bachelor's",
@@ -1421,6 +1427,7 @@
     "notifications": {
       "intro": "Choose the channels for each kind of notification.",
       "securityHint": "Security notifications cannot be turned off. Campaign and announcement messages are managed on the My consents page.",
+      "securityLocked": "Notifications about your account security (password, two-step verification, phone and e-mail changes) stay on in every channel, including e-mail, mobile notification, in the app and browser notification; they cannot be turned off.",
       "submit": "Save preferences",
       "noChanges": "No preference was changed.",
       "categories": {
@@ -1686,6 +1693,7 @@
     "offerTitle": "Would you like to turn on recommendations?",
     "offDescription": "Recommendations are made only from your own data and shown only to you. You can turn them on or off in your privacy settings.",
     "settingsLink": "Privacy settings",
+    "interestsLink": "Choose your interests for better recommendations",
     "reasons": {
       "followedClub": "A club you follow",
       "followedOrg": "An organisation you follow",
@@ -2291,7 +2299,8 @@
     "emptyUnread": "You have no unread notifications.",
     "read": "Read",
     "unread": "Unread",
-    "markRead": "Mark as read"
+    "markRead": "Mark as read",
+    "security": "Security"
   },
   "feed": {
     "title": "Announcements",

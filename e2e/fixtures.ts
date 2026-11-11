@@ -28,8 +28,17 @@ import {
   getGetPostResponseMock,
 } from '@/lib/api/generated/endpoints/feed/feed.msw';
 import { getAdminGetProductMetricsMockHandler } from '@/lib/api/generated/endpoints/kvkk/kvkk.msw';
-import { getGetMyWebPushConfigMockHandler } from '@/lib/api/generated/endpoints/notify/notify.msw';
-import { getGetMyPrivacyMockHandler } from '@/lib/api/generated/endpoints/students/students.msw';
+import {
+  getGetMyNotificationPreferencesMockHandler,
+  getGetMyWebPushConfigMockHandler,
+  getListMyNotificationsMockHandler,
+  getListMyNotificationsResponseMock,
+} from '@/lib/api/generated/endpoints/notify/notify.msw';
+import {
+  getGetMyPrivacyMockHandler,
+  getGetMyStudentProfileMockHandler,
+  getGetMyStudentProfileResponseMock,
+} from '@/lib/api/generated/endpoints/students/students.msw';
 import { getListMyRecommendationsMockHandler } from '@/lib/api/generated/endpoints/recommend/recommend.msw';
 import {
   getGetAdminQueuesMockHandler,
@@ -434,7 +443,8 @@ const RECOMMENDATIONS = {
   enabled: true,
   choice: 'default' as const,
   events: [{ event: EVENT, reasons: ['followed_org' as const, 'starting_soon' as const] }],
-  clubs: [{ club: CLUB_CARDS.items[0]!, reasons: ['popular_in_university' as const] }],
+  // WEB-089: ilgi alanı gerekçesi (BE-204) kulüp kartında.
+  clubs: [{ club: CLUB_CARDS.items[0]!, reasons: ['matches_interest' as const] }],
   opportunities: [
     { post: OPPORTUNITY_POST, reasons: ['eligible_year' as const, 'deadline_soon' as const] },
   ],
@@ -948,6 +958,22 @@ export const LEGAL_PRIVACY_NOTICE = {
 };
 
 /**
+ * İlgi alanları ve güvenlik bildirimleri (WEB-089; BE-204, BE-205): öğrenci profilinde ilgi alanı yok (panelde "İlgi
+ * alanlarını seç" bağlantısı, profilde boş seçim); bildirim tercihlerinde güvenlik (kilitli) ve etkinlik güncellemeleri
+ * (düzenlenebilir) e-posta + tarayıcı kanalında. Taklit her diziyi 4 öğeye kırptığı için (`mock-api.ts` `sanitize`,
+ * sabit veri dahil) tablo 4 satır; dört kanalın kilidi birim testinde. Bildirim listesinin başında `/me/security` bağlantılı bir güvenlik bildirimi (kalkan rozeti). Taklidin geri kalanı
+ * üretilmiş yanıtla kalır (aynı istek tohumu).
+ */
+export const SECURITY_NOTIFICATION_TITLE = 'Parolan değiştirildi';
+const PREFERENCE_CATEGORIES = ['security', 'event_updates'] as const;
+const PREFERENCE_CHANNELS = ['email', 'web_push'] as const;
+const NOTIFICATION_PREFERENCES = {
+  items: PREFERENCE_CATEGORIES.flatMap((category) =>
+    PREFERENCE_CHANNELS.map((channel) => ({ category, channel, enabled: true })),
+  ),
+};
+
+/**
  * Telefon bölümünün durumları (WEB-074, BE-186). Oturum değeri hesabı seçer: `getMe` parola kanıtlı (TOTP kapalı),
  * rolsüz hesap döndürür. Değer anlamsızdır, yalnız taklit okur; tarayıcı istekleri cookie'siz taklide gider.
  */
@@ -1095,4 +1121,27 @@ export const fixtureHandlers = [
       social_links: { instagram: 'https://instagram.com/e2ekulup' },
     }),
   ),
+  // WEB-089 (BE-204, BE-205).
+  getGetMyStudentProfileMockHandler(() => ({
+    ...getGetMyStudentProfileResponseMock(),
+    interests: [],
+  })),
+  getGetMyNotificationPreferencesMockHandler(NOTIFICATION_PREFERENCES),
+  getListMyNotificationsMockHandler(() => {
+    const list = getListMyNotificationsResponseMock();
+    return {
+      ...list,
+      items: [
+        {
+          notification_id: '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c89',
+          kind: 'identity.security_password_changed',
+          title: SECURITY_NOTIFICATION_TITLE,
+          body: 'Hesabının parolası değiştirildi. Bu sen değilsen hemen parolanı sıfırla.',
+          link_path: '/me/security',
+          created_at: NOW,
+        },
+        ...list.items.slice(0, 3),
+      ],
+    };
+  }),
 ];

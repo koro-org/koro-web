@@ -4,6 +4,7 @@ import { getCurrentUser } from '@/features/auth/server/current-user';
 import { loadDepartments, loadSkillCatalog } from '@/features/profile/catalog';
 import { AccountForm } from '@/features/profile/components/account-form';
 import { Experiences } from '@/features/profile/components/experiences';
+import { InterestsForm } from '@/features/profile/components/interests-form';
 import { LanguagesForm } from '@/features/profile/components/languages-form';
 import { SkillsForm } from '@/features/profile/components/skills-form';
 import { StudentProfileForm } from '@/features/profile/components/student-profile-form';
@@ -37,6 +38,7 @@ export default async function Page({ params }: LocaleParams) {
       {profile ? (
         <>
           <StudentProfileForm profile={profile} departments={departments} />
+          <InterestsForm interests={profile.interests} />
           <Experiences items={profile.experiences} />
           <LanguagesForm items={profile.languages} />
           <SkillsForm items={profile.skills} catalog={catalog} />
