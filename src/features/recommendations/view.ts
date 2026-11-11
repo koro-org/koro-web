@@ -31,12 +31,14 @@ export type RecommendationReasonKey =
   | 'popularInUniversity'
   | 'attendedOrganiserOrg'
   | 'eligibleYear'
-  | 'deadlineSoon';
+  | 'deadlineSoon'
+  | 'matchesInterest';
 
 const EVENT_REASONS: Record<
   Exclude<RecommendedEventDTOReasonsItem, 'followed_org'>,
   RecommendationReasonKey
 > = {
+  matches_interest: 'matchesInterest',
   attended_category: 'attendedCategory',
   same_university: 'sameUniversity',
   popular: 'popular',
@@ -45,6 +47,7 @@ const EVENT_REASONS: Record<
 
 const CLUB_REASONS: Record<RecommendedClubDTOReasonsItem, RecommendationReasonKey> = {
   attended_organiser: 'attendedOrganiser',
+  matches_interest: 'matchesInterest',
   popular_in_department: 'popularInDepartment',
   popular_in_university: 'popularInUniversity',
 };
@@ -100,6 +103,7 @@ const OPPORTUNITY_REASONS: Record<
   Exclude<RecommendedOpportunityDTOReasonsItem, 'followed_org' | 'attended_organiser'>,
   RecommendationReasonKey
 > = {
+  matches_interest: 'matchesInterest',
   same_university: 'sameUniversity',
   eligible_year: 'eligibleYear',
   popular: 'popular',

@@ -38,7 +38,7 @@ export async function CompanyStatsView({
   ctx: OrgContext;
   filtered?: boolean;
 }) {
-  const { t, format, num, rate, estimate } = await statsText();
+  const { t, format, num, rate, estimate, audience } = await statsText();
   const [tDispatch, tContacts, tFeatures] = await Promise.all([
     getTranslations('outreach.statuses'),
     getTranslations('contactRequests.statuses'),
@@ -72,7 +72,7 @@ export async function CompanyStatsView({
                     <Link href={ctx.paths.segment(s.segment_id)}>{s.name}</Link>
                   </TableRowHeader>
                   <TableCell label={t('company.audience.estimate')} className="tabular-nums">
-                    {estimate(s.estimate, filtered)}
+                    {audience(s.estimate, filtered)}
                   </TableCell>
                   <TableCell label={t('company.audience.countedAt')}>
                     {s.counted_at
@@ -86,7 +86,7 @@ export async function CompanyStatsView({
         ) : filtered ? (
           <p className="text-muted-foreground">{t('company.audience.noneFiltered')}</p>
         ) : null}
-        <p className="text-sm text-muted-foreground">{t('estimate.note')}</p>
+        <p className="text-sm text-muted-foreground">{t('estimate.audienceNote')}</p>
         <p>
           <Link href={ctx.paths.segments}>{t('company.audience.segmentsLink')}</Link>
         </p>

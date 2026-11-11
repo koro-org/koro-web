@@ -63,6 +63,7 @@ const PLATFORM_STATS: PlatformStats = {
     content_reports: 4,
     kvkk_requests: null,
     student_documents: 0,
+    tax_id_reviews: 0,
   },
   users: {
     total: 1200,
@@ -285,6 +286,34 @@ describe('yönetim ana sayfası istatistikleri', () => {
       '/sirket/x?baslangic=2026-10-03',
     );
   });
+
+  it('şirket süzgeçlerinde kulüp kategorisi (WEB-090, BE-207): dokuz seçenek kulüp etiketleriyle, adreste "kategori"', async () => {
+    const { companyFilterSet } = await import('./server/panel-filters');
+    const filters = await companyFilterSet(
+      { filters: { query: {}, rejected: {} }, universities: [] },
+      { applied: { club_category: 'career' }, rejected: {} },
+      { query: {}, invalid: false },
+    );
+    await draw(
+      <StatsRangeForm
+        id="r"
+        path="/sirket/x"
+        range={RANGE}
+        today="2026-11-01"
+        invalid={false}
+        filters={filters}
+      />,
+    );
+    const select = screen.getByLabelText(T.filters.clubCategory) as HTMLSelectElement;
+    expect(select.name).toBe('kategori');
+    expect(select.value).toBe('career');
+    const labels = Array.from(select.options).map((o) => o.textContent);
+    expect(labels).toContain(tr.clubs.categories.technology);
+    for (const hidden of ['religious', 'political', 'identity', 'other'] as const) {
+      expect(labels).not.toContain(tr.clubs.categories[hidden]);
+    }
+    expect(select.options).toHaveLength(10);
+  });
 });
 
 describe('kulüp paneli istatistikleri', () => {
@@ -423,9 +452,11 @@ describe('şirket paneli istatistikleri', () => {
     };
     await draw(<CompanyStatsView stats={stats} ctx={ctx('company')} />);
     const audience = section(T.company.audience.title);
+    // Segment tahmini yaklaşık (BE-203 sapma): "≈ 150", "en az" değil; dağıtım sayaçları "N+".
     expect(within(audience).getByRole('row', { name: /Bilgisayar 3\. sınıf/ }).textContent).toMatch(
-      /150\+/,
+      /≈ 150/,
     );
+    expect(within(audience).getByText(T.estimate.audienceNote)).toBeTruthy();
     expect(within(audience).getByRole('row', { name: /Küçük grup/ }).textContent).toMatch(/< 10/);
     const dispatches = section(T.company.dispatches.title);
     expect(stat(dispatches, T.company.dispatches.eligible)).toBe('100+');

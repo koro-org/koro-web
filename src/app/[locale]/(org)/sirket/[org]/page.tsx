@@ -29,6 +29,7 @@ import {
   getGetCompanyStatsUrl,
   type getCompanyStatsResponse,
 } from '@/lib/api/generated/endpoints/stats/stats';
+import type { GetCompanyStatsParams } from '@/lib/api/generated/model';
 
 export const generateMetadata = orgTitle('overview');
 
@@ -37,7 +38,7 @@ export const generateMetadata = orgTitle('overview');
  * olmayan üyede Go 403 → özet gösterilmez) ve sık işler (bağlantılar kolaylık; yetki Go'da). İncelemedeki şirkette
  * (`pending_review`, WEB-036) neyin onayı beklediği ve bu sürede tamamlanabilecekler yazılır. Yönetim rolünde
  * istatistikler (WEB-049, BE-163 `getCompanyStats`; varsayılan son 30 gün; Go 403/404 → bölüm gizlenir), üniversite/
- * bölüm/sınıf süzgeçleri (WEB-085, BE-190; adreste, aralık seçiciyle aynı formda) ve sponsorluk sonuçları (BE-189).
+ * bölüm/sınıf/kulüp kategorisi süzgeçleri (WEB-085, BE-190, WEB-090; adreste, aralık seçiciyle aynı formda) ve sponsorluk sonuçları (BE-189).
  */
 export default async function Page({
   params,
@@ -60,7 +61,8 @@ export default async function Page({
       }),
       ctx.management
         ? readStats<getCompanyStatsResponse>(
-            (query) => getGetCompanyStatsUrl(ctx.orgId, query),
+            // Süzgeç değerleri `statsFilters`'ta sözleşmenin listesiyle denetlendi (kulüp kategorisi enum'u).
+            (query) => getGetCompanyStatsUrl(ctx.orgId, query as GetCompanyStatsParams),
             range,
             options.filters,
           )

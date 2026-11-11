@@ -16,6 +16,8 @@ import { dispatchChannels } from '@/features/outreach/channels';
 import { AudienceCount } from '@/features/outreach/components/audience-count';
 import { EstimateText } from '@/features/outreach/components/estimate-text';
 import type { EstimateText as Estimate } from '@/features/outreach/estimate';
+import { useValueFloor, type ValueFloor } from '@/features/outreach/use-value-floor';
+import { withFormLocations } from '@/features/outreach/value-floor';
 import {
   DefinitionFields,
   useDefinitionLabels,
@@ -55,6 +57,8 @@ export type TargetedAudience = { definition: SegmentDefinitionDTO } | { editable
  * üyelerinde yok), şirketin `targeted_post`/`targeted_dispatch` hakkı Go'da; hata kodu (ör. 403
  * `entitlements.not_entitled`) çevrilir. "Yayımlanınca bildir" seçilirse dağıtım aynı işlemde
  * planlanır (`dispatch`; ticari ileti yalnız rızası olanlara, uygulama içine gitmez). Taslak açılır; yayımlama listede.
+ * Go'nun kitle konumları (`body.audience.definition.*`, `body.audience.segment_id…`) formun alanlarına çevrilir
+ * (`withFormLocations`); değer alt sınırı reddinde (BE-203) tanımdaki seçim işaretlenir (`useValueFloor`).
  */
 export function CreateTargetedPostForm({
   orgId,
@@ -74,6 +78,7 @@ export function CreateTargetedPostForm({
   const guard = useStepUpGuard();
   const idempotency = useIdempotencyKeeper();
   const editable = 'editable' in audience;
+  const floor = useValueFloor();
   const form = useApiForm(
     targetedPostSchema({ editableDefinition: editable }),
     newTargetedPostDefaults(kind),
@@ -99,9 +104,17 @@ export function CreateTargetedPostForm({
             const definition =
               'definition' in audience ? audience.definition : toDefinition(values.definition);
             const body = targetedPostBody(values, definition, mediaBody(images, fileIds));
-            return okData(
-              await createTargetedPost(orgId, body, { headers: idempotency.headers(body) }),
-            );
+            try {
+              return await floor.watch(
+                'definition' in body.audience ? definition : undefined,
+                async () =>
+                  okData(
+                    await createTargetedPost(orgId, body, { headers: idempotency.headers(body) }),
+                  ),
+              );
+            } catch (error) {
+              throw withFormLocations(error);
+            }
           };
           return uploadImagesAndAttach(
             images.map((i) => i.file),
@@ -112,7 +125,13 @@ export function CreateTargetedPostForm({
       }
       onSuccess={() => router.push(orgPanelPaths(kind, orgId).posts)}
     >
-      <AudienceFields orgId={orgId} kind={kind} audience={audience} segments={segments} />
+      <AudienceFields
+        orgId={orgId}
+        kind={kind}
+        audience={audience}
+        segments={segments}
+        floor={floor}
+      />
       <PostContentFields orgId={orgId} panelKind={kind} events={events} commercial />
       <DispatchFields />
       <SubmitButton>{t('create')}</SubmitButton>
@@ -125,11 +144,13 @@ function AudienceFields({
   kind,
   audience,
   segments,
+  floor,
 }: {
   orgId: string;
   kind: PanelKind;
   audience: TargetedAudience;
   segments: readonly SegmentOption[];
+  floor: ValueFloor;
 }) {
   const t = useTranslations('postsManage.targeted');
   const source = useWatch({ name: 'audience_source' }) as (typeof AUDIENCE_SOURCES)[number];
@@ -156,7 +177,7 @@ function AudienceFields({
       ) : (
         // Segmente geçip dönünce seçimlerin adları kaybolmasın: düzenleyici takılı kalır, yalnız gizlenir.
         <div hidden={source !== 'definition'}>
-          <DefinitionFields orgId={orgId} chosen={NO_CHOSEN} />
+          <DefinitionFields orgId={orgId} chosen={NO_CHOSEN} floor={floor} />
         </div>
       )}
       {source === 'segment' ? (

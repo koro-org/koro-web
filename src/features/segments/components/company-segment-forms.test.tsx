@@ -345,3 +345,111 @@ describe('şirket segmenti: etkinlik boyutu (WEB-046)', () => {
     expect(screen.queryByLabelText('Yalnız katılanlar (check-in)')).toBeNull();
   });
 });
+
+describe('kulüp kategorisi ve değer alt sınırı (WEB-090; BE-203, BE-207)', () => {
+  const categoryGroup = () =>
+    screen.getByText('Kulüp kategorisi', { selector: 'legend' }).closest('fieldset')!;
+
+  it('dokuz kategori, hassas kategori ve "Diğer" yok; gövdeye seçenek sırasıyla gider', async () => {
+    const created = recorder();
+    server.use(
+      getCreateSegmentMockHandler(async (info) => {
+        await created.record(info);
+        return { ...getCreateSegmentResponseMock(), segment_id: SEGMENT };
+      }),
+    );
+    renderWithProviders(<CreateCompanySegmentForm orgId={ORG} />);
+    const user = userEvent.setup();
+    const group = categoryGroup();
+    expect(within(group).getAllByRole('checkbox')).toHaveLength(9);
+    for (const hidden of ['İnanç', 'Siyaset', 'Kimlik', 'Diğer']) {
+      expect(within(group).queryByLabelText(hidden)).toBeNull();
+    }
+    expect(
+      within(group).getByText(/Hassas kulüplerin üyeleri hiçbir zaman dahil edilmez/),
+    ).toBeTruthy();
+
+    await user.type(screen.getByLabelText('Segment adı'), 'Teknoloji');
+    await user.click(within(group).getByLabelText('Kariyer'));
+    await user.click(within(group).getByLabelText('Teknoloji'));
+    expect(screen.getByText('Kullanılan boyut: 1/4')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Segmenti kaydet' }));
+    await waitFor(() => expect(navigationMock.router.push).toHaveBeenCalled());
+    expect(created.bodies).toEqual([
+      { name: 'Teknoloji', definition: { club_category: ['technology', 'career'] } },
+    ]);
+  });
+
+  it('kaydetmede alt sınır reddi: konumdaki seçim işaretlenir, sayı gösterilmez', async () => {
+    server.use(
+      problem('post', '/api/v1/orgs/:orgId/segments', {
+        status: 422,
+        code: 'outreach.audience_value_too_small',
+        errors: [{ location: 'body.definition.year[1]', message: 'x' }],
+      }),
+    );
+    renderWithProviders(<CreateCompanySegmentForm orgId={ORG} />);
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText('Segment adı'), 'Sınıflar');
+    await user.click(screen.getByLabelText('4. sınıf'));
+    await user.click(screen.getByLabelText('2. sınıf'));
+    await user.click(screen.getByRole('button', { name: 'Segmenti kaydet' }));
+    // Gövde sıralı (`year: [2, 4]`): 1. sıra = 4. sınıf.
+    const badge = await screen.findByText('Çok az öğrenci');
+    expect(badge.closest('label')!.textContent).toContain('4. sınıf');
+    expect(screen.getAllByText(/çok az öğrenciye ulaşıyor/).length).toBeGreaterThan(0);
+    expect(navigationMock.router.push).not.toHaveBeenCalled();
+
+    // Seçim çıkınca işaret kalkar.
+    await user.click(screen.getByLabelText(/4\. sınıf/));
+    expect(screen.queryByText('Çok az öğrenci')).toBeNull();
+  });
+
+  it('kitle sayımında alt sınır reddi seçici öğesini işaretler; başarılı sayım "yaklaşık"', async () => {
+    server.use(
+      getListClubsMockHandler(() => ({
+        items: [club({}), club({ club_id: C2, name: 'Satranç' })],
+      })),
+      problem('post', '/api/v1/orgs/:orgId/audience-counts', {
+        status: 422,
+        code: 'outreach.audience_value_too_small',
+        errors: [{ location: 'body.definition.club[1]', message: 'x' }],
+      }),
+    );
+    renderWithProviders(<CreateCompanySegmentForm orgId={ORG} />);
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText('Kulüp ara'), 'kulüp{Enter}');
+    await user.click(await screen.findByRole('button', { name: 'Robotik Kulübü kulübünü seç' }));
+    await user.click(screen.getByRole('button', { name: 'Satranç kulübünü seç' }));
+    await user.click(screen.getByRole('button', { name: 'Kitleyi say' }));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/çok az öğrenciye ulaşıyor/);
+    const chip = screen.getByRole('button', { name: 'Satranç kulübünü çıkar' }).closest('li')!;
+    expect(within(chip).getByText('Çok az öğrenci')).toBeTruthy();
+    const other = screen
+      .getByRole('button', { name: 'Robotik Kulübü kulübünü çıkar' })
+      .closest('li')!;
+    expect(within(other).queryByText('Çok az öğrenci')).toBeNull();
+
+    server.use(
+      getCountAudienceMockHandler(() => ({
+        ...getCountAudienceResponseMock(),
+        count: 150,
+        below_threshold: false,
+      })),
+    );
+    await user.click(screen.getByRole('button', { name: 'Kitleyi say' }));
+    expect(await screen.findByText('Tahmini kitle: yaklaşık 150 öğrenci')).toBeTruthy();
+    expect(screen.queryByText('Çok az öğrenci')).toBeNull();
+    expect(screen.getByText(/küçük bir sapma eklenir/)).toBeTruthy();
+  });
+
+  it('etkinlik seçici en çok 10 (sözleşme)', () => {
+    renderWithProviders(<CreateCompanySegmentForm orgId={ORG} />);
+    expect(screen.getByText(/En çok 10 etkinlik/)).toBeTruthy();
+  });
+
+  it('kulübün segment formunda kulüp kategorisi yok', () => {
+    renderWithProviders(<CreateSegmentForm orgId={ORG} kind="club" definition={{ club: [ORG] }} />);
+    expect(screen.queryByText('Kulüp kategorisi')).toBeNull();
+  });
+});

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/api/http';
 import type { MetricDTO } from '@/lib/api/generated/model';
 
-import { isFiltered, keepKnown, rangeSearch, statsFilters } from './filters';
+import { isFiltered, keepKnown, rangeSearch, STATS_CLUB_CATEGORIES, statsFilters } from './filters';
 import { estimateView, labelOr, metricFraction, metricView, splitNorthStar } from './format';
 import { hasQueues, queueRows } from './queues';
 import { statsRange } from './range';
@@ -92,6 +92,25 @@ describe('statsFilters (WEB-085)', () => {
     expect(statsFilters({ fakulte: U1, bolum: U2 }, 'university')).toEqual({
       query: { faculty_id: U1 },
       rejected: { department_id: 'conflict' },
+    });
+  });
+
+  it('şirkette kulüp kategorisi (BE-207): yalnız sözleşmenin dokuz değeri, hassas ve "Diğer" düşer', () => {
+    expect(STATS_CLUB_CATEGORIES).toHaveLength(9);
+    for (const sensitive of ['religious', 'political', 'identity', 'other']) {
+      expect(STATS_CLUB_CATEGORIES).not.toContain(sensitive);
+    }
+    expect(statsFilters({ kategori: 'technology' }, 'company')).toEqual({
+      query: { club_category: 'technology' },
+      rejected: {},
+    });
+    expect(statsFilters({ kategori: 'religious' }, 'company')).toEqual({
+      query: {},
+      rejected: { club_category: 'invalid' },
+    });
+    expect(statsFilters({ kategori: 'technology' }, 'university')).toEqual({
+      query: {},
+      rejected: {},
     });
   });
 
@@ -302,6 +321,7 @@ describe('kuyruk kartı (BE-196, WEB-086)', () => {
     content_reports: null,
     kvkk_requests: null,
     student_documents: null,
+    tax_id_reviews: null,
   };
 
   it('null satır düşer, 0 kalır; sıra ve hedefler sabit', () => {

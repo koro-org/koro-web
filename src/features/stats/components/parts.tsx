@@ -43,6 +43,15 @@ export async function statsText() {
       if (v.kind === 'atLeast') return t('estimate.atLeast', { count: v.count });
       return filtered ? t('filters.notEnough') : t('estimate.below');
     },
+    /**
+     * Segmentin saklı kitle tahmini → "< 10" / "≈ N": sayı yuvarlanmış ve tanıma bağlı sabit bir sapmalıdır (BE-203),
+     * "en az" denmez. Eşik altı `estimate` ile aynı.
+     */
+    audience: (e: AudienceCountDTO, filtered = false) => {
+      const v = estimateView(e);
+      if (v.kind === 'atLeast') return t('estimate.approx', { count: v.count });
+      return filtered ? t('filters.notEnough') : t('estimate.below');
+    },
     day: (day: string) =>
       format.dateTime(new Date(`${day}T12:00:00Z`), {
         dateStyle: 'medium',
