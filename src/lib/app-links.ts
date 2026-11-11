@@ -107,9 +107,9 @@ const WEB_ROUTES = {
   '/me/conversations/{conversation_id}': (p) => conversationPath(p.conversation_id!),
   '/me/registrations/{registration_id}': (p) => myRegistrationPath(p.registration_id!),
   '/me/security-events': () => SECURITY_PATH,
-  '/me/terms': () => TERMS_PATH,
-  // BE-205/206 sözleşme senkronu (WEB-090'da yalnız derleme için; ayrıntısı WEB-088/091): güvenlik ayarları.
+  // Güvenlik bildirimleri (BE-205, `identity.security_*`): parola, iki adımlı doğrulama, telefon, oturumlar.
   '/me/security': () => SECURITY_PATH,
+  '/me/terms': () => TERMS_PATH,
   '/me/student-verification': () => EDU_VERIFICATION_PATH,
   // Eski sipariş/fatura biçimleri (BE-144 öncesi): org kimliği yok, panel bulunamaz. Güncelleri `/orgs/{org_id}/…`.
   '/orders/{order_id}': null,

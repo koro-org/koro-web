@@ -19,3 +19,14 @@ export function filled(schema: z.ZodString): z.ZodString {
 export function blankAsUndefined<T extends z.ZodType>(schema: T) {
   return z.preprocess((value) => (value === '' ? undefined : value), schema);
 }
+
+/**
+ * Onay kutusu grubunun (`ChoiceGroup`) değeri her zaman dizi: react-hook-form tek kutulu grupta dizi yerine değer ya
+ * da `false` verir, hiç seçim yoksa `false`/`undefined`.
+ */
+export function choiceArray<T extends z.ZodType>(schema: T) {
+  return z.preprocess(
+    (value) => (Array.isArray(value) ? value : typeof value === 'string' ? [value] : []),
+    schema,
+  );
+}

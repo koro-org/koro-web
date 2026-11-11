@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import type { HTMLInputAutoCompleteAttribute, HTMLInputTypeAttribute, ReactNode } from 'react';
-import { useFormContext, useFormState } from 'react-hook-form';
+import { useFormContext, useFormState, useWatch } from 'react-hook-form';
 
 import { FieldError, FieldHint, fieldClasses } from '@/components/ui/field';
 import { useKeyTranslator } from '@/lib/forms/use-api-form';
@@ -162,18 +162,27 @@ type Option = { value: string; label: ReactNode; description?: ReactNode };
 
 /**
  * Çoklu seçim: kutuların hepsi aynı alanı (`name`) yazar, değer seçilen `value`'ların dizisidir. (Tek kutulu grupta
- * react-hook-form dizi yerine değer/`false` döndürür; şema bunu diziye çevirir.) Hata grup adına yazılır.
+ * react-hook-form dizi yerine değer/`false` döndürür; şema bunu diziye çevirir: `choiceArray`.) Hata grup adına
+ * yazılır. `max` verilirse sınıra ulaşınca seçilmemiş kutular kapanır (seçili olan bırakılabilir); sınırı söyleyen metin
+ * `hint`'te olmalı (kapalı kutunun nedeni okunur).
  */
 export function ChoiceGroup({
   name,
   options,
   hint,
+  max,
 }: {
   name: string;
   options: readonly Option[];
   hint?: ReactNode;
+  max?: number;
 }) {
   const { register, inputId, label, error, hintId, errorId } = useField(name);
+  const { control } = useFormContext();
+  const value: unknown = useWatch({ control, name, disabled: max === undefined });
+  const chosen = Array.isArray(value) ? value : typeof value === 'string' ? [value] : [];
+  const full = max !== undefined && chosen.length >= max;
+  const field = register(name);
   return (
     <fieldset
       aria-describedby={describedBy(hint ? hintId : false, error ? errorId : false)}
@@ -192,7 +201,8 @@ export function ChoiceGroup({
               value={option.value}
               className={fieldClasses.choiceInput}
               aria-invalid={error ? true : undefined}
-              {...register(name)}
+              {...field}
+              disabled={field.disabled || (full && !chosen.includes(option.value))}
             />
             <label htmlFor={id} className={fieldClasses.choiceLabel}>
               {option.label}
@@ -266,7 +276,8 @@ export function RadioGroup({
 
 /**
  * Bağımsız onay kutuları grubu: her kutu kendi boolean alanıdır (`<name>.<anahtar>`), hata grup adına
- * (`<name>`) yazılır. İsteğe bağlı rızalar için: kutular varsayılan olarak boştur.
+ * (`<name>`) yazılır. İsteğe bağlı rızalar için: kutular varsayılan olarak boştur. `disabled` kutu kilitlidir (değeri
+ * gösterilir, değiştirilemez); nedeni grubun `hint`'inde söylenir.
  */
 export function CheckboxGroup({
   name,
@@ -274,7 +285,7 @@ export function CheckboxGroup({
   hint,
 }: {
   name: string;
-  items: readonly { key: string; label: ReactNode; description?: ReactNode }[];
+  items: readonly { key: string; label: ReactNode; description?: ReactNode; disabled?: boolean }[];
   hint?: ReactNode;
 }) {
   const { register, inputId, label, error, hintId, errorId } = useField(name);
@@ -288,6 +299,7 @@ export function CheckboxGroup({
       {error ? <FieldError id={errorId}>{error}</FieldError> : null}
       {items.map((item, i) => {
         const id = i === 0 ? inputId : `${inputId}-${item.key}`;
+        const field = register(`${name}.${item.key}`);
         return (
           <div key={item.key} className={fieldClasses.choice}>
             <input
@@ -296,7 +308,8 @@ export function CheckboxGroup({
               className={fieldClasses.choiceInput}
               aria-invalid={error ? true : undefined}
               aria-describedby={item.description ? `${id}-description` : undefined}
-              {...register(`${name}.${item.key}`)}
+              {...field}
+              disabled={field.disabled || item.disabled}
             />
             <div className="flex min-w-0 flex-col">
               <label htmlFor={id} className={fieldClasses.choiceLabel}>

@@ -44,6 +44,9 @@ export const DASHBOARD_PATH = HOME_AFTER_LOGIN;
 export const PROFILE_PATH = '/profil';
 export const CV_PATH = '/profil/cv';
 export const EDU_VERIFICATION_PATH = '/profil/ogrenci-dogrulama';
+/** Profilde "İlgi alanları" bölümü (BE-204, WEB-089): öneri bölümünün bağlantısı oraya atlar. */
+export const INTERESTS_SECTION_ID = 'ilgi-alanlari';
+export const INTERESTS_PATH = `${PROFILE_PATH}#${INTERESTS_SECTION_ID}`;
 export const SETTINGS_PATH = '/ayarlar';
 export const ACCOUNT_SETTINGS_PATH = '/ayarlar/hesap';
 export const NOTIFICATION_SETTINGS_PATH = '/ayarlar/bildirimler';

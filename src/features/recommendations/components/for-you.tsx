@@ -10,7 +10,7 @@ import { EventCardList } from '@/features/events/components/event-card-list';
 import { PostArticle } from '@/features/feed/components/post-list';
 import { PostReaderActions } from '@/features/feed/components/post-reader-actions';
 import { Link } from '@/i18n/navigation';
-import { PRIVACY_SETTINGS_PATH } from '@/lib/routes';
+import { INTERESTS_PATH, PRIVACY_SETTINGS_PATH } from '@/lib/routes';
 
 import { loadRecommendations } from '../server/load';
 import type { RecommendationReasonKey, RecommendationsView } from '../view';
@@ -29,7 +29,8 @@ export async function ForYou() {
  * vermez). Fırsat kartı akıştaki gönderi kartıdır (WEB-084): beğen/kaydet yerinde durum bırakır (Go beğenilen ya da
  * kaydedilen çağrıyı sonraki okumada listeden düşürür), gizle kartı yenilemeyle düşürür.
  * Öneriler kapalıysa gizlilik ayarına bağlantılı boş durum: tercih `default` iken (reşit olmayanda ürün varsayılanı
- * kapalı) "açmak ister misin?", açıkça kapatılmışsa "kapattın".
+ * kapalı) "açmak ister misin?", açıkça kapatılmışsa "kapattın". Öneriler açık ama profilde ilgi alanı yoksa (BE-204)
+ * profil düzenlemedeki ilgi alanlarına bağlantı.
  */
 export async function ForYouSection({ view }: { view: RecommendationsView }) {
   const t = await getTranslations('recommendations');
@@ -47,10 +48,18 @@ export async function ForYouSection({ view }: { view: RecommendationsView }) {
             </Link>
           }
         />
-      ) : view.events.length === 0 && view.clubs.length === 0 && view.opportunities.length === 0 ? (
-        <EmptyState title={t('empty')} />
       ) : (
         <>
+          {view.suggestInterests ? (
+            <p>
+              <Link href={INTERESTS_PATH}>{t('interestsLink')}</Link>
+            </p>
+          ) : null}
+          {view.events.length === 0 &&
+          view.clubs.length === 0 &&
+          view.opportunities.length === 0 ? (
+            <EmptyState title={t('empty')} />
+          ) : null}
           {view.events.length > 0 ? (
             <section aria-labelledby="for-you-events">
               <h3 id="for-you-events">{t('eventsTitle')}</h3>
