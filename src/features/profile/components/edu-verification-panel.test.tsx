@@ -35,6 +35,7 @@ describe('EduVerificationPanel', () => {
           edu_email: 'd***@ogr.ornek.edu.tr',
           university: { id: UNI, name: 'Örnek Üniversitesi' },
         }}
+        birthDateNeeded={false}
       />,
     );
     expect(screen.getByText('Süresi doldu')).toBeTruthy();
@@ -55,7 +56,9 @@ describe('EduVerificationPanel', () => {
         status: 422,
       }),
     );
-    renderWithProviders(<EduVerificationPanel verification={{ status: 'none' }} />);
+    renderWithProviders(
+      <EduVerificationPanel verification={{ status: 'none' }} birthDateNeeded={false} />,
+    );
     const user = userEvent.setup();
     await user.type(screen.getByLabelText('Üniversite e-posta adresin'), 'deniz@ornek.edu.tr');
     await user.click(screen.getByRole('button', { name: 'Doğrulama bağlantısı gönder' }));
@@ -93,7 +96,9 @@ describe('EduVerificationPanel', () => {
         };
       }),
     );
-    renderWithProviders(<EduVerificationPanel verification={{ status: 'none' }} />);
+    renderWithProviders(
+      <EduVerificationPanel verification={{ status: 'none' }} birthDateNeeded={false} />,
+    );
     const user = userEvent.setup();
     await user.type(screen.getByLabelText('Üniversite ara'), 'Örnek{Enter}');
     await user.click(await screen.findByRole('radio', { name: 'Örnek Üniversitesi (Ankara)' }));
@@ -111,9 +116,114 @@ describe('EduVerificationPanel', () => {
 
   it('incelemede belge varken yeni belge formu yok', () => {
     renderWithProviders(
-      <EduVerificationPanel verification={{ status: 'pending', method: 'document' }} />,
+      <EduVerificationPanel
+        verification={{ status: 'pending', method: 'document' }}
+        birthDateNeeded={false}
+      />,
     );
     expect(screen.queryByRole('button', { name: 'Belgeyi gönder' })).toBeNull();
     expect(screen.getByText(/İncelemede bekleyen bir belgen var/)).toBeTruthy();
+  });
+
+  it('doğum tarihi yokken (BE-202): .edu.tr formunda zorunlu alan, gövdede birth_date; Go 422 alana', async () => {
+    const calls = recorder();
+    server.use(getStartEduVerificationMockHandler(async (info) => (await calls.record(info), {})));
+    renderWithProviders(<EduVerificationPanel verification={{ status: 'none' }} birthDateNeeded />);
+    const form = screen
+      .getByRole('button', { name: 'Doğrulama bağlantısı gönder' })
+      .closest('form')!;
+    const field = within(form).getByLabelText('Doğum tarihi');
+    expect(field.getAttribute('type')).toBe('date');
+    expect(field.hasAttribute('required')).toBe(true);
+    const user = userEvent.setup();
+    await user.type(
+      within(form).getByLabelText('Üniversite e-posta adresin'),
+      'deniz@ogr.ornek.edu.tr',
+    );
+    await user.click(within(form).getByRole('button', { name: 'Doğrulama bağlantısı gönder' }));
+    expect(await within(form).findByRole('alert')).toBeTruthy();
+    expect(calls.bodies).toEqual([]);
+    await user.type(field, '2004-05-17');
+    await user.click(within(form).getByRole('button', { name: 'Doğrulama bağlantısı gönder' }));
+    expect(
+      await screen.findByRole('heading', { name: 'Üniversite e-postanı kontrol et' }),
+    ).toBeTruthy();
+    expect(calls.bodies).toEqual([
+      { edu_email: 'deniz@ogr.ornek.edu.tr', birth_date: '2004-05-17' },
+    ]);
+  });
+
+  it('Go doğum tarihi isterse (422 identity.birth_date_required) ileti alanda', async () => {
+    server.use(
+      problem('post', '/api/v1/me/edu-verifications', {
+        code: 'identity.birth_date_required',
+        status: 422,
+        errors: [{ location: 'body.birth_date', code: 'identity.birth_date_required' }],
+      }),
+    );
+    renderWithProviders(<EduVerificationPanel verification={{ status: 'none' }} birthDateNeeded />);
+    const form = screen
+      .getByRole('button', { name: 'Doğrulama bağlantısı gönder' })
+      .closest('form')!;
+    const user = userEvent.setup();
+    await user.type(
+      within(form).getByLabelText('Üniversite e-posta adresin'),
+      'deniz@ogr.ornek.edu.tr',
+    );
+    await user.type(within(form).getByLabelText('Doğum tarihi'), '2004-05-17');
+    await user.click(within(form).getByRole('button', { name: 'Doğrulama bağlantısı gönder' }));
+    await waitFor(() =>
+      expect(within(form).getByLabelText('Doğum tarihi').getAttribute('aria-invalid')).toBe('true'),
+    );
+    expect(
+      within(form).getAllByText('Öğrenciler için doğum tarihi zorunludur.').length,
+    ).toBeGreaterThan(0);
+  });
+
+  it('doğum tarihi varken iki formda da alan yok', () => {
+    renderWithProviders(
+      <EduVerificationPanel verification={{ status: 'none' }} birthDateNeeded={false} />,
+    );
+    expect(screen.queryByLabelText('Doğum tarihi')).toBeNull();
+  });
+
+  it('belge formu da doğum tarihi olmadan gönderilmez; tarih belgeyle gider', async () => {
+    const api = uploadHandlers();
+    const submitted = recorder();
+    server.use(
+      ...api.handlers,
+      http.put(UPLOAD_URL.split('?')[0]!, () => new HttpResponse(null, { status: 200 })),
+      getSubmitEduDocumentMockHandler(async (info) => {
+        await submitted.record(info);
+        return {
+          verification_id: '0190a000-0000-7000-8000-000000000801',
+          method: 'document',
+          status: 'pending',
+          submitted_at: '2026-10-25T10:00:00Z',
+        };
+      }),
+    );
+    renderWithProviders(
+      <EduVerificationPanel
+        verification={{ status: 'none', university: { id: UNI, name: 'Örnek Üniversitesi' } }}
+        birthDateNeeded
+      />,
+    );
+    const form = screen.getByRole('button', { name: 'Belgeyi gönder' }).closest('form')!;
+    const user = userEvent.setup();
+    await user.click(within(form).getByRole('radio', { name: 'Örnek Üniversitesi' }));
+    await user.upload(
+      within(form).getByLabelText('Öğrenci belgesi'),
+      new File(['%PDF-1.7'], 'belge.pdf', { type: 'application/pdf' }),
+    );
+    await user.click(within(form).getByRole('button', { name: 'Belgeyi gönder' }));
+    expect(await within(form).findByRole('alert')).toBeTruthy();
+    expect(api.create.bodies).toEqual([]);
+    await user.type(within(form).getByLabelText('Doğum tarihi'), '2004-05-17');
+    await user.click(within(form).getByRole('button', { name: 'Belgeyi gönder' }));
+    await waitFor(() => expect(navigationMock.router.refresh).toHaveBeenCalled());
+    expect(submitted.bodies).toEqual([
+      { university_id: UNI, document_file_id: FILE_ID, birth_date: '2004-05-17' },
+    ]);
   });
 });

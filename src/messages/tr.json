@@ -476,7 +476,8 @@
       "doneTitle": "Öğrenci doğrulaman tamamlandı",
       "doneBody": "Öğrenci hesabın bir yıl boyunca doğrulanmış sayılır.",
       "panelLink": "Panele git",
-      "noToken": "Bu sayfa e-postadaki doğrulama bağlantısıyla açılır. Bağlantı çalışmıyorsa doğrulamayı profilinden yeniden başlat."
+      "noToken": "Bu sayfa e-postadaki doğrulama bağlantısıyla açılır. Bağlantı çalışmıyorsa doğrulamayı profilinden yeniden başlat.",
+      "birthDateLink": "Doğum tarihini ekle"
     },
     "reset": {
       "title": "Parola sıfırlama",
@@ -1005,6 +1006,28 @@
       "documentField": "Öğrenci belgesi",
       "documentHint": "PDF, JPEG ya da PNG, en çok {mb} MB.",
       "documentSubmit": "Belgeyi gönder"
+    }
+  },
+  "birthDate": {
+    "field": "Doğum tarihi",
+    "hint": "18 yaşından küçüklere yönelik korumaları doğru uygulamak için gerekir. Yalnız bir kez girebilirsin; sonradan değiştiremezsin.",
+    "prompt": {
+      "title": "Doğum tarihini ekle",
+      "intro": "Öğrenci hesabında doğum tarihin kayıtlı değil. Devam etmek için doğum tarihini gir.",
+      "minor": "Doğum tarihini girene kadar hesabın 18 yaşından küçük biri gibi korunur: ticari içerik görmezsin, keşif ayarların kapalı kalır ve kulüp sahipliği talep edemezsin.",
+      "submit": "Kaydet ve devam et",
+      "exemptIntro": "Doğum tarihini girmeden de kişisel veri başvurusu yapabilir (ör. hesabını kapatma) ya da verdiğin izinleri geri çekebilirsin:",
+      "dataRequestsLink": "Kişisel veri başvurularım",
+      "consentsLink": "İzinlerim"
+    },
+    "exempt": {
+      "label": "Doğum tarihi",
+      "notice": "Doğum tarihini henüz eklemedin; hesabın 18 yaşından küçük biri gibi korunuyor.",
+      "link": "Doğum tarihini ekle"
+    },
+    "account": {
+      "locked": "Doğum tarihini değiştiremezsin. Yanlışsa düzeltilmesi için kişisel veri başvurusu yap.",
+      "correctionLink": "Düzeltme başvurusu yap"
     }
   },
   "purchases": {
@@ -1936,6 +1959,8 @@
     },
     "identity": {
       "birth_date_required": "Öğrenciler için doğum tarihi zorunludur.",
+      "birth_date_locked": "Doğum tarihin zaten kayıtlı ve değiştirilemez. Yanlışsa düzeltilmesi için kişisel veri başvurusu yap.",
+      "birth_date_missing": "Hesabında doğum tarihin kayıtlı değil. Önce profilinden doğum tarihini ekle, sonra bu bağlantıyı yeniden aç (bağlantı 24 saat geçerli).",
       "duplicate_consent": "Aynı izin iki kez gönderildi. Sayfayı yenileyip tekrar dene.",
       "edu_domain_unknown": "Bu e-posta alan adı tanınan bir üniversiteye ait değil. Öğrenci belgesiyle doğrulama yapabilirsin.",
       "edu_email_taken": "Bu üniversite adresi başka bir hesabı doğruluyor.",
@@ -4833,7 +4858,8 @@
       "chooseUniversity": "Seç",
       "universityHint": "Onay için zorunlu: belgedeki üniversite.",
       "reviewNoteHint": "Ret notu öğrenciye gösterilir; en çok 500 karakter.",
-      "submit": "Kararı kaydet"
+      "submit": "Kararı kaydet",
+      "birthDateMissing": "Öğrencinin doğum tarihi kayıtlı değil; öğrenci ekleyince onaylayabilirsin. Belge incelemede bekliyor."
     },
     "orgs": {
       "title": "Organizasyonlar",

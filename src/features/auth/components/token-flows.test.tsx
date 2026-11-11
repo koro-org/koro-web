@@ -281,6 +281,27 @@ describe('EduVerification (/dogrula/ogrenci)', () => {
     );
   });
 
+  it('hesapta doğum tarihi yoksa (409, BE-202): ileti + profile bağlantı, belirteç adreste kalır', async () => {
+    server.use(
+      problem('post', '/api/v1/auth/edu-verifications/confirm', {
+        code: 'identity.birth_date_missing',
+        status: 409,
+      }),
+    );
+    openLink('/dogrula/ogrenci', TOKEN);
+    renderWithProviders(<EduVerification />);
+    await userEvent
+      .setup()
+      .click(await screen.findByRole('button', { name: 'Öğrenci doğrulamamı tamamla' }));
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'sonra bu bağlantıyı yeniden aç',
+    );
+    expect(screen.getByRole('link', { name: 'Doğum tarihini ekle' }).getAttribute('href')).toBe(
+      '/profil',
+    );
+    expect(window.location.hash).toBe(`#token=${TOKEN}`);
+  });
+
   it('belirteç yoksa istek yok', async () => {
     openLink('/dogrula/ogrenci');
     renderWithProviders(<EduVerification />);

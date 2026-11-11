@@ -122,6 +122,9 @@ const ME = getGetMeResponseMock({
   email: 'deniz@ornek.edu.tr',
   email_verified_at: NOW,
   is_minor: false,
+  // WEB-088 (BE-202): doğum tarihi kayıtlı, istem yok (faker rastgele bırakmasın).
+  birth_date: '2004-05-17',
+  birth_date_required: false,
   locale: 'tr-TR',
   mfa_enabled: true,
   signup_persona: 'student',
@@ -987,7 +990,18 @@ export const PHONE_STATES = {
   'e2e-sms-adimi': { sms_mfa_enabled: true },
 };
 
+/**
+ * Doğum tarihi istemi (WEB-088, BE-202): bu oturum değerinde `getMe` doğum tarihi olmayan öğrenciyi döndürür
+ * (`birth_date_required`, `is_minor`). Taklit durumsuzdur; tarih kaydı testte oturum değerini değiştirerek gösterilir.
+ */
+export const BIRTH_DATE_SESSION_VALUE = 'e2e-dogum-tarihi';
+
 export const fixtureHandlers = [
+  http.get('*/api/v1/me', ({ request }) => {
+    if (!request.headers.get('cookie')?.includes(`=${BIRTH_DATE_SESSION_VALUE}`)) return undefined;
+    const { birth_date: _stored, ...me } = ME;
+    return HttpResponse.json({ ...me, birth_date_required: true, is_minor: true });
+  }),
   http.get('*/api/v1/me', ({ request }) => {
     const session = /__Host-koro_session=([^;]+)/.exec(request.headers.get('cookie') ?? '')?.[1];
     const phone = PHONE_STATES[session as keyof typeof PHONE_STATES];

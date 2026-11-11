@@ -5,6 +5,7 @@ import tr from '@/messages/tr.json' with { type: 'json' };
 
 import {
   ANON_PROFILE_ID,
+  BIRTH_DATE_SESSION_VALUE,
   CLUB_ID,
   CLUB_SLUG,
   COMPANY_ID,
@@ -31,7 +32,7 @@ import {
   UNIVERSITY_RECORD,
 } from './fixtures';
 import { fillPattern, listRoutes, type RouteGroup } from './routes';
-import { expect, test } from './test';
+import { expect, SESSION, test } from './test';
 
 /**
  * WEB-048c + WEB-059 (Q-41, SR §14/§16-8, BA §6.3, uyum #78): **bütün sayfalar** (`src/app/[locale]` altındaki
@@ -1107,6 +1108,48 @@ test.describe('oturumlu', () => {
       { reauth: { password: 'uzun-ve-ozel-bir-parola' }, phone_code: '123456' },
     ]);
     expect(page.url()).not.toContain('123456');
+  });
+
+  test('doğum tarihi istemi (WEB-088, BE-202): kapatılamaz, KVKK başvuruları açık, tarih bir kez gider', async ({
+    page,
+    context,
+  }) => {
+    const B = tr.birthDate;
+    const prompt = () => page.getByRole('heading', { level: 1, name: B.prompt.title, exact: true });
+    const submit = () => page.getByRole('button', { name: B.prompt.submit, exact: true });
+    await context.setExtraHTTPHeaders({
+      cookie: `__Host-koro_session=${BIRTH_DATE_SESSION_VALUE}`,
+    });
+    const bodies: unknown[] = [];
+    await page.route('**/api/v1/me', async (route) => {
+      if (route.request().method() !== 'PATCH') return route.fallback();
+      bodies.push(route.request().postDataJSON());
+      // Go tarihi yazdı: sonraki `getMe` istemez (taklit durumsuz; oturum değeri hesabı seçer).
+      await context.setExtraHTTPHeaders({ cookie: SESSION });
+      return route.fallback();
+    });
+
+    await audit(page, '/panel');
+    await expect(prompt()).toBeVisible();
+    // Kapatma/vazgeç yok: istemdeki tek düğme gönderim.
+    await expect(page.locator('main#main').getByRole('button')).toHaveText([B.prompt.submit]);
+    for (const path of ['/profil', '/ayarlar/gizlilik', `/kulup/${CLUB_ID}`]) {
+      await page.goto(path);
+      await expect(prompt(), path).toBeVisible();
+    }
+    await audit(page, '/ayarlar/kvkk');
+    await expect(prompt()).toHaveCount(0);
+    await expect(page.getByRole('note').filter({ hasText: B.exempt.notice })).toBeVisible();
+
+    await audit(page, '/panel');
+    await submit().click();
+    await expect(page.locator('main#main').getByRole('alert')).toBeVisible();
+    expect(bodies).toEqual([]);
+    await page.getByLabel(B.field, { exact: true }).fill('2004-05-17');
+    await submit().click();
+    await expect(prompt()).toHaveCount(0);
+    await expect(page.locator('main#main h1')).toBeVisible();
+    expect(bodies).toEqual([{ birth_date: '2004-05-17' }]);
   });
 
   test('mobil menü açıkken', async ({ page }) => {

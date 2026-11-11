@@ -1,7 +1,7 @@
 'use client';
 
 import { useFormatter, useTranslations } from 'next-intl';
-import { type KeyboardEvent, useId, useState } from 'react';
+import { type KeyboardEvent, useId, useMemo, useState } from 'react';
 import { z } from 'zod';
 
 import { ApiForm } from '@/components/forms/api-form';
@@ -11,6 +11,8 @@ import { useStepUpGuard } from '@/components/forms/step-up';
 import { buttonVariants } from '@/components/ui/button';
 import { SectionCard } from '@/components/ui/card';
 import { DescriptionList } from '@/components/ui/description-list';
+import { eduBirthDate, withBirthDate } from '@/features/birth-date/birth-date';
+import { BirthDateField } from '@/features/birth-date/components/birth-date-field';
 import { fileSchema, maxMegabytes, UPLOAD_RULES, uploadAndAttach } from '@/features/files/upload';
 import { useRouter } from '@/i18n/navigation';
 import { useListUniversities } from '@/lib/api/generated/endpoints/directory/directory';
@@ -40,8 +42,17 @@ import { useApiForm, useKeyTranslator } from '@/lib/forms/use-api-form';
  * - Öğrenci belgesiyle (`submitEduDocument`; açık öğretim vb.): belge imzalı adrese yüklenir, platform ekibi
  *   inceler; aynı anda tek belge (409 `identity.edu_verification_pending`).
  * Adres maskelidir (`a***@ogr.x.edu.tr`); bu sayfa adresin tamamını hiç görmez.
+ *
+ * Doğum tarihi (BE-202, Q-52): hesapta yoksa (`birthDateNeeded` ← `getMe.birth_date` yok) iki formda da zorunlu alan,
+ * `birth_date` gövdeye girer (Go: yoksa 422 `identity.birth_date_required`, alanda). Varsa alan yok, gönderilmez.
  */
-export function EduVerificationPanel({ verification }: { verification: MyEduVerificationDTO }) {
+export function EduVerificationPanel({
+  verification,
+  birthDateNeeded,
+}: {
+  verification: MyEduVerificationDTO;
+  birthDateNeeded: boolean;
+}) {
   const t = useTranslations('profile.edu');
   return (
     <>
@@ -49,7 +60,7 @@ export function EduVerificationPanel({ verification }: { verification: MyEduVeri
       <SectionCard aria-labelledby="edu-email-title">
         <h2 id="edu-email-title">{t('emailTitle')}</h2>
         <p>{t('emailIntro')}</p>
-        <StartEduForm />
+        <StartEduForm birthDateNeeded={birthDateNeeded} />
       </SectionCard>
       <SectionCard aria-labelledby="edu-document-title">
         <h2 id="edu-document-title">{t('documentTitle')}</h2>
@@ -57,7 +68,7 @@ export function EduVerificationPanel({ verification }: { verification: MyEduVeri
         {verification.pending_document || verification.status === 'pending' ? (
           <p>{t('documentPending')}</p>
         ) : (
-          <EduDocumentForm university={verification.university} />
+          <EduDocumentForm university={verification.university} birthDateNeeded={birthDateNeeded} />
         )}
       </SectionCard>
     </>
@@ -132,14 +143,20 @@ function PendingDocument({ doc }: { doc: EduVerificationDTO }) {
   );
 }
 
-const startSchema = z.object({ edu_email: filled(StartEduVerificationBody.shape.edu_email) });
+const startSchema = (birthDateNeeded: boolean) =>
+  z.object({
+    edu_email: filled(StartEduVerificationBody.shape.edu_email),
+    birth_date: eduBirthDate(birthDateNeeded),
+  });
 
-function StartEduForm() {
+function StartEduForm({ birthDateNeeded }: { birthDateNeeded: boolean }) {
   const t = useTranslations('profile.edu');
+  const tb = useTranslations('birthDate');
   const guard = useStepUpGuard();
   const [sent, setSent] = useState(false);
   const { mutateAsync } = useStartEduVerification();
-  const form = useApiForm(startSchema, { edu_email: '' });
+  const schema = useMemo(() => startSchema(birthDateNeeded), [birthDateNeeded]);
+  const form = useApiForm(schema, { edu_email: '', birth_date: '' });
   if (sent) {
     return (
       <ResultPanel title={t('emailSentTitle')}>
@@ -151,8 +168,15 @@ function StartEduForm() {
     <ApiForm
       id="edu-start"
       form={form}
-      labels={{ edu_email: t('eduEmailField') }}
-      submit={(data) => guard(async () => okData(await mutateAsync({ data })))}
+      labels={{
+        edu_email: t('eduEmailField'),
+        ...(birthDateNeeded ? { birth_date: tb('field') } : {}),
+      }}
+      submit={({ edu_email, birth_date }) =>
+        guard(async () =>
+          okData(await mutateAsync({ data: withBirthDate({ edu_email }, birth_date) })),
+        )
+      }
       onSuccess={() => setSent(true)}
     >
       <TextField
@@ -163,22 +187,37 @@ function StartEduForm() {
         hint={t('eduEmailHint')}
         required
       />
+      {birthDateNeeded ? <BirthDateField required /> : null}
       <SubmitButton>{t('emailSubmit')}</SubmitButton>
     </ApiForm>
   );
 }
 
-const documentSchema = z.object({
-  university_id: SubmitEduDocumentBody.shape.university_id,
-  file: fileSchema('edu_document'),
-});
+const documentSchema = (birthDateNeeded: boolean) =>
+  z.object({
+    university_id: SubmitEduDocumentBody.shape.university_id,
+    file: fileSchema('edu_document'),
+    birth_date: eduBirthDate(birthDateNeeded),
+  });
 
-function EduDocumentForm({ university }: { university?: MyEduVerificationDTO['university'] }) {
+function EduDocumentForm({
+  university,
+  birthDateNeeded,
+}: {
+  university?: MyEduVerificationDTO['university'];
+  birthDateNeeded: boolean;
+}) {
   const t = useTranslations('profile.edu');
+  const tb = useTranslations('birthDate');
   const router = useRouter();
   const guard = useStepUpGuard();
   const { mutateAsync } = useSubmitEduDocument();
-  const form = useApiForm(documentSchema, { university_id: university?.id ?? '', file: undefined });
+  const schema = useMemo(() => documentSchema(birthDateNeeded), [birthDateNeeded]);
+  const form = useApiForm(schema, {
+    university_id: university?.id ?? '',
+    file: undefined,
+    birth_date: '',
+  });
   const [q, setQ] = useState('');
   const search = useListUniversities(
     { q, limit: 20, sort: 'name' },
@@ -196,11 +235,19 @@ function EduDocumentForm({ university }: { university?: MyEduVerificationDTO['un
     <ApiForm
       id="edu-document"
       form={form}
-      labels={{ university_id: t('universityField'), file: t('documentField') }}
-      submit={({ university_id, file }) =>
+      labels={{
+        university_id: t('universityField'),
+        file: t('documentField'),
+        ...(birthDateNeeded ? { birth_date: tb('field') } : {}),
+      }}
+      submit={({ university_id, file, birth_date }) =>
         guard(() =>
           uploadAndAttach(file, 'edu_document', async (fileId) =>
-            okData(await mutateAsync({ data: { university_id, document_file_id: fileId } })),
+            okData(
+              await mutateAsync({
+                data: withBirthDate({ university_id, document_file_id: fileId }, birth_date),
+              }),
+            ),
           ),
         )
       }
@@ -219,6 +266,7 @@ function EduDocumentForm({ university }: { university?: MyEduVerificationDTO['un
         hint={t('documentHint', { mb: maxMegabytes('edu_document') })}
         required
       />
+      {birthDateNeeded ? <BirthDateField required /> : null}
       <SubmitButton>{t('documentSubmit')}</SubmitButton>
     </ApiForm>
   );

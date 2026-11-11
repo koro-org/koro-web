@@ -476,7 +476,8 @@
       "doneTitle": "Your student verification is complete",
       "doneBody": "Your student account counts as verified for one year.",
       "panelLink": "Go to the dashboard",
-      "noToken": "This page opens from the verification link in the email. If the link does not work, start the verification again from your profile."
+      "noToken": "This page opens from the verification link in the email. If the link does not work, start the verification again from your profile.",
+      "birthDateLink": "Add your date of birth"
     },
     "reset": {
       "title": "Password reset",
@@ -1005,6 +1006,28 @@
       "documentField": "Student document",
       "documentHint": "PDF, JPEG or PNG, at most {mb} MB.",
       "documentSubmit": "Send document"
+    }
+  },
+  "birthDate": {
+    "field": "Date of birth",
+    "hint": "We need it to apply the protections for users under 18 correctly. You can enter it only once; you cannot change it later.",
+    "prompt": {
+      "title": "Add your date of birth",
+      "intro": "Your student account has no date of birth. Enter your date of birth to continue.",
+      "minor": "Until you enter it, your account is protected as if you were under 18: you do not see commercial content, your discovery settings stay off and you cannot claim a club.",
+      "submit": "Save and continue",
+      "exemptIntro": "Without entering your date of birth you can still make a personal data request (for example, close your account) or withdraw the permissions you gave:",
+      "dataRequestsLink": "My personal data requests",
+      "consentsLink": "My permissions"
+    },
+    "exempt": {
+      "label": "Date of birth",
+      "notice": "You have not added your date of birth yet; your account is protected as if you were under 18.",
+      "link": "Add your date of birth"
+    },
+    "account": {
+      "locked": "You cannot change your date of birth. If it is wrong, make a personal data request to correct it.",
+      "correctionLink": "Request a correction"
     }
   },
   "purchases": {
@@ -1936,6 +1959,8 @@
     },
     "identity": {
       "birth_date_required": "Date of birth is required for students.",
+      "birth_date_locked": "Your date of birth is already saved and cannot be changed. If it is wrong, make a personal data request to correct it.",
+      "birth_date_missing": "Your account has no date of birth. Add it in your profile first, then open this link again (the link is valid for 24 hours).",
       "duplicate_consent": "The same permission was sent twice. Reload the page and try again.",
       "edu_domain_unknown": "This email domain does not belong to a known university. You can verify with a student document instead.",
       "edu_email_taken": "This university address already verifies another account.",
@@ -4833,7 +4858,8 @@
       "chooseUniversity": "Choose",
       "universityHint": "Required to approve: the university on the document.",
       "reviewNoteHint": "A rejection note is shown to the student; at most 500 characters.",
-      "submit": "Save the decision"
+      "submit": "Save the decision",
+      "birthDateMissing": "The student has no date of birth on record; you can approve once the student adds it. The document stays under review."
     },
     "orgs": {
       "title": "Organisations",
