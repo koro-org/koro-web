@@ -16,9 +16,10 @@ import { useEnumLabel } from '../../components/use-enum-label';
 import { ADMIN_PAGE_SIZE } from '../../list';
 
 /**
- * Organizasyonlar (`adminListOrgs`; 03 §5.2 `orgs.org.list_admin`: moderatör, destek, pad). Süzgeçler (tür, durum, ad)
- * kişisel veri değildir ve sayfanın adresindedir; devam sayfaları istemcide aynı süzgeçle. Şirket satırında başvurunun
- * inceleme bayrakları (`company`: vergi kimliği, alan adı; BE-165) rozet olarak: onay öncesi uyarı.
+ * Organizasyonlar (`adminListOrgs`; 03 §5.2 `orgs.org.list_admin`: moderatör, destek, pad). Süzgeçler (tür, durum, ad,
+ * vergi kimliği incelemesi) kişisel veri değildir ve sayfanın adresindedir; devam sayfaları istemcide aynı süzgeçle.
+ * Şirket satırında başvurunun inceleme bayrakları (`company`: vergi kimliği, alan adı; BE-165) rozet olarak: onay öncesi
+ * uyarı. Yeni vergi kimliği karar bekliyorsa ne zamandan beri (`tax_id_review_requested_at`, BE-206; WEB-091).
  */
 export function OrgList({ params, first }: { params: AdminListOrgsParams; first: AdminOrgList }) {
   const t = useTranslations('admin.orgs');
@@ -44,6 +45,14 @@ export function OrgList({ params, first }: { params: AdminListOrgsParams; first:
             {t('createdAt', {
               date: format.dateTime(new Date(o.created_at), { dateStyle: 'medium' }),
             })}
+            {o.company?.tax_id_review_requested_at
+              ? ` · ${t('taxIdReviewWaiting', {
+                  date: format.dateTime(new Date(o.company.tax_id_review_requested_at), {
+                    dateStyle: 'medium',
+                    timeStyle: 'short',
+                  }),
+                })}`
+              : null}
             {o.company ? (
               <>
                 {' '}

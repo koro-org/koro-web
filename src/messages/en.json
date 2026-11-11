@@ -100,9 +100,15 @@
       "vknOnFile": "Tax ID number (VKN) on file: {taxNo}",
       "tcknOnFile": "Tax ID on file: TCKN (not stored or shown, under the KVKK).",
       "taxIdNone": "No tax ID on file.",
-      "taxIdChangeWarning": "If you save the new tax ID, the company goes back to review: meanwhile its public profile is closed and no new orders or messages can be sent. Orders in progress and published posts are not affected. To confirm, verify your identity and save.",
-      "taxIdChangeAdmin": "You are correcting the tax ID as a platform admin; the company's status does not change. To confirm, verify your identity and save.",
-      "taxIdUnderReview": "Your tax ID changed and is under review again; meanwhile the public profile is closed and no new orders or messages can be sent."
+      "taxIdChangeWarning": "Koro's team will check your new tax ID; meanwhile your organization stays open (public profile, orders and messages go on). If the ID is rejected, the organization is suspended. To confirm, verify your identity and save.",
+      "taxIdChangeAdmin": "You are correcting the tax ID as a platform admin: the company's status does not change and no review is opened; a rejection reason shown to the company is removed. To confirm, verify your identity and save.",
+      "taxIdUnderReview": "Your new tax ID was sent to Koro's team for review; meanwhile your organization stays open."
+    },
+    "taxIdStatus": {
+      "review": "Koro's team has been reviewing your tax ID change since {date}; meanwhile your organization stays open.",
+      "rejected": "Your tax ID change was rejected and your organization is suspended; it cannot be changed.",
+      "reason": "Reason: {reason}",
+      "next": "Send the correct tax ID and your tax certificate to Koro's support team."
     },
     "danger": {
       "ownerOnly": "Transferring ownership and closing the company are open to the company owner only.",
@@ -4892,10 +4898,13 @@
       "searchSubmit": "Search",
       "kindFilter": "Kind",
       "statusFilter": "Status",
+      "taxIdReviewFilter": "Tax ID review",
       "all": "All",
+      "taxIdReviewPending": "Awaiting a decision",
       "empty": "No organisation matches this filter.",
       "verified": "verified",
       "createdAt": "opened on {date}",
+      "taxIdReviewWaiting": "tax ID awaiting a decision (since {date})",
       "detail": {
         "back": "Back to organisations",
         "kind": "Kind",
@@ -4920,7 +4929,13 @@
           "tcknOnFile": "TCKN (checked; not stored or shown)",
           "none": "None",
           "taxOffice": "Tax office",
-          "emailDomain": "E-mail domain"
+          "emailDomain": "E-mail domain",
+          "taxIdReview": "Tax ID review",
+          "taxIdReviewSince": "Awaiting a decision (since {date})",
+          "taxIdRejected": "Tax ID rejection",
+          "taxIdRejectedAt": "Rejected on {date}; the company is suspended",
+          "taxIdRejectionReason": "Rejection reason (shown to the company)",
+          "taxIdRejectionNote": "Correcting it with another tax ID or reactivating the company removes the rejection reason shown to the company."
         }
       },
       "actions": {
@@ -4930,15 +4945,34 @@
           "suspended": "The organisation is suspended.",
           "reactivated": "The organisation is reactivated.",
           "moderated": "The moderation decision is saved; the organisation's managers were notified.",
-          "sensitivity": "The sensitive club flag is updated."
+          "sensitivity": "The sensitive club flag is updated.",
+          "taxIdApproved": "The new tax ID was approved; the company's admins were notified.",
+          "taxIdRejected": "The new tax ID was rejected and the company suspended; the company's admins were notified with the reason."
         },
         "verify": "Verify",
         "verifyConfirm": "Verify and activate {name}?",
-        "reviewNote": "This queue also holds previously approved companies under review again because their tax ID changed. To reject one, close the organization; the founder is notified of the rejection.",
+        "reviewNote": "To reject, close the organization; the founder is notified of the rejection.",
         "suspend": "Suspend",
         "suspendHint": "Required (at least 3 characters). A suspended organisation cannot be changed.",
         "reason": "Reason",
         "reactivate": "Reactivate",
+        "taxIdReview": {
+          "title": "Tax ID review",
+          "intro": "An admin of the company changed its tax ID ({date}); meanwhile the company stays open. The ID on file is in the company details above.",
+          "party": "You are a member of this company; another platform admin must decide on its tax ID review.",
+          "approve": "Approve the new ID",
+          "approveIntro": "Approval only closes the review; the company's status and verification do not change. The company's admins are notified.",
+          "note": "Internal note",
+          "noteHint": "Optional, at most {max} characters. Kept in the audit log; not shown to the company.",
+          "approveSubmit": "Approve",
+          "reject": "Reject and suspend",
+          "rejectWarning": "Rejecting suspends the company. The reason is shown to the company (organization panel and e-mail); do not write personal data (name, TCKN, phone, e-mail etc.).",
+          "reason": "Rejection reason",
+          "reasonHint": "{min}–{max} characters. Shown to the company; do not write personal data (name, TCKN, phone, e-mail etc.).",
+          "cancel": "Cancel",
+          "stale": "The tax ID changed while you were looking; reload the page to see the new ID.",
+          "noReview": "No review is pending; a decision may have been made. Reload the page."
+        },
         "moderateTitle": "Feed moderation",
         "moderateIntro": "Records a warning, sends posts to review or stops posting. The organisation's managers are notified with the reason code. You cannot moderate an organisation you belong to.",
         "closeTitle": "Close the organisation",
@@ -7342,6 +7376,7 @@
       "queues": {
         "title": "Waiting work",
         "orgReviews": "Organizations awaiting review",
+        "taxIdReviews": "Companies awaiting a tax ID decision",
         "clubClaims": "Pending club claims",
         "contentReports": "Open or in-review reports",
         "kvkkRequests": "KVKK requests",

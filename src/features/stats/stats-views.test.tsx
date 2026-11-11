@@ -198,9 +198,15 @@ describe('yönetim ana sayfası istatistikleri', () => {
     await draw(<AdminQueues queues={PLATFORM_STATS.queues} />);
     const queues = section(T.admin.queues.title);
     expect(stat(queues, T.admin.queues.orgReviews)).toMatch(/^2/);
-    expect(within(queues).getAllByRole('link', { name: T.admin.queues.open })).toHaveLength(4);
+    const links = within(queues).getAllByRole('link', { name: T.admin.queues.open });
+    expect(links).toHaveLength(5);
     expect(within(queues).queryByText(T.admin.queues.kvkkRequests)).toBeNull();
     expect(stat(queues, T.admin.queues.studentDocuments)).toMatch(/^0/);
+    // BE-206 (WEB-091): vergi kimliği kararı bekleyenler, sıfır da gösterilir; süzgeçli kuruluş listesine.
+    expect(stat(queues, T.admin.queues.taxIdReviews)).toMatch(/^0/);
+    expect(links.map((l) => l.getAttribute('href'))).toContain(
+      `${ADMIN_PATHS.orgs}?vergi-incelemesi=1`,
+    );
   });
 
   it('KVKK kuyruğu: dpo olmayan platform yöneticisine "ikinci onay" etiketi, başvurulara bağlantı', async () => {

@@ -1,4 +1,4 @@
-import { getTranslations } from 'next-intl/server';
+import { getFormatter, getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
 import { SectionCard } from '@/components/ui/card';
@@ -7,12 +7,14 @@ import { ADMIN_PAGE_SIZE } from '@/features/admin/list';
 import { adminTitle } from '@/features/admin/metadata';
 import { ModerationHistory } from '@/features/admin/moderation/components/moderation-history';
 import { OrgAdminActions } from '@/features/admin/orgs/components/org-actions';
+import { isOrgMember } from '@/features/admin/orgs/tax-id-review';
 import { canHint } from '@/features/admin/roles';
 import { type AdminRouteParams, openAdminPage } from '@/features/admin/server/context';
 import { guardAdminPage } from '@/features/admin/server/guard';
+import { getCurrentUser } from '@/features/auth/server/current-user';
 import { loadClub } from '@/features/club/server/club';
 import { CompanyReviewBadges } from '@/features/company/components/company-review-badges';
-import { fetchMine } from '@/features/me/server/fetch';
+import { fetchMine, fetchMineVersioned } from '@/features/me/server/fetch';
 import { orgPath } from '@/features/public/paths';
 import { Link } from '@/i18n/navigation';
 import {
@@ -32,6 +34,10 @@ export const generateMetadata = adminTitle('org');
  * bayrak, kapat), şirketse başvurunun inceleme bilgisi (BE-165: vergi kimliği türü, VKN — platform yöneticisine Go tam
  * döndürür, TCKN hiç —, vergi dairesi, e-posta alan adı + `tax_id_valid`/`domain_verified` rozetleri) ve moderasyon geçmişi (yalnız moderasyon rolünde; Go 403 verirse bölüm yazılmaz). Profil/katalog
  * düzenleme ve üniversite temsilcisi daveti org panelinin kendi sayfalarındadır (platform yöneticisine açık).
+ *
+ * Vergi kimliği incelemesi (BE-206, BE-208; WEB-091): `getOrg` ETag'iyle okunur (karar uçları `If-Match` ister); karar
+ * bekleyen yeni kimliğin zamanı ve retten sonra şirkete gösterilen gerekçe şirket bölümünde. Taraf ipucu oturumdaki
+ * üyeliklerden (`getMe.memberships`, istek başına tek okuma).
  */
 export default async function Page({ params }: AdminRouteParams<{ kurulus: string }>) {
   const ctx = await openAdminPage(params);
@@ -39,12 +45,18 @@ export default async function Page({ params }: AdminRouteParams<{ kurulus: strin
   if (!isUuid(kurulus)) notFound();
   return guardAdminPage(async () => {
     const history: AdminListModerationActionsParams = { target_type: 'org', target_id: kurulus };
-    const [t, tKinds, tStatus, org] = await Promise.all([
+    const [t, tKinds, tStatus, format, { data: org, etag }, me] = await Promise.all([
       getTranslations('admin.orgs.detail'),
       getTranslations('admin.orgKinds'),
       getTranslations('admin.orgStatuses'),
-      fetchMine<getOrgResponse>(getGetOrgUrl(kurulus)),
+      getFormatter(),
+      fetchMineVersioned<getOrgResponse>(getGetOrgUrl(kurulus)),
+      getCurrentUser(),
     ]);
+    const when = (iso: string) =>
+      format.dateTime(new Date(iso), { dateStyle: 'medium', timeStyle: 'short' });
+    const reviewSince = org.company?.tax_id_review_requested_at;
+    const rejectedAt = org.company?.tax_id_rejected_at;
     const [club, moderation] = await Promise.all([
       org.kind === 'club' ? loadClub(kurulus) : null,
       canHint(ctx.roles, 'moderation')
@@ -110,7 +122,26 @@ export default async function Page({ params }: AdminRouteParams<{ kurulus: strin
               <dd>{org.company.tax_office ?? t('company.none')}</dd>
               <dt>{t('company.emailDomain')}</dt>
               <dd>{org.company.email_domain ?? t('company.none')}</dd>
+              {reviewSince ? (
+                <>
+                  <dt>{t('company.taxIdReview')}</dt>
+                  <dd>{t('company.taxIdReviewSince', { date: when(reviewSince) })}</dd>
+                </>
+              ) : null}
+              {rejectedAt ? (
+                <>
+                  <dt>{t('company.taxIdRejected')}</dt>
+                  <dd>{t('company.taxIdRejectedAt', { date: when(rejectedAt) })}</dd>
+                </>
+              ) : null}
+              {rejectedAt && org.company.tax_id_rejection_reason ? (
+                <>
+                  <dt>{t('company.taxIdRejectionReason')}</dt>
+                  <dd dir="auto">{org.company.tax_id_rejection_reason}</dd>
+                </>
+              ) : null}
             </DescriptionList>
+            {rejectedAt ? <p>{t('company.taxIdRejectionNote')}</p> : null}
           </SectionCard>
         ) : null}
         <ul>
@@ -140,6 +171,15 @@ export default async function Page({ params }: AdminRouteParams<{ kurulus: strin
           sensitive={club ? club.data.membership_private : undefined}
           roles={ctx.roles}
           reauth={ctx.reauth}
+          taxIdReview={
+            reviewSince
+              ? {
+                  requestedAt: reviewSince,
+                  etag,
+                  party: isOrgMember(me.memberships, org.org_id),
+                }
+              : undefined
+          }
         />
         {moderation ? (
           <SectionCard aria-labelledby="admin-org-history-title">

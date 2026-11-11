@@ -38,11 +38,13 @@ import { ReasonReauthForm } from '../../components/reason-reauth-form';
 import { ToggleSection } from '../../components/toggle-section';
 import { ModerateOrgForm } from '../../moderation/components/moderation-forms';
 import { canHint } from '../../roles';
+import { TaxIdReviewDecision } from './tax-id-review';
 
 /**
  * Org yönetimi eylemleri (WEB-015; 03 §5.2, §5.3, §5.7). Düğmeler org durumu ve rol ipucuna göre; karar Go'da.
- * - Doğrula (`adminVerifyOrg`, pad): inceleme bekleyen şirket → etkin. Kuyrukta vergi kimliği değişen, daha önce
- *   onaylanmış şirket de olur (BE-183); reddetmek kapatmaktır.
+ * - Doğrula (`adminVerifyOrg`, pad): inceleme bekleyen şirket → etkin; reddetmek kapatmaktır.
+ * - Vergi kimliği incelemesi (BE-206, BE-208; WEB-091, pad): onaylı şirketin üyesi kimliği değiştirince şirket açık
+ *   kalır, karar burada (`TaxIdReviewDecision`: onay ya da gerekçeli ret = askı; `If-Match`, taraf ipucu).
  * - Askıya al / yeniden etkinleştir (`adminSuspendOrg`/`adminReactivateOrg`, pad · R): gerekçe + yeniden doğrulama.
  * - Moderasyon (`adminModerateOrg`, moderatör + pad; paylaşımı durdurma yalnız pad, k17).
  * - Kulübün hassas bayrağı (`adminSetClubSensitivity`, pad · R): üyelik gizlenir, kulübün kitle anahtarları silinir;
@@ -54,17 +56,32 @@ export function OrgAdminActions({
   sensitive,
   roles,
   reauth,
+  taxIdReview,
 }: {
   org: Pick<OrgPublicDTO, 'org_id' | 'kind' | 'status' | 'name'>;
   /** Kulüpse hassas bayrağı (`getClub.membership_private`); kulüp değilse yok. */
   sensitive?: boolean;
   roles: readonly string[];
   reauth: ReauthKind;
+  /**
+   * Şirketin karar bekleyen yeni vergi kimliği (`company.tax_id_review_requested_at`), `getOrg` ETag'i ve taraf ipucu
+   * (oturumdaki kişi bu şirketin üyesi); bekleyen inceleme yoksa yok.
+   */
+  taxIdReview?: { requestedAt: string; etag?: string; party: boolean };
 }) {
   const t = useTranslations('admin.orgs.actions');
   const router = useRouter();
   const [notice, setNotice] = useState<string>();
-  const done = (key: 'verified' | 'suspended' | 'reactivated' | 'moderated' | 'sensitivity') => {
+  const done = (
+    key:
+      | 'verified'
+      | 'suspended'
+      | 'reactivated'
+      | 'moderated'
+      | 'sensitivity'
+      | 'taxIdApproved'
+      | 'taxIdRejected',
+  ) => {
     setNotice(t(`done.${key}`));
     router.refresh();
   };
@@ -84,6 +101,16 @@ export function OrgAdminActions({
         >
           {t('verify')}
         </ActionButton>
+      ) : null}
+      {manage && taxIdReview && org.status !== 'closed' ? (
+        <TaxIdReviewDecision
+          orgId={org.org_id}
+          requestedAt={taxIdReview.requestedAt}
+          etag={taxIdReview.etag}
+          party={taxIdReview.party}
+          reauth={reauth}
+          onDone={done}
+        />
       ) : null}
       {manage && org.status === 'active' ? (
         <ToggleSection label={t('suspend')}>

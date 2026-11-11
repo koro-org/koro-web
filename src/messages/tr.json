@@ -100,9 +100,15 @@
       "vknOnFile": "Kayıtlı vergi kimlik numarası (VKN): {taxNo}",
       "tcknOnFile": "Kayıtlı vergi kimliği: TCKN (KVKK gereği saklanmaz ve gösterilmez).",
       "taxIdNone": "Kayıtlı vergi kimliği yok.",
-      "taxIdChangeWarning": "Yeni vergi kimliğini kaydedersen şirket yeniden incelemeye düşer: bu sürede herkese açık profil kapalı olur, yeni sipariş ve mesaj gönderilemez. Süren siparişler ve yayımlanmış gönderiler etkilenmez. Onaylıyorsan kimliğini doğrulayıp kaydet.",
-      "taxIdChangeAdmin": "Vergi kimliğini platform yöneticisi olarak düzeltiyorsun; şirketin durumu değişmez. Onaylıyorsan kimliğini doğrulayıp kaydet.",
-      "taxIdUnderReview": "Vergi kimliğiniz değişti, yeniden inceleniyor; bu sürede herkese açık profil kapalı, yeni sipariş ve mesaj gönderilemez."
+      "taxIdChangeWarning": "Yeni vergi kimliğin Koro ekibince kontrol edilecek; bu sürede kuruluşun açık kalır (herkese açık profil, sipariş ve mesajlar sürer). Kimlik reddedilirse kuruluş askıya alınır. Onaylıyorsan kimliğini doğrulayıp kaydet.",
+      "taxIdChangeAdmin": "Vergi kimliğini platform yöneticisi olarak düzeltiyorsun: şirketin durumu değişmez, yeni inceleme açılmaz; şirkete gösterilen bir ret gerekçesi varsa kalkar. Onaylıyorsan kimliğini doğrulayıp kaydet.",
+      "taxIdUnderReview": "Yeni vergi kimliğin Koro ekibinin incelemesine gönderildi; bu sürede kuruluşun açık kalır."
+    },
+    "taxIdStatus": {
+      "review": "Vergi kimliği değişikliğin {date} tarihinden beri Koro ekibinin incelemesinde; bu sürede kuruluşun açık kalır.",
+      "rejected": "Vergi kimliği değişikliğin reddedildi ve kuruluşun askıya alındı; değişiklik yapılamaz.",
+      "reason": "Gerekçe: {reason}",
+      "next": "Doğru vergi kimliğini ve vergi levhanı Koro destek ekibine ilet."
     },
     "danger": {
       "ownerOnly": "Sahiplik devri ve şirketi kapatma yalnız şirket sahibine açıktır.",
@@ -4892,10 +4898,13 @@
       "searchSubmit": "Ara",
       "kindFilter": "Tür",
       "statusFilter": "Durum",
+      "taxIdReviewFilter": "Vergi kimliği incelemesi",
       "all": "Hepsi",
+      "taxIdReviewPending": "Karar bekleyenler",
       "empty": "Bu süzgeçte organizasyon yok.",
       "verified": "doğrulanmış",
       "createdAt": "{date} tarihinde açıldı",
+      "taxIdReviewWaiting": "vergi kimliği kararı bekliyor ({date} tarihinden beri)",
       "detail": {
         "back": "Organizasyonlara dön",
         "kind": "Tür",
@@ -4920,7 +4929,13 @@
           "tcknOnFile": "TCKN (doğrulandı; saklanmaz, gösterilmez)",
           "none": "Yok",
           "taxOffice": "Vergi dairesi",
-          "emailDomain": "E-posta alan adı"
+          "emailDomain": "E-posta alan adı",
+          "taxIdReview": "Vergi kimliği incelemesi",
+          "taxIdReviewSince": "Karar bekliyor ({date} tarihinden beri)",
+          "taxIdRejected": "Vergi kimliği reddi",
+          "taxIdRejectedAt": "{date} tarihinde reddedildi; şirket askıda",
+          "taxIdRejectionReason": "Ret gerekçesi (şirkete gösterilir)",
+          "taxIdRejectionNote": "Başka bir vergi kimliğiyle düzeltme ya da yeniden etkinleştirme şirkete gösterilen ret gerekçesini kaldırır."
         }
       },
       "actions": {
@@ -4930,15 +4945,34 @@
           "suspended": "Organizasyon askıya alındı.",
           "reactivated": "Organizasyon yeniden etkinleştirildi.",
           "moderated": "Moderasyon kararı kaydedildi; organizasyonun yöneticilerine bildirildi.",
-          "sensitivity": "Hassas kulüp bayrağı güncellendi."
+          "sensitivity": "Hassas kulüp bayrağı güncellendi.",
+          "taxIdApproved": "Yeni vergi kimliği onaylandı; şirketin yöneticilerine bildirildi.",
+          "taxIdRejected": "Yeni vergi kimliği reddedildi ve şirket askıya alındı; şirketin yöneticilerine gerekçeyle bildirildi."
         },
         "verify": "Doğrula",
         "verifyConfirm": "{name} doğrulansın ve etkinleşsin mi?",
-        "reviewNote": "Bu kuyrukta vergi kimliği değiştiği için yeniden incelenen, daha önce onaylanmış şirketler de olur. Reddetmek için organizasyonu kapat; kurucuya ret bildirimi gider.",
+        "reviewNote": "Reddetmek için organizasyonu kapat; kurucuya ret bildirimi gider.",
         "suspend": "Askıya al",
         "suspendHint": "Zorunlu (en az 3 karakter). Askıdaki organizasyonda değişiklik yapılamaz.",
         "reason": "Gerekçe",
         "reactivate": "Yeniden etkinleştir",
+        "taxIdReview": {
+          "title": "Vergi kimliği incelemesi",
+          "intro": "Şirketin bir yöneticisi vergi kimliğini değiştirdi ({date}); şirket bu sürede açık. Kayıtlı kimlik yukarıdaki şirket bilgilerinde.",
+          "party": "Bu şirketin üyesisin; vergi kimliği incelemesine başka bir platform yöneticisi karar vermeli.",
+          "approve": "Yeni kimliği onayla",
+          "approveIntro": "Onay yalnız incelemeyi kapatır; şirketin durumu ve doğrulaması değişmez. Şirketin yöneticilerine bildirilir.",
+          "note": "İç not",
+          "noteHint": "İsteğe bağlı, en çok {max} karakter. Denetim kaydına girer; şirkete gösterilmez.",
+          "approveSubmit": "Onayla",
+          "reject": "Reddet ve askıya al",
+          "rejectWarning": "Ret şirketi askıya alır. Gerekçe şirkete gösterilir (kuruluş paneli ve e-posta); kişisel veri (ad, TCKN, telefon, e-posta vb.) yazma.",
+          "reason": "Ret gerekçesi",
+          "reasonHint": "{min}–{max} karakter. Şirkete gösterilir; kişisel veri (ad, TCKN, telefon, e-posta vb.) yazma.",
+          "cancel": "Vazgeç",
+          "stale": "Vergi kimliği sen bakarken değişti; sayfayı yenileyip yeni kimliği gör.",
+          "noReview": "Bekleyen inceleme yok; karar verilmiş olabilir. Sayfayı yenile."
+        },
         "moderateTitle": "Akış moderasyonu",
         "moderateIntro": "Uyarı kaydeder, gönderileri incelemeye alır ya da paylaşımı durdurur. Organizasyonun yöneticilerine gerekçe koduyla bildirilir. Üyesi olduğun organizasyonu modere edemezsin.",
         "closeTitle": "Organizasyonu kapat",
@@ -7342,6 +7376,7 @@
       "queues": {
         "title": "Bekleyen işler",
         "orgReviews": "İnceleme bekleyen kuruluş",
+        "taxIdReviews": "Vergi kimliği kararı bekleyen şirket",
         "clubClaims": "Bekleyen kulüp sahiplik talebi",
         "contentReports": "Açık ya da incelenen şikâyet",
         "kvkkRequests": "Bekleyen KVKK başvurusu",

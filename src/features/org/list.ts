@@ -12,6 +12,11 @@ export const ROLE_PARAM = 'rol';
  * süzgeciyle aynı (`STATS_FILTER_PARAMS.event_id`, WEB-085).
  */
 export const EVENT_PARAM = 'etkinlik';
+/**
+ * Vergi kimliği kararı bekleyen şirketler (yönetimin kuruluş listesi `adminListOrgs` `tax_id_review=true`, BE-206;
+ * WEB-091): değer `1` (`flagParam`). Kuyruk kartı ve bildirim bağlantısı (`/admin/orgs?tax_id_review=true`) aynı süzgece.
+ */
+export const TAX_ID_REVIEW_PARAM = 'vergi-incelemesi';
 
 export const ORG_PAGE_SIZE = 25;
 

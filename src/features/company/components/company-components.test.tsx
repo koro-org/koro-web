@@ -14,8 +14,10 @@ import { navigationMock } from '@/test/navigation-mock';
 import { server } from '@/test/msw';
 import { renderWithProviders } from '@/test/render';
 
+import { companyTaxIdState } from '../tax-id-status';
 import { AcknowledgeGate } from './acknowledge-gate';
 import { CompanyDetailsForm, type CompanyDetailsView } from './company-details-form';
+import { CompanyTaxIdNotice } from './company-tax-id-notice';
 
 vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation-mock')).navigationMock);
 
@@ -261,8 +263,11 @@ describe('CompanyDetailsForm vergi kimliği değişimi (BE-183, WEB-078)', () =>
       { status, headers: { 'Content-Type': 'application/problem+json' } },
     );
 
-  /** Go'nun akışı: kanıtsız 403 required; yanlış parola 403 failed; doğru kanıtla `status` döner. */
-  function goHandler(seen: Seen[], status: string) {
+  /**
+   * Go'nun akışı: kanıtsız 403 required; yanlış parola 403 failed; doğru kanıtla şirket `active` kalır (BE-206), üyenin
+   * değişikliğinde inceleme bayrağı (`company.tax_id_review_requested_at`), platform yöneticisininkinde bayrak yok.
+   */
+  function goHandler(seen: Seen[], review: boolean) {
     return http.patch('*/api/v1/orgs/:orgId', async ({ request }) => {
       const body = (await request.json()) as Record<string, unknown>;
       seen.push({ ifMatch: request.headers.get('if-match'), body });
@@ -275,17 +280,22 @@ describe('CompanyDetailsForm vergi kimliği değişimi (BE-183, WEB-078)', () =>
           kind: 'company',
           name: 'Örnek',
           slug: 'ornek',
-          status,
-          verified: status === 'active',
+          status: 'active',
+          verified: true,
+          company: {
+            domain_verified: false,
+            tax_id_valid: true,
+            ...(review ? { tax_id_review_requested_at: '2026-11-11T09:00:00Z' } : {}),
+          },
         },
         { headers: { ETag: '"o2"' } },
       );
     });
   }
 
-  it('kanıtsız 403: form korunur, kanıt istenir; yanlış ve doğru parola aynı ETag ile; sonra inceleme uyarısı', async () => {
+  it('kanıtsız 403: form korunur, kanıt istenir; yanlış ve doğru parola aynı ETag ile; sonra incelemeye gönderildi (BE-206)', async () => {
     const seen: Seen[] = [];
-    server.use(goHandler(seen, 'pending_review'));
+    server.use(goHandler(seen, true));
     renderEditor();
     expect(screen.queryByLabelText('Mevcut parola')).toBeNull();
     const user = userEvent.setup();
@@ -295,7 +305,9 @@ describe('CompanyDetailsForm vergi kimliği değişimi (BE-183, WEB-078)', () =>
 
     const proof = await screen.findByLabelText(/parola/i);
     expect(number.value).toBe(NEW_VKN);
-    expect(screen.getByText(/yeniden incelemeye düşer/)).toBeTruthy();
+    // BE-206 (WEB-091): şirket açık kalır; eski "yeniden incelemeye düşer, profil kapanır" metni yok.
+    expect(screen.getByText(/kuruluşun açık kalır/)).toBeTruthy();
+    expect(screen.queryByText(/incelemeye düşer|profil kapalı/)).toBeNull();
     expect(seen[0]!.body).toEqual({ tax_no: NEW_VKN });
 
     await user.type(proof, 'yanlis');
@@ -307,7 +319,7 @@ describe('CompanyDetailsForm vergi kimliği değişimi (BE-183, WEB-078)', () =>
     await user.clear(proof);
     await user.type(proof, 'dogru-parola');
     await user.click(save());
-    expect(await screen.findByText(/Vergi kimliğiniz değişti, yeniden inceleniyor/)).toBeTruthy();
+    expect(await screen.findByText(/incelemesine gönderildi/)).toBeTruthy();
     expect(seen.map((s) => s.ifMatch)).toEqual(['"o1"', '"o1"', '"o1"']);
     expect(seen[2]!.body).toEqual({ tax_no: NEW_VKN, reauth: { password: 'dogru-parola' } });
     expect(screen.queryByLabelText(/parola/i)).toBeNull();
@@ -316,7 +328,7 @@ describe('CompanyDetailsForm vergi kimliği değişimi (BE-183, WEB-078)', () =>
 
   it('MFA hesabında kanıt TOTP; platform yöneticisi şirket düşmez, inceleme uyarısı yok', async () => {
     const seen: Seen[] = [];
-    server.use(goHandler(seen, 'active'));
+    server.use(goHandler(seen, false));
     renderEditor(true, true);
     const user = userEvent.setup();
     await user.type(screen.getByLabelText('Vergi kimlik numarası (VKN)'), NEW_VKN);
@@ -328,7 +340,7 @@ describe('CompanyDetailsForm vergi kimliği değişimi (BE-183, WEB-078)', () =>
     await vi.waitFor(() => expect(navigationMock.router.refresh).toHaveBeenCalled());
     await vi.waitFor(() => expect(seen).toHaveLength(2));
     expect(seen[1]!.body).toEqual({ tax_no: NEW_VKN, reauth: { totp_code: '123456' } });
-    expect(screen.queryByText(/yeniden inceleniyor/)).toBeNull();
+    expect(screen.queryByText(/incelemesine gönderildi/)).toBeNull();
   });
 
   it('numara silinince kanıt adımı kapanır, diğer alan kanıtsız gider', async () => {
@@ -379,6 +391,51 @@ describe('CompanyDetailsForm vergi kimliği değişimi (BE-183, WEB-078)', () =>
     await user.click(save());
     expect((await screen.findAllByText(/kurumun kendi alan adı olmalı/)).length).toBeGreaterThan(0);
     expect(screen.queryByText(/Bu değer geçersiz/)).toBeNull();
+  });
+});
+
+describe('şirketin vergi kimliği bandı (BE-206, BE-208; WEB-091)', () => {
+  const AT = '2026-11-10T09:00:00Z';
+
+  it('durum Go’nun: inceleme yalnız etkin, ret yalnız askıdaki şirkette; alan yoksa band yok', () => {
+    expect(companyTaxIdState('active', { tax_id_review_requested_at: AT })).toEqual({
+      kind: 'review',
+      since: AT,
+    });
+    expect(
+      companyTaxIdState('suspended', {
+        tax_id_rejected_at: AT,
+        tax_id_rejection_reason: '  Vergi levhası eşleşmiyor. ',
+      }),
+    ).toEqual({ kind: 'rejected', at: AT, reason: 'Vergi levhası eşleşmiyor.' });
+    expect(companyTaxIdState('suspended', { tax_id_rejected_at: AT })).toEqual({
+      kind: 'rejected',
+      at: AT,
+    });
+    // Savunma: alan başka durumda gelirse band yanlış şey söylemez (Go göndermez).
+    expect(companyTaxIdState('active', { tax_id_rejected_at: AT })).toBeUndefined();
+    expect(companyTaxIdState('suspended', { tax_id_review_requested_at: AT })).toBeUndefined();
+    expect(companyTaxIdState('active', {})).toBeUndefined();
+    expect(companyTaxIdState('active', undefined)).toBeUndefined();
+  });
+
+  it('incelemede şirket açık kalır; retta gerekçe ve ne yapılacağı', () => {
+    const { unmount } = renderWithProviders(
+      <CompanyTaxIdNotice state={{ kind: 'review', since: AT }} />,
+    );
+    expect(screen.getByRole('status').textContent).toMatch(
+      /10 Kas 2026 tarihinden beri Koro ekibinin incelemesinde; bu sürede kuruluşun açık kalır/,
+    );
+    unmount();
+    renderWithProviders(
+      <CompanyTaxIdNotice
+        state={{ kind: 'rejected', at: AT, reason: 'Vergi levhası eşleşmiyor.' }}
+      />,
+    );
+    const band = screen.getByRole('status');
+    expect(band.textContent).toContain('reddedildi ve kuruluşun askıya alındı');
+    expect(band.textContent).toContain('Gerekçe: Vergi levhası eşleşmiyor.');
+    expect(band.textContent).toContain('Koro destek ekibine ilet');
   });
 });
 

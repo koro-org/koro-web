@@ -1,4 +1,4 @@
-import { STATUS_PARAM } from '@/features/org/list';
+import { STATUS_PARAM, TAX_ID_REVIEW_PARAM } from '@/features/org/list';
 import type { QueueStats } from '@/lib/api/generated/model';
 import { ADMIN_PATHS } from '@/lib/routes';
 
@@ -11,6 +11,7 @@ export const QUEUE_REFRESH_MS = 60_000;
 
 export type QueueKey =
   | 'orgReviews'
+  | 'taxIdReviews'
   | 'clubClaims'
   | 'contentReports'
   | 'kvkkRequests'
@@ -27,6 +28,12 @@ export function queueRows(q: QueueStats, kvkkSecondApprovalOnly: boolean): Queue
       key: 'orgReviews',
       value: q.org_reviews,
       href: { pathname: ADMIN_PATHS.orgs, query: { [STATUS_PARAM]: 'pending_review' } },
+    },
+    // Vergi kimliği kararı bekleyen şirketler (BE-206; WEB-091): kuruluş listesinin süzgeçli kuyruğu.
+    {
+      key: 'taxIdReviews',
+      value: q.tax_id_reviews,
+      href: { pathname: ADMIN_PATHS.orgs, query: { [TAX_ID_REVIEW_PARAM]: '1' } },
     },
     {
       key: 'clubClaims',

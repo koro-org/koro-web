@@ -53,8 +53,12 @@ import { TaxIdFields, useTaxIdLabels } from './tax-id-fields';
  * Vergi kimliği değişimi (BE-183, WEB-078): kanıtın gerekip gerekmediğini yalnız Go bilir (maskeli VKN'den "aynı numara"
  * anlaşılmaz; aynı VKN, ilk kimlik ve inceleme bekleyen şirket kanıt istemez). Bu yüzden ilk gönderim kanıtsızdır; Go 403
  * `identity.reauth_required` derse hiçbir şey değişmemiştir: form korunur, sonucu anlatan uyarı ve kanıt alanı açılır,
- * aynı ETag'le yeniden gönderilir. Bu adım kaydetmeden önceki onaydır. Numara silinirse adım kapanır. Başarıda Go
- * `pending_review` döndürdüyse yeniden inceleme uyarısı; platform yöneticisi düzeltmesinde şirket düşmez.
+ * aynı ETag'le yeniden gönderilir. Bu adım kaydetmeden önceki onaydır. Numara silinirse adım kapanır.
+ *
+ * BE-206 (Q-55, WEB-091): onaylı şirket artık incelemeye düşmez; `active` kalır, değişiklik yönetimin kuyruğuna
+ * bayrakla gider (`company.tax_id_review_requested_at`). Uyarı bunu söyler (ret → askı); başarıda yanıtta bayrak varsa
+ * "incelemeye gönderildi" bildirimi, kalıcı bant org çerçevesinde (`CompanyTaxIdNotice`). Platform yöneticisinin
+ * düzeltmesi bayrak açmaz ve ret gerekçesini kaldırır (BE-208).
  */
 const B = UpdateOrgBody.shape;
 
@@ -101,7 +105,7 @@ export function CompanyDetailsForm({
   company: CompanyDetailsView;
   /** Kanıt türü (`reauthKind`). */
   mfaEnabled: boolean;
-  /** İpucu: platform yöneticisinin düzeltmesi şirketi incelemeye düşürmez (karar Go'da). */
+  /** İpucu: platform yöneticisinin düzeltmesi inceleme açmaz (karar Go'da). */
   platformAdmin: boolean;
 }) {
   const { send } = useOrgProfileVersion();
@@ -159,7 +163,7 @@ export function CompanyDetailsForm({
             : t('taxIdNone')}
       </p>
       <SavedStatus saved={saved} />
-      {underReview ? <Notice variant="warning">{t('taxIdUnderReview')}</Notice> : null}
+      {underReview ? <Notice role="status">{t('taxIdUnderReview')}</Notice> : null}
       <ApiForm
         id="company-details"
         form={form}
@@ -190,7 +194,7 @@ export function CompanyDetailsForm({
           // Yazılan numara ve kanıt formda kalmaz: kayıtlı kimlik yalnız Go'nun (maskeli) hâliyle görünür.
           form.reset({ ...form.getValues(), tax_no: '', tckn: '', reauth: EMPTY_REAUTH });
           setProofAsked(false);
-          setUnderReview(proved && org.status === 'pending_review');
+          setUnderReview(proved && Boolean(org.company?.tax_id_review_requested_at));
           setSaved(true);
           router.refresh();
         }}
