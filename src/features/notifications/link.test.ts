@@ -126,6 +126,22 @@ describe('notificationHref', () => {
     expect(await href(`/orgs/${UNI}/posts`)).toBeUndefined();
   });
 
+  it('ingest.suggestions_ready: kulüp üyesine panelin etkinlik önerileri sayfası (WEB-092)', async () => {
+    const orgKind = orgKindLookup([
+      { org_id: CLUB, org_kind: 'club' },
+      { org_id: COMPANY, org_kind: 'company' },
+    ]);
+    const href = (path: string, kind?: string) =>
+      notificationHref(path, { ...ctx(), orgKind }, kind);
+    expect(await href(`/orgs/${CLUB}`, 'ingest.suggestions_ready')).toBe(
+      `/kulup/${CLUB}/etkinlik-onerileri`,
+    );
+    // Başka tür, kulüp olmayan org ya da üye olmadığı org: olağan eşleme.
+    expect(await href(`/orgs/${CLUB}`, 'orgs.org_verified')).toBe(`/kulup/${CLUB}`);
+    expect(await href(`/orgs/${COMPANY}`, 'ingest.suggestions_ready')).toBe(`/sirket/${COMPANY}`);
+    expect(await href(`/orgs/${E}`, 'ingest.suggestions_ready')).toBeUndefined();
+  });
+
   it('paneli olmayan üyelik türü yok sayılır', () => {
     const orgKind = orgKindLookup([{ org_id: CLUB, org_kind: 'platform' }]);
     expect(orgKind(CLUB)).toBeUndefined();

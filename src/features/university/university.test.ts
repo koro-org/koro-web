@@ -54,8 +54,8 @@ describe('üniversite paneli yolları ve gezinme (ipucu)', () => {
       { key: 'sales', href: paths.sales },
     ]);
     expect(orgNavItems('university', undefined, paths)).toHaveLength(12);
-    // Kulüp gezinmesi kendi listesiyle (WEB-010 + WEB-011 iletişim + WEB-012 ticaret öğeleri).
-    expect(orgNavItems('club', 'club_admin', orgPanelPaths('club', ORG))).toHaveLength(14);
+    // Kulüp gezinmesi kendi listesiyle (WEB-010 + WEB-011 iletişim + WEB-012 ticaret + WEB-092 etkinlik önerileri).
+    expect(orgNavItems('club', 'club_admin', orgPanelPaths('club', ORG))).toHaveLength(15);
   });
 });
 

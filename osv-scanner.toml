@@ -13,3 +13,11 @@
 id = "GHSA-g3hv-75wg-m249" # CVE-2026-118764
 ignoreUntil = 2027-01-31
 reason = "Yalnız dev bağımlılığı (eslint zinciri), imaja girmez; glob girdisi depo yapılandırmasından gelir (OPS-013)"
+
+# minimatch 7.4.0–11.0.7 escape() hatası (10.2.6, @typescript-eslint/typescript-estree altında): yalnız dev bağımlılığı,
+# imaja girmez; escape() girdisi depo yapılandırmasından gelir. Düzeltme 11.0.8'de, typescript-estree ^10 istiyor;
+# zorla 11'e çekmek lint zincirini kırabilir. typescript-eslint minimatch 11'e geçince kayıt silinir (WEB-092).
+[[IgnoredVulns]]
+id = "GHSA-c859-jr93-m5j4"
+ignoreUntil = 2027-01-31
+reason = "Yalnız dev bağımlılığı (typescript-eslint zinciri), imaja girmez; escape() girdisi depo yapılandırmasından gelir (WEB-092)"

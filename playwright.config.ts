@@ -26,6 +26,8 @@ export const webServer = {
     KORO_NOINDEX: 'true',
     // WEB-079: sorumlu ifşa sayfası ve security.txt iletişimli hâliyle sınanır (boş durum birim testinde).
     KORO_SECURITY_CONTACT: 'guvenlik@koro.example',
+    // WEB-092: KoroBot bilgi sayfası iletişimli hâliyle sınanır (ayarsız hâli birim testinde).
+    KORO_BOT_CONTACT: 'bot@koro.example',
     NEXT_TELEMETRY_DISABLED: '1',
   },
 };

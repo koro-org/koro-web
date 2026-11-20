@@ -43,6 +43,26 @@ export function parseSecurityContact(value: string): string | undefined {
   return undefined;
 }
 
+/** İletişim adresi ayarı (`parseSecurityContact` biçimi): boş = tanımsız, geçersiz değer açılışı durdurur. */
+function contactUri(name: string) {
+  return z.preprocess(
+    blankAsUndefined,
+    z
+      .string()
+      .optional()
+      .transform((v, ctx) => {
+        if (v === undefined) return undefined;
+        const contact = parseSecurityContact(v);
+        if (contact) return contact;
+        ctx.addIssue({
+          code: 'custom',
+          message: `${name} e-posta, mailto: ya da https: adresi olmalı`,
+        });
+        return z.NEVER;
+      }),
+  );
+}
+
 /** Go `RATE_LIMIT_WEB_KEYS` biçimi (BE-119). */
 const WEB_KEY_PATTERN = /^[A-Za-z0-9._~+/=-]{32,256}$/;
 
@@ -100,27 +120,18 @@ const schema = z.object({
    * `/.well-known/security.txt` (RFC 9116) `Contact` alanı: e-posta, `mailto:` ya da `https:` adresi. İsteğe bağlı:
    * yoksa security.txt üretilmez (404; yer tutucu iletişim yayımlanmaz). Aynı değer `/guvenlik` sayfasında (WEB-079).
    */
-  KORO_SECURITY_CONTACT: z.preprocess(
-    blankAsUndefined,
-    z
-      .string()
-      .optional()
-      .transform((v, ctx) => {
-        if (v === undefined) return undefined;
-        const contact = parseSecurityContact(v);
-        if (contact) return contact;
-        ctx.addIssue({
-          code: 'custom',
-          message: 'KORO_SECURITY_CONTACT e-posta, mailto: ya da https: adresi olmalı',
-        });
-        return z.NEVER;
-      }),
-  ),
+  KORO_SECURITY_CONTACT: contactUri('KORO_SECURITY_CONTACT'),
   /**
    * security.txt `Policy` alanı: ayrıca yayımlanmış dış politika adresi. İsteğe bağlı: yoksa `Policy` site içi
    * `/guvenlik` sayfasıdır (WEB-079); verilirse o sayfa da bu adrese bağlantı verir.
    */
   KORO_SECURITY_POLICY_URL: z.preprocess(blankAsUndefined, externalUrl.optional()),
+  /**
+   * KoroBot bilgi sayfasının (`/bot`, WEB-092, BE-210) iletişim adresi: toplanan kaydın kaldırılması ya da bot hakkında
+   * soru için e-posta, `mailto:` ya da `https:` (`KORO_SECURITY_CONTACT` ile aynı biçim). İsteğe bağlı: yoksa sayfa
+   * yalnız karttaki kaldırma isteğini ve robots.txt yolunu anlatır (yer tutucu adres yayımlanmaz).
+   */
+  KORO_BOT_CONTACT: contactUri('KORO_BOT_CONTACT'),
   /**
    * Hata takibi (OPS-014; GlitchTip, Sentry protokolü) DSN'i: `https://<anahtar>@<host>/<proje>`. Yoksa hata takibi
    * tamamen kapalı. Alma anahtarını taşır: `_FILE` destekli, değeri loglanmaz. Yalnız sunucu (`NEXT_PUBLIC_` değil).

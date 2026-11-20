@@ -1,4 +1,5 @@
 import { getTranslations } from 'next-intl/server';
+import type { ReactNode } from 'react';
 
 import { buttonVariants } from '@/components/ui/button';
 import { SectionCard } from '@/components/ui/card';
@@ -17,17 +18,22 @@ import type { UniversityClubs } from '../data';
 import { universityJsonLd } from '../seo';
 import { type DepartmentView, groupByFaculty, type UniversityView } from '../view';
 
-/** Üniversite sayfası: bilgiler, fakültelere göre bölümler ve üniversitenin kulüpleri. Kişisel veri yok. */
+/**
+ * Üniversite sayfası: bilgiler, fakültelere göre bölümler, üniversitenin kulüpleri ve resmî sayfalardan otomatik
+ * toplanan etkinlikler (WEB-092; ayrı bileşen, Koro etkinliği değil). Kişisel veri yok.
+ */
 export async function UniversityProfile({
   university,
   departments,
   clubs,
   url,
+  imported,
 }: {
   university: UniversityView;
   departments: DepartmentView[];
   clubs: UniversityClubs;
   url: string;
+  imported?: ReactNode;
 }) {
   const [t, tPublic, types] = await Promise.all([
     getTranslations('universities'),
@@ -100,6 +106,8 @@ export async function UniversityProfile({
             </Link>
           ) : null}
         </section>
+
+        {imported}
       </article>
     </main>
   );
