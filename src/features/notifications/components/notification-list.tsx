@@ -28,7 +28,7 @@ export async function NotificationList({ items }: { items: NotificationDTO[] }) 
     orgKind: orgKindLookup(me.memberships),
     platformRoles: me.platform_roles,
   };
-  const hrefs = await Promise.all(items.map((n) => notificationHref(n.link_path, ctx)));
+  const hrefs = await Promise.all(items.map((n) => notificationHref(n.link_path, ctx, n.kind)));
   return (
     <CardList>
       {items.map((n, i) => {

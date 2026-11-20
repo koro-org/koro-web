@@ -27,7 +27,7 @@ export function disclosureView(
   };
 }
 
-function toContact(value: string | undefined): DisclosureContact | undefined {
+export function toContact(value: string | undefined): DisclosureContact | undefined {
   if (!value) return undefined;
   if (value.startsWith('mailto:')) {
     return { kind: 'email', href: value, label: value.slice('mailto:'.length) };

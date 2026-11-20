@@ -309,6 +309,8 @@ export function orgPanelPaths(kind: PanelKind, orgId: string) {
     events,
     newEvent: `${events}/yeni`,
     event: (eventId: string) => eventPanelPaths(events, eventId),
+    // Kulübün resmî sayfalarından toplanan etkinlik önerileri (WEB-092, BE-210): taslağa çevir ya da reddet.
+    importedEvents: `${home}/etkinlik-onerileri`,
     posts,
     newPost: `${posts}/yeni`,
     newTargetedPost: `${posts}/hedefli`,
@@ -359,6 +361,9 @@ const adminNotices = `${adminKvkk}/metinler`;
 const adminBreaches = `${adminKvkk}/ihlaller`;
 // Talent denetçisi (WEB-018): öznenin kimliği hiçbir yola ya da sorguya girmez (bileşen belleğinde).
 const adminTalent = `${ADMIN_PATH}/talent`;
+// Otomatik toplama (WEB-092, BE-210): kaynaklar, toplanan etkinlikler, resmî listelerden gelen kulüpler.
+const adminIngest = `${ADMIN_PATH}/toplama`;
+const adminIngestSources = `${adminIngest}/kaynaklar`;
 
 /**
  * Finans (WEB-017): para hareketleri, hesaplar ve taraflar, kayıtlar. Yol yalnız kimlik (UUID) ve Go enum'u taşır;
@@ -433,5 +438,9 @@ export const ADMIN_PATHS = {
   audit: `${ADMIN_PATH}/denetim`,
   integrations: `${ADMIN_PATH}/entegrasyonlar`,
   emailSuppressions: `${ADMIN_PATH}/eposta-bastirma`,
+  ingestSources: adminIngestSources,
+  ingestSource: (sourceId: string) => `${adminIngestSources}/${sourceId}`,
+  importedEvents: `${adminIngest}/etkinlikler`,
+  importedClubs: `${adminIngest}/kulupler`,
   finance: ADMIN_FINANCE_PATHS,
 } as const;

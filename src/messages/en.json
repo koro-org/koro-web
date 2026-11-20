@@ -2163,6 +2163,15 @@
       "not_reversible": "A reversal cannot be reversed.",
       "objection_permanent": "An objection neutralisation is permanent and cannot be lifted.",
       "opt_out_student_owned": "A student's own choice is lifted only by the student's privacy setting."
+    },
+    "ingest": {
+      "not_found": "Record not found; it may have been removed or expired.",
+      "source_exists": "This address is already a collection source.",
+      "url_not_allowed": "This address cannot be used: it must be a public http(s) page (port 80/443, no credentials, no local address).",
+      "adapter_mismatch": "The chosen adapter does not produce this source kind.",
+      "not_fetchable": "This adapter does not fetch pages (placeholder).",
+      "invalid_state": "The record is not in a state for this action.",
+      "unknown_pilot": "This pilot university is not known."
     }
   },
   "buyerErrors": {
@@ -2648,7 +2657,8 @@
       "discovery": "Discovery",
       "students": "Students",
       "contactRequests": "Contact requests",
-      "conversations": "Conversations"
+      "conversations": "Conversations",
+      "importedEvents": "Event suggestions"
     },
     "picker": {
       "titles": {
@@ -2732,7 +2742,8 @@
       "invoice": "Invoice",
       "legalParties": "Legal details",
       "legalParty": "Legal party",
-      "cart": "Cart"
+      "cart": "Cart",
+      "importedEvents": "Event suggestions"
     },
     "forbidden": {
       "title": "You cannot access this page",
@@ -4459,7 +4470,11 @@
       "financeOrders": "Orders",
       "financeOrder": "Order",
       "invoices": "Invoices",
-      "ledger": "Ledger"
+      "ledger": "Ledger",
+      "ingestSources": "Collection sources",
+      "ingestSource": "Collection source",
+      "importedEvents": "Collected events",
+      "importedClubs": "Clubs from official lists"
     },
     "nav": {
       "label": "Administration sections",
@@ -4473,7 +4488,8 @@
         "talent": "Talent audit",
         "financeMoney": "Money movements",
         "financeAccounts": "Parties and accounts",
-        "financeRecords": "Finance records"
+        "financeRecords": "Finance records",
+        "collection": "Automatic collection"
       },
       "items": {
         "users": "Users",
@@ -4516,7 +4532,10 @@
         "collectionAccounts": "Koro collection accounts",
         "financeOrders": "Orders",
         "invoices": "Invoices",
-        "ledger": "Ledger"
+        "ledger": "Ledger",
+        "ingestSources": "Sources",
+        "importedEvents": "Collected events",
+        "importedClubs": "Clubs from official lists"
       },
       "descriptions": {
         "users": "Account search, account summary, suspension, closing sessions, MFA reset, justified access to records.",
@@ -4559,7 +4578,10 @@
         "collectionAccounts": "The IBAN of payment instructions; new accounts and changes under four eyes.",
         "financeOrders": "Every order, dispute resolution, direct payment confirmation.",
         "invoices": "The invoice queue: document verification (four eyes), cancellation, credit notes.",
-        "ledger": "Double-entry ledger transactions."
+        "ledger": "Double-entry ledger transactions.",
+        "ingestSources": "Official club lists and event pages: enable, interval, run now, latest runs.",
+        "importedEvents": "Collected events and removal requests: hide, restore, delete.",
+        "importedClubs": "Clubs opened from official lists; those waiting for a category review."
       }
     },
     "shell": {
@@ -7186,6 +7208,161 @@
           "rateLimited": "Too many IBANs shown in a short time (justified access limit). Wait a little and try again."
         }
       }
+    },
+    "ingest": {
+      "all": "All",
+      "kinds": {
+        "club_list": "Club list",
+        "events": "Event page"
+      },
+      "enabledValues": {
+        "true": "Enabled",
+        "false": "Disabled"
+      },
+      "pausedReasons": {
+        "admin": "disabled by an admin",
+        "failures": "repeated failures",
+        "claimed": "club was claimed",
+        "robots": "closed by robots.txt"
+      },
+      "badges": {
+        "enabled": "Enabled",
+        "disabled": "Disabled",
+        "paused": "Paused: {reason}",
+        "failures": "{count} failures in a row",
+        "zeroYield": "{count} runs without results",
+        "lastError": "Last error: {code}"
+      },
+      "outcomes": {
+        "ok": "Succeeded",
+        "unchanged": "Unchanged",
+        "not_modified": "Unchanged (304)",
+        "robots_denied": "Closed by robots.txt",
+        "blocked": "Blocked",
+        "http_error": "HTTP error",
+        "fetch_error": "Fetch error",
+        "parse_error": "Parse error",
+        "extract_error": "Extraction error",
+        "unsupported": "Unsupported"
+      },
+      "statuses": {
+        "imported": "Live",
+        "hidden": "Hidden",
+        "promoted": "Made a draft",
+        "rejected": "Declined"
+      },
+      "hiddenReasons": {
+        "admin": "Hidden by an admin",
+        "removal_request": "Removal request"
+      },
+      "sources": {
+        "title": "Collection sources",
+        "intro": "Official club lists and event pages KoroBot fetches. A source paused by failures, robots.txt or a claim shows a badge; enable it from its details.",
+        "kindFilter": "Kind",
+        "enabledFilter": "State",
+        "empty": "No sources",
+        "lastFetched": "Last fetched:",
+        "neverFetched": "Not fetched yet",
+        "create": {
+          "title": "Add a source",
+          "intro": "A public official page (http/https, 80/443). The adapter must fit the page's format; a new source starts enabled or disabled per the environment.",
+          "kind": "Kind",
+          "adapter": "Adapter",
+          "adapterHint": "instagram_graph and manual_paste are placeholders and fetch nothing.",
+          "url": "Address",
+          "label": "Name",
+          "university": "University",
+          "club": "Club ID (optional)",
+          "clubHint": "If the page is a club's own page, the club's organization ID (UUID).",
+          "interval": "Interval (hours, optional)",
+          "intervalHint": "Empty: the kind's default (lists 24, events 6 hours). At most 720.",
+          "choose": "Choose",
+          "submit": "Add source"
+        },
+        "pilot": {
+          "title": "Pilot university sources",
+          "intro": "Adds the built-in official club list and event pages of a pilot university to the university in the catalog. An existing address is kept as it is.",
+          "pilot": "Pilot",
+          "university": "University in the catalog",
+          "choose": "Choose",
+          "submit": "Add sources",
+          "result": "{created} sources added, {existing} already existed.",
+          "pilots": {
+            "ytu": "Yıldız Technical University",
+            "boun": "Boğaziçi University",
+            "sabanci": "Sabancı University",
+            "metu": "Middle East Technical University",
+            "itu": "Istanbul Technical University"
+          }
+        }
+      },
+      "detail": {
+        "back": "All sources",
+        "summary": "State",
+        "kind": "Kind",
+        "adapter": "Adapter",
+        "url": "Address",
+        "interval": "Interval",
+        "hours": "Every {count} hours",
+        "once": "Once",
+        "nextRun": "Next run",
+        "lastFetched": "Last fetched",
+        "lastOk": "Last success",
+        "yield": "{count} records",
+        "events": "Events of this source",
+        "settings": {
+          "title": "Settings",
+          "enabled": "Enabled",
+          "enabledHint": "Enabling clears the pause (failures, robots.txt, claim) and queues the source now; disabling records an admin pause.",
+          "interval": "Interval (hours)",
+          "intervalHint": "1–720 hours.",
+          "submit": "Save",
+          "saved": "Saved."
+        },
+        "run": {
+          "submit": "Run now",
+          "hint": "Fetched on the next minute's tick, following robots.txt and the per-site wait.",
+          "queued": "Queued; it will be fetched on the next tick.",
+          "disabled": "The source is disabled: enable it in the settings to run it."
+        },
+        "runs": {
+          "title": "Latest runs",
+          "empty": "No runs yet.",
+          "startedAt": "Started",
+          "outcome": "Outcome",
+          "counts": "Records",
+          "tokens": "Tokens",
+          "countsValue": "{found} found · {created} new · {updated} updated · {rejected} rejected",
+          "tokensValue": "{input} input · {output} output"
+        }
+      },
+      "events": {
+        "title": "Collected events",
+        "intro": "Collected events in every state. A removal request hides the record at once and it waits under \"Hidden\": review it, then restore or delete it.",
+        "statusFilter": "State",
+        "empty": "No records",
+        "confidence": "Confidence: {value, number, percent}",
+        "expires": "Deleted on:",
+        "sourceLink": "Its source",
+        "hide": "Hide",
+        "restore": "Restore",
+        "delete": "Delete",
+        "deleteConfirm": "Delete the record permanently? This cannot be undone."
+      },
+      "clubs": {
+        "title": "Clubs from official lists",
+        "intro": "Unclaimed clubs opened from the universities' official club lists. A special category is never set automatically; a club with an unknown label starts as \"Other\" and waits for review.",
+        "reviewFilter": "Review",
+        "needsReviewFilter": "Waiting for a category review",
+        "empty": "No clubs",
+        "sourceCategory": "Category on the list: {label}",
+        "needsReview": "Waiting for a category review",
+        "missingSince": "Missing from the list since:",
+        "firstSeen": "First seen:",
+        "lastSeen": "Last seen:",
+        "fixHint": "Fix the category, and the sensitivity if needed, on the organization's admin page, then mark it reviewed.",
+        "markReviewed": "Category reviewed"
+      }
     }
   },
   "invitations": {
@@ -7248,7 +7425,8 @@
   "footer": {
     "label": "Site links",
     "products": "Our products",
-    "security": "Report a vulnerability"
+    "security": "Report a vulnerability",
+    "bot": "KoroBot"
   },
   "products": {
     "title": "Our products",
@@ -7590,6 +7768,103 @@
       },
       "clubCategory": "Club category",
       "clubCategoryHint": "Only audiences and dispatches that name this category."
+    }
+  },
+  "bot": {
+    "title": "KoroBot",
+    "description": "What Koro's event collection bot KoroBot collects, how to block it and how to have a collected record removed.",
+    "intro": "KoroBot is Koro's bot that reads event announcements on the official pages of universities and student clubs. It collects factual event information only, so students can see campus events in one place.",
+    "identity": {
+      "title": "How to recognise the bot",
+      "body": "KoroBot sends the User-Agent header below with every request; the address in it is this page:"
+    },
+    "collected": {
+      "title": "What we collect",
+      "intro": "Only from the public official pages of universities and clubs:",
+      "items": {
+        "title": "The event's title",
+        "time": "Its date and time",
+        "place": "Its place (as the page writes it)",
+        "source": "A link to the source page (\"Go to source\" on each card)",
+        "clubs": "Club names and categories on official club lists"
+      },
+      "label": "Collected events are shown on Koro with the \"Collected automatically\" label and their source. They are not Koro events: there is no registration, attendance or like on Koro."
+    },
+    "notCollected": {
+      "title": "What we do not collect",
+      "items": {
+        "people": "Names, e-mail addresses and phone numbers of people (removed from the text, never stored)",
+        "rawPage": "The raw text of the page (only a digest is kept to tell whether the page changed)",
+        "images": "Images and posters",
+        "social": "Social networks such as Instagram, X or LinkedIn",
+        "login": "Pages behind a login or with restricted access"
+      }
+    },
+    "manners": {
+      "title": "How it behaves",
+      "items": {
+        "robots": "It follows robots.txt; it never fetches a page closed to KoroBot.",
+        "gap": "It waits at least 10 seconds between two requests to the same site, longer if Crawl-delay says so.",
+        "rate": "It fetches a page only a few times a day and does not process it again if it has not changed.",
+        "official": "It only visits the official pages our team added (and the pages on the same site's sitemap)."
+      }
+    },
+    "block": {
+      "title": "Blocking the bot",
+      "body": "Add these lines to your site's robots.txt; KoroBot stops fetching your pages from its next visit:",
+      "note": "To close only some paths, write the path on the Disallow line (e.g. Disallow: /events/)."
+    },
+    "retention": {
+      "title": "How long we keep it",
+      "body": "Each collected event record is deleted automatically {days} days after the event ends."
+    },
+    "removal": {
+      "title": "Removing a record",
+      "button": "Every automatically collected event card has an \"Ask to remove this record\" button: no account needed, the record is hidden at once and our team reviews it.",
+      "email": "For questions about the bot or other requests:",
+      "form": "Contact form for questions about the bot or other requests:"
+    }
+  },
+  "importedEvents": {
+    "label": "Collected automatically · {host}",
+    "source": "Go to source",
+    "newTab": "({host}, opens in a new tab)",
+    "sectionTitle": "Events collected from official pages",
+    "sectionIntro": "These events were collected automatically from the universities' and clubs' own pages; they are not Koro events, registration happens at the source.",
+    "aboutBot": "About KoroBot",
+    "backToEvents": "All events",
+    "notKoro": "This event was collected automatically from {host}. It is not a Koro event; go to the source for details and registration.",
+    "detailsTitle": "Event details",
+    "time": "Time",
+    "place": "Place",
+    "category": "Category",
+    "club": "Club",
+    "sourceTerm": "Source",
+    "removal": {
+      "open": "Ask to remove this record",
+      "intro": "Choose why the record should be removed. We do not ask for a name or contact details; the record is hidden at once.",
+      "reason": "Reason",
+      "reasons": {
+        "personal_data": "It contains personal data",
+        "incorrect": "The information is wrong",
+        "copyright": "Copyright",
+        "cancelled": "The event was cancelled",
+        "other": "Another reason"
+      },
+      "submit": "Ask for removal",
+      "done": "The record is hidden; our team will review it."
+    },
+    "suggestions": {
+      "title": "Event suggestions",
+      "intro": "Upcoming events collected automatically from your club's official pages. Turn one into a draft to edit and publish it, or decline it.",
+      "aboutBot": "How are they collected?",
+      "empty": "No suggestions yet",
+      "emptyDescription": "When a new event is found on your club's pages it appears here.",
+      "evidence": "Quote from {host}",
+      "promote": "Make a draft",
+      "promoteHint": "The draft gets the title, time, place and category only; you set registration and capacity.",
+      "reject": "Decline",
+      "rejectConfirm": "Decline this suggestion? The list will not show this event again."
     }
   }
 }

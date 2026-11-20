@@ -5,6 +5,8 @@ import { notFound } from 'next/navigation';
 import { ClubProfile } from '@/features/clubs/components/club-profile';
 import { loadClub } from '@/features/clubs/data';
 import { loadOrgEvents } from '@/features/events/data';
+import { ImportedEventsSection } from '@/features/imported-events/components/imported-event-list';
+import { loadImportedEventsSection } from '@/features/imported-events/data';
 import { OrgPagePosts } from '@/features/feed/components/org-posts';
 import { requirePublicOrg } from '@/features/orgs/resolve';
 import { clubPath } from '@/features/public/paths';
@@ -47,13 +49,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function Page({ params }: Props) {
   const { locale, club } = await resolveClub(params);
-  const events = await loadOrgEvents(club.org);
+  const [events, imported] = await Promise.all([
+    loadOrgEvents(club.org),
+    loadImportedEventsSection({ club_id: club.org.orgId }),
+  ]);
   return (
     <ClubProfile
       club={club}
       events={events}
       url={absoluteUrl(clubPath(club.org.slug), locale, siteUrl())}
       posts={<OrgPagePosts org={club.org} />}
+      imported={<ImportedEventsSection events={imported} />}
     />
   );
 }

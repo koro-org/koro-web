@@ -65,6 +65,7 @@ import type {
   AdminReportDTO,
   ConversationDTO,
   EventFormDTO,
+  ImportedEventDTO,
   MessageDTO,
   OrgPublicDTO,
   ReportedMessagesDTO,
@@ -105,6 +106,13 @@ export const INTERESTED_REPORT_ID = '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c78';
 export const TAX_REVIEW_COMPANY_ID = '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c16';
 export const TAX_REVIEW_COMPANY_NAME = 'Örnek Lojistik Ltd. Şti.';
 export const TAX_REVIEW_ETAG = '"vergi-1"';
+/**
+ * Otomatik toplanan etkinlik (BE-210, WEB-092): üniversite sayfasının "resmî sayfalardan toplanan etkinlikler"
+ * bölümünde tek kart (kaldırma isteği akışı) ve kulüp panelinin etkinlik önerilerinde tek öneri (taslağa çevir).
+ */
+export const IMPORTED_EVENT_ID = '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c20';
+export const IMPORTED_EVENT_TITLE = 'Robotik Atölyesi: Arduino ile ilk adım';
+export const IMPORTED_SOURCE_HOST = 'kulupler.ornek.edu.tr';
 /** Yalnız üyelere açık etkinlik (WEB-059): oturumlu etkinlik görünümü (`/etkinliklerim/etkinlik/…`) için. */
 export const MEMBERS_EVENT_ID = '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c0b';
 /** Sabit verisi olmayan kayıtların yol kimliği (WEB-059): yanıt sözleşmeden üretilir. */
@@ -1044,7 +1052,38 @@ export const PHONE_STATES = {
  */
 export const BIRTH_DATE_SESSION_VALUE = 'e2e-dogum-tarihi';
 
+const IMPORTED_EVENT: ImportedEventDTO = {
+  id: IMPORTED_EVENT_ID,
+  kind: 'imported',
+  label: 'Otomatik toplandı',
+  title: IMPORTED_EVENT_TITLE,
+  starts_at: '2026-12-05T13:00:00Z',
+  all_day: false,
+  category: 'workshop',
+  location_text: 'Mühendislik Fakültesi B-204',
+  source_url: `https://${IMPORTED_SOURCE_HOST}/etkinlikler/robotik-atolyesi`,
+  source_host: IMPORTED_SOURCE_HOST,
+  university_id: UNIVERSITY_ID,
+};
+
 export const fixtureHandlers = [
+  // Toplanan etkinlikler (WEB-092): üniversite sayfası ve kulüp önerileri sabit tek kayıt.
+  http.get('*/api/v1/imported-events', ({ request }) =>
+    new URL(request.url).searchParams.get('university_id') === UNIVERSITY_ID
+      ? HttpResponse.json({ items: [IMPORTED_EVENT] })
+      : undefined,
+  ),
+  http.get(`*/api/v1/orgs/${CLUB_ID}/imported-events`, () =>
+    HttpResponse.json({
+      items: [
+        {
+          ...IMPORTED_EVENT,
+          club: { id: CLUB_ID, name: 'E2E Kulübü', slug: CLUB_SLUG },
+          evidence: '5 Aralık 16.00 Robotik Atölyesi, Mühendislik Fakültesi B-204',
+        },
+      ],
+    }),
+  ),
   http.get('*/api/v1/me', ({ request }) => {
     if (!request.headers.get('cookie')?.includes(`=${BIRTH_DATE_SESSION_VALUE}`)) return undefined;
     const { birth_date: _stored, ...me } = ME;

@@ -14,6 +14,7 @@ import { getEventsMock } from '@/lib/api/generated/endpoints/events/events.msw';
 import { getFeedMock } from '@/lib/api/generated/endpoints/feed/feed.msw';
 import { getFilesMock } from '@/lib/api/generated/endpoints/files/files.msw';
 import { getIdentityMock } from '@/lib/api/generated/endpoints/identity/identity.msw';
+import { getIngestMock } from '@/lib/api/generated/endpoints/ingest/ingest.msw';
 import { getKvkkMock } from '@/lib/api/generated/endpoints/kvkk/kvkk.msw';
 import { getLedgerMock } from '@/lib/api/generated/endpoints/ledger/ledger.msw';
 import { getMessagingMock } from '@/lib/api/generated/endpoints/messaging/messaging.msw';
@@ -49,6 +50,7 @@ const generatedHandlers: RequestHandler[] = [
   getFeedMock,
   getFilesMock,
   getIdentityMock,
+  getIngestMock,
   getKvkkMock,
   getLedgerMock,
   getMessagingMock,

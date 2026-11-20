@@ -158,6 +158,8 @@ const RECORD_PARAMS = new Set([
   'hakedis',
   'havale',
   'kayit',
+  // Toplama kaynağı (WEB-092, yönetim) ve toplanan etkinliğin public ayrıntısı: yanıt sözleşmeden üretilir.
+  'kaynak',
   'kullanici',
   'odeme',
   'ogrenci',
@@ -167,6 +169,7 @@ const RECORD_PARAMS = new Set([
   'talep',
   'taraf',
   'teklif',
+  'toplanan',
   'uyelik',
 ]);
 

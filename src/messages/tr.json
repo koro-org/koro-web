@@ -2163,6 +2163,15 @@
       "not_reversible": "Ters kayıt yeniden ters çevrilemez.",
       "objection_permanent": "İtiraz nötrlemesi kalıcıdır, kaldırılamaz.",
       "opt_out_student_owned": "Öğrencinin kendi tercihi yalnız öğrencinin gizlilik ayarıyla kalkar."
+    },
+    "ingest": {
+      "not_found": "Kayıt bulunamadı; kaldırılmış ya da süresi dolmuş olabilir.",
+      "source_exists": "Bu adres zaten bir toplama kaynağı.",
+      "url_not_allowed": "Bu adres kullanılamaz: herkese açık bir http(s) sayfası olmalı (80/443 portu, kullanıcı bilgisi ya da yerel adres yok).",
+      "adapter_mismatch": "Seçilen adaptör bu kaynak türünü üretmiyor.",
+      "not_fetchable": "Bu adaptör sayfa getirmez (yer tutucu).",
+      "invalid_state": "Kayıt bu işlem için uygun durumda değil.",
+      "unknown_pilot": "Bu pilot üniversite tanınmıyor."
     }
   },
   "buyerErrors": {
@@ -2648,7 +2657,8 @@
       "discovery": "Keşif",
       "students": "Öğrenciler",
       "contactRequests": "İletişim talepleri",
-      "conversations": "Konuşmalar"
+      "conversations": "Konuşmalar",
+      "importedEvents": "Etkinlik önerileri"
     },
     "picker": {
       "titles": {
@@ -2732,7 +2742,8 @@
       "invoice": "Fatura",
       "legalParties": "Yasal bilgiler",
       "legalParty": "Hukuki taraf",
-      "cart": "Sepet"
+      "cart": "Sepet",
+      "importedEvents": "Etkinlik önerileri"
     },
     "forbidden": {
       "title": "Bu sayfaya erişimin yok",
@@ -4459,7 +4470,11 @@
       "financeOrders": "Siparişler",
       "financeOrder": "Sipariş",
       "invoices": "Faturalar",
-      "ledger": "Defter"
+      "ledger": "Defter",
+      "ingestSources": "Toplama kaynakları",
+      "ingestSource": "Toplama kaynağı",
+      "importedEvents": "Toplanan etkinlikler",
+      "importedClubs": "Listelerden gelen kulüpler"
     },
     "nav": {
       "label": "Yönetim bölümleri",
@@ -4473,7 +4488,8 @@
         "talent": "Talent denetimi",
         "financeMoney": "Para hareketleri",
         "financeAccounts": "Taraflar ve hesaplar",
-        "financeRecords": "Finans kayıtları"
+        "financeRecords": "Finans kayıtları",
+        "collection": "Otomatik toplama"
       },
       "items": {
         "users": "Kullanıcılar",
@@ -4516,7 +4532,10 @@
         "collectionAccounts": "Koro tahsilat hesapları",
         "financeOrders": "Siparişler",
         "invoices": "Faturalar",
-        "ledger": "Defter"
+        "ledger": "Defter",
+        "ingestSources": "Kaynaklar",
+        "importedEvents": "Toplanan etkinlikler",
+        "importedClubs": "Listelerden gelen kulüpler"
       },
       "descriptions": {
         "users": "Hesap arama, hesap özeti, askıya alma, oturum kapatma, MFA sıfırlama, gerekçeli kayıt erişimi.",
@@ -4559,7 +4578,10 @@
         "collectionAccounts": "Ödeme talimatlarının IBAN’ı; yeni hesap ve değişiklik dört göz.",
         "financeOrders": "Bütün siparişler, itiraz çözümü, doğrudan ödeme teyidi.",
         "invoices": "Fatura kuyruğu: belge doğrulama (dört göz), iptal, kredi notu.",
-        "ledger": "Çift taraflı defter kayıtları."
+        "ledger": "Çift taraflı defter kayıtları.",
+        "ingestSources": "Resmî kulüp listeleri ve etkinlik sayfaları: aç-kapa, aralık, şimdi çalıştır, son koşular.",
+        "importedEvents": "Toplanan etkinlikler ve kaldırma istekleri: gizle, geri aç, sil.",
+        "importedClubs": "Resmî listelerden açılan kulüpler; kategori incelemesi bekleyenler."
       }
     },
     "shell": {
@@ -7186,6 +7208,161 @@
           "rateLimited": "Kısa sürede çok fazla IBAN gösterildi (gerekçeli erişim sınırı). Biraz bekleyip yeniden dene."
         }
       }
+    },
+    "ingest": {
+      "all": "Tümü",
+      "kinds": {
+        "club_list": "Kulüp listesi",
+        "events": "Etkinlik sayfası"
+      },
+      "enabledValues": {
+        "true": "Açık",
+        "false": "Kapalı"
+      },
+      "pausedReasons": {
+        "admin": "yönetici kapattı",
+        "failures": "art arda hata",
+        "claimed": "kulüp sahiplenildi",
+        "robots": "robots.txt kapattı"
+      },
+      "badges": {
+        "enabled": "Açık",
+        "disabled": "Kapalı",
+        "paused": "Duraklatıldı: {reason}",
+        "failures": "{count} art arda hata",
+        "zeroYield": "{count} getirisiz koşu",
+        "lastError": "Son hata: {code}"
+      },
+      "outcomes": {
+        "ok": "Başarılı",
+        "unchanged": "Değişmemiş",
+        "not_modified": "Değişmemiş (304)",
+        "robots_denied": "robots.txt kapattı",
+        "blocked": "Engellendi",
+        "http_error": "HTTP hatası",
+        "fetch_error": "Getirme hatası",
+        "parse_error": "Ayrıştırma hatası",
+        "extract_error": "Çıkarım hatası",
+        "unsupported": "Desteklenmiyor"
+      },
+      "statuses": {
+        "imported": "Yayında",
+        "hidden": "Gizli",
+        "promoted": "Taslağa çevrildi",
+        "rejected": "Reddedildi"
+      },
+      "hiddenReasons": {
+        "admin": "Yönetici gizledi",
+        "removal_request": "Kaldırma isteği"
+      },
+      "sources": {
+        "title": "Toplama kaynakları",
+        "intro": "KoroBot'un getirdiği resmî kulüp listeleri ve etkinlik sayfaları. Hata, robots.txt ya da sahiplenme nedeniyle duraklatılan kaynak rozetiyle görünür; ayrıntıdan açılır.",
+        "kindFilter": "Tür",
+        "enabledFilter": "Durum",
+        "empty": "Kaynak yok",
+        "lastFetched": "Son getirme:",
+        "neverFetched": "Henüz getirilmedi",
+        "create": {
+          "title": "Kaynak ekle",
+          "intro": "Herkese açık resmî bir sayfa (http/https, 80/443). Adaptör sayfanın biçimine uymalı; yeni kaynak ortamın ayarıyla açık ya da kapalı başlar.",
+          "kind": "Tür",
+          "adapter": "Adaptör",
+          "adapterHint": "instagram_graph ve manual_paste yer tutucudur, sayfa getirmez.",
+          "url": "Adres",
+          "label": "Ad",
+          "university": "Üniversite",
+          "club": "Kulüp kimliği (isteğe bağlı)",
+          "clubHint": "Sayfa bir kulübün kendi sayfasıysa kulübün kuruluş kimliği (UUID).",
+          "interval": "Aralık (saat, isteğe bağlı)",
+          "intervalHint": "Boşsa türün varsayılanı: liste 24, etkinlik 6 saat. En çok 720.",
+          "choose": "Seç",
+          "submit": "Kaynağı ekle"
+        },
+        "pilot": {
+          "title": "Pilot üniversite kaynakları",
+          "intro": "Pilot üniversitenin yerleşik resmî kulüp listesi ve etkinlik sayfalarını katalogdaki üniversiteye ekler. Var olan adres olduğu gibi kalır.",
+          "pilot": "Pilot",
+          "university": "Katalogdaki üniversite",
+          "choose": "Seç",
+          "submit": "Kaynakları ekle",
+          "result": "{created} kaynak eklendi, {existing} kaynak zaten vardı.",
+          "pilots": {
+            "ytu": "Yıldız Teknik Üniversitesi",
+            "boun": "Boğaziçi Üniversitesi",
+            "sabanci": "Sabancı Üniversitesi",
+            "metu": "Orta Doğu Teknik Üniversitesi",
+            "itu": "İstanbul Teknik Üniversitesi"
+          }
+        }
+      },
+      "detail": {
+        "back": "Bütün kaynaklar",
+        "summary": "Durum",
+        "kind": "Tür",
+        "adapter": "Adaptör",
+        "url": "Adres",
+        "interval": "Aralık",
+        "hours": "{count} saatte bir",
+        "once": "Tek seferlik",
+        "nextRun": "Sıradaki koşu",
+        "lastFetched": "Son getirme",
+        "lastOk": "Son başarılı",
+        "yield": "{count} kayıt",
+        "events": "Bu kaynağın etkinlikleri",
+        "settings": {
+          "title": "Ayarlar",
+          "enabled": "Açık",
+          "enabledHint": "Açmak duraklatmayı (hata, robots.txt, sahiplenme) temizler ve kaynağı hemen sıraya alır; kapatmak yönetici duraklatması yazar.",
+          "interval": "Aralık (saat)",
+          "intervalHint": "1–720 saat.",
+          "submit": "Kaydet",
+          "saved": "Kaydedildi."
+        },
+        "run": {
+          "submit": "Şimdi çalıştır",
+          "hint": "Bir sonraki dakikalık turda robots.txt ve site başına bekleme süresine uyarak getirilir.",
+          "queued": "Sıraya alındı; bir sonraki turda getirilecek.",
+          "disabled": "Kaynak kapalı: çalıştırmak için önce ayarlardan aç."
+        },
+        "runs": {
+          "title": "Son koşular",
+          "empty": "Henüz koşu yok.",
+          "startedAt": "Başlangıç",
+          "outcome": "Sonuç",
+          "counts": "Kayıtlar",
+          "tokens": "Jeton",
+          "countsValue": "{found} bulundu · {created} yeni · {updated} güncellendi · {rejected} reddedildi",
+          "tokensValue": "{input} girdi · {output} çıktı"
+        }
+      },
+      "events": {
+        "title": "Toplanan etkinlikler",
+        "intro": "Her durumdaki toplanan etkinlikler. Kaldırma isteği kaydı hemen gizler ve \"Gizli\" süzgecinde bekler: inceleyip geri aç ya da sil.",
+        "statusFilter": "Durum",
+        "empty": "Kayıt yok",
+        "confidence": "Güven: {value, number, percent}",
+        "expires": "Silinme:",
+        "sourceLink": "Kaynağı",
+        "hide": "Gizle",
+        "restore": "Geri aç",
+        "delete": "Sil",
+        "deleteConfirm": "Kayıt kalıcı olarak silinsin mi? Geri alınamaz."
+      },
+      "clubs": {
+        "title": "Listelerden gelen kulüpler",
+        "intro": "Üniversitelerin resmî kulüp listelerinden açılan, sahiplenilmemiş kulüpler. Hassas kategori hiçbir zaman otomatik verilmez; etiketi bilinmeyen kulüp \"Diğer\" ile başlar ve incelemeye düşer.",
+        "reviewFilter": "İnceleme",
+        "needsReviewFilter": "Kategori incelemesi bekleyenler",
+        "empty": "Kulüp yok",
+        "sourceCategory": "Listedeki kategori: {label}",
+        "needsReview": "Kategori incelemesi bekliyor",
+        "missingSince": "Listede yok:",
+        "firstSeen": "İlk görülme:",
+        "lastSeen": "Son görülme:",
+        "fixHint": "Kategoriyi ve gerekirse hassaslığı kuruluşun yönetim sayfasından düzelt, sonra incelendi olarak işaretle.",
+        "markReviewed": "Kategori incelendi"
+      }
     }
   },
   "invitations": {
@@ -7248,7 +7425,8 @@
   "footer": {
     "label": "Site bağlantıları",
     "products": "Ürünlerimiz",
-    "security": "Güvenlik açığı bildir"
+    "security": "Güvenlik açığı bildir",
+    "bot": "KoroBot"
   },
   "products": {
     "title": "Ürünlerimiz",
@@ -7590,6 +7768,103 @@
       },
       "clubCategory": "Kulüp kategorisi",
       "clubCategoryHint": "Yalnız bu kategoriyi adıyla anan segmentler ve gönderimler."
+    }
+  },
+  "bot": {
+    "title": "KoroBot",
+    "description": "Koro'nun etkinlik toplama botu KoroBot ne toplar, nasıl engellenir, toplanan kayıt nasıl kaldırılır.",
+    "intro": "KoroBot, Koro'nun üniversitelerin ve öğrenci kulüplerinin kendi resmî sayfalarındaki etkinlik duyurularını okuyan botudur. Öğrenciler kampüsteki etkinlikleri tek yerde görebilsin diye yalnız olgusal etkinlik bilgisini toplar.",
+    "identity": {
+      "title": "Botu nasıl tanırsın",
+      "body": "KoroBot her istekte aşağıdaki User-Agent başlığını gönderir; başlıktaki adres bu sayfadır:"
+    },
+    "collected": {
+      "title": "Ne topluyoruz",
+      "intro": "Yalnız üniversitelerin ve kulüplerin herkese açık resmî sayfalarından:",
+      "items": {
+        "title": "Etkinliğin başlığı",
+        "time": "Tarihi ve saati",
+        "place": "Yeri (sayfada yazdığı gibi)",
+        "source": "Kaynak sayfanın bağlantısı (her kartta \"Kaynağa git\")",
+        "clubs": "Resmî kulüp listelerindeki kulüp adları ve kategorileri"
+      },
+      "label": "Toplanan etkinlikler Koro'da \"Otomatik toplandı\" etiketi ve kaynağıyla gösterilir. Koro etkinliği değildir: Koro'da kayıt, katılım ya da beğeni yoktur."
+    },
+    "notCollected": {
+      "title": "Ne toplamıyoruz",
+      "items": {
+        "people": "Kişi adları, e-posta adresleri ve telefon numaraları (metinden ayıklanır, saklanmaz)",
+        "rawPage": "Sayfanın ham metni (yalnız sayfanın değişip değişmediğini anlamak için bir özet tutulur)",
+        "images": "Görseller ve afişler",
+        "social": "Instagram, X, LinkedIn gibi sosyal ağlar",
+        "login": "Giriş isteyen ya da erişimi kısıtlı sayfalar"
+      }
+    },
+    "manners": {
+      "title": "Nasıl davranır",
+      "items": {
+        "robots": "robots.txt kurallarına uyar; KoroBot'a kapatılan sayfayı getirmez.",
+        "gap": "Aynı siteye iki istek arasında en az 10 saniye bekler; Crawl-delay daha uzunsa ona uyar.",
+        "rate": "Bir sayfayı günde yalnız birkaç kez getirir; sayfa değişmediyse yeniden işlemez.",
+        "official": "Yalnız ekibimizin eklediği resmî sayfaları (ve aynı sitenin site haritasındaki sayfaları) ziyaret eder."
+      }
+    },
+    "block": {
+      "title": "Botu engellemek",
+      "body": "Sitenin robots.txt dosyasına şu satırları eklemen yeterli; KoroBot sitedeki sayfaları bir sonraki ziyaretinden itibaren getirmez:",
+      "note": "Yalnız bazı yolları kapatmak için Disallow satırına o yolu yaz (ör. Disallow: /etkinlikler/)."
+    },
+    "retention": {
+      "title": "Ne kadar saklıyoruz",
+      "body": "Toplanan her etkinlik kaydı, etkinlik bittikten {days} gün sonra kendiliğinden silinir."
+    },
+    "removal": {
+      "title": "Kaydın kaldırılması",
+      "button": "Otomatik toplanan her etkinlik kartında \"Bu kaydın kaldırılmasını iste\" düğmesi var: hesap gerekmez, kayıt hemen gizlenir ve ekibimiz inceler.",
+      "email": "Bot hakkında soru ya da başka bir istek için:",
+      "form": "Bot hakkında soru ya da başka bir istek için iletişim formu:"
+    }
+  },
+  "importedEvents": {
+    "label": "Otomatik toplandı · {host}",
+    "source": "Kaynağa git",
+    "newTab": "({host}, yeni sekmede açılır)",
+    "sectionTitle": "Resmî sayfalardan toplanan etkinlikler",
+    "sectionIntro": "Bu etkinlikler üniversitelerin ve kulüplerin kendi sayfalarından otomatik toplandı; Koro etkinliği değildir, kayıt kaynağında yapılır.",
+    "aboutBot": "KoroBot hakkında",
+    "backToEvents": "Bütün etkinlikler",
+    "notKoro": "Bu etkinlik {host} sayfasından otomatik toplandı. Koro etkinliği değildir; ayrıntı ve kayıt için kaynağa git.",
+    "detailsTitle": "Etkinlik bilgileri",
+    "time": "Zaman",
+    "place": "Yer",
+    "category": "Kategori",
+    "club": "Kulüp",
+    "sourceTerm": "Kaynak",
+    "removal": {
+      "open": "Bu kaydın kaldırılmasını iste",
+      "intro": "Kaydın neden kaldırılmasını istediğini seç. Ad ya da iletişim bilgisi istemiyoruz; kayıt hemen gizlenir.",
+      "reason": "Gerekçe",
+      "reasons": {
+        "personal_data": "Kişisel veri içeriyor",
+        "incorrect": "Bilgi yanlış",
+        "copyright": "Telif hakkı",
+        "cancelled": "Etkinlik iptal edildi",
+        "other": "Başka bir neden"
+      },
+      "submit": "Kaldırılmasını iste",
+      "done": "Kayıt gizlendi, ekibimiz inceleyecek."
+    },
+    "suggestions": {
+      "title": "Etkinlik önerileri",
+      "intro": "Kulübünün resmî sayfalarından otomatik toplanan yaklaşan etkinlikler. Birini taslağa çevirip düzenleyerek yayımlayabilir ya da reddedebilirsin.",
+      "aboutBot": "Nasıl toplanıyor?",
+      "empty": "Şimdilik öneri yok",
+      "emptyDescription": "Kulübünün sayfalarında yeni bir etkinlik bulunduğunda burada görünür.",
+      "evidence": "{host} sayfasındaki alıntı",
+      "promote": "Taslağa çevir",
+      "promoteHint": "Taslağa yalnız başlık, zaman, yer ve kategori gelir; kayıt ve kapasite ayarlarını sen yaparsın.",
+      "reject": "Reddet",
+      "rejectConfirm": "Bu öneri reddedilsin mi? Liste bu etkinliği bir daha göstermez."
     }
   }
 }

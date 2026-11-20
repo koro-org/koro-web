@@ -79,6 +79,9 @@ export const ADMIN_ACTIONS = {
   talentAudit: ['talent_auditor'],
   integrations: ['platform_admin', 'finance_admin'],
   emailSuppressions: ['support', 'platform_admin'],
+  // Otomatik toplama (03 §5.25 `ingest.source.*`, `ingest.imported_event.list_admin|moderate|delete`,
+  // `ingest.imported_club.*`; BE-210, WEB-092): yalnız platform yöneticisi.
+  ingest: ['platform_admin'],
   // Panel özetleri (BE-163 `stats.platform.read`, BE-164 `kvkk.metrics.read`): yalnız platform yöneticisi.
   platformStats: ['platform_admin'],
   // Finans (WEB-017; 03 §5.11 entitlements, §5.13 parties, §5.15 orders, §5.16 payments, §5.17 ledger, §5.18 billing).

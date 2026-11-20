@@ -78,6 +78,7 @@ describe('rol ipuçları (yetki kararı değil)', () => {
       'members',
       'invitations',
       'events',
+      'importedEvents',
       'posts',
       'dispatches',
       'segments',

@@ -12,6 +12,7 @@ export type OrgNavKey =
   | 'members'
   | 'invitations'
   | 'events'
+  | 'importedEvents'
   | 'audit'
   | ClubCommunicationNavKey
   | SellerNavKey
@@ -44,6 +45,7 @@ const HREF: Record<OrgNavKey, (paths: OrgPanelPaths) => string> = {
   members: (p) => p.members,
   invitations: (p) => p.invitations,
   events: (p) => p.events,
+  importedEvents: (p) => p.importedEvents,
   posts: (p) => p.posts,
   dispatches: (p) => p.dispatches,
   segments: (p) => p.segments,
@@ -76,12 +78,14 @@ export const SELLER_NAV = [
 ] as const satisfies readonly SellerNavKey[];
 
 const ORG_NAV: Partial<Record<PanelKind, readonly OrgNavKey[]>> = {
+  // Etkinlik önerileri (WEB-092, BE-210): resmî sayfalardan toplanan etkinlikler (03 §5.25 `ingest.suggestion.*` cla).
   club: [
     'overview',
     'profile',
     'members',
     'invitations',
     'events',
+    'importedEvents',
     'posts',
     'dispatches',
     'segments',

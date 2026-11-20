@@ -28,12 +28,15 @@ export async function ClubProfile({
   events,
   url,
   posts,
+  imported,
 }: {
   club: ClubView;
   events: EventCardView[];
   url: string;
   /** Duyurular bölümü (`OrgPostsSection`, WEB-035). */
   posts?: ReactNode;
+  /** Kulübün resmî sayfalarından otomatik toplanan etkinlikler (`ImportedEventsSection`, WEB-092); Koro etkinliği değil. */
+  imported?: ReactNode;
 }) {
   const t = await getTranslations();
   const categories = await getTranslations('clubs.categories');
@@ -126,6 +129,8 @@ export async function ClubProfile({
             <EmptyState title={t('clubs.noEvents')} />
           )}
         </section>
+
+        {imported}
 
         {posts}
 

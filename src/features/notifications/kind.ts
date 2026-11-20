@@ -8,3 +8,10 @@ const SECURITY_KIND_PREFIX = 'identity.security_';
 export function isSecurityNotification(kind: string): boolean {
   return kind.startsWith(SECURITY_KIND_PREFIX);
 }
+
+/**
+ * Kulübün toplanan etkinlik önerileri hazır (BE-210, kulüp sahiplenilince; yalnız uygulama içi). Go bağlantısı genel
+ * org yolu (`/orgs/{org_id}` = `OrgLink`); web bu türde kulüp panelinin "Etkinlik önerileri" sayfasına götürür
+ * (`notificationHref`, WEB-092).
+ */
+export const INGEST_SUGGESTIONS_KIND = 'ingest.suggestions_ready';

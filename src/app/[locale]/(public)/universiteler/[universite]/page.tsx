@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
+import { ImportedEventsSection } from '@/features/imported-events/components/imported-event-list';
+import { loadImportedEventsSection } from '@/features/imported-events/data';
 import { universityPath } from '@/features/public/paths';
 import { absoluteUrl, publicPageMetadata, siteUrl } from '@/features/public/seo';
 import { UniversityProfile } from '@/features/universities/components/university-profile';
@@ -45,15 +47,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function Page({ params }: Props) {
   const { locale, university } = await resolveUniversity(params);
-  const [departments, clubs] = await Promise.all([
+  const [departments, clubs, imported] = await Promise.all([
     loadUniversityDepartments(university.universityId),
     loadUniversityClubs(university.universityId),
+    loadImportedEventsSection({ university_id: university.universityId }),
   ]);
   return (
     <UniversityProfile
       university={university}
       departments={departments}
       clubs={clubs}
+      imported={<ImportedEventsSection events={imported} />}
       url={absoluteUrl(universityPath(university.universityId), locale, siteUrl())}
     />
   );

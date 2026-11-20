@@ -51,6 +51,15 @@ export const OPERATIONS_NAV: readonly AdminNavGroup[] = [
     ],
   },
   {
+    // Otomatik toplama (WEB-092, BE-210): kaynaklar, toplanan etkinlikler (kaldırma istekleri gizli durumda), kulüpler.
+    key: 'collection',
+    items: [
+      { key: 'ingestSources', href: ADMIN_PATHS.ingestSources, roles: ADMIN_ACTIONS.ingest },
+      { key: 'importedEvents', href: ADMIN_PATHS.importedEvents, roles: ADMIN_ACTIONS.ingest },
+      { key: 'importedClubs', href: ADMIN_PATHS.importedClubs, roles: ADMIN_ACTIONS.ingest },
+    ],
+  },
+  {
     key: 'moderation',
     items: [
       { key: 'reviewQueue', href: ADMIN_PATHS.reviewQueue, roles: ADMIN_ACTIONS.moderation },

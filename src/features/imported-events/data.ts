@@ -1,0 +1,64 @@
+import 'server-only';
+
+import { cacheLife } from 'next/cache';
+
+import { fetchPublic, LIST_MISSING } from '@/features/public/fetch';
+import {
+  getGetImportedEventUrl,
+  getListImportedEventsUrl,
+} from '@/lib/api/generated/endpoints/ingest/ingest';
+import type {
+  ImportedEventDTO,
+  ImportedEventList,
+  ListImportedEventsParams,
+} from '@/lib/api/generated/model';
+
+import { type ImportedEventView, toImportedEventView, toImportedEventViews } from './view';
+
+export type ImportedEventQuery = Pick<
+  ListImportedEventsParams,
+  'university_id' | 'club_id' | 'from' | 'to'
+>;
+
+/** Kart bölümlerinde gösterilen en çok kayıt (üniversite/kulüp sayfası, etkinlik keşfi). */
+export const IMPORTED_SECTION_LIMIT = 6;
+
+/**
+ * Yaklaşan toplanan etkinlikler (`listImportedEvents`, anonim). Go bunlar için yayın webhook'u göndermez: kısa ömür
+ * (`minutes`). Kaldırma isteği kaydı Go'da anında gizler; önbellekteki kart en geç bir sonraki yenilemede düşer
+ * (isteyen tarayıcıda kart hemen "gizlendi" olur).
+ */
+export async function loadImportedEvents(
+  query: ImportedEventQuery,
+  limit = IMPORTED_SECTION_LIMIT,
+): Promise<ImportedEventView[]> {
+  'use cache';
+  cacheLife('minutes');
+  const page = await fetchPublic<ImportedEventList>(getListImportedEventsUrl({ ...query, limit }), {
+    missing: LIST_MISSING,
+  });
+  return page ? toImportedEventViews(page.items) : [];
+}
+
+/**
+ * Kart bölümü için güvenli okuma: toplanan etkinlikler sayfanın ikincil içeriğidir, Go hatası (5xx, ağ) sayfayı
+ * düşürmez, bölüm görünmez.
+ */
+export async function loadImportedEventsSection(
+  query: ImportedEventQuery,
+  limit?: number,
+): Promise<ImportedEventView[]> {
+  try {
+    return await loadImportedEvents(query, limit);
+  } catch {
+    return [];
+  }
+}
+
+/** Ayrıntı (`getImportedEvent`): gizli, bitmiş ya da silinmiş kayıt Go'da 404 → `null`. */
+export async function loadImportedEvent(id: string): Promise<ImportedEventView | null> {
+  'use cache';
+  cacheLife('minutes');
+  const dto = await fetchPublic<ImportedEventDTO>(getGetImportedEventUrl(encodeURIComponent(id)));
+  return dto ? toImportedEventView(dto) : null;
+}
