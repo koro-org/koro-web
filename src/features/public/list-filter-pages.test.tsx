@@ -157,10 +157,9 @@ describe('süzgeç formu', () => {
 });
 
 describe('boş sonuç ve sayfalama', () => {
-  it('süzgeçli boş sonuç: açıklama + temizleme', async () => {
+  it('filtreli boş sonuç: tek cümle + temizleme (07 §4.10, açıklama yok)', async () => {
     await renderPage(events.default, { ara: 'olmayan' });
     expect(screen.getByText(T.noResults)).toBeTruthy();
-    expect(screen.getByText(T.noResultsHint)).toBeTruthy();
     expect(screen.queryByText(tr.public.empty)).toBeNull();
     expect(
       screen.getAllByRole('link', { name: T.clear }).map((a) => a.getAttribute('href')),
