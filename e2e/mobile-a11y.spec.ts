@@ -418,14 +418,18 @@ test.describe('klavye', () => {
 
 // --- Sayfaya özgü akışlar (WEB-048c … WEB-056) ---
 
-test('/ (ana sayfa): tanım, kimler için, etkinlik ve kulüp kartları', async ({ page }) => {
+test('/ (ana sayfa): arama, tarih çipleri, bu hafta, kategoriler, kulüpler (WEB-098)', async ({
+  page,
+}) => {
   await audit(page, '/');
   await expect(page.getByRole('heading', { level: 1, name: tr.home.title })).toBeVisible();
-  for (const name of [tr.home.audiences.title, tr.home.events.title, tr.home.clubs.title]) {
+  const search = page.getByRole('search', { name: tr.public.filters.searchEvents });
+  await expect(search.getByLabel(tr.public.filters.searchEvents)).toBeVisible();
+  for (const name of [tr.home.week.title, tr.home.categories.title, tr.home.clubs.title]) {
     await expect(page.getByRole('heading', { level: 2, name, exact: true })).toBeVisible();
   }
-  const events = page.getByRole('region', { name: tr.home.events.title });
-  await expect(events.getByRole('link', { name: 'Bahar Kariyer Günü' })).toHaveAttribute(
+  const week = page.getByRole('region', { name: tr.home.week.title });
+  await expect(week.getByRole('link', { name: 'Bahar Kariyer Günü' })).toHaveAttribute(
     'href',
     `/etkinlikler/${EVENT_KEY}`,
   );

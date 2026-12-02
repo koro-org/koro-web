@@ -1,3 +1,9 @@
+import {
+  DATE_PARAM,
+  type DatePreset,
+  datePresetRange,
+  isDatePreset,
+} from '@/components/koro/dates';
 import { enumParam } from '@/features/org/list';
 import {
   CATEGORY_PARAM,
@@ -26,7 +32,7 @@ import {
 export const EVENT_CATEGORIES = ListEventsQueryParams.shape.category.unwrap().options;
 export const EVENT_FORMATS = ListEventsQueryParams.shape.format.unwrap().options;
 
-/** Alan → adres parametresi. Alan adları Go'nunki; `club` kulüp adı (`searchEvents` org kimliğine çevirir). */
+/** Alan → adres parametresi. Alan adları Go'nunki; `club` kulüp adı (`loadEventAgenda` org kimliğine çevirir). */
 export const EVENT_FILTER_PARAMS = {
   q: SEARCH_PARAM,
   category: CATEGORY_PARAM,
@@ -43,6 +49,9 @@ export type EventFilters = Pick<
   'q' | 'category' | 'format' | 'city' | 'starts_from' | 'starts_to'
 > & { university_id?: string; club?: string };
 
+/** Liste adresinin bütün filtre parametreleri (noindex kararı ve "temizle" için): alanlar + tarih çipi. */
+export const EVENT_LIST_PARAMS = [...Object.values(EVENT_FILTER_PARAMS), DATE_PARAM] as const;
+
 export function readEventFilters(search: SearchParams): EventFilters {
   const { from, to } = orderedDays(filterDay(search, FROM_PARAM), filterDay(search, TO_PARAM));
   return compactFilters({
@@ -55,4 +64,27 @@ export function readEventFilters(search: SearchParams): EventFilters {
     starts_from: from,
     starts_to: to,
   });
+}
+
+/** Adresteki geçerli tarih çipi (`?tarih=bu-hafta`); bilinmeyen değer yok sayılır. */
+export function readDatePreset(search: SearchParams): DatePreset | undefined {
+  const raw = search[DATE_PARAM];
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  return isDatePreset(value) ? value : undefined;
+}
+
+/**
+ * Liste sayfasının filtresi (WEB-098): alanlar + tarih çipi. Çip `baslangic`/`bitis`'ten önce gelir (WEB-097 notu):
+ * çip varken gün alanları yok sayılır, aralık çipin aralığıdır (`now` istek anı, gün Türkiye saatinde).
+ */
+export function readEventListFilters(
+  search: SearchParams,
+  now: Date | number,
+  timeZone: string,
+): { filters: EventFilters; preset?: DatePreset } {
+  const filters = readEventFilters(search);
+  const preset = readDatePreset(search);
+  if (!preset) return { filters };
+  const { from, to } = datePresetRange(preset, now, timeZone);
+  return { filters: { ...filters, starts_from: from, starts_to: to }, preset };
 }

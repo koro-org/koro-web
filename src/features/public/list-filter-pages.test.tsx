@@ -9,12 +9,14 @@ import {
   getListUniversitiesMockHandler,
 } from '@/lib/api/generated/endpoints/directory/directory.msw';
 import { getListEventsMockHandler } from '@/lib/api/generated/endpoints/events/events.msw';
+import { getListImportedEventsMockHandler } from '@/lib/api/generated/endpoints/ingest/ingest.msw';
 import {
   getListCompaniesMockHandler,
   getSearchOrgsMockHandler,
 } from '@/lib/api/generated/endpoints/orgs/orgs.msw';
 import { CLUBS_PATH, universityClubsPath } from '@/features/public/paths';
 import tr from '@/messages/tr.json';
+import { publicEvent } from '@/test/fixtures/public';
 import { problem, server } from '@/test/msw';
 import { resetCacheCalls } from '@/test/next-cache';
 import { renderWithProviders } from '@/test/render';
@@ -22,6 +24,7 @@ import { resolveServerTree } from '@/test/server-tree';
 
 vi.mock('next/cache', async () => (await import('@/test/next-cache')).nextCacheMock);
 vi.mock('next/headers', () => ({ headers: async () => new Headers() }));
+vi.mock('next/server', () => ({ connection: vi.fn(async () => {}) }));
 vi.mock('@/i18n/navigation', async () => ({
   ...(await import('@/test/navigation-mock')).navigationMock,
   // Pager `href`'i nesne verir (yol + sorgu); ortak taklit yalnız dizgi çizer.
@@ -75,6 +78,7 @@ beforeEach(() => {
       items: [{ university_id: UNIVERSITY_ID, name: 'ODTÜ' }],
     } as never),
     getListEventsMockHandler({ items: [] }),
+    getListImportedEventsMockHandler({ items: [] }),
     getListClubsMockHandler({ items: [] }),
     getListCompaniesMockHandler({ items: [] }),
     getSearchOrgsMockHandler({ items: [] }),
@@ -115,7 +119,11 @@ describe('süzgeç formu', () => {
     const form = screen.getByRole('search', { name: T.label });
     expect(form.querySelector('details')?.hasAttribute('open')).toBe(false);
     expect(screen.queryByRole('link', { name: T.clear })).toBeNull();
-    expect(screen.getByText(tr.public.empty)).toBeTruthy();
+    // Hiç etkinlik yok: tek cümle + "Kulüpleri keşfet" (07 §4.10).
+    expect(screen.getByText(tr.events.agenda.empty)).toBeTruthy();
+    expect(
+      screen.getByRole('link', { name: tr.events.agenda.exploreClubs }).getAttribute('href'),
+    ).toBe('/kulupler');
   });
 
   it('yalnız aramada alanlar kapalı kalır, temizleme görünür', async () => {
@@ -157,19 +165,20 @@ describe('süzgeç formu', () => {
 describe('boş sonuç ve sayfalama', () => {
   it('filtreli boş sonuç: tek cümle + temizleme (07 §4.10, açıklama yok)', async () => {
     await renderPage(events.default, { ara: 'olmayan' });
-    expect(screen.getByText(T.noResults)).toBeTruthy();
-    expect(screen.queryByText(tr.public.empty)).toBeNull();
+    expect(screen.getByText(tr.events.agenda.noResults)).toBeTruthy();
+    expect(screen.queryByText(tr.events.agenda.empty)).toBeNull();
     expect(
       screen.getAllByRole('link', { name: T.clear }).map((a) => a.getAttribute('href')),
     ).toEqual(['/etkinlikler', '/etkinlikler']);
   });
 
-  it('sonraki sayfa bağlantısı süzgeçleri taşır, geçersiz değeri taşımaz', async () => {
-    server.use(getListEventsMockHandler({ items: [], next_cursor: 'c2' }));
+  it('"Daha fazla göster" pencereyi uzatır, filtreleri taşır, geçersiz değeri taşımaz', async () => {
+    server.use(getListEventsMockHandler({ items: [publicEvent() as never] }));
     await renderPage(events.default, { ara: 'robotik', kategori: 'gecersiz', sehir: 'Van' });
-    const href = screen.getByRole('link', { name: tr.public.nextPage }).getAttribute('href')!;
+    const href = screen.getByRole('link', { name: tr.events.agenda.more }).getAttribute('href')!;
     const query = new URL(href, 'http://x').searchParams;
-    expect(Object.fromEntries(query)).toEqual({ ara: 'robotik', sehir: 'Van', sonraki: 'c2' });
+    expect(Object.fromEntries(query)).toEqual({ ara: 'robotik', sehir: 'Van', pencere: '2' });
+    expect(screen.queryByRole('link', { name: tr.public.nextPage })).toBeNull();
   });
 
   it('şirket: süzgeçli liste de listCompanies; askıdaki şirket (searchOrgs) görünmez', async () => {
@@ -252,5 +261,10 @@ describe('metadata', () => {
 
   it('boş form gönderimi de dizine girmez', async () => {
     expect((await robots(events.generateMetadata, { ara: '' })).index).toBe(false);
+  });
+
+  it('etkinlik: tarih çipi ve uzatılmış pencere dizine girmez (WEB-098)', async () => {
+    expect((await robots(events.generateMetadata, { tarih: 'bugun' })).index).toBe(false);
+    expect((await robots(events.generateMetadata, { pencere: '2' })).index).toBe(false);
   });
 });

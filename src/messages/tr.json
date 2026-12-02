@@ -853,6 +853,7 @@
       "clear": "Filtreleri temizle",
       "noResults": "Bu filtrelere uyan sonuç yok.",
       "university": "Üniversite",
+      "allUniversities": "Tüm üniversiteler",
       "club": "Kulüp adı",
       "from": "Şu tarihten itibaren",
       "to": "Şu tarihe kadar",
@@ -873,53 +874,27 @@
   "home": {
     "metaTitle": "Öğrenciler, kulüpler, üniversiteler ve şirketler için platform",
     "metaDescription": "Koro'da kulüpler etkinliklerini duyurur, öğrenciler etkinlikleri ve fırsatları tek yerde bulur. Öğrenciler üniversite e-postasıyla doğrulanır.",
-    "title": "Öğrenciler, kulüpler, üniversiteler ve şirketler tek platformda",
-    "lead": "Kulüpler etkinliklerini duyurur, öğrenciler etkinlikleri ve fırsatları tek yerde bulur, şirketler öğrencilere izin verdikleri ölçüde ulaşır.",
-    "cta": {
-      "events": "Etkinlikleri gör",
-      "clubs": "Kulüpleri keşfet"
+    "title": "Kampüste bu hafta ne var?",
+    "stats": "{events, plural, other {# etkinlik}} · {clubs, plural, other {# kulüp}} · {universities, plural, other {# üniversite}}",
+    "week": {
+      "title": "Bu hafta",
+      "all": "Tümünü gör"
     },
-    "points": {
-      "verified": "Öğrenciler üniversite e-postasıyla doğrulanır.",
-      "privacy": "Hangi bilginin kime görüneceğine öğrenci kendisi karar verir.",
-      "consent": "Koro öğrenci verisi satmaz; şirketler öğrenciye onun izniyle ulaşır."
+    "categories": {
+      "title": "Kategoriler"
     },
-    "audiences": {
-      "title": "Kimler için?",
-      "student": {
-        "title": "Öğrenciler için",
-        "body": "Kulüplere katıl, etkinliklere kaydol, şirketlerin iletişim taleplerini kabul edip etmeyeceğine sen karar ver.",
-        "cta": "Kayıt ol"
-      },
-      "club": {
-        "title": "Kulüpler için",
-        "body": "Kulübünün sayfasını sahiplen, etkinlik aç, üyelerini yönet, etkinlik girişini QR kodla kaydet.",
-        "cta": "Kulübünü bul"
-      },
-      "company": {
-        "title": "Şirketler için",
-        "body": "Şirketini kaydet; platform onayından sonra kulüplere ve etkinliklere ulaş, öğrencilere izinleriyle iletişim talebi gönder.",
-        "cta": "Şirketini kaydet"
-      },
-      "university": {
-        "title": "Üniversiteler için",
-        "body": "Kariyer merkezleri kulüpleri doğrular ve öğrencilere duyuru yapar. Temsilci hesapları davetle açılır.",
-        "cta": "Giriş yap"
-      }
-    },
-    "events": {
-      "title": "Yaklaşan etkinlikler",
-      "all": "Tüm etkinlikler",
-      "empty": "Şu an herkese açık yaklaşan etkinlik yok."
+    "universities": {
+      "title": "Üniversiteler",
+      "all": "Tüm üniversiteler"
     },
     "clubs": {
       "title": "Kulüpler",
       "all": "Tüm kulüpler"
     },
-    "products": {
-      "title": "Ürünlerimiz",
-      "body": "Koro ve Koala aynı çatı firmaya ait iki platformdur.",
-      "link": "Ürünlerimizi gör"
+    "band": {
+      "label": "Kulüpler ve şirketler",
+      "clubs": "Kulübünü yönet",
+      "companies": "Şirketler için"
     }
   },
   "clubs": {
@@ -1046,6 +1021,14 @@
         "openPage": "Sayfayı aç",
         "newTab": "(yeni sekmede açılır)"
       }
+    },
+    "agenda": {
+      "more": "Daha fazla göster",
+      "empty": "Henüz etkinlik yok.",
+      "emptyWindow": "Bu tarihlerde etkinlik yok.",
+      "noResults": "Bu filtrelere uyan etkinlik yok.",
+      "exploreClubs": "Kulüpleri keşfet",
+      "day": "{weekday}, {date}"
     }
   },
   "eventSearch": {

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { connection } from 'next/server';
 
+import { requestNow } from '@/features/events/agenda-data';
 import { HomePage } from '@/features/home/components/home-page';
 import { HOME_PATH, homeJsonLd } from '@/features/home/seo';
 import { absoluteUrl, publicPageMetadata, siteUrl } from '@/features/public/seo';
@@ -21,16 +22,18 @@ export async function generateMetadata({ params }: LocaleParams): Promise<Metada
 }
 
 /**
- * Ana sayfa (WEB-050). Oturumlu okur da burada kalır (yönlendirme yok; üst çubuk "Panelim" gösterir). Site adresi
- * env'den: `connection()` ile istek anında okunur.
+ * Ana sayfa (WEB-050 → WEB-098 keşif sayfası). Oturumlu okur da burada kalır (yönlendirme yok). Site adresi env'den ve
+ * "bu hafta" istek anından: ikisi de `connection()` ile istek anında okunur.
  */
 export default async function Page({ params }: LocaleParams) {
   const locale = await initLocale(params);
-  await connection();
+  const now = await requestNow();
   const t = await getTranslations({ locale });
   const site = siteUrl();
   return (
     <HomePage
+      locale={locale}
+      now={now}
       jsonLd={homeJsonLd({
         siteUrl: site,
         pageUrl: absoluteUrl(HOME_PATH, locale, site),
