@@ -61,7 +61,11 @@ test('üniversite sayfası: toplanan etkinlik Koro etkinliğiyle aynı kartta, k
 
   await expect(page).toHaveURL(new RegExp(`/etkinlikler/toplanan/${IMPORTED_EVENT_ID}$`));
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(IMPORTED_EVENT_TITLE);
-  await expect(page.getByText(tr.registration.start)).toHaveCount(0);
+  // Etkinlik içeriğinde (yapışkan kayıt çubuğu dahil, `main` içinde) "Kayıt ol" yok; üst menüdeki hesap "Kayıt ol"u
+  // ayrı bağlantıdır (oturumsuz site kabuğu).
+  const main = page.getByRole('main');
+  await expect(main.getByText(tr.registration.start)).toHaveCount(0);
+  await expect(main.locator('[data-slot="event-bar"]')).toBeVisible();
   const post = page.getByRole('link', { name: new RegExp(tr.events.detail.viewPost) });
   await expect(post).toHaveAttribute('href', new RegExp(`^https://${IMPORTED_SOURCE_HOST}/`));
   await expect(post).toHaveAttribute('target', '_blank');
