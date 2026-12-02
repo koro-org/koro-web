@@ -1,0 +1,122 @@
+import { dayNumber, dayString, FROM_PARAM } from '@/features/audit/filters';
+import { NORTH_STAR } from '@/features/stats/format';
+import { type QueueRow, queueRows } from '@/features/stats/queues';
+import type {
+  AuditEventDTO,
+  MetricDTO,
+  ProductMetricsDTO,
+  QueueStats,
+  RangeDTO,
+} from '@/lib/api/generated/model';
+import { ADMIN_PATHS } from '@/lib/routes';
+
+/**
+ * Yönetim genel bakışının gösterim kararları (WEB-102, 07 §4.7 PA; saf, birim testli). Sayılar Go'nun; burada yalnız
+ * hangi kutunun, hangi ölçümün ve hangi denetim satırının görüneceği seçilir.
+ */
+
+// --- Bekleyen işler (BE-196 `getAdminQueues`; satırlar ve hedefler `queueRows`) ---
+
+/**
+ * Bekleyen iş kutuları: sıfır olan kutu gizlenir (07 §4.7). `null` döner: hiçbir kuyruk sayılmamış (rol o kuyrukları
+ * işleyemez) → bölüm yok. Boş dizi: sayılan kuyrukların hepsi sıfır → "Bekleyen iş yok."
+ */
+export function pendingBoxes(
+  queues: QueueStats,
+  kvkkSecondApprovalOnly: boolean,
+): QueueRow[] | null {
+  const rows = queueRows(queues, kvkkSecondApprovalOnly);
+  if (rows.length === 0) return null;
+  return rows.filter((row) => row.value > 0);
+}
+
+// --- Ölçümler (BE-164 `adminGetProductMetrics`) ---
+
+/** Panodaki dört ölçüm (07 §4.7: satırda en çok 4), kuzey yıldızı başta. Kalanı Metabase'te. */
+export const HOME_KPIS = [
+  NORTH_STAR,
+  'verified_active_students',
+  'verified_clubs',
+  'event_attendance_rate',
+] as const;
+
+export type HomeKpi = (typeof HOME_KPIS)[number];
+
+/** Dönem ve anlık ölçümlerden panonun dördü, `HOME_KPIS` sırasıyla; Go'nun vermediği ölçüm atlanır. */
+export function homeKpis(metrics: ProductMetricsDTO): (MetricDTO & { metric: HomeKpi })[] {
+  const all = [...metrics.period, ...metrics.current];
+  return HOME_KPIS.flatMap((key) => {
+    const found = all.find((m) => m.metric === key);
+    return found ? [{ ...found, metric: key }] : [];
+  });
+}
+
+// --- Ölçüm dönemi (yalnız ölçümleri etkiler; kuyruklar anlık) ---
+
+export const RANGE_PRESETS = [7, 30, 90] as const;
+/** Go'nun varsayılanı (BE-164): bugün dahil son 30 gün. Bu seçim adressiz sayfadır. */
+const DEFAULT_PRESET = 30;
+
+export type HomeHref = string | { pathname: string; query: Record<string, string> };
+
+/** "Son N gün" bağlantısı: başlangıç = bugün − (N − 1), bitiş yok (Go: bugün). Varsayılan seçim adressiz sayfa. */
+export function presetHref(days: number, today: string): HomeHref {
+  if (days === DEFAULT_PRESET) return ADMIN_PATHS.home;
+  return {
+    pathname: ADMIN_PATHS.home,
+    query: { [FROM_PARAM]: dayString(dayNumber(today)! - (days - 1)) },
+  };
+}
+
+/** Yanıtın aralığı bir hazır seçime denk mi (bitiş bugün, uzunluk N gün); değilse `null` (özel aralık). */
+export function activePreset(range: RangeDTO, today: string): number | null {
+  const from = dayNumber(range.from);
+  const to = dayNumber(range.to);
+  if (from === undefined || to === undefined || range.to !== today) return null;
+  const days = to - from + 1;
+  return (RANGE_PRESETS as readonly number[]).includes(days) ? days : null;
+}
+
+// --- Son işlemler (BE-128 `adminQueryAuditEvents`) ---
+
+export const RECENT_ROWS = 8;
+/**
+ * Okunan satır sayısı: Go her aramayı denetim kaydına yazar (`audit.event.list`); panonun kendi okumaları listeyi
+ * doldurmasın diye bu eylem ayıklanır, kalan ilk 8 satır gösterilir.
+ */
+export const RECENT_FETCH = 25;
+export const AUDIT_SEARCH_ACTION = 'audit.event.list';
+/** Okunan dönem (gün): son işlemler için bir hafta yeter; satır yoksa bölüm "kayıt yok" der. */
+export const RECENT_DAYS = 7;
+
+export function recentSearch(today: string) {
+  return {
+    occurred_from: dayString(dayNumber(today)! - (RECENT_DAYS - 1)),
+    occurred_to: today,
+    limit: RECENT_FETCH,
+  };
+}
+
+export function recentRows(items: readonly AuditEventDTO[]): AuditEventDTO[] {
+  return items.filter((e) => e.action !== AUDIT_SEARCH_ACTION).slice(0, RECENT_ROWS);
+}
+
+// --- Bölüm hatası (07 §4.10: "Yüklenemedi." + küçük istek kimliği) ---
+
+const REQUEST_URN = 'urn:koro:request:';
+
+/** RFC 9457 `instance` (`urn:koro:request:<kimlik>`) → istek kimliği; başka biçim yok sayılır. */
+export function requestIdOf(instance: string | undefined): string | undefined {
+  if (!instance?.startsWith(REQUEST_URN)) return undefined;
+  return instance.slice(REQUEST_URN.length) || undefined;
+}
+
+// --- Uyarılar (BE-231 `GET /admin/ingest/summary`; uç main'e gelince bağlanır) ---
+
+/**
+ * Panonun uyarı satırı: yalnız eşik aşılınca (07 §4.7: hatalı ya da sessiz toplama kaynağı, harcamanın tavanın
+ * %80'ini geçmesi). `names` ilk birkaç kaynağın adı; `href` filtrelenmiş liste.
+ */
+export type HomeAlert =
+  | { kind: 'failingSources' | 'silentSources'; count: number; names: string[]; href: HomeHref }
+  | { kind: 'spendNearCap'; percent: number; href: HomeHref };

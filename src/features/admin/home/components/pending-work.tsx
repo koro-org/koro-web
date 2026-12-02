@@ -1,0 +1,72 @@
+'use client';
+
+import { useFormatter, useTranslations } from 'next-intl';
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+import { QUEUE_REFRESH_MS } from '@/features/stats/queues';
+import { Link } from '@/i18n/navigation';
+import { getAdminQueues } from '@/lib/api/generated/endpoints/stats/stats';
+import type { QueueStats } from '@/lib/api/generated/model';
+import { NO_STORE } from '@/lib/download';
+import { usePageVisible } from '@/lib/use-page-visible';
+
+import { pendingBoxes } from '../home';
+
+/**
+ * Bekleyen işler (WEB-102, 07 §4.7; BE-196 `getAdminQueues`): sıfır olmayan her kuyruk bir kutu, kutu filtrelenmiş
+ * listeye gider; hepsi sıfırsa "Bekleyen iş yok." İlk değer sunucudan; sekme görünürken `QUEUE_REFRESH_MS`'de bir ve
+ * sekmeye dönülünce ham istekle yenilenir (sayılar anlık, kişisel veri yok; TanStack önbelleği yok). Yenileme hatası
+ * sessizdir: son bilinen sayılar kalır. Bölümü çağıran yalnız en az bir kuyruk sayılmışsa çizer.
+ */
+export function PendingWork({
+  initial,
+  kvkkSecondApprovalOnly,
+}: {
+  initial: QueueStats;
+  kvkkSecondApprovalOnly: boolean;
+}) {
+  const t = useTranslations('admin.home.pending');
+  const format = useFormatter();
+  const [queues, setQueues] = useState(initial);
+  const visible = usePageVisible();
+
+  const refresh = useCallback(async () => {
+    try {
+      const response = await getAdminQueues(NO_STORE);
+      if (response.status === 200) setQueues(response.data);
+    } catch {
+      // Ağ hatası: son bilinen sayılar kalır.
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!visible) return;
+    const timer = window.setInterval(() => void refresh(), QUEUE_REFRESH_MS);
+    return () => window.clearInterval(timer);
+  }, [visible, refresh]);
+
+  // Sekmeye dönülünce beklemeden yenile (ilk çizimde değil: veri sunucudan taze geldi).
+  const wasVisible = useRef(true);
+  useEffect(() => {
+    if (visible && !wasVisible.current) void refresh();
+    wasVisible.current = visible;
+  }, [visible, refresh]);
+
+  const boxes = pendingBoxes(queues, kvkkSecondApprovalOnly) ?? [];
+  if (boxes.length === 0) return <p className="text-sm text-muted-foreground">{t('none')}</p>;
+  return (
+    <ul className="m-0 grid list-none grid-cols-2 gap-2 p-0 sm:grid-cols-3 lg:grid-cols-6">
+      {boxes.map((box) => (
+        <li key={box.key} className="min-w-0">
+          <Link
+            href={box.href}
+            className="flex h-full flex-col gap-1 rounded-lg border bg-card px-3 py-2 text-foreground no-underline hover:bg-accent focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            <span className="text-sm text-muted-foreground">{t(box.key)}</span>
+            <span className="text-2xl font-bold tabular-nums">{format.number(box.value)}</span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}

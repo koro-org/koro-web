@@ -784,15 +784,16 @@ test.describe('oturumlu', () => {
     page,
   }) => {
     const S = tr.stats;
+    const H = tr.admin.home;
     await audit(page, '/admin');
-    await expect(page.getByRole('region', { name: S.metrics.title })).toBeVisible();
-    await expect(page.getByText(S.metrics.names.engaged_verified_students)).toBeVisible();
-    await expect(page.getByText(S.metrics.suppressed)).toBeVisible();
-    await expect(page.getByRole('form', { name: S.range.label })).toBeVisible();
-    await page.getByLabel(S.range.from).fill('2026-10-01');
-    await page.getByRole('button', { name: S.range.apply }).click();
-    await page.waitForURL(/baslangic=2026-10-01/);
-    await expectPageChecks(page, '/admin (aralık seçili)');
+    // WEB-102: genel bakışta dört ölçüm, dönem seçici başlıkta (bağlantılı menü).
+    const kpis = page.getByRole('region', { name: H.kpis.title });
+    await expect(kpis.getByText(H.kpis.names.engaged_verified_students)).toBeVisible();
+    await expect(kpis.locator('dt')).toHaveCount(4);
+    await page.getByRole('button', { name: new RegExp(`^${H.range.label.split(':')[0]}`) }).click();
+    await page.getByRole('menuitem', { name: H.range.preset.replace('{days}', '7') }).click();
+    await page.waitForURL(/baslangic=\d{4}-\d{2}-\d{2}/);
+    await expectPageChecks(page, '/admin (dönem seçili)');
 
     await audit(page, `/kulup/${CLUB_ID}`);
     await expect(page.getByRole('region', { name: S.club.members.title })).toBeVisible();
@@ -963,21 +964,22 @@ test.describe('oturumlu', () => {
     await expect(page.getByRole('link', { name: R.back })).toBeVisible();
   });
 
-  test('yönetim özeti (WEB-083, WEB-086): kuyruk kartı getAdminQueues’tan, KVKK ve öğrenci belgesi, sıfır da gösterilir', async ({
+  test('yönetim genel bakışı (WEB-102): bekleyen işler kutuları, sıfır gizli, kutu filtrelenmiş kuyruğa gider', async ({
     page,
   }) => {
-    const Q = tr.stats.admin.queues;
+    const P = tr.admin.home.pending;
     await audit(page, '/admin');
-    const queues = page.getByRole('region', { name: Q.title });
+    const pending = page.getByRole('region', { name: P.title });
     // Fikstür oturumu dpo olmayan platform yöneticisi: Go yalnız ikinci onay bekleyenleri sayar.
-    await expect(queues.getByText(Q.kvkkRequestsSecondApproval, { exact: true })).toBeVisible();
-    await expect(queues.getByText(Q.studentDocuments, { exact: true })).toBeVisible();
-    // BE-206 (WEB-091): vergi kimliği kararı bekleyenler (sıfır da) süzgeçli kuruluş listesine.
-    await expect(queues.getByText(Q.taxIdReviews, { exact: true })).toBeVisible();
-    await expect(queues.getByRole('link', { name: Q.open })).toHaveCount(6);
-    await expect(
-      queues.locator('a[href$="/admin/kuruluslar?vergi-incelemesi=1"]', { hasText: Q.open }),
-    ).toHaveCount(1);
+    await expect(pending.getByText(P.kvkkRequestsSecondApproval, { exact: true })).toBeVisible();
+    // Sıfır olan kuyruklar (öğrenci belgesi, vergi kimliği) kutu olarak görünmez.
+    await expect(pending.getByText(P.studentDocuments, { exact: true })).toHaveCount(0);
+    await expect(pending.getByText(P.taxIdReviews, { exact: true })).toHaveCount(0);
+    await expect(pending.getByRole('link')).toHaveCount(4);
+    await expect(pending.locator('a[href$="/admin/kuruluslar?durum=pending_review"]')).toHaveCount(
+      1,
+    );
+    await expect(page.getByRole('region', { name: tr.admin.home.recent.title })).toBeVisible();
   });
 
   test('vergi kimliği incelemesi (WEB-091): süzgeçli kuyruk, bekleme zamanı, If-Match’li karar, taraf 403 metni', async ({
