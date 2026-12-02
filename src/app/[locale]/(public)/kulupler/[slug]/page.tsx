@@ -2,25 +2,35 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
+import { addDays, dayKey } from '@/components/koro/dates';
 import { ClubProfile } from '@/features/clubs/components/club-profile';
-import { loadClub } from '@/features/clubs/data';
+import { loadClub, loadClubPastEvents } from '@/features/clubs/data';
+import { CLUB_TAB_PARAM, readClubTab } from '@/features/clubs/view';
 import { loadOrgEvents } from '@/features/events/data';
-import { ImportedEventsSection } from '@/features/imported-events/components/imported-event-list';
-import { loadImportedEventsSection } from '@/features/imported-events/data';
-import { OrgPagePosts } from '@/features/feed/components/org-posts';
+import { loadOrgPosts } from '@/features/feed/data';
+import { ORG_PAGE_POSTS } from '@/features/feed/components/org-posts';
 import { requirePublicOrg } from '@/features/orgs/resolve';
+import { koroEventKart, sortEventCards } from '@/features/public/event-cards';
 import { clubPath } from '@/features/public/paths';
+import { requestNow } from '@/features/public/request-time';
 import { absoluteUrl, publicPageMetadata, siteUrl } from '@/features/public/seo';
 import { summarize } from '@/features/public/text';
 import { initLocale } from '@/i18n/server';
 
-type Props = { params: Promise<{ locale: string; slug: string }> };
+type Props = {
+  params: Promise<{ locale: string; slug: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
+
+/** Geçmiş etkinliklerin günü Türkiye saatine göre (kulüp etkinliklerinin büyük çoğunluğu; Go gün sınırı da öyle). */
+const CLUB_TIME_ZONE = 'Europe/Istanbul';
 
 /**
- * Public kulüp sayfası. Veri cookie'siz ve önbellekli (`club:<slug>`); kişisel veri yok (üye listesi yok,
- * sayılar Go'da k-anonim). Yoksa gerçek 404, başka türün slug'ıysa o türün sayfasına 308. Duyurular (WEB-035)
- * cookie'siz, `club:<slug>` etiketiyle kısa ömürlü önbellekte (`OrgPagePosts`, WEB-040): Go gönderi değişince kulüp
- * etiketini de gönderir (BE-149).
+ * Public kulüp sayfası (WEB-100). Veri cookie'siz ve önbellekli (`club:<slug>`); kişisel veri yok (üye listesi yok,
+ * sayılar Go'da k-anonim). Yoksa gerçek 404, başka türün slug'ıysa o türün sayfasına 308. Sekme adreste
+ * (`?sekme=hakkinda`; kanonik sekmesiz sayfa). Etkinlikler: yaklaşanlar (`loadOrgEvents`) + geçmiş
+ * (`loadClubPastEvents`, dünün sonuna kadar) tek kartla; toplanan etkinlikler WEB-092 tabanına geçince aynı listeye
+ * eklenir. Duyurular kendi rotasında, sekme yalnız duyuru varken.
  */
 async function resolveClub(params: Props['params']) {
   const locale = await initLocale(params);
@@ -47,19 +57,32 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   });
 }
 
-export default async function Page({ params }: Props) {
+export default async function Page({ params, searchParams }: Props) {
   const { locale, club } = await resolveClub(params);
-  const [events, imported] = await Promise.all([
-    loadOrgEvents(club.org),
-    loadImportedEventsSection({ club_id: club.org.orgId }),
+  const tab = readClubTab((await searchParams)[CLUB_TAB_PARAM]);
+  const now = await requestNow();
+  const yesterday = addDays(dayKey(now, CLUB_TIME_ZONE), -1);
+  const [events, past, posts] = await Promise.all([
+    tab === 'events' ? loadOrgEvents(club.org) : [],
+    tab === 'events' ? loadClubPastEvents(club.org, yesterday) : [],
+    loadOrgPosts(club.org, { limit: ORG_PAGE_POSTS }).catch(() => null),
   ]);
+  const upcoming = sortEventCards(events.map((e) => koroEventKart(e, { organizer: false })));
+  const upcomingIds = new Set(upcoming.map((e) => e.id));
   return (
     <ClubProfile
       club={club}
-      events={events}
+      tab={tab}
+      upcoming={upcoming}
+      past={sortEventCards(
+        past
+          .filter((e) => !upcomingIds.has(e.eventId))
+          .map((e) => koroEventKart(e, { organizer: false })),
+        'desc',
+      )}
+      hasPosts={Boolean(posts?.items.length)}
       url={absoluteUrl(clubPath(club.org.slug), locale, siteUrl())}
-      posts={<OrgPagePosts org={club.org} />}
-      imported={<ImportedEventsSection events={imported} />}
+      now={now}
     />
   );
 }

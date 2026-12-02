@@ -4,12 +4,14 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { ActionButton } from '@/components/actions/action-button';
+import { MoreActions } from '@/components/koro/more-actions';
 import { actionBarClassName } from '@/components/ui/action-bar';
 import { Badge } from '@/components/ui/badge';
 import { ReportAction } from '@/features/feed/components/report-action';
 import { ToggleAction } from '@/features/me/components/toggle-action';
 import { joinClub } from '@/lib/api/generated/endpoints/orgs/orgs';
 import { okData } from '@/lib/api/http';
+import { cn } from '@/lib/utils';
 
 import { NO_RELATION, type OrgRelation } from '../relations';
 
@@ -24,53 +26,89 @@ export function OrgActionButtons({
   orgId,
   joinable,
   followOnly = false,
+  layout = 'page',
   initial = NO_RELATION,
 }: {
   orgId: string;
   joinable: boolean;
   /** Liste kartı: yalnız takip et/bırak. */
   followOnly?: boolean;
+  /**
+   * `header` (kulüp ve üniversite başlığı, WEB-100; 07 ilke 3): "Takip et" tek birincil düğme, "Kulübe katıl" ikincil,
+   * sessize al ve şikâyet `⋯` menüsünde. `page`: eski eylem satırı (şirket sayfası).
+   */
+  layout?: 'page' | 'header';
   initial?: OrgRelation;
 }) {
   const t = useTranslations('follows.actions');
+  const header = layout === 'header';
+  const follow = (
+    <ToggleAction
+      on={{ kind: 'follow', orgId }}
+      off={{ kind: 'unfollow', orgId }}
+      initial={initial.following}
+      labels={{
+        turnOn: t('follow'),
+        turnOff: t('unfollow'),
+        onStatus: t('followed'),
+        offStatus: t('unfollowed'),
+      }}
+      {...(header
+        ? { appearance: { on: { variant: 'default' }, off: { variant: 'outline' } } }
+        : followOnly
+          ? {
+              appearance: {
+                on: { variant: 'outline', size: 'sm' },
+                off: { variant: 'outline', size: 'sm' },
+              },
+            }
+          : {})}
+    />
+  );
+  const mute = (
+    <ToggleAction
+      on={{ kind: 'mute', orgId }}
+      off={{ kind: 'unmute', orgId }}
+      initial={initial.muted}
+      labels={{
+        turnOn: t('mute'),
+        turnOff: t('unmute'),
+        onStatus: t('muted'),
+        offStatus: t('unmuted'),
+      }}
+    />
+  );
+  const report = <ReportAction target={{ target_type: 'org', target_id: orgId }} />;
+  if (header) {
+    return (
+      <ul className={cn(actionBarClassName, 'my-0')}>
+        <li>{follow}</li>
+        {joinable ? (
+          <li>
+            <JoinClubButton clubId={orgId} membership={initial.membership} />
+          </li>
+        ) : null}
+        <li>
+          <MoreActions label={t('more')}>
+            {mute}
+            {report}
+          </MoreActions>
+        </li>
+      </ul>
+    );
+  }
   return (
-    <ul className={actionBarClassName}>
+    <ul className={cn(actionBarClassName, followOnly && 'my-0')}>
       {joinable ? (
         <li>
           <JoinClubButton clubId={orgId} membership={initial.membership} />
         </li>
       ) : null}
-      <li>
-        <ToggleAction
-          on={{ kind: 'follow', orgId }}
-          off={{ kind: 'unfollow', orgId }}
-          initial={initial.following}
-          labels={{
-            turnOn: t('follow'),
-            turnOff: t('unfollow'),
-            onStatus: t('followed'),
-            offStatus: t('unfollowed'),
-          }}
-        />
-      </li>
+      <li>{follow}</li>
       {followOnly ? null : (
         <>
-          <li>
-            <ToggleAction
-              on={{ kind: 'mute', orgId }}
-              off={{ kind: 'unmute', orgId }}
-              initial={initial.muted}
-              labels={{
-                turnOn: t('mute'),
-                turnOff: t('unmute'),
-                onStatus: t('muted'),
-                offStatus: t('unmuted'),
-              }}
-            />
-          </li>
-          <li>
-            <ReportAction target={{ target_type: 'org', target_id: orgId }} />
-          </li>
+          <li>{mute}</li>
+          <li>{report}</li>
         </>
       )}
     </ul>

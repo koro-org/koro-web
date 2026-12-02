@@ -121,22 +121,20 @@ describe('süzgeç formu', () => {
   it('yalnız aramada alanlar kapalı kalır, temizleme görünür', async () => {
     await renderPage(clubs.default, { ara: 'satranç' });
     const form = screen.getByRole('search', { name: T.label });
-    expect(form.querySelector('details')?.hasAttribute('open')).toBe(false);
+    expect(form.querySelector('details[open]')).toBeNull();
     expect(within(form).getByRole('link', { name: T.clear }).getAttribute('href')).toBe(
       '/kulupler',
     );
   });
 
-  it('kulüp: üniversite, kategori, sahiplenme; değer listesi Go enum’undan', async () => {
-    await renderPage(clubs.default, { kategori: 'technology', sahiplenme: 'false' });
+  it('kulüp: üniversite ve kategori satır içi; doğrulama yalnız olumlu çip (07 §6.3)', async () => {
+    await renderPage(clubs.default, { kategori: 'technology', sahiplenme: 'true' });
     const form = screen.getByRole('search', { name: T.label });
-    const claimed = within(form).getByLabelText(T.claimed) as HTMLSelectElement;
-    expect(claimed.value).toBe('false');
-    expect([...claimed.options].map((o) => o.textContent)).toEqual([
-      T.all,
-      T.claimedValues.true,
-      T.claimedValues.false,
-    ]);
+    const chips = within(form).getByRole('group', { name: T.claimed });
+    const verified = within(chips).getByRole('link', { name: T.claimedValues.true });
+    // Seçili çip tekrar tıklanınca kalkar: bağlantı doğrulama filtresini düşürür, ötekileri korur.
+    expect(verified.getAttribute('href')).toBe('/kulupler?kategori=technology');
+    expect(within(chips).getAllByRole('link')).toHaveLength(1);
     expect(within(form).getByLabelText(tr.clubs.category)).toHaveProperty('value', 'technology');
     expect(within(form).getByLabelText(T.university)).toBeTruthy();
   });

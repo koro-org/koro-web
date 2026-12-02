@@ -1,3 +1,5 @@
+import type { UniversiteKutusuVerisi } from '@/components/koro/kulup-karti';
+import { universityPath } from '@/features/public/paths';
 import { safeExternalUrl } from '@/features/public/text';
 import type {
   DepartmentDTO,
@@ -13,6 +15,8 @@ import { listUniversitiesQueryQMax } from '@/lib/api/generated/zod/directory/dir
  */
 export type UniversityCardView = {
   universityId: string;
+  /** Üniversitenin org kimliği ("Takip et": `followOrg`). */
+  orgId: string;
   name: string;
   shortName?: string;
   city: string;
@@ -40,6 +44,7 @@ export type FacultyGroup = { facultyId?: string; name?: string; departments: Dep
 export function toUniversityCardView(dto: UniversityCardDTO): UniversityCardView {
   return {
     universityId: dto.university_id,
+    orgId: dto.org_id,
     name: dto.name,
     city: dto.city,
     type: dto.type,
@@ -99,4 +104,14 @@ export const UNIVERSITY_SEARCH_MAX = listUniversitiesQueryQMax;
 export function readUniversitySearch(value: string | string[] | undefined): string | undefined {
   const text = (Array.isArray(value) ? value[0] : value)?.trim().slice(0, UNIVERSITY_SEARCH_MAX);
   return text && text.length >= UNIVERSITY_SEARCH_MIN ? text : undefined;
+}
+
+/** Üniversite kutusu (`UniversiteKutusu`, WEB-100): ad ve kısa ad; Go liste DTO'sunda logo ve etkinlik sayısı yok. */
+export function toUniversiteKutusu(university: UniversityCardView): UniversiteKutusuVerisi {
+  return {
+    id: university.universityId,
+    href: universityPath(university.universityId),
+    name: university.name,
+    ...(university.shortName ? { shortName: university.shortName } : {}),
+  };
 }

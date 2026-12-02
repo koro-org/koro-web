@@ -4,6 +4,7 @@ import { type ReactNode, Suspense } from 'react';
 import { actionBarClassName } from '@/components/ui/action-bar';
 import { SignInAction } from '@/features/public/components/sign-in-action';
 import { hasSessionCookie } from '@/lib/api/server';
+import { cn } from '@/lib/utils';
 
 import { NO_RELATION } from '../relations';
 import { myOrgRelations } from '../server/relations';
@@ -23,39 +24,62 @@ export async function OrgActions({
   joinable,
   returnPath,
   pageOrgIds,
+  layout = 'page',
 }: {
   orgId: string;
   /** Kulüp sayfası: "Kulübe katıl" da gösterilir. */
   joinable: boolean;
   returnPath: string;
   pageOrgIds?: readonly string[];
+  /** `header`: kulüp/üniversite başlığı (WEB-100): "Takip et" birincil, ikincil eylemler `⋯`'de. */
+  layout?: 'page' | 'header';
 }) {
   const card = pageOrgIds !== undefined;
   const t = await getTranslations('follows.actions');
   const report = await getTranslations('feed.report');
-  const signIn = (
-    <ul className={actionBarClassName}>
-      {joinable && !card ? (
+  const signIn =
+    layout === 'header' ? (
+      <ul className={cn(actionBarClassName, 'my-0')}>
         <li>
-          <SignInAction returnPath={returnPath}>{t('join')}</SignInAction>
+          <SignInAction returnPath={returnPath} appearance={{ variant: 'default' }}>
+            {t('follow')}
+          </SignInAction>
         </li>
-      ) : null}
-      <li>
-        <SignInAction returnPath={returnPath}>{t('follow')}</SignInAction>
-      </li>
-      {card ? null : (
+        {joinable ? (
+          <li>
+            <SignInAction returnPath={returnPath}>{t('join')}</SignInAction>
+          </li>
+        ) : null}
+      </ul>
+    ) : (
+      <ul className={cn(actionBarClassName, card && 'my-0')}>
+        {joinable && !card ? (
+          <li>
+            <SignInAction returnPath={returnPath}>{t('join')}</SignInAction>
+          </li>
+        ) : null}
         <li>
-          <SignInAction returnPath={returnPath}>{report('openOrg')}</SignInAction>
+          <SignInAction
+            returnPath={returnPath}
+            {...(card ? { appearance: { variant: 'outline', size: 'sm' } } : {})}
+          >
+            {t('follow')}
+          </SignInAction>
         </li>
-      )}
-    </ul>
-  );
+        {card ? null : (
+          <li>
+            <SignInAction returnPath={returnPath}>{report('openOrg')}</SignInAction>
+          </li>
+        )}
+      </ul>
+    );
   return (
     <Suspense fallback={signIn}>
       <ViewerActions
         orgId={orgId}
         joinable={joinable && !card}
         card={card}
+        layout={layout}
         batch={pageOrgIds ?? [orgId]}
         signIn={signIn}
       />
@@ -67,12 +91,14 @@ async function ViewerActions({
   orgId,
   joinable,
   card,
+  layout,
   batch,
   signIn,
 }: {
   orgId: string;
   joinable: boolean;
   card: boolean;
+  layout: 'page' | 'header';
   batch: readonly string[];
   signIn: ReactNode;
 }) {
@@ -84,6 +110,7 @@ async function ViewerActions({
       orgId={orgId}
       joinable={joinable}
       followOnly={card}
+      layout={layout}
       initial={relations.get(orgId) ?? NO_RELATION}
     />
   );

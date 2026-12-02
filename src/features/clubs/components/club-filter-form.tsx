@@ -1,37 +1,47 @@
 import { getTranslations } from 'next-intl/server';
 
-import { ListFilterForm } from '@/features/public/components/list-filter-form';
-import { CATEGORY_PARAM, CLAIMED_PARAM, UNIVERSITY_PARAM } from '@/features/public/list-filters';
+import { FilterBar, type FilterOption } from '@/components/koro/filter-bar';
+import {
+  CATEGORY_PARAM,
+  CLAIMED_PARAM,
+  SEARCH_MIN_LENGTH,
+  SEARCH_PARAM,
+  UNIVERSITY_PARAM,
+} from '@/features/public/list-filters';
 import { CLUBS_PATH } from '@/features/public/paths';
-import { universityFilterOptions } from '@/features/public/university-filter';
-import type { Locale } from '@/i18n/routing';
 import { listClubsQueryQMax } from '@/lib/api/generated/zod/directory/directory.zod';
 
-import { CLUB_CATEGORIES, CLUB_CLAIMED, type ClubFilters } from '../filters';
+import { CLUB_CATEGORIES, type ClubFilters } from '../filters';
 
 /**
- * Kulüp listesi süzgeci: üniversite, kategori, sahiplenme. Bölüm süzgeci yok: Go'da kulübün bölüm ilişkisi de, uçta
- * parametresi de yok (WEB-069 kaydı).
+ * Kulüp listesi filtresi (07 §4.1 HL; WEB-100): arama · Üniversite ▾ · Kategori ▾ (satır içi, seçim hemen uygulanır) ·
+ * "Doğrulanmış" çipi (yalnız olumlu taraf; 07 §6.3: "sahiplenilmemiş" herkese açık yüzde yazılmaz, eski
+ * `sahiplenme=false` adresi okunur ama çip olarak sunulmaz). Bölüm filtresi yok: Go'da kulübün bölüm ilişkisi de,
+ * uçta parametresi de yok (WEB-069 kaydı).
  */
 export async function ClubFilterForm({
   filters,
-  locale,
+  universities,
 }: {
   filters: ClubFilters;
-  locale: Locale;
+  /** Üniversite seçenekleri (katalog; okunamazsa boş, alan düşer). */
+  universities: readonly FilterOption[];
 }) {
-  const [t, tClubs, tCategories, universities] = await Promise.all([
+  const [t, tClubs, tCategories] = await Promise.all([
     getTranslations('public.filters'),
     getTranslations('clubs'),
     getTranslations('clubs.categories'),
-    universityFilterOptions(locale),
   ]);
   return (
-    <ListFilterForm
+    <FilterBar
       path={CLUBS_PATH}
-      searchLabel={t('searchClubs')}
-      query={filters.q}
-      queryMaxLength={listClubsQueryQMax}
+      search={{
+        name: SEARCH_PARAM,
+        label: t('searchClubs'),
+        value: filters.q,
+        minLength: SEARCH_MIN_LENGTH,
+        maxLength: listClubsQueryQMax,
+      }}
       fields={[
         ...(universities.length > 0
           ? [
@@ -51,12 +61,13 @@ export async function ClubFilterForm({
           value: filters.category,
           options: CLUB_CATEGORIES.map((value) => ({ value, label: tCategories(value) })),
         },
+      ]}
+      chips={[
         {
-          kind: 'select',
           name: CLAIMED_PARAM,
           label: t('claimed'),
           value: filters.claimed,
-          options: CLUB_CLAIMED.map((value) => ({ value, label: t(`claimedValues.${value}`) })),
+          options: [{ value: 'true', label: t('claimedValues.true') }],
         },
       ]}
     />

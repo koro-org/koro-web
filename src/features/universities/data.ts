@@ -3,6 +3,8 @@ import 'server-only';
 import { cacheLife, cacheTag } from 'next/cache';
 
 import { type ClubCardView, toClubCardView } from '@/features/clubs/view';
+import { loadEventList } from '@/features/events/data';
+import type { EventCardView } from '@/features/events/view';
 import { fetchPublic, LIST_MISSING } from '@/features/public/fetch';
 import { collectPages } from '@/features/public/sitemap';
 import {
@@ -21,6 +23,7 @@ import {
   listClubsQueryLimitMax,
   listDepartmentsQueryLimitMax,
 } from '@/lib/api/generated/zod/directory/directory.zod';
+import { listEventsQueryLimitMax } from '@/lib/api/generated/zod/events/events.zod';
 import { SITEMAP_TAG } from '@/lib/cache-tags';
 import { serverEnv } from '@/lib/env';
 
@@ -122,3 +125,25 @@ export async function loadUniversityClubOptions(
   );
   return items.map((c) => ({ clubId: c.club_id, name: c.name }));
 }
+
+/** Kampüs sayfasının okuduğu en çok yaklaşan etkinlik (kategori sayıları ve "Bu hafta" şeridi bundan). */
+export const CAMPUS_EVENTS_LIMIT = listEventsQueryLimitMax;
+
+/**
+ * Kampüsün yaklaşan public etkinlikleri (`listEvents?university_id`: üniversitenin kendi org'u ve kulüpleri; Go
+ * varsayılanı: bitmemiş, en yakın önce). Önbellek ve etiket etkinlik listesiyle aynı (`loadEventList`). Etkinlikler
+ * sayfanın ikincil içeriğidir: Go hatası (5xx, ağ) bölümü boş bırakır, sayfayı düşürmez.
+ */
+export async function loadCampusEvents(universityId: string): Promise<CampusEvents> {
+  try {
+    const page = await loadEventList(undefined, CAMPUS_EVENTS_LIMIT, {
+      university_id: [universityId],
+    });
+    return { items: page?.items ?? [], complete: !page?.nextCursor };
+  } catch {
+    return { items: [], complete: false };
+  }
+}
+
+/** `complete`: liste kampüsün bütün yaklaşan etkinlikleri (sayılar tam). */
+export type CampusEvents = { items: EventCardView[]; complete: boolean };

@@ -5,7 +5,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 
 import { focusOnMount } from '@/components/forms/focus';
 import { RetryAfterNote } from '@/components/forms/retry-after-note';
-import { buttonVariants } from '@/components/ui/button';
+import { type ButtonVariants, buttonVariants } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field';
 import { noticeVariants } from '@/components/ui/notice';
 import { useApiAction } from '@/lib/actions/use-api-action';
@@ -22,6 +22,7 @@ export function ActionButton<T>({
   children,
   confirm,
   onDone,
+  appearance = { variant: 'outline' },
 }: {
   run: () => Promise<T>;
   /** Düğme metni (eylemin adı, ör. "Takibi bırak"). */
@@ -29,6 +30,8 @@ export function ActionButton<T>({
   /** Onay sorusu; verilirse eylem ikinci adımda ("Evet, …" = `children`) çalışır. */
   confirm?: string;
   onDone?: (value: T) => void | Promise<void>;
+  /** Düğme görünümü; varsayılan ikincil (`outline`). Görünümde tek birincil eylem (07 ilke 3): ör. kulüp başlığında "Takip et". */
+  appearance?: ButtonVariants;
 }) {
   const t = useTranslations('appShell.actions');
   const { tk } = useKeyTranslator();
@@ -89,7 +92,7 @@ export function ActionButton<T>({
         <button
           type="button"
           ref={button}
-          className={buttonVariants({ variant: 'outline' })}
+          className={buttonVariants(appearance)}
           aria-disabled={action.blocked || undefined}
           aria-describedby={describedBy}
           onClick={() => {

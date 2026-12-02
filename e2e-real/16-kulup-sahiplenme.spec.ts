@@ -93,7 +93,9 @@ test('öğrenci sahiplenilmemiş kulübe başvurur, üniversite temsilcisi onayl
   await test.step('öğrenci kulübün sayfasından başvurur', async () => {
     const main = page.getByRole('main');
     await page.goto(clubPath(club.slug));
-    await expect(main.getByText(tr.clubs.unclaimed, { exact: true })).toBeVisible();
+    // Sahiplenilmemiş kulüpte üst bant ve tik yok (07 §6.3); sayfanın en altında "Sahiplen" bağlantısı (WEB-100).
+    await expect(main.getByRole('img', { name: tr.koro.club.verified })).toHaveCount(0);
+    await expect(main.getByText(tr.clubs.claimPrompt)).toBeVisible();
     await main.getByRole('link', { name: tr.clubs.claim, exact: true }).click();
     await page.waitForURL(`**${newClubClaimPath(club.club_id)}`);
     await submitClaim(page);
