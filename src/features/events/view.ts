@@ -6,8 +6,9 @@ import { type RichBlock, toRichBlocks } from './rich-text';
 
 /**
  * Etkinlik sayfasının görünümü: "use cache"e giren tek biçim. **İzin listesi**: kişisel ya da yöneticiye özel
- * alanlar (`my_registration`, `online_url`, `cover_file_id`, `is_sensitive_category`, `confirmed_count`) hiç
- * kopyalanmaz; `cover_url` ≤ 5 dk imzalı adres olduğu için alınmaz, yalnız kalıcı `cover_public_url` (BE-120; public
+ * alanlar (`my_registration`, `online_url`, `cover_file_id`, `is_sensitive_category`) hiç kopyalanmaz;
+ * `confirmed_count` public bir sayıdır (Go anonim okumaya da verir), detayda "N kişi katılıyor" / "Son N yer" için
+ * alınır (WEB-099, Q-89: katılımcı avatarı yok, yalnız sayı); `cover_url` ≤ 5 dk imzalı adres olduğu için alınmaz, yalnız kalıcı `cover_public_url` (BE-120; public
  * medya origin'indeyse; `mediaOrigin` = `KORO_PUBLIC_MEDIA_ORIGIN`, yükleyici verir). Anonim istekte Go zaten yalnız public
  * etkinliği döndürür; public olmayan ya da taslak gelirse (savunma) görünüm `null` olur.
  */
@@ -29,6 +30,8 @@ export type EventView = {
   address?: string;
   city?: string;
   capacity?: number;
+  /** Onaylı kayıt sayısı (önbellekli okuma; birkaç dakika eski olabilir). */
+  confirmedCount: number;
   waitlistEnabled: boolean;
   requiresRegistration: boolean;
   registrationMode: EventDTO['registration_mode'];
@@ -78,6 +81,7 @@ export function toSignedInEventView(dto: EventDTO, mediaOrigin?: string): EventV
     address: dto.address || undefined,
     city: dto.city || undefined,
     ...(dto.capacity ? { capacity: dto.capacity } : {}),
+    confirmedCount: dto.confirmed_count,
     waitlistEnabled: dto.waitlist_enabled,
     requiresRegistration: dto.requires_registration,
     registrationMode: dto.registration_mode,
@@ -137,8 +141,3 @@ const cards =
 
 export const toEventCards = cards(toEventCardView);
 export const toSignedInEventCards = cards(toSignedInEventCardView);
-
-/** Kayıt bağlantısı gösterilsin mi: yalnız yayımlı ve kayıt isteyen etkinlik (pencere/kontenjan kararı Go'da). */
-export function offersRegistration(event: EventView): boolean {
-  return event.status === 'published' && event.requiresRegistration;
-}

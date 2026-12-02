@@ -4,7 +4,7 @@ import { getListEventsResponseMock } from '@/lib/api/generated/endpoints/events/
 import { EVENT_ID, publicEvent } from '@/test/fixtures/public';
 
 import { eventDescription, eventJsonLd } from './seo';
-import { offersRegistration, toEventCards, toEventView } from './view';
+import { toEventCards, toEventView } from './view';
 
 describe('toEventView (izin listesi)', () => {
   it('kişisel ve yöneticiye özel alanlar görünüme hiç girmez', () => {
@@ -22,12 +22,14 @@ describe('toEventView (izin listesi)', () => {
       }),
     )!;
     const json = JSON.stringify(view);
-    for (const leak of ['registration_id', 'meet.example', 'file-1', 'X-Amz', 'confirmed']) {
+    for (const leak of ['registration_id', 'meet.example', 'file-1', 'X-Amz']) {
       expect(json).not.toContain(leak);
     }
     expect(Object.keys(view)).not.toEqual(
-      expect.arrayContaining(['myRegistration', 'onlineUrl', 'coverUrl', 'confirmedCount']),
+      expect.arrayContaining(['myRegistration', 'onlineUrl', 'coverUrl']),
     );
+    // Onaylı kayıt sayısı public (Go anonim okumaya da verir); detayda yalnız sayı olarak (WEB-099, Q-89).
+    expect(view.confirmedCount).toBe(3);
     expect(view).toMatchObject({
       eventId: EVENT_ID,
       slug: 'go-atolyesi',
@@ -66,14 +68,6 @@ describe('toEventView (izin listesi)', () => {
     expect(
       toEventView(publicEvent({ status: 'cancelled', cancel_reason: 'Hava' }))!.cancelReason,
     ).toBe('Hava');
-  });
-
-  it('kayıt bağlantısı: yayımlı ve kayıt isteyen etkinlik', () => {
-    expect(offersRegistration(toEventView(publicEvent())!)).toBe(true);
-    expect(offersRegistration(toEventView(publicEvent({ status: 'cancelled' }))!)).toBe(false);
-    expect(offersRegistration(toEventView(publicEvent({ requires_registration: false }))!)).toBe(
-      false,
-    );
   });
 
   it('kart listesi public olmayanı süzer', () => {
