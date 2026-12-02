@@ -91,18 +91,41 @@ async function openForm() {
 }
 
 describe('EventRegistration', () => {
-  it('kaydı varsa form yerine durum ve kayıt bağlantısı', () => {
+  it('kaydı bekleyende: durum satırı ve ikincil "Kaydını görüntüle"; form yok', () => {
     renderWithProviders(
       <EventRegistration
         eventId={EVENT_ID}
         registration={{ registration_id: REG_ID, status: 'waitlisted' }}
       />,
     );
-    expect(screen.getByText(/Bu etkinliğe kaydın var \(Bekleme listesinde\)/)).toBeTruthy();
+    expect(screen.getByText('Bekleme listesinde')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Kaydını görüntüle' }).getAttribute('href')).toBe(
       `/etkinliklerim/kayit/${REG_ID}`,
     );
     expect(screen.queryByRole('button', { name: 'Kayıt ol' })).toBeNull();
+  });
+
+  it('onaylı kayıtta birincil eylem "Bileti göster" (WEB-099)', () => {
+    renderWithProviders(
+      <EventRegistration
+        eventId={EVENT_ID}
+        registration={{ registration_id: REG_ID, status: 'confirmed' }}
+        note={<p>48 kişi katılıyor</p>}
+      />,
+    );
+    expect(screen.getByRole('link', { name: 'Bileti göster' }).getAttribute('href')).toBe(
+      `/etkinliklerim/kayit/${REG_ID}/bilet`,
+    );
+    expect(screen.getByText('Onaylandı')).toBeTruthy();
+    // Okurun kendi durumu yazılır; etkinlik satırı tek satır kuralı gereği çizilmez.
+    expect(screen.queryByText('48 kişi katılıyor')).toBeNull();
+  });
+
+  it('kontenjan doluysa düğme "Bekleme listesine gir"; etkinlik satırı altında', () => {
+    renderWithProviders(<EventRegistration eventId={EVENT_ID} waitlist note={<p>Son 3 yer</p>} />);
+    expect(screen.getByRole('button', { name: 'Bekleme listesine gir' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Kayıt ol' })).toBeNull();
+    expect(screen.getByText('Son 3 yer')).toBeTruthy();
   });
 
   it('Go şemasından alanlar; zorunlu alan istemcide durur (istek yok)', async () => {

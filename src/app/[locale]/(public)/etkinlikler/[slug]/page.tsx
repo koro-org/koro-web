@@ -13,7 +13,7 @@ import { initLocale } from '@/i18n/server';
 type Props = { params: Promise<{ locale: string; slug: string }> };
 
 /**
- * Public etkinlik sayfası. Veri cookie'siz ve önbellekli: `cacheTag(...eventPageTags(slug, düzenleyen))`;
+ * Public etkinlik sayfası (D şablonu, WEB-099). Veri cookie'siz ve önbellekli: `cacheTag(...eventPageTags(slug, düzenleyen))`;
  * düzenleyen org adı/doğrulaması değişince de yenilenir. Anonim okumada yalnız `public` etkinlik görünür. Kayıt
  * eylemi (`RegistrationAction`) önbellek dışı `<Suspense>` deliğidir: oturumlu veri önbelleğe karışmaz.
  */
@@ -48,7 +48,7 @@ export default async function Page({ params }: Props) {
       event={event}
       url={absoluteUrl(path, locale, base)}
       organizerUrl={organizer ? absoluteUrl(organizer, locale, base) : undefined}
-      action={<RegistrationAction eventId={event.eventId} returnPath={path} />}
+      action={(cta) => <RegistrationAction eventId={event.eventId} returnPath={path} {...cta} />}
     />
   );
 }

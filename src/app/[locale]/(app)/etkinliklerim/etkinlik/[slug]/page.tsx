@@ -19,7 +19,8 @@ type Props = { params: Promise<{ locale: string; slug: string }> };
  * Oturumlu etkinlik görünümü (WEB-005): anonim okumada görünmeyen `university`/`members` etkinlikleri. Public sayfa
  * oturum cookie'si görünce buraya yönlendirir. Okuma **oturumla ve önbelleksiz** (`serverFetch`); görünürlük kararı
  * Go'da (yetkisizse 404). `noindex` (`(app)` düzeni), yapılandırılmış veri yok. Etkinlik public ise public sayfaya
- * döner (tek kanonik adres); kayıt durumu aynı yanıttaki `my_registration`'dan.
+ * döner (tek kanonik adres); kayıt durumu aynı yanıttaki `my_registration`'dan. Görünüm public sayfayla aynı bileşen
+ * (`EventDetails`, D şablonu; WEB-099), JSON-LD ve paylaş simgesi olmadan.
  */
 /** İstek başına bir okuma (metadata + sayfa); React `cache` yalnız bu isteğin ömrüdür, "use cache" değil. */
 const loadEvent = cache((eventId: string) =>
@@ -52,7 +53,9 @@ export default async function Page({ params }: Props) {
     <EventDetails
       event={view}
       onlineUrl={dto.online_url}
-      action={<EventRegistration eventId={dto.event_id} registration={dto.my_registration} />}
+      action={(cta) => (
+        <EventRegistration eventId={dto.event_id} registration={dto.my_registration} {...cta} />
+      )}
     />
   );
 }
