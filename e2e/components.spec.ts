@@ -30,9 +30,11 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/bilesenler');
   await expect(page.getByRole('heading', { level: 1, name: p.title })).toBeVisible();
   await page.waitForLoadState('networkidle');
-  // Hidrasyon bitti: bildirim alanı yalnız istemcide çizilir (`Toaster`). React hidrasyon öncesi tıklamaları yeniden
-  // oynatır ama `document` kısayol dinleyicisi (⌘K) efektle bağlanır; erken basılan tuş kaybolur.
+  // Hidrasyon bitti. React hidrasyon öncesi tıklamaları yeniden oynatır ama `document` kısayol dinleyicisi (⌘K)
+  // `OverlayDemos`'un efektinde bağlanır; erken basılan tuş kaybolur. Kök düzendeki bildirim alanı (`Toaster`) sayfa
+  // bölümünden önce hidrasyonunu bitirebildiği için yetmez (WEB-106): paletin düğmesindeki işaret beklenir.
   await expect(page.getByRole('region', { name: TOASTS })).toBeAttached();
+  await expect(page.locator('button[aria-keyshortcuts][data-shortcut-ready]')).toBeAttached();
 });
 
 test('diyalog: açılır, odak içeride, Esc kapatır, kaydırma kilidi nonce’lu', async ({ page }) => {

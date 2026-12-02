@@ -29,6 +29,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
+import { useHydrated } from '@/components/forms/client-form';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -95,6 +96,9 @@ export function OverlayDemos() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const toggle = useCallback(() => setPaletteOpen((open) => !open), []);
   useCommandShortcut(toggle);
+  // e2e (`components.spec.ts`) ⌘K'ya basmadan önce bunu bekler: kısayol dinleyicisi bu bileşenin efektinde bağlanır;
+  // kök düzendeki `Toaster` sayfa bölümünden önce hidrasyonunu bitirebilir, ona bakmak yetmez (WEB-106).
+  const shortcutReady = useHydrated();
   const labels = useCommandLabels();
   const source = SAMPLE_SOURCES[0]!;
 
@@ -253,7 +257,12 @@ export function OverlayDemos() {
         <TooltipContent>{t('tooltip.content')}</TooltipContent>
       </Tooltip>
 
-      <Button variant="outline" onClick={toggle} aria-keyshortcuts="Meta+K Control+K">
+      <Button
+        variant="outline"
+        onClick={toggle}
+        aria-keyshortcuts="Meta+K Control+K"
+        data-shortcut-ready={shortcutReady ? '' : undefined}
+      >
         <SearchIcon aria-hidden="true" />
         {t('command.trigger')}
         <kbd className="rounded-sm border px-1.5 text-xs font-medium text-muted-foreground">⌘K</kbd>
