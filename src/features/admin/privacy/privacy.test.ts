@@ -11,14 +11,20 @@ import type {
 } from '@/lib/api/generated/model';
 import { ADMIN_PATHS, isProtectedPath } from '@/lib/routes';
 
-import { type AdminNavGroup, adminNavGroups } from '../nav';
+import { type AdminNavTable, adminNavGroups, navHrefs } from '../nav';
 import { canHint } from '../roles';
 import { configBody, configDefaults, configFormSchema, reversibleRows } from '../talent/model';
 import { breachClock, dsrDeadline, forwardBreachStatuses } from './deadlines';
 import { dsrHint, dsrOutcome, toQueueRow } from './dsr/model';
 import { joinTokens, splitTokens, tokenListField } from './forms';
 import { dayRange } from './list';
-import { KVKK_NAV } from './nav';
+import {
+  DESTRUCTION_LOG_TAB,
+  KVKK_NAV,
+  KVKK_SETTINGS_TABS,
+  TALENT_ITEM,
+  TALENT_SETTINGS_TAB,
+} from './nav';
 import { needsPurpose, noticeSteps, publishImpact } from './notices/model';
 import { approvesInRequest, parsePeriod, policyPatch, policyState } from './retention/model';
 
@@ -46,27 +52,41 @@ const dsr = (over: Partial<DsrAdminDTO> = {}): DsrAdminDTO => ({
   ...over,
 });
 
-const keys = (groups: AdminNavGroup[]) => groups.flatMap((g) => g.items.map((i) => i.key));
+/** Rolün gördüğü öğe ve sekme anahtarları: KVKK grubu, talent öğesi ve Ayarlar/Denetim'deki KVKK sekmeleri. */
+function seen(roles: string[]) {
+  const table: AdminNavTable = {
+    groups: [KVKK_NAV, { key: 'people', items: [TALENT_ITEM] }],
+    footer: [
+      { key: 'audit', icon: 'scroll', tabs: [DESTRUCTION_LOG_TAB] },
+      { key: 'settings', icon: 'settings', tabs: [...KVKK_SETTINGS_TABS, TALENT_SETTINGS_TAB] },
+    ],
+  };
+  const nav = adminNavGroups(roles, table);
+  return [...nav.groups.flatMap((g) => g.items), ...nav.footer].flatMap((i) =>
+    i.tabs.length > 0 ? i.tabs.map((t) => t.key) : [i.key],
+  );
+}
 
-describe('KVKK gezinmesi (ipucu, 03 §5.5/§5.12/§5.22)', () => {
-  it('DPO bütün KVKK bölümünü görür, talent görmez', () => {
-    expect(keys(adminNavGroups(['dpo'], KVKK_NAV))).toEqual([
+describe('KVKK gezinmesi (ipucu, 03 §5.5/§5.12/§5.22; 07 §3.4)', () => {
+  it('DPO bütün KVKK parçalarını görür, talent görmez', () => {
+    expect(KVKK_NAV.items.map((i) => i.key)).toEqual(['dataRequests', 'breaches', 'notices']);
+    expect(seen(['dpo'])).toEqual([
       'dataRequests',
+      'breaches',
       'notices',
+      'destructionLogs',
       'consentPurposes',
       'retentionPolicies',
-      'destructionLogs',
-      'breaches',
       'subprocessors',
     ]);
   });
 
   it('platform yöneticisi yalnız okuduklarını ve ihlalleri görür; talent asla', () => {
-    expect(keys(adminNavGroups(['platform_admin'], KVKK_NAV))).toEqual([
+    expect(seen(['platform_admin'])).toEqual([
       'dataRequests',
-      'retentionPolicies',
-      'destructionLogs',
       'breaches',
+      'destructionLogs',
+      'retentionPolicies',
       'subprocessors',
     ]);
     expect(canHint(['platform_admin'], 'dsrManage')).toBe(false);
@@ -74,15 +94,20 @@ describe('KVKK gezinmesi (ipucu, 03 §5.5/§5.12/§5.22)', () => {
     expect(canHint(['platform_admin'], 'talentAudit')).toBe(false);
   });
 
-  it('talent denetçisi yalnız talent bölümünü görür; yollar korumalı ve kimlik taşımaz', () => {
-    expect(keys(adminNavGroups(['talent_auditor'], KVKK_NAV))).toEqual([
+  it('talent denetçisi yalnız talent sayfalarını görür; yollar korumalı ve kimlik taşımaz', () => {
+    expect(seen(['talent_auditor'])).toEqual([
       'talentDistribution',
-      'talentConfig',
       'talentSubject',
+      'talentConfig',
     ]);
-    for (const item of KVKK_NAV.flatMap((g) => g.items)) {
-      expect(isProtectedPath(item.href)).toBe(true);
-    }
+    const hrefs = [
+      ...KVKK_NAV.items.flatMap(navHrefs),
+      ...navHrefs(TALENT_ITEM),
+      ...KVKK_SETTINGS_TABS.map((t) => t.href),
+      DESTRUCTION_LOG_TAB.href,
+      TALENT_SETTINGS_TAB.href,
+    ];
+    for (const href of hrefs) expect(isProtectedPath(href)).toBe(true);
     expect(ADMIN_PATHS.dataRequest(SUBJECT)).toBe(`/admin/kvkk/basvurular/${SUBJECT}`);
     expect(ADMIN_PATHS.talentSubject).toBe('/admin/talent/kisi-raporu');
   });

@@ -9,7 +9,7 @@ import { TermsGate } from '@/features/consent/terms-gate';
 import { SessionBar } from './session-bar';
 
 /**
- * Oturumlu alanların ortak çerçevesi (`(app)`, `(org)`, `(admin)` layout'ları): üst çubuk (`SiteHeader`: alan
+ * Oturumlu alanların ortak çerçevesi (`(app)`, `(org)` layout'ları; yönetim WEB-095'ten beri `PanelShell`): üst çubuk (`SiteHeader`: alan
  * gezinmesi `nav` + `SessionBar`; dar ekranda "Menü" arkasında), isteğe bağlı yan menü (`aside`: yönetim paneli),
  * `StepUpProvider` (Go `authz.mfa_required` → oturumu doğrulat, isteği bir kez yinele; WEB-004) ve `TermsGate` (Go
  * `getMe.terms.acceptance_required` → içerik yerine kabul ekranı; BE-118, WEB-007), onun içinde `BirthDateGate` (Go
@@ -25,13 +25,7 @@ export function SignedInShell({
   aside?: ReactNode;
   children: ReactNode;
 }) {
-  const content = (
-    <StepUpProvider>
-      <TermsGate>
-        <BirthDateGate>{children}</BirthDateGate>
-      </TermsGate>
-    </StepUpProvider>
-  );
+  const content = <SignedInGates>{children}</SignedInGates>;
   return (
     <>
       <SiteHeader nav={nav} end={<SessionBar />} />
@@ -39,5 +33,19 @@ export function SignedInShell({
         {aside ? <PanelFrame aside={aside}>{content}</PanelFrame> : content}
       </PageContainer>
     </>
+  );
+}
+
+/**
+ * Oturumlu içeriğin kapıları (`SignedInShell` ve panel kabuğu `PanelShell`, WEB-095): `StepUpProvider` → `TermsGate`
+ * → `BirthDateGate`. Gezinme kapıların dışında kalır.
+ */
+export function SignedInGates({ children }: { children: ReactNode }) {
+  return (
+    <StepUpProvider>
+      <TermsGate>
+        <BirthDateGate>{children}</BirthDateGate>
+      </TermsGate>
+    </StepUpProvider>
   );
 }

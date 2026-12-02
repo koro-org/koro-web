@@ -15,7 +15,7 @@ import type {
 import { refundRequestDto } from '@/test/fixtures/refund-requests';
 import { ADMIN_PATH, ADMIN_PATHS, isProtectedPath } from '@/lib/routes';
 
-import { ADMIN_NAV, type AdminNavGroup, adminNavGroups } from '../nav';
+import { ADMIN_NAV, adminNavGroups, navHrefs } from '../nav';
 import {
   bankAccountSteps,
   collectionAccountSteps,
@@ -28,7 +28,7 @@ import {
   transferSteps,
 } from './four-eyes';
 import { confidenceKey, dayParam, idParam, paidBeforeApproval } from './model';
-import { FINANCE_NAV } from './nav';
+import { FINANCE_NAV, FINANCE_SETTINGS_TABS } from './nav';
 import {
   mapPage,
   toBankAccountAdminRow,
@@ -49,27 +49,65 @@ const OTHER_IBAN = 'TR320010009999901234567890';
 const MASKED = 'TR33 **** **** **** **** 8413 26';
 const OTHER_MASKED = 'TR32 **** **** **** **** 5678 90';
 
-const keys = (groups: AdminNavGroup[]) => groups.flatMap((g) => g.items.map((i) => i.key));
+/** Rolün gördüğü öğe ve sekme anahtarları (`öğe` ya da `öğe.sekme`). */
+function seen(roles: string[]) {
+  const nav = adminNavGroups(roles, { groups: [FINANCE_NAV], footer: [] });
+  return nav.groups.flatMap((g) =>
+    g.items.flatMap((i) => [i.key, ...i.tabs.map((t) => `${i.key}.${t.key}`)]),
+  );
+}
 
-describe('finans gezinmesi (ipucu, 03 §5)', () => {
-  it('finans yöneticisi bütün finans öğelerini görür; ödenebilir kalemler yalnız onda', () => {
-    expect(keys(adminNavGroups(['finance_admin'], FINANCE_NAV))).toEqual(keys([...FINANCE_NAV]));
-    expect(keys(adminNavGroups(['platform_admin'], FINANCE_NAV))).not.toContain('payables');
-    expect(keys(adminNavGroups(['platform_admin'], FINANCE_NAV))).toContain('payouts');
+describe('finans gezinmesi (ipucu, 03 §5; 07 §3.4)', () => {
+  it('finans grubu 8 öğe; finans yöneticisi hepsini görür, ödenebilir kalemler yalnız onda', () => {
+    expect(FINANCE_NAV.items.map((i) => i.key)).toEqual([
+      'orders',
+      'payments',
+      'refunds',
+      'payouts',
+      'receivables',
+      'invoices',
+      'ledger',
+      'parties',
+    ]);
+    expect(seen(['finance_admin'])).toEqual([
+      'orders',
+      'payments',
+      'payments.payments',
+      'payments.transfers',
+      'refunds',
+      'refunds.refunds',
+      'refunds.refundRequests',
+      'payouts',
+      'payouts.payouts',
+      'payouts.payables',
+      'receivables',
+      'invoices',
+      'ledger',
+      'parties',
+      'parties.legalParties',
+      'parties.financeOrgs',
+    ]);
+    expect(seen(['platform_admin'])).not.toContain('payouts.payables');
+    expect(seen(['platform_admin'])).toContain('payouts.payouts');
   });
 
   it('destek yalnız siparişleri görür; moderatör/DPO/talent finans görmez', () => {
-    expect(keys(adminNavGroups(['support'], FINANCE_NAV))).toEqual(['financeOrders']);
-    for (const role of ['moderator', 'dpo', 'talent_auditor']) {
-      expect(adminNavGroups([role], FINANCE_NAV)).toEqual([]);
-    }
+    expect(seen(['support'])).toEqual(['orders']);
+    for (const role of ['moderator', 'dpo', 'talent_auditor']) expect(seen([role])).toEqual([]);
   });
 
-  it('finans bölümleri ADMIN_NAV’da; yollar korumalı /admin/finans altında, kimlik yolda', () => {
-    for (const group of FINANCE_NAV) expect(ADMIN_NAV).toContain(group);
-    for (const item of FINANCE_NAV.flatMap((g) => g.items)) {
-      expect(item.href.startsWith(`${ADMIN_PATH}/finans/`)).toBe(true);
-      expect(isProtectedPath(item.href)).toBe(true);
+  it('finans grubu ADMIN_NAV’da; hesaplar Ayarlar’da; yollar korumalı /admin/finans altında, kimlik yolda', () => {
+    expect(ADMIN_NAV.groups).toContain(FINANCE_NAV);
+    const settings = ADMIN_NAV.footer.find((i) => i.key === 'settings');
+    expect(settings && 'tabs' in settings ? settings.tabs : []).toEqual(
+      expect.arrayContaining([...FINANCE_SETTINGS_TABS]),
+    );
+    for (const href of [
+      ...FINANCE_NAV.items.flatMap(navHrefs),
+      ...FINANCE_SETTINGS_TABS.map((t) => t.href),
+    ]) {
+      expect(href.startsWith(`${ADMIN_PATH}/finans/`)).toBe(true);
+      expect(isProtectedPath(href)).toBe(true);
     }
     expect(ADMIN_PATHS.finance.payee(ID, OTHER)).toBe(
       `/admin/finans/kuruluslar/${ID}/alacaklilar/${OTHER}`,
@@ -79,9 +117,9 @@ describe('finans gezinmesi (ipucu, 03 §5)', () => {
   });
 
   it('alıcı iade talepleri kuyruğu finans ve platform yöneticisinde (Q-29: karar ikisinde)', () => {
-    expect(keys(adminNavGroups(['platform_admin'], FINANCE_NAV))).toContain('refundRequests');
-    expect(keys(adminNavGroups(['finance_admin'], FINANCE_NAV))).toContain('refundRequests');
-    expect(keys(adminNavGroups(['support'], FINANCE_NAV))).not.toContain('refundRequests');
+    expect(seen(['platform_admin'])).toContain('refunds.refundRequests');
+    expect(seen(['finance_admin'])).toContain('refunds.refundRequests');
+    expect(seen(['support'])).not.toContain('refunds.refundRequests');
   });
 });
 

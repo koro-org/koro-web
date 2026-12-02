@@ -27,7 +27,16 @@ import {
   roleRowHint,
 } from './four-eyes';
 import { postModerationActions } from './moderation/model';
-import { ADMIN_NAV, type AdminNavGroup, adminNavGroups, OPERATIONS_NAV } from './nav';
+import {
+  ADMIN_NAV,
+  adminNavActions,
+  adminNavGroups,
+  allNavItems,
+  INGEST_RUNS_PATH,
+  navCount,
+  navHrefs,
+  QUEUE_ALERT_AT,
+} from './nav';
 import { KVKK_NAV } from './privacy/nav';
 import { canHint, platformRolesOf } from './roles';
 import {
@@ -42,63 +51,175 @@ const ME = '0190a000-0000-7000-8000-0000000000a1';
 const OTHER = '0190a000-0000-7000-8000-0000000000a2';
 const TARGET = '0190a000-0000-7000-8000-0000000000a3';
 
-const keys = (groups: AdminNavGroup[]) => groups.flatMap((g) => g.items.map((i) => i.key));
+/** Rolün gördüğü menü: grup anahtarları ve öğe anahtarları (alttakiler dahil). */
+function menu(roles: string[]) {
+  const nav = adminNavGroups(roles);
+  return {
+    groups: nav.groups.map((g) => g.key),
+    items: [...nav.groups.flatMap((g) => g.items), ...nav.footer].map((i) => i.key),
+  };
+}
 
-describe('yönetim gezinmesi (ipucu)', () => {
-  it('platform rolü olmayana bölüm yok', () => {
-    expect(adminNavGroups([])).toEqual([]);
-    expect(adminNavGroups(['club_admin'])).toEqual([]);
+describe('yönetim menüsü (ipucu; 07 §3.4)', () => {
+  it('menü 23 öğe: Genel bakış, 5 grup, altta Denetim kaydı ve Ayarlar', () => {
+    expect(ADMIN_NAV.groups.map((g) => g.key)).toEqual([
+      null,
+      'queues',
+      'people',
+      'ingest',
+      'finance',
+      'kvkk',
+    ]);
+    expect(allNavItems().map((i) => i.key)).toEqual([
+      'overview',
+      'verification',
+      'moderation',
+      'offerings',
+      'users',
+      'orgs',
+      'talent',
+      'ingestQueue',
+      'ingestSources',
+      'ingestRuns',
+      'orders',
+      'payments',
+      'refunds',
+      'payouts',
+      'receivables',
+      'invoices',
+      'ledger',
+      'parties',
+      'dataRequests',
+      'breaches',
+      'notices',
+      'audit',
+      'settings',
+    ]);
+    expect(ADMIN_NAV.groups.find((g) => g.key === 'finance')).toBe(FINANCE_NAV);
+    expect(ADMIN_NAV.groups.find((g) => g.key === 'kvkk')).toBe(KVKK_NAV);
   });
 
-  it('rol başına 03 §5 hücreleri', () => {
-    expect(keys(adminNavGroups(['moderator'], OPERATIONS_NAV))).toEqual([
-      'orgs',
-      'reviewQueue',
-      'reports',
-      'moderationActions',
+  it('platform rolü olmayana menü yok', () => {
+    expect(adminNavGroups([])).toEqual({ groups: [], footer: [] });
+    expect(adminNavGroups(['club_admin'])).toEqual({ groups: [], footer: [] });
+  });
+
+  it('finans yöneticisi yalnız Finans grubunu görür (+ Genel bakış, altta Ayarlar: hesaplar, hizmetler)', () => {
+    const fin = menu(['finance_admin']);
+    expect(fin.groups).toEqual([null, 'finance']);
+    expect(fin.items).toEqual([
+      'overview',
+      'orders',
+      'payments',
+      'refunds',
+      'payouts',
+      'receivables',
+      'invoices',
+      'ledger',
+      'parties',
+      'settings',
     ]);
-    expect(keys(adminNavGroups(['dpo'], OPERATIONS_NAV))).toEqual([
-      'users',
-      'platformRoles',
-      'formLintRules',
-      'audit',
-    ]);
-    expect(keys(adminNavGroups(['support'], OPERATIONS_NAV))).toEqual([
-      'users',
-      'eduVerifications',
-      'orgs',
-      'clubClaims',
-      'emailSuppressions',
-    ]);
-    expect(keys(adminNavGroups(['finance_admin'], OPERATIONS_NAV))).toEqual([
+    const settings = adminNavGroups(['finance_admin']).footer[0]!;
+    expect(settings.tabs.map((t) => t.key)).toEqual([
       'services',
       'commercePolicies',
+      'bankAccounts',
+      'collectionAccounts',
       'integrations',
     ]);
-    expect(adminNavGroups(['talent_auditor'], OPERATIONS_NAV)).toEqual([]);
-    // Platform yöneticisi bütün operasyon bölümlerini görür.
-    expect(keys(adminNavGroups(['platform_admin'], OPERATIONS_NAV))).toEqual(
-      keys([...OPERATIONS_NAV]),
-    );
-    // Diğer alanların bölümleri de ADMIN_NAV'da (finans WEB-017: finance/finance.test.ts; KVKK/DPO WEB-018:
-    // privacy/privacy.test.ts).
-    expect(ADMIN_NAV).toEqual(
-      expect.arrayContaining([...OPERATIONS_NAV, ...FINANCE_NAV, ...KVKK_NAV]),
-    );
+    expect(settings.href).toBe(ADMIN_PATHS.services);
   });
 
-  it('bölümler genişletilebilir; öğelerin hepsi korumalı /admin altında', () => {
-    const extra: AdminNavGroup = {
-      key: 'system',
-      items: [{ key: 'audit', href: `${ADMIN_PATH}/x`, roles: ['finance_admin'] }],
-    };
-    expect(adminNavGroups(['finance_admin'], [...ADMIN_NAV, extra]).at(-1)).toEqual(extra);
-    for (const item of ADMIN_NAV.flatMap((g) => g.items)) {
-      expect(item.href.startsWith(`${ADMIN_PATH}/`)).toBe(true);
-      expect(isProtectedPath(item.href)).toBe(true);
+  it('platform yöneticisi talent ve metinler dışında her öğeyi görür; rol başına 03 §5 hücreleri', () => {
+    // Talent yalnız talent denetçisinin (Y1), aydınlatma metinleri yalnız DPO'nun.
+    expect(menu(['platform_admin']).items).toEqual(
+      allNavItems()
+        .map((i) => i.key)
+        .filter((key) => key !== 'talent' && key !== 'notices'),
+    );
+    expect(menu(['moderator'])).toEqual({
+      groups: [null, 'queues', 'people'],
+      items: ['overview', 'verification', 'moderation', 'orgs'],
+    });
+    // Moderatör doğrulamada yalnız vergi kimliği listesini görür (orgList); öğenin adresi o sekme.
+    const verification = adminNavGroups(['moderator']).groups[1]!.items[0]!;
+    expect(verification.tabs.map((t) => t.key)).toEqual(['taxIdReviews']);
+    expect(verification.href).toBe('/admin/kuruluslar?vergi-incelemesi=1');
+    expect(menu(['support']).items).toEqual([
+      'overview',
+      'verification',
+      'users',
+      'orgs',
+      'orders',
+      'settings',
+    ]);
+    expect(menu(['dpo']).items).toEqual([
+      'overview',
+      'users',
+      'dataRequests',
+      'breaches',
+      'notices',
+      'audit',
+      'settings',
+    ]);
+    expect(menu(['talent_auditor']).items).toEqual(['overview', 'talent', 'settings']);
+  });
+
+  it('sekmeli öğenin adresi rolün ilk sekmesi; Genel bakış yalnız kendisi; yollar korumalı /admin altında', () => {
+    const pad = adminNavGroups(['platform_admin']);
+    const overview = pad.groups[0]!.items[0]!;
+    expect(overview).toMatchObject({ key: 'overview', href: ADMIN_PATH, exact: true });
+    const moderation = pad.groups[1]!.items[1]!;
+    expect(moderation.href).toBe(ADMIN_PATHS.reviewQueue);
+    expect(moderation.tabs.map((t) => t.href)).toEqual([
+      ADMIN_PATHS.reviewQueue,
+      ADMIN_PATHS.reports,
+      ADMIN_PATHS.moderationActions,
+    ]);
+    for (const href of allNavItems().flatMap(navHrefs)) {
+      expect(href === ADMIN_PATH || href.startsWith(`${ADMIN_PATH}/`)).toBe(true);
+      expect(isProtectedPath(href)).toBe(true);
     }
+    expect(INGEST_RUNS_PATH).toBe('/admin/toplama/cekimler');
     expect(ADMIN_PATHS.user(TARGET)).toBe(`/admin/kullanicilar/${TARGET}`);
     expect(ADMIN_PATHS.report(TARGET)).toBe(`/admin/moderasyon/sikayetler/${TARGET}`);
+  });
+
+  it('kuyruk sayacı: Go’nun saydıklarının toplamı, null sayılmaz, 0 gösterilmez, eşikte kırmızı', () => {
+    const stats = {
+      org_reviews: 3,
+      tax_id_reviews: 1,
+      club_claims: null,
+      content_reports: 0,
+      kvkk_requests: 25,
+      student_documents: 4,
+    };
+    expect(navCount(['student_documents', 'club_claims', 'tax_id_reviews'], stats)).toEqual({
+      value: 5,
+      alert: false,
+    });
+    expect(navCount(['content_reports'], stats)).toBeUndefined();
+    expect(navCount(['kvkk_requests'], stats)).toEqual({ value: 25, alert: true });
+    expect(navCount(['kvkk_requests'], { ...stats, kvkk_requests: QUEUE_ALERT_AT - 1 })).toEqual({
+      value: QUEUE_ALERT_AT - 1,
+      alert: false,
+    });
+    expect(navCount(undefined, stats)).toBeUndefined();
+    expect(navCount(['kvkk_requests'], null)).toBeUndefined();
+  });
+
+  it('⌘K eylemleri rol ipucuyla', () => {
+    expect(adminNavActions(['platform_admin']).map((a) => a.key)).toEqual([
+      'newClub',
+      'newBreach',
+      'newLegalParty',
+    ]);
+    expect(adminNavActions(['dpo']).map((a) => a.key)).toEqual([
+      'newDataRequest',
+      'newBreach',
+      'newNotice',
+    ]);
+    expect(adminNavActions(['support'])).toEqual([]);
   });
 
   it('bilinmeyen rol ipucuna girmez; eylem ipucu', () => {
