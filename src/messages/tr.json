@@ -4796,10 +4796,10 @@
       "financeOrder": "Sipariş",
       "invoices": "Faturalar",
       "ledger": "Defter",
-      "ingestSources": "Toplama kaynakları",
-      "ingestSource": "Toplama kaynağı",
-      "importedEvents": "Toplanan etkinlikler",
-      "importedClubs": "Listelerden gelen kulüpler"
+      "ingestSources": "Kaynaklar",
+      "importedEvents": "Onay kuyruğu",
+      "importedClubs": "Kulüpler",
+      "ingestRuns": "Çekimler"
     },
     "nav": {
       "groups": {
@@ -7569,57 +7569,185 @@
         "club_list": "Kulüp listesi",
         "events": "Etkinlik sayfası"
       },
-      "enabledValues": {
-        "true": "Açık",
-        "false": "Kapalı"
-      },
+      "kindUnknown": "Kaynak",
       "pausedReasons": {
-        "admin": "yönetici kapattı",
+        "admin": "yönetici durdurdu",
         "failures": "art arda hata",
         "claimed": "kulüp sahiplenildi",
-        "robots": "robots.txt kapattı"
+        "robots": "robots.txt kapattı",
+        "content_mismatch": "site el değiştirmiş görünüyor"
       },
-      "badges": {
-        "enabled": "Açık",
-        "disabled": "Kapalı",
-        "paused": "Duraklatıldı: {reason}",
-        "failures": "{count} art arda hata",
-        "zeroYield": "{count} getirisiz koşu",
-        "lastError": "Son hata: {code}"
+      "health": {
+        "healthy": "Sağlıklı",
+        "silent": "Sessiz",
+        "failing": "Hata",
+        "paused": "Duraklatıldı"
       },
       "outcomes": {
         "ok": "Başarılı",
-        "unchanged": "Değişmemiş",
-        "not_modified": "Değişmemiş (304)",
+        "unchanged": "Değişmedi",
+        "not_modified": "Değişmedi (304)",
         "robots_denied": "robots.txt kapattı",
         "blocked": "Engellendi",
         "http_error": "HTTP hatası",
         "fetch_error": "Getirme hatası",
-        "parse_error": "Ayrıştırma hatası",
+        "parse_error": "Okuma hatası",
         "extract_error": "Çıkarım hatası",
         "unsupported": "Desteklenmiyor"
       },
       "statuses": {
+        "pending_review": "Onay bekleyen",
         "imported": "Yayında",
         "hidden": "Gizli",
-        "promoted": "Taslağa çevrildi",
+        "promoted": "Kulübe aktarıldı",
         "rejected": "Reddedildi"
       },
       "hiddenReasons": {
         "admin": "Yönetici gizledi",
         "removal_request": "Kaldırma isteği"
       },
+      "strip": {
+        "label": "Toplama özeti",
+        "spend": "Bu ay {spend} / {cap}",
+        "nearCap": "Harcama tavanın %80’ini geçti",
+        "calls": "{count, number} çağrı",
+        "lastRun": "Son çekim {time}",
+        "noRun": "Henüz çekim yok",
+        "pending": "Onay bekleyen {count, number}"
+      },
+      "queue": {
+        "title": "Onay kuyruğu",
+        "tabs": "Durum",
+        "clubsTab": "Kulüpler",
+        "start": "İncelemeye başla",
+        "list": "Kayıtlar",
+        "empty": "Kuyruk boş.",
+        "emptyTab": "Bu sekmede kayıt yok.",
+        "sourceFilter": "Tek kaynağın kayıtları",
+        "clearFilter": "Filtreyi kaldır",
+        "back": "Listeye dön",
+        "date": "Tarih",
+        "place": "Yer",
+        "club": "Kulüp",
+        "category": "Kategori",
+        "confidence": "Güven",
+        "confidenceValue": "{value} ({level})",
+        "levels": {
+          "high": "yüksek",
+          "medium": "orta",
+          "low": "düşük"
+        },
+        "evidence": "Kanıt",
+        "evidenceMissing": "Kanıtta yok: {fields}",
+        "missingNote": "Kanıtta yok",
+        "fields": {
+          "title": "başlık",
+          "starts_at": "tarih ve saat",
+          "ends_at": "bitiş",
+          "location_text": "yer"
+        },
+        "source": "Kaynağı aç",
+        "sourceNewTab": "(yeni sekmede, {host})",
+        "sourceRecord": "Kaynak ayarları",
+        "reasons": "Neden kuyrukta",
+        "reviewReasons": {
+          "low_confidence": "Düşük güven",
+          "evidence_incomplete": "Kanıt eksik",
+          "sensitive_club": "Hassas kulüp",
+          "club_unreviewed": "Kulüp incelenmedi",
+          "unverified_club": "Kulüp eşlemesi doğrulanmadı",
+          "site_suspect": "Şüpheli site",
+          "person_in_title": "Başlıkta kişi adı olabilir"
+        },
+        "reviewClubs": "Kulübü incele",
+        "rejectedBecause": "Ret gerekçesi: {reason}",
+        "rejectReasons": {
+          "not_an_event": "Etkinlik değil",
+          "incorrect": "Bilgiler hatalı",
+          "duplicate": "Kopya",
+          "wrong_club": "Yanlış kulüp",
+          "spam": "Spam",
+          "personal_data": "Kişisel veri",
+          "other": "Diğer"
+        },
+        "hiddenBecause": "Gizlenme nedeni: {reason}",
+        "actions": {
+          "label": "Karar",
+          "approve": "Onayla",
+          "reject": "Reddet",
+          "skip": "Atla",
+          "hide": "Gizle",
+          "restore": "Geri aç",
+          "delete": "Sil",
+          "more": "Diğer eylemler",
+          "rejectMenu": "Ret gerekçesi"
+        },
+        "deleteDialog": {
+          "title": "Kayıt silinsin mi?",
+          "description": "“{title}” kalıcı olarak silinir. Geri alınamaz.",
+          "cancel": "Vazgeç",
+          "confirm": "Sil"
+        },
+        "done": {
+          "approve": "Onaylandı: {title}",
+          "reject": "Reddedildi: {title}",
+          "hide": "Gizlendi: {title}",
+          "restore": "Yayına döndü: {title}",
+          "delete": "Silindi: {title}",
+          "undo": "Geri al"
+        },
+        "failed": "İşlem yapılamadı: {title}",
+        "shortcuts": {
+          "title": "Kısayollar",
+          "open": "Kısayollar",
+          "next": "Sonraki kayıt",
+          "prev": "Önceki kayıt",
+          "positive": "Onayla ya da geri aç",
+          "reject": "Reddet (gerekçe seç)",
+          "hide": "Gizle",
+          "skip": "Atla",
+          "close": "Paneli kapat",
+          "help": "Bu liste"
+        }
+      },
+      "clubs": {
+        "reviewFilter": "İnceleme",
+        "needsReviewFilter": "Kategori incelemesi bekleyenler",
+        "empty": "Kulüp yok.",
+        "sourceCategory": "Listedeki kategori: {label}",
+        "needsReview": "Kategori incelemesi bekliyor",
+        "missingSince": "Listede yok:",
+        "firstSeen": "İlk görülme:",
+        "lastSeen": "Son görülme:",
+        "fixHint": "Kategoriyi ve gerekirse hassaslığı kuruluşun yönetim sayfasından düzelt, sonra incelendi olarak işaretle.",
+        "markReviewed": "Kategori incelendi"
+      },
       "sources": {
-        "title": "Toplama kaynakları",
-        "intro": "KoroBot'un getirdiği resmî kulüp listeleri ve etkinlik sayfaları. Hata, robots.txt ya da sahiplenme nedeniyle duraklatılan kaynak rozetiyle görünür; ayrıntıdan açılır.",
-        "kindFilter": "Tür",
-        "enabledFilter": "Durum",
-        "empty": "Kaynak yok",
-        "lastFetched": "Son getirme:",
-        "neverFetched": "Henüz getirilmedi",
+        "title": "Kaynaklar",
+        "tabs": "Durum",
+        "add": "Kaynak ekle",
+        "pilotMenu": "Pilot üniversite ekle",
+        "columns": {
+          "name": "Kaynak",
+          "university": "Üniversite",
+          "health": "Durum",
+          "lastRun": "Son çekim",
+          "calls": "Bu ay çağrı"
+        },
+        "never": "Hiç",
+        "empty": "Henüz kaynak yok.",
+        "emptyTab": "Bu filtreyle kayıt yok.",
+        "clearFilter": "Filtreleri temizle",
+        "runNow": "Şimdi çek",
+        "pause": "Duraklat",
+        "resume": "Sürdür",
+        "interval": "Sıklığı değiştir",
+        "queued": "Sıraya alındı: {label}",
+        "paused": "Duraklatıldı: {label}",
+        "resumed": "Sürdürüldü: {label}",
+        "failed": "İşlem yapılamadı: {label}",
         "create": {
           "title": "Kaynak ekle",
-          "intro": "Herkese açık resmî bir sayfa (http/https, 80/443). Adaptör sayfanın biçimine uymalı; yeni kaynak ortamın ayarıyla açık ya da kapalı başlar.",
           "kind": "Tür",
           "adapter": "Adaptör",
           "adapterHint": "instagram_graph ve manual_paste yer tutucudur, sayfa getirmez.",
@@ -7634,8 +7762,7 @@
           "submit": "Kaynağı ekle"
         },
         "pilot": {
-          "title": "Pilot üniversite kaynakları",
-          "intro": "Pilot üniversitenin yerleşik resmî kulüp listesi ve etkinlik sayfalarını katalogdaki üniversiteye ekler. Var olan adres olduğu gibi kalır.",
+          "title": "Pilot üniversite ekle",
           "pilot": "Pilot",
           "university": "Katalogdaki üniversite",
           "choose": "Seç",
@@ -7651,71 +7778,90 @@
         }
       },
       "detail": {
-        "back": "Bütün kaynaklar",
-        "summary": "Durum",
         "kind": "Tür",
         "adapter": "Adaptör",
         "url": "Adres",
-        "interval": "Aralık",
+        "interval": "Sıklık",
         "hours": "{count} saatte bir",
         "once": "Tek seferlik",
-        "nextRun": "Sıradaki koşu",
-        "lastFetched": "Son getirme",
-        "lastOk": "Son başarılı",
-        "yield": "{count} kayıt",
-        "events": "Bu kaynağın etkinlikleri",
+        "nextRun": "Sıradaki çekim",
+        "monthCalls": "Bu ay çağrı",
+        "pausedBecause": "Duraklatıldı: {reason}",
+        "lastProblem": "Son sorun",
+        "details": "Ayrıntı",
+        "errorCode": "Hata kodu",
+        "httpStatus": "HTTP durumu",
+        "runs": "Son çekimler",
+        "runsEmpty": "Henüz çekim yok.",
+        "runMark": "{time}: {outcome}",
+        "events": "Bu kaynağın kayıtları",
+        "allRuns": "Bütün çekimleri",
         "settings": {
           "title": "Ayarlar",
           "enabled": "Açık",
           "enabledHint": "Açmak duraklatmayı (hata, robots.txt, sahiplenme) temizler ve kaynağı hemen sıraya alır; kapatmak yönetici duraklatması yazar.",
-          "interval": "Aralık (saat)",
+          "interval": "Sıklık (saat)",
           "intervalHint": "1–720 saat.",
           "submit": "Kaydet",
           "saved": "Kaydedildi."
         },
         "run": {
-          "submit": "Şimdi çalıştır",
-          "hint": "Bir sonraki dakikalık turda robots.txt ve site başına bekleme süresine uyarak getirilir.",
-          "queued": "Sıraya alındı; bir sonraki turda getirilecek.",
-          "disabled": "Kaynak kapalı: çalıştırmak için önce ayarlardan aç."
-        },
-        "runs": {
-          "title": "Son koşular",
-          "empty": "Henüz koşu yok.",
-          "startedAt": "Başlangıç",
-          "outcome": "Sonuç",
-          "counts": "Kayıtlar",
-          "tokens": "Jeton",
-          "countsValue": "{found} bulundu · {created} yeni · {updated} güncellendi · {rejected} reddedildi",
-          "tokensValue": "{input} girdi · {output} çıktı"
+          "submit": "Şimdi çek",
+          "queued": "Sıraya alındı; bir sonraki turda çekilecek.",
+          "disabled": "Kaynak duraklatılmış: önce sürdür."
         }
       },
-      "events": {
-        "title": "Toplanan etkinlikler",
-        "intro": "Her durumdaki toplanan etkinlikler. Kaldırma isteği kaydı hemen gizler ve \"Gizli\" süzgecinde bekler: inceleyip geri aç ya da sil.",
-        "statusFilter": "Durum",
-        "empty": "Kayıt yok",
-        "confidence": "Güven: {value, number, percent}",
-        "expires": "Silinme:",
-        "sourceLink": "Kaynağı",
-        "hide": "Gizle",
-        "restore": "Geri aç",
-        "delete": "Sil",
-        "deleteConfirm": "Kayıt kalıcı olarak silinsin mi? Geri alınamaz."
+      "runs": {
+        "title": "Çekimler",
+        "empty": "Henüz çekim yok.",
+        "emptyFiltered": "Bu filtreyle kayıt yok.",
+        "filters": {
+          "label": "Çekimleri filtrele",
+          "outcome": "Sonuç",
+          "failed": "Başarısız (hepsi)",
+          "source": "Kaynak",
+          "university": "Üniversite",
+          "date": "Tarih",
+          "dates": {
+            "bugun": "Bugün",
+            "7-gun": "Son 7 gün",
+            "30-gun": "Son 30 gün"
+          }
+        },
+        "counts": "{found, number} bulundu · {created, number} yeni · {rejected, number} reddedildi",
+        "details": "Ayrıntı",
+        "duration": "Süre",
+        "durationValue": "{seconds, number} sn",
+        "bytes": "Boyut",
+        "bytesValue": "{kb, number} KB",
+        "tokens": "Jeton",
+        "tokensValue": "{input, number} girdi · {output, number} çıktı",
+        "updated": "Güncellenen",
+        "runId": "Çekim no",
+        "errorCode": "Hata kodu",
+        "httpStatus": "HTTP durumu",
+        "problem": "Sorun",
+        "source": "Kaynak"
       },
-      "clubs": {
-        "title": "Listelerden gelen kulüpler",
-        "intro": "Üniversitelerin resmî kulüp listelerinden açılan, sahiplenilmemiş kulüpler. Hassas kategori hiçbir zaman otomatik verilmez; etiketi bilinmeyen kulüp \"Diğer\" ile başlar ve incelemeye düşer.",
-        "reviewFilter": "İnceleme",
-        "needsReviewFilter": "Kategori incelemesi bekleyenler",
-        "empty": "Kulüp yok",
-        "sourceCategory": "Listedeki kategori: {label}",
-        "needsReview": "Kategori incelemesi bekliyor",
-        "missingSince": "Listede yok:",
-        "firstSeen": "İlk görülme:",
-        "lastSeen": "Son görülme:",
-        "fixHint": "Kategoriyi ve gerekirse hassaslığı kuruluşun yönetim sayfasından düzelt, sonra incelendi olarak işaretle.",
-        "markReviewed": "Kategori incelendi"
+      "problems": {
+        "httpNotFound": "Sayfa bulunamadı ({status})",
+        "httpForbidden": "Site erişimi reddetti ({status})",
+        "httpServer": "Site hata verdi ({status})",
+        "httpOther": "Site beklenmeyen bir yanıt verdi",
+        "timeout": "Site zamanında yanıt vermedi",
+        "network": "Siteye bağlanılamadı",
+        "tooLarge": "Sayfa çok büyük",
+        "contentType": "Sayfa okunabilir biçimde değil",
+        "robotsUnreachable": "robots.txt okunamadı",
+        "robotsDenied": "Site robots.txt ile toplamaya kapalı",
+        "blocked": "Adres güvenlik nedeniyle engellendi",
+        "parse": "Sayfa okunamadı",
+        "extractor": "Etkinlikler çıkarılamadı (dil modeli hatası)",
+        "extractorOff": "Dil modeli kapalı; sayfa okunmadı",
+        "unsupported": "Bu kaynak türü henüz desteklenmiyor",
+        "contentMismatch": "Kulübün sitesi el değiştirmiş görünüyor",
+        "rejectedEntries": "Bazı satırlar reddedildi",
+        "unknown": "Çekim başarısız oldu"
       }
     }
   },

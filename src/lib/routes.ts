@@ -124,14 +124,6 @@ export const SOURCES_PATH = '/kaynaklar';
 export const KOROBOT_ANCHOR = 'korobot';
 export const BOT_INFO_PATH = '/bot';
 
-/**
- * Kalıcı taşınan yollar (07 §3: 308, her dil öneki için, sorgu dizesi korunur; `next.config.ts` `redirects()`).
- * Kaynak yol eski sayfanın adresidir; hedefte çapa olabilir.
- */
-export const MOVED_PATHS = [
-  { source: BOT_INFO_PATH, destination: `${SOURCES_PATH}#${KOROBOT_ANCHOR}` },
-] as const;
-
 export const EMAIL_LINK_REDIRECTS = [
   { source: '/auth/verify-email', destination: VERIFY_EMAIL_PATH },
   { source: '/auth/reset-password', destination: PASSWORD_RESET_PATH },
@@ -378,7 +370,9 @@ const adminNotices = `${adminKvkk}/metinler`;
 const adminBreaches = `${adminKvkk}/ihlaller`;
 // Talent denetçisi (WEB-018): öznenin kimliği hiçbir yola ya da sorguya girmez (bileşen belleğinde).
 const adminTalent = `${ADMIN_PATH}/talent`;
-// Otomatik toplama (WEB-092, BE-210): kaynaklar, toplanan etkinlikler, resmî listelerden gelen kulüpler.
+// Otomatik toplama (WEB-092, BE-210; WEB-101): onay kuyruğu (toplanan etkinlikler), kaynaklar, çekimler, resmî
+// listelerden gelen kulüpler. Kaynak ayrıntısı yan paneldir (`?secili=<uuid>`); eski `/<uuid>` yolu oraya 308
+// (`MOVED_PATHS`).
 const adminIngest = `${ADMIN_PATH}/toplama`;
 const adminIngestSources = `${adminIngest}/kaynaklar`;
 
@@ -456,8 +450,21 @@ export const ADMIN_PATHS = {
   integrations: `${ADMIN_PATH}/entegrasyonlar`,
   emailSuppressions: `${ADMIN_PATH}/eposta-bastirma`,
   ingestSources: adminIngestSources,
-  ingestSource: (sourceId: string) => `${adminIngestSources}/${sourceId}`,
   importedEvents: `${adminIngest}/etkinlikler`,
   importedClubs: `${adminIngest}/kulupler`,
+  ingestRuns: `${adminIngest}/cekimler`,
   finance: ADMIN_FINANCE_PATHS,
 } as const;
+
+/**
+ * Kalıcı taşınan yollar (07 §3: 308, her dil öneki için, sorgu dizesi korunur; `next.config.ts` `redirects()`).
+ * Kaynak yol eski sayfanın adresidir (Next yol deseni); hedefte çapa ya da sorgu olabilir. Toplama kaynağının eski
+ * ayrıntı sayfası (WEB-092) artık listenin yan panelidir (WEB-101, `?secili=<uuid>`).
+ */
+export const MOVED_PATHS = [
+  { source: BOT_INFO_PATH, destination: `${SOURCES_PATH}#${KOROBOT_ANCHOR}` },
+  {
+    source: `${adminIngestSources}/:kaynak([0-9a-fA-F-]{36})`,
+    destination: `${adminIngestSources}?secili=:kaynak`,
+  },
+] as const;

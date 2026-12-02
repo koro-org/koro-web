@@ -751,8 +751,8 @@ const kc = (pairs: Record<string, number>) =>
 const est = (count: number | null) => ({ below_threshold: count === null, count });
 
 /**
- * Toplama özeti (BE-231; WEB-FAZ-A genel bakışı): onay kuyruğunda 9 kayıt, bir kaynak hata veriyor, sessiz kaynak yok.
- * Harcama tavanın altında (web harcama uyarısı çizmez).
+ * Toplama özeti (BE-231; WEB-FAZ-A genel bakışı, WEB-101 şeridi): onay kuyruğunda 9 kayıt, bir kaynak hata veriyor,
+ * sessiz kaynak yok. Harcama tavanın %80'inin altında (şerit uyarı renginde değil).
  */
 const INGEST_SUMMARY = {
   pending_review: 9,

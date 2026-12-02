@@ -44,6 +44,17 @@ test('/bot kalıcı olarak /kaynaklar#korobot adresine yönlenir (User-Agent adr
   await expect(page).toHaveURL(/\/kaynaklar#korobot$/);
 });
 
+test('eski kaynak ayrıntısı kalıcı olarak kaynak listesinin yan paneline yönlenir (WEB-101)', async ({
+  page,
+}) => {
+  const id = '0190a000-0000-7000-8000-000000000101';
+  const response = await page.request.get(`/admin/toplama/kaynaklar/${id}`, { maxRedirects: 0 });
+  expect(response.status()).toBe(308);
+  expect(response.headers()['location']).toMatch(
+    new RegExp(`/admin/toplama/kaynaklar\\?secili=${id}$`),
+  );
+});
+
 test('üniversite sayfası: toplanan etkinlik Koro etkinliğiyle aynı kartta, kaynak rozeti; detayda "Paylaşımı gör" ve "Bildir"', async ({
   page,
 }) => {

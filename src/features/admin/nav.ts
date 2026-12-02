@@ -1,7 +1,7 @@
 import type { PanelIconName } from '@/components/shell/panel-icons';
 import { TAX_ID_REVIEW_PARAM } from '@/features/org/list';
 import type { QueueStats } from '@/lib/api/generated/model';
-import { ADMIN_PATH, ADMIN_PATHS } from '@/lib/routes';
+import { ADMIN_PATHS } from '@/lib/routes';
 import type messages from '@/messages/tr.json';
 
 import { FINANCE_NAV, FINANCE_SETTINGS_TABS } from './finance/nav';
@@ -136,10 +136,10 @@ const PEOPLE: AdminNavGroup = {
 };
 
 /**
- * Etkinlik toplama (WEB-092 ekranları, WEB-101 yerleşimi; Q-82 onay kuyruğu birinci sınıf ekran). Çekimler sayfası
- * WEB-101 ile gelir (BE-231); yolu o pakette `ADMIN_PATHS`'e taşınır.
+ * Etkinlik toplama (WEB-092 ekranları, WEB-101 yerleşimi; Q-82 onay kuyruğu birinci sınıf ekran). Çekimler (BE-231)
+ * `ADMIN_PATHS.ingestRuns`.
  */
-export const INGEST_RUNS_PATH = `${ADMIN_PATH}/toplama/cekimler`;
+export const INGEST_RUNS_PATH = ADMIN_PATHS.ingestRuns;
 
 const INGEST: AdminNavGroup = {
   key: 'ingest',

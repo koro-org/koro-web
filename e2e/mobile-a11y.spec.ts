@@ -158,8 +158,6 @@ const RECORD_PARAMS = new Set([
   'hakedis',
   'havale',
   'kayit',
-  // Toplama kaynağı (WEB-092, yönetim) ve toplanan etkinliğin public ayrıntısı: yanıt sözleşmeden üretilir.
-  'kaynak',
   'kullanici',
   'odeme',
   'ogrenci',
@@ -169,6 +167,8 @@ const RECORD_PARAMS = new Set([
   'talep',
   'taraf',
   'teklif',
+  // Toplanan etkinliğin public ayrıntısı (WEB-092). Toplama kaynağının eski `[kaynak]` sayfası WEB-101'de yan panele
+  // taşındı (308, `MOVED_PATHS`): `/admin/toplama/kaynaklar?secili=<uuid>`.
   'toplanan',
   'uyelik',
 ]);

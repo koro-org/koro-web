@@ -1,98 +1,194 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { z } from 'zod';
 
-import { ActionButton } from '@/components/actions/action-button';
 import { ApiForm } from '@/components/forms/api-form';
 import { CheckboxField, SubmitButton, TextField } from '@/components/forms/fields';
-import { useStepUpGuard } from '@/components/forms/step-up';
-import { SectionCard } from '@/components/ui/card';
-import { DescriptionList } from '@/components/ui/description-list';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
+import { useMfaStepUp, useStepUpGuard } from '@/components/forms/step-up';
+import { useTermsGate } from '@/components/forms/terms-retry';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { toast } from '@/components/ui/toast';
 import { useRouter } from '@/i18n/navigation';
 import {
   adminRunIngestSource,
   adminUpdateIngestSource,
 } from '@/lib/api/generated/endpoints/ingest/ingest';
-import type { IngestRunDTO, IngestSourceDetailDTO } from '@/lib/api/generated/model';
+import type { IngestRunDTO, IngestSourceDTO } from '@/lib/api/generated/model';
 import { AdminUpdateIngestSourceBody } from '@/lib/api/generated/zod/ingest/ingest.zod';
 import { okData } from '@/lib/api/http';
-import { useApiForm } from '@/lib/forms/use-api-form';
-import { useIdempotencyKeeper } from '@/lib/idempotency';
+import { problemMessageKey } from '@/lib/api/problems';
+import { useApiForm, useKeyTranslator } from '@/lib/forms/use-api-form';
+import { IDEMPOTENCY_HEADER, newIdempotencyKey, useIdempotencyKeeper } from '@/lib/idempotency';
+import { cn } from '@/lib/utils';
 
-import { DateTime } from '../../components/date-time';
 import { useEnumLabel } from '../../components/use-enum-label';
-import { SourceBadges } from './source-badges';
+import { type Health, HEALTH_VARIANT, isFailedOutcome, type RunProblem, runProblem } from '../list';
 
-/** Kaynağın bilgileri ve durumu (rozetler, son getirme/başarı, sıradaki koşu, son HTTP durumu, son getiri). */
-export function SourceSummary({ source }: { source: IngestSourceDetailDTO }) {
+/** 4 durumlu çip (07 Ç-10): metin durumu söyler, renk destek. Bilinmeyen değer nötr rozet ve ham değer. */
+export function HealthBadge({ health }: { health: string }) {
+  const label = useEnumLabel();
+  const variant = HEALTH_VARIANT[health as Health] ?? 'secondary';
+  return <Badge variant={variant}>{label('admin.ingest.health', health)}</Badge>;
+}
+
+/** Kaynak türünün adı; sözleşmeye yeni tür gelirse (ör. Instagram, BE-221/222) genel "Kaynak" adı, kırılma yok. */
+export function useKindLabel() {
+  const { tk, has } = useKeyTranslator();
+  return (kind: string) =>
+    has(`admin.ingest.kinds.${kind}`)
+      ? tk(`admin.ingest.kinds.${kind}`)
+      : tk('admin.ingest.kindUnknown');
+}
+
+/** Çekim sorununun insan dili (`runProblem`); ham kod çağıranın katlanır ayrıntısında. */
+export function useProblemText() {
+  const t = useTranslations('admin.ingest.problems');
+  return (problem: RunProblem) =>
+    'status' in problem ? t(problem.key, { status: problem.status ?? '' }) : t(problem.key);
+}
+
+/**
+ * Kaynak eylemleri (Şimdi çek, Duraklat/Sürdür; satır `⋯` menüsü ve yan panel ortak). Go `authz.mfa_required` →
+ * oturum doğrulanıp bir kez yinelenir, koşul kapısı aynı; sonuç toast, ardından sayfa verisi yenilenir.
+ */
+export function useSourceActions() {
+  const t = useTranslations('admin.ingest.sources');
+  const router = useRouter();
+  const stepUp = useMfaStepUp();
+  const termsGate = useTermsGate();
+  const { tk, has, audience } = useKeyTranslator();
+  const act = async (
+    source: Pick<IngestSourceDTO, 'label'>,
+    done: 'queued' | 'paused' | 'resumed',
+    call: () => Promise<unknown>,
+  ) => {
+    try {
+      await termsGate(() => stepUp(call));
+      toast.success(t(done, { label: source.label }));
+      router.refresh();
+    } catch (error) {
+      toast.error(t('failed', { label: source.label }), {
+        description: tk(problemMessageKey(error, has, audience)),
+      });
+    }
+  };
+  return {
+    runNow: (source: Pick<IngestSourceDTO, 'id' | 'label'>) =>
+      act(source, 'queued', async () => okData(await adminRunIngestSource(source.id))),
+    setEnabled: (source: Pick<IngestSourceDTO, 'id' | 'label'>, enabled: boolean) => {
+      const body = { enabled };
+      const headers = { [IDEMPOTENCY_HEADER]: newIdempotencyKey() };
+      return act(source, enabled ? 'resumed' : 'paused', async () =>
+        okData(await adminUpdateIngestSource(source.id, body, { headers })),
+      );
+    },
+  };
+}
+
+/** Yan panel başlığındaki "Şimdi çek" (07 §4.5 birincil eylem); duraklatılmış kaynakta yok (Go 409). */
+export function RunNowButton({
+  source,
+}: {
+  source: Pick<IngestSourceDTO, 'id' | 'label' | 'enabled'>;
+}) {
   const t = useTranslations('admin.ingest');
+  const actions = useSourceActions();
+  const [busy, setBusy] = useState(false);
+  if (!source.enabled) return null;
   return (
-    <SectionCard aria-labelledby="ingest-source-summary">
-      <h2 id="ingest-source-summary">{t('detail.summary')}</h2>
-      <SourceBadges source={source} />
-      <DescriptionList className="mt-3">
-        <div>
-          <dt>{t('detail.kind')}</dt>
-          <dd>{t(`kinds.${source.kind}`)}</dd>
-        </div>
-        <div>
-          <dt>{t('detail.adapter')}</dt>
-          <dd>
-            <code>{source.adapter}</code>
-          </dd>
-        </div>
-        <div>
-          <dt>{t('detail.url')}</dt>
-          <dd className="break-all">{source.url}</dd>
-        </div>
-        <div>
-          <dt>{t('detail.interval')}</dt>
-          <dd>
-            {source.interval_hours > 0
-              ? t('detail.hours', { count: source.interval_hours })
-              : t('detail.once')}
-          </dd>
-        </div>
-        {source.next_run_at ? (
-          <div>
-            <dt>{t('detail.nextRun')}</dt>
-            <dd>
-              <DateTime iso={source.next_run_at} />
-            </dd>
-          </div>
-        ) : null}
-        {source.last_fetched_at ? (
-          <div>
-            <dt>{t('detail.lastFetched')}</dt>
-            <dd>
-              <DateTime iso={source.last_fetched_at} />
-              {source.last_status ? ` · HTTP ${source.last_status}` : null}
-            </dd>
-          </div>
-        ) : null}
-        {source.last_ok_at ? (
-          <div>
-            <dt>{t('detail.lastOk')}</dt>
-            <dd>
-              <DateTime iso={source.last_ok_at} />
-              {source.last_yield !== undefined
-                ? ` · ${t('detail.yield', { count: source.last_yield })}`
-                : null}
-            </dd>
-          </div>
-        ) : null}
-      </DescriptionList>
-    </SectionCard>
+    <Button
+      size="sm"
+      aria-disabled={busy || undefined}
+      onClick={async () => {
+        if (busy) return;
+        setBusy(true);
+        await actions.runNow(source);
+        setBusy(false);
+      }}
+    >
+      {t('detail.run.submit')}
+    </Button>
+  );
+}
+
+/**
+ * Son çekimler çubuğu (en yeni sağda; Go `runs` en yeni önce): her çekim bir işaret, başarısız kırmızı, değişmemiş
+ * gri. Her işaretin adı "zaman: sonuç"; altında çekimlerin satırları (zaman · sonuç · sayılar).
+ */
+export function RunsBar({ runs }: { runs: readonly IngestRunDTO[] }) {
+  const t = useTranslations('admin.ingest');
+  const label = useEnumLabel();
+  const format = useFormatter();
+  if (runs.length === 0)
+    return <p className="m-0 text-sm text-muted-foreground">{t('detail.runsEmpty')}</p>;
+  const oldestFirst = [...runs].reverse();
+  return (
+    <ol className="m-0 flex list-none flex-wrap gap-1 p-0" aria-label={t('detail.runs')}>
+      {oldestFirst.map((run) => {
+        const text = t('detail.runMark', {
+          time: format.dateTime(new Date(run.started_at), {
+            dateStyle: 'medium',
+            timeStyle: 'short',
+          }),
+          outcome: label('admin.ingest.outcomes', run.outcome),
+        });
+        return (
+          <li key={run.id} title={text}>
+            <span
+              aria-hidden="true"
+              className={cn(
+                'block h-6 w-2.5 rounded-sm',
+                isFailedOutcome(run.outcome)
+                  ? 'bg-destructive'
+                  : run.outcome === 'ok'
+                    ? 'bg-success'
+                    : 'bg-muted-foreground/40',
+              )}
+            />
+            <span className="sr-only">{text}</span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/** Son sorun (en yeni çekim başarısızsa): insan diliyle; HTTP durumu ve ham hata kodu katlanır ayrıntıda. */
+export function LastProblem({ run }: { run: IngestRunDTO }) {
+  const t = useTranslations('admin.ingest.detail');
+  const text = useProblemText();
+  const problem = runProblem(run);
+  if (!problem) return null;
+  return (
+    <div className="rounded-lg border border-destructive/40 p-3 text-sm">
+      <p className="m-0 font-semibold">
+        {t('lastProblem')}: {text(problem)}
+      </p>
+      {run.error_code || run.http_status ? (
+        <details className="mt-1">
+          <summary className="cursor-pointer text-muted-foreground">{t('details')}</summary>
+          <dl className="m-0 mt-1 grid grid-cols-[auto_1fr] gap-x-3 text-xs">
+            {run.http_status ? (
+              <>
+                <dt>{t('httpStatus')}</dt>
+                <dd className="m-0 tabular-nums">{run.http_status}</dd>
+              </>
+            ) : null}
+            {run.error_code ? (
+              <>
+                <dt>{t('errorCode')}</dt>
+                <dd className="m-0">
+                  <code className="break-all">{run.error_code}</code>
+                </dd>
+              </>
+            ) : null}
+          </dl>
+        </details>
+      ) : null}
+    </div>
   );
 }
 
@@ -104,10 +200,14 @@ const settingsSchema = z.object({
 
 /**
  * Ayarlar (`adminUpdateIngestSource`; pad): açmak duraklatmayı (hata, robots, sahiplenme) temizler ve kaynağı hemen
- * vadeye alır; kapatmak `paused_reason=admin` yazar. Aralık 1–720 saat. Tek seferlik kaynakta (`interval_hours=0`,
- * site haritası çocuğu) aralık alanı yok.
+ * vadeye alır; kapatmak `paused_reason=admin` yazar. Sıklık 1–720 saat. Tek seferlik kaynakta (`interval_hours=0`,
+ * site haritası çocuğu) sıklık alanı yok.
  */
-export function SourceSettings({ source }: { source: IngestSourceDetailDTO }) {
+export function SourceSettings({
+  source,
+}: {
+  source: Pick<IngestSourceDTO, 'id' | 'enabled' | 'interval_hours'>;
+}) {
   const t = useTranslations('admin.ingest.detail.settings');
   const router = useRouter();
   const guard = useStepUpGuard();
@@ -119,9 +219,11 @@ export function SourceSettings({ source }: { source: IngestSourceDetailDTO }) {
     interval_hours: recurring ? source.interval_hours : 1,
   });
   return (
-    <SectionCard aria-labelledby="ingest-settings-title">
-      <h2 id="ingest-settings-title">{t('title')}</h2>
-      <p role="status" className="text-sm font-medium text-success">
+    <section aria-labelledby="ingest-settings-title">
+      <h3 id="ingest-settings-title" className="mt-0 mb-2 text-base">
+        {t('title')}
+      </h3>
+      <p role="status" className="m-0 text-sm font-medium text-success">
         {saved ? t('saved') : null}
       </p>
       <ApiForm
@@ -157,89 +259,6 @@ export function SourceSettings({ source }: { source: IngestSourceDetailDTO }) {
         ) : null}
         <SubmitButton>{t('submit')}</SubmitButton>
       </ApiForm>
-    </SectionCard>
-  );
-}
-
-/**
- * Şimdi çalıştır (`adminRunIngestSource`, 202): bir sonraki dakikalık turda robots.txt ve host aralığına uyarak
- * getirilir. Kapalı kaynakta Go `ingest.invalid_state` döndürür; düğme yalnız açık kaynakta.
- */
-export function RunSourceNow({ source }: { source: IngestSourceDetailDTO }) {
-  const t = useTranslations('admin.ingest.detail.run');
-  const router = useRouter();
-  const [queued, setQueued] = useState(false);
-  if (!source.enabled) return <p className="text-sm text-muted-foreground">{t('disabled')}</p>;
-  return (
-    <div className="mb-6 flex flex-col gap-2">
-      <ActionButton
-        run={async () => okData(await adminRunIngestSource(source.id))}
-        onDone={() => {
-          setQueued(true);
-          router.refresh();
-        }}
-      >
-        {t('submit')}
-      </ActionButton>
-      <p role="status" className="m-0 text-sm text-muted-foreground">
-        {queued ? t('queued') : t('hint')}
-      </p>
-    </div>
-  );
-}
-
-/** Son 20 koşu (Go `runs`, en yeni önce): sonuç, HTTP durumu, bulunan/yeni/güncellenen/reddedilen, jeton sayıları. */
-export function SourceRuns({ runs }: { runs: readonly IngestRunDTO[] }) {
-  const t = useTranslations('admin.ingest.detail.runs');
-  const label = useEnumLabel();
-  return (
-    <section aria-labelledby="ingest-runs-title" className="mb-6">
-      <h2 id="ingest-runs-title">{t('title')}</h2>
-      {runs.length === 0 ? (
-        <p>{t('empty')}</p>
-      ) : (
-        <Table>
-          <caption className="sr-only">{t('title')}</caption>
-          <TableHead>
-            <tr>
-              <TableHeader scope="col">{t('startedAt')}</TableHeader>
-              <TableHeader scope="col">{t('outcome')}</TableHeader>
-              <TableHeader scope="col">{t('counts')}</TableHeader>
-              <TableHeader scope="col">{t('tokens')}</TableHeader>
-            </tr>
-          </TableHead>
-          <TableBody>
-            {runs.map((r) => (
-              <TableRow key={r.id}>
-                <TableCell label={t('startedAt')}>
-                  <DateTime iso={r.started_at} />
-                </TableCell>
-                <TableCell label={t('outcome')}>
-                  {label('admin.ingest.outcomes', r.outcome)}
-                  {r.http_status ? ` · HTTP ${r.http_status}` : null}
-                  {r.error_code ? (
-                    <>
-                      {' · '}
-                      <code className="break-all">{r.error_code}</code>
-                    </>
-                  ) : null}
-                </TableCell>
-                <TableCell label={t('counts')}>
-                  {t('countsValue', {
-                    found: r.found,
-                    created: r.created,
-                    updated: r.updated,
-                    rejected: r.rejected,
-                  })}
-                </TableCell>
-                <TableCell label={t('tokens')}>
-                  {t('tokensValue', { input: r.input_tokens, output: r.output_tokens })}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      )}
     </section>
   );
 }

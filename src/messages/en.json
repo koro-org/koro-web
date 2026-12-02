@@ -4796,10 +4796,10 @@
       "financeOrder": "Order",
       "invoices": "Invoices",
       "ledger": "Ledger",
-      "ingestSources": "Collection sources",
-      "ingestSource": "Collection source",
-      "importedEvents": "Collected events",
-      "importedClubs": "Clubs from official lists"
+      "ingestSources": "Sources",
+      "importedEvents": "Review queue",
+      "importedClubs": "Clubs",
+      "ingestRuns": "Runs"
     },
     "nav": {
       "groups": {
@@ -7569,23 +7569,19 @@
         "club_list": "Club list",
         "events": "Event page"
       },
-      "enabledValues": {
-        "true": "Enabled",
-        "false": "Disabled"
-      },
+      "kindUnknown": "Source",
       "pausedReasons": {
-        "admin": "disabled by an admin",
-        "failures": "repeated failures",
-        "claimed": "club was claimed",
-        "robots": "closed by robots.txt"
+        "admin": "stopped by an admin",
+        "failures": "failures in a row",
+        "claimed": "club claimed",
+        "robots": "closed by robots.txt",
+        "content_mismatch": "site seems to have changed hands"
       },
-      "badges": {
-        "enabled": "Enabled",
-        "disabled": "Disabled",
-        "paused": "Paused: {reason}",
-        "failures": "{count} failures in a row",
-        "zeroYield": "{count} runs without results",
-        "lastError": "Last error: {code}"
+      "health": {
+        "healthy": "Healthy",
+        "silent": "Silent",
+        "failing": "Failing",
+        "paused": "Paused"
       },
       "outcomes": {
         "ok": "Succeeded",
@@ -7595,52 +7591,183 @@
         "blocked": "Blocked",
         "http_error": "HTTP error",
         "fetch_error": "Fetch error",
-        "parse_error": "Parse error",
+        "parse_error": "Read error",
         "extract_error": "Extraction error",
-        "unsupported": "Unsupported"
+        "unsupported": "Not supported"
       },
       "statuses": {
+        "pending_review": "Waiting for review",
         "imported": "Live",
         "hidden": "Hidden",
-        "promoted": "Made a draft",
-        "rejected": "Declined"
+        "promoted": "Moved to the club",
+        "rejected": "Rejected"
       },
       "hiddenReasons": {
         "admin": "Hidden by an admin",
         "removal_request": "Removal request"
       },
+      "strip": {
+        "label": "Collection summary",
+        "spend": "This month {spend} / {cap}",
+        "nearCap": "Spending passed 80% of the cap",
+        "calls": "{count, number} calls",
+        "lastRun": "Last run {time}",
+        "noRun": "No run yet",
+        "pending": "Waiting for review {count, number}"
+      },
+      "queue": {
+        "title": "Review queue",
+        "tabs": "Status",
+        "clubsTab": "Clubs",
+        "start": "Start reviewing",
+        "list": "Records",
+        "empty": "The queue is empty.",
+        "emptyTab": "No records in this tab.",
+        "sourceFilter": "Records of one source",
+        "clearFilter": "Clear filter",
+        "back": "Back to the list",
+        "date": "Date",
+        "place": "Place",
+        "club": "Club",
+        "category": "Category",
+        "confidence": "Confidence",
+        "confidenceValue": "{value} ({level})",
+        "levels": {
+          "high": "high",
+          "medium": "medium",
+          "low": "low"
+        },
+        "evidence": "Evidence",
+        "evidenceMissing": "Not in the evidence: {fields}",
+        "missingNote": "Not in the evidence",
+        "fields": {
+          "title": "title",
+          "starts_at": "date and time",
+          "ends_at": "end",
+          "location_text": "place"
+        },
+        "source": "Open the source",
+        "sourceNewTab": "(in a new tab, {host})",
+        "sourceRecord": "Source settings",
+        "reasons": "Why it is in the queue",
+        "reviewReasons": {
+          "low_confidence": "Low confidence",
+          "evidence_incomplete": "Evidence incomplete",
+          "sensitive_club": "Sensitive club",
+          "club_unreviewed": "Club not reviewed",
+          "unverified_club": "Club match not verified",
+          "site_suspect": "Suspect site",
+          "person_in_title": "The title may name a person"
+        },
+        "reviewClubs": "Review the club",
+        "rejectedBecause": "Rejected as: {reason}",
+        "rejectReasons": {
+          "not_an_event": "Not an event",
+          "incorrect": "Wrong details",
+          "duplicate": "Duplicate",
+          "wrong_club": "Wrong club",
+          "spam": "Spam",
+          "personal_data": "Personal data",
+          "other": "Other"
+        },
+        "hiddenBecause": "Hidden because: {reason}",
+        "actions": {
+          "label": "Decision",
+          "approve": "Approve",
+          "reject": "Reject",
+          "skip": "Skip",
+          "hide": "Hide",
+          "restore": "Restore",
+          "delete": "Delete",
+          "more": "More actions",
+          "rejectMenu": "Reason for rejection"
+        },
+        "deleteDialog": {
+          "title": "Delete the record?",
+          "description": "“{title}” is deleted for good. This cannot be undone.",
+          "cancel": "Cancel",
+          "confirm": "Delete"
+        },
+        "done": {
+          "approve": "Approved: {title}",
+          "reject": "Rejected: {title}",
+          "hide": "Hidden: {title}",
+          "restore": "Live again: {title}",
+          "delete": "Deleted: {title}",
+          "undo": "Undo"
+        },
+        "failed": "Could not complete: {title}",
+        "shortcuts": {
+          "title": "Shortcuts",
+          "open": "Shortcuts",
+          "next": "Next record",
+          "prev": "Previous record",
+          "positive": "Approve or restore",
+          "reject": "Reject (pick a reason)",
+          "hide": "Hide",
+          "skip": "Skip",
+          "close": "Close the panel",
+          "help": "This list"
+        }
+      },
+      "clubs": {
+        "reviewFilter": "Review",
+        "needsReviewFilter": "Waiting for a category review",
+        "empty": "No clubs.",
+        "sourceCategory": "Category on the list: {label}",
+        "needsReview": "Waiting for a category review",
+        "missingSince": "Not on the list since",
+        "firstSeen": "First seen",
+        "lastSeen": "Last seen",
+        "fixHint": "Fix the category and, if needed, the sensitivity on the organisation page, then mark it reviewed.",
+        "markReviewed": "Category reviewed"
+      },
       "sources": {
-        "title": "Collection sources",
-        "intro": "Official club lists and event pages KoroBot fetches. A source paused by failures, robots.txt or a claim shows a badge; enable it from its details.",
-        "kindFilter": "Kind",
-        "enabledFilter": "State",
-        "empty": "No sources",
-        "lastFetched": "Last fetched:",
-        "neverFetched": "Not fetched yet",
+        "title": "Sources",
+        "tabs": "Status",
+        "add": "Add source",
+        "pilotMenu": "Add pilot university",
+        "columns": {
+          "name": "Source",
+          "university": "University",
+          "health": "Status",
+          "lastRun": "Last run",
+          "calls": "Calls this month"
+        },
+        "never": "Never",
+        "empty": "No sources yet.",
+        "emptyTab": "No records with this filter.",
+        "clearFilter": "Clear filters",
+        "runNow": "Fetch now",
+        "pause": "Pause",
+        "resume": "Resume",
+        "interval": "Change frequency",
+        "queued": "Queued: {label}",
+        "paused": "Paused: {label}",
+        "resumed": "Resumed: {label}",
+        "failed": "Could not complete: {label}",
         "create": {
-          "title": "Add a source",
-          "intro": "A public official page (http/https, 80/443). The adapter must fit the page's format; a new source starts enabled or disabled per the environment.",
+          "title": "Add source",
           "kind": "Kind",
           "adapter": "Adapter",
-          "adapterHint": "instagram_graph and manual_paste are placeholders and fetch nothing.",
+          "adapterHint": "instagram_graph and manual_paste are placeholders and fetch no page.",
           "url": "Address",
           "label": "Name",
           "university": "University",
           "club": "Club ID (optional)",
-          "clubHint": "If the page is a club's own page, the club's organization ID (UUID).",
+          "clubHint": "If the page is a club’s own page, the club’s organisation ID (UUID).",
           "interval": "Interval (hours, optional)",
-          "intervalHint": "Empty: the kind's default (lists 24, events 6 hours). At most 720.",
+          "intervalHint": "Empty: the kind’s default, 24 hours for a list, 6 for events. At most 720.",
           "choose": "Choose",
-          "submit": "Add source"
+          "submit": "Add the source"
         },
         "pilot": {
-          "title": "Pilot university sources",
-          "intro": "Adds the built-in official club list and event pages of a pilot university to the university in the catalog. An existing address is kept as it is.",
+          "title": "Add pilot university",
           "pilot": "Pilot",
-          "university": "University in the catalog",
+          "university": "University in the catalogue",
           "choose": "Choose",
-          "submit": "Add sources",
-          "result": "{created} sources added, {existing} already existed.",
+          "submit": "Add the sources",
+          "result": "{created} sources added, {existing} already there.",
           "pilots": {
             "ytu": "Yıldız Technical University",
             "boun": "Boğaziçi University",
@@ -7651,71 +7778,90 @@
         }
       },
       "detail": {
-        "back": "All sources",
-        "summary": "State",
         "kind": "Kind",
         "adapter": "Adapter",
         "url": "Address",
-        "interval": "Interval",
-        "hours": "Every {count} hours",
+        "interval": "Frequency",
+        "hours": "every {count} hours",
         "once": "Once",
         "nextRun": "Next run",
-        "lastFetched": "Last fetched",
-        "lastOk": "Last success",
-        "yield": "{count} records",
-        "events": "Events of this source",
+        "monthCalls": "Calls this month",
+        "pausedBecause": "Paused: {reason}",
+        "lastProblem": "Last problem",
+        "details": "Details",
+        "errorCode": "Error code",
+        "httpStatus": "HTTP status",
+        "runs": "Recent runs",
+        "runsEmpty": "No run yet.",
+        "runMark": "{time}: {outcome}",
+        "events": "Records of this source",
+        "allRuns": "All its runs",
         "settings": {
           "title": "Settings",
           "enabled": "Enabled",
           "enabledHint": "Enabling clears the pause (failures, robots.txt, claim) and queues the source now; disabling records an admin pause.",
-          "interval": "Interval (hours)",
+          "interval": "Frequency (hours)",
           "intervalHint": "1–720 hours.",
           "submit": "Save",
           "saved": "Saved."
         },
         "run": {
-          "submit": "Run now",
-          "hint": "Fetched on the next minute's tick, following robots.txt and the per-site wait.",
-          "queued": "Queued; it will be fetched on the next tick.",
-          "disabled": "The source is disabled: enable it in the settings to run it."
-        },
-        "runs": {
-          "title": "Latest runs",
-          "empty": "No runs yet.",
-          "startedAt": "Started",
-          "outcome": "Outcome",
-          "counts": "Records",
-          "tokens": "Tokens",
-          "countsValue": "{found} found · {created} new · {updated} updated · {rejected} rejected",
-          "tokensValue": "{input} input · {output} output"
+          "submit": "Fetch now",
+          "queued": "Queued; it is fetched in the next round.",
+          "disabled": "The source is paused: resume it first."
         }
       },
-      "events": {
-        "title": "Collected events",
-        "intro": "Collected events in every state. A removal request hides the record at once and it waits under \"Hidden\": review it, then restore or delete it.",
-        "statusFilter": "State",
-        "empty": "No records",
-        "confidence": "Confidence: {value, number, percent}",
-        "expires": "Deleted on:",
-        "sourceLink": "Its source",
-        "hide": "Hide",
-        "restore": "Restore",
-        "delete": "Delete",
-        "deleteConfirm": "Delete the record permanently? This cannot be undone."
+      "runs": {
+        "title": "Runs",
+        "empty": "No runs yet.",
+        "emptyFiltered": "No records with this filter.",
+        "filters": {
+          "label": "Filter the runs",
+          "outcome": "Outcome",
+          "failed": "Failed (all)",
+          "source": "Source",
+          "university": "University",
+          "date": "Date",
+          "dates": {
+            "bugun": "Today",
+            "7-gun": "Last 7 days",
+            "30-gun": "Last 30 days"
+          }
+        },
+        "counts": "{found, number} found · {created, number} new · {rejected, number} rejected",
+        "details": "Details",
+        "duration": "Duration",
+        "durationValue": "{seconds, number} s",
+        "bytes": "Size",
+        "bytesValue": "{kb, number} KB",
+        "tokens": "Tokens",
+        "tokensValue": "{input, number} in · {output, number} out",
+        "updated": "Updated",
+        "runId": "Run ID",
+        "errorCode": "Error code",
+        "httpStatus": "HTTP status",
+        "problem": "Problem",
+        "source": "Source"
       },
-      "clubs": {
-        "title": "Clubs from official lists",
-        "intro": "Unclaimed clubs opened from the universities' official club lists. A special category is never set automatically; a club with an unknown label starts as \"Other\" and waits for review.",
-        "reviewFilter": "Review",
-        "needsReviewFilter": "Waiting for a category review",
-        "empty": "No clubs",
-        "sourceCategory": "Category on the list: {label}",
-        "needsReview": "Waiting for a category review",
-        "missingSince": "Missing from the list since:",
-        "firstSeen": "First seen:",
-        "lastSeen": "Last seen:",
-        "fixHint": "Fix the category, and the sensitivity if needed, on the organization's admin page, then mark it reviewed.",
-        "markReviewed": "Category reviewed"
+      "problems": {
+        "httpNotFound": "Page not found ({status})",
+        "httpForbidden": "The site refused access ({status})",
+        "httpServer": "The site failed ({status})",
+        "httpOther": "The site gave an unexpected answer",
+        "timeout": "The site did not answer in time",
+        "network": "Could not reach the site",
+        "tooLarge": "The page is too large",
+        "contentType": "The page is not in a readable format",
+        "robotsUnreachable": "Could not read robots.txt",
+        "robotsDenied": "The site is closed to collection by robots.txt",
+        "blocked": "The address is blocked for security",
+        "parse": "Could not read the page",
+        "extractor": "Could not extract the events (language model error)",
+        "extractorOff": "The language model is off; the page was not read",
+        "unsupported": "This kind of source is not supported yet",
+        "contentMismatch": "The club’s site seems to have changed hands",
+        "rejectedEntries": "Some entries were rejected",
+        "unknown": "The run failed"
       }
     }
   },

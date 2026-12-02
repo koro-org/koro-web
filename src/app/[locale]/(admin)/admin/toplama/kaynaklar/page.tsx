@@ -1,22 +1,26 @@
 import { getLocale, getTranslations } from 'next-intl/server';
 
-import {
-  CreateSourceForm,
-  PilotSourcesForm,
-} from '@/features/admin/ingest/components/source-forms';
-import { SourceList } from '@/features/admin/ingest/components/source-list';
-import { ENABLED_PARAM, SOURCE_ENABLED, SOURCE_KINDS } from '@/features/admin/ingest/list';
-import { ADMIN_PAGE_SIZE, KIND_PARAM } from '@/features/admin/list';
+import { LinkTabs } from '@/components/ui/link-tabs';
+import { PageHeader } from '@/components/ui/page-header';
+import { IngestStrip } from '@/features/admin/ingest/components/ingest-strip';
+import { SourceHeaderActions } from '@/features/admin/ingest/components/source-header-actions';
+import { SourcePanel } from '@/features/admin/ingest/components/source-panel';
+import { SourceTable } from '@/features/admin/ingest/components/source-table';
+import { HEALTH_TABS, SELECTED_PARAM } from '@/features/admin/ingest/list';
+import { readStripSummary } from '@/features/admin/ingest/server/summary';
+import { ADMIN_PAGE_SIZE } from '@/features/admin/list';
 import { adminTitle } from '@/features/admin/metadata';
 import { type AdminRouteParams, openAdminPage } from '@/features/admin/server/context';
 import { guardAdminPage } from '@/features/admin/server/guard';
 import { fetchMine } from '@/features/me/server/fetch';
-import { FilterNav } from '@/features/org/components/filter-nav';
-import { enumParam, type SearchParams } from '@/features/org/list';
+import { enumParam, idParam, type SearchParams, STATUS_PARAM } from '@/features/org/list';
 import { loadUniversityCatalog } from '@/features/profile/catalog';
+import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
 import {
+  type adminGetIngestSourceResponse,
   type adminListIngestSourcesResponse,
+  getAdminGetIngestSourceUrl,
   getAdminListIngestSourcesUrl,
 } from '@/lib/api/generated/endpoints/ingest/ingest';
 import type { AdminListIngestSourcesParams } from '@/lib/api/generated/model';
@@ -25,8 +29,10 @@ import { ADMIN_PATHS } from '@/lib/routes';
 export const generateMetadata = adminTitle('ingestSources');
 
 /**
- * Toplama kaynakları (WEB-092; `adminListIngestSources`, pad). Süzgeçler (tür, açık/kapalı) Go'nun enum'ları, adreste.
- * Kaynak ekleme ve pilot üniversitenin yerleşik kaynakları aynı sayfada; üniversite seçenekleri public dizinden.
+ * Kaynaklar (07 §4.3 PL + §4.5 YP, §8.1 WEB-101; `adminListIngestSources`, pad): durum sekmeleri Tümü · Hata · Sessiz ·
+ * Duraklatıldı (`?durum=failing|silent|paused`, BE-231 `health`; sayaçlar özetin `sources`'ı), tablo, satır → yan
+ * panel (`?secili=<uuid>`: `adminGetIngestSource`, son 20 çekim). "Kaynak ekle" yan panelde, `⋯` "Pilot üniversite
+ * ekle". Üstte maliyet ve tazelik şeridi. Üniversite adları public dizinden.
  */
 export default async function Page({
   params,
@@ -35,51 +41,74 @@ export default async function Page({
   await openAdminPage(params);
   return guardAdminPage(async () => {
     const search = await searchParams;
-    const kind = enumParam(search, KIND_PARAM, SOURCE_KINDS);
-    const enabled = enumParam(search, ENABLED_PARAM, SOURCE_ENABLED);
-    const query: AdminListIngestSourcesParams = {
-      ...(kind ? { kind } : {}),
-      ...(enabled ? { enabled } : {}),
-    };
+    const health = enumParam(search, STATUS_PARAM, HEALTH_TABS);
+    const selectedId = idParam(search, SELECTED_PARAM);
+    const query: AdminListIngestSourcesParams = health ? { health } : {};
+    const listQuery: Record<string, string> = health ? { [STATUS_PARAM]: health } : {};
     const locale = (await getLocale()) as Locale;
-    const [t, first, universities] = await Promise.all([
+    const [t, first, summary, universities, selected] = await Promise.all([
       getTranslations('admin.ingest'),
       fetchMine<adminListIngestSourcesResponse>(
         getAdminListIngestSourcesUrl({ ...query, limit: ADMIN_PAGE_SIZE }),
       ),
+      readStripSummary(),
       loadUniversityCatalog(locale),
+      selectedId
+        ? fetchMine<adminGetIngestSourceResponse>(getAdminGetIngestSourceUrl(selectedId), {
+            missing: [404],
+          })
+        : null,
     ]);
     const options = universities.map((u) => ({ value: u.universityId, label: u.name }));
-    const current = { [KIND_PARAM]: kind, [ENABLED_PARAM]: enabled };
+    const names = Object.fromEntries(universities.map((u) => [u.universityId, u.name]));
+    const counts = summary?.sources;
+    const tabHref = (value?: string) =>
+      value ? `${ADMIN_PATHS.ingestSources}?${STATUS_PARAM}=${value}` : ADMIN_PATHS.ingestSources;
+    const empty = health ? (
+      <>
+        {t('sources.emptyTab')}{' '}
+        <Link href={ADMIN_PATHS.ingestSources}>{t('sources.clearFilter')}</Link>
+      </>
+    ) : (
+      t('sources.empty')
+    );
     return (
       <main id="main">
-        <h1>{t('sources.title')}</h1>
-        <p>{t('sources.intro')}</p>
-        <FilterNav
-          label={t('sources.kindFilter')}
-          path={ADMIN_PATHS.ingestSources}
-          name={KIND_PARAM}
-          current={kind}
-          query={current}
-          options={[
-            { label: t('all') },
-            ...SOURCE_KINDS.map((value) => ({ value, label: t(`kinds.${value}`) })),
+        <PageHeader
+          title={t('sources.title')}
+          count={counts?.total}
+          actions={<SourceHeaderActions universities={options} />}
+        />
+        {summary ? <IngestStrip summary={summary} /> : null}
+        <LinkTabs
+          label={t('sources.tabs')}
+          value={health ?? 'all'}
+          items={[
+            { value: 'all', href: tabHref(), label: t('all'), count: counts?.total },
+            ...HEALTH_TABS.map((value) => ({
+              value,
+              href: tabHref(value),
+              label: t(`health.${value}`),
+              count: counts?.[value],
+            })),
           ]}
         />
-        <FilterNav
-          label={t('sources.enabledFilter')}
-          path={ADMIN_PATHS.ingestSources}
-          name={ENABLED_PARAM}
-          current={enabled}
-          query={current}
-          options={[
-            { label: t('all') },
-            ...SOURCE_ENABLED.map((value) => ({ value, label: t(`enabledValues.${value}`) })),
-          ]}
+        <SourceTable
+          key={JSON.stringify(query)}
+          params={query}
+          first={first}
+          universities={names}
+          now={new Date().toISOString()}
+          query={listQuery}
+          empty={empty}
         />
-        <SourceList key={JSON.stringify(query)} params={query} first={first} />
-        <CreateSourceForm universities={options} />
-        <PilotSourcesForm universities={options} />
+        {selected ? (
+          <SourcePanel
+            key={selected.id}
+            source={selected}
+            closeHref={{ pathname: ADMIN_PATHS.ingestSources, query: listQuery }}
+          />
+        ) : null}
       </main>
     );
   });
