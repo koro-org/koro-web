@@ -27,6 +27,42 @@
     "moreActions": "More actions",
     "unsavedChanges": "Unsaved changes"
   },
+  "koro": {
+    "event": {
+      "saveLabel": "Save: {title}",
+      "online": "Online",
+      "allDay": "All day",
+      "added": "Added {time}",
+      "badges": {
+        "cancelled": "Cancelled",
+        "today": "Today",
+        "lastSpots": "{count, plural, one {Last spot} other {Last # spots}}",
+        "free": "Free",
+        "new": "New"
+      },
+      "status": {
+        "registered": "Registered",
+        "waitlist": "Waitlist",
+        "new": "New",
+        "full": "Full"
+      }
+    },
+    "source": {
+      "label": "Source",
+      "instagram": "Instagram",
+      "viewOnInstagram": "View on Instagram",
+      "openPage": "Open page",
+      "newTab": "(opens in a new tab)",
+      "followOnInstagram": "Follow on Instagram"
+    },
+    "club": {
+      "verified": "Verified club",
+      "followers": "{count, plural, one {# follower} other {# followers}}"
+    },
+    "university": {
+      "upcoming": "{count, plural, one {# upcoming event} other {# upcoming events}}"
+    }
+  },
   "componentPreview": {
     "title": "Components",
     "theme": {
@@ -204,6 +240,30 @@
       "emptyDescription": "Events you register for appear here.",
       "emptyAction": "Explore events",
       "spinner": "Loading…"
+    },
+    "koro": {
+      "title": "Discovery components",
+      "cards": "Event cards",
+      "grid": "Grid (horizontal on narrow screens)",
+      "strip": "Vertical card",
+      "calendar": "Calendar leaf",
+      "covers": "Cropped cover",
+      "rows": "Event row",
+      "clubs": "Club card and university box",
+      "source": "Source and Instagram",
+      "filters": "Filter bar",
+      "empty": "Empty state",
+      "searchEvents": "Search events",
+      "university": "University",
+      "category": "Category",
+      "city": "City",
+      "free": "Free",
+      "price": "Price",
+      "follow": "Follow",
+      "emptyStart": "No events yet.",
+      "emptyStartAction": "Explore clubs",
+      "emptyNoResults": "No events match these filters.",
+      "emptyNoResultsAction": "Clear filters"
     }
   },
   "pwa": {
@@ -760,13 +820,11 @@
       "searchEvents": "Search events",
       "searchClubs": "Search clubs",
       "searchCompanies": "Search companies",
-      "searchHint": "At least {min} characters.",
       "submit": "Search",
       "more": "Filters",
       "all": "All",
       "clear": "Clear filters",
       "noResults": "No results match these filters.",
-      "noResultsHint": "Change the filters and try again, or clear them.",
       "university": "University",
       "club": "Club name",
       "from": "From this date",
@@ -775,6 +833,14 @@
       "claimedValues": {
         "true": "Claimed",
         "false": "Not claimed yet"
+      },
+      "remove": "{label}: remove filter",
+      "dates": {
+        "label": "Date",
+        "today": "Today",
+        "tomorrow": "Tomorrow",
+        "weekend": "This weekend",
+        "thisWeek": "This week"
       }
     }
   },

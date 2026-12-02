@@ -27,6 +27,42 @@
     "moreActions": "Diğer işlemler",
     "unsavedChanges": "Kaydedilmemiş değişiklik"
   },
+  "koro": {
+    "event": {
+      "saveLabel": "Kaydet: {title}",
+      "online": "Çevrim içi",
+      "allDay": "Tüm gün",
+      "added": "{time} eklendi",
+      "badges": {
+        "cancelled": "İptal edildi",
+        "today": "Bugün",
+        "lastSpots": "Son {count} yer",
+        "free": "Ücretsiz",
+        "new": "Yeni"
+      },
+      "status": {
+        "registered": "Kayıtlısın",
+        "waitlist": "Bekleme listesi",
+        "new": "Yeni",
+        "full": "Kontenjan doldu"
+      }
+    },
+    "source": {
+      "label": "Kaynak",
+      "instagram": "Instagram",
+      "viewOnInstagram": "Instagram'da gör",
+      "openPage": "Sayfayı aç",
+      "newTab": "(yeni sekmede açılır)",
+      "followOnInstagram": "Instagram'da takip et"
+    },
+    "club": {
+      "verified": "Doğrulanmış kulüp",
+      "followers": "{count, plural, other {# takipçi}}"
+    },
+    "university": {
+      "upcoming": "{count, plural, other {# yaklaşan etkinlik}}"
+    }
+  },
   "componentPreview": {
     "title": "Bileşenler",
     "theme": {
@@ -204,6 +240,30 @@
       "emptyDescription": "Kulüplerin etkinliklerine kaydolduğunda burada görünür.",
       "emptyAction": "Etkinlik keşfet",
       "spinner": "Yükleniyor…"
+    },
+    "koro": {
+      "title": "Keşif bileşenleri",
+      "cards": "Etkinlik kartları",
+      "grid": "Izgara (dar ekranda yatay)",
+      "strip": "Dikey kart",
+      "calendar": "Takvim yaprağı",
+      "covers": "Kırpma kapak",
+      "rows": "Etkinlik satırı",
+      "clubs": "Kulüp kartı ve üniversite kutusu",
+      "source": "Kaynak ve Instagram",
+      "filters": "Filtre çubuğu",
+      "empty": "Boş durum",
+      "searchEvents": "Etkinlik ara",
+      "university": "Üniversite",
+      "category": "Kategori",
+      "city": "Şehir",
+      "free": "Ücretsiz",
+      "price": "Ücret",
+      "follow": "Takip et",
+      "emptyStart": "Henüz etkinlik yok.",
+      "emptyStartAction": "Kulüpleri keşfet",
+      "emptyNoResults": "Bu filtrelere uyan etkinlik yok.",
+      "emptyNoResultsAction": "Filtreleri temizle"
     }
   },
   "pwa": {
@@ -756,17 +816,15 @@
     "followersTitle": "Takipçiler",
     "logoAlt": "{name} logosu",
     "filters": {
-      "label": "Listeyi süz",
+      "label": "Listeyi filtrele",
       "searchEvents": "Etkinlik ara",
       "searchClubs": "Kulüp ara",
       "searchCompanies": "Şirket ara",
-      "searchHint": "En az {min} karakter.",
       "submit": "Ara",
-      "more": "Süzgeçler",
+      "more": "Filtreler",
       "all": "Tümü",
-      "clear": "Süzgeçleri temizle",
-      "noResults": "Bu ölçütlere uyan sonuç yok.",
-      "noResultsHint": "Süzgeçleri değiştirip yeniden dene ya da temizle.",
+      "clear": "Filtreleri temizle",
+      "noResults": "Bu filtrelere uyan sonuç yok.",
       "university": "Üniversite",
       "club": "Kulüp adı",
       "from": "Şu tarihten itibaren",
@@ -775,6 +833,14 @@
       "claimedValues": {
         "true": "Sahiplenilmiş",
         "false": "Henüz sahiplenilmemiş"
+      },
+      "remove": "{label} filtresini kaldır",
+      "dates": {
+        "label": "Tarih",
+        "today": "Bugün",
+        "tomorrow": "Yarın",
+        "weekend": "Hafta sonu",
+        "thisWeek": "Bu hafta"
       }
     }
   },

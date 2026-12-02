@@ -85,8 +85,9 @@ describe('mimari', () => {
       'app/[locale]/(admin)/admin/kuruluslar/page.tsx',
       'app/[locale]/(admin)/admin/kvkk/imha-kayitlari/page.tsx',
       'app/[locale]/(admin)/admin/universiteler/page.tsx',
+      // Herkese açık listelerin filtre çubuğu (WEB-097; eski `features/public/components/list-filter-form.tsx`).
+      'components/koro/filter-bar.tsx',
       'features/audit/server/org-audit.tsx',
-      'features/public/components/list-filter-form.tsx',
       'features/stats/components/parts.tsx',
       'features/universities/components/university-search.tsx',
     ];
