@@ -83,6 +83,8 @@ describe('SiteAccount', () => {
     expect(
       screen.getByRole('link', { name: 'Bildirimler, 9+ okunmamış' }).getAttribute('href'),
     ).toBe('/bildirimler');
-    expect(screen.getByRole('button', { name: S.account.menu }).textContent).toBe('AY');
+    const account = screen.getByRole('button', { name: S.account.menu });
+    expect(account.getAttribute('aria-label')).toBeNull();
+    expect(account.querySelector('[aria-hidden="true"]')?.textContent).toBe('AY');
   });
 });

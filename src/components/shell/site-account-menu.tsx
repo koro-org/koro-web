@@ -64,13 +64,13 @@ export function SiteAccountMenu({
   };
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        aria-label={labels.trigger}
-        className="inline-flex size-11 shrink-0 items-center justify-center rounded-full focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring"
-      >
+      {/* Ad içerikten (`sr-only`), `aria-label` değil: görünür baş harfler `aria-label`'da geçmeyince axe
+          `label-content-name-mismatch` (WCAG 2.5.3) ihlali sayar; baş harfler süs (`aria-hidden`). */}
+      <DropdownMenuTrigger className="inline-flex size-11 shrink-0 items-center justify-center rounded-full focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring">
         <Avatar className="size-9">
           <AvatarFallback aria-hidden="true">{initials(name)}</AvatarFallback>
         </Avatar>
+        <span className="sr-only">{labels.trigger}</span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-56">
         <DropdownMenuLabel className="truncate">{name}</DropdownMenuLabel>

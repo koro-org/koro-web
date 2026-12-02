@@ -133,7 +133,9 @@ describe('SiteAccountMenu (hesap menüsü)', () => {
       />,
     );
     const trigger = screen.getByRole('button', { name: S.account.menu });
-    expect(trigger.textContent).toBe('AY');
+    // Ad içerikten (sr-only), görünür baş harfler süs: aria-label yok (axe label-content-name-mismatch).
+    expect(trigger.getAttribute('aria-label')).toBeNull();
+    expect(trigger.querySelector('[aria-hidden="true"]')?.textContent).toBe('AY');
     trigger.focus();
     await userEvent.keyboard('{Enter}');
     const menu = await screen.findByRole('menu');

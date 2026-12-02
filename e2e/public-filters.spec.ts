@@ -16,7 +16,8 @@ const T = tr.public.filters;
  * WEB-069: public etkinlik, kulüp ve şirket listelerinde arama + süzgeç. Durum adreste, form JS'siz çalışır; imleç
  * süzgeçle taşınır, yeni gönderim imleci düşürür; süzgeçli adresin kanoniği süzgeçsiz liste (noindex birim testte:
  * e2e sunucusu `KORO_NOINDEX=true`, metadata JS'siz akışta başa taşınmaz). Erişilebilirlik ve 360 px:
- * `mobile-a11y.spec.ts` "süzgeçli public listeler".
+ * `mobile-a11y.spec.ts` "süzgeçli public listeler". Seçiciler `main` içinde: üst çubuktaki site araması (WEB-094) aynı
+ * adı ("Etkinlik ara", "Ara") taşır.
  */
 test.describe('JavaScript kapalı', () => {
   test.use({ javaScriptEnabled: false });
@@ -25,24 +26,24 @@ test.describe('JavaScript kapalı', () => {
     page,
   }) => {
     await page.goto('/etkinlikler');
-    await page.getByLabel(T.searchEvents).fill('robotik');
+    await page.getByRole('main').getByLabel(T.searchEvents).fill('robotik');
     await page.getByText(T.more, { exact: true }).click();
     await page.getByLabel(tr.events.category).selectOption('workshop');
     await page.getByLabel(tr.public.city).fill('Ankara');
-    await page.getByRole('button', { name: T.submit, exact: true }).click();
+    await page.getByRole('main').getByRole('button', { name: T.submit, exact: true }).click();
 
     await expect(page).toHaveURL(/\/etkinlikler\?/);
     const query = new URL(page.url()).searchParams;
     expect(query.get('ara')).toBe('robotik');
     expect(query.get('kategori')).toBe('workshop');
     expect(query.get('sehir')).toBe('Ankara');
-    await expect(page.getByLabel(T.searchEvents)).toHaveValue('robotik');
+    await expect(page.getByRole('main').getByLabel(T.searchEvents)).toHaveValue('robotik');
     await expect(page.getByLabel(tr.events.category)).toHaveValue('workshop');
     await expect(page.getByLabel(tr.public.city)).toHaveValue('Ankara');
 
     await page.getByRole('link', { name: T.clear, exact: true }).click();
     await expect(page).toHaveURL(/\/etkinlikler$/);
-    await expect(page.getByLabel(T.searchEvents)).toHaveValue('');
+    await expect(page.getByRole('main').getByLabel(T.searchEvents)).toHaveValue('');
   });
 });
 
@@ -64,7 +65,7 @@ test('imleç süzgeçle taşınır, yeni gönderim imleci düşürür', async ({
   let query = new URL(page.url()).searchParams;
   expect(query.get('ara')).toBe(PAGED_QUERY);
   expect(query.get('kategori')).toBe('technology');
-  await page.getByRole('button', { name: T.submit, exact: true }).click();
+  await page.getByRole('main').getByRole('button', { name: T.submit, exact: true }).click();
   await expect(page).not.toHaveURL(/sonraki=/);
   query = new URL(page.url()).searchParams;
   expect(query.get('ara')).toBe(PAGED_QUERY);
@@ -98,5 +99,5 @@ test('Go’nun reddedeceği süzgeç değerleri yok sayılır, sayfa 404 olmaz',
   );
   expect(response?.status()).toBe(200);
   await expect(page.locator('main#main h1')).toHaveText(tr.events.listTitle);
-  await expect(page.getByLabel(T.searchEvents)).toHaveValue('');
+  await expect(page.getByRole('main').getByLabel(T.searchEvents)).toHaveValue('');
 });
