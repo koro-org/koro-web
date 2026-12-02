@@ -1080,6 +1080,9 @@ const IMPORTED_EVENT: ImportedEventDTO = {
   location_text: 'Mühendislik Fakültesi B-204',
   source_url: `https://${IMPORTED_SOURCE_HOST}/etkinlikler/robotik-atolyesi`,
   source_host: IMPORTED_SOURCE_HOST,
+  source_kind: 'web',
+  source_handle: IMPORTED_SOURCE_HOST,
+  first_seen_at: '2026-11-20T09:00:00Z',
   university_id: UNIVERSITY_ID,
 };
 

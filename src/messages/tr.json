@@ -689,7 +689,7 @@
       "email": "E-posta adresi",
       "password": "Parola",
       "newPassword": "Yeni parola",
-      "passwordHint": "15–128 karakter. Yaygın parolalar ve adını ya da e-postanı içeren parolalar kabul edilmez.",
+      "passwordHint": "Kısa ve yaygın parolalar, adını ya da e-postanı içeren parolalar kabul edilmez.",
       "firstName": "Ad",
       "lastName": "Soyad",
       "birthDate": "Doğum tarihi",
@@ -2283,12 +2283,14 @@
       "mfa_not_enrolled": "Kurulumun süresi doldu. Kurulumu baştan başlat.",
       "mfa_required_by_role": "Rolün iki adımlı doğrulamayı zorunlu tutuyor; kapatılamaz.",
       "mfa_unavailable": "İki adımlı doğrulama şu anda kullanılamıyor. Biraz sonra tekrar dene.",
+      "password_contains_personal_info": "Parola e-posta adresini ya da adını içermemeli.",
+      "password_too_common": "Bu parola çok yaygın ya da kolay tahmin edilir; başka bir parola seç.",
       "password_unchanged": "Yeni parola mevcut parolanla aynı olamaz.",
       "privacy_notice_invalid": "Bilgilendirme metni güncellendi. Sayfayı yenileyip tekrar dene.",
       "reauth_failed": "Parola ya da doğrulama kodu hatalı.",
       "reauth_required": "Bu işlem için kimliğini yeniden doğrulaman gerekiyor. Formu kontrol edip tekrar gönder.",
       "university_unknown": "Seçilen üniversite tanınmıyor.",
-      "weak_password": "Parola kurallara uymuyor: 15–128 karakter olmalı, yaygın bir parola olmamalı, adını ya da e-postanı içermemeli.",
+      "weak_password": "Parola çok kısa ya da kurallara uymuyor; daha uzun bir parola seç.",
       "account_action_open": "Bu işlem için açık bir dört göz isteği zaten var; başka bir platform yöneticisinin onaylaması gerekiyor.",
       "edu_invalid_state": "Bu başvuru incelemede değil; sayfayı yenile.",
       "invalid_reason": "Gerekçe geçersiz.",
@@ -7567,7 +7569,8 @@
       "all": "Tümü",
       "kinds": {
         "club_list": "Kulüp listesi",
-        "events": "Etkinlik sayfası"
+        "events": "Etkinlik sayfası",
+        "social": "Sosyal medya hesabı"
       },
       "kindUnknown": "Kaynak",
       "pausedReasons": {

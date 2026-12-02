@@ -230,10 +230,10 @@ describe('PasswordReset (/sifre-sifirla)', () => {
     expect(window.location.hash).toBe('');
   });
 
-  it('zayıf parola alana yazılır', async () => {
+  it('yaygın parola alana kendi iletisiyle yazılır', async () => {
     server.use(
       problem('post', '/api/v1/auth/password-resets/confirm', {
-        code: 'identity.weak_password',
+        code: 'identity.password_too_common',
         status: 422,
         errors: [{ location: 'body.new_password', message: 'is a common or breached password' }],
       }),
@@ -246,6 +246,8 @@ describe('PasswordReset (/sifre-sifirla)', () => {
     await waitFor(() =>
       expect(screen.getByLabelText('Yeni parola').getAttribute('aria-invalid')).toBe('true'),
     );
+    expect(document.body.textContent).toContain('Bu parola çok yaygın ya da kolay tahmin edilir');
+    expect(document.body.textContent).not.toContain('is a common or breached password');
   });
 });
 

@@ -689,7 +689,7 @@
       "email": "Email address",
       "password": "Password",
       "newPassword": "New password",
-      "passwordHint": "15–128 characters. Common passwords and passwords containing your name or email are not accepted.",
+      "passwordHint": "Short or common passwords and passwords containing your name or email are not accepted.",
       "firstName": "First name",
       "lastName": "Last name",
       "birthDate": "Date of birth",
@@ -2283,12 +2283,14 @@
       "mfa_not_enrolled": "The setup has expired. Start the setup again.",
       "mfa_required_by_role": "Your role requires two-step verification; it cannot be turned off.",
       "mfa_unavailable": "Two-step verification is not available right now. Try again later.",
+      "password_contains_personal_info": "The password must not contain your email address or name.",
+      "password_too_common": "This password is too common or easy to guess; choose another one.",
       "password_unchanged": "The new password cannot be the same as your current password.",
       "privacy_notice_invalid": "The information text has changed. Reload the page and try again.",
       "reauth_failed": "The password or verification code is wrong.",
       "reauth_required": "This action needs you to re-authenticate. Check the form and send it again.",
       "university_unknown": "The selected university is not recognised.",
-      "weak_password": "The password does not meet the rules: 15–128 characters, not a common password, and not containing your name or email.",
+      "weak_password": "The password is too short or does not meet the rules; choose a longer one.",
       "account_action_open": "A four-eyes request for this operation is already open; another platform admin must approve it.",
       "edu_invalid_state": "This application is not waiting for review; refresh the page.",
       "invalid_reason": "The reason is invalid.",
@@ -7567,7 +7569,8 @@
       "all": "All",
       "kinds": {
         "club_list": "Club list",
-        "events": "Event page"
+        "events": "Event page",
+        "social": "Social media account"
       },
       "kindUnknown": "Source",
       "pausedReasons": {

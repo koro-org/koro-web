@@ -179,6 +179,7 @@ const ALLOWED_PERSONAL_QUERY: Record<string, readonly string[]> = {
   adminListOrgs: ['q'],
   adminListUniversities: ['q'],
   adminListSkills: ['q'],
+  listImportedEvents: ['q'],
 };
 
 /** BE-128'in taşıdığı yedi liste: eski GET (BE-133'te sözleşmeden kaldırıldı) → POST ikizi. */

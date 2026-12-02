@@ -126,7 +126,7 @@ describe('RegisterForm', () => {
 
     const summary = await screen.findByRole('alert');
     expect(document.activeElement).toBe(summary);
-    const message = 'Parola kurallara uymuyor';
+    const message = 'Parola çok kısa ya da kurallara uymuyor';
     expect(within(summary).getByRole('link').textContent).toContain(`Parola: ${message}`);
     const password = screen.getByLabelText('Parola');
     expect(password.getAttribute('aria-invalid')).toBe('true');
