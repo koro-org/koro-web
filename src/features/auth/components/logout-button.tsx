@@ -23,7 +23,7 @@ import { useClearSessionState } from '../session-cleanup';
  * kapanmadan önce Go'dan silinir ve tarayıcıda kapatılır (WEB-058: ortak bilgisayarda bildirim sonraki kişiye gitmez);
  * bu adım çıkışı en çok `LOGOUT_WEB_PUSH_TIMEOUT_MS` bekletir, hatası çıkışı durdurmaz.
  *
- * `useLogout` akışı `LogoutButton` ve üst çubuktaki hesap menüsü (WEB-094) paylaşır: `logout()` bir kez çalışır (art
+ * `useLogout` akışı `LogoutButton` ve üst çubuktaki hesap menüsü (WEB-094) ve panel kabuğunun kullanıcı menüsü (WEB-095) paylaşır: `logout()` bir kez çalışır (art
  * arda tıklama yeni istek açmaz); başarısızsa sorun iletisinin anahtarını döndürür (`errorKey`, `tk` ile çevrilir).
  */
 export function useLogout({ onLoggedOut }: { onLoggedOut?: () => void } = {}) {

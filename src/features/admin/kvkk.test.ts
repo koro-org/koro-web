@@ -249,7 +249,11 @@ describe('kişisel ölçüt istek dizgisine girmez (BE-128, WEB-020)', () => {
 
   it('aramalar POST ikiziyle, kişisel ölçüt ve imleç gövdede', () => {
     const expected: Record<string, readonly string[]> = {
-      adminQueryUsers: ['features/admin/users/components/user-search.tsx'],
+      adminQueryUsers: [
+        'features/admin/users/components/user-search.tsx',
+        // ⌘K "kayda git" (WEB-095): yalnız seçilince, gövdeyle, bellekte.
+        'features/admin/components/admin-record-search.tsx',
+      ],
       adminQueryEmailSuppressions: ['features/admin/system/components/email-suppressions.tsx'],
       adminQueryAuditEvents: ['features/admin/system/components/audit-search.tsx'],
       queryOrgAuditEvents: ['features/audit/components/audit-log.tsx'],

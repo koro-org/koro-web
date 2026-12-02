@@ -19,7 +19,8 @@ import { describe, expect, it } from 'vitest';
  *   kaydın şeması `cart/store.test.ts`'te sabittir (teklif kimliği, adet, başlık + sipariş denemesinin anahtarı; tutar ve
  *   kişisel veri yok). (WEB-058) web push kaydı `features/web-push/store.ts` yalnız `localStorage`'da tek anahtar: Go'nun
  *   abonelik kimliği + hesap kimliğinin özeti (kimlik, uç nokta, anahtar yok; `web-push/client.test.ts`), çıkışta
- *   silinir. Arayüz kodu (`features/`,
+ *   silinir. (WEB-095) panel yan menüsünün daralma tercihi `components/shell/panel-collapse.ts` yalnız tek görünüm
+ *   çerezini yazar (`koro_panel_menu=dar`; kişisel veri ve kimlik yok, sunucu okumaz). Arayüz kodu (`features/`,
  *   `components/`) konsola yazdırmaz (sunucu kapanış logu `lib/shutdown.ts` bu kuralın dışında).
  */
 const src = fileURLToPath(new URL('../..', import.meta.url));
@@ -43,6 +44,7 @@ const offenders = (pattern: RegExp, scope: (path: string) => boolean = () => tru
 /** Tarayıcı deposu yasağının iki istisnası (WEB-028 sepet, WEB-058 web push kaydı). */
 const CART_STORE = 'features/purchases/cart/store.ts';
 const WEB_PUSH_STORE = 'features/web-push/store.ts';
+const PANEL_MENU_STORE = 'components/shell/panel-collapse.ts';
 
 const ui = (path: string) => /^(features|components)\//.test(path);
 
@@ -94,14 +96,20 @@ describe('istemcide sır yok', () => {
     expect(text).toMatch(/openSignedDownload\(\(\) => downloadEventExport\([^)]*NO_STORE\)\)/);
   });
 
-  it('tarayıcı deposu ve konsol kullanılmaz (istisnalar: sepetin sessionStorage’ı, web push kaydının localStorage’ı)', () => {
+  it('tarayıcı deposu ve konsol kullanılmaz (istisnalar: sepetin sessionStorage’ı, web push kaydının localStorage’ı, menü çerezi)', () => {
     expect(
       offenders(
         /\b(localStorage|sessionStorage|indexedDB|document\.cookie)\b/,
-        (path) => path !== CART_STORE && path !== WEB_PUSH_STORE,
+        (path) => path !== CART_STORE && path !== WEB_PUSH_STORE && path !== PANEL_MENU_STORE,
       ),
     ).toEqual([]);
-    expect(offenders(/\b(indexedDB|document\.cookie)\b/)).toEqual([]);
+    expect(offenders(/\bindexedDB\b/)).toEqual([]);
+    expect(offenders(/\bdocument\.cookie\b/)).toEqual([PANEL_MENU_STORE]);
+    // Menü çerezi yalnız görünüm tercihini yazar: tek ad, sabit değer.
+    const menu = files.find(({ path }) => path === PANEL_MENU_STORE)!.text;
+    expect(menu.match(/document\.cookie =/g)).toHaveLength(1);
+    expect(menu).toMatch(/PANEL_MENU_COOKIE = 'koro_panel_menu'/);
+    expect(menu).toMatch(/const NARROW = 'dar'/);
     expect(offenders(/\bsessionStorage\b/)).toEqual([CART_STORE]);
     expect(offenders(/\blocalStorage\b/)).toEqual([WEB_PUSH_STORE]);
     expect(offenders(/\bconsole\.(log|info|debug|warn|error)\b/, ui)).toEqual([]);
