@@ -5,10 +5,14 @@ import {
   type adminQueryAuditEventsResponse,
   getAdminQueryAuditEventsUrl,
 } from '@/lib/api/generated/endpoints/audit/audit';
-import type { AuditEventDTO } from '@/lib/api/generated/model';
+import {
+  type adminGetIngestSummaryResponse,
+  getAdminGetIngestSummaryUrl,
+} from '@/lib/api/generated/endpoints/ingest/ingest';
+import type { AuditEventDTO, IngestSummaryDTO } from '@/lib/api/generated/model';
 import { ApiError } from '@/lib/api/server';
 
-import { type HomeAlert, recentRows, recentSearch, requestIdOf } from '../home';
+import { recentRows, recentSearch, requestIdOf } from '../home';
 
 /**
  * Genel bakışın okumaları (WEB-102). Her bölüm ikincil okumadır: Go 403/404 (rol yok, MFA'sız oturum) ya da 429 →
@@ -42,9 +46,12 @@ export async function readRecent(today: string): Promise<AuditEventDTO[] | null>
 }
 
 /**
- * Uyarılar: toplama kaynaklarının durumu ve harcaması BE-231 `GET /admin/ingest/summary`'den gelecek; uç henüz
- * sözleşmede yok, bölüm görünmez. Uç gelince burada okunur ve `HomeAlert`'e çevrilir (eşikler Go'nun alanlarından).
+ * Toplama özeti (BE-231 `adminGetIngestSummary`, `ingest.source.list`: platform yöneticisi): kaynakların sağlığı, onay
+ * bekleyen toplanan etkinlik sayısı, ay içi harcama ve tavan. Panoda uyarılara (`homeAlerts`) ve bekleyen işlerin
+ * "Onay kuyruğu" kutusuna girer; 403/404/429 → `null`, ikisi de görünmez.
  */
-export async function readHomeAlerts(): Promise<HomeAlert[]> {
-  return [];
+export async function readIngestSummary(): Promise<IngestSummaryDTO | null> {
+  return fetchMine<adminGetIngestSummaryResponse>(getAdminGetIngestSummaryUrl(), {
+    missing: HIDDEN,
+  });
 }

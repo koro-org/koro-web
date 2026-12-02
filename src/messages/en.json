@@ -1013,13 +1013,6 @@
         "ended": "Ended",
         "cancelled": "Cancelled",
         "cancelledWithReason": "Cancelled: {reason}"
-      },
-      "source": {
-        "label": "Source",
-        "instagram": "Instagram",
-        "viewOnInstagram": "View on Instagram",
-        "openPage": "Open page",
-        "newTab": "(opens in a new tab)"
       }
     },
     "agenda": {
@@ -4914,13 +4907,13 @@
         "contentReports": "Reports",
         "kvkkRequests": "KVKK requests",
         "kvkkRequestsSecondApproval": "KVKK second approval",
-        "studentDocuments": "Student documents"
+        "studentDocuments": "Student documents",
+        "ingestQueue": "Review queue"
       },
       "alerts": {
         "title": "Alerts",
-        "failingSources": "{count, plural, one {# collection source is failing} other {# collection sources are failing}}: {names}",
-        "silentSources": "{count, plural, one {# collection source is silent} other {# collection sources are silent}}: {names}",
-        "spendNearCap": "Collection spend has reached {percent}% of the monthly cap",
+        "failingSources": "{count, plural, one {# collection source is failing} other {# collection sources are failing}}",
+        "silentSources": "{count, plural, one {# collection source is silent} other {# collection sources are silent}}",
         "open": "View"
       },
       "kpis": {
@@ -5434,7 +5427,8 @@
         "kinds": {
           "student": "Student",
           "staff": "Staff",
-          "mixed": "Mixed"
+          "mixed": "Mixed",
+          "alumni": "Alumni"
         },
         "domain": "Domain",
         "kind": "Kind",
@@ -8083,14 +8077,9 @@
       "clubCategoryHint": "Only audiences and dispatches that name this category."
     }
   },
-  "bot": {
-    "title": "KoroBot",
-    "description": "What Koro's event collection bot KoroBot collects, how to block it and how to have a collected record removed.",
-    "intro": "KoroBot is Koro's bot that reads event announcements on the official pages of universities and student clubs. It collects factual event information only, so students can see campus events in one place.",
-    "identity": {
-      "title": "How to recognise the bot",
-      "body": "KoroBot sends the User-Agent header below with every request; the address in it is this page:"
-    },
+  "sources": {
+    "title": "Sources",
+    "description": "Where the collected events on Koro come from, how to have a record removed, how to claim a club and how KoroBot works.",
     "collected": {
       "title": "What we collect",
       "intro": "Only from the public official pages of universities and clubs:",
@@ -8098,10 +8087,10 @@
         "title": "The event's title",
         "time": "Its date and time",
         "place": "Its place (as the page writes it)",
-        "source": "A link to the source page (\"Go to source\" on each card)",
+        "source": "A link to the source page (in the \"Source\" line on the event page)",
         "clubs": "Club names and categories on official club lists"
       },
-      "label": "Collected events are shown on Koro with the \"Collected automatically\" label and their source. They are not Koro events: there is no registration, attendance or like on Koro."
+      "label": "A collected event's page names its source. Registration for these events happens at the source, not on Koro."
     },
     "notCollected": {
       "title": "What we do not collect",
@@ -8112,6 +8101,24 @@
         "social": "Social networks such as Instagram, X or LinkedIn",
         "login": "Pages behind a login or with restricted access"
       }
+    },
+    "removal": {
+      "title": "Removing a record",
+      "button": "You can ask for a record to be removed with the \"Is something wrong? Report\" link at the end of every collected event's page: no account needed, the record is hidden at once and our team reviews it.",
+      "email": "For questions about the bot or other requests:",
+      "form": "Contact form for questions about the bot or other requests:"
+    },
+    "claim": {
+      "title": "Claim your club",
+      "body": "Apply with the \"Claim\" link at the bottom of your club's Koro page. Once approved, the events collected from your club's pages land in your panel under Events › Suggestions; turn any of them into a Koro event and take registrations."
+    },
+    "korobot": {
+      "title": "KoroBot",
+      "intro": "KoroBot is Koro's bot that reads event announcements on the official pages of universities and student clubs. It collects factual event information only, so students can see campus events in one place."
+    },
+    "identity": {
+      "title": "How to recognise the bot",
+      "body": "KoroBot sends the User-Agent header below with every request; the address in it opens this section:"
     },
     "manners": {
       "title": "How it behaves",
@@ -8130,31 +8137,15 @@
     "retention": {
       "title": "How long we keep it",
       "body": "Each collected event record is deleted automatically {days} days after the event ends."
-    },
-    "removal": {
-      "title": "Removing a record",
-      "button": "Every automatically collected event card has an \"Ask to remove this record\" button: no account needed, the record is hidden at once and our team reviews it.",
-      "email": "For questions about the bot or other requests:",
-      "form": "Contact form for questions about the bot or other requests:"
     }
   },
   "importedEvents": {
     "label": "Collected automatically · {host}",
     "source": "Go to source",
     "newTab": "({host}, opens in a new tab)",
-    "sectionTitle": "Events collected from official pages",
-    "sectionIntro": "These events were collected automatically from the universities' and clubs' own pages; they are not Koro events, registration happens at the source.",
-    "aboutBot": "About KoroBot",
-    "backToEvents": "All events",
-    "notKoro": "This event was collected automatically from {host}. It is not a Koro event; go to the source for details and registration.",
-    "detailsTitle": "Event details",
-    "time": "Time",
-    "place": "Place",
-    "category": "Category",
-    "club": "Club",
-    "sourceTerm": "Source",
     "removal": {
-      "open": "Ask to remove this record",
+      "open": "Report",
+      "title": "Ask to remove this record",
       "intro": "Choose why the record should be removed. We do not ask for a name or contact details; the record is hidden at once.",
       "reason": "Reason",
       "reasons": {
@@ -8169,8 +8160,6 @@
     },
     "suggestions": {
       "title": "Event suggestions",
-      "intro": "Upcoming events collected automatically from your club's official pages. Turn one into a draft to edit and publish it, or decline it.",
-      "aboutBot": "How are they collected?",
       "empty": "No suggestions yet",
       "emptyDescription": "When a new event is found on your club's pages it appears here.",
       "evidence": "Quote from {host}",

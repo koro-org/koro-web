@@ -11,8 +11,8 @@ import {
   RecentActivity,
 } from '@/features/admin/home/components/home-sections';
 import { PendingWork } from '@/features/admin/home/components/pending-work';
-import { pendingBoxes } from '@/features/admin/home/home';
-import { readHomeAlerts, readRecent, settle } from '@/features/admin/home/server/read';
+import { homeAlerts, pendingBoxes } from '@/features/admin/home/home';
+import { readIngestSummary, readRecent, settle } from '@/features/admin/home/server/read';
 import { adminTitle } from '@/features/admin/metadata';
 import { canHint } from '@/features/admin/roles';
 import { type AdminRouteParams, openAdminPage } from '@/features/admin/server/context';
@@ -29,7 +29,8 @@ export const generateMetadata = adminTitle('home');
 
 /**
  * Yönetim genel bakışı (WEB-102, 07 §4.7 PA): "bugün ne yapmalıyım". Sırayla bekleyen işler (BE-196
- * `getAdminQueues`, her platform rolüne; sıfır kutu gizli), uyarılar (BE-231 toplama özeti; uç gelene dek yok),
+ * `getAdminQueues`, her platform rolüne; sıfır kutu gizli; toplamanın onay kuyruğu BE-231 özetinden), uyarılar (BE-231
+ * `adminGetIngestSummary`: hatalı ve sessiz kaynak sayısı),
  * dört ölçüm (BE-164 `adminGetProductMetrics`, yalnız platform yöneticisi; dönem seçici başlıkta, kuyrukları
  * etkilemez) ve denetim kaydından son 8 işlem (BE-128, `auditList` ipucu). Her okuma ikincildir: Go 403/404/429 →
  * bölüm yok; başka Go hatası → bölüm yerinde "Yüklenemedi." Menüyü tekrar eden bölüm kartları yok (07 §1 ilke 8).
@@ -43,7 +44,8 @@ export default async function Page({
   const range = statsRange(await searchParams, today);
   const showMetrics = canHint(ctx.roles, 'platformStats');
   const showRecent = canHint(ctx.roles, 'auditList');
-  const [t, queues, metrics, recent, alerts] = await Promise.all([
+  const showIngest = canHint(ctx.roles, 'ingest');
+  const [t, queues, metrics, recent, ingest] = await Promise.all([
     getTranslations('admin.home'),
     ctx.roles.length > 0 ? settle(readQueues()) : null,
     showMetrics
@@ -55,8 +57,12 @@ export default async function Page({
         )
       : null,
     showRecent ? settle(readRecent(today)) : null,
-    readHomeAlerts(),
+    showIngest ? settle(readIngestSummary()) : null,
   ]);
+  // Toplama özeti ikincildir: okunamazsa uyarılar ve onay kuyruğu kutusu yalnız görünmez (bölüm hatası yok).
+  const summary = ingest?.ok ? ingest.value : null;
+  const alerts = summary ? homeAlerts(summary) : [];
+  const ingestPending = summary ? summary.pending_review : null;
   const metricsData = metrics?.ok ? metrics.value?.data : undefined;
   const kvkkSecondApprovalOnly = !canHint(ctx.roles, 'dsrManage');
   const queueData = queues?.ok ? queues.value : null;
@@ -71,10 +77,15 @@ export default async function Page({
         }
       />
       {ctx.roles.length === 0 ? <EmptyState title={t('noSections')} /> : null}
-      {queues && (!queues.ok || (queueData && pendingBoxes(queueData, false) !== null)) ? (
+      {queues &&
+      (!queues.ok || (queueData && pendingBoxes(queueData, false, ingestPending) !== null)) ? (
         <HomeSection id="admin-home-pending" title={t('pending.title')}>
           {queues.ok && queueData ? (
-            <PendingWork initial={queueData} kvkkSecondApprovalOnly={kvkkSecondApprovalOnly} />
+            <PendingWork
+              initial={queueData}
+              kvkkSecondApprovalOnly={kvkkSecondApprovalOnly}
+              ingestPending={ingestPending}
+            />
           ) : (
             <HomeSectionError requestId={queues.ok ? undefined : queues.requestId} />
           )}

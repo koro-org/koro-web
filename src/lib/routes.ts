@@ -115,6 +115,23 @@ export const conversationPath = (conversationId: string) =>
  * URL parçasını (`#token=…`) yönlendirmede korur. Org daveti `/invitations/accept` → `/davet` (WEB-034). Belirteçsiz
  * uygulama yolları (`/me/registrations/<id>` …) bildirim kataloğundan proxy'de yönlenir (`./app-links`, T-377).
  */
+/**
+ * Kaynaklar sayfası (07 Ç-15, WEB-094): toplanan etkinliklerin nereden geldiği, kaldırma isteği, kulüp sahiplenme ve
+ * KoroBot (`#korobot`). Backend'in User-Agent adresi (`INGEST_BOT_INFO_URL` = `<site>/bot`) değişmez; `/bot` buraya
+ * kalıcı (308) yönlenir (`MOVED_PATHS`).
+ */
+export const SOURCES_PATH = '/kaynaklar';
+export const KOROBOT_ANCHOR = 'korobot';
+export const BOT_INFO_PATH = '/bot';
+
+/**
+ * Kalıcı taşınan yollar (07 §3: 308, her dil öneki için, sorgu dizesi korunur; `next.config.ts` `redirects()`).
+ * Kaynak yol eski sayfanın adresidir; hedefte çapa olabilir.
+ */
+export const MOVED_PATHS = [
+  { source: BOT_INFO_PATH, destination: `${SOURCES_PATH}#${KOROBOT_ANCHOR}` },
+] as const;
+
 export const EMAIL_LINK_REDIRECTS = [
   { source: '/auth/verify-email', destination: VERIFY_EMAIL_PATH },
   { source: '/auth/reset-password', destination: PASSWORD_RESET_PATH },

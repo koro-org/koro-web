@@ -21,9 +21,12 @@ import { pendingBoxes } from '../home';
 export function PendingWork({
   initial,
   kvkkSecondApprovalOnly,
+  ingestPending = null,
 }: {
   initial: QueueStats;
   kvkkSecondApprovalOnly: boolean;
+  /** Toplanan etkinliklerin onay kuyruğu (BE-231 özeti, sunucudan; yenilenmez). `null`: kutu yok. */
+  ingestPending?: number | null;
 }) {
   const t = useTranslations('admin.home.pending');
   const format = useFormatter();
@@ -52,7 +55,7 @@ export function PendingWork({
     wasVisible.current = visible;
   }, [visible, refresh]);
 
-  const boxes = pendingBoxes(queues, kvkkSecondApprovalOnly) ?? [];
+  const boxes = pendingBoxes(queues, kvkkSecondApprovalOnly, ingestPending) ?? [];
   if (boxes.length === 0) return <p className="text-sm text-muted-foreground">{t('none')}</p>;
   return (
     <ul className="m-0 grid list-none grid-cols-2 gap-2 p-0 sm:grid-cols-3 lg:grid-cols-6">

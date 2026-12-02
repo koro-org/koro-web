@@ -1,8 +1,8 @@
 import { type DisclosureContact, toContact } from '@/features/disclosure/view';
 import type { ServerEnv } from '@/lib/env';
+import { BOT_INFO_PATH } from '@/lib/routes';
 
-/** KoroBot bilgi sayfasının yolu (dil öneksiz; WEB-092, Q-68). Backend `INGEST_BOT_INFO_URL` = `<site>/bot`. */
-export const BOT_PATH = '/bot';
+export { KOROBOT_ANCHOR, SOURCES_PATH } from '@/lib/routes';
 
 /** robots.txt'te botun adı (backend `robotsAgent`; RFC 9309 grubu). */
 export const BOT_AGENT = 'KoroBot';
@@ -11,7 +11,10 @@ export const BOT_AGENT = 'KoroBot';
 export const RETENTION_DAYS = 7;
 
 export type BotView = {
-  /** Botun gönderdiği User-Agent: `KoroBot/1.0 (+<bu sayfanın adresi>)` (backend `config.Ingest.UserAgent`). */
+  /**
+   * Botun gönderdiği User-Agent: `KoroBot/1.0 (+<site>/bot)` (backend `config.Ingest.UserAgent`). Adres değişmez
+   * (07 Ç-15): `/bot` bu sayfanın `#korobot` bölümüne 308 ile yönlenir.
+   */
   userAgent: string;
   /** robots.txt engelleme örneği (bütün site). */
   robotsExample: string;
@@ -26,7 +29,7 @@ export type BotView = {
 export function botView(
   env: Pick<ServerEnv, 'KORO_PUBLIC_SITE_URL' | 'KORO_BOT_CONTACT'>,
 ): BotView {
-  const pageUrl = new URL(BOT_PATH, env.KORO_PUBLIC_SITE_URL).toString();
+  const pageUrl = new URL(BOT_INFO_PATH, env.KORO_PUBLIC_SITE_URL).toString();
   return {
     userAgent: `${BOT_AGENT}/1.0 (+${pageUrl})`,
     robotsExample: `User-agent: ${BOT_AGENT}\nDisallow: /`,

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { EventCardView } from '@/features/events/view';
+import type { ImportedEventView } from '@/features/imported-events/view';
 
 import { CAMPUS_STRIP, campusSections } from './campus';
 
@@ -45,6 +46,23 @@ describe('campusSections', () => {
     expect(sections.thisWeek).toBe(false);
     expect(sections.events).toHaveLength(CAMPUS_STRIP);
     expect(sections.events[0]?.id).toBe('e0');
+  });
+
+  it('toplanan etkinlik aynı şeritte aynı kartla (07 Ç-4); kategori sayısına girmez', () => {
+    const imported: ImportedEventView = {
+      id: 'toplanan',
+      title: 'Robotik Atölyesi',
+      startsAt: '2027-03-11T13:00:00Z',
+      allDay: false,
+      category: 'talk',
+      sourceHost: 'kulupler.ornek.edu.tr',
+    };
+    const sections = campusSections([event('bugun', '2027-03-10T15:00:00Z')], NOW, [imported]);
+    expect(sections.events.map((e) => [e.id, e.kind])).toEqual([
+      ['bugun', 'koro'],
+      ['toplanan', 'imported'],
+    ]);
+    expect(sections.categories).toEqual([{ category: 'workshop', count: 1 }]);
   });
 
   it('etkinlik yok: boş', () => {

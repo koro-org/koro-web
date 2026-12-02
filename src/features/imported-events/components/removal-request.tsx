@@ -6,7 +6,17 @@ import { z } from 'zod';
 
 import { ApiForm } from '@/components/forms/api-form';
 import { RadioGroup, SubmitButton } from '@/components/forms/fields';
-import { buttonVariants } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
 import { requestImportedEventRemoval } from '@/lib/api/generated/endpoints/ingest/ingest';
 import { RequestImportedEventRemovalBody } from '@/lib/api/generated/zod/ingest/ingest.zod';
 import { okData } from '@/lib/api/http';
@@ -19,38 +29,53 @@ export const REMOVAL_REASONS = RequestImportedEventRemovalBody.shape.reason.opti
 const schema = z.object({ reason: RequestImportedEventRemovalBody.shape.reason });
 
 /**
- * "Bu kaydın kaldırılmasını iste" (WEB-092; `requestImportedEventRemoval`, BE-210): oturum gerekmez, gövde yalnız
- * gerekçe kodu (ad, adres, serbest metin **yok**: kişisel veri toplanmaz). Go 202 → kayıt anında gizlenir, yönetim
- * inceler; kart "Kayıt gizlendi, ekibimiz inceleyecek" olur. Önbellekteki kart diğer okurlarda kısa sürede düşer.
+ * "Bilgi hatalı mı? **Bildir**" (07 §6.2; WEB-092 `requestImportedEventRemoval`, BE-210; WEB-099 detayının sayfa
+ * sonu): tetikleyici bağlantı görünümlü düğme, gerekçe diyalogda (5 gerekçe). Oturum gerekmez, gövde yalnız gerekçe
+ * kodu (ad, adres, serbest metin **yok**: kişisel veri toplanmaz). Go 202 → kayıt anında gizlenir, yönetim inceler;
+ * diyalog "Kayıt gizlendi, ekibimiz inceleyecek" der, kapanınca tetikleyicinin yerinde aynı durum satırı kalır.
  */
 export function RemovalRequest({ importedEventId }: { importedEventId: string }) {
   const t = useTranslations('importedEvents.removal');
+  const ui = useTranslations('ui');
   const idempotency = useIdempotencyKeeper();
   const [open, setOpen] = useState(false);
   const [done, setDone] = useState(false);
   const form = useApiForm(schema, {});
   const formId = `removal-${importedEventId}`;
-  if (done) {
+  if (done && !open) {
     return (
-      <p role="status" className="m-0 text-sm font-medium text-success">
+      <span role="status" className="text-sm font-medium text-success">
         {t('done')}
-      </p>
+      </span>
     );
   }
   return (
-    <div className="mt-2 flex flex-col gap-2">
-      <button
-        type="button"
-        className={buttonVariants({ variant: 'outline', size: 'sm', className: 'self-start' })}
-        aria-expanded={open}
-        aria-controls={open ? formId : undefined}
-        onClick={() => setOpen((v) => !v)}
-      >
-        {t('open')}
-      </button>
-      {open ? (
-        <div id={formId}>
-          <p className="text-sm text-muted-foreground">{t('intro')}</p>
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <button
+          type="button"
+          className="inline-flex min-h-11 items-center font-semibold text-primary underline-offset-2 hover:underline"
+        >
+          {t('open')}
+        </button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{t('title')}</DialogTitle>
+          <DialogDescription>{t('intro')}</DialogDescription>
+        </DialogHeader>
+        {done ? (
+          <>
+            <p role="status" className="m-0 text-sm font-medium text-success">
+              {t('done')}
+            </p>
+            <DialogFooter>
+              <DialogClose asChild>
+                <Button variant="secondary">{ui('close')}</Button>
+              </DialogClose>
+            </DialogFooter>
+          </>
+        ) : (
           <ApiForm
             id={`${formId}-form`}
             form={form}
@@ -74,8 +99,8 @@ export function RemovalRequest({ importedEventId }: { importedEventId: string })
             />
             <SubmitButton>{t('submit')}</SubmitButton>
           </ApiForm>
-        </div>
-      ) : null}
-    </div>
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }

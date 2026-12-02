@@ -4,7 +4,8 @@ import createNextIntlPlugin from 'next-intl/plugin';
 import { UNSUBSCRIBE_HEADER_RULES } from './src/features/unsubscribe/link';
 import { htmlLimitedBots } from './src/lib/html-limited-bots';
 import { REQUEST_LOG_IGNORE } from './src/lib/request-log';
-import { EMAIL_LINK_REDIRECTS } from './src/lib/routes';
+import { routing } from './src/i18n/routing';
+import { EMAIL_LINK_REDIRECTS, MOVED_PATHS } from './src/lib/routes';
 import { securityHeaders } from './src/lib/security/csp';
 
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
@@ -48,11 +49,23 @@ const nextConfig: NextConfig = {
   // Go'nun e-posta bağlantıları (`/auth/verify-email#token=…` …) → Türkçe sayfalar. Geçici (307): hedef sayfa
   // adı değişebilir, kaynak yol değişmez. Tarayıcı `#token=…` parçasını yönlendirmede korur.
   async redirects() {
-    return EMAIL_LINK_REDIRECTS.map(({ source, destination }) => ({
-      source,
-      destination,
-      permanent: false,
-    }));
+    // Taşınan sayfalar (07 §3): kalıcı (308), öneksiz varsayılan dil ve her dil öneki; sorgu dizesini Next korur.
+    const prefixed = routing.locales.filter((locale) => locale !== routing.defaultLocale).join('|');
+    return [
+      ...EMAIL_LINK_REDIRECTS.map(({ source, destination }) => ({
+        source,
+        destination,
+        permanent: false,
+      })),
+      ...MOVED_PATHS.flatMap(({ source, destination }) => [
+        { source, destination, permanent: true },
+        {
+          source: `/:locale(${prefixed})${source}`,
+          destination: `/:locale${destination}`,
+          permanent: true,
+        },
+      ]),
+    ];
   },
   // Üretimde `/api/*` → Go yönlendirmesini Traefik yapar (teknik rapor §2.2). Yerelde Traefik olmadığı için
   // yalnız `next dev`'de Go'ya ters vekil; aynı origin korunur, cookie ve CSRF davranışı üretimle aynı kalır.

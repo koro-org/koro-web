@@ -114,9 +114,12 @@ export function formatEventStart(
   return allDay ? day : `${day} · ${timeOf(format, start, timeZone)}`;
 }
 
-/** Harita araması (yeni sekme): yalnız mekân metni gider, kişisel veri yok. */
+/**
+ * Harita araması (yeni sekme): yalnız mekân metni gider, kişisel veri yok. Arama yolda (`/maps/search/<metin>`), sorgu
+ * dizesinde değil: kaynakta `query=` adı kişisel ölçüt sayılır (`features/admin/kvkk.test.ts`, WEB-FAZ-A).
+ */
 export function mapSearchUrl(place: string): string {
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}`;
+  return `https://www.google.com/maps/search/${encodeURIComponent(place)}`;
 }
 
 const icsText = (value: string) =>

@@ -2,13 +2,13 @@ import { ArrowUpRightIcon, CalendarPlusIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ComponentType, ReactNode } from 'react';
 
+import { KirpmaKapak } from '@/components/koro/kirpma-kapak';
 import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { PublicImage } from '@/features/public/components/public-image';
 import { cn } from '@/lib/utils';
 
 import type { CtaNote } from '../detail';
-import { KirpmaKapak } from './kirpma-kapak';
 
 /**
  * D şablonunun (07 §4.2) Koro ve toplanan etkinlikte ortak küçük parçaları. Hepsi senkron (sunucu ve istemcide,
@@ -29,15 +29,24 @@ export function EventMedia({
   /** Yedek kapaktaki çip (düzenleyen adı). */
   label?: string;
 }) {
-  const frame = 'aspect-[4/5] max-h-[70svh] w-full overflow-hidden rounded-koro-kart';
+  const frame = 'max-h-[70svh] w-full overflow-hidden rounded-koro-kart';
   if (src) {
     return (
-      <div className={cn(frame, 'bg-secondary')}>
+      <div className={cn(frame, 'aspect-[4/5] bg-secondary')}>
         <PublicImage src={src} alt={alt} className="size-full object-contain" />
       </div>
     );
   }
-  return <KirpmaKapak seed={seed} label={label} decorative className={cn(frame, 'border')} />;
+  // Yedek kapak: ortak `KirpmaKapak` dikey kadrajı (DS 300:380, 4:5'e en yakın onaylı oran).
+  return (
+    <KirpmaKapak
+      seed={seed}
+      label={label}
+      ratio="dikey"
+      decorative
+      className={cn(frame, 'border')}
+    />
+  );
 }
 
 /** Başlığın altındaki simgeli bilgi satırları (düzenleyen, tarih, yer). Değeri olmayan satır çizilmez. */

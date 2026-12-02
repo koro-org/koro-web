@@ -2,16 +2,16 @@ import { CalendarIcon, MapPinIcon, UsersIcon } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
+import { type EtkinlikKaynagi, KaynakSatiri, safeHttpUrl } from '@/components/koro/kaynak';
 import { Link } from '@/i18n/navigation';
 
 import { formatEventStart, formatEventWhen } from '../detail';
 import { EventDetailLayout } from './event-detail-layout';
 import { ExternalAction, EventMedia, Fact, FactList } from './event-detail-parts';
-import { type EtkinlikKaynagi, KaynakSatiri, safeHttpUrl } from './kaynak-satiri';
 
 /**
- * Toplanan etkinliğin detay verisi (WEB-092 `ImportedEventView`'dan eşlenir; o paket merge olunca sayfa
- * `/etkinlikler/toplanan/[toplanan]` bu bileşeni kullanır). Kayıt, katılım, sayı yok: Koro etkinliği değildir.
+ * Toplanan etkinliğin detay verisi (WEB-092 `ImportedEventView`'dan `toImportedEventDetailView` ile eşlenir; sayfa
+ * `/etkinlikler/toplanan/[toplanan]`). Kayıt, katılım, sayı yok: Koro etkinliği değildir.
  */
 export type ImportedEventDetailView = {
   title: string;
@@ -47,6 +47,7 @@ export function ImportedEventDetail({
   report?: ReactNode;
 }) {
   const t = useTranslations('events.detail');
+  const tSource = useTranslations('koro.source');
   const format = useFormatter();
   const formUrl = safeHttpUrl(event.formUrl);
   const sourceUrl = event.source.url;
@@ -60,7 +61,7 @@ export function ImportedEventDetail({
   } else if (sourceUrl) {
     primary = (
       <ExternalAction href={sourceUrl} newTab={t('newTab')}>
-        {event.source.kind === 'instagram' ? t('source.viewOnInstagram') : t('viewPost')}
+        {event.source.kind === 'instagram' ? tSource('viewOnInstagram') : t('viewPost')}
       </ExternalAction>
     );
   }

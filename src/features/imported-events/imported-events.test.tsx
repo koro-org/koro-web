@@ -3,15 +3,14 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { createFormatter, createTranslator } from 'next-intl';
-import type { ReactElement, ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { ImportedEventDTO } from '@/lib/api/generated/model';
 import tr from '@/messages/tr.json';
 import { problem, server } from '@/test/msw';
 import { renderWithProviders } from '@/test/render';
-import { resolveServerTree } from '@/test/server-tree';
 
+import { toImportedEventDetailView } from './detail';
 import { importedQueryOf } from './filters';
 import { formatImportedTime } from './time';
 import {
@@ -32,17 +31,13 @@ vi.mock('next-intl/server', () => ({
   getFormatter: async () => createFormatter({ locale: 'tr', timeZone: 'Europe/Istanbul' }),
 }));
 
-const { ImportedEventList, ImportedEventsSection } =
-  await import('./components/imported-event-list');
+const { ImportedEventDetail } = await import('@/features/events/components/imported-event-detail');
+const { RemovalRequest } = await import('./components/removal-request');
 const { ClubSuggestions } = await import('./components/club-suggestions');
 const { navigationMock } = await import('@/test/navigation-mock');
 
 const T = tr.importedEvents;
 
-/** İç içe async sunucu bileşenleri (etiket, zaman, kaynak bağlantısı) çözülüp çizilir. */
-async function renderTree(node: Promise<ReactNode>) {
-  return renderWithProviders((await resolveServerTree(await node)) as ReactElement);
-}
 const ID = '0190a000-0000-7000-8000-0000000092a1';
 const ORG = '0190a000-0000-7000-8000-0000000092c1';
 
@@ -127,40 +122,31 @@ describe('etkinlik keşfi süzgeci → toplanan etkinlik sorgusu', () => {
   });
 });
 
-describe('kartlar (Koro etkinlik kartından ayrı)', () => {
-  it('etiket + kaynak, "Kaynağa git" yeni sekme nofollow; görsel ve kayıt düğmesi yok', async () => {
-    await renderTree(ImportedEventList({ events: [toImportedEventView(DTO)!] }));
-    const card = screen.getByRole('article', { name: 'Robotik Atölyesi' });
-    expect(within(card).getByText('Otomatik toplandı · kulupler.ornek.edu.tr')).toBeTruthy();
-    const source = within(card).getByRole('link', { name: /Kaynağa git/ });
-    expect(source.getAttribute('href')).toBe(DTO.source_url);
-    expect(source.getAttribute('target')).toBe('_blank');
-    expect(source.getAttribute('rel')).toBe('nofollow noopener');
-    expect(within(card).getByRole('link', { name: 'Robotik Atölyesi' }).getAttribute('href')).toBe(
-      `/etkinlikler/toplanan/${ID}`,
+describe('ayrıntı (WEB-099 D şablonu, toplanan varyantı)', () => {
+  it('eşleme: kaynak alan adından, kulüp sayfası yolu, Türkiye saati; "Kayıt ol" ve "otomatik toplandı" yok', () => {
+    const view = toImportedEventDetailView(toImportedEventView(DTO)!);
+    expect(view).toEqual({
+      title: 'Robotik Atölyesi',
+      startsAt: DTO.starts_at,
+      allDay: false,
+      timeZone: 'Europe/Istanbul',
+      locationText: 'B-204',
+      source: { kind: 'web', host: 'kulupler.ornek.edu.tr', url: DTO.source_url },
+      club: { name: 'Robotik Kulübü', href: '/kulupler/robotik' },
+    });
+    renderWithProviders(
+      <ImportedEventDetail event={view} report={<RemovalRequest importedEventId={ID} />} />,
     );
-    expect(within(card).getByRole('link', { name: 'Robotik Kulübü' }).getAttribute('href')).toBe(
-      '/kulupler/robotik',
-    );
-    expect(card.querySelector('img')).toBeNull();
-    expect(within(card).queryByRole('button', { name: tr.registration.start })).toBeNull();
-    expect(within(card).getByText(/5 Aralık 2026 16:00/)).toBeTruthy();
-  });
-
-  it('tüm gün kaydında saat yok; kayıt yoksa bölüm çizilmez', async () => {
-    await renderTree(
-      ImportedEventList({
-        events: [
-          toImportedEventView({ ...DTO, starts_at: '2026-12-04T21:00:00Z', all_day: true })!,
-        ],
-      }),
-    );
-    expect(screen.getByText('5 Aralık 2026')).toBeTruthy();
-    expect(await ImportedEventsSection({ events: [] })).toBeNull();
+    const post = screen.getAllByRole('link', { name: new RegExp(tr.events.detail.viewPost) });
+    expect(post[0]!.getAttribute('href')).toBe(DTO.source_url);
+    expect(post[0]!.getAttribute('target')).toBe('_blank');
+    expect(screen.queryByText(tr.registration.start)).toBeNull();
+    expect(screen.queryByText(/Otomatik toplandı/)).toBeNull();
+    expect(screen.getByRole('button', { name: T.removal.open })).toBeTruthy();
   });
 });
 
-describe('kaldırma isteği (oturumsuz, yalnız gerekçe kodu)', () => {
+describe('kaldırma isteği ("Bilgi hatalı mı? Bildir" diyaloğu; oturumsuz, yalnız gerekçe kodu)', () => {
   it('gerekçe seçilir, gövde yalnız {reason}, Idempotency-Key; 202 → "Kayıt gizlendi"', async () => {
     const seen: { body: unknown; key: string | null }[] = [];
     server.use(
@@ -170,16 +156,17 @@ describe('kaldırma isteği (oturumsuz, yalnız gerekçe kodu)', () => {
       }),
     );
     const user = userEvent.setup();
-    await renderTree(ImportedEventList({ events: [toImportedEventView(DTO)!] }));
-    const open = screen.getByRole('button', { name: T.removal.open });
-    expect(open.getAttribute('aria-expanded')).toBe('false');
-    await user.click(open);
-    expect(screen.queryByRole('textbox')).toBeNull();
-    expect(screen.getAllByRole('radio')).toHaveLength(5);
-    await user.click(screen.getByRole('radio', { name: T.removal.reasons.incorrect }));
-    await user.click(screen.getByRole('button', { name: T.removal.submit }));
-    expect(await screen.findByText(T.removal.done)).toBeTruthy();
+    renderWithProviders(<RemovalRequest importedEventId={ID} />);
+    await user.click(screen.getByRole('button', { name: T.removal.open }));
+    const dialog = screen.getByRole('dialog', { name: T.removal.title });
+    expect(within(dialog).queryByRole('textbox')).toBeNull();
+    expect(within(dialog).getAllByRole('radio')).toHaveLength(5);
+    await user.click(within(dialog).getByRole('radio', { name: T.removal.reasons.incorrect }));
+    await user.click(within(dialog).getByRole('button', { name: T.removal.submit }));
+    expect(await within(dialog).findByText(T.removal.done)).toBeTruthy();
     expect(seen).toEqual([{ body: { reason: 'incorrect' }, key: expect.any(String) }]);
+    await user.click(within(dialog).getAllByRole('button', { name: tr.ui.close })[0]!);
+    expect(screen.getByRole('status').textContent).toBe(T.removal.done);
   });
 
   it('gerekçesiz gönderilmez; Go hatası metinle', async () => {
@@ -190,7 +177,7 @@ describe('kaldırma isteği (oturumsuz, yalnız gerekçe kodu)', () => {
       }),
     );
     const user = userEvent.setup();
-    await renderTree(ImportedEventList({ events: [toImportedEventView(DTO)!] }));
+    renderWithProviders(<RemovalRequest importedEventId={ID} />);
     await user.click(screen.getByRole('button', { name: T.removal.open }));
     await user.click(screen.getByRole('button', { name: T.removal.submit }));
     expect(screen.queryByText(T.removal.done)).toBeNull();
