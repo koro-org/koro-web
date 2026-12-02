@@ -3,7 +3,7 @@
 # Üretim dağıtımı: koro-infra stacks/<env>/app.stack.yaml (OPS-006/OPS-007). Sözleşme: port 3000, GET /healthz,
 # sırlar *_FILE ile (/run/secrets), SIGTERM'de boşaltma (src/lib/shutdown.ts).
 # Taban imaj sürüm + digest ile sabit (Renovate günceller).
-ARG NODE_IMAGE=node:24.22.1-alpine@sha256:06d7adf3e0ef61a13f1d28682726366f97a15aa1888c934d3ecec86c33918b53
+ARG NODE_IMAGE=node:24.23.0-alpine@sha256:da569d43a16b0fb87cfd57abdbf55e8bf7175a19683ebca4328bbddb68061a4c
 
 FROM ${NODE_IMAGE} AS deps
 WORKDIR /app
