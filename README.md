@@ -4,7 +4,7 @@ Koro web uygulaması — Next.js (App Router), SSR + ince BFF. Yetki, iş kurall
 
 ## Gereksinimler
 
-- Node.js 24 LTS (`.nvmrc`: 24.22.1), npm 11
+- Node.js 24 LTS (`.nvmrc`: 24.23.0), npm 11
 - Yerelde Go API (isteğe bağlı): `KORO_API_INTERNAL_URL` (varsayılan `http://localhost:8080`)
 
 ## Geliştirme
