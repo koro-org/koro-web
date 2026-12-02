@@ -108,15 +108,23 @@ export type EventCardView = Pick<
   | 'city'
   | 'locationName'
   | 'organizer'
+  | 'coverUrl'
 >;
 
-export function toEventCardView(dto: EventCardDTO): EventCardView | null {
-  return dto.visibility === 'public' ? toSignedInEventCardView(dto) : null;
+export function toEventCardView(dto: EventCardDTO, mediaOrigin?: string): EventCardView | null {
+  return dto.visibility === 'public' ? toSignedInEventCardView(dto, mediaOrigin) : null;
 }
 
-/** Oturumlu listelerin kartı (ör. kulüplerimin etkinlikleri); önbelleğe girmez. */
-export function toSignedInEventCardView(dto: EventCardDTO): EventCardView | null {
+/**
+ * Oturumlu listelerin kartı (ör. kulüplerimin etkinlikleri); önbelleğe girmez. Kapak yalnız kalıcı `cover_public_url`
+ * (`mediaOrigin` verilmezse kapak yok; WEB-098 etkinlik kartı).
+ */
+export function toSignedInEventCardView(
+  dto: EventCardDTO,
+  mediaOrigin?: string,
+): EventCardView | null {
   if (!isPublicStatus(dto.status)) return null;
+  const coverUrl = publicMediaUrl(dto.cover_public_url, mediaOrigin);
   return {
     eventId: dto.event_id,
     slug: dto.slug,
@@ -130,14 +138,15 @@ export function toSignedInEventCardView(dto: EventCardDTO): EventCardView | null
     timeZone: dto.display_timezone,
     city: dto.city || undefined,
     locationName: dto.location_name || undefined,
+    ...(coverUrl ? { coverUrl } : {}),
     organizer: organizerOf(dto.org),
   };
 }
 
 const cards =
-  (map: (dto: EventCardDTO) => EventCardView | null) =>
-  (items: EventCardDTO[]): EventCardView[] =>
-    items.map(map).filter((e): e is EventCardView => e !== null);
+  (map: (dto: EventCardDTO, mediaOrigin?: string) => EventCardView | null) =>
+  (items: EventCardDTO[], mediaOrigin?: string): EventCardView[] =>
+    items.map((dto) => map(dto, mediaOrigin)).filter((e): e is EventCardView => e !== null);
 
 export const toEventCards = cards(toEventCardView);
 export const toSignedInEventCards = cards(toSignedInEventCardView);

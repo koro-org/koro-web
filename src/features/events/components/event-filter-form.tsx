@@ -1,12 +1,15 @@
 import { getTranslations } from 'next-intl/server';
 
-import { ListFilterForm } from '@/features/public/components/list-filter-form';
+import type { DatePreset } from '@/components/koro/dates';
+import { FilterBar, type FilterField } from '@/components/koro/filter-bar';
 import {
   CATEGORY_PARAM,
   CITY_PARAM,
   CLUB_PARAM,
   FORMAT_PARAM,
   FROM_PARAM,
+  SEARCH_MIN_LENGTH,
+  SEARCH_PARAM,
   TO_PARAM,
   UNIVERSITY_PARAM,
 } from '@/features/public/list-filters';
@@ -20,12 +23,18 @@ import {
 
 import { EVENT_CATEGORIES, EVENT_FORMATS, type EventFilters } from '../filters';
 
-/** Etkinlik listesi süzgeci: tarih, kategori, biçim, kulüp, üniversite, şehir (SR §8, BA §6.3). */
+/**
+ * Etkinlik keşfinin filtre çubuğu (07 §4.1 HL; WEB-098): arama · Üniversite ▾ · Kategori ▾ (satır içi, JS açıkken seçim
+ * hemen uygulanır) · tarih çipleri · "Filtreler" (biçim, şehir, kulüp, gün aralığı). Geniş ekranda yapışkan. Tarih çipi seçiliyken
+ * gün alanları boş gelir (çip kazanır; sonraki gönderimde gün alanları düşer).
+ */
 export async function EventFilterForm({
   filters,
+  preset,
   locale,
 }: {
   filters: EventFilters;
+  preset?: DatePreset;
   locale: Locale;
 }) {
   const [t, tEvents, tCategories, tFormats, tPublic, universities] = await Promise.all([
@@ -36,55 +45,71 @@ export async function EventFilterForm({
     getTranslations('public'),
     universityFilterOptions(locale),
   ]);
+  const fields: FilterField[] = [
+    ...(universities.length > 0
+      ? [
+          {
+            kind: 'select' as const,
+            name: UNIVERSITY_PARAM,
+            label: t('university'),
+            value: filters.university_id,
+            options: universities,
+          },
+        ]
+      : []),
+    {
+      kind: 'select',
+      name: CATEGORY_PARAM,
+      label: tEvents('category'),
+      value: filters.category,
+      options: EVENT_CATEGORIES.map((value) => ({ value, label: tCategories(value) })),
+    },
+  ];
+  const more: FilterField[] = [
+    {
+      kind: 'select',
+      name: FORMAT_PARAM,
+      label: tEvents('format'),
+      value: filters.format,
+      options: EVENT_FORMATS.map((value) => ({ value, label: tFormats(value) })),
+    },
+    {
+      kind: 'text',
+      name: CITY_PARAM,
+      label: tPublic('city'),
+      value: filters.city,
+      maxLength: listEventsQueryCityMax,
+    },
+    {
+      kind: 'text',
+      name: CLUB_PARAM,
+      label: t('club'),
+      value: filters.club,
+      maxLength: listEventsQueryQMax,
+    },
+    {
+      kind: 'date',
+      name: FROM_PARAM,
+      label: t('from'),
+      value: preset ? undefined : filters.starts_from,
+    },
+    { kind: 'date', name: TO_PARAM, label: t('to'), value: preset ? undefined : filters.starts_to },
+  ];
   return (
-    <ListFilterForm
+    <FilterBar
       path={EVENTS_PATH}
-      searchLabel={t('searchEvents')}
-      query={filters.q}
-      queryMaxLength={listEventsQueryQMax}
-      fields={[
-        {
-          kind: 'select',
-          name: CATEGORY_PARAM,
-          label: tEvents('category'),
-          value: filters.category,
-          options: EVENT_CATEGORIES.map((value) => ({ value, label: tCategories(value) })),
-        },
-        {
-          kind: 'select',
-          name: FORMAT_PARAM,
-          label: tEvents('format'),
-          value: filters.format,
-          options: EVENT_FORMATS.map((value) => ({ value, label: tFormats(value) })),
-        },
-        {
-          kind: 'text',
-          name: CITY_PARAM,
-          label: tPublic('city'),
-          value: filters.city,
-          maxLength: listEventsQueryCityMax,
-        },
-        ...(universities.length > 0
-          ? [
-              {
-                kind: 'select' as const,
-                name: UNIVERSITY_PARAM,
-                label: t('university'),
-                value: filters.university_id,
-                options: universities,
-              },
-            ]
-          : []),
-        {
-          kind: 'text',
-          name: CLUB_PARAM,
-          label: t('club'),
-          value: filters.club,
-          maxLength: listEventsQueryQMax,
-        },
-        { kind: 'date', name: FROM_PARAM, label: t('from'), value: filters.starts_from },
-        { kind: 'date', name: TO_PARAM, label: t('to'), value: filters.starts_to },
-      ]}
+      search={{
+        name: SEARCH_PARAM,
+        label: t('searchEvents'),
+        value: filters.q,
+        minLength: SEARCH_MIN_LENGTH,
+        maxLength: listEventsQueryQMax,
+      }}
+      fields={fields}
+      more={more}
+      dates={{ value: preset }}
+      // Dar ekranda yapışkan çubuk listenin yarısını örterdi: yalnız geniş ekranda üstte kalır.
+      className="lg:sticky lg:top-[var(--filter-bar-top,0px)] lg:z-20 lg:bg-background lg:py-3"
     />
   );
 }

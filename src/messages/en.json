@@ -853,6 +853,7 @@
       "clear": "Clear filters",
       "noResults": "No results match these filters.",
       "university": "University",
+      "allUniversities": "All universities",
       "club": "Club name",
       "from": "From this date",
       "to": "Until this date",
@@ -873,53 +874,27 @@
   "home": {
     "metaTitle": "A platform for students, clubs, universities and companies",
     "metaDescription": "On Koro, clubs announce their events and students find events and opportunities in one place. Students verify with their university email.",
-    "title": "Students, clubs, universities and companies on one platform",
-    "lead": "Clubs announce their events, students find events and opportunities in one place, and companies reach students only as far as students allow.",
-    "cta": {
-      "events": "See events",
-      "clubs": "Explore clubs"
+    "title": "What's on campus this week?",
+    "stats": "{events, plural, one {# event} other {# events}} · {clubs, plural, one {# club} other {# clubs}} · {universities, plural, one {# university} other {# universities}}",
+    "week": {
+      "title": "This week",
+      "all": "See all"
     },
-    "points": {
-      "verified": "Students verify with their university email.",
-      "privacy": "Students decide who sees which of their details.",
-      "consent": "Koro does not sell student data; companies reach students with their permission."
+    "categories": {
+      "title": "Categories"
     },
-    "audiences": {
-      "title": "Who is it for?",
-      "student": {
-        "title": "For students",
-        "body": "Join clubs, register for events, and decide for yourself whether to accept companies' contact requests.",
-        "cta": "Sign up"
-      },
-      "club": {
-        "title": "For clubs",
-        "body": "Claim your club's page, create events, manage your members and record event check-in with a QR code.",
-        "cta": "Find your club"
-      },
-      "company": {
-        "title": "For companies",
-        "body": "Register your company; once the platform approves it, reach clubs and events and send students contact requests with their permission.",
-        "cta": "Register your company"
-      },
-      "university": {
-        "title": "For universities",
-        "body": "Career centres verify clubs and make announcements to students. Representative accounts are opened by invitation.",
-        "cta": "Sign in"
-      }
-    },
-    "events": {
-      "title": "Upcoming events",
-      "all": "All events",
-      "empty": "There are no upcoming public events right now."
+    "universities": {
+      "title": "Universities",
+      "all": "All universities"
     },
     "clubs": {
       "title": "Clubs",
       "all": "All clubs"
     },
-    "products": {
-      "title": "Our products",
-      "body": "Koro and Koala are two platforms owned by the same parent company.",
-      "link": "See our products"
+    "band": {
+      "label": "Clubs and companies",
+      "clubs": "Manage your club",
+      "companies": "For companies"
     }
   },
   "clubs": {
@@ -1046,6 +1021,14 @@
         "openPage": "Open page",
         "newTab": "(opens in a new tab)"
       }
+    },
+    "agenda": {
+      "more": "Show more",
+      "empty": "No events yet.",
+      "emptyWindow": "No events on these dates.",
+      "noResults": "No events match these filters.",
+      "exploreClubs": "Explore clubs",
+      "day": "{weekday}, {date}"
     }
   },
   "eventSearch": {

@@ -1,5 +1,11 @@
 import type { EtkinlikKartiVerisi } from '@/components/koro/etkinlik-karti';
+import { toEtkinlikKaynagi } from '@/components/koro/kaynak';
 import type { EventCardView } from '@/features/events/view';
+import {
+  IMPORTED_EVENT_TIME_ZONE,
+  importedEventPath,
+  type ImportedEventView,
+} from '@/features/imported-events/view';
 
 import { eventPath } from './paths';
 
@@ -48,4 +54,31 @@ export function sortEventCards(
   return unique.sort(
     (a, b) => sign * (Date.parse(a.startsAt) - Date.parse(b.startsAt)) || a.id.localeCompare(b.id),
   );
+}
+
+/**
+ * Otomatik toplanan etkinlik → kart (WEB-098; 07 Ç-4: Koro etkinliğiyle aynı kart, fark yalnız `kind` ve sağ alttaki
+ * düz metin kaynak rozeti). "Otomatik toplandı" (`label`) yazılmaz; kaynak alan adı ya da "Instagram" (BE-230
+ * `source_kind` gelince). Afiş (Q-84, BE-230 `image_url`) gelene dek yedek kapak: kulübe, kulüp yoksa kategoriye göre
+ * kadraj. Kulüp katalogda eşleşmişse düzenleyen satırı ve kapak çipi onun adı.
+ */
+export function importedEventKart(
+  event: ImportedEventView,
+  { organizer = true }: { organizer?: boolean } = {},
+): EtkinlikKartiVerisi {
+  const source = toEtkinlikKaynagi({ host: event.sourceHost, url: event.sourceUrl });
+  return {
+    id: event.id,
+    kind: 'imported',
+    href: importedEventPath(event.id),
+    title: event.title,
+    startsAt: event.startsAt,
+    ...(event.allDay ? { allDay: true } : {}),
+    timeZone: IMPORTED_EVENT_TIME_ZONE,
+    ...(organizer && event.club ? { organizer: { name: event.club.name } } : {}),
+    ...(event.locationText ? { place: event.locationText } : {}),
+    coverSeed: event.club?.slug ?? event.category,
+    ...(event.club ? { coverLabel: event.club.name } : {}),
+    ...(source ? { source } : {}),
+  };
 }

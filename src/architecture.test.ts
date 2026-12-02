@@ -89,6 +89,8 @@ describe('mimari', () => {
       'components/koro/filter-bar.tsx',
       'components/shell/site-search.tsx',
       'features/audit/server/org-audit.tsx',
+      // Ana sayfanın arama kutusu ve üniversite seçicisi → `/etkinlikler` (WEB-098).
+      'features/home/components/home-search.tsx',
       'features/stats/components/parts.tsx',
     ];
     const forms = files.flatMap(({ path, text }) =>

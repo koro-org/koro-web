@@ -71,13 +71,18 @@ test('imleç süzgeçle taşınır, yeni gönderim imleci düşürür', async ({
   expect(query.get('kategori')).toBe('technology');
 });
 
-for (const path of ['/etkinlikler', '/kulupler', '/sirketler']) {
+const NO_RESULTS = {
+  '/etkinlikler': tr.events.agenda.noResults,
+  '/kulupler': T.noResults,
+  '/sirketler': T.noResults,
+};
+for (const [path, noResults] of Object.entries(NO_RESULTS)) {
   test(`${path}: boş sonuçta açıklama ve temizleme`, async ({ page }) => {
     await page.goto(`${path}?ara=${NO_RESULT_QUERY}`);
-    await expect(page.getByText(T.noResults, { exact: true })).toBeVisible();
+    await expect(page.getByText(noResults, { exact: true })).toBeVisible();
     await page.getByRole('link', { name: T.clear, exact: true }).first().click();
     await expect(page).toHaveURL(new RegExp(`${path}$`));
-    await expect(page.getByText(T.noResults, { exact: true })).toHaveCount(0);
+    await expect(page.getByText(noResults, { exact: true })).toHaveCount(0);
   });
 }
 

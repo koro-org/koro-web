@@ -1,5 +1,6 @@
 import type { ImportedEventDTO } from '@/lib/api/generated/model';
 
+import { safeHttpUrl } from '@/components/koro/kaynak';
 import { EVENTS_PATH } from '@/features/public/paths';
 
 /**
@@ -26,16 +27,11 @@ export type ImportedEventView = {
   club?: { name: string; slug: string };
 };
 
-/** Kaynak adresi: yalnız mutlak http/https (Go doğruluyor; savunma, bağlantı `href`'e girer). */
-export function safeSourceUrl(value: string | undefined): string | undefined {
-  if (!value) return undefined;
-  try {
-    const url = new URL(value);
-    return url.protocol === 'https:' || url.protocol === 'http:' ? url.toString() : undefined;
-  } catch {
-    return undefined;
-  }
-}
+/**
+ * Kaynak adresi: yalnız mutlak http/https (Go doğruluyor; savunma, bağlantı `href`'e girer). Kural tek yerde:
+ * `safeHttpUrl` (WEB-097 `KaynakSatiri` de onu kullanır); bu ad eski çağıranlar için.
+ */
+export const safeSourceUrl = safeHttpUrl;
 
 /** Public görünüm: yalnız `kind: imported` (savunma); kanıt, güven, durum alanları zaten public DTO'da yok. */
 export function toImportedEventView(dto: ImportedEventDTO): ImportedEventView | null {
