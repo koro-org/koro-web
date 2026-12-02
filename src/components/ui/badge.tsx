@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
  * Durum rozeti (shadcn/ui `Badge`, WEB-048). Anlam yalnız renkte kalmaz: rozet metni durumu söyler (WCAG 1.4.1).
  */
 export const badgeVariants = cva(
-  'inline-flex w-fit shrink-0 items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap',
+  'inline-flex w-fit shrink-0 items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap [&_svg]:size-3 [&_svg]:shrink-0',
   {
     variants: {
       variant: {

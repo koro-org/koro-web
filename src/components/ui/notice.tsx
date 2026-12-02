@@ -7,13 +7,13 @@ import { cn } from '@/lib/utils';
  * Sayfa içi uyarı kutusu (shadcn/ui `Alert` karşılığı). Rolü çağıran verir (`role="status"` / `"alert"`): duyurulup
  * duyurulmayacağı içeriğe bağlıdır, bileşen karar vermez.
  */
-export const noticeVariants = cva('rounded-lg border px-4 py-3 text-sm', {
+export const noticeVariants = cva('rounded-xl border px-4 py-3 text-sm', {
   variants: {
     variant: {
       info: 'border-border bg-muted text-foreground',
       warning: 'border-transparent bg-warning text-warning-foreground',
-      success: 'border-success/40 bg-card text-success',
-      destructive: 'border-destructive/40 bg-card text-destructive',
+      success: 'border-success bg-card text-success',
+      destructive: 'border-2 border-destructive bg-card text-destructive',
     },
   },
   defaultVariants: { variant: 'info' },

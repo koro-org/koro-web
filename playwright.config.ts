@@ -28,6 +28,8 @@ export const webServer = {
     KORO_SECURITY_CONTACT: 'guvenlik@koro.example',
     // WEB-092: KoroBot bilgi sayfası iletişimli hâliyle sınanır (ayarsız hâli birim testinde).
     KORO_BOT_CONTACT: 'bot@koro.example',
+    // WEB-093: bileşen önizleme sayfası rota envanterinde (axe + 360 px + CSP) ve `e2e/components.spec.ts`'te sınanır.
+    KORO_COMPONENT_PREVIEW: 'on',
     NEXT_TELEMETRY_DISABLED: '1',
   },
 };
