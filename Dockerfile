@@ -28,6 +28,10 @@ ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     PORT=3000 \
     HOSTNAME=0.0.0.0
+# Taban imaj digest'i Alpine güvenlik düzeltmelerinin gerisinde kalabiliyor (OPS-029: node:24.23.0-alpine hâlâ
+# busybox 1.37.0-r31 ve openssl 3.5.9-r0 taşıyordu, Trivy HIGH). Yalnız gönderilen runner aşamasında, root iken
+# (USER'dan önce) OS paketleri yükseltilir; derleme aşamaları imaja girmez.
+RUN apk upgrade --no-cache
 # Çalışma anında paket yöneticisi gerekmez (CMD/HEALTHCHECK yalnız `node`). Taban imajın paketlediği npm, corepack ve
 # yarn kaldırılır: kendi bağımlılıkları (ör. npm'in brace-expansion/undici kopyaları) Trivy'de HIGH verip yayını
 # durduruyordu (WEB-066) ve uygulamanın lockfile'ıyla düzeltilemez; ayrıca saldırı yüzeyi küçülür.
