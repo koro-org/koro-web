@@ -31,7 +31,7 @@ vi.mock('next-intl/server', () => ({
 
 const privacyRoute = await import('@/app/[locale]/(public)/aydinlatma-metni/page');
 const termsRoute = await import('@/app/[locale]/(public)/kullanim-kosullari/page');
-const { SiteFooter } = await import('@/components/site-footer');
+const { SiteFooter } = await import('@/components/shell/site-footer');
 const { LEGAL_PATHS, legalPath, readAudience } = await import('./paths');
 
 const T = tr.legal;

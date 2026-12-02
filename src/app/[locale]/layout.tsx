@@ -6,7 +6,6 @@ import type { ReactNode } from 'react';
 
 import { Providers } from '@/components/providers';
 import { SkipLink } from '@/components/shell/skip-link';
-import { SiteFooter } from '@/components/site-footer';
 import { Toaster } from '@/components/ui/toast';
 import { TermsPromptProvider } from '@/features/consent/terms-prompt';
 import { APPLE_TOUCH_ICON_PATH, manifestPath, pwaPath } from '@/features/pwa/files';
@@ -26,10 +25,10 @@ import '../globals.css';
  * Önbellek veri katmanında kalır: public veri "use cache" + cacheTag (Go yayın webhook'u geçersiz kılar).
  * Statik HTML + hash/SRI tabanlı CSP ileride değerlendirilebilir (Next `experimental.sri`).
  * `TermsPromptProvider`: Go `consent.terms_acceptance_required` derse koşul kabul diyaloğu (WEB-009); public sayfa
- * eylemleri ve paneller de yazma yaptığı için kökte. `SiteFooter`: her sayfada Ürünlerimiz bağlantısı (WEB-045).
+ * eylemleri ve paneller de yazma yaptığı için kökte. Üst çubuk, altbilgi ve alt çubuk grup layout'larında (WEB-094:
+ * ana site, kimlik ve paneller ayrı kabuk); kök yalnız esnek sütun verir, kabuk içeriğini `flex-1` ile uzatır.
  * Stil (WEB-048): tema token'ları `globals.css`; "İçeriğe geç" (`SkipLink`) her sayfanın `<main id="main">`'ine atlar
- * (istemci geçişinde gizli tutulan önceki sayfanın `main`'ine değil, görünür olana; WEB-087), altbilgi sayfa kısa olsa
- * da en altta (esnek sütun).
+ * (istemci geçişinde gizli tutulan önceki sayfanın `main`'ine değil, görünür olana; WEB-087).
  * PWA (WEB-057): dilin manifesti, simgeler, tema rengi (açık/koyu) ve service worker kaydı (`features/pwa`).
  * Yazı tipi (WEB-093): Lexend Deca `next/font/local` (`app/fonts`); `--font-lexend-deca` `<html>`'de. Kısa bildirim
  * alanı `Toaster` (`toast()`; yalnız istemcide çizilir, CSP).
@@ -73,10 +72,9 @@ export default async function LocaleLayout({
         </SkipLink>
         <NextIntlClientProvider>
           <Providers>
-            <div className="flex-1">
+            <div className="flex flex-1 flex-col">
               <TermsPromptProvider>{children}</TermsPromptProvider>
             </div>
-            <SiteFooter />
             <Toaster />
           </Providers>
           <ServiceWorkerRegistration enabled={serverEnv().KORO_SERVICE_WORKER} />

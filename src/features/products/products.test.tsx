@@ -23,7 +23,7 @@ vi.mock('next-intl/server', () => ({
 
 const { default: Page, generateMetadata } =
   await import('@/app/[locale]/(public)/urunlerimiz/page');
-const { SiteFooter } = await import('@/components/site-footer');
+const { SiteFooter } = await import('@/components/shell/site-footer');
 const { resetServerEnvForTests } = await import('@/lib/env');
 const { PRODUCTS_PATH, productsView } = await import('./view');
 

@@ -278,24 +278,48 @@
     }
   },
   "shell": {
-    "menu": "Menü",
-    "areas": {
-      "label": "Alanların",
-      "personal": "Kişisel alan",
+    "menu": "Menü"
+  },
+  "site": {
+    "home": "Koro ana sayfa",
+    "nav": {
+      "label": "Ana menü",
+      "events": "Etkinlikler",
+      "clubs": "Kulüpler",
+      "universities": "Üniversiteler",
+      "tickets": "Biletler"
+    },
+    "search": {
+      "label": "Etkinlik ara",
+      "placeholder": "Etkinlik ara",
+      "submit": "Ara"
+    },
+    "account": {
+      "signIn": "Giriş yap",
+      "register": "Kayıt ol",
+      "menu": "Hesap menüsü",
+      "profile": "Profil",
+      "clubs": "Kulüplerim",
+      "messages": "Mesajlar",
+      "settings": "Ayarlar"
+    },
+    "panels": {
       "club": "Kulüp paneli",
       "company": "Şirket paneli",
       "university": "Üniversite paneli",
       "admin": "Yönetim"
     },
-    "public": {
-      "navLabel": "Keşfet",
-      "clubs": "Kulüpler",
-      "events": "Etkinlikler",
-      "companies": "Şirketler",
-      "universities": "Üniversiteler",
-      "signIn": "Giriş yap",
-      "register": "Kayıt ol",
-      "myPanel": "Panelim"
+    "bell": {
+      "label": "Bildirimler",
+      "unread": "Bildirimler, {count} okunmamış"
+    },
+    "bottomBar": {
+      "label": "Hızlı erişim",
+      "discover": "Keşfet",
+      "tickets": "Biletler",
+      "notifications": "Bildirimler",
+      "profile": "Profil",
+      "unread": "{count} okunmamış"
     }
   },
   "company": {
@@ -773,7 +797,6 @@
       "loginLink": "Giriş yap"
     },
     "session": {
-      "signedInAs": "{name} olarak giriş yaptın",
       "logout": "Çıkış yap"
     }
   },
@@ -2454,18 +2477,6 @@
     "not_found": "Bu içerik artık görüntülenemiyor: kaldırılmış ya da görme iznin yok."
   },
   "appShell": {
-    "nav": {
-      "label": "Öğrenci alanı",
-      "dashboard": "Panel",
-      "profile": "Profil",
-      "settings": "Ayarlar",
-      "myEvents": "Etkinliklerim",
-      "notifications": "Bildirimler",
-      "feed": "Duyurular",
-      "follows": "Takip",
-      "memberships": "Üyeliklerim",
-      "messages": "Mesajlar"
-    },
     "titles": {
       "myEvents": "Etkinliklerim",
       "clubEvents": "Kulüplerimin etkinlikleri",
@@ -7693,9 +7704,9 @@
   },
   "footer": {
     "label": "Site bağlantıları",
+    "resources": "Kaynaklar",
     "products": "Ürünlerimiz",
-    "security": "Güvenlik açığı bildir",
-    "bot": "KoroBot"
+    "security": "Güvenlik"
   },
   "products": {
     "title": "Ürünlerimiz",

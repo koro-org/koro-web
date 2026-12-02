@@ -22,9 +22,11 @@ import { useClearSessionState } from '../session-cleanup';
  * sayfa yerinde kalır (davet kabulünde "başka hesapla giriş yap", WEB-034). Bu tarayıcının web push aboneliği oturum
  * kapanmadan önce Go'dan silinir ve tarayıcıda kapatılır (WEB-058: ortak bilgisayarda bildirim sonraki kişiye gitmez);
  * bu adım çıkışı en çok `LOGOUT_WEB_PUSH_TIMEOUT_MS` bekletir, hatası çıkışı durdurmaz.
+ *
+ * `useLogout` akışı `LogoutButton` ve üst çubuktaki hesap menüsü (WEB-094) paylaşır: `logout()` bir kez çalışır (art
+ * arda tıklama yeni istek açmaz); başarısızsa sorun iletisinin anahtarını döndürür (`errorKey`, `tk` ile çevrilir).
  */
-export function LogoutButton({ onLoggedOut }: { onLoggedOut?: () => void } = {}) {
-  const t = useTranslations('auth.session');
+export function useLogout({ onLoggedOut }: { onLoggedOut?: () => void } = {}) {
   const { tk, has } = useKeyTranslator();
   const locale = useLocale();
   const clearSessionState = useClearSessionState();
@@ -32,8 +34,8 @@ export function LogoutButton({ onLoggedOut }: { onLoggedOut?: () => void } = {})
   const inFlight = useRef(false);
   const [errorKey, setErrorKey] = useState<string>();
 
-  const logout = async () => {
-    if (inFlight.current) return;
+  const logout = async (): Promise<string | undefined> => {
+    if (inFlight.current) return undefined;
     inFlight.current = true;
     setErrorKey(undefined);
     await withTimeout(removeWebPush(), LOGOUT_WEB_PUSH_TIMEOUT_MS).catch(() => undefined);
@@ -41,19 +43,28 @@ export function LogoutButton({ onLoggedOut }: { onLoggedOut?: () => void } = {})
       await mutateAsync();
     } catch (error) {
       if (!(error instanceof ApiError && error.status === 401)) {
-        setErrorKey(problemMessageKey(error, has));
+        const key = problemMessageKey(error, has);
+        setErrorKey(key);
         inFlight.current = false;
-        return;
+        return key;
       }
     }
     clearSessionState();
     if (onLoggedOut) {
       inFlight.current = false;
       onLoggedOut();
-      return;
+      return undefined;
     }
     hardNavigate(getPathname({ href: LOGIN_PATH, locale }));
+    return undefined;
   };
+
+  return { logout, isPending, errorKey, tk };
+}
+
+export function LogoutButton({ onLoggedOut }: { onLoggedOut?: () => void } = {}) {
+  const t = useTranslations('auth.session');
+  const { logout, isPending, errorKey, tk } = useLogout({ onLoggedOut });
 
   return (
     <>

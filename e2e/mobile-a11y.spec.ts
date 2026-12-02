@@ -397,10 +397,10 @@ test.describe('klavye', () => {
 
     await page.goto('/');
     await page.waitForLoadState('networkidle');
-    await page.getByRole('button', { name: tr.shell.menu, exact: true }).click();
+    // Ana menü dar ekranda da açık (WEB-094: üst çubuğun ikinci satırı; "Menü" düğmesi yok).
     await page
-      .getByRole('navigation', { name: tr.shell.public.navLabel })
-      .getByRole('link', { name: tr.shell.public.universities })
+      .getByRole('navigation', { name: tr.site.nav.label })
+      .getByRole('link', { name: tr.site.nav.universities })
       .click();
     await expect(page).toHaveURL(/\/universiteler$/);
     await expect(mains, 'önceki sayfanın main’i gizli kopya olarak DOM’da').toHaveCount(2);
@@ -441,12 +441,11 @@ test('üniversite dizini (WEB-070): liste, arama, boş sonuç, fakülte/bölüm/
   const U = tr.universities;
   await audit(page, '/universiteler');
   await expect(page.getByRole('heading', { level: 1, name: U.listTitle })).toBeVisible();
-  await page.getByRole('button', { name: tr.shell.menu, exact: true }).click();
   await expect(
     page
-      .getByRole('navigation', { name: tr.shell.public.navLabel })
-      .getByRole('link', { name: tr.shell.public.universities }),
-  ).toHaveAttribute('href', '/universiteler');
+      .getByRole('navigation', { name: tr.site.nav.label })
+      .getByRole('link', { name: tr.site.nav.universities }),
+  ).toHaveAttribute('aria-current', 'page');
   const detail = `/universiteler/${UNIVERSITY_ID}`;
   await expect(page.getByRole('link', { name: UNIVERSITY_RECORD.name })).toHaveAttribute(
     'href',
@@ -1241,14 +1240,39 @@ test.describe('oturumlu', () => {
     expect(bodies).toEqual([{ birth_date: '2004-05-17' }]);
   });
 
-  test('mobil menü açıkken', async ({ page }) => {
+  test('hesap menüsü ve alt çubuk (WEB-094)', async ({ page }) => {
     await audit(page, '/duyurular');
-    const menu = page.getByRole('button', { name: tr.shell.menu, exact: true });
-    await menu.click();
-    await expect(menu).toHaveAttribute('aria-expanded', 'true');
-    await expectPageChecks(page, '/duyurular (menü açık)');
+    // Alt çubuk: dört sekme, Keşfet ana sayfaya; menü düğmesi yok.
+    const bar = page.getByRole('navigation', { name: tr.site.bottomBar.label });
+    for (const name of [
+      tr.site.bottomBar.discover,
+      tr.site.bottomBar.tickets,
+      tr.site.bottomBar.notifications,
+      tr.site.bottomBar.profile,
+    ]) {
+      await expect(bar.getByRole('link', { name: new RegExp(`^${name}`) })).toBeVisible();
+    }
+    await expect(page.getByRole('button', { name: tr.shell.menu, exact: true })).toHaveCount(0);
+
+    const trigger = page.getByRole('button', { name: tr.site.account.menu, exact: true });
+    await trigger.click();
+    const menu = page.getByRole('menu');
+    for (const name of [
+      tr.site.account.profile,
+      tr.site.account.clubs,
+      tr.site.account.messages,
+      tr.site.account.settings,
+      tr.auth.session.logout,
+    ]) {
+      await expect(menu.getByRole('menuitem', { name, exact: true })).toBeVisible();
+    }
+    const { violations } = await new AxeBuilder({ page })
+      .include('[role="menu"]')
+      .options({ runOnly: { type: 'tag', values: AXE_TAGS } })
+      .analyze();
+    expect(violations.filter((v) => BLOCKING.has(v.impact ?? ''))).toEqual([]);
     await page.keyboard.press('Escape');
-    await expect(menu).toHaveAttribute('aria-expanded', 'false');
-    await expect(menu).toBeFocused();
+    await expect(menu).toBeHidden();
+    await expect(trigger).toBeFocused();
   });
 });

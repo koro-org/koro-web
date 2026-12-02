@@ -278,24 +278,48 @@
     }
   },
   "shell": {
-    "menu": "Menu",
-    "areas": {
-      "label": "Your areas",
-      "personal": "Personal area",
+    "menu": "Menu"
+  },
+  "site": {
+    "home": "Koro home",
+    "nav": {
+      "label": "Main menu",
+      "events": "Events",
+      "clubs": "Clubs",
+      "universities": "Universities",
+      "tickets": "Tickets"
+    },
+    "search": {
+      "label": "Search events",
+      "placeholder": "Search events",
+      "submit": "Search"
+    },
+    "account": {
+      "signIn": "Sign in",
+      "register": "Sign up",
+      "menu": "Account menu",
+      "profile": "Profile",
+      "clubs": "My clubs",
+      "messages": "Messages",
+      "settings": "Settings"
+    },
+    "panels": {
       "club": "Club panel",
       "company": "Company panel",
       "university": "University panel",
       "admin": "Administration"
     },
-    "public": {
-      "navLabel": "Explore",
-      "clubs": "Clubs",
-      "events": "Events",
-      "companies": "Companies",
-      "universities": "Universities",
-      "signIn": "Sign in",
-      "register": "Sign up",
-      "myPanel": "My dashboard"
+    "bell": {
+      "label": "Notifications",
+      "unread": "Notifications, {count} unread"
+    },
+    "bottomBar": {
+      "label": "Quick access",
+      "discover": "Explore",
+      "tickets": "Tickets",
+      "notifications": "Notifications",
+      "profile": "Profile",
+      "unread": "{count} unread"
     }
   },
   "company": {
@@ -773,7 +797,6 @@
       "loginLink": "Sign in"
     },
     "session": {
-      "signedInAs": "Signed in as {name}",
       "logout": "Sign out"
     }
   },
@@ -2454,18 +2477,6 @@
     "not_found": "This content is no longer available: it was removed or you are not allowed to see it."
   },
   "appShell": {
-    "nav": {
-      "label": "Student area",
-      "dashboard": "Dashboard",
-      "profile": "Profile",
-      "settings": "Settings",
-      "myEvents": "My events",
-      "notifications": "Notifications",
-      "feed": "Announcements",
-      "follows": "Following",
-      "memberships": "My memberships",
-      "messages": "Messages"
-    },
     "titles": {
       "myEvents": "My events",
       "clubEvents": "Events of my clubs",
@@ -7693,9 +7704,9 @@
   },
   "footer": {
     "label": "Site links",
+    "resources": "Sources",
     "products": "Our products",
-    "security": "Report a vulnerability",
-    "bot": "KoroBot"
+    "security": "Security"
   },
   "products": {
     "title": "Our products",
