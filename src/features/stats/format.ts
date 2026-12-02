@@ -40,27 +40,8 @@ export function metricView(metric: MetricDTO): MetricView {
   }
 }
 
-/** Oran ölçümünün pay/payda ipucu: ikisi de varsa (bastırılmamış) gösterilir. */
-export function metricFraction(
-  metric: MetricDTO,
-): { numerator: number; denominator: number } | null {
-  if (metric.suppressed || metric.unit === 'count' || metric.unit === 'kurus') return null;
-  if (metric.numerator === null || metric.denominator === null) return null;
-  return { numerator: metric.numerator, denominator: metric.denominator };
-}
-
-/** SR §6 kuzey yıldızı (BE-164): sayfanın başında ayrı gösterilir. */
+/** SR §6 kuzey yıldızı (BE-164): yönetim genel bakışında ilk ölçüm (WEB-102). */
 export const NORTH_STAR = 'engaged_verified_students';
-
-export function splitNorthStar(period: readonly MetricDTO[]): {
-  northStar?: MetricDTO;
-  rest: MetricDTO[];
-} {
-  return {
-    northStar: period.find((m) => m.metric === NORTH_STAR),
-    rest: period.filter((m) => m.metric !== NORTH_STAR),
-  };
-}
 
 /** Çevirisi olan anahtarın metni, yoksa Go'nun ham değeri (yeni enum değeri sayfayı düşürmez). */
 export function labelOr(

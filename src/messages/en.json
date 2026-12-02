@@ -4899,8 +4899,64 @@
     },
     "home": {
       "title": "Platform administration",
-      "intro": "The sections open to your roles are below. The server decides on every request what you may do; seeing a section does not mean every operation in it is open to you.",
-      "noSections": "No administration section is open to your roles."
+      "noSections": "No administration section is open to your roles.",
+      "range": {
+        "label": "Metrics period: {current}",
+        "preset": "Last {days} days",
+        "custom": "{from} – {to}"
+      },
+      "pending": {
+        "title": "Pending work",
+        "none": "No pending work.",
+        "orgReviews": "Organisation review",
+        "taxIdReviews": "Tax ID",
+        "clubClaims": "Club ownership",
+        "contentReports": "Reports",
+        "kvkkRequests": "KVKK requests",
+        "kvkkRequestsSecondApproval": "KVKK second approval",
+        "studentDocuments": "Student documents"
+      },
+      "alerts": {
+        "title": "Alerts",
+        "failingSources": "{count, plural, one {# collection source is failing} other {# collection sources are failing}}: {names}",
+        "silentSources": "{count, plural, one {# collection source is silent} other {# collection sources are silent}}: {names}",
+        "spendNearCap": "Collection spend has reached {percent}% of the monthly cap",
+        "open": "View"
+      },
+      "kpis": {
+        "title": "Metrics",
+        "about": "Definition of {name}",
+        "suppressed": "Fewer than 10",
+        "noData": "No data",
+        "names": {
+          "engaged_verified_students": "Engaged students",
+          "verified_active_students": "Active students",
+          "verified_clubs": "Verified clubs",
+          "event_attendance_rate": "Attendance rate"
+        },
+        "help": {
+          "engaged_verified_students": "Verified students who checked in to an event, had a contact request accepted or applied in the period. The north star metric.",
+          "verified_active_students": "Students with a valid verification who signed in within the last 30 days.",
+          "verified_clubs": "Active clubs whose management is confirmed.",
+          "event_attendance_rate": "Checked-in attendees over registrations in events with check-in that started in the period."
+        }
+      },
+      "recent": {
+        "title": "Recent activity",
+        "all": "All",
+        "empty": "No records in the last 7 days.",
+        "system": "System",
+        "unknownActor": "Unknown user",
+        "outcomes": {
+          "denied": "Denied",
+          "failure": "Failed"
+        }
+      },
+      "error": {
+        "message": "Could not load.",
+        "retry": "Try again",
+        "requestId": "Request ID: {id}"
+      }
     },
     "forbidden": {
       "title": "You do not have access to this page",
@@ -7846,71 +7902,6 @@
       "checkedIn": "Attended (check-in)",
       "noShow": "No-show",
       "attendanceRate": "Attendance rate"
-    },
-    "metrics": {
-      "title": "Product metrics",
-      "intro": "SR §6 metrics. Values counting people below 10 are not shown; monthly trends are in Metabase.",
-      "period": "Period metrics",
-      "current": "Current metrics",
-      "asOf": "Read at: {time}",
-      "suppressed": "Fewer than 10 people, not shown",
-      "noData": "No data",
-      "fraction": "{numerator, number} / {denominator, number}",
-      "note": "Ratios show numerator / denominator below. Revenue is gross order value per company (VAT included).",
-      "names": {
-        "engaged_verified_students": "Engaged verified students (north star)",
-        "verified_active_students": "Verified active students (30 days)",
-        "data_freshness_rate": "Data freshness rate (12 months)",
-        "verified_clubs": "Verified clubs",
-        "active_members_per_verified_club": "Active members per club",
-        "event_attendance_rate": "Event attendance rate",
-        "discoverability_rate": "Discoverability rate",
-        "contact_request_acceptance_rate": "Contact request acceptance rate",
-        "targeted_post_engagement_rate": "Targeted post engagement",
-        "paying_companies": "Paying companies",
-        "revenue_per_paying_company": "Revenue per paying company",
-        "package_renewal_rate": "Package renewal rate"
-      }
-    },
-    "admin": {
-      "queues": {
-        "title": "Waiting work",
-        "orgReviews": "Organizations awaiting review",
-        "taxIdReviews": "Companies awaiting a tax ID decision",
-        "clubClaims": "Pending club claims",
-        "contentReports": "Open or in-review reports",
-        "kvkkRequests": "KVKK requests",
-        "kvkkRequestsSecondApproval": "KVKK requests (second approval)",
-        "studentDocuments": "Student documents awaiting review",
-        "open": "Go to the queue"
-      },
-      "users": {
-        "title": "Users",
-        "total": "Total accounts",
-        "newInRange": "New in the period",
-        "emailVerified": "E-mail verified",
-        "verifiedStudents": "Verified students",
-        "byStatus": "By account status",
-        "byPersona": "By role chosen at sign-up"
-      },
-      "orgs": {
-        "title": "Organizations",
-        "newInRange": "New organizations in the period",
-        "kindNew": "{count, number} new in the period"
-      },
-      "content": {
-        "title": "Content",
-        "publishedInRange": "Posts published in the period",
-        "reportsInRange": "Reports filed in the period",
-        "postsByStatus": "Posts (by status)",
-        "reportsByStatus": "Reports (by status)"
-      },
-      "events": {
-        "title": "Events",
-        "upcoming": "Upcoming",
-        "heldInRange": "Held in the period",
-        "cancelledInRange": "Cancelled in the period"
-      }
     },
     "club": {
       "members": {

@@ -1,81 +1,98 @@
 import { getTranslations } from 'next-intl/server';
 
+import { EmptyState } from '@/components/ui/empty-state';
+import { PageHeader } from '@/components/ui/page-header';
+import {
+  HomeAlerts,
+  HomeKpis,
+  HomeSection,
+  HomeSectionError,
+  RangeMenu,
+  RecentActivity,
+} from '@/features/admin/home/components/home-sections';
+import { PendingWork } from '@/features/admin/home/components/pending-work';
+import { pendingBoxes } from '@/features/admin/home/home';
+import { readHomeAlerts, readRecent, settle } from '@/features/admin/home/server/read';
 import { adminTitle } from '@/features/admin/metadata';
 import { canHint } from '@/features/admin/roles';
 import { type AdminRouteParams, openAdminPage } from '@/features/admin/server/context';
 import { todayIn } from '@/features/audit/filters';
 import type { SearchParams } from '@/features/org/list';
-import {
-  AdminQueues,
-  PlatformOverview,
-  ProductMetrics,
-} from '@/features/stats/components/admin-stats';
-import { StatsRangeForm } from '@/features/stats/components/parts';
-import { hasQueues } from '@/features/stats/queues';
 import { statsRange } from '@/features/stats/range';
 import { readQueues, readStats } from '@/features/stats/server/read';
 import {
   type adminGetProductMetricsResponse,
   getAdminGetProductMetricsUrl,
 } from '@/lib/api/generated/endpoints/kvkk/kvkk';
-import {
-  getGetAdminStatsUrl,
-  type getAdminStatsResponse,
-} from '@/lib/api/generated/endpoints/stats/stats';
-import { ADMIN_PATHS } from '@/lib/routes';
 
 export const generateMetadata = adminTitle('home');
 
 /**
- * Yönetim paneli genel bakışı (WEB-015). Bölüm kartları WEB-095'te kalktı (gezinme yalnız yan menüde, 07 §1 ilke 8).
- * Platform yöneticisinde başta istatistikler (WEB-049): ürün ölçümleri (BE-164 `adminGetProductMetrics`) ve operasyon
- * sayıları (BE-163 `getAdminStats`), ortak tarih aralığıyla (adreste `baslangic`/`bitis`; varsayılan Go'nun son 30
- * günü). Okuma ikincildir: Go 403 verirse (rol, MFA'sız oturum) bölüm gizlenir, sayfa düşmez.
- * Kuyruk kartı (WEB-086, BE-196 `getAdminQueues`) her platform rolüne, en başta: aralıktan bağımsız anlık sayılar;
- * Go'nun hepsi `null` yanıtında (finans, talent) ya da 403/404/429'da kart yok (sayfa düşmez).
+ * Yönetim genel bakışı (WEB-102, 07 §4.7 PA): "bugün ne yapmalıyım". Sırayla bekleyen işler (BE-196
+ * `getAdminQueues`, her platform rolüne; sıfır kutu gizli), uyarılar (BE-231 toplama özeti; uç gelene dek yok),
+ * dört ölçüm (BE-164 `adminGetProductMetrics`, yalnız platform yöneticisi; dönem seçici başlıkta, kuyrukları
+ * etkilemez) ve denetim kaydından son 8 işlem (BE-128, `auditList` ipucu). Her okuma ikincildir: Go 403/404/429 →
+ * bölüm yok; başka Go hatası → bölüm yerinde "Yüklenemedi." Menüyü tekrar eden bölüm kartları yok (07 §1 ilke 8).
  */
 export default async function Page({
   params,
   searchParams,
 }: AdminRouteParams & { searchParams: Promise<SearchParams> }) {
   const ctx = await openAdminPage(params);
-  const showStats = canHint(ctx.roles, 'platformStats');
-  const showQueues = ctx.roles.length > 0;
   const today = todayIn(new Date());
   const range = statsRange(await searchParams, today);
-  const [t, queues, stats, metrics] = await Promise.all([
+  const showMetrics = canHint(ctx.roles, 'platformStats');
+  const showRecent = canHint(ctx.roles, 'auditList');
+  const [t, queues, metrics, recent, alerts] = await Promise.all([
     getTranslations('admin.home'),
-    showQueues ? readQueues() : null,
-    showStats
-      ? readStats<getAdminStatsResponse>((query) => getGetAdminStatsUrl(query), range)
-      : null,
-    showStats
-      ? readStats<adminGetProductMetricsResponse>(
-          (query) => getAdminGetProductMetricsUrl(query),
-          range,
+    ctx.roles.length > 0 ? settle(readQueues()) : null,
+    showMetrics
+      ? settle(
+          readStats<adminGetProductMetricsResponse>(
+            (query) => getAdminGetProductMetricsUrl(query),
+            range,
+          ),
         )
       : null,
+    showRecent ? settle(readRecent(today)) : null,
+    readHomeAlerts(),
   ]);
-  const shownRange =
-    stats?.data.range ?? (metrics ? { from: metrics.data.from, to: metrics.data.to } : null);
+  const metricsData = metrics?.ok ? metrics.value?.data : undefined;
+  const kvkkSecondApprovalOnly = !canHint(ctx.roles, 'dsrManage');
+  const queueData = queues?.ok ? queues.value : null;
   return (
     <main id="main">
-      <h1>{t('title')}</h1>
-      <p className="text-muted-foreground">{t('intro')}</p>
-      {queues && hasQueues(queues) ? (
-        <AdminQueues queues={queues} kvkkSecondApprovalOnly={!canHint(ctx.roles, 'dsrManage')} />
+      <PageHeader
+        title={t('title')}
+        actions={
+          metricsData ? (
+            <RangeMenu range={{ from: metricsData.from, to: metricsData.to }} today={today} />
+          ) : undefined
+        }
+      />
+      {ctx.roles.length === 0 ? <EmptyState title={t('noSections')} /> : null}
+      {queues && (!queues.ok || (queueData && pendingBoxes(queueData, false) !== null)) ? (
+        <HomeSection id="admin-home-pending" title={t('pending.title')}>
+          {queues.ok && queueData ? (
+            <PendingWork initial={queueData} kvkkSecondApprovalOnly={kvkkSecondApprovalOnly} />
+          ) : (
+            <HomeSectionError requestId={queues.ok ? undefined : queues.requestId} />
+          )}
+        </HomeSection>
       ) : null}
-      {shownRange ? (
-        <StatsRangeForm
-          id="admin-stats-range"
-          path={ADMIN_PATHS.home}
-          range={shownRange}
-          today={today}
-          invalid={Boolean(stats?.invalid || metrics?.invalid)}
-        />
+      <HomeAlerts alerts={alerts} />
+      {metrics && !metrics.ok ? (
+        <HomeSection id="admin-home-kpis" title={t('kpis.title')}>
+          <HomeSectionError requestId={metrics.requestId} />
+        </HomeSection>
       ) : null}
-      {metrics ? <ProductMetrics metrics={metrics.data} /> : null}
-      {stats ? <PlatformOverview stats={stats.data} /> : null}
+      {metricsData ? <HomeKpis metrics={metricsData} /> : null}
+      {recent && !recent.ok ? (
+        <HomeSection id="admin-home-recent" title={t('recent.title')}>
+          <HomeSectionError requestId={recent.requestId} />
+        </HomeSection>
+      ) : null}
+      {recent?.ok && recent.value ? <RecentActivity rows={recent.value} /> : null}
     </main>
   );
 }

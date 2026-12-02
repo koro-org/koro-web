@@ -4,7 +4,7 @@ import { ApiError } from '@/lib/api/http';
 import type { MetricDTO } from '@/lib/api/generated/model';
 
 import { isFiltered, keepKnown, rangeSearch, STATS_CLUB_CATEGORIES, statsFilters } from './filters';
-import { estimateView, labelOr, metricFraction, metricView, splitNorthStar } from './format';
+import { estimateView, labelOr, metricView } from './format';
 import { hasQueues, queueRows } from './queues';
 import { statsRange } from './range';
 
@@ -178,21 +178,6 @@ describe('gösterim kararları', () => {
     });
     // Tam kuruş değilse tutar uydurulmaz.
     expect(metricView(metric({ unit: 'kurus', value: 12.5 }))).toEqual({ kind: 'none' });
-  });
-
-  it('pay/payda yalnız oran ve ortalamada, bastırılmamışsa', () => {
-    expect(metricFraction(metric({ unit: 'ratio', denominator: 40, value: 0.3 }))).toEqual({
-      numerator: 12,
-      denominator: 40,
-    });
-    expect(metricFraction(metric({ unit: 'count' }))).toBeNull();
-    expect(metricFraction(metric({ unit: 'ratio', suppressed: true, numerator: null }))).toBeNull();
-  });
-
-  it('kuzey yıldızı ayrılır', () => {
-    const ns = metric({ metric: 'engaged_verified_students' });
-    const other = metric({ metric: 'paying_companies' });
-    expect(splitNorthStar([other, ns])).toEqual({ northStar: ns, rest: [other] });
   });
 
   it('çevirisi olmayan enum değeri ham kalır', () => {

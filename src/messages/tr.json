@@ -4899,8 +4899,64 @@
     },
     "home": {
       "title": "Platform yönetimi",
-      "intro": "Rolüne açık bölümler aşağıda. Hangi işlemi yapabileceğine her istekte sunucu karar verir; bir bölümü görmen o bölümdeki her işlemin sana açık olduğu anlamına gelmez.",
-      "noSections": "Rolüne açık bir yönetim bölümü yok."
+      "noSections": "Rolüne açık bir yönetim bölümü yok.",
+      "range": {
+        "label": "Ölçüm dönemi: {current}",
+        "preset": "Son {days} gün",
+        "custom": "{from} – {to}"
+      },
+      "pending": {
+        "title": "Bekleyen işler",
+        "none": "Bekleyen iş yok.",
+        "orgReviews": "Kuruluş onayı",
+        "taxIdReviews": "Vergi kimliği",
+        "clubClaims": "Kulüp sahipliği",
+        "contentReports": "Şikâyet",
+        "kvkkRequests": "KVKK başvurusu",
+        "kvkkRequestsSecondApproval": "KVKK ikinci onay",
+        "studentDocuments": "Öğrenci belgesi"
+      },
+      "alerts": {
+        "title": "Uyarılar",
+        "failingSources": "{count, plural, other {# toplama kaynağı hata veriyor}}: {names}",
+        "silentSources": "{count, plural, other {# toplama kaynağı sessiz}}: {names}",
+        "spendNearCap": "Toplama harcaması aylık tavanın %{percent} kadarına ulaştı",
+        "open": "Gör"
+      },
+      "kpis": {
+        "title": "Ölçümler",
+        "about": "{name} tanımı",
+        "suppressed": "10'dan az",
+        "noData": "Veri yok",
+        "names": {
+          "engaged_verified_students": "Etkileşen öğrenci",
+          "verified_active_students": "Aktif öğrenci",
+          "verified_clubs": "Doğrulanmış kulüp",
+          "event_attendance_rate": "Katılım oranı"
+        },
+        "help": {
+          "engaged_verified_students": "Dönemde etkinliğe giriş yapan, iletişim talebi kabul edilen ya da başvuru yapan doğrulanmış öğrenci sayısı. Kuzey yıldızı ölçümü.",
+          "verified_active_students": "Doğrulaması geçerli ve son 30 günde oturum açmış öğrenci sayısı.",
+          "verified_clubs": "Yönetimi onaylanmış, etkin kulüp sayısı.",
+          "event_attendance_rate": "Dönemde başlayan, girişte kod okutulan etkinliklerde gelenlerin kayıtlılara oranı."
+        }
+      },
+      "recent": {
+        "title": "Son işlemler",
+        "all": "Tümü",
+        "empty": "Son 7 günde kayıt yok.",
+        "system": "Sistem",
+        "unknownActor": "Bilinmeyen kullanıcı",
+        "outcomes": {
+          "denied": "Reddedildi",
+          "failure": "Başarısız"
+        }
+      },
+      "error": {
+        "message": "Yüklenemedi.",
+        "retry": "Tekrar dene",
+        "requestId": "İstek kimliği: {id}"
+      }
     },
     "forbidden": {
       "title": "Bu sayfaya erişimin yok",
@@ -7846,71 +7902,6 @@
       "checkedIn": "Katılan (check-in)",
       "noShow": "Gelmeyen",
       "attendanceRate": "Katılım oranı"
-    },
-    "metrics": {
-      "title": "Ürün ölçümleri",
-      "intro": "SR §6 ölçümleri. Kişi sayan değerler 10'un altındaysa gösterilmez; aylık eğilimler Metabase'te.",
-      "period": "Dönem ölçümleri",
-      "current": "Anlık ölçümler",
-      "asOf": "Okuma anı: {time}",
-      "suppressed": "10'dan az kişi, gösterilmiyor",
-      "noData": "Veri yok",
-      "fraction": "{numerator, number} / {denominator, number}",
-      "note": "Oranlarda altta pay / payda yazar. Gelir, şirket başına brüt sipariş tutarıdır (KDV dahil).",
-      "names": {
-        "engaged_verified_students": "Etkileşimli doğrulanmış öğrenci (kuzey yıldızı)",
-        "verified_active_students": "Doğrulanmış aktif öğrenci (30 gün)",
-        "data_freshness_rate": "Veri güncellik oranı (12 ay)",
-        "verified_clubs": "Doğrulanmış kulüp",
-        "active_members_per_verified_club": "Kulüp başına aktif üye",
-        "event_attendance_rate": "Etkinlik katılım oranı",
-        "discoverability_rate": "Keşfedilebilirlik oranı",
-        "contact_request_acceptance_rate": "İletişim talebi kabul oranı",
-        "targeted_post_engagement_rate": "Hedefli duyuru etkileşimi",
-        "paying_companies": "Ücretli şirket",
-        "revenue_per_paying_company": "Şirket başına gelir",
-        "package_renewal_rate": "Paket yenileme oranı"
-      }
-    },
-    "admin": {
-      "queues": {
-        "title": "Bekleyen işler",
-        "orgReviews": "İnceleme bekleyen kuruluş",
-        "taxIdReviews": "Vergi kimliği kararı bekleyen şirket",
-        "clubClaims": "Bekleyen kulüp sahiplik talebi",
-        "contentReports": "Açık ya da incelenen şikâyet",
-        "kvkkRequests": "Bekleyen KVKK başvurusu",
-        "kvkkRequestsSecondApproval": "Bekleyen KVKK başvurusu (ikinci onay)",
-        "studentDocuments": "İnceleme bekleyen öğrenci belgesi",
-        "open": "Kuyruğa git"
-      },
-      "users": {
-        "title": "Kullanıcılar",
-        "total": "Toplam hesap",
-        "newInRange": "Dönemde yeni",
-        "emailVerified": "E-postası doğrulanmış",
-        "verifiedStudents": "Doğrulanmış öğrenci",
-        "byStatus": "Hesap durumuna göre",
-        "byPersona": "Kayıtta seçilen role göre"
-      },
-      "orgs": {
-        "title": "Kuruluşlar",
-        "newInRange": "Dönemde yeni kuruluş",
-        "kindNew": "dönemde {count, number} yeni"
-      },
-      "content": {
-        "title": "İçerik",
-        "publishedInRange": "Dönemde yayımlanan gönderi",
-        "reportsInRange": "Dönemde gelen şikâyet",
-        "postsByStatus": "Gönderiler (duruma göre)",
-        "reportsByStatus": "Şikâyetler (duruma göre)"
-      },
-      "events": {
-        "title": "Etkinlikler",
-        "upcoming": "Yaklaşan",
-        "heldInRange": "Dönemde yapılan",
-        "cancelledInRange": "Dönemde iptal edilen"
-      }
     },
     "club": {
       "members": {
