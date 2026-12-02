@@ -132,6 +132,30 @@ describe('PasswordChangeForm', () => {
       expect(screen.getByLabelText('Yeni parola').getAttribute('aria-invalid')).toBe('true'),
     );
   });
+
+  it('Go kişisel bilgi içeren parola derse alan iletisi', async () => {
+    server.use(
+      problem('post', '/api/v1/me/password', {
+        code: 'identity.password_contains_personal_info',
+        status: 422,
+        errors: [
+          {
+            location: 'body.new_password',
+            message: 'must not contain your e-mail address or name',
+          },
+        ],
+      }),
+    );
+    renderWithProviders(<PasswordChangeForm mfaEnabled={false} />);
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText('Mevcut parola'), 'eski-parola-eski-parola');
+    await user.type(screen.getByLabelText('Yeni parola'), 'ayse-kaya-1990');
+    await user.click(screen.getByRole('button', { name: 'Parolayı değiştir' }));
+    await waitFor(() =>
+      expect(screen.getByLabelText('Yeni parola').getAttribute('aria-invalid')).toBe('true'),
+    );
+    expect(document.body.textContent).toContain('Parola e-posta adresini ya da adını içermemeli');
+  });
 });
 
 describe('EmailChangeConfirm (/dogrula/eposta-degisikligi)', () => {

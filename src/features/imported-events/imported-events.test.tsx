@@ -52,6 +52,9 @@ const DTO: ImportedEventDTO = {
   location_text: 'B-204',
   source_url: 'https://kulupler.ornek.edu.tr/etkinlik/1',
   source_host: 'kulupler.ornek.edu.tr',
+  source_kind: 'web',
+  source_handle: 'kulupler.ornek.edu.tr',
+  first_seen_at: '2026-11-20T09:00:00Z',
   university_id: '0190a000-0000-7000-8000-0000000092u1',
   club: { id: ORG, name: 'Robotik Kulübü', slug: 'robotik' },
 };

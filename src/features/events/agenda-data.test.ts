@@ -30,6 +30,9 @@ const imported = (id: string, startsAt: string): ImportedEventDTO => ({
   category: 'talk',
   source_url: 'https://ytu.edu.tr/e',
   source_host: 'ytu.edu.tr',
+  source_kind: 'web',
+  source_handle: 'ytu.edu.tr',
+  first_seen_at: '2026-11-20T09:00:00Z',
   university_id: UNIVERSITY_ID,
 });
 

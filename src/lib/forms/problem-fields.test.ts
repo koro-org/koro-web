@@ -49,6 +49,17 @@ describe('problemOutcome', () => {
     });
   });
 
+  it.each([
+    ['identity.weak_password', 'body.password', 'password'],
+    ['identity.password_too_common', 'body.password', 'password'],
+    ['identity.password_contains_personal_info', 'body.new_password', 'new_password'],
+  ])('parola kodu %s (%s) alana kendi iletisiyle düşer (BE-237)', (code, location, field) => {
+    const e = new ApiError(422, { code, status: 422, errors: [{ location, message: 'x' }] });
+    expect(problemOutcome(e, [...fields, 'new_password'], has)).toEqual({
+      fieldIssues: [{ field, messageKey: `errors.${code}` }],
+    });
+  });
+
   it('genel doğrulama hatasında alanlar genel iletiyi alır; Go metni kullanılmaz', () => {
     const e = new ApiError(422, {
       code: 'validation_failed',

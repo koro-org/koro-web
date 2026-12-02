@@ -25,7 +25,7 @@ export async function openUser(browser: Browser): Promise<Page> {
   return context.newPage();
 }
 
-/** Yeni hesabın parolası: e-postanın hiçbir parçasını içermez (Go parola kuralı), 15+ karakter. */
+/** Yeni hesabın parolası: e-postanın hiçbir parçasını içermez (Go parola kuralı); uzun ve yaygın olmayan bir parola. */
 export function newPassword(): string {
   return `Koro-Uctan-Uca-${randomBytes(6).toString('hex')}`;
 }
