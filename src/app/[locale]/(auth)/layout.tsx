@@ -1,20 +1,11 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 
-import { PageContainer } from '@/components/shell/page-container';
-import { SiteHeader } from '@/components/shell/site-header';
-import { Card } from '@/components/ui/card';
+import { SiteAuthShell } from '@/components/shell/site-auth-shell';
 
-/** Giriş/kayıt/doğrulama. Arama motoruna kapalı. Kabuk: yalnız marka + dar tek sütun (WEB-048). */
+/** Giriş/kayıt/doğrulama. Arama motoruna kapalı. Kabuk: ortada logo ve tek kart (07 §3.2, WEB-094). */
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 export default function Layout({ children }: { children: ReactNode }) {
-  return (
-    <>
-      <SiteHeader />
-      <PageContainer narrow>
-        <Card className="sm:p-8">{children}</Card>
-      </PageContainer>
-    </>
-  );
+  return <SiteAuthShell>{children}</SiteAuthShell>;
 }

@@ -24,7 +24,7 @@ vi.mock('next-intl/server', () => ({
 
 const { default: Page, generateMetadata } = await import('@/app/[locale]/(public)/guvenlik/page');
 const { default: sitemap } = await import('@/app/sitemap');
-const { SiteFooter } = await import('@/components/site-footer');
+const { SiteFooter } = await import('@/components/shell/site-footer');
 const { resetServerEnvForTests } = await import('@/lib/env');
 const { SECURITY_POLICY_PATH } = await import('@/lib/security-txt');
 const { DISCLOSURE_PATH, disclosureView } = await import('./view');
