@@ -7,7 +7,6 @@ import { z } from 'zod';
 import { ApiForm } from '@/components/forms/api-form';
 import { SelectField, SubmitButton, TextField } from '@/components/forms/fields';
 import { useStepUpGuard } from '@/components/forms/step-up';
-import { SectionCard } from '@/components/ui/card';
 import { useRouter } from '@/i18n/navigation';
 import {
   adminAddPilotIngestSources,
@@ -22,7 +21,8 @@ import { okData } from '@/lib/api/http';
 import { blankAsUndefined, filled } from '@/lib/forms/schema';
 import { useApiForm } from '@/lib/forms/use-api-form';
 import { useIdempotencyKeeper } from '@/lib/idempotency';
-import { ADMIN_PATHS } from '@/lib/routes';
+
+import { sourcePanelHref } from '../list';
 
 type UniversityOption = { value: string; label: string };
 
@@ -43,10 +43,16 @@ export const SOURCE_ADAPTERS = C.adapter.options;
 /**
  * Kaynak ekle (`adminCreateIngestSource`, 201; 03 §5.25 `ingest.source.create`, pad). Adres herkese açık http(s) sayfa
  * olmalı (Go: 80/443, kimlik bilgisi yok, özel/yerel adres yok → `ingest.url_not_allowed`), adaptör türü vermeli
- * (`ingest.adapter_mismatch`). Açık/kapalı başlangıç ortamın ayarı (Q-66: prod da açık); sonra ayrıntıdan değişir.
- * Başarıda kaynağın ayrıntısına gidilir.
+ * (`ingest.adapter_mismatch`). Açık/kapalı başlangıç ortamın ayarı (Q-66: prod da açık); sonra yan panelden değişir.
+ * "Kaynak ekle" yan panelinde (07 §4.5); başarıda panel kapanır ve yeni kaynağın paneli açılır.
  */
-export function CreateSourceForm({ universities }: { universities: readonly UniversityOption[] }) {
+export function CreateSourceForm({
+  universities,
+  onDone,
+}: {
+  universities: readonly UniversityOption[];
+  onDone?: () => void;
+}) {
   const t = useTranslations('admin.ingest.sources.create');
   const tKinds = useTranslations('admin.ingest.kinds');
   const router = useRouter();
@@ -60,57 +66,49 @@ export function CreateSourceForm({ universities }: { universities: readonly Univ
     interval_hours: '',
   });
   return (
-    <SectionCard aria-labelledby="ingest-create-title">
-      <h2 id="ingest-create-title">{t('title')}</h2>
-      <p>{t('intro')}</p>
-      <ApiForm
-        id="ingest-create"
-        form={form}
-        labels={{
-          kind: t('kind'),
-          adapter: t('adapter'),
-          url: t('url'),
-          label: t('label'),
-          university_id: t('university'),
-          club_id: t('club'),
-          interval_hours: t('interval'),
-        }}
-        submit={(body) =>
-          guard(async () =>
-            okData(await adminCreateIngestSource(body, { headers: idempotency.headers(body) })),
-          )
-        }
-        onSuccess={(source) => {
-          idempotency.reset();
-          router.push(ADMIN_PATHS.ingestSource(source.id));
-        }}
-      >
-        <SelectField
-          name="kind"
-          empty={t('choose')}
-          options={C.kind.options.map((value) => ({ value, label: tKinds(value) }))}
-          required
-        />
-        <SelectField
-          name="adapter"
-          empty={t('choose')}
-          options={SOURCE_ADAPTERS.map((value) => ({ value, label: value }))}
-          hint={t('adapterHint')}
-          required
-        />
-        <TextField name="url" type="url" autoCapitalize="off" spellCheck={false} required />
-        <TextField name="label" required />
-        <SelectField name="university_id" empty={t('choose')} options={universities} required />
-        <TextField name="club_id" hint={t('clubHint')} autoCapitalize="off" spellCheck={false} />
-        <TextField
-          name="interval_hours"
-          type="number"
-          inputMode="numeric"
-          hint={t('intervalHint')}
-        />
-        <SubmitButton>{t('submit')}</SubmitButton>
-      </ApiForm>
-    </SectionCard>
+    <ApiForm
+      id="ingest-create"
+      form={form}
+      labels={{
+        kind: t('kind'),
+        adapter: t('adapter'),
+        url: t('url'),
+        label: t('label'),
+        university_id: t('university'),
+        club_id: t('club'),
+        interval_hours: t('interval'),
+      }}
+      submit={(body) =>
+        guard(async () =>
+          okData(await adminCreateIngestSource(body, { headers: idempotency.headers(body) })),
+        )
+      }
+      onSuccess={(source) => {
+        idempotency.reset();
+        onDone?.();
+        router.push(sourcePanelHref(source.id));
+      }}
+    >
+      <SelectField
+        name="kind"
+        empty={t('choose')}
+        options={C.kind.options.map((value) => ({ value, label: tKinds(value) }))}
+        required
+      />
+      <SelectField
+        name="adapter"
+        empty={t('choose')}
+        options={SOURCE_ADAPTERS.map((value) => ({ value, label: value }))}
+        hint={t('adapterHint')}
+        required
+      />
+      <TextField name="url" type="url" autoCapitalize="off" spellCheck={false} required />
+      <TextField name="label" required />
+      <SelectField name="university_id" empty={t('choose')} options={universities} required />
+      <TextField name="club_id" hint={t('clubHint')} autoCapitalize="off" spellCheck={false} />
+      <TextField name="interval_hours" type="number" inputMode="numeric" hint={t('intervalHint')} />
+      <SubmitButton>{t('submit')}</SubmitButton>
+    </ApiForm>
   );
 }
 
@@ -129,9 +127,7 @@ export function PilotSourcesForm({ universities }: { universities: readonly Univ
   const [result, setResult] = useState<IngestPilotResultDTO>();
   const form = useApiForm(pilotSchema, { university_id: '' });
   return (
-    <SectionCard aria-labelledby="ingest-pilot-title">
-      <h2 id="ingest-pilot-title">{t('title')}</h2>
-      <p>{t('intro')}</p>
+    <>
       <p role="status" className="text-sm font-medium text-success">
         {result ? t('result', { created: result.created, existing: result.existing }) : null}
       </p>
@@ -162,6 +158,6 @@ export function PilotSourcesForm({ universities }: { universities: readonly Univ
         <SelectField name="university_id" empty={t('choose')} options={universities} required />
         <SubmitButton>{t('submit')}</SubmitButton>
       </ApiForm>
-    </SectionCard>
+    </>
   );
 }

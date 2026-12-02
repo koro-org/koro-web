@@ -1,26 +1,38 @@
 import { getTranslations } from 'next-intl/server';
 
-import { ImportedEventAdminList } from '@/features/admin/ingest/components/imported-event-admin-list';
-import { IMPORTED_STATUSES, SOURCE_PARAM } from '@/features/admin/ingest/list';
+import { buttonVariants } from '@/components/ui/button';
+import { PageHeader } from '@/components/ui/page-header';
+import { IngestStrip } from '@/features/admin/ingest/components/ingest-strip';
+import { QueueTabs } from '@/features/admin/ingest/components/queue-tabs';
+import { ReviewQueue } from '@/features/admin/ingest/components/review-queue';
+import {
+  DEFAULT_QUEUE_STATUS,
+  QUEUE_STATUSES,
+  queueTabHref,
+  SELECTED_PARAM,
+  SOURCE_PARAM,
+} from '@/features/admin/ingest/list';
+import { readStripSummary } from '@/features/admin/ingest/server/summary';
 import { ADMIN_PAGE_SIZE } from '@/features/admin/list';
 import { adminTitle } from '@/features/admin/metadata';
 import { type AdminRouteParams, openAdminPage } from '@/features/admin/server/context';
 import { guardAdminPage } from '@/features/admin/server/guard';
 import { fetchMine } from '@/features/me/server/fetch';
-import { FilterNav } from '@/features/org/components/filter-nav';
 import { enumParam, idParam, type SearchParams, STATUS_PARAM } from '@/features/org/list';
+import { Link } from '@/i18n/navigation';
 import {
   type adminListImportedEventsResponse,
   getAdminListImportedEventsUrl,
 } from '@/lib/api/generated/endpoints/ingest/ingest';
 import type { AdminListImportedEventsParams } from '@/lib/api/generated/model';
-import { ADMIN_PATHS } from '@/lib/routes';
 
 export const generateMetadata = adminTitle('importedEvents');
 
 /**
- * Toplanan etkinlikler (WEB-092; `adminListImportedEvents`, pad). Durum süzgeci adreste; kaldırma istekleri "gizli"de
- * (kuyruk). Kaynak süzgeci (`?kaynak=<uuid>`) kaynağın ayrıntı sayfasından gelir.
+ * Onay kuyruğu (07 §4.6 KU, §8.1 WEB-101; Q-82, BE-233): toplanan etkinlikler durum sekmeleriyle, varsayılan sekme
+ * "Onay bekleyen" (`pending_review`: en eski önce). Üstte maliyet ve tazelik şeridi (BE-231). Seçili kayıt
+ * `?secili=<uuid>`, kaynak süzgeci `?kaynak=<uuid>` (kaynağın panelinden). Birincil eylem "İncelemeye başla": ilk kaydı
+ * açar.
  */
 export default async function Page({
   params,
@@ -29,34 +41,51 @@ export default async function Page({
   await openAdminPage(params);
   return guardAdminPage(async () => {
     const search = await searchParams;
-    const status = enumParam(search, STATUS_PARAM, IMPORTED_STATUSES);
+    const status = enumParam(search, STATUS_PARAM, QUEUE_STATUSES) ?? DEFAULT_QUEUE_STATUS;
     const sourceId = idParam(search, SOURCE_PARAM);
+    const selectedId = idParam(search, SELECTED_PARAM);
     const query: AdminListImportedEventsParams = {
-      ...(status ? { status } : {}),
+      status,
       ...(sourceId ? { source_id: sourceId } : {}),
     };
-    const [t, first] = await Promise.all([
-      getTranslations('admin.ingest'),
+    const [t, first, summary] = await Promise.all([
+      getTranslations('admin.ingest.queue'),
       fetchMine<adminListImportedEventsResponse>(
         getAdminListImportedEventsUrl({ ...query, limit: ADMIN_PAGE_SIZE }),
       ),
+      readStripSummary(),
     ]);
+    const firstId = first.items[0]?.id;
+    const start = firstId && !selectedId ? queueTabHref(status, sourceId) : undefined;
     return (
       <main id="main">
-        <h1>{t('events.title')}</h1>
-        <p>{t('events.intro')}</p>
-        <FilterNav
-          label={t('events.statusFilter')}
-          path={ADMIN_PATHS.importedEvents}
-          name={STATUS_PARAM}
-          current={status}
-          query={{ [STATUS_PARAM]: status, [SOURCE_PARAM]: sourceId }}
-          options={[
-            { label: t('all') },
-            ...IMPORTED_STATUSES.map((value) => ({ value, label: t(`statuses.${value}`) })),
-          ]}
+        <PageHeader
+          title={t('title')}
+          actions={
+            start && firstId ? (
+              <Link
+                href={{ ...start, query: { ...start.query, [SELECTED_PARAM]: firstId } }}
+                className={buttonVariants()}
+              >
+                {t('start')}
+              </Link>
+            ) : undefined
+          }
         />
-        <ImportedEventAdminList key={JSON.stringify(query)} params={query} first={first} />
+        {summary ? <IngestStrip summary={summary} /> : null}
+        <QueueTabs value={status} pending={summary?.pending_review} sourceId={sourceId} />
+        {sourceId ? (
+          <p className="-mt-2 mb-4 text-sm text-muted-foreground">
+            {t('sourceFilter')} · <Link href={queueTabHref(status)}>{t('clearFilter')}</Link>
+          </p>
+        ) : null}
+        <ReviewQueue
+          key={JSON.stringify([query, selectedId])}
+          status={status}
+          sourceId={sourceId}
+          first={first}
+          selectedId={selectedId}
+        />
       </main>
     );
   });

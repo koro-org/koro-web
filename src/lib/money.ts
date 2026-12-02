@@ -51,6 +51,24 @@ export function formatMoney(amount: number, currency: string = DEFAULT_CURRENCY)
   return currencyFormat(currency).format(kurusToDecimal(amount));
 }
 
+/**
+ * Mikro dolar (Go `*_usd_micros`, toplama harcaması ve tavanı; BE-231) → `$12,40`, tam dolarda `$50`. Hesap yok:
+ * mikro → ondalık metin basamak işlemiyle, kuruşa yuvarlama yalnız biçimde (`Intl`, ondalık metin).
+ */
+const usdFormat = new Intl.NumberFormat(MONEY_LOCALE, {
+  style: 'currency',
+  currency: 'USD',
+  trailingZeroDisplay: 'stripIfInteger',
+});
+
+export function formatUsdMicros(micros: number): string {
+  if (!Number.isSafeInteger(micros))
+    throw new RangeError('money: mikro dolar tamsayısı bekleniyor');
+  const digits = String(Math.abs(micros)).padStart(7, '0');
+  const sign = micros < 0 ? '-' : '';
+  return usdFormat.format(`${sign}${digits.slice(0, -6)}.${digits.slice(-6)}` as `${number}`);
+}
+
 /** Baz puan (Go `vat_rate_bp`, 2000 = %20) → `%20`; basamak işlemiyle, kayan nokta yok. */
 export function formatRateBp(bp: number): string {
   if (!Number.isSafeInteger(bp) || bp < 0) throw new RangeError('money: baz puan bekleniyor');
