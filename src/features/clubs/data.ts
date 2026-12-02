@@ -3,9 +3,11 @@ import 'server-only';
 import { cacheLife, cacheTag } from 'next/cache';
 
 import { fetchPublic, LIST_MISSING } from '@/features/public/fetch';
+import { type EventCardView, toEventCards } from '@/features/events/view';
 import { getGetClubUrl, getListClubsUrl } from '@/lib/api/generated/endpoints/directory/directory';
-import type { ClubCardList, ClubDTO } from '@/lib/api/generated/model';
-import { clubTag, SITEMAP_TAG } from '@/lib/cache-tags';
+import { getListEventsUrl } from '@/lib/api/generated/endpoints/events/events';
+import type { ClubCardList, ClubDTO, EventCardList } from '@/lib/api/generated/model';
+import { clubTag, orgTag, SITEMAP_TAG } from '@/lib/cache-tags';
 import { listEventsQueryOrgIdMax } from '@/lib/api/generated/zod/events/events.zod';
 import { serverEnv } from '@/lib/env';
 
@@ -60,4 +62,42 @@ export async function loadClubOrgIds(name: string): Promise<string[]> {
     { missing: LIST_MISSING },
   );
   return page?.items.map((item) => item.club_id) ?? [];
+}
+
+/** Kulüp sayfasında gösterilen geçmiş etkinlik sayısı (daraltılmış bölüm, AS §4.4). */
+export const CLUB_PAST_EVENTS = 8;
+
+/**
+ * Kulübün geçmiş etkinlikleri (`listEvents?org_id&starts_to=<dün>`): Go tarih aralığı verilince biten etkinlikleri de
+ * döndürür; yalnız `starts_to` = dünün sonu, bugün başlayanlar yaklaşanlarda kalır. Go sıralaması yalnız
+ * başlangıç (eskiden yeniye) ya da yayın zamanı (yeniden eskiye) olduğu için en yenileri yaklaşık seçmek üzere
+ * `-published_at`; sayfa başlangıca göre yeniden sıralar. Gün önbellek anahtarına girer (`beforeDay`); etiket
+ * kulübünki (Go etkinlik değişince düzenleyen org etiketini gönderir). Hata (5xx, ağ) bölümü düşürür, sayfayı değil.
+ */
+export async function loadClubPastEvents(
+  org: { orgId: string; kind: string; slug: string },
+  beforeDay: string,
+  limit = CLUB_PAST_EVENTS,
+): Promise<EventCardView[]> {
+  try {
+    return await pastEvents(org, beforeDay, limit);
+  } catch {
+    return [];
+  }
+}
+
+async function pastEvents(
+  org: { orgId: string; kind: string; slug: string },
+  beforeDay: string,
+  limit: number,
+): Promise<EventCardView[]> {
+  'use cache';
+  const tag = orgTag(org.kind, org.slug);
+  if (tag) cacheTag(tag);
+  cacheLife('hours');
+  const page = await fetchPublic<EventCardList>(
+    getListEventsUrl({ org_id: [org.orgId], starts_to: beforeDay, sort: '-published_at', limit }),
+    { missing: LIST_MISSING },
+  );
+  return page ? toEventCards(page.items) : [];
 }

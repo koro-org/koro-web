@@ -454,9 +454,9 @@ test('üniversite dizini (WEB-070): liste, arama, boş sonuç, fakülte/bölüm/
 
   // JS'siz çalışan GET süzgeci: arama adrese `ara` olarak düşer, sonuç sunucudan gelir.
   await page.getByRole('searchbox', { name: U.searchQuery }).fill(UNIVERSITY_NO_MATCH);
-  await page.getByRole('button', { name: U.searchSubmit, exact: true }).click();
+  await page.getByRole('button', { name: tr.public.filters.submit, exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`\\?ara=${UNIVERSITY_NO_MATCH}$`));
-  await expect(page.getByText(U.noResults)).toBeVisible();
+  await expect(page.getByText(tr.public.filters.noResults)).toBeVisible();
   await expect(page.getByRole('searchbox', { name: U.searchQuery })).toHaveValue(
     UNIVERSITY_NO_MATCH,
   );
@@ -465,11 +465,11 @@ test('üniversite dizini (WEB-070): liste, arama, boş sonuç, fakülte/bölüm/
 
   await audit(page, detail);
   await expect(page.getByRole('heading', { level: 1, name: UNIVERSITY_RECORD.name })).toBeVisible();
-  const faculties = page.getByRole('region', { name: U.facultiesTitle });
-  await expect(
-    faculties.getByRole('heading', { level: 3, name: 'Mühendislik Fakültesi' }),
-  ).toBeVisible();
-  await expect(faculties.getByText('Bilgisayar Mühendisliği')).toBeVisible();
+  // Kampüs sayfası (WEB-100): fakülteler sayfanın sonunda daraltılmış.
+  await page.getByRole('heading', { level: 2, name: U.facultiesTitle }).click();
+  const faculty = page.getByRole('region', { name: 'Mühendislik Fakültesi' });
+  await expect(faculty.getByRole('heading', { level: 3 })).toBeVisible();
+  await expect(faculty.getByText('Bilgisayar Mühendisliği')).toBeVisible();
   const clubs = page.getByRole('region', { name: U.clubsTitle });
   await expect(clubs.getByRole('link', { name: 'Robotik Kulübü' })).toHaveAttribute(
     'href',

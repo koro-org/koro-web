@@ -101,6 +101,8 @@ describe('loadClubList', () => {
           slug: 'odtu-robotik',
           category: 'technology',
           memberCount: null,
+          claimed: true,
+          universityId: 'u1',
         },
       ],
       nextCursor: 'c2',

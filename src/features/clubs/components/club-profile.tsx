@@ -1,152 +1,150 @@
 import { getTranslations } from 'next-intl/server';
-import type { ReactNode } from 'react';
 
-import { actionBarClassName } from '@/components/ui/action-bar';
-import { Badge } from '@/components/ui/badge';
-import { SectionCard } from '@/components/ui/card';
+import { BosDurum } from '@/components/koro/bos-durum';
+import type { EtkinlikKartiVerisi } from '@/components/koro/etkinlik-karti';
 import { DescriptionList } from '@/components/ui/description-list';
-import { EmptyState } from '@/components/ui/empty-state';
-import { Notice } from '@/components/ui/notice';
-import { EventCardList } from '@/features/events/components/event-card-list';
-import { OrgActions } from '@/features/follows/components/org-actions';
-import type { EventCardView } from '@/features/events/view';
+import { EventCardGrid } from '@/features/public/components/event-card-grid';
 import { ExternalLink } from '@/features/public/components/external-link';
 import { JsonLd } from '@/features/public/components/json-ld';
 import { Paragraphs } from '@/features/public/components/paragraphs';
-import { ProfileHeader } from '@/features/public/components/profile-header';
 import { labelOr } from '@/features/public/labels';
-import { clubPath } from '@/features/public/paths';
+import { universityPath } from '@/features/public/paths';
 import { Link } from '@/i18n/navigation';
 import { newClubClaimPath } from '@/lib/routes';
 
 import { clubJsonLd } from '../seo';
 import type { ClubView } from '../view';
+import { ClubHeader } from './club-header';
 
-/** Kulüp sayfası (stilsiz semantik HTML; tasarım gelince yalnız sınıf/bileşen giydirilir). */
+/**
+ * Kulüp sayfası (WEB-100; 07 §3.1, AS §4.4). Blok sırası: başlık (`ClubHeader`: kapak/bant, amblem, ad + tik, tek
+ * satır bilgi, Takip et, sosyal simgeler, sekmeler) → sekme içeriği → en altta küçük "Bu kulübü yönetiyor musun?
+ * Sahiplen" (Yelp deseni; sahiplenilmemiş kulüpte üst bant yok, 07 §6.3).
+ * - **Etkinlikler** (varsayılan): yaklaşanlar kart ızgarası (Koro ve toplanan etkinlik tek kartla, 07 Ç-4; sıralı),
+ *   altında "Geçmiş etkinlikler" daraltılmış (`<details>`; yoksa bölüm yok).
+ * - **Hakkında** (`?sekme=hakkinda`): açıklama ve bilgiler. İlk ekranda açıklama paragrafı yok (07 ilke 2).
+ * Kişisel veri yok (üye listesi yok, sayılar Go'da k-anonim).
+ */
 export async function ClubProfile({
   club,
-  events,
+  tab,
+  upcoming,
+  past,
+  hasPosts,
   url,
-  posts,
-  imported,
+  now,
 }: {
   club: ClubView;
-  events: EventCardView[];
+  tab: 'events' | 'about';
+  /** Yaklaşan etkinlikler (Koro + toplanan), başlangıca göre sıralı. */
+  upcoming: readonly EtkinlikKartiVerisi[];
+  /** Geçmiş etkinlikler, en yeni önce. */
+  past: readonly EtkinlikKartiVerisi[];
+  /** Duyurular sekmesi yalnız duyuru varken (07 ilke 6). */
+  hasPosts: boolean;
   url: string;
-  /** Duyurular bölümü (`OrgPostsSection`, WEB-035). */
-  posts?: ReactNode;
-  /** Kulübün resmî sayfalarından otomatik toplanan etkinlikler (`ImportedEventsSection`, WEB-092); Koro etkinliği değil. */
-  imported?: ReactNode;
+  /** İstek anı ("Bugün" rozeti). */
+  now?: number;
 }) {
-  const t = await getTranslations();
-  const categories = await getTranslations('clubs.categories');
+  const t = await getTranslations('clubs');
   const { org } = club;
-  const path = clubPath(org.slug);
   return (
     <main id="main">
       <JsonLd data={clubJsonLd(club, url)} />
-      <article>
-        <ProfileHeader
-          title={org.name}
-          logo={
-            org.logoUrl
-              ? { src: org.logoUrl, alt: t('public.logoAlt', { name: org.name }) }
-              : undefined
-          }
-          subtitle={club.university.name}
-          badges={org.verified ? <Badge variant="success">{t('public.verified')}</Badge> : null}
-        />
-        {org.suspended ? (
-          <Notice role="status" variant="warning" className="mb-4">
-            {t('public.suspended')}
-          </Notice>
-        ) : null}
-        {club.claimed ? null : <Notice className="mb-4">{t('clubs.unclaimed')}</Notice>}
-        <Paragraphs text={org.description} />
-
-        <SectionCard aria-labelledby="club-details">
-          <h2 id="club-details">{t('public.details')}</h2>
-          <DescriptionList>
-            <dt>{t('clubs.university')}</dt>
-            <dd>{club.university.name}</dd>
-            <dt>{t('clubs.category')}</dt>
-            <dd>{labelOr(categories, club.category)}</dd>
-            <dt>{t('clubs.joinPolicy')}</dt>
-            <dd>{t(`clubs.joinPolicies.${club.joinPolicy}`)}</dd>
-            {club.membershipPrivate || club.memberCount !== null ? (
-              <>
-                <dt>{t('clubs.membership')}</dt>
-                <dd>
-                  {club.memberCount !== null
-                    ? t('clubs.members', { count: club.memberCount })
-                    : t('clubs.membershipPrivate')}
-                </dd>
-              </>
-            ) : null}
-            {org.followerCount !== null ? (
-              <>
-                <dt>{t('public.followersTitle')}</dt>
-                <dd>{t('public.followers', { count: org.followerCount })}</dd>
-              </>
-            ) : null}
-            {club.foundedYear ? (
-              <>
-                <dt>{t('clubs.founded')}</dt>
-                <dd>{club.foundedYear}</dd>
-              </>
-            ) : null}
-            <dt>{t('public.city')}</dt>
-            <dd>{org.city ?? club.university.city}</dd>
-            {org.websiteUrl ? (
-              <>
-                <dt>{t('public.website')}</dt>
-                <dd>
-                  <ExternalLink href={org.websiteUrl}>{org.websiteUrl}</ExternalLink>
-                </dd>
-              </>
-            ) : null}
-          </DescriptionList>
-        </SectionCard>
-
-        {club.socialLinks.length > 0 ? (
-          <section aria-labelledby="club-social" className="mb-6">
-            <h2 id="club-social">{t('clubs.social')}</h2>
-            <ul className={actionBarClassName}>
-              {club.socialLinks.map((l) => (
-                <li key={l.network}>
-                  <ExternalLink href={l.url}>{l.network}</ExternalLink>
-                </li>
-              ))}
-            </ul>
+      <ClubHeader club={club} tab={tab} hasPosts={hasPosts} />
+      {tab === 'about' ? (
+        <ClubAbout club={club} />
+      ) : (
+        <>
+          <section aria-labelledby="club-events" className="mb-10">
+            <h2 id="club-events" className="sr-only">
+              {t('upcomingEvents')}
+            </h2>
+            {upcoming.length > 0 ? (
+              <EventCardGrid events={upcoming} {...(now !== undefined ? { now } : {})} />
+            ) : (
+              <BosDurum kind="start" title={t('noEvents')} />
+            )}
           </section>
-        ) : null}
+          {past.length > 0 ? (
+            <details className="group mb-10">
+              <summary className="mb-4 inline-flex min-h-11 cursor-pointer items-center gap-2 text-xl font-bold">
+                <h2 className="my-0 text-xl">{t('pastEvents')}</h2>
+              </summary>
+              <EventCardGrid events={past} />
+            </details>
+          ) : null}
+        </>
+      )}
 
-        <section aria-labelledby="club-events" className="mb-6">
-          <h2 id="club-events">{t('clubs.upcomingEvents')}</h2>
-          {events.length > 0 ? (
-            <EventCardList events={events} headingLevel={3} />
-          ) : (
-            <EmptyState title={t('clubs.noEvents')} />
-          )}
-        </section>
-
-        {imported}
-
-        {posts}
-
-        {org.suspended ? null : (
-          <footer className="border-t pt-4">
-            <OrgActions orgId={org.orgId} joinable returnPath={path} />
-            {/* Sahiplenme başvurusu (WEB-034): sahiplenilmiş kulüp de başvuru alır (birden çok yönetici); oturumsuz okuru
-                proxy girişe, dönüşte forma götürür. Bağlantı herkes için aynıdır (önbellekli gövdede). */}
-            <p>
-              <Link href={newClubClaimPath(org.orgId)} rel="nofollow">
-                {t(club.claimed ? 'clubs.claimAsAdmin' : 'clubs.claim')}
-              </Link>
-            </p>
-          </footer>
-        )}
-      </article>
+      {org.suspended ? null : (
+        <footer className="mt-12 border-t pt-6 text-sm text-muted-foreground">
+          {/* Sahiplenme başvurusu (WEB-034): sahiplenilmiş kulüp de başvuru alır (birden çok yönetici); oturumsuz okuru
+              proxy girişe, dönüşte forma götürür. Bağlantı herkes için aynıdır (önbellekli gövdede). */}
+          <p className="m-0">
+            {t(club.claimed ? 'adminPrompt' : 'claimPrompt')}{' '}
+            <Link
+              href={newClubClaimPath(org.orgId)}
+              rel="nofollow"
+              className="font-semibold text-primary underline-offset-2 hover:underline"
+            >
+              {t(club.claimed ? 'claimAsAdmin' : 'claim')}
+            </Link>
+          </p>
+        </footer>
+      )}
     </main>
+  );
+}
+
+/** "Hakkında" sekmesi: açıklama ve bilgiler. Veri yoksa satır yok (07 ilke 6). */
+async function ClubAbout({ club }: { club: ClubView }) {
+  const [t, tPublic, categories] = await Promise.all([
+    getTranslations('clubs'),
+    getTranslations('public'),
+    getTranslations('clubs.categories'),
+  ]);
+  const { org } = club;
+  return (
+    <section aria-labelledby="club-about" className="mb-10 max-w-3xl">
+      <h2 id="club-about">{t('tabs.about')}</h2>
+      <Paragraphs text={org.description} />
+      <DescriptionList>
+        <dt>{t('university')}</dt>
+        <dd>
+          <Link href={universityPath(club.university.universityId)}>{club.university.name}</Link>
+        </dd>
+        <dt>{t('category')}</dt>
+        <dd>{labelOr(categories, club.category)}</dd>
+        <dt>{t('joinPolicy')}</dt>
+        <dd>{t(`joinPolicies.${club.joinPolicy}`)}</dd>
+        {club.membershipPrivate || club.memberCount !== null ? (
+          <>
+            <dt>{t('membership')}</dt>
+            <dd>
+              {club.memberCount !== null
+                ? t('members', { count: club.memberCount })
+                : t('membershipPrivate')}
+            </dd>
+          </>
+        ) : null}
+        {club.foundedYear ? (
+          <>
+            <dt>{t('founded')}</dt>
+            <dd>{club.foundedYear}</dd>
+          </>
+        ) : null}
+        <dt>{tPublic('city')}</dt>
+        <dd>{org.city ?? club.university.city}</dd>
+        {org.websiteUrl ? (
+          <>
+            <dt>{tPublic('website')}</dt>
+            <dd>
+              <ExternalLink href={org.websiteUrl}>{org.websiteUrl}</ExternalLink>
+            </dd>
+          </>
+        ) : null}
+      </DescriptionList>
+    </section>
   );
 }

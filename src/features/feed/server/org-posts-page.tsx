@@ -3,9 +3,11 @@ import 'server-only';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
+import type { ReactNode } from 'react';
 
 import { EmptyState } from '@/components/ui/empty-state';
 import { requirePublicOrg } from '@/features/orgs/resolve';
+import type { OrgView } from '@/features/orgs/view';
 import { Pager } from '@/features/public/components/pager';
 import { CURSOR_PARAM, orgPath, orgPostsPath, readCursor } from '@/features/public/paths';
 import { publicPageMetadata } from '@/features/public/seo';
@@ -56,20 +58,37 @@ export async function orgPostsPageMetadata(
   });
 }
 
-export async function renderOrgPostsPage(props: OrgPostsPageProps, kind: PublicOrgKind) {
+/**
+ * `header`: kuruluşun kendi başlığı (kulüp, WEB-100: `ClubHeader` + "Duyurular" sekmesi); verilirse sayfanın `h1`'i
+ * odur ve kuruluş bağlantısı + "<ad> duyuruları" başlığı çizilmez. Verilmezse (şirket) eski baş.
+ */
+export async function renderOrgPostsPage(
+  props: OrgPostsPageProps,
+  kind: PublicOrgKind,
+  header?: (org: OrgView) => Promise<ReactNode>,
+) {
   const { org, cursor, filter, path } = await resolve(props, kind);
   const page = await loadOrgPosts(org, { cursor, kinds: kindsOf(filter) });
   if (!page) notFound();
   const t = await getTranslations('feed.orgPosts');
   return (
     <main id="main">
-      <p className="mb-2 text-sm">
-        <Link href={orgPath(org.kind, org.slug)!}>{org.name}</Link>
-      </p>
-      <h1>{t('pageTitle', { name: org.name })}</h1>
+      {header ? (
+        <>
+          {await header(org)}
+          <h2 className="sr-only">{t('pageTitle', { name: org.name })}</h2>
+        </>
+      ) : (
+        <>
+          <p className="mb-2 text-sm">
+            <Link href={orgPath(org.kind, org.slug)!}>{org.name}</Link>
+          </p>
+          <h1>{t('pageTitle', { name: org.name })}</h1>
+        </>
+      )}
       <KindNav path={path} current={filter} />
       {page.items.length > 0 ? (
-        <PostSummaryList items={page.items} headingLevel={2} />
+        <PostSummaryList items={page.items} headingLevel={header ? 3 : 2} />
       ) : (
         <EmptyState title={t(filter ? 'emptyKind' : 'empty')} />
       )}

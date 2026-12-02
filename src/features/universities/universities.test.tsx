@@ -11,7 +11,9 @@ import {
   getListDepartmentsMockHandler,
   getListUniversitiesMockHandler,
 } from '@/lib/api/generated/endpoints/directory/directory.msw';
+import { getListEventsMockHandler } from '@/lib/api/generated/endpoints/events/events.msw';
 import type { ClubCardDTO, DepartmentDTO } from '@/lib/api/generated/model';
+import { publicEvent } from '@/test/fixtures/public';
 import tr from '@/messages/tr.json';
 import { problem, server } from '@/test/msw';
 import { cacheCalls, resetCacheCalls } from '@/test/next-cache';
@@ -20,6 +22,8 @@ import { resolveServerTree } from '@/test/server-tree';
 import { http, HttpResponse } from 'msw';
 
 vi.mock('next/cache', async () => (await import('@/test/next-cache')).nextCacheMock);
+vi.mock('next/headers', () => ({ headers: async () => new Headers() }));
+vi.mock('next/server', () => ({ connection: async () => undefined }));
 vi.mock('next/navigation', () => ({
   notFound: () => {
     throw new Error('NEXT_NOT_FOUND');
@@ -255,7 +259,7 @@ describe('yükleyiciler', () => {
 });
 
 describe('/universiteler', () => {
-  it('kartlar ayrıntıya bağlanır, arama kutusu GET süzgeci, sonraki sayfa aramayı taşır', async () => {
+  it('kutular ayrıntıya bağlanır, arama kutusu GET filtresi, sonraki sayfa aramayı taşır', async () => {
     server.use(getListUniversitiesMockHandler({ items: [card], next_cursor: 'n' }));
     await render(await ListPage({ params, searchParams: searchParams({ ara: 'odtü' }) }));
 
@@ -263,21 +267,27 @@ describe('/universiteler', () => {
     expect(screen.getByRole('link', { name: university.name }).getAttribute('href')).toBe(
       `/universiteler/${UNIVERSITY_ID}`,
     );
-    expect(screen.getByText('ODTÜ · Ankara · Devlet üniversitesi')).toBeTruthy();
-    const form = screen.getByRole('search', { name: T.searchLabel });
+    // Logo yoksa kısa ad amblemde (süs); açıklama paragrafı yok (07 ilke 2).
+    expect(screen.queryByText(T.listDescription)).toBeNull();
+    const form = screen.getByRole('search', { name: tr.public.filters.label });
     expect(form.getAttribute('method')).toBe('get');
-    expect(within(form).getByRole<HTMLInputElement>('searchbox').value).toBe('odtü');
+    expect(
+      within(form).getByRole<HTMLInputElement>('searchbox', { name: T.searchQuery }).value,
+    ).toBe('odtü');
     expect(screen.getByRole('link', { name: tr.public.nextPage }).getAttribute('href')).toBe(
       '/universiteler?ara=odt%C3%BC&sonraki=n',
     );
   });
 
-  it('boş durum: aramada "eşleşmedi", aramasız genel metin', async () => {
+  it('boş durum: aramada "filtreye uyan yok" + temizle, aramasız genel metin', async () => {
     server.use(getListUniversitiesMockHandler({ items: [] }));
     const searched = await render(
       await ListPage({ params, searchParams: searchParams({ ara: 'yok' }) }),
     );
-    expect(screen.getByText(T.noResults)).toBeTruthy();
+    expect(screen.getByText(tr.public.filters.noResults)).toBeTruthy();
+    expect(
+      screen.getAllByRole('link', { name: tr.public.filters.clear })[0]?.getAttribute('href'),
+    ).toBe('/universiteler');
     searched.unmount();
 
     await render(await ListPage({ params, searchParams: searchParams() }));
@@ -308,7 +318,25 @@ describe('/universiteler', () => {
 });
 
 describe('/universiteler/[universite]', () => {
-  const stub = ({ next_cursor }: { next_cursor?: string } = {}) =>
+  const future = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
+  const event = (id: string, title: string, startsAt: string, category = 'workshop') =>
+    publicEvent({
+      event_id: `0192f0a4-7b1c-7d2e-8f3a-${id.padStart(12, '0')}`,
+      slug: id,
+      title,
+      category,
+      starts_at: startsAt,
+      ends_at: startsAt,
+      cover_public_url: undefined,
+    });
+  const stub = ({
+    next_cursor,
+    events = [
+      event('1', 'Bugünkü atölye', new Date(Date.now() + 60_000).toISOString()),
+      event('2', 'Uzak söyleşi', future(40), 'talk'),
+    ],
+  }: { next_cursor?: string; events?: unknown[] } = {}) => {
+    let eventsUrl = new URL('http://x');
     server.use(
       getGetUniversityMockHandler(university),
       getListDepartmentsMockHandler({
@@ -319,33 +347,72 @@ describe('/universiteler/[universite]', () => {
         ],
       }),
       getListClubsMockHandler({ items: [clubCard()], next_cursor }),
+      getListEventsMockHandler(({ request }) => {
+        eventsUrl = new URL(request.url);
+        return { items: events } as never;
+      }),
     );
+    return () => eventsUrl;
+  };
 
-  it('fakülteler, bölümler, kulüpler; örnek veri kodu görünmez, JSON-LD var', async () => {
-    stub();
+  it('kampüs sayfası: başlık + takip, tarih çipleri, şerit, kategoriler, kulüpler, fakülteler daraltılmış', async () => {
+    const eventsUrl = stub();
     const { container } = await render(await DetailPage({ params: detailParams() }));
 
-    expect(screen.getByRole('heading', { level: 1, name: university.name })).toBeTruthy();
-    const faculties = screen.getByRole('region', { name: T.facultiesTitle });
-    const headings = within(faculties)
-      .getAllByRole('heading', { level: 3 })
-      .map((h) => h.textContent);
-    expect(headings).toEqual(['Mühendislik Fakültesi', 'Mimarlık Fakültesi', T.otherDepartments]);
-    const items = within(faculties)
-      .getAllByRole('listitem')
-      .map((li) => li.textContent);
-    expect(items).toEqual([
-      'Bilgisayar Mühendisliği · Lisans',
-      'Makine Mühendisliği · Lisans · 4 yıl',
-      'Ortak Program · Yüksek lisans',
+    expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual([
+      university.name,
     ]);
-    expect(within(faculties).getByText(T.noDepartments)).toBeTruthy();
+    // Bilgi satırı: şehir · yaklaşan etkinlik · kulüp (Go listesi tamken sayı).
+    expect(screen.getByText('Ankara · 2 yaklaşan etkinlik · 1 kulüp')).toBeTruthy();
+    // Oturumsuz okur: "Takip et" giriş bağlantısı, dönüşte bu sayfa.
+    const follow = screen.getAllByRole('link', { name: tr.follows.actions.follow })[0];
+    expect(follow?.getAttribute('href')).toContain('/giris');
+
+    // Tarih çipleri kampüse süzülmüş etkinlik listesine götürür.
+    const dates = screen.getByRole('group', { name: tr.public.filters.dates.label });
+    expect(
+      within(dates).getByRole('link', { name: tr.public.filters.dates.today }).getAttribute('href'),
+    ).toBe(`/etkinlikler?universite=${UNIVERSITY_ID}&tarih=bugun`);
+
+    // Bu hafta yalnız bu haftanın etkinliği; uzak etkinlik şeritte yok.
+    const strip = screen.getByRole('region', { name: T.thisWeek });
+    expect(within(strip).getByRole('link', { name: 'Bugünkü atölye' })).toBeTruthy();
+    expect(within(strip).queryByRole('link', { name: 'Uzak söyleşi' })).toBeNull();
+    expect(eventsUrl().searchParams.getAll('university_id')).toEqual([UNIVERSITY_ID]);
+
+    const categories = screen.getByRole('group', { name: T.categoriesTitle });
+    expect(
+      within(categories)
+        .getAllByRole('link')
+        .map((a) => [a.textContent, a.getAttribute('href')]),
+    ).toEqual([
+      [`${tr.events.categories.talk}1`, `/etkinlikler?universite=${UNIVERSITY_ID}&kategori=talk`],
+      [
+        `${tr.events.categories.workshop}1`,
+        `/etkinlikler?universite=${UNIVERSITY_ID}&kategori=workshop`,
+      ],
+    ]);
 
     const clubs = screen.getByRole('region', { name: T.clubsTitle });
     expect(within(clubs).getByRole('link', { name: 'Robotik Kulübü' }).getAttribute('href')).toBe(
       '/kulupler/robotik',
     );
+    expect(within(clubs).getByRole('img', { name: tr.koro.club.verified })).toBeTruthy();
     expect(within(clubs).queryByRole('link', { name: T.allClubs })).toBeNull();
+
+    const details = container.querySelector('details');
+    expect(details?.hasAttribute('open')).toBe(false);
+    const faculties = within(details as HTMLElement);
+    expect(faculties.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
+      'Mühendislik Fakültesi',
+      'Mimarlık Fakültesi',
+      T.otherDepartments,
+    ]);
+    expect(faculties.getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      'Bilgisayar Mühendisliği · Lisans',
+      'Makine Mühendisliği · Lisans · 4 yıl',
+      'Ortak Program · Yüksek lisans',
+    ]);
 
     expect(container.textContent).not.toContain('ORNEK');
     const ld = container.querySelector('script[type="application/ld+json"]');
@@ -353,23 +420,37 @@ describe('/universiteler/[universite]', () => {
     expect(ld?.textContent).not.toContain('ORNEK');
   });
 
-  it('kulübün devamı süzgeçli kulüp listesine bağlanır', async () => {
-    stub({ next_cursor: 'n' });
+  it('bu hafta etkinlik yoksa yaklaşanlar; kulübün devamı süzgeçli kulüp listesine bağlanır', async () => {
+    stub({ next_cursor: 'n', events: [event('3', 'Uzak söyleşi', future(40), 'talk')] });
     await render(await DetailPage({ params: detailParams() }));
+    const strip = screen.getByRole('region', { name: T.upcoming });
+    expect(within(strip).getByRole('link', { name: 'Uzak söyleşi' })).toBeTruthy();
     expect(screen.getByRole('link', { name: T.allClubs }).getAttribute('href')).toBe(
       `/kulupler?universite=${UNIVERSITY_ID}`,
     );
+    // Kulüp listesi tam değil: bilgi satırında kulüp sayısı yok.
+    expect(screen.getByText('Ankara · 1 yaklaşan etkinlik')).toBeTruthy();
   });
 
-  it('boş durum: fakülte, bölüm ve kulüp yok', async () => {
+  it('boş durum: etkinlik tek cümle; kulüp ve fakülte yoksa bölüm yok', async () => {
     server.use(
       getGetUniversityMockHandler({ ...university, faculties: [] }),
       getListDepartmentsMockHandler({ items: [] }),
       getListClubsMockHandler({ items: [] }),
+      getListEventsMockHandler({ items: [] }),
     );
+    const { container } = await render(await DetailPage({ params: detailParams() }));
+    expect(screen.getByText(T.noEvents)).toBeTruthy();
+    expect(screen.queryByRole('region', { name: T.clubsTitle })).toBeNull();
+    expect(screen.queryByRole('group', { name: T.categoriesTitle })).toBeNull();
+    expect(container.querySelector('details')).toBeNull();
+  });
+
+  it('etkinlik okunamazsa sayfa açılır, bölüm boş', async () => {
+    stub();
+    server.use(problem('get', '/api/v1/events', { status: 503, code: 'unavailable' }));
     await render(await DetailPage({ params: detailParams() }));
-    expect(screen.getByText(T.noFaculties)).toBeTruthy();
-    expect(screen.getByText(T.noClubs)).toBeTruthy();
+    expect(screen.getByText(T.noEvents)).toBeTruthy();
   });
 
   it("biçim dışı kimlik API'ye gitmeden, bulunmayan üniversite Go'dan 404", async () => {

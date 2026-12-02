@@ -1,114 +1,179 @@
 import { getTranslations } from 'next-intl/server';
-import type { ReactNode } from 'react';
 
-import { buttonVariants } from '@/components/ui/button';
-import { SectionCard } from '@/components/ui/card';
-import { CardList } from '@/components/ui/card-list';
-import { DescriptionList } from '@/components/ui/description-list';
-import { EmptyState } from '@/components/ui/empty-state';
-import { ClubCard } from '@/features/clubs/components/club-card';
-import { ExternalLink } from '@/features/public/components/external-link';
+import { BosDurum } from '@/components/koro/bos-durum';
+import { CipBaglanti, CipGrubu } from '@/components/koro/cip';
+import { DateChips } from '@/components/koro/date-chips';
+import type { EtkinlikKartiVerisi } from '@/components/koro/etkinlik-karti';
+import { KulupBasligi } from '@/components/koro/kulup-basligi';
+import { ClubGrid } from '@/features/clubs/components/club-grid';
+import { OrgActions } from '@/features/follows/components/org-actions';
+import { EventCardGrid } from '@/features/public/components/event-card-grid';
 import { JsonLd } from '@/features/public/components/json-ld';
-import { ProfileHeader } from '@/features/public/components/profile-header';
 import { labelOr } from '@/features/public/labels';
-import { UNIVERSITIES_PATH, universityClubsPath } from '@/features/public/paths';
+import { CATEGORY_PARAM, UNIVERSITY_PARAM } from '@/features/public/list-filters';
+import { EVENTS_PATH, universityClubsPath, universityPath } from '@/features/public/paths';
 import { Link } from '@/i18n/navigation';
 
 import type { UniversityClubs } from '../data';
 import { universityJsonLd } from '../seo';
 import { type DepartmentView, groupByFaculty, type UniversityView } from '../view';
 
+/** Kategori çipi: etkinlik kategorisi ve kampüsün yaklaşan etkinliklerindeki sayısı (tam değilse yok). */
+export type UniversityCategory = { category: string; count?: number };
+
+const sectionTitle = 'mb-4 text-2xl leading-[30px] font-bold sm:text-[32px] sm:leading-[38px]';
+const moreLink =
+  'inline-flex min-h-11 items-center text-[15px] font-semibold text-primary underline-offset-2 hover:underline';
+
 /**
- * Üniversite sayfası: bilgiler, fakültelere göre bölümler, üniversitenin kulüpleri ve resmî sayfalardan otomatik
- * toplanan etkinlikler (WEB-092; ayrı bileşen, Koro etkinliği değil). Kişisel veri yok.
+ * Üniversite sayfası = kampüsün keşif sayfası (WEB-100; 07 §3.1, AS §4.5; Luma şehir sayfası deseni). Blok sırası:
+ * başlık (`KulupBasligi`: amblem, ad, tek satır bilgi, "Takip et") → tarih çipleri (kampüse süzülmüş etkinlik
+ * listesine) → "Bu hafta" kart şeridi (bu hafta yoksa "Yaklaşan etkinlikler") → kategoriler (sayılı) → kulüp ızgarası
+ * ("Tümünü gör") → en altta daraltılmış "Fakülteler ve bölümler". Kurumsal tanıtım, temsilci ve ödeme bilgisi yok.
+ * Boş bölüm çizilmez (07 ilke 6); etkinlik hiç yoksa tek `BosDurum`. Kişisel veri yok.
  */
 export async function UniversityProfile({
   university,
   departments,
   clubs,
+  events,
+  thisWeek,
+  categories,
+  upcomingCount,
   url,
-  imported,
+  now,
 }: {
   university: UniversityView;
   departments: DepartmentView[];
   clubs: UniversityClubs;
+  /** Şerit kartları: bu haftanınkiler, yoksa yaklaşanların ilki (en çok 8). */
+  events: readonly EtkinlikKartiVerisi[];
+  /** `events` bu haftanın etkinlikleri mi ("Bu hafta" başlığı). */
+  thisWeek: boolean;
+  categories: readonly UniversityCategory[];
+  /** Yaklaşan etkinlik sayısı; Go tam sayıyı vermediyse (sonraki sayfa var) `undefined` → bilgi satırında yok. */
+  upcomingCount?: number;
   url: string;
-  imported?: ReactNode;
+  now?: number;
 }) {
-  const [t, tPublic, types] = await Promise.all([
+  const [t, tKoro, tEventCategories] = await Promise.all([
     getTranslations('universities'),
-    getTranslations('public'),
-    getTranslations('university.overview.types'),
+    getTranslations('koro.university'),
+    getTranslations('events.categories'),
   ]);
   const groups = groupByFaculty(university.faculties, departments);
+  const campusQuery = { [UNIVERSITY_PARAM]: university.universityId };
+  const shortAbbr =
+    university.shortName && [...university.shortName].length <= 4
+      ? university.shortName
+      : undefined;
+  const clubCount = clubs.hasMore ? undefined : clubs.items.length;
   return (
     <main id="main">
       <JsonLd data={universityJsonLd(university, url)} />
-      <p>
-        <Link href={UNIVERSITIES_PATH}>{t('allUniversities')}</Link>
-      </p>
-      <article>
-        <ProfileHeader title={university.name} subtitle={university.city} />
+      <KulupBasligi
+        data={{
+          id: university.universityId,
+          name: university.name,
+          ...(shortAbbr ? { abbr: shortAbbr } : {}),
+          meta: [
+            university.city,
+            upcomingCount ? tKoro('upcoming', { count: upcomingCount }) : undefined,
+            clubCount ? t('clubCount', { count: clubCount }) : undefined,
+          ],
+        }}
+        actions={
+          <OrgActions
+            orgId={university.orgId}
+            joinable={false}
+            returnPath={universityPath(university.universityId)}
+            layout="header"
+          />
+        }
+      />
 
-        <SectionCard aria-labelledby="university-details">
-          <h2 id="university-details">{tPublic('details')}</h2>
-          <DescriptionList>
-            {university.shortName ? (
-              <>
-                <dt>{t('shortName')}</dt>
-                <dd>{university.shortName}</dd>
-              </>
-            ) : null}
-            <dt>{tPublic('city')}</dt>
-            <dd>{university.city}</dd>
-            <dt>{t('type')}</dt>
-            <dd>{labelOr(types, university.type)}</dd>
-            {university.websiteUrl ? (
-              <>
-                <dt>{tPublic('website')}</dt>
-                <dd>
-                  <ExternalLink href={university.websiteUrl}>{university.websiteUrl}</ExternalLink>
-                </dd>
-              </>
-            ) : null}
-          </DescriptionList>
-        </SectionCard>
+      <DateChips path={EVENTS_PATH} query={campusQuery} className="mb-8" />
 
-        <SectionCard aria-labelledby="university-faculties">
-          <h2 id="university-faculties">{t('facultiesTitle')}</h2>
-          {groups.length === 0 ? <EmptyState title={t('noFaculties')} /> : null}
-          {groups.map((group) => (
-            <FacultySection
-              key={group.facultyId ?? 'other'}
-              name={group.name ?? t('otherDepartments')}
-              departments={group.departments}
-            />
-          ))}
-        </SectionCard>
+      <section aria-labelledby="university-events" className="mb-12">
+        <h2 id="university-events" className={sectionTitle}>
+          {t(thisWeek ? 'thisWeek' : 'upcoming')}
+        </h2>
+        {events.length > 0 ? (
+          <>
+            <EventCardGrid events={events} {...(now !== undefined ? { now } : {})} />
+            <Link
+              href={{ pathname: EVENTS_PATH, query: campusQuery }}
+              className={`${moreLink} mt-4`}
+            >
+              {t('allEvents')}
+            </Link>
+          </>
+        ) : (
+          <BosDurum kind="start" title={t('noEvents')} />
+        )}
+      </section>
 
-        <section aria-labelledby="university-clubs" className="mb-6">
-          <h2 id="university-clubs">{t('clubsTitle')}</h2>
-          {clubs.items.length === 0 ? (
-            <EmptyState title={t('noClubs')} />
-          ) : (
-            <CardList columns={3}>
-              {clubs.items.map((club) => (
-                <ClubCard key={club.slug} club={club} />
-              ))}
-            </CardList>
-          )}
+      {categories.length > 0 ? (
+        <section aria-labelledby="university-categories" className="mb-12">
+          <h2 id="university-categories" className={sectionTitle}>
+            {t('categoriesTitle')}
+          </h2>
+          <CipGrubu label={t('categoriesTitle')}>
+            {categories.map(({ category, count }) => (
+              <CipBaglanti
+                key={category}
+                href={{
+                  pathname: EVENTS_PATH,
+                  query: { ...campusQuery, [CATEGORY_PARAM]: category },
+                }}
+              >
+                {labelOr(tEventCategories, category)}
+                {count !== undefined ? (
+                  <span className="font-medium tabular-nums opacity-70">{count}</span>
+                ) : null}
+              </CipBaglanti>
+            ))}
+          </CipGrubu>
+        </section>
+      ) : null}
+
+      {clubs.items.length > 0 ? (
+        <section aria-labelledby="university-clubs" className="mb-12">
+          <h2 id="university-clubs" className={sectionTitle}>
+            {t('clubsTitle')}
+          </h2>
+          <ClubGrid
+            clubs={clubs.items}
+            headingLevel={3}
+            followReturnPath={universityPath(university.universityId)}
+          />
           {clubs.hasMore ? (
             <Link
               href={universityClubsPath(university.universityId)}
-              className={buttonVariants({ variant: 'outline' })}
+              className={`${moreLink} mt-4`}
             >
               {t('allClubs')}
             </Link>
           ) : null}
         </section>
+      ) : null}
 
-        {imported}
-      </article>
+      {groups.length > 0 ? (
+        <details className="mb-12">
+          <summary className="inline-flex min-h-11 cursor-pointer items-center">
+            <h2 className="my-0 text-xl">{t('facultiesTitle')}</h2>
+          </summary>
+          <div className="mt-4 flex flex-col gap-4">
+            {groups.map((group) => (
+              <FacultySection
+                key={group.facultyId ?? 'other'}
+                name={group.name ?? t('otherDepartments')}
+                departments={group.departments}
+              />
+            ))}
+          </div>
+        </details>
+      ) : null}
     </main>
   );
 }
@@ -125,12 +190,10 @@ async function FacultySection({
     getTranslations('profile.degreeLevels'),
   ]);
   return (
-    <>
-      <h3>{name}</h3>
-      {departments.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t('noDepartments')}</p>
-      ) : (
-        <ul>
+    <section aria-label={name}>
+      <h3 className="my-0 text-lg">{name}</h3>
+      {departments.length > 0 ? (
+        <ul className="mt-1 text-[15px] text-muted-foreground">
           {departments.map((d) => (
             <li key={d.departmentId}>
               {d.name} · {labelOr(degrees, d.degreeLevel)}
@@ -138,7 +201,7 @@ async function FacultySection({
             </li>
           ))}
         </ul>
-      )}
-    </>
+      ) : null}
+    </section>
   );
 }

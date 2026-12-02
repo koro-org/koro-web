@@ -61,6 +61,10 @@
     },
     "university": {
       "upcoming": "{count, plural, other {# yaklaşan etkinlik}}"
+    },
+    "social": {
+      "website": "Web sitesi",
+      "email": "E-posta"
     }
   },
   "componentPreview": {
@@ -852,10 +856,9 @@
       "club": "Kulüp adı",
       "from": "Şu tarihten itibaren",
       "to": "Şu tarihe kadar",
-      "claimed": "Sahiplenme durumu",
+      "claimed": "Doğrulama",
       "claimedValues": {
-        "true": "Sahiplenilmiş",
-        "false": "Henüz sahiplenilmemiş"
+        "true": "Doğrulanmış"
       },
       "remove": "{label} filtresini kaldır",
       "dates": {
@@ -947,34 +950,39 @@
     },
     "members": "{count, plural, other {# üye}}",
     "membershipPrivate": "Bu kulübün üyeliği gizlidir.",
-    "unclaimed": "Bu kulübün sayfası henüz kulüp yönetimi tarafından sahiplenilmedi.",
     "founded": "Kuruluş yılı",
     "social": "Sosyal medya",
     "upcomingEvents": "Yaklaşan etkinlikler",
     "noEvents": "Yaklaşan etkinlik yok.",
     "membership": "Üyeler",
-    "claim": "Bu kulübü yönetiyor musun? Kulübü sahiplen",
-    "claimAsAdmin": "Bu kulübün yönetiminde misin? Yönetici olmak için başvur"
+    "claim": "Sahiplen",
+    "claimAsAdmin": "Yönetici olmak için başvur",
+    "claimPrompt": "Bu kulübü yönetiyor musun?",
+    "adminPrompt": "Bu kulübün yönetiminde misin?",
+    "pastEvents": "Geçmiş etkinlikler",
+    "tabs": {
+      "label": "Kulüp bölümleri",
+      "events": "Etkinlikler",
+      "about": "Hakkında",
+      "posts": "Duyurular"
+    }
   },
   "universities": {
     "listTitle": "Üniversiteler",
     "listDescription": "Üniversiteleri, fakültelerini, bölümlerini ve öğrenci kulüplerini keşfet.",
     "metaDescription": "{name} ({city}): fakülteler, bölümler ve öğrenci kulüpleri.",
-    "searchLabel": "Üniversite ara",
     "searchQuery": "Ad, kısa ad ya da şehir",
-    "searchSubmit": "Ara",
-    "noResults": "Aramanla eşleşen üniversite bulunamadı.",
-    "allUniversities": "Tüm üniversiteler",
-    "shortName": "Kısa ad",
-    "type": "Tür",
     "facultiesTitle": "Fakülteler ve bölümler",
-    "noFaculties": "Bu üniversitenin fakülte ve bölüm bilgisi henüz eklenmedi.",
-    "noDepartments": "Bu fakültenin bölüm bilgisi henüz eklenmedi.",
     "otherDepartments": "Diğer bölümler",
     "years": "{count, plural, other {# yıl}}",
-    "clubsTitle": "Öğrenci kulüpleri",
-    "noClubs": "Bu üniversitenin Koro'da henüz kulübü yok.",
-    "allClubs": "Tüm kulüpleri gör"
+    "clubsTitle": "Kulüpler",
+    "allClubs": "Tümünü gör",
+    "thisWeek": "Bu hafta",
+    "upcoming": "Yaklaşan etkinlikler",
+    "allEvents": "Tüm etkinlikler",
+    "noEvents": "Yaklaşan etkinlik yok.",
+    "categoriesTitle": "Kategoriler",
+    "clubCount": "{count, plural, other {# kulüp}}"
   },
   "events": {
     "listTitle": "Etkinlikler",
@@ -2814,7 +2822,8 @@
       "unmuted": "Sessize alma kaldırıldı.",
       "withdrawJoin": "İsteği geri çek",
       "leave": "Üyelikten ayrıl",
-      "withdrawClaim": "Talebi geri çek"
+      "withdrawClaim": "Talebi geri çek",
+      "more": "Diğer eylemler"
     },
     "clubClaimsHint": "Yeni talep için kulübün sayfasındaki “Kulübü sahiplen” bağlantısını kullan.",
     "clubClaimsHintLink": "Kulüpler"

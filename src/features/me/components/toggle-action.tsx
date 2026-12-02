@@ -3,6 +3,7 @@
 import { useState } from 'react';
 
 import { ActionButton } from '@/components/actions/action-button';
+import type { ButtonVariants } from '@/components/ui/button';
 
 import { type MeAction, runMeAction } from '../actions';
 
@@ -28,11 +29,14 @@ export function ToggleAction({
   off,
   initial,
   labels,
+  appearance,
 }: {
   on: MeAction;
   off: MeAction;
   initial?: boolean;
   labels: ToggleLabels;
+  /** Düğme görünümü, sıradaki eyleme göre (ör. "Takip et" birincil, "Takibi bırak" ikincil); verilmezse `outline`. */
+  appearance?: { on?: ButtonVariants; off?: ButtonVariants };
 }) {
   const [state, setState] = useState(initial ?? false);
   const [changed, setChanged] = useState(false);
@@ -41,6 +45,7 @@ export function ToggleAction({
     <>
       <ActionButton
         run={() => runMeAction(next)}
+        appearance={(state ? appearance?.off : appearance?.on) ?? { variant: 'outline' }}
         onDone={() => {
           setState(!state);
           setChanged(true);
