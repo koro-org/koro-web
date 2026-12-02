@@ -188,7 +188,7 @@ export function KoroPreview({ search }: { search: KoroPreviewSearch }) {
       </div>
 
       <h3>{t('empty')}</h3>
-      <div className="mb-6 grid gap-4 sm:grid-cols-2">
+      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
         <BosDurum
           kind="start"
           title={t('emptyStart')}
@@ -211,10 +211,11 @@ export function KoroPreview({ search }: { search: KoroPreviewSearch }) {
 
       <div
         data-theme="gece"
-        className="grid gap-4 rounded-koro-pano border bg-background p-4 text-foreground sm:grid-cols-2 sm:p-6"
+        className="grid grid-cols-1 gap-4 rounded-koro-pano border bg-background p-4 text-foreground sm:grid-cols-2 sm:p-6"
       >
         <EtkinlikKarti event={second!} layout="vertical" headingLevel={4} now={SAMPLE_NOW} />
-        <div className="flex flex-col gap-4">
+        {/* `min-w-0` + `grid-cols-1`: satırın kırpılan başlığı ızgara öğesini 360 px'den genişletmesin. */}
+        <div className="flex min-w-0 flex-col gap-4">
           <EtkinlikListesi>
             <EtkinlikSatiri event={first!} status="registered" headingLevel={4} />
           </EtkinlikListesi>

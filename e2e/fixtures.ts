@@ -1114,7 +1114,10 @@ const MY_MEMBERSHIPS = {
 
 export const fixtureHandlers = [
   http.get('*/api/v1/me/memberships', () => HttpResponse.json(MY_MEMBERSHIPS)),
-  // Toplanan etkinlikler (WEB-092): üniversite sayfası ve kulüp önerileri sabit tek kayıt.
+  // Toplanan etkinlikler (WEB-092): üniversite sayfası, ayrıntısı (WEB-099) ve kulüp önerileri sabit tek kayıt.
+  http.get(`*/api/v1/imported-events/${IMPORTED_EVENT_ID}`, () =>
+    HttpResponse.json(IMPORTED_EVENT),
+  ),
   http.get('*/api/v1/imported-events', ({ request }) =>
     new URL(request.url).searchParams.get('university_id') === UNIVERSITY_ID
       ? HttpResponse.json({ items: [IMPORTED_EVENT] })
