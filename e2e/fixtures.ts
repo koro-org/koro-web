@@ -1066,7 +1066,37 @@ const IMPORTED_EVENT: ImportedEventDTO = {
   university_id: UNIVERSITY_ID,
 };
 
+/**
+ * Kurum seçici ve seçici sayfaları (WEB-096): oturumdaki kişinin etkin üyelikleri sabit. Her türde birden çok yönetilen
+ * kurum ya da hiç yok: tek kurumda seçici sayfası doğrudan panele yönlenir, rota envanteri istenen yolda kalmalı.
+ */
+const MY_MEMBERSHIPS = {
+  items: [
+    { id: CLUB_ID, kind: 'club', name: ORGS[CLUB_ID]!.name, role: 'club_admin' },
+    {
+      id: '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c21',
+      kind: 'club',
+      name: 'Satranç Kulübü',
+      role: 'club_admin',
+    },
+    { id: COMPANY_ID, kind: 'company', name: ORGS[COMPANY_ID]!.name, role: 'company_owner' },
+    {
+      id: TAX_REVIEW_COMPANY_ID,
+      kind: 'company',
+      name: TAX_REVIEW_COMPANY_NAME,
+      role: 'company_admin',
+    },
+  ].map(({ id, kind, name, role }) => ({
+    membership_id: `m-${id}`,
+    org: { org_id: id, kind, name },
+    role,
+    status: 'active',
+    joined_at: NOW,
+  })),
+};
+
 export const fixtureHandlers = [
+  http.get('*/api/v1/me/memberships', () => HttpResponse.json(MY_MEMBERSHIPS)),
   // Toplanan etkinlikler (WEB-092): üniversite sayfası ve kulüp önerileri sabit tek kayıt.
   http.get('*/api/v1/imported-events', ({ request }) =>
     new URL(request.url).searchParams.get('university_id') === UNIVERSITY_ID

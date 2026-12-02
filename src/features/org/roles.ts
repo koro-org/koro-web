@@ -64,6 +64,14 @@ export function managedOrgs(memberships: readonly MyMembershipDTO[], kind: Panel
 }
 
 /**
+ * Seçici sayfasında tek kurum: kullanıcı doğrudan o kurumun paneline gider (07 §3.3). Liste ilk sayfaya sığmadıysa
+ * (`more`) seçici kalır.
+ */
+export function soleOrg<T>(items: readonly T[], more: boolean): T | undefined {
+  return items.length === 1 && !more ? items[0] : undefined;
+}
+
+/**
  * Tehlikeli bölgede gösterilecek işlemler (ipucu; 03 §5.2 `orgs.org.close` / `orgs.ownership.transfer`: S·k-own·R ve
  * platform yöneticisi). Şirkette sahip ya da platform yöneticisi devir + kapatma görür; kulüp ve üniversitede devir yok,
  * kapatma yalnız platform yöneticisine.

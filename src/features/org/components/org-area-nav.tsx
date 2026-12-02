@@ -3,7 +3,7 @@ import { getTranslations } from 'next-intl/server';
 import { PathNav } from '@/components/path-nav';
 import { DASHBOARD_PATH } from '@/lib/routes';
 
-/** Org panellerinin alan gezinmesi: kişisel alana dönüş (panelin kendi gezinmesi `OrgShell`'de). */
+/** Kurum panelinin dışındaki `(org)` sayfalarının (seçiciler, şirket kaydı) alan gezinmesi: kişisel alana dönüş. */
 export async function OrgAreaNav() {
   const t = await getTranslations('org.area');
   return (

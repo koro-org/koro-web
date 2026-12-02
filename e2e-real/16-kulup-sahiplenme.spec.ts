@@ -72,7 +72,10 @@ async function expectClubAdmin(page: Page, email: string, clubId: string, clubNa
   expect(await myOrgId(page, 'club', 'club_admin')).toBe(clubId);
   await page.goto(orgPanelPaths('club', clubId).home);
   await expect(main.getByRole('heading', { level: 1 })).toContainText(clubName);
-  await expect(page.getByText(tr.org.shell.notManager, { exact: true })).toBeHidden();
+  // Yönetim menüsü (WEB-096): yönetici kulübün Etkinlikler ve Üyeler öğelerini görür.
+  const menu = page.getByRole('navigation', { name: tr.panel.nav });
+  await expect(menu.getByRole('link', { name: tr.org.nav.items.events })).toBeVisible();
+  await expect(menu.getByRole('link', { name: tr.org.nav.items.members })).toBeVisible();
 }
 
 test('öğrenci sahiplenilmemiş kulübe başvurur, üniversite temsilcisi onaylar', async ({

@@ -1,69 +1,159 @@
+import { ExternalLinkIcon } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 
-import { PathNav } from '@/components/path-nav';
-import { NavDisclosure } from '@/components/shell/nav-disclosure';
-import { PanelFrame } from '@/components/shell/page-container';
-import { Badge } from '@/components/ui/badge';
+import { EnvBanner } from '@/components/shell/env-banner';
+import type { PanelNav, PanelNavItem } from '@/components/shell/panel-nav';
+import { PanelShell } from '@/components/shell/panel-shell';
+import { PanelUserMenu } from '@/components/shell/panel-user-menu';
+import { buttonVariants } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
+import { SignedInGates } from '@/features/auth/components/signed-in-shell';
+import { getCurrentUser } from '@/features/auth/server/current-user';
 import { CompanyTaxIdNotice } from '@/features/company/components/company-tax-id-notice';
+import { companyAdminHint } from '@/features/company/roles';
 import { companyTaxIdState } from '@/features/company/tax-id-status';
+import { publicMediaUrl } from '@/features/public/media';
+import { orgPath } from '@/features/public/paths';
+import { WebPushSync } from '@/features/web-push/components/web-push-sync';
 import { Link } from '@/i18n/navigation';
-import { ORG_PANEL_PATHS } from '@/lib/routes';
+import { serverEnv } from '@/lib/env';
+import { DASHBOARD_PATH, orgPanelPaths, PROFILE_PATH, type PanelKind } from '@/lib/routes';
 
-import { orgNavItems } from '../nav';
+import { orgNav, orgNavActions, type OrgNavItem } from '../nav';
+import { managedOrgs } from '../roles';
 import type { OrgContext } from '../server/context';
-import { RoleName } from './role-name';
+import { loadCommerceOpen, loadSwitcherMemberships } from '../server/shell';
+import { OrgCartButton } from './org-cart-button';
+import { OrgSwitcher, type SwitcherGroup } from './org-switcher';
+
+const SWITCHER_KINDS: readonly PanelKind[] = ['club', 'company', 'university'];
 
 /**
- * Org panelinin çerçevesi (layout): hangi org, oturumdaki kullanıcının rolü (ipucu), org durumu uyarısı (şirketin
- * vergi kimliği incelemesi ya da reddi varsa onun bandı: `CompanyTaxIdNotice`, WEB-091), türe göre
- * gezinme. Yönetim rolü taşımayan üyeye yönetim öğeleri gösterilmez ve nedeni yazılır (yetki yine Go'da). Geniş
- * ekranda yan menü, dar ekranda org bilgisi üstte ve gezinme "Panel menüsü" düğmesinin arkasında (WEB-048).
+ * Kurum panelinin kabuğu (07 §3.3; WEB-096): yönetim paneliyle aynı `PanelShell`. Yan menünün tepesinde kurum
+ * seçici (`OrgSwitcher`), menü türün tablosundan (`orgNav`: rol ipucu sekme düzeyinde, ticaret kapalıysa Sponsorluk
+ * ve Finans yok), altta Ayarlar ve kullanıcı menüsü (ad, rol, Profil, Kişisel alan, Çıkış). Üst çubukta "Sayfanı gör"
+ * (public sayfası olan türde) ve şirkette sepet. Kurumun durumu (askı, inceleme, vergi kimliği) tek bant. İçerik
+ * oturumlu kapıların içinde (`SignedInGates`). Site üst çubuğu yok (iki menü üst üste olmaz). Yetki kararı yok.
  */
 export async function OrgShell({ ctx, children }: { ctx: OrgContext; children: ReactNode }) {
-  const t = await getTranslations('org');
-  const items = orgNavItems(ctx.kind, ctx.role, ctx.paths).map((item) => ({
-    href: item.href,
-    label: t(`nav.${item.key}`),
+  const [t, tNav, tRoles, tPanel, me, memberships, commerce] = await Promise.all([
+    getTranslations('org.shell'),
+    getTranslations('org.nav'),
+    getTranslations('org.roles'),
+    getTranslations('panel'),
+    getCurrentUser(),
+    loadSwitcherMemberships(),
+    loadCommerceOpen(ctx),
+  ]);
+  const visible = orgNav(ctx.kind, ctx.role, ctx.paths, { commerce });
+  const item = (entry: OrgNavItem): PanelNavItem => ({
+    key: entry.key,
+    href: entry.href,
+    label: tNav(`items.${entry.key}`),
+    icon: entry.icon,
+    ...(entry.exact ? { exact: true } : {}),
+    ...(entry.tabs.length > 0
+      ? {
+          tabs: entry.tabs.map((tab) => ({
+            key: tab.key,
+            href: tab.href,
+            label: tNav(`tabs.${tab.key}`),
+          })),
+        }
+      : {}),
+  });
+  const nav: PanelNav = {
+    groups: [{ key: 'main', items: visible.items.map(item) }],
+    footer: visible.footer.map(item),
+  };
+  const actions = orgNavActions(ctx.kind, ctx.role, ctx.paths).map((action) => ({
+    key: action.key,
+    href: action.href,
+    label: tNav(`actions.${action.key}`),
   }));
+  const groups: SwitcherGroup[] = SWITCHER_KINDS.map((kind) => ({
+    kind,
+    orgs: managedOrgs(memberships.items, kind).map((org) => ({
+      orgId: org.orgId,
+      name: org.name,
+      href: orgPanelPaths(kind, org.orgId).home,
+    })),
+  }));
+  const logo = publicMediaUrl(ctx.org.logo_public_url, serverEnv().KORO_PUBLIC_MEDIA_ORIGIN);
+  const publicPage = orgPath(ctx.kind, ctx.org.slug);
   const taxId = companyTaxIdState(ctx.org.status, ctx.org.company);
+  const status = taxId ? (
+    <CompanyTaxIdNotice state={taxId} />
+  ) : ctx.org.status !== 'active' ? (
+    <Notice variant="warning" role="status">
+      {t(`statuses.${ctx.org.status}`)}
+    </Notice>
+  ) : null;
+  const name = [me.first_name, me.last_name].filter(Boolean).join(' ');
   return (
-    <PanelFrame
-      aside={
-        <div className="flex flex-col gap-3">
-          <div className="flex flex-col gap-1 rounded-lg border bg-card p-4">
-            <p className="text-sm">
-              <Link href={ORG_PANEL_PATHS[ctx.kind]}>{t(`picker.titles.${ctx.kind}`)}</Link>
-            </p>
-            <p className="text-sm text-muted-foreground">
-              {t(`kinds.${ctx.kind}`)}:{' '}
-              <strong className="text-base text-foreground">{ctx.org.name}</strong>
-            </p>
-            {ctx.role ? (
-              <p className="flex flex-wrap items-center gap-1 text-sm">
-                {t('shell.yourRole')}{' '}
-                <Badge>
-                  <RoleName role={ctx.role} />
-                </Badge>
-              </p>
-            ) : null}
-          </div>
-          {taxId ? (
-            <CompanyTaxIdNotice state={taxId} />
-          ) : ctx.org.status !== 'active' ? (
-            <Notice variant="warning" role="status">
-              {t(`shell.statuses.${ctx.org.status}`)}
-            </Notice>
+    <PanelShell
+      nav={nav}
+      actions={actions}
+      banner={
+        <>
+          <EnvBanner />
+          {status ? (
+            <div role="region" aria-label={t('statusLabel')} className="border-b px-4 py-2 lg:px-6">
+              {status}
+            </div>
           ) : null}
-          {!ctx.management ? <Notice>{t('shell.notManager')}</Notice> : null}
-          <NavDisclosure label={t('shell.menu')}>
-            <PathNav label={t('nav.label')} items={items} variant="vertical" />
-          </NavDisclosure>
-        </div>
+        </>
+      }
+      brand={
+        <OrgSwitcher
+          current={{
+            orgId: ctx.orgId,
+            name: ctx.org.name,
+            kind: ctx.kind,
+            ...(logo ? { logo } : {}),
+          }}
+          groups={groups}
+          personalHref={DASHBOARD_PATH}
+        />
+      }
+      topbarEnd={
+        <>
+          {publicPage ? (
+            <Link
+              href={publicPage}
+              target="_blank"
+              rel="noopener"
+              className={buttonVariants({ variant: 'ghost', size: 'sm' })}
+            >
+              <ExternalLinkIcon aria-hidden="true" />
+              <span className="max-sm:sr-only">{t('viewPage')}</span>
+            </Link>
+          ) : null}
+          {ctx.kind === 'company' && ctx.management && companyAdminHint(ctx.role) ? (
+            <OrgCartButton orgId={ctx.orgId} userId={ctx.userId} />
+          ) : null}
+        </>
+      }
+      userMenu={
+        <PanelUserMenu
+          name={name || me.email}
+          subtitle={
+            ctx.role
+              ? tRoles.has(ctx.role as never)
+                ? tRoles(ctx.role as never)
+                : ctx.role
+              : undefined
+          }
+          links={[
+            { href: PROFILE_PATH, label: tPanel('profile') },
+            { href: DASHBOARD_PATH, label: tPanel('personal') },
+          ]}
+        />
       }
     >
-      {children}
-    </PanelFrame>
+      <SignedInGates>{children}</SignedInGates>
+      <WebPushSync userId={me.user_id} serviceWorker={serverEnv().KORO_SERVICE_WORKER} />
+    </PanelShell>
   );
 }

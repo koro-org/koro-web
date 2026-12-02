@@ -4,7 +4,7 @@ import type { MyMembershipDTO } from '@/lib/api/generated/model';
 import { isPanelKind, isProtectedPath, ORG_PANEL_PATHS, orgPanelPaths } from '@/lib/routes';
 
 import { enumParam, filterQuery, idParam } from './list';
-import { orgNavItems } from './nav';
+import { commerceOpen, orgNav, orgNavActions } from './nav';
 import {
   ASSIGNABLE_ROLES,
   dangerActions,
@@ -12,6 +12,7 @@ import {
   memberActions,
   roleHint,
   showsManagement,
+  soleOrg,
 } from './roles';
 
 const ORG = '0190a000-0000-7000-8000-00000000c001';
@@ -70,27 +71,81 @@ describe('rol ipuçları (yetki kararı değil)', () => {
     expect(showsManagement('company', 'recruiter')).toBe(true);
   });
 
-  it('gezinme türe göre; yönetici olmayan üyeye yalnız genel bakış', () => {
+  it('kulüp menüsü (07 §3.3): 6 öğe + Ayarlar, sekmeler eski rotalar; yönetici olmayan üyeye yalnız Ana sayfa', () => {
     const paths = orgPanelPaths('club', ORG);
-    expect(orgNavItems('club', 'club_admin', paths).map((i) => i.key)).toEqual([
-      'overview',
-      'profile',
-      'members',
-      'invitations',
+    const nav = orgNav('club', 'club_admin', paths, { commerce: true });
+    expect(nav.items.map((i) => i.key)).toEqual([
+      'home',
       'events',
-      'importedEvents',
+      'members',
       'posts',
-      'dispatches',
-      'segments',
-      'offerings',
-      'sales',
-      'payments',
-      'invoices',
-      'legalParties',
-      'audit',
+      'sponsorship',
+      'finance',
     ]);
-    expect(orgNavItems('club', 'member', paths)).toEqual([{ key: 'overview', href: paths.home }]);
-    // Şirket gezinmesi (WEB-013) `features/company/company.test.ts`'te.
+    expect(nav.footer.map((i) => i.key)).toEqual(['settings']);
+    expect(nav.items[0]).toEqual({
+      key: 'home',
+      icon: 'house',
+      href: paths.home,
+      exact: true,
+      tabs: [],
+    });
+    const tabs = (key: string) => nav.items.find((i) => i.key === key)?.tabs.map((t) => t.key);
+    expect(tabs('events')).toEqual(['events', 'importedEvents']);
+    expect(tabs('members')).toEqual(['members', 'pendingMembers', 'invitations']);
+    expect(tabs('posts')).toEqual(['posts', 'dispatches', 'segments']);
+    expect(tabs('sponsorship')).toEqual(['packages', 'sales', 'salesRefunds']);
+    expect(tabs('finance')).toEqual(['payments', 'payouts', 'invoices', 'legalParties']);
+    expect(nav.footer[0]?.tabs.map((t) => t.key)).toEqual(['clubProfile', 'audit']);
+    // Sekme = var olan rota (rota değişmez); öğenin adresi ilk sekmesi.
+    const members = nav.items.find((i) => i.key === 'members');
+    expect(members?.href).toBe(paths.members);
+    expect(members?.tabs.map((t) => t.href)).toEqual([
+      paths.members,
+      `${paths.members}?durum=pending`,
+      paths.invitations,
+    ]);
+    expect(nav.items.find((i) => i.key === 'events')?.tabs[1]?.href).toBe(
+      `/kulup/${ORG}/etkinlik-onerileri`,
+    );
+    expect(nav.items.find((i) => i.key === 'sponsorship')?.tabs.map((t) => t.href)).toEqual([
+      paths.offerings,
+      paths.sales,
+      paths.salesRefundRequests,
+    ]);
+
+    expect(orgNav('club', 'member', paths, { commerce: true })).toEqual({
+      items: [{ key: 'home', icon: 'house', href: paths.home, exact: true, tabs: [] }],
+      footer: [],
+    });
+  });
+
+  it('ticaret kapalı kulüpte menü 4 öğe + Ayarlar (Q-91); paket oluşturma ⌘K eyleminde kalır', () => {
+    const paths = orgPanelPaths('club', ORG);
+    const nav = orgNav('club', 'club_admin', paths, { commerce: false });
+    expect(nav.items.map((i) => i.key)).toEqual(['home', 'events', 'members', 'posts']);
+    expect(nav.footer.map((i) => i.key)).toEqual(['settings']);
+    expect(orgNavActions('club', 'club_admin', paths)).toEqual([
+      { key: 'newEvent', href: paths.newEvent },
+      { key: 'newPost', href: paths.newPost },
+      { key: 'newOffering', href: paths.newOffering },
+    ]);
+    expect(orgNavActions('club', 'member', paths)).toEqual([]);
+  });
+
+  it('ticaret açık mı: paket ya da alacaklı varsa açık; okunamayan liste kapatmaz', () => {
+    expect(commerceOpen([], [])).toBe(false);
+    expect(commerceOpen([{}], [])).toBe(true);
+    expect(commerceOpen([], [{}])).toBe(true);
+    expect(commerceOpen(undefined, [])).toBe(true);
+    expect(commerceOpen([], undefined)).toBe(true);
+  });
+
+  it('seçici: tek kurumda (ve liste tamsa) doğrudan panele', () => {
+    expect(soleOrg([{ orgId: 'a' }], false)).toEqual({ orgId: 'a' });
+    expect(soleOrg([{ orgId: 'a' }], true)).toBeUndefined();
+    expect(soleOrg([{ orgId: 'a' }, { orgId: 'b' }], false)).toBeUndefined();
+    expect(soleOrg([], false)).toBeUndefined();
   });
 
   it('tehlikeli bölge: devir yalnız şirkette; kulüpte kapatma yalnız platform yöneticisine', () => {
