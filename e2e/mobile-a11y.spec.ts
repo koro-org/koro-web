@@ -975,9 +975,20 @@ test.describe('oturumlu', () => {
     // Sıfır olan kuyruklar (öğrenci belgesi, vergi kimliği) kutu olarak görünmez.
     await expect(pending.getByText(P.studentDocuments, { exact: true })).toHaveCount(0);
     await expect(pending.getByText(P.taxIdReviews, { exact: true })).toHaveCount(0);
-    await expect(pending.getByRole('link')).toHaveCount(4);
+    // + toplanan etkinliklerin onay kuyruğu (BE-231 özeti, WEB-FAZ-A).
+    await expect(pending.getByRole('link')).toHaveCount(5);
     await expect(pending.locator('a[href$="/admin/kuruluslar?durum=pending_review"]')).toHaveCount(
       1,
+    );
+    await expect(pending.locator('a[href$="/admin/toplama/etkinlikler"]')).toContainText(
+      `${P.ingestQueue}9`,
+    );
+    // Uyarılar: yalnız hatalı kaynak (sessiz kaynak yok); kaynak listesine gider.
+    const alerts = page.getByRole('region', { name: tr.admin.home.alerts.title });
+    await expect(alerts.getByText('1 toplama kaynağı hata veriyor', { exact: true })).toBeVisible();
+    await expect(alerts.getByRole('link', { name: tr.admin.home.alerts.open })).toHaveAttribute(
+      'href',
+      /\/admin\/toplama\/kaynaklar$/,
     );
     await expect(page.getByRole('region', { name: tr.admin.home.recent.title })).toBeVisible();
   });

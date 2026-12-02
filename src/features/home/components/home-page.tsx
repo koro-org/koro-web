@@ -7,18 +7,14 @@ import { DATE_PARAM } from '@/components/koro/dates';
 import { KirpmaKapak } from '@/components/koro/kirpma-kapak';
 import { KulupKarti, UniversiteKutusu } from '@/components/koro/kulup-karti';
 import { loadClubList } from '@/features/clubs/data';
+import { toKulupKarti } from '@/features/clubs/view';
 import { EventGrid } from '@/features/events/components/event-agenda';
 import { JsonLd } from '@/features/public/components/json-ld';
 import { labelOr } from '@/features/public/labels';
 import { CATEGORY_PARAM } from '@/features/public/list-filters';
-import {
-  CLUBS_PATH,
-  clubPath,
-  EVENTS_PATH,
-  UNIVERSITIES_PATH,
-  universityPath,
-} from '@/features/public/paths';
+import { CLUBS_PATH, EVENTS_PATH, UNIVERSITIES_PATH } from '@/features/public/paths';
 import { loadUniversityList } from '@/features/universities/data';
+import { toUniversiteKutusu } from '@/features/universities/view';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
 import { COMPANY_CREATE_PATH } from '@/lib/routes';
@@ -206,15 +202,7 @@ async function Universities() {
       <ul className="mb-0 grid list-none gap-3 p-0 sm:grid-cols-2 lg:grid-cols-4">
         {page.items.map((u) => (
           <li key={u.universityId} className="flex min-w-0">
-            <UniversiteKutusu
-              className="w-full"
-              university={{
-                id: u.universityId,
-                href: universityPath(u.universityId),
-                name: u.name,
-                ...(u.shortName ? { shortName: u.shortName } : {}),
-              }}
-            />
+            <UniversiteKutusu className="w-full" university={toUniversiteKutusu(u)} />
           </li>
         ))}
       </ul>
@@ -236,13 +224,7 @@ async function Clubs() {
           <li key={club.orgId} className="flex min-w-0">
             <KulupKarti
               className="w-full"
-              club={{
-                id: club.orgId,
-                href: clubPath(club.slug),
-                name: club.name,
-                category: labelOr(categories, club.category),
-                ...(club.logoUrl ? { logoUrl: club.logoUrl } : {}),
-              }}
+              club={toKulupKarti(club, { category: labelOr(categories, club.category) })}
             />
           </li>
         ))}

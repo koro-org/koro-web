@@ -27,6 +27,7 @@ import {
   getGetFeedResponseMock,
   getGetPostResponseMock,
 } from '@/lib/api/generated/endpoints/feed/feed.msw';
+import { getAdminGetIngestSummaryMockHandler } from '@/lib/api/generated/endpoints/ingest/ingest.msw';
 import { getAdminGetProductMetricsMockHandler } from '@/lib/api/generated/endpoints/kvkk/kvkk.msw';
 import {
   getGetMyNotificationPreferencesMockHandler,
@@ -749,6 +750,22 @@ const kc = (pairs: Record<string, number>) =>
   Object.entries(pairs).map(([key, count]) => ({ key, count }));
 const est = (count: number | null) => ({ below_threshold: count === null, count });
 
+/**
+ * Toplama özeti (BE-231; WEB-FAZ-A genel bakışı): onay kuyruğunda 9 kayıt, bir kaynak hata veriyor, sessiz kaynak yok.
+ * Harcama tavanın altında (web harcama uyarısı çizmez).
+ */
+const INGEST_SUMMARY = {
+  pending_review: 9,
+  last_run_at: '2026-10-31T09:00:00Z',
+  sources: { healthy: 5, silent: 0, failing: 1, paused: 1, total: 7 },
+  month: {
+    start: '2026-09-30T21:00:00Z',
+    spend_usd_micros: 12_400_000,
+    cap_usd_micros: 50_000_000,
+    calls: 1240,
+  },
+};
+
 const ADMIN_STATS = {
   range: RANGE,
   queues: {
@@ -1223,6 +1240,7 @@ export const fixtureHandlers = [
   getGetAdminStatsMockHandler(ADMIN_STATS),
   // WEB-086 (BE-196): kuyruk kartı her platform rolüne kendi ucundan; sayılar özetinkilerle aynı.
   getGetAdminQueuesMockHandler(ADMIN_STATS.queues),
+  getAdminGetIngestSummaryMockHandler(INGEST_SUMMARY),
   getAdminGetProductMetricsMockHandler(PRODUCT_METRICS),
   getGetClubStatsMockHandler(CLUB_STATS),
   getGetCompanyStatsMockHandler(COMPANY_STATS),

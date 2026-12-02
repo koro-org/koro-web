@@ -17,6 +17,7 @@ import { resolveServerTree } from '@/test/server-tree';
 
 import {
   activePreset,
+  homeAlerts,
   homeKpis,
   pendingBoxes,
   presetHref,
@@ -87,6 +88,34 @@ describe('genel bakış kararları (WEB-102)', () => {
     expect(pendingBoxes({ ...NONE, org_reviews: 0, club_claims: 0 }, false)).toEqual([]);
     const boxes = pendingBoxes({ ...NONE, org_reviews: 2, club_claims: 0, kvkk_requests: 1 }, true);
     expect(boxes?.map((b) => b.key)).toEqual(['orgReviews', 'kvkkRequestsSecondApproval']);
+  });
+
+  it('bekleyen işler: toplamanın onay kuyruğu (BE-231 özeti) sonda; sıfırsa gizli, kuyruk sayılmasa da bölüm var', () => {
+    const boxes = pendingBoxes({ ...NONE, org_reviews: 1 }, false, 9);
+    expect(boxes?.map((b) => [b.key, b.value, b.href])).toEqual([
+      ['orgReviews', 1, { pathname: ADMIN_PATHS.orgs, query: { durum: 'pending_review' } }],
+      ['ingestQueue', 9, ADMIN_PATHS.importedEvents],
+    ]);
+    expect(pendingBoxes(NONE, false, 0)).toEqual([]);
+    expect(pendingBoxes(NONE, false, null)).toBeNull();
+  });
+
+  it('uyarılar (BE-231 özeti): hatalı ve sessiz kaynak sayısı; sıfırsa uyarı yok, harcama uyarısı yok', () => {
+    const summary = (sources: { failing: number; silent: number }) => ({
+      pending_review: 0,
+      sources: { healthy: 4, paused: 1, total: 5 + sources.failing + sources.silent, ...sources },
+      month: {
+        start: '2026-12-01T00:00:00+03:00',
+        spend_usd_micros: 49_000_000,
+        cap_usd_micros: 50_000_000,
+        calls: 12,
+      },
+    });
+    expect(homeAlerts(summary({ failing: 0, silent: 0 }))).toEqual([]);
+    expect(homeAlerts(summary({ failing: 2, silent: 1 }))).toEqual([
+      { kind: 'failingSources', count: 2, href: ADMIN_PATHS.ingestSources },
+      { kind: 'silentSources', count: 1, href: ADMIN_PATHS.ingestSources },
+    ]);
   });
 
   it('dört ölçüm: kuzey yıldızı başta, dönem ve anlıktan, eksik olan atlanır', () => {
@@ -209,16 +238,13 @@ describe('genel bakış bölümleri (WEB-102)', () => {
           {
             kind: 'failingSources',
             count: 3,
-            names: ['ODTÜ etkinlikleri', 'İTÜ kulüpleri'],
             href: '/admin/x',
           },
         ]}
       />,
     );
     const region = screen.getByRole('region', { name: H.alerts.title });
-    expect(
-      within(region).getByText('3 toplama kaynağı hata veriyor: ODTÜ etkinlikleri, İTÜ kulüpleri'),
-    ).toBeTruthy();
+    expect(within(region).getByText('3 toplama kaynağı hata veriyor')).toBeTruthy();
     expect(within(region).getByRole('link', { name: H.alerts.open }).getAttribute('href')).toBe(
       '/admin/x',
     );

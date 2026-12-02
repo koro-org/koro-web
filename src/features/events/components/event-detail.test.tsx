@@ -2,6 +2,7 @@
 import { screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { toEtkinlikKaynagi } from '@/components/koro/kaynak';
 import tr from '@/messages/tr.json';
 import { publicEvent } from '@/test/fixtures/public';
 import { renderWithProviders } from '@/test/render';
@@ -9,7 +10,6 @@ import { renderWithProviders } from '@/test/render';
 import { toEventView } from '../view';
 import { EventDetails, type RegistrationSlot } from './event-details';
 import { ImportedEventDetail, type ImportedEventDetailView } from './imported-event-detail';
-import { toEtkinlikKaynagi } from './kaynak-satiri';
 
 vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation-mock')).navigationMock);
 
@@ -169,7 +169,9 @@ describe('ImportedEventDetail (toplanan etkinlik varyantı)', () => {
     const { container } = renderWithProviders(
       <ImportedEventDetail event={imported()} report={<button type="button">Bildir</button>} />,
     );
-    const primary = screen.getAllByRole('link', { name: new RegExp(D.source.viewOnInstagram) });
+    const primary = screen.getAllByRole('link', {
+      name: new RegExp(tr.koro.source.viewOnInstagram),
+    });
     expect(primary).toHaveLength(2); // kart + mobil çubuk; kaynak satırında tekrar yok
     for (const link of primary) {
       expect(link.getAttribute('href')).toBe(POST);
@@ -196,7 +198,7 @@ describe('ImportedEventDetail (toplanan etkinlik varyantı)', () => {
     const form = screen.getAllByRole('link', { name: new RegExp(D.openForm) });
     expect(form[0]!.getAttribute('href')).toBe('https://forms.example/basvur');
     expect(
-      screen.getAllByRole('link', { name: new RegExp(D.source.viewOnInstagram) }),
+      screen.getAllByRole('link', { name: new RegExp(tr.koro.source.viewOnInstagram) }),
     ).toHaveLength(1);
   });
 

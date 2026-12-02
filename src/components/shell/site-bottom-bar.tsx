@@ -60,7 +60,9 @@ export function SiteBottomBar({
     <>
       {/* Alt çubuğun yüksekliği kadar boşluk: sayfa sonunda altbilginin son satırı çubuğun altında kalmaz. */}
       <div aria-hidden="true" className="h-[calc(4rem+env(safe-area-inset-bottom))] md:hidden" />
+      {/* `data-site-bottom-bar`: etkinlik detayının yapışkan kayıt çubuğu bununla menünün üstüne çıkar (WEB-099). */}
       <nav
+        data-site-bottom-bar=""
         aria-label={labels.label}
         className="fixed inset-x-0 bottom-0 z-40 border-t bg-card pb-[env(safe-area-inset-bottom)] md:hidden"
       >

@@ -8,9 +8,10 @@ import { loadClub, loadClubPastEvents } from '@/features/clubs/data';
 import { CLUB_TAB_PARAM, readClubTab } from '@/features/clubs/view';
 import { loadOrgEvents } from '@/features/events/data';
 import { loadOrgPosts } from '@/features/feed/data';
+import { loadImportedEventsSection } from '@/features/imported-events/data';
 import { ORG_PAGE_POSTS } from '@/features/feed/components/org-posts';
 import { requirePublicOrg } from '@/features/orgs/resolve';
-import { koroEventKart, sortEventCards } from '@/features/public/event-cards';
+import { importedEventKart, koroEventKart, sortEventCards } from '@/features/public/event-cards';
 import { clubPath } from '@/features/public/paths';
 import { requestNow } from '@/features/public/request-time';
 import { absoluteUrl, publicPageMetadata, siteUrl } from '@/features/public/seo';
@@ -25,12 +26,16 @@ type Props = {
 /** Geçmiş etkinliklerin günü Türkiye saatine göre (kulüp etkinliklerinin büyük çoğunluğu; Go gün sınırı da öyle). */
 const CLUB_TIME_ZONE = 'Europe/Istanbul';
 
+/** Kulüp sayfasındaki toplanan etkinlik sayısı üst sınırı (sahiplenilmemiş kulüpte etkinliklerin tamamı bunlar). */
+const CLUB_IMPORTED_LIMIT = 24;
+
 /**
  * Public kulüp sayfası (WEB-100). Veri cookie'siz ve önbellekli (`club:<slug>`); kişisel veri yok (üye listesi yok,
  * sayılar Go'da k-anonim). Yoksa gerçek 404, başka türün slug'ıysa o türün sayfasına 308. Sekme adreste
  * (`?sekme=hakkinda`; kanonik sekmesiz sayfa). Etkinlikler: yaklaşanlar (`loadOrgEvents`) + geçmiş
- * (`loadClubPastEvents`, dünün sonuna kadar) tek kartla; toplanan etkinlikler WEB-092 tabanına geçince aynı listeye
- * eklenir. Duyurular kendi rotasında, sekme yalnız duyuru varken.
+ * (`loadClubPastEvents`, dünün sonuna kadar) tek kartla; kulübün resmî sayfalarından toplanan yaklaşan etkinlikler
+ * (WEB-092 `listImportedEvents?club_id`) aynı listeye aynı kartla girer (07 Ç-4; Go hatası yalnız onları düşürür).
+ * Duyurular kendi rotasında, sekme yalnız duyuru varken.
  */
 async function resolveClub(params: Props['params']) {
   const locale = await initLocale(params);
@@ -62,12 +67,18 @@ export default async function Page({ params, searchParams }: Props) {
   const tab = readClubTab((await searchParams)[CLUB_TAB_PARAM]);
   const now = await requestNow();
   const yesterday = addDays(dayKey(now, CLUB_TIME_ZONE), -1);
-  const [events, past, posts] = await Promise.all([
+  const [events, imported, past, posts] = await Promise.all([
     tab === 'events' ? loadOrgEvents(club.org) : [],
+    tab === 'events'
+      ? loadImportedEventsSection({ club_id: club.org.orgId }, CLUB_IMPORTED_LIMIT)
+      : [],
     tab === 'events' ? loadClubPastEvents(club.org, yesterday) : [],
     loadOrgPosts(club.org, { limit: ORG_PAGE_POSTS }).catch(() => null),
   ]);
-  const upcoming = sortEventCards(events.map((e) => koroEventKart(e, { organizer: false })));
+  const upcoming = sortEventCards([
+    ...events.map((e) => koroEventKart(e, { organizer: false })),
+    ...imported.map((e) => importedEventKart(e, { organizer: false })),
+  ]);
   const upcomingIds = new Set(upcoming.map((e) => e.id));
   return (
     <ClubProfile

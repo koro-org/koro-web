@@ -4,13 +4,8 @@ import { DISCLOSURE_PATH } from '@/features/disclosure/view';
 import { LEGAL_PATHS, type LegalKind } from '@/features/legal/paths';
 import { PRODUCTS_PATH } from '@/features/products/view';
 import { Link } from '@/i18n/navigation';
+import { SOURCES_PATH } from '@/lib/routes';
 import { cn } from '@/lib/utils';
-
-/**
- * "Kaynaklar": toplanan etkinliklerin nereden geldiği, kaldırma isteği, sahiplenme, KoroBot (07 §6.2, Ç-15). Sayfa
- * WEB-092 ile `/bot`; WEB-092 main'e girince `/kaynaklar`'a taşınır ve `/bot` oraya yönlenir (WEB-094 notu).
- */
-export const RESOURCES_PATH = '/bot';
 
 const LINK_CLASS =
   'inline-flex min-h-11 items-center text-sm text-muted-foreground no-underline underline-offset-2 hover:text-foreground hover:underline';
@@ -28,7 +23,8 @@ export async function SiteFooter({ variant = 'full' }: { variant?: 'full' | 'leg
   const links = [
     ...(variant === 'full'
       ? [
-          { href: RESOURCES_PATH, label: t('resources') },
+          // Kaynaklar (07 §6.2, Ç-15): toplama, kaldırma, sahiplenme, KoroBot; eski `/bot` buraya yönlenir.
+          { href: SOURCES_PATH, label: t('resources') },
           { href: PRODUCTS_PATH, label: t('products') },
         ]
       : []),

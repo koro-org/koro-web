@@ -124,7 +124,7 @@ describe('takvim dosyası ve harita', () => {
 
   it('harita araması yalnız mekân metnini taşır', () => {
     expect(mapSearchUrl('Kültür Merkezi, Ankara')).toBe(
-      'https://www.google.com/maps/search/?api=1&query=K%C3%BClt%C3%BCr%20Merkezi%2C%20Ankara',
+      'https://www.google.com/maps/search/K%C3%BClt%C3%BCr%20Merkezi%2C%20Ankara',
     );
   });
 });

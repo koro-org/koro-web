@@ -118,10 +118,7 @@ export async function RangeMenu({ range, today }: { range: RangeDTO; today: stri
 export async function HomeAlerts({ alerts }: { alerts: readonly HomeAlert[] }) {
   if (alerts.length === 0) return null;
   const t = await getTranslations('admin.home.alerts');
-  const text = (alert: HomeAlert) =>
-    alert.kind === 'spendNearCap'
-      ? t('spendNearCap', { percent: alert.percent })
-      : t(alert.kind, { count: alert.count, names: alert.names.join(', ') });
+  const text = (alert: HomeAlert) => t(alert.kind, { count: alert.count });
   return (
     <HomeSection id="admin-home-alerts" title={t('title')}>
       <ul className="m-0 flex list-none flex-col gap-2 p-0">

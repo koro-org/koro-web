@@ -11,28 +11,40 @@ import {
 import { expect, test } from './test';
 
 /**
- * WEB-092 (BE-210, Q-68): otomatik toplanan etkinlikler. Taklitte üniversite sayfası ve kulüp önerileri sabit tek kayıt
- * (`fixtures.ts`); bütün yeni sayfalar 360 px + axe rota envanterinde. Bot sayfasının iletişimi `playwright.config.ts`
- * `KORO_BOT_CONTACT`'tan.
+ * WEB-092 (BE-210, Q-68) + Faz A (07 Ç-4, Ç-15; WEB-094/099/100): otomatik toplanan etkinlikler. Taklitte üniversite
+ * sayfası ve kulüp önerileri sabit tek kayıt (`fixtures.ts`); bütün sayfalar 360 px + axe rota envanterinde. Kaynaklar
+ * sayfasının iletişimi `playwright.config.ts` `KORO_BOT_CONTACT`'tan.
  */
 const T = tr.importedEvents;
+const S = tr.sources;
 
-test('bot sayfası: User-Agent bu sitenin adresiyle, robots.txt örneği, ayardaki iletişim; altbilgiden açılır', async ({
+test('kaynaklar: altbilgiden açılır; KoroBot bölümünde User-Agent /bot adresiyle, robots.txt örneği, iletişim', async ({
   page,
 }) => {
   await page.goto('/urunlerimiz');
-  await page.getByRole('contentinfo').getByRole('link', { name: tr.footer.bot }).click();
-  await expect(page).toHaveURL(/\/bot$/);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(tr.bot.title);
-  await expect(page.getByText(/^KoroBot\/1\.0 \(\+https?:\/\/[^/]+\/bot\)$/)).toBeVisible();
-  await expect(page.locator('pre')).toHaveText('User-agent: KoroBot\nDisallow: /');
+  await page.getByRole('contentinfo').getByRole('link', { name: tr.footer.resources }).click();
+  await expect(page).toHaveURL(/\/kaynaklar$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(S.title);
+  const korobot = page.getByRole('region', { name: S.korobot.title });
+  await expect(korobot.getByText(/^KoroBot\/1\.0 \(\+https?:\/\/[^/]+\/bot\)$/)).toBeVisible();
+  await expect(korobot.locator('pre')).toHaveText('User-agent: KoroBot\nDisallow: /');
   await expect(page.getByRole('link', { name: 'bot@koro.example' })).toHaveAttribute(
     'href',
     'mailto:bot@koro.example',
   );
 });
 
-test('üniversite sayfası: ayrı kart (etiket, kaynak, kayıt düğmesi yok) ve gerekçeli kaldırma isteği', async ({
+test('/bot kalıcı olarak /kaynaklar#korobot adresine yönlenir (User-Agent adresi değişmez)', async ({
+  page,
+}) => {
+  const response = await page.request.get('/bot', { maxRedirects: 0 });
+  expect(response.status()).toBe(308);
+  expect(response.headers()['location']).toMatch(/\/kaynaklar#korobot$/);
+  await page.goto('/bot');
+  await expect(page).toHaveURL(/\/kaynaklar#korobot$/);
+});
+
+test('üniversite sayfası: toplanan etkinlik Koro etkinliğiyle aynı kartta, kaynak rozeti; detayda "Paylaşımı gör" ve "Bildir"', async ({
   page,
 }) => {
   const bodies: unknown[] = [];
@@ -41,21 +53,25 @@ test('üniversite sayfası: ayrı kart (etiket, kaynak, kayıt düğmesi yok) ve
     return route.fulfill({ status: 202, body: '' });
   });
   await page.goto(`/universiteler/${UNIVERSITY_ID}`);
-  const section = page.getByRole('region', { name: T.sectionTitle });
-  const card = section.getByRole('article', { name: IMPORTED_EVENT_TITLE });
-  await expect(card.getByText(T.label.replace('{host}', IMPORTED_SOURCE_HOST))).toBeVisible();
-  const source = card.getByRole('link', { name: new RegExp(`^${T.source}`) });
-  await expect(source).toHaveAttribute('href', new RegExp(`^https://${IMPORTED_SOURCE_HOST}/`));
-  await expect(source).toHaveAttribute('target', '_blank');
-  await expect(source).toHaveAttribute('rel', 'nofollow noopener');
-  await expect(card.getByRole('img')).toHaveCount(0);
+  const card = page.locator('article[data-kind="imported"]', { hasText: IMPORTED_EVENT_TITLE });
+  await expect(card.getByText(IMPORTED_SOURCE_HOST)).toBeVisible();
+  await expect(card.getByText(/Otomatik toplandı/)).toHaveCount(0);
   await expect(card.getByRole('button', { name: tr.registration.start })).toHaveCount(0);
+  await card.getByRole('link', { name: IMPORTED_EVENT_TITLE }).click();
 
-  await card.getByRole('button', { name: T.removal.open }).click();
-  await expect(card.getByRole('textbox')).toHaveCount(0);
-  await card.getByRole('radio', { name: T.removal.reasons.personal_data }).check();
-  await card.getByRole('button', { name: T.removal.submit, exact: true }).click();
-  await expect(card.getByRole('status')).toHaveText(T.removal.done);
+  await expect(page).toHaveURL(new RegExp(`/etkinlikler/toplanan/${IMPORTED_EVENT_ID}$`));
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(IMPORTED_EVENT_TITLE);
+  await expect(page.getByText(tr.registration.start)).toHaveCount(0);
+  const post = page.getByRole('link', { name: new RegExp(tr.events.detail.viewPost) });
+  await expect(post).toHaveAttribute('href', new RegExp(`^https://${IMPORTED_SOURCE_HOST}/`));
+  await expect(post).toHaveAttribute('target', '_blank');
+
+  await page.getByRole('button', { name: T.removal.open }).click();
+  const dialog = page.getByRole('dialog', { name: T.removal.title });
+  await expect(dialog.getByRole('textbox')).toHaveCount(0);
+  await dialog.getByRole('radio', { name: T.removal.reasons.personal_data }).check();
+  await dialog.getByRole('button', { name: T.removal.submit, exact: true }).click();
+  await expect(dialog.getByRole('status')).toHaveText(T.removal.done);
   expect(bodies).toEqual([{ reason: 'personal_data' }]);
 });
 
@@ -75,11 +91,10 @@ test.describe('oturumlu', () => {
         }),
     );
     await page.goto(`/kulup/${CLUB_ID}/etkinlik-onerileri`);
-    // 360 px: panel gezinmesi açılır menüde (NavDisclosure, WEB-048).
-    await page.getByRole('button', { name: tr.org.shell.menu, exact: true }).click();
+    // Öneriler, Etkinlikler öğesinin sekmesi (07 §3.3, WEB-096): içerik üstündeki sekme şeridinde seçili.
     await expect(
-      page.getByRole('navigation', { name: tr.org.nav.label }).getByRole('link', {
-        name: tr.org.nav.importedEvents,
+      page.getByRole('navigation', { name: tr.org.nav.items.events }).getByRole('link', {
+        name: tr.org.nav.tabs.importedEvents,
       }),
     ).toHaveAttribute('aria-current', 'page');
     const item = page.getByRole('article', { name: IMPORTED_EVENT_TITLE });

@@ -1,8 +1,9 @@
 import { dayNumber, dayString, FROM_PARAM } from '@/features/audit/filters';
 import { NORTH_STAR } from '@/features/stats/format';
-import { type QueueRow, queueRows } from '@/features/stats/queues';
+import { type QueueHref, type QueueKey, queueRows } from '@/features/stats/queues';
 import type {
   AuditEventDTO,
+  IngestSummaryDTO,
   MetricDTO,
   ProductMetricsDTO,
   QueueStats,
@@ -17,15 +18,23 @@ import { ADMIN_PATHS } from '@/lib/routes';
 
 // --- Bekleyen işler (BE-196 `getAdminQueues`; satırlar ve hedefler `queueRows`) ---
 
+/** Bekleyen iş kutusu: BE-196 kuyrukları ve toplamanın onay kuyruğu (BE-231 `pending_review`). */
+export type PendingBox = { key: QueueKey | 'ingestQueue'; value: number; href: QueueHref };
+
 /**
  * Bekleyen iş kutuları: sıfır olan kutu gizlenir (07 §4.7). `null` döner: hiçbir kuyruk sayılmamış (rol o kuyrukları
- * işleyemez) → bölüm yok. Boş dizi: sayılan kuyrukların hepsi sıfır → "Bekleyen iş yok."
+ * işleyemez) → bölüm yok. Boş dizi: sayılan kuyrukların hepsi sıfır → "Bekleyen iş yok." Toplanan etkinliklerin onay
+ * kuyruğu (`ingestPending`; özet okunamadıysa ya da rol görmüyorsa `null`) en sonda, toplanan etkinlik listesine gider.
  */
 export function pendingBoxes(
   queues: QueueStats,
   kvkkSecondApprovalOnly: boolean,
-): QueueRow[] | null {
-  const rows = queueRows(queues, kvkkSecondApprovalOnly);
+  ingestPending: number | null = null,
+): PendingBox[] | null {
+  const rows: PendingBox[] = queueRows(queues, kvkkSecondApprovalOnly);
+  if (ingestPending !== null) {
+    rows.push({ key: 'ingestQueue', value: ingestPending, href: ADMIN_PATHS.importedEvents });
+  }
   if (rows.length === 0) return null;
   return rows.filter((row) => row.value > 0);
 }
@@ -111,12 +120,26 @@ export function requestIdOf(instance: string | undefined): string | undefined {
   return instance.slice(REQUEST_URN.length) || undefined;
 }
 
-// --- Uyarılar (BE-231 `GET /admin/ingest/summary`; uç main'e gelince bağlanır) ---
+// --- Uyarılar (BE-231 `GET /admin/ingest/summary`) ---
 
 /**
- * Panonun uyarı satırı: yalnız eşik aşılınca (07 §4.7: hatalı ya da sessiz toplama kaynağı, harcamanın tavanın
- * %80'ini geçmesi). `names` ilk birkaç kaynağın adı; `href` filtrelenmiş liste.
+ * Panonun uyarı satırı: yalnız eşik aşılınca (07 §4.7: hatalı ya da sessiz toplama kaynağı). Özet kaynak adı taşımaz,
+ * satır sayıyı söyler; `href` kaynak listesi. Harcamanın tavana yaklaşması uyarısı yok: web tutar hesaplamaz
+ * (`commerce-architecture`), Go özetinde eşik bayrağı yok (yeni BE ticket önerisi, WEB-FAZ-A).
  */
-export type HomeAlert =
-  | { kind: 'failingSources' | 'silentSources'; count: number; names: string[]; href: HomeHref }
-  | { kind: 'spendNearCap'; percent: number; href: HomeHref };
+export type HomeAlert = {
+  kind: 'failingSources' | 'silentSources';
+  count: number;
+  href: HomeHref;
+};
+
+/** Toplama özetinden uyarılar (saf): Go'nun sağlık sayıları (`sources.failing`, `sources.silent`), sıfır olan yok. */
+export function homeAlerts(summary: IngestSummaryDTO): HomeAlert[] {
+  const href = ADMIN_PATHS.ingestSources;
+  return (
+    [
+      ['failingSources', summary.sources.failing],
+      ['silentSources', summary.sources.silent],
+    ] as const
+  ).flatMap(([kind, count]) => (count > 0 ? [{ kind, count, href }] : []));
+}

@@ -1013,13 +1013,6 @@
         "ended": "Sona erdi",
         "cancelled": "İptal edildi",
         "cancelledWithReason": "İptal edildi: {reason}"
-      },
-      "source": {
-        "label": "Kaynak",
-        "instagram": "Instagram",
-        "viewOnInstagram": "Instagram'da gör",
-        "openPage": "Sayfayı aç",
-        "newTab": "(yeni sekmede açılır)"
       }
     },
     "agenda": {
@@ -4914,13 +4907,13 @@
         "contentReports": "Şikâyet",
         "kvkkRequests": "KVKK başvurusu",
         "kvkkRequestsSecondApproval": "KVKK ikinci onay",
-        "studentDocuments": "Öğrenci belgesi"
+        "studentDocuments": "Öğrenci belgesi",
+        "ingestQueue": "Onay kuyruğu"
       },
       "alerts": {
         "title": "Uyarılar",
-        "failingSources": "{count, plural, other {# toplama kaynağı hata veriyor}}: {names}",
-        "silentSources": "{count, plural, other {# toplama kaynağı sessiz}}: {names}",
-        "spendNearCap": "Toplama harcaması aylık tavanın %{percent} kadarına ulaştı",
+        "failingSources": "{count, plural, other {# toplama kaynağı hata veriyor}}",
+        "silentSources": "{count, plural, other {# toplama kaynağı sessiz}}",
         "open": "Gör"
       },
       "kpis": {
@@ -5434,7 +5427,8 @@
         "kinds": {
           "student": "Öğrenci",
           "staff": "Personel",
-          "mixed": "Karma"
+          "mixed": "Karma",
+          "alumni": "Mezun"
         },
         "domain": "Alan adı",
         "kind": "Tür",
@@ -8083,14 +8077,9 @@
       "clubCategoryHint": "Yalnız bu kategoriyi adıyla anan segmentler ve gönderimler."
     }
   },
-  "bot": {
-    "title": "KoroBot",
-    "description": "Koro'nun etkinlik toplama botu KoroBot ne toplar, nasıl engellenir, toplanan kayıt nasıl kaldırılır.",
-    "intro": "KoroBot, Koro'nun üniversitelerin ve öğrenci kulüplerinin kendi resmî sayfalarındaki etkinlik duyurularını okuyan botudur. Öğrenciler kampüsteki etkinlikleri tek yerde görebilsin diye yalnız olgusal etkinlik bilgisini toplar.",
-    "identity": {
-      "title": "Botu nasıl tanırsın",
-      "body": "KoroBot her istekte aşağıdaki User-Agent başlığını gönderir; başlıktaki adres bu sayfadır:"
-    },
+  "sources": {
+    "title": "Kaynaklar",
+    "description": "Koro'daki toplanan etkinlikler nereden gelir, kayıt nasıl kaldırılır, kulüp nasıl sahiplenilir ve KoroBot nasıl çalışır.",
     "collected": {
       "title": "Ne topluyoruz",
       "intro": "Yalnız üniversitelerin ve kulüplerin herkese açık resmî sayfalarından:",
@@ -8098,10 +8087,10 @@
         "title": "Etkinliğin başlığı",
         "time": "Tarihi ve saati",
         "place": "Yeri (sayfada yazdığı gibi)",
-        "source": "Kaynak sayfanın bağlantısı (her kartta \"Kaynağa git\")",
+        "source": "Kaynak sayfanın bağlantısı (etkinlik sayfasındaki \"Kaynak\" satırında)",
         "clubs": "Resmî kulüp listelerindeki kulüp adları ve kategorileri"
       },
-      "label": "Toplanan etkinlikler Koro'da \"Otomatik toplandı\" etiketi ve kaynağıyla gösterilir. Koro etkinliği değildir: Koro'da kayıt, katılım ya da beğeni yoktur."
+      "label": "Toplanan etkinliğin sayfasında kaynağı yazar. Bu etkinliklerin kaydı Koro'da değil, kaynağında yapılır."
     },
     "notCollected": {
       "title": "Ne toplamıyoruz",
@@ -8112,6 +8101,24 @@
         "social": "Instagram, X, LinkedIn gibi sosyal ağlar",
         "login": "Giriş isteyen ya da erişimi kısıtlı sayfalar"
       }
+    },
+    "removal": {
+      "title": "Kaydın kaldırılması",
+      "button": "Toplanan her etkinliğin sayfasının sonundaki \"Bilgi hatalı mı? Bildir\" bağlantısıyla kaydın kaldırılmasını isteyebilirsin: hesap gerekmez, kayıt hemen gizlenir ve ekibimiz inceler.",
+      "email": "Bot hakkında soru ya da başka bir istek için:",
+      "form": "Bot hakkında soru ya da başka bir istek için iletişim formu:"
+    },
+    "claim": {
+      "title": "Kulübünü sahiplen",
+      "body": "Kulübünün Koro sayfasının en altındaki \"Sahiplen\" bağlantısıyla başvur. Başvurun onaylanınca kulübünün sayfalarından toplanan etkinlikler panelinde Etkinlikler › Öneriler sekmesine düşer; istediğini Koro etkinliğine çevirip kayıt alabilirsin."
+    },
+    "korobot": {
+      "title": "KoroBot",
+      "intro": "KoroBot, Koro'nun üniversitelerin ve öğrenci kulüplerinin kendi resmî sayfalarındaki etkinlik duyurularını okuyan botudur. Öğrenciler kampüsteki etkinlikleri tek yerde görebilsin diye yalnız olgusal etkinlik bilgisini toplar."
+    },
+    "identity": {
+      "title": "Botu nasıl tanırsın",
+      "body": "KoroBot her istekte aşağıdaki User-Agent başlığını gönderir; başlıktaki adres bu bölüme açılır:"
     },
     "manners": {
       "title": "Nasıl davranır",
@@ -8130,31 +8137,15 @@
     "retention": {
       "title": "Ne kadar saklıyoruz",
       "body": "Toplanan her etkinlik kaydı, etkinlik bittikten {days} gün sonra kendiliğinden silinir."
-    },
-    "removal": {
-      "title": "Kaydın kaldırılması",
-      "button": "Otomatik toplanan her etkinlik kartında \"Bu kaydın kaldırılmasını iste\" düğmesi var: hesap gerekmez, kayıt hemen gizlenir ve ekibimiz inceler.",
-      "email": "Bot hakkında soru ya da başka bir istek için:",
-      "form": "Bot hakkında soru ya da başka bir istek için iletişim formu:"
     }
   },
   "importedEvents": {
     "label": "Otomatik toplandı · {host}",
     "source": "Kaynağa git",
     "newTab": "({host}, yeni sekmede açılır)",
-    "sectionTitle": "Resmî sayfalardan toplanan etkinlikler",
-    "sectionIntro": "Bu etkinlikler üniversitelerin ve kulüplerin kendi sayfalarından otomatik toplandı; Koro etkinliği değildir, kayıt kaynağında yapılır.",
-    "aboutBot": "KoroBot hakkında",
-    "backToEvents": "Bütün etkinlikler",
-    "notKoro": "Bu etkinlik {host} sayfasından otomatik toplandı. Koro etkinliği değildir; ayrıntı ve kayıt için kaynağa git.",
-    "detailsTitle": "Etkinlik bilgileri",
-    "time": "Zaman",
-    "place": "Yer",
-    "category": "Kategori",
-    "club": "Kulüp",
-    "sourceTerm": "Kaynak",
     "removal": {
-      "open": "Bu kaydın kaldırılmasını iste",
+      "open": "Bildir",
+      "title": "Kaydın kaldırılmasını iste",
       "intro": "Kaydın neden kaldırılmasını istediğini seç. Ad ya da iletişim bilgisi istemiyoruz; kayıt hemen gizlenir.",
       "reason": "Gerekçe",
       "reasons": {
@@ -8169,8 +8160,6 @@
     },
     "suggestions": {
       "title": "Etkinlik önerileri",
-      "intro": "Kulübünün resmî sayfalarından otomatik toplanan yaklaşan etkinlikler. Birini taslağa çevirip düzenleyerek yayımlayabilir ya da reddedebilirsin.",
-      "aboutBot": "Nasıl toplanıyor?",
       "empty": "Şimdilik öneri yok",
       "emptyDescription": "Kulübünün sayfalarında yeni bir etkinlik bulunduğunda burada görünür.",
       "evidence": "{host} sayfasındaki alıntı",

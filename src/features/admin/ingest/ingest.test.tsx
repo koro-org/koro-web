@@ -42,6 +42,8 @@ const SOURCE: IngestSourceDetailDTO = {
   university_id: '0190a000-0000-7000-8000-0000000092u1',
   interval_hours: 6,
   enabled: false,
+  health: 'paused',
+  month_calls: 0,
   paused_reason: 'failures',
   fail_count: 5,
   zero_yield_runs: 0,
@@ -79,15 +81,16 @@ describe('kaynak rozetleri', () => {
     ).toEqual(['enabled', 'zeroYield']);
   });
 
-  it('gezinme: otomatik toplama yalnız platform yöneticisinde', () => {
+  it('gezinme: etkinlik toplama grubu (07 §3.4) yalnız platform yöneticisinde', () => {
     const keys = (roles: string[]) =>
       adminNavGroups(roles)
-        .flatMap((g) => g.items)
+        .groups.flatMap((g) => g.items)
         .map((i) => i.key);
     expect(keys(['platform_admin'])).toEqual(
-      expect.arrayContaining(['ingestSources', 'importedEvents', 'importedClubs']),
+      expect.arrayContaining(['ingestQueue', 'ingestSources', 'ingestRuns']),
     );
     expect(keys(['moderator', 'support', 'dpo'])).not.toContain('ingestSources');
+    expect(keys(['moderator', 'support', 'dpo'])).not.toContain('ingestQueue');
   });
 });
 

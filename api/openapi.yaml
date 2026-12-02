@@ -946,6 +946,84 @@ components:
       required:
         - items
       type: object
+    AdminIngestRunDTO:
+      additionalProperties: false
+      properties:
+        bytes:
+          format: int64
+          type: integer
+        created:
+          format: int64
+          type: integer
+        error_code:
+          type: string
+        finished_at:
+          format: date-time
+          type: string
+        found:
+          format: int64
+          type: integer
+        http_status:
+          format: int64
+          type: integer
+        id:
+          type: string
+        input_tokens:
+          format: int64
+          type: integer
+        outcome:
+          enum:
+            - ok
+            - unchanged
+            - not_modified
+            - robots_denied
+            - blocked
+            - http_error
+            - fetch_error
+            - parse_error
+            - extract_error
+            - unsupported
+          type: string
+        output_tokens:
+          format: int64
+          type: integer
+        rejected:
+          format: int64
+          type: integer
+        source:
+          $ref: "#/components/schemas/IngestRunSourceDTO"
+        started_at:
+          format: date-time
+          type: string
+        updated:
+          format: int64
+          type: integer
+      required:
+        - source
+        - id
+        - started_at
+        - finished_at
+        - outcome
+        - bytes
+        - found
+        - created
+        - updated
+        - rejected
+        - input_tokens
+        - output_tokens
+      type: object
+    AdminIngestRunList:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/AdminIngestRunDTO"
+          type: array
+        next_cursor:
+          type: string
+      required:
+        - items
+      type: object
     AdminOrgDTO:
       additionalProperties: false
       properties:
@@ -1100,10 +1178,12 @@ components:
       additionalProperties: false
       properties:
         domain_kind:
+          description: Who gets mailboxes under the domain; only student and mixed prove a student
           enum:
             - student
             - staff
             - mixed
+            - alumni
           type: string
         is_active:
           type: boolean
@@ -6339,6 +6419,7 @@ components:
             - student
             - staff
             - mixed
+            - alumni
           type: string
         is_active:
           type: boolean
@@ -8152,6 +8233,31 @@ components:
       required:
         - items
       type: object
+    IngestMonthDTO:
+      additionalProperties: false
+      properties:
+        calls:
+          description: The month's calls of the paid providers (language model, Apify)
+          format: int64
+          type: integer
+        cap_usd_micros:
+          description: The monthly cap (micro-USD)
+          format: int64
+          type: integer
+        spend_usd_micros:
+          description: The month's cost of the paid providers (micro-USD)
+          format: int64
+          type: integer
+        start:
+          description: The first instant of the month (Europe/Istanbul)
+          format: date-time
+          type: string
+      required:
+        - start
+        - spend_usd_micros
+        - cap_usd_micros
+        - calls
+      type: object
     IngestPilotResultDTO:
       additionalProperties: false
       properties:
@@ -8233,6 +8339,31 @@ components:
         - input_tokens
         - output_tokens
       type: object
+    IngestRunSourceDTO:
+      additionalProperties: false
+      properties:
+        club_id:
+          type: string
+        host:
+          type: string
+        id:
+          type: string
+        kind:
+          enum:
+            - club_list
+            - events
+          type: string
+        label:
+          type: string
+        university_id:
+          type: string
+      required:
+        - id
+        - label
+        - host
+        - kind
+        - university_id
+      type: object
     IngestSourceDTO:
       additionalProperties: false
       properties:
@@ -8248,6 +8379,14 @@ components:
         fail_count:
           format: int64
           type: integer
+        health:
+          description: "healthy: enabled, no failure, yields; silent: enabled, no failure, but empty runs in a row (INGEST_ZERO_YIELD_ALARM); failing: its last run failed; paused: disabled"
+          enum:
+            - healthy
+            - silent
+            - failing
+            - paused
+          type: string
         host:
           type: string
         id:
@@ -8271,10 +8410,18 @@ components:
         last_ok_at:
           format: date-time
           type: string
+        last_run_at:
+          description: The start of its latest run (runs are kept 90 days)
+          format: date-time
+          type: string
         last_status:
           format: int64
           type: integer
         last_yield:
+          format: int64
+          type: integer
+        month_calls:
+          description: Its paid provider calls this month (Europe/Istanbul)
           format: int64
           type: integer
         next_run_at:
@@ -8315,6 +8462,8 @@ components:
         - zero_yield_runs
         - created_at
         - updated_at
+        - health
+        - month_calls
       type: object
     IngestSourceDetailDTO:
       additionalProperties: false
@@ -8331,6 +8480,14 @@ components:
         fail_count:
           format: int64
           type: integer
+        health:
+          description: "healthy: enabled, no failure, yields; silent: enabled, no failure, but empty runs in a row (INGEST_ZERO_YIELD_ALARM); failing: its last run failed; paused: disabled"
+          enum:
+            - healthy
+            - silent
+            - failing
+            - paused
+          type: string
         host:
           type: string
         id:
@@ -8354,10 +8511,18 @@ components:
         last_ok_at:
           format: date-time
           type: string
+        last_run_at:
+          description: The start of its latest run (runs are kept 90 days)
+          format: date-time
+          type: string
         last_status:
           format: int64
           type: integer
         last_yield:
+          format: int64
+          type: integer
+        month_calls:
+          description: Its paid provider calls this month (Europe/Istanbul)
           format: int64
           type: integer
         next_run_at:
@@ -8403,6 +8568,37 @@ components:
         - zero_yield_runs
         - created_at
         - updated_at
+        - health
+        - month_calls
+      type: object
+    IngestSourceHealthDTO:
+      additionalProperties: false
+      properties:
+        failing:
+          description: Enabled, its last run failed
+          format: int64
+          type: integer
+        healthy:
+          description: Enabled, no failure, yields
+          format: int64
+          type: integer
+        paused:
+          description: Disabled
+          format: int64
+          type: integer
+        silent:
+          description: Enabled, no failure, but INGEST_ZERO_YIELD_ALARM empty runs in a row
+          format: int64
+          type: integer
+        total:
+          format: int64
+          type: integer
+      required:
+        - total
+        - healthy
+        - silent
+        - failing
+        - paused
       type: object
     IngestSourceList:
       additionalProperties: false
@@ -8415,6 +8611,26 @@ components:
           type: string
       required:
         - items
+      type: object
+    IngestSummaryDTO:
+      additionalProperties: false
+      properties:
+        last_run_at:
+          description: The start of the latest run of any source
+          format: date-time
+          type: string
+        month:
+          $ref: "#/components/schemas/IngestMonthDTO"
+        pending_review:
+          description: Collected events waiting for a platform admin
+          format: int64
+          type: integer
+        sources:
+          $ref: "#/components/schemas/IngestSourceHealthDTO"
+      required:
+        - sources
+        - pending_review
+        - month
       type: object
     IntegrationCredentialsDTO:
       additionalProperties: false
@@ -13497,6 +13713,121 @@ components:
         - kvkk_requests
         - student_documents
       type: object
+    QuickImportConfidenceDTO:
+      additionalProperties: false
+      properties:
+        category:
+          format: double
+          type: number
+        ends_at:
+          format: double
+          type: number
+        location:
+          format: double
+          type: number
+        starts_at:
+          format: double
+          type: number
+        summary:
+          format: double
+          type: number
+        title:
+          format: double
+          type: number
+      required:
+        - title
+        - starts_at
+        - ends_at
+        - location
+        - summary
+        - category
+      type: object
+    QuickImportDraftDTO:
+      additionalProperties: false
+      properties:
+        all_day:
+          description: "The post gives a date without a time: starts_at is the start of that day"
+          type: boolean
+        category:
+          enum:
+            - workshop
+            - talk
+            - competition
+            - career
+            - social
+            - trip
+            - sports
+            - culture
+            - volunteering
+            - other
+          type: string
+        confidence:
+          $ref: "#/components/schemas/QuickImportConfidenceDTO"
+        ends_at:
+          format: date-time
+          type: string
+        evidence:
+          description: "The words the draft was read from: a quote of the text, or the poster's words"
+          type: string
+        format:
+          enum:
+            - in_person
+            - online
+          type: string
+        location_name:
+          description: The place as the post writes it (at most 200 characters)
+          type: string
+        starts_at:
+          description: Europe/Istanbul; omitted when the post gives no usable date
+          format: date-time
+          type: string
+        summary:
+          description: One or two sentences (at most 300 characters); people only by role
+          type: string
+        title:
+          description: At most 160 characters; never a person's name
+          type: string
+        verified:
+          description: "evidence is a quote of the pasted text; false: read from the poster, check every field"
+          type: boolean
+      required:
+        - title
+        - all_day
+        - format
+        - category
+        - evidence
+        - verified
+        - confidence
+      type: object
+    QuickImportInputBody:
+      additionalProperties: false
+      properties:
+        file_ids:
+          description: "The posters: event_cover uploads of the club, scanned"
+          items:
+            type: string
+          maxItems: 3
+          type: array
+        text:
+          description: The post's text as pasted (line breaks kept)
+          maxLength: 5000
+          type: string
+      type: object
+    QuickImportResultDTO:
+      additionalProperties: false
+      properties:
+        drafts:
+          description: At most 5, usually one; empty when nothing could be read (type the event in)
+          items:
+            $ref: "#/components/schemas/QuickImportDraftDTO"
+          type: array
+        images_read:
+          description: "false with file_ids: this environment's extractor does not read images (development)"
+          type: boolean
+      required:
+        - drafts
+        - images_read
+      type: object
     QuoteOrderOutputBody:
       additionalProperties: false
       properties:
@@ -16271,7 +16602,7 @@ components:
           format: date
           type: string
         edu_email:
-          description: A .edu.tr address of the caller's university
+          description: An address of the caller's university at a domain the directory lists (usually .edu.tr)
           maxLength: 254
           type: string
       required:
@@ -22086,6 +22417,89 @@ paths:
       x-koro-rate-limit: write_default
       x-koro-surface: admin
       x-koro-terms-gate: enforced
+  /api/v1/admin/ingest/runs:
+    get:
+      description: Newest first, with the source's label and host. outcome takes one or more outcomes (comma separated); from/to bound started_at.
+      operationId: adminListIngestRuns
+      parameters:
+        - description: Page size
+          explode: false
+          in: query
+          name: limit
+          schema:
+            default: 25
+            description: Page size
+            format: int64
+            maximum: 100
+            minimum: 1
+            type: integer
+        - description: Opaque cursor from next_cursor
+          explode: false
+          in: query
+          name: cursor
+          schema:
+            description: Opaque cursor from next_cursor
+            maxLength: 512
+            type: string
+        - description: One or more outcomes, comma separated (ok, unchanged, not_modified, robots_denied, blocked, http_error, fetch_error, parse_error, extract_error, unsupported)
+          explode: false
+          in: query
+          name: outcome
+          schema:
+            description: One or more outcomes, comma separated (ok, unchanged, not_modified, robots_denied, blocked, http_error, fetch_error, parse_error, extract_error, unsupported)
+            type: string
+        - explode: false
+          in: query
+          name: source_id
+          schema:
+            format: uuid
+            type: string
+        - explode: false
+          in: query
+          name: university_id
+          schema:
+            format: uuid
+            type: string
+        - description: Started at or after
+          explode: false
+          in: query
+          name: from
+          schema:
+            description: Started at or after
+            format: date-time
+            type: string
+        - description: Started before
+          explode: false
+          in: query
+          name: to
+          schema:
+            description: Started before
+            format: date-time
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminIngestRunList"
+          description: OK
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Error
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      summary: List the runs of every collection source
+      tags:
+        - ingest
+      x-koro-action: ingest.source.read
+      x-koro-rate-limit: read_default
+      x-koro-surface: admin
   /api/v1/admin/ingest/sources:
     get:
       operationId: adminListIngestSources
@@ -22136,6 +22550,16 @@ paths:
             enum:
               - "true"
               - "false"
+            type: string
+        - explode: false
+          in: query
+          name: health
+          schema:
+            enum:
+              - healthy
+              - silent
+              - failing
+              - paused
             type: string
       responses:
         "200":
@@ -22310,6 +22734,34 @@ paths:
       x-koro-rate-limit: write_default
       x-koro-surface: admin
       x-koro-terms-gate: enforced
+  /api/v1/admin/ingest/summary:
+    get:
+      description: The sources by health, the collected events waiting for a review, the last run, and the month's (Europe/Istanbul) spend of the paid providers against the monthly cap with the month's calls. Amounts are micro-USD integers (1 USD = 1 000 000).
+      operationId: adminGetIngestSummary
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IngestSummaryDTO"
+          description: OK
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Error
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      summary: Get the collection at a glance
+      tags:
+        - ingest
+      x-koro-action: ingest.source.list
+      x-koro-rate-limit: read_default
+      x-koro-surface: admin
   /api/v1/admin/integrations:
     get:
       description: The account and the token state of each integration; secret values are never returned.
@@ -23974,7 +24426,7 @@ paths:
       x-koro-terms-gate: enforced
   /api/v1/admin/orgs/{org_id}/reactivate:
     post:
-      description: suspended → active, with re-authentication. A company's tax identifier rejection (company.tax_id_rejection_reason) ends with the suspension.
+      description: "suspended → active, with re-authentication. A company's tax identifier rejection (company.tax_id_rejection_reason) ends with the suspension. A platform admin who is a member of the org (any role) is a party: 403 forbidden, checked before the proof and the status (another platform admin decides)."
       operationId: adminReactivateOrg
       parameters:
         - description: Organization ID
@@ -24024,7 +24476,7 @@ paths:
       x-koro-terms-gate: enforced
   /api/v1/admin/orgs/{org_id}/suspend:
     post:
-      description: active → suspended, with re-authentication.
+      description: "active → suspended, with re-authentication. A platform admin who is a member of the org (any role) is a party: 403 forbidden, checked before the proof and the status (another platform admin decides)."
       operationId: adminSuspendOrg
       parameters:
         - description: Organization ID
@@ -24184,7 +24636,7 @@ paths:
       x-koro-terms-gate: enforced
   /api/v1/admin/orgs/{org_id}/verify:
     post:
-      description: pending_review → active; another status is 409 orgs.invalid_state.
+      description: "pending_review → active; another status is 409 orgs.invalid_state. A platform admin who is a member of the org (any role) is a party: 403 forbidden, checked before the status (another platform admin decides)."
       operationId: adminVerifyOrg
       parameters:
         - description: Organization ID
@@ -27936,7 +28388,7 @@ paths:
       x-koro-surface: admin
   /api/v1/admin/universities/{university_id}/email-domains/{domain}:
     put:
-      description: A .edu.tr domain; a domain of another university is 409 directory.domain_taken.
+      description: "A student or mixed domain proves a student of this university when an address's domain is exactly this domain: subdomains are not covered, so a student subdomain (e.g. std.bogazici.edu.tr) is listed on its own. A staff or alumni domain never proves a student; it records the university's other mail domains. A subdomain of graduates or retired staff (alumni., mezun., retired.) cannot be student or mixed (422 on body.domain_kind). Usually a .edu.tr domain; another official domain of the university (e.g. sabanciuniv.edu) is accepted too, but never a public suffix (edu.tr, com.tr) or a shared mail service (gmail.com, outlook.com). A domain of another university is 409 directory.domain_taken."
       operationId: adminPutUniversityEmailDomain
       parameters:
         - description: University ID
@@ -27947,12 +28399,12 @@ paths:
             description: University ID
             format: uuid
             type: string
-        - description: A .edu.tr domain, e.g. itu.edu.tr
+        - description: An e-mail domain of the university, e.g. itu.edu.tr or sabanciuniv.edu
           in: path
           name: domain
           required: true
           schema:
-            description: A .edu.tr domain, e.g. itu.edu.tr
+            description: An e-mail domain of the university, e.g. itu.edu.tr or sabanciuniv.edu
             maxLength: 253
             type: string
       requestBody:
@@ -28518,7 +28970,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: Error
-      summary: Confirm a .edu.tr address
+      summary: Confirm a university e-mail address
       tags:
         - identity
       x-koro-action: identity.edu_verification.confirm
@@ -33126,7 +33578,7 @@ paths:
       x-koro-surface: self
   /api/v1/me/edu-verification:
     get:
-      description: The .edu.tr address is masked (a***@ogr.x.edu.tr).
+      description: The university address is masked (a***@ogr.x.edu.tr).
       operationId: getMyEduVerification
       responses:
         "200":
@@ -33154,7 +33606,7 @@ paths:
       x-koro-surface: self
   /api/v1/me/edu-verifications:
     post:
-      description: "A single-use link (valid 24 hours) goes to the address. 202 whether or not the address is free: an address that verifies another account gets nothing (no enumeration). An address whose domain is not a known university is 422 identity.edu_domain_unknown: submit a student document instead. An account without a birth date sends birth_date (422 identity.birth_date_required otherwise); an account that has one keeps it and the field is ignored. Past the address and domain checks and the rate limits, every answer takes at least 0.5 s (BE-200)."
+      description: "A single-use link (valid 24 hours) goes to the address. The domain must be exactly one the directory lists as a student domain of a university (usually .edu.tr; another official domain such as sabanciuniv.edu when listed); a subdomain of it is not covered. 202 whether or not the address is free: an address that verifies another account gets nothing (no enumeration). An address whose domain is not a student domain of a known university (unlisted, or an alumni or staff domain) is 422 identity.edu_domain_unknown: submit a student document instead. An account without a birth date sends birth_date (422 identity.birth_date_required otherwise); an account that has one keeps it and the field is ignored. Past the address and domain checks and the rate limits, every answer takes at least 0.5 s (BE-200)."
       operationId: startEduVerification
       requestBody:
         content:
@@ -33180,7 +33632,7 @@ paths:
       security:
         - sessionCookie: []
         - bearerAuth: []
-      summary: Verify (or renew) my student status with a .edu.tr address
+      summary: Verify (or renew) my student status with a university e-mail address
       tags:
         - identity
       x-koro-action: identity.edu_verification.start
@@ -33190,7 +33642,7 @@ paths:
       x-koro-terms-gate: enforced
   /api/v1/me/edu-verifications/document:
     post:
-      description: For students without a .edu.tr address (open education). document_file_id is a completed edu_document upload of the caller (createUpload). The document waits for platform staff; one at a time (409 identity.edu_verification_pending). birth_date as in startEduVerification.
+      description: For students without an address at a listed university domain (open education). document_file_id is a completed edu_document upload of the caller (createUpload). The document waits for platform staff; one at a time (409 identity.edu_verification_pending). birth_date as in startEduVerification.
       operationId: submitEduDocument
       requestBody:
         content:
@@ -36435,7 +36887,7 @@ paths:
       x-koro-rate-limit: read_default
       x-koro-surface: public
     patch:
-      description: "If-Match with the ETag of getOrg is required: missing → 428, stale → 412. Company fields apply to companies only. A suspended org cannot be changed by its members (403 orgs.org_suspended). Replacing the tax identifier on file of a company past its review needs re-authentication (reauth; 403 identity.reauth_required, identity.reauth_failed). When a member does it, the active company stays active and the change waits for a platform admin (company.tax_id_review_requested_at; adminApproveTaxIdChange, adminRejectTaxIdChange). Another identifier clears a rejection's company.tax_id_rejection_reason. The other changes need no proof."
+      description: "If-Match with the ETag of getOrg is required: missing → 428, stale → 412. Company fields apply to companies only. A suspended org cannot be changed by its members (403 orgs.org_suspended). Replacing the tax identifier on file of a company past its review needs re-authentication (reauth; 403 identity.reauth_required, identity.reauth_failed). When a member does it, the active company stays active and the change waits for a platform admin (company.tax_id_review_requested_at; adminApproveTaxIdChange, adminRejectTaxIdChange). Another identifier clears a rejection's company.tax_id_rejection_reason. The other changes need no proof. Platform staff who are members of the org (any role; the platform org aside) act here with the membership only: no platform role's right and no exemption from the suspension (403 forbidden, orgs.org_suspended), checked before any proof; a company_admin who is a platform admin neither transfers the ownership nor closes the company."
       operationId: updateOrg
       parameters:
         - description: Organization ID
@@ -36587,7 +37039,7 @@ paths:
       x-koro-terms-gate: exempt
   /api/v1/orgs/{org_id}/close:
     post:
-      description: Company owner or platform admin, with re-authentication. Open orders or payouts → 409 orgs.open_commerce. Every membership ends (org_closed).
+      description: "Company owner or platform admin, with re-authentication. Open orders or payouts → 409 orgs.open_commerce. Every membership ends (org_closed). Platform staff closing a pending_review org reject its registration (its owner withdraws it): the reason is kept for the founder's notice. A platform admin who is a member of the org (any role) is a party in a rejection: 403 forbidden, checked before the proof (another platform admin decides). Platform staff who are members of the org (any role; the platform org aside) act here with the membership only: no platform role's right and no exemption from the suspension (403 forbidden, orgs.org_suspended), checked before any proof; a company_admin who is a platform admin neither transfers the ownership nor closes the company."
       operationId: closeOrg
       parameters:
         - description: Organization ID
@@ -38127,6 +38579,7 @@ paths:
       x-koro-terms-gate: enforced
   /api/v1/orgs/{org_id}/invitations:
     get:
+      description: "Platform staff who are members of the org (any role; the platform org aside) act here with the membership only: no platform role's right and no exemption from the suspension (403 forbidden, orgs.org_suspended), checked before any proof; a company_admin who is a platform admin neither transfers the ownership nor closes the company."
       operationId: listOrgInvitations
       parameters:
         - description: Organization ID
@@ -38181,7 +38634,7 @@ paths:
       x-koro-rate-limit: read_default
       x-koro-surface: org
     post:
-      description: The invitation is valid for 7 days and can be accepted once, by the account with the invited address only. company_owner is never invited; university roles are invited by platform_admin.
+      description: "The invitation is valid for 7 days and can be accepted once, by the account with the invited address only. company_owner is never invited; university roles are invited by platform_admin. Platform staff who are members of the org (any role; the platform org aside) act here with the membership only: no platform role's right and no exemption from the suspension (403 forbidden, orgs.org_suspended), checked before any proof; a company_admin who is a platform admin neither transfers the ownership nor closes the company."
       operationId: createOrgInvitation
       parameters:
         - description: Organization ID
@@ -38226,6 +38679,7 @@ paths:
       x-koro-terms-gate: enforced
   /api/v1/orgs/{org_id}/invitations/{invitation_id}:
     delete:
+      description: "Platform staff who are members of the org (any role; the platform org aside) act here with the membership only: no platform role's right and no exemption from the suspension (403 forbidden, orgs.org_suspended), checked before any proof; a company_admin who is a platform admin neither transfers the ownership nor closes the company."
       operationId: revokeOrgInvitation
       parameters:
         - description: Organization ID
@@ -38748,7 +39202,7 @@ paths:
       x-koro-terms-gate: enforced
   /api/v1/orgs/{org_id}/members:
     get:
-      description: "The org's admins (club_admin, university_rep, company roles) see the list; members do not see each other. support and platform_admin need X-Koro-Access-Reason (break-glass, audited). A sensitive club's list is its club_admin's only, every read is audited, and platform staff get 404. When the read concerns one user, the X-Koro-Access-Reason justification is shown to that user (support access notification; reason of the break_glass item of listMySecurityEvents): write no other person's data in it."
+      description: "The org's admins (club_admin, university_rep, company roles) see the list; members do not see each other. support and platform_admin need X-Koro-Access-Reason (break-glass, audited). A sensitive club's list is its club_admin's only, every read is audited, and platform staff get 404. Platform staff who are members of the org (any role; the platform org aside) act here with the membership only: no platform role's right and no exemption from the suspension (403 forbidden, orgs.org_suspended), checked before any proof; a company_admin who is a platform admin neither transfers the ownership nor closes the company. When the read concerns one user, the X-Koro-Access-Reason justification is shown to that user (support access notification; reason of the break_glass item of listMySecurityEvents): write no other person's data in it."
       operationId: listOrgMembers
       parameters:
         - description: Organization ID
@@ -39036,7 +39490,7 @@ paths:
       x-koro-terms-gate: enforced
   /api/v1/orgs/{org_id}/members/{membership_id}/remove:
     post:
-      description: The last club_admin and the company_owner cannot be removed (409 orgs.last_admin).
+      description: "The last club_admin and the company_owner cannot be removed (409 orgs.last_admin). Platform staff who are members of the org (any role; the platform org aside) act here with the membership only: no platform role's right and no exemption from the suspension (403 forbidden, orgs.org_suspended), checked before any proof; a company_admin who is a platform admin neither transfers the ownership nor closes the company."
       operationId: removeOrgMember
       parameters:
         - description: Organization ID
@@ -39084,7 +39538,7 @@ paths:
       x-koro-terms-gate: enforced
   /api/v1/orgs/{org_id}/members/{membership_id}/role:
     post:
-      description: "The old membership ends (role_changed) and a new one starts: the answer carries the new membership_id. club_admin goes to verified adult students only (422 orgs.club_admin_requires_adult_student); company_owner moves by ownership transfer only; the last club_admin cannot be demoted (409 orgs.last_admin)."
+      description: "The old membership ends (role_changed) and a new one starts: the answer carries the new membership_id. club_admin goes to verified adult students only (422 orgs.club_admin_requires_adult_student); company_owner moves by ownership transfer only; the last club_admin cannot be demoted (409 orgs.last_admin). Platform staff who are members of the org (any role; the platform org aside) act here with the membership only: no platform role's right and no exemption from the suspension (403 forbidden, orgs.org_suspended), checked before any proof; a company_admin who is a platform admin neither transfers the ownership nor closes the company."
       operationId: changeOrgMemberRole
       parameters:
         - description: Organization ID
@@ -39688,7 +40142,7 @@ paths:
       x-koro-terms-gate: enforced
   /api/v1/orgs/{org_id}/ownership-transfer:
     post:
-      description: The new owner must be an active company_admin of the company (422 orgs.transfer_target_invalid). The former owner stays as company_admin; both users' sessions are closed.
+      description: "The new owner must be an active company_admin of the company (422 orgs.transfer_target_invalid). The former owner stays as company_admin; both users' sessions are closed. Platform staff who are members of the org (any role; the platform org aside) act here with the membership only: no platform role's right and no exemption from the suspension (403 forbidden, orgs.org_suspended), checked before any proof; a company_admin who is a platform admin neither transfers the ownership nor closes the company."
       operationId: transferOrgOwnership
       parameters:
         - description: Organization ID
@@ -40370,6 +40824,49 @@ paths:
       x-koro-action: feed.post.list_org_manage
       x-koro-rate-limit: read_default
       x-koro-surface: org
+  /api/v1/orgs/{org_id}/quick-import:
+    post:
+      description: "The club's own announcement — the text of its post (an Instagram caption), its poster (an event_cover upload of the club: createUpload, completeUpload, then the scan) or both — read into the fields of createEvent with a confidence per field. Nothing is saved: check and correct the drafts, then create the event (a poster becomes its cover with cover_file_id; one never used is deleted with the other unused uploads). Personal data in the text is masked before it is read; posters are read only where this environment allows it (422 ingest.quick_import_images_off). Limited per club and per day (429 with Retry-After); a poster still being scanned is 409 files.not_clean (retry)."
+      operationId: quickImportClubEvent
+      parameters:
+        - in: path
+          name: org_id
+          required: true
+          schema:
+            format: uuid
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuickImportInputBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuickImportResultDTO"
+          description: OK
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Error
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      summary: Read the club's post or poster into draft event fields
+      tags:
+        - ingest
+      x-koro-action: ingest.quick_import.run
+      x-koro-idempotency: optional
+      x-koro-rate-limit: write_default
+      x-koro-surface: org
+      x-koro-terms-gate: enforced
   /api/v1/orgs/{org_id}/refund-requests:
     get:
       description: "Newest first; filter by status, waiting ones (pending: open or in_review) or one order."

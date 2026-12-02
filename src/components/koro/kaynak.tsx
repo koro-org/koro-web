@@ -83,11 +83,14 @@ export function KaynakRozeti({
 export function KaynakSatiri({
   source,
   timeZone,
+  link = true,
   className,
 }: {
   source: EtkinlikKaynagi;
   /** Paylaşım tarihinin gösterileceği saat dilimi. */
   timeZone: string;
+  /** Birincil düğme zaten aynı adrese gidiyorsa `false`: aynı eylem için iki bağlantı olmaz (07 §1 ilke 3; WEB-099). */
+  link?: boolean;
   className?: string;
 }) {
   const t = useTranslations('koro.source');
@@ -112,7 +115,7 @@ export function KaynakSatiri({
       <span>
         {t('label')}: {parts.filter(Boolean).join(' · ')}
       </span>
-      {source.url ? (
+      {link && source.url ? (
         <a
           href={source.url}
           target="_blank"
