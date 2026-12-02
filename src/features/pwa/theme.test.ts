@@ -25,6 +25,29 @@ describe('PWA tema token’ları', () => {
     },
   );
 
+  it('üç tema aynı token kümesini taşır; gece bloğu sistem koyu bloğunun aynısı (WEB-093)', () => {
+    const block = (selector: string) => {
+      const start = css.indexOf(`${selector} {`);
+      expect(start, selector).toBeGreaterThan(-1);
+      const body = css.slice(start, css.indexOf('}', start));
+      return Object.fromEntries(
+        [...body.matchAll(/(--[a-z-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2]!.trim()]),
+      );
+    };
+    const beyaz = block("[data-theme='beyaz']");
+    const mavi = block("[data-theme='mavi']");
+    const sistemGece = block(':root:not([data-theme])');
+    const gece = block("[data-theme='gece']");
+    expect(Object.keys(beyaz).length).toBeGreaterThan(20);
+    expect(Object.keys(mavi).sort()).toEqual(
+      Object.keys(beyaz)
+        .filter((k) => k !== '--radius')
+        .sort(),
+    );
+    expect(gece).toEqual(sistemGece);
+    expect(Object.keys(gece).sort()).toEqual(Object.keys(mavi).sort());
+  });
+
   it('oklch → sRGB onaltılık', () => {
     expect(oklchToHex('oklch(1 0 0)')).toBe('#ffffff');
     expect(oklchToHex('oklch(0 0 0)')).toBe('#000000');

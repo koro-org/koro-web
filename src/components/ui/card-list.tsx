@@ -51,7 +51,7 @@ export function ChipListItem({ className, ...props }: ComponentProps<'li'>) {
   return (
     <li
       className={cn(
-        'max-w-full rounded-full border bg-secondary px-3 py-1 text-sm text-secondary-foreground',
+        'max-w-full rounded-full bg-secondary px-3 py-1 text-sm text-secondary-foreground',
         className,
       )}
       {...props}

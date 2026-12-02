@@ -13,13 +13,14 @@ export const fieldClasses = {
   label: 'text-sm font-medium',
   hint: 'text-sm text-muted-foreground',
   error: 'text-sm font-medium text-destructive',
+  /** koro-design `FormAlani`: 52 px (panelde 36 px), 14 px köşe, 1,5 px kontrol çizgisi; hatada 2 px kırmızı kenar. */
   control:
-    'block min-h-11 w-full max-w-xl rounded-md border border-input bg-card px-3 py-2 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring aria-invalid:border-destructive aria-invalid:ring-1 aria-invalid:ring-destructive sm:text-sm',
-  textarea: 'min-h-24',
-  file: 'block w-full max-w-xl text-sm file:mr-3 file:min-h-11 file:rounded-md file:border file:border-input file:bg-secondary file:px-3 file:text-secondary-foreground',
+    'block min-h-13 w-full max-w-xl rounded-md border-[1.5px] border-input bg-card px-4 py-2 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-2 aria-invalid:border-destructive panel:min-h-9 panel:px-3 panel:py-1.5 panel:text-sm',
+  textarea: 'min-h-28 py-3 leading-normal',
+  file: 'block w-full max-w-xl text-sm file:mr-3 file:min-h-11 file:rounded-full file:border-0 file:bg-secondary file:px-4 file:font-semibold file:text-secondary-foreground',
   /** Onay kutusu / radyo ve etiketi yan yana. */
   choice: 'flex min-h-11 items-start gap-3 py-1',
-  choiceInput: 'mt-0.5 size-5 shrink-0 accent-primary',
+  choiceInput: 'mt-0.5 size-5.5 shrink-0 accent-primary',
   choiceLabel: 'text-sm leading-6',
   fieldset: 'mb-4 min-w-0 rounded-lg border p-4',
   legend: 'px-1 text-sm font-semibold',

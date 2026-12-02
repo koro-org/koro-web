@@ -7,6 +7,7 @@ import type { ReactNode } from 'react';
 import { Providers } from '@/components/providers';
 import { SkipLink } from '@/components/shell/skip-link';
 import { SiteFooter } from '@/components/site-footer';
+import { Toaster } from '@/components/ui/toast';
 import { TermsPromptProvider } from '@/features/consent/terms-prompt';
 import { APPLE_TOUCH_ICON_PATH, manifestPath, pwaPath } from '@/features/pwa/files';
 import { ServiceWorkerRegistration } from '@/features/pwa/registration';
@@ -15,6 +16,7 @@ import { initLocale, type LocaleParams } from '@/i18n/server';
 import { routing } from '@/i18n/routing';
 import { serverEnv } from '@/lib/env';
 
+import { lexendDeca } from '../fonts';
 import '../globals.css';
 
 /**
@@ -29,6 +31,8 @@ import '../globals.css';
  * (istemci geçişinde gizli tutulan önceki sayfanın `main`'ine değil, görünür olana; WEB-087), altbilgi sayfa kısa olsa
  * da en altta (esnek sütun).
  * PWA (WEB-057): dilin manifesti, simgeler, tema rengi (açık/koyu) ve service worker kaydı (`features/pwa`).
+ * Yazı tipi (WEB-093): Lexend Deca `next/font/local` (`app/fonts`); `--font-lexend-deca` `<html>`'de. Kısa bildirim
+ * alanı `Toaster` (`toast()`; yalnız istemcide çizilir, CSP).
  */
 export const instant = false;
 
@@ -62,7 +66,7 @@ export default async function LocaleLayout({
   await connection();
   const t = await getTranslations({ locale, namespace: 'common' });
   return (
-    <html lang={locale}>
+    <html lang={locale} className={lexendDeca.variable}>
       <body className="flex min-h-dvh flex-col antialiased">
         <SkipLink className="sr-only z-50 rounded-md bg-primary px-4 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
           {t('skipToContent')}
@@ -73,6 +77,7 @@ export default async function LocaleLayout({
               <TermsPromptProvider>{children}</TermsPromptProvider>
             </div>
             <SiteFooter />
+            <Toaster />
           </Providers>
           <ServiceWorkerRegistration enabled={serverEnv().KORO_SERVICE_WORKER} />
         </NextIntlClientProvider>

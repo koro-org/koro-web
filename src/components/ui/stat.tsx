@@ -28,7 +28,7 @@ export function Stat({
   return (
     <div className="flex min-w-0 flex-col rounded-lg border bg-card px-3 py-2 sm:px-4 sm:py-3">
       <dt className="text-sm text-muted-foreground">{label}</dt>
-      <dd className="text-2xl font-semibold tabular-nums">{value}</dd>
+      <dd className="text-2xl font-bold tracking-tight tabular-nums">{value}</dd>
       {hint ? <dd className="text-xs text-muted-foreground">{hint}</dd> : null}
     </div>
   );

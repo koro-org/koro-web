@@ -169,6 +169,13 @@ const schema = z.object({
   KORO_SERVICE_WORKER: z
     .preprocess(blankAsUndefined, z.enum(['on', 'off']).default('on'))
     .transform((v) => v === 'on'),
+  /**
+   * Bileşen önizleme sayfası (`/bilesenler`, WEB-093): `on` → açık, `off` → 404. Varsayılan geliştirmede açık, üretim
+   * derlemesinde kapalı; uçtan uca testler açar (`playwright.config.ts`: erişilebilirlik + CSP denetimi).
+   */
+  KORO_COMPONENT_PREVIEW: z
+    .preprocess(blankAsUndefined, z.enum(['on', 'off']).default(isProduction ? 'off' : 'on'))
+    .transform((v) => v === 'on'),
   /** `true` ise tüm sayfalar noindex (staging/preview). */
   KORO_NOINDEX: z
     .enum(['true', 'false'])

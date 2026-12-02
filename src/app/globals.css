@@ -1,67 +1,157 @@
 /*
- * Koro web teması (WEB-048, Q-41): Tailwind CSS 4 + shadcn/ui token'ları. Tasarım paketi (koro-design#1) gelince
- * yalnız bu dosyadaki token değerleri değişir; bileşenler token adlarını (`bg-primary`, `text-muted-foreground` …)
- * kullanır, ham renk yazmaz. Renk çiftleri WCAG 2.2 AA (normal metin ≥ 4.5:1) sağlar: ön plan/arka plan,
- * `*-foreground`/zemini ve `muted-foreground` hem `background` hem `muted` üstünde. Koyu tema sistem tercihiyle
- * (`prefers-color-scheme`) gelir; elle seçici yok.
+ * Koro web teması (WEB-048 → WEB-093): Tailwind CSS 4 + shadcn/ui token adları, değerler koro-design tasarım
+ * sisteminden (`koro-org/koro-design` → `design-system/platforms/web/globals.koro.css`, 9ee4fc0). Bileşenler token adını
+ * kullanır (`bg-primary`, `text-muted-foreground` …), ham renk yazmaz; `dark:` yerine de token kullanılır (temaları
+ * token değerleri ayırır).
+ *
+ * Üç tema (koro-design `tokens/koro.tokens.json`):
+ *   - beyaz: varsayılan açık tema (`:root`);
+ *   - mavi: açık mavi zemin, beyaz kartlar (`[data-theme='mavi']`; yalnız zemin ve çizgi farklı);
+ *   - gece: koyu tema. İşaretsiz sayfada sistem tercihiyle gelir; `[data-theme='gece']` her durumda.
+ * `data-theme` bir alt ağaca da verilebilir (önizleme sayfası temaları yan yana gösterir); o alt ağaç kendi
+ * token'larını taşır. Bütün çiftler WCAG 2.2 AA (koro-design `dist/contrast.md`; metin ≥ 4.5:1, kontrol çizgisi ≥ 3:1).
+ * PWA `theme.ts` açık ve koyu değerleri bu dosyadan okuyup eşitler (`theme.test.ts`): ilk blok beyaz, sistem koyu
+ * blok gece olmalı.
  */
 @import 'tailwindcss';
 
-:root {
+:root,
+[data-theme='beyaz'] {
   color-scheme: light dark;
-  --radius: 0.5rem;
+  --radius: 1rem;
 
-  --background: oklch(0.99 0.002 260);
-  --foreground: oklch(0.22 0.02 260);
-  --card: oklch(1 0 0);
-  --card-foreground: var(--foreground);
-  --popover: oklch(1 0 0);
-  --popover-foreground: var(--foreground);
-  --primary: oklch(0.47 0.17 264);
-  --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.95 0.008 260);
-  --secondary-foreground: oklch(0.25 0.02 260);
-  --muted: oklch(0.96 0.006 260);
-  --muted-foreground: oklch(0.48 0.02 260);
-  --accent: oklch(0.94 0.02 264);
-  --accent-foreground: oklch(0.3 0.08 264);
-  --destructive: oklch(0.5 0.19 27);
-  --destructive-foreground: oklch(0.99 0 0);
-  --success: oklch(0.45 0.11 155);
-  --success-foreground: oklch(0.99 0 0);
-  --warning: oklch(0.96 0.05 85);
-  --warning-foreground: oklch(0.38 0.08 70);
-  --border: oklch(0.89 0.01 260);
-  --input: oklch(0.6 0.02 260);
-  --ring: oklch(0.47 0.17 264);
+  --background: oklch(1 0 0); /* #FFFFFF zemin */
+  --foreground: oklch(0.2119 0.0695 293.26); /* #1B1035 metin */
+  --card: oklch(1 0 0); /* #FFFFFF zemin-kart */
+  --card-foreground: oklch(0.2119 0.0695 293.26); /* #1B1035 metin */
+  --popover: oklch(1 0 0); /* #FFFFFF zemin-kart */
+  --popover-foreground: oklch(0.2119 0.0695 293.26); /* #1B1035 metin */
+  --primary: oklch(0.5343 0.2545 286.1); /* #6C3BF5 mor */
+  --primary-foreground: oklch(1 0 0); /* #FFFFFF mor-ustu */
+  --secondary: oklch(0.9543 0.0215 265.76); /* #E9F0FF zemin-ton */
+  --secondary-foreground: oklch(0.2119 0.0695 293.26); /* #1B1035 metin */
+  --muted: oklch(0.9543 0.0215 265.76); /* #E9F0FF zemin-ton */
+  --muted-foreground: oklch(0.4136 0.0726 290.15); /* #4B4470 metin-ikincil */
+  --accent: oklch(0.9543 0.0215 265.76); /* #E9F0FF zemin-ton */
+  --accent-foreground: oklch(0.2119 0.0695 293.26); /* #1B1035 metin */
+  --destructive: oklch(0.5512 0.1892 34.28); /* #C8350E hata */
+  --destructive-foreground: oklch(1 0 0); /* #FFFFFF hata-ustu */
+  --success: oklch(0.4724 0.229 266.84); /* #2443D9 basari */
+  --success-foreground: oklch(1 0 0); /* #FFFFFF basari-ustu */
+  --warning: oklch(0.9658 0.0531 94.43); /* #FFF4CC uyari-zemin */
+  --warning-foreground: oklch(0.2119 0.0695 293.26); /* #1B1035 uyari-metin */
+  --border: oklch(0.9123 0.0303 267.2); /* #D9E2F7 cizgi */
+  --input: oklch(0.6339 0.0627 291.05); /* #8A84AE kontrol-cizgi */
+  --ring: oklch(0.2119 0.0695 293.26); /* #1B1035 odak */
+  --card-shadow: 0 24px 50px #1b10351a; /* golge-kart: yalnız beyaz zeminde öne çıkan kart */
+}
+
+[data-theme='mavi'] {
+  --background: oklch(0.9543 0.0215 265.76); /* #E9F0FF zemin */
+  --foreground: oklch(0.2119 0.0695 293.26); /* #1B1035 metin */
+  --card: oklch(1 0 0); /* #FFFFFF zemin-kart */
+  --card-foreground: oklch(0.2119 0.0695 293.26); /* #1B1035 metin */
+  --popover: oklch(1 0 0); /* #FFFFFF zemin-kart */
+  --popover-foreground: oklch(0.2119 0.0695 293.26); /* #1B1035 metin */
+  --primary: oklch(0.5343 0.2545 286.1); /* #6C3BF5 mor */
+  --primary-foreground: oklch(1 0 0); /* #FFFFFF mor-ustu */
+  --secondary: oklch(0.9543 0.0215 265.76); /* #E9F0FF zemin-ton */
+  --secondary-foreground: oklch(0.2119 0.0695 293.26); /* #1B1035 metin */
+  --muted: oklch(0.9543 0.0215 265.76); /* #E9F0FF zemin-ton */
+  --muted-foreground: oklch(0.4136 0.0726 290.15); /* #4B4470 metin-ikincil */
+  --accent: oklch(0.9543 0.0215 265.76); /* #E9F0FF zemin-ton */
+  --accent-foreground: oklch(0.2119 0.0695 293.26); /* #1B1035 metin */
+  --destructive: oklch(0.5512 0.1892 34.28); /* #C8350E hata */
+  --destructive-foreground: oklch(1 0 0); /* #FFFFFF hata-ustu */
+  --success: oklch(0.4724 0.229 266.84); /* #2443D9 basari */
+  --success-foreground: oklch(1 0 0); /* #FFFFFF basari-ustu */
+  --warning: oklch(0.9658 0.0531 94.43); /* #FFF4CC uyari-zemin */
+  --warning-foreground: oklch(0.2119 0.0695 293.26); /* #1B1035 uyari-metin */
+  --border: oklch(0.8731 0.0422 267.65); /* #C9D5F2 cizgi */
+  --input: oklch(0.6339 0.0627 291.05); /* #8A84AE kontrol-cizgi */
+  --ring: oklch(0.2119 0.0695 293.26); /* #1B1035 odak */
+  --card-shadow: 0 24px 50px #1b103514; /* golge-kart (mavi zeminde kartlar gölgesiz ayrılır) */
+}
+
+[data-theme='beyaz'],
+[data-theme='mavi'] {
+  color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
-    --background: oklch(0.18 0.012 260);
-    --foreground: oklch(0.95 0.005 260);
-    --card: oklch(0.22 0.014 260);
-    --card-foreground: var(--foreground);
-    --popover: oklch(0.22 0.014 260);
-    --popover-foreground: var(--foreground);
-    --primary: oklch(0.74 0.12 264);
-    --primary-foreground: oklch(0.18 0.03 264);
-    --secondary: oklch(0.28 0.015 260);
-    --secondary-foreground: oklch(0.95 0.005 260);
-    --muted: oklch(0.25 0.012 260);
-    --muted-foreground: oklch(0.75 0.015 260);
-    --accent: oklch(0.3 0.04 264);
-    --accent-foreground: oklch(0.95 0.01 264);
-    --destructive: oklch(0.7 0.16 25);
-    --destructive-foreground: oklch(0.18 0.03 25);
-    --success: oklch(0.75 0.13 155);
-    --success-foreground: oklch(0.18 0.03 155);
-    --warning: oklch(0.32 0.06 80);
-    --warning-foreground: oklch(0.93 0.06 90);
-    --border: oklch(0.34 0.015 260);
-    --input: oklch(0.6 0.02 260);
-    --ring: oklch(0.74 0.12 264);
+  :root:not([data-theme]) {
+    --background: oklch(0.2119 0.0695 293.26); /* #1B1035 zemin */
+    --foreground: oklch(1 0 0); /* #FFFFFF metin */
+    --card: oklch(0.2674 0.0899 291.82); /* #281A4D zemin-kart */
+    --card-foreground: oklch(1 0 0); /* #FFFFFF metin */
+    --popover: oklch(0.2674 0.0899 291.82); /* #281A4D zemin-kart */
+    --popover-foreground: oklch(1 0 0); /* #FFFFFF metin */
+    --primary: oklch(0.7652 0.1336 294.27); /* #B8A1FF vurgu-metin */
+    --primary-foreground: oklch(0.2119 0.0695 293.26); /* #1B1035 gece */
+    --secondary: oklch(0.3122 0.0991 291.53); /* #33245E zemin-ton */
+    --secondary-foreground: oklch(1 0 0); /* #FFFFFF metin */
+    --muted: oklch(0.3122 0.0991 291.53); /* #33245E zemin-ton */
+    --muted-foreground: oklch(0.828 0.0588 293.81); /* #C8C0EA metin-ikincil */
+    --accent: oklch(0.3122 0.0991 291.53); /* #33245E zemin-ton */
+    --accent-foreground: oklch(1 0 0); /* #FFFFFF metin */
+    --destructive: oklch(0.7548 0.1509 37.86); /* #FF8A66 hata */
+    --destructive-foreground: oklch(0.2119 0.0695 293.26); /* #1B1035 hata-ustu */
+    --success: oklch(0.744 0.1314 271.88); /* #8FA6FF basari */
+    --success-foreground: oklch(0.2119 0.0695 293.26); /* #1B1035 basari-ustu */
+    --warning: oklch(0.3131 0.0454 89.99); /* #3A3014 uyari-zemin */
+    --warning-foreground: oklch(0.8789 0.1617 90.94); /* #FFD23F uyari-metin */
+    --border: oklch(0.4004 0.1032 292.05); /* #4A3B7A cizgi */
+    --input: oklch(0.6825 0.0894 292.13); /* #9A8FCC kontrol-cizgi */
+    --ring: oklch(0.8789 0.1617 90.94); /* #FFD23F odak */
+    --card-shadow: 0 24px 50px #00000066; /* golge-kart */
   }
+}
+
+/* Sistem tercihinden bağımsız gece teması: yukarıdaki koyu bloğun aynısı (`theme.test.ts` eşitliği denetler). */
+[data-theme='gece'] {
+  color-scheme: dark;
+  --background: oklch(0.2119 0.0695 293.26); /* #1B1035 zemin */
+  --foreground: oklch(1 0 0); /* #FFFFFF metin */
+  --card: oklch(0.2674 0.0899 291.82); /* #281A4D zemin-kart */
+  --card-foreground: oklch(1 0 0); /* #FFFFFF metin */
+  --popover: oklch(0.2674 0.0899 291.82); /* #281A4D zemin-kart */
+  --popover-foreground: oklch(1 0 0); /* #FFFFFF metin */
+  --primary: oklch(0.7652 0.1336 294.27); /* #B8A1FF vurgu-metin */
+  --primary-foreground: oklch(0.2119 0.0695 293.26); /* #1B1035 gece */
+  --secondary: oklch(0.3122 0.0991 291.53); /* #33245E zemin-ton */
+  --secondary-foreground: oklch(1 0 0); /* #FFFFFF metin */
+  --muted: oklch(0.3122 0.0991 291.53); /* #33245E zemin-ton */
+  --muted-foreground: oklch(0.828 0.0588 293.81); /* #C8C0EA metin-ikincil */
+  --accent: oklch(0.3122 0.0991 291.53); /* #33245E zemin-ton */
+  --accent-foreground: oklch(1 0 0); /* #FFFFFF metin */
+  --destructive: oklch(0.7548 0.1509 37.86); /* #FF8A66 hata */
+  --destructive-foreground: oklch(0.2119 0.0695 293.26); /* #1B1035 hata-ustu */
+  --success: oklch(0.744 0.1314 271.88); /* #8FA6FF basari */
+  --success-foreground: oklch(0.2119 0.0695 293.26); /* #1B1035 basari-ustu */
+  --warning: oklch(0.3131 0.0454 89.99); /* #3A3014 uyari-zemin */
+  --warning-foreground: oklch(0.8789 0.1617 90.94); /* #FFD23F uyari-metin */
+  --border: oklch(0.4004 0.1032 292.05); /* #4A3B7A cizgi */
+  --input: oklch(0.6825 0.0894 292.13); /* #9A8FCC kontrol-cizgi */
+  --ring: oklch(0.8789 0.1617 90.94); /* #FFD23F odak */
+  --card-shadow: 0 24px 50px #00000066; /* golge-kart */
+}
+
+/*
+ * Marka renkleri temadan bağımsızdır (koro-design MARKA.md "Renk"): takvim yaprağı, bilet, kırpma, üç ses. Dolgu
+ * üstündeki metin her zaman ilgili `-ustu` rengi; mandalina ve limon metin rengi olamaz.
+ */
+:root {
+  --koro-mor: #6c3bf5;
+  --koro-mor-ustu: #ffffff;
+  --koro-mandalina: #ff6b3d;
+  --koro-mandalina-ustu: #1b1035;
+  --koro-limon: #ffd23f;
+  --koro-limon-ustu: #1b1035;
+  --koro-derin-mavi: #2443d9;
+  --koro-derin-mavi-ustu: #ffffff;
+  --koro-gece: #1b1035;
+  --koro-gece-ustu: #ffffff;
+  --koro-acik-mavi: #e9f0ff;
 }
 
 @theme inline {
@@ -88,12 +178,93 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-koro-mor: var(--koro-mor);
+  --color-koro-mor-ustu: var(--koro-mor-ustu);
+  --color-koro-mandalina: var(--koro-mandalina);
+  --color-koro-mandalina-ustu: var(--koro-mandalina-ustu);
+  --color-koro-limon: var(--koro-limon);
+  --color-koro-limon-ustu: var(--koro-limon-ustu);
+  --color-koro-derin-mavi: var(--koro-derin-mavi);
+  --color-koro-derin-mavi-ustu: var(--koro-derin-mavi-ustu);
+  --color-koro-gece: var(--koro-gece);
+  --color-koro-gece-ustu: var(--koro-gece-ustu);
+  --color-koro-acik-mavi: var(--koro-acik-mavi);
+  /* shadcn ölçeği (--radius 1rem): sm 12px · md 14px (girdi) · lg 16px · xl 20px. */
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
-  --font-sans:
-    system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif;
+  /* Koro köşeleri (koro-design `kose-*`): kart/kırpma 24px, büyük pano 28px, sayfa biçimi 26/10px. */
+  --radius-koro-kart: 24px;
+  --radius-koro-pano: 28px;
+  --radius-koro-sayfa-dis: 26px;
+  --radius-koro-sayfa-sirt: 10px;
+  --shadow-card: var(--card-shadow);
+  /* Lexend Deca kendi sunucumuzdan (`next/font/local`, kök düzen); CSP dış yazı tipi sunucusuna izin vermez. */
+  --font-sans: var(--font-lexend-deca), system-ui, 'Segoe UI', sans-serif;
+}
+
+/*
+ * Panel yoğunluğu (07 §2.2–2.3): kurum panelleri ve yönetim kabuğu kökünde `data-density="panel"`. Bileşenler
+ * `panel:` önekli sınıflarla küçülür (düğme ve girdi 36 px, 14 px gövde, kart 16 px köşe); ana site varsayılan ölçüde.
+ */
+@custom-variant panel (&:where([data-density='panel'], [data-density='panel'] *));
+
+/*
+ * Katman açılış hareketleri (WEB-093): diyalog, yan panel, açılır menü, ipucu, bildirim. Yalnız açılışta; kapanışta
+ * hareket yok (Radix içeriği hemen kaldırır). "Hareketi azalt" açıkken bileşenler `motion-reduce:animate-none` verir.
+ */
+@theme {
+  --animate-fade-in: koro-fade-in 150ms ease-out;
+  --animate-pop-in: koro-pop-in 150ms ease-out;
+  --animate-slide-in-right: koro-slide-in-right 200ms ease-out;
+  --animate-slide-in-left: koro-slide-in-left 200ms ease-out;
+  --animate-slide-in-bottom: koro-slide-in-bottom 200ms ease-out;
+  --animate-slide-in-top: koro-slide-in-top 200ms ease-out;
+  /* Üç ses (koro-design `UcSes`): sistemdeki tek hareket; yükleniyor ve yazıyor. */
+  --animate-ses: koro-ses 1.2s ease-in-out infinite;
+
+  @keyframes koro-fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes koro-pop-in {
+    from {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+  }
+  @keyframes koro-slide-in-right {
+    from {
+      transform: translateX(100%);
+    }
+  }
+  @keyframes koro-slide-in-left {
+    from {
+      transform: translateX(-100%);
+    }
+  }
+  @keyframes koro-slide-in-bottom {
+    from {
+      transform: translateY(100%);
+    }
+  }
+  @keyframes koro-ses {
+    0%,
+    60%,
+    100% {
+      transform: translateY(0);
+    }
+    30% {
+      transform: translateY(-28%);
+    }
+  }
+  @keyframes koro-slide-in-top {
+    from {
+      transform: translateY(-100%);
+    }
+  }
 }
 
 /*
@@ -118,34 +289,44 @@
     overflow-wrap: anywhere;
   }
 
-  /* Odak görünürlüğü (WCAG 2.4.7 / 2.4.11): yalnız klavye odağında belirgin halka. */
+  /*
+   * Odak görünürlüğü (WCAG 2.4.7 / 2.4.11): yalnız klavye odağında belirgin halka. koro-design `odak-halkasi`: 2px
+   * boşluk + 3px `odak` (açık temada gece, gece temasında limon).
+   */
   :focus-visible {
-    outline: 2px solid var(--color-ring);
+    outline: 3px solid var(--color-ring);
     outline-offset: 2px;
   }
+  /* lucide simgeleri: 1,75 çizgi (07 §2.3; koro-design 1,6–2 px), renk `currentColor`. */
+  .lucide {
+    stroke-width: 1.75;
+  }
+
   /* "İçeriğe geç"in odak için geçici `tabindex="-1"` verdiği `main` (WEB-087): etkileşimli değil, sekme sırasında yok;
      bütün içeriği saran halka yerine sonraki Tab'ın odağı görünür. */
   [data-skip-focus]:focus-visible {
     outline: none;
   }
 
+  /* Başlıklar 700 ağırlıkta; büyüdükçe harf aralığı daralır (koro-design MARKA.md "Tipografi"). */
   :where(h1) {
-    font-size: 1.5rem;
-    line-height: 2rem;
+    font-size: 1.75rem;
+    line-height: 2.125rem;
     font-weight: 700;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.03em;
     margin-block: 0 1rem;
   }
   :where(h2) {
-    font-size: 1.25rem;
+    font-size: 1.375rem;
     line-height: 1.75rem;
-    font-weight: 600;
+    font-weight: 700;
+    letter-spacing: -0.015em;
     margin-block: 1.5rem 0.75rem;
   }
   :where(h3) {
     font-size: 1.0625rem;
     line-height: 1.5rem;
-    font-weight: 600;
+    font-weight: 700;
     margin-block: 1.25rem 0.5rem;
   }
   :where(main p, main dl, main form, main fieldset, main table, main section) {
@@ -185,16 +366,16 @@
     display: block;
     width: 100%;
     max-width: 36rem;
-    min-height: 2.75rem;
-    padding: 0.5rem 0.75rem;
-    border: 1px solid var(--color-input);
+    min-height: 3rem;
+    padding: 0.5rem 1rem;
+    border: 1.5px solid var(--color-input);
     border-radius: var(--radius-md);
     background-color: var(--color-card);
     color: var(--color-foreground);
   }
   :where(input[type='checkbox']:not([class]), input[type='radio']:not([class])) {
-    width: 1.125rem;
-    height: 1.125rem;
+    width: 1.375rem;
+    height: 1.375rem;
     accent-color: var(--color-primary);
     vertical-align: middle;
     margin-inline-end: 0.5rem;
@@ -221,9 +402,9 @@
     justify-content: center;
     gap: 0.5rem;
     min-height: 2.75rem;
-    padding: 0.5rem 1rem;
-    border: 1px solid var(--color-input);
-    border-radius: var(--radius-md);
+    padding: 0.5rem 1.25rem;
+    border: 0;
+    border-radius: 9999px;
     background-color: var(--color-secondary);
     color: var(--color-secondary-foreground);
     font-weight: 500;

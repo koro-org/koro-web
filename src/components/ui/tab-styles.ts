@@ -1,0 +1,12 @@
+// Sınıf sabitleri `'use client'` dosyasında durmaz: sunucu bileşeni (`LinkTabs`) içe aktarınca dizge değil istemci
+// başvurusu alır. `Tabs` ve `LinkTabs` buradan okur.
+
+/**
+ * Sekme görünümü (koro-design `KulupBasligi` sekmeleri, 07 Ç-13): seçili sekme `primary` (vurgu metin) renkte, kalın,
+ * altında 10 px limon nokta; çizgi altı ya da dolgu yok. Sayaç adın yanında ("Bekleyen 12"). `LinkTabs` de kullanır.
+ */
+export const tabTriggerClassName =
+  'relative inline-flex min-h-11 shrink-0 items-center gap-1.5 px-3 pb-4 pt-2 text-sm font-semibold whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-60 aria-selected:font-bold aria-selected:text-primary aria-[current=page]:font-bold aria-[current=page]:text-primary after:absolute after:bottom-1 after:left-1/2 after:size-2.5 after:-translate-x-1/2 after:rounded-full after:bg-koro-limon after:opacity-0 aria-selected:after:opacity-100 aria-[current=page]:after:opacity-100 panel:min-h-9 [&_svg]:size-4 [&_svg]:shrink-0';
+
+/** Sekme dizisinin kabı: dar ekranda yatay kayar, altında çizgi kıl. */
+export const tabListClassName = 'flex max-w-full gap-1 overflow-x-auto border-b';
