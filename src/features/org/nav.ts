@@ -1,166 +1,293 @@
+import type { PanelIconName } from '@/components/shell/panel-icons';
 import { type OrgPanelPaths, type PanelKind, universityPanelPaths } from '@/lib/routes';
 
-import { showsManagement } from './roles';
+import { STATUS_PARAM } from './list';
+import { sellerManagerHint, showsManagement } from './roles';
 
 /**
- * Org panelinin gezinmesi, org türüne göre (saf; birim testli). Şirket/üniversite panelleri kendi listelerini ekler;
- * listesi olmayan tür yalnız genel bakışı gösterir. Görünürlük `showsManagement` ipucudur (yetki Go'da).
+ * Kurum panelinin menüsü (07 §3.3; WEB-096): org türüne göre **öğe** (yan menü satırı) ve öğenin **sekmeleri** (Faz A:
+ * var olan rotalar sekme şeridinde toplanır, rota değişmez). Saf; birim testli. Görünürlük ipucudur (yetki Go'da):
+ * - Yönetim rolü taşımayan üye yalnız Ana sayfa'yı görür (`showsManagement`).
+ * - `HIDDEN_FOR_ROLE` sekme düzeyinde çalışır: sekmesi kalmayan öğe düşer, öğenin adresi ilk görünen sekmedir.
+ * - Ticaret kapalı satıcıda (kulüp, üniversite) Sponsorluk ve Finans görünmez (Q-91; `commerce`).
  */
-export type OrgNavKey =
+
+/** Sekme = bir sayfa (rota). Etiketi `org.nav.tabs.<anahtar>`. */
+export type OrgNavTabKey =
   | 'overview'
-  | 'profile'
-  | 'members'
-  | 'invitations'
   | 'events'
   | 'importedEvents'
+  | 'members'
+  | 'pendingMembers'
+  | 'invitations'
+  | 'team'
+  | 'posts'
+  | 'dispatches'
+  | 'segments'
+  | 'packages'
+  | 'sales'
+  | 'salesRefunds'
+  | 'payments'
+  | 'payouts'
+  | 'invoices'
+  | 'legalParties'
+  | 'clubProfile'
+  | 'companyProfile'
+  | 'profile'
   | 'audit'
-  | ClubCommunicationNavKey
-  | SellerNavKey
-  | UniversityNavKey
-  | CompanyNavKey;
-
-/** Kulübün iletişim öğeleri (WEB-011); şirkette de (segmentler WEB-046, duyurular/dağıtımlar WEB-052). */
-type ClubCommunicationNavKey = 'posts' | 'dispatches' | 'segments';
-
-/** Satıcı org'un ticaret öğeleri (WEB-012). */
-type SellerNavKey = 'offerings' | 'sales' | 'payments' | 'invoices' | 'legalParties';
-
-/** Üniversite paneline özgü öğeler (WEB-014). */
-type UniversityNavKey = 'offeringApprovals' | 'clubClaims' | 'clubs';
-
-/** Şirket paneline özgü öğeler (WEB-013); teklif, fatura, yasal bilgiler ticaret öğeleriyle ortak. */
-type CompanyNavKey =
-  | 'cart'
+  | 'catalog'
   | 'orders'
-  | 'refundRequests'
   | 'entitlements'
+  | 'refundRequests'
   | 'discovery'
   | 'students'
   | 'contactRequests'
-  | 'conversations';
+  | 'conversations'
+  | 'offeringApprovals'
+  | 'clubClaims'
+  | 'clubs';
 
-const HREF: Record<OrgNavKey, (paths: OrgPanelPaths) => string> = {
+/** Menü öğesi. Etiketi `org.nav.items.<anahtar>`. */
+export type OrgNavItemKey =
+  | 'home'
+  | 'events'
+  | 'members'
+  | 'posts'
+  | 'campaigns'
+  | 'sponsorship'
+  | 'finance'
+  | 'candidates'
+  | 'messages'
+  | 'approvals'
+  | 'clubs'
+  | 'settings';
+
+const TAB_HREF: Record<OrgNavTabKey, (p: OrgPanelPaths) => string> = {
   overview: (p) => p.home,
-  profile: (p) => p.profile,
-  members: (p) => p.members,
-  invitations: (p) => p.invitations,
   events: (p) => p.events,
   importedEvents: (p) => p.importedEvents,
+  members: (p) => p.members,
+  // Bekleyen katılma talepleri: üye listesinin Go durum süzgeci (kişisel veri değil).
+  pendingMembers: (p) => `${p.members}?${STATUS_PARAM}=pending`,
+  invitations: (p) => p.invitations,
+  team: (p) => p.members,
   posts: (p) => p.posts,
   dispatches: (p) => p.dispatches,
   segments: (p) => p.segments,
-  audit: (p) => p.audit,
-  offeringApprovals: (p) => universityPanelPaths(p.home).offeringApprovals,
-  clubClaims: (p) => universityPanelPaths(p.home).clubClaims,
-  clubs: (p) => universityPanelPaths(p.home).clubs,
-  offerings: (p) => p.offerings,
+  packages: (p) => p.offerings,
   sales: (p) => p.sales,
+  salesRefunds: (p) => p.salesRefundRequests,
   payments: (p) => p.payments,
+  payouts: (p) => p.payouts,
   invoices: (p) => p.invoices,
   legalParties: (p) => p.legalParties,
-  cart: (p) => p.company.cart,
+  clubProfile: (p) => p.profile,
+  companyProfile: (p) => p.profile,
+  profile: (p) => p.profile,
+  audit: (p) => p.audit,
+  catalog: (p) => p.offerings,
   orders: (p) => p.company.orders,
-  refundRequests: (p) => p.company.refundRequests,
   entitlements: (p) => p.company.entitlements,
+  refundRequests: (p) => p.company.refundRequests,
   discovery: (p) => p.company.discovery,
   students: (p) => p.company.students,
   contactRequests: (p) => p.company.contactRequests,
   conversations: (p) => p.company.conversations,
+  offeringApprovals: (p) => universityPanelPaths(p.home).offeringApprovals,
+  clubClaims: (p) => universityPanelPaths(p.home).clubClaims,
+  clubs: (p) => universityPanelPaths(p.home).clubs,
 };
 
-/** Satıcı org'un ticaret menüsü (WEB-012; 03 §5.13–5.18 `cla`/`uni` S hücreleri; üniversite paneli de kullanır). */
-export const SELLER_NAV = [
-  'offerings',
-  'sales',
-  'payments',
-  'invoices',
-  'legalParties',
-] as const satisfies readonly SellerNavKey[];
+type ItemDef = {
+  key: OrgNavItemKey;
+  icon: PanelIconName;
+  tabs: readonly OrgNavTabKey[];
+  /** Satıcı ticareti: ticaret kapalıyken öğe görünmez (Q-91). */
+  commerce?: true;
+};
 
-const ORG_NAV: Partial<Record<PanelKind, readonly OrgNavKey[]>> = {
-  // Etkinlik önerileri (WEB-092, BE-210): resmî sayfalardan toplanan etkinlikler (03 §5.25 `ingest.suggestion.*` cla).
-  club: [
-    'overview',
-    'profile',
-    'members',
-    'invitations',
-    'events',
-    'importedEvents',
-    'posts',
-    'dispatches',
-    'segments',
-    ...SELLER_NAV,
-    'audit',
-  ],
-  // Davetler yok: üniversite rolleri yalnız platform yöneticisince verilir (03 k5); sayfa genel bakıştan açılır.
-  // Satıcı ticareti (WEB-031): üniversite kulüp gibi satıcıdır (03 §5.13–5.18 `uni` S hücreleri).
-  university: [
-    'overview',
-    'profile',
-    'members',
-    'offeringApprovals',
-    'clubClaims',
-    'clubs',
-    ...SELLER_NAV,
-    'audit',
-  ],
-  // Alıcı şirket (WEB-013): katalog (`offerings` = satıştaki teklifler), sepet (WEB-023), siparişler, iade talepleri
-  // (WEB-024; işe alım da görür, yalnız yönetici açar), haklar, faturalar, fatura bilgileri. Segmentler (WEB-046):
-  // şirketin kayıtlı kitleleri (işe alım da yönetir; 03 §5.8 `cmm` S).
-  company: [
-    'overview',
-    'profile',
-    'members',
-    'invitations',
-    'offerings',
-    'cart',
-    'orders',
-    'refundRequests',
-    'entitlements',
-    'invoices',
-    'legalParties',
-    'discovery',
-    'students',
-    'contactRequests',
-    'conversations',
-    'segments',
-    // Duyurular ve dağıtımlar (WEB-052): gönderi, hedefli gönderi, bildirim (03 §5.7–5.8 `cmm`/`cma` S).
-    'posts',
-    'dispatches',
-    'audit',
-  ],
+type KindNav = { items: readonly ItemDef[]; footer: readonly ItemDef[] };
+
+const HOME: ItemDef = { key: 'home', icon: 'house', tabs: ['overview'] };
+const SELLER_SPONSORSHIP: ItemDef = {
+  key: 'sponsorship',
+  icon: 'handshake',
+  tabs: ['packages', 'sales', 'salesRefunds'],
+  commerce: true,
+};
+const SELLER_FINANCE: ItemDef = {
+  key: 'finance',
+  icon: 'wallet',
+  tabs: ['payments', 'payouts', 'invoices', 'legalParties'],
+  commerce: true,
+};
+
+/** 07 §3.3'teki üç tablo. Sırası menünün sırasıdır; Ayarlar altta (`footer`). */
+const ORG_NAV: Record<PanelKind, KindNav> = {
+  // Kulüp: 6 öğe + Ayarlar; ticaret kapalıyken 4 + Ayarlar.
+  club: {
+    items: [
+      HOME,
+      { key: 'events', icon: 'calendar', tabs: ['events', 'importedEvents'] },
+      { key: 'members', icon: 'users', tabs: ['members', 'pendingMembers', 'invitations'] },
+      { key: 'posts', icon: 'megaphone', tabs: ['posts', 'dispatches', 'segments'] },
+      SELLER_SPONSORSHIP,
+      SELLER_FINANCE,
+    ],
+    footer: [{ key: 'settings', icon: 'settings', tabs: ['clubProfile', 'audit'] }],
+  },
+  // Şirket (alıcı): 6 öğe + Ayarlar. Sepet menüde değil, üst çubukta simge (`OrgShell`).
+  company: {
+    items: [
+      HOME,
+      {
+        key: 'sponsorship',
+        icon: 'handshake',
+        tabs: ['catalog', 'orders', 'entitlements', 'refundRequests'],
+      },
+      { key: 'campaigns', icon: 'megaphone', tabs: ['posts', 'dispatches', 'segments'] },
+      {
+        key: 'candidates',
+        icon: 'userSearch',
+        tabs: ['discovery', 'students', 'contactRequests'],
+      },
+      { key: 'messages', icon: 'messages', tabs: ['conversations'] },
+      { key: 'finance', icon: 'wallet', tabs: ['invoices', 'legalParties'] },
+    ],
+    footer: [
+      {
+        key: 'settings',
+        icon: 'settings',
+        tabs: ['companyProfile', 'team', 'invitations', 'audit'],
+      },
+    ],
+  },
+  // Üniversite (satıcı + onaylayan): 5 öğe + Ayarlar. Davetler Ayarlar'da (eskiden menüde yoktu).
+  university: {
+    items: [
+      HOME,
+      { key: 'approvals', icon: 'badgeCheck', tabs: ['offeringApprovals', 'clubClaims'] },
+      { key: 'clubs', icon: 'building', tabs: ['clubs'] },
+      SELLER_SPONSORSHIP,
+      SELLER_FINANCE,
+    ],
+    footer: [
+      { key: 'settings', icon: 'settings', tabs: ['profile', 'team', 'invitations', 'audit'] },
+    ],
+  },
 };
 
 /**
- * Rolün göremeyeceği öğeler (ipucu; Go yine denetler). Kariyer merkezi (`career_staff`) üniversite temsilcisinin
- * yetkilerini **k-cs hariç** taşır (03 §5.0): profil, üyeler, teklif onayı, sahiplik talepleri, denetim kaydı yok;
- * ticarette teklifleri ve satışları görür, ödemeler/faturalar/yasal bilgiler yok (`sellerManagerHint`, WEB-031).
+ * Rolün göremeyeceği sekmeler (ipucu; Go yine denetler). Kariyer merkezi (`career_staff`) üniversite temsilcisinin
+ * yetkilerini **k-cs hariç** taşır (03 §5.0): profil, ekip, davet, paket onayı, sahiplik talepleri, denetim kaydı yok;
+ * ticarette paketleri, satışları ve iade taleplerini görür; bakiye, hakediş, fatura ve fatura bilgileri yok
+ * (`sellerManagerHint`, WEB-031). Şirkette işe alım (`recruiter`) denetim kaydını göremez (03 §5.21; sepeti de
+ * göremez: üst çubuktaki simge `companyAdminHint`).
  */
-const HIDDEN_FOR_ROLE: Partial<Record<string, readonly OrgNavKey[]>> = {
+const HIDDEN_FOR_ROLE: Partial<Record<string, readonly OrgNavTabKey[]>> = {
   career_staff: [
     'profile',
-    'members',
+    'team',
+    'invitations',
     'offeringApprovals',
     'clubClaims',
     'payments',
+    'payouts',
     'invoices',
     'legalParties',
     'audit',
   ],
-  // Şirkette işe alım (cmm) denetim kaydını göremez (03 §5.21: yalnız şirket yöneticisi/sahibi; WEB-013) ve satın
-  // alamaz (sepet yalnız şirket yöneticisinde; `companyAdminHint`, WEB-023).
-  recruiter: ['cart', 'audit'],
+  recruiter: ['audit'],
 };
 
-export function orgNavItems(
+export type OrgNavTab = { key: OrgNavTabKey; href: string };
+
+export type OrgNavItem = {
+  key: OrgNavItemKey;
+  icon: PanelIconName;
+  /** İlk görünen sekmenin adresi. */
+  href: string;
+  /** Ana sayfa yalnız kendi adresinde etkin (her panel yolu onun önekidir). */
+  exact?: true;
+  /** Görünen sekmeler; tek sekmeli öğede boş (şerit yok). */
+  tabs: OrgNavTab[];
+};
+
+export type OrgNavOptions = {
+  /** Satıcı ticareti açık mı (Q-91; `commerceOpen`). Alıcı şirkette kullanılmaz. */
+  commerce: boolean;
+};
+
+export function orgNav(
   kind: PanelKind,
   role: string | undefined,
   paths: OrgPanelPaths,
-): { key: OrgNavKey; href: string }[] {
-  const keys = ORG_NAV[kind] ?? ['overview'];
+  { commerce }: OrgNavOptions,
+): { items: OrgNavItem[]; footer: OrgNavItem[] } {
   const management = showsManagement(kind, role);
-  return keys
-    .filter((key) => key === 'overview' || management)
-    .filter((key) => !(role && HIDDEN_FOR_ROLE[role]?.includes(key)))
-    .map((key) => ({ key, href: HREF[key](paths) }));
+  const hidden = (role && HIDDEN_FOR_ROLE[role]) || [];
+  const build = (defs: readonly ItemDef[]): OrgNavItem[] =>
+    defs.flatMap((def) => {
+      if (def.key !== 'home' && !management) return [];
+      if (def.commerce && !commerce) return [];
+      const tabs = def.tabs
+        .filter((key) => !hidden.includes(key))
+        .map((key) => ({ key, href: TAB_HREF[key](paths) }));
+      const [first] = tabs;
+      if (!first) return [];
+      return [
+        {
+          key: def.key,
+          icon: def.icon,
+          href: first.href,
+          ...(def.key === 'home' ? { exact: true as const } : {}),
+          tabs: tabs.length > 1 ? tabs : [],
+        },
+      ];
+    });
+  const nav = ORG_NAV[kind];
+  return { items: build(nav.items), footer: build(nav.footer) };
+}
+
+/**
+ * Satıcının ticareti açık mı (Q-91 ipucu): org'un en az bir paketi (taslak dahil) ya da alacaklısı varsa açık. Go'da
+ * org düzeyinde "ticaret açık" alanı yok; BE-234'ün `payout_account_missing` ölçütü de "en az bir teklif" ile başlar.
+ * Okunamayan liste (`undefined`: yetki ya da hata) ticareti kapatmaz; karar Go'nun.
+ */
+export function commerceOpen(
+  offerings: readonly unknown[] | undefined,
+  payees: readonly unknown[] | undefined,
+): boolean {
+  if (offerings === undefined || payees === undefined) return true;
+  return offerings.length > 0 || payees.length > 0;
+}
+
+export type OrgNavActionKey = 'newEvent' | 'newPost' | 'newOffering';
+
+/** ⌘K "Eylemler" (sayfaya giden eylemler; etiketi `org.nav.actions.<anahtar>`). Yalnız yönetim menüsü görünürken. */
+const ACTIONS: Record<PanelKind, readonly OrgNavActionKey[]> = {
+  club: ['newEvent', 'newPost', 'newOffering'],
+  company: ['newPost'],
+  university: ['newOffering'],
+};
+
+const ACTION_HREF: Record<OrgNavActionKey, (p: OrgPanelPaths) => string> = {
+  newEvent: (p) => p.newEvent,
+  newPost: (p) => p.newPost,
+  newOffering: (p) => p.newOffering,
+};
+
+/**
+ * Komut paletinin eylemleri. "Sponsorluk paketi oluştur" ticaret kapalıyken de listelenir: ilk paket ticareti açar
+ * (menüde Sponsorluk ondan sonra görünür). Kariyer merkezi paket yazmaz (`sellerManagerHint`).
+ */
+export function orgNavActions(
+  kind: PanelKind,
+  role: string | undefined,
+  paths: OrgPanelPaths,
+): { key: OrgNavActionKey; href: string }[] {
+  if (!showsManagement(kind, role)) return [];
+  return ACTIONS[kind]
+    .filter((key) => key !== 'newOffering' || sellerManagerHint(role))
+    .map((key) => ({ key, href: ACTION_HREF[key](paths) }));
 }

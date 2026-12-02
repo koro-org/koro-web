@@ -326,11 +326,14 @@ function Crumbs({ location }: { location: PanelLocation | undefined }) {
   );
 }
 
-/** Öğenin sekme şeridi: yalnız sekme sayfalarından birinin kendisindeyken (alt ayrıntı sayfasında şerit yok). */
+/**
+ * Öğenin sekme şeridi: yalnız sekme sayfalarından birinin kendisindeyken (alt ayrıntı sayfasında şerit yok). Seçili
+ * sekme `locate`'in seçtiğidir: aynı yolda sorgulu sekme ("Bekleyen" = `uyeler?durum=pending`) sorgusuzdan önce gelir.
+ */
 function SectionTabs({ location, url }: { location: PanelLocation | undefined; url: NavUrl }) {
   const tabs = location?.item.tabs;
   if (!location || !tabs || tabs.length < 2) return null;
-  const active = tabs.find((tab) => isCurrentPage(url, tab.href));
+  const active = location.tab && isCurrentPage(url, location.tab.href) ? location.tab : undefined;
   if (!active) return null;
   return (
     <LinkTabs

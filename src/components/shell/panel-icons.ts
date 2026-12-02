@@ -16,6 +16,7 @@ import {
   LayoutDashboardIcon,
   type LucideIcon,
   MegaphoneIcon,
+  MessagesSquareIcon,
   RadarIcon,
   ReceiptIcon,
   ScrollTextIcon,
@@ -25,6 +26,7 @@ import {
   SirenIcon,
   TagsIcon,
   Undo2Icon,
+  UserSearchIcon,
   UsersIcon,
   WalletIcon,
 } from 'lucide-react';
@@ -50,6 +52,7 @@ export const PANEL_ICONS = {
   landmark: LandmarkIcon,
   dashboard: LayoutDashboardIcon,
   megaphone: MegaphoneIcon,
+  messages: MessagesSquareIcon,
   radar: RadarIcon,
   receipt: ReceiptIcon,
   scroll: ScrollTextIcon,
@@ -60,6 +63,7 @@ export const PANEL_ICONS = {
   tags: TagsIcon,
   undo: Undo2Icon,
   users: UsersIcon,
+  userSearch: UserSearchIcon,
   wallet: WalletIcon,
 } as const satisfies Record<string, LucideIcon>;
 

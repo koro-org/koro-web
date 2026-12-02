@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-import { orgNavItems } from '@/features/org/nav';
+import { orgNav } from '@/features/org/nav';
 import { sellerManagerHint } from '@/features/org/roles';
 import { orgPanelPaths, universityPanelPaths } from '@/lib/routes';
 
@@ -25,37 +25,54 @@ describe('üniversite paneli yolları ve gezinme (ipucu)', () => {
     });
   });
 
-  it('temsilci her şeyi görür (satıcı ticareti dahil, WEB-031), davetler gezinmede yok (03 k5)', () => {
-    expect(orgNavItems('university', 'university_rep', paths).map((i) => i.key)).toEqual([
-      'overview',
-      'profile',
-      'members',
-      'offeringApprovals',
-      'clubClaims',
+  it('temsilci her şeyi görür (07 §3.3: 5 öğe + Ayarlar; satıcı ticareti dahil, davetler Ayarlar’da)', () => {
+    const nav = orgNav('university', 'university_rep', paths, { commerce: true });
+    expect(nav.items.map((i) => i.key)).toEqual([
+      'home',
+      'approvals',
       'clubs',
-      'offerings',
-      'sales',
-      'payments',
-      'invoices',
-      'legalParties',
-      'audit',
+      'sponsorship',
+      'finance',
     ]);
+    expect(nav.items.find((i) => i.key === 'approvals')?.tabs.map((t) => t.href)).toEqual([
+      uni.offeringApprovals,
+      uni.clubClaims,
+    ]);
+    expect(nav.items.find((i) => i.key === 'clubs')).toEqual({
+      key: 'clubs',
+      icon: 'building',
+      href: uni.clubs,
+      tabs: [],
+    });
+    expect(nav.footer[0]?.tabs.map((t) => t.href)).toEqual([
+      paths.profile,
+      paths.members,
+      paths.invitations,
+      paths.audit,
+    ]);
+    // Ticaret kapalıyken Sponsorluk ve Finans yok (Q-91).
     expect(
-      orgNavItems('university', 'university_rep', paths).find((i) => i.key === 'sales'),
-    ).toEqual({ key: 'sales', href: `/universite/${ORG}/satislar` });
+      orgNav('university', 'university_rep', paths, { commerce: false }).items.map((i) => i.key),
+    ).toEqual(['home', 'approvals', 'clubs']);
   });
 
-  it('kariyer merkezi k-cs öğelerini görmez; üye olmayan (platform) hepsini görür', () => {
-    // Ticarette yalnız okunan listeler: teklifler (`list_org`) ve satışlar (`list_sales`, iade talepleri dahil).
-    expect(orgNavItems('university', 'career_staff', paths)).toEqual([
-      { key: 'overview', href: paths.home },
-      { key: 'clubs', href: uni.clubs },
-      { key: 'offerings', href: paths.offerings },
-      { key: 'sales', href: paths.sales },
+  it('kariyer merkezi k-cs sekmelerini görmez; üye olmayan (platform) hepsini görür', () => {
+    // Ticarette yalnız okunan listeler: paketler (`list_org`), satışlar ve iade talepleri (`list_sales`).
+    const nav = orgNav('university', 'career_staff', paths, { commerce: true });
+    expect(
+      nav.items.map((i) => ({ key: i.key, href: i.href, tabs: i.tabs.map((t) => t.key) })),
+    ).toEqual([
+      { key: 'home', href: paths.home, tabs: [] },
+      { key: 'clubs', href: uni.clubs, tabs: [] },
+      { key: 'sponsorship', href: paths.offerings, tabs: ['packages', 'sales', 'salesRefunds'] },
     ]);
-    expect(orgNavItems('university', undefined, paths)).toHaveLength(12);
-    // Kulüp gezinmesi kendi listesiyle (WEB-010 + WEB-011 iletişim + WEB-012 ticaret + WEB-092 etkinlik önerileri).
-    expect(orgNavItems('club', 'club_admin', orgPanelPaths('club', ORG))).toHaveLength(15);
+    expect(nav.footer).toEqual([]);
+    const all = orgNav('university', undefined, paths, { commerce: true });
+    expect(
+      [...all.items, ...all.footer].flatMap((i) =>
+        i.tabs.length > 0 ? i.tabs.map((t) => t.href) : [i.href],
+      ),
+    ).toHaveLength(15);
   });
 });
 

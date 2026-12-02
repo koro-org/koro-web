@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { isAnonId } from '@/features/discovery/anon-id';
-import { orgNavItems } from '@/features/org/nav';
+import { orgNav } from '@/features/org/nav';
 import { textParam } from '@/features/purchases/params';
 import { COMPANY_CREATE_PATH, isProtectedPath, orgPanelPaths, safeNextPath } from '@/lib/routes';
 
@@ -34,47 +34,53 @@ describe('şirket paneli yolları', () => {
 });
 
 describe('şirket gezinmesi ve ipuçları', () => {
-  it('yönetim rolünde bütün bölümler; rolsüz üyeye yalnız genel bakış', () => {
+  it('şirket menüsü (07 §3.3): 6 öğe + Ayarlar; işe alım denetim kaydını görmez; rolsüz üyeye yalnız Ana sayfa', () => {
     const paths = orgPanelPaths('company', ORG);
-    expect(orgNavItems('company', 'recruiter', paths).map((i) => i.key)).toEqual([
-      'overview',
-      'profile',
-      'members',
-      'invitations',
-      'offerings',
-      'orders',
-      'refundRequests',
-      'entitlements',
-      'invoices',
-      'legalParties',
-      'discovery',
-      'students',
-      'contactRequests',
-      'conversations',
-      'segments',
-      'posts',
-      'dispatches',
+    const p = paths.company;
+    // Alıcı şirkette ticaret ipucu kullanılmaz (Sponsorluk ve Finans her zaman).
+    const nav = orgNav('company', 'company_admin', paths, { commerce: false });
+    expect(nav.items.map((i) => i.key)).toEqual([
+      'home',
+      'sponsorship',
+      'campaigns',
+      'candidates',
+      'messages',
+      'finance',
     ]);
-    // Sepet (WEB-023) ve denetim kaydı yalnız şirket yöneticisi/sahibi ipucunda (işe alım satın alamaz, denetimi
-    // göremez).
-    expect(
-      orgNavItems('company', 'company_admin', paths)
-        .map((i) => i.key)
-        .slice(4, 7),
-    ).toEqual(['offerings', 'cart', 'orders']);
-    expect(orgNavItems('company', undefined, paths).find((i) => i.key === 'cart')?.href).toBe(
-      `/sirket/${ORG}/sepet`,
-    );
-    expect(orgNavItems('company', 'company_admin', paths).at(-1)).toEqual({
-      key: 'audit',
-      href: `/sirket/${ORG}/denetim`,
+    const item = (key: string) => nav.items.find((i) => i.key === key);
+    expect(item('sponsorship')?.tabs.map((t) => t.href)).toEqual([
+      paths.offerings,
+      p.orders,
+      p.entitlements,
+      p.refundRequests,
+    ]);
+    expect(item('candidates')?.tabs.map((t) => t.href)).toEqual([
+      p.discovery,
+      p.students,
+      p.contactRequests,
+    ]);
+    // Tek sekmeli öğe: şerit yok, adres sayfanın kendisi.
+    expect(item('messages')).toEqual({
+      key: 'messages',
+      icon: 'messages',
+      href: p.conversations,
+      tabs: [],
     });
-    expect(orgNavItems('company', 'member', paths)).toEqual([
-      { key: 'overview', href: paths.home },
+    expect(item('finance')?.tabs.map((t) => t.href)).toEqual([paths.invoices, paths.legalParties]);
+    // Sepet menüde değil (üst çubukta simge).
+    expect(JSON.stringify(nav)).not.toContain(p.cart);
+    expect(nav.footer[0]?.tabs.map((t) => t.key)).toEqual([
+      'companyProfile',
+      'team',
+      'invitations',
+      'audit',
     ]);
     expect(
-      orgNavItems('company', 'company_owner', paths).find((i) => i.key === 'discovery')?.href,
-    ).toBe(`/sirket/${ORG}/kesif`);
+      orgNav('company', 'recruiter', paths, { commerce: true }).footer[0]?.tabs.map((t) => t.key),
+    ).toEqual(['companyProfile', 'team', 'invitations']);
+    expect(orgNav('company', 'member', paths, { commerce: true }).items.map((i) => i.key)).toEqual([
+      'home',
+    ]);
   });
 
   it('satın alma/fatura bilgisi düğmeleri yalnız şirket yöneticisi ipucunda (rol bilinmiyorsa Go karar verir)', () => {

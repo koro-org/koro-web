@@ -2912,33 +2912,72 @@
       "university": "Üniversite"
     },
     "nav": {
-      "label": "Panel gezinmesi",
-      "overview": "Genel bakış",
-      "profile": "Profil",
-      "members": "Üyeler",
-      "invitations": "Davetler",
-      "events": "Etkinlikler",
-      "offeringApprovals": "Teklif onayları",
-      "clubClaims": "Sahiplik talepleri",
-      "clubs": "Kulüpler",
-      "audit": "Denetim kaydı",
-      "posts": "Duyurular",
-      "dispatches": "Dağıtımlar",
-      "segments": "Segmentler",
-      "offerings": "Teklifler",
-      "sales": "Satışlar",
-      "payments": "Ödemeler",
-      "invoices": "Faturalar",
-      "legalParties": "Yasal bilgiler",
-      "cart": "Sepet",
-      "orders": "Siparişler",
-      "refundRequests": "İade talepleri",
-      "entitlements": "Haklar",
-      "discovery": "Keşif",
-      "students": "Öğrenciler",
-      "contactRequests": "İletişim talepleri",
-      "conversations": "Konuşmalar",
-      "importedEvents": "Etkinlik önerileri"
+      "items": {
+        "home": "Ana sayfa",
+        "events": "Etkinlikler",
+        "members": "Üyeler",
+        "posts": "Duyurular",
+        "campaigns": "Kampanyalar",
+        "sponsorship": "Sponsorluk",
+        "finance": "Finans",
+        "candidates": "Adaylar",
+        "messages": "Mesajlar",
+        "approvals": "Onaylar",
+        "clubs": "Kulüpler",
+        "settings": "Ayarlar"
+      },
+      "tabs": {
+        "overview": "Ana sayfa",
+        "events": "Etkinlikler",
+        "importedEvents": "Öneriler",
+        "members": "Üyeler",
+        "pendingMembers": "Bekleyen",
+        "invitations": "Davetler",
+        "team": "Ekip",
+        "posts": "Gönderiler",
+        "dispatches": "Gönderimler",
+        "segments": "Kitleler",
+        "packages": "Paketler",
+        "sales": "Siparişler",
+        "salesRefunds": "İadeler",
+        "payments": "Bakiye",
+        "payouts": "Hakedişler",
+        "invoices": "Faturalar",
+        "legalParties": "Fatura bilgileri",
+        "clubProfile": "Kulüp profili",
+        "companyProfile": "Şirket profili",
+        "profile": "Profil",
+        "audit": "Denetim kaydı",
+        "catalog": "Keşfet",
+        "orders": "Siparişler",
+        "entitlements": "Haklar",
+        "refundRequests": "İadeler",
+        "discovery": "Keşif",
+        "students": "Erişim verenler",
+        "contactRequests": "İletişim talepleri",
+        "conversations": "Mesajlar",
+        "offeringApprovals": "Sponsorluk paketleri",
+        "clubClaims": "Kulüp sahiplenme",
+        "clubs": "Kulüpler"
+      },
+      "actions": {
+        "newEvent": "Etkinlik oluştur",
+        "newPost": "Duyuru yaz",
+        "newOffering": "Sponsorluk paketi oluştur"
+      }
+    },
+    "switcher": {
+      "label": "Kurum seçici",
+      "trigger": "{name}, kurumu değiştir",
+      "search": "Kurum ara",
+      "empty": "Kurum bulunamadı.",
+      "current": "Açık olan kurum",
+      "personal": "Kişisel alana dön",
+      "groups": {
+        "club": "Kulüplerim",
+        "company": "Şirketlerim",
+        "university": "Üniversitelerim"
+      }
     },
     "picker": {
       "titles": {
@@ -2968,15 +3007,16 @@
       "ngo_member": "STK üyesi"
     },
     "shell": {
-      "yourRole": "Bu organizasyondaki rolün:",
       "statuses": {
         "pending_review": "Bu organizasyon inceleme bekliyor.",
         "active": "Etkin.",
         "suspended": "Bu organizasyon askıya alındı; değişiklik yapılamaz.",
         "closed": "Bu organizasyon kapatıldı."
       },
-      "notManager": "Bu organizasyonda yönetici rolün yok; yönetim sayfaları yöneticilere açıktır.",
-      "menu": "Panel menüsü"
+      "statusLabel": "Kurum durumu",
+      "viewPage": "Sayfanı gör",
+      "cart": "Sepet",
+      "cartCount": "Sepet, {count} kalem"
     },
     "titles": {
       "clubPicker": "Kulüp paneli",

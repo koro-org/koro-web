@@ -2912,33 +2912,72 @@
       "university": "University"
     },
     "nav": {
-      "label": "Panel navigation",
-      "overview": "Overview",
-      "profile": "Profile",
-      "members": "Members",
-      "invitations": "Invitations",
-      "events": "Events",
-      "offeringApprovals": "Offering approvals",
-      "clubClaims": "Club claims",
-      "clubs": "Clubs",
-      "audit": "Audit log",
-      "posts": "Posts",
-      "dispatches": "Dispatches",
-      "segments": "Segments",
-      "offerings": "Offerings",
-      "sales": "Sales",
-      "payments": "Payments",
-      "invoices": "Invoices",
-      "legalParties": "Legal details",
-      "cart": "Cart",
-      "orders": "Orders",
-      "refundRequests": "Refund requests",
-      "entitlements": "Entitlements",
-      "discovery": "Discovery",
-      "students": "Students",
-      "contactRequests": "Contact requests",
-      "conversations": "Conversations",
-      "importedEvents": "Event suggestions"
+      "items": {
+        "home": "Home",
+        "events": "Events",
+        "members": "Members",
+        "posts": "Posts",
+        "campaigns": "Campaigns",
+        "sponsorship": "Sponsorship",
+        "finance": "Finance",
+        "candidates": "Candidates",
+        "messages": "Messages",
+        "approvals": "Approvals",
+        "clubs": "Clubs",
+        "settings": "Settings"
+      },
+      "tabs": {
+        "overview": "Home",
+        "events": "Events",
+        "importedEvents": "Suggestions",
+        "members": "Members",
+        "pendingMembers": "Pending",
+        "invitations": "Invitations",
+        "team": "Team",
+        "posts": "Posts",
+        "dispatches": "Sends",
+        "segments": "Audiences",
+        "packages": "Packages",
+        "sales": "Orders",
+        "salesRefunds": "Refunds",
+        "payments": "Balance",
+        "payouts": "Payouts",
+        "invoices": "Invoices",
+        "legalParties": "Billing details",
+        "clubProfile": "Club profile",
+        "companyProfile": "Company profile",
+        "profile": "Profile",
+        "audit": "Audit log",
+        "catalog": "Browse",
+        "orders": "Orders",
+        "entitlements": "Entitlements",
+        "refundRequests": "Refunds",
+        "discovery": "Discovery",
+        "students": "Granted access",
+        "contactRequests": "Contact requests",
+        "conversations": "Messages",
+        "offeringApprovals": "Sponsorship packages",
+        "clubClaims": "Club claims",
+        "clubs": "Clubs"
+      },
+      "actions": {
+        "newEvent": "Create event",
+        "newPost": "Write post",
+        "newOffering": "Create sponsorship package"
+      }
+    },
+    "switcher": {
+      "label": "Organization switcher",
+      "trigger": "{name}, switch organization",
+      "search": "Search organizations",
+      "empty": "No organization found.",
+      "current": "Current organization",
+      "personal": "Back to personal area",
+      "groups": {
+        "club": "My clubs",
+        "company": "My companies",
+        "university": "My universities"
+      }
     },
     "picker": {
       "titles": {
@@ -2968,15 +3007,16 @@
       "ngo_member": "NGO member"
     },
     "shell": {
-      "yourRole": "Your role in this organization:",
       "statuses": {
         "pending_review": "This organization is awaiting review.",
         "active": "Active.",
         "suspended": "This organization is suspended; it cannot be changed.",
         "closed": "This organization is closed."
       },
-      "notManager": "You do not hold an admin role in this organization; management pages are open to its admins.",
-      "menu": "Panel menu"
+      "statusLabel": "Organization status",
+      "viewPage": "View your page",
+      "cart": "Cart",
+      "cartCount": "Cart, {count} items"
     },
     "titles": {
       "clubPicker": "Club panel",

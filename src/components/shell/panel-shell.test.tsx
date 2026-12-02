@@ -118,6 +118,53 @@ describe('PanelShell', () => {
     expect(screen.queryByRole('navigation', { name: 'Moderasyon' })).toBeNull();
   });
 
+  it('aynı yolda sorgulu sekme seçiliyken şeritte o sekme işaretli (WEB-096 "Bekleyen")', () => {
+    const members: PanelNav = {
+      groups: [
+        {
+          key: 'main',
+          items: [
+            {
+              key: 'members',
+              href: '/kulup/k/uyeler',
+              label: 'Üyeler',
+              icon: 'users',
+              tabs: [
+                { key: 'all', href: '/kulup/k/uyeler', label: 'Tümü' },
+                { key: 'pending', href: '/kulup/k/uyeler?durum=pending', label: 'Bekleyen' },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    const shell = () => (
+      <PanelShell nav={members} brand={<span>Kulüp</span>} userMenu={<span>Ada</span>}>
+        <main id="main">
+          <h1>Üyeler</h1>
+        </main>
+      </PanelShell>
+    );
+    nav.pathname = '/kulup/k/uyeler';
+    nav.search = 'durum=pending';
+    const { unmount } = renderWithProviders(shell());
+    const strip = screen.getByRole('navigation', { name: 'Üyeler' });
+    expect(within(strip).getByRole('link', { name: 'Bekleyen' }).getAttribute('aria-current')).toBe(
+      'page',
+    );
+    expect(within(strip).getByRole('link', { name: 'Tümü' }).hasAttribute('aria-current')).toBe(
+      false,
+    );
+    unmount();
+    nav.search = '';
+    renderWithProviders(shell());
+    expect(
+      within(screen.getByRole('navigation', { name: 'Üyeler' }))
+        .getByRole('link', { name: 'Tümü' })
+        .getAttribute('aria-current'),
+    ).toBe('page');
+  });
+
   it('Ctrl+K paleti açar; sayfa ve eylemler listelenir, Enter seçili sayfaya gider', async () => {
     const user = userEvent.setup();
     renderWithProviders(ui());
