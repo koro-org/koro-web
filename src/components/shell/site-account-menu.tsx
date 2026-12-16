@@ -45,8 +45,9 @@ const ITEM_CLASS = 'min-h-11 rounded-[10px] px-3 text-base text-foreground focus
 
 /**
  * Hesap menüsü (koro-design S1 `koro-hesap-menu`, WEB-107): avatar (baş harfler) + aşağı ok düğmesi → ad (ve varsa
- * alt satır), kişisel bağlantılar, yetkiye göre panel bağlantıları (`panels`: `areaLinks` ipucu; prototipte yok, kurum
- * yöneticisinin panele tek girişi olduğu için korunur — karar günlüğü) ve ayrı grupta Çıkış yap. Radix açılır menüsü
+ * alt satır), kişisel bağlantılar, yetkiye göre panel bağlantıları (`panels`: `areaLinks` ipucu, yalnız
+ * yönetim ya da platform rolü taşıyana; prototipte yok, kurum yöneticisinin panele tek girişi: koro-design#3 A3) ve
+ * ayrı grupta Çıkış yap. Radix açılır menüsü
  * (içerik yalnız istemcide açılınca çizilir; CSP). Çıkış `useLogout` (`LogoutButton` ile aynı akış); hata toast'la.
  * Mesajlar sayacı yalnız `messagesUnread` verilirse (sözleşmede tek sayaç ucu yok; bugün çizilmez).
  */

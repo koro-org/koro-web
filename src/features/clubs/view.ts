@@ -71,13 +71,13 @@ export function toClubCardView(dto: ClubCardDTO, mediaOrigin?: string): ClubCard
   };
 }
 
-/** Kulüp sayfasının sekme parametresi (`?sekme=hakkinda`; Türkçe, kişisel olmayan değer). Duyurular kendi rotasında. */
+/** Kulüp sayfasının sekme parametresi (`?sekme=hakkinda`; Türkçe, kişisel olmayan değer). Duyurular Etkinlikler'de (D3). */
 export const CLUB_TAB_PARAM = 'sekme';
 export const CLUB_ABOUT_TAB = 'hakkinda';
-export type ClubTab = 'events' | 'about' | 'posts';
+export type ClubTab = 'events' | 'about';
 
 /** Adresteki sekme: yalnız `hakkinda` tanınır, başka değer Etkinlikler'dir (varsayılan sekme). */
-export function readClubTab(value: string | string[] | undefined): 'events' | 'about' {
+export function readClubTab(value: string | string[] | undefined): ClubTab {
   return (Array.isArray(value) ? value[0] : value) === CLUB_ABOUT_TAB ? 'about' : 'events';
 }
 

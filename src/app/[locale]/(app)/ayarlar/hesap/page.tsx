@@ -15,8 +15,9 @@ import { cn } from '@/lib/utils';
 export const generateMetadata = titleMetadata('settings.sections.account.title');
 
 /**
- * Ayarlar › Hesap (koro-design B23, WEB-111): Kişisel bilgiler (ad, soyad, dil, doğum tarihi; tarih yazılıysa salt
- * okunur, düzeltme KVKK talebiyle), Giriş bilgileri (e-posta değişikliği: yeni adrese doğrulama bağlantısı),
+ * Ayarlar › Hesap (koro-design B23, WEB-111 → WEB-125): Kişisel bilgiler (ad, soyad, doğum tarihi; tarih yazılıysa
+ * salt okunur, düzeltme KVKK talebiyle) ve Dil (ayrı kart, D7) tek form, kaydet çubuğuyla (`AccountForm`, A12),
+ * Giriş bilgileri (e-posta değişikliği: yeni adrese doğrulama bağlantısı),
  * Kabul ettiğin koşullar (sürüm + tarih; metin `/ayarlar/kullanim-kosullari`), Hesabını kapat (KVKK silme talebi:
  * Kişisel veriler sayfası silme türü seçili açılır, yeniden kimlik doğrulamasıyla). Parola Güvenlik'te.
  */
@@ -30,9 +31,7 @@ export default async function Page({ params }: LocaleParams) {
   const terms = me.terms;
   return (
     <SettingsPage title={t('sections.account.title')}>
-      <AyarKarti id="kisisel-bilgiler" title={t('account.personalTitle')}>
-        <AccountForm me={me} />
-      </AyarKarti>
+      <AccountForm me={me} />
       <AyarKarti id="giris-bilgileri" title={t('account.signInTitle')}>
         <EmailChangeForm currentEmail={me.email} mfaEnabled={me.mfa_enabled} />
       </AyarKarti>

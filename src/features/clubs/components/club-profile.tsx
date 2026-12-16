@@ -1,12 +1,15 @@
 import { Building2Icon, GlobeIcon } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
-import { Suspense } from 'react';
+import { type ReactNode, Suspense } from 'react';
 
 import { BosDurum } from '@/components/koro/bos-durum';
 import type { EtkinlikKartiVerisi } from '@/components/koro/etkinlik-karti';
 import { SosyalBaglantilar } from '@/components/koro/sosyal-baglantilar';
+import { buttonVariants } from '@/components/ui/button';
 import { ClaimSheet } from '@/features/club-claims/components/claim-sheet';
 import { EventGrid } from '@/features/events/components/event-agenda';
+import { PostSummaryList } from '@/features/feed/components/org-posts';
+import type { PostPage } from '@/features/feed/data';
 import { OrgActions } from '@/features/follows/components/org-actions';
 import { ExternalLink } from '@/features/public/components/external-link';
 import { JsonLd } from '@/features/public/components/json-ld';
@@ -18,12 +21,12 @@ import {
   settleSection,
 } from '@/features/public/components/section-states';
 import { signInHref } from '@/features/public/components/sign-in-action';
-import { CLUBS_PATH, clubPath, universityPath } from '@/features/public/paths';
+import { CLUBS_PATH, clubPath, orgPostsPath, universityPath } from '@/features/public/paths';
 import { Link } from '@/i18n/navigation';
 import { hasSessionCookie } from '@/lib/api/server';
 
 import { clubJsonLd } from '../seo';
-import { type ClubView, clubSocialLinks } from '../view';
+import { type ClubTab, type ClubView, clubSocialLinks } from '../view';
 import { ClubHeader } from './club-header';
 
 /** Kulübün etkinlikleri: yaklaşanlar (Koro + toplanan, sıralı) ve geçmiş (en yeni önce). */
@@ -33,12 +36,14 @@ export type ClubEvents = {
 };
 
 /**
- * Kulüp sayfası (koro-design S1 `kulup` ve `kulup-sky-lab`; WEB-100 → WEB-109). Blok sırası: "← Kulüpler" → başlık
- * (`ClubHeader`) → sekme içeriği → en altta "Bu kulübü yönetiyor musun? **Sahiplen**" (pencere; sahiplenilmemiş
- * kulüpte üst bant ya da olumsuz rozet yok, 07 §6.3).
+ * Kulüp sayfası (koro-design S1 `kulup` ve `kulup-sky-lab`; WEB-100 → WEB-109 → WEB-125). Blok sırası: "← Kulüpler"
+ * → başlık (`ClubHeader`) → sekme içeriği → sahiplenilmemiş kulüpte en altta "Bu kulübü yönetiyor musun? **Sahiplen**"
+ * (pencere; üst bant ya da olumsuz rozet yok, 07 §6.3). Sahiplenilmiş kulübün yöneticilik başvurusu başlığın `⋯`
+ * menüsünde (koro-design#3 D2).
  * - **Etkinlikler** (varsayılan): "Yaklaşan" kart ızgarası (Koro ve toplanan etkinlik tek kartla; kendi `<Suspense>`
- *   deliğinde: iskelet, hata kutusu), yoksa "Yaklaşan etkinlik yok." + Takip et; altında "Geçmiş etkinlikler"
- *   daraltılmış (`<details>`; yoksa yok).
+ *   deliğinde: iskelet, hata kutusu), yoksa "Yaklaşan etkinlik yok." + Takip et; duyuru varsa "Duyurular" (ayrı sekme
+ *   değil, akışta; D3: ilk `ORG_PAGE_POSTS`, devamı duyuru listesinde); en altta "Geçmiş etkinlikler" daraltılmış
+ *   (`<details>`; yoksa yok).
  * - **Hakkında** (`?sekme=hakkinda`): açıklama, üniversite, web sitesi ve sosyal bağlantılar.
  * Kişisel veri yok (üye listesi yok).
  */
@@ -46,15 +51,15 @@ export async function ClubProfile({
   club,
   tab,
   events,
-  hasPosts,
+  posts,
   url,
 }: {
   club: ClubView;
-  tab: 'events' | 'about';
+  tab: ClubTab;
   /** Etkinlik okuması (sekme "Etkinlikler"); deliğin içinde beklenir. */
   events: () => Promise<ClubEvents>;
-  /** Duyurular sekmesi yalnız duyuru varken (07 ilke 6). */
-  hasPosts: boolean;
+  /** Kulübün ilk duyuruları (`loadOrgPosts`); boşsa ya da okunamadıysa bölüm yok (07 ilke 6). */
+  posts: PostPage | null;
   url: string;
 }) {
   const [t, tEvents] = await Promise.all([getTranslations('clubs'), getTranslations('events')]);
@@ -63,7 +68,7 @@ export async function ClubProfile({
     <main id="main" className="-mt-3 sm:-mt-5">
       <JsonLd data={clubJsonLd(club, url)} />
       <BackLink href={CLUBS_PATH}>{t('listTitle')}</BackLink>
-      <ClubHeader club={club} tab={tab} hasPosts={hasPosts} url={url} />
+      <ClubHeader club={club} tab={tab} url={url} />
       <div className="pt-8">
         {tab === 'about' ? (
           <ClubAbout club={club} />
@@ -78,14 +83,18 @@ export async function ClubProfile({
               </section>
             }
           >
-            <ClubEventSections club={club} load={events} />
+            <ClubEventSections
+              club={club}
+              load={events}
+              posts={posts?.items.length ? <ClubPosts club={club} page={posts} /> : null}
+            />
           </Suspense>
         )}
       </div>
 
-      {org.suspended ? null : (
+      {org.suspended || club.claimed ? null : (
         <p className="mt-14 mb-0 flex flex-wrap items-center gap-2 text-[15px] text-muted-foreground">
-          {t(club.claimed ? 'adminPrompt' : 'claimPrompt')}
+          {t('claimPrompt')}
           <Suspense fallback={null}>
             <ClaimAction club={club} />
           </Suspense>
@@ -98,9 +107,12 @@ export async function ClubProfile({
 async function ClubEventSections({
   club,
   load,
+  posts,
 }: {
   club: ClubView;
   load: () => Promise<ClubEvents>;
+  /** Yaklaşan ile geçmiş arasındaki duyurular bölümü (D3). */
+  posts: ReactNode;
 }) {
   const t = await getTranslations('clubs');
   const result = await settleSection(load);
@@ -133,6 +145,7 @@ async function ClubEventSections({
           />
         )}
       </section>
+      {posts}
       {result.ok && result.value.past.length > 0 ? (
         <details className="group mt-8">
           <summary className="inline-flex min-h-13 cursor-pointer list-none items-center gap-3 rounded-2xl focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
@@ -151,16 +164,38 @@ async function ClubEventSections({
   );
 }
 
-/** "Sahiplen" penceresi: oturum yoksa pencere giriş ister (Go'ya istek yok). */
+/** "Sahiplen" penceresi (sahiplenilmemiş kulüp): oturum yoksa pencere giriş ister (Go'ya istek yok). */
 async function ClaimAction({ club }: { club: ClubView }) {
   const t = await getTranslations('clubs');
   const signedIn = await hasSessionCookie();
   return (
     <ClaimSheet
       clubId={club.org.orgId}
-      trigger={t(club.claimed ? 'claimAsAdmin' : 'claim')}
+      trigger={t('claim')}
       {...(signedIn ? {} : { signInHref: signInHref(clubPath(club.org.slug)) })}
     />
+  );
+}
+
+/**
+ * Etkinlikler akışındaki duyurular (D3; eski "Duyurular" sekmesi): ilk sayfa özetleri, devamı varsa kulübün duyuru
+ * listesine bağlantı (`orgPostsPath`, imleçli sayfalama orada).
+ */
+async function ClubPosts({ club, page }: { club: ClubView; page: PostPage }) {
+  const t = await getTranslations('feed.orgPosts');
+  const all = orgPostsPath(club.org.kind, club.org.slug);
+  return (
+    <section aria-labelledby="club-posts" className="mt-12">
+      <h2 id="club-posts" className={SECTION_TITLE}>
+        {t('title')}
+      </h2>
+      <PostSummaryList items={page.items} headingLevel={3} />
+      {page.nextCursor && all ? (
+        <Link href={all} className={buttonVariants({ variant: 'secondary', className: 'mt-4' })}>
+          {t('all')}
+        </Link>
+      ) : null}
+    </section>
   );
 }
 

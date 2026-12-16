@@ -42,8 +42,9 @@ export async function legalPageMetadata(props: LegalPageProps, kind: LegalKind):
 const ANCHOR_PREFIX = 'bolum';
 
 /**
- * Herkese açık aydınlatma metni ve kullanım koşulları (WEB-073, E-4; görünüm koro-design S1 B29, WEB-112): başlık +
- * hukuki menü, içindekiler (metnin en üst düzey başlıkları) solda, metin sütununda "Sürüm · Yürürlük" ve gövde. Metnin
+ * Herkese açık aydınlatma metni ve kullanım koşulları (WEB-073, E-4; görünüm koro-design S1 B29, WEB-112): başlık
+ * (`h1` menü adı) + hukuki menü, içindekiler (metnin en üst düzey başlıkları) solda, metin sütununda yayımlanan metnin
+ * kendi başlığı (`title`; koro-design#3 A15, WEB-125), "Sürüm · Yürürlük" ve gövde. Metnin
  * tek kaynağı Go'nun yayımlı sürümüdür (Q-46: hukukçu onayından sonra yayımlanır); yoksa "Bu metin henüz
  * yayımlanmadı.", okunamazsa "Metin yüklenemedi." + Tekrar dene.
  */
@@ -68,6 +69,9 @@ export async function legalPage(props: LegalPageProps, kind: LegalKind) {
     <main id="main" className="pb-14">
       <HukukiBasi current={kind} />
       <MetinDuzen toc={outline?.items ?? []}>
+        {notice.title ? (
+          <p className="text-xl leading-[26px] font-bold tracking-[-0.02em]">{notice.title}</p>
+        ) : null}
         <p className="text-muted-foreground">
           {t('version', { version: notice.version })}
           {notice.published_at ? (

@@ -1649,13 +1649,11 @@
     "claim": "Claim",
     "claimAsAdmin": "Apply to become an admin",
     "claimPrompt": "Do you run this club?",
-    "adminPrompt": "Are you on this club’s board?",
     "pastEvents": "Past events",
     "tabs": {
       "label": "Club sections",
       "events": "Events",
-      "about": "About",
-      "posts": "Posts"
+      "about": "About"
     },
     "allCategories": "All categories",
     "empty": "No clubs yet.",
@@ -1866,7 +1864,10 @@
         "tr-TR": "Turkish",
         "en-US": "English"
       },
-      "submit": "Update my details"
+      "submit": "Update my details",
+      "unsaved": "Unsaved changes",
+      "unsavedBody": "You have unsaved changes.",
+      "discard": "Discard"
     },
     "student": {
       "title": "Student profile",
@@ -9148,11 +9149,8 @@
     "form": {
       "role": "Your role in the club",
       "roleHint": "E.g. President, Board member.",
-      "evidenceText": "Evidence",
-      "evidenceTextHint": "Tell us how your role can be verified (at most {max} characters). Required without a file.",
-      "evidenceFile": "Evidence file",
-      "evidenceFileHint": "Optional: appointment letter, minutes etc. PDF, JPEG or PNG, at most {mb} MB.",
-      "evidenceRequired": "Write the evidence or attach an evidence file.",
+      "evidenceFile": "Evidence",
+      "evidenceFileHint": "Appointment letter, minutes etc. PDF, JPEG or PNG, at most {mb} MB.",
       "submit": "Send claim"
     },
     "sheet": {
@@ -9281,17 +9279,6 @@
       "acknowledge": "We confirm receipt of your report within 3 business days.",
       "assess": "Within 10 business days we share our initial assessment and the priority of the issue.",
       "resolve": "We keep you updated while we fix it and let you know when it is closed."
-    },
-    "safeHarbor": {
-      "title": "Safe harbor",
-      "body": "We consider research done in good faith under the rules on this page authorized, and we will not take legal action against you because of it. To qualify:",
-      "rules": {
-        "ownAccounts": "Use only your own accounts or test accounts you have explicit permission to use.",
-        "stopOnData": "If you notice you have accessed someone else's data, stop there, do not keep or share it and report it to us right away.",
-        "noDisruption": "Do not run actions that disrupt the service or delete or modify data.",
-        "confidential": "Keep the issue confidential until we have fixed it and agreed with you on disclosure."
-      },
-      "law": "This assurance covers only Koro's own rights; it does not override applicable law or the rights of third parties."
     }
   },
   "stats": {

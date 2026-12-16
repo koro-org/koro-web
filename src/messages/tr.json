@@ -1649,13 +1649,11 @@
     "claim": "Sahiplen",
     "claimAsAdmin": "Yönetici olmak için başvur",
     "claimPrompt": "Bu kulübü yönetiyor musun?",
-    "adminPrompt": "Bu kulübün yönetiminde misin?",
     "pastEvents": "Geçmiş etkinlikler",
     "tabs": {
       "label": "Kulüp bölümleri",
       "events": "Etkinlikler",
-      "about": "Hakkında",
-      "posts": "Duyurular"
+      "about": "Hakkında"
     },
     "allCategories": "Tüm kategoriler",
     "empty": "Henüz kulüp yok.",
@@ -1866,7 +1864,10 @@
         "tr-TR": "Türkçe",
         "en-US": "English"
       },
-      "submit": "Bilgilerimi güncelle"
+      "submit": "Bilgilerimi güncelle",
+      "unsaved": "Kaydedilmemiş değişiklik",
+      "unsavedBody": "Kaydedilmemiş değişiklik var.",
+      "discard": "Vazgeç"
     },
     "student": {
       "title": "Öğrenci profili",
@@ -9148,11 +9149,8 @@
     "form": {
       "role": "Kulüpteki görevin",
       "roleHint": "Ör. Başkan, Yönetim kurulu üyesi.",
-      "evidenceText": "Kanıt açıklaması",
-      "evidenceTextHint": "Görevini nasıl doğrulayabileceğimizi anlat (en çok {max} karakter). Dosya eklemezsen zorunlu.",
-      "evidenceFile": "Kanıt dosyası",
-      "evidenceFileHint": "İsteğe bağlı: görevlendirme yazısı, tutanak vb. PDF, JPEG ya da PNG, en çok {mb} MB.",
-      "evidenceRequired": "Kanıt açıklaması yaz ya da kanıt dosyası ekle.",
+      "evidenceFile": "Kanıt",
+      "evidenceFileHint": "Görevlendirme yazısı, tutanak vb. PDF, JPEG ya da PNG, en çok {mb} MB.",
       "submit": "Başvuruyu gönder"
     },
     "sheet": {
@@ -9281,17 +9279,6 @@
       "acknowledge": "Bildirimini 3 iş günü içinde aldığımızı doğrularız.",
       "assess": "10 iş günü içinde ilk değerlendirmemizi ve açığın önceliğini sana bildiririz.",
       "resolve": "Düzeltme sürecinde seni bilgilendiririz ve açık kapandığında haber veririz."
-    },
-    "safeHarbor": {
-      "title": "Güvenli liman",
-      "body": "Bu sayfadaki kurallara uyarak iyi niyetle yaptığın araştırmayı yetkili sayarız ve bu araştırma nedeniyle sana karşı hukuki yola başvurmayız. Bunun için:",
-      "rules": {
-        "ownAccounts": "Yalnız kendi hesaplarını ya da açıkça izin verilmiş test hesaplarını kullan.",
-        "stopOnData": "Başkasının verisine eriştiğini fark edersen orada dur, veriyi saklama ya da paylaşma ve hemen bize bildir.",
-        "noDisruption": "Hizmeti bozacak, veri silecek ya da değiştirecek işlemler yapma.",
-        "confidential": "Açığı biz düzeltene ve yayımlamak için birlikte anlaşana kadar gizli tut."
-      },
-      "law": "Bu güvence yalnız Koro'nun kendi hakları için geçerlidir; yürürlükteki mevzuatın ve üçüncü kişilerin haklarının önüne geçmez."
     }
   },
   "stats": {
