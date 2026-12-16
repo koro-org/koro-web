@@ -346,7 +346,7 @@ test.describe('klavye', () => {
     });
 
     test('sohbet: yazma kutusuna Tab, ardından Gönder, Shift+Tab geri', async ({ page }) => {
-      await page.goto(`/mesajlar/konusmalar/${CONVERSATION_ID}`);
+      await page.goto(`/mesajlar/${CONVERSATION_ID}`);
       const composer = page.getByRole('textbox', { name: tr.conversations.composer.label });
       const send = page.getByRole('button', {
         name: tr.conversations.composer.submit,
@@ -628,7 +628,7 @@ test.describe('oturumlu', () => {
   test('konuşma ekranı (WEB-047): mesajlar düz metin, yön karakteri etkisiz, yazma kutusu', async ({
     page,
   }) => {
-    const path = `/mesajlar/konusmalar/${CONVERSATION_ID}`;
+    const path = `/mesajlar/${CONVERSATION_ID}`;
     await audit(page, path);
     await expect(page.getByText('Eski kayıt: fatura\ufffdtxt.exe')).toBeVisible();
     await expect(
@@ -637,19 +637,16 @@ test.describe('oturumlu', () => {
     await expect(page.getByRole('note')).toHaveText(tr.conversations.detail.contactNotice);
   });
 
-  test('iletişim talebi (WEB-056): kabul edilmiş talepten konuşmaya doğrudan bağlantı', async ({
+  test('iletişim talebi (WEB-056, WEB-111): gelen kutusu satırları, kabul edilmiş talep konuşmaya yönlenir', async ({
     page,
   }) => {
     await audit(page, '/mesajlar');
     const main = page.getByRole('main');
-    await expect(
-      main.getByRole('link', { name: tr.messages.openConversation }).first(),
-    ).toHaveAttribute('href', `/mesajlar/konusmalar/${CONVERSATION_ID}`);
-    await audit(page, `/mesajlar/${CONTACT_REQUEST_ID}`);
-    await expect(main.getByRole('link', { name: tr.messages.openConversation })).toHaveAttribute(
-      'href',
-      `/mesajlar/konusmalar/${CONVERSATION_ID}`,
-    );
+    await main.getByRole('tab', { name: tr.messages.inbox.all, exact: true }).click();
+    await expect(main.locator(`a[href="/mesajlar/${CONVERSATION_ID}"]`).first()).toBeVisible();
+    // Kabul edilmiş ve konuşması olan talep konuşmaya yönlenir (kabul konuşmayı açar).
+    await page.goto(`/mesajlar/talepler/${CONTACT_REQUEST_ID}`);
+    await expect(page).toHaveURL(new RegExp(`/mesajlar/${CONVERSATION_ID}$`));
   });
 
   test('konuşmalar (WEB-056): şirket listesinde öğrenci adı ve konu, iki ekranda konu', async ({
@@ -661,15 +658,16 @@ test.describe('oturumlu', () => {
     await expect(main.getByText(CONVERSATION_SUBJECT)).toBeVisible();
     await audit(page, `/sirket/${COMPANY_ID}/konusmalar/${CONVERSATION_ID}`);
     await expect(page.getByRole('heading', { level: 1, name: 'Deniz Yılmaz' })).toBeVisible();
-    await audit(page, '/mesajlar/konusmalar');
-    await expect(main.getByText(CONVERSATION_SUBJECT)).toBeVisible();
+    await audit(page, '/mesajlar');
+    await main.getByRole('tab', { name: tr.messages.inbox.all, exact: true }).click();
+    await expect(main.getByText(CONVERSATION_SUBJECT).first()).toBeVisible();
   });
 
   test('mesaj şikâyeti (WEB-056): yalnız karşı tarafın mesajında, bilgi metniyle', async ({
     page,
   }) => {
     const R = tr.feed.report;
-    const path = `/mesajlar/konusmalar/${CONVERSATION_ID}`;
+    const path = `/mesajlar/${CONVERSATION_ID}`;
     const reports: string[] = [];
     page.on('request', (request) => {
       if (request.method() === 'POST' && request.url().endsWith('/report')) {
@@ -716,7 +714,7 @@ test.describe('oturumlu', () => {
         request.method() === 'GET' &&
         new URL(request.url()).pathname === `/api/v1/me/conversations/${CONVERSATION_ID}`,
     );
-    await page.goto(`/mesajlar/konusmalar/${CONVERSATION_ID}`);
+    await page.goto(`/mesajlar/${CONVERSATION_ID}`);
     await refreshed;
     expect(urls).toHaveLength(1);
     const url = new URL(urls[0]!);
@@ -1241,13 +1239,16 @@ test.describe('oturumlu', () => {
     await expect(prompt()).toBeVisible();
     // Kapatma/vazgeç yok: istemdeki tek düğme gönderim.
     await expect(page.locator('main#main').getByRole('button')).toHaveText([B.prompt.submit]);
-    for (const path of ['/profil', '/ayarlar/gizlilik', `/kulup/${CLUB_ID}`]) {
+    for (const path of ['/profil', '/ayarlar/hesap', `/kulup/${CLUB_ID}`]) {
       await page.goto(path);
       await expect(prompt(), path).toBeVisible();
     }
-    await audit(page, '/ayarlar/kvkk');
-    await expect(prompt()).toHaveCount(0);
-    await expect(page.getByRole('note').filter({ hasText: B.exempt.notice })).toBeVisible();
+    // KVKK başvuruları ve rızalar (WEB-111'den beri Gizlilik sayfasının "İzinler" bölümü) açık kalır.
+    for (const path of ['/ayarlar/kvkk', '/ayarlar/gizlilik']) {
+      await audit(page, path);
+      await expect(prompt(), path).toHaveCount(0);
+      await expect(page.getByRole('note').filter({ hasText: B.exempt.notice }), path).toBeVisible();
+    }
 
     await audit(page, '/panel');
     await submit().click();

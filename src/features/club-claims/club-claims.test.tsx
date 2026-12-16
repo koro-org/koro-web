@@ -132,6 +132,6 @@ describe('latestClaimFor', () => {
 
 describe('başvuru yolu', () => {
   it('kulüp değişmez kimliğiyle, taleplerim altında (korumalı önek)', () => {
-    expect(newClubClaimPath(CLUB)).toBe(`/uyeliklerim/kulup-talepleri/yeni/${CLUB}`);
+    expect(newClubClaimPath(CLUB)).toBe(`/kuluplerim/sahiplenme/yeni/${CLUB}`);
   });
 });

@@ -9,8 +9,6 @@ import { ApiForm } from '@/components/forms/api-form';
 import { SelectField, SubmitButton, TextAreaField, TextField } from '@/components/forms/fields';
 import { SavedStatus } from '@/components/forms/saved-status';
 import { useStepUpGuard } from '@/components/forms/step-up';
-import { SectionCard } from '@/components/ui/card';
-import { DescriptionList } from '@/components/ui/description-list';
 import { useRouter } from '@/i18n/navigation';
 import { useUpdateMyStudentProfile } from '@/lib/api/generated/endpoints/students/students';
 import type { StudentProfileSelfDTO } from '@/lib/api/generated/model';
@@ -50,9 +48,12 @@ const schema = z.object({
 export function StudentProfileForm({
   profile,
   departments,
+  onSaved,
 }: {
   profile: StudentProfileSelfDTO;
   departments: readonly DepartmentOption[];
+  /** Kaydedilince (profil sayfasının "Profili düzenle" sheet'i kapanır; WEB-111). */
+  onSaved?: () => void;
 }) {
   const t = useTranslations('profile.student');
   const tDegree = useTranslations('profile.degreeLevels');
@@ -75,62 +76,55 @@ export function StudentProfileForm({
     .filter((d) => d.degreeLevel === degree || d.departmentId === current)
     .map((d) => ({ value: d.departmentId, label: d.name }));
 
+  // Üniversite ve durum profilin başında yazılı (WEB-111); form yalnız düzenlenen alanlar.
   return (
-    <SectionCard aria-labelledby="student-profile-title">
-      <h2 id="student-profile-title">{t('title')}</h2>
-      <DescriptionList>
-        <dt>{t('university')}</dt>
-        <dd>{profile.university.name}</dd>
-        <dt>{t('status')}</dt>
-        <dd>{t(`statuses.${profile.status}`)}</dd>
-      </DescriptionList>
-      <ApiForm
-        id="student-profile"
-        form={form}
-        labels={{
-          headline: t('headline'),
-          about: t('about'),
-          city: t('city'),
-          degree_level: t('degreeLevel'),
-          class_year: t('classYear'),
-          expected_graduation: t('expectedGraduation'),
-          department_id: t('department'),
-        }}
-        submit={(values) =>
-          guard(async () => {
-            setSaved(false);
-            return okData(
-              await mutateAsync({ data: dirtyValues(values, form.formState.dirtyFields) }),
-            );
-          })
-        }
-        onSuccess={() => {
-          form.reset(form.getValues());
-          setSaved(true);
-          router.refresh();
-        }}
-      >
-        <TextField name="headline" hint={t('headlineHint')} />
-        <TextAreaField name="about" rows={6} />
-        <TextField name="city" autoComplete="address-level2" />
-        <SelectField
-          name="degree_level"
-          options={DEGREE_LEVELS.map((value) => ({ value, label: tDegree(value) }))}
-          required
-        />
-        <SelectField name="department_id" empty={t('departmentNone')} options={departmentOptions} />
-        <SelectField
-          name="class_year"
-          empty={t('classYearNone')}
-          options={CLASS_YEARS.map((value) => ({
-            value,
-            label: t('classYearOption', { year: value }),
-          }))}
-        />
-        <TextField name="expected_graduation" type="month" hint={t('expectedGraduationHint')} />
-        <SubmitButton>{t('submit')}</SubmitButton>
-        <SavedStatus saved={saved} />
-      </ApiForm>
-    </SectionCard>
+    <ApiForm
+      id="student-profile"
+      form={form}
+      labels={{
+        headline: t('headline'),
+        about: t('about'),
+        city: t('city'),
+        degree_level: t('degreeLevel'),
+        class_year: t('classYear'),
+        expected_graduation: t('expectedGraduation'),
+        department_id: t('department'),
+      }}
+      submit={(values) =>
+        guard(async () => {
+          setSaved(false);
+          return okData(
+            await mutateAsync({ data: dirtyValues(values, form.formState.dirtyFields) }),
+          );
+        })
+      }
+      onSuccess={() => {
+        form.reset(form.getValues());
+        setSaved(true);
+        router.refresh();
+        onSaved?.();
+      }}
+    >
+      <TextField name="headline" hint={t('headlineHint')} />
+      <TextAreaField name="about" rows={6} />
+      <TextField name="city" autoComplete="address-level2" />
+      <SelectField
+        name="degree_level"
+        options={DEGREE_LEVELS.map((value) => ({ value, label: tDegree(value) }))}
+        required
+      />
+      <SelectField name="department_id" empty={t('departmentNone')} options={departmentOptions} />
+      <SelectField
+        name="class_year"
+        empty={t('classYearNone')}
+        options={CLASS_YEARS.map((value) => ({
+          value,
+          label: t('classYearOption', { year: value }),
+        }))}
+      />
+      <TextField name="expected_graduation" type="month" hint={t('expectedGraduationHint')} />
+      <SubmitButton>{t('submit')}</SubmitButton>
+      <SavedStatus saved={saved} />
+    </ApiForm>
   );
 }

@@ -1,6 +1,7 @@
 import { getFormatter, getTranslations } from 'next-intl/server';
 
 import { getCurrentUser } from '@/features/auth/server/current-user';
+import { SettingsPage } from '@/features/settings/components/settings-page';
 import { TermsDocument } from '@/features/consent/terms-document';
 import { titleMetadata } from '@/i18n/metadata';
 import { initLocale, type LocaleParams } from '@/i18n/server';
@@ -21,8 +22,7 @@ export default async function Page({ params }: LocaleParams) {
   ]);
   const terms = me.terms;
   return (
-    <main id="main">
-      <h1>{t('title')}</h1>
+    <SettingsPage title={t('title')}>
       {terms?.current_notice_version_id ? (
         <>
           {terms.accepted_at &&
@@ -39,6 +39,6 @@ export default async function Page({ params }: LocaleParams) {
       ) : (
         <p>{t('none')}</p>
       )}
-    </main>
+    </SettingsPage>
   );
 }

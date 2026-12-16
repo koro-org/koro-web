@@ -11,7 +11,7 @@ import { useApiForm } from '@/lib/forms/use-api-form';
 import { useIdempotencyKeeper } from '@/lib/idempotency';
 
 import type { ConversationApi } from '../api';
-import { MESSAGE_TEXT_MAX, messageFormSchema } from '../model';
+import { messageFormSchema } from '../model';
 
 /** Gönderme hakkını değiştiren yanıtlar: konuşmanın güncel hâli yeniden okunur (`can_send`, `status`). */
 const STATE_CODES = new Set([
@@ -67,8 +67,10 @@ export function MessageComposer({
         onSent(message);
       }}
     >
-      <TextAreaField name="text" rows={3} required hint={t('hint', { max: MESSAGE_TEXT_MAX })} />
-      <SubmitButton>{t('submit')}</SubmitButton>
+      <div className="flex flex-col gap-3 min-[480px]:flex-row min-[480px]:items-end [&>*:first-child]:min-w-0 [&>*:first-child]:flex-1">
+        <TextAreaField name="text" rows={2} required />
+        <SubmitButton>{t('submit')}</SubmitButton>
+      </div>
     </ApiForm>
   );
 }

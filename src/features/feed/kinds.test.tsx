@@ -41,6 +41,7 @@ vi.mock('@/i18n/navigation', async () => {
 vi.mock('next-intl/server', () => ({
   setRequestLocale: () => undefined,
   getLocale: async () => 'tr',
+  getTimeZone: async () => 'Europe/Istanbul',
   getFormatter: async () => createFormatter({ locale: 'tr', timeZone: 'Europe/Istanbul' }),
   getTranslations: async (arg?: string | { namespace?: string }) =>
     createTranslator({
@@ -53,7 +54,9 @@ vi.mock('next-intl/server', () => ({
 const { canonicalKinds, KIND_FILTERS, kindsOf, MAX_KINDS, POST_KINDS, readKindFilter } =
   await import('./kinds');
 const { kindHref } = await import('./components/kind-nav');
-const { default: FeedPage } = await import('@/app/[locale]/(app)/duyurular/page');
+// "Senin için fırsatlar" şeridi ayrı okuma; bu testler yalnız akışın tür süzgecini sınar.
+vi.mock('./components/opportunity-strip', () => ({ OpportunityStrip: () => null }));
+const { default: FeedPage } = await import('@/app/[locale]/(app)/duyurular/(liste)/page');
 
 const K = tr.feed.kinds;
 const params = Promise.resolve({ locale: 'tr' });
@@ -101,7 +104,7 @@ async function openFeed(search: Record<string, string>) {
 }
 
 describe('/duyurular tür sekmeleri', () => {
-  it('sekme Go’ya kanonik tür kümesini ve takip sekmesini gönderir; sonraki sayfa süzgeci taşır', async () => {
+  it('çip Go’ya kanonik tür kümesini ve takip akışını gönderir; sonraki sayfa süzgeci taşır', async () => {
     let query: URLSearchParams | undefined;
     server.use(
       getGetFeedMockHandler(({ request }) => {
@@ -109,22 +112,20 @@ describe('/duyurular tür sekmeleri', () => {
         return { items: [publicPost()], next_cursor: 'c2' };
       }),
     );
-    await openFeed({ takip: '1', tur: 'gonderi' });
+    await openFeed({ tur: 'gonderi' });
     expect(query?.getAll('kind')).toEqual(['text', 'image']);
     expect(query?.get('tab')).toBe('following');
 
     const nav = screen.getByRole('navigation', { name: K.label });
     const current = within(nav).getByRole('link', { name: K.posts });
     expect(current.getAttribute('aria-current')).toBe('page');
-    expect(current.getAttribute('href')).toBe('/duyurular?takip=1&tur=gonderi');
-    expect(within(nav).getByRole('link', { name: K.all }).getAttribute('href')).toBe(
-      '/duyurular?takip=1',
-    );
+    expect(current.getAttribute('href')).toBe('/duyurular?tur=gonderi');
+    expect(within(nav).getByRole('link', { name: K.all }).getAttribute('href')).toBe('/duyurular');
     const next = new URL(
       screen.getByRole('link', { name: tr.public.nextPage }).getAttribute('href')!,
       'http://x',
     ).searchParams;
-    expect(Object.fromEntries(next)).toEqual({ takip: '1', tur: 'gonderi', sonraki: 'c2' });
+    expect(Object.fromEntries(next)).toEqual({ tur: 'gonderi', sonraki: 'c2' });
   });
 
   it('süzgeçsiz: kind gitmez, "Tümü" seçili; bilinmeyen değer yok sayılır', async () => {
@@ -132,7 +133,7 @@ describe('/duyurular tür sekmeleri', () => {
     server.use(
       getGetFeedMockHandler(({ request }) => {
         kinds = new URL(request.url).searchParams.getAll('kind');
-        return { items: [], next_cursor: '' };
+        return { items: [publicPost()], next_cursor: '' };
       }),
     );
     await openFeed({ tur: 'opportunity_call' });
@@ -141,7 +142,12 @@ describe('/duyurular tür sekmeleri', () => {
     expect(within(nav).getByRole('link', { name: K.all }).getAttribute('aria-current')).toBe(
       'page',
     );
-    expect(screen.getByText(tr.feed.empty)).toBeTruthy();
+  });
+
+  it('takip edilen yoksa boş akış "Kulüpleri keşfet" der', async () => {
+    server.use(getGetFeedMockHandler({ items: [], next_cursor: '' }));
+    await openFeed({});
+    expect(screen.getByText(tr.feed.emptyFollowing)).toBeTruthy();
   });
 
   it('süzgeçli boş liste kendi metniyle', async () => {
@@ -152,10 +158,8 @@ describe('/duyurular tür sekmeleri', () => {
 
   it('başka süzgecin imleci (422 page.invalid_cursor) süzgecin ilk sayfasına döner', async () => {
     server.use(problem('get', '/api/v1/feed', { status: 422, code: 'page.invalid_cursor' }));
-    await expect(openFeed({ tur: 'firsat', takip: '1', sonraki: 'eski' })).rejects.toThrow(
-      'NEXT_REDIRECT',
-    );
-    expect(redirects).toEqual([{ href: '/duyurular?takip=1&tur=firsat', locale: 'tr' }]);
+    await expect(openFeed({ tur: 'firsat', sonraki: 'eski' })).rejects.toThrow('NEXT_REDIRECT');
+    expect(redirects).toEqual([{ href: '/duyurular?tur=firsat', locale: 'tr' }]);
   });
 
   it('imleçsiz okumada aynı hata yönlendirmez, hata sınırına düşer (döngü yok)', async () => {

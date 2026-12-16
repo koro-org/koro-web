@@ -1,12 +1,15 @@
 import { getTranslations } from 'next-intl/server';
 
 import { getCurrentUser } from '@/features/auth/server/current-user';
+import { AyarKarti, AyarMetni } from '@/features/me/components/site-page';
 import { fetchMine } from '@/features/me/server/fetch';
 import { MfaSection } from '@/features/security/components/mfa-section';
 import { PhoneSection } from '@/features/security/components/phone-section';
 import { SecurityEvents } from '@/features/security/components/security-events';
 import { SessionsList } from '@/features/security/components/sessions-list';
 import { reauthKind } from '@/features/security/reauth-kind';
+import { PasswordSheet } from '@/features/settings/components/password-sheet';
+import { SettingsPage } from '@/features/settings/components/settings-page';
 import { titleMetadata } from '@/i18n/metadata';
 import { initLocale, type LocaleParams } from '@/i18n/server';
 import {
@@ -29,8 +32,11 @@ export default async function Page({ params }: LocaleParams) {
     fetchMine<listMySecurityEventsResponse>(getListMySecurityEventsUrl()),
   ]);
   return (
-    <main id="main">
-      <h1>{t('sections.security.title')}</h1>
+    <SettingsPage title={t('sections.security.title')}>
+      <AyarKarti id="parola" title={t('password.title')}>
+        <AyarMetni>{t('password.intro')}</AyarMetni>
+        <PasswordSheet mfaEnabled={me.mfa_enabled} />
+      </AyarKarti>
       <MfaSection enabled={me.mfa_enabled} />
       <PhoneSection
         available={me.sms_available}
@@ -39,6 +45,6 @@ export default async function Page({ params }: LocaleParams) {
       />
       <SessionsList first={sessions} />
       <SecurityEvents first={events} />
-    </main>
+    </SettingsPage>
   );
 }

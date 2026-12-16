@@ -17,9 +17,11 @@ import { PostReaderActions } from './post-reader-actions';
 export async function PostViewerActions({
   postId,
   returnPath,
+  likeCount,
 }: {
   postId: string;
   returnPath: string;
+  likeCount?: number;
 }) {
   const t = await getTranslations('feed');
   const signIn = (
@@ -34,14 +36,24 @@ export async function PostViewerActions({
   );
   return (
     <Suspense fallback={signIn}>
-      <ViewerActions postId={postId} signIn={signIn} />
+      <ViewerActions postId={postId} signIn={signIn} likeCount={likeCount} />
     </Suspense>
   );
 }
 
-async function ViewerActions({ postId, signIn }: { postId: string; signIn: ReactNode }) {
+async function ViewerActions({
+  postId,
+  signIn,
+  likeCount,
+}: {
+  postId: string;
+  signIn: ReactNode;
+  likeCount?: number;
+}) {
   if (!(await hasSessionCookie())) return signIn;
   const state = await loadViewerPost(postId);
   if (!state.signedIn) return signIn;
-  return <PostReaderActions postId={postId} viewer={state.viewer} hide="status" />;
+  return (
+    <PostReaderActions postId={postId} viewer={state.viewer} hide="status" likeCount={likeCount} />
+  );
 }

@@ -1192,7 +1192,12 @@ export const fixtureHandlers = [
     recommendation_choice: 'default',
     activity_ranking_choice: 'disabled',
   }),
-  getGetMyContactRequestMockHandler(ACCEPTED_REQUEST),
+  // Sabit talep kabul edilmiş (konuşmaya yönlenir); başka kimlik bekleyen talep (rota envanteri yanıt formunu tarar).
+  getGetMyContactRequestMockHandler(({ params }) =>
+    params.requestId === CONTACT_REQUEST_ID
+      ? ACCEPTED_REQUEST
+      : { ...PENDING_REQUEST, request_id: params.requestId },
+  ),
   http.get(`*/api/v1/admin/reports/${INTERESTED_REPORT_ID}`, () =>
     HttpResponse.json(
       {

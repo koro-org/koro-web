@@ -53,7 +53,7 @@ describe('TermsGateView (T-404, BE-162b)', () => {
     expect(screen.getByRole('heading', { name: 'Kullanım koşulları güncellendi' })).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Konuşmalar' })).toBeNull();
     expect(screen.getByRole('link', { name: 'Konuşmalara git' }).getAttribute('href')).toBe(
-      '/mesajlar/konusmalar',
+      '/mesajlar',
     );
     expect(await screen.findByRole('checkbox')).toBeTruthy();
   });

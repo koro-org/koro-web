@@ -65,7 +65,8 @@ export function ConsentsManager({
 
   return (
     <>
-      <section aria-labelledby="consents-current">
+      {/* Landmark değil: sayfanın `#izinler` bölümüyle aynı adı ("İzinler") taşırdı (axe `landmark-unique`). */}
+      <div className="mb-4">
         <h2 id="consents-current">{t('currentTitle')}</h2>
         <QueryStatus query={notices} loading={t('loading')} />
         <CardList>
@@ -109,7 +110,7 @@ export function ConsentsManager({
           })}
         </CardList>
         {notices.isSuccess && texts.length === 0 ? <p>{t('noTexts')}</p> : null}
-      </section>
+      </div>
       {others.length > 0 ? (
         <section aria-labelledby="consents-other">
           <h2 id="consents-other">{t('otherTitle')}</h2>

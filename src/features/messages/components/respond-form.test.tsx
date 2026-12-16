@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { screen } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -41,23 +41,22 @@ function setup(conversationId?: string) {
   return { bodies, user: userEvent.setup() };
 }
 
-describe('RespondForm', () => {
-  it('kabulün sonucu yanıttan önce yazılır; e-posta kutusu yalnız kabulde ve boş', async () => {
-    const { user } = setup();
-    expect(screen.getByText(/Örnek Teknoloji profilinin tamamını ve güncel CV'ni/)).toBeTruthy();
-    expect(screen.queryByRole('checkbox')).toBeNull();
-    await user.click(screen.getByRole('radio', { name: 'Kabul et' }));
+describe('RespondForm (WEB-111: "Kabul et" + onaylı "Reddet")', () => {
+  it('kabulün sonucu yanıttan önce yazılır; e-posta kutusu ayrı ve boş', () => {
+    setup();
+    expect(screen.getByText(/Örnek Teknoloji profilinin tamamını/)).toBeTruthy();
+    expect(screen.getByText(/şu an yalnız anonim profilini görüyor/)).toBeTruthy();
     const box = screen.getByRole('checkbox', { name: 'E-posta adresimi de paylaş' });
     expect((box as HTMLInputElement).checked).toBe(false);
   });
 
   it('kabul + paylaşım: gösterilen rıza metninin kanıtı gider; konuşma kimliği yoksa sayfa yenilenir', async () => {
+    navigationMock.router.refresh.mockClear();
     const { bodies, user } = setup();
-    await user.click(screen.getByRole('radio', { name: 'Kabul et' }));
     await user.click(screen.getByRole('checkbox', { name: 'E-posta adresimi de paylaş' }));
     expect(await screen.findByText('İzin metnini oku')).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: 'Yanıtı gönder' }));
-    expect(await screen.findByText(/^Talebi kabul ettin\./)).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Kabul et' }));
+    await waitFor(() => expect(navigationMock.router.refresh).toHaveBeenCalled());
     expect(bodies).toEqual([
       {
         decision: 'accepted',
@@ -70,26 +69,25 @@ describe('RespondForm', () => {
         },
       },
     ]);
-    expect(navigationMock.router.refresh).toHaveBeenCalled();
   });
 
   it('kabulden sonra Go’nun conversation_id’siyle doğrudan konuşmaya gidilir (BE-162b)', async () => {
     navigationMock.router.push.mockClear();
-    const { user } = setup(CONVERSATION);
-    await user.click(screen.getByRole('radio', { name: 'Kabul et' }));
-    await user.click(screen.getByRole('button', { name: 'Yanıtı gönder' }));
-    expect(await screen.findByText(/^Talebi kabul ettin\./)).toBeTruthy();
-    expect(navigationMock.router.push).toHaveBeenCalledWith(`/mesajlar/konusmalar/${CONVERSATION}`);
+    const { bodies, user } = setup(CONVERSATION);
+    await user.click(screen.getByRole('button', { name: 'Kabul et' }));
+    await waitFor(() =>
+      expect(navigationMock.router.push).toHaveBeenCalledWith(`/mesajlar/${CONVERSATION}`),
+    );
+    expect(bodies).toEqual([{ decision: 'accepted', share_contact: false }]);
   });
 
-  it('ret yalnız kararı gönderir; karar seçilmeden gönderilmez', async () => {
+  it('ret onay penceresiyle; yalnız kararı gönderir, gerekçe sorulmaz', async () => {
     const { bodies, user } = setup();
-    await user.click(screen.getByRole('button', { name: 'Yanıtı gönder' }));
-    expect(await screen.findByRole('alert')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Reddet' }));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(within(dialog).getByText(/Örnek Teknoloji gerekçe görmez/)).toBeTruthy();
     expect(bodies).toEqual([]);
-    await user.click(screen.getByRole('radio', { name: /Reddet/ }));
-    await user.click(screen.getByRole('button', { name: 'Yanıtı gönder' }));
-    expect(await screen.findByText('Talebi reddettin.')).toBeTruthy();
-    expect(bodies).toEqual([{ decision: 'declined' }]);
+    await user.click(within(dialog).getByRole('button', { name: 'Talebi reddet' }));
+    await waitFor(() => expect(bodies).toEqual([{ decision: 'declined' }]));
   });
 });

@@ -21,6 +21,7 @@ vi.mock('next/headers', () => ({ headers: async () => incoming.headers }));
 vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation-mock')).navigationMock);
 vi.mock('next-intl/server', () => ({
   getLocale: async () => 'tr',
+  getTimeZone: async () => 'Europe/Istanbul',
   getFormatter: async () => createFormatter({ locale: 'tr', timeZone: 'Europe/Istanbul' }),
   getTranslations: async (arg?: string | { namespace?: string }) =>
     createTranslator({
@@ -263,7 +264,7 @@ describe('"Senin için" bölümü', () => {
     expect(within(calls).getByText(tr.feed.commercial)).toBeTruthy();
     expect(within(calls).getByText(R.eligibleYear)).toBeTruthy();
     expect(within(calls).getByText(R.deadlineSoon)).toBeTruthy();
-    expect(within(calls).getByRole('button', { name: tr.feed.save })).toBeTruthy();
+    expect(within(calls).getByRole('button', { name: tr.feed.saveToList })).toBeTruthy();
     expect(within(calls).getByRole('button', { name: tr.feed.like })).toBeTruthy();
   });
 

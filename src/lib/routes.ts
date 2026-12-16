@@ -11,8 +11,7 @@ export const PROTECTED_PREFIXES = [
   '/biletler',
   '/etkinliklerim',
   '/bildirimler',
-  '/takip',
-  '/uyeliklerim',
+  '/kuluplerim',
   '/ayarlar',
   // Bildirim/e-posta bağlantısı çözücüsü (WEB-061; route handler, `NOTIFICATION_OPEN_PATH`)
   '/bildirim-ac',
@@ -52,12 +51,26 @@ export const SETTINGS_PATH = '/ayarlar';
 export const ACCOUNT_SETTINGS_PATH = '/ayarlar/hesap';
 export const NOTIFICATION_SETTINGS_PATH = '/ayarlar/bildirimler';
 export const PRIVACY_SETTINGS_PATH = '/ayarlar/gizlilik';
-export const CONSENTS_PATH = '/ayarlar/izinler';
+/**
+ * Gizlilik sayfasının bölümleri (WEB-111, koro-design B26): rızalar ("İzinler") ve şirket erişimleri ayrı sayfa değil,
+ * `/ayarlar/gizlilik` içinde çapalı bölümdür; eski `/ayarlar/izinler` ve `/ayarlar/erisim-izinleri` 308 ile buraya.
+ */
+export const CONSENTS_SECTION_ID = 'izinler';
+export const ACCESS_GRANTS_SECTION_ID = 'sirket-erisimleri';
+export const CONSENTS_PATH = `${PRIVACY_SETTINGS_PATH}#${CONSENTS_SECTION_ID}`;
 export const SECURITY_PATH = '/ayarlar/guvenlik';
 export const DATA_REQUESTS_PATH = '/ayarlar/kvkk';
-export const ACCESS_GRANTS_PATH = '/ayarlar/erisim-izinleri';
+export const ACCESS_GRANTS_PATH = `${PRIVACY_SETTINGS_PATH}#${ACCESS_GRANTS_SECTION_ID}`;
 /** Yürürlükteki kullanım koşulları ve kabul durumu (Go `/me/terms`, BE-124; WEB-009). */
 export const TERMS_PATH = '/ayarlar/kullanim-kosullari';
+
+/**
+ * Hesap › "Hesabımı kapat" (WEB-111): Kişisel veriler sayfası silme talebi seçili, form açık gelir. Sorguda yalnız tür
+ * (kişisel veri değil).
+ */
+export const ERASURE_REQUEST_PARAM = 'talep';
+export const ERASURE_REQUEST_VALUE = 'silme';
+export const ERASURE_REQUEST_PATH = `${DATA_REQUESTS_PATH}?${ERASURE_REQUEST_PARAM}=${ERASURE_REQUEST_VALUE}`;
 
 /** Veri talebinin ayrıntı sayfası (kimlik yolda; kişisel veri query string'e girmez). */
 export function dataRequestPath(dsrId: string): string {
@@ -89,28 +102,35 @@ export const NOTIFICATION_OPEN_PATH = '/bildirim-ac';
 export const notificationOpenPath = (appPath: string) => `${NOTIFICATION_OPEN_PATH}${appPath}`;
 export const FEED_PATH = '/duyurular';
 export const SAVED_POSTS_PATH = `${FEED_PATH}/kaydedilenler`;
-/** Akışımdan gizlediğim gönderiler (WEB-038, Q-35; `listMyHiddenPosts`): buradan geri alınır. */
-export const HIDDEN_POSTS_PATH = `${FEED_PATH}/gizlediklerim`;
+/** Akışımdan gizlediğim gönderiler (WEB-038, Q-35; `listMyHiddenPosts`): buradan geri alınır. Menü adı "Gizlenenler". */
+export const HIDDEN_POSTS_PATH = `${FEED_PATH}/gizlenenler`;
 /**
  * Oturumlu gönderi görünümü (WEB-035): anonim okumada görünmeyen gönderi (takipçilere, hedefli, tanıtım). Public
  * gönderi sayfası oturum cookie'si görünce buraya yönlendirir; görünürlük kararı Go'da.
  */
 export const signedInPostPath = (postId: string) => `${FEED_PATH}/gonderi/${postId}`;
-export const FOLLOWS_PATH = '/takip';
-export const MUTES_PATH = `${FOLLOWS_PATH}/sessize-alinanlar`;
-export const MEMBERSHIPS_PATH = '/uyeliklerim';
-export const CLUB_CLAIMS_PATH = `${MEMBERSHIPS_PATH}/kulup-talepleri`;
+/**
+ * Kulüplerim (WEB-111, koro-design B22): takip, üyelik, sessize alınan ve sahiplenme tek sayfanın sekmeleridir; her
+ * sekme kendi yolu (kendi listesi ve imleci var; sekme bağlantısı imleci düşürür). Eski `/takip…` ve `/uyeliklerim…`
+ * adresleri 308 ile buraya (`MOVED_PATHS`).
+ */
+export const MY_CLUBS_PATH = '/kuluplerim';
+export const FOLLOWS_PATH = MY_CLUBS_PATH;
+export const MEMBERSHIPS_PATH = `${MY_CLUBS_PATH}/uyelik`;
+export const MUTES_PATH = `${MY_CLUBS_PATH}/sessize-alinan`;
+export const CLUB_CLAIMS_PATH = `${MY_CLUBS_PATH}/sahiplenme`;
 /** Kulüp sahiplenme başvurusu (WEB-034; `createClubClaim`): kulüp yolda değişmez org kimliğiyle (UUID). */
 export const newClubClaimPath = (clubId: string) => `${CLUB_CLAIMS_PATH}/yeni/${clubId}`;
-export const MESSAGES_PATH = '/mesajlar';
-export const contactRequestPath = (requestId: string) => `${MESSAGES_PATH}/${requestId}`;
 /**
- * Kabul edilen iletişim talebinden doğan konuşmalar (WEB-047, BE-162 / Q-40): "Mesajlar"ın ikinci sekmesi. Statik
- * `konusmalar` parçası talep ayrıntısının `[requestId]` parçasından önce eşleşir (talep kimliği UUID'dir).
+ * Mesajlar (WEB-111, koro-design B20): tek gelen kutusu (bekleyen talepler + konuşmalar). Konuşma `/mesajlar/<id>`,
+ * yanıt bekleyen ya da sonuçlanmış iletişim talebi `/mesajlar/talepler/<id>` (iki ayrı Go varlığı, ikisi de UUID; statik
+ * `talepler` parçası `[konusma]`'dan önce eşleşir). Eski `/mesajlar/konusmalar[/<id>]` 308 ile buraya; eski talep adresi
+ * `/mesajlar/<talep>` konuşma sayfasında talep olarak bulunursa talebe yönlenir.
  */
-export const CONVERSATIONS_PATH = `${MESSAGES_PATH}/konusmalar`;
-export const conversationPath = (conversationId: string) =>
-  `${CONVERSATIONS_PATH}/${conversationId}`;
+export const MESSAGES_PATH = '/mesajlar';
+export const CONTACT_REQUESTS_PATH = `${MESSAGES_PATH}/talepler`;
+export const contactRequestPath = (requestId: string) => `${CONTACT_REQUESTS_PATH}/${requestId}`;
+export const conversationPath = (conversationId: string) => `${MESSAGES_PATH}/${conversationId}`;
 
 /**
  * E-posta bağlantılarının yolları Go'nun istemci sözleşmesidir, değişmez (backend `internal/platform/applink`,
@@ -498,6 +518,21 @@ export const MOVED_PATHS = [
   { source: BOT_INFO_PATH, destination: `${SOURCES_PATH}#${KOROBOT_ANCHOR}` },
   // Panel menüsü (WEB-113, Q-99): "Kampanyalar" → Duyurular, "Adaylar" → Keşif; sekme sayfaları öğenin yolunun altında.
   ...PANEL_MOVED_PATHS,
+  // Kişisel alan (WEB-111): Kulüplerim, tek mesaj kutusu, "Gizlenenler", Gizlilik bölümleri.
+  { source: '/takip', destination: FOLLOWS_PATH },
+  { source: '/takip/sessize-alinanlar', destination: MUTES_PATH },
+  { source: '/uyeliklerim', destination: MEMBERSHIPS_PATH },
+  { source: '/uyeliklerim/kulup-talepleri', destination: CLUB_CLAIMS_PATH },
+  {
+    source: '/uyeliklerim/kulup-talepleri/yeni/:kulup',
+    destination: `${CLUB_CLAIMS_PATH}/yeni/:kulup`,
+  },
+  { source: '/mesajlar/konusmalar', destination: MESSAGES_PATH },
+  { source: '/mesajlar/konusmalar/:konusma', destination: `${MESSAGES_PATH}/:konusma` },
+  { source: '/duyurular/gizlediklerim', destination: HIDDEN_POSTS_PATH },
+  { source: SETTINGS_PATH, destination: ACCOUNT_SETTINGS_PATH },
+  { source: '/ayarlar/izinler', destination: CONSENTS_PATH },
+  { source: '/ayarlar/erisim-izinleri', destination: ACCESS_GRANTS_PATH },
   {
     source: `${adminIngestSources}/:kaynak([0-9a-fA-F-]{36})`,
     destination: `${adminIngestSources}?secili=:kaynak`,

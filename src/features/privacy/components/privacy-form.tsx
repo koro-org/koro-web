@@ -1,18 +1,18 @@
 'use client';
 
+import { LockIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { z } from 'zod';
 
-import { ApiForm } from '@/components/forms/api-form';
-import { CheckboxField, RadioGroup, SubmitButton } from '@/components/forms/fields';
-import { SavedStatus } from '@/components/forms/saved-status';
-import { useStepUpGuard } from '@/components/forms/step-up';
+import { FieldError } from '@/components/ui/field';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import { Switch } from '@/components/ui/switch';
 import { NoticeText } from '@/features/consent/notice-text';
 import { consentNoticeFor, consentProof } from '@/features/consent/notices';
 import { useCurrentNotices } from '@/features/consent/use-current-notices';
 import { useRouter } from '@/i18n/navigation';
-import { useUpdateMyPrivacy } from '@/lib/api/generated/endpoints/students/students';
+import { updateMyPrivacy } from '@/lib/api/generated/endpoints/students/students';
 import type {
   NoticeDTO,
   StudentPrivacyDTO,
@@ -20,9 +20,12 @@ import type {
 } from '@/lib/api/generated/model';
 import { UpdateMyPrivacyBody } from '@/lib/api/generated/zod/students/students.zod';
 import { okData } from '@/lib/api/http';
-import { dirtyValues } from '@/lib/forms/dirty';
+import { useApiAction } from '@/lib/actions/use-api-action';
 import { FormMessageError } from '@/lib/forms/problem-fields';
-import { useApiForm } from '@/lib/forms/use-api-form';
+import { useKeyTranslator } from '@/lib/forms/use-api-form';
+import { cn } from '@/lib/utils';
+
+import type { PrivacyLevel } from '../levels';
 
 /**
  * Öğrenci gizlilik ayarları (`updateMyPrivacy`; hepsi varsayılan kapalı). `discoverable` (2. düzey: şirketler
@@ -42,15 +45,8 @@ export const PRIVACY_CONSENT_PURPOSES = {
   show_contact_on_grant: 'contact_info_share',
 } as const;
 
-const schema = z.object({
-  discoverable: B.discoverable.unwrap(),
-  show_clubs_on_grant: B.show_clubs_on_grant.unwrap(),
-  show_contact_on_grant: B.show_contact_on_grant.unwrap(),
-  activity_ranking_choice: B.activity_ranking_choice.unwrap(),
-  recommendation_choice: B.recommendation_choice.unwrap(),
-});
-
-type Values = z.output<typeof schema>;
+/** Ayar alanları (gövdenin rıza dışı kısmı). */
+type Values = Required<Omit<z.output<typeof UpdateMyPrivacyBody>, 'consent'>>;
 
 /** Değişen alanlar + açılan rıza aynalarının kanıtı → `updateMyPrivacy` gövdesi (saf; birim testli). */
 export function privacyBody(
@@ -67,95 +63,195 @@ export function privacyBody(
   return { ...changes, ...(Object.keys(consent).length > 0 ? { consent } : {}) };
 }
 
+type SwitchKey = 'discoverable' | 'show_contact_on_grant' | 'show_clubs_on_grant';
+
+/**
+ * Görünürlük ayarları (koro-design B26 "Görünürlük", WEB-111): üç anahtar (`role="switch"`) ve iki seçim kutusu,
+ * hepsi **hemen etkili** (kaydetme düğmesi yok; değişen tek alan gider, Go'nun yanıtı benimsenir, hata olursa
+ * eski değer kalır). Rıza aynası olan iki anahtarın altında "Rıza metnini oku" (açarken o metnin kanıtı gider:
+ * `privacyBody`). 18 yaş altında bu ikisi kapalı ve kilitli, nedeni `aria-describedby` ile okunur. Altında
+ * "Şirketler seni nasıl görür?" basamak şeridi.
+ */
 export function PrivacyForm({
   privacy,
   isMinor,
+  level,
 }: {
   privacy: StudentPrivacyDTO;
   isMinor: boolean;
+  /** Basamak şeridinde bulunduğun basamak (0–3; sayfa erişimlerle birlikte hesaplar, `privacyLevel`). */
+  level?: PrivacyLevel;
 }) {
   const t = useTranslations('privacy.settings');
-  const router = useRouter();
-  const guard = useStepUpGuard();
+  const { tk } = useKeyTranslator();
   const notices = useCurrentNotices('student');
-  const [saved, setSaved] = useState(false);
-  const { mutateAsync } = useUpdateMyPrivacy();
-  const form = useApiForm(schema, {
-    discoverable: privacy.discoverable,
-    show_clubs_on_grant: privacy.show_clubs_on_grant,
-    show_contact_on_grant: privacy.show_contact_on_grant,
-    activity_ranking_choice: privacy.activity_ranking_choice,
-    recommendation_choice: privacy.recommendation_choice,
-  });
+  const api = useApiAction();
+  const router = useRouter();
+  const [current, setCurrent] = useState(privacy);
+  const minorId = useId();
+
+  const save = async (changes: Partial<Values>) => {
+    if (api.blocked) return;
+    const result = await api.run(async () => {
+      const turningOnConsent =
+        changes.discoverable === true || changes.show_contact_on_grant === true;
+      if (!notices.data && turningOnConsent) {
+        throw new FormMessageError('privacy.settings.noticeUnavailable');
+      }
+      return okData(await updateMyPrivacy(privacyBody(changes, notices.data ?? [])));
+    });
+    if (result.ok) {
+      setCurrent(result.value);
+      router.refresh();
+    }
+  };
   const text = (purpose: string) => {
     const notice = notices.data ? consentNoticeFor(notices.data, purpose) : undefined;
     return notice ? <NoticeText notice={notice} summary={t('readText')} /> : null;
   };
+  const row = (key: SwitchKey, label: string, hint: string, consent?: string) => {
+    const locked = isMinor && key !== 'show_clubs_on_grant';
+    const hintId = `${minorId}-${key}`;
+    return (
+      <div key={key} className="flex flex-col gap-2 border-b py-5 [&_p]:m-0">
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex min-w-0 flex-col gap-1">
+            <span id={`${hintId}-label`} className="font-bold">
+              {label}
+            </span>
+            <span id={hintId} className="text-sm text-muted-foreground">
+              {locked ? (
+                <span className="inline-flex items-start gap-1.5">
+                  <LockIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+                  {t('minorHint')}
+                </span>
+              ) : (
+                hint
+              )}
+            </span>
+          </div>
+          <Switch
+            checked={current[key]}
+            disabled={locked}
+            aria-disabled={api.blocked || undefined}
+            aria-labelledby={`${hintId}-label`}
+            aria-describedby={hintId}
+            onCheckedChange={(next) => void save({ [key]: next })}
+          />
+        </div>
+        {consent ? text(consent) : null}
+      </div>
+    );
+  };
 
   return (
-    <ApiForm
-      id="privacy"
-      form={form}
-      labels={{
-        discoverable: t('discoverable'),
-        show_contact_on_grant: t('showContact'),
-        show_clubs_on_grant: t('showClubs'),
-        activity_ranking_choice: t('ranking'),
-        recommendation_choice: t('recommendation'),
-      }}
-      submit={(values) =>
-        guard(async () => {
-          setSaved(false);
-          const changes = dirtyValues(values, form.formState.dirtyFields);
-          if (!notices.data && (changes.discoverable || changes.show_contact_on_grant)) {
-            throw new FormMessageError('privacy.settings.noticeUnavailable');
+    <div className="flex flex-col">
+      {api.errorKey ? (
+        <p role="alert" className="mb-2">
+          <FieldError>{tk(api.errorKey)}</FieldError>
+        </p>
+      ) : null}
+      {row(
+        'discoverable',
+        t('discoverable'),
+        t('discoverableHint'),
+        PRIVACY_CONSENT_PURPOSES.discoverable,
+      )}
+      {row(
+        'show_contact_on_grant',
+        t('showContact'),
+        t('showContactHint'),
+        PRIVACY_CONSENT_PURPOSES.show_contact_on_grant,
+      )}
+      {row('show_clubs_on_grant', t('showClubs'), t('showClubsHint'))}
+      <div className="grid gap-4 py-5 sm:grid-cols-2">
+        <ChoiceSelect
+          label={t('recommendation')}
+          value={current.recommendation_choice}
+          options={RECOMMENDATION.map((value) => ({
+            value,
+            label: t(`recommendationOptions.${value}`, { minor: String(isMinor) }),
+          }))}
+          onChange={(value) =>
+            void save({ recommendation_choice: value as Values['recommendation_choice'] })
           }
-          return okData(await mutateAsync({ data: privacyBody(changes, notices.data ?? []) }));
-        })
-      }
-      onSuccess={(result) => {
-        form.reset(result);
-        setSaved(true);
-        router.refresh();
-      }}
-    >
-      {isMinor ? <p>{t('minorHint')}</p> : null}
-      <CheckboxField
-        name="discoverable"
-        description={
-          <>
-            <p>{t('discoverableHint')}</p>
-            {text(PRIVACY_CONSENT_PURPOSES.discoverable)}
-          </>
-        }
-      />
-      <CheckboxField
-        name="show_contact_on_grant"
-        description={
-          <>
-            <p>{t('showContactHint')}</p>
-            {text(PRIVACY_CONSENT_PURPOSES.show_contact_on_grant)}
-          </>
-        }
-      />
-      <CheckboxField name="show_clubs_on_grant" description={<p>{t('showClubsHint')}</p>} />
-      <RadioGroup
-        name="activity_ranking_choice"
-        hint={t('rankingHint')}
-        options={RANKING.map((value) => ({ value, label: t(`rankingOptions.${value}`) }))}
-      />
-      {/* Kişisel öneriler (BE-174): rıza değil, kendi verinle yalnız sana; reşit olmayan da açabilir. "Varsayılan"
-          ürün ayarını izler (yetişkinde açık, 18 yaş altında kapalı). */}
-      <RadioGroup
-        name="recommendation_choice"
-        hint={t('recommendationHint')}
-        options={RECOMMENDATION.map((value) => ({
-          value,
-          label: t(`recommendationOptions.${value}`, { minor: String(isMinor) }),
-        }))}
-      />
-      <SubmitButton>{t('submit')}</SubmitButton>
-      <SavedStatus saved={saved} />
-    </ApiForm>
+        />
+        <ChoiceSelect
+          label={t('ranking')}
+          value={current.activity_ranking_choice}
+          options={RANKING.map((value) => ({ value, label: t(`rankingOptions.${value}`) }))}
+          onChange={(value) =>
+            void save({ activity_ranking_choice: value as Values['activity_ranking_choice'] })
+          }
+        />
+      </div>
+      {level !== undefined ? <PrivacyLevels level={level} /> : null}
+    </div>
+  );
+}
+
+function ChoiceSelect({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  options: { value: string; label: string }[];
+  onChange: (value: string) => void;
+}) {
+  const id = useId();
+  return (
+    <div className="flex min-w-0 flex-col gap-2">
+      <label htmlFor={id} className="text-sm font-bold">
+        {label}
+      </label>
+      <NativeSelect id={id} value={value} onChange={(event) => onChange(event.target.value)}>
+        {options.map((o) => (
+          <NativeSelectOption key={o.value} value={o.value}>
+            {o.label}
+          </NativeSelectOption>
+        ))}
+      </NativeSelect>
+    </div>
+  );
+}
+
+const LEVELS = ['aggregate', 'targeted', 'anonymous', 'full'] as const;
+
+function PrivacyLevels({ level }: { level: PrivacyLevel }) {
+  const t = useTranslations('privacy.levels');
+  return (
+    <section aria-labelledby="gorunurluk-basamaklari" className="mb-0 pt-2">
+      <h3 id="gorunurluk-basamaklari" className="mt-0 mb-3 text-lg font-bold">
+        {t('title')}
+      </h3>
+      <ol aria-label={t('label')} className="m-0 grid list-none gap-3 p-0 sm:grid-cols-4">
+        {LEVELS.map((key, i) => {
+          const here = i === level;
+          return (
+            <li
+              key={key}
+              aria-current={here ? 'step' : undefined}
+              className={cn(
+                'flex flex-col gap-1.5 rounded-[18px] p-4',
+                here ? 'bg-card ring-[1.5px] ring-primary ring-inset' : 'bg-secondary',
+              )}
+            >
+              <span
+                aria-hidden="true"
+                className={cn(
+                  'size-3 rounded-full',
+                  here ? 'bg-koro-limon ring-2 ring-primary' : 'bg-input',
+                )}
+              />
+              <span className="font-bold">{t(`${key}.name`)}</span>
+              <span className="text-sm text-muted-foreground">{t(`${key}.description`)}</span>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
   );
 }

@@ -1352,7 +1352,6 @@
   },
   "profile": {
     "title": "Profil",
-    "cvLink": "CV'lerini yönet",
     "verificationRequired": {
       "title": "Öğrenci doğrulaması gerekli",
       "body": "Öğrenci profili, CV ve gizlilik ayarları için geçerli bir öğrenci doğrulaman olmalı.",
@@ -1416,13 +1415,13 @@
       "title": "Hesap bilgileri",
       "firstName": "Ad",
       "lastName": "Soyad",
-      "locale": "E-posta dili",
+      "locale": "Dil",
       "localeHint": "Sana gönderdiğimiz e-postaların dili.",
       "locales": {
         "tr-TR": "Türkçe",
         "en-US": "İngilizce"
       },
-      "submit": "Kaydet"
+      "submit": "Bilgilerimi güncelle"
     },
     "student": {
       "title": "Öğrenci profili",
@@ -1445,13 +1444,13 @@
       "classYearOption": "{year}. sınıf",
       "expectedGraduation": "Beklenen mezuniyet",
       "expectedGraduationHint": "Yıl ve ay (YYYY-AA). Boş bırakırsan silinir.",
-      "submit": "Profili kaydet"
+      "submit": "Profili güncelle"
     },
     "interests": {
-      "title": "İlgi alanları",
+      "title": "İlgi alanların",
       "label": "İlgi alanların",
-      "hint": "En çok {max} tane seçebilirsin. Yalnızca sana öneri göstermek için kullanılır, kimse göremez.",
-      "submit": "İlgi alanlarını kaydet"
+      "hint": "Yalnız sana öneri göstermek için kullanılır, kimse göremez. En çok {max} seçebilirsin.",
+      "submit": "İlgi alanlarını güncelle"
     },
     "degreeLevels": {
       "associate": "Ön lisans",
@@ -1610,6 +1609,34 @@
       "rejectedBody": "Okunaklı ve güncel bir belgeyle yeniden dene ya da üniversite e-postanı kullan.",
       "resend": "Bağlantıyı yeniden gönder",
       "resent": "Bağlantıyı yeniden gönderdik."
+    },
+    "page": {
+      "edit": "Profili düzenle",
+      "verified": "Doğrulanmış öğrenci",
+      "lapsedChip": "Doğrulama süresi doldu",
+      "completed": "{count} bölüm tamam",
+      "verify": "Öğrenciliğini doğrula",
+      "verifyShort": "Doğrula",
+      "notVerified": "Öğrenciliğin doğrulanmadı.",
+      "notVerifiedHelp": "Doğrulanmadan ilgi alanı, CV ve deneyim bölümleri kapalı kalır; şirketler seni bulamaz.",
+      "lapsed": "Doğrulamanın süresi doldu.",
+      "renew": "Yenile",
+      "aboutSection": "Hakkında ve eğitim",
+      "aboutEmpty": "Henüz hakkında yazmadın.",
+      "aboutWrite": "Hakkında yaz",
+      "degree": "Derece",
+      "experiencesSection": "Deneyimler",
+      "skillsSection": "Beceriler ve diller",
+      "cvSection": "CV",
+      "cvEmpty": "Henüz CV yüklemedin.",
+      "cvCount": "{count, plural, one {# CV yüklü} other {# CV yüklü}}",
+      "cvUpload": "CV yükle",
+      "privacyRow": "Görünürlük ve izinler",
+      "privacyTarget": "Gizlilik",
+      "settingsRow": "Hesap, güvenlik ve bildirimler",
+      "settingsTarget": "Ayarlar",
+      "loading": "Profilin yükleniyor",
+      "error": "Profilin yüklenemedi."
     }
   },
   "birthDate": {
@@ -2074,10 +2101,10 @@
   },
   "settings": {
     "title": "Ayarlar",
-    "navLabel": "Ayarlar menüsü",
+    "navLabel": "Ayarlar bölümleri",
     "sections": {
       "account": {
-        "title": "E-posta ve parola",
+        "title": "Hesap",
         "description": "E-posta adresini ve parolanı değiştir."
       },
       "security": {
@@ -2085,7 +2112,7 @@
         "description": "İki adımlı doğrulama, açık oturumlar ve güvenlik olayları."
       },
       "notifications": {
-        "title": "Bildirim tercihleri",
+        "title": "Bildirimler",
         "description": "Hangi bildirimleri hangi kanaldan alacağını seç."
       },
       "privacy": {
@@ -2105,7 +2132,7 @@
         "description": "Profilini görebilen ve engellediğin şirketler."
       },
       "kvkk": {
-        "title": "Kişisel veri başvuruları",
+        "title": "Kişisel veriler",
         "description": "KVKK kapsamındaki haklarını kullan, verilerini indir."
       }
     },
@@ -2123,14 +2150,12 @@
       "new": "Yeni parola",
       "submit": "Parolayı değiştir",
       "doneTitle": "Parolan değişti",
-      "doneBody": "Güvenliğin için diğer bütün oturumların kapatıldı; bu oturum açık kalıyor."
+      "doneBody": "Güvenliğin için diğer bütün oturumların kapatıldı; bu oturum açık kalıyor.",
+      "intro": "Parolanı değiştirmek için önce mevcut parolanı gir.",
+      "change": "Parolayı değiştir"
     },
     "notifications": {
-      "intro": "Her bildirim türü için kanalları seç.",
-      "securityHint": "Güvenlik bildirimleri kapatılamaz. Kampanya ve duyuru iletileri İzinlerim sayfasından yönetilir.",
       "securityLocked": "Hesabının güvenliğiyle ilgili bildirimler (parola, iki adımlı doğrulama, telefon ve e-posta değişiklikleri) e-posta, mobil bildirim, uygulama içi ve tarayıcı bildirimi dahil her kanalda açık kalır; kapatılamaz.",
-      "submit": "Tercihleri kaydet",
-      "noChanges": "Değiştirilmiş bir tercih yok.",
       "categories": {
         "security": "Güvenlik",
         "registration_updates": "Etkinlik kayıtlarım",
@@ -2159,7 +2184,9 @@
         },
         "dismissed": "Bildirim izni verilmedi. İstediğinde yeniden deneyebilirsin.",
         "failed": "Bildirimler açılamadı. Biraz sonra tekrar dene."
-      }
+      },
+      "listsTitle": "E-posta listeleri",
+      "listsBody": "Bir e-postadan çıkmak için e-postadaki “Abonelikten çık” bağlantısını kullan."
     },
     "emailConfirm": {
       "title": "Yeni e-posta adresini doğrula",
@@ -2171,6 +2198,20 @@
       "checking": "Bağlantın kontrol ediliyor.",
       "profileLink": "Profile git",
       "invalidTitle": "Bu bağlantı geçersiz ya da süresi dolmuş."
+    },
+    "page": {
+      "loading": "Ayarların yükleniyor",
+      "error": "Ayarların yüklenemedi."
+    },
+    "account": {
+      "personalTitle": "Kişisel bilgiler",
+      "signInTitle": "Giriş bilgileri",
+      "termsTitle": "Kabul ettiğin koşullar",
+      "termsLink": "Kullanım koşulları",
+      "termsPending": "Güncel kullanım koşullarını henüz kabul etmedin.",
+      "closeTitle": "Hesabını kapat",
+      "closeBody": "Hesabını kapatmak için KVKK silme talebi oluşturulur. Talep işlenince verilerin silinir.",
+      "closeButton": "Hesabımı kapat"
     }
   },
   "security": {
@@ -2336,30 +2377,26 @@
   "privacy": {
     "settings": {
       "title": "Gizlilik",
-      "intro": "Bu ayarların hepsi sen açana kadar kapalıdır. Her değişiklik kayıt altına alınır.",
       "readText": "Rıza metnini oku",
       "discoverable": "Şirketler anonim profilimi bulabilsin",
-      "discoverableHint": "Açarsan profilin takma adla şirketlerin keşif ekranında görünür (2. düzey). Bu bir açık rızadır; kapatınca rızan geri çekilir.",
+      "discoverableHint": "Şirketler yalnız takma adını ve bölümünü görür. Adını ve e-postanı görmez.",
       "showContact": "İletişim talebini kabul ettiğimde e-postamı paylaş",
-      "showContactHint": "Bir şirketin iletişim talebini kabul ederken e-postanı paylaşma kutusu varsayılan olarak işaretli gelir. Bu bir açık rızadır; kapatırsan bütün paylaşımlar hemen durur.",
+      "showContactHint": "Yalnız kabul ettiğin şirket e-posta adresini görür.",
       "showClubs": "Erişim verdiğim şirketler kulüp üyeliklerimi görsün",
-      "showClubsHint": "Hassas kategorideki kulüpler hiçbir zaman gösterilmez.",
+      "showClubsHint": "Hassas kulüpler hiç gösterilmez.",
       "ranking": "Etkinlik sıralaması",
-      "rankingHint": "Etkinlik ve topluluk aktivitelerine dayalı sıralamada yer alma tercihin.",
       "rankingOptions": {
         "default": "Varsayılan",
         "enabled": "Yer almak istiyorum",
         "disabled": "Yer almak istemiyorum"
       },
-      "recommendation": "Kişisel öneriler",
-      "recommendationHint": "Panelindeki \"Senin için\" bölümünde sana uygun olabilecek etkinlik ve kulüpler gösterilir. Öneriler yalnızca platformdaki kendi verinle (takip ettiğin ve üyesi olduğun kulüpler, katıldığın etkinlikler, üniversiten ve bölümün) hazırlanır ve yalnızca sana gösterilir; hiçbir kuruma ya da şirkete açılmaz. Hassas kategorideki kulüpler ve etkinlikler öneride kullanılmaz.",
+      "recommendation": "Sana özel öneriler",
       "recommendationOptions": {
         "default": "Varsayılan ({minor, select, true {18 yaşından küçükler için kapalı} other {açık}})",
         "enabled": "Açık",
         "disabled": "Kapalı"
       },
-      "minorHint": "18 yaşından küçükler keşfedilebilirliği ve iletişim paylaşımını açamaz.",
-      "submit": "Kaydet",
+      "minorHint": "18 yaşından küçükler şirket keşfine açılamaz.",
       "noticeUnavailable": "Rıza metni şu anda yüklenemedi. Bu ayarı açmak için sayfayı yenileyip tekrar dene."
     },
     "consents": {
@@ -2383,6 +2420,33 @@
       "historyEmpty": "Henüz bir izin kaydın yok.",
       "historyGranted": "İzin verildi: {purpose}",
       "historyWithdrawn": "İzin geri çekildi: {purpose}"
+    },
+    "page": {
+      "visibility": "Görünürlük",
+      "consents": "İzinler",
+      "accessGrants": "Şirket erişimleri",
+      "loading": "Gizlilik ayarların yükleniyor",
+      "error": "Gizlilik ayarların yüklenemedi."
+    },
+    "levels": {
+      "title": "Şirketler seni nasıl görür?",
+      "label": "Görünürlük basamakları",
+      "aggregate": {
+        "name": "Toplu sayı",
+        "description": "Seni kimse tanıyamaz; yalnız toplu sayıya girersin."
+      },
+      "targeted": {
+        "name": "Hedefli duyuru",
+        "description": "Şirket duyurusunu görürsün; şirket seni görmez."
+      },
+      "anonymous": {
+        "name": "Anonim profil",
+        "description": "Şirket takma adlı profilini görür."
+      },
+      "full": {
+        "name": "Tam profil",
+        "description": "Yalnız kabul ettiğin şirket tam profilini görür."
+      }
     }
   },
   "recommendations": {
@@ -2461,11 +2525,9 @@
   },
   "kvkk": {
     "requests": {
-      "title": "Kişisel veri başvurularım",
-      "intro": "KVKK md. 11 kapsamındaki haklarını buradan kullanabilirsin. Başvurun en geç 30 gün içinde yanıtlanır.",
-      "newTitle": "Yeni başvuru",
-      "newIntro": "Her türden aynı anda yalnız bir açık başvurun olabilir.",
-      "type": "Başvuru türü",
+      "title": "Kişisel veriler",
+      "newTitle": "Yeni KVKK talebi",
+      "type": "Talep türü",
       "types": {
         "access": "Verilerimi öğrenme",
         "export": "Verilerimin bir kopyası",
@@ -2488,13 +2550,13 @@
         "profiling_objection": "Otomatik değerlendirmenin sonucuna itiraz et.",
         "info": "Kişisel verilerinle ilgili başka bir soru sor."
       },
-      "details": "Açıklama",
-      "detailsHint": "İsteğe bağlı. Başvurunu açıklamak istersen yaz.",
-      "submit": "Başvuruyu gönder",
-      "created": "Başvurunu aldık.",
-      "listTitle": "Başvurularım",
-      "empty": "Henüz bir başvurun yok.",
-      "detailLink": "Ayrıntılar ve yanıt",
+      "details": "Ayrıntı",
+      "detailsHint": "İsteğe bağlı.",
+      "submit": "Talebi gönder",
+      "created": "Talebin alındı.",
+      "listTitle": "KVKK taleplerim",
+      "empty": "Henüz talebin yok.",
+      "detailLink": "Ayrıntı",
       "status": "Durum",
       "statuses": {
         "received": "Alındı",
@@ -2505,15 +2567,18 @@
         "rejected": "Reddedildi",
         "cancelled": "Geri çekildi"
       },
-      "receivedAt": "Başvuru tarihi",
+      "receivedAt": "Talep tarihi",
       "dueAt": "Son yanıt tarihi",
-      "cancel": "Başvuruyu geri çek",
-      "cancelConfirm": "Başvurun geri çekilsin mi?",
+      "cancel": "Talebi geri çek",
+      "cancelConfirm": "Talebin geri çekilsin mi?",
       "download": "Verilerimi indir",
-      "detailTitle": "Başvuru ayrıntısı",
+      "detailTitle": "Talep ayrıntısı",
       "response": "Yanıt",
       "rejectionReason": "Ret gerekçesi",
-      "backLink": "Başvurularıma dön"
+      "backLink": "Taleplerime dön",
+      "newButton": "Talep oluştur",
+      "dueOn": "Son gün: {date}",
+      "receivedOn": "Geliş: {date}"
     },
     "grants": {
       "title": "Profilimi görebilen şirketler",
@@ -2899,11 +2964,11 @@
       "notifications": "Bildirimler",
       "feed": "Duyurular",
       "savedPosts": "Kaydedilenler",
-      "hiddenPosts": "Gizlediklerim",
-      "follows": "Takip ettiklerim",
-      "mutes": "Sessize alınanlar",
-      "memberships": "Üyeliklerim",
-      "clubClaims": "Kulüp sahiplik taleplerim",
+      "hiddenPosts": "Gizlenenler",
+      "follows": "Kulüplerim",
+      "mutes": "Sessize alınan · Kulüplerim",
+      "memberships": "Üyelik · Kulüplerim",
+      "clubClaims": "Sahiplenme · Kulüplerim",
       "messages": "Mesajlar",
       "contactRequest": "İletişim talebi",
       "clubClaimNew": "Kulüp sahiplenme başvurusu",
@@ -3057,25 +3122,38 @@
   },
   "notifications": {
     "title": "Bildirimler",
-    "filterLabel": "Bildirim süzgeci",
-    "all": "Tümü",
-    "unreadOnly": "Okunmamışlar",
-    "markAllRead": "Tümünü okundu işaretle",
-    "empty": "Bildirimin yok.",
-    "emptyUnread": "Okunmamış bildirimin yok.",
-    "read": "Okundu",
-    "unread": "Okunmadı",
-    "markRead": "Okundu işaretle",
-    "security": "Güvenlik"
+    "markAllRead": "Tümünü okundu say",
+    "empty": "Bildirim yok.",
+    "security": "Güvenlik",
+    "page": {
+      "today": "Bugün",
+      "yesterday": "Dün",
+      "justNow": "Şimdi",
+      "minutesAgo": "{count} dk",
+      "hoursAgo": "{count} sa",
+      "unreadPrefix": "Okunmamış: ",
+      "allReadDone": "Bildirimlerin okundu sayıldı.",
+      "emptyBody": "Kulüp takip edince etkinlik haberleri burada görünür.",
+      "discoverClubs": "Kulüpleri keşfet",
+      "loading": "Bildirimler yükleniyor",
+      "error": "Bildirimler yüklenemedi."
+    }
+  },
+  "me": {
+    "confirm": {
+      "cancel": "Vazgeç"
+    },
+    "states": {
+      "errorBody": "Bağlantını denetleyip yeniden dene."
+    }
   },
   "feed": {
     "title": "Duyurular",
     "nav": {
-      "label": "Duyuru sekmeleri",
-      "discover": "Keşfet",
-      "following": "Takip ettiklerim",
+      "label": "Duyuru bölümleri",
       "saved": "Kaydedilenler",
-      "hidden": "Gizlediklerim"
+      "hidden": "Gizlenenler",
+      "feed": "Akış"
     },
     "kinds": {
       "label": "Gönderi türü",
@@ -3084,37 +3162,29 @@
       "opportunities": "Fırsatlar",
       "posts": "Gönderiler"
     },
-    "empty": "Şimdilik gösterilecek duyuru yok.",
-    "emptyFollowing": "Takip ettiğin organizasyonların duyurusu yok.",
-    "emptyKind": "Bu türde gösterilecek duyuru yok.",
+    "emptyFollowing": "Henüz kimseyi takip etmiyorsun.",
+    "emptyKind": "Bu filtrelere uyan gönderi yok.",
     "savedTitle": "Kaydedilenler",
-    "savedEmpty": "Kaydettiğin duyuru yok.",
-    "hiddenTitle": "Gizlediklerim",
-    "hiddenIntro": "Akışından gizlediğin duyurular. Kuruluşun sayfasında görünmeye devam ederler; istersen akışına geri getirebilirsin.",
-    "hiddenEmpty": "Gizlediğin duyuru yok.",
+    "savedEmpty": "Kaydettiğin gönderi yok.",
+    "hiddenEmpty": "Gizlediğin gönderi yok.",
     "verified": "Doğrulanmış",
     "edited": "Düzenlendi",
     "commercial": "Tanıtım",
     "media": "Görseller",
     "imageWithoutAlt": "Açıklamasız görsel",
-    "eventShare": "Etkinlik",
     "eventOrganizer": "Düzenleyen",
-    "opportunityType": "Fırsat türü",
-    "workMode": "Çalışma biçimi",
-    "city": "Şehir",
     "deadline": "Son başvuru",
-    "applyVia": "Başvuru",
     "applyExternal": "Başvuru sayfasına git",
     "applyContact": "Şirket seninle iletişim talebiyle bağlantı kurar.",
     "likes": "{count, plural, other {# beğeni}}",
     "like": "Beğen",
     "unlike": "Beğeniyi kaldır",
-    "liked": "Beğendin.",
+    "liked": "Gönderiyi beğendin.",
     "unliked": "Beğeni kaldırıldı.",
     "save": "Kaydet",
     "unsave": "Kayıtlılardan çıkar",
-    "saved": "Kaydedildi.",
-    "unsaved": "Kayıtlılardan çıkarıldı.",
+    "saved": "Gönderiyi kaydedilenlere ekledin.",
+    "unsaved": "Gönderiyi kaydedilenlerden çıkardın.",
     "opportunityTypes": {
       "internship": "Staj",
       "job": "İş",
@@ -3151,14 +3221,17 @@
         "copyright": "Telif hakkı ihlali",
         "privacy": "Kişisel verilerin izinsiz paylaşımı",
         "other": "Diğer"
-      }
+      },
+      "sheetTitle": "Gönderiyi şikâyet et"
     },
     "hide": {
-      "action": "Akışımda gösterme",
-      "confirm": "Bu duyuru akışından kaldırılsın mı? Duyuru kuruluşun sayfasında ve bağlantısında görünmeye devam eder; istediğinde Duyurular › Gizlediklerim'den akışına geri getirebilirsin.",
-      "done": "Bu duyuru artık akışında görünmeyecek.",
-      "undo": "Akışımda yeniden göster",
-      "undone": "Bu duyuru yeniden akışında görünecek."
+      "action": "Gizle",
+      "confirm": "Gizlediklerinden geri alabilirsin.",
+      "done": "Gönderiyi gizledin.",
+      "undo": "Gizlemeyi geri al",
+      "undone": "Bu duyuru yeniden akışında görünecek.",
+      "title": "Gönderiyi gizle?",
+      "cancel": "Vazgeç"
     },
     "orgPosts": {
       "title": "Duyurular",
@@ -3167,30 +3240,45 @@
       "pageTitle": "{name} duyuruları",
       "pageDescription": "{name} kuruluşunun Koro’daki duyuruları.",
       "emptyKind": "Bu türde duyuru yok."
+    },
+    "clearFilters": "Filtreleri temizle",
+    "discoverClubs": "Kulüpleri keşfet",
+    "loading": "Gönderiler yükleniyor",
+    "error": "Gönderiler yüklenemedi.",
+    "forYouTitle": "Senin için fırsatlar",
+    "deadlineShort": "son başvuru {date}",
+    "place": "Yer",
+    "eligibleYears": "Uygun sınıflar",
+    "eligibleYearsValue": "{years}. sınıf",
+    "newTab": "(yeni sekmede açılır)",
+    "likesSuffix": "beğeni",
+    "saveToList": "Kaydedilenlere ekle",
+    "menu": "Gönderi menüsü",
+    "followAuthor": "{name} takibi",
+    "time": {
+      "now": "Şimdi",
+      "minutes": "{count} dk",
+      "hours": "{count} sa",
+      "days": "{count} gün"
     }
   },
   "follows": {
-    "title": "Takip ettiklerim",
     "nav": {
-      "label": "Takip ve üyelik sekmeleri",
-      "follows": "Takip ettiklerim",
-      "mutes": "Sessize alınanlar",
-      "memberships": "Üyeliklerim",
-      "clubClaims": "Kulüp talepleri"
+      "label": "Kulüplerim bölümleri",
+      "follows": "Takip",
+      "mutes": "Sessize alınan",
+      "memberships": "Üyelik",
+      "clubClaims": "Sahiplenme"
     },
     "verified": "Doğrulanmış",
     "sources": {
       "manual": "Takip ediyorsun",
-      "auto_membership": "Üyeliğinle birlikte geldi",
-      "auto_university": "Üniversitenle birlikte geldi"
+      "auto_membership": "Üyelik nedeniyle",
+      "auto_university": "Üniversiten nedeniyle"
     },
-    "notifyOn": "Bildirim açık",
-    "empty": "Takip ettiğin bir organizasyon yok.",
-    "mutesTitle": "Sessize alınanlar",
-    "mutesIntro": "Sessize aldığın organizasyonların duyuruları akışında görünmez; sayfaları okunabilir kalır.",
-    "mutesEmpty": "Sessize aldığın bir organizasyon yok.",
-    "membershipsTitle": "Üyeliklerim",
-    "membershipsEmpty": "Bir organizasyona üyeliğin yok.",
+    "empty": "Henüz bir kulübü takip etmiyorsun.",
+    "mutesEmpty": "Sessize aldığın kulüp yok.",
+    "membershipsEmpty": "Henüz bir kulübe üye değilsin.",
     "roles": {
       "member": "Üye",
       "club_admin": "Kulüp yöneticisi",
@@ -3208,22 +3296,13 @@
       "active": "Etkin",
       "ended": "Sona erdi"
     },
-    "joinedAt": "Katılım:",
-    "withdrawJoinConfirm": "{name} kulübüne katılma isteğin geri çekilsin mi?",
-    "leaveConfirm": "{name} üyeliğinden ayrılmak istediğine emin misin?",
-    "clubClaimsTitle": "Kulüp sahiplik taleplerim",
-    "clubClaimsEmpty": "Kulüp sahiplik talebin yok.",
-    "claimStatus": "Durum",
+    "clubClaimsEmpty": "Henüz sahiplenme başvurun yok.",
     "claimStatuses": {
-      "pending": "İnceleniyor",
+      "pending": "Bekliyor",
       "approved": "Onaylandı",
       "rejected": "Reddedildi",
       "withdrawn": "Geri çekildi"
     },
-    "claimRole": "Kulüpteki görevin",
-    "claimCreatedAt": "Gönderilme",
-    "claimDecidedAt": "Karar",
-    "withdrawClaimConfirm": "{name} için sahiplik talebin geri çekilsin mi?",
     "actions": {
       "join": "Kulübe katıl",
       "joined": "Artık bu kulübün üyesisin.",
@@ -3243,12 +3322,45 @@
       "withdrawClaim": "Talebi geri çek",
       "more": "Diğer eylemler"
     },
-    "clubClaimsHint": "Yeni talep için kulübün sayfasındaki “Kulübü sahiplen” bağlantısını kullan.",
-    "clubClaimsHintLink": "Kulüpler"
+    "myClubs": {
+      "title": "Kulüplerim",
+      "feedLink": "Takip ettiklerinin duyuruları ve fırsatlar",
+      "discover": "Kulüpleri keşfet",
+      "loading": "Kulüplerin yükleniyor",
+      "error": "Kulüplerin yüklenemedi.",
+      "notifications": "Bildirimler",
+      "notificationsOf": "{name} bildirimleri",
+      "autoFollowNote": "Üyelik nedeniyle ve üniversiten için olan takipleri kulüp ya da üniversite değiştirmeden bırakamayabilirsin.",
+      "muted": "Sessizde",
+      "unmuteDone": "Sesi açtın. Bu kulübün etkinliklerini yeniden görürsün.",
+      "membership": {
+        "active": "Üyesin",
+        "pending": "İsteğin bekliyor",
+        "ended": "Sona erdi"
+      },
+      "leave": {
+        "trigger": "Üyelikten ayrıl",
+        "title": "Üyelikten ayrılmak istiyor musun?",
+        "description": "Kulübün üyelere özel duyurularını artık görmezsin. İstersen yeniden üyelik isteği gönderebilirsin.",
+        "done": "Üyelikten ayrıldın."
+      },
+      "withdraw": {
+        "trigger": "İsteği geri çek",
+        "title": "Üyelik isteğini geri çekmek istiyor musun?",
+        "description": "İsteğin kulüp yönetimine ulaşmadan kapanır. İstersen yeniden gönderebilirsin.",
+        "done": "Üyelik isteğini geri çektin."
+      },
+      "claimRole": "Görevin: {role}",
+      "withdrawClaim": {
+        "trigger": "Başvuruyu geri çek",
+        "title": "Başvuruyu geri çekmek istiyor musun?",
+        "description": "Sahiplenme başvurun incelenmeden kapanır. Sonra yeniden başvurabilirsin.",
+        "done": "Başvurunu geri çektin."
+      }
+    }
   },
   "messages": {
     "title": "Mesajlar",
-    "intro": "Şirketlerin sana gönderdiği iletişim talepleri. Yanıt vermediğin talep süresi dolunca kapanır.",
     "empty": "Sana gelen bir iletişim talebi yok.",
     "statuses": {
       "pending": "Yanıt bekliyor",
@@ -3257,37 +3369,66 @@
       "expired": "Süresi doldu",
       "withdrawn": "Şirket geri çekti"
     },
-    "statusLabel": "Durum",
-    "receivedAt": "Geliş:",
     "expiresAt": "Son yanıt:",
-    "respondedAt": "Yanıt tarihi",
-    "opportunity": "İlgili fırsat",
-    "message": "Mesaj",
-    "back": "Tüm talepler",
     "respond": {
-      "title": "Yanıtla",
-      "acceptMeans": "Kabul edersen {company} profilinin tamamını ve güncel CV'ni görebilir. Bu erişimi sonradan profil ayarlarından geri alabilirsin.",
-      "decision": "Yanıtın",
+      "title": "Yanıtın",
+      "acceptMeans": "Kabul edersen {company} profilinin tamamını ve güncel CV’ni görebilir. Bu erişimi sonradan ayarlardan geri alabilirsin.",
       "accept": "Kabul et",
-      "decline": "Reddet (gerekçe gerekmez, şirkete gerekçe gitmez)",
+      "decline": "Reddet",
       "shareContact": "E-posta adresimi de paylaş",
-      "shareContactHint": "Yalnız {company} ile paylaşılır; başka şirket görmez.",
+      "shareContactHint": "İşaretlemezsen {company} e-posta adresini görmez. Yalnız bu şirketle paylaşılır.",
       "readConsent": "İzin metnini oku",
       "noticeLoading": "İzin metni yükleniyor…",
-      "submit": "Yanıtı gönder",
-      "acceptedDone": "Talebi kabul ettin. Şirketle konuşma açıldı; \"Konuşmalar\" sekmesinden yazabilirsin.",
+      "acceptedDone": "Talebi kabul ettin. Şirketle konuşma açıldı.",
       "declinedDone": "Talebi reddettin.",
-      "noticeMissing": "İzin metni yüklenemedi. E-posta paylaşmadan kabul edebilir ya da sayfayı yenileyip tekrar deneyebilirsin."
+      "noticeMissing": "İzin metni yüklenemedi. E-posta paylaşmadan kabul edebilir ya da sayfayı yenileyip tekrar deneyebilirsin.",
+      "anonymousNow": "{company} şu an yalnız anonim profilini görüyor. Kabul etmeden adın ve CV’n görünmez; e-posta adresin yalnız aşağıdaki kutuyu işaretlersen paylaşılır.",
+      "declineTitle": "Talebi reddetmek istiyor musun?",
+      "declineDescription": "{company} gerekçe görmez. Reddettikten sonra bu talebi geri alamazsın.",
+      "declineConfirm": "Talebi reddet"
     },
-    "openConversation": "Konuşmaya git"
+    "openConversation": "Konuşmaya git",
+    "subject": "Konu: {subject}",
+    "requestHeading": "İletişim talebi",
+    "opportunityLabel": "İlgili fırsat:",
+    "inbox": {
+      "label": "Gelen kutusu",
+      "pending": "Bekleyen",
+      "all": "Tümü",
+      "pendingEmpty": "Bekleyen talep yok.",
+      "allEmpty": "Henüz konuşma yok.",
+      "unreadPrefix": "Okunmamış: ",
+      "replyBy": "Son yanıt: {date}",
+      "declinedDetail": "Gerekçe şirkete gitmedi",
+      "closedAt": "Kapandı · {date}",
+      "openNoMessages": "Konuşma açık",
+      "lastMine": "Sen: {text} · {when}",
+      "last": "{text} · {when}",
+      "conversationStatuses": {
+        "open": "Açık",
+        "closed": "Kapalı"
+      },
+      "privacyLink": "Şirketler seni nasıl bulur? Gizlilik ayarlarına bak",
+      "selectConversation": "Bir konuşma seç.",
+      "loading": "Mesajlar yükleniyor"
+    },
+    "detail": {
+      "heading": "Konuşma",
+      "loading": "Konuşma yükleniyor",
+      "error": "Konuşma yüklenemedi."
+    },
+    "outcome": {
+      "expiredTitle": "Bu talebin süresi doldu.",
+      "expiredBody": "Son yanıt tarihi {date} idi. {company} yeni bir talep gönderebilir.",
+      "declinedTitle": "Reddettin.",
+      "declinedBody": "{company} gerekçeni görmez; gerekçe gitmez.",
+      "withdrawnTitle": "Şirket bu talebi geri çekti.",
+      "withdrawnBody": "{company} yeni bir talep gönderebilir.",
+      "acceptedTitle": "Kabul ettin.",
+      "acceptedBody": "{company} profilinin tamamını ve güncel CV'ni görebilir."
+    }
   },
   "conversations": {
-    "tabs": {
-      "label": "Mesaj bölümleri",
-      "requests": "İletişim talepleri",
-      "conversations": "Konuşmalar",
-      "conversationsUnread": "Konuşmalar ({count} okunmamış)"
-    },
     "statuses": {
       "open": "Açık",
       "closed": "Kapalı"
@@ -3315,7 +3456,7 @@
       "studentTitle": "Öğrenci konuşması",
       "studentProfile": "Öğrencinin profili",
       "subject": "Konu:",
-      "mutedBadge": "Bildirimleri sessizde",
+      "mutedBadge": "Sessizde",
       "contactNotice": "Mesajda yazdığın iletişim bilgilerini şirket görür; e-posta paylaşımı yalnız kabulde \"iletişimimi paylaş\" ile yapılır.",
       "messagesTitle": "Mesajlar",
       "loadOlder": "Daha eski mesajları göster",
@@ -3323,12 +3464,10 @@
       "noMessages": "Henüz mesaj yok. İlk mesajı sen yazabilirsin.",
       "newMessages": "{count} yeni mesaj geldi.",
       "replyTitle": "Mesaj yaz",
-      "actionsTitle": "Konuşma ayarları",
-      "mute": "Bildirimleri sessize al",
-      "unmute": "Bildirimleri aç",
+      "mute": "Sessize al",
+      "unmute": "Sesi aç",
       "close": "Konuşmayı kapat",
-      "closeConfirm": "Konuşma kalıcı olarak kapanır: iki taraf da artık yazamaz, mesajlar okunabilir kalır. Yeniden açılamaz.",
-      "muteHintStudent": "Sessize alma yalnız senin bildirimlerini durdurur; şirket bunu görmez. Engellersen şirket sana yeni talep gönderemez ve açık konuşmalar kapanır.",
+      "closeConfirm": "Kapandıktan sonra ikiniz de yeni mesaj yazamazsınız; mesajlar okunabilir kalır.",
       "muteHintCompany": "Sessize alma yalnız senin bildirimlerini durdurur; öğrenci ve ekibin başka üyeleri bunu görmez.",
       "closed": "Bu konuşma kapandı.",
       "closedByYou": "Bu konuşmayı kapattın. Mesajlar okunabilir kalır.",
@@ -3339,12 +3478,18 @@
       "senderYou": "Sen",
       "senderStudent": "Öğrenci",
       "senderCompany": "Şirket",
-      "senderTeam": "Ekipten biri"
+      "senderTeam": "Ekipten biri",
+      "menu": "Konuşma menüsü",
+      "mutedDone": "Konuşma sessize alındı.",
+      "unmutedDone": "Konuşmanın sesi açıldı.",
+      "closeTitle": "Konuşmayı kapatmak istiyor musun?",
+      "closedDone": "Konuşma kapandı.",
+      "cancel": "Vazgeç",
+      "sentDone": "Mesajın gönderildi."
     },
     "composer": {
       "label": "Mesajın",
-      "hint": "Düz metin, en çok {max} karakter. Mesaj metni bildirimlerde görünmez.",
-      "submit": "Gönder",
+      "submit": "Mesajı gönder",
       "unsafeCharacters": "Mesaj görünmez kontrol ya da yazı yönü karakterleri içeremez."
     }
   },

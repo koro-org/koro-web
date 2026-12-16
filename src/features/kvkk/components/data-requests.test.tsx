@@ -81,8 +81,8 @@ describe('DataRequestForm', () => {
     renderWithProviders(<DataRequestForm mfaEnabled={false} />);
     const user = userEvent.setup();
     expect(screen.queryByLabelText('Mevcut parolan')).toBeNull();
-    await user.click(screen.getByRole('button', { name: 'Başvuruyu gönder' }));
-    expect(await screen.findByText('Başvurunu aldık.')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Talebi gönder' }));
+    expect(await screen.findByText('Talebin alındı.')).toBeTruthy();
     expect(calls.bodies).toEqual([{ type: 'access' }]);
     expect(navigationMock.router.refresh).toHaveBeenCalled();
   });
@@ -98,8 +98,8 @@ describe('DataRequestForm', () => {
     const user = userEvent.setup();
     await user.click(screen.getByRole('radio', { name: 'Silme (hesabımı kapat)' }));
     await user.type(screen.getByLabelText('Mevcut parolan'), 'parola-parola-parola');
-    await user.click(screen.getByRole('button', { name: 'Başvuruyu gönder' }));
-    await screen.findByText('Başvurunu aldık.');
+    await user.click(screen.getByRole('button', { name: 'Talebi gönder' }));
+    await screen.findByText('Talebin alındı.');
     expect(calls.bodies).toEqual([
       { type: 'erasure', reauth: { password: 'parola-parola-parola' } },
     ]);
@@ -115,7 +115,7 @@ describe('DataRequestForm', () => {
     renderWithProviders(<DataRequestForm mfaEnabled />);
     const user = userEvent.setup();
     expect(screen.queryByLabelText('Doğrulama kodu')).toBeNull();
-    await user.click(screen.getByRole('button', { name: 'Başvuruyu gönder' }));
+    await user.click(screen.getByRole('button', { name: 'Talebi gönder' }));
     expect(await screen.findByLabelText('Doğrulama kodu')).toBeTruthy();
     expect(screen.getByRole('alert').textContent).toContain('yeniden doğrulaman');
   });
@@ -125,7 +125,7 @@ describe('DataRequestForm', () => {
       problem('post', '/api/v1/me/data-requests', { code: 'kvkk.duplicate_request', status: 409 }),
     );
     renderWithProviders(<DataRequestForm mfaEnabled={false} />);
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Başvuruyu gönder' }));
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Talebi gönder' }));
     expect((await screen.findByRole('alert')).textContent).toContain('açık bir başvurun zaten var');
   });
 });
@@ -138,8 +138,8 @@ describe('DataRequestActions', () => {
     );
     const { unmount } = renderWithProviders(<DataRequestActions dsr={dsr()} />);
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Başvuruyu geri çek' }));
-    await user.click(screen.getByRole('button', { name: 'Evet: Başvuruyu geri çek' }));
+    await user.click(screen.getByRole('button', { name: 'Talebi geri çek' }));
+    await user.click(screen.getByRole('button', { name: 'Evet: Talebi geri çek' }));
     await waitFor(() => expect(cancelled).toBe(1));
     expect(navigationMock.router.refresh).toHaveBeenCalled();
     unmount();
