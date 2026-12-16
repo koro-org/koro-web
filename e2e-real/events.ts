@@ -52,7 +52,8 @@ export async function publishClubEvent(
 
 /**
  * Öğrenci public etkinlik sayfasındaki oturumlu delikten (`RegistrationAction` → `registerForEvent`) kaydolur. Boş formlu
- * etkinlik içindir. Döner: kaydın bilet ve kayıt sayfasının yolu (`/biletler/<kimlik>`).
+ * etkinlik içindir. WEB-109: "Kayıt ol" S1 kayıt penceresini (`KoroSheet`, Radix portalı: `main` dışında) açar; form ve
+ * "Kaydın tamam." sonucu orada. Döner: kaydın bilet ve kayıt sayfasının yolu (`/biletler/<kimlik>`).
  */
 export async function registerForEvent(
   student: Page,
@@ -63,9 +64,11 @@ export async function registerForEvent(
   const main = student.getByRole('main');
   await expect(main.getByRole('heading', { level: 1, name: title })).toBeVisible();
   await main.getByRole('button', { name: tr.registration.start, exact: true }).click();
-  await main.getByRole('button', { name: tr.registration.submit, exact: true }).click();
-  await expect(main.getByRole('heading', { name: tr.registration.result.confirmed })).toBeVisible();
-  await main.getByRole('link', { name: tr.registration.viewRegistration }).click();
+  const sheet = student.getByRole('dialog', { name: tr.registration.sheetTitle });
+  await sheet.getByRole('button', { name: tr.registration.submit, exact: true }).click();
+  const done = tr.registration.done;
+  await expect(sheet.getByRole('heading', { name: done.confirmedTitle })).toBeVisible();
+  await sheet.getByRole('link', { name: done.showTicket, exact: true }).click();
   await student.waitForURL(new RegExp(`/biletler/${UUID}$`));
   return new URL(student.url()).pathname;
 }

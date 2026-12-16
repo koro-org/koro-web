@@ -1,5 +1,6 @@
 import tr from '@/messages/tr.json' with { type: 'json' };
 
+import { fmt } from './data';
 import { DEMO, RUN } from './env';
 import { api, myOrgId, openUser, signIn } from './session';
 import { expect, test } from './test';
@@ -69,7 +70,10 @@ test('öğrenci iletişim talebini kabul edip mesaj yazar; şirket mesajı gör�
   // Öğrenci: talebi kabul eder, konuşmaya yazar.
   await page.goto(`/mesajlar/talepler/${request.request_id}`);
   const main = page.getByRole('main');
-  await expect(main.getByText(subject)).toBeVisible();
+  // WEB-111 tek kutu: konu gelen kutusunun satırlarında da yazar; talebin başındaki "Konu: …" satırı ayırt eder.
+  await expect(
+    main.getByText(fmt(tr.messages.subject, { subject }), { exact: true }),
+  ).toBeVisible();
   const respond = tr.messages.respond;
   // WEB-111: "Kabul et" formu gönderir (e-posta paylaşımı ayrı kutu, varsayılan kapalı).
   await main.getByRole('button', { name: respond.accept, exact: true }).click();
