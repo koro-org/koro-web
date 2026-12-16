@@ -25,14 +25,11 @@ const roots = [
   'features/outreach',
   'features/segments',
   'features/audit',
+  // Dağıtımlar (Gönderimler) ve segmentler (Kitleler) Duyurular'ın altında (WEB-113).
   'app/[locale]/(org)/kulup/[org]/duyurular',
-  'app/[locale]/(org)/kulup/[org]/dagitimlar',
-  'app/[locale]/(org)/kulup/[org]/segmentler',
   'app/[locale]/(org)/kulup/[org]/denetim',
   // Şirket segmentleri (WEB-046), duyuruları ve dağıtımları (WEB-052) aynı kurala uyar.
-  'app/[locale]/(org)/sirket/[org]/segmentler',
   'app/[locale]/(org)/sirket/[org]/duyurular',
-  'app/[locale]/(org)/sirket/[org]/dagitimlar',
 ];
 
 const files = roots.flatMap((root) =>
@@ -55,9 +52,11 @@ describe('kulüp iletişim alanı', () => {
   });
 
   it('duyuru ve dağıtım rota dosyaları kulüpte ve şirkette yalnız panel türüyle ayrışır (ortak `render…`)', () => {
-    const routes = files.filter(({ path }) => /\/(duyurular|dagitimlar)\//.test(path));
+    const routes = files.filter(
+      ({ path }) => path.includes('/duyurular/') && !path.includes('/kitleler/'),
+    );
     const club = routes.filter(({ path }) => path.includes('/kulup/'));
-    expect(club.length).toBe(6);
+    expect(club.length).toBe(7);
     for (const { path, text } of club) {
       const twin = routes.find((r) => r.path === path.replace('/kulup/', '/sirket/'));
       expect(twin, path).toBeDefined();

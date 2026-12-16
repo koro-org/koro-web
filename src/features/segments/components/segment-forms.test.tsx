@@ -38,11 +38,11 @@ describe('segmentler', () => {
     );
     renderWithProviders(<CreateSegmentForm orgId={ORG} kind="club" definition={{ club: [ORG] }} />);
     const user = userEvent.setup();
-    await user.type(screen.getByLabelText('Segment adı'), 'Bütün üyeler');
-    await user.click(screen.getByRole('button', { name: 'Segmenti kaydet' }));
+    await user.type(screen.getByLabelText('Kitle adı'), 'Bütün üyeler');
+    await user.click(screen.getByRole('button', { name: 'Kitle oluştur' }));
     await waitFor(() =>
       expect(navigationMock.router.push).toHaveBeenCalledWith(
-        `/kulup/${ORG}/segmentler/${SEGMENT}`,
+        `/kulup/${ORG}/duyurular/kitleler/${SEGMENT}`,
       ),
     );
     expect(created.bodies).toEqual([{ name: 'Bütün üyeler', definition: { club: [ORG] } }]);
@@ -51,9 +51,9 @@ describe('segmentler', () => {
   it('kısa ad istemcide durur (sözleşme: en az 2 karakter)', async () => {
     renderWithProviders(<CreateSegmentForm orgId={ORG} kind="club" definition={{ club: [ORG] }} />);
     const user = userEvent.setup();
-    await user.type(screen.getByLabelText('Segment adı'), 'A');
-    await user.click(screen.getByRole('button', { name: 'Segmenti kaydet' }));
-    expect(await screen.findByText(/Segment adı: Bu değer çok kısa/)).toBeTruthy();
+    await user.type(screen.getByLabelText('Kitle adı'), 'A');
+    await user.click(screen.getByRole('button', { name: 'Kitle oluştur' }));
+    expect(await screen.findByText(/Kitle adı: Bu değer çok kısa/)).toBeTruthy();
   });
 
   it('ad değişikliği If-Match taşır; arşivlenmiş segment çevrili hata', async () => {
@@ -72,7 +72,7 @@ describe('segmentler', () => {
       />,
     );
     const user = userEvent.setup();
-    await user.type(screen.getByLabelText('Segment adı'), ' kurulu');
+    await user.type(screen.getByLabelText('Kitle adı'), ' kurulu');
     await user.click(screen.getByRole('button', { name: 'Adı kaydet' }));
     await waitFor(() => expect(navigationMock.router.refresh).toHaveBeenCalled());
     expect(ifMatch).toEqual(['"s1"']);
@@ -91,7 +91,7 @@ describe('segmentler', () => {
         etag={'"s1"'}
       />,
     );
-    await user.type(screen.getByLabelText('Segment adı'), ' 2');
+    await user.type(screen.getByLabelText('Kitle adı'), ' 2');
     await user.click(screen.getByRole('button', { name: 'Adı kaydet' }));
     expect(await screen.findByText(/arşivlenmiş segment/)).toBeTruthy();
   });

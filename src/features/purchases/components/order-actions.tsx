@@ -74,11 +74,20 @@ export function LineReceiptActions({ lineId, title }: { lineId: string; title: s
   );
 }
 
-export function EvidenceDownload({ lineId }: { lineId: string }) {
+export function EvidenceDownload({
+  lineId,
+  compact = false,
+}: {
+  lineId: string;
+  compact?: boolean;
+}) {
   const t = useTranslations('purchases.order');
   return (
-    <ActionButton run={() => openSignedDownload(() => getOrderLineEvidence(lineId, NO_STORE))}>
-      {t('evidence')}
+    <ActionButton
+      run={() => openSignedDownload(() => getOrderLineEvidence(lineId, NO_STORE))}
+      {...(compact ? { appearance: { variant: 'secondary', size: 'sm' } as const } : {})}
+    >
+      {compact ? t('dialogs.download') : t('evidence')}
     </ActionButton>
   );
 }

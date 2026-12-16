@@ -55,7 +55,7 @@ describe('erişim izni veren öğrenciler', () => {
     const before = window.location.href;
     renderWithProviders(<StudentListView orgId={ORG} first={{ items: [card({})] }} />);
     expect(screen.getByRole('link', { name: 'Deniz Yılmaz' }).getAttribute('href')).toBe(
-      `/sirket/${ORG}/ogrenciler/${STUDENT}`,
+      `/sirket/${ORG}/kesif/erisim-verenler/${STUDENT}`,
     );
     const user = userEvent.setup();
     await user.type(screen.getByLabelText('Ada göre ara'), 'Ece');
@@ -101,7 +101,9 @@ describe('erişim izni veren öğrenciler', () => {
     await user.click(screen.getByLabelText(/geri alınamayacağını anladım/));
     await user.click(screen.getByRole('button', { name: 'Erişimi bırak' }));
     await vi.waitFor(() =>
-      expect(navigationMock.router.replace).toHaveBeenCalledWith(`/sirket/${ORG}/ogrenciler`),
+      expect(navigationMock.router.replace).toHaveBeenCalledWith(
+        `/sirket/${ORG}/kesif/erisim-verenler`,
+      ),
     );
     expect(bodies).toEqual([{}]);
   });

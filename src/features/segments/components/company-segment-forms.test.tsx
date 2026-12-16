@@ -101,9 +101,9 @@ describe('şirket segmenti: etkinlik boyutu (WEB-046)', () => {
     );
     renderWithProviders(<CreateCompanySegmentForm orgId={ORG} />);
     const user = userEvent.setup();
-    await user.type(screen.getByLabelText('Segment adı'), 'Kariyer adayları');
+    await user.type(screen.getByLabelText('Kitle adı'), 'Kariyer adayları');
     await user.click(screen.getByLabelText('3. sınıf'));
-    expect(screen.getByText('Kullanılan boyut: 1/4')).toBeTruthy();
+    expect(screen.getByText('1/4 ölçüt')).toBeTruthy();
     expect(screen.queryByLabelText('Yalnız katılanlar (check-in)')).toBeNull();
 
     await user.type(screen.getByLabelText('Etkinlik ara'), 'kariyer{Enter}');
@@ -121,13 +121,13 @@ describe('şirket segmenti: etkinlik boyutu (WEB-046)', () => {
 
     await user.click(pick);
     expect(screen.getByRole('button', { name: 'Kariyer Günleri etkinliğini çıkar' })).toBeTruthy();
-    expect(screen.getByText('Kullanılan boyut: 2/4')).toBeTruthy();
+    expect(screen.getByText('2/4 ölçüt')).toBeTruthy();
     expect(screen.getByText(/yalnız ticari ileti izni veren öğrencileri sayar/)).toBeTruthy();
     await user.click(screen.getByLabelText('Yalnız katılanlar (check-in)'));
-    await user.click(screen.getByRole('button', { name: 'Segmenti kaydet' }));
+    await user.click(screen.getByRole('button', { name: 'Kitle oluştur' }));
     await waitFor(() =>
       expect(navigationMock.router.push).toHaveBeenCalledWith(
-        `/sirket/${ORG}/segmentler/${SEGMENT}`,
+        `/sirket/${ORG}/duyurular/kitleler/${SEGMENT}`,
       ),
     );
     expect(created.bodies).toEqual([
@@ -148,13 +148,17 @@ describe('şirket segmenti: etkinlik boyutu (WEB-046)', () => {
     );
     renderWithProviders(<CreateCompanySegmentForm orgId={ORG} />);
     const user = userEvent.setup();
-    await user.type(screen.getByLabelText('Segment adı'), 'Boş');
-    await user.click(screen.getByRole('button', { name: 'Segmenti kaydet' }));
+    await user.type(screen.getByLabelText('Kitle adı'), 'Boş');
+    await user.click(screen.getByRole('button', { name: 'Kitle oluştur' }));
     expect((await screen.findAllByText(/En az bir boyut seç/)).length).toBeGreaterThan(0);
 
     await user.click(screen.getByLabelText('1. sınıf'));
-    await user.click(screen.getByRole('button', { name: 'Kitleyi say' }));
-    expect(await screen.findByText("Tahmini kitle: 10'dan az öğrenci")).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Say' }));
+    expect(await screen.findByText('10’dan az öğrenci')).toBeTruthy();
+    // Tanım değişmeden yeniden sayılmaz (bütçe harcanmaz).
+    expect(screen.getByRole('button', { name: 'Yeniden say' }).getAttribute('aria-disabled')).toBe(
+      'true',
+    );
     expect(counted.bodies).toEqual([{ definition: { year: [1] } }]);
   });
 
@@ -168,14 +172,14 @@ describe('şirket segmenti: etkinlik boyutu (WEB-046)', () => {
     );
     renderWithProviders(<CreateCompanySegmentForm orgId={ORG} />);
     const user = userEvent.setup();
-    await user.type(screen.getByLabelText('Segment adı'), 'Etkinlik');
+    await user.type(screen.getByLabelText('Kitle adı'), 'Etkinlik');
     await user.type(screen.getByLabelText('Etkinlik ara'), 'kariyer{Enter}');
     await user.click(
       await screen.findByRole('button', {
         name: 'Kariyer Günleri (Kariyer Kulübü) etkinliğini seç',
       }),
     );
-    await user.click(screen.getByRole('button', { name: 'Segmenti kaydet' }));
+    await user.click(screen.getByRole('button', { name: 'Kitle oluştur' }));
     expect(await screen.findByText(/Bu etkinlik hedeflemede kullanılamaz/)).toBeTruthy();
     expect(navigationMock.router.push).not.toHaveBeenCalled();
   });
@@ -218,7 +222,7 @@ describe('şirket segmenti: etkinlik boyutu (WEB-046)', () => {
     );
     renderWithProviders(<CreateCompanySegmentForm orgId={ORG} />);
     const user = userEvent.setup();
-    await user.type(screen.getByLabelText('Segment adı'), 'Mühendisler');
+    await user.type(screen.getByLabelText('Kitle adı'), 'Mühendisler');
 
     await user.type(screen.getByLabelText('Üniversite ara'), 'odtü{Enter}');
     await user.click(
@@ -228,7 +232,7 @@ describe('şirket segmenti: etkinlik boyutu (WEB-046)', () => {
     );
     expect(uniSearches[0]!.searchParams.get('q')).toBe('odtü');
     expect(uniSearches[0]!.searchParams.get('sort')).toBe('name');
-    expect(screen.getByText('Kullanılan boyut: 1/4')).toBeTruthy();
+    expect(screen.getByText('1/4 ölçüt')).toBeTruthy();
 
     // Bölüm: önce aramanın üniversitesi (form değeri değil), sonra o üniversitenin bölümleri.
     await user.type(screen.getByLabelText('Bölümün üniversitesini ara'), 'odtü{Enter}');
@@ -237,7 +241,7 @@ describe('şirket segmenti: etkinlik boyutu (WEB-046)', () => {
         name: 'Orta Doğu Teknik Üniversitesi üniversitesinin bölümlerinde ara',
       }),
     );
-    expect(screen.getByText('Kullanılan boyut: 1/4')).toBeTruthy();
+    expect(screen.getByText('1/4 ölçüt')).toBeTruthy();
     await user.type(screen.getByLabelText('Bölüm ara'), 'bilgisayar{Enter}');
     await user.click(
       await screen.findByRole('button', { name: 'Bilgisayar Mühendisliği bölümünü seç' }),
@@ -255,9 +259,9 @@ describe('şirket segmenti: etkinlik boyutu (WEB-046)', () => {
     const sensitive = screen.getByText(/Destek Grubu/).closest('li')!;
     expect(within(sensitive).queryByRole('button')).toBeNull();
     expect(within(sensitive).getByText(/Hassas kulüp/)).toBeTruthy();
-    expect(screen.getByText('Kullanılan boyut: 3/4')).toBeTruthy();
+    expect(screen.getByText('3/4 ölçüt')).toBeTruthy();
 
-    await user.click(screen.getByRole('button', { name: 'Segmenti kaydet' }));
+    await user.click(screen.getByRole('button', { name: 'Kitle oluştur' }));
     await waitFor(() => expect(navigationMock.router.push).toHaveBeenCalled());
     expect(created.bodies).toEqual([
       { name: 'Mühendisler', definition: { uni: [U1], dept: [D1], club: [C1] } },
@@ -308,7 +312,7 @@ describe('şirket segmenti: etkinlik boyutu (WEB-046)', () => {
       />,
     );
     const user = userEvent.setup();
-    expect(screen.getByText('Kullanılan boyut: 5/4')).toBeTruthy();
+    expect(screen.getByText('5/4 ölçüt')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'ODTÜ üniversitesini çıkar' })).toBeTruthy();
     // WEB-053: kayıtlı bölüm `getDepartment` adıyla + üniversitesiyle; kapanmış bölüm rozetli, okunamayan işaretli.
     const closedDept = screen.getByText(/Fizik · Ege Üniversitesi/, { selector: 'li' });
@@ -369,11 +373,11 @@ describe('kulüp kategorisi ve değer alt sınırı (WEB-090; BE-203, BE-207)', 
       within(group).getByText(/Hassas kulüplerin üyeleri hiçbir zaman dahil edilmez/),
     ).toBeTruthy();
 
-    await user.type(screen.getByLabelText('Segment adı'), 'Teknoloji');
+    await user.type(screen.getByLabelText('Kitle adı'), 'Teknoloji');
     await user.click(within(group).getByLabelText('Kariyer'));
     await user.click(within(group).getByLabelText('Teknoloji'));
-    expect(screen.getByText('Kullanılan boyut: 1/4')).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: 'Segmenti kaydet' }));
+    expect(screen.getByText('1/4 ölçüt')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Kitle oluştur' }));
     await waitFor(() => expect(navigationMock.router.push).toHaveBeenCalled());
     expect(created.bodies).toEqual([
       { name: 'Teknoloji', definition: { club_category: ['technology', 'career'] } },
@@ -390,10 +394,10 @@ describe('kulüp kategorisi ve değer alt sınırı (WEB-090; BE-203, BE-207)', 
     );
     renderWithProviders(<CreateCompanySegmentForm orgId={ORG} />);
     const user = userEvent.setup();
-    await user.type(screen.getByLabelText('Segment adı'), 'Sınıflar');
+    await user.type(screen.getByLabelText('Kitle adı'), 'Sınıflar');
     await user.click(screen.getByLabelText('4. sınıf'));
     await user.click(screen.getByLabelText('2. sınıf'));
-    await user.click(screen.getByRole('button', { name: 'Segmenti kaydet' }));
+    await user.click(screen.getByRole('button', { name: 'Kitle oluştur' }));
     // Gövde sıralı (`year: [2, 4]`): 1. sıra = 4. sınıf.
     const badge = await screen.findByText('Çok az öğrenci');
     expect(badge.closest('label')!.textContent).toContain('4. sınıf');
@@ -421,7 +425,7 @@ describe('kulüp kategorisi ve değer alt sınırı (WEB-090; BE-203, BE-207)', 
     await user.type(screen.getByLabelText('Kulüp ara'), 'kulüp{Enter}');
     await user.click(await screen.findByRole('button', { name: 'Robotik Kulübü kulübünü seç' }));
     await user.click(screen.getByRole('button', { name: 'Satranç kulübünü seç' }));
-    await user.click(screen.getByRole('button', { name: 'Kitleyi say' }));
+    await user.click(screen.getByRole('button', { name: 'Say' }));
     expect((await screen.findByRole('alert')).textContent).toMatch(/çok az öğrenciye ulaşıyor/);
     const chip = screen.getByRole('button', { name: 'Satranç kulübünü çıkar' }).closest('li')!;
     expect(within(chip).getByText('Çok az öğrenci')).toBeTruthy();
@@ -437,8 +441,12 @@ describe('kulüp kategorisi ve değer alt sınırı (WEB-090; BE-203, BE-207)', 
         below_threshold: false,
       })),
     );
-    await user.click(screen.getByRole('button', { name: 'Kitleyi say' }));
-    expect(await screen.findByText('Tahmini kitle: yaklaşık 150 öğrenci')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Say' }));
+    expect(
+      await screen.findByText(
+        (_, el) => el?.tagName === 'P' && el.textContent === 'yaklaşık 150 öğrenci',
+      ),
+    ).toBeTruthy();
     expect(screen.queryByText('Çok az öğrenci')).toBeNull();
     expect(screen.getByText(/küçük bir sapma eklenir/)).toBeTruthy();
   });

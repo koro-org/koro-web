@@ -5,12 +5,7 @@ import type { ReactElement, ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { OrgContext } from '@/features/org/server/context';
-import type {
-  ClubStats,
-  CompanySponsorshipDTO,
-  CompanyStats,
-  UniversityStats,
-} from '@/lib/api/generated/model';
+import type { ClubStats, UniversityStats } from '@/lib/api/generated/model';
 import tr from '@/messages/tr.json';
 import { orgPanelPaths } from '@/lib/routes';
 import { renderWithProviders } from '@/test/render';
@@ -28,7 +23,6 @@ vi.mock('next-intl/server', () => ({
 }));
 
 const { ClubStatsView } = await import('./components/club-stats');
-const { CompanyStatsView } = await import('./components/company-stats');
 const { UniversityStatsView } = await import('./components/university-stats');
 const { StatsRangeForm } = await import('./components/parts');
 
@@ -48,7 +42,7 @@ function stat(scope: HTMLElement, label: string): string {
 
 const section = (name: string) => screen.getByRole('region', { name });
 
-function ctx(kind: 'club' | 'company'): OrgContext {
+function ctx(kind: 'club'): OrgContext {
   return { orgId: ORG, kind, paths: orgPanelPaths(kind, ORG) } as unknown as OrgContext;
 }
 
@@ -226,210 +220,6 @@ describe('kulüp paneli istatistikleri', () => {
         .getByRole('link', { name: T.club.sponsorship.eventSalesLink })
         .getAttribute('href'),
     ).toBe(`/kulup/${ORG}/satislar?etkinlik=e1`);
-  });
-});
-
-const NO_SPONSORSHIP: CompanySponsorshipDTO = {
-  orders: 0,
-  by_status: [],
-  lines: 0,
-  by_fulfillment: [],
-  delivered: 0,
-  awaiting_confirmation: 0,
-  event_count: 0,
-  events: [],
-};
-
-describe('şirket paneli istatistikleri', () => {
-  it('kitle tahminleri (< 10 / N+), kabul oranı yoksa —, paket', async () => {
-    const stats: CompanyStats = {
-      range: RANGE,
-      audience: {
-        active_segments: 2,
-        segments: [
-          {
-            segment_id: 's1',
-            name: 'Bilgisayar 3. sınıf',
-            estimate: { below_threshold: false, count: 150 },
-          },
-          {
-            segment_id: 's2',
-            name: 'Küçük grup',
-            estimate: { below_threshold: true, count: null },
-          },
-        ],
-      },
-      posts: { published: 3, targeted: 1, likes: 40, saves: 5 },
-      dispatches: {
-        count: 1,
-        by_status: [{ key: 'completed', count: 1 }],
-        eligible: { below_threshold: false, count: 100 },
-        sent: { below_threshold: true, count: null },
-      },
-      contact_requests: {
-        sent: 2,
-        by_status: [{ key: 'pending', count: 2 }],
-        acceptance_rate: null,
-      },
-      package: [
-        {
-          feature: 'contact_request',
-          total: 10,
-          used: 2,
-          remaining: 8,
-        },
-      ],
-      sponsorship: NO_SPONSORSHIP,
-    };
-    await draw(<CompanyStatsView stats={stats} ctx={ctx('company')} />);
-    const audience = section(T.company.audience.title);
-    // Segment tahmini yaklaşık (BE-203 sapma): "≈ 150", "en az" değil; dağıtım sayaçları "N+".
-    expect(within(audience).getByRole('row', { name: /Bilgisayar 3\. sınıf/ }).textContent).toMatch(
-      /≈ 150/,
-    );
-    expect(within(audience).getByText(T.estimate.audienceNote)).toBeTruthy();
-    expect(within(audience).getByRole('row', { name: /Küçük grup/ }).textContent).toMatch(/< 10/);
-    const dispatches = section(T.company.dispatches.title);
-    expect(stat(dispatches, T.company.dispatches.eligible)).toBe('100+');
-    expect(stat(dispatches, T.company.dispatches.sent)).toBe('< 10');
-    const contacts = section(T.company.contacts.title);
-    expect(stat(contacts, T.company.contacts.acceptanceRate)).toBe('—');
-    const pkg = section(T.company.package.title);
-    expect(
-      within(pkg).getByRole('row', { name: new RegExp(tr.entitlements.features.contact_request) })
-        .textContent,
-    ).toMatch(/1028/);
-    // Sponsorluk yok: boş durum + teklif kataloğu bağlantısı.
-    const sponsorship = section(T.company.sponsorship.title);
-    expect(within(sponsorship).getByText(T.company.sponsorship.empty)).toBeTruthy();
-    expect(
-      within(sponsorship)
-        .getByRole('link', { name: T.company.sponsorship.offeringsLink })
-        .getAttribute('href'),
-    ).toBe(`/sirket/${ORG}/teklifler`);
-    // Süzgeçsizken not yok.
-    expect(within(audience).queryByRole('note')).toBeNull();
-  });
-
-  const base: CompanyStats = {
-    range: RANGE,
-    audience: { active_segments: 0, segments: [] },
-    posts: { published: 0, targeted: 0, likes: 0, saves: 0 },
-    dispatches: {
-      count: 1,
-      by_status: [],
-      eligible: { below_threshold: true, count: null },
-      sent: { below_threshold: false, count: 40 },
-    },
-    contact_requests: { sent: 0, by_status: [], acceptance_rate: null },
-    package: [],
-    sponsorship: NO_SPONSORSHIP,
-  };
-
-  it('sponsorluk sonuçları: durumlar, teslim, etkinlik satırları, kanıt, yuvarlanmış katılım, ilk 50 notu', async () => {
-    const S = T.company.sponsorship;
-    await draw(
-      <CompanyStatsView
-        ctx={ctx('company')}
-        stats={{
-          ...base,
-          sponsorship: {
-            orders: 3,
-            by_status: [{ key: 'completed', count: 3 }],
-            lines: 4,
-            by_fulfillment: [
-              { key: 'fulfilled', count: 3 },
-              { key: 'marked', count: 1 },
-            ],
-            delivered: 3,
-            awaiting_confirmation: 1,
-            event_count: 51,
-            events: [
-              {
-                event_id: 'e1',
-                title: 'Kariyer Günü',
-                starts_at: '2026-10-20T10:00:00Z',
-                status: 'completed',
-                held: true,
-                organizer_org_id: 'c1',
-                organizer_name: 'Robotik Kulübü',
-                organizer_kind: 'club',
-                orders: 2,
-                order_statuses: [{ key: 'completed', count: 2 }],
-                lines: 3,
-                by_fulfillment: [{ key: 'fulfilled', count: 3 }],
-                delivered: 3,
-                has_evidence: true,
-                evidence_attached: 2,
-                evidence_rejected: 1,
-                last_ordered_at: '2026-10-01T10:00:00Z',
-                participation: {
-                  registered: { below_threshold: false, count: 120 },
-                  checked_in: { below_threshold: true, count: null },
-                },
-              },
-              {
-                event_id: 'e2',
-                title: '',
-                held: false,
-                organizer_org_id: 'c1',
-                organizer_name: 'Robotik Kulübü',
-                organizer_kind: 'club',
-                orders: 1,
-                order_statuses: [],
-                lines: 1,
-                by_fulfillment: [{ key: 'pending', count: 1 }],
-                delivered: 0,
-                has_evidence: false,
-                evidence_attached: 0,
-                evidence_rejected: 0,
-                last_ordered_at: '2026-10-02T10:00:00Z',
-                participation: null,
-              },
-            ],
-          },
-        }}
-      />,
-    );
-    const sp = section(S.title);
-    expect(stat(sp, S.orders)).toBe('3');
-    expect(stat(sp, S.awaitingConfirmation)).toBe('1');
-    expect(stat(sp, tr.purchases.orderStatuses.completed)).toBe('3');
-    expect(stat(sp, tr.purchases.order.fulfillment.marked)).toBe('1');
-    expect(within(sp).getByRole('note').textContent).toBe(
-      'İlk 2 etkinlik gösteriliyor (toplam 51).',
-    );
-    const held = within(sp).getByRole('row', { name: /Kariyer Günü/ });
-    expect(held.textContent).toMatch(/3 \/ 3 teslim/);
-    expect(held.textContent).toMatch(/Kayıt: 120\+/);
-    expect(held.textContent).toMatch(/Katılan: yeterli veri yok \(10'dan az\)/);
-    expect(held.textContent).toMatch(/1 kanıt güvenlik taramasında reddedildi/);
-    expect(within(held).getByText(S.evidenceYes)).toBeTruthy();
-    // BE-199 (WEB-086): satır o etkinliğin siparişlerine bağlanır; bağlantı adı etkinliği söyler.
-    expect(
-      within(held)
-        .getByRole('link', { name: 'Kariyer Günü: siparişleri gör' })
-        .getAttribute('href'),
-    ).toBe(`/sirket/${ORG}/siparisler?etkinlik=e1`);
-    const unread = within(sp).getByRole('row', { name: new RegExp(S.unreadable) });
-    expect(within(unread).getByText(S.noParticipation)).toBeTruthy();
-    expect(within(unread).getByText(S.evidenceNo)).toBeTruthy();
-    expect(
-      within(unread).getByRole('link', { name: `${S.unreadable}: siparişleri gör` }),
-    ).toBeTruthy();
-    // Tutar yok.
-    expect(sp.textContent).not.toMatch(/₺|TL/);
-  });
-
-  it('süzgeçli kitle ve dağıtım kartı: not, eşik altı "yeterli veri yok", boş segment metni', async () => {
-    await draw(<CompanyStatsView ctx={ctx('company')} stats={base} filtered />);
-    const audience = section(T.company.audience.title);
-    expect(within(audience).getByRole('note').textContent).toBe(T.filters.filteredCard);
-    expect(within(audience).getByText(T.company.audience.noneFiltered)).toBeTruthy();
-    const dispatches = section(T.company.dispatches.title);
-    expect(stat(dispatches, T.company.dispatches.eligible)).toBe(T.filters.notEnough);
-    expect(stat(dispatches, T.company.dispatches.sent)).toBe('40+');
-    expect(within(section(T.company.posts.title)).queryByRole('note')).toBeNull();
   });
 });
 

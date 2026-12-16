@@ -48,3 +48,34 @@ export function statsRange(search: SearchParams, today: string): StatsRange {
 export function hasRange(query: StatsQuery): boolean {
   return query.from !== undefined || query.to !== undefined;
 }
+
+/**
+ * Şirket paneli "Sonuçlar" dönem seçimi (WEB-113, prototip P2 "Dönem": Son 7/30/90 gün). Adreste `donem=7|30|90`;
+ * gün sayısı Go'nun `from`/`to` sorgusuna Europe/Istanbul günüyle çevrilir (bugün dahil, `to` = bugün). Adreste eski
+ * `baslangic`/`bitis` varsa onlar geçer (`ozel`); hiçbiri yoksa Go'nun varsayılanı (son 30 gün). Gösterilen aralık yine
+ * yanıtın `range`'idir.
+ */
+export const PERIOD_PARAM = 'donem';
+export const STATS_PERIODS = ['7', '30', '90'] as const;
+export type StatsPeriod = (typeof STATS_PERIODS)[number];
+export const DEFAULT_PERIOD: StatsPeriod = '30';
+
+export function statsPeriod(
+  search: SearchParams,
+  today: string,
+): StatsRange & { period: StatsPeriod | 'ozel' } {
+  const raw = one(search, PERIOD_PARAM);
+  const custom = one(search, FROM_PARAM) !== undefined || one(search, TO_PARAM) !== undefined;
+  if (custom) return { ...statsRange(search, today), period: 'ozel' };
+  if (raw === undefined) return { query: {}, invalid: false, period: DEFAULT_PERIOD };
+  if (!(STATS_PERIODS as readonly string[]).includes(raw)) {
+    return { query: {}, invalid: true, period: DEFAULT_PERIOD };
+  }
+  const period = raw as StatsPeriod;
+  const end = dayNumber(today)!;
+  return {
+    query: { from: dayString(end - (Number(period) - 1)), to: today },
+    invalid: false,
+    period,
+  };
+}

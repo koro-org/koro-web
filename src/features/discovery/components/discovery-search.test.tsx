@@ -143,7 +143,7 @@ describe('DiscoverySearch', () => {
       },
     ]);
     expect(screen.getByRole('link', { name: 'Talebi gör' }).getAttribute('href')).toBe(
-      `/sirket/${ORG}/iletisim-talepleri/0190a000-0000-7000-8000-0000000000e9`,
+      `/sirket/${ORG}/kesif/iletisim-talepleri/0190a000-0000-7000-8000-0000000000e9`,
     );
   });
 });

@@ -15,6 +15,7 @@ import { sellerManagerHint, showsManagement } from './roles';
 /** Sekme = bir sayfa (rota). Etiketi `org.nav.tabs.<anahtar>`. */
 export type OrgNavTabKey =
   | 'overview'
+  | 'results'
   | 'events'
   | 'importedEvents'
   | 'members'
@@ -22,6 +23,7 @@ export type OrgNavTabKey =
   | 'invitations'
   | 'team'
   | 'posts'
+  | 'compose'
   | 'dispatches'
   | 'segments'
   | 'packages'
@@ -50,13 +52,13 @@ export type OrgNavTabKey =
 /** Menü öğesi. Etiketi `org.nav.items.<anahtar>`. */
 export type OrgNavItemKey =
   | 'home'
+  | 'results'
   | 'events'
   | 'members'
   | 'posts'
-  | 'campaigns'
   | 'sponsorship'
   | 'finance'
-  | 'candidates'
+  | 'discovery'
   | 'messages'
   | 'approvals'
   | 'clubs'
@@ -64,6 +66,7 @@ export type OrgNavItemKey =
 
 const TAB_HREF: Record<OrgNavTabKey, (p: OrgPanelPaths) => string> = {
   overview: (p) => p.home,
+  results: (p) => p.company.results,
   events: (p) => p.events,
   importedEvents: (p) => p.importedEvents,
   members: (p) => p.members,
@@ -72,6 +75,7 @@ const TAB_HREF: Record<OrgNavTabKey, (p: OrgPanelPaths) => string> = {
   invitations: (p) => p.invitations,
   team: (p) => p.members,
   posts: (p) => p.posts,
+  compose: (p) => p.newPost,
   dispatches: (p) => p.dispatches,
   segments: (p) => p.segments,
   packages: (p) => p.offerings,
@@ -136,19 +140,21 @@ const ORG_NAV: Record<PanelKind, KindNav> = {
     ],
     footer: [{ key: 'settings', icon: 'settings', tabs: ['clubProfile', 'audit'] }],
   },
-  // Şirket (alıcı): 6 öğe + Ayarlar. Sepet menüde değil, üst çubukta simge (`OrgShell`).
+  // Şirket (alıcı): 7 öğe + Ayarlar (WEB-113, Q-99: prototip P2 menüsü). Sepet menüde değil, üst çubukta simge
+  // (`OrgShell`). Duyurular ve Keşif sekmelerinin yolları öğenin yolunun altında (`orgPanelPaths`).
   company: {
     items: [
       HOME,
+      { key: 'results', icon: 'chartColumn', tabs: ['results'] },
       {
         key: 'sponsorship',
-        icon: 'handshake',
+        icon: 'package',
         tabs: ['catalog', 'orders', 'entitlements', 'refundRequests'],
       },
-      { key: 'campaigns', icon: 'megaphone', tabs: ['posts', 'dispatches', 'segments'] },
+      { key: 'posts', icon: 'megaphone', tabs: ['posts', 'compose', 'dispatches', 'segments'] },
       {
-        key: 'candidates',
-        icon: 'userSearch',
+        key: 'discovery',
+        icon: 'compass',
         tabs: ['discovery', 'students', 'contactRequests'],
       },
       { key: 'messages', icon: 'messages', tabs: ['conversations'] },
@@ -197,7 +203,16 @@ const HIDDEN_FOR_ROLE: Partial<Record<string, readonly OrgNavTabKey[]>> = {
     'legalParties',
     'audit',
   ],
-  recruiter: ['audit'],
+  // Prototip P2 (04 §2.3): işe alım rolü satın alma (Sponsorluk) ve Finans menüsünü görmez; Go yine denetler.
+  recruiter: [
+    'audit',
+    'catalog',
+    'orders',
+    'entitlements',
+    'refundRequests',
+    'invoices',
+    'legalParties',
+  ],
 };
 
 export type OrgNavTab = { key: OrgNavTabKey; href: string };

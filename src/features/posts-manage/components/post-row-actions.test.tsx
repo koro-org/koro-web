@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -121,7 +121,7 @@ describe('gönderi satırı eylemleri', () => {
     await user.click(screen.getByRole('checkbox', { name: 'Anlık bildirim' }));
     await user.click(screen.getByRole('button', { name: 'Bildirimi planla' }));
     const link = await screen.findByRole('link', { name: 'Dağıtımı gör' });
-    expect(link.getAttribute('href')).toBe(`/kulup/${ORG}/dagitimlar/${DISPATCH}`);
+    expect(link.getAttribute('href')).toBe(`/kulup/${ORG}/duyurular/gonderimler/${DISPATCH}`);
     expect(created.bodies).toEqual([{ channels: ['push'] }]);
     expect(keys[0]).toBeTruthy();
   });
@@ -149,7 +149,7 @@ describe('gönderi satırı eylemleri', () => {
     expect(await screen.findByText(/zaten bir bildirim planlandı/)).toBeTruthy();
   });
 
-  it('planlanmış dağıtım iptal edilir', async () => {
+  it('planlanmış dağıtım onay penceresiyle iptal edilir (ilk odak "Gönderim kalsın")', async () => {
     let cancelled = 0;
     server.use(
       getCancelDispatchMockHandler(() => {
@@ -159,8 +159,14 @@ describe('gönderi satırı eylemleri', () => {
     );
     renderWithProviders(<CancelDispatch orgId={ORG} dispatchId={DISPATCH} />);
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Dağıtımı iptal et' }));
-    await user.click(screen.getByRole('button', { name: 'Evet: Dağıtımı iptal et' }));
+    await user.click(screen.getByRole('button', { name: 'İptal et' }));
+    const dialog = await screen.findByRole('alertdialog', {
+      name: 'Gönderimi iptal etmek istiyor musun?',
+    });
+    expect(document.activeElement).toBe(
+      within(dialog).getByRole('button', { name: 'Gönderim kalsın' }),
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Gönderimi iptal et' }));
     await waitFor(() => expect(navigationMock.router.refresh).toHaveBeenCalled());
     expect(cancelled).toBe(1);
   });

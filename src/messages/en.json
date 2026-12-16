@@ -400,6 +400,211 @@
       "conversations": "Conversations",
       "conversation": "Conversation"
     },
+    "insights": {
+      "donem": "{label} · {from} – {to}",
+      "donemAdi": {
+        "7": "Last 7 days",
+        "30": "Last 30 days",
+        "90": "Last 90 days",
+        "ozel": "Selected period"
+      },
+      "kapsam": {
+        "uygulanir": "Demographic filter applies",
+        "uygulanmaz": "Demographic filter does not apply"
+      },
+      "yukleniyor": "Loading",
+      "hata": {
+        "baslik": "Couldn’t load.",
+        "metin": "This section isn’t loading right now. Try again shortly.",
+        "istek": "Request ID {id}",
+        "tekrar": "Try again"
+      },
+      "yapilacak": {
+        "etiket": "To do",
+        "bos": "Nothing waiting for you.",
+        "orders_awaiting_payment": "<n>{sayi}</n> orders awaiting payment",
+        "deliveries_to_confirm": "<n>{sayi}</n> deliveries to confirm",
+        "eylem": {
+          "orders_awaiting_payment": "Go to orders",
+          "deliveries_to_confirm": "Confirm deliveries"
+        }
+      },
+      "bos": {
+        "baslik": "No insights to show yet.",
+        "metin": "Cards build up here once you publish posts and send dispatches.",
+        "eylem": "Write a post"
+      },
+      "onay": {
+        "bant": "Until the Koro team approves the company registration, you can’t place orders, use student discovery or contact requests, or publish posts.",
+        "neden": "You can’t publish posts until the Koro team approves the company registration."
+      },
+      "sayi": "Count",
+      "durum": "Status",
+      "teslim": {
+        "etiket": "Sponsorship deliveries",
+        "cumle": "<n>{sayi}</n> items are waiting for your confirmation.",
+        "eylem": "Confirm deliveries",
+        "grafik": "Delivery statuses",
+        "tablo": "Delivery status"
+      },
+      "gonderim": {
+        "etiket": "Notification dispatches",
+        "cumle": "Students your dispatches reached: <sayi></sayi>.",
+        "eylem": "See dispatches",
+        "grafik": "Reach",
+        "hedeflenen": "Targeted",
+        "ulasan": "Reached",
+        "adim": "Step",
+        "kisi": "Students",
+        "durumlar": "Dispatch statuses",
+        "gizlilik": "For privacy, numbers are rounded and a small offset is added; the same selection shows the same number. The reached count may drop after filtering."
+      },
+      "duyuru": {
+        "etiket": "Post reach",
+        "cumle": "You published <n>{published}</n> posts in the period; <n>{targeted}</n> were targeted.",
+        "eylem": "See posts",
+        "yayimlanan": "Published",
+        "hedefli": "Targeted",
+        "begeni": "Likes",
+        "kaydetme": "Saves"
+      },
+      "talep": {
+        "etiket": "Contact requests",
+        "cumle": "Your contact request acceptance rate is <sayi></sayi>.",
+        "oranYok": "No data for the acceptance rate: no request has been answered yet.",
+        "eylem": "See requests",
+        "grafik": "Requests",
+        "tanimSoru": "How is the acceptance rate calculated?",
+        "tanimDugme": "Acceptance rate: definition",
+        "tanim": "Accepted / answered (accepted, declined, expired) requests."
+      },
+      "kitle": {
+        "etiket": "Audiences",
+        "cumle": "You have <n>{active}</n> active audiences; the largest is <sayi></sayi>.",
+        "cumleBos": "You have <n>{active}</n> active audiences.",
+        "eylem": "See audiences",
+        "grafik": "Audience sizes",
+        "tablo": "Audience",
+        "tahmin": "Estimate"
+      },
+      "paket": {
+        "etiket": "Your package rights",
+        "cumle": "<n>{kalan}</n> {ozellik} left.",
+        "eylem": "See packages",
+        "grafik": "Package usage",
+        "tablo": "Right"
+      },
+      "ozellik": {
+        "targeted_post": "Targeted post",
+        "targeted_dispatch": "Targeted notification",
+        "contact_request": "Contact request",
+        "discovery_access": "Discovery access"
+      },
+      "teslimDurumu": {
+        "pending": "Pending",
+        "marked": "The seller reported delivery",
+        "fulfilled": "Delivered",
+        "disputed": "Disputed",
+        "cancelled": "Cancelled"
+      },
+      "talepDurumu": {
+        "pending": "Awaiting reply",
+        "accepted": "Accepted",
+        "declined": "Declined",
+        "expired": "Expired",
+        "withdrawn": "Withdrawn"
+      },
+      "gonderimDurumu": {
+        "scheduled": "Scheduled",
+        "running": "Sending",
+        "completed": "Completed",
+        "cancelled": "Cancelled",
+        "failed": "Failed"
+      },
+      "siparisDurumu": {
+        "awaiting_payment": "Awaiting payment",
+        "paid": "Paid",
+        "in_fulfilment": "In fulfilment",
+        "completed": "Completed",
+        "cancelled": "Cancelled",
+        "expired": "Expired",
+        "partially_refunded": "Partially refunded",
+        "refunded": "Refunded",
+        "disputed": "Disputed"
+      },
+      "etkinlikDurumu": {
+        "draft": "Draft",
+        "published": "Upcoming",
+        "cancelled": "Cancelled",
+        "completed": "Held"
+      },
+      "sonuclar": {
+        "baslik": "Results",
+        "donem": "Period",
+        "filtre": "Filter",
+        "tum": {
+          "university_id": "All universities",
+          "department_id": "All departments",
+          "class_year": "All years",
+          "club_category": "All categories"
+        },
+        "uygula": "Apply filter",
+        "temizle": "Clear filters",
+        "not": "The period applies to every card. The demographic filter narrows only the Audiences and Notification dispatches cards.",
+        "gecersizDonem": "The selected period couldn’t be applied; showing the last 30 days.",
+        "filtreBos": "No records with this filter.",
+        "filtreBosMetin": "Not enough data for the selected university and department (fewer than 10 students).",
+        "bos": "No results in this period.",
+        "bosMetin": "You can widen the period or publish a post.",
+        "bosEylem": "Write a post"
+      },
+      "sponsor": {
+        "baslik": "Sponsorship results",
+        "gorunum": "View",
+        "kartlar": "Cards",
+        "tablo": "Table",
+        "ozet": {
+          "orders": "Orders in period",
+          "event_count": "Linked events",
+          "lines": "Delivery items",
+          "delivered": "Delivered",
+          "awaiting_confirmation": "Awaiting your confirmation"
+        },
+        "teslimCumle": "Delivered items: <n>{delivered}</n> / <n>{lines}</n>.",
+        "girisCumle": "Checked in: <sayi></sayi>.",
+        "katilimYok": "No attendance yet.",
+        "katilim": "Registered <kayit></kayit> · checked in <giris></giris>",
+        "veriYok": "No data",
+        "yapilmadi": "The event hasn’t taken place yet",
+        "teslimMetni": "{delivered, number} / {lines, number} delivered",
+        "kanit": "Proof",
+        "var": "Yes",
+        "yok": "None",
+        "reddedildi": "{count, number} rejected",
+        "dosya": "{count, number} files attached",
+        "siparisleriGor": "See orders",
+        "siparisleriGorEtiket": "{title}: see orders",
+        "sutun": {
+          "etkinlik": "Event",
+          "durum": "Status and order",
+          "teslim": "Delivery",
+          "katilim": "Attendance (estimate)",
+          "kanit": "Proof"
+        },
+        "yan": {
+          "tarih": "Date",
+          "durum": "Status",
+          "siparis": "Order",
+          "teslim": "Delivery",
+          "kanit": "Proof",
+          "katilim": "Attendance (estimate)",
+          "kapat": "Close"
+        },
+        "gosterge": "Delivery bar legend",
+        "ilkleri": "Showing the first {shown, number} events (of {total, number}).",
+        "okunamadi": "Event details couldn’t be read"
+      }
+    },
     "overview": {
       "title": "{name} company panel",
       "verification": "Verification",
@@ -1530,9 +1735,83 @@
       "emptyEvent": "No orders are linked to this event."
     },
     "order": {
+      "pageTitle": "Order",
+      "adminOnly": "Only company admins see orders.",
+      "adminOnlyNote": "Purchase screens are closed for the recruiter role.",
+      "toHome": "Back to home",
+      "notFound": "Order not found.",
+      "notFoundNote": "The link may be old, or the order belongs to another company.",
+      "timeline": {
+        "label": "Order status",
+        "step": "Step {step, number} / {total, number}",
+        "awaitingPayment": "Awaiting payment",
+        "paid": "Paid",
+        "delivering": "Being delivered",
+        "delivered": "Delivered",
+        "closed": "Closed",
+        "disputed": "Disputed",
+        "disputedNote": "Side branch: a dispute is open for an item."
+      },
+      "next": {
+        "label": "Next step",
+        "pay": "Pay {amount} by bank transfer; due {date}.",
+        "paymentInfo": "See transfer details",
+        "directUnavailable": "A seller has no approved bank account right now: direct transfer instructions can’t be given. They open once the seller gets the account approved.",
+        "expired": "The order expired because no payment arrived.",
+        "expiredNote": "You can order the same package again.",
+        "offerings": "See packages",
+        "awaiting": "{count, number} items are waiting for your confirmation.",
+        "disputeOpen": "A dispute is open for an item; the Koro team is reviewing it and you’ll see the outcome here.",
+        "disputeUntil": "Last day to dispute: {date}",
+        "evidenceRejected": "Proof rejected; you can’t confirm until a proof is accepted",
+        "completed": "You confirmed the delivery; the order is complete.",
+        "completedNote": "The item closed as delivered and left your to-do list.",
+        "disputed": "Your dispute was sent; the Koro team is reviewing it.",
+        "disputedNote": "You’ll see the outcome on this page."
+      },
+      "columns": {
+        "package": "Package",
+        "quantity": "Qty",
+        "amount": "Amount",
+        "fulfillment": "Delivery status",
+        "evidence": "Proof"
+      },
+      "evidenceStates": {
+        "clean": "Yes",
+        "pending": "Scanning",
+        "rejected": "Rejected",
+        "none": "None"
+      },
+      "summary": {
+        "label": "Order summary",
+        "amount": "Amount",
+        "amountNote": "The total is the amount of the order’s items as returned.",
+        "order": "Order",
+        "refund": "Refund",
+        "refundLink": "Request a refund"
+      },
+      "dialogs": {
+        "confirm": "Confirm delivery",
+        "confirmTitle": "Do you confirm the delivery?",
+        "confirmBody": "{title} is marked as delivered and your right to dispute closes.",
+        "back": "Cancel",
+        "confirmed": "Delivery confirmed.",
+        "dispute": "Dispute",
+        "disputeTitle": "Dispute",
+        "disputeBody": "Write why you dispute {title}. The Koro team reviews it; you’ll see the outcome on this page.",
+        "disputeReason": "Reason for dispute",
+        "disputed": "Dispute sent.",
+        "cancel": "Cancel order",
+        "cancelTitle": "Do you want to cancel the order?",
+        "cancelBody": "A cancelled order can’t be reopened; you’d need to order again.",
+        "cancelKeep": "Keep the order",
+        "cancelReason": "Reason for cancelling",
+        "cancelled": "Order cancelled.",
+        "download": "Download"
+      },
       "back": "Back to orders",
       "title": "Order {no}",
-      "reference": "Transfer reference code",
+      "reference": "Reference code",
       "status": "Status",
       "dates": {
         "placedAt": "Placed",
@@ -1572,8 +1851,8 @@
       },
       "fulfillment": {
         "not_applicable": "Not needed",
-        "pending": "Pending",
-        "marked": "The seller reported delivery",
+        "pending": "Awaiting delivery",
+        "marked": "Awaiting your confirmation",
         "fulfilled": "Delivered",
         "disputed": "Disputed",
         "cancelled": "Cancelled"
@@ -3059,13 +3338,13 @@
     "nav": {
       "items": {
         "home": "Home",
+        "results": "Results",
         "events": "Events",
         "members": "Members",
         "posts": "Posts",
-        "campaigns": "Campaigns",
         "sponsorship": "Sponsorship",
         "finance": "Finance",
-        "candidates": "Candidates",
+        "discovery": "Discovery",
         "messages": "Messages",
         "approvals": "Approvals",
         "clubs": "Clubs",
@@ -3073,6 +3352,7 @@
       },
       "tabs": {
         "overview": "Home",
+        "results": "Results",
         "events": "Events",
         "importedEvents": "Suggestions",
         "members": "Members",
@@ -3080,6 +3360,7 @@
         "invitations": "Invitations",
         "team": "Team",
         "posts": "Posts",
+        "compose": "Write a post",
         "dispatches": "Sends",
         "segments": "Audiences",
         "packages": "Packages",
@@ -3093,7 +3374,7 @@
         "companyProfile": "Company profile",
         "profile": "Profile",
         "audit": "Audit log",
-        "catalog": "Browse",
+        "catalog": "Packages",
         "orders": "Orders",
         "entitlements": "Entitlements",
         "refundRequests": "Refunds",
@@ -3166,6 +3447,7 @@
     "titles": {
       "clubPicker": "Club panel",
       "overview": "Overview",
+      "results": "Results",
       "profile": "Profile",
       "members": "Members",
       "memberCard": "Member card",
@@ -3192,6 +3474,7 @@
       "dispatch": "Dispatch",
       "segments": "Segments",
       "segment": "Segment",
+      "newSegment": "Create audience",
       "offerings": "Offerings",
       "newOffering": "New offering",
       "offering": "Offering",
@@ -3891,6 +4174,36 @@
     "reason": "Reason:"
   },
   "postsManage": {
+    "sonuclar": {
+      "baslik": "Posts",
+      "yaz": "Write a post",
+      "hedefli": "Targeted post",
+      "sekmeAdi": "Post status",
+      "tablo": "Post results",
+      "sutun": {
+        "baslik": "Title",
+        "tur": "Type",
+        "kitle": "Audience",
+        "durum": "Status",
+        "yayin": "Published",
+        "begeni": "Likes",
+        "kaydetme": "Saves",
+        "gonderim": "Dispatch"
+      },
+      "hedef": {
+        "public": "Public",
+        "followers": "Followers",
+        "segment": "Audience"
+      },
+      "tanitim": "Promotion",
+      "gonderimYok": "No dispatch",
+      "gonderimGor": "See dispatch",
+      "ulasti": "<sayi></sayi> reached",
+      "bos": "No posts yet.",
+      "bosMetin": "Once you publish your first post, its results show up here.",
+      "filtreBos": "No records with this filter.",
+      "temizle": "Clear filters"
+    },
     "newTitle": "New post",
     "newIntro": "The post is saved as a draft; you publish it from the list. A new club's first posts go through moderator review before they are published.",
     "companyCommercial": "A company post always carries the promotion (commercial) label: it is not shown to minors.",
@@ -4053,6 +4366,23 @@
     "companyIntro": "The company's posts are shown publicly, to followers or to a targeted audience. Company posts always carry the promotion (commercial) label and are not shown to minors."
   },
   "outreach": {
+    "detail": {
+      "cizelge": "Dispatch status",
+      "durum": "Dispatch status",
+      "ulasti": "How many students it reached",
+      "ulasacak": "How many students it will reach",
+      "planli": "The dispatch is scheduled; numbers appear once it starts.",
+      "planliNot": "Numbers are rounded and shown with a privacy threshold.",
+      "cumle": "Students the dispatch reached: <sayi></sayi>.",
+      "cumleBasarisiz": "The dispatch couldn’t finish: students reached <sayi></sayi>.",
+      "izinVeren": "Consented",
+      "kitle": "Audience",
+      "bosBaslik": "Dispatch",
+      "bulunamadi": "Dispatch not found.",
+      "bulunamadiMetin": "The link may be old, or the dispatch belongs to another company.",
+      "gonderilereDon": "Back to posts",
+      "duyuruyuGor": "See the post"
+    },
     "estimate": {
       "atLeast": "at least {count, number} students",
       "belowThreshold": "fewer than 10 students",
@@ -4060,6 +4390,22 @@
       "approx": "about {count, number} students"
     },
     "count": {
+      "aside": {
+        "label": "Estimated audience",
+        "empty": "Choose at least one criterion.",
+        "count": "Count",
+        "recount": "Count again",
+        "approx": "<q>about</q> {count, number} students",
+        "below": "Fewer than 10 students",
+        "belowBody": "This selection reaches fewer than 10 students; no number is shown.",
+        "tooSmall": "Too few students",
+        "tooSmallBody": "Together with the other criteria this selection reaches too few students. Remove a criterion or widen them.",
+        "exhausted": "Your daily counts are used up.",
+        "exhaustedBody": "They renew tomorrow. Your criteria stay here.",
+        "unchanged": "The criteria haven’t changed; the same selection shows the same number.",
+        "privacy": "For privacy, numbers are rounded and a small offset is added; the same selection shows the same number.",
+        "budget": "Counting is limited by a daily budget. Without a change in the definition, it isn’t counted again."
+      },
       "count": "Count the audience",
       "counting": "Counting…",
       "result": "Estimated audience:",
@@ -4109,8 +4455,12 @@
       "openPost": "Post",
       "openSegment": "Segment",
       "open": "Details",
-      "cancel": "Cancel dispatch",
-      "cancelConfirm": "Cancel the scheduled notice?"
+      "cancel": "Cancel",
+      "cancelTitle": "Do you want to cancel the dispatch?",
+      "cancelKeep": "Keep the dispatch",
+      "cancelSubmit": "Cancel the dispatch",
+      "cancelled": "Dispatch cancelled.",
+      "cancelConfirm": "The scheduled dispatch will never be sent. Your post stays published."
     },
     "failureReasons": {
       "unknown": "The dispatch could not be completed."
@@ -4118,6 +4468,7 @@
     "list": {
       "title": "Dispatches",
       "empty": "No dispatches yet.",
+      "toPosts": "Go to posts",
       "intro": "Notices to the audience of targeted posts. You schedule a notice from the post list or the targeted post form."
     }
   },
@@ -4167,6 +4518,8 @@
     },
     "definition": {
       "group": "Audience definition",
+      "criteria": "Criteria",
+      "editorIntro": "Several choices in one dimension mean “or”; across dimensions they mean “and”.",
       "intro": "Any one choice within a dimension is enough; dimensions together narrow the audience. At most {max, number} dimensions can be used together.",
       "dimensions": "Dimensions used: {count, number}/{max, number}",
       "dimensionsLabel": "Dimensions",
