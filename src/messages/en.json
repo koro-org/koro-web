@@ -491,7 +491,7 @@
       },
       "kitle": {
         "etiket": "Audiences",
-        "cumle": "You have <n>{active}</n> active audiences; the largest is <sayi></sayi>.",
+        "cumle": "You have <n>{active}</n> active audiences; the largest is <sayi></sayi> students.",
         "cumleBos": "You have <n>{active}</n> active audiences.",
         "eylem": "See audiences",
         "grafik": "Audience sizes",
@@ -512,8 +512,8 @@
         "discovery_access": "Discovery access"
       },
       "teslimDurumu": {
-        "pending": "Pending",
-        "marked": "The seller reported delivery",
+        "pending": "Awaiting delivery",
+        "marked": "Awaiting your confirmation",
         "fulfilled": "Delivered",
         "disputed": "Disputed",
         "cancelled": "Cancelled"
@@ -682,7 +682,6 @@
       "slug": "Company page address",
       "slugHint": "You can use lowercase letters, digits and hyphens. It appears in the page address.",
       "emailDomainHint": "The domain of your team's e-mail addresses.",
-      "signOutNote": "For security, all your sessions are closed after registration; you sign in again.",
       "submit": "Send for review",
       "done": {
         "title": "Your company record was received",
@@ -717,7 +716,8 @@
       "tcknKeepHint": "The TCKN on file is not shown. Leave it blank to keep it; a new number replaces the tax ID on file.",
       "tcknPrivacy": "KVKK: Koro only checks this number; it does not store it or show it anywhere.",
       "vknFormat": "A VKN has 10 digits.",
-      "tcknFormat": "A TCKN has 11 digits."
+      "tcknFormat": "A TCKN has 11 digits.",
+      "taxNoNeverPrefilled": "For a sole proprietorship, enter the Turkish ID number; this field is never prefilled."
     },
     "review": {
       "taxIdValid": "Tax ID valid",
@@ -5118,7 +5118,8 @@
       "bulunamadi": "Dispatch not found.",
       "bulunamadiMetin": "The link may be old, or the dispatch belongs to another company.",
       "gonderilereDon": "Back to posts",
-      "duyuruyuGor": "See the post"
+      "duyuruyuGor": "See the post",
+      "kanal": "Channel"
     },
     "estimate": {
       "atLeast": "at least {count, number} students",
@@ -5229,7 +5230,7 @@
       "archive": "Archive segment",
       "archiveConfirm": "Archive \"{name}\"?",
       "editTitle": "Edit segment",
-      "saveChanges": "Save changes",
+      "saveChanges": "Update audience",
       "editNote": "Changing the definition counts the audience again (it uses the company's daily count allowance); renaming alone does not."
     },
     "summary": {
@@ -5270,11 +5271,11 @@
       "closed": "Closed department",
       "remove": "Remove",
       "full": "At most {max, number} choices; remove one to add another.",
-      "attended": "Attendees only (check-in)",
+      "attended": "Checked-in only",
       "attendedHint": "If ticked, only students checked in at the event count; an event without check-in has none.",
       "pickers": {
         "uni": {
-          "title": "Universities",
+          "title": "University",
           "hint": "Students at one of the universities you choose. At most {max, number} universities.",
           "none": "No university chosen.",
           "unknown": "University that could not be read",
@@ -5291,7 +5292,7 @@
           }
         },
         "dept": {
-          "title": "Departments",
+          "title": "Department",
           "hint": "Students in one of the departments you choose; a department implies its university, no need to choose the university as well. At most {max, number} departments.",
           "none": "No department chosen.",
           "unknown": "Department whose name cannot be shown",
@@ -5319,7 +5320,7 @@
           }
         },
         "club": {
-          "title": "Clubs",
+          "title": "Club",
           "hint": "Members of one of the clubs you choose. Sensitive clubs cannot be chosen. At most {max, number} clubs.",
           "none": "No club chosen.",
           "unknown": "Club that could not be read",
@@ -5333,10 +5334,11 @@
             "empty": "No club found for this search.",
             "unavailable": "Sensitive club: cannot be targeted.",
             "pickLabel": "Pick {title}"
-          }
+          },
+          "note": "Sensitive clubs cannot be targeted or selected."
         },
         "event": {
-          "title": "Events",
+          "title": "Event",
           "hint": "Students registered for one of the events you choose. At most {max, number} events.",
           "none": "No event chosen.",
           "unknown": "Event that could not be read",
@@ -5352,7 +5354,8 @@
       },
       "clubCategory": "Club category",
       "clubCategoryHint": "Members of clubs in the chosen categories. Members of sensitive clubs are never included. Leave empty not to use the club category dimension.",
-      "tooSmall": "Too few students"
+      "tooSmall": "Too few students",
+      "selected": "{count, number} selected"
     }
   },
   "offerings": {

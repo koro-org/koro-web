@@ -22,12 +22,12 @@ import { WithdrawRefundRequest } from './refund-request-actions';
 /** Talep durumunun çipi: renk + simge + yazı (koro-design `iadeler.html`). */
 export const REFUND_STATUS: Record<
   RefundRequestRow['status'],
-  { ton: DurumTonu; simge: 'saat' | 'bilgi' | 'onay' | 'eksi' | 'hata' }
+  { ton: DurumTonu; simge: 'saat' | 'bilgi' | 'onay' | 'eksi' | 'uyari' }
 > = {
   open: { ton: 'uyari', simge: 'saat' },
   in_review: { ton: 'vurgu', simge: 'bilgi' },
   accepted: { ton: 'basari', simge: 'onay' },
-  rejected: { ton: 'hata', simge: 'hata' },
+  rejected: { ton: 'hata', simge: 'uyari' },
   withdrawn: { ton: 'notr', simge: 'eksi' },
 };
 
@@ -88,7 +88,10 @@ export function BuyerRefundTable({
       meta: { rowHeader: true },
       enableSorting: false,
       cell: (c) => (
-        <Link href={paths.refundRequest(c.getValue())} className="font-semibold tabular-nums">
+        <Link
+          href={paths.refundRequest(c.getValue())}
+          className="font-semibold text-primary tabular-nums underline underline-offset-4"
+        >
           {c.getValue().slice(0, 8).toUpperCase()}
           <span className="sr-only"> {t('list.detailSr')}</span>
         </Link>
@@ -125,7 +128,9 @@ export function BuyerRefundTable({
     }),
     col.display({
       id: 'eylem',
-      header: t('list.columns.action'),
+      // Prototipte sütun başlığı yalnız ekran okuyucuya ("Eylemler").
+      header: () => <span className="sr-only">{t('list.columns.action')}</span>,
+      meta: { label: t('list.columns.action') },
       cell: (c) =>
         admin && c.row.original.status === 'open' ? (
           <WithdrawRefundRequest refundRequestId={c.row.original.refund_request_id} />

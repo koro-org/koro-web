@@ -491,7 +491,7 @@
       },
       "kitle": {
         "etiket": "Kitleler",
-        "cumle": "<n>{active}</n> etkin kitlen var; en büyüğü <sayi></sayi>.",
+        "cumle": "<n>{active}</n> etkin kitlen var; en büyüğü <sayi></sayi> öğrenci.",
         "cumleBos": "<n>{active}</n> etkin kitlen var.",
         "eylem": "Kitleleri gör",
         "grafik": "Kitle büyüklükleri",
@@ -512,8 +512,8 @@
         "discovery_access": "Keşif erişimi"
       },
       "teslimDurumu": {
-        "pending": "Bekliyor",
-        "marked": "Satıcı teslim ettiğini bildirdi",
+        "pending": "Teslim bekliyor",
+        "marked": "Onayını bekliyor",
         "fulfilled": "Teslim edildi",
         "disputed": "İtirazlı",
         "cancelled": "İptal edildi"
@@ -682,7 +682,6 @@
       "slug": "Şirket sayfası adresi",
       "slugHint": "Küçük harf, rakam ve tire kullanabilirsin. Sayfanın adresinde görünür.",
       "emailDomainHint": "Ekibinin e-posta adreslerindeki alan adı.",
-      "signOutNote": "Güvenlik gereği kayıttan sonra bütün oturumların kapatılır; yeniden giriş yaparsın.",
       "submit": "İncelemeye gönder",
       "done": {
         "title": "Şirket kaydın alındı",
@@ -717,7 +716,8 @@
       "tcknKeepHint": "Kayıtlı TCKN gösterilmez. Boş bırakırsan değişmez; yeni numara yazarsan kayıtlı kimliğin yerine geçer.",
       "tcknPrivacy": "KVKK: Koro bu numarayı yalnız doğrular; saklamaz ve hiçbir yerde göstermez.",
       "vknFormat": "VKN 10 rakamdan oluşur.",
-      "tcknFormat": "TCKN 11 rakamdan oluşur."
+      "tcknFormat": "TCKN 11 rakamdan oluşur.",
+      "taxNoNeverPrefilled": "Şahıs şirketinde TC kimlik numarası yazılır; alan hiçbir zaman önceden dolmaz."
     },
     "review": {
       "taxIdValid": "Vergi kimliği geçerli",
@@ -1189,7 +1189,7 @@
       "sections": "{count, plural, other {# bölüm dolu}}",
       "skills": "Beceriler",
       "languages": "Diller",
-      "experiences": "Deneyimler",
+      "experiences": "Deneyim",
       "years": "{start} – {end}",
       "since": "{start} – devam ediyor",
       "school": "Okul",
@@ -5118,7 +5118,8 @@
       "bulunamadi": "Gönderim bulunamadı.",
       "bulunamadiMetin": "Bağlantı eski olabilir ya da gönderim başka bir şirkete ait.",
       "gonderilereDon": "Gönderiler’e dön",
-      "duyuruyuGor": "Duyuruyu gör"
+      "duyuruyuGor": "Duyuruyu gör",
+      "kanal": "Kanal"
     },
     "estimate": {
       "atLeast": "en az {count, number} öğrenci",
@@ -5229,7 +5230,7 @@
       "archive": "Segmenti arşivle",
       "archiveConfirm": "\"{name}\" arşivlensin mi?",
       "editTitle": "Segmenti düzenle",
-      "saveChanges": "Değişiklikleri kaydet",
+      "saveChanges": "Kitleyi güncelle",
       "editNote": "Tanımı değiştirirsen kitle yeniden sayılır (şirketin günlük sayım hakkından düşer); yalnız adı değiştirmek saymaz."
     },
     "summary": {
@@ -5270,11 +5271,11 @@
       "closed": "Kapanmış bölüm",
       "remove": "Çıkar",
       "full": "En çok {max, number} seçim yapılabilir; eklemek için birini çıkar.",
-      "attended": "Yalnız katılanlar (check-in)",
+      "attended": "Yalnız girişi yapanlar",
       "attendedHint": "İşaretlersen yalnız etkinlikte check-in yapılan öğrenciler sayılır; check-in yapılmayan etkinlikte kimse yoktur.",
       "pickers": {
         "uni": {
-          "title": "Üniversiteler",
+          "title": "Üniversite",
           "hint": "Seçtiğin üniversitelerden birinde okuyan öğrenciler. En çok {max, number} üniversite.",
           "none": "Üniversite seçilmedi.",
           "unknown": "Okunamayan üniversite",
@@ -5291,7 +5292,7 @@
           }
         },
         "dept": {
-          "title": "Bölümler",
+          "title": "Bölüm",
           "hint": "Seçtiğin bölümlerden birinde okuyan öğrenciler; bölüm üniversitesini de belirler, ayrıca üniversite seçmen gerekmez. En çok {max, number} bölüm.",
           "none": "Bölüm seçilmedi.",
           "unknown": "Adı gösterilemeyen bölüm",
@@ -5319,7 +5320,7 @@
           }
         },
         "club": {
-          "title": "Kulüpler",
+          "title": "Kulüp",
           "hint": "Seçtiğin kulüplerden birinin üyesi olan öğrenciler. Hassas kulüpler seçilemez. En çok {max, number} kulüp.",
           "none": "Kulüp seçilmedi.",
           "unknown": "Okunamayan kulüp",
@@ -5333,10 +5334,11 @@
             "empty": "Bu aramayla kulüp bulunamadı.",
             "unavailable": "Hassas kulüp: hedeflemede kullanılamaz.",
             "pickLabel": "{title} kulübünü seç"
-          }
+          },
+          "note": "Hassas kulüpler hedeflenemez; seçilemez."
         },
         "event": {
-          "title": "Etkinlikler",
+          "title": "Etkinlik",
           "hint": "Seçtiğin etkinliklerden birine kaydolmuş öğrenciler. En çok {max, number} etkinlik.",
           "none": "Etkinlik seçilmedi.",
           "unknown": "Okunamayan etkinlik",
@@ -5352,7 +5354,8 @@
       },
       "clubCategory": "Kulüp kategorisi",
       "clubCategoryHint": "Seçilen kategorilerdeki kulüplerin üyeleri. Hassas kulüplerin üyeleri hiçbir zaman dahil edilmez. Seçmezsen kulüp kategorisi boyutu kullanılmaz.",
-      "tooSmall": "Çok az öğrenci"
+      "tooSmall": "Çok az öğrenci",
+      "selected": "{count, number} seçili"
     }
   },
   "offerings": {

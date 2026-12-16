@@ -26,6 +26,10 @@ export const panelKartClassName =
 /** İkincil küçük metin sınıfı (`p1-ikincil`, 13/18; öğesi `Ikincil`). */
 export const ikincilClassName = 'm-0 panel-govde-kucuk text-muted-foreground';
 
+/** Metin içi bağlantı (prototip `p4-geri`, "İade talebi oluştur"): mor, altı çizili. */
+export const baglantiClassName =
+  'inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring lg:min-h-8';
+
 /** Bölüm başlığı (`panel-baslik-2`, 18/26). */
 export function BolumBasligi({ className, ...props }: ComponentProps<'h2'>) {
   return <h2 className={cn('m-0 panel-baslik-2', className)} {...props} />;
@@ -118,12 +122,29 @@ export function IzgaraIskeleti({ count = 3 }: { count?: number }) {
   );
 }
 
-/** Sayfa düzeyi tanım listesi (`p2-liste`): etiket solda, değer sağda; satırlar arasında kıl çizgi. */
-export function TanimListesi({ className, ...props }: ComponentProps<'dl'>) {
+/**
+ * Sayfa düzeyi tanım listesi. `izgara` (varsayılan, prototip `p2-liste`): etiket üstte, değer altta; geniş kapta yan
+ * yana sütunlar, üstte kıl çizgi. `dar` (`p2-liste--dar`): tek sütun, çizgisiz (yan sütun). `satir` (`p4-toplam`):
+ * etiket solda, değer sağda, satırlar arasında kıl çizgi (tutar dökümü).
+ */
+const TANIM_DUZENI = {
+  izgara:
+    'grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-x-6 gap-y-4 border-t pt-4 [&>div]:flex [&>div]:min-w-0 [&>div]:flex-col [&>div]:gap-0.5 [&_dd]:items-start [&_dd]:font-medium',
+  dar: 'grid grid-cols-[minmax(0,1fr)] gap-3 [&>div]:flex [&>div]:min-w-0 [&>div]:flex-col [&>div]:gap-0.5 [&_dd]:items-start [&_dd]:font-medium',
+  satir:
+    'flex flex-col [&>div]:grid [&>div]:grid-cols-[minmax(7rem,2fr)_minmax(0,3fr)] [&>div]:gap-3 [&>div]:border-b [&>div]:py-2.5 [&>div:last-child]:border-b-0',
+} as const;
+
+export function TanimListesi({
+  className,
+  duzen = 'izgara',
+  ...props
+}: ComponentProps<'dl'> & { duzen?: keyof typeof TANIM_DUZENI }) {
   return (
     <dl
       className={cn(
-        'm-0 flex flex-col [&_dd]:m-0 [&_dd]:flex [&_dd]:flex-col [&_dd]:gap-0.5 [&_dt]:panel-govde-kucuk [&_dt]:text-muted-foreground [&>div]:grid [&>div]:grid-cols-[minmax(7rem,2fr)_minmax(0,3fr)] [&>div]:gap-3 [&>div]:border-b [&>div]:py-2.5 [&>div:last-child]:border-b-0',
+        'm-0 [&_dd]:m-0 [&_dd]:flex [&_dd]:flex-col [&_dd]:gap-0.5 [&_dt]:panel-govde-kucuk [&_dt]:text-muted-foreground',
+        TANIM_DUZENI[duzen],
         className,
       )}
       {...props}

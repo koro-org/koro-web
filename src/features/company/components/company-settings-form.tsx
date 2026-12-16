@@ -215,7 +215,7 @@ function SettingsForm({
   if (proofOpen !== proofNeeded) setProofOpen(proofNeeded);
   const dirty = form.formState.isDirty;
   const sizes = SIZE_BANDS.map((value) => ({ value, label: tSize(value) }));
-  const card = cn(panelKartClassName, 'flex flex-col gap-4');
+  const card = cn(panelKartClassName, 'flex flex-col gap-5 [&_div]:mb-0 [&_fieldset]:mb-0');
   return (
     <ApiForm
       id="company-settings"

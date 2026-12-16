@@ -95,12 +95,18 @@ export function EntitlementListView({
     entitlementCol.accessor('quantity_total', {
       header: t('total'),
       meta: { align: 'end' },
-      cell: (c) => c.getValue() ?? '—',
+      cell: (c) => {
+        const v = c.getValue();
+        return v === undefined || v === null ? '—' : format.number(v);
+      },
     }),
     entitlementCol.accessor('quantity_used', {
       header: t('usedColumn'),
       meta: { align: 'end' },
-      cell: (c) => c.getValue() ?? '—',
+      cell: (c) => {
+        const v = c.getValue();
+        return v === undefined || v === null ? '—' : format.number(v);
+      },
     }),
     entitlementCol.accessor('status', {
       header: t('status'),

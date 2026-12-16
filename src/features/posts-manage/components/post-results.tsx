@@ -111,11 +111,8 @@ export function PostResultsTable({
               </TableCell>
               <TableCell label={t(`${s}.yayin`)} className="whitespace-nowrap">
                 {post.published_at
-                  ? format.dateTime(new Date(post.published_at), {
-                      day: 'numeric',
-                      month: 'short',
-                      timeZone: 'Europe/Istanbul',
-                    })
+                  ? // Prototip "Sal 1 Ara": gün adı önce.
+                    `${format.dateTime(new Date(post.published_at), { weekday: 'short', timeZone: 'Europe/Istanbul' })} ${format.dateTime(new Date(post.published_at), { day: 'numeric', month: 'short', timeZone: 'Europe/Istanbul' })}`
                   : '—'}
               </TableCell>
               <TableCell label={t(`${s}.begeni`)} className="tabular-nums md:text-end">

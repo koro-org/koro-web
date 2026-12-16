@@ -59,7 +59,7 @@ export function PlacedOrders({ orgId, orders }: { orgId: string; orders: readonl
                 })
               : t('orderNo', { no: o.order_no })}
           </h2>
-          <TanimListesi className="max-w-120">
+          <TanimListesi duzen="satir" className="max-w-120">
             <div>
               <dt>{t('referenceCode')}</dt>
               <dd className="tabular-nums">{o.order_no}</dd>

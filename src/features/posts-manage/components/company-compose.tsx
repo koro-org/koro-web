@@ -151,7 +151,8 @@ export function CompanyCompose({
     if (first < step) setStep(first);
   }
   return (
-    <div className="flex flex-col gap-6">
+    // Prototip `duyuru-yaz.html`: form ve adım şeridi 720 px'lik sütunda; alanlar sütunun tamamını kaplar.
+    <div className="flex max-w-180 flex-col gap-6 [&_input]:max-w-none [&_select]:max-w-none [&_textarea]:max-w-none">
       {pendingReview ? <PanelBant ton="uyari">{t('pendingBand')}</PanelBant> : null}
       <Steps step={step} listRef={headingRef} />
       <ApiForm
@@ -237,7 +238,7 @@ function Steps({
       ref={listRef}
       tabIndex={-1}
       aria-label={t('label')}
-      className="m-0 grid list-none grid-cols-3 gap-2 p-0 outline-none"
+      className="relative m-0 grid list-none grid-cols-3 gap-2 p-0 outline-none before:absolute before:top-5.5 before:right-5.5 before:left-5.5 before:h-0.5 before:bg-border"
     >
       {names.map((name, i) => {
         const n = (i + 1) as ComposeStep;
@@ -257,7 +258,7 @@ function Steps({
             <span
               aria-hidden="true"
               className={cn(
-                'grid size-11 place-items-center rounded-full font-bold tabular-nums',
+                'relative grid size-11 place-items-center rounded-full bg-card font-bold tabular-nums',
                 current && 'bg-koro-limon text-koro-limon-ustu',
                 done && 'bg-primary text-primary-foreground',
                 !current && !done && 'border-2 border-dashed border-koro-mandalina text-foreground',
@@ -318,7 +319,7 @@ function ChipChoices({
               />
               <label
                 htmlFor={optionId}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 font-semibold ring-1 ring-border ring-inset peer-checked:bg-primary peer-checked:text-primary-foreground peer-checked:ring-primary peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring lg:min-h-9 [&>svg]:hidden peer-checked:[&>svg]:block"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-card px-4 text-sm font-semibold ring-[1.5px] ring-input ring-inset peer-checked:bg-primary peer-checked:text-primary-foreground peer-checked:ring-primary peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring lg:min-h-9 [&>svg]:hidden peer-checked:[&>svg]:block"
               >
                 <CheckIcon aria-hidden="true" className="size-4" />
                 {o.label}
@@ -332,7 +333,7 @@ function ChipChoices({
 }
 
 const actions = 'flex flex-wrap gap-3 pt-2';
-const twoColumns = 'grid grid-cols-1 items-start gap-4 sm:grid-cols-2';
+const twoColumns = 'grid grid-cols-1 items-start gap-x-4 gap-y-5 sm:grid-cols-2 [&>div]:mb-0';
 
 function ContentStep({
   orgId,
@@ -349,7 +350,10 @@ function ContentStep({
   const kind = useWatch({ name: 'kind' }) as (typeof POST_KINDS)[number];
   const applyVia = useWatch({ name: 'opportunity.apply_via' }) as string;
   return (
-    <fieldset className="m-0 flex flex-col gap-4 border-0 p-0" aria-label={t('steps.content')}>
+    <fieldset
+      className="m-0 flex flex-col gap-5 border-0 p-0 [&>div]:mb-0"
+      aria-label={t('steps.content')}
+    >
       <ChipChoices
         name="kind"
         type="radio"

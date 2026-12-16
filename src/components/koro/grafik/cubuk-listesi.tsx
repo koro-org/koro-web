@@ -53,7 +53,7 @@ export function CubukListesi({
         />
       }
     >
-      <ul className="grid grid-cols-[minmax(96px,2fr)_minmax(64px,3fr)_auto] gap-x-3 gap-y-2 @max-[560px]:grid-cols-[minmax(0,1fr)_auto]">
+      <ul className="m-0 grid list-none p-0 grid-cols-[minmax(96px,2fr)_minmax(64px,3fr)_auto] gap-x-3 gap-y-2 @max-[560px]:grid-cols-[minmax(0,1fr)_auto]">
         {satirlar.map((satir) => {
           const esikAlti = satir.deger.tur === 'esikAlti';
           const oran = esikAlti

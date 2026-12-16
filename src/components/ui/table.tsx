@@ -16,11 +16,19 @@ import { cn } from '@/lib/utils';
  *   </TableBody>
  * </Table>
  * ```
+ *
+ * Panel yoğunluğunda (`data-density="panel"`, geniş ekran) prototipin `koro-tablo-kap` + `koro-tablo` görünümü: ince
+ * çerçeveli 16 px köşeli kap, tonlu 12 px başlık satırı, hücre başına üst çizgi, 40 px satır, üzerine gelince ton
+ * (WEB-121). Ayrık kenarlık modelinde satırın kendi çizgisi çizilmez; çizgi hücrelerdedir.
  */
 export function Table({ className, ...props }: ComponentProps<'table'>) {
   return (
     <table
-      className={cn('mb-4 block w-full text-sm md:table md:border-collapse', className)}
+      className={cn(
+        'mb-4 block w-full text-sm md:table md:border-collapse',
+        'md:panel:border-separate md:panel:border-spacing-0 md:panel:rounded-2xl md:panel:shadow-[inset_0_0_0_1px_var(--border)]',
+        className,
+      )}
       {...props}
     />
   );
@@ -45,7 +53,7 @@ export function TableRow({ className, ...props }: ComponentProps<'tr'>) {
   return (
     <tr
       className={cn(
-        'flex flex-col gap-1 rounded-lg border bg-card p-3 md:table-row md:rounded-none md:border-0 md:border-b md:bg-transparent md:p-0',
+        'flex flex-col gap-1 rounded-lg border bg-card p-3 md:table-row md:rounded-none md:border-0 md:border-b md:bg-transparent md:p-0 md:panel:hover:bg-muted/60',
         className,
       )}
       {...props}
@@ -59,6 +67,7 @@ export function TableHeader({ className, ...props }: ComponentProps<'th'>) {
       scope="col"
       className={cn(
         'border-b px-3 py-2 text-start align-bottom font-semibold text-muted-foreground',
+        'md:panel:h-10 md:panel:border-b-0 md:panel:bg-muted md:panel:py-0 md:panel:align-middle md:panel:text-xs md:panel:leading-4 md:panel:whitespace-nowrap md:panel:first:rounded-tl-2xl md:panel:last:rounded-tr-2xl',
         className,
       )}
       {...props}
@@ -78,6 +87,7 @@ export function TableCell({
       data-label={label}
       className={cn(
         'block min-w-0 md:table-cell md:px-3 md:py-2 md:align-top',
+        'md:panel:h-10 md:panel:border-t md:panel:align-middle',
         label &&
           'before:mr-2 before:font-medium before:text-muted-foreground before:content-[attr(data-label)] md:before:content-none',
         className,
@@ -94,6 +104,7 @@ export function TableRowHeader({ className, ...props }: ComponentProps<'th'>) {
       scope="row"
       className={cn(
         'block min-w-0 text-start font-semibold md:table-cell md:px-3 md:py-2 md:align-top',
+        'md:panel:h-10 md:panel:border-t md:panel:align-middle',
         className,
       )}
       {...props}

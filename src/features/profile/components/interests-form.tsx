@@ -72,6 +72,7 @@ export function InterestsForm({ interests }: { interests: StudentProfileSelfDTO[
           name="interests"
           max={INTERESTS_MAX}
           appearance="cip"
+          hideLegend
           hint={t('hint', { max: INTERESTS_MAX })}
           options={INTERESTS.map((value) => ({ value, label: tCategory(value) }))}
         />

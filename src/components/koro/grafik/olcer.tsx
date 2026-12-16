@@ -86,7 +86,7 @@ export function OlcerListesi({
         />
       }
     >
-      <ul className="flex flex-col gap-4">
+      <ul className="m-0 flex list-none flex-col gap-4 p-0">
         {olcerler.map((o) => (
           <li key={o.anahtar}>
             <Olcer olcer={o} />

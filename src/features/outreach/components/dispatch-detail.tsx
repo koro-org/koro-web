@@ -110,9 +110,9 @@ function Cizelge({ status }: { status: DispatchDTO['status'] }) {
 
 function Satir({ ad, children }: { ad: string; children: ReactNode }) {
   return (
-    <div className="grid grid-cols-[112px_minmax(0,1fr)] gap-3 border-t py-3">
+    <div className="flex min-w-0 flex-col gap-0.5">
       <dt className="panel-govde-kucuk font-normal text-muted-foreground">{ad}</dt>
-      <dd className="m-0 flex flex-col gap-0.5 panel-govde">{children}</dd>
+      <dd className="m-0 flex flex-col items-start gap-0.5 panel-govde font-medium">{children}</dd>
     </div>
   );
 }
@@ -197,13 +197,13 @@ export function DispatchDetailCards({
           {t('detail.durum')}
         </h2>
         <Cizelge status={d.status} />
-        <dl className="m-0">
-          <Satir ad={t('dispatch.channels')}>{kanallar}</Satir>
+        <dl className="m-0 grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-x-6 gap-y-4 border-t pt-4">
+          <Satir ad={t('detail.kanal')}>{kanallar}</Satir>
           <Satir ad={t('detail.kitle')}>
             {segment ? (
               <>
                 {segmentHref ? <Link href={segmentHref}>{segment.name}</Link> : segment.name}
-                <Ikincil>
+                <Ikincil className="font-normal">
                   <SayiMetni sayi={kitleTahmini(segment.estimate)} birim="ogrenci" />
                 </Ikincil>
               </>

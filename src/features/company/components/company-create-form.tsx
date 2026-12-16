@@ -93,7 +93,8 @@ export function CompanyCreateForm() {
   if (created) return <CompanyCreated created={created} />;
 
   return (
-    <div className="flex flex-col gap-6">
+    // Prototip `basvuru.html`: alanlar sütunun tamamını kaplar (`max-w-xl` sınırı yok).
+    <div className="flex flex-col gap-6 [&_input:not([type=checkbox],[type=radio])]:max-w-none [&_select]:max-w-none">
       <h1 className="m-0 panel-baslik-1">{t('title')}</h1>
       <ApiForm
         id="company-create"
@@ -126,7 +127,7 @@ export function CompanyCreateForm() {
           setCreated({ orgId: org.org_id, name: org.name });
         }}
       >
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-5 [&_div]:mb-0 [&_fieldset]:mb-0">
           {failed ? (
             <HataKutusu
               title={t('failedTitle')}
@@ -165,7 +166,6 @@ export function CompanyCreateForm() {
           <TextField name="website_url" type="url" inputMode="url" spellCheck={false} />
           <TextField name="slug" spellCheck={false} autoCapitalize="off" hint={t('slugHint')} />
           <p className={ikincilClassName}>{t('reviewNote')}</p>
-          <p className={ikincilClassName}>{t('signOutNote')}</p>
           <div>
             <SubmitButton>{failed ? t('retry') : t('submit')}</SubmitButton>
           </div>
@@ -175,7 +175,7 @@ export function CompanyCreateForm() {
   );
 }
 
-const twoColumns = 'grid grid-cols-1 items-start gap-4 sm:grid-cols-2';
+const twoColumns = 'grid grid-cols-1 items-start gap-x-4 gap-y-5 sm:grid-cols-2';
 
 /**
  * Kayıt alındı (koro-design `basvuru.html` `durum=gonderildi`): "Şirket kaydın alındı" + kart. Go bütün oturumları

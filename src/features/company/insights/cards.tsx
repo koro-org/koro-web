@@ -317,7 +317,7 @@ export function KitleKarti({ on, kapsam, href, stats }: KartOrtak & { stats: Com
               n: N,
               sayi: () => (
                 <Vurgu>
-                  <SayiMetni sayi={kitleTahmini(enBuyuk.estimate)} birim="ogrenci" />
+                  <SayiMetni sayi={kitleTahmini(enBuyuk.estimate)} />
                 </Vurgu>
               ),
             })

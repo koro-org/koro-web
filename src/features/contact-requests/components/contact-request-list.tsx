@@ -101,7 +101,7 @@ export function ContactRequestListView({
       header: t('list.columns.createdAt'),
       cell: (c) => (
         <time dateTime={c.getValue()} className="whitespace-nowrap">
-          {format.dateTime(new Date(c.getValue()), { day: 'numeric', month: 'short' })}
+          {`${format.dateTime(new Date(c.getValue()), { weekday: 'short', timeZone: 'Europe/Istanbul' })} ${format.dateTime(new Date(c.getValue()), { day: 'numeric', month: 'short', timeZone: 'Europe/Istanbul' })}`}
         </time>
       ),
     }),
@@ -134,7 +134,9 @@ export function ContactRequestListView({
     }),
     col.display({
       id: 'eylem',
-      header: t('list.columns.action'),
+      // Prototipte sütun başlığı yalnız ekran okuyucuya ("Eylemler").
+      header: () => <span className="sr-only">{t('list.columns.action')}</span>,
+      meta: { label: t('list.columns.action') },
       cell: (c) => {
         const r = c.row.original;
         if (r.status === 'pending') {

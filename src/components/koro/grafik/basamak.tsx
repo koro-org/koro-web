@@ -54,7 +54,7 @@ export function Basamak({
         />
       }
     >
-      <ol className="grid grid-cols-[24px_minmax(80px,2fr)_minmax(64px,3fr)_auto] gap-x-3 gap-y-2 @max-[560px]:grid-cols-[24px_minmax(0,1fr)_auto]">
+      <ol className="m-0 grid list-none p-0 grid-cols-[24px_minmax(80px,2fr)_minmax(64px,3fr)_auto] gap-x-3 gap-y-2 @max-[560px]:grid-cols-[24px_minmax(0,1fr)_auto]">
         {adimlar.map((adim, i) => {
           const esikAlti = adim.deger.tur === 'esikAlti';
           const oran = esikAlti

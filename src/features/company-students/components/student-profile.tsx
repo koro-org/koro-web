@@ -38,7 +38,7 @@ export async function StudentProfile({ profile: p }: { profile: StudentProfileL3
         <BolumBasligi id="ogrenci-hakkinda">{t('about')}</BolumBasligi>
         {p.headline ? <p className="m-0 text-xl leading-7 font-bold">{p.headline}</p> : null}
         {p.about ? <Paragraphs text={p.about} /> : null}
-        <TanimListesi className="max-w-120">
+        <TanimListesi duzen="dar" className="max-w-120">
           <div>
             <dt>{t('university')}</dt>
             <dd>{p.university.name}</dd>
