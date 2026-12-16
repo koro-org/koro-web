@@ -1,14 +1,13 @@
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
+import { DurumCipi, PanelBant, PanelSayfa } from '@/components/koro/panel/panel-p2';
 import { companyAdminHint } from '@/features/company/roles';
-import { orgTitle } from '@/features/org/metadata';
 import { fetchMine } from '@/features/me/server/fetch';
+import { OfferingPurchase, OfferingSummary } from '@/features/purchases/components/offering-page';
+import { orgTitle } from '@/features/org/metadata';
 import { openOrgPage, type OrgRouteParams } from '@/features/org/server/context';
 import { guardOrgPage } from '@/features/org/server/guard';
-import { OfferingDetails } from '@/features/offerings/components/offering-details';
-import { AddToCart } from '@/features/purchases/components/add-to-cart';
-import { Link } from '@/i18n/navigation';
 import {
   getGetOfferingUrl,
   type getOfferingResponse,
@@ -18,37 +17,53 @@ import { isUuid } from '@/lib/ids';
 export const generateMetadata = orgTitle('offering');
 
 /**
- * Teklif (WEB-013; `getOffering`) ve sepete koyma (WEB-023). Sepet formu yalnız satıştaki teklifte ve şirket yöneticisi
- * ipucunda; sipariş sepet sayfasında tek `createOrder` ile verilir (fatura bilgisi orada seçilir).
+ * Paket ayrıntısı (WEB-013 `getOffering` → WEB-114 koro-design `paket.html`): başlıkta paket adı + kategori çipi;
+ * solda "Ne alınıyor", "Açıklama", "Etkinlik ve kulüp"; sağda fiyat kartı ve sepete ekleme (WEB-023, yalnız yönetici
+ * ipucunda; recruiter'a "Satın alma yöneticilere açık."). Satış kapalıysa (tükendi, satış bitti, kayıt incelemede)
+ * düğme kapalı + neden. Sipariş sepet sayfasında tek `createOrder` ile verilir.
  */
 export default async function Page({ params }: OrgRouteParams<{ teklif: string }>) {
   const ctx = await openOrgPage(params, 'company');
   const { teklif } = await params;
   if (!isUuid(teklif)) notFound();
   return guardOrgPage(async () => {
-    const admin = companyAdminHint(ctx.role);
-    const [t, offering] = await Promise.all([
+    const [t, tShell, tCat, offering] = await Promise.all([
       getTranslations('purchases.offering'),
+      getTranslations('company.insights.onay'),
+      getTranslations('purchases.categories'),
       fetchMine<getOfferingResponse>(getGetOfferingUrl(teklif)),
     ]);
+    const pending = ctx.org.status === 'pending_review';
+    const closedReason =
+      offering.status === 'sold_out'
+        ? t('closed.soldOut')
+        : offering.status !== 'active'
+          ? t('closed.ended')
+          : pending
+            ? t('closed.pending')
+            : undefined;
+    const category = offering.service.category;
     return (
       <main id="main">
-        <p>
-          <Link href={ctx.paths.offerings}>{t('back')}</Link>
-        </p>
-        <h1>{offering.title}</h1>
-        <p>{t('seller', { name: offering.seller.name })}</p>
-        <OfferingDetails offering={offering} />
-        {offering.status === 'active' && admin ? (
-          <AddToCart
-            orgId={ctx.orgId}
-            userId={ctx.userId}
-            offeringId={offering.offering_id}
-            title={offering.title}
-            perBuyerLimit={offering.per_buyer_limit}
-          />
-        ) : null}
-        {offering.status === 'active' && !admin ? <p>{t('adminOnly')}</p> : null}
+        <PanelSayfa genis>
+          {pending ? <PanelBant ton="uyari">{tShell('bant')}</PanelBant> : null}
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="m-0 panel-baslik-1">{offering.title}</h1>
+            <DurumCipi>
+              {tCat.has(category as never) ? tCat(category as never) : category}
+            </DurumCipi>
+          </div>
+          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+            <OfferingSummary offering={offering} />
+            <OfferingPurchase
+              offering={offering}
+              orgId={ctx.orgId}
+              userId={ctx.userId}
+              admin={companyAdminHint(ctx.role)}
+              {...(closedReason ? { closedReason } : {})}
+            />
+          </div>
+        </PanelSayfa>
       </main>
     );
   });

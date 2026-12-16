@@ -5,8 +5,13 @@ import { useState } from 'react';
 import { z } from 'zod';
 
 import { ApiForm } from '@/components/forms/api-form';
-import { SubmitButton, TextField } from '@/components/forms/fields';
-import { ResultPanel } from '@/components/forms/result-panel';
+import { focusOnMount } from '@/components/forms/focus';
+import { SelectField, SubmitButton, TextField } from '@/components/forms/fields';
+import { istekKimligi, bolumHatasiMi } from '@/components/koro/panel/hata';
+import { cumleSinifi, YalinKart } from '@/components/koro/panel/panel-p2';
+import { HataKutusu, ikincilClassName } from '@/components/koro/panel/sayfa';
+import { buttonVariants } from '@/components/ui/button';
+import { SIZE_BANDS } from '@/features/companies/view';
 import { useClearSessionState } from '@/features/auth/session-cleanup';
 import { signInHref } from '@/features/public/components/sign-in-action';
 import { Link } from '@/i18n/navigation';
@@ -16,10 +21,10 @@ import { okData } from '@/lib/api/http';
 import { useIdempotencyKeeper } from '@/lib/idempotency';
 import { blankAsUndefined, filled } from '@/lib/forms/schema';
 import { useApiForm } from '@/lib/forms/use-api-form';
-import { orgPanelPaths } from '@/lib/routes';
+import { COMPANY_PANEL_PATH, orgPanelPaths } from '@/lib/routes';
 
 import { TAX_ID_CHECK, checkTaxId, taxIdBody } from '../tax-id';
-import { COMPANY_FIELD_INVALID, CompanyFields, useCompanyFieldLabels } from './company-fields';
+import { COMPANY_FIELD_INVALID, useCompanyFieldLabels } from './company-fields';
 import { TaxIdFields, useTaxIdLabels } from './tax-id-fields';
 
 /**
@@ -30,7 +35,7 @@ import { TaxIdFields, useTaxIdLabels } from './tax-id-fields';
  * sonra `?next=` yeni şirketin paneline döner (durumu `OrgShell` ve genel bakış gösterir).
  *
  * Şema `CreateCompanyBody`'den (Orval Zod; kural kopyası yok); şirket alanları profil düzenlemeyle ortak
- * (`CompanyFields`). Adres (slug) boşsa Go addan türetir. Vergi kimliği **zorunlu** (BE-165, Q-45; WEB-054): VKN ya da
+ * (`useCompanyFieldLabels`). Adres (slug) boşsa Go addan türetir. Vergi kimliği **zorunlu** (BE-165, Q-45; WEB-054): VKN ya da
  * şahıs şirketi için TCKN + vergi dairesi (`TaxIdFields`; istemcide yalnız biçim, sağlama Go'da; gövdeye yalnız seçilen
  * türün numarası: `taxIdBody`); eksikse Go 422 `orgs.tax_id_required` alanların yanında. Fatura unvanı, adres ve MERSİS
  * kayıttan sonra yasal tarafla verilir. Kimin kayıt açabileceğine (reşit, platform rolü yok; 03 k-cmp) Go karar verir.
@@ -59,14 +64,18 @@ const schema = z
 
 type Created = { orgId: string; name: string };
 
+/** Gönderim ağ ya da sunucu hatasıyla düştüyse (bilgiler formda kalır): "Kaydın gönderilemedi." + istek kimliği. */
+type Failed = { requestId?: string };
+
 export function CompanyCreateForm() {
   const t = useTranslations('company.create');
-  const tProfile = useTranslations('org.profile');
+  const tSize = useTranslations('companies.sizeBands');
   const companyLabels = useCompanyFieldLabels();
   const taxLabels = useTaxIdLabels();
   const clearSessionState = useClearSessionState();
   const idempotency = useIdempotencyKeeper();
   const [created, setCreated] = useState<Created>();
+  const [failed, setFailed] = useState<Failed>();
   const form = useApiForm(schema, {
     name: '',
     slug: '',
@@ -84,56 +93,120 @@ export function CompanyCreateForm() {
   if (created) return <CompanyCreated created={created} />;
 
   return (
-    <ApiForm
-      id="company-create"
-      form={form}
-      invalidMessages={COMPANY_FIELD_INVALID}
-      labels={{
-        name: t('name'),
-        slug: t('slug'),
-        ...companyLabels,
-        ...taxLabels,
-        website_url: tProfile('website'),
-      }}
-      submit={async ({ tax_id_kind, tax_no, tckn, ...values }) => {
-        const body = { ...values, ...taxIdBody({ tax_id_kind, tax_no, tckn }) };
-        return okData(await createCompany(body, { headers: idempotency.headers(body) }));
-      }}
-      onSuccess={(org) => {
-        idempotency.reset();
-        // Go oturumları kapattı: çıkıştaki gibi kişisel istemci durumu kalmasın.
-        clearSessionState();
-        setCreated({ orgId: org.org_id, name: org.name });
-      }}
-    >
-      <TextField name="name" autoComplete="organization" required />
-      <TextField name="slug" spellCheck={false} autoCapitalize="off" hint={t('slugHint')} />
-      <CompanyFields required emailDomainHint={t('emailDomainHint')} />
-      <TaxIdFields required />
-      <TextField
-        name="website_url"
-        type="url"
-        inputMode="url"
-        spellCheck={false}
-        hint={t('websiteHint')}
-      />
-      <p>{t('legalNote')}</p>
-      <p>{t('signOutNote')}</p>
-      <SubmitButton>{t('submit')}</SubmitButton>
-    </ApiForm>
+    <div className="flex flex-col gap-6">
+      <h1 className="m-0 panel-baslik-1">{t('title')}</h1>
+      <ApiForm
+        id="company-create"
+        form={form}
+        invalidMessages={COMPANY_FIELD_INVALID}
+        labels={{
+          name: t('name'),
+          ...companyLabels,
+          ...taxLabels,
+          website_url: t('website'),
+          slug: t('slug'),
+        }}
+        submit={async ({ tax_id_kind, tax_no, tckn, ...values }) => {
+          setFailed(undefined);
+          const body = { ...values, ...taxIdBody({ tax_id_kind, tax_no, tckn }) };
+          try {
+            return okData(await createCompany(body, { headers: idempotency.headers(body) }));
+          } catch (error) {
+            if (bolumHatasiMi(error)) {
+              const requestId = istekKimligi(error);
+              setFailed(requestId ? { requestId } : {});
+            }
+            throw error;
+          }
+        }}
+        onSuccess={(org) => {
+          idempotency.reset();
+          // Go oturumları kapattı: çıkıştaki gibi kişisel istemci durumu kalmasın.
+          clearSessionState();
+          setCreated({ orgId: org.org_id, name: org.name });
+        }}
+      >
+        <div className="flex flex-col gap-4">
+          {failed ? (
+            <HataKutusu
+              title={t('failedTitle')}
+              body={
+                <>
+                  {t('failedBody')}
+                  {failed.requestId ? (
+                    <span className="block break-all">
+                      {t('requestId', { id: failed.requestId })}
+                    </span>
+                  ) : null}
+                </>
+              }
+            />
+          ) : null}
+          <TextField name="name" autoComplete="organization" required />
+          <div className={twoColumns}>
+            <TextField name="sector_code" spellCheck={false} hint={t('sectorHint')} required />
+            <SelectField
+              name="size_band"
+              empty={t('chooseSize')}
+              options={SIZE_BANDS.map((value) => ({ value, label: tSize(value) }))}
+              required
+            />
+          </div>
+          <TaxIdFields required />
+          <div className={twoColumns}>
+            <TextField name="hq_city" autoComplete="address-level2" />
+            <TextField
+              name="email_domain"
+              spellCheck={false}
+              autoCapitalize="off"
+              hint={t('emailDomainHint')}
+            />
+          </div>
+          <TextField name="website_url" type="url" inputMode="url" spellCheck={false} />
+          <TextField name="slug" spellCheck={false} autoCapitalize="off" hint={t('slugHint')} />
+          <p className={ikincilClassName}>{t('reviewNote')}</p>
+          <p className={ikincilClassName}>{t('signOutNote')}</p>
+          <div>
+            <SubmitButton>{failed ? t('retry') : t('submit')}</SubmitButton>
+          </div>
+        </div>
+      </ApiForm>
+    </div>
   );
 }
 
+const twoColumns = 'grid grid-cols-1 items-start gap-4 sm:grid-cols-2';
+
+/**
+ * Kayıt alındı (koro-design `basvuru.html` `durum=gonderildi`): "Şirket kaydın alındı" + kart. Go bütün oturumları
+ * kapattığı için "Panele git" ve "Şirketlerimi gör" yeniden girişten geçer (`?next=`); oturumun kapandığı söylenir.
+ */
 function CompanyCreated({ created }: { created: Created }) {
   const t = useTranslations('company.create.done');
   const next = orgPanelPaths('company', created.orgId).home;
   return (
-    <ResultPanel title={t('title')}>
-      <p>{t('pending', { name: created.name })}</p>
-      <p>{t('signedOut')}</p>
-      <p>
-        <Link href={signInHref(next)}>{t('login')}</Link>
-      </p>
-    </ResultPanel>
+    <div className="flex flex-col gap-6">
+      <h1 ref={focusOnMount} tabIndex={-1} className="m-0 panel-baslik-1 outline-none">
+        {t('title')}
+      </h1>
+      <YalinKart>
+        <div role="status" className="flex flex-col items-start gap-3">
+          <p className={cumleSinifi}>{t('lead')}</p>
+          <p className={ikincilClassName}>{t('pending', { name: created.name })}</p>
+          <p className={ikincilClassName}>{t('signedOut')}</p>
+          <div className="flex flex-wrap gap-3">
+            <Link href={signInHref(next)} className={buttonVariants({ size: 'sm' })}>
+              {t('toPanel')}
+            </Link>
+            <Link
+              href={signInHref(COMPANY_PANEL_PATH)}
+              className={buttonVariants({ variant: 'secondary', size: 'sm' })}
+            >
+              {t('toCompanies')}
+            </Link>
+          </div>
+        </div>
+      </YalinKart>
+    </div>
   );
 }

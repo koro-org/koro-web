@@ -1,5 +1,6 @@
 'use client';
 
+import { TriangleAlertIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useMemo, useState } from 'react';
 import { useFormContext, useFormState, useWatch } from 'react-hook-form';
@@ -8,11 +9,16 @@ import { z } from 'zod';
 import { ApiForm, fieldErrorKey, fieldId } from '@/components/forms/api-form';
 import { SelectField, SubmitButton } from '@/components/forms/fields';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { BosDurum } from '@/components/koro/bos-durum';
+import { PanelBaslik, YalinKart } from '@/components/koro/panel/panel-p2';
+import {
+  BolumBasligi,
+  HataKutusu,
+  ikincilClassName,
+  panelKartClassName,
+} from '@/components/koro/panel/sayfa';
 import { buttonVariants } from '@/components/ui/button';
-import { SectionCard } from '@/components/ui/card';
-import { DescriptionList } from '@/components/ui/description-list';
-import { EmptyState } from '@/components/ui/empty-state';
-import { noticeVariants } from '@/components/ui/notice';
+import { fieldClasses } from '@/components/ui/field';
 import { Link } from '@/i18n/navigation';
 import { createOrder } from '@/lib/api/generated/endpoints/orders/orders';
 import type { OrderDTO } from '@/lib/api/generated/model';
@@ -23,9 +29,9 @@ import { useApiForm, useKeyTranslator } from '@/lib/forms/use-api-form';
 import { useIdempotencyKeeper } from '@/lib/idempotency';
 import { formatMoney, formatRateBp } from '@/lib/money';
 import { orgPanelPaths } from '@/lib/routes';
+import { cn } from '@/lib/utils';
 
 import {
-  CART_MAX_LINES,
   CART_QUANTITY_MAX,
   CART_QUANTITY_MIN,
   type CartLine,
@@ -112,7 +118,8 @@ export function CartCheckout({
 
   // Önizlemenin reddi: satırın konumu (`body.lines[i].offering_id`) o satıra, gerisi önizleme bölümüne (sipariş formuyla
   // aynı eşleme, `problemOutcome`). Reddedilen her kalem aynı anda işaretlenir (BE-139), metni girdinin kendi kodundan
-  // (`errors[i].code`, BE-140), yoksa problemin kodundan.
+  // (`errors[i].code`, BE-140), yoksa problemin kodundan. Ret gönderimi engellemez (Go yine denetler); düğmenin yanında
+  // neden yazar.
   const outcome =
     quote.error === undefined
       ? undefined
@@ -124,6 +131,7 @@ export function CartCheckout({
         );
   const refused = new Map(outcome?.fieldIssues.map((issue) => [issue.field, issue.messageKey]));
   const amounts = quote.orders ? quotedLines(quote.orders) : undefined;
+  const noParty = parties.length === 0;
 
   const labels = {
     ...(Object.fromEntries(
@@ -132,19 +140,36 @@ export function CartCheckout({
     buyer_party_id: t('party'),
   };
   return (
-    <SectionCard aria-labelledby="cart-title">
-      <h2 id="cart-title">{t('linesTitle', { count: cart.lines.length, max: CART_MAX_LINES })}</h2>
-      <p className="text-sm text-muted-foreground">{t('memoryNote')}</p>
+    <>
+      <PanelBaslik>{t('title')}</PanelBaslik>
       {uncertain ? (
-        <p role="status" className={noticeVariants({ variant: 'warning', className: 'mb-4' })}>
-          {t('unknownOutcome')} <Link href={paths.company.orders}>{t('allOrders')}</Link>
-        </p>
+        <YalinKart>
+          <HataKutusu
+            role="status"
+            icon={TriangleAlertIcon}
+            title={t('unknownOutcome.title')}
+            body={t('unknownOutcome.body')}
+            action={
+              <Link
+                href={paths.company.orders}
+                className={buttonVariants({ variant: 'secondary', size: 'sm' })}
+              >
+                {t('allOrders')}
+              </Link>
+            }
+          />
+        </YalinKart>
       ) : null}
       {cart.lines.length === 0 ? (
-        <EmptyState
+        <BosDurum
+          kind="start"
           title={t('empty')}
+          description={t('emptyBody')}
           action={
-            <Link href={paths.offerings} className={buttonVariants({ variant: 'outline' })}>
+            <Link
+              href={paths.offerings}
+              className={buttonVariants({ variant: 'secondary', size: 'sm' })}
+            >
               {t('catalogLink')}
             </Link>
           }
@@ -174,45 +199,82 @@ export function CartCheckout({
             setPlaced(result.orders);
           }}
         >
-          <ol className="mb-4 list-none divide-y p-0 [&>li]:py-4 [&>li:first-child]:pt-0">
-            {cart.lines.map((line, i) => (
-              <li key={line.offeringId}>
-                <CartLineItem
-                  orgId={orgId}
-                  index={i}
-                  line={line}
-                  summary={quote.summaries.get(line.offeringId)}
-                  amounts={amounts?.get(line.offeringId)}
-                  refusedKey={refused.get(`lines.${i}`)}
-                  onQuantity={(quantity) => setQuantity(line.offeringId, quantity)}
-                  onRemove={() => remove(line.offeringId)}
-                />
-              </li>
-            ))}
-          </ol>
-          {parties.length === 0 ? (
-            <p>
-              {t('noParty')} <Link href={paths.legalParties}>{t('partiesLink')}</Link>
-            </p>
-          ) : null}
-          <SelectField
-            name="buyer_party_id"
-            empty={t('chooseParty')}
-            options={parties.map((p) => ({ value: p.partyId, label: p.title }))}
-            hint={t('partyHint')}
-            required
-          />
-          <CartQuoteSection
-            quote={quote}
-            idle={'idle' in request ? request.idle : undefined}
-            formMessageKey={outcome?.formMessageKey}
-            refusedLines={refused.size}
-          />
-          <p>{t('paymentNote')}</p>
-          <SubmitButton>{t('submit')}</SubmitButton>
+          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+            <div className="flex min-w-0 flex-col gap-6">
+              <section aria-labelledby="cart-party" className="flex flex-col gap-3">
+                <BolumBasligi id="cart-party">{t('partyTitle')}</BolumBasligi>
+                {noParty ? (
+                  <>
+                    <p className="m-0">{t('noParty')}</p>
+                    <p className="m-0">
+                      <Link href={paths.legalParties} className={buttonVariants({ size: 'sm' })}>
+                        {t('partiesLink')}
+                      </Link>
+                    </p>
+                  </>
+                ) : (
+                  <SelectField
+                    name="buyer_party_id"
+                    empty={t('chooseParty')}
+                    options={parties.map((p) => ({ value: p.partyId, label: p.title }))}
+                    required
+                  />
+                )}
+              </section>
+              <section aria-labelledby="cart-lines" className="flex flex-col gap-3">
+                <BolumBasligi id="cart-lines">{t('linesTitle')}</BolumBasligi>
+                <ol className="m-0 flex list-none flex-col p-0 ring-1 ring-border ring-inset rounded-2xl divide-y">
+                  {cart.lines.map((line, i) => (
+                    <li key={line.offeringId} className="px-5 py-4">
+                      <CartLineItem
+                        orgId={orgId}
+                        index={i}
+                        line={line}
+                        summary={quote.summaries.get(line.offeringId)}
+                        amounts={amounts?.get(line.offeringId)}
+                        refusedKey={refused.get(`lines.${i}`)}
+                        onQuantity={(quantity) => setQuantity(line.offeringId, quantity)}
+                        onRemove={() => remove(line.offeringId)}
+                      />
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            </div>
+            <aside
+              aria-label={t('summaryLabel')}
+              className={cn(panelKartClassName, 'flex flex-col gap-4 lg:sticky lg:top-20')}
+            >
+              <CartQuoteSection
+                quote={quote}
+                idle={'idle' in request ? request.idle : undefined}
+                formMessageKey={outcome?.formMessageKey}
+                refusedLines={refused.size}
+              />
+              <div className="flex flex-wrap items-center gap-3">
+                {noParty ? (
+                  <button
+                    type="button"
+                    disabled
+                    aria-describedby="cart-submit-reason"
+                    className={buttonVariants({ size: 'sm' })}
+                  >
+                    {t('submit')}
+                  </button>
+                ) : (
+                  <SubmitButton>{t('submit')}</SubmitButton>
+                )}
+                {noParty || refused.size > 0 ? (
+                  <p id="cart-submit-reason" className={cn(ikincilClassName, 'basis-full')}>
+                    {noParty ? t('submitReason.noParty') : t('submitReason.refused')}
+                  </p>
+                ) : null}
+              </div>
+            </aside>
+          </div>
         </ApiForm>
       )}
-    </SectionCard>
+    </>
   );
 }
 
@@ -253,54 +315,79 @@ function CartLineItem({
   const errorKey = fieldErrorKey(errors, name) ?? refusedKey;
   const inputId = fieldId(FORM_ID, name);
   const titleId = `${inputId}-title`;
-  const hintId = `${inputId}-hint`;
   const errorId = `${inputId}-error`;
   const paths = orgPanelPaths('company', orgId);
   return (
-    <article aria-labelledby={titleId}>
-      <h3 id={titleId}>
-        <Link href={paths.offering(line.offeringId)}>{line.title}</Link>
-      </h3>
-      {summary ? <p>{t('seller', { name: summary.line.seller.name })}</p> : null}
-      {amounts ? (
-        <DescriptionList>
-          <LineAmountItems line={amounts.line} currency={amounts.currency} />
-        </DescriptionList>
-      ) : summary ? (
-        <p>
-          {tCatalog('unitPrice', {
-            price: formatMoney(summary.line.unit_price_amount, summary.currency),
-            vat: formatRateBp(summary.line.vat_rate_bp),
-          })}
-        </p>
-      ) : null}
-      {errorKey ? <p id={errorId}>{tk(errorKey)}</p> : null}
-      <label htmlFor={inputId}>{t('quantity')}</label>
-      <p id={hintId}>{t('quantityHint', { min: CART_QUANTITY_MIN, max: CART_QUANTITY_MAX })}</p>
-      <input
-        id={inputId}
-        type="number"
-        inputMode="numeric"
-        min={CART_QUANTITY_MIN}
-        max={CART_QUANTITY_MAX}
-        step={1}
-        required
-        value={line.quantity}
-        onChange={(event) => onQuantity(event.target.value)}
-        readOnly={isSubmitting}
-        aria-invalid={errorKey ? true : undefined}
-        aria-describedby={errorKey ? `${hintId} ${errorId}` : hintId}
-      />
-      <button
-        type="button"
-        onClick={onRemove}
-        aria-disabled={isSubmitting || undefined}
-        disabled={isSubmitting}
-        aria-describedby={titleId}
-        className={buttonVariants({ variant: 'outline' })}
-      >
-        {t('remove')}
-      </button>
+    <article
+      aria-labelledby={titleId}
+      className="grid items-start gap-x-6 gap-y-3 sm:grid-cols-[minmax(0,1fr)_auto]"
+    >
+      <div className="flex min-w-0 flex-col gap-1">
+        <h3 id={titleId} className="m-0 text-[15px] leading-[22px] font-semibold">
+          <Link
+            href={paths.offering(line.offeringId)}
+            className="text-foreground no-underline hover:underline"
+          >
+            {line.title}
+          </Link>
+        </h3>
+        {summary ? (
+          <p className={ikincilClassName}>{t('seller', { name: summary.line.seller.name })}</p>
+        ) : null}
+        {amounts ? (
+          <dl className="m-0 mt-1 grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5 panel-govde-kucuk [&_dd]:m-0 [&_dd]:tabular-nums [&_dt]:text-muted-foreground">
+            <LineAmountItems line={amounts.line} currency={amounts.currency} />
+          </dl>
+        ) : summary ? (
+          <p className={ikincilClassName}>
+            {tCatalog('unitPrice', {
+              price: formatMoney(summary.line.unit_price_amount, summary.currency),
+              vat: formatRateBp(summary.line.vat_rate_bp),
+            })}
+          </p>
+        ) : null}
+        {errorKey ? (
+          <p
+            id={errorId}
+            className="m-0 mt-1 inline-flex w-fit items-center gap-1 rounded-full px-2.5 py-0.5 text-xs leading-4 font-semibold text-destructive ring-1 ring-destructive ring-inset"
+          >
+            <TriangleAlertIcon aria-hidden="true" className="size-3.5 shrink-0" />
+            {tk(errorKey)}
+          </p>
+        ) : null}
+      </div>
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor={inputId} className="panel-govde-kucuk font-medium">
+            {t('quantity')}
+          </label>
+          <input
+            id={inputId}
+            type="number"
+            inputMode="numeric"
+            min={CART_QUANTITY_MIN}
+            max={CART_QUANTITY_MAX}
+            step={1}
+            required
+            value={line.quantity}
+            onChange={(event) => onQuantity(event.target.value)}
+            readOnly={isSubmitting}
+            aria-invalid={errorKey ? true : undefined}
+            {...(errorKey ? { 'aria-describedby': errorId } : {})}
+            className={cn(fieldClasses.control, 'w-24 rounded-[10px]')}
+          />
+        </div>
+        <button
+          type="button"
+          onClick={onRemove}
+          aria-disabled={isSubmitting || undefined}
+          disabled={isSubmitting}
+          aria-describedby={titleId}
+          className={buttonVariants({ variant: 'secondary', size: 'sm' })}
+        >
+          {t('remove')}
+        </button>
+      </div>
     </article>
   );
 }

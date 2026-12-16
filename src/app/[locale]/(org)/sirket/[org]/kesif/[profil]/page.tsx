@@ -1,7 +1,9 @@
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
+import { PanelBaslik, PanelSayfa } from '@/components/koro/panel/panel-p2';
 import { companyTitle } from '@/features/company/metadata';
+import { companyAdminHint } from '@/features/company/roles';
 import { ContactRequestForm } from '@/features/contact-requests/components/contact-request-form';
 import { isAnonId } from '@/features/discovery/anon-id';
 import { AnonProfile } from '@/features/discovery/components/anon-profile';
@@ -14,6 +16,10 @@ import {
   type getDiscoveryProfileResponse,
 } from '@/lib/api/generated/endpoints/discovery/discovery';
 import {
+  getListOrgEntitlementsUrl,
+  type listOrgEntitlementsResponse,
+} from '@/lib/api/generated/endpoints/entitlements/entitlements';
+import {
   getListOrgPostsManageUrl,
   type listOrgPostsManageResponse,
 } from '@/lib/api/generated/endpoints/feed/feed';
@@ -22,16 +28,17 @@ import { listOrgPostsManageQueryLimitMax } from '@/lib/api/generated/zod/feed/fe
 export const generateMetadata = companyTitle('discoveryProfile');
 
 /**
- * Takma adlı profil (WEB-013; `getDiscoveryProfile`): yolda yalnız şirketin takma adı (kimlik değil). Sunucuda
- * önbelleksiz; her okuma Go'da denetlenir. Başka şirketin takma adı ya da artık keşfedilemeyen öğrenci 404. Yönetici
- * iletişim talebine şirketin yayımlanmış fırsat çağrılarından birini bağlayabilir (BE-127; okunamazsa seçenek yok).
+ * Takma adlı profil (WEB-013 `getDiscoveryProfile` → WEB-114 koro-design `aday.html`): "Keşfe dön", "Aday [kod]",
+ * solda profil bölümleri, sağda "İletişim" kartı (talep formu yan panelde). Yolda yalnız şirketin takma adı (kimlik
+ * değil). Sunucuda önbelleksiz; her okuma Go'da denetlenir. Başka şirketin takma adı ya da artık keşfedilemeyen
+ * öğrenci 404 (`not-found.tsx`). Talebe şirketin yayımlanmış fırsat çağrılarından biri bağlanabilir (BE-127).
  */
 export default async function Page({ params }: OrgRouteParams<{ profil: string }>) {
   const ctx = await openOrgPage(params, 'company');
   const { profil } = await params;
   if (!isAnonId(profil)) notFound();
   return guardOrgPage(async () => {
-    const [t, tPosts, profile, calls] = await Promise.all([
+    const [t, tPosts, profile, calls, entitlements] = await Promise.all([
       getTranslations('discovery'),
       getTranslations('postsManage.form.kinds'),
       fetchMine<getDiscoveryProfileResponse>(getGetDiscoveryProfileUrl(ctx.orgId, profil)),
@@ -45,24 +52,44 @@ export default async function Page({ params }: OrgRouteParams<{ profil: string }
             { missing: [403] },
           )
         : null,
+      ctx.management
+        ? fetchMine<listOrgEntitlementsResponse>(
+            getListOrgEntitlementsUrl(ctx.orgId, { limit: 1 }),
+            { missing: [403] },
+          )
+        : null,
     ]);
     const opportunities = (calls?.items ?? []).map((p) => ({
       value: p.post_id,
       label: p.title || tPosts('opportunity_call'),
     }));
+    const remaining = entitlements?.available.find(
+      (a) => a.feature === 'contact_request',
+    )?.remaining;
     return (
       <main id="main">
-        <p>
-          <Link href={ctx.paths.company.discovery}>{t('back')}</Link>
-        </p>
-        <AnonProfile profile={profile} headingLevel={1} />
-        {ctx.management ? (
-          <ContactRequestForm
-            orgId={ctx.orgId}
-            anonId={profile.anon_id}
-            opportunities={opportunities}
-          />
-        ) : null}
+        <PanelSayfa genis>
+          <p className="m-0">
+            <Link href={ctx.paths.company.discovery} className="inline-flex min-h-9 items-center">
+              {t('back')}
+            </Link>
+          </p>
+          <PanelBaslik>{t('profile.title', { code: profile.anon_id })}</PanelBaslik>
+          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+            <AnonProfile profile={profile} />
+            <aside aria-label={t('contactLabel')} className="lg:sticky lg:top-20">
+              {ctx.management ? (
+                <ContactRequestForm
+                  orgId={ctx.orgId}
+                  anonId={profile.anon_id}
+                  opportunities={opportunities}
+                  admin={companyAdminHint(ctx.role)}
+                  {...(remaining !== undefined ? { remaining } : {})}
+                />
+              ) : null}
+            </aside>
+          </div>
+        </PanelSayfa>
       </main>
     );
   });

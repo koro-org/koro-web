@@ -11,8 +11,13 @@ import {
 export const SEARCH_PARAM = 'ara';
 export const CATEGORY_PARAM = 'kategori';
 export const SORT_PARAM = 'sirala';
+/** Paket kataloğu (WEB-114): üniversite kimliği ve kullanıcının yazdığı TL üst sınırı (kuruşa sunucuda çevrilir). */
+export const UNIVERSITY_PARAM = 'universite';
+export const PRICE_PARAM = 'fiyat';
 
 export const SERVICE_CATEGORIES = Object.values(BrowseOfferingsServiceCategory);
+/** Katalogdaki kategori çipleri (koro-design `paketler.html`: "Diğer" çipi yok; adresteki `other` yine geçerli). */
+export const CATALOG_CATEGORIES = SERVICE_CATEGORIES.filter((c) => c !== 'other');
 export const OFFERING_SORTS = Object.values(BrowseOfferingsSort);
 export const ORDER_STATUSES = Object.values(ListOrgOrdersStatus);
 

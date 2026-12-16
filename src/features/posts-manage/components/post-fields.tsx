@@ -185,7 +185,7 @@ export function PostContentFields({
  * görseller yalnız alternatif metinleriyle listelenir (imzalı adres gösterilmez; CSP `img-src`), yeni görsel seçilirse
  * hepsinin yerine geçer.
  */
-function ImageSlots({ current }: { current: readonly MediaDTO[] }) {
+export function ImageSlots({ current }: { current: readonly MediaDTO[] }) {
   const t = useTranslations('postsManage.form');
   const tFeed = useTranslations('feed');
   const { control } = useFormContext();

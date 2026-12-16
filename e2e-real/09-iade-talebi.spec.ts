@@ -41,21 +41,30 @@ test('alıcı iade talep eder, platform kabul eder, finans onaylar, alıcı duru
   });
 
   const requestId = await test.step('alıcı kalem için iade talep eder', async () => {
+    // WEB-114: ayrı form rotası yok; eski adres İadeler'e sipariş ön seçimiyle gider, yan panel açık gelir.
     await page.goto(company.orderRefund(order.order_id));
-    const line = order.lines[0]!;
-    await main.getByRole('button', { name: requests.order.ask, exact: true }).click();
-    const form = main.getByRole('group', {
-      name: fmt(requests.order.askFor, { title: line.title_snapshot }),
-    });
-    // Tutar Go'nun talep edilebilir tutarıyla dolu gelir; neden varsayılan ("teslim edilmedi").
+    const form = page.getByRole('dialog', { name: requests.order.panelTitle });
+    // Tutar Go'nun talep edilebilir tutarıyla dolu gelir; ilk uygun kalem seçili, neden varsayılan ("teslim edilmedi").
     await form
       .getByLabel(requests.form.explanation, { exact: true })
       .fill('Uçtan uca test: hizmet teslim edilmedi, bedelin iadesini istiyoruz.');
     await form.getByLabel(requests.form.iban, { exact: true }).fill(syntheticIban(9));
     await form.getByRole('button', { name: requests.form.submit, exact: true }).click();
-    await page.waitForURL(new RegExp(`${company.refundRequests}/(${UUID})$`));
-    await expect(main.getByText(requests.statuses.open, { exact: true }).first()).toBeVisible();
-    return new RegExp(`/(${UUID})$`).exec(page.url())![1]!;
+    await page.waitForURL(new RegExp(`${company.refundRequests}\\?gonderildi=1$`));
+    // Gönderimden sonra yan panel kapanır (açık kalırsa modal listeyi örter), bant ve tablodaki yeni satır "Açık".
+    await expect(form).toBeHidden();
+    await expect(
+      main.getByRole('status').filter({ hasText: requests.buyer.sentNote }),
+    ).toBeVisible();
+    const row = main
+      .getByRole('table', { name: requests.buyer.listTitle, exact: true })
+      .getByRole('row')
+      .filter({ hasText: order.order_no });
+    await expect(row.getByText(requests.statuses.open, { exact: true })).toBeVisible();
+    const href = await row
+      .getByRole('link', { name: new RegExp(requests.list.detailSr) })
+      .getAttribute('href');
+    return new RegExp(`/(${UUID})$`).exec(href ?? '')![1]!;
   });
 
   // Platform yöneticisi (07'de açıldı; açılmadıysa burada parola sıfırlama + TOTP): incele + kabul.

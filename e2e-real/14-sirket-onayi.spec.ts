@@ -9,7 +9,7 @@ import { expect, test } from './test';
 
 /**
  * Şirket başvurusunun yönetici onayı (WEB-071; uyum #9, #116; 04 başvuruyu sınar). Yeni şirket hesabı başvurur (Go
- * oturumları kapatır), MFA ile girer ve panelde "inceleniyor" görür. Platform yöneticisi organizasyonlarda şirketi adıyla
+ * oturumları kapatır), MFA ile girer ve panelde onay bekleyen bandını görür. Platform yöneticisi organizasyonlarda şirketi adıyla
  * bulur, başvurunun vergi bilgilerini görür ve doğrular (`adminVerifyOrg`): şirket etkinleşir, public sayfası açılır, sahibin
  * panelindeki inceleme uyarısı kalkar.
  */
@@ -20,7 +20,8 @@ test('platform yöneticisi şirket başvurusunu onaylar; şirket etkinleşir', a
   test.setTimeout(300_000);
   const name = `Gerçek Onay Yazılım ${RUN}`;
   const main = page.getByRole('main');
-  const pending = main.getByRole('heading', { name: tr.company.overview.pending.title });
+  // İncelemedeki şirketin ana sayfasında onay bekleyen bandı (WEB-113/114 koro-design `basvuru.html`, `role="note"`).
+  const pending = main.getByRole('note').filter({ hasText: tr.company.insights.onay.bant });
 
   const email = await registerAccount(page, 'company', { label: 'onay' });
   await signIn(page, email);
@@ -69,7 +70,11 @@ test('platform yöneticisi şirket başvurusunu onaylar; şirket etkinleşir', a
     await adminMain.getByRole('link', { name: detail.publicPage, exact: true }).click();
     await expect(adminMain.getByRole('heading', { level: 1, name })).toBeVisible();
     await page.goto(panel);
-    await expect(main.getByRole('heading', { level: 1 })).toContainText(name);
+    // P2 ana sayfasının başlığı "Ana sayfa"; şirketin adı yan menüdeki kurum seçicide.
+    await expect(main.getByRole('heading', { level: 1 })).toHaveText(tr.org.nav.items.home);
+    await expect(
+      page.getByRole('button', { name: fmt(tr.org.switcher.trigger, { name }), exact: true }),
+    ).toBeVisible();
     await expect(pending).toBeHidden();
   });
 

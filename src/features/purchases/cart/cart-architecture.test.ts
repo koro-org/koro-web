@@ -42,7 +42,7 @@ const CART_UI = [
   'features/purchases/components/cart-quote.tsx',
   'features/purchases/components/amounts.tsx',
   'features/purchases/components/add-to-cart.tsx',
-  'features/purchases/components/cart-link.tsx',
+  'features/org/components/org-cart-button.tsx',
   'features/purchases/components/placed-orders.tsx',
 ];
 

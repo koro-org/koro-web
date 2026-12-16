@@ -7,8 +7,9 @@ import { dayKey } from './dates';
 /**
  * Takvim yaprağı (koro-design `TakvimYapragi`): gün `mor` sol sayfada, ayın kısa adı `mandalina` sağ sayfada, sırtın
  * üstünde `limon` nokta. Saat ve yer yaprağa girmez, yanındaki metinde durur; bir kartta tek yaprak.
- * - `size="md"` 104×78 (kart), `size="sm"` 76×58 (liste satırı, panel, kart zamanı), `size="hafta"` gün listesinin
- *   yaprağı (S1 `koro-hafta__yaprak`): dar ekranda 76×58, 1024 px üstünde 132×100.
+ * - `size="md"` 104×78 (kart), `size="sm"` 76×58 (liste satırı, panel, kart zamanı), `size="xs"` 48×37 (panel tablo
+ *   satırı, paket kartı), `size="hafta"` gün listesinin yaprağı (S1 `koro-hafta__yaprak`): dar ekranda 76×58, 1024 px
+ *   üstünde 132×100.
  * - `framed`: kapağın üstüne taşan yaprak kartın zemin rengiyle 4 px çerçeve alır.
  * - `decorative`: tarih yanındaki başlıkta okunuyorsa yaprak bütünüyle ekran okuyucudan gizlenir (gün listesi).
  * Tarih etkinliğin saat diliminde okunur. Ekran okuyucu tam tarihi `sr-only` metinden okur ("14 Kasım"), rakamlar
@@ -29,6 +30,12 @@ const SIZES = {
     root: 'h-[58px] w-[76px] gap-[3px] after:-top-1.5 after:left-[calc(50%-6px)] after:size-3 lg:h-[100px] lg:w-[132px] lg:gap-[5px] lg:after:-top-2.5 lg:after:left-[calc(50%-10px)] lg:after:size-5',
     day: 'rounded-[12px_4px_4px_12px] text-[23px] lg:rounded-[20px_6px_6px_20px] lg:text-[44px]',
     month: 'rounded-[4px_12px_12px_4px] text-[13px] lg:rounded-[6px_20px_20px_6px] lg:text-xl',
+  },
+  /** Panel tablo satırı ve paket kartı (koro-design panel `p1-takvim`, 48×37; WEB-114). */
+  xs: {
+    root: 'h-[37px] w-12 gap-0.5 after:-top-1 after:left-[calc(50%-4px)] after:size-2',
+    day: 'rounded-[8px_3px_3px_8px] text-base',
+    month: 'rounded-[3px_8px_8px_3px] text-[11px]',
   },
 } as const;
 

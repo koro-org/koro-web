@@ -5,11 +5,22 @@ import { Fragment, useState } from 'react';
 import { z } from 'zod';
 
 import { ApiForm } from '@/components/forms/api-form';
-import { SelectField, SubmitButton, TextField } from '@/components/forms/fields';
+import {
+  RadioGroup,
+  SelectField,
+  SubmitButton,
+  TextAreaField,
+  TextField,
+} from '@/components/forms/fields';
 import { SavedStatus } from '@/components/forms/saved-status';
 import { StaleNotice } from '@/components/forms/stale-notice';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { ikincilClassName } from '@/components/koro/panel/sayfa';
+import { YanPanel } from '@/components/koro/panel/yan-panel';
+import { buttonVariants } from '@/components/ui/button';
 import { SectionCard } from '@/components/ui/card';
+import { SheetClose, SheetTrigger } from '@/components/ui/sheet';
+import { toast } from '@/components/ui/toast';
 import { useRouter } from '@/i18n/navigation';
 import {
   createBuyerLegalParty,
@@ -26,7 +37,6 @@ import { blankAsUndefined, filled } from '@/lib/forms/schema';
 import { useApiForm } from '@/lib/forms/use-api-form';
 import { type EtagVersion, useEtagVersion } from '@/lib/forms/use-etag';
 import { useIdempotencyKeeper } from '@/lib/idempotency';
-import { orgPanelPaths } from '@/lib/routes';
 
 /**
  * Şirketin fatura bilgisi (alıcı yasal tarafı; WEB-013, 03 k22): yalnız şirket yöneticisi oluşturur/günceller, finans
@@ -152,12 +162,53 @@ function PartyFields({ current }: { current?: Pick<LegalPartyDTO, 'tax_no' | 'me
   );
 }
 
-export function CreatePartyForm({ orgId }: { orgId: string }) {
-  const t = useTranslations('purchases.parties');
+/** Yeni fatura bilgisinin türleri (koro-design `finans.html`: Tüzel kişi · Şahıs şirketi; sözleşmenin alt kümesi). */
+const NEW_LEGAL_TYPES = [
+  'company',
+  'sole_prop',
+] as const satisfies readonly (typeof LEGAL_TYPES)[number][];
+
+/** Ülke seçici (prototip: yalnız Türkiye; değer ISO kodu, Go boşta da TR sayar). */
+const COUNTRIES = ['TR'] as const;
+
+/**
+ * "Fatura bilgisi ekle" yan paneli (koro-design `finans.html` `#b-form`/`#e-form`; WEB-114): Unvan, Tür, VKN, vergi
+ * dairesi, il, ilçe, adres, posta kodu, ülke, fatura e-postası, telefon ve MERSİS (isteğe bağlı). `createBuyerLegalParty`
+ * `Idempotency-Key` gövdeye bağlı; adım yükseltme `useStepUpGuard`. Başarıda panel kapanır, liste yenilenir, "Fatura
+ * bilgin doğrulamaya gönderildi." Yalnız şirket yöneticisine çizilir (ipucu; Go yine denetler).
+ */
+export function NewPartySheet({ orgId }: { orgId: string }) {
+  const t = useTranslations('company.finance.parties');
+  const [open, setOpen] = useState(false);
+  return (
+    <YanPanel
+      open={open}
+      onOpenChange={setOpen}
+      title={t('form.title')}
+      trigger={
+        <SheetTrigger asChild>
+          <button type="button" className={buttonVariants({ size: 'sm' })}>
+            {t('add')}
+          </button>
+        </SheetTrigger>
+      }
+    >
+      <CreatePartyForm
+        orgId={orgId}
+        onCreated={() => {
+          setOpen(false);
+          toast.success(t('form.sent'));
+        }}
+      />
+    </YanPanel>
+  );
+}
+
+function CreatePartyForm({ orgId, onCreated }: { orgId: string; onCreated: () => void }) {
+  const t = useTranslations('company.finance.parties.form');
   const router = useRouter();
   const guard = useStepUpGuard();
   const idempotency = useIdempotencyKeeper();
-  const labels = usePartyLabels();
   const form = useApiForm(createSchema, {
     legal_type: 'company',
     title: '',
@@ -166,32 +217,79 @@ export function CreatePartyForm({ orgId }: { orgId: string }) {
     mersis_no: '',
     email: '',
     phone: '',
-    address: EMPTY_ADDRESS,
+    address: { ...EMPTY_ADDRESS, country: 'TR' },
   });
   return (
-    <SectionCard aria-labelledby="party-new-heading">
-      <h2 id="party-new-heading">{t('newTitle')}</h2>
-      <p>{t('newIntro')}</p>
-      <ApiForm
-        id="party-new"
-        form={form}
-        labels={labels}
-        submit={(body) =>
-          guard(async () =>
-            okData(
-              await createBuyerLegalParty(orgId, body, { headers: idempotency.headers(body) }),
-            ),
-          )
-        }
-        onSuccess={(party) => {
-          idempotency.reset();
-          router.push(orgPanelPaths('company', orgId).legalParty(party.party_id));
-        }}
-      >
-        <PartyFields />
-        <SubmitButton>{t('create')}</SubmitButton>
-      </ApiForm>
-    </SectionCard>
+    <ApiForm
+      id="party-new"
+      form={form}
+      aria-label={t('title')}
+      labels={{
+        title: t('titleField'),
+        legal_type: t('type'),
+        tax_no: t('taxNo'),
+        tax_office: t('taxOffice'),
+        'address.city': t('city'),
+        'address.district': t('district'),
+        'address.line1': t('line1'),
+        'address.postal_code': t('postalCode'),
+        'address.country': t('country'),
+        email: t('email'),
+        phone: t('phone'),
+        mersis_no: t('mersisNo'),
+      }}
+      submit={(body) =>
+        guard(async () =>
+          okData(await createBuyerLegalParty(orgId, body, { headers: idempotency.headers(body) })),
+        )
+      }
+      onSuccess={() => {
+        idempotency.reset();
+        router.refresh();
+        onCreated();
+      }}
+    >
+      <div className="flex flex-col gap-4">
+        <TextField name="title" autoComplete="organization" required />
+        <RadioGroup
+          name="legal_type"
+          options={NEW_LEGAL_TYPES.map((value) => ({ value, label: t(`types.${value}`) }))}
+          required
+        />
+        <TextField
+          name="tax_no"
+          inputMode="numeric"
+          autoComplete="off"
+          spellCheck={false}
+          required
+        />
+        <TextField name="tax_office" autoComplete="off" required />
+        <TextField name="address.city" autoComplete="off" required />
+        <TextField name="address.district" autoComplete="off" />
+        <TextAreaField name="address.line1" rows={3} required />
+        <TextField name="address.postal_code" inputMode="numeric" autoComplete="off" />
+        <SelectField
+          name="address.country"
+          options={COUNTRIES.map((value) => ({ value, label: t(`countries.${value}`) }))}
+        />
+        <TextField name="email" type="email" autoComplete="off" spellCheck={false} required />
+        <TextField name="phone" type="tel" autoComplete="off" />
+        <TextField name="mersis_no" inputMode="numeric" autoComplete="off" spellCheck={false} />
+        <p className={ikincilClassName}>{t('note')}</p>
+        <div className="flex flex-wrap gap-3 border-t pt-4">
+          <SheetClose asChild>
+            <button
+              type="button"
+              autoFocus
+              className={buttonVariants({ variant: 'secondary', size: 'sm' })}
+            >
+              {t('cancel')}
+            </button>
+          </SheetClose>
+          <SubmitButton>{t('submit')}</SubmitButton>
+        </div>
+      </div>
+    </ApiForm>
   );
 }
 

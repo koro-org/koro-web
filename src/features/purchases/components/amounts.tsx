@@ -42,7 +42,7 @@ export function OrderAmountItems({
       {keys.map((key) => {
         const value = amounts[ORDER_AMOUNT_FIELDS[key]];
         return value !== undefined && (value !== 0 || key === 'payable') ? (
-          <div key={key}>
+          <div key={key} data-amount={key}>
             <dt>{t(key)}</dt>
             <dd className={key === 'payable' ? 'font-semibold tabular-nums' : 'tabular-nums'}>
               {formatMoney(value, amounts.currency)}

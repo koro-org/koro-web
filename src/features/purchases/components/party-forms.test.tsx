@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { HttpResponse, http } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -13,7 +13,7 @@ import { navigationMock } from '@/test/navigation-mock';
 import { server } from '@/test/msw';
 import { renderWithProviders } from '@/test/render';
 
-import { CreatePartyForm, EditPartyForm } from './party-forms';
+import { EditPartyForm, NewPartySheet } from './party-forms';
 
 vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation-mock')).navigationMock);
 
@@ -44,26 +44,30 @@ beforeEach(() => {
 });
 
 describe('fatura bilgisi formları', () => {
-  it('oluşturma: boş isteğe bağlı alanlar gönderilmez; başarıda ayrıntıya gidilir', async () => {
+  it('oluşturma (yan panel, WEB-114): boş isteğe bağlı alanlar gönderilmez; ülke TR; başarıda panel kapanır, liste yenilenir', async () => {
     const bodies: unknown[] = [];
+    const keys: (string | null)[] = [];
     server.use(
       getCreateBuyerLegalPartyMockHandler(async ({ request }) => {
+        keys.push(request.headers.get('idempotency-key'));
         bodies.push(await request.clone().json());
         return getCreateBuyerLegalPartyResponseMock({ party_id: PARTY });
       }),
     );
-    renderWithProviders(<CreatePartyForm orgId={ORG} />);
+    renderWithProviders(<NewPartySheet orgId={ORG} />);
     const user = userEvent.setup();
-    await user.type(screen.getByLabelText('Unvan'), 'Örnek Yazılım A.Ş.');
-    await user.type(screen.getByLabelText('Vergi dairesi'), 'Kadıköy');
-    await user.type(screen.getByLabelText('Vergi kimlik numarası (VKN)'), '1234567890');
-    await user.type(screen.getByLabelText('Fatura e-postası'), 'fatura@ornek.com.tr');
-    await user.type(screen.getByLabelText('Açık adres'), 'Moda Cd. 1');
-    await user.type(screen.getByLabelText('İl'), 'İstanbul');
-    await user.click(screen.getByRole('button', { name: 'Fatura bilgisini kaydet' }));
-    await vi.waitFor(() =>
-      expect(navigationMock.router.push).toHaveBeenCalledWith(`/sirket/${ORG}/yasal/${PARTY}`),
-    );
+    await user.click(screen.getByRole('button', { name: 'Fatura bilgisi ekle' }));
+    const panel = await screen.findByRole('dialog', { name: 'Fatura bilgisi ekle' });
+    expect(document.activeElement?.textContent).toBe('Vazgeç');
+    await user.type(within(panel).getByLabelText('Unvan'), 'Örnek Yazılım A.Ş.');
+    await user.type(within(panel).getByLabelText('Vergi kimlik numarası'), '1234567890');
+    await user.type(within(panel).getByLabelText('Vergi dairesi'), 'Kadıköy');
+    await user.type(within(panel).getByLabelText('İl'), 'İstanbul');
+    await user.type(within(panel).getByLabelText('Adres'), 'Moda Cd. 1');
+    await user.type(within(panel).getByLabelText('Fatura e-postası'), 'fatura@ornek.com.tr');
+    await user.click(within(panel).getByRole('button', { name: 'Bilgiyi gönder' }));
+    await vi.waitFor(() => expect(navigationMock.router.refresh).toHaveBeenCalled());
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(bodies).toEqual([
       {
         legal_type: 'company',
@@ -71,9 +75,10 @@ describe('fatura bilgisi formları', () => {
         tax_office: 'Kadıköy',
         tax_no: '1234567890',
         email: 'fatura@ornek.com.tr',
-        address: { line1: 'Moda Cd. 1', city: 'İstanbul' },
+        address: { line1: 'Moda Cd. 1', city: 'İstanbul', country: 'TR' },
       },
     ]);
+    expect(keys[0]).toMatch(/^[A-Za-z0-9_-]{8,255}$/);
   });
 
   it('düzenleme: maskeli VKN/MERSİS forma girmez ve geri gönderilmez; yalnız değişen alan, If-Match ile', async () => {

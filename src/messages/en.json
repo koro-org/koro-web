@@ -91,6 +91,17 @@
         "toplam": "Total",
         "kalanBaslik": "Left"
       }
+    },
+    "panelSayfa": {
+      "loading": "Loading",
+      "clearFilters": "Clear filters",
+      "close": "Close",
+      "yoneticiye": {
+        "title": "{page} is only open to company admins.",
+        "body": "Purchase screens are closed for the recruiter role.",
+        "home": "Back to home"
+      },
+      "loadingText": "Loading…"
     }
   },
   "componentPreview": {
@@ -633,11 +644,11 @@
     },
     "details": {
       "title": "Company details",
-      "sector": "Sector code",
+      "sector": "Sector",
       "sectorHint": "Lowercase letters and underscores (e.g. software, energy_generation).",
       "size": "Employees",
       "chooseSize": "Choose",
-      "hqCity": "Headquarters city",
+      "hqCity": "Head office city",
       "emailDomain": "E-mail domain",
       "emailDomainHint": "The organization's own domain (e.g. example.com). Free, regional or disposable e-mail providers are not accepted; a university domain is accepted but not verified. Changing it restarts the domain verification; it is verified at once when a company member whose e-mail is at the new domain saves it.",
       "emailDomainInvalid": "Enter a valid domain that is the organization's own; free, regional or disposable e-mail providers are not accepted.",
@@ -666,35 +677,42 @@
       "closeAck": "I understand that closing the company cannot be undone"
     },
     "create": {
-      "title": "Register your company",
-      "intro": "Anyone can register a company. The Koro team reviews each registration; until it is approved, the company stays “awaiting review” and does not appear in the public company list.",
-      "eligibility": "Adult accounts without a platform team role can register a company. Whoever registers it becomes its owner.",
+      "title": "Create a company record",
       "name": "Company name",
-      "slug": "Page address",
-      "slugHint": "The address of the company’s public page. Leave it blank to derive it from the company name.",
-      "websiteHint": "Only addresses starting with https://.",
-      "emailDomainHint": "The organization's own domain (e.g. example.com). Free, regional or disposable e-mail providers are not accepted; a university domain is accepted but not verified. It is verified at once when your account's e-mail is at this domain.",
-      "legalNote": "A tax ID (the company's VKN, or the owner's TCKN for a sole proprietorship) and the tax office are required at registration. The billing title, address and MERSİS number are requested after registration, on the billing details page of the company panel.",
-      "signOutNote": "For security, all your sessions are closed after registration and you need to sign in again. Company roles require two-step verification.",
-      "submit": "Register the company",
+      "slug": "Company page address",
+      "slugHint": "You can use lowercase letters, digits and hyphens. It appears in the page address.",
+      "emailDomainHint": "The domain of your team's e-mail addresses.",
+      "signOutNote": "For security, all your sessions are closed after registration; you sign in again.",
+      "submit": "Send for review",
       "done": {
-        "title": "Your company registration was received",
-        "pending": "{name} is awaiting review by the Koro team. It becomes active once approved.",
-        "signedOut": "For security, all your sessions were closed. Sign in again to open the company panel.",
-        "login": "Sign in again"
-      }
+        "title": "Your company record was received",
+        "pending": "We will let you know by e-mail when the review is done. Until then you can open the panel; purchasing, discovery and announcements stay closed.",
+        "signedOut": "For security, all your sessions were closed; sign in again to go to the panel.",
+        "lead": "The Koro team will review your record.",
+        "toPanel": "Go to panel",
+        "toCompanies": "See my companies"
+      },
+      "website": "Website",
+      "sectorHint": "Lowercase letters and underscores (e.g. software, energy_production).",
+      "chooseSize": "Choose",
+      "reviewNote": "The Koro team reviews the record. Until it is approved you cannot order, use discovery and contact requests, or publish announcements.",
+      "retry": "Try again",
+      "failedTitle": "Your record could not be sent.",
+      "failedBody": "There was a connection problem. Your details are kept; try again.",
+      "requestId": "Request ID {id}",
+      "privacy": "Your personal data is processed under Koro's <link>privacy notice</link>."
     },
     "taxId": {
-      "kind": "Tax ID type",
+      "kind": "Type",
       "kinds": {
-        "vkn": "Company (legal entity): tax ID number (VKN)",
-        "tckn": "Sole proprietorship: the owner's national ID number (TCKN)"
+        "vkn": "Legal entity",
+        "tckn": "Sole proprietorship"
       },
-      "taxNo": "Tax ID number (VKN)",
-      "tckn": "National ID number (TCKN)",
+      "taxNo": "Tax ID number",
+      "tckn": "Turkish ID number",
       "taxOffice": "Tax office",
-      "taxNoHint": "10-digit VKN. Spaces, dots and hyphens are ignored.",
-      "taxNoKeepHint": "On file: {current}. Leave it blank to keep it; a new number replaces the one on file.",
+      "taxNoHint": "For a sole proprietorship, enter the Turkish ID number.",
+      "taxNoKeepHint": "On file: {current}. For a sole proprietorship, enter the Turkish ID number; this field is never prefilled.",
       "tcknHint": "11-digit national ID number.",
       "tcknKeepHint": "The TCKN on file is not shown. Leave it blank to keep it; a new number replaces the tax ID on file.",
       "tcknPrivacy": "KVKK: Koro only checks this number; it does not store it or show it anywhere.",
@@ -706,22 +724,325 @@
       "taxIdInvalid": "Tax ID missing",
       "domainVerified": "Domain verified",
       "domainUnverified": "Domain not verified"
+    },
+    "finance": {
+      "title": "Finance",
+      "tableCaption": "Invoices",
+      "noNumber": "No number",
+      "columns": {
+        "no": "No.",
+        "kind": "Type",
+        "status": "Status",
+        "total": "Total",
+        "vat": "VAT",
+        "payable": "Payable",
+        "pdf": "PDF"
+      },
+      "pdfDownload": "Download PDF",
+      "pdfPreparing": "Being prepared",
+      "pdfNone": "None",
+      "empty": "No invoices yet.",
+      "emptyBody": "Your invoice appears here once your order's payment is matched.",
+      "emptyAction": "Go to orders",
+      "filterEmpty": "No invoices match this filter.",
+      "filters": {
+        "label": "Invoice filters",
+        "direction": "Direction",
+        "kind": "Type",
+        "status": "Status",
+        "allDirections": "All directions",
+        "allKinds": "All types",
+        "allStatuses": "All statuses",
+        "apply": "Apply"
+      },
+      "directions": {
+        "received": "From Koro",
+        "issued": "To Koro"
+      },
+      "kinds": {
+        "service_sale": "Sales invoice",
+        "credit_note": "Credit note"
+      },
+      "statuses": {
+        "planned": "Draft"
+      },
+      "parties": {
+        "add": "Add billing details",
+        "caption": "Buyer legal parties",
+        "columns": {
+          "title": "Legal name",
+          "type": "Type",
+          "tax": "Tax ID and office",
+          "address": "Address",
+          "status": "Status"
+        },
+        "types": {
+          "company": "Legal entity",
+          "sole_prop": "Sole proprietorship"
+        },
+        "statuses": {
+          "inactive": "Inactive"
+        },
+        "empty": "You have no billing details yet.",
+        "emptyBody": "Before your first order, add billing details and have them verified.",
+        "footnote": "Koro's finance team verifies new details. To place an order, at least one party must be verified.",
+        "form": {
+          "title": "Add billing details",
+          "titleField": "Legal name",
+          "type": "Type",
+          "types": {
+            "company": "Legal entity",
+            "sole_prop": "Sole proprietorship"
+          },
+          "taxNo": "Tax ID number",
+          "taxOffice": "Tax office",
+          "city": "Province",
+          "district": "District",
+          "line1": "Address",
+          "postalCode": "Postal code",
+          "country": "Country",
+          "countries": {
+            "TR": "Türkiye"
+          },
+          "email": "Billing e-mail",
+          "phone": "Phone",
+          "mersisNo": "MERSİS number",
+          "note": "Koro's finance team verifies the details. Until they are verified you cannot order with them.",
+          "cancel": "Cancel",
+          "submit": "Send details",
+          "sent": "Your billing details were sent for verification."
+        }
+      }
+    },
+    "settings": {
+      "title": "Settings",
+      "adminOnlyBody": "This section is hidden for the recruiter role.",
+      "backToProfile": "Back to company profile",
+      "profile": {
+        "formLabel": "Company profile",
+        "infoTitle": "Company details",
+        "taxTitle": "Tax ID",
+        "name": "Company name",
+        "sector": "Sector",
+        "size": "Employees",
+        "hqCity": "Head office city",
+        "website": "Website",
+        "description": "About",
+        "logo": "Logo",
+        "logoHint": "Square, at least 256 pixels.",
+        "taxRejected": "Tax ID rejected",
+        "taxRejectedTitle": "Your tax ID could not be verified.",
+        "taxRejectedReason": "Reason: {reason}. Once you correct it, the Koro team reviews it again.",
+        "taxRejectedBody": "Once you correct it, the Koro team reviews it again.",
+        "readOnly": "Only company admins can change these details.",
+        "dirty": "You have changes you haven't applied.",
+        "discard": "Discard changes",
+        "submit": "Update details",
+        "saved": "Company details updated.",
+        "staleTitle": "These details changed while you were editing.",
+        "staleBody": "Someone else updated the company details. Load the latest version, then make your changes again.",
+        "staleReload": "Load latest version"
+      },
+      "danger": {
+        "title": "Danger zone",
+        "body": "Only the company owner sees this section. Both actions ask for confirmation.",
+        "cancel": "Cancel",
+        "transfer": "Transfer ownership",
+        "transferTitle": "Do you want to transfer ownership?",
+        "transferBody": "You lose owner rights as soon as you transfer. The new owner is an admin on your team.",
+        "newOwner": "New owner",
+        "chooseOwner": "Choose",
+        "newOwnerHint": "Only admins on your team can be chosen.",
+        "noCandidates": "There is no admin on your team to transfer ownership to.",
+        "transferAck": "I understand that I am transferring ownership.",
+        "close": "Close company",
+        "closeTitle": "Do you want to close the company?",
+        "closeBody": "Open orders and remaining entitlements are affected by closing. Closing cannot be undone.",
+        "closeReason": "Reason for closing",
+        "closeAck": "I understand that open orders and entitlements are affected."
+      },
+      "team": {
+        "caption": "Team members",
+        "you": "You",
+        "noActions": "No actions",
+        "cancel": "Cancel",
+        "columns": {
+          "name": "Name",
+          "role": "Role",
+          "joined": "Joined",
+          "actions": "Actions"
+        },
+        "roles": {
+          "company_owner": "Owner",
+          "company_admin": "Admin",
+          "recruiter": "Recruiter"
+        },
+        "makeRole": "Make {role}",
+        "roleTitle": "Do you want to change the role?",
+        "roleBody": "{name} will have the {role} role.",
+        "roleChanged": "Role changed.",
+        "remove": "Remove member",
+        "removeTitle": "Do you want to remove this member?",
+        "removeBody": "A removed member can no longer open the company panel. You can invite them again if needed.",
+        "removed": "Member removed.",
+        "adminOnly": "Only company admins manage the team.",
+        "invite": {
+          "open": "Invite",
+          "title": "Invite",
+          "email": "E-mail",
+          "emailHint": "The invitation stays valid for 7 days.",
+          "role": "Role",
+          "rolesNote": "Admins place orders and manage the team. The recruiter role cannot purchase.",
+          "cancel": "Cancel",
+          "submit": "Send invitation",
+          "sent": "Invitation sent."
+        }
+      },
+      "invitations": {
+        "caption": "Pending invitations",
+        "cancel": "Cancel",
+        "columns": {
+          "email": "E-mail",
+          "role": "Role",
+          "expires": "Valid for",
+          "actions": "Actions"
+        },
+        "daysLeft": "{count, plural, one {# day left} other {# days left}}",
+        "expired": "Expired",
+        "revoke": "Revoke invitation",
+        "revokeTitle": "Do you want to revoke the invitation?",
+        "revokeBody": "A revoked invitation link stops working. You can invite them again if needed.",
+        "revoked": "Invitation revoked.",
+        "empty": "No pending invitations.",
+        "emptyBody": "People you invite appear here until they accept.",
+        "adminOnly": "Invitations are open to company admins only."
+      },
+      "audit": {
+        "caption": "Audit log",
+        "columns": {
+          "when": "Time",
+          "who": "Who",
+          "what": "What",
+          "target": "On"
+        },
+        "empty": "No entries yet.",
+        "emptyBody": "Actions in the company account are listed here.",
+        "footnote": "Discovery searches and profile and CV reads appear here.",
+        "adminOnly": "The audit log is open to company admins only."
+      }
+    },
+    "picker": {
+      "title": "Your companies",
+      "empty": "You don't have a company yet.",
+      "emptyBody": "Create a company record. Once the Koro team reviews it, you can use your panel.",
+      "create": "Create a company record",
+      "add": "Add a new company",
+      "open": "Open panel",
+      "more": "See all your memberships",
+      "pendingChip": "Awaiting approval",
+      "taxRejectedChip": "Tax ID rejected",
+      "taxRejectedTitle": "Your tax ID could not be verified.",
+      "taxRejectedReason": "Reason: {reason}. Once you correct it, the Koro team reviews it again.",
+      "taxRejectedBody": "Once you correct it, the Koro team reviews it again.",
+      "fixTaxId": "Fix tax ID"
+    },
+    "compose": {
+      "title": "Write an announcement",
+      "pendingBand": "Until the Koro team approves your company record, you cannot order, use student discovery and contact requests, or publish announcements.",
+      "pendingReason": "You cannot publish announcements until the Koro team approves your company record.",
+      "steps": {
+        "label": "Announcement steps",
+        "content": "Content",
+        "audience": "Audience",
+        "notify": "Notification",
+        "done": "done"
+      },
+      "fields": {
+        "kind": "Type",
+        "title": "Title",
+        "body": "Text",
+        "opportunityType": "Opportunity type",
+        "applyVia": "How to apply",
+        "city": "City",
+        "workMode": "Work mode",
+        "deadline": "Deadline",
+        "eligibleYears": "Eligible years",
+        "reach": "Audience",
+        "segment": "Saved audience",
+        "channels": "Notification"
+      },
+      "applyVias": {
+        "contact_request": "Via contact request",
+        "external_url": "External link"
+      },
+      "reaches": {
+        "public": "Public",
+        "followers": "Followers",
+        "targeted": "Targeted audience"
+      },
+      "publicNote": "A public announcement does not use a targeted post entitlement. Notifications are sent only for targeted announcements.",
+      "chooseSegment": "Choose an audience",
+      "segmentHint": "For a new audience, <link>open the audience editor</link>.",
+      "noRight": {
+        "title": "You have no targeted post entitlement.",
+        "body": "A targeted announcement needs an entitlement. You can publish it publicly.",
+        "buy": "Buy entitlement",
+        "adminOnly": "Only admins can buy entitlements."
+      },
+      "tooSmall": {
+        "chip": "Audience too small",
+        "body": "This audience reaches fewer than 10 students; that is not enough for a targeted announcement. Broaden the criteria.",
+        "edit": "Edit audience"
+      },
+      "estimate": {
+        "label": "Estimated audience",
+        "count": "Count",
+        "updated": "Count updated.",
+        "countedAt": "Last counted: {date}",
+        "privacy": "For privacy, numbers are rounded and a small offset is added; the same selection shows the same number.",
+        "remaining": "Targeted posts left: {count}. Publishing uses 1.",
+        "exhausted": "Your daily counts are used up.",
+        "exhaustedBody": "They renew tomorrow. Your selection stays here."
+      },
+      "optional": "optional",
+      "push": "Push notification",
+      "notifyRemaining": "Targeted notifications left: {count}. Notifications go only to students who allow commercial messages; no in-app notification is sent.",
+      "notifyNote": "Notifications go only to students who allow commercial messages; no in-app notification is sent.",
+      "notifyTargetedOnly": "Notifications are sent only for targeted announcements.",
+      "next": {
+        "audience": "Continue: Audience",
+        "notify": "Continue: Notification"
+      },
+      "back": "Back",
+      "publish": "Publish",
+      "publishTargeted": "Publish · uses 1 entitlement",
+      "published": "Announcement published."
     }
   },
   "companyStudents": {
     "list": {
-      "title": "Students who granted access",
-      "intro": "Students who accepted a contact request and opened their profile to your company. A student can withdraw access at any time.",
+      "title": "Access granted",
       "search": "Search by name",
       "searchSubmit": "Search",
       "searching": "Searching…",
       "empty": "No student has granted access yet.",
       "noMatch": "No student matches this name.",
       "classYear": "Year {year}",
-      "grantedAt": "Granted on {date}"
+      "searchLabel": "Search students who granted access",
+      "searchHint": "The search runs only on the list on this page.",
+      "emptyBody": "When a student accepts a contact request, their full profile appears here.",
+      "discoveryLink": "Open discovery",
+      "caption": "Students who granted access",
+      "columns": {
+        "name": "Name",
+        "classYear": "Year",
+        "department": "Department",
+        "university": "University",
+        "grantedAt": "Access date"
+      }
     },
     "profile": {
-      "back": "Back to students",
+      "back": "Back to access granted",
       "university": "University",
       "department": "Department",
       "degree": "Degree",
@@ -729,7 +1050,6 @@
       "graduation": "Expected graduation",
       "city": "City",
       "email": "E-mail",
-      "grantedAt": "Access granted",
       "request": "Contact request",
       "about": "About",
       "skills": "Skills",
@@ -740,16 +1060,28 @@
       "ongoing": "ongoing",
       "clubs": "Clubs",
       "cv": "CV",
-      "noCv": "The student has no current shared CV."
+      "noCv": "No CV uploaded.",
+      "degreeYear": "{degree}, year {year}",
+      "emailHidden": "The student didn’t share their email.",
+      "emailNote": "The email shows only if the student chose to share it.",
+      "cvNote": "The download link is valid for 5 minutes. Every download is written to the audit log.",
+      "access": "Access",
+      "grantedOn": "Access date: {date}",
+      "message": "Send a message"
     },
     "actions": {
       "downloadCv": "Download CV",
-      "revokeTitle": "Give up access",
-      "revokeIntro": "Your company loses access to this student’s profile and CV. It does not reopen unless the student grants access again.",
-      "reason": "Note (optional)",
-      "reasonHint": "Never shown to the student; for the record.",
-      "confirm": "I understand that access ends and cannot be restored",
-      "revoke": "Give up access"
+      "revokeTitle": "Do you want to give up access?",
+      "revokeIntro": "Once you give up access, you can’t view this student’s profile or CV again. To regain access, the student must accept a new request.",
+      "revoke": "Give up access",
+      "cancel": "Cancel"
+    },
+    "privacy": "This student gave access to their full profile by accepting a contact request. Every profile and CV view is written to the company audit log.",
+    "revoked": {
+      "heading": "Student profile",
+      "title": "This student removed their access.",
+      "body": "The profile and CV no longer open. If the student accepts a new contact request, you get access again.",
+      "action": "Go to contact requests"
     }
   },
   "contactRequests": {
@@ -762,26 +1094,59 @@
     },
     "form": {
       "title": "Send a contact request",
-      "unitWarning": "Each request spends one contact request unit; it is not given back if the request is withdrawn or declined. The student replies within 14 days.",
+      "unitWarning": "Each request uses one contact request entitlement. The student answers within 14 days. If the student declines, you can’t send a new request for 90 days. The entitlement is not refunded.",
       "subject": "Subject",
       "message": "Message",
-      "messageHint": "Only the student sees it; it never appears in notifications. At least 10 characters.",
-      "submit": "Send request",
-      "sentTitle": "Request sent",
-      "sentBody": "If the student accepts, their profile and contact details (if shared) open to you.",
-      "sentLink": "See the request",
-      "opportunity": "Opportunity call",
+      "submit": "Send request · 1 entitlement",
+      "sentBody": "Your request was sent. The student answers within 14 days.",
+      "sentLink": "Go to contact requests",
+      "opportunity": "Opportunity call (optional)",
       "noOpportunity": "None",
-      "opportunityHint": "Optional: link the request to one of the company’s published opportunity calls; the student sees the call."
+      "cardTitle": "Contact",
+      "open": "Send a contact request",
+      "candidate": "Candidate {code}",
+      "privacy": "The candidate stays anonymous: you don’t see their name or email. If the student accepts, you see the name on their profile; the email shows only if the student chooses to share it.",
+      "remaining": "Contact requests left: {count, number}.",
+      "cancel": "Cancel",
+      "pendingChip": "Awaiting reply",
+      "sentToast": "Request sent.",
+      "closed": "You can’t send a request to this profile right now.",
+      "auditNote": "Searches and profile views are written to the company audit log.",
+      "blocks": {
+        "pending": {
+          "title": "You already have a request awaiting this student’s reply.",
+          "body": "You can’t send a new request until the student answers or the request expires."
+        },
+        "noRight": {
+          "title": "You have no contact request entitlement.",
+          "body": "Sending a request needs an entitlement.",
+          "buy": "Buy entitlements",
+          "adminOnly": "Buying entitlements is open to admins."
+        }
+      }
     },
     "list": {
       "title": "Contact requests",
-      "intro": "Requests your company sent to students. For a new request,",
-      "discoveryLink": "go to discovery",
-      "statusFilter": "By status",
+      "discoveryLink": "Open discovery",
+      "statusFilter": "Request status",
       "allStatuses": "All",
-      "empty": "No requests yet.",
-      "to": "Candidate {code}"
+      "empty": "You haven’t sent a contact request yet.",
+      "to": "Candidate {code}",
+      "emptyBody": "You can send one from a candidate profile in discovery.",
+      "filterEmpty": "No records match this filter.",
+      "none": "None",
+      "noAction": "No action",
+      "declinedNote": "You can’t send a new request for 90 days.",
+      "columns": {
+        "candidate": "Candidate",
+        "subject": "Subject",
+        "via": "Source",
+        "sender": "Sender",
+        "createdAt": "Sent",
+        "left": "Time left",
+        "status": "Status",
+        "action": "Action"
+      }
     },
     "detail": {
       "back": "Back to contact requests",
@@ -792,7 +1157,7 @@
       "via": "Source",
       "vias": {
         "discovery": "Discovery",
-        "opportunity_post": "Opportunity post"
+        "opportunity_post": "Opportunity call"
       },
       "sender": "Sent by",
       "byYou": "You",
@@ -802,15 +1167,16 @@
       "respondedAt": "Replied",
       "message": "Message",
       "withdrawNote": "If you withdraw it, the spent unit is not given back.",
-      "withdraw": "Withdraw request",
-      "withdrawConfirm": "Withdraw the request? The spent unit is not given back.",
-      "openConversation": "Go to the conversation"
+      "withdraw": "Withdraw the request",
+      "withdrawConfirm": "A withdrawn request doesn’t reach the student. The entitlement used is not refunded.",
+      "openConversation": "Go to the conversation",
+      "withdrawShort": "Withdraw",
+      "withdrawTitle": "Do you want to withdraw the request?",
+      "cancel": "Cancel"
     }
   },
   "discovery": {
-    "title": "Student discovery",
-    "intro": "Pseudonymous profiles of students who chose to be discoverable. Name, contact details and CV are hidden; they open if the student accepts a contact request. Every search and profile view is recorded.",
-    "buyLink": "Get discovery access or contact request units",
+    "title": "Discovery",
     "back": "Back to discovery",
     "profile": {
       "title": "Candidate {code}",
@@ -818,37 +1184,75 @@
       "department": "Department",
       "degree": "Degree",
       "classYear": "Year",
-      "graduation": "Expected graduation year",
+      "graduation": "Expected graduation",
       "completeness": "Profile completeness",
       "sections": "{count, plural, one {# section filled} other {# sections filled}}",
       "skills": "Skills",
-      "skillLevel": "level {level}",
       "languages": "Languages",
       "experiences": "Experience",
       "years": "{start} – {end}",
-      "since": "{start} – ongoing"
+      "since": "{start} – ongoing",
+      "school": "School",
+      "degreeAndYear": "Degree and year",
+      "degreeYear": "{degree}, year {year}",
+      "graduationShort": "Expected graduation {year}",
+      "skillWithLevel": "{name} · level {level}",
+      "languageWithLevel": "{name} · {level}",
+      "experience": "{kind} · {title} · {years}",
+      "languagesLine": "Languages: {list}",
+      "experiencesLine": "Experience: {list}",
+      "completenessLine": "{count, plural, one {Profile completeness: # section filled} other {Profile completeness: # sections filled}}"
     },
     "search": {
-      "title": "Search",
-      "intro": "Pick criteria and search. Criteria and results are kept on this page only and are gone when you leave it.",
       "university": "University",
       "degree": "Degree",
       "classYear": "Year",
       "skill": "Skill",
       "language": "Language",
-      "any": "Any",
       "submit": "Search",
       "resultsTitle": "Results",
-      "belowThreshold": "Fewer than 10 students match these criteria; no results are shown for privacy. Broaden the criteria.",
-      "empty": "No results.",
-      "contact": "Send a contact request"
+      "belowThreshold": {
+        "title": "Fewer than 10 students match these criteria.",
+        "body": "No results are shown for privacy. Widen the criteria."
+      },
+      "empty": {
+        "title": "No students open to discovery match these criteria right now.",
+        "body": "Few profiles are open to discovery, or the count is below the privacy threshold. Widen the criteria or try again later."
+      },
+      "idle": {
+        "title": "Choose your criteria, then press Search.",
+        "body": "If the number of candidates is below the privacy threshold, no results are shown."
+      },
+      "noAccess": {
+        "title": "You don’t have discovery access.",
+        "body": "Searching anonymous profiles needs discovery access.",
+        "buy": "Buy discovery access",
+        "adminOnly": "Buying access is open to admins."
+      },
+      "widen": "Widen the criteria",
+      "auditNote": "Searches and profile views are written to the company audit log.",
+      "filterLabel": "Discovery filter",
+      "filterGroup": "Filter",
+      "department": "Department",
+      "allUniversities": "All universities",
+      "allDepartments": "All departments",
+      "allClassYears": "All years",
+      "classYearValue": "Year {year}",
+      "allDegrees": "All degrees",
+      "allSkills": "All skills",
+      "allLanguages": "All languages"
+    },
+    "contactLabel": "Contact",
+    "notFound": {
+      "heading": "Profile",
+      "title": "This profile is no longer open to discovery.",
+      "body": "The student may have turned discovery off, or the profile was removed."
     }
   },
   "entitlements": {
     "title": "Entitlements",
     "back": "Back to entitlements",
-    "usageLink": "Usage history",
-    "buyLink": "Offering catalogue",
+    "buyLink": "Buy entitlements",
     "availableTitle": "Available now",
     "accessUntil": "Until {date}",
     "remaining": "{count, plural, one {# unit left} other {# units left}}",
@@ -861,7 +1265,7 @@
       "discovery_access": "Discovery access"
     },
     "statuses": {
-      "pending": "Awaiting payment",
+      "pending": "Pending",
       "active": "Active",
       "exhausted": "Used up",
       "expired": "Expired",
@@ -869,21 +1273,18 @@
     },
     "kinds": {
       "quota": "Quota",
-      "access": "Timed access"
+      "access": "Access"
     },
     "sources": {
-      "order_line": "Purchase",
-      "admin_grant": "Platform grant",
+      "order_line": "Order line",
+      "admin_grant": "Admin",
       "promo": "Promotion"
     },
-    "empty": "No entitlements.",
+    "empty": "You have no entitlements yet.",
     "used": "{used} of {total} units used",
-    "access": "Timed access",
-    "validRange": "{from} – {to}",
     "feature": "Feature",
     "kind": "Kind",
     "status": "Status",
-    "quantity": "Usage",
     "validFrom": "Starts",
     "validTo": "Ends",
     "source": "Source",
@@ -892,16 +1293,31 @@
     "statusFilter": "By status",
     "allStatuses": "All",
     "usage": {
-      "title": "Entitlement usage history",
+      "title": "Entitlement usage",
       "empty": "No usage records.",
-      "consumed": "{count, plural, one {# unit spent} other {# units spent}}",
-      "released": "{count, plural, one {# unit returned} other {# units returned}}",
+      "consumed": "−{count}",
+      "released": "+{count}",
       "refs": {
-        "post": "Targeted post",
-        "dispatch": "Targeted notification",
-        "contact_request": "Contact request"
-      }
-    }
+        "post": "Post",
+        "dispatch": "Dispatch",
+        "contact_request": "Request"
+      },
+      "time": "Time",
+      "quantity": "Quantity",
+      "ref": "For"
+    },
+    "metersTitle": "Remaining entitlements",
+    "viewLabel": "Entitlements view",
+    "tabs": {
+      "list": "Entitlements",
+      "usage": "Usage"
+    },
+    "emptyBody": "Targeted announcements, discovery and contact requests need entitlements.",
+    "total": "Total",
+    "validity": "Valid until",
+    "access": "Timed access",
+    "quantity": "Usage",
+    "usedColumn": "Used"
   },
   "forms": {
     "summaryTitle": "There is a problem with the form",
@@ -1696,7 +2112,7 @@
       "sponsorship": "Sponsorship",
       "booth": "Booth",
       "logo_placement": "Logo placement",
-      "talk_slot": "Talk",
+      "talk_slot": "Talk slot",
       "social_media_post": "Social media post",
       "workshop": "Workshop",
       "targeted_post_quota": "Targeted post units",
@@ -1705,89 +2121,135 @@
       "other": "Other"
     },
     "catalog": {
-      "title": "Offering catalogue",
-      "intro": "Packages on sale by clubs, universities and the platform. Prices are unit prices excluding VAT; Koro computes the order amount.",
-      "search": "Search titles",
+      "title": "Packages",
+      "search": "Search packages",
       "searchSubmit": "Search",
-      "categoryFilter": "By category",
+      "categoryFilter": "Category",
       "allCategories": "All",
       "sortLabel": "Sort",
       "sorts": {
         "-created_at": "Newest",
-        "unit_price_amount": "Price (ascending)",
-        "sales_end_at": "Sales ending soonest"
+        "unit_price_amount": "Price",
+        "sales_end_at": "Sales end"
       },
-      "empty": "No offerings match these criteria.",
-      "unitPrice": "Unit price {price} + VAT ({vat})",
-      "event": "Event: {title}, {date}",
-      "unlimited": "Unlimited stock",
+      "empty": "No packages on sale right now.",
+      "unlimited": "No quantity limit",
       "remaining": "{count, plural, other {# left}}",
-      "salesEnd": "Sales end {date}"
+      "salesEnd": "On sale until {date}",
+      "searchPlaceholder": "Package or event name",
+      "filterLabel": "Filter packages",
+      "filterGroup": "Filter",
+      "priceMax": "Maximum price (excl. VAT, TRY)",
+      "pricePlaceholder": "Upper limit",
+      "university": "University",
+      "allUniversities": "All universities",
+      "emptyBody": "They appear here when clubs open new packages.",
+      "emptyAction": "See your entitlements",
+      "filterEmpty": "No packages match these filters.",
+      "seller": "{name} · {kind, select, club {Club} university {University} platform {Koro} other {Organisation}}",
+      "vatNote": "Excl. VAT, {vat} VAT",
+      "soldOut": "Sold out",
+      "recruiterNote": "Purchasing is open to admins. You can browse packages.",
+      "unitPrice": "Unit price {price} + VAT ({vat})",
+      "sellerKind": "{kind, select, club {Club} university {University} platform {Koro} other {Organisation}}"
     },
     "offering": {
-      "back": "Back to the catalogue",
-      "seller": "Seller: {name}",
-      "adminOnly": "Only company administrators can buy."
+      "back": "Back to packages",
+      "seller": "Seller",
+      "adminOnly": "Purchasing is open to admins.",
+      "deliverables": "What you get",
+      "description": "Description",
+      "eventAndSeller": "Event and club",
+      "fulfilBy": "Delivery deadline",
+      "purchaseLabel": "Purchase",
+      "priceNote": "Excl. VAT, VAT rate {vat}. {remaining}.{end, select, none {} other { On sale until {end}.}}",
+      "buyerFee": "Buyer service fee {amount}",
+      "cartNote": "Adding to the cart is not placing an order. The amount is calculated in the cart; you see the preview before ordering.",
+      "closed": {
+        "soldOut": "This package is sold out.",
+        "ended": "Sales have ended.",
+        "pending": "Adding to the cart is closed until your registration is approved."
+      },
+      "notFound": {
+        "heading": "Package",
+        "title": "Package not found.",
+        "body": "It may have been taken off sale, or the link is old."
+      }
     },
     "cart": {
       "title": "Cart",
-      "intro": "Order several offerings at once. Koro computes the price, VAT, withholding and the platform fee; payment is by bank transfer and no card details are asked.",
-      "linesTitle": "{count, plural, =0 {No items in the cart} one {# item in the cart} other {# items in the cart}} (at most {max})",
-      "memoryNote": "The cart is kept in this tab only: it survives a page reload and empties if you close the tab, sign out or switch to another company’s panel.",
-      "unknownOutcome": "No answer came for the last attempt; the order may have been placed. Try again without changing the cart or the billing detail (the same request is repeated, no double order is created), or check your orders first.",
-      "allOrders": "Go to orders",
+      "linesTitle": "Lines",
+      "unknownOutcome": {
+        "title": "The order may have been placed.",
+        "body": "No answer came. Check your orders first; otherwise try again with the same cart. The same order is never placed twice."
+      },
+      "allOrders": "Check orders",
       "empty": "Your cart is empty.",
-      "catalogLink": "Go to the offering catalogue",
+      "catalogLink": "Browse packages",
       "lineLabel": "{title}",
-      "noParty": "An order needs billing details verified by the finance team.",
-      "partiesLink": "Go to billing details",
-      "party": "Billing detail",
+      "noParty": "You have no verified billing details. Add them before ordering.",
+      "partiesLink": "Add billing details",
+      "party": "Buyer",
       "chooseParty": "Choose",
-      "partyHint": "Only verified billing details are listed.",
-      "paymentNote": "Items under the same payment model become one order paid with one transfer, even from different sellers; items under different payment models become separate orders, each paid with its own reference code. If one item cannot be bought, no order is placed.",
       "submit": "Place order",
       "quantity": "Quantity",
-      "quantityHint": "A whole number from {min} to {max}.",
       "quantityInvalid": "Enter a valid quantity: a whole number within the range in the hint.",
       "remove": "Remove from cart",
       "seller": "Seller: {name}",
-      "perBuyerLimit": "{count, plural, other {At most # per company.}}",
+      "perBuyerLimit": "{count, plural, one {You can buy at most # unit.} other {You can buy at most # units.}}",
       "full": "The cart is full; to add a new offering, remove an item first or place the order.",
-      "addTitle": "Add to cart",
-      "addIntro": "Put several offerings in the cart and buy them in one order; the billing detail is chosen in the cart.",
-      "inCart": "This offering is in the cart (quantity {quantity}).",
       "add": "Add to cart",
-      "update": "Update the quantity in the cart",
       "notices": {
-        "added": "Added to the cart.",
-        "updated": "Quantity in the cart updated.",
-        "removed": "Removed from the cart."
+        "added": "Added to the cart."
       },
-      "goToCart": "{count, plural, one {Go to the cart (# item)} other {Go to the cart (# items)}}",
-      "placedTitle": "{count, plural, one {Order placed} other {# orders placed}}",
-      "placedNote": "These are the exact amounts computed by Koro. Pay each order with its own reference code before its payment deadline.",
+      "placedTitle": "{count, plural, one {Your order is placed} other {# orders placed}}",
       "splitNote": "The items fall under different payment models, so separate orders were created; pay each with its own payment instructions.",
       "orderNo": "Order {no}",
-      "modelLabel": "Payment method",
-      "models": {
-        "A": "One transfer: the whole amount to Koro’s account; Koro pays the sellers.",
-        "A2": "One transfer: the whole amount to Koro’s account; Koro pays the sellers.",
-        "B": "One transfer: the whole amount to Koro’s account.",
-        "C": "Direct transfers to the sellers, Koro’s share by a separate transfer; details in the payment instructions."
-      },
+      "modelLabel": "Payment model",
       "placedLine": "{title}, quantity {quantity}",
       "quote": {
-        "title": "Order preview",
-        "note": "Preview: Koro computes the amounts with the same rules as the order; stock and prices are final only when the order is placed.",
+        "title": "Preview",
+        "note": "Preview; stock is confirmed when the order is placed.",
         "needsParty": "Choose a billing detail to see the amounts.",
         "needsQuantity": "Fix the quantities to see the amounts.",
         "pending": "Computing the amounts…",
         "lineRefused": "{count, plural, one {An item in the cart cannot be bought now; see the warning on its line.} other {# items in the cart cannot be bought now; see the warnings on their lines.}}",
-        "retry": "Compute again",
+        "retry": "Refresh the preview",
         "verify": "Verify the session and compute again",
         "splitNote": "{count, plural, other {The items fall under different payment models, so # separate orders will be placed; each is paid with its own reference code.}}",
         "orderTitle": "Draft order {n}",
-        "linesLabel": "Items"
+        "linesLabel": "Items",
+        "failed": "The preview couldn’t be calculated."
+      },
+      "added": "Added to the cart",
+      "goToCartShort": "Go to the cart",
+      "drawer": {
+        "checkout": "Complete the order",
+        "browse": "Browse packages",
+        "quantity": "Quantity {quantity}",
+        "note": "The amount and VAT are calculated on the cart page.",
+        "empty": "Your cart is empty.",
+        "emptyHint": "Press Add to cart on a package’s page."
+      },
+      "partyTitle": "Billing details",
+      "summaryLabel": "Order summary",
+      "submitReason": {
+        "noParty": "You can order once you add billing details.",
+        "refused": "No order is placed until you fix or remove the flagged line."
+      },
+      "goToOrders": "Go to orders",
+      "emptyBody": "Lines appear here when you press Add to cart on a package’s page.",
+      "placedLabel": "Order",
+      "placedSentence": "You need to pay {amount}; the last day is {date}.",
+      "referenceCode": "Reference code",
+      "paymentLink": "See transfer details",
+      "orderLink": "Open the order",
+      "modelLine": "Payment model: {model}",
+      "modelNames": {
+        "A": "Through Koro",
+        "A2": "Through Koro",
+        "B": "Through Koro",
+        "C": "Directly to the seller"
       }
     },
     "orderStatuses": {
@@ -1803,16 +2265,32 @@
     },
     "orders": {
       "title": "Orders",
-      "statusFilter": "By status",
+      "statusFilter": "Order status",
       "allStatuses": "All",
-      "empty": "No orders.",
-      "orderNo": "Order {no}",
-      "placedAt": "Placed {date}",
-      "payable": "Payable {amount}",
-      "paid": "paid {amount}",
-      "eventFilter": "Showing only the orders linked to the event you chose.",
-      "eventFilterClear": "Show all orders",
-      "emptyEvent": "No orders are linked to this event."
+      "empty": "No orders yet.",
+      "eventFilter": "Event: {title}",
+      "eventFilterClear": "Remove filter",
+      "tabs": {
+        "awaiting_payment": "Awaiting payment",
+        "in_fulfilment": "In fulfilment",
+        "completed": "Completed",
+        "disputed": "Refunds and disputes"
+      },
+      "columns": {
+        "orderNo": "Order no",
+        "status": "Status",
+        "placedAt": "Placed",
+        "expiresAt": "Payment due",
+        "payable": "Payable",
+        "paid": "Paid",
+        "model": "Model"
+      },
+      "none": "None",
+      "emptyBody": "Your first order appears here.",
+      "emptyAction": "Open the catalogue",
+      "filterEmpty": "No records match this filter.",
+      "eventFilterUnnamed": "Event filter",
+      "eventFilterClearLabel": "Remove filter: event"
     },
     "order": {
       "pageTitle": "Order",
@@ -2012,7 +2490,7 @@
   },
   "refundRequests": {
     "statuses": {
-      "open": "Awaiting review",
+      "open": "Open",
       "in_review": "In review",
       "accepted": "Accepted",
       "rejected": "Rejected",
@@ -2028,7 +2506,7 @@
     "reasons": {
       "not_fulfilled": "Not delivered",
       "event_cancelled": "Event cancelled",
-      "offering_cancelled": "Offering cancelled",
+      "offering_cancelled": "Package cancelled",
       "duplicate_payment": "Duplicate payment",
       "other": "Other"
     },
@@ -2073,18 +2551,32 @@
       "statusFilter": "Request status",
       "allStatuses": "All",
       "empty": "No refund requests.",
-      "rowTitle": "{line} · {amount}"
+      "rowTitle": "{line} · {amount}",
+      "filterEmpty": "No records match this filter.",
+      "detailSr": "details",
+      "noAction": "No action",
+      "columns": {
+        "request": "Request",
+        "amount": "Amount",
+        "date": "Date",
+        "action": "Action"
+      }
     },
     "evidence": "Download the evidence file",
     "buyer": {
-      "listTitle": "Refund requests",
-      "listIntro": "The refund requests the company opened for its orders, newest first. The company owner or an admin opens a request from the order page; Koro finance decides.",
+      "listTitle": "Refunds",
       "back": "Back to refund requests",
       "detailTitle": "Refund request · {orderNo}",
       "withdraw": "Withdraw the request",
-      "withdrawQuestion": "Withdraw this refund request? You can open a new request for the line later (while the window is open).",
+      "withdrawQuestion": "A withdrawn request isn’t reviewed. You can open a new one if needed.",
       "rejectedNote": "The reason is shown as Koro finance wrote it; it was also sent by e-mail.",
-      "adminOnly": "Only the company owner or an admin can open or withdraw a refund request; you can see the requests."
+      "adminOnly": "Only the company owner or an admin can open or withdraw a refund request; you can see the requests.",
+      "empty": "You have no refund requests.",
+      "emptyBody": "You can open one from the order page for an item that wasn’t delivered or was cancelled.",
+      "emptyAction": "Go to orders",
+      "sentNote": "Your refund request was sent. Its status updates here once the Koro team reviews it.",
+      "withdrawTitle": "Do you want to withdraw the request?",
+      "cancel": "Cancel"
     },
     "order": {
       "title": "Order {no} · refund request",
@@ -2099,22 +2591,30 @@
       "ask": "Request a refund",
       "askFor": "Refund request for “{title}”",
       "requestsTitle": "Refund requests of this order",
-      "noRequests": "No refund requests for this order."
+      "noRequests": "No refund requests for this order.",
+      "lineLegend": "Item",
+      "lineInfo": "Refundable {amount} · last day {date}",
+      "lineInfoNoDeadline": "Refundable {amount}",
+      "lineClosed": "A refund can’t be requested for this item.",
+      "adminOnly": "Only the company owner or an admin can open a refund request.",
+      "panelTitle": "Create a refund request",
+      "panelHint": "You can also open it from the order page.",
+      "order": "Order",
+      "chooseOrder": "Choose an order"
     },
     "form": {
-      "intro": "Refund request for the line “{title}”. It goes to Koro finance; the seller’s admins see it too.",
       "amount": "Amount (TRY)",
-      "amountHint": "At most {max}. Example: 1.250,50.",
+      "amountHint": "At most {max}; starts with the amount Koro calculated.",
       "amountTooBig": "The amount is more than you can request for this line.",
       "reason": "Reason",
       "explanation": "Explanation",
-      "explanationHint": "Describe what happened ({min}–{max} characters). The seller’s admins and Koro finance read it.",
-      "iban": "IBAN the money goes back to",
-      "ibanHint": "The company’s 26-character IBAN starting with TR; spaces are fine. It is shown masked afterwards.",
-      "evidence": "Evidence file",
-      "evidenceHint": "Optional PDF, JPEG, PNG or WebP; at most {mb} MB. The seller and Koro finance see it.",
-      "submit": "Send the refund request",
-      "cancel": "Cancel"
+      "iban": "Target IBAN",
+      "ibanHint": "The refund goes to this account. The browser doesn’t autofill this field.",
+      "evidence": "Evidence (optional)",
+      "evidenceHint": "Photo or PDF, up to {mb} MB.",
+      "submit": "Send request",
+      "cancel": "Cancel",
+      "reviewNote": "The Koro team reviews the request. You see the result on this page and in the status chip."
     },
     "seller": {
       "listTitle": "Refund requests",
@@ -3516,7 +4016,7 @@
       "title": "Conversations",
       "introStudent": "Conversations started by the contact requests you accepted. You can write to the company here.",
       "introCompany": "Conversations started by contact requests students accepted. You can send at most 5 messages before the student replies.",
-      "contactRequestsLink": "Contact requests",
+      "contactRequestsLink": "See requests",
       "empty": "No conversations yet.",
       "statusFilter": "Conversation status",
       "allStatuses": "All",
@@ -3527,7 +4027,17 @@
       "noMessages": "No messages yet.",
       "student": "Student",
       "subject": "Subject:",
-      "lastActivity": "Last activity:"
+      "lastActivity": "Last activity:",
+      "titleCompany": "Messages",
+      "navLabel": "Conversations",
+      "tabs": {
+        "open": "Open",
+        "closed": "Closed"
+      },
+      "choose": "Choose a conversation on the left.",
+      "emptyCompany": "You have no conversations yet.",
+      "emptyCompanyBody": "A conversation opens here when a contact request is accepted.",
+      "unreadSr": "unread messages"
     },
     "detail": {
       "back": "All conversations",
@@ -4453,11 +4963,8 @@
     },
     "newTitle": "New post",
     "newIntro": "The post is saved as a draft; you publish it from the list. A new club's first posts go through moderator review before they are published.",
-    "companyCommercial": "A company post always carries the promotion (commercial) label: it is not shown to minors.",
     "targetedTitle": "Targeted post",
     "targetedIntro": "A targeted post is shown only to the audience you choose. The audience is fixed when you create it. You can also notify the audience once the post is published.",
-    "targetedCompanyNote": "A company's targeted post reaches an audience of at least 10 students without sensitive clubs and spends one targeted post unit; deleting the draft gives the unit back. Notifying the audience spends one targeted notification unit and reaches only students who agreed to commercial messages, by e-mail or push.",
-    "buyTargeting": "Get units (offering catalogue)",
     "editTitle": "Edit post",
     "backToList": "Back to posts",
     "list": {

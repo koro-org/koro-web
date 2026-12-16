@@ -3,13 +3,13 @@
 import { useTranslations } from 'next-intl';
 
 import { useRequestStepUp } from '@/components/forms/step-up';
+import { HataKutusu, ikincilClassName } from '@/components/koro/panel/sayfa';
 import { buttonVariants } from '@/components/ui/button';
-import { SectionCard } from '@/components/ui/card';
-import { DescriptionList } from '@/components/ui/description-list';
-import { Spinner } from '@/components/ui/spinner';
+import { UcSes } from '@/components/ui/uc-ses';
 import type { OrderQuoteDTO } from '@/lib/api/generated/model';
 import { ApiError } from '@/lib/api/http';
 import { useKeyTranslator } from '@/lib/forms/use-api-form';
+import { cn } from '@/lib/utils';
 
 import type { CartQuote, QuoteIdle } from '../cart/quote';
 import { type OrderAmountKey, OrderAmountItems } from './amounts';
@@ -45,21 +45,30 @@ export function CartQuoteSection({
 }) {
   const t = useTranslations('purchases.cart.quote');
   return (
-    <SectionCard aria-labelledby="cart-quote-title" aria-busy={quote.pending || undefined}>
-      <h2 id="cart-quote-title">{t('title')}</h2>
-      <p>{t('note')}</p>
+    <section
+      aria-labelledby="cart-quote-title"
+      aria-busy={quote.pending || undefined}
+      className="flex flex-col gap-3"
+    >
+      <h2 id="cart-quote-title" className="m-0 panel-baslik-3">
+        {t('title')}
+      </h2>
       {idle === 'party' ? (
-        <p>{t('needsParty')}</p>
+        <p className={ikincilClassName}>{t('needsParty')}</p>
       ) : idle === 'quantity' ? (
-        <p>{t('needsQuantity')}</p>
+        <p className={ikincilClassName}>{t('needsQuantity')}</p>
       ) : quote.pending ? (
-        <Spinner label={t('pending')} />
+        <p role="status" className={cn(ikincilClassName, 'flex items-center gap-3')}>
+          <UcSes animated size="xs" />
+          {t('pending')}
+        </p>
       ) : quote.error !== undefined ? (
         <QuoteError quote={quote} formMessageKey={formMessageKey} refusedLines={refusedLines} />
       ) : quote.orders ? (
         <QuoteOrders orders={quote.orders} />
       ) : null}
-    </SectionCard>
+      <p className={ikincilClassName}>{t('note')}</p>
+    </section>
   );
 }
 
@@ -77,51 +86,64 @@ function QuoteError({
   const requestStepUp = useRequestStepUp();
   const mfa =
     quote.error instanceof ApiError && quote.error.code === 'authz.mfa_required' && requestStepUp;
+  if (!formMessageKey) {
+    return (
+      <p role="status" className="m-0 panel-govde font-medium text-destructive">
+        {t('lineRefused', { count: Math.max(refusedLines, 1) })}
+      </p>
+    );
+  }
   return (
-    <p role="status" className="text-sm font-medium text-destructive">
-      {formMessageKey ? tk(formMessageKey) : t('lineRefused', { count: Math.max(refusedLines, 1) })}{' '}
+    <>
+      <HataKutusu small title={t('failed')} body={tk(formMessageKey)} />
       {mfa ? (
         <button
           type="button"
           onClick={async () => {
             if (await requestStepUp()) quote.retry();
           }}
-          className={buttonVariants({ variant: 'outline' })}
+          className={buttonVariants({ variant: 'secondary', size: 'sm', className: 'w-fit' })}
         >
           {t('verify')}
         </button>
-      ) : formMessageKey ? (
+      ) : (
         <button
           type="button"
           onClick={quote.retry}
-          className={buttonVariants({ variant: 'outline' })}
+          className={buttonVariants({ variant: 'secondary', size: 'sm', className: 'w-fit' })}
         >
           {t('retry')}
         </button>
-      ) : null}
-    </p>
+      )}
+    </>
   );
 }
 
 function QuoteOrders({ orders }: { orders: readonly OrderQuoteDTO[] }) {
   const t = useTranslations('purchases.cart');
   const tQuote = useTranslations('purchases.cart.quote');
+  const single = orders.length === 1;
   return (
     <>
-      {orders.length > 1 ? <p>{tQuote('splitNote', { count: orders.length })}</p> : null}
-      <ol className="mb-4 flex list-none flex-col gap-3 p-0 [&>li]:rounded-lg [&>li]:border [&>li]:bg-card [&>li]:p-4">
+      {!single ? (
+        <p className={ikincilClassName}>{tQuote('splitNote', { count: orders.length })}</p>
+      ) : null}
+      <ol className="m-0 flex list-none flex-col gap-4 p-0">
         {orders.map((o, i) => (
           <li key={`${o.model_code}-${i}`}>
-            <article aria-labelledby={`quote-${i}`}>
-              <h3 id={`quote-${i}`}>{tQuote('orderTitle', { n: i + 1 })}</h3>
-              <DescriptionList>
-                <dt>{t('modelLabel')}</dt>
-                <dd>{t(`models.${o.model_code}`)}</dd>
+            <article aria-labelledby={`quote-${i}`} className="flex flex-col gap-1">
+              <h3 id={`quote-${i}`} className={single ? 'sr-only' : 'm-0 panel-baslik-3'}>
+                {tQuote('orderTitle', { n: i + 1 })}
+              </h3>
+              <p className={ikincilClassName}>
+                {t('modelLine', { model: t(`modelNames.${o.model_code}`) })}
+              </p>
+              <dl className="m-0 flex flex-col tabular-nums [&>div]:flex [&>div]:justify-between [&>div]:gap-3 [&>div]:border-t [&>div]:py-2 [&_dd]:m-0 [&_dd]:font-semibold [&_dt]:panel-govde [&_dt]:text-muted-foreground [&>div[data-amount=payable]_dd]:text-xl [&>div[data-amount=payable]_dt]:font-semibold [&>div[data-amount=payable]_dt]:text-foreground">
                 <OrderAmountItems amounts={o} keys={AMOUNTS} />
-              </DescriptionList>
-              <ul aria-label={tQuote('linesLabel')}>
+              </dl>
+              <ul aria-label={tQuote('linesLabel')} className="m-0 list-none p-0">
                 {o.lines.map((line) => (
-                  <li key={line.offering_id}>
+                  <li key={line.offering_id} className={ikincilClassName}>
                     {t('placedLine', { title: line.title_snapshot, quantity: line.quantity })}
                   </li>
                 ))}

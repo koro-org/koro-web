@@ -5,7 +5,6 @@ import { HttpResponse, http } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { WithdrawContactRequest } from '@/features/contact-requests/components/withdraw-action';
-import { OrgProfileEditor } from '@/features/org/components/org-profile-editor';
 import {
   getWithdrawContactRequestMockHandler,
   getWithdrawContactRequestResponseMock,
@@ -16,7 +15,7 @@ import { renderWithProviders } from '@/test/render';
 
 import { companyTaxIdState } from '../tax-id-status';
 import { AcknowledgeGate } from './acknowledge-gate';
-import { CompanyDetailsForm, type CompanyDetailsView } from './company-details-form';
+import { CompanySettingsForm, type CompanySettingsView } from './company-settings-form';
 import { CompanyTaxIdNotice } from './company-tax-id-notice';
 
 vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation-mock')).navigationMock);
@@ -44,18 +43,17 @@ describe('AcknowledgeGate (geri alınamaz işlem)', () => {
   });
 });
 
-describe('CompanyDetailsForm (updateOrg şirket alanları)', () => {
+describe('CompanySettingsForm (updateOrg; ayarlar → şirket profili, WEB-114)', () => {
   const company = { sector_code: 'yazilim', size_band: '11-50', hq_city: 'İstanbul' };
-  const renderEditor = (details: CompanyDetailsView = company) =>
+  const renderEditor = (details: Omit<CompanySettingsView, 'name'> = company) =>
     renderWithProviders(
-      <OrgProfileEditor orgId={ORG} org={{ name: 'Örnek' }} etag={'"o1"'}>
-        <CompanyDetailsForm
-          orgId={ORG}
-          company={details}
-          mfaEnabled={false}
-          platformAdmin={false}
-        />
-      </OrgProfileEditor>,
+      <CompanySettingsForm
+        orgId={ORG}
+        company={{ name: 'Örnek', ...details }}
+        etag={'"o1"'}
+        mfaEnabled={false}
+        platformAdmin={false}
+      />,
     );
 
   function patchHandler(seen: { ifMatch: string | null; body: unknown }[]) {
@@ -74,7 +72,7 @@ describe('CompanyDetailsForm (updateOrg şirket alanları)', () => {
     renderEditor();
     const user = userEvent.setup();
     await user.selectOptions(screen.getByLabelText('Çalışan sayısı'), '51-200');
-    await user.click(screen.getByRole('button', { name: 'Şirket bilgilerini kaydet' }));
+    await user.click(screen.getByRole('button', { name: 'Bilgileri güncelle' }));
     await vi.waitFor(() => expect(navigationMock.router.refresh).toHaveBeenCalled());
     expect(seen).toEqual([{ ifMatch: '"o1"', body: { size_band: '51-200' } }]);
   });
@@ -85,56 +83,63 @@ describe('CompanyDetailsForm (updateOrg şirket alanları)', () => {
     renderEditor({
       ...company,
       email_domain: 'ornek.com.tr',
-      domain_verified_at: '2026-10-20T09:00:00Z',
+      domain_verified: true,
     });
     expect((screen.getByLabelText('E-posta alan adı') as HTMLInputElement).value).toBe(
       'ornek.com.tr',
     );
-    expect(screen.getByText(/Alan adı doğrulandı/)).toBeTruthy();
+    expect(screen.getByText('Alan adı doğrulandı')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Bilgileri güncelle' })).toBeNull();
     const user = userEvent.setup();
-    await user.clear(screen.getByLabelText('Merkez şehri'));
-    await user.click(screen.getByRole('button', { name: 'Şirket bilgilerini kaydet' }));
+    await user.clear(screen.getByLabelText('Merkez şehir'));
+    expect(screen.getByText('Güncellemediğin değişiklikler var.')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Bilgileri güncelle' }));
     await vi.waitFor(() => expect(seen).toHaveLength(1));
     expect(seen[0]!.body).toEqual({ hq_city: '' });
   });
 
   it('doğrulanmamış alan adı', () => {
-    renderEditor({ ...company, email_domain: 'ornek.com.tr' });
-    expect(screen.getByText(/henüz doğrulanmadı/)).toBeTruthy();
+    renderEditor({ ...company, email_domain: 'ornek.com.tr', domain_verified: false });
+    expect(screen.getByText('Alan adı doğrulanmadı')).toBeTruthy();
   });
 
-  it('profil formuyla tek ETag: profil kaydından sonra şirket formu yeni sürümle gider (412 yok)', async () => {
+  it('ad ve şirket alanı tek PATCH; ikinci güncelleme yanıtın ETag’iyle gider (412 yok); "Değişiklikleri at" geri alır', async () => {
     const seen: { ifMatch: string | null; body: unknown }[] = [];
     server.use(patchHandler(seen));
     renderEditor();
     const user = userEvent.setup();
-    await user.type(screen.getByLabelText('Şehir'), 'Ankara');
-    await user.click(screen.getByRole('button', { name: 'Kaydet' }));
-    await vi.waitFor(() => expect(seen).toHaveLength(1));
+    await user.clear(screen.getByLabelText('Şirket adı'));
+    await user.type(screen.getByLabelText('Şirket adı'), 'Yeni Ad');
     await user.selectOptions(screen.getByLabelText('Çalışan sayısı'), '51-200');
-    await user.click(screen.getByRole('button', { name: 'Şirket bilgilerini kaydet' }));
+    await user.click(screen.getByRole('button', { name: 'Bilgileri güncelle' }));
+    await vi.waitFor(() => expect(seen).toHaveLength(1));
+    await user.clear(screen.getByLabelText('Merkez şehir'));
+    await user.type(screen.getByLabelText('Merkez şehir'), 'Ankara');
+    await user.click(screen.getByRole('button', { name: 'Bilgileri güncelle' }));
     await vi.waitFor(() => expect(seen).toHaveLength(2));
     expect(seen).toEqual([
-      { ifMatch: '"o1"', body: { city: 'Ankara' } },
-      { ifMatch: '"o2"', body: { size_band: '51-200' } },
+      { ifMatch: '"o1"', body: { name: 'Yeni Ad', size_band: '51-200' } },
+      { ifMatch: '"o2"', body: { hq_city: 'Ankara' } },
     ]);
+    await user.type(screen.getByLabelText('Web sitesi'), 'https://x.example');
+    await user.click(screen.getByRole('button', { name: 'Değişiklikleri at' }));
+    expect((screen.getByLabelText('Web sitesi') as HTMLInputElement).value).toBe('');
   });
 });
 
-describe('CompanyDetailsForm vergi kimliği (BE-165, WEB-054)', () => {
+describe('CompanySettingsForm vergi kimliği (BE-165, WEB-054)', () => {
   const base = { sector_code: 'yazilim', size_band: '11-50', hq_city: 'İstanbul' };
-  const renderEditor = (details: CompanyDetailsView) =>
+  const renderEditor = (details: Omit<CompanySettingsView, 'name'>) =>
     renderWithProviders(
-      <OrgProfileEditor orgId={ORG} org={{ name: 'Örnek' }} etag={'"o1"'}>
-        <CompanyDetailsForm
-          orgId={ORG}
-          company={details}
-          mfaEnabled={false}
-          platformAdmin={false}
-        />
-      </OrgProfileEditor>,
+      <CompanySettingsForm
+        orgId={ORG}
+        company={{ name: 'Örnek', ...details }}
+        etag={'"o1"'}
+        mfaEnabled={false}
+        platformAdmin={false}
+      />,
     );
-  const save = () => screen.getByRole('button', { name: 'Şirket bilgilerini kaydet' });
+  const save = () => screen.getByRole('button', { name: 'Bilgileri güncelle' });
 
   function patchHandler(seen: unknown[], problem?: object) {
     return http.patch('*/api/v1/orgs/:orgId', async ({ request }) => {
@@ -162,10 +167,10 @@ describe('CompanyDetailsForm vergi kimliği (BE-165, WEB-054)', () => {
       tax_id_valid: true,
       domain_verified: false,
     });
-    expect(screen.getByText(/Kayıtlı vergi kimlik numarası \(VKN\): \*{6}7890/)).toBeTruthy();
+    expect(screen.getByText(/Kayıtlı: \*{6}7890/)).toBeTruthy();
     expect(screen.getByText('Vergi kimliği geçerli')).toBeTruthy();
     expect(screen.getByText('Alan adı doğrulanmadı')).toBeTruthy();
-    const vkn = screen.getByLabelText('Vergi kimlik numarası (VKN)') as HTMLInputElement;
+    const vkn = screen.getByLabelText('Vergi kimlik numarası') as HTMLInputElement;
     expect(vkn.value).toBe('');
     expect((screen.getByLabelText('Vergi dairesi') as HTMLInputElement).value).toBe('Kadıköy');
     const user = userEvent.setup();
@@ -174,9 +179,7 @@ describe('CompanyDetailsForm vergi kimliği (BE-165, WEB-054)', () => {
     await vi.waitFor(() => expect(navigationMock.router.refresh).toHaveBeenCalled());
     expect(seen).toEqual([{ tax_no: '9876543210' }]);
     await vi.waitFor(() =>
-      expect((screen.getByLabelText('Vergi kimlik numarası (VKN)') as HTMLInputElement).value).toBe(
-        '',
-      ),
+      expect((screen.getByLabelText('Vergi kimlik numarası') as HTMLInputElement).value).toBe(''),
     );
   });
 
@@ -206,13 +209,11 @@ describe('CompanyDetailsForm vergi kimliği (BE-165, WEB-054)', () => {
     const seen: unknown[] = [];
     server.use(patchHandler(seen));
     renderEditor({ ...base, tax_id_kind: 'tckn', tax_office: 'Kadıköy', tax_id_valid: true });
-    expect(screen.getByText(/TCKN \(KVKK gereği saklanmaz ve gösterilmez\)/)).toBeTruthy();
-    expect((screen.getByLabelText('T.C. kimlik numarası (TCKN)') as HTMLInputElement).value).toBe(
-      '',
-    );
+    expect(screen.getByText(/Kayıtlı TCKN gösterilmez/)).toBeTruthy();
+    expect((screen.getByLabelText('TC kimlik numarası') as HTMLInputElement).value).toBe('');
     const user = userEvent.setup();
-    await user.click(screen.getByLabelText(/Şirket \(tüzel kişi\)/));
-    const vkn = screen.getByLabelText('Vergi kimlik numarası (VKN)');
+    await user.click(screen.getByLabelText('Tüzel kişi'));
+    const vkn = screen.getByLabelText('Vergi kimlik numarası');
     await user.click(save());
     await vi.waitFor(() => expect(vkn.getAttribute('aria-invalid')).toBe('true'));
     expect(seen).toEqual([]);
@@ -222,9 +223,7 @@ describe('CompanyDetailsForm vergi kimliği (BE-165, WEB-054)', () => {
     const seen: unknown[] = [];
     server.use(patchHandler(seen));
     renderEditor({ ...base, tax_id_valid: false, domain_verified: false });
-    expect(screen.getByText(/vergi kimliği eksik ya da geçersiz/)).toBeTruthy();
     expect(screen.getByText('Vergi kimliği eksik')).toBeTruthy();
-    expect(screen.getByText('Kayıtlı vergi kimliği yok.')).toBeTruthy();
     const user = userEvent.setup();
     await user.selectOptions(screen.getByLabelText('Çalışan sayısı'), '51-200');
     await user.click(save());
@@ -233,9 +232,9 @@ describe('CompanyDetailsForm vergi kimliği (BE-165, WEB-054)', () => {
   });
 });
 
-describe('CompanyDetailsForm vergi kimliği değişimi (BE-183, WEB-078)', () => {
+describe('CompanySettingsForm vergi kimliği değişimi (BE-183, WEB-078)', () => {
   const NEW_VKN = '1234567890';
-  const company: CompanyDetailsView = {
+  const company: Omit<CompanySettingsView, 'name'> = {
     sector_code: 'yazilim',
     size_band: '11-50',
     hq_city: 'İstanbul',
@@ -247,16 +246,15 @@ describe('CompanyDetailsForm vergi kimliği değişimi (BE-183, WEB-078)', () =>
   type Seen = { ifMatch: string | null; body: Record<string, unknown> };
   const renderEditor = (mfaEnabled = false, platformAdmin = false) =>
     renderWithProviders(
-      <OrgProfileEditor orgId={ORG} org={{ name: 'Örnek' }} etag={'"o1"'}>
-        <CompanyDetailsForm
-          orgId={ORG}
-          company={company}
-          mfaEnabled={mfaEnabled}
-          platformAdmin={platformAdmin}
-        />
-      </OrgProfileEditor>,
+      <CompanySettingsForm
+        orgId={ORG}
+        company={{ name: 'Örnek', ...company }}
+        etag={'"o1"'}
+        mfaEnabled={mfaEnabled}
+        platformAdmin={platformAdmin}
+      />,
     );
-  const save = () => screen.getByRole('button', { name: 'Şirket bilgilerini kaydet' });
+  const save = () => screen.getByRole('button', { name: 'Bilgileri güncelle' });
   const problemResponse = (code: string, status: number) =>
     HttpResponse.json(
       { type: `urn:koro:problem:${code}`, title: code, status, code },
@@ -299,7 +297,7 @@ describe('CompanyDetailsForm vergi kimliği değişimi (BE-183, WEB-078)', () =>
     renderEditor();
     expect(screen.queryByLabelText('Mevcut parola')).toBeNull();
     const user = userEvent.setup();
-    const number = screen.getByLabelText('Vergi kimlik numarası (VKN)') as HTMLInputElement;
+    const number = screen.getByLabelText('Vergi kimlik numarası') as HTMLInputElement;
     await user.type(number, NEW_VKN);
     await user.click(save());
 
@@ -331,7 +329,7 @@ describe('CompanyDetailsForm vergi kimliği değişimi (BE-183, WEB-078)', () =>
     server.use(goHandler(seen, false));
     renderEditor(true, true);
     const user = userEvent.setup();
-    await user.type(screen.getByLabelText('Vergi kimlik numarası (VKN)'), NEW_VKN);
+    await user.type(screen.getByLabelText('Vergi kimlik numarası'), NEW_VKN);
     await user.click(save());
     const proof = await screen.findByRole('textbox', { name: /Doğrulama kodu/ });
     expect(screen.getByText(/durumu değişmez/)).toBeTruthy();
@@ -358,7 +356,7 @@ describe('CompanyDetailsForm vergi kimliği değişimi (BE-183, WEB-078)', () =>
     );
     renderEditor();
     const user = userEvent.setup();
-    const number = screen.getByLabelText('Vergi kimlik numarası (VKN)');
+    const number = screen.getByLabelText('Vergi kimlik numarası');
     await user.type(number, NEW_VKN);
     await user.click(save());
     await screen.findByLabelText(/parola/i);
@@ -451,10 +449,15 @@ describe('WithdrawContactRequest', () => {
       <WithdrawContactRequest orgId={ORG} requestId="0190a000-0000-7000-8000-0000000000e9" />,
     );
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Talebi geri çek' }));
-    expect(screen.getByText(/Harcanan hak geri verilmez/)).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Geri çek' }));
+    const dialog = await screen.findByRole('alertdialog', {
+      name: 'Talebi geri çekmek istiyor musun?',
+    });
+    expect(dialog.textContent).toContain('Harcanan hak iade edilmez');
+    // İlk odak Vazgeç (koro-design: Vazgeç birincilden önce).
+    expect(document.activeElement?.textContent).toBe('Vazgeç');
     expect(withdrawn).not.toHaveBeenCalled();
-    await user.click(screen.getByRole('button', { name: 'Evet: Talebi geri çek' }));
+    await user.click(screen.getByRole('button', { name: 'Talebi geri çek' }));
     await vi.waitFor(() => expect(navigationMock.router.refresh).toHaveBeenCalled());
     expect(withdrawn).toHaveBeenCalledTimes(1);
   });

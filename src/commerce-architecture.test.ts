@@ -134,7 +134,7 @@ describe('iade talebi: para ve IBAN (WEB-024)', () => {
     for (const path of [
       form,
       'features/refund-requests/model.ts',
-      'app/[locale]/(org)/sirket/[org]/siparisler/[siparis]/iade/page.tsx',
+      'app/[locale]/(org)/sirket/[org]/iade-talepleri/page.tsx',
       'app/[locale]/(org)/sirket/[org]/iade-talepleri/[talep]/page.tsx',
       'app/[locale]/(org)/kulup/[org]/satislar/iade-talepleri/[talep]/page.tsx',
     ]) {

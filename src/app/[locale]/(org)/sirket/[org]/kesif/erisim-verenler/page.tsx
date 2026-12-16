@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { Ikincil, PanelBaslik, PanelSayfa } from '@/components/koro/panel/panel-p2';
 import { StudentListView } from '@/features/company-students/components/student-list';
 import { companyTitle } from '@/features/company/metadata';
 import { fetchMine } from '@/features/me/server/fetch';
@@ -14,24 +15,26 @@ import {
 export const generateMetadata = companyTitle('students');
 
 /**
- * Erişim izni veren öğrenciler (WEB-013; `queryCompanyGrantedStudents` POST gövdesi, BE-046/BE-128): iletişim talebini
- * kabul eden, doğrulanmış reşit öğrenciler. Kişisel veri: sunucuda önbelleksiz; ada göre arama istemcide, adrese ve istek
- * dizgisine yazılmaz.
+ * Erişim verenler (WEB-013 `queryCompanyGrantedStudents` POST gövdesi, BE-046/BE-128 → WEB-114 koro-design
+ * `erisim-verenler.html`): iletişim talebini kabul eden, doğrulanmış reşit öğrenciler; gizlilik notu, ada göre arama
+ * (adrese ve istek dizgisine yazılmaz), tablo. Kişisel veri: sunucuda önbelleksiz.
  */
 export default async function Page({ params }: OrgRouteParams) {
   const ctx = await openOrgPage(params, 'company');
   return guardOrgPage(async () => {
     const [t, first] = await Promise.all([
-      getTranslations('companyStudents.list'),
+      getTranslations('companyStudents'),
       fetchMine<queryCompanyGrantedStudentsResponse>(getQueryCompanyGrantedStudentsUrl(ctx.orgId), {
         search: { limit: ORG_PAGE_SIZE },
       }),
     ]);
     return (
       <main id="main">
-        <h1>{t('title')}</h1>
-        <p>{t('intro')}</p>
-        <StudentListView orgId={ctx.orgId} first={first} />
+        <PanelSayfa genis>
+          <PanelBaslik>{t('list.title')}</PanelBaslik>
+          <Ikincil>{t('privacy')}</Ikincil>
+          <StudentListView orgId={ctx.orgId} first={first} />
+        </PanelSayfa>
       </main>
     );
   });

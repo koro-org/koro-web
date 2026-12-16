@@ -1,14 +1,16 @@
 import { getTranslations } from 'next-intl/server';
 
+import { PanelSayfa } from '@/components/koro/panel/panel-p2';
+import { YoneticiyeAcik } from '@/components/koro/panel/sayfa';
 import { companyTitle } from '@/features/company/metadata';
+import { companyAdminHint } from '@/features/company/roles';
 import { UsageListView } from '@/features/entitlements/components/entitlement-list';
+import { loadEntitlementsHeader } from '@/features/entitlements/components/entitlements-page';
 import { ENTITLEMENT_FEATURES, FEATURE_PARAM } from '@/features/entitlements/params';
 import { fetchMine } from '@/features/me/server/fetch';
-import { FilterNav } from '@/features/org/components/filter-nav';
 import { enumParam, ORG_PAGE_SIZE, type SearchParams } from '@/features/org/list';
 import { openOrgPage, type OrgRouteParams } from '@/features/org/server/context';
 import { guardOrgPage } from '@/features/org/server/guard';
-import { Link } from '@/i18n/navigation';
 import {
   getListOrgEntitlementUsagesUrl,
   type listOrgEntitlementUsagesResponse,
@@ -17,8 +19,9 @@ import {
 export const generateMetadata = companyTitle('usages');
 
 /**
- * Hak kullanım geçmişi (WEB-013; `listOrgEntitlementUsages`): harcama (+) ve iade (−) kayıtları. Kimin harcadığı
- * (`actor_user_id`) yalnız platform/finans yöneticisine döner; panel göstermez.
+ * Hak kullanım kaydı (WEB-013 `listOrgEntitlementUsages` → WEB-114 koro-design `haklar.html` "Kullanım" sekmesi):
+ * zaman · özellik · ± adet · neye (gönderi, gönderim, talep bağlantısı). Kimin harcadığı (`actor_user_id`) yalnız
+ * platform/finans yöneticisine döner; panel göstermez.
  */
 export default async function Page({
   params,
@@ -26,31 +29,30 @@ export default async function Page({
 }: OrgRouteParams & { searchParams: Promise<SearchParams> }) {
   const ctx = await openOrgPage(params, 'company');
   return guardOrgPage(async () => {
+    const t = await getTranslations('entitlements');
+    if (!companyAdminHint(ctx.role)) {
+      return (
+        <main id="main">
+          <PanelSayfa genis>
+            <YoneticiyeAcik page={t('title')} homeHref={ctx.paths.home} />
+          </PanelSayfa>
+        </main>
+      );
+    }
     const feature = enumParam(await searchParams, FEATURE_PARAM, ENTITLEMENT_FEATURES);
     const filter = feature ? { feature } : {};
-    const [t, first] = await Promise.all([
-      getTranslations('entitlements'),
+    const [header, first] = await Promise.all([
+      loadEntitlementsHeader(ctx, 'usage'),
       fetchMine<listOrgEntitlementUsagesResponse>(
         getListOrgEntitlementUsagesUrl(ctx.orgId, { ...filter, limit: ORG_PAGE_SIZE }),
       ),
     ]);
     return (
       <main id="main">
-        <p>
-          <Link href={ctx.paths.company.entitlements}>{t('back')}</Link>
-        </p>
-        <h1>{t('usage.title')}</h1>
-        <FilterNav
-          label={t('featureFilter')}
-          path={ctx.paths.company.usages}
-          name={FEATURE_PARAM}
-          current={feature}
-          options={[
-            { label: t('allFeatures') },
-            ...ENTITLEMENT_FEATURES.map((value) => ({ value, label: t(`features.${value}`) })),
-          ]}
-        />
-        <UsageListView orgId={ctx.orgId} filter={filter} first={first} />
+        <PanelSayfa genis>
+          {header}
+          <UsageListView orgId={ctx.orgId} filter={filter} first={first} />
+        </PanelSayfa>
       </main>
     );
   });

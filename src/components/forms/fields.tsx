@@ -333,7 +333,14 @@ export function CheckboxGroup({
  * "gönderiliyor" metni (odak kaybolmasın diye `disabled` değil; çift gönderimi `ApiForm` engeller); 429 `Retry-After`
  * beklemesinde (WEB-067) yine `aria-disabled` ve kalan süre düğmenin açıklamasında.
  */
-export function SubmitButton({ children }: { children: ReactNode }) {
+export function SubmitButton({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  /** Görünüm (ör. geri alınamaz eylemde `buttonVariants({ variant: 'destructive' })`); varsayılan birincil. */
+  className?: string;
+}) {
   const { control } = useFormContext();
   const { isSubmitting } = useFormState({ control });
   const { id, wait } = useFormMeta();
@@ -343,7 +350,11 @@ export function SubmitButton({ children }: { children: ReactNode }) {
   // Düğme hep aynı yerde kalır (sarmalayıcı yok): bekleme başlayınca yeniden kurulup odağı kaybetmesin.
   return (
     <>
-      <ClientSubmitButton busy={isSubmitting || waiting} describedBy={waiting ? waitId : undefined}>
+      <ClientSubmitButton
+        busy={isSubmitting || waiting}
+        describedBy={waiting ? waitId : undefined}
+        className={className}
+      >
         {isSubmitting ? t('submitting') : children}
       </ClientSubmitButton>
       <RetryAfterNote id={waitId} left={wait.left} />

@@ -11,7 +11,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { SectionCard } from '@/components/ui/card';
 import { DescriptionList } from '@/components/ui/description-list';
 import { DuyuruKarti } from '@/features/company/insights/cards';
-import { EntitlementAvailability } from '@/features/entitlements/components/availability';
+import { companyAdminHint } from '@/features/company/roles';
 import { fetchMine } from '@/features/me/server/fetch';
 import { enumParam, ORG_PAGE_SIZE, type SearchParams, STATUS_PARAM } from '@/features/org/list';
 import type { OrgContext } from '@/features/org/server/context';
@@ -49,6 +49,7 @@ import { CreatePostForm, EditPostForm } from '../components/post-form';
 import { PostRowActions } from '../components/post-row-actions';
 import { PostStats } from '../components/post-stats';
 import { CreateTargetedPostForm } from '../components/targeted-post-form';
+import { CompanyCompose } from '../components/company-compose';
 import { POST_STATUSES, postActions, toPostRow } from '../post-status';
 import { loadEventOptions, openPostPage } from './post';
 
@@ -156,55 +157,42 @@ async function readPostReach(orgId: string) {
   }
 }
 
-/** Yeni gönderi (taslak; `createPost`). Kitle: herkese açık ya da takipçiler. */
+/**
+ * Yeni gönderi (taslak; `createPost`). Kitle: herkese açık ya da takipçiler. Şirkette üç adımlı "Duyuru yaz"
+ * sihirbazı (`renderCompanyCompose`, WEB-114).
+ */
 export async function renderNewPost(ctx: OrgContext): Promise<ReactNode> {
+  if (ctx.kind === 'company') return renderCompanyCompose(ctx, 'public');
   const [t, events] = await Promise.all([getTranslations('postsManage'), loadEventOptions(ctx)]);
   return (
     <main id="main">
       <h1>{t('newTitle')}</h1>
       <p>{t('newIntro')}</p>
-      {ctx.kind === 'company' ? <p>{t('companyCommercial')}</p> : null}
       <CreatePostForm orgId={ctx.orgId} kind={ctx.kind} events={events} />
     </main>
   );
 }
 
-/** Hedefli kitlenin hakları: yalnız şirkette (`targeted_post` taslakta, `targeted_dispatch` bildirimde; BE-013). */
-const TARGETING_FEATURES = ['targeted_post', 'targeted_dispatch'] as const;
-
 /**
- * Hedefli gönderi (`createTargetedPost`). Kitle: kulüpte kendi üyeleri (sabit tanım) ya da segment; şirkette segment
- * ya da formda tanımlanan kitle (`DefinitionFields`). Segmentler org'un etkinleri (en çok 100; tahminleri saklanan
- * değer, sayım harcamaz). Şirkette kalan haklar Go'nun özetinden (`listOrgEntitlements.available`) gösterilir; hak
- * yoksa Go 403 `entitlements.not_entitled` (çevrili).
+ * Hedefli gönderi (`createTargetedPost`). Kulüpte kitle kendi üyeleri (sabit tanım) ya da segment; segmentler org'un
+ * etkinleri (en çok 100; tahminleri saklanan değer, sayım harcamaz). Şirkette "Duyuru yaz" sihirbazı hedefli kitle
+ * seçili açılır (`renderCompanyCompose`, WEB-114).
  */
 export async function renderTargetedPost(ctx: OrgContext): Promise<ReactNode> {
-  const company = ctx.kind === 'company';
-  const [t, events, segments, entitlements] = await Promise.all([
+  if (ctx.kind === 'company') return renderCompanyCompose(ctx, 'targeted');
+  const [t, events, segments] = await Promise.all([
     getTranslations('postsManage'),
     loadEventOptions(ctx),
     fetchMine<listSegmentsResponse>(getListSegmentsUrl(ctx.orgId, { limit: 100 })),
-    company
-      ? fetchMine<listOrgEntitlementsResponse>(getListOrgEntitlementsUrl(ctx.orgId, { limit: 1 }))
-      : undefined,
   ]);
   return (
     <main id="main">
       <h1>{t('targetedTitle')}</h1>
       <p>{t('targetedIntro')}</p>
-      {entitlements ? (
-        <>
-          <p>{t('targetedCompanyNote')}</p>
-          <EntitlementAvailability available={entitlements.available} only={TARGETING_FEATURES} />
-          <p>
-            <Link href={ctx.paths.offerings}>{t('buyTargeting')}</Link>
-          </p>
-        </>
-      ) : null}
       <CreateTargetedPostForm
         orgId={ctx.orgId}
         kind={ctx.kind}
-        audience={company ? { editable: true } : { definition: clubMembersDefinition(ctx.orgId) }}
+        audience={{ definition: clubMembersDefinition(ctx.orgId) }}
         segments={segments.items.map((s) => ({
           value: s.segment_id,
           label: s.name,
@@ -212,6 +200,52 @@ export async function renderTargetedPost(ctx: OrgContext): Promise<ReactNode> {
         }))}
         events={events}
       />
+    </main>
+  );
+}
+
+/**
+ * Şirketin "Duyuru yaz" sayfası (WEB-114 koro-design `duyuru-yaz.html`): `duyurular/yeni` herkese açık, `duyurular/hedefli`
+ * hedefli kitle seçili açılır; ikisi de aynı üç adımlı sihirbaz (`CompanyCompose`). Kayıtlı kitleler org'un etkinleri
+ * (en çok 100; tahminleri saklanan değer, sayım harcamaz), kalan hedefli gönderi/bildirim hakları Go'nun özetinden
+ * (`listOrgEntitlements.available`; okunamazsa satır yok, karar Go'da). İncelemedeki şirket yayımlayamaz (bant).
+ */
+async function renderCompanyCompose(
+  ctx: OrgContext,
+  reach: 'public' | 'targeted',
+): Promise<ReactNode> {
+  const [t, segments, entitlements] = await Promise.all([
+    getTranslations('company.compose'),
+    fetchMine<listSegmentsResponse>(getListSegmentsUrl(ctx.orgId, { limit: 100 })),
+    fetchMine<listOrgEntitlementsResponse>(getListOrgEntitlementsUrl(ctx.orgId, { limit: 1 }), {
+      missing: [403],
+    }),
+  ]);
+  const remaining = (feature: string) =>
+    entitlements
+      ? (entitlements.available.find((a) => a.feature === feature)?.remaining ?? 0)
+      : undefined;
+  return (
+    <main id="main">
+      <PanelSayfa>
+        <PanelBaslik>{t('title')}</PanelBaslik>
+        <CompanyCompose
+          orgId={ctx.orgId}
+          events={[]}
+          segments={segments.items.map((s) => ({
+            value: s.segment_id,
+            label: s.name,
+            estimate: audienceEstimate(s.count),
+            definition: s.definition,
+            ...(s.last_counted_at ? { countedAt: s.last_counted_at } : {}),
+          }))}
+          initialReach={reach}
+          targetedPostRemaining={remaining('targeted_post')}
+          targetedDispatchRemaining={remaining('targeted_dispatch')}
+          pendingReview={ctx.org.status === 'pending_review'}
+          admin={companyAdminHint(ctx.role)}
+        />
+      </PanelSayfa>
     </main>
   );
 }

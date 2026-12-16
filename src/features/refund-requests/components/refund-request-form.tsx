@@ -13,6 +13,7 @@ import {
   TextField,
 } from '@/components/forms/fields';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { ikincilClassName } from '@/components/koro/panel/sayfa';
 import { buttonVariants } from '@/components/ui/button';
 import {
   maxMegabytes,
@@ -24,18 +25,14 @@ import { trIbanSchema } from '@/features/payees/iban';
 import { useRouter } from '@/i18n/navigation';
 import { createOrderRefundRequest } from '@/lib/api/generated/endpoints/payments/payments';
 import type { CreateRefundRequestInputBody } from '@/lib/api/generated/model';
-import {
-  CreateOrderRefundRequestBody,
-  createOrderRefundRequestBodyExplanationMax,
-  createOrderRefundRequestBodyExplanationMin,
-} from '@/lib/api/generated/zod/payments/payments.zod';
+import { CreateOrderRefundRequestBody } from '@/lib/api/generated/zod/payments/payments.zod';
 import { okData } from '@/lib/api/http';
 import { useApiForm } from '@/lib/forms/use-api-form';
 import { useIdempotencyKeeper } from '@/lib/idempotency';
 import { formatMoney, moneyInputSchema, moneyInputValue } from '@/lib/money';
 import { orgPanelPaths } from '@/lib/routes';
 
-import type { RefundOptionView } from '../model';
+import { type RefundOptionView, SENT_PARAM } from '../model';
 
 /**
  * Alıcının iade talebi formu (`createOrderRefundRequest`; Q-26/Q-29, BE-132; WEB-024): siparişin **tek kalemi** için
@@ -51,7 +48,7 @@ import type { RefundOptionView } from '../model';
  * - Kanıt `refund_request_evidence` amacıyla **şirket adına** yüklenir (`orgId`), kimliği gövdeye girer; talep
  *   başarısızsa bağlanmamış dosya silinir (`uploadAndAttach`).
  * - `Idempotency-Key` zorunlu: anahtar gövdeye bağlı (aynı gövdeyle yeniden deneme aynı anahtar), başarıda sıfırlanır.
- *   Başarıda talebin ayrıntısına geçilir.
+ *   Başarıda İadeler listesine dönülür (`?gonderildi=1` → "talebin gönderildi" bandı; WEB-114).
  */
 const B = CreateOrderRefundRequestBody.shape;
 const REASONS = B.reason.options;
@@ -63,12 +60,18 @@ export function RefundRequestForm({
   currency,
   line,
   onCancel,
+  onSent,
 }: {
   orgId: string;
   orderId: string;
   currency: string;
   line: Pick<RefundOptionView, 'order_line_id' | 'title' | 'refundable_amount'>;
   onCancel: () => void;
+  /**
+   * Başarıda, listeye dönmeden önce (yan panel kapanır: aynı sayfaya istemci gezinmesinde panel bileşeni yeniden
+   * kurulmaz, açık kalırsa modal ana içeriği örter).
+   */
+  onSent?: () => void;
 }) {
   const t = useTranslations('refundRequests.form');
   const tReasons = useTranslations('refundRequests.reasons');
@@ -127,14 +130,13 @@ export function RefundRequestForm({
             : send();
         })
       }
-      onSuccess={(created) => {
+      onSuccess={() => {
         idempotency.reset();
-        router.push(
-          orgPanelPaths('company', orgId).company.refundRequest(created.refund_request_id),
-        );
+        onSent?.();
+        // koro-design `iadeler.html?durum=gonderildi`: liste, üstte "talebin gönderildi" bandı.
+        router.push(`${orgPanelPaths('company', orgId).company.refundRequests}?${SENT_PARAM}=1`);
       }}
     >
-      <p>{t('intro', { title: line.title })}</p>
       <TextField
         name="amount"
         inputMode="decimal"
@@ -146,15 +148,7 @@ export function RefundRequestForm({
         options={REASONS.map((value) => ({ value, label: tReasons(value) }))}
         required
       />
-      <TextAreaField
-        name="explanation"
-        rows={4}
-        hint={t('explanationHint', {
-          min: createOrderRefundRequestBodyExplanationMin,
-          max: createOrderRefundRequestBodyExplanationMax,
-        })}
-        required
-      />
+      <TextAreaField name="explanation" rows={4} required />
       <TextField
         name="target_iban"
         autoComplete="off"
@@ -168,10 +162,17 @@ export function RefundRequestForm({
         accept={UPLOAD_RULES.refund_request_evidence.mime_types}
         hint={t('evidenceHint', { mb: maxMegabytes('refund_request_evidence') })}
       />
-      <SubmitButton>{t('submit')}</SubmitButton>
-      <button type="button" onClick={onCancel} className={buttonVariants({ variant: 'outline' })}>
-        {t('cancel')}
-      </button>
+      <p className={ikincilClassName}>{t('reviewNote')}</p>
+      <div className="flex flex-wrap gap-3 border-t pt-4">
+        <button
+          type="button"
+          onClick={onCancel}
+          className={buttonVariants({ variant: 'secondary', size: 'sm' })}
+        >
+          {t('cancel')}
+        </button>
+        <SubmitButton>{t('submit')}</SubmitButton>
+      </div>
     </ApiForm>
   );
 }

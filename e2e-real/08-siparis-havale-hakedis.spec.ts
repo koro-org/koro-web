@@ -59,8 +59,10 @@ test('şirket sipariş verir, finans havaleyi eşler, kulüp teslim eder, kalem 
     await expect(
       main.getByText(purchases.orderStatuses.paid, { exact: true }).first(),
     ).toBeVisible();
+    // Kalemler tablosunda teslim durumu çipi (WEB-113 koro-design `siparis.html`: "Bekliyor").
+    const lines = main.getByRole('table', { name: purchases.order.linesTitle, exact: true });
     await expect(
-      main.getByText(purchases.order.fulfillment.pending, { exact: true }),
+      lines.getByText(tr.company.insights.teslimDurumu.pending, { exact: true }),
     ).toBeVisible();
   });
 
@@ -86,15 +88,16 @@ test('şirket sipariş verir, finans havaleyi eşler, kulüp teslim eder, kalem 
 
   await test.step('alıcı teslimi onaylar', async () => {
     await page.goto(company.company.order(orderId));
-    const order = purchases.order;
-    await main.getByRole('button', { name: order.confirmLine, exact: true }).click();
-    await main
-      .getByRole('button', {
-        name: fmt(tr.appShell.actions.confirm, { action: order.confirmLine }),
-        exact: true,
-      })
-      .click();
-    await expect(main.getByText(order.fulfillment.fulfilled, { exact: true })).toBeVisible();
+    // "Sıradaki adım" kartında "Teslimi onayla" onay penceresini açar (WEB-113; pencere `<main>` dışında). Gerekçesiz,
+    // geri alınmaz onay `alertdialog` (`DecisionDialog`: itiraz hakkı kapanır).
+    const dialogs = purchases.order.dialogs;
+    await main.getByRole('button', { name: dialogs.confirm, exact: true }).click();
+    const dialog = page.getByRole('alertdialog', { name: dialogs.confirmTitle });
+    await dialog.getByRole('button', { name: dialogs.confirm, exact: true }).click();
+    const lines = main.getByRole('table', { name: purchases.order.linesTitle, exact: true });
+    await expect(
+      lines.getByText(tr.company.insights.teslimDurumu.fulfilled, { exact: true }),
+    ).toBeVisible();
   });
 
   await test.step('kalem hakedişe hazır kalemlerde', async () => {

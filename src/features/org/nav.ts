@@ -206,6 +206,8 @@ const HIDDEN_FOR_ROLE: Partial<Record<string, readonly OrgNavTabKey[]>> = {
   // Prototip P2 (04 §2.3): işe alım rolü satın alma (Sponsorluk) ve Finans menüsünü görmez; Go yine denetler.
   recruiter: [
     'audit',
+    // Davetler yalnız yöneticide (koro-design `ayarlar.html`: recruiter Şirket profili + Ekip görür; WEB-114).
+    'invitations',
     'catalog',
     'orders',
     'entitlements',

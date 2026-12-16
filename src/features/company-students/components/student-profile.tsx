@@ -1,152 +1,142 @@
-import { getFormatter, getTranslations } from 'next-intl/server';
+import { getTranslations } from 'next-intl/server';
+import type { ReactNode } from 'react';
 
-import { SectionCard } from '@/components/ui/card';
-import { CardList, CardListItem, ChipList, ChipListItem } from '@/components/ui/card-list';
-import { DescriptionList } from '@/components/ui/description-list';
+import { DurumCipi, Ikincil } from '@/components/koro/panel/panel-p2';
+import { BolumBasligi, TanimListesi } from '@/components/koro/panel/sayfa';
 import { RoleName } from '@/features/org/components/role-name';
 import { Paragraphs } from '@/features/public/components/paragraphs';
-import { Link } from '@/i18n/navigation';
 import type { StudentProfileL3DTO } from '@/lib/api/generated/model';
-import type { OrgPanelPaths } from '@/lib/routes';
 
 /**
  * Düzey 3 öğrenci profili (`getCompanyStudentProfile`; WEB-013, BE-046): öğrenci şirketin iletişim talebini kabul
  * ettiği için açıktır; her okuma Go'da denetlenir. Yalnız Go'nun verdiği alanlar: e-posta yalnız öğrenci paylaştıysa,
  * kulüpler yalnız paylaştıysa (hassas kulüp hiç). Sunucuda önbelleksiz çizilir; istemciye yalnız eylem kimlikleri
- * gider. Avatar imzalı kısa ömürlü adres olduğu için gösterilmez. CV adresi yalnız düğmeyle (`CvDownload`).
+ * gider. Avatar imzalı kısa ömürlü adres olduğu için gösterilmez. CV adresi yalnız düğmeyle (`CvDownload`). Görünüm
+ * koro-design panel `erisim-verenler.html?durum=ayrinti` (WEB-114): Hakkında, Kulüpler, Beceriler, Diller, Deneyim.
  */
-export async function StudentProfile({
-  profile: p,
-  paths,
-}: {
-  profile: StudentProfileL3DTO;
-  paths: OrgPanelPaths['company'];
-}) {
-  const [t, tDegree, tLevel, tLang, tKind, format] = await Promise.all([
+export async function StudentProfile({ profile: p }: { profile: StudentProfileL3DTO }) {
+  const [t, tDegree, tLevel, tLang, tKind] = await Promise.all([
     getTranslations('companyStudents.profile'),
     getTranslations('profile.degreeLevels'),
     getTranslations('profile.languageLevels'),
     getTranslations('profile.languageNames'),
     getTranslations('profile.experiences.kinds'),
-    getFormatter(),
   ]);
+  const chip = (key: string, text: ReactNode) => (
+    <li key={key}>
+      <DurumCipi>{text}</DurumCipi>
+    </li>
+  );
+  const chips = (label: string, items: ReactNode[]) => (
+    <ul aria-label={label} className="m-0 flex list-none flex-wrap gap-2 p-0">
+      {items}
+    </ul>
+  );
   return (
-    <>
-      <h1>
-        {p.first_name} {p.last_name}
-      </h1>
-      {p.headline ? <p>{p.headline}</p> : null}
-      <DescriptionList>
-        <dt>{t('university')}</dt>
-        <dd>{p.university.name}</dd>
-        {p.department ? (
-          <>
-            <dt>{t('department')}</dt>
-            <dd>{p.department.name}</dd>
-          </>
-        ) : null}
-        <dt>{t('degree')}</dt>
-        <dd>{tDegree(p.degree_level)}</dd>
-        {p.class_year ? (
-          <>
-            <dt>{t('classYear')}</dt>
-            <dd>{p.class_year}</dd>
-          </>
-        ) : null}
-        {p.expected_graduation ? (
-          <>
-            <dt>{t('graduation')}</dt>
-            <dd>{p.expected_graduation}</dd>
-          </>
-        ) : null}
-        {p.city ? (
-          <>
-            <dt>{t('city')}</dt>
-            <dd>{p.city}</dd>
-          </>
-        ) : null}
-        {p.contact ? (
-          <>
-            <dt>{t('email')}</dt>
-            <dd>{p.contact.email}</dd>
-          </>
-        ) : null}
-        <dt>{t('grantedAt')}</dt>
-        <dd>
-          <time dateTime={p.grant.granted_at}>
-            {format.dateTime(new Date(p.grant.granted_at), { dateStyle: 'long' })}
-          </time>
-          {p.grant.contact_request_id ? (
-            <>
-              {' · '}
-              <Link href={paths.contactRequest(p.grant.contact_request_id)}>{t('request')}</Link>
-            </>
+    <div className="flex min-w-0 flex-col gap-6">
+      <section aria-labelledby="ogrenci-hakkinda" className="flex flex-col gap-3">
+        <BolumBasligi id="ogrenci-hakkinda">{t('about')}</BolumBasligi>
+        {p.headline ? <p className="m-0 text-xl leading-7 font-bold">{p.headline}</p> : null}
+        {p.about ? <Paragraphs text={p.about} /> : null}
+        <TanimListesi className="max-w-120">
+          <div>
+            <dt>{t('university')}</dt>
+            <dd>{p.university.name}</dd>
+          </div>
+          {p.department ? (
+            <div>
+              <dt>{t('department')}</dt>
+              <dd>{p.department.name}</dd>
+            </div>
           ) : null}
-        </dd>
-      </DescriptionList>
-      {p.about ? (
-        <SectionCard aria-labelledby="student-about-title">
-          <h2 id="student-about-title">{t('about')}</h2>
-          <Paragraphs text={p.about} />
-        </SectionCard>
+          <div>
+            <dt>{t('degree')}</dt>
+            <dd>
+              {p.class_year
+                ? t('degreeYear', { degree: tDegree(p.degree_level), year: p.class_year })
+                : tDegree(p.degree_level)}
+            </dd>
+          </div>
+          {p.expected_graduation ? (
+            <div>
+              <dt>{t('graduation')}</dt>
+              <dd>{p.expected_graduation}</dd>
+            </div>
+          ) : null}
+          {p.city ? (
+            <div>
+              <dt>{t('city')}</dt>
+              <dd>{p.city}</dd>
+            </div>
+          ) : null}
+          <div>
+            <dt>{t('email')}</dt>
+            <dd>{p.contact ? p.contact.email : t('emailHidden')}</dd>
+          </div>
+        </TanimListesi>
+        <Ikincil>{t('emailNote')}</Ikincil>
+      </section>
+      {p.clubs && p.clubs.length > 0 ? (
+        <section aria-labelledby="ogrenci-kulup" className="flex flex-col gap-3">
+          <BolumBasligi id="ogrenci-kulup">{t('clubs')}</BolumBasligi>
+          {chips(
+            t('clubs'),
+            p.clubs.map((c) =>
+              chip(
+                c.org_id,
+                <>
+                  {c.name} · <RoleName role={c.role} />
+                </>,
+              ),
+            ),
+          )}
+        </section>
       ) : null}
       {p.skills.length > 0 ? (
-        <section aria-labelledby="student-skills-title">
-          <h2 id="student-skills-title">{t('skills')}</h2>
-          <ChipList>
-            {p.skills.map((s) => (
-              <ChipListItem key={s.skill_id}>
-                {s.name}
-                {s.level ? ` · ${t('skillLevel', { level: s.level })}` : null}
-              </ChipListItem>
-            ))}
-          </ChipList>
+        <section aria-labelledby="ogrenci-beceri" className="flex flex-col gap-3">
+          <BolumBasligi id="ogrenci-beceri">{t('skills')}</BolumBasligi>
+          {chips(
+            t('skills'),
+            p.skills.map((s) =>
+              chip(
+                s.skill_id,
+                s.level ? `${s.name} · ${t('skillLevel', { level: s.level })}` : s.name,
+              ),
+            ),
+          )}
         </section>
       ) : null}
       {p.languages.length > 0 ? (
-        <section aria-labelledby="student-languages-title">
-          <h2 id="student-languages-title">{t('languages')}</h2>
-          <ChipList>
-            {p.languages.map((l) => (
-              <ChipListItem key={l.language_code}>
-                {tLang.has(l.language_code as never)
-                  ? tLang(l.language_code as never)
-                  : l.language_code}{' '}
-                · {tLevel(l.level)}
-              </ChipListItem>
-            ))}
-          </ChipList>
+        <section aria-labelledby="ogrenci-dil" className="flex flex-col gap-3">
+          <BolumBasligi id="ogrenci-dil">{t('languages')}</BolumBasligi>
+          {chips(
+            t('languages'),
+            p.languages.map((l) =>
+              chip(
+                l.language_code,
+                `${tLang.has(l.language_code as never) ? tLang(l.language_code as never) : l.language_code} · ${tLevel(l.level)}`,
+              ),
+            ),
+          )}
         </section>
       ) : null}
       {p.experiences.length > 0 ? (
-        <section aria-labelledby="student-experiences-title">
-          <h2 id="student-experiences-title">{t('experiences')}</h2>
-          <CardList>
+        <section aria-labelledby="ogrenci-deneyim" className="flex flex-col gap-3">
+          <BolumBasligi id="ogrenci-deneyim">{t('experiences')}</BolumBasligi>
+          <ul className="m-0 flex list-none flex-col gap-3 p-0">
             {p.experiences.map((e, i) => (
-              <CardListItem key={i}>
-                <p>
+              <li key={i} className="flex flex-col gap-1">
+                <span>
                   {tKind(e.kind)} · {e.title}
                   {e.organization_name ? ` · ${e.organization_name}` : null} ·{' '}
                   {t('period', { start: e.start_month, end: e.end_month ?? t('ongoing') })}
-                </p>
+                </span>
                 {e.description ? <Paragraphs text={e.description} /> : null}
-              </CardListItem>
+              </li>
             ))}
-          </CardList>
+          </ul>
         </section>
       ) : null}
-      {p.clubs && p.clubs.length > 0 ? (
-        <section aria-labelledby="student-clubs-title">
-          <h2 id="student-clubs-title">{t('clubs')}</h2>
-          <ChipList>
-            {p.clubs.map((c) => (
-              <ChipListItem key={c.org_id}>
-                {c.name} · <RoleName role={c.role} />
-              </ChipListItem>
-            ))}
-          </ChipList>
-        </section>
-      ) : null}
-    </>
+    </div>
   );
 }
