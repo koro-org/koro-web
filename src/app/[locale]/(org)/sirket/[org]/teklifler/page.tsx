@@ -55,9 +55,8 @@ export default async function Page({
       ...(priceMax ? { price_max_amount: priceMax } : {}),
     };
     const locale = await getLocale();
-    const [t, tShell, first, universities] = await Promise.all([
+    const [t, first, universities] = await Promise.all([
       getTranslations('purchases.catalog'),
-      getTranslations('company.insights.onay'),
       fetchMine<browseOfferingsResponse>(
         getBrowseOfferingsUrl({ ...filter, limit: ORG_PAGE_SIZE }),
       ),
@@ -70,9 +69,6 @@ export default async function Page({
         <PanelSayfa genis>
           {!companyAdminHint(ctx.role) ? <PanelBant>{t('recruiterNote')}</PanelBant> : null}
           <PanelBaslik>{t('title')}</PanelBaslik>
-          {ctx.org.status === 'pending_review' ? (
-            <PanelBant ton="uyari">{tShell('bant')}</PanelBant>
-          ) : null}
           <OfferingFilter
             path={path}
             universities={universities}

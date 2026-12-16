@@ -136,7 +136,7 @@ function CipKutusu({
       htmlFor={id}
       className={cn(
         chipClassName,
-        'relative cursor-pointer has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring has-disabled:cursor-not-allowed has-disabled:opacity-60',
+        'relative cursor-pointer has-checked:border-koro-mor has-checked:bg-koro-mor has-checked:text-koro-mor-ustu has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring has-disabled:cursor-not-allowed has-disabled:opacity-60',
       )}
     >
       <input

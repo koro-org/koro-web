@@ -53,8 +53,14 @@ export const POST_AUDIENCES = C.audience_kind.unwrap().options;
 export const OPPORTUNITY_TYPES = O.type.options;
 export const WORK_MODES = O.work_mode.unwrap().options;
 export const MAX_IMAGES = createPostBodyMediaMax;
-/** Sınıf yılları (sözleşme: "Class years 1-8"). */
-export const CLASS_YEARS = ['1', '2', '3', '4', '5', '6', '7', '8'] as const;
+/**
+ * Uygun sınıf çipleri (koro-design#3 A34): sözleşmede `eligible_years` "Class years 1-8", `maxItems` sınıf sayısı;
+ * sabit yazılmaz, `maxItems`'tan türer (1…N). Go değeri yine denetler.
+ */
+export const CLASS_YEARS: readonly string[] = Array.from(
+  { length: createPostBodyOpportunityEligibleYearsMax },
+  (_, i) => String(i + 1),
+);
 
 /**
  * Başvuru yolu ipucu (03 §5.7; Go `cleanOpportunity`): `contact_request` yalnız şirket gönderisinde; kulüp ve

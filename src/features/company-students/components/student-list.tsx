@@ -6,7 +6,6 @@ import { type FormEvent, useId, useState } from 'react';
 import { ClientForm, ClientSubmitButton } from '@/components/forms/client-form';
 import { LoadMore } from '@/components/load-more';
 import { BosDurum } from '@/components/koro/bos-durum';
-import { ikincilClassName } from '@/components/koro/panel/sayfa';
 import { buttonVariants } from '@/components/ui/button';
 import { createDataTableColumnHelper, DataTable } from '@/components/ui/data-table';
 import { fieldClasses } from '@/components/ui/field';
@@ -73,16 +72,12 @@ export function StudentListView({ orgId, first }: { orgId: string; first: Studen
             type="search"
             autoComplete="off"
             maxLength={queryCompanyGrantedStudentsBodyQMax}
-            aria-describedby={`${inputId}-yardim`}
             className={cn(fieldClasses.control, 'rounded-[10px]')}
           />
           <ClientSubmitButton busy={pending}>
             {pending ? t('searching') : t('searchSubmit')}
           </ClientSubmitButton>
         </div>
-        <span id={`${inputId}-yardim`} className={ikincilClassName}>
-          {t('searchHint')}
-        </span>
         {errorKey ? (
           <p role="alert" className="m-0 text-sm font-medium text-destructive">
             {tk(errorKey)}

@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 
-import { OrgSiteFrame } from '@/features/org/components/org-site-frame';
+import { OrgPlainFrame } from '@/features/org/components/org-site-frame';
 
-/** Şirket kaydı (WEB-036) kurum panelinin dışında: oturumlu site çerçevesi (WEB-096). */
+/** Şirket kaydı (WEB-036) kurum panelinin dışında: yalın üst çubuk (koro-design#3 D12; `basvuru.html` `p5-ust`). */
 export default function Layout({ children }: { children: ReactNode }) {
-  return <OrgSiteFrame>{children}</OrgSiteFrame>;
+  return <OrgPlainFrame>{children}</OrgPlainFrame>;
 }

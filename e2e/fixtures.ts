@@ -46,6 +46,8 @@ import {
   getGetAdminStatsMockHandler,
   getGetClubStatsMockHandler,
   getGetCompanyStatsMockHandler,
+  getGetOrgHomeSummaryMockHandler,
+  getGetOrgHomeSummaryResponseMock,
   getGetUniversityStatsMockHandler,
 } from '@/lib/api/generated/endpoints/stats/stats.msw';
 import {
@@ -894,6 +896,22 @@ const CLUB_STATS = {
   sponsorship: { orders: 2, by_status: kc({ paid: 1, completed: 1 }) },
 };
 
+/** Şirket ana sayfası (`getOrgHomeSummary`; koro-design `panel-ornek.mjs` `ANA_SAYFA`): yapılacaklar + 4 ölçü. */
+const COMPANY_HOME = {
+  org_kind: 'company' as const,
+  range: RANGE,
+  todos: [
+    { key: 'orders_awaiting_payment' as const, count: 1, more: false },
+    { key: 'deliveries_to_confirm' as const, count: 3, more: false },
+  ],
+  metrics: [
+    { key: 'posts_published' as const, format: 'count' as const, value: 6 },
+    { key: 'contact_requests_sent' as const, format: 'count' as const, value: 14 },
+    { key: 'contact_acceptance_rate' as const, format: 'rate' as const, value: 0.5 },
+    { key: 'orders_placed' as const, format: 'count' as const, value: 2 },
+  ],
+};
+
 const COMPANY_STATS = {
   range: RANGE,
   audience: {
@@ -1262,6 +1280,9 @@ export const fixtureHandlers = [
   getAdminGetProductMetricsMockHandler(PRODUCT_METRICS),
   getGetClubStatsMockHandler(CLUB_STATS),
   getGetCompanyStatsMockHandler(COMPANY_STATS),
+  getGetOrgHomeSummaryMockHandler(({ params }) =>
+    String(params.orgId) === COMPANY_ID ? COMPANY_HOME : getGetOrgHomeSummaryResponseMock(),
+  ),
   getGetUniversityStatsMockHandler(UNIVERSITY_STATS),
   getListEventsMockHandler(({ request }) => byListQuery(EVENT_CARDS, request)),
   getListClubsMockHandler(({ request }) => byListQuery(CLUB_CARDS, request)),
