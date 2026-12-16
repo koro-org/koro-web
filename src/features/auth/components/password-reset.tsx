@@ -15,14 +15,16 @@ import { type SmsResend, useSmsResend } from '@/features/sms/resend';
 import { Link } from '@/i18n/navigation';
 import { useApiAction } from '@/lib/actions/use-api-action';
 import {
-  confirmPasswordResetSms,
+  completePasswordResetSms,
   requestPasswordReset,
   useConfirmPasswordReset,
+  verifyPasswordResetSmsCode,
 } from '@/lib/api/generated/endpoints/identity/identity';
 import {
+  CompletePasswordResetSmsBody,
   ConfirmPasswordResetBody,
-  ConfirmPasswordResetSmsBody,
   RequestPasswordResetBody,
+  VerifyPasswordResetSmsCodeBody,
 } from '@/lib/api/generated/zod/identity/identity.zod';
 import { ApiError, okData } from '@/lib/api/http';
 import { filled } from '@/lib/forms/schema';
@@ -37,11 +39,12 @@ import { HesapBaglanti, HesapBaslik, HesapDurumu, HesapMetin, metinDugmeClassNam
  * (`requestPasswordReset`, her zaman 202): e-postayla bağlantı (30 dk, varsayılan) ya da "Kodu SMS ile gönder"
  * (`channel: sms`, BE-172). Go SMS'i yalnız sahibi ayarlardan açmış uygun hesaba (BE-186) gönderir, gerisine aynı
  * yanıtla e-posta bağlantısı; ekran tek tip metinle hem kod formunu hem e-posta yolunu söyler (hesap, numara, tercih
- * var mı sızmaz; yanıta göre dal yok). Kod formu `confirmPasswordResetSms` (`email, code, new_password`; adres yalnız
- * bellekte, formda yeniden sorulmaz). Belirteç varsa yeni parola (`confirmPasswordReset`); Go belirteci reddederse
- * (`identity.invalid_token`) "Bu bağlantı geçersiz ya da kullanılmış." ekranı. Yeni parola iki kez yazılır (yalnız
- * istemcide karşılaştırılır); kural Go'nun (BE-237: sabit sayı yok, ipucu yalnız hatada). İki yolda da Go hesabın bütün
- * oturumlarını kapatır. 429 `Retry-After` ortak form/eylem kalıbından.
+ * var mı sızmaz; yanıta göre dal yok). SMS iki adımdır (BE-240, WEB-127; `SmsReset`): kod (`verifyPasswordResetSmsCode`,
+ * `email, code`; adres yalnız bellekte, formda yeniden sorulmaz) → yeni parola (`completePasswordResetSms`,
+ * `reset_token, new_password`). Belirteç e-postadaki bağlantıdaysa yeni parola (`confirmPasswordReset`); Go belirteci
+ * reddederse (`identity.invalid_token`) "Bu bağlantı geçersiz ya da kullanılmış." ekranı. Yeni parola iki kez yazılır
+ * (yalnız istemcide karşılaştırılır); kural Go'nun (BE-237: sabit sayı yok, ipucu yalnız hatada). İki yolda da Go
+ * hesabın bütün oturumlarını kapatır. 429 `Retry-After` ortak form/eylem kalıbından.
  */
 type View = 'auto' | 'request' | 'invalid' | 'done';
 
@@ -123,6 +126,9 @@ type Requested = { channel: 'email' | 'sms'; email: string };
 function ResetRequest({ focus, onDone }: { focus: boolean; onDone: () => void }) {
   const t = useTranslations('auth');
   const [requested, setRequested] = useState<Requested>();
+  // SMS adımlarından istek formuna dönüldü: başlık odak alır (düğme ekrandan kalktı). Form değerleri (adres, kanal)
+  // react-hook-form'da kalır; yeniden istemek tek tık.
+  const [restarted, setRestarted] = useState(false);
   const form = useApiForm(requestSchema, { email: '', channel: 'email' });
   // Yeniden gönderim (kod ekranında) aynı adresle ve ilk gönderimin geri sayımıyla.
   const smsEmail = requested?.channel === 'sms' ? requested.email : '';
@@ -135,17 +141,22 @@ function ResetRequest({ focus, onDone }: { focus: boolean; onDone: () => void })
   }
   if (requested?.channel === 'sms') {
     return (
-      <SmsResetConfirm
+      <SmsReset
         email={requested.email}
         resend={resend}
         onDone={onDone}
-        onRestart={() => setRequested(undefined)}
+        onRestart={() => {
+          setRestarted(true);
+          setRequested(undefined);
+        }}
       />
     );
   }
   return (
     <>
-      <HesapBaslik headingRef={focus ? focusOnMount : undefined}>{t('reset.title')}</HesapBaslik>
+      <HesapBaslik headingRef={focus || restarted ? focusOnMount : undefined}>
+        {t('reset.title')}
+      </HesapBaslik>
       <ApiForm
         id="reset-request"
         form={form}
@@ -214,15 +225,47 @@ function samePassword(
   }
 }
 
-const smsConfirmSchema = z
-  .object({
-    code: filled(ConfirmPasswordResetSmsBody.shape.code),
-    new_password: ConfirmPasswordResetSmsBody.shape.new_password,
-    new_password_repeat: z.string(),
-  })
-  .superRefine(samePassword);
+/**
+ * Go belirteci reddederse (`identity.invalid_token`: bilinmeyen, kullanılmış, süresi dolmuş) `onInvalid` ekranı değiştirir;
+ * hata yine `ApiForm`'a gider (form o anda sökülür). Parola politikası reddi (`identity.weak_password` …) alana yazılır,
+ * belirteç harcanmaz: aynı ekranda yeniden denenir.
+ */
+async function rejectingInvalidToken<T>(send: () => Promise<T>, onInvalid: () => void): Promise<T> {
+  try {
+    return await send();
+  } catch (error) {
+    if (error instanceof ApiError && error.code === 'identity.invalid_token') onInvalid();
+    throw error;
+  }
+}
 
-function SmsResetConfirm({
+/** İki yolun (e-posta bağlantısı, SMS) ortak yeni parola alanları ve gönder düğmesi. */
+function NewPasswordFields() {
+  const t = useTranslations('auth.reset');
+  return (
+    <>
+      <TextField name="new_password" type="password" autoComplete="new-password" required />
+      <TextField name="new_password_repeat" type="password" autoComplete="new-password" required />
+      <SubmitButton>{t('confirmSubmit')}</SubmitButton>
+    </>
+  );
+}
+
+function useNewPasswordLabels() {
+  const t = useTranslations('auth.fields');
+  return { new_password: t('newPassword'), new_password_repeat: t('newPasswordRepeat') };
+}
+
+/**
+ * SMS ile sıfırlama (BE-240, WEB-127; koro-design `sifre-sifirla` `kod` → `yeni` → `tamam`, süre dolarsa `suresi`).
+ * Kod doğrulanınca Go'nun `reset_token`'ı (10 dk, tek kullanım) **yalnız bu bileşenin durumunda** tutulur ve yalnız
+ * `completePasswordResetSms` gövdesine girer: adres, çerez, tarayıcı deposu, form değeri, TanStack önbelleği (ham Orval
+ * fonksiyonları), log yok (`features/security/secrets.test.ts`). Bileşen sökülünce (parola değişti, başa dönüldü,
+ * sayfadan çıkıldı) belirteç de gider. JS'siz yol yok: formlar hidrasyondan önce gönderilmez (WEB-051, `ClientForm`).
+ */
+type SmsStep = { step: 'code' } | { step: 'password'; resetToken: string } | { step: 'expired' };
+
+function SmsReset({
   email,
   resend,
   onDone,
@@ -233,38 +276,81 @@ function SmsResetConfirm({
   onDone: () => void;
   onRestart: () => void;
 }) {
+  const t = useTranslations('auth.reset');
+  const [state, setState] = useState<SmsStep>({ step: 'code' });
+
+  if (state.step === 'expired') {
+    return (
+      <HesapDurumu
+        icon="saat"
+        tone="hata"
+        title={t('smsExpiredTitle')}
+        headingRef={focusOnMount}
+        action={
+          <button
+            type="button"
+            className={buttonVariants({ className: 'w-full' })}
+            onClick={onRestart}
+          >
+            {t('smsExpiredAction')}
+          </button>
+        }
+      >
+        {t('smsExpiredBody')}
+      </HesapDurumu>
+    );
+  }
+  if (state.step === 'password') {
+    return (
+      <SmsNewPassword
+        resetToken={state.resetToken}
+        onDone={onDone}
+        onExpired={() => setState({ step: 'expired' })}
+      />
+    );
+  }
+  return (
+    <SmsCodeStep
+      email={email}
+      resend={resend}
+      onVerified={(resetToken) => setState({ step: 'password', resetToken })}
+      onRestart={onRestart}
+    />
+  );
+}
+
+const smsCodeSchema = z.object({ code: filled(VerifyPasswordResetSmsCodeBody.shape.code) });
+
+/**
+ * 1. adım: yalnız kod (`verifyPasswordResetSmsCode {email, code}`). Yanlış/kullanılmış/süresi dolmuş kod, bilinmeyen
+ * adres, tavanı dolmuş hesap Go'da aynı 422 `identity.invalid_sms_code` (`body.code` → kod alanı); 429 `Retry-After`.
+ */
+function SmsCodeStep({
+  email,
+  resend,
+  onVerified,
+  onRestart,
+}: {
+  email: string;
+  resend: SmsResend<unknown>;
+  onVerified: (resetToken: string) => void;
+  onRestart: () => void;
+}) {
   const t = useTranslations('auth');
-  const form = useApiForm(smsConfirmSchema, {
-    code: '',
-    new_password: '',
-    new_password_repeat: '',
-  });
+  const form = useApiForm(smsCodeSchema, { code: '' });
   return (
     <>
       <HesapBaslik headingRef={focusOnMount}>{t('reset.smsTitle')}</HesapBaslik>
       <HesapMetin role="status">{t('reset.smsSentBody')}</HesapMetin>
       <ApiForm
-        id="reset-sms"
+        id="reset-sms-code"
         form={form}
-        labels={{
-          code: t('fields.smsCode'),
-          new_password: t('fields.newPassword'),
-          new_password_repeat: t('fields.newPasswordRepeat'),
-        }}
-        submit={async ({ code, new_password }) =>
-          okData(await confirmPasswordResetSms({ email, code, new_password }))
-        }
-        onSuccess={onDone}
+        labels={{ code: t('fields.smsCode') }}
+        submit={async ({ code }) => okData(await verifyPasswordResetSmsCode({ email, code }))}
+        onSuccess={(grant) => onVerified(grant.reset_token)}
       >
         <OneTimeCodeField />
-        <TextField name="new_password" type="password" autoComplete="new-password" required />
-        <TextField
-          name="new_password_repeat"
-          type="password"
-          autoComplete="new-password"
-          required
-        />
-        <SubmitButton>{t('reset.confirmSubmit')}</SubmitButton>
+        <SubmitButton>{t('reset.smsVerifySubmit')}</SubmitButton>
       </ApiForm>
       <div className="-mt-3 flex flex-col">
         <ResendControl
@@ -282,6 +368,48 @@ function SmsResetConfirm({
   );
 }
 
+const smsPasswordSchema = z
+  .object({
+    new_password: CompletePasswordResetSmsBody.shape.new_password,
+    new_password_repeat: z.string(),
+  })
+  .superRefine(samePassword);
+
+/** 2. adım: yeni parola (`completePasswordResetSms {reset_token, new_password}` → 204, Go bütün oturumları kapatır). */
+function SmsNewPassword({
+  resetToken,
+  onDone,
+  onExpired,
+}: {
+  resetToken: string;
+  onDone: () => void;
+  onExpired: () => void;
+}) {
+  const t = useTranslations('auth.reset');
+  const labels = useNewPasswordLabels();
+  const form = useApiForm(smsPasswordSchema, { new_password: '', new_password_repeat: '' });
+  return (
+    <>
+      <HesapBaslik headingRef={focusOnMount}>{t('newTitle')}</HesapBaslik>
+      <ApiForm
+        id="reset-sms-password"
+        form={form}
+        labels={labels}
+        submit={({ new_password }) =>
+          rejectingInvalidToken(
+            async () =>
+              okData(await completePasswordResetSms({ reset_token: resetToken, new_password })),
+            onExpired,
+          )
+        }
+        onSuccess={onDone}
+      >
+        <NewPasswordFields />
+      </ApiForm>
+    </>
+  );
+}
+
 const newPasswordSchema = ConfirmPasswordResetBody.extend({
   new_password_repeat: z.string(),
 }).superRefine(samePassword);
@@ -295,7 +423,7 @@ function NewPasswordForm({
   onDone: () => void;
   onInvalid: () => void;
 }) {
-  const t = useTranslations('auth');
+  const labels = useNewPasswordLabels();
   const form = useApiForm(newPasswordSchema, {
     token,
     new_password: '',
@@ -306,23 +434,16 @@ function NewPasswordForm({
     <ApiForm
       id="reset-confirm"
       form={form}
-      labels={{
-        new_password: t('fields.newPassword'),
-        new_password_repeat: t('fields.newPasswordRepeat'),
-      }}
-      submit={async ({ token: value, new_password }) => {
-        try {
-          return await mutateAsync({ data: { token: value, new_password } });
-        } catch (error) {
-          if (error instanceof ApiError && error.code === 'identity.invalid_token') onInvalid();
-          throw error;
-        }
-      }}
+      labels={labels}
+      submit={({ token: value, new_password }) =>
+        rejectingInvalidToken(
+          () => mutateAsync({ data: { token: value, new_password } }),
+          onInvalid,
+        )
+      }
       onSuccess={onDone}
     >
-      <TextField name="new_password" type="password" autoComplete="new-password" required />
-      <TextField name="new_password_repeat" type="password" autoComplete="new-password" required />
-      <SubmitButton>{t('reset.confirmSubmit')}</SubmitButton>
+      <NewPasswordFields />
     </ApiForm>
   );
 }

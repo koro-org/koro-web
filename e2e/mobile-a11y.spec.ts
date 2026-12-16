@@ -20,6 +20,7 @@ import {
   PENDING_REQUEST_SUBJECT,
   POST_REPORT_ID,
   REGISTRATION_ID,
+  RESET_GRANT,
   TAX_REVIEW_COMPANY_ID,
   TAX_REVIEW_COMPANY_NAME,
   TAX_REVIEW_ETAG,
@@ -473,18 +474,23 @@ test('SMS ile giriş (WEB-063): yöntem seçimi, maskeli numara, tek kullanıml�
   expect(page.url()).not.toContain('parola');
 });
 
-test('SMS ile parola sıfırlama (WEB-063): kanal seçimi, tek tip metin, kod ekranı', async ({
+test('SMS ile parola sıfırlama (WEB-063, WEB-127): kanal seçimi, tek tip metin, kod → yeni parola', async ({
   page,
 }) => {
   const R = tr.auth.reset;
-  const bodies: unknown[] = [];
+  const STEPS = {
+    '/api/v1/auth/password-resets': 'request',
+    '/api/v1/auth/password-resets/sms/verify': 'verify',
+    '/api/v1/auth/password-resets/sms/complete': 'complete',
+  } as const;
+  const bodies: Record<(typeof STEPS)[keyof typeof STEPS], unknown[]> = {
+    request: [],
+    verify: [],
+    complete: [],
+  };
   page.on('request', (request) => {
-    if (
-      request.method() === 'POST' &&
-      new URL(request.url()).pathname === '/api/v1/auth/password-resets'
-    ) {
-      bodies.push(request.postDataJSON());
-    }
+    const step = STEPS[new URL(request.url()).pathname as keyof typeof STEPS];
+    if (request.method() === 'POST' && step) bodies[step].push(request.postDataJSON());
   });
   await audit(page, '/sifre-sifirla');
   await page
@@ -494,12 +500,34 @@ test('SMS ile parola sıfırlama (WEB-063): kanal seçimi, tek tip metin, kod ek
   await page.getByRole('button', { name: R.requestSubmit, exact: true }).click();
   await expect(page.getByRole('heading', { name: R.smsTitle })).toBeFocused();
   await expect(page.getByRole('status')).toHaveText(R.smsSentBody);
-  await expect(
-    page.getByRole('textbox', { name: tr.auth.fields.smsCode, exact: true }),
-  ).toHaveAttribute('autocomplete', 'one-time-code');
+  const code = page.getByRole('textbox', { name: tr.auth.fields.smsCode, exact: true });
+  await expect(code).toHaveAttribute('autocomplete', 'one-time-code');
   await expectPageChecks(page, '/sifre-sifirla (SMS kodu)');
-  expect(bodies).toEqual([{ email: 'e2e-ogrenci@example.test', channel: 'sms' }]);
-  expect(page.url()).not.toContain('example');
+
+  // 1. adım yalnız kodu doğrular (BE-240); 2. adım yeni parolayı Go'nun belirteciyle gönderir.
+  await code.fill('123456');
+  await page.getByRole('button', { name: R.smsVerifySubmit, exact: true }).click();
+  await expect(page.getByRole('heading', { name: R.newTitle })).toBeFocused();
+  await expectPageChecks(page, '/sifre-sifirla (yeni parola)');
+  const password = 'e2e-yepyeni-uzun-parola-WEB127';
+  await page.getByLabel(tr.auth.fields.newPassword, { exact: true }).fill(password);
+  await page.getByLabel(tr.auth.fields.newPasswordRepeat, { exact: true }).fill(password);
+  await page.getByRole('button', { name: R.confirmSubmit, exact: true }).click();
+  await expect(page.getByRole('heading', { name: R.doneTitle })).toBeFocused();
+
+  expect(bodies).toEqual({
+    request: [{ email: 'e2e-ogrenci@example.test', channel: 'sms' }],
+    verify: [{ email: 'e2e-ogrenci@example.test', code: '123456' }],
+    complete: [{ reset_token: RESET_GRANT.reset_token, new_password: password }],
+  });
+  // Belirteç, adres ve kod adreste, çerezde ve tarayıcı deposunda yok.
+  const stored = await page.evaluate(() =>
+    JSON.stringify([document.cookie, { ...localStorage }, { ...sessionStorage }]),
+  );
+  for (const secret of [RESET_GRANT.reset_token, 'example', '123456']) {
+    expect(page.url()).not.toContain(secret);
+    expect(stored).not.toContain(secret);
+  }
 });
 
 test.describe('oturumlu', () => {

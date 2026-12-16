@@ -20,6 +20,7 @@ import {
 import {
   getGetMeMockHandler,
   getGetMeResponseMock,
+  getVerifyPasswordResetSmsCodeMockHandler,
 } from '@/lib/api/generated/endpoints/identity/identity.msw';
 import {
   getAdminGetReportMockHandler,
@@ -1071,6 +1072,15 @@ export const PHONE_STATES = {
 };
 
 /**
+ * SMS ile parola sıfırlamanın 1. adımı (BE-240, WEB-127; `verifyPasswordResetSmsCode`): sabit belirteç. E2e akışı
+ * 2. adımda (`completePasswordResetSms`) aynısının gittiğini ve adrese/depoya düşmediğini denetler.
+ */
+export const RESET_GRANT = {
+  reset_token: 'ZTJlLXNtcy1yZXNldC1ncmFudC1XRUIxMjctdG9rZW4',
+  expires_at: '2026-11-02T10:10:00Z',
+};
+
+/**
  * Doğum tarihi istemi (WEB-088, BE-202): bu oturum değerinde `getMe` doğum tarihi olmayan öğrenciyi döndürür
  * (`birth_date_required`, `is_minor`). Taklit durumsuzdur; tarih kaydı testte oturum değerini değiştirerek gösterilir.
  */
@@ -1168,6 +1178,7 @@ export const fixtureHandlers = [
     return undefined;
   }),
   getGetMyWebPushConfigMockHandler({ enabled: true, vapid_public_key: VAPID_PUBLIC_KEY }),
+  getVerifyPasswordResetSmsCodeMockHandler(RESET_GRANT),
   ...REPORT_PATHS.map((path) =>
     http.post(path, () =>
       HttpResponse.json({ report_id: '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c0d' }, { status: 201 }),
