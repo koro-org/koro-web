@@ -67,7 +67,7 @@ export default async function LocaleLayout({
   return (
     <html lang={locale} className={lexendDeca.variable}>
       <body className="flex min-h-dvh flex-col antialiased">
-        <SkipLink className="sr-only z-50 rounded-md bg-primary px-4 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
+        <SkipLink className="sr-only z-50 rounded-full bg-koro-gece px-4 py-3 font-semibold text-koro-gece-ustu no-underline focus:not-sr-only focus:fixed focus:top-3 focus:left-4">
           {t('skipToContent')}
         </SkipLink>
         <NextIntlClientProvider>

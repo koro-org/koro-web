@@ -17,7 +17,7 @@ const T = tr.public.filters;
  * süzgeçle taşınır, yeni gönderim imleci düşürür; süzgeçli adresin kanoniği süzgeçsiz liste (noindex birim testte:
  * e2e sunucusu `KORO_NOINDEX=true`, metadata JS'siz akışta başa taşınmaz). Erişilebilirlik ve 360 px:
  * `mobile-a11y.spec.ts` "süzgeçli public listeler". Seçiciler `main` içinde: üst çubuktaki site araması (WEB-094) aynı
- * adı ("Etkinlik ara", "Ara") taşır.
+ * adı ("Etkinlik ya da kulüp ara", "Ara") taşır.
  */
 test.describe('JavaScript kapalı', () => {
   test.use({ javaScriptEnabled: false });

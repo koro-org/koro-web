@@ -275,10 +275,10 @@
     "shortName": "Koro",
     "description": "Öğrenciler, kulüpler, üniversiteler ve şirketler için etkinlik ve iletişim platformu.",
     "offline": {
-      "title": "Çevrimdışısın",
-      "heading": "İnternet bağlantısı yok",
-      "body": "Koro'ya şu an ulaşılamıyor. Bağlantın geri gelince yeniden dene.",
-      "retry": "Yeniden dene"
+      "title": "Çevrim dışı",
+      "heading": "İnternete bağlı değilsin.",
+      "body": "Bağlantın gelince yeniden dene. O zamana kadar yalnız uygulamanın kabuğu açık.",
+      "retry": "Tekrar dene"
     }
   },
   "shell": {
@@ -294,8 +294,8 @@
       "tickets": "Biletler"
     },
     "search": {
-      "label": "Etkinlik ara",
-      "placeholder": "Etkinlik ara",
+      "label": "Etkinlik ya da kulüp ara",
+      "placeholder": "Etkinlik ya da kulüp ara",
       "submit": "Ara"
     },
     "account": {
@@ -318,7 +318,7 @@
       "unread": "Bildirimler, {count} okunmamış"
     },
     "bottomBar": {
-      "label": "Hızlı erişim",
+      "label": "Alt menü",
       "discover": "Keşfet",
       "tickets": "Biletler",
       "notifications": "Bildirimler",
@@ -827,8 +827,7 @@
     "clubPanel": "Kulüp paneli",
     "companyPanel": "Şirket paneli",
     "universityPanel": "Üniversite paneli",
-    "admin": "Yönetim",
-    "notFound": "Sayfa bulunamadı"
+    "admin": "Yönetim"
   },
   "public": {
     "pagination": "Sayfalar",
@@ -2472,6 +2471,34 @@
       "unknown_pilot": "Bu pilot üniversite tanınmıyor."
     }
   },
+  "errorPages": {
+    "home": "Ana sayfaya dön",
+    "retry": "Tekrar dene",
+    "notFound": {
+      "title": "Bu sayfa yok.",
+      "body": "Adres yanlış olabilir ya da sayfa kaldırılmış."
+    },
+    "error": {
+      "title": "Bir şeyler ters gitti.",
+      "body": "Sorun bizden. Yeniden dene; sürerse aşağıdaki istek kimliğini bize ilet.",
+      "requestId": "İstek kimliği",
+      "copy": "İstek kimliğini kopyala",
+      "copied": "İstek kimliği kopyalandı.",
+      "copyFailed": "İstek kimliği kopyalanamadı."
+    },
+    "forbidden": {
+      "title": "Bu sayfayı görme iznin yok.",
+      "body": "Hesabında bu alan için yetki görünmüyor."
+    },
+    "offline": {
+      "title": "İnternete bağlı değilsin.",
+      "body": "Bağlantın gelince yeniden dene. O zamana kadar yalnız uygulamanın kabuğu açık."
+    },
+    "section": {
+      "title": "Yüklenemedi."
+    },
+    "loading": "Yükleniyor"
+  },
   "buyerErrors": {
     "catalog": {
       "no_commerce_policy": "Bu teklif şu an satın alınamıyor: satış koşulları henüz tanımlanmamış. Daha sonra yeniden dene ya da platform ekibine başvur.",
@@ -2508,11 +2535,6 @@
       "working": "İşleniyor…",
       "confirm": "Evet: {action}",
       "cancel": "Vazgeç",
-      "retry": "Tekrar dene"
-    },
-    "error": {
-      "title": "Bu sayfa yüklenemedi",
-      "body": "Bir sorun oluştu. Biraz sonra tekrar deneyebilirsin.",
       "retry": "Tekrar dene"
     }
   },
@@ -7944,10 +7966,16 @@
     "otherLanguage": "Bu metin yalnız başka bir dilde yayımlanmıştır."
   },
   "footer": {
-    "label": "Site bağlantıları",
-    "resources": "Kaynaklar",
+    "slogan": "Üniversite kulüpleri ve etkinlikleri, tek yerde.",
+    "koro": "Koro",
+    "forClubs": "Kulüpler için",
+    "forCompanies": "Şirketler için",
+    "forUniversities": "Üniversiteler için",
     "products": "Ürünlerimiz",
-    "security": "Güvenlik"
+    "info": "Bilgi",
+    "resources": "Kaynaklar",
+    "security": "Güvenlik",
+    "legalLabel": "Hukuki bağlantılar"
   },
   "products": {
     "title": "Ürünlerimiz",

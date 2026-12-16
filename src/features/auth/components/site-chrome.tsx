@@ -4,7 +4,7 @@ import { SiteAccountMenu } from '@/components/shell/site-account-menu';
 import { SiteBottomBar } from '@/components/shell/site-bottom-bar';
 import { SiteTopBar } from '@/components/shell/site-header';
 import { SiteNav } from '@/components/shell/site-nav';
-import { SiteSearch } from '@/components/shell/site-search';
+import { SiteSearch, SiteSearchButton } from '@/components/shell/site-search';
 import { SiteBell, unreadText } from '@/components/shell/site-unread';
 import { buttonVariants } from '@/components/ui/button';
 import { CLUBS_PATH, EVENTS_PATH, UNIVERSITIES_PATH } from '@/features/public/paths';
@@ -21,10 +21,10 @@ import { getCurrentUser } from '../server/current-user';
 type Me = Pick<MeDTO, 'user_id' | 'first_name' | 'last_name' | 'memberships' | 'platform_roles'>;
 
 /**
- * Ana site ve öğrenci alanının üst çubuğu, oturum durumuna göre (07 §3.1, WEB-094). `me` yoksa: Etkinlikler ·
- * Kulüpler · Üniversiteler, arama, Giriş yap, Kayıt ol (dar ekranda yalnız Giriş). `me` varsa: Etkinlikler ·
- * Kulüpler · Biletler (dar ekranda Biletler alt çubukta), arama, zil (geniş ekranda), hesap menüsü. Yalnız ipucu:
- * yetkiyi her sayfada Go denetler.
+ * Ana site ve öğrenci alanının üst çubuğu, oturum durumuna göre (koro-design S1, WEB-107). `me` yoksa: Etkinlikler ·
+ * Kulüpler · Üniversiteler, geniş ekranda arama kutusu, Ara düğmesi (dar ekranda), Giriş yap, Kayıt ol (1024 px
+ * altında gizli). `me` varsa: Etkinlikler · Kulüpler · Biletler, Ara düğmesi, zil, hesap menüsü. Menü adları
+ * prototipten, adresler bugünkü rota sabitlerinden (Q-98/Q-99). Yalnız ipucu: yetkiyi her sayfada Go denetler.
  */
 export async function SiteHeaderFor({ me }: { me: Me | null }) {
   const t = await getTranslations('site');
@@ -32,7 +32,7 @@ export async function SiteHeaderFor({ me }: { me: Me | null }) {
     ? [
         { href: EVENTS_PATH, label: t('nav.events') },
         { href: CLUBS_PATH, label: t('nav.clubs') },
-        { href: MY_EVENTS_PATH, label: t('nav.tickets'), wide: true },
+        { href: MY_EVENTS_PATH, label: t('nav.tickets') },
       ]
     : [
         { href: EVENTS_PATH, label: t('nav.events') },
@@ -41,9 +41,15 @@ export async function SiteHeaderFor({ me }: { me: Me | null }) {
       ];
   return (
     <SiteTopBar
+      signedIn={me !== null}
       nav={<SiteNav label={t('nav.label')} items={items} />}
-      search={<SiteSearch />}
-      end={me ? <SiteAccount me={me} /> : <SignInLinks />}
+      search={me ? undefined : <SiteSearch />}
+      end={
+        <>
+          <SiteSearchButton signedIn={me !== null} />
+          {me ? <SiteAccount me={me} /> : <SignInLinks />}
+        </>
+      }
     />
   );
 }
@@ -53,27 +59,30 @@ export async function SignedInSiteHeader() {
   return <SiteHeaderFor me={await getCurrentUser()} />;
 }
 
-/** Oturumsuz sağ uç: Giriş yap (ikincil) ve tek birincil düğme Kayıt ol (dar ekranda gizli; giriş sayfası bağlar). */
+/**
+ * Oturumsuz sağ uç (koro-design `koro-dugme--sessiz koro-dugme--kucuk` + `koro-ust-cubuk__kayit`): Giriş yap (sessiz)
+ * ve tek birincil düğme Kayıt ol (1024 px altında gizli; giriş sayfası kayda bağlar).
+ */
 export async function SignInLinks() {
   const t = await getTranslations('site.account');
   return (
-    <div className="flex items-center gap-2">
-      <Link href={LOGIN_PATH} className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
+    <>
+      <Link href={LOGIN_PATH} className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
         {t('signIn')}
       </Link>
       <Link
         href={REGISTER_PATH}
-        className={buttonVariants({ variant: 'default', size: 'sm', className: 'max-sm:hidden' })}
+        className={buttonVariants({ variant: 'default', size: 'sm', className: 'max-lg:hidden' })}
       >
         {t('register')}
       </Link>
-    </div>
+    </>
   );
 }
 
 /**
- * Oturumlu sağ uç (ana site, öğrenci alanı ve WEB-095/096'ya dek panellerin `SessionBar`'ı): zil (okunmamış sayısı
- * ipucu; dar ekranda alt çubukta), hesap menüsü (kişisel bağlantılar + `areaLinks` panelleri + çıkış) ve bu tarayıcının
+ * Oturumlu sağ uç (ana site, öğrenci alanı): zil (okunmamış sayısı ipucu; prototipte dar ekranda da üst çubukta),
+ * hesap menüsü (kişisel bağlantılar + `areaLinks` panelleri + çıkış) ve bu tarayıcının
  * web push kaydının yenilenmesi (`WebPushSync`, WEB-058).
  */
 export async function SiteAccount({ me }: { me: Me }) {
@@ -89,7 +98,6 @@ export async function SiteAccount({ me }: { me: Me }) {
         href={NOTIFICATIONS_PATH}
         count={unread}
         label={unread > 0 ? t('bell.unread', { count: unreadText(unread) }) : t('bell.label')}
-        className="max-md:hidden"
       />
       <SiteAccountMenu
         name={name}

@@ -77,7 +77,7 @@ export function EventDetailLayout({
           data-slot="event-bar"
           className={cn(
             'sticky bottom-3 z-30 flex items-center justify-between gap-3 rounded-full border bg-card py-2 pr-2 pl-5 shadow-card lg:hidden',
-            'max-md:[body:has([data-site-bottom-bar])_&]:bottom-[calc(4.75rem+env(safe-area-inset-bottom))]',
+            'max-md:[body:has([data-site-bottom-bar])_&]:bottom-[calc(var(--s1-alt-cubuk)+13px+env(safe-area-inset-bottom))]',
             '[&_[data-slot=cta-note]]:hidden',
             'has-[[data-expanded]]:static has-[[data-expanded]]:flex-col has-[[data-expanded]]:items-stretch has-[[data-expanded]]:rounded-koro-kart has-[[data-expanded]]:p-4 has-[[data-expanded]]:shadow-none has-[[data-expanded]]:[&>p]:hidden',
           )}

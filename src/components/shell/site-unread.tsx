@@ -1,8 +1,9 @@
 import { BellIcon } from 'lucide-react';
 
-import { buttonVariants } from '@/components/ui/button';
 import { Link } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
+
+import { siteIconButtonClass } from './site-styles';
 
 /** Okunmamış bildirim sayısının gösterimi: 9'dan fazlası "9+" (07 §3.1 `[🔔 sayı]`). */
 export function unreadText(count: number): string {
@@ -10,15 +11,26 @@ export function unreadText(count: number): string {
 }
 
 /**
- * Simgenin köşesindeki sayı rozeti (üst çubuk zili, alt çubuk Bildirimler). Süs: sayı ekran okuyucuya bağlantının
- * adında ya da yanındaki gizli metinde söylenir. Renk `koro-mandalina` zemin + `-ustu` yazı (AA).
+ * Sayaç rozeti (koro-design `koro-sayac`, WEB-107): simgenin köşesinde (üst çubuk zili, alt çubuk Bildirimler) ya da
+ * satır sonunda (`inline`, hesap menüsünde Mesajlar). Mor zemin + beyaz yazı, zeminden 2 px halkayla ayrılır; limon
+ * kullanılmaz (limon yalnız "seçili"). Süs: sayı ekran okuyucuya bağlantının adında ya da yanındaki gizli metinde
+ * söylenir.
  */
-export function UnreadDot({ count, className }: { count: number; className?: string }) {
+export function UnreadDot({
+  count,
+  inline = false,
+  className,
+}: {
+  count: number;
+  inline?: boolean;
+  className?: string;
+}) {
   return (
     <span
       aria-hidden="true"
       className={cn(
-        'inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-koro-mandalina px-1 text-[11px] leading-none font-bold text-koro-mandalina-ustu tabular-nums',
+        'inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-koro-mor px-[5px] text-xs leading-5 font-bold text-koro-mor-ustu tabular-nums',
+        inline ? 'ml-auto' : 'ring-2 ring-background',
         className,
       )}
     >
@@ -28,8 +40,8 @@ export function UnreadDot({ count, className }: { count: number; className?: str
 }
 
 /**
- * Üst çubuk zili (07 §3.1 `[🔔 sayı]`): bildirimler sayfasına bağlantı, köşede okunmamış sayısı. Bağlantının adı sayıyı
- * da söyler (`label`: "Bildirimler, 3 okunmamış").
+ * Üst çubuk zili (koro-design `koro-ust-cubuk__zil`): bildirimler sayfasına bağlantı, köşede okunmamış sayısı.
+ * Bağlantının adı sayıyı da söyler (`label`: "Bildirimler, 3 okunmamış").
  */
 export function SiteBell({
   href,
@@ -43,13 +55,9 @@ export function SiteBell({
   className?: string;
 }) {
   return (
-    <Link
-      href={href}
-      aria-label={label}
-      className={cn(buttonVariants({ variant: 'ghost', size: 'icon' }), 'relative', className)}
-    >
-      <BellIcon aria-hidden="true" className="size-5!" />
-      {count > 0 ? <UnreadDot count={count} className="absolute top-1.5 right-1" /> : null}
+    <Link href={href} aria-label={label} className={cn(siteIconButtonClass, className)}>
+      <BellIcon aria-hidden="true" />
+      {count > 0 ? <UnreadDot count={count} className="absolute top-0.5 right-0" /> : null}
     </Link>
   );
 }

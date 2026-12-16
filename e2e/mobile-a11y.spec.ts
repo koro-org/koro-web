@@ -81,8 +81,8 @@ async function audit(page: Page, path: string, options: AuditOptions = {}) {
   // Yönlendirme (ör. oturumsuz → giriş) denetimi boşa düşürmesin: istenen sayfa açık kalmalı.
   expect(new URL(page.url()).pathname, `${path} yönlendirilmemeli`).toBe(path.split('?')[0]);
   const heading = (await page.locator('h1').first().textContent())?.trim();
-  expect(heading, `${path} hata/404 ekranı açılmamalı`).not.toBe(tr.pages.notFound);
-  expect(heading, `${path} hata/404 ekranı açılmamalı`).not.toBe(tr.appShell.error.title);
+  expect(heading, `${path} hata/404 ekranı açılmamalı`).not.toBe(tr.errorPages.notFound.title);
+  expect(heading, `${path} hata/404 ekranı açılmamalı`).not.toBe(tr.errorPages.error.title);
   await expectPageChecks(page, path, options);
 }
 

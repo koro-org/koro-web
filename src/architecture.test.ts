@@ -87,6 +87,8 @@ describe('mimari', () => {
       'app/[locale]/(admin)/admin/universiteler/page.tsx',
       // Herkese açık listelerin filtre çubuğu (WEB-097; eski `features/public/components/list-filter-form.tsx`).
       'components/koro/filter-bar.tsx',
+      // 404 kutusunun araması → `/etkinlikler` (WEB-107).
+      'components/koro/hata-aramasi.tsx',
       'components/shell/site-search.tsx',
       'features/audit/server/org-audit.tsx',
       // Ana sayfanın arama kutusu ve üniversite seçicisi → `/etkinlikler` (WEB-098).

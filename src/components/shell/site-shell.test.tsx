@@ -3,6 +3,8 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { createTranslator } from 'next-intl';
+
 import tr from '@/messages/tr.json';
 import { renderWithProviders } from '@/test/render';
 
@@ -12,17 +14,28 @@ vi.mock('@/i18n/navigation', async () => ({
   usePathname: () => nav.pathname,
 }));
 vi.mock('@/lib/hard-navigate', () => ({ hardNavigate: vi.fn() }));
+vi.mock('next-intl/server', () => ({
+  getLocale: async () => 'tr',
+  getTranslations: async (arg?: string | { namespace?: string }) =>
+    createTranslator({
+      locale: 'tr',
+      messages: tr,
+      namespace: (typeof arg === 'string' ? arg : arg?.namespace) as never,
+    }),
+}));
 
 const { SiteNav } = await import('./site-nav');
 const { SiteBottomBar } = await import('./site-bottom-bar');
 const { SiteAccountMenu } = await import('./site-account-menu');
 const { SiteBell, unreadText } = await import('./site-unread');
+const { SiteFooter } = await import('./site-footer');
+const { SiteSearchButton } = await import('./site-search');
 
 const S = tr.site;
 const ITEMS = [
   { href: '/etkinlikler', label: S.nav.events },
   { href: '/kulupler', label: S.nav.clubs },
-  { href: '/etkinliklerim', label: S.nav.tickets, wide: true },
+  { href: '/etkinliklerim', label: S.nav.tickets },
 ];
 const BAR = {
   label: S.bottomBar.label,
@@ -57,9 +70,12 @@ describe('SiteNav (üst menü)', () => {
     expect(screen.getByRole('link', { name: S.nav.clubs }).hasAttribute('aria-current')).toBe(
       false,
     );
-    // Biletler dar ekranda alt çubukta: menüde yalnız geniş ekranda görünür.
-    expect(screen.getByRole('link', { name: S.nav.tickets }).closest('li')?.className).toContain(
-      'max-md:hidden',
+    // S1: Biletler dar ekranda da menünün ikinci satırında (gizlenmez); seçili öğede limon nokta sınıfı.
+    expect(
+      screen.getByRole('link', { name: S.nav.tickets }).closest('li')?.className,
+    ).not.toContain('hidden');
+    expect(screen.getByRole('link', { name: S.nav.events }).className).toContain(
+      'aria-[current]:after:bg-koro-limon',
     );
   });
 });
@@ -77,6 +93,12 @@ describe('SiteBottomBar (mobil alt çubuk)', () => {
       within(bar).getByRole('link', { name: S.bottomBar.discover }).getAttribute('aria-current'),
     ).toBe('page');
     expect(bar.className).toContain('md:hidden');
+    // Seçili sekme dolu ikon (koro-design `DOLU`), öbürleri çizgili lucide.
+    const discover = within(bar).getByRole('link', { name: S.bottomBar.discover });
+    expect(discover.querySelector('svg[data-dolu="pusula"]')).toBeTruthy();
+    const tickets = within(bar).getByRole('link', { name: S.bottomBar.tickets });
+    expect(tickets.querySelector('svg[data-dolu]')).toBeNull();
+    expect(tickets.querySelector('svg.lucide')).toBeTruthy();
   });
 
   it('kulüp sayfasında Keşfet bölüm olarak, bilette Biletler seçili', () => {
@@ -112,7 +134,61 @@ describe('SiteBell (üst çubuk zili)', () => {
     );
     expect(screen.getByRole('link', { name: S.bell.label }).textContent).toBe('');
     rerender(<SiteBell href="/bildirimler" count={4} label="Bildirimler, 4 okunmamış" />);
-    expect(screen.getByRole('link', { name: 'Bildirimler, 4 okunmamış' }).textContent).toBe('4');
+    const link = screen.getByRole('link', { name: 'Bildirimler, 4 okunmamış' });
+    expect(link.textContent).toBe('4');
+    // Sayaç mor zemin + beyaz yazı (limon/mandalina değil).
+    expect(link.querySelector('[aria-hidden="true"]:not(svg)')?.className).toContain('bg-koro-mor');
+  });
+});
+
+describe('SiteSearchButton (Ara)', () => {
+  it('etkinlik listesine gider; oturumsuzda geniş ekranda yalnız vitrinli sayfada', async () => {
+    const { rerender } = renderWithProviders(await SiteSearchButton({ signedIn: false }));
+    const link = screen.getByRole('link', { name: S.search.submit });
+    expect(link.getAttribute('href')).toBe('/etkinlikler');
+    expect(link.className).toContain('lg:hidden');
+    expect(link.className).toContain('lg:[body:has([data-koro-vitrin])_&]:inline-flex');
+    rerender(await SiteSearchButton({ signedIn: true }));
+    expect(screen.getByRole('link', { name: S.search.submit }).className).not.toContain(
+      'lg:hidden',
+    );
+  });
+});
+
+describe('SiteFooter (altbilgi)', () => {
+  it('işaret + slogan; "Koro" ve "Bilgi" başlıklı iki gezinme, prototipin sırasıyla', async () => {
+    renderWithProviders(await SiteFooter());
+    expect(screen.getByText(tr.footer.slogan)).toBeTruthy();
+    const koro = screen.getByRole('navigation', { name: tr.footer.koro });
+    expect(
+      within(koro)
+        .getAllByRole('link')
+        .map((a) => a.textContent),
+    ).toEqual([
+      tr.footer.forClubs,
+      tr.footer.forCompanies,
+      tr.footer.forUniversities,
+      tr.footer.products,
+    ]);
+    const info = screen.getByRole('navigation', { name: tr.footer.info });
+    expect(
+      within(info)
+        .getAllByRole('link')
+        .map((a) => a.textContent),
+    ).toEqual([
+      tr.footer.resources,
+      tr.legal.privacy_notice.title,
+      tr.legal.terms_of_use.title,
+      tr.footer.security,
+    ]);
+    expect(screen.getByRole('heading', { level: 2, name: tr.footer.koro })).toBeTruthy();
+  });
+
+  it('legal: yalnız "Hukuki bağlantılar" (üç bağlantı)', async () => {
+    renderWithProviders(await SiteFooter({ variant: 'legal' }));
+    const nav = screen.getByRole('navigation', { name: tr.footer.legalLabel });
+    expect(within(nav).getAllByRole('link')).toHaveLength(3);
+    expect(screen.queryByText(tr.footer.slogan)).toBeNull();
   });
 });
 

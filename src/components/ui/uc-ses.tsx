@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
  * Üç ses (koro-design `UcSes`; WEB-093): işaretin üç başı — mor, biraz büyük ve aşağıda limon, mandalina. Sistemin
  * tek hareketi (07 Ç-11: spinner yok):
  * - `animated`: yükleniyor/yazıyor; düğme içinde küçük (`size="xs"`), sayfada bölümün altında tek satır metinle.
- * - `empty`: kesik çizgili baş, boş durum (`EmptyState kind="start"`).
+ * - `empty`: kesik çizgili baş, boş durum (`EmptyState kind="start"`); çizgi taşmasın diye yarıçaplar 1,5 küçük (DS).
  * Ad verilirse `role="img"` + `aria-label`; verilmezse süstür (`aria-hidden`). "Hareketi azalt" açıkken durur.
  */
 const SIZES = { xs: 'w-8', sm: 'w-12', md: 'w-20', lg: 'w-30' } as const;
@@ -36,13 +36,13 @@ export function UcSes({
       <circle
         cx="34"
         cy="17"
-        r="17"
+        r={empty ? 15.5 : 17}
         className={cn(empty ? 'stroke-koro-mor' : 'fill-koro-mor', shape, motion)}
       />
       <circle
         cx="80"
         cy="29"
-        r="19"
+        r={empty ? 17.5 : 19}
         className={cn(
           empty ? 'stroke-foreground' : 'fill-koro-limon',
           shape,
@@ -53,7 +53,7 @@ export function UcSes({
       <circle
         cx="126"
         cy="17"
-        r="17"
+        r={empty ? 15.5 : 17}
         className={cn(
           empty ? 'stroke-koro-mandalina' : 'fill-koro-mandalina',
           shape,
