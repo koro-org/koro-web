@@ -11,7 +11,7 @@ import { expect, test } from './test';
  * Kapı girişi (WEB-071; uyum #116, #20). Kulüp yöneticisi kapı kontrolü açık etkinlik yayımlar ve kulüp üyesi olmayan bir
  * hesabı e-postasıyla "bilet okutma" görevlisi yapar; öğrenci kaydolup biletindeki elle giriş kodunu alır. Görevli
  * "Görevli olduğum etkinlikler"den kapı ekranını açar: bilinmeyen kod reddedilir, öğrencinin kodu girişi kaydeder, aynı
- * kodun yeniden okutulması ilk okutmayı söyler ve ikinci giriş yazmaz. Öğrenci kaydını "Katıldı" görür. Kamera ile QR okuma
+ * kodun yeniden okutulması ilk okutmayı söyler ve ikinci giriş yazmaz. Öğrenci biletini "Katıldın" görür. Kamera ile QR okuma
  * web'de yok (`checkin-desk.tsx`), mobil issue'su ayrı.
  */
 test('görevli elle kodla girişi kaydeder; ikinci okutma reddedilir, öğrenci katıldı görünür', async ({
@@ -103,9 +103,14 @@ test('görevli elle kodla girişi kaydeder; ikinci okutma reddedilir, öğrenci 
   });
 
   await test.step('öğrenci kaydını katıldı görür', async () => {
+    // Bilet sayfası (koro-design `bilet.html`, WEB-110): giriş yapılan kaydın bileti "Katıldın" der.
+    const ticket = tr.tickets.detail;
     await student.goto(registration);
     await expect(
-      student.getByRole('main').getByText(tr.myEvents.statuses.checked_in, { exact: true }),
+      student
+        .getByRole('main')
+        .getByRole('group', { name: ticket.ticketLabel, exact: true })
+        .getByText(ticket.attended, { exact: true }),
     ).toBeVisible();
   });
 
