@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 import tr from '@/messages/tr.json' with { type: 'json' };
 import { clubPath } from '@/features/public/paths';
@@ -38,14 +38,26 @@ const claims = tr.university.claims;
 const statuses = tr.follows.claimStatuses;
 const EVIDENCE = 'Yönetim kurulu tutanağı kulüp danışmanında (uçtan uca test, sentetik).';
 
-/** Sahiplenme formunu rol + kanıt metniyle gönderir; talep "İnceleniyor" görünür. */
-async function submitClaim(page: Page) {
-  const main = page.getByRole('main');
-  await main.getByLabel(form.role, { exact: true }).fill('Başkan');
-  await main.getByLabel(form.evidenceText, { exact: true }).fill(EVIDENCE);
-  await main.getByRole('button', { name: form.submit, exact: true }).click();
+/**
+ * Sahiplenme formunu rol + kanıt metniyle gönderir. `scope`: başvuru sayfasının `main`'i ya da kulüp sayfasının
+ * "Kulübü sahiplen" penceresi (WEB-109; Radix portalı, `main` dışında).
+ */
+async function fillClaim(scope: Locator) {
+  await scope.getByLabel(form.role, { exact: true }).fill('Başkan');
+  await scope.getByLabel(form.evidenceText, { exact: true }).fill(EVIDENCE);
+  await scope.getByRole('button', { name: form.submit, exact: true }).click();
+}
+
+/** Talep "Kulüplerim → Sahiplenme"de "İnceleniyor" görünür. */
+async function expectClaimPending(page: Page) {
   await page.waitForURL(`**${CLUB_CLAIMS_PATH}`);
-  await expect(main.getByText(statuses.pending, { exact: true })).toBeVisible();
+  await expect(page.getByRole('main').getByText(statuses.pending, { exact: true })).toBeVisible();
+}
+
+/** Ayrı başvuru sayfasından (`newClubClaimPath`) gönderir: başarıda talepler sayfasına gidilir. */
+async function submitClaim(page: Page) {
+  await fillClaim(page.getByRole('main'));
+  await expectClaimPending(page);
 }
 
 /** Karar veren kuyrukta kulübün kartından onaylar; karar bildirimi görünür. */
@@ -93,12 +105,16 @@ test('öğrenci sahiplenilmemiş kulübe başvurur, üniversite temsilcisi onayl
   await test.step('öğrenci kulübün sayfasından başvurur', async () => {
     const main = page.getByRole('main');
     await page.goto(clubPath(club.slug));
-    // Sahiplenilmemiş kulüpte üst bant ve tik yok (07 §6.3); sayfanın en altında "Sahiplen" bağlantısı (WEB-100).
+    // Sahiplenilmemiş kulüpte üst bant ve tik yok (07 §6.3); sayfanın en altında "Bu kulübü yönetiyor musun?
+    // Sahiplen" (WEB-109: düğme, başvuru formunu S1 `#sahiplen-sheet` penceresinde açar).
     await expect(main.getByRole('img', { name: tr.koro.club.verified })).toHaveCount(0);
     await expect(main.getByText(tr.clubs.claimPrompt)).toBeVisible();
-    await main.getByRole('link', { name: tr.clubs.claim, exact: true }).click();
-    await page.waitForURL(`**${newClubClaimPath(club.club_id)}`);
-    await submitClaim(page);
+    await main.getByRole('button', { name: tr.clubs.claim, exact: true }).click();
+    const sheet = page.getByRole('dialog', { name: tr.clubClaims.sheet.title });
+    await fillClaim(sheet);
+    await expect(sheet.getByText(tr.clubClaims.sheet.doneTitle, { exact: true })).toBeVisible();
+    await sheet.getByRole('link', { name: tr.clubClaims.sheet.toMyClubs, exact: true }).click();
+    await expectClaimPending(page);
   });
 
   const rep = await openUser(browser);
