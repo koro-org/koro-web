@@ -5,6 +5,7 @@ import { http, HttpResponse } from 'msw';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getCreateClubClaimMockHandler } from '@/lib/api/generated/endpoints/directory/directory.msw';
+import { getDeleteMyFileMockHandler } from '@/lib/api/generated/endpoints/files/files.msw';
 import type { ClubClaimDTO } from '@/lib/api/generated/model';
 import { CLUB_CLAIMS_PATH, newClubClaimPath } from '@/lib/routes';
 import { ensureWebCrypto, FILE_ID, pdf, UPLOAD_URL, uploadHandlers } from '@/test/files';
@@ -49,50 +50,36 @@ function claimBackend() {
 beforeAll(ensureWebCrypto);
 beforeEach(() => navigationMock.router.push.mockReset());
 
+/** Yükleme uçları + depolama `PUT` + başarısız başvuruda dosya silme (`uploadAndAttach`). */
+function uploadBackend() {
+  const api = uploadHandlers();
+  server.use(
+    ...api.handlers,
+    http.put(UPLOAD_URL.split('?')[0]!, () => new HttpResponse(null, { status: 200 })),
+    getDeleteMyFileMockHandler(),
+  );
+  return api;
+}
+
 describe('ClubClaimForm', () => {
-  it('kanıt metni de dosyası da yoksa istek atmaz; alan hatası', async () => {
+  it('kanıt yalnız dosya (A7): metin alanı yok; dosya yoksa istek atmaz, alan hatası', async () => {
     const calls = claimBackend();
     renderWithProviders(<ClubClaimForm clubId={CLUB} />);
+    expect(screen.queryByRole('textbox', { name: /Kanıt/ })).toBeNull();
     const user = userEvent.setup();
     await user.type(screen.getByLabelText('Kulüpteki görevin'), 'Başkan');
     await user.click(screen.getByRole('button', { name: 'Başvuruyu gönder' }));
-    expect((await screen.findByRole('alert')).textContent).toContain(
-      'Kanıt açıklaması yaz ya da kanıt dosyası ekle.',
-    );
+    expect((await screen.findByRole('alert')).textContent).toContain('Bir dosya seç.');
     expect(calls).toEqual([]);
   });
 
-  it('metin kanıtıyla: gövde sözleşme alanları, Idempotency-Key, başarıda taleplerim', async () => {
+  it('dosya kanıtı çağıranın dosyası olarak yüklenir (org kimliği yok); gövde sözleşme alanları, Idempotency-Key', async () => {
     const calls = claimBackend();
-    renderWithProviders(<ClubClaimForm clubId={CLUB} />);
-    const user = userEvent.setup();
-    await user.type(screen.getByLabelText('Kulüpteki görevin'), 'Başkan');
-    await user.type(
-      screen.getByLabelText('Kanıt açıklaması'),
-      'Genel kurul tutanağında başkan seçildim.',
-    );
-    await user.click(screen.getByRole('button', { name: 'Başvuruyu gönder' }));
-
-    await waitFor(() => expect(navigationMock.router.push).toHaveBeenCalledWith(CLUB_CLAIMS_PATH));
-    expect(calls).toHaveLength(1);
-    expect(calls[0]!.body).toEqual({
-      role_in_club: 'Başkan',
-      evidence_text: 'Genel kurul tutanağında başkan seçildim.',
-    });
-    expect(calls[0]!.key).toMatch(/^[A-Za-z0-9_-]{8,}$/);
-  });
-
-  it('dosya kanıtı çağıranın dosyası olarak yüklenir (org kimliği yok), kimliği gövdeye girer', async () => {
-    const calls = claimBackend();
-    const api = uploadHandlers();
-    server.use(
-      ...api.handlers,
-      http.put(UPLOAD_URL.split('?')[0]!, () => new HttpResponse(null, { status: 200 })),
-    );
+    const api = uploadBackend();
     renderWithProviders(<ClubClaimForm clubId={CLUB} />);
     const user = userEvent.setup();
     await user.type(screen.getByLabelText('Kulüpteki görevin'), 'Sayman');
-    await user.upload(screen.getByLabelText('Kanıt dosyası'), pdf('tutanak.pdf'));
+    await user.upload(screen.getByLabelText('Kanıt'), pdf('tutanak.pdf'));
     await user.click(screen.getByRole('button', { name: 'Başvuruyu gönder' }));
 
     await waitFor(() => expect(navigationMock.router.push).toHaveBeenCalledWith(CLUB_CLAIMS_PATH));
@@ -101,6 +88,7 @@ describe('ClubClaimForm', () => {
     ]);
     expect(api.create.bodies[0]).not.toHaveProperty('org_id');
     expect(calls[0]!.body).toEqual({ role_in_club: 'Sayman', evidence_file_id: FILE_ID });
+    expect(calls[0]!.key).toMatch(/^[A-Za-z0-9_-]{8,}$/);
   });
 
   it.each([
@@ -109,11 +97,12 @@ describe('ClubClaimForm', () => {
     ['directory.university_mismatch', 422, 'kendi üniversitenin kulüplerini'],
     ['students.verification_required', 403, 'öğrenci doğrulaması gerekiyor'],
   ])('Go %s → formun hata iletisi, yönlenmez', async (code, status, text) => {
+    uploadBackend();
     server.use(problem('post', CLAIMS, { code, status }));
     renderWithProviders(<ClubClaimForm clubId={CLUB} />);
     const user = userEvent.setup();
     await user.type(screen.getByLabelText('Kulüpteki görevin'), 'Başkan');
-    await user.type(screen.getByLabelText('Kanıt açıklaması'), 'Yönetim kurulu kararı.');
+    await user.upload(screen.getByLabelText('Kanıt'), pdf('karar.pdf'));
     await user.click(screen.getByRole('button', { name: 'Başvuruyu gönder' }));
     expect((await screen.findByRole('alert')).textContent).toContain(text);
     expect(navigationMock.router.push).not.toHaveBeenCalled();

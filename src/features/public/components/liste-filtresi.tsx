@@ -1,6 +1,7 @@
 import { SearchIcon } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 
+import { aramaGonderClass, aramaSimgesiClass } from '@/components/koro/arama-alani';
 import { CipBaglanti, CipGrubu } from '@/components/koro/cip';
 import { FilterAutoSubmit } from '@/components/koro/filter-auto-submit';
 import { compactQuery, withParam } from '@/components/koro/filter-query';
@@ -39,7 +40,7 @@ const fieldId = (name: string) => `liste-${name}`;
 /**
  * Herkese açık dizin listelerinin süzgeci (koro-design S1 `koro-liste-filtre`, WEB-112: Kulüpler, Üniversiteler,
  * Şirketler): en çok 520 px arama kutusu, altında tek seçimli çip şeritleri (dar ekranda yatay kayar, 1024 px'te
- * sarılır). JS'siz GET süzgeci (mimari test izin listesi): büyüteç gönder düğmesidir, Enter da gönderir; çipler
+ * sarılır). JS'siz GET süzgeci (mimari test izin listesi): büyüteç süs, Enter gönderir (`arama-alani.ts`, A5); çipler
  * bağlantıdır (seçili `aria-current` + onay simgesi), çip değerleri formda gizli alanla taşınır. Gönderim ve çip sayfa
  * sayısını/imleci düşürür. Kişisel alan yok.
  */
@@ -91,13 +92,9 @@ export async function ListeFiltresi({
           enterKeyHint="search"
           className="h-12 w-full rounded-full border-[1.5px] border-input bg-card pr-4 pl-12 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-search-cancel-button]:hidden"
         />
-        {/* Büyüteç gönder düğmesidir (JS'siz GET süzgeci kuralı: görünür gönder düğmesi; Enter da gönderir). */}
-        <button
-          type="submit"
-          aria-label={t('submit')}
-          className="absolute top-0.5 left-1 inline-flex size-11 items-center justify-center rounded-full text-foreground focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring"
-        >
-          <SearchIcon aria-hidden="true" className="size-5" />
+        <SearchIcon aria-hidden="true" className={cn(aramaSimgesiClass, 'left-4')} />
+        <button type="submit" className={aramaGonderClass}>
+          {t('submit')}
         </button>
       </div>
       {selectGroups.map((group) => (

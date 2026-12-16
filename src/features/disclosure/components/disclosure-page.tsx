@@ -9,14 +9,16 @@ import {
 
 import type { DisclosureView } from '../view';
 
-/** Bildirimde istenenler, kapsam içi/dışı ve güvenli liman koşulları: metin anahtarları (sıra burada). */
+/** Bildirimde istenenler, kapsam içi/dışı: metin anahtarları (sıra burada). */
 const REPORT_ITEMS = ['where', 'steps', 'impact', 'contact'] as const;
 const IN_SCOPE = ['web', 'api', 'mobile'] as const;
 const OUT_OF_SCOPE = ['dos', 'social', 'physical', 'thirdParty', 'noImpact'] as const;
-const SAFE_HARBOR_RULES = ['ownAccounts', 'stopOnData', 'noDisruption', 'confidential'] as const;
 
-/** Bölümler (koro-design S1 B29 `adim=guvenlik`: Kapsam · Nasıl bildirirsin · Bizden beklentin; + Güvenli liman). */
-const SECTIONS = ['scope', 'report', 'response', 'safeHarbor'] as const;
+/**
+ * Bölümler (koro-design S1 B29 `adim=guvenlik`): Kapsam · Nasıl bildirirsin · Bizden beklentin. Taslaktaki dördüncü
+ * "Güvenli liman" bölümü çıkarıldı (koro-design#3 A14, WEB-125).
+ */
+const SECTIONS = ['scope', 'report', 'response'] as const;
 const sectionId = (key: (typeof SECTIONS)[number]) => `guvenlik-${key}`;
 
 const EXTERNAL_LINK = 'font-medium text-primary underline underline-offset-2';
@@ -24,8 +26,8 @@ const EXTERNAL_LINK = 'font-medium text-primary underline underline-offset-2';
 /**
  * Site içi sorumlu ifşa sayfası (WEB-079, uyum R-6; görünüm S1 B29, WEB-112): hukuki menü, içindekiler solda, metin
  * sütununda bölümler. İletişim adresi koda yazılmaz: security.txt ile aynı ayardan (`KORO_SECURITY_CONTACT`); yoksa
- * "Bu metin henüz yayımlanmadı." (yer tutucu adres yanlış yere bildirim gönderir). Süreler ve güvenli liman ifadesi
- * taslaktır (hukuk incelemesi bekliyor; WEB-079 ticket'ı).
+ * "Bu metin henüz yayımlanmadı." (yer tutucu adres yanlış yere bildirim gönderir). Süreler taslaktır (hukuk incelemesi
+ * bekliyor; WEB-079 ticket'ı).
  */
 export async function DisclosurePage({ view }: { view: DisclosureView }) {
   const t = await getTranslations('disclosure');
@@ -90,16 +92,6 @@ export async function DisclosurePage({ view }: { view: DisclosureView }) {
             <li>{t('response.assess')}</li>
             <li>{t('response.resolve')}</li>
           </ol>
-        </MetinBolumu>
-
-        <MetinBolumu id={sectionId('safeHarbor')} title={t('safeHarbor.title')}>
-          <p>{t('safeHarbor.body')}</p>
-          <ul className="list-disc ps-6">
-            {SAFE_HARBOR_RULES.map((key) => (
-              <li key={key}>{t(`safeHarbor.rules.${key}`)}</li>
-            ))}
-          </ul>
-          <p className="mt-3">{t('safeHarbor.law')}</p>
         </MetinBolumu>
       </MetinDuzen>
     </main>

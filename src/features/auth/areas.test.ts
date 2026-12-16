@@ -7,10 +7,14 @@ import { areaLinks } from './areas';
 describe('areaLinks (hesap menüsündeki panel bağlantıları)', () => {
   it('yönetim rolü ve platform rolü yoksa panel bağlantısı yok', () => {
     expect(areaLinks({ memberships: [], platform_roles: [] })).toEqual([]);
-    // Yönetim rolü olmayan kulüp üyeliği panel açmaz.
+    // Yönetim rolü olmayan üyelik panel açmaz (A3: panel bağlantıları yalnız yöneticiye).
     expect(
       areaLinks({
-        memberships: [{ org_id: 'o1', org_kind: 'club', role: 'member' }],
+        memberships: [
+          { org_id: 'o1', org_kind: 'club', role: 'member' },
+          { org_id: 'o5', org_kind: 'company', role: 'member' },
+          { org_id: 'o6', org_kind: 'university', role: 'member' },
+        ],
         platform_roles: [],
       }),
     ).toEqual([]);

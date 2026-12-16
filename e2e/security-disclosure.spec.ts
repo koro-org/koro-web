@@ -19,7 +19,6 @@ test('altbilgiden güvenlik açığı bildirimi: iletişim bağlantısı ve böl
     tr.disclosure.report.title,
     tr.disclosure.scope.title,
     tr.disclosure.response.title,
-    tr.disclosure.safeHarbor.title,
   ]) {
     await expect(page.getByRole('heading', { level: 2, name })).toBeVisible();
   }

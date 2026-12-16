@@ -126,15 +126,21 @@ describe('/kulupler/[slug] (WEB-100)', () => {
     expect(screen.getByText('ODTÜ · Teknoloji')).toBeTruthy();
     expect(screen.getByRole('link', { name: C.listTitle }).getAttribute('href')).toBe('/kulupler');
 
-    // Oturumsuz: "Takip et" birincil (dolgu) giriş bağlantısı; katıl/sessize al/şikâyet oturumda `⋯` menüsünde.
+    // Oturumsuz: "Takip et" birincil (dolgu) giriş bağlantısı, yanında ikincil "Kulübe katıl" (A6); sessize al/şikâyet
+    // oturumda `⋯` menüsünde. Sahiplenilmiş kulüpte `⋯` yöneticilik başvurusunu taşır (D2), sayfa sonunda istem yok.
     const follow = screen.getByRole('link', { name: tr.follows.actions.follow });
     expect(follow.getAttribute('href')).toContain('/giris');
     expect(follow.className).toContain('bg-primary');
-    expect(screen.queryByRole('link', { name: tr.follows.actions.join })).toBeNull();
+    const join = screen.getByRole('link', { name: tr.follows.actions.join });
+    expect(join.getAttribute('href')).toContain('/giris');
+    expect(join.className).not.toContain('bg-primary');
+    const more = container.querySelector('[data-slot=more-actions]') as HTMLElement;
+    expect(within(more).getByRole('button', { name: C.claimAsAdmin })).toBeTruthy();
+    expect(container.textContent).not.toContain(C.claimPrompt);
     expect(screen.getByRole('button', { name: tr.events.detail.share })).toBeTruthy();
     expect(container.innerHTML).not.toContain('javascript:');
 
-    // Sekmeler: Etkinlikler seçili, Hakkında, Duyurular (duyuru var).
+    // Sekmeler: Etkinlikler seçili, Hakkında; Duyurular sekmesi yok (D3).
     const tabs = screen.getByRole('navigation', { name: C.tabs.label });
     expect(
       within(tabs)
@@ -143,17 +149,30 @@ describe('/kulupler/[slug] (WEB-100)', () => {
     ).toEqual([
       [C.tabs.events, `/kulupler/${SLUG}`, 'page'],
       [C.tabs.about, `/kulupler/${SLUG}?sekme=hakkinda`, null],
-      [C.tabs.posts, `/kulupler/${SLUG}/duyurular`, null],
     ]);
     // İlk ekranda açıklama paragrafı yok (Hakkında sekmesinde).
     expect(screen.queryByText('Robot yapan öğrenciler.')).toBeNull();
+  });
+
+  it('duyurular Etkinlikler akışında (D3): yaklaşanın altında, geçmişin üstünde', async () => {
+    stub();
+    const { container } = await render(await ClubPage({ params, searchParams: search() }));
+    const posts = screen.getByRole('region', { name: tr.feed.orgPosts.title });
+    expect(within(posts).getAllByRole('heading', { level: 3 })).toHaveLength(1);
+    const order = [
+      ...container.querySelectorAll(
+        '#club-events, #club-posts, details:not([data-slot=more-actions])',
+      ),
+    ].map((el) => el.id || el.tagName.toLowerCase());
+    expect(order).toEqual(['club-events', 'club-posts', 'details']);
   });
 
   it('etkinlikler: yaklaşanlar kart, geçmiş daraltılmış (dünün sonuna kadar, en yeni yayın önce)', async () => {
     const pastQueries = stub();
     const { container } = await render(await ClubPage({ params, searchParams: search() }));
     expect(screen.getByRole('link', { name: 'Go atölyesi' })).toBeTruthy();
-    const details = container.querySelector('details');
+    // Başlığın `⋯` menüsü de `<details>` (sahiplenilmiş kulüpte, D2); geçmiş etkinlikler öteki.
+    const details = container.querySelector('details:not([data-slot=more-actions])');
     expect(details?.hasAttribute('open')).toBe(false);
     expect(within(details as HTMLElement).getByText(C.pastEvents)).toBeTruthy();
     expect(
@@ -172,11 +191,11 @@ describe('/kulupler/[slug] (WEB-100)', () => {
     // "Sahiplen" pencereyi açar (oturumsuzda giriş istemi; Go'ya istek yok).
     const claim = screen.getByRole('button', { name: C.claim });
     expect(claim.closest('p')?.textContent).toBe(`${C.claimPrompt}${C.claim}`);
-    // Boş durum tek cümle; geçmiş ve duyuru yoksa bölüm/sekme yok.
+    // Boş durum tek cümle; geçmiş ve duyuru yoksa bölüm yok; `⋯`'de yöneticilik başvurusu yok.
     expect(screen.getByText(C.noEvents)).toBeTruthy();
     expect(container.querySelector('details')).toBeNull();
-    const tabs = screen.getByRole('navigation', { name: C.tabs.label });
-    expect(within(tabs).queryByRole('link', { name: C.tabs.posts })).toBeNull();
+    expect(container.querySelector('#club-posts')).toBeNull();
+    expect(screen.queryByRole('button', { name: C.claimAsAdmin })).toBeNull();
   });
 
   it('Hakkında sekmesi: açıklama ve bilgiler, üniversite sayfasına bağlantı', async () => {
@@ -200,18 +219,18 @@ describe('/kulupler/[slug] (WEB-100)', () => {
     expect(screen.queryByRole('link', { name: 'Go atölyesi' })).toBeNull();
   });
 
-  it('Duyurular sekmesi: kulübün başlığı ve sekmeleri, tek h1', async () => {
+  it('bütün duyurular rotası: kulübe bağlantı ve "<ad> duyuruları" (sekme şeridi yok), tek h1', async () => {
     stub();
     await render(
       (await ClubPostsPage({ params, searchParams: search() })) as unknown as ReactElement,
     );
     expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual([
-      'ODTÜ Robotik',
+      tr.feed.orgPosts.pageTitle.replace('{name}', 'ODTÜ Robotik'),
     ]);
-    const tabs = screen.getByRole('navigation', { name: C.tabs.label });
-    expect(
-      within(tabs).getByRole('link', { name: C.tabs.posts }).getAttribute('aria-current'),
-    ).toBe('page');
+    expect(screen.getByRole('link', { name: 'ODTÜ Robotik' }).getAttribute('href')).toBe(
+      `/kulupler/${SLUG}`,
+    );
+    expect(screen.queryByRole('navigation', { name: C.tabs.label })).toBeNull();
   });
 });
 

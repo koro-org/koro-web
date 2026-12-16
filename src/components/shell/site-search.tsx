@@ -1,6 +1,7 @@
 import { SearchIcon } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
 
+import { aramaGonderClass, aramaSimgesiClass } from '@/components/koro/arama-alani';
 import { EVENTS_PATH } from '@/features/public/paths';
 import { SEARCH_MIN_LENGTH, SEARCH_PARAM } from '@/features/public/list-filters';
 import { getPathname, Link } from '@/i18n/navigation';
@@ -13,7 +14,7 @@ import { siteIconButtonClass } from './site-styles';
 /**
  * Üst çubuğun arama kutusu (koro-design S1 `koro-ust-cubuk__arama`, WEB-107): yalnız oturumsuz çubukta ve geniş
  * ekranda (≥ 1024 px); vitrinli sayfada (`data-koro-vitrin`, ana sayfa) arama vitrinde olduğu için gizli. JS'siz çalışan
- * GET süzgeci (WEB-051 izin listesi; büyüteç gönder düğmesi, Enter da gönderir): `/etkinlikler?ara=…`, liste sayfasının
+ * GET süzgeci (WEB-051 izin listesi; büyüteç süs, Enter gönderir: `arama-alani.ts`): `/etkinlikler?ara=…`, liste sayfasının
  * parametresiyle aynı. Kişisel veri değil.
  */
 export async function SiteSearch() {
@@ -40,13 +41,9 @@ export async function SiteSearch() {
         autoComplete="off"
         className="h-12 w-full rounded-full border-[1.5px] border-input bg-card pr-4 pl-13 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-search-cancel-button]:hidden"
       />
-      {/* Büyüteç gönder düğmesidir (JS'siz GET süzgeci kuralı: görünür gönder düğmesi; Enter da gönderir). */}
-      <button
-        type="submit"
-        aria-label={t('submit')}
-        className="absolute top-0.5 left-1.5 inline-flex size-11 items-center justify-center rounded-full text-foreground focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring"
-      >
-        <SearchIcon aria-hidden="true" className="size-5" />
+      <SearchIcon aria-hidden="true" className={cn(aramaSimgesiClass, 'left-4.5')} />
+      <button type="submit" className={aramaGonderClass}>
+        {t('submit')}
       </button>
     </form>
   );

@@ -5,6 +5,7 @@ import { fieldClasses } from '@/components/ui/field';
 import { Link } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
 
+import { aramaGonderClass, aramaSimgesiClass } from './arama-alani';
 import { CipBaglanti, CipGrubu, KaldirilabilirCip } from './cip';
 import { DateChips } from './date-chips';
 import { DATE_PARAM, type DatePreset } from './dates';
@@ -110,8 +111,8 @@ function InlineField({ field, all }: { field: FilterField; all: string }) {
 }
 
 /**
- * Herkese açık liste filtre çubuğu (koro-design S1 `koro-fb`; WEB-097 → WEB-109). Üst satır: arama (büyüteç gönder
- * düğmesi) · satır içi seçiciler (768 px altında yok; 768–1023'te yalnız ilki) · "Filtre (n)" (bütün alanların
+ * Herkese açık liste filtre çubuğu (koro-design S1 `koro-fb`; WEB-097 → WEB-109). Üst satır: arama (büyüteç süs;
+ * `arama-alani.ts`) · satır içi seçiciler (768 px altında yok; 768–1023'te yalnız ilki) · "Filtre (n)" (bütün alanların
  * penceresi, `FilterSheet`). Altında tarih çipleri ve tek seçimli çipler; çubuğun altında etkin filtre çipleri ("YTÜ ×")
  * ve "Filtreleri temizle". `sticky`: üst çubuğun altına yapışan, kenardan kenara bant.
  *
@@ -215,13 +216,7 @@ export function FilterBar({
               <label htmlFor={filterFieldId(searchName)} className="sr-only">
                 {search.label}
               </label>
-              <button
-                type="submit"
-                aria-label={t('submit')}
-                className="absolute top-1/2 left-1 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-full text-foreground focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring"
-              >
-                <SearchIcon aria-hidden="true" className="size-5" />
-              </button>
+              <SearchIcon aria-hidden="true" className={cn(aramaSimgesiClass, 'left-4')} />
               <input
                 id={filterFieldId(searchName)}
                 type="search"
@@ -234,6 +229,9 @@ export function FilterBar({
                 enterKeyHint="search"
                 className={cn(fieldClasses.control, 'min-h-12 max-w-none rounded-full pl-12')}
               />
+              <button type="submit" className={aramaGonderClass}>
+                {t('submit')}
+              </button>
             </div>
           ) : null}
           {inline.length > 0 ? (

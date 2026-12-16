@@ -12,9 +12,9 @@ import { cn } from '@/lib/utils';
 
 /**
  * Ana sayfanın arama hapı (koro-design S1 `koro-arama-hapi`; AS §4.1, WEB-098 → WEB-109): arama kutusu · üniversite
- * seçici · yuvarlak mor "Ara" düğmesi. 640 px üstünde tek hap (gölgeli, ortada ince ayraç), altında kutu ve düğme yan
- * yana, seçici alt satırda. Etkinlik keşfine (`/etkinlikler?ara=…&universite=…`) giden GET formu: sunucu bileşeni,
- * JS'siz çalışır (Enter ya da düğme gönderir), kişisel/gizli alan yok (`architecture.test.ts` GET izin listesi). JS
+ * seçici · yuvarlak birincil "Ara" düğmesi (gece temada lavanta + gece yazı, koro-design#3 A1). 640 px üstünde
+ * tek hap (gölgeli, ortada ince ayraç), altında kutu ve düğme yan yana, seçici alt satırda. Etkinlik keşfine
+ * (`/etkinlikler?ara=…&universite=…`) giden GET formu: sunucu bileşeni, JS'siz çalışır (Enter ya da düğme gönderir), kişisel/gizli alan yok (`architecture.test.ts` GET izin listesi). JS
  * açıkken üniversite seçimi formu hemen gönderir (`FilterAutoSubmit`). Odak halkası alanın kendisinde (WCAG 2.4.7;
  * hap kapsayıcısının kenarına oturur).
  */
@@ -91,7 +91,7 @@ export async function HomeSearch({ locale }: { locale: Locale }) {
       <button
         type="submit"
         aria-label={t('submit')}
-        className="inline-flex size-13 items-center justify-center rounded-full bg-koro-mor text-koro-mor-ustu col-start-2 row-start-1 sm:col-start-3 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring sm:size-12 [&_svg]:size-5.5"
+        className="inline-flex size-13 items-center justify-center rounded-full bg-primary text-primary-foreground hover:bg-primary/90 col-start-2 row-start-1 sm:col-start-3 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring sm:size-12 [&_svg]:size-5.5"
       >
         <SearchIcon aria-hidden="true" />
       </button>

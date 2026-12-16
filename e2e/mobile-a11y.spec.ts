@@ -402,10 +402,7 @@ test('üniversite dizini (WEB-070): liste, arama, boş sonuç, fakülte/bölüm/
 
   // JS'siz çalışan GET süzgeci: arama adrese `ara` olarak düşer, sonuç sunucudan gelir.
   await page.getByRole('searchbox', { name: U.search }).fill(UNIVERSITY_NO_MATCH);
-  await page
-    .getByRole('main')
-    .getByRole('button', { name: tr.public.filters.submit, exact: true })
-    .click();
+  await page.getByRole('searchbox', { name: U.search }).press('Enter');
   await expect(page).toHaveURL(new RegExp(`\\?ara=${UNIVERSITY_NO_MATCH}$`));
   await expect(page.getByText(U.noResults)).toBeVisible();
   await expect(page.getByRole('searchbox', { name: U.search })).toHaveValue(UNIVERSITY_NO_MATCH);

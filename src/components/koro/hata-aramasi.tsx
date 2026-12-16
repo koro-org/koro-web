@@ -6,11 +6,14 @@ import { SEARCH_MIN_LENGTH, SEARCH_PARAM } from '@/features/public/list-filters'
 import { getPathname } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
 import { listEventsQueryQMax } from '@/lib/api/generated/zod/events/events.zod';
+import { cn } from '@/lib/utils';
+
+import { aramaGonderClass, aramaSimgesiClass } from './arama-alani';
 
 /**
  * 404 kutusunun arama alanı (koro-design B33 `koro-hata-sayfa__ara`, `koro-girdi--arama`): en çok 420 px, hap biçimli
  * 54 px girdi. Üst çubuğun aramasıyla aynı JS'siz GET süzgeci (`/etkinlikler?ara=…`; `architecture.test.ts` izin
- * listesi); büyüteç gönder düğmesi, Enter da gönderir. Kişisel veri değil.
+ * listesi); büyüteç süs, Enter gönderir (`arama-alani.ts`). Kişisel veri değil.
  */
 export async function HataAramasi() {
   const [t, locale] = await Promise.all([getTranslations('site.search'), getLocale()]);
@@ -35,13 +38,9 @@ export async function HataAramasi() {
         autoComplete="off"
         className="h-13.5 w-full rounded-full border-[1.5px] border-input bg-card pr-4 pl-13 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-search-cancel-button]:hidden"
       />
-      {/* Büyüteç gönder düğmesidir (JS'siz GET süzgeci kuralı: görünür gönder düğmesi; Enter da gönderir). */}
-      <button
-        type="submit"
-        aria-label={t('submit')}
-        className="absolute top-1.25 left-1.5 inline-flex size-11 items-center justify-center rounded-full text-foreground focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring"
-      >
-        <SearchIcon aria-hidden="true" className="size-5" />
+      <SearchIcon aria-hidden="true" className={cn(aramaSimgesiClass, 'left-4.5')} />
+      <button type="submit" className={aramaGonderClass}>
+        {t('submit')}
       </button>
     </form>
   );
