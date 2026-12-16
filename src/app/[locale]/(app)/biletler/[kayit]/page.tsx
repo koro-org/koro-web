@@ -43,7 +43,7 @@ export default async function Page({ params }: Props) {
       ? await loadFormForLabels(registration.event.event_id)
       : null;
   return (
-    <main id="main">
+    <main id="main" className="-mt-6 sm:-mt-8">
       <GeriBaglanti href={TICKETS_PATH}>{t('back')}</GeriBaglanti>
       <h1 className="sr-only">{t('title')}</h1>
       {registration ? (

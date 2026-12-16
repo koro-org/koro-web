@@ -19,9 +19,9 @@ export default async function Page({ params }: LocaleParams) {
     getCurrentUser(),
   ]);
   return (
-    <main id="main" className="max-w-160">
+    <main id="main" className="-mt-2 max-w-160 sm:-mt-4">
       <GeriBaglanti href={PROFILE_PATH}>{t('back')}</GeriBaglanti>
-      <h1 className="mb-6 text-[32px] leading-[38px] tracking-[-0.03em] sm:text-5xl sm:leading-[52px] sm:tracking-[-0.035em]">
+      <h1 className="mb-6 text-[32px] leading-[38px] font-bold tracking-[-0.03em] sm:text-5xl sm:leading-[52px] sm:tracking-[-0.035em]">
         {t('title')}
       </h1>
       <EduVerificationPanel verification={verification} birthDateNeeded={!me.birth_date} />

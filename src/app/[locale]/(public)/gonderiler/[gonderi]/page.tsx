@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 
 import { PostArticle } from '@/features/feed/components/post-list';
-import { PostBackLink } from '@/features/feed/components/post-page-parts';
+import { PostBackLink, PublicFollowAuthor } from '@/features/feed/components/post-page-parts';
 import { PostViewerActions } from '@/features/feed/components/post-viewer-actions';
 import { requirePublicPost } from '@/features/feed/resolve';
 import { postExcerpt, postJsonLd, postTitle } from '@/features/feed/seo';
@@ -64,6 +64,7 @@ export default async function Page({ params }: Props) {
           <PostViewerActions postId={post.post_id} returnPath={path} likeCount={post.like_count} />
         }
       />
+      <PublicFollowAuthor orgId={post.author.org_id} name={post.author.name} returnPath={path} />
     </main>
   );
 }

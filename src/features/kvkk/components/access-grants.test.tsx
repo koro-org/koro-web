@@ -38,10 +38,10 @@ describe('AccessGrants', () => {
     server.use(getRevokeMyAccessGrantMockHandler((info) => calls.record(info)));
     renderWithProviders(<AccessGrants first={{ items: [grant()] }} />);
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Erişimi geri çek' }));
+    await user.click(screen.getByRole('button', { name: 'Erişimi kaldır' }));
     await user.type(screen.getByLabelText('Not'), 'Artık ilgilenmiyorum');
     const form = screen.getByText(/artık göremeyecek/).closest('form')!;
-    await user.click(within(form).getByRole('button', { name: 'Erişimi geri çek' }));
+    await user.click(within(form).getByRole('button', { name: 'Erişimi kaldır' }));
     await waitFor(() => expect(navigationMock.router.refresh).toHaveBeenCalled());
     expect(calls.bodies).toEqual([{ reason: 'Artık ilgilenmiyorum' }]);
   });
@@ -66,9 +66,9 @@ describe('AccessGrants', () => {
       />,
     );
     const user = userEvent.setup();
-    const [active, suspended] = screen.getAllByRole('article');
-    expect(within(active!).queryByRole('button', { name: 'Erişimi devam ettir' })).toBeNull();
-    expect(within(suspended!).getByRole('button', { name: 'Erişimi devam ettir' })).toBeTruthy();
+    const [active, suspended] = screen.getAllByRole('listitem');
+    expect(within(active!).queryByRole('button', { name: 'Devam ettir' })).toBeNull();
+    expect(within(suspended!).getByRole('button', { name: 'Devam ettir' })).toBeTruthy();
     expect(
       within(suspended!).queryByRole('button', { name: 'E-posta paylaşımını kaldır' }),
     ).toBeNull();
@@ -88,8 +88,8 @@ describe('AccessGrants', () => {
     );
     renderWithProviders(<AccessGrants first={{ items: [grant({ status: 'suspended' })] }} />);
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Erişimi devam ettir' }));
-    await user.click(screen.getByRole('button', { name: 'Evet: Erişimi devam ettir' }));
+    await user.click(screen.getByRole('button', { name: 'Devam ettir' }));
+    await user.click(screen.getByRole('button', { name: 'Evet: Devam ettir' }));
     expect((await screen.findByRole('alert')).textContent).toContain('devam ettirilemez');
   });
 

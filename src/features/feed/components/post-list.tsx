@@ -113,10 +113,8 @@ export async function PostArticle({
     <article
       aria-labelledby={titleId}
       className={cn(
-        'flex min-w-0 flex-col gap-3 [&_p]:mb-0',
-        headingLevel === 1
-          ? 'py-2'
-          : 'rounded-koro-kart bg-card p-5 ring-[1.5px] ring-border ring-inset',
+        // Gönderi sayfasında da kart (`koro-akis-gonderi--detay`).
+        'flex min-w-0 flex-col gap-3 rounded-koro-kart bg-card p-5 ring-[1.5px] ring-border ring-inset [&_p]:mb-0',
       )}
     >
       <header className="flex items-start gap-3">
@@ -155,7 +153,7 @@ export async function PostArticle({
       <Heading
         id={titleId}
         className={cn(
-          'my-0 break-words',
+          'my-0 font-bold break-words',
           headingLevel === 1
             ? 'text-[32px] leading-[38px] tracking-[-0.025em]'
             : 'text-xl leading-[26px] tracking-[-0.01em]',

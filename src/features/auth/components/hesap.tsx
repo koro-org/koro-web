@@ -33,7 +33,7 @@ export function HesapBaslik({
       id={id}
       ref={headingRef}
       tabIndex={headingRef ? -1 : undefined}
-      className="m-0 text-2xl leading-[30px] tracking-[-0.02em] text-balance sm:text-[32px] sm:leading-[38px] sm:tracking-[-0.025em]"
+      className="m-0 text-2xl leading-[30px] font-bold tracking-[-0.02em] text-balance sm:text-[32px] sm:leading-[38px] sm:tracking-[-0.025em]"
     >
       {children}
     </h1>
@@ -51,7 +51,7 @@ export function HesapMetin({ children, role }: { children: ReactNode; role?: 'st
 
 /** Kartın alt bağlantı satırı (`koro-hesap__baglanti`): "Parolanı mı unuttun?", "Hesabın yok mu? Kayıt ol". */
 export const hesapBaglantiClassName =
-  'm-0 -mt-3 text-[15px] leading-[22px] [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center [&_a]:font-semibold [&_a]:text-primary [&_a]:underline [&_a]:underline-offset-3';
+  'm-0 -mt-3! text-[15px] leading-[22px] [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center [&_a]:font-semibold [&_a]:text-primary [&_a]:underline [&_a]:underline-offset-3';
 
 export function HesapBaglanti({ children }: { children: ReactNode }) {
   return <p className={hesapBaglantiClassName}>{children}</p>;

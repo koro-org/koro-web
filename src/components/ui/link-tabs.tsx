@@ -1,7 +1,12 @@
 import { Link } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
 
-import { tabListClassName, tabTriggerClassName } from './tab-styles';
+import {
+  siteTabListClassName,
+  siteTabTriggerClassName,
+  tabListClassName,
+  tabTriggerClassName,
+} from './tab-styles';
 
 /**
  * Bağlantı sekmeleri (07 §5.1 `LinkTabs` / `StatusTabs`; WEB-093): her sekme bir adres. İki kullanım:
@@ -25,6 +30,7 @@ export function LinkTabs({
   value,
   label,
   className,
+  site = false,
 }: {
   items: readonly LinkTabItem[];
   /** Seçili sekmenin değeri. */
@@ -32,16 +38,24 @@ export function LinkTabs({
   /** Gezinmenin adı (`aria-label`): "Durum", "Kayıt bölümleri". */
   label: string;
   className?: string;
+  /** Site sayfası şeridi (`koro-sekmeler--panel`: 16 px, dolgusuz, üstte çizgi, 32 px aralık); varsayılan panel. */
+  site?: boolean;
 }) {
   return (
     <nav aria-label={label} data-slot="link-tabs" className={cn('mb-4', className)}>
-      <ul className={cn(tabListClassName, 'm-0 list-none p-0')}>
+      <ul
+        className={cn(
+          tabListClassName,
+          site && [siteTabListClassName, 'gap-8'],
+          'm-0 list-none p-0',
+        )}
+      >
         {items.map((item) => (
           <li key={item.value} className="shrink-0">
             <Link
               href={item.href}
               aria-current={item.value === value ? 'page' : undefined}
-              className={cn(tabTriggerClassName, 'no-underline')}
+              className={cn(tabTriggerClassName, site && siteTabTriggerClassName, 'no-underline')}
             >
               {item.label}
               {item.count !== undefined ? (

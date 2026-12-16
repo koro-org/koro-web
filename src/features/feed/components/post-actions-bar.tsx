@@ -32,12 +32,10 @@ import { cn } from '@/lib/utils';
 
 import { runMeAction } from '../../me/actions';
 import { HiddenPostToggle } from './hide-post-button';
+import { postActionIconClassName as iconButton } from './post-action-styles';
 import { ReportForm } from './report-action';
 
 export type PostHideMode = 'refresh' | 'status' | 'undo';
-
-const iconButton =
-  'inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-2.5 text-[15px] font-bold text-foreground hover:bg-secondary focus-visible:outline-3 focus-visible:outline-ring aria-disabled:opacity-60 [&_svg]:size-5';
 
 /**
  * Gönderi kartının eylem satırı (koro-design `koro-akis-gonderi__eylemler`, WEB-111): beğen (kalp + sayı,

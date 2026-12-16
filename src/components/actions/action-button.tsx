@@ -23,6 +23,7 @@ export function ActionButton<T>({
   confirm,
   onDone,
   appearance = { variant: 'outline' },
+  className,
 }: {
   run: () => Promise<T>;
   /** Düğme metni (eylemin adı, ör. "Takibi bırak"). */
@@ -32,6 +33,8 @@ export function ActionButton<T>({
   onDone?: (value: T) => void | Promise<void>;
   /** Düğme görünümü; varsayılan ikincil (`outline`). Görünümde tek birincil eylem (07 ilke 3): ör. kulüp başlığında "Takip et". */
   appearance?: ButtonVariants;
+  /** Görünümün yerine geçen sınıf (ör. satır içi metin düğmesi `metinDugmeClassName`). */
+  className?: string;
 }) {
   const t = useTranslations('appShell.actions');
   const { tk } = useKeyTranslator();
@@ -92,7 +95,7 @@ export function ActionButton<T>({
         <button
           type="button"
           ref={button}
-          className={buttonVariants(appearance)}
+          className={className ?? buttonVariants(appearance)}
           aria-disabled={action.blocked || undefined}
           aria-describedby={describedBy}
           onClick={() => {

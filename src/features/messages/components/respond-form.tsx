@@ -62,7 +62,10 @@ export function RespondForm({ requestId, company }: { requestId: string; company
           router.refresh();
         }}
       >
-        <CheckboxField name="share_contact" hint={t('shareContactHint', { company })} />
+        {/* İpucu kutunun değil etiketin hizasında (`koro-talep__paylas`: 22 px kutu + 12 px aralık). */}
+        <div className="[&>div>p:last-child]:pl-[34px]">
+          <CheckboxField name="share_contact" hint={t('shareContactHint', { company })} />
+        </div>
         {share ? (
           notice ? (
             <NoticeText notice={notice} summary={t('readConsent')} />

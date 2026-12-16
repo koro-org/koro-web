@@ -1862,7 +1862,6 @@
       "firstName": "First name",
       "lastName": "Last name",
       "locale": "Language",
-      "localeHint": "The language of the e-mails we send you.",
       "locales": {
         "tr-TR": "Turkish",
         "en-US": "English"
@@ -2103,8 +2102,7 @@
       "link": "Add your date of birth"
     },
     "account": {
-      "locked": "You cannot change your date of birth. If it is wrong, make a personal data request to correct it.",
-      "correctionLink": "Request a correction"
+      "correction": "To correct it, <link>make a personal data request</link>."
     }
   },
   "purchases": {
@@ -2932,24 +2930,18 @@
     "consents": {
       "title": "My consents",
       "intro": "Manage the explicit consents you gave here. You can always withdraw a consent.",
-      "currentTitle": "Consents",
       "loading": "Loading the texts…",
-      "readText": "Read the text",
-      "managedInPrivacy": "This consent changes together with a privacy setting.",
-      "privacyLink": "Go to privacy settings",
-      "withdraw": "Withdraw consent",
+      "readText": "Read the consent text",
+      "withdraw": "Withdraw",
       "grant": "Give consent",
       "noTexts": "There is no consent you can give right now.",
-      "otherTitle": "Your other consents",
-      "otherIntro": "Consents that cannot be given again right now or that belong to an event registration.",
       "scoped": "belongs to an event registration",
-      "stateNone": "You have not given this consent.",
-      "stateGranted": "Given since {date}.",
-      "stateWithdrawn": "Withdrawn on {date}.",
       "historyTitle": "History",
       "historyEmpty": "You have no consent records yet.",
       "historyGranted": "Consent given: {purpose}",
-      "historyWithdrawn": "Consent withdrawn: {purpose}"
+      "historyWithdrawn": "Consent withdrawn: {purpose}",
+      "stateOn": "On",
+      "stateOff": "Off"
     },
     "page": {
       "visibility": "Visibility",
@@ -3111,40 +3103,31 @@
       "receivedOn": "Received: {date}"
     },
     "grants": {
-      "title": "Companies that see my profile",
-      "intro": "Companies whose contact request you accepted see your full profile and current CV. You can revoke the access at any time.",
-      "empty": "No company sees your profile.",
-      "status": "Status",
+      "empty": "You have not given any company access.",
       "statuses": {
         "active": "Active",
-        "suspended": "Suspended (your student verification lapsed; the company sees nothing)"
+        "suspended": "Suspended"
       },
-      "source": "Source",
       "sources": {
         "contact_request": "Contact request",
         "application": "Application"
       },
-      "grantedAt": "Access since",
-      "contact": "E-mail sharing",
-      "contactSharedSince": "Shared since {date}",
-      "contactNotShared": "Not shared",
-      "suspendedAt": "Suspended on",
-      "resumableUntil": "Can be resumed until",
+      "resumableUntil": "Can be resumed until {date}",
       "unshare": "Stop sharing my e-mail",
       "unshareConfirm": "The company will no longer see your e-mail address. Are you sure?",
-      "resume": "Resume access",
+      "resume": "Resume",
       "resumeConfirm": "Let {company} see your profile again?",
-      "revoke": "Revoke access",
+      "revoke": "Remove access",
       "revokeIntro": "{company} will no longer see your profile and CV.",
       "revokeReason": "Note",
       "revokeReasonHint": "Optional; never shown to the company.",
-      "revokeSubmit": "Revoke access",
-      "revokeCancel": "Cancel"
+      "revokeSubmit": "Remove access",
+      "revokeCancel": "Cancel",
+      "suspendedNote": "Sharing paused",
+      "contactShared": "E-mail shared: {date}"
     },
     "blocks": {
       "title": "Companies I blocked",
-      "intro": "A company you blocked cannot send you contact requests; its pending requests are declined. The company is not told.",
-      "empty": "You have not blocked any company.",
       "block": "Block company",
       "blockConfirm": "This company will not be able to send you contact requests and its pending requests will be declined. Are you sure?",
       "unblock": "Unblock"

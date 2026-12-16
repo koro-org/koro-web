@@ -10,6 +10,7 @@ import { Link } from '@/i18n/navigation';
 import { titleMetadata } from '@/i18n/metadata';
 import { initLocale, type LocaleParams } from '@/i18n/server';
 import { ERASURE_REQUEST_PATH, TERMS_PATH } from '@/lib/routes';
+import { cn } from '@/lib/utils';
 
 export const generateMetadata = titleMetadata('settings.sections.account.title');
 
@@ -37,7 +38,12 @@ export default async function Page({ params }: LocaleParams) {
       </AyarKarti>
       <AyarKarti id="kosullar" title={t('account.termsTitle')}>
         <AyarMetni className="text-base text-foreground">
-          <Link href={TERMS_PATH}>{t('account.termsLink')}</Link>
+          <Link
+            href={TERMS_PATH}
+            className="font-semibold text-primary underline underline-offset-3"
+          >
+            {t('account.termsLink')}
+          </Link>
           {terms.current_version ? ` · ${terms.current_version}` : null}
           {terms.accepted_at
             ? ` · ${format.dateTime(new Date(terms.accepted_at), { dateStyle: 'long' })}`
@@ -49,11 +55,10 @@ export default async function Page({ params }: LocaleParams) {
         <AyarMetni>{t('account.closeBody')}</AyarMetni>
         <Link
           href={ERASURE_REQUEST_PATH}
-          className={buttonVariants({
-            variant: 'outline',
-            size: 'sm',
-            className: 'self-start border-destructive text-destructive hover:text-destructive',
-          })}
+          className={cn(
+            buttonVariants({ variant: 'outline', size: 'sm' }),
+            'self-start border-destructive text-destructive hover:text-destructive',
+          )}
         >
           {t('account.closeButton')}
         </Link>

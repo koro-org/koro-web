@@ -211,17 +211,16 @@ describe('ConsentsManager', () => {
     renderWithProviders(<ConsentsManager consents={consents} audience="student" />);
     const user = userEvent.setup();
     const marketing = (
-      await screen.findByRole('heading', { name: 'Kampanya e-postaları' })
-    ).closest('article')!;
-    await user.click(within(marketing).getByRole('button', { name: 'İzni geri çek' }));
+      await screen.findByRole('listitem', { name: 'Kampanya e-postaları' })
+    ).closest('li')!;
+    await user.click(within(marketing).getByRole('button', { name: 'Geri çek' }));
     await waitFor(() =>
       expect(calls.bodies).toEqual([{ action: 'withdrawn', purpose_code: 'marketing_email' }]),
     );
     expect(navigationMock.router.refresh).toHaveBeenCalled();
 
-    const mirrored = screen.getByRole('heading', { name: 'Keşif profili' }).closest('article')!;
-    expect(within(mirrored).queryByRole('button')).toBeNull();
-    expect(within(mirrored).getByRole('link', { name: 'Gizlilik ayarlarına git' })).toBeTruthy();
+    // Ayna amaç (keşif profili) sayfadaki gizlilik anahtarında yönetilir: burada satırı yok.
+    expect(screen.queryByText('Keşif profili')).toBeNull();
   });
 
   it('vermediği izni gösterilen metnin kanıtıyla verir', async () => {
@@ -243,8 +242,8 @@ describe('ConsentsManager', () => {
     );
     const user = userEvent.setup();
     const marketing = (
-      await screen.findByRole('heading', { name: 'Kampanya e-postaları' })
-    ).closest('article')!;
+      await screen.findByRole('listitem', { name: 'Kampanya e-postaları' })
+    ).closest('li')!;
     await user.click(within(marketing).getByRole('button', { name: 'İzin ver' }));
     await waitFor(() =>
       expect(calls.bodies).toEqual([
@@ -273,9 +272,9 @@ describe('ConsentsManager', () => {
       }),
     );
     renderWithProviders(<ConsentsManager consents={consents} audience="student" />);
-    await screen.findByRole('heading', { name: 'Kampanya e-postaları' });
-    const other = screen.getByRole('heading', { name: 'Diğer izinlerin' }).closest('section')!;
-    await userEvent.setup().click(within(other).getByRole('button', { name: 'İzni geri çek' }));
+    await screen.findByRole('listitem', { name: 'Kampanya e-postaları' });
+    const other = screen.getByRole('listitem', { name: /etkinlik kaydına bağlı/ });
+    await userEvent.setup().click(within(other).getByRole('button', { name: 'Geri çek' }));
     await waitFor(() =>
       expect(calls.bodies).toEqual([
         {

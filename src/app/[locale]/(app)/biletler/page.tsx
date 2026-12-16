@@ -50,19 +50,20 @@ export default async function Page(props: ListPageProps) {
   const empty = items.length === 0 && staffItems.length === 0;
   return (
     <main id="main">
-      <h1 className="mb-0 pt-2 pb-5 text-[32px] leading-[38px] tracking-[-0.03em] sm:pt-8 sm:text-5xl sm:leading-[52px] sm:tracking-[-0.035em]">
+      <h1 className="mb-0 pt-2 pb-5 text-[32px] leading-[38px] font-bold tracking-[-0.03em] sm:pt-0 sm:text-5xl sm:leading-[52px] sm:tracking-[-0.035em]">
         {t('title')}
       </h1>
       <LinkTabs
         label={t('tabs.label')}
         value={past ? 'past' : 'upcoming'}
+        site
         className="mb-0"
         items={[
           { value: 'upcoming', href: TICKETS_PATH, label: t('tabs.upcoming') },
           { value: 'past', href: `${TICKETS_PATH}?${PAST_PARAM}=1`, label: t('tabs.past') },
         ]}
       />
-      <div className="mt-4">
+      <div>
         {empty ? (
           past ? (
             <BosDurum kind="start" title={t('pastEmpty')} />

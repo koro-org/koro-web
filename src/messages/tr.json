@@ -1862,10 +1862,9 @@
       "firstName": "Ad",
       "lastName": "Soyad",
       "locale": "Dil",
-      "localeHint": "Sana gönderdiğimiz e-postaların dili.",
       "locales": {
         "tr-TR": "Türkçe",
-        "en-US": "İngilizce"
+        "en-US": "English"
       },
       "submit": "Bilgilerimi güncelle"
     },
@@ -2103,8 +2102,7 @@
       "link": "Doğum tarihini ekle"
     },
     "account": {
-      "locked": "Doğum tarihini değiştiremezsin. Yanlışsa düzeltilmesi için kişisel veri başvurusu yap.",
-      "correctionLink": "Düzeltme başvurusu yap"
+      "correction": "Düzeltmek için <link>KVKK talebi</link> oluştur."
     }
   },
   "purchases": {
@@ -2932,24 +2930,18 @@
     "consents": {
       "title": "İzinlerim",
       "intro": "Verdiğin açık rızaları buradan yönetebilirsin. Bir izni her zaman geri çekebilirsin.",
-      "currentTitle": "İzinler",
       "loading": "Metinler yükleniyor…",
-      "readText": "Metni oku",
-      "managedInPrivacy": "Bu izin gizlilik ayarıyla birlikte değişir.",
-      "privacyLink": "Gizlilik ayarlarına git",
-      "withdraw": "İzni geri çek",
+      "readText": "Rıza metnini oku",
+      "withdraw": "Geri çek",
       "grant": "İzin ver",
       "noTexts": "Şu anda verebileceğin bir izin yok.",
-      "otherTitle": "Diğer izinlerin",
-      "otherIntro": "Şu anda yeniden verilemeyen ya da bir etkinlik kaydına bağlı izinlerin.",
       "scoped": "etkinlik kaydına bağlı",
-      "stateNone": "Bu izni vermedin.",
-      "stateGranted": "{date} tarihinden beri izin veriyorsun.",
-      "stateWithdrawn": "{date} tarihinde geri çektin.",
       "historyTitle": "Geçmiş",
       "historyEmpty": "Henüz bir izin kaydın yok.",
       "historyGranted": "İzin verildi: {purpose}",
-      "historyWithdrawn": "İzin geri çekildi: {purpose}"
+      "historyWithdrawn": "İzin geri çekildi: {purpose}",
+      "stateOn": "Açık",
+      "stateOff": "Kapalı"
     },
     "page": {
       "visibility": "Görünürlük",
@@ -3111,40 +3103,31 @@
       "receivedOn": "Geliş: {date}"
     },
     "grants": {
-      "title": "Profilimi görebilen şirketler",
-      "intro": "İletişim talebini kabul ettiğin şirketler tam profilini ve güncel CV'ni görebilir. Erişimi istediğin zaman geri çekebilirsin.",
-      "empty": "Profilini gören bir şirket yok.",
-      "status": "Durum",
+      "empty": "Hiçbir şirkete erişim vermedin.",
       "statuses": {
         "active": "Etkin",
-        "suspended": "Askıda (öğrenci doğrulamanın süresi doldu; şirket hiçbir şey görmüyor)"
+        "suspended": "Askıda"
       },
-      "source": "Kaynak",
       "sources": {
         "contact_request": "İletişim talebi",
         "application": "Başvuru"
       },
-      "grantedAt": "Erişim tarihi",
-      "contact": "E-posta paylaşımı",
-      "contactSharedSince": "{date} tarihinden beri paylaşılıyor",
-      "contactNotShared": "Paylaşılmıyor",
-      "suspendedAt": "Askıya alındı",
-      "resumableUntil": "Devam ettirme son tarihi",
+      "resumableUntil": "Devam ettirme son tarihi: {date}",
       "unshare": "E-posta paylaşımını kaldır",
       "unshareConfirm": "Şirket e-posta adresini bundan sonra göremeyecek. Emin misin?",
-      "resume": "Erişimi devam ettir",
+      "resume": "Devam ettir",
       "resumeConfirm": "{company} profilini yeniden görebilsin mi?",
-      "revoke": "Erişimi geri çek",
+      "revoke": "Erişimi kaldır",
       "revokeIntro": "{company} profilini ve CV'ni artık göremeyecek.",
       "revokeReason": "Not",
       "revokeReasonHint": "İsteğe bağlı; şirkete hiç gösterilmez.",
-      "revokeSubmit": "Erişimi geri çek",
-      "revokeCancel": "Vazgeç"
+      "revokeSubmit": "Erişimi kaldır",
+      "revokeCancel": "Vazgeç",
+      "suspendedNote": "Paylaşım durduruldu",
+      "contactShared": "E-posta paylaşıldı: {date}"
     },
     "blocks": {
       "title": "Engellediğim şirketler",
-      "intro": "Engellediğin şirket sana iletişim talebi gönderemez; bekleyen talepleri reddedilir. Şirkete bildirilmez.",
-      "empty": "Engellediğin bir şirket yok.",
       "block": "Şirketi engelle",
       "blockConfirm": "Bu şirket sana iletişim talebi gönderemeyecek ve bekleyen talepleri reddedilecek. Emin misin?",
       "unblock": "Engeli kaldır"

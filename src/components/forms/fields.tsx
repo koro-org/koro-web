@@ -1,9 +1,11 @@
 'use client';
 
+import { CheckIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { HTMLInputAutoCompleteAttribute, HTMLInputTypeAttribute, ReactNode } from 'react';
 import { useFormContext, useFormState, useWatch } from 'react-hook-form';
 
+import { chipClassName } from '@/components/koro/cip';
 import { FieldError, FieldHint, fieldClasses } from '@/components/ui/field';
 import { useKeyTranslator } from '@/lib/forms/use-api-form';
 import { cn } from '@/lib/utils';
@@ -171,11 +173,18 @@ export function ChoiceGroup({
   options,
   hint,
   max,
+  appearance = 'kutu',
 }: {
   name: string;
   options: readonly Option[];
   hint?: ReactNode;
   max?: number;
+  /**
+   * `cip` (koro-design `koro-cip--girdi`, Profil › İlgi alanları): seçenekler çip; kutu ekran okuyucuya açık ama
+   * görünmez, seçili çip mor dolgu + onay simgesi. Grup adı (`legend`) görünmez (bölüm başlığı zaten söyler), ipucu
+   * çiplerin altında, çerçeve yok.
+   */
+  appearance?: 'kutu' | 'cip';
 }) {
   const { register, inputId, label, error, hintId, errorId } = useField(name);
   const { control } = useFormContext();
@@ -183,6 +192,47 @@ export function ChoiceGroup({
   const chosen = Array.isArray(value) ? value : typeof value === 'string' ? [value] : [];
   const full = max !== undefined && chosen.length >= max;
   const field = register(name);
+  if (appearance === 'cip') {
+    return (
+      <fieldset
+        aria-describedby={describedBy(hint ? hintId : false, error ? errorId : false)}
+        className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0"
+      >
+        <legend className="sr-only">{label}</legend>
+        {error ? <FieldError id={errorId}>{error}</FieldError> : null}
+        <div className="flex flex-wrap gap-2">
+          {options.map((option, i) => {
+            const id = i === 0 ? inputId : `${inputId}-${option.value}`;
+            return (
+              <label
+                key={option.value}
+                htmlFor={id}
+                className={cn(
+                  chipClassName,
+                  'relative cursor-pointer has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring has-disabled:cursor-not-allowed has-disabled:opacity-60',
+                )}
+              >
+                <input
+                  id={id}
+                  type="checkbox"
+                  value={option.value}
+                  // Kutu çipin tamamını kaplar ama görünmez: işaretçi ve dokunma doğrudan girdiye düşer
+                  // (`company-compose` kalıbı), ekran okuyucu ve klavye için gerçek `checkbox` kalır.
+                  className="peer absolute inset-0 m-0 size-full cursor-pointer appearance-none rounded-full opacity-0 disabled:cursor-not-allowed"
+                  aria-invalid={error ? true : undefined}
+                  {...field}
+                  disabled={field.disabled || (full && !chosen.includes(option.value))}
+                />
+                <CheckIcon aria-hidden="true" className="hidden size-[15px] peer-checked:block" />
+                {option.label}
+              </label>
+            );
+          })}
+        </div>
+        {hint ? <FieldHint id={hintId}>{hint}</FieldHint> : null}
+      </fieldset>
+    );
+  }
   return (
     <fieldset
       aria-describedby={describedBy(hint ? hintId : false, error ? errorId : false)}
