@@ -91,6 +91,8 @@ describe('mimari', () => {
       'components/koro/hata-aramasi.tsx',
       'components/shell/site-search.tsx',
       'features/audit/server/org-audit.tsx',
+      // Şirket paneli Sonuçlar: dönem + demografik filtre (WEB-113; üniversite/bölüm kimliği, sınıf, kategori).
+      'features/company/insights/results-filters.tsx',
       // Ana sayfanın arama kutusu ve üniversite seçicisi → `/etkinlikler` (WEB-098).
       'features/home/components/home-search.tsx',
       'features/stats/components/parts.tsx',

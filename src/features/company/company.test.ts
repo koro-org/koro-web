@@ -21,8 +21,8 @@ describe('şirket paneli yolları', () => {
     expect(p.orderPayment(ID)).toBe(`/sirket/${ORG}/siparisler/${ID}/odeme`);
     expect(p.usages).toBe(`/sirket/${ORG}/haklar/kullanim`);
     expect(p.discoveryProfile('abcdefgh234567ab')).toBe(`/sirket/${ORG}/kesif/abcdefgh234567ab`);
-    expect(p.student(ID)).toBe(`/sirket/${ORG}/ogrenciler/${ID}`);
-    expect(p.contactRequest(ID)).toBe(`/sirket/${ORG}/iletisim-talepleri/${ID}`);
+    expect(p.student(ID)).toBe(`/sirket/${ORG}/kesif/erisim-verenler/${ID}`);
+    expect(p.contactRequest(ID)).toBe(`/sirket/${ORG}/kesif/iletisim-talepleri/${ID}`);
     // Konuşmalar (WEB-047).
     expect(p.conversations).toBe(`/sirket/${ORG}/konusmalar`);
     expect(p.conversation(ID)).toBe(`/sirket/${ORG}/konusmalar/${ID}`);
@@ -34,16 +34,17 @@ describe('şirket paneli yolları', () => {
 });
 
 describe('şirket gezinmesi ve ipuçları', () => {
-  it('şirket menüsü (07 §3.3): 6 öğe + Ayarlar; işe alım denetim kaydını görmez; rolsüz üyeye yalnız Ana sayfa', () => {
+  it('şirket menüsü (Q-99, prototip P2): 7 öğe + Ayarlar; işe alım Sponsorluk, Finans ve denetim kaydını görmez; rolsüz üyeye yalnız Ana sayfa', () => {
     const paths = orgPanelPaths('company', ORG);
     const p = paths.company;
     // Alıcı şirkette ticaret ipucu kullanılmaz (Sponsorluk ve Finans her zaman).
     const nav = orgNav('company', 'company_admin', paths, { commerce: false });
     expect(nav.items.map((i) => i.key)).toEqual([
       'home',
+      'results',
       'sponsorship',
-      'campaigns',
-      'candidates',
+      'posts',
+      'discovery',
       'messages',
       'finance',
     ]);
@@ -54,11 +55,27 @@ describe('şirket gezinmesi ve ipuçları', () => {
       p.entitlements,
       p.refundRequests,
     ]);
-    expect(item('candidates')?.tabs.map((t) => t.href)).toEqual([
+    expect(item('results')).toEqual({
+      key: 'results',
+      icon: 'chartColumn',
+      href: p.results,
+      tabs: [],
+    });
+    expect(item('posts')?.tabs.map((t) => t.href)).toEqual([
+      paths.posts,
+      paths.newPost,
+      paths.dispatches,
+      paths.segments,
+    ]);
+    expect(item('discovery')?.tabs.map((t) => t.href)).toEqual([
       p.discovery,
       p.students,
       p.contactRequests,
     ]);
+    // Sekme sayfaları öğenin yolunun altında (WEB-113 rota haritası).
+    expect(paths.dispatches).toBe(`/sirket/${ORG}/duyurular/gonderimler`);
+    expect(paths.segments).toBe(`/sirket/${ORG}/duyurular/kitleler`);
+    expect(p.results).toBe(`/sirket/${ORG}/sonuclar`);
     // Tek sekmeli öğe: şerit yok, adres sayfanın kendisi.
     expect(item('messages')).toEqual({
       key: 'messages',
@@ -75,9 +92,19 @@ describe('şirket gezinmesi ve ipuçları', () => {
       'invitations',
       'audit',
     ]);
-    expect(
-      orgNav('company', 'recruiter', paths, { commerce: true }).footer[0]?.tabs.map((t) => t.key),
-    ).toEqual(['companyProfile', 'team', 'invitations']);
+    const recruiter = orgNav('company', 'recruiter', paths, { commerce: true });
+    expect(recruiter.footer[0]?.tabs.map((t) => t.key)).toEqual([
+      'companyProfile',
+      'team',
+      'invitations',
+    ]);
+    expect(recruiter.items.map((i) => i.key)).toEqual([
+      'home',
+      'results',
+      'posts',
+      'discovery',
+      'messages',
+    ]);
     expect(orgNav('company', 'member', paths, { commerce: true }).items.map((i) => i.key)).toEqual([
       'home',
     ]);

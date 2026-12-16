@@ -131,7 +131,7 @@ describe('ConversationView', () => {
         surface={{ kind: 'org', orgId: ORG }}
         initial={{ ...conversation, company: undefined, student_user_id: ORG }}
         first={{ items: [msg(1, true, 'Merhaba')] }}
-        studentProfileHref={`/sirket/${ORG}/ogrenciler/${ORG}`}
+        studentProfileHref={`/sirket/${ORG}/kesif/erisim-verenler/${ORG}`}
       />,
     );
     const user = userEvent.setup();

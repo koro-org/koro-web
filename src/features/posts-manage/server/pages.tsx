@@ -3,18 +3,21 @@ import 'server-only';
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 
-import { actionBarClassName } from '@/components/ui/action-bar';
+import { bolumHatasiMi } from '@/components/koro/panel/hata';
+import { PanelBaslik, PanelSayfa } from '@/components/koro/panel/panel-p2';
+import { LinkTabs } from '@/components/ui/link-tabs';
 import { Badge, statusBadgeVariant } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { SectionCard } from '@/components/ui/card';
 import { DescriptionList } from '@/components/ui/description-list';
+import { DuyuruKarti } from '@/features/company/insights/cards';
 import { EntitlementAvailability } from '@/features/entitlements/components/availability';
 import { fetchMine } from '@/features/me/server/fetch';
-import { FilterNav } from '@/features/org/components/filter-nav';
 import { enumParam, ORG_PAGE_SIZE, type SearchParams, STATUS_PARAM } from '@/features/org/list';
 import type { OrgContext } from '@/features/org/server/context';
 import { audienceEstimate, clubMembersDefinition } from '@/features/outreach/estimate';
 import { Pager } from '@/features/public/components/pager';
+import { readStats } from '@/features/stats/server/read';
 import { CURSOR_PARAM, readCursor } from '@/features/public/paths';
 import { Link } from '@/i18n/navigation';
 import {
@@ -28,13 +31,20 @@ import {
   type listOrgPostsManageResponse,
 } from '@/lib/api/generated/endpoints/feed/feed';
 import {
+  getListDispatchesUrl,
   getListSegmentsUrl,
+  type listDispatchesResponse,
   type listSegmentsResponse,
 } from '@/lib/api/generated/endpoints/outreach/outreach';
+import {
+  getGetCompanyStatsUrl,
+  type getCompanyStatsResponse,
+} from '@/lib/api/generated/endpoints/stats/stats';
+import type { GetCompanyStatsParams } from '@/lib/api/generated/model';
 import type { PanelKind } from '@/lib/routes';
 
 import { DispatchLink } from '../components/dispatch-link';
-import { ManagedPostList } from '../components/managed-post-list';
+import { PostResultsEmpty, PostResultsTable } from '../components/post-results';
 import { CreatePostForm, EditPostForm } from '../components/post-form';
 import { PostRowActions } from '../components/post-row-actions';
 import { PostStats } from '../components/post-stats';
@@ -49,11 +59,15 @@ import { loadEventOptions, openPostPage } from './post';
  * değil: imleç URL'de.
  */
 
-/** Gönderiler (`listOrgPostsManage`): yeni/hedefli bağlantıları, durum süzgeci, satır eylemleri. */
+/**
+ * Gönderiler = duyuru sonuçları (`listOrgPostsManage`; WEB-113 prototip P2 `gonderiler.html`): başlık + "Duyuru yaz",
+ * şirkette dönemin "Duyuru erişimi" kartı (`getCompanyStats`, eylemsiz; okunamazsa kart düşer), durum sekmeleri, sonuç
+ * tablosu (gönderim sütunu aynı sayfanın `listDispatches`'iyle birleştirilir), boş ve filtre-boş hâlleri.
+ */
 export async function renderPostList(ctx: OrgContext, search: SearchParams): Promise<ReactNode> {
   const status = enumParam(search, STATUS_PARAM, POST_STATUSES);
   const cursor = readCursor(search[CURSOR_PARAM]);
-  const [t, page] = await Promise.all([
+  const [t, page, dispatches, stats] = await Promise.all([
     getTranslations('postsManage'),
     fetchMine<listOrgPostsManageResponse>(
       getListOrgPostsManageUrl(ctx.orgId, {
@@ -62,41 +76,84 @@ export async function renderPostList(ctx: OrgContext, search: SearchParams): Pro
         ...(status ? { status: [status] } : {}),
       }),
     ),
+    fetchMine<listDispatchesResponse>(getListDispatchesUrl(ctx.orgId, { limit: 100 }), {
+      missing: [403],
+    }),
+    ctx.kind === 'company' && ctx.management ? readPostReach(ctx.orgId) : null,
   ]);
+  const byId = new Map((dispatches?.items ?? []).map((d) => [d.dispatch_id, d]));
+  const empty = page.items.length === 0 && !cursor;
   return (
     <main id="main">
-      <h1>{t('list.title')}</h1>
-      {ctx.kind === 'company' ? <p>{t('companyIntro')}</p> : null}
-      <ul className={actionBarClassName}>
-        <li>
-          <Link className={buttonVariants({ variant: 'outline' })} href={ctx.paths.newPost}>
-            {t('list.new')}
-          </Link>
-        </li>
-        <li>
-          <Link className={buttonVariants({ variant: 'outline' })} href={ctx.paths.newTargetedPost}>
-            {t('list.newTargeted')}
-          </Link>
-        </li>
-      </ul>
-      <FilterNav
-        label={t('list.statusFilter')}
-        path={ctx.paths.posts}
-        name={STATUS_PARAM}
-        current={status}
-        options={[
-          { label: t('list.allStatuses') },
-          ...POST_STATUSES.map((value) => ({ value, label: t(`statuses.${value}`) })),
-        ]}
-      />
-      <ManagedPostList orgId={ctx.orgId} kind={ctx.kind} items={page.items} />
-      <Pager
-        path={ctx.paths.posts}
-        nextCursor={page.next_cursor}
-        query={status ? { [STATUS_PARAM]: status } : {}}
-      />
+      <PanelSayfa genis>
+        <PanelBaslik
+          sag={
+            <>
+              <Link
+                className={buttonVariants({ variant: 'secondary' })}
+                href={ctx.paths.newTargetedPost}
+              >
+                {t('sonuclar.hedefli')}
+              </Link>
+              <Link className={buttonVariants()} href={ctx.paths.newPost}>
+                {t('sonuclar.yaz')}
+              </Link>
+            </>
+          }
+        >
+          {t('sonuclar.baslik')}
+        </PanelBaslik>
+        {empty && !status ? (
+          <PostResultsEmpty
+            filtered={false}
+            newHref={ctx.paths.newPost}
+            clearHref={ctx.paths.posts}
+          />
+        ) : (
+          <>
+            {stats ? <DuyuruKarti on="gonderiler" stats={stats} /> : null}
+            <LinkTabs
+              label={t('sonuclar.sekmeAdi')}
+              value={status ?? 'all'}
+              className="mb-0"
+              items={[
+                { value: 'all', href: ctx.paths.posts, label: t('list.allStatuses') },
+                ...POST_STATUSES.map((value) => ({
+                  value,
+                  href: `${ctx.paths.posts}?${STATUS_PARAM}=${value}`,
+                  label: t(`statuses.${value}`),
+                })),
+              ]}
+            />
+            {page.items.length === 0 ? (
+              <PostResultsEmpty filtered newHref={ctx.paths.newPost} clearHref={ctx.paths.posts} />
+            ) : (
+              <PostResultsTable items={page.items} dispatches={byId} paths={ctx.paths} />
+            )}
+            <Pager
+              path={ctx.paths.posts}
+              nextCursor={page.next_cursor}
+              query={status ? { [STATUS_PARAM]: status } : {}}
+            />
+          </>
+        )}
+      </PanelSayfa>
     </main>
   );
+}
+
+/** Şirketin dönem sayıları (Duyuru erişimi kartı): okunamazsa (403/404/5xx) kart çizilmez, sayfa düşmez. */
+async function readPostReach(orgId: string) {
+  try {
+    const read = await readStats<getCompanyStatsResponse>(
+      (query) => getGetCompanyStatsUrl(orgId, query as GetCompanyStatsParams),
+      { query: {}, invalid: false },
+    );
+    return read?.data ?? null;
+  } catch (error) {
+    if (bolumHatasiMi(error)) return null;
+    throw error;
+  }
 }
 
 /** Yeni gönderi (taslak; `createPost`). Kitle: herkese açık ya da takipçiler. */

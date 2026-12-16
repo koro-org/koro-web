@@ -1,35 +1,50 @@
-import { getFormatter, getTranslations } from 'next-intl/server';
+import { CheckIcon } from 'lucide-react';
+import { useFormatter, useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
 
-import { Badge, statusBadgeVariant } from '@/components/ui/badge';
-import { SectionCard } from '@/components/ui/card';
-import { CardList, CardListItem } from '@/components/ui/card-list';
+import {
+  cumleSinifi,
+  DurumCipi,
+  type DurumTonu,
+  Ikincil,
+  KartEtiketi,
+  PanelBant,
+  YalinKart,
+} from '@/components/koro/panel/panel-p2';
+import { buttonVariants } from '@/components/ui/button';
 import { DescriptionList } from '@/components/ui/description-list';
-import { Notice } from '@/components/ui/notice';
-import { EvidenceFile } from '@/features/files/components/evidence-file';
+import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableRowHeader,
+} from '@/components/ui/table';
 import { offersRefundRequest } from '@/features/refund-requests/model';
 import { Link } from '@/i18n/navigation';
 import type { OrderDTO, OrderLineDTO } from '@/lib/api/generated/model';
-import type { OrgPanelPaths } from '@/lib/routes';
+import { formatMoney } from '@/lib/money';
+import { cn } from '@/lib/utils';
 
-import { deliveryEvidenceOpen } from '../line-evidence';
-import { DroppedLineNote, LineAmountItems, type OrderAmountKey, OrderAmountItems } from './amounts';
-import { CancelOrderAction, EvidenceDownload, LineReceiptActions } from './order-actions';
+import { DroppedLineNote, type OrderAmountKey, OrderAmountItems } from './amounts';
+import { EvidenceDownload } from './order-actions';
+import { CancelOrderDialog, ConfirmLineDialog, DisputeLineDialog } from './order-dialogs';
 
 /**
- * Sipariş ayrıntısı (`getOrder`, alıcı görünümü; WEB-013). Bütün tutarlar Go'nun alanlarıdır (ara toplam, KDV,
- * tevkifat, alıcı ücreti, ödenecek, ödenen, iade); istemci toplamaz. Sipariş banka bilgisi taşımaz (BE-127): ödeme
- * talimatı ayrı sayfadadır (`getOrderPaymentInstructions`; Go her hesap erişimini denetler); Model C'de yalnız doğrudan
- * havalelerin hazır olup olmadığı (`direct_payments_status`) okunur. Eylemler (iptal, teslim onayı,
- * itiraz, kanıt) şirket yöneticisi ipucuyla (`admin`) gösterilir; karar Go'nun. Ödenmiş siparişte iade talebi sayfasına
- * bağlantı verilir (Q-26, WEB-024; kalem başına uygunluk ve tutar o sayfada Go'dan). Ödenmeden teklifi iptal edilen kalem
- * (`dropped_at`, BE-134) "düştü" notuyla gösterilir; sipariş tutarları zaten kalan kalemlerindir (WEB-025).
+ * Sipariş ayrıntısı (`getOrder`, alıcı görünümü; WEB-013, WEB-113 prototip P2 `siparis.html`): zaman çizelgesi (5
+ * adım + itiraz yan dalı), "Sıradaki adım" (havale, teslim onayı/itirazı, sonuç), kalemler tablosu (teslim çipi simge +
+ * yazı, kanıt çipi + İndir) ve sağda özet (tutar, sipariş, fatura bilgisi, satıcı, iade). Tutarlar Go'nun alanlarıdır;
+ * istemci toplamaz (`lib/money.ts` yalnız biçimler). Sipariş banka bilgisi taşımaz (BE-127): havale talimatı ayrı
+ * sayfada (`getOrderPaymentInstructions`; Go her hesap erişimini denetler). Eylemler yönetici ipucuyla; karar Go'nun.
  */
 const AMOUNTS: readonly OrderAmountKey[] = [
   'subtotal',
   'vat',
   'vatWithheld',
   'buyerFee',
-  'total',
   'payable',
   'koroCollect',
   'directToPayee',
@@ -37,160 +52,422 @@ const AMOUNTS: readonly OrderAmountKey[] = [
   'refunded',
 ];
 
-export async function OrderDetail({
-  order: o,
-  paths,
-  admin,
-}: {
-  order: OrderDTO;
-  paths: OrgPanelPaths['company'];
-  admin: boolean;
-}) {
-  const [t, tStatus, format] = await Promise.all([
-    getTranslations('purchases.order'),
-    getTranslations('purchases.orderStatuses'),
-    getFormatter(),
-  ]);
-  const when = (iso: string) =>
-    format.dateTime(new Date(iso), { dateStyle: 'long', timeStyle: 'short' });
-  const dates: { key: string; value?: string }[] = [
-    { key: 'placedAt', value: o.placed_at },
-    { key: 'expiresAt', value: o.status === 'awaiting_payment' ? o.expires_at : undefined },
-    { key: 'paidAt', value: o.paid_at },
-    { key: 'completedAt', value: o.completed_at },
-    { key: 'cancelledAt', value: o.cancelled_at },
-  ];
-  const awaiting = o.status === 'awaiting_payment';
+const SIPARIS_TONU: Partial<Record<OrderDTO['status'], DurumTonu>> = {
+  awaiting_payment: 'uyari',
+  in_fulfilment: 'vurgu',
+  disputed: 'hata',
+  completed: 'basari',
+};
+
+/** Siparişin 5 adımlı çizelgesindeki yeri (1 Ödeme bekliyor … 5 Kapandı). */
+const ADIM: Record<OrderDTO['status'], number> = {
+  awaiting_payment: 1,
+  expired: 1,
+  cancelled: 1,
+  paid: 2,
+  in_fulfilment: 3,
+  disputed: 3,
+  completed: 5,
+  partially_refunded: 5,
+  refunded: 5,
+};
+
+/** Go'nun kuruş alanı → biçimli tutar; alan yoksa "—" (tutar uydurulmaz). */
+const para = (value: number | undefined, currency: string) =>
+  value === undefined ? '—' : formatMoney(value, currency);
+
+const ADIM_ADLARI = ['awaitingPayment', 'paid', 'delivering', 'delivered', 'closed'] as const;
+
+export function OrderStatusChip({ status }: { status: OrderDTO['status'] }) {
+  const t = useTranslations('purchases.orderStatuses');
+  return <DurumCipi ton={SIPARIS_TONU[status] ?? 'notr'}>{t(status)}</DurumCipi>;
+}
+
+function Cizelge({ order: o }: { order: OrderDTO }) {
+  const t = useTranslations('purchases.order.timeline');
+  const adim =
+    o.status === 'in_fulfilment' && o.lines.some((l) => l.fulfillment_status === 'marked')
+      ? 4
+      : ADIM[o.status];
+  const disputed =
+    o.status === 'disputed' || o.lines.some((l) => l.fulfillment_status === 'disputed');
   return (
-    <>
-      <DescriptionList>
-        <dt>{t('reference')}</dt>
-        <dd>{o.order_no}</dd>
-        <dt>{t('status')}</dt>
-        <dd>
-          <Badge variant={statusBadgeVariant(o.status)}>{tStatus(o.status)}</Badge>
-        </dd>
-        {dates.map((d) =>
-          d.value ? (
-            <div key={d.key}>
-              <dt>{t(`dates.${d.key}` as never)}</dt>
-              <dd>
-                <time dateTime={d.value}>{when(d.value)}</time>
-              </dd>
-            </div>
-          ) : null,
-        )}
-      </DescriptionList>
-      {awaiting ? (
-        <p>
-          <Link href={paths.orderPayment(o.order_id)}>{t('paymentLink')}</Link>
+    <YalinKart aria-labelledby="siparis-durum">
+      <div className="flex flex-wrap justify-between gap-2">
+        <KartEtiketi id="siparis-durum">{t('label')}</KartEtiketi>
+        <Ikincil>{t('step', { step: adim, total: ADIM_ADLARI.length })}</Ikincil>
+      </div>
+      <ol
+        aria-labelledby="siparis-durum"
+        className="m-0 grid list-none grid-cols-1 p-0 sm:grid-cols-5 sm:gap-2"
+      >
+        {ADIM_ADLARI.map((ad, i) => {
+          const n = i + 1;
+          const hal = n < adim ? 'tamam' : n === adim ? 'mevcut' : 'sirada';
+          return (
+            <li
+              key={ad}
+              aria-current={hal === 'mevcut' ? 'step' : undefined}
+              className={cn(
+                'relative flex min-h-11 flex-row items-center gap-3 text-[13px] leading-[18px] text-muted-foreground sm:flex-col sm:gap-2 sm:text-center',
+                'before:absolute before:bg-border max-sm:before:-top-[22px] max-sm:before:left-[15px] max-sm:before:h-[22px] max-sm:before:w-0.5 sm:before:top-[15px] sm:before:right-[calc(50%+20px)] sm:before:h-0.5 sm:before:w-[calc(100%-40px)] first:before:hidden',
+                hal === 'mevcut' && 'font-bold text-foreground',
+              )}
+            >
+              <span
+                className={cn(
+                  'relative z-10 inline-flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-bold tabular-nums',
+                  hal === 'tamam' && 'bg-koro-mor text-koro-mor-ustu',
+                  hal === 'mevcut' && 'bg-koro-limon text-koro-limon-ustu',
+                  hal === 'sirada' && 'bg-card text-foreground ring-2 ring-input ring-inset',
+                )}
+              >
+                {hal === 'tamam' ? <CheckIcon aria-hidden="true" className="size-4" /> : n}
+              </span>
+              <span>{t(ad)}</span>
+            </li>
+          );
+        })}
+      </ol>
+      {disputed ? (
+        <p className="m-0 flex flex-wrap items-center gap-x-3 gap-y-2 border-t pt-3">
+          <DurumCipi ton="hata">{t('disputed')}</DurumCipi>
+          <Ikincil>{t('disputedNote')}</Ikincil>
         </p>
       ) : null}
-      {awaiting && o.direct_payments_status === 'unavailable' ? (
-        <Notice role="status" variant="warning">
-          {t('directPaymentsUnavailable')}
-        </Notice>
-      ) : null}
-      <SectionCard aria-labelledby="order-amounts-title">
-        <h2 id="order-amounts-title">{t('amountsTitle')}</h2>
-        <DescriptionList>
-          <OrderAmountItems amounts={o} keys={AMOUNTS} />
-        </DescriptionList>
-      </SectionCard>
-      {o.buyer_snapshot ? (
-        <SectionCard aria-labelledby="order-buyer-title">
-          <h2 id="order-buyer-title">{t('buyerTitle')}</h2>
-          <p>{o.buyer_snapshot.title}</p>
-          {o.buyer_snapshot.tax_office || o.buyer_snapshot.tax_no ? (
-            <p>
-              {[o.buyer_snapshot.tax_office, o.buyer_snapshot.tax_no].filter(Boolean).join(' · ')}
-            </p>
-          ) : null}
-          {o.buyer_snapshot.address ? <p>{o.buyer_snapshot.address}</p> : null}
-        </SectionCard>
-      ) : null}
-      <section aria-labelledby="order-lines-title">
-        <h2 id="order-lines-title">{t('linesTitle')}</h2>
-        <CardList>
-          {o.lines.map((line) => (
-            <CardListItem key={line.line_id}>
-              <OrderLine line={line} currency={o.currency} admin={admin} when={when} />
-            </CardListItem>
-          ))}
-        </CardList>
-      </section>
-      {admin && awaiting ? <CancelOrderAction orderId={o.order_id} /> : null}
-      {offersRefundRequest(o.status) ? (
-        <p>
-          {t('refundNote')} <Link href={paths.orderRefund(o.order_id)}>{t('refundLink')}</Link>
-        </p>
-      ) : null}
-    </>
+    </YalinKart>
   );
 }
 
-async function OrderLine({
-  line,
-  currency,
+function Siradaki({
+  order: o,
   admin,
-  when,
+  paymentHref,
+  offeringsHref,
 }: {
-  line: OrderLineDTO;
-  currency: string;
+  order: OrderDTO;
   admin: boolean;
-  when: (iso: string) => string;
+  paymentHref: string;
+  offeringsHref: string;
 }) {
-  const t = await getTranslations('purchases.order');
+  const t = useTranslations('purchases.order.next');
+  const format = useFormatter();
+  const gun = (iso: string) =>
+    format.dateTime(new Date(iso), { dateStyle: 'long', timeZone: 'Europe/Istanbul' });
+  const kart = (cumle: string, alt?: string, eylem?: ReactNode, ek?: ReactNode) => (
+    <YalinKart aria-labelledby="siparis-siradaki">
+      <KartEtiketi>{t('label')}</KartEtiketi>
+      <h2 id="siparis-siradaki" className={cumleSinifi}>
+        {cumle}
+      </h2>
+      {alt ? <Ikincil>{alt}</Ikincil> : null}
+      {ek}
+      {eylem ? <div className="flex flex-wrap gap-3 pt-2">{eylem}</div> : null}
+    </YalinKart>
+  );
+  if (o.status === 'awaiting_payment') {
+    return kart(
+      t('pay', {
+        amount: para(o.payable_amount ?? o.total_amount, o.currency),
+        date: o.expires_at ? gun(o.expires_at) : '—',
+      }),
+      undefined,
+      <>
+        <Link href={paymentHref} className={buttonVariants()}>
+          {t('paymentInfo')}
+        </Link>
+        {admin ? <CancelOrderDialog orderId={o.order_id} /> : null}
+      </>,
+      o.direct_payments_status === 'unavailable' ? (
+        <PanelBant ton="uyari">{t('directUnavailable')}</PanelBant>
+      ) : null,
+    );
+  }
+  if (o.status === 'expired') {
+    return kart(
+      t('expired'),
+      t('expiredNote'),
+      <Link href={offeringsHref} className={buttonVariants()}>
+        {t('offerings')}
+      </Link>,
+    );
+  }
+  const marked = o.lines.filter((l) => l.fulfillment_status === 'marked' && !l.dropped_at);
+  if (marked.length > 0) {
+    return (
+      <YalinKart aria-labelledby="siparis-siradaki">
+        <KartEtiketi>{t('label')}</KartEtiketi>
+        <h2 id="siparis-siradaki" className={cumleSinifi}>
+          {t('awaiting', { count: marked.length })}
+        </h2>
+        {o.status === 'disputed' ? <Ikincil>{t('disputeOpen')}</Ikincil> : null}
+        <ul className="m-0 flex list-none flex-col p-0">
+          {marked.map((line) => {
+            const rejected = line.fulfillment_evidence_file_state === 'rejected';
+            return (
+              <li
+                key={line.line_id}
+                className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3 border-t py-4"
+              >
+                <div className="min-w-0 flex-[1_1_240px]">
+                  <p className="m-0 text-base leading-6 font-semibold">{line.title_snapshot}</p>
+                  <Ikincil>{line.seller.name}</Ikincil>
+                  {line.dispute_window_ends_at ? (
+                    <Ikincil>
+                      {t('disputeUntil', { date: gun(line.dispute_window_ends_at) })}
+                      {rejected ? ` · ${t('evidenceRejected')}` : ''}
+                    </Ikincil>
+                  ) : null}
+                </div>
+                {admin ? (
+                  <div className="flex flex-wrap gap-2">
+                    {rejected ? null : (
+                      <ConfirmLineDialog lineId={line.line_id} title={line.title_snapshot} />
+                    )}
+                    <DisputeLineDialog lineId={line.line_id} title={line.title_snapshot} />
+                  </div>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
+      </YalinKart>
+    );
+  }
+  if (o.status === 'completed') return kart(t('completed'), t('completedNote'));
+  if (o.status === 'disputed') return kart(t('disputed'), t('disputedNote'));
+  return null;
+}
+
+const TESLIM: Record<
+  OrderLineDTO['fulfillment_status'],
+  { ton: DurumTonu; simge: 'saat' | 'bilgi' | 'onay' | 'uyari' | 'eksi' }
+> = {
+  not_applicable: { ton: 'notr', simge: 'eksi' },
+  pending: { ton: 'notr', simge: 'saat' },
+  marked: { ton: 'uyari', simge: 'bilgi' },
+  fulfilled: { ton: 'basari', simge: 'onay' },
+  disputed: { ton: 'hata', simge: 'uyari' },
+  cancelled: { ton: 'notr', simge: 'eksi' },
+};
+
+function Kanit({ line, admin }: { line: OrderLineDTO; admin: boolean }) {
+  const t = useTranslations('purchases.order.evidenceStates');
+  if (!line.has_fulfillment_evidence) {
+    return (
+      <DurumCipi ton="notr" simge="eksi">
+        {t('none')}
+      </DurumCipi>
+    );
+  }
+  const state = line.fulfillment_evidence_file_state ?? 'clean';
+  if (state === 'rejected') {
+    return (
+      <DurumCipi ton="hata" simge="uyari">
+        {t('rejected')}
+      </DurumCipi>
+    );
+  }
+  if (state === 'pending') {
+    return (
+      <DurumCipi ton="notr" simge="saat">
+        {t('pending')}
+      </DurumCipi>
+    );
+  }
   return (
-    <article aria-labelledby={`line-${line.line_id}`}>
-      <h3 id={`line-${line.line_id}`}>{line.title_snapshot}</h3>
-      {line.dropped_at ? <DroppedLineNote at={line.dropped_at} view="buyer" /> : null}
-      <DescriptionList>
-        <dt>{t('line.seller')}</dt>
-        <dd>{line.seller.name}</dd>
-        <dt>{t('line.quantity')}</dt>
-        <dd>{line.quantity}</dd>
-        <LineAmountItems line={line} currency={currency} />
-        <dt>{t('line.fulfillment')}</dt>
-        <dd>{t(`fulfillment.${line.fulfillment_status}`)}</dd>
-        {line.fulfilled_at ? (
-          <>
-            <dt>{t('line.fulfilledAt')}</dt>
-            <dd>
-              <time dateTime={line.fulfilled_at}>{when(line.fulfilled_at)}</time>
+    <span className="flex flex-wrap items-center gap-2">
+      <DurumCipi ton="basari" simge="onay">
+        {t('clean')}
+      </DurumCipi>
+      {admin ? <EvidenceDownload lineId={line.line_id} compact /> : null}
+    </span>
+  );
+}
+
+function Kalemler({ order: o, admin }: { order: OrderDTO; admin: boolean }) {
+  const t = useTranslations('purchases.order');
+  const tTeslim = useTranslations('company.insights.teslimDurumu');
+  const format = useFormatter();
+  const s = 'columns' as const;
+  return (
+    <section aria-labelledby="siparis-kalemler" className="flex flex-col gap-3">
+      <h2 id="siparis-kalemler" className="m-0 panel-baslik-2">
+        {t('linesTitle')}
+      </h2>
+      <Table>
+        <TableCaption className="sr-only">{t('linesTitle')}</TableCaption>
+        <TableHead>
+          <tr>
+            <TableHeader scope="col">{t(`${s}.package`)}</TableHeader>
+            <TableHeader scope="col" className="text-end">
+              {t(`${s}.quantity`)}
+            </TableHeader>
+            <TableHeader scope="col" className="text-end">
+              {t(`${s}.amount`)}
+            </TableHeader>
+            <TableHeader scope="col">{t(`${s}.fulfillment`)}</TableHeader>
+            <TableHeader scope="col">{t(`${s}.evidence`)}</TableHeader>
+          </tr>
+        </TableHead>
+        <TableBody>
+          {o.lines.map((line) => {
+            const f = TESLIM[line.fulfillment_status];
+            return (
+              <TableRow key={line.line_id}>
+                <TableRowHeader>
+                  <span className="flex flex-col">
+                    <span>{line.title_snapshot}</span>
+                    <span className="panel-govde-kucuk font-normal text-muted-foreground">
+                      {line.seller.name}
+                    </span>
+                  </span>
+                </TableRowHeader>
+                <TableCell label={t(`${s}.quantity`)} className="tabular-nums md:text-end">
+                  {format.number(line.quantity)}
+                </TableCell>
+                <TableCell
+                  label={t(`${s}.amount`)}
+                  className="tabular-nums md:text-end md:whitespace-nowrap"
+                >
+                  {formatMoney(line.payable_amount, o.currency)}
+                </TableCell>
+                <TableCell label={t(`${s}.fulfillment`)}>
+                  <span className="flex flex-col items-start gap-1">
+                    <DurumCipi ton={f.ton} simge={f.simge}>
+                      {line.fulfillment_status === 'not_applicable'
+                        ? t('fulfillment.not_applicable')
+                        : tTeslim(line.fulfillment_status)}
+                    </DurumCipi>
+                    {line.dropped_at ? <DroppedLineNote at={line.dropped_at} view="buyer" /> : null}
+                  </span>
+                </TableCell>
+                <TableCell label={t(`${s}.evidence`)}>
+                  <Kanit line={line} admin={admin} />
+                </TableCell>
+              </TableRow>
+            );
+          })}
+        </TableBody>
+      </Table>
+    </section>
+  );
+}
+
+function Ozet({ order: o, refundHref }: { order: OrderDTO; refundHref: string }) {
+  const t = useTranslations('purchases.order');
+  const format = useFormatter();
+  const sellers = [...new Set(o.lines.map((l) => l.seller.name))];
+  const bolum = 'flex flex-col gap-2 [&+&]:border-t [&+&]:pt-4';
+  const baslik = 'm-0 panel-baslik-3';
+  return (
+    <aside
+      aria-label={t('summary.label')}
+      className="flex flex-col gap-5 rounded-2xl px-6 py-5 ring-1 ring-border ring-inset"
+    >
+      <section className={bolum} aria-labelledby="ozet-tutar">
+        <h2 id="ozet-tutar" className={baslik}>
+          {t('summary.amount')}
+        </h2>
+        <p className="m-0 panel-sayi">{para(o.total_amount, o.currency)}</p>
+        <Ikincil>{t('summary.amountNote')}</Ikincil>
+        <DescriptionList className="mb-0 panel-govde-kucuk sm:grid-cols-[minmax(0,1fr)_auto] [&_dd]:text-end">
+          <OrderAmountItems amounts={o} keys={AMOUNTS} />
+        </DescriptionList>
+      </section>
+      <section className={bolum} aria-labelledby="ozet-siparis">
+        <h2 id="ozet-siparis" className={baslik}>
+          {t('summary.order')}
+        </h2>
+        <dl className="m-0 flex flex-col gap-3">
+          <div className="flex flex-col gap-0.5">
+            <dt className="panel-govde-kucuk font-normal text-muted-foreground">
+              {t('reference')}
+            </dt>
+            <dd className="m-0 font-medium">{o.order_no}</dd>
+          </div>
+          <div className="flex flex-col gap-0.5">
+            <dt className="panel-govde-kucuk font-normal text-muted-foreground">
+              {t('dates.placedAt')}
+            </dt>
+            <dd className="m-0 font-medium">
+              {format.dateTime(new Date(o.placed_at), {
+                dateStyle: 'long',
+                timeZone: 'Europe/Istanbul',
+              })}
             </dd>
-          </>
-        ) : null}
-        {line.dispute_window_ends_at && line.fulfillment_status === 'marked' ? (
-          <>
-            <dt>{t('line.disputeUntil')}</dt>
-            <dd>
-              <time dateTime={line.dispute_window_ends_at}>
-                {when(line.dispute_window_ends_at)}
-              </time>
+          </div>
+          <div className="flex flex-col items-start gap-0.5">
+            <dt className="panel-govde-kucuk font-normal text-muted-foreground">{t('status')}</dt>
+            <dd className="m-0">
+              <OrderStatusChip status={o.status} />
             </dd>
-          </>
-        ) : null}
-      </DescriptionList>
-      {line.deliverables.length > 0 ? (
-        <CardList>
-          {line.deliverables.map((d) => (
-            <CardListItem key={d.key}>{d.label}</CardListItem>
+          </div>
+        </dl>
+      </section>
+      {o.buyer_snapshot ? (
+        <section className={bolum} aria-labelledby="ozet-fatura">
+          <h2 id="ozet-fatura" className={baslik}>
+            {t('buyerTitle')}
+          </h2>
+          <p className="m-0">{o.buyer_snapshot.title}</p>
+          {o.buyer_snapshot.tax_office || o.buyer_snapshot.tax_no ? (
+            <Ikincil>
+              {[o.buyer_snapshot.tax_office, o.buyer_snapshot.tax_no].filter(Boolean).join(' · ')}
+            </Ikincil>
+          ) : null}
+        </section>
+      ) : null}
+      <section className={bolum} aria-labelledby="ozet-satici">
+        <h2 id="ozet-satici" className={baslik}>
+          {t('line.seller')}
+        </h2>
+        <ul className="m-0 flex list-none flex-col gap-1 p-0">
+          {sellers.map((name) => (
+            <li key={name}>{name}</li>
           ))}
-        </CardList>
+        </ul>
+      </section>
+      {offersRefundRequest(o.status) ? (
+        <section className={bolum} aria-labelledby="ozet-iade">
+          <h2 id="ozet-iade" className={baslik}>
+            {t('summary.refund')}
+          </h2>
+          <p className="m-0">
+            <Link href={refundHref}>{t('summary.refundLink')}</Link>
+          </p>
+        </section>
       ) : null}
-      {admin && line.fulfillment_status === 'marked' ? (
-        <LineReceiptActions lineId={line.line_id} title={line.title_snapshot} />
-      ) : null}
-      {admin && line.has_fulfillment_evidence ? (
-        <EvidenceFile
-          purpose="delivery_evidence"
-          state={line.fulfillment_evidence_file_state}
-          closed={!deliveryEvidenceOpen(line)}
-          replacedAt={line.fulfillment_evidence_replaced_at}
-          download={<EvidenceDownload lineId={line.line_id} />}
+    </aside>
+  );
+}
+
+export function OrderDetail({
+  order,
+  admin,
+  paymentHref,
+  refundHref,
+  offeringsHref,
+}: {
+  order: OrderDTO;
+  admin: boolean;
+  paymentHref: string;
+  refundHref: string;
+  offeringsHref: string;
+}) {
+  return (
+    <div className="grid items-start gap-6 min-[1100px]:grid-cols-[minmax(0,1fr)_280px]">
+      <div className="flex min-w-0 flex-col gap-6">
+        <Cizelge order={order} />
+        <Siradaki
+          order={order}
+          admin={admin}
+          paymentHref={paymentHref}
+          offeringsHref={offeringsHref}
         />
-      ) : null}
-    </article>
+        <Kalemler order={order} admin={admin} />
+      </div>
+      <Ozet order={order} refundHref={refundHref} />
+    </div>
   );
 }

@@ -99,7 +99,7 @@ describe('notificationHref', () => {
       `/universite/${UNI}/teklif-onaylari`,
     );
     expect(await href(`/orgs/${COMPANY}/contact-requests/${R}`)).toBe(
-      `/sirket/${COMPANY}/iletisim-talepleri/${R}`,
+      `/sirket/${COMPANY}/kesif/iletisim-talepleri/${R}`,
     );
     expect(await href(`/orgs/${COMPANY}/conversations/${R}`)).toBe(
       `/sirket/${COMPANY}/konusmalar/${R}`,

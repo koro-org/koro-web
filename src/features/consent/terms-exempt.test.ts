@@ -21,7 +21,7 @@ describe('koşul kapısı muafiyeti (T-404, BE-162b)', () => {
       '/mesajlar/konusmalar/x',
       `/mesajlar/konusmalar/${C}/ek`,
       `/sirket/${ORG}`,
-      `/sirket/${ORG}/iletisim-talepleri`,
+      `/sirket/${ORG}/kesif/iletisim-talepleri`,
       `/sirket/yeni/konusmalar`,
       `/kulup/${ORG}/konusmalar`,
       '/panel',

@@ -4,11 +4,11 @@ import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 
-import { SectionCard } from '@/components/ui/card';
-import { CardList, CardListItem } from '@/components/ui/card-list';
-import { EmptyState } from '@/components/ui/empty-state';
+import { BosDurum } from '@/components/koro/bos-durum';
+import { PanelBant, PanelBaslik, PanelSayfa, YalinKart } from '@/components/koro/panel/panel-p2';
+import { buttonVariants } from '@/components/ui/button';
+import { LinkTabs } from '@/components/ui/link-tabs';
 import { fetchMine, fetchMineVersioned } from '@/features/me/server/fetch';
-import { FilterNav } from '@/features/org/components/filter-nav';
 import { ORG_PAGE_SIZE, type SearchParams, STATUS_PARAM } from '@/features/org/list';
 import type { OrgContext } from '@/features/org/server/context';
 import { Pager } from '@/features/public/components/pager';
@@ -34,6 +34,7 @@ import { isUuid } from '@/lib/ids';
 
 import { ArchiveSegment } from '../components/segment-forms';
 import { SegmentSummary } from '../components/segment-summary';
+import { SegmentTable } from '../components/segment-table';
 import {
   type ChosenItem,
   type ChosenItems,
@@ -51,11 +52,16 @@ import { SEGMENT_STATES, segmentState } from '../list';
  * imleç URL'de.
  */
 
-/** Segment listesi (`listSegments`) + etkin listede yeni segment formu. */
+/**
+ * Kitleler (`listSegments`; WEB-113 P2): başlık + (şirkette) "Kitle oluştur" bağlantısı (`action`; düzenleyici ayrı
+ * sayfa), etkin/arşivlenmiş sekmeleri, tablo (ad, Go'nun saklı tahmini "yaklaşık N", son sayım). Kulüpte yeni segment
+ * formu (`createForm`) etkin listenin üstünde kalır.
+ */
 export async function renderSegmentList(
   ctx: OrgContext,
   search: SearchParams,
   createForm: ReactNode,
+  action?: ReactNode,
 ): Promise<ReactNode> {
   const state = segmentState(search);
   const cursor = readCursor(search[CURSOR_PARAM]);
@@ -72,31 +78,31 @@ export async function renderSegmentList(
   const query: Record<string, string> = state === 'archived' ? { [STATUS_PARAM]: state } : {};
   return (
     <main id="main">
-      <h1>{t('list.title')}</h1>
-      <p>{t('list.intro')}</p>
-      {state === 'active' ? createForm : null}
-      <FilterNav
-        label={t('list.stateFilter')}
-        path={ctx.paths.segments}
-        name={STATUS_PARAM}
-        current={state === 'archived' ? state : undefined}
-        options={SEGMENT_STATES.map((value) => ({
-          value: value === 'active' ? undefined : value,
-          label: t(`list.states.${value}`),
-        }))}
-      />
-      {page.items.length === 0 ? <EmptyState title={t('list.empty')} /> : null}
-      <CardList>
-        {page.items.map((segment) => (
-          <CardListItem key={segment.segment_id}>
-            <h2>
-              <Link href={ctx.paths.segment(segment.segment_id)}>{segment.name}</Link>
-            </h2>
-            <SegmentSummary orgId={ctx.orgId} segment={segment} />
-          </CardListItem>
-        ))}
-      </CardList>
-      <Pager path={ctx.paths.segments} nextCursor={page.next_cursor} query={query} />
+      <PanelSayfa genis>
+        <PanelBaslik sag={action}>{t('list.title')}</PanelBaslik>
+        {state === 'active' ? createForm : null}
+        <LinkTabs
+          label={t('list.stateFilter')}
+          value={state}
+          className="mb-0"
+          items={SEGMENT_STATES.map((value) => ({
+            value,
+            href:
+              value === 'active'
+                ? ctx.paths.segments
+                : `${ctx.paths.segments}?${STATUS_PARAM}=${value}`,
+            label: t(`list.states.${value}`),
+          }))}
+        />
+        {page.items.length === 0 ? (
+          <YalinKart>
+            <BosDurum kind="start" title={t('list.empty')} />
+          </YalinKart>
+        ) : (
+          <SegmentTable items={page.items} href={ctx.paths.segment} />
+        )}
+        <Pager path={ctx.paths.segments} nextCursor={page.next_cursor} query={query} />
+      </PanelSayfa>
     </main>
   );
 }
@@ -121,29 +127,44 @@ export async function renderSegment(
   const form = s.archived_at ? null : await edit.render(s, segment.etag);
   return (
     <main id="main">
-      <h1>{s.name}</h1>
-      <p>
-        <Link href={ctx.paths.segments}>{t('backToList')}</Link>
-      </p>
-      <SegmentSummary orgId={ctx.orgId} segment={s} />
-      {s.archived_at ? (
-        <p>{t('archivedNote')}</p>
-      ) : (
-        <>
-          <SectionCard aria-labelledby="segment-edit-title">
-            <h2 id="segment-edit-title">{t(`form.${edit.title}`)}</h2>
-            {form}
-          </SectionCard>
-          <SectionCard aria-labelledby="segment-archive-title">
-            <h2 id="segment-archive-title">{t('form.archiveTitle')}</h2>
-            <p>{t('form.archiveIntro')}</p>
-            <ArchiveSegment
-              orgId={ctx.orgId}
-              segment={{ segment_id: s.segment_id, name: s.name }}
-            />
-          </SectionCard>
-        </>
-      )}
+      <PanelSayfa genis>
+        <PanelBaslik
+          sag={
+            <Link href={ctx.paths.segments} className={buttonVariants({ variant: 'secondary' })}>
+              {t('backToList')}
+            </Link>
+          }
+        >
+          {s.name}
+        </PanelBaslik>
+        <SegmentSummary orgId={ctx.orgId} segment={s} />
+        {s.archived_at ? (
+          <PanelBant>{t('archivedNote')}</PanelBant>
+        ) : (
+          <>
+            {edit.title === 'renameTitle' ? (
+              <YalinKart aria-labelledby="segment-edit-title">
+                <h2 id="segment-edit-title" className="m-0 panel-baslik-2">
+                  {t('form.renameTitle')}
+                </h2>
+                {form}
+              </YalinKart>
+            ) : (
+              form
+            )}
+            <YalinKart aria-labelledby="segment-archive-title">
+              <h2 id="segment-archive-title" className="m-0 panel-baslik-2">
+                {t('form.archiveTitle')}
+              </h2>
+              <p className="m-0 panel-govde text-muted-foreground">{t('form.archiveIntro')}</p>
+              <ArchiveSegment
+                orgId={ctx.orgId}
+                segment={{ segment_id: s.segment_id, name: s.name }}
+              />
+            </YalinKart>
+          </>
+        )}
+      </PanelSayfa>
     </main>
   );
 }

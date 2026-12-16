@@ -87,10 +87,17 @@ export function DefinitionFields({
   orgId,
   chosen,
   floor,
+  editor,
 }: {
   orgId: string;
   chosen: ChosenItems;
   floor: ValueFloor;
+  /**
+   * Kitle düzenleyicisi düzeni (WEB-113 prototip `kitle.html`): solda ad (`before`) + "Ölçütler" başlığı ve sayaç +
+   * boyutlar, sağda yapışkan "Tahmini kitle" kartı (sayım + formun eylemi `actions`). Verilmezse alt alta (hedefli
+   * gönderi formu).
+   */
+  editor?: { before: ReactNode; actions: ReactNode };
 }) {
   const t = useTranslations('segments.definition');
   const tCategories = useTranslations('clubs.categories');
@@ -110,10 +117,8 @@ export function DefinitionFields({
         label
       ),
   });
-  return (
-    <fieldset className={fieldClasses.fieldset}>
-      <legend className={fieldClasses.legend}>{t('group')}</legend>
-      <p>{t('intro', { max: MAX_DIMENSIONS })}</p>
+  const fields = (
+    <>
       <PickerField dimension="uni" chosen={chosen.uni} flagged={flagged}>
         {(add) => <UniversitySearch onPick={add} />}
       </PickerField>
@@ -146,6 +151,39 @@ export function DefinitionFields({
       {values.event.length > 0 ? (
         <CheckboxField name="definition.event_attended" hint={t('attendedHint')} />
       ) : null}
+    </>
+  );
+  if (editor) {
+    return (
+      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="flex min-w-0 flex-col gap-4">
+          {editor.before}
+          <fieldset className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0">
+            <legend className="sr-only">{t('group')}</legend>
+            <div className="flex flex-wrap items-baseline justify-between gap-3">
+              <h2 className="m-0 panel-baslik-2">{t('criteria')}</h2>
+              <DimensionCounter definition={definition} compact />
+            </div>
+            <p className="m-0 panel-govde-kucuk text-muted-foreground">{t('editorIntro')}</p>
+            {fields}
+          </fieldset>
+        </div>
+        <AudienceCount
+          orgId={orgId}
+          definition={definition}
+          floor={floor}
+          variant="aside"
+          actions={editor.actions}
+          empty={dimensionCount(definition) === 0}
+        />
+      </div>
+    );
+  }
+  return (
+    <fieldset className={fieldClasses.fieldset}>
+      <legend className={fieldClasses.legend}>{t('group')}</legend>
+      <p>{t('intro', { max: MAX_DIMENSIONS })}</p>
+      {fields}
       <DimensionCounter definition={definition} />
       <AudienceCount orgId={orgId} definition={definition} floor={floor} />
     </fieldset>
@@ -163,7 +201,13 @@ function TooSmallBadge() {
 }
 
 /** Boyut sayısı (en çok 4) ve formun boyut hatası; hata özetindeki bağlantı buraya odaklanır. */
-function DimensionCounter({ definition }: { definition: SegmentDefinitionDTO }) {
+function DimensionCounter({
+  definition,
+  compact = false,
+}: {
+  definition: SegmentDefinitionDTO;
+  compact?: boolean;
+}) {
   const t = useTranslations('segments.definition');
   const { id } = useFormMeta();
   const { control } = useFormContext();
@@ -172,9 +216,12 @@ function DimensionCounter({ definition }: { definition: SegmentDefinitionDTO }) 
   const errorKey = fieldErrorKey(errors, DIMENSIONS_FIELD);
   const counterId = fieldId(id, DIMENSIONS_FIELD);
   return (
-    <div className={fieldClasses.root}>
+    <div className={compact ? 'flex flex-col items-end gap-1' : fieldClasses.root}>
       {errorKey ? <FieldError id={`${counterId}-error`}>{tk(errorKey)}</FieldError> : null}
       <p
+        className={
+          compact ? 'm-0 panel-govde-kucuk font-semibold text-muted-foreground' : undefined
+        }
         id={counterId}
         tabIndex={-1}
         role="status"

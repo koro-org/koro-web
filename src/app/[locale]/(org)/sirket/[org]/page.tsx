@@ -1,179 +1,159 @@
-import { getLocale, getTranslations } from 'next-intl/server';
+import { getTranslations } from 'next-intl/server';
+import { type ReactNode, Suspense } from 'react';
 
-import { actionBarClassName } from '@/components/ui/action-bar';
-import { Badge } from '@/components/ui/badge';
-import { buttonVariants } from '@/components/ui/button';
-import { SectionCard } from '@/components/ui/card';
-import { DescriptionList } from '@/components/ui/description-list';
-import { EntitlementAvailability } from '@/features/entitlements/components/availability';
-import { fetchMine } from '@/features/me/server/fetch';
-import { orgTitle } from '@/features/org/metadata';
-import { openOrgPage, type OrgRouteParams } from '@/features/org/server/context';
-import { guardOrgPage } from '@/features/org/server/guard';
-import { companyPath } from '@/features/public/paths';
-import { todayIn } from '@/features/audit/filters';
-import type { SearchParams } from '@/features/org/list';
-import { CompanyStatsView } from '@/features/stats/components/company-stats';
-import { StatsRangeForm } from '@/features/stats/components/parts';
-import { isFiltered, NO_FILTERS, statsFilters } from '@/features/stats/filters';
-import { statsRange } from '@/features/stats/range';
-import { companyFilterOptions, companyFilterSet } from '@/features/stats/server/panel-filters';
-import { readStats } from '@/features/stats/server/read';
-import type { Locale } from '@/i18n/routing';
-import { Link } from '@/i18n/navigation';
+import { bolumHatasiMi, istekKimligi } from '@/components/koro/panel/hata';
+import { PanelHata } from '@/components/koro/panel/panel-hata';
 import {
-  getListOrgEntitlementsUrl,
-  type listOrgEntitlementsResponse,
-} from '@/lib/api/generated/endpoints/entitlements/entitlements';
+  KartAkisi,
+  KartIskeletleri,
+  PanelBant,
+  PanelBaslik,
+  PanelSayfa,
+  YalinKart,
+} from '@/components/koro/panel/panel-p2';
+import { companyAdminHint } from '@/features/company/roles';
+import { DonemCipiMetni } from '@/features/company/insights/period';
+import {
+  DuyuruKarti,
+  GonderimKarti,
+  IcgoruBos,
+  KitleKarti,
+  PaketKarti,
+  TalepKarti,
+  TeslimKarti,
+  YapilacaklarKarti,
+} from '@/features/company/insights/cards';
+import { hasNoInsights, visibleTodos } from '@/features/company/insights/model';
+import { fetchMine } from '@/features/me/server/fetch';
+import { STATUS_PARAM } from '@/features/org/list';
+import { orgTitle } from '@/features/org/metadata';
+import { type OrgContext, openOrgPage, type OrgRouteParams } from '@/features/org/server/context';
+import { guardOrgPage } from '@/features/org/server/guard';
+import { readStats } from '@/features/stats/server/read';
 import {
   getGetCompanyStatsUrl,
+  getGetOrgHomeSummaryUrl,
   type getCompanyStatsResponse,
+  type getOrgHomeSummaryResponse,
 } from '@/lib/api/generated/endpoints/stats/stats';
 import type { GetCompanyStatsParams } from '@/lib/api/generated/model';
 
 export const generateMetadata = orgTitle('overview');
 
 /**
- * Şirket paneli genel bakış (WEB-013): şirket özeti, kullanılabilir haklar (`listOrgEntitlements.available`; rolü
- * olmayan üyede Go 403 → özet gösterilmez) ve sık işler (bağlantılar kolaylık; yetki Go'da). İncelemedeki şirkette
- * (`pending_review`, WEB-036) neyin onayı beklediği ve bu sürede tamamlanabilecekler yazılır. Yönetim rolünde
- * istatistikler (WEB-049, BE-163 `getCompanyStats`; varsayılan son 30 gün; Go 403/404 → bölüm gizlenir), üniversite/
- * bölüm/sınıf/kulüp kategorisi süzgeçleri (WEB-085, BE-190, WEB-090; adreste, aralık seçiciyle aynı formda) ve sponsorluk sonuçları (BE-189).
+ * Şirket paneli Ana sayfa (WEB-113; prototip P2 `genel-bakis.html`, rota `/sirket/[org]`, ekranda ve menüde "Ana
+ * sayfa"). Üstte yapılacaklar (`getOrgHomeSummary.todos`: sayısı 0 olan satır gizli, `more` → "+"; satın alma işi
+ * olduğu için yalnız yönetici ipucunda), altında son 30 günün içgörü kartları (`getCompanyStats`, Go varsayılanı; dönem
+ * ve demografik filtre Sonuçlar sayfasında). İncelemedeki şirkette (`pending_review`) bant + kapalı "Duyuru yaz".
+ * Yükleniyor: kart iskeletleri (`Suspense`); bölüm hatası (Go 5xx/ağ) yerinde "Yüklenemedi." + Tekrar dene.
  */
-export default async function Page({
-  params,
-  searchParams,
-}: OrgRouteParams & { searchParams: Promise<SearchParams> }) {
+export default async function Page({ params }: OrgRouteParams) {
   const ctx = await openOrgPage(params, 'company');
+  const [t, tNav] = await Promise.all([
+    getTranslations('company.insights'),
+    getTranslations('org.nav.items'),
+  ]);
+  return (
+    <Suspense
+      fallback={
+        <main id="main">
+          <PanelSayfa>
+            <PanelBaslik>{tNav('home')}</PanelBaslik>
+            <KartIskeletleri adet={4} label={t('yukleniyor')} />
+          </PanelSayfa>
+        </main>
+      }
+    >
+      <AnaSayfa ctx={ctx} />
+    </Suspense>
+  );
+}
+
+async function AnaSayfa({ ctx }: { ctx: OrgContext }) {
   return guardOrgPage(async () => {
-    const today = todayIn(new Date());
-    const search = await searchParams;
-    const range = statsRange(search, today);
-    // Süzgeç seçenekleri önce (önbellekli public dizin): listede olmayan değer Go'ya gitmez.
-    const options = ctx.management
-      ? await companyFilterOptions(statsFilters(search, 'company'), (await getLocale()) as Locale)
-      : { filters: NO_FILTERS };
-    const [t, tSize, entitlements, stats] = await Promise.all([
-      getTranslations('company.overview'),
-      getTranslations('companies.sizeBands'),
-      fetchMine<listOrgEntitlementsResponse>(getListOrgEntitlementsUrl(ctx.orgId, { limit: 1 }), {
-        missing: [403],
-      }),
-      ctx.management
-        ? readStats<getCompanyStatsResponse>(
-            // Süzgeç değerleri `statsFilters`'ta sözleşmenin listesiyle denetlendi (kulüp kategorisi enum'u).
-            (query) => getGetCompanyStatsUrl(ctx.orgId, query as GetCompanyStatsParams),
-            range,
-            options.filters,
-          )
-        : null,
-    ]);
-    const filterSet = stats ? await companyFilterSet(options, stats, range) : null;
-    const company = ctx.org.company;
-    const size = company?.size_band;
-    const p = ctx.paths.company;
+    const tNav = await getTranslations('org.nav.items');
+    const baslik = (sag?: ReactNode) => <PanelBaslik sag={sag}>{tNav('home')}</PanelBaslik>;
+    const p = ctx.paths;
+    const admin = companyAdminHint(ctx.role);
+    let summary, stats;
+    try {
+      [summary, stats] = await Promise.all([
+        // Yapılacaklar ve dönem: her panel rolü okur; yetkisi olmayan öğe yanıtta yok (403 → bölüm yok).
+        fetchMine<getOrgHomeSummaryResponse>(getGetOrgHomeSummaryUrl(ctx.orgId), {
+          missing: [403],
+        }),
+        ctx.management
+          ? readStats<getCompanyStatsResponse>(
+              (query) => getGetCompanyStatsUrl(ctx.orgId, query as GetCompanyStatsParams),
+              {
+                query: {},
+                invalid: false,
+              },
+            )
+          : null,
+      ]);
+    } catch (error) {
+      if (!bolumHatasiMi(error)) throw error;
+      return (
+        <main id="main">
+          <PanelSayfa>
+            {baslik()}
+            <YalinKart>
+              <PanelHata istekKimligi={istekKimligi(error)} />
+            </YalinKart>
+          </PanelSayfa>
+        </main>
+      );
+    }
+    const tInsights = await getTranslations('company.insights');
+    const range = summary?.range ?? stats?.data.range;
+    const cip = range ? <DonemCipiMetni period="30" range={range} /> : undefined;
+    const todos = admin ? (summary?.todos ?? []) : [];
+    const todoHrefs = {
+      orders_awaiting_payment: `${p.company.orders}?${STATUS_PARAM}=awaiting_payment`,
+      deliveries_to_confirm: `${p.company.orders}?${STATUS_PARAM}=in_fulfilment`,
+    };
+    if (ctx.org.status === 'pending_review') {
+      return (
+        <main id="main">
+          <PanelSayfa>
+            {baslik(cip)}
+            <PanelBant ton="uyari">{tInsights('onay.bant')}</PanelBant>
+            <KartAkisi>
+              <YapilacaklarKarti on="ana" todos={todos} hrefs={todoHrefs} />
+              <IcgoruBos on="ana-onay" yazHref={p.newPost} incelemede />
+            </KartAkisi>
+          </PanelSayfa>
+        </main>
+      );
+    }
+    const data = stats?.data;
     return (
       <main id="main">
-        <h1>{t('title', { name: ctx.org.name })}</h1>
-        {ctx.org.status === 'pending_review' ? (
-          <SectionCard
-            aria-labelledby="company-pending-title"
-            className="border-warning-foreground/30 bg-warning text-warning-foreground"
-          >
-            <h2 id="company-pending-title">{t('pending.title')}</h2>
-            <p>{t('pending.body')}</p>
-            <p>{t('pending.meanwhile')}</p>
-            <ul className={actionBarClassName}>
-              <li>
-                <Link className={buttonVariants({ variant: 'outline' })} href={ctx.paths.profile}>
-                  {t('links.profile')}
-                </Link>
-              </li>
-              <li>
-                <Link
-                  className={buttonVariants({ variant: 'outline' })}
-                  href={ctx.paths.legalParties}
-                >
-                  {t('pending.legalParties')}
-                </Link>
-              </li>
-            </ul>
-          </SectionCard>
-        ) : null}
-        <DescriptionList>
-          <dt>{t('verification')}</dt>
-          <dd>
-            <Badge variant={ctx.org.verified ? 'success' : 'warning'}>
-              {ctx.org.verified ? t('verified') : t('notVerified')}
-            </Badge>
-          </dd>
-          {company?.sector_code ? (
-            <>
-              <dt>{t('sector')}</dt>
-              <dd>{company.sector_code}</dd>
-            </>
-          ) : null}
-          {size ? (
-            <>
-              <dt>{t('size')}</dt>
-              <dd>{tSize.has(size as never) ? tSize(size as never) : size}</dd>
-            </>
-          ) : null}
-          {company?.hq_city ? (
-            <>
-              <dt>{t('hqCity')}</dt>
-              <dd>{company.hq_city}</dd>
-            </>
-          ) : null}
-        </DescriptionList>
-        {entitlements ? <EntitlementAvailability available={entitlements.available} /> : null}
-        {ctx.management ? (
-          <ul className={actionBarClassName}>
-            <li>
-              <Link className={buttonVariants({ variant: 'outline' })} href={ctx.paths.offerings}>
-                {t('links.offerings')}
-              </Link>
-            </li>
-            <li>
-              <Link className={buttonVariants({ variant: 'outline' })} href={p.orders}>
-                {t('links.orders')}
-              </Link>
-            </li>
-            <li>
-              <Link className={buttonVariants({ variant: 'outline' })} href={p.discovery}>
-                {t('links.discovery')}
-              </Link>
-            </li>
-            <li>
-              <Link className={buttonVariants({ variant: 'outline' })} href={p.contactRequests}>
-                {t('links.contactRequests')}
-              </Link>
-            </li>
-            <li>
-              <Link className={buttonVariants({ variant: 'outline' })} href={ctx.paths.profile}>
-                {t('links.profile')}
-              </Link>
-            </li>
-          </ul>
-        ) : null}
-        {ctx.org.status === 'active' ? (
-          <p>
-            <Link href={companyPath(ctx.org.slug)}>{t('publicPage')}</Link>
-          </p>
-        ) : null}
-        {stats ? (
-          <>
-            <StatsRangeForm
-              id="company-stats-range"
-              path={ctx.paths.home}
-              range={stats.data.range}
-              today={today}
-              invalid={stats.invalid}
-              filters={filterSet ?? undefined}
-            />
-            <CompanyStatsView stats={stats.data} ctx={ctx} filtered={isFiltered(stats.applied)} />
-          </>
-        ) : null}
+        <PanelSayfa>
+          {baslik(cip)}
+          <KartAkisi>
+            <YapilacaklarKarti on="ana" todos={todos} hrefs={todoHrefs} />
+            {!data || (hasNoInsights(data) && visibleTodos(todos).length === 0) ? (
+              data ? (
+                <IcgoruBos on="ana-bos" yazHref={p.newPost} />
+              ) : null
+            ) : (
+              <>
+                <TeslimKarti
+                  on="ana"
+                  stats={data}
+                  href={admin ? todoHrefs.deliveries_to_confirm : undefined}
+                />
+                <GonderimKarti on="ana" stats={data} href={p.dispatches} />
+                <DuyuruKarti on="ana" stats={data} href={p.posts} />
+                <TalepKarti on="ana" stats={data} href={p.company.contactRequests} />
+                <KitleKarti on="ana" stats={data} href={p.segments} />
+                <PaketKarti on="ana" stats={data} href={admin ? p.offerings : undefined} />
+              </>
+            )}
+          </KartAkisi>
+        </PanelSayfa>
       </main>
     );
   });

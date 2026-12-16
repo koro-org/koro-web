@@ -103,7 +103,9 @@ describe('şirket paneli: önbellek ve KVKK', () => {
     const students = code(files.find((f) => f.path === memoryOnly[1])!.text);
     expect(students).toMatch(/\bqueryCompanyGrantedStudents\(orgId, \{ \.\.\.\(q \? \{ q \}/);
     const page = code(
-      files.find((f) => f.path === 'app/[locale]/(org)/sirket/[org]/ogrenciler/page.tsx')!.text,
+      files.find(
+        (f) => f.path === 'app/[locale]/(org)/sirket/[org]/kesif/erisim-verenler/page.tsx',
+      )!.text,
     );
     expect(page).toMatch(/getQueryCompanyGrantedStudentsUrl\(ctx\.orgId\), \{\s*search: /);
     expect(

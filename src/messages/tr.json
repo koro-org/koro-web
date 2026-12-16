@@ -400,6 +400,211 @@
       "conversations": "Konuşmalar",
       "conversation": "Konuşma"
     },
+    "insights": {
+      "donem": "{label} · {from} – {to}",
+      "donemAdi": {
+        "7": "Son 7 gün",
+        "30": "Son 30 gün",
+        "90": "Son 90 gün",
+        "ozel": "Seçili dönem"
+      },
+      "kapsam": {
+        "uygulanir": "Demografik filtre uygulanır",
+        "uygulanmaz": "Demografik filtre uygulanmaz"
+      },
+      "yukleniyor": "Yükleniyor",
+      "hata": {
+        "baslik": "Yüklenemedi.",
+        "metin": "Bölüm şu an gelmiyor. Biraz sonra yeniden dene.",
+        "istek": "İstek kimliği {id}",
+        "tekrar": "Tekrar dene"
+      },
+      "yapilacak": {
+        "etiket": "Yapılacaklar",
+        "bos": "Bekleyen işin yok.",
+        "orders_awaiting_payment": "Ödeme bekleyen <n>{sayi}</n> sipariş",
+        "deliveries_to_confirm": "Teslimi onaylanacak <n>{sayi}</n> kalem",
+        "eylem": {
+          "orders_awaiting_payment": "Siparişlere git",
+          "deliveries_to_confirm": "Teslimleri onayla"
+        }
+      },
+      "bos": {
+        "baslik": "Henüz gösterecek bir içgörü yok.",
+        "metin": "Duyuru yayımlayıp gönderim yaptığında kartlar burada birikir.",
+        "eylem": "Duyuru yaz"
+      },
+      "onay": {
+        "bant": "Koro ekibi şirket kaydını onaylayana kadar sipariş veremez, öğrenci keşfini ve iletişim taleplerini kullanamaz, duyuru yayımlayamazsın.",
+        "neden": "Koro ekibi şirket kaydını onaylayana kadar duyuru yayımlayamazsın."
+      },
+      "sayi": "Sayı",
+      "durum": "Durum",
+      "teslim": {
+        "etiket": "Sponsorluk teslimleri",
+        "cumle": "Teslim onayını bekleyen <n>{sayi}</n> kalem var.",
+        "eylem": "Teslimleri onayla",
+        "grafik": "Teslim durumları",
+        "tablo": "Teslim durumu"
+      },
+      "gonderim": {
+        "etiket": "Bildirim gönderimleri",
+        "cumle": "Gönderimlerin ulaştığı öğrenci: <sayi></sayi>.",
+        "eylem": "Gönderimleri gör",
+        "grafik": "Ulaşım",
+        "hedeflenen": "Hedeflenen",
+        "ulasan": "Ulaşan",
+        "adim": "Adım",
+        "kisi": "Öğrenci",
+        "durumlar": "Gönderim durumları",
+        "gizlilik": "Gizlilik için sayılar yuvarlanır ve küçük bir sapma eklenir; aynı seçim aynı sayıyı gösterir. Ulaşan sayı süzme sonrası azalabilir."
+      },
+      "duyuru": {
+        "etiket": "Duyuru erişimi",
+        "cumle": "Dönemde <n>{published}</n> duyuru yayımladın; <n>{targeted}</n> tanesi hedefli.",
+        "eylem": "Duyuruları gör",
+        "yayimlanan": "Yayımlanan",
+        "hedefli": "Hedefli",
+        "begeni": "Beğeni",
+        "kaydetme": "Kaydetme"
+      },
+      "talep": {
+        "etiket": "İletişim talepleri",
+        "cumle": "İletişim taleplerinin kabul oranı <sayi></sayi>.",
+        "oranYok": "Kabul oranı için veri yok: henüz yanıtlanan talep yok.",
+        "eylem": "Talepleri gör",
+        "grafik": "Talepler",
+        "tanimSoru": "Kabul oranı nasıl hesaplanır?",
+        "tanimDugme": "Kabul oranı: tanım",
+        "tanim": "Kabul edilen / yanıtlanan (kabul, ret, süresi dolan) talepler."
+      },
+      "kitle": {
+        "etiket": "Kitleler",
+        "cumle": "<n>{active}</n> etkin kitlen var; en büyüğü <sayi></sayi>.",
+        "cumleBos": "<n>{active}</n> etkin kitlen var.",
+        "eylem": "Kitleleri gör",
+        "grafik": "Kitle büyüklükleri",
+        "tablo": "Kitle",
+        "tahmin": "Tahmin"
+      },
+      "paket": {
+        "etiket": "Paket hakların",
+        "cumle": "{ozellik} hakkından <n>{kalan}</n> tanesi kaldı.",
+        "eylem": "Paketlere bak",
+        "grafik": "Paket kullanımı",
+        "tablo": "Hak"
+      },
+      "ozellik": {
+        "targeted_post": "Hedefli gönderi",
+        "targeted_dispatch": "Hedefli bildirim",
+        "contact_request": "İletişim talebi",
+        "discovery_access": "Keşif erişimi"
+      },
+      "teslimDurumu": {
+        "pending": "Bekliyor",
+        "marked": "Satıcı teslim ettiğini bildirdi",
+        "fulfilled": "Teslim edildi",
+        "disputed": "İtirazlı",
+        "cancelled": "İptal edildi"
+      },
+      "talepDurumu": {
+        "pending": "Yanıt bekliyor",
+        "accepted": "Kabul edildi",
+        "declined": "Reddedildi",
+        "expired": "Süresi doldu",
+        "withdrawn": "Geri çekildi"
+      },
+      "gonderimDurumu": {
+        "scheduled": "Planlandı",
+        "running": "Gönderiliyor",
+        "completed": "Tamamlandı",
+        "cancelled": "İptal edildi",
+        "failed": "Gönderilemedi"
+      },
+      "siparisDurumu": {
+        "awaiting_payment": "Ödeme bekliyor",
+        "paid": "Ödendi",
+        "in_fulfilment": "Teslim sürüyor",
+        "completed": "Tamamlandı",
+        "cancelled": "İptal edildi",
+        "expired": "Süresi doldu",
+        "partially_refunded": "Kısmen iade edildi",
+        "refunded": "İade edildi",
+        "disputed": "İtirazlı"
+      },
+      "etkinlikDurumu": {
+        "draft": "Taslak",
+        "published": "Yaklaşıyor",
+        "cancelled": "İptal edildi",
+        "completed": "Yapıldı"
+      },
+      "sonuclar": {
+        "baslik": "Sonuçlar",
+        "donem": "Dönem",
+        "filtre": "Filtre",
+        "tum": {
+          "university_id": "Tüm üniversiteler",
+          "department_id": "Tüm bölümler",
+          "class_year": "Tüm sınıflar",
+          "club_category": "Tüm kategoriler"
+        },
+        "uygula": "Filtreyi uygula",
+        "temizle": "Filtreleri temizle",
+        "not": "Dönem bütün kartlara uygulanır. Demografik filtre yalnız Kitleler ve Bildirim gönderimleri kartlarını daraltır.",
+        "gecersizDonem": "Seçtiğin dönem uygulanamadı; son 30 gün gösteriliyor.",
+        "filtreBos": "Bu filtreyle kayıt yok.",
+        "filtreBosMetin": "Seçtiğin üniversite ve bölüm için yeterli veri yok (10’dan az öğrenci).",
+        "bos": "Bu dönemde sonuç yok.",
+        "bosMetin": "Dönemi uzatabilir ya da bir duyuru yayımlayabilirsin.",
+        "bosEylem": "Duyuru yaz"
+      },
+      "sponsor": {
+        "baslik": "Sponsorluk sonuçları",
+        "gorunum": "Görünüm",
+        "kartlar": "Kartlar",
+        "tablo": "Tablo",
+        "ozet": {
+          "orders": "Dönemde sipariş",
+          "event_count": "Bağlı etkinlik",
+          "lines": "Teslim kalemi",
+          "delivered": "Teslim edilen",
+          "awaiting_confirmation": "Onayını bekleyen"
+        },
+        "teslimCumle": "Teslim edilen kalem: <n>{delivered}</n> / <n>{lines}</n>.",
+        "girisCumle": "Giriş yapan: <sayi></sayi>.",
+        "katilimYok": "Katılım henüz yok.",
+        "katilim": "Kayıt <kayit></kayit> · giriş <giris></giris>",
+        "veriYok": "Veri yok",
+        "yapilmadi": "Etkinlik henüz yapılmadı",
+        "teslimMetni": "{delivered, number} / {lines, number} teslim edildi",
+        "kanit": "Kanıt",
+        "var": "Var",
+        "yok": "Yok",
+        "reddedildi": "{count, number} reddedildi",
+        "dosya": "{count, number} dosya eklendi",
+        "siparisleriGor": "Siparişleri gör",
+        "siparisleriGorEtiket": "{title}: siparişleri gör",
+        "sutun": {
+          "etkinlik": "Etkinlik",
+          "durum": "Durum ve sipariş",
+          "teslim": "Teslim",
+          "katilim": "Katılım (tahmin)",
+          "kanit": "Kanıt"
+        },
+        "yan": {
+          "tarih": "Tarih",
+          "durum": "Durum",
+          "siparis": "Sipariş",
+          "teslim": "Teslim",
+          "kanit": "Kanıt",
+          "katilim": "Katılım (tahmin)",
+          "kapat": "Kapat"
+        },
+        "gosterge": "Teslim çubuğu göstergesi",
+        "ilkleri": "İlk {shown, number} etkinlik gösteriliyor (toplam {total, number}).",
+        "okunamadi": "Etkinlik bilgisi okunamadı"
+      }
+    },
     "overview": {
       "title": "{name} şirket paneli",
       "verification": "Doğrulama",
@@ -1530,9 +1735,83 @@
       "emptyEvent": "Bu etkinliğe bağlı sipariş yok."
     },
     "order": {
+      "pageTitle": "Sipariş",
+      "adminOnly": "Siparişleri yalnız şirket yöneticileri görür.",
+      "adminOnlyNote": "Recruiter rolünde satın alma ekranları kapalıdır.",
+      "toHome": "Ana sayfaya dön",
+      "notFound": "Sipariş bulunamadı.",
+      "notFoundNote": "Bağlantı eski olabilir ya da sipariş başka bir şirkete ait.",
+      "timeline": {
+        "label": "Sipariş durumu",
+        "step": "Adım {step, number} / {total, number}",
+        "awaitingPayment": "Ödeme bekliyor",
+        "paid": "Ödendi",
+        "delivering": "Teslim ediliyor",
+        "delivered": "Teslim edildi",
+        "closed": "Kapandı",
+        "disputed": "İtirazlı",
+        "disputedNote": "Yan dal: kalem için itiraz açık."
+      },
+      "next": {
+        "label": "Sıradaki adım",
+        "pay": "Havale ile {amount} öde; son gün {date}.",
+        "paymentInfo": "Havale bilgilerini gör",
+        "directUnavailable": "Bir satıcının onaylı banka hesabı şu an yok: doğrudan havale talimatı verilemiyor. Satıcı hesabını onaylatınca talimat açılır.",
+        "expired": "Ödeme gelmediği için sipariş süresi doldu.",
+        "expiredNote": "Aynı paketi yeniden sipariş edebilirsin.",
+        "offerings": "Paketlere bak",
+        "awaiting": "Onayını bekleyen {count, number} kalem var.",
+        "disputeOpen": "Bir kalem için itiraz açık; Koro ekibi inceliyor, sonucu burada görürsün.",
+        "disputeUntil": "İtiraz için son gün: {date}",
+        "evidenceRejected": "Kanıt reddedildi; kanıt kabul edilene kadar onaylayamazsın",
+        "completed": "Teslimi onayladın; sipariş tamamlandı.",
+        "completedNote": "Kalem Teslim edildi olarak kapandı ve yapılacaklar listesinden düştü.",
+        "disputed": "İtirazın iletildi; Koro ekibi inceliyor.",
+        "disputedNote": "Sonucu bu sayfada görürsün."
+      },
+      "columns": {
+        "package": "Paket",
+        "quantity": "Adet",
+        "amount": "Tutar",
+        "fulfillment": "Teslim durumu",
+        "evidence": "Kanıt"
+      },
+      "evidenceStates": {
+        "clean": "Var",
+        "pending": "Taranıyor",
+        "rejected": "Reddedildi",
+        "none": "Yok"
+      },
+      "summary": {
+        "label": "Sipariş özeti",
+        "amount": "Tutar",
+        "amountNote": "Toplam, siparişteki kalemlerin yanıttan gelen tutarıdır.",
+        "order": "Sipariş",
+        "refund": "İade",
+        "refundLink": "İade talebi oluştur"
+      },
+      "dialogs": {
+        "confirm": "Teslimi onayla",
+        "confirmTitle": "Teslimi onaylıyor musun?",
+        "confirmBody": "{title} kalemi teslim edildi olarak işaretlenir ve itiraz hakkın kapanır.",
+        "back": "Vazgeç",
+        "confirmed": "Teslim onaylandı.",
+        "dispute": "İtiraz et",
+        "disputeTitle": "İtiraz et",
+        "disputeBody": "{title} kalemi için itiraz nedenini yaz. Koro ekibi inceler; sonucu bu sayfada görürsün.",
+        "disputeReason": "İtiraz nedeni",
+        "disputed": "İtiraz iletildi.",
+        "cancel": "Siparişi iptal et",
+        "cancelTitle": "Siparişi iptal etmek istiyor musun?",
+        "cancelBody": "İptal edilen sipariş geri açılmaz; yeniden sipariş vermen gerekir.",
+        "cancelKeep": "Sipariş kalsın",
+        "cancelReason": "İptal nedeni",
+        "cancelled": "Sipariş iptal edildi.",
+        "download": "İndir"
+      },
       "back": "Siparişlere dön",
       "title": "Sipariş {no}",
-      "reference": "Havale referans kodu",
+      "reference": "Referans kodu",
       "status": "Durum",
       "dates": {
         "placedAt": "Verildi",
@@ -1572,8 +1851,8 @@
       },
       "fulfillment": {
         "not_applicable": "Gerekmiyor",
-        "pending": "Bekliyor",
-        "marked": "Satıcı teslim ettiğini bildirdi",
+        "pending": "Teslim bekliyor",
+        "marked": "Onayını bekliyor",
         "fulfilled": "Teslim edildi",
         "disputed": "İtirazlı",
         "cancelled": "İptal edildi"
@@ -3059,13 +3338,13 @@
     "nav": {
       "items": {
         "home": "Ana sayfa",
+        "results": "Sonuçlar",
         "events": "Etkinlikler",
         "members": "Üyeler",
         "posts": "Duyurular",
-        "campaigns": "Kampanyalar",
         "sponsorship": "Sponsorluk",
         "finance": "Finans",
-        "candidates": "Adaylar",
+        "discovery": "Keşif",
         "messages": "Mesajlar",
         "approvals": "Onaylar",
         "clubs": "Kulüpler",
@@ -3073,6 +3352,7 @@
       },
       "tabs": {
         "overview": "Ana sayfa",
+        "results": "Sonuçlar",
         "events": "Etkinlikler",
         "importedEvents": "Öneriler",
         "members": "Üyeler",
@@ -3080,6 +3360,7 @@
         "invitations": "Davetler",
         "team": "Ekip",
         "posts": "Gönderiler",
+        "compose": "Duyuru yaz",
         "dispatches": "Gönderimler",
         "segments": "Kitleler",
         "packages": "Paketler",
@@ -3093,7 +3374,7 @@
         "companyProfile": "Şirket profili",
         "profile": "Profil",
         "audit": "Denetim kaydı",
-        "catalog": "Keşfet",
+        "catalog": "Paketler",
         "orders": "Siparişler",
         "entitlements": "Haklar",
         "refundRequests": "İadeler",
@@ -3166,6 +3447,7 @@
     "titles": {
       "clubPicker": "Kulüp paneli",
       "overview": "Genel bakış",
+      "results": "Sonuçlar",
       "profile": "Profil",
       "members": "Üyeler",
       "memberCard": "Üye kartı",
@@ -3188,10 +3470,11 @@
       "newPost": "Yeni gönderi",
       "newTargetedPost": "Hedefli gönderi",
       "post": "Gönderi",
-      "dispatches": "Dağıtımlar",
-      "dispatch": "Dağıtım",
-      "segments": "Segmentler",
-      "segment": "Segment",
+      "dispatches": "Gönderimler",
+      "dispatch": "Gönderim ayrıntısı",
+      "segments": "Kitleler",
+      "segment": "Kitle",
+      "newSegment": "Kitle oluştur",
       "offerings": "Teklifler",
       "newOffering": "Yeni teklif",
       "offering": "Teklif",
@@ -3891,6 +4174,36 @@
     "reason": "Gerekçe:"
   },
   "postsManage": {
+    "sonuclar": {
+      "baslik": "Gönderiler",
+      "yaz": "Duyuru yaz",
+      "hedefli": "Hedefli gönderi",
+      "sekmeAdi": "Duyuru durumu",
+      "tablo": "Duyuru sonuçları",
+      "sutun": {
+        "baslik": "Başlık",
+        "tur": "Tür",
+        "kitle": "Kitle",
+        "durum": "Durum",
+        "yayin": "Yayın",
+        "begeni": "Beğeni",
+        "kaydetme": "Kaydetme",
+        "gonderim": "Gönderim"
+      },
+      "hedef": {
+        "public": "Herkese açık",
+        "followers": "Takipçiler",
+        "segment": "Kitle"
+      },
+      "tanitim": "Tanıtım",
+      "gonderimYok": "Gönderim yok",
+      "gonderimGor": "Gönderimi gör",
+      "ulasti": "<sayi></sayi> ulaştı",
+      "bos": "Henüz duyuru yok.",
+      "bosMetin": "İlk duyurunu yayımladığında sonuçları burada görürsün.",
+      "filtreBos": "Bu filtreyle kayıt yok.",
+      "temizle": "Filtreleri temizle"
+    },
     "newTitle": "Yeni gönderi",
     "newIntro": "Gönderi taslak olarak kaydedilir; listeden yayımlarsın. Yeni kulüplerin ilk gönderileri yayımlanmadan önce moderatör onayından geçer.",
     "companyCommercial": "Şirket gönderisi her zaman tanıtım (ticari) etiketlidir: reşit olmayanlara gösterilmez.",
@@ -3923,8 +4236,8 @@
     },
     "statuses": {
       "draft": "Taslak",
-      "pending_review": "Onay bekliyor",
-      "published": "Yayımlandı",
+      "pending_review": "İncelemede",
+      "published": "Yayında",
       "hidden": "Gizlendi",
       "removed": "Kaldırıldı"
     },
@@ -4053,6 +4366,23 @@
     "companyIntro": "Şirketin duyuruları herkese açık, takipçilere ya da hedefli bir kitleye gösterilir. Şirket gönderileri her zaman tanıtım (ticari) etiketlidir ve reşit olmayanlara gösterilmez."
   },
   "outreach": {
+    "detail": {
+      "cizelge": "Gönderim durumu",
+      "durum": "Gönderim durumu",
+      "ulasti": "Kaç öğrenciye ulaştı",
+      "ulasacak": "Kaç öğrenciye ulaşacak",
+      "planli": "Gönderim planlandı; sayılar gönderim başlayınca görünür.",
+      "planliNot": "Sayılar yuvarlanır ve gizlilik eşiğiyle verilir.",
+      "cumle": "Gönderimin ulaştığı öğrenci: <sayi></sayi>.",
+      "cumleBasarisiz": "Gönderim tamamlanamadı: ulaşan öğrenci <sayi></sayi>.",
+      "izinVeren": "İzin veren",
+      "kitle": "Kitle",
+      "bosBaslik": "Gönderim",
+      "bulunamadi": "Gönderim bulunamadı.",
+      "bulunamadiMetin": "Bağlantı eski olabilir ya da gönderim başka bir şirkete ait.",
+      "gonderilereDon": "Gönderiler’e dön",
+      "duyuruyuGor": "Duyuruyu gör"
+    },
     "estimate": {
       "atLeast": "en az {count, number} öğrenci",
       "belowThreshold": "10'dan az öğrenci",
@@ -4060,6 +4390,22 @@
       "approx": "yaklaşık {count, number} öğrenci"
     },
     "count": {
+      "aside": {
+        "label": "Tahmini kitle",
+        "empty": "En az bir ölçüt seç.",
+        "count": "Say",
+        "recount": "Yeniden say",
+        "approx": "<q>yaklaşık</q> {count, number} öğrenci",
+        "below": "10’dan az öğrenci",
+        "belowBody": "Bu seçim 10’dan az öğrenciye ulaşıyor; sayı gösterilmez.",
+        "tooSmall": "Çok az öğrenci",
+        "tooSmallBody": "Bu seçim diğer ölçütlerle birlikte çok az öğrenciye ulaşıyor. Bir ölçütü kaldır ya da ölçütleri genişlet.",
+        "exhausted": "Günlük sayım hakkın bitti.",
+        "exhaustedBody": "Hakkın yarın yenilenir. Ölçütlerin burada duruyor.",
+        "unchanged": "Ölçütler değişmedi; aynı seçim aynı sayıyı gösterir.",
+        "privacy": "Gizlilik için sayılar yuvarlanır ve küçük bir sapma eklenir; aynı seçim aynı sayıyı gösterir.",
+        "budget": "Sayım günlük bütçeyle sınırlıdır. Tanım değişmeden yeniden sayılmaz."
+      },
       "count": "Kitleyi say",
       "counting": "Sayılıyor…",
       "result": "Tahmini kitle:",
@@ -4109,31 +4455,36 @@
       "openPost": "Gönderi",
       "openSegment": "Segment",
       "open": "Ayrıntı",
-      "cancel": "Dağıtımı iptal et",
-      "cancelConfirm": "Planlanmış bildirim iptal edilsin mi?"
+      "cancel": "İptal et",
+      "cancelTitle": "Gönderimi iptal etmek istiyor musun?",
+      "cancelKeep": "Gönderim kalsın",
+      "cancelSubmit": "Gönderimi iptal et",
+      "cancelled": "Gönderim iptal edildi.",
+      "cancelConfirm": "Planlanan gönderim hiç gönderilmez. Duyurun yayında kalır."
     },
     "failureReasons": {
       "unknown": "Dağıtım tamamlanamadı."
     },
     "list": {
-      "title": "Dağıtımlar",
-      "empty": "Henüz dağıtım yok.",
+      "title": "Gönderimler",
+      "empty": "Henüz gönderim yok.",
+      "toPosts": "Gönderilere git",
       "intro": "Hedefli gönderilerin kitlesine giden bildirimler. Bildirimi gönderi listesinden ya da hedefli gönderi formundan planlarsın."
     }
   },
   "segments": {
-    "backToList": "Segmentlere dön",
+    "backToList": "Kitlelere dön",
     "archivedNote": "Bu segment arşivlendi: değiştirilemez ve hedefli gönderide seçilemez.",
     "form": {
-      "createTitle": "Yeni segment",
-      "name": "Segment adı",
-      "nameHint": "2–100 karakter; yalnız kuruluşun yönetimi görür.",
+      "createTitle": "Kitle oluştur",
+      "name": "Kitle adı",
+      "nameHint": "2 ile 100 karakter arası.",
       "definitionNote": {
         "club": "Kulüp segmenti kulübün üyelerini kapsar. Kaydedince kitle yeniden sayılır (kulübün günlük sayım hakkından düşer).",
         "university": "Üniversite segmenti üniversitenin öğrencilerini kapsar.",
         "company": "Şirket segmenti aşağıda tanımladığın kitleyi kapsar. Kaydedince kitle yeniden sayılır (şirketin günlük sayım hakkından düşer)."
       },
-      "create": "Segmenti kaydet",
+      "create": "Kitle oluştur",
       "save": "Adı kaydet",
       "renameTitle": "Adını değiştir",
       "archiveTitle": "Arşivle",
@@ -4156,8 +4507,8 @@
       "estimateNote": "Yaklaşık: gizlilik için sayılar yuvarlanır ve küçük bir sapma eklenir; aynı seçim aynı sayıyı gösterir."
     },
     "list": {
-      "title": "Segmentler",
-      "empty": "Bu listede segment yok.",
+      "title": "Kitleler",
+      "empty": "Bu listede kitle yok.",
       "stateFilter": "Segmentleri süz",
       "intro": "Segment, hedefli gönderilerde tekrar kullanılan kayıtlı bir kitledir. Tahminler her gün yenilenir; kişi listesi gösterilmez.",
       "states": {
@@ -4167,8 +4518,10 @@
     },
     "definition": {
       "group": "Kitle tanımı",
+      "criteria": "Ölçütler",
+      "editorIntro": "Bir boyutta birden çok seçim “ya da”, boyutlar arasında “ve” demektir.",
       "intro": "Bir boyutta seçtiklerinden biri yeter; boyutlar birlikte kitleyi daraltır. En çok {max, number} boyut birlikte kullanılabilir.",
-      "dimensions": "Kullanılan boyut: {count, number}/{max, number}",
+      "dimensions": "{count, number}/{max, number} ölçüt",
       "dimensionsLabel": "Boyutlar",
       "tooManyDimensions": "En çok 4 boyut birlikte kullanılabilir; bir boyutu boşalt.",
       "noDimension": "En az bir boyut seç.",

@@ -277,11 +277,14 @@ function companyPanelPaths(home: string) {
   const orders = `${home}/siparisler`;
   const refundRequests = `${home}/iade-talepleri`;
   const entitlements = `${home}/haklar`;
+  // Keşif menü öğesinin sekmeleri yolun altında (WEB-113, Q-99): Keşif, Erişim verenler, İletişim talepleri.
   const discovery = `${home}/kesif`;
-  const students = `${home}/ogrenciler`;
-  const contactRequests = `${home}/iletisim-talepleri`;
+  const students = `${discovery}/erisim-verenler`;
+  const contactRequests = `${discovery}/iletisim-talepleri`;
   const conversations = `${home}/konusmalar`;
   return {
+    // Sonuçlar (WEB-113, Q-99): dönem ve demografik filtreli içgörü kartları + sponsorluk sonuçları.
+    results: `${home}/sonuclar`,
     cart: `${home}/sepet`,
     orders,
     order: (orderId: string) => `${orders}/${orderId}`,
@@ -308,10 +311,11 @@ function companyPanelPaths(home: string) {
 export function orgPanelPaths(kind: PanelKind, orgId: string) {
   const home = `${ORG_PANEL_PATHS[kind]}/${orgId}`;
   const events = `${home}/etkinlikler`;
-  // İletişim (WEB-011): gönderiler/duyurular, hedefli dağıtımlar, segmentler, denetim kaydı.
+  // İletişim (WEB-011): gönderiler/duyurular, hedefli dağıtımlar, segmentler, denetim kaydı. Dağıtım ve segment
+  // "Duyurular" menü öğesinin sekmeleri: yolları onun altında, menü adıyla (WEB-113, Q-99: Gönderimler, Kitleler).
   const posts = `${home}/duyurular`;
-  const dispatches = `${home}/dagitimlar`;
-  const segments = `${home}/segmentler`;
+  const dispatches = `${posts}/gonderimler`;
+  const segments = `${posts}/kitleler`;
   return {
     home,
     profile: `${home}/profil`,
@@ -330,6 +334,8 @@ export function orgPanelPaths(kind: PanelKind, orgId: string) {
     dispatches,
     dispatch: (dispatchId: string) => `${dispatches}/${dispatchId}`,
     segments,
+    // Kitle düzenleyicisi (WEB-113, prototip `kitle.html` "Kitle oluştur"): statik `yeni` UUID'li `[segment]`'ten önce.
+    newSegment: `${segments}/yeni`,
     segment: (segmentId: string) => `${segments}/${segmentId}`,
     audit: `${home}/denetim`,
     ...commercePanelPaths(home),
@@ -459,6 +465,29 @@ export const ADMIN_PATHS = {
   finance: ADMIN_FINANCE_PATHS,
 } as const;
 
+const PANEL_ORG = `/:panel(kulup|sirket)/:org([0-9a-fA-F-]{36})`;
+const COMPANY_ORG = `${COMPANY_PANEL_PATH}/:org([0-9a-fA-F-]{36})`;
+
+/** Panelde adı değişen sekme sayfaları (eski yol → yeni yol; alt yollar `:rest*` ile taşınır). */
+const PANEL_MOVED_PATHS = [
+  {
+    source: `${PANEL_ORG}/dagitimlar/:rest*`,
+    destination: '/:panel/:org/duyurular/gonderimler/:rest*',
+  },
+  {
+    source: `${PANEL_ORG}/segmentler/:rest*`,
+    destination: '/:panel/:org/duyurular/kitleler/:rest*',
+  },
+  {
+    source: `${COMPANY_ORG}/ogrenciler/:rest*`,
+    destination: `${COMPANY_PANEL_PATH}/:org/kesif/erisim-verenler/:rest*`,
+  },
+  {
+    source: `${COMPANY_ORG}/iletisim-talepleri/:rest*`,
+    destination: `${COMPANY_PANEL_PATH}/:org/kesif/iletisim-talepleri/:rest*`,
+  },
+] as const;
+
 /**
  * Kalıcı taşınan yollar (07 §3: 308, her dil öneki için, sorgu dizesi korunur; `next.config.ts` `redirects()`).
  * Kaynak yol eski sayfanın adresidir (Next yol deseni); hedefte çapa ya da sorgu olabilir. Toplama kaynağının eski
@@ -467,6 +496,8 @@ export const ADMIN_PATHS = {
  */
 export const MOVED_PATHS = [
   { source: BOT_INFO_PATH, destination: `${SOURCES_PATH}#${KOROBOT_ANCHOR}` },
+  // Panel menüsü (WEB-113, Q-99): "Kampanyalar" → Duyurular, "Adaylar" → Keşif; sekme sayfaları öğenin yolunun altında.
+  ...PANEL_MOVED_PATHS,
   {
     source: `${adminIngestSources}/:kaynak([0-9a-fA-F-]{36})`,
     destination: `${adminIngestSources}?secili=:kaynak`,

@@ -802,18 +802,20 @@ test.describe('oturumlu', () => {
     // WEB-085: etkinlik seçimi dönemin etkinliklerinden.
     await expect(page.getByLabel(S.filters.event, { exact: true })).toBeVisible();
 
+    // WEB-113 (P2): Ana sayfa içgörü kartları; dönem ve filtreler Sonuçlar sayfasında.
+    const I = tr.company.insights;
     await audit(page, `/sirket/${COMPANY_ID}`);
-    const audience = page.getByRole('region', { name: S.company.audience.title });
-    // WEB-090 (BE-203): segment tahmini yaklaşık ("≈ N"), not sapmayı söyler.
-    await expect(audience.getByText('≈ 250')).toBeVisible();
-    await expect(audience.getByText(S.estimate.audienceNote)).toBeVisible();
-    await expect(audience.getByText('< 10')).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: /etkin kitlen var; en büyüğü yaklaşık 250 öğrenci/ }),
+    ).toBeVisible();
+    await audit(page, `/sirket/${COMPANY_ID}/sonuclar`);
     // WEB-085 (BE-189): sponsorluk sonuçları; okunamayan etkinlik, eşik altı katılım.
-    const sponsorship = page.getByRole('region', { name: S.company.sponsorship.title });
-    await expect(sponsorship.getByText('Robot Yarışması Hazırlık Atölyesi')).toBeVisible();
-    await expect(sponsorship.getByText(S.company.sponsorship.unreadable)).toBeVisible();
-    await expect(sponsorship.getByText(/Katılan: yeterli veri yok/)).toBeVisible();
-    // WEB-086 (BE-199): etkinlik satırından o etkinliğin siparişlerine; süzgeç notu ve kaldırma bağlantısı.
+    const sponsorship = page.getByRole('region', { name: I.sponsor.baslik });
+    await expect(
+      sponsorship.getByRole('heading', { name: 'Robot Yarışması Hazırlık Atölyesi' }),
+    ).toBeVisible();
+    await expect(sponsorship.getByRole('heading', { name: I.sponsor.okunamadi })).toBeVisible();
+    // WEB-086 (BE-199): etkinlik kartından o etkinliğin siparişlerine; süzgeç notu ve kaldırma bağlantısı.
     // Sayfa denetimi tam yüklemeyle: Cache Components istemci geçişinde önceki sayfayı Activity ile gizli tutar
     // (`display: none`, DOM'da), `main#main` sayısı o an 2 olur (Next "preserving-ui-state" rehberi).
     const ordersHref = `/sirket/${COMPANY_ID}/siparisler?etkinlik=${REGISTRATION_ID}`;
@@ -825,23 +827,21 @@ test.describe('oturumlu', () => {
     await expect(
       page.getByRole('link', { name: tr.purchases.orders.eventFilterClear }),
     ).toHaveAttribute('href', `/sirket/${COMPANY_ID}/siparisler`);
-    await audit(page, `/sirket/${COMPANY_ID}`);
-    // Süzgeç (BE-190): aralıkla aynı GET formu, adrese yazılır, yalnız kitle/dağıtım kartında not.
+    await audit(page, `/sirket/${COMPANY_ID}/sonuclar`);
+    // Filtre (BE-190): dönemle aynı GET formu, adrese yazılır; yalnız kitle ve gönderim kartlarında rozet.
     await page.getByLabel(S.filters.classYear, { exact: true }).selectOption('3');
-    await page.getByRole('button', { name: S.range.apply }).click();
+    await page.getByRole('button', { name: I.sonuclar.uygula }).click();
     await page.waitForURL(/sinif=3/);
-    await expect(audience.getByText(S.filters.filteredCard)).toBeVisible();
-    await expect(page.getByRole('link', { name: S.filters.clear })).toBeVisible();
-    await expectPageChecks(page, '/sirket (süzgeç seçili)');
-    // WEB-090 (BE-207): kulüp kategorisi süzgeci aynı formda, hassas kategori seçeneklerde yok.
+    await expect(page.getByRole('link', { name: I.sonuclar.temizle }).first()).toBeVisible();
+    await expectPageChecks(page, '/sirket/…/sonuclar (filtre seçili)');
+    // WEB-090 (BE-207): kulüp kategorisi aynı formda, hassas kategori seçeneklerde yok.
     const category = page.getByLabel(S.filters.clubCategory, { exact: true });
     await expect(
       category.locator('option', { hasText: tr.clubs.categories.religious }),
     ).toHaveCount(0);
     await category.selectOption('technology');
-    await page.getByRole('button', { name: S.range.apply }).click();
+    await page.getByRole('button', { name: I.sonuclar.uygula }).click();
     await page.waitForURL(/kategori=technology/);
-    await expect(audience.getByText(S.filters.filteredCard)).toBeVisible();
 
     await audit(page, `/universite/${UNIVERSITY_ID}`);
     await expect(page.getByRole('region', { name: S.university.students.title })).toBeVisible();
