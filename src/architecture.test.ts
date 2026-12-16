@@ -146,4 +146,25 @@ describe('mimari', () => {
       .map(({ path }) => path);
     expect(images).toEqual(['features/public/components/public-image.tsx']);
   });
+
+  it('satır içi <svg> yalnız istemci modülünde (WEB-122: SVG içi akış sarmalayıcısı CSP’ye takılır)', () => {
+    // Sunucu bileşeninin `<svg>` çocuklarını React Flight uzun satırda ayrı satıra erteleyebilir (`$L…`); Fizz o
+    // çocuğu `<svg aria-hidden="true" style="display:none">` sarmalayıcısıyla akıtır (HTML'deki `<div hidden>`'ın
+    // SVG karşılığı, React'te sabit), satır içi stil nonce alamaz. İstemci modülündeki çizimi Fizz tek parça üretir.
+    // Çocukları sunucudan gelen (`children` alan) istemci SVG'si de aynı riski taşır: çizimi modülün kendisi kurar.
+    const code = (text: string) =>
+      text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+    const exempt = [
+      // Örnek görselin `data:` adresi için SVG dizgisi (React öğesi değil).
+      'features/component-preview/koro-sample-data.ts',
+      // `next/og` `ImageResponse` çizimi (PNG'ye döner, sayfaya akmaz).
+      'features/pwa/icon.tsx',
+    ];
+    const svgFiles = files.filter(({ text }) => /<svg[\s>]/.test(code(text)));
+    expect(svgFiles.length).toBeGreaterThan(exempt.length);
+    const offenders = svgFiles
+      .filter(({ path, text }) => !exempt.includes(path) && !/^['"]use client['"]/.test(text))
+      .map(({ path }) => path);
+    expect(offenders).toEqual([]);
+  });
 });

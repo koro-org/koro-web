@@ -1,3 +1,6 @@
+'use client';
+
+// Satır içi SVG yalnız istemci modülünde (WEB-122; gerekçe `koro-isaret.tsx`, kural `src/architecture.test.ts`).
 import { useMemo } from 'react';
 import { encode } from 'uqr';
 

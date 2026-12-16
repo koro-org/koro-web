@@ -25,13 +25,42 @@ export const test = base.extend<{ signedIn: boolean }>({
   signedIn: [false, { option: true }],
   // CSP ihlali (WEB-051): üretim derlemesinde nonce'suz satır içi betik/stil olmamalı (`unsafe-inline` yok). Tarayıcı
   // ihlali konsola yazar; her test sonunda boş olmalı. (`next dev`'in araç çubuğu nonce'suz stil ekler: yalnız dev.)
+  // Kaynak (WEB-122): konsol iletisi yalnız yönergeyi ve özeti söyler; `securitypolicyviolation` olayından yönerge
+  // (`style-src-attr` / `-elem`), kaynak satırı ve engellenen öğenin açılış etiketi de iletiye eklenir.
   page: async ({ page }, use) => {
     const violations: string[] = [];
+    const details: string[] = [];
     page.on('console', (message) => {
       if (/Content Security Policy/i.test(message.text())) violations.push(message.text());
     });
+    await page.exposeFunction('__koroCspViolation', (detail: string) => details.push(detail));
+    await page.addInitScript(() => {
+      document.addEventListener(
+        'securitypolicyviolation',
+        (event) => {
+          const target = event.target;
+          const element =
+            target instanceof Element
+              ? (target.cloneNode(false) as Element).outerHTML.slice(0, 200)
+              : String((target as Node | null)?.nodeName);
+          (window as unknown as { __koroCspViolation(detail: string): void }).__koroCspViolation(
+            JSON.stringify({
+              directive: event.effectiveDirective,
+              blocked: event.blockedURI,
+              source: `${event.sourceFile}:${event.lineNumber}:${event.columnNumber}`,
+              sample: event.sample,
+              element,
+            }),
+          );
+        },
+        true,
+      );
+    });
     await use(page);
-    expect([...new Set(violations)], `${page.url()}: CSP ihlali`).toEqual([]);
+    expect(
+      [...new Set(violations)],
+      `${page.url()}: CSP ihlali\n${[...new Set(details)].join('\n')}`,
+    ).toEqual([]);
   },
   context: async ({ context, signedIn }, use) => {
     // `__Host-` önekli Secure cookie http'de depoya yazılamaz, `route.continue` da Cookie başlığını değiştiremez;
