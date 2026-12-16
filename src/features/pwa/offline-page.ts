@@ -32,7 +32,7 @@ export const OFFLINE_STYLE =
   `main{max-width:28rem;text-align:center}` +
   `h1{font-size:1.5rem;margin:0 0 .75rem}` +
   `p{margin:0 0 1.5rem;color:var(--muted)}` +
-  `a{display:inline-block;padding:.625rem 1.25rem;border-radius:.5rem;background:var(--primary);` +
+  `a{display:inline-block;padding:.75rem 1.25rem;border-radius:9999px;background:var(--primary);` +
   `color:var(--primary-fg);font-weight:600;text-decoration:none}` +
   `a:focus-visible{outline:2px solid var(--primary);outline-offset:3px}`;
 

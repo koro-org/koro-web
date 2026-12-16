@@ -45,7 +45,9 @@ export async function HomePage({
   const t = await getTranslations('home');
   return (
     <main id="main">
+      {/* `data-koro-vitrin` (WEB-107, `VITRIN_ATTRIBUTE`): arama vitrinde; üst çubuk geniş ekranda kutusunu gizler. */}
       <section
+        data-koro-vitrin=""
         aria-labelledby="home-title"
         className="mb-8 flex flex-col gap-4 pt-4 sm:mb-12 sm:pt-10"
       >

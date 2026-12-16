@@ -51,8 +51,8 @@ describe('GET /pwa/[file]', () => {
     expect(res.headers.get('x-robots-tag')).toBe('noindex');
     const html = await res.text();
     expect(html).toContain('<html lang="tr">');
-    expect(html).toContain('İnternet bağlantısı yok');
-    expect(await (await get('offline.en.html')).text()).toContain('No internet connection');
+    expect(html).toContain('İnternete bağlı değilsin.');
+    expect(await (await get('offline.en.html')).text()).toContain('not connected to the internet.');
   });
 
   it.each(Object.entries(ICON_FILES))('%s: PNG, %o', async (file, icon) => {

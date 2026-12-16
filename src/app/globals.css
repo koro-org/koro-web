@@ -44,6 +44,26 @@
   --input: oklch(0.6339 0.0627 291.05); /* #8A84AE kontrol-cizgi */
   --ring: oklch(0.2119 0.0695 293.26); /* #1B1035 odak */
   --card-shadow: 0 24px 50px #1b10351a; /* golge-kart: yalnız beyaz zeminde öne çıkan kart */
+  /* WEB-107 öneri token'ları (koro-design `prototipler/ortak/proto.css` "öneri", S1 `yon-s1.css`): temaya bağlı. */
+  --logo-mor: #6c3bf5; /* logo-mor: logonun mor parçaları (gecede açık mor; platforms/web §6) */
+  --secili-zemin: #f0ebfe; /* öneri: seçili satır zemini (kenar çizgisiyle birlikte) */
+  --perde: #1b103566; /* öneri: sheet arka perdesi */
+  --golge-katman: 0 12px 32px #1b10351f; /* öneri: açılır pencere gölgesi */
+  --s1-kapak-cizgi: #1b10351f; /* öneri: kapak kenar çizgisi */
+  /* Grafik paleti (öneri): sıra sabit; mor, mandalina, derin mavi, limon, diğer. */
+  --veri-1: #6c3bf5;
+  --veri-2: #e85a2a;
+  --veri-3: #2443d9;
+  --veri-4: #a67c00;
+  --veri-5: #8a84ae;
+  --veri-tek: #6c3bf5; /* tek seri */
+  --veri-iz: #e9f0ff; /* çubuk izi */
+  --veri-esik: #4b4470; /* eşik altı tarama */
+  /* Sıralı mor rampa (öneri), açıktan koyuya; her adım --veri-iz'e karşı ≥ 3:1. */
+  --sirali-1: #8a63f7;
+  --sirali-2: #6c3bf5;
+  --sirali-3: #4e1fd0;
+  --sirali-4: #35139a;
 }
 
 [data-theme='mavi'] {
@@ -71,6 +91,26 @@
   --input: oklch(0.6339 0.0627 291.05); /* #8A84AE kontrol-cizgi */
   --ring: oklch(0.2119 0.0695 293.26); /* #1B1035 odak */
   --card-shadow: 0 24px 50px #1b103514; /* golge-kart (mavi zeminde kartlar gölgesiz ayrılır) */
+  /* WEB-107 öneri token'ları (koro-design `prototipler/ortak/proto.css` "öneri", S1 `yon-s1.css`): temaya bağlı. */
+  --logo-mor: #6c3bf5; /* logo-mor: logonun mor parçaları (gecede açık mor; platforms/web §6) */
+  --secili-zemin: #f0ebfe; /* öneri: seçili satır zemini (kenar çizgisiyle birlikte) */
+  --perde: #1b103566; /* öneri: sheet arka perdesi */
+  --golge-katman: 0 12px 32px #1b10351f; /* öneri: açılır pencere gölgesi */
+  --s1-kapak-cizgi: #1b10351f; /* öneri: kapak kenar çizgisi */
+  /* Grafik paleti (öneri): sıra sabit; mor, mandalina, derin mavi, limon, diğer. */
+  --veri-1: #6c3bf5;
+  --veri-2: #e85a2a;
+  --veri-3: #2443d9;
+  --veri-4: #a67c00;
+  --veri-5: #8a84ae;
+  --veri-tek: #6c3bf5; /* tek seri */
+  --veri-iz: #e9f0ff; /* çubuk izi */
+  --veri-esik: #4b4470; /* eşik altı tarama */
+  /* Sıralı mor rampa (öneri), açıktan koyuya; her adım --veri-iz'e karşı ≥ 3:1. */
+  --sirali-1: #8a63f7;
+  --sirali-2: #6c3bf5;
+  --sirali-3: #4e1fd0;
+  --sirali-4: #35139a;
 }
 
 [data-theme='beyaz'],
@@ -104,6 +144,24 @@
     --input: oklch(0.6825 0.0894 292.13); /* #9A8FCC kontrol-cizgi */
     --ring: oklch(0.8789 0.1617 90.94); /* #FFD23F odak */
     --card-shadow: 0 24px 50px #00000066; /* golge-kart */
+    /* WEB-107 öneri token'ları (gece). */
+    --logo-mor: #a88cf9;
+    --secili-zemin: #3a2a6e;
+    --perde: #000000a6;
+    --golge-katman: 0 12px 32px #00000066;
+    --s1-kapak-cizgi: #ffffff29;
+    --veri-1: #8f6bff;
+    --veri-2: #f2622f;
+    --veri-3: #6a86ff;
+    --veri-4: #b88c10;
+    --veri-5: #9a8fcc;
+    --veri-tek: #b8a1ff;
+    --veri-iz: #33245e;
+    --veri-esik: #c8c0ea;
+    --sirali-1: #8e6cf0;
+    --sirali-2: #a88cf9;
+    --sirali-3: #c2b0ff;
+    --sirali-4: #ddd2ff;
   }
 }
 
@@ -134,6 +192,24 @@
   --input: oklch(0.6825 0.0894 292.13); /* #9A8FCC kontrol-cizgi */
   --ring: oklch(0.8789 0.1617 90.94); /* #FFD23F odak */
   --card-shadow: 0 24px 50px #00000066; /* golge-kart */
+  /* WEB-107 öneri token'ları (gece). */
+  --logo-mor: #a88cf9;
+  --secili-zemin: #3a2a6e;
+  --perde: #000000a6;
+  --golge-katman: 0 12px 32px #00000066;
+  --s1-kapak-cizgi: #ffffff29;
+  --veri-1: #8f6bff;
+  --veri-2: #f2622f;
+  --veri-3: #6a86ff;
+  --veri-4: #b88c10;
+  --veri-5: #9a8fcc;
+  --veri-tek: #b8a1ff;
+  --veri-iz: #33245e;
+  --veri-esik: #c8c0ea;
+  --sirali-1: #8e6cf0;
+  --sirali-2: #a88cf9;
+  --sirali-3: #c2b0ff;
+  --sirali-4: #ddd2ff;
 }
 
 /*
@@ -152,6 +228,45 @@
   --koro-gece: #1b1035;
   --koro-gece-ustu: #ffffff;
   --koro-acik-mavi: #e9f0ff;
+  --koro-beyaz: #ffffff; /* beyaz: kırpma kapağın temadan bağımsız zemini (DS `koro-kirpma`) */
+}
+
+/*
+ * Öneri ölçüleri (WEB-107; temadan bağımsız, renk değil): koro-design `prototipler/ortak/proto.css` "öneri token",
+ * site `site.css` ve S1 `yon-s1.css` başı. Tasarım sistemine taşınınca adları değişebilir; ham değer yalnız burada.
+ */
+:root {
+  --sure-kisa: 150ms; /* basış, renk geçişi */
+  --sure-katman: 200ms; /* sheet, açılır pencere */
+  --egri: cubic-bezier(0.2, 0, 0, 1); /* çıkış eğrisi */
+  --ses-dongu: 1.2s; /* üç ses döngüsü */
+  --kose-girdi: 14px; /* girdi köşesi (= rounded-md) */
+  --kenar: 16px; /* site yan boşluğu, 640 üstü 24 */
+  --kap-en: 1200px; /* site içerik genişliği */
+  --ust-cubuk-yukseklik: 93px; /* site üst çubuğu (iki satır + çizgi), 1024 üstü 73 */
+  --panel-yan: 240px;
+  --panel-ust: 56px;
+  --panel-kontrol: 36px;
+  --panel-satir: 40px;
+  --site-filtre: 133px; /* etkinlik listesi yapışkan filtre çubuğu, 1024 üstü 77 */
+  --site-kart-dar: 520px; /* tek kartlı sayfa genişliği */
+  --s1-vitrin-yukseklik: 440px; /* hero kırpması, 1024 üstü */
+  --s1-serit: 104px; /* 640 altında hero kırpma şeridi */
+  --s1-hap: 64px; /* hero arama hapı (640 üstü) */
+  --s1-yapis: calc(var(--ust-cubuk-yukseklik) + 24px); /* yapışkan bilgi sütunu */
+  --s1-cubuk-payi: 96px; /* sabit kayıt çubuğunun sayfa sonunda bıraktığı pay */
+  --s1-alt-cubuk: 56px; /* telefon alt çubuğu yüksekliği */
+}
+@media (min-width: 640px) {
+  :root {
+    --kenar: 24px;
+  }
+}
+@media (min-width: 1024px) {
+  :root {
+    --ust-cubuk-yukseklik: 73px;
+    --site-filtre: 77px;
+  }
 }
 
 @theme inline {
@@ -189,6 +304,26 @@
   --color-koro-gece: var(--koro-gece);
   --color-koro-gece-ustu: var(--koro-gece-ustu);
   --color-koro-acik-mavi: var(--koro-acik-mavi);
+  --color-koro-beyaz: var(--koro-beyaz);
+  /* WEB-107: temaya bağlı logo moru ve öneri renkleri (`fill-koro-logo-mor`, `bg-veri-1`, `bg-secili-zemin` …). */
+  --color-koro-logo-mor: var(--logo-mor);
+  --color-secili-zemin: var(--secili-zemin);
+  --color-perde: var(--perde);
+  --color-s1-kapak-cizgi: var(--s1-kapak-cizgi);
+  --color-veri-1: var(--veri-1);
+  --color-veri-2: var(--veri-2);
+  --color-veri-3: var(--veri-3);
+  --color-veri-4: var(--veri-4);
+  --color-veri-5: var(--veri-5);
+  --color-veri-tek: var(--veri-tek);
+  --color-veri-iz: var(--veri-iz);
+  --color-veri-esik: var(--veri-esik);
+  --color-sirali-1: var(--sirali-1);
+  --color-sirali-2: var(--sirali-2);
+  --color-sirali-3: var(--sirali-3);
+  --color-sirali-4: var(--sirali-4);
+  --shadow-katman: var(--golge-katman);
+  --ease-koro: var(--egri);
   /* shadcn ölçeği (--radius 1rem): sm 12px · md 14px (girdi) · lg 16px · xl 20px. */
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -442,4 +577,374 @@
     color: var(--color-destructive);
     font-weight: 500;
   }
+}
+
+/*
+ * Site içerik kabı (WEB-107; koro-design `proto.css` `.koro-kap`): en çok 1200 px içerik, yan boşluk 16 / 640 üstü 24
+ * (`--kenar`). Üst çubuk, altbilgi ve sayfa içeriği aynı kaptadır.
+ */
+@utility koro-kap {
+  width: 100%;
+  max-width: calc(var(--kap-en) + 2 * var(--kenar));
+  margin-inline: auto;
+  padding-inline: var(--kenar);
+}
+
+/*
+ * Panel yazı ölçeği (WEB-107; koro-design `proto.css` "panel ölçeği" önerisi, 01 §5): `panel-baslik-1` …
+ * `panel-sayi`. Panel yoğunluğu varyantından (`panel:`) bağımsız; sınıfın kendisi ölçüdür.
+ */
+@utility panel-baslik-1 {
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+@utility panel-baslik-2 {
+  font-size: 18px;
+  line-height: 26px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+@utility panel-baslik-3 {
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 600;
+}
+@utility panel-govde {
+  font-size: 14px;
+  line-height: 20px;
+}
+@utility panel-govde-kucuk {
+  font-size: 13px;
+  line-height: 18px;
+}
+@utility panel-etiket {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--color-muted-foreground);
+}
+@utility panel-dugme {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+@utility panel-sayi {
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * Oran sınıfları `koro-oran-0` … `koro-oran-100` (WEB-107; koro-design `proto.css` §14): veriden gelen yüzde
+ * (doluluk, çubuk, ölçer, iskelet çizgisi) satır içi stil olmadan (CSP). Sınıf yalnız `--oran: N%` atar; öğe
+ * genişliği bundan alır: `w-(--oran)`, bölümlü çubukta `basis-(--oran)`. Sınıf adı `oranSinifi(n)`
+ * (`components/koro/oran.ts`) ile seçilir; dinamik `w-[N%]` Tailwind'de üretilmez. Sabit CSS: Tailwind taramasına
+ * bağlı değil, 101'i de her zaman var.
+ */
+.koro-oran-0 {
+  --oran: 0%;
+}
+.koro-oran-1 {
+  --oran: 1%;
+}
+.koro-oran-2 {
+  --oran: 2%;
+}
+.koro-oran-3 {
+  --oran: 3%;
+}
+.koro-oran-4 {
+  --oran: 4%;
+}
+.koro-oran-5 {
+  --oran: 5%;
+}
+.koro-oran-6 {
+  --oran: 6%;
+}
+.koro-oran-7 {
+  --oran: 7%;
+}
+.koro-oran-8 {
+  --oran: 8%;
+}
+.koro-oran-9 {
+  --oran: 9%;
+}
+.koro-oran-10 {
+  --oran: 10%;
+}
+.koro-oran-11 {
+  --oran: 11%;
+}
+.koro-oran-12 {
+  --oran: 12%;
+}
+.koro-oran-13 {
+  --oran: 13%;
+}
+.koro-oran-14 {
+  --oran: 14%;
+}
+.koro-oran-15 {
+  --oran: 15%;
+}
+.koro-oran-16 {
+  --oran: 16%;
+}
+.koro-oran-17 {
+  --oran: 17%;
+}
+.koro-oran-18 {
+  --oran: 18%;
+}
+.koro-oran-19 {
+  --oran: 19%;
+}
+.koro-oran-20 {
+  --oran: 20%;
+}
+.koro-oran-21 {
+  --oran: 21%;
+}
+.koro-oran-22 {
+  --oran: 22%;
+}
+.koro-oran-23 {
+  --oran: 23%;
+}
+.koro-oran-24 {
+  --oran: 24%;
+}
+.koro-oran-25 {
+  --oran: 25%;
+}
+.koro-oran-26 {
+  --oran: 26%;
+}
+.koro-oran-27 {
+  --oran: 27%;
+}
+.koro-oran-28 {
+  --oran: 28%;
+}
+.koro-oran-29 {
+  --oran: 29%;
+}
+.koro-oran-30 {
+  --oran: 30%;
+}
+.koro-oran-31 {
+  --oran: 31%;
+}
+.koro-oran-32 {
+  --oran: 32%;
+}
+.koro-oran-33 {
+  --oran: 33%;
+}
+.koro-oran-34 {
+  --oran: 34%;
+}
+.koro-oran-35 {
+  --oran: 35%;
+}
+.koro-oran-36 {
+  --oran: 36%;
+}
+.koro-oran-37 {
+  --oran: 37%;
+}
+.koro-oran-38 {
+  --oran: 38%;
+}
+.koro-oran-39 {
+  --oran: 39%;
+}
+.koro-oran-40 {
+  --oran: 40%;
+}
+.koro-oran-41 {
+  --oran: 41%;
+}
+.koro-oran-42 {
+  --oran: 42%;
+}
+.koro-oran-43 {
+  --oran: 43%;
+}
+.koro-oran-44 {
+  --oran: 44%;
+}
+.koro-oran-45 {
+  --oran: 45%;
+}
+.koro-oran-46 {
+  --oran: 46%;
+}
+.koro-oran-47 {
+  --oran: 47%;
+}
+.koro-oran-48 {
+  --oran: 48%;
+}
+.koro-oran-49 {
+  --oran: 49%;
+}
+.koro-oran-50 {
+  --oran: 50%;
+}
+.koro-oran-51 {
+  --oran: 51%;
+}
+.koro-oran-52 {
+  --oran: 52%;
+}
+.koro-oran-53 {
+  --oran: 53%;
+}
+.koro-oran-54 {
+  --oran: 54%;
+}
+.koro-oran-55 {
+  --oran: 55%;
+}
+.koro-oran-56 {
+  --oran: 56%;
+}
+.koro-oran-57 {
+  --oran: 57%;
+}
+.koro-oran-58 {
+  --oran: 58%;
+}
+.koro-oran-59 {
+  --oran: 59%;
+}
+.koro-oran-60 {
+  --oran: 60%;
+}
+.koro-oran-61 {
+  --oran: 61%;
+}
+.koro-oran-62 {
+  --oran: 62%;
+}
+.koro-oran-63 {
+  --oran: 63%;
+}
+.koro-oran-64 {
+  --oran: 64%;
+}
+.koro-oran-65 {
+  --oran: 65%;
+}
+.koro-oran-66 {
+  --oran: 66%;
+}
+.koro-oran-67 {
+  --oran: 67%;
+}
+.koro-oran-68 {
+  --oran: 68%;
+}
+.koro-oran-69 {
+  --oran: 69%;
+}
+.koro-oran-70 {
+  --oran: 70%;
+}
+.koro-oran-71 {
+  --oran: 71%;
+}
+.koro-oran-72 {
+  --oran: 72%;
+}
+.koro-oran-73 {
+  --oran: 73%;
+}
+.koro-oran-74 {
+  --oran: 74%;
+}
+.koro-oran-75 {
+  --oran: 75%;
+}
+.koro-oran-76 {
+  --oran: 76%;
+}
+.koro-oran-77 {
+  --oran: 77%;
+}
+.koro-oran-78 {
+  --oran: 78%;
+}
+.koro-oran-79 {
+  --oran: 79%;
+}
+.koro-oran-80 {
+  --oran: 80%;
+}
+.koro-oran-81 {
+  --oran: 81%;
+}
+.koro-oran-82 {
+  --oran: 82%;
+}
+.koro-oran-83 {
+  --oran: 83%;
+}
+.koro-oran-84 {
+  --oran: 84%;
+}
+.koro-oran-85 {
+  --oran: 85%;
+}
+.koro-oran-86 {
+  --oran: 86%;
+}
+.koro-oran-87 {
+  --oran: 87%;
+}
+.koro-oran-88 {
+  --oran: 88%;
+}
+.koro-oran-89 {
+  --oran: 89%;
+}
+.koro-oran-90 {
+  --oran: 90%;
+}
+.koro-oran-91 {
+  --oran: 91%;
+}
+.koro-oran-92 {
+  --oran: 92%;
+}
+.koro-oran-93 {
+  --oran: 93%;
+}
+.koro-oran-94 {
+  --oran: 94%;
+}
+.koro-oran-95 {
+  --oran: 95%;
+}
+.koro-oran-96 {
+  --oran: 96%;
+}
+.koro-oran-97 {
+  --oran: 97%;
+}
+.koro-oran-98 {
+  --oran: 98%;
+}
+.koro-oran-99 {
+  --oran: 99%;
+}
+.koro-oran-100 {
+  --oran: 100%;
 }

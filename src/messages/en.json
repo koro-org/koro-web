@@ -275,9 +275,9 @@
     "shortName": "Koro",
     "description": "The events and communication platform for students, clubs, universities and companies.",
     "offline": {
-      "title": "You're offline",
-      "heading": "No internet connection",
-      "body": "Koro can't be reached right now. Try again once you're back online.",
+      "title": "Offline",
+      "heading": "You're not connected to the internet.",
+      "body": "Try again once you're back online. Until then only the app shell is available.",
       "retry": "Try again"
     }
   },
@@ -294,8 +294,8 @@
       "tickets": "Tickets"
     },
     "search": {
-      "label": "Search events",
-      "placeholder": "Search events",
+      "label": "Search events or clubs",
+      "placeholder": "Search events or clubs",
       "submit": "Search"
     },
     "account": {
@@ -318,7 +318,7 @@
       "unread": "Notifications, {count} unread"
     },
     "bottomBar": {
-      "label": "Quick access",
+      "label": "Bottom menu",
       "discover": "Explore",
       "tickets": "Tickets",
       "notifications": "Notifications",
@@ -827,8 +827,7 @@
     "clubPanel": "Club panel",
     "companyPanel": "Company panel",
     "universityPanel": "University panel",
-    "admin": "Administration",
-    "notFound": "Page not found"
+    "admin": "Administration"
   },
   "public": {
     "pagination": "Pages",
@@ -2472,6 +2471,34 @@
       "unknown_pilot": "This pilot university is not known."
     }
   },
+  "errorPages": {
+    "home": "Back to home",
+    "retry": "Try again",
+    "notFound": {
+      "title": "This page doesn't exist.",
+      "body": "The address may be wrong or the page may have been removed."
+    },
+    "error": {
+      "title": "Something went wrong.",
+      "body": "It's on our side. Try again; if it persists, send us the request ID below.",
+      "requestId": "Request ID",
+      "copy": "Copy request ID",
+      "copied": "Request ID copied.",
+      "copyFailed": "Couldn't copy the request ID."
+    },
+    "forbidden": {
+      "title": "You don't have permission to see this page.",
+      "body": "Your account doesn't have access to this area."
+    },
+    "offline": {
+      "title": "You're not connected to the internet.",
+      "body": "Try again once you're back online. Until then only the app shell is available."
+    },
+    "section": {
+      "title": "Couldn't load."
+    },
+    "loading": "Loading"
+  },
   "buyerErrors": {
     "catalog": {
       "no_commerce_policy": "This offering cannot be purchased right now: its sales terms are not set yet. Try again later or contact the platform team.",
@@ -2508,11 +2535,6 @@
       "working": "Working…",
       "confirm": "Yes: {action}",
       "cancel": "Cancel",
-      "retry": "Try again"
-    },
-    "error": {
-      "title": "This page could not be loaded",
-      "body": "Something went wrong. You can try again in a moment.",
       "retry": "Try again"
     }
   },
@@ -7944,10 +7966,16 @@
     "otherLanguage": "This text is published in Turkish only."
   },
   "footer": {
-    "label": "Site links",
-    "resources": "Sources",
+    "slogan": "University clubs and events, in one place.",
+    "koro": "Koro",
+    "forClubs": "For clubs",
+    "forCompanies": "For companies",
+    "forUniversities": "For universities",
     "products": "Our products",
-    "security": "Security"
+    "info": "Information",
+    "resources": "Sources",
+    "security": "Security",
+    "legalLabel": "Legal links"
   },
   "products": {
     "title": "Our products",

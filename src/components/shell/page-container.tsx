@@ -2,7 +2,10 @@ import type { ReactNode } from 'react';
 
 import { cn } from '@/lib/utils';
 
-/** Kabukların içerik kabı: ortalı, en çok 72 rem, 16 px kenar boşluğu (360 px'de taşmaz). */
+/**
+ * Kabukların içerik kabı: geniş hâli site kabı `koro-kap` (WEB-107: en çok 1200 px içerik, yan boşluk 16 / 640 üstü
+ * 24, üst çubuk ve altbilgiyle aynı hizada); dar hâli tek sütun form genişliği. 360 px'de taşmaz.
+ */
 export function PageContainer({
   children,
   narrow,
@@ -16,8 +19,8 @@ export function PageContainer({
   return (
     <div
       className={cn(
-        'mx-auto w-full min-w-0 px-4 py-6 sm:py-8',
-        narrow ? 'max-w-lg' : 'max-w-6xl',
+        'min-w-0 py-6 sm:py-8',
+        narrow ? 'mx-auto w-full max-w-lg px-4' : 'koro-kap',
         className,
       )}
     >

@@ -27,6 +27,7 @@ vi.mock('@/features/web-push/components/web-push-sync', () => ({ WebPushSync: ()
 vi.mock('@/lib/env', () => ({ serverEnv: () => ({ KORO_SERVICE_WORKER: false }) }));
 
 const { SiteHeaderFor, SignInLinks, SiteAccount } = await import('./site-chrome');
+const { SiteSearch, SiteSearchButton } = await import('@/components/shell/site-search');
 
 const S = tr.site;
 const ME: Pick<MeDTO, 'user_id' | 'first_name' | 'last_name' | 'memberships' | 'platform_roles'> = {
@@ -37,7 +38,15 @@ const ME: Pick<MeDTO, 'user_id' | 'first_name' | 'last_name' | 'memberships' | '
   platform_roles: [],
 };
 
-type BarProps = { nav: ReactElement<{ items: { label: string }[] }>; end: ReactElement };
+type BarProps = {
+  nav: ReactElement<{ items: { label: string }[] }>;
+  search?: ReactElement;
+  end: ReactElement<{ children: ReactElement<{ signedIn?: boolean }>[] }>;
+  signedIn: boolean;
+};
+
+/** Sağ ucun parçaları: Ara düğmesi + giriş bağlantıları ya da hesap parçası (WEB-107, S1). */
+const endTypes = (props: BarProps) => props.end.props.children.map((child) => child.type);
 
 async function bar(me: typeof ME | null) {
   return ((await SiteHeaderFor({ me })) as ReactElement<BarProps>).props;
@@ -51,7 +60,11 @@ describe('SiteHeaderFor (07 §3.1 üst menü)', () => {
       S.nav.clubs,
       S.nav.universities,
     ]);
-    expect(props.end.type).toBe(SignInLinks);
+    expect(endTypes(props)).toEqual([SiteSearchButton, SignInLinks]);
+    expect(props.end.props.children[0]!.props.signedIn).toBe(false);
+    // Arama kutusu yalnız oturumsuz çubukta.
+    expect(props.search?.type).toBe(SiteSearch);
+    expect(props.signedIn).toBe(false);
   });
 
   it('oturum açık: Etkinlikler · Kulüpler · Biletler, hesap parçası', async () => {
@@ -61,13 +74,18 @@ describe('SiteHeaderFor (07 §3.1 üst menü)', () => {
       S.nav.clubs,
       S.nav.tickets,
     ]);
-    expect(props.end.type).toBe(SiteAccount);
+    expect(endTypes(props)).toEqual([SiteSearchButton, SiteAccount]);
+    expect(props.search).toBeUndefined();
+    expect(props.signedIn).toBe(true);
   });
 });
 
 describe('SignInLinks', () => {
-  it('Giriş yap ve tek birincil Kayıt ol', async () => {
+  it('Giriş yap (sessiz) ve tek birincil Kayıt ol (1024 px altında gizli)', async () => {
     renderWithProviders((await SignInLinks()) as ReactElement);
+    expect(screen.getByRole('link', { name: S.account.register }).className).toContain(
+      'max-lg:hidden',
+    );
     expect(screen.getByRole('link', { name: S.account.signIn }).getAttribute('href')).toBe(
       '/giris',
     );

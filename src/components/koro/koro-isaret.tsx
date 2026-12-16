@@ -12,10 +12,12 @@ const RIGHT_PAGE =
   'M180 119.94C180 126.94 180 133.94 180 140.94C180 142.88 180.14 144.87 179.93 146.79C179.59 150.05 177.89 153.07 175.29 155.06C172.62 157.11 169.9 157.35 166.73 157.94C163.34 158.58 159.96 159.32 156.62 160.15C147.64 162.4 138.85 165.34 130.29 168.85C127.84 169.85 125.4 170.9 122.99 172C120.49 173.14 118.44 174.22 115.6 174.24C109.22 174.3 103.86 169.26 103.52 162.89C103.44 161.55 103.5 160.19 103.5 158.84C103.5 156.29 103.5 153.74 103.5 151.19C103.5 143.64 103.5 136.09 103.5 128.54C103.5 126.79 103.5 125.04 103.5 123.29C103.5 119.25 103.56 116.44 106.33 113.16C107.88 111.32 109.95 110.24 112.03 109.1C114.71 107.64 117.41 106.24 120.15 104.89C131.99 99.05 144.37 94.3 157.1 90.82C158.99 90.31 160.87 89.82 162.77 89.37C164.03 89.06 165.29 88.7 166.58 88.55C169.98 88.14 173.47 89.25 176.02 91.53C178.22 93.51 179.64 96.3 179.94 99.25C180.13 101.12 180 103.06 180 104.94C180 109.94 180 114.94 180 119.94Z';
 
 /**
- * Renk düzeni: `renkli` (beyaz/açık zeminde), `mor-ustu` (mor zeminde tek renk beyaz), `derin-mavi-ustu` (derin mavi
- * zeminde beyaz, ortadaki baş limon; DS `koro-isaret-beyaz-limon`).
+ * Renk düzeni: `logo` (logo olarak, sayfa zemininde: mor parçalar `fill-koro-logo-mor`, gece temada açık mor; DS
+ * `koro-isaret-renkli[-gece]`, platforms/web §6, WEB-107), `renkli` (temadan bağımsız beyaz zeminde: kırpma kapak),
+ * `mor-ustu` (mor zeminde tek renk beyaz), `derin-mavi-ustu` (derin mavi zeminde beyaz, ortadaki baş limon; DS
+ * `koro-isaret-beyaz-limon`).
  */
-export type KoroIsaretTonu = 'renkli' | 'mor-ustu' | 'derin-mavi-ustu';
+export type KoroIsaretTonu = 'logo' | 'renkli' | 'mor-ustu' | 'derin-mavi-ustu';
 
 const TONES: Record<KoroIsaretTonu, [string, string, string, string, string]> = {
   // sol sayfa, sağ sayfa, sol baş, sağ baş, orta baş
@@ -23,6 +25,13 @@ const TONES: Record<KoroIsaretTonu, [string, string, string, string, string]> = 
     'fill-koro-mor',
     'fill-koro-mandalina',
     'fill-koro-mor',
+    'fill-koro-mandalina',
+    'fill-koro-limon',
+  ],
+  logo: [
+    'fill-koro-logo-mor',
+    'fill-koro-mandalina',
+    'fill-koro-logo-mor',
     'fill-koro-mandalina',
     'fill-koro-limon',
   ],

@@ -1,33 +1,48 @@
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 
+import { cn } from '@/lib/utils';
+
 import { NavDisclosure } from './nav-disclosure';
 import { SiteLogo } from './site-logo';
 
 /**
- * Ana sitenin ve öğrenci alanının üst çubuğu (07 §3.1, WEB-094): logo, ana menü (`nav`, `SiteNav`), arama (`search`)
- * ve sağ uç (`end`: giriş bağlantıları ya da zil + hesap menüsü). Geniş ekranda tek satır; dar ekranda (< 768 px)
- * ilk satırda logo + arama simgesi + giriş/avatar, ana menü ikinci satırda (aynı `nav`; düğme arkasında menü yok).
- * Sayfayla birlikte kaymaz (yapışkan). Paragraf, tanıtım ya da ikinci birincil düğme yok.
+ * Ana sitenin vitrin bölümünün (hero) işareti (`data-koro-vitrin`). Bu öznitelikli öğe sayfadaysa geniş ekranda üst
+ * çubuğun arama kutusu gizlenir, yerine arama düğmesi çıkar (koro-design S1 `yon-s1.css`: "ana sayfada arama
+ * vitrinde"). WEB-109 ana sayfanın vitrinine verir.
+ */
+export const VITRIN_ATTRIBUTE = 'data-koro-vitrin';
+
+/**
+ * Ana sitenin ve öğrenci alanının üst çubuğu (koro-design S1 `koro-ust-cubuk`, WEB-107): logo, ana menü (`nav`,
+ * `SiteNav`), oturumsuzken geniş ekranda arama kutusu (`search`, `SiteSearch`) ve sağ uç (`end`: arama düğmesi +
+ * Giriş yap / Kayıt ol ya da arama + zil + hesap menüsü). 1024 px altında iki satır: üstte logo ve sağ uç, altta ana
+ * menü (yatay kayar; düğme arkasında menü yok). Yapışkan; yüksekliği `--ust-cubuk-yukseklik` (93 / 1024 üstü 73 px).
  */
 export function SiteTopBar({
   nav,
   search,
   end,
+  signedIn = false,
 }: {
   nav: ReactNode;
   search?: ReactNode;
   end: ReactNode;
+  /** Oturumlu çubukta arama kutusu yok; sağ uç geniş ekranda sağa yaslanır. */
+  signedIn?: boolean;
 }) {
   return (
-    <header className="sticky top-0 z-30 border-b bg-card">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-2 px-4 md:h-16 md:flex-nowrap md:gap-x-4">
-        <SiteLogo className="h-14 md:h-auto" />
-        <div className="order-last -mx-3 basis-full pb-1 md:order-none md:mx-0 md:basis-auto md:pb-0">
-          {nav}
-        </div>
-        <div className="ml-auto flex min-w-0 items-center justify-end gap-1 md:flex-1 md:gap-2">
-          {search}
+    <header className="sticky top-0 z-30 border-b bg-background text-foreground">
+      <div className="flex min-h-16 koro-kap flex-wrap items-center gap-x-6 lg:min-h-18 lg:flex-nowrap">
+        <SiteLogo className="mr-auto lg:mr-4" />
+        <div className="order-3 min-w-0 basis-full lg:order-none lg:basis-auto">{nav}</div>
+        {search}
+        <div
+          className={cn(
+            'flex items-center gap-2',
+            signedIn ? 'lg:ml-auto' : 'lg:[body:has([data-koro-vitrin])_&]:ml-auto',
+          )}
+        >
           {end}
         </div>
       </div>
