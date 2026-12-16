@@ -7,7 +7,9 @@ import { cardClassName } from './card';
 /**
  * Kart listesi (WEB-048b): kulüp/şirket/etkinlik/gönderi listeleri, panel satırları. Dar ekranda tek sütun, geniş
  * ekranda `columns` kadar sütun; liste imi yok (`<ul>` anlamı korunur). Satır içindeki eylemler kartın altında sarar.
- * Kart içi `h2`/`h3`/`p`/`dl` boşlukları sıkıdır (`CardListItem`); öğeler `gap` ile ayrılır.
+ * Kart içi `h2`/`h3`/`p`/`dl` boşlukları sıkıdır (`CardListItem`); öğeler `gap` ile ayrılır. Sınıfsız `h2`/`h3` kart
+ * başlığı ölçüsündedir (18 px); sınıf taşıyan başlık kendi ölçüsünü ve boşluğunu korur (WEB-124: kart başlığının
+ * altındaki bölüm başlığı `cardSubheadingClassName`).
  */
 const COLUMNS = {
   1: '',
@@ -31,13 +33,19 @@ export function CardListItem({ className, ...props }: ComponentProps<'li'>) {
       className={cn(
         cardClassName,
         // Kart içi başlık ve paragraflar sıkı: sayfa ölçeğindeki boşluklar kartta küçülür.
-        'flex min-w-0 flex-col gap-2 [&_:is(h2,h3)]:my-0 [&_:is(h2,h3)]:text-lg [&_dl]:mb-0 [&_p]:mb-0 [&>article]:flex [&>article]:flex-col [&>article]:gap-1.5',
+        'flex min-w-0 flex-col gap-2 [&_:is(h2,h3):not([class])]:my-0 [&_:is(h2,h3):not([class])]:text-lg [&_dl]:mb-0 [&_p]:mb-0 [&>article]:flex [&>article]:flex-col [&>article]:gap-1.5',
         className,
       )}
       {...props}
     />
   );
 }
+
+/**
+ * Panel kartında kart başlığının altındaki bölüm başlığı (WEB-124; `panel-baslik-3`, 15/22 600): kart başlığından (18)
+ * küçük, ayırmak için üstte boşluk. Kartın ilk öğesiyse `cardClassName` üst boşluğu sıfırlar.
+ */
+export const cardSubheadingClassName = 'mt-4 mb-2 panel-baslik-3';
 
 /**
  * Etiket listesi (beceriler, diller, kulüpler gibi kısa öğeler): yan yana, sarar; her öğe yuvarlak etiket. Uzun içerik

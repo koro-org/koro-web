@@ -9,6 +9,7 @@ import { SelectField, SubmitButton, TextAreaField, TextField } from '@/component
 import { useStepUpGuard } from '@/components/forms/step-up';
 import { buttonVariants } from '@/components/ui/button';
 import { SectionCard } from '@/components/ui/card';
+import { cardSubheadingClassName } from '@/components/ui/card-list';
 import { AcknowledgeGate } from '@/features/company/components/acknowledge-gate';
 import { toZonedInput } from '@/features/events-manage/datetime';
 import { useRouter } from '@/i18n/navigation';
@@ -218,7 +219,9 @@ export function BreachClose({
   const t = useTranslations('admin.privacy.breaches.close');
   return (
     <SectionCard aria-labelledby={`breach-close-${breachId}`}>
-      <h3 id={`breach-close-${breachId}`}>{t('title')}</h3>
+      <h3 id={`breach-close-${breachId}`} className={cardSubheadingClassName}>
+        {t('title')}
+      </h3>
       <AcknowledgeGate warning={t('warning')} label={t('ack')}>
         <ActionButton
           confirm={t('confirm')}

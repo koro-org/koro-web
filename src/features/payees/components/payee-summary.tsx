@@ -2,6 +2,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 
 import { Badge, statusBadgeVariant } from '@/components/ui/badge';
 import { SectionCard } from '@/components/ui/card';
+import { cardSubheadingClassName } from '@/components/ui/card-list';
 import { DescriptionList } from '@/components/ui/description-list';
 import { Link } from '@/i18n/navigation';
 import { formatMoney } from '@/lib/money';
@@ -73,7 +74,9 @@ export function PayeeSummary({
       </DescriptionList>
       {/* "Bakiye <alacaklı>": listede her kartın bölümü ayrı adlı landmark (WEB-059, axe `landmark-unique`). */}
       <SectionCard aria-labelledby={`${titleId}-balance ${titleId}`}>
-        <h3 id={`${titleId}-balance`}>{t('balance.title')}</h3>
+        <h3 id={`${titleId}-balance`} className={cardSubheadingClassName}>
+          {t('balance.title')}
+        </h3>
         <DescriptionList>
           <dt>{t('balance.payable')}</dt>
           <dd>{money(balance.payable_amount)}</dd>

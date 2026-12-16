@@ -406,8 +406,12 @@
 
 /*
  * Temel katman: henüz bileşene geçirilmemiş (WEB-048b) stilsiz semantik HTML de okunur ve 360 px'de taşmaz.
- * `:where()` sıfır özgüllüktür ve `@layer base` her zaman yardımcı sınıflara yenilir; sınıf taşıyan bileşen kendi
- * görünümünü korur.
+ * `@layer base` her zaman yardımcı sınıflara (`utilities`) yenilir; sınıf taşıyan bileşen kendi görünümünü korur.
+ * Özgüllük (WEB-123, WEB-124): Tailwind preflight da `base` katmanında ve öğe seçicisiyle (0,0,1) yazılı; aynı
+ * özelliği (başlıkta boy/ağırlık, bağlantıda renk/alt çizgi, form denetiminde ve düğmede renk/zemin/köşe/ağırlık/
+ * saydamlık, listede imi) ayarlayan kural `:where()` (0,0,0) içinde ona yenilir ve hiç uygulanmaz. O kurallar düz
+ * seçiciyle yazılır (`h1`, `a:not([class])` …); preflight'ın dokunmadığı ya da yalnız `*` (0,0,0) ile sıfırladığı
+ * özellikler `:where()` içinde kalır.
  */
 @layer base {
   * {
@@ -485,10 +489,11 @@
     padding-inline-start: 1.25rem;
     margin-block-end: 1rem;
   }
-  :where(main ul:not(nav ul)) {
+  /* Liste imi yalnız sınıfsız listede: sınıflı liste (kart ızgarası, eylem çubuğu) imsiz kalır, preflight gibi. */
+  main ul:not([class], nav ul) {
     list-style: disc;
   }
-  :where(main ol:not(nav ol)) {
+  main ol:not([class], nav ol) {
     list-style: decimal;
   }
   :where(main dt) {
@@ -497,21 +502,34 @@
   :where(main dd) {
     margin-block-end: 0.5rem;
   }
-  :where(a:not([class])) {
+  /* Metin içi bağlantı: koro-design `proto.css` `:where(a)` (`--baglanti` = `primary`; alt çizgi 1,5 px, 3 px aşağıda). */
+  a:not([class]) {
     color: var(--color-primary);
     text-decoration: underline;
-    text-underline-offset: 2px;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 3px;
   }
-  :where(a:not([class]):hover) {
+  a:not([class]):hover {
     text-decoration-thickness: 2px;
+  }
+  /* Panel tablosunda (geniş ekran) hücre bağlantısı metin renginde, üzerine gelince vurgu ve alt çizgi: koro-design
+     `proto.css` `.koro-tablo__ad a` (P2 tabloları). Dar ekranın kart düzeninde metin içi bağlantı gibi kalır. */
+  @media (width >= 48rem) {
+    [data-density='panel'] :is(td, th) a:not([class]) {
+      color: inherit;
+      text-decoration: none;
+    }
+    [data-density='panel'] :is(td, th) a:not([class]):hover {
+      color: var(--color-primary);
+      text-decoration: underline;
+      text-decoration-thickness: 1.5px;
+    }
   }
 
   /* Form denetimleri: sınıfsız olanlar da sınırlı, dokunmaya uygun (≥ 44 px) ve kaba sığar. */
-  :where(
-    input:not([type='checkbox'], [type='radio'], [type='file'], [type='hidden'], [class]),
-    select:not([class]),
-    textarea:not([class])
-  ) {
+  input:not([type='checkbox'], [type='radio'], [type='file'], [type='hidden'], [class]),
+  select:not([class]),
+  textarea:not([class]) {
     display: block;
     width: 100%;
     max-width: 36rem;
@@ -545,7 +563,8 @@
     font-weight: 600;
     padding-inline: 0.25rem;
   }
-  :where(button:not([class])) {
+  /* Sınıfsız düğme `Button` `secondary` görünümünde (zemin-ton hap, 600 ağırlık; devre dışı 0,6 saydam). */
+  button:not([class]) {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -556,14 +575,16 @@
     border-radius: 9999px;
     background-color: var(--color-secondary);
     color: var(--color-secondary-foreground);
-    font-weight: 500;
+    font-weight: 600;
     cursor: pointer;
   }
-  :where(button:not([class]):hover) {
+  button:not([class]):hover {
     background-color: var(--color-accent);
   }
-  :where(button[aria-disabled='true'], button:disabled) {
+  button:not([class]):is(:disabled, [aria-disabled='true']) {
     opacity: 0.6;
+  }
+  :where(button[aria-disabled='true'], button:disabled) {
     cursor: not-allowed;
   }
 
@@ -584,7 +605,8 @@
     max-width: 100%;
     overflow-x: auto;
   }
-  :where(img, svg, video, canvas) {
+  /* `img` ve `video` preflight'ta zaten `max-width: 100%`. */
+  :where(svg, canvas) {
     max-width: 100%;
   }
   :where([role='alert']:not([class])) {
