@@ -63,7 +63,7 @@ describe('/abonelikten-cik/[token]', () => {
     const posts = postRecorder();
     await openPage();
     expect(screen.getByRole('heading', { level: 1, name: T.title })).toBeTruthy();
-    expect(screen.getByText(T.purposes.commercial_email)).toBeTruthy();
+    expect(screen.getByText(new RegExp(T.purposes.commercial_email))).toBeTruthy();
     const button = screen.getByRole('button', { name: T.submit });
     expect(posts).toHaveLength(0);
 
@@ -74,18 +74,18 @@ describe('/abonelikten-cik/[token]', () => {
     expect(screen.queryByRole('button', { name: T.submit })).toBeNull();
     expect(posts).toHaveLength(1);
     expect(new URL(posts[0]!.url).pathname).toBe(`/api/v1/unsubscribe-links/${TOKEN}`);
-    expect(screen.getByRole('link', { name: T.consentsLink }).getAttribute('href')).toBe(
-      '/ayarlar/izinler',
-    );
+    expect(screen.getByRole('link', { name: T.homeLink }).getAttribute('href')).toBe('/');
   });
 
-  it('düğmede Go 422 → tek genel hata, düğme yerinde', async () => {
+  it('düğmede Go 422 → "Çıkışını alamadık." + tek genel ileti, "Tekrar dene" düğmeye döner', async () => {
     server.use(problem('post', GO_PATH, { code: 'consent.invalid_unsubscribe_link', status: 422 }));
     await openPage();
-    await userEvent.setup().click(screen.getByRole('button', { name: T.submit }));
-    expect((await screen.findByRole('alert')).textContent).toBe(
-      tr.errors.consent.invalid_unsubscribe_link,
-    );
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: T.submit }));
+    const failed = await screen.findByRole('heading', { name: T.failedTitle });
+    expect(document.activeElement).toBe(failed);
+    expect(screen.getByText(tr.errors.consent.invalid_unsubscribe_link)).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: T.retry }));
     expect(screen.getByRole('button', { name: T.submit })).toBeTruthy();
   });
 
@@ -100,10 +100,9 @@ describe('/abonelikten-cik/[token]', () => {
     async (_, handler) => {
       if (handler) server.use(handler());
       await openPage(handler ? TOKEN : 'a.b');
-      expect(screen.getByText(T.invalid)).toBeTruthy();
-      expect(screen.getByRole('link', { name: T.consentsLink }).getAttribute('href')).toBe(
-        '/ayarlar/izinler',
-      );
+      expect(screen.getByRole('heading', { level: 1, name: T.invalid })).toBeTruthy();
+      expect(screen.getByText(T.invalidHelp)).toBeTruthy();
+      expect(screen.getByRole('link', { name: T.homeLink }).getAttribute('href')).toBe('/');
       expect(screen.queryByRole('button')).toBeNull();
     },
   );

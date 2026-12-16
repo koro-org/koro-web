@@ -13,7 +13,7 @@ import { WebPushSync } from '@/features/web-push/components/web-push-sync';
 import { Link } from '@/i18n/navigation';
 import type { MeDTO } from '@/lib/api/generated/model';
 import { serverEnv } from '@/lib/env';
-import { LOGIN_PATH, MY_EVENTS_PATH, NOTIFICATIONS_PATH, REGISTER_PATH } from '@/lib/routes';
+import { LOGIN_PATH, TICKETS_PATH, NOTIFICATIONS_PATH, REGISTER_PATH } from '@/lib/routes';
 
 import { areaLinks } from '../areas';
 import { getCurrentUser } from '../server/current-user';
@@ -32,7 +32,7 @@ export async function SiteHeaderFor({ me }: { me: Me | null }) {
     ? [
         { href: EVENTS_PATH, label: t('nav.events') },
         { href: CLUBS_PATH, label: t('nav.clubs') },
-        { href: MY_EVENTS_PATH, label: t('nav.tickets') },
+        { href: TICKETS_PATH, label: t('nav.tickets') },
       ]
     : [
         { href: EVENTS_PATH, label: t('nav.events') },

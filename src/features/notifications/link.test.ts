@@ -12,9 +12,7 @@ const ctx = (clubSlug = vi.fn()) => ({ clubSlug });
 describe('notificationHref', () => {
   it('katalog biçimi tek tablodan Türkçe rotaya', async () => {
     const lookup = vi.fn();
-    expect(await notificationHref(`/me/registrations/${R}`, ctx(lookup))).toBe(
-      `/etkinliklerim/kayit/${R}`,
-    );
+    expect(await notificationHref(`/me/registrations/${R}`, ctx(lookup))).toBe(`/biletler/${R}`);
     expect(await notificationHref('/clubs/by-slug/odtu-robotik', ctx(lookup))).toBe(
       '/kulupler/odtu-robotik',
     );

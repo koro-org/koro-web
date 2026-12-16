@@ -100,7 +100,7 @@ describe('EventRegistration', () => {
     );
     expect(screen.getByText('Bekleme listesinde')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Kaydını görüntüle' }).getAttribute('href')).toBe(
-      `/etkinliklerim/kayit/${REG_ID}`,
+      `/biletler/${REG_ID}`,
     );
     expect(screen.queryByRole('button', { name: 'Kayıt ol' })).toBeNull();
   });
@@ -114,7 +114,7 @@ describe('EventRegistration', () => {
       />,
     );
     expect(screen.getByRole('link', { name: 'Bileti göster' }).getAttribute('href')).toBe(
-      `/etkinliklerim/kayit/${REG_ID}/bilet`,
+      `/biletler/${REG_ID}`,
     );
     expect(screen.getByText('Onaylandı')).toBeTruthy();
     // Okurun kendi durumu yazılır; etkinlik satırı tek satır kuralı gereği çizilmez.

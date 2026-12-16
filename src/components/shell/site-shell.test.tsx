@@ -35,7 +35,7 @@ const S = tr.site;
 const ITEMS = [
   { href: '/etkinlikler', label: S.nav.events },
   { href: '/kulupler', label: S.nav.clubs },
-  { href: '/etkinliklerim', label: S.nav.tickets },
+  { href: '/biletler', label: S.nav.tickets },
 ];
 const BAR = {
   label: S.bottomBar.label,
@@ -88,7 +88,7 @@ describe('SiteBottomBar (mobil alt çubuk)', () => {
       within(bar)
         .getAllByRole('link')
         .map((a) => a.getAttribute('href')),
-    ).toEqual(['/', '/etkinliklerim', '/bildirimler', '/profil']);
+    ).toEqual(['/', '/biletler', '/bildirimler', '/profil']);
     expect(
       within(bar).getByRole('link', { name: S.bottomBar.discover }).getAttribute('aria-current'),
     ).toBe('page');
@@ -107,7 +107,7 @@ describe('SiteBottomBar (mobil alt çubuk)', () => {
     expect(
       screen.getByRole('link', { name: S.bottomBar.discover }).getAttribute('aria-current'),
     ).toBe('true');
-    nav.pathname = '/etkinliklerim/kayit/1/bilet';
+    nav.pathname = '/biletler/1';
     rerender(<SiteBottomBar labels={BAR} />);
     expect(
       screen.getByRole('link', { name: S.bottomBar.tickets }).getAttribute('aria-current'),

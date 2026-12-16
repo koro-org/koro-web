@@ -1,72 +1,73 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
 
-import { ResultPanel } from '@/components/forms/result-panel';
+import { buttonVariants } from '@/components/ui/button';
 import { Link } from '@/i18n/navigation';
 import { useConfirmEduVerification } from '@/lib/api/generated/endpoints/identity/identity';
-import { ApiError } from '@/lib/api/http';
-import { HOME_AFTER_LOGIN, PROFILE_PATH } from '@/lib/routes';
+import { EDU_VERIFICATION_PATH, PROFILE_PATH } from '@/lib/routes';
 
-import { clearHashToken, useHashToken } from '../hash-token';
-import { TokenConfirmForm } from './token-confirm-form';
+import { HesapDurumu } from './hesap';
+import { TokenPage } from './token-page';
 
 /**
- * `/dogrula/ogrenci` (bağlantı `/auth/verify-edu#token=…`): profilden başlatılan `.edu.tr` öğrenci doğrulamasının
- * onayı (`confirmEduVerification`; oturum gerekmez). Hatalar Go'nun kodundan: `identity.invalid_token`,
- * `identity.edu_email_taken`, `identity.edu_domain_unknown`. Doğrulamayı başlatma profil sayfasındadır (WEB-004).
- * Hesapta doğum tarihi yoksa (bağlantı BE-202'den önce gönderilmiş) Go 409 `identity.birth_date_missing` der ve
- * belirteci harcamaz: ileti + profile bağlantı (hesap bilgileri ya da doğum tarihi istemi); belirteç adreste kalır,
- * tarih eklenince aynı bağlantı yeniden açılır (24 saat).
+ * `/dogrula/ogrenci` (koro-design B14 `durum=ogrenci`, WEB-110; bağlantı `/auth/verify-edu#token=…`): profilden
+ * başlatılan `.edu.tr` öğrenci doğrulamasının onayı (`confirmEduVerification`; oturum gerekmez). Hatalar Go'nun
+ * kodundan: `identity.invalid_token` (geçersiz bağlantı ekranı), `identity.edu_email_taken`,
+ * `identity.edu_domain_unknown` (formun hata özeti). Hesapta doğum tarihi yoksa (bağlantı BE-202'den önce gönderilmiş)
+ * Go 409 `identity.birth_date_missing` der ve belirteci harcamaz: "Önce doğum tarihini gir." + profile bağlantı;
+ * belirteç adreste kalır, tarih eklenince aynı bağlantı yeniden açılır (24 saat).
  */
 export function EduVerification() {
   const t = useTranslations('auth.eduVerify');
-  const token = useHashToken();
-  const [done, setDone] = useState(false);
-  const [birthDateMissing, setBirthDateMissing] = useState(false);
   const confirm = useConfirmEduVerification();
-
-  if (token === undefined) return null;
-  if (done) {
-    return (
-      <ResultPanel title={t('doneTitle')}>
-        <p>{t('doneBody')}</p>
-        <p>
-          <Link href={HOME_AFTER_LOGIN}>{t('panelLink')}</Link>
-        </p>
-      </ResultPanel>
-    );
-  }
-  if (!token) return <p>{t('noToken')}</p>;
+  const button = buttonVariants({ className: 'w-full' });
+  const profile = (
+    <Link href={PROFILE_PATH} className={button}>
+      {t('profileLink')}
+    </Link>
+  );
   return (
-    <>
-      <p>{t('confirmIntro')}</p>
-      <TokenConfirmForm
-        id="verify-edu"
-        token={token}
-        confirm={async (data) => {
-          try {
-            return await confirm.mutateAsync({ data });
-          } catch (error) {
-            setBirthDateMissing(
-              error instanceof ApiError && error.code === 'identity.birth_date_missing',
-            );
-            throw error;
+    <TokenPage
+      id="verify-edu"
+      confirm={(data) => confirm.mutateAsync({ data })}
+      checking={t('checking')}
+      ready={{ icon: 'dogrulama', title: t('title'), body: t('confirmIntro') }}
+      submit={t('confirmSubmit')}
+      done={{ icon: 'dogrulama', title: t('doneTitle'), body: t('doneBody'), action: profile }}
+      invalid={{
+        icon: 'hata',
+        tone: 'hata',
+        title: t('invalidTitle'),
+        body: t('invalidBody'),
+        action: (
+          <Link href={EDU_VERIFICATION_PATH} className={button}>
+            {t('restartLink')}
+          </Link>
+        ),
+      }}
+      special={{
+        'identity.birth_date_missing': {
+          icon: 'bilgi',
+          title: t('birthDateTitle'),
+          body: t('birthDateBody'),
+          action: profile,
+        },
+      }}
+      noToken={
+        <HesapDurumu
+          icon="hata"
+          tone="hata"
+          title={t('invalidTitle')}
+          action={
+            <Link href={EDU_VERIFICATION_PATH} className={button}>
+              {t('restartLink')}
+            </Link>
           }
-        }}
-        onConfirmed={() => {
-          clearHashToken();
-          setDone(true);
-        }}
-      >
-        {t('confirmSubmit')}
-      </TokenConfirmForm>
-      {birthDateMissing ? (
-        <p>
-          <Link href={PROFILE_PATH}>{t('birthDateLink')}</Link>
-        </p>
-      ) : null}
-    </>
+        >
+          {t('noToken')}
+        </HesapDurumu>
+      }
+    />
   );
 }

@@ -23,7 +23,21 @@ export function qrPath(value: string): { size: number; path: string } {
   return { size, path };
 }
 
-export function QrCode({ value, label }: { value: string; label: string }) {
+/**
+ * `size`: çizim kenarı (px; bilet QR'ı en az 240, tam ekranda 320 — koro-design). `className` verilirse varsayılan
+ * çerçeve (kenar çizgisi, dikey boşluk) yerine geçer (bilet koçanı QR'ı kendi beyaz kutusunda çizer).
+ */
+export function QrCode({
+  value,
+  label,
+  size: px = 240,
+  className,
+}: {
+  value: string;
+  label: string;
+  size?: number;
+  className?: string;
+}) {
   const { size, path } = useMemo(() => qrPath(value), [value]);
   return (
     <svg
@@ -31,10 +45,10 @@ export function QrCode({ value, label }: { value: string; label: string }) {
       role="img"
       aria-label={label}
       viewBox={`0 0 ${size} ${size}`}
-      width={240}
-      height={240}
+      width={px}
+      height={px}
       shapeRendering="crispEdges"
-      className="mx-auto my-4 block h-auto max-w-full rounded-md border"
+      className={className ?? 'mx-auto my-4 block h-auto max-w-full rounded-md border'}
     >
       <rect width={size} height={size} fill="#fff" />
       <path d={path} fill="#000" />

@@ -1,59 +1,51 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
 
-import { ResultPanel } from '@/components/forms/result-panel';
-import { TokenConfirmForm } from '@/features/auth/components/token-confirm-form';
-import { clearHashToken, useHashToken } from '@/features/auth/hash-token';
+import { buttonVariants } from '@/components/ui/button';
+import { HesapDurumu } from '@/features/auth/components/hesap';
+import { TokenPage } from '@/features/auth/components/token-page';
 import { Link } from '@/i18n/navigation';
 import { useConfirmEmailChange } from '@/lib/api/generated/endpoints/identity/identity';
-import { ACCOUNT_SETTINGS_PATH, HOME_AFTER_LOGIN } from '@/lib/routes';
+import { ACCOUNT_SETTINGS_PATH, PROFILE_PATH } from '@/lib/routes';
 
 /**
- * `/dogrula/eposta-degisikligi` (bağlantı `/auth/confirm-email-change#token=…`): yeni e-posta adresinin onayı
- * (`confirmEmailChange`; oturum gerekmez, belirteç kanıttır). Belirteç URL parçasından okunur, yalnız düğmeyle
- * gönderilir, başarıdan sonra adres çubuğundan silinir. Hatalar Go'nun kodundan (`identity.invalid_token`,
- * `identity.email_taken`).
+ * `/dogrula/eposta-degisikligi` (koro-design B14 `durum=degisiklik`, WEB-110; bağlantı
+ * `/auth/confirm-email-change#token=…`): yeni e-posta adresinin onayı (`confirmEmailChange`; oturum gerekmez, belirteç
+ * kanıttır). Belirteç URL parçasından okunur, yalnız düğmeyle gönderilir, başarıdan sonra adres çubuğundan silinir.
+ * Hatalar Go'nun kodundan (`identity.invalid_token` geçersiz bağlantı ekranı, `identity.email_taken` hata özeti).
  */
 export function EmailChangeConfirm() {
   const t = useTranslations('settings.emailConfirm');
-  const token = useHashToken();
-  const [done, setDone] = useState(false);
   const confirm = useConfirmEmailChange();
-
-  if (token === undefined) return null;
-  if (done) {
-    return (
-      <ResultPanel title={t('doneTitle')}>
-        <p>{t('doneBody')}</p>
-        <p>
-          <Link href={HOME_AFTER_LOGIN}>{t('panelLink')}</Link>
-        </p>
-      </ResultPanel>
-    );
-  }
-  if (!token) {
-    return (
-      <p>
-        {t('noToken')} <Link href={ACCOUNT_SETTINGS_PATH}>{t('settingsLink')}</Link>
-      </p>
-    );
-  }
+  const button = buttonVariants({ className: 'w-full' });
+  const settings = (
+    <Link href={ACCOUNT_SETTINGS_PATH} className={button}>
+      {t('settingsLink')}
+    </Link>
+  );
   return (
-    <>
-      <p>{t('confirmIntro')}</p>
-      <TokenConfirmForm
-        id="confirm-email-change"
-        token={token}
-        confirm={(data) => confirm.mutateAsync({ data })}
-        onConfirmed={() => {
-          clearHashToken();
-          setDone(true);
-        }}
-      >
-        {t('confirmSubmit')}
-      </TokenConfirmForm>
-    </>
+    <TokenPage
+      id="confirm-email-change"
+      confirm={(data) => confirm.mutateAsync({ data })}
+      checking={t('checking')}
+      ready={{ icon: 'eposta', title: t('title'), body: t('confirmIntro') }}
+      submit={t('confirmSubmit')}
+      done={{
+        icon: 'onay',
+        title: t('doneTitle'),
+        action: (
+          <Link href={PROFILE_PATH} className={button}>
+            {t('profileLink')}
+          </Link>
+        ),
+      }}
+      invalid={{ icon: 'hata', tone: 'hata', title: t('invalidTitle'), action: settings }}
+      noToken={
+        <HesapDurumu icon="hata" tone="hata" title={t('invalidTitle')} action={settings}>
+          {t('noToken')}
+        </HesapDurumu>
+      }
+    />
   );
 }

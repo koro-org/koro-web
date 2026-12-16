@@ -110,14 +110,14 @@ describe('öğrenci paneli özeti', () => {
 
     const registrations = card(S.registrationsTitle);
     expect(registrations.getByRole('link', { name: 'Kariyer Günü' }).getAttribute('href')).toBe(
-      '/etkinliklerim/kayit/r1',
+      '/biletler/r1',
     );
     expect(registrations.getByText(tr.myEvents.statuses.confirmed)).toBeTruthy();
     expect(
       registrations.getByRole('link', { name: tr.myEvents.ticketLink }).getAttribute('href'),
-    ).toBe('/etkinliklerim/kayit/r1/bilet');
+    ).toBe('/biletler/r1');
     expect(registrations.getByRole('link', { name: S.allRegistrations }).getAttribute('href')).toBe(
-      '/etkinliklerim',
+      '/biletler',
     );
 
     const requests = card(S.requestsTitle);

@@ -4,7 +4,10 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { getListCurrentNoticesMockHandler } from '@/lib/api/generated/endpoints/consent/consent.msw';
-import { getRegisterAccountMockHandler } from '@/lib/api/generated/endpoints/identity/identity.msw';
+import {
+  getRegisterAccountMockHandler,
+  getResendEmailVerificationMockHandler,
+} from '@/lib/api/generated/endpoints/identity/identity.msw';
 import { allNotices, marketingConsent, privacyNotice, termsNotice } from '@/test/fixtures/notices';
 import { problem, recorder, server } from '@/test/msw';
 import { renderWithProviders } from '@/test/render';
@@ -20,28 +23,64 @@ function noticesFor(audiences: string[]) {
   });
 }
 
-async function fillStudent() {
-  const user = userEvent.setup();
-  await user.type(screen.getByLabelText('Ad'), 'Deniz');
-  await user.type(screen.getByLabelText('Soyad'), 'Örnek');
-  await user.type(screen.getByLabelText('E-posta adresi'), 'deniz@ornek.edu.tr');
+const CONTINUE = { name: 'Devam et' };
+const SUBMIT = { name: 'Hesap oluştur' };
+const TERMS_BOX = 'Kullanım koşullarını okudum, kabul ediyorum';
+
+/** Kişi türü (varsayılan öğrenci) → 1. adım → 2. adım; öğrencinin bilgileri yazılır. */
+async function fillStudent(user = userEvent.setup()) {
+  await user.click(screen.getByRole('button', CONTINUE));
+  await user.type(screen.getByLabelText('E-posta'), 'deniz@ornek.edu.tr');
   await user.type(screen.getByLabelText('Parola'), 'uzun-ve-ozel-bir-parola');
-  await user.type(screen.getByLabelText('Doğum tarihi'), '2005-03-01');
+  await user.click(screen.getByRole('button', CONTINUE));
+  await user.type(await screen.findByLabelText('Ad'), 'Deniz');
+  await user.type(screen.getByLabelText('Soyad'), 'Örnek');
+  await user.type(screen.getByLabelText('Doğum tarihin'), '2005-03-01');
   return user;
 }
 
-const TERMS_BOX = 'Kullanım koşullarını okudum, kabul ediyorum';
+describe('RegisterForm (koro-design B13)', () => {
+  it('kişi türü → Hesap → Bilgiler; "Devam et" yalnız e-posta ve parolayı denetler, başlık odak alır', async () => {
+    server.use(noticesFor([]));
+    renderWithProviders(<RegisterForm />);
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Koro’ya nasıl katılıyorsun?' }),
+    ).toBeTruthy();
+    expect(screen.getAllByRole('radio').map((r) => r.closest('div')?.textContent)).toEqual([
+      'Öğrenciyim',
+      'Kulübüm',
+      'Şirketim',
+      'Üniversiteyim',
+    ]);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', CONTINUE));
 
-describe('RegisterForm', () => {
-  it('kişiliğin metinlerini ister; zorunlu koşul kutusu + yalnız toplanabilir rıza kutusu, boş olarak çıkar', async () => {
+    const account = screen.getByRole('heading', { level: 1, name: 'Hesap oluştur' });
+    expect(document.activeElement).toBe(account);
+    const steps = screen.getByRole('list', { name: 'Kayıt adımları' });
+    expect(within(steps).getAllByRole('listitem')[0]!.getAttribute('aria-current')).toBe('step');
+    expect(screen.queryByLabelText('Ad')).toBeNull();
+
+    await user.click(screen.getByRole('button', CONTINUE));
+    expect(screen.getByLabelText('E-posta').getAttribute('aria-invalid')).toBe('true');
+    expect(screen.queryByLabelText('Ad')).toBeNull();
+
+    await user.type(screen.getByLabelText('E-posta'), 'deniz@ornek.edu.tr');
+    expect(screen.getByText('Okul e-postanla öğrenciliğin de doğrulanır.')).toBeTruthy();
+    await user.type(screen.getByLabelText('Parola'), 'uzun-ve-ozel-bir-parola{Enter}');
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Biraz da seni tanıyalım' }),
+    ).toBeTruthy();
+    expect(screen.getByLabelText('Ad')).toBeTruthy();
+  });
+
+  it('kişiliğin metinlerini ister; zorunlu koşul kutusu + yalnız toplanabilir rıza kutusu, boş', async () => {
     const audiences: string[] = [];
     server.use(noticesFor(audiences));
     renderWithProviders(<RegisterForm />);
+    await fillStudent();
 
-    expect(await screen.findByText('Aydınlatma Metni')).toBeTruthy();
-    expect(audiences).toEqual(['student']);
-    expect(screen.getByText('Kullanım Koşulları')).toBeTruthy();
-    const terms = screen.getByRole('checkbox', { name: TERMS_BOX }) as HTMLInputElement;
+    const terms = (await screen.findByRole('checkbox', { name: TERMS_BOX })) as HTMLInputElement;
     expect(terms.checked).toBe(false);
     expect(terms.required).toBe(true);
     const consent = screen.getByRole('checkbox', {
@@ -51,42 +90,46 @@ describe('RegisterForm', () => {
     expect(screen.queryByRole('checkbox', { name: 'Kampanya SMS' })).toBeNull();
     // aydınlatma metni onay kutusu değildir
     expect(screen.getAllByRole('checkbox')).toHaveLength(2);
-
-    await userEvent.setup().click(screen.getByRole('radio', { name: 'Şirket' }));
-    await waitFor(() => expect(audiences).toEqual(['student', 'company']));
-    expect(screen.queryByLabelText('Doğum tarihi')).toBeNull();
+    expect(audiences).toEqual(['student']);
   });
 
-  it('metinlerin herkese açık sayfalarına seçilen kişiliğin kitlesiyle, yeni sekmede bağlanır', async () => {
-    server.use(noticesFor([]));
+  it('metinler kişiliğin kitlesiyle herkese açık sayfalarda, yeni sekmede; şirkette doğum tarihi yok', async () => {
+    const audiences: string[] = [];
+    server.use(noticesFor(audiences));
     renderWithProviders(<RegisterForm />);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('radio', { name: 'Şirketim' }));
+    await user.click(screen.getByRole('button', CONTINUE));
+    await user.type(screen.getByLabelText('E-posta'), 'ik@sirket.test');
+    await user.type(screen.getByLabelText('Parola'), 'uzun-ve-ozel-bir-parola');
+    await user.click(screen.getByRole('button', CONTINUE));
 
-    const privacy = await screen.findByRole('link', { name: 'Aydınlatma metni' });
-    expect(privacy.getAttribute('href')).toContain('/aydinlatma-metni?kitle=student');
-    expect(privacy.getAttribute('target')).toBe('_blank');
-    await userEvent.setup().click(screen.getByRole('radio', { name: 'Şirket' }));
-    await waitFor(() =>
-      expect(
-        screen.getByRole('link', { name: 'Kullanım koşulları' }).getAttribute('href'),
-      ).toContain('/kullanim-kosullari?kitle=company'),
-    );
+    const terms = await screen.findByRole('link', { name: /Kullanım koşulları/ });
+    expect(terms.getAttribute('href')).toContain('/kullanim-kosullari?kitle=company');
+    expect(terms.getAttribute('target')).toBe('_blank');
+    const privacy = screen.getByRole('link', { name: /aydınlatma metninde/ });
+    expect(privacy.getAttribute('href')).toContain('/aydinlatma-metni?kitle=company');
+    expect(screen.queryByLabelText('Doğum tarihin')).toBeNull();
+    await waitFor(() => expect(audiences).toContain('company'));
   });
 
-  it('gönderim gövdesi: gösterilen aydınlatma metni, dil, işaretli rızanın kanıtı', async () => {
+  it('gönderim gövdesi; sonuç "E-postanı kontrol et." + yeniden gönder', async () => {
     const calls = recorder();
+    const resends = recorder();
     server.use(
       noticesFor([]),
       getRegisterAccountMockHandler(async (info) => (await calls.record(info), {})),
+      getResendEmailVerificationMockHandler(async (info) => (await resends.record(info), {})),
     );
     renderWithProviders(<RegisterForm />);
-    await screen.findByText('Aydınlatma Metni');
     const user = await fillStudent();
-    await user.click(screen.getByRole('checkbox', { name: TERMS_BOX }));
+    await user.click(await screen.findByRole('checkbox', { name: TERMS_BOX }));
     await user.click(screen.getByRole('checkbox', { name: 'Kampanya e-postaları' }));
-    await user.click(screen.getByRole('button', { name: 'Kayıt ol' }));
+    await user.click(screen.getByRole('button', SUBMIT));
 
-    const done = await screen.findByRole('heading', { name: 'E-postanı kontrol et' });
+    const done = await screen.findByRole('heading', { name: 'E-postanı kontrol et.' });
     expect(document.activeElement).toBe(done);
+    expect(screen.getByRole('status').textContent).toContain('deniz@ornek.edu.tr');
     expect(calls.bodies).toEqual([
       {
         signup_persona: 'student',
@@ -107,9 +150,11 @@ describe('RegisterForm', () => {
         ],
       },
     ]);
+    await user.click(screen.getByRole('button', { name: 'E-postayı yeniden gönder' }));
+    await waitFor(() => expect(resends.bodies).toEqual([{ email: 'deniz@ornek.edu.tr' }]));
   });
 
-  it('Go’nun alan hatası ilgili alana yazılır (weak_password → parola)', async () => {
+  it('Go’nun parola hatası 2. adımda gelirse ekran 1. adıma döner, hata alanda', async () => {
     server.use(
       noticesFor([]),
       problem('post', '/api/v1/auth/register', {
@@ -119,22 +164,17 @@ describe('RegisterForm', () => {
       }),
     );
     renderWithProviders(<RegisterForm />);
-    await screen.findByText('Aydınlatma Metni');
     const user = await fillStudent();
-    await user.click(screen.getByRole('checkbox', { name: TERMS_BOX }));
-    await user.click(screen.getByRole('button', { name: 'Kayıt ol' }));
+    await user.click(await screen.findByRole('checkbox', { name: TERMS_BOX }));
+    await user.click(screen.getByRole('button', SUBMIT));
 
     const summary = await screen.findByRole('alert');
-    expect(document.activeElement).toBe(summary);
     const message = 'Parola çok kısa ya da kurallara uymuyor';
     expect(within(summary).getByRole('link').textContent).toContain(`Parola: ${message}`);
+    expect(screen.getByRole('heading', { level: 1, name: 'Hesap oluştur' })).toBeTruthy();
     const password = screen.getByLabelText('Parola');
     expect(password.getAttribute('aria-invalid')).toBe('true');
-    const described = password.getAttribute('aria-describedby')!.split(' ');
-    expect(described.map((id) => document.getElementById(id)?.textContent).join(' ')).toContain(
-      message,
-    );
-    expect(screen.getByLabelText('E-posta adresi').hasAttribute('aria-invalid')).toBe(false);
+    expect(screen.getByLabelText('E-posta').hasAttribute('aria-invalid')).toBe(false);
     // Go'nun İngilizce teknik metni gösterilmez
     expect(document.body.textContent).not.toContain('is too short');
   });
@@ -146,9 +186,9 @@ describe('RegisterForm', () => {
       getRegisterAccountMockHandler(async (info) => (await calls.record(info), {})),
     );
     renderWithProviders(<RegisterForm />);
-    expect((await screen.findByRole('alert')).textContent).toContain('Kayıt şu anda yapılamıyor');
     const user = await fillStudent();
-    await user.click(screen.getByRole('button', { name: 'Kayıt ol' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('Kayıt şu anda yapılamıyor');
+    await user.click(screen.getByRole('button', SUBMIT));
     await waitFor(() =>
       expect(screen.getAllByRole('alert').some((a) => a.textContent?.includes('Formda'))).toBe(
         true,
@@ -164,9 +204,9 @@ describe('RegisterForm', () => {
       getRegisterAccountMockHandler(async (info) => (await calls.record(info), {})),
     );
     renderWithProviders(<RegisterForm />);
-    await screen.findByText('Aydınlatma Metni');
     const user = await fillStudent();
-    await user.click(screen.getByRole('button', { name: 'Kayıt ol' }));
+    await screen.findByRole('checkbox', { name: TERMS_BOX });
+    await user.click(screen.getByRole('button', SUBMIT));
 
     const summary = await screen.findByRole('alert');
     const message = 'Devam etmek için kullanım koşullarını kabul etmelisin.';
@@ -182,11 +222,9 @@ describe('RegisterForm', () => {
       ...termsNotice,
       notice_version_id: '0190a000-0000-7000-8000-000000000099',
       version: '2026.11.01',
-      title: 'Kullanım Koşulları (yeni)',
     };
     let served = [privacyNotice, termsNotice, marketingConsent];
     const calls = recorder();
-    let attempt = 0;
     server.use(
       getListCurrentNoticesMockHandler(() => ({ items: served })),
       problem('post', '/api/v1/auth/register', {
@@ -195,31 +233,39 @@ describe('RegisterForm', () => {
       }),
     );
     renderWithProviders(<RegisterForm />);
-    await screen.findByText('Kullanım Koşulları');
     const user = await fillStudent();
-    await user.click(screen.getByRole('checkbox', { name: TERMS_BOX }));
+    await user.click(await screen.findByRole('checkbox', { name: TERMS_BOX }));
     served = [privacyNotice, newTerms, marketingConsent];
-    await user.click(screen.getByRole('button', { name: 'Kayıt ol' }));
+    await user.click(screen.getByRole('button', SUBMIT));
 
     const summary = await screen.findByRole('alert');
     expect(summary.textContent).toContain('Kullanım koşulları güncellendi');
-    expect(await screen.findByText('Kullanım Koşulları (yeni)')).toBeTruthy();
     const box = screen.getByRole('checkbox', { name: TERMS_BOX }) as HTMLInputElement;
-    expect(box.checked).toBe(false);
+    await waitFor(() => expect(box.checked).toBe(false));
 
-    server.use(
-      getRegisterAccountMockHandler(async (info) => {
-        attempt += 1;
-        await calls.record(info);
-        return {};
-      }),
-    );
+    server.use(getRegisterAccountMockHandler(async (info) => (await calls.record(info), {})));
     await user.click(box);
-    await user.click(screen.getByRole('button', { name: 'Kayıt ol' }));
-    await screen.findByRole('heading', { name: 'E-postanı kontrol et' });
-    expect(attempt).toBe(1);
+    await user.click(screen.getByRole('button', SUBMIT));
+    await screen.findByRole('heading', { name: 'E-postanı kontrol et.' });
     expect((calls.bodies[0] as { terms_notice_version_id: string }).terms_notice_version_id).toBe(
       newTerms.notice_version_id,
+    );
+  });
+
+  it('etkinlikten gelindi: kişi türü atlanır, özet 1. adımda, "Giriş yap" dönüş yolunu taşır', async () => {
+    server.use(noticesFor([]));
+    renderWithProviders(
+      <RegisterForm
+        skipPersona
+        next="/etkinlikler/x"
+        intro={<p>Kil Atölyesi için hesap oluştur</p>}
+      />,
+    );
+    expect(screen.getByRole('heading', { level: 1, name: 'Hesap oluştur' })).toBeTruthy();
+    expect(screen.getByText('Kil Atölyesi için hesap oluştur')).toBeTruthy();
+    expect(screen.queryByRole('radio')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Giriş yap' }).getAttribute('href')).toContain(
+      'next=%2Fetkinlikler%2Fx',
     );
   });
 });

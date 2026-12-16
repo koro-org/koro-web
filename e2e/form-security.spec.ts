@@ -48,7 +48,10 @@ test.describe('JS kapalı', () => {
       const form = page.locator(`form#${formId}`);
       await expect(form).toHaveAttribute('method', 'post');
       expect(await form.getAttribute('action')).toBeNull();
-      await expect(form.locator('button[type="submit"]')).toBeDisabled();
+      // Kayıt adım adım (WEB-110): ilk adımda gönder düğmesi yok, "Devam et" `type="button"` (gönderim yapmaz).
+      const submit = form.locator('button[type="submit"]');
+      if (formId === 'login') await expect(submit).toBeDisabled();
+      else await expect(submit).toHaveCount(0);
       // Playwright'ın metin seçicisi `<noscript>`'i atlar; JS kapalıyken içerik DOM'dadır ve görünür.
       const note = form.locator('noscript p');
       await expect(note).toBeVisible();

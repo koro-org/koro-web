@@ -1,26 +1,29 @@
 'use client';
 
+import { BadgeCheckIcon, ClockIcon, MailIcon } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { type KeyboardEvent, useId, useMemo, useState } from 'react';
 import { z } from 'zod';
 
 import { ApiForm } from '@/components/forms/api-form';
 import { FileField, RadioGroup, SubmitButton, TextField } from '@/components/forms/fields';
-import { ResultPanel } from '@/components/forms/result-panel';
+import { RetryAfterNote } from '@/components/forms/retry-after-note';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { DurumKarti } from '@/components/koro/durum-karti';
 import { buttonVariants } from '@/components/ui/button';
-import { SectionCard } from '@/components/ui/card';
-import { DescriptionList } from '@/components/ui/description-list';
+import { FieldError, fieldClasses } from '@/components/ui/field';
+import { toast } from '@/components/ui/toast';
 import { eduBirthDate, withBirthDate } from '@/features/birth-date/birth-date';
 import { BirthDateField } from '@/features/birth-date/components/birth-date-field';
 import { fileSchema, maxMegabytes, UPLOAD_RULES, uploadAndAttach } from '@/features/files/upload';
-import { useRouter } from '@/i18n/navigation';
+import { Link, useRouter } from '@/i18n/navigation';
+import { useApiAction } from '@/lib/actions/use-api-action';
 import { useListUniversities } from '@/lib/api/generated/endpoints/directory/directory';
 import {
   useStartEduVerification,
   useSubmitEduDocument,
 } from '@/lib/api/generated/endpoints/identity/identity';
-import type { EduVerificationDTO, MyEduVerificationDTO } from '@/lib/api/generated/model';
+import type { MyEduVerificationDTO } from '@/lib/api/generated/model';
 import {
   listUniversitiesQueryQMax,
   ListUniversitiesQueryParams,
@@ -33,6 +36,7 @@ import { okData } from '@/lib/api/http';
 import { problemMessageKey } from '@/lib/api/problems';
 import { filled } from '@/lib/forms/schema';
 import { useApiForm, useKeyTranslator } from '@/lib/forms/use-api-form';
+import { PROFILE_PATH } from '@/lib/routes';
 
 /**
  * Öğrenci doğrulaması (bir yıl geçerli; yenilenebilir):
@@ -41,105 +45,136 @@ import { useApiForm, useKeyTranslator } from '@/lib/forms/use-api-form';
  *   Alan adı tanınmayan üniversite: 422 `identity.edu_domain_unknown` → belgeyle doğrulama.
  * - Öğrenci belgesiyle (`submitEduDocument`; açık öğretim vb.): belge imzalı adrese yüklenir, platform ekibi
  *   inceler; aynı anda tek belge (409 `identity.edu_verification_pending`).
- * Adres maskelidir (`a***@ogr.x.edu.tr`); bu sayfa adresin tamamını hiç görmez.
+ * Kayıtlı adres maskelidir (`a***@ogr.x.edu.tr`); "bağlantı gönderdik" ekranındaki adres yalnız formun belleğindendir.
+ *
+ * Görünüm koro-design B15 (WEB-110): durum kartı (doğrulanmadı / inceleniyor / doğrulandı + geçerlilik / süresi doldu
+ * / belge reddedildi + inceleme notu) ve yöntem seçimi (radyo: üniversite e-postası ya da öğrenci belgesi; seçilen
+ * yöntemin formu). İncelemede ya da doğrulanmışken form yok. Belge taraması gönderimin içindedir (düğme meşgul;
+ * DTO'da tarama durumu yok); tarama reddi Go'nun kodu olarak hata özetinde.
  *
  * Doğum tarihi (BE-202, Q-52): hesapta yoksa (`birthDateNeeded` ← `getMe.birth_date` yok) iki formda da zorunlu alan,
  * `birth_date` gövdeye girer (Go: yoksa 422 `identity.birth_date_required`, alanda). Varsa alan yok, gönderilmez.
  */
 export function EduVerificationPanel({
-  verification,
+  verification: v,
   birthDateNeeded,
 }: {
   verification: MyEduVerificationDTO;
   birthDateNeeded: boolean;
 }) {
   const t = useTranslations('profile.edu');
+  const format = useFormatter();
+  const [method, setMethod] = useState<'email' | 'document'>('email');
+  const [sent, setSent] = useState<SentLink>();
+  const methodName = useId();
+
+  if (sent) return <LinkSent sent={sent} />;
+  if (v.status === 'pending' || v.pending_document) {
+    return (
+      <DurumKarti tone="bilgi" icon={ClockIcon} title={t('reviewTitle')}>
+        {t('reviewBody')}
+      </DurumKarti>
+    );
+  }
+  if (v.status === 'verified') {
+    return (
+      <>
+        <DurumKarti tone="basari" icon={BadgeCheckIcon} title={t('verifiedTitle')}>
+          {v.expires_at
+            ? t('verifiedUntil', {
+                date: format.dateTime(new Date(v.expires_at), { dateStyle: 'long' }),
+              })
+            : null}
+        </DurumKarti>
+        <p className="mt-5">
+          <Link href={PROFILE_PATH} className={buttonVariants()}>
+            {t('profileLink')}
+          </Link>
+        </p>
+      </>
+    );
+  }
+  const card =
+    v.status === 'lapsed' ? (
+      <DurumKarti tone="uyari" title={t('lapsedTitle')}>
+        {t('lapsedBody')}
+      </DurumKarti>
+    ) : v.status === 'rejected' ? (
+      <DurumKarti tone="hata" title={t('rejectedTitle')}>
+        <p>{t('rejectedBody')}</p>
+        {v.review_note ? <p>{t('reviewNote', { note: v.review_note })}</p> : null}
+      </DurumKarti>
+    ) : (
+      <DurumKarti tone="bilgi" icon={BadgeCheckIcon} title={t('noneTitle')}>
+        {birthDateNeeded ? t('birthDateFirst') : t('noneBody')}
+      </DurumKarti>
+    );
   return (
     <>
-      <EduStatus verification={verification} />
-      <SectionCard aria-labelledby="edu-email-title">
-        <h2 id="edu-email-title">{t('emailTitle')}</h2>
-        <p>{t('emailIntro')}</p>
-        <StartEduForm birthDateNeeded={birthDateNeeded} />
-      </SectionCard>
-      <SectionCard aria-labelledby="edu-document-title">
-        <h2 id="edu-document-title">{t('documentTitle')}</h2>
-        <p>{t('documentIntro')}</p>
-        {verification.pending_document || verification.status === 'pending' ? (
-          <p>{t('documentPending')}</p>
-        ) : (
-          <EduDocumentForm university={verification.university} birthDateNeeded={birthDateNeeded} />
-        )}
-      </SectionCard>
+      {card}
+      <fieldset className="mt-6 mb-5 min-w-0 border-0 p-0">
+        <legend className="mb-1 p-0 text-sm font-semibold">{t('method')}</legend>
+        {(['email', 'document'] as const).map((value) => (
+          <label key={value} className={fieldClasses.choice}>
+            <input
+              type="radio"
+              name={methodName}
+              value={value}
+              checked={method === value}
+              onChange={() => setMethod(value)}
+              className={fieldClasses.choiceInput}
+            />
+            <span className={fieldClasses.choiceLabel}>{t(`methods.${METHOD_KEY[value]}`)}</span>
+          </label>
+        ))}
+      </fieldset>
+      {method === 'email' ? (
+        <StartEduForm birthDateNeeded={birthDateNeeded} onSent={setSent} />
+      ) : (
+        <EduDocumentForm university={v.university} birthDateNeeded={birthDateNeeded} />
+      )}
     </>
   );
 }
 
-function EduStatus({ verification: v }: { verification: MyEduVerificationDTO }) {
-  const t = useTranslations('profile.edu');
-  const format = useFormatter();
-  const date = (value?: string) =>
-    value ? (
-      <time dateTime={value}>{format.dateTime(new Date(value), { dateStyle: 'medium' })}</time>
-    ) : null;
-  return (
-    <SectionCard aria-labelledby="edu-status-title">
-      <h2 id="edu-status-title">{t('statusTitle')}</h2>
-      <DescriptionList>
-        <dt>{t('status')}</dt>
-        <dd>{t(`statuses.${v.status}`)}</dd>
-        {v.university?.name ? (
-          <>
-            <dt>{t('university')}</dt>
-            <dd>{v.university.name}</dd>
-          </>
-        ) : null}
-        {v.method ? (
-          <>
-            <dt>{t('method')}</dt>
-            <dd>{t(`methods.${v.method}`)}</dd>
-          </>
-        ) : null}
-        {v.edu_email ? (
-          <>
-            <dt>{t('eduEmail')}</dt>
-            <dd>{v.edu_email}</dd>
-          </>
-        ) : null}
-        {v.verified_at ? (
-          <>
-            <dt>{t('verifiedAt')}</dt>
-            <dd>{date(v.verified_at)}</dd>
-          </>
-        ) : null}
-        {v.expires_at ? (
-          <>
-            <dt>{t('expiresAt')}</dt>
-            <dd>{date(v.expires_at)}</dd>
-          </>
-        ) : null}
-        {v.review_note ? (
-          <>
-            <dt>{t('reviewNote')}</dt>
-            <dd>{v.review_note}</dd>
-          </>
-        ) : null}
-      </DescriptionList>
-      {v.pending_document ? <PendingDocument doc={v.pending_document} /> : null}
-    </SectionCard>
-  );
-}
+const METHOD_KEY = { email: 'edu_email', document: 'document' } as const;
 
-function PendingDocument({ doc }: { doc: EduVerificationDTO }) {
+type SentLink = { email: string; resend: () => Promise<unknown> };
+
+/** Bağlantı gönderildi: adres (yalnız formun belleğinden) + yeniden gönder (aynı gövdeyle, 429 beklemesiyle). */
+function LinkSent({ sent }: { sent: SentLink }) {
   const t = useTranslations('profile.edu');
-  const format = useFormatter();
+  const action = useApiAction();
+  const { tk } = useKeyTranslator();
+  const again = async () => {
+    const result = await action.run(sent.resend);
+    if (result.ok) toast.success(t('resent'));
+  };
   return (
-    <p>
-      {t('pendingDocument', {
-        university: doc.university?.name ?? '',
-        date: format.dateTime(new Date(doc.submitted_at), { dateStyle: 'medium' }),
-      })}
-    </p>
+    <>
+      <DurumKarti
+        tone="bilgi"
+        icon={MailIcon}
+        title={t('emailSentTitle', { email: sent.email })}
+        role="status"
+      >
+        {t('emailSentBody')}
+      </DurumKarti>
+      <p className="mt-5 flex flex-col items-start gap-2">
+        <button
+          type="button"
+          className={buttonVariants({ variant: 'secondary' })}
+          aria-disabled={action.blocked || undefined}
+          onClick={() => {
+            if (!action.blocked) void again();
+          }}
+        >
+          {t('resend')}
+        </button>
+        <RetryAfterNote id="edu-resend-wait" left={action.wait} />
+      </p>
+      {action.errorKey ? <FieldError role="alert">{tk(action.errorKey)}</FieldError> : null}
+    </>
   );
 }
 
@@ -149,21 +184,21 @@ const startSchema = (birthDateNeeded: boolean) =>
     birth_date: eduBirthDate(birthDateNeeded),
   });
 
-function StartEduForm({ birthDateNeeded }: { birthDateNeeded: boolean }) {
+function StartEduForm({
+  birthDateNeeded,
+  onSent,
+}: {
+  birthDateNeeded: boolean;
+  onSent: (sent: SentLink) => void;
+}) {
   const t = useTranslations('profile.edu');
   const tb = useTranslations('birthDate');
   const guard = useStepUpGuard();
-  const [sent, setSent] = useState(false);
   const { mutateAsync } = useStartEduVerification();
   const schema = useMemo(() => startSchema(birthDateNeeded), [birthDateNeeded]);
   const form = useApiForm(schema, { edu_email: '', birth_date: '' });
-  if (sent) {
-    return (
-      <ResultPanel title={t('emailSentTitle')}>
-        <p>{t('emailSentBody')}</p>
-      </ResultPanel>
-    );
-  }
+  const send = (body: { edu_email: string; birth_date?: string }) =>
+    guard(async () => okData(await mutateAsync({ data: body })));
   return (
     <ApiForm
       id="edu-start"
@@ -172,13 +207,16 @@ function StartEduForm({ birthDateNeeded }: { birthDateNeeded: boolean }) {
         edu_email: t('eduEmailField'),
         ...(birthDateNeeded ? { birth_date: tb('field') } : {}),
       }}
-      submit={({ edu_email, birth_date }) =>
-        guard(async () =>
-          okData(await mutateAsync({ data: withBirthDate({ edu_email }, birth_date) })),
-        )
+      submit={({ edu_email, birth_date }) => send(withBirthDate({ edu_email }, birth_date))}
+      onSuccess={(_, { edu_email, birth_date }) =>
+        onSent({
+          email: edu_email,
+          // Aynı gövde: hesapta doğum tarihi artık varsa Go gövdedekini yok sayar.
+          resend: () => send(withBirthDate({ edu_email }, birth_date)),
+        })
       }
-      onSuccess={() => setSent(true)}
     >
+      {birthDateNeeded ? <BirthDateField required /> : null}
       <TextField
         name="edu_email"
         type="email"
@@ -187,7 +225,6 @@ function StartEduForm({ birthDateNeeded }: { birthDateNeeded: boolean }) {
         hint={t('eduEmailHint')}
         required
       />
-      {birthDateNeeded ? <BirthDateField required /> : null}
       <SubmitButton>{t('emailSubmit')}</SubmitButton>
     </ApiForm>
   );
@@ -305,20 +342,29 @@ function UniversitySearch({
     }
   };
   return (
-    <div role="search">
-      <label htmlFor={inputId}>{t('universitySearch')}</label>
-      <input
-        id={inputId}
-        type="search"
-        value={text}
-        maxLength={listUniversitiesQueryQMax}
-        onChange={(e) => setText(e.target.value)}
-        onKeyDown={onKeyDown}
-      />{' '}
-      <button type="button" onClick={search} className={buttonVariants({ variant: 'outline' })}>
-        {t('universitySearchSubmit')}
-      </button>
-      <p role="status">
+    <div role="search" className={fieldClasses.root}>
+      <label htmlFor={inputId} className={fieldClasses.label}>
+        {t('universitySearch')}
+      </label>
+      <div className="flex max-w-xl gap-2">
+        <input
+          id={inputId}
+          type="search"
+          value={text}
+          maxLength={listUniversitiesQueryQMax}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={onKeyDown}
+          className={fieldClasses.control}
+        />
+        <button
+          type="button"
+          onClick={search}
+          className={buttonVariants({ variant: 'secondary', className: 'min-h-13' })}
+        >
+          {t('universitySearchSubmit')}
+        </button>
+      </div>
+      <p role="status" className="m-0 text-sm text-muted-foreground">
         {searching ? t('universitySearching') : empty ? t('universityNoResults') : null}
       </p>
       {error ? <p role="alert">{tk(problemMessageKey(error, has))}</p> : null}

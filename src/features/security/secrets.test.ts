@@ -117,13 +117,14 @@ describe('istemcide sır yok', () => {
 
   it('otpauth URI’si ve bilet yükü yalnız QR bileşenine verilir (bağlantı/metin değil)', () => {
     expect(offenders(/otpauth_uri/)).toEqual(['features/security/components/mfa-section.tsx']);
-    expect(offenders(/qr_payload/)).toEqual(['features/my-events/components/ticket-panel.tsx']);
+    expect(offenders(/qr_payload/)).toEqual(['features/my-events/components/ticket-client.tsx']);
     const mfa = files.find((f) => f.path.endsWith('mfa-section.tsx'))!.text;
     expect(mfa).toMatch(/<QrCode value=\{secret\.uri\}/);
     expect(mfa.match(/secret\.uri/g)).toHaveLength(1);
-    const ticket = files.find((f) => f.path.endsWith('ticket-panel.tsx'))!.text;
-    expect(ticket.match(/\.qr_payload/g)).toHaveLength(1);
-    expect(ticket).toMatch(/<QrCode value=\{ticket\.qr_payload\}/);
+    // Bilet koçanı (240 px) ve tam ekran penceresi (320 px): iki yer, ikisi de yalnız QR değeri (WEB-110).
+    const ticket = files.find((f) => f.path.endsWith('ticket-client.tsx'))!.text;
+    expect(ticket.match(/\.qr_payload/g)).toHaveLength(2);
+    expect(ticket.match(/<QrCode\s+value=\{ticket\.qr_payload\}/g)).toHaveLength(2);
   });
 
   it('QR bileşeni CSP uyumlu: HTML enjeksiyonu, görsel adresi, satır içi stil yok', () => {

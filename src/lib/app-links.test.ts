@@ -264,7 +264,7 @@ describe('bildirim bağlantı kataloğu (x-koro-link-paths)', () => {
     ['/me/club-claims', '/uyeliklerim/kulup-talepleri'],
     [`/me/contact-requests/${ID}`, `/mesajlar/${ID}`],
     [`/me/conversations/${ID}`, `/mesajlar/konusmalar/${ID}`],
-    [`/me/registrations/${ID}`, `/etkinliklerim/kayit/${ID}`],
+    [`/me/registrations/${ID}`, `/biletler/${ID}`],
     ['/me/security-events', '/ayarlar/guvenlik'],
     ['/me/security', '/ayarlar/guvenlik'],
     ['/me/terms', '/ayarlar/kullanim-kosullari'],
@@ -304,7 +304,7 @@ describe('bildirim bağlantı kataloğu (x-koro-link-paths)', () => {
 
 describe('e-posta uygulama yolu yönlendirmesi (T-377)', () => {
   it.each([
-    [`/me/registrations/${ID}`, `/etkinliklerim/kayit/${ID}`],
+    [`/me/registrations/${ID}`, `/biletler/${ID}`],
     [`/me/contact-requests/${ID}`, `/mesajlar/${ID}`],
     [`/me/conversations/${ID}`, `/mesajlar/konusmalar/${ID}`],
     [`/posts/${ID}`, `/gonderiler/${ID}`],

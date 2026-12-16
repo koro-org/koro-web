@@ -48,7 +48,7 @@ function acceptBackend() {
 }
 
 async function signIn(user: ReturnType<typeof userEvent.setup>) {
-  await user.type(screen.getByLabelText('E-posta adresi'), 'deniz@ornek.test');
+  await user.type(screen.getByLabelText('E-posta'), 'deniz@ornek.test');
   await user.type(screen.getByLabelText('Parola'), 'dogru-parola');
   await user.click(screen.getByRole('button', { name: 'Giriş yap' }));
 }
@@ -78,7 +78,7 @@ describe('InvitationAccept (/davet)', () => {
     expect(url.pathname).toBe(ACCEPT);
     expect(url.search).toBe('');
     expect(window.location.hash).toBe('');
-    expect(screen.getByRole('heading', { name: 'Davet kabul edildi' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Davet kabul edildi.' })).toBeTruthy();
   });
 
   it('oturum yoksa giriş bu sayfada; girişten sonra adres (belirteç) yerinde, kabul düğmeyle', async () => {
@@ -93,7 +93,7 @@ describe('InvitationAccept (/davet)', () => {
     renderWithProviders(<InvitationAccept signedIn={false} />);
     const user = userEvent.setup();
 
-    expect(await screen.findByRole('heading', { name: 'Giriş yap' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Giriş yap' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Kayıt ol' }).getAttribute('href')).toBe('/kayit');
     await signIn(user);
 
@@ -107,7 +107,7 @@ describe('InvitationAccept (/davet)', () => {
     server.use(problem('post', ACCEPT, { code: 'unauthenticated', status: 401 }));
     renderWithProviders(<InvitationAccept signedIn />);
     await userEvent.setup().click(await screen.findByRole('button', { name: 'Daveti kabul et' }));
-    expect(await screen.findByRole('heading', { name: 'Giriş yap' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Giriş yap' })).toBeTruthy();
     expect(window.location.hash).toBe(`#token=${TOKEN}`);
   });
 
@@ -122,11 +122,11 @@ describe('InvitationAccept (/davet)', () => {
     await user.click(await screen.findByRole('button', { name: 'Daveti kabul et' }));
 
     expect(
-      await screen.findByRole('heading', { name: 'Davet bu hesapta bulunamadı' }),
+      await screen.findByRole('heading', { name: 'Bu davet geçersiz ya da süresi dolmuş.' }),
     ).toBeTruthy();
     expect(window.location.hash).toBe(`#token=${TOKEN}`);
     await user.click(screen.getByRole('button', { name: 'Çıkış yap' }));
-    expect(await screen.findByRole('heading', { name: 'Giriş yap' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Giriş yap' })).toBeTruthy();
     expect(logouts).toBe(1);
   });
 

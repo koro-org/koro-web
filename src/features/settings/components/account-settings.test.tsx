@@ -166,10 +166,10 @@ describe('EmailChangeConfirm (/dogrula/eposta-degisikligi)', () => {
     server.use(getConfirmEmailChangeMockHandler((info) => calls.record(info)));
     window.history.replaceState(null, '', '/dogrula/eposta-degisikligi#token=abcDEF123_-');
     renderWithProviders(<EmailChangeConfirm />);
-    const button = await screen.findByRole('button', { name: 'Yeni adresimi onayla' });
+    const button = await screen.findByRole('button', { name: 'Yeni adresimi doğrula' });
     expect(calls.bodies).toEqual([]);
     await userEvent.setup().click(button);
-    await screen.findByRole('heading', { name: 'E-posta adresin değişti' });
+    await screen.findByRole('heading', { name: 'E-posta adresin değişti.' });
     expect(calls.bodies).toEqual([{ token: 'abcDEF123_-' }]);
     expect(window.location.hash).toBe('');
   });

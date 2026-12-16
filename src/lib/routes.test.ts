@@ -7,8 +7,10 @@ import {
   EMAIL_LINK_REDIRECTS,
   INVITATION_ACCEPT_PATH,
   isProtectedPath,
+  MOVED_PATHS,
   PASSWORD_RESET_PATH,
   safeNextPath,
+  ticketPath,
   VERIFY_EDU_PATH,
   VERIFY_EMAIL_PATH,
 } from './routes';
@@ -47,7 +49,7 @@ describe('safeNextPath (açık yönlendirme yok)', () => {
   it.each([
     ['/panel?x=1', '/panel?x=1'],
     ['/kulup/ayarlar', '/kulup/ayarlar'],
-    ['/etkinliklerim#bilet', '/etkinliklerim#bilet'],
+    ['/biletler#bilet', '/biletler#bilet'],
     ['/panel/./x', '/panel/x'],
   ])('göreli yolu kabul eder: %s', (value, expected) => expect(safeNextPath(value)).toBe(expected));
 
@@ -121,5 +123,25 @@ describe('dataRequestPath', () => {
       '/ayarlar/kvkk/0190a000-0000-7000-8000-000000000001',
     );
     expect(dataRequestPath('a/b?c')).toBe('/ayarlar/kvkk/a%2Fb%3Fc');
+  });
+});
+
+describe('Biletler (WEB-110)', () => {
+  it('eski Etkinliklerim listesi ve kayıt/bilet sayfaları tek bilet sayfasına kalıcı taşınır', () => {
+    expect(ticketPath('r1')).toBe('/biletler/r1');
+    expect(MOVED_PATHS).toEqual(
+      expect.arrayContaining([
+        { source: '/etkinliklerim', destination: '/biletler' },
+        {
+          source: '/etkinliklerim/kayit/:kayit([0-9a-fA-F-]{36})',
+          destination: '/biletler/:kayit',
+        },
+        {
+          source: '/etkinliklerim/kayit/:kayit([0-9a-fA-F-]{36})/bilet',
+          destination: '/biletler/:kayit',
+        },
+      ]),
+    );
+    expect(isProtectedPath('/biletler/r1')).toBe(true);
   });
 });

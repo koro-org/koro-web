@@ -8,7 +8,7 @@ import { ResultPanel } from '@/components/forms/result-panel';
 import { buttonVariants } from '@/components/ui/button';
 import { Link } from '@/i18n/navigation';
 import type { MyRegistrationDTO, RegistrationSelfDTO } from '@/lib/api/generated/model';
-import { myRegistrationPath, myTicketPath } from '@/lib/routes';
+import { ticketPath } from '@/lib/routes';
 
 import { RegistrationForm } from './registration-form';
 
@@ -49,7 +49,7 @@ export function EventRegistration({
             <p>{t('waitlistPosition', { position: created.waitlist_position })}</p>
           ) : null}
           <p>
-            <Link href={myRegistrationPath(created.registration_id)}>{t('viewRegistration')}</Link>
+            <Link href={ticketPath(created.registration_id)}>{t('viewRegistration')}</Link>
           </p>
         </ResultPanel>
       </div>
@@ -61,11 +61,7 @@ export function EventRegistration({
       <>
         <span data-slot="cta-action" className="flex">
           <Link
-            href={
-              ticket
-                ? myTicketPath(registration.registration_id)
-                : myRegistrationPath(registration.registration_id)
-            }
+            href={ticketPath(registration.registration_id)}
             className={buttonVariants({ variant: ticket ? 'default' : 'outline' })}
           >
             {ticket ? detail('showTicket') : t('viewRegistration')}

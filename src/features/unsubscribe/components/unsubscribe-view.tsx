@@ -1,31 +1,52 @@
 import { useTranslations } from 'next-intl';
 
+import { buttonVariants } from '@/components/ui/button';
+import { HesapDurumu } from '@/features/auth/components/hesap';
 import { Link } from '@/i18n/navigation';
-import { CONSENTS_PATH } from '@/lib/routes';
+import { UNSUBSCRIBE_PATH } from '@/lib/routes';
 
 import type { UnsubscribeLinkState } from '../server/load';
 import { UnsubscribeConfirm } from './unsubscribe-confirm';
 
 /**
- * Abonelikten çıkma sayfasının gövdesi (sunucuda çizilir; düğme istemci bileşeni). Geçerli bağlantıda amaç + düğme;
- * geçersiz bağlantıda her neden için aynı tek ileti + hesaptan çıkma yolu; Go'ya ulaşılamazsa yeniden deneme iletisi.
- * Alıcı ya da rıza durumu hiçbir durumda gösterilmez.
+ * Abonelikten çıkma sayfasının gövdesi (koro-design B32; sunucuda çizilir, düğme istemci bileşeni). Geçerli bağlantıda
+ * amaç + düğme; geçersiz bağlantıda her neden için aynı tek ileti + hesaptan çıkma yolu; Go'ya ulaşılamazsa yeniden
+ * deneme (aynı adres yeniden açılır, GET yan etkisiz). Alıcı ya da rıza durumu hiçbir durumda gösterilmez.
  */
 export function UnsubscribeView({ link, token }: { link: UnsubscribeLinkState; token: string }) {
   const t = useTranslations('unsubscribe');
+  const home = (
+    <Link href="/" className={buttonVariants({ variant: 'secondary', className: 'w-full' })}>
+      {t('homeLink')}
+    </Link>
+  );
   switch (link.state) {
     case 'ready':
       return <UnsubscribeConfirm token={token} purpose={link.purpose} />;
     case 'invalid':
       return (
-        <>
-          <p>{t('invalid')}</p>
-          <p>
-            {t('invalidHelp')} <Link href={CONSENTS_PATH}>{t('consentsLink')}</Link>
-          </p>
-        </>
+        <HesapDurumu icon="hata" tone="hata" title={t('invalid')} action={home}>
+          {t('invalidHelp')}
+        </HesapDurumu>
       );
     case 'unavailable':
-      return <p>{t('unavailable')}</p>;
+      return (
+        <HesapDurumu
+          icon="hata"
+          tone="hata"
+          title={t('unavailableTitle')}
+          action={
+            <Link
+              href={`${UNSUBSCRIBE_PATH}/${encodeURIComponent(token)}`}
+              prefetch={false}
+              className={buttonVariants({ className: 'w-full' })}
+            >
+              {t('retry')}
+            </Link>
+          }
+        >
+          {t('unavailable')}
+        </HesapDurumu>
+      );
   }
 }

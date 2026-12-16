@@ -227,6 +227,7 @@
   --koro-derin-mavi-ustu: #ffffff;
   --koro-gece: #1b1035;
   --koro-gece-ustu: #ffffff;
+  --koro-gece-yumusak: #4b4470; /* koro-design gece-yumusak: geçmiş/iptal biletin üst sayfası (WEB-110) */
   --koro-acik-mavi: #e9f0ff;
   --koro-beyaz: #ffffff; /* beyaz: kırpma kapağın temadan bağımsız zemini (DS `koro-kirpma`) */
 }
@@ -303,6 +304,7 @@
   --color-koro-derin-mavi-ustu: var(--koro-derin-mavi-ustu);
   --color-koro-gece: var(--koro-gece);
   --color-koro-gece-ustu: var(--koro-gece-ustu);
+  --color-koro-gece-yumusak: var(--koro-gece-yumusak);
   --color-koro-acik-mavi: var(--koro-acik-mavi);
   --color-koro-beyaz: var(--koro-beyaz);
   /* WEB-107: temaya bağlı logo moru ve öneri renkleri (`fill-koro-logo-mor`, `bg-veri-1`, `bg-secili-zemin` …). */

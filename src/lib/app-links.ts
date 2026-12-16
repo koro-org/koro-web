@@ -15,7 +15,7 @@ import {
   conversationPath,
   EDU_VERIFICATION_PATH,
   isPanelKind,
-  myRegistrationPath,
+  ticketPath,
   notificationOpenPath,
   orgPanelPaths,
   type OrgPanelPaths,
@@ -105,7 +105,7 @@ const WEB_ROUTES = {
   '/me/contact-requests/{contact_request_id}': (p) => contactRequestPath(p.contact_request_id!),
   // Konuşmada yeni mesaj (BE-162, WEB-047): bildirim metni sabit, mesaj metni yok.
   '/me/conversations/{conversation_id}': (p) => conversationPath(p.conversation_id!),
-  '/me/registrations/{registration_id}': (p) => myRegistrationPath(p.registration_id!),
+  '/me/registrations/{registration_id}': (p) => ticketPath(p.registration_id!),
   '/me/security-events': () => SECURITY_PATH,
   // Güvenlik bildirimleri (BE-205, `identity.security_*`): parola, iki adımlı doğrulama, telefon, oturumlar.
   '/me/security': () => SECURITY_PATH,
