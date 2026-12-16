@@ -27,14 +27,14 @@ describe('şirket paneli yolları', () => {
     expect(p.conversations).toBe(`/sirket/${ORG}/konusmalar`);
     expect(p.conversation(ID)).toBe(`/sirket/${ORG}/konusmalar/${ID}`);
     // İade talepleri (WEB-024): siparişin talep sayfası, şirketin talepleri.
-    expect(p.orderRefund(ID)).toBe(`/sirket/${ORG}/siparisler/${ID}/iade`);
+    expect(p.orderRefund(ID)).toBe(`/sirket/${ORG}/iade-talepleri?siparis=${ID}`);
     expect(p.refundRequests).toBe(`/sirket/${ORG}/iade-talepleri`);
     expect(p.refundRequest(ID)).toBe(`/sirket/${ORG}/iade-talepleri/${ID}`);
   });
 });
 
 describe('şirket gezinmesi ve ipuçları', () => {
-  it('şirket menüsü (Q-99, prototip P2): 7 öğe + Ayarlar; işe alım Sponsorluk, Finans ve denetim kaydını görmez; rolsüz üyeye yalnız Ana sayfa', () => {
+  it('şirket menüsü (Q-99, prototip P2): 7 öğe + Ayarlar; işe alım Sponsorluk, Finans, davetler ve denetim kaydını görmez; rolsüz üyeye yalnız Ana sayfa', () => {
     const paths = orgPanelPaths('company', ORG);
     const p = paths.company;
     // Alıcı şirkette ticaret ipucu kullanılmaz (Sponsorluk ve Finans her zaman).
@@ -93,11 +93,8 @@ describe('şirket gezinmesi ve ipuçları', () => {
       'audit',
     ]);
     const recruiter = orgNav('company', 'recruiter', paths, { commerce: true });
-    expect(recruiter.footer[0]?.tabs.map((t) => t.key)).toEqual([
-      'companyProfile',
-      'team',
-      'invitations',
-    ]);
+    // Davetler yalnız yöneticide (koro-design `ayarlar.html`, WEB-114).
+    expect(recruiter.footer[0]?.tabs.map((t) => t.key)).toEqual(['companyProfile', 'team']);
     expect(recruiter.items.map((i) => i.key)).toEqual([
       'home',
       'results',

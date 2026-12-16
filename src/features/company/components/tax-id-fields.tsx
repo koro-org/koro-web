@@ -48,31 +48,33 @@ export function TaxIdFields({
         options={TAX_ID_KINDS.map((value) => ({ value, label: t(`kinds.${value}`) }))}
         required
       />
-      {kind === 'vkn' ? (
-        <TextField
-          name="tax_no"
-          inputMode="numeric"
-          autoComplete="off"
-          spellCheck={false}
-          hint={keep ? t('taxNoKeepHint', { current: current?.taxNo ?? '' }) : t('taxNoHint')}
-          required={numberRequired}
-        />
-      ) : null}
-      {kind === 'tckn' ? (
-        <TextField
-          name="tckn"
-          inputMode="numeric"
-          autoComplete="off"
-          spellCheck={false}
-          hint={
-            <>
-              {keep ? t('tcknKeepHint') : t('tcknHint')} {t('tcknPrivacy')}
-            </>
-          }
-          required={numberRequired}
-        />
-      ) : null}
-      <TextField name="tax_office" autoComplete="off" required={required} />
+      <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
+        {kind === 'vkn' ? (
+          <TextField
+            name="tax_no"
+            inputMode="numeric"
+            autoComplete="off"
+            spellCheck={false}
+            hint={keep ? t('taxNoKeepHint', { current: current?.taxNo ?? '' }) : t('taxNoHint')}
+            required={numberRequired}
+          />
+        ) : null}
+        {kind === 'tckn' ? (
+          <TextField
+            name="tckn"
+            inputMode="numeric"
+            autoComplete="off"
+            spellCheck={false}
+            hint={
+              <>
+                {keep ? t('tcknKeepHint') : t('tcknHint')} {t('tcknPrivacy')}
+              </>
+            }
+            required={numberRequired}
+          />
+        ) : null}
+        <TextField name="tax_office" autoComplete="off" required={required} />
+      </div>
     </>
   );
 }

@@ -30,12 +30,15 @@ import { navigationMock } from '@/test/navigation-mock';
 import { renderWithProviders } from '@/test/render';
 
 import { toRefundOptionView, toRefundRequestRow, toSellerRefundRequestView } from '../model';
-import { RefundOptions } from './refund-options';
+import { RefundCreatePanel, RefundOptions } from './refund-options';
 import { RefundEvidenceDownload, WithdrawRefundRequest } from './refund-request-actions';
 import { RefundRequestPages } from './refund-request-pages';
 import { RefundRequestSummary } from './refund-request-summary';
 
-vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation-mock')).navigationMock);
+vi.mock('@/i18n/navigation', async () => ({
+  ...(await import('@/test/navigation-mock')).navigationMock,
+  usePathname: () => '/sirket/iade-talepleri',
+}));
 vi.mock('@/lib/hard-navigate', () => ({ hardNavigate: vi.fn() }));
 
 beforeAll(ensureWebCrypto);
@@ -63,15 +66,15 @@ function renderOptions(over: Parameters<typeof refundOptionDto>[0] = {}, admin =
 describe('alıcı: siparişin kalem seçenekleri (Go’nun tutarı, süresi, engeli)', () => {
   it('uygun kalem: tutar ve son tarih Go’dan; form yalnız yönetici ipucunda', () => {
     const { unmount } = renderOptions({ request_deadline: '2026-11-25T08:00:00Z' });
-    const line = screen.getByRole('article', { name: 'Bahar Şenliği Stant Paketi' });
-    expect(within(line).getByText('₺1.250,50')).toBeTruthy();
-    expect(within(line).getByText(/25 Kasım 2026/)).toBeTruthy();
-    expect(within(line).getByRole('button', { name: 'İade talep et' })).toBeTruthy();
+    const line = screen.getByRole('radio', { name: /Bahar Şenliği Stant Paketi/ });
+    expect((line as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByText(/İade edilebilir ₺1\.250,50 · son gün 25 Kasım 2026/)).toBeTruthy();
+    expect(screen.getByLabelText('Tutar (TL)')).toBeTruthy();
     unmount();
     // İşe alım (Q-29) görür ama talep açamaz.
     renderOptions({}, false);
-    expect(screen.queryByRole('button', { name: 'İade talep et' })).toBeNull();
-    expect(screen.getByText(/süre sınırı yok/)).toBeTruthy();
+    expect(screen.queryByLabelText('Tutar (TL)')).toBeNull();
+    expect(screen.getByText('İade edilebilir ₺1.250,50')).toBeTruthy();
   });
 
   it('engelli kalem: neden yazılır, form yok; bekleyen talebe bağlantı', () => {
@@ -82,7 +85,8 @@ describe('alıcı: siparişin kalem seçenekleri (Go’nun tutarı, süresi, eng
       open_refund_request_id: RR_ID,
     });
     expect(screen.getByText(tr.refundRequests.blocked.open_request)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'İade talep et' })).toBeNull();
+    expect((screen.getByRole('radio') as HTMLInputElement).disabled).toBe(true);
+    expect(screen.queryByLabelText('Tutar (TL)')).toBeNull();
     expect(
       screen.getByRole('link', { name: 'Karar bekleyen talebi gör' }).getAttribute('href'),
     ).toBe(`/sirket/${RR_COMPANY}/iade-talepleri/${RR_ID}`);
@@ -107,17 +111,16 @@ describe('alıcı: iade talebi formu', () => {
     );
     renderOptions();
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'İade talep et' }));
     const amount = screen.getByLabelText('Tutar (TL)') as HTMLInputElement;
     expect(amount.value).toBe('1250,50');
-    expect(screen.getByText('En çok ₺1.250,50. Örnek: 1.250,50.')).toBeTruthy();
+    expect(screen.getByText('En çok ₺1.250,50; Koro’nun hesapladığı tutarla başlar.')).toBeTruthy();
     await user.clear(amount);
     await user.type(amount, '1250,51');
     await user.type(screen.getByLabelText('Açıklama'), 'Stant kurulmadı, alan boştu.');
-    const iban = screen.getByLabelText('İadenin gideceği IBAN');
+    const iban = screen.getByLabelText('Hedef IBAN');
     expect(iban.getAttribute('autocomplete')).toBe('off');
     await user.type(iban, 'TR34 0006 1005 1978 6457 8413 26');
-    await user.click(screen.getByRole('button', { name: 'İade talebini gönder' }));
+    await user.click(screen.getByRole('button', { name: 'Talebi gönder' }));
     expect((await screen.findAllByText(TOO_BIG)).length).toBeGreaterThan(0);
     expect(screen.getAllByText(IBAN_INVALID).length).toBeGreaterThan(0);
     expect(created.bodies).toHaveLength(0);
@@ -127,7 +130,7 @@ describe('alıcı: iade talebi formu', () => {
     await user.clear(iban);
     await user.type(iban, 'tr33 0006 1005 1978 6457 8413 26');
     await user.selectOptions(screen.getByLabelText('Neden'), 'event_cancelled');
-    await user.click(screen.getByRole('button', { name: 'İade talebini gönder' }));
+    await user.click(screen.getByRole('button', { name: 'Talebi gönder' }));
     await waitFor(() => expect(navigationMock.router.push).toHaveBeenCalled());
     expect(created.bodies).toEqual([
       {
@@ -140,7 +143,7 @@ describe('alıcı: iade talebi formu', () => {
     ]);
     expect(keys[0]).toMatch(/^[A-Za-z0-9_-]{8,}$/);
     expect(navigationMock.router.push).toHaveBeenCalledWith(
-      `/sirket/${RR_COMPANY}/iade-talepleri/${RR_ID}`,
+      `/sirket/${RR_COMPANY}/iade-talepleri?gonderildi=1`,
     );
   });
 
@@ -157,11 +160,10 @@ describe('alıcı: iade talebi formu', () => {
     );
     renderOptions();
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'İade talep et' }));
     await user.type(screen.getByLabelText('Açıklama'), 'Etkinlik iptal edildi.');
-    await user.type(screen.getByLabelText('İadenin gideceği IBAN'), FULL_IBAN);
-    await user.upload(screen.getByLabelText('Kanıt dosyası'), pdf('iptal.pdf'));
-    await user.click(screen.getByRole('button', { name: 'İade talebini gönder' }));
+    await user.type(screen.getByLabelText('Hedef IBAN'), FULL_IBAN);
+    await user.upload(screen.getByLabelText('Kanıt (isteğe bağlı)'), pdf('iptal.pdf'));
+    await user.click(screen.getByRole('button', { name: 'Talebi gönder' }));
     await waitFor(() => expect(created.bodies).toHaveLength(1));
     expect(api.create.bodies).toEqual([
       expect.objectContaining({ purpose: 'refund_request_evidence', org_id: RR_COMPANY }),
@@ -178,14 +180,45 @@ describe('alıcı: iade talebi formu', () => {
     );
     renderOptions();
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'İade talep et' }));
     await user.type(screen.getByLabelText('Açıklama'), 'Teslim edilmedi hiç.');
-    await user.type(screen.getByLabelText('İadenin gideceği IBAN'), FULL_IBAN);
-    await user.click(screen.getByRole('button', { name: 'İade talebini gönder' }));
+    await user.type(screen.getByLabelText('Hedef IBAN'), FULL_IBAN);
+    await user.click(screen.getByRole('button', { name: 'Talebi gönder' }));
     expect((await screen.findByRole('alert')).textContent).toContain(
       tr.errors.payments.refund_request_window_closed,
     );
     expect(navigationMock.router.push).not.toHaveBeenCalled();
+  });
+});
+
+describe('alıcı: iade talebi yan paneli (WEB-114)', () => {
+  it('sipariş ön seçimiyle açık gelir; gönderimden sonra kapanır, listeye dönülür', async () => {
+    server.use(getCreateOrderRefundRequestMockHandler(() => refundRequestDto()));
+    renderWithProviders(
+      <RefundCreatePanel
+        orgId={RR_COMPANY}
+        admin
+        orders={[{ orderId: RR_ORDER, orderNo: 'KR0000001' }]}
+        selection={{
+          orderId: RR_ORDER,
+          orderNo: 'KR0000001',
+          currency: 'TRY',
+          lines: [toRefundOptionView(refundOptionDto())],
+        }}
+      />,
+    );
+    const user = userEvent.setup();
+    const name = tr.refundRequests.order.panelTitle;
+    const panel = screen.getByRole('dialog', { name });
+    await user.type(within(panel).getByLabelText('Açıklama'), 'Teslim edilmedi hiç.');
+    await user.type(within(panel).getByLabelText('Hedef IBAN'), FULL_IBAN);
+    await user.click(within(panel).getByRole('button', { name: 'Talebi gönder' }));
+    await waitFor(() =>
+      expect(navigationMock.router.push).toHaveBeenCalledWith(
+        `/sirket/${RR_COMPANY}/iade-talepleri?gonderildi=1`,
+      ),
+    );
+    // Aynı sayfaya istemci gezinmesinde panel yeniden kurulmaz: açık kalsaydı modal listeyi örterdi.
+    await waitFor(() => expect(screen.queryByRole('dialog', { name })).toBeNull());
   });
 });
 
@@ -201,8 +234,11 @@ describe('talep eylemleri', () => {
     renderWithProviders(<WithdrawRefundRequest refundRequestId={RR_ID} />);
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Talebi geri çek' }));
+    expect(
+      await screen.findByRole('alertdialog', { name: 'Talebi geri çekmek istiyor musun?' }),
+    ).toBeTruthy();
     expect(withdrawn).not.toHaveBeenCalled();
-    await user.click(screen.getByRole('button', { name: 'Evet: Talebi geri çek' }));
+    await user.click(screen.getByRole('button', { name: 'Talebi geri çek' }));
     await waitFor(() => expect(navigationMock.router.refresh).toHaveBeenCalled());
     expect(withdrawn).toHaveBeenCalledWith(RR_ID);
   });

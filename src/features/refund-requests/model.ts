@@ -151,6 +151,13 @@ export function toRefundRequestRow(dto: RefundRequestDTO): RefundRequestRow {
 }
 
 /** Siparişin kalem seçeneği (`listOrderRefundRequests.lines[]`): Go'nun tutarı, süresi ve engel nedeni. */
+/** İadeler listesinde "talebin gönderildi" bandının işareti (yan paneldeki form başarıyla gönderilince; WEB-114). */
+export const SENT_PARAM = 'gonderildi';
+/** İadeler listesinde yan panelin sipariş ön seçimi (sipariş ayrıntısındaki "İade talebi oluştur"; UUID). */
+export const ORDER_PARAM = 'siparis';
+/** Ön seçili kalem (`order_line_id`, UUID). */
+export const LINE_PARAM = 'kalem';
+
 export type RefundOptionView = Pick<
   RefundOptionDTO,
   | 'order_line_id'

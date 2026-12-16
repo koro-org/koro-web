@@ -660,7 +660,9 @@ test.describe('oturumlu', () => {
     await expect(main.getByRole('link', { name: 'Deniz Yılmaz' })).toBeVisible();
     await expect(main.getByText(CONVERSATION_SUBJECT)).toBeVisible();
     await audit(page, `/sirket/${COMPANY_ID}/konusmalar/${CONVERSATION_ID}`);
-    await expect(page.getByRole('heading', { level: 1, name: 'Deniz Yılmaz' })).toBeVisible();
+    // WEB-114: bölünmüş görünüm; sayfa başlığı "Mesajlar", konuşmanın başlığı öğrenci adı.
+    await expect(page.getByRole('heading', { level: 2, name: 'Deniz Yılmaz' })).toBeVisible();
+    // WEB-111: öğrencinin tek gelen kutusu (eski `/mesajlar/konusmalar` 308 ile buraya).
     await audit(page, '/mesajlar');
     await main.getByRole('tab', { name: tr.messages.inbox.all, exact: true }).click();
     await expect(main.getByText(CONVERSATION_SUBJECT).first()).toBeVisible();
@@ -826,9 +828,9 @@ test.describe('oturumlu', () => {
       sponsorship.getByRole('link', { name: 'Robot Yarışması Hazırlık Atölyesi: siparişleri gör' }),
     ).toHaveAttribute('href', ordersHref);
     await audit(page, ordersHref);
-    await expect(page.getByText(tr.purchases.orders.eventFilter)).toBeVisible();
+    await expect(page.getByText(/^Etkinlik( filtresi|: )/)).toBeVisible();
     await expect(
-      page.getByRole('link', { name: tr.purchases.orders.eventFilterClear }),
+      page.getByRole('link', { name: tr.purchases.orders.eventFilterClearLabel }),
     ).toHaveAttribute('href', `/sirket/${COMPANY_ID}/siparisler`);
     await audit(page, `/sirket/${COMPANY_ID}/sonuclar`);
     // Filtre (BE-190): dönemle aynı GET formu, adrese yazılır; yalnız kitle ve gönderim kartlarında rozet.
@@ -891,7 +893,7 @@ test.describe('oturumlu', () => {
       });
     });
     await audit(page, '/sirket/yeni');
-    await expect(page.getByText(C.create.legalNote)).toBeVisible();
+    await expect(page.getByText(C.create.reviewNote)).toBeVisible();
     await page.getByLabel(C.create.name).fill('Örnek Yazılım');
     await page.getByLabel(C.details.sector).fill('yazilim');
     await page.getByLabel(C.details.size).selectOption('11-50');
@@ -1121,7 +1123,7 @@ test.describe('oturumlu', () => {
     const number = page.getByLabel(C.taxId.taxNo, { exact: true });
     await number.fill('1234567890');
     await page.getByLabel(C.taxId.taxOffice, { exact: true }).fill('Kadıköy');
-    await page.getByRole('button', { name: C.details.save }).click();
+    await page.getByRole('button', { name: C.settings.profile.submit }).click();
     // Fikstür hesabı TOTP'li platform yöneticisi: kanıt uygulamadaki kod, şirket düşmez.
     const proof = page.getByRole('textbox', { name: tr.security.reauth.totpCode, exact: true });
     await expect(proof).toBeVisible();
@@ -1129,7 +1131,7 @@ test.describe('oturumlu', () => {
     await expect(number).toHaveValue('1234567890');
     await expectPageChecks(page, `/sirket/${COMPANY_ID}/profil (kanıt adımı)`);
     await proof.fill('123456');
-    await page.getByRole('button', { name: C.details.save }).click();
+    await page.getByRole('button', { name: C.settings.profile.submit }).click();
     await expect(number).toHaveValue('');
     await expect(proof).toHaveCount(0);
     expect(seen).toHaveLength(2);

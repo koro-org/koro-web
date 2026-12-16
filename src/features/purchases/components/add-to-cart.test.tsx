@@ -8,7 +8,7 @@ import { renderWithProviders } from '@/test/render';
 import { CART_MAX_LINES } from '../cart/model';
 import { cartStore } from '../cart/store';
 import { AddToCart } from './add-to-cart';
-import { CartLink } from './cart-link';
+import { OrgCartButton } from '@/features/org/components/org-cart-button';
 
 vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation-mock')).navigationMock);
 
@@ -21,7 +21,7 @@ const id = (n: number) => `0190a000-0000-7000-8000-${String(n).padStart(12, '0')
 afterEach(() => cartStore.clear(OWNER));
 
 describe('AddToCart (istek yok, sepet sekme belleğinde)', () => {
-  it('ekler, adedi yerinde günceller, çıkarır; sepete bağlantı kalem sayısıyla', async () => {
+  it('ekler; sepetteyken "Sepete eklendi" ve sepete bağlantı', async () => {
     renderWithProviders(
       <AddToCart
         orgId={ORG}
@@ -32,8 +32,8 @@ describe('AddToCart (istek yok, sepet sekme belleğinde)', () => {
       />,
     );
     const user = userEvent.setup();
-    expect(screen.getByText(/1–1000 arası tam sayı\. Şirket başına en çok 2 adet\./)).toBeTruthy();
-    expect(screen.queryByRole('link', { name: /Sepete git/ })).toBeNull();
+    expect(screen.getByText('En çok 2 adet alabilirsin.')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Sepete git' })).toBeNull();
 
     const quantity = screen.getByLabelText('Adet');
     await user.clear(quantity);
@@ -42,26 +42,28 @@ describe('AddToCart (istek yok, sepet sekme belleğinde)', () => {
     expect(cartStore.read(OWNER).lines).toEqual([
       { offeringId: OFFERING, quantity: '2', title: 'Kariyer günü standı' },
     ]);
-    expect(screen.getByText('Sepete eklendi.')).toBeTruthy();
-    expect(screen.getByText('Bu teklif sepette: 2 adet.')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Sepete git (1 kalem)' }).getAttribute('href')).toBe(
+    expect(screen.getByRole('status').textContent).toBe('Sepete eklendi');
+    expect(screen.getByRole('link', { name: 'Sepete git' }).getAttribute('href')).toBe(
       `/sirket/${ORG}/sepet`,
     );
+    expect(screen.queryByLabelText('Adet')).toBeNull();
+  });
 
-    // Aynı teklif ikinci satır olmaz: adet güncellenir.
-    expect((screen.getByLabelText('Adet') as HTMLInputElement).value).toBe('2');
-    await user.clear(screen.getByLabelText('Adet'));
-    await user.type(screen.getByLabelText('Adet'), '1');
-    await user.click(screen.getByRole('button', { name: 'Sepetteki adedi güncelle' }));
-    expect(cartStore.read(OWNER).lines).toEqual([
-      { offeringId: OFFERING, quantity: '1', title: 'Kariyer günü standı' },
-    ]);
-    expect(screen.getByText('Sepetteki adet güncellendi.')).toBeTruthy();
-
-    await user.click(screen.getByRole('button', { name: 'Sepetten çıkar' }));
-    expect(cartStore.read(OWNER).lines).toEqual([]);
-    expect(screen.getByText('Sepetten çıkarıldı.')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Sepete ekle' })).toBeTruthy();
+  it('satış kapalıysa düğme kapalı, neden yanında', () => {
+    renderWithProviders(
+      <AddToCart
+        orgId={ORG}
+        userId={USER}
+        offeringId={OFFERING}
+        title="Stant"
+        closedReason="Bu paket tükendi."
+      />,
+    );
+    const button = screen.getByRole('button', { name: 'Sepete ekle' }) as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+    expect(button.getAttribute('aria-describedby')).toBe('sepete-ekle-neden');
+    expect(screen.getByText('Bu paket tükendi.').id).toBe('sepete-ekle-neden');
+    expect(screen.queryByLabelText('Adet')).toBeNull();
   });
 
   it('geçersiz adet sepete girmez', async () => {
@@ -89,20 +91,24 @@ describe('AddToCart (istek yok, sepet sekme belleğinde)', () => {
     expect(cartStore.read(OWNER).lines).toHaveLength(CART_MAX_LINES);
   });
 
-  it('sepet şirkete özgü; bağlantı İngilizce', () => {
+  it('sepet şirkete özgü; çekmece satırları ve "Siparişi tamamla"', async () => {
     cartStore.put(OWNER, { offeringId: id(1), quantity: '1', title: 'Teklif' });
     cartStore.put(OWNER, { offeringId: id(2), quantity: '3', title: 'Teklif 2' });
     expect(cartStore.read({ orgId: id(77), userId: USER }).lines).toEqual([]);
-    renderWithProviders(<CartLink orgId={ORG} userId={USER} />, { locale: 'en' });
-    expect(screen.getAllByRole('link').map((a) => a.textContent)).toEqual([
-      'Go to the cart (2 items)',
-    ]);
+    renderWithProviders(<OrgCartButton orgId={ORG} userId={USER} />);
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Sepet, 2 kalem' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Sepet' });
+    expect(dialog.textContent).toContain('Teklif 2');
+    expect(dialog.textContent).toContain('Adet 3');
+    expect(screen.getByRole('link', { name: 'Siparişi tamamla' }).getAttribute('href')).toBe(
+      `/sirket/${ORG}/sepet`,
+    );
   });
 
   it('başka şirketin paneline geçince önceki şirketin sepeti silinir (WEB-028)', () => {
     cartStore.put(OWNER, { offeringId: id(1), quantity: '1', title: 'Teklif' });
-    renderWithProviders(<CartLink orgId={id(77)} userId={USER} />);
-    expect(screen.queryByRole('link')).toBeNull();
+    renderWithProviders(<OrgCartButton orgId={id(77)} userId={USER} />);
+    expect(screen.getByRole('button', { name: 'Sepet' })).toBeTruthy();
     expect(cartStore.read(OWNER).lines).toEqual([]);
   });
 });

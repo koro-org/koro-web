@@ -1,24 +1,34 @@
 import { getTranslations } from 'next-intl/server';
 
+import { Ikincil } from '@/components/koro/panel/panel-p2';
 import { CompanyCreateForm } from '@/features/company/components/company-create-form';
 import { companyTitle } from '@/features/company/metadata';
+import { LEGAL_PATHS } from '@/features/legal/paths';
 import { initLocale, type LocaleParams } from '@/i18n/server';
+import { Link } from '@/i18n/navigation';
 
 export const generateMetadata = companyTitle('create');
 
 /**
- * Şirket kaydı (WEB-036, Q-33: herkese açık, platform admin onaylayana kadar `pending_review`). Oturum ister (proxy
- * `/sirket` altını korur); kimin kayıt açabileceğine Go karar verir (reşit, platform rolü yok; 03 k-cmp).
+ * Şirket kaydı (WEB-036, Q-33 → WEB-114 koro-design `basvuru.html`): "Şirket kaydı oluştur" formu (başlık formun
+ * içinde: gönderilince "Şirket kaydın alındı" olur), sonda aydınlatma notu. Kabuk dışı sayfa (oturumlu site çerçevesi,
+ * `OrgSiteFrame`); oturum ister (proxy `/sirket` altını korur); kimin kayıt açabileceğine Go karar verir.
  */
 export default async function Page({ params }: LocaleParams) {
   await initLocale(params);
   const t = await getTranslations('company.create');
   return (
-    <main id="main">
-      <h1>{t('title')}</h1>
-      <p>{t('intro')}</p>
-      <p>{t('eligibility')}</p>
+    <main
+      id="main"
+      data-density="panel"
+      className="mx-auto flex w-full max-w-170 flex-col gap-8 py-8"
+    >
       <CompanyCreateForm />
+      <Ikincil>
+        {t.rich('privacy', {
+          link: (chunks) => <Link href={LEGAL_PATHS.privacy_notice}>{chunks}</Link>,
+        })}
+      </Ikincil>
     </main>
   );
 }

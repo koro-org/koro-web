@@ -230,6 +230,9 @@ function fillCart(...ids: string[]) {
 }
 
 const line = (title: string) => screen.getByRole('article', { name: title });
+/** Verilen siparişin kartı (`order_no` kartın tanım listesinde). */
+const placedCard = (no: string) =>
+  screen.getAllByRole('region').find((region) => region.textContent?.includes(no))!;
 
 afterEach(() => cartStore.clear(OWNER));
 
@@ -255,8 +258,8 @@ describe('CartCheckout (quoteOrder önizlemesi + createOrder, çok kalemli sepet
     renderWithProviders(<CartCheckout orgId={ORG} userId={USER} parties={PARTIES} />);
     const user = userEvent.setup();
 
-    expect(screen.getByRole('heading', { name: 'Sepette 2 kalem (en çok 20)' })).toBeTruthy();
-    expect(screen.getByText(/stok ve fiyat sipariş anında kesinleşir/)).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Satırlar' })).toBeTruthy();
+    expect(screen.getByText(/stok sipariş anında kesinleşir/)).toBeTruthy();
     expect(screen.getByText('Tutarlar hesaplanıyor…')).toBeTruthy();
     const draftA = await screen.findByRole('article', { name: 'Taslak sipariş 1' }, LATER);
     expect(quotes).toEqual([
@@ -271,7 +274,7 @@ describe('CartCheckout (quoteOrder önizlemesi + createOrder, çok kalemli sepet
     expect(offeringReads).not.toHaveBeenCalled();
     expect(plain(draftA.textContent)).toContain('Ödenecek₺1.200,00');
     expect(plain(draftA.textContent)).toContain('Koro hesabına₺1.200,00');
-    expect(within(draftA).getByText(/Tek havale/)).toBeTruthy();
+    expect(within(draftA).getByText('Ödeme modeli: Koro üzerinden')).toBeTruthy();
     expect(within(draftA).getByText('Kariyer günü standı: 1 adet')).toBeTruthy();
     const draftC = screen.getByRole('article', { name: 'Taslak sipariş 2' });
     expect(plain(draftC.textContent)).toContain('Platform ücreti₺60,00');
@@ -309,21 +312,21 @@ describe('CartCheckout (quoteOrder önizlemesi + createOrder, çok kalemli sepet
       'Satıcıya doğrudan₺8.250,00',
     );
 
-    await user.click(screen.getByRole('button', { name: 'Sipariş ver' }));
-    expect(await screen.findByRole('heading', { name: '2 sipariş verildi' })).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Siparişi ver' }));
+    expect(await screen.findByRole('heading', { name: '2 siparişin oluştu' })).toBeTruthy();
     expect(bodies).toEqual([quotes[1]]);
     expect(keys[0]).toMatch(/^[A-Za-z0-9_-]{8,}$/);
     // Önizleme gövdesi Idempotency-Key taşımaz; sipariş sonrası yeni önizleme yok.
     expect(quotes).toHaveLength(2);
 
-    const a = screen.getByRole('article', { name: 'Sipariş KR-2026-000201' });
+    const a = placedCard('KR-2026-000201');
     expect(plain(a.textContent)).toContain('Ödenecek₺1.200,00');
     expect(plain(a.textContent)).not.toContain('Satıcıya doğrudan');
-    const c = screen.getByRole('article', { name: 'Sipariş KR-2026-000202' });
+    const c = placedCard('KR-2026-000202');
     expect(plain(c.textContent)).toContain('Satıcıya doğrudan₺7.500,00');
-    expect(within(c).getByRole('link', { name: 'Ödeme talimatını gör' }).getAttribute('href')).toBe(
-      `/sirket/${ORG}/siparisler/${ORDER_C.order_id}/odeme`,
-    );
+    expect(
+      within(c).getByRole('link', { name: 'Havale bilgilerini gör' }).getAttribute('href'),
+    ).toBe(`/sirket/${ORG}/siparisler/${ORDER_C.order_id}/odeme`);
     expect(cartStore.read(OWNER).lines).toEqual([]);
   });
 
@@ -370,7 +373,7 @@ describe('CartCheckout (quoteOrder önizlemesi + createOrder, çok kalemli sepet
     await new Promise((resolve) => setTimeout(resolve, 1200));
     expect(quotes).toHaveLength(0);
 
-    await user.selectOptions(screen.getByLabelText('Fatura bilgisi'), PARTY);
+    await user.selectOptions(screen.getByLabelText('Alıcı'), PARTY);
     await screen.findByRole('article', { name: 'Taslak sipariş 1' }, LATER);
     expect(quotes).toHaveLength(1);
 
@@ -453,7 +456,7 @@ describe('CartCheckout (quoteOrder önizlemesi + createOrder, çok kalemli sepet
     expect(await screen.findByText(/Çok fazla deneme yaptınız/, {}, LATER)).toBeTruthy();
     await new Promise((resolve) => setTimeout(resolve, 1200));
     expect(calls).toBe(1);
-    await user.click(screen.getByRole('button', { name: 'Yeniden hesapla' }));
+    await user.click(screen.getByRole('button', { name: 'Önizlemeyi yenile' }));
     await screen.findByRole('article', { name: 'Taslak sipariş 1' }, LATER);
     expect(calls).toBe(2);
   });
@@ -486,7 +489,7 @@ describe('CartCheckout (quoteOrder önizlemesi + createOrder, çok kalemli sepet
     fillCart(STAND, WORKSHOP);
     renderWithProviders(<CartCheckout orgId={ORG} userId={USER} parties={PARTIES} />);
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Sipariş ver' }));
+    await user.click(screen.getByRole('button', { name: 'Siparişi ver' }));
 
     const summary = await screen.findByRole('alert');
     const link = within(summary).getByRole('link', {
@@ -501,8 +504,8 @@ describe('CartCheckout (quoteOrder önizlemesi + createOrder, çok kalemli sepet
     expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.queryByText('Yeterli stok kalmadı.')).toBeNull();
 
-    await user.click(screen.getByRole('button', { name: 'Sipariş ver' }));
-    expect(await screen.findByRole('heading', { name: 'Sipariş verildi' })).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Siparişi ver' }));
+    expect(await screen.findByRole('heading', { name: 'Siparişin oluştu' })).toBeTruthy();
     expect(bodies[1]).toEqual({
       buyer_party_id: PARTY,
       lines: [{ offering_id: STAND, quantity: 1 }],
@@ -528,13 +531,13 @@ describe('CartCheckout (quoteOrder önizlemesi + createOrder, çok kalemli sepet
     fillCart(STAND, WORKSHOP);
     renderWithProviders(<CartCheckout orgId={ORG} userId={USER} parties={PARTIES} />);
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Sipariş ver' }));
+    await user.click(screen.getByRole('button', { name: 'Siparişi ver' }));
     expect(await screen.findByRole('alert')).toBeTruthy();
-    expect(screen.getByText(/sipariş oluşmuş olabilir/)).toBeTruthy();
+    expect(screen.getByText(/Sipariş oluşmuş olabilir/)).toBeTruthy();
     // Sepet duruyor (sipariş bilinmiyor).
     expect(cartStore.read(OWNER).lines).toHaveLength(2);
-    await user.click(screen.getByRole('button', { name: 'Sipariş ver' }));
-    expect(await screen.findByRole('heading', { name: '2 sipariş verildi' })).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Siparişi ver' }));
+    expect(await screen.findByRole('heading', { name: '2 siparişin oluştu' })).toBeTruthy();
     expect(keys).toHaveLength(2);
     expect(keys[0]).toBe(keys[1]);
   });
@@ -552,7 +555,7 @@ describe('CartCheckout (quoteOrder önizlemesi + createOrder, çok kalemli sepet
     await user.clear(quantity);
     await user.type(quantity, '0');
     expect(cartStore.read(OWNER).lines[0]?.quantity).toBe('0');
-    await user.click(screen.getByRole('button', { name: 'Sipariş ver' }));
+    await user.click(screen.getByRole('button', { name: 'Siparişi ver' }));
     const summary = await screen.findByRole('alert');
     expect(
       within(summary).getByRole('link', { name: /^Kariyer günü standı: Geçerli bir adet yaz/ }),
@@ -571,11 +574,11 @@ describe('CartCheckout (quoteOrder önizlemesi + createOrder, çok kalemli sepet
     );
     fillCart(STAND);
     renderWithProviders(<CartCheckout orgId={ORG} userId={USER} parties={PARTIES} />);
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Sipariş ver' }));
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Siparişi ver' }));
     expect(
       await screen.findByText('Sipariş için şirketin doğrulanmış bir fatura bilgisi gerekir.'),
     ).toBeTruthy();
-    expect(screen.queryByText(/sipariş oluşmuş olabilir/)).toBeNull();
+    expect(screen.queryByText(/Sipariş oluşmuş olabilir/)).toBeNull();
   });
 
   it('boş sepet kataloğa, fatura bilgisi yoksa fatura bilgilerine yönlendirir (önizleme yok)', async () => {
@@ -583,14 +586,14 @@ describe('CartCheckout (quoteOrder önizlemesi + createOrder, çok kalemli sepet
     server.use(quoteHandler(quotes));
     const view = renderWithProviders(<CartCheckout orgId={ORG} userId={USER} parties={PARTIES} />);
     expect(screen.getByText(/Sepetin boş/)).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Teklif kataloğuna git' }).getAttribute('href')).toBe(
+    expect(screen.getByRole('link', { name: 'Paketlere bak' }).getAttribute('href')).toBe(
       `/sirket/${ORG}/teklifler`,
     );
     view.unmount();
 
     fillCart(STAND);
     renderWithProviders(<CartCheckout orgId={ORG} userId={USER} parties={[]} />);
-    expect(screen.getByRole('link', { name: 'Fatura bilgilerine git' }).getAttribute('href')).toBe(
+    expect(screen.getByRole('link', { name: 'Fatura bilgisi ekle' }).getAttribute('href')).toBe(
       `/sirket/${ORG}/yasal`,
     );
     expect(screen.getByText('Tutarları görmek için fatura bilgisini seç.')).toBeTruthy();
@@ -637,7 +640,7 @@ describe('CartCheckout (quoteOrder önizlemesi + createOrder, çok kalemli sepet
     );
     fillCart(STAND, WORKSHOP);
     asBuyer();
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Sipariş ver' }));
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Siparişi ver' }));
 
     const summary = await screen.findByRole('alert');
     expect(
@@ -711,10 +714,9 @@ describe('CartCheckout (quoteOrder önizlemesi + createOrder, çok kalemli sepet
     renderWithProviders(<CartCheckout orgId={ORG} userId={USER} parties={PARTIES} />, {
       locale: 'en',
     });
-    expect(screen.getByRole('heading', { name: '1 item in the cart (at most 20)' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Lines' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Place order' })).toBeTruthy();
-    expect(screen.getByText(/kept in this tab only/)).toBeTruthy();
-    expect(screen.getByText(/final only when the order is placed/)).toBeTruthy();
+    expect(screen.getByText(/stock is confirmed when the order is placed/)).toBeTruthy();
     const draft = await screen.findByRole('article', { name: 'Draft order 1' }, LATER);
     expect(plain(draft.textContent)).toContain('₺1.200,00');
     expect(within(line('Kariyer günü standı')).getByText('Seller: Bilgisayar Kulübü')).toBeTruthy();

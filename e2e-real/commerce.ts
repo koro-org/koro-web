@@ -104,13 +104,13 @@ export async function buyFromCatalog(
   await main.getByRole('link', { name: title, exact: true }).click();
   await expect(main.getByRole('heading', { level: 1, name: title })).toBeVisible();
   await main.getByRole('button', { name: purchases.cart.add, exact: true }).click();
-  await expect(main.getByText(purchases.cart.notices.added)).toBeVisible();
+  await expect(main.getByText(purchases.cart.added, { exact: true })).toBeVisible();
 
   await page.goto(company.company.cart);
   await expect(main.getByRole('link', { name: title, exact: true })).toBeVisible();
   await main.getByRole('button', { name: purchases.cart.submit, exact: true }).click();
-  await expect(main.getByText(purchases.cart.placedNote)).toBeVisible();
-  await main.getByRole('link', { name: purchases.order.paymentLink, exact: true }).click();
+  await expect(main.getByText(purchases.cart.referenceCode, { exact: true })).toBeVisible();
+  await main.getByRole('link', { name: purchases.cart.paymentLink, exact: true }).click();
   const paymentPage = new RegExp(`/siparisler/(${UUID})/odeme$`);
   await page.waitForURL(paymentPage);
   const orderId = paymentPage.exec(page.url())![1]!;

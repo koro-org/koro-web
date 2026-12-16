@@ -32,13 +32,13 @@ import { useApiForm } from '@/lib/forms/use-api-form';
  *   ya da finans (kendi dosyası). Numara, ETTN, tarih, tutar, taraflar değişmez; doğrulama sıfırlanır, kesilmiş faturada
  *   finans yeniden doğrular ve o zamana dek PDF'i yalnız yükleyen taraf ile finans görür.
  */
+/** Fatura PDF'ini açar: imzalı adres yalnız tıklanınca, önbelleksiz (tek çağrı yeri; şirketin fatura tablosu da bunu kullanır). */
+export const openInvoicePdf = (invoiceId: string) =>
+  openSignedDownload(() => downloadInvoicePdf(invoiceId, NO_STORE));
+
 export function InvoicePdfDownload({ invoiceId }: { invoiceId: string }) {
   const t = useTranslations('invoices');
-  return (
-    <ActionButton run={() => openSignedDownload(() => downloadInvoicePdf(invoiceId, NO_STORE))}>
-      {t('downloadPdf')}
-    </ActionButton>
-  );
+  return <ActionButton run={() => openInvoicePdf(invoiceId)}>{t('downloadPdf')}</ActionButton>;
 }
 
 export function ReplaceInvoicePdf({ invoiceId, orgId }: { invoiceId: string; orgId?: string }) {

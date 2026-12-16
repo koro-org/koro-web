@@ -309,7 +309,10 @@ function companyPanelPaths(home: string) {
     orders,
     order: (orderId: string) => `${orders}/${orderId}`,
     orderPayment: (orderId: string) => `${orders}/${orderId}/odeme`,
-    orderRefund: (orderId: string) => `${orders}/${orderId}/iade`,
+    // İade talebi formu ayrı rota değil (WEB-114, koro-design `iadeler.html`): İadeler'de yan panel, sipariş ve kalem
+    // ön seçimiyle. Eski `siparisler/<id>/iade` adresi buraya 308 (`MOVED_PATHS`).
+    orderRefund: (orderId: string, lineId?: string) =>
+      `${refundRequests}?siparis=${orderId}${lineId ? `&kalem=${lineId}` : ''}`,
     refundRequests,
     refundRequest: (refundRequestId: string) => `${refundRequests}/${refundRequestId}`,
     entitlements,
@@ -545,5 +548,10 @@ export const MOVED_PATHS = [
   {
     source: `${MY_EVENTS_ROOT}/kayit/:kayit([0-9a-fA-F-]{36})/bilet`,
     destination: `${TICKETS_PATH}/:kayit`,
+  },
+  // WEB-114: iade talebi formu İadeler'in yan panelinde (sipariş ön seçimiyle).
+  {
+    source: `${ORG_PANEL_PATHS.company}/:org([0-9a-fA-F-]{36})/siparisler/:siparis([0-9a-fA-F-]{36})/iade`,
+    destination: `${ORG_PANEL_PATHS.company}/:org/iade-talepleri?siparis=:siparis`,
   },
 ] as const;

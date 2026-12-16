@@ -97,8 +97,12 @@ describe('mimari', () => {
       'features/company/insights/results-filters.tsx',
       // Ana sayfanın arama kutusu ve üniversite seçicisi → `/etkinlikler` (WEB-098).
       'features/home/components/home-search.tsx',
+      // Şirketin faturaları: yön, tür, durum (WEB-114; Go enum değerleri).
+      'features/invoices/components/company-invoice-filter.tsx',
       // Kulüp, üniversite ve şirket listelerinin arama + çip süzgeci (WEB-112).
       'features/public/components/liste-filtresi.tsx',
+      // Paket kataloğunun süzgeci (WEB-114; arama, kategori, fiyat üst sınırı, üniversite, sıralama).
+      'features/purchases/components/offering-filter.tsx',
       'features/stats/components/parts.tsx',
     ];
     const forms = files.flatMap(({ path, text }) =>

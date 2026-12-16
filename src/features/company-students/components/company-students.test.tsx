@@ -77,7 +77,7 @@ describe('erişim izni veren öğrenciler', () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
     renderWithProviders(<CvDownload orgId={ORG} userId={STUDENT} />);
     expect(fetchSpy).not.toHaveBeenCalled();
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Özgeçmişi indir' }));
+    await userEvent.setup().click(screen.getByRole('button', { name: 'CV’yi indir' }));
     await vi.waitFor(() =>
       expect(hardNavigate).toHaveBeenCalledWith('https://s3.koro.example/cv.pdf?X-Amz-Signature=x'),
     );
@@ -86,7 +86,7 @@ describe('erişim izni veren öğrenciler', () => {
     fetchSpy.mockRestore();
   });
 
-  it('erişimi bırakma açık onay ister; gerekçe isteğe bağlı; sonra listeye dönülür', async () => {
+  it('erişimi bırakma onay penceresi ister; gövde boş; sonra listeye dönülür', async () => {
     const bodies: unknown[] = [];
     server.use(
       getRevokeCompanyAccessGrantMockHandler(async ({ request }) => {
@@ -96,9 +96,10 @@ describe('erişim izni veren öğrenciler', () => {
     renderWithProviders(<RevokeAccessForm orgId={ORG} userId={STUDENT} />);
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Erişimi bırak' }));
-    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(
+      await screen.findByRole('alertdialog', { name: 'Erişimi bırakmak istiyor musun?' }),
+    ).toBeTruthy();
     expect(bodies).toEqual([]);
-    await user.click(screen.getByLabelText(/geri alınamayacağını anladım/));
     await user.click(screen.getByRole('button', { name: 'Erişimi bırak' }));
     await vi.waitFor(() =>
       expect(navigationMock.router.replace).toHaveBeenCalledWith(

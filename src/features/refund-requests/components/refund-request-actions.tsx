@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 
 import { ActionButton } from '@/components/actions/action-button';
+import { OnayPenceresi } from '@/components/koro/panel/onay';
 import { ReplaceEvidence } from '@/features/files/components/replace-evidence';
 import { useRouter } from '@/i18n/navigation';
 import {
@@ -21,7 +22,7 @@ import { NO_STORE, openSignedDownload } from '@/lib/download';
  *   **yalnız tıklanınca** alınır, önbelleğe girmez (`openSignedDownload` + `NO_STORE`); her indirme Go'da denetlenir,
  *   virüs taraması bitmediyse 409 `files.not_clean`.
  * - `WithdrawRefundRequest`: alıcı şirketin yöneticisi, karar verilmeden önce (Go 409 `payments.invalid_state`). Gövde
- *   yok; onay adımından sonra çalışır, sayfa sunucuda yeniden okunur.
+ *   yok; onay penceresinden sonra çalışır (WEB-114), sayfa sunucuda yeniden okunur.
  * - `ReplaceRefundRequestEvidence` (BE-154b): reddedilmiş kanıtı alıcı şirketin yöneticisi, talep karara bağlanmadan
  *   yeniden yükler (`replaceRefundRequestEvidence`; yeni `refund_request_evidence` şirket adına; aksi 409
  *   `payments.invalid_state`, `files.not_rejected`).
@@ -41,13 +42,15 @@ export function WithdrawRefundRequest({ refundRequestId }: { refundRequestId: st
   const t = useTranslations('refundRequests.buyer');
   const router = useRouter();
   return (
-    <ActionButton
+    <OnayPenceresi
+      trigger={t('withdraw')}
+      title={t('withdrawTitle')}
+      body={t('withdrawQuestion')}
+      confirm={t('withdraw')}
+      cancel={t('cancel')}
       run={async () => okData(await withdrawRefundRequest(refundRequestId))}
-      confirm={t('withdrawQuestion')}
       onDone={() => router.refresh()}
-    >
-      {t('withdraw')}
-    </ActionButton>
+    />
   );
 }
 

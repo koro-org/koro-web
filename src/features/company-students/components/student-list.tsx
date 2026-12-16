@@ -5,8 +5,11 @@ import { type FormEvent, useId, useState } from 'react';
 
 import { ClientForm, ClientSubmitButton } from '@/components/forms/client-form';
 import { LoadMore } from '@/components/load-more';
-import { CardList, CardListItem } from '@/components/ui/card-list';
-import { EmptyState } from '@/components/ui/empty-state';
+import { BosDurum } from '@/components/koro/bos-durum';
+import { ikincilClassName } from '@/components/koro/panel/sayfa';
+import { buttonVariants } from '@/components/ui/button';
+import { createDataTableColumnHelper, DataTable } from '@/components/ui/data-table';
+import { fieldClasses } from '@/components/ui/field';
 import { ORG_PAGE_SIZE } from '@/features/org/list';
 import { Link } from '@/i18n/navigation';
 import { queryCompanyGrantedStudents } from '@/lib/api/generated/endpoints/students/students';
@@ -17,6 +20,9 @@ import { okData } from '@/lib/api/http';
 import { problemMessageKey } from '@/lib/api/problems';
 import { useKeyTranslator } from '@/lib/forms/use-api-form';
 import { orgPanelPaths } from '@/lib/routes';
+import { cn } from '@/lib/utils';
+
+const col = createDataTableColumnHelper<StudentL3CardDTO>();
 
 /**
  * Şirkete düzey 3 erişim izni veren öğrenciler (`queryCompanyGrantedStudents`, POST gövdesi; WEB-013, BE-046, BE-128): ad, üniversite, bölüm,
@@ -51,19 +57,37 @@ export function StudentListView({ orgId, first }: { orgId: string; first: Studen
 
   return (
     <>
-      <ClientForm role="search" onSubmit={(event) => void search(event)}>
-        <label htmlFor={inputId}>{t('search')}</label>
-        <input
-          id={inputId}
-          name="q"
-          type="search"
-          autoComplete="off"
-          maxLength={queryCompanyGrantedStudentsBodyQMax}
-        />
-        <ClientSubmitButton busy={pending}>
-          {pending ? t('searching') : t('searchSubmit')}
-        </ClientSubmitButton>
-        {errorKey ? <p role="alert">{tk(errorKey)}</p> : null}
+      <ClientForm
+        role="search"
+        aria-label={t('searchLabel')}
+        onSubmit={(event) => void search(event)}
+        className="flex max-w-120 flex-col gap-1.5"
+      >
+        <label htmlFor={inputId} className="panel-baslik-3">
+          {t('search')}
+        </label>
+        <div className="flex gap-2">
+          <input
+            id={inputId}
+            name="q"
+            type="search"
+            autoComplete="off"
+            maxLength={queryCompanyGrantedStudentsBodyQMax}
+            aria-describedby={`${inputId}-yardim`}
+            className={cn(fieldClasses.control, 'rounded-[10px]')}
+          />
+          <ClientSubmitButton busy={pending}>
+            {pending ? t('searching') : t('searchSubmit')}
+          </ClientSubmitButton>
+        </div>
+        <span id={`${inputId}-yardim`} className={ikincilClassName}>
+          {t('searchHint')}
+        </span>
+        {errorKey ? (
+          <p role="alert" className="m-0 text-sm font-medium text-destructive">
+            {tk(errorKey)}
+          </p>
+        ) : null}
       </ClientForm>
       <Results key={result.q ?? ''} orgId={orgId} q={result.q} first={result.first} />
     </>
@@ -72,52 +96,79 @@ export function StudentListView({ orgId, first }: { orgId: string; first: Studen
 
 function Results({ orgId, q, first }: { orgId: string; q?: string; first: StudentL3CardList }) {
   const t = useTranslations('companyStudents.list');
+  const format = useFormatter();
   const pages = useCursorPages(first, (cursor) =>
     queryCompanyGrantedStudents(orgId, { ...(q ? { q } : {}), limit: ORG_PAGE_SIZE, cursor }),
   );
   if (pages.items.length === 0) {
+    const paths = orgPanelPaths('company', orgId).company;
     return (
       <div role="status">
-        <EmptyState title={q ? t('noMatch') : t('empty')} />
+        {q ? (
+          <BosDurum kind="no-results" title={t('noMatch')} />
+        ) : (
+          <BosDurum
+            kind="start"
+            title={t('empty')}
+            description={t('emptyBody')}
+            action={
+              <Link
+                href={paths.discovery}
+                className={buttonVariants({ variant: 'secondary', size: 'sm' })}
+              >
+                {t('discoveryLink')}
+              </Link>
+            }
+          />
+        )}
       </div>
     );
   }
-  return (
-    <>
-      <CardList>
-        {pages.items.map((s) => (
-          <CardListItem key={s.user_id}>
-            <StudentRow orgId={orgId} student={s} />
-          </CardListItem>
-        ))}
-      </CardList>
-      <LoadMore pages={pages} />
-    </>
-  );
-}
-
-function StudentRow({ orgId, student: s }: { orgId: string; student: StudentL3CardDTO }) {
-  const t = useTranslations('companyStudents.list');
-  const format = useFormatter();
-  return (
-    <>
-      <p>
-        <Link href={orgPanelPaths('company', orgId).company.student(s.user_id)}>
-          {s.first_name} {s.last_name}
+  const columns = [
+    col.accessor((s) => `${s.first_name} ${s.last_name}`, {
+      id: 'name',
+      header: t('columns.name'),
+      meta: { rowHeader: true },
+      cell: (c) => (
+        <Link
+          href={orgPanelPaths('company', orgId).company.student(c.row.original.user_id)}
+          className="font-semibold"
+        >
+          {c.getValue()}
         </Link>
-      </p>
-      <p>
-        {[
-          s.university.name,
-          s.department?.name,
-          s.class_year ? t('classYear', { year: s.class_year }) : undefined,
-        ]
-          .filter(Boolean)
-          .join(' · ')}
-      </p>
-      <p>
-        {t('grantedAt', { date: format.dateTime(new Date(s.granted_at), { dateStyle: 'medium' }) })}
-      </p>
+      ),
+    }),
+    col.accessor('class_year', {
+      header: t('columns.classYear'),
+      cell: (c) => (c.getValue() ? t('classYear', { year: c.getValue()! }) : '—'),
+    }),
+    col.accessor((s) => s.department?.name ?? '', {
+      id: 'department',
+      header: t('columns.department'),
+      cell: (c) => c.getValue() || '—',
+    }),
+    col.accessor((s) => s.university.name, { id: 'university', header: t('columns.university') }),
+    col.accessor('granted_at', {
+      header: t('columns.grantedAt'),
+      cell: (c) => (
+        <time dateTime={c.getValue()} className="whitespace-nowrap">
+          {format.dateTime(new Date(c.getValue()), { dateStyle: 'long' })}
+        </time>
+      ),
+    }),
+  ];
+  return (
+    <>
+      <DataTable
+        caption={t('caption')}
+        captionHidden
+        columns={columns}
+        data={pages.items}
+        getRowId={(s) => s.user_id}
+        rowLabel={(s) => `${s.first_name} ${s.last_name}`}
+        columnToggle={false}
+      />
+      <LoadMore pages={pages} />
     </>
   );
 }

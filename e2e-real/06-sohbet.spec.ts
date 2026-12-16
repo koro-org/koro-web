@@ -80,7 +80,11 @@ test('öğrenci iletişim talebini kabul edip mesaj yazar; şirket mesajı gör�
   const composer = tr.conversations.composer;
   await main.getByLabel(composer.label, { exact: true }).fill(message);
   await main.getByRole('button', { name: composer.submit, exact: true }).click();
-  await expect(main.getByText(message)).toBeVisible();
+  // Mesajlar bölgesi (geniş ekranda gelen kutusunun satırı da son mesajı gösterir).
+  const detail = tr.conversations.detail;
+  await expect(
+    main.getByRole('region', { name: detail.messagesTitle, exact: true }).getByText(message),
+  ).toBeVisible();
 
   // Şirket tarafı: aynı konuşmada öğrencinin mesajı.
   const conversations = await api<{ items: { conversation_id: string }[] }>(
@@ -91,7 +95,10 @@ test('öğrenci iletişim talebini kabul edip mesaj yazar; şirket mesajı gör�
   const conversationId = conversations.items[0]?.conversation_id;
   if (!conversationId) throw new Error('şirketin konuşma listesi boş');
   await recruiter.goto(`/sirket/${orgId}/konusmalar/${conversationId}`);
-  const thread = recruiter.getByRole('main');
+  // WEB-114 bölünmüş görünüm: soldaki konuşma satırı da son mesajı gösterir; balonlar konuşmanın mesajlar bölgesinde.
+  const thread = recruiter
+    .getByRole('main')
+    .getByRole('region', { name: detail.messagesTitle, exact: true });
   await expect(thread.getByText(message)).toBeVisible();
 
   // Mesaj şikâyeti (BE-162b): işe alımcı öğrencinin mesajını şikâyet eder; Go şikâyeti moderasyon kuyruğuna alır.

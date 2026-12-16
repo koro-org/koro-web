@@ -1,0 +1,155 @@
+import { CircleAlertIcon, type LucideIcon } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import type { ComponentProps, ReactNode } from 'react';
+
+import { buttonVariants } from '@/components/ui/button';
+import { UcSes } from '@/components/ui/uc-ses';
+import { Link } from '@/i18n/navigation';
+import { cn } from '@/lib/utils';
+
+import { BosDurum } from '../bos-durum';
+import type { ChipHref } from '../cip';
+import { IskeletKart } from '../iskelet';
+import { PanelBaslik } from './panel-p2';
+
+/**
+ * Şirket paneli P1/P2 ekranlarının ek parçaları (koro-design `prototipler/panel/panel.css` `p1-`/`p4-`/`p5-`;
+ * WEB-114). Sayfa iskeleti, başlık, kart, durum çipi, bant ve iskeletler WEB-113'ün `panel-p2.tsx`'indedir; burada
+ * yalnız onda olmayanlar: yan kart sınıfı, bölüm başlığı, küçük hata kutusu, filtre boş hâli, tanım listesi, kart
+ * ızgarası iskeleti ve satın alma ekranlarının recruiter görünüşü. Sunucu ve istemci bileşenlerinde çalışır.
+ */
+
+/** Çizgili beyaz kart (`p2-kart--yalin`, `p2-siparis-yan`): yan sütun kartları için sınıf. */
+export const panelKartClassName =
+  'min-w-0 rounded-2xl bg-card px-5 py-5 ring-1 ring-border ring-inset lg:px-8 lg:py-6';
+
+/** İkincil küçük metin sınıfı (`p1-ikincil`, 13/18; öğesi `Ikincil`). */
+export const ikincilClassName = 'm-0 panel-govde-kucuk text-muted-foreground';
+
+/** Bölüm başlığı (`panel-baslik-2`, 18/26). */
+export function BolumBasligi({ className, ...props }: ComponentProps<'h2'>) {
+  return <h2 className={cn('m-0 panel-baslik-2', className)} {...props} />;
+}
+
+/**
+ * Küçük hata/uyarı kutusu (`p2-hata`, `p2-hata--kucuk`): simge + başlık + kısa metin + isteğe bağlı eylem. Sayfa
+ * bölümü hatası `PanelHata`'dır; bu, form ve önizleme içindeki durumlar içindir (önizleme hesaplanamadı, sipariş
+ * oluşmuş olabilir, talep engeli). Duyuru rolü: hata `alert`, sonucu belirsiz uyarı `status`.
+ */
+export function HataKutusu({
+  title,
+  body,
+  action,
+  small = false,
+  icon: Icon = CircleAlertIcon,
+  role = 'alert',
+  className,
+}: {
+  title: ReactNode;
+  body?: ReactNode;
+  action?: ReactNode;
+  small?: boolean;
+  icon?: LucideIcon;
+  role?: 'alert' | 'status';
+  className?: string;
+}) {
+  return (
+    <div
+      role={role}
+      className={cn(
+        'flex flex-wrap items-center text-foreground',
+        small ? 'gap-3' : 'gap-4',
+        className,
+      )}
+    >
+      <Icon aria-hidden="true" className="size-6 shrink-0 text-destructive" />
+      <div className="flex min-w-0 flex-[1_1_16em] flex-col gap-0.5">
+        <p className={cn('m-0 font-bold', small ? 'text-[15px] leading-[22px]' : 'panel-baslik-2')}>
+          {title}
+        </p>
+        {body ? <p className={ikincilClassName}>{body}</p> : null}
+      </div>
+      {action}
+    </div>
+  );
+}
+
+/** Filtre sonucu yok (`p2-sekme-bos`): kesik üç ses + tek cümle + "Filtreleri temizle". */
+export function FiltreBos({
+  title,
+  clearHref,
+  className,
+}: {
+  title: ReactNode;
+  clearHref: ChipHref;
+  className?: string;
+}) {
+  const t = useTranslations('koro.panelSayfa');
+  return (
+    <div
+      className={cn(
+        'flex flex-col items-center gap-4 rounded-2xl px-6 py-8 text-center ring-1 ring-border ring-inset',
+        className,
+      )}
+    >
+      <UcSes empty className="w-24" />
+      <p className="m-0 text-xl font-bold tracking-[-0.015em]">{title}</p>
+      <Link href={clearHref} className={buttonVariants({ size: 'sm' })}>
+        {t('clearFilters')}
+      </Link>
+    </div>
+  );
+}
+
+/** Kart ızgarası iskeleti (`iskeletIzgara`): kart iskeletleri, yalnız ilki canlı (paket kataloğu). */
+export function IzgaraIskeleti({ count = 3 }: { count?: number }) {
+  const t = useTranslations('koro.panelSayfa');
+  return (
+    <ul
+      aria-busy="true"
+      className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-4 p-0"
+    >
+      {Array.from({ length: count }, (_, i) => (
+        <li key={i}>
+          <IskeletKart live={i === 0} label={t('loadingText')} liveLabel={t('loading')} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Sayfa düzeyi tanım listesi (`p2-liste`): etiket solda, değer sağda; satırlar arasında kıl çizgi. */
+export function TanimListesi({ className, ...props }: ComponentProps<'dl'>) {
+  return (
+    <dl
+      className={cn(
+        'm-0 flex flex-col [&_dd]:m-0 [&_dd]:flex [&_dd]:flex-col [&_dd]:gap-0.5 [&_dt]:panel-govde-kucuk [&_dt]:text-muted-foreground [&>div]:grid [&>div]:grid-cols-[minmax(7rem,2fr)_minmax(0,3fr)] [&>div]:gap-3 [&>div]:border-b [&>div]:py-2.5 [&>div:last-child]:border-b-0',
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+/**
+ * Satın alma ekranının recruiter'a görünüşü (`yoneticiSarmal`): "<Sayfa> yalnız şirket yöneticilerine açık." + "Ana
+ * sayfaya dön". Yalnız ipucu: yetki Go'da (recruiter'ın isteği zaten 403 alır).
+ */
+export function YoneticiyeAcik({ page, homeHref }: { page: string; homeHref: string }) {
+  const t = useTranslations('koro.panelSayfa.yoneticiye');
+  return (
+    <>
+      <PanelBaslik>{page}</PanelBaslik>
+      <BosDurum
+        kind="start"
+        title={t('title', { page })}
+        description={t('body')}
+        action={
+          <Link href={homeHref} className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
+            {t('home')}
+          </Link>
+        }
+      />
+    </>
+  );
+}

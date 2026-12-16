@@ -91,6 +91,17 @@
         "toplam": "Toplam",
         "kalanBaslik": "Kalan"
       }
+    },
+    "panelSayfa": {
+      "loading": "Yükleniyor",
+      "clearFilters": "Filtreleri temizle",
+      "close": "Kapat",
+      "yoneticiye": {
+        "title": "{page} yalnız şirket yöneticilerine açık.",
+        "body": "Recruiter rolünde satın alma ekranları kapalıdır.",
+        "home": "Ana sayfaya dön"
+      },
+      "loadingText": "Yükleniyor…"
     }
   },
   "componentPreview": {
@@ -633,11 +644,11 @@
     },
     "details": {
       "title": "Şirket bilgileri",
-      "sector": "Sektör kodu",
+      "sector": "Sektör",
       "sectorHint": "Küçük harf ve alt çizgi (ör. yazilim, enerji_uretimi).",
       "size": "Çalışan sayısı",
       "chooseSize": "Seç",
-      "hqCity": "Merkez şehri",
+      "hqCity": "Merkez şehir",
       "emailDomain": "E-posta alan adı",
       "emailDomainHint": "Kurumun kendi alan adı (ör. ornek.com.tr). Ücretsiz, bölgesel ya da tek kullanımlık e-posta sağlayıcıları olmaz; üniversite alan adı kabul edilir ama doğrulanmaz. Değiştirirsen alan adı doğrulaması baştan başlar; e-postası yeni alan adında olan bir şirket üyesi kaydederse hemen doğrulanır.",
       "emailDomainInvalid": "Geçerli bir alan adı ve kurumun kendi alan adı olmalı; ücretsiz, bölgesel ya da tek kullanımlık e-posta sağlayıcıları olmaz.",
@@ -666,35 +677,42 @@
       "closeAck": "Şirketi kapatmanın geri alınamayacağını anladım"
     },
     "create": {
-      "title": "Şirketini kaydet",
-      "intro": "Şirket kaydı herkese açık. Kaydı Koro ekibi inceler; onaylanana kadar şirket “inceleme bekliyor” durumunda kalır ve herkese açık şirket listesinde görünmez.",
-      "eligibility": "Şirket kaydını reşit ve platform ekibinde rolü olmayan hesaplar açabilir. Kaydı açan, şirketin sahibi olur.",
+      "title": "Şirket kaydı oluştur",
       "name": "Şirket adı",
-      "slug": "Sayfa adresi",
-      "slugHint": "Şirketin herkese açık sayfasının adresi. Boş bırakırsan şirket adından türetilir.",
-      "websiteHint": "Yalnız https:// ile başlayan adres.",
-      "emailDomainHint": "Kurumun kendi alan adı (ör. ornek.com.tr). Ücretsiz, bölgesel ya da tek kullanımlık e-posta sağlayıcıları olmaz; üniversite alan adı kabul edilir ama doğrulanmaz. Hesabının e-postası bu alan adındaysa hemen doğrulanır.",
-      "legalNote": "Vergi kimliği (şirket için VKN, şahıs şirketi için sahibinin TCKN'si) ve vergi dairesi kayıtta zorunlu. Fatura unvanı, adres ve MERSİS kayıttan sonra şirket panelindeki fatura bilgileri sayfasında istenir.",
-      "signOutNote": "Güvenlik gereği kayıttan sonra bütün oturumların kapatılır ve yeniden giriş yapman gerekir. Şirket rolleri iki adımlı doğrulama ister.",
-      "submit": "Şirketi kaydet",
+      "slug": "Şirket sayfası adresi",
+      "slugHint": "Küçük harf, rakam ve tire kullanabilirsin. Sayfanın adresinde görünür.",
+      "emailDomainHint": "Ekibinin e-posta adreslerindeki alan adı.",
+      "signOutNote": "Güvenlik gereği kayıttan sonra bütün oturumların kapatılır; yeniden giriş yaparsın.",
+      "submit": "İncelemeye gönder",
       "done": {
         "title": "Şirket kaydın alındı",
-        "pending": "{name} Koro ekibinin incelemesini bekliyor. Onaylanınca şirket etkinleşir.",
-        "signedOut": "Güvenlik gereği bütün oturumların kapatıldı. Şirket paneline geçmek için yeniden giriş yap.",
-        "login": "Yeniden giriş yap"
-      }
+        "pending": "İnceleme bitince e-posta ile haber veririz. O zamana kadar paneli açabilirsin; satın alma, keşif ve duyuru kapalı kalır.",
+        "signedOut": "Güvenlik gereği bütün oturumların kapatıldı; panele geçmek için yeniden giriş yap.",
+        "lead": "Koro ekibi kaydını inceleyecek.",
+        "toPanel": "Panele git",
+        "toCompanies": "Şirketlerimi gör"
+      },
+      "website": "Web sitesi",
+      "sectorHint": "Küçük harf ve alt çizgi (ör. yazilim, enerji_uretimi).",
+      "chooseSize": "Seç",
+      "reviewNote": "Koro ekibi kaydı inceler. Onaylanana kadar sipariş veremez, keşfi ve iletişim taleplerini kullanamaz, duyuru yayımlayamazsın.",
+      "retry": "Yeniden dene",
+      "failedTitle": "Kaydın gönderilemedi.",
+      "failedBody": "Bir bağlantı sorunu oldu. Bilgilerin korunuyor; yeniden dene.",
+      "requestId": "İstek kimliği {id}",
+      "privacy": "Kişisel verilerin Koro <link>aydınlatma metnine</link> göre işlenir."
     },
     "taxId": {
-      "kind": "Vergi kimliği türü",
+      "kind": "Tür",
       "kinds": {
-        "vkn": "Şirket (tüzel kişi): vergi kimlik numarası (VKN)",
-        "tckn": "Şahıs şirketi: sahibinin T.C. kimlik numarası (TCKN)"
+        "vkn": "Tüzel kişi",
+        "tckn": "Şahıs şirketi"
       },
-      "taxNo": "Vergi kimlik numarası (VKN)",
-      "tckn": "T.C. kimlik numarası (TCKN)",
+      "taxNo": "Vergi kimlik numarası",
+      "tckn": "TC kimlik numarası",
       "taxOffice": "Vergi dairesi",
-      "taxNoHint": "10 haneli VKN. Boşluk, nokta ve tire yok sayılır.",
-      "taxNoKeepHint": "Kayıtlı: {current}. Boş bırakırsan değişmez; yeni numara yazarsan kayıtlı numaranın yerine geçer.",
+      "taxNoHint": "Şahıs şirketinde TC kimlik numarası yazılır.",
+      "taxNoKeepHint": "Kayıtlı: {current}. Şahıs şirketinde TC kimlik numarası yazılır; alan hiçbir zaman önceden dolmaz.",
       "tcknHint": "11 haneli T.C. kimlik numarası.",
       "tcknKeepHint": "Kayıtlı TCKN gösterilmez. Boş bırakırsan değişmez; yeni numara yazarsan kayıtlı kimliğin yerine geçer.",
       "tcknPrivacy": "KVKK: Koro bu numarayı yalnız doğrular; saklamaz ve hiçbir yerde göstermez.",
@@ -706,22 +724,325 @@
       "taxIdInvalid": "Vergi kimliği eksik",
       "domainVerified": "Alan adı doğrulandı",
       "domainUnverified": "Alan adı doğrulanmadı"
+    },
+    "finance": {
+      "title": "Finans",
+      "tableCaption": "Faturalar",
+      "noNumber": "Numarasız",
+      "columns": {
+        "no": "No",
+        "kind": "Tür",
+        "status": "Durum",
+        "total": "Toplam",
+        "vat": "KDV",
+        "payable": "Ödenecek",
+        "pdf": "PDF"
+      },
+      "pdfDownload": "PDF indir",
+      "pdfPreparing": "Hazırlanıyor",
+      "pdfNone": "Yok",
+      "empty": "Henüz fatura yok.",
+      "emptyBody": "Siparişin ödemesi eşleşince faturan burada görünür.",
+      "emptyAction": "Siparişlere git",
+      "filterEmpty": "Bu filtreyle fatura yok.",
+      "filters": {
+        "label": "Fatura filtreleri",
+        "direction": "Yön",
+        "kind": "Tür",
+        "status": "Durum",
+        "allDirections": "Tüm yönler",
+        "allKinds": "Tüm türler",
+        "allStatuses": "Tüm durumlar",
+        "apply": "Uygula"
+      },
+      "directions": {
+        "received": "Koro’dan",
+        "issued": "Koro’ya"
+      },
+      "kinds": {
+        "service_sale": "Satış faturası",
+        "credit_note": "İade faturası"
+      },
+      "statuses": {
+        "planned": "Taslak"
+      },
+      "parties": {
+        "add": "Fatura bilgisi ekle",
+        "caption": "Alıcı yasal tarafları",
+        "columns": {
+          "title": "Unvan",
+          "type": "Tür",
+          "tax": "Vergi kimliği ve dairesi",
+          "address": "Adres",
+          "status": "Durum"
+        },
+        "types": {
+          "company": "Tüzel kişi",
+          "sole_prop": "Şahıs şirketi"
+        },
+        "statuses": {
+          "inactive": "Pasif"
+        },
+        "empty": "Henüz fatura bilgin yok.",
+        "emptyBody": "İlk siparişini vermeden önce bir fatura bilgisi ekleyip doğrulatman gerekir.",
+        "footnote": "Yeni bilgileri Koro finans ekibi doğrular. Sipariş vermek için en az bir tarafın doğrulanmış olması gerekir.",
+        "form": {
+          "title": "Fatura bilgisi ekle",
+          "titleField": "Unvan",
+          "type": "Tür",
+          "types": {
+            "company": "Tüzel kişi",
+            "sole_prop": "Şahıs şirketi"
+          },
+          "taxNo": "Vergi kimlik numarası",
+          "taxOffice": "Vergi dairesi",
+          "city": "İl",
+          "district": "İlçe",
+          "line1": "Adres",
+          "postalCode": "Posta kodu",
+          "country": "Ülke",
+          "countries": {
+            "TR": "Türkiye"
+          },
+          "email": "Fatura e-postası",
+          "phone": "Telefon",
+          "mersisNo": "MERSİS numarası",
+          "note": "Koro finans ekibi bilgiyi doğrular. Doğrulanana kadar bu bilgiyle sipariş veremezsin.",
+          "cancel": "Vazgeç",
+          "submit": "Bilgiyi gönder",
+          "sent": "Fatura bilgin doğrulamaya gönderildi."
+        }
+      }
+    },
+    "settings": {
+      "title": "Ayarlar",
+      "adminOnlyBody": "Recruiter rolünde bu bölüm gizlidir.",
+      "backToProfile": "Şirket profiline dön",
+      "profile": {
+        "formLabel": "Şirket profili",
+        "infoTitle": "Şirket bilgileri",
+        "taxTitle": "Vergi kimliği",
+        "name": "Şirket adı",
+        "sector": "Sektör",
+        "size": "Çalışan sayısı",
+        "hqCity": "Merkez şehir",
+        "website": "Web sitesi",
+        "description": "Hakkında",
+        "logo": "Logo",
+        "logoHint": "Kare, en az 256 piksel.",
+        "taxRejected": "Vergi kimliği reddedildi",
+        "taxRejectedTitle": "Vergi kimliğin doğrulanamadı.",
+        "taxRejectedReason": "Nedeni: {reason}. Bilgiyi düzeltince Koro ekibi yeniden inceler.",
+        "taxRejectedBody": "Bilgiyi düzeltince Koro ekibi yeniden inceler.",
+        "readOnly": "Bu bilgileri yalnız şirket yöneticileri değiştirir.",
+        "dirty": "Güncellemediğin değişiklikler var.",
+        "discard": "Değişiklikleri at",
+        "submit": "Bilgileri güncelle",
+        "saved": "Şirket bilgileri güncellendi.",
+        "staleTitle": "Bu bilgiler sen düzenlerken değişti.",
+        "staleBody": "Başka biri şirket bilgilerini güncelledi. Güncel hâli yükle, sonra değişikliklerini yeniden yap.",
+        "staleReload": "Güncel hâli yükle"
+      },
+      "danger": {
+        "title": "Tehlikeli bölge",
+        "body": "Bu bölümü yalnız şirket sahibi görür. İki eylem de onay ister.",
+        "cancel": "Vazgeç",
+        "transfer": "Sahipliği devret",
+        "transferTitle": "Sahipliği devretmek istiyor musun?",
+        "transferBody": "Devrettiğin an sahiplik haklarını kaybedersin. Yeni sahip, ekipteki bir yönetici olur.",
+        "newOwner": "Yeni sahip",
+        "chooseOwner": "Seç",
+        "newOwnerHint": "Yalnız ekipteki yöneticiler seçilebilir.",
+        "noCandidates": "Ekipte sahipliği devredebileceğin bir yönetici yok.",
+        "transferAck": "Sahipliği devrettiğimi anlıyorum.",
+        "close": "Şirketi kapat",
+        "closeTitle": "Şirketi kapatmak istiyor musun?",
+        "closeBody": "Açık siparişler ve kalan haklar kapatılmayla birlikte etkilenir. Kapatma geri alınamaz.",
+        "closeReason": "Kapatma gerekçesi",
+        "closeAck": "Açık sipariş ve hakların etkileneceğini anlıyorum."
+      },
+      "team": {
+        "caption": "Ekip üyeleri",
+        "you": "Sen",
+        "noActions": "Eylem yok",
+        "cancel": "Vazgeç",
+        "columns": {
+          "name": "Ad",
+          "role": "Rol",
+          "joined": "Katılım",
+          "actions": "Eylemler"
+        },
+        "roles": {
+          "company_owner": "Sahip",
+          "company_admin": "Yönetici",
+          "recruiter": "İşe alım"
+        },
+        "makeRole": "{role} yap",
+        "roleTitle": "Rolü değiştirmek istiyor musun?",
+        "roleBody": "{name} artık {role} rolünde olacak.",
+        "roleChanged": "Rol değişti.",
+        "remove": "Üyeyi çıkar",
+        "removeTitle": "Üyeyi çıkarmak istiyor musun?",
+        "removeBody": "Çıkarılan üye şirket paneline bir daha giremez. Gerekirse yeniden davet edersin.",
+        "removed": "Üye çıkarıldı.",
+        "adminOnly": "Ekibi yalnız şirket yöneticileri yönetir.",
+        "invite": {
+          "open": "Davet et",
+          "title": "Davet et",
+          "email": "E-posta",
+          "emailHint": "Davet 7 gün geçerli kalır.",
+          "role": "Rol",
+          "rolesNote": "Yönetici sipariş verir ve ekibi yönetir. İşe alım rolü satın alma yapamaz.",
+          "cancel": "Vazgeç",
+          "submit": "Daveti gönder",
+          "sent": "Davet gönderildi."
+        }
+      },
+      "invitations": {
+        "caption": "Bekleyen davetler",
+        "cancel": "Vazgeç",
+        "columns": {
+          "email": "E-posta",
+          "role": "Rol",
+          "expires": "Geçerlilik",
+          "actions": "Eylemler"
+        },
+        "daysLeft": "{count} gün kaldı",
+        "expired": "Süresi doldu",
+        "revoke": "Daveti geri çek",
+        "revokeTitle": "Daveti geri çekmek istiyor musun?",
+        "revokeBody": "Geri çekilen davet bağlantısı çalışmaz. Gerekirse yeniden davet edersin.",
+        "revoked": "Davet geri çekildi.",
+        "empty": "Bekleyen davet yok.",
+        "emptyBody": "Davet ettiğin kişiler kabul edene kadar burada görünür.",
+        "adminOnly": "Davetler yalnız şirket yöneticilerine açık."
+      },
+      "audit": {
+        "caption": "Denetim kaydı",
+        "columns": {
+          "when": "Zaman",
+          "who": "Kim",
+          "what": "Ne",
+          "target": "Neye"
+        },
+        "empty": "Henüz kayıt yok.",
+        "emptyBody": "Şirket hesabındaki işlemler burada listelenir.",
+        "footnote": "Keşif aramaları ile profil ve CV okumaları burada görünür.",
+        "adminOnly": "Denetim kaydı yalnız şirket yöneticilerine açık."
+      }
+    },
+    "picker": {
+      "title": "Şirketlerin",
+      "empty": "Henüz bir şirketin yok.",
+      "emptyBody": "Şirket kaydını oluştur. Koro ekibi inceleyince panelini kullanabilirsin.",
+      "create": "Şirket kaydı oluştur",
+      "add": "Yeni şirket ekle",
+      "open": "Paneli aç",
+      "more": "Tüm üyeliklerini gör",
+      "pendingChip": "Onay bekliyor",
+      "taxRejectedChip": "Vergi kimliği reddedildi",
+      "taxRejectedTitle": "Vergi kimliğin doğrulanamadı.",
+      "taxRejectedReason": "Nedeni: {reason}. Bilgiyi düzeltince Koro ekibi yeniden inceler.",
+      "taxRejectedBody": "Bilgiyi düzeltince Koro ekibi yeniden inceler.",
+      "fixTaxId": "Vergi kimliğini düzelt"
+    },
+    "compose": {
+      "title": "Duyuru yaz",
+      "pendingBand": "Koro ekibi şirket kaydını onaylayana kadar sipariş veremez, öğrenci keşfini ve iletişim taleplerini kullanamaz, duyuru yayımlayamazsın.",
+      "pendingReason": "Koro ekibi şirket kaydını onaylayana kadar duyuru yayımlayamazsın.",
+      "steps": {
+        "label": "Duyuru adımları",
+        "content": "İçerik",
+        "audience": "Kime?",
+        "notify": "Bildirim",
+        "done": "tamamlandı"
+      },
+      "fields": {
+        "kind": "Tür",
+        "title": "Başlık",
+        "body": "Metin",
+        "opportunityType": "Fırsat türü",
+        "applyVia": "Başvuru yolu",
+        "city": "Şehir",
+        "workMode": "Çalışma biçimi",
+        "deadline": "Son tarih",
+        "eligibleYears": "Uygun sınıflar",
+        "reach": "Kime?",
+        "segment": "Kayıtlı kitle",
+        "channels": "Bildirim"
+      },
+      "applyVias": {
+        "contact_request": "İletişim talebiyle",
+        "external_url": "Dış bağlantı"
+      },
+      "reaches": {
+        "public": "Herkese açık",
+        "followers": "Takipçiler",
+        "targeted": "Hedefli kitle"
+      },
+      "publicNote": "Herkese açık duyuru hedefli gönderi hakkı kullanmaz. Bildirim yalnız hedefli duyurularda gönderilir.",
+      "chooseSegment": "Kitle seç",
+      "segmentHint": "Yeni kitle için <link>kitle düzenleyicisini aç</link>.",
+      "noRight": {
+        "title": "Hedefli gönderi hakkın yok.",
+        "body": "Hedefli duyuru için hak gerekir. Herkese açık yayımlayabilirsin.",
+        "buy": "Hak satın al",
+        "adminOnly": "Hak satın alma yöneticilere açık."
+      },
+      "tooSmall": {
+        "chip": "Çok küçük kitle",
+        "body": "Bu kitle 10’dan az öğrenciye ulaşıyor; hedefli duyuru için yetmez. Ölçütleri genişlet.",
+        "edit": "Kitleyi düzenle"
+      },
+      "estimate": {
+        "label": "Tahmini kitle",
+        "count": "Say",
+        "updated": "Sayım güncellendi.",
+        "countedAt": "Son sayım: {date}",
+        "privacy": "Gizlilik için sayılar yuvarlanır ve küçük bir sapma eklenir; aynı seçim aynı sayıyı gösterir.",
+        "remaining": "Kalan hedefli gönderi hakkın: {count}. Yayımlayınca 1 hak kullanılır.",
+        "exhausted": "Günlük sayım hakkın bitti.",
+        "exhaustedBody": "Hakkın yarın yenilenir. Seçimin burada duruyor."
+      },
+      "optional": "isteğe bağlı",
+      "push": "Push bildirim",
+      "notifyRemaining": "Kalan hedefli bildirim hakkın: {count}. Bildirim yalnız ticari ileti izni veren öğrencilere gider; uygulama içi bildirim gönderilmez.",
+      "notifyNote": "Bildirim yalnız ticari ileti izni veren öğrencilere gider; uygulama içi bildirim gönderilmez.",
+      "notifyTargetedOnly": "Bildirim yalnız hedefli duyurularda gönderilir.",
+      "next": {
+        "audience": "Devam et: Kime?",
+        "notify": "Devam et: Bildirim"
+      },
+      "back": "Geri",
+      "publish": "Yayımla",
+      "publishTargeted": "Yayımla · 1 hak kullanılır",
+      "published": "Duyuru yayımlandı."
     }
   },
   "companyStudents": {
     "list": {
-      "title": "Erişim izni veren öğrenciler",
-      "intro": "İletişim talebini kabul edip şirketine profilini açan öğrenciler. Öğrenci izni istediği zaman geri alabilir.",
+      "title": "Erişim verenler",
       "search": "Ada göre ara",
       "searchSubmit": "Ara",
       "searching": "Aranıyor…",
-      "empty": "Henüz erişim izni veren bir öğrenci yok.",
+      "empty": "Henüz erişim veren öğrenci yok.",
       "noMatch": "Bu adla eşleşen öğrenci yok.",
       "classYear": "{year}. sınıf",
-      "grantedAt": "İzin tarihi: {date}"
+      "searchLabel": "Erişim verenlerde ara",
+      "searchHint": "Arama yalnız bu sayfadaki listede yapılır.",
+      "emptyBody": "Öğrenci iletişim talebini kabul edince tam profili burada görünür.",
+      "discoveryLink": "Keşfi aç",
+      "caption": "Erişim veren öğrenciler",
+      "columns": {
+        "name": "Ad",
+        "classYear": "Sınıf",
+        "department": "Bölüm",
+        "university": "Üniversite",
+        "grantedAt": "Erişim tarihi"
+      }
     },
     "profile": {
-      "back": "Öğrencilere dön",
+      "back": "Erişim verenlere dön",
       "university": "Üniversite",
       "department": "Bölüm",
       "degree": "Derece",
@@ -729,7 +1050,6 @@
       "graduation": "Beklenen mezuniyet",
       "city": "Şehir",
       "email": "E-posta",
-      "grantedAt": "Erişim izni",
       "request": "İletişim talebi",
       "about": "Hakkında",
       "skills": "Beceriler",
@@ -739,17 +1059,29 @@
       "period": "{start} – {end}",
       "ongoing": "devam ediyor",
       "clubs": "Kulüpler",
-      "cv": "Özgeçmiş",
-      "noCv": "Öğrencinin paylaşılmış güncel bir özgeçmişi yok."
+      "cv": "CV",
+      "noCv": "CV yüklenmemiş.",
+      "degreeYear": "{degree}, {year}. sınıf",
+      "emailHidden": "Öğrenci e-postasını paylaşmadı.",
+      "emailNote": "E-posta yalnız öğrenci paylaşmayı seçtiyse görünür.",
+      "cvNote": "İndirme bağlantısı 5 dakika geçerlidir. Her indirme denetim kaydına yazılır.",
+      "access": "Erişim",
+      "grantedOn": "Erişim tarihi: {date}",
+      "message": "Mesaj gönder"
     },
     "actions": {
-      "downloadCv": "Özgeçmişi indir",
-      "revokeTitle": "Erişimi bırak",
-      "revokeIntro": "Şirketin bu öğrencinin profiline ve özgeçmişine erişimi sona erer. Öğrenci yeniden izin vermedikçe geri açılmaz.",
-      "reason": "Not (isteğe bağlı)",
-      "reasonHint": "Öğrenciye gösterilmez; kayıt içindir.",
-      "confirm": "Erişimin sona ereceğini ve geri alınamayacağını anladım",
-      "revoke": "Erişimi bırak"
+      "downloadCv": "CV’yi indir",
+      "revokeTitle": "Erişimi bırakmak istiyor musun?",
+      "revokeIntro": "Erişimi bırakınca bu öğrencinin profiline ve CV’sine bir daha bakamazsın. Yeniden erişmek için öğrencinin yeni bir talebi kabul etmesi gerekir.",
+      "revoke": "Erişimi bırak",
+      "cancel": "Vazgeç"
+    },
+    "privacy": "Bu öğrenci iletişim talebini kabul ederek tam profiline erişim verdi. Her profil ve CV okuması şirket denetim kaydına yazılır.",
+    "revoked": {
+      "heading": "Öğrenci profili",
+      "title": "Bu öğrenci erişimini kaldırdı.",
+      "body": "Profil ve CV artık açılmaz. Öğrenci yeni bir iletişim talebini kabul ederse yeniden erişirsin.",
+      "action": "İletişim taleplerine git"
     }
   },
   "contactRequests": {
@@ -762,26 +1094,59 @@
     },
     "form": {
       "title": "İletişim talebi gönder",
-      "unitWarning": "Her talep bir iletişim talebi hakkı harcar; talep geri çekilse ya da reddedilse de hak geri verilmez. Öğrenci 14 gün içinde yanıtlar.",
+      "unitWarning": "Her talep bir iletişim talebi hakkı harcar. Öğrenci 14 gün içinde yanıtlar. Öğrenci reddederse 90 gün yeni talep gönderemezsin. Hak iade edilmez.",
       "subject": "Konu",
       "message": "Mesaj",
-      "messageHint": "Yalnız öğrenci görür; bildirimlerde yer almaz. En az 10 karakter.",
-      "submit": "Talebi gönder",
-      "sentTitle": "Talep gönderildi",
-      "sentBody": "Öğrenci kabul ederse profili ve iletişim bilgisi (paylaştıysa) sana açılır.",
-      "sentLink": "Talebi gör",
-      "opportunity": "Fırsat çağrısı",
+      "submit": "Talebi gönder · 1 hak",
+      "sentBody": "Talebin gönderildi. Öğrenci 14 gün içinde yanıtlar.",
+      "sentLink": "İletişim taleplerine git",
+      "opportunity": "Fırsat çağrısı (isteğe bağlı)",
       "noOpportunity": "Bağlama",
-      "opportunityHint": "İsteğe bağlı: talebi şirketin yayındaki bir fırsat çağrısına bağla; öğrenci çağrıyı görür."
+      "cardTitle": "İletişim",
+      "open": "İletişim talebi gönder",
+      "candidate": "Aday {code}",
+      "privacy": "Aday anonim kalır: adı ve e-postası sana gösterilmez. Öğrenci talebi kabul ederse profilindeki adı görürsün; e-postası yalnız öğrenci paylaşmayı seçerse görünür.",
+      "remaining": "Kalan iletişim talebi hakkın: {count, number}.",
+      "cancel": "Vazgeç",
+      "pendingChip": "Yanıt bekliyor",
+      "sentToast": "Talep gönderildi.",
+      "closed": "Bu profile şu an talep gönderilemiyor.",
+      "auditNote": "Aramalar ve profil okumaları şirket denetim kaydına yazılır.",
+      "blocks": {
+        "pending": {
+          "title": "Bu öğrenciye yanıt bekleyen bir talebin var.",
+          "body": "Öğrenci yanıtlayana ya da talep süresi dolana kadar yeni talep gönderemezsin."
+        },
+        "noRight": {
+          "title": "İletişim talebi hakkın yok.",
+          "body": "Talep göndermek için hak gerekir.",
+          "buy": "Hak satın al",
+          "adminOnly": "Hak satın alma yöneticilere açık."
+        }
+      }
     },
     "list": {
       "title": "İletişim talepleri",
-      "intro": "Şirketinin öğrencilere gönderdiği talepler. Yeni talep için",
-      "discoveryLink": "keşfe git",
-      "statusFilter": "Duruma göre",
+      "discoveryLink": "Keşfi aç",
+      "statusFilter": "Talep durumu",
       "allStatuses": "Tümü",
-      "empty": "Henüz talep yok.",
-      "to": "Aday {code}"
+      "empty": "Henüz iletişim talebi göndermedin.",
+      "to": "Aday {code}",
+      "emptyBody": "Keşifte bir aday profilinden talep gönderebilirsin.",
+      "filterEmpty": "Bu filtreyle kayıt yok.",
+      "none": "Yok",
+      "noAction": "Eylem yok",
+      "declinedNote": "90 gün yeni talep gönderemezsin.",
+      "columns": {
+        "candidate": "Aday",
+        "subject": "Konu",
+        "via": "Kaynak",
+        "sender": "Gönderen",
+        "createdAt": "Gönderildi",
+        "left": "Kalan süre",
+        "status": "Durum",
+        "action": "Eylem"
+      }
     },
     "detail": {
       "back": "İletişim taleplerine dön",
@@ -792,7 +1157,7 @@
       "via": "Kaynak",
       "vias": {
         "discovery": "Keşif",
-        "opportunity_post": "Fırsat duyurusu"
+        "opportunity_post": "Fırsat çağrısı"
       },
       "sender": "Gönderen",
       "byYou": "Sen",
@@ -803,14 +1168,15 @@
       "message": "Mesaj",
       "withdrawNote": "Geri çekersen harcanan hak geri verilmez.",
       "withdraw": "Talebi geri çek",
-      "withdrawConfirm": "Talep geri çekilsin mi? Harcanan hak geri verilmez.",
-      "openConversation": "Konuşmaya git"
+      "withdrawConfirm": "Geri çekilen talep öğrenciye ulaşmaz. Harcanan hak iade edilmez.",
+      "openConversation": "Konuşmaya git",
+      "withdrawShort": "Geri çek",
+      "withdrawTitle": "Talebi geri çekmek istiyor musun?",
+      "cancel": "Vazgeç"
     }
   },
   "discovery": {
-    "title": "Öğrenci keşfi",
-    "intro": "Keşfedilebilir olmayı seçen öğrencilerin takma adlı profilleri. Ad, iletişim bilgisi ve özgeçmiş görünmez; öğrenci iletişim talebini kabul ederse açılır. Her arama ve profil görüntüleme kayıt altına alınır.",
-    "buyLink": "Keşif erişimi ya da iletişim talebi hakkı al",
+    "title": "Keşif",
     "back": "Keşfe dön",
     "profile": {
       "title": "Aday {code}",
@@ -818,37 +1184,75 @@
       "department": "Bölüm",
       "degree": "Derece",
       "classYear": "Sınıf",
-      "graduation": "Beklenen mezuniyet yılı",
+      "graduation": "Beklenen mezuniyet",
       "completeness": "Profil doluluğu",
       "sections": "{count, plural, other {# bölüm dolu}}",
       "skills": "Beceriler",
-      "skillLevel": "düzey {level}",
       "languages": "Diller",
       "experiences": "Deneyimler",
       "years": "{start} – {end}",
-      "since": "{start} – devam ediyor"
+      "since": "{start} – devam ediyor",
+      "school": "Okul",
+      "degreeAndYear": "Derece ve sınıf",
+      "degreeYear": "{degree}, {year}. sınıf",
+      "graduationShort": "Beklenen mezuniyet {year}",
+      "skillWithLevel": "{name} · düzey {level}",
+      "languageWithLevel": "{name} · {level}",
+      "experience": "{kind} · {title} · {years}",
+      "languagesLine": "Diller: {list}",
+      "experiencesLine": "Deneyim: {list}",
+      "completenessLine": "{count, plural, other {Profil doluluğu: # bölüm dolu}}"
     },
     "search": {
-      "title": "Ara",
-      "intro": "Ölçütleri seç ve ara. Ölçütler ve sonuçlar yalnız bu sayfada tutulur; sayfadan çıkınca silinir.",
       "university": "Üniversite",
       "degree": "Derece",
       "classYear": "Sınıf",
       "skill": "Beceri",
       "language": "Dil",
-      "any": "Fark etmez",
       "submit": "Ara",
       "resultsTitle": "Sonuçlar",
-      "belowThreshold": "Bu ölçütlere uyan öğrenci sayısı 10’dan az; gizlilik için sonuç gösterilmiyor. Ölçütleri genişlet.",
-      "empty": "Sonuç yok.",
-      "contact": "İletişim talebi gönder"
+      "belowThreshold": {
+        "title": "Bu ölçütlere uyan öğrenci sayısı 10’dan az.",
+        "body": "Gizlilik için sonuç gösterilmiyor. Ölçütleri genişlet."
+      },
+      "empty": {
+        "title": "Şu an bu ölçütlerde keşfe açık öğrenci yok.",
+        "body": "Keşfe açık profil sayısı az ya da sayı gizlilik eşiğinin altında. Ölçütleri genişlet ya da sonra yeniden dene."
+      },
+      "idle": {
+        "title": "Ölçütlerini seç, sonra Ara düğmesine bas.",
+        "body": "Aday sayısı gizlilik eşiğinin altındaysa sonuç gösterilmez."
+      },
+      "noAccess": {
+        "title": "Keşif erişimin yok.",
+        "body": "Anonim profilleri aramak için keşif erişimi gerekir.",
+        "buy": "Keşif erişimi satın al",
+        "adminOnly": "Erişimi satın almak yöneticilere açık."
+      },
+      "widen": "Ölçütleri genişlet",
+      "auditNote": "Aramalar ve profil okumaları şirket denetim kaydına yazılır.",
+      "filterLabel": "Keşif filtresi",
+      "filterGroup": "Filtre",
+      "department": "Bölüm",
+      "allUniversities": "Tüm üniversiteler",
+      "allDepartments": "Tüm bölümler",
+      "allClassYears": "Tüm sınıflar",
+      "classYearValue": "{year}. sınıf",
+      "allDegrees": "Tüm dereceler",
+      "allSkills": "Tüm beceriler",
+      "allLanguages": "Tüm diller"
+    },
+    "contactLabel": "İletişim",
+    "notFound": {
+      "heading": "Profil",
+      "title": "Profil artık keşfe açık değil.",
+      "body": "Öğrenci keşfi kapatmış ya da profil kaldırılmış olabilir."
     }
   },
   "entitlements": {
     "title": "Haklar",
     "back": "Haklara dön",
-    "usageLink": "Kullanım geçmişi",
-    "buyLink": "Teklif kataloğu",
+    "buyLink": "Hak satın al",
     "availableTitle": "Şu an kullanılabilir",
     "accessUntil": "{date} tarihine kadar",
     "remaining": "{count, plural, other {# birim kaldı}}",
@@ -861,7 +1265,7 @@
       "discovery_access": "Keşif erişimi"
     },
     "statuses": {
-      "pending": "Ödeme bekliyor",
+      "pending": "Bekliyor",
       "active": "Etkin",
       "exhausted": "Tükendi",
       "expired": "Süresi doldu",
@@ -869,21 +1273,18 @@
     },
     "kinds": {
       "quota": "Kota",
-      "access": "Süreli erişim"
+      "access": "Erişim"
     },
     "sources": {
-      "order_line": "Satın alma",
-      "admin_grant": "Platform tanımı",
-      "promo": "Kampanya"
+      "order_line": "Sipariş kalemi",
+      "admin_grant": "Yönetici",
+      "promo": "Promosyon"
     },
-    "empty": "Hak yok.",
+    "empty": "Henüz hakkın yok.",
     "used": "{total} birimden {used} kullanıldı",
-    "access": "Süreli erişim",
-    "validRange": "{from} – {to}",
     "feature": "Özellik",
     "kind": "Tür",
     "status": "Durum",
-    "quantity": "Kullanım",
     "validFrom": "Başlangıç",
     "validTo": "Bitiş",
     "source": "Kaynak",
@@ -892,16 +1293,31 @@
     "statusFilter": "Duruma göre",
     "allStatuses": "Tümü",
     "usage": {
-      "title": "Hak kullanım geçmişi",
+      "title": "Hak kullanımı",
       "empty": "Kullanım kaydı yok.",
-      "consumed": "{count, plural, other {# birim harcandı}}",
-      "released": "{count, plural, other {# birim iade edildi}}",
+      "consumed": "−{count}",
+      "released": "+{count}",
       "refs": {
-        "post": "Hedefli gönderi",
-        "dispatch": "Hedefli bildirim",
-        "contact_request": "İletişim talebi"
-      }
-    }
+        "post": "Gönderi",
+        "dispatch": "Gönderim",
+        "contact_request": "Talep"
+      },
+      "time": "Zaman",
+      "quantity": "Adet",
+      "ref": "Neye"
+    },
+    "metersTitle": "Kalan haklar",
+    "viewLabel": "Haklar görünümü",
+    "tabs": {
+      "list": "Haklar",
+      "usage": "Kullanım"
+    },
+    "emptyBody": "Hedefli duyuru, keşif ve iletişim talebi için hak gerekir.",
+    "total": "Toplam",
+    "validity": "Geçerlilik",
+    "access": "Süreli erişim",
+    "quantity": "Kullanım",
+    "usedColumn": "Kullanılan"
   },
   "forms": {
     "summaryTitle": "Formda düzeltilmesi gereken bir sorun var",
@@ -1696,7 +2112,7 @@
       "sponsorship": "Sponsorluk",
       "booth": "Stant",
       "logo_placement": "Logo yerleşimi",
-      "talk_slot": "Konuşma",
+      "talk_slot": "Konuşma oturumu",
       "social_media_post": "Sosyal medya paylaşımı",
       "workshop": "Atölye",
       "targeted_post_quota": "Hedefli gönderi hakkı",
@@ -1705,89 +2121,135 @@
       "other": "Diğer"
     },
     "catalog": {
-      "title": "Teklif kataloğu",
-      "intro": "Kulüplerin, üniversitelerin ve platformun satıştaki paketleri. Fiyatlar KDV hariç birim fiyattır; sipariş tutarını Koro hesaplar.",
-      "search": "Başlıkta ara",
+      "title": "Paketler",
+      "search": "Paket ara",
       "searchSubmit": "Ara",
-      "categoryFilter": "Kategoriye göre",
+      "categoryFilter": "Kategori",
       "allCategories": "Tümü",
       "sortLabel": "Sıralama",
       "sorts": {
-        "-created_at": "En yeni",
-        "unit_price_amount": "Fiyat (artan)",
-        "sales_end_at": "Satışı en yakın biten"
+        "-created_at": "Yeni",
+        "unit_price_amount": "Fiyat",
+        "sales_end_at": "Satış bitişi"
       },
-      "empty": "Bu ölçütlere uyan teklif yok.",
+      "empty": "Şu an satışta paket yok.",
+      "unlimited": "Adet sınırı yok",
+      "remaining": "{count, plural, other {Kalan # adet}}",
+      "salesEnd": "Satış {date} tarihine kadar",
+      "searchPlaceholder": "Paket ya da etkinlik adı",
+      "filterLabel": "Paketleri filtrele",
+      "filterGroup": "Filtre",
+      "priceMax": "En yüksek fiyat (KDV hariç, TL)",
+      "pricePlaceholder": "Üst sınır",
+      "university": "Üniversite",
+      "allUniversities": "Tüm üniversiteler",
+      "emptyBody": "Kulüpler yeni paket açtığında burada görünür.",
+      "emptyAction": "Haklarına bak",
+      "filterEmpty": "Bu filtrelere uyan paket yok.",
+      "seller": "{name} · {kind, select, club {Kulüp} university {Üniversite} platform {Koro} other {Kuruluş}}",
+      "vatNote": "KDV hariç, {vat} KDV",
+      "soldOut": "Tükendi",
+      "recruiterNote": "Satın alma yöneticilere açık. Paketleri okuyabilirsin.",
       "unitPrice": "Birim fiyat {price} + KDV ({vat})",
-      "event": "Etkinlik: {title}, {date}",
-      "unlimited": "Stok sınırsız",
-      "remaining": "{count, plural, other {# adet kaldı}}",
-      "salesEnd": "Satış sonu {date}"
+      "sellerKind": "{kind, select, club {Kulüp} university {Üniversite} platform {Koro} other {Kuruluş}}"
     },
     "offering": {
-      "back": "Kataloğa dön",
-      "seller": "Satıcı: {name}",
-      "adminOnly": "Satın alma yalnız şirket yöneticilerine açıktır."
+      "back": "Paketlere dön",
+      "seller": "Satıcı",
+      "adminOnly": "Satın alma yöneticilere açık.",
+      "deliverables": "Ne alınıyor",
+      "description": "Açıklama",
+      "eventAndSeller": "Etkinlik ve kulüp",
+      "fulfilBy": "Teslim son tarihi",
+      "purchaseLabel": "Satın alma",
+      "priceNote": "KDV hariç, KDV oranı {vat}. {remaining}.{end, select, none {} other { Satış {end} tarihine kadar.}}",
+      "buyerFee": "Alıcı hizmet bedeli {amount}",
+      "cartNote": "Sepete eklemek sipariş vermek değildir. Tutar sepette hesaplanır; sipariş vermeden önce önizlemeyi görürsün.",
+      "closed": {
+        "soldOut": "Bu paket tükendi.",
+        "ended": "Satış süresi doldu.",
+        "pending": "Kayıt onaylanana kadar sepete ekleme kapalı."
+      },
+      "notFound": {
+        "heading": "Paket",
+        "title": "Paket bulunamadı.",
+        "body": "Satıştan kalkmış olabilir ya da bağlantı eski."
+      }
     },
     "cart": {
       "title": "Sepet",
-      "intro": "Birden çok teklifi tek seferde sipariş et. Fiyatı, KDV’yi, tevkifatı ve platform ücretini Koro hesaplar; ödeme banka havalesiyle yapılır, kart bilgisi istenmez.",
-      "linesTitle": "{count, plural, =0 {Sepette kalem yok} other {Sepette # kalem}} (en çok {max})",
-      "memoryNote": "Sepet yalnız bu sekmede tutulur: sayfayı yenileyince kalır; sekmeyi kapatırsan, çıkış yaparsan ya da başka bir şirketin paneline geçersen boşalır.",
-      "unknownOutcome": "Son denemenin yanıtı alınamadı; sipariş oluşmuş olabilir. Sepeti ve fatura bilgisini değiştirmeden yeniden dene (aynı istek tekrarlanır, çift sipariş oluşmaz) ya da önce siparişlerine bak.",
-      "allOrders": "Siparişlere git",
+      "linesTitle": "Satırlar",
+      "unknownOutcome": {
+        "title": "Sipariş oluşmuş olabilir.",
+        "body": "Yanıt gelmedi. Önce siparişlerini kontrol et; yoksa aynı sepetle yeniden dene. Aynı sipariş iki kez oluşmaz."
+      },
+      "allOrders": "Siparişlere bak",
       "empty": "Sepetin boş.",
-      "catalogLink": "Teklif kataloğuna git",
+      "catalogLink": "Paketlere bak",
       "lineLabel": "{title}",
-      "noParty": "Sipariş için finans ekibinin doğruladığı bir fatura bilgisi gerekir.",
-      "partiesLink": "Fatura bilgilerine git",
-      "party": "Fatura bilgisi",
+      "noParty": "Doğrulanmış fatura bilgin yok. Sipariş vermeden önce eklemelisin.",
+      "partiesLink": "Fatura bilgisi ekle",
+      "party": "Alıcı",
       "chooseParty": "Seç",
-      "partyHint": "Yalnız doğrulanmış fatura bilgileri listelenir.",
-      "paymentNote": "Aynı ödeme modelindeki kalemler, satıcıları farklı olsa da tek sipariş olur ve tek havaleyle ödenir; farklı ödeme modelindeki kalemler ayrı sipariş olur, her biri kendi referans koduyla ödenir. Bir kalem satın alınamıyorsa hiçbir sipariş oluşmaz.",
-      "submit": "Sipariş ver",
+      "submit": "Siparişi ver",
       "quantity": "Adet",
-      "quantityHint": "{min}–{max} arası tam sayı.",
       "quantityInvalid": "Geçerli bir adet yaz: ipucundaki aralıkta bir tam sayı.",
       "remove": "Sepetten çıkar",
       "seller": "Satıcı: {name}",
-      "perBuyerLimit": "{count, plural, other {Şirket başına en çok # adet.}}",
+      "perBuyerLimit": "{count, plural, other {En çok # adet alabilirsin.}}",
       "full": "Sepet dolu; yeni teklif eklemek için önce sepetten bir kalem çıkar ya da siparişi ver.",
-      "addTitle": "Sepete ekle",
-      "addIntro": "Birden çok teklifi sepete koyup tek siparişte alabilirsin; fatura bilgisi sepette seçilir.",
-      "inCart": "Bu teklif sepette: {quantity} adet.",
       "add": "Sepete ekle",
-      "update": "Sepetteki adedi güncelle",
       "notices": {
-        "added": "Sepete eklendi.",
-        "updated": "Sepetteki adet güncellendi.",
-        "removed": "Sepetten çıkarıldı."
+        "added": "Sepete eklendi."
       },
-      "goToCart": "{count, plural, other {Sepete git (# kalem)}}",
-      "placedTitle": "{count, plural, one {Sipariş verildi} other {# sipariş verildi}}",
-      "placedNote": "Tutarlar Koro’nun hesapladığı kesin tutarlardır. Her siparişi son ödeme zamanına kadar kendi referans koduyla öde.",
+      "placedTitle": "{count, plural, one {Siparişin oluştu} other {# siparişin oluştu}}",
       "splitNote": "Kalemler farklı ödeme modellerine düştüğü için ayrı siparişler oluştu; her birini kendi ödeme talimatıyla öde.",
       "orderNo": "Sipariş {no}",
-      "modelLabel": "Ödeme biçimi",
-      "models": {
-        "A": "Tek havale: tutarın tamamı Koro’nun hesabına; satıcılara Koro öder.",
-        "A2": "Tek havale: tutarın tamamı Koro’nun hesabına; satıcılara Koro öder.",
-        "B": "Tek havale: tutarın tamamı Koro’nun hesabına.",
-        "C": "Satıcılara doğrudan havale, Koro’nun payı ayrı havaleyle; ayrıntı ödeme talimatında."
-      },
+      "modelLabel": "Ödeme modeli",
       "placedLine": "{title}: {quantity} adet",
       "quote": {
-        "title": "Sipariş önizlemesi",
-        "note": "Önizleme: tutarları Koro, siparişle aynı kurallarla hesaplar; stok ve fiyat sipariş anında kesinleşir.",
+        "title": "Önizleme",
+        "note": "Önizleme; stok sipariş anında kesinleşir.",
         "needsParty": "Tutarları görmek için fatura bilgisini seç.",
         "needsQuantity": "Tutarları görmek için adetleri düzelt.",
         "pending": "Tutarlar hesaplanıyor…",
         "lineRefused": "{count, plural, one {Sepetteki bir kalem şu an satın alınamıyor; satırdaki uyarıya bak.} other {Sepetteki # kalem şu an satın alınamıyor; satırlarındaki uyarılara bak.}}",
-        "retry": "Yeniden hesapla",
+        "retry": "Önizlemeyi yenile",
         "verify": "Oturumu doğrula ve yeniden hesapla",
         "splitNote": "{count, plural, other {Kalemler farklı ödeme modellerine düştüğü için # ayrı sipariş oluşacak; her biri kendi referans koduyla ödenir.}}",
         "orderTitle": "Taslak sipariş {n}",
-        "linesLabel": "Kalemler"
+        "linesLabel": "Kalemler",
+        "failed": "Önizleme hesaplanamadı."
+      },
+      "added": "Sepete eklendi",
+      "goToCartShort": "Sepete git",
+      "drawer": {
+        "checkout": "Siparişi tamamla",
+        "browse": "Paketlere bak",
+        "quantity": "Adet {quantity}",
+        "note": "Tutar ve KDV sepet sayfasında hesaplanır.",
+        "empty": "Sepetin boş.",
+        "emptyHint": "Bir paketin ayrıntısında Sepete ekle düğmesine bas."
+      },
+      "partyTitle": "Fatura bilgisi",
+      "summaryLabel": "Sipariş özeti",
+      "submitReason": {
+        "noParty": "Fatura bilgisi ekleyince sipariş verebilirsin.",
+        "refused": "Uyarı olan satırı düzeltmeden ya da çıkarmadan sipariş oluşmaz."
+      },
+      "goToOrders": "Siparişlere git",
+      "emptyBody": "Bir paketin ayrıntısında Sepete ekle düğmesine basınca satır burada görünür.",
+      "placedLabel": "Sipariş",
+      "placedSentence": "{amount} ödemen gerekiyor; son gün {date}.",
+      "referenceCode": "Referans kodu",
+      "paymentLink": "Havale bilgilerini gör",
+      "orderLink": "Siparişi aç",
+      "modelLine": "Ödeme modeli: {model}",
+      "modelNames": {
+        "A": "Koro üzerinden",
+        "A2": "Koro üzerinden",
+        "B": "Koro üzerinden",
+        "C": "Satıcıya doğrudan"
       }
     },
     "orderStatuses": {
@@ -1803,16 +2265,32 @@
     },
     "orders": {
       "title": "Siparişler",
-      "statusFilter": "Duruma göre",
+      "statusFilter": "Sipariş durumu",
       "allStatuses": "Tümü",
-      "empty": "Sipariş yok.",
-      "orderNo": "Sipariş {no}",
-      "placedAt": "Verildi: {date}",
-      "payable": "Ödenecek {amount}",
-      "paid": "ödenen {amount}",
-      "eventFilter": "Yalnız seçtiğin etkinliğe bağlı siparişler gösteriliyor.",
-      "eventFilterClear": "Tüm siparişleri göster",
-      "emptyEvent": "Bu etkinliğe bağlı sipariş yok."
+      "empty": "Henüz sipariş yok.",
+      "eventFilter": "Etkinlik: {title}",
+      "eventFilterClear": "Filtreyi kaldır",
+      "tabs": {
+        "awaiting_payment": "Ödeme bekliyor",
+        "in_fulfilment": "Teslim sürüyor",
+        "completed": "Tamamlandı",
+        "disputed": "İade ve itiraz"
+      },
+      "columns": {
+        "orderNo": "Sipariş no",
+        "status": "Durum",
+        "placedAt": "Verildi",
+        "expiresAt": "Son ödeme",
+        "payable": "Ödenecek",
+        "paid": "Ödenen",
+        "model": "Model"
+      },
+      "none": "Yok",
+      "emptyBody": "İlk siparişin burada görünür.",
+      "emptyAction": "Katalogu aç",
+      "filterEmpty": "Bu filtreyle kayıt yok.",
+      "eventFilterUnnamed": "Etkinlik filtresi",
+      "eventFilterClearLabel": "Filtreyi kaldır: etkinlik"
     },
     "order": {
       "pageTitle": "Sipariş",
@@ -2012,7 +2490,7 @@
   },
   "refundRequests": {
     "statuses": {
-      "open": "İnceleme bekliyor",
+      "open": "Açık",
       "in_review": "İnceleniyor",
       "accepted": "Kabul edildi",
       "rejected": "Reddedildi",
@@ -2026,9 +2504,9 @@
       "withdrawn": "Talep alıcı tarafından geri çekildi."
     },
     "reasons": {
-      "not_fulfilled": "Teslim edilmedi",
+      "not_fulfilled": "Teslim yapılmadı",
       "event_cancelled": "Etkinlik iptal edildi",
-      "offering_cancelled": "Teklif iptal edildi",
+      "offering_cancelled": "Paket iptal edildi",
       "duplicate_payment": "Mükerrer ödeme",
       "other": "Diğer"
     },
@@ -2073,18 +2551,32 @@
       "statusFilter": "Talep durumu",
       "allStatuses": "Tümü",
       "empty": "İade talebi yok.",
-      "rowTitle": "{line} · {amount}"
+      "rowTitle": "{line} · {amount}",
+      "filterEmpty": "Bu filtreyle kayıt yok.",
+      "detailSr": "ayrıntısı",
+      "noAction": "Eylem yok",
+      "columns": {
+        "request": "Talep",
+        "amount": "Tutar",
+        "date": "Tarih",
+        "action": "Eylem"
+      }
     },
     "evidence": "Kanıt dosyasını indir",
     "buyer": {
-      "listTitle": "İade talepleri",
-      "listIntro": "Şirketin siparişleri için açtığı iade talepleri, en yeni önce. Talebi şirket sahibi ya da yöneticisi sipariş sayfasından açar; kararı Koro finans ekibi verir.",
+      "listTitle": "İadeler",
       "back": "İade taleplerine dön",
       "detailTitle": "İade talebi · {orderNo}",
       "withdraw": "Talebi geri çek",
-      "withdrawQuestion": "İade talebi geri çekilsin mi? Kalem için daha sonra yeniden talep açabilirsin (süre dolmadıysa).",
+      "withdrawQuestion": "Geri çekilen talep incelenmez. Gerekirse yeni bir talep açarsın.",
       "rejectedNote": "Ret gerekçesi Koro finans ekibinin yazdığı gibidir; e-postayla da gönderildi.",
-      "adminOnly": "İade talebini yalnız şirket sahibi ya da yöneticisi açabilir ve geri çekebilir; sen talepleri görebilirsin."
+      "adminOnly": "İade talebini yalnız şirket sahibi ya da yöneticisi açabilir ve geri çekebilir; sen talepleri görebilirsin.",
+      "empty": "İade talebin yok.",
+      "emptyBody": "Teslim edilmeyen ya da iptal olan bir kalem için sipariş ayrıntısından talep açabilirsin.",
+      "emptyAction": "Siparişlere git",
+      "sentNote": "İade talebin gönderildi. Koro ekibi inceleyince durumu burada güncellenir.",
+      "withdrawTitle": "Talebi geri çekmek istiyor musun?",
+      "cancel": "Vazgeç"
     },
     "order": {
       "title": "Sipariş {no} · iade talebi",
@@ -2099,22 +2591,30 @@
       "ask": "İade talep et",
       "askFor": "“{title}” için iade talebi",
       "requestsTitle": "Bu siparişin iade talepleri",
-      "noRequests": "Bu sipariş için iade talebi yok."
+      "noRequests": "Bu sipariş için iade talebi yok.",
+      "lineLegend": "Kalem",
+      "lineInfo": "İade edilebilir {amount} · son gün {date}",
+      "lineInfoNoDeadline": "İade edilebilir {amount}",
+      "lineClosed": "Bu kalem için iade istenemez.",
+      "adminOnly": "İade talebini yalnız şirket sahibi ya da yöneticisi açabilir.",
+      "panelTitle": "İade talebi oluştur",
+      "panelHint": "Sipariş ayrıntısından da açılır.",
+      "order": "Sipariş",
+      "chooseOrder": "Sipariş seç"
     },
     "form": {
-      "intro": "“{title}” kalemi için iade talebi. Talep Koro finans ekibine gider; satıcının yöneticileri de görür.",
       "amount": "Tutar (TL)",
-      "amountHint": "En çok {max}. Örnek: 1.250,50.",
+      "amountHint": "En çok {max}; Koro’nun hesapladığı tutarla başlar.",
       "amountTooBig": "Tutar, bu kalemden talep edilebilecek tutarı aşıyor.",
       "reason": "Neden",
       "explanation": "Açıklama",
-      "explanationHint": "Ne olduğunu yaz ({min}–{max} karakter). Satıcının yöneticileri ve Koro finans ekibi okur.",
-      "iban": "İadenin gideceği IBAN",
-      "ibanHint": "Şirketin TR ile başlayan 26 karakterlik IBAN’ı; boşluk olabilir. Sonra yalnız maskeli gösterilir.",
-      "evidence": "Kanıt dosyası",
-      "evidenceHint": "İsteğe bağlı PDF, JPEG, PNG ya da WebP; en çok {mb} MB. Satıcı ve Koro finans ekibi görür.",
-      "submit": "İade talebini gönder",
-      "cancel": "Vazgeç"
+      "iban": "Hedef IBAN",
+      "ibanHint": "İade bu hesaba yapılır. Tarayıcı bu alanı otomatik doldurmaz.",
+      "evidence": "Kanıt (isteğe bağlı)",
+      "evidenceHint": "Fotoğraf ya da PDF, en çok {mb} MB.",
+      "submit": "Talebi gönder",
+      "cancel": "Vazgeç",
+      "reviewNote": "Koro ekibi talebi inceler. Sonucu bu sayfada ve durum çipinde görürsün."
     },
     "seller": {
       "listTitle": "İade talepleri",
@@ -3516,18 +4016,28 @@
       "title": "Konuşmalar",
       "introStudent": "Kabul ettiğin iletişim taleplerinden açılan konuşmalar. Şirketle buradan yazışabilirsin.",
       "introCompany": "Öğrencilerin kabul ettiği iletişim taleplerinden açılan konuşmalar. Öğrenci yanıt vermeden en çok 5 mesaj gönderebilirsin.",
-      "contactRequestsLink": "İletişim talepleri",
+      "contactRequestsLink": "Talepleri gör",
       "empty": "Henüz konuşma yok.",
       "statusFilter": "Konuşma durumu",
       "allStatuses": "Tümü",
       "unread": "{count} okunmamış",
       "unreadTotal": "Açık konuşmalarda {count} okunmamış mesaj var.",
-      "muted": "Sessizde",
+      "muted": "Sessiz",
       "you": "Sen:",
       "noMessages": "Henüz mesaj yok.",
       "student": "Öğrenci",
       "subject": "Konu:",
-      "lastActivity": "Son etkinlik:"
+      "lastActivity": "Son etkinlik:",
+      "titleCompany": "Mesajlar",
+      "navLabel": "Konuşmalar",
+      "tabs": {
+        "open": "Açık",
+        "closed": "Kapalı"
+      },
+      "choose": "Soldan bir konuşma seç.",
+      "emptyCompany": "Henüz konuşman yok.",
+      "emptyCompanyBody": "Bir iletişim talebi kabul edilince konuşma burada açılır.",
+      "unreadSr": "okunmamış mesaj"
     },
     "detail": {
       "back": "Tüm konuşmalar",
@@ -4453,11 +4963,8 @@
     },
     "newTitle": "Yeni gönderi",
     "newIntro": "Gönderi taslak olarak kaydedilir; listeden yayımlarsın. Yeni kulüplerin ilk gönderileri yayımlanmadan önce moderatör onayından geçer.",
-    "companyCommercial": "Şirket gönderisi her zaman tanıtım (ticari) etiketlidir: reşit olmayanlara gösterilmez.",
     "targetedTitle": "Hedefli gönderi",
     "targetedIntro": "Hedefli gönderi yalnız seçtiğin kitlede görünür. Kitle oluştururken sabitlenir, sonradan değişmez. İstersen gönderi yayımlanınca kitleye bildirim de gider.",
-    "targetedCompanyNote": "Şirketin hedefli gönderisi en az 10 öğrencilik, hassas kulüp içermeyen bir kitleye gider ve bir hedefli gönderi hakkı harcar; taslağı silersen hak geri gelir. Kitleye bildirim bir hedefli bildirim hakkı harcar ve yalnız ticari ileti izni veren öğrencilere, e-posta ya da anlık bildirimle gider.",
-    "buyTargeting": "Hak al (teklif kataloğu)",
     "editTitle": "Gönderiyi düzenle",
     "backToList": "Gönderilere dön",
     "list": {

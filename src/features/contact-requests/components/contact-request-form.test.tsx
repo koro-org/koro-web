@@ -7,7 +7,7 @@ import {
   getCreateContactRequestMockHandler,
   getCreateContactRequestResponseMock,
 } from '@/lib/api/generated/endpoints/messaging/messaging.msw';
-import { recorder, server } from '@/test/msw';
+import { problem, recorder, server } from '@/test/msw';
 import { renderWithProviders } from '@/test/render';
 
 import { ContactRequestForm } from './contact-request-form';
@@ -19,6 +19,25 @@ const CALL = '0190a000-0000-7000-8000-00000000a001';
 const ANON = 'ABCDEFGHIJKLMNOP';
 
 describe('ContactRequestForm: fırsat çağrısı (BE-127)', () => {
+  it('Go 409 (yanıt bekleyen talep): uyarı ve gönderim kapalı', async () => {
+    server.use(
+      problem('post', '/api/v1/orgs/:orgId/contact-requests', {
+        code: 'messaging.request_pending',
+        status: 409,
+      }),
+    );
+    renderWithProviders(<ContactRequestForm orgId={ORG} anonId={ANON} />);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'İletişim talebi gönder' }));
+    await user.type(screen.getByLabelText('Konu'), 'Staj');
+    await user.type(screen.getByLabelText('Mesaj'), 'Merhaba, yaz stajımız için yazıyoruz.');
+    await user.click(screen.getByRole('button', { name: 'Talebi gönder · 1 hak' }));
+    expect(await screen.findByText('Bu öğrenciye yanıt bekleyen bir talebin var.')).toBeTruthy();
+    expect(
+      (screen.getByRole('button', { name: 'Talebi gönder · 1 hak' }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+  });
+
   async function send(choose: boolean) {
     const bodies = recorder();
     server.use(
@@ -35,11 +54,17 @@ describe('ContactRequestForm: fırsat çağrısı (BE-127)', () => {
       />,
     );
     const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'İletişim talebi gönder' }));
+    // Yan panel: ilk odak Vazgeç; hak uyarısı formda.
+    expect(document.activeElement?.textContent).toBe('Vazgeç');
+    expect(screen.getByText(/Hak iade edilmez/)).toBeTruthy();
     await user.type(screen.getByLabelText('Konu'), 'Staj');
     await user.type(screen.getByLabelText('Mesaj'), 'Merhaba, yaz stajımız için yazıyoruz.');
-    if (choose) await user.selectOptions(screen.getByLabelText('Fırsat çağrısı'), CALL);
-    await user.click(screen.getByRole('button', { name: 'Talebi gönder' }));
-    expect(await screen.findByText('Talep gönderildi')).toBeTruthy();
+    if (choose)
+      await user.selectOptions(screen.getByLabelText('Fırsat çağrısı (isteğe bağlı)'), CALL);
+    await user.click(screen.getByRole('button', { name: 'Talebi gönder · 1 hak' }));
+    expect(await screen.findByText('Yanıt bekliyor')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'İletişim taleplerine git' })).toBeTruthy();
     return bodies.bodies;
   }
 
@@ -59,8 +84,10 @@ describe('ContactRequestForm: fırsat çağrısı (BE-127)', () => {
     expect(body).not.toHaveProperty('opportunity_post_id');
   });
 
-  it('çağrı yoksa alan yok', () => {
+  it('çağrı yoksa alan yok', async () => {
     renderWithProviders(<ContactRequestForm orgId={ORG} anonId={ANON} />);
-    expect(screen.queryByLabelText('Fırsat çağrısı')).toBeNull();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'İletişim talebi gönder' }));
+    expect(screen.getByLabelText('Konu')).toBeTruthy();
+    expect(screen.queryByLabelText('Fırsat çağrısı (isteğe bağlı)')).toBeNull();
   });
 });

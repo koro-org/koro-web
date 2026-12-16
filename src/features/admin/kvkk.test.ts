@@ -257,7 +257,11 @@ describe('kişisel ölçüt istek dizgisine girmez (BE-128, WEB-020)', () => {
       ],
       adminQueryEmailSuppressions: ['features/admin/system/components/email-suppressions.tsx'],
       adminQueryAuditEvents: ['features/admin/system/components/audit-search.tsx'],
-      queryOrgAuditEvents: ['features/audit/components/audit-log.tsx'],
+      queryOrgAuditEvents: [
+        'features/audit/components/audit-log.tsx',
+        // Şirket Ayarlar → Denetim kaydı tablosu (WEB-114): aynı `orgAuditSearch` gövdesi, imleç gövdede.
+        'features/audit/components/company-audit-table.tsx',
+      ],
       queryCompanyGrantedStudents: ['features/company-students/components/student-list.tsx'],
       adminQueryIncomingTransfers: [
         'features/admin/finance/transfers/components/transfer-list.tsx',
