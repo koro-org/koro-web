@@ -1,7 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
-import { DurumCipi, PanelBant, PanelSayfa } from '@/components/koro/panel/panel-p2';
+import { DurumCipi, PanelSayfa } from '@/components/koro/panel/panel-p2';
 import { companyAdminHint } from '@/features/company/roles';
 import { fetchMine } from '@/features/me/server/fetch';
 import { OfferingPurchase, OfferingSummary } from '@/features/purchases/components/offering-page';
@@ -27,9 +27,8 @@ export default async function Page({ params }: OrgRouteParams<{ teklif: string }
   const { teklif } = await params;
   if (!isUuid(teklif)) notFound();
   return guardOrgPage(async () => {
-    const [t, tShell, tCat, offering] = await Promise.all([
+    const [t, tCat, offering] = await Promise.all([
       getTranslations('purchases.offering'),
-      getTranslations('company.insights.onay'),
       getTranslations('purchases.categories'),
       fetchMine<getOfferingResponse>(getGetOfferingUrl(teklif)),
     ]);
@@ -46,7 +45,6 @@ export default async function Page({ params }: OrgRouteParams<{ teklif: string }
     return (
       <main id="main">
         <PanelSayfa genis>
-          {pending ? <PanelBant ton="uyari">{tShell('bant')}</PanelBant> : null}
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="m-0 panel-baslik-1">{offering.title}</h1>
             <DurumCipi>

@@ -65,7 +65,7 @@ export function HaftaCipleri({ className }: { className?: string }) {
           className={cn(
             chipClassName,
             'relative shrink-0 cursor-pointer hover:border-primary',
-            'has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground',
+            'has-checked:border-koro-mor has-checked:bg-koro-mor has-checked:text-koro-mor-ustu',
             'has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring',
           )}
         >
