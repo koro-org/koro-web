@@ -16,7 +16,8 @@ import { CLUB_CLAIMS_PATH } from '@/lib/routes';
 import { ClubClaimForm } from './club-claim-form';
 
 /**
- * Kulüp sayfasının en altındaki "Bu kulübü yönetiyor musun? **Sahiplen**" (koro-design S1 `#sahiplen-sheet`): pencere
+ * Kulüp sayfasının en altındaki "Bu kulübü yönetiyor musun? **Sahiplen**" (koro-design S1 `#sahiplen-sheet`) ve
+ * sahiplenilmiş kulüpte başlığın `⋯` menüsündeki "Yönetici olmak için başvur" (koro-design#3 D2): pencere
  * oturum kapalıysa giriş istemi ("Sahiplenmek için giriş yap." + Giriş yap; dönüşte bu sayfa), açıksa sahiplenme
  * başvurusu (`ClubClaimForm`: kulüpteki görev + kanıt), gönderilince sonuç ("Başvurunu aldık." + Kulüp sayfasına dön ·
  * Kulüplerim'e git). Kim başvurabilir (doğrulanmış, reşit, aynı üniversite) Go'nun kuralı; ret formun hata yolundan.
@@ -25,12 +26,15 @@ export function ClaimSheet({
   clubId,
   signInHref,
   trigger,
+  appearance = 'link',
 }: {
   clubId: string;
   /** Oturum kapalıysa giriş adresi (`?next=` bu sayfa); açıksa yok. */
   signInHref?: { pathname: string; query: Record<string, string> };
   /** Tetikleyici metni ("Sahiplen" ya da "Yönetici olmak için başvur"). */
   trigger: string;
+  /** `link`: sayfa sonundaki altı çizili metin; `menu`: `⋯` menüsünün öğesi (şikâyet et ile aynı görünüm). */
+  appearance?: 'link' | 'menu';
 }) {
   const t = useTranslations('clubClaims.sheet');
   const [done, setDone] = useState(false);
@@ -39,7 +43,11 @@ export function ClaimSheet({
       <KoroSheetTrigger asChild>
         <button
           type="button"
-          className="inline-flex min-h-11 items-center rounded-full px-2 text-[15px] font-semibold text-foreground underline underline-offset-[3px] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className={
+            appearance === 'menu'
+              ? buttonVariants({ variant: 'ghost' })
+              : 'inline-flex min-h-11 items-center rounded-full px-2 text-[15px] font-semibold text-foreground underline underline-offset-[3px] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring'
+          }
         >
           {trigger}
         </button>

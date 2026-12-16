@@ -100,7 +100,7 @@ describe('/guvenlik', () => {
     ).toBe('page');
   });
 
-  it('çıplak e-posta ayarı mailto: bağlantısı olur; bildirme, kapsam, süre ve güvenli liman bölümleri', async () => {
+  it('çıplak e-posta ayarı mailto: bağlantısı olur; kapsam, bildirme ve süre bölümleri (güvenli liman yok, A14)', async () => {
     stubContact('guvenlik@koro.example');
     await openPage();
     const link = screen.getByRole('link', { name: 'guvenlik@koro.example' });
@@ -108,20 +108,20 @@ describe('/guvenlik', () => {
     expect(screen.getByRole('region', { name: T.report.title }).textContent).toContain(
       T.report.email,
     );
-    for (const name of [T.report.title, T.scope.title, T.response.title, T.safeHarbor.title]) {
+    for (const name of [T.report.title, T.scope.title, T.response.title]) {
       expect(screen.getByRole('heading', { level: 2, name })).toBeTruthy();
     }
+    expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(3);
     expect(screen.getByText(T.response.acknowledge)).toBeTruthy();
-    expect(screen.getByText(T.safeHarbor.rules.stopOnData)).toBeTruthy();
     expect(screen.getByText(T.scope.out.dos)).toBeTruthy();
     expect(screen.queryByText(tr.legal.notPublished)).toBeNull();
-    // İçindekiler (S1 B29): Kapsam · Nasıl bildirirsin · Bizden beklentin · Güvenli liman.
+    // İçindekiler (S1 B29): Kapsam · Nasıl bildirirsin · Bizden beklentin.
     const toc = screen.getByRole('navigation', { name: tr.legal.toc });
     expect(
       within(toc)
         .getAllByRole('link')
         .map((a) => a.textContent),
-    ).toEqual([T.scope.title, T.report.title, T.response.title, T.safeHarbor.title]);
+    ).toEqual([T.scope.title, T.report.title, T.response.title]);
     expect(screen.queryByRole('link', { name: T.report.policy })).toBeNull();
   });
 

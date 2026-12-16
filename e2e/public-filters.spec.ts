@@ -36,7 +36,8 @@ test.describe('JavaScript kapalı', () => {
     await page.getByText(T.more, { exact: true }).click();
     await page.getByLabel(tr.events.category).selectOption('workshop');
     await page.getByLabel(tr.public.city).fill('Ankara');
-    await page.getByRole('main').getByRole('button', { name: T.submit, exact: true }).click();
+    // Büyüteç süs (A5): gönderim Enter; iki metin alanlı formda örtük gönderimi görünmez varsayılan düğme taşır.
+    await page.getByRole('main').getByLabel(SEARCH).press('Enter');
 
     await expect(page).toHaveURL(/\/etkinlikler\?/);
     const query = new URL(page.url()).searchParams;
@@ -81,7 +82,7 @@ test('"Daha fazla göster" sonraki sayfayı ekler, süzgeci taşır; yeni arama 
   let query = new URL(page.url()).searchParams;
   expect(query.get('ara')).toBe(PAGED_QUERY);
   expect(query.get('kategori')).toBe('technology');
-  await page.getByRole('main').getByRole('button', { name: T.submit, exact: true }).click();
+  await page.getByRole('main').getByRole('searchbox').press('Enter');
   await expect(page).not.toHaveURL(/sayfa=/);
   query = new URL(page.url()).searchParams;
   expect(query.get('ara')).toBe(PAGED_QUERY);

@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 
 import { ActionButton } from '@/components/actions/action-button';
 import { MoreActions } from '@/components/koro/more-actions';
@@ -31,6 +31,7 @@ export function OrgActionButtons({
   layout = 'page',
   initial = NO_RELATION,
   name,
+  more,
 }: {
   orgId: string;
   /** Kuruluşun adı (başlıktaki takip düğmesinin toast metni). */
@@ -41,11 +42,13 @@ export function OrgActionButtons({
   /** `followOnly`'de "Takip et"in görünüşü (sessiz ya da boş durumda birincil); "Takibi bırak" hep sessiz. */
   followVariant?: 'default' | 'secondary';
   /**
-   * `header` (kulüp ve üniversite başlığı, WEB-100; 07 ilke 3): "Takip et" tek birincil düğme, "Kulübe katıl" ikincil,
-   * sessize al ve şikâyet `⋯` menüsünde. `page`: eski eylem satırı (şirket sayfası).
+   * `header` (kulüp ve üniversite başlığı, WEB-100; 07 ilke 3): "Takip et" tek birincil düğme, yanında ikincil
+   * "Kulübe katıl" (koro-design#3 A6), sessize al ve şikâyet `⋯` menüsünde. `page`: eski eylem satırı (şirket sayfası).
    */
   layout?: 'page' | 'header';
   initial?: OrgRelation;
+  /** `header`'da `⋯` menüsünün sonuna eklenen öğeler (kulüpte "Yönetici olmak için başvur", D2). */
+  more?: ReactNode;
 }) {
   const t = useTranslations('follows.actions');
   const header = layout === 'header';
@@ -87,15 +90,16 @@ export function OrgActionButtons({
   );
   const report = <ReportAction target={{ target_type: 'org', target_id: orgId }} />;
   if (header) {
-    // S1 başlığı (WEB-109): "Takip et" / "Takip ediliyor" (bırakma onaylı) tek birincil eylem; katıl, sessize al ve
-    // şikâyet `⋯` menüsünde (prototipte yok, işlev korunur).
+    // S1 başlığı (WEB-109): "Takip et" / "Takip ediliyor" (bırakma onaylı) tek birincil eylem, yanında ikincil
+    // "Kulübe katıl" (A6); sessize al ve şikâyet `⋯` menüsünde (prototipte yok, işlev korunur).
     return (
       <>
         <FollowButton orgId={orgId} name={name ?? ''} initial={initial.following} />
+        {joinable ? <JoinClubButton clubId={orgId} membership={initial.membership} /> : null}
         <MoreActions label={t('more')}>
-          {joinable ? <JoinClubButton clubId={orgId} membership={initial.membership} /> : null}
           {mute}
           {report}
+          {more}
         </MoreActions>
       </>
     );

@@ -11,7 +11,7 @@ import {
   universityPanelPaths,
 } from '@/lib/routes';
 
-import { fmt } from './data';
+import { fmt, syntheticPdf } from './data';
 import { DEMO } from './env';
 import { DOCUMENT_STUDENT, unclaimedClub } from './onboarding';
 import {
@@ -36,15 +36,17 @@ import { expect, test } from './test';
 const form = tr.clubClaims.form;
 const claims = tr.university.claims;
 const statuses = tr.follows.claimStatuses;
-const EVIDENCE = 'Yönetim kurulu tutanağı kulüp danışmanında (uçtan uca test, sentetik).';
+const EVIDENCE = 'Yonetim kurulu tutanagi (uctan uca test, sentetik).';
 
 /**
- * Sahiplenme formunu rol + kanıt metniyle gönderir. `scope`: başvuru sayfasının `main`'i ya da kulüp sayfasının
+ * Sahiplenme formunu rol + kanıt dosyasıyla gönderir (kanıt yalnız dosya, koro-design#3 A7). `scope`: başvuru sayfasının `main`'i ya da kulüp sayfasının
  * "Kulübü sahiplen" penceresi (WEB-109; Radix portalı, `main` dışında).
  */
 async function fillClaim(scope: Locator) {
   await scope.getByLabel(form.role, { exact: true }).fill('Başkan');
-  await scope.getByLabel(form.evidenceText, { exact: true }).fill(EVIDENCE);
+  await scope
+    .getByLabel(form.evidenceFile, { exact: true })
+    .setInputFiles(syntheticPdf('tutanak.pdf', EVIDENCE));
   await scope.getByRole('button', { name: form.submit, exact: true }).click();
 }
 
@@ -66,7 +68,9 @@ async function approveClaim(page: Page, clubName: string) {
   const card = main
     .getByRole('article')
     .filter({ has: page.getByRole('heading', { name: clubName, exact: true }) });
-  await expect(card.getByText(EVIDENCE, { exact: true })).toBeVisible();
+  await expect(
+    card.getByRole('button', { name: claims.downloadEvidence, exact: true }),
+  ).toBeVisible();
   await card.getByRole('radio', { name: tr.university.decision.approved, exact: true }).check();
   await card.getByRole('button', { name: claims.submit, exact: true }).click();
   await expect(

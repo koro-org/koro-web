@@ -59,8 +59,8 @@ export async function orgPostsPageMetadata(
 }
 
 /**
- * `header`: kuruluşun kendi başlığı (kulüp, WEB-100: `ClubHeader` + "Duyurular" sekmesi); verilirse sayfanın `h1`'i
- * odur ve kuruluş bağlantısı + "<ad> duyuruları" başlığı çizilmez. Verilmezse (şirket) eski baş.
+ * `header`: kuruluşun kendi başlığı (şirket, WEB-112: `CompanyHeader` + "Duyurular" sekmesi); verilirse sayfanın `h1`'i
+ * odur ve kuruluş bağlantısı + "<ad> duyuruları" başlığı çizilmez. Verilmezse (kulüp, D3) bu yalın baş.
  */
 export async function renderOrgPostsPage(
   props: OrgPostsPageProps,

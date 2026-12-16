@@ -73,17 +73,37 @@ describe('AccountForm', () => {
     student: { status: 'verified' },
   } satisfies Parameters<typeof AccountForm>[0]['me'];
 
-  it('yalnız değişen alan gönderilir; kaydedildi bildirimi', async () => {
+  it('yalnız değişen alan gönderilir; kaydet çubuğu değişiklikte belirir, kaydedilince kalkar (A12)', async () => {
     const calls = recorder();
     const me = { first_name: 'Deniz', last_name: 'Örnek', locale: 'tr-TR' } as MeDTO;
     server.use(getUpdateMeMockHandler(async (info) => (await calls.record(info), me)));
     renderWithProviders(<AccountForm me={account} />);
+    // Dil ayrı kart (D7); form temizken gönder düğmesi yok.
+    expect(screen.getByRole('region', { name: 'Dil' })).toBeTruthy();
+    expect(screen.queryByRole('group', { name: 'Kaydedilmemiş değişiklik' })).toBeNull();
     const user = userEvent.setup();
-    await user.selectOptions(screen.getByLabelText('Dil'), 'en-US');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Dil' }), 'en-US');
+    const bar = screen.getByRole('group', { name: 'Kaydedilmemiş değişiklik' });
+    expect(bar.textContent).toContain('Kaydedilmemiş değişiklik var.');
     await user.click(screen.getByRole('button', { name: 'Bilgilerimi güncelle' }));
     await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Kaydedildi.'));
     expect(calls.bodies).toEqual([{ locale: 'en-US' }]);
     expect(navigationMock.router.refresh).toHaveBeenCalled();
+    expect(screen.queryByRole('group', { name: 'Kaydedilmemiş değişiklik' })).toBeNull();
+  });
+
+  it('Vazgeç formu kayıtlı hâline döndürür, istek atmaz', async () => {
+    const calls = recorder();
+    server.use(getUpdateMeMockHandler(async (info) => (await calls.record(info), {} as MeDTO)));
+    renderWithProviders(<AccountForm me={account} />);
+    const user = userEvent.setup();
+    const name = screen.getByLabelText('Ad');
+    await user.clear(name);
+    await user.type(name, 'Ece');
+    await user.click(screen.getByRole('button', { name: 'Vazgeç' }));
+    expect((name as HTMLInputElement).value).toBe('Deniz');
+    expect(screen.queryByRole('group', { name: 'Kaydedilmemiş değişiklik' })).toBeNull();
+    expect(calls.bodies).toEqual([]);
   });
 
   it('kayıtlı doğum tarihi salt okunur; düzeltme kişisel veri başvurusuyla (BE-202)', () => {
@@ -102,7 +122,7 @@ describe('AccountForm', () => {
     const field = screen.getByLabelText('Doğum tarihi');
     expect(field.hasAttribute('required')).toBe(false);
     const user = userEvent.setup();
-    await user.selectOptions(screen.getByLabelText('Dil'), 'en-US');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Dil' }), 'en-US');
     await user.click(screen.getByRole('button', { name: 'Bilgilerimi güncelle' }));
     await waitFor(() => expect(calls.bodies).toEqual([{ locale: 'en-US' }]));
     await user.type(field, '2004-05-17');

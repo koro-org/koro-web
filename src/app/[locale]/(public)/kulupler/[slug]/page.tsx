@@ -35,7 +35,7 @@ const CLUB_IMPORTED_LIMIT = 24;
  * (`?sekme=hakkinda`; kanonik sekmesiz sayfa). Etkinlikler: yaklaşanlar (`loadOrgEvents`) + geçmiş
  * (`loadClubPastEvents`, dünün sonuna kadar) tek kartla; kulübün resmî sayfalarından toplanan yaklaşan etkinlikler
  * (WEB-092 `listImportedEvents?club_id`) aynı listeye aynı kartla girer (07 Ç-4; Go hatası yalnız onları düşürür).
- * Duyurular kendi rotasında, sekme yalnız duyuru varken.
+ * Duyurular sekme değil, Etkinlikler akışında (koro-design#3 D3); bütün liste `/duyurular` rotasında.
  */
 async function resolveClub(params: Props['params']) {
   const locale = await initLocale(params);
@@ -72,7 +72,7 @@ export default async function Page({ params, searchParams }: Props) {
       club={club}
       tab={tab}
       events={() => loadClubEvents(club, now)}
-      hasPosts={Boolean(posts?.items.length)}
+      posts={posts}
       url={absoluteUrl(clubPath(club.org.slug), locale, siteUrl())}
     />
   );

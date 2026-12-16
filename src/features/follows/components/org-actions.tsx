@@ -2,6 +2,7 @@ import { UserPlusIcon } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 import { type ReactNode, Suspense } from 'react';
 
+import { MoreActions } from '@/components/koro/more-actions';
 import { actionBarClassName } from '@/components/ui/action-bar';
 import { SignInAction } from '@/features/public/components/sign-in-action';
 import { hasSessionCookie } from '@/lib/api/server';
@@ -28,6 +29,7 @@ export async function OrgActions({
   layout = 'page',
   name,
   cardTone = 'sessiz',
+  more,
 }: {
   orgId: string;
   /** Kuruluşun adı (başlıkta takip toast'ı). */
@@ -36,8 +38,16 @@ export async function OrgActions({
   joinable: boolean;
   returnPath: string;
   pageOrgIds?: readonly string[];
-  /** `header`: kulüp/üniversite başlığı (WEB-100): "Takip et" birincil, ikincil eylemler `⋯`'de. */
+  /**
+   * `header`: kulüp/üniversite başlığı (WEB-100): "Takip et" birincil, yanında ikincil "Kulübe katıl" (A6), öteki
+   * eylemler `⋯`'de.
+   */
   layout?: 'page' | 'header';
+  /**
+   * `header`'da `⋯` menüsüne eklenen öğeler, okurun oturumuna göre (`signedIn`; oturumsuzken menü yalnız bunlarla
+   * çizilir, D2). İşlev: oturum bu bileşende bir kez okunur, öğe cookie okumaz (önbellekli sayfa, `<Suspense>` yedeği).
+   */
+  more?: (signedIn: boolean) => ReactNode;
   /**
    * Kartta (`pageOrgIds`) "Takip et"in görünüşü: `sessiz` (S1 `koro-dugme--sessiz koro-dugme--kucuk`, kişi simgeli;
    * etkinlikte "Düzenleyen") ya da `birincil` (boş durumun tek düğmesi).
@@ -50,10 +60,18 @@ export async function OrgActions({
   const report = await getTranslations('feed.report');
   const signIn =
     layout === 'header' ? (
-      <SignInAction returnPath={returnPath} appearance={{ variant: 'default' }}>
-        <UserPlusIcon aria-hidden="true" />
-        {t('follow')}
-      </SignInAction>
+      <>
+        <SignInAction returnPath={returnPath} appearance={{ variant: 'default' }}>
+          <UserPlusIcon aria-hidden="true" />
+          {t('follow')}
+        </SignInAction>
+        {joinable ? (
+          <SignInAction returnPath={returnPath} appearance={{ variant: 'outline' }}>
+            {t('join')}
+          </SignInAction>
+        ) : null}
+        {more ? <MoreActions label={t('more')}>{more(false)}</MoreActions> : null}
+      </>
     ) : (
       <ul className={cn(actionBarClassName, card && 'my-0')}>
         {joinable && !card ? (
@@ -88,6 +106,7 @@ export async function OrgActions({
         cardVariant={cardVariant}
         batch={pageOrgIds ?? [orgId]}
         signIn={signIn}
+        more={more}
       />
     </Suspense>
   );
@@ -102,6 +121,7 @@ async function ViewerActions({
   cardVariant,
   batch,
   signIn,
+  more,
 }: {
   orgId: string;
   joinable: boolean;
@@ -111,6 +131,7 @@ async function ViewerActions({
   cardVariant: 'default' | 'secondary';
   batch: readonly string[];
   signIn: ReactNode;
+  more?: (signedIn: boolean) => ReactNode;
 }) {
   if (!(await hasSessionCookie())) return signIn;
   const relations = await myOrgRelations(batch.includes(orgId) ? batch : [...batch, orgId]);
@@ -124,6 +145,7 @@ async function ViewerActions({
       layout={layout}
       name={name}
       initial={relations.get(orgId) ?? NO_RELATION}
+      more={more?.(true)}
     />
   );
 }

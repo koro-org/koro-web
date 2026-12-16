@@ -85,7 +85,7 @@ describe('legalPath / readAudience', () => {
 });
 
 describe('yayımlı metin', () => {
-  it("yalnız Go'nun metni: başlık + hukuki menü, sürüm, yürürlük tarihi, gövde; açılır kutu yok", async () => {
+  it("yalnız Go'nun metni: başlık + hukuki menü, metnin başlığı, sürüm, yürürlük tarihi, gövde; açılır kutu yok", async () => {
     const seen = goReturns([{ ...privacyNotice, published_at: PUBLISHED_AT }]);
     await open(privacyRoute.default(props()));
 
@@ -99,6 +99,10 @@ describe('yayımlı metin', () => {
         .getAllByRole('link')
         .map((a) => a.getAttribute('href')),
     ).toEqual(['/aydinlatma-metni', '/kullanim-kosullari', '/guvenlik', '/urunlerimiz']);
+    // h1 menü adı; yayımlanan metnin kendi başlığı altında, sürüm satırının üstünde (A15).
+    const title = screen.getByText(privacyNotice.title);
+    expect(title.tagName).toBe('P');
+    expect(title.nextElementSibling?.textContent).toMatch(/Sürüm 2026\.10\.01/);
     expect(screen.getByText(/Sürüm 2026\.10\.01/)).toBeTruthy();
     const time = document.querySelector('time');
     expect(time?.getAttribute('datetime')).toBe(PUBLISHED_AT);
