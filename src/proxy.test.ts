@@ -49,7 +49,7 @@ describe('proxy', () => {
     expect(res.status).toBe(307);
     const loc = new URL(res.headers.get('location')!);
     expect(loc.origin).toBe('https://koro.example');
-    expect(loc.pathname).toBe(`/etkinliklerim/kayit/${id}`);
+    expect(loc.pathname).toBe(`/biletler/${id}`);
     expect(loc.search).toBe('');
   });
 

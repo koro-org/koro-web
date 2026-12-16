@@ -52,7 +52,7 @@ export async function publishClubEvent(
 
 /**
  * Öğrenci public etkinlik sayfasındaki oturumlu delikten (`RegistrationAction` → `registerForEvent`) kaydolur. Boş formlu
- * etkinlik içindir. Döner: kaydın yolu (`/etkinliklerim/kayit/<kimlik>`; bilet `<yol>/bilet`).
+ * etkinlik içindir. Döner: kaydın bilet ve kayıt sayfasının yolu (`/biletler/<kimlik>`).
  */
 export async function registerForEvent(
   student: Page,
@@ -66,6 +66,6 @@ export async function registerForEvent(
   await main.getByRole('button', { name: tr.registration.submit, exact: true }).click();
   await expect(main.getByRole('heading', { name: tr.registration.result.confirmed })).toBeVisible();
   await main.getByRole('link', { name: tr.registration.viewRegistration }).click();
-  await student.waitForURL(new RegExp(`/etkinliklerim/kayit/${UUID}$`));
+  await student.waitForURL(new RegExp(`/biletler/${UUID}$`));
   return new URL(student.url()).pathname;
 }

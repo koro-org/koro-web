@@ -8,6 +8,7 @@ export const PROTECTED_PREFIXES = [
   '/profil',
   '/mesajlar',
   '/duyurular',
+  '/biletler',
   '/etkinliklerim',
   '/bildirimler',
   '/takip',
@@ -64,18 +65,20 @@ export function dataRequestPath(dsrId: string): string {
 }
 
 /**
- * Öğrenci alanı (`(app)` grubu, WEB-005): etkinliklerim, bildirimler, akış, takip/üyelik, mesajlar. Kimlikler
- * Go'nun UUID'leridir (sayfa biçimi denetler); kişisel veri yol ya da sorgu dizgesinde taşınmaz.
+ * Öğrenci alanı (`(app)` grubu, WEB-005): biletler, bildirimler, akış, takip/üyelik, mesajlar. Kimlikler Go'nun
+ * UUID'leridir (sayfa biçimi denetler); kişisel veri yol ya da sorgu dizgesinde taşınmaz.
+ *
+ * Biletler (koro-design B17–B18, WEB-110): kayıtların listesi (`?gecmis=1` Geçmiş sekmesi) ve kayıt ayrıntısı ile
+ * bilet tek sayfa (`/biletler/<registration_id>`). Eski "Etkinliklerim" listesi ve kayıt/bilet sayfaları buraya 308
+ * (`MOVED_PATHS`); kulüplerin etkinlikleri, görevli olunan etkinlikler ve oturumlu etkinlik görünümü eski kökte kalır.
  */
-export const MY_EVENTS_PATH = '/etkinliklerim';
-export const MY_CLUB_EVENTS_PATH = `${MY_EVENTS_PATH}/kulupler`;
-export const MY_STAFF_EVENTS_PATH = `${MY_EVENTS_PATH}/gorevli`;
-export const myRegistrationPath = (registrationId: string) =>
-  `${MY_EVENTS_PATH}/kayit/${registrationId}`;
-export const myTicketPath = (registrationId: string) =>
-  `${myRegistrationPath(registrationId)}/bilet`;
+export const TICKETS_PATH = '/biletler';
+export const ticketPath = (registrationId: string) => `${TICKETS_PATH}/${registrationId}`;
+const MY_EVENTS_ROOT = '/etkinliklerim';
+export const MY_CLUB_EVENTS_PATH = `${MY_EVENTS_ROOT}/kulupler`;
+export const MY_STAFF_EVENTS_PATH = `${MY_EVENTS_ROOT}/gorevli`;
 /** Oturumlu etkinlik görünümü (`university`/`members` görünürlüğü); `key` = `<event_id>-<slug>`. */
-export const signedInEventPath = (key: string) => `${MY_EVENTS_PATH}/etkinlik/${key}`;
+export const signedInEventPath = (key: string) => `${MY_EVENTS_ROOT}/etkinlik/${key}`;
 export const NOTIFICATIONS_PATH = '/bildirimler';
 /**
  * Org'lu uygulama yollarının oturumlu çözücüsü (WEB-061; `app/[locale]/bildirim-ac/[...yol]/route.ts`):
@@ -459,12 +462,22 @@ export const ADMIN_PATHS = {
 /**
  * Kalıcı taşınan yollar (07 §3: 308, her dil öneki için, sorgu dizesi korunur; `next.config.ts` `redirects()`).
  * Kaynak yol eski sayfanın adresidir (Next yol deseni); hedefte çapa ya da sorgu olabilir. Toplama kaynağının eski
- * ayrıntı sayfası (WEB-092) artık listenin yan panelidir (WEB-101, `?secili=<uuid>`).
+ * ayrıntı sayfası (WEB-092) artık listenin yan panelidir (WEB-101, `?secili=<uuid>`). "Etkinliklerim" listesi ve kayıt/bilet
+ * sayfaları Biletler'e (WEB-110).
  */
 export const MOVED_PATHS = [
   { source: BOT_INFO_PATH, destination: `${SOURCES_PATH}#${KOROBOT_ANCHOR}` },
   {
     source: `${adminIngestSources}/:kaynak([0-9a-fA-F-]{36})`,
     destination: `${adminIngestSources}?secili=:kaynak`,
+  },
+  { source: MY_EVENTS_ROOT, destination: TICKETS_PATH },
+  {
+    source: `${MY_EVENTS_ROOT}/kayit/:kayit([0-9a-fA-F-]{36})`,
+    destination: `${TICKETS_PATH}/:kayit`,
+  },
+  {
+    source: `${MY_EVENTS_ROOT}/kayit/:kayit([0-9a-fA-F-]{36})/bilet`,
+    destination: `${TICKETS_PATH}/:kayit`,
   },
 ] as const;

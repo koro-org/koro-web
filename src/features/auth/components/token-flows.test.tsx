@@ -39,14 +39,14 @@ describe('EmailVerification (/dogrula)', () => {
     expect(calls.bodies).toEqual([]);
     await userEvent.setup().click(button);
 
-    const done = await screen.findByRole('heading', { name: 'E-posta adresin doğrulandı' });
+    const done = await screen.findByRole('heading', { name: 'Hesabın açıldı.' });
     expect(document.activeElement).toBe(done);
     expect(calls.bodies).toEqual([{ token: TOKEN }]);
     expect(window.location.hash).toBe('');
     expect(window.location.pathname).toBe('/dogrula');
   });
 
-  it('geçersiz belirteçte Go’nun iletisi ve yeni bağlantı isteme yolu', async () => {
+  it('geçersiz belirteçte tek ekran ve yeni bağlantı isteme yolu', async () => {
     server.use(
       problem('post', '/api/v1/auth/email-verifications/confirm', {
         code: 'identity.invalid_token',
@@ -58,7 +58,10 @@ describe('EmailVerification (/dogrula)', () => {
     renderWithProviders(<EmailVerification />);
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: 'E-postamı doğrula' }));
-    expect((await screen.findByRole('alert')).textContent).toContain('Bağlantı geçersiz');
+    const invalid = await screen.findByRole('heading', {
+      name: 'Bu bağlantı geçersiz ya da süresi dolmuş.',
+    });
+    expect(document.activeElement).toBe(invalid);
     await user.click(screen.getByRole('button', { name: 'Yeni bağlantı iste' }));
     expect(
       screen.getByRole('heading', { name: 'Doğrulama e-postasını yeniden gönder' }),
@@ -73,11 +76,11 @@ describe('EmailVerification (/dogrula)', () => {
     openLink('/dogrula');
     renderWithProviders(<EmailVerification />);
     const user = userEvent.setup();
-    const email = await screen.findByLabelText('E-posta adresi');
+    const email = await screen.findByLabelText('E-posta');
     expect(email.getAttribute('autocomplete')).toBe('email');
     await user.type(email, 'biri@ornek.test');
     await user.click(screen.getByRole('button', { name: 'Yeniden gönder' }));
-    expect(await screen.findByRole('heading', { name: 'İsteğini aldık' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'E-postanı kontrol et.' })).toBeTruthy();
     expect(screen.getByText(/doğrulanmamış bir hesap varsa/)).toBeTruthy();
     expect(calls.bodies).toEqual([{ email: 'biri@ornek.test' }]);
   });
@@ -90,9 +93,9 @@ describe('PasswordReset (/sifre-sifirla)', () => {
     openLink('/sifre-sifirla');
     renderWithProviders(<PasswordReset />);
     const user = userEvent.setup();
-    await user.type(await screen.findByLabelText('E-posta adresi'), 'biri@ornek.test');
-    await user.click(screen.getByRole('button', { name: 'Bağlantı gönder' }));
-    expect(await screen.findByText(/Bu adresle bir hesap varsa/)).toBeTruthy();
+    await user.type(await screen.findByLabelText('E-posta'), 'biri@ornek.test');
+    await user.click(screen.getByRole('button', { name: 'Sıfırlama bağlantısı gönder' }));
+    expect(await screen.findByText('Hesap varsa sıfırlama bağlantısını gönderdik.')).toBeTruthy();
     expect(calls.bodies).toEqual([{ email: 'biri@ornek.test', channel: 'email' }]);
   });
 
@@ -106,32 +109,32 @@ describe('PasswordReset (/sifre-sifirla)', () => {
     openLink('/sifre-sifirla');
     renderWithProviders(<PasswordReset />);
     const user = userEvent.setup();
-    await user.type(await screen.findByLabelText('E-posta adresi'), 'biri@ornek.test');
-    expect(screen.getByRole('button', { name: 'Bağlantı gönder' })).toBeTruthy();
+    await user.type(await screen.findByLabelText('E-posta'), 'biri@ornek.test');
     await user.click(screen.getByLabelText('Kodu SMS ile gönder'));
-    await user.click(screen.getByRole('button', { name: 'Kod gönder' }));
+    await user.click(screen.getByRole('button', { name: 'Sıfırlama bağlantısı gönder' }));
 
-    const title = await screen.findByRole('heading', { name: 'Kodla yeni parola belirle' });
+    const title = await screen.findByRole('heading', { name: 'Kodu gir' });
     expect(document.activeElement).toBe(title);
     // Hesap, numara, tercih var mı sızmaz: metin her durumda aynı (BE-186).
     expect(screen.getByRole('status').textContent).toBe(
-      'İsteğin alındı. SMS seçeneği yalnız ayarlardan en az yedi gün önce açtıysan çalışır, değilse bağlantı e-postana gider.',
+      'Hesap varsa ve SMS ile sıfırlama açıksa 6 haneli bir kod gönderdik.',
     );
     expect(requests.bodies).toEqual([{ email: 'biri@ornek.test', channel: 'sms' }]);
-    expect(screen.queryByLabelText('E-posta adresi')).toBeNull();
+    expect(screen.queryByLabelText('E-posta')).toBeNull();
 
     const code = screen.getByLabelText('SMS kodu');
     expect(code.getAttribute('autocomplete')).toBe('one-time-code');
-    const password = screen.getByLabelText('Yeni parola');
+    const password = screen.getByLabelText('Yeni parola', { exact: true });
     expect(password.getAttribute('autocomplete')).toBe('new-password');
     expect(
-      screen.getByRole('button', { name: 'Yeni kod iste' }).getAttribute('aria-disabled'),
+      screen.getByRole('button', { name: 'Kodu yeniden gönder' }).getAttribute('aria-disabled'),
     ).toBe('true');
     await user.type(code, '123456');
     await user.type(password, 'yepyeni-uzun-bir-parola');
-    await user.click(screen.getByRole('button', { name: 'Parolamı değiştir' }));
+    await user.type(screen.getByLabelText('Yeni parola, tekrar'), 'yepyeni-uzun-bir-parola');
+    await user.click(screen.getByRole('button', { name: 'Parolayı değiştir' }));
 
-    expect(await screen.findByRole('heading', { name: 'Parolan değişti' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Parolan değişti.' })).toBeTruthy();
     expect(confirms.bodies).toEqual([
       { email: 'biri@ornek.test', code: '123456', new_password: 'yepyeni-uzun-bir-parola' },
     ]);
@@ -164,28 +167,32 @@ describe('PasswordReset (/sifre-sifirla)', () => {
     openLink('/sifre-sifirla');
     renderWithProviders(<PasswordReset />);
     const user = userEvent.setup();
-    await user.type(await screen.findByLabelText('E-posta adresi'), 'biri@ornek.test');
+    await user.type(await screen.findByLabelText('E-posta'), 'biri@ornek.test');
     await user.click(screen.getByLabelText('Kodu SMS ile gönder'));
-    await user.click(screen.getByRole('button', { name: 'Kod gönder' }));
+    await user.click(screen.getByRole('button', { name: 'Sıfırlama bağlantısı gönder' }));
 
     const busy = await screen.findByRole('button', { name: 'Gönderiliyor…' });
     expect(busy.getAttribute('aria-disabled')).toBe('true');
     expect(busy.closest('form')?.getAttribute('aria-busy')).toBe('true');
     await user.click(busy);
-    await user.type(screen.getByLabelText('E-posta adresi'), '{Enter}');
+    await user.type(screen.getByLabelText('E-posta'), '{Enter}');
     await waitFor(() => expect(requests.bodies).toHaveLength(1));
     requestGate.open();
 
     await user.type(await screen.findByLabelText('SMS kodu'), '123456');
-    await user.type(screen.getByLabelText('Yeni parola'), 'yepyeni-uzun-bir-parola');
-    await user.click(screen.getByRole('button', { name: 'Parolamı değiştir' }));
+    await user.type(
+      screen.getByLabelText('Yeni parola', { exact: true }),
+      'yepyeni-uzun-bir-parola',
+    );
+    await user.type(screen.getByLabelText('Yeni parola, tekrar'), 'yepyeni-uzun-bir-parola');
+    await user.click(screen.getByRole('button', { name: 'Parolayı değiştir' }));
     const confirming = await screen.findByRole('button', { name: 'Gönderiliyor…' });
     expect(confirming.getAttribute('aria-disabled')).toBe('true');
     await user.click(confirming);
     await waitFor(() => expect(confirms.bodies).toHaveLength(1));
     confirmGate.open();
 
-    expect(await screen.findByRole('heading', { name: 'Parolan değişti' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Parolan değişti.' })).toBeTruthy();
     expect(requests.bodies).toHaveLength(1);
     expect(confirms.bodies).toHaveLength(1);
   });
@@ -201,17 +208,21 @@ describe('PasswordReset (/sifre-sifirla)', () => {
     openLink('/sifre-sifirla');
     renderWithProviders(<PasswordReset />);
     const user = userEvent.setup();
-    await user.type(await screen.findByLabelText('E-posta adresi'), 'biri@ornek.test');
+    await user.type(await screen.findByLabelText('E-posta'), 'biri@ornek.test');
     await user.click(screen.getByLabelText('Kodu SMS ile gönder'));
-    await user.click(screen.getByRole('button', { name: 'Kod gönder' }));
+    await user.click(screen.getByRole('button', { name: 'Sıfırlama bağlantısı gönder' }));
     await user.type(await screen.findByLabelText('SMS kodu'), '000000');
-    await user.type(screen.getByLabelText('Yeni parola'), 'yepyeni-uzun-bir-parola');
-    await user.click(screen.getByRole('button', { name: 'Parolamı değiştir' }));
+    await user.type(
+      screen.getByLabelText('Yeni parola', { exact: true }),
+      'yepyeni-uzun-bir-parola',
+    );
+    await user.type(screen.getByLabelText('Yeni parola, tekrar'), 'yepyeni-uzun-bir-parola');
+    await user.click(screen.getByRole('button', { name: 'Parolayı değiştir' }));
     expect((await screen.findByRole('alert')).textContent).toContain(
       'Kod geçersiz, kullanılmış ya da süresi dolmuş.',
     );
     await user.click(screen.getByRole('button', { name: 'Başka bir adres ya da yöntem dene' }));
-    expect(screen.getByLabelText('E-posta adresi')).toBeTruthy();
+    expect(screen.getByLabelText('E-posta')).toBeTruthy();
   });
 
   it('belirteçle yeni parola: gövde { token, new_password }, parola alanı new-password', async () => {
@@ -220,12 +231,13 @@ describe('PasswordReset (/sifre-sifirla)', () => {
     openLink('/sifre-sifirla', TOKEN);
     renderWithProviders(<PasswordReset />);
     const user = userEvent.setup();
-    const password = await screen.findByLabelText('Yeni parola');
+    const password = await screen.findByLabelText('Yeni parola', { exact: true });
     expect(password.getAttribute('type')).toBe('password');
     expect(password.getAttribute('autocomplete')).toBe('new-password');
     await user.type(password, 'yepyeni-uzun-bir-parola');
-    await user.click(screen.getByRole('button', { name: 'Parolamı değiştir' }));
-    expect(await screen.findByRole('heading', { name: 'Parolan değişti' })).toBeTruthy();
+    await user.type(screen.getByLabelText('Yeni parola, tekrar'), 'yepyeni-uzun-bir-parola');
+    await user.click(screen.getByRole('button', { name: 'Parolayı değiştir' }));
+    expect(await screen.findByRole('heading', { name: 'Parolan değişti.' })).toBeTruthy();
     expect(calls.bodies).toEqual([{ token: TOKEN, new_password: 'yepyeni-uzun-bir-parola' }]);
     expect(window.location.hash).toBe('');
   });
@@ -241,10 +253,16 @@ describe('PasswordReset (/sifre-sifirla)', () => {
     openLink('/sifre-sifirla', TOKEN);
     renderWithProviders(<PasswordReset />);
     const user = userEvent.setup();
-    await user.type(await screen.findByLabelText('Yeni parola'), 'parola123parola123');
-    await user.click(screen.getByRole('button', { name: 'Parolamı değiştir' }));
+    await user.type(
+      await screen.findByLabelText('Yeni parola', { exact: true }),
+      'parola123parola123',
+    );
+    await user.type(screen.getByLabelText('Yeni parola, tekrar'), 'parola123parola123');
+    await user.click(screen.getByRole('button', { name: 'Parolayı değiştir' }));
     await waitFor(() =>
-      expect(screen.getByLabelText('Yeni parola').getAttribute('aria-invalid')).toBe('true'),
+      expect(
+        screen.getByLabelText('Yeni parola', { exact: true }).getAttribute('aria-invalid'),
+      ).toBe('true'),
     );
     expect(document.body.textContent).toContain('Bu parola çok yaygın ya da kolay tahmin edilir');
     expect(document.body.textContent).not.toContain('is a common or breached password');
@@ -259,10 +277,8 @@ describe('EduVerification (/dogrula/ogrenci)', () => {
     renderWithProviders(<EduVerification />);
     await userEvent
       .setup()
-      .click(await screen.findByRole('button', { name: 'Öğrenci doğrulamamı tamamla' }));
-    expect(
-      await screen.findByRole('heading', { name: 'Öğrenci doğrulaman tamamlandı' }),
-    ).toBeTruthy();
+      .click(await screen.findByRole('button', { name: 'Öğrenciliğimi doğrula' }));
+    expect(await screen.findByRole('heading', { name: 'Öğrenciliğin doğrulandı.' })).toBeTruthy();
     expect(calls.bodies).toEqual([{ token: TOKEN }]);
   });
 
@@ -277,7 +293,7 @@ describe('EduVerification (/dogrula/ogrenci)', () => {
     renderWithProviders(<EduVerification />);
     await userEvent
       .setup()
-      .click(await screen.findByRole('button', { name: 'Öğrenci doğrulamamı tamamla' }));
+      .click(await screen.findByRole('button', { name: 'Öğrenciliğimi doğrula' }));
     expect((await screen.findByRole('alert')).textContent).toContain(
       'Bu üniversite adresi başka bir hesabı doğruluyor.',
     );
@@ -294,11 +310,9 @@ describe('EduVerification (/dogrula/ogrenci)', () => {
     renderWithProviders(<EduVerification />);
     await userEvent
       .setup()
-      .click(await screen.findByRole('button', { name: 'Öğrenci doğrulamamı tamamla' }));
-    expect((await screen.findByRole('alert')).textContent).toContain(
-      'sonra bu bağlantıyı yeniden aç',
-    );
-    expect(screen.getByRole('link', { name: 'Doğum tarihini ekle' }).getAttribute('href')).toBe(
+      .click(await screen.findByRole('button', { name: 'Öğrenciliğimi doğrula' }));
+    expect(await screen.findByRole('heading', { name: 'Önce doğum tarihini gir.' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Profiline git' }).getAttribute('href')).toBe(
       '/profil',
     );
     expect(window.location.hash).toBe(`#token=${TOKEN}`);
@@ -309,5 +323,44 @@ describe('EduVerification (/dogrula/ogrenci)', () => {
     renderWithProviders(<EduVerification />);
     expect(await screen.findByText(/doğrulama bağlantısıyla açılır/)).toBeTruthy();
     expect(screen.queryByRole('button')).toBeNull();
+  });
+});
+
+describe('PasswordReset ek hâller (WEB-110)', () => {
+  it('iki parola farklıysa istek gitmez, tekrar alanında ileti', async () => {
+    const calls = recorder();
+    server.use(getConfirmPasswordResetMockHandler((info) => calls.record(info)));
+    openLink('/sifre-sifirla', TOKEN);
+    renderWithProviders(<PasswordReset />);
+    const user = userEvent.setup();
+    await user.type(
+      await screen.findByLabelText('Yeni parola', { exact: true }),
+      'yepyeni-uzun-bir-parola',
+    );
+    await user.type(screen.getByLabelText('Yeni parola, tekrar'), 'baska-bir-parola');
+    await user.click(screen.getByRole('button', { name: 'Parolayı değiştir' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('İki parola aynı olmalı.');
+    expect(calls.bodies).toEqual([]);
+  });
+
+  it('geçersiz belirteç: "Bu bağlantı geçersiz ya da kullanılmış." ve yeni bağlantı isteği', async () => {
+    server.use(
+      problem('post', '/api/v1/auth/password-resets/confirm', {
+        code: 'identity.invalid_token',
+        status: 422,
+      }),
+    );
+    openLink('/sifre-sifirla', TOKEN);
+    renderWithProviders(<PasswordReset />);
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('Yeni parola', { exact: true }), 'uzun-parola-1');
+    await user.type(screen.getByLabelText('Yeni parola, tekrar'), 'uzun-parola-1');
+    await user.click(screen.getByRole('button', { name: 'Parolayı değiştir' }));
+    expect(
+      await screen.findByRole('heading', { name: 'Bu bağlantı geçersiz ya da kullanılmış.' }),
+    ).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Yeni bağlantı iste' }));
+    expect(screen.getByRole('heading', { name: 'Parolanı sıfırla' })).toBeTruthy();
+    expect(window.location.hash).toBe('');
   });
 });

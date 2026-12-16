@@ -166,6 +166,7 @@ export async function resetPassword(page: Page, email: string): Promise<void> {
   await page.goto(await emailLink(email, 'reset-password', { since }));
   const password = newPassword();
   await main.getByLabel(tr.auth.fields.newPassword, { exact: true }).fill(password);
+  await main.getByLabel(tr.auth.fields.newPasswordRepeat, { exact: true }).fill(password);
   await main.getByRole('button', { name: reset.confirmSubmit, exact: true }).click();
   await expect(main.getByRole('heading', { name: reset.doneTitle })).toBeVisible();
   rememberAccount(email, { password });
@@ -219,11 +220,15 @@ export async function registerAccount(
   const password = newPassword();
   await page.goto('/kayit');
   const main = mainOf(page);
+  // Kayıt adım adım (koro-design B13, WEB-110): kişi türü → hesap → bilgiler.
+  const next = main.getByRole('button', { name: tr.auth.register.continue, exact: true });
   await main.getByLabel(tr.auth.personas[persona], { exact: true }).check();
-  await main.getByLabel(tr.auth.fields.firstName, { exact: true }).fill(NEW_ACCOUNT_NAME.first);
-  await main.getByLabel(tr.auth.fields.lastName, { exact: true }).fill(NEW_ACCOUNT_NAME.last);
+  await next.click();
   await main.getByLabel(tr.auth.fields.email, { exact: true }).fill(email);
   await main.getByLabel(tr.auth.fields.password, { exact: true }).fill(password);
+  await next.click();
+  await main.getByLabel(tr.auth.fields.firstName, { exact: true }).fill(NEW_ACCOUNT_NAME.first);
+  await main.getByLabel(tr.auth.fields.lastName, { exact: true }).fill(NEW_ACCOUNT_NAME.last);
   if (persona === 'student') {
     await main.getByLabel(tr.auth.fields.birthDate, { exact: true }).fill('2003-05-20');
   }

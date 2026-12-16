@@ -5,7 +5,7 @@ import { BellIcon, CompassIcon, TicketIcon, UserIcon, type LucideIcon } from 'lu
 import { DoluIkon, type DoluIkonAdi } from '@/components/koro/dolu-ikon';
 import { CLUBS_PATH, EVENTS_PATH, UNIVERSITIES_PATH } from '@/features/public/paths';
 import { Link, usePathname } from '@/i18n/navigation';
-import { MY_EVENTS_PATH, NOTIFICATIONS_PATH, PROFILE_PATH } from '@/lib/routes';
+import { TICKETS_PATH, NOTIFICATIONS_PATH, PROFILE_PATH } from '@/lib/routes';
 
 import { UnreadDot } from './site-unread';
 
@@ -30,7 +30,7 @@ type Tab = {
 /** Adresler bugünkü rota sabitleri (Q-98/Q-99; `/biletler` yeniden adlandırması WEB-110). */
 const TABS: readonly Tab[] = [
   { key: 'discover', href: '/', icon: CompassIcon, filled: 'pusula' },
-  { key: 'tickets', href: MY_EVENTS_PATH, icon: TicketIcon, filled: 'bilet' },
+  { key: 'tickets', href: TICKETS_PATH, icon: TicketIcon, filled: 'bilet' },
   { key: 'notifications', href: NOTIFICATIONS_PATH, icon: BellIcon, filled: 'zil' },
   { key: 'profile', href: PROFILE_PATH, icon: UserIcon, filled: 'kullanici' },
 ];

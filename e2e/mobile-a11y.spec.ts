@@ -130,7 +130,6 @@ const PANEL_ORGS: Readonly<Record<string, string>> = {
 /** Sabit verisi olan parametreler (her yerde aynı değer). */
 const FIXED_PARAMS: Readonly<Record<string, string>> = {
   etkinlik: EVENT_ID,
-  registrationId: REGISTRATION_ID,
   requestId: CONTACT_REQUEST_ID,
   conversationId: CONVERSATION_ID,
   konusma: CONVERSATION_ID,
@@ -184,6 +183,8 @@ function routeParam(name: string, before: readonly string[]): string | undefined
       etkinliklerim: MEMBERS_EVENT_KEY,
     }[area];
   }
+  // Bilet ve kayıt (WEB-110): öğrencinin sabit kaydı (`/biletler/[kayit]`).
+  if (name === 'kayit' && area === 'biletler') return REGISTRATION_ID;
   if (FIXED_PARAMS[name]) return FIXED_PARAMS[name];
   if (!RECORD_PARAMS.has(name)) return undefined;
   return PANEL_ORGS[area] ?? RECORD_ID;
@@ -546,7 +547,7 @@ test('SMS ile parola sıfırlama (WEB-063): kanal seçimi, tek tip metin, kod ek
     .getByRole('textbox', { name: tr.auth.fields.email, exact: true })
     .fill('e2e-ogrenci@example.test');
   await page.getByRole('radio', { name: R.channelSms, exact: true }).check();
-  await page.getByRole('button', { name: R.requestSmsSubmit, exact: true }).click();
+  await page.getByRole('button', { name: R.requestSubmit, exact: true }).click();
   await expect(page.getByRole('heading', { name: R.smsTitle })).toBeFocused();
   await expect(page.getByRole('status')).toHaveText(R.smsSentBody);
   await expect(
@@ -604,7 +605,7 @@ test.describe('oturumlu', () => {
     await expect(registrations.getByText(tr.myEvents.statuses.confirmed)).toBeVisible();
     await expect(registrations.getByRole('link', { name: S.allRegistrations })).toHaveAttribute(
       'href',
-      '/etkinliklerim',
+      '/biletler',
     );
     const requests = page.getByRole('region', { name: S.requestsTitle });
     await expect(requests.getByRole('link', { name: PENDING_REQUEST_SUBJECT })).toBeVisible();

@@ -15,9 +15,8 @@ import {
   contactRequestPath,
   EDU_VERIFICATION_PATH,
   MESSAGES_PATH,
-  MY_EVENTS_PATH,
-  myRegistrationPath,
-  myTicketPath,
+  TICKETS_PATH,
+  ticketPath,
   PRIVACY_SETTINGS_PATH,
 } from '@/lib/routes';
 import { cn } from '@/lib/utils';
@@ -77,7 +76,7 @@ async function UpcomingRegistrations() {
     <SummaryCard
       id="summary-registrations"
       title={t('registrationsTitle')}
-      more={{ href: MY_EVENTS_PATH, label: t('allRegistrations') }}
+      more={{ href: TICKETS_PATH, label: t('allRegistrations') }}
     >
       {result.failed ? (
         <FailedNotice />
@@ -95,7 +94,7 @@ async function UpcomingRegistrations() {
         <ul className={LIST_CLASS}>
           {result.data.items.map((r) => (
             <li key={r.registration_id} className="min-w-0">
-              <Link href={myRegistrationPath(r.registration_id)}>{r.event.title}</Link>
+              <Link href={ticketPath(r.registration_id)}>{r.event.title}</Link>
               <p className="mb-1 text-sm text-muted-foreground">
                 <EventTime value={r.event.starts_at} timeZone={r.event.display_timezone} />
               </p>
@@ -107,7 +106,7 @@ async function UpcomingRegistrations() {
                   <Badge variant="destructive">{tEvents('eventCancelled')}</Badge>
                 ) : null}
                 {r.ticket_available ? (
-                  <Link href={myTicketPath(r.registration_id)}>{tEvents('ticketLink')}</Link>
+                  <Link href={ticketPath(r.registration_id)}>{tEvents('ticketLink')}</Link>
                 ) : null}
               </p>
             </li>

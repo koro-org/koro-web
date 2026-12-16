@@ -3,18 +3,22 @@
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
-import { ActionButton } from '@/components/actions/action-button';
-import { ResultPanel } from '@/components/forms/result-panel';
+import { focusOnMount } from '@/components/forms/focus';
+import { RetryAfterNote } from '@/components/forms/retry-after-note';
+import { buttonVariants } from '@/components/ui/button';
+import { HesapDurumu } from '@/features/auth/components/hesap';
 import { Link } from '@/i18n/navigation';
+import { useApiAction } from '@/lib/actions/use-api-action';
 import { confirmUnsubscribe } from '@/lib/api/generated/endpoints/consent/consent';
 import type { UnsubscribeLinkDTOPurposeCode } from '@/lib/api/generated/model';
-import { CONSENTS_PATH } from '@/lib/routes';
+import { useKeyTranslator } from '@/lib/forms/use-api-form';
 
 /**
- * Abonelikten çıkma onayı (WEB-037): amaç + tek düğme. Düğme tarayıcıdan aynı origin Go'ya `confirmUnsubscribe` (ham
- * fonksiyon; hook önbelleği yok) gönderir: aynı sayfa oturumlu da açılsa Go bu uçta cookie'yi yok sayar, kimlik
- * belirteçtir; koşul kapısı public uçlarda yoktur. 204 → "çıkışın alındı" (abonelik vardı ya da yoktu, metin aynı);
- * hata `ActionButton`'ın genel iletisi (422 → `errors.consent.invalid_unsubscribe_link`).
+ * Abonelikten çıkma onayı (WEB-037; koro-design B32, WEB-110): amaç + tek düğme. Düğme tarayıcıdan aynı origin Go'ya
+ * `confirmUnsubscribe` (ham fonksiyon; hook önbelleği yok) gönderir: aynı sayfa oturumlu da açılsa Go bu uçta
+ * cookie'yi yok sayar, kimlik belirteçtir; koşul kapısı public uçlarda yoktur. 204 → "Çıkışın alındı." (abonelik vardı
+ * ya da yoktu, metin aynı); hata → "Çıkışını alamadık." + Go kodunun genel iletisi (422 →
+ * `errors.consent.invalid_unsubscribe_link`) + "Tekrar dene"; 429 `Retry-After` beklemesi `useApiAction`'dan.
  */
 export function UnsubscribeConfirm({
   token,
@@ -24,28 +28,79 @@ export function UnsubscribeConfirm({
   purpose: UnsubscribeLinkDTOPurposeCode;
 }) {
   const t = useTranslations('unsubscribe');
-  const [done, setDone] = useState(false);
+  const { tk } = useKeyTranslator();
+  const action = useApiAction();
+  const [view, setView] = useState<'ready' | 'done' | 'failed'>('ready');
+  const button = buttonVariants({ className: 'w-full' });
+  const home = (
+    <Link href="/" className={buttonVariants({ variant: 'secondary', className: 'w-full' })}>
+      {t('homeLink')}
+    </Link>
+  );
+  const submit = async () => {
+    const result = await action.run(() => confirmUnsubscribe(token));
+    setView(result.ok ? 'done' : 'failed');
+  };
 
-  if (done) {
+  if (view === 'done') {
     return (
-      <ResultPanel title={t('doneTitle')}>
-        <p>{t('doneBody')}</p>
-        <p>
-          <Link href={CONSENTS_PATH}>{t('consentsLink')}</Link>
-        </p>
-      </ResultPanel>
+      <HesapDurumu
+        icon="onay"
+        title={t('doneTitle')}
+        headingRef={focusOnMount}
+        role="status"
+        action={home}
+      >
+        {t('doneBody')}
+      </HesapDurumu>
+    );
+  }
+  if (view === 'failed') {
+    return (
+      <HesapDurumu
+        icon="hata"
+        tone="hata"
+        title={t('failedTitle')}
+        headingRef={focusOnMount}
+        action={
+          <>
+            <button
+              type="button"
+              className={button}
+              aria-disabled={action.blocked || undefined}
+              aria-describedby={action.wait > 0 ? 'unsubscribe-wait' : undefined}
+              onClick={() => {
+                if (!action.blocked) setView('ready');
+              }}
+            >
+              {t('retry')}
+            </button>
+            <RetryAfterNote id="unsubscribe-wait" left={action.wait} />
+          </>
+        }
+      >
+        {action.errorKey ? tk(action.errorKey) : t('failedBody')}
+      </HesapDurumu>
     );
   }
   return (
-    <>
-      <p>{t('intro')}</p>
-      <p>
-        <strong>{t(`purposes.${purpose}`)}</strong>
-      </p>
-      <p>{t('keeps')}</p>
-      <ActionButton run={() => confirmUnsubscribe(token)} onDone={() => setDone(true)}>
-        {t('submit')}
-      </ActionButton>
-    </>
+    <HesapDurumu
+      icon="eposta"
+      title={t('title')}
+      action={
+        <button
+          type="button"
+          className={button}
+          aria-disabled={action.blocked || undefined}
+          onClick={() => {
+            if (!action.blocked) void submit();
+          }}
+        >
+          {action.pending ? t('submitting') : t('submit')}
+        </button>
+      }
+    >
+      {t('intro', { purpose: t(`purposes.${purpose}`) })}
+    </HesapDurumu>
   );
 }

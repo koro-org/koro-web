@@ -46,7 +46,7 @@ test('öğrenci belgesini yükler; platform yöneticisi açıp onaylar; öğrenc
         ),
       );
     await main.getByRole('button', { name: edu.documentSubmit, exact: true }).click();
-    await expect(main.getByText(edu.documentPending, { exact: true })).toBeVisible();
+    await expect(main.getByText(edu.reviewTitle, { exact: true })).toBeVisible();
   });
 
   const admin = await openUser(browser);
@@ -78,10 +78,7 @@ test('öğrenci belgesini yükler; platform yöneticisi açıp onaylar; öğrenc
 
   await test.step('öğrenci doğrulanmış görünür', async () => {
     await page.reload();
-    await expect(main.locator(`dt:text-is("${edu.status}") + dd`)).toHaveText(
-      edu.statuses.verified,
-    );
-    await expect(main.locator(`dt:text-is("${edu.university}") + dd`)).toHaveText(university.name);
+    await expect(main.getByText(edu.verifiedTitle, { exact: true })).toBeVisible();
   });
 
   await admin.context().close();

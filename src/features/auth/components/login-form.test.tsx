@@ -8,6 +8,8 @@ import { LOGIN_MAX_SENDS, RESEND_SECONDS } from '@/features/sms/resend';
 import {
   getCompleteMfaLoginMockHandler,
   getCreateSessionMockHandler,
+  getResendEmailVerificationMockHandler,
+  getResendEmailVerificationResponseMock,
   getSendMfaLoginSmsMockHandler,
 } from '@/lib/api/generated/endpoints/identity/identity.msw';
 import { problem, recorder, server } from '@/test/msw';
@@ -26,7 +28,7 @@ async function fillAndSubmit(
   password = 'dogru-parola',
   user = userEvent.setup(),
 ) {
-  await user.type(screen.getByLabelText('E-posta adresi'), email);
+  await user.type(screen.getByLabelText('E-posta'), email);
   await user.type(screen.getByLabelText('Parola'), password);
   await user.click(screen.getByRole('button', { name: 'Giriş yap' }));
   return user;
@@ -37,7 +39,7 @@ beforeEach(() => navigationMock.router.replace.mockReset());
 describe('LoginForm', () => {
   it('erişilebilir alanlar: etiket, otomatik doldurma, zorunlu', () => {
     renderWithProviders(<LoginForm next="/panel" />);
-    const email = screen.getByLabelText('E-posta adresi');
+    const email = screen.getByLabelText('E-posta');
     expect(email.getAttribute('type')).toBe('email');
     expect(email.getAttribute('autocomplete')).toBe('username');
     expect(email.hasAttribute('required')).toBe(true);
@@ -55,13 +57,13 @@ describe('LoginForm', () => {
 
     const summary = await screen.findByRole('alert');
     expect(document.activeElement).toBe(summary);
-    expect(summary.textContent).toContain('E-posta adresi: Bu alanı doldurun.');
-    const email = screen.getByLabelText('E-posta adresi');
+    expect(summary.textContent).toContain('E-posta: Bu alanı doldurun.');
+    const email = screen.getByLabelText('E-posta');
     expect(email.getAttribute('aria-invalid')).toBe('true');
     const describedBy = email.getAttribute('aria-describedby')!;
     expect(document.getElementById(describedBy)?.textContent).toBe('Bu alanı doldurun.');
     // özetteki bağlantı alana götürür
-    const link = screen.getByRole('link', { name: /E-posta adresi/ });
+    const link = screen.getByRole('link', { name: /E-posta:/ });
     expect(link.getAttribute('href')).toBe(`#${email.id}`);
     await userEvent.setup().click(link);
     expect(document.activeElement).toBe(email);
@@ -78,10 +80,31 @@ describe('LoginForm', () => {
     renderWithProviders(<LoginForm next="/panel" />);
     await fillAndSubmit();
     const summary = await screen.findByRole('alert');
-    expect(summary.textContent).toContain('E-posta adresi ya da parola hatalı.');
-    expect(screen.getByLabelText('E-posta adresi').hasAttribute('aria-invalid')).toBe(false);
+    expect(summary.textContent).toContain('E-posta ya da parola yanlış.');
+    expect(screen.getByLabelText('E-posta').hasAttribute('aria-invalid')).toBe(false);
     expect(screen.getByLabelText('Parola').hasAttribute('aria-invalid')).toBe(false);
     expect(navigationMock.router.replace).not.toHaveBeenCalled();
+  });
+
+  it('e-posta doğrulanmamış: iletinin altında yazılan adrese doğrulama e-postasını yeniden gönderme (WEB-110)', async () => {
+    const resends = recorder();
+    server.use(
+      problem('post', '/api/v1/auth/sessions', {
+        code: 'identity.email_not_verified',
+        status: 403,
+      }),
+      getResendEmailVerificationMockHandler(
+        async (info) => (await resends.record(info), getResendEmailVerificationResponseMock()),
+      ),
+    );
+    renderWithProviders(<LoginForm next="/panel" title="Giriş yap" />);
+    expect(screen.getByRole('heading', { level: 1, name: 'Giriş yap' })).toBeTruthy();
+    const user = await fillAndSubmit();
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'E-posta adresini henüz doğrulamadın.',
+    );
+    await user.click(screen.getByRole('button', { name: 'Doğrulama e-postasını yeniden gönder' }));
+    await waitFor(() => expect(resends.bodies).toEqual([{ email: 'deniz@ornek.test' }]));
   });
 
   it('başarıda yalnız güvenli `next` yoluna gider', async () => {
@@ -140,15 +163,15 @@ describe('LoginForm', () => {
       renderWithProviders(<LoginForm next="/profil" />);
       const user = await fillAndSubmit();
 
-      const heading = await screen.findByRole('heading', { name: 'İki adımlı doğrulama' });
+      const heading = await screen.findByRole('heading', { name: 'Doğrulama kodu' });
       expect(document.activeElement).toBe(heading);
       expect(navigationMock.router.replace).not.toHaveBeenCalled();
-      const code = screen.getByLabelText('Doğrulama kodu');
+      const code = screen.getByLabelText('Kod');
       expect(code.getAttribute('autocomplete')).toBe('one-time-code');
       expect(code.getAttribute('inputmode')).toBe('numeric');
 
       await user.type(code, '123456');
-      await user.click(screen.getByRole('button', { name: 'Doğrula ve giriş yap' }));
+      await user.click(screen.getByRole('button', { name: 'Kodu doğrula' }));
       await waitFor(() => expect(navigationMock.router.replace).toHaveBeenCalledWith('/profil'));
       expect(calls.bodies).toEqual([{ challenge_id: CHALLENGE, totp_code: '123456' }]);
     });
@@ -163,7 +186,7 @@ describe('LoginForm', () => {
       const user = await fillAndSubmit();
       await user.click(await screen.findByRole('button', { name: 'Kurtarma kodu kullan' }));
       await user.type(screen.getByLabelText('Kurtarma kodu'), 'abcd-efgh');
-      await user.click(screen.getByRole('button', { name: 'Doğrula ve giriş yap' }));
+      await user.click(screen.getByRole('button', { name: 'Kodu doğrula' }));
       await waitFor(() => expect(calls.bodies).toHaveLength(1));
       expect(calls.bodies[0]).toEqual({ challenge_id: CHALLENGE, recovery_code: 'abcd-efgh' });
     });
@@ -178,8 +201,8 @@ describe('LoginForm', () => {
       );
       renderWithProviders(<LoginForm next="/panel" />);
       const user = await fillAndSubmit();
-      await user.type(await screen.findByLabelText('Doğrulama kodu'), '000000');
-      await user.click(screen.getByRole('button', { name: 'Doğrula ve giriş yap' }));
+      await user.type(await screen.findByLabelText('Kod'), '000000');
+      await user.click(screen.getByRole('button', { name: 'Kodu doğrula' }));
       expect((await screen.findByRole('alert')).textContent).toContain('Kod doğrulanamadı.');
       await user.click(screen.getByRole('button', { name: 'Baştan giriş yap' }));
       expect(screen.getByLabelText('Parola')).toBeTruthy();
@@ -214,7 +237,7 @@ describe('LoginForm', () => {
       expect(sends.bodies).toEqual([]);
       // Yalnız challenge'ın yöntemleri: TOTP ve kurtarma kodu yok.
       expect(screen.queryByRole('button', { name: 'Kurtarma kodu kullan' })).toBeNull();
-      expect(screen.queryByLabelText('Doğrulama kodu')).toBeNull();
+      expect(screen.queryByLabelText('Kod')).toBeNull();
       expect(screen.getByText(/uygulamasındaki kod ayrıca istenir/)).toBeTruthy();
 
       await user.click(send);
@@ -227,7 +250,7 @@ describe('LoginForm', () => {
       expect(document.activeElement).toBe(status);
 
       await user.type(code, '123456');
-      await user.click(screen.getByRole('button', { name: 'Doğrula ve giriş yap' }));
+      await user.click(screen.getByRole('button', { name: 'Kodu doğrula' }));
       await waitFor(() => expect(navigationMock.router.replace).toHaveBeenCalledWith('/profil'));
       expect(sends.bodies).toEqual([{ challenge_id: CHALLENGE }]);
       expect(completes.bodies).toEqual([{ challenge_id: CHALLENGE, sms_code: '123456' }]);
@@ -367,15 +390,15 @@ describe('LoginForm', () => {
       );
       renderWithProviders(<LoginForm next="/panel" />);
       const user = await fillAndSubmit();
-      expect(await screen.findByLabelText('Doğrulama kodu')).toBeTruthy();
+      expect(await screen.findByLabelText('Kod')).toBeTruthy();
       expect(screen.getByRole('button', { name: 'Kurtarma kodu kullan' })).toBeTruthy();
-      await user.click(screen.getByRole('button', { name: 'SMS ile kod al' }));
+      await user.click(screen.getByRole('button', { name: 'Kodu SMS ile gönder' }));
       await user.click(
         screen.getByRole('button', { name: `Kodu ${PHONE_HINT} numarasına gönder` }),
       );
       expect(await screen.findByLabelText('SMS kodu')).toBeTruthy();
       await user.click(screen.getByRole('button', { name: 'Uygulamadaki kodu kullan' }));
-      await user.click(screen.getByRole('button', { name: 'SMS ile kod al' }));
+      await user.click(screen.getByRole('button', { name: 'Kodu SMS ile gönder' }));
       // Yeniden istek yok: kod ekranı ve geri sayım yerinde.
       expect(screen.getByLabelText('SMS kodu')).toBeTruthy();
       expect(

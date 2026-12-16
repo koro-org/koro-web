@@ -38,15 +38,16 @@ describe('EduVerificationPanel', () => {
         birthDateNeeded={false}
       />,
     );
-    expect(screen.getByText('Süresi doldu')).toBeTruthy();
-    expect(screen.getByText('d***@ogr.ornek.edu.tr')).toBeTruthy();
+    expect(screen.getByText('Doğrulamanın süresi doldu.')).toBeTruthy();
     const user = userEvent.setup();
     await user.type(screen.getByLabelText('Üniversite e-posta adresin'), 'deniz@ogr.ornek.edu.tr');
     await user.click(screen.getByRole('button', { name: 'Doğrulama bağlantısı gönder' }));
     expect(
-      await screen.findByRole('heading', { name: 'Üniversite e-postanı kontrol et' }),
+      await screen.findByText('deniz@ogr.ornek.edu.tr adresine bağlantı gönderdik.'),
     ).toBeTruthy();
     expect(calls.bodies).toEqual([{ edu_email: 'deniz@ogr.ornek.edu.tr' }]);
+    await user.click(screen.getByRole('button', { name: 'Bağlantıyı yeniden gönder' }));
+    await waitFor(() => expect(calls.bodies).toHaveLength(2));
   });
 
   it('tanınmayan alan adı: belgeyle doğrulama önerisi', async () => {
@@ -100,11 +101,12 @@ describe('EduVerificationPanel', () => {
       <EduVerificationPanel verification={{ status: 'none' }} birthDateNeeded={false} />,
     );
     const user = userEvent.setup();
+    await user.click(screen.getByRole('radio', { name: 'Öğrenci belgesi' }));
     await user.type(screen.getByLabelText('Üniversite ara'), 'Örnek{Enter}');
     await user.click(await screen.findByRole('radio', { name: 'Örnek Üniversitesi (Ankara)' }));
     expect(queries).toEqual(['Örnek']);
     await user.upload(
-      screen.getByLabelText('Öğrenci belgesi'),
+      screen.getByLabelText('Öğrenci belgen'),
       new File(['%PDF-1.7'], 'belge.pdf', { type: 'application/pdf' }),
     );
     const form = screen.getByRole('button', { name: 'Belgeyi gönder' }).closest('form')!;
@@ -122,7 +124,7 @@ describe('EduVerificationPanel', () => {
       />,
     );
     expect(screen.queryByRole('button', { name: 'Belgeyi gönder' })).toBeNull();
-    expect(screen.getByText(/İncelemede bekleyen bir belgen var/)).toBeTruthy();
+    expect(screen.getByText('Doğrulaman inceleniyor.')).toBeTruthy();
   });
 
   it('doğum tarihi yokken (BE-202): .edu.tr formunda zorunlu alan, gövdede birth_date; Go 422 alana', async () => {
@@ -146,7 +148,7 @@ describe('EduVerificationPanel', () => {
     await user.type(field, '2004-05-17');
     await user.click(within(form).getByRole('button', { name: 'Doğrulama bağlantısı gönder' }));
     expect(
-      await screen.findByRole('heading', { name: 'Üniversite e-postanı kontrol et' }),
+      await screen.findByText('deniz@ogr.ornek.edu.tr adresine bağlantı gönderdik.'),
     ).toBeTruthy();
     expect(calls.bodies).toEqual([
       { edu_email: 'deniz@ogr.ornek.edu.tr', birth_date: '2004-05-17' },
@@ -209,11 +211,12 @@ describe('EduVerificationPanel', () => {
         birthDateNeeded
       />,
     );
-    const form = screen.getByRole('button', { name: 'Belgeyi gönder' }).closest('form')!;
     const user = userEvent.setup();
+    await user.click(screen.getByRole('radio', { name: 'Öğrenci belgesi' }));
+    const form = screen.getByRole('button', { name: 'Belgeyi gönder' }).closest('form')!;
     await user.click(within(form).getByRole('radio', { name: 'Örnek Üniversitesi' }));
     await user.upload(
-      within(form).getByLabelText('Öğrenci belgesi'),
+      within(form).getByLabelText('Öğrenci belgen'),
       new File(['%PDF-1.7'], 'belge.pdf', { type: 'application/pdf' }),
     );
     await user.click(within(form).getByRole('button', { name: 'Belgeyi gönder' }));

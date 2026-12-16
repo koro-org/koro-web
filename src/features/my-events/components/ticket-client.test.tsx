@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
+  getCancelMyRegistrationMockHandler,
+  getCancelMyRegistrationResponseMock,
   getGetMyTicketMockHandler,
   getGetMyTicketResponseMock,
   getReissueMyTicketMockHandler,
@@ -13,7 +15,7 @@ import { qrPath } from '@/components/qr-code';
 import { problem, server } from '@/test/msw';
 import { renderWithProviders } from '@/test/render';
 
-import { TicketPanel } from './ticket-panel';
+import { CancelRegistration, TicketMailActions, TicketProvider, TicketStub } from './ticket-client';
 
 vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation-mock')).navigationMock);
 
@@ -37,10 +39,19 @@ function ticket(over: Parameters<typeof getGetMyTicketResponseMock>[0] = {}) {
   });
 }
 
-describe('TicketPanel', () => {
+function Ticket() {
+  return (
+    <TicketProvider registrationId={REG}>
+      <TicketStub />
+      <TicketMailActions registrationId={REG} />
+    </TicketProvider>
+  );
+}
+
+describe('bilet parçaları', () => {
   it('elle giriş kodunu ve QR’ı gösterir; yük metin olarak sayfaya ve sorgu önbelleğine girmez', async () => {
     server.use(getGetMyTicketMockHandler(ticket()));
-    const { container, client } = renderWithProviders(<TicketPanel registrationId={REG} />);
+    const { container, client } = renderWithProviders(<Ticket />);
     expect(await screen.findByText('7KQ2M9TX')).toBeTruthy();
     const qr = screen.getByRole('img', { name: 'Bilet QR kodu' });
     expect(qr.querySelector('path')?.getAttribute('d')).toBe(qrPath(SECRET).path);
@@ -56,7 +67,7 @@ describe('TicketPanel', () => {
     ).not.toContain(SECRET);
   });
 
-  it('yeniden gönder: 202 → durum; yeni bilet: onaydan sonra kod değişir, her tık yeni anahtar', async () => {
+  it('yeniden gönder: 202; bileti yenile: onay penceresinden sonra kod değişir, her tık yeni anahtar', async () => {
     const keys: (string | null)[] = [];
     server.use(
       getGetMyTicketMockHandler(ticket()),
@@ -69,14 +80,18 @@ describe('TicketPanel', () => {
       }),
     );
     const user = userEvent.setup();
-    renderWithProviders(<TicketPanel registrationId={REG} />);
-    await user.click(
-      await screen.findByRole('button', { name: 'Bileti e-postayla yeniden gönder' }),
-    );
-    expect(await screen.findByText(/yeniden gönderildi/)).toBeTruthy();
+    renderWithProviders(<Ticket />);
+    await screen.findByText('7KQ2M9TX');
+    await user.click(screen.getByRole('button', { name: 'Bileti yeniden gönder' }));
+    await vi.waitFor(() => expect(keys).toHaveLength(1));
 
-    await user.click(screen.getByRole('button', { name: 'Yeni bilet üret' }));
-    await user.click(screen.getByRole('button', { name: 'Evet: Yeni bilet üret' }));
+    await user.click(screen.getByRole('button', { name: 'Bileti yenile' }));
+    const dialog = await screen.findByRole('alertdialog', {
+      name: 'Bileti yenilemek istiyor musun?',
+    });
+    // Odak açılışta "Vazgeç"te (koro-design §5).
+    expect(document.activeElement?.textContent).toBe('Vazgeç');
+    await user.click(within(dialog).getByRole('button', { name: 'Bileti yenile' }));
     expect(await screen.findByText('NEW2CODE')).toBeTruthy();
     expect(screen.queryByText('7KQ2M9TX')).toBeNull();
     expect(keys).toHaveLength(2);
@@ -90,8 +105,41 @@ describe('TicketPanel', () => {
         code: 'events.invalid_state',
       }),
     );
-    renderWithProviders(<TicketPanel registrationId={REG} />);
+    renderWithProviders(<Ticket />);
     expect((await screen.findByRole('alert')).textContent).toMatch(/uygun durumda değil/);
     expect(screen.getByRole('button', { name: 'Tekrar dene' })).toBeTruthy();
+  });
+
+  it('tam ekran: QR 320 px pencerede, elle giriş kodu altında', async () => {
+    server.use(getGetMyTicketMockHandler(ticket()));
+    const user = userEvent.setup();
+    renderWithProviders(<Ticket />);
+    expect((await screen.findByRole('img', { name: 'Bilet QR kodu' })).getAttribute('width')).toBe(
+      '240',
+    );
+    await user.click(screen.getByRole('button', { name: 'Tam ekran aç' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Bilet QR kodu' });
+    expect(within(dialog).getByRole('img', { name: 'Bilet QR kodu' }).getAttribute('width')).toBe(
+      '320',
+    );
+    expect(within(dialog).getByText('7KQ2M9TX')).toBeTruthy();
+  });
+
+  it('kaydı iptal: onay penceresi, gövdesiz istek ve sayfa yenilenir', async () => {
+    const bodies: unknown[] = [];
+    server.use(
+      getCancelMyRegistrationMockHandler(async ({ request }) => {
+        bodies.push(await request.json());
+        return getCancelMyRegistrationResponseMock();
+      }),
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<CancelRegistration registrationId={REG} />);
+    await user.click(screen.getByRole('button', { name: 'Kaydı iptal et' }));
+    const dialog = await screen.findByRole('alertdialog', {
+      name: 'Kaydını iptal etmek istiyor musun?',
+    });
+    await user.click(within(dialog).getByRole('button', { name: 'Kaydımı iptal et' }));
+    await vi.waitFor(() => expect(bodies).toEqual([{}]));
   });
 });

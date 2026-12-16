@@ -64,11 +64,14 @@ export function ResendControl({
   onResend,
   children,
   exhausted,
+  buttonClassName,
 }: {
   state: { left: number; pending: boolean; exhausted?: boolean; errorKey?: string };
   onResend: () => void;
   children: ReactNode;
   exhausted?: ReactNode;
+  /** Düğme görünümü; varsayılan ikincil (`outline`). Hesap sayfaları metin düğmesi verir (WEB-110). */
+  buttonClassName?: string;
 }) {
   const t = useTranslations('sms');
   const { tk } = useKeyTranslator();
@@ -84,7 +87,7 @@ export function ResendControl({
         <p>
           <button
             type="button"
-            className={buttonVariants({ variant: 'outline' })}
+            className={buttonClassName ?? buttonVariants({ variant: 'outline' })}
             aria-disabled={blocked || undefined}
             aria-describedby={waiting ? waitId : undefined}
             onClick={() => {

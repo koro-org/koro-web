@@ -80,6 +80,7 @@ describe('robots.txt', () => {
         '/panel',
         '/ayarlar/guvenlik',
         '/etkinliklerim',
+        '/biletler',
         '/giris',
         '/auth/verify-email',
         '/abonelikten-cik/abc',

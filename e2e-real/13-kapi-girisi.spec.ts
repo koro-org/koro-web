@@ -43,10 +43,11 @@ test('görevli elle kodla girişi kaydeder; ikinci okutma reddedilir, öğrenci 
     await test.step('öğrenci kaydolur, bilet kodunu alır', async () => {
       await signIn(student, DEMO.student);
       const registration = await registerForEvent(student, eventId, event);
-      await student.goto(`${registration}/bilet`);
+      await student.goto(registration);
       const shown = student
         .getByRole('main')
-        .locator(`dt:text-is("${tr.myEvents.ticket.manualCode}") + dd`);
+        .getByText(tr.tickets.detail.manualCode, { exact: true })
+        .locator('xpath=following-sibling::strong');
       return { registration, code: (await shown.innerText()).trim() };
     });
   expect(code).not.toBe('');

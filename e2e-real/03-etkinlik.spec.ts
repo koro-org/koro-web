@@ -24,9 +24,9 @@ test('kulüp etkinlik açıp yayımlar; öğrenci kaydolur ve biletini görür',
   await signIn(student, DEMO.student);
   const registration = await registerForEvent(student, eventId, event);
 
-  await student.goto(`${registration}/bilet`);
+  await student.goto(registration);
   const studentMain = student.getByRole('main');
-  const ticket = tr.myEvents.ticket;
+  const ticket = tr.tickets.detail;
   await expect(studentMain.getByRole('img', { name: ticket.qrLabel })).toBeVisible();
   await expect(studentMain.getByText(ticket.manualCode, { exact: true })).toBeVisible();
   await student.context().close();

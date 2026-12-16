@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
-import { ResultPanel } from '@/components/forms/result-panel';
+import { focusOnMount } from '@/components/forms/focus';
 import { buttonVariants } from '@/components/ui/button';
 import { Link } from '@/i18n/navigation';
 import {
@@ -12,72 +12,80 @@ import {
 } from '@/lib/api/generated/endpoints/identity/identity';
 import { LOGIN_PATH } from '@/lib/routes';
 
-import { clearHashToken, useHashToken } from '../hash-token';
 import { EmailRequestForm } from './email-request-form';
-import { TokenConfirmForm } from './token-confirm-form';
+import { HesapBaslik, HesapDurumu } from './hesap';
+import { TokenPage } from './token-page';
 
 /**
- * `/dogrula` (e-posta bağlantısı `/auth/verify-email#token=…` buraya yönlenir). Belirteç varsa onay düğmesi
- * (`confirmEmail`); yoksa ya da kullanıcı isterse doğrulama e-postasını yeniden gönderme (`resendEmailVerification`,
- * her zaman 202). `.edu.tr` ile kayıt olan öğrencinin öğrenci doğrulaması da bu onayla tamamlanır (BE-097).
+ * `/dogrula` (koro-design B14, WEB-110; e-posta bağlantısı `/auth/verify-email#token=…` buraya yönlenir). Belirteç varsa
+ * onay düğmesi (`confirmEmail`, 204); yoksa ya da bağlantı geçersizse doğrulama e-postasını yeniden gönderme
+ * (`resendEmailVerification`, her zaman 202; sonuç metni adresten bağımsız). `.edu.tr` ile kayıt olan öğrencinin öğrenci
+ * doğrulaması da bu onayla tamamlanır (BE-097); yanıt bunu söylemez, sonuç tek ekrandır.
  */
 export function EmailVerification() {
   const t = useTranslations('auth.verify');
-  const token = useHashToken();
-  const [view, setView] = useState<'confirm' | 'resend' | 'done'>('confirm');
   const confirm = useConfirmEmail();
-  const resend = useResendEmailVerification();
+  const [resend, setResend] = useState(false);
+  const button = buttonVariants({ className: 'w-full' });
 
-  if (token === undefined) return null;
-  if (view === 'done') {
-    return (
-      <ResultPanel title={t('doneTitle')}>
-        <p>{t('doneBody')}</p>
-        <p>
-          <Link href={LOGIN_PATH}>{t('loginLink')}</Link>
-        </p>
-      </ResultPanel>
-    );
-  }
-  if (token && view === 'confirm') {
-    return (
-      <>
-        <p>{t('confirmIntro')}</p>
-        <TokenConfirmForm
-          id="verify-email"
-          token={token}
-          confirm={(data) => confirm.mutateAsync({ data })}
-          onConfirmed={() => {
-            clearHashToken();
-            setView('done');
-          }}
-        >
-          {t('confirmSubmit')}
-        </TokenConfirmForm>
-        <p>
-          {t('brokenLink')}{' '}
-          <button
-            type="button"
-            onClick={() => setView('resend')}
-            className={buttonVariants({ variant: 'outline' })}
-          >
+  if (resend) return <ResendVerification focus />;
+  return (
+    <TokenPage
+      id="verify-email"
+      confirm={(data) => confirm.mutateAsync({ data })}
+      checking={t('checking')}
+      ready={{ icon: 'eposta', title: t('title'), body: t('confirmIntro') }}
+      submit={t('confirmSubmit')}
+      done={{
+        icon: 'onay',
+        title: t('doneTitle'),
+        action: (
+          <Link href={LOGIN_PATH} className={button}>
+            {t('loginLink')}
+          </Link>
+        ),
+      }}
+      invalid={{
+        icon: 'hata',
+        tone: 'hata',
+        title: t('invalidTitle'),
+        body: t('invalidBody'),
+        action: (
+          <button type="button" className={button} onClick={() => setResend(true)}>
             {t('requestNew')}
           </button>
-        </p>
-      </>
+        ),
+      }}
+      noToken={<ResendVerification />}
+    />
+  );
+}
+
+function ResendVerification({ focus = false }: { focus?: boolean }) {
+  const t = useTranslations('auth.verify');
+  const resend = useResendEmailVerification();
+  const [sent, setSent] = useState(false);
+  if (sent) {
+    return (
+      <HesapDurumu
+        icon="eposta"
+        title={t('resendDoneTitle')}
+        headingRef={focusOnMount}
+        role="status"
+      >
+        {t('resendDoneBody')}
+      </HesapDurumu>
     );
   }
   return (
-    <section aria-labelledby="resend-title">
-      <h2 id="resend-title">{t('resendTitle')}</h2>
-      <p>{t('resendIntro')}</p>
+    <>
+      <HesapBaslik headingRef={focus ? focusOnMount : undefined}>{t('resendTitle')}</HesapBaslik>
       <EmailRequestForm
         id="resend-verification"
         send={(data) => resend.mutateAsync({ data })}
         submitLabel={t('resendSubmit')}
-        doneTitle={t('resendDoneTitle')}
-        doneBody={t('resendDoneBody')}
+        onSent={() => setSent(true)}
       />
-    </section>
+    </>
   );
 }

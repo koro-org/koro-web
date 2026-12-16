@@ -1,13 +1,15 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { z } from 'zod';
 
 import { ApiForm } from '@/components/forms/api-form';
 import { SubmitButton, TextField } from '@/components/forms/fields';
 import { focusOnMount } from '@/components/forms/focus';
 import { buttonVariants } from '@/components/ui/button';
+import { FieldError } from '@/components/ui/field';
+import { toast } from '@/components/ui/toast';
 import {
   ResendControl,
   OneTimeCodeField,
@@ -15,8 +17,10 @@ import {
 } from '@/features/sms/components/sms-parts';
 import { LOGIN_MAX_SENDS, useSmsResend } from '@/features/sms/resend';
 import { useRouter } from '@/i18n/navigation';
+import { useApiAction } from '@/lib/actions/use-api-action';
 import {
   completeMfaLogin,
+  resendEmailVerification,
   sendMfaLoginSms,
   useCreateSession,
 } from '@/lib/api/generated/endpoints/identity/identity';
@@ -29,10 +33,12 @@ import {
   CompleteMfaLoginBody,
   CreateSessionBody,
 } from '@/lib/api/generated/zod/identity/identity.zod';
-import { okData } from '@/lib/api/http';
+import { ApiError, okData } from '@/lib/api/http';
 import { filled } from '@/lib/forms/schema';
-import { useApiForm } from '@/lib/forms/use-api-form';
+import { useApiForm, useKeyTranslator } from '@/lib/forms/use-api-form';
 import { safeNextPath } from '@/lib/routes';
+
+import { HesapBaslik, HesapMetin, metinDugmeClassName } from './hesap';
 
 /**
  * Giriş (`createSession`) ve gerekirse MFA ikinci adımı (`completeMfaLogin`). Tarayıcı Go'yu aynı origin'den
@@ -82,8 +88,26 @@ function challengeOf(session: SessionDTO): Challenge | undefined {
 /**
  * `next`: girişten sonra gidilecek yol (`safeNextPath`). `onDone` verilirse yönlendirme yerine o çağrılır: giriş başka
  * bir sayfanın içindedir ve sayfa adresiyle (URL parçasıyla) birlikte yerinde kalır (davet kabulü, WEB-034).
+ *
+ * Görünüm (koro-design B12, WEB-110): `title` verilirse form sayfanın kendisidir: parola adımında başlık (`h1`) +
+ * `intro` (etkinlikten gelindiyse özet) + form + `footer` (alt bağlantılar), iki adımlı doğrulamada başlık "Doğrulama
+ * kodu" (`h1`, odak alır). `title` yoksa (davet sayfası) yalnız form; ikinci adımın başlığı `h2`. Go "e-posta doğrulanmadı"
+ * derse (`identity.email_not_verified`) formun altında "Doğrulama e-postasını yeniden gönder" (`resendEmailVerification`,
+ * yazılan adresle; yanıt her zaman 202, sızıntı yok).
  */
-export function LoginForm({ next, onDone }: { next?: string; onDone?: () => void }) {
+export function LoginForm({
+  next,
+  onDone,
+  title,
+  intro,
+  footer,
+}: {
+  next?: string;
+  onDone?: () => void;
+  title?: ReactNode;
+  intro?: ReactNode;
+  footer?: ReactNode;
+}) {
   const [step, setStep] = useState<Step>({ kind: 'password' });
   const router = useRouter();
   const done = onDone ?? (() => router.replace(safeNextPath(next)));
@@ -95,10 +119,18 @@ export function LoginForm({ next, onDone }: { next?: string; onDone?: () => void
         challenge={step.challenge}
         onDone={done}
         onRestart={() => setStep({ kind: 'password' })}
+        page={title !== undefined}
       />
     );
   }
-  return <PasswordStep onMfa={(challenge) => setStep({ kind: 'mfa', challenge })} onDone={done} />;
+  return (
+    <>
+      {title !== undefined ? <HesapBaslik>{title}</HesapBaslik> : null}
+      {intro}
+      <PasswordStep onMfa={(challenge) => setStep({ kind: 'mfa', challenge })} onDone={done} />
+      {footer}
+    </>
+  );
 }
 
 const passwordSchema = z.object({
@@ -116,22 +148,62 @@ function PasswordStep({
   const t = useTranslations('auth');
   const form = useApiForm(passwordSchema, { email: '', password: '' });
   const { mutateAsync } = useCreateSession();
+  // Go "e-posta doğrulanmadı" dediyse yazılan adres (yalnız bellekte): yeniden gönderme düğmesi bununla.
+  const [unverified, setUnverified] = useState<string>();
   return (
-    <ApiForm
-      id="login"
-      form={form}
-      labels={{ email: t('fields.email'), password: t('fields.password') }}
-      submit={async (data) => okData(await mutateAsync({ data }))}
-      onSuccess={(session) => {
-        const challenge = challengeOf(session);
-        if (challenge) onMfa(challenge);
-        else onDone();
-      }}
-    >
-      <TextField name="email" type="email" autoComplete="username" spellCheck={false} required />
-      <TextField name="password" type="password" autoComplete="current-password" required />
-      <SubmitButton>{t('login.submit')}</SubmitButton>
-    </ApiForm>
+    <>
+      <ApiForm
+        id="login"
+        form={form}
+        labels={{ email: t('fields.email'), password: t('fields.password') }}
+        submit={async (data) => {
+          setUnverified(undefined);
+          try {
+            return okData(await mutateAsync({ data }));
+          } catch (error) {
+            if (error instanceof ApiError && error.code === 'identity.email_not_verified') {
+              setUnverified(data.email);
+            }
+            throw error;
+          }
+        }}
+        onSuccess={(session) => {
+          const challenge = challengeOf(session);
+          if (challenge) onMfa(challenge);
+          else onDone();
+        }}
+      >
+        <TextField name="email" type="email" autoComplete="username" spellCheck={false} required />
+        <TextField name="password" type="password" autoComplete="current-password" required />
+        <SubmitButton>{t('login.submit')}</SubmitButton>
+      </ApiForm>
+      {unverified ? <ResendVerification email={unverified} /> : null}
+    </>
+  );
+}
+
+function ResendVerification({ email }: { email: string }) {
+  const t = useTranslations('auth.login');
+  const action = useApiAction();
+  const { tk } = useKeyTranslator();
+  const resend = async () => {
+    const result = await action.run(() => resendEmailVerification({ email }));
+    if (result.ok) toast.success(t('verificationSent'));
+  };
+  return (
+    <div className="flex flex-col gap-2">
+      <button
+        type="button"
+        className={buttonVariants({ variant: 'secondary', className: 'w-full' })}
+        aria-disabled={action.blocked || undefined}
+        onClick={() => {
+          if (!action.blocked) void resend();
+        }}
+      >
+        {t('resendVerification')}
+      </button>
+      {action.errorKey ? <FieldError role="alert">{tk(action.errorKey)}</FieldError> : null}
+    </div>
   );
 }
 
@@ -142,10 +214,13 @@ function MfaStep({
   challenge,
   onDone,
   onRestart,
+  page,
 }: {
   challenge: Challenge;
   onDone: () => void;
   onRestart: () => void;
+  /** Giriş sayfasının kendisi: başlık `h1`. */
+  page: boolean;
 }) {
   const t = useTranslations('auth.mfa');
   const [mode, setMode] = useState<MfaMode>(challenge.modes[0]!);
@@ -164,11 +239,17 @@ function MfaStep({
   const others = challenge.modes.filter((m) => m !== mode);
 
   return (
-    <section aria-labelledby="mfa-title">
-      <h2 id="mfa-title" tabIndex={-1} ref={focusOnMount}>
-        {t('title')}
-      </h2>
-      <p>{t(INTRO[mode])}</p>
+    <section aria-labelledby="mfa-title" className="flex flex-col gap-5 [&>*]:my-0">
+      {page ? (
+        <HesapBaslik id="mfa-title" headingRef={focusOnMount}>
+          {t('title')}
+        </HesapBaslik>
+      ) : (
+        <h2 id="mfa-title" tabIndex={-1} ref={focusOnMount}>
+          {t('title')}
+        </h2>
+      )}
+      <HesapMetin>{t(INTRO[mode])}</HesapMetin>
       {mode !== 'sms' ? (
         <MfaCodeForm key={mode} mode={mode} challengeId={challenge.id} onDone={onDone} />
       ) : sent ? (
@@ -179,6 +260,7 @@ function MfaStep({
             state={sms}
             onResend={() => void sendSms()}
             exhausted={t('smsLimit', { max: LOGIN_MAX_SENDS })}
+            buttonClassName={metinDugmeClassName}
           >
             {t('smsResend')}
           </ResendControl>
@@ -188,36 +270,26 @@ function MfaStep({
           state={sms}
           onResend={() => void sendSms()}
           exhausted={t('smsLimit', { max: LOGIN_MAX_SENDS })}
+          buttonClassName={buttonVariants({ className: 'w-full' })}
         >
           {challenge.phoneHint ? t('smsSend', { phone: challenge.phoneHint }) : t('smsSendNoHint')}
         </ResendControl>
       )}
-      {mode === 'sms' ? <p>{t('smsNote')}</p> : null}
-      {others.length > 0 ? (
-        <ul className="flex flex-wrap gap-2">
-          {others.map((other) => (
-            <li key={other}>
-              <button
-                type="button"
-                onClick={() => setMode(other)}
-                className={buttonVariants({ variant: 'outline' })}
-              >
-                {t(SWITCH_LABEL[other])}
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      <p>
-        {t('restartHint')}{' '}
-        <button
-          type="button"
-          onClick={onRestart}
-          className={buttonVariants({ variant: 'outline' })}
-        >
-          {t('restart')}
-        </button>
-      </p>
+      {mode === 'sms' ? <HesapMetin>{t('smsNote')}</HesapMetin> : null}
+      <ul className="m-0 flex list-none flex-col p-0">
+        {others.map((other) => (
+          <li key={other}>
+            <button type="button" onClick={() => setMode(other)} className={metinDugmeClassName}>
+              {t(SWITCH_LABEL[other])}
+            </button>
+          </li>
+        ))}
+        <li>
+          <button type="button" onClick={onRestart} className={metinDugmeClassName}>
+            {t('restart')}
+          </button>
+        </li>
+      </ul>
     </section>
   );
 }
