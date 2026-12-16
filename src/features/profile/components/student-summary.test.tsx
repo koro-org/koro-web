@@ -122,7 +122,7 @@ describe('öğrenci paneli özeti', () => {
 
     const requests = card(S.requestsTitle);
     expect(requests.getByRole('link', { name: 'Staj görüşmesi' }).getAttribute('href')).toBe(
-      '/mesajlar/c1',
+      '/mesajlar/talepler/c1',
     );
     expect(requests.getByText(/Örnek A\.Ş\./)).toBeTruthy();
     expect(requests.getByRole('link', { name: S.allRequests }).getAttribute('href')).toBe(

@@ -67,14 +67,14 @@ test('öğrenci iletişim talebini kabul edip mesaj yazar; şirket mesajı gör�
   );
 
   // Öğrenci: talebi kabul eder, konuşmaya yazar.
-  await page.goto(`/mesajlar/${request.request_id}`);
+  await page.goto(`/mesajlar/talepler/${request.request_id}`);
   const main = page.getByRole('main');
   await expect(main.getByText(subject)).toBeVisible();
   const respond = tr.messages.respond;
-  await main.getByLabel(respond.accept, { exact: true }).check();
-  await main.getByRole('button', { name: respond.submit, exact: true }).click();
+  // WEB-111: "Kabul et" formu gönderir (e-posta paylaşımı ayrı kutu, varsayılan kapalı).
+  await main.getByRole('button', { name: respond.accept, exact: true }).click();
   // Kabul yanıtındaki conversation_id ile doğrudan konuşmaya (BE-162b).
-  await page.waitForURL(new RegExp(`/mesajlar/konusmalar/${UUID}$`));
+  await page.waitForURL(new RegExp(`/mesajlar/${UUID}$`));
 
   const message = `Merhaba, görüşmeye açığım. (${RUN})`;
   const composer = tr.conversations.composer;

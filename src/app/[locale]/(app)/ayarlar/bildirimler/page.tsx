@@ -1,5 +1,8 @@
 import { getTranslations } from 'next-intl/server';
 
+import { AyarKarti, AyarMetni } from '@/features/me/components/site-page';
+import { SettingsPage } from '@/features/settings/components/settings-page';
+
 import { getCurrentUser } from '@/features/auth/server/current-user';
 import { fetchMine } from '@/features/me/server/fetch';
 import { NotificationPreferencesForm } from '@/features/settings/components/notification-preferences-form';
@@ -29,9 +32,8 @@ export default async function Page({ params }: LocaleParams) {
     getCurrentUser(),
   ]);
   return (
-    <main id="main">
-      <h1>{t('sections.notifications.title')}</h1>
-      <p>{t('notifications.intro')}</p>
+    <SettingsPage title={t('sections.notifications.title')}>
+      <NotificationPreferencesForm items={preferences.items} />
       {webPush.enabled && webPush.vapid_public_key ? (
         <WebPushSettings
           config={webPush}
@@ -39,7 +41,9 @@ export default async function Page({ params }: LocaleParams) {
           serviceWorker={serverEnv().KORO_SERVICE_WORKER}
         />
       ) : null}
-      <NotificationPreferencesForm items={preferences.items} />
-    </main>
+      <AyarKarti id="eposta-listeleri" title={t('notifications.listsTitle')}>
+        <AyarMetni>{t('notifications.listsBody')}</AyarMetni>
+      </AyarKarti>
+    </SettingsPage>
   );
 }

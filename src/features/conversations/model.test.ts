@@ -98,7 +98,7 @@ describe('mesaj formu', () => {
 
 describe('konuşma yolları', () => {
   it('öğrenci ve şirket yüzeyi', () => {
-    expect(conversationHref({ kind: 'me' }, C)).toBe(`/mesajlar/konusmalar/${C}`);
+    expect(conversationHref({ kind: 'me' }, C)).toBe(`/mesajlar/${C}`);
     expect(conversationHref({ kind: 'org', orgId: ORG }, C)).toBe(`/sirket/${ORG}/konusmalar/${C}`);
   });
 });

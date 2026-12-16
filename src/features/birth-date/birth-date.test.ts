@@ -7,7 +7,7 @@ describe('doğum tarihi istemi (BE-202, WEB-088)', () => {
     for (const path of [
       '/ayarlar/kvkk',
       '/ayarlar/kvkk/0192f0a4-0000-7000-8000-0000000000d1',
-      '/ayarlar/izinler',
+      '/ayarlar/gizlilik',
     ]) {
       expect(isBirthDateExemptPath(path), path).toBe(true);
     }
@@ -17,10 +17,10 @@ describe('doğum tarihi istemi (BE-202, WEB-088)', () => {
       '/profil/ogrenci-dogrulama',
       '/ayarlar',
       '/ayarlar/hesap',
-      '/ayarlar/gizlilik',
       '/ayarlar/kvkkx',
-      '/ayarlar/izinlerim',
-      '/mesajlar/konusmalar',
+      '/ayarlar/gizlilikx',
+      '/ayarlar/izinler',
+      '/mesajlar',
       '/kulup/0192f0a4-0000-7000-8000-0000000000a1',
       '/admin',
     ]) {

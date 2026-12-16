@@ -10,10 +10,9 @@ import { ApiForm } from '@/components/forms/api-form';
 import { RadioGroup, SubmitButton, TextAreaField } from '@/components/forms/fields';
 import { useStepUpGuard } from '@/components/forms/step-up';
 import { LoadMore } from '@/components/load-more';
-import { SectionCard } from '@/components/ui/card';
-import { CardList, CardListItem } from '@/components/ui/card-list';
+import { BosDurum } from '@/components/koro/bos-durum';
+import { buttonVariants } from '@/components/ui/button';
 import { DescriptionList } from '@/components/ui/description-list';
-import { EmptyState } from '@/components/ui/empty-state';
 import {
   EMPTY_REAUTH,
   ReauthField,
@@ -36,6 +35,7 @@ import { ApiError, okData } from '@/lib/api/http';
 import { NO_STORE, openSignedDownload } from '@/lib/download';
 import { blankAsUndefined } from '@/lib/forms/schema';
 import { useApiForm } from '@/lib/forms/use-api-form';
+import { KoroDurum } from '@/features/me/components/site-page';
 import { zodIssueKey } from '@/lib/forms/zod-messages';
 import { dataRequestPath } from '@/lib/routes';
 
@@ -79,7 +79,17 @@ export function dataRequestSchema(kind: ReauthKind, askProof: boolean) {
     });
 }
 
-export function DataRequestForm({ mfaEnabled }: { mfaEnabled: boolean }) {
+export function DataRequestForm({
+  mfaEnabled,
+  initialType = 'access',
+  onCreated,
+}: {
+  mfaEnabled: boolean;
+  /** Açılışta seçili tür (Hesap › "Hesabımı kapat" → `erasure`; WEB-111). */
+  initialType?: DsrType;
+  /** Talep alınınca (sheet kapanır, bildirim; WEB-111). */
+  onCreated?: () => void;
+}) {
   const t = useTranslations('kvkk.requests');
   const router = useRouter();
   const guard = useStepUpGuard();
@@ -89,15 +99,14 @@ export function DataRequestForm({ mfaEnabled }: { mfaEnabled: boolean }) {
   const [created, setCreated] = useState(false);
   const { mutateAsync } = useCreateMyDataRequest();
   const schema = useMemo(() => dataRequestSchema(kind, askProof), [kind, askProof]);
-  const form = useApiForm(schema, { type: 'access', details: '', reauth: EMPTY_REAUTH });
+  const form = useApiForm(schema, { type: initialType, details: '', reauth: EMPTY_REAUTH });
   const type = useWatch({ control: form.control, name: 'type' });
   const needsProof = needsProofFor(type, askProof);
   const proofLabels = needsProof ? reauthLabels : {};
 
+  // Sheet içinde çizilir (koro-design B27 "Yeni KVKK talebi"; başlık sheet'in): WEB-111.
   return (
-    <SectionCard aria-labelledby="dsr-new-title">
-      <h2 id="dsr-new-title">{t('newTitle')}</h2>
-      <p>{t('newIntro')}</p>
+    <>
       <p role="status">{created ? t('created') : null}</p>
       <ApiForm
         id="dsr-new"
@@ -121,6 +130,7 @@ export function DataRequestForm({ mfaEnabled }: { mfaEnabled: boolean }) {
           setAskProof(false);
           setCreated(true);
           router.refresh();
+          onCreated?.();
         }}
       >
         <RadioGroup
@@ -136,28 +146,64 @@ export function DataRequestForm({ mfaEnabled }: { mfaEnabled: boolean }) {
         {needsProof ? <ReauthField kind={kind} /> : null}
         <SubmitButton>{t('submit')}</SubmitButton>
       </ApiForm>
-    </SectionCard>
+    </>
   );
 }
 
+/**
+ * KVKK taleplerim (koro-design B27 "KVKK taleplerim", WEB-111): satırda tür, duruma göre tarih (tamamlandıysa
+ * tamamlanma, açıksa yasal son gün), durum rozeti ve "Ayrıntı" (talep sayfası: geri çekme, dosya indirme orada).
+ */
 export function DataRequestList({ first }: { first: DsrSelfList }) {
   const t = useTranslations('kvkk.requests');
+  const format = useFormatter();
   const pages = useCursorPages<DsrSelfDTO>(first, (cursor) => listMyDataRequests({ cursor }));
+  const day = (value: string) =>
+    format.dateTime(new Date(value), { day: 'numeric', month: 'long' });
+  if (pages.items.length === 0) {
+    return <BosDurum kind="start" title={t('empty')} />;
+  }
   return (
-    <section aria-labelledby="dsr-list-title">
-      <h2 id="dsr-list-title">{t('listTitle')}</h2>
-      {pages.items.length === 0 ? <EmptyState title={t('empty')} /> : null}
-      <CardList>
-        {pages.items.map((dsr) => (
-          <CardListItem key={dsr.dsr_id}>
-            <DataRequestSummary dsr={dsr} />
-            <p>
-              <Link href={dataRequestPath(dsr.dsr_id)}>{t('detailLink')}</Link>
-            </p>
-            <DataRequestActions dsr={dsr} />
-          </CardListItem>
-        ))}
-      </CardList>
+    <section
+      aria-labelledby="dsr-list-title"
+      className="flex flex-col gap-2 rounded-koro-kart bg-card p-5 ring-[1.5px] ring-border ring-inset"
+    >
+      <h2 id="dsr-list-title" className="my-0 text-[22px] leading-7 font-bold tracking-[-0.015em]">
+        {t('listTitle')}
+      </h2>
+      <ul className="m-0 list-none p-0">
+        {pages.items.map((dsr) => {
+          const done = dsr.status === 'completed';
+          const open = !['completed', 'rejected', 'cancelled'].includes(dsr.status);
+          return (
+            <li
+              key={dsr.dsr_id}
+              className="flex flex-wrap items-center justify-between gap-3 border-b py-3 last:border-b-0"
+            >
+              <span className="flex min-w-0 flex-col">
+                <strong>{t(`types.${dsr.type}`)}</strong>
+                <span className="text-sm text-muted-foreground">
+                  {open
+                    ? t('dueOn', { date: day(dsr.due_at) })
+                    : t('receivedOn', { date: day(dsr.received_at) })}
+                </span>
+              </span>
+              <span className="flex flex-wrap items-center gap-2">
+                <KoroDurum tur={done ? 'kayitli' : open ? 'bekleme' : 'dolu'}>
+                  {t(`statuses.${dsr.status}`)}
+                </KoroDurum>
+                <Link
+                  href={dataRequestPath(dsr.dsr_id)}
+                  className={buttonVariants({ variant: 'secondary', size: 'sm' })}
+                >
+                  {t('detailLink')}
+                  <span className="sr-only">: {t(`types.${dsr.type}`)}</span>
+                </Link>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
       <LoadMore pages={pages} />
     </section>
   );

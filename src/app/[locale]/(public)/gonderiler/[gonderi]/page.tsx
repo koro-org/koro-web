@@ -2,9 +2,11 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 
 import { PostArticle } from '@/features/feed/components/post-list';
+import { PostBackLink } from '@/features/feed/components/post-page-parts';
 import { PostViewerActions } from '@/features/feed/components/post-viewer-actions';
 import { requirePublicPost } from '@/features/feed/resolve';
 import { postExcerpt, postJsonLd, postTitle } from '@/features/feed/seo';
+import { SAYFA_GENISLIGI } from '@/features/me/components/site-page';
 import { JsonLd } from '@/features/public/components/json-ld';
 import { orgPath, postPath } from '@/features/public/paths';
 import { absoluteUrl, publicPageMetadata, siteUrl } from '@/features/public/seo';
@@ -46,7 +48,8 @@ export default async function Page({ params }: Props) {
   const path = postPath(post.post_id);
   const author = orgPath(post.author.kind, post.author.slug);
   return (
-    <main id="main">
+    <main id="main" className={SAYFA_GENISLIGI.form}>
+      <PostBackLink />
       <JsonLd
         data={postJsonLd(
           post,
@@ -57,7 +60,9 @@ export default async function Page({ params }: Props) {
       <PostArticle
         post={post}
         headingLevel={1}
-        actions={<PostViewerActions postId={post.post_id} returnPath={path} />}
+        actions={
+          <PostViewerActions postId={post.post_id} returnPath={path} likeCount={post.like_count} />
+        }
       />
     </main>
   );

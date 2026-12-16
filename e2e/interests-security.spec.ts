@@ -48,28 +48,30 @@ test.describe('oturumlu', () => {
       exact: true,
     });
     await expect(security.getByText(tr.settings.notifications.securityLocked)).toBeVisible();
-    const boxes = security.getByRole('checkbox');
-    await expect(boxes).toHaveCount(2);
-    for (const box of await boxes.all()) {
-      await expect(box).toBeDisabled();
-      await expect(box).toBeChecked();
+    // WEB-111: kategori başına kart, kanal başına hemen etkili anahtar (`role="switch"`).
+    const switches = security.getByRole('switch');
+    await expect(switches).toHaveCount(2);
+    for (const item of await switches.all()) {
+      await expect(item).toBeDisabled();
+      await expect(item).toHaveAttribute('aria-checked', 'true');
     }
     const events = page.getByRole('group', {
       name: tr.settings.notifications.categories.event_updates,
       exact: true,
     });
-    await expect(events.getByRole('checkbox')).toHaveCount(2);
-    for (const box of await events.getByRole('checkbox').all()) await expect(box).toBeEnabled();
+    await expect(events.getByRole('switch')).toHaveCount(2);
+    for (const item of await events.getByRole('switch').all()) await expect(item).toBeEnabled();
   });
 
   test('bildirim listesi: güvenlik rozeti ve güvenlik ayarlarına bağlantı', async ({ page }) => {
     await page.goto('/bildirimler');
-    const item = page.getByRole('article', { name: SECURITY_NOTIFICATION_TITLE });
+    // Satırın tamamı bağlantıdır (WEB-111, koro-design B19).
+    const item = page
+      .getByRole('main')
+      .getByRole('link')
+      .filter({ hasText: SECURITY_NOTIFICATION_TITLE });
     await expect(item.getByText(tr.notifications.security, { exact: true })).toBeVisible();
-    await expect(item.getByRole('link', { name: SECURITY_NOTIFICATION_TITLE })).toHaveAttribute(
-      'href',
-      '/ayarlar/guvenlik',
-    );
+    await expect(item).toHaveAttribute('href', '/ayarlar/guvenlik');
   });
 
   test('e-posta/push bağlantısı /me/security → güvenlik ayarları', async ({ request }) => {

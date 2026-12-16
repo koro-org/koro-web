@@ -1352,7 +1352,6 @@
   },
   "profile": {
     "title": "Profile",
-    "cvLink": "Manage your CVs",
     "verificationRequired": {
       "title": "Student verification required",
       "body": "The student profile, CVs and privacy settings need a valid student verification.",
@@ -1416,13 +1415,13 @@
       "title": "Account details",
       "firstName": "First name",
       "lastName": "Last name",
-      "locale": "E-mail language",
+      "locale": "Language",
       "localeHint": "The language of the e-mails we send you.",
       "locales": {
         "tr-TR": "Turkish",
         "en-US": "English"
       },
-      "submit": "Save"
+      "submit": "Update my details"
     },
     "student": {
       "title": "Student profile",
@@ -1445,13 +1444,13 @@
       "classYearOption": "Year {year}",
       "expectedGraduation": "Expected graduation",
       "expectedGraduationHint": "Year and month (YYYY-MM). Leave empty to clear it.",
-      "submit": "Save profile"
+      "submit": "Update profile"
     },
     "interests": {
-      "title": "Interests",
+      "title": "Your interests",
       "label": "Your interests",
-      "hint": "You can choose up to {max}. Used only to show you recommendations; nobody else can see them.",
-      "submit": "Save interests"
+      "hint": "Only used to show you suggestions; nobody else sees them. Pick up to {max}.",
+      "submit": "Update interests"
     },
     "degreeLevels": {
       "associate": "Associate",
@@ -1610,6 +1609,34 @@
       "rejectedBody": "Try again with a legible, current document or use your university email.",
       "resend": "Send the link again",
       "resent": "We sent the link again."
+    },
+    "page": {
+      "edit": "Edit profile",
+      "verified": "Verified student",
+      "lapsedChip": "Verification expired",
+      "completed": "{count} sections complete",
+      "verify": "Verify your student status",
+      "verifyShort": "Verify",
+      "notVerified": "Your student status isn't verified.",
+      "notVerifiedHelp": "Until you verify, interests, CV and experience stay closed and companies can't find you.",
+      "lapsed": "Your verification has expired.",
+      "renew": "Renew",
+      "aboutSection": "About and education",
+      "aboutEmpty": "You haven't written about yourself yet.",
+      "aboutWrite": "Write about yourself",
+      "degree": "Degree",
+      "experiencesSection": "Experience",
+      "skillsSection": "Skills and languages",
+      "cvSection": "CV",
+      "cvEmpty": "You haven't uploaded a CV yet.",
+      "cvCount": "{count, plural, one {# CV uploaded} other {# CVs uploaded}}",
+      "cvUpload": "Upload CV",
+      "privacyRow": "Visibility and permissions",
+      "privacyTarget": "Privacy",
+      "settingsRow": "Account, security and notifications",
+      "settingsTarget": "Settings",
+      "loading": "Loading your profile",
+      "error": "Your profile could not be loaded."
     }
   },
   "birthDate": {
@@ -2074,10 +2101,10 @@
   },
   "settings": {
     "title": "Settings",
-    "navLabel": "Settings menu",
+    "navLabel": "Settings sections",
     "sections": {
       "account": {
-        "title": "E-mail and password",
+        "title": "Account",
         "description": "Change your e-mail address and password."
       },
       "security": {
@@ -2085,7 +2112,7 @@
         "description": "Two-step verification, open sessions and security events."
       },
       "notifications": {
-        "title": "Notification preferences",
+        "title": "Notifications",
         "description": "Choose which notifications you get on which channel."
       },
       "privacy": {
@@ -2105,7 +2132,7 @@
         "description": "Companies that see your profile and companies you blocked."
       },
       "kvkk": {
-        "title": "Personal data requests",
+        "title": "Personal data",
         "description": "Use your rights under the KVKK and download your data."
       }
     },
@@ -2123,14 +2150,12 @@
       "new": "New password",
       "submit": "Change password",
       "doneTitle": "Your password has changed",
-      "doneBody": "For your security, all your other sessions were closed; this session stays open."
+      "doneBody": "For your security, all your other sessions were closed; this session stays open.",
+      "intro": "Enter your current password to change it.",
+      "change": "Change password"
     },
     "notifications": {
-      "intro": "Choose the channels for each kind of notification.",
-      "securityHint": "Security notifications cannot be turned off. Campaign and announcement messages are managed on the My consents page.",
       "securityLocked": "Notifications about your account security (password, two-step verification, phone and e-mail changes) stay on in every channel, including e-mail, mobile notification, in the app and browser notification; they cannot be turned off.",
-      "submit": "Save preferences",
-      "noChanges": "No preference was changed.",
       "categories": {
         "security": "Security",
         "registration_updates": "My event registrations",
@@ -2159,7 +2184,9 @@
         },
         "dismissed": "Notification permission was not given. You can try again any time.",
         "failed": "Notifications could not be turned on. Please try again later."
-      }
+      },
+      "listsTitle": "Email lists",
+      "listsBody": "To leave an email list, use the “Unsubscribe” link in the email."
     },
     "emailConfirm": {
       "title": "Verify your new email address",
@@ -2171,6 +2198,20 @@
       "checking": "Checking your link.",
       "profileLink": "Go to profile",
       "invalidTitle": "This link is invalid or has expired."
+    },
+    "page": {
+      "loading": "Loading your settings",
+      "error": "Your settings could not be loaded."
+    },
+    "account": {
+      "personalTitle": "Personal details",
+      "signInTitle": "Sign-in details",
+      "termsTitle": "Terms you accepted",
+      "termsLink": "Terms of use",
+      "termsPending": "You haven't accepted the current terms of use yet.",
+      "closeTitle": "Close your account",
+      "closeBody": "Closing your account creates a KVKK erasure request. Your data is deleted once it's processed.",
+      "closeButton": "Close my account"
     }
   },
   "security": {
@@ -2336,30 +2377,26 @@
   "privacy": {
     "settings": {
       "title": "Privacy",
-      "intro": "All of these settings are off until you turn them on. Every change is recorded.",
       "readText": "Read the consent text",
       "discoverable": "Let companies find my anonymous profile",
-      "discoverableHint": "When it is on, your profile appears under a pseudonym in the companies' discovery screen (level 2). This is an explicit consent; turning it off withdraws your consent.",
+      "discoverableHint": "Companies only see your alias and department, not your name or email.",
       "showContact": "Share my e-mail when I accept a contact request",
-      "showContactHint": "When you accept a company's contact request, the box to share your e-mail comes ticked. This is an explicit consent; turning it off stops every share at once.",
+      "showContactHint": "Only the company you accept sees your email.",
       "showClubs": "Let the companies I gave access see my club memberships",
-      "showClubsHint": "Clubs in sensitive categories are never shown.",
+      "showClubsHint": "Sensitive clubs are never shown.",
       "ranking": "Activity ranking",
-      "rankingHint": "Your choice about appearing in the ranking based on event and community activity.",
       "rankingOptions": {
         "default": "Default",
         "enabled": "I want to appear",
         "disabled": "I do not want to appear"
       },
-      "recommendation": "Personal recommendations",
-      "recommendationHint": "The \"For you\" section of your dashboard shows events and clubs that may suit you. Recommendations are made only from your own data on the platform (the clubs you follow and belong to, the events you attended, your university and department) and are shown only to you; they are never disclosed to any organisation or company. Clubs and events of a sensitive category are never used.",
+      "recommendation": "Personal suggestions",
       "recommendationOptions": {
         "default": "Default ({minor, select, true {off for users under 18} other {on}})",
         "enabled": "On",
         "disabled": "Off"
       },
-      "minorHint": "Users under 18 cannot turn on discoverability or contact sharing.",
-      "submit": "Save",
+      "minorHint": "Under-18s can't be opened to company discovery.",
       "noticeUnavailable": "The consent text could not be loaded. Reload the page and try again to turn this setting on."
     },
     "consents": {
@@ -2383,6 +2420,33 @@
       "historyEmpty": "You have no consent records yet.",
       "historyGranted": "Consent given: {purpose}",
       "historyWithdrawn": "Consent withdrawn: {purpose}"
+    },
+    "page": {
+      "visibility": "Visibility",
+      "consents": "Permissions",
+      "accessGrants": "Company access",
+      "loading": "Loading your privacy settings",
+      "error": "Your privacy settings could not be loaded."
+    },
+    "levels": {
+      "title": "How do companies see you?",
+      "label": "Visibility levels",
+      "aggregate": {
+        "name": "Aggregate count",
+        "description": "Nobody can identify you; you're only part of a total."
+      },
+      "targeted": {
+        "name": "Targeted post",
+        "description": "You see the company's post; the company doesn't see you."
+      },
+      "anonymous": {
+        "name": "Anonymous profile",
+        "description": "The company sees your pseudonymous profile."
+      },
+      "full": {
+        "name": "Full profile",
+        "description": "Only the company you accepted sees your full profile."
+      }
     }
   },
   "recommendations": {
@@ -2461,10 +2525,8 @@
   },
   "kvkk": {
     "requests": {
-      "title": "My personal data requests",
-      "intro": "Use your rights under KVKK article 11 here. Your request is answered within 30 days at the latest.",
-      "newTitle": "New request",
-      "newIntro": "You can have only one open request of each type at a time.",
+      "title": "Personal data",
+      "newTitle": "New KVKK request",
       "type": "Request type",
       "types": {
         "access": "Learn about my data",
@@ -2489,12 +2551,12 @@
         "info": "Ask another question about your personal data."
       },
       "details": "Details",
-      "detailsHint": "Optional. Write if you want to explain your request.",
+      "detailsHint": "Optional.",
       "submit": "Send request",
-      "created": "We received your request.",
-      "listTitle": "My requests",
+      "created": "Your request was received.",
+      "listTitle": "My KVKK requests",
       "empty": "You have no requests yet.",
-      "detailLink": "Details and answer",
+      "detailLink": "Details",
       "status": "Status",
       "statuses": {
         "received": "Received",
@@ -2505,7 +2567,7 @@
         "rejected": "Rejected",
         "cancelled": "Withdrawn"
       },
-      "receivedAt": "Received on",
+      "receivedAt": "Request date",
       "dueAt": "Answer due by",
       "cancel": "Withdraw request",
       "cancelConfirm": "Withdraw your request?",
@@ -2513,7 +2575,10 @@
       "detailTitle": "Request details",
       "response": "Answer",
       "rejectionReason": "Reason for rejection",
-      "backLink": "Back to my requests"
+      "backLink": "Back to my requests",
+      "newButton": "Create request",
+      "dueOn": "Due: {date}",
+      "receivedOn": "Received: {date}"
     },
     "grants": {
       "title": "Companies that see my profile",
@@ -2900,10 +2965,10 @@
       "feed": "Announcements",
       "savedPosts": "Saved",
       "hiddenPosts": "Hidden",
-      "follows": "Following",
-      "mutes": "Muted",
-      "memberships": "My memberships",
-      "clubClaims": "My club ownership claims",
+      "follows": "My clubs",
+      "mutes": "Muted · My clubs",
+      "memberships": "Memberships · My clubs",
+      "clubClaims": "Club claims · My clubs",
       "messages": "Messages",
       "contactRequest": "Contact request",
       "clubClaimNew": "Club claim",
@@ -3057,25 +3122,38 @@
   },
   "notifications": {
     "title": "Notifications",
-    "filterLabel": "Notification filter",
-    "all": "All",
-    "unreadOnly": "Unread",
     "markAllRead": "Mark all as read",
-    "empty": "You have no notifications.",
-    "emptyUnread": "You have no unread notifications.",
-    "read": "Read",
-    "unread": "Unread",
-    "markRead": "Mark as read",
-    "security": "Security"
+    "empty": "No notifications.",
+    "security": "Security",
+    "page": {
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "justNow": "Now",
+      "minutesAgo": "{count} min",
+      "hoursAgo": "{count} h",
+      "unreadPrefix": "Unread: ",
+      "allReadDone": "Your notifications are marked as read.",
+      "emptyBody": "Follow a club and its event news shows up here.",
+      "discoverClubs": "Discover clubs",
+      "loading": "Loading notifications",
+      "error": "Notifications could not be loaded."
+    }
+  },
+  "me": {
+    "confirm": {
+      "cancel": "Cancel"
+    },
+    "states": {
+      "errorBody": "Check your connection and try again."
+    }
   },
   "feed": {
     "title": "Announcements",
     "nav": {
-      "label": "Announcement tabs",
-      "discover": "Discover",
-      "following": "Following",
+      "label": "Post sections",
       "saved": "Saved",
-      "hidden": "Hidden"
+      "hidden": "Hidden",
+      "feed": "Feed"
     },
     "kinds": {
       "label": "Post type",
@@ -3084,37 +3162,29 @@
       "opportunities": "Opportunities",
       "posts": "Posts"
     },
-    "empty": "No announcements to show for now.",
-    "emptyFollowing": "The organisations you follow have no announcements.",
-    "emptyKind": "No announcements of this type to show.",
+    "emptyFollowing": "You don't follow anyone yet.",
+    "emptyKind": "No posts match these filters.",
     "savedTitle": "Saved",
-    "savedEmpty": "You have no saved announcements.",
-    "hiddenTitle": "Hidden",
-    "hiddenIntro": "Announcements you hid from your feed. They stay visible on the organization page; you can bring them back to your feed.",
-    "hiddenEmpty": "You have not hidden any announcements.",
+    "savedEmpty": "You have no saved posts.",
+    "hiddenEmpty": "You have no hidden posts.",
     "verified": "Verified",
     "edited": "Edited",
     "commercial": "Promotion",
     "media": "Images",
     "imageWithoutAlt": "Image without description",
-    "eventShare": "Event",
     "eventOrganizer": "Organised by",
-    "opportunityType": "Opportunity type",
-    "workMode": "Work mode",
-    "city": "City",
-    "deadline": "Deadline",
-    "applyVia": "How to apply",
+    "deadline": "Apply by",
     "applyExternal": "Go to the application page",
     "applyContact": "The company reaches you with a contact request.",
     "likes": "{count, plural, one {# like} other {# likes}}",
     "like": "Like",
     "unlike": "Remove like",
-    "liked": "Liked.",
+    "liked": "You liked the post.",
     "unliked": "Like removed.",
     "save": "Save",
     "unsave": "Remove from saved",
-    "saved": "Saved.",
-    "unsaved": "Removed from saved.",
+    "saved": "You saved the post.",
+    "unsaved": "You removed the post from saved.",
     "opportunityTypes": {
       "internship": "Internship",
       "job": "Job",
@@ -3151,14 +3221,17 @@
         "copyright": "Copyright infringement",
         "privacy": "Sharing personal data without permission",
         "other": "Other"
-      }
+      },
+      "sheetTitle": "Report post"
     },
     "hide": {
-      "action": "Hide from my feed",
-      "confirm": "Remove this announcement from your feed? It stays visible on the organization page and at its link; you can bring it back any time from Announcements › Hidden.",
-      "done": "This announcement will no longer appear in your feed.",
-      "undo": "Show in my feed again",
-      "undone": "This announcement will appear in your feed again."
+      "action": "Hide",
+      "confirm": "You can undo this from Hidden.",
+      "done": "You hid the post.",
+      "undo": "Undo hide",
+      "undone": "This announcement will appear in your feed again.",
+      "title": "Hide this post?",
+      "cancel": "Cancel"
     },
     "orgPosts": {
       "title": "Announcements",
@@ -3167,30 +3240,45 @@
       "pageTitle": "Announcements of {name}",
       "pageDescription": "Announcements by {name} on Koro.",
       "emptyKind": "No announcements of this type yet."
+    },
+    "clearFilters": "Clear filters",
+    "discoverClubs": "Discover clubs",
+    "loading": "Loading posts",
+    "error": "Posts could not be loaded.",
+    "forYouTitle": "Opportunities for you",
+    "deadlineShort": "apply by {date}",
+    "place": "Location",
+    "eligibleYears": "Eligible years",
+    "eligibleYearsValue": "Year {years}",
+    "newTab": "(opens in a new tab)",
+    "likesSuffix": "likes",
+    "saveToList": "Add to saved",
+    "menu": "Post menu",
+    "followAuthor": "Follow {name}",
+    "time": {
+      "now": "Now",
+      "minutes": "{count} min",
+      "hours": "{count} h",
+      "days": "{count} d"
     }
   },
   "follows": {
-    "title": "Following",
     "nav": {
-      "label": "Following and membership tabs",
+      "label": "My clubs sections",
       "follows": "Following",
       "mutes": "Muted",
-      "memberships": "My memberships",
+      "memberships": "Membership",
       "clubClaims": "Club claims"
     },
     "verified": "Verified",
     "sources": {
       "manual": "You follow",
-      "auto_membership": "Came with your membership",
-      "auto_university": "Came with your university"
+      "auto_membership": "Because of your membership",
+      "auto_university": "Because of your university"
     },
-    "notifyOn": "Notifications on",
-    "empty": "You do not follow any organisation.",
-    "mutesTitle": "Muted",
-    "mutesIntro": "Announcements of the organisations you mute do not appear in your feed; their pages stay readable.",
-    "mutesEmpty": "You have not muted any organisation.",
-    "membershipsTitle": "My memberships",
-    "membershipsEmpty": "You are not a member of any organisation.",
+    "empty": "You don't follow any club yet.",
+    "mutesEmpty": "You haven't muted any club.",
+    "membershipsEmpty": "You aren't a member of any club yet.",
     "roles": {
       "member": "Member",
       "club_admin": "Club admin",
@@ -3208,22 +3296,13 @@
       "active": "Active",
       "ended": "Ended"
     },
-    "joinedAt": "Joined:",
-    "withdrawJoinConfirm": "Withdraw your request to join {name}?",
-    "leaveConfirm": "Are you sure you want to leave {name}?",
-    "clubClaimsTitle": "My club ownership claims",
-    "clubClaimsEmpty": "You have no club ownership claims.",
-    "claimStatus": "Status",
+    "clubClaimsEmpty": "You have no club claims yet.",
     "claimStatuses": {
-      "pending": "Under review",
+      "pending": "Pending",
       "approved": "Approved",
       "rejected": "Rejected",
       "withdrawn": "Withdrawn"
     },
-    "claimRole": "Your role in the club",
-    "claimCreatedAt": "Submitted",
-    "claimDecidedAt": "Decided",
-    "withdrawClaimConfirm": "Withdraw your ownership claim for {name}?",
     "actions": {
       "join": "Join the club",
       "joined": "You are now a member of this club.",
@@ -3243,12 +3322,45 @@
       "withdrawClaim": "Withdraw claim",
       "more": "More actions"
     },
-    "clubClaimsHint": "For a new claim, use the “Claim it” link on the club’s page.",
-    "clubClaimsHintLink": "Clubs"
+    "myClubs": {
+      "title": "My clubs",
+      "feedLink": "Posts and opportunities from those you follow",
+      "discover": "Discover clubs",
+      "loading": "Loading your clubs",
+      "error": "Your clubs could not be loaded.",
+      "notifications": "Notifications",
+      "notificationsOf": "{name} notifications",
+      "autoFollowNote": "You may not be able to drop follows that come from a membership or your university without changing club or university.",
+      "muted": "Muted",
+      "unmuteDone": "Unmuted. You'll see this club's events again.",
+      "membership": {
+        "active": "Member",
+        "pending": "Request pending",
+        "ended": "Ended"
+      },
+      "leave": {
+        "trigger": "Leave membership",
+        "title": "Leave this membership?",
+        "description": "You won't see the club's member-only posts anymore. You can send a new membership request later.",
+        "done": "You left the membership."
+      },
+      "withdraw": {
+        "trigger": "Withdraw request",
+        "title": "Withdraw your membership request?",
+        "description": "Your request closes before the club decides. You can send it again later.",
+        "done": "You withdrew your membership request."
+      },
+      "claimRole": "Your role: {role}",
+      "withdrawClaim": {
+        "trigger": "Withdraw claim",
+        "title": "Withdraw your claim?",
+        "description": "Your claim closes without review. You can apply again later.",
+        "done": "You withdrew your claim."
+      }
+    }
   },
   "messages": {
     "title": "Messages",
-    "intro": "Contact requests companies sent you. A request you do not answer closes when it expires.",
     "empty": "You have no contact requests.",
     "statuses": {
       "pending": "Awaiting your answer",
@@ -3257,37 +3369,66 @@
       "expired": "Expired",
       "withdrawn": "Withdrawn by the company"
     },
-    "statusLabel": "Status",
-    "receivedAt": "Received:",
     "expiresAt": "Answer by:",
-    "respondedAt": "Answered",
-    "opportunity": "Related opportunity",
-    "message": "Message",
-    "back": "All requests",
     "respond": {
-      "title": "Answer",
-      "acceptMeans": "If you accept, {company} can see your full profile and your current CV. You can take this access back later in your profile settings.",
-      "decision": "Your answer",
+      "title": "Your reply",
+      "acceptMeans": "If you accept, {company} can see your full profile and current CV. You can revoke this access later in settings.",
       "accept": "Accept",
-      "decline": "Decline (no reason needed; the company is not given one)",
+      "decline": "Decline",
       "shareContact": "Also share my e-mail address",
-      "shareContactHint": "Shared with {company} only; no other company sees it.",
+      "shareContactHint": "If you leave it unticked, {company} won't see your email. It's shared with this company only.",
       "readConsent": "Read the consent text",
       "noticeLoading": "Loading the consent text…",
-      "submit": "Send answer",
-      "acceptedDone": "You accepted the request. A conversation with the company is open; write in the \"Conversations\" tab.",
+      "acceptedDone": "You accepted the request. A conversation with the company is open.",
       "declinedDone": "You declined the request.",
-      "noticeMissing": "The consent text could not be loaded. You can accept without sharing your e-mail, or reload the page and try again."
+      "noticeMissing": "The consent text could not be loaded. You can accept without sharing your e-mail, or reload the page and try again.",
+      "anonymousNow": "{company} only sees your anonymous profile now. Your name and CV stay hidden unless you accept; your email is shared only if you tick the box below.",
+      "declineTitle": "Decline this request?",
+      "declineDescription": "{company} gets no reason. You can't undo this.",
+      "declineConfirm": "Decline request"
     },
-    "openConversation": "Go to the conversation"
+    "openConversation": "Go to the conversation",
+    "subject": "Subject: {subject}",
+    "requestHeading": "Contact request",
+    "opportunityLabel": "Related opportunity:",
+    "inbox": {
+      "label": "Inbox",
+      "pending": "Pending",
+      "all": "All",
+      "pendingEmpty": "No pending requests.",
+      "allEmpty": "No conversations yet.",
+      "unreadPrefix": "Unread: ",
+      "replyBy": "Reply by: {date}",
+      "declinedDetail": "No reason was sent to the company",
+      "closedAt": "Closed · {date}",
+      "openNoMessages": "Conversation open",
+      "lastMine": "You: {text} · {when}",
+      "last": "{text} · {when}",
+      "conversationStatuses": {
+        "open": "Open",
+        "closed": "Closed"
+      },
+      "privacyLink": "How do companies find you? See your privacy settings",
+      "selectConversation": "Pick a conversation.",
+      "loading": "Loading messages"
+    },
+    "detail": {
+      "heading": "Conversation",
+      "loading": "Loading conversation",
+      "error": "The conversation could not be loaded."
+    },
+    "outcome": {
+      "expiredTitle": "This request has expired.",
+      "expiredBody": "The reply deadline was {date}. {company} can send a new request.",
+      "declinedTitle": "You declined.",
+      "declinedBody": "{company} gets no reason.",
+      "withdrawnTitle": "The company withdrew this request.",
+      "withdrawnBody": "{company} can send a new request.",
+      "acceptedTitle": "You accepted.",
+      "acceptedBody": "{company} can see your full profile and current CV."
+    }
   },
   "conversations": {
-    "tabs": {
-      "label": "Message sections",
-      "requests": "Contact requests",
-      "conversations": "Conversations",
-      "conversationsUnread": "Conversations ({count} unread)"
-    },
     "statuses": {
       "open": "Open",
       "closed": "Closed"
@@ -3315,7 +3456,7 @@
       "studentTitle": "Student conversation",
       "studentProfile": "Student's profile",
       "subject": "Subject:",
-      "mutedBadge": "Notifications muted",
+      "mutedBadge": "Muted",
       "contactNotice": "The company sees any contact details you write in a message; your e-mail is shared only with \"share my contact\" when accepting.",
       "messagesTitle": "Messages",
       "loadOlder": "Show older messages",
@@ -3323,12 +3464,10 @@
       "noMessages": "No messages yet. You can write the first one.",
       "newMessages": "{count} new messages arrived.",
       "replyTitle": "Write a message",
-      "actionsTitle": "Conversation settings",
-      "mute": "Mute notifications",
-      "unmute": "Unmute notifications",
+      "mute": "Mute",
+      "unmute": "Unmute",
       "close": "Close conversation",
-      "closeConfirm": "The conversation closes for good: neither side can write any more, messages stay readable. It cannot be reopened.",
-      "muteHintStudent": "Muting only stops your notifications; the company does not see it. If you block the company it cannot send you new requests and open conversations close.",
+      "closeConfirm": "Once closed, neither of you can write; messages stay readable.",
       "muteHintCompany": "Muting only stops your notifications; the student and your team do not see it.",
       "closed": "This conversation is closed.",
       "closedByYou": "You closed this conversation. Messages stay readable.",
@@ -3339,12 +3478,18 @@
       "senderYou": "You",
       "senderStudent": "Student",
       "senderCompany": "Company",
-      "senderTeam": "A team member"
+      "senderTeam": "A team member",
+      "menu": "Conversation menu",
+      "mutedDone": "Conversation muted.",
+      "unmutedDone": "Conversation unmuted.",
+      "closeTitle": "Close this conversation?",
+      "closedDone": "Conversation closed.",
+      "cancel": "Cancel",
+      "sentDone": "Your message was sent."
     },
     "composer": {
       "label": "Your message",
-      "hint": "Plain text, at most {max} characters. The text never appears in notifications.",
-      "submit": "Send",
+      "submit": "Send message",
       "unsafeCharacters": "The message cannot contain invisible control or text direction characters."
     }
   },

@@ -260,10 +260,10 @@ describe('bildirim bağlantı kataloğu (x-koro-link-paths)', () => {
   });
 
   it.each([
-    ['/me/access-grants', '/ayarlar/erisim-izinleri'],
-    ['/me/club-claims', '/uyeliklerim/kulup-talepleri'],
-    [`/me/contact-requests/${ID}`, `/mesajlar/${ID}`],
-    [`/me/conversations/${ID}`, `/mesajlar/konusmalar/${ID}`],
+    ['/me/access-grants', '/ayarlar/gizlilik#sirket-erisimleri'],
+    ['/me/club-claims', '/kuluplerim/sahiplenme'],
+    [`/me/contact-requests/${ID}`, `/mesajlar/talepler/${ID}`],
+    [`/me/conversations/${ID}`, `/mesajlar/${ID}`],
     [`/me/registrations/${ID}`, `/biletler/${ID}`],
     ['/me/security-events', '/ayarlar/guvenlik'],
     ['/me/security', '/ayarlar/guvenlik'],
@@ -305,8 +305,8 @@ describe('bildirim bağlantı kataloğu (x-koro-link-paths)', () => {
 describe('e-posta uygulama yolu yönlendirmesi (T-377)', () => {
   it.each([
     [`/me/registrations/${ID}`, `/biletler/${ID}`],
-    [`/me/contact-requests/${ID}`, `/mesajlar/${ID}`],
-    [`/me/conversations/${ID}`, `/mesajlar/konusmalar/${ID}`],
+    [`/me/contact-requests/${ID}`, `/mesajlar/talepler/${ID}`],
+    [`/me/conversations/${ID}`, `/mesajlar/${ID}`],
     [`/posts/${ID}`, `/gonderiler/${ID}`],
     ['/me/student-verification', '/profil/ogrenci-dogrulama'],
     ['/me/terms', '/ayarlar/kullanim-kosullari'],

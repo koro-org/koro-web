@@ -8,7 +8,6 @@ import { ApiForm } from '@/components/forms/api-form';
 import { RadioGroup, SubmitButton, TextField } from '@/components/forms/fields';
 import { SavedStatus } from '@/components/forms/saved-status';
 import { useStepUpGuard } from '@/components/forms/step-up';
-import { SectionCard } from '@/components/ui/card';
 import { DescriptionList } from '@/components/ui/description-list';
 import { optionalBirthDate } from '@/features/birth-date/birth-date';
 import { BirthDateField } from '@/features/birth-date/components/birth-date-field';
@@ -61,9 +60,9 @@ export function AccountForm({
     birth_date: '',
   });
   const birthDateEditable = !me.birth_date && showsStudentSections(me);
+  // Ayarlar › Hesap'ın "Kişisel bilgiler" kartında (başlık kartın; WEB-111).
   return (
-    <SectionCard aria-labelledby="account-title">
-      <h2 id="account-title">{t('title')}</h2>
+    <>
       {me.birth_date ? <StoredBirthDate value={me.birth_date} /> : null}
       <ApiForm
         id="account"
@@ -99,7 +98,7 @@ export function AccountForm({
         <SubmitButton>{t('submit')}</SubmitButton>
         <SavedStatus saved={saved} />
       </ApiForm>
-    </SectionCard>
+    </>
   );
 }
 

@@ -76,8 +76,8 @@ describe('privacyBody', () => {
   });
 });
 
-describe('PrivacyForm', () => {
-  it('yalnız değişen ayarı ve açılan rızanın kanıtını gönderir; rıza metni ayarın yanında', async () => {
+describe('PrivacyForm (hemen etkili anahtarlar, WEB-111)', () => {
+  it('anahtar yalnız o ayarı ve açılan rızanın kanıtını gönderir; rıza metni ayarın altında', async () => {
     const calls = recorder();
     server.use(
       getListCurrentNoticesMockHandler({ items: notices }),
@@ -86,14 +86,14 @@ describe('PrivacyForm', () => {
         return { ...off, discoverable: true };
       }),
     );
-    renderWithProviders(<PrivacyForm privacy={off} isMinor={false} />);
+    renderWithProviders(<PrivacyForm privacy={off} isMinor={false} level={1} />);
     const user = userEvent.setup();
     expect(await screen.findByText('Keşif rıza metni.')).toBeTruthy();
-    await user.click(
-      screen.getByRole('checkbox', { name: 'Şirketler anonim profilimi bulabilsin' }),
-    );
-    await user.click(screen.getByRole('button', { name: 'Kaydet' }));
-    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Kaydedildi.'));
+    const discoverable = screen.getByRole('switch', {
+      name: 'Şirketler anonim profilimi bulabilsin',
+    });
+    await user.click(discoverable);
+    await waitFor(() => expect(discoverable.getAttribute('aria-checked')).toBe('true'));
     expect(calls.bodies).toEqual([
       {
         discoverable: true,
@@ -106,29 +106,48 @@ describe('PrivacyForm', () => {
       },
     ]);
     expect(navigationMock.router.refresh).toHaveBeenCalled();
+    const levels = screen.getByRole('list', { name: tr.privacy.levels.label });
+    expect(within(levels).getAllByRole('listitem')[1]!.getAttribute('aria-current')).toBe('step');
   });
 
-  it('18 yaş altı: ipucu; karar Go’nun (minor_restricted iletisi)', async () => {
+  it('18 yaş altı: rıza aynası anahtarlar kilitli ve nedeni okunur; kulüp anahtarı açık', () => {
+    server.use(getListCurrentNoticesMockHandler({ items: notices }));
+    renderWithProviders(<PrivacyForm privacy={off} isMinor />);
+    const discoverable = screen.getByRole('switch', {
+      name: 'Şirketler anonim profilimi bulabilsin',
+    }) as HTMLButtonElement;
+    expect(discoverable.disabled).toBe(true);
+    const reason = document.getElementById(discoverable.getAttribute('aria-describedby')!);
+    expect(reason?.textContent).toMatch(/18 yaşından küçükler/);
+    expect(
+      (
+        screen.getByRole('switch', {
+          name: tr.privacy.settings.showClubs,
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(false);
+  });
+
+  it('Go hatası (minor_restricted) anahtarı eski konumunda bırakır, ileti görünür', async () => {
     server.use(
       getListCurrentNoticesMockHandler({ items: notices }),
       problem('patch', '/api/v1/me/privacy', { code: 'students.minor_restricted', status: 422 }),
     );
-    renderWithProviders(<PrivacyForm privacy={off} isMinor />);
-    const user = userEvent.setup();
-    expect(screen.getByText(/18 yaşından küçükler keşfedilebilirliği/)).toBeTruthy();
+    renderWithProviders(<PrivacyForm privacy={off} isMinor={false} />);
     await screen.findByText('Keşif rıza metni.');
-    await user.click(
-      screen.getByRole('checkbox', { name: 'Şirketler anonim profilimi bulabilsin' }),
-    );
-    await user.click(screen.getByRole('button', { name: 'Kaydet' }));
+    const discoverable = screen.getByRole('switch', {
+      name: 'Şirketler anonim profilimi bulabilsin',
+    });
+    await userEvent.setup().click(discoverable);
     expect((await screen.findByRole('alert')).textContent).toContain('18 yaşından küçükler için');
+    expect(discoverable.getAttribute('aria-checked')).toBe('false');
   });
 });
 
 describe('PrivacyForm: kişisel öneriler (BE-174)', () => {
   const S = tr.privacy.settings;
 
-  it('açıklama metni; yalnız recommendation_choice gönderilir (rıza kanıtı yok)', async () => {
+  it('seçim hemen gider; yalnız recommendation_choice (rıza kanıtı yok)', async () => {
     const calls = recorder();
     server.use(
       getListCurrentNoticesMockHandler({ items: notices }),
@@ -138,25 +157,18 @@ describe('PrivacyForm: kişisel öneriler (BE-174)', () => {
       }),
     );
     renderWithProviders(<PrivacyForm privacy={off} isMinor={false} />);
-    const user = userEvent.setup();
-    const group = screen.getByRole('radiogroup', { name: S.recommendation });
-    expect(within(group).getByText(S.recommendationHint)).toBeTruthy();
-    expect(within(group).getByRole('radio', { name: 'Varsayılan (açık)' })).toHaveProperty(
-      'checked',
-      true,
-    );
-    await user.click(within(group).getByRole('radio', { name: S.recommendationOptions.disabled }));
-    await user.click(screen.getByRole('button', { name: 'Kaydet' }));
-    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Kaydedildi.'));
-    expect(calls.bodies).toEqual([{ recommendation_choice: 'disabled' }]);
+    const select = screen.getByRole('combobox', { name: S.recommendation }) as HTMLSelectElement;
+    expect(within(select).getByRole('option', { name: 'Varsayılan (açık)' })).toBeTruthy();
+    await userEvent.setup().selectOptions(select, 'disabled');
+    await waitFor(() => expect(calls.bodies).toEqual([{ recommendation_choice: 'disabled' }]));
   });
 
-  it('18 yaş altında varsayılan kapalı olarak adlandırılır', async () => {
+  it('18 yaş altında varsayılan kapalı olarak adlandırılır', () => {
     server.use(getListCurrentNoticesMockHandler({ items: notices }));
     renderWithProviders(<PrivacyForm privacy={off} isMinor />);
-    const group = screen.getByRole('radiogroup', { name: S.recommendation });
+    const select = screen.getByRole('combobox', { name: S.recommendation });
     expect(
-      within(group).getByRole('radio', { name: 'Varsayılan (18 yaşından küçükler için kapalı)' }),
+      within(select).getByRole('option', { name: 'Varsayılan (18 yaşından küçükler için kapalı)' }),
     ).toBeTruthy();
   });
 });

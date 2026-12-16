@@ -7,7 +7,7 @@ const C = '0192f0a4-0000-7000-8000-0000000000c1';
 
 describe('canlı sinyal adresi (BE-162b)', () => {
   it('aynı origin, ws/wss, belirteçsiz: sorgu ve parça düşer', () => {
-    expect(liveUrl({ kind: 'me' }, 'https://koro.example/mesajlar/konusmalar?durum=open#x')).toBe(
+    expect(liveUrl({ kind: 'me' }, 'https://koro.example/mesajlar?durum=open#x')).toBe(
       'wss://koro.example/api/v1/me/conversations/live',
     );
     expect(liveUrl({ kind: 'org', orgId: ORG }, 'http://localhost:3000/sirket')).toBe(

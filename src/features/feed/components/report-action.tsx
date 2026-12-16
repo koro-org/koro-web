@@ -90,7 +90,7 @@ export function ReportAction({ target }: { target: Target }) {
   );
 }
 
-function ReportForm({
+export function ReportForm({
   target,
   title,
   onDone,

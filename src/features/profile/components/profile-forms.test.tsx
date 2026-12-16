@@ -80,7 +80,7 @@ describe('AccountForm', () => {
     renderWithProviders(<AccountForm me={account} />);
     const user = userEvent.setup();
     await user.click(screen.getByRole('radio', { name: 'İngilizce' }));
-    await user.click(screen.getByRole('button', { name: 'Kaydet' }));
+    await user.click(screen.getByRole('button', { name: 'Bilgilerimi güncelle' }));
     await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Kaydedildi.'));
     expect(calls.bodies).toEqual([{ locale: 'en-US' }]);
     expect(navigationMock.router.refresh).toHaveBeenCalled();
@@ -103,10 +103,10 @@ describe('AccountForm', () => {
     expect(field.hasAttribute('required')).toBe(false);
     const user = userEvent.setup();
     await user.click(screen.getByRole('radio', { name: 'İngilizce' }));
-    await user.click(screen.getByRole('button', { name: 'Kaydet' }));
+    await user.click(screen.getByRole('button', { name: 'Bilgilerimi güncelle' }));
     await waitFor(() => expect(calls.bodies).toEqual([{ locale: 'en-US' }]));
     await user.type(field, '2004-05-17');
-    await user.click(screen.getByRole('button', { name: 'Kaydet' }));
+    await user.click(screen.getByRole('button', { name: 'Bilgilerimi güncelle' }));
     await waitFor(() => expect(calls.bodies).toHaveLength(2));
     expect(calls.bodies[1]).toEqual({ birth_date: '2004-05-17' });
   });
@@ -116,7 +116,7 @@ describe('AccountForm', () => {
     renderWithProviders(<AccountForm me={{ ...account, birth_date: undefined }} />);
     const user = userEvent.setup();
     await user.type(screen.getByLabelText('Doğum tarihi'), '2004-05-17');
-    await user.click(screen.getByRole('button', { name: 'Kaydet' }));
+    await user.click(screen.getByRole('button', { name: 'Bilgilerimi güncelle' }));
     expect((await screen.findByRole('alert')).textContent).toContain('değiştirilemez');
     expect(navigationMock.router.refresh).not.toHaveBeenCalled();
   });
@@ -150,7 +150,7 @@ describe('StudentProfileForm', () => {
 
     await user.clear(screen.getByLabelText('Hakkımda'));
     await user.selectOptions(screen.getByLabelText('Sınıf'), '3');
-    await user.click(screen.getByRole('button', { name: 'Profili kaydet' }));
+    await user.click(screen.getByRole('button', { name: 'Profili güncelle' }));
     await waitFor(() => expect(calls.bodies).toHaveLength(1));
     expect(calls.bodies).toEqual([{ about: '', class_year: 3 }]);
   });
@@ -165,7 +165,7 @@ describe('StudentProfileForm', () => {
     renderWithProviders(<StudentProfileForm profile={profile} departments={departments} />);
     const user = userEvent.setup();
     await user.selectOptions(screen.getByLabelText('Bölüm'), '');
-    await user.click(screen.getByRole('button', { name: 'Profili kaydet' }));
+    await user.click(screen.getByRole('button', { name: 'Profili güncelle' }));
     expect((await screen.findByRole('alert')).textContent).toContain('bölüm üniversitende');
   });
 });

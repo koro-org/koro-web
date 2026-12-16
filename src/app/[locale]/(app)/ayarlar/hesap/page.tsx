@@ -1,28 +1,63 @@
-import { getTranslations } from 'next-intl/server';
+import { getFormatter, getTranslations } from 'next-intl/server';
 
-import { SectionCard } from '@/components/ui/card';
+import { buttonVariants } from '@/components/ui/button';
 import { getCurrentUser } from '@/features/auth/server/current-user';
+import { AyarKarti, AyarMetni } from '@/features/me/components/site-page';
+import { AccountForm } from '@/features/profile/components/account-form';
 import { EmailChangeForm } from '@/features/settings/components/email-change-form';
-import { PasswordChangeForm } from '@/features/settings/components/password-change-form';
+import { SettingsPage } from '@/features/settings/components/settings-page';
+import { Link } from '@/i18n/navigation';
 import { titleMetadata } from '@/i18n/metadata';
 import { initLocale, type LocaleParams } from '@/i18n/server';
+import { ERASURE_REQUEST_PATH, TERMS_PATH } from '@/lib/routes';
 
 export const generateMetadata = titleMetadata('settings.sections.account.title');
 
+/**
+ * Ayarlar › Hesap (koro-design B23, WEB-111): Kişisel bilgiler (ad, soyad, dil, doğum tarihi; tarih yazılıysa salt
+ * okunur, düzeltme KVKK talebiyle), Giriş bilgileri (e-posta değişikliği: yeni adrese doğrulama bağlantısı),
+ * Kabul ettiğin koşullar (sürüm + tarih; metin `/ayarlar/kullanim-kosullari`), Hesabını kapat (KVKK silme talebi:
+ * Kişisel veriler sayfası silme türü seçili açılır, yeniden kimlik doğrulamasıyla). Parola Güvenlik'te.
+ */
 export default async function Page({ params }: LocaleParams) {
   await initLocale(params);
-  const [t, me] = await Promise.all([getTranslations('settings'), getCurrentUser()]);
+  const [t, format, me] = await Promise.all([
+    getTranslations('settings'),
+    getFormatter(),
+    getCurrentUser(),
+  ]);
+  const terms = me.terms;
   return (
-    <main id="main">
-      <h1>{t('sections.account.title')}</h1>
-      <SectionCard aria-labelledby="email-change-title">
-        <h2 id="email-change-title">{t('email.title')}</h2>
+    <SettingsPage title={t('sections.account.title')}>
+      <AyarKarti id="kisisel-bilgiler" title={t('account.personalTitle')}>
+        <AccountForm me={me} />
+      </AyarKarti>
+      <AyarKarti id="giris-bilgileri" title={t('account.signInTitle')}>
         <EmailChangeForm currentEmail={me.email} mfaEnabled={me.mfa_enabled} />
-      </SectionCard>
-      <SectionCard aria-labelledby="password-change-title">
-        <h2 id="password-change-title">{t('password.title')}</h2>
-        <PasswordChangeForm mfaEnabled={me.mfa_enabled} />
-      </SectionCard>
-    </main>
+      </AyarKarti>
+      <AyarKarti id="kosullar" title={t('account.termsTitle')}>
+        <AyarMetni className="text-base text-foreground">
+          <Link href={TERMS_PATH}>{t('account.termsLink')}</Link>
+          {terms.current_version ? ` · ${terms.current_version}` : null}
+          {terms.accepted_at
+            ? ` · ${format.dateTime(new Date(terms.accepted_at), { dateStyle: 'long' })}`
+            : null}
+        </AyarMetni>
+        {terms.acceptance_required ? <AyarMetni>{t('account.termsPending')}</AyarMetni> : null}
+      </AyarKarti>
+      <AyarKarti id="hesabi-kapat" title={t('account.closeTitle')} tehlike>
+        <AyarMetni>{t('account.closeBody')}</AyarMetni>
+        <Link
+          href={ERASURE_REQUEST_PATH}
+          className={buttonVariants({
+            variant: 'outline',
+            size: 'sm',
+            className: 'self-start border-destructive text-destructive hover:text-destructive',
+          })}
+        >
+          {t('account.closeButton')}
+        </Link>
+      </AyarKarti>
+    </SettingsPage>
   );
 }

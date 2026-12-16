@@ -1,4 +1,6 @@
 import { getTranslations } from 'next-intl/server';
+
+import { SettingsPage } from '@/features/settings/components/settings-page';
 import { notFound } from 'next/navigation';
 
 import { SectionCard } from '@/components/ui/card';
@@ -35,8 +37,7 @@ export default async function Page({ params }: Props) {
   ]);
   if (!dsr) notFound();
   return (
-    <main id="main">
-      <h1>{t('detailTitle')}</h1>
+    <SettingsPage title={t('detailTitle')}>
       <DataRequestSummary dsr={dsr} />
       {dsr.response_summary ? (
         <SectionCard aria-labelledby="dsr-response">
@@ -54,6 +55,6 @@ export default async function Page({ params }: Props) {
       <p>
         <Link href={DATA_REQUESTS_PATH}>{t('backLink')}</Link>
       </p>
-    </main>
+    </SettingsPage>
   );
 }

@@ -90,7 +90,7 @@ describe('ConversationView', () => {
     const { sends, user } = setup();
     const box = screen.getByRole('textbox', { name: /Mesajın/ });
     await user.type(box, 'Evet, uygunum.');
-    await user.click(screen.getByRole('button', { name: 'Gönder' }));
+    await user.click(screen.getByRole('button', { name: 'Mesajı gönder' }));
     await waitFor(() => expect(sends).toHaveLength(1));
     expect(sends[0]).toMatchObject({ body: { text: 'Evet, uygunum.' } });
     expect((sends[0] as { key: string }).key).toMatch(/^[A-Za-z0-9_-]{8,}$/);
@@ -110,7 +110,7 @@ describe('ConversationView', () => {
     expect(screen.getByText('fatura\uFFFDtxt.exe')).toBeTruthy();
     const user = userEvent.setup();
     await user.type(screen.getByRole('textbox', { name: /Mesajın/ }), 'abc\u202Edef');
-    await user.click(screen.getByRole('button', { name: 'Gönder' }));
+    await user.click(screen.getByRole('button', { name: 'Mesajı gönder' }));
     expect(await screen.findByRole('alert')).toBeTruthy();
     expect(screen.getAllByText(/yazı yönü karakterleri/).length).toBeGreaterThan(0);
   });
@@ -136,7 +136,7 @@ describe('ConversationView', () => {
     );
     const user = userEvent.setup();
     await user.type(screen.getByRole('textbox', { name: /Mesajın/ }), 'Bir daha yazıyorum');
-    await user.click(screen.getByRole('button', { name: 'Gönder' }));
+    await user.click(screen.getByRole('button', { name: 'Mesajı gönder' }));
     expect((await screen.findByText(/Şu an mesaj gönderemezsin/)).getAttribute('role')).toBe(
       'status',
     );
@@ -152,7 +152,7 @@ describe('ConversationView', () => {
       problem('post', `/me/conversations/${C}/messages`, { status: 429, code: 'rate_limited' }),
     );
     await user.type(screen.getByRole('textbox', { name: /Mesajın/ }), 'Merhaba');
-    await user.click(screen.getByRole('button', { name: 'Gönder' }));
+    await user.click(screen.getByRole('button', { name: 'Mesajı gönder' }));
     expect(await screen.findByText(/Çok fazla deneme/)).toBeTruthy();
     expect(screen.getByRole('textbox', { name: /Mesajın/ })).toBeTruthy();
   });
@@ -168,12 +168,16 @@ describe('ConversationView', () => {
       }),
     );
     const { user } = setup();
-    await user.click(screen.getByRole('button', { name: 'Konuşmayı kapat' }));
-    expect(screen.getByText(/kalıcı olarak kapanır/)).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: /Evet/ }));
+    // WEB-111: kapatma "Konuşma menüsü"nde, onay penceresiyle.
+    await user.click(screen.getByRole('button', { name: 'Konuşma menüsü' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Konuşmayı kapat' }));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(within(dialog).getByText(/ikiniz de yeni mesaj yazamazsınız/)).toBeTruthy();
+    await user.click(within(dialog).getByRole('button', { name: 'Konuşmayı kapat' }));
     expect(await screen.findByText(/Bu konuşmayı kapattın/)).toBeTruthy();
     expect(screen.queryByRole('textbox', { name: /Mesajın/ })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Konuşmayı kapat' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Konuşma menüsü' }));
+    expect(screen.queryByRole('menuitem', { name: 'Konuşmayı kapat' })).toBeNull();
   });
 });
 

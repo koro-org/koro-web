@@ -27,6 +27,8 @@ export type MeAction =
   | { kind: 'markNotificationRead'; notificationId: string }
   | { kind: 'markAllNotificationsRead' }
   | { kind: 'follow' | 'unfollow' | 'mute' | 'unmute'; orgId: string }
+  /** Takibin bildirimleri (Kulüplerim anahtarı, WEB-111): `followOrg` idempotent PUT, gövde yalnız `notify`. */
+  | { kind: 'followNotify'; orgId: string; notify: boolean }
   | { kind: 'save' | 'unsave' | 'like' | 'unlike' | 'hide' | 'unhide'; postId: string }
   | { kind: 'leaveMembership'; membershipId: string }
   | { kind: 'withdrawClubClaim'; claimId: string };
@@ -39,6 +41,8 @@ export function runMeAction(action: MeAction): Promise<unknown> {
       return markAllMyNotificationsRead();
     case 'follow':
       return followOrg(action.orgId, {});
+    case 'followNotify':
+      return followOrg(action.orgId, { notify: action.notify });
     case 'unfollow':
       return unfollowOrg(action.orgId);
     case 'mute':

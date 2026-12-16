@@ -52,12 +52,12 @@ describe('BirthDateGateView (BE-202, WEB-088)', () => {
       screen.getByRole('link', { name: 'Kişisel veri başvurularım' }).getAttribute('href'),
     ).toBe('/ayarlar/kvkk');
     expect(screen.getByRole('link', { name: 'İzinlerim' }).getAttribute('href')).toBe(
-      '/ayarlar/izinler',
+      '/ayarlar/gizlilik#izinler',
     );
   });
 
   it('kişisel veri başvuruları ve izinler açık kalır; not isteme bağlanır', () => {
-    for (const path of ['/ayarlar/kvkk', '/ayarlar/izinler']) {
+    for (const path of ['/ayarlar/kvkk', '/ayarlar/gizlilik']) {
       renderAt(path);
       expect(screen.getByRole('heading', { name: 'Sayfa içeriği' })).toBeTruthy();
       const note = screen.getByRole('note');

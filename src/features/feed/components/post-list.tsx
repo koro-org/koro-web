@@ -1,32 +1,29 @@
-import { getTranslations } from 'next-intl/server';
+import { BadgeCheckIcon, ExternalLinkIcon } from 'lucide-react';
+import { getFormatter, getTimeZone, getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 
-import { Badge } from '@/components/ui/badge';
-import { CardList, CardListItem } from '@/components/ui/card-list';
-import { DescriptionList } from '@/components/ui/description-list';
-import { EventTime } from '@/features/events/components/event-time';
+import { Amblem } from '@/components/koro/kulup-karti';
+import { TakvimYapragi } from '@/components/koro/takvim-yapragi';
+import { buttonVariants } from '@/components/ui/button';
 import { RichText } from '@/features/events/components/rich-text';
 import { toRichBlocks } from '@/features/events/rich-text';
-import { ExternalLink } from '@/features/public/components/external-link';
+import { DurumCipi } from '@/features/me/components/site-page';
+import { shortTime } from '@/features/me/short-time';
 import { labelOr } from '@/features/public/labels';
 import { eventPath, orgPath, postPath } from '@/features/public/paths';
 import { safeExternalUrl } from '@/features/public/text';
 import { Link } from '@/i18n/navigation';
 import type { EventOrgDTO, PostDTO } from '@/lib/api/generated/model';
+import { cn } from '@/lib/utils';
 
+import { formatCalendarDay } from '../calendar-day';
 import { postTitle } from '../seo';
 import { type PostHideMode, PostReaderActions } from './post-reader-actions';
 
 /**
- * Akış gönderileri (`getFeed`, `listMySavedPosts`, `listMyHiddenPosts`; stilsiz semantik HTML). Gövde Tiptap JSON'u kapalı ağaçla
- * (`toRichBlocks`) çizilir. Görseller kısa ömürlü imzalı adreslerdir ve CSP `img-src 'self'` dış adresi yüklemez:
- * yalnız alternatif metinleri listelenir (tasarımla birlikte görsel vekili gelecek). "Tanıtım" etiketi ticari içeriği
- * işaretler. Kaydet/beğen durumu Go'nun `viewer` alanından. Etkinlik paylaşımında etkinliği düzenleyen kuruluş Go'nun
- * özetinden (`EventRefDTO.org`, BE-133; başka kuruluşun etkinliği paylaşılabilir, Q-24); public sayfası varsa bağlantı.
- *
- * WEB-035: başlık gönderi sayfasına bağlanır; okur eylemleri (beğen, kaydet, gizle, şikâyet et) yalnız Go `viewer`
- * döndürdüyse (oturumlu okur ipucu). `hide="refresh"`: akışta "gizle" kartı akıştan düşürür (kaydedilenlerde yok); `hide="undo"`: gizlediklerimde geri al
- * (WEB-038).
+ * Akış gönderileri (koro-design B10 `koro-akis-liste`, WEB-111; `getFeed`, `listMySavedPosts`, `listMyHiddenPosts`):
+ * kartlar alt alta. Okur eylemleri yalnız Go `viewer` döndürdüyse (oturumlu okur ipucu). `hide="refresh"`: akışta
+ * "Gizle" kartı akıştan düşürür (kaydedilenlerde yok); `hide="undo"`: gizlenenlerde geri al (WEB-038).
  */
 export async function PostList({
   items,
@@ -36,28 +33,37 @@ export async function PostList({
   hide?: Exclude<PostHideMode, 'status'>;
 }) {
   return (
-    <CardList>
+    <ul className="m-0 flex list-none flex-col gap-4 p-0">
       {items.map((post) => (
-        <CardListItem key={post.post_id}>
+        <li key={post.post_id}>
           <PostArticle
             post={post}
             link
             actions={
               post.viewer ? (
-                <PostReaderActions postId={post.post_id} viewer={post.viewer} hide={hide} />
+                <PostReaderActions
+                  postId={post.post_id}
+                  viewer={post.viewer}
+                  hide={hide}
+                  likeCount={post.like_count}
+                />
               ) : null
             }
           />
-        </CardListItem>
+        </li>
       ))}
-    </CardList>
+    </ul>
   );
 }
 
 /**
- * Tek gönderinin gövdesi (akış kartı, gönderi sayfası ve "Senin için" fırsat kartı ortak). `headingLevel` 1: gönderi
- * sayfası; 4: panelin öneri bölümü. `actions`: okur eylemleri yuvası (akışta satır içi, public sayfada önbellek dışı
- * oturum deliği). `badges`: başlık altındaki ek rozetler (öneri gerekçesi, WEB-084).
+ * Gönderi kartı (koro-design `koro-akis-gonderi`, WEB-111; akış kartı, gönderi sayfası ve "Senin için" fırsat kartı
+ * ortak): yazar (amblem, ad + doğrulama tiki, kısa zaman), "Tanıtım" çipi (ticari içerik), başlık (listede gönderi
+ * sayfasına bağlantı), gövde (Tiptap JSON kapalı ağaçla, `toRichBlocks`), fırsat bloğu (tür, yer, son başvuru,
+ * uygun sınıflar; dış bağlantılı fırsatta "Başvuru sayfasına git", iletişim talebiyle gelende tek satır), etkinlik
+ * paylaşımında etkinliğe giden takvim yapraklı bağlantı (düzenleyen başka kuruluşsa adıyla), eylem satırı. Görseller
+ * imzalı adres olduğu için çizilmez (alternatif metinleri ekran okuyucuya listelenir; NOTLAR §6.9).
+ * `headingLevel` 1: gönderi sayfası; 4: panelin öneri bölümü. `badges`: başlık altındaki ek rozetler (öneri gerekçesi).
  */
 export async function PostArticle({
   post,
@@ -65,6 +71,7 @@ export async function PostArticle({
   link = false,
   actions,
   badges,
+  eventCard,
 }: {
   post: PostDTO;
   headingLevel?: 1 | 2 | 3 | 4;
@@ -72,101 +79,188 @@ export async function PostArticle({
   link?: boolean;
   actions?: ReactNode;
   badges?: ReactNode;
+  /** Gönderi sayfasında bağlı etkinliğin büyük kartı (verilirse küçük bağlantının yerine). */
+  eventCard?: ReactNode;
 }) {
-  const t = await getTranslations('feed');
-  const types = await getTranslations('feed.opportunityTypes');
-  const modes = await getTranslations('feed.workModes');
+  const [t, types, modes, format, timeZone] = await Promise.all([
+    getTranslations('feed'),
+    getTranslations('feed.opportunityTypes'),
+    getTranslations('feed.workModes'),
+    getFormatter(),
+    getTimeZone(),
+  ]);
   const authorPath = orgPath(post.author.kind, post.author.slug);
   const titleId = `post-${post.post_id}`;
   const Heading = `h${headingLevel}` as const;
   const body = toRichBlocks(post.body_json);
   const opportunity = post.opportunity;
   const applyUrl = safeExternalUrl(opportunity?.external_url);
+  const when = post.published_at ? shortTime(post.published_at, new Date()) : undefined;
+  const whenText = !when
+    ? null
+    : when.unit === 'date'
+      ? format.dateTime(when.date, { day: 'numeric', month: 'short', timeZone })
+      : when.unit === 'now'
+        ? t('time.now')
+        : t(`time.${when.unit}`, { count: when.count });
+  const place = [
+    opportunity?.city,
+    opportunity?.work_mode ? labelOr(modes, opportunity.work_mode) : undefined,
+  ]
+    .filter(Boolean)
+    .join(' · ');
   return (
-    <article aria-labelledby={titleId} className="flex min-w-0 flex-col gap-2">
-      <header className="flex flex-col gap-1">
-        <Heading id={titleId} className={headingLevel === 1 ? undefined : 'my-0 text-lg'}>
-          {link ? <Link href={postPath(post.post_id)}>{postTitle(post)}</Link> : postTitle(post)}
-        </Heading>
-        <p className="text-sm text-muted-foreground">
-          {authorPath ? <Link href={authorPath}>{post.author.name}</Link> : post.author.name}
-          {post.author.verified ? ` · ${t('verified')}` : null}
+    <article
+      aria-labelledby={titleId}
+      className={cn(
+        'flex min-w-0 flex-col gap-3 [&_p]:mb-0',
+        headingLevel === 1
+          ? 'py-2'
+          : 'rounded-koro-kart bg-card p-5 ring-[1.5px] ring-border ring-inset',
+      )}
+    >
+      <header className="flex items-start gap-3">
+        <Amblem
+          name={post.author.name}
+          seed={post.author.org_id}
+          size="sm"
+          className="size-8 rounded-[10px] text-xs"
+        />
+        <p className="m-0 flex min-w-0 flex-1 flex-col text-sm">
+          <span className="inline-flex flex-wrap items-center gap-1 font-bold">
+            {authorPath ? (
+              <Link href={authorPath} className="text-foreground no-underline hover:underline">
+                {post.author.name}
+              </Link>
+            ) : (
+              post.author.name
+            )}
+            {post.author.verified ? (
+              <BadgeCheckIcon
+                role="img"
+                aria-label={t('verified')}
+                className="size-[18px] text-primary"
+              />
+            ) : null}
+          </span>
           {post.published_at ? (
-            <>
-              {' · '}
-              <EventTime value={post.published_at} />
-            </>
+            <span className="text-muted-foreground">
+              <time dateTime={post.published_at}>{whenText}</time>
+              {post.edited_at ? ` · ${t('edited')}` : null}
+            </span>
           ) : null}
-          {post.edited_at ? ` · ${t('edited')}` : null}
         </p>
-        {post.commercial_label ? <Badge variant="outline">{t('commercial')}</Badge> : null}
-        {badges}
+        {post.commercial_label ? <DurumCipi>{t('commercial')}</DurumCipi> : null}
       </header>
+      <Heading
+        id={titleId}
+        className={cn(
+          'my-0 break-words',
+          headingLevel === 1
+            ? 'text-[32px] leading-[38px] tracking-[-0.025em]'
+            : 'text-xl leading-[26px] tracking-[-0.01em]',
+        )}
+      >
+        {link ? (
+          <Link
+            href={postPath(post.post_id)}
+            className="text-foreground no-underline hover:underline"
+          >
+            {postTitle(post)}
+          </Link>
+        ) : (
+          postTitle(post)
+        )}
+      </Heading>
+      {badges}
       {body.length > 0 ? <RichText blocks={body} /> : null}
       {post.media.length > 0 ? (
-        <ul aria-label={t('media')}>
+        <ul aria-label={t('media')} className="sr-only">
           {post.media.map((m) => (
             <li key={m.file_id}>{m.alt_text || t('imageWithoutAlt')}</li>
           ))}
         </ul>
       ) : null}
-      {post.event ? (
-        <p className="rounded-md bg-muted px-3 py-2 text-sm">
-          {t('eventShare')}:{' '}
-          <Link href={eventPath(post.event.event_id, post.event.slug)}>{post.event.title}</Link> ·{' '}
-          <EventTime value={post.event.starts_at} />
-          {post.event.org ? <EventOrganizer org={post.event.org} /> : null}
-        </p>
-      ) : null}
       {opportunity ? (
-        <DescriptionList>
-          <dt>{t('opportunityType')}</dt>
-          <dd>{labelOr(types, opportunity.type)}</dd>
-          {opportunity.work_mode ? (
-            <>
-              <dt>{t('workMode')}</dt>
-              <dd>{labelOr(modes, opportunity.work_mode)}</dd>
-            </>
-          ) : null}
-          {opportunity.city ? (
-            <>
-              <dt>{t('city')}</dt>
-              <dd>{opportunity.city}</dd>
-            </>
-          ) : null}
-          {opportunity.deadline ? (
-            <>
-              <dt>{t('deadline')}</dt>
-              <dd>
-                <time dateTime={opportunity.deadline}>{opportunity.deadline}</time>
-              </dd>
-            </>
-          ) : null}
-          <dt>{t('applyVia')}</dt>
-          <dd>
-            {opportunity.apply_via === 'external_url' && applyUrl ? (
-              <ExternalLink href={applyUrl}>{t('applyExternal')}</ExternalLink>
-            ) : (
-              t('applyContact')
-            )}
-          </dd>
-        </DescriptionList>
+        <div className="flex flex-col gap-3 rounded-[20px] bg-muted p-4">
+          <p>
+            <DurumCipi className="bg-card">{labelOr(types, opportunity.type)}</DurumCipi>
+          </p>
+          <dl className="m-0 flex flex-wrap gap-x-5 gap-y-2 [&_dd]:m-0 [&_dd]:font-bold [&_dt]:text-[13px] [&_dt]:font-normal [&_dt]:text-muted-foreground">
+            {place ? (
+              <div>
+                <dt>{t('place')}</dt>
+                <dd>{place}</dd>
+              </div>
+            ) : null}
+            {opportunity.deadline ? (
+              <div>
+                <dt>{t('deadline')}</dt>
+                <dd>
+                  <time dateTime={opportunity.deadline}>
+                    {formatCalendarDay(format, opportunity.deadline)}
+                  </time>
+                </dd>
+              </div>
+            ) : null}
+            {opportunity.eligible_years?.length ? (
+              <div>
+                <dt>{t('eligibleYears')}</dt>
+                <dd>{t('eligibleYearsValue', { years: opportunity.eligible_years.join(', ') })}</dd>
+              </div>
+            ) : null}
+          </dl>
+          {opportunity.apply_via === 'external_url' && applyUrl ? (
+            <a
+              href={applyUrl}
+              target="_blank"
+              rel="noopener noreferrer nofollow ugc"
+              className={buttonVariants({ size: 'sm', className: 'self-start' })}
+            >
+              {t('applyExternal')}
+              <ExternalLinkIcon aria-hidden="true" />
+              <span className="sr-only"> {t('newTab')}</span>
+            </a>
+          ) : (
+            <p className="text-sm text-muted-foreground">{t('applyContact')}</p>
+          )}
+        </div>
       ) : null}
-      <footer className="flex flex-col gap-1 border-t pt-2">
+      {post.event
+        ? (eventCard ?? (
+            <Link
+              href={eventPath(post.event.event_id, post.event.slug)}
+              className="flex items-center gap-3 self-start rounded-[16px] bg-muted p-2 pe-4 text-foreground no-underline hover:bg-accent"
+            >
+              <TakvimYapragi date={post.event.starts_at} timeZone={timeZone} size="sm" />
+              <span className="flex flex-col">
+                <span className="font-bold">{post.event.title}</span>
+                <span className="text-[13px] text-muted-foreground">
+                  {format.dateTime(new Date(post.event.starts_at), {
+                    timeStyle: 'short',
+                    timeZone,
+                  })}
+                  {post.event.org && post.event.org.org_id !== post.author.org_id ? (
+                    <EventOrganizer org={post.event.org} />
+                  ) : null}
+                </span>
+              </span>
+            </Link>
+          ))
+        : null}
+      {actions ?? (
         <p className="text-sm text-muted-foreground">{t('likes', { count: post.like_count })}</p>
-        {actions}
-      </footer>
+      )}
     </article>
   );
 }
 
 async function EventOrganizer({ org }: { org: EventOrgDTO }) {
   const t = await getTranslations('feed');
-  const path = orgPath(org.kind, org.slug);
   return (
     <>
       {' · '}
-      {t('eventOrganizer')}: {path ? <Link href={path}>{org.name}</Link> : org.name}
+      {t('eventOrganizer')}: {org.name}
     </>
   );
 }

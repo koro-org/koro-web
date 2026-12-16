@@ -1,5 +1,5 @@
 import { isUuid } from '@/lib/ids';
-import { COMPANY_PANEL_PATH, CONVERSATIONS_PATH, orgPanelPaths, SECURITY_PATH } from '@/lib/routes';
+import { COMPANY_PANEL_PATH, MESSAGES_PATH, orgPanelPaths, SECURITY_PATH } from '@/lib/routes';
 
 /**
  * Koşul kapısının muaf ekranları (T-404, BE-162b; saf, birim testli). Go konuşmayı kapat / sessize al / aç
@@ -13,7 +13,7 @@ const SEGMENT = '[^/]+';
 const COMPANY_CONVERSATIONS = new RegExp(
   `^${COMPANY_PANEL_PATH}/(${SEGMENT})/konusmalar(?:/(${SEGMENT}))?$`,
 );
-const STUDENT_CONVERSATIONS = new RegExp(`^${CONVERSATIONS_PATH}(?:/(${SEGMENT}))?$`);
+const STUDENT_CONVERSATIONS = new RegExp(`^${MESSAGES_PATH}(?:/(${SEGMENT}))?$`);
 const COMPANY_AREA = new RegExp(`^${COMPANY_PANEL_PATH}/(${SEGMENT})(?:/|$)`);
 const ADMIN_AREA = /^\/admin(?:\/|$)/;
 
@@ -39,7 +39,7 @@ export function termsExemptHref(pathname: string): string | undefined {
       ? orgPanelPaths('company', company[1]!).company.conversations
       : undefined;
   }
-  return CONVERSATIONS_PATH;
+  return MESSAGES_PATH;
 }
 
 /**
