@@ -124,6 +124,12 @@ export const CLUB_SLUG = 'e2e-kulup';
 export const EVENT_SLUG = 'bahar-kariyer-gunu';
 export const MEMBERS_EVENT_SLUG = 'uye-bulusmasi';
 export const COMPANY_SLUG = 'ornek-teknoloji';
+/**
+ * Sahiplenilmemiş kulüp (WEB-118): tasarım karşılaştırma görüntüsü `kulup-sky-lab` (sahiplenme çağrılı kulüp sayfası).
+ * Yalnız `e2e-shots/` kullanır; rota envanteri sabit kulübü (`CLUB_SLUG`) açar.
+ */
+export const UNCLAIMED_CLUB_ID = '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7e01';
+export const UNCLAIMED_CLUB_SLUG = 'e2e-sahipsiz-kulup';
 
 const NOW = '2026-11-02T10:00:00Z';
 
@@ -170,6 +176,7 @@ const ORGS: Record<string, { kind: OrgKind; name: string; slug: string }> = {
   [CLUB_ID]: { kind: 'club', name: 'Robotik Kulübü', slug: CLUB_SLUG },
   [COMPANY_ID]: { kind: 'company', name: 'Örnek Teknoloji A.Ş.', slug: COMPANY_SLUG },
   [UNIVERSITY_ID]: { kind: 'university', name: 'Örnek Üniversitesi', slug: 'ornek-universitesi' },
+  [UNCLAIMED_CLUB_ID]: { kind: 'club', name: 'Sahipsiz Kulüp', slug: UNCLAIMED_CLUB_SLUG },
 };
 
 /**
@@ -1285,7 +1292,7 @@ export const fixtureHandlers = [
       join_policy: 'open',
       member_count: 42,
       membership_private: false,
-      claim_status: 'claimed',
+      claim_status: params.clubId === UNCLAIMED_CLUB_ID ? 'unclaimed' : 'claimed',
       founded_year: 2015,
       social_links: { instagram: 'https://instagram.com/e2ekulup' },
     }),
