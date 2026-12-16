@@ -82,6 +82,11 @@ async function audit(page: Page, path: string, options: AuditOptions = {}) {
   const response = await page.goto(path);
   expect(response?.status(), `${path} durum kodu`).toBeLessThan(400);
   await page.waitForLoadState('networkidle');
+  // WEB-122: sunucu bileşeni `<svg>` çizmez (sayfanın Flight verisinde `["$","svg",…]` yok). Çocukları akışta
+  // ertelenen sunucu SVG'sini Fizz `style="display:none"` sarmalayıcısıyla gönderir, CSP engeller (kararsız ihlal);
+  // çizim istemci modülünde (`src/architecture.test.ts` kaynağı, bu denetim üçüncü taraf paketleri de kapsar).
+  const flightSvg = ((await response?.text()) ?? '').split('[\\"$\\",\\"svg\\"').length - 1;
+  expect(flightSvg, `${path}: sunucuda çizilen <svg> (Flight verisinde)`).toBe(0);
   // Yönlendirme (ör. oturumsuz → giriş) denetimi boşa düşürmesin: istenen sayfa açık kalmalı.
   expect(new URL(page.url()).pathname, `${path} yönlendirilmemeli`).toBe(path.split('?')[0]);
   const heading = (await page.locator('h1').first().textContent())?.trim();
