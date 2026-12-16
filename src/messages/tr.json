@@ -440,6 +440,33 @@
           "deliveries_to_confirm": "Teslimleri onayla"
         }
       },
+      "olcum": {
+        "etiket": "Son 30 günde",
+        "tumu": "Tüm sonuçlar",
+        "not": "Sayılar bugün dahil son 30 günü kapsar.",
+        "tanimDugme": "{ad}: tanım",
+        "ad": {
+          "posts_published": "Yayımlanan duyuru",
+          "contact_requests_sent": "Gönderilen talep",
+          "contact_acceptance_rate": "Kabul oranı",
+          "orders_placed": "Verilen sipariş"
+        },
+        "tanim": {
+          "posts_published": "Bu dönemde yayımladığın duyurular.",
+          "contact_requests_sent": "Bu dönemde adaylara gönderdiğin iletişim talepleri.",
+          "contact_acceptance_rate": "Kabul edilen / yanıtlanan (kabul, ret, süresi dolan) talepler.",
+          "orders_placed": "Bu dönemde verdiğin sponsorluk siparişleri."
+        },
+        "eylem": {
+          "duyurular": "Duyurulara git",
+          "duyuruYaz": "Duyuru yaz",
+          "talepler": "Taleplere git",
+          "siparisler": "Siparişlere git"
+        },
+        "veriYok": {
+          "oran": "Henüz yanıtlanan talep yok."
+        }
+      },
       "bos": {
         "baslik": "Henüz gösterecek bir içgörü yok.",
         "metin": "Duyuru yayımlayıp gönderim yaptığında kartlar burada birikir.",
@@ -1029,7 +1056,6 @@
       "noMatch": "Bu adla eşleşen öğrenci yok.",
       "classYear": "{year}. sınıf",
       "searchLabel": "Erişim verenlerde ara",
-      "searchHint": "Arama yalnız bu sayfadaki listede yapılır.",
       "emptyBody": "Öğrenci iletişim talebini kabul edince tam profili burada görünür.",
       "discoveryLink": "Keşfi aç",
       "caption": "Erişim veren öğrenciler",

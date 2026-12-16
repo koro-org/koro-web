@@ -75,7 +75,8 @@ export function YalinKart({
 }) {
   return (
     <section
-      className={cn(kartKabi, 'flex flex-col gap-2 p-5 lg:px-8 lg:py-6', className)}
+      // `m-0`: taban stilin `main section` alt boşluğu kart akışının 16 px aralığına eklenmesin.
+      className={cn(kartKabi, 'm-0 flex flex-col gap-2 p-5 lg:px-8 lg:py-6', className)}
       {...props}
     >
       {children}

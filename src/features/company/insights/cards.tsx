@@ -1,4 +1,10 @@
-import { CircleAlertIcon, ClipboardCheckIcon, InfoIcon, WalletIcon } from 'lucide-react';
+import {
+  ChevronRightIcon,
+  CircleAlertIcon,
+  ClipboardCheckIcon,
+  InfoIcon,
+  WalletIcon,
+} from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
@@ -7,7 +13,7 @@ import { Basamak } from '@/components/koro/grafik/basamak';
 import { Bolumlu } from '@/components/koro/grafik/bolumlu';
 import { CubukListesi } from '@/components/koro/grafik/cubuk-listesi';
 import { OlcerListesi } from '@/components/koro/grafik/olcer';
-import { kitleTahmini, tamSayi, ulasilanKitle } from '@/components/koro/grafik/sayi';
+import { kitleTahmini, metrikSayisi, tamSayi, ulasilanKitle } from '@/components/koro/grafik/sayi';
 import { SayiMetni } from '@/components/koro/grafik/sayi-metni';
 import {
   cumleSinifi,
@@ -21,11 +27,12 @@ import {
 } from '@/components/koro/panel/panel-p2';
 import { buttonVariants } from '@/components/ui/button';
 import { Link } from '@/i18n/navigation';
-import type { CompanyStats, HomeTodoDTO } from '@/lib/api/generated/model';
+import type { CompanyStats, HomeMetricDTO, HomeTodoDTO } from '@/lib/api/generated/model';
 import { cn } from '@/lib/utils';
 
 import {
   CONTACT_ORDER,
+  type CompanyMetricKey,
   type CompanyTodoKey,
   DISPATCH_ORDER,
   FULFILLMENT_ORDER,
@@ -130,6 +137,126 @@ export function YapilacaklarKarti({
           );
         })}
       </ul>
+    </YalinKart>
+  );
+}
+
+export type OlcumHrefleri = {
+  /** "Tüm sonuçlar" (Sonuçlar sayfası). */
+  sonuclar: string;
+  duyurular: string;
+  duyuruYaz: string;
+  talepler: string;
+  /** Siparişler; yalnız yönetici ipucunda (işe alım rolü siparişleri görmez). */
+  siparisler?: string;
+};
+
+/**
+ * "Son 30 günde" (koro-design#3 A18; prototip `genel-bakis.html` `p2-olcum`, `koro-kpi`): `getOrgHomeSummary.metrics`'in
+ * şirket ölçüleri kutu kutu; her kutuda ad + ⓘ tanım (JS'siz `<details>`) + sayı + ilgili sayfaya bağlantı. Sayı
+ * Go'dan, biçimi `format`'tan (`metrikSayisi`); `value: null` → "veri yok" + kısa neden. Değişim rozeti yok
+ * (sözleşmede önceki dönem yok). Ölçü yoksa kart yok (çağıran da `metrics` gelmediğinde çizmez).
+ */
+export function OlcumKarti({
+  on,
+  metrics,
+  hrefs,
+}: {
+  on: string;
+  metrics: readonly (HomeMetricDTO & { key: CompanyMetricKey })[];
+  hrefs: OlcumHrefleri;
+}) {
+  const t = useTranslations('company.insights.olcum');
+  const id = `${on}-kart-olcum`;
+  if (metrics.length === 0) return null;
+  const baglanti = (metric: HomeMetricDTO & { key: CompanyMetricKey }) => {
+    switch (metric.key) {
+      case 'posts_published':
+        return metric.value === 0
+          ? { href: hrefs.duyuruYaz, ad: t('eylem.duyuruYaz') }
+          : { href: hrefs.duyurular, ad: t('eylem.duyurular') };
+      case 'contact_requests_sent':
+      case 'contact_acceptance_rate':
+        return { href: hrefs.talepler, ad: t('eylem.talepler') };
+      case 'orders_placed':
+        return hrefs.siparisler ? { href: hrefs.siparisler, ad: t('eylem.siparisler') } : null;
+    }
+  };
+  return (
+    <YalinKart aria-labelledby={id} className="gap-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+        <h2 id={id} className="m-0 panel-govde-kucuk font-semibold text-muted-foreground">
+          {t('etiket')}
+        </h2>
+        <Link
+          href={hrefs.sonuclar}
+          className="inline-flex min-h-11 items-center gap-1 rounded-sm text-sm font-semibold text-primary no-underline hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring lg:min-h-8"
+        >
+          {t('tumu')}
+          <ChevronRightIcon aria-hidden="true" className="size-4" />
+        </Link>
+      </div>
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        {metrics.map((metric) => {
+          const sayi = metrikSayisi(metric);
+          const veriYok = sayi.tur === 'veriYok';
+          const ad = t(`ad.${metric.key}`);
+          const git = veriYok ? null : baglanti(metric);
+          return (
+            <section
+              key={metric.key}
+              aria-labelledby={`${id}-${metric.key}`}
+              className="m-0 flex flex-col gap-2 rounded-2xl bg-muted px-5 pt-4 pb-5"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <h3
+                  id={`${id}-${metric.key}`}
+                  className="m-0 pt-1.5 panel-govde-kucuk font-medium text-muted-foreground"
+                >
+                  {ad}
+                </h3>
+                <details className="relative shrink-0">
+                  <summary
+                    aria-label={t('tanimDugme', { ad })}
+                    className="-mt-0.5 -mr-2 inline-flex size-11 cursor-pointer list-none items-center justify-center rounded-full text-muted-foreground hover:bg-card hover:text-foreground focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring lg:size-8 [&::-webkit-details-marker]:hidden"
+                  >
+                    <InfoIcon aria-hidden="true" className="size-4" />
+                  </summary>
+                  <p className="absolute top-9 -right-2 z-30 m-0 w-60 rounded-xl bg-card p-3 panel-govde-kucuk text-foreground shadow-katman ring-1 ring-border ring-inset">
+                    {t(`tanim.${metric.key}`)}
+                  </p>
+                </details>
+              </div>
+              <p
+                className={cn(
+                  'm-0',
+                  veriYok
+                    ? 'text-xl leading-[34px] font-semibold tracking-[-0.01em] text-muted-foreground'
+                    : 'panel-sayi',
+                )}
+              >
+                <SayiMetni sayi={sayi} />
+              </p>
+              {veriYok ? (
+                // Sayısı boş olabilen tek şirket ölçüsü oran (`HomeMetricDTO.value`: bütünü olmayan oran).
+                metric.key === 'contact_acceptance_rate' ? (
+                  <p className="m-0 panel-govde-kucuk text-muted-foreground">{t('veriYok.oran')}</p>
+                ) : null
+              ) : git ? (
+                <p className="m-0 panel-govde-kucuk">
+                  <Link
+                    href={git.href}
+                    className="inline-flex min-h-11 items-center rounded-sm font-semibold text-primary no-underline hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring lg:min-h-8"
+                  >
+                    {git.ad}
+                  </Link>
+                </p>
+              ) : null}
+            </section>
+          );
+        })}
+      </div>
+      <Ikincil>{t('not')}</Ikincil>
     </YalinKart>
   );
 }

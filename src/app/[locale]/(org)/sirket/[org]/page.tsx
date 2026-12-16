@@ -6,7 +6,6 @@ import { PanelHata } from '@/components/koro/panel/panel-hata';
 import {
   KartAkisi,
   KartIskeletleri,
-  PanelBant,
   PanelBaslik,
   PanelSayfa,
   YalinKart,
@@ -18,12 +17,13 @@ import {
   GonderimKarti,
   IcgoruBos,
   KitleKarti,
+  OlcumKarti,
   PaketKarti,
   TalepKarti,
   TeslimKarti,
   YapilacaklarKarti,
 } from '@/features/company/insights/cards';
-import { hasNoInsights, visibleTodos } from '@/features/company/insights/model';
+import { hasNoInsights, visibleMetrics, visibleTodos } from '@/features/company/insights/model';
 import { fetchMine } from '@/features/me/server/fetch';
 import { STATUS_PARAM } from '@/features/org/list';
 import { orgTitle } from '@/features/org/metadata';
@@ -43,8 +43,10 @@ export const generateMetadata = orgTitle('overview');
 /**
  * Şirket paneli Ana sayfa (WEB-113; prototip P2 `genel-bakis.html`, rota `/sirket/[org]`, ekranda ve menüde "Ana
  * sayfa"). Üstte yapılacaklar (`getOrgHomeSummary.todos`: sayısı 0 olan satır gizli, `more` → "+"; satın alma işi
- * olduğu için yalnız yönetici ipucunda), altında son 30 günün içgörü kartları (`getCompanyStats`, Go varsayılanı; dönem
- * ve demografik filtre Sonuçlar sayfasında). İncelemedeki şirkette (`pending_review`) bant + kapalı "Duyuru yaz".
+ * olduğu için yalnız yönetici ipucunda), altında "Son 30 günde" ölçüleri (`getOrgHomeSummary.metrics`; gelmezse kart
+ * yok, koro-design#3 A18) ve son 30 günün içgörü kartları (`getCompanyStats`, Go varsayılanı; dönem ve demografik filtre
+ * Sonuçlar sayfasında). İncelemedeki şirkette (`pending_review`) ölçü kartı yok, kapalı "Duyuru yaz"; inceleme bandı
+ * yalnız kabukta (A22).
  * Yükleniyor: kart iskeletleri (`Suspense`); bölüm hatası (Go 5xx/ağ) yerinde "Yüklenemedi." + Tekrar dene.
  */
 export default async function Page({ params }: OrgRouteParams) {
@@ -105,7 +107,6 @@ async function AnaSayfa({ ctx }: { ctx: OrgContext }) {
         </main>
       );
     }
-    const tInsights = await getTranslations('company.insights');
     const range = summary?.range ?? stats?.data.range;
     const cip = range ? <DonemCipiMetni period="30" range={range} /> : undefined;
     const todos = admin ? (summary?.todos ?? []) : [];
@@ -118,7 +119,6 @@ async function AnaSayfa({ ctx }: { ctx: OrgContext }) {
         <main id="main">
           <PanelSayfa>
             {baslik(cip)}
-            <PanelBant ton="uyari">{tInsights('onay.bant')}</PanelBant>
             <KartAkisi>
               <YapilacaklarKarti on="ana" todos={todos} hrefs={todoHrefs} />
               <IcgoruBos on="ana-onay" yazHref={p.newPost} incelemede />
@@ -134,6 +134,17 @@ async function AnaSayfa({ ctx }: { ctx: OrgContext }) {
           {baslik(cip)}
           <KartAkisi>
             <YapilacaklarKarti on="ana" todos={todos} hrefs={todoHrefs} />
+            <OlcumKarti
+              on="ana"
+              metrics={visibleMetrics(summary?.metrics)}
+              hrefs={{
+                sonuclar: p.company.results,
+                duyurular: p.posts,
+                duyuruYaz: p.newPost,
+                talepler: p.company.contactRequests,
+                siparisler: admin ? p.company.orders : undefined,
+              }}
+            />
             {!data || (hasNoInsights(data) && visibleTodos(todos).length === 0) ? (
               data ? (
                 <IcgoruBos on="ana-bos" yazHref={p.newPost} />

@@ -12,12 +12,13 @@ import {
   GonderimKarti,
   IcgoruBos,
   KitleKarti,
+  OlcumKarti,
   PaketKarti,
   TalepKarti,
   TeslimKarti,
   YapilacaklarKarti,
 } from './cards';
-import { hasNoInsights, ordered, visibleTodos } from './model';
+import { hasNoInsights, ordered, visibleMetrics, visibleTodos } from './model';
 import { SponsorlukSonuclari } from './sponsorship';
 
 vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation-mock')).navigationMock);
@@ -185,6 +186,72 @@ describe('içgörü kartları', () => {
     unmount();
     renderWithProviders(<YapilacaklarKarti on="t" hrefs={hrefs} todos={[]} />);
     expect(heading(/Bekleyen işin yok\./)).toBeTruthy();
+  });
+
+  it('Son 30 günde (A18): şirket ölçüleri Go sırasıyla, ⓘ tanım, bağlantı; oran yoksa "veri yok" + neden', () => {
+    const hrefs = {
+      sonuclar: P.company.results,
+      duyurular: P.posts,
+      duyuruYaz: P.newPost,
+      talepler: P.company.contactRequests,
+      siparisler: P.company.orders,
+    };
+    const metrics = visibleMetrics([
+      { key: 'posts_published', format: 'count', value: 6 },
+      { key: 'members', format: 'count', value: 9 },
+      { key: 'contact_requests_sent', format: 'count', value: 14 },
+      { key: 'contact_acceptance_rate', format: 'rate', value: 0.5 },
+      { key: 'orders_placed', format: 'count', value: 2 },
+    ]);
+    expect(metrics.map((m) => m.key)).toEqual([
+      'posts_published',
+      'contact_requests_sent',
+      'contact_acceptance_rate',
+      'orders_placed',
+    ]);
+    const { unmount } = renderWithProviders(<OlcumKarti on="t" metrics={metrics} hrefs={hrefs} />);
+    const kart = screen.getByRole('region', { name: 'Son 30 günde' });
+    expect(
+      within(kart)
+        .getByRole('link', { name: /Tüm sonuçlar/ })
+        .getAttribute('href'),
+    ).toBe(P.company.results);
+    const oran = within(kart).getByRole('region', { name: 'Kabul oranı' });
+    expect(within(oran).getByText('%50')).toBeTruthy();
+    expect(within(oran).getByLabelText('Kabul oranı: tanım').tagName).toBe('SUMMARY');
+    expect(within(oran).getByText(/Kabul edilen \/ yanıtlanan/)).toBeTruthy();
+    expect(within(kart).getByRole('link', { name: 'Siparişlere git' }).getAttribute('href')).toBe(
+      P.company.orders,
+    );
+    expect(within(kart).getByText('Sayılar bugün dahil son 30 günü kapsar.')).toBeTruthy();
+    unmount();
+
+    // Boş dönem: duyuru 0 → "Duyuru yaz", oran null → "veri yok" + neden, bağlantı yok; sipariş bağlantısı yalnız
+    // yönetici ipucunda.
+    const { unmount: unmount2 } = renderWithProviders(
+      <OlcumKarti
+        on="t"
+        metrics={visibleMetrics([
+          { key: 'posts_published', format: 'count', value: 0 },
+          { key: 'contact_acceptance_rate', format: 'rate', value: null },
+          { key: 'orders_placed', format: 'count', value: 0 },
+        ])}
+        hrefs={{ ...hrefs, siparisler: undefined }}
+      />,
+    );
+    expect(screen.getByRole('link', { name: 'Duyuru yaz' }).getAttribute('href')).toBe(P.newPost);
+    const bos = screen.getByRole('region', { name: 'Kabul oranı' });
+    expect(within(bos).getByText('veri yok')).toBeTruthy();
+    expect(within(bos).getByText('Henüz yanıtlanan talep yok.')).toBeTruthy();
+    expect(within(bos).queryByRole('link')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Siparişlere git' })).toBeNull();
+    unmount2();
+
+    // metrics yok (stats.company.read yok) → kart yok.
+    const { container } = renderWithProviders(
+      <OlcumKarti on="t" metrics={visibleMetrics(undefined)} hrefs={hrefs} />,
+    );
+    expect(container.textContent).toBe('');
   });
 
   it('cümleler sözleşmenin sayılarıyla: "en az", "yaklaşık", oran yüzde; eşik altı "10’dan az"', () => {

@@ -84,3 +84,30 @@ export function LogoutButton({ onLoggedOut }: { onLoggedOut?: () => void } = {})
     </>
   );
 }
+
+/**
+ * Yalın üst çubuktaki çıkış (koro-design `basvuru.html` `p5-bag`, koro-design#3 D12): bağlantı görünümlü düğme, aynı
+ * `useLogout` akışı. Hata iletisi düğmenin altında.
+ */
+export function LogoutLink() {
+  const t = useTranslations('auth.session');
+  const { logout, isPending, errorKey, tk } = useLogout();
+
+  return (
+    <div className="flex flex-col items-end gap-1">
+      <button
+        type="button"
+        onClick={() => void logout()}
+        aria-disabled={isPending || undefined}
+        className="inline-flex min-h-11 min-w-11 items-center rounded-sm font-semibold text-primary underline underline-offset-3 hover:text-foreground focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring lg:min-h-9"
+      >
+        {t('logout')}
+      </button>
+      {errorKey ? (
+        <p role="alert" className="m-0 text-sm font-medium text-destructive">
+          {tk(errorKey)}
+        </p>
+      ) : null}
+    </div>
+  );
+}

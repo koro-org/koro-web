@@ -11,8 +11,8 @@ export const generateMetadata = companyTitle('create');
 
 /**
  * Şirket kaydı (WEB-036, Q-33 → WEB-114 koro-design `basvuru.html`): "Şirket kaydı oluştur" formu (başlık formun
- * içinde: gönderilince "Şirket kaydın alındı" olur), sonda aydınlatma notu. Kabuk dışı sayfa (oturumlu site çerçevesi,
- * `OrgSiteFrame`); oturum ister (proxy `/sirket` altını korur); kimin kayıt açabileceğine Go karar verir.
+ * içinde: gönderilince "Şirket kaydın alındı" olur), sonda aydınlatma notu. Kabuk dışı sayfa (yalın üst çubuk,
+ * `OrgPlainFrame`, D12); oturum ister (proxy `/sirket` altını korur); kimin kayıt açabileceğine Go karar verir.
  */
 export default async function Page({ params }: LocaleParams) {
   await initLocale(params);
@@ -21,7 +21,7 @@ export default async function Page({ params }: LocaleParams) {
     <main
       id="main"
       data-density="panel"
-      className="mx-auto flex w-full max-w-170 flex-col gap-8 py-8"
+      className="mx-auto flex w-full max-w-180 flex-col gap-8 px-5 py-8"
     >
       <CompanyCreateForm />
       <Ikincil>

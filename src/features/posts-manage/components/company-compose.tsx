@@ -319,7 +319,7 @@ function ChipChoices({
               />
               <label
                 htmlFor={optionId}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-card px-4 text-sm font-semibold ring-[1.5px] ring-input ring-inset peer-checked:bg-primary peer-checked:text-primary-foreground peer-checked:ring-primary peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring lg:min-h-9 [&>svg]:hidden peer-checked:[&>svg]:block"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-card px-4 text-sm font-semibold ring-[1.5px] ring-input ring-inset peer-checked:bg-koro-mor peer-checked:text-koro-mor-ustu peer-checked:ring-koro-mor peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring lg:min-h-9 [&>svg]:hidden peer-checked:[&>svg]:block"
               >
                 <CheckIcon aria-hidden="true" className="size-4" />
                 {o.label}

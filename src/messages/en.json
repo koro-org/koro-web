@@ -440,6 +440,33 @@
           "deliveries_to_confirm": "Confirm deliveries"
         }
       },
+      "olcum": {
+        "etiket": "In the last 30 days",
+        "tumu": "All results",
+        "not": "Figures cover the last 30 days, today included.",
+        "tanimDugme": "{ad}: definition",
+        "ad": {
+          "posts_published": "Posts published",
+          "contact_requests_sent": "Requests sent",
+          "contact_acceptance_rate": "Acceptance rate",
+          "orders_placed": "Orders placed"
+        },
+        "tanim": {
+          "posts_published": "Posts you published in this period.",
+          "contact_requests_sent": "Contact requests you sent to candidates in this period.",
+          "contact_acceptance_rate": "Accepted / answered (accepted, declined, expired) requests.",
+          "orders_placed": "Sponsorship orders you placed in this period."
+        },
+        "eylem": {
+          "duyurular": "Go to posts",
+          "duyuruYaz": "Write a post",
+          "talepler": "Go to requests",
+          "siparisler": "Go to orders"
+        },
+        "veriYok": {
+          "oran": "No request has been answered yet."
+        }
+      },
       "bos": {
         "baslik": "No insights to show yet.",
         "metin": "Cards build up here once you publish posts and send dispatches.",
@@ -1029,7 +1056,6 @@
       "noMatch": "No student matches this name.",
       "classYear": "Year {year}",
       "searchLabel": "Search students who granted access",
-      "searchHint": "The search runs only on the list on this page.",
       "emptyBody": "When a student accepts a contact request, their full profile appears here.",
       "discoveryLink": "Open discovery",
       "caption": "Students who granted access",
