@@ -16,7 +16,7 @@ export const SAYFA_GENISLIGI = {
 
 /** Sayfa başlığı (`baslik-1`: 48/52, 640 altında 32/38). Her görünür hâlde tek `h1`. */
 export const sayfaBasligiClassName =
-  'my-0 pt-2 pb-5 text-[32px] leading-[38px] font-bold tracking-[-0.03em] break-words sm:pt-4 sm:text-5xl sm:leading-[52px] sm:tracking-[-0.035em]';
+  'my-0 pt-2 pb-5 text-[32px] leading-[38px] font-bold tracking-[-0.03em] break-words sm:pt-0 sm:text-5xl sm:leading-[52px] sm:tracking-[-0.035em]';
 
 export function SayfaBasligi({ className, ...props }: ComponentProps<'h1'>) {
   return <h1 className={cn(sayfaBasligiClassName, className)} {...props} />;
@@ -100,9 +100,9 @@ export function DurumCipi({
   );
 }
 
-/** Ayar kartı (öneri `koro-ayar-kart`): başlıklı bölüm; tehlikeli işlem kartı hata çizgili. */
+/** Ayar kartı (öneri `koro-ayar-kart`): başlıklı bölüm; girdiler kart genişliğinde; tehlikeli işlem kartı hata çizgili. */
 export const ayarKartiClassName =
-  'flex min-w-0 flex-col gap-4 rounded-koro-kart bg-card p-5 ring-[1.5px] ring-border ring-inset [&>*]:mb-0';
+  'flex min-w-0 flex-col gap-4 rounded-koro-kart bg-card p-5 ring-[1.5px] ring-border ring-inset [&>*]:mb-0 [&_:is(input,select,textarea)]:max-w-none';
 
 export function AyarKarti({
   id,
@@ -123,7 +123,7 @@ export function AyarKarti({
       aria-labelledby={id}
       className={cn(ayarKartiClassName, tehlike && 'ring-destructive', className)}
     >
-      <h2 id={id} className="my-0 text-[22px] leading-7 font-bold tracking-[-0.015em]">
+      <h2 id={id} className="my-0 text-xl leading-[26px] font-bold tracking-[-0.02em]">
         {title}
       </h2>
       {children}

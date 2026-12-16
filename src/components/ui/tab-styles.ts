@@ -10,3 +10,11 @@ export const tabTriggerClassName =
 
 /** Sekme dizisinin kabı: dar ekranda yatay kayar, altında çizgi kıl. */
 export const tabListClassName = 'flex max-w-full gap-1 overflow-x-auto border-b';
+
+/**
+ * Site sayfalarının sekme şeridi (koro-design S1 `koro-sekmeler--panel` + `koro-sekme`; Biletler, Kulüplerim,
+ * Mesajlar): 16 px, yatay dolgu yok (ilk sekme başlıkla hizalı), en az 44 px; şeridin üstünde de çizgi. Aralık
+ * sayfaya göre (`gap-*`) çağıranda. Yalnız `tabListClassName`/`tabTriggerClassName`'in üstüne eklenir.
+ */
+export const siteTabListClassName = 'border-t';
+export const siteTabTriggerClassName = 'min-w-11 justify-center px-0 text-base';

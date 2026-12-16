@@ -28,7 +28,7 @@ export function MessagesLayout({
       <div
         className={cn(
           'grid min-w-0 gap-10 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]',
-          !index && 'lg:pt-6',
+          !index && 'lg:pt-2',
         )}
       >
         <div className={cn('min-w-0', !index && 'hidden lg:block')}>{inbox}</div>

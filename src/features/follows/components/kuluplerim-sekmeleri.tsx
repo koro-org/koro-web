@@ -2,7 +2,12 @@
 
 import { useTranslations } from 'next-intl';
 
-import { tabListClassName, tabTriggerClassName } from '@/components/ui/tab-styles';
+import {
+  siteTabListClassName,
+  siteTabTriggerClassName,
+  tabListClassName,
+  tabTriggerClassName,
+} from '@/components/ui/tab-styles';
 import { Link, usePathname } from '@/i18n/navigation';
 import { CLUB_CLAIMS_PATH, FOLLOWS_PATH, MEMBERSHIPS_PATH, MUTES_PATH } from '@/lib/routes';
 import { cn } from '@/lib/utils';
@@ -24,14 +29,14 @@ export function KuluplerimSekmeleri() {
   const t = useTranslations('follows.nav');
   const pathname = usePathname();
   return (
-    <nav aria-label={t('label')} className="mb-0 border-t">
-      <ul className={cn(tabListClassName, 'm-0 list-none p-0 pt-2')}>
+    <nav aria-label={t('label')} className="mb-0">
+      <ul className={cn(tabListClassName, siteTabListClassName, 'm-0 list-none gap-6 p-0')}>
         {TABS.map(({ key, href }) => (
           <li key={key} className="shrink-0">
             <Link
               href={href}
               aria-current={pathname === href ? 'page' : undefined}
-              className={cn(tabTriggerClassName, 'text-base no-underline')}
+              className={cn(tabTriggerClassName, siteTabTriggerClassName, 'no-underline')}
             >
               {t(key)}
             </Link>

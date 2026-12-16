@@ -5,10 +5,9 @@ import { useState } from 'react';
 import { z } from 'zod';
 
 import { ApiForm } from '@/components/forms/api-form';
-import { RadioGroup, SubmitButton, TextField } from '@/components/forms/fields';
+import { SelectField, SubmitButton, TextField } from '@/components/forms/fields';
 import { SavedStatus } from '@/components/forms/saved-status';
 import { useStepUpGuard } from '@/components/forms/step-up';
-import { DescriptionList } from '@/components/ui/description-list';
 import { optionalBirthDate } from '@/features/birth-date/birth-date';
 import { BirthDateField } from '@/features/birth-date/components/birth-date-field';
 import { Link, useRouter } from '@/i18n/navigation';
@@ -63,7 +62,6 @@ export function AccountForm({
   // Ayarlar › Hesap'ın "Kişisel bilgiler" kartında (başlık kartın; WEB-111).
   return (
     <>
-      {me.birth_date ? <StoredBirthDate value={me.birth_date} /> : null}
       <ApiForm
         id="account"
         form={form}
@@ -87,14 +85,17 @@ export function AccountForm({
           router.refresh();
         }}
       >
-        <TextField name="first_name" autoComplete="given-name" required />
-        <TextField name="last_name" autoComplete="family-name" required />
-        <RadioGroup
+        {/* `koro-hesap__cift`: ad ve soyad yan yana (640 altında alt alta). */}
+        <div className="mb-4 grid gap-x-3 gap-y-4 sm:grid-cols-2 [&>div]:mb-0">
+          <TextField name="first_name" autoComplete="given-name" required />
+          <TextField name="last_name" autoComplete="family-name" required />
+        </div>
+        {me.birth_date ? <StoredBirthDate value={me.birth_date} /> : null}
+        {birthDateEditable ? <BirthDateField /> : null}
+        <SelectField
           name="locale"
-          hint={t('localeHint')}
           options={LOCALES.map((value) => ({ value, label: t(`locales.${value}`) }))}
         />
-        {birthDateEditable ? <BirthDateField /> : null}
         <SubmitButton>{t('submit')}</SubmitButton>
         <SavedStatus saved={saved} />
       </ApiForm>
@@ -102,23 +103,30 @@ export function AccountForm({
   );
 }
 
-/** Kayıtlı doğum tarihi: değiştirilemez; yanlışsa düzeltme kişisel veri başvurusuyla (KVKK md. 11). */
+/**
+ * Kayıtlı doğum tarihi (`koro-ayar-salt`): değiştirilemez; yanlışsa düzeltme kişisel veri başvurusuyla (KVKK md. 11):
+ * "Düzeltmek için KVKK talebi oluştur."
+ */
 function StoredBirthDate({ value }: { value: string }) {
   const tb = useTranslations('birthDate');
   const format = useFormatter();
   return (
-    <>
-      <DescriptionList>
-        <dt>{tb('field')}</dt>
-        <dd>
-          <time dateTime={value}>
-            {format.dateTime(new Date(value), { dateStyle: 'long', timeZone: 'UTC' })}
-          </time>
-        </dd>
-      </DescriptionList>
-      <p className="text-sm text-muted-foreground">
-        {tb('account.locked')} <Link href={DATA_REQUESTS_PATH}>{tb('account.correctionLink')}</Link>
+    <div className="mb-4 flex flex-col gap-1.5">
+      <span className="text-sm font-semibold">{tb('field')}</span>
+      <p className="m-0 text-[17px] leading-[26px]">
+        <time dateTime={value}>
+          {format.dateTime(new Date(value), { dateStyle: 'long', timeZone: 'UTC' })}
+        </time>
       </p>
-    </>
+      <p className="m-0 text-sm text-muted-foreground">
+        {tb.rich('account.correction', {
+          link: (chunks) => (
+            <Link href={DATA_REQUESTS_PATH} className="font-semibold text-primary underline">
+              {chunks}
+            </Link>
+          ),
+        })}
+      </p>
+    </div>
   );
 }

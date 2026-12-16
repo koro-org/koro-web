@@ -9,6 +9,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field';
 import { useWaitText } from '@/lib/forms/cooldown';
 import { useKeyTranslator } from '@/lib/forms/use-api-form';
+import { cn } from '@/lib/utils';
 
 /**
  * SMS akışlarının ortak parçaları (WEB-063: giriş ikinci adımı, telefon doğrulama, SMS ile parola sıfırlama). Numara
@@ -87,7 +88,11 @@ export function ResendControl({
         <p>
           <button
             type="button"
-            className={buttonClassName ?? buttonVariants({ variant: 'outline' })}
+            className={
+              buttonClassName ??
+              // Uzun metin ("Mevcut numaraya yeni kod gönder") 360 px'de taşmasın: düğme satıra sığar, metin sarar.
+              cn(buttonVariants({ variant: 'outline' }), 'max-w-full text-center whitespace-normal')
+            }
             aria-disabled={blocked || undefined}
             aria-describedby={waiting ? waitId : undefined}
             onClick={() => {

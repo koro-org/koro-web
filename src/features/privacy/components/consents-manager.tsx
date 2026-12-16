@@ -1,17 +1,15 @@
 'use client';
 
 import { useFormatter, useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
 
 import { ActionButton } from '@/components/actions/action-button';
 import { QueryStatus } from '@/components/actions/query-status';
 import { LoadMore } from '@/components/load-more';
-import { SectionCard } from '@/components/ui/card';
-import { CardList, CardListItem } from '@/components/ui/card-list';
-import { EmptyState } from '@/components/ui/empty-state';
 import { NoticeText } from '@/features/consent/notice-text';
 import { collectableConsents, consentProof } from '@/features/consent/notices';
 import { useCurrentNotices } from '@/features/consent/use-current-notices';
-import { Link, useRouter } from '@/i18n/navigation';
+import { useRouter } from '@/i18n/navigation';
 import { listMyConsents, useRecordMyConsent } from '@/lib/api/generated/endpoints/consent/consent';
 import type {
   ConsentDTO,
@@ -20,29 +18,37 @@ import type {
   MyConsentsDTO,
 } from '@/lib/api/generated/model';
 import { useCursorPages } from '@/lib/api/cursor-pages';
-import { PRIVACY_SETTINGS_PATH } from '@/lib/routes';
 
 import { PRIVACY_CONSENT_PURPOSES } from './privacy-form';
 
 /**
- * Rızalarım (`listMyConsents` + yürürlükteki rıza metinleri): her toplanabilir amaç için metin, güncel durum ve
- * "izin ver" (gösterilen metnin kanıtıyla) / "geri çek" (her zaman serbest). Gizlilik ayarlarının aynası olan
- * amaçlar (keşfedilebilirlik, iletişim paylaşımı) ayar ile birlikte değişmeli: orada yönetilir. Toplanamayan ya da
- * etkinlik kaydına bağlı (`scope_id`) güncel rızalar yalnız geri çekilebilir. Kayıt başına verilen bir amacın
+ * İzinler (koro-design B26 "İzinler" `koro-izinler`; WEB-111, WEB-120): `listMyConsents` + yürürlükteki rıza metinleri
+ * tek satır listesi. Satır: amacın adı (verilebilenlerde altında "Rıza metnini oku"), sağda durum ("Açık"/"Kapalı")
+ * ve metin düğmesi: "İzin ver" (gösterilen metnin kanıtıyla) ya da "Geri çek" (her zaman serbest). Gizlilik ayarlarının
+ * aynası olan amaçlar (keşfedilebilirlik, iletişim paylaşımı) aynı sayfanın "Görünürlük" anahtarlarında yönetilir: o
+ * form varsa burada tekrarlanmaz, yoksa (öğrenci profili yok) yalnız durumuyla görünür. Toplanamayan ya da etkinlik
+ * kaydına bağlı (`scope_id`) güncel rızalar aynı listede, yalnız geri çekilebilir. Kayıt başına verilen bir amacın
  * metni burada da çıkar (sözleşmede amacın kapsam türü yok); izin verme Go'da 422 `consent.scope_required` olur.
- * Tarihçe imleçle sayfalanır.
+ * Tarihçe ("Geçmiş") açılır bölümde, imleçle sayfalanır.
  */
 const MIRRORED = new Set<string>(Object.values(PRIVACY_CONSENT_PURPOSES));
 
 const stateKey = (c: { purpose_code: string; scope_id?: string }) =>
   `${c.purpose_code}:${c.scope_id ?? ''}`;
 
+/** Satır içi metin düğmesi (`koro-metin-dugme`): "Geri çek", "İzin ver". */
+const metinDugme =
+  'inline-flex min-h-11 cursor-pointer items-center border-0 bg-transparent p-0 text-[15px] font-semibold text-foreground underline underline-offset-3 aria-disabled:cursor-not-allowed aria-disabled:opacity-60';
+
 export function ConsentsManager({
   consents,
   audience,
+  mirroredInForm = true,
 }: {
   consents: MyConsentsDTO;
   audience: ListCurrentNoticesAudience;
+  /** Ayna amaçlar sayfadaki gizlilik formunda yönetiliyor mu (öğrenci profili varsa evet). */
+  mirroredInForm?: boolean;
 }) {
   const t = useTranslations('privacy.consents');
   const notices = useCurrentNotices(audience);
@@ -54,9 +60,12 @@ export function ConsentsManager({
   const texts = collectableConsents(notices.data ?? []);
   const titles = new Map(texts.map((n) => [n.purpose_code, n.title]));
   const shownKeys = new Set(texts.map((n) => stateKey(n)));
-  // Metinler yüklenmeden "diğer" listesi kurulmaz (yoksa her izin bir an orada görünür).
+  // Metinler yüklenmeden "diğer" satırlar kurulmaz (yoksa her izin bir an metinsiz görünür).
   const others = notices.data ? consents.current.filter((c) => !shownKeys.has(stateKey(c))) : [];
   const title = (purpose: string) => titles.get(purpose) ?? purpose;
+  const hidden = (purpose: string) => mirroredInForm && MIRRORED.has(purpose);
+  const rows = texts.filter((n) => !hidden(n.purpose_code));
+  const otherRows = others.filter((c) => !hidden(c.purpose_code));
 
   const withdraw = (c: ConsentStateDTO) => () =>
     mutateAsync({
@@ -64,28 +73,27 @@ export function ConsentsManager({
     });
 
   return (
-    <>
-      {/* Landmark değil: sayfanın `#izinler` bölümüyle aynı adı ("İzinler") taşırdı (axe `landmark-unique`). */}
-      <div className="mb-4">
-        <h2 id="consents-current">{t('currentTitle')}</h2>
-        <QueryStatus query={notices} loading={t('loading')} />
-        <CardList>
-          {texts.map((notice) => {
+    <div className="flex flex-col gap-6">
+      <QueryStatus query={notices} loading={t('loading')} />
+      {notices.isSuccess && rows.length === 0 && otherRows.length === 0 ? (
+        <p className="m-0 rounded-2xl bg-muted p-5 text-muted-foreground">{t('noTexts')}</p>
+      ) : null}
+      {rows.length > 0 || otherRows.length > 0 ? (
+        <ul className="m-0 list-none p-0">
+          {rows.map((notice) => {
             const state = current.get(stateKey(notice));
             const granted = state?.state === 'granted';
+            const id = `consent-${notice.purpose_code}`;
             return (
-              <CardListItem key={notice.notice_version_id}>
-                <article aria-labelledby={`consent-${notice.purpose_code}`}>
-                  <h3 id={`consent-${notice.purpose_code}`}>{notice.title}</h3>
-                  <NoticeText notice={notice} summary={t('readText')} />
-                  <ConsentState state={state} />
-                  {MIRRORED.has(notice.purpose_code) ? (
-                    <p>
-                      {t('managedInPrivacy')}{' '}
-                      <Link href={PRIVACY_SETTINGS_PATH}>{t('privacyLink')}</Link>
-                    </p>
-                  ) : granted ? (
-                    <ActionButton run={withdraw(state)} onDone={refresh}>
+              <IzinSatiri
+                key={notice.notice_version_id}
+                id={id}
+                title={notice.title}
+                granted={granted}
+                text={<NoticeText notice={notice} summary={t('readText')} />}
+                action={
+                  MIRRORED.has(notice.purpose_code) ? null : granted ? (
+                    <ActionButton run={withdraw(state)} onDone={refresh} className={metinDugme}>
                       {t('withdraw')}
                     </ActionButton>
                   ) : (
@@ -100,51 +108,68 @@ export function ConsentsManager({
                         })
                       }
                       onDone={refresh}
+                      className={metinDugme}
                     >
                       {t('grant')}
                     </ActionButton>
-                  )}
-                </article>
-              </CardListItem>
+                  )
+                }
+              />
             );
           })}
-        </CardList>
-        {notices.isSuccess && texts.length === 0 ? <p>{t('noTexts')}</p> : null}
-      </div>
-      {others.length > 0 ? (
-        <section aria-labelledby="consents-other">
-          <h2 id="consents-other">{t('otherTitle')}</h2>
-          <p>{t('otherIntro')}</p>
-          <CardList>
-            {others.map((c) => (
-              <CardListItem key={stateKey(c)}>
-                {title(c.purpose_code)}
-                {c.scope_id ? ` (${t('scoped')})` : null} <ConsentState state={c} />
-                {c.state === 'granted' && !MIRRORED.has(c.purpose_code) ? (
-                  <ActionButton run={withdraw(c)} onDone={refresh}>
+          {otherRows.map((c) => (
+            <IzinSatiri
+              key={stateKey(c)}
+              id={`consent-${stateKey(c).replace(/[^A-Za-z0-9_-]/g, '-')}`}
+              title={
+                c.scope_id ? `${title(c.purpose_code)} (${t('scoped')})` : title(c.purpose_code)
+              }
+              granted={c.state === 'granted'}
+              action={
+                c.state === 'granted' && !MIRRORED.has(c.purpose_code) ? (
+                  <ActionButton run={withdraw(c)} onDone={refresh} className={metinDugme}>
                     {t('withdraw')}
                   </ActionButton>
-                ) : null}
-              </CardListItem>
-            ))}
-          </CardList>
-        </section>
+                ) : null
+              }
+            />
+          ))}
+        </ul>
       ) : null}
       <ConsentHistory first={consents} title={title} />
-    </>
+    </div>
   );
 }
 
-function ConsentState({ state }: { state?: ConsentStateDTO }) {
+/** İzin satırı (`koro-ayar-satiri` + `koro-izinler__sag`): ad (ve rıza metni), sağda durum ve eylem. */
+function IzinSatiri({
+  id,
+  title,
+  granted,
+  text,
+  action,
+}: {
+  id: string;
+  title: string;
+  granted: boolean;
+  text?: ReactNode;
+  action: ReactNode;
+}) {
   const t = useTranslations('privacy.consents');
-  const format = useFormatter();
-  if (!state) return <p>{t('stateNone')}</p>;
   return (
-    <p>
-      {t(state.state === 'granted' ? 'stateGranted' : 'stateWithdrawn', {
-        date: format.dateTime(new Date(state.since), { dateStyle: 'medium' }),
-      })}
-    </p>
+    <li
+      aria-labelledby={id}
+      className="flex min-h-13 items-center justify-between gap-4 border-t-[1.5px] py-2 text-[15px] [&_details]:text-sm [&_summary]:min-h-11 [&_summary]:font-semibold"
+    >
+      <div className="flex min-w-0 flex-col">
+        <span id={id}>{title}</span>
+        {text}
+      </div>
+      <span className="inline-flex shrink-0 items-center gap-3 text-muted-foreground">
+        {granted ? t('stateOn') : t('stateOff')}
+        {action}
+      </span>
+    </li>
   );
 }
 
@@ -159,25 +184,28 @@ function ConsentHistory({
   const format = useFormatter();
   const pages = useCursorPages<ConsentDTO>(first, (cursor) => listMyConsents({ cursor }));
   return (
-    <SectionCard aria-labelledby="consents-history">
-      <h2 id="consents-history">{t('historyTitle')}</h2>
-      {pages.items.length === 0 ? <EmptyState title={t('historyEmpty')} /> : null}
-      <ol className="mb-4 list-none divide-y rounded-lg border bg-card p-0 text-sm [&>li]:px-4 [&>li]:py-2">
-        {pages.items.map((item) => (
-          <li key={item.consent_id}>
-            <time dateTime={item.occurred_at}>
-              {format.dateTime(new Date(item.occurred_at), {
-                dateStyle: 'medium',
-                timeStyle: 'short',
+    <details className="border-t-[1.5px] [&>summary]:flex [&>summary]:min-h-13 [&>summary]:cursor-pointer [&>summary]:items-center [&>summary]:font-bold">
+      <summary>{t('historyTitle')}</summary>
+      {pages.items.length === 0 ? (
+        <p className="m-0 pb-4 text-muted-foreground">{t('historyEmpty')}</p>
+      ) : (
+        <ol className="m-0 mb-4 list-none p-0 text-sm text-muted-foreground [&>li]:py-1.5">
+          {pages.items.map((item) => (
+            <li key={item.consent_id}>
+              <time dateTime={item.occurred_at}>
+                {format.dateTime(new Date(item.occurred_at), {
+                  dateStyle: 'medium',
+                  timeStyle: 'short',
+                })}
+              </time>{' '}
+              {t(item.action === 'granted' ? 'historyGranted' : 'historyWithdrawn', {
+                purpose: title(item.purpose_code),
               })}
-            </time>{' '}
-            {t(item.action === 'granted' ? 'historyGranted' : 'historyWithdrawn', {
-              purpose: title(item.purpose_code),
-            })}
-          </li>
-        ))}
-      </ol>
+            </li>
+          ))}
+        </ol>
+      )}
       <LoadMore pages={pages} />
-    </SectionCard>
+    </details>
   );
 }

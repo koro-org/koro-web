@@ -34,7 +34,7 @@ export async function SiteFooter({ variant = 'full' }: { variant?: 'full' | 'leg
     return (
       <footer className="mt-8 bg-muted px-(--kenar) pt-6 pb-8 text-foreground">
         <nav aria-label={t('legalLabel')}>
-          <FooterList links={legal} className="flex flex-wrap justify-center gap-x-6" />
+          <FooterList links={legal} className="flex flex-wrap justify-center gap-x-6" underline />
         </nav>
       </footer>
     );
@@ -78,14 +78,26 @@ export async function SiteFooter({ variant = 'full' }: { variant?: 'full' | 'leg
   );
 }
 
-function FooterList({ links, className }: { links: readonly FooterLink[]; className?: string }) {
+function FooterList({
+  links,
+  className,
+  underline,
+}: {
+  links: readonly FooterLink[];
+  className?: string;
+  /** Hesap kabuğunun hukuki bağlantıları alt çizgili (`koro-hesap__alt a`); tam altbilgide yalnız üzerine gelince. */
+  underline?: boolean;
+}) {
   return (
     <ul className={cn('m-0 list-none p-0', className)}>
       {links.map((link) => (
         <li key={link.href}>
           <Link
             href={link.href}
-            className="inline-flex min-h-11 items-center text-[15px] text-foreground no-underline hover:underline"
+            className={cn(
+              'inline-flex min-h-11 items-center text-[15px] text-foreground',
+              underline ? 'underline underline-offset-3' : 'no-underline hover:underline',
+            )}
           >
             {link.label}
           </Link>

@@ -69,7 +69,11 @@ export default async function Page({ params }: LocaleParams) {
       <section aria-labelledby={CONSENTS_SECTION_ID} className="scroll-mt-24">
         <BolumBasligi id={CONSENTS_SECTION_ID}>{t('page.consents')}</BolumBasligi>
         <div className="pt-4">
-          <ConsentsManager consents={consents} audience={noticeAudience(me.signup_persona)} />
+          <ConsentsManager
+            consents={consents}
+            audience={noticeAudience(me.signup_persona)}
+            mirroredInForm={Boolean(privacy)}
+          />
         </div>
       </section>
       <section aria-labelledby={ACCESS_GRANTS_SECTION_ID} className="scroll-mt-24">

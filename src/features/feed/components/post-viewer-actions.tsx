@@ -1,11 +1,14 @@
+import { BookmarkIcon, HeartIcon, MoreHorizontalIcon } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 import { type ReactNode, Suspense } from 'react';
 
-import { actionBarClassName } from '@/components/ui/action-bar';
-import { SignInAction } from '@/features/public/components/sign-in-action';
+import { signInHref } from '@/features/public/components/sign-in-action';
+import { Link } from '@/i18n/navigation';
 import { hasSessionCookie } from '@/lib/api/server';
+import { cn } from '@/lib/utils';
 
 import { loadViewerPost } from '../viewer';
+import { postActionIconClassName } from './post-action-styles';
 import { PostReaderActions } from './post-reader-actions';
 
 /**
@@ -24,15 +27,30 @@ export async function PostViewerActions({
   likeCount?: number;
 }) {
   const t = await getTranslations('feed');
+  // Anonim okur: oturumlu okurun eylem satırıyla aynı görünüm (kalp + sayı, yer imi, `⋯`); her biri girişe, dönüşte
+  // bu sayfaya götürür (Go'ya istek yok).
+  const href = signInHref(returnPath);
   const signIn = (
-    <ul className={actionBarClassName}>
-      <li>
-        <SignInAction returnPath={returnPath}>{t('like')}</SignInAction>
-      </li>
-      <li>
-        <SignInAction returnPath={returnPath}>{t('report.openPost')}</SignInAction>
-      </li>
-    </ul>
+    <div className="flex flex-wrap items-center gap-1">
+      <Link href={href} rel="nofollow" className={postActionIconClassName}>
+        <HeartIcon aria-hidden="true" />
+        <span className="sr-only">{t('like')}</span>
+        {likeCount !== undefined ? (
+          <span>
+            {likeCount}
+            <span className="sr-only"> {t('likesSuffix')}</span>
+          </span>
+        ) : null}
+      </Link>
+      <Link href={href} rel="nofollow" className={postActionIconClassName}>
+        <BookmarkIcon aria-hidden="true" />
+        <span className="sr-only">{t('saveToList')}</span>
+      </Link>
+      <Link href={href} rel="nofollow" className={cn(postActionIconClassName, 'ml-auto')}>
+        <MoreHorizontalIcon aria-hidden="true" />
+        <span className="sr-only">{t('report.openPost')}</span>
+      </Link>
+    </div>
   );
   return (
     <Suspense fallback={signIn}>

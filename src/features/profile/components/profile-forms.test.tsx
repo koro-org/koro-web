@@ -79,7 +79,7 @@ describe('AccountForm', () => {
     server.use(getUpdateMeMockHandler(async (info) => (await calls.record(info), me)));
     renderWithProviders(<AccountForm me={account} />);
     const user = userEvent.setup();
-    await user.click(screen.getByRole('radio', { name: 'İngilizce' }));
+    await user.selectOptions(screen.getByLabelText('Dil'), 'en-US');
     await user.click(screen.getByRole('button', { name: 'Bilgilerimi güncelle' }));
     await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Kaydedildi.'));
     expect(calls.bodies).toEqual([{ locale: 'en-US' }]);
@@ -90,7 +90,7 @@ describe('AccountForm', () => {
     renderWithProviders(<AccountForm me={account} />);
     expect(screen.queryByLabelText('Doğum tarihi')).toBeNull();
     expect(screen.getByText('17 Mayıs 2004').getAttribute('datetime')).toBe('2004-05-17');
-    expect(screen.getByRole('link', { name: 'Düzeltme başvurusu yap' }).getAttribute('href')).toBe(
+    expect(screen.getByRole('link', { name: 'KVKK talebi' }).getAttribute('href')).toBe(
       '/ayarlar/kvkk',
     );
   });
@@ -102,7 +102,7 @@ describe('AccountForm', () => {
     const field = screen.getByLabelText('Doğum tarihi');
     expect(field.hasAttribute('required')).toBe(false);
     const user = userEvent.setup();
-    await user.click(screen.getByRole('radio', { name: 'İngilizce' }));
+    await user.selectOptions(screen.getByLabelText('Dil'), 'en-US');
     await user.click(screen.getByRole('button', { name: 'Bilgilerimi güncelle' }));
     await waitFor(() => expect(calls.bodies).toEqual([{ locale: 'en-US' }]));
     await user.type(field, '2004-05-17');

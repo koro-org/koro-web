@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 
+import { siteTabListClassName, siteTabTriggerClassName } from '@/components/ui/tab-styles';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { KoroDurum } from '@/features/me/components/site-page';
 import { Link, usePathname } from '@/i18n/navigation';
@@ -49,7 +50,7 @@ export function InboxView({ pending, all }: { pending: InboxRow[]; all: InboxRow
                 href={row.href}
                 aria-current={current ? 'page' : undefined}
                 className={cn(
-                  'flex items-center gap-3 border-b px-2 py-4 text-foreground no-underline hover:bg-secondary focus-visible:outline-3 focus-visible:outline-ring',
+                  'flex min-h-19 items-center gap-3 border-b px-2 py-3 text-foreground max-[479px]:flex-wrap no-underline hover:bg-secondary focus-visible:outline-3 focus-visible:outline-ring',
                   current && 'bg-secili-zemin',
                 )}
               >
@@ -58,12 +59,12 @@ export function InboxView({ pending, all }: { pending: InboxRow[]; all: InboxRow
                   className={cn('size-2.5 shrink-0 rounded-full', row.unread && 'bg-koro-mor')}
                 />
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="font-bold break-words">
+                  <span className={cn('break-words', row.unread ? 'font-bold' : 'font-semibold')}>
                     {row.unread ? <span className="sr-only">{t('inbox.unreadPrefix')}</span> : null}
                     <span dir="auto">{row.company}</span>
                   </span>
                   {row.subject ? (
-                    <span dir="auto" className="break-words">
+                    <span dir="auto" className="text-[15px] break-words">
                       {row.subject}
                     </span>
                   ) : null}
@@ -74,7 +75,7 @@ export function InboxView({ pending, all }: { pending: InboxRow[]; all: InboxRow
                     {row.detail}
                   </span>
                 </span>
-                <KoroDurum tur={row.status.tone} className="shrink-0">
+                <KoroDurum tur={row.status.tone} className="shrink-0 max-[479px]:ml-[22px]">
                   {row.status.label}
                 </KoroDurum>
               </Link>
@@ -89,8 +90,8 @@ export function InboxView({ pending, all }: { pending: InboxRow[]; all: InboxRow
     <div>
       {heading}
       <Tabs defaultValue={pending.length > 0 ? 'bekleyen' : 'tumu'}>
-        <TabsList aria-label={t('inbox.label')} className="border-t">
-          <TabsTrigger value="bekleyen">
+        <TabsList aria-label={t('inbox.label')} className={cn(siteTabListClassName, 'gap-8')}>
+          <TabsTrigger value="bekleyen" className={siteTabTriggerClassName}>
             {t('inbox.pending')}
             {pending.length > 0 ? (
               <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-koro-mor px-1.5 text-xs leading-5 font-bold text-koro-mor-ustu tabular-nums">
@@ -98,7 +99,9 @@ export function InboxView({ pending, all }: { pending: InboxRow[]; all: InboxRow
               </span>
             ) : null}
           </TabsTrigger>
-          <TabsTrigger value="tumu">{t('inbox.all')}</TabsTrigger>
+          <TabsTrigger value="tumu" className={siteTabTriggerClassName}>
+            {t('inbox.all')}
+          </TabsTrigger>
         </TabsList>
         <TabsContent value="bekleyen">{list(pending, t('inbox.pendingEmpty'))}</TabsContent>
         <TabsContent value="tumu">{list(all, t('inbox.allEmpty'))}</TabsContent>

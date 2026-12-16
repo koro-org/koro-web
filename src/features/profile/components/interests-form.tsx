@@ -8,6 +8,7 @@ import { ApiForm } from '@/components/forms/api-form';
 import { ChoiceGroup, SubmitButton } from '@/components/forms/fields';
 import { SavedStatus } from '@/components/forms/saved-status';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { buttonVariants } from '@/components/ui/button';
 import { SectionCard } from '@/components/ui/card';
 import { useRouter } from '@/i18n/navigation';
 import { useUpdateMyStudentProfile } from '@/lib/api/generated/endpoints/students/students';
@@ -43,8 +44,14 @@ export function InterestsForm({ interests }: { interests: StudentProfileSelfDTO[
   const form = useApiForm(schema, { interests: [...interests] });
 
   return (
-    <SectionCard id={INTERESTS_SECTION_ID} aria-labelledby="interests-title">
-      <h2 id="interests-title">{t('title')}</h2>
+    <SectionCard
+      id={INTERESTS_SECTION_ID}
+      aria-labelledby="interests-title"
+      className="flex flex-col gap-4 bg-transparent p-5 sm:p-5 [&_form]:mb-0"
+    >
+      <h2 id="interests-title" className="my-0 text-lg leading-6 font-bold tracking-[-0.01em]">
+        {t('title')}
+      </h2>
       <ApiForm
         id="interests"
         form={form}
@@ -64,10 +71,13 @@ export function InterestsForm({ interests }: { interests: StudentProfileSelfDTO[
         <ChoiceGroup
           name="interests"
           max={INTERESTS_MAX}
+          appearance="cip"
           hint={t('hint', { max: INTERESTS_MAX })}
           options={INTERESTS.map((value) => ({ value, label: tCategory(value) }))}
         />
-        <SubmitButton>{t('submit')}</SubmitButton>
+        <SubmitButton className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
+          {t('submit')}
+        </SubmitButton>
         <SavedStatus saved={saved} />
       </ApiForm>
     </SectionCard>
