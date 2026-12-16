@@ -4,7 +4,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { LoadMore } from '@/components/load-more';
-import { CardList, CardListItem } from '@/components/ui/card-list';
+import { CardList, CardListItem, cardSubheadingClassName } from '@/components/ui/card-list';
 import { DescriptionList } from '@/components/ui/description-list';
 import { EmptyState } from '@/components/ui/empty-state';
 import { descriptionToText } from '@/features/events-manage/description';
@@ -144,7 +144,7 @@ function OfferingApproval({
       {description ? <p>{description}</p> : null}
       {o.deliverables.length > 0 ? (
         <>
-          <h3>{t('deliverables')}</h3>
+          <h3 className={cardSubheadingClassName}>{t('deliverables')}</h3>
           <CardList>
             {o.deliverables.map((d) => (
               <CardListItem key={d.key}>{d.label}</CardListItem>

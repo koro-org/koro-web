@@ -2,7 +2,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 
 import { Badge, statusBadgeVariant } from '@/components/ui/badge';
 import { SectionCard } from '@/components/ui/card';
-import { CardList, CardListItem } from '@/components/ui/card-list';
+import { CardList, CardListItem, cardSubheadingClassName } from '@/components/ui/card-list';
 import { DescriptionList } from '@/components/ui/description-list';
 import { RichText } from '@/features/events/components/rich-text';
 import { toRichBlocks } from '@/features/events/rich-text';
@@ -28,6 +28,8 @@ export function OfferingDetails({
   const sectionId = (part: string) => `offering-${offering.offering_id}-${part}`;
   const labelledBy = (part: string) =>
     titleId ? `${sectionId(part)} ${titleId}` : sectionId(part);
+  // Liste kartında bölümler teklif başlığının altındadır (WEB-124); ayrıntı sayfasında sayfa bölümüdür (taban `h2`).
+  const subheading = titleId ? cardSubheadingClassName : undefined;
   const t = useTranslations('offerings');
   const format = useFormatter();
   const when = (iso: string) =>
@@ -106,7 +108,9 @@ export function OfferingDetails({
       </DescriptionList>
       {a ? (
         <SectionCard aria-labelledby={labelledBy('approval')}>
-          <h2 id={sectionId('approval')}>{t('approval.title')}</h2>
+          <h2 id={sectionId('approval')} className={subheading}>
+            {t('approval.title')}
+          </h2>
           <p>{t(`approval.explain.${offering.status}`)}</p>
           <DescriptionList>
             <dt>{t('fields.sold')}</dt>
@@ -187,7 +191,9 @@ export function OfferingDetails({
         </SectionCard>
       ) : null}
       <section aria-labelledby={labelledBy('deliverables')}>
-        <h2 id={sectionId('deliverables')}>{t('fields.deliverables')}</h2>
+        <h2 id={sectionId('deliverables')} className={subheading}>
+          {t('fields.deliverables')}
+        </h2>
         <CardList>
           {offering.deliverables.map((d) => (
             <CardListItem key={d.key}>{d.label}</CardListItem>
@@ -196,7 +202,9 @@ export function OfferingDetails({
       </section>
       {blocks.length > 0 ? (
         <SectionCard aria-labelledby={labelledBy('description')}>
-          <h2 id={sectionId('description')}>{t('fields.description')}</h2>
+          <h2 id={sectionId('description')} className={subheading}>
+            {t('fields.description')}
+          </h2>
           <RichText blocks={blocks} />
         </SectionCard>
       ) : null}

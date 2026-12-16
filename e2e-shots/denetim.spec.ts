@@ -17,7 +17,9 @@ import { test } from '../e2e/test';
  *     ile kısaltılan `truncate` hariç);
  *   - `basliklar`: taban başlık kuralının (`globals.css` `@layer base` `h1–h3`) yazı boyunu ya da ağırlığını
  *     değiştirdiği başlıklar: kural CSSOM'dan silinip yeniden ölçülür, fark yazılır (sınıfla boyutlanan başlıkta fark
- *     yoktur). Önceki koşuyla karşılaştırma ve sınıfsız başlıkların gözden geçirilmesi için.
+ *     yoktur). Önceki koşuyla karşılaştırma ve sınıfsız başlıkların gözden geçirilmesi için;
+ *   - `sinifsiz` (WEB-124): taban katmanın sınıfsız öğe kurallarının (`a`, `button`, `main` içi liste, form denetimi)
+ *     uygulandığı görünür öğeler, tür başına; taban görünümün nerelere dokunduğunu görmek için.
  * Ayrı çalıştırma: `npm run shots -- denetim`; yalnız ekran görüntüleri: `npm run shots -- ekranlar`.
  */
 const CIKTI =
@@ -32,7 +34,9 @@ type Olcum = {
   sigmayanlar: string[];
   basliklar: string[];
   silinenKural: number;
+  sinifsiz: Partial<Record<SinifsizTur, string[]>>;
 };
+type SinifsizTur = 'baglanti' | 'dugme' | 'liste' | 'denetim';
 type Kayit = { rota: string; desen: string; durum: 'ok' | 'hata'; mesaj?: string } & Partial<Olcum>;
 
 const ROTALAR = listRoutes().map((r) => ({ ...r, yol: fillPattern(r.pattern, routeParam) }));
@@ -58,6 +62,12 @@ function yaz(kayit: Kayit) {
       tasan: sayfalar.filter((k) => (k.tasanlar?.length ?? 0) > 0).map((k) => k.rota),
       sigmayan: sayfalar.filter((k) => (k.sigmayanlar?.length ?? 0) > 0).map((k) => k.rota),
       baslik: sayfalar.filter((k) => (k.basliklar?.length ?? 0) > 0).map((k) => k.rota),
+      sinifsiz: Object.fromEntries(
+        (['baglanti', 'dugme', 'liste', 'denetim'] as const).map((tur) => [
+          tur,
+          sayfalar.filter((k) => (k.sinifsiz?.[tur]?.length ?? 0) > 0).map((k) => k.rota),
+        ]),
+      ),
     },
     sayfalar,
   };
@@ -65,7 +75,7 @@ function yaz(kayit: Kayit) {
   renameSync(`${DOSYA}.tmp`, DOSYA);
 }
 
-/** Tarayıcıda çalışır: yukarıdaki dört ölçüm. */
+/** Tarayıcıda çalışır: yukarıdaki ölçümler (`page.evaluate` işlevi kendi içinde kapalı olmalı). */
 function olc(genislik: number): Olcum {
   const ad = (el: Element) => {
     const sinif = typeof el.className === 'string' ? el.className.trim().split(/\s+/) : [];
@@ -148,12 +158,32 @@ function olc(genislik: number): Olcum {
     }
   });
 
+  // Taban katmanın sınıfsız öğe seçicileri (`globals.css` `@layer base`; aynı seçiciler, `:where` olmadan).
+  const turler: Record<SinifsizTur, string> = {
+    baglanti: 'a:not([class])',
+    dugme: 'button:not([class])',
+    liste: 'main ul:not([class], nav ul), main ol:not([class], nav ol)',
+    denetim:
+      "input:not([type='checkbox'], [type='radio'], [type='file'], [type='hidden'], [class]), select:not([class]), textarea:not([class])",
+  };
+  const sinifsiz: Olcum['sinifsiz'] = {};
+  for (const [tur, secici] of Object.entries(turler) as [SinifsizTur, string][]) {
+    const bulunan = Array.from(document.querySelectorAll(secici))
+      .filter((el) => {
+        const r = el.getBoundingClientRect();
+        return r.width > 0 && r.height > 0;
+      })
+      .map((el) => ad(el));
+    if (bulunan.length > 0) sinifsiz[tur] = bulunan;
+  }
+
   return {
     belgeTasmasi: document.documentElement.scrollWidth - genislik,
     tasanlar,
     sigmayanlar,
     basliklar: degisen,
     silinenKural,
+    sinifsiz,
   };
 }
 
@@ -185,7 +215,7 @@ for (const oturumlu of [false, true]) {
         yaz(kayit);
         const say = (l?: string[]) => l?.length ?? 0;
         console.log(
-          `[denetim] ${rota.yol}: taşma ${kayit.belgeTasmasi ?? '-'}, taşan ${say(kayit.tasanlar)}, sığmayan ${say(kayit.sigmayanlar)}, başlık ${say(kayit.basliklar)}${kayit.mesaj ? ` (${kayit.mesaj})` : ''}`,
+          `[denetim] ${rota.yol}: taşma ${kayit.belgeTasmasi ?? '-'}, taşan ${say(kayit.tasanlar)}, sığmayan ${say(kayit.sigmayanlar)}, başlık ${say(kayit.basliklar)}, sınıfsız ${Object.values(kayit.sinifsiz ?? {}).flat().length}${kayit.mesaj ? ` (${kayit.mesaj})` : ''}`,
         );
       });
     }
