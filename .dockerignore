@@ -19,3 +19,6 @@ lighthouserc.json
 lighthouse-report
 playwright-report
 test-results
+# Tasarım ekran görüntüsü aracı (WEB-118): e2e/ ve playwright.config.ts'i içe aktarır, imaja girmez
+e2e-shots
+playwright.shots.config.ts
