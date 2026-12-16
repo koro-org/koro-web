@@ -1,25 +1,32 @@
+import { ArrowLeftIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
+import { TakvimYapragi } from '@/components/koro/takvim-yapragi';
+import { Link } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
 
 /**
- * Etkinlik detay şablonu (07 §4.2 "D"; WEB-099). Koro etkinliği ve toplanan etkinlik aynı iskeleti kullanır, yalnız
- * yuvalar değişir.
+ * Etkinlik ayrıntı şablonu (koro-design S1 `koro-detay`; 07 §4.2 "D", WEB-099 → WEB-109). Koro etkinliği ve toplanan
+ * etkinlik aynı iskeleti kullanır, yalnız yuvalar değişir.
  *
- * - **≥ 1024 px iki sütun:** solda (7/12) görsel ve gövde (Hakkında, Konum, Düzenleyen, sayfa sonu bağlantısı); sağda
- *   (5/12) yapışkan sütun: başlık, bilgi satırları, kayıt kartı (tek birincil eylem + tek satır), ikincil simgeler.
- * - **< 1024 px tek sütun:** görsel · başlık · bilgiler · gövde; altta **yapışkan çubuk** (solda kısa tarih, sağda
- *   birincil düğme; düğme yoksa durum satırı).
+ * - **≥ 768 px iki sütun (9:10):** solda görsel ve altında gövde (Hakkında, Konum, Düzenleyen; aralarında çizgi); sağda
+ *   bilgi sütunu (1024 px üstünde yapışkan): kategori hapı, takvim yaprağı + başlık (`h1`), kulüp satırı, olgular
+ *   (tarih, yer), kayıt kartı (yalnız ≥ 1024 px: tek birincil eylem + tek satır), ikincil düğmeler (Paylaş, Takvime ekle).
+ * - **< 768 px tek sütun:** görsel · bilgi · gövde.
+ * - **< 1024 px:** kayıt kartının yerine sayfanın altına sabit **eylem çubuğu** (S1 `koro-kayit-cubugu`: solda kısa
+ *   tarih ve tek satır, sağda birincil düğme). Bu sayfada telefon alt menüsü gizlenir (`globals.css`,
+ *   `data-koro-eylem-cubugu`).
  *
- * Birincil eylem iki yerde çizilir (kart ve çubuk), ama her genişlikte yalnız biri görünür (`hidden lg:block` /
- * `lg:hidden` → `display: none`, erişilebilirlik ağacında tek düğme). Eylem açılıp form ya da sonuç gösterince
- * (`[data-expanded]`) yapışkanlık kalkar: uzun form ekrana sabitlenmez, akışta kendi yerinde açılır.
- *
- * DOM sırası okuma sırasıdır: başlık (`h1`) önce, görsel sonra (mobilde görsel `order` ile üste alınır; görsel odak
- * almaz). Mobil çubuk, oturum açıkken sitenin alt menüsünün (`[data-site-bottom-bar]`, WEB-094) üstünde durur.
+ * Birincil eylem iki yerde çizilir (kart ve çubuk), ama her genişlikte yalnız biri görünür (`display: none`;
+ * erişilebilirlik ağacında tek düğme). DOM sırası okuma sırasıdır: başlık (`h1`) görselden önce (görsel süstür, odak
+ * almaz; dar ekranda `order` ile üste alınır).
  */
 export function EventDetailLayout({
+  back,
+  category,
+  date,
   title,
+  organizer,
   facts,
   media,
   card,
@@ -27,65 +34,148 @@ export function EventDetailLayout({
   bar,
   secondary,
   children,
-  footer,
+  notice,
   head,
+  cardAlways = false,
 }: {
+  /** Sayfanın başındaki geri bağlantısı ("← Etkinlikler"). */
+  back: { href: string; label: string };
+  /** Kategori hapı ("Atölye"). */
+  category?: string;
+  /** Başlığın yanındaki takvim yaprağı (başlangıç anı + saat dilimi). */
+  date: { startsAt: string; timeZone: string };
   title: string;
-  /** Başlığın altındaki bilgi satırları (düzenleyen, tarih, yer). */
+  /** Başlığın altındaki kulüp satırı (amblem, ad, tik, üniversite). */
+  organizer?: ReactNode;
+  /** Olgular: tarih, yer. */
   facts: ReactNode;
   /** Kapak, afiş ya da yedek kapak. */
   media: ReactNode;
-  /** Kayıt kartının içi: birincil eylem ve altındaki tek satır (masaüstü). */
+  /** Kayıt kartının içi (≥ 1024 px). */
   card: ReactNode;
-  /** Kayıt kartının ekran okuyucu başlığı ("Katılım"). */
+  /** Kayıt kartının ekran okuyucu başlığı ("Etkinlik Kaydı"). */
   cardLabel: string;
-  /** Mobil yapışkan çubuk: kısa tarih ve birincil eylem (ya da durum satırı). */
-  bar: { when: string; action: ReactNode };
-  /** Kartın altındaki ikincil simge eylemleri (paylaş, takvime ekle). */
+  /**
+   * Eylem çubuğu (< 1024 px): kısa tarih; `action` kartla aynı yuva: birincil düğme (`data-slot="cta-action"`, sağda)
+   * ve tek satır (`data-slot="cta-note"`, tarihin altında).
+   */
+  bar: { when: ReactNode; action?: ReactNode };
+  /** Kartın altındaki ikincil düğmeler (paylaş, takvime ekle). */
   secondary?: ReactNode;
-  /** Sol sütunun gövdesi (bölümler). */
+  /** Gövde bölümleri (`DetailSection`). */
   children?: ReactNode;
-  /** Gövdenin sonu: "Bilgi hatalı mı? Bildir". */
-  footer?: ReactNode;
+  /** Başlığın üstündeki hata iletisi (son yer doldu). */
+  notice?: ReactNode;
   /** Sayfa başına girecek görünmez öğeler (JSON-LD). */
   head?: ReactNode;
+  /**
+   * Toplanan etkinlik (S1 `koro-toplanan__kart`): kart her genişlikte görünür, gölgesiz; birincil düğme yalnız 1024 px
+   * üstünde (altında eylem çubuğunda).
+   */
+  cardAlways?: boolean;
 }) {
   return (
-    <main id="main">
+    <main id="main" className="-mt-3 sm:-mt-5">
       {head}
-      <article className="grid gap-6 lg:grid-cols-12 lg:gap-x-12 lg:gap-y-8">
-        <div className="flex flex-col gap-4 lg:sticky lg:top-24 lg:col-span-5 lg:col-start-8 lg:row-span-2 lg:row-start-1 lg:self-start lg:has-[[data-expanded]]:static">
-          <header className="flex flex-col gap-3">
-            <h1 className="m-0">{title}</h1>
+      <p className="my-3">
+        <Link
+          href={back.href}
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-full text-[15px] font-semibold text-foreground no-underline hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          <ArrowLeftIcon aria-hidden="true" className="size-4.5" />
+          {back.label}
+        </Link>
+      </p>
+      {notice}
+      <article className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,9fr)_minmax(0,10fr)] md:items-start md:gap-x-8 md:gap-y-10 lg:gap-x-16">
+        <div className="flex min-w-0 flex-col gap-4 md:col-start-2 md:row-span-2 md:row-start-1 lg:sticky lg:top-(--s1-yapis)">
+          <header className="flex min-w-0 flex-col gap-4">
+            {category ? (
+              <p className="m-0 flex">
+                <span className="rounded-full bg-secondary px-3.5 py-1.5 text-sm leading-[18px] font-semibold text-secondary-foreground">
+                  {category}
+                </span>
+              </p>
+            ) : null}
+            <div className="flex items-start gap-4">
+              <TakvimYapragi
+                date={date.startsAt}
+                timeZone={date.timeZone}
+                size="sm"
+                className="mt-2 lg:mt-1"
+              />
+              <h1 className="m-0 min-w-0 text-balance break-words">{title}</h1>
+            </div>
+            {organizer}
             {facts}
           </header>
           <section
             aria-label={cardLabel}
             data-slot="event-card"
-            className="hidden rounded-koro-kart border bg-card p-5 lg:flex lg:flex-col lg:gap-3 [&_[data-slot=cta-action]]:w-full [&_[data-slot=cta-action]>a]:w-full [&_[data-slot=cta-action]>button]:w-full"
+            className={cn(
+              'mt-2 flex-col gap-3 rounded-koro-kart bg-card p-5',
+              cardAlways
+                ? 'flex shadow-[inset_0_0_0_1.5px_var(--border)] max-lg:[&_[data-slot=cta-action]]:hidden'
+                : 'hidden shadow-[var(--card-shadow),inset_0_0_0_1.5px_var(--border)] lg:flex',
+              '[&_[data-slot=cta-action]]:w-full [&_[data-slot=cta-action]>a]:min-h-14 [&_[data-slot=cta-action]>a]:w-full [&_[data-slot=cta-action]>a]:text-[17px] [&_[data-slot=cta-action]>button]:min-h-14 [&_[data-slot=cta-action]>button]:w-full [&_[data-slot=cta-action]>button]:text-[17px]',
+            )}
           >
             {card}
           </section>
-          {secondary ? <div className="flex flex-wrap items-center gap-1">{secondary}</div> : null}
-        </div>
-        <div className="-order-1 lg:order-none lg:col-span-7 lg:row-start-1">{media}</div>
-        <div className="flex min-w-0 flex-col gap-8 lg:col-span-7 lg:row-start-2">
-          {children}
-          {footer ? <div className="text-sm text-muted-foreground">{footer}</div> : null}
+          {secondary ? <div className="flex flex-wrap gap-2">{secondary}</div> : null}
         </div>
         <div
-          data-slot="event-bar"
           className={cn(
-            'sticky bottom-3 z-30 flex items-center justify-between gap-3 rounded-full border bg-card py-2 pr-2 pl-5 shadow-card lg:hidden',
-            'max-md:[body:has([data-site-bottom-bar])_&]:bottom-[calc(var(--s1-alt-cubuk)+13px+env(safe-area-inset-bottom))]',
-            '[&_[data-slot=cta-note]]:hidden',
-            'has-[[data-expanded]]:static has-[[data-expanded]]:flex-col has-[[data-expanded]]:items-stretch has-[[data-expanded]]:rounded-koro-kart has-[[data-expanded]]:p-4 has-[[data-expanded]]:shadow-none has-[[data-expanded]]:[&>p]:hidden',
+            'relative -order-1 overflow-hidden rounded-koro-pano md:order-none md:col-start-1 md:row-start-1',
+            "after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:shadow-[inset_0_0_0_1px_var(--s1-kapak-cizgi)] after:content-['']",
           )}
         >
-          <p className="m-0 min-w-0 text-sm font-semibold tabular-nums">{bar.when}</p>
+          {media}
+        </div>
+        {children ? (
+          <div className="flex min-w-0 flex-col md:col-start-1 md:row-start-2 [&>*+*]:mt-8 [&>*+*]:border-t [&>*+*]:pt-8">
+            {children}
+          </div>
+        ) : null}
+      </article>
+      <div
+        data-koro-eylem-cubugu=""
+        className="fixed inset-x-3 bottom-[calc(12px+env(safe-area-inset-bottom))] z-30 rounded-full bg-card py-2 pr-2 pl-5 shadow-[var(--golge-katman),inset_0_0_0_1px_var(--border)] sm:right-auto sm:left-1/2 sm:w-[min(560px,calc(100%-2*var(--kenar)))] sm:-translate-x-1/2 lg:hidden"
+      >
+        <div
+          className={cn(
+            'grid min-h-12 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 text-[13px] leading-[18px] text-muted-foreground',
+            '[&_[data-slot=cta-note]]:col-start-1 [&_[data-slot=cta-note]]:row-start-2 [&_[data-slot=cta-note]]:text-[13px] [&_[data-slot=cta-note]]:leading-[18px]',
+            '[&_[data-slot=cta-action]]:col-start-2 [&_[data-slot=cta-action]]:row-span-2 [&_[data-slot=cta-action]]:row-start-1',
+            '[&_[data-slot=cta-extra]]:hidden [&_[data-slot=cta-status]]:hidden',
+          )}
+        >
+          <strong className="col-start-1 row-start-1 block text-[15px] leading-5 text-foreground tabular-nums">
+            {bar.when}
+          </strong>
           {bar.action}
         </div>
-      </article>
+      </div>
     </main>
+  );
+}
+
+/** Gövde bölümü (S1 `koro-detay__bolum`): 22 px başlık; bölümler arasında çizgi (şablon verir). */
+export function DetailSection({
+  id,
+  title,
+  children,
+}: {
+  id: string;
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <section aria-labelledby={id}>
+      <h2 id={id} className="mt-0 mb-3 text-[22px] leading-7 font-bold tracking-[-0.015em]">
+        {title}
+      </h2>
+      {children}
+    </section>
   );
 }

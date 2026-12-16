@@ -3,6 +3,7 @@
 import { Share2Icon } from 'lucide-react';
 
 import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { toast } from '@/components/ui/toast';
 
 /**
@@ -14,12 +15,18 @@ export function ShareButton({
   title,
   label,
   copied,
+  appearance = 'icon',
 }: {
   url: string;
   title: string;
   label: string;
   /** Panoya kopyalanınca toast metni. */
   copied: string;
+  /**
+   * `icon`: yalnız simge (başlıkta beyaz yuvarlak, S1 `koro-ikon-dugme--sessiz`); `text`: simgeli küçük ikincil düğme
+   * (etkinlik ayrıntısı, S1 `koro-detay__eylemler`).
+   */
+  appearance?: 'icon' | 'text';
 }) {
   async function share() {
     if (typeof navigator.share === 'function') {
@@ -37,13 +44,25 @@ export function ShareButton({
       // Pano izni yok; sessiz (adres çubuğunda zaten var).
     }
   }
+  if (appearance === 'text') {
+    return (
+      <button
+        type="button"
+        onClick={share}
+        className={buttonVariants({ variant: 'secondary', size: 'sm' })}
+      >
+        <Share2Icon aria-hidden="true" />
+        {label}
+      </button>
+    );
+  }
   return (
     <button
       type="button"
       onClick={share}
       aria-label={label}
       title={label}
-      className={buttonVariants({ variant: 'ghost', size: 'icon' })}
+      className={cn(buttonVariants({ size: 'icon' }), 'bg-card text-foreground hover:bg-accent')}
     >
       <Share2Icon aria-hidden="true" />
     </button>

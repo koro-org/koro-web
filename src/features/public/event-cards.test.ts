@@ -17,7 +17,7 @@ const view = (over: Partial<EventCardView> = {}): EventCardView => ({
   timeZone: 'Europe/Istanbul',
   locationName: 'B-Blok',
   city: 'Ankara',
-  organizer: { kind: 'club', name: 'Sky Lab', slug: 'sky-lab' },
+  organizer: { kind: 'club', orgId: 'org-1', name: 'Sky Lab', slug: 'sky-lab' },
   ...over,
 });
 

@@ -1,3 +1,4 @@
+import { UserPlusIcon } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 import { type ReactNode, Suspense } from 'react';
 
@@ -25,8 +26,11 @@ export async function OrgActions({
   returnPath,
   pageOrgIds,
   layout = 'page',
+  name,
 }: {
   orgId: string;
+  /** Kuruluşun adı (başlıkta takip toast'ı). */
+  name?: string;
   /** Kulüp sayfası: "Kulübe katıl" da gösterilir. */
   joinable: boolean;
   returnPath: string;
@@ -39,18 +43,10 @@ export async function OrgActions({
   const report = await getTranslations('feed.report');
   const signIn =
     layout === 'header' ? (
-      <ul className={cn(actionBarClassName, 'my-0')}>
-        <li>
-          <SignInAction returnPath={returnPath} appearance={{ variant: 'default' }}>
-            {t('follow')}
-          </SignInAction>
-        </li>
-        {joinable ? (
-          <li>
-            <SignInAction returnPath={returnPath}>{t('join')}</SignInAction>
-          </li>
-        ) : null}
-      </ul>
+      <SignInAction returnPath={returnPath} appearance={{ variant: 'default' }}>
+        <UserPlusIcon aria-hidden="true" />
+        {t('follow')}
+      </SignInAction>
     ) : (
       <ul className={cn(actionBarClassName, card && 'my-0')}>
         {joinable && !card ? (
@@ -80,6 +76,7 @@ export async function OrgActions({
         joinable={joinable && !card}
         card={card}
         layout={layout}
+        name={name}
         batch={pageOrgIds ?? [orgId]}
         signIn={signIn}
       />
@@ -92,6 +89,7 @@ async function ViewerActions({
   joinable,
   card,
   layout,
+  name,
   batch,
   signIn,
 }: {
@@ -99,6 +97,7 @@ async function ViewerActions({
   joinable: boolean;
   card: boolean;
   layout: 'page' | 'header';
+  name?: string;
   batch: readonly string[];
   signIn: ReactNode;
 }) {
@@ -111,6 +110,7 @@ async function ViewerActions({
       joinable={joinable}
       followOnly={card}
       layout={layout}
+      name={name}
       initial={relations.get(orgId) ?? NO_RELATION}
     />
   );

@@ -11,6 +11,8 @@ import {
 import { expect, test } from './test';
 
 const T = tr.public.filters;
+/** Etkinlik listesinin arama alanı (S1 `koro-fb`: etiket "Etkinlik ya da kulüp ara", yer tutucu "Etkinlik ara"). */
+const SEARCH = tr.events.searchLabel;
 
 /**
  * WEB-069: public etkinlik, kulüp ve şirket listelerinde arama + süzgeç. Durum adreste, form JS'siz çalışır; imleç
@@ -26,7 +28,11 @@ test.describe('JavaScript kapalı', () => {
     page,
   }) => {
     await page.goto('/etkinlikler');
-    await page.getByRole('main').getByLabel(T.searchEvents).fill('robotik');
+    await page.getByRole('main').getByLabel(SEARCH).fill('robotik');
+    // "Filtre" penceresi JS ister; JS'siz aynı alanlar ana formdaki "Filtreler" bölmesinde (WEB-109).
+    await expect(
+      page.getByRole('main').getByRole('button', { name: T.sheet, exact: true }),
+    ).toBeHidden();
     await page.getByText(T.more, { exact: true }).click();
     await page.getByLabel(tr.events.category).selectOption('workshop');
     await page.getByLabel(tr.public.city).fill('Ankara');
@@ -37,13 +43,13 @@ test.describe('JavaScript kapalı', () => {
     expect(query.get('ara')).toBe('robotik');
     expect(query.get('kategori')).toBe('workshop');
     expect(query.get('sehir')).toBe('Ankara');
-    await expect(page.getByRole('main').getByLabel(T.searchEvents)).toHaveValue('robotik');
+    await expect(page.getByRole('main').getByLabel(SEARCH)).toHaveValue('robotik');
     await expect(page.getByLabel(tr.events.category)).toHaveValue('workshop');
     await expect(page.getByLabel(tr.public.city)).toHaveValue('Ankara');
 
     await page.getByRole('link', { name: T.clear, exact: true }).click();
     await expect(page).toHaveURL(/\/etkinlikler$/);
-    await expect(page.getByRole('main').getByLabel(T.searchEvents)).toHaveValue('');
+    await expect(page.getByRole('main').getByLabel(SEARCH)).toHaveValue('');
   });
 });
 
@@ -117,5 +123,5 @@ test('Go’nun reddedeceği süzgeç değerleri yok sayılır, sayfa 404 olmaz',
   );
   expect(response?.status()).toBe(200);
   await expect(page.locator('main#main h1')).toHaveText(tr.events.listTitle);
-  await expect(page.getByRole('main').getByLabel(T.searchEvents)).toHaveValue('');
+  await expect(page.getByRole('main').getByLabel(SEARCH)).toHaveValue('');
 });

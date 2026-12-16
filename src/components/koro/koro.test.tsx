@@ -76,34 +76,10 @@ describe('tarih yardımcıları', () => {
 });
 
 describe('etkinlikRozeti', () => {
-  const now = new Date('2026-12-04T09:00:00+03:00');
-
-  it('tek rozet, öncelik: İptal > Bugün > Son 5 yer > Ücretsiz > Yeni', () => {
-    const all = {
-      ...EVENT,
-      cancelled: true,
-      spotsLeft: 2,
-      free: true,
-      addedAt: '2026-12-04T08:00:00+03:00',
-    };
-    expect(etkinlikRozeti(all, now)).toEqual({ kind: 'cancelled' });
-    expect(etkinlikRozeti({ ...all, cancelled: false }, now)).toEqual({ kind: 'today' });
-    const tomorrow = { ...all, cancelled: false, startsAt: '2026-12-05T19:00:00+03:00' };
-    expect(etkinlikRozeti(tomorrow, now)).toEqual({ kind: 'lastSpots', count: 2 });
-    expect(etkinlikRozeti({ ...tomorrow, spotsLeft: 6 }, now)).toEqual({ kind: 'free' });
-    expect(etkinlikRozeti({ ...tomorrow, spotsLeft: 0, free: false }, now)).toEqual({
-      kind: 'new',
-    });
-    expect(
-      etkinlikRozeti(
-        { ...tomorrow, free: false, spotsLeft: undefined, addedAt: '2026-12-01T00:00:00Z' },
-        now,
-      ),
-    ).toBeUndefined();
-  });
-
-  it('saat verilmezse zamana bağlı rozet (Bugün, Yeni) yok', () => {
-    expect(etkinlikRozeti({ ...EVENT, addedAt: '2026-12-04T08:00:00+03:00' })).toBeUndefined();
+  it('yalnız "İptal edildi"; "Son N yer", "Ücretsiz", "Bugün", "Yeni" yok (S1 metin kuralı)', () => {
+    expect(etkinlikRozeti({ cancelled: true })).toEqual({ kind: 'cancelled' });
+    expect(etkinlikRozeti({ cancelled: false })).toBeUndefined();
+    expect(etkinlikRozeti(EVENT)).toBeUndefined();
   });
 });
 
@@ -244,16 +220,17 @@ describe('EtkinlikKarti', () => {
     expect(koro.container.querySelector('[data-slot="kaynak-rozeti"]')).toBeNull();
   });
 
-  it('rozet ve kaydet yuvası; çevrim içi; "eklendi" satırı', () => {
+  it('iptal rozeti ve kaydet yuvası; çevrim içi; öneri gerekçesi', () => {
     renderWithProviders(
       <EtkinlikKarti
-        event={{ ...EVENT, online: true, spotsLeft: 3, addedAt: '2026-12-04T06:00:00+03:00' }}
-        now={new Date('2026-12-03T09:00:00+03:00')}
-        showAdded
+        event={{ ...EVENT, online: true, cancelled: true, spotsLeft: 3 }}
+        reason="Takip ettiğin kulüp"
         save={<button type="button">kaydet</button>}
       />,
     );
-    expect(screen.getByText('Son 3 yer')).toBeTruthy();
+    expect(screen.getByText(K.event.badges.cancelled)).toBeTruthy();
+    expect(screen.queryByText('Son 3 yer')).toBeNull();
+    expect(screen.getByText('Takip ettiğin kulüp')).toBeTruthy();
     expect(screen.getByText(K.event.online)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'kaydet' })).toBeTruthy();
   });
@@ -370,10 +347,11 @@ describe('FilterBar ve DateChips', () => {
       '/etkinlikler?ara=robotik&tarih=bugun',
     );
     expect(screen.getByRole('link', { name: F.clear }).getAttribute('href')).toBe('/etkinlikler');
-    expect(form.querySelector('details')?.hasAttribute('open')).toBe(false);
+    // S1: bütün alanlar "Filtre (n)" penceresinde; sayı değeri olan alanlardan.
+    expect(screen.getByRole('button', { name: 'Filtre (1)' })).toBeTruthy();
   });
 
-  it('filtre yokken temizle ve etkin çip yok; ek alan doluysa bölme açık', () => {
+  it('filtre yokken temizle ve etkin çip yok; pencere alanının değeri ana formda JS\'siz "Filtreler" bölmesiyle taşınır', () => {
     const { unmount } = renderWithProviders(<FilterBar path="/kulupler" dates={{}} />);
     expect(screen.queryByRole('link', { name: F.clear })).toBeNull();
     unmount();
@@ -383,8 +361,16 @@ describe('FilterBar ve DateChips', () => {
         more={[{ kind: 'text', name: 'sehir', label: 'Şehir', value: 'Van' }]}
       />,
     );
-    expect(screen.getByRole('search').querySelector('details')?.hasAttribute('open')).toBe(true);
-    expect(screen.getByLabelText('Şehir')).toHaveProperty('value', 'Van');
+    const form = screen.getByRole<HTMLFormElement>('search');
+    // Gizli alan değil, düzenlenebilir alan: aynı ad gönderimde iki kez gitmez (WEB-109 JS'siz yedek).
+    expect(form.querySelector('input[type="hidden"][name="sehir"]')).toBeNull();
+    expect(new FormData(form).getAll('sehir')).toEqual(['Van']);
+    const fallback = form.querySelector('details[data-slot="filter-bar-fallback"]')!;
+    expect(fallback.hasAttribute('open')).toBe(true);
+    expect(within(fallback as HTMLElement).getByText(F.more)).toBeTruthy();
+    expect(within(fallback as HTMLElement).getByLabelText('Şehir')).toHaveProperty('value', 'Van');
+    expect(screen.getByRole('button', { name: 'Filtre (1)' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Van filtresini kaldır' })).toBeTruthy();
   });
 
   it('ana sayfa tarih çipleri liste sayfasına götürür', () => {

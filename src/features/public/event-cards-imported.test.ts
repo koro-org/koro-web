@@ -61,7 +61,7 @@ describe('importedEventKart (WEB-098)', () => {
       startsAt: '2026-12-05T14:00:00Z',
       endsAt: '2026-12-05T16:00:00Z',
       timeZone: 'Europe/Istanbul',
-      organizer: { kind: 'club', name: 'Sky Lab', slug: 'sky-lab' },
+      organizer: { kind: 'club', orgId: 'org-1', name: 'Sky Lab', slug: 'sky-lab' },
     });
     const imported = importedEventKart(view);
     expect(sortEventCards([koro, imported, imported]).map((c) => c.kind)).toEqual([

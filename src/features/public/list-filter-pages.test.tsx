@@ -85,23 +85,32 @@ describe('süzgeç formu', () => {
     expect(form.getAttribute('method')).toBe('get');
     expect(form.getAttribute('action')).toBeNull();
     const field = within(form);
-    expect(field.getByLabelText(T.searchEvents)).toHaveProperty('value', 'robotik');
-    expect(field.getByLabelText(T.searchEvents).getAttribute('name')).toBe('ara');
+    expect(field.getByLabelText(tr.events.searchLabel)).toHaveProperty('value', 'robotik');
+    expect(field.getByLabelText(tr.events.searchLabel).getAttribute('name')).toBe('ara');
+    // Satır içi seçiciler; öteki alanlar "Filtre" penceresinde ve ana formun JS'siz "Filtreler" bölmesinde (WEB-109);
+    // kulüp adı düzenlenmez, gizli alanla taşınır. Her ad gönderimde bir kez gider.
     expect(field.getByLabelText(tr.events.category)).toHaveProperty('value', 'workshop');
-    expect(field.getByLabelText(tr.events.format)).toHaveProperty('value', 'online');
-    expect(field.getByLabelText(tr.public.city)).toHaveProperty('value', 'Ankara');
     expect(field.getByLabelText(T.university)).toHaveProperty('value', UNIVERSITY_ID);
-    expect(field.getByLabelText(T.club)).toHaveProperty('value', 'robotik');
-    expect(field.getByLabelText(T.from)).toHaveProperty('value', '2026-11-01');
-    expect(field.getByLabelText(T.to)).toHaveProperty('value', '2026-12-01');
-    expect(form.querySelector('details')?.hasAttribute('open')).toBe(true);
+    const submitted = new FormData(form as HTMLFormElement);
+    const sent = (name: string) => submitted.getAll(name);
+    expect(sent('bicim')).toEqual(['online']);
+    expect(sent('sehir')).toEqual(['Ankara']);
+    expect(sent('kulup')).toEqual(['robotik']);
+    expect(sent('baslangic')).toEqual(['2026-11-01']);
+    expect(sent('bitis')).toEqual(['2026-12-01']);
+    expect(sent('kategori')).toEqual(['workshop']);
+    expect(form.querySelector('input[type="hidden"][name="kulup"]')).toHaveProperty(
+      'value',
+      'robotik',
+    );
+    expect(field.getByRole('button', { name: 'Filtre (7)' })).toBeTruthy();
     expect(form.querySelector('[name="sonraki"]')).toBeNull();
   });
 
   it('süzgeç yokken alanlar kapalı, temizleme bağlantısı yok', async () => {
     await renderPage(events.default);
     const form = screen.getByRole('search', { name: T.label });
-    expect(form.querySelector('details')?.hasAttribute('open')).toBe(false);
+    expect(within(form).getByRole('button', { name: T.sheet })).toBeTruthy();
     expect(screen.queryByRole('link', { name: T.clear })).toBeNull();
     // Hiç etkinlik yok: tek cümle + "Kulüpleri keşfet" (07 §4.10).
     expect(screen.getByText(tr.events.agenda.empty)).toBeTruthy();
@@ -221,7 +230,7 @@ describe('süzgeç formu', () => {
     server.use(problem('get', '/api/v1/universities', { status: 503, code: 'unavailable' }));
     await renderPage(events.default);
     expect(screen.queryByLabelText(T.university)).toBeNull();
-    expect(screen.getByLabelText(T.searchEvents)).toBeTruthy();
+    expect(screen.getByLabelText(tr.events.searchLabel)).toBeTruthy();
   });
 });
 

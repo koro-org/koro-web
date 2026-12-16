@@ -4,31 +4,34 @@ import type { ReactNode } from 'react';
 import { PublicImage } from '@/features/public/components/public-image';
 import { cn } from '@/lib/utils';
 
-import { KirpmaKapak } from './kirpma-kapak';
+import { KoroIsaret } from './koro-isaret';
 import { Amblem } from './kulup-karti';
 
 /** Başlığın görünüm modeli (kulüp ya da üniversite; eşleme kendi alanında). */
 export type KulupBasligiVerisi = {
-  /** Kararlı kimlik: yedek bant kadrajı ve amblem rengi (kulüp/üniversite kimliği). */
+  /** Kararlı kimlik: amblem rengi (kulüp/üniversite kimliği). */
   id: string;
   name: string;
   /** Logo yoksa amblemde yazılan kısaltma ("YTÜ"); verilmezse adın baş harfleri. */
   abbr?: string;
   logoUrl?: string;
-  /** Kapak fotoğrafı (kalıcı public medya); yoksa `KirpmaKapak` bandı. */
+  /** Kapak fotoğrafı (kalıcı public medya); yoksa marka bandı (mandalina zeminde işaret). */
   coverUrl?: string;
   /** Doğrulama tiki (sahiplenilmiş kulüp, 07 §6.3); `verifiedLabel` erişilebilir adı. */
   verified?: boolean;
   verifiedLabel?: string;
-  /** Tek satır bilgi parçaları: "YTÜ · Teknoloji · 1.240 takipçi". Boş parça yazılmaz. */
+  /** Tek satır bilgi parçaları: "İTÜ · Sanat". Boş parça yazılmaz. */
   meta?: readonly (string | undefined)[];
+  /** Bilgi satırının başındaki simge (üniversitede konum). */
+  metaIcon?: ReactNode;
 };
 
 /**
- * Kulüp başlığı (koro-design `KulupBasligi`, 07 §5.1, AS §4.4): kapak ya da marka bandı, bandın altına taşan amblem,
- * sayfanın **tek `h1`'i** (ad + doğrulama tiki), tek satır bilgi, sosyal simgeler (`social`), eylemler (`actions`:
- * "Takip et" tek birincil, ikinciller `⋯`) ve sekmeler (`tabs`, `LinkTabs`). Açıklama paragrafı yok (07 ilke 2;
- * "Hakkında" sekmesinde). Üniversite sayfası da aynı başlığı kullanır (kampüsün keşif sayfası, AS §4.5).
+ * Kulüp başlığı (koro-design S1 `koro-kulup-basligi koro-profil-basligi`; WEB-100 → WEB-109): açık mavi zeminli,
+ * köşeli kutu. Üstte kapak ya da marka bandı (96 px, 768 px üstünde 160 px), bandın altına taşan amblem (72 → 112 px),
+ * sayfanın **tek `h1`'i** (ad + doğrulama tiki), tek satır bilgi, sağda eylemler (`actions`: "Takip et" tek birincil,
+ * paylaş simgesi) ve kutunun altında çizgiyle ayrılmış sekmeler (`tabs`, `LinkTabs`). Açıklama paragrafı yok ("Hakkında"
+ * sekmesinde). Üniversite sayfası da aynı başlığı kullanır.
  */
 export function KulupBasligi({
   data,
@@ -45,43 +48,66 @@ export function KulupBasligi({
 }) {
   const meta = (data.meta ?? []).filter(Boolean).join(' · ');
   return (
-    <header data-slot="kulup-basligi" className={cn('mb-6 flex min-w-0 flex-col', className)}>
-      <div className="relative h-28 overflow-hidden rounded-koro-kart bg-muted sm:h-44">
+    <header
+      data-slot="kulup-basligi"
+      className={cn(
+        'flex min-w-0 flex-col overflow-hidden rounded-koro-pano bg-secondary text-foreground',
+        className,
+      )}
+    >
+      <div className="relative h-24 overflow-hidden bg-koro-mandalina md:h-40">
         {data.coverUrl ? (
           <PublicImage src={data.coverUrl} alt="" className="size-full object-cover" />
         ) : (
-          <KirpmaKapak fill decorative ratio="genis" seed={data.id} />
+          <KoroIsaret
+            tone="renkli"
+            className="absolute -top-22.5 -left-22.5 w-95 max-w-none md:-top-37.5 md:-left-75 md:w-205"
+          />
         )}
       </div>
-      <div className="flex min-w-0 flex-col gap-3 px-1 sm:flex-row sm:items-end sm:justify-between sm:gap-6 sm:px-4">
-        <div className="flex min-w-0 flex-col gap-2">
-          <Amblem
-            name={data.name}
-            abbr={data.abbr}
-            seed={data.id}
-            logoUrl={data.logoUrl}
-            className="-mt-[38px] self-start sm:-mt-14 sm:size-28 sm:rounded-[30px] sm:border-[5px] sm:text-4xl"
-          />
-          <div className="flex min-w-0 items-center gap-2">
-            <h1 className="my-0 min-w-0 text-[32px] leading-[38px] font-bold tracking-[-0.02em] break-words sm:text-5xl sm:leading-[52px]">
-              {data.name}
-            </h1>
+      <div
+        className={cn(
+          'flex flex-wrap items-end gap-x-4 gap-y-3 px-5 pb-4 md:px-10 md:pb-5',
+          !tabs && 'pb-5 md:pb-8',
+        )}
+      >
+        <Amblem
+          name={data.name}
+          abbr={data.abbr}
+          seed={data.id}
+          logoUrl={data.logoUrl}
+          className="-mt-9 size-18 rounded-[20px] border-4 border-secondary text-2xl md:-mt-14 md:size-28 md:rounded-[30px] md:border-[5px] md:text-4xl"
+        />
+        <div className="min-w-0 flex-[1_1_220px]">
+          <h1 className="m-0 flex flex-wrap items-center gap-2 text-[26px] leading-[1.1] font-bold tracking-[-0.03em] text-balance break-words md:text-4xl">
+            {data.name}
             {data.verified ? (
               <BadgeCheckIcon
                 role="img"
                 aria-label={data.verifiedLabel}
-                className="size-7 shrink-0 text-primary"
+                className="size-6 shrink-0 text-primary"
               />
             ) : null}
-          </div>
+          </h1>
           {meta ? (
-            <p className="m-0 text-[15px] text-muted-foreground tabular-nums">{meta}</p>
+            <p className="mt-1 mb-0 flex flex-wrap items-center gap-1.5 text-[15px] text-muted-foreground">
+              {data.metaIcon}
+              {meta}
+            </p>
           ) : null}
           {social}
         </div>
-        {actions ? <div className="shrink-0 sm:pb-1">{actions}</div> : null}
+        {actions ? (
+          <div className="flex flex-[1_1_100%] flex-wrap items-center gap-3 md:flex-none [&>a:first-child]:max-md:flex-1 [&>button:first-child]:max-md:flex-1">
+            {actions}
+          </div>
+        ) : null}
       </div>
-      {tabs ? <div className="mt-6 min-w-0">{tabs}</div> : null}
+      {tabs ? (
+        <div className="border-t-[1.5px] px-5 md:px-10 [&_[data-slot=link-tabs]]:mb-0 [&_ul]:gap-8 [&_ul]:border-b-0">
+          {tabs}
+        </div>
+      ) : null}
     </header>
   );
 }

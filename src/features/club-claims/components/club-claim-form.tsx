@@ -47,7 +47,14 @@ const schema = z
     }
   });
 
-export function ClubClaimForm({ clubId }: { clubId: string }) {
+export function ClubClaimForm({
+  clubId,
+  onClaimed,
+}: {
+  clubId: string;
+  /** Başarıda taleplerim sayfası yerine (kulüp sayfasının sahiplenme penceresi, WEB-109). */
+  onClaimed?: () => void;
+}) {
   const t = useTranslations('clubClaims.form');
   const router = useRouter();
   const idempotency = useIdempotencyKeeper();
@@ -78,7 +85,8 @@ export function ClubClaimForm({ clubId }: { clubId: string }) {
       }}
       onSuccess={() => {
         idempotency.reset();
-        router.push(CLUB_CLAIMS_PATH);
+        if (onClaimed) onClaimed();
+        else router.push(CLUB_CLAIMS_PATH);
       }}
     >
       <TextField name="role_in_club" hint={t('roleHint')} autoComplete="off" required />

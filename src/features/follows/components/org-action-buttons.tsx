@@ -14,6 +14,7 @@ import { okData } from '@/lib/api/http';
 import { cn } from '@/lib/utils';
 
 import { NO_RELATION, type OrgRelation } from '../relations';
+import { FollowButton } from './follow-button';
 
 /**
  * Oturumlu okurun org eylemleri (public kulüp/şirket sayfası): kulübe katıl, takip et/bırak, sessize al/aç, kuruluşu
@@ -28,8 +29,11 @@ export function OrgActionButtons({
   followOnly = false,
   layout = 'page',
   initial = NO_RELATION,
+  name,
 }: {
   orgId: string;
+  /** Kuruluşun adı (başlıktaki takip düğmesinin toast metni). */
+  name?: string;
   joinable: boolean;
   /** Liste kartı: yalnız takip et/bırak. */
   followOnly?: boolean;
@@ -80,21 +84,17 @@ export function OrgActionButtons({
   );
   const report = <ReportAction target={{ target_type: 'org', target_id: orgId }} />;
   if (header) {
+    // S1 başlığı (WEB-109): "Takip et" / "Takip ediliyor" (bırakma onaylı) tek birincil eylem; katıl, sessize al ve
+    // şikâyet `⋯` menüsünde (prototipte yok, işlev korunur).
     return (
-      <ul className={cn(actionBarClassName, 'my-0')}>
-        <li>{follow}</li>
-        {joinable ? (
-          <li>
-            <JoinClubButton clubId={orgId} membership={initial.membership} />
-          </li>
-        ) : null}
-        <li>
-          <MoreActions label={t('more')}>
-            {mute}
-            {report}
-          </MoreActions>
-        </li>
-      </ul>
+      <>
+        <FollowButton orgId={orgId} name={name ?? ''} initial={initial.following} />
+        <MoreActions label={t('more')}>
+          {joinable ? <JoinClubButton clubId={orgId} membership={initial.membership} /> : null}
+          {mute}
+          {report}
+        </MoreActions>
+      </>
     );
   }
   return (

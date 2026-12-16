@@ -43,3 +43,20 @@ export function campusSections(
       .sort((a, b) => b.count - a.count || a.category.localeCompare(b.category)),
   };
 }
+
+/** Kampüs sayfasının gün listesindeki en çok kart (S1 `koro-uni-liste`). */
+export const CAMPUS_LIST = 24;
+
+/**
+ * Kampüs sayfasının gün listesi (koro-design S1 `universite`, WEB-109): Koro ve toplanan yaklaşan etkinlikler tek
+ * listede, başlangıca göre, en çok `CAMPUS_LIST`. Günlere bölme `groupByDay` ile (çağıranda).
+ */
+export function campusCards(
+  events: readonly EventCardView[],
+  imported: readonly ImportedEventView[] = [],
+): EtkinlikKartiVerisi[] {
+  return sortEventCards([
+    ...events.map((e) => koroEventKart(e)),
+    ...imported.map((e) => importedEventKart(e)),
+  ]).slice(0, CAMPUS_LIST);
+}

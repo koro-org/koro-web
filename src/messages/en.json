@@ -1144,10 +1144,17 @@
         "today": "Today",
         "tomorrow": "Tomorrow",
         "weekend": "This weekend",
-        "thisWeek": "This week"
+        "thisWeek": "This week",
+        "all": "All"
       },
       "city": "City",
-      "allCities": "All cities"
+      "allCities": "All cities",
+      "selected": "Selected filters",
+      "sheet": "Filter",
+      "sheetCount": "Filter ({count})",
+      "showResults": "Show results",
+      "fromDate": "Start date",
+      "toDate": "End date"
     },
     "showMore": "Show more",
     "exploreEvents": "Explore events"
@@ -1156,26 +1163,38 @@
     "metaTitle": "A platform for students, clubs, universities and companies",
     "metaDescription": "On Koro, clubs announce their events and students find events and opportunities in one place. Students verify with their university email.",
     "title": "What's on campus this week?",
-    "stats": "{events, plural, one {# event} other {# events}} · {clubs, plural, one {# club} other {# clubs}} · {universities, plural, one {# university} other {# universities}}",
     "week": {
       "title": "This week",
-      "all": "See all"
-    },
-    "categories": {
-      "title": "Categories"
+      "all": "See all",
+      "error": "We couldn’t load events right now. Check your connection and try again.",
+      "empty": "No events this week.",
+      "emptyBody": "Look at next week or browse clubs."
     },
     "universities": {
       "title": "Universities",
-      "all": "All universities"
+      "all": "See all",
+      "next": "Next up"
     },
     "clubs": {
       "title": "Clubs",
-      "all": "All clubs"
+      "all": "See all"
     },
     "band": {
-      "label": "Clubs and companies",
+      "label": "For clubs and companies",
       "clubs": "Manage your club",
-      "companies": "For companies"
+      "companies": "For companies",
+      "clubsBody": "Create events, manage registrations and door check-in on Koro.",
+      "companiesBody": "Sponsor club events and reach students with your announcements."
+    },
+    "lead": "Find club events. Register here for the ones opened on Koro.",
+    "forYou": {
+      "title": "For you",
+      "more": "Announcements and opportunities"
+    },
+    "nextWeek": {
+      "title": "Next week",
+      "all": "See all",
+      "koro": "Register on Koro"
     }
   },
   "clubs": {
@@ -1225,7 +1244,8 @@
     "allCategories": "All categories",
     "empty": "No clubs yet.",
     "noResults": "No clubs match these filters.",
-    "loading": "Loading clubs…"
+    "loading": "Loading clubs…",
+    "upcoming": "Upcoming"
   },
   "universities": {
     "listTitle": "Universities",
@@ -1239,7 +1259,7 @@
     "thisWeek": "This week",
     "upcoming": "Upcoming events",
     "allEvents": "All events",
-    "noEvents": "No upcoming events.",
+    "noEvents": "No upcoming events on this campus.",
     "categoriesTitle": "Categories",
     "clubCount": "{count, plural, one {# club} other {# clubs}}",
     "search": "Search universities",
@@ -1251,7 +1271,10 @@
     },
     "empty": "No universities yet.",
     "noResults": "No universities match these filters.",
-    "loading": "Loading universities…"
+    "loading": "Loading universities…",
+    "backHome": "Home",
+    "filterEmpty": "No events match these filters.",
+    "filterEmptyBody": "Change the date."
   },
   "events": {
     "listTitle": "Events",
@@ -1306,7 +1329,8 @@
         "notRequired": "No registration needed",
         "ended": "Ended",
         "cancelled": "Cancelled",
-        "cancelledWithReason": "Cancelled: {reason}"
+        "cancelledWithReason": "Cancelled: {reason}",
+        "fullBadge": "Full"
       }
     },
     "agenda": {
@@ -1315,8 +1339,14 @@
       "emptyWindow": "No events on these dates.",
       "noResults": "No events match these filters.",
       "exploreClubs": "Explore clubs",
-      "day": "{weekday}, {date}"
-    }
+      "day": "{weekday}, {date}",
+      "count": "{count, plural, one {# event} other {# events}}"
+    },
+    "allCategories": "All categories",
+    "searchPlaceholder": "Search events",
+    "searchLabel": "Search events or clubs",
+    "loading": "Loading events…",
+    "explore": "Explore events"
   },
   "eventSearch": {
     "q": "Search events",
@@ -3118,7 +3148,51 @@
     },
     "waitlistPosition": "Your place: {position}",
     "viewRegistration": "View your registration",
-    "alreadyRegistered": "You are registered for this event ({status})."
+    "alreadyRegistered": "You are registered for this event ({status}).",
+    "waitlistJoin": "Join the waiting list",
+    "approvalLine": "Confirmed once the club approves",
+    "sheetTitle": "Event registration",
+    "back": "Cancel",
+    "registered": "You’re registered",
+    "showTicket": "Show ticket",
+    "confirmedLine": "Your registration is confirmed",
+    "cancel": "Cancel registration",
+    "awaiting": "Awaiting approval",
+    "onWaitlist": "On the waiting list",
+    "leaveWaitlist": "Leave the waiting list",
+    "awaitingLine": "We’ll let you know when the club approves.",
+    "waitlistLine": "If a spot opens, your ticket comes here.",
+    "cancelTitle": "Cancel your registration?",
+    "cancelBody": "Your spot goes to the first person on the waiting list. If you register again later, you join the queue.",
+    "cancelConfirm": "Cancel my registration",
+    "leaveTitle": "Leave the waiting list?",
+    "leaveBody": "Your place is removed. If you join again, you go to the end of the list.",
+    "leaveConfirm": "Leave the list",
+    "cancelledToast": "Your registration was cancelled.",
+    "leftToast": "You left the waiting list.",
+    "waitlistNote": "The event is full. Your registration joins the waiting list.",
+    "approvalNote": "Your registration is confirmed once the club approves.",
+    "signInTitle": "Sign in to register.",
+    "signInBody": "After signing in you come back here and finish your registration.",
+    "signIn": "Sign in",
+    "createAccount": "Create account",
+    "done": {
+      "pendingTitle": "We received your registration.",
+      "pendingBody": "We’ll let you know when the club approves.",
+      "viewRegistration": "View your registration",
+      "stubPosition": "No. {position}",
+      "stubWaiting": "Queue",
+      "waitlistTitle": "You’re on the waiting list. Your place: {position}.",
+      "waitlistTitleBare": "You’re on the waiting list.",
+      "waitlistBody": "If a spot opens, your ticket comes here.",
+      "toTickets": "Go to tickets",
+      "stubEntry": "Entry",
+      "confirmedTitle": "You’re registered.",
+      "confirmedBody": "Show your ticket at the door. We’ll remind you a day before.",
+      "addToCalendar": "Add to your calendar",
+      "showTicket": "Show ticket"
+    },
+    "fullBadge": "Full"
   },
   "notifications": {
     "title": "Notifications",
@@ -3320,7 +3394,12 @@
       "withdrawJoin": "Withdraw request",
       "leave": "Leave",
       "withdrawClaim": "Withdraw claim",
-      "more": "More actions"
+      "more": "More actions",
+      "followToast": "Following {name}.",
+      "following": "Following",
+      "unfollowTitle": "Unfollow?",
+      "unfollowBody": "You will no longer see this club’s new events.",
+      "cancel": "Cancel"
     },
     "myClubs": {
       "title": "My clubs",
@@ -8582,6 +8661,16 @@
       "evidenceFileHint": "Optional: appointment letter, minutes etc. PDF, JPEG or PNG, at most {mb} MB.",
       "evidenceRequired": "Write the evidence or attach an evidence file.",
       "submit": "Send claim"
+    },
+    "sheet": {
+      "title": "Claim this club",
+      "signInTitle": "Sign in to claim.",
+      "signInBody": "You’ll come back here after signing in.",
+      "signIn": "Sign in",
+      "doneTitle": "We received your application.",
+      "doneBody": "We’ll let you know when the review is done. You can follow it on your clubs page.",
+      "back": "Back to the club page",
+      "toMyClubs": "Go to my clubs"
     }
   },
   "legal": {
@@ -8951,18 +9040,21 @@
     "newTab": "({host}, opens in a new tab)",
     "removal": {
       "open": "Report",
-      "title": "Ask to remove this record",
-      "intro": "Choose why the record should be removed. We do not ask for a name or contact details; the record is hidden at once.",
+      "title": "What’s wrong with this listing?",
+      "intro": "No account needed.",
       "reason": "Reason",
       "reasons": {
-        "personal_data": "It contains personal data",
-        "incorrect": "The information is wrong",
+        "personal_data": "Contains personal information",
+        "incorrect": "The details are wrong",
         "copyright": "Copyright",
         "cancelled": "The event was cancelled",
-        "other": "Another reason"
+        "other": "Something else"
       },
-      "submit": "Ask for removal",
-      "done": "The record is hidden; our team will review it."
+      "submit": "Report",
+      "done": "We hid the listing; our team will review it.",
+      "cancel": "Cancel",
+      "doneTitle": "Thank you.",
+      "back": "Back to events"
     },
     "suggestions": {
       "title": "Event suggestions",
@@ -8973,6 +9065,16 @@
       "promoteHint": "The draft gets the title, time, place and category only; you set registration and capacity.",
       "reject": "Decline",
       "rejectConfirm": "Decline this suggestion? The list will not show this event again."
+    },
+    "detail": {
+      "sourceLine": "Source: {host}",
+      "registerAtSource": "Registration is on the source page",
+      "reportPrompt": "Is something wrong?",
+      "sourcesPrompt": "Where do we collect events from?",
+      "sources": "Sources",
+      "managePrompt": "Is this your club?",
+      "manage": "Manage the event",
+      "openForm": "Open the form"
     }
   }
 }

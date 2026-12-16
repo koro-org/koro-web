@@ -1,57 +1,100 @@
-import { ArrowUpRightIcon, CalendarPlusIcon } from 'lucide-react';
+import { ArrowUpRightIcon, BadgeCheckIcon, CircleAlertIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ComponentType, ReactNode } from 'react';
 
 import { KirpmaKapak } from '@/components/koro/kirpma-kapak';
-import { Badge } from '@/components/ui/badge';
+import { Amblem } from '@/components/koro/kulup-karti';
 import { buttonVariants } from '@/components/ui/button';
 import { PublicImage } from '@/features/public/components/public-image';
+import { DurumRozeti } from '@/features/registration/components/registration-parts';
+import { Link } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
 
 import type { CtaNote } from '../detail';
 
 /**
- * D şablonunun (07 §4.2) Koro ve toplanan etkinlikte ortak küçük parçaları. Hepsi senkron (sunucu ve istemcide,
- * testte `renderWithProviders` ile çizilir).
+ * Ayrıntı şablonunun (koro-design S1 `koro-detay`) Koro ve toplanan etkinlikte ortak küçük parçaları. Hepsi senkron
+ * (sunucu ve istemcide, testte `renderWithProviders` ile çizilir).
  */
 
-/** Görsel yuvası: 4:5 çerçeve, afiş/kapak kırpılmadan (`object-contain`, kenarda `zemin-ton`); yoksa yedek kapak. */
+/** Görsel yuvası (S1 `koro-detay__gorsel`): 4:5 çerçeve, afiş kırpılmadan (`object-contain`); yoksa dikey kırpma kapak. */
 export function EventMedia({
   src,
   alt,
   seed,
-  label,
 }: {
   src?: string;
   alt: string;
   /** Yedek kapağın kadraj anahtarı (düzenleyen kimliği/adı). */
   seed: string;
-  /** Yedek kapaktaki çip (düzenleyen adı). */
-  label?: string;
 }) {
-  const frame = 'max-h-[70svh] w-full overflow-hidden rounded-koro-kart';
   if (src) {
     return (
-      <div className={cn(frame, 'aspect-[4/5] bg-secondary')}>
+      <div className="aspect-[4/5] max-h-[70svh] w-full overflow-hidden bg-secondary">
         <PublicImage src={src} alt={alt} className="size-full object-contain" />
       </div>
     );
   }
-  // Yedek kapak: ortak `KirpmaKapak` dikey kadrajı (DS 300:380, 4:5'e en yakın onaylı oran).
+  return <KirpmaKapak seed={seed} ratio="dikey" decorative className="w-full" />;
+}
+
+/**
+ * Başlığın altındaki kulüp satırı (S1 `koro-detay__kulup`): 32 px amblem, ad (kulüp sayfasına), doğrulama tiki ve
+ * üniversite hapı. Kulübün kartı okunamazsa yalnız ad.
+ */
+export function Organizer({
+  name,
+  href,
+  seed,
+  logoUrl,
+  verified,
+  university,
+}: {
+  name: string;
+  href?: string;
+  seed: string;
+  logoUrl?: string;
+  verified?: boolean;
+  university?: string;
+}) {
+  const t = useTranslations('koro.club');
   return (
-    <KirpmaKapak
-      seed={seed}
-      label={label}
-      ratio="dikey"
-      decorative
-      className={cn(frame, 'border')}
-    />
+    <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-base leading-[22px]">
+      <Amblem
+        name={name}
+        seed={seed}
+        logoUrl={logoUrl}
+        className="size-8 rounded-[10px] border-0 text-[13px]"
+      />
+      {href ? (
+        <Link
+          href={href}
+          className="inline-flex min-h-11 items-center font-bold text-foreground no-underline hover:underline"
+        >
+          {name}
+        </Link>
+      ) : (
+        <span className="font-bold">{name}</span>
+      )}
+      {verified ? (
+        <BadgeCheckIcon
+          role="img"
+          aria-label={t('verified')}
+          className="size-5 shrink-0 text-primary"
+        />
+      ) : null}
+      {university ? (
+        <span className="ml-1 rounded-full bg-secondary px-2.5 py-0.5 text-[13px] leading-[18px] font-semibold text-secondary-foreground">
+          {university}
+        </span>
+      ) : null}
+    </p>
   );
 }
 
-/** Başlığın altındaki simgeli bilgi satırları (düzenleyen, tarih, yer). Değeri olmayan satır çizilmez. */
+/** Olgular (S1 `koro-detay__olgular`): simgeli satırlar (tarih, yer). Değeri olmayan satır çizilmez. */
 export function FactList({ children }: { children: ReactNode }) {
-  return <ul className="m-0 flex list-none flex-col gap-2 p-0 text-base">{children}</ul>;
+  return <ul className="m-0 flex list-none flex-col gap-2 p-0 text-base leading-6">{children}</ul>;
 }
 
 export function Fact({
@@ -65,8 +108,8 @@ export function Fact({
   children: ReactNode;
 }) {
   return (
-    <li className="flex min-w-0 items-start gap-2">
-      <Icon aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
+    <li className="flex min-w-0 items-start gap-3">
+      <Icon aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-primary" />
       <span className="sr-only">{label}: </span>
       <span className="min-w-0 break-words">{children}</span>
     </li>
@@ -74,18 +117,16 @@ export function Fact({
 }
 
 /**
- * Kayıt kartının altındaki tek satır (AS §4.3). Durum cümle değil, kısa satır ya da rozet (07 §1 ilke 5). `bare`:
- * mobil çubukta düğmenin yerine duran durum satırı (`cta-note` değil; çubuk notları gizler).
+ * Kayıt kartının durumu (S1 `koro-kayit-karti__hal`). `line`: birincil düğmenin altındaki tek satır ("14 kişi
+ * katılıyor", "Kontenjan doldu"). Değilse düğmesiz durum: "Dolu" / "İptal edildi" rozeti + satır, "Sona erdi" ve
+ * "Kayıt gerekmez" tek başına koyu satır.
  */
-export function CtaNoteText({ note, bare = false }: { note: CtaNote; bare?: boolean }) {
+export function CtaStatus({ note, line = false }: { note: CtaNote; line?: boolean }) {
   const t = useTranslations('events.detail.notes');
-  let text: ReactNode;
+  let text: string;
   switch (note.key) {
     case 'attending':
       text = t('attending', { count: note.count });
-      break;
-    case 'lastSeats':
-      text = <Badge variant="warning">{t('lastSeats', { count: note.count })}</Badge>;
       break;
     case 'cancelled':
       text = note.reason ? t('cancelledWithReason', { reason: note.reason }) : t('cancelled');
@@ -93,16 +134,39 @@ export function CtaNoteText({ note, bare = false }: { note: CtaNote; bare?: bool
     default:
       text = t(note.key);
   }
+  const lineClass = 'm-0 text-[15px] leading-[22px] text-muted-foreground';
+  if (line) {
+    return (
+      <p data-slot="cta-note" className={lineClass}>
+        {text}
+      </p>
+    );
+  }
+  if (note.key === 'full' || note.key === 'cancelled') {
+    return (
+      <>
+        <DurumRozeti tone={note.key === 'full' ? 'dolu' : 'iptal'}>
+          {note.key === 'cancelled' ? (
+            <CircleAlertIcon aria-hidden="true" className="size-3.75" />
+          ) : null}
+          {t(note.key === 'full' ? 'fullBadge' : 'cancelled')}
+        </DurumRozeti>
+        <p data-slot="cta-note" className={lineClass}>
+          {text}
+        </p>
+      </>
+    );
+  }
   return (
-    <p data-slot={bare ? 'cta-status' : 'cta-note'} className="m-0 text-sm text-muted-foreground">
+    <p data-slot="cta-note" className="m-0 text-[17px] leading-6 font-semibold text-foreground">
       {text}
     </p>
   );
 }
 
 /**
- * Dış adrese giden birincil düğme ("Başvuru formunu aç ↗", "Instagram'da gör ↗"): yeni sekme, `nofollow`
- * (sıralama sinyali yok), `noopener`; ekran okuyucu "yeni sekmede açılır" duyar.
+ * Dış adrese giden birincil düğme ("Formu aç ↗", "Instagram'da gör ↗"): yeni sekme, `nofollow`, `noopener`; ekran
+ * okuyucu "yeni sekmede açılır" duyar.
  */
 export function ExternalAction({
   href,
@@ -120,50 +184,12 @@ export function ExternalAction({
         href={href}
         target="_blank"
         rel="nofollow noopener noreferrer"
-        className={buttonVariants({ variant: 'default' })}
+        className={cn(buttonVariants({ variant: 'default' }))}
       >
         {children}
         <ArrowUpRightIcon aria-hidden="true" />
         <span className="sr-only">{newTab}</span>
       </a>
     </span>
-  );
-}
-
-/**
- * "Takvime ekle": sunucuda üretilmiş iCalendar dosyası `data:` bağlantısıyla indirilir. Kayıt gerekmeyen etkinlikte
- * birincil düğme (`primary`), diğerlerinde ikincil simge.
- */
-export function CalendarLink({
-  href,
-  fileName,
-  label,
-  primary = false,
-}: {
-  href: string;
-  fileName: string;
-  label: string;
-  primary?: boolean;
-}) {
-  if (primary) {
-    return (
-      <span data-slot="cta-action" className="flex">
-        <a href={href} download={fileName} className={buttonVariants({ variant: 'default' })}>
-          <CalendarPlusIcon aria-hidden="true" />
-          {label}
-        </a>
-      </span>
-    );
-  }
-  return (
-    <a
-      href={href}
-      download={fileName}
-      aria-label={label}
-      title={label}
-      className={buttonVariants({ variant: 'ghost', size: 'icon' })}
-    >
-      <CalendarPlusIcon aria-hidden="true" />
-    </a>
   );
 }

@@ -1,8 +1,7 @@
-import { SearchIcon } from 'lucide-react';
+import { ChevronDownIcon, SearchIcon } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 
 import { FilterAutoSubmit } from '@/components/koro/filter-auto-submit';
-import { fieldClasses } from '@/components/ui/field';
 import { SEARCH_MIN_LENGTH, SEARCH_PARAM, UNIVERSITY_PARAM } from '@/features/public/list-filters';
 import { EVENTS_PATH } from '@/features/public/paths';
 import { universityFilterOptions } from '@/features/public/university-filter';
@@ -12,33 +11,40 @@ import { listEventsQueryQMax } from '@/lib/api/generated/zod/events/events.zod';
 import { cn } from '@/lib/utils';
 
 /**
- * Ana sayfanın arama kutusu ve üniversite seçicisi (AS §4.1; 07 §8.1 WEB-098 ek kabulü: ilk ekranda düğme yok). Etkinlik
- * keşfine (`/etkinlikler?ara=…&universite=…`) giden GET formu: sunucu bileşeni, JS'siz çalışır (Enter gönderir),
- * kişisel/gizli alan yok (`architecture.test.ts` GET izin listesi). JS açıkken üniversite seçimi formu hemen gönderir
- * (`FilterAutoSubmit`). Gönder düğmesi görünmez; klavyeyle odağa gelince görünür (JS'siz seçici için).
+ * Ana sayfanın arama hapı (koro-design S1 `koro-arama-hapi`; AS §4.1, WEB-098 → WEB-109): arama kutusu · üniversite
+ * seçici · yuvarlak mor "Ara" düğmesi. 640 px üstünde tek hap (gölgeli, ortada ince ayraç), altında kutu ve düğme yan
+ * yana, seçici alt satırda. Etkinlik keşfine (`/etkinlikler?ara=…&universite=…`) giden GET formu: sunucu bileşeni,
+ * JS'siz çalışır (Enter ya da düğme gönderir), kişisel/gizli alan yok (`architecture.test.ts` GET izin listesi). JS
+ * açıkken üniversite seçimi formu hemen gönderir (`FilterAutoSubmit`). Odak halkası alanın kendisinde (WCAG 2.4.7;
+ * hap kapsayıcısının kenarına oturur).
  */
 export async function HomeSearch({ locale }: { locale: Locale }) {
-  const [t, universities] = await Promise.all([
+  const [t, tEvents, universities] = await Promise.all([
     getTranslations('public.filters'),
+    getTranslations('events'),
     universityFilterOptions(locale),
   ]);
-  const control = cn(fieldClasses.control, 'max-w-none rounded-full');
+  const box =
+    'relative flex min-h-13 items-center rounded-full border-[1.5px] border-input bg-card sm:min-h-12 sm:border-0 sm:bg-transparent';
   return (
     <form
       method="get"
       action={getPathname({ href: EVENTS_PATH, locale })}
       role="search"
       aria-label={t('searchEvents')}
-      className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center"
+      className={cn(
+        'grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-3',
+        'sm:max-w-160 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center sm:gap-0 sm:rounded-full sm:border-[1.5px] sm:border-input sm:bg-card sm:p-1.5 sm:shadow-card',
+      )}
     >
       <FilterAutoSubmit />
-      <div className="relative min-w-0 grow">
+      <div className={cn(box, 'col-start-1 row-start-1')}>
         <label htmlFor="ana-sayfa-ara" className="sr-only">
-          {t('searchEvents')}
+          {tEvents('searchLabel')}
         </label>
         <SearchIcon
           aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground"
+          className="pointer-events-none absolute left-4.5 size-5 text-foreground sm:left-4"
         />
         <input
           id="ana-sayfa-ara"
@@ -46,14 +52,19 @@ export async function HomeSearch({ locale }: { locale: Locale }) {
           name={SEARCH_PARAM}
           minLength={SEARCH_MIN_LENGTH}
           maxLength={listEventsQueryQMax}
-          placeholder={t('searchEvents')}
+          placeholder={tEvents('searchLabel')}
           autoComplete="off"
           enterKeyHint="search"
-          className={cn(control, 'pl-12')}
+          className="h-12 w-full min-w-0 rounded-full border-0 bg-transparent pr-4 pl-12 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring sm:pl-11.5 sm:text-[17px] [&::-webkit-search-cancel-button]:hidden"
         />
       </div>
       {universities.length > 0 ? (
-        <div className="min-w-0 sm:w-72">
+        <div
+          className={cn(
+            box,
+            'col-span-2 row-start-2 sm:col-span-1 sm:col-start-2 sm:row-start-1 sm:mr-1.5 sm:before:absolute sm:before:inset-y-2.5 sm:before:left-0 sm:before:w-[1.5px] sm:before:bg-border sm:before:content-[""]',
+          )}
+        >
           <label htmlFor="ana-sayfa-universite" className="sr-only">
             {t('university')}
           </label>
@@ -62,7 +73,7 @@ export async function HomeSearch({ locale }: { locale: Locale }) {
             name={UNIVERSITY_PARAM}
             defaultValue=""
             data-auto-submit=""
-            className={cn(control, 'w-full font-semibold')}
+            className="h-12 w-full cursor-pointer appearance-none rounded-full border-0 bg-transparent pr-11 pl-5 text-base font-semibold text-foreground focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring sm:min-w-50 sm:text-[17px]"
           >
             <option value="">{t('allUniversities')}</option>
             {universities.map((option) => (
@@ -71,13 +82,18 @@ export async function HomeSearch({ locale }: { locale: Locale }) {
               </option>
             ))}
           </select>
+          <ChevronDownIcon
+            aria-hidden="true"
+            className="pointer-events-none absolute right-4.5 size-4.5 text-foreground"
+          />
         </div>
       ) : null}
       <button
         type="submit"
-        className="sr-only rounded-full bg-primary px-5 py-3 font-semibold text-primary-foreground focus-visible:not-sr-only focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        aria-label={t('submit')}
+        className="inline-flex size-13 items-center justify-center rounded-full bg-koro-mor text-koro-mor-ustu col-start-2 row-start-1 sm:col-start-3 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring sm:size-12 [&_svg]:size-5.5"
       >
-        {t('submit')}
+        <SearchIcon aria-hidden="true" />
       </button>
     </form>
   );

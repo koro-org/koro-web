@@ -56,7 +56,7 @@ describe('EventDetails (D şablonu, Koro etkinliği)', () => {
     const card = screen.getByRole('region', { name: D.participation });
     expect(within(card).getByRole('button', { name: 'Kayıt ol' })).toBeTruthy();
     expect(within(card).getByText('48 kişi katılıyor')).toBeTruthy();
-    const bar = container.querySelector('[data-slot="event-bar"]')!;
+    const bar = container.querySelector('[data-koro-eylem-cubugu]')!;
     expect(within(bar as HTMLElement).getByRole('button', { name: 'Kayıt ol' })).toBeTruthy();
     // İkincil simgeler: paylaş, takvime ekle.
     expect(screen.getByRole('button', { name: D.share })).toBeTruthy();
@@ -191,11 +191,13 @@ describe('ImportedEventDetail (toplanan etkinlik varyantı)', () => {
     expect(screen.getByRole('button', { name: 'Bildir' })).toBeTruthy();
   });
 
-  it('dış form varsa birincil "Başvuru formunu aç ↗"; kaynak satırında "Instagram\'da gör"', () => {
+  it('dış form varsa birincil "Formu aç ↗"; kaynak satırında "Instagram\'da gör"', () => {
     renderWithProviders(
       <ImportedEventDetail event={imported({ formUrl: 'https://forms.example/basvur' })} />,
     );
-    const form = screen.getAllByRole('link', { name: new RegExp(D.openForm) });
+    const form = screen.getAllByRole('link', {
+      name: new RegExp(tr.importedEvents.detail.openForm),
+    });
     expect(form[0]!.getAttribute('href')).toBe('https://forms.example/basvur');
     expect(
       screen.getAllByRole('link', { name: new RegExp(tr.koro.source.viewOnInstagram) }),
@@ -214,10 +216,12 @@ describe('ImportedEventDetail (toplanan etkinlik varyantı)', () => {
       />,
     );
     expect(screen.getAllByRole('link', { name: new RegExp(D.viewPost) })).toHaveLength(2);
-    expect(screen.queryByRole('link', { name: new RegExp(D.openForm) })).toBeNull();
+    expect(
+      screen.queryByRole('link', { name: new RegExp(tr.importedEvents.detail.openForm) }),
+    ).toBeNull();
     const img = screen.getByRole('img', { name: 'Robotik Atölyesi afişi' });
     expect(img.getAttribute('src')).toBe(poster);
     expect(img.className).toContain('object-contain');
-    expect(screen.getByText(/Kaynak: ytu\.edu\.tr/)).toBeTruthy();
+    expect(screen.getAllByText(/Kaynak: ytu\.edu\.tr/).length).toBeGreaterThan(0);
   });
 });

@@ -5,7 +5,7 @@ import { notFound } from 'next/navigation';
 import { addDays, dayKey } from '@/components/koro/dates';
 import { ClubProfile } from '@/features/clubs/components/club-profile';
 import { loadClub, loadClubPastEvents } from '@/features/clubs/data';
-import { CLUB_TAB_PARAM, readClubTab } from '@/features/clubs/view';
+import { CLUB_TAB_PARAM, type ClubView, readClubTab } from '@/features/clubs/view';
 import { loadOrgEvents } from '@/features/events/data';
 import { loadOrgPosts } from '@/features/feed/data';
 import { loadImportedEventsSection } from '@/features/imported-events/data';
@@ -66,34 +66,40 @@ export default async function Page({ params, searchParams }: Props) {
   const { locale, club } = await resolveClub(params);
   const tab = readClubTab((await searchParams)[CLUB_TAB_PARAM]);
   const now = await requestNow();
-  const yesterday = addDays(dayKey(now, CLUB_TIME_ZONE), -1);
-  const [events, imported, past, posts] = await Promise.all([
-    tab === 'events' ? loadOrgEvents(club.org) : [],
-    tab === 'events'
-      ? loadImportedEventsSection({ club_id: club.org.orgId }, CLUB_IMPORTED_LIMIT)
-      : [],
-    tab === 'events' ? loadClubPastEvents(club.org, yesterday) : [],
-    loadOrgPosts(club.org, { limit: ORG_PAGE_POSTS }).catch(() => null),
-  ]);
-  const upcoming = sortEventCards([
-    ...events.map((e) => koroEventKart(e, { organizer: false })),
-    ...imported.map((e) => importedEventKart(e, { organizer: false })),
-  ]);
-  const upcomingIds = new Set(upcoming.map((e) => e.id));
+  const posts = await loadOrgPosts(club.org, { limit: ORG_PAGE_POSTS }).catch(() => null);
   return (
     <ClubProfile
       club={club}
       tab={tab}
-      upcoming={upcoming}
-      past={sortEventCards(
-        past
-          .filter((e) => !upcomingIds.has(e.eventId))
-          .map((e) => koroEventKart(e, { organizer: false })),
-        'desc',
-      )}
+      events={() => loadClubEvents(club, now)}
       hasPosts={Boolean(posts?.items.length)}
       url={absoluteUrl(clubPath(club.org.slug), locale, siteUrl())}
-      now={now}
     />
   );
+}
+
+/**
+ * Kulübün etkinlikleri (sekme "Etkinlikler"; `ClubProfile` deliğinde beklenir): yaklaşanlar (`loadOrgEvents`) ve
+ * kulübün resmî sayfalarından toplanan yaklaşanlar (Go hatası yalnız onları düşürür) tek listede; geçmiş, dünün sonuna
+ * kadar, en yeni önce.
+ */
+async function loadClubEvents(club: ClubView, now: number) {
+  const yesterday = addDays(dayKey(now, CLUB_TIME_ZONE), -1);
+  const [events, imported, past] = await Promise.all([
+    loadOrgEvents(club.org),
+    loadImportedEventsSection({ club_id: club.org.orgId }, CLUB_IMPORTED_LIMIT),
+    loadClubPastEvents(club.org, yesterday),
+  ]);
+  const upcoming = sortEventCards([
+    ...events.map((e) => koroEventKart(e)),
+    ...imported.map((e) => importedEventKart(e)),
+  ]);
+  const upcomingIds = new Set(upcoming.map((e) => e.id));
+  return {
+    upcoming,
+    past: sortEventCards(
+      past.filter((e) => !upcomingIds.has(e.eventId)).map((e) => koroEventKart(e)),
+      'desc',
+    ),
+  };
 }

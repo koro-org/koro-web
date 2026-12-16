@@ -6,7 +6,7 @@ import { loadImportedEventsSection } from '@/features/imported-events/data';
 import { universityPath } from '@/features/public/paths';
 import { requestNow } from '@/features/public/request-time';
 import { absoluteUrl, publicPageMetadata, siteUrl } from '@/features/public/seo';
-import { campusSections } from '@/features/universities/campus';
+import { campusCards, campusSections } from '@/features/universities/campus';
 import { UniversityProfile } from '@/features/universities/components/university-profile';
 import {
   loadCampusEvents,
@@ -55,28 +55,30 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function Page({ params }: Props) {
   const { locale, university } = await resolveUniversity(params);
   const now = await requestNow();
-  const [departments, clubs, campus, imported] = await Promise.all([
+  const [departments, clubs] = await Promise.all([
     loadUniversityDepartments(university.universityId),
     loadUniversityClubs(university.universityId),
-    loadCampusEvents(university.universityId),
-    loadImportedEventsSection({ university_id: university.universityId }, CAMPUS_IMPORTED_LIMIT),
   ]);
-  const sections = campusSections(campus.items, now, imported);
-  // Sayı yalnız iki liste de tamken (Go toplam vermiyor; toplanan liste sınıra dayandıysa eksik olabilir).
-  const complete = campus.complete && imported.length < CAMPUS_IMPORTED_LIMIT;
   return (
     <UniversityProfile
       university={university}
       departments={departments}
       clubs={clubs}
-      events={sections.events}
-      thisWeek={sections.thisWeek}
-      categories={
-        campus.complete
-          ? sections.categories
-          : sections.categories.map(({ category }) => ({ category }))
-      }
-      {...(complete ? { upcomingCount: campus.items.length + imported.length } : {})}
+      events={async () => {
+        const [campus, imported] = await Promise.all([
+          loadCampusEvents(university.universityId),
+          loadImportedEventsSection(
+            { university_id: university.universityId },
+            CAMPUS_IMPORTED_LIMIT,
+          ),
+        ]);
+        return {
+          cards: campusCards(campus.items, imported),
+          categories: campusSections(campus.items, now, imported).categories.map(
+            ({ category }) => category,
+          ),
+        };
+      }}
       url={absoluteUrl(universityPath(university.universityId), locale, siteUrl())}
       now={now}
     />

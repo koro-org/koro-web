@@ -1,3 +1,4 @@
+import { publicMediaUrl } from '@/features/public/media';
 import type { ImportedEventDTO } from '@/lib/api/generated/model';
 
 import { safeHttpUrl } from '@/components/koro/kaynak';
@@ -24,6 +25,15 @@ export type ImportedEventView = {
   /** Yalnız http(s) kaynak adresi; başka şema (javascript:, data: …) bağlantı olmaz. */
   sourceUrl?: string;
   sourceHost: string;
+  /** BE-230: kaynak türü ve Instagram hesabı (kaynak satırı "@hesap · Instagram"). */
+  sourceKind?: 'web' | 'instagram';
+  sourceHandle?: string;
+  /** Kaynağın paylaşım anı (kaynak satırında tarih). */
+  sourcePublishedAt?: string;
+  /** BE-230: etkinliğin kendi kayıt formu (yalnız http(s)); varsa birincil düğme "Formu aç". */
+  registrationUrl?: string;
+  /** BE-230: kopyalanmış afiş (yalnız public medya origin'i; `publicMediaUrl`). */
+  imageUrl?: string;
   club?: { name: string; slug: string };
 };
 
@@ -34,8 +44,13 @@ export type ImportedEventView = {
 export const safeSourceUrl = safeHttpUrl;
 
 /** Public görünüm: yalnız `kind: imported` (savunma); kanıt, güven, durum alanları zaten public DTO'da yok. */
-export function toImportedEventView(dto: ImportedEventDTO): ImportedEventView | null {
+export function toImportedEventView(
+  dto: ImportedEventDTO,
+  mediaOrigin?: string,
+): ImportedEventView | null {
   if (dto.kind !== 'imported') return null;
+  const registrationUrl = safeHttpUrl(dto.registration_url);
+  const imageUrl = publicMediaUrl(dto.image_url, mediaOrigin);
   return {
     id: dto.id,
     title: dto.title,
@@ -46,6 +61,11 @@ export function toImportedEventView(dto: ImportedEventDTO): ImportedEventView | 
     ...(dto.location_text ? { locationText: dto.location_text } : {}),
     ...(safeSourceUrl(dto.source_url) ? { sourceUrl: safeSourceUrl(dto.source_url) } : {}),
     sourceHost: dto.source_host,
+    ...(dto.source_kind ? { sourceKind: dto.source_kind } : {}),
+    ...(dto.source_handle ? { sourceHandle: dto.source_handle } : {}),
+    ...(dto.source_published_at ? { sourcePublishedAt: dto.source_published_at } : {}),
+    ...(registrationUrl ? { registrationUrl } : {}),
+    ...(imageUrl ? { imageUrl } : {}),
     ...(dto.club?.slug ? { club: { name: dto.club.name, slug: dto.club.slug } } : {}),
   };
 }

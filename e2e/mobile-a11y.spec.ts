@@ -72,7 +72,11 @@ const BLOCKING = new Set(['critical', 'serious', 'moderate']);
 const EVENT_KEY = `${EVENT_ID}-${EVENT_SLUG}`;
 const MEMBERS_EVENT_KEY = `${MEMBERS_EVENT_ID}-${MEMBERS_EVENT_SLUG}`;
 
-type AuditOptions = { disableRules?: readonly string[] };
+/**
+ * `modal`: kipli pencere açık (Radix sayfanın kalanını `aria-hidden` yapar): "İçeriğe geç" DOM'da kalır ama erişilebilirlik
+ * ağacında pencerenin arkasındadır.
+ */
+type AuditOptions = { disableRules?: readonly string[]; modal?: boolean };
 
 async function audit(page: Page, path: string, options: AuditOptions = {}) {
   const response = await page.goto(path);
@@ -88,10 +92,9 @@ async function audit(page: Page, path: string, options: AuditOptions = {}) {
 
 async function expectPageChecks(page: Page, path: string, options: AuditOptions = {}) {
   await expect(page.locator('main#main'), `${path}: tek <main id="main">`).toHaveCount(1);
-  await expect(page.getByRole('link', { name: tr.common.skipToContent })).toHaveAttribute(
-    'href',
-    '#main',
-  );
+  await expect(
+    page.getByRole('link', { name: tr.common.skipToContent, includeHidden: options.modal }),
+  ).toHaveAttribute('href', '#main');
   const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(scrollWidth, `${path}: ${WIDTH} px'de yatay kaydırma`).toBeLessThanOrEqual(WIDTH);
   const rules: Record<string, { enabled: boolean }> = {};
@@ -321,7 +324,7 @@ test.describe('klavye', () => {
   test.describe('oturumlu', () => {
     test.use({ signedIn: true });
 
-    test('etkinlik kaydı: düğmeye Tab, Enter formu açar, odak başlıkta, alanlar sırayla', async ({
+    test('etkinlik kaydı: düğmeye Tab, Enter kayıt penceresini açar, odak pencerede, alanlar sırayla', async ({
       page,
     }) => {
       await page.goto(`/etkinlikler/${EVENT_KEY}`);
@@ -329,19 +332,16 @@ test.describe('klavye', () => {
       const start = page.getByRole('button', { name: tr.registration.start, exact: true });
       await tabTo(page, start);
       await page.keyboard.press('Enter');
-      const section = page.getByRole('region', { name: tr.registration.formTitle });
-      await expect(
-        section.getByRole('heading', { name: tr.registration.formTitle }),
-        'form açılınca odak başlığında (WCAG 2.4.3)',
-      ).toBeFocused();
-      const submit = section.getByRole('button', { name: tr.registration.submit, exact: true });
+      // WEB-109: form S1 kayıt penceresinde (`KoroSheet`, Radix): odak pencerenin içine taşınır ve orada kalır.
+      const dialog = page.getByRole('dialog', { name: tr.registration.sheetTitle });
+      await expect(dialog).toBeVisible();
+      const submit = dialog.getByRole('button', { name: tr.registration.submit, exact: true });
       await expect(submit).toBeEnabled();
-      await tab(page);
       await expect(
-        section.getByRole('textbox', { name: 'Neden katılmak istiyorsun?' }),
-      ).toBeFocused();
-      const trail = await tabTo(page, submit, section);
-      // Tişört bedeni, rıza alanı, gönder: hiçbiri atlanmaz.
+        dialog.getByRole('textbox', { name: 'Neden katılmak istiyorsun?' }),
+      ).toBeVisible();
+      const trail = await tabTo(page, submit, dialog);
+      // Kapat, metin alanı, tişört bedeni, rıza alanı, Vazgeç, gönder: hiçbiri atlanmaz.
       expect(trail.length, trail.join(' → ')).toBeGreaterThanOrEqual(3);
     });
 
@@ -380,6 +380,8 @@ test.describe('klavye', () => {
     async function expectSkipToVisibleMain(h1: string) {
       await expect(visibleMain, 'tek görünür main').toHaveCount(1);
       await expect(visibleMain.getByRole('heading', { level: 1, name: h1 })).toBeVisible();
+      // Yükleniyor hâli (`loading.tsx`, `aria-busy`) da aynı başlığı çizer ama odaklanacak öğesi yok: içerik gelsin.
+      await expect(visibleMain, 'sayfa içeriği yüklendi').not.toHaveAttribute('aria-busy', 'true');
       const firstById = await page.evaluate(() => {
         const el = document.getElementById('main');
         return el ? el.checkVisibility() : null;
@@ -419,14 +421,14 @@ test.describe('klavye', () => {
 
 // --- Sayfaya özgü akışlar (WEB-048c … WEB-056) ---
 
-test('/ (ana sayfa): arama, tarih çipleri, bu hafta, kategoriler, kulüpler (WEB-098)', async ({
+test('/ (ana sayfa): arama, tarih çipleri, bu hafta, kulüpler (WEB-098, WEB-109)', async ({
   page,
 }) => {
   await audit(page, '/');
   await expect(page.getByRole('heading', { level: 1, name: tr.home.title })).toBeVisible();
   const search = page.getByRole('search', { name: tr.public.filters.searchEvents });
-  await expect(search.getByLabel(tr.public.filters.searchEvents)).toBeVisible();
-  for (const name of [tr.home.week.title, tr.home.categories.title, tr.home.clubs.title]) {
+  await expect(search.getByLabel(tr.events.searchLabel)).toBeVisible();
+  for (const name of [tr.home.week.title, tr.home.clubs.title]) {
     await expect(page.getByRole('heading', { level: 2, name, exact: true })).toBeVisible();
   }
   const week = page.getByRole('region', { name: tr.home.week.title });
@@ -568,8 +570,9 @@ test.describe('oturumlu', () => {
     await audit(page, path);
     // Taklitte okurun kaydı yok (`fixtures.ts`): düğme ve açılan kayıt formu denetlenir.
     await page.getByRole('button', { name: tr.registration.start, exact: true }).click();
-    await expect(page.getByRole('textbox', { name: 'Neden katılmak istiyorsun?' })).toBeVisible();
-    await expectPageChecks(page, `${path} (kayıt formu açık)`);
+    const dialog = page.getByRole('dialog', { name: tr.registration.sheetTitle });
+    await expect(dialog.getByRole('textbox', { name: 'Neden katılmak istiyorsun?' })).toBeVisible();
+    await expectPageChecks(page, `${path} (kayıt penceresi açık)`, { modal: true });
   });
 
   test('tür süzgeçli akış (WEB-084): Fırsatlar sekmesi seçili, kart, sonraki sayfa süzgeci taşır', async ({

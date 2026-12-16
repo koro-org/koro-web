@@ -97,9 +97,14 @@ describe('/etkinlikler (WEB-098)', () => {
     await renderPage();
 
     expect(screen.getByRole('heading', { level: 1, name: tr.events.listTitle })).toBeTruthy();
+    // Gün başlığı (S1 `koro-hafta__gun-ad`): ad, tarih ve sayı; kart ızgarası başlıkla adlanır.
     const days = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
-    expect(days).toEqual(['Bugün', 'Yarın', 'Cumartesi, 5 Aralık']);
-    const today = screen.getByRole('region', { name: 'Bugün' });
+    expect(days).toEqual([
+      'Bugün Çarşamba, 2 Aralık 2 etkinlik',
+      'Yarın Perşembe, 3 Aralık 1 etkinlik',
+      'Cumartesi 5 Aralık 1 etkinlik',
+    ]);
+    const today = screen.getByRole('list', { name: /^Bugün/ });
     expect(
       within(today)
         .getAllByRole('heading', { level: 3 })

@@ -1,23 +1,34 @@
-import { SearchIcon, SlidersHorizontalIcon } from 'lucide-react';
+import { ChevronDownIcon, SearchIcon, SlidersHorizontalIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import { buttonVariants } from '@/components/ui/button';
 import { fieldClasses } from '@/components/ui/field';
 import { Link } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
 
-import { chipClassName, CipBaglanti, CipGrubu, KaldirilabilirCip } from './cip';
+import { CipBaglanti, CipGrubu, KaldirilabilirCip } from './cip';
 import { DateChips } from './date-chips';
 import { DATE_PARAM, type DatePreset } from './dates';
 import { FilterAutoSubmit } from './filter-auto-submit';
 import { compactQuery, withParam } from './filter-query';
+import { FilterPanelField, FilterSheet } from './filter-sheet';
 
 export type FilterOption = { value: string; label: string };
 
-/** Alan bildirimi; `value` adresteki geçerli değer (geçersiz değer okuyucuda düşer, alan boş görünür). */
-export type FilterField = { name: string; label: string; value?: string } & (
+/**
+ * Alan bildirimi; `value` adresteki geçerli değer (geçersiz değer okuyucuda düşer, alan boş görünür). `allLabel`:
+ * seçicinin boş seçeneği ("Tüm üniversiteler"); verilmezse "Üniversite: Tümü". `radio`: "Filtre" penceresinde radyo
+ * grubu (S1 "Biçim"). `hidden`: düzenlenmez, yalnız adreste korunur ve kaldırılabilir çipte görünür (başka sayfanın
+ * bağlantısıyla gelen süzgeç).
+ */
+export type FilterField = {
+  name: string;
+  label: string;
+  value?: string;
+  allLabel?: string;
+  hidden?: boolean;
+} & (
   | { kind: 'text' | 'date'; maxLength?: number }
-  | { kind: 'select'; options: readonly FilterOption[] }
+  | { kind: 'select'; options: readonly FilterOption[]; radio?: boolean }
 );
 
 /** Tek seçimli çip grubu (ör. "Ücretsiz"); seçili çip tekrar tıklanınca kalkar. */
@@ -28,9 +39,11 @@ export type FilterChipGroup = {
   options: readonly FilterOption[];
 };
 
-/** Arama kutusu: üst satırda, tam genişlikte, yuvarlak (DS `koro-girdi--arama`). Görünür etiket yok, yer tutucu var. */
+/** Arama kutusu: yuvarlak (DS `koro-girdi--arama`). Görünür etiket yok, yer tutucu var. */
 export type FilterSearch = {
   label: string;
+  /** Yer tutucu; verilmezse `label`. */
+  placeholder?: string;
   value?: string;
   maxLength: number;
   /** Go `cleanQuery` alt sınırı; tarayıcı doğrulaması (kalıcı ipucu metni yok, 07 ilke 2). */
@@ -40,43 +53,49 @@ export type FilterSearch = {
 };
 
 export const SEARCH_PARAM_DEFAULT = 'ara';
-const fieldId = (name: string) => `filtre-${name}`;
+export const filterFieldId = (name: string, scope = 'filtre') => `${scope}-${name}`;
 
-function optionLabel(field: FilterField): string | undefined {
+export function optionLabel(field: FilterField): string | undefined {
   if (!field.value) return undefined;
   if (field.kind !== 'select') return field.value;
   return field.options.find((option) => option.value === field.value)?.label;
 }
 
-/** Satır içi alan: görünür etiket yok (ekran okuyucuya `sr-only`), seçim JS açıkken hemen uygulanır. */
+/** Satır içi alan (S1 `koro-fb__secimler`): görünür etiket yok, hap seçici; JS açıkken seçim hemen uygulanır. */
 function InlineField({ field, all }: { field: FilterField; all: string }) {
   const control = cn(
     fieldClasses.control,
-    'min-h-11 w-auto max-w-full rounded-full px-4 py-1.5 text-[15px] font-semibold',
+    'min-h-12 w-full max-w-none rounded-full py-1.5 pr-11 pl-4.5 text-[15px] font-semibold',
   );
   return (
-    <div className="min-w-0">
-      <label htmlFor={fieldId(field.name)} className="sr-only">
+    <div className="relative min-w-0">
+      <label htmlFor={filterFieldId(field.name)} className="sr-only">
         {field.label}
       </label>
       {field.kind === 'select' ? (
-        <select
-          id={fieldId(field.name)}
-          name={field.name}
-          defaultValue={field.value ?? ''}
-          data-auto-submit=""
-          className={control}
-        >
-          <option value="">{`${field.label}: ${all}`}</option>
-          {field.options.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
+        <>
+          <select
+            id={filterFieldId(field.name)}
+            name={field.name}
+            defaultValue={field.value ?? ''}
+            data-auto-submit=""
+            className={cn(control, 'appearance-none')}
+          >
+            <option value="">{field.allLabel ?? `${field.label}: ${all}`}</option>
+            {field.options.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+          <ChevronDownIcon
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 right-4 size-4.5 -translate-y-1/2"
+          />
+        </>
       ) : (
         <input
-          id={fieldId(field.name)}
+          id={filterFieldId(field.name)}
           type={field.kind}
           name={field.name}
           defaultValue={field.value ?? ''}
@@ -90,51 +109,20 @@ function InlineField({ field, all }: { field: FilterField; all: string }) {
   );
 }
 
-/** "Filtreler" bölmesindeki alan: görünür etiketli. */
-function PanelField({ field, all }: { field: FilterField; all: string }) {
-  return (
-    <div className={cn(fieldClasses.root, 'mb-0')}>
-      <label htmlFor={fieldId(field.name)} className={fieldClasses.label}>
-        {field.label}
-      </label>
-      {field.kind === 'select' ? (
-        <select
-          id={fieldId(field.name)}
-          name={field.name}
-          defaultValue={field.value ?? ''}
-          className={fieldClasses.control}
-        >
-          <option value="">{all}</option>
-          {field.options.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-      ) : (
-        <input
-          id={fieldId(field.name)}
-          type={field.kind}
-          name={field.name}
-          defaultValue={field.value ?? ''}
-          maxLength={field.maxLength}
-          autoComplete="off"
-          className={fieldClasses.control}
-        />
-      )}
-    </div>
-  );
-}
-
 /**
- * Herkese açık liste filtre çubuğu (07 §4.1 HL; WEB-097). Arama · satır içi seçiciler (Üniversite ▾, Kategori ▾) ·
- * tarih çipleri ve tek seçimli çipler · "Filtreler" bölmesi (ek alanlar) · etkin filtre çipleri ("YTÜ ×") ve
- * "Filtreleri temizle".
+ * Herkese açık liste filtre çubuğu (koro-design S1 `koro-fb`; WEB-097 → WEB-109). Üst satır: arama (büyüteç gönder
+ * düğmesi) · satır içi seçiciler (768 px altında yok; 768–1023'te yalnız ilki) · "Filtre (n)" (bütün alanların
+ * penceresi, `FilterSheet`). Altında tarih çipleri ve tek seçimli çipler; çubuğun altında etkin filtre çipleri ("YTÜ ×")
+ * ve "Filtreleri temizle". `sticky`: üst çubuğun altına yapışan, kenardan kenara bant.
  *
- * Sözleşme (mimari kural, `architecture.test.ts` GET izin listesi): sunucuda da çizilen bileşen, `<form method="get">`,
+ * Sözleşme (mimari kural, `architecture.test.ts` GET izin listesi): sunucuda çizilen bileşen, `<form method="get">`,
  * JS'siz çalışır; durum adreste (Türkçe ad, kişisel olmayan değer); kişisel/gizli alan yok. Gönderim sayfa imlecini
- * düşürür (`sonraki` formda yok). Çipler ve "×" bağlantıdır; form gönderiminde çip değerleri gizli alanla taşınır.
- * JS açıkken satır içi seçim formu hemen gönderir (`FilterAutoSubmit`). Ek bölme etkin alan varsa açık gelir.
+ * düşürür. Çipler ve "×" bağlantıdır. JS açıkken satır içi seçim formu hemen gönderir (`FilterAutoSubmit`).
+ *
+ * JS'siz yedek (`globals.css`, `scripting` ortam sorgusu): pencere JS ister; JS kapalıyken "Filtre" düğmesi gizlenir,
+ * satır içi seçiciler her genişlikte görünür, pencere alanları ana formun içindeki "Filtreler" bölmesinde
+ * (`<details>`) düzenlenir. JS açıkken bölme gizlidir, alanları adresteki değeri ana form gönderiminde taşır (gizli
+ * alan yerine; aynı ad iki kez gitmesin). Düzenlenmeyen alanlar (`hidden`), tarih ve çip gizli alanla taşınır.
  */
 export function FilterBar({
   path,
@@ -152,14 +140,14 @@ export function FilterBar({
   /** Formun erişilebilir adı; verilmezse "Listeyi filtrele". */
   label?: string;
   search?: FilterSearch;
-  /** Satır içi alanlar (en çok 2–3; sektör örneği 3–4 filtre). */
+  /** Satır içi alanlar (en çok 2). Pencerede de yer alır. */
   fields?: readonly FilterField[];
-  /** "Filtreler" bölmesindeki ek alanlar. */
+  /** Yalnız penceredeki ek alanlar. */
   more?: readonly FilterField[];
-  /** Tarih çipleri; `value` adresteki geçerli çip. */
-  dates?: { value?: DatePreset; param?: string };
+  /** Tarih çipleri; `value` adresteki geçerli çip. `all`: başta "Tümü" çipi; `presets` sırası. */
+  dates?: { value?: DatePreset; param?: string; all?: boolean; presets?: readonly DatePreset[] };
   chips?: readonly FilterChipGroup[];
-  /** Kaydırınca üstte kalır (`--filter-bar-top` ile üst çubuk yüksekliği verilir). */
+  /** Kaydırınca üst çubuğun altında kalır (S1 `koro-filtre-cubugu`). */
   sticky?: boolean;
   className?: string;
 }) {
@@ -179,132 +167,184 @@ export function FilterBar({
     const text = optionLabel(field);
     return text ? [{ field, text }] : [];
   });
-  const moreActive = more.filter((field) => field.value).length;
+  const sheetFields = [...fields, ...more].filter((field) => !field.hidden);
+  const active = [...fields, ...more].filter((field) => field.value).length;
+  const fallback = more.filter((field) => !field.hidden);
+  // JS'siz bölmede olmayan değerler gizli alanla taşınır: düzenlenmeyen süzgeç, tarih çipi, tek seçimli çip.
   const hidden = compactQuery({
+    ...Object.fromEntries(
+      more.filter((field) => field.hidden).map((field) => [field.name, field.value]),
+    ),
     ...(dates ? { [dateParam]: dates.value } : {}),
     ...Object.fromEntries(chips.map((group) => [group.name, group.value])),
   });
   // Temizleme ya da çip yumuşak gezinmedir: anahtar filtre değişince formu yeniden kurar, yazılmış değer kalmaz.
   const formKey = JSON.stringify(query);
+  const inline = fields.slice(0, 2);
 
   return (
-    <form
-      key={formKey}
-      method="get"
-      role="search"
-      aria-label={label ?? t('label')}
-      className={cn(
-        'mb-6 flex min-w-0 flex-col gap-3',
-        sticky && 'sticky top-[var(--filter-bar-top,0px)] z-20 bg-background py-3',
-        className,
-      )}
-    >
-      <FilterAutoSubmit />
-      {Object.entries(hidden).map(([name, value]) => (
-        <input key={name} type="hidden" name={name} value={value} />
-      ))}
-      <div className="flex min-w-0 flex-wrap items-center gap-2">
-        {search ? (
-          <div className="relative min-w-0 grow basis-full sm:basis-72">
-            <label htmlFor={fieldId(searchName)} className="sr-only">
-              {search.label}
-            </label>
-            <SearchIcon
-              aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground"
-            />
-            <input
-              id={fieldId(searchName)}
-              type="search"
-              name={searchName}
-              defaultValue={search.value ?? ''}
-              minLength={search.minLength}
-              maxLength={search.maxLength}
-              placeholder={search.label}
-              autoComplete="off"
-              enterKeyHint="search"
-              className={cn(fieldClasses.control, 'max-w-none rounded-full pl-12')}
-            />
-          </div>
-        ) : null}
-        {fields.map((field) => (
-          <InlineField key={field.name} field={field} all={all} />
+    <>
+      <form
+        key={formKey}
+        method="get"
+        role="search"
+        aria-label={label ?? t('label')}
+        data-slot="filter-bar"
+        className={cn(
+          'mb-6 flex min-w-0 flex-col gap-2 py-3 lg:flex-row lg:items-center lg:gap-6',
+          sticky &&
+            'sticky top-(--ust-cubuk-yukseklik) z-20 -mx-(--kenar) border-b bg-background px-(--kenar)',
+          className,
+        )}
+      >
+        <FilterAutoSubmit />
+        {Object.entries(hidden).map(([name, value]) => (
+          <input key={name} type="hidden" name={name} value={value} />
         ))}
-        <button type="submit" className={buttonVariants()}>
-          {t('submit')}
-        </button>
-      </div>
-
-      {dates || chips.length > 0 ? (
-        <div className="flex min-w-0 flex-wrap gap-2">
-          {dates ? (
-            <DateChips path={path} query={query} value={dates.value} param={dateParam} />
+        <div
+          className={cn(
+            'grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 lg:flex-1',
+            inline.length > 0 &&
+              'md:grid-cols-[minmax(0,1.3fr)_minmax(0,1.4fr)_auto] lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.9fr)_auto]',
+          )}
+        >
+          {search ? (
+            <div className="relative min-w-0">
+              <label htmlFor={filterFieldId(searchName)} className="sr-only">
+                {search.label}
+              </label>
+              <button
+                type="submit"
+                aria-label={t('submit')}
+                className="absolute top-1/2 left-1 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-full text-foreground focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                <SearchIcon aria-hidden="true" className="size-5" />
+              </button>
+              <input
+                id={filterFieldId(searchName)}
+                type="search"
+                name={searchName}
+                defaultValue={search.value ?? ''}
+                minLength={search.minLength}
+                maxLength={search.maxLength}
+                placeholder={search.placeholder ?? search.label}
+                autoComplete="off"
+                enterKeyHint="search"
+                className={cn(fieldClasses.control, 'min-h-12 max-w-none rounded-full pl-12')}
+              />
+            </div>
           ) : null}
-          {chips.map((group) => (
-            <CipGrubu key={group.name} label={group.label}>
-              {group.options.map((option) => {
-                const selected = group.value === option.value;
-                return (
-                  <CipBaglanti
-                    key={option.value}
-                    selected={selected}
-                    href={{
-                      pathname: path,
-                      query: withParam(query, group.name, selected ? undefined : option.value),
-                    }}
-                  >
-                    {option.label}
-                  </CipBaglanti>
-                );
+          {inline.length > 0 ? (
+            <div
+              data-slot="filter-bar-inline"
+              className="hidden min-w-0 gap-2 md:grid md:grid-cols-1 md:max-lg:[&>*:nth-child(2)]:hidden lg:grid-cols-2"
+            >
+              {inline.map((field) => (
+                <InlineField key={field.name} field={field} all={all} />
+              ))}
+            </div>
+          ) : null}
+          {sheetFields.length > 0 ? (
+            <FilterSheet
+              path={path}
+              fields={sheetFields}
+              active={active}
+              keep={compactQuery({
+                ...(search ? { [searchName]: search.value } : {}),
+                ...(dates ? { [dateParam]: dates.value } : {}),
+                ...Object.fromEntries(chips.map((group) => [group.name, group.value])),
+                ...Object.fromEntries(
+                  [...fields, ...more]
+                    .filter((field) => field.hidden)
+                    .map((field) => [field.name, field.value]),
+                ),
               })}
-            </CipGrubu>
-          ))}
+            />
+          ) : (
+            <button type="submit" className="sr-only focus-visible:not-sr-only">
+              {t('submit')}
+            </button>
+          )}
         </div>
-      ) : null}
 
-      {more.length > 0 ? (
-        <details open={moreActive > 0} className="min-w-0">
-          <summary
-            className={cn(
-              chipClassName,
-              'w-fit cursor-pointer list-none [&::-webkit-details-marker]:hidden',
-            )}
+        {fallback.length > 0 ? (
+          <details
+            data-slot="filter-bar-fallback"
+            open={fallback.some((field) => field.value)}
+            className="min-w-0"
           >
-            <SlidersHorizontalIcon aria-hidden="true" className="size-4 shrink-0" />
-            <span>{t('more')}</span>
-            {moreActive > 0 ? (
-              <span className="rounded-full bg-primary px-1.5 text-xs text-primary-foreground tabular-nums">
-                {moreActive}
-              </span>
+            <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-full px-1 text-[15px] font-semibold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+              <SlidersHorizontalIcon aria-hidden="true" className="size-4 shrink-0" />
+              <span>{t('more')}</span>
+            </summary>
+            <div className="mt-3 grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {fallback.map((field) => (
+                <FilterPanelField key={field.name} field={field} all={all} scope="filtre" />
+              ))}
+            </div>
+          </details>
+        ) : null}
+
+        {dates || chips.length > 0 ? (
+          <div className="-mx-(--kenar) flex min-w-0 flex-nowrap gap-2.5 overflow-x-auto px-(--kenar) py-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-1 lg:shrink-0">
+            {dates ? (
+              <DateChips
+                path={path}
+                query={query}
+                value={dates.value}
+                param={dateParam}
+                all={dates.all}
+                {...(dates.presets ? { presets: dates.presets } : {})}
+                className="flex-nowrap gap-2.5"
+              />
             ) : null}
-          </summary>
-          <div className="mt-3 grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {more.map((field) => (
-              <PanelField key={field.name} field={field} all={all} />
+            {chips.map((group) => (
+              <CipGrubu key={group.name} label={group.label} className="flex-nowrap gap-2.5">
+                {group.options.map((option) => {
+                  const selected = group.value === option.value;
+                  return (
+                    <CipBaglanti
+                      key={option.value}
+                      selected={selected}
+                      className="shrink-0"
+                      href={{
+                        pathname: path,
+                        query: withParam(query, group.name, selected ? undefined : option.value),
+                      }}
+                    >
+                      {option.label}
+                    </CipBaglanti>
+                  );
+                })}
+              </CipGrubu>
             ))}
           </div>
-        </details>
-      ) : null}
+        ) : null}
+      </form>
 
       {Object.keys(query).length > 0 ? (
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          {removable.map(({ field, text }) => (
-            <KaldirilabilirCip
-              key={field.name}
-              label={t('remove', { label: text })}
-              href={{ pathname: path, query: withParam(query, field.name, undefined) }}
-            >
-              {text}
-            </KaldirilabilirCip>
-          ))}
+        <div className="mb-6 flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
+          <ul aria-label={t('selected')} className="m-0 flex list-none flex-wrap gap-2 p-0">
+            {removable.map(({ field, text }) => (
+              <li key={field.name}>
+                <KaldirilabilirCip
+                  className="min-h-11 border-primary bg-primary px-4 text-[15px] text-primary-foreground hover:bg-primary/90"
+                  label={t('remove', { label: text })}
+                  href={{ pathname: path, query: withParam(query, field.name, undefined) }}
+                >
+                  {text}
+                </KaldirilabilirCip>
+              </li>
+            ))}
+          </ul>
           <Link
             href={path}
-            className="inline-flex min-h-9 items-center px-2 text-sm font-semibold text-primary underline-offset-2 hover:underline"
+            className="inline-flex min-h-11 items-center rounded-full px-2 text-[15px] font-semibold text-foreground underline underline-offset-[3px] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             {t('clear')}
           </Link>
         </div>
       ) : null}
-    </form>
+    </>
   );
 }

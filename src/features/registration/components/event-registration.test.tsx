@@ -82,26 +82,33 @@ function recordRegistration(status: 'confirmed' | 'waitlisted' = 'confirmed') {
   return calls;
 }
 
+const SUMMARY = {
+  title: 'Go atölyesi',
+  startsAt: '2026-03-10T15:00:00Z',
+  timeZone: 'Europe/Istanbul',
+  when: 'Sal 10 Mar · 18:00–21:00 · B-204',
+  short: 'Sal 10 Mar · 18:00 · B-204',
+};
+
 async function openForm() {
   const user = userEvent.setup();
-  renderWithProviders(<EventRegistration eventId={EVENT_ID} />);
+  renderWithProviders(<EventRegistration eventId={EVENT_ID} summary={SUMMARY} />);
   await user.click(screen.getByRole('button', { name: 'Kayıt ol' }));
   await screen.findByLabelText('Neden katılmak istiyorsun?');
   return user;
 }
 
 describe('EventRegistration', () => {
-  it('kaydı bekleyende: durum satırı ve ikincil "Kaydını görüntüle"; form yok', () => {
+  it('bekleme listesinde: rozet ve ikincil "Bekleme listesinden çık"; form yok', () => {
     renderWithProviders(
       <EventRegistration
         eventId={EVENT_ID}
+        summary={SUMMARY}
         registration={{ registration_id: REG_ID, status: 'waitlisted' }}
       />,
     );
     expect(screen.getByText('Bekleme listesinde')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Kaydını görüntüle' }).getAttribute('href')).toBe(
-      `/biletler/${REG_ID}`,
-    );
+    expect(screen.getByRole('button', { name: 'Bekleme listesinden çık' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Kayıt ol' })).toBeNull();
   });
 
@@ -109,6 +116,7 @@ describe('EventRegistration', () => {
     renderWithProviders(
       <EventRegistration
         eventId={EVENT_ID}
+        summary={SUMMARY}
         registration={{ registration_id: REG_ID, status: 'confirmed' }}
         note={<p>48 kişi katılıyor</p>}
       />,
@@ -116,16 +124,26 @@ describe('EventRegistration', () => {
     expect(screen.getByRole('link', { name: 'Bileti göster' }).getAttribute('href')).toBe(
       `/biletler/${REG_ID}`,
     );
-    expect(screen.getByText('Onaylandı')).toBeTruthy();
+    expect(screen.getByText('Kayıtlısın')).toBeTruthy();
+    expect(screen.getByText('Kaydın onaylandı')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Kaydı iptal et' })).toBeTruthy();
     // Okurun kendi durumu yazılır; etkinlik satırı tek satır kuralı gereği çizilmez.
     expect(screen.queryByText('48 kişi katılıyor')).toBeNull();
   });
 
   it('kontenjan doluysa düğme "Bekleme listesine gir"; etkinlik satırı altında', () => {
-    renderWithProviders(<EventRegistration eventId={EVENT_ID} waitlist note={<p>Son 3 yer</p>} />);
+    renderWithProviders(
+      <EventRegistration
+        eventId={EVENT_ID}
+        summary={SUMMARY}
+        waitlist
+        note={<p>Kontenjan doldu</p>}
+      />,
+    );
     expect(screen.getByRole('button', { name: 'Bekleme listesine gir' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Kayıt ol' })).toBeNull();
-    expect(screen.getByText('Son 3 yer')).toBeTruthy();
+    expect(screen.getByText('Dolu')).toBeTruthy();
+    expect(screen.getByText('Kontenjan doldu')).toBeTruthy();
   });
 
   it('Go şemasından alanlar; zorunlu alan istemcide durur (istek yok)', async () => {
@@ -154,7 +172,7 @@ describe('EventRegistration', () => {
     await user.click(screen.getByRole('checkbox', { name: notice.title }));
     await user.click(screen.getByRole('button', { name: 'Kaydı tamamla' }));
 
-    expect(await screen.findByText(/Kaydın onaylandı/)).toBeTruthy();
+    expect(await screen.findByText('Kaydın tamam.')).toBeTruthy();
     expect(calls).toHaveLength(1);
     expect(calls[0]?.body).toEqual({
       form_version_id: 'fv-3',
@@ -213,7 +231,7 @@ describe('EventRegistration', () => {
       }),
     );
     const user = userEvent.setup();
-    renderWithProviders(<EventRegistration eventId={EVENT_ID} />);
+    renderWithProviders(<EventRegistration eventId={EVENT_ID} summary={SUMMARY} />);
     await user.click(screen.getByRole('button', { name: 'Kayıt ol' }));
     expect(await screen.findByText(/web'de doldurulamıyor/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Kaydı tamamla' })).toBeNull();
