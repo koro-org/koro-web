@@ -447,7 +447,13 @@ describe('/universiteler/[universite]', () => {
       '/kulupler/robotik',
     );
     expect(within(clubs).getByRole('img', { name: tr.koro.club.verified })).toBeTruthy();
-    expect(within(clubs).queryByRole('link', { name: T.allClubs })).toBeNull();
+    // Prototip kartı (`koro-kulup--liste`): h3 ad, kategori çipi + kısa ad; kartta "Takip et" yok (WEB-119).
+    expect(within(clubs).getByRole('heading', { level: 3, name: 'Robotik Kulübü' })).toBeTruthy();
+    expect(within(clubs).queryByRole('link', { name: tr.follows.actions.follow })).toBeNull();
+    // "Tümünü gör" her zaman (prototip): kulüp listesine bu üniversitenin süzgeciyle.
+    expect(within(clubs).getByRole('link', { name: T.allClubs }).getAttribute('href')).toBe(
+      `/kulupler?universite=${UNIVERSITY_ID}`,
+    );
 
     const details = container.querySelector('details');
     expect(details?.hasAttribute('open')).toBe(false);

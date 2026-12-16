@@ -143,7 +143,7 @@ export function ImportedEventDetail({
         ) : undefined,
       }}
     >
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-1 border-t pt-6">
         {report ? (
           <p className={LINE}>
             {tImported('reportPrompt')} {report}

@@ -6,10 +6,9 @@ import { BosDurum } from '@/components/koro/bos-durum';
 import { dayKey } from '@/components/koro/dates';
 import { HaftaCipleri, bosCipler } from '@/components/koro/hafta-cipleri';
 import { KoroIsaret } from '@/components/koro/koro-isaret';
-import { KulupKarti } from '@/components/koro/kulup-karti';
 import { buttonVariants } from '@/components/ui/button';
 import { loadClubList } from '@/features/clubs/data';
-import { toKulupKarti } from '@/features/clubs/view';
+import { ClubListCard } from '@/features/clubs/components/club-list-card';
 import { AGENDA_TIME_ZONE, groupByDay } from '@/features/events/agenda';
 import { EventDays, EventGrid } from '@/features/events/components/event-agenda';
 import { JsonLd } from '@/features/public/components/json-ld';
@@ -21,7 +20,7 @@ import {
 import { koroEventKart } from '@/features/public/event-cards';
 import { labelOr } from '@/features/public/labels';
 import { CLUBS_PATH, EVENTS_PATH, UNIVERSITIES_PATH } from '@/features/public/paths';
-import { loadUniversityList } from '@/features/universities/data';
+import { loadUniversityDirectory, loadUniversityList } from '@/features/universities/data';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
 import { COMPANY_CREATE_PATH, FEED_PATH } from '@/lib/routes';
@@ -256,13 +255,20 @@ async function NextWeek({ now }: { now: number }) {
 }
 
 async function Clubs() {
-  const result = await settleSection(() => loadClubList(undefined, HOME_CLUB_SIZE));
+  const [result, universities] = await Promise.all([
+    settleSection(() => loadClubList(undefined, HOME_CLUB_SIZE)),
+    // Kartın üniversite kısa adı dizinden; dizin okunamazsa satırda yalnız kategori.
+    settleSection(loadUniversityDirectory),
+  ]);
   const page = result.ok ? result.value : null;
   if (!page || page.items.length === 0) return null;
   const [t, categories] = await Promise.all([
     getTranslations('home.clubs'),
     getTranslations('clubs.categories'),
   ]);
+  const universityLabel = new Map(
+    (universities.ok ? universities.value : []).map((u) => [u.universityId, u.shortName ?? u.name]),
+  );
   return (
     <HomeSection id="kulupler" title={t('title')} more={{ href: CLUBS_PATH, label: t('all') }}>
       <ul
@@ -273,10 +279,12 @@ async function Clubs() {
         )}
       >
         {page.items.map((club) => (
-          <li key={club.orgId} className="flex min-w-0 snap-start">
-            <KulupKarti
-              className="w-full"
-              club={toKulupKarti(club, { category: labelOr(categories, club.category) })}
+          <li key={club.orgId} className="flex min-w-0 snap-start [&>article]:w-full">
+            <ClubListCard
+              club={club}
+              category={labelOr(categories, club.category)}
+              university={universityLabel.get(club.universityId)}
+              headingLevel={3}
             />
           </li>
         ))}

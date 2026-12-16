@@ -85,7 +85,7 @@ export async function IcinSayfasi({ params, audience }: LocaleParams & { audienc
     <main id="main">
       <section
         aria-labelledby="icin-baslik"
-        className="relative my-6 mb-14 grid gap-8 overflow-hidden rounded-koro-kart bg-muted px-6 py-8 lg:px-14 lg:py-16"
+        className="relative mt-0 mb-0 grid gap-8 overflow-hidden rounded-koro-kart bg-muted px-6 py-8 sm:-mt-2 lg:px-14 lg:py-16"
       >
         <div className="relative z-10 flex max-w-160 flex-col gap-6">
           <h1

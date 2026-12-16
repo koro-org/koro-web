@@ -193,7 +193,9 @@ export function FilterBar({
         className={cn(
           'mb-6 flex min-w-0 flex-col gap-2 py-3 lg:flex-row lg:items-center lg:gap-6',
           sticky &&
-            'sticky top-(--ust-cubuk-yukseklik) z-20 -mx-(--kenar) border-b bg-background px-(--kenar)',
+            // Kenardan kenara bant (S1 `koro-filtre-cubugu`): zemin ve alt çizgi `border-image` taşmasıyla pencere
+            // genişliğine uzar (mürekkep taşması; yatay kaydırma açmaz).
+            'sticky top-(--ust-cubuk-yukseklik) z-20 -mx-(--kenar) bg-background px-(--kenar) [border-image:linear-gradient(to_top,var(--border)_1px,var(--background)_1px)_fill_0//0_100vmax]',
           className,
         )}
       >

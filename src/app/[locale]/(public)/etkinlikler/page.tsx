@@ -20,6 +20,7 @@ import {
   type EventFilters,
   readEventListFilters,
 } from '@/features/events/filters';
+import { listeBaslikSinifi } from '@/features/public/components/liste-sayfasi';
 import { listFilterQuery } from '@/features/public/list-filters';
 import { listPageMetadata, type ListPageProps, readListPage } from '@/features/public/list-page';
 import { EVENTS_PATH } from '@/features/public/paths';
@@ -28,6 +29,7 @@ import {
   SectionLoading,
   settleSection,
 } from '@/features/public/components/section-states';
+import { cn } from '@/lib/utils';
 
 export const generateMetadata = (props: ListPageProps) =>
   listPageMetadata(props, EVENTS_PATH, 'events', [...EVENT_LIST_PARAMS, WINDOW_PARAM]);
@@ -47,7 +49,7 @@ export default async function Page(props: ListPageProps) {
   const t = await getTranslations('events');
   return (
     <main id="main">
-      <h1 className="mt-0 mb-1">{t('listTitle')}</h1>
+      <h1 className={cn(listeBaslikSinifi, 'mb-4 sm:mb-4')}>{t('listTitle')}</h1>
       <EventFilterForm filters={filters} preset={preset} locale={locale} />
       <Suspense
         key={JSON.stringify([filters, preset, count])}

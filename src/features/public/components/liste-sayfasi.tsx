@@ -14,7 +14,7 @@ import { EVENTS_PATH } from '../paths';
  * büyük sıkı başlık, kart ızgarası, boş/hata/yükleniyor hâlleri. Sayfanın tek `h1`'i.
  */
 export const listeBaslikSinifi =
-  'mt-2 mb-5 text-[32px] leading-[38px] font-bold tracking-[-0.03em] sm:mt-4 sm:text-5xl sm:leading-[52px]';
+  'mt-2 mb-5 text-[32px] leading-[38px] font-bold tracking-[-0.03em] sm:mt-0 sm:text-5xl sm:leading-[52px] sm:tracking-[-0.035em]';
 
 export function ListeBasligi({ children, id }: { children: ReactNode; id?: string }) {
   return (
