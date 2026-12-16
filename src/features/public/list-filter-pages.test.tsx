@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { screen, within } from '@testing-library/react';
 import { createFormatter, createTranslator } from 'next-intl';
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -25,23 +25,7 @@ import { resolveServerTree } from '@/test/server-tree';
 vi.mock('next/cache', async () => (await import('@/test/next-cache')).nextCacheMock);
 vi.mock('next/headers', () => ({ headers: async () => new Headers() }));
 vi.mock('next/server', () => ({ connection: vi.fn(async () => {}) }));
-vi.mock('@/i18n/navigation', async () => ({
-  ...(await import('@/test/navigation-mock')).navigationMock,
-  // Pager `href`'i nesne verir (yol + sorgu); ortak taklit yalnız dizgi çizer.
-  Link: ({
-    href,
-    children,
-  }: {
-    href: string | { pathname: string; query: Record<string, string> };
-    children: ReactNode;
-  }) => (
-    <a
-      href={typeof href === 'string' ? href : `${href.pathname}?${new URLSearchParams(href.query)}`}
-    >
-      {children}
-    </a>
-  ),
-}));
+vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation-mock')).navigationMock);
 vi.mock('next-intl/server', () => ({
   setRequestLocale: () => undefined,
   getFormatter: async () => createFormatter({ locale: 'tr', timeZone: 'Europe/Istanbul' }),
@@ -54,8 +38,8 @@ vi.mock('next-intl/server', () => ({
 }));
 
 const events = await import('@/app/[locale]/(public)/etkinlikler/page');
-const clubs = await import('@/app/[locale]/(public)/kulupler/page');
-const companies = await import('@/app/[locale]/(public)/sirketler/page');
+const clubs = await import('@/app/[locale]/(public)/kulupler/(liste)/page');
+const companies = await import('@/app/[locale]/(public)/sirketler/(liste)/page');
 
 const T = tr.public.filters;
 const UNIVERSITY_ID = '0192f0a4-1111-7000-8000-00000000000a';
@@ -126,32 +110,111 @@ describe('süzgeç formu', () => {
     ).toBe('/kulupler');
   });
 
-  it('yalnız aramada alanlar kapalı kalır, temizleme görünür', async () => {
-    await renderPage(clubs.default, { ara: 'satranç' });
-    const form = screen.getByRole('search', { name: T.label });
-    expect(form.querySelector('details[open]')).toBeNull();
-    expect(within(form).getByRole('link', { name: T.clear }).getAttribute('href')).toBe(
-      '/kulupler',
+  it('kulüp (WEB-112): arama + üniversite ve kategori çipleri; hassas kategori ve sahiplenme çip değil', async () => {
+    let query: URLSearchParams | undefined;
+    server.use(
+      getListClubsMockHandler(({ request }) => {
+        query = new URL(request.url).searchParams;
+        return { items: [] };
+      }),
+    );
+    await renderPage(clubs.default, { ara: 'satranç', kategori: 'technology', sahiplenme: 'true' });
+    const form = screen.getByRole('search', { name: T.searchClubs });
+    expect(form.getAttribute('method')).toBe('get');
+    expect(within(form).getByRole('searchbox', { name: T.searchClubs })).toHaveProperty(
+      'value',
+      'satranç',
+    );
+    const categories = within(form).getByRole('group', { name: tr.clubs.category });
+    const technology = within(categories).getByRole('link', {
+      name: tr.clubs.categories.technology,
+    });
+    expect(technology.getAttribute('aria-current')).toBe('true');
+    expect(
+      within(categories).getByRole('link', { name: tr.clubs.allCategories }).getAttribute('href'),
+    ).toBe('/kulupler?ara=satran%C3%A7');
+    expect(
+      within(categories).queryByRole('link', { name: tr.clubs.categories.religious }),
+    ).toBeNull();
+    expect(within(categories).queryByRole('link', { name: tr.clubs.categories.other })).toBeNull();
+    const universities = within(form).getByRole('group', { name: T.university });
+    expect(within(universities).getByRole('link', { name: 'ODTÜ' }).getAttribute('href')).toBe(
+      `/kulupler?ara=satran%C3%A7&kategori=technology&universite=${UNIVERSITY_ID}`,
+    );
+    expect(within(form).queryByRole('group', { name: T.claimed })).toBeNull();
+    expect(query?.has('claimed')).toBe(false);
+    expect(form.querySelector('input[type="hidden"][name="kategori"]')).toHaveProperty(
+      'value',
+      'technology',
     );
   });
 
-  it('kulüp: üniversite ve kategori satır içi; doğrulama yalnız olumlu çip (07 §6.3)', async () => {
-    await renderPage(clubs.default, { kategori: 'technology', sahiplenme: 'true' });
-    const form = screen.getByRole('search', { name: T.label });
-    const chips = within(form).getByRole('group', { name: T.claimed });
-    const verified = within(chips).getByRole('link', { name: T.claimedValues.true });
-    // Seçili çip tekrar tıklanınca kalkar: bağlantı doğrulama filtresini düşürür, ötekileri korur.
-    expect(verified.getAttribute('href')).toBe('/kulupler?kategori=technology');
-    expect(within(chips).getAllByRole('link')).toHaveLength(1);
-    expect(within(form).getByLabelText(tr.clubs.category)).toHaveProperty('value', 'technology');
-    expect(within(form).getByLabelText(T.university)).toBeTruthy();
+  it("kulüp kartı (B6): ad bağlantısı, kategori çipi + üniversite kısa adı; kartta eylem yok, 24'lük sayfa", async () => {
+    let query: URLSearchParams | undefined;
+    server.use(
+      getListClubsMockHandler(({ request }) => {
+        query = new URL(request.url).searchParams;
+        return {
+          items: [
+            {
+              club_id: 'k1',
+              name: 'Robotik Kulübü',
+              slug: 'robotik',
+              university_id: UNIVERSITY_ID,
+              category: 'technology',
+              join_policy: 'open',
+              claim_status: 'claimed',
+              membership_private: false,
+            },
+          ],
+          next_cursor: 'n',
+        } as never;
+      }),
+    );
+    await renderPage(clubs.default);
+    const card = screen.getByRole('link', { name: 'Robotik Kulübü' }).closest('article')!;
+    expect(screen.getByRole('link', { name: 'Robotik Kulübü' }).getAttribute('href')).toBe(
+      '/kulupler/robotik',
+    );
+    expect(within(card).getByText(tr.clubs.categories.technology)).toBeTruthy();
+    expect(within(card).getByText('ODTÜ')).toBeTruthy();
+    expect(within(card).getByRole('img', { name: tr.koro.club.verified })).toBeTruthy();
+    expect(within(card).queryByRole('button')).toBeNull();
+    expect(query?.get('limit')).toBe('24');
+    expect(screen.getByRole('link', { name: tr.public.showMore }).getAttribute('href')).toBe(
+      '/kulupler?sayfa=2',
+    );
   });
 
-  it('şirket: arama ve şehir', async () => {
+  it('şirket: arama ve şehir çipleri (şehirler etkin şirketlerden, en çok olan önce)', async () => {
+    const card = (slug: string, city: string) => ({
+      org_id: slug,
+      kind: 'company' as const,
+      name: slug,
+      slug,
+      city,
+      verified: false,
+    });
+    server.use(
+      getListCompaniesMockHandler({
+        items: [card('a', 'Ankara'), card('b', 'İzmir'), card('c', 'İzmir')],
+      }),
+    );
     await renderPage(companies.default, { ara: 'acme', sehir: 'İzmir' });
-    const form = screen.getByRole('search', { name: T.label });
-    expect(within(form).getByLabelText(T.searchCompanies)).toHaveProperty('value', 'acme');
-    expect(within(form).getByLabelText(tr.public.city)).toHaveProperty('value', 'İzmir');
+    const form = screen.getByRole('search', { name: T.searchCompanies });
+    expect(within(form).getByRole('searchbox', { name: T.searchCompanies })).toHaveProperty(
+      'value',
+      'acme',
+    );
+    const cities = within(form).getByRole('group', { name: T.city });
+    expect(
+      within(cities)
+        .getAllByRole('link')
+        .map((a) => a.textContent),
+    ).toEqual([T.allCities, 'İzmir', 'Ankara']);
+    expect(within(cities).getByRole('link', { name: 'İzmir' }).getAttribute('aria-current')).toBe(
+      'true',
+    );
   });
 
   it('üniversite kataloğu okunamazsa alan düşer, liste açılır', async () => {
@@ -205,15 +268,16 @@ describe('boş sonuç ve sayfalama', () => {
     expect(screen.getByRole('link', { name: 'Etkin Şirket' })).toBeTruthy();
     expect(screen.queryByText('Askıdaki Şirket')).toBeNull();
     expect(searched).toBe(false);
-    expect(queries[0]?.get('q')).toBe('sirket');
-    expect(queries[0]?.get('city')).toBe('Van');
-    expect(queries[0]?.get('sort')).toBe('name');
-    expect(queries[0]?.has('kind')).toBe(false);
+    const list = queries.find((query) => query.has('q'));
+    expect(list?.get('q')).toBe('sirket');
+    expect(list?.get('city')).toBe('Van');
+    expect(list?.get('sort')).toBe('name');
+    expect(list?.has('kind')).toBe(false);
   });
 });
 
 describe('üniversite sayfasından gelen bağlantı (WEB-070)', () => {
-  it('universityClubsPath süzgeçli liste açar: Go süzgeci alır, seçim ve temizleme görünür, dizine girmez', async () => {
+  it('universityClubsPath süzgeçli liste açar: Go süzgeci alır, çip seçili, "Tüm üniversiteler" süzgeçsiz, dizine girmez', async () => {
     let query: URLSearchParams | undefined;
     server.use(
       getListClubsMockHandler(({ request }) => {
@@ -226,9 +290,14 @@ describe('üniversite sayfasından gelen bağlantı (WEB-070)', () => {
     const search = Object.fromEntries(link.searchParams);
     await renderPage(clubs.default, search);
     expect(query?.get('university_id')).toBe(UNIVERSITY_ID);
-    const form = screen.getByRole('search', { name: T.label });
-    expect(within(form).getByLabelText(T.university)).toHaveProperty('value', UNIVERSITY_ID);
-    expect(within(form).getByRole('link', { name: T.clear }).getAttribute('href')).toBe(CLUBS_PATH);
+    const form = screen.getByRole('search', { name: T.searchClubs });
+    const universities = within(form).getByRole('group', { name: T.university });
+    expect(
+      within(universities).getByRole('link', { name: 'ODTÜ' }).getAttribute('aria-current'),
+    ).toBe('true');
+    expect(
+      within(universities).getByRole('link', { name: T.allUniversities }).getAttribute('href'),
+    ).toBe(CLUBS_PATH);
     const meta = await clubs.generateMetadata(props(search));
     expect((meta.robots as { index: boolean }).index).toBe(false);
   });

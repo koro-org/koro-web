@@ -4,10 +4,9 @@ import { createTranslator } from 'next-intl';
 import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { BotView } from './view';
-
 import tr from '@/messages/tr.json';
 import { renderWithProviders } from '@/test/render';
+import { resolveServerTree } from '@/test/server-tree';
 
 vi.mock('next/server', () => ({ connection: vi.fn(async () => {}) }));
 vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation-mock')).navigationMock);
@@ -26,7 +25,7 @@ const { default: Page, generateMetadata } = await import('@/app/[locale]/(public
 const { default: sitemap } = await import('@/app/sitemap');
 const { SiteFooter } = await import('@/components/shell/site-footer');
 const { resetServerEnvForTests } = await import('@/lib/env');
-const { botView, KOROBOT_ANCHOR, SOURCES_PATH } = await import('./view');
+const { botView, CLAIM_ANCHOR, KOROBOT_ANCHOR, SOURCES_PATH } = await import('./view');
 const { MOVED_PATHS } = await import('@/lib/routes');
 
 const T = tr.sources;
@@ -38,9 +37,7 @@ afterEach(() => {
 });
 
 async function openPage() {
-  const el = (await Page({ params })) as ReactElement<{ view: BotView }>;
-  const render = el.type as (props: { view: BotView }) => Promise<ReactElement>;
-  return renderWithProviders(await render(el.props));
+  return renderWithProviders((await resolveServerTree(await Page({ params }))) as ReactElement);
 }
 
 describe('botView', () => {
@@ -64,32 +61,34 @@ describe('botView', () => {
   });
 });
 
-describe('/kaynaklar sayfası (07 Ç-15)', () => {
-  it('ne toplandığı, kaldırma, sahiplenme; KoroBot #korobot bölümünde (User-Agent /bot adresiyle, robots.txt, saklama)', async () => {
-    vi.stubEnv('KORO_PUBLIC_SITE_URL', 'https://koro.example');
-    vi.stubEnv('KORO_BOT_CONTACT', 'bot@koro.example');
+describe('/kaynaklar sayfası (07 Ç-15; S1 B28 taslak metni, WEB-112)', () => {
+  it('başlık, içindekiler, beş bölüm; #korobot ve #sahiplen çapaları; "Kulübünü bul" kulüp listesine', async () => {
     await openPage();
     expect(screen.getByRole('heading', { level: 1, name: T.title })).toBeTruthy();
+    const toc = screen.getByRole('navigation', { name: tr.legal.toc });
+    expect(
+      within(toc)
+        .getAllByRole('link')
+        .map((a) => [a.textContent, a.getAttribute('href')]),
+    ).toEqual([
+      [T.collected.title, '#topluyoruz'],
+      [T.notCollected.title, '#toplamiyoruz'],
+      [T.removal.title, '#kaldirma'],
+      [T.claim.title, `#${CLAIM_ANCHOR}`],
+      [T.korobot.title, `#${KOROBOT_ANCHOR}`],
+    ]);
     const collected = screen.getByRole('region', { name: T.collected.title });
-    expect(within(collected).getByText(T.notCollected.items.people)).toBeTruthy();
-    expect(screen.getByRole('region', { name: T.claim.title })).toBeTruthy();
+    expect(within(collected).getByText(T.collected.what)).toBeTruthy();
+    const removal = screen.getByRole('region', { name: T.removal.title });
+    expect(within(removal).getByText('Bildir').tagName).toBe('STRONG');
+    const claim = screen.getByRole('region', { name: T.claim.title });
+    expect(claim.id).toBe(CLAIM_ANCHOR);
+    expect(within(claim).getByRole('link', { name: T.claim.cta }).getAttribute('href')).toBe(
+      '/kulupler',
+    );
     const korobot = screen.getByRole('region', { name: T.korobot.title });
     expect(korobot.id).toBe(KOROBOT_ANCHOR);
-    expect(within(korobot).getByText('KoroBot/1.0 (+https://koro.example/bot)')).toBeTruthy();
-    expect(korobot.querySelector('pre')?.textContent).toBe('User-agent: KoroBot\nDisallow: /');
-    expect(within(korobot).getByText(T.retention.body.replace('{days}', '7'))).toBeTruthy();
-    const removal = screen.getByRole('region', { name: T.removal.title });
-    expect(
-      within(removal).getByRole('link', { name: 'bot@koro.example' }).getAttribute('href'),
-    ).toBe('mailto:bot@koro.example');
-  });
-
-  it('iletişim ayarlanmamışsa adres satırı yok (yer tutucu yayımlanmaz), kaldırma yolu yine anlatılır', async () => {
-    vi.stubEnv('KORO_BOT_CONTACT', '');
-    await openPage();
-    const removal = screen.getByRole('region', { name: T.removal.title });
-    expect(within(removal).queryByRole('link')).toBeNull();
-    expect(within(removal).getByText(T.removal.button)).toBeTruthy();
+    expect(korobot.querySelector('code')?.textContent).toBe('robots.txt');
   });
 
   it('metadata: kanonik /kaynaklar, dizine açık; /bot kalıcı olarak #korobot bölümüne', async () => {

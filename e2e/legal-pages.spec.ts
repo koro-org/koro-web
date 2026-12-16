@@ -15,7 +15,12 @@ test('altbilgiden aydınlatma metni: başlık, sürüm, yürürlük tarihi, göv
     .getByRole('link', { name: tr.legal.privacy_notice.title })
     .click();
   await expect(page).toHaveURL(/\/aydinlatma-metni$/);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(LEGAL_PRIVACY_NOTICE.title);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(tr.legal.nav.privacy_notice);
+  await expect(
+    page
+      .getByRole('navigation', { name: tr.legal.nav.label })
+      .getByRole('link', { name: tr.legal.nav.privacy_notice }),
+  ).toHaveAttribute('aria-current', 'page');
   await expect(page.getByRole('main')).toContainText(LEGAL_PRIVACY_NOTICE.version);
   await expect(page.locator('main time')).toHaveAttribute(
     'datetime',
@@ -49,7 +54,7 @@ test('WEB-081: Markdown gövdesi biçimli, ham HTML / javascript: / görsel kapa
 test('yayımlı metin yokken: boş durum, tarih ve sürüm yok', async ({ page }) => {
   await page.goto('/kullanim-kosullari');
   await expect(page).toHaveURL(/\/kullanim-kosullari$/);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(tr.legal.terms_of_use.title);
-  await expect(page.getByText(tr.legal.terms_of_use.empty)).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(tr.legal.nav.terms_of_use);
+  await expect(page.getByText(tr.legal.notPublished)).toBeVisible();
   await expect(page.locator('main time')).toHaveCount(0);
 });

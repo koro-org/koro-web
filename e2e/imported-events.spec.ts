@@ -12,13 +12,12 @@ import { expect, test } from './test';
 
 /**
  * WEB-092 (BE-210, Q-68) + Faz A (07 Ç-4, Ç-15; WEB-094/099/100): otomatik toplanan etkinlikler. Taklitte üniversite
- * sayfası ve kulüp önerileri sabit tek kayıt (`fixtures.ts`); bütün sayfalar 360 px + axe rota envanterinde. Kaynaklar
- * sayfasının iletişimi `playwright.config.ts` `KORO_BOT_CONTACT`'tan.
+ * sayfası ve kulüp önerileri sabit tek kayıt (`fixtures.ts`); bütün sayfalar 360 px + axe rota envanterinde.
  */
 const T = tr.importedEvents;
 const S = tr.sources;
 
-test('kaynaklar: altbilgiden açılır; KoroBot bölümünde User-Agent /bot adresiyle, robots.txt örneği, iletişim', async ({
+test('kaynaklar: altbilgiden açılır; içindekiler, KoroBot bölümü #korobot çapasında (S1 B28 taslağı)', async ({
   page,
 }) => {
   await page.goto('/urunlerimiz');
@@ -26,12 +25,13 @@ test('kaynaklar: altbilgiden açılır; KoroBot bölümünde User-Agent /bot adr
   await expect(page).toHaveURL(/\/kaynaklar$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(S.title);
   const korobot = page.getByRole('region', { name: S.korobot.title });
-  await expect(korobot.getByText(/^KoroBot\/1\.0 \(\+https?:\/\/[^/]+\/bot\)$/)).toBeVisible();
-  await expect(korobot.locator('pre')).toHaveText('User-agent: KoroBot\nDisallow: /');
-  await expect(page.getByRole('link', { name: 'bot@koro.example' })).toHaveAttribute(
-    'href',
-    'mailto:bot@koro.example',
-  );
+  await expect(korobot).toHaveAttribute('id', 'korobot');
+  await expect(korobot.locator('code')).toHaveText('robots.txt');
+  await page
+    .getByRole('navigation', { name: tr.legal.toc })
+    .getByRole('link', { name: S.claim.title })
+    .click();
+  await expect(page).toHaveURL(/\/kaynaklar#sahiplen$/);
 });
 
 test('/bot kalıcı olarak /kaynaklar#korobot adresine yönlenir (User-Agent adresi değişmez)', async ({

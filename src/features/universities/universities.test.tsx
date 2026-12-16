@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { screen, within } from '@testing-library/react';
 import { createTranslator } from 'next-intl';
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -28,27 +28,9 @@ vi.mock('next/navigation', () => ({
   notFound: () => {
     throw new Error('NEXT_NOT_FOUND');
   },
+  unstable_rethrow: () => undefined,
 }));
-vi.mock('@/i18n/navigation', async () => {
-  const { navigationMock } = await import('@/test/navigation-mock');
-  return {
-    ...navigationMock,
-    // `Pager` nesne biçiminde adres verir: gerçek `Link` gibi metne çevrilir.
-    Link({
-      href,
-      children,
-    }: {
-      href: string | { pathname: string; query: Record<string, string> };
-      children: ReactNode;
-    }) {
-      const url =
-        typeof href === 'string'
-          ? href
-          : `${href.pathname}?${new URLSearchParams(href.query).toString()}`;
-      return <a href={url}>{children}</a>;
-    },
-  };
-});
+vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation-mock')).navigationMock);
 vi.mock('next-intl/server', () => ({
   setRequestLocale: () => undefined,
   getTranslations: async (arg?: string | { namespace?: string }) =>
@@ -60,7 +42,7 @@ vi.mock('next-intl/server', () => ({
 }));
 
 const { default: ListPage, generateMetadata: listMetadata } =
-  await import('@/app/[locale]/(public)/universiteler/page');
+  await import('@/app/[locale]/(public)/universiteler/(liste)/page');
 const { default: DetailPage, generateMetadata: detailMetadata } =
   await import('@/app/[locale]/(public)/universiteler/[universite]/page');
 const { loadUniversityClubs, loadUniversityDepartments, loadUniversityList } =
@@ -259,57 +241,125 @@ describe('yükleyiciler', () => {
 });
 
 describe('/universiteler', () => {
-  it('kutular ayrıntıya bağlanır, arama kutusu GET filtresi, sonraki sayfa aramayı taşır', async () => {
-    server.use(getListUniversitiesMockHandler({ items: [card], next_cursor: 'n' }));
-    await render(await ListPage({ params, searchParams: searchParams({ ara: 'odtü' }) }));
+  const second = {
+    ...card,
+    university_id: 'ikinci',
+    name: 'İkinci Üniversite',
+    short_name: 'İÜ',
+    city: 'İstanbul',
+  };
+  /** Liste istekleri (`q`/`city`/`type`/`cursor`'lı); süzgeçsiz tam okuma (şehir çipleri) ayrı sayılır. */
+  function listHandler(pages: Record<string, { items: (typeof card)[]; next_cursor?: string }>) {
+    const queries: URLSearchParams[] = [];
+    server.use(
+      getListUniversitiesMockHandler(({ request }) => {
+        const query = new URL(request.url).searchParams;
+        if (query.get('limit') === '100') return { items: [card, second] };
+        queries.push(query);
+        return pages[query.get('cursor') ?? ''] ?? { items: [] };
+      }),
+    );
+    return queries;
+  }
+
+  it('kartlar ayrıntıya bağlanır; arama + şehir ve tür çipleri GET süzgeci, Go süzgeci alır', async () => {
+    const queries = listHandler({ '': { items: [card], next_cursor: 'n' } });
+    await render(
+      await ListPage({
+        params,
+        searchParams: searchParams({ ara: 'odtü', sehir: 'Ankara', tur: 'devlet' }),
+      }),
+    );
 
     expect(screen.getByRole('heading', { level: 1, name: T.listTitle })).toBeTruthy();
-    expect(screen.getByRole('link', { name: university.name }).getAttribute('href')).toBe(
+    // Kartta kısa ad başlık, tam ad ve şehir altında; açıklama paragrafı yok.
+    expect(screen.getByRole('link', { name: 'ODTÜ' }).getAttribute('href')).toBe(
       `/universiteler/${UNIVERSITY_ID}`,
     );
-    // Logo yoksa kısa ad amblemde (süs); açıklama paragrafı yok (07 ilke 2).
+    expect(screen.getByText(`${university.name} · Ankara`)).toBeTruthy();
     expect(screen.queryByText(T.listDescription)).toBeNull();
-    const form = screen.getByRole('search', { name: tr.public.filters.label });
+    const form = screen.getByRole('search', { name: T.search });
     expect(form.getAttribute('method')).toBe('get');
+    expect(within(form).getByRole<HTMLInputElement>('searchbox', { name: T.search }).value).toBe(
+      'odtü',
+    );
+    const cities = within(form).getByRole('group', { name: tr.public.filters.city });
+    expect(within(cities).getByRole('link', { name: 'Ankara' }).getAttribute('aria-current')).toBe(
+      'true',
+    );
     expect(
-      within(form).getByRole<HTMLInputElement>('searchbox', { name: T.searchQuery }).value,
-    ).toBe('odtü');
-    expect(screen.getByRole('link', { name: tr.public.nextPage }).getAttribute('href')).toBe(
-      '/universiteler?ara=odt%C3%BC&sonraki=n',
+      within(cities).getByRole('link', { name: tr.public.filters.allCities }).getAttribute('href'),
+    ).toBe('/universiteler?ara=odt%C3%BC&tur=devlet');
+    const types = within(form).getByRole('group', { name: T.type });
+    expect(
+      within(types).getByRole('link', { name: T.types.devlet }).getAttribute('aria-current'),
+    ).toBe('true');
+    expect(form.querySelector('input[type="hidden"][name="sehir"]')).toHaveProperty(
+      'value',
+      'Ankara',
+    );
+    expect(form.querySelector('input[type="hidden"][name="tur"]')).toHaveProperty(
+      'value',
+      'devlet',
+    );
+    expect(queries[0]?.get('city')).toBe('Ankara');
+    expect(queries[0]?.get('type')).toBe('state');
+    expect(queries[0]?.get('q')).toBe('odtü');
+    expect(screen.getByRole('link', { name: tr.public.showMore }).getAttribute('href')).toBe(
+      '/universiteler?ara=odt%C3%BC&sehir=Ankara&tur=devlet&sayfa=2',
     );
   });
 
-  it('boş durum: aramada "filtreye uyan yok" + temizle, aramasız genel metin', async () => {
-    server.use(getListUniversitiesMockHandler({ items: [] }));
+  it('"Daha fazla göster" sonraki sayfayı listeye ekler; liste bitince düğme yok', async () => {
+    listHandler({ '': { items: [card], next_cursor: 'n' }, n: { items: [second] } });
+    await render(await ListPage({ params, searchParams: searchParams({ sayfa: '2' }) }));
+    expect(screen.getByRole('link', { name: 'ODTÜ' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'İÜ' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: tr.public.showMore })).toBeNull();
+  });
+
+  it('boş durum: süzgeçte "uyan üniversite yok" + temizle, süzgeçsiz "henüz yok" + etkinlikler', async () => {
+    listHandler({});
     const searched = await render(
       await ListPage({ params, searchParams: searchParams({ ara: 'yok' }) }),
     );
-    expect(screen.getByText(tr.public.filters.noResults)).toBeTruthy();
-    expect(
-      screen.getAllByRole('link', { name: tr.public.filters.clear })[0]?.getAttribute('href'),
-    ).toBe('/universiteler');
+    expect(screen.getByText(T.noResults)).toBeTruthy();
+    expect(screen.getByRole('link', { name: tr.public.filters.clear }).getAttribute('href')).toBe(
+      '/universiteler',
+    );
     searched.unmount();
 
     await render(await ListPage({ params, searchParams: searchParams() }));
-    expect(screen.getByText(tr.public.empty)).toBeTruthy();
+    expect(screen.getByText(T.empty)).toBeTruthy();
+    expect(screen.getByRole('link', { name: tr.public.exploreEvents }).getAttribute('href')).toBe(
+      '/etkinlikler',
+    );
   });
 
-  it('geçersiz imleç 404; Go hatası fırlar (hata sınırı)', async () => {
+  it('geçersiz imleç 404; Go hatası yerinde "Yüklenemedi." + Tekrar dene', async () => {
     server.use(problem('get', '/api/v1/universities', { status: 400, code: 'bad_cursor' }));
     await expect(
       ListPage({ params, searchParams: searchParams({ sonraki: 'bozuk' }) }),
     ).rejects.toThrow('NEXT_NOT_FOUND');
     server.use(problem('get', '/api/v1/universities', { status: 503, code: 'unavailable' }));
-    await expect(ListPage({ params, searchParams: searchParams() })).rejects.toMatchObject({
-      status: 503,
-    });
+    await render(await ListPage({ params, searchParams: searchParams({ tur: 'vakif' }) }));
+    expect(screen.getByRole('alert').textContent).toContain(tr.errorPages.section.title);
+    expect(screen.getByRole('link', { name: tr.errorPages.retry }).getAttribute('href')).toBe(
+      '/universiteler?tur=vakif',
+    );
   });
 
-  it('metadata: ilk sayfa dizinde; imleçli ve aramalı sayfa dizin dışı, kanonik aynı', async () => {
+  it('metadata: ilk sayfa dizinde; imleçli, aramalı, süzgeçli ve uzatılmış sayfa dizin dışı, kanonik aynı', async () => {
     const first = await listMetadata({ params, searchParams: searchParams() });
     expect(first.title).toBe(T.listTitle);
     expect(first.robots).toEqual({ index: true, follow: true });
-    for (const query of [{ sonraki: 'n' }, { ara: 'odtü' }] as Record<string, string>[]) {
+    for (const query of [
+      { sonraki: 'n' },
+      { ara: 'odtü' },
+      { sehir: 'Ankara' },
+      { tur: 'devlet' },
+      { sayfa: '2' },
+    ] as Record<string, string>[]) {
       const meta = await listMetadata({ params, searchParams: searchParams(query) });
       expect(meta.robots).toEqual({ index: false, follow: true });
       expect(meta.alternates?.canonical).toBe(first.alternates?.canonical);

@@ -4,6 +4,9 @@ import { BOT_INFO_PATH } from '@/lib/routes';
 
 export { KOROBOT_ANCHOR, SOURCES_PATH } from '@/lib/routes';
 
+/** "Kulübünü sahiplen" bölümünün çapası ("Kulüpler için" sayfasının "Sahiplenme nasıl işler?" bağlantısı; WEB-112). */
+export const CLAIM_ANCHOR = 'sahiplen';
+
 /** robots.txt'te botun adı (backend `robotsAgent`; RFC 9309 grubu). */
 export const BOT_AGENT = 'KoroBot';
 

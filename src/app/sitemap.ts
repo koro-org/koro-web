@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { connection } from 'next/server';
 
+import { AUDIENCE_PATHS } from '@/features/audiences/paths';
 import { DISCLOSURE_PATH, disclosureView } from '@/features/disclosure/view';
 import { LEGAL_PATHS } from '@/features/legal/paths';
 import { PRODUCTS_PATH } from '@/features/products/view';
@@ -27,6 +28,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...Object.values(LEGAL_PATHS),
     ...disclosure,
     SOURCES_PATH,
+    ...Object.values(AUDIENCE_PATHS),
     ...(await loadSitemapPaths()),
   ];
   return paths.map((path) => ({

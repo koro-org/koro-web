@@ -452,19 +452,21 @@ test('üniversite dizini (WEB-070): liste, arama, boş sonuç, fakülte/bölüm/
       .getByRole('link', { name: tr.site.nav.universities }),
   ).toHaveAttribute('aria-current', 'page');
   const detail = `/universiteler/${UNIVERSITY_ID}`;
-  await expect(page.getByRole('link', { name: UNIVERSITY_RECORD.name })).toHaveAttribute(
+  // Kartta kısa ad başlık (S1 B8, WEB-112).
+  await expect(page.getByRole('link', { name: UNIVERSITY_RECORD.short_name })).toHaveAttribute(
     'href',
     detail,
   );
 
   // JS'siz çalışan GET süzgeci: arama adrese `ara` olarak düşer, sonuç sunucudan gelir.
-  await page.getByRole('searchbox', { name: U.searchQuery }).fill(UNIVERSITY_NO_MATCH);
-  await page.getByRole('button', { name: tr.public.filters.submit, exact: true }).click();
+  await page.getByRole('searchbox', { name: U.search }).fill(UNIVERSITY_NO_MATCH);
+  await page
+    .getByRole('main')
+    .getByRole('button', { name: tr.public.filters.submit, exact: true })
+    .click();
   await expect(page).toHaveURL(new RegExp(`\\?ara=${UNIVERSITY_NO_MATCH}$`));
-  await expect(page.getByText(tr.public.filters.noResults)).toBeVisible();
-  await expect(page.getByRole('searchbox', { name: U.searchQuery })).toHaveValue(
-    UNIVERSITY_NO_MATCH,
-  );
+  await expect(page.getByText(U.noResults)).toBeVisible();
+  await expect(page.getByRole('searchbox', { name: U.search })).toHaveValue(UNIVERSITY_NO_MATCH);
   // Sayfa yeniden açılmadan denetlenir: adresi yukarıdaki `toHaveURL` kesinleştirdi.
   await expectPageChecks(page, `/universiteler?ara=${UNIVERSITY_NO_MATCH}`);
 

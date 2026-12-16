@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { HttpResponse, http } from 'msw';
 import { createFormatter, createTranslator } from 'next-intl';
 import type { ReactElement } from 'react';
@@ -12,6 +12,7 @@ import tr from '@/messages/tr.json';
 import { privacyNotice, termsNotice } from '@/test/fixtures/notices';
 import { problem, server } from '@/test/msw';
 import { renderWithProviders } from '@/test/render';
+import { resolveServerTree } from '@/test/server-tree';
 
 const locale = vi.hoisted(() => ({ current: 'tr' as 'tr' | 'en' }));
 
@@ -62,7 +63,7 @@ function goReturns(items: NoticeDTO[]) {
 }
 
 async function open(page: ReactElement | Promise<ReactElement>) {
-  return renderWithProviders(await page);
+  return renderWithProviders((await resolveServerTree(await page)) as ReactElement);
 }
 
 beforeEach(() => {
@@ -84,13 +85,21 @@ describe('legalPath / readAudience', () => {
 });
 
 describe('yayımlı metin', () => {
-  it("yalnız Go'nun metni: başlık, sürüm, yürürlük tarihi, gövde; açılır kutu yok", async () => {
+  it("yalnız Go'nun metni: başlık + hukuki menü, sürüm, yürürlük tarihi, gövde; açılır kutu yok", async () => {
     const seen = goReturns([{ ...privacyNotice, published_at: PUBLISHED_AT }]);
     await open(privacyRoute.default(props()));
 
-    const heading = screen.getByRole('heading', { level: 1, name: privacyNotice.title });
-    expect(heading.getAttribute('lang')).toBe('tr-TR');
-    expect(screen.getByText(/Sürüm: 2026\.10\.01/)).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: T.nav.privacy_notice })).toBeTruthy();
+    const nav = screen.getByRole('navigation', { name: T.nav.label });
+    expect(
+      within(nav).getByRole('link', { name: T.nav.privacy_notice }).getAttribute('aria-current'),
+    ).toBe('page');
+    expect(
+      within(nav)
+        .getAllByRole('link')
+        .map((a) => a.getAttribute('href')),
+    ).toEqual(['/aydinlatma-metni', '/kullanim-kosullari', '/guvenlik', '/urunlerimiz']);
+    expect(screen.getByText(/Sürüm 2026\.10\.01/)).toBeTruthy();
     const time = document.querySelector('time');
     expect(time?.getAttribute('datetime')).toBe(PUBLISHED_AT);
     expect(time?.textContent).toContain('1 Kasım 2026');
@@ -107,7 +116,7 @@ describe('yayımlı metin', () => {
   it("koşullar sayfası kendi türünü ister; kitle Go'ya gider", async () => {
     const seen = goReturns([termsNotice]);
     await open(termsRoute.default(props('company')));
-    expect(screen.getByRole('heading', { level: 1, name: termsNotice.title })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: T.nav.terms_of_use })).toBeTruthy();
     expect(seen[0]?.query.get('kind')).toBe('terms_of_use');
     expect(seen[0]?.query.get('audience')).toBe('company');
   });
@@ -137,15 +146,45 @@ describe('yayımlı metin', () => {
   });
 });
 
+describe('içindekiler (WEB-112)', () => {
+  it('en üst düzey başlıklar solda bağlantı; başlıklar çapa kimliğini taşır', async () => {
+    goReturns([
+      {
+        ...privacyNotice,
+        body_md: '# Veri sorumlusu\n\nMetin.\n\n## Alt\n\n# Haklarını nasıl kullanırsın',
+      },
+    ]);
+    await open(privacyRoute.default(props()));
+    const toc = screen.getByRole('navigation', { name: T.toc });
+    expect(
+      within(toc)
+        .getAllByRole('link')
+        .map((a) => [a.textContent, a.getAttribute('href')]),
+    ).toEqual([
+      ['Veri sorumlusu', '#bolum-1'],
+      ['Haklarını nasıl kullanırsın', '#bolum-2'],
+    ]);
+    expect(screen.getByRole('heading', { level: 2, name: 'Veri sorumlusu' }).id).toBe('bolum-1');
+    expect(screen.getByRole('heading', { level: 3, name: 'Alt' }).id).toBe('');
+    expect(screen.getByRole('heading', { level: 2, name: 'Haklarını nasıl kullanırsın' }).id).toBe(
+      'bolum-2',
+    );
+  });
+
+  it('başlıksız metinde içindekiler yok', async () => {
+    goReturns([privacyNotice]);
+    await open(privacyRoute.default(props()));
+    expect(screen.queryByRole('navigation', { name: T.toc })).toBeNull();
+  });
+});
+
 describe('yayımlı metin yok', () => {
   it('boş liste: "henüz yayımlanmadı", koda gömülü metin yok, noindex', async () => {
     goReturns([]);
     await open(termsRoute.default(props()));
-    expect(screen.getByRole('heading', { level: 1, name: T.terms_of_use.title })).toBeTruthy();
-    expect(screen.getByText(T.terms_of_use.empty)).toBeTruthy();
-    expect(screen.getByRole('main').textContent).toBe(
-      T.terms_of_use.title + T.terms_of_use.empty + T.emptyDescription,
-    );
+    expect(screen.getByRole('heading', { level: 1, name: T.nav.terms_of_use })).toBeTruthy();
+    expect(screen.getByText(T.notPublished)).toBeTruthy();
+    expect(screen.queryByRole('navigation', { name: T.toc })).toBeNull();
     const meta = await termsRoute.generateMetadata(props());
     expect(meta.robots).toMatchObject({ index: false });
   });
@@ -154,7 +193,7 @@ describe('yayımlı metin yok', () => {
     goReturns([termsNotice]);
     await open(privacyRoute.default(props()));
     expect(screen.queryByText('Koşullar.')).toBeNull();
-    expect(screen.getByText(T.privacy_notice.empty)).toBeTruthy();
+    expect(screen.getByText(T.notPublished)).toBeTruthy();
   });
 
   it.each([
@@ -167,8 +206,11 @@ describe('yayımlı metin yok', () => {
   ])('%s: metin yok denmez, yüklenemedi denir; noindex', async (_name, handler) => {
     server.use(handler());
     await open(privacyRoute.default(props()));
-    expect(screen.getByRole('alert').textContent).toBe(T.unavailable);
-    expect(screen.queryByText(T.privacy_notice.empty)).toBeNull();
+    expect(screen.getByRole('alert').textContent).toContain(T.unavailable);
+    expect(screen.getByRole('link', { name: tr.errorPages.retry }).getAttribute('href')).toBe(
+      '/aydinlatma-metni',
+    );
+    expect(screen.queryByText(T.notPublished)).toBeNull();
     const meta = await privacyRoute.generateMetadata(props());
     expect(meta.robots).toMatchObject({ index: false });
   });

@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from 'react';
+import type { ComponentProps, ComponentType, ReactNode } from 'react';
 import Markdown, { type Components, type ExtraProps, type Options } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 
@@ -26,16 +26,31 @@ import { cn } from '@/lib/utils';
 /** Markdown başlığının ilk düzeyi: `#` bu düzeyde çizilir (sayfada `h1` zaten metnin başlığıdır). */
 export type NoticeHeadingStart = 2 | 3;
 
+/**
+ * Bölüm çapaları (WEB-112, hukuk sayfalarının içindekiler listesi): kaynak satır numarası (1'den) → başlık kimliği
+ * (`noticeOutline` üretir). Listede olmayan başlık çapasız çizilir.
+ */
+export type NoticeAnchors = { lines: Readonly<Record<number, string>> };
+
 export function NoticeBody({
   notice,
   headingStart = 2,
+  anchors,
+  className,
 }: {
   notice: Pick<NoticeDTO, 'body_md' | 'locale'>;
   headingStart?: NoticeHeadingStart;
+  anchors?: NoticeAnchors;
+  className?: string;
 }) {
   return (
-    <div lang={notice.locale} className="break-words">
-      <Markdown {...MARKDOWN_OPTIONS} components={COMPONENTS[headingStart]}>
+    <div lang={notice.locale} className={cn('break-words', className)}>
+      <Markdown
+        {...MARKDOWN_OPTIONS}
+        components={
+          anchors ? anchored(COMPONENTS[headingStart], anchors) : COMPONENTS[headingStart]
+        }
+      >
         {notice.body_md}
       </Markdown>
     </div>
@@ -164,10 +179,14 @@ const HEADING_CLASS = 'mt-4 mb-2 font-semibold';
 
 type HeadingTag = 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
 
+type HeadingProps = { children?: ReactNode; id?: string };
+
 function heading(Tag: HeadingTag) {
-  function NoticeHeading({ children }: { children?: ReactNode }) {
+  function NoticeHeading({ children, id }: HeadingProps) {
     return (
-      <Tag className={Tag === 'h2' || Tag === 'h3' ? undefined : HEADING_CLASS}>{children}</Tag>
+      <Tag id={id} className={Tag === 'h2' || Tag === 'h3' ? undefined : HEADING_CLASS}>
+        {children}
+      </Tag>
     );
   }
   return NoticeHeading;
@@ -206,3 +225,21 @@ const COMPONENTS: Readonly<Record<NoticeHeadingStart, Components>> = {
   2: { ...SHARED, ...headings(2) },
   3: { ...SHARED, ...headings(3) },
 };
+
+/**
+ * Çapalı başlıklar: kimlik başlığın kaynak satırından (react-markdown `node.position`), sayaç yok: aynı metin her
+ * çizimde aynı kimlikleri verir.
+ */
+function anchored(base: Components, { lines }: NoticeAnchors): Components {
+  const wrap = (Inner: ComponentType<HeadingProps>) =>
+    function AnchoredHeading({ children, node }: HeadingProps & ExtraProps) {
+      const id = node?.position ? lines[node.position.start.line] : undefined;
+      return <Inner id={id}>{children}</Inner>;
+    };
+  const out: Components = { ...base };
+  for (const key of ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'] as const) {
+    const Inner = base[key];
+    if (Inner) out[key] = wrap(Inner as ComponentType<HeadingProps>);
+  }
+  return out;
+}

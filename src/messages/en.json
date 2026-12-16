@@ -940,8 +940,12 @@
         "tomorrow": "Tomorrow",
         "weekend": "This weekend",
         "thisWeek": "This week"
-      }
-    }
+      },
+      "city": "City",
+      "allCities": "All cities"
+    },
+    "showMore": "Show more",
+    "exploreEvents": "Explore events"
   },
   "home": {
     "metaTitle": "A platform for students, clubs, universities and companies",
@@ -1012,13 +1016,16 @@
       "events": "Events",
       "about": "About",
       "posts": "Posts"
-    }
+    },
+    "allCategories": "All categories",
+    "empty": "No clubs yet.",
+    "noResults": "No clubs match these filters.",
+    "loading": "Loading clubs…"
   },
   "universities": {
     "listTitle": "Universities",
     "listDescription": "Discover universities, their faculties, departments and student clubs.",
     "metaDescription": "{name} ({city}): faculties, departments and student clubs.",
-    "searchQuery": "Name, short name or city",
     "facultiesTitle": "Faculties and departments",
     "otherDepartments": "Other departments",
     "years": "{count, plural, one {# year} other {# years}}",
@@ -1029,7 +1036,17 @@
     "allEvents": "All events",
     "noEvents": "No upcoming events.",
     "categoriesTitle": "Categories",
-    "clubCount": "{count, plural, one {# club} other {# clubs}}"
+    "clubCount": "{count, plural, one {# club} other {# clubs}}",
+    "search": "Search universities",
+    "type": "Type",
+    "types": {
+      "all": "State and foundation",
+      "devlet": "State",
+      "vakif": "Foundation"
+    },
+    "empty": "No universities yet.",
+    "noResults": "No universities match these filters.",
+    "loading": "Loading universities…"
   },
   "events": {
     "listTitle": "Events",
@@ -1111,7 +1128,6 @@
     "listTitle": "Companies",
     "listDescription": "Discover companies meeting students.",
     "metaDescription": "{name} company profile.",
-    "headquarters": "Headquarters",
     "size": "Employees",
     "sizeBands": {
       "1-10": "1–10",
@@ -1120,7 +1136,14 @@
       "201-1000": "201–1000",
       "1000+": "1000+"
     },
-    "registerCta": "Register your company on Koro"
+    "empty": "No companies yet.",
+    "noResults": "No companies match these filters.",
+    "loading": "Loading companies…",
+    "tabs": {
+      "label": "Company sections",
+      "about": "About",
+      "posts": "Announcements"
+    }
   },
   "profile": {
     "title": "Profile",
@@ -8066,19 +8089,26 @@
   "legal": {
     "privacy_notice": {
       "title": "Privacy notice",
-      "description": "The privacy notice of Koro in force.",
-      "empty": "The privacy notice has not been published yet."
+      "description": "The privacy notice of Koro in force."
     },
     "terms_of_use": {
       "title": "Terms of use",
-      "description": "The terms of use of Koro in force.",
-      "empty": "The terms of use have not been published yet."
+      "description": "The terms of use of Koro in force."
     },
-    "emptyDescription": "The text will appear on this page once it is published.",
-    "unavailable": "The text could not be loaded right now. Try again later.",
-    "version": "Version: {version}",
-    "effectiveDate": "In force since: {date}",
-    "otherLanguage": "This text is published in Turkish only."
+    "unavailable": "The text could not be loaded.",
+    "version": "Version {version}",
+    "effectiveDate": "Effective {date}",
+    "otherLanguage": "This text is published in Turkish only.",
+    "notPublished": "This text has not been published yet.",
+    "loading": "Loading text…",
+    "toc": "Contents",
+    "nav": {
+      "label": "Legal texts and information",
+      "privacy_notice": "Privacy notice",
+      "terms_of_use": "Terms of use",
+      "security": "Security",
+      "products": "Our products"
+    }
   },
   "footer": {
     "slogan": "University clubs and events, in one place.",
@@ -8092,29 +8122,49 @@
     "security": "Security",
     "legalLabel": "Legal links"
   },
+  "audiences": {
+    "club": {
+      "title": "For clubs",
+      "heading": "Run your club’s events in one place.",
+      "item1": "Open your event; manage registrations, approvals and the waiting list in one place.",
+      "item2": "Scan tickets with QR at the door.",
+      "item3": "Students find your club page at a single address.",
+      "primary": "Find and claim your club",
+      "secondary": "How does claiming work?"
+    },
+    "company": {
+      "title": "For companies",
+      "heading": "Reach students on campus with your announcement.",
+      "item1": "Announce internships and jobs to students who follow opportunities.",
+      "item2": "Sponsor club events.",
+      "item3": "You see students only as far as they allow, anonymously.",
+      "primary": "Open a company account",
+      "secondary": "See companies on Koro"
+    },
+    "university": {
+      "title": "For universities",
+      "heading": "Show your campus’s club events in one showcase.",
+      "item1": "Your university’s page brings its clubs and events together.",
+      "item2": "Students see the campus week in one list.",
+      "item3": "Club registration and check-in run through Koro.",
+      "primary": "Get in touch",
+      "secondary": "See universities"
+    }
+  },
   "products": {
     "title": "Our products",
     "description": "Koro and Koala are two platforms owned by the same parent company.",
     "parentCompany": "Koro and Koala are two platforms under {name}.",
-    "koro": {
-      "title": "Koro",
-      "body": "A platform that brings students, clubs, universities and companies together. Students verify with their university email and decide for themselves who sees which of their details. Clubs announce their events; students find events and opportunities in one place.",
-      "current": "You are on Koro."
-    },
     "koala": {
       "title": "Koala",
       "body": "Our other platform, owned by the same parent company as Koro.",
-      "link": "Go to Koala",
-      "external": "(opens another site)",
-      "soon": "The Koala link will be here soon."
+      "link": "Open Koala",
+      "external": "(opens in a new tab)"
     }
   },
   "disclosure": {
     "title": "Report a security vulnerability",
     "description": "How to report a security vulnerability you found in Koro, what is in scope and when you will hear back.",
-    "intro": "We value reports from researchers who help keep Koro safe. If you think you have found a security vulnerability, report it to us privately first and do not share it with others until we fix it.",
-    "empty": "The security contact address has not been published yet.",
-    "emptyDescription": "Once the address is published, the reporting channel and rules will appear on this page.",
     "report": {
       "title": "How to report",
       "email": "Send your report by email to:",
@@ -8147,7 +8197,7 @@
       }
     },
     "response": {
-      "title": "When you will hear back",
+      "title": "What to expect from us",
       "acknowledge": "We confirm receipt of your report within 3 business days.",
       "assess": "Within 10 business days we share our initial assessment and the priority of the issue.",
       "resolve": "We keep you updated while we fix it and let you know when it is closed."
@@ -8372,63 +8422,29 @@
   "sources": {
     "title": "Sources",
     "description": "Where the collected events on Koro come from, how to have a record removed, how to claim a club and how KoroBot works.",
+    "loading": "Loading page…",
     "collected": {
       "title": "What we collect",
-      "intro": "Only from the public official pages of universities and clubs:",
-      "items": {
-        "title": "The event's title",
-        "time": "Its date and time",
-        "place": "Its place (as the page writes it)",
-        "source": "A link to the source page (in the \"Source\" line on the event page)",
-        "clubs": "Club names and categories on official club lists"
-      },
-      "label": "A collected event's page names its source. Registration for these events happens at the source, not on Koro."
+      "what": "We bring together events that university clubs announce publicly: the event’s name, date, place, organising club and the address where it was first announced.",
+      "label": "A collected event’s page has a source line and a “Go to source” link. Registration happens on the event’s original page."
     },
     "notCollected": {
-      "title": "What we do not collect",
-      "items": {
-        "people": "Names, e-mail addresses and phone numbers of people (removed from the text, never stored)",
-        "rawPage": "The raw text of the page (only a digest is kept to tell whether the page changed)",
-        "images": "Images and posters",
-        "social": "Social networks such as Instagram, X or LinkedIn",
-        "login": "Pages behind a login or with restricted access"
-      }
+      "title": "What we don’t collect",
+      "body": "We don’t collect registration lists, attendee details, private messages or closed groups. We don’t sign in to clubs’ accounts."
     },
     "removal": {
       "title": "Removing a record",
-      "button": "You can ask for a record to be removed with the \"Is something wrong? Report\" link at the end of every collected event's page: no account needed, the record is hidden at once and our team reviews it.",
-      "email": "For questions about the bot or other requests:",
-      "form": "Contact form for questions about the bot or other requests:"
+      "body": "If event or club information is wrong or you want it removed, use the <strong>Report</strong> button on the event page. We review the request and remove the record if it is justified."
     },
     "claim": {
       "title": "Claim your club",
-      "body": "Apply with the \"Claim\" link at the bottom of your club's Koro page. Once approved, the events collected from your club's pages land in your panel under Events › Suggestions; turn any of them into a Koro event and take registrations."
+      "body": "If you run your club you can claim its page. Once claimed you manage your events on Koro and take registrations and door check-in here.",
+      "cta": "Find your club"
     },
     "korobot": {
       "title": "KoroBot",
-      "intro": "KoroBot is Koro's bot that reads event announcements on the official pages of universities and student clubs. It collects factual event information only, so students can see campus events in one place."
-    },
-    "identity": {
-      "title": "How to recognise the bot",
-      "body": "KoroBot sends the User-Agent header below with every request; the address in it opens this section:"
-    },
-    "manners": {
-      "title": "How it behaves",
-      "items": {
-        "robots": "It follows robots.txt; it never fetches a page closed to KoroBot.",
-        "gap": "It waits at least 10 seconds between two requests to the same site, longer if Crawl-delay says so.",
-        "rate": "It fetches a page only a few times a day and does not process it again if it has not changed.",
-        "official": "It only visits the official pages our team added (and the pages on the same site's sitemap)."
-      }
-    },
-    "block": {
-      "title": "Blocking the bot",
-      "body": "Add these lines to your site's robots.txt; KoroBot stops fetching your pages from its next visit:",
-      "note": "To close only some paths, write the path on the Disallow line (e.g. Disallow: /events/)."
-    },
-    "retention": {
-      "title": "How long we keep it",
-      "body": "Each collected event record is deleted automatically {days} days after the event ends."
+      "intro": "KoroBot is our collector that reads event information from public pages. It identifies itself as “KoroBot” when it visits a site.",
+      "block": "If you don’t want KoroBot to crawl your site, just say so in your <code>robots.txt</code> file; we respect it."
     }
   },
   "importedEvents": {

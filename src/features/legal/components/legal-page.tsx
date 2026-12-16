@@ -4,13 +4,14 @@ import type { Metadata } from 'next';
 import { getFormatter, getTranslations } from 'next-intl/server';
 import { connection } from 'next/server';
 
-import { EmptyState } from '@/components/ui/empty-state';
 import { NoticeBody } from '@/features/consent/notice-body';
 import { publicPageMetadata } from '@/features/public/seo';
 import { initLocale, type LocaleParams } from '@/i18n/server';
 
+import { noticeOutline } from '../outline';
 import { LEGAL_PATHS, type LegalKind, readAudience } from '../paths';
 import { loadCurrentNotice } from '../server/load';
+import { HukukiBasi, MetinDuzen, MetinHatasi, MetinYayimlanmadi } from './metin-duzen';
 
 export type LegalPageProps = LocaleParams & {
   searchParams: Promise<{ kitle?: string | string[] }>;
@@ -37,46 +38,54 @@ export async function legalPageMetadata(props: LegalPageProps, kind: LegalKind):
   });
 }
 
+/** Bölüm çapalarının öneki (sayfada tek metin; kimlik `bolum-1` …). */
+const ANCHOR_PREFIX = 'bolum';
+
 /**
- * Herkese açık aydınlatma metni ve kullanım koşulları (WEB-073, E-4). Metnin tek kaynağı Go'nun yayımlı sürümüdür:
- * burada metin yazılı değildir (Q-46: hukukçu onayından sonra yayımlanır), yoksa dürüst boş durum gösterilir.
+ * Herkese açık aydınlatma metni ve kullanım koşulları (WEB-073, E-4; görünüm koro-design S1 B29, WEB-112): başlık +
+ * hukuki menü, içindekiler (metnin en üst düzey başlıkları) solda, metin sütununda "Sürüm · Yürürlük" ve gövde. Metnin
+ * tek kaynağı Go'nun yayımlı sürümüdür (Q-46: hukukçu onayından sonra yayımlanır); yoksa "Bu metin henüz
+ * yayımlanmadı.", okunamazsa "Metin yüklenemedi." + Tekrar dene.
  */
 export async function legalPage(props: LegalPageProps, kind: LegalKind) {
   const { locale, current } = await open(props, kind);
   const [t, format] = await Promise.all([getTranslations('legal'), getFormatter()]);
   if (current.state !== 'published') {
     return (
-      <main id="main">
-        <h1>{t(`${kind}.title`)}</h1>
+      <main id="main" className="pb-14">
+        <HukukiBasi current={kind} />
         {current.state === 'none' ? (
-          <EmptyState title={t(`${kind}.empty`)} description={t('emptyDescription')} />
+          <MetinYayimlanmadi />
         ) : (
-          <p role="alert">{t('unavailable')}</p>
+          <MetinHatasi path={LEGAL_PATHS[kind]} />
         )}
       </main>
     );
   }
   const { notice } = current;
+  const outline = noticeOutline(notice.body_md, ANCHOR_PREFIX);
   return (
-    <main id="main">
-      <h1 lang={notice.locale}>{notice.title}</h1>
-      <p className="text-sm text-muted-foreground">
-        {t('version', { version: notice.version })}
-        {notice.published_at ? (
-          <>
-            {' · '}
-            <time dateTime={notice.published_at}>
-              {t('effectiveDate', {
-                date: format.dateTime(new Date(notice.published_at), { dateStyle: 'long' }),
-              })}
-            </time>
-          </>
-        ) : null}
-      </p>
-      {notice.locale.startsWith(locale) ? null : (
-        <p className="text-sm text-muted-foreground">{t('otherLanguage')}</p>
-      )}
-      <NoticeBody notice={notice} />
+    <main id="main" className="pb-14">
+      <HukukiBasi current={kind} />
+      <MetinDuzen toc={outline?.items ?? []}>
+        <p className="text-muted-foreground">
+          {t('version', { version: notice.version })}
+          {notice.published_at ? (
+            <>
+              {' · '}
+              <time dateTime={notice.published_at}>
+                {t('effectiveDate', {
+                  date: format.dateTime(new Date(notice.published_at), { dateStyle: 'long' }),
+                })}
+              </time>
+            </>
+          ) : null}
+        </p>
+        {notice.locale.startsWith(locale) ? null : (
+          <p className="text-muted-foreground">{t('otherLanguage')}</p>
+        )}
+        <NoticeBody notice={notice} {...(outline ? { anchors: { lines: outline.lines } } : {})} />
+      </MetinDuzen>
     </main>
   );
 }

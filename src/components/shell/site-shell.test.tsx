@@ -170,6 +170,13 @@ describe('SiteFooter (altbilgi)', () => {
       tr.footer.forUniversities,
       tr.footer.products,
     ]);
+    // "… için" bağlantıları B34 sayfalarına (WEB-112).
+    expect(
+      within(koro)
+        .getAllByRole('link')
+        .slice(0, 3)
+        .map((a) => a.getAttribute('href')),
+    ).toEqual(['/kulupler-icin', '/sirketler-icin', '/universiteler-icin']);
     const info = screen.getByRole('navigation', { name: tr.footer.info });
     expect(
       within(info)

@@ -1,12 +1,16 @@
 import { getTranslations } from 'next-intl/server';
 
 import { KoroIsaret } from '@/components/koro/koro-isaret';
+import {
+  FOR_CLUBS_PATH,
+  FOR_COMPANIES_PATH,
+  FOR_UNIVERSITIES_PATH,
+} from '@/features/audiences/paths';
 import { DISCLOSURE_PATH } from '@/features/disclosure/view';
 import { LEGAL_PATHS } from '@/features/legal/paths';
 import { PRODUCTS_PATH } from '@/features/products/view';
-import { CLUBS_PATH, UNIVERSITIES_PATH } from '@/features/public/paths';
 import { Link } from '@/i18n/navigation';
-import { COMPANY_CREATE_PATH, SOURCES_PATH } from '@/lib/routes';
+import { SOURCES_PATH } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 
 type FooterLink = { href: string; label: string };
@@ -15,8 +19,7 @@ type FooterLink = { href: string; label: string };
  * Altbilgi (koro-design S1 `koro-altbilgi`, WEB-107). `full` (ana site ve öğrenci alanı): açık mavi bant, solda işaret
  * (tam logo yalnız üst çubukta) ve tek cümle, sağda iki başlıklı bağlantı grubu: "Koro" (Kulüpler/Şirketler/
  * Üniversiteler için, Ürünlerimiz) ve "Bilgi" (Kaynaklar, Aydınlatma metni, Kullanım koşulları, Güvenlik). "… için"
- * sayfasının (B34) rotası yok (Q-98: yeni rota açılmaz): bağlantılar o kitlenin bugünkü girişine gider (kulüp listesi,
- * şirket başvurusu, üniversite listesi; WEB-112 değiştirebilir). `legal` (giriş/kayıt/e-posta kabuğu; koro-design
+ * bağlantıları B34 sayfalarına (`/kulupler-icin`, `/sirketler-icin`, `/universiteler-icin`; WEB-112). `legal` (giriş/kayıt/e-posta kabuğu; koro-design
  * `koro-hesap__alt`): yalnız "Hukuki bağlantılar" (Aydınlatma metni, Kullanım koşulları, Güvenlik). Panel
  * kabuklarında altbilgi yok.
  */
@@ -41,9 +44,9 @@ export async function SiteFooter({ variant = 'full' }: { variant?: 'full' | 'leg
       id: 'altbilgi-koro',
       title: t('koro'),
       links: [
-        { href: CLUBS_PATH, label: t('forClubs') },
-        { href: COMPANY_CREATE_PATH, label: t('forCompanies') },
-        { href: UNIVERSITIES_PATH, label: t('forUniversities') },
+        { href: FOR_CLUBS_PATH, label: t('forClubs') },
+        { href: FOR_COMPANIES_PATH, label: t('forCompanies') },
+        { href: FOR_UNIVERSITIES_PATH, label: t('forUniversities') },
         { href: PRODUCTS_PATH, label: t('products') },
       ],
     },
