@@ -4,20 +4,14 @@ import type { Locator, Page } from '@playwright/test';
 import tr from '@/messages/tr.json' with { type: 'json' };
 
 import {
-  ANON_PROFILE_ID,
   BIRTH_DATE_SESSION_VALUE,
   CLUB_ID,
   CLUB_SLUG,
   COMPANY_ID,
-  COMPANY_SLUG,
   CONTACT_REQUEST_ID,
   CONVERSATION_ID,
   CONVERSATION_SUBJECT,
-  EVENT_ID,
-  EVENT_SLUG,
   FEED_KIND_CURSOR,
-  MEMBERS_EVENT_ID,
-  MEMBERS_EVENT_SLUG,
   INTERESTED_REPORT_ID,
   MESSAGE_REPORT_ID,
   NO_RESULT_QUERY,
@@ -25,7 +19,6 @@ import {
   ORG_REPORT_ID,
   PENDING_REQUEST_SUBJECT,
   POST_REPORT_ID,
-  RECORD_ID,
   REGISTRATION_ID,
   TAX_REVIEW_COMPANY_ID,
   TAX_REVIEW_COMPANY_NAME,
@@ -34,7 +27,7 @@ import {
   UNIVERSITY_NO_MATCH,
   UNIVERSITY_RECORD,
 } from './fixtures';
-import { fillPattern, listRoutes, type RouteGroup } from './routes';
+import { EVENT_KEY, fillPattern, listRoutes, routeParam, SIGNED_OUT_GROUPS } from './routes';
 import { expect, SESSION, test } from './test';
 
 /**
@@ -69,8 +62,6 @@ const STRUCTURE_RULES = [
 ];
 /** Testi kıran etki düzeyleri; `minor` yalnız günlükte. */
 const BLOCKING = new Set(['critical', 'serious', 'moderate']);
-const EVENT_KEY = `${EVENT_ID}-${EVENT_SLUG}`;
-const MEMBERS_EVENT_KEY = `${MEMBERS_EVENT_ID}-${MEMBERS_EVENT_SLUG}`;
 
 /**
  * `modal`: kipli pencere açık (Radix sayfanın kalanını `aria-hidden` yapar): "İçeriğe geç" DOM'da kalır ama erişilebilirlik
@@ -128,76 +119,6 @@ async function expectPageChecks(page: Page, path: string, options: AuditOptions 
 
 // --- Rota envanteri (WEB-059) ---
 
-/** Org panelinin kökü → sabit kuruluş. */
-const PANEL_ORGS: Readonly<Record<string, string>> = {
-  kulup: CLUB_ID,
-  sirket: COMPANY_ID,
-  universite: UNIVERSITY_ID,
-};
-
-/** Sabit verisi olan parametreler (her yerde aynı değer). */
-const FIXED_PARAMS: Readonly<Record<string, string>> = {
-  etkinlik: EVENT_ID,
-  requestId: CONTACT_REQUEST_ID,
-  conversationId: CONVERSATION_ID,
-  konusma: CONVERSATION_ID,
-  sikayet: MESSAGE_REPORT_ID,
-  profil: ANON_PROFILE_ID,
-  kulup: CLUB_ID,
-  universite: UNIVERSITY_ID,
-  kurulus: COMPANY_ID,
-  // Abonelikten çıkma belirteci: BE-153 opak biçim (base64url, 43 karakter).
-  token: `e2e${'A'.repeat(40)}`,
-};
-
-/**
- * Sabit verisi olmayan kayıt kimlikleri: yanıt sözleşmeden üretilir. Org panelinde kayıt kimliği yerine org'un kendi
- * kimliği verilir: taklit, yolunda sabit kuruluş geçen yanıtın sahiplik alanlarını ona çevirir (`adoptOrg`), panelin
- * "başka org'un kaydı → 404" denetimi geçer.
- */
-const RECORD_PARAMS = new Set([
-  'alacakli',
-  'basvuru',
-  'dagitim',
-  'fatura',
-  'gonderi',
-  'hak',
-  'hakedis',
-  'havale',
-  'kayit',
-  'kullanici',
-  'odeme',
-  'ogrenci',
-  'segment',
-  'siparis',
-  'surum',
-  'talep',
-  'taraf',
-  'teklif',
-  // Toplanan etkinliğin public ayrıntısı (WEB-092). Toplama kaynağının eski `[kaynak]` sayfası WEB-101'de yan panele
-  // taşındı (308, `MOVED_PATHS`): `/admin/toplama/kaynaklar?secili=<uuid>`.
-  'toplanan',
-  'uyelik',
-]);
-
-function routeParam(name: string, before: readonly string[]): string | undefined {
-  const area = before[0] ?? '';
-  if (name === 'org') return PANEL_ORGS[area];
-  if (name === 'slug') {
-    return {
-      etkinlikler: EVENT_KEY,
-      kulupler: CLUB_SLUG,
-      sirketler: COMPANY_SLUG,
-      etkinliklerim: MEMBERS_EVENT_KEY,
-    }[area];
-  }
-  // Bilet ve kayıt (WEB-110): öğrencinin sabit kaydı (`/biletler/[kayit]`).
-  if (name === 'kayit' && area === 'biletler') return REGISTRATION_ID;
-  if (FIXED_PARAMS[name]) return FIXED_PARAMS[name];
-  if (!RECORD_PARAMS.has(name)) return undefined;
-  return PANEL_ORGS[area] ?? RECORD_ID;
-}
-
 /**
  * Dar istisna listesi: taklitle açılamayan ya da düzeltilemeyen ihlali olan sayfa. Her kayıt gerekçeli; `skip`
  * sayfayı tümden atlar, `disableRules` yalnız o kuralları kapatır. Boş kalması hedeftir.
@@ -206,7 +127,6 @@ const EXCEPTIONS: Readonly<
   Record<string, { reason: string; skip?: true; disableRules?: readonly string[] }>
 > = {};
 
-const SIGNED_OUT: readonly RouteGroup[] = ['public', 'auth', 'email'];
 const ROUTES = listRoutes().map((route) => ({
   ...route,
   path: fillPattern(route.pattern, routeParam),
@@ -230,7 +150,7 @@ for (const signedIn of [false, true]) {
     // Her sayfa bağımsız: CI'da işçilere ve gerekirse parçalara (shard) dağılsın.
     test.describe.configure({ mode: 'parallel' });
     test.use({ signedIn });
-    for (const route of ROUTES.filter((r) => SIGNED_OUT.includes(r.group) !== signedIn)) {
+    for (const route of ROUTES.filter((r) => SIGNED_OUT_GROUPS.includes(r.group) !== signedIn)) {
       const { exception } = route;
       test(`${route.pattern} (${route.group})`, async ({ page }) => {
         test.skip(Boolean(exception?.skip), exception?.reason);

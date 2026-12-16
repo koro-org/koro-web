@@ -9,17 +9,24 @@ import { cn } from '@/lib/utils';
 export function PageContainer({
   children,
   narrow,
+  footer,
   className,
 }: {
   children: ReactNode;
   /** Kimlik/e-posta sayfaları: tek sütun form genişliği. */
   narrow?: boolean;
+  /**
+   * Altında site altbilgisi var (`SiteFooter`): alt dolgu yok, içerik–altbilgi aralığı yalnız altbilginin 64 px üst
+   * boşluğu (koro-design `koro-altbilgi` `margin-top: 64px`; WEB-123: dolgu + boşluk 24–32 px fazla açıyordu).
+   */
+  footer?: boolean;
   className?: string;
 }) {
   return (
     <div
       className={cn(
-        'min-w-0 py-6 sm:py-8',
+        'min-w-0 pt-6 sm:pt-8',
+        !footer && 'pb-6 sm:pb-8',
         narrow ? 'mx-auto w-full max-w-lg px-4' : 'koro-kap',
         className,
       )}

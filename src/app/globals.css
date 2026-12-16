@@ -445,26 +445,38 @@
     outline: none;
   }
 
-  /* Başlıklar 700 ağırlıkta; büyüdükçe harf aralığı daralır (koro-design MARKA.md "Tipografi"). */
-  :where(h1) {
-    font-size: 1.75rem;
-    line-height: 2.125rem;
-    font-weight: 700;
-    letter-spacing: -0.03em;
+  /*
+   * Sınıfsız başlıklar (WEB-123). Sitede S1 prototiplerinin kullanımı: sayfa başlığı `h1` = `baslik-1`; sınıfsız `h2`
+   * sayfa içi bölüm/kart başlığıdır (prototipte `koro-ayar-kart__baslik` 20, `koro-gizlilik__baslik` ve
+   * `koro-detay__bolum-baslik` 22) = `baslik-3`; `h3` kart başlığı (`koro-profil-kutu__baslik` 18) = `baslik-4`. Sayfa
+   * düzeyi büyük bölüm başlıkları (`koro-bolum__baslik` = `baslik-2`) zaten sınıflı. Panel yoğunluğunda
+   * `panel-baslik-1…3`.
+   * Seçici bilerek `:where()` değil: Tailwind preflight'ın `h1, h2, h3 { font-size: inherit; font-weight: inherit }`
+   * kuralı da `base` katmanında ve 0,0,1 özgüllükte; `:where(h1)` (0,0,0) ona yenilip başlığı gövde boyunda
+   * bırakıyordu. Aynı özgüllükte sonra gelen bu kural kazanır; yardımcı sınıflar (`utilities` katmanı) yine üstündedir,
+   * sınıfla boyutlanan başlık etkilenmez.
+   */
+  h1 {
+    @apply baslik-1;
     margin-block: 0 1rem;
   }
-  :where(h2) {
-    font-size: 1.375rem;
-    line-height: 1.75rem;
-    font-weight: 700;
-    letter-spacing: -0.015em;
+  h2 {
+    @apply baslik-3;
     margin-block: 1.5rem 0.75rem;
   }
-  :where(h3) {
-    font-size: 1.0625rem;
-    line-height: 1.5rem;
-    font-weight: 700;
+  h3 {
+    @apply baslik-4;
     margin-block: 1.25rem 0.5rem;
+  }
+  [data-density='panel'] h1 {
+    @apply panel-baslik-1;
+  }
+  [data-density='panel'] h2 {
+    @apply panel-baslik-2;
+  }
+  [data-density='panel'] h3 {
+    @apply panel-baslik-3;
+    letter-spacing: normal;
   }
   :where(main p, main dl, main form, main fieldset, main table, main section) {
     margin-block-end: 1rem;
@@ -590,6 +602,51 @@
   max-width: calc(var(--kap-en) + 2 * var(--kenar));
   margin-inline: auto;
   padding-inline: var(--kenar);
+}
+
+/*
+ * Site başlık ölçeği (WEB-123; koro-design `dist/tokens.css` `baslik-1…3` + `proto.css` "640 altında site başlıkları
+ * küçülür" ve "kart başlığı" `baslik-4`): 640 px altında 32/38 · 24/30 · 20/26, üstünde 48/52 · 32/38 · 22/28;
+ * `baslik-4` her genişlikte 18/24; 700 ağırlık. Sınıfsız `h1–h3`'ün taban ölçüsü (`@layer base`); sınıf olarak da
+ * kullanılabilir.
+ */
+@utility baslik-1 {
+  font-size: 32px;
+  line-height: 38px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  @media (width >= 40rem) {
+    font-size: 48px;
+    line-height: 52px;
+    letter-spacing: -0.035em;
+  }
+}
+@utility baslik-2 {
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  @media (width >= 40rem) {
+    font-size: 32px;
+    line-height: 38px;
+    letter-spacing: -0.025em;
+  }
+}
+@utility baslik-3 {
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  @media (width >= 40rem) {
+    font-size: 22px;
+    line-height: 28px;
+  }
+}
+@utility baslik-4 {
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 /*
