@@ -8,6 +8,7 @@ import type { ProductsView } from './view';
 
 import tr from '@/messages/tr.json';
 import { renderWithProviders } from '@/test/render';
+import { resolveServerTree } from '@/test/server-tree';
 
 vi.mock('next/server', () => ({ connection: vi.fn(async () => {}) }));
 vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation-mock')).navigationMock);
@@ -39,7 +40,7 @@ afterEach(() => {
 async function openPage() {
   const el = (await Page({ params })) as ReactElement<{ view: ProductsView }>;
   const render = el.type as (props: { view: ProductsView }) => Promise<ReactElement>;
-  return renderWithProviders(await render(el.props));
+  return renderWithProviders((await resolveServerTree(await render(el.props))) as ReactElement);
 }
 
 describe('productsView', () => {
@@ -52,16 +53,16 @@ describe('productsView', () => {
 });
 
 describe('/urunlerimiz', () => {
-  it('ayar yokken Koala bağlantısı yok, yakında metni ve genel cümle', async () => {
+  it('ayar yokken Koala bölümü bağlantısız (03 B29: adres boşken bağlantı gizli); hukuki menü', async () => {
     vi.stubEnv('KORO_KOALA_URL', '');
     vi.stubEnv('KORO_PARENT_COMPANY_NAME', '');
     await openPage();
-    expect(screen.getByRole('heading', { level: 1, name: T.title })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: T.koro.title })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: T.koala.title })).toBeTruthy();
-    expect(screen.getByText(T.description)).toBeTruthy();
-    expect(screen.getByText(T.koala.soon)).toBeTruthy();
-    expect(screen.queryByRole('link')).toBeNull();
+    expect(screen.getByRole('heading', { level: 1, name: tr.legal.nav.products })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 2, name: T.koala.title })).toBeTruthy();
+    expect(screen.getByText(T.koala.body)).toBeTruthy();
+    expect(screen.queryByRole('link', { name: new RegExp(T.koala.link) })).toBeNull();
+    const nav = screen.getByRole('navigation', { name: tr.legal.nav.label });
+    expect(screen.getAllByRole('link').every((link) => nav.contains(link))).toBe(true);
   });
 
   it('Koala adresi ve unvan verilince dış bağlantı (noopener noreferrer) ve unvan cümlesi', async () => {
@@ -75,7 +76,6 @@ describe('/urunlerimiz', () => {
     expect(
       screen.getByText(T.parentCompany.replace('{name}', 'Örnek Teknoloji A.Ş.')),
     ).toBeTruthy();
-    expect(screen.queryByText(T.koala.soon)).toBeNull();
   });
 
   it('geçersiz Koala adresi env doğrulamasında reddedilir', async () => {

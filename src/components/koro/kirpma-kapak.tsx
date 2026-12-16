@@ -16,7 +16,8 @@ import { KoroIsaret, type KoroIsaretTonu } from './koro-isaret';
  */
 export const KIRPMA_KADRAJLARI = ['orta-ses', 'sag-ses', 'genis', 'oluk'] as const;
 export type KirpmaKadraji = (typeof KIRPMA_KADRAJLARI)[number];
-export type KirpmaOrani = 'kare' | 'dikey' | 'genis';
+/** `bant`: 16:9 kart bandı (S1 üniversite kartı, `koro-kirpma--bant`; WEB-112). */
+export type KirpmaOrani = 'kare' | 'dikey' | 'genis' | 'bant';
 
 const FRAMES: Record<KirpmaKadraji, { background: string; tone: KoroIsaretTonu; x: string }> = {
   'orta-ses': { background: 'bg-koro-beyaz', tone: 'renkli', x: 'w-[366.67%] left-[-133.33%]' },
@@ -48,12 +49,19 @@ const TOPS: Record<KirpmaOrani, Record<KirpmaKadraji, string>> = {
     genis: 'top-[-64.48%]',
     oluk: 'top-[-450.67%]',
   },
+  bant: {
+    'orta-ses': 'top-[-109.4%]',
+    'sag-ses': 'top-[-54.3%]',
+    genis: 'top-[-43.6%]',
+    oluk: 'top-[-359.5%]',
+  },
 };
 
 const RATIOS: Record<KirpmaOrani, string> = {
   kare: 'aspect-square',
   dikey: 'aspect-[300/380]',
   genis: 'aspect-[413/190]',
+  bant: 'aspect-video',
 };
 
 /** Dizgiden kararlı küçük özet (FNV-1a); kadraj ve amblem rengi seçimi için. */

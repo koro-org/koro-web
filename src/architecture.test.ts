@@ -95,6 +95,8 @@ describe('mimari', () => {
       'features/company/insights/results-filters.tsx',
       // Ana sayfanın arama kutusu ve üniversite seçicisi → `/etkinlikler` (WEB-098).
       'features/home/components/home-search.tsx',
+      // Kulüp, üniversite ve şirket listelerinin arama + çip süzgeci (WEB-112).
+      'features/public/components/liste-filtresi.tsx',
       'features/stats/components/parts.tsx',
     ];
     const forms = files.flatMap(({ path, text }) =>

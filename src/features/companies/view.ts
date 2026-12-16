@@ -1,6 +1,7 @@
 import type { OrgCardDTO } from '@/lib/api/generated/model';
 
 import type { OrgView } from '@/features/orgs/view';
+import { publicMediaUrl } from '@/features/public/media';
 
 /** Go `size_band` değerleri (createCompany enum'u); çeviri anahtarı `companies.sizeBands.<değer>`. */
 export const SIZE_BANDS = ['1-10', '11-50', '51-200', '201-1000', '1000+'] as const;
@@ -23,17 +24,21 @@ export type CompanyCardView = {
   slug: string;
   city?: string;
   verified: boolean;
+  /** Kalıcı public logo (BE-120), public medya origin'indeyse; yoksa amblem baş harflerle. */
+  logoUrl?: string;
 };
 
 /** `listCompanies` kartı; başka tür gelirse (savunma) `null`. */
-export function toCompanyCardView(dto: OrgCardDTO): CompanyCardView | null {
+export function toCompanyCardView(dto: OrgCardDTO, mediaOrigin?: string): CompanyCardView | null {
   if (dto.kind !== 'company') return null;
+  const logoUrl = publicMediaUrl(dto.logo_public_url, mediaOrigin);
   return {
     orgId: dto.org_id,
     name: dto.name,
     slug: dto.slug,
     city: dto.city || undefined,
     verified: dto.verified,
+    ...(logoUrl ? { logoUrl } : {}),
   };
 }
 

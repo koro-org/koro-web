@@ -8,6 +8,7 @@ import type { DisclosureView } from './view';
 
 import tr from '@/messages/tr.json';
 import { renderWithProviders } from '@/test/render';
+import { resolveServerTree } from '@/test/server-tree';
 
 vi.mock('next/server', () => ({ connection: vi.fn(async () => {}) }));
 vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation-mock')).navigationMock);
@@ -46,7 +47,7 @@ function stubContact(contact: string, policy = '') {
 async function openPage() {
   const el = (await Page({ params })) as ReactElement<{ view: DisclosureView }>;
   const render = el.type as (props: { view: DisclosureView }) => Promise<ReactElement>;
-  return renderWithProviders(await render(el.props));
+  return renderWithProviders((await resolveServerTree(await render(el.props))) as ReactElement);
 }
 
 describe('disclosureView', () => {
@@ -86,14 +87,17 @@ describe('disclosureView', () => {
 });
 
 describe('/guvenlik', () => {
-  it('iletişim ayarı yokken boş durum; kural bölümleri ve bağlantı yok', async () => {
+  it('iletişim ayarı yokken "henüz yayımlanmadı"; kural bölümleri ve içindekiler yok', async () => {
     stubContact('');
     await openPage();
-    expect(screen.getByRole('heading', { level: 1, name: T.title })).toBeTruthy();
-    expect(screen.getByText(T.empty)).toBeTruthy();
-    expect(screen.getByText(T.emptyDescription)).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: tr.legal.nav.security })).toBeTruthy();
+    expect(screen.getByText(tr.legal.notPublished)).toBeTruthy();
     expect(screen.queryByRole('heading', { level: 2 })).toBeNull();
-    expect(screen.queryByRole('link')).toBeNull();
+    expect(screen.queryByRole('navigation', { name: tr.legal.toc })).toBeNull();
+    const nav = screen.getByRole('navigation', { name: tr.legal.nav.label });
+    expect(
+      within(nav).getByRole('link', { name: tr.legal.nav.security }).getAttribute('aria-current'),
+    ).toBe('page');
   });
 
   it('çıplak e-posta ayarı mailto: bağlantısı olur; bildirme, kapsam, süre ve güvenli liman bölümleri', async () => {
@@ -110,7 +114,14 @@ describe('/guvenlik', () => {
     expect(screen.getByText(T.response.acknowledge)).toBeTruthy();
     expect(screen.getByText(T.safeHarbor.rules.stopOnData)).toBeTruthy();
     expect(screen.getByText(T.scope.out.dos)).toBeTruthy();
-    expect(screen.queryByText(T.empty)).toBeNull();
+    expect(screen.queryByText(tr.legal.notPublished)).toBeNull();
+    // İçindekiler (S1 B29): Kapsam · Nasıl bildirirsin · Bizden beklentin · Güvenli liman.
+    const toc = screen.getByRole('navigation', { name: tr.legal.toc });
+    expect(
+      within(toc)
+        .getAllByRole('link')
+        .map((a) => a.textContent),
+    ).toEqual([T.scope.title, T.report.title, T.response.title, T.safeHarbor.title]);
     expect(screen.queryByRole('link', { name: T.report.policy })).toBeNull();
   });
 

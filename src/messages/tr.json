@@ -1145,8 +1145,12 @@
         "tomorrow": "Yarın",
         "weekend": "Hafta sonu",
         "thisWeek": "Bu hafta"
-      }
-    }
+      },
+      "city": "Şehir",
+      "allCities": "Tüm şehirler"
+    },
+    "showMore": "Daha fazla göster",
+    "exploreEvents": "Etkinlikleri keşfet"
   },
   "home": {
     "metaTitle": "Öğrenciler, kulüpler, üniversiteler ve şirketler için platform",
@@ -1217,13 +1221,16 @@
       "events": "Etkinlikler",
       "about": "Hakkında",
       "posts": "Duyurular"
-    }
+    },
+    "allCategories": "Tüm kategoriler",
+    "empty": "Henüz kulüp yok.",
+    "noResults": "Bu filtrelere uyan kulüp yok.",
+    "loading": "Kulüpler yükleniyor…"
   },
   "universities": {
     "listTitle": "Üniversiteler",
     "listDescription": "Üniversiteleri, fakültelerini, bölümlerini ve öğrenci kulüplerini keşfet.",
     "metaDescription": "{name} ({city}): fakülteler, bölümler ve öğrenci kulüpleri.",
-    "searchQuery": "Ad, kısa ad ya da şehir",
     "facultiesTitle": "Fakülteler ve bölümler",
     "otherDepartments": "Diğer bölümler",
     "years": "{count, plural, other {# yıl}}",
@@ -1234,7 +1241,17 @@
     "allEvents": "Tüm etkinlikler",
     "noEvents": "Yaklaşan etkinlik yok.",
     "categoriesTitle": "Kategoriler",
-    "clubCount": "{count, plural, other {# kulüp}}"
+    "clubCount": "{count, plural, other {# kulüp}}",
+    "search": "Üniversite ara",
+    "type": "Tür",
+    "types": {
+      "all": "Devlet ve vakıf",
+      "devlet": "Devlet",
+      "vakif": "Vakıf"
+    },
+    "empty": "Henüz üniversite yok.",
+    "noResults": "Bu filtrelere uyan üniversite yok.",
+    "loading": "Üniversiteler yükleniyor…"
   },
   "events": {
     "listTitle": "Etkinlikler",
@@ -1316,7 +1333,6 @@
     "listTitle": "Şirketler",
     "listDescription": "Öğrencilerle buluşan şirketleri keşfet.",
     "metaDescription": "{name} şirket profili.",
-    "headquarters": "Merkez",
     "size": "Çalışan sayısı",
     "sizeBands": {
       "1-10": "1–10",
@@ -1325,7 +1341,14 @@
       "201-1000": "201–1000",
       "1000+": "1000+"
     },
-    "registerCta": "Şirketini Koro’ya kaydet"
+    "empty": "Henüz şirket yok.",
+    "noResults": "Bu filtrelere uyan şirket yok.",
+    "loading": "Şirketler yükleniyor…",
+    "tabs": {
+      "label": "Şirket bölümleri",
+      "about": "Hakkında",
+      "posts": "Duyurular"
+    }
   },
   "profile": {
     "title": "Profil",
@@ -8419,19 +8442,26 @@
   "legal": {
     "privacy_notice": {
       "title": "Aydınlatma metni",
-      "description": "Koro'nun yürürlükteki aydınlatma metni.",
-      "empty": "Aydınlatma metni henüz yayımlanmadı."
+      "description": "Koro'nun yürürlükteki aydınlatma metni."
     },
     "terms_of_use": {
       "title": "Kullanım koşulları",
-      "description": "Koro'nun yürürlükteki kullanım koşulları.",
-      "empty": "Kullanım koşulları henüz yayımlanmadı."
+      "description": "Koro'nun yürürlükteki kullanım koşulları."
     },
-    "emptyDescription": "Metin yayımlandığında bu sayfada yer alacak.",
-    "unavailable": "Metin şu anda yüklenemedi. Biraz sonra tekrar dene.",
-    "version": "Sürüm: {version}",
-    "effectiveDate": "Yürürlük tarihi: {date}",
-    "otherLanguage": "Bu metin yalnız başka bir dilde yayımlanmıştır."
+    "unavailable": "Metin yüklenemedi.",
+    "version": "Sürüm {version}",
+    "effectiveDate": "Yürürlük {date}",
+    "otherLanguage": "Bu metin yalnız başka bir dilde yayımlanmıştır.",
+    "notPublished": "Bu metin henüz yayımlanmadı.",
+    "loading": "Metin yükleniyor…",
+    "toc": "İçindekiler",
+    "nav": {
+      "label": "Hukuki metinler ve bilgi",
+      "privacy_notice": "Aydınlatma metni",
+      "terms_of_use": "Kullanım koşulları",
+      "security": "Güvenlik",
+      "products": "Ürünlerimiz"
+    }
   },
   "footer": {
     "slogan": "Üniversite kulüpleri ve etkinlikleri, tek yerde.",
@@ -8445,29 +8475,49 @@
     "security": "Güvenlik",
     "legalLabel": "Hukuki bağlantılar"
   },
+  "audiences": {
+    "club": {
+      "title": "Kulüpler için",
+      "heading": "Kulübünün etkinliklerini tek yerden yönet.",
+      "item1": "Etkinliğini aç; kayıtları, onayları ve bekleme listesini bir yerden yönet.",
+      "item2": "Kapıda biletleri QR ile oku.",
+      "item3": "Kulüp sayfan öğrencilere tek adreste görünür.",
+      "primary": "Kulübünü bul ve sahiplen",
+      "secondary": "Sahiplenme nasıl işler?"
+    },
+    "company": {
+      "title": "Şirketler için",
+      "heading": "Duyurunu kampüsteki öğrencilere ulaştır.",
+      "item1": "Staj ve iş fırsatlarını takip eden öğrencilere duyur.",
+      "item2": "Kulüp etkinliklerine sponsor ol.",
+      "item3": "Öğrencileri yalnız izin verdikleri kadarıyla, anonim görürsün.",
+      "primary": "Şirket hesabı aç",
+      "secondary": "Koro’daki şirketlere bak"
+    },
+    "university": {
+      "title": "Üniversiteler için",
+      "heading": "Kampüsündeki kulüp etkinliklerini tek vitrinde göster.",
+      "item1": "Üniversitenin sayfası kulüplerini ve etkinliklerini bir araya getirir.",
+      "item2": "Öğrenciler kampüsteki haftayı tek listede görür.",
+      "item3": "Kulüplerin kaydı ve girişi Koro’dan yürür.",
+      "primary": "İletişime geç",
+      "secondary": "Üniversitelere bak"
+    }
+  },
   "products": {
     "title": "Ürünlerimiz",
     "description": "Koro ve Koala aynı çatı firmaya ait iki platformdur.",
     "parentCompany": "Koro ve Koala, {name} çatısı altındaki iki platformdur.",
-    "koro": {
-      "title": "Koro",
-      "body": "Öğrencileri, kulüpleri, üniversiteleri ve şirketleri bir araya getiren platform. Öğrenciler üniversite e-postalarıyla doğrulanır ve hangi bilgilerinin kime görüneceğine kendileri karar verir. Kulüpler etkinliklerini duyurur, öğrenciler etkinlikleri ve fırsatları tek yerde bulur.",
-      "current": "Şu an Koro'dasın."
-    },
     "koala": {
       "title": "Koala",
       "body": "Koro ile aynı çatı firmaya ait diğer platformumuz.",
-      "link": "Koala'ya git",
-      "external": "(başka sitede açılır)",
-      "soon": "Koala bağlantısı yakında burada olacak."
+      "link": "Koala’yı aç",
+      "external": "(yeni sekmede açılır)"
     }
   },
   "disclosure": {
     "title": "Güvenlik açığı bildirimi",
     "description": "Koro'da bulduğun bir güvenlik açığını bize nasıl bildireceğin, kapsam ve ne zaman yanıt alacağın.",
-    "intro": "Koro'yu güvende tutmak için araştırmacıların bildirimlerine değer veriyoruz. Bir güvenlik açığı bulduğunu düşünüyorsan önce bize özel olarak bildir; düzeltene kadar başkalarıyla paylaşma.",
-    "empty": "Güvenlik bildirim adresi henüz yayımlanmadı.",
-    "emptyDescription": "Adres yayımlandığında bildirim yolu ve kurallar bu sayfada yer alacak.",
     "report": {
       "title": "Nasıl bildirirsin",
       "email": "Bildirimini şu adrese e-postayla gönder:",
@@ -8500,7 +8550,7 @@
       }
     },
     "response": {
-      "title": "Ne zaman yanıt alırsın",
+      "title": "Bizden beklentin",
       "acknowledge": "Bildirimini 3 iş günü içinde aldığımızı doğrularız.",
       "assess": "10 iş günü içinde ilk değerlendirmemizi ve açığın önceliğini sana bildiririz.",
       "resolve": "Düzeltme sürecinde seni bilgilendiririz ve açık kapandığında haber veririz."
@@ -8725,63 +8775,29 @@
   "sources": {
     "title": "Kaynaklar",
     "description": "Koro'daki toplanan etkinlikler nereden gelir, kayıt nasıl kaldırılır, kulüp nasıl sahiplenilir ve KoroBot nasıl çalışır.",
+    "loading": "Sayfa yükleniyor…",
     "collected": {
       "title": "Ne topluyoruz",
-      "intro": "Yalnız üniversitelerin ve kulüplerin herkese açık resmî sayfalarından:",
-      "items": {
-        "title": "Etkinliğin başlığı",
-        "time": "Tarihi ve saati",
-        "place": "Yeri (sayfada yazdığı gibi)",
-        "source": "Kaynak sayfanın bağlantısı (etkinlik sayfasındaki \"Kaynak\" satırında)",
-        "clubs": "Resmî kulüp listelerindeki kulüp adları ve kategorileri"
-      },
-      "label": "Toplanan etkinliğin sayfasında kaynağı yazar. Bu etkinliklerin kaydı Koro'da değil, kaynağında yapılır."
+      "what": "Üniversite kulüplerinin herkese açık duyurduğu etkinlikleri bir araya getiriyoruz: etkinliğin adı, tarihi, yeri, düzenleyen kulüp ve ilk duyurulduğu adres.",
+      "label": "Toplanan bir etkinliğin sayfasında kaynak satırı ve “Kaynağa git” bağlantısı olur. Kayıt, etkinliğin asıl sayfasında yapılır."
     },
     "notCollected": {
       "title": "Ne toplamıyoruz",
-      "items": {
-        "people": "Kişi adları, e-posta adresleri ve telefon numaraları (metinden ayıklanır, saklanmaz)",
-        "rawPage": "Sayfanın ham metni (yalnız sayfanın değişip değişmediğini anlamak için bir özet tutulur)",
-        "images": "Görseller ve afişler",
-        "social": "Instagram, X, LinkedIn gibi sosyal ağlar",
-        "login": "Giriş isteyen ya da erişimi kısıtlı sayfalar"
-      }
+      "body": "Kayıt listelerini, katılımcı bilgilerini, özel mesajları ve kapalı grupları toplamayız. Kulüplerin hesaplarına giriş yapmayız."
     },
     "removal": {
       "title": "Kaydın kaldırılması",
-      "button": "Toplanan her etkinliğin sayfasının sonundaki \"Bilgi hatalı mı? Bildir\" bağlantısıyla kaydın kaldırılmasını isteyebilirsin: hesap gerekmez, kayıt hemen gizlenir ve ekibimiz inceler.",
-      "email": "Bot hakkında soru ya da başka bir istek için:",
-      "form": "Bot hakkında soru ya da başka bir istek için iletişim formu:"
+      "body": "Bir etkinlik ya da kulüp bilgisi yanlışsa ya da kalkmasını istiyorsan etkinlik sayfasındaki <strong>Bildir</strong> düğmesini kullan. İsteği inceleriz; haklıysa kaydı kaldırırız."
     },
     "claim": {
       "title": "Kulübünü sahiplen",
-      "body": "Kulübünün Koro sayfasının en altındaki \"Sahiplen\" bağlantısıyla başvur. Başvurun onaylanınca kulübünün sayfalarından toplanan etkinlikler panelinde Etkinlikler › Öneriler sekmesine düşer; istediğini Koro etkinliğine çevirip kayıt alabilirsin."
+      "body": "Kulübünün yöneticisiysen sayfanı sahiplenebilirsin. Sahiplenince etkinliklerini Koro’da yönetir, kayıtları ve kapı girişini buradan alırsın.",
+      "cta": "Kulübünü bul"
     },
     "korobot": {
       "title": "KoroBot",
-      "intro": "KoroBot, Koro'nun üniversitelerin ve öğrenci kulüplerinin kendi resmî sayfalarındaki etkinlik duyurularını okuyan botudur. Öğrenciler kampüsteki etkinlikleri tek yerde görebilsin diye yalnız olgusal etkinlik bilgisini toplar."
-    },
-    "identity": {
-      "title": "Botu nasıl tanırsın",
-      "body": "KoroBot her istekte aşağıdaki User-Agent başlığını gönderir; başlıktaki adres bu bölüme açılır:"
-    },
-    "manners": {
-      "title": "Nasıl davranır",
-      "items": {
-        "robots": "robots.txt kurallarına uyar; KoroBot'a kapatılan sayfayı getirmez.",
-        "gap": "Aynı siteye iki istek arasında en az 10 saniye bekler; Crawl-delay daha uzunsa ona uyar.",
-        "rate": "Bir sayfayı günde yalnız birkaç kez getirir; sayfa değişmediyse yeniden işlemez.",
-        "official": "Yalnız ekibimizin eklediği resmî sayfaları (ve aynı sitenin site haritasındaki sayfaları) ziyaret eder."
-      }
-    },
-    "block": {
-      "title": "Botu engellemek",
-      "body": "Sitenin robots.txt dosyasına şu satırları eklemen yeterli; KoroBot sitedeki sayfaları bir sonraki ziyaretinden itibaren getirmez:",
-      "note": "Yalnız bazı yolları kapatmak için Disallow satırına o yolu yaz (ör. Disallow: /etkinlikler/)."
-    },
-    "retention": {
-      "title": "Ne kadar saklıyoruz",
-      "body": "Toplanan her etkinlik kaydı, etkinlik bittikten {days} gün sonra kendiliğinden silinir."
+      "intro": "KoroBot, herkese açık sayfalardan etkinlik bilgisini okuyan toplama aracımızdır. Siteye gelirken kendini “KoroBot” adıyla tanıtır.",
+      "block": "Sitende KoroBot’un gezmesini istemiyorsan <code>robots.txt</code> dosyanda bunu belirtmen yeter; ona uyarız."
     }
   },
   "importedEvents": {

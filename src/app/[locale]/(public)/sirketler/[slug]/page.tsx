@@ -2,7 +2,6 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 
 import { CompanyProfile } from '@/features/companies/components/company-profile';
-import { OrgPagePosts } from '@/features/feed/components/org-posts';
 import { requirePublicOrg } from '@/features/orgs/resolve';
 import { companyPath } from '@/features/public/paths';
 import { absoluteUrl, publicPageMetadata, siteUrl } from '@/features/public/seo';
@@ -12,8 +11,8 @@ import { initLocale } from '@/i18n/server';
 type Props = { params: Promise<{ locale: string; slug: string }> };
 
 /**
- * Public şirket sayfası (`getOrgBySlug`, önbellek `company:<slug>`). Yoksa 404, kulüp slug'ıysa kulübe 308. Duyurular
- * (WEB-035) cookie'siz, `company:<slug>` etiketiyle önbellekli (`OrgPagePosts`, WEB-040); tanıtım gönderileri anonim okumada Go'dan gelmez.
+ * Public şirket sayfası (`getOrgBySlug`, önbellek `company:<slug>`). Yoksa 404, kulüp slug'ıysa kulübe 308. "Hakkında"
+ * sekmesi (WEB-112); duyurular "Duyurular" sekmesinde (`/duyurular`, WEB-035: cookie'siz, yalnız public gönderiler).
  */
 async function resolveCompany(params: Props['params']) {
   const locale = await initLocale(params);
@@ -37,11 +36,5 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function Page({ params }: Props) {
   const { locale, org } = await resolveCompany(params);
-  return (
-    <CompanyProfile
-      org={org}
-      url={absoluteUrl(companyPath(org.slug), locale, siteUrl())}
-      posts={<OrgPagePosts org={org} />}
-    />
-  );
+  return <CompanyProfile org={org} url={absoluteUrl(companyPath(org.slug), locale, siteUrl())} />;
 }

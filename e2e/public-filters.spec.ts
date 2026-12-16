@@ -54,28 +54,46 @@ test('süzgeçli adresin kanoniği süzgeçsiz liste', async ({ page }) => {
 
 test('üniversite sayfasının kulüp bağlantısı (WEB-070) süzgeçli liste açar', async ({ page }) => {
   await page.goto(`/kulupler?universite=${UNIVERSITY_ID}`);
-  await expect(page.getByLabel(T.university, { exact: true })).toHaveValue(UNIVERSITY_ID);
-  await expect(page.getByRole('link', { name: T.clear, exact: true })).toBeVisible();
+  const universities = page.getByRole('main').getByRole('group', { name: T.university });
+  await expect(universities.locator('a[aria-current="true"]')).toHaveCount(1);
+  await expect(universities.getByRole('link', { name: T.allUniversities })).not.toHaveAttribute(
+    'aria-current',
+    'true',
+  );
+  await expect(universities.getByRole('link', { name: T.allUniversities })).toHaveAttribute(
+    'href',
+    /\/kulupler$/,
+  );
 });
 
-test('imleç süzgeçle taşınır, yeni gönderim imleci düşürür', async ({ page }) => {
+test('"Daha fazla göster" sonraki sayfayı ekler, süzgeci taşır; yeni arama sayfa sayısını düşürür', async ({
+  page,
+}) => {
   await page.goto(`/kulupler?ara=${PAGED_QUERY}&kategori=technology`);
-  await page.getByRole('link', { name: tr.public.nextPage, exact: true }).click();
-  await expect(page).toHaveURL(new RegExp(`sonraki=${NEXT_CURSOR}`));
+  await page.getByRole('link', { name: tr.public.showMore, exact: true }).click();
+  await expect(page).toHaveURL(/sayfa=2/);
   let query = new URL(page.url()).searchParams;
   expect(query.get('ara')).toBe(PAGED_QUERY);
   expect(query.get('kategori')).toBe('technology');
   await page.getByRole('main').getByRole('button', { name: T.submit, exact: true }).click();
-  await expect(page).not.toHaveURL(/sonraki=/);
+  await expect(page).not.toHaveURL(/sayfa=/);
   query = new URL(page.url()).searchParams;
   expect(query.get('ara')).toBe(PAGED_QUERY);
   expect(query.get('kategori')).toBe('technology');
 });
 
+test('eski imleç adresi (`?sonraki=`) açılır, devamı imleçle', async ({ page }) => {
+  await page.goto(`/kulupler?ara=${PAGED_QUERY}&sonraki=${NEXT_CURSOR}`);
+  await expect(page.getByRole('link', { name: tr.public.showMore, exact: true })).toHaveAttribute(
+    'href',
+    new RegExp(`sonraki=${NEXT_CURSOR}`),
+  );
+});
+
 const NO_RESULTS = {
   '/etkinlikler': tr.events.agenda.noResults,
-  '/kulupler': T.noResults,
-  '/sirketler': T.noResults,
+  '/kulupler': tr.clubs.noResults,
+  '/sirketler': tr.companies.noResults,
 };
 for (const [path, noResults] of Object.entries(NO_RESULTS)) {
   test(`${path}: boş sonuçta açıklama ve temizleme`, async ({ page }) => {

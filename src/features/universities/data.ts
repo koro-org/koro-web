@@ -22,11 +22,13 @@ import type {
 import {
   listClubsQueryLimitMax,
   listDepartmentsQueryLimitMax,
+  listUniversitiesQueryLimitMax,
 } from '@/lib/api/generated/zod/directory/directory.zod';
 import { listEventsQueryLimitMax } from '@/lib/api/generated/zod/events/events.zod';
 import { SITEMAP_TAG } from '@/lib/cache-tags';
 import { serverEnv } from '@/lib/env';
 
+import type { UniversityListFilters } from './filters';
 import {
   type DepartmentView,
   toDepartmentView,
@@ -43,16 +45,20 @@ import {
  */
 export type UniversityListPage = { items: UniversityCardView[]; nextCursor?: string };
 
-/** Üniversite listesi (ad sırası) ve araması. Geçersiz imleç → `null` (404). */
+/**
+ * Üniversite listesi (ad sırası), araması ve şehir/tür süzgeci (`filters`, WEB-112; süzgeç önbellek anahtarına girer).
+ * Geçersiz imleç → `null` (404).
+ */
 export async function loadUniversityList(
   cursor?: string,
   q?: string,
   limit = 24,
+  filters: UniversityListFilters = {},
 ): Promise<UniversityListPage | null> {
   'use cache';
   cacheLife('hours');
   const page = await fetchPublic<UniversityList>(
-    getListUniversitiesUrl({ limit, cursor, q, sort: 'name' }),
+    getListUniversitiesUrl({ limit, cursor, q, sort: 'name', ...filters }),
     { missing: LIST_MISSING },
   );
   if (!page) return null;
@@ -60,6 +66,19 @@ export async function loadUniversityList(
     items: page.items.map(toUniversityCardView),
     nextCursor: page.next_cursor || undefined,
   };
+}
+
+/**
+ * Bütün etkin üniversiteler, ad sırasıyla (WEB-112): kulüp listesinin üniversite çipleri (kısa ad) ve üniversite
+ * listesinin şehir çipleri bundan. Saatlik ömür (liste gibi); `collectPages` sınırı 2000 kayıt.
+ */
+export async function loadUniversityDirectory(): Promise<UniversityCardView[]> {
+  'use cache';
+  cacheLife('hours');
+  const items = await collectPages<UniversityList['items'][number]>((cursor) =>
+    getListUniversitiesUrl({ limit: listUniversitiesQueryLimitMax, cursor, sort: 'name' }),
+  );
+  return items.map(toUniversityCardView);
 }
 
 /** Üniversite ve fakülteleri (`getUniversity`). Yoksa ya da etkin değilse `null`. */

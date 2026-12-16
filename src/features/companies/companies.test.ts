@@ -7,7 +7,7 @@ import { cacheCalls, resetCacheCalls } from '@/test/next-cache';
 
 vi.mock('next/cache', async () => (await import('@/test/next-cache')).nextCacheMock);
 
-const { loadCompanyList } = await import('./data');
+const { loadCompanyCities, loadCompanyList } = await import('./data');
 const { asSizeBand, companyJsonLd, employeeRange } = await import('./view');
 const { toOrgView } = await import('@/features/orgs/view');
 
@@ -83,5 +83,38 @@ describe('loadCompanyList', () => {
       limit: '25',
       cursor: 'c2',
     });
+  });
+});
+
+describe('loadCompanyCities (WEB-112)', () => {
+  it('bütün sayfaları en büyük boyutla dolaşır, yalnız şirketlerin şehirleri; saatlik, sitemap etiketi', async () => {
+    const seen: (string | null)[] = [];
+    server.use(
+      getListCompaniesMockHandler(({ request }) => {
+        const query = new URL(request.url).searchParams;
+        expect(query.get('limit')).toBe('100');
+        seen.push(query.get('cursor'));
+        return query.get('cursor')
+          ? { items: [{ org_id: '3', kind: 'company', name: 'C', slug: 'c', verified: false }] }
+          : {
+              items: [
+                {
+                  org_id: '1',
+                  kind: 'company',
+                  name: 'A',
+                  slug: 'a',
+                  city: 'Van',
+                  verified: false,
+                },
+                { org_id: '2', kind: 'club', name: 'B', slug: 'b', city: 'Muş', verified: false },
+              ],
+              next_cursor: 'n',
+            };
+      }),
+    );
+    expect(await loadCompanyCities()).toEqual(['Van', undefined]);
+    expect(seen).toEqual([null, 'n']);
+    expect(cacheCalls.tags).toEqual(['sitemap']);
+    expect(cacheCalls.life).toEqual(['hours']);
   });
 });

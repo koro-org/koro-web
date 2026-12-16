@@ -10,7 +10,7 @@ test('altbilgiden güvenlik açığı bildirimi: iletişim bağlantısı ve böl
   await page.goto('/urunlerimiz');
   await page.getByRole('contentinfo').getByRole('link', { name: tr.footer.security }).click();
   await expect(page).toHaveURL(/\/guvenlik$/);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(tr.disclosure.title);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(tr.legal.nav.security);
   await expect(page.getByRole('link', { name: 'guvenlik@koro.example' })).toHaveAttribute(
     'href',
     'mailto:guvenlik@koro.example',
