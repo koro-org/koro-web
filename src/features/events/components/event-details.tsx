@@ -1,11 +1,25 @@
-import { CalendarIcon, MapPinIcon, UsersIcon, VideoIcon } from 'lucide-react';
+import {
+  BadgeCheckIcon,
+  CalendarIcon,
+  CalendarPlusIcon,
+  MapPinIcon,
+  VideoIcon,
+} from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
+import { Amblem } from '@/components/koro/kulup-karti';
+import { buttonVariants } from '@/components/ui/button';
+import type { ClubView } from '@/features/clubs/view';
 import { ExternalLink } from '@/features/public/components/external-link';
 import { JsonLd } from '@/features/public/components/json-ld';
-import { orgPath } from '@/features/public/paths';
+import { labelOr } from '@/features/public/labels';
+import { EVENTS_PATH, orgPath } from '@/features/public/paths';
 import { safeExternalUrl } from '@/features/public/text';
+import type {
+  RegistrationCalendar,
+  RegistrationSummary,
+} from '@/features/registration/components/registration-parts';
 import { Link } from '@/i18n/navigation';
 
 import {
@@ -18,117 +32,162 @@ import {
 } from '../detail';
 import { eventJsonLd } from '../seo';
 import type { EventView } from '../view';
-import { EventDetailLayout } from './event-detail-layout';
-import { CalendarLink, CtaNoteText, EventMedia, Fact, FactList } from './event-detail-parts';
+import { DetailSection, EventDetailLayout } from './event-detail-layout';
+import { CtaStatus, EventMedia, Fact, FactList, Organizer } from './event-detail-parts';
 import { ReadMore } from './read-more';
 import { RichText } from './rich-text';
 import { ShareButton } from './share-button';
 
 /**
- * Kayıt eyleminin yuvası. Kart ve mobil çubuk için iki kez çağrılır (her genişlikte biri görünür). `waitlist`:
- * kontenjan dolu, bekleme listesi açık ("Bekleme listesine gir"); `note`: kartın altındaki tek satır (okurun kaydı
- * varsa eylem onun yerine kendi durumunu yazar).
+ * Kayıt eyleminin yuvası. Kart ve eylem çubuğu için iki kez çağrılır (her genişlikte biri görünür). `waitlist`:
+ * kontenjan dolu, bekleme listesi açık ("Bekleme listesine gir"); `approval`: kulüp onayıyla kesinleşir; `note`: kartın
+ * altındaki tek satır; `summary` ve `calendar` kayıt penceresinin özeti ve sonucun "Takvimine ekle"si.
  */
-export type RegistrationSlot = (cta: { waitlist: boolean; note?: ReactNode }) => ReactNode;
+export type RegistrationSlot = (cta: {
+  waitlist: boolean;
+  approval: boolean;
+  note?: ReactNode;
+  summary: RegistrationSummary;
+  calendar?: RegistrationCalendar;
+}) => ReactNode;
 
 /**
- * Koro etkinliğinin detayı (07 §4.2 D şablonu, WEB-099). Public sayfada (`url` verilir) schema.org `Event`
- * JSON-LD ve paylaş simgesi; oturumlu görünümde (`(app)/etkinliklerim/etkinlik`, `university`/`members`) ikisi de
- * yok, aynı bileşen. Birincil eylem duruma göre tek (`registrationCta`): Kayıt ol / Bekleme listesine gir / Takvime
- * ekle / yok. `onlineUrl` yalnız Go onu oturumlu katılımcıya verdiyse.
+ * Koro etkinliğinin detayı (koro-design S1 `etkinlik`; 07 §4.2 D şablonu, WEB-099 → WEB-109). Public sayfada (`url`
+ * verilir) schema.org `Event` JSON-LD ve "Paylaş"; oturumlu görünümde (`(app)/etkinliklerim/etkinlik`) ikisi de yok,
+ * aynı bileşen. Birincil eylem duruma göre tek (`registrationCta`): Kayıt ol / Bekleme listesine gir / Takvime ekle /
+ * yok (rozet + satır: "Dolu", "İptal edildi", "Sona erdi"). Düzenleyen kulübün kartı (`club`) varsa başlıkta amblem,
+ * tik ve üniversite, gövdede "Düzenleyen" bölümü ve takip düğmesi (`follow`). `onlineUrl` yalnız Go onu oturumlu
+ * katılımcıya verdiyse.
  */
 export function EventDetails({
   event,
   url,
   organizerUrl,
+  club,
+  follow,
   action,
   onlineUrl,
 }: {
   event: EventView;
   url?: string;
   organizerUrl?: string;
+  /** Düzenleyen kulüp (önbellekli okuma; yoksa yalnız ad). */
+  club?: ClubView;
+  /** "Düzenleyen" bölümündeki takip düğmesi (oturuma göre; önbellek dışı delik). */
+  follow?: ReactNode;
   action?: RegistrationSlot;
   onlineUrl?: string;
 }) {
-  const t = useTranslations('events.detail');
+  const t = useTranslations('events');
+  const tDetail = useTranslations('events.detail');
+  const tClubs = useTranslations('clubs.categories');
+  const tCategories = useTranslations('events.categories');
+  const tKoro = useTranslations('koro.club');
   const format = useFormatter();
   const cta = registrationCta(event);
   const timing = { startsAt: event.startsAt, endsAt: event.endsAt, timeZone: event.timeZone };
   const organizerPath = orgPath(event.organizer.kind, event.organizer.slug);
   const inPerson = event.format !== 'online';
   const place = [event.locationName, event.address, event.city].filter(Boolean).join(', ');
-  const placeShort = [event.locationName, event.city].filter(Boolean).join(' · ') || place;
+  const placeShort =
+    [[event.locationName, club?.university.shortName].filter(Boolean).join(', '), event.city]
+      .filter(Boolean)
+      .join(' · ') || place;
   const online = event.format !== 'in_person' ? safeExternalUrl(onlineUrl) : undefined;
-  const calendar =
+  const calendar: RegistrationCalendar | undefined =
     event.status === 'published'
-      ? icsHref(
-          eventIcs({
-            uid: event.eventId,
-            title: event.title,
-            startsAt: event.startsAt,
-            endsAt: event.endsAt,
-            ...(url ? { url } : {}),
-            ...(inPerson && place ? { location: place } : {}),
-          }),
-        )
+      ? {
+          href: icsHref(
+            eventIcs({
+              uid: event.eventId,
+              title: event.title,
+              startsAt: event.startsAt,
+              endsAt: event.endsAt,
+              ...(url ? { url } : {}),
+              ...(inPerson && place ? { location: place } : {}),
+            }),
+          ),
+          fileName: `${event.slug || 'etkinlik'}.ics`,
+        }
       : undefined;
-  const calendarFile = `${event.slug || 'etkinlik'}.ics`;
+  const when = formatEventWhen(format, timing);
+  const start = formatEventStart(format, event);
+  const summary: RegistrationSummary = {
+    title: event.title,
+    startsAt: event.startsAt,
+    timeZone: event.timeZone,
+    when: [when, inPerson ? event.locationName : undefined].filter(Boolean).join(' · '),
+    short: [start, inPerson ? event.locationName : undefined].filter(Boolean).join(' · '),
+  };
 
-  const note = cta.note ? <CtaNoteText note={cta.note} /> : undefined;
+  const note = cta.note ? <CtaStatus note={cta.note} line /> : undefined;
   const primary = (): ReactNode => {
-    if (cta.kind === 'register') return action?.({ waitlist: cta.waitlist, note }) ?? note;
+    if (cta.kind === 'register') {
+      return (
+        action?.({
+          waitlist: cta.waitlist,
+          approval: event.registrationMode === 'manual',
+          note,
+          summary,
+          ...(calendar ? { calendar } : {}),
+        }) ?? note
+      );
+    }
     if (cta.kind === 'calendar' && calendar) {
       return (
         <>
-          <CalendarLink
-            href={calendar}
-            fileName={calendarFile}
-            label={t('addToCalendar')}
-            primary
-          />
+          <span data-slot="cta-action" className="flex">
+            <a
+              href={calendar.href}
+              download={calendar.fileName}
+              className={buttonVariants({ variant: 'default' })}
+            >
+              <CalendarPlusIcon aria-hidden="true" />
+              {tDetail('addToCalendar')}
+            </a>
+          </span>
           {note}
         </>
       );
     }
-    return note;
+    return <CtaStatus note={cta.note} />;
   };
-  // Mobil çubukta not gizlenir (`cta-note`); düğme yoksa durum satırı çubukta görünür kalmalı.
-  const barAction =
-    cta.kind === 'none' || (cta.kind === 'calendar' && !calendar) ? (
-      <CtaNoteText note={cta.note} bare />
-    ) : (
-      primary()
-    );
 
   return (
     <EventDetailLayout
       head={url ? <JsonLd data={eventJsonLd(event, url, organizerUrl)} /> : null}
+      back={{ href: EVENTS_PATH, label: t('listTitle') }}
+      category={labelOr(tCategories, event.category)}
+      date={{ startsAt: event.startsAt, timeZone: event.timeZone }}
       title={event.title}
+      organizer={
+        <Organizer
+          name={event.organizer.name}
+          href={organizerPath}
+          seed={club?.clubId ?? event.organizer.slug}
+          logoUrl={club?.org.logoUrl}
+          verified={club?.claimed}
+          university={club ? (club.university.shortName ?? club.university.name) : undefined}
+        />
+      }
       facts={
         <FactList>
-          <Fact icon={UsersIcon} label={t('organizer')}>
-            {organizerPath ? (
-              <Link href={organizerPath}>{event.organizer.name}</Link>
-            ) : (
-              event.organizer.name
-            )}
-          </Fact>
-          <Fact icon={CalendarIcon} label={t('when')}>
+          <Fact icon={CalendarIcon} label={tDetail('when')}>
             <time dateTime={event.startsAt} className="tabular-nums">
-              {formatEventWhen(format, timing)}
+              {when}
             </time>
           </Fact>
           {inPerson && placeShort ? (
-            <Fact icon={MapPinIcon} label={t('where')}>
+            <Fact icon={MapPinIcon} label={tDetail('where')}>
               {placeShort}
             </Fact>
           ) : null}
           {event.format !== 'in_person' ? (
-            <Fact icon={VideoIcon} label={t('online')}>
+            <Fact icon={VideoIcon} label={tDetail('online')}>
               {online ? (
-                <ExternalLink href={online}>{t('onlineJoin')}</ExternalLink>
+                <ExternalLink href={online}>{tDetail('onlineJoin')}</ExternalLink>
               ) : (
-                t('onlineAfterRegistration')
+                tDetail('onlineAfterRegistration')
               )}
             </Fact>
           ) : null}
@@ -137,14 +196,13 @@ export function EventDetails({
       media={
         <EventMedia
           src={event.coverUrl}
-          alt={t('coverAlt', { title: event.title })}
+          alt={tDetail('coverAlt', { title: event.title })}
           seed={event.organizer.slug || event.organizer.name}
-          label={event.organizer.name}
         />
       }
-      cardLabel={t('participation')}
+      cardLabel={tDetail('participation')}
       card={primary()}
-      bar={{ when: formatEventStart(format, event), action: barAction }}
+      bar={{ when: start, action: primary() }}
       secondary={
         url || (calendar && cta.kind !== 'calendar') ? (
           <>
@@ -152,48 +210,97 @@ export function EventDetails({
               <ShareButton
                 url={url}
                 title={event.title}
-                label={t('share')}
-                copied={t('linkCopied')}
+                label={tDetail('share')}
+                copied={tDetail('linkCopied')}
+                appearance="text"
               />
             ) : null}
             {calendar && cta.kind !== 'calendar' ? (
-              <CalendarLink href={calendar} fileName={calendarFile} label={t('addToCalendar')} />
+              <a
+                href={calendar.href}
+                download={calendar.fileName}
+                className={buttonVariants({ variant: 'secondary', size: 'sm' })}
+              >
+                <CalendarPlusIcon aria-hidden="true" />
+                {tDetail('addToCalendar')}
+              </a>
             ) : null}
           </>
         ) : undefined
       }
     >
       {event.description.length > 0 || event.summary ? (
-        <section aria-labelledby="event-about">
-          <h2 id="event-about" className="mt-0">
-            {t('about')}
-          </h2>
-          <ReadMore label={t('readMore')}>
+        <DetailSection id="event-about" title={tDetail('about')}>
+          <ReadMore label={tDetail('readMore')}>
             {event.description.length > 0 ? (
               <RichText blocks={event.description} />
             ) : (
-              <p>{event.summary}</p>
+              <p className="m-0 max-w-[38em]">{event.summary}</p>
             )}
           </ReadMore>
-        </section>
+        </DetailSection>
       ) : null}
       {inPerson && place ? (
-        <section aria-labelledby="event-location">
-          <h2 id="event-location" className="mt-0">
-            {t('location')}
-          </h2>
-          <address className="not-italic">{place}</address>
-          <p className="mt-2 mb-0">
-            <a
-              href={mapSearchUrl(place)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-semibold text-primary underline underline-offset-2"
-            >
-              {t('openMap')} ↗<span className="sr-only"> {t('newTab')}</span>
-            </a>
-          </p>
-        </section>
+        <DetailSection id="event-location" title={tDetail('location')}>
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <p className="m-0 flex flex-col">
+              <span className="text-[17px] leading-6 font-bold">{event.locationName ?? place}</span>
+              {event.locationName ? (
+                <span className="text-[15px] leading-[22px] text-muted-foreground">
+                  {[event.address, club?.university.name, event.city].filter(Boolean).join(', ')}
+                </span>
+              ) : null}
+            </p>
+            <ExternalLink href={mapSearchUrl(place)}>{tDetail('openMap')}</ExternalLink>
+          </div>
+        </DetailSection>
+      ) : null}
+      {club ? (
+        <DetailSection id="event-organizer" title={tDetail('organizer')}>
+          <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4 gap-y-3 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
+            <Amblem
+              name={club.org.name}
+              seed={club.clubId}
+              logoUrl={club.org.logoUrl}
+              className="size-16 rounded-[18px] border-0 text-[22px]"
+            />
+            <div className="flex min-w-0 flex-col gap-1">
+              <p className="m-0 text-lg leading-6">
+                {organizerPath ? (
+                  <Link
+                    href={organizerPath}
+                    className="inline-flex min-h-11 items-center font-bold text-foreground no-underline hover:underline"
+                  >
+                    {club.org.name}
+                  </Link>
+                ) : (
+                  <span className="font-bold">{club.org.name}</span>
+                )}
+                {club.claimed ? (
+                  <BadgeCheckIcon
+                    role="img"
+                    aria-label={tKoro('verified')}
+                    className="ml-1.5 inline-block size-5 align-[-3px] text-primary"
+                  />
+                ) : null}
+              </p>
+              <p className="m-0 flex flex-wrap items-center gap-2 text-sm leading-5 text-muted-foreground">
+                <span className="rounded-full bg-secondary px-2.5 py-1 text-[13px] font-semibold text-secondary-foreground">
+                  {labelOr(tClubs, club.category)}
+                </span>
+                <span>{club.university.shortName ?? club.university.name}</span>
+              </p>
+              {club.org.description ? (
+                <p className="mt-1 mb-0 line-clamp-3 text-[15px] leading-[22px] text-muted-foreground">
+                  {club.org.description}
+                </p>
+              ) : null}
+            </div>
+            {follow ? (
+              <div className="col-start-2 justify-self-start sm:col-start-3">{follow}</div>
+            ) : null}
+          </div>
+        </DetailSection>
       ) : null}
     </EventDetailLayout>
   );

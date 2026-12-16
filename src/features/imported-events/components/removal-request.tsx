@@ -6,17 +6,15 @@ import { z } from 'zod';
 
 import { ApiForm } from '@/components/forms/api-form';
 import { RadioGroup, SubmitButton } from '@/components/forms/fields';
-import { Button } from '@/components/ui/button';
 import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog';
+  KoroSheet,
+  KoroSheetClose,
+  KoroSheetContent,
+  KoroSheetTrigger,
+} from '@/components/koro/koro-sheet';
+import { buttonVariants } from '@/components/ui/button';
+import { EVENTS_PATH } from '@/features/public/paths';
+import { Link } from '@/i18n/navigation';
 import { requestImportedEventRemoval } from '@/lib/api/generated/endpoints/ingest/ingest';
 import { RequestImportedEventRemovalBody } from '@/lib/api/generated/zod/ingest/ingest.zod';
 import { okData } from '@/lib/api/http';
@@ -29,52 +27,54 @@ export const REMOVAL_REASONS = RequestImportedEventRemovalBody.shape.reason.opti
 const schema = z.object({ reason: RequestImportedEventRemovalBody.shape.reason });
 
 /**
- * "Bilgi hatalı mı? **Bildir**" (07 §6.2; WEB-092 `requestImportedEventRemoval`, BE-210; WEB-099 detayının sayfa
- * sonu): tetikleyici bağlantı görünümlü düğme, gerekçe diyalogda (5 gerekçe). Oturum gerekmez, gövde yalnız gerekçe
- * kodu (ad, adres, serbest metin **yok**: kişisel veri toplanmaz). Go 202 → kayıt anında gizlenir, yönetim inceler;
- * diyalog "Kayıt gizlendi, ekibimiz inceleyecek" der, kapanınca tetikleyicinin yerinde aynı durum satırı kalır.
+ * "Bilgi hatalı mı? **Bildir**" (koro-design S1 `#bildir-sheet`; 07 §6.2, WEB-092 `requestImportedEventRemoval`,
+ * BE-210): metin düğmesi pencereyi açar: "Bu kayıtta ne yanlış?", gerekçe radyoları (5), "Hesap gerekmez.", Vazgeç ·
+ * Bildir. Oturum gerekmez, gövde yalnız gerekçe kodu (kişisel veri toplanmaz). Go 202 → kayıt anında gizlenir;
+ * pencere "Teşekkürler. Kaydı gizledik, ekibimiz inceleyecek." + "Etkinliklere dön" olur; kapanınca tetikleyicinin yerinde
+ * durum satırı kalır.
  */
 export function RemovalRequest({ importedEventId }: { importedEventId: string }) {
   const t = useTranslations('importedEvents.removal');
-  const ui = useTranslations('ui');
   const idempotency = useIdempotencyKeeper();
-  const [open, setOpen] = useState(false);
   const [done, setDone] = useState(false);
+  const [open, setOpen] = useState(false);
   const form = useApiForm(schema, {});
   const formId = `removal-${importedEventId}`;
   if (done && !open) {
+    // Pencere kapanınca tetikleyicinin yerinde aynı durum satırı kalır (yeniden bildirim yok).
     return (
-      <span role="status" className="text-sm font-medium text-success">
+      <span role="status" className="text-[15px] font-medium text-foreground">
         {t('done')}
       </span>
     );
   }
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
+    <KoroSheet open={open} onOpenChange={setOpen}>
+      <KoroSheetTrigger asChild>
         <button
           type="button"
-          className="inline-flex min-h-11 items-center font-semibold text-primary underline-offset-2 hover:underline"
+          className="-ml-2 inline-flex min-h-11 items-center rounded-full px-2 text-[15px] font-semibold text-foreground underline underline-offset-[3px] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           {t('open')}
         </button>
-      </DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{t('title')}</DialogTitle>
-          <DialogDescription>{t('intro')}</DialogDescription>
-        </DialogHeader>
+      </KoroSheetTrigger>
+      <KoroSheetContent
+        title={t('title')}
+        actions={
+          done ? (
+            <Link href={EVENTS_PATH} className={buttonVariants()}>
+              {t('back')}
+            </Link>
+          ) : undefined
+        }
+      >
         {done ? (
-          <>
-            <p role="status" className="m-0 text-sm font-medium text-success">
-              {t('done')}
+          <div role="status" className="flex flex-col gap-3 pt-2">
+            <p className="m-0 text-[26px] leading-8 font-bold tracking-[-0.02em]">
+              {t('doneTitle')}
             </p>
-            <DialogFooter>
-              <DialogClose asChild>
-                <Button variant="secondary">{ui('close')}</Button>
-              </DialogClose>
-            </DialogFooter>
-          </>
+            <p className="m-0 text-base leading-6 text-muted-foreground">{t('done')}</p>
+          </div>
         ) : (
           <ApiForm
             id={`${formId}-form`}
@@ -97,10 +97,16 @@ export function RemovalRequest({ importedEventId }: { importedEventId: string })
               options={REMOVAL_REASONS.map((value) => ({ value, label: t(`reasons.${value}`) }))}
               required
             />
-            <SubmitButton>{t('submit')}</SubmitButton>
+            <p className="m-0 text-[15px] leading-[22px] text-muted-foreground">{t('intro')}</p>
+            <div className="mt-2 flex flex-wrap gap-3 *:flex-[1_1_auto]">
+              <KoroSheetClose className={buttonVariants({ variant: 'secondary' })}>
+                {t('cancel')}
+              </KoroSheetClose>
+              <SubmitButton>{t('submit')}</SubmitButton>
+            </div>
           </ApiForm>
         )}
-      </DialogContent>
-    </Dialog>
+      </KoroSheetContent>
+    </KoroSheet>
   );
 }

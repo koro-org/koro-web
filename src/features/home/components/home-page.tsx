@@ -1,36 +1,58 @@
+import { ChevronRightIcon } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
-import { unstable_rethrow } from 'next/navigation';
 import { type ReactNode, Suspense } from 'react';
 
-import { DateChips } from '@/components/koro/date-chips';
-import { DATE_PARAM } from '@/components/koro/dates';
-import { KirpmaKapak } from '@/components/koro/kirpma-kapak';
-import { KulupKarti, UniversiteKutusu } from '@/components/koro/kulup-karti';
+import { BosDurum } from '@/components/koro/bos-durum';
+import { dayKey } from '@/components/koro/dates';
+import { HaftaCipleri, bosCipler } from '@/components/koro/hafta-cipleri';
+import { KoroIsaret } from '@/components/koro/koro-isaret';
+import { KulupKarti } from '@/components/koro/kulup-karti';
+import { buttonVariants } from '@/components/ui/button';
 import { loadClubList } from '@/features/clubs/data';
 import { toKulupKarti } from '@/features/clubs/view';
-import { EventGrid } from '@/features/events/components/event-agenda';
+import { AGENDA_TIME_ZONE, groupByDay } from '@/features/events/agenda';
+import { EventDays, EventGrid } from '@/features/events/components/event-agenda';
 import { JsonLd } from '@/features/public/components/json-ld';
+import {
+  SectionError,
+  SectionLoading,
+  settleSection,
+} from '@/features/public/components/section-states';
+import { koroEventKart } from '@/features/public/event-cards';
 import { labelOr } from '@/features/public/labels';
-import { CATEGORY_PARAM } from '@/features/public/list-filters';
 import { CLUBS_PATH, EVENTS_PATH, UNIVERSITIES_PATH } from '@/features/public/paths';
 import { loadUniversityList } from '@/features/universities/data';
-import { toUniversiteKutusu } from '@/features/universities/view';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
-import { COMPANY_CREATE_PATH } from '@/lib/routes';
+import { COMPANY_CREATE_PATH, FEED_PATH } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 
-import { HOME_CATEGORIES, HOME_LIST_SIZE, HOME_WEEK_SIZE } from '../blocks';
-import { loadWeekEvents } from '../data';
+import {
+  HOME_CLUB_SIZE,
+  HOME_NEXT_WEEK_SIZE,
+  HOME_UNIVERSITY_SIZE,
+  HOME_WEEK_SIZE,
+} from '../blocks';
+import { loadNextUniversityEvent, loadNextWeekEvents, loadWeekEvents } from '../data';
+import { loadHomeRecommendations } from '../for-you';
+import { EtkinlikSeridi } from './etkinlik-seridi';
 import { HomeSearch } from './home-search';
-import { HomeStats } from './home-stats';
+import { UniversiteSiradaKarti } from './universite-sirada-karti';
+
+/** Açık mavi bölüm bandı (S1 `koro-ton-bant`): zemin kenardan kenara (gölge + kırpma; yatay taşma yok). */
+const BAND = 'bg-secondary shadow-[0_0_0_100vmax_var(--secondary)] [clip-path:inset(0_-100vmax)]';
+const SECTION = 'py-12 lg:py-16';
+const SECTION_TITLE =
+  'm-0 text-2xl leading-[30px] font-bold tracking-[-0.02em] lg:text-[32px] lg:leading-[38px] lg:tracking-[-0.025em]';
+const MORE_LINK =
+  'inline-flex min-h-11 items-center rounded-full font-semibold text-primary no-underline hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring';
 
 /**
- * Ana sayfa (07 §7.1 sıra 2, AS §4.1; WEB-098): "Kampüste bu hafta ne var?". Önce içerik (07 ilke 1): hero (başlık, Go
- * özet sayıları gelince tek satır, arama + üniversite seçici; düğme yok), tarih çipleri, "Bu hafta" şeridi (Koro +
- * toplanan etkinlikler), kategoriler, üniversiteler, kulüpler, iki bağlantılı bant. Tanıtım (ilke maddeleri, kitle
- * kartları, Ürünlerimiz) altbilgiye indi. Bölüm verisi okunamazsa bölüm düşer, sayfa açık kalır. Kişisel veri ve oturum
- * okunmaz.
+ * Ana sayfa (koro-design S1 `ana-sayfa`; AS §4.1, WEB-098 → WEB-109): vitrin (büyük başlık, alt cümle, arama hapı,
+ * sağda kırpma; düğme yok) → "Bu hafta" (yerinde süzen tarih çipleri, gün gün kartlar) → oturumluda "Senin için"
+ * (öneri) → "Önümüzdeki hafta" bandı (satırlar) → kulüpler → üniversiteler bandı ("Sıradaki") → kulüpler ve şirketler
+ * için iki yönlendirme. Her bölüm kendi `<Suspense>` deliğinde; "Bu hafta" iskelet, boş ve hata hâllerini çizer, öteki
+ * bölümler verisi yoksa düşer. Kişisel veri yalnız "Senin için" deliğinde (cookie varken, önbelleksiz).
  */
 export async function HomePage({
   jsonLd,
@@ -39,95 +61,282 @@ export async function HomePage({
 }: {
   jsonLd: object;
   locale: Locale;
-  /** İstek anı ("Bu hafta" aralığı ve "Bugün" rozeti). */
+  /** İstek anı ("Bu hafta" aralığı, "Bugün"). */
   now: number;
 }) {
-  const t = await getTranslations('home');
+  const [t, tEvents] = await Promise.all([getTranslations('home'), getTranslations('events')]);
   return (
-    <main id="main">
-      {/* `data-koro-vitrin` (WEB-107, `VITRIN_ATTRIBUTE`): arama vitrinde; üst çubuk geniş ekranda kutusunu gizler. */}
+    <main id="main" className="-mt-6 sm:-mt-8">
+      <Vitrin locale={locale} />
+
       <section
-        data-koro-vitrin=""
-        aria-labelledby="home-title"
-        className="mb-8 flex flex-col gap-4 pt-4 sm:mb-12 sm:pt-10"
+        id="bu-hafta"
+        aria-labelledby="bu-hafta-baslik"
+        className="koro-hafta-suzgec scroll-mt-(--ust-cubuk-yukseklik) pt-8 pb-12 lg:pt-14 lg:pb-16"
       >
-        <h1 id="home-title" className="mb-0">
-          {t('title')}
-        </h1>
-        <HomeStats />
-        <HomeSearch locale={locale} />
-        <DateChips path={EVENTS_PATH} />
+        <div className="mb-6 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-3 md:grid-cols-[auto_minmax(0,1fr)_auto]">
+          <h2 id="bu-hafta-baslik" className={cn(SECTION_TITLE, 'col-start-1 row-start-1')}>
+            {t('week.title')}
+          </h2>
+          <HaftaCipleri className="col-span-2 row-start-2 md:col-span-1 md:col-start-2 md:row-start-1" />
+          <Link
+            href={EVENTS_PATH}
+            className={cn(MORE_LINK, 'col-start-2 row-start-1 justify-self-end md:col-start-3')}
+          >
+            {t('week.all')}
+          </Link>
+        </div>
+        <Suspense fallback={<SectionLoading label={tEvents('loading')} />}>
+          <ThisWeek now={now} />
+        </Suspense>
       </section>
 
       <Suspense fallback={null}>
-        <ThisWeek now={now} />
+        <ForYou />
       </Suspense>
-      <Categories />
       <Suspense fallback={null}>
-        <Universities />
+        <NextWeek now={now} />
       </Suspense>
       <Suspense fallback={null}>
         <Clubs />
       </Suspense>
+      <Suspense fallback={null}>
+        <Universities now={now} />
+      </Suspense>
 
-      <nav
-        aria-label={t('band.label')}
-        className="mb-4 flex flex-col gap-3 rounded-koro-kart bg-muted p-6 sm:flex-row sm:justify-center sm:gap-8"
-      >
-        <BandLink href={CLUBS_PATH}>{t('band.clubs')}</BandLink>
-        <BandLink href={COMPANY_CREATE_PATH}>{t('band.companies')}</BandLink>
-      </nav>
+      <section aria-label={t('band.label')} className={SECTION}>
+        <ul className="m-0 grid list-none grid-cols-1 gap-4 p-0 md:grid-cols-2 md:gap-5">
+          <li className="flex">
+            <Yonlendirme
+              href={CLUBS_PATH}
+              title={t('band.clubs')}
+              body={t('band.clubsBody')}
+              tone="mor"
+            />
+          </li>
+          <li className="flex">
+            <Yonlendirme
+              href={COMPANY_CREATE_PATH}
+              title={t('band.companies')}
+              body={t('band.companiesBody')}
+              tone="gece"
+            />
+          </li>
+        </ul>
+      </section>
       <JsonLd data={jsonLd} />
     </main>
   );
 }
 
-function BandLink({ href, children }: { href: string; children: ReactNode }) {
+/**
+ * Vitrin (S1 `koro-vitrin`): solda büyük başlık, alt cümle ve arama hapı; sağda sayfa kenarına taşan kırpma (işaretin
+ * derin mavi kadrajı, süs). `data-koro-vitrin` (WEB-107 `VITRIN_ATTRIBUTE`): arama burada olduğundan üst çubuk geniş
+ * ekranda kendi kutusunu gizler.
+ */
+async function Vitrin({ locale }: { locale: Locale }) {
+  const t = await getTranslations('home');
   return (
-    <Link
-      href={href}
-      className="inline-flex min-h-11 items-center text-lg font-semibold text-primary underline-offset-4 hover:underline"
+    <section
+      data-koro-vitrin=""
+      aria-labelledby="home-title"
+      className={cn(
+        'grid grid-cols-[minmax(0,1fr)_16px_calc(var(--s1-serit)-var(--kenar))] gap-y-4 pt-6 pb-2',
+        'sm:grid-cols-[minmax(0,1fr)_24px_minmax(0,34%)] sm:gap-y-5 sm:pt-8 sm:pb-4',
+        'lg:grid-cols-[minmax(0,54%)_64px_minmax(0,46%)] lg:grid-rows-[minmax(0,1fr)_auto_auto_auto_minmax(0,1fr)] lg:gap-y-0 lg:pt-10 lg:pb-6',
+      )}
     >
-      {children}
-    </Link>
+      <h1
+        id="home-title"
+        className="col-start-1 row-start-1 m-0 self-center text-[32px] leading-[38px] font-bold tracking-[-0.03em] text-balance sm:self-end sm:text-[56px] sm:leading-[58px] sm:tracking-[-0.035em] lg:row-start-2 lg:text-[72px] lg:leading-[0.98] lg:tracking-[-0.04em]"
+      >
+        {t('title')}
+      </h1>
+      <p className="col-span-3 row-start-2 m-0 max-w-[34em] text-base leading-6 text-muted-foreground sm:col-span-1 sm:self-start sm:text-[17px] sm:leading-[26px] lg:row-start-3 lg:mt-5 lg:text-lg lg:leading-7">
+        {t('lead')}
+      </p>
+      <div className="col-span-3 row-start-3 mt-1 lg:col-span-1 lg:row-start-4 lg:mt-8">
+        <HomeSearch locale={locale} />
+      </div>
+      <div
+        aria-hidden="true"
+        className={cn(
+          'relative col-start-3 row-start-1 -mr-(--kenar) min-h-30 overflow-hidden rounded-l-koro-kart bg-koro-derin-mavi',
+          'sm:row-span-2 sm:min-h-70 sm:rounded-l-koro-pano lg:row-span-5 lg:row-start-1 lg:min-h-(--s1-vitrin-yukseklik)',
+        )}
+      >
+        <KoroIsaret
+          tone="derin-mavi-ustu"
+          className="absolute top-[13%] left-0 h-[205.4%] w-auto max-w-none -translate-x-[45%] sm:-translate-x-[37%] lg:-translate-x-[35%]"
+        />
+      </div>
+    </section>
   );
 }
 
-/**
- * Bölüm verisi: Go'ya ulaşılamazsa bölüm düşer, sayfa açık kalır (liste sayfaları hata sınırına düşer). Hata "use
- * cache"e girmez (yükleyici fırlatır, burada yakalanır); Next'in iç sinyalleri yeniden fırlar.
- */
-async function optional<T>(load: () => Promise<T>): Promise<T | null> {
-  try {
-    return await load();
-  } catch (err) {
-    unstable_rethrow(err);
-    return null;
+/** "Bu hafta": gün gün kartlar; her tarih çipi için gün yoksa o çipin boş durumu (`data-bos`). */
+async function ThisWeek({ now }: { now: number }) {
+  const [t, tEvents] = await Promise.all([getTranslations('home.week'), getTranslations('events')]);
+  const result = await settleSection(() => loadWeekEvents(now, HOME_WEEK_SIZE));
+  if (!result.ok || result.value === null) return <SectionError body={t('error')} />;
+  const events = result.value;
+  if (events.length === 0) {
+    return (
+      <BosDurum
+        kind="start"
+        title={t('empty')}
+        description={t('emptyBody')}
+        action={
+          <Link href={EVENTS_PATH} className={buttonVariants({ size: 'sm' })}>
+            {tEvents('explore')}
+          </Link>
+        }
+      />
+    );
   }
+  const today = dayKey(now, AGENDA_TIME_ZONE);
+  const days = groupByDay(events, today);
+  const empty = bosCipler(
+    days.map(({ day }) => day),
+    today,
+    AGENDA_TIME_ZONE,
+  );
+  return (
+    <>
+      <EventDays days={days} today={today} headingLevel={3} />
+      {empty.length > 0 ? (
+        <div data-bos={empty.join(' ')}>
+          <BosDurum kind="no-results" title={tEvents('agenda.noResults')} />
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+/** "Senin için" (öneri, yalnız oturumluda): önerilen etkinlikler ve gerekçe rozeti; veri yoksa bölüm yok. */
+async function ForYou() {
+  const items = await loadHomeRecommendations();
+  if (!items) return null;
+  const [t, tReasons] = await Promise.all([
+    getTranslations('home.forYou'),
+    getTranslations('recommendations.reasons'),
+  ]);
+  return (
+    <HomeSection
+      id="senin-icin"
+      title={t('title')}
+      more={{ href: FEED_PATH, label: t('more') }}
+      // "Bu hafta"nın hemen altında: üst boşluk yok (S1 `.koro-bolum + .koro-bolum`).
+      className="pt-0 lg:pt-0"
+    >
+      <EventGrid
+        events={items.map((item) => koroEventKart(item.event))}
+        reasons={items.map((item) => tReasons(item.reason))}
+      />
+    </HomeSection>
+  );
+}
+
+/** "Önümüzdeki hafta" bandı: satırlar; Koro etkinliğinde "Koro'da kayıt", toplananda kaynak. */
+async function NextWeek({ now }: { now: number }) {
+  const result = await settleSection(() => loadNextWeekEvents(now, HOME_NEXT_WEEK_SIZE));
+  if (!result.ok || !result.value || result.value.length === 0) return null;
+  const t = await getTranslations('home.nextWeek');
+  return (
+    <HomeSection id="haftaya" title={t('title')} more={{ href: EVENTS_PATH, label: t('all') }} band>
+      <ol className="m-0 grid list-none grid-cols-1 gap-3 p-0 lg:grid-cols-2 lg:gap-x-5">
+        {result.value.map((event) => (
+          <li key={`${event.kind}:${event.id}`} className="flex min-w-0">
+            <EtkinlikSeridi event={event} />
+          </li>
+        ))}
+      </ol>
+    </HomeSection>
+  );
+}
+
+async function Clubs() {
+  const result = await settleSection(() => loadClubList(undefined, HOME_CLUB_SIZE));
+  const page = result.ok ? result.value : null;
+  if (!page || page.items.length === 0) return null;
+  const [t, categories] = await Promise.all([
+    getTranslations('home.clubs'),
+    getTranslations('clubs.categories'),
+  ]);
+  return (
+    <HomeSection id="kulupler" title={t('title')} more={{ href: CLUBS_PATH, label: t('all') }}>
+      <ul
+        className={cn(
+          'm-0 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 sm:gap-x-5 sm:gap-y-6 lg:grid-cols-4',
+          // Dar ekranda yatay şerit (S1 `koro-kulup-seridi`): kart %80, kenardan kenara kayar.
+          'max-sm:-mx-(--kenar) max-sm:auto-cols-[80%] max-sm:grid-flow-col max-sm:grid-cols-none max-sm:snap-x max-sm:snap-mandatory max-sm:gap-3 max-sm:overflow-x-auto max-sm:scroll-px-(--kenar) max-sm:px-(--kenar) max-sm:pt-1 max-sm:pb-2 max-sm:[scrollbar-width:none]',
+        )}
+      >
+        {page.items.map((club) => (
+          <li key={club.orgId} className="flex min-w-0 snap-start">
+            <KulupKarti
+              className="w-full"
+              club={toKulupKarti(club, { category: labelOr(categories, club.category) })}
+            />
+          </li>
+        ))}
+      </ul>
+    </HomeSection>
+  );
+}
+
+async function Universities({ now }: { now: number }) {
+  const result = await settleSection(() =>
+    loadUniversityList(undefined, undefined, HOME_UNIVERSITY_SIZE),
+  );
+  const page = result.ok ? result.value : null;
+  if (!page || page.items.length === 0) return null;
+  const [t, next] = await Promise.all([
+    getTranslations('home.universities'),
+    Promise.all(page.items.map((u) => loadNextUniversityEvent(u.universityId, now))),
+  ]);
+  return (
+    <HomeSection
+      id="universiteler"
+      title={t('title')}
+      more={{ href: UNIVERSITIES_PATH, label: t('all') }}
+      band
+    >
+      <ul className="m-0 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 lg:grid-cols-5">
+        {page.items.map((university, i) => (
+          <li key={university.universityId} className="flex min-w-0">
+            <UniversiteSiradaKarti university={university} next={next[i]} />
+          </li>
+        ))}
+      </ul>
+    </HomeSection>
+  );
 }
 
 function HomeSection({
   id,
   title,
   more,
+  band = false,
+  className,
   children,
 }: {
   id: string;
+  className?: string;
   title: string;
-  more?: { href: string | { pathname: string; query: Record<string, string> }; label: string };
+  more?: { href: string; label: string };
+  band?: boolean;
   children: ReactNode;
 }) {
+  const titleId = `${id}-baslik`;
   return (
-    <section aria-labelledby={id} className="mb-10 sm:mb-14">
-      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4">
-        <h2 id={id} className="my-0">
+    <section aria-labelledby={titleId} className={cn(SECTION, band && BAND, className)}>
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <h2 id={titleId} className={SECTION_TITLE}>
           {title}
         </h2>
         {more ? (
-          <Link
-            href={more.href}
-            className="inline-flex min-h-11 items-center font-semibold text-primary underline-offset-2 hover:underline"
-          >
+          <Link href={more.href} className={MORE_LINK}>
             {more.label}
           </Link>
         ) : null}
@@ -137,100 +346,41 @@ function HomeSection({
   );
 }
 
-/** "Bu hafta" şeridi: bu haftanın (bugün → Pazar) Koro ve toplanan etkinlikleri, en yakın önce. Etkinlik yoksa bölüm yok. */
-async function ThisWeek({ now }: { now: number }) {
-  const events = await optional(() => loadWeekEvents(now, HOME_WEEK_SIZE));
-  if (!events || events.length === 0) return null;
-  const t = await getTranslations('home.week');
+/** Kulüpler ve şirketler için büyük yönlendirme (S1 `koro-yonlendirme__oge`): kartın tamamı bağlantı, sağ altta ok. */
+function Yonlendirme({
+  href,
+  title,
+  body,
+  tone,
+}: {
+  href: string;
+  title: string;
+  body: string;
+  tone: 'mor' | 'gece';
+}) {
   return (
-    <HomeSection
-      id="home-week"
-      title={t('title')}
-      more={{
-        href: { pathname: EVENTS_PATH, query: { [DATE_PARAM]: 'bu-hafta' } },
-        label: t('all'),
-      }}
+    <Link
+      href={href}
+      className={cn(
+        'group grid min-h-42 w-full grid-cols-[minmax(0,1fr)_auto] gap-4 rounded-koro-pano p-6 no-underline lg:min-h-50 lg:p-8',
+        'focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring',
+        tone === 'mor'
+          ? 'bg-koro-mor text-koro-mor-ustu'
+          : 'bg-koro-gece text-koro-gece-ustu in-data-[theme=gece]:ring-[1.5px] in-data-[theme=gece]:ring-border',
+      )}
     >
-      <EventGrid
-        events={events}
-        layout="vertical"
-        now={now}
-        className="flex snap-x gap-4 overflow-x-auto pb-2 sm:grid sm:overflow-visible [&>li]:w-64 [&>li]:shrink-0 [&>li]:snap-start sm:[&>li]:w-auto"
-      />
-    </HomeSection>
-  );
-}
-
-/** Kategoriler: kırpma kapaklı kutular → kategoriye süzülmüş liste. Sayı yok (Go'da kategori sayımı yok; uydurulmaz). */
-async function Categories() {
-  const [t, labels] = await Promise.all([
-    getTranslations('home.categories'),
-    getTranslations('events.categories'),
-  ]);
-  return (
-    <HomeSection id="home-categories" title={t('title')}>
-      <ul className="mb-0 grid list-none grid-cols-2 gap-3 p-0 sm:grid-cols-4">
-        {HOME_CATEGORIES.map((category) => (
-          <li key={category} className="min-w-0">
-            <Link
-              href={{ pathname: EVENTS_PATH, query: { [CATEGORY_PARAM]: category } }}
-              className={cn(
-                'relative block aspect-[413/190] overflow-hidden rounded-koro-kart border text-foreground no-underline',
-                'focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring',
-              )}
-            >
-              <KirpmaKapak fill decorative seed={category} ratio="genis" />
-              <span className="absolute bottom-2 left-2 max-w-[calc(100%-1rem)] truncate rounded-full bg-koro-gece px-3 py-1.5 text-sm font-semibold text-koro-gece-ustu">
-                {labels(category)}
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </HomeSection>
-  );
-}
-
-async function Universities() {
-  const page = await optional(() => loadUniversityList(undefined, undefined, HOME_LIST_SIZE));
-  if (!page || page.items.length === 0) return null;
-  const t = await getTranslations('home.universities');
-  return (
-    <HomeSection
-      id="home-universities"
-      title={t('title')}
-      more={{ href: UNIVERSITIES_PATH, label: t('all') }}
-    >
-      <ul className="mb-0 grid list-none gap-3 p-0 sm:grid-cols-2 lg:grid-cols-4">
-        {page.items.map((u) => (
-          <li key={u.universityId} className="flex min-w-0">
-            <UniversiteKutusu className="w-full" university={toUniversiteKutusu(u)} />
-          </li>
-        ))}
-      </ul>
-    </HomeSection>
-  );
-}
-
-async function Clubs() {
-  const page = await optional(() => loadClubList(undefined, HOME_LIST_SIZE));
-  if (!page || page.items.length === 0) return null;
-  const [t, categories] = await Promise.all([
-    getTranslations('home.clubs'),
-    getTranslations('clubs.categories'),
-  ]);
-  return (
-    <HomeSection id="home-clubs" title={t('title')} more={{ href: CLUBS_PATH, label: t('all') }}>
-      <ul className="mb-0 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-4">
-        {page.items.map((club) => (
-          <li key={club.orgId} className="flex min-w-0">
-            <KulupKarti
-              className="w-full"
-              club={toKulupKarti(club, { category: labelOr(categories, club.category) })}
-            />
-          </li>
-        ))}
-      </ul>
-    </HomeSection>
+      <span className="flex max-w-[26em] flex-col gap-2 self-start">
+        <span className="text-[26px] leading-[30px] font-bold tracking-[-0.02em] decoration-2 underline-offset-4 group-hover:underline lg:text-[32px] lg:leading-[38px] lg:tracking-[-0.025em]">
+          {title}
+        </span>
+        <span className="text-base leading-6">{body}</span>
+      </span>
+      <span
+        aria-hidden="true"
+        className="inline-flex size-13 shrink-0 items-center justify-center self-end rounded-full bg-koro-beyaz text-koro-gece transition-transform duration-150 ease-koro group-hover:translate-x-1 motion-reduce:transition-none motion-reduce:group-hover:translate-x-0"
+      >
+        <ChevronRightIcon className="size-5" />
+      </span>
+    </Link>
   );
 }

@@ -1,65 +1,70 @@
 import { getTranslations } from 'next-intl/server';
 
+import { MapPinIcon } from 'lucide-react';
+import { Suspense } from 'react';
+
 import { BosDurum } from '@/components/koro/bos-durum';
-import { CipBaglanti, CipGrubu } from '@/components/koro/cip';
-import { DateChips } from '@/components/koro/date-chips';
+import { dayKey } from '@/components/koro/dates';
 import type { EtkinlikKartiVerisi } from '@/components/koro/etkinlik-karti';
+import { bosCipler, HaftaCipleri } from '@/components/koro/hafta-cipleri';
 import { KulupBasligi } from '@/components/koro/kulup-basligi';
 import { ClubGrid } from '@/features/clubs/components/club-grid';
+import { AGENDA_TIME_ZONE, groupByDay } from '@/features/events/agenda';
+import { EventDays } from '@/features/events/components/event-agenda';
 import { OrgActions } from '@/features/follows/components/org-actions';
-import { EventCardGrid } from '@/features/public/components/event-card-grid';
+import { HOME_PATH } from '@/features/home/seo';
 import { JsonLd } from '@/features/public/components/json-ld';
+import { BackLink, SECTION_TITLE } from '@/features/public/components/page-parts';
+import {
+  SectionError,
+  SectionLoading,
+  settleSection,
+} from '@/features/public/components/section-states';
 import { labelOr } from '@/features/public/labels';
 import { CATEGORY_PARAM, UNIVERSITY_PARAM } from '@/features/public/list-filters';
 import { EVENTS_PATH, universityClubsPath, universityPath } from '@/features/public/paths';
 import { Link } from '@/i18n/navigation';
+import { cn } from '@/lib/utils';
 
 import type { UniversityClubs } from '../data';
 import { universityJsonLd } from '../seo';
 import { type DepartmentView, groupByFaculty, type UniversityView } from '../view';
 
-/** Kategori çipi: etkinlik kategorisi ve kampüsün yaklaşan etkinliklerindeki sayısı (tam değilse yok). */
-export type UniversityCategory = { category: string; count?: number };
+const SECTION = 'py-12 lg:py-16';
+const BAND = 'bg-secondary shadow-[0_0_0_100vmax_var(--secondary)] [clip-path:inset(0_-100vmax)]';
+const MORE_LINK =
+  'inline-flex min-h-11 items-center rounded-full font-semibold text-primary no-underline hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring';
 
-const sectionTitle = 'mb-4 text-2xl leading-[30px] font-bold sm:text-[32px] sm:leading-[38px]';
-const moreLink =
-  'inline-flex min-h-11 items-center text-[15px] font-semibold text-primary underline-offset-2 hover:underline';
+/** Kampüsün etkinlik okuması: gün listesinin kartları ve etkinliği olan kategoriler (çoktan aza). */
+export type CampusEvents = { cards: EtkinlikKartiVerisi[]; categories: string[] };
 
 /**
- * Üniversite sayfası = kampüsün keşif sayfası (WEB-100; 07 §3.1, AS §4.5; Luma şehir sayfası deseni). Blok sırası:
- * başlık (`KulupBasligi`: amblem, ad, tek satır bilgi, "Takip et") → tarih çipleri (kampüse süzülmüş etkinlik
- * listesine) → "Bu hafta" kart şeridi (bu hafta yoksa "Yaklaşan etkinlikler") → kategoriler (sayılı) → kulüp ızgarası
- * ("Tümünü gör") → en altta daraltılmış "Fakülteler ve bölümler". Kurumsal tanıtım, temsilci ve ödeme bilgisi yok.
- * Boş bölüm çizilmez (07 ilke 6); etkinlik hiç yoksa tek `BosDurum`. Kişisel veri yok.
+ * Üniversite sayfası = kampüsün keşif sayfası (koro-design S1 `universite`; WEB-100 → WEB-109). Blok sırası: "← Ana
+ * sayfa" → başlık (`KulupBasligi`: kısaltma amblemi, ad, şehir, "Takip et") → "Yaklaşan etkinlikler" (yerinde süzen
+ * tarih çipleri, gün gün kartlar; kendi `<Suspense>` deliğinde iskelet, boş ve hata hâlleriyle) → "Kategoriler" bandı
+ * (sayısız haplar, etkinlik listesine) → kulüpler ("Tümünü gör") → en altta daraltılmış "Fakülteler ve bölümler".
+ * Sayı satırı çizilmez (S1). Kişisel veri yok.
  */
 export async function UniversityProfile({
   university,
   departments,
   clubs,
   events,
-  thisWeek,
-  categories,
-  upcomingCount,
   url,
   now,
 }: {
   university: UniversityView;
   departments: DepartmentView[];
   clubs: UniversityClubs;
-  /** Şerit kartları: bu haftanınkiler, yoksa yaklaşanların ilki (en çok 8). */
-  events: readonly EtkinlikKartiVerisi[];
-  /** `events` bu haftanın etkinlikleri mi ("Bu hafta" başlığı). */
-  thisWeek: boolean;
-  categories: readonly UniversityCategory[];
-  /** Yaklaşan etkinlik sayısı; Go tam sayıyı vermediyse (sonraki sayfa var) `undefined` → bilgi satırında yok. */
-  upcomingCount?: number;
+  /** Etkinlik okuması; deliğin içinde beklenir. */
+  events: () => Promise<CampusEvents>;
   url: string;
-  now?: number;
+  /** İstek anı (gün listesinin "Bugün"ü). */
+  now: number;
 }) {
-  const [t, tKoro, tEventCategories] = await Promise.all([
+  const [t, tEvents] = await Promise.all([
     getTranslations('universities'),
-    getTranslations('koro.university'),
-    getTranslations('events.categories'),
+    getTranslations('events'),
   ]);
   const groups = groupByFaculty(university.faculties, departments);
   const campusQuery = { [UNIVERSITY_PARAM]: university.universityId };
@@ -67,20 +72,17 @@ export async function UniversityProfile({
     university.shortName && [...university.shortName].length <= 4
       ? university.shortName
       : undefined;
-  const clubCount = clubs.hasMore ? undefined : clubs.items.length;
   return (
-    <main id="main">
+    <main id="main" className="-mt-3 sm:-mt-5">
       <JsonLd data={universityJsonLd(university, url)} />
+      <BackLink href={HOME_PATH}>{t('backHome')}</BackLink>
       <KulupBasligi
         data={{
           id: university.universityId,
           name: university.name,
           ...(shortAbbr ? { abbr: shortAbbr } : {}),
-          meta: [
-            university.city,
-            upcomingCount ? tKoro('upcoming', { count: upcomingCount }) : undefined,
-            clubCount ? t('clubCount', { count: clubCount }) : undefined,
-          ],
+          meta: [university.city],
+          metaIcon: <MapPinIcon aria-hidden="true" className="size-4" />,
         }}
         actions={
           <OrgActions
@@ -88,80 +90,59 @@ export async function UniversityProfile({
             joinable={false}
             returnPath={universityPath(university.universityId)}
             layout="header"
+            name={university.name}
           />
         }
       />
 
-      <DateChips path={EVENTS_PATH} query={campusQuery} className="mb-8" />
-
-      <section aria-labelledby="university-events" className="mb-12">
-        <h2 id="university-events" className={sectionTitle}>
-          {t(thisWeek ? 'thisWeek' : 'upcoming')}
-        </h2>
-        {events.length > 0 ? (
-          <>
-            <EventCardGrid events={events} {...(now !== undefined ? { now } : {})} />
-            <Link
-              href={{ pathname: EVENTS_PATH, query: campusQuery }}
-              className={`${moreLink} mt-4`}
-            >
-              {t('allEvents')}
-            </Link>
-          </>
-        ) : (
-          <BosDurum kind="start" title={t('noEvents')} />
-        )}
-      </section>
-
-      {categories.length > 0 ? (
-        <section aria-labelledby="university-categories" className="mb-12">
-          <h2 id="university-categories" className={sectionTitle}>
-            {t('categoriesTitle')}
-          </h2>
-          <CipGrubu label={t('categoriesTitle')}>
-            {categories.map(({ category, count }) => (
-              <CipBaglanti
-                key={category}
-                href={{
-                  pathname: EVENTS_PATH,
-                  query: { ...campusQuery, [CATEGORY_PARAM]: category },
-                }}
-              >
-                {labelOr(tEventCategories, category)}
-                {count !== undefined ? (
-                  <span className="font-medium tabular-nums opacity-70">{count}</span>
-                ) : null}
-              </CipBaglanti>
-            ))}
-          </CipGrubu>
-        </section>
-      ) : null}
+      <Suspense
+        fallback={
+          <section aria-labelledby="uni-yaklasan" className={SECTION}>
+            <h2 id="uni-yaklasan" className={SECTION_TITLE}>
+              {t('upcoming')}
+            </h2>
+            <SectionLoading label={tEvents('loading')} className="mt-6" />
+          </section>
+        }
+      >
+        <CampusEventSections
+          university={university}
+          load={events}
+          now={now}
+          more={{ pathname: EVENTS_PATH, query: campusQuery }}
+        />
+      </Suspense>
 
       {clubs.items.length > 0 ? (
-        <section aria-labelledby="university-clubs" className="mb-12">
-          <h2 id="university-clubs" className={sectionTitle}>
-            {t('clubsTitle')}
-          </h2>
+        <section aria-labelledby="uni-kulup" className={SECTION}>
+          <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+            <h2 id="uni-kulup" className={cn(SECTION_TITLE, 'mb-0')}>
+              {t('clubsTitle')}
+            </h2>
+            {clubs.hasMore ? (
+              <Link href={universityClubsPath(university.universityId)} className={MORE_LINK}>
+                {t('allClubs')}
+              </Link>
+            ) : null}
+          </div>
           <ClubGrid
             clubs={clubs.items}
             headingLevel={3}
             followReturnPath={universityPath(university.universityId)}
           />
-          {clubs.hasMore ? (
-            <Link
-              href={universityClubsPath(university.universityId)}
-              className={`${moreLink} mt-4`}
-            >
-              {t('allClubs')}
-            </Link>
-          ) : null}
         </section>
       ) : null}
 
       {groups.length > 0 ? (
-        <details className="mb-12">
-          <summary className="inline-flex min-h-11 cursor-pointer items-center">
-            <h2 className="my-0 text-xl">{t('facultiesTitle')}</h2>
+        <details className="group mb-4">
+          <summary className="inline-flex min-h-13 cursor-pointer list-none items-center gap-3 rounded-2xl focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+            <h2 className="my-0 text-[17px] leading-6 font-bold tracking-normal">
+              {t('facultiesTitle')}
+            </h2>
+            <span
+              aria-hidden="true"
+              className="size-2.5 rotate-45 border-r-2 border-b-2 border-current group-open:-rotate-135"
+            />
           </summary>
           <div className="mt-4 flex flex-col gap-4">
             {groups.map((group) => (
@@ -175,6 +156,107 @@ export async function UniversityProfile({
         </details>
       ) : null}
     </main>
+  );
+}
+
+/** "Yaklaşan etkinlikler" (S1 `koro-hafta koro-uni-liste`) + "Kategoriler" bandı. */
+async function CampusEventSections({
+  university,
+  load,
+  now,
+  more,
+}: {
+  university: UniversityView;
+  load: () => Promise<CampusEvents>;
+  now: number;
+  more: { pathname: string; query: Record<string, string> };
+}) {
+  const [t, tHome, tEventCategories] = await Promise.all([
+    getTranslations('universities'),
+    getTranslations('home.week'),
+    getTranslations('events.categories'),
+  ]);
+  const result = await settleSection(load);
+  const today = dayKey(now, AGENDA_TIME_ZONE);
+  const days = result.ok ? groupByDay(result.value.cards, today) : [];
+  const empty = bosCipler(
+    days.map(({ day }) => day),
+    today,
+    AGENDA_TIME_ZONE,
+  );
+  return (
+    <>
+      <section aria-labelledby="uni-yaklasan" className={cn('koro-hafta-suzgec', SECTION)}>
+        <div className="mb-6 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-3 md:grid-cols-[auto_minmax(0,1fr)_auto]">
+          <h2 id="uni-yaklasan" className={cn(SECTION_TITLE, 'col-start-1 row-start-1 mb-0')}>
+            {t('upcoming')}
+          </h2>
+          {days.length > 0 ? (
+            <HaftaCipleri className="col-span-2 row-start-2 md:col-span-1 md:col-start-2 md:row-start-1" />
+          ) : null}
+          <Link
+            href={more}
+            className={cn(MORE_LINK, 'col-start-2 row-start-1 justify-self-end md:col-start-3')}
+          >
+            {tHome('all')}
+          </Link>
+        </div>
+        {!result.ok ? (
+          <SectionError />
+        ) : days.length === 0 ? (
+          <BosDurum
+            kind="start"
+            title={t('noEvents')}
+            action={
+              <OrgActions
+                orgId={university.orgId}
+                joinable={false}
+                returnPath={universityPath(university.universityId)}
+                pageOrgIds={[university.orgId]}
+              />
+            }
+          />
+        ) : (
+          <>
+            <EventDays days={days} today={today} headingLevel={3} />
+            {empty.length > 0 ? (
+              <div data-bos={empty.join(' ')}>
+                <BosDurum
+                  kind="no-results"
+                  title={t('filterEmpty')}
+                  description={t('filterEmptyBody')}
+                />
+              </div>
+            ) : null}
+          </>
+        )}
+      </section>
+      {result.ok && result.value.categories.length > 0 ? (
+        <section aria-labelledby="uni-kategori" className={cn(SECTION, BAND)}>
+          <h2 id="uni-kategori" className={SECTION_TITLE}>
+            {t('categoriesTitle')}
+          </h2>
+          <ul className="m-0 flex list-none flex-wrap gap-3 p-0">
+            {result.value.categories.map((category) => (
+              <li key={category}>
+                <Link
+                  href={{
+                    pathname: EVENTS_PATH,
+                    query: {
+                      [UNIVERSITY_PARAM]: university.universityId,
+                      [CATEGORY_PARAM]: category,
+                    },
+                  }}
+                  className="inline-flex min-h-13 items-center rounded-full border-[1.5px] bg-card px-6 text-[17px] leading-[22px] font-bold tracking-[-0.01em] text-foreground no-underline hover:border-primary hover:text-primary focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring lg:min-h-15 lg:px-8 lg:text-xl lg:leading-[26px]"
+                >
+                  {labelOr(tEventCategories, category)}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+    </>
   );
 }
 

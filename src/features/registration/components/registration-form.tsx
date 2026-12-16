@@ -1,7 +1,7 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { useMemo } from 'react';
+import { type ReactNode, useMemo } from 'react';
 
 import { QueryStatus } from '@/components/actions/query-status';
 import { ApiForm } from '@/components/forms/api-form';
@@ -40,9 +40,15 @@ import {
 export function RegistrationForm({
   eventId,
   onRegistered,
+  footer,
+  cancel,
 }: {
   eventId: string;
   onRegistered: (registration: RegistrationSelfDTO) => void;
+  /** Alanların altında, düğmelerin üstünde not (onaylı etkinlik, bekleme listesi). */
+  footer?: ReactNode;
+  /** "Vazgeç" (pencereyi kapatır); gönder düğmesinin solunda. */
+  cancel?: ReactNode;
 }) {
   const t = useTranslations('registration');
   const locale = useLocale();
@@ -71,6 +77,8 @@ export function RegistrationForm({
       eventId={eventId}
       model={model}
       onRegistered={onRegistered}
+      footer={footer}
+      cancel={cancel}
     />
   );
 }
@@ -79,10 +87,14 @@ function DynamicForm({
   eventId,
   model,
   onRegistered,
+  footer,
+  cancel,
 }: {
   eventId: string;
   model: RegistrationFormModel;
   onRegistered: (registration: RegistrationSelfDTO) => void;
+  footer?: ReactNode;
+  cancel?: ReactNode;
 }) {
   const t = useTranslations('registration');
   const form = useApiForm(model.schema, model.defaults);
@@ -106,7 +118,11 @@ function DynamicForm({
       {model.fields.map((field) => (
         <Field key={field.key} field={field} />
       ))}
-      <SubmitButton>{t('submit')}</SubmitButton>
+      {footer}
+      <div className="mt-2 flex flex-wrap gap-3 *:flex-[1_1_auto]">
+        {cancel}
+        <SubmitButton>{t('submit')}</SubmitButton>
+      </div>
     </ApiForm>
   );
 }

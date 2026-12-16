@@ -950,3 +950,75 @@
 .koro-oran-100 {
   --oran: 100%;
 }
+
+/*
+ * Gün listesinin yerinde süzen tarih çipleri (WEB-109; koro-design S1 `koro-hafta` + `koro-tarih-cipleri`): ana sayfa
+ * ve kampüs sayfasında çipler radyo düğmesidir, seçim JS'siz ve adres değişmeden yalnız CSS ile süzer. Gün öğesi
+ * `data-gun="bugun yarin hafta-sonu"` taşır; süzgeç boş kalırsa `data-bos` taşıyan boş durum görünür. Sayfada tek grup
+ * (kimlikler sabit: `tarih-bu-hafta`, `tarih-bugun`, `tarih-yarin`, `tarih-hafta-sonu`).
+ */
+.koro-hafta-suzgec [data-bos] {
+  display: none;
+}
+.koro-hafta-suzgec:has(#tarih-bugun:checked) [data-gun]:not([data-gun~='bugun']),
+.koro-hafta-suzgec:has(#tarih-yarin:checked) [data-gun]:not([data-gun~='yarin']),
+.koro-hafta-suzgec:has(#tarih-hafta-sonu:checked) [data-gun]:not([data-gun~='hafta-sonu']) {
+  display: none;
+}
+.koro-hafta-suzgec:has(#tarih-bugun:checked) [data-bos~='bugun'],
+.koro-hafta-suzgec:has(#tarih-yarin:checked) [data-bos~='yarin'],
+.koro-hafta-suzgec:has(#tarih-hafta-sonu:checked) [data-bos~='hafta-sonu'] {
+  display: block;
+}
+
+/*
+ * Etkinlik ve toplanan etkinlik ayrıntısının yapışkan eylem çubuğu (WEB-109; koro-design S1 `koro-kayit-cubugu`):
+ * 1024 px altında sayfanın altına sabit hap. Bu sayfalarda telefon alt menüsü gizlenir (S1 kuralı) ve altbilgi çubuğun
+ * altında kalmasın diye pay alır.
+ */
+@media (max-width: 1023px) {
+  body:has([data-koro-eylem-cubugu]) [data-site-bottom-bar] {
+    display: none;
+  }
+  body:has([data-koro-eylem-cubugu]) footer {
+    padding-bottom: calc(48px + var(--s1-cubuk-payi));
+  }
+}
+
+/*
+ * Filtre çubuğunun JS'siz yedeği (WEB-109; `FilterBar`): "Filtre" penceresi (Radix) JS ister. JS kapalıyken pencere
+ * düğmesi gizlenir, satır içi seçiciler her genişlikte görünür ve pencere alanları ana formdaki "Filtreler"
+ * bölmesinde açılır. JS açıkken (ve `scripting` sorgusunu tanımayan eski tarayıcıda) bölme gizlidir; alanları yine ana
+ * formla gider (adresteki değer korunur).
+ */
+[data-slot='filter-bar-fallback'] {
+  display: none;
+}
+@media (scripting: none) {
+  [data-slot='filter-bar'] {
+    flex-wrap: wrap;
+  }
+  [data-slot='filter-bar-fallback'] {
+    display: block;
+    flex-basis: 100%;
+    order: 1;
+  }
+  /* Açık bölme uzun: yapışkan kalırsa altındaki içeriği (seçili çipler, "Filtreleri temizle") örter. */
+  [data-slot='filter-bar']:has([data-slot='filter-bar-fallback'][open]) {
+    position: static;
+  }
+  [data-slot='filter-bar'] [data-slot='koro-sheet-trigger'] {
+    display: none;
+  }
+  [data-slot='filter-bar-inline'] {
+    display: grid;
+  }
+  [data-slot='filter-bar-inline'] > * {
+    display: block;
+  }
+}
+@media (scripting: none) and (max-width: 767px) {
+  [data-slot='filter-bar-inline'] {
+    grid-column: 1 / -1;
+  }
+}

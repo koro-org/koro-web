@@ -24,9 +24,10 @@ import {
 import { EVENT_CATEGORIES, EVENT_FORMATS, type EventFilters } from '../filters';
 
 /**
- * Etkinlik keşfinin filtre çubuğu (07 §4.1 HL; WEB-098): arama · Üniversite ▾ · Kategori ▾ (satır içi, JS açıkken seçim
- * hemen uygulanır) · tarih çipleri · "Filtreler" (biçim, şehir, kulüp, gün aralığı). Geniş ekranda yapışkan. Tarih çipi seçiliyken
- * gün alanları boş gelir (çip kazanır; sonraki gönderimde gün alanları düşer).
+ * Etkinlik keşfinin filtre çubuğu (koro-design S1 `koro-fb`; WEB-098 → WEB-109): arama · Tüm üniversiteler ▾ · Tüm
+ * kategoriler ▾ (satır içi, JS açıkken seçim hemen uygulanır) · "Filtre" penceresi (üniversite, kategori, biçim, şehir,
+ * başlangıç ve bitiş tarihi) · tarih çipleri (Tümü · Bugün · Yarın · Hafta sonu). Üst çubuğun altında yapışkan. Tarih
+ * çipi seçiliyken gün alanları boş gelir (çip kazanır; sonraki gönderimde gün alanları düşer).
  */
 export async function EventFilterForm({
   filters,
@@ -52,6 +53,7 @@ export async function EventFilterForm({
             kind: 'select' as const,
             name: UNIVERSITY_PARAM,
             label: t('university'),
+            allLabel: t('allUniversities'),
             value: filters.university_id,
             options: universities,
           },
@@ -61,6 +63,7 @@ export async function EventFilterForm({
       kind: 'select',
       name: CATEGORY_PARAM,
       label: tEvents('category'),
+      allLabel: tEvents('allCategories'),
       value: filters.category,
       options: EVENT_CATEGORIES.map((value) => ({ value, label: tCategories(value) })),
     },
@@ -71,6 +74,7 @@ export async function EventFilterForm({
       name: FORMAT_PARAM,
       label: tEvents('format'),
       value: filters.format,
+      radio: true,
       options: EVENT_FORMATS.map((value) => ({ value, label: tFormats(value) })),
     },
     {
@@ -85,31 +89,38 @@ export async function EventFilterForm({
       name: CLUB_PARAM,
       label: t('club'),
       value: filters.club,
+      // S1 penceresinde yok: kulüp sayfasından gelen süzgeç korunur, çipte kaldırılır.
+      hidden: true,
       maxLength: listEventsQueryQMax,
     },
     {
       kind: 'date',
       name: FROM_PARAM,
-      label: t('from'),
+      label: t('fromDate'),
       value: preset ? undefined : filters.starts_from,
     },
-    { kind: 'date', name: TO_PARAM, label: t('to'), value: preset ? undefined : filters.starts_to },
+    {
+      kind: 'date',
+      name: TO_PARAM,
+      label: t('toDate'),
+      value: preset ? undefined : filters.starts_to,
+    },
   ];
   return (
     <FilterBar
       path={EVENTS_PATH}
       search={{
         name: SEARCH_PARAM,
-        label: t('searchEvents'),
+        label: tEvents('searchLabel'),
+        placeholder: tEvents('searchPlaceholder'),
         value: filters.q,
         minLength: SEARCH_MIN_LENGTH,
         maxLength: listEventsQueryQMax,
       }}
       fields={fields}
       more={more}
-      dates={{ value: preset }}
-      // Dar ekranda yapışkan çubuk listenin yarısını örterdi: yalnız geniş ekranda üstte kalır.
-      className="lg:sticky lg:top-[var(--filter-bar-top,0px)] lg:z-20 lg:bg-background lg:py-3"
+      dates={{ value: preset, all: true, presets: ['bugun', 'yarin', 'hafta-sonu'] }}
+      sticky
     />
   );
 }

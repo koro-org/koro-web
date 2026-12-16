@@ -117,32 +117,21 @@ async function render(element: ReactElement) {
 beforeEach(resetCacheCalls);
 
 describe('/kulupler/[slug] (WEB-100)', () => {
-  it('başlık: tek h1, doğrulama tiki, tek satır bilgi, Takip et birincil, Instagram glifi + "Instagram’da takip et"', async () => {
+  it('başlık (S1): tek h1, doğrulama tiki, "Üniversite · Kategori", Takip et birincil, paylaş; sekmeler', async () => {
     stub();
     const { container } = await render(await ClubPage({ params, searchParams: search() }));
     const h1 = screen.getAllByRole('heading', { level: 1 });
     expect(h1.map((h) => h.textContent)).toEqual(['ODTÜ Robotik']);
     expect(screen.getByRole('img', { name: tr.koro.club.verified })).toBeTruthy();
-    expect(screen.getByText('ODTÜ · Teknoloji · 1.240 takipçi')).toBeTruthy();
+    expect(screen.getByText('ODTÜ · Teknoloji')).toBeTruthy();
+    expect(screen.getByRole('link', { name: C.listTitle }).getAttribute('href')).toBe('/kulupler');
 
-    // Oturumsuz: "Takip et" birincil (dolgu) giriş bağlantısı, "Kulübe katıl" ikincil.
+    // Oturumsuz: "Takip et" birincil (dolgu) giriş bağlantısı; katıl/sessize al/şikâyet oturumda `⋯` menüsünde.
     const follow = screen.getByRole('link', { name: tr.follows.actions.follow });
     expect(follow.getAttribute('href')).toContain('/giris');
     expect(follow.className).toContain('bg-primary');
-    expect(screen.getByRole('link', { name: tr.follows.actions.join }).className).not.toContain(
-      'bg-primary',
-    );
-
-    const social = screen.getByRole('list', { name: C.social });
-    const instagram = within(social).getByRole('link', {
-      name: new RegExp(tr.koro.source.followOnInstagram),
-    });
-    expect(instagram.getAttribute('href')).toBe('https://instagram.com/robotik');
-    const glyph = instagram.querySelector('[data-slot="instagram-glifi"] svg');
-    expect(glyph?.getAttribute('class')).toContain('size-[29px]');
-    expect(glyph?.getAttribute('class')).toContain('fill-current');
-    // javascript: adresi bağlantı olmaz; web sitesi genel simgeyle.
-    expect(within(social).getByRole('link', { name: tr.koro.social.website })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: tr.follows.actions.join })).toBeNull();
+    expect(screen.getByRole('button', { name: tr.events.detail.share })).toBeTruthy();
     expect(container.innerHTML).not.toContain('javascript:');
 
     // Sekmeler: Etkinlikler seçili, Hakkında, Duyurular (duyuru var).
@@ -180,9 +169,9 @@ describe('/kulupler/[slug] (WEB-100)', () => {
     const { container } = await render(await ClubPage({ params, searchParams: search() }));
     expect(screen.queryByRole('img', { name: tr.koro.club.verified })).toBeNull();
     expect(container.textContent).not.toContain('sahiplenilmedi');
-    const claim = screen.getByRole('link', { name: C.claim });
-    expect(claim.getAttribute('href')).toContain(CLUB_ORG_ID);
-    expect(claim.closest('p')?.textContent).toBe(`${C.claimPrompt} ${C.claim}`);
+    // "Sahiplen" pencereyi açar (oturumsuzda giriş istemi; Go'ya istek yok).
+    const claim = screen.getByRole('button', { name: C.claim });
+    expect(claim.closest('p')?.textContent).toBe(`${C.claimPrompt}${C.claim}`);
     // Boş durum tek cümle; geçmiş ve duyuru yoksa bölüm/sekme yok.
     expect(screen.getByText(C.noEvents)).toBeTruthy();
     expect(container.querySelector('details')).toBeNull();
@@ -201,6 +190,13 @@ describe('/kulupler/[slug] (WEB-100)', () => {
     expect(
       screen.getByRole('link', { name: 'Orta Doğu Teknik Üniversitesi' }).getAttribute('href'),
     ).toBe('/universiteler/u1');
+    // Sosyal bağlantılar S1'de başlıkta değil, Hakkında'da; `javascript:` adresi bağlantı olmaz.
+    const social = screen.getByRole('list', { name: C.social });
+    expect(
+      within(social)
+        .getByRole('link', { name: new RegExp(tr.koro.source.followOnInstagram) })
+        .getAttribute('href'),
+    ).toBe('https://instagram.com/robotik');
     expect(screen.queryByRole('link', { name: 'Go atölyesi' })).toBeNull();
   });
 

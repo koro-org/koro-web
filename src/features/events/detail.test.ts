@@ -34,15 +34,15 @@ describe('registrationCta (AS §4.3 durum tablosu)', () => {
     });
   });
 
-  it('az yer kaldıysa "Son N yer"; doluysa bekleme listesi ya da "Kontenjan doldu"', () => {
+  it('"Son N yer" yazılmaz; doluysa bekleme listesi ya da "Kontenjan doldu"', () => {
     expect(registrationCta(view({ capacity: 50, confirmed_count: 47 }))).toEqual({
       kind: 'register',
       waitlist: false,
-      note: { key: 'lastSeats', count: 3 },
+      note: { key: 'attending', count: 47 },
     });
     expect(
       registrationCta(view({ capacity: 50, confirmed_count: 50, waitlist_enabled: true })),
-    ).toEqual({ kind: 'register', waitlist: true });
+    ).toEqual({ kind: 'register', waitlist: true, note: { key: 'full' } });
     expect(
       registrationCta(view({ capacity: 50, confirmed_count: 50, waitlist_enabled: false })),
     ).toEqual({ kind: 'none', note: { key: 'full' } });

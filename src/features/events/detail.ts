@@ -10,12 +10,9 @@ import type { EventView } from './view';
 
 /** "N kişi katılıyor" bu sayının altında yazılmaz (proje k ≥ 10 kuralı; küçük sayı tek tek kişiyi işaret eder). */
 export const ATTENDING_MIN = 10;
-/** Kalan yer bu sayı ve altındaysa "Son N yer". */
-export const LAST_SEATS = 5;
 
 export type CtaNote =
   | { key: 'attending'; count: number }
-  | { key: 'lastSeats'; count: number }
   | { key: 'notRequired' }
   | { key: 'full' }
   | { key: 'ended' }
@@ -53,13 +50,11 @@ export function registrationCta(
   const confirmed = event.confirmedCount ?? 0;
   if (event.capacity !== undefined) {
     const left = event.capacity - confirmed;
+    // "Son N yer" yazılmaz (koro-design metin kuralı); dolunca bekleme listesi ya da "Kontenjan doldu".
     if (left <= 0) {
       return event.waitlistEnabled
-        ? { kind: 'register', waitlist: true }
+        ? { kind: 'register', waitlist: true, note: { key: 'full' } }
         : { kind: 'none', note: { key: 'full' } };
-    }
-    if (left <= LAST_SEATS) {
-      return { kind: 'register', waitlist: false, note: { key: 'lastSeats', count: left } };
     }
   }
   return confirmed >= ATTENDING_MIN

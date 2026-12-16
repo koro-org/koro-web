@@ -82,6 +82,8 @@ describe('görünüm (izin listesi)', () => {
       locationText: 'B-204',
       sourceUrl: DTO.source_url,
       sourceHost: DTO.source_host,
+      sourceKind: 'web',
+      sourceHandle: 'kulupler.ornek.edu.tr',
       club: { name: 'Robotik Kulübü', slug: 'robotik' },
     });
     expect(toImportedEventViews([DTO, { ...DTO, kind: 'event' as never }])).toHaveLength(1);
@@ -134,6 +136,7 @@ describe('ayrıntı (WEB-099 D şablonu, toplanan varyantı)', () => {
       allDay: false,
       timeZone: 'Europe/Istanbul',
       locationText: 'B-204',
+      category: 'workshop',
       source: { kind: 'web', host: 'kulupler.ornek.edu.tr', url: DTO.source_url },
       club: { name: 'Robotik Kulübü', href: '/kulupler/robotik' },
     });

@@ -79,7 +79,11 @@ test('yan panel ve açılır menü', async ({ page }) => {
 });
 
 test('açılır kutu ve ipucu', async ({ page }) => {
-  await page.getByRole('button', { name: tr.ui.filter, exact: true }).click();
+  // "Keşif" bölümündeki filtre çubuğunun "Filtre" penceresi düğmesi de aynı adı taşır: açılır kutu "Katmanlar"da.
+  await page
+    .getByRole('region', { name: p.overlays })
+    .getByRole('button', { name: tr.ui.filter, exact: true })
+    .click();
   await expect(page.getByRole('combobox', { name: p.popover.status })).toBeVisible();
   await page.keyboard.press('Escape');
 

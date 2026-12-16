@@ -1,9 +1,12 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
+import { unstable_rethrow } from 'next/navigation';
 
+import { loadClub } from '@/features/clubs/data';
 import { EventDetails } from '@/features/events/components/event-details';
 import { requirePublicEvent } from '@/features/events/resolve';
 import { eventDescription } from '@/features/events/seo';
+import { OrgActions } from '@/features/follows/components/org-actions';
 import { RegistrationAction } from '@/features/registration/components/registration-action';
 import { eventPath, orgPath } from '@/features/public/paths';
 import { absoluteUrl, publicPageMetadata, siteUrl } from '@/features/public/seo';
@@ -43,11 +46,30 @@ export default async function Page({ params }: Props) {
   const base = siteUrl();
   const organizer = orgPath(event.organizer.kind, event.organizer.slug);
   const path = eventPath(event.eventId, event.slug);
+  // Düzenleyen kulübün kartı (önbellekli): amblem, tik, üniversite ve "Düzenleyen" bölümü; okunamazsa yalnız ad.
+  const club =
+    event.organizer.kind === 'club'
+      ? await loadClub(event.organizer.orgId).catch((err: unknown) => {
+          unstable_rethrow(err);
+          return null;
+        })
+      : null;
   return (
     <EventDetails
       event={event}
       url={absoluteUrl(path, locale, base)}
       organizerUrl={organizer ? absoluteUrl(organizer, locale, base) : undefined}
+      {...(club ? { club } : {})}
+      follow={
+        club && !club.org.suspended ? (
+          <OrgActions
+            orgId={club.org.orgId}
+            joinable={false}
+            returnPath={path}
+            pageOrgIds={[club.org.orgId]}
+          />
+        ) : undefined
+      }
       action={(cta) => <RegistrationAction eventId={event.eventId} returnPath={path} {...cta} />}
     />
   );

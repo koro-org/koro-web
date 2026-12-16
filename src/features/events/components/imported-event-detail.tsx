@@ -1,13 +1,16 @@
-import { CalendarIcon, MapPinIcon, UsersIcon } from 'lucide-react';
+import { CalendarIcon, MapPinIcon } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
 import { type EtkinlikKaynagi, KaynakSatiri, safeHttpUrl } from '@/components/koro/kaynak';
+import { labelOr } from '@/features/public/labels';
+import { EVENTS_PATH } from '@/features/public/paths';
 import { Link } from '@/i18n/navigation';
+import { SOURCES_PATH } from '@/lib/routes';
 
 import { formatEventStart, formatEventWhen } from '../detail';
 import { EventDetailLayout } from './event-detail-layout';
-import { ExternalAction, EventMedia, Fact, FactList } from './event-detail-parts';
+import { EventMedia, ExternalAction, Fact, FactList, Organizer } from './event-detail-parts';
 
 /**
  * Toplanan etkinliğin detay verisi (WEB-092 `ImportedEventView`'dan `toImportedEventDetailView` ile eşlenir; sayfa
@@ -19,25 +22,33 @@ export type ImportedEventDetailView = {
   endsAt?: string;
   allDay: boolean;
   timeZone: string;
+  /** Etkinlik kategorisi (Go değeri; hap). */
+  category?: string;
   locationText?: string;
-  /** Kopyalanmış küçük afiş (Q-84; public medya adresi, `publicMediaUrl` süzgecinden geçmiş). Yoksa yedek kapak. */
+  /** Kopyalanmış afiş (BE-230 `image_url`; public medya adresi, `publicMediaUrl` süzgecinden geçmiş). Yoksa kırpma. */
   posterUrl?: string;
-  /** Dış kayıt/başvuru formu (yalnız http(s)). */
+  /** Dış kayıt formu (BE-230 `registration_url`; yalnız http(s)). */
   formUrl?: string;
   source: EtkinlikKaynagi;
   /** Eşleşmiş kulüp (public sayfa yolu). */
   club?: { name: string; href: string };
 };
 
+const LINE =
+  'm-0 flex flex-wrap items-center gap-2 text-[15px] leading-[22px] text-muted-foreground';
+const TEXT_LINK =
+  '-ml-2 inline-flex min-h-11 items-center rounded-full px-2 font-semibold text-foreground underline underline-offset-[3px] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring';
+
 /**
- * Toplanan etkinliğin detayı (07 §4.2, §6.2; WEB-099 ek kabulü): aynı D şablonu, farkı yalnız yuvalarda.
- * - Görsel: afiş kırpılmadan (4:5 çerçeve, `object-contain`), yoksa yedek kapak.
- * - Birincil düğme: dış form varsa **"Başvuru formunu aç ↗"**, yoksa Instagram kaynağında **"Instagram'da gör ↗"**,
- *   web kaynağında **"Paylaşımı gör ↗"**; adres yoksa düğme yok. **"Kayıt ol" hiçbir yerde yazılmaz.**
- * - Kaynak satırı kartın altında ("Kaynak: @kulup · Instagram · 28 Kas"); birincil düğme zaten gönderiye gidiyorsa
- *   satırdaki bağlantı çizilmez (aynı eylem için iki bağlantı yok).
- * - Gömme (embed), Instagram simgesi, JSON-LD yok; sayfa `noindex` (`IMPORTED_EVENT_ROBOTS`, sayfa metadata'sı).
- * - Sayfa sonunda "Bilgi hatalı mı?" ve `report` (WEB-092 `RemovalRequest` diyaloğu, "Bildir").
+ * Toplanan etkinliğin detayı (koro-design S1 `toplanan`; 07 §4.2, §6.2; WEB-099 → WEB-109): aynı şablon, farkı
+ * yuvalarda.
+ * - Görsel: afiş kırpılmadan (4:5), yoksa dikey kırpma kapak.
+ * - Kart (her genişlikte): birincil düğme (dış form varsa **"Formu aç ↗"**, yoksa Instagram kaynağında **"Instagram'da
+ *   gör ↗"**, web kaynağında **"Paylaşımı gör ↗"**; 1024 px altında eylem çubuğunda) ve kaynak satırı ("Kaynak:
+ *   instagram.com · Sayfayı aç ↗"). **"Kayıt ol" hiçbir yerde yazılmaz.**
+ * - Gövde: "Bilgi hatalı mı? Bildir" (`report`), "Etkinlikleri nereden topluyoruz? Kaynaklar", eşleşmiş kulüpte "Bu
+ *   senin kulübün mü? Etkinliği yönet" (kulüp sayfasına: sahiplenme orada).
+ * - Gömme, Instagram simgesi, JSON-LD yok; sayfa `noindex` (`IMPORTED_EVENT_ROBOTS`).
  */
 export function ImportedEventDetail({
   event,
@@ -47,7 +58,10 @@ export function ImportedEventDetail({
   report?: ReactNode;
 }) {
   const t = useTranslations('events.detail');
+  const tImported = useTranslations('importedEvents.detail');
   const tSource = useTranslations('koro.source');
+  const tEvents = useTranslations('events');
+  const tCategories = useTranslations('events.categories');
   const format = useFormatter();
   const formUrl = safeHttpUrl(event.formUrl);
   const sourceUrl = event.source.url;
@@ -55,7 +69,7 @@ export function ImportedEventDetail({
   if (formUrl) {
     primary = (
       <ExternalAction href={formUrl} newTab={t('newTab')}>
-        {t('openForm')}
+        {tImported('openForm')}
       </ExternalAction>
     );
   } else if (sourceUrl) {
@@ -65,9 +79,7 @@ export function ImportedEventDetail({
       </ExternalAction>
     );
   }
-  const source = (
-    <KaynakSatiri source={event.source} timeZone={event.timeZone} link={!!formUrl || !sourceUrl} />
-  );
+  const host = event.source.kind === 'instagram' ? 'instagram.com' : event.source.host;
   const timing = {
     startsAt: event.startsAt,
     ...(event.endsAt ? { endsAt: event.endsAt } : {}),
@@ -77,14 +89,17 @@ export function ImportedEventDetail({
 
   return (
     <EventDetailLayout
+      back={{ href: EVENTS_PATH, label: tEvents('listTitle') }}
+      {...(event.category ? { category: labelOr(tCategories, event.category) } : {})}
+      date={{ startsAt: event.startsAt, timeZone: event.timeZone }}
       title={event.title}
+      organizer={
+        event.club ? (
+          <Organizer name={event.club.name} href={event.club.href} seed={event.club.href} />
+        ) : undefined
+      }
       facts={
         <FactList>
-          {event.club ? (
-            <Fact icon={UsersIcon} label={t('organizer')}>
-              <Link href={event.club.href}>{event.club.name}</Link>
-            </Fact>
-          ) : null}
           <Fact icon={CalendarIcon} label={t('when')}>
             <time dateTime={event.startsAt} className="tabular-nums">
               {formatEventWhen(format, timing)}
@@ -102,20 +117,53 @@ export function ImportedEventDetail({
           src={event.posterUrl}
           alt={t('posterAlt', { title: event.title })}
           seed={event.club?.name ?? (event.source.kind === 'web' ? event.source.host : event.title)}
-          {...(event.club ? { label: event.club.name } : {})}
         />
       }
       cardLabel={t('participation')}
-      card={primary ?? source}
-      bar={{ when: formatEventStart(format, timing), action: primary ?? source }}
-      secondary={primary ? source : undefined}
-      footer={
-        report ? (
-          <p className="m-0 flex flex-wrap items-baseline gap-x-2">
-            {t('reportPrompt')} {report}
-          </p>
-        ) : undefined
+      cardAlways
+      card={
+        <>
+          {primary}
+          <KaynakSatiri
+            source={event.source}
+            timeZone={event.timeZone}
+            link={!!formUrl || !sourceUrl}
+          />
+        </>
       }
-    />
+      bar={{
+        when: primary ? tImported('sourceLine', { host }) : formatEventStart(format, timing),
+        action: primary ? (
+          <>
+            {primary}
+            <p data-slot="cta-note" className="m-0">
+              {tImported('registerAtSource')}
+            </p>
+          </>
+        ) : undefined,
+      }}
+    >
+      <div className="flex flex-col gap-1">
+        {report ? (
+          <p className={LINE}>
+            {tImported('reportPrompt')} {report}
+          </p>
+        ) : null}
+        <p className={LINE}>
+          {tImported('sourcesPrompt')}{' '}
+          <Link href={SOURCES_PATH} className={TEXT_LINK}>
+            {tImported('sources')}
+          </Link>
+        </p>
+        {event.club ? (
+          <p className={LINE}>
+            {tImported('managePrompt')}{' '}
+            <Link href={event.club.href} className={TEXT_LINK}>
+              {tImported('manage')}
+            </Link>
+          </p>
+        ) : null}
+      </div>
+    </EventDetailLayout>
   );
 }

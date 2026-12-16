@@ -17,7 +17,16 @@ export function toImportedEventDetailView(event: ImportedEventView): ImportedEve
     allDay: event.allDay,
     timeZone: IMPORTED_EVENT_TIME_ZONE,
     ...(event.locationText ? { locationText: event.locationText } : {}),
-    source: toEtkinlikKaynagi({ host: event.sourceHost, url: event.sourceUrl }) ?? {
+    ...(event.imageUrl ? { posterUrl: event.imageUrl } : {}),
+    ...(event.registrationUrl ? { formUrl: event.registrationUrl } : {}),
+    category: event.category,
+    source: toEtkinlikKaynagi({
+      host: event.sourceHost,
+      url: event.sourceUrl,
+      kind: event.sourceKind,
+      handle: event.sourceHandle,
+      publishedAt: event.sourcePublishedAt,
+    }) ?? {
       kind: 'web',
       host: event.sourceHost,
     },

@@ -3,6 +3,7 @@ import 'server-only';
 import { cacheLife } from 'next/cache';
 
 import { fetchPublic, LIST_MISSING } from '@/features/public/fetch';
+import { serverEnv } from '@/lib/env';
 import {
   getGetImportedEventUrl,
   getListImportedEventsUrl,
@@ -60,5 +61,5 @@ export async function loadImportedEvent(id: string): Promise<ImportedEventView |
   'use cache';
   cacheLife('minutes');
   const dto = await fetchPublic<ImportedEventDTO>(getGetImportedEventUrl(encodeURIComponent(id)));
-  return dto ? toImportedEventView(dto) : null;
+  return dto ? toImportedEventView(dto, serverEnv().KORO_PUBLIC_MEDIA_ORIGIN) : null;
 }

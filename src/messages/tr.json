@@ -1144,10 +1144,17 @@
         "today": "Bugün",
         "tomorrow": "Yarın",
         "weekend": "Hafta sonu",
-        "thisWeek": "Bu hafta"
+        "thisWeek": "Bu hafta",
+        "all": "Tümü"
       },
       "city": "Şehir",
-      "allCities": "Tüm şehirler"
+      "allCities": "Tüm şehirler",
+      "selected": "Seçili filtreler",
+      "sheet": "Filtre",
+      "sheetCount": "Filtre ({count})",
+      "showResults": "Sonuçları göster",
+      "fromDate": "Başlangıç tarihi",
+      "toDate": "Bitiş tarihi"
     },
     "showMore": "Daha fazla göster",
     "exploreEvents": "Etkinlikleri keşfet"
@@ -1156,26 +1163,38 @@
     "metaTitle": "Öğrenciler, kulüpler, üniversiteler ve şirketler için platform",
     "metaDescription": "Koro'da kulüpler etkinliklerini duyurur, öğrenciler etkinlikleri ve fırsatları tek yerde bulur. Öğrenciler üniversite e-postasıyla doğrulanır.",
     "title": "Kampüste bu hafta ne var?",
-    "stats": "{events, plural, other {# etkinlik}} · {clubs, plural, other {# kulüp}} · {universities, plural, other {# üniversite}}",
     "week": {
       "title": "Bu hafta",
-      "all": "Tümünü gör"
-    },
-    "categories": {
-      "title": "Kategoriler"
+      "all": "Tümünü gör",
+      "error": "Etkinlikleri şu an getiremedik. Bağlantını denetleyip yeniden dene.",
+      "empty": "Bu hafta etkinlik yok.",
+      "emptyBody": "Önümüzdeki haftaya ya da kulüplere göz at."
     },
     "universities": {
       "title": "Üniversiteler",
-      "all": "Tüm üniversiteler"
+      "all": "Tümünü gör",
+      "next": "Sıradaki"
     },
     "clubs": {
       "title": "Kulüpler",
-      "all": "Tüm kulüpler"
+      "all": "Tümünü gör"
     },
     "band": {
-      "label": "Kulüpler ve şirketler",
+      "label": "Kulüpler ve şirketler için",
       "clubs": "Kulübünü yönet",
-      "companies": "Şirketler için"
+      "companies": "Şirketler için",
+      "clubsBody": "Etkinlik aç, kayıtları ve kapı girişini Koro’dan yönet.",
+      "companiesBody": "Kulüp etkinliklerine sponsor ol, duyurunu öğrencilere ulaştır."
+    },
+    "lead": "Kulüplerin etkinliklerini bul. Koro’da açılanlara buradan kayıt ol.",
+    "forYou": {
+      "title": "Senin için",
+      "more": "Duyurular ve fırsatlar"
+    },
+    "nextWeek": {
+      "title": "Önümüzdeki hafta",
+      "all": "Tümünü gör",
+      "koro": "Koro’da kayıt"
     }
   },
   "clubs": {
@@ -1225,7 +1244,8 @@
     "allCategories": "Tüm kategoriler",
     "empty": "Henüz kulüp yok.",
     "noResults": "Bu filtrelere uyan kulüp yok.",
-    "loading": "Kulüpler yükleniyor…"
+    "loading": "Kulüpler yükleniyor…",
+    "upcoming": "Yaklaşan"
   },
   "universities": {
     "listTitle": "Üniversiteler",
@@ -1239,7 +1259,7 @@
     "thisWeek": "Bu hafta",
     "upcoming": "Yaklaşan etkinlikler",
     "allEvents": "Tüm etkinlikler",
-    "noEvents": "Yaklaşan etkinlik yok.",
+    "noEvents": "Bu kampüste yaklaşan etkinlik yok.",
     "categoriesTitle": "Kategoriler",
     "clubCount": "{count, plural, other {# kulüp}}",
     "search": "Üniversite ara",
@@ -1251,7 +1271,10 @@
     },
     "empty": "Henüz üniversite yok.",
     "noResults": "Bu filtrelere uyan üniversite yok.",
-    "loading": "Üniversiteler yükleniyor…"
+    "loading": "Üniversiteler yükleniyor…",
+    "backHome": "Ana sayfa",
+    "filterEmpty": "Bu filtrelere uyan etkinlik yok.",
+    "filterEmptyBody": "Tarihi değiştir."
   },
   "events": {
     "listTitle": "Etkinlikler",
@@ -1306,7 +1329,8 @@
         "notRequired": "Kayıt gerekmez",
         "ended": "Sona erdi",
         "cancelled": "İptal edildi",
-        "cancelledWithReason": "İptal edildi: {reason}"
+        "cancelledWithReason": "İptal edildi: {reason}",
+        "fullBadge": "Dolu"
       }
     },
     "agenda": {
@@ -1315,8 +1339,14 @@
       "emptyWindow": "Bu tarihlerde etkinlik yok.",
       "noResults": "Bu filtrelere uyan etkinlik yok.",
       "exploreClubs": "Kulüpleri keşfet",
-      "day": "{weekday}, {date}"
-    }
+      "day": "{weekday}, {date}",
+      "count": "{count} etkinlik"
+    },
+    "allCategories": "Tüm kategoriler",
+    "searchPlaceholder": "Etkinlik ara",
+    "searchLabel": "Etkinlik ya da kulüp ara",
+    "loading": "Etkinlikler yükleniyor…",
+    "explore": "Etkinlikleri keşfet"
   },
   "eventSearch": {
     "q": "Etkinlik ara",
@@ -3118,7 +3148,51 @@
     },
     "waitlistPosition": "Sıran: {position}",
     "viewRegistration": "Kaydını görüntüle",
-    "alreadyRegistered": "Bu etkinliğe kaydın var ({status})."
+    "alreadyRegistered": "Bu etkinliğe kaydın var ({status}).",
+    "waitlistJoin": "Bekleme listesine gir",
+    "approvalLine": "Kulüp onaylayınca kesinleşir",
+    "sheetTitle": "Etkinlik Kaydı",
+    "back": "Vazgeç",
+    "registered": "Kayıtlısın",
+    "showTicket": "Bileti göster",
+    "confirmedLine": "Kaydın onaylandı",
+    "cancel": "Kaydı iptal et",
+    "awaiting": "Onay bekleniyor",
+    "onWaitlist": "Bekleme listesinde",
+    "leaveWaitlist": "Bekleme listesinden çık",
+    "awaitingLine": "Kulüp onaylayınca haber vereceğiz.",
+    "waitlistLine": "Yer açılırsa biletin buraya gelir.",
+    "cancelTitle": "Kaydını iptal etmek istiyor musun?",
+    "cancelBody": "Yerin bekleme listesindeki ilk kişiye geçer. Sonra yeniden kayıt olmak istersen sıraya girersin.",
+    "cancelConfirm": "Kaydımı iptal et",
+    "leaveTitle": "Bekleme listesinden çıkmak istiyor musun?",
+    "leaveBody": "Sıran silinir. Yeniden girersen listenin sonuna eklenirsin.",
+    "leaveConfirm": "Listeden çık",
+    "cancelledToast": "Kaydın iptal edildi.",
+    "leftToast": "Bekleme listesinden çıktın.",
+    "waitlistNote": "Kontenjan doldu. Kaydın bekleme listesine girer.",
+    "approvalNote": "Kulüp onaylayınca kaydın kesinleşir.",
+    "signInTitle": "Kayıt olmak için giriş yap.",
+    "signInBody": "Giriş yapınca bu sayfaya dönersin; kaydını buradan tamamlarsın.",
+    "signIn": "Giriş yap",
+    "createAccount": "Hesap oluştur",
+    "done": {
+      "pendingTitle": "Kaydın alındı.",
+      "pendingBody": "Kulüp onaylayınca haber vereceğiz.",
+      "viewRegistration": "Kaydını görüntüle",
+      "stubPosition": "Sıra {position}",
+      "stubWaiting": "Sıra",
+      "waitlistTitle": "Bekleme listesindesin. Sıran: {position}.",
+      "waitlistTitleBare": "Bekleme listesindesin.",
+      "waitlistBody": "Yer açılırsa biletin buraya gelir.",
+      "toTickets": "Biletlere git",
+      "stubEntry": "Giriş",
+      "confirmedTitle": "Kaydın tamam.",
+      "confirmedBody": "Kapıda biletini göster. Etkinlikten bir gün önce hatırlatırız.",
+      "addToCalendar": "Takvimine ekle",
+      "showTicket": "Bileti göster"
+    },
+    "fullBadge": "Dolu"
   },
   "notifications": {
     "title": "Bildirimler",
@@ -3320,7 +3394,12 @@
       "withdrawJoin": "İsteği geri çek",
       "leave": "Üyelikten ayrıl",
       "withdrawClaim": "Talebi geri çek",
-      "more": "Diğer eylemler"
+      "more": "Diğer eylemler",
+      "followToast": "{name} takip ediliyor.",
+      "following": "Takip ediliyor",
+      "unfollowTitle": "Takibi bırakmak istiyor musun?",
+      "unfollowBody": "Bu kulübün yeni etkinliklerini artık görmezsin.",
+      "cancel": "Vazgeç"
     },
     "myClubs": {
       "title": "Kulüplerim",
@@ -8582,6 +8661,16 @@
       "evidenceFileHint": "İsteğe bağlı: görevlendirme yazısı, tutanak vb. PDF, JPEG ya da PNG, en çok {mb} MB.",
       "evidenceRequired": "Kanıt açıklaması yaz ya da kanıt dosyası ekle.",
       "submit": "Başvuruyu gönder"
+    },
+    "sheet": {
+      "title": "Kulübü sahiplen",
+      "signInTitle": "Sahiplenmek için giriş yap.",
+      "signInBody": "Giriş yapınca buraya dönersin.",
+      "signIn": "Giriş yap",
+      "doneTitle": "Başvurunu aldık.",
+      "doneBody": "İnceleme bitince haber vereceğiz. Durumunu Kulüplerim sayfasındaki Sahiplenme sekmesinde görürsün.",
+      "back": "Kulüp sayfasına dön",
+      "toMyClubs": "Kulüplerim’e git"
     }
   },
   "legal": {
@@ -8951,18 +9040,21 @@
     "newTab": "({host}, yeni sekmede açılır)",
     "removal": {
       "open": "Bildir",
-      "title": "Kaydın kaldırılmasını iste",
-      "intro": "Kaydın neden kaldırılmasını istediğini seç. Ad ya da iletişim bilgisi istemiyoruz; kayıt hemen gizlenir.",
+      "title": "Bu kayıtta ne yanlış?",
+      "intro": "Hesap gerekmez.",
       "reason": "Gerekçe",
       "reasons": {
-        "personal_data": "Kişisel veri içeriyor",
-        "incorrect": "Bilgi yanlış",
+        "personal_data": "Kişisel bilgi içeriyor",
+        "incorrect": "Bilgiler yanlış",
         "copyright": "Telif hakkı",
         "cancelled": "Etkinlik iptal edildi",
-        "other": "Başka bir neden"
+        "other": "Başka bir şey"
       },
-      "submit": "Kaldırılmasını iste",
-      "done": "Kayıt gizlendi, ekibimiz inceleyecek."
+      "submit": "Bildir",
+      "done": "Kaydı gizledik, ekibimiz inceleyecek.",
+      "cancel": "Vazgeç",
+      "doneTitle": "Teşekkürler.",
+      "back": "Etkinliklere dön"
     },
     "suggestions": {
       "title": "Etkinlik önerileri",
@@ -8973,6 +9065,16 @@
       "promoteHint": "Taslağa yalnız başlık, zaman, yer ve kategori gelir; kayıt ve kapasite ayarlarını sen yaparsın.",
       "reject": "Reddet",
       "rejectConfirm": "Bu öneri reddedilsin mi? Liste bu etkinliği bir daha göstermez."
+    },
+    "detail": {
+      "sourceLine": "Kaynak: {host}",
+      "registerAtSource": "Kayıt kaynak sayfasında",
+      "reportPrompt": "Bilgi hatalı mı?",
+      "sourcesPrompt": "Etkinlikleri nereden topluyoruz?",
+      "sources": "Kaynaklar",
+      "managePrompt": "Bu senin kulübün mü?",
+      "manage": "Etkinliği yönet",
+      "openForm": "Formu aç"
     }
   }
 }

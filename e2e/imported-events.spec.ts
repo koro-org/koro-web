@@ -76,7 +76,7 @@ test('üniversite sayfası: toplanan etkinlik Koro etkinliğiyle aynı kartta, k
   // ayrı bağlantıdır (oturumsuz site kabuğu).
   const main = page.getByRole('main');
   await expect(main.getByText(tr.registration.start)).toHaveCount(0);
-  await expect(main.locator('[data-slot="event-bar"]')).toBeVisible();
+  await expect(main.locator('[data-koro-eylem-cubugu]')).toBeVisible();
   const post = page.getByRole('link', { name: new RegExp(tr.events.detail.viewPost) });
   await expect(post).toHaveAttribute('href', new RegExp(`^https://${IMPORTED_SOURCE_HOST}/`));
   await expect(post).toHaveAttribute('target', '_blank');
@@ -86,7 +86,7 @@ test('üniversite sayfası: toplanan etkinlik Koro etkinliğiyle aynı kartta, k
   await expect(dialog.getByRole('textbox')).toHaveCount(0);
   await dialog.getByRole('radio', { name: T.removal.reasons.personal_data }).check();
   await dialog.getByRole('button', { name: T.removal.submit, exact: true }).click();
-  await expect(dialog.getByRole('status')).toHaveText(T.removal.done);
+  await expect(dialog.getByRole('status')).toContainText(T.removal.done);
   expect(bodies).toEqual([{ reason: 'personal_data' }]);
 });
 

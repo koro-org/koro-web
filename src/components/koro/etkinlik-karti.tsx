@@ -5,7 +5,6 @@ import { PublicImage } from '@/features/public/components/public-image';
 import { Link } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
 
-import { sameDay } from './dates';
 import { type EtkinlikKaynagi, KaynakRozeti } from './kaynak';
 import { KirpmaKapak } from './kirpma-kapak';
 import { TakvimYapragi } from './takvim-yapragi';
@@ -50,112 +49,78 @@ export type EtkinlikKartiVerisi = {
   source?: EtkinlikKaynagi;
 };
 
-/** Kartın tek rozeti, öncelik sırasıyla (07 §8.1): İptal > Bugün > Son 5 yer > Ücretsiz > Yeni. */
-export type EtkinlikRozeti =
-  | { kind: 'cancelled' }
-  | { kind: 'today' }
-  | { kind: 'lastSpots'; count: number }
-  | { kind: 'free' }
-  | { kind: 'new' };
-
-export const LAST_SPOTS_THRESHOLD = 5;
-/** "Yeni": son 48 saatte eklenen (koro-design `EtkinlikSatiri` `--yeni`). */
-export const NEW_WINDOW_MS = 48 * 3_600_000;
-
 /**
- * Rozet seçimi (saf). Zamana bağlı rozetler (Bugün, Yeni) yalnız `now` verilince hesaplanır: önbelleğe giren çizimde
- * saat yoksa bayat "Bugün" yazılmaz.
+ * Kartın rozeti (S1): yalnız "İptal edildi". Prototipin liste kartında rozet yok; iptal durumu kaybolmasın diye kapağın
+ * sol üstünde kalır. "Ücretsiz", "Son N yer" yazılmaz (koro-design `teslim/AGENTS.md` metin kuralı).
  */
+export type EtkinlikRozeti = { kind: 'cancelled' };
+
 export function etkinlikRozeti(
-  event: Pick<
-    EtkinlikKartiVerisi,
-    'cancelled' | 'startsAt' | 'timeZone' | 'spotsLeft' | 'free' | 'addedAt'
-  >,
-  now?: Date | number,
+  event: Pick<EtkinlikKartiVerisi, 'cancelled'>,
 ): EtkinlikRozeti | undefined {
-  if (event.cancelled) return { kind: 'cancelled' };
-  if (now !== undefined && sameDay(event.startsAt, now, event.timeZone)) return { kind: 'today' };
-  const spots = event.spotsLeft;
-  if (spots !== undefined && spots > 0 && spots <= LAST_SPOTS_THRESHOLD) {
-    return { kind: 'lastSpots', count: spots };
-  }
-  if (event.free) return { kind: 'free' };
-  if (now !== undefined && event.addedAt) {
-    const age = new Date(now).getTime() - new Date(event.addedAt).getTime();
-    if (age >= 0 && age < NEW_WINDOW_MS) return { kind: 'new' };
-  }
-  return undefined;
+  return event.cancelled ? { kind: 'cancelled' } : undefined;
 }
 
+/**
+ * Düzen. `responsive` (varsayılan, S1 `koro-etkinlik--liste`): 640 px altında 96 px kare kapak solda, metin sağda;
+ * üstünde kapak üstte, metin altta. `vertical`: her genişlikte kapak üstte. `horizontal`: her genişlikte 96 px kapak
+ * solda.
+ */
 export type EtkinlikKartiDuzeni = 'responsive' | 'vertical' | 'horizontal';
 
 /**
- * Düzen sınıfları. `responsive` (varsayılan, liste ızgarası): < 640 px yatay kart (görsel solda, 07 §4.1), üstünde
- * dikey kart. `vertical`: yatay şerit ("Bu hafta"), `horizontal`: dar sütun.
+ * Zaman satırı. `yaprak` (varsayılan): küçük takvim yaprağı + "Pazartesi · 18:30" (dar ekranda "Pzt"); kulüp, öneri
+ * ve kampüs kartları. `saat`: yalnız saat, vurgu renginde; gün başlıklı listede (gün zaten başlıkta yazar).
  */
+export type EtkinlikKartiZamani = 'yaprak' | 'saat';
+
 const LAYOUT: Record<
   EtkinlikKartiDuzeni,
-  {
-    root: string;
-    cover: string;
-    body: string;
-    leaf: string;
-    inlineDate: string;
-    badge: string;
-    coverLabel: string;
-  }
+  { root: string; cover: string; body: string; label: string }
 > = {
-  vertical: {
-    root: 'flex-col',
-    cover: 'w-full',
-    body: 'px-4 pb-4',
-    leaf: 'mb-1 -mt-[39px]',
-    inlineDate: 'hidden',
-    badge: 'left-3 top-3 px-3 py-1 text-sm',
-    coverLabel: '',
-  },
-  horizontal: {
-    root: 'flex-row items-start gap-3 p-3',
-    cover: 'w-24 shrink-0 rounded-2xl',
-    body: 'pr-10',
-    leaf: 'hidden',
-    inlineDate: '',
-    badge: 'left-1.5 top-1.5 px-2 py-0.5 text-xs',
-    coverLabel: 'hidden',
-  },
   responsive: {
-    root: 'flex-row items-start gap-3 p-3 sm:flex-col sm:items-stretch sm:gap-0 sm:p-0',
-    cover: 'w-24 shrink-0 rounded-2xl sm:w-full sm:rounded-none',
-    body: 'pr-10 sm:px-4 sm:pb-4',
-    leaf: 'hidden sm:mb-1 sm:-mt-[39px] sm:inline-flex',
-    inlineDate: 'sm:hidden',
-    badge: 'left-1.5 top-1.5 px-2 py-0.5 text-xs sm:left-3 sm:top-3 sm:px-3 sm:py-1 sm:text-sm',
-    coverLabel: 'hidden sm:block',
+    root: 'flex-col max-sm:grid max-sm:grid-cols-[96px_minmax(0,1fr)] max-sm:items-start max-sm:gap-3',
+    cover: 'max-sm:rounded-2xl',
+    body: 'max-sm:p-0 [&>[data-slot=zaman]]:max-sm:mt-0',
+    label: 'max-sm:hidden',
+  },
+  vertical: { root: 'flex-col', cover: '', body: '', label: '' },
+  horizontal: {
+    root: 'grid grid-cols-[96px_minmax(0,1fr)] items-start gap-3',
+    cover: 'rounded-2xl',
+    body: 'p-0 [&>[data-slot=zaman]]:mt-0',
+    label: 'hidden',
   },
 };
 
 /**
- * Etkinlik kartı (07 Ç-1, Ç-14, §4.1). Kartın tamamı tıklanır: başlık bağlantısı `::after` ile kartı kaplar (tek odak
- * durağı, ekran okuyucu tek bağlantı okur). Kartta düğme yok; yalnız `save` yuvası (kaydet simgesi, `KaydetDugmesi`)
- * bağlantının üst katmanında kardeş öğe olarak durur. Görsel kare çerçevede, afiş kırpılmadan (`object-contain`,
- * kenarda `muted` zemin); afiş yoksa `KirpmaKapak`. Kaynak rozeti yalnız toplanan etkinlikte, sağ altta düz metin.
+ * Etkinlik kartı (koro-design S1 `koro-etkinlik--liste`; WEB-109). Zeminsiz kart: kare, köşeli kapak (afiş kırpılmadan,
+ * `object-contain`; yoksa `KirpmaKapak` ve sol altta kulüp çipi), altında zaman, başlık (iki satır), "Kulüp · Üniversite"
+ * ve tek satır yer + kaynak (yalnız toplanan etkinlikte, düz metin). Kartın tamamı tıklanır: başlık bağlantısı `::after`
+ * ile kartı kaplar (tek odak durağı); odak halkası kartın çevresinde. Kartta düğme yok; yalnız `save` yuvası üst
+ * katmanda. Koro etkinliği ve toplanan etkinlik aynı kartla (07 Ç-4).
  */
 export function EtkinlikKarti({
   event,
   layout = 'responsive',
+  time = 'yaprak',
   headingLevel = 3,
   now,
   showAdded = false,
+  reason,
   save,
   className,
 }: {
   event: EtkinlikKartiVerisi;
   layout?: EtkinlikKartiDuzeni;
+  time?: EtkinlikKartiZamani;
   headingLevel?: 2 | 3 | 4;
-  /** Zamana bağlı rozetler ve "eklendi" metni için şimdiki an; verilmezse bunlar çizilmez. */
+  /** "3 sa önce eklendi" satırı için şimdiki an. */
   now?: Date | number;
-  /** "3 sa önce eklendi" satırı ("Yeni eklenenler" şeridi; `addedAt` ve `now` gerekir). */
+  /** "3 sa önce eklendi" satırı ("Yeni eklenenler"; `addedAt` ve `now` gerekir). */
   showAdded?: boolean;
+  /** Öneri gerekçesi (S1 `koro-oneri-nedeni`; "Takip ettiğin kulüp"): kartın altında açık mavi hap. */
+  reason?: string;
   /** Kaydet simgesi (istemci bileşeni). Uç yokken verilmez. */
   save?: ReactNode;
   className?: string;
@@ -166,7 +131,7 @@ export function EtkinlikKarti({
   const Heading = (['h2', 'h3', 'h4'] as const)[headingLevel - 2]!;
   const start = new Date(event.startsAt);
   const { timeZone } = event;
-  const badge = etkinlikRozeti(event, now);
+  const badge = etkinlikRozeti(event);
   const organizer = event.organizer;
   const place = event.online ? t('online') : event.place;
   const source = event.kind === 'imported' ? event.source : undefined;
@@ -174,19 +139,28 @@ export function EtkinlikKarti({
     showAdded && now !== undefined && event.addedAt
       ? t('added', { time: format.relativeTime(new Date(event.addedAt), now) })
       : undefined;
+  const clock = event.allDay
+    ? t('allDay')
+    : format.dateTime(start, { hour: '2-digit', minute: '2-digit', timeZone });
 
   return (
     <article
       data-slot="etkinlik-karti"
       data-kind={event.kind}
       className={cn(
-        'relative flex min-w-0 overflow-hidden rounded-koro-kart border bg-card text-card-foreground transition-colors hover:border-primary/40',
-        'has-[[data-card-link]:focus-visible]:outline-3 has-[[data-card-link]:focus-visible]:outline-offset-2 has-[[data-card-link]:focus-visible]:outline-ring',
+        'relative flex min-w-0 rounded-koro-kart text-foreground',
+        'has-[[data-card-link]:focus-visible]:outline-3 has-[[data-card-link]:focus-visible]:outline-offset-4 has-[[data-card-link]:focus-visible]:outline-ring',
         l.root,
         className,
       )}
     >
-      <div className={cn('relative aspect-square overflow-hidden bg-muted', l.cover)}>
+      <div
+        className={cn(
+          'relative aspect-square overflow-hidden rounded-koro-kart bg-secondary',
+          "after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:shadow-[inset_0_0_0_1px_var(--s1-kapak-cizgi)] after:content-['']",
+          l.cover,
+        )}
+      >
         {event.imageUrl ? (
           <PublicImage src={event.imageUrl} alt="" className="size-full object-contain" />
         ) : (
@@ -195,35 +169,44 @@ export function EtkinlikKarti({
             decorative
             seed={event.coverSeed ?? event.id}
             label={event.coverLabel ?? organizer?.name}
-            labelClassName={l.coverLabel}
+            labelClassName={cn('bottom-3.5 left-3.5', l.label)}
           />
         )}
         {badge ? (
           <span
             data-slot="etkinlik-rozeti"
-            className={cn(
-              'absolute rounded-full font-semibold',
-              badge.kind === 'cancelled'
-                ? 'bg-destructive text-destructive-foreground'
-                : 'bg-koro-gece text-koro-gece-ustu',
-              l.badge,
-            )}
+            className="absolute top-3 left-3 z-[1] rounded-full bg-destructive px-3 py-1 text-sm font-semibold text-destructive-foreground max-sm:top-1.5 max-sm:left-1.5 max-sm:px-2 max-sm:text-xs"
           >
-            {badge.kind === 'lastSpots'
-              ? t('badges.lastSpots', { count: badge.count })
-              : t(`badges.${badge.kind}`)}
+            {t(`badges.${badge.kind}`)}
           </span>
         ) : null}
       </div>
 
-      <div className={cn('flex min-w-0 flex-1 flex-col gap-1', l.body)}>
-        <TakvimYapragi
-          date={start}
-          timeZone={timeZone}
-          framed
-          className={cn('self-start', l.leaf)}
-        />
-        <Heading className="my-0 line-clamp-2 text-base leading-snug font-bold sm:text-lg sm:leading-6">
+      <div className={cn('flex min-w-0 flex-1 flex-col gap-1.5 px-0.5 pt-3', l.body)}>
+        <p data-slot="zaman" className="m-0 mt-1.5 flex items-center gap-3">
+          {time === 'yaprak' ? <TakvimYapragi date={start} timeZone={timeZone} size="sm" /> : null}
+          <time
+            dateTime={event.startsAt}
+            className={cn(
+              'text-[15px] leading-5 tabular-nums',
+              time === 'saat' ? 'font-bold text-primary' : 'font-semibold',
+            )}
+          >
+            {time === 'yaprak' ? (
+              <>
+                <span className="max-sm:hidden">
+                  {format.dateTime(start, { weekday: 'long', timeZone })}
+                </span>
+                <span className="sm:hidden">
+                  {format.dateTime(start, { weekday: 'short', timeZone })}
+                </span>
+                {' · '}
+              </>
+            ) : null}
+            {clock}
+          </time>
+        </p>
+        <Heading className="my-0 mt-0.5 line-clamp-2 text-lg leading-6 font-bold tracking-[-0.01em]">
           <Link
             href={event.href}
             data-card-link=""
@@ -232,41 +215,24 @@ export function EtkinlikKarti({
             {event.title}
           </Link>
         </Heading>
-        <p className="text-sm font-medium tabular-nums">
-          <time dateTime={event.startsAt}>
-            {format.dateTime(start, { weekday: 'short', timeZone })}
-            <span className={l.inlineDate}>
-              {' '}
-              {format.dateTime(start, { day: 'numeric', month: 'short', timeZone })}
-            </span>
-            {' · '}
-            {event.allDay
-              ? t('allDay')
-              : format.dateTime(start, { hour: '2-digit', minute: '2-digit', timeZone })}
-          </time>
-        </p>
         {organizer ? (
-          <p className="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
-            {organizer.logoUrl ? (
-              <PublicImage
-                src={organizer.logoUrl}
-                alt=""
-                className="size-4 shrink-0 rounded-sm object-cover"
-              />
-            ) : null}
-            <span className="truncate">
-              {organizer.university
-                ? `${organizer.name} · ${organizer.university}`
-                : organizer.name}
-            </span>
+          <p className="m-0 text-sm leading-5 text-muted-foreground">
+            {organizer.university ? `${organizer.name} · ${organizer.university}` : organizer.name}
           </p>
         ) : null}
-        {place ? <p className="truncate text-sm text-muted-foreground">{place}</p> : null}
-        {added || source ? (
-          <div className="mt-auto flex items-end justify-between gap-2 pt-1">
-            {added ? <span className="text-xs text-muted-foreground">{added}</span> : <span />}
-            {source ? <KaynakRozeti source={source} className="text-xs" /> : null}
-          </div>
+        {place || source || added ? (
+          <p className="m-0 flex items-baseline justify-between gap-3 text-sm leading-5 text-muted-foreground">
+            {place ? <span className="min-w-0 truncate">{place}</span> : <span />}
+            {source ? (
+              <KaynakRozeti source={source} className="shrink-0 text-[13px] font-medium" />
+            ) : null}
+          </p>
+        ) : null}
+        {added ? <p className="m-0 text-xs text-muted-foreground">{added}</p> : null}
+        {reason ? (
+          <p className="m-0 mt-0.5 self-start rounded-full bg-secondary px-2.5 py-0.75 text-[13px] leading-[18px] font-semibold text-secondary-foreground">
+            {reason}
+          </p>
         ) : null}
       </div>
 

@@ -17,7 +17,7 @@ const event = (id: string, startsAt: string, category = 'workshop'): EventCardVi
   startsAt,
   endsAt: startsAt,
   timeZone: 'Europe/Istanbul',
-  organizer: { kind: 'club', name: 'Kulüp', slug: 'kulup' },
+  organizer: { kind: 'club', orgId: 'org-1', name: 'Kulüp', slug: 'kulup' },
 });
 
 describe('campusSections', () => {

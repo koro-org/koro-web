@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { screen, within } from '@testing-library/react';
-import { createTranslator } from 'next-intl';
+import { createFormatter, createTranslator } from 'next-intl';
 import type { ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -33,6 +33,7 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation-mock')).navigationMock);
 vi.mock('next-intl/server', () => ({
   setRequestLocale: () => undefined,
+  getFormatter: async () => createFormatter({ locale: 'tr', timeZone: 'Europe/Istanbul' }),
   getTranslations: async (arg?: string | { namespace?: string }) =>
     createTranslator({
       locale: 'tr',
@@ -405,42 +406,40 @@ describe('/universiteler/[universite]', () => {
     return () => eventsUrl;
   };
 
-  it('kampüs sayfası: başlık + takip, tarih çipleri, şerit, kategoriler, kulüpler, fakülteler daraltılmış', async () => {
+  it('kampüs sayfası (S1): başlık + takip, yaklaşan etkinlikler yerinde süzen çiplerle, kategoriler, kulüpler, fakülteler daraltılmış', async () => {
     const eventsUrl = stub();
     const { container } = await render(await DetailPage({ params: detailParams() }));
 
     expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual([
       university.name,
     ]);
-    // Bilgi satırı: şehir · yaklaşan etkinlik · kulüp (Go listesi tamken sayı).
-    expect(screen.getByText('Ankara · 2 yaklaşan etkinlik · 1 kulüp')).toBeTruthy();
+    // Bilgi satırı yalnız şehir (S1: sayı satırı çizilmez).
+    expect(screen.getByText('Ankara')).toBeTruthy();
+    expect(screen.getByRole('link', { name: T.backHome }).getAttribute('href')).toBe('/');
     // Oturumsuz okur: "Takip et" giriş bağlantısı, dönüşte bu sayfa.
     const follow = screen.getAllByRole('link', { name: tr.follows.actions.follow })[0];
     expect(follow?.getAttribute('href')).toContain('/giris');
 
-    // Tarih çipleri kampüse süzülmüş etkinlik listesine götürür.
-    const dates = screen.getByRole('group', { name: tr.public.filters.dates.label });
+    // Yaklaşan etkinlikler: gün gün, tarih çipleri radyo (yerinde süzer), "Tümünü gör" kampüse süzülmüş listeye.
+    const upcoming = screen.getByRole('region', { name: T.upcoming });
+    expect(upcoming.classList.contains('koro-hafta-suzgec')).toBe(true);
+    const dates = within(upcoming).getByRole('group', { name: tr.public.filters.dates.label });
+    expect(within(dates).getAllByRole('radio')).toHaveLength(4);
+    expect(within(upcoming).getByRole('link', { name: 'Bugünkü atölye' })).toBeTruthy();
+    expect(within(upcoming).getByRole('link', { name: 'Uzak söyleşi' })).toBeTruthy();
     expect(
-      within(dates).getByRole('link', { name: tr.public.filters.dates.today }).getAttribute('href'),
-    ).toBe(`/etkinlikler?universite=${UNIVERSITY_ID}&tarih=bugun`);
-
-    // Bu hafta yalnız bu haftanın etkinliği; uzak etkinlik şeritte yok.
-    const strip = screen.getByRole('region', { name: T.thisWeek });
-    expect(within(strip).getByRole('link', { name: 'Bugünkü atölye' })).toBeTruthy();
-    expect(within(strip).queryByRole('link', { name: 'Uzak söyleşi' })).toBeNull();
+      within(upcoming).getByRole('link', { name: tr.home.week.all }).getAttribute('href'),
+    ).toBe(`/etkinlikler?universite=${UNIVERSITY_ID}`);
     expect(eventsUrl().searchParams.getAll('university_id')).toEqual([UNIVERSITY_ID]);
 
-    const categories = screen.getByRole('group', { name: T.categoriesTitle });
+    const categories = screen.getByRole('region', { name: T.categoriesTitle });
     expect(
       within(categories)
         .getAllByRole('link')
         .map((a) => [a.textContent, a.getAttribute('href')]),
     ).toEqual([
-      [`${tr.events.categories.talk}1`, `/etkinlikler?universite=${UNIVERSITY_ID}&kategori=talk`],
-      [
-        `${tr.events.categories.workshop}1`,
-        `/etkinlikler?universite=${UNIVERSITY_ID}&kategori=workshop`,
-      ],
+      [tr.events.categories.talk, `/etkinlikler?universite=${UNIVERSITY_ID}&kategori=talk`],
+      [tr.events.categories.workshop, `/etkinlikler?universite=${UNIVERSITY_ID}&kategori=workshop`],
     ]);
 
     const clubs = screen.getByRole('region', { name: T.clubsTitle });
@@ -469,17 +468,15 @@ describe('/universiteler/[universite]', () => {
     expect(ld?.textContent).toContain('CollegeOrUniversity');
     expect(ld?.textContent).not.toContain('ORNEK');
   });
-
-  it('bu hafta etkinlik yoksa yaklaşanlar; kulübün devamı süzgeçli kulüp listesine bağlanır', async () => {
+  it('bu hafta etkinlik yoksa yaklaşanlar gün gün; kulübün devamı süzgeçli kulüp listesine bağlanır', async () => {
     stub({ next_cursor: 'n', events: [event('3', 'Uzak söyleşi', future(40), 'talk')] });
     await render(await DetailPage({ params: detailParams() }));
-    const strip = screen.getByRole('region', { name: T.upcoming });
-    expect(within(strip).getByRole('link', { name: 'Uzak söyleşi' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: T.allClubs }).getAttribute('href')).toBe(
+    const upcoming = screen.getByRole('region', { name: T.upcoming });
+    expect(within(upcoming).getByRole('link', { name: 'Uzak söyleşi' })).toBeTruthy();
+    const clubs = screen.getByRole('region', { name: T.clubsTitle });
+    expect(within(clubs).getByRole('link', { name: T.allClubs }).getAttribute('href')).toBe(
       `/kulupler?universite=${UNIVERSITY_ID}`,
     );
-    // Kulüp listesi tam değil: bilgi satırında kulüp sayısı yok.
-    expect(screen.getByText('Ankara · 1 yaklaşan etkinlik')).toBeTruthy();
   });
 
   it('boş durum: etkinlik tek cümle; kulüp ve fakülte yoksa bölüm yok', async () => {

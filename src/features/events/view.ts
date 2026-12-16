@@ -12,7 +12,13 @@ import { type RichBlock, toRichBlocks } from './rich-text';
  * medya origin'indeyse; `mediaOrigin` = `KORO_PUBLIC_MEDIA_ORIGIN`, yükleyici verir). Anonim istekte Go zaten yalnız public
  * etkinliği döndürür; public olmayan ya da taslak gelirse (savunma) görünüm `null` olur.
  */
-export type EventOrganizer = { kind: EventOrgDTO['kind']; name: string; slug: string };
+export type EventOrganizer = {
+  kind: EventOrgDTO['kind'];
+  /** Org kimliği (düzenleyen kulübün kartı ve takip düğmesi). */
+  orgId: string;
+  name: string;
+  slug: string;
+};
 
 export type EventView = {
   eventId: string;
@@ -49,6 +55,7 @@ const isPublicStatus = (s: string): s is PublicStatus => PUBLIC_STATUSES.include
 
 const organizerOf = (org: EventOrgDTO): EventOrganizer => ({
   kind: org.kind,
+  orgId: org.org_id,
   name: org.name,
   slug: org.slug,
 });
