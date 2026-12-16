@@ -8,7 +8,7 @@ import { dayKey } from '@/components/koro/dates';
 import type { EtkinlikKartiVerisi } from '@/components/koro/etkinlik-karti';
 import { bosCipler, HaftaCipleri } from '@/components/koro/hafta-cipleri';
 import { KulupBasligi } from '@/components/koro/kulup-basligi';
-import { ClubGrid } from '@/features/clubs/components/club-grid';
+import { ClubListCard } from '@/features/clubs/components/club-list-card';
 import { AGENDA_TIME_ZONE, groupByDay } from '@/features/events/agenda';
 import { EventDays } from '@/features/events/components/event-agenda';
 import { OrgActions } from '@/features/follows/components/org-actions';
@@ -42,7 +42,8 @@ export type CampusEvents = { cards: EtkinlikKartiVerisi[]; categories: string[] 
  * Üniversite sayfası = kampüsün keşif sayfası (koro-design S1 `universite`; WEB-100 → WEB-109). Blok sırası: "← Ana
  * sayfa" → başlık (`KulupBasligi`: kısaltma amblemi, ad, şehir, "Takip et") → "Yaklaşan etkinlikler" (yerinde süzen
  * tarih çipleri, gün gün kartlar; kendi `<Suspense>` deliğinde iskelet, boş ve hata hâlleriyle) → "Kategoriler" bandı
- * (sayısız haplar, etkinlik listesine) → kulüpler ("Tümünü gör") → en altta daraltılmış "Fakülteler ve bölümler".
+ * (sayısız haplar, etkinlik listesine) → kulüpler (`ClubListCard` ızgarası, kartta eylem yok; "Tümünü gör" kulüp
+ * listesine bu üniversitenin süzgeciyle) → en altta daraltılmış "Fakülteler ve bölümler".
  * Sayı satırı çizilmez (S1). Kişisel veri yok.
  */
 export async function UniversityProfile({
@@ -62,9 +63,10 @@ export async function UniversityProfile({
   /** İstek anı (gün listesinin "Bugün"ü). */
   now: number;
 }) {
-  const [t, tEvents] = await Promise.all([
+  const [t, tEvents, tClubCategories] = await Promise.all([
     getTranslations('universities'),
     getTranslations('events'),
+    getTranslations('clubs.categories'),
   ]);
   const groups = groupByFaculty(university.faculties, departments);
   const campusQuery = { [UNIVERSITY_PARAM]: university.universityId };
@@ -119,17 +121,22 @@ export async function UniversityProfile({
             <h2 id="uni-kulup" className={cn(SECTION_TITLE, 'mb-0')}>
               {t('clubsTitle')}
             </h2>
-            {clubs.hasMore ? (
-              <Link href={universityClubsPath(university.universityId)} className={MORE_LINK}>
-                {t('allClubs')}
-              </Link>
-            ) : null}
+            <Link href={universityClubsPath(university.universityId)} className={MORE_LINK}>
+              {t('allClubs')}
+            </Link>
           </div>
-          <ClubGrid
-            clubs={clubs.items}
-            headingLevel={3}
-            followReturnPath={universityPath(university.universityId)}
-          />
+          <ul className="m-0 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 sm:gap-x-5 sm:gap-y-6 lg:grid-cols-4">
+            {clubs.items.map((club) => (
+              <li key={club.orgId} className="min-w-0">
+                <ClubListCard
+                  club={club}
+                  category={labelOr(tClubCategories, club.category)}
+                  university={university.shortName ?? university.name}
+                  headingLevel={3}
+                />
+              </li>
+            ))}
+          </ul>
         </section>
       ) : null}
 
@@ -213,6 +220,7 @@ async function CampusEventSections({
                 joinable={false}
                 returnPath={universityPath(university.universityId)}
                 pageOrgIds={[university.orgId]}
+                cardTone="birincil"
               />
             }
           />

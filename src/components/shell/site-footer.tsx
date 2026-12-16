@@ -60,7 +60,7 @@ export async function SiteFooter({ variant = 'full' }: { variant?: 'full' | 'leg
     <footer className="mt-16 bg-muted py-12 text-foreground">
       <div className="grid koro-kap grid-cols-1 gap-8 sm:grid-cols-[2fr_1fr_1fr]">
         <div className="flex flex-col gap-3">
-          <KoroIsaret tone="logo" className="h-8 w-auto" />
+          <KoroIsaret tone="logo" className="h-8 w-auto self-start" />
           <p className="m-0 max-w-70 text-[15px] leading-[22px] text-muted-foreground">
             {t('slogan')}
           </p>

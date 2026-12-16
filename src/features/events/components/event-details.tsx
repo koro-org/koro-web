@@ -2,6 +2,7 @@ import {
   BadgeCheckIcon,
   CalendarIcon,
   CalendarPlusIcon,
+  ExternalLinkIcon,
   MapPinIcon,
   VideoIcon,
 } from 'lucide-react';
@@ -251,7 +252,16 @@ export function EventDetails({
                 </span>
               ) : null}
             </p>
-            <ExternalLink href={mapSearchUrl(place)}>{tDetail('openMap')}</ExternalLink>
+            <a
+              href={mapSearchUrl(place)}
+              target="_blank"
+              rel="noopener noreferrer nofollow ugc"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full font-semibold text-primary no-underline hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              {tDetail('openMap')}
+              <ExternalLinkIcon aria-hidden="true" className="size-4" />
+              <span className="sr-only"> {tDetail('newTab')}</span>
+            </a>
           </div>
         </DetailSection>
       ) : null}

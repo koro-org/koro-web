@@ -17,7 +17,10 @@ import type { CtaNote } from '../detail';
  * (sunucu ve istemcide, testte `renderWithProviders` ile çizilir).
  */
 
-/** Görsel yuvası (S1 `koro-detay__gorsel`): 4:5 çerçeve, afiş kırpılmadan (`object-contain`); yoksa dikey kırpma kapak. */
+/**
+ * Görsel yuvası (S1 `koro-detay__gorsel`): 4:5 çerçeve, afiş kırpılmadan (`object-contain`); yoksa kırpma kapak (dar
+ * ekranda kare, 768 px üstünde dikey).
+ */
 export function EventMedia({
   src,
   alt,
@@ -35,7 +38,13 @@ export function EventMedia({
       </div>
     );
   }
-  return <KirpmaKapak seed={seed} ratio="dikey" decorative className="w-full" />;
+  // Yedek kapak 768 px altında kare, üstünde dikey (S1 `koro-kirpma--dikey`); aynı `seed` aynı kadrajı verir.
+  return (
+    <>
+      <KirpmaKapak seed={seed} ratio="kare" decorative className="w-full md:hidden" />
+      <KirpmaKapak seed={seed} ratio="dikey" decorative className="hidden w-full md:block" />
+    </>
+  );
 }
 
 /**

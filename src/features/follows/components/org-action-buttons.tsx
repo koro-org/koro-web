@@ -27,6 +27,7 @@ export function OrgActionButtons({
   orgId,
   joinable,
   followOnly = false,
+  followVariant = 'secondary',
   layout = 'page',
   initial = NO_RELATION,
   name,
@@ -37,6 +38,8 @@ export function OrgActionButtons({
   joinable: boolean;
   /** Liste kartı: yalnız takip et/bırak. */
   followOnly?: boolean;
+  /** `followOnly`'de "Takip et"in görünüşü (sessiz ya da boş durumda birincil); "Takibi bırak" hep sessiz. */
+  followVariant?: 'default' | 'secondary';
   /**
    * `header` (kulüp ve üniversite başlığı, WEB-100; 07 ilke 3): "Takip et" tek birincil düğme, "Kulübe katıl" ikincil,
    * sessize al ve şikâyet `⋯` menüsünde. `page`: eski eylem satırı (şirket sayfası).
@@ -62,8 +65,8 @@ export function OrgActionButtons({
         : followOnly
           ? {
               appearance: {
-                on: { variant: 'outline', size: 'sm' },
-                off: { variant: 'outline', size: 'sm' },
+                on: { variant: followVariant, size: 'sm' },
+                off: { variant: 'secondary', size: 'sm' },
               },
             }
           : {})}

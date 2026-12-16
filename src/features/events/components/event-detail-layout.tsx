@@ -75,7 +75,7 @@ export function EventDetailLayout({
   cardAlways?: boolean;
 }) {
   return (
-    <main id="main" className="-mt-3 sm:-mt-5">
+    <main id="main" className="-mt-6 sm:-mt-8">
       {head}
       <p className="my-3">
         <Link
@@ -104,7 +104,9 @@ export function EventDetailLayout({
                 size="sm"
                 className="mt-2 lg:mt-1"
               />
-              <h1 className="m-0 min-w-0 text-balance break-words">{title}</h1>
+              <h1 className="m-0 min-w-0 text-[32px] leading-[38px] font-bold tracking-[-0.03em] text-balance break-words sm:text-5xl sm:leading-[52px] sm:tracking-[-0.035em]">
+                {title}
+              </h1>
             </div>
             {organizer}
             {facts}

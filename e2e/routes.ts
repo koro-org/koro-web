@@ -19,13 +19,23 @@ const GROUPS: readonly RouteGroup[] = ['public', 'auth', 'email', 'app', 'org', 
 
 const ROOT = path.join(fileURLToPath(new URL('..', import.meta.url)), 'src', 'app', '[locale]');
 
-/** `page.tsx` taşıyan her klasör bir rota; `_özel`, `@paralel` ve `(.)araya-giren` klasörler sayfa değildir. */
+/**
+ * Kök yakalayıcı (WEB-119): `[locale]/[...yol]` sayfa değil, eşleşmeyen adresi `notFound()` ile site kabuklu 404'e
+ * düşüren yönlendirici. Envantere girmez; 404 ekranı `mobile-a11y.spec.ts` "404" testinde denetlenir.
+ */
+export const NOT_FOUND_CATCH_ALL = '[...yol]';
+
+/**
+ * `page.tsx` taşıyan her klasör bir rota; `_özel`, `@paralel` ve `(.)araya-giren` klasörler ile kök 404 yakalayıcısı
+ * (`NOT_FOUND_CATCH_ALL`) sayfa değildir.
+ */
 export function listRoutes(root: string = ROOT): RouteEntry[] {
   const out: RouteEntry[] = [];
   const walk = (dir: string, segments: string[]) => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       if (entry.isDirectory()) {
         if (/^[_@]|^\(\.+\)/.test(entry.name)) continue;
+        if (segments.length === 0 && entry.name === NOT_FOUND_CATCH_ALL) continue;
         walk(path.join(dir, entry.name), [...segments, entry.name]);
       } else if (entry.name === 'page.tsx') {
         out.push(toEntry(segments));

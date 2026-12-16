@@ -235,6 +235,21 @@ for (const signedIn of [false, true]) {
   });
 }
 
+// --- 404 (WEB-119): envanter dışı kök yakalayıcı (`routes.ts` `NOT_FOUND_CATCH_ALL`) site kabuklu 404'ü çizer ---
+
+for (const signedIn of [false, true]) {
+  test.describe(signedIn ? '404: oturumlu' : '404: oturumsuz', () => {
+    test.use({ signedIn });
+    test('bilinmeyen adres kabuklu 404 ekranını çizer', async ({ page }) => {
+      const path = '/bulunmayan-sayfa';
+      // cacheComponents kabuğu tarayıcıda durumu 200'e sabitleyebilir (yumuşak 404); ekran başlıktan denetlenir.
+      await page.goto(path);
+      await expect(page.locator('h1').first()).toHaveText(tr.errorPages.notFound.title);
+      await expectPageChecks(page, `${path} (404)`);
+    });
+  });
+}
+
 // --- Süzgeçli public listeler (WEB-069): açık süzgeç alanları ve boş sonuç, envanterdeki yalın adreslerde görünmez ---
 
 const FILTERED_LISTS = [

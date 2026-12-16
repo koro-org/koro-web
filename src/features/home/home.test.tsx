@@ -49,7 +49,7 @@ const club = getListClubsResponseMock({
       club_id: '0192f0a4-1111-7000-8000-000000000009',
       name: 'Robotik Kulübü',
       slug: 'robotik',
-      university_id: 'u',
+      university_id: UNIVERSITY_ID,
       category: 'technology',
       join_policy: 'open',
       claim_status: 'claimed',
@@ -193,6 +193,10 @@ describe('/ (ana sayfa, WEB-098 → WEB-109 S1)', () => {
       '/kulupler/robotik',
     );
     expect(within(clubs).getByText(tr.clubs.categories.technology, { exact: false })).toBeTruthy();
+    // Prototip kartı (`koro-kulup--liste`, WEB-119): h3 ad + kategori çipi + üniversitenin kısa adı; kapak yok.
+    expect(within(clubs).getByRole('heading', { level: 3, name: 'Robotik Kulübü' })).toBeTruthy();
+    expect(within(clubs).getByText('YTÜ')).toBeTruthy();
+    expect(clubs.querySelector('[data-slot="kirpma-kapak"]')).toBeNull();
 
     const band = screen.getByRole('region', { name: T.band.label });
     expect(

@@ -1,9 +1,7 @@
-import type { KulupKartiVerisi } from '@/components/koro/kulup-karti';
 import type { ClubCardDTO, ClubDTO } from '@/lib/api/generated/model';
 
 import { type OrgView, toOrgView } from '@/features/orgs/view';
 import { publicMediaUrl } from '@/features/public/media';
-import { clubPath } from '@/features/public/paths';
 import { safeExternalUrl } from '@/features/public/text';
 
 /** Kulüp sayfasının görünümü (izin listesi; kişisel veri yok, üye listesi hiç yok). */
@@ -70,25 +68,6 @@ export function toClubCardView(dto: ClubCardDTO, mediaOrigin?: string): ClubCard
     ...(logoUrl ? { logoUrl } : {}),
     claimed: dto.claim_status === 'claimed',
     universityId: dto.university_id,
-  };
-}
-
-/**
- * Kulüp kartının görünüm modeli (`KulupKarti`, WEB-097/100). Kategori etiketi ve üniversite adı çağırandan (çeviri ve
- * katalog sayfada okunur); kapak yok (Go kart DTO'sunda kapak alanı yok) → kırpma kapak.
- */
-export function toKulupKarti(
-  club: ClubCardView,
-  labels: { category: string; university?: string },
-): KulupKartiVerisi {
-  return {
-    id: club.orgId,
-    href: clubPath(club.slug),
-    name: club.name,
-    category: labels.category,
-    ...(labels.university ? { university: labels.university } : {}),
-    ...(club.logoUrl ? { logoUrl: club.logoUrl } : {}),
-    verified: club.claimed,
   };
 }
 

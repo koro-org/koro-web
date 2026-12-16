@@ -90,7 +90,7 @@ async function dayTitle(day: string, today: string): Promise<{ title: string; su
 /**
  * Gün listesi (koro-design S1 `koro-hafta__gunler`; ana sayfa "Bu hafta", etkinlikler, kampüs sayfası). Her gün: yapışkan
  * yaprak (takvim yaprağı + gün adı + tarih; 1024 px üstünde solda 184 px sütun, sayısıyla) ve o günün kart ızgarası
- * (kartta yalnız saat). Gün öğesi yerinde süzen çipler için `data-gun` taşır (`HaftaCipleri`). Gün başlığı `h2` ya da
+ * (kartta yalnız saat; 1024 px üstünde üç sütun). Gün öğesi yerinde süzen çipler için `data-gun` taşır (`HaftaCipleri`). Gün başlığı `h2` ya da
  * bölüm içindeyse `h3`; kart başlığı bir alt düzey.
  */
 export async function EventDays({
@@ -158,6 +158,8 @@ export async function EventDays({
               headingLevel={headingLevel === 2 ? 3 : 4}
               time="saat"
               label={{ labelledBy: id }}
+              // Gün listesinde 1024 üstü üç sütun (S1 `koro-hafta__izgara`; sol sütun 184 px yaprak).
+              className="lg:grid-cols-3"
             />
           </li>
         );

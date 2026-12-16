@@ -126,6 +126,7 @@ async function ClubEventSections({
                   joinable={false}
                   returnPath={clubPath(org.slug)}
                   pageOrgIds={[org.orgId]}
+                  cardTone="birincil"
                 />
               )
             }

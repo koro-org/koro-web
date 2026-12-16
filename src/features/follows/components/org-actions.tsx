@@ -27,6 +27,7 @@ export async function OrgActions({
   pageOrgIds,
   layout = 'page',
   name,
+  cardTone = 'sessiz',
 }: {
   orgId: string;
   /** Kuruluşun adı (başlıkta takip toast'ı). */
@@ -37,8 +38,14 @@ export async function OrgActions({
   pageOrgIds?: readonly string[];
   /** `header`: kulüp/üniversite başlığı (WEB-100): "Takip et" birincil, ikincil eylemler `⋯`'de. */
   layout?: 'page' | 'header';
+  /**
+   * Kartta (`pageOrgIds`) "Takip et"in görünüşü: `sessiz` (S1 `koro-dugme--sessiz koro-dugme--kucuk`, kişi simgeli;
+   * etkinlikte "Düzenleyen") ya da `birincil` (boş durumun tek düğmesi).
+   */
+  cardTone?: 'sessiz' | 'birincil';
 }) {
   const card = pageOrgIds !== undefined;
+  const cardVariant = cardTone === 'birincil' ? 'default' : 'secondary';
   const t = await getTranslations('follows.actions');
   const report = await getTranslations('feed.report');
   const signIn =
@@ -57,8 +64,9 @@ export async function OrgActions({
         <li>
           <SignInAction
             returnPath={returnPath}
-            {...(card ? { appearance: { variant: 'outline', size: 'sm' } } : {})}
+            {...(card ? { appearance: { variant: cardVariant, size: 'sm' } } : {})}
           >
+            {card && cardTone === 'sessiz' ? <UserPlusIcon aria-hidden="true" /> : null}
             {t('follow')}
           </SignInAction>
         </li>
@@ -77,6 +85,7 @@ export async function OrgActions({
         card={card}
         layout={layout}
         name={name}
+        cardVariant={cardVariant}
         batch={pageOrgIds ?? [orgId]}
         signIn={signIn}
       />
@@ -90,6 +99,7 @@ async function ViewerActions({
   card,
   layout,
   name,
+  cardVariant,
   batch,
   signIn,
 }: {
@@ -98,6 +108,7 @@ async function ViewerActions({
   card: boolean;
   layout: 'page' | 'header';
   name?: string;
+  cardVariant: 'default' | 'secondary';
   batch: readonly string[];
   signIn: ReactNode;
 }) {
@@ -109,6 +120,7 @@ async function ViewerActions({
       orgId={orgId}
       joinable={joinable}
       followOnly={card}
+      followVariant={cardVariant}
       layout={layout}
       name={name}
       initial={relations.get(orgId) ?? NO_RELATION}

@@ -104,7 +104,8 @@ export function KulupBasligi({
         ) : null}
       </div>
       {tabs ? (
-        <div className="border-t-[1.5px] px-5 md:px-10 [&_[data-slot=link-tabs]]:mb-0 [&_ul]:gap-8 [&_ul]:border-b-0">
+        // S1 `koro-sekmeler--panel`: 16 px sekme adı, yan dolgu yok, aralık 32 px; limon nokta alttan 7 px.
+        <div className="border-t-[1.5px] px-5 md:px-10 [&_[data-slot=link-tabs]]:mb-0 [&_a]:px-0 [&_a]:pt-3.5 [&_a]:pb-5.5 [&_a]:text-base [&_a]:after:bottom-[7px] [&_ul]:gap-8 [&_ul]:border-b-0">
           {tabs}
         </div>
       ) : null}
