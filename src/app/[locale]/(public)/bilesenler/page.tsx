@@ -4,6 +4,7 @@ import { getTranslations } from 'next-intl/server';
 import { connection } from 'next/server';
 
 import { ComponentPreview } from '@/features/component-preview/component-preview';
+import { GrafikPreview } from '@/features/component-preview/grafik-preview';
 import { KoroPreview, type KoroPreviewSearch } from '@/features/component-preview/koro-preview';
 import { previewStatus } from '@/features/component-preview/status';
 import { initLocale, type LocaleParams } from '@/i18n/server';
@@ -16,7 +17,7 @@ export async function generateMetadata({ params }: LocaleParams): Promise<Metada
 }
 
 /**
- * Bileşen önizlemesi (WEB-093; keşif bileşenleri WEB-097): geliştiriciler ve görsel denetim için. `KORO_COMPONENT_PREVIEW` kapalıysa (üretim
+ * Bileşen önizlemesi (WEB-093; keşif bileşenleri WEB-097, panel grafikleri WEB-108): geliştiriciler ve görsel denetim için. `KORO_COMPONENT_PREVIEW` kapalıysa (üretim
  * varsayılanı) 404; site haritasında yok, noindex. Env istek anında okunur (`connection()`).
  */
 export default async function Page({
@@ -31,6 +32,7 @@ export default async function Page({
     <main id="main">
       <ComponentPreview status={previewStatus(search.durum)} />
       <KoroPreview search={search} />
+      <GrafikPreview />
     </main>
   );
 }

@@ -65,6 +65,32 @@
     "social": {
       "website": "Website",
       "email": "Email"
+    },
+    "grafik": {
+      "sayi": {
+        "tam": "{count, number}",
+        "yaklasik": "<q>about</q> {count, number}",
+        "enAz": "<q>at least</q> {count, number}",
+        "esikAlti": "fewer than 10",
+        "veriYok": "no data"
+      },
+      "sayiOgrenci": {
+        "tam": "{count, number} {count, plural, one {student} other {students}}",
+        "yaklasik": "<q>about</q> {count, number} students",
+        "enAz": "<q>at least</q> {count, number} students",
+        "esikAlti": "fewer than 10 students",
+        "veriYok": "no data"
+      },
+      "tabloOlarakGor": "Show as table",
+      "temsili": "Bar length is illustrative.",
+      "olcer": {
+        "deger": "{used, number} / {total, number}",
+        "kalan": "{count, number} left",
+        "bitis": "until {date}",
+        "kullanilan": "Used",
+        "toplam": "Total",
+        "kalanBaslik": "Left"
+      }
     }
   },
   "componentPreview": {
@@ -268,6 +294,32 @@
       "emptyStartAction": "Explore clubs",
       "emptyNoResults": "No events match these filters.",
       "emptyNoResultsAction": "Clear filters"
+    },
+    "grafik": {
+      "title": "Panel charts",
+      "bolumlu": "Segmented bar",
+      "teslimEtiketi": "Delivery statuses",
+      "talepEtiketi": "Requests",
+      "teslimDurumu": "Delivery status",
+      "durum": "Status",
+      "sayi": "Count",
+      "ince": "Thin bar (table cell): 1 / 5 delivered",
+      "basamak": "Step bars",
+      "basamakBaslik": "Students the dispatches reached",
+      "basamakEsikBaslik": "Internship days reminder",
+      "adim": "Step",
+      "kisi": "People",
+      "cubukListesi": "Bar list",
+      "kitleBaslik": "Audience sizes",
+      "durumBaslik": "Dispatch statuses",
+      "kitle": "Audience",
+      "tahmin": "Estimate",
+      "olcer": "Meter list",
+      "olcerBaslik": "Package usage",
+      "hak": "Right",
+      "sayilar": "Number formats",
+      "iskelet": "Loading",
+      "yukleniyor": "Chart loading"
     }
   },
   "pwa": {

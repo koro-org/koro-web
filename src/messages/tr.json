@@ -65,6 +65,32 @@
     "social": {
       "website": "Web sitesi",
       "email": "E-posta"
+    },
+    "grafik": {
+      "sayi": {
+        "tam": "{count, number}",
+        "yaklasik": "<q>yaklaşık</q> {count, number}",
+        "enAz": "<q>en az</q> {count, number}",
+        "esikAlti": "10’dan az",
+        "veriYok": "veri yok"
+      },
+      "sayiOgrenci": {
+        "tam": "{count, number} öğrenci",
+        "yaklasik": "<q>yaklaşık</q> {count, number} öğrenci",
+        "enAz": "<q>en az</q> {count, number} öğrenci",
+        "esikAlti": "10’dan az öğrenci",
+        "veriYok": "veri yok"
+      },
+      "tabloOlarakGor": "Tablo olarak gör",
+      "temsili": "Çubuk boyu temsilidir.",
+      "olcer": {
+        "deger": "{used, number} / {total, number}",
+        "kalan": "Kalan {count, number}",
+        "bitis": "{date} tarihine kadar",
+        "kullanilan": "Kullanılan",
+        "toplam": "Toplam",
+        "kalanBaslik": "Kalan"
+      }
     }
   },
   "componentPreview": {
@@ -268,6 +294,32 @@
       "emptyStartAction": "Kulüpleri keşfet",
       "emptyNoResults": "Bu filtrelere uyan etkinlik yok.",
       "emptyNoResultsAction": "Filtreleri temizle"
+    },
+    "grafik": {
+      "title": "Panel grafikleri",
+      "bolumlu": "Bölümlü çubuk",
+      "teslimEtiketi": "Teslim durumları",
+      "talepEtiketi": "Talepler",
+      "teslimDurumu": "Teslim durumu",
+      "durum": "Durum",
+      "sayi": "Sayı",
+      "ince": "İnce çubuk (tablo hücresi): 1 / 5 teslim edildi",
+      "basamak": "Basamaklı çubuk",
+      "basamakBaslik": "Gönderimlerin ulaştığı öğrenci",
+      "basamakEsikBaslik": "Staj günleri hatırlatması",
+      "adim": "Adım",
+      "kisi": "Kişi",
+      "cubukListesi": "Çubuk listesi",
+      "kitleBaslik": "Kitle büyüklükleri",
+      "durumBaslik": "Gönderim durumları",
+      "kitle": "Kitle",
+      "tahmin": "Tahmin",
+      "olcer": "Ölçer listesi",
+      "olcerBaslik": "Paket kullanımı",
+      "hak": "Hak",
+      "sayilar": "Sayı biçimleri",
+      "iskelet": "Yükleniyor",
+      "yukleniyor": "Grafik yükleniyor"
     }
   },
   "pwa": {
