@@ -10,7 +10,7 @@ import { expect, test } from './test';
 
 /**
  * Öğrenci belgesi onayı (WEB-071; uyum #116, kabul K1.2). Yeni öğrenci (`.edu.tr` adresi yok) doğrulama sayfasında
- * üniversitesini arayıp seçer ve belgesini imzalı adrese yükler (`submitEduDocument`). Platform yöneticisi kuyrukta belgeyi
+ * "Öğrenci belgesi" yöntemini seçer, üniversitesini arayıp seçer ve belgesini imzalı adrese yükler (`submitEduDocument`). Platform yöneticisi kuyrukta belgeyi
  * açar (indirir) ve onaylar; öğrenci doğrulanmış görünür. Üniversite, seed'in sahiplenilmemiş kulübünün üniversitesi: 16 bu
  * hesapla o kulübü sahiplenir (dosyalar ad sırasıyla, 15 düşerse 16'nın ilk testi de düşer).
  */
@@ -32,6 +32,8 @@ test('öğrenci belgesini yükler; platform yöneticisi açıp onaylar; öğrenc
 
   await test.step('öğrenci belgesini gönderir', async () => {
     await page.goto(EDU_VERIFICATION_PATH);
+    // Yöntem seçimi (koro-design B15, WEB-110): belge formu "Öğrenci belgesi" seçilince açılır.
+    await main.getByRole('radio', { name: edu.methods.document, exact: true }).check();
     await main.getByRole('searchbox', { name: edu.universitySearch }).fill(university.name);
     await main.getByRole('button', { name: edu.universitySearchSubmit, exact: true }).click();
     await main
