@@ -1,5 +1,6 @@
 'use client';
 
+import { XIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type ReactNode, useState } from 'react';
 import { useFormContext, useFormState, useWatch } from 'react-hook-form';
@@ -104,6 +105,12 @@ export function DefinitionFields({
   const values = useWatch({ name: 'definition' }) as DefinitionFormValues;
   const definition = toDefinition(values);
   const { flagged } = floor;
+  // Düzenleyici (prototip `kitle.html`): boyut başına etiket + "N seçili" + çipler; açıklama paragrafı yok.
+  const compact = editor !== undefined;
+  const secili = (dimension: 'year' | 'club_category') => {
+    const count = (values[dimension] as readonly string[]).length;
+    return compact && count > 0 ? t('selected', { count }) : undefined;
+  };
   // Seçenek grubunda işaret yalnız seçili değerde (seçim kalkınca işaret de kalkar; seçicide çip zaten gider).
   const choice = (dimension: 'year' | 'club_category', value: string, label: string) => ({
     value,
@@ -119,37 +126,46 @@ export function DefinitionFields({
   });
   const fields = (
     <>
-      <PickerField dimension="uni" chosen={chosen.uni} flagged={flagged}>
-        {(add) => <UniversitySearch onPick={add} />}
+      <PickerField dimension="uni" chosen={chosen.uni} flagged={flagged} compact={compact}>
+        {(add) => <UniversitySearch onPick={add} compact={compact} />}
       </PickerField>
-      <PickerField dimension="dept" chosen={chosen.dept} flagged={flagged}>
-        {(add) => <DepartmentSearch onPick={add} />}
+      <PickerField dimension="dept" chosen={chosen.dept} flagged={flagged} compact={compact}>
+        {(add) => <DepartmentSearch onPick={add} compact={compact} />}
       </PickerField>
       <ChoiceGroup
         name="definition.year"
         options={CLASS_YEARS.map((year) => choice('year', String(year), t('yearOption', { year })))}
-        hint={t('yearHint')}
+        hint={compact ? undefined : t('yearHint')}
+        appearance={compact ? 'cip' : 'kutu'}
+        legendEnd={compact ? secili('year') : undefined}
       />
-      <PickerField dimension="club" chosen={chosen.club} flagged={flagged}>
-        {(add) => <ClubSearch onPick={add} />}
+      <PickerField dimension="club" chosen={chosen.club} flagged={flagged} compact={compact}>
+        {(add) => <ClubSearch onPick={add} compact={compact} />}
       </PickerField>
       <ChoiceGroup
         name="definition.club_category"
         options={CLUB_CATEGORY_CHOICES.map((category) =>
           choice('club_category', category, tCategories(category)),
         )}
-        hint={t('clubCategoryHint')}
+        hint={compact ? undefined : t('clubCategoryHint')}
+        appearance={compact ? 'cip' : 'kutu'}
+        legendEnd={compact ? secili('club_category') : undefined}
       />
       <PickerField
         dimension="event"
         chosen={chosen.event}
         flagged={flagged}
+        compact={compact}
         extraHint={t('eventsConsent')}
       >
-        {(add) => <TargetableEventSearch onPick={add} />}
+        {(add) => <TargetableEventSearch onPick={add} compact={compact} />}
       </PickerField>
       {values.event.length > 0 ? (
-        <CheckboxField name="definition.event_attended" hint={t('attendedHint')} />
+        compact ? (
+          <CheckboxField name="definition.event_attended" appearance="cip" />
+        ) : (
+          <CheckboxField name="definition.event_attended" hint={t('attendedHint')} />
+        )
       ) : null}
     </>
   );
@@ -158,7 +174,7 @@ export function DefinitionFields({
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="flex min-w-0 flex-col gap-4">
           {editor.before}
-          <fieldset className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0">
+          <fieldset className="m-0 flex min-w-0 flex-col gap-5 border-0 p-0">
             <legend className="sr-only">{t('group')}</legend>
             <div className="flex flex-wrap items-baseline justify-between gap-3">
               <h2 className="m-0 panel-baslik-2">{t('criteria')}</h2>
@@ -242,12 +258,15 @@ function PickerField({
   chosen,
   flagged,
   extraHint,
+  compact = false,
   children,
 }: {
   dimension: PickerDimension;
   chosen: readonly ChosenItem[];
   flagged?: FlaggedValue;
   extraHint?: string;
+  /** Düzenleyici görünümü: başlık + "N seçili", seçimler çip; yalnız kulüpte görünür not (hassas kulüp). */
+  compact?: boolean;
   children: (add: (item: ChosenItem) => void) => ReactNode;
 }) {
   const t = useTranslations(`segments.definition.pickers.${dimension}`);
@@ -272,6 +291,87 @@ function PickerField({
   const remove = (value: string) => update(selected.filter((v) => v !== value));
   const describe = (value: string) => known.find((e) => e.value === value);
 
+  if (compact) {
+    return (
+      <div
+        className="flex min-w-0 flex-col gap-2"
+        role="group"
+        aria-labelledby={`${listId}-title`}
+        aria-describedby={`${listId}-hint`}
+      >
+        <p id={`${listId}-title`} className={fieldClasses.chipLegend}>
+          {t('title')}
+          {selected.length > 0 ? (
+            <span className="font-normal text-muted-foreground">
+              {tCommon('selected', { count: selected.length })}
+            </span>
+          ) : null}
+        </p>
+        <p id={`${listId}-hint`} className="sr-only">
+          {t('hint', { max })}
+        </p>
+        {errorKey ? <FieldError id={`${listId}-error`}>{tk(errorKey)}</FieldError> : null}
+        {/* Seçim yokken boş kap ızgara boşluğu bırakmasın (`empty:-mt-2`); odak hedefi olarak yerinde kalır. */}
+        <div id={listId} tabIndex={-1} aria-live="polite" className="empty:-mt-2">
+          {selected.length > 0 ? (
+            <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
+              {selected.map((value) => {
+                const item = describe(value);
+                const title = item?.title ?? t('unknown');
+                return (
+                  <li
+                    key={value}
+                    className="inline-flex max-w-full min-h-9 items-center gap-2 rounded-[18px] bg-primary py-1 ps-4 pe-1 text-sm font-semibold text-primary-foreground"
+                  >
+                    <span className="min-w-0">
+                      {item?.title && item.detail
+                        ? tCommon('chosen', { title: item.title, detail: item.detail })
+                        : title}
+                      {item?.closed ? (
+                        <>
+                          {' '}
+                          <Badge variant="warning">{tCommon('closed')}</Badge>
+                        </>
+                      ) : null}
+                      {isFlagged(flagged, dimension, value) ? (
+                        <>
+                          {' '}
+                          <TooSmallBadge />
+                        </>
+                      ) : null}
+                      {item?.targetable === false ? (
+                        <span className="font-normal"> · {t('notTargetable')}</span>
+                      ) : null}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label={t('removeLabel', { title })}
+                      onClick={() => remove(value)}
+                      className="inline-flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-primary-foreground/15 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring lg:size-8"
+                    >
+                      <XIcon aria-hidden="true" className="size-4" />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : null}
+        </div>
+        {dimension === 'club' ? (
+          <p className="m-0 panel-govde-kucuk text-muted-foreground">{t('note')}</p>
+        ) : null}
+        {/* Rıza süzgeci (KVKK şeffaflığı): prototipte yok, bilinçli olarak görünür kaldı (WEB-121). */}
+        {extraHint ? (
+          <p className="m-0 panel-govde-kucuk text-muted-foreground">{extraHint}</p>
+        ) : null}
+        {selected.length < max ? (
+          children(add)
+        ) : (
+          <p className="m-0 panel-govde-kucuk text-muted-foreground">{tCommon('full', { max })}</p>
+        )}
+      </div>
+    );
+  }
   return (
     <div className={fieldClasses.fieldset} role="group" aria-labelledby={`${listId}-title`}>
       <p id={`${listId}-title`} className={fieldClasses.legend}>
@@ -352,11 +452,13 @@ function DirectorySearch({
   search,
   max,
   onPick,
+  compact,
 }: {
   texts: SearchTexts;
   search: SearchPage<DirectoryRow>;
   max: number;
   onPick: (row: DirectoryRow) => void;
+  compact?: boolean;
 }) {
   const t = useSearchTexts(texts);
   const tCommon = useTranslations('segments.definition');
@@ -373,6 +475,7 @@ function DirectorySearch({
         row.detail ? tCommon('chosen', { title: row.title, detail: row.detail }) : row.title
       }
       pickLabel={(row) => t('pickLabel', { title: row.title })}
+      compact={compact}
     />
   );
 }
@@ -390,9 +493,12 @@ async function searchUniversities(q: string, cursor?: string): Promise<CursorPag
   };
 }
 
-function UniversitySearch({ onPick }: { onPick: (item: ChosenItem) => void }) {
+type SearchProps = { onPick: (item: ChosenItem) => void; compact?: boolean };
+
+function UniversitySearch({ onPick, compact }: SearchProps) {
   return (
     <DirectorySearch
+      compact={compact}
       texts="uni.search"
       search={searchUniversities}
       max={listUniversitiesQueryQMax}
@@ -406,12 +512,13 @@ function UniversitySearch({ onPick }: { onPick: (item: ChosenItem) => void }) {
  * seçilir (formun değeri değildir; bölüm üniversitesini zaten belirler). Satır ve seçilen bölüm, Go'nun verdiği
  * üniversite adıyla görünür (`DepartmentDTO.university`, BE-166).
  */
-function DepartmentSearch({ onPick }: { onPick: (item: ChosenItem) => void }) {
+function DepartmentSearch({ onPick, compact }: SearchProps) {
   const t = useTranslations('segments.definition.pickers.dept');
   const [university, setUniversity] = useState<{ id: string; name: string }>();
   if (!university) {
     return (
       <DirectorySearch
+        compact={compact}
         texts="dept.scope"
         search={searchUniversities}
         max={listUniversitiesQueryQMax}
@@ -437,7 +544,7 @@ function DepartmentSearch({ onPick }: { onPick: (item: ChosenItem) => void }) {
   };
   return (
     <>
-      <p>
+      <p className={compact ? 'm-0 panel-govde-kucuk text-muted-foreground' : undefined}>
         {t('scopeChosen', { name: university.name })}{' '}
         <button
           type="button"
@@ -448,6 +555,7 @@ function DepartmentSearch({ onPick }: { onPick: (item: ChosenItem) => void }) {
         </button>
       </p>
       <DirectorySearch
+        compact={compact}
         key={university.id}
         texts="dept.search"
         search={search}
@@ -480,9 +588,10 @@ async function searchClubs(q: string, cursor?: string): Promise<CursorPage<Direc
   };
 }
 
-function ClubSearch({ onPick }: { onPick: (item: ChosenItem) => void }) {
+function ClubSearch({ onPick, compact }: SearchProps) {
   return (
     <DirectorySearch
+      compact={compact}
       texts="club.search"
       search={searchClubs}
       max={listClubsQueryQMax}
@@ -509,10 +618,11 @@ async function searchTargetable(q: string, cursor?: string): Promise<CursorPage<
  * Etkinlik araması: `listEvents` `q` + `starts_from` = bugün − 365 gün, en yeni yayımlanan önce; yalnız Go'nun
  * `targetable` bayrağı olan etkinlik eklenir (422 `outreach.event_not_targetable`).
  */
-function TargetableEventSearch({ onPick }: { onPick: (item: ChosenItem) => void }) {
+function TargetableEventSearch({ onPick, compact }: SearchProps) {
   const t = useTranslations('segments.definition.pickers.event.search');
   return (
     <EventSearch
+      compact={compact}
       search={searchTargetable}
       title={t('title')}
       intro={t('intro')}

@@ -134,7 +134,7 @@ export function Bolumlu({
       <BolumluCubuk etiket={etiket} parcalar={parcalar} palet={palet} olcu={olcu} />
       <ul
         className={cn(
-          'flex flex-wrap gap-x-5 gap-y-2 text-[13px] leading-[18px] text-muted-foreground',
+          'm-0 flex list-none flex-wrap gap-x-5 gap-y-2 p-0 text-[13px] leading-[18px] text-muted-foreground',
           olcu === 'kart' && 'mt-3',
         )}
       >

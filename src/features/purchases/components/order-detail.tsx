@@ -11,6 +11,7 @@ import {
   PanelBant,
   YalinKart,
 } from '@/components/koro/panel/panel-p2';
+import { baglantiClassName } from '@/components/koro/panel/sayfa';
 import { buttonVariants } from '@/components/ui/button';
 import { DescriptionList } from '@/components/ui/description-list';
 import {
@@ -434,7 +435,9 @@ function Ozet({ order: o, refundHref }: { order: OrderDTO; refundHref: string })
             {t('summary.refund')}
           </h2>
           <p className="m-0">
-            <Link href={refundHref}>{t('summary.refundLink')}</Link>
+            <Link href={refundHref} className={baglantiClassName}>
+              {t('summary.refundLink')}
+            </Link>
           </p>
         </section>
       ) : null}

@@ -1,12 +1,13 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { type ReactNode, useId, useState } from 'react';
+import { type KeyboardEvent, type ReactNode, useId, useState } from 'react';
 
 import { LoadMore } from '@/components/load-more';
 import { buttonVariants } from '@/components/ui/button';
 import { CardList, CardListItem } from '@/components/ui/card-list';
 import { EmptyState } from '@/components/ui/empty-state';
+import { Input } from '@/components/ui/input';
 import { type CursorPage, useCursorPages } from '@/lib/api/cursor-pages';
 import { problemMessageKey } from '@/lib/api/problems';
 import { useKeyTranslator } from '@/lib/forms/use-api-form';
@@ -53,6 +54,11 @@ export type ItemSearchProps<R extends SearchRow> = {
   renderRow: (row: R) => ReactNode;
   /** Seçim düğmesinin erişilebilir adı. */
   pickLabel: (row: R) => string;
+  /**
+   * Sıkı görünüm (WEB-121, şirket kitle düzenleyicisi): başlık, giriş ve ipucu yalnız ekran okuyucuya; görünen yalnız
+   * arama kutusu + "Ara" (prototipte boyut başına yalnız etiket ve seçimler var).
+   */
+  compact?: boolean;
 };
 
 type Found<R> = { q: string; first: CursorPage<R>; generation: number };
@@ -67,6 +73,7 @@ export function ItemSearch<R extends SearchRow>({
   unavailable,
   renderRow,
   pickLabel,
+  compact = false,
 }: ItemSearchProps<R>) {
   const t = useTranslations('itemSearch');
   const { tk, has } = useKeyTranslator();
@@ -96,6 +103,73 @@ export function ItemSearch<R extends SearchRow>({
   const inputId = `${id}-q`;
   const hintId = `${id}-hint`;
   const errorId = `${id}-error`;
+  const results = (
+    <div aria-live="polite">
+      {found ? (
+        <SearchResults
+          key={found.generation}
+          q={found.q}
+          first={found.first}
+          search={search}
+          onPick={onPick}
+          empty={empty}
+          unavailable={unavailable}
+          renderRow={renderRow}
+          pickLabel={pickLabel}
+        />
+      ) : null}
+    </div>
+  );
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    // Enter çevreleyen formu göndermez, aramayı yapar.
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      void run();
+    }
+  };
+  if (compact) {
+    return (
+      <div role="search" aria-labelledby={`${id}-title`} className="flex flex-col gap-2">
+        <p id={`${id}-title`} className="sr-only">
+          {title}
+        </p>
+        <label htmlFor={inputId} className="sr-only">
+          {query.label}
+        </label>
+        <p id={hintId} className="sr-only">
+          {query.hint}
+        </p>
+        {errorKey ? (
+          <p id={errorId} className="m-0 panel-govde-kucuk text-destructive">
+            {tk(errorKey)}
+          </p>
+        ) : null}
+        <div className="flex max-w-120 gap-2">
+          <Input
+            id={inputId}
+            type="search"
+            value={q}
+            autoComplete="off"
+            maxLength={query.max}
+            aria-invalid={errorKey ? true : undefined}
+            aria-describedby={errorKey ? `${hintId} ${errorId}` : hintId}
+            onChange={(event) => setQ(event.target.value)}
+            onKeyDown={onKeyDown}
+            className="min-w-0 flex-1"
+          />
+          <button
+            type="button"
+            onClick={() => void run()}
+            aria-disabled={busy || undefined}
+            className={buttonVariants({ variant: 'secondary' })}
+          >
+            {busy ? t('searching') : t('submit')}
+          </button>
+        </div>
+        {results}
+      </div>
+    );
+  }
   return (
     <div role="search" aria-labelledby={`${id}-title`}>
       <p id={`${id}-title`}>{title}</p>
@@ -112,13 +186,7 @@ export function ItemSearch<R extends SearchRow>({
         aria-invalid={errorKey ? true : undefined}
         aria-describedby={errorKey ? `${hintId} ${errorId}` : hintId}
         onChange={(event) => setQ(event.target.value)}
-        onKeyDown={(event) => {
-          // Enter çevreleyen formu göndermez, aramayı yapar.
-          if (event.key === 'Enter') {
-            event.preventDefault();
-            void run();
-          }
-        }}
+        onKeyDown={onKeyDown}
       />{' '}
       <button
         type="button"
@@ -128,21 +196,7 @@ export function ItemSearch<R extends SearchRow>({
       >
         {busy ? t('searching') : t('submit')}
       </button>
-      <div aria-live="polite">
-        {found ? (
-          <SearchResults
-            key={found.generation}
-            q={found.q}
-            first={found.first}
-            search={search}
-            onPick={onPick}
-            empty={empty}
-            unavailable={unavailable}
-            renderRow={renderRow}
-            pickLabel={pickLabel}
-          />
-        ) : null}
-      </div>
+      {results}
     </div>
   );
 }

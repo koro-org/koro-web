@@ -90,12 +90,15 @@ export async function renderPostList(ctx: OrgContext, search: SearchParams): Pro
         <PanelBaslik
           sag={
             <>
-              <Link
-                className={buttonVariants({ variant: 'secondary' })}
-                href={ctx.paths.newTargetedPost}
-              >
-                {t('sonuclar.hedefli')}
-              </Link>
+              {/* Şirkette hedefli kitle "Duyuru yaz" sihirbazının Kime? adımında seçilir (prototip yalnız "Duyuru yaz"). */}
+              {ctx.kind === 'company' ? null : (
+                <Link
+                  className={buttonVariants({ variant: 'secondary' })}
+                  href={ctx.paths.newTargetedPost}
+                >
+                  {t('sonuclar.hedefli')}
+                </Link>
+              )}
               <Link className={buttonVariants()} href={ctx.paths.newPost}>
                 {t('sonuclar.yaz')}
               </Link>

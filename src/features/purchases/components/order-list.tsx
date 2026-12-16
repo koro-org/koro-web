@@ -17,6 +17,8 @@ import { formatMoney } from '@/lib/money';
 import { orgPanelPaths } from '@/lib/routes';
 
 /** Sipariş durumunun çip tonu (koro-design `siparisler.html`; renk tek başına anlam taşımaz, metin yanında). */
+const TZ = 'Europe/Istanbul';
+
 export const ORDER_STATUS_TONE: Partial<Record<string, DurumTonu>> = {
   awaiting_payment: 'uyari',
   in_fulfilment: 'vurgu',
@@ -52,7 +54,9 @@ export function OrderListView({
     listOrgOrders(orgId, { ...filter, limit: ORG_PAGE_SIZE, cursor }),
   );
   const paths = orgPanelPaths('company', orgId);
-  const day = (iso: string) => format.dateTime(new Date(iso), { day: 'numeric', month: 'short' });
+  // Prototip "Sal 1 Ara": gün adı önce (Intl tr sırası "1 Ara Sal" olduğu için iki parça).
+  const day = (iso: string) =>
+    `${format.dateTime(new Date(iso), { weekday: 'short', timeZone: TZ })} ${format.dateTime(new Date(iso), { day: 'numeric', month: 'short', timeZone: TZ })}`;
   const columns = [
     col.accessor('order_no', {
       header: t('columns.orderNo'),

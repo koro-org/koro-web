@@ -50,6 +50,7 @@ export function EventSearch({
   intro,
   empty,
   unavailable,
+  compact,
 }: {
   search: EventSearchPage;
   onPick: (row: EventSearchRow) => void;
@@ -58,6 +59,7 @@ export function EventSearch({
   empty: string;
   /** Seçilemeyen sonucun yanındaki not. */
   unavailable: string;
+  compact?: boolean;
 }) {
   const t = useTranslations('eventSearch');
   const format = useFormatter();
@@ -69,6 +71,7 @@ export function EventSearch({
       intro={intro}
       empty={empty}
       unavailable={unavailable}
+      compact={compact}
       query={{
         label: t('q'),
         hint: t('qHint', { min: SEARCH_Q_MIN, max: listEventsQueryQMax }),

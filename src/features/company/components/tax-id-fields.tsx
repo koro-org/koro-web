@@ -47,6 +47,7 @@ export function TaxIdFields({
         name="tax_id_kind"
         options={TAX_ID_KINDS.map((value) => ({ value, label: t(`kinds.${value}`) }))}
         required
+        appearance="satir"
       />
       <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
         {kind === 'vkn' ? (
@@ -55,7 +56,13 @@ export function TaxIdFields({
             inputMode="numeric"
             autoComplete="off"
             spellCheck={false}
-            hint={keep ? t('taxNoKeepHint', { current: current?.taxNo ?? '' }) : t('taxNoHint')}
+            hint={
+              keep && current?.taxNo
+                ? t('taxNoKeepHint', { current: current.taxNo })
+                : keep
+                  ? t('taxNoNeverPrefilled')
+                  : t('taxNoHint')
+            }
             required={numberRequired}
           />
         ) : null}

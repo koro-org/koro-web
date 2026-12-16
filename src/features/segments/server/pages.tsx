@@ -137,7 +137,10 @@ export async function renderSegment(
         >
           {s.name}
         </PanelBaslik>
-        <SegmentSummary orgId={ctx.orgId} segment={s} />
+        {/* Şirket düzenleyicisinde kapsam ve tahmin yan karttadır (prototip `kitle.html`); özet yalnız kulüpte ve arşivde. */}
+        {edit.title === 'renameTitle' || s.archived_at ? (
+          <SegmentSummary orgId={ctx.orgId} segment={s} />
+        ) : null}
         {s.archived_at ? (
           <PanelBant>{t('archivedNote')}</PanelBant>
         ) : (

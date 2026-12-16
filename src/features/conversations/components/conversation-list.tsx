@@ -64,7 +64,9 @@ export function ConversationList({
   if (pages.items.length === 0) {
     return <p className={ikincilClassName}>{t('list.empty')}</p>;
   }
-  const day = (iso: string) => format.dateTime(new Date(iso), { day: 'numeric', month: 'short' });
+  // Prototip "Çar 2 Ara": gün adı önce.
+  const day = (iso: string) =>
+    `${format.dateTime(new Date(iso), { weekday: 'short' })} ${format.dateTime(new Date(iso), { day: 'numeric', month: 'short' })}`;
   return (
     <>
       <ul className="m-0 flex list-none flex-col gap-2 p-0">
@@ -82,7 +84,7 @@ export function ConversationList({
                 )}
               >
                 <span className="flex justify-between gap-2">
-                  <span dir="auto" className="font-bold">
+                  <span dir="auto" className="panel-govde font-bold">
                     {title}
                   </span>
                   <time dateTime={c.last_activity_at} className={ikincilClassName}>

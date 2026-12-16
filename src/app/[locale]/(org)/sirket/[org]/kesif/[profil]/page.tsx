@@ -2,6 +2,7 @@ import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
 import { PanelBaslik, PanelSayfa } from '@/components/koro/panel/panel-p2';
+import { baglantiClassName } from '@/components/koro/panel/sayfa';
 import { companyTitle } from '@/features/company/metadata';
 import { companyAdminHint } from '@/features/company/roles';
 import { ContactRequestForm } from '@/features/contact-requests/components/contact-request-form';
@@ -70,7 +71,7 @@ export default async function Page({ params }: OrgRouteParams<{ profil: string }
       <main id="main">
         <PanelSayfa genis>
           <p className="m-0">
-            <Link href={ctx.paths.company.discovery} className="inline-flex min-h-9 items-center">
+            <Link href={ctx.paths.company.discovery} className={baglantiClassName}>
               {t('back')}
             </Link>
           </p>

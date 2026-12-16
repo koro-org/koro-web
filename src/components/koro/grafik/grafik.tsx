@@ -59,7 +59,7 @@ export function Grafik({
         </figcaption>
       ) : null}
       {children}
-      {not ? <p className="text-xs text-muted-foreground">{not}</p> : null}
+      {not ? <p className="m-0 text-xs text-muted-foreground">{not}</p> : null}
       {tablo}
     </figure>
   );
