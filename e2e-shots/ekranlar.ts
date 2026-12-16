@@ -13,6 +13,7 @@ import {
   UNCLAIMED_CLUB_SLUG,
   UNIVERSITY_ID,
 } from '../e2e/fixtures';
+import { fillPattern, routeParam } from '../e2e/routes';
 
 /**
  * Tasarım karşılaştırma görüntüleri (WEB-118): koro-design `teslim/{site,panel}/ekranlar.json`'daki her ekranın
@@ -97,6 +98,30 @@ const PANEL: Readonly<Record<string, Eslem>> = {
   basvuru: { rota: '/sirket/yeni' },
 };
 
+/**
+ * Tasarımı olmayan kurum panelleri (WEB-124): kulüp, üniversite ve yönetim panellerinden temsilci ekranlar (sınıfsız
+ * başlık ve taban öğe stilinin en çok göründüğü sayfalar). Hedef görüntü yok; önce/sonra karşılaştırması için. Yol
+ * kalıbı e2e rota envanterinin parametreleriyle dolar; anahtar `kurum-<kalıp>` (`npm run shots -- -g kurum-`).
+ */
+const KURUM: readonly string[] = [
+  '/kulup/[org]',
+  '/kulup/[org]/uyeler',
+  '/kulup/[org]/profil',
+  '/kulup/[org]/odemeler',
+  '/kulup/[org]/satislar/[siparis]',
+  '/kulup/[org]/etkinlikler/[etkinlik]/form',
+  '/universite/[org]',
+  '/universite/[org]/teklif-onaylari',
+  '/universite/[org]/odemeler/alacaklilar/[alacakli]',
+  '/admin/kullanicilar/[kullanici]',
+  '/admin/kuruluslar/[kurulus]',
+  '/admin/katalog/teklifler',
+  '/admin/moderasyon/inceleme',
+  '/admin/finans/faturalar',
+  '/admin/finans/iadeler',
+  '/admin/finans/kuruluslar/[kurulus]/alacaklilar/[alacakli]',
+];
+
 export const ESLEMLER: Readonly<Record<Yuzey, Readonly<Record<string, Eslem>>>> = {
   site: SITE,
   panel: PANEL,
@@ -141,9 +166,21 @@ function kullaniciOf(yuzey: Yuzey, varsayilan: string | undefined): Kullanici {
   return varsayilan === 'ogrenci' ? 'ogrenci' : 'anonim';
 }
 
-/** `koro-design` kökündeki `teslim/<yüzey>/ekranlar.json`'dan ekran listesi (eşlemesiz ekran da listede, atlanır). */
+/**
+ * `koro-design` kökündeki `teslim/<yüzey>/ekranlar.json`'dan ekran listesi (eşlemesiz ekran da listede, atlanır),
+ * ardından hedefsiz kurum paneli ekranları (`KURUM`).
+ */
 export function ekranlariYukle(tasarimKoku: string): Ekran[] {
-  return (['site', 'panel'] as const).flatMap((yuzey) => {
+  const kurum = KURUM.map((desen): Ekran => ({
+    yuzey: 'panel',
+    anahtar: `kurum-${desen.replace(/[[\]]/g, '').split('/').filter(Boolean).join('-')}`,
+    ad: desen,
+    oncelik: 'kurum',
+    kullanici: 'yonetici',
+    rota: fillPattern(desen, routeParam),
+    hedefler: [],
+  }));
+  const tasarim = (['site', 'panel'] as const).flatMap((yuzey) => {
     const dosya = path.join(tasarimKoku, 'teslim', yuzey, 'ekranlar.json');
     const { ekranlar } = JSON.parse(readFileSync(dosya, 'utf8')) as { ekranlar: JsonEkran[] };
     return ekranlar.map((e): Ekran => {
@@ -162,6 +199,7 @@ export function ekranlariYukle(tasarimKoku: string): Ekran[] {
       return { ...ortak, rota: eslem.rota, not: eslem.not };
     });
   });
+  return [...tasarim, ...kurum];
 }
 
 /** Hedefle aynı kök ad: `<ekran>--<tema>-<genişlik>`. */

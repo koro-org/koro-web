@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { ActionButton } from '@/components/actions/action-button';
 import { LoadMore } from '@/components/load-more';
 import { Badge, statusBadgeVariant } from '@/components/ui/badge';
-import { CardList, CardListItem } from '@/components/ui/card-list';
+import { CardList, CardListItem, cardSubheadingClassName } from '@/components/ui/card-list';
 import { DescriptionList } from '@/components/ui/description-list';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ORG_PAGE_SIZE } from '@/features/org/list';
@@ -154,7 +154,7 @@ function ClubClaim({
       </DescriptionList>
       {c.evidence_text ? (
         <>
-          <h3>{t('evidenceText')}</h3>
+          <h3 className={cardSubheadingClassName}>{t('evidenceText')}</h3>
           <p>{c.evidence_text}</p>
         </>
       ) : null}
