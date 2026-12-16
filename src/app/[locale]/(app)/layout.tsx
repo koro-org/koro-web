@@ -23,7 +23,7 @@ export default async function Layout({ children, params }: LocaleParams & { chil
   return (
     <>
       <SignedInSiteHeader />
-      <PageContainer className="flex-1">
+      <PageContainer footer className="flex-1">
         <StepUpProvider>
           <TermsGate>
             <BirthDateGate>{children}</BirthDateGate>

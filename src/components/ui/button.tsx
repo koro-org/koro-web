@@ -11,9 +11,12 @@ import { cn } from '@/lib/utils';
  * `sm` (44; DS'nin 40'ı sitede 44'e çıkar, WEB-107) kart, tablo ve üst çubukta, `icon-sm` (36) satır sonu `⋯` menüsünde. Panel yoğunluğunda (`data-density="panel"`,
  * 07 §2.3) `default` 36, `sm` 32, simge 32–36 px. Yalnız simgeli düğmeye `aria-label`.
  * Meşgul durum `aria-disabled` ile (odak kaybolmasın diye `disabled` değil; mevcut form kalıbı).
+ * 640 px altında etiket kutuya sığmazsa sarar (`max-w-full` + `whitespace-normal`; WEB-123): düğme yazısı 16/15 px
+ * olduğundan (WEB-120) tek satıra zorlanan uzun etiket 360 px'de yatay taşıyordu. Yükseklik `min-h-*`, sarınca büyür;
+ * geniş ekranda (tablo hücresi dahil) tek satır.
  */
 export const buttonVariants = cva(
-  'inline-flex shrink-0 items-center justify-center gap-2 rounded-full font-semibold whitespace-nowrap transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
+  'inline-flex shrink-0 items-center justify-center gap-2 max-w-full rounded-full text-center font-semibold whitespace-nowrap transition-colors max-sm:whitespace-normal focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
   {
     variants: {
       variant: {

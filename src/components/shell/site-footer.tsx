@@ -32,7 +32,7 @@ export async function SiteFooter({ variant = 'full' }: { variant?: 'full' | 'leg
   ];
   if (variant === 'legal') {
     return (
-      <footer className="mt-8 bg-muted px-(--kenar) pt-6 pb-8 text-foreground">
+      <footer className="bg-muted px-(--kenar) pt-6 pb-8 text-foreground">
         <nav aria-label={t('legalLabel')}>
           <FooterList links={legal} className="flex flex-wrap justify-center gap-x-6" underline />
         </nav>

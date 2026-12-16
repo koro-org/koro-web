@@ -2,6 +2,24 @@ import { readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import {
+  ANON_PROFILE_ID,
+  CLUB_ID,
+  CLUB_SLUG,
+  COMPANY_ID,
+  COMPANY_SLUG,
+  CONTACT_REQUEST_ID,
+  CONVERSATION_ID,
+  EVENT_ID,
+  EVENT_SLUG,
+  MEMBERS_EVENT_ID,
+  MEMBERS_EVENT_SLUG,
+  MESSAGE_REPORT_ID,
+  RECORD_ID,
+  REGISTRATION_ID,
+  UNIVERSITY_ID,
+} from './fixtures';
+
 /**
  * Rota envanteri (WEB-059): uçtan uca erişilebilirlik testinin sayfa listesi elle yazılmaz, `src/app/[locale]`
  * altındaki her `page.tsx`'ten üretilir. Yeni sayfa eklendiğinde kendiliğinden denetime girer; dinamik parametresinin
@@ -75,4 +93,83 @@ export function fillPattern(
       return encodeURIComponent(filled);
     })
     .join('/');
+}
+
+// --- Dinamik parametrelerin e2e değerleri (WEB-059; WEB-123'te `mobile-a11y.spec.ts`'ten taşındı: görüntü aracının
+// 360 px denetimi de aynı envanteri açar) ---
+
+export const EVENT_KEY = `${EVENT_ID}-${EVENT_SLUG}`;
+const MEMBERS_EVENT_KEY = `${MEMBERS_EVENT_ID}-${MEMBERS_EVENT_SLUG}`;
+
+/** Oturumsuz açılan rota grupları; gerisi oturumlu. */
+export const SIGNED_OUT_GROUPS: readonly RouteGroup[] = ['public', 'auth', 'email'];
+
+/** Org panelinin kökü → sabit kuruluş. */
+const PANEL_ORGS: Readonly<Record<string, string>> = {
+  kulup: CLUB_ID,
+  sirket: COMPANY_ID,
+  universite: UNIVERSITY_ID,
+};
+
+/** Sabit verisi olan parametreler (her yerde aynı değer). */
+const FIXED_PARAMS: Readonly<Record<string, string>> = {
+  etkinlik: EVENT_ID,
+  requestId: CONTACT_REQUEST_ID,
+  conversationId: CONVERSATION_ID,
+  konusma: CONVERSATION_ID,
+  sikayet: MESSAGE_REPORT_ID,
+  profil: ANON_PROFILE_ID,
+  kulup: CLUB_ID,
+  universite: UNIVERSITY_ID,
+  kurulus: COMPANY_ID,
+  // Abonelikten çıkma belirteci: BE-153 opak biçim (base64url, 43 karakter).
+  token: `e2e${'A'.repeat(40)}`,
+};
+
+/**
+ * Sabit verisi olmayan kayıt kimlikleri: yanıt sözleşmeden üretilir. Org panelinde kayıt kimliği yerine org'un kendi
+ * kimliği verilir: taklit, yolunda sabit kuruluş geçen yanıtın sahiplik alanlarını ona çevirir (`adoptOrg`), panelin
+ * "başka org'un kaydı → 404" denetimi geçer.
+ */
+const RECORD_PARAMS = new Set([
+  'alacakli',
+  'basvuru',
+  'dagitim',
+  'fatura',
+  'gonderi',
+  'hak',
+  'hakedis',
+  'havale',
+  'kayit',
+  'kullanici',
+  'odeme',
+  'ogrenci',
+  'segment',
+  'siparis',
+  'surum',
+  'talep',
+  'taraf',
+  'teklif',
+  // Toplanan etkinliğin public ayrıntısı (WEB-092). Toplama kaynağının eski `[kaynak]` sayfası WEB-101'de yan panele
+  // taşındı (308, `MOVED_PATHS`): `/admin/toplama/kaynaklar?secili=<uuid>`.
+  'toplanan',
+  'uyelik',
+]);
+
+export function routeParam(name: string, before: readonly string[]): string | undefined {
+  const area = before[0] ?? '';
+  if (name === 'org') return PANEL_ORGS[area];
+  if (name === 'slug') {
+    return {
+      etkinlikler: EVENT_KEY,
+      kulupler: CLUB_SLUG,
+      sirketler: COMPANY_SLUG,
+      etkinliklerim: MEMBERS_EVENT_KEY,
+    }[area];
+  }
+  // Bilet ve kayıt (WEB-110): öğrencinin sabit kaydı (`/biletler/[kayit]`).
+  if (name === 'kayit' && area === 'biletler') return REGISTRATION_ID;
+  if (FIXED_PARAMS[name]) return FIXED_PARAMS[name];
+  if (!RECORD_PARAMS.has(name)) return undefined;
+  return PANEL_ORGS[area] ?? RECORD_ID;
 }
