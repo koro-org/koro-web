@@ -9,7 +9,8 @@ import { describe, expect, it } from 'vitest';
  * - MFA kurulum sırrı, kurtarma kodları, doğrulama kodu ve davet belirteci (WEB-034) dönen/alan uçlar Orval'ın
  *   mutation hook'larıyla değil ham istek fonksiyonlarıyla çağrılır: hook, yanıtı ve değişkenleri TanStack
  *   `MutationCache`'te tutar. SMS uçları da (WEB-063, BE-172): telefon numarası, SMS kodu, yeniden doğrulama kanıtı
- *   ve girişin ikinci adımı (`completeMfaLogin`: TOTP/kurtarma/SMS kodu).
+ *   ve girişin ikinci adımı (`completeMfaLogin`: TOTP/kurtarma/SMS kodu). SMS ile parola sıfırlamanın belirteci
+ *   (`reset_token`, BE-240/WEB-127) yalnız sıfırlama bileşeninin durumunda.
  * - İmzalı indirme adresi ve bilet (QR yükü taşıyıcı kimlik bilgisidir) sorgu hook'uyla alınmaz (sorgu önbelleğine
  *   girer); bilet `useEphemeralRead` ile bileşen belleğinde okunur.
  * - QR (Q-19): `otpauth_uri` ve `qr_payload` yalnız kendi bileşenlerinde, yalnız `QrCode`'a verilir; QR bileşeni
@@ -56,9 +57,25 @@ describe('istemcide sır yok', () => {
     // SMS (WEB-063): numara, kod ve kanıt taşıyan uçlar; girişin ikinci adımı da.
     expect(
       offenders(
-        /\buse(StartPhoneVerification|ConfirmPhoneVerification|RemoveMyPhone|EnableSmsMfa|DisableSmsMfa|SendMfaLoginSms|CompleteMfaLogin|ConfirmPasswordResetSms|SendPhoneChangeCode|EnableSmsPasswordReset|DisableSmsPasswordReset)\b/,
+        /\buse(StartPhoneVerification|ConfirmPhoneVerification|RemoveMyPhone|EnableSmsMfa|DisableSmsMfa|SendMfaLoginSms|CompleteMfaLogin|ConfirmPasswordResetSms|VerifyPasswordResetSmsCode|CompletePasswordResetSms|SendPhoneChangeCode|EnableSmsPasswordReset|DisableSmsPasswordReset)\b/,
       ),
     ).toEqual([]);
+    // SMS ile parola sıfırlamanın belirteci (BE-240, WEB-127): `reset_token` yalnız sıfırlama ekranında, yalnız
+    // doğrulama yanıtından okunur ve yalnız tamamlama gövdesine yazılır (bileşen durumu; adres, çerez, depo, form değeri
+    // yok). Tek adımlı `confirmPasswordResetSms` (deprecated) artık çağrılmaz.
+    const RESET = 'features/auth/components/password-reset.tsx';
+    expect(offenders(/\breset_token\b/)).toEqual([RESET]);
+    const reset = files
+      .find(({ path }) => path === RESET)!
+      .text.replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/^\s*\/\/.*$/gm, '');
+    expect(reset.match(/\breset_token\b/g)).toHaveLength(2);
+    expect(reset).toMatch(/onVerified\(grant\.reset_token\)/);
+    expect(reset).toMatch(
+      /completePasswordResetSms\(\{ reset_token: resetToken, new_password \}\)/,
+    );
+    expect(offenders(/\b(verifyPasswordResetSmsCode|completePasswordResetSms)\(/)).toEqual([RESET]);
+    expect(offenders(/\bconfirmPasswordResetSms\b/)).toEqual([]);
     // SMS ile parola sıfırlama tercihi (BE-186, WEB-074) yalnız sahibinin güvenlik ayarlarında okunur: giriş öncesi
     // ekran, yönetim, adres, log, analitik yok.
     expect(offenders(/\bsms_reset_/).sort()).toEqual([
