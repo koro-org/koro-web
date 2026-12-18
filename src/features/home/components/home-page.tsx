@@ -40,7 +40,8 @@ import { UniversiteSiradaKarti } from './universite-sirada-karti';
 
 /** Açık mavi bölüm bandı (S1 `koro-ton-bant`): zemin kenardan kenara (gölge + kırpma; yatay taşma yok). */
 const BAND = 'bg-secondary shadow-[0_0_0_100vmax_var(--secondary)] [clip-path:inset(0_-100vmax)]';
-const SECTION = 'py-12 lg:py-16';
+// `mb-0`: taban `main section` alt boşluğu (16 px) bölüm aralarını büyütmesin.
+const SECTION = 'mb-0 py-12 lg:py-16';
 const SECTION_TITLE =
   'm-0 text-2xl leading-[30px] font-bold tracking-[-0.02em] lg:text-[32px] lg:leading-[38px] lg:tracking-[-0.025em]';
 const MORE_LINK =
@@ -65,13 +66,14 @@ export async function HomePage({
 }) {
   const [t, tEvents] = await Promise.all([getTranslations('home'), getTranslations('events')]);
   return (
-    <main id="main" className="-mt-6 sm:-mt-8">
+    // Son bölüm beyaz, altbilgi doğrudan bağlanır (S1 `koro-s1--ana`): `-mb-16` altbilginin 64 px üst boşluğunu kapatır.
+    <main id="main" className="-mt-6 -mb-16 sm:-mt-8">
       <Vitrin locale={locale} />
 
       <section
         id="bu-hafta"
         aria-labelledby="bu-hafta-baslik"
-        className="koro-hafta-suzgec scroll-mt-(--ust-cubuk-yukseklik) pt-8 pb-12 lg:pt-14 lg:pb-16"
+        className="koro-hafta-suzgec mb-0 scroll-mt-(--ust-cubuk-yukseklik) pt-8 pb-12 lg:pt-14 lg:pb-16"
       >
         <div className="mb-6 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-3 md:grid-cols-[auto_minmax(0,1fr)_auto]">
           <h2 id="bu-hafta-baslik" className={cn(SECTION_TITLE, 'col-start-1 row-start-1')}>
@@ -140,9 +142,9 @@ async function Vitrin({ locale }: { locale: Locale }) {
       data-koro-vitrin=""
       aria-labelledby="home-title"
       className={cn(
-        'grid grid-cols-[minmax(0,1fr)_16px_calc(var(--s1-serit)-var(--kenar))] gap-y-4 pt-6 pb-2',
+        'mb-0 grid grid-cols-[minmax(0,1fr)_16px_calc(var(--s1-serit)-var(--kenar))] gap-y-4 pt-6 pb-2',
         'sm:grid-cols-[minmax(0,1fr)_24px_minmax(0,34%)] sm:gap-y-5 sm:pt-8 sm:pb-4',
-        'lg:grid-cols-[minmax(0,54%)_64px_minmax(0,46%)] lg:grid-rows-[minmax(0,1fr)_auto_auto_auto_minmax(0,1fr)] lg:gap-y-0 lg:pt-10 lg:pb-6',
+        'lg:grid-cols-[minmax(0,54fr)_64px_minmax(0,46fr)] lg:grid-rows-[minmax(0,1fr)_auto_auto_auto_minmax(0,1fr)] lg:gap-y-0 lg:pt-10 lg:pb-6',
       )}
     >
       <h1
@@ -374,7 +376,8 @@ function Yonlendirme({
         'focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring',
         tone === 'mor'
           ? 'bg-koro-mor text-koro-mor-ustu'
-          : 'bg-koro-gece text-koro-gece-ustu in-data-[theme=gece]:ring-[1.5px] in-data-[theme=gece]:ring-border',
+          : // Gecede yükseltilmiş zemin + çizgi; belirteç sistem koyu tercihinde de döner.
+            'bg-(--gece-kutu) text-koro-gece-ustu ring-[1.5px] ring-(--gece-kutu-cizgi) ring-inset',
       )}
     >
       <span className="flex max-w-[26em] flex-col gap-2 self-start">

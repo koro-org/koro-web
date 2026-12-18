@@ -115,7 +115,7 @@ export function EventDetailLayout({
             aria-label={cardLabel}
             data-slot="event-card"
             className={cn(
-              'mt-2 flex-col gap-3 rounded-koro-kart bg-card p-5',
+              'mt-2 mb-0 flex-col gap-3 rounded-koro-kart bg-card p-5',
               cardAlways
                 ? 'flex shadow-[inset_0_0_0_1.5px_var(--border)] max-lg:[&_[data-slot=cta-action]]:hidden'
                 : 'hidden shadow-[var(--card-shadow),inset_0_0_0_1.5px_var(--border)] lg:flex',
@@ -175,7 +175,7 @@ export function DetailSection({
   children: ReactNode;
 }) {
   return (
-    <section aria-labelledby={id}>
+    <section aria-labelledby={id} className="mb-0">
       <h2 id={id} className="mt-0 mb-3 text-[22px] leading-7 font-bold tracking-[-0.015em]">
         {title}
       </h2>

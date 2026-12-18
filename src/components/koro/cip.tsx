@@ -7,11 +7,12 @@ import { cn } from '@/lib/utils';
 /**
  * Çip (koro-design `Cip`): listeyi süzen kısa seçenek. Seçim değişince liste hemen değişir, "Uygula" yok. Liste
  * sayfalarında çip **bağlantıdır** (adres = filtre durumu, JS'siz çalışır): seçili çip `aria-current="true"` + onay
- * simgesi (renk tek başına durumu taşımaz), iki temada da `mor` dolgu + beyaz yazı (koro-design#3 A1: gece temada
- * dolgu düğme lavantadır, seçili çip mor kalır). Dokunma hedefi 44 px.
+ * simgesi (renk tek başına durumu taşımaz; ayrı sayfaysa `page`), iki temada da `mor` dolgu + beyaz yazı (koro-design#3 A1: gece temada
+ * dolgu düğme lavantadır, seçili çip mor kalır). Dokunma hedefi 44 px;
+ * panelde 36 px, 1024 px altında yine 44 (koro-design panel.css `p2-cipler`).
  */
 export const chipClassName =
-  'inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full border-[1.5px] border-input bg-card px-4 text-[15px] font-semibold whitespace-nowrap text-foreground no-underline transition-colors hover:bg-accent focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring aria-[current=true]:border-koro-mor aria-[current=true]:bg-koro-mor aria-[current=true]:text-koro-mor-ustu panel:min-h-8 panel:px-3 panel:text-sm';
+  'inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full border-[1.5px] border-input bg-card px-4 text-[15px] font-semibold whitespace-nowrap text-foreground no-underline transition-colors hover:bg-accent focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring aria-[current]:border-koro-mor aria-[current]:bg-koro-mor aria-[current]:text-koro-mor-ustu panel:min-h-9 panel:max-lg:min-h-11 panel:text-sm';
 
 /** Bağlantı hedefi: yol ve (filtre) sorgusu; `Link` dili ekler. */
 export type ChipHref = string | { pathname: string; query?: Record<string, string> };
@@ -74,7 +75,7 @@ export function CipGrubu({
     <div
       role="group"
       aria-label={label}
-      className={cn('flex flex-wrap gap-2', className)}
+      className={cn('flex flex-wrap gap-2.5 panel:gap-2', className)}
       {...props}
     />
   );

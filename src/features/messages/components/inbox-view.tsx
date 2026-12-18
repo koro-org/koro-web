@@ -50,7 +50,7 @@ export function InboxView({ pending, all }: { pending: InboxRow[]; all: InboxRow
                 href={row.href}
                 aria-current={current ? 'page' : undefined}
                 className={cn(
-                  'flex min-h-19 items-center gap-3 border-b px-2 py-3 text-foreground max-[479px]:flex-wrap no-underline hover:bg-secondary focus-visible:outline-3 focus-visible:outline-ring',
+                  'flex min-h-19 items-center gap-3 border-t-[1.5px] px-2 py-3 text-foreground max-[479px]:flex-wrap no-underline hover:bg-secondary focus-visible:outline-3 focus-visible:outline-ring',
                   current && 'bg-secili-zemin',
                 )}
               >

@@ -39,7 +39,7 @@ export function Combobox({
   /** Seçili değer; seçim yoksa boş metin. */
   value: string;
   onChange: (value: string) => void;
-  /** Seçim yokken düğmede yazan metin. */
+  /** Seçim yokken düğmede yazan metin; `empty` varsa o da bir seçimdir, soluk yazılmaz. */
   placeholder: string;
   /** Seçimi kaldıran satırın metni ("Tüm sektörler"); verilmezse satır yok. */
   empty?: string;
@@ -75,10 +75,16 @@ export function Combobox({
           role="combobox"
           aria-expanded={open}
           aria-controls={open ? popupId : undefined}
-          className={cn('flex items-center justify-between gap-2 text-left', className)}
+          // Düzen sınıfı sonda: `fieldClasses.control`'ün `block`'u `flex`'i ezip oku yazının altına düşürüyordu.
+          className={cn(className, 'flex items-center justify-between gap-2 text-left')}
           {...trigger}
         >
-          <span className={cn('min-w-0 truncate', !selected && 'text-muted-foreground')}>
+          <span
+            className={cn(
+              'min-w-0 truncate',
+              !selected && empty === undefined && 'text-muted-foreground',
+            )}
+          >
             {selected?.label ?? placeholder}
           </span>
           <ChevronDownIcon aria-hidden="true" className="size-4.5 shrink-0" />

@@ -113,7 +113,7 @@ export function PrivacyForm({
     const locked = isMinor && key !== 'show_clubs_on_grant';
     const hintId = `${minorId}-${key}`;
     return (
-      <div key={key} className="flex flex-col gap-2 border-b py-5 [&_p]:m-0">
+      <div key={key} className="flex flex-col gap-2 border-t-[1.5px] py-5 [&_p]:m-0">
         <div className="flex items-start justify-between gap-4">
           <div className="flex min-w-0 flex-col gap-1">
             <span id={`${hintId}-label`} className="font-bold">
@@ -164,7 +164,7 @@ export function PrivacyForm({
         PRIVACY_CONSENT_PURPOSES.show_contact_on_grant,
       )}
       {row('show_clubs_on_grant', t('showClubs'), t('showClubsHint'))}
-      <div className="grid gap-4 py-5 sm:grid-cols-2">
+      <div className="grid gap-4 border-t-[1.5px] py-5 sm:grid-cols-2">
         <ChoiceSelect
           label={t('recommendation')}
           value={current.recommendation_choice}

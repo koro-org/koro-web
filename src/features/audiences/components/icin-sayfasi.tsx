@@ -101,7 +101,7 @@ export async function IcinSayfasi({ params, audience }: LocaleParams & { audienc
                   aria-hidden="true"
                   className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-card text-primary"
                 >
-                  <Icon className="size-5" />
+                  <Icon className="size-6" />
                 </span>
                 <span className="pt-2.5">{t(`${audience}.${ITEM_KEYS[index]!}`)}</span>
               </li>

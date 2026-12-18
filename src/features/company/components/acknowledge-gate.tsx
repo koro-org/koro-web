@@ -2,6 +2,8 @@
 
 import { type ReactNode, useId, useState } from 'react';
 
+import { fieldClasses } from '@/components/ui/field';
+
 /**
  * Geri alınamaz işlemin açık onay kapısı (WEB-013: sahiplik devri, şirketi kapatma). Uyarı metni her zaman görünür;
  * form (`children`) yalnız kullanıcı "anladım" kutusunu işaretleyince çizilir. Kutu kaldırılınca form ve içindeki
@@ -22,15 +24,18 @@ export function AcknowledgeGate({
   return (
     <div>
       <p id={`${id}-warning`}>{warning}</p>
-      <div>
+      <div className={fieldClasses.choice}>
         <input
           id={`${id}-ack`}
           type="checkbox"
+          className={fieldClasses.choiceInput}
           checked={acknowledged}
           aria-describedby={`${id}-warning`}
           onChange={(event) => setAcknowledged(event.target.checked)}
         />
-        <label htmlFor={`${id}-ack`}>{label}</label>
+        <label htmlFor={`${id}-ack`} className={fieldClasses.choiceLabel}>
+          {label}
+        </label>
       </div>
       {acknowledged ? children : null}
     </div>

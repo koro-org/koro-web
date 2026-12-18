@@ -80,3 +80,24 @@ describe('sınıfsız bağlantının zemine göre rengi', () => {
     },
   );
 });
+
+describe('seçim denetimleri (WEB-141)', () => {
+  // Beyaz ve mavi açık tema, gece koyu tema; işaret kendi dolgusunda, dolgu ve boş kutunun çizgisi zeminde ≥ 3:1.
+  it.each(["[data-theme='beyaz']", "[data-theme='mavi']", "[data-theme='gece']"])(
+    '%s: topuz, nokta, onay ve kutu çizgisi ayırt edilir (WCAG 1.4.11)',
+    (theme) => {
+      const t = block(`${theme} {`);
+      const pairs: [string, string][] = [
+        ['secili-nokta', 'primary'],
+        ['primary-foreground', 'primary'],
+        ['card', 'primary'],
+        ['primary', 'background'],
+        ['input', 'card'],
+        ['input', 'muted'],
+      ];
+      for (const [a, b] of pairs) {
+        expect(contrast(t[a]!, t[b]!), `${a} / ${b}`).toBeGreaterThanOrEqual(3);
+      }
+    },
+  );
+});

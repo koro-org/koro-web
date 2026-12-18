@@ -52,7 +52,7 @@ export default async function Page({ params }: LocaleParams) {
   const activeGrant = grants.items.some((g) => g.status === 'active');
   return (
     <SettingsPage title={t('settings.title')}>
-      <section aria-labelledby="gorunurluk">
+      <section aria-labelledby="gorunurluk" className="pt-8">
         <BolumBasligi id="gorunurluk">{t('page.visibility')}</BolumBasligi>
         {privacy ? (
           <PrivacyForm
@@ -61,24 +61,20 @@ export default async function Page({ params }: LocaleParams) {
             level={privacyLevel(privacy.discoverable, activeGrant)}
           />
         ) : (
-          <div className="pt-4">
-            <VerificationRequired />
-          </div>
+          <VerificationRequired />
         )}
       </section>
-      <section aria-labelledby={CONSENTS_SECTION_ID} className="scroll-mt-24">
+      <section aria-labelledby={CONSENTS_SECTION_ID} className="scroll-mt-24 pt-8">
         <BolumBasligi id={CONSENTS_SECTION_ID}>{t('page.consents')}</BolumBasligi>
-        <div className="pt-4">
-          <ConsentsManager
-            consents={consents}
-            audience={noticeAudience(me.signup_persona)}
-            mirroredInForm={Boolean(privacy)}
-          />
-        </div>
+        <ConsentsManager
+          consents={consents}
+          audience={noticeAudience(me.signup_persona)}
+          mirroredInForm={Boolean(privacy)}
+        />
       </section>
-      <section aria-labelledby={ACCESS_GRANTS_SECTION_ID} className="scroll-mt-24">
+      <section aria-labelledby={ACCESS_GRANTS_SECTION_ID} className="scroll-mt-24 pt-8">
         <BolumBasligi id={ACCESS_GRANTS_SECTION_ID}>{t('page.accessGrants')}</BolumBasligi>
-        <div className="flex flex-col gap-4 pt-4">
+        <div className="flex flex-col gap-4">
           <AccessGrants first={grants} />
           <CompanyBlocks first={blocks} />
         </div>

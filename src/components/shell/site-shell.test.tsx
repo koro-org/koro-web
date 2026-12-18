@@ -117,6 +117,24 @@ describe('SiteBottomBar (mobil alt çubuk)', () => {
     ).toBe(false);
   });
 
+  it.each([
+    ['/mesajlar/1', S.bottomBar.profile],
+    ['/kuluplerim', S.bottomBar.profile],
+    ['/ayarlar/gizlilik', S.bottomBar.profile],
+    ['/profil/ogrenci-dogrulama', S.bottomBar.profile],
+    ['/duyurular', S.bottomBar.discover],
+    ['/sirketler', S.bottomBar.discover],
+    ['/kaynaklar', S.bottomBar.discover],
+  ])('%s sayfasında tek seçili sekme: %s (WEB-141)', (pathname, name) => {
+    nav.pathname = pathname;
+    renderWithProviders(<SiteBottomBar labels={BAR} />);
+    const bar = screen.getByRole('navigation', { name: S.bottomBar.label });
+    const selected = within(bar)
+      .getAllByRole('link')
+      .filter((a) => a.hasAttribute('aria-current'));
+    expect(selected).toEqual([within(bar).getByRole('link', { name })]);
+  });
+
   it('okunmamış sayısı rozet ve gizli metin; 9’dan fazlası "9+"', () => {
     renderWithProviders(<SiteBottomBar labels={{ ...BAR, unread: '12 okunmamış' }} unread={12} />);
     const link = screen.getByRole('link', { name: /Bildirimler/ });

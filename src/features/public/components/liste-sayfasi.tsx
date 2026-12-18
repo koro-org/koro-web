@@ -27,8 +27,9 @@ export function ListeBasligi({ children, id }: { children: ReactNode; id?: strin
 /** Kart ızgarası (S1 `koro-sayfa-izgara`): 1 / 640 px'te 2 / 1024 px'te 4 (ya da 3) sütun. */
 export function listeIzgaraSinifi(columns: 3 | 4 = 4) {
   return cn(
-    'm-0 grid list-none grid-cols-1 gap-4 p-0 pb-14 sm:grid-cols-2 sm:gap-x-5 sm:gap-y-6',
-    columns === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3',
+    'm-0 grid list-none grid-cols-1 p-0 pb-14 sm:grid-cols-2',
+    // 3 sütun şirket satırlarıdır (S1 `koro-sirket-liste`): her yönde 12 px.
+    columns === 4 ? 'gap-4 sm:gap-x-5 sm:gap-y-6 lg:grid-cols-4' : 'gap-3 lg:grid-cols-3',
   );
 }
 

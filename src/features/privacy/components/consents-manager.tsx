@@ -1,5 +1,6 @@
 'use client';
 
+import { ChevronDownIcon } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
@@ -186,8 +187,14 @@ function ConsentHistory({
   const format = useFormatter();
   const pages = useCursorPages<ConsentDTO>(first, (cursor) => listMyConsents({ cursor }));
   return (
-    <details className="border-t-[1.5px] [&>summary]:flex [&>summary]:min-h-13 [&>summary]:cursor-pointer [&>summary]:items-center [&>summary]:font-bold">
-      <summary>{t('historyTitle')}</summary>
+    <details className="group border-t-[1.5px] [&>summary]:flex [&>summary]:min-h-13 [&>summary]:cursor-pointer [&>summary]:list-none [&>summary]:items-center [&>summary]:justify-between [&>summary]:gap-3 [&>summary]:font-bold [&>summary::-webkit-details-marker]:hidden">
+      <summary>
+        {t('historyTitle')}
+        <ChevronDownIcon
+          aria-hidden="true"
+          className="size-5 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none"
+        />
+      </summary>
       {pages.items.length === 0 ? (
         <p className="m-0 pb-4 text-muted-foreground">{t('historyEmpty')}</p>
       ) : (

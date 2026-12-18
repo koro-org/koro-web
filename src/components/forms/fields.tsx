@@ -12,6 +12,7 @@ import { useFormContext, useFormState, useWatch } from 'react-hook-form';
 
 import { chipClassName } from '@/components/koro/cip';
 import { FieldError, FieldHint, fieldClasses } from '@/components/ui/field';
+import { NativeSelect } from '@/components/ui/native-select';
 import { useKeyTranslator } from '@/lib/forms/use-api-form';
 import { cn } from '@/lib/utils';
 
@@ -281,7 +282,7 @@ export function ChoiceGroup({
       >
         {legend}
         {error ? <FieldError id={errorId}>{error}</FieldError> : null}
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2.5 panel:gap-2">
           {options.map((option, i) => {
             const id = i === 0 ? inputId : `${inputId}-${option.value}`;
             return (
@@ -439,7 +440,7 @@ export function SubmitButton({
 }
 
 /**
- * Açılır liste. Seçenekler sözleşmedeki enum'dan (ya da Go'dan gelen listeden) kurulur; `empty` verilirse en başta
+ * Açılır liste (`NativeSelect`: yerel seçim kutusu + ortak ok). Seçenekler sözleşmedeki enum'dan (ya da Go'dan gelen listeden) kurulur; `empty` verilirse en başta
  * değeri boş metin olan seçenek çıkar ("seçilmedi" / "temizle").
  */
 export function SelectField({
@@ -461,10 +462,9 @@ export function SelectField({
       <label htmlFor={inputId} className={fieldClasses.label}>
         {label}
       </label>
-      <select
+      <NativeSelect
         id={inputId}
         required={required}
-        className={fieldClasses.control}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy(hint ? hintId : false, error ? errorId : false)}
         {...register(name)}
@@ -475,7 +475,7 @@ export function SelectField({
             {option.label}
           </option>
         ))}
-      </select>
+      </NativeSelect>
       {hint ? <FieldHint id={hintId}>{hint}</FieldHint> : null}
       {error ? <FieldError id={errorId}>{error}</FieldError> : null}
     </div>

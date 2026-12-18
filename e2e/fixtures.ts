@@ -1,5 +1,5 @@
 import { faker } from '@faker-js/faker';
-import { http, HttpResponse } from 'msw';
+import { http, HttpResponse, type HttpResponseResolver } from 'msw';
 
 import {
   getAdminListClubClaimsMockHandler,
@@ -14,9 +14,12 @@ import {
   getGetEventFormMockHandler,
   getGetEventMockHandler,
   getGetEventResponseMock,
+  getGetMyTicketMockHandler,
   getListEventsMockHandler,
   getListMyRegistrationsMockHandler,
 } from '@/lib/api/generated/endpoints/events/events.msw';
+import { getSearchDiscoveryMockHandler } from '@/lib/api/generated/endpoints/discovery/discovery.msw';
+import { getQuoteOrderMockHandler } from '@/lib/api/generated/endpoints/orders/orders.msw';
 import {
   getGetMeMockHandler,
   getGetMeResponseMock,
@@ -71,12 +74,19 @@ import type {
   AdminOrgDTO,
   AdminReportDTO,
   ConversationDTO,
+  DiscoveryProfileList,
   EventFormDTO,
   ImportedEventDTO,
+  LegalPartyList,
   MessageDTO,
+  MyEduVerificationDTO,
+  NoticeDTO,
+  OrderDTO,
+  OrderQuoteDTO,
   OrgPublicDTO,
   ReportedMessagesDTO,
   RegistrationSelfDTO,
+  TicketDTO,
 } from '@/lib/api/generated/model';
 import {
   getGetOrgLegalPartyMockHandler,
@@ -585,9 +595,10 @@ const ACCEPTED_REQUEST = getGetMyContactRequestResponseMock({
 /** Panel özeti (WEB-072): Go `status=pending` süzgecinin taklidi; talepler sayfası bütün talepleri okur. */
 export const PENDING_REQUEST_SUBJECT = 'Kampüs elçiliği teklifi';
 
+export const PENDING_REQUEST_ID = '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c0e';
 const PENDING_REQUEST = {
   ...ACCEPTED_REQUEST,
-  request_id: '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c0e',
+  request_id: PENDING_REQUEST_ID,
   status: 'pending' as const,
   subject: PENDING_REQUEST_SUBJECT,
   conversation_id: undefined,
@@ -1189,7 +1200,202 @@ const MY_MEMBERSHIPS = {
   })),
 };
 
+/**
+ * Görüntü hâlleri (WEB-141; yalnız `e2e-shots/`). Sunucunun okuduğu yanıtlar yalnız bu oturum değerinde döner, öteki
+ * testlerin yanıtı değişmez. Tarayıcının okudukları (bilet, keşif, sepet önizlemesi; istek cookie'siz gelir) sabittir.
+ * Tutarlar kuruştur ve 100.000'i geçmez (`mock-api.ts` `sanitize` büyük tam sayıyı böler).
+ */
+export const SHOTS_SESSION_VALUE = 'e2e-goruntu';
+const shotsOnly =
+  (body: object): HttpResponseResolver =>
+  ({ request }) =>
+    request.headers.get('cookie')?.includes(`=${SHOTS_SESSION_VALUE}`)
+      ? HttpResponse.json(body)
+      : undefined;
+
+const SHOTS_REGISTRATION: RegistrationSelfDTO = {
+  ...MY_REGISTRATION,
+  confirmed_at: NOW,
+  event: {
+    ...MY_REGISTRATION.event,
+    org: { org_id: CLUB_ID, kind: 'club', name: ORGS[CLUB_ID]!.name, slug: CLUB_SLUG },
+  },
+};
+export const TICKET_MANUAL_CODE = 'K7M4-92QX';
+const TICKET: TicketDTO = {
+  ticket_id: '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7e10',
+  event: EVENT,
+  issued_at: NOW,
+  manual_code: TICKET_MANUAL_CODE,
+  qr_payload: `KORO1:e2e${'A'.repeat(40)}`,
+  version: 1,
+};
+
+/** Hiç doğrulanmamış öğrenci: yöntem formu (hesabın doğum tarihi kayıtlı). */
+const EDU_NONE: MyEduVerificationDTO = { status: 'none' };
+
+const PACKAGE_DELIVERABLES = [
+  { key: 'stand', label: 'Etkinlik alanında stant' },
+  { key: 'logo', label: 'Afişte logo' },
+];
+/** Teslimi bildirilmiş kalem: "Sıradaki adım" kartında onay ve itiraz düğmeleri. */
+const ORDER_TO_CONFIRM: OrderDTO = {
+  order_id: COMPANY_ID,
+  order_no: 'KRO-2026-000141',
+  org_id: COMPANY_ID,
+  view: 'buyer',
+  status: 'in_fulfilment',
+  model_code: 'A',
+  currency: 'TRY',
+  placed_at: '2026-10-20T09:00:00Z',
+  paid_at: '2026-10-22T09:00:00Z',
+  subtotal_amount: 80_000,
+  vat_amount: 16_000,
+  total_amount: 96_000,
+  payable_amount: 96_000,
+  paid_amount: 96_000,
+  lines: [
+    {
+      line_id: '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7e11',
+      offering_id: '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7e12',
+      title_snapshot: 'Kariyer günü standı',
+      seller: { org_id: CLUB_ID, name: ORGS[CLUB_ID]!.name },
+      deliverables: PACKAGE_DELIVERABLES,
+      quantity: 1,
+      unit_price_amount: 80_000,
+      net_amount: 80_000,
+      vat_rate_bp: 2000,
+      vat_amount: 16_000,
+      vat_withheld_amount: 0,
+      gross_amount: 96_000,
+      buyer_fee_amount: 0,
+      payable_amount: 96_000,
+      fulfillment_status: 'marked',
+      has_fulfillment_evidence: true,
+      fulfillment_evidence_file_state: 'clean',
+      dispute_window_ends_at: '2026-11-12T09:00:00Z',
+    },
+  ],
+};
+
+/** Dolu sepet: satırlar `sessionStorage` kaydıyla (`features/purchases/cart/store.ts`), önizleme bu yanıtla. */
+export const CART_LINES = [
+  {
+    offering_id: '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7e12',
+    quantity: '1',
+    title: 'Kariyer günü standı',
+  },
+  {
+    offering_id: '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7e13',
+    quantity: '2',
+    title: 'Bültende tanıtım',
+  },
+];
+export const CART_USER_ID = ME.user_id;
+const CART_UNIT_AMOUNTS = [40_000, 10_000];
+const cartQuoteLines = CART_LINES.map((line, i) => {
+  const unit = CART_UNIT_AMOUNTS[i]!;
+  const net = unit * Number(line.quantity);
+  const vat = net * 0.2;
+  return {
+    offering_id: line.offering_id,
+    title_snapshot: line.title,
+    seller: { org_id: CLUB_ID, name: ORGS[CLUB_ID]!.name },
+    deliverables: PACKAGE_DELIVERABLES,
+    quantity: Number(line.quantity),
+    unit_price_amount: unit,
+    net_amount: net,
+    vat_rate_bp: 2000,
+    vat_amount: vat,
+    vat_withheld_amount: 0,
+    gross_amount: net + vat,
+    buyer_fee_amount: 0,
+    payable_amount: net + vat,
+  };
+});
+const CART_QUOTE: OrderQuoteDTO = {
+  currency: 'TRY',
+  model_code: 'A',
+  lines: cartQuoteLines,
+  subtotal_amount: 60_000,
+  vat_amount: 12_000,
+  vat_withheld_amount: 0,
+  buyer_fee_amount: 0,
+  total_amount: 72_000,
+  payable_amount: 72_000,
+  koro_collect_amount: 72_000,
+  direct_to_payee_amount: 0,
+};
+const BUYER_PARTIES: LegalPartyList = {
+  items: [
+    {
+      party_id: '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7e14',
+      org_id: COMPANY_ID,
+      kind: 'buyer_company',
+      legal_type: 'company',
+      title: ORGS[COMPANY_ID]!.name,
+      status: 'verified',
+      verified_at: NOW,
+      vat_status: 'vat_payer',
+      tax_ids_masked: true,
+      documents: [],
+      created_at: NOW,
+      updated_at: NOW,
+    },
+  ],
+};
+
+export const DISCOVERY_DEPARTMENT = 'Endüstri Mühendisliği';
+const anonProfile = (
+  anonId: string,
+  classYear: number,
+  department: string,
+  skills: readonly string[],
+): DiscoveryProfileList['items'][number] => ({
+  anon_id: anonId,
+  class_year: classYear,
+  degree_level: 'bachelor',
+  department: { department_id: `${anonId}-bolum`, name: department },
+  expected_graduation_year: 2030 - classYear,
+  experiences: [{ kind: 'internship', title: 'Yaz stajı', start_year: 2025, end_year: 2025 }],
+  languages: [{ language_code: 'en', level: 'B2' }],
+  profile_completeness: 4,
+  skills: skills.map((name, i) => ({ skill_id: `${anonId}-${i}`, name, level: 3 })),
+  university: { university_id: UNIVERSITY_ID, name: ORGS[UNIVERSITY_ID]!.name },
+});
+const DISCOVERY_RESULTS: DiscoveryProfileList = {
+  below_threshold: false,
+  items: [
+    anonProfile('a7k2m9', 3, DISCOVERY_DEPARTMENT, ['Veri analizi', 'SQL', 'Sunum']),
+    anonProfile('c4t8x1', 4, 'Bilgisayar Mühendisliği', ['Go', 'PostgreSQL']),
+    anonProfile('p9r3v6', 2, 'İşletme', ['Pazarlama', 'Etkinlik yönetimi']),
+  ],
+};
+
+/** Kayıt formunun süzgeçsiz okuduğu metinler; yalnız görüntüde, `page.route` ile verilir (metin uydurma). */
+export const REGISTRATION_NOTICES = [
+  LEGAL_PRIVACY_NOTICE,
+  {
+    ...LEGAL_PRIVACY_NOTICE,
+    notice_version_id: '0190a000-0000-7000-8000-0000000000e2',
+    kind: 'terms_of_use',
+    title: 'E2E koşulları',
+    body_md: 'E2E sınama gövdesi, gerçek metin değildir.',
+  },
+] as NoticeDTO[];
+
 export const fixtureHandlers = [
+  http.get(`*/api/v1/me/registrations/${REGISTRATION_ID}`, shotsOnly(SHOTS_REGISTRATION)),
+  http.get('*/api/v1/me/edu-verification', shotsOnly(EDU_NONE)),
+  http.get(
+    '*/api/v1/me/contact-requests',
+    shotsOnly({ items: [PENDING_REQUEST, ACCEPTED_REQUEST] }),
+  ),
+  http.get(`*/api/v1/orders/${COMPANY_ID}`, shotsOnly(ORDER_TO_CONFIRM)),
+  http.get(`*/api/v1/orgs/${COMPANY_ID}/legal-parties`, shotsOnly(BUYER_PARTIES)),
+  getGetMyTicketMockHandler(TICKET),
+  getSearchDiscoveryMockHandler(DISCOVERY_RESULTS),
+  getQuoteOrderMockHandler({ orders: [CART_QUOTE] }),
   http.get('*/api/v1/me/memberships', () => HttpResponse.json(MY_MEMBERSHIPS)),
   // Toplanan etkinlikler (WEB-092): üniversite sayfası, ayrıntısı (WEB-099) ve kulüp önerileri sabit tek kayıt.
   http.get(`*/api/v1/imported-events/${IMPORTED_EVENT_ID}`, () =>

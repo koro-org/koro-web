@@ -291,6 +291,20 @@ describe('EtkinlikSatiri, KulupKarti, UniversiteKutusu, BosDurum, KirpmaKapak', 
     expect(kirpmaKadraji('kulup-1')).toBe(kirpmaKadraji('kulup-1'));
     const seen = new Set(Array.from({ length: 40 }, (_, i) => kirpmaKadraji(`kulup-${i}`)));
     expect([...seen].sort()).toEqual([...KIRPMA_KADRAJLARI].sort());
+    const ton = renderWithProviders(
+      <>
+        <KirpmaKapak kadraj="genis" tonZemin />
+        <KirpmaKapak kadraj="genis" />
+        <KirpmaKapak kadraj="oluk" tonZemin />
+      </>,
+    );
+    // Ton zemin yalnız istenince ve yalnız beyaz kadrajda (WEB-141).
+    expect(
+      [...ton.container.querySelectorAll('[data-slot=kirpma-kapak]')].map((e) =>
+        e.className.includes('bg-(--kirpma-zemin)'),
+      ),
+    ).toEqual([true, false, false]);
+    ton.unmount();
     const { container } = renderWithProviders(<KirpmaKapak kadraj="oluk" label="Kariyer" />);
     expect(container.textContent).toBe('Kariyer');
     expect(container.firstElementChild!.getAttribute('class')).toContain('bg-koro-mor');

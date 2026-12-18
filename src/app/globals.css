@@ -50,6 +50,10 @@
   --perde: #1b103566; /* öneri: sheet arka perdesi */
   --golge-katman: 0 12px 32px #1b10351f; /* öneri: açılır pencere gölgesi */
   --s1-kapak-cizgi: #1b10351f; /* öneri: kapak kenar çizgisi */
+  --secili-nokta: #ffd23f; /* anahtarın topuzu, seçili radyonun noktası: mor üstünde limon */
+  --kirpma-zemin: #e9f0ff; /* etkinlik kartında beyaz kadrajların zemini (`koro-kirpma--zemin-ton`) */
+  --gece-kutu: #1b1035; /* koyu yönlendirme kutusu (`koro-yonlendirme__oge--gece`) */
+  --gece-kutu-cizgi: transparent;
   /* Grafik paleti (öneri): sıra sabit; mor, mandalina, derin mavi, limon, diğer. */
   --veri-1: #6c3bf5;
   --veri-2: #e85a2a;
@@ -97,6 +101,10 @@
   --perde: #1b103566; /* öneri: sheet arka perdesi */
   --golge-katman: 0 12px 32px #1b10351f; /* öneri: açılır pencere gölgesi */
   --s1-kapak-cizgi: #1b10351f; /* öneri: kapak kenar çizgisi */
+  --secili-nokta: #ffd23f; /* anahtarın topuzu, seçili radyonun noktası: mor üstünde limon */
+  --kirpma-zemin: #ffffff; /* etkinlik kartında beyaz kadrajların zemini (`koro-kirpma--zemin-ton`) */
+  --gece-kutu: #1b1035; /* koyu yönlendirme kutusu (`koro-yonlendirme__oge--gece`) */
+  --gece-kutu-cizgi: transparent;
   /* Grafik paleti (öneri): sıra sabit; mor, mandalina, derin mavi, limon, diğer. */
   --veri-1: #6c3bf5;
   --veri-2: #e85a2a;
@@ -150,6 +158,10 @@
     --perde: #000000a6;
     --golge-katman: 0 12px 32px #00000066;
     --s1-kapak-cizgi: #ffffff29;
+    --secili-nokta: #1b1035; /* lavanta üstünde koyu: 8,17:1 (limon 1,52:1) */
+    --kirpma-zemin: #ffffff;
+    --gece-kutu: #33245e;
+    --gece-kutu-cizgi: #4a3b7a;
     --veri-1: #8f6bff;
     --veri-2: #f2622f;
     --veri-3: #6a86ff;
@@ -198,6 +210,10 @@
   --perde: #000000a6;
   --golge-katman: 0 12px 32px #00000066;
   --s1-kapak-cizgi: #ffffff29;
+  --secili-nokta: #1b1035; /* lavanta üstünde koyu: 8,17:1 (limon 1,52:1) */
+  --kirpma-zemin: #ffffff;
+  --gece-kutu: #33245e;
+  --gece-kutu-cizgi: #4a3b7a;
   --veri-1: #8f6bff;
   --veri-2: #f2622f;
   --veri-3: #6a86ff;
@@ -679,6 +695,93 @@
   :where([role='alert']:not([class])) {
     color: var(--color-destructive);
     font-weight: 500;
+  }
+}
+
+/*
+ * Onay kutusu ve radyo (WEB-141; koro-design `koro-secim input`, site.css ve panel.css): yerel girdi, `appearance: none`
+ * ile kendi kutusu; işaret `::after` (onay çizgisi / nokta). Boy `--secim-boy`: site 22 px, `fieldClasses.choiceInput`
+ * panelde 32 (1024 altında 44) yapar. `::before` sitede dokunma alanını 44 px'e büyütür. Klavye, ad ve durum yerel
+ * girdinindir; odak halkası taban `:focus-visible`. Zorlanmış renklerde tarayıcının kendi denetimi geri gelir.
+ */
+@utility secim-kutusu {
+  --secim-isaret: var(--primary-foreground);
+  position: relative;
+  display: inline-grid;
+  flex-shrink: 0;
+  place-content: center;
+  width: var(--secim-boy, 22px);
+  height: var(--secim-boy, 22px);
+  appearance: none;
+  border: 1.5px solid var(--input);
+  border-radius: 6px;
+  background-color: var(--card);
+  cursor: pointer;
+  &:where([data-density='panel'] *) {
+    --secim-isaret: var(--card);
+    border-width: 2px;
+    border-radius: 8px;
+  }
+  &::before {
+    content: '';
+    position: absolute;
+    /* dolgu kutusuna göre: 1,5 px kenar da eklenir */
+    inset: calc((var(--secim-boy, 22px) - 44px) / 2 - 1.5px);
+  }
+  &:where([data-density='panel'] *)::before {
+    content: none;
+  }
+  &[type='radio'] {
+    border-radius: 9999px;
+  }
+  &:checked,
+  &[type='checkbox']:indeterminate {
+    border-color: var(--primary);
+    background-color: var(--primary);
+  }
+  &[aria-invalid='true'] {
+    border-color: var(--destructive);
+  }
+  &[type='checkbox']:checked::after {
+    content: '';
+    width: calc(var(--secim-boy, 22px) * 0.28);
+    height: calc(var(--secim-boy, 22px) * 0.5);
+    margin-top: calc(var(--secim-boy, 22px) * -0.12);
+    border: solid var(--secim-isaret);
+    border-width: 0 2.5px 2.5px 0;
+    transform: rotate(45deg);
+  }
+  &[type='checkbox']:indeterminate::after {
+    content: '';
+    width: calc(var(--secim-boy, 22px) * 0.5);
+    height: 0;
+    margin-top: 0;
+    border: solid var(--secim-isaret);
+    border-width: 0 0 2.5px;
+    transform: none;
+  }
+  &[type='radio']:checked::after {
+    content: '';
+    width: calc(var(--secim-boy, 22px) * 0.45);
+    height: calc(var(--secim-boy, 22px) * 0.45);
+    border-radius: 9999px;
+    background-color: var(--secili-nokta);
+  }
+  &[type='radio']:where([data-density='panel'] *):checked::after {
+    width: calc(var(--secim-boy, 22px) * 0.34);
+    height: calc(var(--secim-boy, 22px) * 0.34);
+    background-color: var(--secim-isaret);
+  }
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+  @media (forced-colors: active) {
+    appearance: auto;
+    &::before,
+    &::after {
+      display: none;
+    }
   }
 }
 

@@ -21,12 +21,15 @@ export function FollowButton({
   name,
   initial,
   size = 'default',
+  tone = 'default',
 }: {
   orgId: string;
   /** Kuruluşun adı (toast metni). */
   name: string;
   initial: boolean;
   size?: 'default' | 'sm';
+  /** "Takip et"in görünüşü: birincil (başlık) ya da sessiz (gönderi sayfası, S1 `koro-dugme--sessiz`). */
+  tone?: 'default' | 'secondary';
 }) {
   const t = useTranslations('follows.actions');
   const { tk } = useKeyTranslator();
@@ -58,7 +61,7 @@ export function FollowButton({
           if (following) setConfirming(true);
           else void follow();
         }}
-        className={buttonVariants({ variant: following ? 'secondary' : 'default', size })}
+        className={buttonVariants({ variant: following ? 'secondary' : tone, size })}
       >
         {following ? <UserCheckIcon aria-hidden="true" /> : <UserPlusIcon aria-hidden="true" />}
         {following ? t('following') : t('follow')}

@@ -11,7 +11,7 @@ import type { SectorOption } from '../sectors';
 
 const ID = 'sirket-sektor';
 const CONTROL =
-  'min-h-11 w-full max-w-80 rounded-full border-[1.5px] border-input bg-card px-4 text-[15px] font-semibold text-foreground focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring';
+  'min-h-11 w-full rounded-full sm:max-w-80 border-[1.5px] border-input bg-card px-4 text-[15px] font-semibold text-foreground focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring';
 
 /**
  * Şirketler listesinin sektör süzgeci (WEB-129; koro-design#3 A17: çok seçenekte çip değil seçici). Listenin GET formu

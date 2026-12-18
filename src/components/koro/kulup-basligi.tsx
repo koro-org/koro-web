@@ -66,12 +66,7 @@ export function KulupBasligi({
           />
         )}
       </div>
-      <div
-        className={cn(
-          'flex flex-wrap items-end gap-x-4 gap-y-3 px-5 pb-4 md:px-10 md:pb-5',
-          !tabs && 'pb-5 md:pb-8',
-        )}
-      >
+      <div className={cn('flex flex-wrap items-end gap-x-4 gap-y-3 px-5 pb-4 md:px-10 md:pb-5')}>
         <Amblem
           name={data.name}
           abbr={data.abbr}
@@ -99,7 +94,18 @@ export function KulupBasligi({
           {social}
         </div>
         {actions ? (
-          <div className="relative flex flex-[1_1_100%] flex-wrap items-center gap-3 md:flex-none [&>a:first-child]:max-md:flex-1 [&>button:first-child]:max-md:flex-1">
+          // 768 px altında ilk satır "Takip et" (kalan genişlik) + paylaş + `⋯`, ikinci satır tam genişlik "Kulübe katıl"
+          // (E24, geçici sıralama): `order` yalnız burada; DOM ve sekme sırası geniş ekranla aynı.
+          <div
+            className={cn(
+              'relative flex flex-[1_1_100%] flex-wrap items-center gap-2 md:flex-none md:gap-3',
+              'max-md:[&>:is(a,button):first-child]:flex-1 max-md:[&>:is(a,button):first-child]:px-4 max-md:[&>:is(a,button):first-child]:whitespace-nowrap',
+              'max-md:[&>[data-slot=more-actions]]:order-1',
+              'max-md:[&>[data-slot=org-join]]:order-2 max-md:[&>[data-slot=org-join]]:basis-full max-md:[&>[data-slot=org-join]>:is(a,button)]:w-full',
+              '[&_[data-slot=share-button]]:size-12.5 [&_[data-slot=share-button]_svg]:size-5',
+              '[&>:is(a,button)_svg]:size-4.5',
+            )}
+          >
             {actions}
           </div>
         ) : null}

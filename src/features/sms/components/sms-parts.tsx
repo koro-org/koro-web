@@ -84,7 +84,8 @@ export function ResendControl({
       {state.exhausted ? (
         <p>{exhausted}</p>
       ) : (
-        <p>
+        // Esnek satır: bekleme metni sığmayınca tek blok hâlinde alta iner, düğmenin yanından kırılmaz.
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <button
             type="button"
             className={buttonClassName ?? buttonVariants({ variant: 'outline' })}
@@ -97,7 +98,7 @@ export function ResendControl({
             {state.pending ? t('sending') : children}
           </button>
           {waiting ? (
-            <span id={waitId} className="ms-2 text-sm text-muted-foreground">
+            <span id={waitId} className="text-sm text-muted-foreground">
               {t('resendIn', { wait: waitText(state.left) })}
             </span>
           ) : null}

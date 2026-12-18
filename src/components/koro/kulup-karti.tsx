@@ -20,7 +20,8 @@ const AMBLEM_TONES = [
   'bg-koro-limon text-koro-limon-ustu',
 ] as const;
 const AMBLEM_SIZES = {
-  sm: 'size-10 rounded-xl text-sm',
+  // S1 `koro-amblem--mini`: 32 px, 10 px köşe.
+  sm: 'size-8 rounded-[10px] border-0 text-[13px]',
   md: 'size-[76px] rounded-[22px] border-4 text-2xl',
   lg: 'size-28 rounded-[30px] border-[5px] text-4xl',
 } as const;

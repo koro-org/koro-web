@@ -1,4 +1,4 @@
-import { ArrowUpRightIcon } from 'lucide-react';
+import { ExternalLinkIcon } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 
 import { cn } from '@/lib/utils';
@@ -123,7 +123,7 @@ export function KaynakSatiri({
           className="inline-flex items-center gap-0.5 font-semibold text-primary underline-offset-2 hover:underline"
         >
           {source.kind === 'instagram' ? t('viewOnInstagram') : t('openPage')}
-          <ArrowUpRightIcon aria-hidden="true" className="size-4" />
+          <ExternalLinkIcon aria-hidden="true" className="size-4" />
           <span className="sr-only"> {t('newTab')}</span>
         </a>
       ) : null}

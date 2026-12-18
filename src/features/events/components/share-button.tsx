@@ -59,6 +59,7 @@ export function ShareButton({
   return (
     <button
       type="button"
+      data-slot="share-button"
       onClick={share}
       aria-label={label}
       title={label}

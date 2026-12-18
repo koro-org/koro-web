@@ -14,15 +14,21 @@ export const fieldClasses = {
   // `m-0`: taban `main p` alt boşluğu ipucunu/hatayı girdinin altına taşıyınca alanlar arası boşluğu büyütüyordu.
   hint: 'm-0 text-sm text-muted-foreground',
   error: 'm-0 text-sm font-medium text-destructive',
-  /** koro-design `FormAlani`: 52 px (panelde 36 px), 14 px köşe, 1,5 px kontrol çizgisi; hatada 2 px kırmızı kenar. */
+  /** koro-design `FormAlani`: 52 px (panelde 36, 1024 px altında 44), 14 px köşe, 1,5 px kontrol çizgisi; hatada 2 px kırmızı kenar. */
   control:
-    'block min-h-13 w-full max-w-xl rounded-md border-[1.5px] border-input bg-card px-4 py-2 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-2 aria-invalid:border-destructive panel:min-h-9 panel:px-3 panel:py-1.5 panel:text-sm',
+    'block min-h-13 w-full max-w-xl rounded-md border-[1.5px] border-input bg-card px-4 py-2 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-2 aria-invalid:border-destructive panel:min-h-9 panel:max-lg:min-h-11 panel:px-3 panel:py-1.5 panel:text-sm',
   textarea: 'min-h-28 py-3 leading-normal',
   file: 'block w-full max-w-xl text-sm file:mr-3 file:min-h-11 file:rounded-full file:border-0 file:bg-secondary file:px-4 file:font-semibold file:text-secondary-foreground',
-  /** Onay kutusu / radyo ve etiketi yan yana. */
-  choice: 'flex min-h-11 items-start gap-3 py-1',
-  choiceInput: 'mt-0.5 size-5.5 shrink-0 accent-primary',
-  choiceLabel: 'text-sm leading-6',
+  /**
+   * Onay kutusu / radyo ve etiketi yan yana (`secim-kutusu`, globals.css): sitede 22 px kutu, panelde 32 px ve 36 px
+   * satır; panelin 1024 px altında kutu ve satır 44 px (koro-design panel.css `koro-secim`). Etiketin ilk satırı kutunun
+   * ortasına düşer, uzun etiket ve açıklama altına sarar.
+   */
+  choice:
+    'flex min-h-11 items-start gap-3 py-1 panel:min-h-9 panel:gap-2 panel:py-0.5 panel:max-lg:min-h-11 panel:max-lg:py-0',
+  choiceInput:
+    'secim-kutusu mt-0.5 panel:mt-0 panel:[--secim-boy:32px] panel:max-lg:[--secim-boy:44px]',
+  choiceLabel: 'text-sm leading-6 panel:py-1 panel:max-lg:py-2.5',
   fieldset: 'mb-4 min-w-0 rounded-lg border p-4',
   /** Çip grubunun başlığı (çerçevesiz; yanında "N seçili"). */
   chipLegend: 'mb-2 flex items-baseline gap-2 p-0 text-sm font-semibold',

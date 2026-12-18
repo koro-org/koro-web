@@ -35,12 +35,19 @@ export async function PostSummaryList({
           <CardListItem key={post.post_id}>
             <article aria-labelledby={`post-${post.post_id}`} className="flex flex-col gap-1">
               <Heading id={`post-${post.post_id}`} className="my-0 text-lg">
-                <Link href={postPath(post.post_id)}>{postTitle(post)}</Link>
+                {/* Öteki kart başlıkları gibi koyu ve çizgisiz; üzerine gelince çizgi. */}
+                <Link
+                  href={postPath(post.post_id)}
+                  className="text-foreground no-underline hover:underline"
+                >
+                  {postTitle(post)}
+                </Link>
               </Heading>
               {post.published_at || post.edited_at ? (
                 <p className="text-sm text-muted-foreground">
                   {post.published_at ? <EventTime value={post.published_at} /> : null}
-                  {post.edited_at ? ` · ${t('edited')}` : null}
+                  {post.published_at && post.edited_at ? ' · ' : null}
+                  {post.edited_at ? t('edited') : null}
                 </p>
               ) : null}
               {excerpt ? <p className="text-sm">{excerpt}</p> : null}

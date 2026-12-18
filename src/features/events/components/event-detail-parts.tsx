@@ -1,4 +1,4 @@
-import { ArrowUpRightIcon, BadgeCheckIcon, CircleAlertIcon } from 'lucide-react';
+import { BadgeCheckIcon, CircleAlertIcon, ExternalLinkIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ComponentType, ReactNode } from 'react';
 
@@ -42,7 +42,12 @@ export function EventMedia({
   return (
     <>
       <KirpmaKapak seed={seed} ratio="kare" decorative className="w-full md:hidden" />
-      <KirpmaKapak seed={seed} ratio="dikey" decorative className="hidden w-full md:block" />
+      <KirpmaKapak
+        seed={seed}
+        ratio="dikey"
+        decorative
+        className="hidden aspect-[4/5] w-full md:block"
+      />
     </>
   );
 }
@@ -196,7 +201,7 @@ export function ExternalAction({
         className={cn(buttonVariants({ variant: 'default' }))}
       >
         {children}
-        <ArrowUpRightIcon aria-hidden="true" />
+        <ExternalLinkIcon aria-hidden="true" />
         <span className="sr-only">{newTab}</span>
       </a>
     </span>

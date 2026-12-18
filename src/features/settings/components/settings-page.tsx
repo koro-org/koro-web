@@ -11,7 +11,8 @@ import { SettingsMenu } from './settings-menu';
 export function SettingsPage({ title, children }: { title: ReactNode; children: ReactNode }) {
   return (
     <main id="main">
-      <SayfaBasligi>{title}</SayfaBasligi>
+      {/* `koro-form-sayfa__baslik`: öteki sayfalardan 16 px yukarıda. */}
+      <SayfaBasligi className="-mt-4">{title}</SayfaBasligi>
       <div className="lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-10">
         <SettingsMenu />
         <div className="flex max-w-[720px] min-w-0 flex-col gap-5 [&>*]:mb-0">{children}</div>
