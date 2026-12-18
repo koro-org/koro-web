@@ -1,5 +1,9 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+
+import type { Page } from '@playwright/test';
+
+import tr from '@/messages/tr.json' with { type: 'json' };
 
 import {
   ANON_PROFILE_ID,
@@ -10,6 +14,7 @@ import {
   IMPORTED_EVENT_ID,
   RECORD_ID,
   REGISTRATION_ID,
+  SUSPENDED_COMPANY_SESSION_VALUE,
   UNCLAIMED_CLUB_SLUG,
   UNIVERSITY_ID,
 } from '../e2e/fixtures';
@@ -17,16 +22,17 @@ import { fillPattern, routeParam } from '../e2e/routes';
 
 /**
  * Tasarım karşılaştırma görüntüleri (WEB-118): koro-design `teslim/{site,panel}/ekranlar.json`'daki her ekranın
- * koro-web'deki karşılığı. Ekran listesi, öncelik, varsayılan kullanıcı ve hedef görüntüler JSON'dan; yalnız rota
- * burada elle eşlenir (ürün rotası prototip adından farklı: NOTLAR §2 + WEB-109…114 rota kararları). Yalnız varsayılan
- * hâl çekilir (yan pencere açılmaz, `durum`/`adim` sorgusu yok); kayıt kimlikleri e2e fikstürlerinden.
+ * koro-web'deki karşılığı. Rota ve oturum burada elle eşlenir (ürün rotası prototip adından farklı: NOTLAR §2 +
+ * WEB-109…114 rota kararları); ad, öncelik ve hedef görüntüler JSON'dan. Tasarım klasörü olmayan makinede (CI,
+ * WEB-140) aynı ekranlar bu eşlemeden, hedefsiz çekilir. Bu ekranların yalnız varsayılan hâli çekilir (`durum`/`adim`
+ * sorgusu yok); açılır kutu, ikinci adım gibi hâller `EK`'te. Kayıt kimlikleri e2e fikstürlerinden.
  */
 export type Yuzey = 'site' | 'panel';
 export type Kullanici = 'anonim' | 'ogrenci' | 'yonetici';
 export type Tema = 'beyaz' | 'gece';
 
-/** Rota ya da "rota yok" gerekçesi (manifest'e yazılır, ekran atlanır). */
-type Eslem = { rota: string; not?: string } | { rotaYok: string };
+/** Rota ya da "rota yok" gerekçesi (manifest'e yazılır, ekran atlanır). `oturum`: sitede öğrenci oturumuyla açılır. */
+type Eslem = { rota: string; oturum?: true; not?: string } | { rotaYok: string };
 
 /** Şirket panelinin kökü (oturumdaki kişi `company_owner`: prototipin "Yönetici" rolü). */
 const SIRKET = `/sirket/${COMPANY_ID}`;
@@ -43,25 +49,25 @@ const SITE: Readonly<Record<string, Eslem>> = {
   universite: { rota: `/universiteler/${UNIVERSITY_ID}` },
   giris: { rota: '/giris' },
   kayit: { rota: '/kayit' },
-  biletler: { rota: '/biletler' },
-  bilet: { rota: `/biletler/${REGISTRATION_ID}` },
+  biletler: { rota: '/biletler', oturum: true },
+  bilet: { rota: `/biletler/${REGISTRATION_ID}`, oturum: true },
   kulupler: { rota: '/kulupler' },
   universiteler: { rota: '/universiteler' },
   // Varsayılan hâl "hazır": belirteç adresin parçasında (`#token=`), sayfa onay düğmesini gösterir.
   dogrula: { rota: `/dogrula#token=e2e${'A'.repeat(40)}` },
-  'ogrenci-dogrulama': { rota: '/profil/ogrenci-dogrulama' },
-  bildirimler: { rota: '/bildirimler' },
-  mesajlar: { rota: '/mesajlar' },
+  'ogrenci-dogrulama': { rota: '/profil/ogrenci-dogrulama', oturum: true },
+  bildirimler: { rota: '/bildirimler', oturum: true },
+  mesajlar: { rota: '/mesajlar', oturum: true },
   // Varsayılan hâl "talep": bekleyen iletişim talebi (fikstürde sabit talep kabul edilmiş, öteki kimlik bekleyen).
-  konusma: { rota: `/mesajlar/talepler/${RECORD_ID}` },
-  profil: { rota: '/profil' },
-  kuluplerim: { rota: '/kuluplerim' },
-  gizlilik: { rota: '/ayarlar/gizlilik' },
+  konusma: { rota: `/mesajlar/talepler/${RECORD_ID}`, oturum: true },
+  profil: { rota: '/profil', oturum: true },
+  kuluplerim: { rota: '/kuluplerim', oturum: true },
+  gizlilik: { rota: '/ayarlar/gizlilik', oturum: true },
   hata: { rota: '/bulunmayan-sayfa', not: '404 hâli (durum=bulunamadi)' },
-  duyurular: { rota: '/duyurular' },
+  duyurular: { rota: '/duyurular', oturum: true },
   gonderi: { rota: `/gonderiler/${RECORD_ID}`, not: 'gönderi sözleşmeden üretilmiş taklit yanıt' },
   'sifre-sifirla': { rota: '/sifre-sifirla' },
-  ayarlar: { rota: '/ayarlar/hesap', not: 'varsayılan adım: hesap' },
+  ayarlar: { rota: '/ayarlar/hesap', oturum: true, not: 'varsayılan adım: hesap' },
   kaynaklar: { rota: '/kaynaklar' },
   hukuki: { rota: '/aydinlatma-metni', not: 'varsayılan adım: aydınlatma' },
   sirketler: { rota: '/sirketler' },
@@ -100,8 +106,9 @@ const PANEL: Readonly<Record<string, Eslem>> = {
 
 /**
  * Tasarımı olmayan kurum panelleri (WEB-124): kulüp, üniversite ve yönetim panellerinden temsilci ekranlar (sınıfsız
- * başlık ve taban öğe stilinin en çok göründüğü sayfalar). Hedef görüntü yok; önce/sonra karşılaştırması için. Yol
- * kalıbı e2e rota envanterinin parametreleriyle dolar; anahtar `kurum-<kalıp>` (`npm run shots -- -g kurum-`).
+ * başlık ve taban öğe stilinin en çok göründüğü sayfalar; toplama: WEB-133, WEB-135). Hedef görüntü yok; önce/sonra
+ * karşılaştırması için. Yol kalıbı e2e rota envanterinin parametreleriyle dolar; anahtar `kurum-<kalıp>`
+ * (`npm run shots -- -g kurum-`).
  */
 const KURUM: readonly string[] = [
   '/kulup/[org]',
@@ -120,6 +127,131 @@ const KURUM: readonly string[] = [
   '/admin/finans/faturalar',
   '/admin/finans/iadeler',
   '/admin/finans/kuruluslar/[kurulus]/alacaklilar/[alacakli]',
+  '/admin/toplama/kaynaklar',
+  '/admin/toplama/cikislar',
+];
+
+type EkEkran = Pick<
+  Ekran,
+  'yuzey' | 'anahtar' | 'ad' | 'kullanici' | 'hazirla' | 'oturumDegeri'
+> & {
+  rota: string;
+};
+
+const ETIKET = {
+  sifirla: tr.auth.reset,
+  alan: tr.auth.fields,
+  sektorAra: tr.ui.comboboxSearch,
+} as const;
+
+/** Parola sıfırlamada SMS yolu: istek formu → kod ekranı (Go'nun 1. adımı, WEB-127). */
+async function smsKodEkrani(page: Page) {
+  const { sifirla, alan } = ETIKET;
+  await page
+    .getByRole('textbox', { name: alan.email, exact: true })
+    .fill('e2e-ogrenci@example.test');
+  await page.getByRole('radio', { name: sifirla.channelSms, exact: true }).check();
+  await page.getByRole('button', { name: sifirla.requestSubmit, exact: true }).click();
+  await page.getByRole('heading', { name: sifirla.smsTitle }).waitFor();
+}
+
+/** Aramalı seçici açık (`Combobox`, WEB-129). */
+async function seciciyiAc(page: Page, etiket: string) {
+  await page.getByRole('combobox', { name: etiket, exact: true }).click();
+  await page.getByPlaceholder(ETIKET.sektorAra).waitFor();
+}
+
+/**
+ * Varsayılan hâli yetmeyen ekranlar (WEB-140; WEB-124…138'in değiştirdikleri): `hazirla` sayfa yüklendikten sonra
+ * istenen hâle getirir, `oturumDegeri` taklidin başka bir hesap/kurum durumu döndürdüğü oturumdur. Hedef görüntü yok.
+ */
+const EK: readonly EkEkran[] = [
+  {
+    yuzey: 'site',
+    anahtar: 'sifre-sifirla-sms-kod',
+    ad: 'Parola sıfırlama, SMS: kod',
+    kullanici: 'anonim',
+    rota: '/sifre-sifirla',
+    hazirla: smsKodEkrani,
+  },
+  {
+    yuzey: 'site',
+    anahtar: 'sifre-sifirla-sms-parola',
+    ad: 'Parola sıfırlama, SMS: yeni parola',
+    kullanici: 'anonim',
+    rota: '/sifre-sifirla',
+    hazirla: async (page) => {
+      const { sifirla, alan } = ETIKET;
+      await smsKodEkrani(page);
+      await page.getByRole('textbox', { name: alan.smsCode, exact: true }).fill('123456');
+      await page.getByRole('button', { name: sifirla.smsVerifySubmit, exact: true }).click();
+      await page.getByRole('heading', { name: sifirla.newTitle }).waitFor();
+    },
+  },
+  {
+    yuzey: 'site',
+    anahtar: 'davet-ozet',
+    ad: 'Davet: oturumlu, kurum ve rol özeti',
+    kullanici: 'ogrenci',
+    rota: `/davet#token=e2e${'A'.repeat(40)}`,
+    hazirla: (page) => page.getByText(tr.invitations.introFor.company, { exact: true }).waitFor(),
+  },
+  {
+    yuzey: 'site',
+    anahtar: 'sirketler-sektor',
+    ad: 'Şirketler: sektör seçici açık',
+    kullanici: 'anonim',
+    rota: '/sirketler',
+    hazirla: (page) => seciciyiAc(page, tr.public.filters.sector),
+  },
+  {
+    yuzey: 'site',
+    anahtar: 'kulup-duyurular',
+    ad: 'Kulübün bütün duyuruları',
+    kullanici: 'anonim',
+    rota: `/kulupler/${CLUB_SLUG}/duyurular`,
+  },
+  {
+    yuzey: 'panel',
+    anahtar: 'genel-bakis-askida',
+    ad: 'Ana sayfa: askıya alma bandı',
+    kullanici: 'yonetici',
+    rota: SIRKET,
+    oturumDegeri: SUSPENDED_COMPANY_SESSION_VALUE,
+    hazirla: (page) => page.getByText(tr.org.shell.statuses.suspended, { exact: true }).waitFor(),
+  },
+  {
+    yuzey: 'panel',
+    anahtar: 'ayarlar-sektor',
+    ad: 'Ayarlar: sektör seçici açık',
+    kullanici: 'yonetici',
+    rota: `${SIRKET}/profil`,
+    hazirla: (page) => seciciyiAc(page, tr.company.details.sector),
+  },
+  {
+    yuzey: 'panel',
+    anahtar: 'kurum-admin-kurulus-askiya-al',
+    ad: 'Yönetim: kuruluşu askıya alma formu',
+    kullanici: 'yonetici',
+    rota: `/admin/kuruluslar/${COMPANY_ID}`,
+    hazirla: async (page) => {
+      const { suspend, orgReason } = tr.admin.orgs.actions;
+      await page.getByRole('button', { name: suspend, exact: true }).click();
+      await page.getByRole('textbox', { name: orgReason, exact: true }).waitFor();
+    },
+  },
+  {
+    yuzey: 'panel',
+    anahtar: 'kurum-admin-toplama-cikis-ekle',
+    ad: 'Yönetim: hesabı okumayı durdur formu',
+    kullanici: 'yonetici',
+    rota: '/admin/toplama/cikislar',
+    hazirla: async (page) => {
+      const { title } = tr.admin.ingest.optOut;
+      await page.getByRole('button', { name: title, exact: true }).click();
+      await page.getByRole('dialog', { name: title, exact: true }).waitFor();
+    },
+  },
 ];
 
 export const ESLEMLER: Readonly<Record<Yuzey, Readonly<Record<string, Eslem>>>> = {
@@ -127,10 +259,21 @@ export const ESLEMLER: Readonly<Record<Yuzey, Readonly<Record<string, Eslem>>>> 
   panel: PANEL,
 };
 
-export const TEMALAR: readonly Tema[] = ['beyaz', 'gece'];
-export const GENISLIKLER: Readonly<Record<Yuzey, readonly number[]>> = {
-  site: [1280, 360],
-  panel: [1280],
+/**
+ * Çekilen genişlik ve temalar. Karanlık, hedefi olan genişliklerde (site 1280 ve 360, panel 1280); panelin 360 px'i
+ * hedefsizdir, yalnız beyaz (WEB-140).
+ */
+export const CEKIMLER: Readonly<
+  Record<Yuzey, readonly { genislik: number; temalar: readonly Tema[] }[]>
+> = {
+  site: [
+    { genislik: 1280, temalar: ['beyaz', 'gece'] },
+    { genislik: 360, temalar: ['beyaz', 'gece'] },
+  ],
+  panel: [
+    { genislik: 1280, temalar: ['beyaz', 'gece'] },
+    { genislik: 360, temalar: ['beyaz'] },
+  ],
 };
 /** Görüntü penceresinin yüksekliği (tam sayfa çekilir; yalnız ilk düzeni etkiler). */
 export const YUKSEKLIK: Readonly<Record<number, number>> = { 1280: 800, 360: 740 };
@@ -148,6 +291,10 @@ export type Ekran = {
   rota?: string;
   atla?: string;
   not?: string;
+  /** Çekimden önce sayfayı istenen hâle getirir (`EK`). */
+  hazirla?: (page: Page) => Promise<void>;
+  /** Varsayılan sahte oturum yerine taklidin tanıdığı değer (`e2e/fixtures.ts`). */
+  oturumDegeri?: string;
   /** Hedef görüntülerin mutlak yolları (`<ekran>--<tema>-<genişlik>.jpg`). */
   hedefler: string[];
 };
@@ -155,22 +302,21 @@ export type Ekran = {
 type JsonEkran = {
   anahtar: string;
   ad: string;
-  oncelik: string;
+  oncelik?: string;
   goruntuler?: string[];
-  haller?: { kullanici?: { varsayilan?: string } };
 };
 
-/** Prototipin varsayılan kullanıcısı → oturum: panelde "oturum" yönetici, sitede "ogrenci"; yoksa anonim. */
-function kullaniciOf(yuzey: Yuzey, varsayilan: string | undefined): Kullanici {
-  if (yuzey === 'panel') return 'yonetici';
-  return varsayilan === 'ogrenci' ? 'ogrenci' : 'anonim';
+function tasarimEkranlari(kok: string, yuzey: Yuzey): JsonEkran[] {
+  const dosya = path.join(kok, 'teslim', yuzey, 'ekranlar.json');
+  return (JSON.parse(readFileSync(dosya, 'utf8')) as { ekranlar: JsonEkran[] }).ekranlar;
 }
 
 /**
- * `koro-design` kökündeki `teslim/<yüzey>/ekranlar.json`'dan ekran listesi (eşlemesiz ekran da listede, atlanır),
- * ardından hedefsiz kurum paneli ekranları (`KURUM`).
+ * Ekran listesi. Tasarım kökü verilirse ekranlar, öncelikleri ve hedef görüntüleri `teslim/<yüzey>/ekranlar.json`'dan
+ * (eşlemesiz ekran da listede, atlanır); verilmezse eşlemenin kendisinden, hedefsiz. Ardından her iki durumda hedefsiz
+ * ekranlar (`EK`, `KURUM`).
  */
-export function ekranlariYukle(tasarimKoku: string): Ekran[] {
+export function ekranlariYukle(kok: string | undefined): Ekran[] {
   const kurum = KURUM.map((desen): Ekran => ({
     yuzey: 'panel',
     anahtar: `kurum-${desen.replace(/[[\]]/g, '').split('/').filter(Boolean).join('-')}`,
@@ -180,26 +326,45 @@ export function ekranlariYukle(tasarimKoku: string): Ekran[] {
     rota: fillPattern(desen, routeParam),
     hedefler: [],
   }));
+  const ek = EK.map((e): Ekran => ({ ...e, oncelik: 'ek', hedefler: [] }));
   const tasarim = (['site', 'panel'] as const).flatMap((yuzey) => {
-    const dosya = path.join(tasarimKoku, 'teslim', yuzey, 'ekranlar.json');
-    const { ekranlar } = JSON.parse(readFileSync(dosya, 'utf8')) as { ekranlar: JsonEkran[] };
+    const eslemler = ESLEMLER[yuzey];
+    const ekranlar = kok
+      ? tasarimEkranlari(kok, yuzey)
+      : Object.keys(eslemler).map((anahtar): JsonEkran => ({ anahtar, ad: anahtar }));
     return ekranlar.map((e): Ekran => {
-      const eslem = ESLEMLER[yuzey][e.anahtar];
+      const eslem = eslemler[e.anahtar];
+      const oturumlu = eslem && 'rota' in eslem && eslem.oturum;
       const ortak = {
         yuzey,
         anahtar: e.anahtar,
         ad: e.ad,
-        oncelik: e.oncelik,
-        kullanici: kullaniciOf(yuzey, e.haller?.kullanici?.varsayilan),
-        hedefler: (e.goruntuler ?? []).map((g) => path.join(tasarimKoku, g)),
-      };
-      if (!ONCELIKLER.has(e.oncelik)) return { ...ortak, atla: `öncelik ${e.oncelik}: çekilmez` };
+        oncelik: e.oncelik ?? 'bilinmiyor',
+        kullanici: yuzey === 'panel' ? 'yonetici' : oturumlu ? 'ogrenci' : 'anonim',
+        hedefler: (e.goruntuler ?? []).map((g) => path.join(kok ?? '', g)),
+      } satisfies Ekran;
+      if (e.oncelik && !ONCELIKLER.has(e.oncelik)) {
+        return { ...ortak, atla: `öncelik ${e.oncelik}: çekilmez` };
+      }
       if (!eslem) return { ...ortak, atla: 'rota yok: e2e-shots/ekranlar.ts eşlemesi eksik' };
       if ('rotaYok' in eslem) return { ...ortak, atla: `rota yok: ${eslem.rotaYok}` };
       return { ...ortak, rota: eslem.rota, not: eslem.not };
     });
   });
-  return [...tasarim, ...kurum];
+  return [...tasarim, ...ek, ...kurum];
+}
+
+/**
+ * Tasarım deposunun kökü: `KORO_DESIGN_DIR` (verilip bulunamazsa hata) ya da varsayılan yerel yol. Klasör yoksa (CI)
+ * ya da değişken boşsa `undefined`: ekranlar hedefsiz çekilir.
+ */
+export function tasarimKoku(varsayilan: string): string | undefined {
+  const verilen = process.env.KORO_DESIGN_DIR;
+  if (verilen === '') return undefined;
+  const kok = verilen ?? varsayilan;
+  if (existsSync(path.join(kok, 'teslim'))) return kok;
+  if (verilen) throw new Error(`KORO_DESIGN_DIR içinde teslim/ yok: ${verilen}`);
+  return undefined;
 }
 
 /** Hedefle aynı kök ad: `<ekran>--<tema>-<genişlik>`. */
