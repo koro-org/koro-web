@@ -24,7 +24,8 @@ import { IDEMPOTENCY_HEADER, newIdempotencyKey } from '@/lib/idempotency';
  * `Idempotency-Key` + cihaz saati. Aynı kodun yeniden denemesi (ağ hatası) **aynı taramayı** gönderir: Go ilk cevabı
  * yineler, çift giriş olmaz; cevap gelince sonraki kod yeni taramadır. İş sonuçları 200'dür (`result`): giriş
  * yapıldı, daha önce okutuldu (ilk okutma zamanı + okutan), onaylı değil, bilet geçersiz, başka etkinliğin bileti,
- * bulunamadı; son ikisinde katılımcı bilgisi gelmez. Katılımcı yalnız ad + soyadı baş harfiyle gösterilir.
+ * bulunamadı; son ikisinde katılımcı bilgisi gelmez. Katılımcı yalnız ad + soyadı baş harfiyle gösterilir; düzenleyen
+ * askıdayken Go katılımcıyı ve okutanı göndermez (BE-251), sonuç adsız yazılır.
  */
 const schema = z.object({ manual_code: filled(CreateCheckinBody.shape.manual_code.unwrap()) });
 
@@ -125,10 +126,12 @@ function CheckinResult({ result }: { result?: CheckinResultDTO }) {
           </p>
           {result.result === 'already_checked_in' && result.previous ? (
             <p>
-              {t('previous', {
-                time: time(result.previous.checked_in_at),
-                staff: result.previous.staff_display,
-              })}
+              {result.previous.staff_display
+                ? t('previous', {
+                    time: time(result.previous.checked_in_at),
+                    staff: result.previous.staff_display,
+                  })
+                : t('previousNoStaff', { time: time(result.previous.checked_in_at) })}
             </p>
           ) : null}
         </div>

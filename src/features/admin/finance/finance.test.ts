@@ -420,6 +420,12 @@ describe('IBAN: yanıtlarda ve görünüm modellerinde tam değer yok (BE-129)',
     expect(contains(view, 'sig=x')).toBe(false);
     expect(view.iban_masked).toBe(MASKED);
     expect(view.hasReceipt).toBe(true);
+    expect(view.receiptPartyOnly).toBe(false);
+    // Kaydın tarafı olan yönetici (BE-248): dekont temiz, adres yok.
+    expect(
+      toPayoutAdminView({ ...dto, receipt_file_state: 'clean', receipt_url: undefined })
+        .receiptPartyOnly,
+    ).toBe(true);
     expect(toPayoutAdminView({ ...dto, status: 'approved' }).hasReceipt).toBe(false);
     expect(view.amount).toBe(108000000);
   });

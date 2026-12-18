@@ -18,7 +18,7 @@ import type {
 import { formatUsdMicros } from '@/lib/money';
 import { MOVED_PATHS } from '@/lib/routes';
 import tr from '@/messages/tr.json';
-import { server } from '@/test/msw';
+import { problem, server } from '@/test/msw';
 import { renderWithProviders } from '@/test/render';
 import { resolveServerTree } from '@/test/server-tree';
 
@@ -254,7 +254,7 @@ const EVENT2: AdminImportedEventDTO = {
 
 describe('onay kuyruğu', () => {
   const drawQueue = (
-    status: 'pending_review' | 'imported' = 'pending_review',
+    status: 'pending_review' | 'imported' | 'hidden' = 'pending_review',
     events = [EVENT, EVENT2],
   ) =>
     renderWithProviders(
@@ -357,6 +357,48 @@ describe('onay kuyruğu', () => {
     expect(within(panel).queryByRole('button', { name: /Onayla/ })).toBeNull();
     expect(within(panel).queryByRole('button', { name: /Reddet/ })).toBeNull();
   });
+
+  it('kaynaktaki değişiklik (BE-250): bekleyende neyin denetleneceği, gizlide kaynağın geri getirebileceği', async () => {
+    const changed: AdminImportedEventDTO = { ...EVENT, review_reasons: ['source_changed'] };
+    const { unmount } = drawQueue('pending_review', [changed]);
+    fireEvent.keyDown(document.body, { key: 'j' });
+    expect(await screen.findByText(Q.reviewReasons.source_changed)).toBeTruthy();
+    expect(screen.getByText(Q.sourceChangedNote)).toBeTruthy();
+    unmount();
+    drawQueue('hidden', [{ ...changed, hidden_reason: 'source_withdrawn' }]);
+    fireEvent.keyDown(document.body, { key: 'j' });
+    expect(
+      await screen.findByText(
+        `Gizlenme nedeni: ${T.hiddenReasons.source_withdrawn} ${Q.sourceWithdrawnNote}`,
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText(Q.sourceChangedNote)).toBeNull();
+  });
+
+  it.each([
+    ['pending_review', 'approve'],
+    ['hidden', 'status'],
+  ] as const)(
+    'hesabı çıkmış kaydın %s hâlinden yayımı 422: neden kayıt dilinde, kayıt listeye döner',
+    async (status, path) => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      server.use(
+        problem('post', `/api/v1/admin/ingest/imported-events/:id/${path}`, {
+          status: 422,
+          code: 'ingest.account_opted_out',
+        }),
+      );
+      drawQueue(status, [EVENT]);
+      fireEvent.keyDown(document.body, { key: 'j' });
+      await screen.findByRole('region', { name: 'ArtLab atölyesi' });
+      fireEvent.keyDown(document.body, { key: 'a' });
+      await act(async () => {
+        vi.advanceTimersByTime(UNDO_MS + 100);
+      });
+      expect(await screen.findByText(Q.optedOut)).toBeTruthy();
+      expect(await screen.findByRole('link', { name: /ArtLab/ })).toBeTruthy();
+    },
+  );
 
   it('kuyruk boşsa "Kuyruk boş."', () => {
     renderWithProviders(<ReviewQueue status="pending_review" first={{ items: [] }} />);

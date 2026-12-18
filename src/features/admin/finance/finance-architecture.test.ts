@@ -18,7 +18,7 @@ import { describe, expect, it } from 'vitest';
  * - Alacak tahsilatında kalem kimliği elle yazılmaz: alacaklı araması + Go'nun açık alacak kalemlerinden seçim.
  * - IBAN girdileri otomatik doldurmasız; isteğe bağlı anahtarlı uçta IBAN'lı gövde `Idempotency-Key` almaz.
  * - İmzalı adresler (banka hesabı kanıtı, hukuki taraf belgesi) yalnız tıklanınca `openSignedDownload` + `NO_STORE`;
- *   kullanımdan kalkan dekont alanı (`receipt_url`) hiç okunmaz (dekont `PayoutDetails` → `downloadOrgPayoutReceipt`).
+ *   kullanımdan kalkan dekont alanı (`receipt_url`) burada okunmaz (taraf işareti `payouts/view.ts`; dekont `PayoutDetails` → `downloadOrgPayoutReceipt`).
  * - `match_confidence` yalnız gösterim: sıralama/süzme/otomatik eşleştirme yok, referans kodu formda ön dolu değil.
  * - Havale, taraf ve sipariş aramaları yalnız bileşen belleğinde (yönlendirici/URL API'si yok).
  * - Geri alınamaz para adımları açık onay kutusu (`warning` → `AcknowledgeGate`) arkasında.
@@ -242,6 +242,12 @@ describe('finans yönetimi: imzalı adresler ve dekont', () => {
 });
 
 describe('finans yönetimi: eşleştirme ve dört göz', () => {
+  it('tarafın 403’ü bütün finans ekranlarında taraf notu (BE-229, BE-256)', () => {
+    expect(file('app/[locale]/(admin)/admin/finans/layout.tsx')).toMatch(
+      /<ProblemAudienceProvider audience="party">\{children\}/,
+    );
+  });
+
   it('match_confidence yalnız gösterim: sıralama/süzme yok', () => {
     const users = offenders(/\bmatch_confidence\b/).sort();
     expect(users).toEqual(

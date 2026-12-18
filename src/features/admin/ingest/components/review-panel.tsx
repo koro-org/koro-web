@@ -46,8 +46,9 @@ function Field({
 /**
  * Kuyruk panelinin içeriği (07 §4.6): yalnız karar verdiren bilgi. Çıkarılan alanlar (tarih/saat, yer, kulüp, kategori),
  * güven (sayı ve düzey), kuyruğa düşme nedenleri (Go `review_reasons`, insan diliyle), kanıt alıntısı ve kanıtın
- * göstermediği alanlar (`evidence_missing`: sarı kenar), kaynak ("Kaynağı aç ↗"). Afiş: admin DTO'sunda görsel alanı
- * yok (BE-238 afiş kopyası gelince eklenir).
+ * göstermediği alanlar (`evidence_missing`: sarı kenar), kaynak ("Kaynağı aç ↗"). Kaynaktaki değişiklik (BE-250):
+ * `source_changed` bekleyen kayıtta neyin denetleneceğini, `source_withdrawn` gizli kayıtta kaynağın geri
+ * getirebileceğini söyler. Afiş: admin DTO'sunda görsel alanı yok (BE-238 afiş kopyası gelince eklenir).
  */
 export function ReviewPanel({ event }: { event: AdminImportedEventDTO }) {
   const t = useTranslations('admin.ingest.queue');
@@ -117,6 +118,9 @@ export function ReviewPanel({ event }: { event: AdminImportedEventDTO }) {
               </li>
             ))}
           </ul>
+          {event.status === 'pending_review' && event.review_reasons.includes('source_changed') ? (
+            <p className="mt-2 mb-0 text-sm">{t('sourceChangedNote')}</p>
+          ) : null}
           {event.review_reasons.includes('club_unreviewed') ? (
             <Link
               href={{ pathname: ADMIN_PATHS.importedClubs, query: { [REVIEW_PARAM]: '1' } }}
@@ -138,6 +142,7 @@ export function ReviewPanel({ event }: { event: AdminImportedEventDTO }) {
       {event.hidden_reason ? (
         <p className="m-0 text-sm">
           {t('hiddenBecause', { reason: label('admin.ingest.hiddenReasons', event.hidden_reason) })}
+          {event.hidden_reason === 'source_withdrawn' ? <> {t('sourceWithdrawnNote')}</> : null}
         </p>
       ) : null}
 

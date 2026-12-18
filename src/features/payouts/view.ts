@@ -2,8 +2,8 @@ import type { PayoutDTO } from '@/lib/api/generated/model';
 
 /**
  * Hakediş ödemesi görünüm modeli (WEB-012; saf, birim testli). Yalnız gösterilen alanlar (izin listesi). Dekont
- * adresi hiç okunmaz (kullanımdan kalkan `receipt_url` dahil; BE-127): dekont yalnız ödenmiş hakedişte vardır, adres
- * tıklanınca `downloadOrgPayoutReceipt` ile alınır (`PayoutReceiptDownload`). IBAN yalnız Go'nun maskeli değeri.
+ * adresi görünüme hiç girmez (kullanımdan kalkan `receipt_url` dahil; BE-127): dekont yalnız ödenmiş hakedişte vardır,
+ * adres tıklanınca `downloadOrgPayoutReceipt` ile alınır (`PayoutReceiptDownload`). IBAN yalnız Go'nun maskeli değeri.
  */
 export type PayoutView = Pick<
   PayoutDTO,
@@ -23,7 +23,16 @@ export type PayoutView = Pick<
   | 'failure_reason'
   | 'items'
   | 'receipt_file_state'
-> & { hasReceipt: boolean };
+> & { hasReceipt: boolean; receiptPartyOnly: boolean };
+
+/**
+ * Okur kaydın tarafı olan kuruluşun üyesi mi (BE-248, BE-254): Go ona ödenmiş hakedişi temiz dekontla ama dekont adresi
+ * olmadan döndürür. Adresin yalnız **yokluğuna** bakılır, değeri okunmaz. Alan sözleşmeden kalkarsa tip denetimi burada
+ * durur: o zaman not bu işaretten çıkarılamaz.
+ */
+export const receiptPartyOnly = (
+  dto: Pick<PayoutDTO, 'status' | 'receipt_file_state' | 'receipt_url'>,
+): boolean => dto.status === 'paid' && dto.receipt_file_state === 'clean' && !dto.receipt_url;
 
 export function toPayoutView(dto: PayoutDTO): PayoutView {
   return {
@@ -49,5 +58,6 @@ export function toPayoutView(dto: PayoutDTO): PayoutView {
     })),
     receipt_file_state: dto.receipt_file_state,
     hasReceipt: dto.status === 'paid',
+    receiptPartyOnly: receiptPartyOnly(dto),
   };
 }

@@ -24,10 +24,11 @@ type Props = { params: Promise<{ locale: string; org: string; etkinlik: string }
 /**
  * Kapı (WEB-010): elle kod girişi, sayaç, son okutmalar (geçersiz kılma) ve yoklamayı kesinleştirme. Etkinlik
  * görevlileri de açar (Go `E` hücreleri); diğer sekmeler onlara 403 olur. Kamera ile QR okuma bu sürümde yok.
+ * Kuruluş askıdayken kapı açık kalır ama ad göstermez (BE-251).
  */
 export default async function Page({ params }: Props) {
   return guardOrgPage(async () => {
-    const { event } = await openEventPage(params, 'club');
+    const { ctx, event } = await openEventPage(params, 'club');
     const id = event.data.event_id;
     const [t, stats, checkins] = await Promise.all([
       getTranslations('checkin'),
@@ -42,6 +43,11 @@ export default async function Page({ params }: Props) {
         {!event.data.checkin_enabled ? (
           <Notice role="status" variant="warning" className="mb-4">
             {t('disabled')}
+          </Notice>
+        ) : null}
+        {ctx.org.status === 'suspended' ? (
+          <Notice role="note" className="mb-4">
+            {t('namesHidden')}
           </Notice>
         ) : null}
         <p>{t('cameraNote')}</p>

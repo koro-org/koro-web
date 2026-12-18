@@ -115,7 +115,10 @@ export function SourcePanel({
             </div>
           </DescriptionList>
           {isOptedOut(source) ? (
-            <p className="m-0 text-sm">{t('detail.optedOut')}</p>
+            <p className="m-0 text-sm">
+              {t('detail.optedOut')}{' '}
+              <Link href={ADMIN_PATHS.ingestOptOuts}>{t('detail.optedOutLink')}</Link>
+            </p>
           ) : (
             <SourceSettings key={source.updated_at} source={source} />
           )}

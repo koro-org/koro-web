@@ -40,7 +40,7 @@ import type {
   AdminRejectInputBodyReason,
 } from '@/lib/api/generated/model';
 import { useCursorPages } from '@/lib/api/cursor-pages';
-import { okData } from '@/lib/api/http';
+import { ApiError, okData } from '@/lib/api/http';
 import { problemMessageKey } from '@/lib/api/problems';
 import { useKeyTranslator } from '@/lib/forms/use-api-form';
 import { IDEMPOTENCY_HEADER, newIdempotencyKey } from '@/lib/idempotency';
@@ -151,7 +151,11 @@ export function ReviewQueue({
       return next;
     });
 
-  const errorText = (error: unknown) => tk(problemMessageKey(error, has, audience));
+  // Hesabı çıkmış kaynağın kaydı yayına alınamaz (BE-253): kaynağın değil, kaydın dilinde söylenir.
+  const errorText = (error: unknown) =>
+    error instanceof ApiError && error.code === 'ingest.account_opted_out'
+      ? t('optedOut')
+      : tk(problemMessageKey(error, has, audience));
 
   const send = (
     event: AdminImportedEventDTO,

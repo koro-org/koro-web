@@ -19,7 +19,9 @@ import { useIdempotencyKeeper } from '@/lib/idempotency';
 /**
  * Son okutmalar (`listCheckins`, en yeni önce; katılımcı ad + soyadı baş harfi; WEB-010). Yönetici (etkinlik yöneticisi
  * görevli ya da düzenleyici yöneticisi) bir girişi gerekçeyle geçersiz kılar (`voidCheckin`); kayıt yeniden "onaylı"
- * olur. Yoklama kapandıktan sonra geçersiz kılma yoktur (Go 409). Devam sayfaları istemcide, imleç URL'de değil.
+ * olur. Yoklama kapandıktan sonra geçersiz kılma yoktur (Go 409). Düzenleyen askıdayken ad boş
+ * gelir (BE-251): "Ad gizli" yazılır, Go'nun o sürede reddettiği geçersiz kılma gösterilmez. Devam sayfaları
+ * istemcide, imleç URL'de değil.
  */
 export function CheckinListView({ eventId, first }: { eventId: string; first: CheckinList }) {
   const t = useTranslations('checkin.list');
@@ -37,14 +39,16 @@ export function CheckinListView({ eventId, first }: { eventId: string; first: Ch
         {pages.items.map((c) => (
           <CardListItem key={c.checkin_id}>
             <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span className="font-medium">{c.attendee_display}</span>
+              <span className={c.attendee_display ? 'font-medium' : 'text-muted-foreground'}>
+                {c.attendee_display || t('hiddenName')}
+              </span>
               <span className="text-sm text-muted-foreground">{t(`methods.${c.method}`)}</span>
               <time dateTime={c.scanned_at}>
                 {format.dateTime(new Date(c.scanned_at), { timeStyle: 'short' })}
               </time>
               {c.voided ? <Badge variant="destructive">{t('voided')}</Badge> : null}
             </p>
-            {!c.voided ? (
+            {!c.voided && c.attendee_display ? (
               <ReasonAction
                 id={`checkin-void-${c.checkin_id}`}
                 label={t('void', { name: c.attendee_display })}

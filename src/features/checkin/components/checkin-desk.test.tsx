@@ -4,13 +4,14 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { CheckinResultDTO } from '@/lib/api/generated/model';
+import type { CheckinItemDTO, CheckinResultDTO } from '@/lib/api/generated/model';
 import { ensureWebCrypto } from '@/test/files';
 import { navigationMock } from '@/test/navigation-mock';
 import { server } from '@/test/msw';
 import { renderWithProviders } from '@/test/render';
 
 import { CheckinDesk } from './checkin-desk';
+import { CheckinListView } from './checkin-list';
 
 vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation-mock')).navigationMock);
 
@@ -85,5 +86,47 @@ describe('CheckinDesk (elle kod)', () => {
     await user.click(screen.getByRole('button', { name: 'Girişi kaydet' }));
     expect(await screen.findByText('Bu bilet daha önce okutuldu')).toBeTruthy();
     expect(screen.getByText(/İlk okutma: 19:05 · Ali V\./)).toBeTruthy();
+  });
+
+  it('düzenleyen askıda (BE-251): sonuç adsız, ayraç sarkmaz', async () => {
+    server.use(
+      handler(
+        [],
+        [
+          {
+            result: 'already_checked_in',
+            previous: { checked_in_at: '2026-11-05T16:05:00Z', staff_display: '' },
+          },
+        ],
+      ),
+    );
+    renderWithProviders(<CheckinDesk eventId={EVENT} />);
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText('Bilet kodu'), 'AAAA-BBBB');
+    await user.click(screen.getByRole('button', { name: 'Girişi kaydet' }));
+    expect(await screen.findByText('İlk okutma: 19:05')).toBeTruthy();
+  });
+});
+
+describe('CheckinListView', () => {
+  const scan = (over: Partial<CheckinItemDTO>): CheckinItemDTO => ({
+    checkin_id: '0190a000-0000-7000-8000-00000000e0c1',
+    attendee_display: 'Deniz Y.',
+    method: 'qr',
+    scanned_at: '2026-11-05T16:05:00Z',
+    voided: false,
+    ...over,
+  });
+  it('ad varsa geçersiz kılma adla; askıda "Ad gizli", geçersiz kılma yok', () => {
+    const { unmount } = renderWithProviders(
+      <CheckinListView eventId={EVENT} first={{ items: [scan({})] }} />,
+    );
+    expect(screen.getByRole('button', { name: 'Deniz Y.: girişi geçersiz kıl' })).toBeTruthy();
+    unmount();
+    renderWithProviders(
+      <CheckinListView eventId={EVENT} first={{ items: [scan({ attendee_display: '' })] }} />,
+    );
+    expect(screen.getByText('Ad gizli')).toBeTruthy();
+    expect(screen.queryByRole('button')).toBeNull();
   });
 });

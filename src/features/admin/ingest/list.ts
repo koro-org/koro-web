@@ -1,4 +1,7 @@
-import { AdminRejectInputBodyReason } from '@/lib/api/generated/model';
+import {
+  AdminListSocialOptOutsPlatform,
+  AdminRejectInputBodyReason,
+} from '@/lib/api/generated/model';
 import type {
   AdminListImportedEventsStatus,
   AdminListIngestSourcesHealth,
@@ -27,6 +30,8 @@ export const SOURCE_PARAM = 'kaynak';
 export const OUTCOME_PARAM = 'sonuc';
 export const UNIVERSITY_PARAM = 'universite';
 export const RUN_DATE_PARAM = 'tarih';
+/** Çıkışların platform süzgeci (Go enum'u). */
+export const PLATFORM_PARAM = 'platform';
 
 // --- Onay kuyruğu (07 §4.6 KU; Q-82, BE-233) ---
 
@@ -136,11 +141,14 @@ export const HEALTH_VARIANT = {
 } as const satisfies Record<Health, 'success' | 'warning' | 'destructive' | 'outline'>;
 
 /**
- * Hesabın sahibi kalıcı çıkmış (`paused_reason=optout`, BE-221): Go açmayı 422 `ingest.account_opted_out` ile reddeder,
- * bu yüzden Sürdür ve ayarlar gösterilmez.
+ * Hesabın sahibi çıkmış (`paused_reason=optout`, BE-221): çıkış geri alınana kadar Go açmayı 422
+ * `ingest.account_opted_out` ile reddeder, bu yüzden Sürdür ve ayarlar gösterilmez. Geri alınınca neden `admin` olur.
  */
 export const isOptedOut = (source: Pick<IngestSourceDTO, 'paused_reason'>) =>
   source.paused_reason === 'optout';
+
+/** Çıkış kaydedilebilen platformlar, sözleşme sırasıyla (form ve liste süzgeci). */
+export const OPT_OUT_PLATFORMS = Object.values(AdminListSocialOptOutsPlatform);
 
 /** Kaynak yan panelinin adresi (`[kaynak]` rotası da buraya yönlenir); liste süzgeci (`durum`) korunur. */
 export const sourcePanelHref = (

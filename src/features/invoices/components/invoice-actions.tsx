@@ -19,13 +19,15 @@ import {
 import type { ReplacePDFInputBody } from '@/lib/api/generated/model';
 import { UploadInvoiceBody } from '@/lib/api/generated/zod/billing/billing.zod';
 import { okData } from '@/lib/api/http';
+import { ProblemAudienceProvider } from '@/lib/api/problem-audience';
 import { NO_STORE, openSignedDownload } from '@/lib/download';
 import { blankAsUndefined, filled } from '@/lib/forms/schema';
 import { useApiForm } from '@/lib/forms/use-api-form';
 
 /**
  * Fatura belgesi (WEB-012; 03 §5.18):
- * - PDF indirme (`downloadInvoicePdf`): ≤ 5 dk imzalı adres yalnız tıklanınca, önbelleksiz (`openSignedDownload`).
+ * - PDF indirme (`downloadInvoicePdf`): ≤ 5 dk imzalı adres yalnız tıklanınca, önbelleksiz (`openSignedDownload`);
+ *   kaydın tarafı olan personele 403 → düğmenin yanında taraf notu (BE-254, BE-256, `partyErrors`; yüklemede de).
  * - Belge yükleme (`uploadInvoice`; k29): alacaklının alıcıya kestiği hizmet faturasının PDF'i + numara + tarih + tür
  *   (`invoice_pdf` org adına yüklenir). Doğrulamayı **yükleyenden farklı** bir finans yöneticisi yapar (dört göz, Go).
  * - Reddedilmiş PDF'i yenileme (`replaceInvoicePdf`, BE-154b; `billing.invoice.upload` k29): düzenleyen org (org adına)
@@ -38,7 +40,11 @@ export const openInvoicePdf = (invoiceId: string) =>
 
 export function InvoicePdfDownload({ invoiceId }: { invoiceId: string }) {
   const t = useTranslations('invoices');
-  return <ActionButton run={() => openInvoicePdf(invoiceId)}>{t('downloadPdf')}</ActionButton>;
+  return (
+    <ProblemAudienceProvider audience="party">
+      <ActionButton run={() => openInvoicePdf(invoiceId)}>{t('downloadPdf')}</ActionButton>
+    </ProblemAudienceProvider>
+  );
 }
 
 export function ReplaceInvoicePdf({ invoiceId, orgId }: { invoiceId: string; orgId?: string }) {
@@ -47,11 +53,15 @@ export function ReplaceInvoicePdf({ invoiceId, orgId }: { invoiceId: string; org
     return okData(await replaceInvoicePdf(invoiceId, body, { headers: keyFor(body) }));
   };
   return (
-    <ReplaceEvidence
-      id={`invoice-${invoiceId}-replace-pdf`}
-      target={orgId === undefined ? { purpose: 'invoice_pdf' } : { purpose: 'invoice_pdf', orgId }}
-      send={send}
-    />
+    <ProblemAudienceProvider audience="party">
+      <ReplaceEvidence
+        id={`invoice-${invoiceId}-replace-pdf`}
+        target={
+          orgId === undefined ? { purpose: 'invoice_pdf' } : { purpose: 'invoice_pdf', orgId }
+        }
+        send={send}
+      />
+    </ProblemAudienceProvider>
   );
 }
 
@@ -91,51 +101,53 @@ export function InvoiceUploadForm({
     <SectionCard aria-labelledby={`${formId}-title`}>
       <h2 id={`${formId}-title`}>{t('title')}</h2>
       <p>{t('intro')}</p>
-      <ApiForm
-        id={formId}
-        form={form}
-        labels={{
-          pdf: t('pdf'),
-          invoice_no: t('invoiceNo'),
-          issue_date: t('issueDate'),
-          document_type: t('documentType'),
-          ettn: t('ettn'),
-        }}
-        submit={({ pdf, ...values }) =>
-          guard(() => {
-            const attach = async (fileId: string) =>
-              okData(
-                await uploadInvoice(invoiceId, {
-                  invoice_no: values.invoice_no,
-                  issue_date: values.issue_date,
-                  document_type: values.document_type,
-                  ...(values.ettn ? { ettn: values.ettn } : {}),
-                  pdf_file_id: fileId,
-                }),
-              );
-            return orgId
-              ? uploadAndAttach(pdf, 'invoice_pdf', attach, { orgId })
-              : uploadAndAttach(pdf, 'invoice_pdf', attach);
-          })
-        }
-        onSuccess={() => router.refresh()}
-      >
-        <FileField
-          name="pdf"
-          accept={UPLOAD_RULES.invoice_pdf.mime_types}
-          hint={t('pdfHint', { mb: maxMegabytes('invoice_pdf') })}
-          required
-        />
-        <TextField name="invoice_no" spellCheck={false} autoCapitalize="off" required />
-        <TextField name="issue_date" type="date" hint={t('issueDateHint')} required />
-        <RadioGroup
-          name="document_type"
-          options={DOCUMENT_TYPES.map((value) => ({ value, label: tTypes(value) }))}
-          required
-        />
-        <TextField name="ettn" spellCheck={false} autoCapitalize="off" hint={t('ettnHint')} />
-        <SubmitButton>{t('submit')}</SubmitButton>
-      </ApiForm>
+      <ProblemAudienceProvider audience="party">
+        <ApiForm
+          id={formId}
+          form={form}
+          labels={{
+            pdf: t('pdf'),
+            invoice_no: t('invoiceNo'),
+            issue_date: t('issueDate'),
+            document_type: t('documentType'),
+            ettn: t('ettn'),
+          }}
+          submit={({ pdf, ...values }) =>
+            guard(() => {
+              const attach = async (fileId: string) =>
+                okData(
+                  await uploadInvoice(invoiceId, {
+                    invoice_no: values.invoice_no,
+                    issue_date: values.issue_date,
+                    document_type: values.document_type,
+                    ...(values.ettn ? { ettn: values.ettn } : {}),
+                    pdf_file_id: fileId,
+                  }),
+                );
+              return orgId
+                ? uploadAndAttach(pdf, 'invoice_pdf', attach, { orgId })
+                : uploadAndAttach(pdf, 'invoice_pdf', attach);
+            })
+          }
+          onSuccess={() => router.refresh()}
+        >
+          <FileField
+            name="pdf"
+            accept={UPLOAD_RULES.invoice_pdf.mime_types}
+            hint={t('pdfHint', { mb: maxMegabytes('invoice_pdf') })}
+            required
+          />
+          <TextField name="invoice_no" spellCheck={false} autoCapitalize="off" required />
+          <TextField name="issue_date" type="date" hint={t('issueDateHint')} required />
+          <RadioGroup
+            name="document_type"
+            options={DOCUMENT_TYPES.map((value) => ({ value, label: tTypes(value) }))}
+            required
+          />
+          <TextField name="ettn" spellCheck={false} autoCapitalize="off" hint={t('ettnHint')} />
+          <SubmitButton>{t('submit')}</SubmitButton>
+        </ApiForm>
+      </ProblemAudienceProvider>
     </SectionCard>
   );
 }

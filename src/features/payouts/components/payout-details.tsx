@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { Badge, statusBadgeVariant } from '@/components/ui/badge';
 import { CardList, CardListItem } from '@/components/ui/card-list';
 import { DescriptionList } from '@/components/ui/description-list';
+import { Notice } from '@/components/ui/notice';
 import { EvidenceFile } from '@/features/files/components/evidence-file';
 
 import { Link } from '@/i18n/navigation';
@@ -17,6 +18,7 @@ import { PayoutReceiptDownload } from './payout-receipt';
  * ödediği satış kalemleri, banka referansı ve dekont (ödendiyse; yalnız tıklanınca imzalı adres). Dekont reddedildiyse
  * (`receipt_file_state`, BE-154) indirme yerine rozet; yeniden yükleme yalnız finans yönetiminin sayfasında
  * (`receiptReplace`, `adminReplacePayoutReceipt`), kulüp/üniversite "finans ekibi yeniden yükleyecek" notunu görür.
+ * Kaydın tarafı olan kuruluşun üyesi personele dekont düğmesi yerine taraf notu (`receiptPartyOnly`, BE-254).
  */
 export function PayoutDetails({
   orgId,
@@ -31,6 +33,7 @@ export function PayoutDetails({
   receiptReplace?: ReactNode;
 }) {
   const t = useTranslations('payouts');
+  const tParty = useTranslations('partyErrors');
   const format = useFormatter();
   const when = (iso: string) =>
     format.dateTime(new Date(iso), { dateStyle: 'medium', timeStyle: 'short' });
@@ -86,7 +89,9 @@ export function PayoutDetails({
           </>
         ) : null}
       </DescriptionList>
-      {payout.hasReceipt ? (
+      {payout.receiptPartyOnly ? (
+        <Notice role="note">{tParty('forbidden')}</Notice>
+      ) : payout.hasReceipt ? (
         <EvidenceFile
           purpose="payout_receipt"
           state={payout.receipt_file_state}
