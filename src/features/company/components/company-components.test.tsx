@@ -11,6 +11,7 @@ import {
 } from '@/lib/api/generated/endpoints/messaging/messaging.msw';
 import { navigationMock } from '@/test/navigation-mock';
 import { server } from '@/test/msw';
+import { pickOption } from '@/test/combobox';
 import { renderWithProviders } from '@/test/render';
 
 import { companyTaxIdState } from '../tax-id-status';
@@ -21,6 +22,11 @@ import { CompanyTaxIdNotice } from './company-tax-id-notice';
 vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation-mock')).navigationMock);
 
 const ORG = '0190a000-0000-7000-8000-00000000c001';
+
+const SECTORS = [
+  { value: 'software', label: 'Bilişim ve yazılım' },
+  { value: 'energy', label: 'Enerji' },
+];
 
 beforeEach(() => navigationMock.router.refresh.mockClear());
 
@@ -44,11 +50,12 @@ describe('AcknowledgeGate (geri alınamaz işlem)', () => {
 });
 
 describe('CompanySettingsForm (updateOrg; ayarlar → şirket profili, WEB-114)', () => {
-  const company = { sector_code: 'yazilim', size_band: '11-50', hq_city: 'İstanbul' };
+  const company = { sector_code: 'software', size_band: '11-50', hq_city: 'İstanbul' };
   const renderEditor = (details: Omit<CompanySettingsView, 'name'> = company) =>
     renderWithProviders(
       <CompanySettingsForm
         orgId={ORG}
+        sectors={SECTORS}
         company={{ name: 'Örnek', ...details }}
         etag={'"o1"'}
         mfaEnabled={false}
@@ -98,6 +105,33 @@ describe('CompanySettingsForm (updateOrg; ayarlar → şirket profili, WEB-114)'
     expect(seen[0]!.body).toEqual({ hq_city: '' });
   });
 
+  it('sektör aramalı seçiciden; değişmeyen sektör gönderilmez (BE-243)', async () => {
+    const seen: { ifMatch: string | null; body: unknown }[] = [];
+    server.use(patchHandler(seen));
+    renderEditor();
+    const user = userEvent.setup();
+    expect(screen.getByRole('combobox', { name: 'Sektör' }).textContent).toBe('Bilişim ve yazılım');
+    await pickOption(user, 'Sektör', 'ENERJİ', 'Enerji');
+    await user.click(screen.getByRole('button', { name: 'Bilgileri güncelle' }));
+    await vi.waitFor(() => expect(seen).toHaveLength(1));
+    expect(seen[0]!.body).toEqual({ sector_code: 'energy' });
+  });
+
+  it('katalogdan önceki sektör kodu: ipucunda yazar, seçici boş, başka alan kaydedilince gitmez', async () => {
+    const seen: { ifMatch: string | null; body: unknown }[] = [];
+    server.use(patchHandler(seen));
+    renderEditor({ ...company, sector_code: 'yazilim' });
+    const sector = screen.getByRole('combobox', { name: 'Sektör' });
+    expect(sector.textContent).toBe('Seç');
+    const hint = document.getElementById(sector.getAttribute('aria-describedby')!);
+    expect(hint?.textContent).toContain('yazilim');
+    const user = userEvent.setup();
+    await user.selectOptions(screen.getByLabelText('Çalışan sayısı'), '51-200');
+    await user.click(screen.getByRole('button', { name: 'Bilgileri güncelle' }));
+    await vi.waitFor(() => expect(seen).toHaveLength(1));
+    expect(seen[0]!.body).toEqual({ size_band: '51-200' });
+  });
+
   it('doğrulanmamış alan adı', () => {
     renderEditor({ ...company, email_domain: 'ornek.com.tr', domain_verified: false });
     expect(screen.getByText('Alan adı doğrulanmadı')).toBeTruthy();
@@ -128,11 +162,12 @@ describe('CompanySettingsForm (updateOrg; ayarlar → şirket profili, WEB-114)'
 });
 
 describe('CompanySettingsForm vergi kimliği (BE-165, WEB-054)', () => {
-  const base = { sector_code: 'yazilim', size_band: '11-50', hq_city: 'İstanbul' };
+  const base = { sector_code: 'software', size_band: '11-50', hq_city: 'İstanbul' };
   const renderEditor = (details: Omit<CompanySettingsView, 'name'>) =>
     renderWithProviders(
       <CompanySettingsForm
         orgId={ORG}
+        sectors={SECTORS}
         company={{ name: 'Örnek', ...details }}
         etag={'"o1"'}
         mfaEnabled={false}
@@ -235,7 +270,7 @@ describe('CompanySettingsForm vergi kimliği (BE-165, WEB-054)', () => {
 describe('CompanySettingsForm vergi kimliği değişimi (BE-183, WEB-078)', () => {
   const NEW_VKN = '1234567890';
   const company: Omit<CompanySettingsView, 'name'> = {
-    sector_code: 'yazilim',
+    sector_code: 'software',
     size_band: '11-50',
     hq_city: 'İstanbul',
     tax_id_kind: 'vkn',
@@ -248,6 +283,7 @@ describe('CompanySettingsForm vergi kimliği değişimi (BE-183, WEB-078)', () =
     renderWithProviders(
       <CompanySettingsForm
         orgId={ORG}
+        sectors={SECTORS}
         company={{ name: 'Örnek', ...company }}
         etag={'"o1"'}
         mfaEnabled={mfaEnabled}

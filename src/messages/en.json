@@ -25,7 +25,9 @@
     "filter": "Filter",
     "breadcrumb": "Breadcrumb",
     "moreActions": "More actions",
-    "unsavedChanges": "Unsaved changes"
+    "unsavedChanges": "Unsaved changes",
+    "comboboxSearch": "Search…",
+    "comboboxSelected": "Selected"
   },
   "koro": {
     "event": {
@@ -672,7 +674,6 @@
     "details": {
       "title": "Company details",
       "sector": "Sector",
-      "sectorHint": "Lowercase letters and underscores (e.g. software, energy_generation).",
       "size": "Employees",
       "chooseSize": "Choose",
       "hqCity": "Head office city",
@@ -688,7 +689,9 @@
       "taxIdNone": "No tax ID on file.",
       "taxIdChangeWarning": "Koro's team will check your new tax ID; meanwhile your organization stays open (public profile, orders and messages go on). If the ID is rejected, the organization is suspended. To confirm, verify your identity and save.",
       "taxIdChangeAdmin": "You are correcting the tax ID as a platform admin: the company's status does not change and no review is opened; a rejection reason shown to the company is removed. To confirm, verify your identity and save.",
-      "taxIdUnderReview": "Your new tax ID was sent to Koro's team for review; meanwhile your organization stays open."
+      "taxIdUnderReview": "Your new tax ID was sent to Koro's team for review; meanwhile your organization stays open.",
+      "chooseSector": "Choose",
+      "sectorLegacy": "Sector on file: {code}. It is not in the list; you can choose a new one."
     },
     "taxIdStatus": {
       "review": "Koro's team has been reviewing your tax ID change since {date}; meanwhile your organization stays open.",
@@ -719,14 +722,14 @@
         "toCompanies": "See my companies"
       },
       "website": "Website",
-      "sectorHint": "Lowercase letters and underscores (e.g. software, energy_production).",
       "chooseSize": "Choose",
       "reviewNote": "The Koro team reviews the record. Until it is approved you cannot order, use discovery and contact requests, or publish announcements.",
       "retry": "Try again",
       "failedTitle": "Your record could not be sent.",
       "failedBody": "There was a connection problem. Your details are kept; try again.",
       "requestId": "Request ID {id}",
-      "privacy": "Your personal data is processed under Koro's <link>privacy notice</link>."
+      "privacy": "Your personal data is processed under Koro's <link>privacy notice</link>.",
+      "chooseSector": "Choose"
     },
     "taxId": {
       "kind": "Type",
@@ -932,7 +935,8 @@
           "email": "E-mail",
           "role": "Role",
           "expires": "Valid for",
-          "actions": "Actions"
+          "actions": "Actions",
+          "sent": "Sent"
         },
         "daysLeft": "{count, plural, one {# day left} other {# days left}}",
         "expired": "Expired",
@@ -1049,11 +1053,11 @@
   "companyStudents": {
     "list": {
       "title": "Access granted",
-      "search": "Search by name",
+      "search": "Search by name or e-mail",
       "searchSubmit": "Search",
       "searching": "Searching…",
       "empty": "No student has granted access yet.",
-      "noMatch": "No student matches this name.",
+      "noMatch": "No student matches this search.",
       "classYear": "Year {year}",
       "searchLabel": "Search students who granted access",
       "emptyBody": "When a student accepts a contact request, their full profile appears here.",
@@ -1597,7 +1601,9 @@
       "sheetCount": "Filter ({count})",
       "showResults": "Show results",
       "fromDate": "Start date",
-      "toDate": "End date"
+      "toDate": "End date",
+      "sector": "Sector",
+      "allSectors": "All sectors"
     },
     "showMore": "Show more",
     "exploreEvents": "Explore events"
@@ -2087,7 +2093,7 @@
       "edit": "Edit profile",
       "verified": "Verified student",
       "lapsedChip": "Verification expired",
-      "completed": "{count} sections complete",
+      "completed": "{count}/{total} sections complete",
       "verify": "Verify your student status",
       "verifyShort": "Verify",
       "notVerified": "Your student status isn't verified.",
@@ -2300,7 +2306,7 @@
         "awaiting_payment": "Awaiting payment",
         "in_fulfilment": "In fulfilment",
         "completed": "Completed",
-        "disputed": "Refunds and disputes"
+        "iade": "Refunds and disputes"
       },
       "columns": {
         "orderNo": "Order no",
@@ -2602,7 +2608,11 @@
       "emptyAction": "Go to orders",
       "sentNote": "Your refund request was sent. Its status updates here once the Koro team reviews it.",
       "withdrawTitle": "Do you want to withdraw the request?",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "tabs": {
+        "acik": "Open",
+        "sonuclanan": "Closed"
+      }
     },
     "order": {
       "title": "Order {no} · refund request",
@@ -3703,7 +3713,8 @@
       "addToCalendar": "Add to your calendar",
       "showTicket": "Show ticket"
     },
-    "fullBadge": "Full"
+    "fullBadge": "Full",
+    "lastSpotTaken": "We could not complete your registration: the last spot was taken. You are not registered."
   },
   "notifications": {
     "title": "Notifications",
@@ -4085,7 +4096,12 @@
       "closeTitle": "Close this conversation?",
       "closedDone": "Conversation closed.",
       "cancel": "Cancel",
-      "sentDone": "Your message was sent."
+      "sentDone": "Your message was sent.",
+      "system": {
+        "accepted": "You accepted the request.",
+        "emailShared": "You shared your e-mail address with {company}.",
+        "closed": "The conversation is closed."
+      }
     },
     "composer": {
       "label": "Your message",
@@ -4407,7 +4423,8 @@
       "empty": "No open invitations.",
       "expires": "expires: {date}",
       "revoke": "Revoke the invitation",
-      "revokeConfirm": "Revoke the invitation sent to {email}?"
+      "revokeConfirm": "Revoke the invitation sent to {email}?",
+      "sentAt": "sent: {date}"
     }
   },
   "eventsManage": {
@@ -9147,12 +9164,11 @@
   },
   "invitations": {
     "title": "Accept invitation",
-    "intro": "Once you accept, you join the organization’s management panel.",
     "submit": "Accept invitation",
     "noToken": "The invitation link is missing or broken. Open the link in the invitation e-mail again.",
     "signInIntro": "Sign in to accept the invitation. You will come back to this page.",
     "registerLink": "Sign up",
-    "notFoundBody": "The invitation may have been sent to another e-mail address, already used or revoked. Make sure you are signed in with the address it was sent to.",
+    "notFoundBody": "The invitation was not found or is no longer valid. Make sure you are signed in with the account it was sent to.",
     "switchAccount": "To sign in with another account, sign out first; the sign-in form opens on this page.",
     "acceptedTitle": "Invitation accepted.",
     "panelLink": "Open the organization panel",
@@ -9160,7 +9176,18 @@
     "reloginLink": "Sign in again",
     "noAccount": "No account yet?",
     "invalidTitle": "This invitation is invalid or has expired.",
-    "loginLink": "Back to sign in"
+    "loginLink": "Back to sign in",
+    "summary": {
+      "manager": "Manager invitation · {role}",
+      "member": "Membership invitation",
+      "loading": "Loading the invitation…"
+    },
+    "introFor": {
+      "club": "Once you accept, you enter the club’s management panel.",
+      "company": "Once you accept, you enter the company’s management panel.",
+      "university": "Once you accept, you enter the university’s management panel.",
+      "member": "Once you accept, you become a member of the club."
+    }
   },
   "clubClaims": {
     "newTitle": "{name}: claim this club",
@@ -9581,7 +9608,8 @@
       "sources": "Sources",
       "managePrompt": "Is this your club?",
       "manage": "Manage the event",
-      "openForm": "Open the form"
+      "openForm": "Open the form",
+      "ended": "Ended"
     }
   }
 }

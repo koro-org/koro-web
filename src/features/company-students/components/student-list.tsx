@@ -25,8 +25,8 @@ const col = createDataTableColumnHelper<StudentL3CardDTO>();
 
 /**
  * Şirkete düzey 3 erişim izni veren öğrenciler (`queryCompanyGrantedStudents`, POST gövdesi; WEB-013, BE-046, BE-128): ad, üniversite, bölüm,
- * sınıf, izin tarihi. **KVKK:** ilk sayfa sunucuda önbelleksiz; ada göre arama (kişisel veri) adres çubuğuna ve istek
- * dizgisine yazılmaz (ad, `limit`, imleç gövdede), yalnız bu bileşenin belleğinde (ham istek, sorgu önbelleği yok). Avatar imzalı kısa ömürlü adres: gösterilmez.
+ * sınıf, izin tarihi. **KVKK:** ilk sayfa sunucuda önbelleksiz; ada ya da e-postaya göre arama
+ * (BE-241; Go yalnız bu şirketle paylaşılan e-postada arar; kişisel veri) adres çubuğuna ve istek dizgisine yazılmaz (metin, `limit`, imleç gövdede), yalnız bu bileşenin belleğinde (ham istek, sorgu önbelleği yok). Avatar imzalı kısa ömürlü adres: gösterilmez.
  */
 export function StudentListView({ orgId, first }: { orgId: string; first: StudentL3CardList }) {
   const t = useTranslations('companyStudents.list');

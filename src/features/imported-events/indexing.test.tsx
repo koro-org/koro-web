@@ -36,7 +36,6 @@ vi.mock('next-intl/server', () => ({
 const { default: Page, generateMetadata } =
   await import('@/app/[locale]/(public)/etkinlikler/toplanan/[toplanan]/page');
 const { importedEventJsonLd } = await import('./seo');
-const { isImportedEventEnded } = await import('./time');
 const { toImportedEventView } = await import('./view');
 
 const ID = '0190a000-0000-7000-8000-0000000092a1';
@@ -49,6 +48,7 @@ const DTO: ImportedEventDTO = {
   id: ID,
   kind: 'imported',
   label: 'Otomatik toplandı',
+  ended: false,
   title: 'Robotik Atölyesi',
   starts_at: '2026-12-05T13:00:00Z',
   all_day: false,
@@ -125,8 +125,7 @@ describe('metadata', () => {
   });
 
   it('biten etkinlik açılır ama dizine girmez', async () => {
-    vi.setSystemTime(new Date('2026-12-06T09:00:00Z'));
-    server.use(getGetImportedEventMockHandler(DTO));
+    server.use(getGetImportedEventMockHandler({ ...DTO, ended: true }));
     expect((await generateMetadata({ params: params() })).robots).toEqual({
       index: false,
       follow: true,
@@ -157,15 +156,17 @@ describe('yok olan kayıt', () => {
   });
 });
 
-describe('bitti kuralı (BE-242 `ended` ile aynı)', () => {
-  const at = (iso: string) => Date.parse(iso);
-  it('bitiş varsa bitiş anında; yoksa başladığı gün (Türkiye) bitince', () => {
-    const timed = { startsAt: DTO.starts_at, endsAt: '2026-12-05T15:00:00Z' };
-    expect(isImportedEventEnded(timed, at('2026-12-05T14:59:59Z'))).toBe(false);
-    expect(isImportedEventEnded(timed, at('2026-12-05T15:00:00Z'))).toBe(true);
-    const open = { startsAt: DTO.starts_at };
-    expect(isImportedEventEnded(open, at('2026-12-05T20:59:59Z'))).toBe(false);
-    expect(isImportedEventEnded(open, at('2026-12-05T21:00:00Z'))).toBe(true);
+describe('biten etkinliğin sayfası (BE-242 `ended`)', () => {
+  it('"Sona erdi": kayıt ya da kaynak düğmesi yok, kaynak bağlantısı tek; bildirme yolu kalır', async () => {
+    const form = 'https://forms.ornek.edu.tr/kayit';
+    server.use(getGetImportedEventMockHandler({ ...DTO, ended: true, registration_url: form }));
+    const { container } = renderWithProviders((await Page({ params: params() })) as ReactElement);
+    expect(container.textContent).toContain(tr.importedEvents.detail.ended);
+    expect(container.querySelector('[data-koro-eylem-cubugu]')).toBeNull();
+    expect(container.querySelector(`a[href="${form}"]`)).toBeNull();
+    expect(container.querySelectorAll(`a[href="${DTO.source_url}"]`)).toHaveLength(1);
+    expect(container.textContent).not.toContain(tr.importedEvents.detail.registerAtSource);
+    expect(container.textContent).toContain(tr.importedEvents.detail.reportPrompt);
   });
 });
 

@@ -24,6 +24,7 @@ const imported = (id: string, startsAt: string): ImportedEventDTO => ({
   id,
   kind: 'imported',
   label: 'Otomatik toplandı',
+  ended: false,
   title: `Toplanan ${id}`,
   starts_at: startsAt,
   all_day: false,

@@ -12,8 +12,9 @@ import {
 import {
   getAcceptOrgInvitationMockHandler,
   getGetOrgMockHandler,
+  getPreviewOrgInvitationMockHandler,
 } from '@/lib/api/generated/endpoints/orgs/orgs.msw';
-import type { MeDTO, OrgPublicDTO } from '@/lib/api/generated/model';
+import type { InvitationPreviewDTO, MeDTO, OrgPublicDTO } from '@/lib/api/generated/model';
 import { MEMBERSHIPS_PATH } from '@/lib/routes';
 import { problem, server } from '@/test/msw';
 import { navigationMock } from '@/test/navigation-mock';
@@ -28,6 +29,24 @@ vi.mock('@/lib/hard-navigate', () => ({ hardNavigate: vi.fn() }));
 const TOKEN = 'aW52aXRlLXRva2VuLWZvci10ZXN0cw';
 const ORG = '0190a000-0000-7000-8000-0000000000c1';
 const ACCEPT = '/api/v1/invitations/accept';
+const PREVIEW = '/api/v1/invitations/preview';
+
+const INVITATION: InvitationPreviewDTO = {
+  org: { org_id: ORG, kind: 'club', name: 'Güzel Sanatlar Kulübü' },
+  role: 'club_admin',
+  expires_at: '2026-12-25T09:00:00Z',
+};
+
+/** Özet isteklerini sayan işleyici; her testte geçerli davet (başka cevap isteyen test üstüne yazar). */
+let previews: { url: string; body: unknown }[] = [];
+function previewBackend(invitation: InvitationPreviewDTO = INVITATION) {
+  server.use(
+    getPreviewOrgInvitationMockHandler(async ({ request }) => {
+      previews.push({ url: request.url, body: await request.clone().json() });
+      return invitation;
+    }),
+  );
+}
 
 const meWith = (memberships: MeDTO['memberships']) => ({ memberships }) as MeDTO;
 
@@ -56,11 +75,13 @@ async function signIn(user: ReturnType<typeof userEvent.setup>) {
 beforeEach(() => {
   navigationMock.router.replace.mockReset();
   openLink(TOKEN);
+  previews = [];
+  previewBackend();
 });
 afterEach(() => window.history.replaceState(null, '', '/'));
 
 describe('InvitationAccept (/davet)', () => {
-  it('bağlantıyı açmak bir şey göndermez; belirteç yalnız POST gövdesinde gider, başarıda adresten silinir ve panele geçilir', async () => {
+  it('bağlantıyı açmak daveti kabul etmez, yalnız özetini okur; belirteç yalnız POST gövdesinde gider, başarıda adresten silinir ve panele geçilir', async () => {
     const requests = acceptBackend();
     server.use(getGetMeMockHandler(meWith([{ org_id: ORG, org_kind: 'club', role: 'member' }])));
     renderWithProviders(<InvitationAccept signedIn />);
@@ -190,6 +211,65 @@ describe('InvitationAccept (/davet)', () => {
     expect(await screen.findByText(/Davet bağlantısı eksik/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Daveti kabul et' })).toBeNull();
     expect(requests).toEqual([]);
+  });
+});
+
+describe('davet özeti (BE-241)', () => {
+  it('kurum, rol ve sonucu kabulden önce; belirteç yalnız gövdede; yeniden çizimde tekrar sorulmaz', async () => {
+    const accepts = acceptBackend();
+    const view = renderWithProviders(<InvitationAccept signedIn />);
+    expect(await screen.findByText('Güzel Sanatlar Kulübü')).toBeTruthy();
+    expect(screen.getByText('Yönetici daveti · Kulüp yöneticisi')).toBeTruthy();
+    expect(screen.getByText('Kabul edince kulübün yönetim paneline girersin.')).toBeTruthy();
+    view.client.setQueryData(['x'], 1);
+    window.dispatchEvent(new Event('focus'));
+    window.dispatchEvent(new Event('hashchange'));
+    expect(previews).toHaveLength(1);
+    expect(previews[0]!.body).toEqual({ token: TOKEN });
+    expect(new URL(previews[0]!.url).search).toBe('');
+    expect(
+      JSON.stringify(
+        view.client
+          .getQueryCache()
+          .getAll()
+          .map((q) => q.queryKey),
+      ),
+    ).not.toContain(TOKEN);
+    expect(accepts).toEqual([]);
+  });
+
+  it('üyelik daveti: yönetim panelinden söz etmez', async () => {
+    previewBackend({ ...INVITATION, role: 'member' });
+    renderWithProviders(<InvitationAccept signedIn />);
+    expect(await screen.findByText('Üyelik daveti')).toBeTruthy();
+    expect(screen.getByText('Kabul edince kulübün üyesi olursun.')).toBeTruthy();
+  });
+
+  it('oturumsuzken özet istenmez; 404 → geçersiz davet, 401 → giriş', async () => {
+    const anonymous = renderWithProviders(<InvitationAccept signedIn={false} />);
+    expect(await screen.findByRole('button', { name: 'Giriş yap' })).toBeTruthy();
+    expect(previews).toEqual([]);
+    anonymous.unmount();
+    server.use(problem('post', PREVIEW, { code: 'not_found', status: 404 }));
+    const gone = renderWithProviders(<InvitationAccept signedIn />);
+    expect(
+      await screen.findByRole('heading', { name: 'Bu davet geçersiz ya da süresi dolmuş.' }),
+    ).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Daveti kabul et' })).toBeNull();
+    gone.unmount();
+    server.use(problem('post', PREVIEW, { code: 'unauthenticated', status: 401 }));
+    renderWithProviders(<InvitationAccept signedIn />);
+    expect(await screen.findByRole('button', { name: 'Giriş yap' })).toBeTruthy();
+  });
+
+  it('başka hata: kabul düğmesi yok, "Tekrar dene" özeti yeniden okur', async () => {
+    server.use(problem('post', PREVIEW, { code: 'internal', status: 500 }));
+    renderWithProviders(<InvitationAccept signedIn />);
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Daveti kabul et' })).toBeNull();
+    previewBackend();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Tekrar dene' }));
+    expect(await screen.findByRole('button', { name: 'Daveti kabul et' })).toBeTruthy();
   });
 });
 

@@ -20,6 +20,7 @@ export function toImportedEventDetailView(event: ImportedEventView): ImportedEve
     ...(event.imageUrl ? { posterUrl: event.imageUrl } : {}),
     ...(event.registrationUrl ? { formUrl: event.registrationUrl } : {}),
     category: event.category,
+    ...(event.ended ? { ended: true } : {}),
     source: toEtkinlikKaynagi({
       host: event.sourceHost,
       url: event.sourceUrl,

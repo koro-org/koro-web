@@ -101,6 +101,10 @@ export function InvitationListView({ orgId, first }: { orgId: string; first: Inv
           <CardListItem key={inv.invitation_id}>
             <p>
               {inv.email} · <RoleName role={inv.role} /> ·{' '}
+              {t('sentAt', {
+                date: format.dateTime(new Date(inv.created_at), { dateStyle: 'medium' }),
+              })}{' '}
+              ·{' '}
               {t('expires', {
                 date: format.dateTime(new Date(inv.expires_at), {
                   dateStyle: 'medium',

@@ -84,6 +84,7 @@ import {
   getGetOrgMockHandler,
   getGetOrgResponseMock,
   getListCompaniesMockHandler,
+  getListCompanySectorsMockHandler,
   getSearchOrgsMockHandler,
 } from '@/lib/api/generated/endpoints/orgs/orgs.msw';
 
@@ -353,6 +354,13 @@ const COMPANY_CARDS = {
   ],
   next_cursor: undefined,
 };
+/** Sektör kataloğunun kesiti (BE-243; Go'da 39 sektör). */
+export const COMPANY_SECTORS = [
+  { code: 'software', name_tr: 'Bilişim ve yazılım', name_en: 'IT and software' },
+  { code: 'energy', name_tr: 'Enerji', name_en: 'Energy' },
+  { code: 'other', name_tr: 'Diğer', name_en: 'Other' },
+];
+
 /** Go `searchOrgs` askıdaki şirketi de döndürür, `listCompanies` döndürmez (BE-184): `/sirketler`'de görünmemeli. */
 export const ACTIVE_COMPANY_NAME = ORGS[COMPANY_ID]!.name;
 export const SUSPENDED_COMPANY_NAME = 'Askıdaki Şirket A.Ş.';
@@ -1108,6 +1116,7 @@ const IMPORTED_EVENT: ImportedEventDTO = {
   id: IMPORTED_EVENT_ID,
   kind: 'imported',
   label: 'Otomatik toplandı',
+  ended: false,
   title: IMPORTED_EVENT_TITLE,
   starts_at: '2026-12-05T13:00:00Z',
   all_day: false,
@@ -1298,6 +1307,7 @@ export const fixtureHandlers = [
   getListEventsMockHandler(({ request }) => byListQuery(EVENT_CARDS, request)),
   getListClubsMockHandler(({ request }) => byListQuery(CLUB_CARDS, request)),
   getListCompaniesMockHandler(({ request }) => byListQuery(COMPANY_CARDS, request)),
+  getListCompanySectorsMockHandler({ items: COMPANY_SECTORS }),
   getSearchOrgsMockHandler(({ request }) => byListQuery(SEARCHED_COMPANY_CARDS, request)),
   getAdminListClubClaimsMockHandler(({ request }) => clubClaims(request)),
   getListUniversitiesMockHandler(({ request }) => ({

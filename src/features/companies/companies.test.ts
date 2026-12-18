@@ -1,13 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { getListCompaniesMockHandler } from '@/lib/api/generated/endpoints/orgs/orgs.msw';
+import {
+  getListCompaniesMockHandler,
+  getListCompanySectorsMockHandler,
+} from '@/lib/api/generated/endpoints/orgs/orgs.msw';
 import { publicOrg } from '@/test/fixtures/public';
 import { server } from '@/test/msw';
 import { cacheCalls, resetCacheCalls } from '@/test/next-cache';
 
 vi.mock('next/cache', async () => (await import('@/test/next-cache')).nextCacheMock);
 
-const { loadCompanyCities, loadCompanyList } = await import('./data');
+const { loadCompanyCities, loadCompanyList, loadCompanySectors } = await import('./data');
+const { sectorName } = await import('./sectors');
 const { asSizeBand, companyJsonLd, employeeRange } = await import('./view');
 const { toOrgView } = await import('@/features/orgs/view');
 
@@ -41,6 +45,40 @@ describe('şirket görünümü', () => {
       address: { addressLocality: 'İstanbul' },
       numberOfEmployees: { '@type': 'QuantitativeValue', minValue: 1000 },
     });
+  });
+});
+
+describe('sektör kataloğu (listCompanySectors; BE-243)', () => {
+  const items = [
+    { code: 'education', name_tr: 'Eğitim', name_en: 'Education' },
+    { code: 'healthcare', name_tr: 'Sağlık hizmetleri', name_en: 'Healthcare services' },
+    { code: 'agriculture', name_tr: 'Tarım ve hayvancılık', name_en: 'Agriculture and livestock' },
+    { code: 'other', name_tr: 'Diğer', name_en: 'Other' },
+  ];
+
+  it('okurun dilinde ve o dilin sırasıyla, "Diğer" sonda; saatlik önbellek', async () => {
+    server.use(getListCompanySectorsMockHandler({ items }));
+    expect((await loadCompanySectors('tr')).map((s) => s.label)).toEqual([
+      'Eğitim',
+      'Sağlık hizmetleri',
+      'Tarım ve hayvancılık',
+      'Diğer',
+    ]);
+    expect((await loadCompanySectors('en')).map((s) => s.value)).toEqual([
+      'agriculture',
+      'education',
+      'healthcare',
+      'other',
+    ]);
+    expect(cacheCalls.tags).toEqual([]);
+  });
+
+  it('katalogda olmayan eski kodun adı yok', async () => {
+    server.use(getListCompanySectorsMockHandler({ items }));
+    const options = await loadCompanySectors('tr');
+    expect(sectorName(options, 'education')).toBe('Eğitim');
+    expect(sectorName(options, 'yazilim')).toBeUndefined();
+    expect(sectorName(options, undefined)).toBeUndefined();
   });
 });
 

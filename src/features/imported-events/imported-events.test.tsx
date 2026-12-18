@@ -45,6 +45,7 @@ const DTO: ImportedEventDTO = {
   id: ID,
   kind: 'imported',
   label: 'Otomatik toplandı',
+  ended: false,
   title: 'Robotik Atölyesi',
   starts_at: '2026-12-05T13:00:00Z',
   all_day: false,

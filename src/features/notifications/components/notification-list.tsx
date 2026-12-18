@@ -2,6 +2,7 @@ import { BellIcon, LockIcon, MessageCircleIcon, ShieldIcon } from 'lucide-react'
 import { getFormatter, getTimeZone, getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 
+import { Amblem } from '@/components/koro/kulup-karti';
 import { getCurrentUser } from '@/features/auth/server/current-user';
 import { loadClub } from '@/features/clubs/data';
 import { DurumCipi } from '@/features/me/components/site-page';
@@ -26,8 +27,9 @@ const rowClassName =
  * "Dün", "24 Kasım"; Türkiye saatiyle), okunmamış satırda 10 px mor nokta + ekran okuyucuya "Okunmamış:". Satırın
  * tamamı bağlantıdır (`notificationHref`; org bağlantısının paneli okurun üyelik türünden, yönetim bağlantısı yalnız
  * ekranın platform rolü olan okurda; `getMe` istek başına bir kez) ve açılınca okundu sayılır; web karşılığı olmayan
- * yolda satır bağlantısızdır. Metin Go'da tür başına sabittir, kişisel veri taşımaz. Kaynak kuruluşun adı sözleşmede
- * yok (`source_org` yalnız kimlik): amblem yerine türün simgesi. Hesap güvenliği bildiriminde (BE-205,
+ * yolda satır bağlantısızdır. Metin Go'da tür başına sabittir, kişisel veri taşımaz. Kaynak kuruluşun adı
+ * (`source_org.name`, BE-242) zaman satırında; zil simgesi yerine kuruluşun amblemi (baş harfler: imzalı `logo_url`
+ * okunmaz). Mesaj ve güvenlik bildiriminde türün simgesi kalır. Hesap güvenliği bildiriminde (BE-205,
  * `identity.security_*`) kalkan simgeli "Güvenlik" çipi.
  */
 export async function NotificationList({ items }: { items: NotificationDTO[] }) {
@@ -81,7 +83,9 @@ export async function NotificationList({ items }: { items: NotificationDTO[] }) 
           <ul className="m-0 list-none p-0">
             {day.items.map((n) => {
               const unread = !n.read_at;
-              const Icon = ICONS[notificationIcon(n.kind)];
+              const icon = notificationIcon(n.kind);
+              const Icon = ICONS[icon];
+              const source = n.source_org?.name;
               const href = hrefs.get(n.notification_id);
               const body = (
                 <>
@@ -89,12 +93,21 @@ export async function NotificationList({ items }: { items: NotificationDTO[] }) 
                     aria-hidden="true"
                     className={cn('size-2.5 shrink-0 rounded-full', unread && 'bg-koro-mor')}
                   />
-                  <span
-                    aria-hidden="true"
-                    className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-secondary text-foreground [&_svg]:size-5"
-                  >
-                    <Icon />
-                  </span>
+                  {source && icon === 'bell' ? (
+                    <Amblem
+                      name={source}
+                      seed={n.source_org?.org_id}
+                      size="sm"
+                      className="size-9"
+                    />
+                  ) : (
+                    <span
+                      aria-hidden="true"
+                      className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-secondary text-foreground [&_svg]:size-5"
+                    >
+                      <Icon />
+                    </span>
+                  )}
                   <span className="flex min-w-0 flex-1 flex-col gap-1">
                     <span className={cn('break-words', unread && 'font-semibold')}>
                       {unread ? <span className="sr-only">{t('page.unreadPrefix')}</span> : null}
@@ -109,9 +122,10 @@ export async function NotificationList({ items }: { items: NotificationDTO[] }) 
                         {t('security')}
                       </DurumCipi>
                     ) : null}
-                    <time dateTime={n.created_at} className="text-[13px] text-muted-foreground">
-                      {when(n.created_at, day.relative)}
-                    </time>
+                    <span className="text-[13px] break-words text-muted-foreground">
+                      {source ? `${source} · ` : null}
+                      <time dateTime={n.created_at}>{when(n.created_at, day.relative)}</time>
+                    </span>
                   </span>
                 </>
               );

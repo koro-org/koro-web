@@ -70,7 +70,11 @@ export default async function Page({ params }: LocaleParams) {
         verification={verification}
         subline={subline || undefined}
         headline={profile?.headline}
-        completed={profile ? profile.completed_sections.length : undefined}
+        completed={
+          profile
+            ? { count: profile.completed_sections.length, total: profile.total_sections }
+            : undefined
+        }
         action={
           profile ? (
             <ProfileEditSheet profile={profile} departments={departments} />

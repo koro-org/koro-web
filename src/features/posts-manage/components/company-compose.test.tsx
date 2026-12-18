@@ -3,6 +3,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { toast } from '@/components/ui/toast';
 import {
   getCreatePostMockHandler,
   getCreatePostResponseMock,
@@ -50,13 +51,13 @@ const render = (props: Partial<Parameters<typeof CompanyCompose>[0]> = {}) =>
 beforeEach(() => navigationMock.router.push.mockClear());
 
 describe('CompanyCompose (Duyuru yaz: İçerik · Kime? · Bildirim; WEB-114)', () => {
-  it('herkese açık: üç adım, taslak + yayımla; bildirim yalnız hedefli duyuruda', async () => {
+  it('herkese açık: üç adım, tek istekte yayımla (BE-243); bildirim yalnız hedefli duyuruda', async () => {
     const bodies: unknown[] = [];
     const published: string[] = [];
     server.use(
       getCreatePostMockHandler(async ({ request }) => {
         bodies.push(await request.clone().json());
-        return getCreatePostResponseMock({ post_id: POST });
+        return getCreatePostResponseMock({ post_id: POST, status: 'published' });
       }),
       getPublishPostMockHandler(({ params }) => {
         published.push(params.postId as string);
@@ -81,19 +82,28 @@ describe('CompanyCompose (Duyuru yaz: İçerik · Kime? · Bildirim; WEB-114)', 
       expect(navigationMock.router.push).toHaveBeenCalledWith(`/sirket/${ORG}/duyurular`),
     );
     expect(bodies).toEqual([
-      { kind: 'text', title: 'Yaz stajı', commercial_flag: true, audience_kind: 'public' },
+      {
+        kind: 'text',
+        title: 'Yaz stajı',
+        commercial_flag: true,
+        audience_kind: 'public',
+        publish: true,
+      },
     ]);
-    expect(published).toEqual([POST]);
+    expect(published).toEqual([]);
   });
 
   it('hedefli: kayıtlı kitlenin saklı tahmini, eşik altında Devam kapalı; bildirim kanallarıyla yayımlar', async () => {
     const bodies: unknown[] = [];
+    const success = vi.spyOn(toast, 'success');
     server.use(
       getCreateTargetedPostMockHandler(async ({ request }) => {
         bodies.push(await request.clone().json());
-        return getCreateTargetedPostResponseMock({ post_id: POST } as never);
+        return getCreateTargetedPostResponseMock({
+          post_id: POST,
+          status: 'pending_review',
+        } as never);
       }),
-      getPublishPostMockHandler({ post_id: POST, status: 'pending_review' }),
     );
     render({ initialReach: 'targeted' });
     const user = userEvent.setup();
@@ -119,7 +129,9 @@ describe('CompanyCompose (Duyuru yaz: İçerik · Kime? · Bildirim; WEB-114)', 
       kind: 'text',
       audience: { segment_id: 'seg-1' },
       dispatch: { channels: ['push'] },
+      publish: true,
     });
+    expect(success).toHaveBeenCalledWith(expect.stringMatching(/moderatör onayına gönderildi/));
   });
 
   it('hak yok: "Hak satın al" (yöneticiye) ve Devam kapalı; recruiter’a yalnız not', async () => {

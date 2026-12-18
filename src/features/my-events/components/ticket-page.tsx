@@ -21,10 +21,10 @@ import { CancelRegistration, TicketMailActions, TicketProvider, TicketStub } fro
 
 /**
  * Bilet ve kayıt ayrıntısı (koro-design B18 "dikey bilet", WEB-110; `getMyRegistration`). Solda dikey bilet: mor üst
- * sayfa (etkinlik, tarih, saat, yer, bilet sahibi) + koçan (onaylıda QR, bekleme/onay bekleniyor/katıldın/iptal
+ * sayfa (etkinlik, düzenleyen, tarih, saat, yer, bilet sahibi) + koçan (onaylıda QR, bekleme/onay bekleniyor/katıldın/iptal
  * durumunda kısa metin). Sağda durum rozeti, onaylı bilette eylemler (takvime ekle, konum, yeniden gönder, yenile) ve
  * katlanır "Kayıt bilgisi" (durum, kayıt tarihi, yanıtlar; özel nitelikli yanıtlar yalnız sahibine, Go okumayı
- * denetim kaydına yazar) + "Kaydı iptal et". Düzenleyen adı `RegistrationEventDTO`'da yok, çizilmez.
+ * denetim kaydına yazar) + "Kaydı iptal et".
  */
 export async function TicketPage({
   registration: r,
@@ -101,6 +101,7 @@ export async function TicketPage({
           )}
         >
           <p className="m-0 text-2xl leading-7 font-bold tracking-[-0.02em]">{event.title}</p>
+          {event.org ? <p className="m-0 text-sm leading-5">{event.org.name}</p> : null}
           <dl className="m-0 mt-3 flex flex-wrap gap-x-6 gap-y-3">
             {facts.map(([label, value]) => (
               <div key={label} className="flex flex-col gap-0.5">

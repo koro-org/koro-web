@@ -24,7 +24,7 @@ import { RetryAfterNote } from './retry-after-note';
  * girdinin `<label>`'ı var; ipucu ve hata `aria-describedby` ile bağlı; hatalı girdi `aria-invalid`; grup alanları `<fieldset>` + `<legend>`. Etiket metni
  * `ApiForm`'un `labels` haritasından gelir (hata özetiyle aynı metin).
  */
-function useField(name: string) {
+export function useField(name: string) {
   const { id, labels } = useFormMeta();
   const { register, control } = useFormContext();
   const { errors } = useFormState({ control, name });
@@ -41,7 +41,7 @@ function useField(name: string) {
   };
 }
 
-function describedBy(...ids: (string | false | undefined)[]): string | undefined {
+export function describedBy(...ids: (string | false | undefined)[]): string | undefined {
   const joined = ids.filter(Boolean).join(' ');
   return joined || undefined;
 }

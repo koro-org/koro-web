@@ -47,7 +47,8 @@ const NOTE = 'm-0 text-[15px] leading-[22px] text-muted-foreground';
  *   (mini bilet, Takvimine ekle, Bileti göster), "Kaydın alındı." (Kaydını görüntüle) ya da "Bekleme listesindesin.
  *   Sıran: N." (Biletlere git) olur; sayfanın kayıt durumu yenilenir (`router.refresh()`).
  * - Onaylı kayıt: "Kayıtlısın" + "Bileti göster" + "Kaydın onaylandı" + "Kaydı iptal et" (onaylı pencere).
- * - Onay bekleyen: "Onay bekleniyor" + "Kaydı iptal et" + satır. Bekleme listesinde: rozet + "Bekleme listesinden çık".
+ * - Onay bekleyen: "Onay bekleniyor" + "Kaydı iptal et" + satır. Bekleme listesinde: rozet + "Bekleme listesinden çık" +
+ *   "Sıran: N" (Go `my_registration.waitlist_position`, BE-242).
  * İptal ve listeden çıkma `cancelMyRegistration` (gerekçesiz); süre geçtiyse Go'nun iletisi pencerede.
  */
 export function EventRegistration({
@@ -164,7 +165,11 @@ function ExistingRegistration({ registration }: { registration: MyRegistrationDT
           </button>
         </span>
         <p data-slot="cta-note" className={NOTE}>
-          {pending ? t('awaitingLine') : t('waitlistLine')}
+          {pending
+            ? t('awaitingLine')
+            : registration.waitlist_position != null
+              ? t('waitlistPosition', { position: registration.waitlist_position })
+              : t('waitlistLine')}
         </p>
         {dialog}
       </>

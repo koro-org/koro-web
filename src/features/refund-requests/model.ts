@@ -1,5 +1,6 @@
 import {
-  ListOrgRefundRequestsStatus,
+  ListOrgRefundRequestsStatusItem,
+  type ListOrgRefundRequestsParams,
   type OrderDTOStatus,
   type RefundOptionDTO,
   type RefundRequestDTO,
@@ -18,7 +19,22 @@ import {
  *   Liste satırı açıklama ve IBAN taşımaz; açıklama yalnız ayrıntıda (kişisel veri içerebilir).
  * - Tam IBAN hiçbir yanıtta yok: Go yalnız maskeli değeri (`target_iban_masked`) döndürür, web yeniden maskelemez.
  */
-export const REFUND_REQUEST_STATUSES = Object.values(ListOrgRefundRequestsStatus);
+export const REFUND_REQUEST_STATUSES = Object.values(ListOrgRefundRequestsStatusItem);
+
+/** Alıcının İadeler sekmeleri (koro-design `iadeler.html`: Tümü · Açık · Sonuçlanan) → Go süzgeci (BE-243). */
+export const BUYER_REFUND_TABS = {
+  acik: { pending: true },
+  sonuclanan: { status: ['accepted', 'rejected', 'withdrawn'] },
+} as const satisfies Record<string, { pending: true } | { status: readonly RefundRequestStatus[] }>;
+export type BuyerRefundTab = keyof typeof BUYER_REFUND_TABS;
+export const BUYER_REFUND_TAB_KEYS = Object.keys(BUYER_REFUND_TABS) as BuyerRefundTab[];
+
+export function buyerRefundFilter(
+  tab: BuyerRefundTab | undefined,
+): Pick<ListOrgRefundRequestsParams, 'pending' | 'status'> {
+  if (tab === 'acik') return { ...BUYER_REFUND_TABS.acik };
+  return tab ? { status: [...BUYER_REFUND_TABS[tab].status] } : {};
+}
 
 export type RefundRequestStatus = RefundRequestDTO['status'];
 

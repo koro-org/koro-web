@@ -112,6 +112,31 @@ describe('EventRegistration', () => {
     expect(screen.queryByRole('button', { name: 'Kayıt ol' })).toBeNull();
   });
 
+  it('bekleme listesinde sıra yazar (BE-242)', () => {
+    renderWithProviders(
+      <EventRegistration
+        eventId={EVENT_ID}
+        summary={SUMMARY}
+        registration={{ registration_id: REG_ID, status: 'waitlisted', waitlist_position: 3 }}
+      />,
+    );
+    expect(screen.getByText('Sıran: 3')).toBeTruthy();
+  });
+
+  it('son yer form açıkken dolduysa (409, liste kapalı) kaydın alınmadığını söyler', async () => {
+    server.use(
+      getGetEventFormMockHandler(eventForm),
+      problem('post', `/api/v1/events/${EVENT_ID}/registrations`, {
+        code: 'events.capacity_full',
+        status: 409,
+      }),
+    );
+    const user = await openForm();
+    await user.type(screen.getByLabelText('Neden katılmak istiyorsun?'), 'Merak ediyorum.');
+    await user.click(screen.getByRole('button', { name: 'Kaydı tamamla' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('Kaydın alınmadı.');
+  });
+
   it('onaylı kayıtta birincil eylem "Bileti göster" (WEB-099)', () => {
     renderWithProviders(
       <EventRegistration

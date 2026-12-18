@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { getListOrgRefundRequestsUrl } from '@/lib/api/generated/endpoints/payments/payments';
 import type { RefundOptionDTO, RefundRequestDTO } from '@/lib/api/generated/model';
 import {
   FULL_IBAN,
@@ -11,6 +12,7 @@ import {
 } from '@/test/fixtures/refund-requests';
 
 import {
+  buyerRefundFilter,
   canAskRefund,
   isWaitingRefundRequest,
   offersRefundRequest,
@@ -90,6 +92,14 @@ describe('iade talebi kuralları (ipucu; karar Go’da)', () => {
       'withdrawn',
     ]);
     expect(REFUND_REQUEST_STATUSES.filter(isWaitingRefundRequest)).toEqual(['open', 'in_review']);
+  });
+
+  it('alıcının sekmeleri: Açık bekleyenler, Sonuçlanan üç durum tekrarlı parametreyle (BE-243)', () => {
+    const url = (tab?: 'acik' | 'sonuclanan') =>
+      getListOrgRefundRequestsUrl('o', buyerRefundFilter(tab)).split('?')[1];
+    expect(url()).toBeUndefined();
+    expect(url('acik')).toBe('pending=true');
+    expect(url('sonuclanan')).toBe('status=accepted&status=rejected&status=withdrawn');
   });
 
   it('sipariş ayrıntısının bağlantısı yalnız ödenmiş sipariş durumlarında', () => {

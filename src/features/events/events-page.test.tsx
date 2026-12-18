@@ -79,6 +79,7 @@ describe('/etkinlikler (WEB-098)', () => {
                   id: IMPORTED_ID,
                   kind: 'imported',
                   label: 'Otomatik toplandı',
+                  ended: false,
                   title: 'Kariyer söyleşisi',
                   starts_at: '2026-12-02T12:00:00Z',
                   all_day: false,

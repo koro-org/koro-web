@@ -16,7 +16,7 @@ const ROW_WRAP = 'max-sm:flex-wrap max-sm:gap-y-2 max-sm:[&>div:last-child]:ml-[
 
 /**
  * Biletler listesi (koro-design B17 `EtkinlikSatiri`): küçük takvim yaprağı, etkinlik adı (satırın tamamı bilet ve kayıt
- * sayfasına gider), "yer · saat" ve sağda durum rozeti. Düzenleyen adı `RegistrationEventDTO`'da yok, çizilmez.
+ * sayfasına gider), "düzenleyen · yer · saat" ve sağda durum rozeti.
  * Görevli satırı kapı ekranına (kulüpte check-in açıksa), yoksa etkinlik sayfasına gider.
  */
 export async function RegistrationList({
@@ -87,6 +87,7 @@ export async function RegistrationList({
               title: r.event.title,
               startsAt: r.event.starts_at,
               timeZone: r.event.display_timezone,
+              ...(r.event.org ? { organizer: { name: r.event.org.name } } : {}),
               place: r.event.location_name || undefined,
             }}
             end={<TicketChip tone={tone}>{label}</TicketChip>}

@@ -26,11 +26,7 @@ import { audienceEstimate, type EstimateText as Estimate } from '@/features/outr
 import { withFormLocations } from '@/features/outreach/value-floor';
 import { Link, useRouter } from '@/i18n/navigation';
 import { useApiAction } from '@/lib/actions/use-api-action';
-import {
-  createPost,
-  createTargetedPost,
-  publishPost,
-} from '@/lib/api/generated/endpoints/feed/feed';
+import { createPost, createTargetedPost } from '@/lib/api/generated/endpoints/feed/feed';
 import { countAudience } from '@/lib/api/generated/endpoints/outreach/outreach';
 import type { SegmentDefinitionDTO } from '@/lib/api/generated/model';
 import { okData } from '@/lib/api/http';
@@ -77,9 +73,9 @@ export type ComposeSegment = {
 /**
  * Şirketin "Duyuru yaz" sihirbazı (koro-design `duyuru-yaz.html`, akış `a4-panel-duyuru`; WEB-114): üç adım tek formda
  * (adımlar DOM'da kalır, yalnız görünen değişir; dosya seçimleri kaybolmaz). "Devam et" yalnız o adımın alanlarını
- * denetler; Go'nun alan hatası alanın adımına döndürür. Yayımla: taslak (`createPost` ya da hedefli `createTargetedPost`,
- * `Idempotency-Key` gövdeye bağlı) + `publishPost` (aynı anahtar düzeni; yanıtsız kalan deneme aynı taslağı yeniden
- * yayımlar). Yeni org'un gönderisi moderatör onayına düşebilir (`pending_review`): bildirim onu söyler.
+ * denetler; Go'nun alan hatası alanın adımına döndürür. Yayımla tek istektir (`createPost` ya da hedefli
+ * `createTargetedPost`, `publish: true`; BE-243): yayımlanamazsa taslak kalmaz, hak düşmez; `Idempotency-Key` gövdeye
+ * bağlı. Görsel önce taranır (`awaitScan`): Go taranmamış görselle yayımlamaz (409 `files.not_clean`). Yeni org'un gönderisi moderatör onayına düşebilir (`pending_review`): bildirim onu söyler.
  *
  * Hâller: hedefli gönderi hakkı yok (Go'nun `available` özeti 0) → "Hak satın al" (yöneticiye) ve Devam kapalı; seçili
  * kitle eşik altında → "Çok küçük kitle" + "Kitleyi düzenle", Devam kapalı; sayım hakkı bitti (429) → yerinde ileti;
@@ -112,7 +108,6 @@ export function CompanyCompose({
   const router = useRouter();
   const guard = useStepUpGuard();
   const createKey = useIdempotencyKeeper();
-  const publishKey = useIdempotencyKeeper();
   const [step, setStep] = useState<ComposeStep>(1);
   const form = useApiForm(composeSchema, composeDefaults(initialReach));
   const labels = {
@@ -177,21 +172,16 @@ export function CompanyCompose({
               const body = composePostBody(values, media);
               return okData(await createPost(orgId, body, { headers: createKey.headers(body) }));
             };
-            const post = await uploadImagesAndAttach(
+            return uploadImagesAndAttach(
               images.map((i) => i.file),
               orgId,
               create,
-            );
-            return okData(
-              await publishPost(post.post_id, {
-                headers: publishKey.headers({ publish: post.post_id }),
-              }),
+              { awaitScan: true },
             );
           })
         }
         onSuccess={(published) => {
           createKey.reset();
-          publishKey.reset();
           toast.success(
             published.status === 'pending_review' ? tActions('sentToReview') : t('published'),
           );

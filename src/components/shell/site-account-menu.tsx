@@ -59,7 +59,7 @@ export function SiteAccountMenu({
   messagesUnread = 0,
 }: {
   name: string;
-  /** Adın altındaki ikincil satır (prototipte üniversite kısa adı); sözleşmede `getMe`'de yok, verilmezse çizilmez. */
+  /** Adın altındaki ikincil satır (üniversite adı, `getMe.student.university_name`); yoksa çizilmez. */
   subtitle?: string;
   labels: SiteAccountMenuLabels;
   panels: readonly { href: string; label: string }[];

@@ -13,12 +13,12 @@ import {
   type adminListOrdersResponse,
   getAdminListOrdersUrl,
 } from '@/lib/api/generated/endpoints/orders/orders';
-import { type AdminListOrdersParams, AdminListOrdersStatus } from '@/lib/api/generated/model';
+import { type AdminListOrdersParams, AdminListOrdersStatusItem } from '@/lib/api/generated/model';
 import { ADMIN_PATHS } from '@/lib/routes';
 
 export const generateMetadata = adminTitle('financeOrders');
 
-const STATUSES = Object.values(AdminListOrdersStatus);
+const STATUSES = Object.values(AdminListOrdersStatusItem);
 
 /**
  * Siparişler (WEB-017; `adminListOrders`): durum süzgeci ve alıcı şirket (kimlik) süzgeci adreste; referans koduyla
@@ -34,7 +34,7 @@ export default async function Page({
     const status = enumParam(search, STATUS_PARAM, STATUSES);
     const orgId = idParam(search, ORG_PARAM);
     const query: AdminListOrdersParams = {
-      ...(status ? { status } : {}),
+      ...(status ? { status: [status] } : {}),
       ...(orgId ? { org_id: orgId } : {}),
     };
     const [t, tStatus, list] = await Promise.all([

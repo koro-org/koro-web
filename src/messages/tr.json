@@ -25,7 +25,9 @@
     "filter": "Filtre",
     "breadcrumb": "Konum",
     "moreActions": "Diğer işlemler",
-    "unsavedChanges": "Kaydedilmemiş değişiklik"
+    "unsavedChanges": "Kaydedilmemiş değişiklik",
+    "comboboxSearch": "Ara…",
+    "comboboxSelected": "Seçili"
   },
   "koro": {
     "event": {
@@ -672,7 +674,6 @@
     "details": {
       "title": "Şirket bilgileri",
       "sector": "Sektör",
-      "sectorHint": "Küçük harf ve alt çizgi (ör. yazilim, enerji_uretimi).",
       "size": "Çalışan sayısı",
       "chooseSize": "Seç",
       "hqCity": "Merkez şehir",
@@ -688,7 +689,9 @@
       "taxIdNone": "Kayıtlı vergi kimliği yok.",
       "taxIdChangeWarning": "Yeni vergi kimliğin Koro ekibince kontrol edilecek; bu sürede kuruluşun açık kalır (herkese açık profil, sipariş ve mesajlar sürer). Kimlik reddedilirse kuruluş askıya alınır. Onaylıyorsan kimliğini doğrulayıp kaydet.",
       "taxIdChangeAdmin": "Vergi kimliğini platform yöneticisi olarak düzeltiyorsun: şirketin durumu değişmez, yeni inceleme açılmaz; şirkete gösterilen bir ret gerekçesi varsa kalkar. Onaylıyorsan kimliğini doğrulayıp kaydet.",
-      "taxIdUnderReview": "Yeni vergi kimliğin Koro ekibinin incelemesine gönderildi; bu sürede kuruluşun açık kalır."
+      "taxIdUnderReview": "Yeni vergi kimliğin Koro ekibinin incelemesine gönderildi; bu sürede kuruluşun açık kalır.",
+      "chooseSector": "Seç",
+      "sectorLegacy": "Kayıtlı sektör: {code}. Listede yok; yeni bir sektör seçebilirsin."
     },
     "taxIdStatus": {
       "review": "Vergi kimliği değişikliğin {date} tarihinden beri Koro ekibinin incelemesinde; bu sürede kuruluşun açık kalır.",
@@ -719,14 +722,14 @@
         "toCompanies": "Şirketlerimi gör"
       },
       "website": "Web sitesi",
-      "sectorHint": "Küçük harf ve alt çizgi (ör. yazilim, enerji_uretimi).",
       "chooseSize": "Seç",
       "reviewNote": "Koro ekibi kaydı inceler. Onaylanana kadar sipariş veremez, keşfi ve iletişim taleplerini kullanamaz, duyuru yayımlayamazsın.",
       "retry": "Yeniden dene",
       "failedTitle": "Kaydın gönderilemedi.",
       "failedBody": "Bir bağlantı sorunu oldu. Bilgilerin korunuyor; yeniden dene.",
       "requestId": "İstek kimliği {id}",
-      "privacy": "Kişisel verilerin Koro <link>aydınlatma metnine</link> göre işlenir."
+      "privacy": "Kişisel verilerin Koro <link>aydınlatma metnine</link> göre işlenir.",
+      "chooseSector": "Seç"
     },
     "taxId": {
       "kind": "Tür",
@@ -932,7 +935,8 @@
           "email": "E-posta",
           "role": "Rol",
           "expires": "Geçerlilik",
-          "actions": "Eylemler"
+          "actions": "Eylemler",
+          "sent": "Gönderildi"
         },
         "daysLeft": "{count} gün kaldı",
         "expired": "Süresi doldu",
@@ -1049,11 +1053,11 @@
   "companyStudents": {
     "list": {
       "title": "Erişim verenler",
-      "search": "Ada göre ara",
+      "search": "Ad veya e-postaya göre ara",
       "searchSubmit": "Ara",
       "searching": "Aranıyor…",
       "empty": "Henüz erişim veren öğrenci yok.",
-      "noMatch": "Bu adla eşleşen öğrenci yok.",
+      "noMatch": "Bu aramayla eşleşen öğrenci yok.",
       "classYear": "{year}. sınıf",
       "searchLabel": "Erişim verenlerde ara",
       "emptyBody": "Öğrenci iletişim talebini kabul edince tam profili burada görünür.",
@@ -1597,7 +1601,9 @@
       "sheetCount": "Filtre ({count})",
       "showResults": "Sonuçları göster",
       "fromDate": "Başlangıç tarihi",
-      "toDate": "Bitiş tarihi"
+      "toDate": "Bitiş tarihi",
+      "sector": "Sektör",
+      "allSectors": "Tüm sektörler"
     },
     "showMore": "Daha fazla göster",
     "exploreEvents": "Etkinlikleri keşfet"
@@ -2087,7 +2093,7 @@
       "edit": "Profili düzenle",
       "verified": "Doğrulanmış öğrenci",
       "lapsedChip": "Doğrulama süresi doldu",
-      "completed": "{count} bölüm tamam",
+      "completed": "{count}/{total} bölüm tamam",
       "verify": "Öğrenciliğini doğrula",
       "verifyShort": "Doğrula",
       "notVerified": "Öğrenciliğin doğrulanmadı.",
@@ -2300,7 +2306,7 @@
         "awaiting_payment": "Ödeme bekliyor",
         "in_fulfilment": "Teslim sürüyor",
         "completed": "Tamamlandı",
-        "disputed": "İade ve itiraz"
+        "iade": "İade ve itiraz"
       },
       "columns": {
         "orderNo": "Sipariş no",
@@ -2602,7 +2608,11 @@
       "emptyAction": "Siparişlere git",
       "sentNote": "İade talebin gönderildi. Koro ekibi inceleyince durumu burada güncellenir.",
       "withdrawTitle": "Talebi geri çekmek istiyor musun?",
-      "cancel": "Vazgeç"
+      "cancel": "Vazgeç",
+      "tabs": {
+        "acik": "Açık",
+        "sonuclanan": "Sonuçlanan"
+      }
     },
     "order": {
       "title": "Sipariş {no} · iade talebi",
@@ -3703,7 +3713,8 @@
       "addToCalendar": "Takvimine ekle",
       "showTicket": "Bileti göster"
     },
-    "fullBadge": "Dolu"
+    "fullBadge": "Dolu",
+    "lastSpotTaken": "Kaydı tamamlayamadık: son yer doldu. Kaydın alınmadı."
   },
   "notifications": {
     "title": "Bildirimler",
@@ -4085,7 +4096,12 @@
       "closeTitle": "Konuşmayı kapatmak istiyor musun?",
       "closedDone": "Konuşma kapandı.",
       "cancel": "Vazgeç",
-      "sentDone": "Mesajın gönderildi."
+      "sentDone": "Mesajın gönderildi.",
+      "system": {
+        "accepted": "Talebi kabul ettin.",
+        "emailShared": "E-posta adresini {company} ile paylaştın.",
+        "closed": "Konuşma kapandı."
+      }
     },
     "composer": {
       "label": "Mesajın",
@@ -4407,7 +4423,8 @@
       "empty": "Açık davet yok.",
       "expires": "son gün: {date}",
       "revoke": "Daveti geri al",
-      "revokeConfirm": "{email} adresine gönderilen davet geri alınsın mı?"
+      "revokeConfirm": "{email} adresine gönderilen davet geri alınsın mı?",
+      "sentAt": "gönderildi: {date}"
     }
   },
   "eventsManage": {
@@ -9147,12 +9164,11 @@
   },
   "invitations": {
     "title": "Daveti kabul et",
-    "intro": "Kabul edince kuruluşun yönetim paneline girersin.",
     "submit": "Daveti kabul et",
     "noToken": "Davet bağlantısı eksik ya da bozuk. Davet e-postasındaki bağlantıyı yeniden aç.",
     "signInIntro": "Daveti kabul etmek için giriş yap. Bu sayfaya geri dönersin.",
     "registerLink": "Kayıt ol",
-    "notFoundBody": "Davet başka bir e-posta adresine gönderilmiş, daha önce kullanılmış ya da geri alınmış olabilir. Davetin gönderildiği adresle giriş yaptığından emin ol.",
+    "notFoundBody": "Davet bulunamadı ya da artık geçerli değil. Davetin gönderildiği hesapla giriş yaptığından emin ol.",
     "switchAccount": "Başka bir hesapla giriş yapmak için önce çıkış yap; giriş formu bu sayfada açılır.",
     "acceptedTitle": "Davet kabul edildi.",
     "panelLink": "Kuruluşun panelini aç",
@@ -9160,7 +9176,18 @@
     "reloginLink": "Yeniden giriş yap",
     "noAccount": "Hesabın yok mu?",
     "invalidTitle": "Bu davet geçersiz ya da süresi dolmuş.",
-    "loginLink": "Giriş sayfasına dön"
+    "loginLink": "Giriş sayfasına dön",
+    "summary": {
+      "manager": "Yönetici daveti · {role}",
+      "member": "Üyelik daveti",
+      "loading": "Davet yükleniyor…"
+    },
+    "introFor": {
+      "club": "Kabul edince kulübün yönetim paneline girersin.",
+      "company": "Kabul edince şirketin yönetim paneline girersin.",
+      "university": "Kabul edince üniversitenin yönetim paneline girersin.",
+      "member": "Kabul edince kulübün üyesi olursun."
+    }
   },
   "clubClaims": {
     "newTitle": "{name}: kulübü sahiplen",
@@ -9581,7 +9608,8 @@
       "sources": "Kaynaklar",
       "managePrompt": "Bu senin kulübün mü?",
       "manage": "Etkinliği yönet",
-      "openForm": "Formu aç"
+      "openForm": "Formu aç",
+      "ended": "Sona erdi"
     }
   }
 }

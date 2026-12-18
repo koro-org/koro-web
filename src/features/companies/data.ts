@@ -3,14 +3,20 @@ import 'server-only';
 import { cacheLife, cacheTag } from 'next/cache';
 
 import { fetchPublic, LIST_MISSING } from '@/features/public/fetch';
-import { getListCompaniesUrl } from '@/lib/api/generated/endpoints/orgs/orgs';
-import type { OrgCardList } from '@/lib/api/generated/model';
+import type { Locale } from '@/i18n/routing';
+import {
+  getListCompaniesUrl,
+  getListCompanySectorsUrl,
+} from '@/lib/api/generated/endpoints/orgs/orgs';
+import type { CompanySectorList, OrgCardList } from '@/lib/api/generated/model';
+import { publicFetch } from '@/lib/api/server';
 import { collectPages } from '@/features/public/sitemap';
 import { listCompaniesQueryLimitMax } from '@/lib/api/generated/zod/orgs/orgs.zod';
 import { SITEMAP_TAG } from '@/lib/cache-tags';
 import { serverEnv } from '@/lib/env';
 
 import type { CompanyFilters } from './filters';
+import { type SectorOption, toSectorOptions } from './sectors';
 import { type CompanyCardView, toCompanyCardView } from './view';
 
 export type CompanyListPage = { items: CompanyCardView[]; nextCursor?: string };
@@ -20,8 +26,8 @@ export type CompanyListPage = { items: CompanyCardView[]; nextCursor?: string };
  * sayfası askıdakini yine açar). `sort=name`: kulüp listesiyle aynı A–Z düzeni, imleç kararlı ve sayfa yeni şirket
  * eklendikçe kaymaz (Go varsayılanı en yeni önce). Ayrıntı sayfası `loadOrgBySlug` ile.
  *
- * Arama ve şehir süzgeci de bu uçta (`q`, `city`; BE-184, WEB-077): `searchOrgs?kind=company` askıdaki şirketi de
- * döndürür, kullanılmaz. İmleç süzgece bağlı (Go parmak izi); süzgeç sonraki sayfaya taşındığından aynı kalır.
+ * Arama, şehir ve sektör süzgeci de bu uçta (`q`, `city`, `sector_code`; BE-184, BE-243):
+ * `searchOrgs?kind=company` askıdaki şirketi de döndürür, kullanılmaz. İmleç süzgece bağlı (Go parmak izi); süzgeç sonraki sayfaya taşındığından aynı kalır.
  */
 export async function loadCompanyList(
   cursor?: string,
@@ -57,4 +63,16 @@ export async function loadCompanyCities(): Promise<(string | undefined)[]> {
     getListCompaniesUrl({ sort: 'name', limit: listCompaniesQueryLimitMax, cursor }),
   );
   return items.filter((item) => item.kind === 'company').map((item) => item.city || undefined);
+}
+
+/**
+ * Sektör kataloğu okurun dilinde (`listCompanySectors`, BE-243; herkese açık, kişisel veri yok): şirket kaydı, şirket
+ * profili, şirketler listesi süzgeci. Katalog yalnız backend sürümüyle değişir, saatlik ömür yeter (Go da
+ * `max-age=3600` verir).
+ */
+export async function loadCompanySectors(locale: Locale): Promise<SectorOption[]> {
+  'use cache';
+  cacheLife('hours');
+  const res = await publicFetch<{ data: CompanySectorList }>(getListCompanySectorsUrl());
+  return toSectorOptions(res.data.items, locale);
 }

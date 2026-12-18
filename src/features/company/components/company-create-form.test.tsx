@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { cartStore } from '@/features/purchases/cart/store';
 import { getCreateCompanyResponseMock } from '@/lib/api/generated/endpoints/orgs/orgs.msw';
 import { problem, server } from '@/test/msw';
+import { pickOption } from '@/test/combobox';
 import { renderWithProviders } from '@/test/render';
 
 import { CompanyCreateForm } from './company-create-form';
@@ -54,9 +55,15 @@ function createHandler(seen: Seen[]) {
   });
 }
 
+const SECTORS = [
+  { value: 'software', label: 'Bilişim ve yazılım' },
+  { value: 'energy', label: 'Enerji' },
+  { value: 'other', label: 'Diğer' },
+];
+
 async function fillRequired(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText('Şirket adı'), 'Örnek Yazılım');
-  await user.type(screen.getByLabelText('Sektör'), 'yazilim');
+  await pickOption(user, 'Sektör', 'bilis', 'Bilişim ve yazılım');
   await user.selectOptions(screen.getByLabelText('Çalışan sayısı'), '11-50');
   await user.type(screen.getByLabelText('Vergi kimlik numarası'), '123 456 78-90');
   await user.type(screen.getByLabelText('Vergi dairesi'), 'Kadıköy');
@@ -70,7 +77,7 @@ describe('CompanyCreateForm (createCompany; WEB-036, Q-33)', () => {
   it('zorunlu alanlar boşsa istek gitmez; ad, sektör ve çalışan sayısı hatası görünür', async () => {
     const seen: Seen[] = [];
     server.use(createHandler(seen));
-    renderWithProviders(<CompanyCreateForm />);
+    renderWithProviders(<CompanyCreateForm sectors={SECTORS} />);
     const user = userEvent.setup();
     await user.click(submit());
     const summary = await screen.findByRole('alert');
@@ -86,7 +93,7 @@ describe('CompanyCreateForm (createCompany; WEB-036, Q-33)', () => {
     const seen: Seen[] = [];
     server.use(createHandler(seen));
     const clearAll = vi.spyOn(cartStore, 'clearAll');
-    const { client } = renderWithProviders(<CompanyCreateForm />);
+    const { client } = renderWithProviders(<CompanyCreateForm sectors={SECTORS} />);
     client.setQueryData(['/api/v1/me'], { user_id: 'u1' });
     const user = userEvent.setup();
     await fillRequired(user);
@@ -107,7 +114,7 @@ describe('CompanyCreateForm (createCompany; WEB-036, Q-33)', () => {
     expect(seen).toHaveLength(1);
     expect(seen[0]!.body).toEqual({
       name: 'Örnek Yazılım',
-      sector_code: 'yazilim',
+      sector_code: 'software',
       size_band: '11-50',
       website_url: 'https://ornek.com.tr',
       tax_no: '1234567890',
@@ -136,7 +143,7 @@ describe('CompanyCreateForm (createCompany; WEB-036, Q-33)', () => {
         );
       }),
     );
-    renderWithProviders(<CompanyCreateForm />);
+    renderWithProviders(<CompanyCreateForm sectors={SECTORS} />);
     const user = userEvent.setup();
     await fillRequired(user);
     await user.type(screen.getByLabelText('Şirket sayfası adresi'), 'ornek');
@@ -158,7 +165,7 @@ describe('CompanyCreateForm (createCompany; WEB-036, Q-33)', () => {
 
   it('Go 403 (hesap şirket kaydına uygun değil) form düzeyinde gösterilir, form kalır', async () => {
     server.use(problem('post', '/api/v1/companies', { code: 'authz.forbidden', status: 403 }));
-    renderWithProviders(<CompanyCreateForm />);
+    renderWithProviders(<CompanyCreateForm sectors={SECTORS} />);
     const user = userEvent.setup();
     await fillRequired(user);
     await user.click(submit());
@@ -182,7 +189,7 @@ describe('CompanyCreateForm (createCompany; WEB-036, Q-33)', () => {
         ),
       ),
     );
-    renderWithProviders(<CompanyCreateForm />);
+    renderWithProviders(<CompanyCreateForm sectors={SECTORS} />);
     const user = userEvent.setup();
     await fillRequired(user);
     await user.click(submit());
@@ -195,7 +202,7 @@ describe('CompanyCreateForm (createCompany; WEB-036, Q-33)', () => {
   it('şahıs şirketi: yalnız TCKN gider (önce yazılan VKN gitmez); KVKK notu görünür (BE-165, WEB-054)', async () => {
     const seen: Seen[] = [];
     server.use(createHandler(seen));
-    renderWithProviders(<CompanyCreateForm />);
+    renderWithProviders(<CompanyCreateForm sectors={SECTORS} />);
     const user = userEvent.setup();
     await fillRequired(user);
     await user.click(screen.getByLabelText(/Şahıs şirketi/));
@@ -214,7 +221,7 @@ describe('CompanyCreateForm (createCompany; WEB-036, Q-33)', () => {
   it('biçim dışı numara istemcide durur (VKN 10, TCKN 11 rakam)', async () => {
     const seen: Seen[] = [];
     server.use(createHandler(seen));
-    renderWithProviders(<CompanyCreateForm />);
+    renderWithProviders(<CompanyCreateForm sectors={SECTORS} />);
     const user = userEvent.setup();
     await fillRequired(user);
     const vkn = screen.getByLabelText('Vergi kimlik numarası');
@@ -264,7 +271,7 @@ describe('CompanyCreateForm (createCompany; WEB-036, Q-33)', () => {
         });
       }),
     );
-    renderWithProviders(<CompanyCreateForm />);
+    renderWithProviders(<CompanyCreateForm sectors={SECTORS} />);
     const user = userEvent.setup();
     await fillRequired(user);
     await user.click(submit());

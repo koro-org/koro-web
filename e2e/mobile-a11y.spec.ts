@@ -8,6 +8,7 @@ import {
   CLUB_ID,
   CLUB_SLUG,
   COMPANY_ID,
+  COMPANY_SECTORS,
   CONTACT_REQUEST_ID,
   CONVERSATION_ID,
   CONVERSATION_SUBJECT,
@@ -183,7 +184,7 @@ const FILTERED_LISTS = [
   `/etkinlikler?ara=${NO_RESULT_QUERY}`,
   `/kulupler?ara=robotik&kategori=technology&sahiplenme=true&universite=${UNIVERSITY_ID}`,
   `/kulupler?ara=${NO_RESULT_QUERY}`,
-  '/sirketler?ara=acme&sehir=Ankara',
+  '/sirketler?ara=acme&sehir=Ankara&sektor=energy',
   `/sirketler?ara=${NO_RESULT_QUERY}`,
 ];
 
@@ -218,6 +219,16 @@ function focused(page: Page): Promise<Focused | null> {
         style.boxShadow !== 'none',
     };
   });
+}
+
+/** Şirketin sektörü aramalı seçiciden (WEB-129): açık hâli de denetlenir, sonra ilk sektör seçilir. */
+async function pickSector(page: Page) {
+  const field = page.getByRole('main').getByRole('combobox', { name: tr.company.details.sector });
+  await field.click();
+  await expect(page.getByPlaceholder(tr.ui.comboboxSearch)).toBeFocused();
+  await page.getByPlaceholder(tr.ui.comboboxSearch).fill('bilis');
+  await page.getByRole('option', { name: COMPANY_SECTORS[0]!.name_tr }).click();
+  await expect(field).toHaveText(COMPANY_SECTORS[0]!.name_tr);
 }
 
 /** Tab'a basar ve odağın görünür, göstergeli olduğunu denetler; adını döndürür. */
@@ -860,7 +871,7 @@ test.describe('oturumlu', () => {
     await audit(page, '/sirket/yeni');
     await expect(page.getByText(C.create.reviewNote)).toBeVisible();
     await page.getByLabel(C.create.name).fill('Örnek Yazılım');
-    await page.getByLabel(C.details.sector).fill('yazilim');
+    await pickSector(page);
     await page.getByLabel(C.details.size).selectOption('11-50');
     await page.getByLabel(C.taxId.taxNo, { exact: true }).fill('1234567890');
     await page.getByLabel(C.taxId.taxOffice, { exact: true }).fill('Kadıköy');
@@ -1080,7 +1091,7 @@ test.describe('oturumlu', () => {
     });
     await audit(page, `/sirket/${COMPANY_ID}/profil`);
     // Taklidin üretilmiş değerleri kurala uymayabilir: istemci doğrulamasına takılmayan sabit değerler.
-    await page.getByLabel(C.details.sector).fill('yazilim');
+    await pickSector(page);
     await page.getByLabel(C.details.size).selectOption('11-50');
     await page.getByLabel(C.details.hqCity).fill('İstanbul');
     await page.getByLabel(C.details.emailDomain).fill('ornek.com.tr');

@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 
 import { Ikincil } from '@/components/koro/panel/panel-p2';
+import { loadCompanySectors } from '@/features/companies/data';
 import { CompanyCreateForm } from '@/features/company/components/company-create-form';
 import { companyTitle } from '@/features/company/metadata';
 import { LEGAL_PATHS } from '@/features/legal/paths';
@@ -15,15 +16,18 @@ export const generateMetadata = companyTitle('create');
  * `OrgPlainFrame`, D12); oturum ister (proxy `/sirket` altını korur); kimin kayıt açabileceğine Go karar verir.
  */
 export default async function Page({ params }: LocaleParams) {
-  await initLocale(params);
-  const t = await getTranslations('company.create');
+  const locale = await initLocale(params);
+  const [t, sectors] = await Promise.all([
+    getTranslations('company.create'),
+    loadCompanySectors(locale),
+  ]);
   return (
     <main
       id="main"
       data-density="panel"
       className="mx-auto flex w-full max-w-180 flex-col gap-8 px-5 py-8"
     >
-      <CompanyCreateForm />
+      <CompanyCreateForm sectors={sectors} />
       <Ikincil>
         {t.rich('privacy', {
           link: (chunks) => <Link href={LEGAL_PATHS.privacy_notice}>{chunks}</Link>,

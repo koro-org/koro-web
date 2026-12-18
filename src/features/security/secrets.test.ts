@@ -82,9 +82,9 @@ describe('istemcide sır yok', () => {
       'features/security/components/phone-section.tsx',
       'features/security/components/sms-reset.tsx',
     ]);
-    // Davet belirteci (WEB-034): yalnız ham istekle ve yalnız davet sayfasından gönderilir.
-    expect(offenders(/\buseAcceptOrgInvitation\b/)).toEqual([]);
-    expect(offenders(/\bacceptOrgInvitation\(/)).toEqual([
+    // Davet belirteci (WEB-034, WEB-129): yalnız ham istekle ve yalnız davet sayfasından gönderilir.
+    expect(offenders(/\buse(Accept|Preview)OrgInvitation\b/)).toEqual([]);
+    expect(offenders(/\b(accept|preview)OrgInvitation\(/)).toEqual([
       'features/invitations/components/invitation-accept.tsx',
     ]);
   });

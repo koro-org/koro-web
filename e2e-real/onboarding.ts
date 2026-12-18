@@ -26,7 +26,9 @@ export async function applyForCompany(page: Page, name: string): Promise<string>
   const taxId = tr.company.taxId;
   const vkn = validVkn();
   await main.getByLabel(create.name, { exact: true }).fill(name);
-  await main.getByLabel(details.sector, { exact: true }).fill('yazilim');
+  // Aramalı seçici (WEB-129): liste Go'nun kataloğu (`listCompanySectors`); açılan kutu `main`'in dışındadır.
+  await main.getByRole('combobox', { name: details.sector, exact: true }).click();
+  await page.getByRole('option', { name: 'Bilişim ve yazılım', exact: true }).click();
   await main.getByLabel(details.size, { exact: true }).selectOption('11-50');
   await main.getByLabel(taxId.taxNo, { exact: true }).fill(vkn);
   await main.getByLabel(taxId.taxOffice, { exact: true }).fill('Kadıköy');

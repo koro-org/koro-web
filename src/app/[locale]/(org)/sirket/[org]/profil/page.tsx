@@ -1,7 +1,9 @@
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 
 import { Ikincil, PanelBaslik, PanelSayfa, YalinKart } from '@/components/koro/panel/panel-p2';
 import { BolumBasligi, HataKutusu, TanimListesi } from '@/components/koro/panel/sayfa';
+import { loadCompanySectors } from '@/features/companies/data';
+import { sectorName } from '@/features/companies/sectors';
 import { CompanyDangerZone } from '@/features/company/components/company-danger-zone';
 import { CompanySettingsForm } from '@/features/company/components/company-settings-form';
 import { companyAdminHint } from '@/features/company/roles';
@@ -31,9 +33,10 @@ export default async function Page({ params }: OrgRouteParams) {
   return guardOrgPage(async () => {
     const admin = companyAdminHint(ctx.role);
     const showTransfer = admin && dangerActions('company', ctx.role, ctx.platformAdmin).transfer;
-    const [t, tSize, admins] = await Promise.all([
+    const [t, tSize, sectors, admins] = await Promise.all([
       getTranslations('company.settings'),
       getTranslations('companies.sizeBands'),
+      loadCompanySectors(await getLocale()),
       showTransfer
         ? fetchMine<listOrgMembersResponse>(
             getListOrgMembersUrl(ctx.orgId, {
@@ -49,7 +52,12 @@ export default async function Page({ params }: OrgRouteParams) {
     if (!admin) {
       const rows = [
         { key: 'name', label: t('profile.name'), value: ctx.org.name },
-        { key: 'sector', label: t('profile.sector'), value: c?.sector_code },
+        {
+          key: 'sector',
+          label: t('profile.sector'),
+          // Katalogdan önceki serbest kod olduğu gibi yazılır.
+          value: sectorName(sectors, c?.sector_code) ?? c?.sector_code,
+        },
         {
           key: 'size',
           label: t('profile.size'),
@@ -103,6 +111,7 @@ export default async function Page({ params }: OrgRouteParams) {
           <CompanySettingsForm
             orgId={ctx.orgId}
             etag={ctx.etag}
+            sectors={sectors}
             mfaEnabled={ctx.mfaEnabled}
             platformAdmin={ctx.platformAdmin}
             company={{

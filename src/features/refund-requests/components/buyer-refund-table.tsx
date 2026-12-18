@@ -64,7 +64,7 @@ export function BuyerRefundTable({
   );
   const paths = orgPanelPaths('company', orgId).company;
   if (pages.items.length === 0) {
-    return params.status ? (
+    return params.status || params.pending ? (
       <FiltreBos title={t('list.filterEmpty')} clearHref={clearHref} />
     ) : (
       <BosDurum
