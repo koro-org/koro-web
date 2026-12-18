@@ -26,10 +26,12 @@ import { PRIVACY_CONSENT_PURPOSES } from './privacy-form';
  * tek satır listesi. Satır: amacın adı (verilebilenlerde altında "Rıza metnini oku"), sağda durum ("Açık"/"Kapalı")
  * ve metin düğmesi: "İzin ver" (gösterilen metnin kanıtıyla) ya da "Geri çek" (her zaman serbest). Gizlilik ayarlarının
  * aynası olan amaçlar (keşfedilebilirlik, iletişim paylaşımı) aynı sayfanın "Görünürlük" anahtarlarında yönetilir: o
- * form varsa burada tekrarlanmaz, yoksa (öğrenci profili yok) yalnız durumuyla görünür. Toplanamayan ya da etkinlik
- * kaydına bağlı (`scope_id`) güncel rızalar aynı listede, yalnız geri çekilebilir; kayıt başına verilen amaçların metni
- * çıkmaz (`collectableConsents`). İsteğe bağlı rızalar kayıt formunda sorulmaz (Q-101), ilk kez burada verilir.
- * Tarihçe ("Geçmiş") açılır bölümde, imleçle sayfalanır.
+ * form varsa burada tekrarlanmaz. Form yoksa (öğrenci doğrulaması yok ya da düştü) burada görünür: verilmişse geri
+ * çekilir (WEB-130, KVKK; `recordMyConsent` doğrulama aramaz, Go ayarı ve iletişim paylaşımlarını da kapatır),
+ * verilemez (ayar öğrenci profiline bağlı). Toplanamayan ya da etkinlik kaydına bağlı (`scope_id`) güncel rızalar aynı
+ * listede, yalnız geri çekilebilir; kayıt başına verilen amaçların metni çıkmaz (`collectableConsents`). İsteğe bağlı
+ * rızalar kayıt formunda sorulmaz (Q-101), ilk kez burada verilir. Tarihçe ("Geçmiş") açılır bölümde, imleçle
+ * sayfalanır.
  */
 const MIRRORED = new Set<string>(Object.values(PRIVACY_CONSENT_PURPOSES));
 
@@ -92,11 +94,11 @@ export function ConsentsManager({
                 granted={granted}
                 text={<NoticeText notice={notice} summary={t('readText')} />}
                 action={
-                  MIRRORED.has(notice.purpose_code) ? null : granted ? (
+                  granted ? (
                     <ActionButton run={withdraw(state)} onDone={refresh} className={metinDugme}>
                       {t('withdraw')}
                     </ActionButton>
-                  ) : (
+                  ) : MIRRORED.has(notice.purpose_code) ? null : (
                     <ActionButton
                       run={() =>
                         mutateAsync({
@@ -126,7 +128,7 @@ export function ConsentsManager({
               }
               granted={c.state === 'granted'}
               action={
-                c.state === 'granted' && !MIRRORED.has(c.purpose_code) ? (
+                c.state === 'granted' ? (
                   <ActionButton run={withdraw(c)} onDone={refresh} className={metinDugme}>
                     {t('withdraw')}
                   </ActionButton>
