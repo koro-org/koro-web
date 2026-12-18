@@ -20,14 +20,10 @@ import {
 } from '@/features/security/reauth';
 import { useRouter } from '@/i18n/navigation';
 import { adminSetClubSensitivity } from '@/lib/api/generated/endpoints/directory/directory';
-import {
-  adminReactivateOrg,
-  adminSuspendOrg,
-  adminVerifyOrg,
-} from '@/lib/api/generated/endpoints/orgs/orgs';
+import { adminReactivateOrg, adminVerifyOrg } from '@/lib/api/generated/endpoints/orgs/orgs';
 import type { OrgPublicDTO } from '@/lib/api/generated/model';
 import { AdminSetClubSensitivityBody } from '@/lib/api/generated/zod/directory/directory.zod';
-import { AdminReactivateOrgBody, AdminSuspendOrgBody } from '@/lib/api/generated/zod/orgs/orgs.zod';
+import { AdminReactivateOrgBody } from '@/lib/api/generated/zod/orgs/orgs.zod';
 import { okData } from '@/lib/api/http';
 import { blankAsUndefined } from '@/lib/forms/schema';
 import { useApiForm } from '@/lib/forms/use-api-form';
@@ -38,6 +34,7 @@ import { ReasonReauthForm } from '../../components/reason-reauth-form';
 import { ToggleSection } from '../../components/toggle-section';
 import { ModerateOrgForm } from '../../moderation/components/moderation-forms';
 import { canHint } from '../../roles';
+import { SuspendOrgForm } from './suspend-org-form';
 import { TaxIdReviewDecision } from './tax-id-review';
 
 /**
@@ -45,7 +42,8 @@ import { TaxIdReviewDecision } from './tax-id-review';
  * - Doğrula (`adminVerifyOrg`, pad): inceleme bekleyen şirket → etkin; reddetmek kapatmaktır.
  * - Vergi kimliği incelemesi (BE-206, BE-208; WEB-091, pad): onaylı şirketin üyesi kimliği değiştirince şirket açık
  *   kalır, karar burada (`TaxIdReviewDecision`: onay ya da gerekçeli ret = askı; `If-Match`, taraf ipucu).
- * - Askıya al / yeniden etkinleştir (`adminSuspendOrg`/`adminReactivateOrg`, pad · R): gerekçe + yeniden doğrulama.
+ * - Askıya al (`adminSuspendOrg`, pad · R; `SuspendOrgForm`): kuruluşa gidecek gerekçe + iç not + yeniden doğrulama.
+ * - Yeniden etkinleştir (`adminReactivateOrg`, pad · R): iç not + yeniden doğrulama; kuruluşa not gitmez (BE-252).
  * - Moderasyon (`adminModerateOrg`, moderatör + pad; paylaşımı durdurma yalnız pad, k17).
  * - Kulübün hassas bayrağı (`adminSetClubSensitivity`, pad · R): üyelik gizlenir, kulübün kitle anahtarları silinir;
  *   inanç/siyaset/kimlik kulüpleri hassas kalır (Go 422).
@@ -115,18 +113,7 @@ export function OrgAdminActions({
       {manage && org.status === 'active' ? (
         <ToggleSection label={t('suspend')}>
           {() => (
-            <ReasonReauthForm
-              id="admin-org-suspend"
-              contract={AdminSuspendOrgBody}
-              reauth={reauth}
-              reasonLabel={t('reason')}
-              reasonHint={t('suspendHint')}
-              submitLabel={t('suspend')}
-              run={async (body, headers) =>
-                okData(await adminSuspendOrg(org.org_id, body, { headers }))
-              }
-              onDone={() => done('suspended')}
-            />
+            <SuspendOrgForm orgId={org.org_id} reauth={reauth} onDone={() => done('suspended')} />
           )}
         </ToggleSection>
       ) : null}
@@ -137,7 +124,8 @@ export function OrgAdminActions({
               id="admin-org-reactivate"
               contract={AdminReactivateOrgBody}
               reauth={reauth}
-              reasonLabel={t('reason')}
+              reasonLabel={t('internalNote')}
+              reasonHint={t('reactivateHint')}
               submitLabel={t('reactivate')}
               run={async (body, headers) =>
                 okData(await adminReactivateOrg(org.org_id, body, { headers }))

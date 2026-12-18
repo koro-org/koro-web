@@ -140,6 +140,24 @@ describe('notificationHref', () => {
     expect(await href(`/orgs/${E}`, 'ingest.suggestions_ready')).toBeUndefined();
   });
 
+  it.each(['orgs.org_suspended', 'orgs.org_reactivated'])(
+    '%s: kurumun kendi panelinin ana sayfası, askı bandı orada (BE-252, WEB-134)',
+    async (kind) => {
+      const orgKind = orgKindLookup([
+        { org_id: CLUB, org_kind: 'club' },
+        { org_id: COMPANY, org_kind: 'company' },
+        { org_id: UNI, org_kind: 'university' },
+      ]);
+      const href = (orgId: string) =>
+        notificationHref(`/orgs/${orgId}`, { ...ctx(), orgKind }, kind);
+      expect(await href(CLUB)).toBe(`/kulup/${CLUB}`);
+      expect(await href(COMPANY)).toBe(`/sirket/${COMPANY}`);
+      expect(await href(UNI)).toBe(`/universite/${UNI}`);
+      // Artık üye olmayan alıcı: bağlantı yok, metin kalır.
+      expect(await href(E)).toBeUndefined();
+    },
+  );
+
   it('paneli olmayan üyelik türü yok sayılır', () => {
     const orgKind = orgKindLookup([{ org_id: CLUB, org_kind: 'platform' }]);
     expect(orgKind(CLUB)).toBeUndefined();
