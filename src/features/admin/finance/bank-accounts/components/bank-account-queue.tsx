@@ -11,6 +11,7 @@ import { Badge, statusBadgeVariant } from '@/components/ui/badge';
 import { CardList, CardListItem } from '@/components/ui/card-list';
 import { DescriptionList } from '@/components/ui/description-list';
 import { EmptyState } from '@/components/ui/empty-state';
+import { Notice } from '@/components/ui/notice';
 import { EvidenceFile } from '@/features/files/components/evidence-file';
 import { evidenceDisplay } from '@/features/files/evidence';
 import {
@@ -65,6 +66,7 @@ import { type BankAccountAdminRow, mappedPage, toBankAccountAdminRow } from '../
  * Kanıt reddedilmişse (BE-154b) rozet; indirme, doğrulama ve onay düğmesi yok (ret kalır). Yenileme alacaklı sayfasında
  * (`BankAccountList` + `ReplaceBankAccountEvidence`); kanıtı yükleyen kişi o hesabı doğrulayamaz/onaylayamaz (Go 403):
  * `evidence_uploaded_by` (BE-159) bana eşitse doğrula/onayla düğmesi yerine bekleme notu (`bankAccountSteps`).
+ * Alacaklının tarafı olan kuruluşun üyesine kanıt düğmesi yerine taraf notu (`evidencePartyOnly`, BE-258).
  */
 const F = ADMIN_PATHS.finance;
 const VERIFY = AdminVerifyBankAccountBody.shape;
@@ -139,6 +141,7 @@ function BankAccountCard({
 }) {
   const t = useTranslations('admin.finance.bankAccounts');
   const tStatus = useTranslations('payees.accounts.statuses');
+  const tParty = useTranslations('partyErrors');
   const hint = bankAccountSteps(a, me);
   const steps =
     a.evidence_file_state === 'rejected'
@@ -185,7 +188,9 @@ function BankAccountCard({
       <IbanReveal target={{ kind: 'bankAccount', id: a.bank_account_id }} roles={roles} />
       {canReview ? (
         <>
-          {evidenceDisplay(a.evidence_file_state) === 'download' ? (
+          {a.evidencePartyOnly ? (
+            <Notice role="note">{tParty('forbidden')}</Notice>
+          ) : evidenceDisplay(a.evidence_file_state) === 'download' ? (
             <EvidenceDownload bankAccountId={a.bank_account_id} />
           ) : null}
           <WaitingNote waiting={hint.waiting} />

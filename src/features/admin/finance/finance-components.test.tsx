@@ -310,6 +310,7 @@ const account = (over: Partial<BankAccountAdminRow> = {}): BankAccountAdminRow =
   submitted_at: '2026-10-26T08:00:00Z',
   submitted_by: OTHER,
   submitted_by_admin: false,
+  evidencePartyOnly: false,
   ...over,
 });
 
@@ -319,7 +320,12 @@ describe('BankAccountQueue (dört göz, kanıt)', () => {
     server.use(
       getAdminApproveBankAccountMockHandler(async (info) => {
         await sent.take(info);
-        return { ...account(), status: 'approved', evidence_file_id: ID };
+        return {
+          ...account(),
+          status: 'approved',
+          evidence_file_id: ID,
+          evidence_downloadable: true,
+        };
       }),
     );
     renderWithProviders(
@@ -359,6 +365,20 @@ describe('BankAccountQueue (dört göz, kanıt)', () => {
     expect(sent.calls[0]!.body).toEqual({ reauth: { password: 'parola-123' } });
     // Satırda yalnız maskeli IBAN.
     expect(document.body.textContent).not.toMatch(/TR33\s?0006/);
+  });
+
+  it('alacaklının tarafı olan yöneticiye kanıt düğmesi yerine taraf notu (BE-258)', () => {
+    renderWithProviders(
+      <BankAccountQueue
+        params={{}}
+        first={{ items: [account({ evidence_file_state: 'clean', evidencePartyOnly: true })] }}
+        me={ME}
+        roles={FIN}
+        reauth="totp"
+      />,
+    );
+    expect(screen.getByRole('note').textContent).toBe(tr.partyErrors.forbidden);
+    expect(screen.queryByRole('button', { name: 'Kanıt belgesini aç' })).toBeNull();
   });
 
   it('kanıt yalnız tıklanınca önbelleksiz açılır', async () => {

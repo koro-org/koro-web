@@ -1,3 +1,4 @@
+import { refusedAsParty } from '@/features/files/evidence';
 import { receiptPartyOnly } from '@/features/payouts/view';
 import {
   type BuyerRefundRequestView,
@@ -57,7 +58,10 @@ export type BankAccountAdminRow = Pick<
   | 'superseded_by_id'
   | 'evidence_file_state'
   | 'evidence_uploaded_by'
->;
+> & {
+  /** Alacaklının tarafı olan yönetici: kanıtı Go vermez (BE-229, BE-258 `evidence_downloadable`). */
+  evidencePartyOnly: boolean;
+};
 
 export function toBankAccountAdminRow(dto: BankAccountAdminDTO): BankAccountAdminRow {
   return {
@@ -88,6 +92,7 @@ export function toBankAccountAdminRow(dto: BankAccountAdminDTO): BankAccountAdmi
     superseded_by_id: dto.superseded_by_id,
     evidence_file_state: dto.evidence_file_state,
     evidence_uploaded_by: dto.evidence_uploaded_by,
+    evidencePartyOnly: refusedAsParty(dto.evidence_file_state, dto.evidence_downloadable),
   };
 }
 

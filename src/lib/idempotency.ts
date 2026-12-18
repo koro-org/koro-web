@@ -1,5 +1,7 @@
 import { useState } from 'react';
 
+import { sha256Hex } from './sha256';
+
 /**
  * `Idempotency-Key` (backend 04 §1.8; 8–255, `^[A-Za-z0-9_-]+$`). Aynı anahtar + aynı gövde → Go ilk yanıtı yeniden
  * oynatır (`Idempotent-Replayed`), aynı anahtar + farklı gövde → 422 `idempotency.key_reused`. Bu yüzden anahtar
@@ -10,6 +12,15 @@ export const IDEMPOTENCY_HEADER = 'Idempotency-Key';
 
 export function newIdempotencyKey(): string {
   return crypto.randomUUID();
+}
+
+/**
+ * Tam IBAN taşıyan gövdenin özeti (WEB-137): tutucular gövdenin kopyasını saklar, bu yüzden böyle bir gövde onlara
+ * yalnız özetiyle verilir (`headers(await bodyDigest(komut))`). Yeniden doğrulama kanıtı özete girmez: Go kanıtı isteğin
+ * kimliğine saymaz, yeniden denemede yazılan yeni kod aynı anahtarı taşımalıdır.
+ */
+export function bodyDigest(body: unknown): Promise<string> {
+  return sha256Hex(new TextEncoder().encode(JSON.stringify(body)));
 }
 
 /** Son denemenin gövdesi (JSON) ve anahtarı. */

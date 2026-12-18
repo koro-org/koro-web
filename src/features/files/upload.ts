@@ -13,6 +13,7 @@ import { UPLOAD_RULES } from '@/lib/api/generated/upload-rules';
 import { createUploadBodySizeBytesMax } from '@/lib/api/generated/zod/files/files.zod';
 import { ApiError, okData } from '@/lib/api/http';
 import { FormMessageError } from '@/lib/forms/problem-fields';
+import { sha256Hex } from '@/lib/sha256';
 
 import type { KeptUpload, UploadKeeper } from './upload-keeper';
 
@@ -107,11 +108,6 @@ export function optionalFileSchema(purpose: UploadPurpose) {
 /** Megabayt cinsinden amaç sınırı (ipucu metni için). */
 export function maxMegabytes(purpose: UploadPurpose): number {
   return Math.floor(Math.min(UPLOAD_RULES[purpose].max_bytes, CONTRACT_MAX_BYTES) / MB);
-}
-
-async function sha256Hex(bytes: BufferSource): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', bytes);
-  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 type UploadOptions = { fetchImpl?: typeof fetch };
