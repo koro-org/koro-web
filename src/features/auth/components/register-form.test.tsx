@@ -147,6 +147,49 @@ describe('RegisterForm (koro-design B13)', () => {
     await waitFor(() => expect(resends.bodies).toEqual([{ email: 'deniz@ornek.edu.tr' }]));
   });
 
+  it('429 (BE-263): adres başına sınırın metni ve Retry-After süresi; ağdan söz edilmez', async () => {
+    server.use(
+      noticesFor([]),
+      problem(
+        'post',
+        '/api/v1/auth/register',
+        { code: 'rate_limited', status: 429 },
+        { headers: { 'Retry-After': '120' } },
+      ),
+    );
+    renderWithProviders(<RegisterForm />);
+    const user = await fillStudent();
+    await user.click(await screen.findByRole('checkbox', { name: TERMS_BOX }));
+    await user.click(screen.getByRole('button', SUBMIT));
+    const summary = await screen.findByRole('alert');
+    expect(summary.textContent).toContain(
+      'Bu adresle çok fazla deneme yapıldı, biraz sonra tekrar dene.',
+    );
+    expect(summary.textContent).toContain('2 dk sonra tekrar deneyin.');
+    expect(document.body.textContent).not.toMatch(/ağdan|ağ adres/i);
+  });
+
+  it('yeniden gönderme 429: adres başına sınırın metni', async () => {
+    server.use(
+      noticesFor([]),
+      getRegisterAccountMockHandler({}),
+      problem(
+        'post',
+        '/api/v1/auth/email-verifications/resend',
+        { code: 'rate_limited', status: 429 },
+        { headers: { 'Retry-After': '60' } },
+      ),
+    );
+    renderWithProviders(<RegisterForm />);
+    const user = await fillStudent();
+    await user.click(await screen.findByRole('checkbox', { name: TERMS_BOX }));
+    await user.click(screen.getByRole('button', SUBMIT));
+    await user.click(await screen.findByRole('button', { name: 'E-postayı yeniden gönder' }));
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Bu adresle çok fazla deneme yapıldı, biraz sonra tekrar dene.',
+    );
+  });
+
   it('Go’nun parola hatası 2. adımda gelirse ekran 1. adıma döner, hata alanda', async () => {
     server.use(
       noticesFor([]),

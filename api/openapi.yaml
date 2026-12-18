@@ -5032,6 +5032,11 @@ components:
         muted:
           description: The caller muted its notices
           type: boolean
+        remaining_unanswered:
+          description: "The company's view only (BE-266): how many more messages the company may send before the student answers (0: it waits for the reply; can_send also weighs the conversation's and the company's status)"
+          format: int64
+          minimum: 0
+          type: integer
         status:
           enum:
             - open
@@ -23468,7 +23473,7 @@ paths:
       x-koro-rate-limit: read_default
       x-koro-surface: admin
     post:
-      description: "The owner of a social account, a YouTube channel, a Luma calendar or a Meetup group asked that it not be read (R-006 §4.8): the opt-out holds until adminWithdrawSocialOptOut takes it back, the account's sources pause (optout) and their public or waiting events are hidden (removal_request). A name that cannot be an account of the platform is 422 on body.handle (YouTube: the channel ID, not the @name). A Luma calendar read by its ID and by its page's name needs both. The request's contact details are not stored here."
+      description: "The owner of a social account, a YouTube channel, a Luma calendar or a Meetup group asked that it not be read (R-006 §4.8): the opt-out holds until adminWithdrawSocialOptOut takes it back, the account's sources pause (optout), their public or waiting events are hidden (removal_request) and the posters copied from the account are deleted, also from an event another source lists, which stays. A post the account shares with another one is not read on that one's page either, and what was read from it there goes the same way (events_hidden counts it; sources_paused does not: that source runs on). A name that cannot be an account of the platform is 422 on body.handle (YouTube: the channel ID, not the @name). A Luma calendar read by its ID and by its page's name needs both. The request's contact details are not stored here."
       operationId: adminOptOutSocialAccount
       requestBody:
         content:
@@ -30096,7 +30101,7 @@ paths:
       x-koro-surface: public
   /api/v1/auth/email-verifications/confirm:
     post:
-      description: Single use; an unknown, used or expired token is 422 identity.invalid_token.
+      description: "Single use; an unknown, used or expired token is 422 identity.invalid_token. Only the general limits of every anonymous request apply (BE-263): the token's 256 random bits are the guard against guessing."
       operationId: confirmEmail
       requestBody:
         content:
@@ -30120,11 +30125,11 @@ paths:
         - identity
       x-koro-action: identity.email.verify
       x-koro-idempotency: optional
-      x-koro-rate-limit: token_confirm
+      x-koro-rate-limit: write_default
       x-koro-surface: public
   /api/v1/auth/email-verifications/resend:
     post:
-      description: Always 202 (no account enumeration). Past the address check and the rate limits, every answer takes at least 0.5 s (BE-200).
+      description: Always 202 (no account enumeration). No limit of its own per network address, only the general ones of every anonymous request (BE-263); at most 3 per hour per e-mail address, known or not (429 with Retry-After). Past the address check and the rate limits, every answer takes at least 0.5 s (BE-200).
       operationId: resendEmailVerification
       requestBody:
         content:
@@ -30152,7 +30157,7 @@ paths:
         - identity
       x-koro-action: identity.email.resend_verification
       x-koro-idempotency: optional
-      x-koro-rate-limit: auth_email
+      x-koro-rate-limit: write_default
       x-koro-surface: public
   /api/v1/auth/password-resets:
     post:
@@ -30305,7 +30310,7 @@ paths:
       x-koro-surface: public
   /api/v1/auth/register:
     post:
-      description: Always 202 for a valid request, whether the address is new or already registered (no account enumeration); a verification e-mail follows. birth_date is required for students (age gate). The privacy notice shown on the page is recorded as shown, never as consent; terms_notice_version_id is the current terms of use the user accepted with the mandatory box (422 consent.terms_not_current otherwise); consents are optional, one per purpose. Past the request checks and the rate limit, every answer takes at least 0.5 s (BE-200).
+      description: Always 202 for a valid request, whether the address is new or already registered (no account enumeration); a verification e-mail follows. birth_date is required for students (age gate). The privacy notice shown on the page is recorded as shown, never as consent; terms_notice_version_id is the current terms of use the user accepted with the mandatory box (422 consent.terms_not_current otherwise); consents are optional, one per purpose. No sign-up limit per network address, only the general ones of every anonymous request (BE-263); past the request checks, at most 5 registrations per hour per e-mail address, new or taken alike (429 with Retry-After). Past the request checks and the rate limit, every answer takes at least 0.5 s (BE-200).
       operationId: registerAccount
       parameters:
         - description: Client kind (consent channel); default web
@@ -30343,7 +30348,7 @@ paths:
         - identity
       x-koro-action: identity.account.register
       x-koro-idempotency: optional
-      x-koro-rate-limit: auth_register
+      x-koro-rate-limit: write_default
       x-koro-surface: public
   /api/v1/auth/sessions:
     post:
@@ -32975,7 +32980,7 @@ paths:
       x-koro-surface: public
   /api/v1/invitations/accept:
     post:
-      description: The token comes from the invitation e-mail. The invitation must be addressed to the signed-in account's e-mail (otherwise 404); an expired one is 409 orgs.invitation_expired.
+      description: The token comes from the invitation e-mail. The invitation must be addressed to the signed-in account's e-mail (otherwise 404); an expired one is 409 orgs.invitation_expired. At most 20 an hour per account.
       operationId: acceptOrgInvitation
       requestBody:
         content:
@@ -33006,12 +33011,12 @@ paths:
         - orgs
       x-koro-action: orgs.invitation.accept
       x-koro-idempotency: optional
-      x-koro-rate-limit: token_confirm
+      x-koro-rate-limit: invitation_accept
       x-koro-surface: self
       x-koro-terms-gate: enforced
   /api/v1/invitations/preview:
     post:
-      description: "Read-only: the org and the role of the invitation, for the person who opened its link; the token from the invitation e-mail is in the body so that it never reaches a URL or an access log. As for acceptOrgInvitation, the invitation must be addressed to the signed-in account's e-mail. An unknown, used, revoked or expired token, another account's invitation and a closed org's are the same 404. Who sent the invitation is not shown."
+      description: "Read-only: the org and the role of the invitation, for the person who opened its link; the token from the invitation e-mail is in the body so that it never reaches a URL or an access log. As for acceptOrgInvitation, the invitation must be addressed to the signed-in account's e-mail. An unknown, used, revoked or expired token, another account's invitation and a closed org's are the same 404. Who sent the invitation is not shown. At most 20 an hour per account, counted apart from acceptOrgInvitation."
       operationId: previewOrgInvitation
       requestBody:
         content:
@@ -33042,7 +33047,7 @@ paths:
         - orgs
       x-koro-action: orgs.invitation.accept
       x-koro-idempotency: optional
-      x-koro-rate-limit: token_confirm
+      x-koro-rate-limit: invitation_preview
       x-koro-surface: self
       x-koro-terms-gate: exempt
   /api/v1/invoices/{invoice_id}:

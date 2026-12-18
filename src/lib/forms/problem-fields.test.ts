@@ -3,7 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { ApiError } from '@/lib/api/http';
 import tr from '@/messages/tr.json';
 
-import { fieldForLocation, FormMessageError, problemOutcome } from './problem-fields';
+import {
+  fieldForLocation,
+  FormMessageError,
+  problemOutcome,
+  withRateLimitMessage,
+} from './problem-fields';
 
 function keysOf(obj: object, prefix = ''): string[] {
   return Object.entries(obj).flatMap(([k, v]) =>
@@ -176,5 +181,25 @@ describe('problemOutcome', () => {
     expect(
       problemOutcome(new FormMessageError('sms.rateLimited', { retryAfter: 30 }), fields, has),
     ).toEqual({ formMessageKey: 'sms.rateLimited', fieldIssues: [], retryAfter: 30 });
+  });
+});
+
+describe('withRateLimitMessage (WEB-146)', () => {
+  it('429 → ucun metni + Retry-After; öteki hatalar ve başarı olduğu gibi', async () => {
+    const limited = new ApiError(429, { code: 'rate_limited', status: 429 }, 120);
+    const error = await withRateLimitMessage(
+      'auth.addressRateLimited',
+      Promise.reject(limited),
+    ).catch((e: unknown) => e);
+    expect(problemOutcome(error, fields, has)).toEqual({
+      formMessageKey: 'auth.addressRateLimited',
+      fieldIssues: [],
+      retryAfter: 120,
+    });
+    expect(has('auth.addressRateLimited')).toBe(true);
+    expect(has('profile.edu.rateLimited')).toBe(true);
+    const other = new ApiError(422, { code: 'validation_failed', status: 422 });
+    await expect(withRateLimitMessage('auth.x', Promise.reject(other))).rejects.toBe(other);
+    await expect(withRateLimitMessage('auth.x', Promise.resolve(7))).resolves.toBe(7);
   });
 });

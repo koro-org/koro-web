@@ -77,6 +77,25 @@ describe('serverFetch', () => {
     expect(init?.redirect).toBe('manual');
   });
 
+  it('istemci IP’sini (X-Forwarded-For) her oturumlu çağrıda iletir; çağıranın başlıklarıyla ve yazmada da (BE-264)', async () => {
+    // İletilmezse bütün web kullanıcılarının oturumlu çağrıları web'in tek IP'sinin kovasını paylaşır.
+    const fetchImpl = okFetch();
+    await serverFetch('/api/v1/me', { baseUrl: BASE, fetchImpl });
+    await serverFetch('/api/v1/me/conversations', {
+      baseUrl: BASE,
+      fetchImpl,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Idempotency-Key': 'k-1' },
+      body: '{}',
+    });
+    for (const [, init] of fetchImpl.mock.calls) {
+      const sent = new Headers(init?.headers);
+      expect(sent.get('x-forwarded-for')).toBe('203.0.113.7');
+      expect(sent.get('cookie')).toBe(`${SESSION_COOKIE}=tok_ABC-123_xyz`);
+    }
+    expect(new Headers(fetchImpl.mock.calls[1]![1]?.headers).get('idempotency-key')).toBe('k-1');
+  });
+
   it('problem+json yanıtını ApiError’a çevirir', async () => {
     const fetchImpl = vi.fn<typeof fetch>(async () =>
       Response.json(

@@ -23,6 +23,7 @@ import {
   useRegisterAccount,
 } from '@/lib/api/generated/endpoints/identity/identity';
 import { problemMessageKey } from '@/lib/api/problems';
+import { withRateLimitMessage } from '@/lib/forms/problem-fields';
 import { useApiForm, useKeyTranslator } from '@/lib/forms/use-api-form';
 import { LOGIN_PATH } from '@/lib/routes';
 import { cn } from '@/lib/utils';
@@ -34,6 +35,7 @@ import {
   SIGNUP_PERSONAS,
   type SignupPersona,
 } from '../register-body';
+import { ADDRESS_RATE_LIMITED } from '../rate-limit';
 import { HesapBaglanti, HesapBaslik, HesapMetin } from './hesap';
 
 /**
@@ -138,7 +140,11 @@ export function RegisterForm({
         labels={labels}
         submit={async (values) => {
           try {
-            await mutateAsync({ data: registerBody(values, notices.data ?? [], locale) });
+            // 429 kayıtta e-posta adresi başınadır (BE-263), ağ başına değil.
+            await withRateLimitMessage(
+              ADDRESS_RATE_LIMITED,
+              mutateAsync({ data: registerBody(values, notices.data ?? [], locale) }),
+            );
           } catch (error) {
             if (isTermsNotCurrent(error)) {
               form.setValue('terms_accepted', false);
@@ -260,7 +266,9 @@ function Registered({
   const action = useApiAction();
   const { tk } = useKeyTranslator();
   const resend = async () => {
-    const result = await action.run(() => resendEmailVerification({ email }));
+    const result = await action.run(() =>
+      withRateLimitMessage(ADDRESS_RATE_LIMITED, resendEmailVerification({ email })),
+    );
     if (result.ok) toast.success(t('resent'));
   };
   return (

@@ -47,6 +47,22 @@ export class FormMessageError extends Error {
 }
 
 /**
+ * Bir ucun 429'unu o uca özgü metinle söyler (WEB-146; BE-263/BE-264): Go'nun 429 kodu tek (`rate_limited`), neyin
+ * sayıldığı (e-posta adresi, hesap) uca göre değişir ve sözleşmede yazılıdır. Bekleme süresi yine Go'nun
+ * `Retry-After`'ından (`ApiForm` ve `useApiAction` düğmeyi o kadar kilitler); öteki hatalar olduğu gibi geçer.
+ */
+export async function withRateLimitMessage<T>(messageKey: string, request: Promise<T>): Promise<T> {
+  try {
+    return await request;
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 429) {
+      throw new FormMessageError(messageKey, { retryAfter: retryAfterSeconds(error) });
+    }
+    throw error;
+  }
+}
+
+/**
  * Go konumunu formdaki alana bağlar: `body.` sonrası yol, en uzun eşleşen alan adı (nokta/dizin sınırında).
  * `body.consents[0].text_sha256` → `consents`; iç içe alanlarda `body.answers.tshirt` → `answers.tshirt` (dinamik
  * etkinlik formu, WEB-005). `body` dışı konum (path, query, header) ya da formda olmayan alan → undefined.

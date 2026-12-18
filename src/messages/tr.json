@@ -1387,6 +1387,7 @@
     }
   },
   "auth": {
+    "addressRateLimited": "Bu adresle çok fazla deneme yapıldı, biraz sonra tekrar dene.",
     "fields": {
       "email": "E-posta",
       "password": "Parola",
@@ -2085,6 +2086,7 @@
       "lapsedBody": "Doğrulamanı yenile; profilin ve şirket keşfi o zamana kadar kapalı kalır.",
       "rejectedTitle": "Belgen kabul edilmedi.",
       "rejectedBody": "Okunaklı ve güncel bir belgeyle yeniden dene ya da üniversite e-postanı kullan.",
+      "rateLimited": "Bu hesapla ya da adresle çok fazla deneme yapıldı, biraz sonra tekrar dene.",
       "resend": "Bağlantıyı yeniden gönder",
       "resent": "Bağlantıyı yeniden gönderdik."
     },
@@ -4119,6 +4121,7 @@
       "closedByStudent": "Öğrenci bu konuşmayı kapattı. Mesajlar okunabilir kalır.",
       "cannotSendStudent": "Şu an bu şirkete mesaj gönderilemiyor.",
       "cannotSendCompany": "Şu an mesaj gönderemezsin: öğrencinin yanıtını bekle (yanıtsız en çok 5 mesaj) ya da şirketin durumunu kontrol et.",
+      "awaitingStudentReply": "Öğrencinin yanıtı bekleniyor.",
       "senderYou": "Sen",
       "senderStudent": "Öğrenci",
       "senderCompany": "Şirket",
@@ -4147,7 +4150,8 @@
       "submit": "Mesajı gönder",
       "unsafeCharacters": "Mesaj görünmez kontrol ya da yazı yönü karakterleri içeremez.",
       "labelCompany": "Mesaj",
-      "hintCompany": "Öğrenci yanıt verene kadar en çok 5 mesaj gönderebilirsin."
+      "hintCompany": "Öğrenci yanıt verene kadar en çok 5 mesaj gönderebilirsin.",
+      "hintCompanyRemaining": "Öğrenci yanıt verene kadar en çok 5 mesaj gönderebilirsin. Kalan: {count, number}."
     }
   },
   "org": {
@@ -9303,6 +9307,10 @@
         "extractorOff": "Dil modeli kapalı; sayfa okunmadı",
         "unsupported": "Bu kaynak türü henüz desteklenmiyor",
         "contentMismatch": "Kulübün sitesi el değiştirmiş görünüyor",
+        "youtubeApiOff": "YouTube API anahtarı yok; anahtar girilince kaynağı yeniden açın",
+        "youtubeQuota": "Günlük YouTube kotası doldu; yarın yeniden denenecek",
+        "youtubeRateLimited": "YouTube istek hızını sınırladı; sonraki koşuda denenecek",
+        "youtubeKeyRefused": "YouTube anahtarı reddedildi; teknik ekibe haber verin",
         "rejectedEntries": "Bazı satırlar reddedildi",
         "unknown": "Çekim başarısız oldu"
       }

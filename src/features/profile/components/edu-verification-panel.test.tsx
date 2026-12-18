@@ -50,6 +50,28 @@ describe('EduVerificationPanel', () => {
     await waitFor(() => expect(calls.bodies).toHaveLength(2));
   });
 
+  it('429 (BE-264): hesap ya da adres başına sınırın metni', async () => {
+    server.use(
+      problem(
+        'post',
+        '/api/v1/me/edu-verifications',
+        { code: 'rate_limited', status: 429 },
+        { headers: { 'Retry-After': '30' } },
+      ),
+    );
+    renderWithProviders(
+      <EduVerificationPanel verification={{ status: 'none' }} birthDateNeeded={false} />,
+    );
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText('Üniversite e-posta adresin'), 'deniz@ogr.ornek.edu.tr');
+    await user.click(screen.getByRole('button', { name: 'Doğrulama bağlantısı gönder' }));
+    await waitFor(() =>
+      expect(screen.getByRole('alert').textContent).toContain(
+        'Bu hesapla ya da adresle çok fazla deneme yapıldı, biraz sonra tekrar dene.',
+      ),
+    );
+  });
+
   it('tanınmayan alan adı: belgeyle doğrulama önerisi', async () => {
     server.use(
       problem('post', '/api/v1/me/edu-verifications', {
