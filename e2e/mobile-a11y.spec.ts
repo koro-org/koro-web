@@ -644,10 +644,11 @@ test.describe('oturumlu', () => {
     await expect(main.getByText(CONVERSATION_SUBJECT).first()).toBeVisible();
   });
 
-  test('mesaj şikâyeti (WEB-056): yalnız karşı tarafın mesajında, bilgi metniyle', async ({
+  test('mesaj şikâyeti (WEB-056, WEB-145): menüde, yalnız karşı tarafın mesajı seçilebilir, bilgi metniyle', async ({
     page,
   }) => {
     const R = tr.feed.report;
+    const D = tr.conversations.detail;
     const path = `/mesajlar/${CONVERSATION_ID}`;
     const reports: string[] = [];
     page.on('request', (request) => {
@@ -656,19 +657,23 @@ test.describe('oturumlu', () => {
       }
     });
     await audit(page, path);
-    const messages = page.getByRole('region', {
-      name: tr.conversations.detail.messagesTitle,
-      exact: true,
-    });
-    const own = messages.getByRole('listitem').filter({ hasText: 'ilanınızla ilgileniyorum' });
-    await expect(own.getByRole('button', { name: R.openMessage })).toHaveCount(0);
-    const theirs = messages.getByRole('listitem').filter({ hasText: 'Salı 14.00' });
-    await theirs.getByRole('button', { name: R.openMessage }).click();
-    await expect(theirs.getByText(R.anonymityMessage)).toBeVisible();
-    await expectPageChecks(page, `${path} (şikâyet formu açık)`);
-    await theirs.getByLabel(R.reasons.harassment).check();
-    await theirs.getByRole('button', { name: R.submit }).click();
-    await expect(theirs.getByRole('status')).toHaveText(R.created);
+    const messages = page.getByRole('region', { name: D.messagesTitle, exact: true });
+    // WEB-145: balonda şikâyet düğmesi yok (koro-design `konusma.html`); şikâyet konuşma menüsünde.
+    await expect(messages.getByRole('listitem').getByRole('button')).toHaveCount(0);
+    await page.getByRole('button', { name: D.menu }).click();
+    await page.getByRole('menuitem', { name: D.report, exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: D.report });
+    const targets = dialog.getByRole('group', { name: D.reportWhat });
+    await expect(targets.getByRole('radio', { name: /ilanınızla ilgileniyorum/ })).toHaveCount(0);
+    await targets.getByRole('radio', { name: /Salı 14\.00/ }).check();
+    await expect(dialog.getByText(R.anonymityMessage)).toBeVisible();
+    await expectPageChecks(page, `${path} (şikâyet penceresi açık)`, { modal: true });
+    await dialog.getByLabel(R.reasons.harassment).check();
+    await dialog.getByRole('button', { name: R.submit }).click();
+    // Bildirim alanındaki görünür toast (Radix ayrıca ekran okuyucu için gizli bir duyuru kopyası çizer).
+    const toasts = page.getByRole('region', { name: tr.ui.toastRegion.replace('{hotkey}', 'F8') });
+    await expect(toasts.getByText(R.created)).toBeVisible();
+    await expect(dialog).toHaveCount(0);
     expect(reports).toEqual([
       `/api/v1/me/conversations/${CONVERSATION_ID}/messages/0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7d03/report`,
     ]);

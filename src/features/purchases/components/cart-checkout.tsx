@@ -351,7 +351,10 @@ function CartLineRow({
   const paths = orgPanelPaths('company', orgId);
   return (
     <TableRow>
-      <TableRowHeader className="py-2 font-normal">
+      {/* Dar kartta (WEB-145 Y1) başlık hücresinin alt boşluğu yok ve "Tutar dökümü"nün 44 px'lik dokunma alanı alttaki
+          satıra 12 px taşar (üstte çizilir, "Adet" etiketinin yalnız üst kenarına biner; girdiye değmez): yazılar
+          arası boşluk öteki satırlarınkine iner, dokunma hedefi küçülmez. */}
+      <TableRowHeader className="py-2 font-normal max-md:pb-0">
         <Link
           id={titleId}
           href={paths.offering(line.offeringId)}
@@ -371,10 +374,10 @@ function CartLineRow({
         ) : null}
         {breakdown ? (
           <details className="panel-govde-kucuk">
-            <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-primary focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring lg:min-h-8">
+            <summary className="relative z-10 inline-flex min-h-11 cursor-pointer items-center font-semibold text-primary focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring max-md:-mb-3 lg:min-h-8">
               {t('breakdown')}
             </summary>
-            <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5 pb-1 [&_dd]:m-0 [&_dd]:tabular-nums [&_dt]:font-normal [&_dt]:text-muted-foreground">
+            <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5 pb-1 max-md:pt-1.5 [&_dd]:m-0 [&_dd]:tabular-nums [&_dt]:font-normal [&_dt]:text-muted-foreground">
               <LineAmountItems line={breakdown.line} currency={breakdown.currency} />
             </dl>
           </details>

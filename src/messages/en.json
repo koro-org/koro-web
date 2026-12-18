@@ -4136,7 +4136,11 @@
         "closed": "The conversation is closed."
       },
       "closeShort": "Close",
-      "reportMessage": "Report message"
+      "reportMessage": "Report message",
+      "report": "Report",
+      "reportWhat": "What are you reporting?",
+      "reportCompany": "The company itself: {company}",
+      "blockedDone": "Company blocked; the conversation is closed."
     },
     "composer": {
       "label": "Your message",

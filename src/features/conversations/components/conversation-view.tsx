@@ -1,7 +1,7 @@
 'use client';
 
 import { useFormatter, useTranslations } from 'next-intl';
-import { BellIcon, BellOffIcon, MoreHorizontalIcon, XIcon } from 'lucide-react';
+import { BanIcon, BellIcon, BellOffIcon, FlagIcon, MoreHorizontalIcon, XIcon } from 'lucide-react';
 import {
   type ComponentProps,
   type ReactNode,
@@ -37,10 +37,11 @@ import { toast } from '@/components/ui/toast';
 import { paginationClassName } from '@/components/ui/pagination';
 import { ReportAction } from '@/features/feed/components/report-action';
 import { reportReasonBody } from '@/features/feed/report';
-import { BlockCompanyButton } from '@/features/kvkk/components/access-grants';
 import { Link } from '@/i18n/navigation';
+import { blockCompany } from '@/lib/api/generated/endpoints/messaging/messaging';
 import type { ConversationDTO, MessageDTO, MessageList } from '@/lib/api/generated/model';
 import { useApiAction } from '@/lib/actions/use-api-action';
+import { okData } from '@/lib/api/http';
 import { problemMessageKey } from '@/lib/api/problems';
 import { useKeyTranslator } from '@/lib/forms/use-api-form';
 import { useIdempotencyKeeper } from '@/lib/idempotency';
@@ -58,6 +59,7 @@ import {
   studentName,
 } from '../model';
 import { useConversationLive, usePageVisible } from '../use-live';
+import { ConversationReportDialog } from './conversation-report';
 import { MessageComposer } from './message-composer';
 
 /**
@@ -71,7 +73,9 @@ import { MessageComposer } from './message-composer';
  * engelleme (konuşmayı kapatır; şirket engeli öğrenmez) ve şirketi şikâyet (`target_type=org`).
  *
  * İki yüzeyin görünümü ayrı (WEB-143), davranışı ve istekleri ortak: öğrenci sitesi (koro-design `konusma.html`) mor
- * balon ve `⋯` menüsü; şirket paneli (`mesajlar.html` `p4-konusma`) çizgili kart, başlıkta ad + "Kapat"/"Sessize al",
+ * balon ve `⋯` menüsü (WEB-145: sessize al, kapat, şikâyet et [mesaj ya da şirket, `ConversationReportDialog`],
+ * şirketi engelle [onaylı]; balonda düğme yok, iletişim bilgisi notu yazma kutusunun altında); şirket paneli
+ * (`mesajlar.html` `p4-konusma`) çizgili kart, başlıkta ad + "Kapat"/"Sessize al",
  * çerçeveli kendi mesajı, gönderen adı ve balonun altında şikâyet. Sessize almanın kapsamı panelde yalnız sessizdeyken
  * başlığın altında yazar.
  */
@@ -91,6 +95,7 @@ export function ConversationView({
   studentProfileHref?: string;
 }) {
   const t = useTranslations('conversations.detail');
+  const blockT = useTranslations('kvkk.blocks');
   const { tk, has, audience } = useKeyTranslator();
   const api = useMemo(() => conversationApi(surface), [surface]);
   const id = initial.conversation_id;
@@ -102,7 +107,10 @@ export function ConversationView({
   const [olderErrorKey, setOlderErrorKey] = useState<string>();
   const [announcement, setAnnouncement] = useState('');
   const [closing, setClosing] = useState(false);
+  const [reporting, setReporting] = useState(false);
+  const [blocking, setBlocking] = useState(false);
   const closeAction = useApiAction();
+  const blockAction = useApiAction();
   const muteAction = useApiAction();
   const visible = usePageVisible();
   const marked = useRef(initial.last_read_message_id);
@@ -186,6 +194,16 @@ export function ConversationView({
     onChanged?.();
   };
 
+  // Şirketi engelle (öğrenci): Go konuşmayı kapatır; şirket engeli öğrenmez, kapanışı "öğrenci kapattı" görür.
+  const blockIt = async (orgId: string) => {
+    const result = await blockAction.run(async () => okData(await blockCompany(orgId)));
+    if (!result.ok) return;
+    setBlocking(false);
+    toast.info(t('blockedDone'));
+    await refresh();
+    onChanged?.();
+  };
+
   const toggleMute = async () => {
     const result = await muteAction.run(() => api.setMuted(id, !conversation.muted));
     if (!result.ok) return;
@@ -211,6 +229,7 @@ export function ConversationView({
             ];
 
   const muteLabel = conversation.muted ? t('unmute') : t('mute');
+  const blockTarget = conversation.company;
   const muteError = muteAction.errorKey ? (
     <FieldError role="alert">{tk(muteAction.errorKey)}</FieldError>
   ) : null;
@@ -240,8 +259,11 @@ export function ConversationView({
                 >
                   <MoreHorizontalIcon aria-hidden="true" />
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem onSelect={() => void toggleMute()}>
+                <DropdownMenuContent align="end" className="min-w-55">
+                  <DropdownMenuItem
+                    className={menuItemClassName}
+                    onSelect={() => void toggleMute()}
+                  >
                     {conversation.muted ? (
                       <BellIcon aria-hidden="true" />
                     ) : (
@@ -250,9 +272,31 @@ export function ConversationView({
                     {muteLabel}
                   </DropdownMenuItem>
                   {open ? (
-                    <DropdownMenuItem onSelect={() => setClosing(true)}>
+                    <DropdownMenuItem
+                      className={menuItemClassName}
+                      onSelect={() => setClosing(true)}
+                    >
                       <XIcon aria-hidden="true" />
                       {t('close')}
+                    </DropdownMenuItem>
+                  ) : null}
+                  {conversation.company || messages.some((m) => m.sender_side === 'company') ? (
+                    <DropdownMenuItem
+                      className={menuItemClassName}
+                      onSelect={() => setReporting(true)}
+                    >
+                      <FlagIcon aria-hidden="true" />
+                      {t('report')}
+                    </DropdownMenuItem>
+                  ) : null}
+                  {conversation.company ? (
+                    <DropdownMenuItem
+                      variant="destructive"
+                      className={menuItemClassName}
+                      onSelect={() => setBlocking(true)}
+                    >
+                      <BanIcon aria-hidden="true" />
+                      {blockT('block')}
                     </DropdownMenuItem>
                   ) : null}
                 </DropdownMenuContent>
@@ -337,6 +381,11 @@ export function ConversationView({
             {t(cannotSendKey(conversation, surface))}
           </p>
         )}
+        {panel ? null : (
+          <p role="note" className="mt-2 mb-0 text-[13px] leading-[18px] text-muted-foreground">
+            {t('contactNotice')}
+          </p>
+        )}
       </section>
     </>
   );
@@ -381,23 +430,39 @@ export function ConversationView({
             </p>
           ) : null}
           {body}
-          <p role="note" className="mt-4 text-sm text-muted-foreground">
-            {t('contactNotice')}
-          </p>
-          {conversation.company ? (
-            <ul className="m-0 flex list-none flex-wrap items-start gap-2 p-0">
-              <li>
-                <BlockCompanyButton
-                  orgId={conversation.company.org_id}
-                  onDone={() => void refresh()}
-                />
-              </li>
-              <li>
-                <ReportAction
-                  target={{ target_type: 'org', target_id: conversation.company.org_id }}
-                />
-              </li>
-            </ul>
+          <ConversationReportDialog
+            open={reporting}
+            onOpenChange={setReporting}
+            api={api}
+            messages={messages}
+            company={conversation.company}
+          />
+          {blockTarget ? (
+            <AlertDialog
+              open={blocking}
+              onOpenChange={(next) => !blockAction.pending && setBlocking(next)}
+            >
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>{blockT('block')}</AlertDialogTitle>
+                  <AlertDialogDescription>{blockT('blockConfirm')}</AlertDialogDescription>
+                </AlertDialogHeader>
+                {blockAction.errorKey ? (
+                  <FieldError role="alert">{tk(blockAction.errorKey)}</FieldError>
+                ) : null}
+                <AlertDialogFooter>
+                  <AlertDialogCancel>{t('cancel')}</AlertDialogCancel>
+                  <button
+                    type="button"
+                    className={buttonVariants({ variant: 'destructive' })}
+                    aria-disabled={blockAction.blocked || undefined}
+                    onClick={() => void blockIt(blockTarget.org_id)}
+                  >
+                    {blockT('block')}
+                  </button>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
           ) : null}
         </>
       )}
@@ -427,6 +492,9 @@ export function ConversationView({
     </>
   );
 }
+
+/** Öğrenci menüsünün öğesi (koro-design `koro-konusma__menu-oge`): 44 px satır, 15 px kalın yazı. */
+const menuItemClassName = 'min-h-11 text-[15px] font-semibold';
 
 /**
  * Panelde konuşmanın başlığı (koro-design `p4-konusma__ust`): öğrencinin adı yalnız Go `student_name` verdiyse
@@ -492,7 +560,8 @@ export function cannotSendKey(
 /**
  * Tek mesaj: kendi mesajı sağda. Gönderen metinle de yazılır (renk tek ipucu değil). Şirket görünümünde başka ekip
  * üyesinin mesajı "ekip" diye ayrılır (Go `mine`; üye kimliği gösterilmez). Panelde (`p4-mesaj`) gönderen görünür
- * yazılır, kendi mesajı dolgusuz çerçeveli kutudur, "Mesajı şikâyet et" balonun altındadır.
+ * yazılır, kendi mesajı dolgusuz çerçeveli kutudur, "Mesajı şikâyet et" balonun altındadır. Öğrenci sitesinde
+ * (`koro-balon`) balonda düğme yok: mesaj şikâyeti konuşma menüsündeki "Şikâyet et"tedir (WEB-145).
  */
 function MessageItem({
   message: m,
@@ -568,11 +637,6 @@ function MessageItem({
           {format.dateTime(new Date(m.created_at), { dateStyle: 'medium', timeStyle: 'short' })}
         </time>
       </p>
-      {reportable ? (
-        <div className="mt-1">
-          <MessageReport api={api} message={m} />
-        </div>
-      ) : null}
     </li>
   );
 }

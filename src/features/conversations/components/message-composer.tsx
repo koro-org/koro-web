@@ -28,8 +28,9 @@ const STATE_CODES = new Set([
  * konuşma yeniden okunur ve giriş kutusu `can_send`'e göre kapanır. Şirketin yöneticisi MFA'lı oturum ister
  * (`useStepUpGuard`).
  *
- * Görünüm yüzeye göre (WEB-143): öğrenci sitesinde alan ve düğme yan yana (`koro-yazma`); şirket panelinde (`panel`)
- * 96 px alan bütün genişlikte, altında sınırın açıklaması ve düğme (`p4-yaz-kutu`).
+ * Görünüm yüzeye göre (WEB-143): öğrenci sitesinde alan ve düğme yan yana, alt kenarları hizalı (`koro-yazma`,
+ * WEB-145: "Mesajın" etiketi yalnız ekran okuyucuya, alan 2 satır ve en az 104 px; 480 px altında alt alta); şirket
+ * panelinde (`panel`) 96 px alan bütün genişlikte, altında sınırın açıklaması ve düğme (`p4-yaz-kutu`).
  */
 export function MessageComposer({
   api,
@@ -76,7 +77,7 @@ export function MessageComposer({
         className={
           panel
             ? 'flex flex-col items-start gap-3 [&_textarea]:min-h-24 [&_textarea]:max-w-none [&_textarea]:resize-y [&_textarea]:rounded-[10px] [&_textarea]:px-4 [&_textarea]:py-3 [&>*:first-child]:mb-0 [&>*:first-child]:w-full'
-            : 'flex flex-col gap-3 min-[480px]:flex-row min-[480px]:items-end [&>*:first-child]:min-w-0 [&>*:first-child]:flex-1'
+            : 'flex flex-col gap-3 min-[480px]:flex-row min-[480px]:items-end [&_label]:sr-only [&_textarea]:min-h-26 [&_textarea]:max-w-none [&_textarea]:resize-y [&>*:first-child]:mb-0 [&>*:first-child]:min-w-0 [&>*:first-child]:flex-1'
         }
       >
         <TextAreaField
