@@ -1,4 +1,5 @@
 import { getTranslations } from 'next-intl/server';
+import { connection } from 'next/server';
 
 import { Ikincil } from '@/components/koro/panel/panel-p2';
 import { loadCompanySectors } from '@/features/companies/data';
@@ -17,6 +18,7 @@ export const generateMetadata = companyTitle('create');
  */
 export default async function Page({ params }: LocaleParams) {
   const locale = await initLocale(params);
+  await connection(); // sektör kataloğu istek anında; derlemede Go ve çalışma zamanı env'i yok
   const [t, sectors] = await Promise.all([
     getTranslations('company.create'),
     loadCompanySectors(locale),
