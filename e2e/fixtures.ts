@@ -79,6 +79,7 @@ import type {
   ImportedEventDTO,
   LegalPartyList,
   MessageDTO,
+  MyConsentsDTO,
   MyEduVerificationDTO,
   NoticeDTO,
   OrderDTO,
@@ -1372,6 +1373,39 @@ const DISCOVERY_RESULTS: DiscoveryProfileList = {
   ],
 };
 
+/**
+ * Yenilenmesi gereken ticari ileti izni (WEB-148, BE-271): bu oturum değerinde `listMyConsents` bir geçersiz, bir geçerli
+ * izin döndürür. Metinleri tarayıcı okur; çağıran `page.route` ile verir (metin uydurma).
+ */
+export const CONSENT_RENEWAL_SESSION_VALUE = 'e2e-izin-yenileme';
+const consentNotice = (id: string, purpose: string, title: string) =>
+  ({
+    ...LEGAL_PRIVACY_NOTICE,
+    notice_version_id: `0190a000-0000-7000-8000-0000000000${id}`,
+    kind: 'consent_text',
+    purpose_code: purpose,
+    collectable: true,
+    scope_type: 'none',
+    title,
+    body_md: 'E2E sınama gövdesi, gerçek metin değildir.',
+  }) as NoticeDTO;
+export const CONSENT_RENEWAL_NOTICE = consentNotice(
+  'f1',
+  'marketing_email',
+  'E2E kampanya e-postaları',
+);
+export const CONSENT_RENEWAL_NOTICES = [
+  CONSENT_RENEWAL_NOTICE,
+  consentNotice('f2', 'marketing_push', 'E2E kampanya bildirimleri'),
+];
+const CONSENTS_TO_RENEW: MyConsentsDTO = {
+  current: [
+    { purpose_code: 'marketing_email', state: 'granted', since: NOW, renewal_required: true },
+    { purpose_code: 'marketing_push', state: 'granted', since: NOW, renewal_required: false },
+  ],
+  items: [],
+};
+
 /** Kayıt formunun süzgeçsiz okuduğu metinler; yalnız görüntüde, `page.route` ile verilir (metin uydurma). */
 export const REGISTRATION_NOTICES = [
   LEGAL_PRIVACY_NOTICE,
@@ -1392,6 +1426,11 @@ export const fixtureHandlers = [
     shotsOnly({ items: [PENDING_REQUEST, ACCEPTED_REQUEST] }),
   ),
   http.get(`*/api/v1/orders/${COMPANY_ID}`, shotsOnly(ORDER_TO_CONFIRM)),
+  http.get('*/api/v1/me/consents', ({ request }) =>
+    request.headers.get('cookie')?.includes(`=${CONSENT_RENEWAL_SESSION_VALUE}`)
+      ? HttpResponse.json(CONSENTS_TO_RENEW)
+      : undefined,
+  ),
   http.get(`*/api/v1/orgs/${COMPANY_ID}/legal-parties`, shotsOnly(BUYER_PARTIES)),
   getGetMyTicketMockHandler(TICKET),
   getSearchDiscoveryMockHandler(DISCOVERY_RESULTS),

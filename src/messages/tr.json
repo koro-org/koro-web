@@ -2980,6 +2980,8 @@
       "readText": "Rıza metnini oku",
       "withdraw": "Geri çek",
       "grant": "İzin ver",
+      "renew": "Yeniden izin ver",
+      "renewalRequired": "Bu iznin yenilenmesi gerekiyor.",
       "noTexts": "Şu anda verebileceğin bir izin yok.",
       "scoped": "etkinlik kaydına bağlı",
       "historyTitle": "Geçmiş",
@@ -2987,7 +2989,8 @@
       "historyGranted": "İzin verildi: {purpose}",
       "historyWithdrawn": "İzin geri çekildi: {purpose}",
       "stateOn": "Açık",
-      "stateOff": "Kapalı"
+      "stateOff": "Kapalı",
+      "stateInvalid": "Geçerli değil"
     },
     "page": {
       "visibility": "Görünürlük",

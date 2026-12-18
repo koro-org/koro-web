@@ -9,6 +9,9 @@ import {
   CLUB_SLUG,
   COMPANY_ID,
   COMPANY_SECTORS,
+  CONSENT_RENEWAL_NOTICE,
+  CONSENT_RENEWAL_NOTICES,
+  CONSENT_RENEWAL_SESSION_VALUE,
   CONTACT_REQUEST_ID,
   CONVERSATION_ID,
   CONVERSATION_SUBJECT,
@@ -1245,6 +1248,42 @@ test.describe('oturumlu', () => {
     await expect(prompt()).toHaveCount(0);
     await expect(page.locator('main#main h1')).toBeVisible();
     expect(bodies).toEqual([{ birth_date: '2004-05-17' }]);
+  });
+
+  test('yenilenmesi gereken izin (WEB-148): geçerli görünmez, yalnız tıklayınca gösterilen metinle yeniden verilir', async ({
+    page,
+    context,
+  }) => {
+    const C = tr.privacy.consents;
+    await context.setExtraHTTPHeaders({
+      cookie: `__Host-koro_session=${CONSENT_RENEWAL_SESSION_VALUE}`,
+    });
+    await page.route('**/api/v1/notices/current**', (route) =>
+      route.fulfill({ json: { items: CONSENT_RENEWAL_NOTICES } }),
+    );
+    const bodies: unknown[] = [];
+    await page.route('**/api/v1/me/consents', async (route) => {
+      if (route.request().method() === 'POST') bodies.push(route.request().postDataJSON());
+      return route.fallback();
+    });
+    await audit(page, '/ayarlar/gizlilik');
+    const row = page.getByRole('listitem', { name: CONSENT_RENEWAL_NOTICE.title, exact: true });
+    await expect(row.getByText(C.renewalRequired, { exact: true })).toBeVisible();
+    await expect(row.getByText(C.stateInvalid, { exact: true })).toBeVisible();
+    await expect(row.getByText(C.stateOn, { exact: true })).toHaveCount(0);
+    await expect(page.getByText(C.renewalRequired, { exact: true })).toHaveCount(1);
+    expect(bodies).toEqual([]);
+    await row.getByRole('button', { name: C.renew, exact: true }).click();
+    await expect
+      .poll(() => bodies)
+      .toEqual([
+        {
+          action: 'granted',
+          purpose_code: CONSENT_RENEWAL_NOTICE.purpose_code,
+          notice_version_id: CONSENT_RENEWAL_NOTICE.notice_version_id,
+          text_sha256: CONSENT_RENEWAL_NOTICE.body_sha256,
+        },
+      ]);
   });
 
   test('hesap menüsü ve alt çubuk (WEB-094)', async ({ page }) => {
