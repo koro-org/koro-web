@@ -13,6 +13,7 @@ import {
 } from '@/lib/api/generated/endpoints/payments/payments';
 import type { ReplaceRequestEvidenceInputBody } from '@/lib/api/generated/model';
 import { okData } from '@/lib/api/http';
+import { ProblemAudienceProvider } from '@/lib/api/problem-audience';
 import { NO_STORE, openSignedDownload } from '@/lib/download';
 
 /**
@@ -20,7 +21,7 @@ import { NO_STORE, openSignedDownload } from '@/lib/download';
  *
  * - `RefundEvidenceDownload`: alıcının kanıt dosyası (Q-29: alıcı ve satıcı tarafı, finans). ≤ 5 dk imzalı adres
  *   **yalnız tıklanınca** alınır, önbelleğe girmez (`openSignedDownload` + `NO_STORE`); her indirme Go'da denetlenir,
- *   virüs taraması bitmediyse 409 `files.not_clean`.
+ *   virüs taraması bitmediyse 409 `files.not_clean`, kaydın tarafı olan personele 403 → taraf notu (BE-254).
  * - `WithdrawRefundRequest`: alıcı şirketin yöneticisi, karar verilmeden önce (Go 409 `payments.invalid_state`). Gövde
  *   yok; onay penceresinden sonra çalışır (WEB-114), sayfa sunucuda yeniden okunur.
  * - `ReplaceRefundRequestEvidence` (BE-154b): reddedilmiş kanıtı alıcı şirketin yöneticisi, talep karara bağlanmadan
@@ -30,11 +31,15 @@ import { NO_STORE, openSignedDownload } from '@/lib/download';
 export function RefundEvidenceDownload({ refundRequestId }: { refundRequestId: string }) {
   const t = useTranslations('refundRequests');
   return (
-    <ActionButton
-      run={() => openSignedDownload(() => downloadRefundRequestEvidence(refundRequestId, NO_STORE))}
-    >
-      {t('evidence')}
-    </ActionButton>
+    <ProblemAudienceProvider audience="party">
+      <ActionButton
+        run={() =>
+          openSignedDownload(() => downloadRefundRequestEvidence(refundRequestId, NO_STORE))
+        }
+      >
+        {t('evidence')}
+      </ActionButton>
+    </ProblemAudienceProvider>
   );
 }
 

@@ -15,6 +15,7 @@ import { useApiAction } from '@/lib/actions/use-api-action';
 import { listOrgInvoices } from '@/lib/api/generated/endpoints/billing/billing';
 import type { InvoiceDTO, InvoiceList, ListOrgInvoicesParams } from '@/lib/api/generated/model';
 import { useCursorPages } from '@/lib/api/cursor-pages';
+import { ProblemAudienceProvider } from '@/lib/api/problem-audience';
 import { useKeyTranslator } from '@/lib/forms/use-api-form';
 import { formatMoney } from '@/lib/money';
 
@@ -129,10 +130,12 @@ export function CompanyInvoiceTable({
         const state = invoicePdfState(invoice);
         if (state === 'download') {
           return (
-            <PdfDownload
-              invoiceId={invoice.invoice_id}
-              label={invoice.invoice_no ?? kindLabel(invoice.kind)}
-            />
+            <ProblemAudienceProvider audience="party">
+              <PdfDownload
+                invoiceId={invoice.invoice_id}
+                label={invoice.invoice_no ?? kindLabel(invoice.kind)}
+              />
+            </ProblemAudienceProvider>
           );
         }
         return (

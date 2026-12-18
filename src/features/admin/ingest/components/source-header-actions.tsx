@@ -20,7 +20,7 @@ type UniversityOption = { value: string; label: string };
 
 /**
  * Kaynaklar başlığının eylemleri (07 §4.3, §4.5): birincil "Kaynak ekle" yan panelde kısa form; `⋯` içinde "Pilot
- * üniversite ekle" (yerleşik resmî kaynaklar, idempotent) ve "Hesabı okumayı durdur" (kalıcı çıkış, WEB-133) aynı
+ * üniversite ekle" (yerleşik resmî kaynaklar, idempotent) ve "Hesabı okumayı durdur" (çıkış, WEB-133) aynı
  * biçimde yan panelde.
  */
 export function SourceHeaderActions({

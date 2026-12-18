@@ -19,7 +19,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { useRouter } from '@/i18n/navigation';
+import { Link, useRouter } from '@/i18n/navigation';
 import { adminOptOutSocialAccount } from '@/lib/api/generated/endpoints/ingest/ingest';
 import type { SocialOptOutDTO } from '@/lib/api/generated/model';
 import { AdminOptOutSocialAccountBody } from '@/lib/api/generated/zod/ingest/ingest.zod';
@@ -27,22 +27,23 @@ import { okData } from '@/lib/api/http';
 import { filled } from '@/lib/forms/schema';
 import { useApiForm } from '@/lib/forms/use-api-form';
 import { useIdempotencyKeeper } from '@/lib/idempotency';
+import { ADMIN_PATHS } from '@/lib/routes';
+
+import { OPT_OUT_PLATFORMS } from '../list';
 
 const FORM_ID = 'ingest-opt-out';
 const C = AdminOptOutSocialAccountBody.shape;
 const schema = z.object({ platform: C.platform, handle: filled(C.handle) });
 type OptOutBody = z.output<typeof schema>;
 
-/** Çıkış kaydedilebilen platformlar, sözleşmeden. */
-export const OPT_OUT_PLATFORMS = C.platform.options;
-
 /**
- * Hesabı okumayı kalıcı olarak durdur (`adminOptOutSocialAccount`, pad; WEB-133): hesap ya da takvim sahibinin isteği.
- * Go çıkışı kaydeder, ada bağlı kaynakları `optout` ile durdurur (açılamaz, yeniden eklenemez: 422
- * `ingest.account_opted_out`), yayındaki ve bekleyen kayıtları gizler, afiş kopyalarını siler. Sözleşmede geri alma ve
- * liste ucu yok; bu yüzden istek ancak onay penceresinden sonra gider ve sonuç yalnız burada görünür. Go adın
- * platforma uyduğunu denetlemez: kaynak bulunmadıysa sonuç bunu söyler. Ad yalnız istek gövdesinde ve bu bileşenin
- * belleğinde; adrese yazılmaz.
+ * Hesabı okumayı durdur (`adminOptOutSocialAccount`, pad; WEB-133): hesap ya da takvim sahibinin isteği. Çıkış, bir
+ * yönetici geri alana kadar geçerlidir (`OptOutList`, BE-253). Go çıkışı kaydeder, ada bağlı kaynakları `optout` ile
+ * durdurur (açılamaz, yeniden eklenemez: 422 `ingest.account_opted_out`), yayındaki ve bekleyen kayıtları gizler, afiş
+ * kopyalarını siler; geri alma bunları kendiliğinden açmaz, bu yüzden istek ancak onay penceresinden sonra gider. Go
+ * adın platformun biçimine uyduğunu denetler (422 `body.handle` → alanda platformun kuralı), hesabın var olduğunu
+ * denetlemez: kaynak bulunmadıysa sonuç bunu söyler. Ad yalnız istek gövdesinde ve bu bileşenin belleğinde; adrese
+ * yazılmaz.
  */
 export function OptOutForm() {
   const t = useTranslations('admin.ingest.optOut');
@@ -55,6 +56,7 @@ export function OptOutForm() {
   const platform = useWatch({ control: form.control, name: 'platform' });
   // Seçim yokken ("" boş seçenek) genel ad ve ipucu.
   const field = OPT_OUT_PLATFORMS.find((value) => value === platform) ?? 'none';
+  const invalid = field === 'youtube' || field === 'luma' ? field : 'other';
 
   const confirmed = (body: OptOutBody) =>
     new Promise<boolean>((resolve) => setAsking({ body, answer: resolve }));
@@ -71,7 +73,7 @@ export function OptOutForm() {
         id={FORM_ID}
         form={form}
         labels={{ platform: t('platform'), handle: t(`handle.${field}`) }}
-        invalidMessages={{ handle: 'admin.ingest.optOut.invalidHandle' }}
+        invalidMessages={{ handle: `admin.ingest.optOut.invalid.${invalid}` }}
         submit={async (body) => {
           if (!(await confirmed(body))) return null;
           setResult(undefined);
@@ -154,6 +156,9 @@ function OptOutResult({ result }: { result: SocialOptOutDTO }) {
       {result.created && result.sources_paused === 0 ? (
         <p className="my-1 text-sm">{t('result.noSource')}</p>
       ) : null}
+      <p className="my-1 text-sm">
+        <Link href={ADMIN_PATHS.ingestOptOuts}>{t('result.list')}</Link>
+      </p>
     </ResultPanel>
   );
 }

@@ -193,7 +193,7 @@ describe('IbanReveal', () => {
 
   it.each([
     [429, 'rate_limited', T.errors.rateLimited],
-    [403, 'forbidden', T.errors.forbidden],
+    [403, 'forbidden', tr.partyErrors.forbidden],
     [404, 'not_found', T.errors.notFound],
     [422, 'validation_failed', T.errors.reason],
   ])('%i %s → anlamlı ileti, numara yok', async (status, code, message) => {

@@ -3467,7 +3467,7 @@
       "not_fetchable": "Bu adaptör sayfa getirmez (yer tutucu).",
       "invalid_state": "Kayıt bu işlem için uygun durumda değil.",
       "unknown_pilot": "Bu pilot üniversite tanınmıyor.",
-      "account_opted_out": "Bu hesabın sahibi okunmamasını istedi; kaynak eklenemez ya da açılamaz."
+      "account_opted_out": "Bu hesabın sahibi okunmamasını istedi. Çıkış geri alınmadan kaynak eklenemez ya da açılamaz."
     }
   },
   "errorPages": {
@@ -3504,6 +3504,9 @@
       "payee_not_active": "Bu teklif şu an satın alınamıyor: satıcının ödeme bilgileri tamamlanmamış. Daha sonra yeniden dene.",
       "service_not_sellable": "Bu teklif şu an satın alınamıyor: teklifteki hizmet geçici olarak satışa kapalı. Daha sonra yeniden dene."
     }
+  },
+  "partyErrors": {
+    "forbidden": "Bu kaydın tarafı olan bir kuruluşun üyesisin; bu işlemi başka bir yönetici yapmalı."
   },
   "readerErrors": {
     "not_found": "Bu içerik artık görüntülenemiyor: kaldırılmış ya da görme iznin yok."
@@ -4763,6 +4766,7 @@
   "checkin": {
     "title": "Kapı",
     "disabled": "Bu etkinlikte kapıda giriş kontrolü kapalı; ayrıntılardan açabilirsin.",
+    "namesHidden": "Askı süresince katılımcı ve görevli adları gizli. Giriş kaydetmeye devam edebilirsin.",
     "cameraNote": "Kamerayla QR okuma web'de henüz yok: katılımcının biletindeki elle giriş kodunu yaz.",
     "desk": {
       "title": "Elle kod girişi",
@@ -4778,7 +4782,8 @@
       "revoked": "Bilet geçersiz (yenilenmiş ya da iptal)",
       "wrong_event": "Bu bilet başka bir etkinliğe ait",
       "not_found": "Kod bulunamadı",
-      "previous": "İlk okutma: {time} · {staff}"
+      "previous": "İlk okutma: {time} · {staff}",
+      "previousNoStaff": "İlk okutma: {time}"
     },
     "stats": {
       "title": "Sayaç",
@@ -4794,6 +4799,7 @@
     "list": {
       "title": "Son okutmalar",
       "empty": "Henüz okutma yok.",
+      "hiddenName": "Ad gizli",
       "methods": {
         "qr": "QR",
         "manual_code": "Elle kod"
@@ -6078,6 +6084,7 @@
       "invoices": "Faturalar",
       "ledger": "Defter",
       "ingestSources": "Kaynaklar",
+      "ingestOptOuts": "Çıkışlar",
       "importedEvents": "Onay kuyruğu",
       "importedClubs": "Kulüpler",
       "ingestRuns": "Çekimler"
@@ -8893,7 +8900,8 @@
       },
       "hiddenReasons": {
         "admin": "Yönetici gizledi",
-        "removal_request": "Kaldırma isteği"
+        "removal_request": "Kaldırma isteği",
+        "source_withdrawn": "Kaynağında iptal edildi ya da kaldırıldı"
       },
       "strip": {
         "label": "Toplama özeti",
@@ -8946,8 +8954,11 @@
           "club_unreviewed": "Kulüp incelenmedi",
           "unverified_club": "Kulüp eşlemesi doğrulanmadı",
           "site_suspect": "Şüpheli site",
-          "person_in_title": "Başlıkta kişi adı olabilir"
+          "person_in_title": "Başlıkta kişi adı olabilir",
+          "possible_duplicate": "Kulübün başka bir etkinliğiyle aynı olabilir",
+          "source_changed": "Kaynağı değişti"
         },
+        "sourceChangedNote": "Etkinlik kaynağında değişmiş ya da iptal edilmiş olabilir. Onaylamadan önce tarihi, yeri ve iptali kaynakta kontrol et.",
         "reviewClubs": "Kulübü incele",
         "rejectedBecause": "Ret gerekçesi: {reason}",
         "rejectReasons": {
@@ -8960,6 +8971,7 @@
           "other": "Diğer"
         },
         "hiddenBecause": "Gizlenme nedeni: {reason}",
+        "sourceWithdrawnNote": "Kaynağında yeniden görünürse kendiliğinden geri gelir.",
         "actions": {
           "label": "Karar",
           "approve": "Onayla",
@@ -8986,6 +8998,7 @@
           "undo": "Geri al"
         },
         "failed": "İşlem yapılamadı: {title}",
+        "optedOut": "Bu hesabın sahibi okunmamasını istedi. Çıkış geri alınmadan kayıt yayına alınamaz.",
         "shortcuts": {
           "title": "Kısayollar",
           "open": "Kısayollar",
@@ -9014,6 +9027,7 @@
       "sources": {
         "title": "Kaynaklar",
         "tabs": "Durum",
+        "optOutsTab": "Çıkışlar",
         "add": "Kaynak ekle",
         "pilotMenu": "Pilot üniversite ekle",
         "columns": {
@@ -9100,28 +9114,71 @@
           "facebook": "facebook.com/ sonrasındaki ad ya da numara.",
           "tiktok": "Adres değil, yalnız ad; @ ile ya da @ olmadan.",
           "linkedin": "linkedin.com/company/ sonrasındaki ad.",
-          "youtube": "UC ile başlayan kimlik. @ ile başlayan kanal adı kaynağı durdurmaz.",
+          "youtube": "UC ile başlayan 24 karakterlik kimlik. @ ile başlayan kanal adı kabul edilmez.",
           "luma": "cal- ile başlayan kimlik ya da luma.com/ sonrasındaki ad. İkisi ayrı kayıttır; ikisi de varsa ayrı ayrı gir.",
           "meetup": "meetup.com/ sonrasındaki ad."
         },
-        "invalidHandle": "Bu ad geçersiz. Adresi değil, yalnız adı ya da kimliği yaz.",
+        "invalid": {
+          "youtube": "Kanal kimliği geçersiz. UC ile başlayan 24 karakterlik kimliği yaz; @ ile başlayan ad kabul edilmez.",
+          "luma": "Bu ad geçersiz. Takvimin cal- ile başlayan kimliğini ya da sayfa adını yaz; etkinlik ya da kişi kimliği kabul edilmez.",
+          "other": "Bu ad geçersiz. Adresi değil, yalnız adı ya da kimliği yaz."
+        },
         "submit": "Devam et",
         "dialog": {
-          "title": "“{handle}” bir daha okunmasın mı?",
-          "description": "{platform} için kalıcı çıkış kaydedilir. Geri alınamaz.",
-          "sources": "Bu ada bağlı kaynaklar durur; yeniden açılamaz ve eklenemez.",
+          "title": "“{handle}” artık okunmasın mı?",
+          "description": "{platform} için çıkış kaydedilir ve bir yönetici geri alana kadar geçerli kalır.",
+          "sources": "Bu ada bağlı kaynaklar durur; çıkış geri alınmadan açılamaz ve eklenemez.",
           "events": "Yayındaki ve onay bekleyen kayıtları gizlenir, afiş kopyaları silinir.",
           "promoted": "Kulübün taslağa çevirdiği etkinlikler değişmez.",
           "kept": "Bu ad, istek geçerli olduğu sürece saklanır.",
           "cancel": "Vazgeç",
-          "confirm": "Kalıcı olarak durdur"
+          "confirm": "Okumayı durdur"
         },
         "result": {
           "created": "Çıkış kaydedildi",
           "existing": "Bu çıkış zaten kayıtlıydı",
           "counts": "{sources, number} kaynak durdu, {events, number} kayıt gizlendi.",
           "cache": "Gizlenen kayıtlar sitede birkaç dakika daha görünebilir.",
-          "noSource": "Bu ada bağlı kaynak bulunamadı. Adı denetle; yanlışsa doğrusunu da gir."
+          "noSource": "Bu ada bağlı kaynak bulunamadı. Adı denetle; yanlışsa bu çıkışı geri al ve doğrusunu gir.",
+          "list": "Bütün çıkışlar"
+        }
+      },
+      "optOuts": {
+        "caption": "Okunmamasını isteyen hesaplar",
+        "platformFilter": "Platform",
+        "columns": {
+          "handle": "Hesap",
+          "platform": "Platform",
+          "createdAt": "Kaydedildi",
+          "sources": "Kaynak",
+          "action": "İşlem"
+        },
+        "noSource": "Bu adla kaynak yok, adı denetle",
+        "empty": "Kayıtlı çıkış yok.",
+        "emptyFilter": "Bu platformda çıkış yok.",
+        "clearFilter": "Filtreyi kaldır",
+        "withdraw": {
+          "open": "Geri al",
+          "openFor": ": {platform}, {handle}",
+          "title": "“{handle}” çıkışı geri alınsın mı?",
+          "description": "{platform} çıkışı listeden silinir. Hiçbir şey kendiliğinden açılmaz.",
+          "sources": "Kaynaklar duraklatılmış kalır; istediğini tek tek açarsın.",
+          "events": "Gizlenen kayıtlar gizli kalır; istediğini onay kuyruğundan tek tek geri açarsın.",
+          "again": "Aynı hesap için sonra yeniden çıkış kaydedebilirsin.",
+          "reason": "Neden",
+          "reasons": {
+            "mistyped": "Ad yanlış yazılmış",
+            "owner_returned": "Hesabın sahibi yeniden okunmasını istiyor"
+          },
+          "cancel": "Vazgeç",
+          "submit": "Çıkışı geri al",
+          "notFound": "Bu çıkış artık listede yok; başka bir yönetici geri almış olabilir."
+        },
+        "result": {
+          "title": "Çıkış geri alındı",
+          "sources": "{sources, plural, =0 {Açılabilecek kaynak yok.} other {# kaynak duraklatılmış bekliyor.}} Gizlenen kayıtlar gizli kaldı.",
+          "sourcesLink": "Duraklatılan kaynaklar",
+          "eventsLink": "Gizli kayıtlar"
         }
       },
       "detail": {
@@ -9152,7 +9209,8 @@
           "submit": "Kaydet",
           "saved": "Kaydedildi."
         },
-        "optedOut": "Hesabın sahibi okunmamasını istedi. Bu kaynak yeniden açılamaz.",
+        "optedOut": "Hesabın sahibi okunmamasını istedi. Çıkış geri alınmadan bu kaynak açılamaz.",
+        "optedOutLink": "Çıkışlar",
         "run": {
           "submit": "Şimdi çek",
           "queued": "Sıraya alındı; bir sonraki turda çekilecek.",

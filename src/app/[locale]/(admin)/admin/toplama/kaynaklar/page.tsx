@@ -1,11 +1,11 @@
 import { getLocale, getTranslations } from 'next-intl/server';
 
-import { LinkTabs } from '@/components/ui/link-tabs';
 import { PageHeader } from '@/components/ui/page-header';
 import { IngestStrip } from '@/features/admin/ingest/components/ingest-strip';
 import { SourceHeaderActions } from '@/features/admin/ingest/components/source-header-actions';
 import { SourcePanel } from '@/features/admin/ingest/components/source-panel';
 import { SourceTable } from '@/features/admin/ingest/components/source-table';
+import { SourceTabs } from '@/features/admin/ingest/components/source-tabs';
 import { HEALTH_TABS, SELECTED_PARAM } from '@/features/admin/ingest/list';
 import { readStripSummary } from '@/features/admin/ingest/server/summary';
 import { ADMIN_PAGE_SIZE } from '@/features/admin/list';
@@ -62,8 +62,6 @@ export default async function Page({
     const options = universities.map((u) => ({ value: u.universityId, label: u.name }));
     const names = Object.fromEntries(universities.map((u) => [u.universityId, u.name]));
     const counts = summary?.sources;
-    const tabHref = (value?: string) =>
-      value ? `${ADMIN_PATHS.ingestSources}?${STATUS_PARAM}=${value}` : ADMIN_PATHS.ingestSources;
     const empty = health ? (
       <>
         {t('sources.emptyTab')}{' '}
@@ -80,19 +78,7 @@ export default async function Page({
           actions={<SourceHeaderActions universities={options} />}
         />
         {summary ? <IngestStrip summary={summary} /> : null}
-        <LinkTabs
-          label={t('sources.tabs')}
-          value={health ?? 'all'}
-          items={[
-            { value: 'all', href: tabHref(), label: t('all'), count: counts?.total },
-            ...HEALTH_TABS.map((value) => ({
-              value,
-              href: tabHref(value),
-              label: t(`health.${value}`),
-              count: counts?.[value],
-            })),
-          ]}
-        />
+        <SourceTabs value={health ?? 'all'} counts={counts} />
         <SourceTable
           key={JSON.stringify(query)}
           params={query}

@@ -26,11 +26,12 @@ import type {
   ReceivableCollectionDTO,
   RefundDTO,
 } from '@/lib/api/generated/model';
+import { ProblemAudienceProvider } from '@/lib/api/problem-audience';
 import { hardNavigate } from '@/lib/hard-navigate';
 import tr from '@/messages/tr.json';
 import { refundRequestDto } from '@/test/fixtures/refund-requests';
 import { navigationMock } from '@/test/navigation-mock';
-import { server } from '@/test/msw';
+import { problem, server } from '@/test/msw';
 import { renderWithProviders } from '@/test/render';
 
 import { BankAccountQueue } from './bank-accounts/components/bank-account-queue';
@@ -139,6 +140,28 @@ describe('RefundCard (dört göz)', () => {
     expect(onDone.mock.calls[0]![0]).toBe('approve');
   });
 
+  it('paranın yattığı kurumun üyesine 403: düğme açık, formda taraf notu (BE-256)', async () => {
+    server.use(
+      problem('post', '/api/v1/admin/refunds/:refundId/approve', {
+        status: 403,
+        code: 'forbidden',
+      }),
+    );
+    const onDone = vi.fn();
+    renderWithProviders(
+      <ProblemAudienceProvider audience="party">
+        <RefundCard refund={refund()} me={ME} roles={FIN} reauth="totp" onDone={onDone} />
+      </ProblemAudienceProvider>,
+    );
+    const u = userEvent.setup();
+    await u.click(screen.getByRole('button', { name: 'İadeyi onayla' }));
+    await u.click(screen.getByLabelText('Bu adımın geri alınamayacağını anladım.'));
+    await u.type(screen.getByLabelText('Doğrulama kodu'), '123456');
+    await u.click(screen.getAllByRole('button', { name: 'İadeyi onayla' }).at(-1)!);
+    expect(await screen.findByText(tr.partyErrors.forbidden)).toBeTruthy();
+    expect(onDone).not.toHaveBeenCalled();
+  });
+
   it('platform yöneticisi iadeyi görür ama onay düğmesi görmez (onay yalnız fin); IBAN’ı gerekçeyle görebilir', () => {
     renderWithProviders(
       <RefundCard
@@ -222,6 +245,7 @@ const payout = (over: Partial<PayoutAdminView> = {}): PayoutAdminView => ({
   created_at: '2026-10-25T08:00:00Z',
   created_by: OTHER,
   hasReceipt: false,
+  receiptPartyOnly: false,
   ...over,
 });
 

@@ -11,10 +11,12 @@ import {
 import type { InvoiceDTO } from '@/lib/api/generated/model';
 import { hardNavigate } from '@/lib/hard-navigate';
 import { ensureWebCrypto, FILE_ID, pdf, UPLOAD_URL, uploadHandlers } from '@/test/files';
-import { recorder, server } from '@/test/msw';
+import tr from '@/messages/tr.json';
+import { problem, recorder, server } from '@/test/msw';
 import { navigationMock } from '@/test/navigation-mock';
 import { renderWithProviders } from '@/test/render';
 
+import { CompanyInvoiceTable } from './components/company-invoices';
 import { InvoicePdfDownload, InvoiceUploadForm } from './components/invoice-actions';
 import { InvoiceDetails, InvoicePdfReplacedNote } from './components/invoice-details';
 import { awaitsReverification, canUploadInvoice, invoiceBelongsTo } from './model';
@@ -156,5 +158,27 @@ describe('faturalar', () => {
     await vi.waitFor(() => expect(hardNavigate).toHaveBeenCalledWith(url));
     expect(fetchSpy.mock.calls[0]?.[1]?.cache).toBe('no-store');
     fetchSpy.mockRestore();
+  });
+
+  it('kaydın tarafı olan personele 403: iki indirme düğmesinde de taraf notu (BE-254)', async () => {
+    server.use(
+      problem('get', `/api/v1/invoices/${INVOICE}/pdf`, { status: 403, code: 'forbidden' }),
+    );
+    const user = userEvent.setup();
+    const { unmount } = renderWithProviders(<InvoicePdfDownload invoiceId={INVOICE} />);
+    await user.click(screen.getByRole('button', { name: 'Faturayı indir' }));
+    expect((await screen.findByRole('alert')).textContent).toBe(tr.partyErrors.forbidden);
+    unmount();
+    renderWithProviders(
+      <CompanyInvoiceTable
+        orgId={ORG}
+        filter={{}}
+        first={{ items: [invoice({ status: 'issued', has_pdf: true, invoice_no: 'A-1' })] }}
+        clearHref="/"
+      />,
+    );
+    await user.click(screen.getAllByRole('button', { name: /A-1/ })[0]!);
+    expect((await screen.findAllByRole('alert'))[0]!.textContent).toBe(tr.partyErrors.forbidden);
+    expect(hardNavigate).not.toHaveBeenCalled();
   });
 });

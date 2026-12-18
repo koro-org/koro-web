@@ -17,6 +17,7 @@ import {
   getAdminListCommercePoliciesUrl,
 } from '@/lib/api/generated/endpoints/catalog/catalog';
 import { AdminListCommercePoliciesScope } from '@/lib/api/generated/model';
+import { ProblemAudienceProvider } from '@/lib/api/problem-audience';
 import { ADMIN_PATHS } from '@/lib/routes';
 
 export const generateMetadata = adminTitle('commercePolicies');
@@ -54,8 +55,11 @@ export default async function Page({
             ...SCOPES.map((value) => ({ value, label: tScopes(value) })),
           ]}
         />
-        <PolicyList policies={list.items} reauth={ctx.reauth} canManage={canManage} />
-        {canManage ? <CreatePolicyForm reauth={ctx.reauth} /> : null}
+        {/* Satıcının ya da parasının yattığı kurumun üyesine 403 → taraf notu (BE-256). */}
+        <ProblemAudienceProvider audience="party">
+          <PolicyList policies={list.items} reauth={ctx.reauth} canManage={canManage} />
+          {canManage ? <CreatePolicyForm reauth={ctx.reauth} /> : null}
+        </ProblemAudienceProvider>
       </main>
     );
   });

@@ -80,7 +80,7 @@ async function revealNumber(target: IbanRevealTarget, headers: Record<string, st
 const NS = 'admin.finance.ibanReveal.errors';
 
 /** Gösterme ucunun hataları → anlamlı ileti; MFA, koşul kapısı gibi ortak kodlar olduğu gibi geçer. */
-export function revealError(error: unknown): unknown {
+export function revealError(error: unknown, kind: IbanRevealTarget['kind']): unknown {
   if (!(error instanceof ApiError)) return error;
   if (error.status === 429) return new FormMessageError(`${NS}.rateLimited`);
   if (error.status === 422 || error.code === 'authz.break_glass_reason_required') {
@@ -88,7 +88,10 @@ export function revealError(error: unknown): unknown {
   }
   if (error.status === 404) return new FormMessageError(`${NS}.notFound`);
   if (error.status === 403 && error.code === 'forbidden') {
-    return new FormMessageError(`${NS}.forbidden`);
+    // Koro'nun kendi hesabının tarafı yok; ötekilerde 403 taraf kuralıdır (BE-229, BE-256).
+    return new FormMessageError(
+      kind === 'collectionAccount' ? `${NS}.forbidden` : 'partyErrors.forbidden',
+    );
   }
   return error;
 }
@@ -234,7 +237,7 @@ function RevealForm({
           try {
             return await guard(() => revealNumber(target, breakGlassHeaders({ reason })));
           } catch (error) {
-            throw revealError(error);
+            throw revealError(error, target.kind);
           }
         }}
         onSuccess={onRevealed}

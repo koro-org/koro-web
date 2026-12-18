@@ -256,6 +256,18 @@ describe('talep eylemleri', () => {
     expect(fetchSpy.mock.calls[0]?.[1]?.cache).toBe('no-store');
     fetchSpy.mockRestore();
   });
+
+  it('kaydın tarafı olan personele kanıt 403: düğmenin yanında taraf notu (BE-254)', async () => {
+    server.use(
+      problem('get', `/api/v1/refund-requests/${RR_ID}/evidence`, {
+        status: 403,
+        code: 'forbidden',
+      }),
+    );
+    renderWithProviders(<RefundEvidenceDownload refundRequestId={RR_ID} />);
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Kanıt dosyasını indir' }));
+    expect((await screen.findByRole('alert')).textContent).toBe(tr.partyErrors.forbidden);
+  });
 });
 
 describe('satıcı görünümü', () => {

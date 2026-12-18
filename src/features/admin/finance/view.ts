@@ -1,3 +1,4 @@
+import { receiptPartyOnly } from '@/features/payouts/view';
 import {
   type BuyerRefundRequestView,
   toBuyerRefundRequestView,
@@ -113,7 +114,7 @@ export type PayoutAdminView = Pick<
   | 'failure_reason'
   | 'items'
   | 'receipt_file_state'
-> & { hasReceipt: boolean };
+> & { hasReceipt: boolean; receiptPartyOnly: boolean };
 
 export function toPayoutAdminView(dto: PayoutAdminDTO): PayoutAdminView {
   return {
@@ -144,6 +145,7 @@ export function toPayoutAdminView(dto: PayoutAdminDTO): PayoutAdminView {
     })),
     receipt_file_state: dto.receipt_file_state,
     hasReceipt: dto.status === 'paid',
+    receiptPartyOnly: receiptPartyOnly(dto),
   };
 }
 

@@ -5,6 +5,10 @@ import { http, HttpResponse } from 'msw';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  AdminImportedEventDTOHiddenReason,
+  AdminImportedEventDTOReviewReasonsItem,
+  AdminListSocialOptOutsPlatform,
+  AdminWithdrawOptOutInputBodyReason,
   IngestRunDTOOutcome,
   IngestRunSourceDTOKind,
   type IngestSourceDetailDTO,
@@ -12,16 +16,19 @@ import {
   IngestSourceDTOKind,
   IngestSourceDTOPausedReason,
   type SocialOptOutDTO,
+  type SocialOptOutItemDTO,
+  type SocialOptOutWithdrawalDTO,
 } from '@/lib/api/generated/model';
 import en from '@/messages/en.json';
 import tr from '@/messages/tr.json';
-import { server } from '@/test/msw';
+import { problem, server } from '@/test/msw';
 import { renderWithProviders } from '@/test/render';
 
-import { OPT_OUT_PLATFORMS } from './components/opt-out-form';
+import { OptOutList } from './components/opt-out-list';
 import { SourceHeaderActions } from './components/source-header-actions';
 import { SourcePanel } from './components/source-panel';
 import { SourceTable } from './components/source-table';
+import { OPT_OUT_PLATFORMS } from './list';
 
 vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation-mock')).navigationMock);
 const { navigationMock } = await import('@/test/navigation-mock');
@@ -90,9 +97,9 @@ describe('hesabı okumayı durdur', () => {
     await user.type(screen.getByRole('textbox', { name: O.handle.instagram }), '@Robotik');
     await user.click(screen.getByRole('button', { name: O.submit }));
     const dialog = await screen.findByRole('alertdialog', {
-      name: '“@Robotik” bir daha okunmasın mı?',
+      name: '“@Robotik” artık okunmasın mı?',
     });
-    expect(within(dialog).getByText(/Geri alınamaz/)).toBeTruthy();
+    expect(within(dialog).getByText(/bir yönetici geri alana kadar geçerli/)).toBeTruthy();
     for (const line of [O.dialog.sources, O.dialog.events, O.dialog.promoted, O.dialog.kept]) {
       expect(within(dialog).getByText(line)).toBeTruthy();
     }
@@ -152,31 +159,38 @@ describe('hesabı okumayı durdur', () => {
     expect(screen.queryByText(O.result.noSource)).toBeNull();
   });
 
-  it('Go’nun 422 alan hatası ad alanına bağlanır', async () => {
-    server.use(
-      http.post(URL_PATH, () =>
-        HttpResponse.json(
-          {
-            type: 'urn:koro:problem:validation_failed',
-            title: 'Validation failed',
-            status: 422,
-            code: 'validation_failed',
-            errors: [{ location: 'body.handle', message: 'is not an account name' }],
-          },
-          { status: 422, headers: { 'content-type': 'application/problem+json' } },
+  it.each([
+    ['meetup', 'https://www.meetup.com/ornek', O.invalid.other],
+    ['youtube', '@ornek', O.invalid.youtube],
+    ['luma', 'evt-ornek', O.invalid.luma],
+  ] as const)(
+    'Go’nun 422 alan hatası ad alanına, %s kuralıyla bağlanır',
+    async (kind, name, text) => {
+      server.use(
+        http.post(URL_PATH, () =>
+          HttpResponse.json(
+            {
+              type: 'urn:koro:problem:validation_failed',
+              title: 'Validation failed',
+              status: 422,
+              code: 'validation_failed',
+              errors: [{ location: 'body.handle', message: 'is not an account name' }],
+            },
+            { status: 422, headers: { 'content-type': 'application/problem+json' } },
+          ),
         ),
-      ),
-    );
-    const user = await openForm();
-    await user.selectOptions(screen.getByRole('combobox', { name: O.platform }), 'meetup');
-    const field = screen.getByRole('textbox', { name: O.handle.meetup });
-    await user.type(field, 'https://www.meetup.com/ornek');
-    await user.click(screen.getByRole('button', { name: O.submit }));
-    await user.click(await screen.findByRole('button', { name: O.dialog.confirm }));
-    await waitFor(() => expect(field.getAttribute('aria-invalid')).toBe('true'));
-    expect(screen.getAllByText(new RegExp(O.invalidHandle)).length).toBeGreaterThan(0);
-    expect(screen.queryByRole('status', { name: O.result.created })).toBeNull();
-  });
+      );
+      const user = await openForm();
+      await user.selectOptions(screen.getByRole('combobox', { name: O.platform }), kind);
+      const field = screen.getByRole('textbox', { name: O.handle[kind] });
+      await user.type(field, name);
+      await user.click(screen.getByRole('button', { name: O.submit }));
+      await user.click(await screen.findByRole('button', { name: O.dialog.confirm }));
+      await waitFor(() => expect(field.getAttribute('aria-invalid')).toBe('true'));
+      expect(screen.getAllByText(text, { exact: false }).length).toBeGreaterThan(0);
+      expect(screen.queryByRole('status', { name: O.result.created })).toBeNull();
+    },
+  );
 
   it('boş form gönderilmez, onay penceresi açılmaz', async () => {
     const user = await openForm();
@@ -245,12 +259,129 @@ describe('hesabı çıkmış kaynak', () => {
       />,
     );
     expect(await screen.findByText(T.detail.optedOut)).toBeTruthy();
+    expect(screen.getByRole('link', { name: T.detail.optedOutLink }).getAttribute('href')).toBe(
+      '/admin/toplama/cikislar',
+    );
     expect(screen.getByText(`Duraklatıldı: ${T.pausedReasons.optout}`)).toBeTruthy();
     expect(screen.queryByRole('button', { name: T.detail.settings.submit })).toBeNull();
   });
 });
 
-it('sözleşmenin tür, duraklatma nedeni ve sonuç değerlerinin iki dilde de adı var', () => {
+// --- Çıkış listesi ve geri alma (WEB-135; BE-253) ---
+
+const L = T.optOuts;
+const ITEMS: SocialOptOutItemDTO[] = [
+  { platform: 'instagram', handle: 'ornek.kulup', created_at: '2026-12-18T09:00:00Z', sources: 2 },
+  { platform: 'luma', handle: 'cal-ornek', created_at: '2026-12-17T09:00:00Z', sources: 0 },
+];
+
+describe('çıkış listesi', () => {
+  const draw = () => {
+    renderWithProviders(<OptOutList params={{}} first={{ items: ITEMS }} empty={L.empty} />);
+    return userEvent.setup();
+  };
+  const openDialog = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(screen.getByRole('button', { name: 'Geri al: Instagram, ornek.kulup' }));
+    return screen.findByRole('dialog', { name: '“ornek.kulup” çıkışı geri alınsın mı?' });
+  };
+  const withdrawServer = (reply: SocialOptOutWithdrawalDTO) => {
+    const seen: Seen[] = [];
+    server.use(
+      http.post(`${URL_PATH}/withdraw`, async ({ request }) => {
+        seen.push({
+          body: await request.json(),
+          key: request.headers.get('idempotency-key'),
+          url: request.url,
+        });
+        return HttpResponse.json(reply);
+      }),
+    );
+    return seen;
+  };
+
+  it('satır: hesap, platform, kaynak sayısı; kaynaksız adda denetleme ipucu yalnız o satırda', () => {
+    draw();
+    const row = (name: string) => screen.getByRole('rowheader', { name }).closest('tr')!;
+    expect(within(row('ornek.kulup')).getByText('2')).toBeTruthy();
+    expect(within(row('ornek.kulup')).queryByText(L.noSource)).toBeNull();
+    expect(within(row('cal-ornek')).getByText(L.noSource)).toBeTruthy();
+    expect(within(row('cal-ornek')).getByText('Luma')).toBeTruthy();
+  });
+
+  it('gerekçesiz geri alınmaz; vazgeçince istek yok, odak düğmeye döner', async () => {
+    const seen = withdrawServer({
+      platform: 'instagram',
+      handle: 'ornek.kulup',
+      sources_paused: 0,
+    });
+    const user = draw();
+    const dialog = await openDialog(user);
+    for (const line of [L.withdraw.sources, L.withdraw.events]) {
+      expect(within(dialog).getByText(line)).toBeTruthy();
+    }
+    await user.click(within(dialog).getByRole('button', { name: L.withdraw.submit }));
+    const group = within(dialog).getByRole('radiogroup', { name: L.withdraw.reason });
+    await waitFor(() => expect(group.getAttribute('aria-invalid')).toBe('true'));
+    await user.click(within(dialog).getByRole('button', { name: L.withdraw.cancel }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole('button', { name: 'Geri al: Instagram, ornek.kulup' }),
+      ),
+    );
+    expect(seen).toEqual([]);
+  });
+
+  it('gövdeyle gider; sonuç hiçbir şeyin açılmadığını söyler, duraklatılan kaynaklara bağlanır', async () => {
+    const seen = withdrawServer({
+      platform: 'instagram',
+      handle: 'ornek.kulup',
+      sources_paused: 2,
+    });
+    const user = draw();
+    const dialog = await openDialog(user);
+    await user.click(
+      within(dialog).getByRole('radio', { name: L.withdraw.reasons.owner_returned }),
+    );
+    await user.click(within(dialog).getByRole('button', { name: L.withdraw.submit }));
+    const panel = await screen.findByRole('status', { name: L.result.title });
+    expect(
+      within(panel).getByText('2 kaynak duraklatılmış bekliyor. Gizlenen kayıtlar gizli kaldı.'),
+    ).toBeTruthy();
+    expect(within(panel).getByRole('link', { name: L.result.sourcesLink })).toBeTruthy();
+    await waitFor(() =>
+      expect(document.activeElement).toBe(within(panel).getByText(L.result.title)),
+    );
+    expect(seen).toHaveLength(1);
+    expect(seen[0]).toMatchObject({
+      body: { platform: 'instagram', handle: 'ornek.kulup', reason: 'owner_returned' },
+      key: expect.any(String),
+    });
+    expect(seen[0]!.url).not.toContain('ornek.kulup');
+    expect(window.location.href).not.toContain('ornek.kulup');
+    expect(navigationMock.router.refresh).toHaveBeenCalled();
+  });
+
+  it('kayıt bu arada geri alınmışsa (404) bunu söyler ve listeyi yeniler', async () => {
+    server.use(
+      problem('post', '/api/v1/admin/ingest/social-optouts/withdraw', {
+        status: 404,
+        code: 'ingest.not_found',
+      }),
+    );
+    const user = draw();
+    const dialog = await openDialog(user);
+    await user.click(within(dialog).getByRole('radio', { name: L.withdraw.reasons.mistyped }));
+    await user.click(within(dialog).getByRole('button', { name: L.withdraw.submit }));
+    expect(
+      (await within(dialog).findAllByText(L.withdraw.notFound, { exact: false })).length,
+    ).toBeGreaterThan(0);
+    expect(navigationMock.router.refresh).toHaveBeenCalled();
+    expect(screen.queryByRole('status', { name: L.result.title })).toBeNull();
+  });
+});
+
+it('sözleşmenin tür, neden, platform ve sonuç değerlerinin iki dilde de adı var', () => {
   for (const messages of [tr, en]) {
     const M = messages.admin.ingest;
     const missing = (
@@ -259,6 +390,10 @@ it('sözleşmenin tür, duraklatma nedeni ve sonuç değerlerinin iki dilde de a
         [IngestRunSourceDTOKind, M.kinds],
         [IngestSourceDTOPausedReason, M.pausedReasons],
         [IngestRunDTOOutcome, M.outcomes],
+        [AdminImportedEventDTOHiddenReason, M.hiddenReasons],
+        [AdminImportedEventDTOReviewReasonsItem, M.queue.reviewReasons],
+        [AdminListSocialOptOutsPlatform, M.optOut.platforms],
+        [AdminWithdrawOptOutInputBodyReason, M.optOuts.withdraw.reasons],
       ] as const
     ).flatMap(([values, labels]) => Object.values(values).filter((v) => !(v in labels)));
     expect(missing).toEqual([]);

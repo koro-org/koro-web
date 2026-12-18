@@ -10,10 +10,11 @@ import {
   type adminListOfferingReviewQueueResponse,
   getAdminListOfferingReviewQueueUrl,
 } from '@/lib/api/generated/endpoints/catalog/catalog';
+import { ProblemAudienceProvider } from '@/lib/api/problem-audience';
 
 export const generateMetadata = adminTitle('offerings');
 
-/** Platform onayı bekleyen teklifler (WEB-015; `adminListOfferingReviewQueue`). Önbelleksiz. */
+/** Platform onayı bekleyen teklifler (WEB-015; `adminListOfferingReviewQueue`). Önbelleksiz; tarafın 403'ü taraf notu (BE-256). */
 export default async function Page({ params }: AdminRouteParams) {
   const ctx = await openAdminPage(params);
   return guardAdminPage(async () => {
@@ -27,7 +28,9 @@ export default async function Page({ params }: AdminRouteParams) {
       <main id="main">
         <h1>{t('title')}</h1>
         <p>{t('intro')}</p>
-        <OfferingReviewList first={first} me={ctx.userId} />
+        <ProblemAudienceProvider audience="party">
+          <OfferingReviewList first={first} me={ctx.userId} />
+        </ProblemAudienceProvider>
       </main>
     );
   });

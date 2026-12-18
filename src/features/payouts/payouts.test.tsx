@@ -11,6 +11,7 @@ import {
 } from '@/lib/api/generated/endpoints/ledger/ledger.msw';
 import type { PayoutAdminDTO, PayoutDTO } from '@/lib/api/generated/model';
 import { hardNavigate } from '@/lib/hard-navigate';
+import tr from '@/messages/tr.json';
 import { ensureWebCrypto, FILE_ID, pdf, UPLOAD_URL, uploadHandlers } from '@/test/files';
 import { problem, recorder, server } from '@/test/msw';
 import { navigationMock } from '@/test/navigation-mock';
@@ -56,7 +57,7 @@ const payout = (over: Partial<PayoutDTO> = {}): PayoutDTO => ({
 });
 
 describe('hakediş ödemesi', () => {
-  it('görünüm modeli dekont adresini hiç okumaz (eski receipt_url dahil); dekont yalnız ödenmişte', () => {
+  it('dekont adresi görünüm modeline girmez (eski receipt_url dahil); dekont yalnız ödenmişte', () => {
     const view = toPayoutView({ ...payout(), receipt_url: RECEIPT });
     expect(JSON.stringify(view)).not.toContain('X-Amz-Signature');
     expect(view.hasReceipt).toBe(true);
@@ -118,8 +119,31 @@ describe('reddedilen dekont (BE-154 receipt_file_state)', () => {
     expect(screen.getByText(/güvenlik taramasında/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Dekontu indir' })).toBeNull();
     unmount();
-    render({ receipt_file_state: 'clean' });
+    render({ receipt_file_state: 'clean', receipt_url: RECEIPT });
     expect(screen.getByRole('button', { name: 'Dekontu indir' })).toBeTruthy();
+  });
+
+  it('kaydın tarafı olan personel (BE-254): temiz dekont ama adres yok → taraf notu, indirme yok', () => {
+    expect(toPayoutView(payout()).receiptPartyOnly).toBe(false);
+    expect(
+      toPayoutView(payout({ status: 'approved', receipt_file_state: 'clean' })).receiptPartyOnly,
+    ).toBe(false);
+    render({ receipt_file_state: 'clean' });
+    expect(screen.getByRole('note').textContent).toBe(tr.partyErrors.forbidden);
+    expect(screen.queryByRole('button', { name: 'Dekontu indir' })).toBeNull();
+  });
+
+  it('indirme ucunun 403’ü düğmenin yanında taraf notudur', async () => {
+    server.use(
+      problem('get', `/api/v1/orgs/${ORG}/payouts/${PAYOUT}/receipt`, {
+        status: 403,
+        code: 'forbidden',
+      }),
+    );
+    render({});
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Dekontu indir' }));
+    expect((await screen.findByRole('alert')).textContent).toBe(tr.partyErrors.forbidden);
+    expect(hardNavigate).not.toHaveBeenCalled();
   });
 
   it('finans: yeni payout_receipt yüklemesi → adminReplacePayoutReceipt, Idempotency-Key, yenileme', async () => {

@@ -3467,7 +3467,7 @@
       "not_fetchable": "This adapter does not fetch pages (placeholder).",
       "invalid_state": "The record is not in a state for this action.",
       "unknown_pilot": "This pilot university is not known.",
-      "account_opted_out": "This account’s owner asked that it not be read; the source cannot be added or turned on."
+      "account_opted_out": "This account’s owner asked that it not be read. The source cannot be added or turned on until the opt-out is taken back."
     }
   },
   "errorPages": {
@@ -3504,6 +3504,9 @@
       "payee_not_active": "This offering cannot be purchased right now: the seller's payment details are incomplete. Try again later.",
       "service_not_sellable": "This offering cannot be purchased right now: its service is temporarily not for sale. Try again later."
     }
+  },
+  "partyErrors": {
+    "forbidden": "You are a member of an organisation that is a party to this record; another admin must do this."
   },
   "readerErrors": {
     "not_found": "This content is no longer available: it was removed or you are not allowed to see it."
@@ -4763,6 +4766,7 @@
   "checkin": {
     "title": "Door",
     "disabled": "Check-in at the door is off for this event; you can turn it on in the details.",
+    "namesHidden": "Attendee and staff names are hidden while the organisation is suspended. You can keep checking people in.",
     "cameraNote": "Scanning QR codes with the camera is not on the web yet: type the manual code on the attendee's ticket.",
     "desk": {
       "title": "Manual code",
@@ -4778,7 +4782,8 @@
       "revoked": "The ticket is not valid (reissued or cancelled)",
       "wrong_event": "This ticket belongs to another event",
       "not_found": "Code not found",
-      "previous": "First scan: {time} · {staff}"
+      "previous": "First scan: {time} · {staff}",
+      "previousNoStaff": "First scan: {time}"
     },
     "stats": {
       "title": "Counter",
@@ -4794,6 +4799,7 @@
     "list": {
       "title": "Latest scans",
       "empty": "No scans yet.",
+      "hiddenName": "Name hidden",
       "methods": {
         "qr": "QR",
         "manual_code": "Manual code"
@@ -6078,6 +6084,7 @@
       "invoices": "Invoices",
       "ledger": "Ledger",
       "ingestSources": "Sources",
+      "ingestOptOuts": "Opt-outs",
       "importedEvents": "Review queue",
       "importedClubs": "Clubs",
       "ingestRuns": "Runs"
@@ -8893,7 +8900,8 @@
       },
       "hiddenReasons": {
         "admin": "Hidden by an admin",
-        "removal_request": "Removal request"
+        "removal_request": "Removal request",
+        "source_withdrawn": "Cancelled or removed at its source"
       },
       "strip": {
         "label": "Collection summary",
@@ -8946,8 +8954,11 @@
           "club_unreviewed": "Club not reviewed",
           "unverified_club": "Club match not verified",
           "site_suspect": "Suspect site",
-          "person_in_title": "The title may name a person"
+          "person_in_title": "The title may name a person",
+          "possible_duplicate": "May be the same as another event of the club",
+          "source_changed": "Its source changed"
         },
+        "sourceChangedNote": "The event may have changed or been cancelled at its source. Check the date, the place and whether it is cancelled there before you approve.",
         "reviewClubs": "Review the club",
         "rejectedBecause": "Rejected as: {reason}",
         "rejectReasons": {
@@ -8960,6 +8971,7 @@
           "other": "Other"
         },
         "hiddenBecause": "Hidden because: {reason}",
+        "sourceWithdrawnNote": "It comes back by itself if its source lists it again.",
         "actions": {
           "label": "Decision",
           "approve": "Approve",
@@ -8986,6 +8998,7 @@
           "undo": "Undo"
         },
         "failed": "Could not complete: {title}",
+        "optedOut": "This account’s owner asked that it not be read. The record cannot be published until the opt-out is taken back.",
         "shortcuts": {
           "title": "Shortcuts",
           "open": "Shortcuts",
@@ -9014,6 +9027,7 @@
       "sources": {
         "title": "Sources",
         "tabs": "Status",
+        "optOutsTab": "Opt-outs",
         "add": "Add source",
         "pilotMenu": "Add pilot university",
         "columns": {
@@ -9100,28 +9114,71 @@
           "facebook": "The name or number after facebook.com/.",
           "tiktok": "The name only, not the address; with or without @.",
           "linkedin": "The name after linkedin.com/company/.",
-          "youtube": "The ID that starts with UC. A channel name that starts with @ does not stop the source.",
+          "youtube": "The 24-character ID that starts with UC. A channel name that starts with @ is not accepted.",
           "luma": "The ID that starts with cal-, or the name after luma.com/. They are separate records; if both exist, enter each one.",
           "meetup": "The name after meetup.com/."
         },
-        "invalidHandle": "This name is not valid. Enter only the name or ID, not the address.",
+        "invalid": {
+          "youtube": "This channel ID is not valid. Enter the 24-character ID that starts with UC; a name that starts with @ is not accepted.",
+          "luma": "This name is not valid. Enter the calendar’s ID that starts with cal-, or its page name; an event’s or a person’s ID is not accepted.",
+          "other": "This name is not valid. Enter only the name or ID, not the address."
+        },
         "submit": "Continue",
         "dialog": {
-          "title": "Never read “{handle}” again?",
-          "description": "A permanent opt-out is recorded for {platform}. This cannot be undone.",
-          "sources": "Sources linked to this name stop; they cannot be turned on or added again.",
+          "title": "Stop reading “{handle}”?",
+          "description": "An opt-out is recorded for {platform} and stands until an admin takes it back.",
+          "sources": "Sources linked to this name stop; they cannot be turned on or added until the opt-out is taken back.",
           "events": "Its published and waiting records are hidden and the poster copies are deleted.",
           "promoted": "Events the club has turned into drafts do not change.",
           "kept": "This name is kept for as long as the request stands.",
           "cancel": "Cancel",
-          "confirm": "Stop for good"
+          "confirm": "Stop reading"
         },
         "result": {
           "created": "Opt-out recorded",
           "existing": "This opt-out was already recorded",
           "counts": "{sources, plural, one {# source} other {# sources}} stopped, {events, plural, one {# record} other {# records}} hidden.",
           "cache": "Hidden records may stay visible on the site for a few more minutes.",
-          "noSource": "No source is linked to this name. Check the name; if it is wrong, enter the correct one too."
+          "noSource": "No source is linked to this name. Check the name; if it is wrong, take this opt-out back and enter the correct one.",
+          "list": "All opt-outs"
+        }
+      },
+      "optOuts": {
+        "caption": "Accounts that asked not to be read",
+        "platformFilter": "Platform",
+        "columns": {
+          "handle": "Account",
+          "platform": "Platform",
+          "createdAt": "Recorded",
+          "sources": "Sources",
+          "action": "Action"
+        },
+        "noSource": "No source with this name, check the name",
+        "empty": "No opt-outs recorded.",
+        "emptyFilter": "No opt-outs on this platform.",
+        "clearFilter": "Clear the filter",
+        "withdraw": {
+          "open": "Take back",
+          "openFor": ": {platform}, {handle}",
+          "title": "Take back the opt-out of “{handle}”?",
+          "description": "The {platform} opt-out is deleted from the list. Nothing is turned on by itself.",
+          "sources": "The sources stay paused; you turn on the ones you want one by one.",
+          "events": "Hidden records stay hidden; you restore the ones you want one by one in the review queue.",
+          "again": "You can record an opt-out for the same account again later.",
+          "reason": "Reason",
+          "reasons": {
+            "mistyped": "The name was mistyped",
+            "owner_returned": "The account’s owner wants it read again"
+          },
+          "cancel": "Cancel",
+          "submit": "Take back the opt-out",
+          "notFound": "This opt-out is no longer on the list; another admin may have taken it back."
+        },
+        "result": {
+          "title": "Opt-out taken back",
+          "sources": "{sources, plural, =0 {There is no source to turn on.} one {# source is waiting, paused.} other {# sources are waiting, paused.}} Hidden records stayed hidden.",
+          "sourcesLink": "Paused sources",
+          "eventsLink": "Hidden records"
         }
       },
       "detail": {
@@ -9152,7 +9209,8 @@
           "submit": "Save",
           "saved": "Saved."
         },
-        "optedOut": "The account’s owner asked that it not be read. This source cannot be turned on again.",
+        "optedOut": "The account’s owner asked that it not be read. This source cannot be turned on until the opt-out is taken back.",
+        "optedOutLink": "Opt-outs",
         "run": {
           "submit": "Fetch now",
           "queued": "Queued; it is fetched in the next round.",
