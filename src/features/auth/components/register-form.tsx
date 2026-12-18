@@ -6,20 +6,13 @@ import { type KeyboardEvent, type ReactNode, useState } from 'react';
 import { useFormState, useWatch } from 'react-hook-form';
 
 import { ApiForm } from '@/components/forms/api-form';
-import {
-  CheckboxField,
-  CheckboxGroup,
-  RadioGroup,
-  SubmitButton,
-  TextField,
-} from '@/components/forms/fields';
+import { CheckboxField, RadioGroup, SubmitButton, TextField } from '@/components/forms/fields';
 import { focusOnMount } from '@/components/forms/focus';
 import { buttonVariants } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field';
 import { noticeVariants } from '@/components/ui/notice';
 import { toast } from '@/components/ui/toast';
 import { UcSes } from '@/components/ui/uc-ses';
-import { NoticeText } from '@/features/consent/notice-text';
 import { isTermsNotCurrent } from '@/features/consent/terms';
 import { useCurrentNotices } from '@/features/consent/use-current-notices';
 import { legalPath } from '@/features/legal/paths';
@@ -48,7 +41,7 @@ import { HesapBaglanti, HesapBaslik, HesapMetin } from './hesap';
  * - kişi türü ("Koro'ya nasıl katılıyorsun?"; etkinlikten gelindiyse atlanır, öğrenci),
  * - 1 Hesap: e-posta + parola, "Devam et" yalnız bu iki alanı denetler (Enter da),
  * - 2 Bilgiler: ad, soyad, öğrencide doğum tarihi, zorunlu kullanım koşulları kutusu, aydınlatma metni bağlantısı,
- *   isteğe bağlı rızalar (yalnız Go'nun `collectable: true` dediği amaçlar; kutular boş), "Hesap oluştur",
+ *   "Hesap oluştur" (isteğe bağlı rızalar burada sorulmaz: Ayarlar › Gizlilik › İzinler; Q-101, WEB-128),
  * - 3 Doğrulama: "E-postanı kontrol et." + doğrulama e-postasını yeniden gönder (`resendEmailVerification`).
  * Yanıt her geçerli istekte 202'dir (adres yeni ya da kayıtlı; sızıntı yok): sonuç ekranı da tektir. Gösterilen
  * aydınlatma metni ve kullanım koşulu sürümü gövdeye girer (`registerBody`); Go sürüm artık güncel değil derse
@@ -92,7 +85,6 @@ export function RegisterForm({
     password: '',
     birth_date: '',
     terms_accepted: false,
-    consents: {},
   });
   const persona = useWatch({ control: form.control, name: 'signup_persona' });
   const email = useWatch({ control: form.control, name: 'email' });
@@ -117,7 +109,6 @@ export function RegisterForm({
     last_name: t('fields.lastName'),
     ...(isStudent ? { birth_date: t('fields.birthDate') } : {}),
     ...(shown.terms && shown.privacy ? { terms_accepted: t('fields.termsAccepted') } : {}),
-    ...(shown.consents.length > 0 ? { consents: t('fields.consents') } : {}),
   };
   const goDetails = async () => {
     if (await form.trigger(['email', 'password'])) setStep('details');
@@ -196,17 +187,6 @@ export function RegisterForm({
               <TextField name="birth_date" type="date" autoComplete="bday" required />
             ) : null}
             <RegistrationNotices query={notices} audience={persona} />
-            {shown.consents.length > 0 ? (
-              <CheckboxGroup
-                name="consents"
-                hint={t('register.consentsHint')}
-                items={shown.consents.map((notice) => ({
-                  key: notice.purpose_code,
-                  label: notice.title,
-                  description: <NoticeText notice={notice} summary={t('register.readText')} />,
-                }))}
-              />
-            ) : null}
             <SubmitButton>{t('register.submit')}</SubmitButton>
           </>
         )}
@@ -307,9 +287,9 @@ function Registered({
 }
 
 /**
- * Zorunlu kullanım koşulları kutusu ve aydınlatma metni bağlantısı (gösterim; onay kutusu değil). Metinler kişiliğin
- * kitlesiyle herkese açık sayfalarda, yeni sekmede açılır; gösterilen sürümler gövdeye girer. İkisinden biri yoksa
- * kayıt yapılamaz.
+ * Çerçeveli kutu (`koro-kayit-formu__riza`): zorunlu kullanım koşulları onayı (metnin bağlantısı etiketin içinde) ve
+ * aydınlatma metni cümlesi (gösterim; onay kutusu değil). Metinler kişiliğin kitlesiyle herkese açık sayfalarda, yeni
+ * sekmede açılır; gösterilen sürümler gövdeye girer. İkisinden biri yoksa kayıt yapılamaz.
  */
 function RegistrationNotices({
   query,
@@ -344,31 +324,47 @@ function RegistrationNotices({
   }
   const { privacy, terms } = registrationNotices(query.data);
   if (!privacy || !terms) return <p role="alert">{t('noticesUnavailable')}</p>;
-  const newTab = <span className="sr-only"> {t('newTab')}</span>;
   return (
-    <CheckboxField
-      name="terms_accepted"
-      required
-      description={
-        <span className="flex flex-col gap-2 text-[15px] leading-[22px] [&_a]:font-semibold [&_a]:text-primary [&_a]:underline">
-          <span>
-            <Link href={legalPath('terms_of_use', audience)} target="_blank" rel="noopener">
-              {t('termsLink')}
-              {newTab}
-            </Link>
-          </span>
-          <span>
-            {t.rich('privacyLine', {
-              link: (chunks) => (
-                <Link href={legalPath('privacy_notice', audience)} target="_blank" rel="noopener">
-                  {chunks}
-                  {newTab}
-                </Link>
-              ),
-            })}
-          </span>
-        </span>
-      }
-    />
+    <div className="flex flex-col gap-3 rounded-2xl border-[1.5px] p-4 text-[15px] leading-[22px] has-[[aria-invalid=true]]:border-destructive [&_a]:text-primary [&_a]:underline [&_a]:underline-offset-3 [&_label]:text-[15px] [&>div]:mb-0">
+      <CheckboxField
+        name="terms_accepted"
+        required
+        label={t.rich('termsLabel', {
+          link: (chunks) => (
+            <MetinBaglantisi kind="terms_of_use" audience={audience}>
+              {chunks}
+            </MetinBaglantisi>
+          ),
+        })}
+      />
+      <p className="m-0 pl-8.5 [&_a]:font-semibold">
+        {t.rich('privacyLine', {
+          link: (chunks) => (
+            <MetinBaglantisi kind="privacy_notice" audience={audience}>
+              {chunks}
+            </MetinBaglantisi>
+          ),
+        })}
+      </p>
+    </div>
+  );
+}
+
+/** Hukuk metninin herkese açık sayfası, yeni sekmede (form doldurulurken kaybolmasın). */
+function MetinBaglantisi({
+  kind,
+  audience,
+  children,
+}: {
+  kind: 'terms_of_use' | 'privacy_notice';
+  audience: SignupPersona;
+  children: ReactNode;
+}) {
+  const t = useTranslations('auth.register');
+  return (
+    <Link href={legalPath(kind, audience)} target="_blank" rel="noopener">
+      {children}
+      <span className="sr-only"> {t('newTab')}</span>
+    </Link>
   );
 }

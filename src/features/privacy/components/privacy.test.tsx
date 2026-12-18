@@ -11,7 +11,12 @@ import { getUpdateMyPrivacyMockHandler } from '@/lib/api/generated/endpoints/stu
 import type { MyConsentsDTO, NoticeDTO, StudentPrivacyDTO } from '@/lib/api/generated/model';
 import { FormMessageError } from '@/lib/forms/problem-fields';
 import tr from '@/messages/tr.json';
-import { marketingConsent, privacyNotice } from '@/test/fixtures/notices';
+import {
+  marketingConsent,
+  privacyNotice,
+  registrationScopedConsent,
+  smsConsentUncollectable,
+} from '@/test/fixtures/notices';
 import { problem, recorder, server } from '@/test/msw';
 import { navigationMock } from '@/test/navigation-mock';
 import { renderWithProviders } from '@/test/render';
@@ -38,6 +43,14 @@ const contact: NoticeDTO = {
   body_sha256: 'f'.repeat(64),
 };
 const notices = [privacyNotice, marketingConsent, discovery, contact];
+const push: NoticeDTO = {
+  ...marketingConsent,
+  notice_version_id: '0190a000-0000-7000-8000-0000000000a3',
+  purpose_code: 'marketing_push',
+  title: 'Kampanya bildirimleri',
+  body_md: 'Bildirim rıza metni.',
+  body_sha256: '1'.repeat(64),
+};
 
 const off: StudentPrivacyDTO = {
   discoverable: false,
@@ -282,6 +295,97 @@ describe('ConsentsManager', () => {
           purpose_code: 'event_sponsor_share',
           scope_id: '0190a000-0000-7000-8000-0000000000e1',
         },
+      ]),
+    );
+  });
+});
+
+/**
+ * Kayıt formu isteğe bağlı rızaları sormaz (Q-101, WEB-128): hiç karar verilmemiş amaçların tamamı bu sayfadan
+ * verilebilmeli (hesap rızaları "İzinler"de, gizlilik aynaları "Görünürlük"te), her biri gösterilen metnin kanıtıyla.
+ */
+describe('Hiç karar verilmemiş rızalar (kayıttan sonra)', () => {
+  const all = [...notices, push, smsConsentUncollectable, registrationScopedConsent];
+  const undecided: MyConsentsDTO = { current: [], items: [] };
+  const proof = (n: NoticeDTO) => ({
+    notice_version_id: n.notice_version_id,
+    text_sha256: n.body_sha256,
+  });
+
+  function recordGrants() {
+    const consents = recorder();
+    const settings = recorder();
+    server.use(
+      getListCurrentNoticesMockHandler({ items: all }),
+      getRecordMyConsentMockHandler(async (info) => {
+        await consents.record(info);
+        return {
+          consent_id: '0190a000-0000-7000-8000-0000000000c5',
+          purpose_code: 'marketing_email',
+          action: 'granted',
+          occurred_at: '2026-12-18T10:00:00Z',
+        };
+      }),
+      getUpdateMyPrivacyMockHandler(async (info) => {
+        await settings.record(info);
+        return off;
+      }),
+    );
+    return { consents, settings };
+  }
+
+  it('toplanabilir amaçların hepsi kanıtıyla verilir; toplanamayan ve kayıt kapsamlı amaç çıkmaz', async () => {
+    const { consents, settings } = recordGrants();
+    renderWithProviders(
+      <>
+        <PrivacyForm privacy={off} isMinor={false} />
+        <ConsentsManager consents={undecided} audience="student" />
+      </>,
+    );
+    const user = userEvent.setup();
+    const rows = await screen.findAllByRole('button', { name: 'İzin ver' });
+    expect(rows.map((b) => b.closest('li')?.querySelector('[id^=consent-]')?.textContent)).toEqual([
+      marketingConsent.title,
+      push.title,
+    ]);
+    expect(screen.queryByText(smsConsentUncollectable.title)).toBeNull();
+    expect(screen.queryByText(registrationScopedConsent.title)).toBeNull();
+
+    for (const [i, row] of rows.entries()) {
+      await user.click(row);
+      await waitFor(() => expect(consents.bodies).toHaveLength(i + 1));
+    }
+    expect(consents.bodies).toEqual(
+      [marketingConsent, push].map((n) => ({
+        action: 'granted',
+        purpose_code: n.purpose_code,
+        ...proof(n),
+      })),
+    );
+
+    const S = tr.privacy.settings;
+    await user.click(screen.getByRole('switch', { name: S.discoverable }));
+    await waitFor(() => expect(settings.bodies).toHaveLength(1));
+    await user.click(screen.getByRole('switch', { name: S.showContact }));
+    await waitFor(() => expect(settings.bodies).toHaveLength(2));
+    expect(settings.bodies).toEqual([
+      { discoverable: true, consent: { discovery_profile: proof(discovery) } },
+      { show_contact_on_grant: true, consent: { contact_info_share: proof(contact) } },
+    ]);
+  });
+
+  it('öğrenci profili yokken hesap rızaları verilir; gizlilik aynaları yalnız durumuyla durur', async () => {
+    const { consents } = recordGrants();
+    renderWithProviders(
+      <ConsentsManager consents={undecided} audience="student" mirroredInForm={false} />,
+    );
+    const mirror = await screen.findByRole('listitem', { name: discovery.title });
+    expect(within(mirror).queryByRole('button')).toBeNull();
+    const row = screen.getByRole('listitem', { name: push.title });
+    await userEvent.setup().click(within(row).getByRole('button', { name: 'İzin ver' }));
+    await waitFor(() =>
+      expect(consents.bodies).toEqual([
+        { action: 'granted', purpose_code: push.purpose_code, ...proof(push) },
       ]),
     );
   });

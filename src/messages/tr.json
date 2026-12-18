@@ -1393,7 +1393,6 @@
       "lastName": "Soyad",
       "birthDate": "Doğum tarihin",
       "persona": "Ben bir",
-      "consents": "İsteğe bağlı izinler",
       "totpCode": "Kod",
       "recoveryCode": "Kurtarma kodu",
       "smsCode": "SMS kodu",
@@ -1437,8 +1436,6 @@
       "title": "Hesap oluştur",
       "submit": "Hesap oluştur",
       "eduHint": "Okul e-postanla öğrenciliğin de doğrulanır.",
-      "consentsHint": "Bu izinler isteğe bağlıdır; vermesen de kayıt olabilirsin. Sonradan profilinden değiştirebilirsin.",
-      "readText": "Metni oku",
       "noticesLoading": "Metinler yükleniyor…",
       "noticesRetry": "Tekrar dene",
       "noticesUnavailable": "Kayıt şu anda yapılamıyor: gerekli bilgilendirme metni yüklenemedi. Biraz sonra tekrar dene.",
@@ -1451,7 +1448,7 @@
       "detailsTitle": "Biraz da seni tanıyalım",
       "continue": "Devam et",
       "forEvent": "{event} için hesap oluştur",
-      "termsLink": "Kullanım koşulları",
+      "termsLabel": "<link>Kullanım koşullarını</link> okudum, kabul ediyorum.",
       "privacyLine": "Kişisel verilerin nasıl işlendiğini <link>aydınlatma metninde</link> okuyabilirsin.",
       "newTab": "(yeni sekmede açılır)",
       "resend": "E-postayı yeniden gönder",
@@ -3030,7 +3027,7 @@
     }
   },
   "terms": {
-    "required": "Devam etmek için kullanım koşullarını kabul etmelisin.",
+    "required": "Devam etmek için kabul et.",
     "gate": {
       "title": "Kullanım koşulları güncellendi",
       "intro": "Koro'yu kullanmaya devam etmek için güncel kullanım koşullarını okuyup kabul etmelisin.",
