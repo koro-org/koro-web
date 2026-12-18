@@ -313,7 +313,11 @@ export function ChoiceGroup({
     >
       {legend}
       {hint ? <FieldHint id={hintId}>{hint}</FieldHint> : null}
-      {error ? <FieldError id={errorId}>{error}</FieldError> : null}
+      {error ? (
+        <FieldError id={errorId} className={fieldClasses.groupError}>
+          {error}
+        </FieldError>
+      ) : null}
       {options.map((option, i) => {
         const id = i === 0 ? inputId : `${inputId}-${option.value}`;
         return (
@@ -377,7 +381,11 @@ export function RadioGroup({
         {label}
       </legend>
       {hint ? <FieldHint id={hintId}>{hint}</FieldHint> : null}
-      {error ? <FieldError id={errorId}>{error}</FieldError> : null}
+      {error ? (
+        <FieldError id={errorId} className={satir ? undefined : fieldClasses.groupError}>
+          {error}
+        </FieldError>
+      ) : null}
       {options.map((option, i) => {
         const id = i === 0 ? inputId : `${inputId}-${option.value}`;
         return (

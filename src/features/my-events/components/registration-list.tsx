@@ -13,7 +13,7 @@ import { TicketChip, type TicketChipTone } from './ticket-chip';
  * (metnin uzunluğuna bağlı değil), rozet takvim yaprağının hizasından (76 + 16 px) başlar.
  */
 const ROW_WRAP =
-  'max-sm:flex-wrap max-sm:gap-y-2 max-sm:[&>[data-slot=etkinlik-satiri-metin]]:basis-full max-sm:[&>div:last-child]:ml-[92px]';
+  'max-sm:flex-wrap max-sm:gap-y-2 max-sm:[&>[data-slot=etkinlik-satiri-metin]]:mt-2 max-sm:[&>[data-slot=etkinlik-satiri-metin]]:basis-full max-sm:[&>[data-slot=etkinlik-satiri-metin]]:gap-3.5 max-sm:[&>div:last-child]:ml-[92px]';
 
 /**
  * Biletler listesi (koro-design B17 `EtkinlikSatiri`): küçük takvim yaprağı, etkinlik adı (satırın tamamı bilet ve kayıt

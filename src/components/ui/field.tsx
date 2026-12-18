@@ -14,6 +14,11 @@ export const fieldClasses = {
   // `m-0`: taban `main p` alt boşluğu ipucunu/hatayı girdinin altına taşıyınca alanlar arası boşluğu büyütüyordu.
   hint: 'm-0 text-sm text-muted-foreground',
   error: 'm-0 text-sm font-medium text-destructive',
+  /**
+   * Çerçeveli seçenek grubunda (radyo / onay kutusu) seçeneklerin üstündeki hata metni: `error`'un `m-0`'ı burada metni
+   * ilk seçeneğe yapıştırıyordu (WEB-144); yalnız grup içinde 8 px alt boşluk, öteki alanların hatası değişmez.
+   */
+  groupError: 'mb-2',
   /** koro-design `FormAlani`: 52 px (panelde 36, 1024 px altında 44), 14 px köşe, 1,5 px kontrol çizgisi; hatada 2 px kırmızı kenar. */
   control:
     'block min-h-13 w-full max-w-xl rounded-md border-[1.5px] border-input bg-card px-4 py-2 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-2 aria-invalid:border-destructive panel:min-h-9 panel:max-lg:min-h-11 panel:px-3 panel:py-1.5 panel:text-sm',
@@ -25,12 +30,14 @@ export const fieldClasses = {
    * ortasına düşer, uzun etiket ve açıklama altına sarar.
    */
   choice:
-    'flex min-h-11 items-start gap-3 py-1 panel:min-h-9 panel:gap-2 panel:py-0.5 panel:max-lg:min-h-11 panel:max-lg:py-0',
+    'group/secim flex min-h-11 items-start gap-3 py-1 panel:min-h-9 panel:gap-2 panel:py-0.5 panel:max-lg:min-h-11 panel:max-lg:py-0',
   /** Alt alta seçenek satırı (çerçeveli grup): panelde kutular 32/44 px olduğundan satırlar arasına 8 px (WEB-142). */
   choiceStack: 'panel:[&+&]:mt-2',
   choiceInput:
     'secim-kutusu mt-0.5 panel:mt-0 panel:[--secim-boy:32px] panel:max-lg:[--secim-boy:44px]',
-  choiceLabel: 'text-sm leading-6 panel:py-1 panel:max-lg:py-2.5',
+  /** Devre dışı seçenekte etiket de kutu gibi soluk (`secim-kutusu` `:disabled` 0,6; WEB-144). */
+  choiceLabel:
+    'text-sm leading-6 group-has-disabled/secim:cursor-not-allowed group-has-disabled/secim:opacity-60 panel:py-1 panel:max-lg:py-2.5',
   fieldset: 'mb-4 min-w-0 rounded-lg border p-4',
   /** Çip grubunun başlığı (çerçevesiz; yanında "N seçili"). */
   chipLegend: 'mb-2 flex items-baseline gap-2 p-0 text-sm font-semibold',

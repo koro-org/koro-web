@@ -113,8 +113,8 @@ export function EduVerificationPanel({
   return (
     <>
       {card}
-      <fieldset className="mt-6 mb-5 min-w-0 border-0 p-0">
-        <legend className="mb-1 p-0 text-sm font-semibold">{t('method')}</legend>
+      <fieldset className="mt-6 mb-5 flex min-w-0 flex-col gap-1 border-0 p-0">
+        <legend className="mb-3 p-0 text-sm font-semibold">{t('method')}</legend>
         {(['email', 'document'] as const).map((value) => (
           <label key={value} className={fieldClasses.choice}>
             <input

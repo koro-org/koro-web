@@ -23,7 +23,7 @@ export default async function Page({ params }: LocaleParams) {
   return (
     <main id="main" className={cn(SAYFA_GENISLIGI.form, '-mt-2 sm:-mt-4')}>
       <GeriBaglanti href={PROFILE_PATH}>{t('back')}</GeriBaglanti>
-      <h1 className="mt-4 mb-6 text-[32px] leading-[38px] font-bold tracking-[-0.03em] sm:text-5xl sm:leading-[52px] sm:tracking-[-0.035em]">
+      <h1 className="mt-7 mb-6 text-[32px] leading-[38px] font-bold tracking-[-0.03em] sm:text-5xl sm:leading-[52px] sm:tracking-[-0.035em]">
         {t('title')}
       </h1>
       <EduVerificationPanel verification={verification} birthDateNeeded={!me.birth_date} />
