@@ -38,6 +38,9 @@ export const generateMetadata = adminTitle('org');
  * Vergi kimliği incelemesi (BE-206, BE-208; WEB-091): `getOrg` ETag'iyle okunur (karar uçları `If-Match` ister); karar
  * bekleyen yeni kimliğin zamanı ve retten sonra şirkete gösterilen gerekçe şirket bölümünde. Taraf ipucu oturumdaki
  * üyeliklerden (`getMe.memberships`, istek başına tek okuma).
+ *
+ * Askıdaki kuruluşta askı zamanı ve kuruluşa gösterilen gerekçe (`suspended_at`, `suspension_reason`; BE-252, WEB-134).
+ * Go ikisini yalnız platform yöneticisine gönderir; destek ve moderatörde satır yok.
  */
 export default async function Page({ params }: AdminRouteParams<{ kurulus: string }>) {
   const ctx = await openAdminPage(params);
@@ -79,6 +82,20 @@ export default async function Page({ params }: AdminRouteParams<{ kurulus: strin
           <dd>{tKinds.has(org.kind) ? tKinds(org.kind) : org.kind}</dd>
           <dt>{t('status')}</dt>
           <dd>{tStatus.has(org.status) ? tStatus(org.status) : org.status}</dd>
+          {org.suspended_at ? (
+            <>
+              <dt>{t('suspendedAt')}</dt>
+              <dd>{when(org.suspended_at)}</dd>
+            </>
+          ) : null}
+          {org.suspension_reason ? (
+            <>
+              <dt>{t('suspensionReason')}</dt>
+              <dd dir="auto" className="break-words whitespace-pre-line">
+                {org.suspension_reason}
+              </dd>
+            </>
+          ) : null}
           <dt>{t('verified')}</dt>
           <dd>{org.verified ? t('yes') : t('no')}</dd>
           <dt>{t('slug')}</dt>

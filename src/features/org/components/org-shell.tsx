@@ -7,12 +7,9 @@ import type { PanelNav, PanelNavItem } from '@/components/shell/panel-nav';
 import { PanelShell } from '@/components/shell/panel-shell';
 import { PanelUserMenu } from '@/components/shell/panel-user-menu';
 import { buttonVariants } from '@/components/ui/button';
-import { Notice } from '@/components/ui/notice';
 import { SignedInGates } from '@/features/auth/components/signed-in-shell';
 import { getCurrentUser } from '@/features/auth/server/current-user';
-import { CompanyTaxIdNotice } from '@/features/company/components/company-tax-id-notice';
 import { companyAdminHint } from '@/features/company/roles';
-import { companyTaxIdState } from '@/features/company/tax-id-status';
 import { publicMediaUrl } from '@/features/public/media';
 import { orgPath } from '@/features/public/paths';
 import { WebPushSync } from '@/features/web-push/components/web-push-sync';
@@ -25,6 +22,7 @@ import { managedOrgs } from '../roles';
 import type { OrgContext } from '../server/context';
 import { loadCommerceOpen, loadSwitcherMemberships } from '../server/shell';
 import { OrgCartButton } from './org-cart-button';
+import { OrgStatusBand } from './org-status-band';
 import { OrgSwitcher, type SwitcherGroup } from './org-switcher';
 
 const SWITCHER_KINDS: readonly PanelKind[] = ['club', 'company', 'university'];
@@ -33,8 +31,9 @@ const SWITCHER_KINDS: readonly PanelKind[] = ['club', 'company', 'university'];
  * Kurum panelinin kabuğu (07 §3.3; WEB-096): yönetim paneliyle aynı `PanelShell`. Yan menünün tepesinde kurum
  * seçici (`OrgSwitcher`), menü türün tablosundan (`orgNav`: rol ipucu sekme düzeyinde, ticaret kapalıysa Sponsorluk
  * ve Finans yok), altta Ayarlar ve kullanıcı menüsü (ad, rol, Profil, Kişisel alan, Çıkış). Üst çubukta "Sayfanı gör"
- * (public sayfası olan türde) ve şirkette sepet. Kurumun durumu (askı, inceleme, vergi kimliği) tek bant. İçerik
- * oturumlu kapıların içinde (`SignedInGates`). Site üst çubuğu yok (iki menü üst üste olmaz). Yetki kararı yok.
+ * (public sayfası olan türde) ve şirkette sepet. Kurumun durumu (askı, inceleme, vergi kimliği) tek bant
+ * (`OrgStatusBand`). İçerik oturumlu kapıların içinde (`SignedInGates`). Site üst çubuğu yok (iki menü üst üste
+ * olmaz). Yetki kararı yok.
  */
 export async function OrgShell({ ctx, children }: { ctx: OrgContext; children: ReactNode }) {
   const [t, tNav, tRoles, tPanel, me, memberships, commerce] = await Promise.all([
@@ -82,14 +81,6 @@ export async function OrgShell({ ctx, children }: { ctx: OrgContext; children: R
   }));
   const logo = publicMediaUrl(ctx.org.logo_public_url, serverEnv().KORO_PUBLIC_MEDIA_ORIGIN);
   const publicPage = orgPath(ctx.kind, ctx.org.slug);
-  const taxId = companyTaxIdState(ctx.org.status, ctx.org.company);
-  const status = taxId ? (
-    <CompanyTaxIdNotice state={taxId} />
-  ) : ctx.org.status !== 'active' ? (
-    <Notice variant="warning" role="status">
-      {t(`statuses.${ctx.org.status}`)}
-    </Notice>
-  ) : null;
   const name = [me.first_name, me.last_name].filter(Boolean).join(' ');
   return (
     <PanelShell
@@ -98,11 +89,7 @@ export async function OrgShell({ ctx, children }: { ctx: OrgContext; children: R
       banner={
         <>
           <EnvBanner />
-          {status ? (
-            <div role="region" aria-label={t('statusLabel')} className="border-b px-4 py-2 lg:px-6">
-              {status}
-            </div>
-          ) : null}
+          <OrgStatusBand org={ctx.org} />
         </>
       }
       brand={
