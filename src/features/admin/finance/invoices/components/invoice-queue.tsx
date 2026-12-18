@@ -1,11 +1,13 @@
 'use client';
 
+import { ChevronRightIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { z } from 'zod';
 
 import { RadioGroup, TextAreaField } from '@/components/forms/fields';
 import { LoadMore } from '@/components/load-more';
+import { CardList, CardListItem } from '@/components/ui/card-list';
 import { DescriptionList } from '@/components/ui/description-list';
 import { EmptyState } from '@/components/ui/empty-state';
 import { EvidenceFile } from '@/features/files/components/evidence-file';
@@ -81,7 +83,7 @@ export function InvoiceQueue({
         {notice}
       </p>
       {pages.items.length === 0 ? <EmptyState title={t('empty')} /> : null}
-      <ul>
+      <CardList>
         {pages.items.map((inv) => {
           const hint = invoiceSteps(inv, me);
           const verifyStep = hint.steps.find((s) => s === 'verify' || s === 'reverify');
@@ -92,7 +94,7 @@ export function InvoiceQueue({
             router.refresh();
           };
           return (
-            <li key={inv.invoice_id}>
+            <CardListItem key={inv.invoice_id}>
               <article aria-labelledby={`invoice-${inv.invoice_id}`}>
                 <h2 id={`invoice-${inv.invoice_id}`}>
                   {tInv(`kinds.${inv.kind}`)} · {tInv(`statuses.${inv.status}`)} ·{' '}
@@ -109,7 +111,7 @@ export function InvoiceQueue({
                   <Eye label={t('uploaded')} by={inv.uploaded_by} me={me} />
                   <Eye label={t('verified')} by={inv.verified_by} at={inv.verified_at} me={me} />
                 </DescriptionList>
-                <ul>
+                <ul className="m-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0">
                   {inv.order_id ? (
                     <li>
                       <Link href={ADMIN_PATHS.finance.order(inv.order_id)}>{t('orderLink')}</Link>
@@ -123,8 +125,11 @@ export function InvoiceQueue({
                     </li>
                   ) : null}
                 </ul>
-                <details>
-                  <summary>{t('details')}</summary>
+                <details className="group">
+                  <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-sm font-semibold text-primary group-open:mb-2 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring lg:min-h-8 [&::-webkit-details-marker]:hidden">
+                    <ChevronRightIcon aria-hidden="true" className="size-4 group-open:rotate-90" />
+                    {t('details')}
+                  </summary>
                   <InvoiceDetails invoice={inv} />
                 </details>
                 {inv.has_pdf ? (
@@ -209,10 +214,10 @@ export function InvoiceQueue({
                   </StepAction>
                 ) : null}
               </article>
-            </li>
+            </CardListItem>
           );
         })}
-      </ul>
+      </CardList>
       <LoadMore pages={pages} />
     </>
   );

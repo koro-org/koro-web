@@ -107,13 +107,15 @@ export default async function Page({ params }: AdminRouteParams<{ odeme: string 
           <CardList>
             {p.splits.map((s) => (
               <CardListItem key={s.split_id}>
-                <code>{s.order_line_id}</code>
-                {' · '}
-                {t('split', {
-                  seller: money(s.seller_amount),
-                  platform: money(s.platform_amount),
-                  status: label('admin.finance.payments.splitStatuses', s.status),
-                })}
+                <p>
+                  <code>{s.order_line_id}</code>
+                  {' · '}
+                  {t('split', {
+                    seller: money(s.seller_amount),
+                    platform: money(s.platform_amount),
+                    status: label('admin.finance.payments.splitStatuses', s.status),
+                  })}
+                </p>
               </CardListItem>
             ))}
           </CardList>

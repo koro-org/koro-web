@@ -3,6 +3,7 @@ import { useTranslations } from 'next-intl';
 import type { ComponentProps, ReactNode } from 'react';
 
 import { buttonVariants } from '@/components/ui/button';
+import { fieldClasses } from '@/components/ui/field';
 import { UcSes } from '@/components/ui/uc-ses';
 import { Link } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
@@ -19,9 +20,22 @@ import { PanelBaslik } from './panel-p2';
  * ızgarası iskeleti ve satın alma ekranlarının recruiter görünüşü. Sunucu ve istemci bileşenlerinde çalışır.
  */
 
-/** Çizgili beyaz kart (`p2-kart--yalin`, `p2-siparis-yan`): yan sütun kartları için sınıf. */
+/** Çizgili beyaz kart (`p2-siparis-yan`, `p5-form-karti`; dolgu 20/24): yan sütun ve form kartları için sınıf. */
 export const panelKartClassName =
-  'min-w-0 rounded-2xl bg-card px-5 py-5 ring-1 ring-border ring-inset lg:px-8 lg:py-6';
+  'min-w-0 rounded-2xl bg-card px-6 py-5 ring-1 ring-border ring-inset';
+
+/** İçerik + 320 px yan kart (`p4-detay`, `p4-profil-kap`): 1100 px altında tek sütun. */
+export const yanKartliClassName =
+  'grid items-start gap-6 min-[1100px]:grid-cols-[minmax(0,1fr)_320px]';
+
+/** Süzgeç satırındaki seçim kutusu (`koro-secim-kucuk`): 10 px köşe, normal ağırlık, içeriği kadar geniş. */
+export const panelSecimClassName = cn(
+  fieldClasses.control,
+  'w-auto max-w-full rounded-[10px] pr-8 panel:min-h-11 lg:panel:min-h-9',
+);
+
+/** Süzgeç ve arama alanının etiketi (`p5-arama label`): 14/20, 600. */
+export const panelEtiketClassName = 'text-sm leading-5 font-semibold';
 
 /** İkincil küçük metin sınıfı (`p1-ikincil`, 13/18; öğesi `Ikincil`). */
 export const ikincilClassName = 'm-0 panel-govde-kucuk text-muted-foreground';
@@ -143,7 +157,7 @@ export function TanimListesi({
   return (
     <dl
       className={cn(
-        'm-0 [&_dd]:m-0 [&_dd]:flex [&_dd]:flex-col [&_dd]:gap-0.5 [&_dt]:panel-govde-kucuk [&_dt]:text-muted-foreground',
+        'm-0 [&_dd]:m-0 [&_dd]:flex [&_dd]:flex-col [&_dd]:gap-0.5 [&_dt]:panel-govde-kucuk [&_dt]:font-normal [&_dt]:text-muted-foreground',
         TANIM_DUZENI[duzen],
         className,
       )}
@@ -166,7 +180,7 @@ export function YoneticiyeAcik({ page, homeHref }: { page: string; homeHref: str
         title={t('title', { page })}
         description={t('body')}
         action={
-          <Link href={homeHref} className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
+          <Link href={homeHref} className={buttonVariants({ size: 'sm' })}>
             {t('home')}
           </Link>
         }

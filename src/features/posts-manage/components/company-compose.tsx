@@ -310,7 +310,7 @@ function ChipChoices({
       aria-describedby={errorKey ? errorId : undefined}
       className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0"
     >
-      <legend id={legendId} className={cn(fieldClasses.legend, 'mb-2')}>
+      <legend id={legendId} className={cn(fieldClasses.legend, 'mb-2 p-0')}>
         {labels[name] ?? name}
       </legend>
       {errorKey ? <FieldError id={errorId}>{tk(errorKey)}</FieldError> : null}

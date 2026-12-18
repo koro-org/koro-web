@@ -1,9 +1,11 @@
 'use client';
 
+import { DownloadIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { ActionButton } from '@/components/actions/action-button';
 import { ReasonAction } from '@/components/actions/reason-action';
+import { ActionBar } from '@/components/ui/action-bar';
 import { useRouter } from '@/i18n/navigation';
 import {
   cancelOrder,
@@ -52,14 +54,14 @@ export function LineReceiptActions({ lineId, title }: { lineId: string; title: s
   const t = useTranslations('purchases.order');
   const router = useRouter();
   return (
-    <p>
+    <ActionBar className="my-0">
       <ActionButton
         run={async () => okData(await confirmOrderLine(lineId))}
         confirm={t('confirmLineQuestion', { title })}
         onDone={() => router.refresh()}
       >
         {t('confirmLine')}
-      </ActionButton>{' '}
+      </ActionButton>
       <ReasonAction
         id={`line-dispute-${lineId}`}
         label={t('disputeLine')}
@@ -70,7 +72,7 @@ export function LineReceiptActions({ lineId, title }: { lineId: string; title: s
         run={async (dispute_reason) => okData(await disputeOrderLine(lineId, { dispute_reason }))}
         onDone={() => router.refresh()}
       />
-    </p>
+    </ActionBar>
   );
 }
 
@@ -85,7 +87,12 @@ export function EvidenceDownload({
   return (
     <ActionButton
       run={() => openSignedDownload(() => getOrderLineEvidence(lineId, NO_STORE))}
-      {...(compact ? { appearance: { variant: 'secondary', size: 'sm' } as const } : {})}
+      {...(compact
+        ? {
+            appearance: { variant: 'secondary', size: 'sm' } as const,
+            icon: <DownloadIcon aria-hidden="true" />,
+          }
+        : {})}
     >
       {compact ? t('dialogs.download') : t('evidence')}
     </ActionButton>

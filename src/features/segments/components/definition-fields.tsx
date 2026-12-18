@@ -172,11 +172,11 @@ export function DefinitionFields({
   if (editor) {
     return (
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="flex min-w-0 flex-col gap-4">
-          {editor.before}
+        <div className="flex min-w-0 flex-col gap-5">
+          <div className="[&_input]:max-w-none [&>div]:mb-0">{editor.before}</div>
           <fieldset className="m-0 flex min-w-0 flex-col gap-5 border-0 p-0">
             <legend className="sr-only">{t('group')}</legend>
-            <div className="flex flex-wrap items-baseline justify-between gap-3">
+            <div className="flex flex-wrap items-baseline justify-between gap-3 border-t pt-2">
               <h2 className="m-0 panel-baslik-2">{t('criteria')}</h2>
               <DimensionCounter definition={definition} compact />
             </div>
@@ -321,7 +321,7 @@ function PickerField({
                 return (
                   <li
                     key={value}
-                    className="inline-flex max-w-full min-h-9 items-center gap-2 rounded-[18px] bg-primary py-1 ps-4 pe-1 text-sm font-semibold text-primary-foreground"
+                    className="inline-flex max-w-full min-h-9 items-center gap-2 rounded-[18px] bg-koro-mor py-1 ps-4 pe-1 text-sm font-semibold text-koro-mor-ustu"
                   >
                     <span className="min-w-0">
                       {item?.title && item.detail
@@ -347,7 +347,7 @@ function PickerField({
                       type="button"
                       aria-label={t('removeLabel', { title })}
                       onClick={() => remove(value)}
-                      className="inline-flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-primary-foreground/15 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring lg:size-8"
+                      className="inline-flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-koro-mor-ustu/15 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring lg:size-8"
                     >
                       <XIcon aria-hidden="true" className="size-4" />
                     </button>

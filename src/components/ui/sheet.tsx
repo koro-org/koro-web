@@ -7,6 +7,7 @@ import type { ComponentProps } from 'react';
 import { ensureStyleNonce } from '@/lib/security/style-nonce';
 import { cn } from '@/lib/utils';
 
+import { useDensity } from './density';
 import { OverlayCloseButton, overlayClassName } from './dialog';
 
 ensureStyleNonce();
@@ -56,11 +57,13 @@ export function SheetContent({
   ...props
 }: ComponentProps<typeof SheetPrimitive.Content> &
   VariantProps<typeof sheetVariants> & { showCloseButton?: boolean }) {
+  const density = useDensity();
   return (
     <SheetPrimitive.Portal>
       <SheetPrimitive.Overlay className={overlayClassName} />
       <SheetPrimitive.Content
         data-slot="sheet-content"
+        data-density={density}
         className={cn(sheetVariants({ side }), className)}
         {...props}
       >

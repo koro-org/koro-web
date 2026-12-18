@@ -155,10 +155,7 @@ export function CompanyInvoiceTable({
         title={t('empty')}
         description={t('emptyBody')}
         action={
-          <Link
-            href={paths.company.orders}
-            className={buttonVariants({ variant: 'secondary', size: 'sm' })}
-          >
+          <Link href={paths.company.orders} className={buttonVariants({ size: 'sm' })}>
             {t('emptyAction')}
           </Link>
         }

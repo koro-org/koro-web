@@ -20,7 +20,11 @@ import { cn } from '@/lib/utils';
  * yalnız token (Tailwind tema adları). Veri yok: sayılar ve metinler çağırandan. Gölge yok, çizgili beyaz kart, 16 köşe.
  */
 
-/** Sayfa gövdesi (`p2-sayfa`): kart akışı 960 px; tablolu sayfada (`genis`) tam genişlik. */
+/**
+ * Sayfa gövdesi (`p2-sayfa`): kart akışı 960 px; tablolu sayfada (`genis`) tam genişlik. Bölümler arası boşluk yalnız
+ * `gap`'ten: çocukların kendi dikey boşluğu (taban stilin `main form` altı, `DataTable`, sayfalama çubuğu) sıfırlanır,
+ * yoksa üst üste biniyordu (WEB-142).
+ */
 export function PanelSayfa({
   genis = false,
   className,
@@ -31,7 +35,9 @@ export function PanelSayfa({
   children: ReactNode;
 }) {
   return (
-    <div className={cn('flex flex-col gap-6', !genis && 'max-w-240', className)}>{children}</div>
+    <div className={cn('flex flex-col gap-6 *:my-0', !genis && 'max-w-240', className)}>
+      {children}
+    </div>
   );
 }
 
@@ -76,7 +82,11 @@ export function YalinKart({
   return (
     <section
       // `m-0`: taban stilin `main section` alt boşluğu kart akışının 16 px aralığına eklenmesin.
-      className={cn(kartKabi, 'm-0 flex flex-col gap-2 p-5 lg:px-8 lg:py-6', className)}
+      className={cn(
+        kartKabi,
+        'm-0 flex flex-col gap-2 p-5 lg:px-8 lg:py-6 [&>button]:self-start',
+        className,
+      )}
       {...props}
     >
       {children}

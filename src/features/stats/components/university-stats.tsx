@@ -120,18 +120,28 @@ export async function UniversityStatsView({
             <TableHead>
               <tr>
                 <TableHeader scope="col">{t('university.clubs.club')}</TableHeader>
-                <TableHeader scope="col">{t('university.clubs.events')}</TableHeader>
-                <TableHeader scope="col">{t('university.clubs.participants')}</TableHeader>
+                <TableHeader scope="col" className="text-end">
+                  {t('university.clubs.events')}
+                </TableHeader>
+                <TableHeader scope="col" className="text-end">
+                  {t('university.clubs.participants')}
+                </TableHeader>
               </tr>
             </TableHead>
             <TableBody>
               {c.items.map((item) => (
                 <TableRow key={item.org_id}>
                   <TableRowHeader>{item.name}</TableRowHeader>
-                  <TableCell label={t('university.clubs.events')} className="tabular-nums">
+                  <TableCell
+                    label={t('university.clubs.events')}
+                    className="tabular-nums md:text-end"
+                  >
                     {num(item.events)}
                   </TableCell>
-                  <TableCell label={t('university.clubs.participants')} className="tabular-nums">
+                  <TableCell
+                    label={t('university.clubs.participants')}
+                    className="tabular-nums md:text-end"
+                  >
                     {estimate(item.participants, filtered.clubs)}
                   </TableCell>
                 </TableRow>

@@ -46,19 +46,24 @@ export function ReportList({
       <CardList>
         {pages.items.map((r) => (
           <CardListItem key={r.report_id}>
-            <Link href={ADMIN_PATHS.report(r.report_id)}>
-              {r.target?.post?.title ||
-                r.target?.org.name ||
-                label('admin.moderation.targets', r.target_type)}
-            </Link>
-            {' · '}
-            {label('admin.moderation.reasonCodes', r.reason)}
-            {' · '}
-            {label('admin.moderation.reports.statuses', r.status)}
-            {' · '}
-            <time dateTime={r.created_at}>
-              {format.dateTime(new Date(r.created_at), { dateStyle: 'medium', timeStyle: 'short' })}
-            </time>
+            <p>
+              <Link href={ADMIN_PATHS.report(r.report_id)}>
+                {r.target?.post?.title ||
+                  r.target?.org.name ||
+                  label('admin.moderation.targets', r.target_type)}
+              </Link>
+              {' · '}
+              {label('admin.moderation.reasonCodes', r.reason)}
+              {' · '}
+              {label('admin.moderation.reports.statuses', r.status)}
+              {' · '}
+              <time dateTime={r.created_at}>
+                {format.dateTime(new Date(r.created_at), {
+                  dateStyle: 'medium',
+                  timeStyle: 'short',
+                })}
+              </time>
+            </p>
           </CardListItem>
         ))}
       </CardList>

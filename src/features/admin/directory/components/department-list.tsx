@@ -32,15 +32,17 @@ export function DepartmentListView({
       <CardList>
         {pages.items.map((d) => (
           <CardListItem key={d.department_id}>
-            {d.name} · {tDegree(d.degree_level)}
-            {d.faculty_id && faculties[d.faculty_id] ? ` · ${faculties[d.faculty_id]}` : null}
-            {d.duration_years ? ` · ${t('years', { count: d.duration_years })}` : null}
-            {d.yok_program_code ? (
-              <>
-                {' · '}
-                <code>{d.yok_program_code}</code>
-              </>
-            ) : null}
+            <p>
+              {d.name} · {tDegree(d.degree_level)}
+              {d.faculty_id && faculties[d.faculty_id] ? ` · ${faculties[d.faculty_id]}` : null}
+              {d.duration_years ? ` · ${t('years', { count: d.duration_years })}` : null}
+              {d.yok_program_code ? (
+                <>
+                  {' · '}
+                  <code>{d.yok_program_code}</code>
+                </>
+              ) : null}
+            </p>
           </CardListItem>
         ))}
       </CardList>

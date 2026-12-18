@@ -120,14 +120,16 @@ function ConfigView({
       <CardList>
         {config.signal_defs.map((s) => (
           <CardListItem key={s.code}>
-            <code>{s.code}</code> · {s.category} · {s.enabled ? t('enabled') : t('disabled')} ·{' '}
-            {t('signalLine', {
-              base: s.base_points_cp,
-              daily: s.daily_cap_cp ?? '—',
-              weekly: s.weekly_cap_cp ?? '—',
-              halfLife: s.half_life_days ?? '—',
-            })}
-            {s.excluded_when_sensitive ? <> · {t('excludedSensitive')}</> : null}
+            <p>
+              <code>{s.code}</code> · {s.category} · {s.enabled ? t('enabled') : t('disabled')} ·{' '}
+              {t('signalLine', {
+                base: s.base_points_cp,
+                daily: s.daily_cap_cp ?? '—',
+                weekly: s.weekly_cap_cp ?? '—',
+                halfLife: s.half_life_days ?? '—',
+              })}
+              {s.excluded_when_sensitive ? <> · {t('excludedSensitive')}</> : null}
+            </p>
           </CardListItem>
         ))}
       </CardList>

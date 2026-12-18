@@ -64,30 +64,32 @@ export function PayeeListView({
       <CardList>
         {pages.items.map((p) => (
           <CardListItem key={p.payee_id}>
-            {pick ? (
-              p.title
-            ) : (
-              <Link href={ADMIN_PATHS.finance.payee(p.org_id, p.payee_id)}>{p.title}</Link>
-            )}
-            {' · '}
-            {t('org', {
-              name: p.org_name,
-              kind: tKind.has(p.org_kind) ? tKind(p.org_kind) : p.org_kind,
-            })}
-            {' · '}
-            {tStatus(p.status)}
-            {pick ? (
-              <>
-                {' '}
-                <button
-                  type="button"
-                  onClick={() => pick.onPick(p)}
-                  className={buttonVariants({ variant: 'outline' })}
-                >
-                  {pick.label}
-                </button>
-              </>
-            ) : null}
+            <p>
+              {pick ? (
+                p.title
+              ) : (
+                <Link href={ADMIN_PATHS.finance.payee(p.org_id, p.payee_id)}>{p.title}</Link>
+              )}
+              {' · '}
+              {t('org', {
+                name: p.org_name,
+                kind: tKind.has(p.org_kind) ? tKind(p.org_kind) : p.org_kind,
+              })}
+              {' · '}
+              {tStatus(p.status)}
+              {pick ? (
+                <>
+                  {' '}
+                  <button
+                    type="button"
+                    onClick={() => pick.onPick(p)}
+                    className={buttonVariants({ variant: 'outline' })}
+                  >
+                    {pick.label}
+                  </button>
+                </>
+              ) : null}
+            </p>
           </CardListItem>
         ))}
       </CardList>

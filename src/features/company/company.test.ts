@@ -84,8 +84,9 @@ describe('şirket gezinmesi ve ipuçları', () => {
       tabs: [],
     });
     expect(item('finance')?.tabs.map((t) => t.href)).toEqual([paths.invoices, paths.legalParties]);
-    // Sepet menüde değil (üst çubukta simge).
-    expect(JSON.stringify(nav)).not.toContain(p.cart);
+    // Sepet menü öğesi ya da sekme değil (üst çubukta simge); Sponsorluk'un sayfası olarak konumda görünür (WEB-142).
+    expect(nav.items.flatMap((i) => [i.href, ...i.tabs.map((t) => t.href)])).not.toContain(p.cart);
+    expect(item('sponsorship')?.pages).toEqual([{ key: 'cart', href: p.cart }]);
     expect(nav.footer[0]?.tabs.map((t) => t.key)).toEqual([
       'companyProfile',
       'team',

@@ -37,10 +37,7 @@ export default async function Page({ params }: OrgRouteParams) {
               title={t('invitations.adminOnly')}
               description={t('adminOnlyBody')}
               action={
-                <Link
-                  href={ctx.paths.profile}
-                  className={buttonVariants({ variant: 'secondary', size: 'sm' })}
-                >
+                <Link href={ctx.paths.profile} className={buttonVariants({ size: 'sm' })}>
                   {t('backToProfile')}
                 </Link>
               }

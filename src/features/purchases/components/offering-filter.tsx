@@ -3,6 +3,7 @@ import { useTranslations } from 'next-intl';
 import { CipBaglanti, CipGrubu } from '@/components/koro/cip';
 import { FilterAutoSubmit } from '@/components/koro/filter-auto-submit';
 import { withParam } from '@/components/koro/filter-query';
+import { panelEtiketClassName, panelSecimClassName } from '@/components/koro/panel/sayfa';
 import { fieldClasses } from '@/components/ui/field';
 import { cn } from '@/lib/utils';
 
@@ -23,11 +24,6 @@ export type OfferingFilterValues = {
   [UNIVERSITY_PARAM]?: string;
   [SORT_PARAM]?: string;
 };
-
-const selectClassName = cn(
-  fieldClasses.control,
-  'w-auto max-w-full rounded-[10px] pr-8 font-medium',
-);
 
 /**
  * Paket kataloğunun süzgeci (koro-design panel `paketler.html` `p4-filtre`; WEB-114): "Paket ara", kategori çipleri
@@ -63,7 +59,7 @@ export function OfferingFilter({
         <input type="hidden" name={CATEGORY_PARAM} value={values[CATEGORY_PARAM]} />
       ) : null}
       <div className="flex max-w-90 flex-col gap-1.5">
-        <label htmlFor="paket-ara" className="panel-baslik-3">
+        <label htmlFor="paket-ara" className={panelEtiketClassName}>
           {t('search')}
         </label>
         <input
@@ -102,7 +98,7 @@ export function OfferingFilter({
         })}
       </CipGrubu>
       <div className="flex max-w-90 flex-col gap-1.5">
-        <label htmlFor="paket-fiyat" className="panel-baslik-3">
+        <label htmlFor="paket-fiyat" className={panelEtiketClassName}>
           {t('priceMax')}
         </label>
         <input
@@ -130,7 +126,7 @@ export function OfferingFilter({
           name={UNIVERSITY_PARAM}
           defaultValue={values[UNIVERSITY_PARAM] ?? ''}
           data-auto-submit=""
-          className={selectClassName}
+          className={panelSecimClassName}
         >
           <option value="">{t('allUniversities')}</option>
           {universities.map((u) => (
@@ -147,7 +143,7 @@ export function OfferingFilter({
           name={SORT_PARAM}
           defaultValue={values[SORT_PARAM] ?? OFFERING_SORTS[0]}
           data-auto-submit=""
-          className={selectClassName}
+          className={panelSecimClassName}
         >
           {OFFERING_SORTS.map((value) => (
             <option key={value} value={value}>

@@ -116,30 +116,32 @@ export default async function Page({
           <CardList>
             {notices.map((n) => (
               <CardListItem key={n.notice_version_id}>
-                <Link href={ADMIN_PATHS.notice(n.notice_version_id)}>{n.title}</Link>
-                {' · '}
-                {t(`kinds.${n.kind}`)}
-                {n.purpose_code ? (
-                  <>
-                    {' · '}
-                    <code>{n.purpose_code}</code>
-                  </>
-                ) : null}
-                {' · '}
-                {t('versionShort', { version: n.version })}
-                {n.published_at ? (
-                  <>
-                    {' · '}
-                    <DateTime iso={n.published_at} date />
-                  </>
-                ) : null}
-                {n.audience !== audience ? (
-                  <> · {t('fallbackAudience', { audience: t(`audiences.${n.audience}`) })}</>
-                ) : null}
-                {n.locale !== locale ? (
-                  <> · {t('fallbackLocale', { locale: t(`locales.${n.locale}`) })}</>
-                ) : null}
-                {n.collectable === false ? <> · {t('notCollectable')}</> : null}
+                <p>
+                  <Link href={ADMIN_PATHS.notice(n.notice_version_id)}>{n.title}</Link>
+                  {' · '}
+                  {t(`kinds.${n.kind}`)}
+                  {n.purpose_code ? (
+                    <>
+                      {' · '}
+                      <code>{n.purpose_code}</code>
+                    </>
+                  ) : null}
+                  {' · '}
+                  {t('versionShort', { version: n.version })}
+                  {n.published_at ? (
+                    <>
+                      {' · '}
+                      <DateTime iso={n.published_at} date />
+                    </>
+                  ) : null}
+                  {n.audience !== audience ? (
+                    <> · {t('fallbackAudience', { audience: t(`audiences.${n.audience}`) })}</>
+                  ) : null}
+                  {n.locale !== locale ? (
+                    <> · {t('fallbackLocale', { locale: t(`locales.${n.locale}`) })}</>
+                  ) : null}
+                  {n.collectable === false ? <> · {t('notCollectable')}</> : null}
+                </p>
               </CardListItem>
             ))}
           </CardList>

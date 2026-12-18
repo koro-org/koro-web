@@ -58,9 +58,11 @@ export function PartyListView({
       <CardList>
         {pages.items.map((p) => (
           <CardListItem key={p.party_id}>
-            <Link href={ADMIN_PATHS.finance.legalParty(p.party_id)}>{p.title}</Link>
-            {' · '}
-            {tKind(p.kind)} · {tType(p.legal_type)} · {tStatus(p.status)}
+            <p>
+              <Link href={ADMIN_PATHS.finance.legalParty(p.party_id)}>{p.title}</Link>
+              {' · '}
+              {tKind(p.kind)} · {tType(p.legal_type)} · {tStatus(p.status)}
+            </p>
           </CardListItem>
         ))}
       </CardList>

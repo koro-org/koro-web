@@ -2,7 +2,7 @@ import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
 import { PanelBaslik, PanelSayfa } from '@/components/koro/panel/panel-p2';
-import { baglantiClassName } from '@/components/koro/panel/sayfa';
+import { baglantiClassName, yanKartliClassName } from '@/components/koro/panel/sayfa';
 import { companyTitle } from '@/features/company/metadata';
 import { companyAdminHint } from '@/features/company/roles';
 import { ContactRequestForm } from '@/features/contact-requests/components/contact-request-form';
@@ -76,9 +76,12 @@ export default async function Page({ params }: OrgRouteParams<{ profil: string }
             </Link>
           </p>
           <PanelBaslik>{t('profile.title', { code: profile.anon_id })}</PanelBaslik>
-          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+          <div className={yanKartliClassName}>
             <AnonProfile profile={profile} />
-            <aside aria-label={t('contactLabel')} className="lg:sticky lg:top-20">
+            <aside
+              aria-label={t('contactLabel')}
+              className="min-[1100px]:sticky min-[1100px]:top-20"
+            >
               {ctx.management ? (
                 <ContactRequestForm
                   orgId={ctx.orgId}

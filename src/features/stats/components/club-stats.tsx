@@ -79,18 +79,22 @@ export async function ClubStatsView({
             <TableHead>
               <tr>
                 <TableHeader scope="col">{t('club.members.month')}</TableHeader>
-                <TableHeader scope="col">{t('club.members.joined')}</TableHeader>
-                <TableHeader scope="col">{t('club.members.left')}</TableHeader>
+                <TableHeader scope="col" className="text-end">
+                  {t('club.members.joined')}
+                </TableHeader>
+                <TableHeader scope="col" className="text-end">
+                  {t('club.members.left')}
+                </TableHeader>
               </tr>
             </TableHead>
             <TableBody>
               {m.monthly.map((row) => (
                 <TableRow key={row.month}>
                   <TableRowHeader>{month(row.month)}</TableRowHeader>
-                  <TableCell label={t('club.members.joined')} className="tabular-nums">
+                  <TableCell label={t('club.members.joined')} className="tabular-nums md:text-end">
                     {num(row.joined)}
                   </TableCell>
-                  <TableCell label={t('club.members.left')} className="tabular-nums">
+                  <TableCell label={t('club.members.left')} className="tabular-nums md:text-end">
                     {num(row.left)}
                   </TableCell>
                 </TableRow>
@@ -126,10 +130,18 @@ export async function ClubStatsView({
             <TableHead>
               <tr>
                 <TableHeader scope="col">{t('club.events.event')}</TableHeader>
-                <TableHeader scope="col">{t('events.registered')}</TableHeader>
-                <TableHeader scope="col">{t('events.checkedIn')}</TableHeader>
-                <TableHeader scope="col">{t('events.noShow')}</TableHeader>
-                <TableHeader scope="col">{t('events.attendanceRate')}</TableHeader>
+                <TableHeader scope="col" className="text-end">
+                  {t('events.registered')}
+                </TableHeader>
+                <TableHeader scope="col" className="text-end">
+                  {t('events.checkedIn')}
+                </TableHeader>
+                <TableHeader scope="col" className="text-end">
+                  {t('events.noShow')}
+                </TableHeader>
+                <TableHeader scope="col" className="text-end">
+                  {t('events.attendanceRate')}
+                </TableHeader>
               </tr>
             </TableHead>
             <TableBody>
@@ -146,16 +158,19 @@ export async function ClubStatsView({
                       )}
                     </span>
                   </TableRowHeader>
-                  <TableCell label={t('events.registered')} className="tabular-nums">
+                  <TableCell label={t('events.registered')} className="tabular-nums md:text-end">
                     {num(item.registered)}
                   </TableCell>
-                  <TableCell label={t('events.checkedIn')} className="tabular-nums">
+                  <TableCell label={t('events.checkedIn')} className="tabular-nums md:text-end">
                     {num(item.checked_in)}
                   </TableCell>
-                  <TableCell label={t('events.noShow')} className="tabular-nums">
+                  <TableCell label={t('events.noShow')} className="tabular-nums md:text-end">
                     {num(item.no_show)}
                   </TableCell>
-                  <TableCell label={t('events.attendanceRate')} className="tabular-nums">
+                  <TableCell
+                    label={t('events.attendanceRate')}
+                    className="tabular-nums md:text-end"
+                  >
                     {item.held ? rate(item.attendance_rate) : t('club.events.notHeld')}
                   </TableCell>
                 </TableRow>

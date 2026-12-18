@@ -16,6 +16,7 @@ import {
   HataKutusu,
   ikincilClassName,
   panelKartClassName,
+  yanKartliClassName,
 } from '@/components/koro/panel/sayfa';
 import { buttonVariants } from '@/components/ui/button';
 import { fieldClasses } from '@/components/ui/field';
@@ -166,10 +167,7 @@ export function CartCheckout({
           title={t('empty')}
           description={t('emptyBody')}
           action={
-            <Link
-              href={paths.offerings}
-              className={buttonVariants({ variant: 'secondary', size: 'sm' })}
-            >
+            <Link href={paths.offerings} className={buttonVariants({ size: 'sm' })}>
               {t('catalogLink')}
             </Link>
           }
@@ -199,7 +197,7 @@ export function CartCheckout({
             setPlaced(result.orders);
           }}
         >
-          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+          <div className={yanKartliClassName}>
             <div className="flex min-w-0 flex-col gap-6">
               <section aria-labelledby="cart-party" className="flex flex-col gap-3">
                 <BolumBasligi id="cart-party">{t('partyTitle')}</BolumBasligi>
@@ -243,7 +241,10 @@ export function CartCheckout({
             </div>
             <aside
               aria-label={t('summaryLabel')}
-              className={cn(panelKartClassName, 'flex flex-col gap-4 lg:sticky lg:top-20')}
+              className={cn(
+                panelKartClassName,
+                'flex flex-col gap-4 min-[1100px]:sticky min-[1100px]:top-20',
+              )}
             >
               <CartQuoteSection
                 quote={quote}

@@ -7342,7 +7342,7 @@
       },
       "dsr": {
         "title": "Data subject requests",
-        "intro": "Requests under KVKK art. 11. The legal answer period is 30 days from receipt; Go computes it and the soonest deadline comes first. Personal details are shown only on the request's page.",
+        "intro": "Requests under KVKK art. 11. The legal answer period is 30 days from receipt; the soonest deadline comes first. Personal details are shown only on the request's page.",
         "newLink": "Record a postal, KEP, e-mail or in-person request",
         "secondApprovalOnly": "Platform admins see only profiling report requests awaiting the second approval.",
         "statusFilter": "By status",
@@ -7494,7 +7494,7 @@
       },
       "notices": {
         "title": "Privacy notices, consent texts and terms of use",
-        "intro": "Current versions are listed by audience and language; if there is no text for that audience or language, Go falls back to the shared text or the fallback language. Drafts and earlier versions are in the list of all versions below.",
+        "intro": "Current versions are listed by audience and language; if there is no text for that audience or language, the shared text or the fallback language is used. Drafts and earlier versions are in the list of all versions below.",
         "newLink": "Create a new notice draft",
         "audienceFilter": "By audience",
         "localeFilter": "By language",
@@ -7694,7 +7694,7 @@
       },
       "breaches": {
         "title": "Personal data breaches",
-        "intro": "Breach records and notification deadlines: 72 hours to the Board, 24 hours to the data controller (from detection). Go computes the deadlines and alerts the DPO and the platform admins. Never write a person's name in the title or the description.",
+        "intro": "Breach records and notification deadlines: 72 hours to the Board, 24 hours to the data controller (from detection). Deadlines are computed for you; the DPO and the platform admins are alerted. Never write a person's name in the title or the description.",
         "newLink": "Record a new breach",
         "statusFilter": "By status",
         "all": "All",
@@ -7801,7 +7801,7 @@
         "university": "University",
         "universityHint": "Optional: only this university's cohorts.",
         "allUniversities": "All cohorts",
-        "closed": "The talent auditor endpoints are closed (Go 404). Nothing was read."
+        "closed": "The talent audit is currently closed. Nothing was read."
       },
       "write": {
         "cancel": "Cancel"
@@ -8051,7 +8051,7 @@
           "paymentOptionPlain": "Payment {id}…",
           "noLine": "No line (overpayment or an order cancelled before it was paid)",
           "lineHint": "A paid order needs a line.",
-          "amountHint": "Example: 1.250,50. Go checks the limit; open refunds count.",
+          "amountHint": "Example: 1.250,50. Open refunds count towards the limit.",
           "noteHint": "Optional; goes into the audit log. Do not write personal data.",
           "ibanHint": "26 characters starting with TR; spaces allowed. Another finance admin approves."
         },
@@ -8165,7 +8165,7 @@
       },
       "payables": {
         "title": "Payable lines",
-        "intro": "Per payee: paid, delivered lines whose hold has elapsed, not paid out and in no payout yet. Amounts are Go's.",
+        "intro": "Per payee: paid, delivered lines whose hold has elapsed, not paid out and in no payout yet.",
         "back": "Back to payouts",
         "filtered": "Showing one payee's lines.",
         "showAll": "All payees",
@@ -8175,7 +8175,7 @@
         "order": "Order {orderNo}",
         "fulfilledAt": "delivered:",
         "create": "Prepare a payout",
-        "createIntro": "Without a selection every payable line of the payee is taken. Go computes the amount; the payee's approved account is frozen on it. Another finance admin approves.",
+        "createIntro": "Without a selection every payable line of the payee is taken. The amount is computed for you; the payout is fixed to the payee's approved account. Another finance admin approves.",
         "lines": "Lines",
         "linesHint": "Optional.",
         "lineOption": "Order {orderNo}: {amount}"
@@ -8244,7 +8244,7 @@
         },
         "suggestions": {
           "title": "Match suggestions",
-          "intro": "Go's suggestion from the reference code in the description, with how well it matches. Nothing is chosen or ranked for you; the decision is yours.",
+          "intro": "Suggestions from the reference code in the description, with how well they match. Nothing is chosen or ranked for you; the decision is yours.",
           "empty": "No suggestion: no valid reference code was found in the description.",
           "order": "Order {orderNo}",
           "due": "expected {amount}",
@@ -8302,7 +8302,7 @@
           "withSuggestion": "Match to order {orderNo}",
           "other": "Match to another order",
           "submit": "Match",
-          "intro": "Read the order's reference code from the transfer description and type it yourself; Go compares it with the order.",
+          "intro": "Read the order's reference code from the transfer description and type it yourself; it is compared with the order.",
           "warning": "Matching captures the payment, updates the order and posts the ledger; it cannot be undone. A refund request opens for any excess (four eyes).",
           "orderId": "Order ID",
           "orderNo": "Order reference code",
@@ -8729,7 +8729,7 @@
       },
       "orders": {
         "title": "Orders",
-        "intro": "Every order, newest first. Amounts are Go's.",
+        "intro": "Every order, newest first.",
         "filtered": "This list is filtered to one company's orders.",
         "statusFilter": "Order status",
         "allStatuses": "All statuses",
@@ -8784,7 +8784,7 @@
       },
       "invoices": {
         "title": "Invoices",
-        "intro": "Every invoice, newest first: the verification queue (planned), mismatches, issued ones. Amounts are Go's.",
+        "intro": "Every invoice, newest first: the verification queue (planned), mismatches, issued ones.",
         "filtered": "This list is filtered to one order's or payout's invoices.",
         "statusFilter": "Invoice status",
         "allStatuses": "All statuses",

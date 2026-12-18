@@ -53,14 +53,16 @@ export function UniversityClubList({
           const logo = publicMediaUrl(c.logo_public_url, mediaOrigin);
           return (
             <CardListItem key={c.club_id}>
-              {logo ? <PublicImage src={logo} alt="" /> : null}
-              <Link href={clubPath(c.slug)}>{c.name}</Link> · {labelOr(categories, c.category)} ·{' '}
-              {t(`claimStates.${c.claim_status}`)}
-              {c.membership_private ? (
-                <> · {t('membershipPrivate')}</>
-              ) : c.member_count !== null ? (
-                <> · {tClubs('members', { count: c.member_count })}</>
-              ) : null}
+              <p>
+                {logo ? <PublicImage src={logo} alt="" /> : null}
+                <Link href={clubPath(c.slug)}>{c.name}</Link> · {labelOr(categories, c.category)} ·{' '}
+                {t(`claimStates.${c.claim_status}`)}
+                {c.membership_private ? (
+                  <> · {t('membershipPrivate')}</>
+                ) : c.member_count !== null ? (
+                  <> · {tClubs('members', { count: c.member_count })}</>
+                ) : null}
+              </p>
             </CardListItem>
           );
         })}

@@ -34,34 +34,36 @@ export function OrgList({ params, first }: { params: AdminListOrgsParams; first:
       <CardList>
         {pages.items.map((o) => (
           <CardListItem key={o.org_id}>
-            <Link href={ADMIN_PATHS.org(o.org_id)}>{o.name}</Link>
-            {' · '}
-            {label('admin.orgKinds', o.kind)}
-            {' · '}
-            {label('admin.orgStatuses', o.status)}
-            {o.verified ? ` · ${t('verified')}` : null}
-            {o.city ? ` · ${o.city}` : null}
-            {' · '}
-            {t('createdAt', {
-              date: format.dateTime(new Date(o.created_at), { dateStyle: 'medium' }),
-            })}
-            {o.company?.tax_id_review_requested_at
-              ? ` · ${t('taxIdReviewWaiting', {
-                  date: format.dateTime(new Date(o.company.tax_id_review_requested_at), {
-                    dateStyle: 'medium',
-                    timeStyle: 'short',
-                  }),
-                })}`
-              : null}
-            {o.company ? (
-              <>
-                {' '}
-                <CompanyReviewBadges
-                  taxIdValid={o.company.tax_id_valid}
-                  domainVerified={o.company.domain_verified}
-                />
-              </>
-            ) : null}
+            <p>
+              <Link href={ADMIN_PATHS.org(o.org_id)}>{o.name}</Link>
+              {' · '}
+              {label('admin.orgKinds', o.kind)}
+              {' · '}
+              {label('admin.orgStatuses', o.status)}
+              {o.verified ? ` · ${t('verified')}` : null}
+              {o.city ? ` · ${o.city}` : null}
+              {' · '}
+              {t('createdAt', {
+                date: format.dateTime(new Date(o.created_at), { dateStyle: 'medium' }),
+              })}
+              {o.company?.tax_id_review_requested_at
+                ? ` · ${t('taxIdReviewWaiting', {
+                    date: format.dateTime(new Date(o.company.tax_id_review_requested_at), {
+                      dateStyle: 'medium',
+                      timeStyle: 'short',
+                    }),
+                  })}`
+                : null}
+              {o.company ? (
+                <>
+                  {' '}
+                  <CompanyReviewBadges
+                    taxIdValid={o.company.tax_id_valid}
+                    domainVerified={o.company.domain_verified}
+                  />
+                </>
+              ) : null}
+            </p>
           </CardListItem>
         ))}
       </CardList>

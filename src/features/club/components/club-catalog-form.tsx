@@ -115,7 +115,12 @@ function CatalogForm({ club, version }: { club: CatalogClub; version: EtagVersio
           <legend>{t('links')}</legend>
           <p>{t('linksHint', { max: MAX_SOCIAL_LINKS })}</p>
           {links.fields.map((field, i) => (
-            <div key={field.id} role="group" aria-label={t('linkGroup', { n: i + 1 })}>
+            <div
+              key={field.id}
+              role="group"
+              aria-label={t('linkGroup', { n: i + 1 })}
+              className="mb-4 border-b pb-4"
+            >
               <TextField name={`links.${i}.network`} spellCheck={false} autoCapitalize="off" />
               <TextField name={`links.${i}.url`} type="url" inputMode="url" spellCheck={false} />
               <button

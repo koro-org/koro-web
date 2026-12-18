@@ -2,6 +2,7 @@ import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
 import { DurumCipi, PanelSayfa } from '@/components/koro/panel/panel-p2';
+import { yanKartliClassName } from '@/components/koro/panel/sayfa';
 import { companyAdminHint } from '@/features/company/roles';
 import { fetchMine } from '@/features/me/server/fetch';
 import { OfferingPurchase, OfferingSummary } from '@/features/purchases/components/offering-page';
@@ -51,7 +52,7 @@ export default async function Page({ params }: OrgRouteParams<{ teklif: string }
               {tCat.has(category as never) ? tCat(category as never) : category}
             </DurumCipi>
           </div>
-          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+          <div className={yanKartliClassName}>
             <OfferingSummary offering={offering} />
             <OfferingPurchase
               offering={offering}

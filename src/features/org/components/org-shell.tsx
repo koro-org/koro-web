@@ -61,6 +61,7 @@ export async function OrgShell({ ctx, children }: { ctx: OrgContext; children: R
           })),
         }
       : {}),
+    ...(entry.pages ? { pages: entry.pages.map((page) => ({ ...page, label: t(page.key) })) } : {}),
   });
   const nav: PanelNav = {
     groups: [{ key: 'main', items: visible.items.map(item) }],

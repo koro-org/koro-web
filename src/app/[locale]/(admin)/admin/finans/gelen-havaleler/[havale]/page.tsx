@@ -204,17 +204,19 @@ export default async function Page({ params }: AdminRouteParams<{ havale: string
                 const key = confidenceKey(s.match_confidence);
                 return (
                   <CardListItem key={s.order_id}>
-                    <Link href={F.order(s.order_id)}>
-                      {t('suggestions.order', { orderNo: s.order_no })}
-                    </Link>
-                    {' · '}
-                    {label('purchases.orderStatuses', s.order_status)}
-                    {' · '}
-                    {t('suggestions.due', { amount: money(s.amount_due_amount) })}
-                    {' · '}
-                    {key === 'unknown'
-                      ? t('suggestions.confidenceRaw', { value: String(s.match_confidence) })
-                      : t(`suggestions.confidence.${key}`)}
+                    <p>
+                      <Link href={F.order(s.order_id)}>
+                        {t('suggestions.order', { orderNo: s.order_no })}
+                      </Link>
+                      {' · '}
+                      {label('purchases.orderStatuses', s.order_status)}
+                      {' · '}
+                      {t('suggestions.due', { amount: money(s.amount_due_amount) })}
+                      {' · '}
+                      {key === 'unknown'
+                        ? t('suggestions.confidenceRaw', { value: String(s.match_confidence) })
+                        : t(`suggestions.confidence.${key}`)}
+                    </p>
                   </CardListItem>
                 );
               })}

@@ -155,6 +155,7 @@ export function ItemSearch<R extends SearchRow>({
             aria-describedby={errorKey ? `${hintId} ${errorId}` : hintId}
             onChange={(event) => setQ(event.target.value)}
             onKeyDown={onKeyDown}
+            placeholder={query.label}
             className="min-w-0 flex-1"
           />
           <button
@@ -228,19 +229,21 @@ function SearchResults<R extends SearchRow>({
       <CardList>
         {pages.items.map((row) => (
           <CardListItem key={row.value}>
-            {renderRow(row)}{' '}
-            {row.pickable ? (
-              <button
-                type="button"
-                aria-label={pickLabel(row)}
-                onClick={() => onPick(row)}
-                className={buttonVariants({ variant: 'outline' })}
-              >
-                {t('pick')}
-              </button>
-            ) : (
-              <span>{unavailable}</span>
-            )}
+            <p>
+              {renderRow(row)}{' '}
+              {row.pickable ? (
+                <button
+                  type="button"
+                  aria-label={pickLabel(row)}
+                  onClick={() => onPick(row)}
+                  className={buttonVariants({ variant: 'outline' })}
+                >
+                  {t('pick')}
+                </button>
+              ) : (
+                <span>{unavailable}</span>
+              )}
+            </p>
           </CardListItem>
         ))}
       </CardList>

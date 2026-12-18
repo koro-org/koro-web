@@ -80,6 +80,7 @@ export function SourceTable({
     col.accessor((s) => universities[s.university_id] ?? '', {
       id: 'university',
       header: t('columns.university'),
+      cell: (c) => c.getValue() || '—',
     }),
     col.accessor('health', {
       header: t('columns.health'),

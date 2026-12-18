@@ -66,10 +66,7 @@ export function ContactRequestListView({
         title={t('list.empty')}
         description={t('list.emptyBody')}
         action={
-          <Link
-            href={paths.company.discovery}
-            className={buttonVariants({ variant: 'secondary', size: 'sm' })}
-          >
+          <Link href={paths.company.discovery} className={buttonVariants({ size: 'sm' })}>
             {t('list.discoveryLink')}
           </Link>
         }

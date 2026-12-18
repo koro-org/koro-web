@@ -3,7 +3,11 @@ import { getFormatter, getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
 import { Ikincil, PanelBaslik, PanelSayfa } from '@/components/koro/panel/panel-p2';
-import { BolumBasligi, panelKartClassName } from '@/components/koro/panel/sayfa';
+import {
+  BolumBasligi,
+  panelKartClassName,
+  yanKartliClassName,
+} from '@/components/koro/panel/sayfa';
 import { buttonVariants } from '@/components/ui/button';
 import {
   CvDownload,
@@ -52,7 +56,7 @@ export default async function Page({ params }: OrgRouteParams<{ ogrenci: string 
             </Link>
           </p>
           <PanelBaslik>{`${profile.first_name} ${profile.last_name}`}</PanelBaslik>
-          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+          <div className={yanKartliClassName}>
             <div className="flex min-w-0 flex-col gap-6">
               <StudentProfile profile={profile} />
               <section aria-labelledby="ogrenci-cv" className="flex flex-col gap-3">
@@ -72,7 +76,10 @@ export default async function Page({ params }: OrgRouteParams<{ ogrenci: string 
             </div>
             <aside
               aria-labelledby="ogrenci-erisim"
-              className={cn(panelKartClassName, 'flex flex-col gap-3 lg:sticky lg:top-20')}
+              className={cn(
+                panelKartClassName,
+                'flex flex-col gap-3 min-[1100px]:sticky min-[1100px]:top-20',
+              )}
             >
               <h2 id="ogrenci-erisim" className="m-0 panel-baslik-3">
                 {t('access')}

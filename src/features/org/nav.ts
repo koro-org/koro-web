@@ -102,10 +102,19 @@ const TAB_HREF: Record<OrgNavTabKey, (p: OrgPanelPaths) => string> = {
   clubs: (p) => universityPanelPaths(p.home).clubs,
 };
 
+/** Menüde ve sekmelerde olmayan sayfa: şirketin sepeti (üst çubuktaki simgeden açılır). */
+export type OrgNavPageKey = 'cart';
+
+const PAGE_HREF: Record<OrgNavPageKey, (p: OrgPanelPaths) => string> = {
+  cart: (p) => p.company.cart,
+};
+
 type ItemDef = {
   key: OrgNavItemKey;
   icon: PanelIconName;
   tabs: readonly OrgNavTabKey[];
+  /** Sekmesi olmayan sayfalar (sepet): üst çubukta konum, menüde etkin öğe. */
+  pages?: readonly OrgNavPageKey[];
   /** Satıcı ticareti: ticaret kapalıyken öğe görünmez (Q-91). */
   commerce?: true;
 };
@@ -150,6 +159,7 @@ const ORG_NAV: Record<PanelKind, KindNav> = {
         key: 'sponsorship',
         icon: 'package',
         tabs: ['catalog', 'orders', 'entitlements', 'refundRequests'],
+        pages: ['cart'],
       },
       { key: 'posts', icon: 'megaphone', tabs: ['posts', 'compose', 'dispatches', 'segments'] },
       {
@@ -228,6 +238,7 @@ export type OrgNavItem = {
   exact?: true;
   /** Görünen sekmeler; tek sekmeli öğede boş (şerit yok). */
   tabs: OrgNavTab[];
+  pages?: { key: OrgNavPageKey; href: string }[];
 };
 
 export type OrgNavOptions = {
@@ -259,6 +270,9 @@ export function orgNav(
           href: first.href,
           ...(def.key === 'home' ? { exact: true as const } : {}),
           tabs: tabs.length > 1 ? tabs : [],
+          ...(def.pages
+            ? { pages: def.pages.map((key) => ({ key, href: PAGE_HREF[key](paths) })) }
+            : {}),
         },
       ];
     });

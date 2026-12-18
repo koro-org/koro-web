@@ -141,7 +141,7 @@ export function SayimKarti({
   return (
     <aside
       aria-labelledby="sayim-etiket"
-      className="flex flex-col gap-3 rounded-2xl bg-card p-5 ring-1 ring-border ring-inset lg:sticky lg:top-20"
+      className="flex flex-col gap-3 rounded-2xl bg-card px-6 py-5 ring-1 ring-border ring-inset lg:sticky lg:top-20"
     >
       <p id="sayim-etiket" className="m-0 panel-govde-kucuk font-semibold text-muted-foreground">
         {t('aside.label')}

@@ -9,7 +9,8 @@ import { cardClassName } from './card';
  * ekranda `columns` kadar sütun; liste imi yok (`<ul>` anlamı korunur). Satır içindeki eylemler kartın altında sarar.
  * Kart içi `h2`/`h3`/`p`/`dl` boşlukları sıkıdır (`CardListItem`); öğeler `gap` ile ayrılır. Sınıfsız `h2`/`h3` kart
  * başlığı ölçüsündedir (18 px); sınıf taşıyan başlık kendi ölçüsünü ve boşluğunu korur (WEB-124: kart başlığının
- * altındaki bölüm başlığı `cardSubheadingClassName`).
+ * altındaki bölüm başlığı `cardSubheadingClassName`). Tek satırlık özet (ad · durum · bağlantı) tek `<p>` içinde yazılır:
+ * kart `flex-col` olduğundan düz metin, bağlantı ve rozet ayrı ayrı satıra düşer (WEB-142).
  */
 const COLUMNS = {
   1: '',
@@ -33,7 +34,7 @@ export function CardListItem({ className, ...props }: ComponentProps<'li'>) {
       className={cn(
         cardClassName,
         // Kart içi başlık ve paragraflar sıkı: sayfa ölçeğindeki boşluklar kartta küçülür.
-        'flex min-w-0 flex-col gap-2 [&_:is(h2,h3):not([class])]:my-0 [&_:is(h2,h3):not([class])]:text-lg [&_dl]:mb-0 [&_p]:mb-0 [&>article]:flex [&>article]:flex-col [&>article]:gap-1.5',
+        'flex min-w-0 flex-col gap-2 panel:[&>button]:self-start panel:[&>article>button]:self-start panel:[&>article>*:last-child]:mb-0 [&_:is(h2,h3):not([class])]:my-0 [&_:is(h2,h3):not([class])]:text-lg [&_dl]:mb-0 [&_p]:mb-0 [&>article]:flex [&>article]:flex-col [&>article]:gap-1.5',
         className,
       )}
       {...props}

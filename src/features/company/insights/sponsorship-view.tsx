@@ -14,6 +14,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet';
+import { gorunumListClassName, gorunumTriggerClassName } from '@/components/ui/tab-styles';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 
@@ -38,22 +39,17 @@ export function SponsorGorunum({
   tablo: ReactNode;
   etiketler: { gorunum: string; kartlar: string; tablo: string };
 }) {
-  const sekme =
-    'inline-flex min-h-11 items-center gap-1.5 rounded-full border-0 px-4 text-sm font-semibold text-foreground after:hidden aria-selected:bg-card aria-selected:text-primary aria-selected:ring-1 aria-selected:ring-border aria-selected:ring-inset lg:min-h-8 [&_svg]:size-4';
   return (
     <Tabs defaultValue="kartlar" className="gap-4">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         {baslik}
         {kapsam}
-        <TabsList
-          aria-label={etiketler.gorunum}
-          className="ml-auto inline-flex gap-0.5 rounded-full border-0 bg-muted p-0.5"
-        >
-          <TabsTrigger value="kartlar" className={sekme}>
+        <TabsList aria-label={etiketler.gorunum} className={cn(gorunumListClassName, 'ml-auto')}>
+          <TabsTrigger value="kartlar" className={gorunumTriggerClassName}>
             <LayoutGridIcon aria-hidden="true" />
             {etiketler.kartlar}
           </TabsTrigger>
-          <TabsTrigger value="tablo" className={sekme}>
+          <TabsTrigger value="tablo" className={gorunumTriggerClassName}>
             <TableIcon aria-hidden="true" />
             {etiketler.tablo}
           </TabsTrigger>

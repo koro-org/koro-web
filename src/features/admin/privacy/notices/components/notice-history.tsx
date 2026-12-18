@@ -36,25 +36,27 @@ export function NoticeHistory({
       <CardList>
         {pages.items.map((n) => (
           <CardListItem key={n.notice_version_id}>
-            <Link href={ADMIN_PATHS.notice(n.notice_version_id)}>{n.title}</Link>
-            {' · '}
-            {t(`statuses.${n.status}`)}
-            {' · '}
-            {t(`kinds.${n.kind}`)}
-            {n.purpose_code ? (
-              <>
-                {' · '}
-                <code>{n.purpose_code}</code>
-              </>
-            ) : null}
-            {' · '}
-            {t(`audiences.${n.audience}`)}
-            {' · '}
-            {t(`locales.${n.locale}`)}
-            {' · '}
-            {t('versionShort', { version: n.version })}
-            {' · '}
-            <DateTime iso={n.published_at ?? n.created_at} date />
+            <p>
+              <Link href={ADMIN_PATHS.notice(n.notice_version_id)}>{n.title}</Link>
+              {' · '}
+              {t(`statuses.${n.status}`)}
+              {' · '}
+              {t(`kinds.${n.kind}`)}
+              {n.purpose_code ? (
+                <>
+                  {' · '}
+                  <code>{n.purpose_code}</code>
+                </>
+              ) : null}
+              {' · '}
+              {t(`audiences.${n.audience}`)}
+              {' · '}
+              {t(`locales.${n.locale}`)}
+              {' · '}
+              {t('versionShort', { version: n.version })}
+              {' · '}
+              <DateTime iso={n.published_at ?? n.created_at} date />
+            </p>
           </CardListItem>
         ))}
       </CardList>

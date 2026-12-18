@@ -123,11 +123,16 @@ function SuppressionResults({ search }: { search: Search }) {
       <CardList>
         {items.map((s) => (
           <CardListItem key={s.suppression_id}>
-            <time dateTime={s.created_at}>
-              {format.dateTime(new Date(s.created_at), { dateStyle: 'medium', timeStyle: 'short' })}
-            </time>
-            {' · '}
-            {t(`reasons.${s.reason}`)} · {t(`sources.${s.source}`)}{' '}
+            <p>
+              <time dateTime={s.created_at}>
+                {format.dateTime(new Date(s.created_at), {
+                  dateStyle: 'medium',
+                  timeStyle: 'short',
+                })}
+              </time>
+              {' · '}
+              {t(`reasons.${s.reason}`)} · {t(`sources.${s.source}`)}
+            </p>{' '}
             <ActionButton
               run={async () =>
                 okData(

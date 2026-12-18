@@ -67,7 +67,7 @@ export function OptOutForm() {
 
   return (
     <>
-      <p className="mt-0 text-sm text-muted-foreground">{t('intro')}</p>
+      <p className="mt-0 mb-4 text-sm text-muted-foreground">{t('intro')}</p>
       {result ? <OptOutResult result={result} /> : null}
       <ApiForm
         id={FORM_ID}

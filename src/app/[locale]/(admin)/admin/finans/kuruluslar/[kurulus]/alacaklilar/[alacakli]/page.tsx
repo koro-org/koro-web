@@ -91,11 +91,13 @@ export default async function Page({
           <CardList>
             {receivables.items.map((line) => (
               <CardListItem key={line.line_id}>
-                {formatMoney(line.amount, line.currency)} ·{' '}
-                <Link href={F.order(line.order_id)}>
-                  {t('receivableOrder', { orderNo: line.order_no })}
-                </Link>{' '}
-                · <Link href={F.payout(line.payout_id)}>{t('receivablePayout')}</Link>
+                <p>
+                  {formatMoney(line.amount, line.currency)} ·{' '}
+                  <Link href={F.order(line.order_id)}>
+                    {t('receivableOrder', { orderNo: line.order_no })}
+                  </Link>{' '}
+                  · <Link href={F.payout(line.payout_id)}>{t('receivablePayout')}</Link>
+                </p>
               </CardListItem>
             ))}
           </CardList>

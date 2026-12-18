@@ -72,10 +72,7 @@ export function BuyerRefundTable({
         title={t('buyer.empty')}
         description={t('buyer.emptyBody')}
         action={
-          <Link
-            href={paths.orders}
-            className={buttonVariants({ variant: 'secondary', size: 'sm' })}
-          >
+          <Link href={paths.orders} className={buttonVariants({ size: 'sm' })}>
             {t('buyer.emptyAction')}
           </Link>
         }
