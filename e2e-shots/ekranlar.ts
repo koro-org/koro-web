@@ -11,6 +11,8 @@ import {
   CART_USER_ID,
   CLUB_SLUG,
   COMPANY_ID,
+  CONSENT_RENEWAL_NOTICES,
+  CONSENT_RENEWAL_SESSION_VALUE,
   CONVERSATION_ID,
   DISCOVERY_DEPARTMENT,
   EVENT_ID,
@@ -267,6 +269,21 @@ const EK: readonly EkEkran[] = [
     rota: '/profil/ogrenci-dogrulama',
     oturumDegeri: SHOTS_SESSION_VALUE,
     hazirla: (page) => page.getByText(tr.profile.edu.method, { exact: true }).waitFor(),
+  },
+  {
+    yuzey: 'site',
+    anahtar: 'gizlilik-izin-yenileme',
+    ad: 'Gizlilik: yenilenmesi gereken izin',
+    kullanici: 'ogrenci',
+    rota: '/ayarlar/gizlilik',
+    oturumDegeri: CONSENT_RENEWAL_SESSION_VALUE,
+    hazirla: async (page) => {
+      await page.route('**/api/v1/notices/current**', (route) =>
+        route.fulfill({ json: { items: CONSENT_RENEWAL_NOTICES } }),
+      );
+      await page.reload({ waitUntil: 'load' });
+      await page.getByText(tr.privacy.consents.renewalRequired, { exact: true }).waitFor();
+    },
   },
   {
     yuzey: 'site',

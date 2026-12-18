@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -189,12 +190,18 @@ describe('PrivacyForm: kişisel öneriler (BE-174)', () => {
 describe('ConsentsManager', () => {
   const consents: MyConsentsDTO = {
     current: [
-      { purpose_code: 'marketing_email', state: 'granted', since: '2026-09-01T10:00:00Z' },
+      {
+        purpose_code: 'marketing_email',
+        state: 'granted',
+        since: '2026-09-01T10:00:00Z',
+        renewal_required: false,
+      },
       {
         purpose_code: 'event_sponsor_share',
         scope_id: '0190a000-0000-7000-8000-0000000000e1',
         state: 'granted',
         since: '2026-09-02T10:00:00Z',
+        renewal_required: false,
       },
     ],
     items: [
@@ -311,6 +318,7 @@ describe('Gizlilik aynası rızalar, Görünürlük formu yokken', () => {
       purpose_code: n.purpose_code!,
       state: 'granted',
       since: '2026-09-01T10:00:00Z',
+      renewal_required: false,
     })),
     items: [],
   };
@@ -477,5 +485,107 @@ describe('Hiç karar verilmemiş rızalar (kayıttan sonra)', () => {
         { action: 'granted', purpose_code: push.purpose_code, ...proof(push) },
       ]),
     );
+  });
+});
+
+/** Yenilenmesi gereken ticari ileti izni (WEB-148; BE-271 `renewal_required`): izin yalnız kullanıcının tıklamasıyla. */
+describe('Yenilenmesi gereken izin', () => {
+  const C = tr.privacy.consents;
+  const invalid: MyConsentsDTO = {
+    current: [
+      {
+        purpose_code: 'marketing_email',
+        state: 'granted',
+        since: '2026-09-01T10:00:00Z',
+        renewal_required: true,
+      },
+      {
+        purpose_code: 'marketing_push',
+        state: 'granted',
+        since: '2026-09-01T10:00:00Z',
+        renewal_required: false,
+      },
+    ],
+    items: [],
+  };
+  const renewed: MyConsentsDTO = {
+    ...invalid,
+    current: invalid.current.map((c) => ({ ...c, renewal_required: false })),
+  };
+
+  function record(items: NoticeDTO[]) {
+    const calls = recorder();
+    server.use(
+      getListCurrentNoticesMockHandler({ items }),
+      getRecordMyConsentMockHandler(async (info) => {
+        await calls.record(info);
+        return {
+          consent_id: '0190a000-0000-7000-8000-0000000000c7',
+          purpose_code: 'marketing_email',
+          action: 'granted',
+          occurred_at: '2026-12-19T10:00:00Z',
+        };
+      }),
+    );
+    return calls;
+  }
+
+  it('"Açık" görünmez; gösterilen metnin kanıtıyla yeniden verilir, sonra odak satırda kalır', async () => {
+    const calls = record([...notices, push]);
+    // `router.refresh` sunucudan yeni durumu getirir.
+    function Page() {
+      const [consents, setConsents] = useState(invalid);
+      navigationMock.router.refresh.mockImplementation(() => setConsents(renewed));
+      return <ConsentsManager consents={consents} audience="student" />;
+    }
+    renderWithProviders(<Page />);
+    const row = await screen.findByRole('listitem', { name: marketingConsent.title });
+    expect(within(row).getByText(C.renewalRequired)).toBeTruthy();
+    expect(within(row).getByText(C.stateInvalid)).toBeTruthy();
+    expect(within(row).queryByText(C.stateOn)).toBeNull();
+    expect(within(row).queryByRole('checkbox')).toBeNull();
+    expect(within(row).getByText(marketingConsent.body_md)).toBeTruthy();
+    // Geçerli izin etkilenmez.
+    const valid = screen.getByRole('listitem', { name: push.title });
+    expect(within(valid).getByText(C.stateOn)).toBeTruthy();
+    expect(within(valid).queryByRole('button', { name: C.renew })).toBeNull();
+    expect(calls.bodies).toEqual([]);
+
+    await userEvent.setup().click(within(row).getByRole('button', { name: C.renew }));
+    expect(await within(row).findByText(C.stateOn)).toBeTruthy();
+    expect(calls.bodies).toEqual([
+      {
+        action: 'granted',
+        purpose_code: 'marketing_email',
+        notice_version_id: marketingConsent.notice_version_id,
+        text_sha256: marketingConsent.body_sha256,
+      },
+    ]);
+
+    expect(within(row).queryByText(C.renewalRequired)).toBeNull();
+    expect(document.activeElement).toBe(within(row).getByRole('button', { name: C.withdraw }));
+  });
+
+  it('yenilemeden geri çekilebilir', async () => {
+    const calls = record([...notices, push]);
+    renderWithProviders(<ConsentsManager consents={invalid} audience="student" />);
+    const row = await screen.findByRole('listitem', { name: marketingConsent.title });
+    await userEvent.setup().click(within(row).getByRole('button', { name: C.withdraw }));
+    await waitFor(() =>
+      expect(calls.bodies).toEqual([{ action: 'withdrawn', purpose_code: 'marketing_email' }]),
+    );
+  });
+
+  it('metni toplanamıyorsa yenileme önerilmez; durum yine "Geçerli değil", geri çekme açık', async () => {
+    record([privacyNotice, push]);
+    renderWithProviders(<ConsentsManager consents={invalid} audience="student" />);
+    const row = await screen.findByRole('listitem', { name: 'marketing_email' });
+    expect(within(row).getByText(C.stateInvalid)).toBeTruthy();
+    expect(within(row).queryByText(C.renewalRequired)).toBeNull();
+    expect(
+      within(row)
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual([C.withdraw]);
   });
 });

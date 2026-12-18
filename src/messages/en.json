@@ -2980,6 +2980,8 @@
       "readText": "Read the consent text",
       "withdraw": "Withdraw",
       "grant": "Give consent",
+      "renew": "Give consent again",
+      "renewalRequired": "This consent needs to be renewed.",
       "noTexts": "There is no consent you can give right now.",
       "scoped": "belongs to an event registration",
       "historyTitle": "History",
@@ -2987,7 +2989,8 @@
       "historyGranted": "Consent given: {purpose}",
       "historyWithdrawn": "Consent withdrawn: {purpose}",
       "stateOn": "On",
-      "stateOff": "Off"
+      "stateOff": "Off",
+      "stateInvalid": "Not valid"
     },
     "page": {
       "visibility": "Visibility",

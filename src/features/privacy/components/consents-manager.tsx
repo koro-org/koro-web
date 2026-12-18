@@ -8,7 +8,7 @@ import { ActionButton } from '@/components/actions/action-button';
 import { QueryStatus } from '@/components/actions/query-status';
 import { LoadMore } from '@/components/load-more';
 import { NoticeText } from '@/features/consent/notice-text';
-import { collectableConsents, consentProof } from '@/features/consent/notices';
+import { collectableConsents, type ConsentNotice, consentProof } from '@/features/consent/notices';
 import { useCurrentNotices } from '@/features/consent/use-current-notices';
 import { useRouter } from '@/i18n/navigation';
 import { listMyConsents, useRecordMyConsent } from '@/lib/api/generated/endpoints/consent/consent';
@@ -19,6 +19,7 @@ import type {
   MyConsentsDTO,
 } from '@/lib/api/generated/model';
 import { useCursorPages } from '@/lib/api/cursor-pages';
+import { cn } from '@/lib/utils';
 
 import { PRIVACY_CONSENT_PURPOSES } from './privacy-form';
 
@@ -31,15 +32,25 @@ import { PRIVACY_CONSENT_PURPOSES } from './privacy-form';
  * çekilir (WEB-130, KVKK; `recordMyConsent` doğrulama aramaz, Go ayarı ve iletişim paylaşımlarını da kapatır),
  * verilemez (ayar öğrenci profiline bağlı). Toplanamayan ya da etkinlik kaydına bağlı (`scope_id`) güncel rızalar aynı
  * listede, yalnız geri çekilebilir; kayıt başına verilen amaçların metni çıkmaz (`collectableConsents`). İsteğe bağlı
- * rızalar kayıt formunda sorulmaz (Q-101), ilk kez burada verilir. Tarihçe ("Geçmiş") açılır bölümde, imleçle
- * sayfalanır.
+ * rızalar kayıt formunda sorulmaz (Q-101), ilk kez burada verilir. `renewal_required` (WEB-148): verilmiş ticari ileti
+ * izni artık geçerli değil: "Açık" yerine "Geçerli değil" yazar. Metni toplanabiliyorsa "Yeniden izin ver" aynı kanıtlı
+ * istekle yeni izin kaydeder (kendiliğinden yenilenmez); geri çekme yine serbest. Tarihçe ("Geçmiş") açılır bölümde,
+ * imleçle sayfalanır.
  */
 const MIRRORED = new Set<string>(Object.values(PRIVACY_CONSENT_PURPOSES));
 
 const stateKey = (c: { purpose_code: string; scope_id?: string }) =>
   `${c.purpose_code}:${c.scope_id ?? ''}`;
 
-/** Satır içi metin düğmesi (`koro-metin-dugme`): "Geri çek", "İzin ver". */
+type IzinDurumu = 'stateOn' | 'stateOff' | 'stateInvalid';
+
+/** Satırda yazan durum: yenilenmesi gereken izin defterde verilmiş görünür ama geçerli değildir. */
+function consentState(c: ConsentStateDTO | undefined): IzinDurumu {
+  if (c?.state !== 'granted') return 'stateOff';
+  return c.renewal_required ? 'stateInvalid' : 'stateOn';
+}
+
+/** Satır içi metin düğmesi (`koro-metin-dugme`): "Geri çek", "İzin ver", "Yeniden izin ver". */
 const metinDugme =
   'inline-flex min-h-11 cursor-pointer items-center border-0 bg-transparent p-0 text-[15px] font-semibold text-foreground underline underline-offset-3 aria-disabled:cursor-not-allowed aria-disabled:opacity-60';
 
@@ -70,10 +81,32 @@ export function ConsentsManager({
   const rows = texts.filter((n) => !hidden(n.purpose_code));
   const otherRows = others.filter((c) => !hidden(c.purpose_code));
 
-  const withdraw = (c: ConsentStateDTO) => () =>
-    mutateAsync({
-      data: { action: 'withdrawn', purpose_code: c.purpose_code, scope_id: c.scope_id },
-    });
+  const withdrawButton = (c: ConsentStateDTO) => (
+    <ActionButton
+      run={() =>
+        mutateAsync({
+          data: { action: 'withdrawn', purpose_code: c.purpose_code, scope_id: c.scope_id },
+        })
+      }
+      onDone={refresh}
+      className={metinDugme}
+    >
+      {t('withdraw')}
+    </ActionButton>
+  );
+  const grantButton = (notice: ConsentNotice, label: 'grant' | 'renew') => (
+    <ActionButton
+      run={() =>
+        mutateAsync({
+          data: { action: 'granted', purpose_code: notice.purpose_code, ...consentProof(notice) },
+        })
+      }
+      onDone={refresh}
+      className={metinDugme}
+    >
+      {t(label)}
+    </ActionButton>
+  );
 
   return (
     <div className="flex flex-col gap-6">
@@ -86,36 +119,26 @@ export function ConsentsManager({
           {rows.map((notice) => {
             const state = current.get(stateKey(notice));
             const granted = state?.state === 'granted';
+            const renew = granted && state.renewal_required;
             const id = `consent-${notice.purpose_code}`;
             return (
               <IzinSatiri
                 key={notice.notice_version_id}
                 id={id}
                 title={notice.title}
-                granted={granted}
+                state={consentState(state)}
+                note={renew ? t('renewalRequired') : undefined}
                 text={<NoticeText notice={notice} summary={t('readText')} />}
                 action={
-                  granted ? (
-                    <ActionButton run={withdraw(state)} onDone={refresh} className={metinDugme}>
-                      {t('withdraw')}
-                    </ActionButton>
-                  ) : MIRRORED.has(notice.purpose_code) ? null : (
-                    <ActionButton
-                      run={() =>
-                        mutateAsync({
-                          data: {
-                            action: 'granted',
-                            purpose_code: notice.purpose_code,
-                            ...consentProof(notice),
-                          },
-                        })
-                      }
-                      onDone={refresh}
-                      className={metinDugme}
-                    >
-                      {t('grant')}
-                    </ActionButton>
-                  )
+                  // İlk düğme yerinde kalır: yenileyince "Geri çek"e döner, klavye odağı kaybolmaz.
+                  <>
+                    {granted && !renew
+                      ? withdrawButton(state)
+                      : MIRRORED.has(notice.purpose_code)
+                        ? null
+                        : grantButton(notice, renew ? 'renew' : 'grant')}
+                    {renew ? withdrawButton(state) : null}
+                  </>
                 }
               />
             );
@@ -127,14 +150,8 @@ export function ConsentsManager({
               title={
                 c.scope_id ? `${title(c.purpose_code)} (${t('scoped')})` : title(c.purpose_code)
               }
-              granted={c.state === 'granted'}
-              action={
-                c.state === 'granted' ? (
-                  <ActionButton run={withdraw(c)} onDone={refresh} className={metinDugme}>
-                    {t('withdraw')}
-                  </ActionButton>
-                ) : null
-              }
+              state={consentState(c)}
+              action={c.state === 'granted' ? withdrawButton(c) : null}
             />
           ))}
         </ul>
@@ -144,17 +161,22 @@ export function ConsentsManager({
   );
 }
 
-/** İzin satırı (`koro-ayar-satiri` + `koro-izinler__sag`): ad (ve rıza metni), sağda durum ve eylem. */
+/**
+ * İzin satırı (`koro-ayar-satiri` + `koro-izinler__sag`): ad (not ve rıza metni), sağda durum ve eylem. Geçersiz izinde
+ * iki eylem olabilir: dar ekranda sağ sütun alt alta dizilir, ad sıkışmaz.
+ */
 function IzinSatiri({
   id,
   title,
-  granted,
+  state,
+  note,
   text,
   action,
 }: {
   id: string;
   title: string;
-  granted: boolean;
+  state: IzinDurumu;
+  note?: string;
   text?: ReactNode;
   action: ReactNode;
 }) {
@@ -166,10 +188,16 @@ function IzinSatiri({
     >
       <div className="flex min-w-0 flex-col">
         <span id={id}>{title}</span>
+        {note ? <span className="text-sm text-muted-foreground">{note}</span> : null}
         {text}
       </div>
-      <span className="inline-flex shrink-0 items-center gap-3 text-muted-foreground">
-        {granted ? t('stateOn') : t('stateOff')}
+      <span
+        className={cn(
+          'inline-flex shrink-0 items-center gap-3 text-muted-foreground',
+          state === 'stateInvalid' && 'max-sm:flex-col max-sm:items-end max-sm:gap-0',
+        )}
+      >
+        <span>{t(state)}</span>
         {action}
       </span>
     </li>
