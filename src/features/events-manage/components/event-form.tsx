@@ -17,6 +17,7 @@ import { SavedStatus } from '@/components/forms/saved-status';
 import { StaleNotice } from '@/components/forms/stale-notice';
 import { useStepUpGuard } from '@/components/forms/step-up';
 import { maxMegabytes, UPLOAD_RULES, uploadAndAttach } from '@/features/files/upload';
+import { useUploadKeeper } from '@/features/files/upload-keeper';
 import { PublicImage } from '@/features/public/components/public-image';
 import { useRouter } from '@/i18n/navigation';
 import { createEvent, updateEvent } from '@/lib/api/generated/endpoints/events/events';
@@ -89,6 +90,7 @@ export function CreateEventForm({
   const router = useRouter();
   const guard = useStepUpGuard();
   const idempotency = useIdempotencyKeeper();
+  const uploads = useUploadKeeper();
   const schema = useMemo(() => eventFormSchema(DEFAULT_EVENT_TIMEZONE), []);
   const form = useApiForm(schema, newEventDefaults());
   const labels = useEventLabels();
@@ -105,7 +107,10 @@ export function CreateEventForm({
             return okData(await createEvent(orgId, final, { headers: idempotency.headers(final) }));
           };
           return values.cover
-            ? uploadAndAttach(values.cover, 'event_cover', create, { orgId })
+            ? uploadAndAttach(values.cover, 'event_cover', create, {
+                orgId,
+                keeper: uploads.begin(body, [values.cover]),
+              })
             : create();
         })
       }

@@ -24,11 +24,7 @@ export default async function Page({ params }: LocaleParams) {
     loadCompanySectors(locale),
   ]);
   return (
-    <main
-      id="main"
-      data-density="panel"
-      className="mx-auto flex w-full max-w-180 flex-col gap-8 px-5 py-8"
-    >
+    <main id="main" data-density="panel" className="flex flex-col gap-8">
       <CompanyCreateForm sectors={sectors} />
       <Ikincil>
         {t.rich('privacy', {

@@ -67,6 +67,8 @@ export function AccountForm({
     locale: me.locale,
     birth_date: '',
   });
+  // Yeni değişiklik varken "Kaydedildi." yazmaz: çubuk "Kaydedilmemiş değişiklik var." der.
+  const showSaved = saved && !form.formState.isDirty;
   const birthDateEditable = !me.birth_date && showsStudentSections(me);
   const savedRef = useRef<HTMLDivElement>(null);
   return (
@@ -115,13 +117,16 @@ export function AccountForm({
           </AyarKarti>
           <KaydetCubugu
             labels={{ group: t('unsaved'), body: t('unsavedBody'), discard: t('discard') }}
-            onDiscard={() => form.reset()}
+            onDiscard={() => {
+              setSaved(false);
+              form.reset();
+            }}
           >
             {t('submit')}
           </KaydetCubugu>
           {/* Bildirim boşken akışta yer kaplamaz (`sr-only`; canlı bölge ekran okuyucuda kalır). */}
-          <div ref={savedRef} tabIndex={-1} className={cn('outline-none', !saved && 'sr-only')}>
-            <SavedStatus saved={saved} />
+          <div ref={savedRef} tabIndex={-1} className={cn('outline-none', !showSaved && 'sr-only')}>
+            <SavedStatus saved={showSaved} />
           </div>
         </div>
       </ApiForm>

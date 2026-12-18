@@ -10,6 +10,7 @@ import { useStepUpGuard } from '@/components/forms/step-up';
 import { SectionCard } from '@/components/ui/card';
 import { ReplaceEvidence } from '@/features/files/components/replace-evidence';
 import { fileSchema, maxMegabytes, UPLOAD_RULES, uploadAndAttach } from '@/features/files/upload';
+import { useUploadKeeper } from '@/features/files/upload-keeper';
 import { useRouter } from '@/i18n/navigation';
 import {
   downloadLegalPartyDocument,
@@ -21,6 +22,7 @@ import { UploadLegalPartyDocumentBody } from '@/lib/api/generated/zod/parties/pa
 import { okData } from '@/lib/api/http';
 import { NO_STORE, openSignedDownload } from '@/lib/download';
 import { useApiForm } from '@/lib/forms/use-api-form';
+import { useIdempotencyKeeper } from '@/lib/idempotency';
 
 /**
  * Hukuki taraf belgeleri (WEB-012; 03 §5.13 `parties.document.upload/read` S·k21): vergi levhası, imza sirküleri,
@@ -86,6 +88,8 @@ export function DocumentUploadForm({ orgId, partyId }: { orgId: string; partyId:
   const t = useTranslations('legalParties.documents');
   const router = useRouter();
   const guard = useStepUpGuard();
+  const idempotency = useIdempotencyKeeper();
+  const uploads = useUploadKeeper();
   const form = useApiForm(uploadSchema, { kind: 'tax_certificate' });
   return (
     <SectionCard aria-labelledby="party-document-upload-title">
@@ -100,18 +104,20 @@ export function DocumentUploadForm({ orgId, partyId }: { orgId: string; partyId:
             uploadAndAttach(
               values.file,
               'party_document',
-              async (fileId) =>
-                okData(
-                  await uploadLegalPartyDocument(orgId, partyId, {
-                    file_id: fileId,
-                    kind: values.kind,
+              async (fileId) => {
+                const body = { file_id: fileId, kind: values.kind };
+                return okData(
+                  await uploadLegalPartyDocument(orgId, partyId, body, {
+                    headers: idempotency.headers(body),
                   }),
-                ),
-              { orgId },
+                );
+              },
+              { orgId, keeper: uploads.begin(values.kind, [values.file]) },
             ),
           )
         }
         onSuccess={() => {
+          idempotency.reset();
           form.reset({ kind: 'tax_certificate' });
           router.refresh();
         }}

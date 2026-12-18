@@ -91,6 +91,12 @@ describe('AccountForm', () => {
     expect(calls.bodies).toEqual([{ locale: 'en-US' }]);
     expect(navigationMock.router.refresh).toHaveBeenCalled();
     expect(screen.queryByRole('group', { name: 'Kaydedilmemiş değişiklik' })).toBeNull();
+    // Yeni değişiklik: iki çelişen ileti yok; vazgeçince "Kaydedildi." geri gelmez (WEB-136).
+    await user.type(screen.getByLabelText('Ad'), 'z');
+    expect(screen.getByRole('group', { name: 'Kaydedilmemiş değişiklik' })).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toBe('');
+    await user.click(screen.getByRole('button', { name: 'Vazgeç' }));
+    expect(screen.getByRole('status').textContent).toBe('');
   });
 
   it('Vazgeç formu kayıtlı hâline döndürür, istek atmaz', async () => {

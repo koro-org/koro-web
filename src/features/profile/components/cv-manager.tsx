@@ -11,10 +11,11 @@ import { SectionCard } from '@/components/ui/card';
 import { CardList, CardListItem } from '@/components/ui/card-list';
 import { EmptyState } from '@/components/ui/empty-state';
 import { fileSchema, maxMegabytes, UPLOAD_RULES, uploadAndAttach } from '@/features/files/upload';
+import { useUploadKeeper } from '@/features/files/upload-keeper';
 import { useRouter } from '@/i18n/navigation';
 import {
+  createMyCv,
   downloadMyCv,
-  useCreateMyCv,
   useDeleteMyCv,
   useSetMyCurrentCv,
 } from '@/lib/api/generated/endpoints/students/students';
@@ -22,10 +23,12 @@ import type { StudentCVDTO } from '@/lib/api/generated/model';
 import { okData } from '@/lib/api/http';
 import { NO_STORE, openSignedDownload } from '@/lib/download';
 import { useApiForm } from '@/lib/forms/use-api-form';
+import { useIdempotencyKeeper } from '@/lib/idempotency';
 
 /**
  * CV'ler (en çok 3; ilk CV güncel olur). Güncel CV, 3. düzey erişim verdiğin şirketin indirebildiği CV'dir.
- * Yükleme: imzalı adrese doğrudan (`uploadAndAttach`) → `createMyCv`. İndirme: 5 dk geçerli imzalı adres istek
+ * Yükleme: imzalı adrese doğrudan (`uploadAndAttach`) → `createMyCv` (yanıtı kaybolan istek yinelenince ikinci CV
+ * oluşmaz: aynı yükleme, aynı `Idempotency-Key`; WEB-136). İndirme: 5 dk geçerli imzalı adres istek
  * anında alınır, önbelleğe girmez (`openSignedDownload`); tarama bitmeden 409 `files.not_clean`. Silme kalıcıdır.
  */
 const uploadSchema = z.object({ file: fileSchema('cv'), make_current: z.boolean() });
@@ -90,7 +93,8 @@ export function CvManager({ cvs }: { cvs: readonly StudentCVDTO[] }) {
 function CvUpload({ onUploaded }: { onUploaded: () => void }) {
   const t = useTranslations('profile.cv');
   const guard = useStepUpGuard();
-  const { mutateAsync } = useCreateMyCv();
+  const idempotency = useIdempotencyKeeper();
+  const uploads = useUploadKeeper();
   const form = useApiForm(uploadSchema, { file: undefined, make_current: false });
   return (
     <SectionCard aria-labelledby="cv-upload-title">
@@ -102,12 +106,19 @@ function CvUpload({ onUploaded }: { onUploaded: () => void }) {
         labels={{ file: t('file'), make_current: t('makeCurrentField') }}
         submit={({ file, make_current }) =>
           guard(() =>
-            uploadAndAttach(file, 'cv', async (fileId) =>
-              okData(await mutateAsync({ data: { file_id: fileId, make_current } })),
+            uploadAndAttach(
+              file,
+              'cv',
+              async (fileId) => {
+                const body = { file_id: fileId, make_current };
+                return okData(await createMyCv(body, { headers: idempotency.headers(body) }));
+              },
+              { keeper: uploads.begin(make_current, [file]) },
             ),
           )
         }
         onSuccess={() => {
+          idempotency.reset();
           form.reset({ file: undefined, make_current: false });
           onUploaded();
         }}

@@ -8,6 +8,7 @@ import { SubmitButton } from '@/components/forms/fields';
 import { SavedStatus } from '@/components/forms/saved-status';
 import { StaleNotice } from '@/components/forms/stale-notice';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { useUploadKeeper } from '@/features/files/upload-keeper';
 import { useRouter } from '@/i18n/navigation';
 import { createPost, updatePost } from '@/lib/api/generated/endpoints/feed/feed';
 import type { PostDTO } from '@/lib/api/generated/model';
@@ -49,6 +50,7 @@ export function CreatePostForm({
   const router = useRouter();
   const guard = useStepUpGuard();
   const idempotency = useIdempotencyKeeper();
+  const uploads = useUploadKeeper();
   const form = useApiForm(postFormSchema, newPostDefaults(kind));
   const labels = usePostLabels();
   return (
@@ -59,15 +61,16 @@ export function CreatePostForm({
       submit={(values) =>
         guard(async () => {
           const images = values.kind === 'image' ? chosenImages(values) : [];
+          const files = images.map((i) => i.file);
+          const bodyWith = (fileIds: string[]) =>
+            createPostBody(values, mediaBody(images, fileIds));
           const create = async (fileIds: string[]) => {
-            const body = createPostBody(values, mediaBody(images, fileIds));
+            const body = bodyWith(fileIds);
             return okData(await createPost(orgId, body, { headers: idempotency.headers(body) }));
           };
-          return uploadImagesAndAttach(
-            images.map((i) => i.file),
-            orgId,
-            create,
-          );
+          return uploadImagesAndAttach(files, orgId, create, {
+            keeper: uploads.begin(bodyWith(files.map(() => '')), files),
+          });
         })
       }
       onSuccess={() => router.push(orgPanelPaths(kind, orgId).posts)}

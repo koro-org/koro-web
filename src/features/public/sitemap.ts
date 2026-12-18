@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { cacheLife, cacheTag } from 'next/cache';
+import { unstable_rethrow } from 'next/navigation';
 
 import {
   getListClubsUrl,
@@ -75,7 +76,8 @@ function isListedImport(event: ImportedEventDTO, openClubIds: ReadonlySet<string
  * - Etkinlikler: Go varsayılanı bitmemiş public etkinlikler; biten etkinlik sitemap'ten düşer.
  * - Toplanan etkinlikler (WEB-131, Q-88): aynı sayfalama ve önbellek; Go yalnız yayındaki, bitmemiş kayıtları döndürür
  *   (gizli, kaldırılmış, kuyruktaki yok). Go bunlar için etiket göndermez: düşen kayıt saatlik yenilemeyle çıkar.
- *   Hassas kulübün kaydı girmez (`isListedImport`).
+ *   Hassas kulübün kaydı girmez (`isListedImport`). İkincil içerik: bu uç okunamazsa harita onlarsız ve kısa ömürlü
+ *   yayımlanır; öteki listelerden biri okunamazsa harita hiç yayımlanmaz.
  * - Üniversiteler: etkin olanlar; Go dizin değişikliğinde etiket göndermez, saatlik yenilemeyle girer.
  */
 export async function loadSitemapPaths(): Promise<string[]> {
@@ -93,7 +95,11 @@ export async function loadSitemapPaths(): Promise<string[]> {
     collectPages<EventCardList['items'][number]>((cursor) => getListEventsUrl({ limit, cursor })),
     collectPages<ImportedEventList['items'][number]>((cursor) =>
       getListImportedEventsUrl({ limit, cursor }),
-    ),
+    ).catch((err: unknown) => {
+      unstable_rethrow(err);
+      cacheLife('minutes'); // eksik harita bir saat kalmasın
+      return [];
+    }),
     collectPages<UniversityList['items'][number]>((cursor) =>
       getListUniversitiesUrl({ limit, cursor, sort: 'name' }),
     ),

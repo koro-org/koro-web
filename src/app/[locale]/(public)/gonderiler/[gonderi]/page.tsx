@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
+import { unstable_rethrow } from 'next/navigation';
 
 import { EtkinlikKarti } from '@/components/koro/etkinlik-karti';
 import { loadEvent } from '@/features/events/data';
@@ -49,7 +50,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function Page({ params }: Props) {
   const { locale, post } = await resolve(params);
-  const event = post.event ? await loadEvent(post.event.event_id) : null;
+  // Etkinlik okunamazsa (429, 5xx, ağ) gönderi yine açılır: kart yerine küçük bağlantı.
+  const event = post.event
+    ? await loadEvent(post.event.event_id).catch((err: unknown) => {
+        unstable_rethrow(err);
+        return null;
+      })
+    : null;
   const base = siteUrl();
   const path = postPath(post.post_id);
   const author = orgPath(post.author.kind, post.author.slug);

@@ -9249,7 +9249,8 @@
     "summary": {
       "manager": "Yönetici daveti · {role}",
       "member": "Üyelik daveti",
-      "loading": "Davet yükleniyor…"
+      "loading": "Davet yükleniyor…",
+      "unavailable": "Davetin hangi kuruluştan ve hangi rolle geldiğini şu an gösteremiyoruz. Davet e-postanda yazıyor; daveti yine de kabul edebilirsin."
     },
     "introFor": {
       "club": "Kabul edince kulübün yönetim paneline girersin.",

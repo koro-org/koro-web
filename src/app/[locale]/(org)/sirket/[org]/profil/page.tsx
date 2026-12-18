@@ -1,4 +1,5 @@
 import { getLocale, getTranslations } from 'next-intl/server';
+import { unstable_rethrow } from 'next/navigation';
 
 import { Ikincil, PanelBaslik, PanelSayfa, YalinKart } from '@/components/koro/panel/panel-p2';
 import { BolumBasligi, HataKutusu, TanimListesi } from '@/components/koro/panel/sayfa';
@@ -36,7 +37,12 @@ export default async function Page({ params }: OrgRouteParams) {
     const [t, tSize, sectors, admins] = await Promise.all([
       getTranslations('company.settings'),
       getTranslations('companies.sizeBands'),
-      loadCompanySectors(await getLocale()),
+      loadCompanySectors(await getLocale()).catch((err: unknown) => {
+        unstable_rethrow(err);
+        // Düzenleme formu katalogsuz açılmaz (seçili sektör kaybolurdu); salt okunur görünüm kodu yazar.
+        if (admin) throw err;
+        return [];
+      }),
       showTransfer
         ? fetchMine<listOrgMembersResponse>(
             getListOrgMembersUrl(ctx.orgId, {

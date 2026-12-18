@@ -20,6 +20,7 @@ import { HataKutusu, ikincilClassName, panelKartClassName } from '@/components/k
 import { buttonVariants } from '@/components/ui/button';
 import { fieldClasses, FieldError } from '@/components/ui/field';
 import { toast } from '@/components/ui/toast';
+import { useUploadKeeper } from '@/features/files/upload-keeper';
 import { EstimateText } from '@/features/outreach/components/estimate-text';
 import { RATE_LIMITED } from '@/features/outreach/components/sayim-karti';
 import { audienceEstimate, type EstimateText as Estimate } from '@/features/outreach/estimate';
@@ -75,7 +76,8 @@ export type ComposeSegment = {
  * (adımlar DOM'da kalır, yalnız görünen değişir; dosya seçimleri kaybolmaz). "Devam et" yalnız o adımın alanlarını
  * denetler; Go'nun alan hatası alanın adımına döndürür. Yayımla tek istektir (`createPost` ya da hedefli
  * `createTargetedPost`, `publish: true`; BE-243): yayımlanamazsa taslak kalmaz, hak düşmez; `Idempotency-Key` gövdeye
- * bağlı. Görsel önce taranır (`awaitScan`): Go taranmamış görselle yayımlamaz (409 `files.not_clean`). Yeni org'un gönderisi moderatör onayına düşebilir (`pending_review`): bildirim onu söyler.
+ * bağlı; yanıtı kaybolan görselli duyuru yeniden denenince aynı yüklemelerle, dolayısıyla aynı anahtarla gider
+ * (`useUploadKeeper`, WEB-136: ikinci kez yayımlanmaz). Görsel önce taranır (`awaitScan`): Go taranmamış görselle yayımlamaz (409 `files.not_clean`). Yeni org'un gönderisi moderatör onayına düşebilir (`pending_review`): bildirim onu söyler.
  *
  * Hâller: hedefli gönderi hakkı yok (Go'nun `available` özeti 0) → "Hak satın al" (yöneticiye) ve Devam kapalı; seçili
  * kitle eşik altında → "Çok küçük kitle" + "Kitleyi düzenle", Devam kapalı; sayım hakkı bitti (429) → yerinde ileti;
@@ -108,6 +110,7 @@ export function CompanyCompose({
   const router = useRouter();
   const guard = useStepUpGuard();
   const createKey = useIdempotencyKeeper();
+  const uploads = useUploadKeeper();
   const [step, setStep] = useState<ComposeStep>(1);
   const form = useApiForm(composeSchema, composeDefaults(initialReach));
   const labels = {
@@ -157,9 +160,15 @@ export function CompanyCompose({
         submit={(values) =>
           guard(async () => {
             const images = values.kind === 'image' ? chosenImages(values) : [];
+            const files = images.map((i) => i.file);
+            const noIds = mediaBody(
+              images,
+              files.map(() => ''),
+            );
+            const targeted = values.reach === 'targeted';
             const create = async (fileIds: string[]) => {
               const media = mediaBody(images, fileIds);
-              if (values.reach === 'targeted') {
+              if (targeted) {
                 const body = composeTargetedBody(values, media);
                 try {
                   return okData(
@@ -172,12 +181,13 @@ export function CompanyCompose({
               const body = composePostBody(values, media);
               return okData(await createPost(orgId, body, { headers: createKey.headers(body) }));
             };
-            return uploadImagesAndAttach(
-              images.map((i) => i.file),
-              orgId,
-              create,
-              { awaitScan: true },
-            );
+            const content = targeted
+              ? composeTargetedBody(values, noIds)
+              : composePostBody(values, noIds);
+            return uploadImagesAndAttach(files, orgId, create, {
+              awaitScan: true,
+              keeper: uploads.begin(content, files),
+            });
           })
         }
         onSuccess={(published) => {

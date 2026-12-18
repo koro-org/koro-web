@@ -31,7 +31,8 @@ export type KulupBasligiVerisi = {
  * köşeli kutu. Üstte kapak ya da marka bandı (96 px, 768 px üstünde 160 px), bandın altına taşan amblem (72 → 112 px),
  * sayfanın **tek `h1`'i** (ad + doğrulama tiki), tek satır bilgi, sağda eylemler (`actions`: "Takip et" tek birincil,
  * paylaş simgesi) ve kutunun altında çizgiyle ayrılmış sekmeler (`tabs`, `LinkTabs`). Açıklama paragrafı yok ("Hakkında"
- * sekmesinde). Üniversite sayfası da aynı başlığı kullanır.
+ * sekmesinde). Üniversite sayfası da aynı başlığı kullanır. Kutu taşanı kesmez (`⋯` menüsü altına taşar); köşeyi kapak
+ * kendi keser.
  */
 export function KulupBasligi({
   data,
@@ -51,11 +52,11 @@ export function KulupBasligi({
     <header
       data-slot="kulup-basligi"
       className={cn(
-        'flex min-w-0 flex-col overflow-hidden rounded-koro-pano bg-secondary text-foreground',
+        'flex min-w-0 flex-col rounded-koro-pano bg-secondary text-foreground',
         className,
       )}
     >
-      <div className="relative h-24 overflow-hidden bg-koro-mandalina md:h-40">
+      <div className="relative h-24 overflow-hidden rounded-t-koro-pano bg-koro-mandalina md:h-40">
         {data.coverUrl ? (
           <PublicImage src={data.coverUrl} alt="" className="size-full object-cover" />
         ) : (
@@ -98,7 +99,7 @@ export function KulupBasligi({
           {social}
         </div>
         {actions ? (
-          <div className="flex flex-[1_1_100%] flex-wrap items-center gap-3 md:flex-none [&>a:first-child]:max-md:flex-1 [&>button:first-child]:max-md:flex-1">
+          <div className="relative flex flex-[1_1_100%] flex-wrap items-center gap-3 md:flex-none [&>a:first-child]:max-md:flex-1 [&>button:first-child]:max-md:flex-1">
             {actions}
           </div>
         ) : null}

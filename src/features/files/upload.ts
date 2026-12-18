@@ -8,12 +8,13 @@ import {
 import type {
   CreateUploadInputBodyContentType,
   CreateUploadInputBodyPurpose,
-  FileStateScanStatus,
 } from '@/lib/api/generated/model';
 import { UPLOAD_RULES } from '@/lib/api/generated/upload-rules';
 import { createUploadBodySizeBytesMax } from '@/lib/api/generated/zod/files/files.zod';
-import { okData } from '@/lib/api/http';
+import { ApiError, okData } from '@/lib/api/http';
 import { FormMessageError } from '@/lib/forms/problem-fields';
+
+import type { KeptUpload, UploadKeeper } from './upload-keeper';
 
 /**
  * Dosya yükleme (backend 04 §1.14, `internal/files`): Go dosyayı hiç almaz.
@@ -23,8 +24,9 @@ import { FormMessageError } from '@/lib/forms/problem-fields';
  *    ve Referer gitmez; CSP `connect-src` → `KORO_STORAGE_ORIGIN`);
  * 3. `completeUpload` (SHA-256) → Go boyutu, özeti ve içerik baytlarını doğrular, virüs taramasını kuyruğa alır;
  * 4. dosya kimliği kayda bağlanır (`createMyCv`, `submitEduDocument`, org logosu `updateOrg`, etkinlik kapağı; org
- *    amaçlarında `orgId` zorunlu: `OrgUploadPurpose`, WEB-010). Bağlama başarısızsa bağlanmamış dosya
- *    silinir (`deleteMyFile`, en iyi çaba).
+ *    amaçlarında `orgId` zorunlu: `OrgUploadPurpose`, WEB-010). Go bağlamayı reddederse bağlanmamış dosya
+ *    silinir (`deleteMyFile`, en iyi çaba); sonuç belirsizse (ağ, 5xx) silinmez, yeniden denemede aynı yükleme
+ *    kullanılır (`UploadKeeper`, WEB-136).
  *
  * İstemci ön denetimi (tür, boyut) yalnız erken geri bildirimdir ve gereksiz istek gitmesin diyedir; asıl denetim
  * Go'dadır (içerik baytları, amaç sınırı, tarama). Amaç başına liste sözleşmenin `x-koro-upload-rules` uzantısından
@@ -114,6 +116,9 @@ async function sha256Hex(bytes: BufferSource): Promise<string> {
 
 type UploadOptions = { fetchImpl?: typeof fetch };
 
+/** Yeniden denemenin aynı yüklemeyi kullanması (`keeper.begin(içerik, dosyalar)`; kayıt oluşturan formlar). */
+type RetryOptions = { keeper?: UploadKeeper };
+
 /**
  * Bağlamadan önce virüs taramasını bekle (BE-158: kanıt yenileme uçları taranmamış dosyayı 409 `files.not_clean` ile
  * reddeder). `completeUpload` aynı özetle yinelenince dosyanın güncel durumunu döndürür; `SCAN_POLL_DELAYS_MS`
@@ -128,10 +133,11 @@ export const SCAN_POLL_DELAYS_MS: readonly number[] = [
 
 const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-type Uploaded = { fileId: string; sha256: string; scan: FileStateScanStatus };
+/** `reused`: sonucu bilinmeyen önceki denemenin yüklemesi (`UploadKeeper`). */
+type Uploaded = KeptUpload & { reused?: boolean };
 
 async function waitForScan(
-  { fileId, sha256, scan }: Uploaded,
+  { fileId, sha256, scan }: KeptUpload,
   sleep: (ms: number) => Promise<void> = delay,
 ): Promise<void> {
   let status = scan;
@@ -170,11 +176,13 @@ export async function uploadFile(
 async function uploadAny(
   file: File,
   purpose: UploadPurpose,
-  { fetchImpl = fetch, orgId }: UploadOptions & { orgId?: string } = {},
+  { fetchImpl = fetch, orgId, keeper }: UploadOptions & RetryOptions & { orgId?: string } = {},
 ): Promise<Uploaded> {
   // Dosya bir kez okunur (en çok 10 MB): özet ve gönderilen baytlar aynıdır.
   const bytes = new Uint8Array(await file.arrayBuffer());
   const sha256 = await sha256Hex(bytes);
+  const kept = keeper?.take({ purpose, orgId, sha256 });
+  if (kept) return { ...kept, reused: true };
   const upload = okData(
     await createUpload({
       purpose,
@@ -199,38 +207,65 @@ async function uploadAny(
   }
   if (!response.ok) throw new FormMessageError(UPLOAD_ERROR_KEYS.transfer);
   const state = okData(await completeUpload(upload.file_id, { sha256 }));
-  return { fileId: upload.file_id, sha256, scan: state.scan_status };
+  return { fileId: upload.file_id, purpose, orgId, sha256, scan: state.scan_status };
 }
 
 /**
- * 1–4. adımlar: yükler, kayda bağlar; bağlama (ya da `awaitScan` ile tarama beklemesi) başarısızsa bağlanmamış dosyayı
- * siler ve ilk hatayı fırlatır.
+ * İsteğin Go'da sonuçlanıp sonuçlanmadığı bilinmiyor: yanıt gelmedi (ağ, zaman aşımı), sunucu hatası ya da ilk deneme
+ * hâlâ işleniyor. Kayıt oluşmuş olabilir.
+ */
+function outcomeUnknown(error: unknown): boolean {
+  if (error instanceof FormMessageError) return false;
+  if (!(error instanceof ApiError)) return true;
+  return error.status >= 500 || error.status === 408 || error.code === 'idempotency.in_progress';
+}
+
+/** Go gövdeyi ya da dosyayı reddetti (422, `files.*`) ya da dosya taramadan geçmedi: bu yükleme işe yaramaz. */
+function uploadRejected(error: unknown): boolean {
+  if (error instanceof FormMessageError) return true;
+  if (!(error instanceof ApiError)) return false;
+  return error.status === 422 || (error.code?.startsWith('files.') ?? false);
+}
+
+/**
+ * 1–4. adımlar: yükler, kayda bağlar; bağlama (ya da `awaitScan` ile tarama beklemesi) reddedilirse bağlanmamış dosyayı
+ * siler ve ilk hatayı fırlatır. Sonuç belirsizse (`outcomeUnknown`) dosya silinmez, kayda bağlanmış olabilir (bağlanmamış
+ * dosyayı Go bir gün sonra temizler); `keeper` verildiyse aynı içerikle yeniden deneme onu kullanır. Belirsiz bir
+ * denemeden kalan yükleme, sonraki deneme başka nedenle dönse de (429, oturum) saklanır: ilk istek kaydı oluşturmuş
+ * olabilir.
  */
 export async function uploadAndAttach<T>(
   file: File,
   purpose: SelfUploadPurpose,
   attach: (fileId: string) => Promise<T>,
-  options?: UploadOptions & ScanOptions,
+  options?: UploadOptions & ScanOptions & RetryOptions,
 ): Promise<T>;
 export async function uploadAndAttach<T>(
   file: File,
   purpose: OrgUploadPurpose,
   attach: (fileId: string) => Promise<T>,
-  options: OrgUploadOptions & ScanOptions,
+  options: OrgUploadOptions & ScanOptions & RetryOptions,
 ): Promise<T>;
 export async function uploadAndAttach<T>(
   file: File,
   purpose: SelfUploadPurpose | OrgUploadPurpose,
   attach: (fileId: string) => Promise<T>,
-  options?: UploadOptions & ScanOptions & { orgId?: string },
+  options?: UploadOptions & ScanOptions & RetryOptions & { orgId?: string },
 ): Promise<T> {
   const uploaded = await uploadAny(file, purpose, options);
   const { fileId } = uploaded;
   try {
-    if (options?.awaitScan) await waitForScan(uploaded, options.sleep);
+    if (options?.awaitScan) {
+      await waitForScan(uploaded, options.sleep);
+      uploaded.scan = 'clean'; // yeniden denemede tarama yeniden sorulmaz
+    }
     return await attach(fileId);
   } catch (error) {
-    await deleteMyFile(fileId).catch(() => undefined);
+    if (outcomeUnknown(error) || (uploaded.reused && !uploadRejected(error))) {
+      options?.keeper?.keep(uploaded);
+    } else {
+      await deleteMyFile(fileId).catch(() => undefined);
+    }
     throw error;
   }
 }

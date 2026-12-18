@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { http, HttpResponse } from 'msw';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { toast } from '@/components/ui/toast';
 import {
@@ -11,6 +12,13 @@ import {
   getCreateTargetedPostResponseMock,
   getPublishPostMockHandler,
 } from '@/lib/api/generated/endpoints/feed/feed.msw';
+import {
+  getCompleteUploadMockHandler,
+  getCreateUploadMockHandler,
+  getDeleteMyFileMockHandler,
+} from '@/lib/api/generated/endpoints/files/files.msw';
+import tr from '@/messages/tr.json';
+import { ensureWebCrypto, UPLOAD_URL } from '@/test/files';
 import { navigationMock } from '@/test/navigation-mock';
 import { server } from '@/test/msw';
 import { renderWithProviders } from '@/test/render';
@@ -48,6 +56,7 @@ const render = (props: Partial<Parameters<typeof CompanyCompose>[0]> = {}) =>
     />,
   );
 
+beforeAll(ensureWebCrypto);
 beforeEach(() => navigationMock.router.push.mockClear());
 
 describe('CompanyCompose (Duyuru yaz: İçerik · Kime? · Bildirim; WEB-114)', () => {
@@ -133,6 +142,88 @@ describe('CompanyCompose (Duyuru yaz: İçerik · Kime? · Bildirim; WEB-114)', 
     });
     expect(success).toHaveBeenCalledWith(expect.stringMatching(/moderatör onayına gönderildi/));
   });
+
+  it.each(['public', 'targeted'] as const)(
+    'görselli duyuru (%s): yanıt kaybolup yeniden denenince aynı dosyalar ve aynı anahtar; içerik değişince yenisi (WEB-136)',
+    async (reach) => {
+      let files = 0;
+      const deleted: string[] = [];
+      const sent: { key: string | null; media: unknown }[] = [];
+      // Go'nun yaptığı gibi: istek işlenir, yanıt yolda kaybolur.
+      let lose = 2;
+      const create = async ({ request }: { request: Request }) => {
+        const body = (await request.clone().json()) as {
+          media: unknown;
+          post?: { media: unknown };
+        };
+        sent.push({
+          key: request.headers.get('Idempotency-Key'),
+          media: body.media ?? body.post?.media,
+        });
+        return lose-- > 0
+          ? HttpResponse.error()
+          : HttpResponse.json({ post_id: POST, status: 'published' }, { status: 201 });
+      };
+      server.use(
+        http.put(UPLOAD_URL.split('?')[0]!, () => new HttpResponse(null, { status: 200 })),
+        getCreateUploadMockHandler(() => ({
+          file_id: `gorsel-${++files}`,
+          upload_url: UPLOAD_URL,
+          upload_headers: {},
+          expires_at: '2026-10-25T10:10:00Z',
+        })),
+        getCompleteUploadMockHandler(({ params }) => ({
+          file_id: String(params.fileId),
+          status: 'active',
+          scan_status: 'clean',
+        })),
+        getDeleteMyFileMockHandler(({ params }) => void deleted.push(String(params.fileId))),
+        http.post('*/api/v1/orgs/:orgId/posts', create),
+        http.post('*/api/v1/orgs/:orgId/targeted-posts', create),
+      );
+      render({ initialReach: reach });
+      const user = userEvent.setup();
+      await user.click(screen.getByRole('radio', { name: 'Görsel' }));
+      await user.type(screen.getByLabelText('Başlık'), 'Yaz stajı');
+      await user.upload(
+        screen.getByLabelText(tr.postsManage.form.imageFile.replace('{n}', '1')),
+        new File(['a'], 'afis.png', { type: 'image/png' }),
+      );
+      // İkinci yuvada aynı görsel: yeniden denemede kimlikler yer değiştirmez.
+      await user.click(screen.getByRole('button', { name: 'Görsel ekle' }));
+      await user.upload(
+        screen.getByLabelText(tr.postsManage.form.imageFile.replace('{n}', '2')),
+        new File(['a'], 'afis.png', { type: 'image/png' }),
+      );
+      await user.click(screen.getByRole('button', { name: 'Devam et: Kime?' }));
+      if (reach === 'targeted')
+        await user.selectOptions(screen.getByLabelText('Kayıtlı kitle'), 'seg-1');
+      await user.click(screen.getByRole('button', { name: 'Devam et: Bildirim' }));
+      const publish = screen.getByRole('button', { name: /^Yayımla/ });
+      await user.click(publish);
+      await vi.waitFor(() => expect(sent).toHaveLength(1));
+      await screen.findByRole('alert');
+      await user.click(publish);
+      await vi.waitFor(() => expect(sent).toHaveLength(2));
+      expect(sent[0]!.media).toEqual([{ file_id: 'gorsel-1' }, { file_id: 'gorsel-2' }]);
+      expect(sent[1]).toEqual(sent[0]);
+      expect(files).toBe(2);
+      expect(deleted).toEqual([]);
+
+      // İçerik değişti (ilk adıma dönüp başlık düzeltildi): yeni yükleme, yeni anahtar.
+      await screen.findByRole('alert');
+      await user.click(screen.getByRole('button', { name: 'Geri' }));
+      await user.click(screen.getByRole('button', { name: 'Geri' }));
+      await user.type(screen.getByLabelText('Başlık'), ' 2');
+      await user.click(screen.getByRole('button', { name: 'Devam et: Kime?' }));
+      await user.click(screen.getByRole('button', { name: 'Devam et: Bildirim' }));
+      await user.click(screen.getByRole('button', { name: /^Yayımla/ }));
+      await vi.waitFor(() => expect(navigationMock.router.push).toHaveBeenCalled());
+      expect(sent).toHaveLength(3);
+      expect(sent[2]!.key).not.toBe(sent[0]!.key);
+      expect(sent[2]!.media).toEqual([{ file_id: 'gorsel-3' }, { file_id: 'gorsel-4' }]);
+    },
+  );
 
   it('hak yok: "Hak satın al" (yöneticiye) ve Devam kapalı; recruiter’a yalnız not', async () => {
     const { unmount } = render({ initialReach: 'targeted', targetedPostRemaining: 0 });
