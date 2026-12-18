@@ -15,6 +15,7 @@ npm run check          # tip + lint + biçim + birim testleri (iş bitmeden geç
 npm run build          # üretim derlemesi (standalone)
 npm run e2e            # Playwright: 360 px + axe (önce build; Go'suz, API taklidi; yalnız Chromium)
 npm run e2e:real       # gerçek backend'le kritik akışlar (WEB-055; yalnız CI: e2e-real.yml, yığın scripts/e2e-real-stack.sh)
+npm run shots          # tasarım karşılaştırma görüntüleri (WEB-118; önce build); CI'da shots.yml: elle ya da `shots/**` dalına push
 npm run api:sync       # backend sözleşmesini (koro-backend main) indir ve istemciyi yeniden üret
 npm run api:sync -- <commit|tag>   # belirli sürüm
 ```

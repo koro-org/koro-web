@@ -3,25 +3,28 @@ import path from 'node:path';
 
 import type { Page } from '@playwright/test';
 
+import tr from '@/messages/tr.json' with { type: 'json' };
+
 import { test } from '../e2e/test';
 import {
+  CEKIMLER,
   ekranlariYukle,
-  GENISLIKLER,
   gorselAdi,
-  TEMALAR,
+  tasarimKoku,
   YUKSEKLIK,
   type Ekran,
   type Tema,
 } from './ekranlar';
 
 /**
- * Tasarım karşılaştırma görüntüleri (WEB-118): her ekranın varsayılan hâli, iki temada (beyaz, gece), sitede 1280 ve
- * 360, panelde 1280 genişlikte tam sayfa PNG. Ad hedef görüntüyle aynı kök (`<ekran>--<tema>-<genişlik>.png`);
- * site ve panelde aynı anahtarlı ekran olduğu için yüzey başına klasör. Her ekrandan sonra `manifest.json` güncellenir
+ * Tasarım karşılaştırma görüntüleri (WEB-118, WEB-140): her ekranın tam sayfa PNG'leri (genişlik ve temalar:
+ * `CEKIMLER`). Ad hedef görüntüyle aynı kök (`<ekran>--<tema>-<genişlik>.png`); site ve panelde aynı anahtarlı ekran
+ * olduğu için yüzey başına klasör. Her ekrandan sonra `manifest.json` güncellenir
  * (koşu yarıda kesilse de üretilenler kayıtlı); `KORO_SHOTS_ONLY_MISSING=1` (`--yalniz-eksik`) var olan görüntüyü atlar.
- * Normal e2e'ye girmez: `playwright.shots.config.ts`, `npm run shots`.
+ * Çekilemeyen, hata/404 ekranı açan ya da yönlenen ekranın testi kırmızıdır; ötekiler sürer, özet `ozet.ts`'te.
+ * Normal e2e'ye girmez: `playwright.shots.config.ts`, `npm run shots`; CI'da elle başlatılan `shots.yml`.
  */
-const TASARIM = process.env.KORO_DESIGN_DIR ?? '/Users/yusssss/Projects/koro-files/koro-design';
+const TASARIM = tasarimKoku('/Users/yusssss/Projects/koro-files/koro-design');
 const CIKTI =
   process.env.KORO_SHOTS_DIR ??
   '/Users/yusssss/Projects/koro-files/output/tasarim-karsilastirma/koro-web';
@@ -32,6 +35,7 @@ type Gorsel = {
   tema: Tema;
   genislik: number;
   hedef: string | null;
+  /** `KORO_SHOTS_DIR`'e göreli: artifact başka makinede de okunur. */
   uretilen: string;
   durum: 'ok' | 'hata';
   mesaj?: string;
@@ -67,7 +71,7 @@ function manifesteYaz(kayit: Kayit) {
   );
   const govde = {
     uretildi: new Date().toISOString(),
-    tasarim: TASARIM,
+    tasarim: TASARIM ?? null,
     cikti: CIKTI,
     ozet: {
       ekran: ekranlar.length,
@@ -115,6 +119,17 @@ async function sayfayiGez(page: Page) {
   });
 }
 
+/** Ağ sakinleşmezse (ör. yoklayan sayfa) beklemeyi bırakır: ekran yine çekilir. */
+const agiBekle = (page: Page) =>
+  page.waitForLoadState('networkidle', { timeout: 10_000 }).catch(() => undefined);
+
+/** İstenen ekran yerine açılan hata ekranları (durum kodu akışta 200 kalabilir). */
+const HATA_BASLIKLARI: readonly string[] = [
+  tr.errorPages.notFound.title,
+  tr.errorPages.error.title,
+  tr.errorPages.forbidden.title,
+];
+
 async function cek(page: Page, ekran: Ekran, tema: Tema, genislik: number, dosya: string) {
   await page.setViewportSize({ width: genislik, height: YUKSEKLIK[genislik] ?? 800 });
   await page.emulateMedia({
@@ -123,17 +138,23 @@ async function cek(page: Page, ekran: Ekran, tema: Tema, genislik: number, dosya
   });
   await page.addInitScript(temaBetigi, tema);
   const yanit = await page.goto(ekran.rota!, { waitUntil: 'load' });
-  await page.waitForLoadState('networkidle').catch(() => undefined);
+  await agiBekle(page);
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
   await sayfayiGez(page);
-  await page.waitForLoadState('networkidle').catch(() => undefined);
+  if (ekran.hazirla) await ekran.hazirla(page);
+  await agiBekle(page);
   const temaVar = await page.evaluate(() => document.documentElement.dataset.theme);
   await page.screenshot({ path: dosya, fullPage: true, animations: 'disabled', caret: 'hide' });
 
   const uyarilar: string[] = [];
   if (temaVar !== tema) uyarilar.push(`tema uygulanmadı (${temaVar ?? 'yok'})`);
   const durum = yanit?.status() ?? 0;
-  if (durum >= 400 && ekran.anahtar !== 'hata') uyarilar.push(`HTTP ${durum}`);
+  if (ekran.anahtar !== 'hata') {
+    if (durum >= 400) uyarilar.push(`HTTP ${durum}`);
+    const basliklar = await page.locator('h1').allTextContents();
+    const hata = basliklar.map((b) => b.trim()).find((b) => HATA_BASLIKLARI.includes(b));
+    if (hata) uyarilar.push(`hata ekranı: ${hata}`);
+  }
   const istenen = ekran.rota!.split(/[?#]/)[0];
   const varilan = new URL(page.url()).pathname;
   if (varilan !== istenen) uyarilar.push(`yönlendirildi: ${varilan}`);
@@ -146,6 +167,11 @@ for (const ekran of EKRANLAR) {
     test.use({ signedIn: ekran.kullanici !== 'anonim' });
 
     test(`${ekran.ad} (${ekran.rota ?? 'atlandı'})`, async ({ context }) => {
+      if (ekran.oturumDegeri) {
+        await context.setExtraHTTPHeaders({
+          cookie: `__Host-koro_session=${ekran.oturumDegeri}`,
+        });
+      }
       const klasor = path.join(CIKTI, ekran.yuzey);
       mkdirSync(klasor, { recursive: true });
       const kayit: Kayit = {
@@ -168,12 +194,18 @@ for (const ekran of EKRANLAR) {
         return;
       }
 
-      for (const genislik of GENISLIKLER[ekran.yuzey]) {
-        for (const tema of TEMALAR) {
+      for (const { genislik, temalar } of CEKIMLER[ekran.yuzey]) {
+        for (const tema of temalar) {
           const ad = gorselAdi(ekran.anahtar, tema, genislik);
           const dosya = path.join(klasor, `${ad}.png`);
           const hedef = ekran.hedefler.find((h) => path.parse(h).name === ad) ?? null;
-          const gorsel: Gorsel = { tema, genislik, hedef, uretilen: dosya, durum: 'ok' };
+          const gorsel: Gorsel = {
+            tema,
+            genislik,
+            hedef,
+            uretilen: path.relative(CIKTI, dosya),
+            durum: 'ok',
+          };
           if (YALNIZ_EKSIK && existsSync(dosya)) {
             kayit.gorseller.push({ ...gorsel, mesaj: 'önceki koşudan' });
             continue;
@@ -198,12 +230,14 @@ for (const ekran of EKRANLAR) {
       const hatalar = kayit.gorseller.filter((g) => g.durum === 'hata');
       if (hatalar.length > 0) {
         kayit.durum = 'hata';
-        kayit.mesaj = [...new Set(hatalar.map((g) => g.mesaj))].join(' | ');
+        kayit.mesaj = hatalar.map((g) => `${g.tema}-${g.genislik}: ${g.mesaj}`).join(' | ');
       }
       manifesteYaz(kayit);
       console.log(
         `[shots] ${ekran.yuzey}/${ekran.anahtar}: ${kayit.durum}${kayit.mesaj ? ` (${kayit.mesaj})` : ''}`,
       );
+      // Kayıt ve öteki görüntüler yazıldıktan sonra: ekran kırmızı, koşu sürer.
+      if (kayit.durum === 'hata') throw new Error(kayit.mesaj);
     });
   });
 }

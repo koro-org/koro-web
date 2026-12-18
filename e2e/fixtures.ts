@@ -28,7 +28,10 @@ import {
   getGetFeedResponseMock,
   getGetPostResponseMock,
 } from '@/lib/api/generated/endpoints/feed/feed.msw';
-import { getAdminGetIngestSummaryMockHandler } from '@/lib/api/generated/endpoints/ingest/ingest.msw';
+import {
+  getAdminGetIngestSummaryMockHandler,
+  getAdminListSocialOptOutsMockHandler,
+} from '@/lib/api/generated/endpoints/ingest/ingest.msw';
 import { getAdminGetProductMetricsMockHandler } from '@/lib/api/generated/endpoints/kvkk/kvkk.msw';
 import {
   getGetMyNotificationPreferencesMockHandler,
@@ -85,6 +88,7 @@ import {
   getGetOrgResponseMock,
   getListCompaniesMockHandler,
   getListCompanySectorsMockHandler,
+  getPreviewOrgInvitationMockHandler,
   getSearchOrgsMockHandler,
 } from '@/lib/api/generated/endpoints/orgs/orgs.msw';
 
@@ -784,6 +788,26 @@ const INGEST_SUMMARY = {
   },
 };
 
+/** Toplamadan çıkan hesaplar (BE-253, WEB-135): kaynağı duran, hiç kaynağı olmayan ("adı denetle") ve bir takvim. */
+const SOCIAL_OPT_OUTS = {
+  items: [
+    { platform: 'instagram' as const, handle: 'ornek.kulup', created_at: NOW, sources: 2 },
+    {
+      platform: 'x' as const,
+      handle: 'ornek_topluluk',
+      created_at: '2026-10-28T12:30:00Z',
+      sources: 0,
+    },
+    {
+      platform: 'luma' as const,
+      handle: 'ornek-takvim',
+      created_at: '2026-10-21T08:15:00Z',
+      sources: 1,
+    },
+  ],
+  next_cursor: undefined,
+};
+
 const ADMIN_STATS = {
   range: RANGE,
   queues: {
@@ -1112,6 +1136,12 @@ export const RESET_GRANT = {
  */
 export const BIRTH_DATE_SESSION_VALUE = 'e2e-dogum-tarihi';
 
+/**
+ * Askıdaki şirket (WEB-140; BE-252, WEB-134): bu oturum değerinde sabit şirket `suspended`, askı zamanı ve kuruluşa
+ * yazılan gerekçeyle döner (panel bandı). Yalnız `e2e-shots/` kullanır.
+ */
+export const SUSPENDED_COMPANY_SESSION_VALUE = 'e2e-askida';
+
 const IMPORTED_EVENT: ImportedEventDTO = {
   id: IMPORTED_EVENT_ID,
   kind: 'imported',
@@ -1276,6 +1306,23 @@ export const fixtureHandlers = [
       ? HttpResponse.json({ items: [TAX_REVIEW_ROW] })
       : undefined,
   ),
+  http.get(`*/api/v1/orgs/${COMPANY_ID}`, ({ request }) =>
+    request.headers.get('cookie')?.includes(`=${SUSPENDED_COMPANY_SESSION_VALUE}`)
+      ? HttpResponse.json({
+          ...org(COMPANY_ID),
+          company: { domain_verified: true, tax_id_valid: true },
+          status: 'suspended',
+          suspended_at: NOW,
+          suspension_reason: 'Duyurularda izinsiz kullanılan görseller kaldırılmalı.',
+        } satisfies OrgPublicDTO)
+      : undefined,
+  ),
+  // Davet özeti (BE-241, WEB-129): yalnız oturumlu `/davet` okur.
+  getPreviewOrgInvitationMockHandler({
+    org: { org_id: COMPANY_ID, kind: 'company', name: ORGS[COMPANY_ID]!.name },
+    role: 'company_admin',
+    expires_at: '2026-11-09T10:00:00Z',
+  }),
   getGetOrgMockHandler(({ params }) => org(String(params.orgId))),
   getGetOrgBySlugMockHandler(({ params }) => {
     const entry = Object.entries(ORGS).find(([, o]) => o.slug === params.slug);
@@ -1297,6 +1344,7 @@ export const fixtureHandlers = [
   // WEB-086 (BE-196): kuyruk kartı her platform rolüne kendi ucundan; sayılar özetinkilerle aynı.
   getGetAdminQueuesMockHandler(ADMIN_STATS.queues),
   getAdminGetIngestSummaryMockHandler(INGEST_SUMMARY),
+  getAdminListSocialOptOutsMockHandler(SOCIAL_OPT_OUTS),
   getAdminGetProductMetricsMockHandler(PRODUCT_METRICS),
   getGetClubStatsMockHandler(CLUB_STATS),
   getGetCompanyStatsMockHandler(COMPANY_STATS),

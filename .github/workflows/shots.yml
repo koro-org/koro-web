@@ -1,0 +1,76 @@
+# Ekran görüntüleri (WEB-118, WEB-140): üretim derlemesi + API taklidiyle (`npm run shots`, `e2e-shots/`) bütün ekranlar
+# 1280 ve 360 px'te, artifact `ekran-goruntuleri` (PNG + manifest.json). Yalnız elle: `workflow_dispatch` (dosya
+# main'deyken) ya da `shots/<ad>` dalına push; PR'da ve main'de koşmaz. Veri uydurma (`e2e/fixtures.ts`), sır yok,
+# GITHUB_TOKEN salt okunur. Bir ekranın hatası ötekileri durdurmaz; iş sonunda kırmızı, eksikler iş özetinde.
+name: shots
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['shots/**']
+
+concurrency:
+  group: shots-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    # Görüntü koşusu kendi sınırında (35 dk, `playwright.shots.config.ts`) biter; kalan süre kurulum, derleme, yükleme.
+    timeout-minutes: 60
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.cache/ms-playwright
+      KORO_SHOTS_DIR: ${{ github.workspace }}/test-results/ekran-goruntuleri
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci --no-audit
+
+      - name: Playwright sürümü
+        id: pw
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      # ci.yml `e2e` ile aynı anahtar.
+      - name: Tarayıcı önbelleği
+        id: browsers
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ steps.pw.outputs.version }}
+
+      - name: Chromium (yalnız headless shell) + sistem bağımlılıkları
+        run: |
+          if [ "${{ steps.browsers.outputs.cache-hit }}" = 'true' ]; then
+            npx playwright install-deps chromium
+          else
+            npx playwright install --with-deps --only-shell chromium
+          fi
+
+      - id: build
+        run: npm run build
+
+      # Yalnız görüntüler; 360 px düzen denetimi (`denetim.spec.ts`) bu işte koşmaz.
+      - name: Ekran görüntüleri
+        run: npm run shots -- ekranlar
+
+      - name: Görüntüleri yükle (hata olsa da)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ekran-goruntuleri
+          path: test-results/ekran-goruntuleri/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+          overwrite: true
