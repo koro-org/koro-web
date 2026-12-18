@@ -9,6 +9,7 @@ import {
   DataTable,
   type DataTableColumnDef,
 } from '@/components/ui/data-table';
+import { Badge } from '@/components/ui/badge';
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { Link, useRouter } from '@/i18n/navigation';
 import { adminListIngestSources } from '@/lib/api/generated/endpoints/ingest/ingest';
@@ -20,7 +21,7 @@ import type {
 import { useCursorPages } from '@/lib/api/cursor-pages';
 
 import { ADMIN_PAGE_SIZE } from '../../list';
-import { isOptedOut, sourcePanelHref } from '../list';
+import { isMatchReview, isOptedOut, sourcePanelHref } from '../list';
 import { HealthBadge, useKindLabel, useSourceActions } from './source-detail';
 
 const col = createDataTableColumnHelper<IngestSourceDTO>();
@@ -29,7 +30,8 @@ const col = createDataTableColumnHelper<IngestSourceDTO>();
  * Kaynak tablosu (07 §4.3 PL): ad (satır başlığı, bağlantı → yan panel `?secili=`; altında gri host · tür),
  * üniversite, 4 durumlu çip, son çekim (göreli; üzerine gelince tam tarih), bu ayki ücretli çağrı (sağa yaslı; BE-231
  * `month_calls`). Satır sonu `⋯`: Şimdi çek, Duraklat/Sürdür, Sıklığı değiştir (paneli ayarlarla açar);
- * hesabı çıkmış kaynakta (`isOptedOut`) yalnız Ayrıntıyı aç. Devamı imleçli, imleç adreste değil.
+ * hesabı çıkmış (`isOptedOut`) ya da eşleme onayı bekleyen (`isMatchReview`) kaynakta yalnız Ayrıntıyı aç.
+ * Devamı imleçli, imleç adreste değil.
  */
 export function SourceTable({
   params,
@@ -71,7 +73,7 @@ export function SourceTable({
               {s.label}
             </Link>
             <span className="text-xs font-normal break-all text-muted-foreground">
-              {s.host} · {kind(s.kind)}
+              {s.host} · {kind(s.kind, s.adapter)}
             </span>
           </span>
         );
@@ -84,7 +86,12 @@ export function SourceTable({
     }),
     col.accessor('health', {
       header: t('columns.health'),
-      cell: (c) => <HealthBadge health={c.getValue()} />,
+      cell: (c) =>
+        isMatchReview(c.row.original) ? (
+          <Badge variant="outline">{t('matchPending')}</Badge>
+        ) : (
+          <HealthBadge health={c.getValue()} />
+        ),
     }),
     col.accessor((s) => s.last_run_at ?? '', {
       id: 'lastRun',
@@ -122,27 +129,30 @@ export function SourceTable({
         rowLabel={(s) => s.label}
         columnToggle={false}
         empty={empty}
-        rowActions={(s) => (
-          <>
-            {s.enabled ? (
-              <DropdownMenuItem onSelect={() => void actions.runNow(s)}>
-                {t('runNow')}
-              </DropdownMenuItem>
-            ) : null}
-            {isOptedOut(s) ? null : (
-              <DropdownMenuItem onSelect={() => void actions.setEnabled(s, !s.enabled)}>
-                {s.enabled ? t('pause') : t('resume')}
-              </DropdownMenuItem>
-            )}
-            {s.interval_hours > 0 || isOptedOut(s) ? (
-              <DropdownMenuItem
-                onSelect={() => router.push(sourcePanelHref(s.id, query), { scroll: false })}
-              >
-                {isOptedOut(s) ? t('view') : t('interval')}
-              </DropdownMenuItem>
-            ) : null}
-          </>
-        )}
+        rowActions={(s) => {
+          const held = isOptedOut(s) || isMatchReview(s);
+          return (
+            <>
+              {s.enabled ? (
+                <DropdownMenuItem onSelect={() => void actions.runNow(s)}>
+                  {t('runNow')}
+                </DropdownMenuItem>
+              ) : null}
+              {held ? null : (
+                <DropdownMenuItem onSelect={() => void actions.setEnabled(s, !s.enabled)}>
+                  {s.enabled ? t('pause') : t('resume')}
+                </DropdownMenuItem>
+              )}
+              {s.interval_hours > 0 || held ? (
+                <DropdownMenuItem
+                  onSelect={() => router.push(sourcePanelHref(s.id, query), { scroll: false })}
+                >
+                  {held ? t('view') : t('interval')}
+                </DropdownMenuItem>
+              ) : null}
+            </>
+          );
+        }}
       />
       <LoadMore pages={pages} />
     </>

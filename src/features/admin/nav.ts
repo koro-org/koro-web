@@ -157,8 +157,8 @@ const INGEST: AdminNavGroup = {
       icon: 'radar',
       href: ADMIN_PATHS.ingestSources,
       roles: ADMIN_ACTIONS.ingest,
-      // Çıkışlar, kaynakların sekmesi (`SourceTabs`, WEB-135).
-      match: [ADMIN_PATHS.ingestOptOuts],
+      // Eşleme ve Çıkışlar, kaynakların sekmeleri (`SourceTabs`; WEB-147, WEB-135).
+      match: [ADMIN_PATHS.ingestMatches, ADMIN_PATHS.ingestOptOuts],
     },
     { key: 'ingestRuns', icon: 'history', href: INGEST_RUNS_PATH, roles: ADMIN_ACTIONS.ingest },
   ],

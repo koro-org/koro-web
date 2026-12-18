@@ -117,7 +117,7 @@ const PANEL: Readonly<Record<string, Eslem>> = {
 
 /**
  * Tasarımı olmayan kurum panelleri (WEB-124): kulüp, üniversite ve yönetim panellerinden temsilci ekranlar (sınıfsız
- * başlık ve taban öğe stilinin en çok göründüğü sayfalar; toplama: WEB-133, WEB-135). Hedef görüntü yok; önce/sonra
+ * başlık ve taban öğe stilinin en çok göründüğü sayfalar; toplama: WEB-133, WEB-135, WEB-147). Hedef görüntü yok; önce/sonra
  * karşılaştırması için. Yol kalıbı e2e rota envanterinin parametreleriyle dolar; anahtar `kurum-<kalıp>`
  * (`npm run shots -- -g kurum-`).
  */
@@ -139,6 +139,7 @@ const KURUM: readonly string[] = [
   '/admin/finans/iadeler',
   '/admin/finans/kuruluslar/[kurulus]/alacaklilar/[alacakli]',
   '/admin/toplama/kaynaklar',
+  '/admin/toplama/eslemeler',
   '/admin/toplama/cikislar',
 ];
 
@@ -460,6 +461,25 @@ const EK: readonly EkEkran[] = [
     rota: '/admin/toplama/cikislar',
     hazirla: async (page) => {
       const { title } = tr.admin.ingest.optOut;
+      await page.getByRole('button', { name: title, exact: true }).click();
+      await page.getByRole('dialog', { name: title, exact: true }).waitFor();
+    },
+  },
+  {
+    yuzey: 'panel',
+    anahtar: 'kurum-admin-toplama-eslemeler-reddedilen',
+    ad: 'Yönetim: reddedilen hesap eşlemeleri',
+    kullanici: 'yonetici',
+    rota: '/admin/toplama/eslemeler?durum=refused',
+  },
+  {
+    yuzey: 'panel',
+    anahtar: 'kurum-admin-toplama-csv',
+    ad: 'Yönetim: sosyal hesapları CSV ile içe aktarma formu',
+    kullanici: 'yonetici',
+    rota: '/admin/toplama/eslemeler',
+    hazirla: async (page) => {
+      const { title } = tr.admin.ingest.import;
       await page.getByRole('button', { name: title, exact: true }).click();
       await page.getByRole('dialog', { name: title, exact: true }).waitFor();
     },

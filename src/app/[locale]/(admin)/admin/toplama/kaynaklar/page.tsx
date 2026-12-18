@@ -32,7 +32,7 @@ export const generateMetadata = adminTitle('ingestSources');
  * Kaynaklar (07 §4.3 PL + §4.5 YP, §8.1 WEB-101; `adminListIngestSources`, pad): durum sekmeleri Tümü · Hata · Sessiz ·
  * Duraklatıldı (`?durum=failing|silent|paused`, BE-231 `health`; sayaçlar özetin `sources`'ı), tablo, satır → yan
  * panel (`?secili=<uuid>`: `adminGetIngestSource`, son 20 çekim). "Kaynak ekle" yan panelde, `⋯` "Pilot üniversite
- * ekle". Üstte maliyet ve tazelik şeridi. Üniversite adları public dizinden.
+ * ekle", "CSV içe aktar". Üstte maliyet ve tazelik şeridi. Üniversite adları public dizinden.
  */
 export default async function Page({
   params,

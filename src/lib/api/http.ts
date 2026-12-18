@@ -22,7 +22,8 @@ export class ApiError extends Error {
     readonly problem: Problem | null,
     /**
      * 429'un `Retry-After`'ı (saniye, BE-178): Go'nun sınırlayıcısının kalan beklemesi. Başlık yoksa (beklemek işe
-     * yaramaz: kilitli hesap, giriş denemesi başına SMS sınırı) undefined. Okuma `retryAfterSeconds`.
+     * yaramaz: kilitli hesap, giriş denemesi başına SMS sınırı) undefined. Okuma `retryAfterSeconds`. 503'ünki de
+     * okunur ama formu kilitlemez (ör. dolan YouTube kotası, WEB-147): onu yalnız o ucun ekranı gösterir.
      */
     readonly retryAfter?: number,
   ) {
@@ -84,8 +85,9 @@ export async function toApiResponse<T>(response: Response): Promise<T> {
   }
   if (!response.ok) {
     const problem = body && typeof body === 'object' ? (body as Problem) : null;
-    const retryAfter =
-      response.status === 429 ? parseRetryAfter(response.headers.get('Retry-After')) : undefined;
+    const retryAfter = [429, 503].includes(response.status)
+      ? parseRetryAfter(response.headers.get('Retry-After'))
+      : undefined;
     throw new ApiError(response.status, problem, retryAfter);
   }
   return { data: body, status: response.status, headers: response.headers } as T;

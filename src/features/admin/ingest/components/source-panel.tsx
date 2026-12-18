@@ -11,8 +11,8 @@ import type { IngestSourceDetailDTO } from '@/lib/api/generated/model';
 import { ADMIN_PATHS } from '@/lib/routes';
 
 import { DateTime } from '../../components/date-time';
-import { useEnumLabel } from '../../components/use-enum-label';
-import { isOptedOut, lastProblem, queueTabHref, SOURCE_PARAM } from '../list';
+import { isMatchReview, isOptedOut, lastProblem, queueTabHref, SOURCE_PARAM } from '../list';
+import { SourceMatch } from './match-decision';
 import {
   HealthBadge,
   LastProblem,
@@ -20,13 +20,15 @@ import {
   RunsBar,
   SourceSettings,
   useKindLabel,
+  usePausedText,
 } from './source-detail';
 
 /**
  * Kaynağın yan paneli (07 §4.5 YP, §8.1 WEB-101): liste yerinde kalır, adres `?secili=<uuid>` (sunucu kaydı okur,
  * panel hidrasyondan sonra açılır; kapatınca seçim adresten düşer, liste süzgeci kalır). Başlıkta "Şimdi çek"; durum
  * çipi ve duraklatma nedeni; son sorun insan diliyle (ham kod katlanır ayrıntıda); son 20 çekim çubuğu; ayarlar
- * (açık/kapalı, sıklık; hesabı çıkmış kaynakta yerine açıklama); kaynağın kayıtlarına ve çekimlerine bağlantı.
+ * (açık/kapalı, sıklık; hesabı çıkmış kaynakta yerine açıklama, eşleme onayı bekleyende yok); kulüp kaynağında
+ * kulüp eşlemesi ve kararı (`SourceMatch`, WEB-147); kaynağın kayıtlarına ve çekimlerine bağlantı.
  */
 export function SourcePanel({
   source,
@@ -37,7 +39,7 @@ export function SourcePanel({
   closeHref: { pathname: string; query: Record<string, string> };
 }) {
   const t = useTranslations('admin.ingest');
-  const label = useEnumLabel();
+  const pausedText = usePausedText();
   const kind = useKindLabel();
   const router = useRouter();
   const hydrated = useHydrated();
@@ -57,11 +59,7 @@ export function SourcePanel({
           </div>
           <p className="m-0 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
             <HealthBadge health={source.health} />
-            {source.paused_reason
-              ? t('detail.pausedBecause', {
-                  reason: label('admin.ingest.pausedReasons', source.paused_reason),
-                })
-              : null}
+            {pausedText(source)}
           </p>
         </SheetHeader>
         <SheetBody className="flex flex-col gap-5 pb-6">
@@ -82,7 +80,7 @@ export function SourcePanel({
           <DescriptionList className="m-0">
             <div>
               <dt>{t('detail.kind')}</dt>
-              <dd>{kind(source.kind)}</dd>
+              <dd>{kind(source.kind, source.adapter)}</dd>
             </div>
             <div>
               <dt>{t('detail.url')}</dt>
@@ -115,12 +113,13 @@ export function SourcePanel({
               </dd>
             </div>
           </DescriptionList>
+          {source.club_id ? <SourceMatch source={source} /> : null}
           {isOptedOut(source) ? (
             <p className="m-0 text-sm">
               {t('detail.optedOut')}{' '}
               <Link href={ADMIN_PATHS.ingestOptOuts}>{t('detail.optedOutLink')}</Link>
             </p>
-          ) : (
+          ) : isMatchReview(source) ? null : (
             <SourceSettings key={source.updated_at} source={source} />
           )}
           <LinkRow className="m-0 text-sm">

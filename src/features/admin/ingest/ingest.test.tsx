@@ -447,6 +447,7 @@ const SOURCE: IngestSourceDetailDTO = {
   university_id: UNI,
   interval_hours: 6,
   enabled: false,
+  club_verified: false,
   health: 'paused',
   month_calls: 0,
   paused_reason: 'failures',

@@ -6,10 +6,10 @@ import { z } from 'zod';
 
 import { FileField, SelectField, TextAreaField, TextField } from '@/components/forms/fields';
 import { SectionCard } from '@/components/ui/card';
+import { CSV_ACCEPT, csvFile } from '@/features/files/csv';
 import {
   maxMegabytes,
   optionalFileSchema,
-  UPLOAD_ERROR_KEYS,
   UPLOAD_RULES,
   uploadAndAttach,
 } from '@/features/files/upload';
@@ -63,26 +63,6 @@ const createSchema = z.object({
   sender_name: blankAsUndefined(C.sender_name),
   sender_iban: blankAsUndefined(trIbanSchema(C.sender_iban.unwrap()).optional()),
   receipt: optionalFileSchema('transfer_receipt'),
-});
-
-const CSV_TYPES = ['text/csv', 'text/plain', 'application/vnd.ms-excel', ''];
-const MAX_CSV_BYTES = 1024 * 1024;
-
-const csvFile = z.custom<FileList>().transform((list, ctx): File => {
-  const file = list && typeof list === 'object' && 'length' in list ? list[0] : undefined;
-  if (!file) {
-    ctx.addIssue({ code: 'custom', message: UPLOAD_ERROR_KEYS.required });
-    return z.NEVER;
-  }
-  if (!CSV_TYPES.includes(file.type)) {
-    ctx.addIssue({ code: 'custom', message: UPLOAD_ERROR_KEYS.type });
-    return z.NEVER;
-  }
-  if (file.size < 1 || file.size > MAX_CSV_BYTES) {
-    ctx.addIssue({ code: 'custom', message: UPLOAD_ERROR_KEYS.size });
-    return z.NEVER;
-  }
-  return file;
 });
 
 const importSchema = z.object({ collection_account_id: I.collection_account_id, csv: csvFile });
@@ -208,7 +188,7 @@ export function TransferEntry({ accounts }: { accounts: readonly CollectionAccou
           }}
         >
           <SelectField name="collection_account_id" options={options} required />
-          <FileField name="csv" accept={['.csv', 'text/csv']} hint={t('csvHint')} required />
+          <FileField name="csv" accept={CSV_ACCEPT} hint={t('csvHint')} required />
         </StepForm>
         {imported ? <ImportResult result={imported} /> : null}
       </SectionCard>

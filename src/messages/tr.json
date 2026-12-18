@@ -6128,6 +6128,7 @@
       "invoices": "Faturalar",
       "ledger": "Defter",
       "ingestSources": "Kaynaklar",
+      "ingestMatches": "Hesap eşleme",
       "ingestOptOuts": "Çıkışlar",
       "importedEvents": "Onay kuyruğu",
       "importedClubs": "Kulüpler",
@@ -8906,7 +8907,8 @@
       "kinds": {
         "club_list": "Kulüp listesi",
         "events": "Etkinlik sayfası",
-        "social": "Sosyal medya hesabı"
+        "social": "Sosyal medya hesabı",
+        "linktree": "Linktree sayfası"
       },
       "kindUnknown": "Kaynak",
       "pausedReasons": {
@@ -8915,7 +8917,9 @@
         "claimed": "kulüp sahiplenildi",
         "robots": "robots.txt kapattı",
         "content_mismatch": "site el değiştirmiş görünüyor",
-        "optout": "hesap sahibi okunmamasını istedi"
+        "optout": "hesap sahibi okunmamasını istedi",
+        "match_review": "eşleme onayı bekliyor",
+        "linktree_off": "Linktree okuması kapalı"
       },
       "health": {
         "healthy": "Sağlıklı",
@@ -9071,6 +9075,7 @@
       "sources": {
         "title": "Kaynaklar",
         "tabs": "Durum",
+        "matchesTab": "Eşleme",
         "optOutsTab": "Çıkışlar",
         "add": "Kaynak ekle",
         "pilotMenu": "Pilot üniversite ekle",
@@ -9082,6 +9087,7 @@
           "calls": "Bu ay çağrı"
         },
         "never": "Hiç",
+        "matchPending": "Eşleme bekliyor",
         "empty": "Henüz kaynak yok.",
         "emptyTab": "Bu filtreyle kayıt yok.",
         "clearFilter": "Filtreleri temizle",
@@ -9100,6 +9106,7 @@
           "adapter": "Adaptör",
           "adapterHint": "instagram_graph ve manual_paste yer tutucudur, sayfa getirmez.",
           "url": "Adres",
+          "urlHint": "YouTube için kanal sayfası (youtube.com/channel/UC…), @ adı ya da besleme adresi.",
           "label": "Ad",
           "university": "Üniversite",
           "club": "Kulüp kimliği (isteğe bağlı)",
@@ -9107,7 +9114,13 @@
           "interval": "Aralık (saat, isteğe bağlı)",
           "intervalHint": "Boşsa türün varsayılanı: liste 24, etkinlik 6 saat. En çok 720.",
           "choose": "Seç",
-          "submit": "Kaynağı ekle"
+          "submit": "Kaynağı ekle",
+          "youtube": {
+            "handle": "YouTube kanalı @ adıyla bulunamadı ya da API anahtarı yok. Kanal sayfasının adresini gir (youtube.com/channel/UC…).",
+            "quota": "Günlük YouTube kotası doldu. Kanal sayfasının adresini gir (youtube.com/channel/UC…) ya da kota yenilenince yeniden dene.",
+            "busy": "YouTube şu an yanıt vermiyor. Kanal sayfasının adresini gir (youtube.com/channel/UC…) ya da biraz sonra yeniden dene.",
+            "quotaReset": "YouTube kotası {time} yenilenir."
+          }
         },
         "pilot": {
           "title": "Pilot üniversite ekle",
@@ -9124,6 +9137,98 @@
             "itu": "İstanbul Teknik Üniversitesi"
           }
         }
+      },
+      "matches": {
+        "caption": "Kulüp eşlemesi onaylanmamış hesaplar",
+        "empty": "Onay bekleyen eşleme yok.",
+        "emptyRefused": "Reddedilen eşleme yok.",
+        "filter": "Eşleme durumu",
+        "pending": "Onay bekleyen",
+        "refused": "Reddedilen",
+        "columns": {
+          "club": "Kulüp",
+          "account": "Hesap",
+          "foundVia": "Nereden",
+          "score": "Puan (0–100)",
+          "state": "Durum",
+          "action": "İşlem"
+        },
+        "clubUnknown": "Kulübü aç",
+        "newTab": "(yeni sekmede)",
+        "foundVia": {
+          "official_list": "Resmî liste",
+          "club_site": "Kulüp sitesi",
+          "linktree": "Linktree",
+          "import": "İçe aktarma"
+        },
+        "waiting": "Onay bekliyor",
+        "reading": "Okunuyor",
+        "section": "Kulüp eşlemesi",
+        "club": "Kulüp",
+        "status": "Eşleme",
+        "verified": "Onaylı",
+        "unverified": "Onaylı değil",
+        "cancel": "Vazgeç",
+        "decisions": {
+          "confirm": {
+            "open": "Onayla",
+            "title": "Eşleme onaylansın mı?",
+            "submit": "Onayla",
+            "done": "Eşleme onaylandı"
+          },
+          "reject": {
+            "open": "Yanlış eşleme",
+            "title": "Bu hesap kulübün değil mi?",
+            "submit": "Okumayı durdur",
+            "done": "Hesap durduruldu"
+          },
+          "withdraw": {
+            "open": "Onayı geri al",
+            "title": "Eşleme onayı geri alınsın mı?",
+            "submit": "Onayı geri al",
+            "done": "Eşleme onayı geri alındı"
+          }
+        },
+        "effects": {
+          "starts": "Hesap okunmaya başlar.",
+          "claimed": "Kulüp sahiplenildiyse hesap duraklatılmış kalır.",
+          "publishes": "Yalnız eşleme yüzünden bekleyen etkinlikleri yayımlanır.",
+          "staysPaused": "Kaynak duraklatılmış kalır.",
+          "stops": "Hesap artık okunmaz.",
+          "keepsWaiting": "Bekleyen etkinlikleri onay kuyruğunda kalır.",
+          "unpublishes": "Yayındaki etkinlikleri onay kuyruğuna döner.",
+          "keepsReading": "Hesap okunmaya devam eder; yeni etkinlikleri onay bekler.",
+          "final": "Resmî liste bu eşlemeyi yeniden onaylamaz.",
+          "children": "Kaynağın bulduğu sayfa ve takvimler de aynı kararı alır; ayrıca karar verdiklerin değişmez."
+        },
+        "eventsLink": "Onay kuyruğundaki kayıtları",
+        "sourceLink": "Kaynak ayarları"
+      },
+      "import": {
+        "title": "CSV içe aktar",
+        "intro": "Bir üniversitenin kulüp hesaplarını ekler. Adla eşleşen hesaplar eşleme onayı bekler.",
+        "university": "Üniversite",
+        "choose": "Seç",
+        "file": "CSV dosyası",
+        "fileHint": "UTF-8, virgülle ayrılmış, en çok 1 MB ve 1000 hesap. Başlıkta kulup_adi ve platform sütunları (instagram, x_twitter, facebook, linkedin, tiktok, linktree) olmalı.",
+        "invalid": "Dosya okunamadı. Başlık satırını, sütun adlarını ve 1000 hesap sınırını denetle.",
+        "encoding": "Dosyadaki Türkçe harfler okunamadı. Dosyayı UTF-8 olarak kaydedip yeniden dene.",
+        "submit": "İçe aktar",
+        "result": "{count, number} hesap eklendi",
+        "counts": "{existing, number} hesap zaten vardı, {skipped, number} hesap atlandı.",
+        "skipped": "Atlananlar",
+        "line": "Satır {line}",
+        "reasons": {
+          "bad_handle": "Hesap adı okunamadı",
+          "university_not_found": "Üniversite bulunamadı",
+          "club_missing": "Kulüp adı yok",
+          "club_not_found": "Kulüp bulunamadı",
+          "club_ambiguous": "Birden çok kulüple eşleşiyor",
+          "club_university_mismatch": "Kulüp başka bir üniversitede",
+          "opted_out": "Hesabın sahibi okunmamasını istedi",
+          "invalid": "Hesap kabul edilmedi"
+        },
+        "matchesLink": "Eşleme kuyruğu"
       },
       "optOut": {
         "title": "Hesabı okumayı durdur",
@@ -9310,12 +9415,13 @@
         "extractorOff": "Dil modeli kapalı; sayfa okunmadı",
         "unsupported": "Bu kaynak türü henüz desteklenmiyor",
         "contentMismatch": "Kulübün sitesi el değiştirmiş görünüyor",
-        "youtubeApiOff": "YouTube API anahtarı yok; anahtar girilince kaynağı yeniden açın",
+        "youtubeApiOff": "YouTube API anahtarı yok; anahtar girilince kendiliğinden açılır",
         "youtubeQuota": "Günlük YouTube kotası doldu; yarın yeniden denenecek",
         "youtubeRateLimited": "YouTube istek hızını sınırladı; sonraki koşuda denenecek",
         "youtubeKeyRefused": "YouTube anahtarı reddedildi; teknik ekibe haber verin",
         "rejectedEntries": "Bazı satırlar reddedildi",
-        "unknown": "Çekim başarısız oldu"
+        "unknown": "Çekim başarısız oldu",
+        "linktreeOff": "Linktree okuması kapalı"
       }
     }
   },

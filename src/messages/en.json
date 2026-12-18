@@ -6128,6 +6128,7 @@
       "invoices": "Invoices",
       "ledger": "Ledger",
       "ingestSources": "Sources",
+      "ingestMatches": "Account matches",
       "ingestOptOuts": "Opt-outs",
       "importedEvents": "Review queue",
       "importedClubs": "Clubs",
@@ -8906,7 +8907,8 @@
       "kinds": {
         "club_list": "Club list",
         "events": "Event page",
-        "social": "Social media account"
+        "social": "Social media account",
+        "linktree": "Linktree page"
       },
       "kindUnknown": "Source",
       "pausedReasons": {
@@ -8915,7 +8917,9 @@
         "claimed": "club claimed",
         "robots": "closed by robots.txt",
         "content_mismatch": "site seems to have changed hands",
-        "optout": "the account’s owner asked not to be read"
+        "optout": "the account’s owner asked not to be read",
+        "match_review": "waiting for its club match",
+        "linktree_off": "reading Linktree is off"
       },
       "health": {
         "healthy": "Healthy",
@@ -9071,6 +9075,7 @@
       "sources": {
         "title": "Sources",
         "tabs": "Status",
+        "matchesTab": "Matches",
         "optOutsTab": "Opt-outs",
         "add": "Add source",
         "pilotMenu": "Add pilot university",
@@ -9082,6 +9087,7 @@
           "calls": "Calls this month"
         },
         "never": "Never",
+        "matchPending": "Match pending",
         "empty": "No sources yet.",
         "emptyTab": "No records with this filter.",
         "clearFilter": "Clear filters",
@@ -9100,6 +9106,7 @@
           "adapter": "Adapter",
           "adapterHint": "instagram_graph and manual_paste are placeholders and fetch no page.",
           "url": "Address",
+          "urlHint": "For YouTube: the channel page (youtube.com/channel/UC…), its @ name or its feed address.",
           "label": "Name",
           "university": "University",
           "club": "Club ID (optional)",
@@ -9107,7 +9114,13 @@
           "interval": "Interval (hours, optional)",
           "intervalHint": "Empty: the kind’s default, 24 hours for a list, 6 for events. At most 720.",
           "choose": "Choose",
-          "submit": "Add the source"
+          "submit": "Add the source",
+          "youtube": {
+            "handle": "Could not find the YouTube channel by its @ name, or there is no API key. Enter the channel page’s address (youtube.com/channel/UC…).",
+            "quota": "The daily YouTube quota is spent. Enter the channel page’s address (youtube.com/channel/UC…), or try again once the quota resets.",
+            "busy": "YouTube is not answering right now. Enter the channel page’s address (youtube.com/channel/UC…), or try again later.",
+            "quotaReset": "The YouTube quota resets {time}."
+          }
         },
         "pilot": {
           "title": "Add pilot university",
@@ -9124,6 +9137,98 @@
             "itu": "Istanbul Technical University"
           }
         }
+      },
+      "matches": {
+        "caption": "Accounts whose club match is not confirmed",
+        "empty": "No matches waiting.",
+        "emptyRefused": "No refused matches.",
+        "filter": "Match status",
+        "pending": "Waiting",
+        "refused": "Refused",
+        "columns": {
+          "club": "Club",
+          "account": "Account",
+          "foundVia": "Found via",
+          "score": "Score (0–100)",
+          "state": "Status",
+          "action": "Action"
+        },
+        "clubUnknown": "Open the club",
+        "newTab": "(in a new tab)",
+        "foundVia": {
+          "official_list": "Official list",
+          "club_site": "Club site",
+          "linktree": "Linktree",
+          "import": "Import"
+        },
+        "waiting": "Waiting for confirmation",
+        "reading": "Being read",
+        "section": "Club match",
+        "club": "Club",
+        "status": "Match",
+        "verified": "Confirmed",
+        "unverified": "Not confirmed",
+        "cancel": "Cancel",
+        "decisions": {
+          "confirm": {
+            "open": "Confirm",
+            "title": "Confirm this match?",
+            "submit": "Confirm",
+            "done": "Match confirmed"
+          },
+          "reject": {
+            "open": "Wrong match",
+            "title": "Is this not the club’s account?",
+            "submit": "Stop reading",
+            "done": "Account stopped"
+          },
+          "withdraw": {
+            "open": "Withdraw confirmation",
+            "title": "Withdraw the match confirmation?",
+            "submit": "Withdraw confirmation",
+            "done": "Match confirmation withdrawn"
+          }
+        },
+        "effects": {
+          "starts": "The account starts being read.",
+          "claimed": "If the club is claimed, the account stays paused.",
+          "publishes": "Its events that waited for the match alone are published.",
+          "staysPaused": "The source stays paused.",
+          "stops": "The account is no longer read.",
+          "keepsWaiting": "Its waiting events stay in the review queue.",
+          "unpublishes": "Its published events go back to the review queue.",
+          "keepsReading": "The account is still read; its new events wait for review.",
+          "final": "The official list does not confirm this match again.",
+          "children": "The pages and calendars this source found get the same decision; the ones you decided on yourself do not change."
+        },
+        "eventsLink": "Its records in the review queue",
+        "sourceLink": "Source settings"
+      },
+      "import": {
+        "title": "Import CSV",
+        "intro": "Adds the club accounts of one university. Accounts matched by name wait for their match to be confirmed.",
+        "university": "University",
+        "choose": "Choose",
+        "file": "CSV file",
+        "fileHint": "UTF-8, comma-separated, at most 1 MB and 1000 accounts. The header needs kulup_adi and platform columns (instagram, x_twitter, facebook, linkedin, tiktok, linktree).",
+        "invalid": "Could not read the file. Check the header row, the column names and the limit of 1000 accounts.",
+        "encoding": "Could not read the Turkish letters in the file. Save it as UTF-8 and try again.",
+        "submit": "Import",
+        "result": "{count, plural, one {# account} other {# accounts}} added",
+        "counts": "{existing, plural, one {# account was} other {# accounts were}} already there, {skipped, plural, one {# account} other {# accounts}} skipped.",
+        "skipped": "Skipped",
+        "line": "Line {line}",
+        "reasons": {
+          "bad_handle": "Could not read the account name",
+          "university_not_found": "University not found",
+          "club_missing": "No club name",
+          "club_not_found": "Club not found",
+          "club_ambiguous": "Matches more than one club",
+          "club_university_mismatch": "The club is at another university",
+          "opted_out": "The account’s owner asked that it not be read",
+          "invalid": "The account was not accepted"
+        },
+        "matchesLink": "Match queue"
       },
       "optOut": {
         "title": "Stop reading an account",
@@ -9310,12 +9415,13 @@
         "extractorOff": "The language model is off; the page was not read",
         "unsupported": "This kind of source is not supported yet",
         "contentMismatch": "The club’s site seems to have changed hands",
-        "youtubeApiOff": "No YouTube API key; reopen the source once a key is set",
+        "youtubeApiOff": "No YouTube API key; the source reopens by itself once a key is set",
         "youtubeQuota": "The daily YouTube quota is spent; it will be retried tomorrow",
         "youtubeRateLimited": "YouTube limited the request rate; the next run will retry",
         "youtubeKeyRefused": "YouTube refused the key; tell the technical team",
         "rejectedEntries": "Some entries were rejected",
-        "unknown": "The run failed"
+        "unknown": "The run failed",
+        "linktreeOff": "Reading Linktree is off"
       }
     }
   },

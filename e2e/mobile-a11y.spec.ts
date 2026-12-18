@@ -17,6 +17,7 @@ import {
   CONVERSATION_SUBJECT,
   FEED_KIND_CURSOR,
   INTERESTED_REPORT_ID,
+  MATCH_SOURCES,
   MESSAGE_REPORT_ID,
   NO_RESULT_QUERY,
   OPPORTUNITY_TITLE,
@@ -981,6 +982,121 @@ test.describe('oturumlu', () => {
       /\/admin\/toplama\/kaynaklar$/,
     );
     await expect(page.getByRole('region', { name: tr.admin.home.recent.title })).toBeVisible();
+  });
+
+  test('eşleme kuyruğu (WEB-147): kulüp, hesap, karar onaydan sonra gider, sonuç; CSV satır hataları', async ({
+    page,
+  }) => {
+    const M = tr.admin.ingest.matches;
+    const I = tr.admin.ingest.import;
+    const PATH = '/admin/toplama/eslemeler';
+    const [waiting, reading, stopped] = MATCH_SOURCES;
+    const patches: unknown[] = [];
+    await page.route(`**/api/v1/admin/ingest/sources/${waiting!.id}/settings`, (route) => {
+      patches.push(route.request().postDataJSON());
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          ...waiting,
+          club_verified: true,
+          enabled: true,
+          health: 'healthy',
+          paused_reason: undefined,
+          runs: [],
+        }),
+      });
+    });
+    await audit(page, PATH);
+    // 360 px'de tablo satırı karttır (`display` değişir, satır rolü düşer): öğe adıyla.
+    const row = (label: string) => page.locator('tbody tr').filter({ hasText: label });
+    await expect(row(waiting!.label).getByText(M.foundVia.club_site)).toBeVisible();
+    await expect(row(waiting!.label).getByText(M.waiting)).toBeVisible();
+    await expect(row(reading!.label).getByText(M.reading)).toBeVisible();
+    const reject = new RegExp(`^${M.decisions.reject.open}`);
+    await expect(row(reading!.label).getByRole('button', { name: reject })).toBeVisible();
+    await expect(row(stopped!.label)).toHaveCount(0);
+
+    await row(waiting!.label)
+      .getByRole('button', { name: new RegExp(`^${M.decisions.confirm.open}`) })
+      .click();
+    const dialog = page.getByRole('alertdialog', { name: M.decisions.confirm.title });
+    await expect(dialog.getByText(M.effects.starts)).toBeVisible();
+    await expectPageChecks(page, `${PATH} (onay penceresi)`, { modal: true });
+    expect(patches).toEqual([]);
+    await dialog.getByRole('button', { name: M.decisions.confirm.submit, exact: true }).click();
+    await expect(page.getByRole('status', { name: M.decisions.confirm.done })).toBeVisible();
+    expect(patches).toEqual([{ club_verified: true }]);
+
+    await page.route('**/api/v1/admin/ingest/social-sources/import', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          created: 1,
+          existing: 0,
+          skipped: 1,
+          rows: [
+            { index: 0, line: 2, column: 'instagram', status: 'created', club_verified: false },
+            {
+              index: 1,
+              line: 3,
+              column: 'instagram',
+              handle: 'ornek.kulup',
+              status: 'skipped',
+              reason: 'club_not_found',
+              club_verified: false,
+            },
+          ],
+        }),
+      }),
+    );
+
+    // Reddedilenler ayrı süzgeçte; orada yalnız onay verilebilir.
+    await audit(page, `${PATH}?durum=refused`);
+    await expect(row(stopped!.label)).toBeVisible();
+    await expect(row(waiting!.label)).toHaveCount(0);
+    await expect(row(stopped!.label).getByRole('button', { name: reject })).toHaveCount(0);
+
+    await page.getByRole('button', { name: I.title, exact: true }).click();
+    const sheet = page.getByRole('dialog', { name: I.title });
+    await sheet.getByLabel(I.university).selectOption({ index: 1 });
+    await sheet.getByLabel(I.file).setInputFiles({
+      name: 'kulupler.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from('kulup_adi,instagram\nÖrnek Kulübü,ornek\nBaşka Kulüp,ornek.kulup\n'),
+    });
+    await sheet.getByRole('button', { name: I.submit, exact: true }).click();
+    await expect(
+      sheet.getByText(`Satır 3 · instagram · ornek.kulup: ${I.reasons.club_not_found}`),
+    ).toBeVisible();
+    await expectPageChecks(page, `${PATH} (CSV sonucu)`, { modal: true });
+  });
+
+  test('eşleme kuyruğu 1280 px (WEB-147): karar düğmeleri yan yana, hesap adı bölünmez, taşma yok', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/admin/toplama/eslemeler');
+    const { label, handle } = MATCH_SOURCES[0]!;
+    const row = page.locator('tbody tr').filter({ hasText: label });
+    await expect(row.getByRole('button')).toHaveCount(2);
+    const tops = await row
+      .getByRole('button')
+      .evaluateAll((buttons) => buttons.map((b) => b.getBoundingClientRect().top));
+    expect(tops[0]).toBe(tops[1]);
+    // Ad tek satır kutusunda: ortasından bölünen sözcük iki kutu verirdi.
+    const boxes = await row.getByRole('link', { name: label }).evaluate((link, name) => {
+      const text = link.firstChild!;
+      const start = text.textContent!.indexOf(name);
+      const range = document.createRange();
+      range.setStart(text, start);
+      range.setEnd(text, start + name.length);
+      return range.getClientRects().length;
+    }, handle);
+    expect(boxes).toBe(1);
+    const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(scrollWidth).toBeLessThanOrEqual(1280);
   });
 
   test('vergi kimliği incelemesi (WEB-091): süzgeçli kuyruk, bekleme zamanı, If-Match’li karar, taraf 403 metni', async ({
