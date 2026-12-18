@@ -59,6 +59,7 @@ describe('robots.txt', () => {
         '/universiteler/odtu',
         '/etkinlikler',
         '/etkinlikler/0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c04-bahar-kariyer-gunu',
+        '/etkinlikler/toplanan/0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c04',
         '/gonderiler/0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c04',
       ]) {
         expect(allowed(rules, `${prefix}${path}`), `${prefix}${path}`).toBe(true);
