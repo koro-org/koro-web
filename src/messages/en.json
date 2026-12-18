@@ -3218,7 +3218,10 @@
       "university_mismatch": "This club is not at your verified university; you can only claim clubs of your own university."
     },
     "entitlements": {
-      "not_entitled": "You have no available entitlement for this feature. You can buy one in the offering catalogue."
+      "not_entitled": "You have no available entitlement for this feature. You can buy one in the offering catalogue.",
+      "invalid_grant": "The right cannot be granted with these details. Check the type, the quantity and the dates.",
+      "invalid_state": "This right cannot be revoked: it has expired or its state changed. Reload the page.",
+      "org_not_company": "Rights are for companies only. Check the organization you selected."
     },
     "events": {
       "already_registered": "You are already registered for this event.",
@@ -3250,7 +3253,8 @@
       "rejected": "The file could not be processed. Upload another file.",
       "size_mismatch": "The file was damaged during the upload. Try again.",
       "storage_unavailable": "File storage is not available right now. Try again a little later.",
-      "too_large": "The file is too large for this use."
+      "too_large": "The file is too large for this use.",
+      "not_uploading": "This file is already uploaded. Reload the page; if the file is not there, upload it again."
     },
     "idempotency": {
       "in_progress": "Your request is still being processed. Wait a moment and reload the page.",
@@ -3322,7 +3326,12 @@
       "unknown_user": "There is no user with this ID."
     },
     "ledger": {
-      "invalid_state": "The payout is not in a state for this action. Reload the page."
+      "invalid_state": "The payout is not in a state for this action. Reload the page.",
+      "bank_account_changed": "The payee’s approved bank account changed after the payout was prepared. Cancel this payout and prepare a new one.",
+      "line_not_payable": "One of the lines can no longer be paid out; it may be refunded or in another payout. Reload the page and select again.",
+      "model_not_enabled": "Payments for this order’s commerce model cannot be processed yet. Tell the technical team.",
+      "negative_payee_balance": "The payee’s balance does not cover this amount. Check the balance and the pending payouts.",
+      "nothing_payable": "This payee has no line that can be paid out right now."
     },
     "messaging": {
       "invalid_state": "This request is no longer awaiting an answer.",
@@ -3362,7 +3371,13 @@
       "refund_request_open": "This line has a refund request waiting for a decision; wait for it or withdraw it before opening a new one.",
       "refund_request_window_closed": "The refund request window for this line has ended.",
       "invalid_state": "This cannot be done while the record is in this state (e.g. the request is already decided).",
-      "line_in_payout": "The line is in an open payout; the payout has to finish before a refund."
+      "line_in_payout": "The line is in an open payout; the payout has to finish before a refund.",
+      "collection_exceeds_receivable": "The transfer is more than can still be collected for this line. Select another line or check the pending collections.",
+      "duplicate_bank_reference": "A transfer with this bank reference is already recorded. Check the transfer list.",
+      "iban_in_use": "Another collection account uses this IBAN. Check the account list.",
+      "nothing_due": "No payment is expected for this order. Check the order’s payment status.",
+      "order_reference_mismatch": "The reference code does not match the selected order. Check the code and the order.",
+      "transfer_already_matched": "This transfer is already matched to an order. Reload the page."
     },
     "students": {
       "cv_limit": "You can upload at most 3 CVs. Delete one to upload a new one.",
@@ -3436,7 +3451,8 @@
       "buyer_party_required": "An order needs verified billing details of the company.",
       "commission_exceeds_share": "This item’s platform commission exceeds the seller’s share; the offering cannot be bought now. Remove it from the cart or contact the platform team.",
       "dispute_window_closed": "The dispute window of this line has ended.",
-      "refund_exceeds_paid": "The amount is more than can be refunded for this line."
+      "refund_exceeds_paid": "The amount is more than can be refunded for this line.",
+      "amount_exceeds_due": "The amount is more than the order still owes. Reload the page and try again."
     },
     "parties": {
       "iban_invalid": "The IBAN is invalid. Check the 26-character IBAN starting with TR.",
@@ -3445,7 +3461,11 @@
       "invalid_state": "This can’t be done in the record’s current state.",
       "empty_patch": "Nothing changed.",
       "org_not_company": "Billing details are for companies only.",
-      "tax_id_taken": "Another billing detail with this tax number exists."
+      "tax_id_taken": "Another billing detail with this tax number exists.",
+      "natural_person_payee": "A person or a sole proprietorship cannot be a payee; the payee must be a foundation, university, association or institution.",
+      "payee_exists": "This legal party is already a payee of the organization. Use the existing record.",
+      "platform_exists": "Koro’s legal party already exists; there can be only one. Edit the existing record.",
+      "verification_incomplete": "Something is missing for the verification: the tax number and address must be filled in and the legal party verified."
     },
     "billing": {
       "invalid_state": "This can’t be done in the invoice’s current state.",
@@ -3468,6 +3488,9 @@
       "invalid_state": "The record is not in a state for this action.",
       "unknown_pilot": "This pilot university is not known.",
       "account_opted_out": "This account’s owner asked that it not be read. The source cannot be added or turned on until the opt-out is taken back."
+    },
+    "page": {
+      "invalid_cursor": "The rest of the list could not be opened. Reload the page and start from the top."
     }
   },
   "errorPages": {

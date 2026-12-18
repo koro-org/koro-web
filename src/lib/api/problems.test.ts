@@ -16,6 +16,46 @@ function keysOf(obj: object, prefix = ''): string[] {
 const trKeys = new Set(keysOf(tr));
 const has = (key: string) => trKeys.has(key);
 
+/**
+ * Metni bilerek olmayan kodlar: web'in çağırdığı hiçbir uç bunları kullanıcıya göstermez (koddan doğrulandı, WEB-138).
+ * Yeni kod (api:sync) ya `errors.*` metni alır ya da nedeniyle buraya yazılır; gelirse durum kodunun genel metni çıkar.
+ */
+const NOT_FROM_WEB: Readonly<Record<string, readonly string[]>> = {
+  'denetim kaydının iç denetimi ve günlük kök işi': [
+    'audit.archive_conflict',
+    'audit.invalid_event',
+    'audit.root_exists',
+    'audit.secret_metadata',
+  ],
+  'iç tutarlılık: hak birimi her istekte yeni kimliğe yazılır, defter kaydını Go kurar': [
+    'entitlements.ref_conflict',
+    'entitlements.usage_released',
+    'ledger.invalid_transaction',
+    'ledger.ref_conflict',
+    'ledger.unbalanced',
+  ],
+  'yalnız işçi ya da komut satırı': [
+    'identity.bootstrap_refused',
+    'notify.commercial_disabled',
+    'notify.delivery_failed',
+    'notify.delivery_in_flight',
+    'notify.delivery_rejected',
+    'notify.not_in_worker',
+  ],
+  'web bu ucu çağırmaz (hızlı içe aktarma, mobil bildirim belirteci)': [
+    'ingest.quick_import_images_off',
+    'notify.push_token_not_found',
+  ],
+  'web hatayı yutar (bağlanmamış dosyayı silme, tarayıcı aboneliğini kapatma)': [
+    'files.referenced',
+    'notify.web_push_subscription_not_found',
+  ],
+  'web geçersiz değeri göndermez (`statsRange`; kullanıcı kimliği kayıttan gelir)': [
+    'kvkk.invalid_period',
+    'notify.not_found',
+  ],
+};
+
 describe('çeviriler', () => {
   it('tr ve en aynı anahtarları taşır', () => {
     expect(keysOf(en).sort()).toEqual([...trKeys].sort());
@@ -39,6 +79,11 @@ describe('çeviriler', () => {
   it('tüm platform (önceksiz) kodlarının çevirisi var', () => {
     const missing = [...problemCodes].filter((c) => !c.includes('.')).filter((c) => !has(`errors.${c}`));
     expect(missing).toEqual([]);
+  });
+
+  it('her modül kodunun metni var ya da web’den gelmediği yazılı; liste bayatlamaz (WEB-138)', () => {
+    const untranslated = [...problemCodes].filter((c) => !has(`errors.${c}`));
+    expect(untranslated.sort()).toEqual(Object.values(NOT_FROM_WEB).flat().sort());
   });
 });
 

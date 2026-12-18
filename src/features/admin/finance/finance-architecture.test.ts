@@ -213,8 +213,10 @@ describe('finans yönetimi: IBAN', () => {
       readFileSync(join(src, 'features/payees/components/bank-account-form.tsx'), 'utf8'),
     );
     expect(form).toMatch(
-      /const headers = idempotency\.headers\(await bodyDigest\(command\)\);\s*return okData\(\s*await adminSubmitBankAccount\(payeeId, \{ \.\.\.command, reauth: proof \}, \{ headers \}\)/,
+      /const headers = idempotency\.headers\(await bodyDigest\(command\)\);\s*const body = \{ \.\.\.command, reauth: proof \};/,
     );
+    expect(form).toMatch(/adminSubmitBankAccount\(payeeId, body, \{ headers \}\)/);
+    expect(form).toMatch(/submitPayeeBankAccount\(orgId, payeeId, body, \{ headers \}\)/);
     expect(form).toMatch(/uploads\.begin\(await bodyDigest\(account\), \[evidence\]\)/);
   });
 });

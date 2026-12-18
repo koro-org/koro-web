@@ -104,8 +104,7 @@ describe('banka hesabı başvurusu', () => {
         reauth: { password: 'gizli-parola' },
       },
     ]);
-    // Gövdenin kopyasını tutan anahtar yok.
-    expect(keys).toEqual([null]);
+    expect(keys).toEqual([expect.stringMatching(/^[A-Za-z0-9_-]{8,}$/)]);
     expect(screen.getByText(new RegExp(MASKED.replace(/\*/g, '\\*')))).toBeTruthy();
     expect(document.body.innerHTML).not.toContain(IBAN);
     expect(document.body.innerHTML).not.toContain('gizli-parola');

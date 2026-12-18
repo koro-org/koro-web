@@ -3218,7 +3218,10 @@
       "university_mismatch": "Bu kulüp doğrulanmış üniversitenin kulübü değil; yalnız kendi üniversitenin kulüplerini sahiplenebilirsin."
     },
     "entitlements": {
-      "not_entitled": "Bu özellik için kullanılabilir hakkın yok. Teklif kataloğundan alabilirsin."
+      "not_entitled": "Bu özellik için kullanılabilir hakkın yok. Teklif kataloğundan alabilirsin.",
+      "invalid_grant": "Hak bu bilgilerle verilemiyor. Türü, miktarı ve tarih aralığını kontrol et.",
+      "invalid_state": "Bu hak geri alınamaz: süresi dolmuş ya da durumu değişmiş. Sayfayı yenile.",
+      "org_not_company": "Hak yalnız şirketlere verilir. Seçtiğin kuruluşu kontrol et."
     },
     "events": {
       "already_registered": "Bu etkinliğe zaten kaydın var.",
@@ -3250,7 +3253,8 @@
       "rejected": "Dosya işlenemedi. Başka bir dosya yükle.",
       "size_mismatch": "Dosya yüklenirken bozuldu. Tekrar dene.",
       "storage_unavailable": "Dosya deposu şu anda kullanılamıyor. Biraz sonra tekrar dene.",
-      "too_large": "Dosya bu kullanım için çok büyük."
+      "too_large": "Dosya bu kullanım için çok büyük.",
+      "not_uploading": "Bu dosyanın yüklemesi zaten tamamlanmış. Sayfayı yenile; dosya görünmüyorsa yeniden yükle."
     },
     "idempotency": {
       "in_progress": "İsteğin hâlâ işleniyor. Biraz bekleyip sayfayı yenile.",
@@ -3322,7 +3326,12 @@
       "unknown_user": "Bu kimlikte bir kullanıcı yok."
     },
     "ledger": {
-      "invalid_state": "Hakediş bu işleme uygun durumda değil. Sayfayı yenile."
+      "invalid_state": "Hakediş bu işleme uygun durumda değil. Sayfayı yenile.",
+      "bank_account_changed": "Hakediş hazırlandıktan sonra alacaklının onaylı banka hesabı değişti. Bu hakedişi iptal edip yenisini hazırla.",
+      "line_not_payable": "Kalemlerden biri artık ödenemiyor; iade edilmiş ya da başka bir hakedişe alınmış olabilir. Sayfayı yenileyip yeniden seç.",
+      "model_not_enabled": "Bu siparişin ticaret modeli için ödeme henüz işlenemiyor. Teknik ekibe bildir.",
+      "negative_payee_balance": "Alacaklının bakiyesi bu tutarı karşılamıyor. Bakiyeyi ve bekleyen hakedişleri kontrol et.",
+      "nothing_payable": "Bu alacaklının şu an ödenebilecek kalemi yok."
     },
     "messaging": {
       "invalid_state": "Bu talep artık yanıt beklemiyor.",
@@ -3362,7 +3371,13 @@
       "refund_request_open": "Bu kalemin karar bekleyen bir iade talebi var; yenisini açmadan önce onun sonuçlanmasını bekle ya da geri çek.",
       "refund_request_window_closed": "Bu kalem için iade talep süresi doldu.",
       "invalid_state": "Bu kayıt bu durumdayken bu işlem yapılamaz (ör. talep karara bağlandı).",
-      "line_in_payout": "Kalem açık bir hakediş ödemesinde; iade için önce hakediş ödemesinin sonuçlanması gerekir."
+      "line_in_payout": "Kalem açık bir hakediş ödemesinde; iade için önce hakediş ödemesinin sonuçlanması gerekir.",
+      "collection_exceeds_receivable": "Havale tutarı, bu kalemin tahsil edilebilecek alacağından fazla. Başka bir kalem seç ya da bekleyen tahsilatları kontrol et.",
+      "duplicate_bank_reference": "Bu banka referansıyla kayıtlı bir havale zaten var. Havale listesini kontrol et.",
+      "iban_in_use": "Bu IBAN başka bir tahsilat hesabında kullanılıyor. Hesap listesini kontrol et.",
+      "nothing_due": "Bu sipariş için beklenen bir ödeme yok. Siparişin ödeme durumunu kontrol et.",
+      "order_reference_mismatch": "Referans kodu seçilen siparişle eşleşmiyor. Kodu ve siparişi kontrol et.",
+      "transfer_already_matched": "Bu havale zaten bir siparişle eşleştirilmiş. Sayfayı yenile."
     },
     "students": {
       "cv_limit": "En çok 3 CV yükleyebilirsin. Yenisini yüklemek için birini sil.",
@@ -3436,7 +3451,8 @@
       "buyer_party_required": "Sipariş için şirketin doğrulanmış bir fatura bilgisi gerekir.",
       "commission_exceeds_share": "Bu kalemin platform komisyonu satıcının payını aşıyor; teklif şu an satın alınamıyor. Kalemi sepetten çıkar ya da platform ekibine başvur.",
       "dispute_window_closed": "Bu kalem için itiraz süresi doldu.",
-      "refund_exceeds_paid": "Tutar, bu kalemden iade edilebilecek tutarı aşıyor."
+      "refund_exceeds_paid": "Tutar, bu kalemden iade edilebilecek tutarı aşıyor.",
+      "amount_exceeds_due": "Tutar, siparişin kalan borcundan fazla. Sayfayı yenileyip tekrar dene."
     },
     "parties": {
       "iban_invalid": "IBAN geçersiz. TR ile başlayan 26 karakterlik IBAN’ı kontrol et.",
@@ -3445,7 +3461,11 @@
       "invalid_state": "Kayıt bu durumdayken bu işlem yapılamaz.",
       "empty_patch": "Değişiklik yok.",
       "org_not_company": "Fatura bilgisi yalnız şirketler için oluşturulur.",
-      "tax_id_taken": "Bu vergi numarasıyla kayıtlı başka bir fatura bilgisi var."
+      "tax_id_taken": "Bu vergi numarasıyla kayıtlı başka bir fatura bilgisi var.",
+      "natural_person_payee": "Gerçek kişi ve şahıs şirketi alacaklı olamaz; alacaklı bir vakıf, üniversite, dernek ya da kurum olmalı.",
+      "payee_exists": "Bu hukuki taraf bu kuruluşun zaten alacaklısı. Var olan kaydı kullan.",
+      "platform_exists": "Koro’nun hukuki tarafı zaten kayıtlı; ikincisi açılamaz. Var olan kaydı düzenle.",
+      "verification_incomplete": "Doğrulama için eksik var: vergi numarası ve adres girilmiş, hukuki taraf doğrulanmış olmalı."
     },
     "billing": {
       "invalid_state": "Fatura bu durumdayken bu işlem yapılamaz.",
@@ -3468,6 +3488,9 @@
       "invalid_state": "Kayıt bu işlem için uygun durumda değil.",
       "unknown_pilot": "Bu pilot üniversite tanınmıyor.",
       "account_opted_out": "Bu hesabın sahibi okunmamasını istedi. Çıkış geri alınmadan kaynak eklenemez ya da açılamaz."
+    },
+    "page": {
+      "invalid_cursor": "Listenin devamı açılamadı. Sayfayı yenileyip baştan başla."
     }
   },
   "errorPages": {

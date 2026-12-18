@@ -39,15 +39,15 @@ import { trIbanSchema } from '../iban';
  *
  * IBAN güvenliği:
  * - istemcide yalnız biçim ön denetimi (`TR` + 24 rakam, mod-97); asıl denetim Go'da (422 `parties.iban_invalid`);
- * - tam IBAN yalnız girdide ve o isteğin gövdesindedir: sorgu/mutation önbelleği yok (ham istek), `Idempotency-Key`
- *   yok (kuruluş yüzeyi; çift başvuruyu Go 409 `parties.bank_account_pending` ile
- *   zaten reddeder), tarayıcı otomatik doldurma kapalı, başarıdan sonra form boşaltılır;
+ * - tam IBAN yalnız girdide ve o isteğin gövdesindedir: sorgu/mutation önbelleği yok (ham istek), tarayıcı otomatik
+ *   doldurma kapalı, başarıdan sonra form boşaltılır;
+ * - `Idempotency-Key` ve tutulan yükleme hesabın özetine bağlıdır (`bodyDigest`; tutucuda IBAN ya da yeniden doğrulama
+ *   kanıtı yok): yanıtı kaybolan başvuru aynı kanıt dosyasıyla yinelenir, Go ilk yanıtı verir (409
+ *   `parties.bank_account_pending` değil; WEB-137, WEB-138);
  * - sonuç ve liste yalnız Go'nun maskeli değerini gösterir.
  *
  * Finans yönetimi (WEB-017, `surface="admin"`) aynı formu `adminSubmitBankAccount` ile kullanır: başvuran yönetici
  * 1. gözdür, hesap `pending_approval` başlar ve **farklı** bir yönetici onaylar; kanıt yine alacaklının org'u adına.
- * Yönetim `Idempotency-Key` gönderir (WEB-137): anahtar hesabın özetine bağlı (`bodyDigest`; tutucuda IBAN ya da kanıt
- * yok), yanıtı kaybolan başvuru aynı kanıt dosyasıyla yinelenir ve Go ilk yanıtı verir.
  */
 const B = SubmitPayeeBankAccountBody.shape;
 
@@ -121,25 +121,17 @@ export function BankAccountForm({
               ...(values.bank_name ? { bank_name: values.bank_name } : {}),
               iban: values.iban,
             };
-            if (surface === 'org') {
-              return uploadAndAttach(
-                evidence,
-                'bank_account_evidence',
-                async (fileId) => {
-                  const body = { ...account, evidence_file_id: fileId, reauth: proof };
-                  return okData(await submitPayeeBankAccount(orgId, payeeId, body));
-                },
-                { orgId },
-              );
-            }
             return uploadAndAttach(
               evidence,
               'bank_account_evidence',
               async (fileId) => {
                 const command = { ...account, evidence_file_id: fileId };
                 const headers = idempotency.headers(await bodyDigest(command));
+                const body = { ...command, reauth: proof };
                 return okData(
-                  await adminSubmitBankAccount(payeeId, { ...command, reauth: proof }, { headers }),
+                  surface === 'admin'
+                    ? await adminSubmitBankAccount(payeeId, body, { headers })
+                    : await submitPayeeBankAccount(orgId, payeeId, body, { headers }),
                 );
               },
               { orgId, keeper: uploads.begin(await bodyDigest(account), [evidence]) },
