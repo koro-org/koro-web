@@ -232,7 +232,8 @@ export async function registerAccount(
   if (persona === 'student') {
     await main.getByLabel(tr.auth.fields.birthDate, { exact: true }).fill('2003-05-20');
   }
-  await main.getByLabel(tr.auth.fields.termsAccepted, { exact: true }).check();
+  // 2. adımda tek kutu vardır: zorunlu kullanım koşulları (isteğe bağlı rızalar kayıtta sorulmaz; WEB-128).
+  await main.getByRole('checkbox').check();
   const since = new Date();
   await main.getByRole('button', { name: tr.auth.register.submit, exact: true }).click();
   await expect(main.getByRole('heading', { name: tr.auth.register.doneTitle })).toBeVisible();

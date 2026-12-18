@@ -27,8 +27,8 @@ import { PRIVACY_CONSENT_PURPOSES } from './privacy-form';
  * ve metin düğmesi: "İzin ver" (gösterilen metnin kanıtıyla) ya da "Geri çek" (her zaman serbest). Gizlilik ayarlarının
  * aynası olan amaçlar (keşfedilebilirlik, iletişim paylaşımı) aynı sayfanın "Görünürlük" anahtarlarında yönetilir: o
  * form varsa burada tekrarlanmaz, yoksa (öğrenci profili yok) yalnız durumuyla görünür. Toplanamayan ya da etkinlik
- * kaydına bağlı (`scope_id`) güncel rızalar aynı listede, yalnız geri çekilebilir. Kayıt başına verilen bir amacın
- * metni burada da çıkar (sözleşmede amacın kapsam türü yok); izin verme Go'da 422 `consent.scope_required` olur.
+ * kaydına bağlı (`scope_id`) güncel rızalar aynı listede, yalnız geri çekilebilir; kayıt başına verilen amaçların metni
+ * çıkmaz (`collectableConsents`). İsteğe bağlı rızalar kayıt formunda sorulmaz (Q-101), ilk kez burada verilir.
  * Tarihçe ("Geçmiş") açılır bölümde, imleçle sayfalanır.
  */
 const MIRRORED = new Set<string>(Object.values(PRIVACY_CONSENT_PURPOSES));

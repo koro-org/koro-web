@@ -1367,7 +1367,6 @@
       "lastName": "Last name",
       "birthDate": "Your date of birth",
       "persona": "I am",
-      "consents": "Optional permissions",
       "totpCode": "Code",
       "recoveryCode": "Recovery code",
       "smsCode": "SMS code",
@@ -1411,8 +1410,6 @@
       "title": "Create account",
       "submit": "Create account",
       "eduHint": "Your school email also verifies that you are a student.",
-      "consentsHint": "These permissions are optional; you can sign up without them. You can change them later in your profile.",
-      "readText": "Read the text",
       "noticesLoading": "Loading the texts…",
       "noticesRetry": "Try again",
       "noticesUnavailable": "Sign-up is not possible right now: the required information text could not be loaded. Try again later.",
@@ -1425,7 +1422,7 @@
       "detailsTitle": "Tell us a bit about you",
       "continue": "Continue",
       "forEvent": "Create an account for {event}",
-      "termsLink": "Terms of use",
+      "termsLabel": "I have read and accept the <link>terms of use</link>.",
       "privacyLine": "Read how your personal data is processed in the <link>privacy notice</link>.",
       "newTab": "(opens in a new tab)",
       "resend": "Send the email again",
@@ -2999,7 +2996,7 @@
     }
   },
   "terms": {
-    "required": "You need to accept the terms of use to continue.",
+    "required": "Accept to continue.",
     "gate": {
       "title": "The terms of use have been updated",
       "intro": "To keep using Koro, read and accept the current terms of use.",

@@ -25,7 +25,9 @@ function noticesFor(audiences: string[]) {
 
 const CONTINUE = { name: 'Devam et' };
 const SUBMIT = { name: 'Hesap oluştur' };
-const TERMS_BOX = 'Kullanım koşullarını okudum, kabul ediyorum';
+/** Kutunun adı bağlantının "(yeni sekmede açılır)" metnini de taşır; hata özeti düz metni yazar. */
+const TERMS_BOX = /^Kullanım koşullarını.* okudum, kabul ediyorum\.$/;
+const TERMS_LABEL = 'Kullanım koşullarını okudum, kabul ediyorum';
 
 /** Kişi türü (varsayılan öğrenci) → 1. adım → 2. adım; öğrencinin bilgileri yazılır. */
 async function fillStudent(user = userEvent.setup()) {
@@ -74,7 +76,7 @@ describe('RegisterForm (koro-design B13)', () => {
     expect(screen.getByLabelText('Ad')).toBeTruthy();
   });
 
-  it('kişiliğin metinlerini ister; zorunlu koşul kutusu + yalnız toplanabilir rıza kutusu, boş', async () => {
+  it('kişiliğin metinlerini ister; tek kutu zorunlu koşullar, boş; isteğe bağlı rıza sorulmaz (Q-101)', async () => {
     const audiences: string[] = [];
     server.use(noticesFor(audiences));
     renderWithProviders(<RegisterForm />);
@@ -83,13 +85,9 @@ describe('RegisterForm (koro-design B13)', () => {
     const terms = (await screen.findByRole('checkbox', { name: TERMS_BOX })) as HTMLInputElement;
     expect(terms.checked).toBe(false);
     expect(terms.required).toBe(true);
-    const consent = screen.getByRole('checkbox', {
-      name: 'Kampanya e-postaları',
-    }) as HTMLInputElement;
-    expect(consent.checked).toBe(false);
-    expect(screen.queryByRole('checkbox', { name: 'Kampanya SMS' })).toBeNull();
-    // aydınlatma metni onay kutusu değildir
-    expect(screen.getAllByRole('checkbox')).toHaveLength(2);
+    // Go toplanabilir rıza metni verse de kutusu yok; aydınlatma metni onay kutusu değildir.
+    expect(screen.getAllByRole('checkbox')).toEqual([terms]);
+    expect(screen.queryByText('Kampanya e-postaları')).toBeNull();
     expect(audiences).toEqual(['student']);
   });
 
@@ -104,9 +102,12 @@ describe('RegisterForm (koro-design B13)', () => {
     await user.type(screen.getByLabelText('Parola'), 'uzun-ve-ozel-bir-parola');
     await user.click(screen.getByRole('button', CONTINUE));
 
-    const terms = await screen.findByRole('link', { name: /Kullanım koşulları/ });
+    const terms = await screen.findByRole('link', { name: /^Kullanım koşullarını/ });
     expect(terms.getAttribute('href')).toContain('/kullanim-kosullari?kitle=company');
     expect(terms.getAttribute('target')).toBe('_blank');
+    expect(terms.closest('label')?.textContent).toBe(
+      'Kullanım koşullarını (yeni sekmede açılır) okudum, kabul ediyorum.',
+    );
     const privacy = screen.getByRole('link', { name: /aydınlatma metninde/ });
     expect(privacy.getAttribute('href')).toContain('/aydinlatma-metni?kitle=company');
     expect(screen.queryByLabelText('Doğum tarihin')).toBeNull();
@@ -124,7 +125,6 @@ describe('RegisterForm (koro-design B13)', () => {
     renderWithProviders(<RegisterForm />);
     const user = await fillStudent();
     await user.click(await screen.findByRole('checkbox', { name: TERMS_BOX }));
-    await user.click(screen.getByRole('checkbox', { name: 'Kampanya e-postaları' }));
     await user.click(screen.getByRole('button', SUBMIT));
 
     const done = await screen.findByRole('heading', { name: 'E-postanı kontrol et.' });
@@ -141,13 +141,6 @@ describe('RegisterForm (koro-design B13)', () => {
         locale: 'tr-TR',
         privacy_notice_version_id: privacyNotice.notice_version_id,
         terms_notice_version_id: termsNotice.notice_version_id,
-        consents: [
-          {
-            purpose_code: 'marketing_email',
-            notice_version_id: marketingConsent.notice_version_id,
-            text_sha256: marketingConsent.body_sha256,
-          },
-        ],
       },
     ]);
     await user.click(screen.getByRole('button', { name: 'E-postayı yeniden gönder' }));
@@ -209,10 +202,12 @@ describe('RegisterForm (koro-design B13)', () => {
     await user.click(screen.getByRole('button', SUBMIT));
 
     const summary = await screen.findByRole('alert');
-    const message = 'Devam etmek için kullanım koşullarını kabul etmelisin.';
-    expect(within(summary).getByRole('link').textContent).toBe(`${TERMS_BOX}: ${message}`);
-    expect(screen.getByRole('checkbox', { name: TERMS_BOX }).getAttribute('aria-invalid')).toBe(
-      'true',
+    const message = 'Devam etmek için kabul et.';
+    expect(within(summary).getByRole('link').textContent).toBe(`${TERMS_LABEL}: ${message}`);
+    const box = screen.getByRole('checkbox', { name: TERMS_BOX });
+    expect(box.getAttribute('aria-invalid')).toBe('true');
+    expect(document.getElementById(box.getAttribute('aria-describedby')!)?.textContent).toBe(
+      message,
     );
     expect(calls.bodies).toEqual([]);
   });
