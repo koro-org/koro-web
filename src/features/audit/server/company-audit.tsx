@@ -41,10 +41,7 @@ export async function renderCompanyAudit(
             title={t('audit.adminOnly')}
             description={t('adminOnlyBody')}
             action={
-              <Link
-                href={ctx.paths.profile}
-                className={buttonVariants({ variant: 'secondary', size: 'sm' })}
-              >
+              <Link href={ctx.paths.profile} className={buttonVariants({ size: 'sm' })}>
                 {t('backToProfile')}
               </Link>
             }

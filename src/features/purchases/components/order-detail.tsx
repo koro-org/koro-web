@@ -131,10 +131,10 @@ function Cizelge({ order: o }: { order: OrderDTO }) {
         })}
       </ol>
       {disputed ? (
-        <p className="m-0 flex flex-wrap items-center gap-x-3 gap-y-2 border-t pt-3">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t pt-3">
           <DurumCipi ton="hata">{t('disputed')}</DurumCipi>
           <Ikincil>{t('disputedNote')}</Ikincil>
-        </p>
+        </div>
       ) : null}
     </YalinKart>
   );
@@ -372,7 +372,7 @@ function Ozet({ order: o, refundHref }: { order: OrderDTO; refundHref: string })
         </h2>
         <p className="m-0 panel-sayi">{para(o.total_amount, o.currency)}</p>
         <Ikincil>{t('summary.amountNote')}</Ikincil>
-        <DescriptionList className="mb-0 panel-govde-kucuk sm:grid-cols-[minmax(0,1fr)_auto] [&_dd]:text-end">
+        <DescriptionList className="mt-2 mb-0 grid-cols-[minmax(0,1fr)_auto] gap-y-2 panel-govde-kucuk sm:grid-cols-[minmax(0,1fr)_auto] [&_dd]:mb-0 [&_dd]:text-end">
           <OrderAmountItems amounts={o} keys={AMOUNTS} />
         </DescriptionList>
       </section>

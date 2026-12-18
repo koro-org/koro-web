@@ -54,7 +54,7 @@ export async function loadCompanyMessages(
           action={
             <Link
               href={ctx.paths.company.contactRequests}
-              className={buttonVariants({ variant: 'secondary', size: 'sm' })}
+              className={buttonVariants({ size: 'sm' })}
             >
               {t('list.contactRequestsLink')}
             </Link>

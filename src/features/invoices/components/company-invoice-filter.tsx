@@ -1,9 +1,8 @@
 import { useTranslations } from 'next-intl';
 
 import { FilterAutoSubmit } from '@/components/koro/filter-auto-submit';
-import { fieldClasses } from '@/components/ui/field';
+import { panelSecimClassName } from '@/components/koro/panel/sayfa';
 import { STATUS_PARAM } from '@/features/org/list';
-import { cn } from '@/lib/utils';
 
 import {
   DIRECTION_PARAM,
@@ -12,11 +11,6 @@ import {
   INVOICE_STATUSES,
   KIND_PARAM,
 } from '../model';
-
-const selectClassName = cn(
-  fieldClasses.control,
-  'w-auto max-w-full rounded-[10px] pr-8 font-medium',
-);
 
 /**
  * Faturaların süzgeci (koro-design `finans.html` `p1-filtre`; WEB-114): yön, tür, durum seçicileri. Bilinçli GET
@@ -82,7 +76,7 @@ export function CompanyInvoiceFilter({
             name={s.name}
             defaultValue={s.value ?? ''}
             data-auto-submit=""
-            className={selectClassName}
+            className={panelSecimClassName}
           >
             <option value="">{s.all}</option>
             {s.options.map((o) => (

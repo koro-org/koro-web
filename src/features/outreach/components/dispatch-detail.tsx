@@ -85,12 +85,12 @@ function Cizelge({ status }: { status: DispatchDTO['status'] }) {
           <li
             key={ad}
             aria-current={hal === 'mevcut' ? 'step' : undefined}
-            className="relative flex flex-1 flex-col items-center gap-2 text-center text-[13px] leading-[18px] font-semibold before:absolute before:top-4 before:right-1/2 before:left-[-50%] before:h-0.5 before:bg-border first:before:hidden"
+            className="relative flex flex-1 flex-col items-center gap-2.5 text-center text-sm before:absolute before:top-[18px] before:right-1/2 before:left-[-50%] before:h-0.5 before:bg-border first:before:hidden"
           >
             <span
               className={cn(
-                'relative z-10 inline-flex size-8 items-center justify-center rounded-full text-sm font-bold',
-                hal === 'tamam' && 'bg-primary text-primary-foreground',
+                'relative z-10 inline-flex size-9.5 items-center justify-center rounded-full text-[15px] font-bold',
+                hal === 'tamam' && 'bg-koro-mor text-koro-mor-ustu',
                 hal === 'mevcut' &&
                   (sorun
                     ? 'bg-card text-destructive ring-2 ring-destructive ring-inset'
@@ -100,7 +100,7 @@ function Cizelge({ status }: { status: DispatchDTO['status'] }) {
             >
               {Simge ? <Simge aria-hidden="true" className="size-4.5" /> : i + 1}
             </span>
-            <span className={hal === 'sirada' ? 'text-muted-foreground' : undefined}>{ad}</span>
+            <span className={hal === 'mevcut' ? 'font-bold' : 'text-muted-foreground'}>{ad}</span>
           </li>
         );
       })}

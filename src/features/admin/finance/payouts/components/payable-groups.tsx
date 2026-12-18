@@ -46,13 +46,15 @@ export function PayableGroups({ groups }: { groups: readonly PayableGroupDTO[] }
             <CardList>
               {g.lines.map((line) => (
                 <CardListItem key={line.line_id}>
-                  <Link href={F.order(line.order_id)}>
-                    {t('order', { orderNo: line.order_no })}
-                  </Link>
-                  {' · '}
-                  {formatMoney(line.amount, g.currency)}
-                  {' · '}
-                  {t('fulfilledAt')} <DateTime iso={line.fulfilled_at} />
+                  <p>
+                    <Link href={F.order(line.order_id)}>
+                      {t('order', { orderNo: line.order_no })}
+                    </Link>
+                    {' · '}
+                    {formatMoney(line.amount, g.currency)}
+                    {' · '}
+                    {t('fulfilledAt')} <DateTime iso={line.fulfilled_at} />
+                  </p>
                 </CardListItem>
               ))}
             </CardList>

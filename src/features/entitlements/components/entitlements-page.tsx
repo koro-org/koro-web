@@ -4,6 +4,7 @@ import { getTranslations } from 'next-intl/server';
 import { OlcerListesi } from '@/components/koro/grafik/olcer';
 import { PanelBaslik, YalinKart } from '@/components/koro/panel/panel-p2';
 import { buttonVariants } from '@/components/ui/button';
+import { gorunumListClassName, gorunumTriggerClassName } from '@/components/ui/tab-styles';
 import { fetchMine } from '@/features/me/server/fetch';
 import type { OrgContext } from '@/features/org/server/context';
 import { Link } from '@/i18n/navigation';
@@ -62,7 +63,7 @@ export async function loadEntitlementsHeader(ctx: OrgContext, current: 'list' | 
       ) : null}
       {/* Prototip `p2-gorunum` (Haklar | Kullanım): iki rota, hap biçimli anahtar (Sonuçlar'daki Kartlar | Tablo gibi). */}
       <nav aria-label={t('viewLabel')}>
-        <ul className="m-0 inline-flex list-none gap-0.5 rounded-full bg-muted p-0.5">
+        <ul className={gorunumListClassName}>
           {(
             [
               { value: 'list', href: paths.entitlements, label: t('tabs.list'), Icon: ListIcon },
@@ -73,9 +74,9 @@ export async function loadEntitlementsHeader(ctx: OrgContext, current: 'list' | 
               <Link
                 href={href}
                 aria-current={value === current ? 'page' : undefined}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm font-semibold text-foreground no-underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring aria-[current=page]:bg-card aria-[current=page]:text-primary aria-[current=page]:ring-1 aria-[current=page]:ring-border aria-[current=page]:ring-inset lg:min-h-8"
+                className={gorunumTriggerClassName}
               >
-                <Icon aria-hidden="true" className="size-4" />
+                <Icon aria-hidden="true" />
                 {label}
               </Link>
             </li>

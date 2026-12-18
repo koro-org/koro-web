@@ -31,10 +31,7 @@ export default function NotFound() {
           title={t('revoked.title')}
           description={t('revoked.body')}
           action={
-            <Link
-              href={paths.contactRequests}
-              className={buttonVariants({ variant: 'secondary', size: 'sm' })}
-            >
+            <Link href={paths.contactRequests} className={buttonVariants({ size: 'sm' })}>
               {t('revoked.action')}
             </Link>
           }

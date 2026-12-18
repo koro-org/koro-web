@@ -1,4 +1,4 @@
-import { useFormatter, useTranslations } from 'next-intl';
+import { useFormatter, useLocale, useTranslations } from 'next-intl';
 
 import { Badge, statusBadgeVariant } from '@/components/ui/badge';
 import { CardList, CardListItem } from '@/components/ui/card-list';
@@ -9,6 +9,16 @@ import type { AdminUserDTO } from '@/lib/api/generated/model';
 import { ADMIN_PATHS } from '@/lib/routes';
 
 import { PlatformRoleName } from '../../components/platform-role-name';
+
+/** Dil etiketinin okunur adı ("tr-TR" → "Türkçe"); tanınmayan etiket olduğu gibi. */
+function languageName(tag: string, locale: string): string {
+  try {
+    const [language = tag] = tag.split('-');
+    return new Intl.DisplayNames([locale], { type: 'language' }).of(language) ?? tag;
+  } catch {
+    return tag;
+  }
+}
 
 /**
  * Hesap özeti (`adminGetUser`; 03 §5.1 `identity.user.read`, 04 §V.5): durum, roller, öğrenci doğrulaması, kulüp dışı
@@ -28,6 +38,7 @@ export function UserSummary({
   const tEdu = useTranslations('profile.edu.statuses');
   const tKind = useTranslations('admin.orgKinds');
   const format = useFormatter();
+  const locale = useLocale();
   const date = (iso: string) => (
     <time dateTime={iso}>
       {format.dateTime(new Date(iso), { dateStyle: 'medium', timeStyle: 'short' })}
@@ -69,11 +80,15 @@ export function UserSummary({
       <dt>{t('lastLogin')}</dt>
       <dd>{user.last_login_at ? date(user.last_login_at) : t('never')}</dd>
       <dt>{t('locale')}</dt>
-      <dd>{user.locale}</dd>
+      <dd>{languageName(user.locale, locale)}</dd>
       {user.birth_date ? (
         <>
           <dt>{t('birthDate')}</dt>
-          <dd>{user.birth_date}</dd>
+          <dd>
+            <time dateTime={user.birth_date}>
+              {format.dateTime(new Date(`${user.birth_date}T12:00:00Z`), { dateStyle: 'long' })}
+            </time>
+          </dd>
         </>
       ) : null}
       <dt>{t('student')}</dt>
@@ -108,10 +123,12 @@ export function UserSummary({
           <CardList>
             {user.memberships.map((m) => (
               <CardListItem key={`${m.org_id}-${m.role}`}>
-                <Link href={ADMIN_PATHS.org(m.org_id)}>
-                  {tKind.has(m.org_kind as never) ? tKind(m.org_kind as never) : m.org_kind}
-                </Link>{' '}
-                · <RoleName role={m.role} />
+                <p>
+                  <Link href={ADMIN_PATHS.org(m.org_id)}>
+                    {tKind.has(m.org_kind as never) ? tKind(m.org_kind as never) : m.org_kind}
+                  </Link>{' '}
+                  · <RoleName role={m.role} />
+                </p>
               </CardListItem>
             ))}
           </CardList>

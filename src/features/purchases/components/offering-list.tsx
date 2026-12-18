@@ -49,10 +49,7 @@ export function OfferingListView({
         title={t('empty')}
         description={t('emptyBody')}
         action={
-          <Link
-            href={paths.company.entitlements}
-            className={buttonVariants({ variant: 'secondary', size: 'sm' })}
-          >
+          <Link href={paths.company.entitlements} className={buttonVariants({ size: 'sm' })}>
             {t('emptyAction')}
           </Link>
         }

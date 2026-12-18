@@ -11,7 +11,8 @@ export const generateMetadata = companyTitle('conversations');
 
 /**
  * Şirketin konuşmaları (WEB-047, BE-162; `listOrgConversations`, işe alım + yönetici → WEB-114 koro-design
- * `mesajlar.html`): solda "Açık | Kapalı" listesi (varsayılan açık), sağda konuşma seçilene kadar kısa yönlendirme.
+ * `mesajlar.html`): solda "Açık | Kapalı" listesi (varsayılan açık), sağda konuşma seçilene kadar kısa yönlendirme
+ * (tek sütunlu dar ekranda yok).
  * Konuşmalar öğrencilerin kabul ettiği iletişim taleplerinden doğar. Önbelleksiz; mesaj metni kişisel veridir.
  */
 export default async function Page({
@@ -26,7 +27,7 @@ export default async function Page({
     const view = await loadCompanyMessages(
       ctx,
       status,
-      <p className="m-0 rounded-2xl px-6 py-8 text-center text-muted-foreground ring-1 ring-border ring-inset">
+      <p className="m-0 hidden rounded-2xl px-6 py-8 text-center text-muted-foreground ring-1 ring-border ring-inset lg:block">
         {t('list.choose')}
       </p>,
     );

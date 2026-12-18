@@ -6,6 +6,7 @@ import { type FormEvent, useId, useState } from 'react';
 import { ClientForm, ClientSubmitButton } from '@/components/forms/client-form';
 import { LoadMore } from '@/components/load-more';
 import { BosDurum } from '@/components/koro/bos-durum';
+import { panelEtiketClassName } from '@/components/koro/panel/sayfa';
 import { buttonVariants } from '@/components/ui/button';
 import { createDataTableColumnHelper, DataTable } from '@/components/ui/data-table';
 import { fieldClasses } from '@/components/ui/field';
@@ -62,7 +63,7 @@ export function StudentListView({ orgId, first }: { orgId: string; first: Studen
         onSubmit={(event) => void search(event)}
         className="flex max-w-120 flex-col gap-1.5"
       >
-        <label htmlFor={inputId} className="panel-baslik-3">
+        <label htmlFor={inputId} className={panelEtiketClassName}>
           {t('search')}
         </label>
         <div className="flex gap-2">
@@ -107,10 +108,7 @@ function Results({ orgId, q, first }: { orgId: string; q?: string; first: Studen
             title={t('empty')}
             description={t('emptyBody')}
             action={
-              <Link
-                href={paths.discovery}
-                className={buttonVariants({ variant: 'secondary', size: 'sm' })}
-              >
+              <Link href={paths.discovery} className={buttonVariants({ size: 'sm' })}>
                 {t('discoveryLink')}
               </Link>
             }

@@ -3,9 +3,10 @@
 import { MenuIcon, PanelLeftCloseIcon, PanelLeftOpenIcon, SearchIcon } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { type ReactNode, Suspense, useCallback, useState } from 'react';
+import { type ReactNode, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { DensityProvider } from '@/components/ui/density';
 import { LinkTabs } from '@/components/ui/link-tabs';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -85,101 +86,108 @@ export function PanelShell({
   useCommandShortcut(togglePalette);
 
   return (
-    <div
-      data-density="panel"
-      data-collapsed={collapsed ? 'true' : 'false'}
-      className="group/panel flex min-h-dvh flex-1 flex-col bg-background"
-    >
-      {banner}
-      <div className="flex min-h-0 flex-1">
-        <aside
-          aria-label={t('sidebar')}
-          className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r bg-secondary lg:flex group-data-[collapsed=true]/panel:w-16"
-        >
-          <div className="flex min-h-14 items-center px-3">{brand}</div>
-          <Located>{(url) => <SideNav nav={nav} url={url} collapsed={collapsed} />}</Located>
-          <div className="flex flex-col gap-1 border-t p-2">
-            {userMenu}
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              className="self-end group-data-[collapsed=true]/panel:self-center"
-              aria-label={collapsed ? t('expand') : t('collapse')}
-              onClick={() => setCollapsed(!collapsed)}
-            >
-              {collapsed ? (
-                <PanelLeftOpenIcon aria-hidden="true" />
-              ) : (
-                <PanelLeftCloseIcon aria-hidden="true" />
-              )}
-            </Button>
-          </div>
-        </aside>
-
-        <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 flex min-h-14 items-center gap-2 border-b bg-background px-4 lg:px-6">
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              className="-ml-2 lg:hidden"
-              aria-label={t('menu')}
-              aria-expanded={drawer}
-              onClick={() => setDrawer(true)}
-            >
-              <MenuIcon aria-hidden="true" />
-            </Button>
-            <Located>{(url) => <Crumbs location={locate(nav, url)} />}</Located>
-            <div className="ml-auto flex items-center gap-2">
+    <DensityProvider value="panel">
+      <div
+        data-density="panel"
+        data-collapsed={collapsed ? 'true' : 'false'}
+        className="group/panel flex min-h-dvh flex-1 flex-col bg-background"
+      >
+        {banner}
+        <div className="flex min-h-0 flex-1">
+          <aside
+            aria-label={t('sidebar')}
+            className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r bg-secondary lg:flex group-data-[collapsed=true]/panel:w-16"
+          >
+            <div className="flex min-h-14 items-center px-3">{brand}</div>
+            <Located>{(url) => <SideNav nav={nav} url={url} collapsed={collapsed} />}</Located>
+            <div className="flex flex-col gap-1 border-t p-2">
+              {userMenu}
               <Button
-                variant="outline"
-                size="sm"
-                aria-keyshortcuts="Meta+K Control+K"
-                onClick={() => setPalette(true)}
+                variant="ghost"
+                size="icon-sm"
+                className="self-end group-data-[collapsed=true]/panel:self-center"
+                aria-label={collapsed ? t('expand') : t('collapse')}
+                onClick={() => setCollapsed(!collapsed)}
               >
-                <SearchIcon aria-hidden="true" />
-                <span>{t('search')}</span>
-                <kbd
-                  aria-hidden="true"
-                  className="hidden rounded border px-1 font-sans text-xs text-muted-foreground sm:inline"
-                >
-                  ⌘K
-                </kbd>
+                {collapsed ? (
+                  <PanelLeftOpenIcon aria-hidden="true" />
+                ) : (
+                  <PanelLeftCloseIcon aria-hidden="true" />
+                )}
               </Button>
-              {topbarEnd}
             </div>
-          </header>
-          <div className="min-w-0 flex-1 px-4 py-6 lg:px-6">
-            <Located>{(url) => <SectionTabs location={locate(nav, url)} url={url} />}</Located>
-            {children}
+          </aside>
+
+          <div className="flex min-w-0 flex-1 flex-col">
+            <header className="sticky top-0 z-30 flex min-h-14 items-center gap-2 border-b bg-background px-4 lg:px-8">
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="-ml-2 lg:hidden"
+                aria-label={t('menu')}
+                aria-expanded={drawer}
+                onClick={() => setDrawer(true)}
+              >
+                <MenuIcon aria-hidden="true" />
+              </Button>
+              <Located>{(url) => <Crumbs location={locate(nav, url)} />}</Located>
+              <div className="ml-auto flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  aria-keyshortcuts="Meta+K Control+K"
+                  onClick={() => setPalette(true)}
+                >
+                  <SearchIcon aria-hidden="true" />
+                  <span>{t('search')}</span>
+                  <kbd
+                    aria-hidden="true"
+                    className="hidden rounded border px-1 font-sans text-xs text-muted-foreground sm:inline"
+                  >
+                    ⌘K
+                  </kbd>
+                </Button>
+                {topbarEnd}
+              </div>
+            </header>
+            <div className="min-w-0 flex-1 px-4 py-6 lg:p-8">
+              <Located>{(url) => <SectionTabs location={locate(nav, url)} url={url} />}</Located>
+              {children}
+            </div>
           </div>
         </div>
+
+        <Sheet open={drawer} onOpenChange={setDrawer}>
+          <SheetContent
+            side="left"
+            className="max-w-72 gap-0 bg-secondary p-0 sm:max-w-72"
+            aria-describedby={undefined}
+          >
+            <SheetTitle className="sr-only">{t('menu')}</SheetTitle>
+            <div className="flex min-h-14 items-center px-3 pr-14">{brand}</div>
+            <Located>
+              {(url) => (
+                <SideNav
+                  nav={nav}
+                  url={url}
+                  collapsed={false}
+                  onNavigate={() => setDrawer(false)}
+                />
+              )}
+            </Located>
+            <div className="border-t p-2">{userMenu}</div>
+          </SheetContent>
+        </Sheet>
+
+        <PanelCommand
+          open={palette}
+          onOpenChange={setPalette}
+          nav={nav}
+          actions={actions}
+          extras={commandExtras}
+        />
       </div>
-
-      <Sheet open={drawer} onOpenChange={setDrawer}>
-        <SheetContent
-          side="left"
-          className="max-w-72 gap-0 bg-secondary p-0 sm:max-w-72"
-          aria-describedby={undefined}
-        >
-          <SheetTitle className="sr-only">{t('menu')}</SheetTitle>
-          <div className="flex min-h-14 items-center px-3 pr-14">{brand}</div>
-          <Located>
-            {(url) => (
-              <SideNav nav={nav} url={url} collapsed={false} onNavigate={() => setDrawer(false)} />
-            )}
-          </Located>
-          <div className="border-t p-2">{userMenu}</div>
-        </SheetContent>
-      </Sheet>
-
-      <PanelCommand
-        open={palette}
-        onOpenChange={setPalette}
-        nav={nav}
-        actions={actions}
-        extras={commandExtras}
-      />
-    </div>
+    </DensityProvider>
   );
 }
 
@@ -207,6 +215,28 @@ function WithSearch({
   return children({ pathname, search });
 }
 
+/**
+ * Kayan listede etkin öğeyi görünür alana getirir (yan menü dikey, sekme şeridi yatay). Yalnız listenin kendisi kayar;
+ * `scrollIntoView` sayfayı da oynatırdı. Öğe zaten görünüyorsa kaydırma yerinde kalır.
+ */
+function useCurrentInView<T extends HTMLElement>(current: string | undefined) {
+  const ref = useRef<T>(null);
+  useEffect(() => {
+    const list = ref.current?.querySelector('ul');
+    const item = list?.querySelector('[aria-current]');
+    if (!list || !item) return;
+    const box = list.getBoundingClientRect();
+    const at = item.getBoundingClientRect();
+    if (at.top < box.top || at.bottom > box.bottom) {
+      list.scrollTop += at.top - box.top - (box.height - at.height) / 2;
+    }
+    if (at.left < box.left || at.right > box.right) {
+      list.scrollLeft += at.left - box.left - (box.width - at.width) / 2;
+    }
+  }, [current]);
+  return ref;
+}
+
 function SideNav({
   nav,
   url,
@@ -220,6 +250,7 @@ function SideNav({
 }) {
   const t = useTranslations('panel');
   const location = locate(nav, url);
+  const ref = useCurrentInView<HTMLElement>(location?.item.key);
   const item = (entry: PanelNavItem) => (
     <li key={entry.key}>
       <NavLink
@@ -231,8 +262,8 @@ function SideNav({
     </li>
   );
   return (
-    <nav aria-label={t('nav')} className="flex min-h-0 flex-1 flex-col">
-      <ul className="m-0 flex flex-1 list-none flex-col gap-4 overflow-y-auto p-2">
+    <nav ref={ref} aria-label={t('nav')} className="flex min-h-0 flex-1 flex-col">
+      <ul className="m-0 flex flex-1 list-none flex-col gap-4 overflow-y-auto p-2 panel-kayan-liste">
         {nav.groups.map((group) => (
           <li key={group.key}>
             {group.label ? (
@@ -260,7 +291,7 @@ function SideNav({
 }
 
 const navLinkClassName =
-  'relative flex min-h-9 items-center gap-3 rounded-md px-3 text-sm font-medium text-foreground no-underline hover:bg-background/70 aria-[current]:bg-background aria-[current]:font-semibold aria-[current]:text-primary before:absolute before:left-1 before:size-1.5 before:rounded-full before:bg-koro-limon before:opacity-0 aria-[current]:before:opacity-100 group-data-[collapsed=true]/panel:justify-center group-data-[collapsed=true]/panel:px-0 [&_svg]:size-4 [&_svg]:shrink-0';
+  'relative flex min-h-11 items-center gap-3 lg:min-h-9 rounded-md px-3 text-sm font-medium text-foreground no-underline hover:bg-background/70 aria-[current]:bg-background aria-[current]:font-semibold aria-[current]:text-primary before:absolute before:left-1 before:size-1.5 before:rounded-full before:bg-koro-limon before:opacity-0 aria-[current]:before:opacity-100 group-data-[collapsed=true]/panel:justify-center group-data-[collapsed=true]/panel:px-0 [&_svg]:size-4 [&_svg]:shrink-0';
 
 function NavLink({
   item,
@@ -332,14 +363,16 @@ function Crumbs({ location }: { location: PanelLocation | undefined }) {
  */
 function SectionTabs({ location, url }: { location: PanelLocation | undefined; url: NavUrl }) {
   const tabs = location?.item.tabs;
-  if (!location || !tabs || tabs.length < 2) return null;
-  const active = location.tab && isCurrentPage(url, location.tab.href) ? location.tab : undefined;
-  if (!active) return null;
+  const active = tabs?.find((tab) => tab === location?.tab && isCurrentPage(url, tab.href));
+  const ref = useCurrentInView<HTMLDivElement>(active?.key);
+  if (!location || !tabs || tabs.length < 2 || !active) return null;
   return (
-    <LinkTabs
-      label={location.item.label}
-      value={active.key}
-      items={tabs.map((tab) => ({ value: tab.key, href: tab.href, label: tab.label }))}
-    />
+    <div ref={ref}>
+      <LinkTabs
+        label={location.item.label}
+        value={active.key}
+        items={tabs.map((tab) => ({ value: tab.key, href: tab.href, label: tab.label }))}
+      />
+    </div>
   );
 }

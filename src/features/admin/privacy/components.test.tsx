@@ -495,7 +495,7 @@ describe('TalentSubjectReport', () => {
     await u.type(screen.getByLabelText('Erişim gerekçesi'), 'Rutin denetim kontrolu');
     await u.type(screen.getByLabelText('Öznenin kullanıcı kimliği'), SUBJECT);
     await u.click(screen.getByRole('button', { name: 'Raporu oku' }));
-    expect(await screen.findByText(/Talent denetçi uçları kapalı/)).toBeTruthy();
+    expect(await screen.findByText(/Talent denetimi şu an kapalı/)).toBeTruthy();
     expect(screen.queryByText('Bant')).toBeNull();
   });
 

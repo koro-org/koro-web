@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useEffect, useId, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 
 import { focusOnMount } from '@/components/forms/focus';
 import { RetryAfterNote } from '@/components/forms/retry-after-note';
@@ -20,6 +20,7 @@ import { useKeyTranslator } from '@/lib/forms/use-api-form';
 export function ActionButton<T>({
   run,
   children,
+  icon,
   confirm,
   onDone,
   appearance = { variant: 'outline' },
@@ -28,6 +29,8 @@ export function ActionButton<T>({
   run: () => Promise<T>;
   /** Düğme metni (eylemin adı, ör. "Takibi bırak"). */
   children: string;
+  /** Metnin önündeki süs simge (`aria-hidden`). */
+  icon?: ReactNode;
   /** Onay sorusu; verilirse eylem ikinci adımda ("Evet, …" = `children`) çalışır. */
   confirm?: string;
   onDone?: (value: T) => void | Promise<void>;
@@ -104,6 +107,7 @@ export function ActionButton<T>({
             else void fire();
           }}
         >
+          {icon}
           {action.pending ? t('working') : children}
         </button>
       )}

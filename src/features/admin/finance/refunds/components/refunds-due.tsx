@@ -40,11 +40,11 @@ export function RefundsDue({
         {notice}
       </p>
       {items.length === 0 ? <EmptyState title={t('empty')} /> : null}
-      <ul>
+      <CardList>
         {items.map((d) => {
           const key = `${d.order_id}-${d.order_line_id ?? 'order'}`;
           return (
-            <li key={key}>
+            <CardListItem key={key}>
               <article aria-labelledby={`due-${key}`}>
                 <h3 id={`due-${key}`}>
                   {formatMoney(d.amount, d.currency)} ·{' '}
@@ -101,10 +101,10 @@ export function RefundsDue({
                   </ToggleSection>
                 ) : null}
               </article>
-            </li>
+            </CardListItem>
           );
         })}
-      </ul>
+      </CardList>
     </>
   );
 }

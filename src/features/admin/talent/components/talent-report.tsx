@@ -127,7 +127,9 @@ function ReportView({
       <CardList>
         {r.top_contributors.map((c) => (
           <CardListItem key={c.signal_code}>
-            <code>{c.signal_code}</code> · {c.value_cp}
+            <p>
+              <code>{c.signal_code}</code> · {c.value_cp}
+            </p>
           </CardListItem>
         ))}
       </CardList>

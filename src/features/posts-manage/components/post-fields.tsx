@@ -200,8 +200,10 @@ export function ImageSlots({ current }: { current: readonly MediaDTO[] }) {
           <CardList>
             {current.map((m) => (
               <CardListItem key={m.file_id}>
-                {m.alt_text || tFeed('imageWithoutAlt')}
-                {m.url ? null : ` · ${t('imagePendingScan')}`}
+                <p>
+                  {m.alt_text || tFeed('imageWithoutAlt')}
+                  {m.url ? null : ` · ${t('imagePendingScan')}`}
+                </p>
               </CardListItem>
             ))}
           </CardList>

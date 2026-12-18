@@ -73,10 +73,12 @@ export function SkillList({
       <CardList>
         {pages.items.map((skill) => (
           <CardListItem key={skill.skill_id}>
-            {skill.name_tr}
-            {skill.name_en ? ` / ${skill.name_en}` : null} · <code>{skill.slug}</code> ·{' '}
-            {tCategories.has(skill.category) ? tCategories(skill.category) : skill.category}
-            {skill.is_active ? null : ` · ${t('inactive')}`}{' '}
+            <p>
+              {skill.name_tr}
+              {skill.name_en ? ` / ${skill.name_en}` : null} · <code>{skill.slug}</code> ·{' '}
+              {tCategories.has(skill.category) ? tCategories(skill.category) : skill.category}
+              {skill.is_active ? null : ` · ${t('inactive')}`}
+            </p>{' '}
             <ToggleSection label={t('edit', { name: skill.name_tr })}>
               {(close) => (
                 <UpdateSkillForm

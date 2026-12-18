@@ -4,6 +4,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 
 import { ActionButton } from '@/components/actions/action-button';
 import { LoadMore } from '@/components/load-more';
+import { ActionBar } from '@/components/ui/action-bar';
 import { Badge, statusBadgeVariant } from '@/components/ui/badge';
 import { CardList, CardListItem } from '@/components/ui/card-list';
 import { DescriptionList } from '@/components/ui/description-list';
@@ -113,13 +114,13 @@ function MemberRow({
         ) : null}
       </DescriptionList>
       {member.status === 'pending' ? (
-        <p>
+        <ActionBar className="my-0">
           <ActionButton
             run={async () => okData(await approveJoinRequest(orgId, id))}
             onDone={refresh}
           >
             {t('approve')}
-          </ActionButton>{' '}
+          </ActionButton>
           <ActionButton
             run={async () => okData(await rejectJoinRequest(orgId, id))}
             confirm={t('rejectConfirm', { name })}
@@ -127,7 +128,7 @@ function MemberRow({
           >
             {t('reject')}
           </ActionButton>
-        </p>
+        </ActionBar>
       ) : null}
       {member.status === 'active' ? (
         <>
@@ -137,7 +138,7 @@ function MemberRow({
             </p>
           ) : null}
           {actions.roles.length > 0 || actions.remove ? (
-            <p>
+            <ActionBar className="my-0">
               {actions.roles.map((role) => (
                 <ActionButton
                   key={role}
@@ -147,7 +148,7 @@ function MemberRow({
                 >
                   {t('makeRole', { role: tRoles(role) })}
                 </ActionButton>
-              ))}{' '}
+              ))}
               {actions.remove ? (
                 <ActionButton
                   run={async () => okData(await removeOrgMember(orgId, id, {}))}
@@ -157,7 +158,7 @@ function MemberRow({
                   {t('remove')}
                 </ActionButton>
               ) : null}
-            </p>
+            </ActionBar>
           ) : null}
         </>
       ) : null}

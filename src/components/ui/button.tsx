@@ -8,8 +8,9 @@ import { cn } from '@/lib/utils';
  * `buttonVariants()` sınıfını `Link`'e ver; Radix tetikleyicisinde `<DialogTrigger asChild><Button …/></…>`.
  * Hap biçimli (`rounded-full`), etiket fiille başlar ("Kulübü ekle"). Birincil (`default`, mor) bir görünümde bir
  * tane; "Vazgeç" gibi düşük öncelikli seçenek `secondary`. Dokunma hedefi en az 44 px (`default` 48, `icon` 44);
- * `sm` (44; DS'nin 40'ı sitede 44'e çıkar, WEB-107) kart, tablo ve üst çubukta, `icon-sm` (36) satır sonu `⋯` menüsünde. Panel yoğunluğunda (`data-density="panel"`,
- * 07 §2.3) `default` 36, `sm` 32, simge 32–36 px. Yalnız simgeli düğmeye `aria-label`.
+ * `sm` (44; DS'nin 40'ı sitede 44'e çıkar, WEB-107) kart, tablo ve üst çubukta, `icon-sm` (36) satır sonu `⋯` menüsünde. Panel yoğunluğunda
+ * (`data-density="panel"`; koro-design `koro-dugme--panel`) `default` ve `sm` 36 px, 16 px yan dolgu, 14 px yazı; simge
+ * 32–36 px. Panelde 1024 px altında hepsi 44 px (dokunma hedefi, WEB-142). Yalnız simgeli düğmeye `aria-label`.
  * Meşgul durum `aria-disabled` ile (odak kaybolmasın diye `disabled` değil; mevcut form kalıbı).
  * 640 px altında etiket kutuya sığmazsa sarar (`max-w-full` + `whitespace-normal`; WEB-123): düğme yazısı 16/15 px
  * olduğundan (WEB-120) tek satıra zorlanan uzun etiket 360 px'de yatay taşıyordu. Yükseklik `min-h-*`, sarınca büyür;
@@ -29,11 +30,12 @@ export const buttonVariants = cva(
         link: 'h-auto px-0 text-primary underline underline-offset-2 hover:decoration-2',
       },
       size: {
-        default: 'min-h-12 px-6 py-2 text-base panel:min-h-9 panel:px-4 panel:py-1.5 panel:text-sm',
-        sm: 'min-h-11 px-4 py-1.5 text-[15px] panel:min-h-8 panel:px-3 panel:text-sm',
+        default:
+          'min-h-12 px-6 py-2 text-base panel:min-h-11 panel:px-4 panel:py-1.5 panel:text-sm lg:panel:min-h-9',
+        sm: 'min-h-11 px-4 py-1.5 text-[15px] panel:text-sm lg:panel:min-h-9',
         lg: 'min-h-13 px-7 py-2.5 text-base',
-        icon: 'size-11 panel:size-9',
-        'icon-sm': 'size-9 panel:size-8',
+        icon: 'size-11 lg:panel:size-9',
+        'icon-sm': 'size-9 panel:size-11 lg:panel:size-8',
       },
     },
     defaultVariants: { variant: 'default', size: 'default' },

@@ -1,6 +1,7 @@
 import { useTranslations } from 'next-intl';
 
 import { Ikincil } from '@/components/koro/panel/panel-p2';
+import { panelSecimClassName } from '@/components/koro/panel/sayfa';
 import { buttonVariants } from '@/components/ui/button';
 import { fieldClasses } from '@/components/ui/field';
 import type { StatsFilterSet } from '@/features/stats/components/parts';
@@ -15,10 +16,7 @@ import { cn } from '@/lib/utils';
  * Bilinçli GET süzgeci (sunucu bileşeni, JS'siz çalışır; parametreler kişisel değil: dizin kimliği, sınıf, kategori).
  * Seçenekler ve reddedilen değerin nedeni `companyFilterSet`'ten (WEB-085); seçili görünen = uygulanan.
  */
-const kucukSecim = cn(
-  fieldClasses.control,
-  'w-auto max-w-full min-w-36 rounded-full panel:min-h-11 lg:panel:min-h-9',
-);
+const kucukSecim = cn(panelSecimClassName, 'min-w-36');
 
 export function SonucFiltreleri({
   temizle,

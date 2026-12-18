@@ -48,7 +48,7 @@ describe('hedefli gönderi', () => {
       }),
     );
     const user = renderForm();
-    expect(screen.queryByRole('radio', { name: 'Kayıtlı bir segment' })).toBeNull();
+    expect(screen.queryByRole('radio', { name: 'Kayıtlı bir kitle' })).toBeNull();
     await user.type(screen.getByLabelText('Gönderi metni'), 'Genel kurul cuma');
     await user.click(screen.getByRole('checkbox', { name: 'Yayımlanınca kitleye bildir' }));
     await user.click(screen.getByRole('checkbox', { name: 'E-posta' }));
@@ -92,8 +92,8 @@ describe('hedefli gönderi', () => {
     const user = renderForm([
       { value: SEGMENT, label: 'Yönetim', estimate: { key: 'belowThreshold' } },
     ]);
-    await user.click(screen.getByRole('radio', { name: 'Kayıtlı bir segment' }));
-    await user.selectOptions(screen.getByLabelText('Segment'), SEGMENT);
+    await user.click(screen.getByRole('radio', { name: 'Kayıtlı bir kitle' }));
+    await user.selectOptions(screen.getByLabelText(/^Kayıtlı kitle/), SEGMENT);
     expect(screen.getByText(/10'dan az öğrenci/)).toBeTruthy();
     await user.type(screen.getByLabelText('Gönderi metni'), 'x');
     await user.click(screen.getByRole('button', { name: 'Hedefli taslağı kaydet' }));
@@ -205,8 +205,8 @@ describe('şirketin hedefli gönderisi (WEB-052)', () => {
     const user = renderCompany([
       { value: SEGMENT, label: 'Mühendisler', estimate: { key: 'approx', count: 40 } },
     ]);
-    await user.click(screen.getByRole('radio', { name: 'Kayıtlı bir segment' }));
-    await user.selectOptions(screen.getByLabelText('Segment'), SEGMENT);
+    await user.click(screen.getByRole('radio', { name: 'Kayıtlı bir kitle' }));
+    await user.selectOptions(screen.getByLabelText(/^Kayıtlı kitle/), SEGMENT);
     await user.type(screen.getByLabelText('Gönderi metni'), 'x');
     server.use(
       problem('post', '/api/v1/orgs/:orgId/targeted-posts', {
@@ -251,12 +251,12 @@ describe('şirketin hedefli gönderisi (WEB-052)', () => {
     const user = renderCompany([
       { value: SEGMENT, label: 'Mühendisler', estimate: { key: 'approx', count: 40 } },
     ]);
-    await user.click(screen.getByRole('radio', { name: 'Kayıtlı bir segment' }));
-    await user.selectOptions(screen.getByLabelText('Segment'), SEGMENT);
+    await user.click(screen.getByRole('radio', { name: 'Kayıtlı bir kitle' }));
+    await user.selectOptions(screen.getByLabelText(/^Kayıtlı kitle/), SEGMENT);
     expect(screen.getByText(/yaklaşık 40 öğrenci/)).toBeTruthy();
     await user.type(screen.getByLabelText('Gönderi metni'), 'x');
     await user.click(screen.getByRole('button', { name: 'Hedefli taslağı kaydet' }));
-    const select = screen.getByLabelText('Segment');
+    const select = screen.getByLabelText(/^Kayıtlı kitle/);
     await waitFor(() => expect(select.getAttribute('aria-invalid')).toBe('true'));
     expect(screen.queryByText('Çok az öğrenci')).toBeNull();
   });

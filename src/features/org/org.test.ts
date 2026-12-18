@@ -133,6 +133,18 @@ describe('rol ipuçları (yetki kararı değil)', () => {
     expect(orgNavActions('club', 'member', paths)).toEqual([]);
   });
 
+  it('şirket sepeti menüde ve sekmelerde yok, Sponsorluk öğesinin sayfasıdır (WEB-142)', () => {
+    const paths = orgPanelPaths('company', ORG);
+    const items = orgNav('company', 'company_admin', paths, { commerce: true }).items;
+    const sponsorship = items.find((i) => i.key === 'sponsorship');
+    expect(sponsorship?.pages).toEqual([{ key: 'cart', href: paths.company.cart }]);
+    expect(sponsorship?.tabs.map((t) => t.key)).not.toContain('cart');
+    // İşe alım rolü Sponsorluk'u görmez; sepet de onunla gider.
+    expect(
+      orgNav('company', 'recruiter', paths, { commerce: true }).items.some((i) => i.pages),
+    ).toBe(false);
+  });
+
   it('ticaret açık mı: paket ya da alacaklı varsa açık; okunamayan liste kapatmaz', () => {
     expect(commerceOpen([], [])).toBe(false);
     expect(commerceOpen([{}], [])).toBe(true);

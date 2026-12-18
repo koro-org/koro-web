@@ -18,3 +18,13 @@ export const tabListClassName = 'flex max-w-full gap-1 overflow-x-auto border-b'
  */
 export const siteTabListClassName = 'border-t';
 export const siteTabTriggerClassName = 'min-w-11 justify-center px-0 text-base';
+
+/**
+ * Görünüm anahtarı (koro-design panel `p2-gorunum`: Kartlar | Tablo, Haklar | Kullanım): tonlu hap içinde 32 px
+ * seçenekler (toplam 36; 1024 px altında 44), seçili olan kart renginde. `Tabs` üstünde de bağlantı listesinde de aynı;
+ * sekme stilinin dolgusunu ve limon noktasını kaldırır.
+ */
+export const gorunumListClassName =
+  'm-0 inline-flex list-none gap-0.5 rounded-full border-0 bg-muted p-0.5';
+export const gorunumTriggerClassName =
+  'inline-flex min-h-11 items-center gap-1.5 rounded-full border-0 px-4 py-0 text-sm font-semibold text-foreground no-underline after:hidden focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring aria-selected:bg-card aria-selected:font-semibold aria-selected:text-primary aria-selected:ring-1 aria-selected:ring-border aria-selected:ring-inset aria-[current=page]:bg-card aria-[current=page]:font-semibold aria-[current=page]:text-primary aria-[current=page]:ring-1 aria-[current=page]:ring-border aria-[current=page]:ring-inset panel:min-h-11 lg:panel:min-h-8 [&_svg]:size-4';

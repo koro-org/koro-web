@@ -207,9 +207,9 @@ function SonucKarti({
       aria-labelledby={id}
       className="flex flex-col gap-5 rounded-2xl bg-card p-5 ring-1 ring-border ring-inset lg:px-8 lg:pt-5 lg:pb-4"
     >
-      <header className="flex items-center gap-4">
-        {ev.starts_at ? <TakvimYapragi date={ev.starts_at} timeZone={ZAMAN} size="sm" /> : null}
-        <div className="min-w-0 flex-1">
+      <header className="flex flex-wrap items-center gap-x-4 gap-y-2 sm:flex-nowrap">
+        {ev.starts_at ? <TakvimYapragi date={ev.starts_at} timeZone={ZAMAN} size="xs" /> : null}
+        <div className="min-w-0 flex-1 basis-[calc(100%-64px)] sm:basis-auto">
           <h3 id={id} className="m-0 panel-baslik-2">
             {etkinlikAdi(ev)}
           </h3>

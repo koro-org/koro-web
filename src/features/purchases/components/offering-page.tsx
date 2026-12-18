@@ -113,7 +113,10 @@ export function OfferingPurchase({
   return (
     <aside
       aria-label={t('purchaseLabel')}
-      className={cn(panelKartClassName, 'flex flex-col gap-3 lg:sticky lg:top-20')}
+      className={cn(
+        panelKartClassName,
+        'flex flex-col gap-3 min-[1100px]:sticky min-[1100px]:top-20',
+      )}
     >
       <p className="m-0 text-[28px] leading-[34px] font-bold tracking-[-0.02em] tabular-nums">
         {formatMoney(offering.unit_price_amount, offering.currency)}

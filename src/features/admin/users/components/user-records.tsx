@@ -142,10 +142,12 @@ function StudentProfileView({ profile: s }: { profile: AdminStudentViewDTO }) {
           <CardList>
             {p.experiences.map((e) => (
               <CardListItem key={e.experience_id}>
-                {e.title}
-                {e.organization_name ? ` · ${e.organization_name}` : null} ·{' '}
-                {label('profile.experiences.kinds', e.kind)} · {e.start_month}–
-                {e.end_month ?? t('ongoing')}
+                <p>
+                  {e.title}
+                  {e.organization_name ? ` · ${e.organization_name}` : null} ·{' '}
+                  {label('profile.experiences.kinds', e.kind)} · {e.start_month}–
+                  {e.end_month ?? t('ongoing')}
+                </p>
               </CardListItem>
             ))}
           </CardList>
@@ -169,7 +171,9 @@ function StudentProfileView({ profile: s }: { profile: AdminStudentViewDTO }) {
               <CardList>
                 {s.registrations.map((r) => (
                   <CardListItem key={r.event_id}>
-                    {r.event_title} · {r.status} · <DateTime iso={r.registered_at} />
+                    <p>
+                      {r.event_title} · {r.status} · <DateTime iso={r.registered_at} />
+                    </p>
                   </CardListItem>
                 ))}
               </CardList>

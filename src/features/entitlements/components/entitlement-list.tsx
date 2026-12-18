@@ -65,10 +65,7 @@ export function EntitlementListView({
         title={t('empty')}
         description={t('emptyBody')}
         action={
-          <Link
-            href={paths.offerings}
-            className={buttonVariants({ variant: 'secondary', size: 'sm' })}
-          >
+          <Link href={paths.offerings} className={buttonVariants({ size: 'sm' })}>
             {t('buyLink')}
           </Link>
         }

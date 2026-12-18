@@ -104,12 +104,12 @@ export function GrafikTablosu({
         <TableBody>
           {satirlar.map((satir, i) => (
             <TableRow key={i}>
-              <TableRowHeader className="font-normal">{satir.ad}</TableRowHeader>
+              <TableRowHeader className="font-normal md:panel:h-10">{satir.ad}</TableRowHeader>
               {satir.degerler.map((deger, j) => (
                 <TableCell
                   key={j}
                   label={degerSutunlari[j]}
-                  className="tabular-nums md:text-end md:whitespace-nowrap"
+                  className="tabular-nums md:text-end md:whitespace-nowrap md:panel:h-10"
                 >
                   {deger}
                 </TableCell>

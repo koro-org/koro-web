@@ -201,7 +201,7 @@ describe('satışlar', () => {
     expect(within(row).getByText('Ödendi')).toBeTruthy();
     expect(within(row).queryByText('Ödeme bekleniyor')).toBeNull();
     expect(within(row).getByRole('button', { name: 'Teslim edildi olarak işaretle' })).toBeTruthy();
-    expect(within(row).getByText('Sipariş durumu (kalemleriniz)')).toBeTruthy();
+    expect(within(row).getByText('Sipariş durumu (senin kalemlerin)')).toBeTruthy();
   });
 
   it('teslim işareti: not + kanıt (satıcı org adına yükleme), Idempotency-Key, sonra yenileme', async () => {

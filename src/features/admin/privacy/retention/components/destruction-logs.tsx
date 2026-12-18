@@ -86,8 +86,10 @@ function LogRow({ log }: { log: DestructionLogDTO }) {
               <CardList>
                 {details.map(([key, value]) => (
                   <CardListItem key={key}>
-                    <code>{key}</code>:{' '}
-                    {typeof value === 'object' ? JSON.stringify(value) : String(value)}
+                    <p>
+                      <code>{key}</code>:{' '}
+                      {typeof value === 'object' ? JSON.stringify(value) : String(value)}
+                    </p>
                   </CardListItem>
                 ))}
               </CardList>

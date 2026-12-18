@@ -10,10 +10,9 @@ import { SubmitButton } from '@/components/forms/fields';
 import { useStepUpGuard } from '@/components/forms/step-up';
 import { BosDurum } from '@/components/koro/bos-durum';
 import { KartIskeletleri } from '@/components/koro/panel/panel-p2';
-import { ikincilClassName } from '@/components/koro/panel/sayfa';
+import { ikincilClassName, panelSecimClassName } from '@/components/koro/panel/sayfa';
 import { LoadMore } from '@/components/load-more';
 import { buttonVariants } from '@/components/ui/button';
-import { fieldClasses } from '@/components/ui/field';
 import { ORG_PAGE_SIZE } from '@/features/org/list';
 import { COMMON_LANGUAGES } from '@/features/profile/components/languages-form';
 import { Link } from '@/i18n/navigation';
@@ -27,7 +26,6 @@ import { ApiError, okData } from '@/lib/api/http';
 import { NO_STORE } from '@/lib/download';
 import { useApiForm } from '@/lib/forms/use-api-form';
 import { orgPanelPaths } from '@/lib/routes';
-import { cn } from '@/lib/utils';
 
 import { AnonProfileCard } from './anon-profile';
 
@@ -50,11 +48,6 @@ export type DiscoveryOption = { value: string; label: string };
 
 type Search = { params: SearchDiscoveryParams; first: DiscoveryProfileList; generation: number };
 
-const selectClassName = cn(
-  fieldClasses.control,
-  'w-auto max-w-full rounded-[10px] pr-8 font-medium disabled:opacity-60',
-);
-
 /** Satır içi süzgeç seçicisi (`koro-secim-kucuk`): görünür etiket yok (ekran okuyucuya `sr-only`). */
 function InlineSelect({
   name,
@@ -76,7 +69,7 @@ function InlineSelect({
       <label htmlFor={id} className="sr-only">
         {label}
       </label>
-      <select id={id} className={selectClassName} disabled={disabled} {...register(name)}>
+      <select id={id} className={panelSecimClassName} disabled={disabled} {...register(name)}>
         <option value="">{all}</option>
         {options.map((o) => (
           <option key={o.value} value={o.value}>

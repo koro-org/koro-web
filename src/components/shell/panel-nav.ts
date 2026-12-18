@@ -33,6 +33,8 @@ export type PanelNavItem = PanelNavLink & {
   icon: PanelIconName;
   count?: PanelNavCount;
   tabs?: readonly PanelNavTab[];
+  /** Menüde ve sekme şeridinde görünmeyen, öğeye ait sayfalar (şirket sepeti): konumda adıyla yazılır, öğe etkin olur. */
+  pages?: readonly PanelNavLink[];
 };
 
 export type PanelNavGroup = {
@@ -94,7 +96,7 @@ export function locate(nav: PanelNav, url: Url): PanelLocation | undefined {
   for (const item of navItems(nav)) {
     // Sekmeler önce: eşit puanda sekme kazanır (öğenin adresi ilk sekmeninkiyle aynıdır).
     const candidates: { link: PanelNavLink; tab?: PanelNavTab }[] = [
-      ...(item.tabs ?? []).map((tab) => ({ link: tab, tab })),
+      ...[...(item.tabs ?? []), ...(item.pages ?? [])].map((tab) => ({ link: tab, tab })),
       { link: item },
     ];
     for (const { link, tab } of candidates) {

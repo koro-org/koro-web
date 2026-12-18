@@ -9,6 +9,7 @@ import { ensureStyleNonce } from '@/lib/security/style-nonce';
 import { cn } from '@/lib/utils';
 
 import { buttonVariants } from './button';
+import { useDensity } from './density';
 
 ensureStyleNonce();
 
@@ -88,11 +89,13 @@ export function DialogContent({
   showCloseButton = true,
   ...props
 }: ComponentProps<typeof DialogPrimitive.Content> & { showCloseButton?: boolean }) {
+  const density = useDensity();
   return (
     <DialogPortal>
       <DialogOverlay />
       <DialogPrimitive.Content
         data-slot="dialog-content"
+        data-density={density}
         className={cn(
           'fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-koro-kart border bg-popover p-6 text-popover-foreground shadow-card animate-pop-in motion-reduce:animate-none',
           className,

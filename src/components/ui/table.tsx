@@ -18,8 +18,8 @@ import { cn } from '@/lib/utils';
  * ```
  *
  * Panel yoğunluğunda (`data-density="panel"`, geniş ekran) prototipin `koro-tablo-kap` + `koro-tablo` görünümü: ince
- * çerçeveli 16 px köşeli kap, tonlu 12 px başlık satırı, hücre başına üst çizgi, 40 px satır, üzerine gelince ton
- * (WEB-121). Ayrık kenarlık modelinde satırın kendi çizgisi çizilmez; çizgi hücrelerdedir.
+ * çerçeveli 16 px köşeli kap, tonlu 12 px başlık satırı (40 px), hücre başına üst çizgi, 56 px satır (`p1-tablo-kap`),
+ * üzerine gelince ton (WEB-121, WEB-142). Ayrık kenarlık modelinde satırın kendi çizgisi çizilmez; çizgi hücrelerdedir.
  */
 export function Table({ className, ...props }: ComponentProps<'table'>) {
   return (
@@ -87,7 +87,7 @@ export function TableCell({
       data-label={label}
       className={cn(
         'block min-w-0 md:table-cell md:px-3 md:py-2 md:align-top',
-        'md:panel:h-10 md:panel:border-t md:panel:align-middle',
+        'md:panel:h-14 md:panel:border-t md:panel:align-middle',
         label &&
           'before:mr-2 before:font-medium before:text-muted-foreground before:content-[attr(data-label)] md:before:content-none',
         className,
@@ -104,7 +104,7 @@ export function TableRowHeader({ className, ...props }: ComponentProps<'th'>) {
       scope="row"
       className={cn(
         'block min-w-0 text-start font-semibold md:table-cell md:px-3 md:py-2 md:align-top',
-        'md:panel:h-10 md:panel:border-t md:panel:align-middle',
+        'md:panel:h-14 md:panel:border-t md:panel:align-middle',
         className,
       )}
       {...props}

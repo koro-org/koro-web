@@ -56,7 +56,7 @@ describe('segmentler', () => {
     expect(await screen.findByText(/Kitle adı: Bu değer çok kısa/)).toBeTruthy();
   });
 
-  it('ad değişikliği If-Match taşır; arşivlenmiş segment çevrili hata', async () => {
+  it('ad değişikliği If-Match taşır; arşivlenmiş kitle çevrili hata', async () => {
     const ifMatch: (string | null)[] = [];
     server.use(
       getUpdateSegmentMockHandler(async (info) => {
@@ -93,7 +93,7 @@ describe('segmentler', () => {
     );
     await user.type(screen.getByLabelText('Kitle adı'), ' 2');
     await user.click(screen.getByRole('button', { name: 'Adı kaydet' }));
-    expect(await screen.findByText(/arşivlenmiş segment/)).toBeTruthy();
+    expect(await screen.findByText(/arşivlenmiş kitle/)).toBeTruthy();
   });
 
   it('arşivleme onaylıdır', async () => {
@@ -108,9 +108,9 @@ describe('segmentler', () => {
       <ArchiveSegment orgId={ORG} segment={{ segment_id: SEGMENT, name: 'Yönetim' }} />,
     );
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Segmenti arşivle' }));
+    await user.click(screen.getByRole('button', { name: 'Kitleyi arşivle' }));
     expect(screen.getByText('"Yönetim" arşivlensin mi?')).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: 'Evet: Segmenti arşivle' }));
+    await user.click(screen.getByRole('button', { name: 'Evet: Kitleyi arşivle' }));
     await waitFor(() => expect(navigationMock.router.refresh).toHaveBeenCalled());
     expect(archived).toBe(1);
   });

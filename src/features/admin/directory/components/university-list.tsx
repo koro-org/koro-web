@@ -39,10 +39,12 @@ export function UniversityListView({
       <CardList>
         {pages.items.map((u) => (
           <CardListItem key={u.university_id}>
-            <Link href={ADMIN_PATHS.university(u.university_id)}>{u.name}</Link>
-            {u.short_name ? ` (${u.short_name})` : null} · {u.city} · {tTypes(u.type)} ·{' '}
-            {t('yokCodeShort')} <code>{u.yok_code}</code>
-            {u.is_active ? null : ` · ${t('inactive')}`}
+            <p>
+              <Link href={ADMIN_PATHS.university(u.university_id)}>{u.name}</Link>
+              {u.short_name ? ` (${u.short_name})` : null} · {u.city} · {tTypes(u.type)} ·{' '}
+              {t('yokCodeShort')} <code>{u.yok_code}</code>
+              {u.is_active ? null : ` · ${t('inactive')}`}
+            </p>
           </CardListItem>
         ))}
       </CardList>

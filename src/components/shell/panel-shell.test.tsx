@@ -118,6 +118,45 @@ describe('PanelShell', () => {
     expect(screen.queryByRole('navigation', { name: 'Moderasyon' })).toBeNull();
   });
 
+  it('sekmesi olmayan sayfa (sepet): öğe etkin, konumda adı var, sekme şeridi yok (WEB-142)', () => {
+    const sponsorship: PanelNav = {
+      groups: [
+        {
+          key: 'main',
+          items: [
+            {
+              key: 'sponsorship',
+              href: '/sirket/1/teklifler',
+              label: 'Sponsorluk',
+              icon: 'package',
+              tabs: [
+                { key: 'catalog', href: '/sirket/1/teklifler', label: 'Paketler' },
+                { key: 'orders', href: '/sirket/1/siparisler', label: 'Siparişler' },
+              ],
+              pages: [{ key: 'cart', href: '/sirket/1/sepet', label: 'Sepet' }],
+            },
+          ],
+        },
+      ],
+    };
+    nav.pathname = '/sirket/1/sepet';
+    renderWithProviders(
+      <PanelShell nav={sponsorship} brand={null} userMenu={null}>
+        <main id="main" />
+      </PanelShell>,
+    );
+    expect(screen.getByRole('banner').textContent).toContain('Sponsorluk/Sepet');
+    expect(screen.getByRole('link', { name: 'Sponsorluk', current: true })).toBeTruthy();
+    expect(screen.queryByRole('navigation', { name: 'Sponsorluk' })).toBeNull();
+  });
+
+  it('panelden açılan diyalog <body>’ye taşınsa da panel yoğunluğunda (WEB-142)', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(ui());
+    await user.click(screen.getByRole('button', { name: /^Ara/ }));
+    expect((await screen.findByRole('dialog')).getAttribute('data-density')).toBe('panel');
+  });
+
   it('aynı yolda sorgulu sekme seçiliyken şeritte o sekme işaretli (WEB-096 "Bekleyen")', () => {
     const members: PanelNav = {
       groups: [

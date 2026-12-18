@@ -3,7 +3,7 @@
 import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
 
-import { ikincilClassName } from '@/components/koro/panel/sayfa';
+import { ikincilClassName, panelEtiketClassName } from '@/components/koro/panel/sayfa';
 import { YanPanel } from '@/components/koro/panel/yan-panel';
 import { buttonVariants } from '@/components/ui/button';
 import { fieldClasses } from '@/components/ui/field';
@@ -170,7 +170,7 @@ export function RefundCreatePanel({
       }
     >
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="iade-siparis" className="panel-baslik-3">
+        <label htmlFor="iade-siparis" className={panelEtiketClassName}>
           {t('order')}
         </label>
         <select

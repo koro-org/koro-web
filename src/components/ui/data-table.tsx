@@ -327,7 +327,7 @@ export function DataTable<TData extends RowData>({
                         type="button"
                         onClick={header.column.getToggleSortingHandler()}
                         className={cn(
-                          '-mx-2 inline-flex min-h-9 items-center gap-1.5 rounded-md px-2 font-semibold hover:bg-accent hover:text-accent-foreground [&_svg]:size-3.5',
+                          '-mx-2 inline-flex min-h-9 items-center gap-1.5 rounded-md px-2 font-semibold hover:bg-accent hover:text-accent-foreground [&_svg]:size-3.5 [&_svg]:shrink-0',
                           sorted && 'text-foreground',
                         )}
                       >

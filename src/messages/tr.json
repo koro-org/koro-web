@@ -3431,7 +3431,7 @@
       "audience_too_small": "Kitle çok küçük: en az 10 öğrenciye ulaşmalı.",
       "dispatch_exists": "Bu gönderi için zaten bir bildirim planlandı.",
       "empty_patch": "Değiştirilecek bir şey yok.",
-      "invalid_state": "Durum bu işleme izin vermiyor (ör. arşivlenmiş segment ya da başlamış dağıtım). Sayfayı yenile.",
+      "invalid_state": "Durum bu işleme izin vermiyor (ör. arşivlenmiş kitle ya da başlamış dağıtım). Sayfayı yenile.",
       "post_not_targeted": "Bildirim yalnız hedefli gönderiye planlanabilir.",
       "sensitive_target": "Hassas kulüpler hedeflenemez.",
       "target_out_of_scope": "Bu kitle organizasyonun hedefleyebileceği kapsamın dışında. Kulüp yalnız kendi üyelerini hedefleyebilir.",
@@ -4316,7 +4316,7 @@
       "title": "Organizasyon bilgileri",
       "name": "Ad",
       "description": "Açıklama",
-      "descriptionHint": "Public sayfada görünür. Boş bırakırsan açıklama kaldırılır.",
+      "descriptionHint": "Herkese açık sayfada görünür. Boş bırakırsan açıklama kaldırılır.",
       "city": "Şehir",
       "website": "Web sitesi",
       "websiteHint": "Yalnız https:// ile başlayan adres. Boş bırakırsan kaldırılır.",
@@ -4358,7 +4358,7 @@
       "pendingRequests": "Bekleyen katılma talepleri",
       "newEvent": "Yeni etkinlik oluştur",
       "editProfile": "Kulüp profilini düzenle",
-      "publicPage": "Kulübün public sayfası"
+      "publicPage": "Kulübün herkese açık sayfası"
     },
     "profile": {
       "title": "Kulüp profili",
@@ -4544,7 +4544,7 @@
         "members": "Kulüp üyeleri"
       },
       "visibilityDescriptions": {
-        "public": "Public sayfada ve aramalarda görünür.",
+        "public": "Herkese açık sayfalarda ve aramada görünür.",
         "university": "Yalnız kulübün üniversitesinin doğrulanmış öğrencileri görür.",
         "members": "Yalnız kulübün üyeleri görür."
       },
@@ -5138,7 +5138,7 @@
     },
     "targeted": {
       "audience": "Kitle",
-      "segment": "Segment",
+      "segment": "Kayıtlı kitle",
       "notify": "Yayımlanınca kitleye bildir",
       "channels": "Bildirim kanalları",
       "create": "Hedefli taslağı kaydet",
@@ -5149,9 +5149,9 @@
         "university": "Üniversitenin öğrencileri",
         "company": "Tanımladığın kitle"
       },
-      "segmentSource": "Kayıtlı bir segment",
-      "chooseSegment": "Segment seç",
-      "segmentEstimate": "Segmentin son tahmini:",
+      "segmentSource": "Kayıtlı bir kitle",
+      "chooseSegment": "Kitle seç",
+      "segmentEstimate": "Kitlenin son tahmini:",
       "dispatchGroup": "Bildirim",
       "notifyHint": "Gönderi yayımlanınca kitleye bir kez bildirim gider. Gönderi başına tek bildirim olur; 18 yaşından küçükler bildirim almaz.",
       "channelsHint": "Kulübün bilgilendirmesi izin gerektirmez.",
@@ -5268,7 +5268,7 @@
       "failure": "Neden gönderilmedi",
       "post": "Bağlantılar",
       "openPost": "Gönderi",
-      "openSegment": "Segment",
+      "openSegment": "Kitle",
       "open": "Ayrıntı",
       "cancel": "İptal et",
       "cancelTitle": "Gönderimi iptal etmek istiyor musun?",
@@ -5289,24 +5289,24 @@
   },
   "segments": {
     "backToList": "Kitlelere dön",
-    "archivedNote": "Bu segment arşivlendi: değiştirilemez ve hedefli gönderide seçilemez.",
+    "archivedNote": "Bu kitle arşivlendi: değiştirilemez ve hedefli gönderide seçilemez.",
     "form": {
       "createTitle": "Kitle oluştur",
       "name": "Kitle adı",
       "nameHint": "2 ile 100 karakter arası.",
       "definitionNote": {
-        "club": "Kulüp segmenti kulübün üyelerini kapsar. Kaydedince kitle yeniden sayılır (kulübün günlük sayım hakkından düşer).",
-        "university": "Üniversite segmenti üniversitenin öğrencilerini kapsar.",
-        "company": "Şirket segmenti aşağıda tanımladığın kitleyi kapsar. Kaydedince kitle yeniden sayılır (şirketin günlük sayım hakkından düşer)."
+        "club": "Kulüp kitlesi kulübün üyelerini kapsar. Kaydedince yeniden sayılır (kulübün günlük sayım hakkından düşer).",
+        "university": "Üniversite kitlesi üniversitenin öğrencilerini kapsar.",
+        "company": "Kitle aşağıda seçtiğin ölçütlere uyan öğrencileri kapsar. Kaydedince yeniden sayılır (şirketin günlük sayım hakkından düşer)."
       },
       "create": "Kitle oluştur",
       "save": "Adı kaydet",
       "renameTitle": "Adını değiştir",
       "archiveTitle": "Arşivle",
-      "archiveIntro": "Arşivlenen segment değiştirilemez ve yeni hedefli gönderide seçilemez; eski gönderiler etkilenmez.",
-      "archive": "Segmenti arşivle",
+      "archiveIntro": "Arşivlenen kitle değiştirilemez ve yeni hedefli gönderide seçilemez; eski gönderiler etkilenmez.",
+      "archive": "Kitleyi arşivle",
       "archiveConfirm": "\"{name}\" arşivlensin mi?",
-      "editTitle": "Segmenti düzenle",
+      "editTitle": "Kitleyi düzenle",
       "saveChanges": "Kitleyi güncelle",
       "editNote": "Tanımı değiştirirsen kitle yeniden sayılır (şirketin günlük sayım hakkından düşer); yalnız adı değiştirmek saymaz."
     },
@@ -5324,8 +5324,8 @@
     "list": {
       "title": "Kitleler",
       "empty": "Bu listede kitle yok.",
-      "stateFilter": "Segmentleri süz",
-      "intro": "Segment, hedefli gönderilerde tekrar kullanılan kayıtlı bir kitledir. Tahminler her gün yenilenir; kişi listesi gösterilmez.",
+      "stateFilter": "Kitleleri süz",
+      "intro": "Kaydettiğin kitleyi hedefli gönderilerde tekrar kullanabilirsin. Tahminler her gün yenilenir; kişi listesi gösterilmez.",
       "states": {
         "active": "Etkin",
         "archived": "Arşivlenmiş"
@@ -5617,7 +5617,7 @@
       "commission": "Koro komisyonu",
       "commissionVat": "Komisyon KDV’si",
       "sellerNet": "Net payın",
-      "orderStatus": "Sipariş durumu (kalemleriniz)",
+      "orderStatus": "Sipariş durumu (senin kalemlerin)",
       "fulfillment": "Teslim",
       "fulfilledAt": "Teslim tamamlandı",
       "disputeWindowEndsAt": "İtiraz süresinin sonu",
@@ -6557,7 +6557,7 @@
       "title": "Organizasyonlar",
       "intro": "Kulüp, şirket, üniversite ve platform organizasyonları. İnceleme bekleyen ve kapalı organizasyonlar da listelenir.",
       "newClub": {
-        "back": "Organizasyonlara dön",
+        "back": "Kuruluşlara dön",
         "title": "Kataloğa kulüp ekle",
         "intro": "Kulübün organizasyonu ve katalog kaydı birlikte açılır; yöneticisi olmaz, öğrenciler sahiplenme talebiyle başvurur.",
         "university": "Üniversite",
@@ -6592,7 +6592,7 @@
       "createdAt": "{date} tarihinde açıldı",
       "taxIdReviewWaiting": "vergi kimliği kararı bekliyor ({date} tarihinden beri)",
       "detail": {
-        "back": "Organizasyonlara dön",
+        "back": "Kuruluşlara dön",
         "kind": "Tür",
         "status": "Durum",
         "verified": "Doğrulanmış",
@@ -7342,7 +7342,7 @@
       },
       "dsr": {
         "title": "Veri sahibi başvuruları",
-        "intro": "KVKK md. 11 kapsamındaki başvurular. Yasal yanıt süresi başvurunun alındığı andan itibaren 30 gündür; süreyi Go hesaplar, son tarihi en yakın başvuru önce gelir. Kişi bilgileri yalnız başvurunun sayfasında görünür.",
+        "intro": "KVKK md. 11 kapsamındaki başvurular. Yasal yanıt süresi başvurunun alındığı andan itibaren 30 gündür; son tarihi en yakın başvuru önce gelir. Kişi bilgileri yalnız başvurunun sayfasında görünür.",
         "newLink": "Posta, KEP, e-posta ya da elden gelen başvuruyu kaydet",
         "secondApprovalOnly": "Platform yöneticisi yalnız ikinci onay bekleyen profil raporu başvurularını görür.",
         "statusFilter": "Duruma göre",
@@ -7494,7 +7494,7 @@
       },
       "notices": {
         "title": "Aydınlatma, rıza ve kullanım koşulları metinleri",
-        "intro": "Yürürlükteki sürümler kitle ve dile göre listelenir; o kitle ya da dil için metin yoksa Go ortak metne ya da yedek dile düşer. Taslaklar ve eski sürümler aşağıdaki bütün sürümler listesinde.",
+        "intro": "Yürürlükteki sürümler kitle ve dile göre listelenir; o kitle ya da dil için metin yoksa ortak metin ya da yedek dil kullanılır. Taslaklar ve eski sürümler aşağıdaki bütün sürümler listesinde.",
         "newLink": "Yeni metin taslağı oluştur",
         "audienceFilter": "Kitleye göre",
         "localeFilter": "Dile göre",
@@ -7694,7 +7694,7 @@
       },
       "breaches": {
         "title": "Kişisel veri ihlalleri",
-        "intro": "İhlal kayıtları ve bildirim süreleri: Kurul'a 72 saat, veri sorumlusuna 24 saat (tespit anından). Süreleri Go hesaplar ve DPO ile platform yöneticilerini uyarır. Başlıkta ve açıklamada kişi adı yazılmaz.",
+        "intro": "İhlal kayıtları ve bildirim süreleri: Kurul'a 72 saat, veri sorumlusuna 24 saat (tespit anından). Süreler kendiliğinden hesaplanır; DPO ve platform yöneticileri uyarılır. Başlıkta ve açıklamada kişi adı yazılmaz.",
         "newLink": "Yeni ihlal kaydı aç",
         "statusFilter": "Duruma göre",
         "all": "Tümü",
@@ -7801,7 +7801,7 @@
         "university": "Üniversite",
         "universityHint": "İsteğe bağlı: yalnız bu üniversitenin kohortları.",
         "allUniversities": "Bütün kohortlar",
-        "closed": "Talent denetçi uçları kapalı (Go 404). Okuma yapılamadı."
+        "closed": "Talent denetimi şu an kapalı. Okuma yapılamadı."
       },
       "write": {
         "cancel": "Vazgeç"
@@ -8051,7 +8051,7 @@
           "paymentOptionPlain": "Ödeme {id}…",
           "noLine": "Kalemsiz (fazla ödeme ya da ödenmeden iptal edilen sipariş)",
           "lineHint": "Ödenmiş siparişte kalem zorunludur.",
-          "amountHint": "Örnek: 1.250,50. Sınırı Go denetler; açık iadeler de sayılır.",
+          "amountHint": "Örnek: 1.250,50. Üst sınırda açık iadeler de sayılır.",
           "noteHint": "İsteğe bağlı; denetim kaydına girer. Kişisel veri yazma.",
           "ibanHint": "TR ile başlayan 26 karakter; boşluk olabilir. Onayı başka bir finans yöneticisi verir."
         },
@@ -8165,7 +8165,7 @@
       },
       "payables": {
         "title": "Hakedişe hazır kalemler",
-        "intro": "Alacaklı başına: ödenmiş, teslim edilmiş, bekleme süresi dolmuş, henüz ödenmemiş ve hiçbir hakedişte olmayan kalemler. Tutarlar Go'nun hesabıdır.",
+        "intro": "Alacaklı başına: ödenmiş, teslim edilmiş, bekleme süresi dolmuş, henüz ödenmemiş ve hiçbir hakedişte olmayan kalemler.",
         "back": "Hakediş ödemelerine dön",
         "filtered": "Tek alacaklının kalemleri gösteriliyor.",
         "showAll": "Bütün alacaklılar",
@@ -8175,7 +8175,7 @@
         "order": "Sipariş {orderNo}",
         "fulfilledAt": "teslim:",
         "create": "Hakediş hazırla",
-        "createIntro": "Kalem seçmezsen alacaklının bütün ödenebilir kalemleri alınır. Tutarı Go hesaplar; hesap alacaklının onaylı hesabında dondurulur. Onay başka bir finans yöneticisinde.",
+        "createIntro": "Kalem seçmezsen alacaklının bütün ödenebilir kalemleri alınır. Tutar kendiliğinden hesaplanır; ödeme alacaklının o anki onaylı hesabına sabitlenir. Onay başka bir finans yöneticisinde.",
         "lines": "Kalemler",
         "linesHint": "İsteğe bağlı.",
         "lineOption": "Sipariş {orderNo}: {amount}"
@@ -8244,7 +8244,7 @@
         },
         "suggestions": {
           "title": "Eşleştirme önerileri",
-          "intro": "Açıklamadaki referans koduna göre Go'nun önerisi ve uyumu. Öneri seçilmez ve sıralanmaz; karar senin.",
+          "intro": "Açıklamadaki referans koduna göre öneriler ve uyumu. Öneri seçilmez ve sıralanmaz; karar senin.",
           "empty": "Öneri yok: açıklamada geçerli bir referans kodu bulunamadı.",
           "order": "Sipariş {orderNo}",
           "due": "beklenen {amount}",
@@ -8302,7 +8302,7 @@
           "withSuggestion": "Sipariş {orderNo} ile eşleştir",
           "other": "Başka bir siparişle eşleştir",
           "submit": "Eşleştir",
-          "intro": "Siparişin referans kodunu havale açıklamasından kendin oku ve yaz; Go kodu siparişle karşılaştırır.",
+          "intro": "Siparişin referans kodunu havale açıklamasından kendin oku ve yaz; kod siparişle karşılaştırılır.",
           "warning": "Eşleştirme ödemeyi yakalar, siparişi günceller ve defter kaydı yazar; geri alınamaz. Fazlası için iade talebi açılır (dört göz).",
           "orderId": "Sipariş kimliği",
           "orderNo": "Siparişin referans kodu",
@@ -8729,7 +8729,7 @@
       },
       "orders": {
         "title": "Siparişler",
-        "intro": "Bütün siparişler, en yeni önce. Tutarlar Go'nun hesabıdır.",
+        "intro": "Bütün siparişler, en yeni önce.",
         "filtered": "Bu liste bir şirketin siparişleriyle süzüldü.",
         "statusFilter": "Sipariş durumu",
         "allStatuses": "Bütün durumlar",
@@ -8784,7 +8784,7 @@
       },
       "invoices": {
         "title": "Faturalar",
-        "intro": "Bütün faturalar, en yeni önce: doğrulama kuyruğu (planlı), eşleşmeyenler, düzenlenenler. Tutarlar Go'nun hesabıdır.",
+        "intro": "Bütün faturalar, en yeni önce: doğrulama kuyruğu (planlı), eşleşmeyenler, düzenlenenler.",
         "filtered": "Bu liste bir siparişin ya da hakedişin faturalarıyla süzüldü.",
         "statusFilter": "Fatura durumu",
         "allStatuses": "Bütün durumlar",
@@ -9493,7 +9493,7 @@
       "atLeast": "{count, number}+",
       "note": "Kişi sayıları tahmindir: 10'dan az olan gösterilmez, diğerleri aşağı yuvarlanır.",
       "approx": "≈ {count, number}",
-      "audienceNote": "Kişi sayıları tahmindir: 10'dan az olan gösterilmez, diğerleri yuvarlanır. Segment tahminlerine gizlilik için küçük bir sapma da eklenir (≈); aynı seçim aynı sayıyı gösterir."
+      "audienceNote": "Kişi sayıları tahmindir: 10'dan az olan gösterilmez, diğerleri yuvarlanır. Kitle tahminlerine gizlilik için küçük bir sapma da eklenir (≈); aynı seçim aynı sayıyı gösterir."
     },
     "range": {
       "label": "İstatistik dönemi",
@@ -9547,13 +9547,13 @@
     "company": {
       "audience": {
         "title": "Kitle",
-        "activeSegments": "Etkin segment",
-        "caption": "Segmentlerin tahmini kitlesi (en büyük 20)",
-        "segment": "Segment",
+        "activeSegments": "Etkin kitle",
+        "caption": "Kitlelerin tahmini büyüklüğü (en büyük 20)",
+        "segment": "Kitle",
         "estimate": "Tahmini kitle",
         "countedAt": "Son sayım",
-        "segmentsLink": "Segmentler ve ayrıntılı kitle sayımı",
-        "noneFiltered": "Bu süzgeçlere uyan segment yok."
+        "segmentsLink": "Kitleler ve ayrıntılı sayım",
+        "noneFiltered": "Bu süzgeçlere uyan kitle yok."
       },
       "posts": {
         "title": "Duyuru erişimi",
@@ -9688,7 +9688,7 @@
         "club": "Etkinlik seçimi yalnız “{events}” kartını daraltır; üyeler ve sponsorluk dönemin sayılarıdır."
       },
       "clubCategory": "Kulüp kategorisi",
-      "clubCategoryHint": "Yalnız bu kategoriyi adıyla anan segmentler ve gönderimler."
+      "clubCategoryHint": "Yalnız bu kategoriyi adıyla anan kitleler ve gönderimler."
     }
   },
   "sources": {

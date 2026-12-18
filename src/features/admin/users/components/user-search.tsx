@@ -145,22 +145,24 @@ function UserResults({ params, first }: { params: QueryUsersInputBody; first: Ad
           const name = [u.first_name, u.last_name].filter(Boolean).join(' ') || t('noName');
           return (
             <CardListItem key={u.user_id}>
-              <Link href={ADMIN_PATHS.user(u.user_id)}>{name}</Link>
-              {u.email ? ` · ${u.email}` : null}
-              {' · '}
-              {tStatus(u.status)}
-              {' · '}
-              {t('signupPersona', {
-                persona: tPersona.has(u.signup_persona)
-                  ? tPersona(u.signup_persona)
-                  : u.signup_persona,
-              })}
-              {' · '}
-              {u.mfa_enabled ? t('mfaOn') : t('mfaOff')}
-              {' · '}
-              {t('createdAt', {
-                date: format.dateTime(new Date(u.created_at), { dateStyle: 'medium' }),
-              })}
+              <p>
+                <Link href={ADMIN_PATHS.user(u.user_id)}>{name}</Link>
+                {u.email ? ` · ${u.email}` : null}
+                {' · '}
+                {tStatus(u.status)}
+                {' · '}
+                {t('signupPersona', {
+                  persona: tPersona.has(u.signup_persona)
+                    ? tPersona(u.signup_persona)
+                    : u.signup_persona,
+                })}
+                {' · '}
+                {u.mfa_enabled ? t('mfaOn') : t('mfaOff')}
+                {' · '}
+                {t('createdAt', {
+                  date: format.dateTime(new Date(u.created_at), { dateStyle: 'medium' }),
+                })}
+              </p>
             </CardListItem>
           );
         })}

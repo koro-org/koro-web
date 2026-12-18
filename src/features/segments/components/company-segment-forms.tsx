@@ -129,7 +129,8 @@ function EditForm({
     definition: definitionValues(current.definition),
   });
   return (
-    <>
+    // Boş durum satırı ve form tek çocuk: sayfanın bölüm boşluğu (`PanelSayfa` `gap`) ikisi arasında tekrarlanmaz.
+    <div className="[&>form]:mb-0 [&>p:empty]:mb-0">
       <SavedStatus saved={saved} />
       <ApiForm
         id="segment-edit"
@@ -165,6 +166,6 @@ function EditForm({
           }}
         />
       </ApiForm>
-    </>
+    </div>
   );
 }

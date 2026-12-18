@@ -16,9 +16,11 @@ import {
 import { SavedStatus } from '@/components/forms/saved-status';
 import { StaleNotice } from '@/components/forms/stale-notice';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { ActionBar } from '@/components/ui/action-bar';
 import { buttonVariants } from '@/components/ui/button';
 import { SectionCard } from '@/components/ui/card';
 import { CardList, CardListItem } from '@/components/ui/card-list';
+import { fieldClasses } from '@/components/ui/field';
 import { isFormFieldType } from '@/features/registration/field-types';
 import { useRouter } from '@/i18n/navigation';
 import { publishEventForm, putEventFormDraft } from '@/lib/api/generated/endpoints/events/events';
@@ -29,6 +31,7 @@ import { blankAsUndefined } from '@/lib/forms/schema';
 import { useApiForm } from '@/lib/forms/use-api-form';
 import { type EtagVersion, useEtagVersion } from '@/lib/forms/use-etag';
 import { useIdempotencyKeeper } from '@/lib/idempotency';
+import { cn } from '@/lib/utils';
 import type messages from '@/messages/tr.json';
 
 import {
@@ -163,15 +166,24 @@ function BuilderEditor({
             ))}
           </ol>
           {fields.fields.length < MAX_FIELDS ? (
-            <p>
-              <label htmlFor={addId}>{t('addType')}</label>{' '}
-              <select id={addId} value={addType} onChange={(e) => setAddType(e.target.value)}>
-                {ADD_TYPES.map((type) => (
-                  <option key={type} value={type}>
-                    {t(`types.${type}`)}
-                  </option>
-                ))}
-              </select>{' '}
+            <div className="mb-4 flex flex-wrap items-end gap-3">
+              <div className="flex min-w-0 flex-col gap-1.5">
+                <label htmlFor={addId} className={fieldClasses.label}>
+                  {t('addType')}
+                </label>
+                <select
+                  id={addId}
+                  value={addType}
+                  onChange={(e) => setAddType(e.target.value)}
+                  className={cn(fieldClasses.control, 'w-auto max-w-full')}
+                >
+                  {ADD_TYPES.map((type) => (
+                    <option key={type} value={type}>
+                      {t(`types.${type}`)}
+                    </option>
+                  ))}
+                </select>
+              </div>
               <button
                 type="button"
                 onClick={() => {
@@ -187,7 +199,7 @@ function BuilderEditor({
               >
                 {t('addField')}
               </button>
-            </p>
+            </div>
           ) : (
             <p>{t('maxFields', { max: MAX_FIELDS })}</p>
           )}
@@ -242,6 +254,10 @@ function useBuilderLabels(fields: readonly BuilderField[]): Record<string, strin
   return labels;
 }
 
+/** Alanın alt grubu (seçenekler, kurallar): çerçevesiz, başlığı kalın. */
+const groupClassName = 'mx-0 my-4 min-w-0 border-0 p-0';
+const groupLegendClassName = 'mb-3 p-0 text-sm font-semibold';
+
 function FieldEditor({
   control,
   index,
@@ -262,8 +278,14 @@ function FieldEditor({
   const typeLabel = isFormFieldType(field.type) ? t(`types.${field.type}`) : field.type;
   const legendId = `${fieldId('form-builder', p)}-legend`;
   return (
-    <fieldset id={fieldId('form-builder', p)} tabIndex={-1} aria-labelledby={legendId}>
-      <legend id={legendId}>
+    // Çerçeve listenin öğesindedir; iç gruplar çerçevesiz (iç içe dört çerçeve 360 px'te girdiyi 192 px'e daraltıyordu).
+    <fieldset
+      id={fieldId('form-builder', p)}
+      tabIndex={-1}
+      aria-labelledby={legendId}
+      className="m-0 min-w-0 border-0 p-0"
+    >
+      <legend id={legendId} className="mb-3 p-0 panel-baslik-3">
         {t('fieldLegend', { n: index + 1, key: field.key || '…', type: typeLabel })}
       </legend>
       {!field.editable || !isFormFieldType(field.type) ? (
@@ -271,7 +293,7 @@ function FieldEditor({
       ) : (
         <KnownFieldInputs control={control} index={index} field={field} type={field.type} />
       )}
-      <p>
+      <ActionBar className="mb-0">
         {index > 0 ? (
           <button
             type="button"
@@ -280,7 +302,7 @@ function FieldEditor({
           >
             {t('moveUp', { n: index + 1 })}
           </button>
-        ) : null}{' '}
+        ) : null}
         {!last ? (
           <button
             type="button"
@@ -289,11 +311,11 @@ function FieldEditor({
           >
             {t('moveDown', { n: index + 1 })}
           </button>
-        ) : null}{' '}
+        ) : null}
         <button type="button" onClick={onRemove} className={buttonVariants({ variant: 'outline' })}>
           {t('removeField', { n: index + 1 })}
         </button>
-      </p>
+      </ActionBar>
     </fieldset>
   );
 }
@@ -359,14 +381,19 @@ function OptionsEditor({ control, index }: { control: Control<BuilderValues>; in
   const options = useFieldArray({ control, name });
   const current = useWatch({ control, name }) ?? [];
   return (
-    <fieldset>
-      <legend>{t('options', { n: index + 1 })}</legend>
+    <fieldset className={groupClassName}>
+      <legend className={groupLegendClassName}>{t('options', { n: index + 1 })}</legend>
       {options.fields.length === 0 ? <p>{t('noOptions')}</p> : null}
       {options.fields.map((item, j) => {
         const option = current[j];
         const o = `${name}.${j}`;
         return (
-          <div key={item.id} role="group" aria-label={t('optionN', { n: j + 1 })}>
+          <div
+            key={item.id}
+            role="group"
+            aria-label={t('optionN', { n: j + 1 })}
+            className="mb-4 border-b pb-4"
+          >
             {option?.existing ? (
               <p>
                 {t('parts.optionValue')}: <code>{option.value}</code>
@@ -415,8 +442,8 @@ function ValidationInputs({
   if (keys.length === 0) return null;
   const p = `draft_schema.fields.${index}.validation`;
   return (
-    <fieldset>
-      <legend>{t('validation', { n: index + 1 })}</legend>
+    <fieldset className={groupClassName}>
+      <legend className={groupLegendClassName}>{t('validation', { n: index + 1 })}</legend>
       {keys.map((key) => {
         const name = `${p}.${key}`;
         if (key === 'integer') return <CheckboxField key={key} name={name} />;
@@ -456,8 +483,10 @@ function LintReport({ lint }: { lint: FormLintReportDTO }) {
             <CardList>
               {hits.map((hit) => (
                 <CardListItem key={`${hit.rule_id}-${hit.field_key}`}>
-                  {hit.field_key ? <code>{hit.field_key}</code> : t('formDescription')}:{' '}
-                  {hit.description_tr}
+                  <p>
+                    {hit.field_key ? <code>{hit.field_key}</code> : t('formDescription')}:{' '}
+                    {hit.description_tr}
+                  </p>
                 </CardListItem>
               ))}
             </CardList>

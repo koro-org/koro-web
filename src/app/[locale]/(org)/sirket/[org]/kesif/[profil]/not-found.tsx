@@ -24,7 +24,7 @@ export default function NotFound() {
           action={
             <Link
               href={orgPanelPaths('company', org).company.discovery}
-              className={buttonVariants({ variant: 'secondary', size: 'sm' })}
+              className={buttonVariants({ size: 'sm' })}
             >
               {t('back')}
             </Link>
