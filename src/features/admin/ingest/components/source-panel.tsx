@@ -11,7 +11,7 @@ import { ADMIN_PATHS } from '@/lib/routes';
 
 import { DateTime } from '../../components/date-time';
 import { useEnumLabel } from '../../components/use-enum-label';
-import { lastProblem, queueTabHref, SOURCE_PARAM } from '../list';
+import { isOptedOut, lastProblem, queueTabHref, SOURCE_PARAM } from '../list';
 import {
   HealthBadge,
   LastProblem,
@@ -25,7 +25,7 @@ import {
  * Kaynağın yan paneli (07 §4.5 YP, §8.1 WEB-101): liste yerinde kalır, adres `?secili=<uuid>` (sunucu kaydı okur,
  * panel hidrasyondan sonra açılır; kapatınca seçim adresten düşer, liste süzgeci kalır). Başlıkta "Şimdi çek"; durum
  * çipi ve duraklatma nedeni; son sorun insan diliyle (ham kod katlanır ayrıntıda); son 20 çekim çubuğu; ayarlar
- * (açık/kapalı, sıklık); kaynağın kayıtlarına ve çekimlerine bağlantı.
+ * (açık/kapalı, sıklık; hesabı çıkmış kaynakta yerine açıklama); kaynağın kayıtlarına ve çekimlerine bağlantı.
  */
 export function SourcePanel({
   source,
@@ -114,7 +114,11 @@ export function SourcePanel({
               </dd>
             </div>
           </DescriptionList>
-          <SourceSettings key={source.updated_at} source={source} />
+          {isOptedOut(source) ? (
+            <p className="m-0 text-sm">{t('detail.optedOut')}</p>
+          ) : (
+            <SourceSettings key={source.updated_at} source={source} />
+          )}
           <p className="m-0 text-sm">
             <Link href={queueTabHref('pending_review', source.id)}>{t('detail.events')}</Link>
           </p>
