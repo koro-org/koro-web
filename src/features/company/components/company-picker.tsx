@@ -4,6 +4,7 @@ import { BosDurum } from '@/components/koro/bos-durum';
 import { DurumCipi, PanelBant } from '@/components/koro/panel/panel-p2';
 import { HataKutusu, ikincilClassName } from '@/components/koro/panel/sayfa';
 import { buttonVariants } from '@/components/ui/button';
+import { LinkRow } from '@/components/ui/link-row';
 import { RoleName } from '@/features/org/components/role-name';
 import { soleOrg } from '@/features/org/roles';
 import { Link, redirect } from '@/i18n/navigation';
@@ -118,9 +119,9 @@ export async function CompanyPicker({
             ))}
           </ul>
           {more ? (
-            <p className="m-0">
+            <LinkRow className="m-0">
               <Link href={MEMBERSHIPS_PATH}>{t('more')}</Link>
-            </p>
+            </LinkRow>
           ) : null}
           <p className="m-0">
             <Link href={COMPANY_CREATE_PATH} className="font-semibold">

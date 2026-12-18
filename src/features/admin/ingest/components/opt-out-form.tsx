@@ -19,6 +19,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { LinkRow } from '@/components/ui/link-row';
 import { Link, useRouter } from '@/i18n/navigation';
 import { adminOptOutSocialAccount } from '@/lib/api/generated/endpoints/ingest/ingest';
 import type { SocialOptOutDTO } from '@/lib/api/generated/model';
@@ -156,9 +157,9 @@ function OptOutResult({ result }: { result: SocialOptOutDTO }) {
       {result.created && result.sources_paused === 0 ? (
         <p className="my-1 text-sm">{t('result.noSource')}</p>
       ) : null}
-      <p className="my-1 text-sm">
+      <LinkRow className="my-1 text-sm">
         <Link href={ADMIN_PATHS.ingestOptOuts}>{t('result.list')}</Link>
-      </p>
+      </LinkRow>
     </ResultPanel>
   );
 }

@@ -7,6 +7,7 @@ import { useFormContext, useFormState, useWatch } from 'react-hook-form';
 
 import { ApiForm, fieldErrorKey, fieldId, useFormMeta } from '@/components/forms/api-form';
 import {
+  CipKutusu,
   RadioGroup,
   SelectField,
   SubmitButton,
@@ -318,22 +319,9 @@ function ChipChoices({
         {options.map((o, i) => {
           const optionId = i === 0 ? inputId : `${inputId}-${o.value}`;
           return (
-            <span key={o.value} className="relative">
-              <input
-                id={optionId}
-                type={type}
-                value={o.value}
-                className="peer absolute inset-0 size-full cursor-pointer opacity-0"
-                {...register(name)}
-              />
-              <label
-                htmlFor={optionId}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-card px-4 text-sm font-semibold ring-[1.5px] ring-input ring-inset peer-checked:bg-koro-mor peer-checked:text-koro-mor-ustu peer-checked:ring-koro-mor peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring lg:min-h-9 [&>svg]:hidden peer-checked:[&>svg]:block"
-              >
-                <CheckIcon aria-hidden="true" className="size-4" />
-                {o.label}
-              </label>
-            </span>
+            <CipKutusu key={o.value} id={optionId} type={type} value={o.value} {...register(name)}>
+              {o.label}
+            </CipKutusu>
           );
         })}
       </div>
@@ -645,7 +633,7 @@ function NotifyStep({
           const optionId =
             i === 0 ? fieldId(id, 'channels') : `${fieldId(id, 'channels')}-${value}`;
           return (
-            <div key={value} className={fieldClasses.choice}>
+            <div key={value} className={cn(fieldClasses.choice, fieldClasses.choiceStack)}>
               <input
                 id={optionId}
                 type="checkbox"

@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { SectionCard } from '@/components/ui/card';
 import { CardList, CardListItem } from '@/components/ui/card-list';
 import { DescriptionList } from '@/components/ui/description-list';
+import { LinkList, LinkRow } from '@/components/ui/link-row';
 import { DepartmentListView } from '@/features/admin/directory/components/department-list';
 import {
   CreateDepartmentForm,
@@ -55,9 +56,9 @@ export default async function Page({ params }: AdminRouteParams<{ universite: st
     const faculties = Object.fromEntries(university.faculties.map((f) => [f.faculty_id, f.name]));
     return (
       <main id="main">
-        <p>
+        <LinkRow>
           <Link href={ADMIN_PATHS.universities}>{t('back')}</Link>
-        </p>
+        </LinkRow>
         <h1>{university.name}</h1>
         <DescriptionList>
           <dt>{t('yokCode')}</dt>
@@ -67,14 +68,14 @@ export default async function Page({ params }: AdminRouteParams<{ universite: st
           <dt>{t('active')}</dt>
           <dd>{university.is_active ? t('yes') : t('no')}</dd>
         </DescriptionList>
-        <ul>
+        <LinkList>
           <li>
             <Link href={ADMIN_PATHS.org(university.org_id)}>{t('orgLink')}</Link>
           </li>
           <li>
             <Link href={orgPanelPaths('university', university.org_id).home}>{t('panelLink')}</Link>
           </li>
-        </ul>
+        </LinkList>
         <UpdateUniversityForm university={university} />
         <section aria-labelledby="admin-university-faculties-title">
           <h2 id="admin-university-faculties-title">{t('faculties')}</h2>

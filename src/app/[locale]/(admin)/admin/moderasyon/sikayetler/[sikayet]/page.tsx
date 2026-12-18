@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
+import { LinkRow } from '@/components/ui/link-row';
 import { adminTitle } from '@/features/admin/metadata';
 import { ReportDetail } from '@/features/admin/moderation/components/report-detail';
 import { canHint } from '@/features/admin/roles';
@@ -36,9 +37,9 @@ export default async function Page({ params }: AdminRouteParams<{ sikayet: strin
       ]);
       return (
         <main id="main">
-          <p>
+          <LinkRow>
             <Link href={ADMIN_PATHS.reports}>{t('back')}</Link>
-          </p>
+          </LinkRow>
           <h1>{t('title')}</h1>
           <ReportDetail
             report={report}
@@ -59,9 +60,9 @@ async function ReportInterested() {
   const t = await getTranslations('admin.moderation.report');
   return (
     <ForbiddenScreen title={t('title')} fallback={t('interested')}>
-      <p>
+      <LinkRow>
         <Link href={ADMIN_PATHS.reports}>{t('back')}</Link>
-      </p>
+      </LinkRow>
     </ForbiddenScreen>
   );
 }

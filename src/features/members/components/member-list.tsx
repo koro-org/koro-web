@@ -9,6 +9,7 @@ import { Badge, statusBadgeVariant } from '@/components/ui/badge';
 import { CardList, CardListItem } from '@/components/ui/card-list';
 import { DescriptionList } from '@/components/ui/description-list';
 import { EmptyState } from '@/components/ui/empty-state';
+import { LinkRow } from '@/components/ui/link-row';
 import { type MemberActor, memberActions } from '@/features/org/roles';
 import { RoleName } from '@/features/org/components/role-name';
 import { Link, useRouter } from '@/i18n/navigation';
@@ -133,9 +134,9 @@ function MemberRow({
       {member.status === 'active' ? (
         <>
           {actions.card ? (
-            <p>
+            <LinkRow>
               <Link href={orgPanelPaths(kind, orgId).member(id)}>{t('cardLink', { name })}</Link>
-            </p>
+            </LinkRow>
           ) : null}
           {actions.roles.length > 0 || actions.remove ? (
             <ActionBar className="my-0">

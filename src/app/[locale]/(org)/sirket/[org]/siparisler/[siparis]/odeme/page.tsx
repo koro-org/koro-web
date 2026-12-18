@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
+import { LinkRow } from '@/components/ui/link-row';
 import { Notice } from '@/components/ui/notice';
 import { companyTitle } from '@/features/company/metadata';
 import { openOrgPage, type OrgRouteParams } from '@/features/org/server/context';
@@ -34,9 +35,9 @@ export default async function Page({ params }: OrgRouteParams<{ siparis: string 
       order.status === 'awaiting_payment' ? await readPaymentInstructions(order.order_id) : null;
     return (
       <main id="main">
-        <p>
+        <LinkRow>
           <Link href={ctx.paths.company.order(order.order_id)}>{t('back')}</Link>
-        </p>
+        </LinkRow>
         <h1>{t('title', { no: order.order_no })}</h1>
         {read === null ? (
           <Notice role="status" className="mb-4">

@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 
 import { Badge, statusBadgeVariant } from '@/components/ui/badge';
 import { DescriptionList } from '@/components/ui/description-list';
+import { LinkRow } from '@/components/ui/link-row';
 import { DateTime } from '@/features/admin/components/date-time';
 import { Field } from '@/features/admin/finance/components/eyes';
 import { PartyEditor } from '@/features/admin/finance/legal-parties/components/party-editor';
@@ -45,9 +46,9 @@ export default async function Page({ params }: AdminRouteParams<{ taraf: string 
       : undefined;
     return (
       <main id="main">
-        <p>
+        <LinkRow>
           <Link href={ADMIN_PATHS.finance.legalParties}>{t('back')}</Link>
-        </p>
+        </LinkRow>
         <h1>{p.title}</h1>
         <p>{tl(`explain.${p.status}`)}</p>
         <DescriptionList>

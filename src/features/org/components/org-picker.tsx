@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { CardList, CardListItem } from '@/components/ui/card-list';
 import { EmptyState } from '@/components/ui/empty-state';
+import { LinkRow } from '@/components/ui/link-row';
 import { Link, redirect } from '@/i18n/navigation';
 import { CLUBS_PATH } from '@/features/public/paths';
 import { COMPANY_CREATE_PATH, MEMBERSHIPS_PATH, orgPanelPaths, type PanelKind } from '@/lib/routes';
@@ -66,9 +67,9 @@ export async function OrgPicker({
           </>
         )}
         {more ? (
-          <p>
+          <LinkRow>
             <Link href={MEMBERSHIPS_PATH}>{t('more')}</Link>
-          </p>
+          </LinkRow>
         ) : null}
         {kind === 'company' ? (
           <p>

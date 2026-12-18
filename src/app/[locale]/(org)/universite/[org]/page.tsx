@@ -3,6 +3,7 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import { actionBarClassName } from '@/components/ui/action-bar';
 import { buttonVariants } from '@/components/ui/button';
 import { DescriptionList } from '@/components/ui/description-list';
+import { LinkRow } from '@/components/ui/link-row';
 import { orgTitle } from '@/features/org/metadata';
 import { guardOrgPage } from '@/features/org/server/guard';
 import { openOrgPage, type OrgRouteParams } from '@/features/org/server/context';
@@ -123,14 +124,14 @@ export default async function Page({
             </li>
           </ul>
         ) : (
-          <p>
+          <LinkRow>
             <Link href={paths.clubs}>{t('clubs')}</Link>
-          </p>
+          </LinkRow>
         )}
         {ctx.platformAdmin ? (
-          <p>
+          <LinkRow>
             <Link href={ctx.paths.invitations}>{t('invitations')}</Link>
-          </p>
+          </LinkRow>
         ) : (
           <p>{t('invitationsByPlatform')}</p>
         )}

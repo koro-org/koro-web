@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { LinkRow } from '@/components/ui/link-row';
 import { ForbiddenScreen } from '@/features/org/components/org-forbidden';
 import { Link } from '@/i18n/navigation';
 import { SECURITY_PATH } from '@/lib/routes';
@@ -22,9 +23,9 @@ export async function AdminForbidden({ code }: { code?: string }) {
       stepUp={!needsMfaSetup}
     >
       {needsMfaSetup ? (
-        <p>
+        <LinkRow>
           <Link href={SECURITY_PATH}>{t('mfaSetup')}</Link>
-        </p>
+        </LinkRow>
       ) : null}
     </ForbiddenScreen>
   );

@@ -419,7 +419,7 @@ export function TalepKarti({ on, kapsam, href, stats }: KartOrtak & { stats: Com
       <details className="group -mt-4">
         <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 panel-govde-kucuk text-muted-foreground lg:min-h-8 [&::-webkit-details-marker]:hidden">
           {t('talep.tanimSoru')}
-          <InfoIcon aria-label={t('talep.tanimDugme')} className="size-4 text-foreground" />
+          <InfoIcon aria-hidden="true" className="size-4 text-foreground" />
         </summary>
         <Ikincil>{t('talep.tanim')}</Ikincil>
       </details>

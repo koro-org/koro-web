@@ -13,6 +13,7 @@ import { Badge, statusBadgeVariant } from '@/components/ui/badge';
 import { CardList, CardListItem } from '@/components/ui/card-list';
 import { DescriptionList } from '@/components/ui/description-list';
 import { EmptyState } from '@/components/ui/empty-state';
+import { LinkRow } from '@/components/ui/link-row';
 import { Link, useRouter } from '@/i18n/navigation';
 import {
   adminDecideEduVerification,
@@ -146,9 +147,9 @@ function Verification({
           </>
         ) : null}
       </DescriptionList>
-      <p>
+      <LinkRow>
         <Link href={ADMIN_PATHS.user(v.user.id)}>{t('userLink')}</Link>
-      </p>
+      </LinkRow>
       {v.method === 'document' ? (
         <ActionButton
           run={() => openSignedDownload(() => adminGetEduDocument(v.verification_id, NO_STORE))}

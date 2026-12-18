@@ -3,9 +3,10 @@
 import { MenuIcon, PanelLeftCloseIcon, PanelLeftOpenIcon, SearchIcon } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { type ReactNode, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { type ReactNode, Suspense, useCallback, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { useCurrentInView } from '@/components/ui/current-in-view';
 import { DensityProvider } from '@/components/ui/density';
 import { LinkTabs } from '@/components/ui/link-tabs';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
@@ -123,7 +124,7 @@ export function PanelShell({
               <Button
                 variant="ghost"
                 size="icon-sm"
-                className="-ml-2 lg:hidden"
+                className="-ml-3.5 lg:hidden"
                 aria-label={t('menu')}
                 aria-expanded={drawer}
                 onClick={() => setDrawer(true)}
@@ -215,28 +216,6 @@ function WithSearch({
   return children({ pathname, search });
 }
 
-/**
- * Kayan listede etkin öğeyi görünür alana getirir (yan menü dikey, sekme şeridi yatay). Yalnız listenin kendisi kayar;
- * `scrollIntoView` sayfayı da oynatırdı. Öğe zaten görünüyorsa kaydırma yerinde kalır.
- */
-function useCurrentInView<T extends HTMLElement>(current: string | undefined) {
-  const ref = useRef<T>(null);
-  useEffect(() => {
-    const list = ref.current?.querySelector('ul');
-    const item = list?.querySelector('[aria-current]');
-    if (!list || !item) return;
-    const box = list.getBoundingClientRect();
-    const at = item.getBoundingClientRect();
-    if (at.top < box.top || at.bottom > box.bottom) {
-      list.scrollTop += at.top - box.top - (box.height - at.height) / 2;
-    }
-    if (at.left < box.left || at.right > box.right) {
-      list.scrollLeft += at.left - box.left - (box.width - at.width) / 2;
-    }
-  }, [current]);
-  return ref;
-}
-
 function SideNav({
   nav,
   url,
@@ -250,7 +229,7 @@ function SideNav({
 }) {
   const t = useTranslations('panel');
   const location = locate(nav, url);
-  const ref = useCurrentInView<HTMLElement>(location?.item.key);
+  const ref = useCurrentInView(location?.item.key);
   const item = (entry: PanelNavItem) => (
     <li key={entry.key}>
       <NavLink
@@ -262,8 +241,11 @@ function SideNav({
     </li>
   );
   return (
-    <nav ref={ref} aria-label={t('nav')} className="flex min-h-0 flex-1 flex-col">
-      <ul className="m-0 flex flex-1 list-none flex-col gap-4 overflow-y-auto p-2 panel-kayan-liste">
+    <nav aria-label={t('nav')} className="flex min-h-0 flex-1 flex-col">
+      <ul
+        ref={ref}
+        className="m-0 flex flex-1 list-none flex-col gap-4 overflow-y-auto p-2 panel-kayan-liste"
+      >
         {nav.groups.map((group) => (
           <li key={group.key}>
             {group.label ? (
@@ -334,7 +316,10 @@ function NavLink({
   );
 }
 
-/** Üst çubuktaki konum: menü öğesi ve (ilk sekme değilse) sekmesi. Ayrı gezinme bölgesi değil, düz metin. */
+/**
+ * Üst çubuktaki konum: menü öğesi ve (ilk sekme değilse) sekmesi; 640 px altında yer dar, yalnız sonuncusu. Ayrı
+ * gezinme bölgesi değil, düz metin.
+ */
 function Crumbs({ location }: { location: PanelLocation | undefined }) {
   if (!location) return <span className="min-w-0 flex-1" />;
   const { item, tab } = location;
@@ -343,13 +328,18 @@ function Crumbs({ location }: { location: PanelLocation | undefined }) {
     <p className="my-0 flex min-w-0 flex-1 items-center gap-1.5 truncate text-sm text-muted-foreground">
       <Link
         href={item.href}
-        className="truncate text-muted-foreground no-underline hover:underline"
+        className={cn(
+          'truncate text-muted-foreground no-underline hover:underline',
+          showTab && 'max-sm:hidden',
+        )}
       >
         {item.label}
       </Link>
       {showTab ? (
         <>
-          <span aria-hidden="true">/</span>
+          <span aria-hidden="true" className="max-sm:hidden">
+            /
+          </span>
           <span className="truncate font-medium text-foreground">{tab.label}</span>
         </>
       ) : null}
@@ -364,15 +354,12 @@ function Crumbs({ location }: { location: PanelLocation | undefined }) {
 function SectionTabs({ location, url }: { location: PanelLocation | undefined; url: NavUrl }) {
   const tabs = location?.item.tabs;
   const active = tabs?.find((tab) => tab === location?.tab && isCurrentPage(url, tab.href));
-  const ref = useCurrentInView<HTMLDivElement>(active?.key);
   if (!location || !tabs || tabs.length < 2 || !active) return null;
   return (
-    <div ref={ref}>
-      <LinkTabs
-        label={location.item.label}
-        value={active.key}
-        items={tabs.map((tab) => ({ value: tab.key, href: tab.href, label: tab.label }))}
-      />
-    </div>
+    <LinkTabs
+      label={location.item.label}
+      value={active.key}
+      items={tabs.map((tab) => ({ value: tab.key, href: tab.href, label: tab.label }))}
+    />
   );
 }

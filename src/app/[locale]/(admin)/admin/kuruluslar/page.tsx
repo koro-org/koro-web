@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 
 import { buttonVariants } from '@/components/ui/button';
+import { LinkRow } from '@/components/ui/link-row';
 import {
   ADMIN_PAGE_SIZE,
   flagParam,
@@ -79,9 +80,9 @@ export default async function Page({
         <h1>{t('title')}</h1>
         <p>{t('intro')}</p>
         {canHint(ctx.roles, 'clubManage') ? (
-          <p>
+          <LinkRow>
             <Link href={ADMIN_PATHS.newClub}>{t('newClubLink')}</Link>
-          </p>
+          </LinkRow>
         ) : null}
         <form method="get" role="search" aria-label={t('searchLabel')}>
           {kind ? <input type="hidden" name={KIND_PARAM} value={kind} /> : null}

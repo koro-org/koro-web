@@ -6,6 +6,7 @@ import { SectionCard } from '@/components/ui/card';
 import { CardList, CardListItem } from '@/components/ui/card-list';
 import { DescriptionList } from '@/components/ui/description-list';
 import { EmptyState } from '@/components/ui/empty-state';
+import { LinkRow } from '@/components/ui/link-row';
 import { DateTime } from '@/features/admin/components/date-time';
 import {
   ReplaceTransferReceipt,
@@ -62,9 +63,9 @@ export default async function Page({ params }: AdminRouteParams<{ havale: string
     const returnReceipt = tr.return?.receipt_file_state;
     return (
       <main id="main">
-        <p>
+        <LinkRow>
           <Link href={F.transfers}>{t('back')}</Link>
-        </p>
+        </LinkRow>
         <h1>{t('detailTitle', { amount: money(tr.amount) })}</h1>
         <p>{t(`explain.${tr.status}`)}</p>
         <DescriptionList>

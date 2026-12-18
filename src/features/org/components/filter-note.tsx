@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import { LinkRow } from '@/components/ui/link-row';
 import { Notice } from '@/components/ui/notice';
 import { Link } from '@/i18n/navigation';
 
@@ -19,9 +20,9 @@ export function FilterNote({
   return (
     <Notice role="note" className="mb-3">
       <p>{children}</p>
-      <p>
+      <LinkRow>
         <Link href={clear}>{clearLabel}</Link>
-      </p>
+      </LinkRow>
     </Notice>
   );
 }

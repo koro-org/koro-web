@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 
 import { SectionCard } from '@/components/ui/card';
+import { LinkRow } from '@/components/ui/link-row';
 import { fetchMine } from '@/features/me/server/fetch';
 import { FilterNav } from '@/features/org/components/filter-nav';
 import { FilterNote } from '@/features/org/components/filter-note';
@@ -70,9 +71,9 @@ export async function renderSellerSales(ctx: OrgContext, search: SearchParams): 
     <main id="main">
       <h1>{t('list.title')}</h1>
       <p>{t('list.intro')}</p>
-      <p>
+      <LinkRow>
         <Link href={ctx.paths.salesRefundRequests}>{tRefund('salesLink')}</Link>
-      </p>
+      </LinkRow>
       {eventId ? (
         <FilterNote
           clearLabel={t('list.eventFilterClear')}
@@ -154,9 +155,9 @@ export async function renderSellerSale(ctx: OrgContext, orderId: string): Promis
             empty={tRefund('noOrderRequests')}
           />
           {refunds.next_cursor ? (
-            <p>
+            <LinkRow>
               <Link href={ctx.paths.salesRefundRequests}>{tRefund('allLink')}</Link>
-            </p>
+            </LinkRow>
           ) : null}
         </SectionCard>
       ) : null}

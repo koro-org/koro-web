@@ -2,6 +2,7 @@ import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
 import { SectionCard } from '@/components/ui/card';
+import { LinkRow } from '@/components/ui/link-row';
 import { adminTitle } from '@/features/admin/metadata';
 import { NoticeTransition } from '@/features/admin/privacy/notices/components/notice-transition';
 import { NoticeFacts } from '@/features/admin/privacy/notices/components/notice-view';
@@ -35,9 +36,9 @@ export default async function Page({ params }: AdminRouteParams<{ surum: string 
     ]);
     return (
       <main id="main">
-        <p>
+        <LinkRow>
           <Link href={ADMIN_PATHS.notices}>{t('back')}</Link>
-        </p>
+        </LinkRow>
         <h1>{notice.title}</h1>
         <NoticeFacts notice={notice} />
         {canHint(ctx.roles, 'noticeManage') ? (

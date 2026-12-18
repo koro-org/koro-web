@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
+import { LinkRow } from '@/components/ui/link-row';
 import { companyTitle } from '@/features/company/metadata';
 import { EntitlementDetail } from '@/features/entitlements/components/entitlement-detail';
 import { fetchMine } from '@/features/me/server/fetch';
@@ -27,9 +28,9 @@ export default async function Page({ params }: OrgRouteParams<{ hak: string }>) 
     ]);
     return (
       <main id="main">
-        <p>
+        <LinkRow>
           <Link href={ctx.paths.company.entitlements}>{t('back')}</Link>
-        </p>
+        </LinkRow>
         <h1>{t(`features.${entitlement.feature}`)}</h1>
         <EntitlementDetail entitlement={entitlement} />
       </main>

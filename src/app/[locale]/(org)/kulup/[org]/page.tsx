@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server';
 import { actionBarClassName } from '@/components/ui/action-bar';
 import { buttonVariants } from '@/components/ui/button';
 import { DescriptionList } from '@/components/ui/description-list';
+import { LinkRow } from '@/components/ui/link-row';
 import { loadClub } from '@/features/club/server/club';
 import { clubPath } from '@/features/public/paths';
 import { orgTitle } from '@/features/org/metadata';
@@ -99,9 +100,9 @@ export default async function Page({
           </ul>
         ) : null}
         {ctx.org.status === 'active' ? (
-          <p>
+          <LinkRow>
             <Link href={clubPath(ctx.org.slug)}>{t('publicPage')}</Link>
-          </p>
+          </LinkRow>
         ) : null}
         {stats ? (
           <>

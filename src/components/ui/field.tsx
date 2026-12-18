@@ -26,6 +26,8 @@ export const fieldClasses = {
    */
   choice:
     'flex min-h-11 items-start gap-3 py-1 panel:min-h-9 panel:gap-2 panel:py-0.5 panel:max-lg:min-h-11 panel:max-lg:py-0',
+  /** Alt alta seçenek satırı (çerçeveli grup): panelde kutular 32/44 px olduğundan satırlar arasına 8 px (WEB-142). */
+  choiceStack: 'panel:[&+&]:mt-2',
   choiceInput:
     'secim-kutusu mt-0.5 panel:mt-0 panel:[--secim-boy:32px] panel:max-lg:[--secim-boy:44px]',
   choiceLabel: 'text-sm leading-6 panel:py-1 panel:max-lg:py-2.5',

@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 
 import { useHydrated } from '@/components/forms/client-form';
 import { DescriptionList } from '@/components/ui/description-list';
+import { LinkRow } from '@/components/ui/link-row';
 import { Sheet, SheetBody, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Link, useRouter } from '@/i18n/navigation';
 import type { IngestSourceDetailDTO } from '@/lib/api/generated/model';
@@ -70,13 +71,13 @@ export function SourcePanel({
               {t('detail.runs')}
             </h3>
             <RunsBar runs={source.runs} />
-            <p className="mt-2 mb-0 text-sm">
+            <LinkRow className="mt-2 mb-0 text-sm">
               <Link
                 href={{ pathname: ADMIN_PATHS.ingestRuns, query: { [SOURCE_PARAM]: source.id } }}
               >
                 {t('detail.allRuns')}
               </Link>
-            </p>
+            </LinkRow>
           </section>
           <DescriptionList className="m-0">
             <div>
@@ -122,9 +123,9 @@ export function SourcePanel({
           ) : (
             <SourceSettings key={source.updated_at} source={source} />
           )}
-          <p className="m-0 text-sm">
+          <LinkRow className="m-0 text-sm">
             <Link href={queueTabHref('pending_review', source.id)}>{t('detail.events')}</Link>
-          </p>
+          </LinkRow>
         </SheetBody>
       </SheetContent>
     </Sheet>

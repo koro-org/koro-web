@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { LinkRow } from '@/components/ui/link-row';
 import { adminTitle } from '@/features/admin/metadata';
 import { NoticeCreateForm } from '@/features/admin/privacy/notices/components/notice-create-form';
 import { type AdminRouteParams, openAdminPage } from '@/features/admin/server/context';
@@ -35,9 +36,9 @@ export default async function Page({ params }: AdminRouteParams) {
       }));
     return (
       <main id="main">
-        <p>
+        <LinkRow>
           <Link href={ADMIN_PATHS.notices}>{t('back')}</Link>
-        </p>
+        </LinkRow>
         <h1>{t('createTitle')}</h1>
         <p>{t('createIntro')}</p>
         <NoticeCreateForm

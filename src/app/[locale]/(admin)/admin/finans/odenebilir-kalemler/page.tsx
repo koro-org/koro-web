@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { LinkRow } from '@/components/ui/link-row';
 import { idParam, PAYEE_PARAM } from '@/features/admin/finance/model';
 import { PayableGroups } from '@/features/admin/finance/payouts/components/payable-groups';
 import { adminTitle } from '@/features/admin/metadata';
@@ -35,9 +36,9 @@ export default async function Page({
     ]);
     return (
       <main id="main">
-        <p>
+        <LinkRow>
           <Link href={ADMIN_PATHS.finance.payouts}>{t('back')}</Link>
-        </p>
+        </LinkRow>
         <h1>{t('title')}</h1>
         <p>{t('intro')}</p>
         {payeeId ? (

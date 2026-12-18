@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 
+import { LinkRow } from '@/components/ui/link-row';
 import { Notice } from '@/components/ui/notice';
 import { Link } from '@/i18n/navigation';
 import { problemCodes } from '@/lib/api/generated/problem-codes';
@@ -52,9 +53,9 @@ export async function OrgForbidden({ code }: { code?: string }) {
   return (
     <ForbiddenScreen code={code} title={t('title')} fallback={t('body')}>
       {code === 'students.verification_required' ? (
-        <p>
+        <LinkRow>
           <Link href={EDU_VERIFICATION_PATH}>{t('verify')}</Link>
-        </p>
+        </LinkRow>
       ) : null}
     </ForbiddenScreen>
   );

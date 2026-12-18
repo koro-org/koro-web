@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import { SectionCard } from '@/components/ui/card';
 import { CardList, CardListItem } from '@/components/ui/card-list';
 import { EmptyState } from '@/components/ui/empty-state';
+import { LinkRow } from '@/components/ui/link-row';
 import type { OrgContext } from '@/features/org/server/context';
 import { reauthKind } from '@/features/security/reauth-kind';
 import { Link } from '@/i18n/navigation';
@@ -33,9 +34,9 @@ export async function renderSellerPayees(ctx: OrgContext): Promise<ReactNode> {
     <main id="main">
       <h1>{t('title')}</h1>
       <p>{t('intro')}</p>
-      <p>
+      <LinkRow>
         <Link href={ctx.paths.payouts}>{t('payoutsLink')}</Link>
-      </p>
+      </LinkRow>
       {payees.length === 0 ? <EmptyState title={t('empty')} /> : null}
       <CardList>
         {payees.map(({ payee, balance }) => (
@@ -63,9 +64,9 @@ export async function renderSellerPayee(ctx: OrgContext, payeeId: string): Promi
     <main id="main">
       <h1>{t('detailTitle')}</h1>
       <PayeeSummary payee={data.payee} balance={data.balance} headingLevel={2} />
-      <p>
+      <LinkRow>
         <Link href={ctx.paths.legalParty(data.payee.partyId)}>{t('legalPartyLink')}</Link>
-      </p>
+      </LinkRow>
       <SectionCard aria-labelledby="payee-accounts-title">
         <h2 id="payee-accounts-title">{t('accounts.title')}</h2>
         <BankAccountList

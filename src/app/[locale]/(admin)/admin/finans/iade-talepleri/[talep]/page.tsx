@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { SectionCard } from '@/components/ui/card';
 import { CardList, CardListItem } from '@/components/ui/card-list';
 import { DescriptionList } from '@/components/ui/description-list';
+import { LinkRow } from '@/components/ui/link-row';
 import { Eye } from '@/features/admin/finance/components/eyes';
 import { ORDER_PARAM } from '@/features/admin/finance/model';
 import {
@@ -49,9 +50,9 @@ export default async function Page({ params }: AdminRouteParams<{ talep: string 
     const money = (amount: number) => formatMoney(amount, r.currency);
     return (
       <main id="main">
-        <p>
+        <LinkRow>
           <Link href={F.refundRequests}>{t('back')}</Link>
-        </p>
+        </LinkRow>
         <h1>{t('detailTitle', { orderNo: r.order_no })}</h1>
         <RefundRequestSummary request={r} viewer="staff" orderHref={F.order(r.order_id)} />
         <DescriptionList>
@@ -93,11 +94,11 @@ export default async function Page({ params }: AdminRouteParams<{ talep: string 
               </CardListItem>
             ))}
           </CardList>
-          <p>
+          <LinkRow>
             <Link href={{ pathname: F.refunds, query: { [ORDER_PARAM]: r.order_id } }}>
               {t('refundsLink')}
             </Link>
-          </p>
+          </LinkRow>
         </section>
         <RefundRequestDecision request={r} me={ctx.userId} roles={ctx.roles} />
         {r.refund ? (

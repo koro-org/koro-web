@@ -3,6 +3,7 @@ import { getFormatter, getTranslations } from 'next-intl/server';
 import { Badge, statusBadgeVariant } from '@/components/ui/badge';
 import { SectionCard } from '@/components/ui/card';
 import { DescriptionList } from '@/components/ui/description-list';
+import { LinkRow } from '@/components/ui/link-row';
 import { Paragraphs } from '@/features/public/components/paragraphs';
 import { Link } from '@/i18n/navigation';
 import type { ContactRequestCompanyDTO } from '@/lib/api/generated/model';
@@ -78,9 +79,9 @@ export async function ContactRequestDetail({
         ) : null}
       </DescriptionList>
       {r.conversation_id ? (
-        <p>
+        <LinkRow>
           <Link href={paths.conversation(r.conversation_id)}>{t('openConversation')}</Link>
-        </p>
+        </LinkRow>
       ) : null}
       <SectionCard aria-labelledby="contact-message-title">
         <h2 id="contact-message-title">{t('message')}</h2>

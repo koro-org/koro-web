@@ -147,6 +147,32 @@ describe('mimari', () => {
     expect(images).toEqual(['features/public/components/public-image.tsx']);
   });
 
+  it('panelde tek başına duran bağlantı LinkRow/LinkList’ten geçer: çıplak <p><Link> 24 px hedefi tutmaz (WEB-142)', () => {
+    const panel =
+      /^app\/\[locale\]\/\((admin|org)\)\/|^features\/(admin|org|company|company-students|contact-requests|discovery|entitlements|events-manage|invoices|members|offerings|outreach|payees|payouts|posts-manage|purchases|refund-requests|sales|segments|stats|university)\//;
+    // Öznitelikte `=>` olabilir: bağlantının sonu `</Link>`, satırda başka metin yok.
+    const bare = (tag: string) =>
+      new RegExp(
+        `<${tag}(?: className="[^"]*")?>\\s*<Link\\b(?:(?!</Link>)[\\s\\S])*</Link>\\s*</${tag}>`,
+        'g',
+      );
+    const styled = /<Link\b(?:(?!<\/Link>)[\s\S])*?className=/;
+    const offenders = files
+      .filter(({ path }) => panel.test(path))
+      .flatMap(({ path, text }) => {
+        const rows = [...text.matchAll(bare('p'))].filter(([row]) => !styled.test(row));
+        const lists = [...text.matchAll(/<ul(?: className="[^"]*")?>(?:(?!<\/ul>)[\s\S])*<\/ul>/g)]
+          .map(([list]) => list)
+          .filter((list) => {
+            const items = [...list.matchAll(/<li\b/g)].length;
+            const links = [...list.matchAll(bare('li'))].filter(([item]) => !styled.test(item));
+            return items > 0 && links.length === items;
+          });
+        return Array(rows.length + lists.length).fill(path);
+      });
+    expect(offenders).toEqual([]);
+  });
+
   it('satır içi <svg> yalnız istemci modülünde (WEB-122: SVG içi akış sarmalayıcısı CSP’ye takılır)', () => {
     // Sunucu bileşeninin `<svg>` çocuklarını React Flight uzun satırda ayrı satıra erteleyebilir (`$L…`); Fizz o
     // çocuğu `<svg aria-hidden="true" style="display:none">` sarmalayıcısıyla akıtır (HTML'deki `<div hidden>`'ın

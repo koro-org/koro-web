@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 
 import { Badge, statusBadgeVariant } from '@/components/ui/badge';
+import { LinkRow } from '@/components/ui/link-row';
 import { Notice } from '@/components/ui/notice';
 import { Stat, StatGrid } from '@/components/ui/stat';
 import {
@@ -195,16 +196,16 @@ export async function ClubStatsView({
             value: num(s.count),
           }))}
         />
-        <p>
+        <LinkRow>
           <Link href={ctx.paths.sales}>{t('club.sponsorship.salesLink')}</Link>
-        </p>
+        </LinkRow>
         {eventId ? (
           // BE-199: seçili etkinliğin satış satırları (`listOrgSales?event_id`).
-          <p>
+          <LinkRow>
             <Link href={{ pathname: ctx.paths.sales, query: { [EVENT_PARAM]: eventId } }}>
               {t('club.sponsorship.eventSalesLink')}
             </Link>
-          </p>
+          </LinkRow>
         ) : null}
       </StatsSection>
     </>
