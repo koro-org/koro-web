@@ -2,7 +2,7 @@
 
 import { CheckIcon } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
-import { type RefObject, useEffect, useId, useRef, useState } from 'react';
+import { type RefObject, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useFormContext, useFormState, useWatch } from 'react-hook-form';
 
 import { ApiForm, fieldErrorKey, fieldId, useFormMeta } from '@/components/forms/api-form';
@@ -135,9 +135,18 @@ export function CompanyCompose({
       const ok = await form.trigger([...STEP_FIELDS[step]]);
       if (!ok) return;
     }
+    movedTo.current = next;
     setStep(next);
-    requestAnimationFrame(() => headingRef.current?.focus());
   };
+  // Odak yeni adımla aynı anda şeride geçer. Sonraki kareye bırakılırsa (`requestAnimationFrame`) kullanıcı alana yazmaya
+  // başladıktan sonra odağı çalıp harf yutabilir (WEB-139). Go hatasının döndürdüğü adımda odağı hata özeti alır.
+  const focusedStep = useRef(step);
+  const movedTo = useRef(step);
+  useLayoutEffect(() => {
+    if (focusedStep.current === step) return;
+    focusedStep.current = step;
+    if (movedTo.current === step) headingRef.current?.focus();
+  }, [step]);
   // Go'nun alan hatası önceki bir adımın alanındaysa o adıma dön (hata özeti alana götürür). Gönderim başına bir kez,
   // render sırasında türetilir (React'in "önceki değere göre durum" kalıbı).
   const { errors, submitCount } = form.formState;

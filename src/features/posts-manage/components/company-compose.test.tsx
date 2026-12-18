@@ -59,6 +59,12 @@ const render = (props: Partial<Parameters<typeof CompanyCompose>[0]> = {}) =>
 beforeAll(ensureWebCrypto);
 beforeEach(() => navigationMock.router.push.mockClear());
 
+/** Yanıt geldi ve işlendi: düğme "Gönderiliyor…"dan döndü, hata özeti görünür (önceki denemenin uyarısı sayılmaz). */
+async function answered() {
+  await screen.findByRole('button', { name: /^Yayımla/ });
+  await screen.findByRole('alert');
+}
+
 describe('CompanyCompose (Duyuru yaz: İçerik · Kime? · Bildirim; WEB-114)', () => {
   it('herkese açık: üç adım, tek istekte yayımla (BE-243); bildirim yalnız hedefli duyuruda', async () => {
     const bodies: unknown[] = [];
@@ -201,17 +207,16 @@ describe('CompanyCompose (Duyuru yaz: İçerik · Kime? · Bildirim; WEB-114)', 
       await user.click(screen.getByRole('button', { name: 'Devam et: Bildirim' }));
       const publish = screen.getByRole('button', { name: /^Yayımla/ });
       await user.click(publish);
-      await vi.waitFor(() => expect(sent).toHaveLength(1));
-      await screen.findByRole('alert');
+      await answered();
       await user.click(publish);
-      await vi.waitFor(() => expect(sent).toHaveLength(2));
+      await answered();
+      expect(sent).toHaveLength(2);
       expect(sent[0]!.media).toEqual([{ file_id: 'gorsel-1' }, { file_id: 'gorsel-2' }]);
       expect(sent[1]).toEqual(sent[0]);
       expect(files).toBe(2);
       expect(deleted).toEqual([]);
 
       // İçerik değişti (ilk adıma dönüp başlık düzeltildi): yeni yükleme, yeni anahtar.
-      await screen.findByRole('alert');
       await user.click(screen.getByRole('button', { name: 'Geri' }));
       await user.click(screen.getByRole('button', { name: 'Geri' }));
       await user.type(screen.getByLabelText('Başlık'), ' 2');
@@ -224,6 +229,69 @@ describe('CompanyCompose (Duyuru yaz: İçerik · Kime? · Bildirim; WEB-114)', 
       expect(sent[2]!.media).toEqual([{ file_id: 'gorsel-3' }, { file_id: 'gorsel-4' }]);
     },
   );
+
+  it('yanıt beklenirken geri dönülüp düzenlenemez; yanıttan sonra düzeltme yeni anahtarla gider (WEB-139)', async () => {
+    const sent: { title: string; key: string | null }[] = [];
+    const respond: ((response: Response) => void)[] = [];
+    server.use(
+      http.post('*/api/v1/orgs/:orgId/posts', async ({ request }) => {
+        const { title } = (await request.clone().json()) as { title: string };
+        sent.push({ title, key: request.headers.get('Idempotency-Key') });
+        return new Promise<Response>((resolve) => respond.push(resolve));
+      }),
+    );
+    render();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('radio', { name: 'Metin' }));
+    await user.type(screen.getByLabelText('Başlık'), 'Yaz stajı');
+    await user.click(screen.getByRole('button', { name: 'Devam et: Kime?' }));
+    await user.click(screen.getByRole('button', { name: 'Devam et: Bildirim' }));
+    const back = screen.getByRole('button', { name: 'Geri' });
+    await user.click(screen.getByRole('button', { name: 'Yayımla' }));
+    await vi.waitFor(() => expect(respond).toHaveLength(1));
+    expect(back.closest('[inert]')).toBeTruthy();
+    expect(screen.getByLabelText('Başlık').closest('[inert]')).toBeTruthy();
+
+    respond[0]!(HttpResponse.error());
+    await answered();
+    expect(back.closest('[inert]')).toBeNull();
+    await user.click(back);
+    await user.click(screen.getByRole('button', { name: 'Geri' }));
+    await user.type(screen.getByLabelText('Başlık'), ' 2');
+    await user.click(screen.getByRole('button', { name: 'Devam et: Kime?' }));
+    await user.click(screen.getByRole('button', { name: 'Devam et: Bildirim' }));
+    await user.click(screen.getByRole('button', { name: 'Yayımla' }));
+    await vi.waitFor(() => expect(respond).toHaveLength(2));
+    expect(sent.map((s) => s.title)).toEqual(['Yaz stajı', 'Yaz stajı 2']);
+    expect(sent[1]!.key).not.toBe(sent[0]!.key);
+    respond[1]!(HttpResponse.json({ post_id: POST, status: 'published' }, { status: 201 }));
+    await vi.waitFor(() => expect(navigationMock.router.push).toHaveBeenCalled());
+  });
+
+  it('adım değişince odak hemen şeride geçer, yazmaya başlayınca geri alınmaz (WEB-139)', async () => {
+    // Geciken kare: yavaş makinede odak taşıma, alana tıklandıktan sonra çalışır ve yazılanı yutardı (CI'da başlık
+    // değişmediği için üçüncü istek aynı anahtarla gitti).
+    const frames: FrameRequestCallback[] = [];
+    const raf = vi
+      .spyOn(window, 'requestAnimationFrame')
+      .mockImplementation((callback) => frames.push(callback));
+    render();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('radio', { name: 'Metin' }));
+    await user.type(screen.getByLabelText('Başlık'), 'Yaz stajı');
+    const steps = screen.getByRole('list', { name: 'Duyuru adımları' });
+    await user.click(screen.getByRole('button', { name: 'Devam et: Kime?' }));
+    await vi.waitFor(() => expect(document.activeElement).toBe(steps));
+    await user.click(screen.getByRole('button', { name: 'Geri' }));
+    expect(document.activeElement).toBe(steps);
+
+    const title = screen.getByLabelText<HTMLInputElement>('Başlık');
+    title.addEventListener('click', () => frames.splice(0).forEach((frame) => frame(0)));
+    await user.type(title, ' 2');
+    expect(title.value).toBe('Yaz stajı 2');
+    expect(document.activeElement).toBe(title);
+    raf.mockRestore();
+  });
 
   it('hak yok: "Hak satın al" (yöneticiye) ve Devam kapalı; recruiter’a yalnız not', async () => {
     const { unmount } = render({ initialReach: 'targeted', targetedPostRemaining: 0 });

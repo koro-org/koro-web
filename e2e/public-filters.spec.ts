@@ -8,7 +8,7 @@ import {
   SUSPENDED_COMPANY_NAME,
   UNIVERSITY_ID,
 } from './fixtures';
-import { expect, test } from './test';
+import { expect, loadedMain, test } from './test';
 
 const T = tr.public.filters;
 /** Etkinlik listesinin arama alanı (S1 `koro-fb`: etiket "Etkinlik ya da kulüp ara", yer tutucu "Etkinlik ara"). */
@@ -123,6 +123,6 @@ test('Go’nun reddedeceği süzgeç değerleri yok sayılır, sayfa 404 olmaz',
     '/etkinlikler?ara=a&kategori=gecersiz&baslangic=2026-02-31&universite=kimlik-degil',
   );
   expect(response?.status()).toBe(200);
-  await expect(page.locator('main#main h1')).toHaveText(tr.events.listTitle);
+  await expect((await loadedMain(page)).locator('h1')).toHaveText(tr.events.listTitle);
   await expect(page.getByRole('main').getByLabel(SEARCH)).toHaveValue('');
 });
