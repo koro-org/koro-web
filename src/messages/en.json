@@ -2181,7 +2181,6 @@
       "vatNote": "Excl. VAT, {vat} VAT",
       "soldOut": "Sold out",
       "recruiterNote": "Purchasing is open to admins. You can browse packages.",
-      "unitPrice": "Unit price {price} + VAT ({vat})",
       "sellerKind": "{kind, select, club {Club} university {University} platform {Koro} other {Organisation}}"
     },
     "offering": {
@@ -2226,7 +2225,6 @@
       "quantity": "Quantity",
       "quantityInvalid": "Enter a valid quantity: a whole number within the range in the hint.",
       "remove": "Remove from cart",
-      "seller": "Seller: {name}",
       "perBuyerLimit": "{count, plural, one {You can buy at most # unit.} other {You can buy at most # units.}}",
       "full": "The cart is full; to add a new offering, remove an item first or place the order.",
       "add": "Add to cart",
@@ -2281,7 +2279,16 @@
         "A2": "Through Koro",
         "B": "Through Koro",
         "C": "Directly to the seller"
-      }
+      },
+      "columns": {
+        "package": "Package",
+        "quantity": "Quantity",
+        "unitPrice": "Unit price (excl. VAT)",
+        "action": "Action"
+      },
+      "vatRate": "+ {vat} VAT",
+      "breakdown": "Amount breakdown",
+      "verifiedParty": "{title} · Verified"
     },
     "orderStatuses": {
       "awaiting_payment": "Awaiting payment",
@@ -2349,7 +2356,7 @@
         "expired": "The order expired because no payment arrived.",
         "expiredNote": "You can order the same package again.",
         "offerings": "See packages",
-        "awaiting": "{count, number} items are waiting for your confirmation.",
+        "awaiting": "<n>{count, number}</n> items are waiting for your confirmation.",
         "disputeOpen": "A dispute is open for an item; the Koro team is reviewing it and you’ll see the outcome here.",
         "disputeUntil": "Last day to dispute: {date}",
         "evidenceRejected": "Proof rejected; you can’t confirm until a proof is accepted",
@@ -4127,12 +4134,16 @@
         "accepted": "You accepted the request.",
         "emailShared": "You shared your e-mail address with {company}.",
         "closed": "The conversation is closed."
-      }
+      },
+      "closeShort": "Close",
+      "reportMessage": "Report message"
     },
     "composer": {
       "label": "Your message",
       "submit": "Send message",
-      "unsafeCharacters": "The message cannot contain invisible control or text direction characters."
+      "unsafeCharacters": "The message cannot contain invisible control or text direction characters.",
+      "labelCompany": "Message",
+      "hintCompany": "You can send at most 5 messages until the student replies."
     }
   },
   "org": {

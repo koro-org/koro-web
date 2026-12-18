@@ -12,7 +12,7 @@ import { useCursorPages, type CursorPage } from '@/lib/api/cursor-pages';
 import { cn } from '@/lib/utils';
 
 import { conversationApi, conversationHref, type ConversationSurface } from '../api';
-import { CONVERSATION_PAGE_SIZE, displayText, studentName } from '../model';
+import { CONVERSATION_PAGE_SIZE, displayText, shortDay, studentName } from '../model';
 import { useConversationLive, usePageVisible } from '../use-live';
 
 /** Arka arkaya gelen sinyaller tek yenilemede birleşir. */
@@ -64,9 +64,6 @@ export function ConversationList({
   if (pages.items.length === 0) {
     return <p className={ikincilClassName}>{t('list.empty')}</p>;
   }
-  // Prototip "Çar 2 Ara": gün adı önce.
-  const day = (iso: string) =>
-    `${format.dateTime(new Date(iso), { weekday: 'short' })} ${format.dateTime(new Date(iso), { day: 'numeric', month: 'short' })}`;
   return (
     <>
       <ul className="m-0 flex list-none flex-col gap-2 p-0">
@@ -88,7 +85,7 @@ export function ConversationList({
                     {title}
                   </span>
                   <time dateTime={c.last_activity_at} className={ikincilClassName}>
-                    {day(c.last_activity_at)}
+                    {shortDay(format, c.last_activity_at)}
                   </time>
                 </span>
                 {c.subject ? (

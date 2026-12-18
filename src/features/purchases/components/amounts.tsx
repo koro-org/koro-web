@@ -56,7 +56,6 @@ export function OrderAmountItems({
 
 type LineAmounts = Pick<
   OrderLineDTO,
-  | 'unit_price_amount'
   | 'net_amount'
   | 'vat_amount'
   | 'vat_rate_bp'
@@ -65,13 +64,11 @@ type LineAmounts = Pick<
   | 'payable_amount'
 >;
 
-/** Kalemin tutarları (alıcı görünümü): birim fiyat, net, KDV (oranıyla), tevkifat ve ücret (sıfır değilse), ödenecek. */
+/** Kalemin tutarları (alıcı görünümü; birim fiyat sepet tablosunun sütununda): net, KDV (oranıyla), tevkifat ve ücret (sıfır değilse), ödenecek. */
 export function LineAmountItems({ line, currency }: { line: LineAmounts; currency: string }) {
   const t = useTranslations('purchases.order.line');
   return (
     <>
-      <dt>{t('unitPrice')}</dt>
-      <dd>{formatMoney(line.unit_price_amount, currency)}</dd>
       <dt>{t('net')}</dt>
       <dd>{formatMoney(line.net_amount, currency)}</dd>
       <dt>{t('vat')}</dt>

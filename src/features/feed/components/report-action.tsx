@@ -9,6 +9,7 @@ import { focusOnMount } from '@/components/forms/focus';
 import { buttonVariants } from '@/components/ui/button';
 import { ProblemAudienceProvider } from '@/lib/api/problem-audience';
 import { useApiForm } from '@/lib/forms/use-api-form';
+import { cn } from '@/lib/utils';
 
 import {
   type MessageReportTarget,
@@ -36,13 +37,23 @@ const COPY = {
  * Konuşma mesajı (WEB-056) aynı formla: bilgi metni moderatöre şikâyet edilen mesajla öncesindeki 5 mesajın
  * gittiğini ve karşı tarafın şikâyet edeni görmediğini söyler.
  */
-export function ReportAction({ target }: { target: Target }) {
+export function ReportAction({
+  target,
+  label: ownLabel,
+  className,
+}: {
+  target: Target;
+  /** Düğmenin ve formun adı; verilmezse hedef türünün adı (`COPY`). */
+  label?: string;
+  /** Düğmenin ek sınıfı (şirket panelinde balonun altındaki küçük düğme). */
+  className?: string;
+}) {
   const t = useTranslations('feed.report');
   const [open, setOpen] = useState(false);
   const [outcome, setOutcome] = useState<ReportOutcome>();
   const returnFocus = useRef(false);
   const button = useRef<HTMLButtonElement>(null);
-  const label = t(COPY[target.target_type].open);
+  const label = ownLabel ?? t(COPY[target.target_type].open);
 
   useEffect(() => {
     if (!open && returnFocus.current) {
@@ -69,7 +80,7 @@ export function ReportAction({ target }: { target: Target }) {
         type="button"
         ref={button}
         onClick={() => setOpen(true)}
-        className={buttonVariants({ variant: 'ghost' })}
+        className={cn(buttonVariants({ variant: 'ghost' }), className)}
       >
         {label}
       </button>

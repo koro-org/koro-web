@@ -2181,7 +2181,6 @@
       "vatNote": "KDV hariç, {vat} KDV",
       "soldOut": "Tükendi",
       "recruiterNote": "Satın alma yöneticilere açık. Paketleri okuyabilirsin.",
-      "unitPrice": "Birim fiyat {price} + KDV ({vat})",
       "sellerKind": "{kind, select, club {Kulüp} university {Üniversite} platform {Koro} other {Kuruluş}}"
     },
     "offering": {
@@ -2226,7 +2225,6 @@
       "quantity": "Adet",
       "quantityInvalid": "Geçerli bir adet yaz: ipucundaki aralıkta bir tam sayı.",
       "remove": "Sepetten çıkar",
-      "seller": "Satıcı: {name}",
       "perBuyerLimit": "{count, plural, other {En çok # adet alabilirsin.}}",
       "full": "Sepet dolu; yeni teklif eklemek için önce sepetten bir kalem çıkar ya da siparişi ver.",
       "add": "Sepete ekle",
@@ -2281,7 +2279,16 @@
         "A2": "Koro üzerinden",
         "B": "Koro üzerinden",
         "C": "Satıcıya doğrudan"
-      }
+      },
+      "columns": {
+        "package": "Paket",
+        "quantity": "Adet",
+        "unitPrice": "Birim fiyat (KDV hariç)",
+        "action": "İşlem"
+      },
+      "vatRate": "+ {vat} KDV",
+      "breakdown": "Tutar dökümü",
+      "verifiedParty": "{title} · Doğrulandı"
     },
     "orderStatuses": {
       "awaiting_payment": "Ödeme bekliyor",
@@ -2349,7 +2356,7 @@
         "expired": "Ödeme gelmediği için sipariş süresi doldu.",
         "expiredNote": "Aynı paketi yeniden sipariş edebilirsin.",
         "offerings": "Paketlere bak",
-        "awaiting": "Onayını bekleyen {count, number} kalem var.",
+        "awaiting": "Onayını bekleyen <n>{count, number}</n> kalem var.",
         "disputeOpen": "Bir kalem için itiraz açık; Koro ekibi inceliyor, sonucu burada görürsün.",
         "disputeUntil": "İtiraz için son gün: {date}",
         "evidenceRejected": "Kanıt reddedildi; kanıt kabul edilene kadar onaylayamazsın",
@@ -4127,12 +4134,16 @@
         "accepted": "Talebi kabul ettin.",
         "emailShared": "E-posta adresini {company} ile paylaştın.",
         "closed": "Konuşma kapandı."
-      }
+      },
+      "closeShort": "Kapat",
+      "reportMessage": "Mesajı şikâyet et"
     },
     "composer": {
       "label": "Mesajın",
       "submit": "Mesajı gönder",
-      "unsafeCharacters": "Mesaj görünmez kontrol ya da yazı yönü karakterleri içeremez."
+      "unsafeCharacters": "Mesaj görünmez kontrol ya da yazı yönü karakterleri içeremez.",
+      "labelCompany": "Mesaj",
+      "hintCompany": "Öğrenci yanıt verene kadar en çok 5 mesaj gönderebilirsin."
     }
   },
   "org": {
