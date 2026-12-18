@@ -145,7 +145,9 @@ describe('havaleyi elle kaydetme', () => {
     });
     expect(api.sent[1]!.key).not.toBe(api.sent[0]!.key);
     await vi.waitFor(() =>
-      expect(screen.getByRole('alert').textContent).toContain(tr.errors.conflict),
+      expect(screen.getByRole('alert').textContent).toContain(
+        tr.errors.payments.duplicate_bank_reference,
+      ),
     );
     expect(screen.queryByRole('link', { name: L.createdLink })).toBeNull();
     await user.click(screen.getByRole('button', { name: L.create }));
@@ -225,24 +227,30 @@ describe('IBAN’lı hesap kayıtları: yeni doğrulama kodu aynı anahtarı ta�
     expect(api.sent[0]!.body).toMatchObject({ iban: IBAN, legal_party_id: ID });
   });
 
-  it('yönetimin banka hesabı başvurusu: kanıt da yeniden yüklenmez', async () => {
-    const api = backend(
-      `/api/v1/admin/payees/${ID}/bank-accounts`,
-      { bank_account_id: ID, iban_masked: 'TR33 **** 1326' },
-      'parties.bank_account_pending',
-    );
-    renderWithProviders(
-      <BankAccountForm orgId={ID} payeeId={ID} reauth="totp" pending={false} surface="admin" />,
-    );
-    const L = tr.payees.form;
-    const user = userEvent.setup();
-    await user.type(screen.getByLabelText(L.holderName), 'Örnek Vakfı');
-    await user.type(screen.getByLabelText(L.iban), IBAN);
-    await user.upload(screen.getByLabelText(L.evidence), pdf('hesap.pdf'));
-    await user.type(screen.getByLabelText('Doğrulama kodu'), '123456');
-    await sendTwice(user, api.sent, L.submit, newCode(user));
-    expect(await screen.findByText(L.submittedTitle)).toBeTruthy();
-    expectReplay(api, 1);
-    expectCodes(api);
-  });
+  it.each([
+    ['yönetim', 'admin', `/api/v1/admin/payees/${ID}/bank-accounts`],
+    ['kuruluş (WEB-138)', 'org', `/api/v1/orgs/${ID}/payees/${ID}/bank-accounts`],
+  ] as const)(
+    'banka hesabı başvurusu, %s: kanıt da yeniden yüklenmez',
+    async (_, surface, path) => {
+      const api = backend(
+        path,
+        { bank_account_id: ID, iban_masked: 'TR33 **** 1326' },
+        'parties.bank_account_pending',
+      );
+      renderWithProviders(
+        <BankAccountForm orgId={ID} payeeId={ID} reauth="totp" pending={false} surface={surface} />,
+      );
+      const L = tr.payees.form;
+      const user = userEvent.setup();
+      await user.type(screen.getByLabelText(L.holderName), 'Örnek Vakfı');
+      await user.type(screen.getByLabelText(L.iban), IBAN);
+      await user.upload(screen.getByLabelText(L.evidence), pdf('hesap.pdf'));
+      await user.type(screen.getByLabelText('Doğrulama kodu'), '123456');
+      await sendTwice(user, api.sent, L.submit, newCode(user));
+      expect(await screen.findByText(L.submittedTitle)).toBeTruthy();
+      expectReplay(api, 1);
+      expectCodes(api);
+    },
+  );
 });
