@@ -10,8 +10,10 @@ import {
   useConfirmEmail,
   useResendEmailVerification,
 } from '@/lib/api/generated/endpoints/identity/identity';
+import { withRateLimitMessage } from '@/lib/forms/problem-fields';
 import { LOGIN_PATH } from '@/lib/routes';
 
+import { ADDRESS_RATE_LIMITED } from '../rate-limit';
 import { EmailRequestForm } from './email-request-form';
 import { HesapBaslik, HesapDurumu } from './hesap';
 import { TokenPage } from './token-page';
@@ -82,7 +84,7 @@ function ResendVerification({ focus = false }: { focus?: boolean }) {
       <HesapBaslik headingRef={focus ? focusOnMount : undefined}>{t('resendTitle')}</HesapBaslik>
       <EmailRequestForm
         id="resend-verification"
-        send={(data) => resend.mutateAsync({ data })}
+        send={(data) => withRateLimitMessage(ADDRESS_RATE_LIMITED, resend.mutateAsync({ data }))}
         submitLabel={t('resendSubmit')}
         onSent={() => setSent(true)}
       />

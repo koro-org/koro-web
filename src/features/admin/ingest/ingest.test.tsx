@@ -136,6 +136,19 @@ describe('toplama kuralları', () => {
     expect(runProblem({ outcome: 'extract_error', error_code: 'extractor_off' })?.key).toBe(
       'extractorOff',
     );
+    // BE-262: YouTube Data API koşu kodları kendi metinleriyle.
+    expect(runProblem({ outcome: 'fetch_error', error_code: 'youtube_quota' })?.key).toBe(
+      'youtubeQuota',
+    );
+    expect(runProblem({ outcome: 'fetch_error', error_code: 'youtube_rate_limited' })?.key).toBe(
+      'youtubeRateLimited',
+    );
+    expect(runProblem({ outcome: 'fetch_error', error_code: 'youtube_key_refused' })?.key).toBe(
+      'youtubeKeyRefused',
+    );
+    expect(runProblem({ outcome: 'robots_denied', error_code: 'youtube_api_off' })?.key).toBe(
+      'youtubeApiOff',
+    );
     expect(runProblem({ outcome: 'something_new' })?.key).toBe('unknown');
   });
 

@@ -1387,6 +1387,7 @@
     }
   },
   "auth": {
+    "addressRateLimited": "Too many attempts with this address. Try again a little later.",
     "fields": {
       "email": "Email",
       "password": "Password",
@@ -2085,6 +2086,7 @@
       "lapsedBody": "Renew your verification; your profile and company discovery stay closed until then.",
       "rejectedTitle": "Your document was not accepted.",
       "rejectedBody": "Try again with a legible, current document or use your university email.",
+      "rateLimited": "Too many attempts with this account or address. Try again a little later.",
       "resend": "Send the link again",
       "resent": "We sent the link again."
     },
@@ -4119,6 +4121,7 @@
       "closedByStudent": "The student closed this conversation. Messages stay readable.",
       "cannotSendStudent": "Messages cannot be sent to this company right now.",
       "cannotSendCompany": "You cannot send messages right now: wait for the student's reply (at most 5 unanswered messages) or check the company's status.",
+      "awaitingStudentReply": "Waiting for the student's reply.",
       "senderYou": "You",
       "senderStudent": "Student",
       "senderCompany": "Company",
@@ -4147,7 +4150,8 @@
       "submit": "Send message",
       "unsafeCharacters": "The message cannot contain invisible control or text direction characters.",
       "labelCompany": "Message",
-      "hintCompany": "You can send at most 5 messages until the student replies."
+      "hintCompany": "You can send at most 5 messages until the student replies.",
+      "hintCompanyRemaining": "You can send at most 5 messages until the student replies. Remaining: {count, number}."
     }
   },
   "org": {
@@ -9303,6 +9307,10 @@
         "extractorOff": "The language model is off; the page was not read",
         "unsupported": "This kind of source is not supported yet",
         "contentMismatch": "The club’s site seems to have changed hands",
+        "youtubeApiOff": "No YouTube API key; reopen the source once a key is set",
+        "youtubeQuota": "The daily YouTube quota is spent; it will be retried tomorrow",
+        "youtubeRateLimited": "YouTube limited the request rate; the next run will retry",
+        "youtubeKeyRefused": "YouTube refused the key; tell the technical team",
         "rejectedEntries": "Some entries were rejected",
         "unknown": "The run failed"
       }

@@ -16,6 +16,7 @@ import {
   getMarkOrgConversationReadMockHandler,
   getMuteOrgConversationMockHandler,
   getSendMyConversationMessageMockHandler,
+  getSendOrgConversationMessageMockHandler,
 } from '@/lib/api/generated/endpoints/messaging/messaging.msw';
 import { toast } from '@/components/ui/toast';
 import type { ConversationDTO, MessageDTO } from '@/lib/api/generated/model';
@@ -224,6 +225,60 @@ describe('ConversationView', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Konuşmayı kapat' }));
     expect(await screen.findByText(/Bu konuşmayı kapattın/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Konuşmayı kapat' })).toBeNull();
+  });
+
+  it('şirket paneli (BE-266): "Kalan: N" Go’dan; gönderince yerelde 1 azalır, sonra Go’nunki; 0 iken öğrencinin yanıtı bekleniyor', async () => {
+    const company = { ...conversation, company: undefined, remaining_unanswered: 2 };
+    let reads = 0;
+    server.use(
+      getMarkOrgConversationReadMockHandler(),
+      getSendOrgConversationMessageMockHandler(async ({ request }) => {
+        const body = (await request.json()) as { text: string };
+        return { ...msg(3, true, body.text), sender_side: 'company' as const };
+      }),
+      getGetOrgConversationMockHandler(() => {
+        reads += 1;
+        // İlk okuma gönderimden hemen sonra: hak bitti, Go yazmayı kapattı.
+        return { ...company, remaining_unanswered: 0, can_send: false };
+      }),
+      getListOrgConversationMessagesMockHandler(FIRST),
+    );
+    renderWithProviders(
+      <ConversationView surface={{ kind: 'org', orgId: ORG }} initial={company} first={FIRST} />,
+    );
+    expect(
+      screen.getByText('Öğrenci yanıt verene kadar en çok 5 mesaj gönderebilirsin. Kalan: 2.'),
+    ).toBeTruthy();
+    const user = userEvent.setup();
+    await user.type(screen.getByRole('textbox', { name: /^Mesaj/ }), 'Bir daha yazıyorum');
+    await user.click(screen.getByRole('button', { name: 'Mesajı gönder' }));
+    expect((await screen.findByText('Öğrencinin yanıtı bekleniyor.')).getAttribute('role')).toBe(
+      'status',
+    );
+    expect(reads).toBeGreaterThan(0);
+    expect(screen.queryByRole('textbox', { name: /^Mesaj/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Mesajı gönder' })).toBeNull();
+  });
+
+  it('şirket paneli: kalan hak yerelde azalır (Go yeniden okunana dek)', async () => {
+    const company = { ...conversation, company: undefined, remaining_unanswered: 3 };
+    server.use(
+      getMarkOrgConversationReadMockHandler(),
+      getSendOrgConversationMessageMockHandler(async ({ request }) => {
+        const body = (await request.json()) as { text: string };
+        return { ...msg(3, true, body.text), sender_side: 'company' as const };
+      }),
+      // Yeniden okuma düşerse ekran yerel değerde kalır.
+      http.get(`*/orgs/${ORG}/conversations/${C}`, () => HttpResponse.error()),
+      getListOrgConversationMessagesMockHandler(FIRST),
+    );
+    renderWithProviders(
+      <ConversationView surface={{ kind: 'org', orgId: ORG }} initial={company} first={FIRST} />,
+    );
+    const user = userEvent.setup();
+    await user.type(screen.getByRole('textbox', { name: /^Mesaj/ }), 'Merhaba');
+    await user.click(screen.getByRole('button', { name: 'Mesajı gönder' }));
+    expect(await screen.findByText(/Kalan: 2\.$/)).toBeTruthy();
   });
 
   it('şirket paneli: Go ad vermediyse (düzey 3 yok) ad yazılmaz', () => {
@@ -447,6 +502,16 @@ describe('cannotSendKey', () => {
     );
     expect(cannotSendKey({ status: 'open' }, { kind: 'org', orgId: ORG })).toBe(
       'cannotSendCompany',
+    );
+    // BE-266: kalan hak 0 → öğrencinin yanıtı bekleniyor; hak varken yazılamıyorsa öteki neden (ör. askı).
+    expect(
+      cannotSendKey({ status: 'open', remaining_unanswered: 0 }, { kind: 'org', orgId: ORG }),
+    ).toBe('awaitingStudentReply');
+    expect(
+      cannotSendKey({ status: 'open', remaining_unanswered: 2 }, { kind: 'org', orgId: ORG }),
+    ).toBe('cannotSendCompany');
+    expect(cannotSendKey({ status: 'open', remaining_unanswered: 0 }, { kind: 'me' })).toBe(
+      'cannotSendStudent',
     );
   });
 });

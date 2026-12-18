@@ -359,11 +359,18 @@ export function ConversationView({
             panel={panel}
             api={api}
             conversationId={id}
+            remaining={conversation.remaining_unanswered}
             onSent={(message) => {
               // Gönderim kapıdan geçti: koşullar kabul edilmiş, okundu işareti yeniden açık.
               markBlocked.current = false;
               marked.current = message.message_id;
               setMessages((current) => mergeMessages(current, [message]));
+              // Kalan hak (BE-266) yeniden okunana dek yerelde bir eksik; sınır ve `can_send` Go'dan.
+              setConversation((c) =>
+                c.remaining_unanswered === undefined
+                  ? c
+                  : { ...c, remaining_unanswered: Math.max(c.remaining_unanswered - 1, 0) },
+              );
               toast.success(t('sentDone'));
               // Şirketin yanıtsız sınırı (5) ya da durum değişmiş olabilir: `can_send` Go'dan.
               void refresh();
@@ -541,11 +548,11 @@ function PanelHeader({
 
 /**
  * Yazılamıyorsa nedeni. Kapalıda kimin kapattığı (öğrencinin engellemesi şirkete "öğrenci kapattı" görünür; engel
- * söylenmez). Açık ama `can_send=false`: şirkette yanıtsız sınır (5) ya da askıdaki şirket, öğrencide şirketin
- * durumu; Go nedeni ayrıca vermez.
+ * söylenmez). Açık ama `can_send=false`: şirkette kalan hak (`remaining_unanswered`, BE-266) 0 ise öğrencinin yanıtı
+ * bekleniyor; değilse yanıtsız sınır ya da askıdaki şirket (Go nedeni ayrıca vermez); öğrencide şirketin durumu.
  */
 export function cannotSendKey(
-  conversation: Pick<ConversationDTO, 'status' | 'closed_by'>,
+  conversation: Pick<ConversationDTO, 'status' | 'closed_by' | 'remaining_unanswered'>,
   surface: ConversationSurface,
 ) {
   const me = surface.kind === 'me';
@@ -554,7 +561,10 @@ export function cannotSendKey(
     if ((conversation.closed_by === 'student') === me) return 'closedByYou' as const;
     return me ? ('closedByCompany' as const) : ('closedByStudent' as const);
   }
-  return me ? ('cannotSendStudent' as const) : ('cannotSendCompany' as const);
+  if (me) return 'cannotSendStudent' as const;
+  return conversation.remaining_unanswered === 0
+    ? ('awaitingStudentReply' as const)
+    : ('cannotSendCompany' as const);
 }
 
 /**

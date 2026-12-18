@@ -108,6 +108,28 @@ describe('EmailVerification (/dogrula)', () => {
     expect(screen.getByText(/doğrulanmamış bir hesap varsa/)).toBeTruthy();
     expect(calls.bodies).toEqual([{ email: 'biri@ornek.test' }]);
   });
+
+  it('yeniden gönderme 429 (BE-263): adres başına sınırın metni ve Retry-After süresi', async () => {
+    server.use(
+      problem(
+        'post',
+        '/api/v1/auth/email-verifications/resend',
+        { code: 'rate_limited', status: 429 },
+        { headers: { 'Retry-After': '90' } },
+      ),
+    );
+    openLink('/dogrula');
+    renderWithProviders(<EmailVerification />);
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('E-posta'), 'biri@ornek.test');
+    await user.click(screen.getByRole('button', { name: 'Yeniden gönder' }));
+    await waitFor(() =>
+      expect(screen.getByRole('alert').textContent).toContain(
+        'Bu adresle çok fazla deneme yapıldı, biraz sonra tekrar dene.',
+      ),
+    );
+    expect(screen.getByRole('alert').textContent).toContain('1 dk 30 sn sonra tekrar deneyin.');
+  });
 });
 
 describe('PasswordReset (/sifre-sifirla)', () => {

@@ -34,6 +34,7 @@ import {
 } from '@/lib/api/generated/zod/identity/identity.zod';
 import { okData } from '@/lib/api/http';
 import { problemMessageKey } from '@/lib/api/problems';
+import { withRateLimitMessage } from '@/lib/forms/problem-fields';
 import { filled } from '@/lib/forms/schema';
 import { useApiForm, useKeyTranslator } from '@/lib/forms/use-api-form';
 import { PROFILE_PATH } from '@/lib/routes';
@@ -201,8 +202,12 @@ function StartEduForm({
   const { mutateAsync } = useStartEduVerification();
   const schema = useMemo(() => startSchema(birthDateNeeded), [birthDateNeeded]);
   const form = useApiForm(schema, { edu_email: '', birth_date: '' });
+  // 429 hesap ya da adres başınadır (BE-264), ağ başına değil; ilk gönderim ve "yeniden gönder" aynı yoldan.
   const send = (body: { edu_email: string; birth_date?: string }) =>
-    guard(async () => okData(await mutateAsync({ data: body })));
+    withRateLimitMessage(
+      'profile.edu.rateLimited',
+      guard(async () => okData(await mutateAsync({ data: body }))),
+    );
   return (
     <ApiForm
       id="edu-start"

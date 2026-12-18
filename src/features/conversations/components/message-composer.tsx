@@ -30,7 +30,9 @@ const STATE_CODES = new Set([
  *
  * Görünüm yüzeye göre (WEB-143): öğrenci sitesinde alan ve düğme yan yana, alt kenarları hizalı (`koro-yazma`,
  * WEB-145: "Mesajın" etiketi yalnız ekran okuyucuya, alan 2 satır ve en az 104 px; 480 px altında alt alta); şirket
- * panelinde (`panel`) 96 px alan bütün genişlikte, altında sınırın açıklaması ve düğme (`p4-yaz-kutu`).
+ * panelinde (`panel`) 96 px alan bütün genişlikte, altında sınırın açıklaması ve düğme (`p4-yaz-kutu`). Açıklamanın
+ * sonunda "Kalan: N" (`remaining`, Go'nun `remaining_unanswered`'ı; BE-266) yalnız Go gönderdiyse; gönderip
+ * gönderemeyeceğine yine `can_send` karar verir (0 iken bu kutu hiç çizilmez).
  */
 export function MessageComposer({
   api,
@@ -38,12 +40,15 @@ export function MessageComposer({
   onSent,
   onStateChanged,
   panel = false,
+  remaining,
 }: {
   api: ConversationApi;
   conversationId: string;
   onSent: (message: MessageDTO) => void;
   onStateChanged: () => void;
   panel?: boolean;
+  /** Şirketin öğrenci yanıtlayana kadar gönderebileceği kalan mesaj (yalnız şirket görünümü). */
+  remaining?: number;
 }) {
   const t = useTranslations('conversations.composer');
   const guard = useStepUpGuard();
@@ -84,7 +89,15 @@ export function MessageComposer({
           name="text"
           rows={2}
           required
-          hint={panel ? <span className="panel-govde-kucuk">{t('hintCompany')}</span> : undefined}
+          hint={
+            panel ? (
+              <span className="panel-govde-kucuk">
+                {remaining === undefined
+                  ? t('hintCompany')
+                  : t('hintCompanyRemaining', { count: remaining })}
+              </span>
+            ) : undefined
+          }
         />
         <SubmitButton>{t('submit')}</SubmitButton>
       </div>

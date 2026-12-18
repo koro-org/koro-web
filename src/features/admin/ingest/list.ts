@@ -226,6 +226,10 @@ export type RunProblem =
         | 'extractorOff'
         | 'unsupported'
         | 'contentMismatch'
+        | 'youtubeApiOff'
+        | 'youtubeQuota'
+        | 'youtubeRateLimited'
+        | 'youtubeKeyRefused'
         | 'rejectedEntries'
         | 'unknown';
     };
@@ -239,6 +243,11 @@ const FETCH_CODES: Readonly<Record<string, RunProblem['key']>> = {
   extractor: 'extractor',
   extractor_off: 'extractorOff',
   content_mismatch: 'contentMismatch',
+  // YouTube Data API ile kanal okuması (BE-262): kota ve hız sınırı hata sayılmaz, sonraki koşuda yeniden denenir.
+  youtube_api_off: 'youtubeApiOff',
+  youtube_quota: 'youtubeQuota',
+  youtube_rate_limited: 'youtubeRateLimited',
+  youtube_key_refused: 'youtubeKeyRefused',
 };
 
 export function runProblem(run: {
