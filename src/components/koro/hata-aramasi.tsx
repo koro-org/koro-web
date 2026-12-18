@@ -23,7 +23,7 @@ export async function HataAramasi() {
       action={getPathname({ href: EVENTS_PATH, locale: locale as Locale })}
       role="search"
       aria-label={t('label')}
-      className="relative mb-0 w-full max-w-105"
+      className="relative mb-1 w-full max-w-105"
     >
       <label htmlFor="hata-ara" className="sr-only">
         {t('label')}

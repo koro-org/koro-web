@@ -161,7 +161,7 @@ export function RegisterForm({
             </button>
           </>
         ) : current === 'account' ? (
-          <div className="flex flex-col gap-5" onKeyDown={onAccountKey}>
+          <div className="flex flex-col gap-5 [&>div]:mb-0" onKeyDown={onAccountKey}>
             <TextField
               name="email"
               type="email"
@@ -211,7 +211,7 @@ function Adimlar({ current }: { current: 1 | 2 | 3 }) {
   return (
     <ol
       aria-label={t('label')}
-      className="relative m-0 mb-2 flex list-none justify-between p-0 before:absolute before:top-[19px] before:right-10 before:left-10 before:h-0.5 before:bg-border before:content-['']"
+      className="relative m-0 mb-4 flex list-none justify-between p-0 before:absolute before:top-[19px] before:right-10 before:left-10 before:h-0.5 before:bg-border before:content-['']"
     >
       {names.map((name, i) => {
         const n = i + 1;

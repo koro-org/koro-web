@@ -42,6 +42,7 @@ import { okData } from '@/lib/api/http';
 import { problemMessageKey } from '@/lib/api/problems';
 import { useIdempotencyKeeper } from '@/lib/idempotency';
 import { useKeyTranslator } from '@/lib/forms/use-api-form';
+import { cn } from '@/lib/utils';
 
 /**
  * Bilet ve kayıt sayfasının tarayıcı parçaları (koro-design B18, WEB-110).
@@ -79,6 +80,15 @@ export function TicketProvider({
   return <TicketContext.Provider value={query}>{children}</TicketContext.Provider>;
 }
 
+/**
+ * Mandalina koçanın koyu düğmesi (DS `koro-dugme--gece`). `cn` şart: `buttonVariants({ className })` çakışan sınıfı
+ * birleştirmez, birincil rengi üstte kalıyordu.
+ */
+const geceDugme = cn(
+  buttonVariants({ size: 'sm' }),
+  'bg-koro-gece text-koro-gece-ustu hover:bg-koro-gece/90',
+);
+
 /** Onaylı biletin koçanı: QR (beyaz kutuda), "Girişte bu kodu göster.", elle giriş kodu, "Tam ekran aç". */
 export function TicketStub() {
   const t = useTranslations('tickets.detail');
@@ -95,11 +105,7 @@ export function TicketStub() {
         <p className="m-0 text-[15px] leading-[22px]">
           {tk(problemMessageKey(query.error, has, audience))}
         </p>
-        <button
-          type="button"
-          onClick={query.refetch}
-          className={buttonVariants({ size: 'sm', className: 'bg-koro-gece text-koro-gece-ustu' })}
-        >
+        <button type="button" onClick={query.refetch} className={geceDugme}>
           {tActions('retry')}
         </button>
       </div>
@@ -125,12 +131,7 @@ export function TicketStub() {
       <p className="m-0 text-[15px] leading-5 font-bold">{t('showAtEntry')}</p>
       <ManualCode code={ticket.manual_code} label={t('manualCode')} />
       <Dialog>
-        <DialogTrigger
-          className={buttonVariants({
-            size: 'sm',
-            className: 'bg-koro-gece text-koro-gece-ustu hover:bg-koro-gece/90',
-          })}
-        >
+        <DialogTrigger className={geceDugme}>
           <QrCodeIcon aria-hidden="true" />
           {t('fullscreen')}
         </DialogTrigger>
@@ -142,12 +143,10 @@ export function TicketStub() {
           <DialogTitle className="sr-only">{t('qrLabel')}</DialogTitle>
           <DialogClose
             aria-label={t('close')}
-            className={buttonVariants({
-              variant: 'ghost',
-              size: 'icon',
-              className:
-                'absolute top-4 right-4 bg-koro-beyaz text-koro-gece ring-[1.5px] ring-koro-gece ring-inset hover:bg-koro-beyaz',
-            })}
+            className={cn(
+              buttonVariants({ variant: 'ghost', size: 'icon' }),
+              'absolute top-4 right-4 bg-koro-beyaz text-koro-gece ring-[1.5px] ring-koro-gece ring-inset hover:bg-koro-beyaz hover:text-koro-gece',
+            )}
           >
             <XIcon aria-hidden="true" />
           </DialogClose>

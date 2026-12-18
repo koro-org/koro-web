@@ -24,12 +24,15 @@ export function ListeBasligi({ children, id }: { children: ReactNode; id?: strin
   );
 }
 
-/** Kart ızgarası (S1 `koro-sayfa-izgara`): 1 / 640 px'te 2 / 1024 px'te 4 (ya da 3) sütun. */
-export function listeIzgaraSinifi(columns: 3 | 4 = 4) {
+/**
+ * Kart ızgarası (S1 `koro-sayfa-izgara`): 1 / 640 px'te 2 / 1024 px'te 4 (ya da 3) sütun; 16 px, 640 üstünde 24×20.
+ * `sik`: şirket satırları (S1 `koro-sirket-liste`), her yönde 12 px.
+ */
+export function listeIzgaraSinifi(columns: 3 | 4 = 4, sik = false) {
   return cn(
     'm-0 grid list-none grid-cols-1 p-0 pb-14 sm:grid-cols-2',
-    // 3 sütun şirket satırlarıdır (S1 `koro-sirket-liste`): her yönde 12 px.
-    columns === 4 ? 'gap-4 sm:gap-x-5 sm:gap-y-6 lg:grid-cols-4' : 'gap-3 lg:grid-cols-3',
+    sik ? 'gap-3' : 'gap-4 sm:gap-x-5 sm:gap-y-6',
+    columns === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3',
   );
 }
 
@@ -106,12 +109,15 @@ export async function ListeYukleniyor({
   label,
   count = 8,
   columns = 4,
+  sik,
 }: {
   title: string;
   /** Canlı kartın metni ("Kulüpler yükleniyor…"). */
   label: string;
   count?: number;
   columns?: 3 | 4;
+  /** Şirket listesi aralığı (`listeIzgaraSinifi`). */
+  sik?: boolean;
 }) {
   const t = await getTranslations('errorPages');
   return (
@@ -121,7 +127,7 @@ export async function ListeYukleniyor({
         count={count}
         label={label}
         liveLabel={t('loading')}
-        className={listeIzgaraSinifi(columns)}
+        className={listeIzgaraSinifi(columns, sik)}
       />
     </main>
   );

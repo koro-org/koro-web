@@ -29,7 +29,7 @@ const TONES: Record<DurumKartiTonu, { box: string; icon: string; Icon: LucideIco
 
 /**
  * Durum kartı (koro-design S1 `koro-durum-karti`, WEB-107): sayfa içinde kalıcı durum bildirimi — kayıt onay
- * bekliyor, doğrulama gerekli, işlem tamam. Solda 24 px ikon (`icon` ile değişir), sağda başlık (18 px, 700) ve
+ * bekliyor, doğrulama gerekli, işlem tamam. Solda 28 px ikon (`icon` ile değişir), sağda başlık (18 px, 700) ve
  * isteğe bağlı metin ve eylemler (`children`). Zemin tona göre: bilgi/hata açık mavi, uyarı sarı zemin, başarı
  * çerçeveli kart. Kısa geri bildirim için toast; sayfa yüklenemedi için `BosDurum kind="error"`.
  * Duyurulması gerekiyorsa (`role="status"`/`"alert"`) rolü çağıran verir.
@@ -59,7 +59,7 @@ export function DurumKarti({
       role={role}
       className={cn('flex items-start gap-4 rounded-lg p-5 text-foreground', t.box, className)}
     >
-      <Icon aria-hidden="true" className={cn('size-6 shrink-0', t.icon)} />
+      <Icon aria-hidden="true" className={cn('size-7 shrink-0', t.icon)} />
       <div className="min-w-0 flex-1">
         <p className="m-0 text-lg leading-6 font-bold tracking-[-0.01em]">{title}</p>
         {children ? (

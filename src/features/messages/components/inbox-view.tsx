@@ -89,12 +89,13 @@ export function InboxView({ pending, all }: { pending: InboxRow[]; all: InboxRow
   return (
     <div>
       {heading}
-      <Tabs defaultValue={pending.length > 0 ? 'bekleyen' : 'tumu'}>
+      {/* Liste şeridin hemen altında başlar (ilk satırın çizgisi). */}
+      <Tabs defaultValue={pending.length > 0 ? 'bekleyen' : 'tumu'} className="gap-0">
         <TabsList aria-label={t('inbox.label')} className={cn(siteTabListClassName, 'gap-8')}>
           <TabsTrigger value="bekleyen" className={siteTabTriggerClassName}>
             {t('inbox.pending')}
             {pending.length > 0 ? (
-              <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-koro-mor px-1.5 text-xs leading-5 font-bold text-koro-mor-ustu tabular-nums">
+              <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-koro-mor px-[5px] text-xs leading-[17px] font-bold text-koro-mor-ustu tabular-nums">
                 {pending.length}
               </span>
             ) : null}

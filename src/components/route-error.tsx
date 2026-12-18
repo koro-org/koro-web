@@ -9,6 +9,7 @@ import { HataKimligi, HataSayfasi } from '@/components/koro/hata-sayfasi';
 import { buttonVariants } from '@/components/ui/button';
 import { toast } from '@/components/ui/toast';
 import { useRouter } from '@/i18n/navigation';
+import { cn } from '@/lib/utils';
 
 /**
  * Ortak hata sınırı (koro-design B33 `hata.html` `durum=hata`, WEB-107; `(public)`, `(app)` ve `(org)`/`(admin)`
@@ -53,11 +54,7 @@ export function RouteError({
               <button
                 type="button"
                 aria-label={t('error.copy')}
-                className={buttonVariants({
-                  variant: 'ghost',
-                  size: 'icon',
-                  className: 'hover:bg-card',
-                })}
+                className={cn(buttonVariants({ variant: 'ghost', size: 'icon' }), 'hover:bg-card')}
                 onClick={() => void copy()}
               >
                 <CopyIcon aria-hidden="true" />

@@ -29,7 +29,7 @@ export async function ConversationHeader({
       <p className="m-0 lg:hidden">
         <Link
           href={MESSAGES_PATH}
-          className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-foreground no-underline [&_svg]:size-[18px]"
+          className="inline-flex min-h-11 items-center gap-1.5 text-[15px] font-semibold text-foreground no-underline [&_svg]:size-[18px]"
         >
           <ArrowLeftIcon aria-hidden="true" />
           {t('title')}

@@ -39,13 +39,15 @@ export function RespondForm({ requestId, company }: { requestId: string; company
   return (
     <section
       aria-labelledby="respond-title"
-      className="flex flex-col gap-4 rounded-koro-kart bg-card p-5 ring-[1.5px] ring-border ring-inset [&_p]:mb-0"
+      className="flex flex-col gap-4 rounded-koro-kart bg-card p-5 ring-[1.5px] ring-border ring-inset [&_p]:mb-0 [&>form]:mb-0"
     >
       <h2 id="respond-title" className="my-0 text-lg leading-6 font-bold">
         {t('title')}
       </h2>
       <p>{t('acceptMeans', { company })}</p>
-      <p className="text-sm text-muted-foreground">{t('anonymousNow', { company })}</p>
+      <p className="text-[15px] leading-[22px] text-muted-foreground">
+        {t('anonymousNow', { company })}
+      </p>
       <ApiForm
         id="respond-contact-request"
         form={form}
