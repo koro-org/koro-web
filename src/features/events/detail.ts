@@ -178,6 +178,3 @@ export function eventIcs(event: {
 
 export const icsHref = (ics: string) =>
   `data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}`;
-
-/** Toplanan etkinlik sayfası dizine kapalı (07 §4.2, AY-8); bağlantılar izlenebilir. */
-export const IMPORTED_EVENT_ROBOTS = { index: false, follow: true } as const;

@@ -48,13 +48,16 @@ const TEXT_LINK =
  *   instagram.com · Sayfayı aç ↗"). **"Kayıt ol" hiçbir yerde yazılmaz.**
  * - Gövde: "Bilgi hatalı mı? Bildir" (`report`), "Etkinlikleri nereden topluyoruz? Kaynaklar", eşleşmiş kulüpte "Bu
  *   senin kulübün mü? Etkinliği yönet" (kulüp sayfasına: sahiplenme orada).
- * - Gömme, Instagram simgesi, JSON-LD yok; sayfa `noindex` (`IMPORTED_EVENT_ROBOTS`).
+ * - Gömme, Instagram simgesi yok. JSON-LD'yi sayfa `head` yuvasına koyar (`importedEventJsonLd`, WEB-131).
  */
 export function ImportedEventDetail({
   event,
+  head,
   report,
 }: {
   event: ImportedEventDetailView;
+  /** Görünmez sayfa başı öğeleri (JSON-LD). */
+  head?: ReactNode;
   report?: ReactNode;
 }) {
   const t = useTranslations('events.detail');
@@ -89,6 +92,7 @@ export function ImportedEventDetail({
 
   return (
     <EventDetailLayout
+      head={head}
       back={{ href: EVENTS_PATH, label: tEvents('listTitle') }}
       {...(event.category ? { category: labelOr(tCategories, event.category) } : {})}
       date={{ startsAt: event.startsAt, timeZone: event.timeZone }}

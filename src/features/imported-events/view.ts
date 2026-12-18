@@ -11,7 +11,7 @@ import { EVENTS_PATH } from '@/features/public/paths';
  */
 export const IMPORTED_EVENT_TIME_ZONE = 'Europe/Istanbul';
 
-/** Toplanan etkinliğin public ayrıntı sayfası (`/etkinlikler/toplanan/<id>`; dizine kapalı, site haritasında yok). */
+/** Toplanan etkinliğin public ayrıntı sayfası (`/etkinlikler/toplanan/<id>`; WEB-131: dizine açık, site haritasında). */
 export const importedEventPath = (id: string) => `${EVENTS_PATH}/toplanan/${id}`;
 
 export type ImportedEventView = {
@@ -35,6 +35,8 @@ export type ImportedEventView = {
   /** BE-230: kopyalanmış afiş (yalnız public medya origin'i; `publicMediaUrl`). */
   imageUrl?: string;
   club?: { name: string; slug: string };
+  /** Bitti (`isImportedEventEnded`, okuma anında): sayfa açılır ama dizine girmez (WEB-131). */
+  ended?: true;
 };
 
 /**
