@@ -2,10 +2,19 @@
 
 import { useFormatter, useTranslations } from 'next-intl';
 import { BellIcon, BellOffIcon, MoreHorizontalIcon, XIcon } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  type ComponentProps,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 
 import { isTermsAcceptanceRequired } from '@/components/forms/terms-retry';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { ikincilClassName } from '@/components/koro/panel/sayfa';
 import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import {
@@ -45,6 +54,8 @@ import {
   newIncomingCount,
   POLL_MS,
   readMarkTarget,
+  shortDay,
+  studentName,
 } from '../model';
 import { useConversationLive, usePageVisible } from '../use-live';
 import { MessageComposer } from './message-composer';
@@ -58,6 +69,11 @@ import { MessageComposer } from './message-composer';
  * gösterilmez). Mesaj metni düz metindir (`displayText` + `dir="auto"`: HTML yok, yön karakteri görsel yanıltma
  * yapamaz). Karşı tarafın mesajı şikâyet edilebilir (BE-162b; kapalı konuşmada da). Öğrenci yüzeyinde şirketi
  * engelleme (konuşmayı kapatır; şirket engeli öğrenmez) ve şirketi şikâyet (`target_type=org`).
+ *
+ * İki yüzeyin görünümü ayrı (WEB-143), davranışı ve istekleri ortak: öğrenci sitesi (koro-design `konusma.html`) mor
+ * balon ve `⋯` menüsü; şirket paneli (`mesajlar.html` `p4-konusma`) çizgili kart, başlıkta ad + "Kapat"/"Sessize al",
+ * çerçeveli kendi mesajı, gönderen adı ve balonun altında şikâyet. Sessize almanın kapsamı panelde yalnız sessizdeyken
+ * başlığın altında yazar.
  */
 export function ConversationView({
   surface,
@@ -112,6 +128,7 @@ export function ConversationView({
     }
   }, [api, id, t]);
 
+  const panel = surface.kind === 'org';
   const open = conversation.status === 'open';
   const live = useConversationLive(surface, open && visible, {
     onSignal: (signal) => {
@@ -169,6 +186,13 @@ export function ConversationView({
     onChanged?.();
   };
 
+  const toggleMute = async () => {
+    const result = await muteAction.run(() => api.setMuted(id, !conversation.muted));
+    if (!result.ok) return;
+    toast.info(conversation.muted ? t('unmutedDone') : t('mutedDone'));
+    setConversation((c) => ({ ...c, muted: !c.muted }));
+  };
+
   // Sistem satırları (S1 `koro-balon-sistem`, BE-242; yalnız öğrencide): açık konuşmanın başı yüklendiyse kabul ve
   // yürürlükteki e-posta paylaşımı, kapalıda yalnız kapanış.
   const company = conversation.company?.name;
@@ -186,61 +210,57 @@ export function ConversationView({
                 : []),
             ];
 
-  return (
-    <>
-      {studentProfileHref || conversation.muted ? (
-        <p className="mb-3 flex flex-wrap items-center gap-2">
-          {conversation.muted ? <Badge variant="outline">{t('mutedBadge')}</Badge> : null}
-          {studentProfileHref ? <Link href={studentProfileHref}>{t('studentProfile')}</Link> : null}
-        </p>
-      ) : null}
+  const muteLabel = conversation.muted ? t('unmute') : t('mute');
+  const muteError = muteAction.errorKey ? (
+    <FieldError role="alert">{tk(muteAction.errorKey)}</FieldError>
+  ) : null;
+  // Panelde konuşmanın başlığı h2'dir (öğrenci adı), mesajlar ve yazma kutusu onun altında.
+  const SubHeading = panel ? 'h3' : 'h2';
 
+  const body = (
+    <>
       <section aria-labelledby="conversation-messages" className="mb-0">
-        <div className="flex items-center justify-between gap-3">
-          <h2
-            id="conversation-messages"
-            className="my-0 text-[15px] leading-[22px] font-bold text-muted-foreground"
-          >
+        {panel ? (
+          <SubHeading id="conversation-messages" className="sr-only">
             {t('messagesTitle')}
-          </h2>
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              aria-label={t('menu')}
-              className={buttonVariants({ variant: 'ghost', size: 'icon' })}
-            >
-              <MoreHorizontalIcon aria-hidden="true" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem
-                onSelect={() => {
-                  void muteAction
-                    .run(() => api.setMuted(id, !conversation.muted))
-                    .then((result) => {
-                      if (!result.ok) return;
-                      toast.info(conversation.muted ? t('unmutedDone') : t('mutedDone'));
-                      setConversation((c) => ({ ...c, muted: !c.muted }));
-                    });
-                }}
+          </SubHeading>
+        ) : (
+          <>
+            <div className="flex items-center justify-between gap-3">
+              <SubHeading
+                id="conversation-messages"
+                className="my-0 text-[15px] leading-[22px] font-bold text-muted-foreground"
               >
-                {conversation.muted ? (
-                  <BellIcon aria-hidden="true" />
-                ) : (
-                  <BellOffIcon aria-hidden="true" />
-                )}
-                {conversation.muted ? t('unmute') : t('mute')}
-              </DropdownMenuItem>
-              {open ? (
-                <DropdownMenuItem onSelect={() => setClosing(true)}>
-                  <XIcon aria-hidden="true" />
-                  {t('close')}
-                </DropdownMenuItem>
-              ) : null}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-        {muteAction.errorKey ? (
-          <FieldError role="alert">{tk(muteAction.errorKey)}</FieldError>
-        ) : null}
+                {t('messagesTitle')}
+              </SubHeading>
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  aria-label={t('menu')}
+                  className={buttonVariants({ variant: 'ghost', size: 'icon' })}
+                >
+                  <MoreHorizontalIcon aria-hidden="true" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onSelect={() => void toggleMute()}>
+                    {conversation.muted ? (
+                      <BellIcon aria-hidden="true" />
+                    ) : (
+                      <BellOffIcon aria-hidden="true" />
+                    )}
+                    {muteLabel}
+                  </DropdownMenuItem>
+                  {open ? (
+                    <DropdownMenuItem onSelect={() => setClosing(true)}>
+                      <XIcon aria-hidden="true" />
+                      {t('close')}
+                    </DropdownMenuItem>
+                  ) : null}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+            {muteError}
+          </>
+        )}
         {olderCursor || olderErrorKey ? (
           <p className={paginationClassName}>
             {olderCursor ? (
@@ -261,7 +281,7 @@ export function ConversationView({
           </p>
         ) : null}
         {messages.length > 0 || systemLines.length > 0 ? (
-          <ol className="my-4 flex list-none flex-col gap-3 p-0">
+          <ol className={cn('flex list-none flex-col gap-3 p-0', panel ? 'm-0' : 'my-4')}>
             {systemLines.map((line) => (
               <li
                 key={line}
@@ -276,19 +296,23 @@ export function ConversationView({
           </ol>
         ) : null}
         {messages.length > 0 ? null : (
-          <p className="my-4 text-muted-foreground">{t('noMessages')}</p>
+          <p className={cn('text-muted-foreground', panel ? 'm-0' : 'my-4')}>{t('noMessages')}</p>
         )}
         <p role="status" className="sr-only">
           {announcement}
         </p>
       </section>
 
-      <section aria-labelledby="conversation-reply" className="mb-0 border-t-[1.5px] pt-3">
-        <h2 id="conversation-reply" className="sr-only">
+      <section
+        aria-labelledby="conversation-reply"
+        className={cn('mb-0 pt-3', panel ? 'border-t' : 'border-t-[1.5px]')}
+      >
+        <SubHeading id="conversation-reply" className="sr-only">
           {t('replyTitle')}
-        </h2>
+        </SubHeading>
         {conversation.can_send ? (
           <MessageComposer
+            panel={panel}
             api={api}
             conversationId={id}
             onSent={(message) => {
@@ -303,14 +327,60 @@ export function ConversationView({
             onStateChanged={() => void refresh()}
           />
         ) : (
-          <p role="status" className="rounded-xl bg-muted p-4 text-center text-muted-foreground">
+          <p
+            role="status"
+            className={cn(
+              'rounded-xl bg-muted p-4 text-center text-muted-foreground',
+              panel && 'mb-0',
+            )}
+          >
             {t(cannotSendKey(conversation, surface))}
           </p>
         )}
       </section>
+    </>
+  );
 
-      {surface.kind === 'me' ? (
+  return (
+    <>
+      {panel ? (
+        <section
+          aria-labelledby="konusma-ad"
+          className="flex min-w-0 flex-col gap-4 rounded-2xl px-5 py-5 ring-1 ring-border ring-inset lg:px-6"
+        >
+          <PanelHeader conversation={conversation} studentProfileHref={studentProfileHref}>
+            {open ? (
+              <button
+                type="button"
+                aria-label={t('close')}
+                onClick={() => setClosing(true)}
+                className={buttonVariants({ variant: 'secondary', size: 'sm' })}
+              >
+                {t('closeShort')}
+              </button>
+            ) : null}
+            {open || conversation.muted ? (
+              <button
+                type="button"
+                aria-disabled={muteAction.blocked || undefined}
+                onClick={() => void toggleMute()}
+                className={buttonVariants({ variant: 'secondary', size: 'sm' })}
+              >
+                {muteLabel}
+              </button>
+            ) : null}
+          </PanelHeader>
+          {muteError}
+          {body}
+        </section>
+      ) : (
         <>
+          {conversation.muted ? (
+            <p className="mb-3 flex flex-wrap items-center gap-2">
+              <Badge variant="outline">{t('mutedBadge')}</Badge>
+            </p>
+          ) : null}
+          {body}
           <p role="note" className="mt-4 text-sm text-muted-foreground">
             {t('contactNotice')}
           </p>
@@ -330,8 +400,6 @@ export function ConversationView({
             </ul>
           ) : null}
         </>
-      ) : (
-        <p className="mt-4 text-sm text-muted-foreground">{t('muteHintCompany')}</p>
       )}
 
       <AlertDialog open={closing} onOpenChange={(next) => !closeAction.pending && setClosing(next)}>
@@ -361,6 +429,49 @@ export function ConversationView({
 }
 
 /**
+ * Panelde konuşmanın başlığı (koro-design `p4-konusma__ust`): öğrencinin adı yalnız Go `student_name` verdiyse
+ * (`studentName`), yoksa "Öğrenci konuşması"; altında konu ve düzey 3 profil bağlantısı. Sessizdeyken neyin sustuğu
+ * yazılır.
+ */
+function PanelHeader({
+  conversation: c,
+  studentProfileHref,
+  children,
+}: {
+  conversation: ConversationDTO;
+  studentProfileHref?: string;
+  /** Eylemler: "Kapat", "Sessize al". */
+  children: ReactNode;
+}) {
+  const t = useTranslations('conversations.detail');
+  return (
+    <div className="flex flex-wrap items-start justify-between gap-3 border-b pb-3">
+      <div className="flex min-w-0 flex-col">
+        <h2 id="konusma-ad" dir="auto" className="m-0 panel-baslik-2 break-words">
+          {studentName(c) ?? t('studentTitle')}
+        </h2>
+        {c.subject || studentProfileHref ? (
+          <p className={ikincilClassName}>
+            {c.subject ? <span dir="auto">{displayText(c.subject)}</span> : null}
+            {c.subject && studentProfileHref ? ' · ' : null}
+            {studentProfileHref ? (
+              <Link href={studentProfileHref}>{t('studentProfile')}</Link>
+            ) : null}
+          </p>
+        ) : null}
+        {c.muted ? (
+          <p className={cn(ikincilClassName, 'mt-1')}>
+            <BellOffIcon aria-hidden="true" className="mr-1 inline size-3.5 align-[-2px]" />
+            <span className="font-semibold">{t('mutedBadge')}.</span> {t('muteHintCompany')}
+          </p>
+        ) : null}
+      </div>
+      <div className="flex flex-wrap gap-2">{children}</div>
+    </div>
+  );
+}
+
+/**
  * Yazılamıyorsa nedeni. Kapalıda kimin kapattığı (öğrencinin engellemesi şirkete "öğrenci kapattı" görünür; engel
  * söylenmez). Açık ama `can_send=false`: şirkette yanıtsız sınır (5) ya da askıdaki şirket, öğrencide şirketin
  * durumu; Go nedeni ayrıca vermez.
@@ -380,7 +491,8 @@ export function cannotSendKey(
 
 /**
  * Tek mesaj: kendi mesajı sağda. Gönderen metinle de yazılır (renk tek ipucu değil). Şirket görünümünde başka ekip
- * üyesinin mesajı "ekip" diye ayrılır (Go `mine`; üye kimliği gösterilmez).
+ * üyesinin mesajı "ekip" diye ayrılır (Go `mine`; üye kimliği gösterilmez). Panelde (`p4-mesaj`) gönderen görünür
+ * yazılır, kendi mesajı dolgusuz çerçeveli kutudur, "Mesajı şikâyet et" balonun altındadır.
  */
 function MessageItem({
   message: m,
@@ -400,6 +512,42 @@ function MessageItem({
       : surface.kind === 'me'
         ? t('senderCompany')
         : t('senderTeam');
+  const reportable = m.sender_side !== ownSide(surface);
+  if (surface.kind === 'org') {
+    return (
+      <li
+        className={cn(
+          'flex max-w-full min-w-0 flex-col gap-0.5 sm:max-w-4/5',
+          m.mine ? 'items-end self-end' : 'items-start self-start',
+        )}
+      >
+        <div
+          className={cn(
+            'flex max-w-full min-w-0 flex-col gap-0.5 rounded-2xl px-4 py-3',
+            m.mine ? 'bg-card ring-[1.5px] ring-border ring-inset' : 'bg-muted',
+          )}
+        >
+          <p className="m-0 text-xs leading-4 font-bold text-muted-foreground">{sender}</p>
+          <p dir="auto" className="m-0 panel-govde break-words whitespace-pre-wrap">
+            {displayText(m.text)}
+          </p>
+          <p className={ikincilClassName}>
+            <time dateTime={m.created_at}>
+              {`${shortDay(format, m.created_at)}, ${format.dateTime(new Date(m.created_at), { hour: '2-digit', minute: '2-digit' })}`}
+            </time>
+          </p>
+        </div>
+        {reportable ? (
+          <MessageReport
+            api={api}
+            message={m}
+            label={t('reportMessage')}
+            className="panel:px-2 panel:text-[13px] lg:panel:min-h-8"
+          />
+        ) : null}
+      </li>
+    );
+  }
   return (
     <li
       className={cn(
@@ -420,7 +568,7 @@ function MessageItem({
           {format.dateTime(new Date(m.created_at), { dateStyle: 'medium', timeStyle: 'short' })}
         </time>
       </p>
-      {m.sender_side !== ownSide(surface) ? (
+      {reportable ? (
         <div className="mt-1">
           <MessageReport api={api} message={m} />
         </div>
@@ -435,11 +583,19 @@ function MessageItem({
  * kopya açmaz). Şirketin yöneticisi MFA'lı oturum ister (`useStepUpGuard`). Mesaj metni gövdeye girmez: Go şikâyet
  * edilen mesajı ve öncesindeki 5 mesajı kendi kopyalar.
  */
-function MessageReport({ api, message }: { api: ConversationApi; message: MessageDTO }) {
+function MessageReport({
+  api,
+  message,
+  ...look
+}: {
+  api: ConversationApi;
+  message: MessageDTO;
+} & Pick<ComponentProps<typeof ReportAction>, 'label' | 'className'>) {
   const guard = useStepUpGuard();
   const idempotency = useIdempotencyKeeper();
   return (
     <ReportAction
+      {...look}
       target={{
         target_type: 'message',
         target_id: message.message_id,

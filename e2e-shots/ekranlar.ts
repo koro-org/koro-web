@@ -287,6 +287,13 @@ const EK: readonly EkEkran[] = [
   },
   {
     yuzey: 'site',
+    anahtar: 'konusma-acik',
+    ad: 'Konuşma: açık (panelle ortak bileşenin site görünümü)',
+    kullanici: 'ogrenci',
+    rota: `/mesajlar/${CONVERSATION_ID}`,
+  },
+  {
+    yuzey: 'site',
     anahtar: 'kayit-hesap',
     ad: 'Kayıt: Hesap adımı',
     kullanici: 'anonim',

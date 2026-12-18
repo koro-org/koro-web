@@ -229,7 +229,8 @@ function fillCart(...ids: string[]) {
   }
 }
 
-const line = (title: string) => screen.getByRole('article', { name: title });
+/** Sepet tablosunun satırı (teklif bağlantısından). */
+const line = (title: string) => screen.getByRole('link', { name: title }).closest('tr')!;
 /** Verilen siparişin kartı (`order_no` kartın tanım listesinde). */
 const placedCard = (no: string) =>
   screen.getAllByRole('region').find((region) => region.textContent?.includes(no))!;
@@ -275,7 +276,11 @@ describe('CartCheckout (quoteOrder önizlemesi + createOrder, çok kalemli sepet
     expect(plain(draftA.textContent)).toContain('Ödenecek₺1.200,00');
     expect(plain(draftA.textContent)).toContain('Koro hesabına₺1.200,00');
     expect(within(draftA).getByText('Ödeme modeli: Koro üzerinden')).toBeTruthy();
-    expect(within(draftA).getByText('Kariyer günü standı: 1 adet')).toBeTruthy();
+    // Kalemin hangi taslağa düştüğü yazar; adet yalnız tabloda.
+    expect(within(draftA).getByText('Kariyer günü standı')).toBeTruthy();
+    expect(draftA.textContent).not.toContain('adet');
+    // Ödenecekle aynı "Toplam" ikinci kez yazılmaz.
+    expect(within(draftA).queryByText('Toplam')).toBeNull();
     const draftC = screen.getByRole('article', { name: 'Taslak sipariş 2' });
     expect(plain(draftC.textContent)).toContain('Platform ücreti₺60,00');
     expect(plain(draftC.textContent)).toContain('Ödenecek₺2.810,00');
@@ -283,7 +288,9 @@ describe('CartCheckout (quoteOrder önizlemesi + createOrder, çok kalemli sepet
     expect(plain(draftC.textContent)).toContain('Satıcıya doğrudan₺2.750,00');
     expect(screen.getByText(/2 ayrı sipariş oluşacak/)).toBeTruthy();
     const stand = line('Kariyer günü standı');
-    expect(within(stand).getByText('Satıcı: Bilgisayar Kulübü')).toBeTruthy();
+    expect(within(stand).getByText('Bilgisayar Kulübü')).toBeTruthy();
+    expect(plain(stand.textContent)).toContain('₺1.000,00+ %20 KDV');
+    expect(within(stand).getByText('Tutar dökümü').tagName).toBe('SUMMARY');
     expect(plain(stand.textContent)).toContain('KDV₺200,00 (%20)');
     expect(plain(stand.textContent)).toContain('Ödenecek₺1.200,00');
     expect(plain(line('Atölye paketi').textContent)).toContain('Platform ücreti₺60,00');
@@ -295,7 +302,7 @@ describe('CartCheckout (quoteOrder önizlemesi + createOrder, çok kalemli sepet
     expect(screen.queryByRole('article', { name: 'Taslak sipariş 1' })).toBeNull();
     expect(plain(line('Atölye paketi').textContent)).not.toContain('Ödenecek');
     // Teklif özeti (satıcı, birim fiyat) son önizlemeden satırda kalır.
-    expect(within(line('Atölye paketi')).getByText(/Birim fiyat ₺2\.500,00 \+ KDV/)).toBeTruthy();
+    expect(plain(line('Atölye paketi').textContent)).toContain('₺2.500,00+ %10 KDV');
     await waitFor(
       () => expect(plain(line('Atölye paketi').textContent)).toContain('Ödenecek₺8.430,00'),
       LATER,
@@ -351,10 +358,16 @@ describe('CartCheckout (quoteOrder önizlemesi + createOrder, çok kalemli sepet
     await user.clear(quantity);
     await user.type(quantity, '2');
     await waitFor(
-      () => expect(plain(line('Kariyer günü standı').textContent)).toContain('Ödenecek₺2.400,00'),
+      () =>
+        expect(
+          plain(screen.getByRole('article', { name: 'Taslak sipariş 1' }).textContent),
+        ).toContain('Ödenecek₺2.400,00'),
       LATER,
     );
     expect(quotes).toHaveLength(2);
+    // Tek kalemde satırın dökümü önizleme kartıyla aynı olurdu: yalnız birim fiyat ve KDV oranı.
+    expect(screen.queryByText('Tutar dökümü')).toBeNull();
+    expect(plain(line('Kariyer günü standı').textContent)).toContain('₺1.000,00+ %20 KDV');
   });
 
   it('fatura bilgisi seçilmeden ya da adet geçersizken önizleme istenmez', async () => {
@@ -719,6 +732,6 @@ describe('CartCheckout (quoteOrder önizlemesi + createOrder, çok kalemli sepet
     expect(screen.getByText(/stock is confirmed when the order is placed/)).toBeTruthy();
     const draft = await screen.findByRole('article', { name: 'Draft order 1' }, LATER);
     expect(plain(draft.textContent)).toContain('₺1.200,00');
-    expect(within(line('Kariyer günü standı')).getByText('Seller: Bilgisayar Kulübü')).toBeTruthy();
+    expect(within(line('Kariyer günü standı')).getByText('Bilgisayar Kulübü')).toBeTruthy();
   });
 });

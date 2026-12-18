@@ -29,7 +29,11 @@ const profile = (anon: string): AnonProfileDTO => ({
   class_year: 3,
   skills: [{ skill_id: SKILL, name: 'Go', level: 4 }],
   languages: [{ language_code: 'en', level: 'C1' }],
-  experiences: [{ kind: 'internship', title: 'Arka uç stajyeri', start_year: 2025 }],
+  experiences: [
+    { kind: 'internship', title: 'Arka uç stajyeri', start_year: 2025 },
+    { kind: 'project', title: 'Kampüs uygulaması', start_year: 2024, end_year: 2024 },
+    { kind: 'job', title: 'Yarı zamanlı geliştirici', start_year: 2023, end_year: 2024 },
+  ],
   profile_completeness: 5,
 });
 
@@ -71,6 +75,12 @@ describe('DiscoverySearch', () => {
     // Takma adlı profil: ad/e-posta/CV yok; deneyimde kurum adı yok.
     expect(screen.getByText(/· Bilgisayar Mühendisliği$/)).toBeTruthy();
     expect(screen.getByText(/Arka uç stajyeri/)).toBeTruthy();
+    // Aynı yıl içinde biten deneyim tek yılla yazılır (WEB-143), ötekiler aralıkla.
+    const experiences = screen.getByText(/Arka uç stajyeri/).textContent;
+    expect(experiences).toContain('Proje · Kampüs uygulaması · 2024 ·');
+    expect(experiences).not.toContain('2024 – 2024');
+    expect(experiences).toContain('İş · Yarı zamanlı geliştirici · 2023 – 2024');
+    expect(experiences).toContain('Staj · Arka uç stajyeri · 2025 – devam ediyor');
     expect(window.location.href).toBe(before);
     expect(navigationMock.router.push).not.toHaveBeenCalled();
     expect(navigationMock.router.replace).not.toHaveBeenCalled();

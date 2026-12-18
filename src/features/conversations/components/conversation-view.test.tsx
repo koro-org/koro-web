@@ -6,12 +6,14 @@ import { describe, expect, it, vi } from 'vitest';
 
 import {
   getCloseMyConversationMockHandler,
+  getCloseOrgConversationMockHandler,
   getGetMyConversationMockHandler,
   getGetOrgConversationMockHandler,
   getListMyConversationMessagesMockHandler,
   getListOrgConversationMessagesMockHandler,
   getMarkMyConversationReadMockHandler,
   getMarkOrgConversationReadMockHandler,
+  getMuteOrgConversationMockHandler,
   getSendMyConversationMessageMockHandler,
 } from '@/lib/api/generated/endpoints/messaging/messaging.msw';
 import type { ConversationDTO, MessageDTO } from '@/lib/api/generated/model';
@@ -165,15 +167,73 @@ describe('ConversationView', () => {
       />,
     );
     const user = userEvent.setup();
-    await user.type(screen.getByRole('textbox', { name: /Mesajın/ }), 'Bir daha yazıyorum');
+    await user.type(screen.getByRole('textbox', { name: /^Mesaj/ }), 'Bir daha yazıyorum');
     await user.click(screen.getByRole('button', { name: 'Mesajı gönder' }));
     expect((await screen.findByText(/Şu an mesaj gönderemezsin/)).getAttribute('role')).toBe(
       'status',
     );
-    expect(screen.queryByRole('textbox', { name: /Mesajın/ })).toBeNull();
+    expect(screen.queryByRole('textbox', { name: /^Mesaj/ })).toBeNull();
     expect(screen.getByRole('link', { name: 'Öğrencinin profili' })).toBeTruthy();
     // Şirket görünümünde engelle/şikâyet yok.
     expect(screen.queryByRole('button', { name: /Engelle/ })).toBeNull();
+  });
+
+  it('şirket paneli (WEB-143): başlıkta ad, konu, Kapat ve Sessize al; mesajlarda gönderen; sessizlik notu yalnız sessizdeyken', async () => {
+    server.use(
+      getMarkOrgConversationReadMockHandler(),
+      getMuteOrgConversationMockHandler(),
+      getCloseOrgConversationMockHandler({
+        ...conversation,
+        company: undefined,
+        status: 'closed',
+        can_send: false,
+        closed_by: 'company',
+      }),
+    );
+    const student = { ...msg(2, false, 'İlgileniyorum.'), sender_side: 'student' as const };
+    const own = { ...msg(1, true, 'Merhaba'), sender_side: 'company' as const };
+    renderWithProviders(
+      <ConversationView
+        surface={{ kind: 'org', orgId: ORG }}
+        initial={{
+          ...conversation,
+          company: undefined,
+          subject: 'Yaz stajı',
+          student_name: { first_name: 'Deniz', last_name: 'Yılmaz' },
+        }}
+        first={{ items: [student, own] }}
+      />,
+    );
+    const user = userEvent.setup();
+    const thread = screen.getByRole('region', { name: 'Deniz Yılmaz' });
+    expect(within(thread).getByRole('heading', { level: 2, name: 'Deniz Yılmaz' })).toBeTruthy();
+    expect(within(thread).getByText('Yaz stajı')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Konuşma menüsü' })).toBeNull();
+    expect(screen.getByText('Sen').className).not.toContain('sr-only');
+    expect(screen.getByText('Öğrenci').className).not.toContain('sr-only');
+
+    expect(screen.queryByText(/yalnız senin bildirimlerini durdurur/)).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Sessize al' }));
+    expect(await screen.findByText(/yalnız senin bildirimlerini durdurur/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Sesi aç' })).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: 'Konuşmayı kapat' }));
+    const dialog = await screen.findByRole('alertdialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Konuşmayı kapat' }));
+    expect(await screen.findByText(/Bu konuşmayı kapattın/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Konuşmayı kapat' })).toBeNull();
+  });
+
+  it('şirket paneli: Go ad vermediyse (düzey 3 yok) ad yazılmaz', () => {
+    server.use(getMarkOrgConversationReadMockHandler());
+    renderWithProviders(
+      <ConversationView
+        surface={{ kind: 'org', orgId: ORG }}
+        initial={{ ...conversation, company: undefined }}
+        first={{ items: [] }}
+      />,
+    );
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Öğrenci konuşması');
   });
 
   it('429: kutu açık kalır, ileti özette', async () => {
@@ -273,8 +333,8 @@ describe('mesaj şikâyeti (BE-162b)', () => {
     );
     const user = userEvent.setup();
     const [teamItem, studentItem] = screen.getAllByRole('listitem');
-    expect(within(teamItem!).queryByRole('button', { name: 'Şikâyet et' })).toBeNull();
-    await user.click(within(studentItem!).getByRole('button', { name: 'Şikâyet et' }));
+    expect(within(teamItem!).queryByRole('button', { name: 'Mesajı şikâyet et' })).toBeNull();
+    await user.click(within(studentItem!).getByRole('button', { name: 'Mesajı şikâyet et' }));
     await user.click(screen.getByRole('radio', { name: 'İstenmeyen içerik (spam)' }));
     await user.click(screen.getByRole('button', { name: 'Şikâyeti gönder' }));
     expect(await screen.findByText(/açık bir şikâyetin zaten var/)).toBeTruthy();

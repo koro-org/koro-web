@@ -36,7 +36,6 @@ describe('tutar parçaları (WEB-025)', () => {
         <LineAmountItems
           currency="TRY"
           line={{
-            unit_price_amount: 250000,
             net_amount: 750000,
             vat_amount: 75000,
             vat_rate_bp: 1000,
@@ -48,7 +47,6 @@ describe('tutar parçaları (WEB-025)', () => {
       </dl>,
     );
     const text = plain(container.textContent);
-    expect(text).toContain('Birim fiyat₺2.500,00');
     expect(text).toContain('Net₺7.500,00');
     expect(text).toContain('KDV₺750,00 (%10)');
     expect(text).toContain('Platform ücreti₺180,00');

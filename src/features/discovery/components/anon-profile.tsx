@@ -37,9 +37,11 @@ function useProfileText() {
       t('experience', {
         kind: tKind(e.kind),
         title: e.title,
-        years: e.end_year
-          ? t('years', { start: e.start_year, end: e.end_year })
-          : t('since', { start: e.start_year }),
+        years: !e.end_year
+          ? t('since', { start: e.start_year })
+          : e.end_year === e.start_year
+            ? String(e.start_year)
+            : t('years', { start: e.start_year, end: e.end_year }),
       }),
   };
 }
