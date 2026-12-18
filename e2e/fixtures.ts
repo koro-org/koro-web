@@ -33,6 +33,8 @@ import {
 } from '@/lib/api/generated/endpoints/feed/feed.msw';
 import {
   getAdminGetIngestSummaryMockHandler,
+  getAdminListIngestSourcesMockHandler,
+  getAdminListIngestSourcesResponseMock,
   getAdminListSocialOptOutsMockHandler,
 } from '@/lib/api/generated/endpoints/ingest/ingest.msw';
 import { getAdminGetProductMetricsMockHandler } from '@/lib/api/generated/endpoints/kvkk/kvkk.msw';
@@ -77,6 +79,7 @@ import type {
   DiscoveryProfileList,
   EventFormDTO,
   ImportedEventDTO,
+  IngestSourceDTO,
   LegalPartyList,
   MessageDTO,
   MyConsentsDTO,
@@ -819,6 +822,58 @@ const SOCIAL_OPT_OUTS = {
   ],
   next_cursor: undefined,
 };
+
+/**
+ * Eşleme kuyruğu (BE-223, WEB-147): kulübün sitesinde bulunan ve onaya kadar okunmayan hesap; içe aktarılmış, okunan
+ * hesap; "yanlış eşleme" denip durdurulmuş hesap.
+ */
+const matchSource = (n: number, handle: string, fields: Partial<IngestSourceDTO>) => ({
+  id: `0190a000-0000-7000-8000-00000000147${n}`,
+  kind: 'social' as const,
+  adapter: 'instagram_public',
+  url: `https://www.instagram.com/${handle}/`,
+  host: 'www.instagram.com',
+  handle,
+  label: `Instagram @${handle}`,
+  university_id: UNIVERSITY_ID,
+  club_id: CLUB_ID,
+  club_name: ORGS[CLUB_ID]!.name,
+  club_verified: false,
+  interval_hours: 24,
+  enabled: false,
+  health: 'paused' as const,
+  month_calls: 0,
+  fail_count: 0,
+  zero_yield_runs: 0,
+  created_at: NOW,
+  updated_at: NOW,
+  ...fields,
+});
+export const MATCH_SOURCES = [
+  matchSource(1, 'ornek.robotik', {
+    found_via: 'club_site',
+    club_match_score: 80,
+    paused_reason: 'match_review',
+  }),
+  matchSource(2, 'ornek_topluluk', {
+    found_via: 'import',
+    club_match_score: 30,
+    enabled: true,
+    health: 'healthy',
+  }),
+  matchSource(3, 'baska.ornek', {
+    found_via: 'import',
+    club_match_score: 0,
+    club_match_refused: true,
+    paused_reason: 'admin',
+  }),
+];
+/** Eşleme süzgecini Go gibi uygular; süzgeç yoksa (Kaynaklar) sözleşmeden üretilen liste. */
+function matchSources(request: Request) {
+  const refused = new URL(request.url).searchParams.get('club_match_refused');
+  if (!refused) return getAdminListIngestSourcesResponseMock();
+  return { items: MATCH_SOURCES.filter((s) => String(!!s.club_match_refused) === refused) };
+}
 
 const ADMIN_STATS = {
   range: RANGE,
@@ -1590,6 +1645,7 @@ export const fixtureHandlers = [
   getGetAdminQueuesMockHandler(ADMIN_STATS.queues),
   getAdminGetIngestSummaryMockHandler(INGEST_SUMMARY),
   getAdminListSocialOptOutsMockHandler(SOCIAL_OPT_OUTS),
+  getAdminListIngestSourcesMockHandler(({ request }) => matchSources(request)),
   getAdminGetProductMetricsMockHandler(PRODUCT_METRICS),
   getGetClubStatsMockHandler(CLUB_STATS),
   getGetCompanyStatsMockHandler(COMPANY_STATS),

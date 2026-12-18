@@ -34,7 +34,7 @@ describe('Retry-After (WEB-067, BE-178)', () => {
       headers: { 'Content-Type': 'application/problem+json', ...headers },
     });
 
-  it('429 başlığı ApiError’a iliştirilir; başlıksız 429 ve 429 dışı süre taşımaz', async () => {
+  it('429 başlığı ApiError’a iliştirilir; başlıksız 429 süre taşımaz, 503’ünki formu kilitlemez', async () => {
     const limited = await toApiResponse(problemResponse(429, { 'Retry-After': '45' })).catch(
       (e: unknown) => e,
     );
@@ -48,6 +48,7 @@ describe('Retry-After (WEB-067, BE-178)', () => {
     const unavailable = await toApiResponse(problemResponse(503, { 'Retry-After': '30' })).catch(
       (e: unknown) => e,
     );
+    expect((unavailable as ApiError).retryAfter).toBe(30);
     expect(retryAfterSeconds(unavailable)).toBeUndefined();
     expect(retryAfterSeconds(new Error('x'))).toBeUndefined();
   });

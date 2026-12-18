@@ -8,14 +8,15 @@ import { ADMIN_PATHS } from '@/lib/routes';
 import { HEALTH_TABS, type HealthTab } from '../list';
 
 /**
- * Kaynakların sekmeleri (07 §4.3): Tümü · Hata · Sessiz · Duraklatıldı (`?durum=`, sayaçlar özetten) ve ayrı rota
- * Çıkışlar (`toplama/cikislar`, WEB-135; onay kuyruğunun Kulüpler sekmesi gibi).
+ * Kaynakların sekmeleri (07 §4.3): Tümü · Hata · Sessiz · Duraklatıldı (`?durum=`, sayaçlar özetten) ve ayrı rotalar
+ * Eşleme (`toplama/eslemeler`, WEB-147) ile Çıkışlar (`toplama/cikislar`, WEB-135; onay kuyruğunun Kulüpler sekmesi
+ * gibi).
  */
 export async function SourceTabs({
   value,
   counts,
 }: {
-  value: HealthTab | 'all' | 'optOuts';
+  value: HealthTab | 'all' | 'matches' | 'optOuts';
   counts?: IngestSummaryDTO['sources'];
 }) {
   const t = await getTranslations('admin.ingest');
@@ -31,6 +32,7 @@ export async function SourceTabs({
           label: t(`health.${health}`),
           count: counts?.[health],
         })),
+        { value: 'matches', href: ADMIN_PATHS.ingestMatches, label: t('sources.matchesTab') },
         { value: 'optOuts', href: ADMIN_PATHS.ingestOptOuts, label: t('sources.optOutsTab') },
       ]}
     />

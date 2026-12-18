@@ -1,6 +1,6 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { z } from 'zod';
 
@@ -17,12 +17,13 @@ import {
   AdminAddPilotIngestSourcesBody,
   AdminCreateIngestSourceBody,
 } from '@/lib/api/generated/zod/ingest/ingest.zod';
-import { okData } from '@/lib/api/http';
+import { ApiError, okData } from '@/lib/api/http';
+import { FormMessageError } from '@/lib/forms/problem-fields';
 import { blankAsUndefined, filled } from '@/lib/forms/schema';
 import { useApiForm } from '@/lib/forms/use-api-form';
 import { useIdempotencyKeeper } from '@/lib/idempotency';
 
-import { sourcePanelHref } from '../list';
+import { isYouTubeHandle, sourcePanelHref } from '../list';
 
 type UniversityOption = { value: string; label: string };
 
@@ -45,6 +46,8 @@ export const SOURCE_ADAPTERS = C.adapter.options;
  * olmalı (Go: 80/443, kimlik bilgisi yok, özel/yerel adres yok → `ingest.url_not_allowed`), adaptör türü vermeli
  * (`ingest.adapter_mismatch`). Açık/kapalı başlangıç ortamın ayarı (Q-66: prod da açık); sonra yan panelden değişir.
  * "Kaynak ekle" yan panelinde (07 §4.5); başarıda panel kapanır ve yeni kaynağın paneli açılır.
+ * YouTube'un `@ad`ı (BE-270): 422 ve 503'te ne girileceğini söyleyen ileti; kota dolduysa yenilenme zamanı adresin
+ * ipucunda, form kilitlenmez (kanal sayfasının adresi hemen gönderilebilir).
  */
 export function CreateSourceForm({
   universities,
@@ -57,7 +60,9 @@ export function CreateSourceForm({
   const tKinds = useTranslations('admin.ingest.kinds');
   const router = useRouter();
   const guard = useStepUpGuard();
+  const format = useFormatter();
   const idempotency = useIdempotencyKeeper();
+  const [quotaReset, setQuotaReset] = useState<Date>();
   const form = useApiForm(createSchema, {
     url: '',
     label: '',
@@ -79,9 +84,23 @@ export function CreateSourceForm({
         interval_hours: t('interval'),
       }}
       submit={(body) =>
-        guard(async () =>
-          okData(await adminCreateIngestSource(body, { headers: idempotency.headers(body) })),
-        )
+        guard(async () => {
+          setQuotaReset(undefined);
+          try {
+            return okData(
+              await adminCreateIngestSource(body, { headers: idempotency.headers(body) }),
+            );
+          } catch (error) {
+            if (!(error instanceof ApiError) || !isYouTubeHandle(body.url)) throw error;
+            if (error.code === 'ingest.url_not_allowed')
+              throw new FormMessageError('admin.ingest.sources.create.youtube.handle');
+            if (error.status !== 503) throw error;
+            if (!error.retryAfter)
+              throw new FormMessageError('admin.ingest.sources.create.youtube.busy');
+            setQuotaReset(new Date(Date.now() + error.retryAfter * 1000));
+            throw new FormMessageError('admin.ingest.sources.create.youtube.quota');
+          }
+        })
       }
       onSuccess={(source) => {
         idempotency.reset();
@@ -102,7 +121,20 @@ export function CreateSourceForm({
         hint={t('adapterHint')}
         required
       />
-      <TextField name="url" type="url" autoCapitalize="off" spellCheck={false} required />
+      <TextField
+        name="url"
+        type="url"
+        hint={
+          quotaReset
+            ? t('youtube.quotaReset', {
+                time: format.dateTime(quotaReset, { dateStyle: 'medium', timeStyle: 'short' }),
+              })
+            : t('urlHint')
+        }
+        autoCapitalize="off"
+        spellCheck={false}
+        required
+      />
       <TextField name="label" required />
       <SelectField name="university_id" empty={t('choose')} options={universities} required />
       <TextField name="club_id" hint={t('clubHint')} autoCapitalize="off" spellCheck={false} />

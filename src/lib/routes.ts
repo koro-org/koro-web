@@ -482,6 +482,7 @@ export const ADMIN_PATHS = {
   integrations: `${ADMIN_PATH}/entegrasyonlar`,
   emailSuppressions: `${ADMIN_PATH}/eposta-bastirma`,
   ingestSources: adminIngestSources,
+  ingestMatches: `${adminIngest}/eslemeler`,
   ingestOptOuts: `${adminIngest}/cikislar`,
   importedEvents: `${adminIngest}/etkinlikler`,
   importedClubs: `${adminIngest}/kulupler`,

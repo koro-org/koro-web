@@ -5,6 +5,7 @@ import {
 import type {
   AdminListImportedEventsStatus,
   AdminListIngestSourcesHealth,
+  AdminListIngestSourcesParams,
   AdminImportedEventDTO,
   IngestMonthDTO,
   IngestRunDTO,
@@ -147,6 +148,107 @@ export const HEALTH_VARIANT = {
 export const isOptedOut = (source: Pick<IngestSourceDTO, 'paused_reason'>) =>
   source.paused_reason === 'optout';
 
+/**
+ * `youtube.com/@ad`: kanalı yalnız YouTube API'si bulur (BE-270). Anahtar yoksa ya da ad bulunamazsa Go genel
+ * `ingest.url_not_allowed` döner; form bu adreste YouTube'a özgü iletiyi gösterir.
+ */
+export function isYouTubeHandle(value: string): boolean {
+  const url = URL.parse(value.trim());
+  return !!url && /(^|\.)youtube\.com$/i.test(url.hostname) && url.pathname.startsWith('/@');
+}
+
+// --- Hesap–kulüp eşlemesi (WEB-147; BE-223, BE-270) ---
+
+type MatchSource = Pick<
+  IngestSourceDTO,
+  | 'kind'
+  | 'adapter'
+  | 'club_id'
+  | 'club_verified'
+  | 'club_match_refused'
+  | 'enabled'
+  | 'paused_reason'
+>;
+
+/** Eşleme listesinin süzgeci (`?durum=refused`): onay bekleyen kuyruk (parametresiz) ve reddedilenler (BE-273). */
+export const MATCH_REFUSED = 'refused';
+export const matchQuery = (refused: boolean): AdminListIngestSourcesParams =>
+  refused
+    ? { club_match_refused: 'true' }
+    : { club_verified: 'false', club_match_refused: 'false' };
+
+/** Kulübün sayfasında bulunan hesap eşleme onayını bekliyor: onaya kadar okunmaz, Sürdür ve ayarlar gösterilmez. */
+export const isMatchReview = (source: Pick<IngestSourceDTO, 'paused_reason'>) =>
+  source.paused_reason === 'match_review';
+
+/**
+ * Eşleme kararları ve gövdeleri (`adminUpdateIngestSource`):
+ * - `confirm`: onayla; onay bekleyen kaynağı Go başlatır.
+ * - `reject`: yanlış eşleme; hesap okunmaz (`paused_reason=admin`), resmî liste eşlemeyi yeniden onaylamaz.
+ * - `withdraw`: onayı geri al; kaynak okunmaya devam eder. İkisinden sonra da kayıt Reddedilenler'dedir
+ *   (`club_match_refused`).
+ */
+export const MATCH_PATCH = {
+  confirm: { club_verified: true },
+  reject: { club_verified: false, enabled: false },
+  withdraw: { club_verified: false },
+} as const;
+export type MatchDecision = keyof typeof MATCH_PATCH;
+
+/**
+ * Kaynağın durumuna göre verilebilen kararlar. Reddedilmiş ve duran kaynakta "Yanlış eşleme" yok (kararın sonucu
+ * zaten bu); sahibi çıkmış hesapta karar yok.
+ */
+export function matchDecisions(source: MatchSource): readonly MatchDecision[] {
+  if (!source.club_id || isOptedOut(source)) return [];
+  if (source.club_verified) return ['withdraw'];
+  return source.club_match_refused && !source.enabled ? ['confirm'] : ['confirm', 'reject'];
+}
+
+/** Onay bu kaynağın bekleyen etkinliklerini yayımlar mı: sahiplenilmiş kulüpte, el değiştirmiş sitede ve çıkışta hayır. */
+export const publishesOnConfirm = (source: Pick<IngestSourceDTO, 'paused_reason'>) =>
+  !['claimed', 'content_mismatch', 'optout'].includes(source.paused_reason ?? '');
+
+/**
+ * Onay penceresinin maddeleri (`admin.ingest.matches.effects.<anahtar>`): Go'nun o durumda yapacakları (BE-270
+ * `match_events.go`). Onay bekleyen kaynak hiç okunmamıştır, bekleyen etkinliği yoktur. Karar, kaynağın bulduğu sayfa
+ * ve takvimlere de uygulanır (`children`, BE-273); sosyal hesabın ve Linktree'nin böyle alt kaynağı olmaz.
+ */
+export type MatchEffect =
+  | 'starts'
+  | 'claimed'
+  | 'publishes'
+  | 'staysPaused'
+  | 'stops'
+  | 'keepsWaiting'
+  | 'unpublishes'
+  | 'keepsReading'
+  | 'final'
+  | 'children';
+export function matchEffects(source: MatchSource, decision: MatchDecision): readonly MatchEffect[] {
+  const waiting = isMatchReview(source);
+  const children: readonly MatchEffect[] =
+    source.kind === 'social' || source.adapter === 'linktree' ? [] : ['children'];
+  switch (decision) {
+    case 'confirm':
+      if (waiting) return ['starts', 'claimed'];
+      return [
+        ...(publishesOnConfirm(source) ? (['publishes'] as const) : []),
+        ...(source.enabled ? [] : (['staysPaused'] as const)),
+        ...children,
+      ];
+    case 'reject':
+      return waiting ? ['stops', 'final'] : ['stops', 'keepsWaiting', 'final', ...children];
+    case 'withdraw':
+      return [
+        'unpublishes',
+        ...(source.enabled ? (['keepsReading'] as const) : []),
+        'final',
+        ...children,
+      ];
+  }
+}
+
 /** Çıkış kaydedilebilen platformlar, sözleşme sırasıyla (form ve liste süzgeci). */
 export const OPT_OUT_PLATFORMS = Object.values(AdminListSocialOptOutsPlatform);
 
@@ -226,6 +328,7 @@ export type RunProblem =
         | 'extractorOff'
         | 'unsupported'
         | 'contentMismatch'
+        | 'linktreeOff'
         | 'youtubeApiOff'
         | 'youtubeQuota'
         | 'youtubeRateLimited'
@@ -243,6 +346,8 @@ const FETCH_CODES: Readonly<Record<string, RunProblem['key']>> = {
   extractor: 'extractor',
   extractor_off: 'extractorOff',
   content_mismatch: 'contentMismatch',
+  // Linktree okuması ayarla kapalı: istek gönderilmez (BE-273).
+  linktree_off: 'linktreeOff',
   // YouTube Data API ile kanal okuması (BE-262): kota ve hız sınırı hata sayılmaz, sonraki koşuda yeniden denenir.
   youtube_api_off: 'youtubeApiOff',
   youtube_quota: 'youtubeQuota',

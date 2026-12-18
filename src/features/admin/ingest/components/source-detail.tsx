@@ -34,13 +34,31 @@ export function HealthBadge({ health }: { health: string }) {
   return <Badge variant={variant}>{label('admin.ingest.health', health)}</Badge>;
 }
 
-/** Kaynak türünün adı; sözleşmeye yeni tür gelirse (ör. Instagram, BE-221/222) genel "Kaynak" adı, kırılma yok. */
+/**
+ * Kaynak türünün adı; sözleşmeye yeni tür gelirse (ör. Instagram, BE-221/222) genel "Kaynak" adı, kırılma yok. Linktree
+ * sayfası Go'da etkinlik kaynağıdır ama yalnız hesap bulmak için bir kez okunur: kendi adı var (BE-223).
+ */
 export function useKindLabel() {
   const { tk, has } = useKeyTranslator();
-  return (kind: string) =>
-    has(`admin.ingest.kinds.${kind}`)
-      ? tk(`admin.ingest.kinds.${kind}`)
-      : tk('admin.ingest.kindUnknown');
+  return (kind: string, adapter?: string) => {
+    const key = `admin.ingest.kinds.${adapter === 'linktree' ? adapter : kind}`;
+    return has(key) ? tk(key) : tk('admin.ingest.kindUnknown');
+  };
+}
+
+/**
+ * Kaynağın duraklatma nedeni (`Duraklatıldı: …`). Duran Linktree sayfasının `robots` nedeni robots.txt değildir:
+ * Linktree okuması ayarla kapalıdır (BE-273).
+ */
+export function usePausedText() {
+  const t = useTranslations('admin.ingest.detail');
+  const label = useEnumLabel();
+  return ({ adapter, paused_reason }: Pick<IngestSourceDTO, 'adapter' | 'paused_reason'>) => {
+    if (!paused_reason) return undefined;
+    const reason =
+      adapter === 'linktree' && paused_reason === 'robots' ? 'linktree_off' : paused_reason;
+    return t('pausedBecause', { reason: label('admin.ingest.pausedReasons', reason) });
+  };
 }
 
 /** Çekim sorununun insan dili (`runProblem`); ham kod çağıranın katlanır ayrıntısında. */
