@@ -10,7 +10,7 @@ import type { ReactNode } from 'react';
 
 import { buttonVariants } from '@/components/ui/button';
 import { UcSes } from '@/components/ui/uc-ses';
-import { eventIcs, icsHref, mapSearchUrl } from '@/features/events/detail';
+import { eventIcs, formatEventDay, icsHref, mapSearchUrl } from '@/features/events/detail';
 import type { EventFormDTO, RegistrationSelfDTO } from '@/lib/api/generated/model';
 import { cn } from '@/lib/utils';
 
@@ -50,10 +50,7 @@ export async function TicketPage({
     format.dateTime(value, { hour: '2-digit', minute: '2-digit', timeZone });
   const timeText = event.ends_at ? `${time(start)}–${time(new Date(event.ends_at))}` : time(start);
   const facts: [string, ReactNode][] = [
-    [
-      t('date'),
-      format.dateTime(start, { weekday: 'short', day: 'numeric', month: 'short', timeZone }),
-    ],
+    [t('date'), formatEventDay(format, start, timeZone)],
     [t('time'), timeText],
     ...(event.location_name ? [[t('place'), event.location_name] as [string, ReactNode]] : []),
     [t('holder'), holder],

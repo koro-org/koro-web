@@ -123,7 +123,7 @@ export default async function Page(props: ListPageProps) {
         />
       ) : (
         <>
-          <ul className={listeIzgaraSinifi(3)}>
+          <ul className={listeIzgaraSinifi(3, true)}>
             {list.items.map((company) => (
               <li key={company.slug} className="min-w-0">
                 <CompanyRow company={company} sector={sectorName(sectors, company.sectorCode)} />

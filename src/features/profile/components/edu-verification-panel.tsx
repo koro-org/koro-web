@@ -37,6 +37,7 @@ import { problemMessageKey } from '@/lib/api/problems';
 import { filled } from '@/lib/forms/schema';
 import { useApiForm, useKeyTranslator } from '@/lib/forms/use-api-form';
 import { PROFILE_PATH } from '@/lib/routes';
+import { cn } from '@/lib/utils';
 
 /**
  * Öğrenci doğrulaması (bir yıl geçerli; yenilenebilir):
@@ -128,11 +129,14 @@ export function EduVerificationPanel({
           </label>
         ))}
       </fieldset>
-      {method === 'email' ? (
-        <StartEduForm birthDateNeeded={birthDateNeeded} onSent={setSent} />
-      ) : (
-        <EduDocumentForm university={v.university} birthDateNeeded={birthDateNeeded} />
-      )}
+      {/* Girdiler sayfa sütununun genişliğinde (S1 `koro-girdi`), ortak 576 px sınırı burada yok. */}
+      <div className="[&_input]:max-w-none">
+        {method === 'email' ? (
+          <StartEduForm birthDateNeeded={birthDateNeeded} onSent={setSent} />
+        ) : (
+          <EduDocumentForm university={v.university} birthDateNeeded={birthDateNeeded} />
+        )}
+      </div>
     </>
   );
 }
@@ -346,7 +350,7 @@ function UniversitySearch({
       <label htmlFor={inputId} className={fieldClasses.label}>
         {t('universitySearch')}
       </label>
-      <div className="flex max-w-xl gap-2">
+      <div className="flex gap-2">
         <input
           id={inputId}
           type="search"
@@ -359,7 +363,7 @@ function UniversitySearch({
         <button
           type="button"
           onClick={search}
-          className={buttonVariants({ variant: 'secondary', className: 'min-h-13' })}
+          className={cn(buttonVariants({ variant: 'secondary' }), 'min-h-13')}
         >
           {t('universitySearchSubmit')}
         </button>

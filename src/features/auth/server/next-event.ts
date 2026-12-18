@@ -3,6 +3,7 @@ import 'server-only';
 import { getFormatter } from 'next-intl/server';
 
 import { loadEvent } from '@/features/events/data';
+import { formatEventDay } from '@/features/events/detail';
 import { parseEventKey } from '@/features/events/key';
 import { EVENTS_PATH } from '@/features/public/paths';
 import { routing } from '@/i18n/routing';
@@ -25,7 +26,7 @@ export async function nextEventSummary(next: string | undefined, kind: 'login' |
   const { timeZone } = event;
   const start = new Date(event.startsAt);
   const parts = [
-    format.dateTime(start, { weekday: 'short', day: 'numeric', month: 'short', timeZone }),
+    formatEventDay(format, start, timeZone),
     format.dateTime(start, { hour: '2-digit', minute: '2-digit', timeZone }),
     ...(kind === 'login' && event.locationName ? [event.locationName] : []),
   ];

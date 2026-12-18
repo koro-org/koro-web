@@ -117,6 +117,10 @@ describe('bilet parçaları', () => {
     expect((await screen.findByRole('img', { name: 'Bilet QR kodu' })).getAttribute('width')).toBe(
       '240',
     );
+    // Mandalina koçanda koyu düğme (WEB-141): birincil rengin sınıfı kalırsa hangisinin kazanacağı CSS sırasına kalır.
+    const open = screen.getByRole('button', { name: 'Tam ekran aç' }).className.split(' ');
+    expect(open).toContain('bg-koro-gece');
+    expect(open).not.toContain('bg-primary');
     await user.click(screen.getByRole('button', { name: 'Tam ekran aç' }));
     const dialog = await screen.findByRole('dialog', { name: 'Bilet QR kodu' });
     expect(within(dialog).getByRole('img', { name: 'Bilet QR kodu' }).getAttribute('width')).toBe(

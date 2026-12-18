@@ -64,7 +64,8 @@ export function registrationCta(
 
 type Formatter = ReturnType<typeof createFormatter>;
 
-const dayOf = (format: Formatter, d: Date, timeZone: string) =>
+/** "Pzt 7 Ara": gün adı önde (tek biçimlendirmede Türkçe "7 Ara Pzt" yazar), bu yüzden iki parça. */
+export const formatEventDay = (format: Formatter, d: Date, timeZone: string) =>
   `${format.dateTime(d, { weekday: 'short', timeZone })} ${format.dateTime(d, { day: 'numeric', month: 'short', timeZone })}`;
 const timeOf = (format: Formatter, d: Date, timeZone: string) =>
   format.dateTime(d, { hour: '2-digit', minute: '2-digit', timeZone });
@@ -87,8 +88,8 @@ export function formatEventWhen(
   const start = new Date(startsAt);
   const end = endsAt ? new Date(endsAt) : undefined;
   const sameDay = !end || dayKey(format, start, timeZone) === dayKey(format, end, timeZone);
-  const startDay = dayOf(format, start, timeZone);
-  if (allDay) return sameDay ? startDay : `${startDay} – ${dayOf(format, end!, timeZone)}`;
+  const startDay = formatEventDay(format, start, timeZone);
+  if (allDay) return sameDay ? startDay : `${startDay} – ${formatEventDay(format, end!, timeZone)}`;
   const startTime = timeOf(format, start, timeZone);
   if (!end) return `${startDay} · ${startTime}`;
   const endTime = timeOf(format, end, timeZone);
@@ -96,7 +97,7 @@ export function formatEventWhen(
     return startTime === endTime
       ? `${startDay} · ${startTime}`
       : `${startDay} · ${startTime}–${endTime}`;
-  return `${startDay} · ${startTime} – ${dayOf(format, end, timeZone)} · ${endTime}`;
+  return `${startDay} · ${startTime} – ${formatEventDay(format, end, timeZone)} · ${endTime}`;
 }
 
 /** Mobil alt çubuğun kısa tarihi: "Cmt 6 Ara · 19:00" (tüm gün etkinlikte saat yok). */
@@ -105,7 +106,7 @@ export function formatEventStart(
   { startsAt, timeZone, allDay = false }: { startsAt: string; timeZone: string; allDay?: boolean },
 ): string {
   const start = new Date(startsAt);
-  const day = dayOf(format, start, timeZone);
+  const day = formatEventDay(format, start, timeZone);
   return allDay ? day : `${day} · ${timeOf(format, start, timeZone)}`;
 }
 

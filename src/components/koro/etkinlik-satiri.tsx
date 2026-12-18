@@ -24,11 +24,7 @@ const STATUS_CLASSES: Record<EtkinlikSatiriDurumu, string> = {
 
 export function EtkinlikListesi({ className, ...props }: ComponentProps<'ul'>) {
   return (
-    <ul
-      data-slot="etkinlik-listesi"
-      className={cn('m-0 list-none border-b-[1.5px] p-0', className)}
-      {...props}
-    />
+    <ul data-slot="etkinlik-listesi" className={cn('m-0 list-none p-0', className)} {...props} />
   );
 }
 
@@ -78,7 +74,7 @@ export function EtkinlikSatiri({
             {event.title}
           </Link>
         </Heading>
-        <p className="truncate text-sm text-muted-foreground tabular-nums panel:text-[13px]">
+        <p className="m-0 truncate text-sm text-muted-foreground tabular-nums panel:text-[13px]">
           {details.join(' · ')}
         </p>
       </div>
