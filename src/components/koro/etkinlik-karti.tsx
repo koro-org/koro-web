@@ -166,6 +166,7 @@ export function EtkinlikKarti({
         ) : (
           <KirpmaKapak
             fill
+            tonZemin
             decorative
             seed={event.coverSeed ?? event.id}
             label={event.coverLabel ?? organizer?.name}

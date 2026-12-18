@@ -13,11 +13,13 @@ export const tabListClassName = 'flex max-w-full gap-1 overflow-x-auto border-b'
 
 /**
  * Site sayfalarının sekme şeridi (koro-design S1 `koro-sekmeler--panel` + `koro-sekme`; Biletler, Kulüplerim,
- * Mesajlar): 16 px, yatay dolgu yok (ilk sekme başlıkla hizalı), en az 44 px; şeridin üstünde de çizgi. Aralık
+ * Mesajlar): 16 px, yatay dolgu yok (ilk sekme başlıkla hizalı), 60 px; çizgi yalnız şeridin üstünde, altta listenin
+ * ilk satırının çizgisi var. Aralık
  * sayfaya göre (`gap-*`) çağıranda. Yalnız `tabListClassName`/`tabTriggerClassName`'in üstüne eklenir.
  */
-export const siteTabListClassName = 'border-t';
-export const siteTabTriggerClassName = 'min-w-11 justify-center px-0 text-base';
+export const siteTabListClassName = 'border-t-[1.5px] border-b-0';
+export const siteTabTriggerClassName =
+  'min-w-11 justify-center px-0 pt-3.5 pb-5.5 text-base after:bottom-[7px]';
 
 /**
  * Görünüm anahtarı (koro-design panel `p2-gorunum`: Kartlar | Tablo, Haklar | Kullanım): tonlu hap içinde 32 px

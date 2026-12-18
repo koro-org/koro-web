@@ -128,8 +128,9 @@ export async function ListeFiltresi({
           key={group.name}
           label={group.label}
           className={cn(
-            '-mx-(--kenar) flex-nowrap overflow-x-auto px-(--kenar) py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
-            'lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0 lg:py-0',
+            // Odak halkasının payı (`py-1`) satır aralığını büyütmez (S1 `koro-cipler--serit`: -4 px).
+            '-mx-(--kenar) -my-1 flex-nowrap overflow-x-auto px-(--kenar) py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+            'lg:mx-0 lg:my-0 lg:flex-wrap lg:overflow-visible lg:px-0 lg:py-0',
           )}
         >
           <CipBaglanti

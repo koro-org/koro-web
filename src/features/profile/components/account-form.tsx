@@ -100,8 +100,8 @@ export function AccountForm({
         {/* Kartlar arası boşluk `SettingsPage` sütunuyla aynı (20 px). */}
         <div className="flex flex-col gap-5 [&>*]:mb-0">
           <AyarKarti id="kisisel-bilgiler" title={ts('personalTitle')}>
-            {/* `koro-hesap__cift`: ad ve soyad yan yana (640 altında alt alta). */}
-            <div className="grid gap-x-3 gap-y-4 sm:grid-cols-2 [&>div]:mb-0">
+            {/* `koro-hesap__cift`: ad ve soyad her genişlikte yan yana. */}
+            <div className="grid grid-cols-2 gap-x-3 gap-y-4 [&>div]:mb-0">
               <TextField name="first_name" autoComplete="given-name" required />
               <TextField name="last_name" autoComplete="family-name" required />
             </div>

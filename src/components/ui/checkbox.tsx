@@ -5,7 +5,7 @@ import { useEffect, useRef, type ComponentProps, type Ref } from 'react';
 import { cn } from '@/lib/utils';
 
 /**
- * Onay kutusu (shadcn/ui `Checkbox` adı; WEB-093). koro-design `FormAlani`: yerel girdi, `accent-color: mor`, 22px.
+ * Onay kutusu (shadcn/ui `Checkbox` adı; WEB-093). yerel girdi, görünüm `secim-kutusu` (globals.css; 22 px).
  * Radix Checkbox kullanılmadı: form içinde sunucuda `style` öznitelikli gizli girdi basıyor (CSP engeller) ve
  * react-hook-form yerel girdiyle doğrudan çalışır. Etiketli satır için `components/forms` `CheckboxField`.
  *
@@ -27,10 +27,7 @@ export function Checkbox({
       type="checkbox"
       data-slot="checkbox"
       ref={mergeRefs(inner, ref)}
-      className={cn(
-        'size-5.5 shrink-0 cursor-pointer accent-primary disabled:cursor-not-allowed disabled:opacity-60',
-        className,
-      )}
+      className={cn('secim-kutusu', className)}
       {...props}
     />
   );

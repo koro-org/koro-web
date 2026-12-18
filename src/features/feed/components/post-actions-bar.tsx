@@ -32,7 +32,10 @@ import { cn } from '@/lib/utils';
 
 import { runMeAction } from '../../me/actions';
 import { HiddenPostToggle } from './hide-post-button';
-import { postActionIconClassName as iconButton } from './post-action-styles';
+import {
+  postActionIconClassName as iconButton,
+  postActionsRowClassName,
+} from './post-action-styles';
 import { ReportForm } from './report-action';
 
 export type PostHideMode = 'refresh' | 'status' | 'undo';
@@ -113,7 +116,7 @@ function Bar({
 
   return (
     <div className="flex flex-col gap-1">
-      <div className="flex flex-wrap items-center gap-1">
+      <div className={postActionsRowClassName}>
         <button
           type="button"
           className={iconButton}

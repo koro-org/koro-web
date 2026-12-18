@@ -3,7 +3,7 @@ import { defineConfig, devices } from '@playwright/test';
 /**
  * Uçtan uca: 360 px + erişilebilirlik (WEB-048c). Go'suz: API taklidi koşucu sürecinde (`e2e/global-setup.ts`),
  * Next üretim derlemesi (`npm run build` önce) standalone sunucuyla. Yalnız Chromium; CI'da ayrı iş (`ci.yml` `e2e`).
- * Yerelde: `/Users/yusssss/Projects/koro-files/scripts/serial.sh npm run e2e` (önce build).
+ * Yerelde: `npm run e2e` (önce build).
  */
 const PORT = Number(process.env.E2E_PORT ?? 3100);
 const MOCK_API_PORT = Number(process.env.E2E_MOCK_API_PORT ?? 4010);

@@ -44,10 +44,11 @@ export function InterestsForm({ interests }: { interests: StudentProfileSelfDTO[
   const form = useApiForm(schema, { interests: [...interests] });
 
   return (
+    // Öğeler arası 16 px; boş "Kaydedildi" canlı bölgesi (`:empty`) akıştan çıkar, altta boşluk bırakmaz.
     <SectionCard
       id={INTERESTS_SECTION_ID}
       aria-labelledby="interests-title"
-      className="flex flex-col gap-4 bg-transparent p-5 sm:p-5 [&_form]:mb-0"
+      className="flex flex-col gap-4 bg-transparent p-5 sm:p-5 [&_form]:mb-0 [&_form]:flex [&_form]:flex-col [&_form]:items-start [&_form]:gap-4 [&_form>*]:my-0 [&_form>:empty]:absolute"
     >
       <h2 id="interests-title" className="my-0 text-lg leading-6 font-bold tracking-[-0.01em]">
         {t('title')}

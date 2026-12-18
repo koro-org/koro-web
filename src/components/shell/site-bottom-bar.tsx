@@ -3,9 +3,15 @@
 import { BellIcon, CompassIcon, TicketIcon, UserIcon, type LucideIcon } from 'lucide-react';
 
 import { DoluIkon, type DoluIkonAdi } from '@/components/koro/dolu-ikon';
-import { CLUBS_PATH, EVENTS_PATH, UNIVERSITIES_PATH } from '@/features/public/paths';
 import { Link, usePathname } from '@/i18n/navigation';
-import { TICKETS_PATH, NOTIFICATIONS_PATH, PROFILE_PATH } from '@/lib/routes';
+import {
+  FOLLOWS_PATH,
+  MESSAGES_PATH,
+  NOTIFICATIONS_PATH,
+  PROFILE_PATH,
+  SETTINGS_PATH,
+  TICKETS_PATH,
+} from '@/lib/routes';
 
 import { UnreadDot } from './site-unread';
 
@@ -35,15 +41,16 @@ const TABS: readonly Tab[] = [
   { key: 'profile', href: PROFILE_PATH, icon: UserIcon, filled: 'kullanici' },
 ];
 
-/** Keşfet sekmesinin kapsadığı herkese açık bölümler (ana sayfa keşif sayfasıdır, 07 Ç-2). */
-const DISCOVER_PREFIXES = [EVENTS_PATH, CLUBS_PATH, UNIVERSITIES_PATH];
+/** Sekmelerin kapsadığı bölümler: kişisel alan Profil'de; geri kalan her sayfa Keşfet (S1 alt çubuğu, WEB-141). */
+const SECTIONS: readonly (readonly [tab: string, prefixes: readonly string[]])[] = [
+  [TICKETS_PATH, [TICKETS_PATH]],
+  [NOTIFICATIONS_PATH, [NOTIFICATIONS_PATH]],
+  [PROFILE_PATH, [PROFILE_PATH, MESSAGES_PATH, FOLLOWS_PATH, SETTINGS_PATH]],
+];
 
-function currentTab(pathname: string): string | undefined {
-  if (pathname === '/') return '/';
-  if (DISCOVER_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return '/';
-  return TABS.map((tab) => tab.href)
-    .filter((href) => href !== '/')
-    .find((href) => pathname === href || pathname.startsWith(`${href}/`));
+function currentTab(pathname: string): string {
+  const within = (prefix: string) => pathname === prefix || pathname.startsWith(`${prefix}/`);
+  return SECTIONS.find(([, prefixes]) => prefixes.some(within))?.[0] ?? '/';
 }
 
 /**

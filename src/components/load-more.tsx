@@ -20,7 +20,7 @@ export function LoadMore({
       {pages.hasMore ? (
         <button
           type="button"
-          className={buttonVariants({ variant: 'outline' })}
+          className={buttonVariants({ variant: 'secondary' })}
           onClick={() => void pages.loadMore()}
           aria-disabled={pages.loading || undefined}
         >

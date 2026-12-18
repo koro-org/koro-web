@@ -26,7 +26,7 @@ export function KulupSatiri({
   const university = org.university?.short_name || org.university?.name;
   const path = org.kind && org.slug ? orgPath(org.kind, org.slug) : undefined;
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b py-5 last:border-b-0">
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-3 border-t-[1.5px] py-5">
       <Amblem
         name={org.name}
         seed={org.org_id}
@@ -56,5 +56,5 @@ export function KulupSatiri({
 
 /** Satır listesi kabı. */
 export function KulupSatirlari({ children }: { children: ReactNode }) {
-  return <ul className="m-0 list-none border-t p-0">{children}</ul>;
+  return <ul className="m-0 list-none p-0">{children}</ul>;
 }

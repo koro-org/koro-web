@@ -118,12 +118,7 @@ export async function PostArticle({
       )}
     >
       <header className="flex items-start gap-3">
-        <Amblem
-          name={post.author.name}
-          seed={post.author.org_id}
-          size="sm"
-          className="size-8 rounded-[10px] text-xs"
-        />
+        <Amblem name={post.author.name} seed={post.author.org_id} size="sm" />
         <p className="m-0 flex min-w-0 flex-1 flex-col text-sm">
           <span className="inline-flex flex-wrap items-center gap-1 font-bold">
             {authorPath ? (

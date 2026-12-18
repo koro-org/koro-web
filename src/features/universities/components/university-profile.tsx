@@ -30,7 +30,10 @@ import type { UniversityClubs } from '../data';
 import { universityJsonLd } from '../seo';
 import { type DepartmentView, groupByFaculty, type UniversityView } from '../view';
 
-const SECTION = 'py-12 lg:py-16';
+// `mb-0`: taban `main section` alt boşluğu bölüm aralarını büyütmesin.
+const SECTION = 'mb-0 py-12 lg:py-16';
+/** Başlığın altındaki ilk bölüm (S1 `koro-uni-liste`): üst boşluk her genişlikte 32 px. */
+const FIRST_SECTION = cn(SECTION, 'pt-8 lg:pt-8');
 const BAND = 'bg-secondary shadow-[0_0_0_100vmax_var(--secondary)] [clip-path:inset(0_-100vmax)]';
 const MORE_LINK =
   'inline-flex min-h-11 items-center rounded-full font-semibold text-primary no-underline hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring';
@@ -99,7 +102,7 @@ export async function UniversityProfile({
 
       <Suspense
         fallback={
-          <section aria-labelledby="uni-yaklasan" className={SECTION}>
+          <section aria-labelledby="uni-yaklasan" className={FIRST_SECTION}>
             <h2 id="uni-yaklasan" className={SECTION_TITLE}>
               {t('upcoming')}
             </h2>
@@ -193,7 +196,7 @@ async function CampusEventSections({
   );
   return (
     <>
-      <section aria-labelledby="uni-yaklasan" className={cn('koro-hafta-suzgec', SECTION)}>
+      <section aria-labelledby="uni-yaklasan" className={cn('koro-hafta-suzgec', FIRST_SECTION)}>
         <div className="mb-6 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-3 md:grid-cols-[auto_minmax(0,1fr)_auto]">
           <h2 id="uni-yaklasan" className={cn(SECTION_TITLE, 'col-start-1 row-start-1 mb-0')}>
             {t('upcoming')}

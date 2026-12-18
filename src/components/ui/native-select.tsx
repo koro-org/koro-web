@@ -16,12 +16,16 @@ export function NativeSelect({ className, ...props }: ComponentProps<'select'>) 
     <div data-slot="native-select-wrapper" className="relative w-full max-w-xl">
       <select
         data-slot="native-select"
-        className={cn(fieldClasses.control, 'cursor-pointer appearance-none pr-11', className)}
+        className={cn(
+          fieldClasses.control,
+          'cursor-pointer appearance-none pr-11 panel:pr-9',
+          className,
+        )}
         {...props}
       />
       <ChevronDownIcon
         aria-hidden="true"
-        className="pointer-events-none absolute top-1/2 right-4 size-4.5 -translate-y-1/2 text-foreground"
+        className="pointer-events-none absolute top-1/2 right-4 size-4.5 -translate-y-1/2 text-foreground panel:right-3 panel:size-4"
       />
     </div>
   );

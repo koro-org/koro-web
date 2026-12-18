@@ -7,7 +7,9 @@ import tr from '@/messages/tr.json';
 import { renderWithProviders } from '@/test/render';
 
 import { Checkbox } from './checkbox';
+import { Combobox } from './combobox';
 import { createDataTableColumnHelper, DataTable } from './data-table';
+import { fieldClasses } from './field';
 import { Spinner } from './spinner';
 import { Switch } from './switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './tabs';
@@ -162,6 +164,35 @@ describe('Switch ve Checkbox', () => {
     expect((screen.getByRole('checkbox', { name: 'Tümü' }) as HTMLInputElement).indeterminate).toBe(
       true,
     );
+  });
+});
+
+describe('Combobox düğmesi (WEB-141)', () => {
+  const props = { options: [], value: '', onChange: () => {}, label: 'Sektör', id: 'sektor' };
+
+  it('alan sınıfının `block`u düğmenin `flex`ini ezmez: ok yazının yanında', () => {
+    renderWithProviders(
+      <Combobox
+        {...props}
+        placeholder="Seç"
+        className={fieldClasses.control}
+        aria-label="Sektör"
+      />,
+    );
+    const classes = screen.getByRole('combobox', { name: 'Sektör' }).className.split(' ');
+    expect(classes).toContain('flex');
+    expect(classes).not.toContain('block');
+  });
+
+  it('seçim yokken ipucu soluk; `empty` seçeneği bir seçimdir, soluk değil', () => {
+    renderWithProviders(
+      <>
+        <Combobox {...props} placeholder="Seç" />
+        <Combobox {...props} placeholder="Tüm sektörler" empty="Tüm sektörler" />
+      </>,
+    );
+    expect(screen.getByText('Seç').className).toContain('text-muted-foreground');
+    expect(screen.getByText('Tüm sektörler').className).not.toContain('text-muted-foreground');
   });
 });
 

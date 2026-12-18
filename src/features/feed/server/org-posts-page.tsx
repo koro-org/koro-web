@@ -8,10 +8,10 @@ import type { ReactNode } from 'react';
 import { EmptyState } from '@/components/ui/empty-state';
 import { requirePublicOrg } from '@/features/orgs/resolve';
 import type { OrgView } from '@/features/orgs/view';
+import { BackLink } from '@/features/public/components/page-parts';
 import { Pager } from '@/features/public/components/pager';
 import { CURSOR_PARAM, orgPath, orgPostsPath, readCursor } from '@/features/public/paths';
 import { publicPageMetadata } from '@/features/public/seo';
-import { Link } from '@/i18n/navigation';
 import { initLocale } from '@/i18n/server';
 import type { PublicOrgKind } from '@/lib/cache-tags';
 
@@ -72,7 +72,7 @@ export async function renderOrgPostsPage(
   if (!page) notFound();
   const t = await getTranslations('feed.orgPosts');
   return (
-    <main id="main">
+    <main id="main" className={header ? undefined : '-mt-3 sm:-mt-5'}>
       {header ? (
         <>
           {await header(org)}
@@ -80,9 +80,7 @@ export async function renderOrgPostsPage(
         </>
       ) : (
         <>
-          <p className="mb-2 text-sm">
-            <Link href={orgPath(org.kind, org.slug)!}>{org.name}</Link>
-          </p>
+          <BackLink href={orgPath(org.kind, org.slug)!}>{org.name}</BackLink>
           <h1>{t('pageTitle', { name: org.name })}</h1>
         </>
       )}

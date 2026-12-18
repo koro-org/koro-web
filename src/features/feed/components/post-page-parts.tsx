@@ -1,8 +1,8 @@
-import { ArrowLeftIcon } from 'lucide-react';
+import { ArrowLeftIcon, UserPlusIcon } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 import { type ReactNode, Suspense } from 'react';
 
-import { ToggleAction } from '@/features/me/components/toggle-action';
+import { FollowButton } from '@/features/follows/components/follow-button';
 import { SignInAction } from '@/features/public/components/sign-in-action';
 import { Link } from '@/i18n/navigation';
 import { hasSessionCookie } from '@/lib/api/server';
@@ -15,7 +15,7 @@ export async function PostBackLink() {
     <p className="-mt-1 mb-4">
       <Link
         href={FEED_PATH}
-        className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-foreground no-underline [&_svg]:size-[18px]"
+        className="inline-flex min-h-11 items-center gap-1.5 text-[15px] font-semibold text-foreground no-underline [&_svg]:size-[18px]"
       >
         <ArrowLeftIcon aria-hidden="true" />
         {t('title')}
@@ -25,28 +25,14 @@ export async function PostBackLink() {
 }
 
 /**
- * Gönderi sayfasının birincil eylemi (koro-design B11 "Takip et", WEB-111): yazarı takip et / bırak (idempotent,
- * `followOrg`). Okurun takip durumu gönderi yanıtında yok: açma eylemiyle başlar (zaten takip ediyorsa zararsız).
+ * Gönderi sayfasının eylemi (koro-design B11 `koro-gonderi-takip`, WEB-111): yazarı takip et / bırak; başlıktaki düğmenin
+ * aynısı, sessiz (simgeli, bırakma onaylı). Okurun takip durumu gönderi yanıtında yok: açma eylemiyle başlar (zaten takip ediyorsa zararsız).
  */
 export async function FollowAuthor({ orgId, name }: { orgId: string; name: string }) {
-  const t = await getTranslations('follows.actions');
   const tf = await getTranslations('feed');
   return (
     <div className="mt-4" aria-label={tf('followAuthor', { name })} role="group">
-      <ToggleAction
-        on={{ kind: 'follow', orgId }}
-        off={{ kind: 'unfollow', orgId }}
-        labels={{
-          turnOn: t('follow'),
-          turnOff: t('unfollow'),
-          onStatus: t('followed'),
-          offStatus: t('unfollowed'),
-        }}
-        appearance={{
-          on: { variant: 'secondary', size: 'sm' },
-          off: { variant: 'secondary', size: 'sm' },
-        }}
-      />
+      <FollowButton orgId={orgId} name={name} initial={false} size="sm" tone="secondary" />
     </div>
   );
 }
@@ -68,6 +54,7 @@ export async function PublicFollowAuthor({
   const signIn = (
     <div className="mt-4">
       <SignInAction returnPath={returnPath} appearance={{ variant: 'secondary', size: 'sm' }}>
+        <UserPlusIcon aria-hidden="true" />
         {t('follow')}
       </SignInAction>
     </div>

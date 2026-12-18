@@ -12,7 +12,7 @@ import { aramaGonderClass, aramaSimgesiClass } from './arama-alani';
 
 /**
  * 404 kutusunun arama alanı (koro-design B33 `koro-hata-sayfa__ara`, `koro-girdi--arama`): en çok 420 px, hap biçimli
- * 54 px girdi. Üst çubuğun aramasıyla aynı JS'siz GET süzgeci (`/etkinlikler?ara=…`; `architecture.test.ts` izin
+ * 48 px girdi. Üst çubuğun aramasıyla aynı JS'siz GET süzgeci (`/etkinlikler?ara=…`; `architecture.test.ts` izin
  * listesi); büyüteç süs, Enter gönderir (`arama-alani.ts`). Kişisel veri değil.
  */
 export async function HataAramasi() {
@@ -23,7 +23,7 @@ export async function HataAramasi() {
       action={getPathname({ href: EVENTS_PATH, locale: locale as Locale })}
       role="search"
       aria-label={t('label')}
-      className="relative w-full max-w-105"
+      className="relative mb-0 w-full max-w-105"
     >
       <label htmlFor="hata-ara" className="sr-only">
         {t('label')}
@@ -36,7 +36,7 @@ export async function HataAramasi() {
         minLength={SEARCH_MIN_LENGTH}
         maxLength={listEventsQueryQMax}
         autoComplete="off"
-        className="h-13.5 w-full rounded-full border-[1.5px] border-input bg-card pr-4 pl-13 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-search-cancel-button]:hidden"
+        className="h-12 w-full rounded-full border-[1.5px] border-input bg-card pr-4 pl-13 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-search-cancel-button]:hidden"
       />
       <SearchIcon aria-hidden="true" className={cn(aramaSimgesiClass, 'left-4.5')} />
       <button type="submit" className={aramaGonderClass}>

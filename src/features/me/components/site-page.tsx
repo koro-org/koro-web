@@ -102,7 +102,7 @@ export function DurumCipi({
 
 /** Ayar kartı (öneri `koro-ayar-kart`): başlıklı bölüm; girdiler kart genişliğinde; tehlikeli işlem kartı hata çizgili. */
 export const ayarKartiClassName =
-  'flex min-w-0 flex-col gap-4 rounded-koro-kart bg-card p-5 ring-[1.5px] ring-border ring-inset [&>*]:mb-0 [&_:is(input,select,textarea)]:max-w-none';
+  'flex min-w-0 flex-col gap-4 rounded-koro-kart bg-card p-5 ring-[1.5px] ring-border ring-inset [&>*]:mb-0 [&_:is(input,select,textarea,[data-slot=native-select-wrapper])]:max-w-none';
 
 export function AyarKarti({
   id,
@@ -141,13 +141,10 @@ export function AyarMetni({ className, ...props }: ComponentProps<'p'>) {
   );
 }
 
-/** Bölüm başlığı (Gizlilik `koro-gizlilik__baslik`): altında ince çizgi. */
+/** Bölüm başlığı (Gizlilik `koro-gizlilik__baslik`): çizgi başlıkta değil, altındaki satırın üstünde. */
 export function BolumBasligi({ id, children }: { id: string; children: ReactNode }) {
   return (
-    <h2
-      id={id}
-      className="mt-0 mb-0 border-b pb-3 text-[22px] leading-7 font-bold tracking-[-0.015em]"
-    >
+    <h2 id={id} className="mt-0 mb-0 pb-3 text-[22px] leading-7 font-bold tracking-[-0.015em]">
       {children}
     </h2>
   );

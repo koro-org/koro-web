@@ -26,7 +26,7 @@ export async function Pager({
       <Link
         href={{ pathname: path, query: { ...query, [CURSOR_PARAM]: nextCursor } }}
         rel="next"
-        className={buttonVariants({ variant: 'outline' })}
+        className={buttonVariants({ variant: 'secondary' })}
       >
         {t('nextPage')}
       </Link>

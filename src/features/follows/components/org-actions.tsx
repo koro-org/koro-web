@@ -66,9 +66,11 @@ export async function OrgActions({
           {t('follow')}
         </SignInAction>
         {joinable ? (
-          <SignInAction returnPath={returnPath} appearance={{ variant: 'outline' }}>
-            {t('join')}
-          </SignInAction>
+          <div data-slot="org-join">
+            <SignInAction returnPath={returnPath} appearance={{ variant: 'outline' }}>
+              {t('join')}
+            </SignInAction>
+          </div>
         ) : null}
         {more ? <MoreActions label={t('more')}>{more(false)}</MoreActions> : null}
       </>

@@ -33,7 +33,7 @@ export async function HomeSearch({ locale }: { locale: Locale }) {
       role="search"
       aria-label={t('searchEvents')}
       className={cn(
-        'grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-3',
+        'mb-0 grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-3',
         'sm:max-w-160 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center sm:gap-0 sm:rounded-full sm:border-[1.5px] sm:border-input sm:bg-card sm:p-1.5 sm:shadow-card',
       )}
     >
@@ -91,7 +91,7 @@ export async function HomeSearch({ locale }: { locale: Locale }) {
       <button
         type="submit"
         aria-label={t('submit')}
-        className="inline-flex size-13 items-center justify-center rounded-full bg-primary text-primary-foreground hover:bg-primary/90 col-start-2 row-start-1 sm:col-start-3 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring sm:size-12 [&_svg]:size-5.5"
+        className="inline-flex size-13 items-center justify-center rounded-full bg-primary text-primary-foreground hover:bg-primary/90 col-start-2 row-start-1 sm:col-start-3 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring [&_svg]:size-5.5"
       >
         <SearchIcon aria-hidden="true" />
       </button>

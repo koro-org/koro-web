@@ -84,6 +84,7 @@ export function KirpmaKapak({
   label,
   decorative = false,
   fill = false,
+  tonZemin = false,
   className,
   labelClassName,
 }: {
@@ -97,6 +98,11 @@ export function KirpmaKapak({
   decorative?: boolean;
   /** Kabı doldurur (`absolute inset-0`); oranı kap verir. */
   fill?: boolean;
+  /**
+   * Beyaz zeminli kadrajı (`genis`, `orta-ses`) beyaz temada açık mavi zemine oturtur (S1 `koro-kirpma--zemin-ton`):
+   * yalnız etkinlik kartının kare kapağında, kapak beyaz sayfada kenarsız kalmasın. Mavi ve gece temada zemin beyazdır.
+   */
+  tonZemin?: boolean;
   className?: string;
   /** Etiket çipine ek sınıf (ör. dar kapakta gizlemek için `hidden sm:block`). */
   labelClassName?: string;
@@ -110,7 +116,7 @@ export function KirpmaKapak({
       aria-hidden={decorative || undefined}
       className={cn(
         'relative overflow-hidden',
-        background,
+        tonZemin && background === 'bg-koro-beyaz' ? 'bg-(--kirpma-zemin)' : background,
         fill ? 'absolute inset-0' : RATIOS[ratio],
         className,
       )}

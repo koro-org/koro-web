@@ -95,7 +95,11 @@ export function OrgActionButtons({
     return (
       <>
         <FollowButton orgId={orgId} name={name ?? ''} initial={initial.following} />
-        {joinable ? <JoinClubButton clubId={orgId} membership={initial.membership} /> : null}
+        {joinable ? (
+          <div data-slot="org-join">
+            <JoinClubButton clubId={orgId} membership={initial.membership} />
+          </div>
+        ) : null}
         <MoreActions label={t('more')}>
           {mute}
           {report}

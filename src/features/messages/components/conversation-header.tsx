@@ -36,8 +36,9 @@ export async function ConversationHeader({
         </Link>
       </p>
       <div className="flex flex-wrap items-center gap-3">
-        <Amblem name={company} seed={orgId} size="sm" className="size-8 rounded-[10px] text-xs" />
-        <div className="min-w-0 flex-1">
+        <Amblem name={company} seed={orgId} size="sm" />
+        {/* En az 160 px: dar ekranda rozet adın altına iner, ad sıkışmaz. */}
+        <div className="min-w-40 flex-1">
           <h1
             dir="auto"
             className="my-0 text-[22px] leading-7 font-bold tracking-[-0.015em] break-words"

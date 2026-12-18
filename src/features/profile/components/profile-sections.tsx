@@ -71,7 +71,7 @@ export async function ProfileTop({
           <p className="m-0 text-sm text-muted-foreground">{t('completed', completed)}</p>
         ) : null}
       </div>
-      <div className="shrink-0">{action}</div>
+      <div className="shrink-0 max-[479px]:w-full max-[479px]:[&>*]:w-full">{action}</div>
     </section>
   );
 }
@@ -140,8 +140,8 @@ export function ProfileLinkRow({
       href={href}
       className="mt-6 flex min-h-14 items-center justify-between gap-3 rounded-[20px] bg-muted px-5 py-3 font-bold text-foreground no-underline hover:bg-accent"
     >
-      <span>{label}</span>
-      <span className="inline-flex items-center gap-1">
+      <span className="min-w-0">{label}</span>
+      <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap">
         {target}
         <ChevronRightIcon aria-hidden="true" className="size-5" />
       </span>

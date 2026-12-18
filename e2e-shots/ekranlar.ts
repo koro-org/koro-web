@@ -7,14 +7,23 @@ import tr from '@/messages/tr.json' with { type: 'json' };
 
 import {
   ANON_PROFILE_ID,
+  CART_LINES,
+  CART_USER_ID,
   CLUB_SLUG,
   COMPANY_ID,
+  CONVERSATION_ID,
+  DISCOVERY_DEPARTMENT,
   EVENT_ID,
   EVENT_SLUG,
   IMPORTED_EVENT_ID,
+  PENDING_REQUEST_ID,
+  PENDING_REQUEST_SUBJECT,
   RECORD_ID,
   REGISTRATION_ID,
+  REGISTRATION_NOTICES,
+  SHOTS_SESSION_VALUE,
   SUSPENDED_COMPANY_SESSION_VALUE,
+  TICKET_MANUAL_CODE,
   UNCLAIMED_CLUB_SLUG,
   UNIVERSITY_ID,
 } from '../e2e/fixtures';
@@ -161,6 +170,30 @@ async function seciciyiAc(page: Page, etiket: string) {
   await page.getByPlaceholder(ETIKET.sektorAra).waitFor();
 }
 
+/** Kaydın 2. adımı (Hesap): kişi türü seçili gelir (öğrenci). Metinler uydurma, tarayıcı isteğinde verilir. */
+async function kayitHesapAdimi(page: Page) {
+  const { register } = tr.auth;
+  await page.route('**/api/v1/notices/current**', (route) =>
+    route.fulfill({ json: { items: REGISTRATION_NOTICES } }),
+  );
+  await page.reload({ waitUntil: 'load' });
+  await page.getByRole('button', { name: register.continue, exact: true }).click();
+  await page.getByRole('heading', { name: register.title }).waitFor();
+}
+
+/** Sepetin sekme kaydı (`features/purchases/cart/store.ts` şeması) yazılıp sayfa yenilenir. */
+async function sepetiDoldur(page: Page) {
+  await page.evaluate(
+    ([anahtar, kayit]) => window.sessionStorage.setItem(anahtar!, kayit!),
+    [`koro.cart.v1.${COMPANY_ID}`, JSON.stringify({ user_id: CART_USER_ID, lines: CART_LINES })],
+  );
+  await page.reload({ waitUntil: 'load' });
+  await page.getByText(CART_LINES[1]!.title).first().waitFor();
+  await page
+    .getByText(tr.purchases.cart.quote.pending, { exact: true })
+    .waitFor({ state: 'detached' });
+}
+
 /**
  * Varsayılan hâli yetmeyen ekranlar (WEB-140; WEB-124…138'in değiştirdikleri): `hazirla` sayfa yüklendikten sonra
  * istenen hâle getirir, `oturumDegeri` taklidin başka bir hesap/kurum durumu döndürdüğü oturumdur. Hedef görüntü yok.
@@ -212,6 +245,67 @@ const EK: readonly EkEkran[] = [
     rota: `/kulupler/${CLUB_SLUG}/duyurular`,
   },
   {
+    yuzey: 'site',
+    anahtar: 'bilet-onayli',
+    ad: 'Bilet: onaylı (QR, elle kod, eylemler)',
+    kullanici: 'ogrenci',
+    rota: `/biletler/${REGISTRATION_ID}`,
+    oturumDegeri: SHOTS_SESSION_VALUE,
+    hazirla: (page) => page.getByText(TICKET_MANUAL_CODE, { exact: true }).first().waitFor(),
+  },
+  {
+    yuzey: 'site',
+    anahtar: 'ogrenci-dogrulama-yontem',
+    ad: 'Öğrenci doğrulama: yöntem formu',
+    kullanici: 'ogrenci',
+    rota: '/profil/ogrenci-dogrulama',
+    oturumDegeri: SHOTS_SESSION_VALUE,
+    hazirla: (page) => page.getByText(tr.profile.edu.method, { exact: true }).waitFor(),
+  },
+  {
+    yuzey: 'site',
+    anahtar: 'mesajlar-bekleyen',
+    ad: 'Mesajlar: bekleyen talep (sayaçlı sekme)',
+    kullanici: 'ogrenci',
+    rota: '/mesajlar',
+    oturumDegeri: SHOTS_SESSION_VALUE,
+    hazirla: (page) => page.getByText(PENDING_REQUEST_SUBJECT).first().waitFor(),
+  },
+  {
+    yuzey: 'site',
+    anahtar: 'konusma-bekleyen',
+    ad: 'Konuşma: bekleyen talep (listede seçili satır)',
+    kullanici: 'ogrenci',
+    rota: `/mesajlar/talepler/${PENDING_REQUEST_ID}`,
+    oturumDegeri: SHOTS_SESSION_VALUE,
+  },
+  {
+    yuzey: 'site',
+    anahtar: 'kayit-hesap',
+    ad: 'Kayıt: Hesap adımı',
+    kullanici: 'anonim',
+    rota: '/kayit',
+    hazirla: kayitHesapAdimi,
+  },
+  {
+    yuzey: 'site',
+    anahtar: 'kayit-bilgiler',
+    ad: 'Kayıt: Bilgiler adımı',
+    kullanici: 'anonim',
+    rota: '/kayit',
+    hazirla: async (page) => {
+      const { register, fields } = tr.auth;
+      await kayitHesapAdimi(page);
+      await page
+        .getByRole('textbox', { name: fields.email, exact: true })
+        .fill('e2e-ogrenci@example.test');
+      await page.getByLabel(fields.password, { exact: true }).fill('e2e-uydurma-deger');
+      await page.getByRole('button', { name: register.continue, exact: true }).click();
+      await page.getByRole('heading', { name: register.detailsTitle }).waitFor();
+      await page.getByRole('checkbox').waitFor();
+    },
+  },
+  {
     yuzey: 'panel',
     anahtar: 'genel-bakis-askida',
     ad: 'Ana sayfa: askıya alma bandı',
@@ -219,6 +313,59 @@ const EK: readonly EkEkran[] = [
     rota: SIRKET,
     oturumDegeri: SUSPENDED_COMPANY_SESSION_VALUE,
     hazirla: (page) => page.getByText(tr.org.shell.statuses.suspended, { exact: true }).waitFor(),
+  },
+  {
+    yuzey: 'panel',
+    anahtar: 'genel-bakis-tanim',
+    ad: 'Ana sayfa: ölçü tanımı açık',
+    kullanici: 'yonetici',
+    rota: SIRKET,
+    hazirla: async (page) => {
+      const { ad, tanim, tanimDugme } = tr.company.insights.olcum;
+      const olcu = 'contact_acceptance_rate';
+      await page.getByLabel(tanimDugme.replace('{ad}', ad[olcu]), { exact: true }).click();
+      await page.getByText(tanim[olcu], { exact: true }).waitFor();
+    },
+  },
+  {
+    yuzey: 'panel',
+    anahtar: 'sepet-dolu',
+    ad: 'Sepet: iki kalem, tutar önizlemesi',
+    kullanici: 'yonetici',
+    rota: `${SIRKET}/sepet`,
+    oturumDegeri: SHOTS_SESSION_VALUE,
+    hazirla: sepetiDoldur,
+  },
+  {
+    yuzey: 'panel',
+    anahtar: 'kesif-sonuc',
+    ad: 'Keşif: sonuç kartları',
+    kullanici: 'yonetici',
+    rota: `${SIRKET}/kesif`,
+    hazirla: async (page) => {
+      await page
+        .getByRole('main')
+        .getByRole('button', { name: tr.discovery.search.submit, exact: true })
+        .click();
+      await page.getByText(DISCOVERY_DEPARTMENT).first().waitFor();
+    },
+  },
+  {
+    yuzey: 'panel',
+    anahtar: 'mesajlar-konusma',
+    ad: 'Mesajlar: açık konuşma',
+    kullanici: 'yonetici',
+    rota: `${SIRKET}/konusmalar/${CONVERSATION_ID}`,
+  },
+  {
+    yuzey: 'panel',
+    anahtar: 'siparis-siradaki',
+    ad: 'Sipariş: "Sıradaki adım" kartı (teslim onayı)',
+    kullanici: 'yonetici',
+    rota: `${SIRKET}/siparisler/${COMPANY_ID}`,
+    oturumDegeri: SHOTS_SESSION_VALUE,
+    hazirla: (page) =>
+      page.getByText(tr.purchases.order.next.label, { exact: true }).first().waitFor(),
   },
   {
     yuzey: 'panel',
@@ -355,17 +502,21 @@ export function ekranlariYukle(kok: string | undefined): Ekran[] {
 }
 
 /**
- * Tasarım deposunun kökü: `KORO_DESIGN_DIR` (verilip bulunamazsa hata) ya da varsayılan yerel yol. Klasör yoksa (CI)
- * ya da değişken boşsa `undefined`: ekranlar hedefsiz çekilir.
+ * Tasarım deposunun kökü: yalnız `KORO_DESIGN_DIR` (verilip bulunamazsa hata). Değişken yoksa ya da boşsa (CI)
+ * `undefined`: ekranlar hedefsiz çekilir.
  */
-export function tasarimKoku(varsayilan: string): string | undefined {
-  const verilen = process.env.KORO_DESIGN_DIR;
-  if (verilen === '') return undefined;
-  const kok = verilen ?? varsayilan;
-  if (existsSync(path.join(kok, 'teslim'))) return kok;
-  if (verilen) throw new Error(`KORO_DESIGN_DIR içinde teslim/ yok: ${verilen}`);
-  return undefined;
+export function tasarimKoku(): string | undefined {
+  const kok = process.env.KORO_DESIGN_DIR;
+  if (!kok) return undefined;
+  if (!existsSync(path.join(kok, 'teslim'))) {
+    throw new Error(`KORO_DESIGN_DIR içinde teslim/ yok: ${kok}`);
+  }
+  return kok;
 }
+
+/** Çıktı klasörü: `KORO_SHOTS_DIR` ya da git'e girmeyen `test-results/ekran-goruntuleri`. */
+export const ciktiKlasoru = (): string =>
+  process.env.KORO_SHOTS_DIR ?? path.resolve('test-results/ekran-goruntuleri');
 
 /** Hedefle aynı kök ad: `<ekran>--<tema>-<genişlik>`. */
 export function gorselAdi(anahtar: string, tema: Tema, genislik: number): string {

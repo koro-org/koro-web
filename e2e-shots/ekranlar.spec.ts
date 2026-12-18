@@ -8,6 +8,7 @@ import tr from '@/messages/tr.json' with { type: 'json' };
 import { test } from '../e2e/test';
 import {
   CEKIMLER,
+  ciktiKlasoru,
   ekranlariYukle,
   gorselAdi,
   tasarimKoku,
@@ -24,10 +25,8 @@ import {
  * Çekilemeyen, hata/404 ekranı açan ya da yönlenen ekranın testi kırmızıdır; ötekiler sürer, özet `ozet.ts`'te.
  * Normal e2e'ye girmez: `playwright.shots.config.ts`, `npm run shots`; CI'da elle başlatılan `shots.yml`.
  */
-const TASARIM = tasarimKoku('/Users/yusssss/Projects/koro-files/koro-design');
-const CIKTI =
-  process.env.KORO_SHOTS_DIR ??
-  '/Users/yusssss/Projects/koro-files/output/tasarim-karsilastirma/koro-web';
+const TASARIM = tasarimKoku();
+const CIKTI = ciktiKlasoru();
 const YALNIZ_EKSIK = process.env.KORO_SHOTS_ONLY_MISSING === '1';
 const MANIFEST = path.join(CIKTI, 'manifest.json');
 

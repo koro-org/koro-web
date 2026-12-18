@@ -68,7 +68,7 @@ export function EtkinlikSatiri({
       )}
     >
       <TakvimYapragi date={start} timeZone={timeZone} size="sm" />
-      <div className="flex min-w-0 grow flex-col gap-1">
+      <div data-slot="etkinlik-satiri-metin" className="flex min-w-0 grow flex-col gap-1">
         <Heading className="my-0 truncate text-lg leading-6 font-bold panel:text-[15px] panel:leading-[22px] panel:font-semibold">
           <Link
             href={event.href}

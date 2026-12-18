@@ -5,6 +5,7 @@ import type { Page } from '@playwright/test';
 
 import { fillPattern, listRoutes, routeParam, SIGNED_OUT_GROUPS } from '../e2e/routes';
 import { test } from '../e2e/test';
+import { ciktiKlasoru } from './ekranlar';
 
 /**
  * 360 px düzen denetimi (WEB-123): rota envanterindeki **her sayfa** (`e2e/routes.ts`, e2e erişilebilirlik testiyle
@@ -22,9 +23,7 @@ import { test } from '../e2e/test';
  *     uygulandığı görünür öğeler, tür başına; taban görünümün nerelere dokunduğunu görmek için.
  * Ayrı çalıştırma: `npm run shots -- denetim`; yalnız ekran görüntüleri: `npm run shots -- ekranlar`.
  */
-const CIKTI =
-  process.env.KORO_SHOTS_DIR ??
-  '/Users/yusssss/Projects/koro-files/output/tasarim-karsilastirma/koro-web';
+const CIKTI = ciktiKlasoru();
 const DOSYA = path.join(CIKTI, 'denetim.json');
 const GENISLIK = 360;
 

@@ -233,11 +233,14 @@ export function EventDetails({
       {event.description.length > 0 || event.summary ? (
         <DetailSection id="event-about" title={tDetail('about')}>
           <ReadMore label={tDetail('readMore')}>
-            {event.description.length > 0 ? (
-              <RichText blocks={event.description} />
-            ) : (
-              <p className="m-0 max-w-[38em]">{event.summary}</p>
-            )}
+            {/* S1 `govde koro-detay__aciklama`: 17/26; son paragrafın alt boşluğu bölüm aralığına eklenmez. */}
+            <div className="max-w-[38em] text-[17px] leading-[26px] [&>:last-child]:mb-0">
+              {event.description.length > 0 ? (
+                <RichText blocks={event.description} />
+              ) : (
+                <p>{event.summary}</p>
+              )}
+            </div>
           </ReadMore>
         </DetailSection>
       ) : null}
