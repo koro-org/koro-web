@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import en from '@/messages/en.json' with { type: 'json' };
 import tr from '@/messages/tr.json' with { type: 'json' };
 
-import { expect, test } from './test';
+import { expect, loadedMain, test } from './test';
 
 /**
  * PWA (WEB-057): manifest + simgeler, service worker kaydı ve çevrimdışı sayfası (üretim derlemesi). Öteki
@@ -98,7 +98,8 @@ test('bağlantı yokken gezinme dilin çevrimdışı sayfasını gösterir', asy
 
   // Bağlantı gelince aynı adres gerçek sayfayı açar (çevrimdışı sayfası önbellekten gelmez).
   await page.goto('/kulupler');
-  await expect(page.locator('main#main')).toBeVisible();
+  const main = await loadedMain(page);
+  await expect(main.getByRole('heading', { level: 1 })).toHaveText(tr.clubs.listTitle);
   await expect(page.getByText(tr.pwa.offline.heading)).toHaveCount(0);
 });
 

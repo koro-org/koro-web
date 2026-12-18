@@ -1,7 +1,7 @@
 import type { APIRequestContext } from '@playwright/test';
 
 import { CLUB_ID, COMPANY_ID, RECORD_ID } from './fixtures';
-import { expect, PLAIN_SESSION, SESSION, test } from './test';
+import { expect, loadedMain, PLAIN_SESSION, SESSION, test } from './test';
 
 /**
  * WEB-061: Go'nun e-posta ve web push bağlantısındaki org yolları (`/orgs/{org_id}/…`; BE-127/BE-144) yolda org türü
@@ -43,7 +43,7 @@ test.describe('oturumlu', () => {
     expect(await redirects(request, appPath, SESSION)).toEqual([`/bildirim-ac${appPath}`, target]);
     await page.goto(target);
     await expect(page).toHaveURL(target);
-    await expect(page.locator('main#main h1')).toBeVisible();
+    await expect((await loadedMain(page)).locator('h1')).toBeVisible();
   });
 
   test('kuruluş ana sayfası bağlantısı → üyeliğin türündeki panel', async ({ page, request }) => {
@@ -52,7 +52,7 @@ test.describe('oturumlu', () => {
       `/kulup/${CLUB_ID}`,
     ]);
     await page.goto(`/kulup/${CLUB_ID}`);
-    await expect(page.locator('main#main h1')).toBeVisible();
+    await expect((await loadedMain(page)).locator('h1')).toBeVisible();
   });
 
   test('platform rolü olmayan okur: üye olunmayan kuruluşun bağlantısı → bildirimler (var/yok bilgisi yok)', async ({

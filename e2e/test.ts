@@ -1,4 +1,4 @@
-import { expect, test as base } from '@playwright/test';
+import { expect, type Locator, type Page, test as base } from '@playwright/test';
 
 import { MOCK_API_PORT } from './global-setup';
 
@@ -92,5 +92,17 @@ export const test = base.extend<{ signedIn: boolean }>({
     await use(context);
   },
 });
+
+/**
+ * Doğrudan açılan sayfanın (`page.goto`) yüklenmiş içeriği (WEB-139). Sunucu önce `loading.tsx`'i (`<main aria-busy>`)
+ * akıtır, içeriğin `main`'i gizli gelir ve betikle yerine konur: o arada DOM'da iki `main#main` vardır. Seçici yalnız
+ * içeriği hedefler (yükleniyor görünümü "açıldı" sayılmaz); yer değişince sayfada tek `main` kalmalı.
+ */
+export async function loadedMain(page: Page): Promise<Locator> {
+  const main = page.locator('main#main:not([aria-busy="true"])');
+  await expect(main).toBeVisible();
+  await expect(page.locator('main#main'), 'sayfada tek <main id="main">').toHaveCount(1);
+  return main;
+}
 
 export { expect };

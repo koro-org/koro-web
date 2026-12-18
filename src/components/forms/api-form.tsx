@@ -29,6 +29,7 @@ import { useKeyTranslator } from '@/lib/forms/use-api-form';
 import { FORM_ERROR_KEYS } from '@/lib/forms/zod-messages';
 
 import { ClientForm } from './client-form';
+import { lockForm } from './submit-lock';
 import { useTermsGate } from './terms-retry';
 
 /**
@@ -39,6 +40,8 @@ import { useTermsGate } from './terms-retry';
  * - `submit`: Orval'ın TanStack Query mutation'ı (`mutateAsync`). Tarayıcı Go'yu aynı origin'den çağırır; oturum
  *   cookie'sini Go yazar, Next görmez.
  * - Çift gönderim: istek sürerken yeni gönderim yok sayılır; düğme `aria-disabled`, form `aria-busy`.
+ * - İstek sürerken düzenleme yok (WEB-139, `lockForm`): alanlar ve öteki düğmeler `inert`. Yanıt beklenirken yapılan
+ *   düzenleme isteğe girmez, başarıda da kaybolurdu.
  * - Hidrasyon öncesi gönderim yok (WEB-051): kök `ClientForm` (`method="post"`, `action` yok) ve `SubmitButton`
  *   hidrasyona kadar `disabled`; alanlar hiçbir koşulda adrese (GET sorgusuna) düşmez.
  * - Hata: Go'nun RFC 9457 yanıtı alanlara (`errors[].location`) ve form düzeyine dağıtılır (`problemOutcome`);
@@ -108,6 +111,7 @@ export function ApiForm<TIn extends FieldValues, TOut, TResult>({
   const { has, audience } = useKeyTranslator();
   const termsGate = useTermsGate();
   const inFlight = useRef(false);
+  const unlock = useRef<() => void>(() => {});
   const cooldown = useCooldown();
   const [waitTotal, setWaitTotal] = useState<number>();
   const fieldLabels = labels as Readonly<Record<string, string>>;
@@ -115,8 +119,11 @@ export function ApiForm<TIn extends FieldValues, TOut, TResult>({
   const onValid = async (values: TOut) => {
     try {
       const result = await termsGate(() => submit(values));
+      // `onSuccess` formun içine odaklanabilir (ör. "Kaydedildi.").
+      unlock.current();
       await onSuccess?.(result, values);
     } catch (error) {
+      unlock.current();
       const outcome = problemOutcome(error, Object.keys(fieldLabels), has, audience);
       for (const issue of outcome.fieldIssues) {
         const specific =
@@ -142,9 +149,12 @@ export function ApiForm<TIn extends FieldValues, TOut, TResult>({
       return;
     }
     inFlight.current = true;
+    const { submitter } = event.nativeEvent as SubmitEvent;
+    unlock.current = lockForm(event.currentTarget, submitter);
     void form
-      .handleSubmit(onValid)(event)
+      .handleSubmit(onValid, () => unlock.current())(event)
       .finally(() => {
+        unlock.current();
         inFlight.current = false;
       });
   };
