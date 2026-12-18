@@ -16,10 +16,19 @@ import {
   HataKutusu,
   ikincilClassName,
   panelKartClassName,
-  yanKartliClassName,
 } from '@/components/koro/panel/sayfa';
 import { buttonVariants } from '@/components/ui/button';
 import { fieldClasses } from '@/components/ui/field';
+import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableRowHeader,
+} from '@/components/ui/table';
 import { Link } from '@/i18n/navigation';
 import { createOrder } from '@/lib/api/generated/endpoints/orders/orders';
 import type { OrderDTO } from '@/lib/api/generated/model';
@@ -70,6 +79,8 @@ import { PlacedOrders } from './placed-orders';
  *   WEB-026), kodsuz girdide problemin `code`'undan (`problemOutcome`).
  */
 const FORM_ID = 'cart';
+/** İçerik + 280 px özet (`p2-siparis`). Tasarımda 1100; adet girdisi tabloyu genişlettiği için yan yana 1200'den sonra. */
+const duzenClassName = 'grid items-start gap-6 min-[1200px]:grid-cols-[minmax(0,1fr)_280px]';
 const B = CreateOrderBody.shape;
 const schema = z.object({ buyer_party_id: B.buyer_party_id, lines: cartOrderLinesSchema });
 
@@ -197,9 +208,12 @@ export function CartCheckout({
             setPlaced(result.orders);
           }}
         >
-          <div className={yanKartliClassName}>
+          <div className={duzenClassName}>
             <div className="flex min-w-0 flex-col gap-6">
-              <section aria-labelledby="cart-party" className="flex flex-col gap-3">
+              <section
+                aria-labelledby="cart-party"
+                className="flex flex-col gap-3 [&_:is(select,[data-slot=native-select-wrapper])]:max-w-none [&>div]:mb-0"
+              >
                 <BolumBasligi id="cart-party">{t('partyTitle')}</BolumBasligi>
                 {noParty ? (
                   <>
@@ -214,36 +228,53 @@ export function CartCheckout({
                   <SelectField
                     name="buyer_party_id"
                     empty={t('chooseParty')}
-                    options={parties.map((p) => ({ value: p.partyId, label: p.title }))}
+                    options={parties.map((p) => ({
+                      value: p.partyId,
+                      label: t('verifiedParty', { title: p.title }),
+                    }))}
                     required
                   />
                 )}
               </section>
               <section aria-labelledby="cart-lines" className="flex flex-col gap-3">
                 <BolumBasligi id="cart-lines">{t('linesTitle')}</BolumBasligi>
-                <ol className="m-0 flex list-none flex-col p-0 ring-1 ring-border ring-inset rounded-2xl divide-y">
-                  {cart.lines.map((line, i) => (
-                    <li key={line.offeringId} className="px-5 py-4">
-                      <CartLineItem
+                <Table className="mb-0">
+                  <TableCaption className="sr-only">{t('linesTitle')}</TableCaption>
+                  <TableHead>
+                    <tr>
+                      <TableHeader>{t('columns.package')}</TableHeader>
+                      <TableHeader className="text-end">{t('columns.quantity')}</TableHeader>
+                      <TableHeader className="text-end">{t('columns.unitPrice')}</TableHeader>
+                      <TableHeader>
+                        <span className="sr-only">{t('columns.action')}</span>
+                      </TableHeader>
+                    </tr>
+                  </TableHead>
+                  <TableBody>
+                    {cart.lines.map((line, i) => (
+                      <CartLineRow
+                        key={line.offeringId}
                         orgId={orgId}
                         index={i}
                         line={line}
                         summary={quote.summaries.get(line.offeringId)}
-                        amounts={amounts?.get(line.offeringId)}
+                        breakdown={
+                          cart.lines.length > 1 ? amounts?.get(line.offeringId) : undefined
+                        }
                         refusedKey={refused.get(`lines.${i}`)}
                         onQuantity={(quantity) => setQuantity(line.offeringId, quantity)}
                         onRemove={() => remove(line.offeringId)}
                       />
-                    </li>
-                  ))}
-                </ol>
+                    ))}
+                  </TableBody>
+                </Table>
               </section>
             </div>
             <aside
               aria-label={t('summaryLabel')}
               className={cn(
                 panelKartClassName,
-                'flex flex-col gap-4 min-[1100px]:sticky min-[1100px]:top-20',
+                'flex flex-col gap-4 min-[1200px]:sticky min-[1200px]:top-20',
               )}
             >
               <CartQuoteSection
@@ -280,17 +311,18 @@ export function CartCheckout({
 }
 
 /**
- * Sepet satırı: teklif (bağlantı), önizlemeden teklif özeti (satıcı; tutarlar gelmediyse birim fiyat + KDV oranı) ve
- * ekrandaki sepetin kalem tutarları, adet girdisi, çıkarma. Satırın hatası (sipariş reddi ya da adet doğrulaması)
- * formun `lines.<i>` alanından, yoksa önizlemenin aynı satırdaki reddinden okunur; girdinin kimliği hata özetinin
- * bağlantısıyla aynı.
+ * Sepet satırı (koro-design `sepet.html` tablosu; WEB-143): teklif (bağlantı) + satıcı, adet girdisi, önizlemeden birim
+ * fiyat + KDV oranı, çıkarma. Kalemin tutar dökümü (net, KDV, tevkifat, ücret, ödenecek) tasarımda yok: birden çok
+ * kalemde satırın altında kapalı durur; tek kalemde önizleme kartı zaten aynı tutarları gösterir. Satırın hatası
+ * (sipariş reddi ya da adet doğrulaması) formun `lines.<i>` alanından, yoksa önizlemenin aynı satırdaki reddinden
+ * okunur; girdinin kimliği hata özetinin bağlantısıyla aynı.
  */
-function CartLineItem({
+function CartLineRow({
   orgId,
   index,
   line,
   summary,
-  amounts,
+  breakdown,
   refusedKey,
   onQuantity,
   onRemove,
@@ -300,15 +332,14 @@ function CartLineItem({
   line: CartLine;
   /** Son önizlemenin bu teklif için özeti (adetten bağımsız alanlar okunur). */
   summary?: QuotedLine;
-  /** Ekrandaki sepetin önizlemesinde bu kalem (tutarlar). */
-  amounts?: QuotedLine;
+  /** Ekrandaki sepetin önizlemesinde bu kalemin tutarları; yalnız sepette birden çok kalem varken. */
+  breakdown?: QuotedLine;
   /** Önizlemenin bu satırdaki reddi (çeviri anahtarı). */
   refusedKey?: string;
   onQuantity: (quantity: string) => void;
   onRemove: () => void;
 }) {
   const t = useTranslations('purchases.cart');
-  const tCatalog = useTranslations('purchases.catalog');
   const { tk } = useKeyTranslator();
   const { control } = useFormContext();
   const name = `lines.${index}`;
@@ -319,65 +350,75 @@ function CartLineItem({
   const errorId = `${inputId}-error`;
   const paths = orgPanelPaths('company', orgId);
   return (
-    <article
-      aria-labelledby={titleId}
-      className="grid items-start gap-x-6 gap-y-3 sm:grid-cols-[minmax(0,1fr)_auto]"
-    >
-      <div className="flex min-w-0 flex-col gap-1">
-        <h3 id={titleId} className="m-0 text-[15px] leading-[22px] font-semibold">
-          <Link
-            href={paths.offering(line.offeringId)}
-            className="text-foreground no-underline hover:underline"
-          >
-            {line.title}
-          </Link>
-        </h3>
-        {summary ? (
-          <p className={ikincilClassName}>{t('seller', { name: summary.line.seller.name })}</p>
-        ) : null}
-        {amounts ? (
-          <dl className="m-0 mt-1 grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5 panel-govde-kucuk [&_dd]:m-0 [&_dd]:tabular-nums [&_dt]:text-muted-foreground">
-            <LineAmountItems line={amounts.line} currency={amounts.currency} />
-          </dl>
-        ) : summary ? (
-          <p className={ikincilClassName}>
-            {tCatalog('unitPrice', {
-              price: formatMoney(summary.line.unit_price_amount, summary.currency),
-              vat: formatRateBp(summary.line.vat_rate_bp),
-            })}
-          </p>
-        ) : null}
+    <TableRow>
+      <TableRowHeader className="py-2 font-normal">
+        <Link
+          id={titleId}
+          href={paths.offering(line.offeringId)}
+          className="panel-govde font-semibold text-foreground no-underline hover:underline"
+        >
+          {line.title}
+        </Link>
+        {summary ? <p className={ikincilClassName}>{summary.line.seller.name}</p> : null}
         {errorKey ? (
           <p
             id={errorId}
-            className="m-0 mt-1 inline-flex w-fit items-center gap-1 rounded-full px-2.5 py-0.5 text-xs leading-4 font-semibold text-destructive ring-1 ring-destructive ring-inset"
+            className="m-0 mt-1 inline-flex w-fit items-center gap-1 rounded-2xl px-2.5 py-0.5 text-xs leading-4 font-semibold text-destructive ring-1 ring-destructive ring-inset"
           >
             <TriangleAlertIcon aria-hidden="true" className="size-3.5 shrink-0" />
             {tk(errorKey)}
           </p>
         ) : null}
-      </div>
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor={inputId} className="panel-govde-kucuk font-medium">
-            {t('quantity')}
-          </label>
-          <input
-            id={inputId}
-            type="number"
-            inputMode="numeric"
-            min={CART_QUANTITY_MIN}
-            max={CART_QUANTITY_MAX}
-            step={1}
-            required
-            value={line.quantity}
-            onChange={(event) => onQuantity(event.target.value)}
-            readOnly={isSubmitting}
-            aria-invalid={errorKey ? true : undefined}
-            {...(errorKey ? { 'aria-describedby': errorId } : {})}
-            className={cn(fieldClasses.control, 'w-24 rounded-[10px]')}
-          />
-        </div>
+        {breakdown ? (
+          <details className="panel-govde-kucuk">
+            <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-primary focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring lg:min-h-8">
+              {t('breakdown')}
+            </summary>
+            <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5 pb-1 [&_dd]:m-0 [&_dd]:tabular-nums [&_dt]:font-normal [&_dt]:text-muted-foreground">
+              <LineAmountItems line={breakdown.line} currency={breakdown.currency} />
+            </dl>
+          </details>
+        ) : null}
+      </TableRowHeader>
+      <TableCell className="max-md:flex max-md:items-center max-md:justify-between max-md:gap-3 md:text-end">
+        <label htmlFor={inputId} className="font-medium text-muted-foreground md:sr-only">
+          {t('quantity')}
+        </label>
+        <input
+          id={inputId}
+          type="number"
+          inputMode="numeric"
+          min={CART_QUANTITY_MIN}
+          max={CART_QUANTITY_MAX}
+          step={1}
+          required
+          value={line.quantity}
+          onChange={(event) => onQuantity(event.target.value)}
+          readOnly={isSubmitting}
+          aria-invalid={errorKey ? true : undefined}
+          {...(errorKey ? { 'aria-describedby': errorId } : {})}
+          className={cn(
+            fieldClasses.control,
+            'inline-block w-20 rounded-[10px] text-end tabular-nums',
+          )}
+        />
+      </TableCell>
+      <TableCell
+        label={t('columns.unitPrice')}
+        className="max-md:flex max-md:items-baseline max-md:justify-between max-md:gap-3 md:text-end"
+      >
+        {summary ? (
+          <span className="flex flex-col items-end tabular-nums">
+            <span>{formatMoney(summary.line.unit_price_amount, summary.currency)}</span>
+            <span className={ikincilClassName}>
+              {t('vatRate', { vat: formatRateBp(summary.line.vat_rate_bp) })}
+            </span>
+          </span>
+        ) : (
+          '—'
+        )}
+      </TableCell>
+      <TableCell className="max-md:pt-1 md:text-end">
         <button
           type="button"
           onClick={onRemove}
@@ -388,7 +429,7 @@ function CartLineItem({
         >
           {t('remove')}
         </button>
-      </div>
-    </article>
+      </TableCell>
+    </TableRow>
   );
 }

@@ -108,7 +108,7 @@ test('öğrenci iletişim talebini kabul edip mesaj yazar; şirket mesajı gör�
   // Mesaj şikâyeti (BE-162b): işe alımcı öğrencinin mesajını şikâyet eder; Go şikâyeti moderasyon kuyruğuna alır.
   const report = tr.feed.report;
   const item = thread.getByRole('listitem').filter({ hasText: message });
-  await item.getByRole('button', { name: report.openMessage, exact: true }).click();
+  await item.getByRole('button', { name: detail.reportMessage, exact: true }).click();
   await item.getByLabel(report.reasons.spam, { exact: true }).check();
   await item.getByRole('button', { name: report.submit, exact: true }).click();
   await expect(item.getByRole('status')).toHaveText(report.created);

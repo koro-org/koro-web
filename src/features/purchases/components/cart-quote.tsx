@@ -16,7 +16,7 @@ import { type OrderAmountKey, OrderAmountItems } from './amounts';
 
 /**
  * Sepetin önizlemesi (WEB-025; BE-136 `quoteOrder`): model başına taslak sipariş kartı (ödeme biçimi, Go'nun toplamları,
- * kalemler). Bütün tutarlar yanıttandır; kart yalnız ekrandaki sepetin yanıtıyla çizilir (`useCartQuote`). Önizleme
+ * sipariş birden çoksa hangi kalemin hangi siparişe düştüğü; adetler yalnız sepet tablosunda). Bütün tutarlar yanıttandır; kart yalnız ekrandaki sepetin yanıtıyla çizilir (`useCartQuote`). Önizleme
  * kesin değildir: stok ve fiyat sipariş anında kesinleşir (not her zaman görünür).
  */
 const AMOUNTS: readonly OrderAmountKey[] = [
@@ -29,6 +29,10 @@ const AMOUNTS: readonly OrderAmountKey[] = [
   'koroCollect',
   'directToPayee',
 ];
+
+/** "Toplam" yalnız ödenecekten farklıysa (tevkifat) ayrı satırdır; eşitse aynı tutar iki kez yazılmaz. */
+const quoteKeys = (o: OrderQuoteDTO) =>
+  o.total_amount === o.payable_amount ? AMOUNTS.filter((key) => key !== 'total') : AMOUNTS;
 
 export function CartQuoteSection({
   quote,
@@ -131,23 +135,25 @@ function QuoteOrders({ orders }: { orders: readonly OrderQuoteDTO[] }) {
       <ol className="m-0 flex list-none flex-col gap-4 p-0">
         {orders.map((o, i) => (
           <li key={`${o.model_code}-${i}`}>
-            <article aria-labelledby={`quote-${i}`} className="flex flex-col gap-1">
+            <article aria-labelledby={`quote-${i}`} className="flex flex-col gap-2">
               <h3 id={`quote-${i}`} className={single ? 'sr-only' : 'm-0 panel-baslik-3'}>
                 {tQuote('orderTitle', { n: i + 1 })}
               </h3>
               <p className={ikincilClassName}>
                 {t('modelLine', { model: t(`modelNames.${o.model_code}`) })}
               </p>
-              <dl className="m-0 flex flex-col tabular-nums [&>div]:flex [&>div]:justify-between [&>div]:gap-3 [&>div]:border-t [&>div]:py-2 [&_dd]:m-0 [&_dd]:font-semibold [&_dt]:panel-govde [&_dt]:text-muted-foreground [&>div[data-amount=payable]_dd]:text-xl [&>div[data-amount=payable]_dt]:font-semibold [&>div[data-amount=payable]_dt]:text-foreground">
-                <OrderAmountItems amounts={o} keys={AMOUNTS} />
+              <dl className="m-0 flex flex-col tabular-nums [&>div]:flex [&>div]:justify-between [&>div]:gap-3 [&>div]:border-t [&>div]:py-2 [&_dd]:m-0 [&_dd]:font-semibold [&_dt]:panel-govde [&_dt]:font-normal [&_dt]:text-muted-foreground [&>div[data-amount=payable]_dd]:text-xl [&>div[data-amount=payable]_dt]:font-semibold [&>div[data-amount=payable]_dt]:text-foreground">
+                <OrderAmountItems amounts={o} keys={quoteKeys(o)} />
               </dl>
-              <ul aria-label={tQuote('linesLabel')} className="m-0 list-none p-0">
-                {o.lines.map((line) => (
-                  <li key={line.offering_id} className={ikincilClassName}>
-                    {t('placedLine', { title: line.title_snapshot, quantity: line.quantity })}
-                  </li>
-                ))}
-              </ul>
+              {single ? null : (
+                <ul aria-label={tQuote('linesLabel')} className="m-0 list-none p-0">
+                  {o.lines.map((line) => (
+                    <li key={line.offering_id} className={ikincilClassName}>
+                      {line.title_snapshot}
+                    </li>
+                  ))}
+                </ul>
+              )}
             </article>
           </li>
         ))}

@@ -1,3 +1,4 @@
+import type { useFormatter } from 'next-intl';
 import { z } from 'zod';
 
 import { sendMyConversationMessageBodyTextMax } from '@/lib/api/generated/zod/messaging/messaging.zod';
@@ -72,6 +73,12 @@ export function studentName(
   if (!name) return undefined;
   const full = displayText(`${name.first_name} ${name.last_name}`).trim();
   return full || undefined;
+}
+
+/** Kısa gün, gün adı önce ("Çar 2 Ara"; koro-design panel `mesajlar.html`): konuşma listesi ve paneldeki mesaj saati. */
+export function shortDay(format: ReturnType<typeof useFormatter>, iso: string): string {
+  const date = new Date(iso);
+  return `${format.dateTime(date, { weekday: 'short' })} ${format.dateTime(date, { day: 'numeric', month: 'short' })}`;
 }
 
 /** Okunmamış sayacı: Go'nun konuşma başına `unread_count`'larının toplamı. */

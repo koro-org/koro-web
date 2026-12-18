@@ -10,6 +10,7 @@ import {
   KartEtiketi,
   PanelBant,
   YalinKart,
+  Vurgu,
 } from '@/components/koro/panel/panel-p2';
 import { baglantiClassName } from '@/components/koro/panel/sayfa';
 import { buttonVariants } from '@/components/ui/button';
@@ -199,7 +200,10 @@ function Siradaki({
       <YalinKart aria-labelledby="siparis-siradaki">
         <KartEtiketi>{t('label')}</KartEtiketi>
         <h2 id="siparis-siradaki" className={cumleSinifi}>
-          {t('awaiting', { count: marked.length })}
+          {t.rich('awaiting', {
+            count: marked.length,
+            n: (chunks) => <Vurgu>{chunks}</Vurgu>,
+          })}
         </h2>
         {o.status === 'disputed' ? <Ikincil>{t('disputeOpen')}</Ikincil> : null}
         <ul className="m-0 flex list-none flex-col p-0">

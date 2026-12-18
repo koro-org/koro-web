@@ -27,17 +27,22 @@ const STATE_CODES = new Set([
  * `messaging.awaiting_reply`, `messaging.conversation_closed`, 403 `orgs.org_suspended`, 429 `message_send`); bunlarda
  * konuşma yeniden okunur ve giriş kutusu `can_send`'e göre kapanır. Şirketin yöneticisi MFA'lı oturum ister
  * (`useStepUpGuard`).
+ *
+ * Görünüm yüzeye göre (WEB-143): öğrenci sitesinde alan ve düğme yan yana (`koro-yazma`); şirket panelinde (`panel`)
+ * 96 px alan bütün genişlikte, altında sınırın açıklaması ve düğme (`p4-yaz-kutu`).
  */
 export function MessageComposer({
   api,
   conversationId,
   onSent,
   onStateChanged,
+  panel = false,
 }: {
   api: ConversationApi;
   conversationId: string;
   onSent: (message: MessageDTO) => void;
   onStateChanged: () => void;
+  panel?: boolean;
 }) {
   const t = useTranslations('conversations.composer');
   const guard = useStepUpGuard();
@@ -47,7 +52,7 @@ export function MessageComposer({
     <ApiForm
       id={`composer-${conversationId}`}
       form={form}
-      labels={{ text: t('label') }}
+      labels={{ text: t(panel ? 'labelCompany' : 'label') }}
       submit={(values) =>
         guard(async () => {
           const body = { text: values.text };
@@ -67,8 +72,19 @@ export function MessageComposer({
         onSent(message);
       }}
     >
-      <div className="flex flex-col gap-3 min-[480px]:flex-row min-[480px]:items-end [&>*:first-child]:min-w-0 [&>*:first-child]:flex-1">
-        <TextAreaField name="text" rows={2} required />
+      <div
+        className={
+          panel
+            ? 'flex flex-col items-start gap-3 [&_textarea]:min-h-24 [&_textarea]:max-w-none [&_textarea]:resize-y [&_textarea]:rounded-[10px] [&_textarea]:px-4 [&_textarea]:py-3 [&>*:first-child]:mb-0 [&>*:first-child]:w-full'
+            : 'flex flex-col gap-3 min-[480px]:flex-row min-[480px]:items-end [&>*:first-child]:min-w-0 [&>*:first-child]:flex-1'
+        }
+      >
+        <TextAreaField
+          name="text"
+          rows={2}
+          required
+          hint={panel ? <span className="panel-govde-kucuk">{t('hintCompany')}</span> : undefined}
+        />
         <SubmitButton>{t('submit')}</SubmitButton>
       </div>
     </ApiForm>
