@@ -3466,7 +3466,8 @@
       "adapter_mismatch": "The chosen adapter does not produce this source kind.",
       "not_fetchable": "This adapter does not fetch pages (placeholder).",
       "invalid_state": "The record is not in a state for this action.",
-      "unknown_pilot": "This pilot university is not known."
+      "unknown_pilot": "This pilot university is not known.",
+      "account_opted_out": "This account’s owner asked that it not be read; the source cannot be added or turned on."
     }
   },
   "errorPages": {
@@ -8854,7 +8855,8 @@
         "failures": "failures in a row",
         "claimed": "club claimed",
         "robots": "closed by robots.txt",
-        "content_mismatch": "site seems to have changed hands"
+        "content_mismatch": "site seems to have changed hands",
+        "optout": "the account’s owner asked not to be read"
       },
       "health": {
         "healthy": "Healthy",
@@ -9021,6 +9023,7 @@
         "pause": "Pause",
         "resume": "Resume",
         "interval": "Change frequency",
+        "view": "Open details",
         "queued": "Queued: {label}",
         "paused": "Paused: {label}",
         "resumed": "Resumed: {label}",
@@ -9056,6 +9059,63 @@
           }
         }
       },
+      "optOut": {
+        "title": "Stop reading an account",
+        "intro": "Use this when the owner of an account or calendar asks that it not be read. Do not enter the requester’s contact details; they are not stored here.",
+        "platform": "Platform",
+        "choose": "Choose",
+        "platforms": {
+          "instagram": "Instagram",
+          "x": "X",
+          "facebook": "Facebook",
+          "tiktok": "TikTok",
+          "linkedin": "LinkedIn",
+          "youtube": "YouTube",
+          "luma": "Luma",
+          "meetup": "Meetup"
+        },
+        "handle": {
+          "none": "Account name or ID",
+          "instagram": "Account name",
+          "x": "Account name",
+          "facebook": "Page name or number",
+          "tiktok": "Account name",
+          "linkedin": "Company page name",
+          "youtube": "Channel ID",
+          "luma": "Calendar ID or page name",
+          "meetup": "Group name"
+        },
+        "hints": {
+          "none": "Choose the platform first.",
+          "instagram": "The name only, not the address; with or without @.",
+          "x": "The name only, not the address; with or without @.",
+          "facebook": "The name or number after facebook.com/.",
+          "tiktok": "The name only, not the address; with or without @.",
+          "linkedin": "The name after linkedin.com/company/.",
+          "youtube": "The ID that starts with UC. A channel name that starts with @ does not stop the source.",
+          "luma": "The ID that starts with cal-, or the name after luma.com/. They are separate records; if both exist, enter each one.",
+          "meetup": "The name after meetup.com/."
+        },
+        "invalidHandle": "This name is not valid. Enter only the name or ID, not the address.",
+        "submit": "Continue",
+        "dialog": {
+          "title": "Never read “{handle}” again?",
+          "description": "A permanent opt-out is recorded for {platform}. This cannot be undone.",
+          "sources": "Sources linked to this name stop; they cannot be turned on or added again.",
+          "events": "Its published and waiting records are hidden and the poster copies are deleted.",
+          "promoted": "Events the club has turned into drafts do not change.",
+          "kept": "This name is kept for as long as the request stands.",
+          "cancel": "Cancel",
+          "confirm": "Stop for good"
+        },
+        "result": {
+          "created": "Opt-out recorded",
+          "existing": "This opt-out was already recorded",
+          "counts": "{sources, plural, one {# source} other {# sources}} stopped, {events, plural, one {# record} other {# records}} hidden.",
+          "cache": "Hidden records may stay visible on the site for a few more minutes.",
+          "noSource": "No source is linked to this name. Check the name; if it is wrong, enter the correct one too."
+        }
+      },
       "detail": {
         "kind": "Kind",
         "adapter": "Adapter",
@@ -9084,6 +9144,7 @@
           "submit": "Save",
           "saved": "Saved."
         },
+        "optedOut": "The account’s owner asked that it not be read. This source cannot be turned on again.",
         "run": {
           "submit": "Fetch now",
           "queued": "Queued; it is fetched in the next round.",

@@ -5,6 +5,7 @@ import type {
   AdminImportedEventDTO,
   IngestMonthDTO,
   IngestRunDTO,
+  IngestSourceDTO,
 } from '@/lib/api/generated/model';
 import { dayKey } from '@/components/koro/dates';
 import { STATUS_PARAM } from '@/features/org/list';
@@ -133,6 +134,13 @@ export const HEALTH_VARIANT = {
   failing: 'destructive',
   paused: 'outline',
 } as const satisfies Record<Health, 'success' | 'warning' | 'destructive' | 'outline'>;
+
+/**
+ * Hesabın sahibi kalıcı çıkmış (`paused_reason=optout`, BE-221): Go açmayı 422 `ingest.account_opted_out` ile reddeder,
+ * bu yüzden Sürdür ve ayarlar gösterilmez.
+ */
+export const isOptedOut = (source: Pick<IngestSourceDTO, 'paused_reason'>) =>
+  source.paused_reason === 'optout';
 
 /** Kaynak yan panelinin adresi (`[kaynak]` rotası da buraya yönlenir); liste süzgeci (`durum`) korunur. */
 export const sourcePanelHref = (

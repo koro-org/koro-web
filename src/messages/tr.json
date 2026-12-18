@@ -3466,7 +3466,8 @@
       "adapter_mismatch": "Seçilen adaptör bu kaynak türünü üretmiyor.",
       "not_fetchable": "Bu adaptör sayfa getirmez (yer tutucu).",
       "invalid_state": "Kayıt bu işlem için uygun durumda değil.",
-      "unknown_pilot": "Bu pilot üniversite tanınmıyor."
+      "unknown_pilot": "Bu pilot üniversite tanınmıyor.",
+      "account_opted_out": "Bu hesabın sahibi okunmamasını istedi; kaynak eklenemez ya da açılamaz."
     }
   },
   "errorPages": {
@@ -8854,7 +8855,8 @@
         "failures": "art arda hata",
         "claimed": "kulüp sahiplenildi",
         "robots": "robots.txt kapattı",
-        "content_mismatch": "site el değiştirmiş görünüyor"
+        "content_mismatch": "site el değiştirmiş görünüyor",
+        "optout": "hesap sahibi okunmamasını istedi"
       },
       "health": {
         "healthy": "Sağlıklı",
@@ -9021,6 +9023,7 @@
         "pause": "Duraklat",
         "resume": "Sürdür",
         "interval": "Sıklığı değiştir",
+        "view": "Ayrıntıyı aç",
         "queued": "Sıraya alındı: {label}",
         "paused": "Duraklatıldı: {label}",
         "resumed": "Sürdürüldü: {label}",
@@ -9056,6 +9059,63 @@
           }
         }
       },
+      "optOut": {
+        "title": "Hesabı okumayı durdur",
+        "intro": "Hesabın ya da takvimin sahibi okunmamasını istediğinde kullan. İsteyenin iletişim bilgisini yazma, burada saklanmaz.",
+        "platform": "Platform",
+        "choose": "Seç",
+        "platforms": {
+          "instagram": "Instagram",
+          "x": "X",
+          "facebook": "Facebook",
+          "tiktok": "TikTok",
+          "linkedin": "LinkedIn",
+          "youtube": "YouTube",
+          "luma": "Luma",
+          "meetup": "Meetup"
+        },
+        "handle": {
+          "none": "Hesap adı ya da kimliği",
+          "instagram": "Hesap adı",
+          "x": "Hesap adı",
+          "facebook": "Sayfa adı ya da numarası",
+          "tiktok": "Hesap adı",
+          "linkedin": "Şirket sayfasının adı",
+          "youtube": "Kanal kimliği",
+          "luma": "Takvim kimliği ya da sayfa adı",
+          "meetup": "Grup adı"
+        },
+        "hints": {
+          "none": "Önce platformu seç.",
+          "instagram": "Adres değil, yalnız ad; @ ile ya da @ olmadan.",
+          "x": "Adres değil, yalnız ad; @ ile ya da @ olmadan.",
+          "facebook": "facebook.com/ sonrasındaki ad ya da numara.",
+          "tiktok": "Adres değil, yalnız ad; @ ile ya da @ olmadan.",
+          "linkedin": "linkedin.com/company/ sonrasındaki ad.",
+          "youtube": "UC ile başlayan kimlik. @ ile başlayan kanal adı kaynağı durdurmaz.",
+          "luma": "cal- ile başlayan kimlik ya da luma.com/ sonrasındaki ad. İkisi ayrı kayıttır; ikisi de varsa ayrı ayrı gir.",
+          "meetup": "meetup.com/ sonrasındaki ad."
+        },
+        "invalidHandle": "Bu ad geçersiz. Adresi değil, yalnız adı ya da kimliği yaz.",
+        "submit": "Devam et",
+        "dialog": {
+          "title": "“{handle}” bir daha okunmasın mı?",
+          "description": "{platform} için kalıcı çıkış kaydedilir. Geri alınamaz.",
+          "sources": "Bu ada bağlı kaynaklar durur; yeniden açılamaz ve eklenemez.",
+          "events": "Yayındaki ve onay bekleyen kayıtları gizlenir, afiş kopyaları silinir.",
+          "promoted": "Kulübün taslağa çevirdiği etkinlikler değişmez.",
+          "kept": "Bu ad, istek geçerli olduğu sürece saklanır.",
+          "cancel": "Vazgeç",
+          "confirm": "Kalıcı olarak durdur"
+        },
+        "result": {
+          "created": "Çıkış kaydedildi",
+          "existing": "Bu çıkış zaten kayıtlıydı",
+          "counts": "{sources, number} kaynak durdu, {events, number} kayıt gizlendi.",
+          "cache": "Gizlenen kayıtlar sitede birkaç dakika daha görünebilir.",
+          "noSource": "Bu ada bağlı kaynak bulunamadı. Adı denetle; yanlışsa doğrusunu da gir."
+        }
+      },
       "detail": {
         "kind": "Tür",
         "adapter": "Adaptör",
@@ -9084,6 +9144,7 @@
           "submit": "Kaydet",
           "saved": "Kaydedildi."
         },
+        "optedOut": "Hesabın sahibi okunmamasını istedi. Bu kaynak yeniden açılamaz.",
         "run": {
           "submit": "Şimdi çek",
           "queued": "Sıraya alındı; bir sonraki turda çekilecek.",

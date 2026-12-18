@@ -20,7 +20,7 @@ import type {
 import { useCursorPages } from '@/lib/api/cursor-pages';
 
 import { ADMIN_PAGE_SIZE } from '../../list';
-import { sourcePanelHref } from '../list';
+import { isOptedOut, sourcePanelHref } from '../list';
 import { HealthBadge, useKindLabel, useSourceActions } from './source-detail';
 
 const col = createDataTableColumnHelper<IngestSourceDTO>();
@@ -28,8 +28,8 @@ const col = createDataTableColumnHelper<IngestSourceDTO>();
 /**
  * Kaynak tablosu (07 §4.3 PL): ad (satır başlığı, bağlantı → yan panel `?secili=`; altında gri host · tür),
  * üniversite, 4 durumlu çip, son çekim (göreli; üzerine gelince tam tarih), bu ayki ücretli çağrı (sağa yaslı; BE-231
- * `month_calls`). Satır sonu `⋯`: Şimdi çek, Duraklat/Sürdür, Sıklığı değiştir (paneli ayarlarla açar). Devamı
- * imleçli, imleç adreste değil.
+ * `month_calls`). Satır sonu `⋯`: Şimdi çek, Duraklat/Sürdür, Sıklığı değiştir (paneli ayarlarla açar);
+ * hesabı çıkmış kaynakta (`isOptedOut`) yalnız Ayrıntıyı aç. Devamı imleçli, imleç adreste değil.
  */
 export function SourceTable({
   params,
@@ -128,14 +128,16 @@ export function SourceTable({
                 {t('runNow')}
               </DropdownMenuItem>
             ) : null}
-            <DropdownMenuItem onSelect={() => void actions.setEnabled(s, !s.enabled)}>
-              {s.enabled ? t('pause') : t('resume')}
-            </DropdownMenuItem>
-            {s.interval_hours > 0 ? (
+            {isOptedOut(s) ? null : (
+              <DropdownMenuItem onSelect={() => void actions.setEnabled(s, !s.enabled)}>
+                {s.enabled ? t('pause') : t('resume')}
+              </DropdownMenuItem>
+            )}
+            {s.interval_hours > 0 || isOptedOut(s) ? (
               <DropdownMenuItem
                 onSelect={() => router.push(sourcePanelHref(s.id, query), { scroll: false })}
               >
-                {t('interval')}
+                {isOptedOut(s) ? t('view') : t('interval')}
               </DropdownMenuItem>
             ) : null}
           </>
