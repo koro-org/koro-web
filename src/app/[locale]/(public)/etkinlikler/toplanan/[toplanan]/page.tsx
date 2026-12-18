@@ -1,14 +1,17 @@
 import type { Metadata } from 'next';
-import { getTranslations } from 'next-intl/server';
+import { getFormatter, getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
 import { ImportedEventDetail } from '@/features/events/components/imported-event-detail';
-import { IMPORTED_EVENT_ROBOTS } from '@/features/events/detail';
 import { RemovalRequest } from '@/features/imported-events/components/removal-request';
 import { loadImportedEvent } from '@/features/imported-events/data';
 import { toImportedEventDetailView } from '@/features/imported-events/detail';
+import { importedEventDescription, importedEventJsonLd } from '@/features/imported-events/seo';
+import { formatImportedTime } from '@/features/imported-events/time';
 import { importedEventPath } from '@/features/imported-events/view';
-import { publicPageMetadata } from '@/features/public/seo';
+import { JsonLd } from '@/features/public/components/json-ld';
+import { clubPath } from '@/features/public/paths';
+import { absoluteUrl, publicPageMetadata, siteUrl } from '@/features/public/seo';
 import { initLocale } from '@/i18n/server';
 import { isUuid } from '@/lib/ids';
 
@@ -16,8 +19,9 @@ type Props = { params: Promise<{ locale: string; toplanan: string }> };
 
 /**
  * Otomatik toplanan etkinliğin ayrıntısı (WEB-092 `getImportedEvent`; görünüm WEB-099 D şablonu, toplanan varyantı).
- * Biçim dışı kimlik API'ye gitmeden 404; gizli, bitmiş ya da silinmiş kayıt Go'da 404. Sayfa **dizine girmez**
- * (`IMPORTED_EVENT_ROBOTS`), JSON-LD yok ve site haritasında yoktur: içerik başka sitenin duyurusudur.
+ * Biçim dışı kimlik API'ye gitmeden 404; gizli, kaldırılmış ya da silinmiş kayıt Go'da 404. Sayfa Koro etkinliği gibi
+ * dizine açıktır (Q-88, WEB-131): kanonik, dil alternatifleri, OG, site haritası ve JSON-LD (düzenleyen kulüp, kaynak
+ * sayfası). Biten etkinlik (`ended`) noindex: kayıt birkaç gün sonra silinir, arama sonucu 404'e düşmesin.
  */
 async function resolveImportedEvent(params: Props['params']) {
   const locale = await initLocale(params);
@@ -31,25 +35,36 @@ async function resolveImportedEvent(params: Props['params']) {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, event } = await resolveImportedEvent(params);
   const t = await getTranslations({ locale });
-  return {
-    ...publicPageMetadata({
-      path: importedEventPath(event.id),
-      locale,
-      title: event.title,
-      // Herkese açık yüzde "otomatik toplandı" yazılmaz (07 Ç-4): açıklama kaynak satırıyla aynı.
-      description: `${t('koro.source.label')}: ${event.sourceHost}`,
-      siteName: t('common.appName'),
-      indexable: false,
+  const format = await getFormatter({ locale });
+  return publicPageMetadata({
+    path: importedEventPath(event.id),
+    locale,
+    title: event.title,
+    description: importedEventDescription(event, {
+      when: formatImportedTime(format, event),
+      sourceLabel: t('koro.source.label'),
     }),
-    robots: IMPORTED_EVENT_ROBOTS,
-  };
+    siteName: t('common.appName'),
+    ...(event.imageUrl ? { image: { url: event.imageUrl, kind: 'cover' as const } } : {}),
+    indexable: !event.ended,
+  });
 }
 
 export default async function Page({ params }: Props) {
-  const { event } = await resolveImportedEvent(params);
+  const { locale, event } = await resolveImportedEvent(params);
+  const base = siteUrl();
   return (
     <ImportedEventDetail
       event={toImportedEventDetailView(event)}
+      head={
+        <JsonLd
+          data={importedEventJsonLd(
+            event,
+            absoluteUrl(importedEventPath(event.id), locale, base),
+            event.club ? absoluteUrl(clubPath(event.club.slug), locale, base) : undefined,
+          )}
+        />
+      }
       report={<RemovalRequest importedEventId={event.id} />}
     />
   );

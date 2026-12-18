@@ -12,7 +12,7 @@ import { serverEnv } from '@/lib/env';
 import { SOURCES_PATH } from '@/lib/routes';
 
 /**
- * Yalnız public sayfalar: ana sayfa, Ürünlerimiz (WEB-045), hukuki metinler (WEB-073), sorumlu ifşa (WEB-079, ayarlıysa), Kaynaklar (WEB-092 KoroBot sayfası, WEB-094 `/kaynaklar`), kulüp/şirket/etkinlik/üniversite listeleri ve ayrıntıları. Veri cookie'siz `publicFetch`
+ * Yalnız public sayfalar: ana sayfa, Ürünlerimiz (WEB-045), hukuki metinler (WEB-073), sorumlu ifşa (WEB-079, ayarlıysa), Kaynaklar (WEB-092 KoroBot sayfası, WEB-094 `/kaynaklar`), kulüp/şirket/etkinlik/üniversite listeleri ve ayrıntıları (toplanan etkinlikler dahil, WEB-131). Veri cookie'siz `publicFetch`
  * + "use cache" + `cacheTag(SITEMAP_TAG)` (`@/features/public/sitemap`); Go yayın webhook'u etiketi geçersiz kılar.
  * Her URL varsayılan dildedir, diğer diller `alternates` ile.
  */
