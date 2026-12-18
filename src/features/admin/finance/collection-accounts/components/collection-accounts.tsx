@@ -33,6 +33,7 @@ import {
 } from '@/lib/api/generated/zod/payments/payments.zod';
 import { okData } from '@/lib/api/http';
 import { filled } from '@/lib/forms/schema';
+import { bodyDigest } from '@/lib/idempotency';
 
 import { DateTime } from '../../../components/date-time';
 import { useEnumLabel } from '../../../components/use-enum-label';
@@ -193,7 +194,8 @@ function CollectionStepAction({
 /**
  * Yeni tahsilat hesabı (yalnız fin · R). Hesap Koro'nun kendi hukuki tarafına aittir (`kind=platform`; sayfa bulur).
  * IBAN biçim + mod-97 ön denetimi, otomatik doldurma kapalı; tam değer yalnız girdide ve isteğin gövdesinde,
- * `Idempotency-Key` yok (aynı IBAN'ı Go 409 `payments.iban_in_use` ile reddeder). Başarıda form boşaltılır.
+ * `Idempotency-Key` hesabın özetine bağlı (`bodyDigest`; kanıtsız): yanıtı kaybolan istek yinelenince Go ilk yanıtı
+ * verir, 409 `payments.iban_in_use` değil (WEB-137). Başarıda form boşaltılır.
  */
 const createSchema = (reauth: ReauthKind) =>
   z.object({
@@ -238,11 +240,13 @@ export function CreateCollectionAccountForm({
             iban: t('iban'),
             ...reauthLabels,
           }}
-          run={async (values) =>
-            okData(
-              await adminCreateCollectionAccount({ ...values, legal_party_id: platformPartyId }),
-            )
-          }
+          run={async ({ reauth: proof, ...values }, keyFor) => {
+            const account = { ...values, legal_party_id: platformPartyId };
+            const headers = keyFor(await bodyDigest(account));
+            return okData(
+              await adminCreateCollectionAccount({ ...account, reauth: proof }, { headers }),
+            );
+          }}
           onDone={() => {
             setCreated(t('created'));
             setGeneration((g) => g + 1);

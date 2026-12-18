@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  bodyDigest,
   IDEMPOTENCY_HEADER,
   type IdempotencyAttempt,
   idempotencyKeeper,
@@ -21,6 +22,15 @@ describe('idempotencyKeeper', () => {
 
   it('üretilen anahtar Go biçimine uyar', () => {
     expect(newIdempotencyKey()).toMatch(/^[A-Za-z0-9_-]{8,255}$/);
+  });
+});
+
+describe('bodyDigest (WEB-137)', () => {
+  it('aynı gövde aynı özet; değerler özetten okunmaz', async () => {
+    const a = await bodyDigest({ iban: 'TR330006100519786457841326' });
+    expect(a).toMatch(/^[0-9a-f]{64}$/);
+    expect(await bodyDigest({ iban: 'TR330006100519786457841326' })).toBe(a);
+    expect(await bodyDigest({ iban: 'TR330006100519786457841327' })).not.toBe(a);
   });
 });
 

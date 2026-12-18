@@ -33,6 +33,17 @@ export type EvidenceUploadTarget =
   | { purpose: Extract<EvidencePurpose, SelfUploadPurpose>; orgId?: undefined }
   | { purpose: Extract<EvidencePurpose, OrgUploadPurpose>; orgId: string };
 
+/**
+ * Okur, kaydın tarafı olduğu için dosyayı indiremiyor mu (BE-258 `*_downloadable`). Go'nun `false`'u dosya durumundan da
+ * gelir (taranmamış, reddedilmiş); kişiye ait ret yalnız dosya temizken okunur. Alan yoksa (dosya yok) not yok.
+ */
+export function refusedAsParty(
+  state: EvidenceFileState | undefined,
+  downloadable: boolean | undefined,
+): boolean {
+  return state === 'clean' && downloadable === false;
+}
+
 /** Ekranda ne gösterilir: indirme düğmesi, tarama notu ya da ret rozeti. */
 export type EvidenceDisplay = 'download' | 'pending' | 'rejected';
 

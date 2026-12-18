@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
  * - Tutar hesabı istemcide yok: kayan noktalı para işlemi (`parseFloat`, `toFixed`, `Math.round`, `* 100` …) ve tutar
  *   alanlarıyla aritmetik yok; biçim yalnız `lib/money.ts`'ten.
  * - Kişisel/parasal okuma önbelleğe girmez: "use cache" ve Orval TanStack hook'u yok (ham istek fonksiyonu).
- * - Tam IBAN yalnız başvuru formunun gönderdiği girdide; kullanımdan kalkan dekont alanının (`receipt_url`) değeri okunmaz
+ * - Tam IBAN yalnız başvuru formunun gönderdiği girdide; kullanımdan kalkan dekont alanı (`receipt_url`) okunmaz
  *   (BE-127: `downloadOrgPayoutReceipt`); imzalı indirme adresleri yalnız `openSignedDownload(() => …(…, NO_STORE))` ile.
  * - Tutar bağlantı adresine (yol/sorgu) girmez.
  * - Tutar aritmetiği yasağı ticaret klasörleriyle sınırlı değil (WEB-016): bütün `features/` ve `app/` kodunda kuruşu
@@ -99,12 +99,9 @@ describe('ticaret paneli: para ve IBAN', () => {
     expect(files.find((f) => f.path === form)!.code.match(access)).toEqual(['.iban']);
   });
 
-  it('kullanımdan kalkan dekont adresinin (receipt_url) değeri okunmaz; yalnız yokluğu, tek yerde', () => {
-    const view = 'features/payouts/view.ts';
-    expect(offenders(/\breceipt_url\b/)).toEqual([view]);
-    // Tip adı (`Pick<…, 'receipt_url'>`) ve `!dto.receipt_url` dışında kullanım yok (BE-254 taraf işareti).
-    const { code } = files.find((f) => f.path === view)!;
-    expect(code.match(/\S+\breceipt_url\b/g)).toEqual(["'receipt_url", '!dto.receipt_url']);
+  it('kullanımdan kalkan dekont adresi (receipt_url) okunmaz; taraf işareti receipt_downloadable (BE-258)', () => {
+    expect(offenders(/\breceipt_url\b/)).toEqual([]);
+    expect(offenders(/\breceipt_downloadable\b/)).toEqual(['features/payouts/view.ts']);
   });
 
   it('imzalı indirme adresleri yalnız tıklanınca, önbelleksiz', () => {

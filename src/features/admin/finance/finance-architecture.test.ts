@@ -16,7 +16,7 @@ import { describe, expect, it } from 'vitest';
  *   sorgu önbelleği ve dışa aktarılan bir okuma yok. Beş ekran (banka hesabı, hakediş, tahsilat hesabı, havale
  *   gönderici/iade hedefi, iade) bu bileşeni kendi hedefiyle kullanır.
  * - Alacak tahsilatında kalem kimliği elle yazılmaz: alacaklı araması + Go'nun açık alacak kalemlerinden seçim.
- * - IBAN girdileri otomatik doldurmasız; isteğe bağlı anahtarlı uçta IBAN'lı gövde `Idempotency-Key` almaz.
+ * - IBAN girdileri otomatik doldurmasız; IBAN'lı kayıt gövdesi `Idempotency-Key` tutucusuna yalnız özetiyle girer (WEB-137).
  * - İmzalı adresler (banka hesabı kanıtı, hukuki taraf belgesi) yalnız tıklanınca `openSignedDownload` + `NO_STORE`;
  *   kullanımdan kalkan dekont alanı (`receipt_url`) burada okunmaz (taraf işareti `payouts/view.ts`; dekont `PayoutDetails` → `downloadOrgPayoutReceipt`).
  * - `match_confidence` yalnız gösterim: sıralama/süzme/otomatik eşleştirme yok, referans kodu formda ön dolu değil.
@@ -197,16 +197,25 @@ describe('finans yönetimi: IBAN', () => {
     for (const { path, attrs } of found) expect(attrs, path).toMatch(/autoComplete="off"/);
   });
 
-  it('isteğe bağlı anahtarlı uçta IBAN’lı gövde Idempotency-Key almaz', () => {
+  it('IBAN’lı kayıt gövdesi Idempotency-Key tutucusuna yalnız özetiyle girer; havale iadesi anahtarsız', () => {
     expect(file(`${F}transfers/components/transfer-steps.tsx`)).toMatch(
       /adminRequestIncomingTransferReturn\(tr\.transfer_id, \{\s*return_reason,\s*reauth: proof,\s*\.\.\.\(target_iban \? \{ target_iban \} : \{\}\),\s*\}\)/,
     );
-    expect(file(`${F}transfers/components/transfer-entry.tsx`)).toMatch(
-      /adminCreateIncomingTransfer\(body\)\)/,
+    const entry = file(`${F}transfers/components/transfer-entry.tsx`);
+    expect(entry).toMatch(
+      /const headers = keyFor\(await bodyDigest\(body\)\);\s*return okData\(await adminCreateIncomingTransfer\(body, \{ headers \}\)\)/,
     );
+    expect(entry).toMatch(/uploads\.begin\(await bodyDigest\(transfer\), \[receipt\]\)/);
     expect(file(`${F}collection-accounts/components/collection-accounts.tsx`)).toMatch(
-      /adminCreateCollectionAccount\(\{ \.\.\.values, legal_party_id: platformPartyId \}\)/,
+      /const headers = keyFor\(await bodyDigest\(account\)\);\s*return okData\(\s*await adminCreateCollectionAccount\(\{ \.\.\.account, reauth: proof \}, \{ headers \}\)/,
     );
+    const form = strip(
+      readFileSync(join(src, 'features/payees/components/bank-account-form.tsx'), 'utf8'),
+    );
+    expect(form).toMatch(
+      /const headers = idempotency\.headers\(await bodyDigest\(command\)\);\s*return okData\(\s*await adminSubmitBankAccount\(payeeId, \{ \.\.\.command, reauth: proof \}, \{ headers \}\)/,
+    );
+    expect(form).toMatch(/uploads\.begin\(await bodyDigest\(account\), \[evidence\]\)/);
   });
 });
 
