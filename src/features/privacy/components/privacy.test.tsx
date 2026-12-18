@@ -301,6 +301,95 @@ describe('ConsentsManager', () => {
 });
 
 /**
+ * Öğrenci doğrulaması yokken (hiç yok ya da düştü) sayfada Görünürlük formu çizilmez; daha önce verilmiş gizlilik
+ * aynası rızalar yine de geri çekilebilmeli (WEB-130, KVKK).
+ */
+describe('Gizlilik aynası rızalar, Görünürlük formu yokken', () => {
+  const mirrors = [discovery, contact];
+  const granted: MyConsentsDTO = {
+    current: mirrors.map((n) => ({
+      purpose_code: n.purpose_code!,
+      state: 'granted',
+      since: '2026-09-01T10:00:00Z',
+    })),
+    items: [],
+  };
+
+  function recordWithdrawals(items: NoticeDTO[]) {
+    const calls = recorder();
+    server.use(
+      getListCurrentNoticesMockHandler({ items }),
+      getRecordMyConsentMockHandler(async (info) => {
+        await calls.record(info);
+        return {
+          consent_id: '0190a000-0000-7000-8000-0000000000c6',
+          purpose_code: 'discovery_profile',
+          action: 'withdrawn',
+          occurred_at: '2026-12-18T10:00:00Z',
+        };
+      }),
+    );
+    return calls;
+  }
+
+  it.each(mirrors)('verilmiş $purpose_code geri çekilir', async (notice) => {
+    const calls = recordWithdrawals(notices);
+    renderWithProviders(
+      <ConsentsManager consents={granted} audience="student" mirroredInForm={false} />,
+    );
+    const row = await screen.findByRole('listitem', { name: notice.title });
+    expect(row.textContent).toContain(tr.privacy.consents.stateOn);
+    expect(within(row).queryByRole('button', { name: 'İzin ver' })).toBeNull();
+    await userEvent.setup().click(within(row).getByRole('button', { name: 'Geri çek' }));
+    await waitFor(() =>
+      expect(calls.bodies).toEqual([{ action: 'withdrawn', purpose_code: notice.purpose_code }]),
+    );
+    await waitFor(() => expect(navigationMock.router.refresh).toHaveBeenCalled());
+  });
+
+  it('rıza metni yürürlükte değilse de geri çekilir', async () => {
+    const calls = recordWithdrawals([privacyNotice, marketingConsent]);
+    renderWithProviders(
+      <ConsentsManager consents={granted} audience="student" mirroredInForm={false} />,
+    );
+    const row = await screen.findByRole('listitem', { name: 'contact_info_share' });
+    await userEvent.setup().click(within(row).getByRole('button', { name: 'Geri çek' }));
+    await waitFor(() =>
+      expect(calls.bodies).toEqual([{ action: 'withdrawn', purpose_code: 'contact_info_share' }]),
+    );
+  });
+
+  it('geri çekilmiş ayna rıza "Kapalı" durur, buradan yeniden verilemez', async () => {
+    recordWithdrawals(notices);
+    const withdrawn: MyConsentsDTO = {
+      current: granted.current.map((c) => ({ ...c, state: 'withdrawn' })),
+      items: [],
+    };
+    renderWithProviders(
+      <ConsentsManager consents={withdrawn} audience="student" mirroredInForm={false} />,
+    );
+    for (const { title } of mirrors) {
+      const row = await screen.findByRole('listitem', { name: title });
+      expect(row.textContent).toContain(tr.privacy.consents.stateOff);
+      expect(within(row).queryByRole('button')).toBeNull();
+    }
+  });
+
+  it('form varken verilmiş ayna rıza burada tekrarlanmaz (metni olsa da olmasa da)', async () => {
+    for (const items of [notices, [privacyNotice, marketingConsent]]) {
+      recordWithdrawals(items);
+      const { unmount } = renderWithProviders(
+        <ConsentsManager consents={granted} audience="student" />,
+      );
+      await screen.findByRole('listitem', { name: marketingConsent.title });
+      expect(screen.queryByRole('button', { name: 'Geri çek' })).toBeNull();
+      expect(screen.getAllByRole('listitem')).toHaveLength(1);
+      unmount();
+    }
+  });
+});
+
+/**
  * Kayıt formu isteğe bağlı rızaları sormaz (Q-101, WEB-128): hiç karar verilmemiş amaçların tamamı bu sayfadan
  * verilebilmeli (hesap rızaları "İzinler"de, gizlilik aynaları "Görünürlük"te), her biri gösterilen metnin kanıtıyla.
  */
