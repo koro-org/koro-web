@@ -19,6 +19,7 @@ import {
   UPLOAD_RULES,
   uploadAndAttach,
 } from '@/features/files/upload';
+import { useUploadKeeper } from '@/features/files/upload-keeper';
 import { useRouter } from '@/i18n/navigation';
 import {
   getOrderLineEvidence,
@@ -171,6 +172,7 @@ function MarkForm({
   const router = useRouter();
   const guard = useStepUpGuard();
   const idempotency = useIdempotencyKeeper();
+  const uploads = useUploadKeeper();
   const form = useApiForm(markSchema, { note: '' });
   const id = `mark-${lineId}`;
   return (
@@ -197,7 +199,10 @@ function MarkForm({
               );
             };
             return values.evidence
-              ? uploadAndAttach(values.evidence, 'delivery_evidence', mark, { orgId })
+              ? uploadAndAttach(values.evidence, 'delivery_evidence', mark, {
+                  orgId,
+                  keeper: uploads.begin(values.note, [values.evidence]),
+                })
               : mark();
           })
         }

@@ -137,6 +137,24 @@ describe('loadSitemapPaths', () => {
     expect(cursors).toEqual([null, 'c2']);
   });
 
+  it('yalnız toplama ucu okunamazsa öteki adresler yayımlanır, eksik harita kısa ömürlü (WEB-136)', async () => {
+    server.use(
+      getListClubsMockHandler({ items: [club('robotik')] }),
+      getSearchOrgsMockHandler({ items: [] }),
+      getListEventsMockHandler({ items: [] }),
+      problem('get', '/api/v1/imported-events', { status: 503, code: 'unavailable' }),
+      getListUniversitiesMockHandler({ items: [] }),
+    );
+    expect(await loadSitemapPaths()).toEqual([
+      '/kulupler',
+      '/kulupler/robotik',
+      '/sirketler',
+      '/etkinlikler',
+      '/universiteler',
+    ]);
+    expect(cacheCalls.life).toEqual(['hours', 'minutes']);
+  });
+
   it('Go hatasında fırlar (boş sitemap yayımlanmaz)', async () => {
     server.use(
       problem('get', '/api/v1/clubs', { status: 503, code: 'unavailable' }),

@@ -8,7 +8,8 @@ import { cn } from '@/lib/utils';
  * `⋯` menüsü (07 ilke 3: ikincil eylemler `⋯`'de): yerel `<details>`. JS'siz açılır, sunucuda kapalı çizilir (CSP:
  * satır içi stil ve çalışma anında `<style>` yok), içindeki eylemler kendi durumlarını taşır (ör. yerinde açılan
  * şikâyet formu; Radix menüsü odak dışına tıklanınca kapanıp formu düşürürdü). Simge düğmesinin erişilebilir adı
- * `label`. Ana site boyutu: 44 px hedef.
+ * `label`. Ana site boyutu: 44 px hedef. 768 px altında katman düğmeye değil, düğmeyi saran `relative` eylem satırına
+ * yaslanır ve onun genişliğini kaplar: düğme satırın neresine düşerse düşsün menü ekranın dışına taşmaz (WEB-136).
  */
 export function MoreActions({
   label,
@@ -18,12 +19,12 @@ export function MoreActions({
 }: {
   label: string;
   children: ReactNode;
-  /** Açılan katmanın hizası (dar ekranda başlığın sağında `end`). */
+  /** Açılan katmanın düğmeye göre hizası (768 px ve üstü). */
   align?: 'start' | 'end';
   className?: string;
 }) {
   return (
-    <details data-slot="more-actions" className={cn('group relative', className)}>
+    <details data-slot="more-actions" className={cn('group md:relative', className)}>
       <summary
         aria-label={label}
         title={label}
@@ -36,8 +37,9 @@ export function MoreActions({
       </summary>
       <div
         className={cn(
-          'absolute top-full z-30 mt-2 flex w-max max-w-[min(20rem,calc(100vw-2rem))] flex-col items-start gap-2 rounded-2xl border bg-popover p-3 text-popover-foreground shadow-card',
-          align === 'end' ? 'right-0' : 'left-0',
+          'absolute inset-x-0 top-full z-30 mt-2 flex flex-col items-start gap-2 rounded-2xl border bg-popover p-3 text-popover-foreground shadow-card',
+          'md:w-max md:max-w-80',
+          align === 'end' ? 'md:left-auto' : 'md:right-auto',
         )}
       >
         {children}

@@ -38,7 +38,7 @@ import { acceptedTarget } from '../target';
  *   yalnız POST gövdesinde gider. Ham istek fonksiyonu (hook belirteci sorgu/mutation önbelleğinde tutar).
  * - Kabulden önce özet (`previewOrgInvitation`, BE-241, WEB-129): kurum ve rol. Salt okumadır, oturum ister; kabulle
  *   ortak hız sınırından (IP başına saatte 20) harcadığı için davet başına **bir kez** okunur (`useEphemeralRead`,
- *   yeniden çizim tekrar sormaz; hatada yalnız "Tekrar dene"). Kabul yalnız düğmeyle.
+ *   yeniden çizim tekrar sormaz; hatada yalnız "Tekrar dene"). Özet okunamasa da kabul edilebilir. Kabul yalnız düğmeyle.
  * - Oturum yoksa (cookie yok ya da Go 401) giriş **bu sayfanın içinde** yapılır (`LoginForm onDone`): adres, dolayısıyla
  *   belirteç yerinde kalır; tarayıcı deposuna hiçbir şey yazılmaz. Kayıt ayrı sayfadadır: e-posta doğrulandıktan sonra
  *   davet bağlantısı yeniden açılır.
@@ -169,7 +169,11 @@ export function InvitationAccept({ signedIn }: { signedIn: boolean }) {
   );
 }
 
-/** Geçerli oturumla açılan davet: özet bir kez okunur, gelince kurum + rol + kabul düğmesi. */
+/**
+ * Geçerli oturumla açılan davet: özet bir kez okunur, gelince kurum + rol + kabul düğmesi. Özet 401/404 dışında bir
+ * nedenle okunamazsa (ör. kabulle ortak hız sınırı) hata ve "Tekrar dene" ile birlikte kabul düğmesi yine çizilir: davet
+ * özete bağlı değildir, kararı kabulde Go verir.
+ */
 function PendingInvitation({
   token,
   onOutcome,
@@ -187,10 +191,17 @@ function PendingInvitation({
       throw error;
     }
   });
-  if (!preview.data) return <QueryStatus query={preview} loading={t('summary.loading')} />;
+  if (preview.isPending) return <QueryStatus query={preview} loading={t('summary.loading')} />;
   return (
     <>
-      <InvitationSummary invitation={preview.data} />
+      {preview.data ? (
+        <InvitationSummary invitation={preview.data} />
+      ) : (
+        <>
+          <QueryStatus query={preview} loading={t('summary.loading')} />
+          <HesapMetin>{t('summary.unavailable')}</HesapMetin>
+        </>
+      )}
       <AcceptForm token={token} onOutcome={onOutcome} />
     </>
   );

@@ -9249,7 +9249,8 @@
     "summary": {
       "manager": "Manager invitation · {role}",
       "member": "Membership invitation",
-      "loading": "Loading the invitation…"
+      "loading": "Loading the invitation…",
+      "unavailable": "We can’t show which organization and role this invitation is for right now. Your invitation email has the details, and you can still accept."
     },
     "introFor": {
       "club": "Once you accept, you enter the club’s management panel.",

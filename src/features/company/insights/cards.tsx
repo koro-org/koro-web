@@ -196,7 +196,7 @@ export function OlcumKarti({
           <ChevronRightIcon aria-hidden="true" className="size-4" />
         </Link>
       </div>
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+      <div className="relative grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {metrics.map((metric) => {
           const sayi = metrikSayisi(metric);
           const veriYok = sayi.tur === 'veriYok';
@@ -206,23 +206,24 @@ export function OlcumKarti({
             <section
               key={metric.key}
               aria-labelledby={`${id}-${metric.key}`}
-              className="m-0 flex flex-col gap-2 rounded-2xl bg-muted px-5 pt-4 pb-5"
+              className="m-0 flex flex-col gap-2 rounded-2xl bg-muted px-4 pt-4 pb-5 sm:relative sm:px-5"
             >
-              <div className="flex items-start justify-between gap-2">
+              <div className="flex items-start justify-between sm:gap-2">
                 <h3
                   id={`${id}-${metric.key}`}
-                  className="m-0 pt-1.5 panel-govde-kucuk font-medium text-muted-foreground"
+                  className="m-0 min-w-0 pt-1.5 panel-govde-kucuk font-medium hyphens-auto text-muted-foreground"
                 >
                   {ad}
                 </h3>
-                <details className="relative shrink-0">
+                {/* Tanım dar ekranda ızgaranın, 640 px ve üstünde kendi kartının genişliğine yaslanır: ekrandan taşmaz. */}
+                <details className="shrink-0">
                   <summary
                     aria-label={t('tanimDugme', { ad })}
-                    className="-mt-0.5 -mr-2 inline-flex size-11 cursor-pointer list-none items-center justify-center rounded-full text-muted-foreground hover:bg-card hover:text-foreground focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring lg:size-8 [&::-webkit-details-marker]:hidden"
+                    className="-mt-0.5 -mr-3 -ml-2 inline-flex size-11 cursor-pointer list-none items-center justify-center rounded-full text-muted-foreground hover:bg-card hover:text-foreground focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring lg:size-8 [&::-webkit-details-marker]:hidden"
                   >
                     <InfoIcon aria-hidden="true" className="size-4" />
                   </summary>
-                  <p className="absolute top-9 -right-2 z-30 m-0 w-60 rounded-xl bg-card p-3 panel-govde-kucuk text-foreground shadow-katman ring-1 ring-border ring-inset">
+                  <p className="absolute inset-x-0 z-30 m-0 rounded-xl bg-card p-3 panel-govde-kucuk text-foreground shadow-katman ring-1 ring-border ring-inset sm:inset-x-2">
                     {t(`tanim.${metric.key}`)}
                   </p>
                 </details>

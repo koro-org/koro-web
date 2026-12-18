@@ -21,6 +21,7 @@ import {
   UPLOAD_RULES,
   uploadAndAttach,
 } from '@/features/files/upload';
+import { useUploadKeeper } from '@/features/files/upload-keeper';
 import { trIbanSchema } from '@/features/payees/iban';
 import { useRouter } from '@/i18n/navigation';
 import { createOrderRefundRequest } from '@/lib/api/generated/endpoints/payments/payments';
@@ -78,6 +79,7 @@ export function RefundRequestForm({
   const router = useRouter();
   const guard = useStepUpGuard();
   const idempotency = useIdempotencyKeeper();
+  const uploads = useUploadKeeper();
   const max = line.refundable_amount;
   const schema = useMemo(
     () =>
@@ -110,13 +112,16 @@ export function RefundRequestForm({
       }}
       submit={(values) =>
         guard(async () => {
+          const content: CreateRefundRequestInputBody = {
+            order_line_id: line.order_line_id,
+            amount: values.amount,
+            reason: values.reason,
+            explanation: values.explanation,
+            target_iban: values.target_iban,
+          };
           const send = async (evidenceFileId?: string) => {
             const body: CreateRefundRequestInputBody = {
-              order_line_id: line.order_line_id,
-              amount: values.amount,
-              reason: values.reason,
-              explanation: values.explanation,
-              target_iban: values.target_iban,
+              ...content,
               ...(evidenceFileId ? { evidence_file_id: evidenceFileId } : {}),
             };
             return okData(
@@ -126,7 +131,10 @@ export function RefundRequestForm({
             );
           };
           return values.evidence
-            ? uploadAndAttach(values.evidence, 'refund_request_evidence', send, { orgId })
+            ? uploadAndAttach(values.evidence, 'refund_request_evidence', send, {
+                orgId,
+                keeper: uploads.begin(content, [values.evidence]),
+              })
             : send();
         })
       }

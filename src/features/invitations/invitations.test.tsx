@@ -262,14 +262,31 @@ describe('davet özeti (BE-241)', () => {
     expect(await screen.findByRole('button', { name: 'Giriş yap' })).toBeTruthy();
   });
 
-  it('başka hata: kabul düğmesi yok, "Tekrar dene" özeti yeniden okur', async () => {
+  it('başka hata: "Tekrar dene" özeti yeniden okur', async () => {
     server.use(problem('post', PREVIEW, { code: 'internal', status: 500 }));
     renderWithProviders(<InvitationAccept signedIn />);
     expect(await screen.findByRole('alert')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Daveti kabul et' })).toBeNull();
     previewBackend();
     await userEvent.setup().click(screen.getByRole('button', { name: 'Tekrar dene' }));
-    expect(await screen.findByRole('button', { name: 'Daveti kabul et' })).toBeTruthy();
+    expect(await screen.findByText('Güzel Sanatlar Kulübü')).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Daveti kabul et' })).toBeTruthy();
+  });
+
+  it('özet hız sınırına takılsa da davet kabul edilir (WEB-136)', async () => {
+    const accepts = acceptBackend();
+    server.use(
+      problem('post', PREVIEW, { code: 'rate_limited', status: 429 }),
+      getGetMeMockHandler(meWith([{ org_id: ORG, org_kind: 'club', role: 'member' }])),
+    );
+    renderWithProviders(<InvitationAccept signedIn />);
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(screen.getByText(/daveti yine de kabul edebilirsin/)).toBeTruthy();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Daveti kabul et' }));
+    await waitFor(() =>
+      expect(navigationMock.router.replace).toHaveBeenCalledWith(`/kulup/${ORG}`),
+    );
+    expect(accepts.map((r) => r.body)).toEqual([{ token: TOKEN }]);
   });
 });
 

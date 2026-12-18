@@ -12,6 +12,7 @@ import {
   SubmitButton,
 } from '@/components/forms/fields';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { useUploadKeeper } from '@/features/files/upload-keeper';
 import { dispatchChannels } from '@/features/outreach/channels';
 import { AudienceCount } from '@/features/outreach/components/audience-count';
 import { EstimateText } from '@/features/outreach/components/estimate-text';
@@ -77,6 +78,7 @@ export function CreateTargetedPostForm({
   const router = useRouter();
   const guard = useStepUpGuard();
   const idempotency = useIdempotencyKeeper();
+  const uploads = useUploadKeeper();
   const editable = 'editable' in audience;
   const floor = useValueFloor();
   const form = useApiForm(
@@ -100,10 +102,13 @@ export function CreateTargetedPostForm({
       submit={(values) =>
         guard(async () => {
           const images = values.kind === 'image' ? chosenImages(values) : [];
+          const files = images.map((i) => i.file);
+          const definition =
+            'definition' in audience ? audience.definition : toDefinition(values.definition);
+          const bodyWith = (fileIds: string[]) =>
+            targetedPostBody(values, definition, mediaBody(images, fileIds));
           const create = async (fileIds: string[]) => {
-            const definition =
-              'definition' in audience ? audience.definition : toDefinition(values.definition);
-            const body = targetedPostBody(values, definition, mediaBody(images, fileIds));
+            const body = bodyWith(fileIds);
             try {
               return await floor.watch(
                 'definition' in body.audience ? definition : undefined,
@@ -116,11 +121,9 @@ export function CreateTargetedPostForm({
               throw withFormLocations(error);
             }
           };
-          return uploadImagesAndAttach(
-            images.map((i) => i.file),
-            orgId,
-            create,
-          );
+          return uploadImagesAndAttach(files, orgId, create, {
+            keeper: uploads.begin(bodyWith(files.map(() => '')), files),
+          });
         })
       }
       onSuccess={() => router.push(orgPanelPaths(kind, orgId).posts)}

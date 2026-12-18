@@ -20,8 +20,10 @@ test('platform yöneticisi şirket başvurusunu onaylar; şirket etkinleşir', a
   test.setTimeout(300_000);
   const name = `Gerçek Onay Yazılım ${RUN}`;
   const main = page.getByRole('main');
-  // İncelemedeki şirketin ana sayfasında onay bekleyen bandı (WEB-113/114 koro-design `basvuru.html`, `role="note"`).
-  const pending = main.getByRole('note').filter({ hasText: tr.company.insights.onay.bant });
+  // İncelemedeki şirkette kabuğun durum bandı (`OrgStatusBand`, A22): `main`'in dışında, her panel sayfasında aynı.
+  const pending = page
+    .getByRole('region', { name: tr.org.shell.statusLabel, exact: true })
+    .getByText(tr.org.shell.statuses.pending_review, { exact: true });
 
   const email = await registerAccount(page, 'company', { label: 'onay' });
   await signIn(page, email);

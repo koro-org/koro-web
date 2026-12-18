@@ -16,7 +16,8 @@ export function OrgSiteFrame({ children }: { children: ReactNode }) {
 
 /**
  * Şirket kaydının yalın çerçevesi (koro-design `basvuru.html` `p5-ust`, koro-design#3 D12): 720 px şeritte solda logo,
- * sağda "Çıkış yap"; menü, zil ve hesap menüsü yok. Oturumlu kapılar (`SignedInGates`) aynen.
+ * sağda "Çıkış yap"; menü, zil ve hesap menüsü yok. Oturumlu kapılar (`SignedInGates`) aynen;
+ * içerik kabı burada, kapı ekranları da (koşul kabulü, doğum tarihi) aynı boşlukla çizilir.
  */
 export function OrgPlainFrame({ children }: { children: ReactNode }) {
   return (
@@ -27,7 +28,9 @@ export function OrgPlainFrame({ children }: { children: ReactNode }) {
           <LogoutLink />
         </div>
       </header>
-      <SignedInGates>{children}</SignedInGates>
+      <div className="mx-auto w-full max-w-180 px-5 py-8">
+        <SignedInGates>{children}</SignedInGates>
+      </div>
     </>
   );
 }
