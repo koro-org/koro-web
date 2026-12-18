@@ -5,7 +5,7 @@ import type {
 } from '@/lib/api/generated/model';
 
 /**
- * `listCurrentNotices` yanıtı üzerinde ortak seçimler (kayıt, izinler, gizlilik). Hangi metnin yürürlükte ve hangi
+ * `listCurrentNotices` yanıtı üzerinde ortak seçimler (izinler, gizlilik). Hangi metnin yürürlükte ve hangi
  * amacın şu an toplanabilir olduğuna Go karar verir (`collectable`); burada yalnız süzülür.
  */
 export type ConsentNotice = NoticeDTO & { purpose_code: string };
@@ -13,7 +13,7 @@ export type ConsentNotice = NoticeDTO & { purpose_code: string };
 /**
  * Şu an hesap için verilebilecek rızaların metinleri (`collectable: false` → kutu/düğme gösterilmez; BE-114).
  * `scope_type: 'registration'` amaçlar yalnız etkinlik kaydı formunda verilir (kayıtsız 422 `consent.scope_required`;
- * BE-123): kayıt sayfasında ve İzinlerim'de kutu/düğme almaz.
+ * BE-123): İzinler'de düğme almaz.
  */
 export function collectableConsents(notices: readonly NoticeDTO[]): ConsentNotice[] {
   return notices.filter(

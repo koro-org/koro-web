@@ -157,12 +157,15 @@ function CipKutusu({
  */
 export function CheckboxField({
   name,
+  label: visibleLabel,
   hint,
   description,
   required,
   appearance = 'kutu',
 }: {
   name: string;
+  /** Görünen etiket bağlantı taşıyorsa (ör. kullanım koşulları); hata özeti yine `labels`'taki düz metni yazar. */
+  label?: ReactNode;
   hint?: ReactNode;
   description?: ReactNode;
   required?: boolean;
@@ -189,7 +192,6 @@ export function CheckboxField({
   }
   return (
     <div className={fieldClasses.root}>
-      {error ? <FieldError id={errorId}>{error}</FieldError> : null}
       <div className={fieldClasses.choice}>
         <input
           id={inputId}
@@ -205,9 +207,10 @@ export function CheckboxField({
           {...register(name)}
         />
         <label htmlFor={inputId} className={fieldClasses.choiceLabel}>
-          {label}
+          {visibleLabel ?? label}
         </label>
       </div>
+      {error ? <FieldError id={errorId}>{error}</FieldError> : null}
       {hint ? <FieldHint id={hintId}>{hint}</FieldHint> : null}
       {description ? (
         <div id={descriptionId} className={fieldClasses.hint}>
@@ -391,60 +394,6 @@ export function RadioGroup({
               {option.description ? (
                 <div id={`${id}-description`} className={fieldClasses.hint}>
                   {option.description}
-                </div>
-              ) : null}
-            </div>
-          </div>
-        );
-      })}
-    </fieldset>
-  );
-}
-
-/**
- * Bağımsız onay kutuları grubu: her kutu kendi boolean alanıdır (`<name>.<anahtar>`), hata grup adına
- * (`<name>`) yazılır. İsteğe bağlı rızalar için: kutular varsayılan olarak boştur. `disabled` kutu kilitlidir (değeri
- * gösterilir, değiştirilemez); nedeni grubun `hint`'inde söylenir.
- */
-export function CheckboxGroup({
-  name,
-  items,
-  hint,
-}: {
-  name: string;
-  items: readonly { key: string; label: ReactNode; description?: ReactNode; disabled?: boolean }[];
-  hint?: ReactNode;
-}) {
-  const { register, inputId, label, error, hintId, errorId } = useField(name);
-  return (
-    <fieldset
-      aria-describedby={describedBy(hint ? hintId : false, error ? errorId : false)}
-      className={fieldClasses.fieldset}
-    >
-      <legend className={fieldClasses.legend}>{label}</legend>
-      {hint ? <FieldHint id={hintId}>{hint}</FieldHint> : null}
-      {error ? <FieldError id={errorId}>{error}</FieldError> : null}
-      {items.map((item, i) => {
-        const id = i === 0 ? inputId : `${inputId}-${item.key}`;
-        const field = register(`${name}.${item.key}`);
-        return (
-          <div key={item.key} className={fieldClasses.choice}>
-            <input
-              id={id}
-              type="checkbox"
-              className={fieldClasses.choiceInput}
-              aria-invalid={error ? true : undefined}
-              aria-describedby={item.description ? `${id}-description` : undefined}
-              {...field}
-              disabled={field.disabled || item.disabled}
-            />
-            <div className="flex min-w-0 flex-col">
-              <label htmlFor={id} className={fieldClasses.choiceLabel}>
-                {item.label}
-              </label>
-              {item.description ? (
-                <div id={`${id}-description`} className={fieldClasses.hint}>
-                  {item.description}
                 </div>
               ) : null}
             </div>

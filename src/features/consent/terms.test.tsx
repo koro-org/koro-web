@@ -59,9 +59,7 @@ describe('TermsAcceptance (yeniden kabul ekranı)', () => {
 
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Kabul et ve devam et' }));
-    expect((await screen.findByRole('alert')).textContent).toContain(
-      'Devam etmek için kullanım koşullarını kabul etmelisin.',
-    );
+    expect((await screen.findByRole('alert')).textContent).toContain('Devam etmek için kabul et.');
     expect(calls.bodies).toEqual([]);
 
     await user.click(screen.getByRole('checkbox', { name: BOX }));
