@@ -12,6 +12,7 @@ import { getListEventsMockHandler } from '@/lib/api/generated/endpoints/events/e
 import { getListImportedEventsMockHandler } from '@/lib/api/generated/endpoints/ingest/ingest.msw';
 import {
   getListCompaniesMockHandler,
+  getListCompanySectorsMockHandler,
   getSearchOrgsMockHandler,
 } from '@/lib/api/generated/endpoints/orgs/orgs.msw';
 import { CLUBS_PATH, universityClubsPath } from '@/features/public/paths';
@@ -52,7 +53,7 @@ async function renderPage(
   Page: (p: ReturnType<typeof props>) => Promise<ReactElement>,
   search = {},
 ) {
-  renderWithProviders((await resolveServerTree(await Page(props(search)))) as ReactElement);
+  return renderWithProviders((await resolveServerTree(await Page(props(search)))) as ReactElement);
 }
 
 beforeEach(() => {
@@ -266,22 +267,53 @@ describe('boş sonuç ve sayfalama', () => {
     server.use(
       getListCompaniesMockHandler(({ request }) => {
         queries.push(new URL(request.url).searchParams);
-        return { items: [card('Etkin Şirket', 'etkin')] };
+        return { items: [{ ...card('Etkin Şirket', 'etkin'), sector_code: 'energy' }] };
       }),
       getSearchOrgsMockHandler(() => {
         searched = true;
         return { items: [card('Etkin Şirket', 'etkin'), card('Askıdaki Şirket', 'askida')] };
       }),
     );
-    await renderPage(companies.default, { ara: 'sirket', sehir: 'Van' });
+    server.use(
+      getListCompanySectorsMockHandler({
+        items: [{ code: 'energy', name_tr: 'Enerji', name_en: 'Energy' }],
+      }),
+    );
+    await renderPage(companies.default, { ara: 'sirket', sehir: 'Van', sektor: 'energy' });
     expect(screen.getByRole('link', { name: 'Etkin Şirket' })).toBeTruthy();
     expect(screen.queryByText('Askıdaki Şirket')).toBeNull();
     expect(searched).toBe(false);
     const list = queries.find((query) => query.has('q'));
     expect(list?.get('q')).toBe('sirket');
     expect(list?.get('city')).toBe('Van');
+    expect(list?.get('sector_code')).toBe('energy');
+    // Satırda katalogdaki adıyla (BE-243).
+    expect(screen.getAllByText('Enerji').length).toBeGreaterThan(1);
     expect(list?.get('sort')).toBe('name');
     expect(list?.has('kind')).toBe(false);
+  });
+});
+
+describe('şirket sektörü (BE-243)', () => {
+  it('katalog dışı sektör Go’ya gitmez; katalog okunamazsa süzgeç düşer, liste açılır', async () => {
+    const queries: URLSearchParams[] = [];
+    server.use(
+      getListCompaniesMockHandler(({ request }) => {
+        queries.push(new URL(request.url).searchParams);
+        return { items: [] };
+      }),
+      getListCompanySectorsMockHandler({
+        items: [{ code: 'energy', name_tr: 'Enerji', name_en: 'Energy' }],
+      }),
+    );
+    const view = await renderPage(companies.default, { sektor: 'yazilim' });
+    expect(screen.getByRole('combobox', { name: T.sector }).textContent).toBe(T.allSectors);
+    view.unmount();
+    server.use(problem('get', '/api/v1/company-sectors', { status: 503, code: 'unavailable' }));
+    await renderPage(companies.default, { sektor: 'energy' });
+    expect(screen.queryByRole('combobox', { name: T.sector })).toBeNull();
+    expect(screen.getByRole('search', { name: T.searchCompanies })).toBeTruthy();
+    expect(queries.some((query) => query.has('sector_code'))).toBe(false);
   });
 });
 

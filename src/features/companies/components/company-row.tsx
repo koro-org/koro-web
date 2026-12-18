@@ -7,11 +7,12 @@ import { Link } from '@/i18n/navigation';
 import type { CompanyCardView } from '../view';
 
 /**
- * Şirket satırı (koro-design S1 `koro-sirket-satiri`, B30; WEB-112): çizgili kart, amblem (logo ya da baş harf), ad ve
- * şehir, sağda ok. Kartın tamamı şirket sayfasına bağlantı; listede eylem yok (prototip). Sektör sözleşmede serbest
- * metin, katalog yok: yazılmaz.
+ * Şirket satırı (koro-design S1 `koro-sirket-satiri`, B30; WEB-112): çizgili kart, amblem (logo ya da baş harf), ad,
+ * "Sektör · Şehir", sağda ok. Kartın tamamı şirket sayfasına bağlantı; listede eylem yok (prototip). `sector` katalog
+ * adıdır (BE-243); kodu katalogda olmayan eski kayıtta yalnız şehir.
  */
-export function CompanyRow({ company }: { company: CompanyCardView }) {
+export function CompanyRow({ company, sector }: { company: CompanyCardView; sector?: string }) {
+  const meta = [sector, company.city].filter(Boolean).join(' · ');
   return (
     <article
       data-slot="sirket-satiri"
@@ -33,7 +34,7 @@ export function CompanyRow({ company }: { company: CompanyCardView }) {
             {company.name}
           </Link>
         </h2>
-        {company.city ? <p className="m-0 text-sm text-muted-foreground">{company.city}</p> : null}
+        {meta ? <p className="m-0 text-sm text-muted-foreground">{meta}</p> : null}
       </div>
       <ChevronRightIcon aria-hidden="true" className="size-5 shrink-0" />
     </article>

@@ -27,8 +27,8 @@ export async function ProfileTop({
   verification: 'none' | 'verified' | 'lapsed';
   subline?: string;
   headline?: string;
-  /** Go `completed_sections` sayısı (toplam sözleşmede yok: yalnız tamamlanan yazılır). */
-  completed?: number;
+  /** Go'nun tamamlanan ve toplam bölüm sayısı (`completed_sections`, `total_sections`): "3/5 bölüm tamam". */
+  completed?: { count: number; total: number };
   action: ReactNode;
 }) {
   const t = await getTranslations('profile.page');
@@ -67,10 +67,8 @@ export async function ProfileTop({
         ) : null}
         {subline ? <p className="m-0 text-[15px] text-muted-foreground">{subline}</p> : null}
         {headline ? <p className="m-0 text-[15px] text-muted-foreground">{headline}</p> : null}
-        {completed !== undefined ? (
-          <p className="m-0 text-sm text-muted-foreground">
-            {t('completed', { count: completed })}
-          </p>
+        {completed ? (
+          <p className="m-0 text-sm text-muted-foreground">{t('completed', completed)}</p>
         ) : null}
       </div>
       <div className="shrink-0">{action}</div>

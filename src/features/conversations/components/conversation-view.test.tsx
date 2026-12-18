@@ -77,13 +77,43 @@ function setup(initial: ConversationDTO = conversation) {
 describe('ConversationView', () => {
   it('mesajlar eskiden yeniye; gönderen metinle; en yeni karşı taraf mesajıyla okundu işareti', async () => {
     const { reads } = setup();
-    const texts = screen.getAllByRole('listitem').map((li) => li.textContent ?? '');
+    const [system, ...texts] = screen.getAllByRole('listitem').map((li) => li.textContent ?? '');
+    expect(system).toBe('Talebi kabul ettin.');
     expect(texts[0]).toContain('Sen');
     expect(texts[0]).toContain('Merhaba');
     expect(texts[1]).toContain('Şirket');
     expect(texts[1]).toContain('Görüşme için uygun musun?');
     await waitFor(() => expect(reads).toEqual([{ message_id: msg(2, false, '').message_id }]));
     expect(screen.getByRole('note').textContent).toMatch(/iletişim bilgilerini şirket görür/);
+  });
+
+  it('sistem satırları (BE-242): e-posta paylaşımı yürürlükteyse; kapalıda yalnız kapanış; devamı varken kabul yok', () => {
+    server.use(getMarkMyConversationReadMockHandler());
+    const shared = { ...conversation, contact_shared_at: '2026-10-01T09:00:00Z' };
+    const lines = () =>
+      screen
+        .getAllByRole('listitem')
+        .map((li) => li.textContent)
+        .filter((text) => /kabul ettin|paylaştın|kapandı\.$/.test(text ?? ''));
+    const show = (initial: ConversationDTO, next_cursor?: string) =>
+      renderWithProviders(
+        <ConversationView
+          surface={{ kind: 'me' }}
+          initial={initial}
+          first={{ ...FIRST, next_cursor }}
+        />,
+      );
+    const open = show(shared);
+    expect(lines()).toEqual([
+      'Talebi kabul ettin.',
+      'E-posta adresini Örnek Teknoloji ile paylaştın.',
+    ]);
+    open.unmount();
+    const paged = show(shared, 'c1');
+    expect(lines()).toEqual([]);
+    paged.unmount();
+    show({ ...shared, status: 'closed', can_send: false, closed_by: 'student' });
+    expect(lines()).toEqual(['Konuşma kapandı.']);
   });
 
   it('gönderim: gövde + Idempotency-Key; mesaj eklenir, kutu boşalır', async () => {
@@ -198,7 +228,7 @@ describe('mesaj şikâyeti (BE-162b)', () => {
       ),
     );
     const { user } = setup();
-    const [mine, theirs] = screen.getAllByRole('listitem');
+    const [, mine, theirs] = screen.getAllByRole('listitem');
     expect(within(mine!).queryByRole('button', { name: 'Şikâyet et' })).toBeNull();
     await user.click(within(theirs!).getByRole('button', { name: 'Şikâyet et' }));
     expect(

@@ -289,7 +289,7 @@ describe('satıcı görünümü', () => {
     );
     renderWithProviders(
       <RefundRequestPages
-        source={{ kind: 'seller', orgId: RR_SELLER, panel: 'club', params: { status: 'open' } }}
+        source={{ kind: 'seller', orgId: RR_SELLER, panel: 'club', params: { status: ['open'] } }}
         first={{ items: [toRefundRequestRow(refundRequestDto())], next_cursor: 'c1' }}
         pageSize={25}
         empty="yok"

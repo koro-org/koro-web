@@ -60,6 +60,13 @@ function useRoleLabel() {
         : role;
 }
 
+/** Tablolarda kısa gün ("Sal 1 Ara"). */
+function useShortDay() {
+  const format = useFormatter();
+  return (iso: string) =>
+    format.dateTime(new Date(iso), { weekday: 'short', day: 'numeric', month: 'short' });
+}
+
 const B = CreateOrgInvitationBody.shape;
 const inviteSchema = z.object({ email: filled(B.email), role: B.role });
 const INVITE_ROLES = ASSIGNABLE_ROLES.company;
@@ -166,7 +173,7 @@ export function CompanyMemberTable({
 }) {
   const t = useTranslations('company.settings.team');
   const roleLabel = useRoleLabel();
-  const format = useFormatter();
+  const shortDay = useShortDay();
   const router = useRouter();
   const pages = useCursorPages(first, (cursor) =>
     listOrgMembers(orgId, { ...filter, limit: ORG_PAGE_SIZE, cursor }),
@@ -189,13 +196,7 @@ export function CompanyMemberTable({
       header: t('columns.joined'),
       cell: (c) => {
         const value = c.getValue();
-        return value ? (
-          <time dateTime={value}>
-            {format.dateTime(new Date(value), { weekday: 'short', day: 'numeric', month: 'short' })}
-          </time>
-        ) : (
-          '—'
-        );
+        return value ? <time dateTime={value}>{shortDay(value)}</time> : '—';
       },
     }),
     ...(manage
@@ -287,12 +288,13 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const invCol = createDataTableColumnHelper<InvitationDTO>();
 
 /**
- * Bekleyen davetler: E-posta · Rol · Geçerlilik ("N gün kaldı"; Go'nun `expires_at`'inden) · "Daveti geri çek".
- * Gönderilme zamanı sözleşmede yok (`InvitationDTO`), sütun çizilmez.
+ * Bekleyen davetler: E-posta · Rol · Gönderildi ("Sal 1 Ara") · Geçerlilik ("N gün kaldı"; Go'nun `expires_at`'inden) ·
+ * "Daveti geri çek".
  */
 export function CompanyInvitationTable({ orgId, first }: { orgId: string; first: InvitationList }) {
   const t = useTranslations('company.settings.invitations');
   const roleLabel = useRoleLabel();
+  const shortDay = useShortDay();
   const now = useNow();
   const router = useRouter();
   const pages = useCursorPages(first, (cursor) =>
@@ -305,6 +307,14 @@ export function CompanyInvitationTable({ orgId, first }: { orgId: string; first:
       cell: (c) => <span className="font-semibold break-all">{c.getValue()}</span>,
     }),
     invCol.accessor('role', { header: t('columns.role'), cell: (c) => roleLabel(c.getValue()) }),
+    invCol.accessor('created_at', {
+      header: t('columns.sent'),
+      cell: (c) => (
+        <time dateTime={c.getValue()} className="whitespace-nowrap">
+          {shortDay(c.getValue())}
+        </time>
+      ),
+    }),
     invCol.accessor('expires_at', {
       header: t('columns.expires'),
       cell: (c) => {

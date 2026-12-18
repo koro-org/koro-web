@@ -36,6 +36,7 @@ const profile: StudentProfileSelfDTO = {
   class_year: 2,
   department: { department_id: '0190a000-0000-7000-8000-000000000301', name: 'Bilgisayar Müh.' },
   completed_sections: [],
+  total_sections: 5,
   cvs: [],
   interests: [],
   experiences: [],

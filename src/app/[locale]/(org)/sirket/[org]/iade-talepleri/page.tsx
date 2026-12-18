@@ -17,9 +17,10 @@ import { guardOrgPage } from '@/features/org/server/guard';
 import { BuyerRefundTable } from '@/features/refund-requests/components/buyer-refund-table';
 import { RefundCreatePanel } from '@/features/refund-requests/components/refund-options';
 import {
+  BUYER_REFUND_TAB_KEYS,
+  buyerRefundFilter,
   LINE_PARAM,
   ORDER_PARAM,
-  REFUND_REQUEST_STATUSES,
   SENT_PARAM,
   toRefundOptionView,
   toRefundRequestRow,
@@ -52,12 +53,12 @@ export default async function Page({
   const ctx = await openOrgPage(params, 'company');
   return guardOrgPage(async () => {
     const search = await searchParams;
-    const status = enumParam(search, STATUS_PARAM, REFUND_REQUEST_STATUSES);
+    const tab = enumParam(search, STATUS_PARAM, BUYER_REFUND_TAB_KEYS);
     const orderId = idParam(search, ORDER_PARAM);
     const lineId = idParam(search, LINE_PARAM);
     const sent = search[SENT_PARAM] === '1';
     const admin = companyAdminHint(ctx.role);
-    const filter = status ? { status } : {};
+    const filter = buyerRefundFilter(tab);
     const path = ctx.paths.company.refundRequests;
     const [t, tList, first, orders, options] = await Promise.all([
       getTranslations('refundRequests.buyer'),
@@ -119,19 +120,19 @@ export default async function Page({
           ) : null}
           <LinkTabs
             label={tList('list.statusFilter')}
-            value={status ?? ''}
+            value={tab ?? ''}
             className="mb-0"
             items={[
               { value: '', href: path, label: tList('list.allStatuses') },
-              ...REFUND_REQUEST_STATUSES.map((value) => ({
+              ...BUYER_REFUND_TAB_KEYS.map((value) => ({
                 value,
                 href: `${path}?${STATUS_PARAM}=${value}`,
-                label: tList(`statuses.${value}`),
+                label: t(`tabs.${value}`),
               })),
             ]}
           />
           <BuyerRefundTable
-            key={status ?? ''}
+            key={tab ?? ''}
             orgId={ctx.orgId}
             params={filter}
             first={mapPage(first, toRefundRequestRow)}

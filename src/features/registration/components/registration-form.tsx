@@ -21,7 +21,8 @@ import {
   useGetEventForm,
 } from '@/lib/api/generated/endpoints/events/events';
 import type { RegistrationSelfDTO } from '@/lib/api/generated/model';
-import { okData } from '@/lib/api/http';
+import { ApiError, okData } from '@/lib/api/http';
+import { FormMessageError } from '@/lib/forms/problem-fields';
 import { useApiForm } from '@/lib/forms/use-api-form';
 import { useIdempotencyKeeper } from '@/lib/idempotency';
 
@@ -107,9 +108,17 @@ function DynamicForm({
       labels={labels}
       submit={async (values) => {
         const body = registrationBody(model, values);
-        return okData(
-          await createRegistration(eventId, body, { headers: idempotency.headers(body) }),
-        );
+        try {
+          return okData(
+            await createRegistration(eventId, body, { headers: idempotency.headers(body) }),
+          );
+        } catch (error) {
+          // Son yer form açıkken doldu ve bekleme listesi yok (liste açıksa Go 201 `waitlisted` döner; BE-242).
+          if (error instanceof ApiError && error.code === 'events.capacity_full') {
+            throw new FormMessageError('registration.lastSpotTaken');
+          }
+          throw error;
+        }
       }}
       onSuccess={(registration) => onRegistered(registration)}
     >

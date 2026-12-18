@@ -169,6 +169,23 @@ export function ConversationView({
     onChanged?.();
   };
 
+  // Sistem satırları (S1 `koro-balon-sistem`, BE-242; yalnız öğrencide): açık konuşmanın başı yüklendiyse kabul ve
+  // yürürlükteki e-posta paylaşımı, kapalıda yalnız kapanış.
+  const company = conversation.company?.name;
+  const systemLines =
+    surface.kind !== 'me'
+      ? []
+      : !open
+        ? [t('system.closed')]
+        : olderCursor
+          ? []
+          : [
+              t('system.accepted'),
+              ...(conversation.contact_shared_at && company
+                ? [t('system.emailShared', { company })]
+                : []),
+            ];
+
   return (
     <>
       {studentProfileHref || conversation.muted ? (
@@ -243,13 +260,22 @@ export function ConversationView({
             ) : null}
           </p>
         ) : null}
-        {messages.length > 0 ? (
+        {messages.length > 0 || systemLines.length > 0 ? (
           <ol className="my-4 flex list-none flex-col gap-3 p-0">
+            {systemLines.map((line) => (
+              <li
+                key={line}
+                className="self-center rounded-full bg-secondary px-3 py-1 text-center text-sm leading-5 text-muted-foreground"
+              >
+                {line}
+              </li>
+            ))}
             {messages.map((m) => (
               <MessageItem key={m.message_id} message={m} surface={surface} api={api} />
             ))}
           </ol>
-        ) : (
+        ) : null}
+        {messages.length > 0 ? null : (
           <p className="my-4 text-muted-foreground">{t('noMessages')}</p>
         )}
         <p role="status" className="sr-only">

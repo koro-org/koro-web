@@ -23,6 +23,8 @@ export type CompanyCardView = {
   name: string;
   slug: string;
   city?: string;
+  /** Sektör kodu (`listCompanySectors`; eski serbest kod olabilir, adı `sectorName` verir). */
+  sectorCode?: string;
   verified: boolean;
   /** Kalıcı public logo (BE-120), public medya origin'indeyse; yoksa amblem baş harflerle. */
   logoUrl?: string;
@@ -38,6 +40,7 @@ export function toCompanyCardView(dto: OrgCardDTO, mediaOrigin?: string): Compan
     slug: dto.slug,
     city: dto.city || undefined,
     verified: dto.verified,
+    ...(dto.sector_code ? { sectorCode: dto.sector_code } : {}),
     ...(logoUrl ? { logoUrl } : {}),
   };
 }

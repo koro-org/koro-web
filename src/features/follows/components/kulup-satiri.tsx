@@ -6,17 +6,24 @@ import { Link } from '@/i18n/navigation';
 
 /**
  * Kulüplerim satırı (koro-design `koro-kulup-satiri`, WEB-111): 48 px amblem, ad (public sayfası varsa bağlantı),
- * altında durum satırı, sağda tek eylem. Amblem süstür (ad yanında okunur).
+ * altında "Üniversite · durum" satırı (kulüpte; BE-242, BE-248), sağda tek eylem. Amblem süstür (ad yanında okunur).
  */
 export function KulupSatiri({
   org,
   detail,
   action,
 }: {
-  org: { org_id?: string; kind?: string; name: string; slug?: string };
+  org: {
+    org_id?: string;
+    kind?: string;
+    name: string;
+    slug?: string;
+    university?: { name: string; short_name?: string };
+  };
   detail: ReactNode;
   action?: ReactNode;
 }) {
+  const university = org.university?.short_name || org.university?.name;
   const path = org.kind && org.slug ? orgPath(org.kind, org.slug) : undefined;
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b py-5 last:border-b-0">
@@ -38,6 +45,7 @@ export function KulupSatiri({
           <span className="text-lg leading-6 font-bold break-words">{org.name}</span>
         )}
         <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-muted-foreground">
+          {university ? <span>{university} ·</span> : null}
           {detail}
         </span>
       </div>

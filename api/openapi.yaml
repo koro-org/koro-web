@@ -872,6 +872,9 @@ components:
         created_at:
           format: date-time
           type: string
+        ended:
+          description: "The event is over: its end has passed or, when the source gives none, the day it starts on is over (Europe/Istanbul). getImportedEvent still answers with it (show \"Sona erdi\", no registration button) until the event is deleted 7 days after its end by default, then 404; the public list never holds one (BE-242)"
+          type: boolean
         ends_at:
           format: date-time
           type: string
@@ -1000,6 +1003,7 @@ components:
         - title
         - starts_at
         - all_day
+        - ended
         - category
         - source_url
         - source_host
@@ -4285,6 +4289,7 @@ components:
         hq_city:
           type: string
         sector_code:
+          description: A code of listCompanySectors; a company registered before the catalog may hold another one (show no sector name for it)
           type: string
         size_band:
           type: string
@@ -4317,6 +4322,31 @@ components:
         tax_office:
           description: Only for the company's editors.
           type: string
+      type: object
+    CompanySectorDTO:
+      additionalProperties: false
+      properties:
+        code:
+          description: The sector_code of a company
+          type: string
+        name_en:
+          type: string
+        name_tr:
+          type: string
+      required:
+        - code
+        - name_tr
+        - name_en
+      type: object
+    CompanySectorList:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/CompanySectorDTO"
+          type: array
+      required:
+        - items
       type: object
     CompanySponsorshipDTO:
       additionalProperties: false
@@ -4937,10 +4967,15 @@ components:
           description: The accepted contact request it started from (absent once that request's retention deleted it)
           format: uuid
           type: string
+        contact_shared_at:
+          description: "The student's view (BE-242): since when this company sees your e-mail; absent while it does not (never shared, or stopped since). May be earlier than created_at (shared in an earlier conversation)"
+          format: date-time
+          type: string
         conversation_id:
           format: uuid
           type: string
         created_at:
+          description: "When the student accepted the contact request: the conversation starts with it"
           format: date-time
           type: string
         last_activity_at:
@@ -5266,7 +5301,9 @@ components:
           minLength: 2
           type: string
         sector_code:
-          pattern: ^[a-z_]{2,40}$
+          description: A code of listCompanySectors (422 otherwise)
+          maxLength: 40
+          minLength: 2
           type: string
         size_band:
           enum:
@@ -7513,6 +7550,9 @@ components:
           type: string
         slug:
           type: string
+        university:
+          $ref: "#/components/schemas/ClubUniversityDTO"
+          description: A club's university (name, short name); absent for another org. Carried by listMyFollows and listMyMutes only (BE-242)
         verified:
           description: True when a platform admin has verified the org (the verification badge)
           type: boolean
@@ -8220,6 +8260,9 @@ components:
           type: string
         club:
           $ref: "#/components/schemas/ImportedEventClubDTO"
+        ended:
+          description: "The event is over: its end has passed or, when the source gives none, the day it starts on is over (Europe/Istanbul). getImportedEvent still answers with it (show \"Sona erdi\", no registration button) until the event is deleted 7 days after its end by default, then 404; the public list never holds one (BE-242)"
+          type: boolean
         ends_at:
           format: date-time
           type: string
@@ -8279,6 +8322,7 @@ components:
         - title
         - starts_at
         - all_day
+        - ended
         - category
         - source_url
         - source_host
@@ -8332,6 +8376,9 @@ components:
           type: string
         club:
           $ref: "#/components/schemas/ImportedEventClubDTO"
+        ended:
+          description: "The event is over: its end has passed or, when the source gives none, the day it starts on is over (Europe/Istanbul). getImportedEvent still answers with it (show \"Sona erdi\", no registration button) until the event is deleted 7 days after its end by default, then 404; the public list never holds one (BE-242)"
+          type: boolean
         ends_at:
           format: date-time
           type: string
@@ -8395,6 +8442,7 @@ components:
         - title
         - starts_at
         - all_day
+        - ended
         - category
         - source_url
         - source_host
@@ -8733,6 +8781,7 @@ components:
           enum:
             - club_list
             - events
+            - social
           type: string
         label:
           type: string
@@ -9088,6 +9137,10 @@ components:
     InvitationDTO:
       additionalProperties: false
       properties:
+        created_at:
+          description: When the invitation was sent
+          format: date-time
+          type: string
         email:
           type: string
         expires_at:
@@ -9101,6 +9154,7 @@ components:
         - invitation_id
         - email
         - role
+        - created_at
         - expires_at
       type: object
     InvitationList:
@@ -9114,6 +9168,30 @@ components:
           type: string
       required:
         - items
+      type: object
+    InvitationPreviewDTO:
+      additionalProperties: false
+      properties:
+        expires_at:
+          description: Until when the invitation can be accepted
+          format: date-time
+          type: string
+        org:
+          $ref: "#/components/schemas/MembershipOrgDTO"
+        role:
+          description: The role the invitation offers
+          enum:
+            - member
+            - club_admin
+            - university_rep
+            - career_staff
+            - company_admin
+            - recruiter
+          type: string
+      required:
+        - org
+        - role
+        - expires_at
       type: object
     InviteInputBody:
       additionalProperties: false
@@ -10434,9 +10512,25 @@ components:
           type: string
         org_id:
           type: string
+        university:
+          $ref: "#/components/schemas/MembershipUniversityDTO"
+          description: A club's university (name, short name); absent for another org. Carried by listMyMemberships only (BE-248)
       required:
         - org_id
         - kind
+        - name
+      type: object
+    MembershipUniversityDTO:
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+        short_name:
+          type: string
+        university_id:
+          type: string
+      required:
+        - university_id
         - name
       type: object
     MessageDTO:
@@ -10781,6 +10875,11 @@ components:
             - checked_in
             - no_show
           type: string
+        waitlist_position:
+          description: The caller's own current place on the waiting list (1 is next, an estimate); absent when not waitlisted (BE-242)
+          format: int64
+          minimum: 1
+          type: integer
       required:
         - registration_id
         - status
@@ -12146,6 +12245,9 @@ components:
         name:
           type: string
         org_id:
+          type: string
+        sector_code:
+          description: "Companies only: a code of listCompanySectors; a company registered before the catalog may hold another one (show no sector name for it)"
           type: string
         slug:
           type: string
@@ -13647,6 +13749,9 @@ components:
           type: array
         opportunity:
           $ref: "#/components/schemas/OpportunityBody"
+        publish:
+          description: "Publish at once: the post is created and published as publishPost does, in one transaction (status published, or pending_review for a new organization's first posts). Needs the right to publish too. When it cannot be published (an image not yet cleared by the virus scan: 409 files.not_clean), nothing is created. Default false: a draft"
+          type: boolean
         title:
           maxLength: 140
           type: string
@@ -13690,6 +13795,17 @@ components:
           type: array
       required:
         - items
+      type: object
+    PreviewInputBody:
+      additionalProperties: false
+      properties:
+        token:
+          description: Token from the invitation e-mail
+          maxLength: 128
+          minLength: 1
+          type: string
+      required:
+        - token
       type: object
     PreviousCheckinDTO:
       additionalProperties: false
@@ -13968,8 +14084,8 @@ components:
           minimum: 1
           type: integer
         q:
-          description: Name filter (case-insensitive)
-          maxLength: 100
+          description: Part of the name or of the e-mail shared with this company (case-insensitive)
+          maxLength: 254
           type: string
       type: object
     QueryOrgInputBody:
@@ -15276,6 +15392,9 @@ components:
           type: string
         location_name:
           type: string
+        org:
+          $ref: "#/components/schemas/RegistrationOrganizerDTO"
+          description: The organiser (name, slug, logo; BE-242)
         slug:
           description: "The event's public URL identifier (web: /etkinlikler/<event_id>-<slug>; BE-126)"
           type: string
@@ -15379,6 +15498,30 @@ components:
           type: string
       required:
         - items
+      type: object
+    RegistrationOrganizerDTO:
+      additionalProperties: false
+      properties:
+        kind:
+          enum:
+            - platform
+            - university
+            - club
+          type: string
+        logo_url:
+          description: Short-lived download URL of the logo (at most 5 minutes); absent when the org has no logo or the scan has not cleared it. Do not cache past its expiry; refetch.
+          type: string
+        name:
+          type: string
+        org_id:
+          type: string
+        slug:
+          type: string
+      required:
+        - org_id
+        - kind
+        - name
+        - slug
       type: object
     RegistrationSelfDTO:
       additionalProperties: false
@@ -15841,6 +15984,9 @@ components:
             type: string
           description: A club target's social links now
           type: object
+        university:
+          $ref: "#/components/schemas/ClubUniversityDTO"
+          description: A club's university (name, short name); absent for another org. Carried by listMyFollows and listMyMutes only (BE-242)
         verified:
           description: True when a platform admin has verified the org (the verification badge)
           type: boolean
@@ -16800,8 +16946,24 @@ components:
     SourceOrgDTO:
       additionalProperties: false
       properties:
+        kind:
+          description: Absent, like the fields below, when the org is gone or could not be read (BE-242)
+          enum:
+            - platform
+            - university
+            - club
+            - company
+            - ngo
+          type: string
+        logo_url:
+          description: Short-lived download URL of the logo (at most 5 minutes); absent when the org has no logo or the scan has not cleared it. Do not cache past its expiry; refetch the list.
+          type: string
+        name:
+          type: string
         org_id:
           format: uuid
+          type: string
+        slug:
           type: string
       required:
         - org_id
@@ -17267,6 +17429,9 @@ components:
         university_id:
           format: uuid
           type: string
+        university_name:
+          description: Name of the university of university_id; absent when there is none or it could not be read
+          type: string
       required:
         - status
       type: object
@@ -17592,6 +17757,10 @@ components:
             - graduated
             - inactive
           type: string
+        total_sections:
+          description: "How many sections a complete profile has: \"<completed_sections length>/<total_sections> sections done\" (BE-242)"
+          format: int64
+          type: integer
         university:
           $ref: "#/components/schemas/StudentUniversityDTO"
           description: From the active student verification; not editable
@@ -17604,6 +17773,7 @@ components:
         - degree_level
         - status
         - completed_sections
+        - total_sections
         - interests
         - skills
         - experiences
@@ -18427,6 +18597,9 @@ components:
           type: array
         opportunity:
           $ref: "#/components/schemas/OpportunityBody"
+        publish:
+          description: "Publish at once: the post is created and published as publishPost does, in one transaction (status published, or pending_review for a new organization's first posts). Needs the right to publish too. When it cannot be published (an image not yet cleared by the virus scan: 409 files.not_clean), nothing is created and no unit is spent. Default false: a draft"
+          type: boolean
         title:
           maxLength: 140
           type: string
@@ -19137,7 +19310,7 @@ components:
           $ref: "#/components/schemas/ReauthDTO"
           description: "Re-authentication proof (03 §6.2): only for a new tax identifier of a company past its review"
         sector_code:
-          description: Companies only
+          description: "Companies only: a code of listCompanySectors (422 otherwise); the code the company already holds is taken back as it is, even when it is not in the catalog"
           maxLength: 40
           type: string
         size_band:
@@ -19799,7 +19972,7 @@ paths:
       x-koro-surface: admin
   /api/v1/admin/bank-accounts/{bank_account_id}/approve:
     post:
-      description: Requires re-authentication. Neither the submitter nor the first eye approves (403 authz.four_eyes_violation). The evidence must be scanned clean (409 files.not_clean). The payee's approved account is superseded in the same transaction; the organization's admins and every finance admin get a security notice.
+      description: "Requires re-authentication. Neither the submitter nor the first eye approves (403 authz.four_eyes_violation). The evidence must be scanned clean (409 files.not_clean). The payee's approved account is superseded in the same transaction; the organization's admins and every finance admin get a security notice. Platform staff who belong to the payee's organization, or to the organization that is its legal party, (any role; the platform organization aside) hold no staff right here: 403 forbidden unless the membership itself allows the operation, before any re-authentication proof and recorded in the audit log (another admin does it)."
       operationId: adminApproveBankAccount
       parameters:
         - description: "Optional client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
@@ -19858,7 +20031,7 @@ paths:
       x-koro-terms-gate: enforced
   /api/v1/admin/bank-accounts/{bank_account_id}/evidence/download:
     get:
-      description: "The account statement or bank letter the eyes check: a URL valid for at most 5 minutes, every download audited. A file that is not scanned clean is 409 files.not_clean."
+      description: "The account statement or bank letter the eyes check: a URL valid for at most 5 minutes, every download audited. A file that is not scanned clean is 409 files.not_clean. Platform staff who belong to the payee's organization, or to the organization that is its legal party, (any role; the platform organization aside) hold no staff right here: 403 forbidden unless the membership itself allows the operation, before any re-authentication proof and recorded in the audit log (another admin does it)."
       operationId: adminDownloadBankAccountEvidence
       parameters:
         - description: Bank account ID (an unknown or malformed ID is 404)
@@ -19899,7 +20072,7 @@ paths:
       x-koro-surface: admin
   /api/v1/admin/bank-accounts/{bank_account_id}/iban:
     get:
-      description: "For the eye that checks the number against the evidence (every list and detail shows it masked). X-Koro-Access-Reason (10–500 characters) is mandatory (422 without it) and every call is audited with it like a break-glass read (BE-129); the rate class is break_glass. The answer is never cached: keep the number in the component's memory only, for the time it is typed."
+      description: "For the eye that checks the number against the evidence (every list and detail shows it masked). X-Koro-Access-Reason (10–500 characters) is mandatory (422 without it) and every call is audited with it like a break-glass read (BE-129); the rate class is break_glass. The answer is never cached: keep the number in the component's memory only, for the time it is typed. Platform staff who belong to the payee's organization, or to the organization that is its legal party, (any role; the platform organization aside) hold no staff right here: 403 forbidden unless the membership itself allows the operation, before any re-authentication proof and recorded in the audit log (another admin does it)."
       operationId: adminRevealBankAccountIban
       parameters:
         - description: Bank account ID (an unknown or malformed ID is 404)
@@ -19948,7 +20121,7 @@ paths:
       x-koro-surface: admin
   /api/v1/admin/bank-accounts/{bank_account_id}/reject:
     post:
-      description: Only an account waiting for an eye (409 parties.invalid_state otherwise); the submitter is notified.
+      description: "Only an account waiting for an eye (409 parties.invalid_state otherwise); the submitter is notified. Platform staff who belong to the payee's organization, or to the organization that is its legal party, (any role; the platform organization aside) hold no staff right here: 403 forbidden unless the membership itself allows the operation, before any re-authentication proof and recorded in the audit log (another admin does it)."
       operationId: adminRejectBankAccount
       parameters:
         - description: "Optional client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
@@ -20006,7 +20179,7 @@ paths:
       x-koro-terms-gate: enforced
   /api/v1/admin/bank-accounts/{bank_account_id}/revoke:
     post:
-      description: Requires re-authentication. No payout can be approved to a revoked account; payouts created before must be cancelled. Only an approved account (409 parties.invalid_state).
+      description: "Requires re-authentication. No payout can be approved to a revoked account; payouts created before must be cancelled. Only an approved account (409 parties.invalid_state). Platform staff who belong to the payee's organization, or to the organization that is its legal party, (any role; the platform organization aside) hold no staff right here: 403 forbidden unless the membership itself allows the operation, before any re-authentication proof and recorded in the audit log (another admin does it)."
       operationId: adminRevokeBankAccount
       parameters:
         - description: "Optional client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
@@ -20065,7 +20238,7 @@ paths:
       x-koro-terms-gate: enforced
   /api/v1/admin/bank-accounts/{bank_account_id}/verify:
     post:
-      description: The submitter never verifies (403 authz.four_eyes_violation). The evidence must hold (otherwise reject the account); a holder that is not the legal party's title needs a note (T-19). Only pending_verification (409 parties.invalid_state); an evidence file that is not scanned clean is 409 files.not_clean.
+      description: "The submitter never verifies (403 authz.four_eyes_violation). The evidence must hold (otherwise reject the account); a holder that is not the legal party's title needs a note (T-19). Only pending_verification (409 parties.invalid_state); an evidence file that is not scanned clean is 409 files.not_clean. Platform staff who belong to the payee's organization, or to the organization that is its legal party, (any role; the platform organization aside) hold no staff right here: 403 forbidden unless the membership itself allows the operation, before any re-authentication proof and recorded in the audit log (another admin does it)."
       operationId: adminVerifyBankAccount
       parameters:
         - description: "Optional client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
@@ -20400,7 +20573,7 @@ paths:
       x-koro-surface: admin
   /api/v1/admin/club-claims/{claim_id}/decision:
     post:
-      description: "The approver decides: the representative of the club's university when the university has one and the club is not sensitive, a platform admin otherwise (403 for a platform admin where a representative decides). Approval makes the claimant a club admin and marks the club claimed, in one transaction (422 orgs.club_admin_requires_adult_student rolls it back). Nobody decides their own claim (403). The decision note is never shown to the claimant."
+      description: "The approver decides: the representative of the club's university when the university has one and the club is not sensitive, a platform admin otherwise (403 for a platform admin where a representative decides). Approval makes the claimant a club admin and marks the club claimed, in one transaction (422 orgs.club_admin_requires_adult_student rolls it back). Nobody decides their own claim (403). The decision note is never shown to the claimant. Platform staff who belong to the claimed club (any role; the platform organization aside) hold no staff right here: 403 forbidden unless the membership itself allows the operation, before any re-authentication proof and recorded in the audit log (another admin does it)."
       operationId: adminDecideClubClaim
       parameters:
         - description: Club claim ID
@@ -20869,7 +21042,7 @@ paths:
       x-koro-rate-limit: read_default
       x-koro-surface: admin
     post:
-      description: "Requires re-authentication. A policy never changes: a change is \"close + new row\". Periods of one scope never overlap (409 catalog.policy_overlap); none starts in the past. commission_rate_bp has no default. Every platform and finance admin is notified; orders copy the policy in effect onto their lines."
+      description: "Requires re-authentication. A policy never changes: a change is \"close + new row\". Periods of one scope never overlap (409 catalog.policy_overlap); none starts in the past. commission_rate_bp has no default. Every platform and finance admin is notified; orders copy the policy in effect onto their lines. Platform staff who belong to the organization the policy is for (scope seller_org, or the seller of its offering) (any role; the platform organization aside) hold no staff right here: 403 forbidden unless the membership itself allows the operation, before any re-authentication proof and recorded in the audit log (another admin does it)."
       operationId: adminCreateCommercePolicy
       parameters:
         - description: "Optional client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
@@ -20916,7 +21089,7 @@ paths:
       x-koro-terms-gate: enforced
   /api/v1/admin/commerce-policies/{policy_id}/close:
     post:
-      description: Requires re-authentication. Sets valid_to (now when omitted, never in the past); the row changes no other way; a closed policy is 409 catalog.invalid_state. Every platform and finance admin is notified.
+      description: "Requires re-authentication. Sets valid_to (now when omitted, never in the past); the row changes no other way; a closed policy is 409 catalog.invalid_state. Every platform and finance admin is notified. Platform staff who belong to the organization the policy is for (scope seller_org, or the seller of its offering) (any role; the platform organization aside) hold no staff right here: 403 forbidden unless the membership itself allows the operation, before any re-authentication proof and recorded in the audit log (another admin does it)."
       operationId: adminCloseCommercePolicy
       parameters:
         - description: "Optional client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
@@ -21830,7 +22003,7 @@ paths:
       x-koro-terms-gate: enforced
   /api/v1/admin/entitlements/{entitlement_id}/revoke:
     post:
-      description: "Units already used stay used. Revoking an expired right is 409; a revoked one is returned unchanged. A right bought with an order is revoked without a refund: warning order_refund_not_started tells the admin to start the refund separately."
+      description: "Units already used stay used. Revoking an expired right is 409; a revoked one is returned unchanged. A right bought with an order is revoked without a refund: warning order_refund_not_started tells the admin to start the refund separately. Platform staff who belong to the company (any role; the platform organization aside) hold no staff right here: 403 forbidden unless the membership itself allows the operation, before any re-authentication proof and recorded in the audit log (another admin does it)."
       operationId: adminRevokeEntitlement
       parameters:
         - description: "Optional client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
@@ -22212,7 +22385,7 @@ paths:
       x-koro-terms-gate: enforced
   /api/v1/admin/incoming-transfers/{transfer_id}/iban:
     get:
-      description: "field sender is sender_iban_masked's full form (the sender's account, maybe a natural person's), return_target the return's target (return.target_iban_masked), for the return EFT. An IBAN the transfer does not hold is 404. X-Koro-Access-Reason (10–500 characters) is mandatory (422 without it) and every call is audited with it like a break-glass read (BE-129); the rate class is break_glass. The answer is never cached: keep the number in the component's memory only, for the time it is typed."
+      description: "field sender is sender_iban_masked's full form (the sender's account, maybe a natural person's), return_target the return's target (return.target_iban_masked), for the return EFT. An IBAN the transfer does not hold is 404. X-Koro-Access-Reason (10–500 characters) is mandatory (422 without it) and every call is audited with it like a break-glass read (BE-129); the rate class is break_glass. The answer is never cached: keep the number in the component's memory only, for the time it is typed. Platform staff who belong to the buying or the selling organization of the money (any role; the platform organization aside) hold no staff right here: 403 forbidden unless the membership itself allows the operation, before any re-authentication proof and recorded in the audit log (another admin does it)."
       operationId: adminRevealIncomingTransferIban
       parameters:
         - description: Incoming transfer ID (an unknown or malformed ID is 404)
@@ -22381,7 +22554,7 @@ paths:
       x-koro-terms-gate: enforced
   /api/v1/admin/incoming-transfers/{transfer_id}/match:
     post:
-      description: "One transaction: the transfer is matched, the payment captured, the order paid as far as the money goes (partial payments accumulate), the ledger posted and payment.captured emitted; any failure leaves the transfer unmatched. expected_order_no must be the order's reference code (422 payments.order_reference_mismatch). Money beyond what the order waits for opens an overpayment refund request to refund_iban (default: the sender's IBAN); its approval takes four eyes."
+      description: "One transaction: the transfer is matched, the payment captured, the order paid as far as the money goes (partial payments accumulate), the ledger posted and payment.captured emitted; any failure leaves the transfer unmatched. expected_order_no must be the order's reference code (422 payments.order_reference_mismatch). Money beyond what the order waits for opens an overpayment refund request to refund_iban (default: the sender's IBAN); its approval takes four eyes. Platform staff who belong to the buying or the selling organization of the money (any role; the platform organization aside) hold no staff right here: 403 forbidden unless the membership itself allows the operation, before any re-authentication proof and recorded in the audit log (another admin does it)."
       operationId: adminMatchIncomingTransfer
       parameters:
         - description: "Client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
@@ -22436,7 +22609,7 @@ paths:
       x-koro-terms-gate: enforced
   /api/v1/admin/incoming-transfers/{transfer_id}/receipt:
     get:
-      description: "BE-129: the receipt recorded with the transfer (receipt_file_id; a transfer_receipt upload), for the check of a receivable collection or a refund: a URL valid for 5 minutes, every download audited. A transfer without a receipt is 404; 409 files.not_clean until the virus scan clears the file."
+      description: "BE-129: the receipt recorded with the transfer (receipt_file_id; a transfer_receipt upload), for the check of a receivable collection or a refund: a URL valid for 5 minutes, every download audited. A transfer without a receipt is 404; 409 files.not_clean until the virus scan clears the file. Platform staff who belong to the buying or the selling organization of the money (any role; the platform organization aside) hold no staff right here: 403 forbidden unless the membership itself allows the operation, before any re-authentication proof and recorded in the audit log (another admin does it)."
       operationId: adminDownloadIncomingTransferReceipt
       parameters:
         - description: Incoming transfer ID (an unknown or malformed ID is 404)
@@ -22477,7 +22650,7 @@ paths:
       x-koro-surface: admin
   /api/v1/admin/incoming-transfers/{transfer_id}/replace-receipt:
     post:
-      description: "The people who record a transfer (adminCreateIncomingTransfer). receipt_file_id is a new transfer_receipt upload; a transfer without a receipt is 409 payments.invalid_state. Its receivable collections take the new receipt with it. Only when the file was rejected after its upload (found infected or not processable: its *_file_state is rejected; 409 files.not_rejected otherwise). The new file is a completed upload of the same purpose (422 otherwise; 409 files.rejected, files.not_clean or files.already_attached). Nothing else of the record changes; the rejected file stays on record (audit operation replace_rejected_file with both file IDs). Idempotency-Key optional."
+      description: "The people who record a transfer (adminCreateIncomingTransfer). receipt_file_id is a new transfer_receipt upload; a transfer without a receipt is 409 payments.invalid_state. Its receivable collections take the new receipt with it. Only when the file was rejected after its upload (found infected or not processable: its *_file_state is rejected; 409 files.not_rejected otherwise). The new file is a completed upload of the same purpose (422 otherwise; 409 files.rejected, files.not_clean or files.already_attached). Nothing else of the record changes; the rejected file stays on record (audit operation replace_rejected_file with both file IDs). Idempotency-Key optional. Platform staff who belong to the buying or the selling organization of the money (any role; the platform organization aside) hold no staff right here: 403 forbidden unless the membership itself allows the operation, before any re-authentication proof and recorded in the audit log (another admin does it)."
       operationId: adminReplaceIncomingTransferReceipt
       parameters:
         - description: "Optional client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
@@ -23582,7 +23755,7 @@ paths:
       x-koro-surface: admin
   /api/v1/admin/invoices/{invoice_id}/cancel:
     post:
-      description: An unissued invoice is cancelled; an issued one is cancelled and a credit note of it is planned (credit_note in the answer). A cancelled invoice or an issued credit note is final (409 billing.invalid_state).
+      description: "An unissued invoice is cancelled; an issued one is cancelled and a credit note of it is planned (credit_note in the answer). A cancelled invoice or an issued credit note is final (409 billing.invalid_state). Platform staff who belong to the issuing or the receiving organization of the invoice (any role; the platform organization aside) hold no staff right here: 403 forbidden unless the membership itself allows the operation, before any re-authentication proof and recorded in the audit log (another admin does it)."
       operationId: adminCancelInvoice
       parameters:
         - description: "Optional client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
@@ -23634,7 +23807,7 @@ paths:
       x-koro-terms-gate: enforced
   /api/v1/admin/invoices/{invoice_id}/verify:
     post:
-      description: "The number, date and amounts of the uploaded document match the planned invoice (issued: the PDF is e-mailed to the recipient) or not (mismatch with a note: the uploader side may upload again). The uploader cannot verify (403 authz.four_eyes_violation). Only an upload waiting for verification (409 billing.invalid_state). An issued invoice whose rejected PDF was replaced (pdf_replaced_at, no verified_at; BE-154b) is verified again: result issued only (422 otherwise; a wrong document is cancelled with a credit note), it stays issued and is not e-mailed again until verified."
+      description: "The number, date and amounts of the uploaded document match the planned invoice (issued: the PDF is e-mailed to the recipient) or not (mismatch with a note: the uploader side may upload again). The uploader cannot verify (403 authz.four_eyes_violation). Only an upload waiting for verification (409 billing.invalid_state). An issued invoice whose rejected PDF was replaced (pdf_replaced_at, no verified_at; BE-154b) is verified again: result issued only (422 otherwise; a wrong document is cancelled with a credit note), it stays issued and is not e-mailed again until verified. Platform staff who belong to the issuing or the receiving organization of the invoice (any role; the platform organization aside) hold no staff right here: 403 forbidden unless the membership itself allows the operation, before any re-authentication proof and recorded in the audit log (another admin does it)."
       operationId: adminVerifyInvoice
       parameters:
         - description: "Optional client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
@@ -23783,7 +23956,7 @@ paths:
       x-koro-surface: admin
   /api/v1/admin/legal-parties:
     post:
-      description: "kind payee: the legal side of a payee (foundation, university, association, institution). In the MVP a payee is a legal entity: an individual or a sole proprietorship is 422 parties.natural_person_payee (06 H-54). kind platform: Koro's own party (one row; 409 parties.platform_exists). The national ID (tckn, individuals only) is stored envelope-encrypted with a blind index and never returned."
+      description: "kind payee: the legal side of a payee (foundation, university, association, institution). In the MVP a payee is a legal entity: an individual or a sole proprietorship is 422 parties.natural_person_payee (06 H-54). kind platform: Koro's own party (one row; 409 parties.platform_exists). The national ID (tckn, individuals only) is stored envelope-encrypted with a blind index and never returned. Platform staff who belong to the party's organization, or to one that is paid through it, (any role; the platform organization aside) hold no staff right here: 403 forbidden unless the membership itself allows the operation, before any re-authentication proof and recorded in the audit log (another admin does it)."
       operationId: adminCreateLegalParty
       parameters:
         - description: "Optional client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
@@ -23909,7 +24082,7 @@ paths:
       x-koro-rate-limit: read_default
       x-koro-surface: admin
     patch:
-      description: If-Match is required (428/412). A change to a verified (or rejected) party sends it back to pending_verification. status inactive retires a party (kept for the financial records).
+      description: "If-Match is required (428/412). A change to a verified (or rejected) party sends it back to pending_verification. status inactive retires a party (kept for the financial records). Platform staff who belong to the party's organization, or to one that is paid through it, (any role; the platform organization aside) hold no staff right here: 403 forbidden unless the membership itself allows the operation, before any re-authentication proof and recorded in the audit log (another admin does it)."
       operationId: adminUpdateLegalParty
       parameters:
         - description: Legal party ID (an unknown or malformed ID is 404)
@@ -23963,7 +24136,7 @@ paths:
       x-koro-terms-gate: enforced
   /api/v1/admin/legal-parties/{party_id}/documents:
     post:
-      description: file_id is a party_document upload of the caller. For parties no organization surface reaches (a foundation before its payee, Koro's own party). Another admin verifies it.
+      description: "file_id is a party_document upload of the caller. For parties no organization surface reaches (a foundation before its payee, Koro's own party). Another admin verifies it. Platform staff who belong to the party's organization, or to one that is paid through it, (any role; the platform organization aside) hold no staff right here: 403 forbidden unless the membership itself allows the operation, before any re-authentication proof and recorded in the audit log (another admin does it)."
       operationId: adminUploadLegalPartyDocument
       parameters:
         - description: "Optional client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
@@ -24017,7 +24190,7 @@ paths:
       x-koro-terms-gate: enforced
   /api/v1/admin/legal-parties/{party_id}/ownership-correction:
     post:
-      description: "06 H-60: the party holds a tax ID it does not own (the real owner gets 409 parties.tax_id_taken). It is retired (inactive: out of the tax ID uniqueness) with the reason and the evidence, which is kept as a document of the party. Platform admins only; orders keep their buyer snapshot."
+      description: "06 H-60: the party holds a tax ID it does not own (the real owner gets 409 parties.tax_id_taken). It is retired (inactive: out of the tax ID uniqueness) with the reason and the evidence, which is kept as a document of the party. Platform admins only; orders keep their buyer snapshot. Platform staff who belong to the party's organization, or to one that is paid through it, (any role; the platform organization aside) hold no staff right here: 403 forbidden unless the membership itself allows the operation, before any re-authentication proof and recorded in the audit log (another admin does it)."
       operationId: adminCorrectLegalPartyOwnership
       parameters:
         - description: "Optional client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
@@ -24075,7 +24248,7 @@ paths:
       x-koro-terms-gate: enforced
   /api/v1/admin/legal-parties/{party_id}/verification:
     post:
-      description: verified needs the tax number and an address (422 parties.verification_incomplete); a party that is already decided or inactive is 409 parties.invalid_state.
+      description: "verified needs the tax number and an address (422 parties.verification_incomplete); a party that is already decided or inactive is 409 parties.invalid_state. Platform staff who belong to the party's organization, or to one that is paid through it, (any role; the platform organization aside) hold no staff right here: 403 forbidden unless the membership itself allows the operation, before any re-authentication proof and recorded in the audit log (another admin does it)."
       operationId: adminVerifyLegalParty
       parameters:
         - description: "Optional client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
@@ -24174,7 +24347,7 @@ paths:
       x-koro-surface: admin
   /api/v1/admin/legal-party-documents/{document_id}/replace-file:
     post:
-      description: "The people and checks of adminUploadLegalPartyDocument; file_id is a party_document upload of the caller (422 otherwise). The caller becomes the document's uploader and a verification is reset. Only when the file was rejected after its upload (found infected or not processable: its state is rejected; 409 files.not_rejected otherwise); 409 files.rejected, files.not_clean or files.already_attached for the new file. The rejected file stays on record (audit operation replace_rejected_file with both file IDs). Idempotency-Key optional."
+      description: "The people and checks of adminUploadLegalPartyDocument; file_id is a party_document upload of the caller (422 otherwise). The caller becomes the document's uploader and a verification is reset. Only when the file was rejected after its upload (found infected or not processable: its state is rejected; 409 files.not_rejected otherwise); 409 files.rejected, files.not_clean or files.already_attached for the new file. The rejected file stays on record (audit operation replace_rejected_file with both file IDs). Idempotency-Key optional. Platform staff who belong to the party's organization, or to one that is paid through it, (any role; the platform organization aside) hold no staff right here: 403 forbidden unless the membership itself allows the operation, before any re-authentication proof and recorded in the audit log (another admin does it)."
       operationId: adminReplaceLegalPartyDocumentFile
       parameters:
         - description: "Optional client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
@@ -24228,7 +24401,7 @@ paths:
       x-koro-terms-gate: enforced
   /api/v1/admin/legal-party-documents/{document_id}/verify:
     post:
-      description: Never by the document's uploader (403 authz.four_eyes_violation). A verified document is 409 parties.invalid_state; a file that is not scanned clean is 409 files.not_clean.
+      description: "Never by the document's uploader (403 authz.four_eyes_violation). A verified document is 409 parties.invalid_state; a file that is not scanned clean is 409 files.not_clean. Platform staff who belong to the party's organization, or to one that is paid through it, (any role; the platform organization aside) hold no staff right here: 403 forbidden unless the membership itself allows the operation, before any re-authentication proof and recorded in the audit log (another admin does it)."
       operationId: adminVerifyLegalPartyDocument
       parameters:
         - description: "Optional client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
@@ -24696,7 +24869,7 @@ paths:
       x-koro-surface: admin
   /api/v1/admin/offerings/{offering_id}/decision:
     post:
-      description: Its creator never decides it (403 authz.four_eyes_violation). An approval puts it on sale — after the payee, its bank account and a commerce policy are checked again — unless its university still has to approve it (it waits). A rejection sends it back to draft with the reason.
+      description: "Its creator never decides it (403 authz.four_eyes_violation). An approval puts it on sale — after the payee, its bank account and a commerce policy are checked again — unless its university still has to approve it (it waits). A rejection sends it back to draft with the reason. Platform staff who belong to the selling organization (any role; the platform organization aside) hold no staff right here: 403 forbidden unless the membership itself allows the operation, before any re-authentication proof and recorded in the audit log (another admin does it)."
       operationId: adminDecideOffering
       parameters:
         - description: "Optional client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
@@ -24754,7 +24927,7 @@ paths:
       x-koro-terms-gate: enforced
   /api/v1/admin/order-lines/{line_id}/resolve-dispute:
     post:
-      description: "fulfilled: the line is delivered (admin). refund: the line is cancelled and all the money Koro holds of it (refund_amount, when given, must be that amount: no partial refund) waits for a refund that a finance admin opens under four eyes."
+      description: "fulfilled: the line is delivered (admin). refund: the line is cancelled and all the money Koro holds of it (refund_amount, when given, must be that amount: no partial refund) waits for a refund that a finance admin opens under four eyes. Platform staff who belong to the buying or a selling organization of the order (any role; the platform organization aside) hold no staff right here: 403 forbidden unless the membership itself allows the operation, before any re-authentication proof and recorded in the audit log (another admin does it)."
       operationId: adminResolveOrderLineDispute
       parameters:
         - description: "Optional client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
@@ -24808,7 +24981,7 @@ paths:
       x-koro-terms-gate: enforced
   /api/v1/admin/orders:
     get:
-      description: Newest placement first; order_no takes the reference code however it was typed.
+      description: Newest placement first; status may be repeated (an order of any of them); order_no takes the reference code however it was typed.
       operationId: adminListOrders
       parameters:
         - description: Page size
@@ -24830,21 +25003,26 @@ paths:
             description: Opaque cursor from next_cursor
             maxLength: 512
             type: string
-        - explode: false
+        - description: "Statuses (repeat the parameter: status=paid&status=completed); none: every status. The same set in any order is the same filter and keeps its cursor"
+          explode: true
           in: query
           name: status
           schema:
-            enum:
-              - awaiting_payment
-              - paid
-              - in_fulfilment
-              - completed
-              - cancelled
-              - expired
-              - partially_refunded
-              - refunded
-              - disputed
-            type: string
+            description: "Statuses (repeat the parameter: status=paid&status=completed); none: every status. The same set in any order is the same filter and keeps its cursor"
+            items:
+              enum:
+                - awaiting_payment
+                - paid
+                - in_fulfilment
+                - completed
+                - cancelled
+                - expired
+                - partially_refunded
+                - refunded
+                - disputed
+              type: string
+            maxItems: 9
+            type: array
         - description: The buying company
           explode: false
           in: query
@@ -24985,7 +25163,7 @@ paths:
       x-koro-surface: admin
   /api/v1/admin/orgs/{org_id}/entitlements:
     post:
-      description: "Grants a right by hand (pilot packages are sold offline; promotions). The grant is active at once and usable inside [valid_from, valid_to). Idempotency-Key is required: a retry replays the first grant. Rights go to companies only: another kind of org is 422 entitlements.org_not_company."
+      description: "Grants a right by hand (pilot packages are sold offline; promotions). The grant is active at once and usable inside [valid_from, valid_to). Idempotency-Key is required: a retry replays the first grant. Rights go to companies only: another kind of org is 422 entitlements.org_not_company. Platform staff who belong to the company (any role; the platform organization aside) hold no staff right here: 403 forbidden unless the membership itself allows the operation, before any re-authentication proof and recorded in the audit log (another admin does it)."
       operationId: adminGrantEntitlement
       parameters:
         - description: "Client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
@@ -25389,7 +25567,7 @@ paths:
       x-koro-surface: admin
   /api/v1/admin/payees:
     post:
-      description: Relates a payee legal party (kind payee) to the club or university it is paid for (draft until adminVerifyPayee). A natural person is 422 parties.natural_person_payee (06 H-54); a second open payee of the same party for the organization 409 parties.payee_exists.
+      description: "Relates a payee legal party (kind payee) to the club or university it is paid for (draft until adminVerifyPayee). A natural person is 422 parties.natural_person_payee (06 H-54); a second open payee of the same party for the organization 409 parties.payee_exists. Platform staff who belong to the payee's organization, or to the organization that is its legal party, (any role; the platform organization aside) hold no staff right here: 403 forbidden unless the membership itself allows the operation, before any re-authentication proof and recorded in the audit log (another admin does it)."
       operationId: adminCreatePayee
       parameters:
         - description: "Optional client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
@@ -25475,7 +25653,7 @@ paths:
       x-koro-terms-gate: exempt
   /api/v1/admin/payees/{payee_id}:
     patch:
-      description: If-Match is required (428/412). status suspended stops payouts, closed ends the payee (kept for the financial records). Making an active payee the default moves the organization's default to it.
+      description: "If-Match is required (428/412). status suspended stops payouts, closed ends the payee (kept for the financial records). Making an active payee the default moves the organization's default to it. Platform staff who belong to the payee's organization, or to the organization that is its legal party, (any role; the platform organization aside) hold no staff right here: 403 forbidden unless the membership itself allows the operation, before any re-authentication proof and recorded in the audit log (another admin does it)."
       operationId: adminUpdatePayee
       parameters:
         - description: Payee ID (an unknown, malformed or other organization's ID is 404)
@@ -25529,7 +25707,7 @@ paths:
       x-koro-terms-gate: enforced
   /api/v1/admin/payees/{payee_id}/bank-accounts:
     post:
-      description: "Requires re-authentication. The submitting admin is the first eye: the account starts pending_approval and a different admin approves it."
+      description: "Requires re-authentication. The submitting admin is the first eye: the account starts pending_approval and a different admin approves it. Platform staff who belong to the payee's organization, or to the organization that is its legal party, (any role; the platform organization aside) hold no staff right here: 403 forbidden unless the membership itself allows the operation, before any re-authentication proof and recorded in the audit log (another admin does it)."
       operationId: adminSubmitBankAccount
       parameters:
         - description: "Optional client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
@@ -25623,7 +25801,7 @@ paths:
       x-koro-surface: admin
   /api/v1/admin/payees/{payee_id}/verify:
     post:
-      description: "draft, pending_verification or suspended → active. If-Match is required as for adminUpdatePayee (the payee's ETag: missing → 428, stale → 412, checked after the state; BE-129). The legal party must be verified (422 parties.verification_incomplete); an active or closed payee is 409 parties.invalid_state."
+      description: "draft, pending_verification or suspended → active. If-Match is required as for adminUpdatePayee (the payee's ETag: missing → 428, stale → 412, checked after the state; BE-129). The legal party must be verified (422 parties.verification_incomplete); an active or closed payee is 409 parties.invalid_state. Platform staff who belong to the payee's organization, or to the organization that is its legal party, (any role; the platform organization aside) hold no staff right here: 403 forbidden unless the membership itself allows the operation, before any re-authentication proof and recorded in the audit log (another admin does it)."
       operationId: adminVerifyPayee
       parameters:
         - description: "Optional client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
@@ -25750,7 +25928,7 @@ paths:
       x-koro-surface: admin
   /api/v1/admin/payments/direct-confirmations:
     post:
-      description: "Model C (the buyer pays the payees directly, Koro collects its fee): with the receipt of the buyer's transfer (a transfer_receipt upload) a finance admin records a direct_confirmed payment and the order is paid once Koro's fee is also complete. Fee capture and direct confirmation may arrive in either order. Confirmation is recorded once on an awaiting-payment order (409 orders.invalid_state otherwise). The direct amount never enters Koro's ledger; final settlement allocates only its fee and fee VAT."
+      description: "Model C (the buyer pays the payees directly, Koro collects its fee): with the receipt of the buyer's transfer (a transfer_receipt upload) a finance admin records a direct_confirmed payment and the order is paid once Koro's fee is also complete. Fee capture and direct confirmation may arrive in either order. Confirmation is recorded once on an awaiting-payment order (409 orders.invalid_state otherwise). The direct amount never enters Koro's ledger; final settlement allocates only its fee and fee VAT. Platform staff who belong to the buying or the selling organization of the money (any role; the platform organization aside) hold no staff right here: 403 forbidden unless the membership itself allows the operation, before any re-authentication proof and recorded in the audit log (another admin does it)."
       operationId: adminConfirmDirectPayment
       parameters:
         - description: "Client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
@@ -25834,7 +26012,7 @@ paths:
       x-koro-surface: admin
   /api/v1/admin/payments/{payment_id}/replace-evidence:
     post:
-      description: "The people who confirm a direct payment (adminConfirmDirectPayment). Only a payment with evidence (a model C direct payment; 409 payments.invalid_state otherwise); evidence_file_id is a new transfer_receipt upload. Only when the file was rejected after its upload (found infected or not processable: its *_file_state is rejected; 409 files.not_rejected otherwise). The new file is a completed upload of the same purpose (422 otherwise; 409 files.rejected, files.not_clean or files.already_attached). Nothing else of the record changes; the rejected file stays on record (audit operation replace_rejected_file with both file IDs). Idempotency-Key optional."
+      description: "The people who confirm a direct payment (adminConfirmDirectPayment). Only a payment with evidence (a model C direct payment; 409 payments.invalid_state otherwise); evidence_file_id is a new transfer_receipt upload. Only when the file was rejected after its upload (found infected or not processable: its *_file_state is rejected; 409 files.not_rejected otherwise). The new file is a completed upload of the same purpose (422 otherwise; 409 files.rejected, files.not_clean or files.already_attached). Nothing else of the record changes; the rejected file stays on record (audit operation replace_rejected_file with both file IDs). Idempotency-Key optional. Platform staff who belong to the buying or the selling organization of the money (any role; the platform organization aside) hold no staff right here: 403 forbidden unless the membership itself allows the operation, before any re-authentication proof and recorded in the audit log (another admin does it)."
       operationId: adminReplacePaymentEvidence
       parameters:
         - description: "Optional client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
@@ -25946,7 +26124,7 @@ paths:
       x-koro-rate-limit: read_default
       x-koro-surface: admin
     post:
-      description: "Takes the payee's payable lines (all, or the order_line_ids given: each must be payable, 409 ledger.line_not_payable; none: 422 ledger.nothing_payable) into a payout waiting for approval. The IBAN and holder of the payee's approved bank account are frozen on it (none: 409 parties.no_approved_account). Another finance admin approves it."
+      description: "Takes the payee's payable lines (all, or the order_line_ids given: each must be payable, 409 ledger.line_not_payable; none: 422 ledger.nothing_payable) into a payout waiting for approval. The IBAN and holder of the payee's approved bank account are frozen on it (none: 409 parties.no_approved_account). Another finance admin approves it. Platform staff who belong to the payee's organization, or to the organization the money is paid to, (any role; the platform organization aside) hold no staff right here: 403 forbidden unless the membership itself allows the operation, before any re-authentication proof and recorded in the audit log (another admin does it)."
       operationId: adminCreatePayout
       parameters:
         - description: "Client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
@@ -25993,7 +26171,7 @@ paths:
       x-koro-terms-gate: enforced
   /api/v1/admin/payouts/{payout_id}:
     get:
-      description: "The payout with its eyes, its items and, once paid, the receipt URL. The IBAN snapshot is masked (BE-129): the finance admin who types the EFT reveals it with adminRevealPayoutIban."
+      description: "The payout with its eyes, its items and, once paid, the receipt URL. The IBAN snapshot is masked (BE-129): the finance admin who types the EFT reveals it with adminRevealPayoutIban. Platform staff who belong to the payee's organization, or to the organization the money is paid to (the platform organization aside), read the payout without receipt_url and receipt_url_expires_at: the receipt may show the IBAN (BE-248)."
       operationId: adminGetPayout
       parameters:
         - in: path
@@ -26028,7 +26206,7 @@ paths:
       x-koro-surface: admin
   /api/v1/admin/payouts/{payout_id}/approve:
     post:
-      description: Requires re-authentication. The finance admin who created the payout cannot approve it (403 authz.four_eyes_violation). Only a payout waiting for approval (409 ledger.invalid_state); the frozen bank account must still be the payee's approved account (409 ledger.bank_account_changed).
+      description: "Requires re-authentication. The finance admin who created the payout cannot approve it (403 authz.four_eyes_violation). Only a payout waiting for approval (409 ledger.invalid_state); the frozen bank account must still be the payee's approved account (409 ledger.bank_account_changed). Platform staff who belong to the payee's organization, or to the organization the money is paid to, (any role; the platform organization aside) hold no staff right here: 403 forbidden unless the membership itself allows the operation, before any re-authentication proof and recorded in the audit log (another admin does it)."
       operationId: adminApprovePayout
       parameters:
         - description: "Optional client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
@@ -26081,7 +26259,7 @@ paths:
       x-koro-terms-gate: enforced
   /api/v1/admin/payouts/{payout_id}/cancel:
     post:
-      description: Only a payout waiting for approval or approved (409 ledger.invalid_state); its lines are payable again.
+      description: "Only a payout waiting for approval or approved (409 ledger.invalid_state); its lines are payable again. Platform staff who belong to the payee's organization, or to the organization the money is paid to, (any role; the platform organization aside) hold no staff right here: 403 forbidden unless the membership itself allows the operation, before any re-authentication proof and recorded in the audit log (another admin does it)."
       operationId: adminCancelPayout
       parameters:
         - description: "Optional client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
@@ -26133,7 +26311,7 @@ paths:
       x-koro-terms-gate: enforced
   /api/v1/admin/payouts/{payout_id}/iban:
     get:
-      description: "The IBAN frozen on the payout at creation (iban_masked's full form), for the EFT at the bank. X-Koro-Access-Reason (10–500 characters) is mandatory (422 without it) and every call is audited with it like a break-glass read (BE-129); the rate class is break_glass. The answer is never cached: keep the number in the component's memory only, for the time it is typed."
+      description: "The IBAN frozen on the payout at creation (iban_masked's full form), for the EFT at the bank. X-Koro-Access-Reason (10–500 characters) is mandatory (422 without it) and every call is audited with it like a break-glass read (BE-129); the rate class is break_glass. The answer is never cached: keep the number in the component's memory only, for the time it is typed. Platform staff who belong to the payee's organization, or to the organization the money is paid to, (any role; the platform organization aside) hold no staff right here: 403 forbidden unless the membership itself allows the operation, before any re-authentication proof and recorded in the audit log (another admin does it)."
       operationId: adminRevealPayoutIban
       parameters:
         - in: path
@@ -26180,7 +26358,7 @@ paths:
       x-koro-surface: admin
   /api/v1/admin/payouts/{payout_id}/mark-failed:
     post:
-      description: Only an approved payout (409 ledger.invalid_state); its lines are payable again.
+      description: "Only an approved payout (409 ledger.invalid_state); its lines are payable again. Platform staff who belong to the payee's organization, or to the organization the money is paid to, (any role; the platform organization aside) hold no staff right here: 403 forbidden unless the membership itself allows the operation, before any re-authentication proof and recorded in the audit log (another admin does it)."
       operationId: adminMarkPayoutFailed
       parameters:
         - description: "Optional client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
@@ -26232,7 +26410,7 @@ paths:
       x-koro-terms-gate: enforced
   /api/v1/admin/payouts/{payout_id}/mark-paid:
     post:
-      description: "After the EFT at the bank: the bank reference and the receipt (a payout_receipt upload) are required. In one transaction the ledger records the payout (payout_paid), the order lines are marked paid out and payout.paid is written. Only an approved payout (409 ledger.invalid_state)."
+      description: "After the EFT at the bank: the bank reference and the receipt (a payout_receipt upload) are required. In one transaction the ledger records the payout (payout_paid), the order lines are marked paid out and payout.paid is written. Only an approved payout (409 ledger.invalid_state). Platform staff who belong to the payee's organization, or to the organization the money is paid to, (any role; the platform organization aside) hold no staff right here: 403 forbidden unless the membership itself allows the operation, before any re-authentication proof and recorded in the audit log (another admin does it)."
       operationId: adminMarkPayoutPaid
       parameters:
         - description: "Optional client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
@@ -26284,7 +26462,7 @@ paths:
       x-koro-terms-gate: enforced
   /api/v1/admin/payouts/{payout_id}/replace-receipt:
     post:
-      description: "Only when the receipt was rejected after its upload (found infected or not processable: receipt_file_state = rejected; 409 files.not_rejected otherwise) and only for a paid payout (409 ledger.invalid_state). receipt_file_id is a new payout_receipt upload (422 otherwise; 409 files.rejected, files.not_clean or files.already_attached). The payout, its ledger entries and its bank reference do not change; the rejected file stays on record (audit). The same people as adminMarkPayoutPaid."
+      description: "Only when the receipt was rejected after its upload (found infected or not processable: receipt_file_state = rejected; 409 files.not_rejected otherwise) and only for a paid payout (409 ledger.invalid_state). receipt_file_id is a new payout_receipt upload (422 otherwise; 409 files.rejected, files.not_clean or files.already_attached). The payout, its ledger entries and its bank reference do not change; the rejected file stays on record (audit). The same people as adminMarkPayoutPaid. Platform staff who belong to the payee's organization, or to the organization the money is paid to, (any role; the platform organization aside) hold no staff right here: 403 forbidden unless the membership itself allows the operation, before any re-authentication proof and recorded in the audit log (another admin does it)."
       operationId: adminReplacePayoutReceipt
       parameters:
         - description: "Optional client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
@@ -26666,7 +26844,7 @@ paths:
       x-koro-rate-limit: read_default
       x-koro-surface: admin
     post:
-      description: Claims one whole unmatched incoming transfer with a bank reference and receipt against a paid-out line's outstanding debt. Financial fields come from the transfer and line. A different finance admin approves it. No automatic payout offset.
+      description: "Claims one whole unmatched incoming transfer with a bank reference and receipt against a paid-out line's outstanding debt. Financial fields come from the transfer and line. A different finance admin approves it. No automatic payout offset. Platform staff who belong to the organization whose payee owes the money (any role; the platform organization aside) hold no staff right here: 403 forbidden unless the membership itself allows the operation, before any re-authentication proof and recorded in the audit log (another admin does it)."
       operationId: adminCreateReceivableCollection
       parameters:
         - description: "Client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
@@ -26713,7 +26891,7 @@ paths:
       x-koro-terms-gate: enforced
   /api/v1/admin/receivable-collections/{collection_id}/approve:
     post:
-      description: A different finance admin re-authenticates; the collection, bank receipt and balanced cash/debt ledger entries commit together.
+      description: "A different finance admin re-authenticates; the collection, bank receipt and balanced cash/debt ledger entries commit together. Platform staff who belong to the organization whose payee owes the money (any role; the platform organization aside) hold no staff right here: 403 forbidden unless the membership itself allows the operation, before any re-authentication proof and recorded in the audit log (another admin does it)."
       operationId: adminApproveReceivableCollection
       parameters:
         - description: "Optional client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
@@ -26768,7 +26946,7 @@ paths:
       x-koro-terms-gate: enforced
   /api/v1/admin/receivable-collections/{collection_id}/reject:
     post:
-      description: Only requested collections. Releases the transfer for a corrected request or another finance operation; no ledger money moves.
+      description: "Only requested collections. Releases the transfer for a corrected request or another finance operation; no ledger money moves. Platform staff who belong to the organization whose payee owes the money (any role; the platform organization aside) hold no staff right here: 403 forbidden unless the membership itself allows the operation, before any re-authentication proof and recorded in the audit log (another admin does it)."
       operationId: adminRejectReceivableCollection
       parameters:
         - description: "Optional client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
@@ -26844,17 +27022,22 @@ paths:
             description: Opaque cursor from next_cursor
             maxLength: 512
             type: string
-        - explode: false
+        - description: "Statuses (repeat the parameter: status=accepted&status=rejected); none: every status. The same set in any order is the same filter and keeps its cursor"
+          explode: true
           in: query
           name: status
           schema:
-            enum:
-              - open
-              - in_review
-              - accepted
-              - rejected
-              - withdrawn
-            type: string
+            description: "Statuses (repeat the parameter: status=accepted&status=rejected); none: every status. The same set in any order is the same filter and keeps its cursor"
+            items:
+              enum:
+                - open
+                - in_review
+                - accepted
+                - rejected
+                - withdrawn
+              type: string
+            maxItems: 5
+            type: array
         - description: Only the waiting requests (open or in_review)
           explode: false
           in: query
@@ -26934,7 +27117,7 @@ paths:
       x-koro-surface: admin
   /api/v1/admin/refund-requests/{refund_request_id}/accept:
     post:
-      description: "A waiting request (409 payments.invalid_state), never by its requester (403). In one transaction a refund of the request's line and amount is requested (adminCreateRefund's rules: every limit again, 422 orders.refund_exceeds_paid; a line in an open payout 409 payments.line_in_payout): it draws from payment_id or, when empty, the order's oldest captured bank transfer that still holds the amount (422 when none does); its IBAN is target_iban or the buyer's, its reason refund_reason or the buyer's. Another finance admin approves the refund (four eyes). The buyer and the seller are told."
+      description: "A waiting request (409 payments.invalid_state), never by its requester (403). In one transaction a refund of the request's line and amount is requested (adminCreateRefund's rules: every limit again, 422 orders.refund_exceeds_paid; a line in an open payout 409 payments.line_in_payout): it draws from payment_id or, when empty, the order's oldest captured bank transfer that still holds the amount (422 when none does); its IBAN is target_iban or the buyer's, its reason refund_reason or the buyer's. Another finance admin approves the refund (four eyes). The buyer and the seller are told. Platform staff who belong to the buying or the selling organization of the money (any role; the platform organization aside) hold no staff right here: 403 forbidden unless the membership itself allows the operation, before any re-authentication proof and recorded in the audit log (another admin does it)."
       operationId: adminAcceptRefundRequest
       parameters:
         - description: "Client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
@@ -26989,7 +27172,7 @@ paths:
       x-koro-terms-gate: enforced
   /api/v1/admin/refund-requests/{refund_request_id}/reject:
     post:
-      description: A waiting request (409 payments.invalid_state), never by its requester (403); the reason is shown to the buyer and audited.
+      description: "A waiting request (409 payments.invalid_state), never by its requester (403); the reason is shown to the buyer and audited. Platform staff who belong to the buying or the selling organization of the money (any role; the platform organization aside) hold no staff right here: 403 forbidden unless the membership itself allows the operation, before any re-authentication proof and recorded in the audit log (another admin does it)."
       operationId: adminRejectRefundRequest
       parameters:
         - description: "Optional client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
@@ -27043,7 +27226,7 @@ paths:
       x-koro-terms-gate: enforced
   /api/v1/admin/refund-requests/{refund_request_id}/review:
     post:
-      description: Only an open request (409 payments.invalid_state); never by its requester (403 authz.four_eyes_violation). The buyer is told.
+      description: "Only an open request (409 payments.invalid_state); never by its requester (403 authz.four_eyes_violation). The buyer is told. Platform staff who belong to the buying or the selling organization of the money (any role; the platform organization aside) hold no staff right here: 403 forbidden unless the membership itself allows the operation, before any re-authentication proof and recorded in the audit log (another admin does it)."
       operationId: adminReviewRefundRequest
       parameters:
         - description: "Optional client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
@@ -27169,7 +27352,7 @@ paths:
       x-koro-rate-limit: read_default
       x-koro-surface: admin
     post:
-      description: "The refund waits for another finance admin's approval (requested; four eyes). It draws from one captured bank-transfer payment: an overpayment (no order_line_id), the money of an order cancelled or expired before it was paid in full (no order_line_id) or a line of a paid order (order_line_id required). Requested and approved refunds count against every limit (422 orders.refund_exceeds_paid). A line in a payout waiting for approval or for its transfer is 409 payments.line_in_payout; a line already paid out is refunded and its seller part claimed back from the payee."
+      description: "The refund waits for another finance admin's approval (requested; four eyes). It draws from one captured bank-transfer payment: an overpayment (no order_line_id), the money of an order cancelled or expired before it was paid in full (no order_line_id) or a line of a paid order (order_line_id required). Requested and approved refunds count against every limit (422 orders.refund_exceeds_paid). A line in a payout waiting for approval or for its transfer is 409 payments.line_in_payout; a line already paid out is refunded and its seller part claimed back from the payee. Platform staff who belong to the buying or the selling organization of the money (any role; the platform organization aside) hold no staff right here: 403 forbidden unless the membership itself allows the operation, before any re-authentication proof and recorded in the audit log (another admin does it)."
       operationId: adminCreateRefund
       parameters:
         - description: "Client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
@@ -27256,7 +27439,7 @@ paths:
       x-koro-surface: admin
   /api/v1/admin/refunds/{refund_id}/approve:
     post:
-      description: Requires re-authentication. The requester never approves (403 authz.four_eyes_violation); only a requested refund (409 payments.invalid_state). The approval covers the target IBAN.
+      description: "Requires re-authentication. The requester never approves (403 authz.four_eyes_violation); only a requested refund (409 payments.invalid_state). The approval covers the target IBAN. Platform staff who belong to the buying or the selling organization of the money (any role; the platform organization aside) hold no staff right here: 403 forbidden unless the membership itself allows the operation, before any re-authentication proof and recorded in the audit log (another admin does it)."
       operationId: adminApproveRefund
       parameters:
         - description: "Optional client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
@@ -27311,7 +27494,7 @@ paths:
       x-koro-terms-gate: enforced
   /api/v1/admin/refunds/{refund_id}/cancel:
     post:
-      description: Requires another finance admin and re-authentication. Only approved refunds; no ledger money moves.
+      description: "Requires another finance admin and re-authentication. Only approved refunds; no ledger money moves. Platform staff who belong to the buying or the selling organization of the money (any role; the platform organization aside) hold no staff right here: 403 forbidden unless the membership itself allows the operation, before any re-authentication proof and recorded in the audit log (another admin does it)."
       operationId: adminCancelRefund
       parameters:
         - description: "Optional client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
@@ -27366,7 +27549,7 @@ paths:
       x-koro-terms-gate: enforced
   /api/v1/admin/refunds/{refund_id}/complete:
     post:
-      description: "Only an approved refund (409 payments.invalid_state); the receipt (a refund_receipt upload) and the bank reference are required (422). One transaction: the refund completed, the payment's refunded amount, the order (orders.ApplyRefund; not for an overpayment), the ledger (refund_completed) and payment.refunded; any failure leaves the refund approved. Models A2 and B have no ledger template yet (422 ledger.model_not_enabled)."
+      description: "Only an approved refund (409 payments.invalid_state); the receipt (a refund_receipt upload) and the bank reference are required (422). One transaction: the refund completed, the payment's refunded amount, the order (orders.ApplyRefund; not for an overpayment), the ledger (refund_completed) and payment.refunded; any failure leaves the refund approved. Models A2 and B have no ledger template yet (422 ledger.model_not_enabled). Platform staff who belong to the buying or the selling organization of the money (any role; the platform organization aside) hold no staff right here: 403 forbidden unless the membership itself allows the operation, before any re-authentication proof and recorded in the audit log (another admin does it)."
       operationId: adminCompleteRefund
       parameters:
         - description: "Optional client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
@@ -27420,7 +27603,7 @@ paths:
       x-koro-terms-gate: enforced
   /api/v1/admin/refunds/{refund_id}/iban:
     get:
-      description: "The target IBAN (target_iban_masked's full form; maybe a natural person's), for the refund EFT. X-Koro-Access-Reason (10–500 characters) is mandatory (422 without it) and every call is audited with it like a break-glass read (BE-129); the rate class is break_glass. The answer is never cached: keep the number in the component's memory only, for the time it is typed."
+      description: "The target IBAN (target_iban_masked's full form; maybe a natural person's), for the refund EFT. X-Koro-Access-Reason (10–500 characters) is mandatory (422 without it) and every call is audited with it like a break-glass read (BE-129); the rate class is break_glass. The answer is never cached: keep the number in the component's memory only, for the time it is typed. Platform staff who belong to the buying or the selling organization of the money (any role; the platform organization aside) hold no staff right here: 403 forbidden unless the membership itself allows the operation, before any re-authentication proof and recorded in the audit log (another admin does it)."
       operationId: adminRevealRefundIban
       parameters:
         - description: Refund ID (an unknown or malformed ID is 404)
@@ -27469,7 +27652,7 @@ paths:
       x-koro-surface: admin
   /api/v1/admin/refunds/{refund_id}/mark-failed:
     post:
-      description: Requires another finance admin and re-authentication. Only approved refunds; completed refunds cannot be reversed here.
+      description: "Requires another finance admin and re-authentication. Only approved refunds; completed refunds cannot be reversed here. Platform staff who belong to the buying or the selling organization of the money (any role; the platform organization aside) hold no staff right here: 403 forbidden unless the membership itself allows the operation, before any re-authentication proof and recorded in the audit log (another admin does it)."
       operationId: adminMarkRefundFailed
       parameters:
         - description: "Optional client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
@@ -27524,7 +27707,7 @@ paths:
       x-koro-terms-gate: enforced
   /api/v1/admin/refunds/{refund_id}/reject:
     post:
-      description: Only a requested refund (409 payments.invalid_state); the requester may withdraw it this way. The note is audited.
+      description: "Only a requested refund (409 payments.invalid_state); the requester may withdraw it this way. The note is audited. Platform staff who belong to the buying or the selling organization of the money (any role; the platform organization aside) hold no staff right here: 403 forbidden unless the membership itself allows the operation, before any re-authentication proof and recorded in the audit log (another admin does it)."
       operationId: adminRejectRefund
       parameters:
         - description: "Optional client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
@@ -27578,7 +27761,7 @@ paths:
       x-koro-terms-gate: enforced
   /api/v1/admin/refunds/{refund_id}/replace-receipt:
     post:
-      description: "The people who complete a refund (adminCompleteRefund). Only a completed refund (409 payments.invalid_state); receipt_file_id is a new refund_receipt upload. The refund, its bank reference, the ledger and the order do not change. Only when the file was rejected after its upload (found infected or not processable: its *_file_state is rejected; 409 files.not_rejected otherwise). The new file is a completed upload of the same purpose (422 otherwise; 409 files.rejected, files.not_clean or files.already_attached). Nothing else of the record changes; the rejected file stays on record (audit operation replace_rejected_file with both file IDs). Idempotency-Key optional."
+      description: "The people who complete a refund (adminCompleteRefund). Only a completed refund (409 payments.invalid_state); receipt_file_id is a new refund_receipt upload. The refund, its bank reference, the ledger and the order do not change. Only when the file was rejected after its upload (found infected or not processable: its *_file_state is rejected; 409 files.not_rejected otherwise). The new file is a completed upload of the same purpose (422 otherwise; 409 files.rejected, files.not_clean or files.already_attached). Nothing else of the record changes; the rejected file stays on record (audit operation replace_rejected_file with both file IDs). Idempotency-Key optional. Platform staff who belong to the buying or the selling organization of the money (any role; the platform organization aside) hold no staff right here: 403 forbidden unless the membership itself allows the operation, before any re-authentication proof and recorded in the audit log (another admin does it)."
       operationId: adminReplaceRefundReceipt
       parameters:
         - description: "Optional client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
@@ -29638,6 +29821,7 @@ paths:
       x-koro-surface: public
   /api/v1/auth/email-change/confirm:
     post:
+      description: The new address replaces the current one. Every open password reset of the account (e-mail link, SMS code, reset_token) stops working.
       operationId: confirmEmailChange
       requestBody:
         content:
@@ -29757,7 +29941,7 @@ paths:
       x-koro-surface: public
   /api/v1/auth/password-resets/confirm:
     post:
-      description: Every session of the account is closed.
+      description: Every session of the account is closed. Every open password reset of the account (e-mail link, SMS code, reset_token) stops working.
       operationId: confirmPasswordReset
       requestBody:
         content:
@@ -29785,7 +29969,7 @@ paths:
       x-koro-surface: public
   /api/v1/auth/password-resets/sms/complete:
     post:
-      description: "The second step of the password reset by SMS (BE-240): reset_token of verifyPasswordResetSmsCode and the new password. An unknown, used or expired token, and one whose account may no longer reset by SMS (the holder's choice turned off, the number changed, a role arrived) or whose password changed meanwhile, are 422 identity.invalid_token. A password the policy refuses (422) leaves the token usable until it expires. Every session of the account is closed."
+      description: "The second step of the password reset by SMS (BE-240): reset_token of verifyPasswordResetSmsCode and the new password. An unknown, used or expired token, and one whose account may no longer reset by SMS (the holder's choice turned off, the number changed, a role arrived) or whose password changed meanwhile, are 422 identity.invalid_token. A password the policy refuses (422) leaves the token usable until it expires. Every session of the account is closed. Every open password reset of the account (e-mail link, SMS code, reset_token) stops working."
       operationId: completePasswordResetSms
       requestBody:
         content:
@@ -29814,7 +29998,7 @@ paths:
   /api/v1/auth/password-resets/sms/confirm:
     post:
       deprecated: true
-      description: "Deprecated (BE-240): the reset by SMS goes in two steps, verifyPasswordResetSmsCode (address and code → reset_token) then completePasswordResetSms (reset_token and new password); this single step stays for the clients that use it, with the same code, tries and limits. The code of requestPasswordReset with channel sms. A wrong, used or expired code, an unknown address, an account that may no longer reset by SMS (the holder's choice turned off, the number changed, a role arrived) and one above the daily ceiling of tries all answer 422 identity.invalid_sms_code. Every session of the account is closed. Past the address check, every answer takes at least 0.5 s (BE-195)."
+      description: "Deprecated (BE-240): the reset by SMS goes in two steps, verifyPasswordResetSmsCode (address and code → reset_token) then completePasswordResetSms (reset_token and new password); this single step stays for the clients that use it, with the same code, tries and limits. The code of requestPasswordReset with channel sms. A wrong, used or expired code, an unknown address, an account that may no longer reset by SMS (the holder's choice turned off, the number changed, a role arrived) and one above the daily ceiling of tries all answer 422 identity.invalid_sms_code. Every session of the account is closed. Every open password reset of the account (e-mail link, SMS code, reset_token) stops working. Past the address check, every answer takes at least 0.5 s (BE-195)."
       operationId: confirmPasswordResetSms
       requestBody:
         content:
@@ -30375,7 +30559,7 @@ paths:
       x-koro-terms-gate: enforced
   /api/v1/companies:
     get:
-      description: "The public company list (BE-120): active companies only — pending_review, suspended and closed ones are left out, with q and city too (searchOrgs?kind=company also lists suspended ones). q matches name and description (full text) or part of the name. sort=name for A-Z; default newest first."
+      description: "The public company list (BE-120): active companies only — pending_review, suspended and closed ones are left out, with q and city too (searchOrgs?kind=company also lists suspended ones). q matches name and description (full text) or part of the name. sector_code keeps the companies of one sector of listCompanySectors (422 for another code). sort=name for A-Z; default newest first."
       operationId: listCompanies
       parameters:
         - description: Page size
@@ -30410,6 +30594,14 @@ paths:
           name: city
           schema:
             maxLength: 60
+            type: string
+        - description: Only the companies of this sector (a code of listCompanySectors)
+          explode: false
+          in: query
+          name: sector_code
+          schema:
+            description: Only the companies of this sector (a code of listCompanySectors)
+            maxLength: 40
             type: string
         - description: name (A-Z); default newest first
           explode: false
@@ -30480,6 +30672,35 @@ paths:
       x-koro-rate-limit: write_default
       x-koro-surface: self
       x-koro-terms-gate: enforced
+  /api/v1/company-sectors:
+    get:
+      description: "The sector catalog (BE-243) in display order, other last: the codes createCompany, updateOrg and listCompanies take, with their Turkish and English names. The same for every caller and cacheable (Cache-Control: public)."
+      operationId: listCompanySectors
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CompanySectorList"
+          description: OK
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Error
+      summary: List the company sectors
+      tags:
+        - orgs
+      x-koro-action: orgs.org.search
+      x-koro-rate-limit: read_default
+      x-koro-surface: public
   /api/v1/departments/{department_id}:
     get:
       description: Names a stored department_id (a student profile, a segment; BE-166). A closed department is returned with is_active false; a department of an inactive university is 404 except for platform admins.
@@ -31570,7 +31791,7 @@ paths:
       x-koro-rate-limit: read_default
       x-koro-surface: resource
     post:
-      description: "Verified students only (403 students.verification_required). The answers are validated against the current form version (form_version_id of an older version: 409 events.form_version_stale; field errors: 422 at body.answers.<key>). Every consent field answered true needs its consent text proof in consents. auto mode: confirmed (with a ticket) or, when full, waitlisted (waiting list open) or 409 events.capacity_full; manual mode: pending. One live registration per user (409 events.already_registered). Outside the registration window: 409 events.registration_closed. Idempotency-Key is required: a retry with the same key and body replays the first answer."
+      description: "Verified students only (403 students.verification_required). The answers are validated against the current form version (form_version_id of an older version: 409 events.form_version_stale; field errors: 422 at body.answers.<key>). Every consent field answered true needs its consent text proof in consents. auto mode: confirmed (with a ticket) or, when full, waitlisted (waiting list open: 201 with status waitlisted and waitlist_position, also when the last seat went while the form was open) or 409 events.capacity_full (no seat left and no waiting list: nothing was registered); manual mode: pending. One live registration per user (409 events.already_registered). Outside the registration window: 409 events.registration_closed. Idempotency-Key is required: a retry with the same key and body replays the first answer."
       operationId: createRegistration
       parameters:
         - description: Event ID
@@ -32440,6 +32661,7 @@ paths:
       x-koro-surface: public
   /api/v1/imported-events/{imported_event_id}:
     get:
+      description: An event that is over is still answered, with ended true, until its retention deletes it (7 days after its end by default); then, and for a hidden, rejected or promoted event, 404.
       operationId: getImportedEvent
       parameters:
         - in: path
@@ -32540,6 +32762,42 @@ paths:
       x-koro-rate-limit: token_confirm
       x-koro-surface: self
       x-koro-terms-gate: enforced
+  /api/v1/invitations/preview:
+    post:
+      description: "Read-only: the org and the role of the invitation, for the person who opened its link; the token from the invitation e-mail is in the body so that it never reaches a URL or an access log. As for acceptOrgInvitation, the invitation must be addressed to the signed-in account's e-mail. An unknown, used, revoked or expired token, another account's invitation and a closed org's are the same 404. Who sent the invitation is not shown."
+      operationId: previewOrgInvitation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PreviewInputBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvitationPreviewDTO"
+          description: OK
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Error
+      security:
+        - sessionCookie: []
+        - bearerAuth: []
+      summary: Show an invitation before accepting it
+      tags:
+        - orgs
+      x-koro-action: orgs.invitation.accept
+      x-koro-idempotency: optional
+      x-koro-rate-limit: token_confirm
+      x-koro-surface: self
+      x-koro-terms-gate: exempt
   /api/v1/invoices/{invoice_id}:
     get:
       description: The invoice with its lines, for its issuing and receiving organizations and finance.
@@ -32612,7 +32870,7 @@ paths:
       x-koro-surface: resource
   /api/v1/invoices/{invoice_id}/replace-pdf:
     post:
-      description: "BE-154b: only when the PDF was rejected after its upload (found infected or not processable: pdf_file_state = rejected; 409 files.not_rejected otherwise), of an uploaded invoice that waits for its verification or is issued (409 billing.invalid_state; a mismatch is uploaded again with uploadInvoice). pdf_file_id is an invoice_pdf PDF of the caller or of the issuing organization (422; 409 files.rejected, files.not_clean or files.already_attached). The people of uploadInvoice. The caller becomes the uploader and another finance admin verifies the new PDF (adminVerifyInvoice); an issued invoice stays issued with its number, ETTN, date and amounts, pdf_replaced_at is set and its verification is reset (until then only the uploader side and finance read the PDF). The rejected file stays on record (audit operation replace_rejected_file). Idempotency-Key optional."
+      description: "BE-154b: only when the PDF was rejected after its upload (found infected or not processable: pdf_file_state = rejected; 409 files.not_rejected otherwise), of an uploaded invoice that waits for its verification or is issued (409 billing.invalid_state; a mismatch is uploaded again with uploadInvoice). pdf_file_id is an invoice_pdf PDF of the caller or of the issuing organization (422; 409 files.rejected, files.not_clean or files.already_attached). The people of uploadInvoice. The caller becomes the uploader and another finance admin verifies the new PDF (adminVerifyInvoice); an issued invoice stays issued with its number, ETTN, date and amounts, pdf_replaced_at is set and its verification is reset (until then only the uploader side and finance read the PDF). The rejected file stays on record (audit operation replace_rejected_file). Idempotency-Key optional. Platform staff who belong to the issuing or the receiving organization of the invoice (any role; the platform organization aside) hold no staff right here: 403 forbidden unless the membership itself allows the operation, before any re-authentication proof and recorded in the audit log (another admin does it)."
       operationId: replaceInvoicePdf
       parameters:
         - description: "Optional client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
@@ -32664,7 +32922,7 @@ paths:
       x-koro-terms-gate: enforced
   /api/v1/invoices/{invoice_id}/upload:
     post:
-      description: The PDF (an invoice_pdf upload of the caller or of the issuing organization), the invoice number, the issue date and the document type of a planned invoice without a document, or of one whose upload was found not to match (409 billing.invalid_state otherwise). The issuing organization's admins upload its own service invoices (03 k29); finance uploads any. Another finance admin verifies it.
+      description: "The PDF (an invoice_pdf upload of the caller or of the issuing organization), the invoice number, the issue date and the document type of a planned invoice without a document, or of one whose upload was found not to match (409 billing.invalid_state otherwise). The issuing organization's admins upload its own service invoices (03 k29); finance uploads any. Another finance admin verifies it. Platform staff who belong to the issuing or the receiving organization of the invoice (any role; the platform organization aside) hold no staff right here: 403 forbidden unless the membership itself allows the operation, before any re-authentication proof and recorded in the audit log (another admin does it)."
       operationId: uploadInvoice
       parameters:
         - description: "Optional client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
@@ -34627,7 +34885,7 @@ paths:
       x-koro-surface: self
   /api/v1/me/memberships:
     get:
-      description: "Sensitive club memberships included (only for their owner). Default: pending and active."
+      description: "Sensitive club memberships included (only for their owner). Default: pending and active. A club names its university (org.university)."
       operationId: listMyMemberships
       parameters:
         - description: Page size
@@ -35140,7 +35398,7 @@ paths:
       x-koro-terms-gate: exempt
   /api/v1/me/notifications:
     get:
-      description: Newest first. Texts are fixed per notification kind and carry no personal data; data holds opaque IDs only.
+      description: Newest first. Texts are fixed per notification kind and carry no personal data; data holds opaque IDs only. source_org names the organization a notification comes from (name, page, logo as they are now).
       operationId: listMyNotifications
       parameters:
         - description: Page size
@@ -35315,7 +35573,7 @@ paths:
       x-koro-surface: self
   /api/v1/me/password:
     post:
-      description: "current_password is the re-authentication proof (MFA accounts add reauth.totp_code): missing → 403 identity.reauth_required, wrong → 403 identity.reauth_failed. The other sessions are closed."
+      description: "current_password is the re-authentication proof (MFA accounts add reauth.totp_code): missing → 403 identity.reauth_required, wrong → 403 identity.reauth_failed. The other sessions are closed. Every open password reset of the account (e-mail link, SMS code, reset_token) stops working."
       operationId: changeMyPassword
       requestBody:
         content:
@@ -37236,7 +37494,7 @@ paths:
       x-koro-surface: resource
   /api/v1/order-lines/{line_id}/mark-fulfilled:
     post:
-      description: "The seller says the line is delivered; the buyer's dispute window (the policy's days) starts. The order must be paid (409 orders.order_not_paid); a line that is not pending is 409 orders.invalid_state. evidence_file_id, optional, is a completed delivery_evidence upload (a photo or a PDF) of the selling organization (422 otherwise; 409 files.rejected or files.not_clean when the upload was rejected or found infected, 409 files.already_attached when another record uses it): it is attached to the line for good and the buyer's administrators, finance and platform admins see it (getOrderLineEvidence). The seller's admin reads back order_status = seller_status, the status of its own lines (Q-31, BE-141)."
+      description: "The seller says the line is delivered; the buyer's dispute window (the policy's days) starts. The order must be paid (409 orders.order_not_paid); a line that is not pending is 409 orders.invalid_state. evidence_file_id, optional, is a completed delivery_evidence upload (a photo or a PDF) of the selling organization (422 otherwise; 409 files.rejected or files.not_clean when the upload was rejected or found infected, 409 files.already_attached when another record uses it): it is attached to the line for good and the buyer's administrators, finance and platform admins see it (getOrderLineEvidence). The seller's admin reads back order_status = seller_status, the status of its own lines (Q-31, BE-141). Platform staff who belong to the buying or a selling organization of the order (any role; the platform organization aside) hold no staff right here: 403 forbidden unless the membership itself allows the operation, before any re-authentication proof and recorded in the audit log (another admin does it)."
       operationId: markOrderLineFulfilled
       parameters:
         - description: "Optional client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
@@ -37289,7 +37547,7 @@ paths:
       x-koro-terms-gate: enforced
   /api/v1/order-lines/{line_id}/replace-evidence:
     post:
-      description: "Only when the line's evidence was rejected after its upload (found infected or not processable: fulfillment_evidence_file_state = rejected; 409 files.not_rejected otherwise) and only while the line is open: marked inside its dispute window or disputed and unresolved, of an order that still delivers, nothing paid out (409 orders.invalid_state otherwise, and for a line without evidence; BE-158). evidence_file_id is a new completed delivery_evidence upload of the selling organization (422 otherwise) that the virus scan has already cleared (409 files.not_clean while it is pending; 409 files.rejected or files.already_attached). The delivery and its dispute window do not change; the rejected file stays on record (audit), the line shows fulfillment_evidence_replaced_at, and the buying company's administrators (and finance while the line is disputed) are notified. The same people as markOrderLineFulfilled (BE-154)."
+      description: "Only when the line's evidence was rejected after its upload (found infected or not processable: fulfillment_evidence_file_state = rejected; 409 files.not_rejected otherwise) and only while the line is open: marked inside its dispute window or disputed and unresolved, of an order that still delivers, nothing paid out (409 orders.invalid_state otherwise, and for a line without evidence; BE-158). evidence_file_id is a new completed delivery_evidence upload of the selling organization (422 otherwise) that the virus scan has already cleared (409 files.not_clean while it is pending; 409 files.rejected or files.already_attached). The delivery and its dispute window do not change; the rejected file stays on record (audit), the line shows fulfillment_evidence_replaced_at, and the buying company's administrators (and finance while the line is disputed) are notified. The same people as markOrderLineFulfilled (BE-154). Platform staff who belong to the buying or a selling organization of the order (any role; the platform organization aside) hold no staff right here: 403 forbidden unless the membership itself allows the operation, before any re-authentication proof and recorded in the audit log (another admin does it)."
       operationId: replaceOrderLineEvidence
       parameters:
         - description: "Optional client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
@@ -37380,7 +37638,7 @@ paths:
       x-koro-surface: resource
   /api/v1/orders/{order_id}/cancel:
     post:
-      description: Only an order awaiting payment (409 orders.invalid_state). Its units go back to the offerings and its pending rights are revoked; money already paid in part waits for a refund.
+      description: "Only an order awaiting payment (409 orders.invalid_state). Its units go back to the offerings and its pending rights are revoked; money already paid in part waits for a refund. Platform staff who belong to the buying or a selling organization of the order (any role; the platform organization aside) hold no staff right here: 403 forbidden unless the membership itself allows the operation, before any re-authentication proof and recorded in the audit log (another admin does it)."
       operationId: cancelOrder
       parameters:
         - description: "Optional client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
@@ -37833,7 +38091,7 @@ paths:
       x-koro-terms-gate: enforced
   /api/v1/orgs/{org_id}/contact-requests:
     get:
-      description: Newest first.
+      description: "Newest first. While the company is suspended, 403 orgs.org_suspended: nothing is deleted, it opens again when the suspension ends."
       operationId: listSentContactRequests
       parameters:
         - description: Company org ID (an unknown or malformed ID is 404)
@@ -37954,7 +38212,7 @@ paths:
       x-koro-terms-gate: enforced
   /api/v1/orgs/{org_id}/contact-requests/{request_id}:
     get:
-      description: The student appears under the company's pseudonym; once the student accepted, student_user_id links the level 3 profile.
+      description: "The student appears under the company's pseudonym; once the student accepted, student_user_id links the level 3 profile. While the company is suspended, 403 orgs.org_suspended: nothing is deleted, it opens again when the suspension ends."
       operationId: getSentContactRequest
       parameters:
         - description: Company org ID (an unknown or malformed ID is 404)
@@ -38055,7 +38313,7 @@ paths:
       x-koro-terms-gate: enforced
   /api/v1/orgs/{org_id}/conversations:
     get:
-      description: The conversations of accepted contact requests, last activity first, with the caller's unread count and the newest message.
+      description: "The conversations of accepted contact requests, last activity first, with the caller's unread count and the newest message. While the company is suspended, 403 orgs.org_suspended: nothing is deleted, it opens again when the suspension ends."
       operationId: listOrgConversations
       parameters:
         - description: Company org ID (an unknown or malformed ID is 404)
@@ -38119,6 +38377,7 @@ paths:
       x-koro-surface: org
   /api/v1/orgs/{org_id}/conversations/{conversation_id}:
     get:
+      description: "While the company is suspended, 403 orgs.org_suspended: nothing is deleted, it opens again when the suspension ends."
       operationId: getOrgConversation
       parameters:
         - description: Company org ID (an unknown or malformed ID is 404)
@@ -38210,7 +38469,7 @@ paths:
       x-koro-terms-gate: exempt
   /api/v1/orgs/{org_id}/conversations/{conversation_id}/messages:
     get:
-      description: Newest first; next_cursor pages back to older messages.
+      description: "Newest first; next_cursor pages back to older messages. While the company is suspended, 403 orgs.org_suspended: nothing is deleted, it opens again when the suspension ends."
       operationId: listOrgConversationMessages
       parameters:
         - description: Company org ID (an unknown or malformed ID is 404)
@@ -39695,7 +39954,7 @@ paths:
       x-koro-rate-limit: read_default
       x-koro-surface: org
     patch:
-      description: "If-Match with the ETag of getOrgLegalParty is required: missing → 428, stale → 412. A change to a verified (or rejected) party sends it back to pending_verification; orders keep their own snapshot."
+      description: "If-Match with the ETag of getOrgLegalParty is required: missing → 428, stale → 412. A change to a verified (or rejected) party sends it back to pending_verification; orders keep their own snapshot. Finance and platform admins who belong to this organization act with that membership only; those who belong to another organization of the party (its own, or one that is paid through it) are refused as platform staff: 403 forbidden, before any re-authentication proof and recorded in the audit log (another admin does it). The platform organization does not count."
       operationId: updateLegalParty
       parameters:
         - description: Organization ID (an unknown or malformed ID is 404)
@@ -39757,7 +40016,7 @@ paths:
       x-koro-terms-gate: enforced
   /api/v1/orgs/{org_id}/legal-parties/{party_id}/documents:
     post:
-      description: file_id is a party_document upload (createUpload, then completeUpload) of the caller or of this organization; any other file is 422. Finance verifies the document later.
+      description: "file_id is a party_document upload (createUpload, then completeUpload) of the caller or of this organization; any other file is 422. Finance verifies the document later. Finance and platform admins who belong to this organization act with that membership only; those who belong to another organization of the party (its own, or one that is paid through it) are refused as platform staff: 403 forbidden, before any re-authentication proof and recorded in the audit log (another admin does it). The platform organization does not count."
       operationId: uploadLegalPartyDocument
       parameters:
         - description: "Optional client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
@@ -39876,7 +40135,7 @@ paths:
       x-koro-surface: org
   /api/v1/orgs/{org_id}/legal-parties/{party_id}/documents/{document_id}/replace-file:
     post:
-      description: "The people and checks of uploadLegalPartyDocument; file_id is a party_document upload of the caller or of this organization (422 otherwise). The caller becomes the document's uploader and a verification is reset (another finance admin verifies the new file; 06 H-60). A document of another party is 404. Only when the file was rejected after its upload (found infected or not processable: its state is rejected; 409 files.not_rejected otherwise); 409 files.rejected, files.not_clean or files.already_attached for the new file. The rejected file stays on record (audit operation replace_rejected_file with both file IDs). Idempotency-Key optional."
+      description: "The people and checks of uploadLegalPartyDocument; file_id is a party_document upload of the caller or of this organization (422 otherwise). The caller becomes the document's uploader and a verification is reset (another finance admin verifies the new file; 06 H-60). A document of another party is 404. Only when the file was rejected after its upload (found infected or not processable: its state is rejected; 409 files.not_rejected otherwise); 409 files.rejected, files.not_clean or files.already_attached for the new file. The rejected file stays on record (audit operation replace_rejected_file with both file IDs). Idempotency-Key optional. Finance and platform admins who belong to this organization act with that membership only; those who belong to another organization of the party (its own, or one that is paid through it) are refused as platform staff: 403 forbidden, before any re-authentication proof and recorded in the audit log (another admin does it). The platform organization does not count."
       operationId: replaceLegalPartyDocumentFile
       parameters:
         - description: "Optional client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
@@ -40592,7 +40851,7 @@ paths:
       x-koro-terms-gate: enforced
   /api/v1/orgs/{org_id}/orders:
     get:
-      description: Newest placement first. event_id keeps the orders with a line of that event (one that did not drop out of its unpaid order), the orders of the event row of getCompanyStats sponsorship (BE-199); an event the company bought nothing of gives an empty list.
+      description: "Newest placement first. status may be repeated: an order of any of them. event_id keeps the orders with a line of that event (one that did not drop out of its unpaid order), the orders of the event row of getCompanyStats sponsorship (BE-199); an event the company bought nothing of gives an empty list."
       operationId: listOrgOrders
       parameters:
         - description: Organization ID (an unknown or malformed ID is 404)
@@ -40622,21 +40881,26 @@ paths:
             description: Opaque cursor from next_cursor
             maxLength: 512
             type: string
-        - explode: false
+        - description: "Statuses (repeat the parameter: status=paid&status=completed); none: every status. The same set in any order is the same filter and keeps its cursor"
+          explode: true
           in: query
           name: status
           schema:
-            enum:
-              - awaiting_payment
-              - paid
-              - in_fulfilment
-              - completed
-              - cancelled
-              - expired
-              - partially_refunded
-              - refunded
-              - disputed
-            type: string
+            description: "Statuses (repeat the parameter: status=paid&status=completed); none: every status. The same set in any order is the same filter and keeps its cursor"
+            items:
+              enum:
+                - awaiting_payment
+                - paid
+                - in_fulfilment
+                - completed
+                - cancelled
+                - expired
+                - partially_refunded
+                - refunded
+                - disputed
+              type: string
+            maxItems: 9
+            type: array
         - description: -placed_at (the only order)
           explode: false
           in: query
@@ -41111,7 +41375,7 @@ paths:
       x-koro-rate-limit: read_default
       x-koro-surface: org
     post:
-      description: "Requires re-authentication (reauth). The account waits for four eyes (pending_verification: a finance or platform admin checks the evidence and the holder, a different one approves); no money goes to it before. An invalid IBAN is 422 parties.iban_invalid, a pending submission of the payee 409 parties.bank_account_pending. Every admin of the organization and every finance admin is notified."
+      description: "Requires re-authentication (reauth). The account waits for four eyes (pending_verification: a finance or platform admin checks the evidence and the holder, a different one approves); no money goes to it before. An invalid IBAN is 422 parties.iban_invalid, a pending submission of the payee 409 parties.bank_account_pending. Every admin of the organization and every finance admin is notified. Finance and platform admins who belong to this organization act with that membership only; those who belong to the organization that is the payee's legal party are refused as platform staff: 403 forbidden, before any re-authentication proof and recorded in the audit log (another admin does it). The platform organization does not count."
       operationId: submitPayeeBankAccount
       parameters:
         - description: "Optional client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
@@ -41178,7 +41442,7 @@ paths:
       x-koro-terms-gate: enforced
   /api/v1/orgs/{org_id}/payees/{payee_id}/bank-accounts/{bank_account_id}/replace-evidence:
     post:
-      description: "Requires re-authentication; the people of submitPayeeBankAccount. Only while the account waits for an eye (409 parties.invalid_state; an approved account is submitted again), and an admin submission only by finance or platform admins (409). evidence_file_id is a bank_account_evidence upload of this organization or of the caller (422). An org submission waiting for the second eye goes back to pending_verification; the IBAN, the holder and the submitter do not change, and whoever uploaded the evidence may not verify or approve the account (403 authz.four_eyes_violation). An account of another payee is 404. Only when the file was rejected after its upload (found infected or not processable: its state is rejected; 409 files.not_rejected otherwise); 409 files.rejected, files.not_clean or files.already_attached for the new file. The rejected file stays on record (audit operation replace_rejected_file with both file IDs). Idempotency-Key optional."
+      description: "Requires re-authentication; the people of submitPayeeBankAccount. Only while the account waits for an eye (409 parties.invalid_state; an approved account is submitted again), and an admin submission only by finance or platform admins (409). evidence_file_id is a bank_account_evidence upload of this organization or of the caller (422). An org submission waiting for the second eye goes back to pending_verification; the IBAN, the holder and the submitter do not change, and whoever uploaded the evidence may not verify or approve the account (403 authz.four_eyes_violation). An account of another payee is 404. Only when the file was rejected after its upload (found infected or not processable: its state is rejected; 409 files.not_rejected otherwise); 409 files.rejected, files.not_clean or files.already_attached for the new file. The rejected file stays on record (audit operation replace_rejected_file with both file IDs). Idempotency-Key optional. Finance and platform admins who belong to this organization act with that membership only; those who belong to the organization that is the payee's legal party are refused as platform staff: 403 forbidden, before any re-authentication proof and recorded in the audit log (another admin does it). The platform organization does not count."
       operationId: replacePayeeBankAccountEvidence
       parameters:
         - description: "Optional client-generated key; a retry with the same key and body replays the first response (Idempotent-Replayed: true)"
@@ -41472,7 +41736,7 @@ paths:
       x-koro-rate-limit: read_default
       x-koro-surface: org
     post:
-      description: A public or followers post starts as a draft. A company post is always commercial. The body is Tiptap JSON of the allowed nodes and marks (422 otherwise; an unsafe link loses its link mark). Images are post_media uploads (createUpload) of the organization.
+      description: "A public or followers post starts as a draft; publish: true publishes it in the same request (publishPost's rules, all or nothing). A company post is always commercial. The body is Tiptap JSON of the allowed nodes and marks (422 otherwise; an unsafe link loses its link mark). Images are post_media uploads (createUpload) of the organization."
       operationId: createPost
       parameters:
         - description: Organization ID
@@ -41511,7 +41775,7 @@ paths:
       security:
         - sessionCookie: []
         - bearerAuth: []
-      summary: Create a post (draft)
+      summary: Create a post (draft, or published at once)
       tags:
         - feed
       x-koro-action: feed.post.create
@@ -41613,7 +41877,7 @@ paths:
       x-koro-terms-gate: enforced
   /api/v1/orgs/{org_id}/refund-requests:
     get:
-      description: "Newest first; filter by status, waiting ones (pending: open or in_review) or one order."
+      description: "Newest first; filter by status (repeat it: a request of any of them), waiting ones (pending: open or in_review) or one order."
       operationId: listOrgRefundRequests
       parameters:
         - description: Organization ID (an unknown or malformed ID is 404)
@@ -41643,17 +41907,22 @@ paths:
             description: Opaque cursor from next_cursor
             maxLength: 512
             type: string
-        - explode: false
+        - description: "Statuses (repeat the parameter: status=accepted&status=rejected); none: every status. The same set in any order is the same filter and keeps its cursor"
+          explode: true
           in: query
           name: status
           schema:
-            enum:
-              - open
-              - in_review
-              - accepted
-              - rejected
-              - withdrawn
-            type: string
+            description: "Statuses (repeat the parameter: status=accepted&status=rejected); none: every status. The same set in any order is the same filter and keeps its cursor"
+            items:
+              enum:
+                - open
+                - in_review
+                - accepted
+                - rejected
+                - withdrawn
+              type: string
+            maxItems: 5
+            type: array
         - description: Only the waiting requests (open or in_review)
           explode: false
           in: query
@@ -41802,17 +42071,22 @@ paths:
             description: Opaque cursor from next_cursor
             maxLength: 512
             type: string
-        - explode: false
+        - description: "Statuses (repeat the parameter: status=accepted&status=rejected); none: every status. The same set in any order is the same filter and keeps its cursor"
+          explode: true
           in: query
           name: status
           schema:
-            enum:
-              - open
-              - in_review
-              - accepted
-              - rejected
-              - withdrawn
-            type: string
+            description: "Statuses (repeat the parameter: status=accepted&status=rejected); none: every status. The same set in any order is the same filter and keeps its cursor"
+            items:
+              enum:
+                - open
+                - in_review
+                - accepted
+                - rejected
+                - withdrawn
+              type: string
+            maxItems: 5
+            type: array
         - description: Only the waiting requests (open or in_review)
           explode: false
           in: query
@@ -42414,15 +42688,15 @@ paths:
       x-koro-surface: org
   /api/v1/orgs/{org_id}/students/search:
     post:
-      description: "Read-only: the name filter is in the body so that it never reaches a URL or an access log (BE-128). Students with an active level 3 grant of this company (they accepted its contact request) and an active student verification, newest grant first; q filters by name. Minors never appear. next_cursor goes back in the body."
+      description: "Read-only: the filter is in the body so that it never reaches a URL or an access log (BE-128). Students with an active level 3 grant of this company (they accepted its contact request) and an active student verification, newest grant first; q filters by name or by the e-mail the student shares with this company (contact on getCompanyStudentProfile; BE-241). An e-mail that is not shared matches nothing, as an unknown one. Minors never appear. next_cursor goes back in the body."
       operationId: queryCompanyGrantedStudents
       parameters:
-        - description: Company org ID
+        - description: "Company org ID. While the company is suspended, 403 orgs.org_suspended: the grants stay and open again when the suspension ends (BE-245)"
           in: path
           name: org_id
           required: true
           schema:
-            description: Company org ID
+            description: "Company org ID. While the company is suspended, 403 orgs.org_suspended: the grants stay and open again when the suspension ends (BE-245)"
             format: uuid
             type: string
       requestBody:
@@ -42459,7 +42733,7 @@ paths:
       x-koro-terms-gate: exempt
   /api/v1/orgs/{org_id}/students/{user_id}:
     get:
-      description: The level 3 profile. Without an active grant of this company, or while the student's verification has lapsed, the student is not found (404, as an unknown student). The e-mail only when the student shares it; clubs only when the student shares them (never a sensitive club). Every read is audited.
+      description: The level 3 profile. Without an active grant of this company, or while the student's verification has lapsed, the student is not found (404, as an unknown student). The e-mail only when the student shares it; clubs only when the student shares them (never a sensitive club). Every read is audited. While the company is suspended, 403 orgs.org_suspended for every student (BE-245).
       operationId: getCompanyStudentProfile
       parameters:
         - description: Company org ID
@@ -42561,7 +42835,7 @@ paths:
       x-koro-terms-gate: enforced
   /api/v1/orgs/{org_id}/students/{user_id}/cv:
     get:
-      description: A signed URL of the student's current CV, valid for 1 minute. Without an active grant, while the student's verification has lapsed, or without a current CV, 404; 409 files.not_clean while the virus scan is pending. Every call is audited.
+      description: A signed URL of the student's current CV, valid for 1 minute. Without an active grant, while the student's verification has lapsed, or without a current CV, 404; 409 files.not_clean while the virus scan is pending. Every call is audited. While the company is suspended, 403 orgs.org_suspended for every student (BE-245).
       operationId: downloadCompanyStudentCv
       parameters:
         - description: Company org ID
@@ -42606,7 +42880,7 @@ paths:
       x-koro-surface: org
   /api/v1/orgs/{org_id}/targeted-posts:
     post:
-      description: "A segment draft: the audience is a saved segment of the organization or an inline definition (OR inside a dimension, AND across). A club addresses its own members (club:<id>, a sensitive club too) without the k ≥ 10 rule; a university narrows its own university; a company targets any non-sensitive audience of at least 10 students and spends one targeted_post unit (403 entitlements.not_entitled without one). The audience is fixed here: it never changes, deleting the draft gives the unit back. Each call spends one unit of the organization's daily count budget (429). With dispatch, the audience is notified once the post is published (createDispatch's rules, in the same transaction)."
+      description: "A segment draft: the audience is a saved segment of the organization or an inline definition (OR inside a dimension, AND across). A club addresses its own members (club:<id>, a sensitive club too) without the k ≥ 10 rule; a university narrows its own university; a company targets any non-sensitive audience of at least 10 students and spends one targeted_post unit (403 entitlements.not_entitled without one). The audience is fixed here: it never changes, deleting the draft gives the unit back. Each call spends one unit of the organization's daily count budget (429). With dispatch, the audience is notified once the post is published (createDispatch's rules, in the same transaction). publish: true publishes the post in the same request (publishPost's rules, all or nothing)."
       operationId: createTargetedPost
       parameters:
         - description: Organization ID
@@ -42645,7 +42919,7 @@ paths:
       security:
         - sessionCookie: []
         - bearerAuth: []
-      summary: Create a targeted post (draft)
+      summary: Create a targeted post (draft, or published at once)
       tags:
         - feed
       x-koro-action: feed.post.create_targeted

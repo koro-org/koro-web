@@ -14,7 +14,6 @@ import type {
   ListImportedEventsParams,
 } from '@/lib/api/generated/model';
 
-import { isImportedEventEnded } from './time';
 import { type ImportedEventView, toImportedEventView, toImportedEventViews } from './view';
 
 export type ImportedEventQuery = Pick<
@@ -59,13 +58,11 @@ export async function loadImportedEventsSection(
 
 /**
  * Ayrıntı (`getImportedEvent`): gizli, kaldırılmış ya da silinmiş kayıt Go'da 404 → `null`. Go yayın etiketi göndermez:
- * kaldırılan kayıt en geç `minutes` ömrüyle 404 olur. `ended` okuma anında hesaplanır, aynı ömürle tazelenir.
+ * kaldırılan kayıt en geç `minutes` ömrüyle 404 olur. Biten etkinlik saklama sonuna kadar `ended` ile gelir (BE-242).
  */
 export async function loadImportedEvent(id: string): Promise<ImportedEventView | null> {
   'use cache';
   cacheLife('minutes');
   const dto = await fetchPublic<ImportedEventDTO>(getGetImportedEventUrl(encodeURIComponent(id)));
-  const event = dto && toImportedEventView(dto, serverEnv().KORO_PUBLIC_MEDIA_ORIGIN);
-  if (!event) return null;
-  return isImportedEventEnded(event, Date.now()) ? { ...event, ended: true } : event;
+  return dto && toImportedEventView(dto, serverEnv().KORO_PUBLIC_MEDIA_ORIGIN);
 }

@@ -41,7 +41,7 @@ beforeEach(() => {
 });
 
 describe('erişim izni veren öğrenciler', () => {
-  it('ada göre arama yalnız POST gövdesinde (q), adres çubuğuna ve istek dizgisine yazılmaz', async () => {
+  it('ada ya da e-postaya göre arama yalnız POST gövdesinde (q), adres çubuğuna ve istek dizgisine yazılmaz', async () => {
     const queries: unknown[] = [];
     server.use(
       getQueryCompanyGrantedStudentsMockHandler(async ({ request }) => {
@@ -58,7 +58,7 @@ describe('erişim izni veren öğrenciler', () => {
       `/sirket/${ORG}/kesif/erisim-verenler/${STUDENT}`,
     );
     const user = userEvent.setup();
-    await user.type(screen.getByLabelText('Ada göre ara'), 'Ece');
+    await user.type(screen.getByLabelText('Ad veya e-postaya göre ara'), 'Ece');
     await user.click(screen.getByRole('button', { name: 'Ara' }));
     expect(await screen.findByRole('link', { name: 'Ece Yılmaz' })).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Deniz Yılmaz' })).toBeNull();

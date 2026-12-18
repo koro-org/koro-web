@@ -7,6 +7,7 @@ import { useWatch } from 'react-hook-form';
 import { z } from 'zod';
 
 import { ApiForm } from '@/components/forms/api-form';
+import { ComboboxField } from '@/components/forms/combobox-field';
 import {
   FileField,
   SelectField,
@@ -21,6 +22,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
 import { SaveBar } from '@/components/ui/save-bar';
 import { toast } from '@/components/ui/toast';
+import { type SectorOption, sectorName } from '@/features/companies/sectors';
 import { SIZE_BANDS } from '@/features/companies/view';
 import { optionalFileSchema, UPLOAD_RULES, uploadAndAttach } from '@/features/files/upload';
 import {
@@ -52,7 +54,7 @@ import { TaxIdFields, useTaxIdLabels } from './tax-id-fields';
  * değişiklikler var." · "Değişiklikleri at" · "Bilgileri güncelle"; `SaveBar`). Yalnız değişen alanlar gider
  * (`dirtyValues`); logo seçildiyse önce `org_logo` yüklenir, kimliği aynı PATCH'e girer (`uploadAndAttach`; hata olursa
  * dosya silinir). Boş web sitesi, açıklama ve merkez şehri temizler (sözleşme); sektör, çalışan aralığı ve alan adının
- * "temizle" anlamı yok (boşsa gönderilmez).
+ * "temizle" anlamı yok (boşsa gönderilmez). Sektör Go'nun kataloğundan aramalı seçici (`sectors`; WEB-129).
  *
  * Vergi kimliği (BE-165/183/206; WEB-054, WEB-078, WEB-091 kuralları aynen): numara girdisi hiçbir zaman ön dolu değildir
  * (VKN yalnız Go'nun maskesiyle ipucunda, TCKN hiç); boş = değişmez, yazılırsa yalnız seçilen türün numarası gider
@@ -108,12 +110,15 @@ export type CompanySettingsView = {
 export function CompanySettingsForm({
   orgId,
   company,
+  sectors,
   etag,
   mfaEnabled,
   platformAdmin,
 }: {
   orgId: string;
   company: CompanySettingsView;
+  /** Sektör kataloğu (`loadCompanySectors`). */
+  sectors: readonly SectorOption[];
   etag?: string;
   /** Kanıt türü (`reauthKind`). */
   mfaEnabled: boolean;
@@ -127,6 +132,7 @@ export function CompanySettingsForm({
       <SettingsForm
         orgId={orgId}
         company={company}
+        sectors={sectors}
         version={version}
         mfaEnabled={mfaEnabled}
         platformAdmin={platformAdmin}
@@ -162,12 +168,14 @@ function StaleBox() {
 function SettingsForm({
   orgId,
   company,
+  sectors,
   version,
   mfaEnabled,
   platformAdmin,
 }: {
   orgId: string;
   company: CompanySettingsView;
+  sectors: readonly SectorOption[];
   version: EtagVersion;
   mfaEnabled: boolean;
   platformAdmin: boolean;
@@ -190,9 +198,14 @@ function SettingsForm({
     () => settingsSchema(currentKind, proofOpen ? kind : 'none'),
     [currentKind, proofOpen, kind],
   );
+  // Katalogdan önceki serbest kod: seçici boş kalır, kod ipucunda yazar; yeni sektör seçilmedikçe alan gönderilmez.
+  const legacySector =
+    company.sector_code && !sectorName(sectors, company.sector_code)
+      ? company.sector_code
+      : undefined;
   const defaults = {
     name: company.name,
-    sector_code: company.sector_code ?? '',
+    sector_code: legacySector ? '' : (company.sector_code ?? ''),
     size_band: company.size_band ?? '',
     hq_city: company.hq_city ?? '',
     website_url: company.website_url ?? '',
@@ -283,7 +296,12 @@ function SettingsForm({
           <section aria-labelledby="ayar-bilgiler" className={card}>
             <BolumBasligi id="ayar-bilgiler">{t('infoTitle')}</BolumBasligi>
             <TextField name="name" autoComplete="organization" required />
-            <TextField name="sector_code" spellCheck={false} hint={tDetails('sectorHint')} />
+            <ComboboxField
+              name="sector_code"
+              options={sectors}
+              placeholder={tDetails('chooseSector')}
+              hint={legacySector ? tDetails('sectorLegacy', { code: legacySector }) : undefined}
+            />
             <SelectField name="size_band" empty={tDetails('chooseSize')} options={sizes} />
             <TextField name="hq_city" autoComplete="address-level2" />
             <TextField name="website_url" type="url" inputMode="url" spellCheck={false} />

@@ -38,7 +38,7 @@ export async function renderSellerRefundRequests(
   search: SearchParams,
 ): Promise<ReactNode> {
   const status = enumParam(search, STATUS_PARAM, REFUND_REQUEST_STATUSES);
-  const filter = status ? { status } : {};
+  const filter = status ? { status: [status] } : {};
   const [t, tList, first] = await Promise.all([
     getTranslations('refundRequests.seller'),
     getTranslations('refundRequests'),

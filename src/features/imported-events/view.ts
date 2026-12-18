@@ -35,7 +35,7 @@ export type ImportedEventView = {
   /** BE-230: kopyalanmış afiş (yalnız public medya origin'i; `publicMediaUrl`). */
   imageUrl?: string;
   club?: { name: string; slug: string };
-  /** Bitti (`isImportedEventEnded`, okuma anında): sayfa açılır ama dizine girmez (WEB-131). */
+  /** Bitti (Go `ended`, BE-242): sayfa "Sona erdi" ile açılır, dizine girmez (WEB-131). */
   ended?: true;
 };
 
@@ -68,6 +68,7 @@ export function toImportedEventView(
     ...(dto.source_published_at ? { sourcePublishedAt: dto.source_published_at } : {}),
     ...(registrationUrl ? { registrationUrl } : {}),
     ...(imageUrl ? { imageUrl } : {}),
+    ...(dto.ended ? { ended: true as const } : {}),
     ...(dto.club?.slug ? { club: { name: dto.club.name, slug: dto.club.slug } } : {}),
   };
 }

@@ -32,6 +32,7 @@ describe('davetler', () => {
           invitation_id: INV,
           email: 'ece@ogr.edu.tr',
           role: 'club_admin',
+          created_at: '2026-10-26T10:00:00Z',
           expires_at: '2026-11-02T10:00:00Z',
         };
       }),
@@ -79,12 +80,14 @@ describe('davetler', () => {
               invitation_id: INV,
               email: 'ece@ogr.edu.tr',
               role: 'member',
+              created_at: '2026-10-26T10:00:00Z',
               expires_at: '2026-11-02T10:00:00Z',
             },
           ],
         }}
       />,
     );
+    expect(screen.getByText(/gönderildi: 26 Eki 2026/)).toBeTruthy();
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Daveti geri al' }));
     await user.click(screen.getByRole('button', { name: 'Evet: Daveti geri al' }));

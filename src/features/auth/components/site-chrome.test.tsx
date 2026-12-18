@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { createTranslator } from 'next-intl';
 import type { ReactElement, ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -30,12 +31,16 @@ const { SiteHeaderFor, SignInLinks, SiteAccount } = await import('./site-chrome'
 const { SiteSearch, SiteSearchButton } = await import('@/components/shell/site-search');
 
 const S = tr.site;
-const ME: Pick<MeDTO, 'user_id' | 'first_name' | 'last_name' | 'memberships' | 'platform_roles'> = {
+const ME: Pick<
+  MeDTO,
+  'user_id' | 'first_name' | 'last_name' | 'memberships' | 'platform_roles' | 'student'
+> = {
   user_id: '0190a000-0000-7000-8000-0000000000a1',
   first_name: 'Ada',
   last_name: 'Yılmaz',
   memberships: [{ org_id: 'o1', org_kind: 'club', role: 'club_admin' }],
   platform_roles: [],
+  student: { status: 'verified', university_name: 'Örnek Üniversitesi' },
 };
 
 type BarProps = {
@@ -104,5 +109,8 @@ describe('SiteAccount', () => {
     const account = screen.getByRole('button', { name: S.account.menu });
     expect(account.getAttribute('aria-label')).toBeNull();
     expect(account.querySelector('[aria-hidden="true"]')?.textContent).toBe('AY');
+    // Adın altında üniversite (BE-242).
+    await userEvent.setup().click(account);
+    expect(await screen.findByText('Örnek Üniversitesi')).toBeTruthy();
   });
 });

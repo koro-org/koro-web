@@ -143,11 +143,15 @@ describe('kulüp ve şirket süzgeçleri', () => {
     expect(readClubFilters({ kategori: 'workshop', sahiplenme: 'evet' })).toEqual({});
   });
 
-  it('şirket: q ve şehir', () => {
-    expect(readCompanyFilters({ ara: 'acme', sehir: 'İzmir', kategori: 'x' })).toEqual({
-      q: 'acme',
-      city: 'İzmir',
-    });
+  it('şirket: q, şehir ve sektör; katalogda olmayan sektör düşer', () => {
+    const sectors = ['software', 'other'];
+    expect(
+      readCompanyFilters(
+        { ara: 'acme', sehir: 'İzmir', sektor: 'software', kategori: 'x' },
+        sectors,
+      ),
+    ).toEqual({ q: 'acme', city: 'İzmir', sector_code: 'software' });
+    expect(readCompanyFilters({ sektor: 'yazilim' }, sectors)).toEqual({});
   });
 });
 

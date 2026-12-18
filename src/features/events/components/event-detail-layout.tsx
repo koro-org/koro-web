@@ -57,9 +57,9 @@ export function EventDetailLayout({
   cardLabel: string;
   /**
    * Eylem çubuğu (< 1024 px): kısa tarih; `action` kartla aynı yuva: birincil düğme (`data-slot="cta-action"`, sağda)
-   * ve tek satır (`data-slot="cta-note"`, tarihin altında).
+   * ve tek satır (`data-slot="cta-note"`, tarihin altında). Yoksa çubuk çizilmez (biten toplanan etkinlik).
    */
-  bar: { when: ReactNode; action?: ReactNode };
+  bar?: { when: ReactNode; action?: ReactNode };
   /** Kartın altındaki ikincil düğmeler (paylaş, takvime ekle). */
   secondary?: ReactNode;
   /** Gövde bölümleri (`DetailSection`). */
@@ -140,24 +140,26 @@ export function EventDetailLayout({
           </div>
         ) : null}
       </article>
-      <div
-        data-koro-eylem-cubugu=""
-        className="fixed inset-x-3 bottom-[calc(12px+env(safe-area-inset-bottom))] z-30 rounded-full bg-card py-2 pr-2 pl-5 shadow-[var(--golge-katman),inset_0_0_0_1px_var(--border)] sm:right-auto sm:left-1/2 sm:w-[min(560px,calc(100%-2*var(--kenar)))] sm:-translate-x-1/2 lg:hidden"
-      >
+      {bar ? (
         <div
-          className={cn(
-            'grid min-h-12 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 text-[13px] leading-[18px] text-muted-foreground',
-            '[&_[data-slot=cta-note]]:col-start-1 [&_[data-slot=cta-note]]:row-start-2 [&_[data-slot=cta-note]]:text-[13px] [&_[data-slot=cta-note]]:leading-[18px]',
-            '[&_[data-slot=cta-action]]:col-start-2 [&_[data-slot=cta-action]]:row-span-2 [&_[data-slot=cta-action]]:row-start-1',
-            '[&_[data-slot=cta-extra]]:hidden [&_[data-slot=cta-status]]:hidden',
-          )}
+          data-koro-eylem-cubugu=""
+          className="fixed inset-x-3 bottom-[calc(12px+env(safe-area-inset-bottom))] z-30 rounded-full bg-card py-2 pr-2 pl-5 shadow-[var(--golge-katman),inset_0_0_0_1px_var(--border)] sm:right-auto sm:left-1/2 sm:w-[min(560px,calc(100%-2*var(--kenar)))] sm:-translate-x-1/2 lg:hidden"
         >
-          <strong className="col-start-1 row-start-1 block text-[15px] leading-5 text-foreground tabular-nums">
-            {bar.when}
-          </strong>
-          {bar.action}
+          <div
+            className={cn(
+              'grid min-h-12 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 text-[13px] leading-[18px] text-muted-foreground',
+              '[&_[data-slot=cta-note]]:col-start-1 [&_[data-slot=cta-note]]:row-start-2 [&_[data-slot=cta-note]]:text-[13px] [&_[data-slot=cta-note]]:leading-[18px]',
+              '[&_[data-slot=cta-action]]:col-start-2 [&_[data-slot=cta-action]]:row-span-2 [&_[data-slot=cta-action]]:row-start-1',
+              '[&_[data-slot=cta-extra]]:hidden [&_[data-slot=cta-status]]:hidden',
+            )}
+          >
+            <strong className="col-start-1 row-start-1 block text-[15px] leading-5 text-foreground tabular-nums">
+              {bar.when}
+            </strong>
+            {bar.action}
+          </div>
         </div>
-      </div>
+      ) : null}
     </main>
   );
 }

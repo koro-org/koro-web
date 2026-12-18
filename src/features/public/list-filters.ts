@@ -17,6 +17,7 @@ export const CLUB_PARAM = 'kulup';
 export const FROM_PARAM = 'baslangic';
 export const TO_PARAM = 'bitis';
 export const CLAIMED_PARAM = 'sahiplenme';
+export const SECTOR_PARAM = 'sektor';
 
 /** Go `cleanQuery`: `q` 2-100 karakter (karakter = kod noktası). */
 export const SEARCH_MIN_LENGTH = 2;

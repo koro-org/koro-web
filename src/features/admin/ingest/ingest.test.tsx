@@ -222,6 +222,7 @@ const EVENT: AdminImportedEventDTO = {
   id: EV1,
   kind: 'imported',
   label: 'Otomatik toplandı',
+  ended: false,
   title: 'ArtLab atölyesi',
   starts_at: '2026-11-27T16:00:00Z',
   all_day: false,

@@ -5,12 +5,14 @@ import { useState } from 'react';
 import { z } from 'zod';
 
 import { ApiForm } from '@/components/forms/api-form';
+import { ComboboxField } from '@/components/forms/combobox-field';
 import { focusOnMount } from '@/components/forms/focus';
 import { SelectField, SubmitButton, TextField } from '@/components/forms/fields';
 import { istekKimligi, bolumHatasiMi } from '@/components/koro/panel/hata';
 import { cumleSinifi, YalinKart } from '@/components/koro/panel/panel-p2';
 import { HataKutusu, ikincilClassName } from '@/components/koro/panel/sayfa';
 import { buttonVariants } from '@/components/ui/button';
+import type { SectorOption } from '@/features/companies/sectors';
 import { SIZE_BANDS } from '@/features/companies/view';
 import { useClearSessionState } from '@/features/auth/session-cleanup';
 import { signInHref } from '@/features/public/components/sign-in-action';
@@ -35,7 +37,7 @@ import { TaxIdFields, useTaxIdLabels } from './tax-id-fields';
  * sonra `?next=` yeni şirketin paneline döner (durumu `OrgShell` ve genel bakış gösterir).
  *
  * Şema `CreateCompanyBody`'den (Orval Zod; kural kopyası yok); şirket alanları profil düzenlemeyle ortak
- * (`useCompanyFieldLabels`). Adres (slug) boşsa Go addan türetir. Vergi kimliği **zorunlu** (BE-165, Q-45; WEB-054): VKN ya da
+ * (`useCompanyFieldLabels`); sektör Go'nun kataloğundan (`sectors`; aramalı seçici, WEB-129). Adres (slug) boşsa Go addan türetir. Vergi kimliği **zorunlu** (BE-165, Q-45; WEB-054): VKN ya da
  * şahıs şirketi için TCKN + vergi dairesi (`TaxIdFields`; istemcide yalnız biçim, sağlama Go'da; gövdeye yalnız seçilen
  * türün numarası: `taxIdBody`); eksikse Go 422 `orgs.tax_id_required` alanların yanında. Fatura unvanı, adres ve MERSİS
  * kayıttan sonra yasal tarafla verilir. Kimin kayıt açabileceğine (reşit, platform rolü yok; 03 k-cmp) Go karar verir.
@@ -48,7 +50,7 @@ const schema = z
   .object({
     name: filled(C.name),
     slug: blankAsUndefined(C.slug),
-    sector_code: C.sector_code,
+    sector_code: filled(C.sector_code),
     // Boş seçim "değer yok" demektir; sözleşmenin zorunlu enum'u onu istemcide durdurur (istek gitmez).
     size_band: blankAsUndefined(C.size_band),
     hq_city: blankAsUndefined(C.hq_city),
@@ -67,7 +69,7 @@ type Created = { orgId: string; name: string };
 /** Gönderim ağ ya da sunucu hatasıyla düştüyse (bilgiler formda kalır): "Kaydın gönderilemedi." + istek kimliği. */
 type Failed = { requestId?: string };
 
-export function CompanyCreateForm() {
+export function CompanyCreateForm({ sectors }: { sectors: readonly SectorOption[] }) {
   const t = useTranslations('company.create');
   const tSize = useTranslations('companies.sizeBands');
   const companyLabels = useCompanyFieldLabels();
@@ -145,7 +147,12 @@ export function CompanyCreateForm() {
           ) : null}
           <TextField name="name" autoComplete="organization" required />
           <div className={twoColumns}>
-            <TextField name="sector_code" spellCheck={false} hint={t('sectorHint')} required />
+            <ComboboxField
+              name="sector_code"
+              options={sectors}
+              placeholder={t('chooseSector')}
+              required
+            />
             <SelectField
               name="size_band"
               empty={t('chooseSize')}

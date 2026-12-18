@@ -20,7 +20,7 @@ import {
 import { openOrgPage, type OrgRouteParams } from '@/features/org/server/context';
 import { guardOrgPage } from '@/features/org/server/guard';
 import { OrderListView } from '@/features/purchases/components/order-list';
-import { ORDER_STATUSES } from '@/features/purchases/params';
+import { ORDER_TAB_KEYS, ORDER_TABS } from '@/features/purchases/params';
 import { Link } from '@/i18n/navigation';
 import { getGetEventUrl, type getEventResponse } from '@/lib/api/generated/endpoints/events/events';
 import {
@@ -31,7 +31,7 @@ import {
 export const generateMetadata = companyTitle('orders');
 
 /** Durum sekmeleri (koro-design `siparisler.html`): Tümü · Ödeme bekliyor · Teslim sürüyor · Tamamlandı · İade ve itiraz. */
-const TABS = [undefined, 'awaiting_payment', 'in_fulfilment', 'completed', 'disputed'] as const;
+const TABS = [undefined, ...ORDER_TAB_KEYS];
 
 const withQuery = (path: string, query: Record<string, string>) => {
   const search = new URLSearchParams(query).toString();
@@ -61,10 +61,13 @@ export default async function Page({
       );
     }
     const search = await searchParams;
-    const status = enumParam(search, STATUS_PARAM, ORDER_STATUSES);
+    const tab = enumParam(search, STATUS_PARAM, ORDER_TAB_KEYS);
     const eventId = idParam(search, EVENT_PARAM);
-    const filter = { ...(status ? { status } : {}), ...(eventId ? { event_id: eventId } : {}) };
-    const query = { [STATUS_PARAM]: status, [EVENT_PARAM]: eventId };
+    const filter = {
+      ...(tab ? { status: [...ORDER_TABS[tab]] } : {}),
+      ...(eventId ? { event_id: eventId } : {}),
+    };
+    const query = { [STATUS_PARAM]: tab, [EVENT_PARAM]: eventId };
     const path = ctx.paths.company.orders;
     const [first, event] = await Promise.all([
       fetchMine<listOrgOrdersResponse>(
@@ -95,7 +98,7 @@ export default async function Page({
           ) : (
             <LinkTabs
               label={t('statusFilter')}
-              value={status ?? ''}
+              value={tab ?? ''}
               className="mb-0"
               items={TABS.map((value) => ({
                 value: value ?? '',
@@ -104,7 +107,13 @@ export default async function Page({
               }))}
             />
           )}
-          <OrderListView orgId={ctx.orgId} filter={filter} first={first} clearHref={path} />
+          <OrderListView
+            key={tab ?? ''}
+            orgId={ctx.orgId}
+            filter={filter}
+            first={first}
+            clearHref={path}
+          />
         </PanelSayfa>
       </main>
     );

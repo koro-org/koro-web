@@ -23,7 +23,7 @@ export type OrgView = {
   followerCount: number | null;
   /** Askıdaki org: sayfa açılır, dizine girmez. */
   suspended: boolean;
-  company?: { hqCity?: string; sizeBand?: string };
+  company?: { hqCity?: string; sizeBand?: string; sectorCode?: string };
 };
 
 /** `mediaOrigin`: `KORO_PUBLIC_MEDIA_ORIGIN` (yükleyici verir; yoksa görsel yok). */
@@ -47,6 +47,7 @@ export function toOrgView(dto: OrgPublicDTO, mediaOrigin?: string): OrgView {
           company: {
             hqCity: company.hq_city || undefined,
             sizeBand: company.size_band || undefined,
+            ...(company.sector_code ? { sectorCode: company.sector_code } : {}),
           },
         }
       : {}),

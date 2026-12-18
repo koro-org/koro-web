@@ -38,7 +38,7 @@ export default async function Page({
     const orderId = idParam(search, ORDER_PARAM);
     // Süzgeçsiz kuyruk karar bekleyenlerdir; siparişle süzülünce siparişin bütün talepleri.
     const query: AdminListRefundRequestsParams = {
-      ...(status ? { status } : orderId ? {} : { pending: true }),
+      ...(status ? { status: [status] } : orderId ? {} : { pending: true }),
       ...(orderId ? { order_id: orderId } : {}),
     };
     const [t, tList, first] = await Promise.all([

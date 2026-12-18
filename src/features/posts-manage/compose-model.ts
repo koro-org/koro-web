@@ -74,24 +74,27 @@ export function composeDefaults(reach: Reach): ComposeInput {
   return { ...content, kind: 'opportunity_call', reach, segment_id: '', channels: [] };
 }
 
-/** Herkese açık / takipçi duyurusunun gövdesi (`createPost`). */
+/** Herkese açık / takipçi duyurusunun gövdesi (`createPost`); `publish`: oluşturma ve yayımlama tek istek (BE-243). */
 export function composePostBody(values: ComposeValues, media?: MediaBody[]): PostWriteBody {
   const audience_kind: PostFormValues['audience_kind'] =
     values.reach === 'followers' ? 'followers' : 'public';
-  return createPostBody({ ...values, audience_kind }, media);
+  return { ...createPostBody({ ...values, audience_kind }, media), publish: true };
 }
 
-/** Hedefli duyurunun gövdesi (`createTargetedPost`): kayıtlı segment + seçilen kanallarla bildirim. */
+/** Hedefli duyurunun gövdesi (`createTargetedPost`): kayıtlı segment + seçilen kanallarla bildirim; tek istekte yayım. */
 export function composeTargetedBody(values: ComposeValues, media?: MediaBody[]): TargetedPostBody {
-  return targetedPostBody(
-    {
-      ...values,
-      audience_source: 'segment',
-      definition: EMPTY_DEFINITION_VALUES,
-      notify: values.channels.length > 0,
-      dispatch: { channels: values.channels },
-    },
-    {},
-    media,
-  );
+  return {
+    ...targetedPostBody(
+      {
+        ...values,
+        audience_source: 'segment',
+        definition: EMPTY_DEFINITION_VALUES,
+        notify: values.channels.length > 0,
+        dispatch: { channels: values.channels },
+      },
+      {},
+      media,
+    ),
+    publish: true,
+  };
 }

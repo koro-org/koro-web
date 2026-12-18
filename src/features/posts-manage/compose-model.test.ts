@@ -50,6 +50,7 @@ describe('Duyuru yaz sihirbazı modeli (WEB-114)', () => {
       body_json: expect.anything(),
       commercial_flag: true,
       audience_kind: 'followers',
+      publish: true,
     });
   });
 
@@ -64,6 +65,7 @@ describe('Duyuru yaz sihirbazı modeli (WEB-114)', () => {
     expect(composeTargetedBody(values)).toMatchObject({
       audience: { segment_id: 'seg-1' },
       dispatch: { channels: ['push', 'email'] },
+      publish: true,
     });
     const silent = parse({ kind: 'text', body_json: 'x', reach: 'targeted', segment_id: 's' });
     expect(composeTargetedBody(silent)).not.toHaveProperty('dispatch');

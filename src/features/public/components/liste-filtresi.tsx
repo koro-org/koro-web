@@ -1,5 +1,6 @@
 import { SearchIcon } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
+import type { ReactNode } from 'react';
 
 import { aramaGonderClass, aramaSimgesiClass } from '@/components/koro/arama-alani';
 import { CipBaglanti, CipGrubu } from '@/components/koro/cip';
@@ -48,11 +49,14 @@ export async function ListeFiltresi({
   path,
   search,
   groups,
+  selector,
 }: {
   /** Süzgeçsiz liste yolu. */
   path: string;
   search: ListeAramasi;
   groups: readonly ListeCipGrubu[];
+  /** Aramadan sonra çizilen kendi alanı olan süzgeç (şirketlerde aramalı sektör seçici; kendi değerini taşır). */
+  selector?: ReactNode;
 }) {
   const t = await getTranslations('public.filters');
   const query = compactQuery({
@@ -97,6 +101,7 @@ export async function ListeFiltresi({
           {t('submit')}
         </button>
       </div>
+      {selector}
       {selectGroups.map((group) => (
         <div key={group.name} className="min-w-0">
           <label htmlFor={fieldId(group.name)} className="sr-only">

@@ -29,6 +29,8 @@ export type ImportedEventDetailView = {
   posterUrl?: string;
   /** Dış kayıt formu (BE-230 `registration_url`; yalnız http(s)). */
   formUrl?: string;
+  /** Bitti (Go `ended`): "Sona erdi", birincil düğme yok; kaynak bağlantısı kalır. */
+  ended?: boolean;
   source: EtkinlikKaynagi;
   /** Eşleşmiş kulüp (public sayfa yolu). */
   club?: { name: string; href: string };
@@ -48,6 +50,7 @@ const TEXT_LINK =
  *   instagram.com · Sayfayı aç ↗"). **"Kayıt ol" hiçbir yerde yazılmaz.**
  * - Gövde: "Bilgi hatalı mı? Bildir" (`report`), "Etkinlikleri nereden topluyoruz? Kaynaklar", eşleşmiş kulüpte "Bu
  *   senin kulübün mü? Etkinliği yönet" (kulüp sayfasına: sahiplenme orada).
+ * - Biten etkinlik (S1 `durum=gecmis`): düğme yok, eylem çubuğu yok, kartta "Sona erdi" + kaynak satırı ("Sayfayı aç" bağlantısıyla).
  * - Gömme, Instagram simgesi yok. JSON-LD'yi sayfa `head` yuvasına koyar (`importedEventJsonLd`, WEB-131).
  */
 export function ImportedEventDetail({
@@ -66,7 +69,7 @@ export function ImportedEventDetail({
   const tEvents = useTranslations('events');
   const tCategories = useTranslations('events.categories');
   const format = useFormatter();
-  const formUrl = safeHttpUrl(event.formUrl);
+  const formUrl = event.ended ? undefined : safeHttpUrl(event.formUrl);
   const sourceUrl = event.source.url;
   let primary: ReactNode = null;
   if (formUrl) {
@@ -75,7 +78,7 @@ export function ImportedEventDetail({
         {tImported('openForm')}
       </ExternalAction>
     );
-  } else if (sourceUrl) {
+  } else if (sourceUrl && !event.ended) {
     primary = (
       <ExternalAction href={sourceUrl} newTab={t('newTab')}>
         {event.source.kind === 'instagram' ? tSource('viewOnInstagram') : t('viewPost')}
@@ -127,25 +130,32 @@ export function ImportedEventDetail({
       cardAlways
       card={
         <>
+          {event.ended ? (
+            <p className="m-0 text-sm text-muted-foreground">{tImported('ended')}</p>
+          ) : null}
           {primary}
           <KaynakSatiri
             source={event.source}
             timeZone={event.timeZone}
-            link={!!formUrl || !sourceUrl}
+            link={!!formUrl || !sourceUrl || event.ended === true}
           />
         </>
       }
-      bar={{
-        when: primary ? tImported('sourceLine', { host }) : formatEventStart(format, timing),
-        action: primary ? (
-          <>
-            {primary}
-            <p data-slot="cta-note" className="m-0">
-              {tImported('registerAtSource')}
-            </p>
-          </>
-        ) : undefined,
-      }}
+      bar={
+        event.ended
+          ? undefined
+          : {
+              when: primary ? tImported('sourceLine', { host }) : formatEventStart(format, timing),
+              action: primary ? (
+                <>
+                  {primary}
+                  <p data-slot="cta-note" className="m-0">
+                    {tImported('registerAtSource')}
+                  </p>
+                </>
+              ) : undefined,
+            }
+      }
     >
       <div className="flex flex-col gap-1 border-t pt-6">
         {report ? (

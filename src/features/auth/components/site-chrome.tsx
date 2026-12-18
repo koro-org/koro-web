@@ -18,7 +18,10 @@ import { LOGIN_PATH, TICKETS_PATH, NOTIFICATIONS_PATH, REGISTER_PATH } from '@/l
 import { areaLinks } from '../areas';
 import { getCurrentUser } from '../server/current-user';
 
-type Me = Pick<MeDTO, 'user_id' | 'first_name' | 'last_name' | 'memberships' | 'platform_roles'>;
+type Me = Pick<
+  MeDTO,
+  'user_id' | 'first_name' | 'last_name' | 'memberships' | 'platform_roles' | 'student'
+>;
 
 /**
  * Ana site ve öğrenci alanının üst çubuğu, oturum durumuna göre (koro-design S1, WEB-107). `me` yoksa: Etkinlikler ·
@@ -101,6 +104,7 @@ export async function SiteAccount({ me }: { me: Me }) {
       />
       <SiteAccountMenu
         name={name}
+        subtitle={me.student.university_name}
         labels={{
           trigger: t('account.menu'),
           profile: t('account.profile'),

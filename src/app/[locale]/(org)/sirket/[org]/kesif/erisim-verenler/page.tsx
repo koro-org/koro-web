@@ -16,8 +16,8 @@ export const generateMetadata = companyTitle('students');
 
 /**
  * Erişim verenler (WEB-013 `queryCompanyGrantedStudents` POST gövdesi, BE-046/BE-128 → WEB-114 koro-design
- * `erisim-verenler.html`): iletişim talebini kabul eden, doğrulanmış reşit öğrenciler; gizlilik notu, ada göre arama
- * (adrese ve istek dizgisine yazılmaz), tablo. Kişisel veri: sunucuda önbelleksiz.
+ * `erisim-verenler.html`): iletişim talebini kabul eden, doğrulanmış reşit öğrenciler; gizlilik notu, ada ya da
+ * e-postaya göre arama (adrese ve istek dizgisine yazılmaz), tablo. Kişisel veri: sunucuda önbelleksiz.
  */
 export default async function Page({ params }: OrgRouteParams) {
   const ctx = await openOrgPage(params, 'company');
