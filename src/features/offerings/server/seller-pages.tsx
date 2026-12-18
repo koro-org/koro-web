@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 
 import { SectionCard } from '@/components/ui/card';
+import { LinkRow } from '@/components/ui/link-row';
 import { fetchMine, fetchMineVersioned } from '@/features/me/server/fetch';
 import { FilterNav } from '@/features/org/components/filter-nav';
 import { enumParam, ORG_PAGE_SIZE, type SearchParams, STATUS_PARAM } from '@/features/org/list';
@@ -49,9 +50,9 @@ export async function renderSellerOfferings(
       <h1>{t('list.title')}</h1>
       <p>{t('list.intro')}</p>
       {sellerManagerHint(ctx.role) ? (
-        <p>
+        <LinkRow>
           <Link href={ctx.paths.newOffering}>{t('list.new')}</Link>
-        </p>
+        </LinkRow>
       ) : null}
       <FilterNav
         label={t('list.statusFilter')}

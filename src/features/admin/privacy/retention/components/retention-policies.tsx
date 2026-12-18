@@ -12,6 +12,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { CardList, CardListItem } from '@/components/ui/card-list';
 import { DescriptionList } from '@/components/ui/description-list';
 import { EmptyState } from '@/components/ui/empty-state';
+import { LinkRow } from '@/components/ui/link-row';
 import { AcknowledgeGate } from '@/features/company/components/acknowledge-gate';
 import {
   EMPTY_REAUTH,
@@ -132,11 +133,11 @@ function Policy({
           <DateTime iso={p.updated_at} />
         </dd>
       </DescriptionList>
-      <p>
+      <LinkRow>
         <Link href={{ pathname: ADMIN_PATHS.destructionLogs, query: { [POLICY_PARAM]: p.code } }}>
           {t('logsLink')}
         </Link>
-      </p>
+      </LinkRow>
       {canManage ? (
         <Fragment key={version.generation}>
           <StaleNotice stale={version.stale} />

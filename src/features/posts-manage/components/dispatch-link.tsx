@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { LinkRow } from '@/components/ui/link-row';
 import { Link } from '@/i18n/navigation';
 import { orgPanelPaths, type PanelKind } from '@/lib/routes';
 
@@ -16,8 +17,8 @@ export async function DispatchLink({
   if (!dispatchId) return null;
   const t = await getTranslations('postsManage');
   return (
-    <p>
+    <LinkRow>
       <Link href={orgPanelPaths(kind, orgId).dispatch(dispatchId)}>{t('dispatchLink')}</Link>
-    </p>
+    </LinkRow>
   );
 }

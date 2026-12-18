@@ -5,6 +5,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { SectionCard } from '@/components/ui/card';
 import { CardList, CardListItem } from '@/components/ui/card-list';
 import { EmptyState } from '@/components/ui/empty-state';
+import { LinkRow } from '@/components/ui/link-row';
 import { ClubCard } from '@/features/clubs/components/club-card';
 import { EventCardList } from '@/features/events/components/event-card-list';
 import { PostArticle } from '@/features/feed/components/post-list';
@@ -51,9 +52,9 @@ export async function ForYouSection({ view }: { view: RecommendationsView }) {
       ) : (
         <>
           {view.suggestInterests ? (
-            <p>
+            <LinkRow>
               <Link href={INTERESTS_PATH}>{t('interestsLink')}</Link>
-            </p>
+            </LinkRow>
           ) : null}
           {view.events.length === 0 &&
           view.clubs.length === 0 &&

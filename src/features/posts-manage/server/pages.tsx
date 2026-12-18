@@ -10,6 +10,7 @@ import { Badge, statusBadgeVariant } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { SectionCard } from '@/components/ui/card';
 import { DescriptionList } from '@/components/ui/description-list';
+import { LinkRow } from '@/components/ui/link-row';
 import { DuyuruKarti } from '@/features/company/insights/cards';
 import { companyAdminHint } from '@/features/company/roles';
 import { fetchMine } from '@/features/me/server/fetch';
@@ -274,9 +275,9 @@ export async function renderPost(
   return (
     <main id="main">
       <h1>{post.data.title || t(`form.kinds.${post.data.kind}`)}</h1>
-      <p>
+      <LinkRow>
         <Link href={ctx.paths.posts}>{t('backToList')}</Link>
-      </p>
+      </LinkRow>
       <DescriptionList>
         <dt>{t('list.status')}</dt>
         <dd>

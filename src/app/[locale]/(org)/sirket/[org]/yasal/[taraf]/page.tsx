@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
+import { LinkRow } from '@/components/ui/link-row';
 import { companyAdminHint } from '@/features/company/roles';
 import { DocumentUploadForm } from '@/features/legal-parties/components/documents';
 import { LegalPartyDetails } from '@/features/legal-parties/components/legal-party-details';
@@ -38,9 +39,9 @@ export default async function Page({ params }: OrgRouteParams<{ taraf: string }>
     const admin = companyAdminHint(ctx.role);
     return (
       <main id="main">
-        <p>
+        <LinkRow>
           <Link href={ctx.paths.legalParties}>{t('back')}</Link>
-        </p>
+        </LinkRow>
         <h1>{party.data.title}</h1>
         <LegalPartyDetails orgId={ctx.orgId} party={party.data} canUpload={admin} />
         {admin ? <EditPartyForm orgId={ctx.orgId} party={party.data} etag={party.etag} /> : null}

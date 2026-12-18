@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
+import { LinkRow } from '@/components/ui/link-row';
 import { companyTitle } from '@/features/company/metadata';
 import { companyAdminHint } from '@/features/company/roles';
 import { EvidenceFile } from '@/features/files/components/evidence-file';
@@ -37,9 +38,9 @@ export default async function Page({ params }: OrgRouteParams<{ talep: string }>
     const admin = companyAdminHint(ctx.role);
     return (
       <main id="main">
-        <p>
+        <LinkRow>
           <Link href={ctx.paths.company.refundRequests}>{t('back')}</Link>
-        </p>
+        </LinkRow>
         <h1>{t('detailTitle', { orderNo: r.order_no })}</h1>
         <RefundRequestSummary
           request={r}

@@ -4,6 +4,7 @@ import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 
+import { LinkRow } from '@/components/ui/link-row';
 import { fetchMine } from '@/features/me/server/fetch';
 import { EvidenceFile } from '@/features/files/components/evidence-file';
 import { FilterNav } from '@/features/org/components/filter-nav';
@@ -48,9 +49,9 @@ export async function renderSellerRefundRequests(
   ]);
   return (
     <main id="main">
-      <p>
+      <LinkRow>
         <Link href={ctx.paths.sales}>{t('salesBack')}</Link>
-      </p>
+      </LinkRow>
       <h1>{t('listTitle')}</h1>
       <p>{t('listIntro')}</p>
       <FilterNav
@@ -92,9 +93,9 @@ export async function renderSellerRefundRequest(
   ]);
   return (
     <main id="main">
-      <p>
+      <LinkRow>
         <Link href={ctx.paths.salesRefundRequests}>{t('back')}</Link>
-      </p>
+      </LinkRow>
       <h1>{t('detailTitle', { orderNo: r.order_no })}</h1>
       <p>{t('decisionNote')}</p>
       <RefundRequestSummary request={r} viewer="seller" orderHref={ctx.paths.sale(r.order_id)} />

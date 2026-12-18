@@ -1,5 +1,6 @@
 import { getLocale, getTranslations } from 'next-intl/server';
 
+import { LinkRow } from '@/components/ui/link-row';
 import { adminTitle } from '@/features/admin/metadata';
 import { CreateClubForm } from '@/features/admin/orgs/components/create-club-form';
 import { type AdminRouteParams, openAdminPage } from '@/features/admin/server/context';
@@ -20,9 +21,9 @@ export default async function Page({ params }: AdminRouteParams) {
   ]);
   return (
     <main id="main">
-      <p>
+      <LinkRow>
         <Link href={ADMIN_PATHS.orgs}>{t('back')}</Link>
-      </p>
+      </LinkRow>
       <h1>{t('title')}</h1>
       <p>{t('intro')}</p>
       <CreateClubForm

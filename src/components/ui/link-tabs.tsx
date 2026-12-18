@@ -1,6 +1,7 @@
 import { Link } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
 
+import { CurrentInViewList } from './current-in-view';
 import {
   siteTabListClassName,
   siteTabTriggerClassName,
@@ -14,7 +15,8 @@ import {
  *   enum/durum adrese yazılır; kişisel arama metni ve imleç yazılmaz.
  * - **Rota sekmeleri**: kayıt ayrıntısının alt sayfaları (`/kulup/[org]/etkinlikler/[e]/katilimcilar`).
  *
- * Sunucu bileşenidir (JS'siz de çalışır); seçili sekmeyi çağıran bilir (`value`, adresten). Seçili bağlantı
+ * Sunucu bileşenidir (JS'siz de çalışır; kayan şeritte seçili sekmeyi `CurrentInViewList` görünür alana getirir);
+ * seçili sekmeyi çağıran bilir (`value`, adresten). Seçili bağlantı
  * `aria-current="page"`, görünüm `Tabs` ile aynı (limon nokta). Sayaç adın yanında, eş genişlikli rakam.
  */
 export type LinkTabItem = {
@@ -43,7 +45,8 @@ export function LinkTabs({
 }) {
   return (
     <nav aria-label={label} data-slot="link-tabs" className={cn('mb-4', className)}>
-      <ul
+      <CurrentInViewList
+        current={value}
         className={cn(
           tabListClassName,
           site && [siteTabListClassName, 'gap-8'],
@@ -64,7 +67,7 @@ export function LinkTabs({
             </Link>
           </li>
         ))}
-      </ul>
+      </CurrentInViewList>
     </nav>
   );
 }

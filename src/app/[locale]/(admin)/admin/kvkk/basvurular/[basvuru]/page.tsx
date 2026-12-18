@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
+import { LinkRow } from '@/components/ui/link-row';
 import { adminTitle } from '@/features/admin/metadata';
 import { DsrActions } from '@/features/admin/privacy/dsr/components/dsr-actions';
 import { DsrDetail } from '@/features/admin/privacy/dsr/components/dsr-detail';
@@ -33,9 +34,9 @@ export default async function Page({ params }: AdminRouteParams<{ basvuru: strin
     ]);
     return (
       <main id="main">
-        <p>
+        <LinkRow>
           <Link href={ADMIN_PATHS.dataRequests}>{t('back')}</Link>
-        </p>
+        </LinkRow>
         <h1>{t(`types.${dsr.type}`)}</h1>
         <DsrDetail dsr={dsr} me={ctx.userId} canReadUsers={canHint(ctx.roles, 'userSearch')} />
         <DsrActions

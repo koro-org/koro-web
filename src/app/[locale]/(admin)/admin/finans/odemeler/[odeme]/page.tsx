@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { Badge, statusBadgeVariant } from '@/components/ui/badge';
 import { CardList, CardListItem } from '@/components/ui/card-list';
 import { DescriptionList } from '@/components/ui/description-list';
+import { LinkRow } from '@/components/ui/link-row';
 import { ReplacePaymentEvidence } from '@/features/admin/finance/components/evidence-replace';
 import { Eye, Field } from '@/features/admin/finance/components/eyes';
 import { RECORD_PARAM } from '@/features/admin/finance/model';
@@ -50,9 +51,9 @@ export default async function Page({ params }: AdminRouteParams<{ odeme: string 
     const money = (amount: number) => formatMoney(amount, p.currency);
     return (
       <main id="main">
-        <p>
+        <LinkRow>
           <Link href={F.payments}>{t('back')}</Link>
-        </p>
+        </LinkRow>
         <h1>{t('detailTitle', { amount: money(p.amount), orderNo: p.order_no })}</h1>
         <DescriptionList>
           <dt>{t('fields.status')}</dt>
@@ -96,11 +97,11 @@ export default async function Page({ params }: AdminRouteParams<{ odeme: string 
             }
           />
         </DescriptionList>
-        <p>
+        <LinkRow>
           <Link href={{ pathname: F.ledger, query: { [RECORD_PARAM]: p.payment_id } }}>
             {t('ledgerLink')}
           </Link>
-        </p>
+        </LinkRow>
         <section aria-labelledby="payment-splits-title">
           <h2 id="payment-splits-title">{t('splitsTitle')}</h2>
           {p.splits.length === 0 ? <p>{t('noSplits')}</p> : null}

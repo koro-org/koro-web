@@ -506,6 +506,10 @@
   :where(main p, main dl, main form, main fieldset, main table, main section) {
     margin-block-end: 1rem;
   }
+  /* Panelde aralığı `gap`'ten gelen kapta bölümün alt boşluğu üstüne eklenmez (aday, sipariş, sepet sütunları; WEB-142). */
+  :where([data-density='panel'] [class*='gap-'] > section) {
+    margin-block-end: 0;
+  }
   :where(main ul:not(nav ul), main ol:not(nav ol)) {
     padding-inline-start: 1.25rem;
     margin-block-end: 1rem;
@@ -1273,13 +1277,13 @@
 }
 
 /*
- * Panel yan menüsü (WEB-142): kısa ekranda liste kayar; kalan öğe olduğunu kenardaki çizgi rengi geçiş söyler. İlk iki
- * katman içerikle birlikte kayar ve uçta geçişi örter (betiksiz); renk menünün zemini.
+ * Panel yan menüsü (WEB-142): kısa ekranda liste kayar; kalan öğe olduğunu kenardaki ince, çizgi renginde iz söyler.
+ * İlk iki katman içerikle birlikte kayar ve uçta izi örter (betiksiz); renk menünün zemini.
  */
 @utility panel-kayan-liste {
   background:
-    linear-gradient(var(--secondary) 40%, transparent) top / 100% 32px no-repeat local,
-    linear-gradient(transparent, var(--secondary) 60%) bottom / 100% 32px no-repeat local,
-    linear-gradient(var(--input), transparent) top / 100% 10px no-repeat scroll,
-    linear-gradient(transparent, var(--input)) bottom / 100% 10px no-repeat scroll;
+    linear-gradient(var(--secondary) 50%, transparent) top / 100% 12px no-repeat local,
+    linear-gradient(transparent, var(--secondary) 50%) bottom / 100% 12px no-repeat local,
+    linear-gradient(var(--border), transparent) top / 100% 6px no-repeat scroll,
+    linear-gradient(transparent, var(--border)) bottom / 100% 6px no-repeat scroll;
 }

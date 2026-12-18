@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { LinkRow } from '@/components/ui/link-row';
 import { PayoutListView } from '@/features/admin/finance/payouts/components/payout-list';
 import { mapPage, toPayoutAdminView } from '@/features/admin/finance/view';
 import { ADMIN_PAGE_SIZE } from '@/features/admin/list';
@@ -48,9 +49,9 @@ export default async function Page({
         <h1>{t('title')}</h1>
         <p>{t('intro')}</p>
         {canHint(ctx.roles, 'payoutManage') ? (
-          <p>
+          <LinkRow>
             <Link href={ADMIN_PATHS.finance.payables}>{t('payablesLink')}</Link>
-          </p>
+          </LinkRow>
         ) : null}
         <FilterNav
           label={t('statusFilter')}

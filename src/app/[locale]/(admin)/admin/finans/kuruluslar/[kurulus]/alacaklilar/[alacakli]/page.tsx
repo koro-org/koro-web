@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 
 import { SectionCard } from '@/components/ui/card';
 import { CardList, CardListItem } from '@/components/ui/card-list';
+import { LinkList, LinkRow } from '@/components/ui/link-row';
 import { PAYEE_PARAM } from '@/features/admin/finance/model';
 import { PayeeAdminActions } from '@/features/admin/finance/payees/components/payee-admin';
 import { adminTitle } from '@/features/admin/metadata';
@@ -52,12 +53,12 @@ export default async function Page({
     const canManage = canHint(ctx.roles, 'payeeManage');
     return (
       <main id="main">
-        <p>
+        <LinkRow>
           <Link href={F.org(kurulus)}>{t('back')}</Link>
-        </p>
+        </LinkRow>
         <h1>{t('pageTitle', { title: data.payee.title })}</h1>
         <PayeeSummary payee={data.payee} balance={data.balance} />
-        <ul>
+        <LinkList>
           <li>
             <Link href={F.legalParty(data.payee.partyId)}>{t('partyLink')}</Link>
           </li>
@@ -76,7 +77,7 @@ export default async function Page({
           <li>
             <Link href={F.bankAccounts}>{t('bankAccountsLink')}</Link>
           </li>
-        </ul>
+        </LinkList>
         {canManage ? (
           <PayeeAdminActions payee={data.payee} protocolRef={data.protocolRef} etag={data.etag} />
         ) : null}

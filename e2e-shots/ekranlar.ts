@@ -181,6 +181,12 @@ async function kayitHesapAdimi(page: Page) {
   await page.getByRole('heading', { name: register.title }).waitFor();
 }
 
+/** Boş gönderilen form: alan hataları ve hata özeti (`ApiForm`); istek gitmez. */
+async function hataliGonder(page: Page, dugme: string) {
+  await page.getByRole('button', { name: dugme, exact: true }).click();
+  await page.getByRole('alert', { name: tr.forms.summaryTitle, exact: true }).waitFor();
+}
+
 /** Sepetin sekme kaydı (`features/purchases/cart/store.ts` şeması) yazılıp sayfa yenilenir. */
 async function sepetiDoldur(page: Page) {
   await page.evaluate(
@@ -323,8 +329,10 @@ const EK: readonly EkEkran[] = [
     hazirla: async (page) => {
       const { ad, tanim, tanimDugme } = tr.company.insights.olcum;
       const olcu = 'contact_acceptance_rate';
-      await page.getByLabel(tanimDugme.replace('{ad}', ad[olcu]), { exact: true }).click();
-      await page.getByText(tanim[olcu], { exact: true }).waitFor();
+      // Aynı tanım İletişim talepleri kartında da yazılı: ölçünün kendi bölgesine daralt.
+      const kutu = page.getByRole('region', { name: ad[olcu], exact: true });
+      await kutu.getByLabel(tanimDugme.replace('{ad}', ad[olcu]), { exact: true }).click();
+      await kutu.getByText(tanim[olcu], { exact: true }).waitFor();
     },
   },
   {
@@ -374,6 +382,39 @@ const EK: readonly EkEkran[] = [
     kullanici: 'yonetici',
     rota: `${SIRKET}/profil`,
     hazirla: (page) => seciciyiAc(page, tr.company.details.sector),
+  },
+  {
+    yuzey: 'panel',
+    anahtar: 'form-hatali-onay-kutusu',
+    ad: 'Dışa aktarma: boş gönderim (hatalı onay kutuları, işaretli radyo)',
+    kullanici: 'yonetici',
+    rota: fillPattern('/kulup/[org]/etkinlikler/[etkinlik]/disa-aktarma', routeParam),
+    hazirla: (page) => hataliGonder(page, tr.eventsManage.exports.submit),
+  },
+  {
+    yuzey: 'panel',
+    anahtar: 'form-hatali-radyo',
+    ad: 'Yönetim: kuruluş moderasyonu, boş gönderim (hatalı radyo grubu)',
+    kullanici: 'yonetici',
+    rota: `/admin/kuruluslar/${COMPANY_ID}`,
+    hazirla: (page) => hataliGonder(page, tr.admin.moderation.org.submit),
+  },
+  {
+    yuzey: 'panel',
+    anahtar: 'form-devre-disi-onay-kutusu',
+    ad: 'Duyuru yaz: herkese açık duyuruda bildirim adımı (devre dışı onay kutuları)',
+    kullanici: 'yonetici',
+    rota: `${SIRKET}/duyurular/hedefli`,
+    hazirla: async (page) => {
+      const { fields, next, reaches, push } = tr.company.compose;
+      const { text } = tr.postsManage.form.kinds;
+      await page.getByRole('radio', { name: text, exact: true }).check();
+      await page.getByLabel(fields.title, { exact: true }).fill('Yaz stajı');
+      await page.getByRole('button', { name: next.audience, exact: true }).click();
+      await page.getByRole('radio', { name: reaches.public, exact: true }).check();
+      await page.getByRole('button', { name: next.notify, exact: true }).click();
+      await page.getByRole('checkbox', { name: push, exact: true, disabled: true }).waitFor();
+    },
   },
   {
     yuzey: 'panel',

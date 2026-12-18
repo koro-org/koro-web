@@ -1,6 +1,7 @@
 import { getLocale, getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
+import { LinkRow } from '@/components/ui/link-row';
 import { adminTitle } from '@/features/admin/metadata';
 import { GrantRoleForm } from '@/features/admin/platform-roles/components/grant-role-form';
 import { canHint } from '@/features/admin/roles';
@@ -45,9 +46,9 @@ export default async function Page({ params }: AdminRouteParams<{ kullanici: str
     const self = user.user_id === ctx.userId;
     return (
       <main id="main">
-        <p>
+        <LinkRow>
           <Link href={ADMIN_PATHS.users}>{t('back')}</Link>
-        </p>
+        </LinkRow>
         <h1>{t('title')}</h1>
         <UserSummary user={user} universityName={universityName} />
         <UserAccountActions
@@ -66,9 +67,9 @@ export default async function Page({ params }: AdminRouteParams<{ kullanici: str
           <GrantRoleForm userId={user.user_id} reauth={ctx.reauth} current={user.platform_roles} />
         ) : null}
         {canHint(ctx.roles, 'roleList') && user.platform_roles.length > 0 ? (
-          <p>
+          <LinkRow>
             <Link href={ADMIN_PATHS.platformRoles}>{t('rolesLink')}</Link>
-          </p>
+          </LinkRow>
         ) : null}
         <UserRecords userId={user.user_id} roles={ctx.roles} />
       </main>

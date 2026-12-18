@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { LinkRow } from '@/components/ui/link-row';
 import { adminTitle } from '@/features/admin/metadata';
 import { DsrCreateForm } from '@/features/admin/privacy/dsr/components/dsr-create-form';
 import { type AdminRouteParams, openAdminPage } from '@/features/admin/server/context';
@@ -17,9 +18,9 @@ export default async function Page({ params }: AdminRouteParams) {
   const t = await getTranslations('admin.privacy.dsr.create');
   return (
     <main id="main">
-      <p>
+      <LinkRow>
         <Link href={ADMIN_PATHS.dataRequests}>{t('back')}</Link>
-      </p>
+      </LinkRow>
       <h1>{t('title')}</h1>
       <p>{t('intro')}</p>
       <DsrCreateForm />

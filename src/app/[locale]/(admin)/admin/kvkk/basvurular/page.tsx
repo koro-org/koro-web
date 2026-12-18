@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { LinkRow } from '@/components/ui/link-row';
 import { ADMIN_PAGE_SIZE, KIND_PARAM } from '@/features/admin/list';
 import { adminTitle } from '@/features/admin/metadata';
 import { DsrQueue } from '@/features/admin/privacy/dsr/components/dsr-queue';
@@ -56,9 +57,9 @@ export default async function Page({
         <h1>{t('title')}</h1>
         <p>{t('intro')}</p>
         {canHint(ctx.roles, 'dsrManage') ? (
-          <p>
+          <LinkRow>
             <Link href={ADMIN_PATHS.newDataRequest}>{t('newLink')}</Link>
-          </p>
+          </LinkRow>
         ) : (
           <p>{t('secondApprovalOnly')}</p>
         )}

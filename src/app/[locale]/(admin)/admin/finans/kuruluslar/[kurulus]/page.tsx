@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 
 import { SectionCard } from '@/components/ui/card';
 import { CardList, CardListItem } from '@/components/ui/card-list';
+import { LinkRow } from '@/components/ui/link-row';
 import {
   AdminEntitlementList,
   GrantEntitlementForm,
@@ -59,15 +60,15 @@ export default async function Page({ params }: AdminRouteParams<{ kurulus: strin
     const canManage = canHint(ctx.roles, 'payeeManage');
     return (
       <main id="main">
-        <p>
+        <LinkRow>
           <Link href={F.orgs}>{t('back')}</Link>
-        </p>
+        </LinkRow>
         <h1>{t('orgTitle', { name: org.name })}</h1>
         <p>{tKind.has(org.kind) ? tKind(org.kind) : org.kind}</p>
         {canHint(ctx.roles, 'orgList') ? (
-          <p>
+          <LinkRow>
             <Link href={ADMIN_PATHS.org(kurulus)}>{t('orgAdminLink')}</Link>
-          </p>
+          </LinkRow>
         ) : null}
         {payees ? (
           <section aria-labelledby="finance-org-payees-title">
@@ -100,11 +101,11 @@ export default async function Page({ params }: AdminRouteParams<{ kurulus: strin
             {canHint(ctx.roles, 'entitlementManage') ? (
               <GrantEntitlementForm orgId={kurulus} />
             ) : null}
-            <p>
+            <LinkRow>
               <Link href={{ pathname: F.orders, query: { [ORG_PARAM]: kurulus } }}>
                 {t('ordersLink')}
               </Link>
-            </p>
+            </LinkRow>
           </SectionCard>
         ) : null}
         {!seller && !company ? <p>{t('noFinance')}</p> : null}

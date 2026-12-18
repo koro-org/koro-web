@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 
 import { SectionCard } from '@/components/ui/card';
+import { LinkList } from '@/components/ui/link-row';
 import { OrgLookup } from '@/features/admin/finance/orgs/components/org-lookup';
 import {
   type PayeeSearchBody,
@@ -54,7 +55,7 @@ export default async function Page({
         <h1>{t('title')}</h1>
         <p>{t('intro')}</p>
         <OrgLookup />
-        <ul>
+        <LinkList>
           <li>
             <Link href={ADMIN_PATHS.finance.bankAccounts}>{t('bankAccountsLink')}</Link>
           </li>
@@ -66,7 +67,7 @@ export default async function Page({
               <Link href={ADMIN_PATHS.orgs}>{t('orgsLink')}</Link>
             </li>
           ) : null}
-        </ul>
+        </LinkList>
         <SectionCard aria-labelledby="finance-payees-title">
           <h2 id="finance-payees-title">{t('allPayeesTitle')}</h2>
           <FilterNav

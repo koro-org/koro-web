@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { LinkRow } from '@/components/ui/link-row';
 import {
   PartyListView,
   PartySearch,
@@ -56,9 +57,9 @@ export default async function Page({
       <main id="main">
         <h1>{t('title')}</h1>
         <p>{t('intro')}</p>
-        <p>
+        <LinkRow>
           <Link href={ADMIN_PATHS.finance.newLegalParty}>{t('newLink')}</Link>
-        </p>
+        </LinkRow>
         <FilterNav
           label={t('kindFilter')}
           path={ADMIN_PATHS.finance.legalParties}

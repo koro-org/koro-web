@@ -34,7 +34,7 @@ export function CardListItem({ className, ...props }: ComponentProps<'li'>) {
       className={cn(
         cardClassName,
         // Kart içi başlık ve paragraflar sıkı: sayfa ölçeğindeki boşluklar kartta küçülür.
-        'flex min-w-0 flex-col gap-2 panel:[&>button]:self-start panel:[&>article>button]:self-start panel:[&>article>*:last-child]:mb-0 [&_:is(h2,h3):not([class])]:my-0 [&_:is(h2,h3):not([class])]:text-lg [&_dl]:mb-0 [&_p]:mb-0 [&>article]:flex [&>article]:flex-col [&>article]:gap-1.5',
+        'flex min-w-0 flex-col gap-2 panel:[&>button]:self-start panel:[&>article>button]:self-start panel:[&>article>*:last-child]:mb-0 [&_:is(h2,h3):not([class])]:my-0 [&_:is(h2,h3):not([class])]:text-lg [&_dl]:mb-0 panel:[&_dl+p]:mt-2 [&_p]:mb-0 [&>article]:flex [&>article]:flex-col [&>article]:gap-1.5',
         className,
       )}
       {...props}

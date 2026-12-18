@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
+import { LinkRow } from '@/components/ui/link-row';
 import { getCurrentUser } from '@/features/auth/server/current-user';
 import { ContactRequestDetail } from '@/features/contact-requests/components/contact-request-detail';
 import { companyTitle } from '@/features/company/metadata';
@@ -32,9 +33,9 @@ export default async function Page({ params }: OrgRouteParams<{ talep: string }>
     ]);
     return (
       <main id="main">
-        <p>
+        <LinkRow>
           <Link href={ctx.paths.company.contactRequests}>{t('back')}</Link>
-        </p>
+        </LinkRow>
         <ContactRequestDetail
           orgId={ctx.orgId}
           request={request}

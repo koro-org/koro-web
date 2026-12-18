@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
+import { LinkRow } from '@/components/ui/link-row';
 import { EvidenceFile } from '@/features/files/components/evidence-file';
 import { InvoicePdfDownload } from '@/features/invoices/components/invoice-actions';
 import {
@@ -40,9 +41,9 @@ export default async function Page({ params }: OrgRouteParams<{ fatura: string }
     if (!invoice || !invoiceBelongsTo(invoice, ctx.orgId)) notFound();
     return (
       <main id="main">
-        <p>
+        <LinkRow>
           <Link href={ctx.paths.invoices}>{tCompany('back')}</Link>
-        </p>
+        </LinkRow>
         <h1>{t(`kinds.${invoice.kind}`)}</h1>
         <InvoiceDetails invoice={invoice} />
         {invoice.has_pdf && invoice.status === 'issued' ? (

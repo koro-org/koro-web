@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { LinkRow } from '@/components/ui/link-row';
 import { adminTitle } from '@/features/admin/metadata';
 import { BreachCreateForm } from '@/features/admin/privacy/breaches/components/breach-forms';
 import { type AdminRouteParams, openAdminPage } from '@/features/admin/server/context';
@@ -17,9 +18,9 @@ export default async function Page({ params }: AdminRouteParams) {
   const t = await getTranslations('admin.privacy.breaches');
   return (
     <main id="main">
-      <p>
+      <LinkRow>
         <Link href={ADMIN_PATHS.breaches}>{t('back')}</Link>
-      </p>
+      </LinkRow>
       <h1>{t('createTitle')}</h1>
       <p>{t('createIntro')}</p>
       <BreachCreateForm me={ctx.userId} />

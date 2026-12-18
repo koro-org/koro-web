@@ -121,15 +121,18 @@ export function TextAreaField({
 /**
  * Çip görünümlü onay kutusu (koro-design `koro-cip--girdi`; WEB-120 Profil › İlgi alanları, WEB-121 kitle
  * düzenleyicisi). Görünüm liste çipiyle aynı (`chipClassName`); kutu ekran okuyucu ve klavye için gerçek `checkbox`
- * kalır ama görünmez ve çipin tamamını kaplar: işaretçi ve dokunma doğrudan girdiye düşer (`company-compose` kalıbı,
- * e2e `check()` de bu sayede çalışır). Seçili çip mor dolgu + onay simgesi (renk tek başına durumu taşımaz).
+ * kalır ama görünmez ve çipin tamamını kaplar: işaretçi ve dokunma doğrudan girdiye düşer (e2e
+ * `check()` de bu sayede çalışır). Seçili çip mor dolgu + onay simgesi (renk tek başına durumu taşımaz).
  */
-function CipKutusu({
+export function CipKutusu({
   id,
+  type = 'checkbox',
   children,
   ...input
 }: Omit<ComponentProps<'input'>, 'type' | 'className' | 'children'> & {
   id: string;
+  /** Tek seçimli grupta `radio` (`company-compose` gönderi türü). */
+  type?: 'checkbox' | 'radio';
   children: ReactNode;
 }) {
   return (
@@ -142,7 +145,7 @@ function CipKutusu({
     >
       <input
         id={id}
-        type="checkbox"
+        type={type}
         className="peer absolute inset-0 m-0 size-full cursor-pointer appearance-none rounded-full opacity-0 disabled:cursor-not-allowed"
         {...input}
       />
@@ -314,7 +317,7 @@ export function ChoiceGroup({
       {options.map((option, i) => {
         const id = i === 0 ? inputId : `${inputId}-${option.value}`;
         return (
-          <div key={option.value} className={fieldClasses.choice}>
+          <div key={option.value} className={cn(fieldClasses.choice, fieldClasses.choiceStack)}>
             <input
               id={id}
               type="checkbox"
@@ -378,7 +381,10 @@ export function RadioGroup({
       {options.map((option, i) => {
         const id = i === 0 ? inputId : `${inputId}-${option.value}`;
         return (
-          <div key={option.value} className={fieldClasses.choice}>
+          <div
+            key={option.value}
+            className={cn(fieldClasses.choice, !satir && fieldClasses.choiceStack)}
+          >
             <input
               id={id}
               type="radio"

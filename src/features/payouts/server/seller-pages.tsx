@@ -4,6 +4,7 @@ import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 
+import { LinkRow } from '@/components/ui/link-row';
 import { fetchMine } from '@/features/me/server/fetch';
 import { ORG_PAGE_SIZE } from '@/features/org/list';
 import type { OrgContext } from '@/features/org/server/context';
@@ -36,9 +37,9 @@ export async function renderSellerPayouts(ctx: OrgContext): Promise<ReactNode> {
     <main id="main">
       <h1>{t('title')}</h1>
       <p>{t('intro')}</p>
-      <p>
+      <LinkRow>
         <Link href={ctx.paths.payments}>{t('paymentsLink')}</Link>
-      </p>
+      </LinkRow>
       <PayoutListView
         orgId={ctx.orgId}
         kind={ctx.kind}

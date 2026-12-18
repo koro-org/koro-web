@@ -2,6 +2,7 @@ import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 
 import { PathNav } from '@/components/path-nav';
+import { LinkRow } from '@/components/ui/link-row';
 import { EventTime } from '@/features/events/components/event-time';
 import { eventPath } from '@/features/public/paths';
 import { Link } from '@/i18n/navigation';
@@ -39,9 +40,9 @@ export async function EventShell({
           <EventTime value={event.starts_at} timeZone={event.display_timezone} />
         </p>
         {event.status !== 'draft' ? (
-          <p>
+          <LinkRow>
             <Link href={eventPath(event.event_id, event.slug)}>{t('publicPage')}</Link>
-          </p>
+          </LinkRow>
         ) : null}
       </section>
       <PathNav label={t('label')} items={items} />

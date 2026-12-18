@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 
 import { SectionCard } from '@/components/ui/card';
 import { DescriptionList } from '@/components/ui/description-list';
+import { LinkList, LinkRow } from '@/components/ui/link-row';
 import { ADMIN_PAGE_SIZE } from '@/features/admin/list';
 import { adminTitle } from '@/features/admin/metadata';
 import { ModerationHistory } from '@/features/admin/moderation/components/moderation-history';
@@ -73,9 +74,9 @@ export default async function Page({ params }: AdminRouteParams<{ kurulus: strin
     const panel = isPanelKind(org.kind) ? orgPanelPaths(org.kind, org.org_id) : undefined;
     return (
       <main id="main">
-        <p>
+        <LinkRow>
           <Link href={ADMIN_PATHS.orgs}>{t('back')}</Link>
-        </p>
+        </LinkRow>
         <h1>{org.name}</h1>
         <DescriptionList>
           <dt>{t('kind')}</dt>
@@ -161,7 +162,7 @@ export default async function Page({ params }: AdminRouteParams<{ kurulus: strin
             {rejectedAt ? <p>{t('company.taxIdRejectionNote')}</p> : null}
           </SectionCard>
         ) : null}
-        <ul>
+        <LinkList>
           {panel ? (
             <li>
               <Link href={panel.profile}>{t('panelProfile')}</Link>
@@ -182,7 +183,7 @@ export default async function Page({ params }: AdminRouteParams<{ kurulus: strin
               <Link href={publicPath}>{t('publicPage')}</Link>
             </li>
           ) : null}
-        </ul>
+        </LinkList>
         <OrgAdminActions
           org={org}
           sensitive={club ? club.data.membership_private : undefined}

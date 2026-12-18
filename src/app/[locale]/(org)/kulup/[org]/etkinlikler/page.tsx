@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { LinkRow } from '@/components/ui/link-row';
 import { OrgEventList } from '@/features/events-manage/components/org-event-list';
 import { fetchMine } from '@/features/me/server/fetch';
 import { FilterNav } from '@/features/org/components/filter-nav';
@@ -46,9 +47,9 @@ export default async function Page({
     return (
       <main id="main">
         <h1>{t('list.title')}</h1>
-        <p>
+        <LinkRow>
           <Link href={ctx.paths.newEvent}>{t('list.new')}</Link>
-        </p>
+        </LinkRow>
         <FilterNav
           label={t('list.statusFilter')}
           path={ctx.paths.events}

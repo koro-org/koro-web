@@ -5,6 +5,7 @@ import { Badge, statusBadgeVariant } from '@/components/ui/badge';
 import { SectionCard } from '@/components/ui/card';
 import { CardList, CardListItem } from '@/components/ui/card-list';
 import { DescriptionList } from '@/components/ui/description-list';
+import { LinkList, LinkRow } from '@/components/ui/link-row';
 import { DateTime } from '@/features/admin/components/date-time';
 import { Field } from '@/features/admin/finance/components/eyes';
 import { ORDER_PARAM, RECORD_PARAM } from '@/features/admin/finance/model';
@@ -63,9 +64,9 @@ export default async function Page({ params }: AdminRouteParams<{ siparis: strin
     const query = { [ORDER_PARAM]: o.order_id };
     return (
       <main id="main">
-        <p>
+        <LinkRow>
           <Link href={F.orders}>{t('back')}</Link>
-        </p>
+        </LinkRow>
         <h1>{t('detailTitle', { orderNo: o.order_no })}</h1>
         <DescriptionList>
           <dt>{tp('status')}</dt>
@@ -107,7 +108,7 @@ export default async function Page({ params }: AdminRouteParams<{ siparis: strin
             )}
           </DescriptionList>
         </SectionCard>
-        <ul>
+        <LinkList>
           <li>
             <Link href={{ pathname: F.payments, query }}>{t('paymentsLink')}</Link>
           </li>
@@ -130,7 +131,7 @@ export default async function Page({ params }: AdminRouteParams<{ siparis: strin
               <Link href={F.org(o.org_id)}>{t('buyerLink')}</Link>
             </li>
           ) : null}
-        </ul>
+        </LinkList>
         {o.status === 'awaiting_payment' &&
         o.model_code === 'C' &&
         canHint(ctx.roles, 'transferManage') ? (
