@@ -4136,7 +4136,11 @@
         "closed": "Konuşma kapandı."
       },
       "closeShort": "Kapat",
-      "reportMessage": "Mesajı şikâyet et"
+      "reportMessage": "Mesajı şikâyet et",
+      "report": "Şikâyet et",
+      "reportWhat": "Neyi şikâyet ediyorsun?",
+      "reportCompany": "Şirketin kendisi: {company}",
+      "blockedDone": "Şirket engellendi; konuşma kapandı."
     },
     "composer": {
       "label": "Mesajın",

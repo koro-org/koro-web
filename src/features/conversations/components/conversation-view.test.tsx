@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   getCloseMyConversationMockHandler,
   getCloseOrgConversationMockHandler,
+  getBlockCompanyMockHandler,
   getGetMyConversationMockHandler,
   getGetOrgConversationMockHandler,
   getListMyConversationMessagesMockHandler,
@@ -16,6 +17,7 @@ import {
   getMuteOrgConversationMockHandler,
   getSendMyConversationMessageMockHandler,
 } from '@/lib/api/generated/endpoints/messaging/messaging.msw';
+import { toast } from '@/components/ui/toast';
 import type { ConversationDTO, MessageDTO } from '@/lib/api/generated/model';
 import { meLive } from '@/test/live';
 import { created, problem, server } from '@/test/msw';
@@ -269,10 +271,36 @@ describe('ConversationView', () => {
     await user.click(screen.getByRole('button', { name: 'Konuşma menüsü' }));
     expect(screen.queryByRole('menuitem', { name: 'Konuşmayı kapat' })).toBeNull();
   });
+
+  it('öğrenci (WEB-145): engelleme menüde ve onaylı; sonra konuşma yeniden okunur; altta düğme yok, iletişim notu yazma kutusunun altında', async () => {
+    const blocks: string[] = [];
+    server.use(
+      getBlockCompanyMockHandler(({ request }) => {
+        blocks.push(new URL(request.url).pathname);
+      }),
+    );
+    const { user } = setup();
+    expect(screen.queryByRole('button', { name: 'Şirketi engelle' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Kuruluşu şikâyet et' })).toBeNull();
+    const reply = screen.getByRole('region', { name: 'Mesaj yaz' });
+    expect(within(reply).getByRole('note').textContent).toMatch(
+      /iletişim bilgilerini şirket görür/,
+    );
+    // "Mesajın" etiketi görünmez ama alanın erişilebilir adı.
+    expect(within(reply).getByRole('textbox', { name: 'Mesajın' })).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Konuşma menüsü' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Şirketi engelle' }));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(within(dialog).getByText(/iletişim talebi gönderemeyecek/)).toBeTruthy();
+    expect(blocks).toEqual([]);
+    await user.click(within(dialog).getByRole('button', { name: 'Şirketi engelle' }));
+    await waitFor(() => expect(blocks).toEqual([`/api/v1/me/company-blocks/${ORG}`]));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+  });
 });
 
 describe('mesaj şikâyeti (BE-162b)', () => {
-  it('yalnız karşı tarafın mesajında; bilgi metni; gövde gerekçe + açıklama, Idempotency-Key', async () => {
+  it('öğrenci (WEB-145): balonda düğme yok; menüde "Şikâyet et" → yalnız şirketin mesajları + şirket, en yeni mesaj seçili; gövde gerekçe + açıklama, Idempotency-Key', async () => {
     const reports: { url: string; body: unknown; key: string | null }[] = [];
     server.use(
       created(
@@ -287,23 +315,61 @@ describe('mesaj şikâyeti (BE-162b)', () => {
         },
       ),
     );
+    const success = vi.spyOn(toast, 'success');
     const { user } = setup();
-    const [, mine, theirs] = screen.getAllByRole('listitem');
-    expect(within(mine!).queryByRole('button', { name: 'Şikâyet et' })).toBeNull();
-    await user.click(within(theirs!).getByRole('button', { name: 'Şikâyet et' }));
+    const messages = screen.getByRole('region', { name: 'Mesajlar' });
+    expect(within(messages).queryAllByRole('button', { name: /Şikâyet et/ })).toEqual([]);
+    await user.click(screen.getByRole('button', { name: 'Konuşma menüsü' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Şikâyet et' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Şikâyet et' });
+    const choices = within(
+      within(dialog).getByRole('group', { name: 'Neyi şikâyet ediyorsun?' }),
+    ).getAllByRole('radio');
+    // Kendi mesajın ("Merhaba") seçenek değil; şirketin mesajı ve şirketin kendisi var.
+    expect(choices.map((c) => c.closest('label')?.textContent)).toEqual([
+      expect.stringContaining('Görüşme için uygun musun?'),
+      'Şirketin kendisi: Örnek Teknoloji',
+    ]);
+    expect((choices[0] as HTMLInputElement).checked).toBe(true);
     expect(
-      screen.getByText(/öncesindeki 5 mesaj moderatörlere iletilir; karşı taraf kimin/),
+      within(dialog).getByText(/öncesindeki 5 mesaj moderatörlere iletilir; karşı taraf kimin/),
     ).toBeTruthy();
-    await user.click(screen.getByRole('radio', { name: 'Taciz ya da zorbalık' }));
-    await user.type(screen.getByRole('textbox', { name: /Açıklama/ }), 'Israrlı ve kaba');
-    await user.click(screen.getByRole('button', { name: 'Şikâyeti gönder' }));
-    expect(await screen.findByText(/Şikâyetin alındı/)).toBeTruthy();
+    await user.click(within(dialog).getByRole('radio', { name: 'Taciz ya da zorbalık' }));
+    await user.type(within(dialog).getByRole('textbox', { name: /Açıklama/ }), 'Israrlı ve kaba');
+    await user.click(within(dialog).getByRole('button', { name: 'Şikâyeti gönder' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(success).toHaveBeenCalledWith(expect.stringMatching(/^Şikâyetin alındı/));
     expect(reports).toEqual([
       {
         url: `/api/v1/me/conversations/${C}/messages/${msg(2, false, '').message_id}/report`,
         body: { reason: 'harassment', details: 'Israrlı ve kaba' },
         key: expect.stringMatching(/^[A-Za-z0-9_-]{8,}$/),
       },
+    ]);
+    success.mockRestore();
+  });
+
+  it('öğrenci (WEB-145): menüden şirketin kendisi şikâyet edilir (target_type=org)', async () => {
+    const bodies: unknown[] = [];
+    server.use(
+      created('/api/v1/reports', async ({ request }) => {
+        bodies.push(await request.json());
+        return { report_id: '0192f0a4-0000-7000-8000-0000000000e2' };
+      }),
+    );
+    const { user } = setup();
+    await user.click(screen.getByRole('button', { name: 'Konuşma menüsü' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Şikâyet et' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Şikâyet et' });
+    await user.click(
+      within(dialog).getByRole('radio', { name: 'Şirketin kendisi: Örnek Teknoloji' }),
+    );
+    expect(within(dialog).getByText(/Kuruluş şikâyet edenin kim olduğunu öğrenmez/)).toBeTruthy();
+    await user.click(within(dialog).getByRole('radio', { name: 'İstenmeyen içerik (spam)' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Şikâyeti gönder' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(bodies).toEqual([
+      expect.objectContaining({ target_type: 'org', target_id: ORG, reason: 'spam' }),
     ]);
   });
 
