@@ -382,7 +382,18 @@ describe('IBAN: yanıtlarda ve görünüm modellerinde tam değer yok (BE-129)',
       submitted_at: '2026-10-26T08:00:00Z',
       submitted_by: OTHER,
       submitted_by_admin: false,
+      evidence_downloadable: false,
     } satisfies BankAccountAdminDTO;
+    // Kanıt işareti (BE-258): taraf notu yalnız dosya temizken.
+    for (const [state, downloadable, party] of [
+      ['clean', false, true],
+      ['clean', true, false],
+      ['pending', false, false],
+      ['rejected', false, false],
+    ] as const) {
+      const marked = { ...dto, evidence_file_state: state, evidence_downloadable: downloadable };
+      expect(toBankAccountAdminRow(marked).evidencePartyOnly).toBe(party);
+    }
     const row = toBankAccountAdminRow(leaked(dto, { iban: FULL_IBAN }));
     expect(row).not.toHaveProperty('iban');
     expect(row).not.toHaveProperty('evidence_file_id');
@@ -421,9 +432,9 @@ describe('IBAN: yanıtlarda ve görünüm modellerinde tam değer yok (BE-129)',
     expect(view.iban_masked).toBe(MASKED);
     expect(view.hasReceipt).toBe(true);
     expect(view.receiptPartyOnly).toBe(false);
-    // Kaydın tarafı olan yönetici (BE-248): dekont temiz, adres yok.
+    // Kaydın tarafı olan yönetici (BE-258): dekont temiz, işaret false.
     expect(
-      toPayoutAdminView({ ...dto, receipt_file_state: 'clean', receipt_url: undefined })
+      toPayoutAdminView({ ...dto, receipt_file_state: 'clean', receipt_downloadable: false })
         .receiptPartyOnly,
     ).toBe(true);
     expect(toPayoutAdminView({ ...dto, status: 'approved' }).hasReceipt).toBe(false);

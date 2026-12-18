@@ -10,6 +10,7 @@ import { ResultPanel } from '@/components/forms/result-panel';
 import { useStepUpGuard } from '@/components/forms/step-up';
 import { SectionCard } from '@/components/ui/card';
 import { fileSchema, maxMegabytes, UPLOAD_RULES, uploadAndAttach } from '@/features/files/upload';
+import { useUploadKeeper } from '@/features/files/upload-keeper';
 import {
   EMPTY_REAUTH,
   ReauthField,
@@ -26,6 +27,7 @@ import { SubmitPayeeBankAccountBody } from '@/lib/api/generated/zod/parties/part
 import { okData } from '@/lib/api/http';
 import { blankAsUndefined, filled } from '@/lib/forms/schema';
 import { useApiForm } from '@/lib/forms/use-api-form';
+import { bodyDigest, useIdempotencyKeeper } from '@/lib/idempotency';
 
 import { trIbanSchema } from '../iban';
 
@@ -38,12 +40,14 @@ import { trIbanSchema } from '../iban';
  * IBAN güvenliği:
  * - istemcide yalnız biçim ön denetimi (`TR` + 24 rakam, mod-97); asıl denetim Go'da (422 `parties.iban_invalid`);
  * - tam IBAN yalnız girdide ve o isteğin gövdesindedir: sorgu/mutation önbelleği yok (ham istek), `Idempotency-Key`
- *   yok (anahtar tutucusu gövdenin kopyasını saklardı; çift başvuruyu Go 409 `parties.bank_account_pending` ile
+ *   yok (kuruluş yüzeyi; çift başvuruyu Go 409 `parties.bank_account_pending` ile
  *   zaten reddeder), tarayıcı otomatik doldurma kapalı, başarıdan sonra form boşaltılır;
  * - sonuç ve liste yalnız Go'nun maskeli değerini gösterir.
  *
  * Finans yönetimi (WEB-017, `surface="admin"`) aynı formu `adminSubmitBankAccount` ile kullanır: başvuran yönetici
  * 1. gözdür, hesap `pending_approval` başlar ve **farklı** bir yönetici onaylar; kanıt yine alacaklının org'u adına.
+ * Yönetim `Idempotency-Key` gönderir (WEB-137): anahtar hesabın özetine bağlı (`bodyDigest`; tutucuda IBAN ya da kanıt
+ * yok), yanıtı kaybolan başvuru aynı kanıt dosyasıyla yinelenir ve Go ilk yanıtı verir.
  */
 const B = SubmitPayeeBankAccountBody.shape;
 
@@ -69,6 +73,8 @@ export function BankAccountForm({
   const router = useRouter();
   const guard = useStepUpGuard();
   const reauthLabels = useReauthLabels(reauth);
+  const idempotency = useIdempotencyKeeper();
+  const uploads = useUploadKeeper();
   const [submitted, setSubmitted] = useState<string>();
   const schema = useMemo(
     () =>
@@ -108,27 +114,40 @@ export function BankAccountForm({
           ...reauthLabels,
         }}
         submit={(values) =>
-          guard(() =>
-            uploadAndAttach(
-              values.evidence,
+          guard(async () => {
+            const { evidence, reauth: proof } = values;
+            const account = {
+              holder_name: values.holder_name,
+              ...(values.bank_name ? { bank_name: values.bank_name } : {}),
+              iban: values.iban,
+            };
+            if (surface === 'org') {
+              return uploadAndAttach(
+                evidence,
+                'bank_account_evidence',
+                async (fileId) => {
+                  const body = { ...account, evidence_file_id: fileId, reauth: proof };
+                  return okData(await submitPayeeBankAccount(orgId, payeeId, body));
+                },
+                { orgId },
+              );
+            }
+            return uploadAndAttach(
+              evidence,
               'bank_account_evidence',
               async (fileId) => {
-                const body = {
-                  holder_name: values.holder_name,
-                  ...(values.bank_name ? { bank_name: values.bank_name } : {}),
-                  iban: values.iban,
-                  evidence_file_id: fileId,
-                  reauth: values.reauth,
-                };
-                return surface === 'admin'
-                  ? okData(await adminSubmitBankAccount(payeeId, body))
-                  : okData(await submitPayeeBankAccount(orgId, payeeId, body));
+                const command = { ...account, evidence_file_id: fileId };
+                const headers = idempotency.headers(await bodyDigest(command));
+                return okData(
+                  await adminSubmitBankAccount(payeeId, { ...command, reauth: proof }, { headers }),
+                );
               },
-              { orgId },
-            ),
-          )
+              { orgId, keeper: uploads.begin(await bodyDigest(account), [evidence]) },
+            );
+          })
         }
         onSuccess={(account) => {
+          idempotency.reset();
           form.reset(EMPTY);
           setSubmitted(account.iban_masked);
           router.refresh();

@@ -119,16 +119,25 @@ describe('reddedilen dekont (BE-154 receipt_file_state)', () => {
     expect(screen.getByText(/güvenlik taramasında/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Dekontu indir' })).toBeNull();
     unmount();
-    render({ receipt_file_state: 'clean', receipt_url: RECEIPT });
+    render({ receipt_file_state: 'clean', receipt_downloadable: true });
     expect(screen.getByRole('button', { name: 'Dekontu indir' })).toBeTruthy();
   });
 
-  it('kaydın tarafı olan personel (BE-254): temiz dekont ama adres yok → taraf notu, indirme yok', () => {
+  it('kaydın tarafı olan personel (BE-258): temiz dekont ama receipt_downloadable false → taraf notu, indirme yok', () => {
     expect(toPayoutView(payout()).receiptPartyOnly).toBe(false);
     expect(
       toPayoutView(payout({ status: 'approved', receipt_file_state: 'clean' })).receiptPartyOnly,
     ).toBe(false);
-    render({ receipt_file_state: 'clean' });
+    // Adresin varlığı ya da yokluğu artık belirleyici değil.
+    expect(toPayoutView(payout({ receipt_file_state: 'clean' })).receiptPartyOnly).toBe(false);
+    // Taranmamış/reddedilmiş dosyanın false'u taraf notu değildir.
+    for (const state of ['pending', 'rejected'] as const) {
+      expect(
+        toPayoutView(payout({ receipt_file_state: state, receipt_downloadable: false }))
+          .receiptPartyOnly,
+      ).toBe(false);
+    }
+    render({ receipt_file_state: 'clean', receipt_downloadable: false, receipt_url: RECEIPT });
     expect(screen.getByRole('note').textContent).toBe(tr.partyErrors.forbidden);
     expect(screen.queryByRole('button', { name: 'Dekontu indir' })).toBeNull();
   });

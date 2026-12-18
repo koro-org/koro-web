@@ -25,8 +25,8 @@ import { ToggleSection } from '../../components/toggle-section';
  * - **Geri alınamaz para adımı** (`warning`): form açık onay kutusunun (`AcknowledgeGate`) arkasındadır; gerekçe ve
  *   yeniden doğrulama kanıtı ucun sözleşmesi istiyorsa şemadadır.
  * - `Idempotency-Key`: `run` gerçek istek gövdesiyle `keyFor(body)` çağırır (aynı gövde = aynı anahtar; dosya
- *   yüklenen adımda gövde yüklemeden sonra kurulur). Başarıda anahtar sıfırlanır. İsteğe bağlı anahtarlı uçta
- *   gövdede tam IBAN varsa çağıran `keyFor`'u kullanmaz (anahtar tutucusu gövdenin kopyasını saklar).
+ *   yüklenen adımda gövde yüklemeden sonra kurulur). Başarıda anahtar sıfırlanır. Kayıt oluşturan
+ *   gövdede tam IBAN varsa çağıran özetini verir (`keyFor(await bodyDigest(komut))`, WEB-137).
  * - Başarıda form kapanır, `onDone` sonucu alır (bildirim + sunucu verisini yenileme çağıranda).
  */
 export type KeyFor = (body: unknown) => Record<string, string>;

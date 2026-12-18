@@ -1,3 +1,4 @@
+import { refusedAsParty } from '@/features/files/evidence';
 import type { PayoutDTO } from '@/lib/api/generated/model';
 
 /**
@@ -26,13 +27,12 @@ export type PayoutView = Pick<
 > & { hasReceipt: boolean; receiptPartyOnly: boolean };
 
 /**
- * Okur kaydın tarafı olan kuruluşun üyesi mi (BE-248, BE-254): Go ona ödenmiş hakedişi temiz dekontla ama dekont adresi
- * olmadan döndürür. Adresin yalnız **yokluğuna** bakılır, değeri okunmaz. Alan sözleşmeden kalkarsa tip denetimi burada
- * durur: o zaman not bu işaretten çıkarılamaz.
+ * Okur kaydın tarafı olan kuruluşun üyesi mi (BE-248, BE-254): Go'nun açık işareti `receipt_downloadable` (BE-258),
+ * yalnız temiz dekontta okunur (`refusedAsParty`). Ödenmemiş hakedişte alan yoktur.
  */
 export const receiptPartyOnly = (
-  dto: Pick<PayoutDTO, 'status' | 'receipt_file_state' | 'receipt_url'>,
-): boolean => dto.status === 'paid' && dto.receipt_file_state === 'clean' && !dto.receipt_url;
+  dto: Pick<PayoutDTO, 'receipt_file_state' | 'receipt_downloadable'>,
+): boolean => refusedAsParty(dto.receipt_file_state, dto.receipt_downloadable);
 
 export function toPayoutView(dto: PayoutDTO): PayoutView {
   return {

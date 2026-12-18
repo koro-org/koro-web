@@ -13,6 +13,7 @@ import {
   UPLOAD_RULES,
   uploadAndAttach,
 } from '@/features/files/upload';
+import { useUploadKeeper } from '@/features/files/upload-keeper';
 import { trIbanSchema } from '@/features/payees/iban';
 import { Link, useRouter } from '@/i18n/navigation';
 import {
@@ -27,6 +28,7 @@ import {
 import { okData } from '@/lib/api/http';
 import { blankAsUndefined, filled } from '@/lib/forms/schema';
 import { FormMessageError } from '@/lib/forms/problem-fields';
+import { bodyDigest } from '@/lib/idempotency';
 import { moneyInputSchema } from '@/lib/money';
 import { ADMIN_PATHS } from '@/lib/routes';
 
@@ -39,8 +41,10 @@ import { StepForm } from '../../components/step-action';
  *
  * - Tutar TL girdisinden kuruşa basamak işlemiyle (`moneyInputSchema`); değer tarihi gelecekte olamaz (Go).
  * - Gönderici IBAN'ı isteğe bağlı: biçim + mod-97 ön denetimi, otomatik doldurma kapalı; tam değer yalnız girdide ve
- *   isteğin gövdesinde, `Idempotency-Key` yok (aynı banka referansını Go 409 `payments.duplicate_bank_reference` ile
- *   reddeder). Dekont (`transfer_receipt`) isteğe bağlı.
+ *   isteğin gövdesinde. `Idempotency-Key` gövdenin özetine bağlı (`bodyDigest`: tutucuda IBAN kopyası yok) ve yanıtı
+ *   kaybolan kayıtta dekont yeniden yüklenmez (`useUploadKeeper`): yeniden deneme Go'nun ilk yanıtını alır, 409
+ *   `payments.duplicate_bank_reference` yalnız gerçekten ikinci kayıttadır (WEB-137). Dekont (`transfer_receipt`)
+ *   isteğe bağlı.
  * - CSV metni tarayıcıda okunur (en çok 1 MiB, 2000 satır; dosya yüklenmez), uç `Idempotency-Key` ister (anahtar
  *   tutucusu gövdeyi yalnız bu bileşenin belleğinde tutar, başarıda sıfırlanır). Sonuç satır satır: içe aktarıldı /
  *   yineleme / reddedildi (Go'nun nedeni; satırın değeri yazılmaz).
@@ -88,6 +92,7 @@ export function TransferEntry({ accounts }: { accounts: readonly CollectionAccou
   const router = useRouter();
   const [created, setCreated] = useState<string>();
   const [imported, setImported] = useState<ImportResultDTO>();
+  const uploads = useUploadKeeper();
   if (accounts.length === 0) return <p>{t('noAccount')}</p>;
   const options = accounts.map((a) => ({ value: a.account_id, label: a.label }));
   const first = accounts[0]!.account_id;
@@ -126,21 +131,28 @@ export function TransferEntry({ accounts }: { accounts: readonly CollectionAccou
             sender_iban: t('senderIban'),
             receipt: t('receipt'),
           }}
-          run={async ({ receipt, ...values }) => {
+          run={async ({ receipt, ...values }, keyFor) => {
+            const transfer = {
+              collection_account_id: values.collection_account_id,
+              value_date: values.value_date,
+              amount: values.amount,
+              bank_reference: values.bank_reference,
+              description: values.description,
+              ...(values.sender_name ? { sender_name: values.sender_name } : {}),
+              ...(values.sender_iban ? { sender_iban: values.sender_iban } : {}),
+            };
             const send = async (receiptFileId?: string) => {
               const body = {
-                collection_account_id: values.collection_account_id,
-                value_date: values.value_date,
-                amount: values.amount,
-                bank_reference: values.bank_reference,
-                description: values.description,
-                ...(values.sender_name ? { sender_name: values.sender_name } : {}),
-                ...(values.sender_iban ? { sender_iban: values.sender_iban } : {}),
+                ...transfer,
                 ...(receiptFileId ? { receipt_file_id: receiptFileId } : {}),
               };
-              return okData(await adminCreateIncomingTransfer(body));
+              const headers = keyFor(await bodyDigest(body));
+              return okData(await adminCreateIncomingTransfer(body, { headers }));
             };
-            return receipt ? uploadAndAttach(receipt, 'transfer_receipt', send) : send();
+            if (!receipt) return send();
+            return uploadAndAttach(receipt, 'transfer_receipt', send, {
+              keeper: uploads.begin(await bodyDigest(transfer), [receipt]),
+            });
           }}
           onDone={(transfer) => {
             setCreated(transfer.transfer_id);

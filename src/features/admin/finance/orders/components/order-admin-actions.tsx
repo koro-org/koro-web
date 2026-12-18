@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { FileField, TextAreaField, TextField } from '@/components/forms/fields';
 import { SectionCard } from '@/components/ui/card';
 import { fileSchema, maxMegabytes, UPLOAD_RULES, uploadAndAttach } from '@/features/files/upload';
+import { useUploadKeeper } from '@/features/files/upload-keeper';
 import { Link, useRouter } from '@/i18n/navigation';
 import { adminResolveOrderLineDispute } from '@/lib/api/generated/endpoints/orders/orders';
 import { adminConfirmDirectPayment } from '@/lib/api/generated/endpoints/payments/payments';
@@ -26,7 +27,7 @@ import { StepAction } from '../../components/step-action';
  *   bulur, gönderilmez) iade bekleyen para listesine düşer; iadeyi finans dört gözle açar. İki sonuç da geri alınamaz.
  * - **Model C doğrudan ödeme teyidi** (`adminConfirmDirectPayment`; k27, yalnız fin; Idempotency-Key): alıcının
  *   alacaklıya yaptığı havalenin dekontu (`transfer_receipt`) ve siparişin referans kodu (finans yöneticisi kendisi
- *   yazar). Doğrudan tutar Koro'nun defterine girmez; Koro ücreti de tamamlanınca sipariş ödenir. Geri alınamaz.
+ *   yazar). Yanıtı kaybolan teyit aynı dekont ve aynı anahtarla yinelenir (`useUploadKeeper`). Doğrudan tutar Koro'nun defterine girmez; Koro ücreti de tamamlanınca sipariş ödenir. Geri alınamaz.
  */
 const RESOLVE = AdminResolveOrderLineDisputeBody.shape;
 const DIRECT = AdminConfirmDirectPaymentBody.shape;
@@ -87,6 +88,7 @@ export function DirectPaymentConfirmation({ orderId }: { orderId: string }) {
   const tc = useTranslations('admin.finance.common');
   const router = useRouter();
   const [notice, setNotice] = useState<string>();
+  const uploads = useUploadKeeper();
   return (
     <SectionCard aria-labelledby="order-direct-title">
       <h2 id="order-direct-title">{t('title')}</h2>
@@ -102,10 +104,15 @@ export function DirectPaymentConfirmation({ orderId }: { orderId: string }) {
         defaults={{ expected_order_no: '' }}
         labels={{ expected_order_no: t('orderNo'), evidence: t('evidence') }}
         run={({ expected_order_no, evidence }, keyFor) =>
-          uploadAndAttach(evidence, 'transfer_receipt', async (fileId) => {
-            const body = { order_id: orderId, expected_order_no, evidence_file_id: fileId };
-            return okData(await adminConfirmDirectPayment(body, { headers: keyFor(body) }));
-          })
+          uploadAndAttach(
+            evidence,
+            'transfer_receipt',
+            async (fileId) => {
+              const body = { order_id: orderId, expected_order_no, evidence_file_id: fileId };
+              return okData(await adminConfirmDirectPayment(body, { headers: keyFor(body) }));
+            },
+            { keeper: uploads.begin({ orderId, expected_order_no }, [evidence]) },
+          )
         }
         onDone={(result) => {
           setNotice(result.order.paid ? t('donePaid') : t('doneWaiting'));
