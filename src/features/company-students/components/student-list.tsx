@@ -18,6 +18,7 @@ import { queryCompanyGrantedStudentsBodyQMax } from '@/lib/api/generated/zod/stu
 import { useCursorPages } from '@/lib/api/cursor-pages';
 import { okData } from '@/lib/api/http';
 import { problemMessageKey } from '@/lib/api/problems';
+import { useReportProblem } from '@/lib/api/problem-boundary';
 import { useKeyTranslator } from '@/lib/forms/use-api-form';
 import { orgPanelPaths } from '@/lib/routes';
 import { cn } from '@/lib/utils';
@@ -32,6 +33,7 @@ const col = createDataTableColumnHelper<StudentL3CardDTO>();
 export function StudentListView({ orgId, first }: { orgId: string; first: StudentL3CardList }) {
   const t = useTranslations('companyStudents.list');
   const { tk, has } = useKeyTranslator();
+  const reportProblem = useReportProblem();
   const inputId = useId();
   const [result, setResult] = useState<{ q?: string; first: StudentL3CardList }>({ first });
   const [pending, setPending] = useState(false);
@@ -49,6 +51,7 @@ export function StudentListView({ orgId, first }: { orgId: string; first: Studen
       );
       setResult({ q, first: page });
     } catch (error) {
+      reportProblem(error);
       setErrorKey(problemMessageKey(error, has));
     } finally {
       setPending(false);

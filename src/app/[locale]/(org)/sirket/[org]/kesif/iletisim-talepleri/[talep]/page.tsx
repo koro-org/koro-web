@@ -7,7 +7,7 @@ import { ContactRequestDetail } from '@/features/contact-requests/components/con
 import { companyTitle } from '@/features/company/metadata';
 import { fetchMine } from '@/features/me/server/fetch';
 import { openOrgPage, type OrgRouteParams } from '@/features/org/server/context';
-import { guardOrgPage } from '@/features/org/server/guard';
+import { guardCompanyStudentPage } from '@/features/org/server/guard';
 import { Link } from '@/i18n/navigation';
 import {
   getGetSentContactRequestUrl,
@@ -25,7 +25,7 @@ export default async function Page({ params }: OrgRouteParams<{ talep: string }>
   const ctx = await openOrgPage(params, 'company');
   const { talep } = await params;
   if (!isUuid(talep)) notFound();
-  return guardOrgPage(async () => {
+  return guardCompanyStudentPage(ctx.org, async () => {
     const [t, request, me] = await Promise.all([
       getTranslations('contactRequests.detail'),
       fetchMine<getSentContactRequestResponse>(getGetSentContactRequestUrl(ctx.orgId, talep)),

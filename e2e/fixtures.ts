@@ -1242,7 +1242,7 @@ export const LOGIN_REFUSED = {
 
 /**
  * Askıdaki şirket (WEB-140; BE-252, WEB-134): bu oturum değerinde sabit şirket `suspended`, askı zamanı ve kuruluşa
- * yazılan gerekçeyle döner (panel bandı). Yalnız `e2e-shots/` kullanır.
+ * yazılan gerekçeyle döner (panel bandı, öğrenci sayfaları ve teslim düğmeleri).
  */
 export const SUSPENDED_COMPANY_SESSION_VALUE = 'e2e-askida';
 
@@ -1564,7 +1564,13 @@ export const fixtureHandlers = [
     '*/api/v1/me/contact-requests',
     shotsOnly({ items: [PENDING_REQUEST, ACCEPTED_REQUEST] }),
   ),
-  http.get(`*/api/v1/orders/${COMPANY_ID}`, shotsOnly(ORDER_TO_CONFIRM)),
+  http.get(`*/api/v1/orders/${COMPANY_ID}`, ({ request }) => {
+    const cookie = request.headers.get('cookie');
+    return cookie?.includes(`=${SHOTS_SESSION_VALUE}`) ||
+      cookie?.includes(`=${SUSPENDED_COMPANY_SESSION_VALUE}`)
+      ? HttpResponse.json(ORDER_TO_CONFIRM)
+      : undefined;
+  }),
   http.get('*/api/v1/me/consents', ({ request }) =>
     request.headers.get('cookie')?.includes(`=${CONSENT_RENEWAL_SESSION_VALUE}`)
       ? HttpResponse.json(CONSENTS_TO_RENEW)

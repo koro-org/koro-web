@@ -1,6 +1,12 @@
 'use client';
 
-import { MenuIcon, PanelLeftCloseIcon, PanelLeftOpenIcon, SearchIcon } from 'lucide-react';
+import {
+  CirclePauseIcon,
+  MenuIcon,
+  PanelLeftCloseIcon,
+  PanelLeftOpenIcon,
+  SearchIcon,
+} from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { type ReactNode, Suspense, useCallback, useState } from 'react';
@@ -293,6 +299,12 @@ function NavLink({
       <span className="min-w-0 flex-1 truncate group-data-[collapsed=true]/panel:sr-only">
         {item.label}
       </span>
+      {item.suspended ? (
+        <CirclePauseIcon
+          aria-hidden="true"
+          className="absolute top-0 right-0 hidden rounded-full bg-background group-data-[collapsed=true]/panel:block"
+        />
+      ) : null}
       {item.count ? (
         <span
           className={cn(

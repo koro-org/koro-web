@@ -20,6 +20,7 @@ import {
 } from '@/lib/api/generated/endpoints/messaging/messaging.msw';
 import { toast } from '@/components/ui/toast';
 import type { ConversationDTO, MessageDTO } from '@/lib/api/generated/model';
+import { ProblemBoundary } from '@/lib/api/problem-boundary';
 import { meLive } from '@/test/live';
 import { created, problem, server } from '@/test/msw';
 import { renderWithProviders } from '@/test/render';
@@ -149,6 +150,37 @@ describe('ConversationView', () => {
     await user.click(screen.getByRole('button', { name: 'Mesajı gönder' }));
     expect(await screen.findByRole('alert')).toBeTruthy();
     expect(screen.getAllByText(/yazı yönü karakterleri/).length).toBeGreaterThan(0);
+  });
+
+  it('şirket: gönderimden sonraki okumada askı 403’ü eski konuşmayı ve yazma alanını kaldırır', async () => {
+    server.use(
+      getMarkOrgConversationReadMockHandler(),
+      getSendOrgConversationMessageMockHandler({
+        ...msg(3, true, 'Yanıt'),
+        sender_side: 'company',
+      }),
+      problem('get', `/orgs/${ORG}/conversations/${C}`, {
+        status: 403,
+        code: 'orgs.org_suspended',
+      }),
+      getListOrgConversationMessagesMockHandler(FIRST),
+    );
+    renderWithProviders(
+      <ProblemBoundary status={403} code="orgs.org_suspended" fallback={<p role="alert">Askıda</p>}>
+        <ConversationView
+          surface={{ kind: 'org', orgId: ORG }}
+          initial={{ ...conversation, company: undefined, remaining_unanswered: 2 }}
+          first={FIRST}
+        />
+      </ProblemBoundary>,
+    );
+    const user = userEvent.setup();
+    expect(screen.getByText('Merhaba')).toBeTruthy();
+    await user.type(screen.getByRole('textbox', { name: /^Mesaj/ }), 'Yanıt');
+    await user.click(screen.getByRole('button', { name: 'Mesajı gönder' }));
+    expect(await screen.findByText('Askıda')).toBeTruthy();
+    expect(screen.queryByText('Merhaba')).toBeNull();
+    expect(screen.queryByRole('textbox')).toBeNull();
   });
 
   it('şirket: 409 awaiting_reply → konuşma yeniden okunur, kutunun yerine nedeni (role=status)', async () => {

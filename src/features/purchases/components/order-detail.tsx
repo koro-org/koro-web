@@ -13,7 +13,7 @@ import {
   Vurgu,
 } from '@/components/koro/panel/panel-p2';
 import { baglantiClassName } from '@/components/koro/panel/sayfa';
-import { buttonVariants } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { DescriptionList } from '@/components/ui/description-list';
 import {
   Table,
@@ -144,15 +144,18 @@ function Cizelge({ order: o }: { order: OrderDTO }) {
 function Siradaki({
   order: o,
   admin,
+  suspended,
   paymentHref,
   offeringsHref,
 }: {
   order: OrderDTO;
   admin: boolean;
+  suspended: boolean;
   paymentHref: string;
   offeringsHref: string;
 }) {
   const t = useTranslations('purchases.order.next');
+  const dialogs = useTranslations('purchases.order.dialogs');
   const format = useFormatter();
   const gun = (iso: string) =>
     format.dateTime(new Date(iso), { dateStyle: 'long', timeZone: 'Europe/Istanbul' });
@@ -226,7 +229,9 @@ function Siradaki({
                 </div>
                 {admin ? (
                   <div className="flex flex-wrap gap-2">
-                    {rejected ? null : (
+                    {rejected ? null : suspended ? (
+                      <Button disabled>{dialogs('confirm')}</Button>
+                    ) : (
                       <ConfirmLineDialog lineId={line.line_id} title={line.title_snapshot} />
                     )}
                     <DisputeLineDialog lineId={line.line_id} title={line.title_snapshot} />
@@ -452,12 +457,14 @@ function Ozet({ order: o, refundHref }: { order: OrderDTO; refundHref: string })
 export function OrderDetail({
   order,
   admin,
+  suspended,
   paymentHref,
   refundHref,
   offeringsHref,
 }: {
   order: OrderDTO;
   admin: boolean;
+  suspended: boolean;
   paymentHref: string;
   refundHref: string;
   offeringsHref: string;
@@ -469,6 +476,7 @@ export function OrderDetail({
         <Siradaki
           order={order}
           admin={admin}
+          suspended={suspended}
           paymentHref={paymentHref}
           offeringsHref={offeringsHref}
         />

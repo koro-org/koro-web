@@ -43,6 +43,7 @@ import type { ConversationDTO, MessageDTO, MessageList } from '@/lib/api/generat
 import { useApiAction } from '@/lib/actions/use-api-action';
 import { okData } from '@/lib/api/http';
 import { problemMessageKey } from '@/lib/api/problems';
+import { useReportProblem } from '@/lib/api/problem-boundary';
 import { useKeyTranslator } from '@/lib/forms/use-api-form';
 import { useIdempotencyKeeper } from '@/lib/idempotency';
 import { cn } from '@/lib/utils';
@@ -97,6 +98,7 @@ export function ConversationView({
   const t = useTranslations('conversations.detail');
   const blockT = useTranslations('kvkk.blocks');
   const { tk, has, audience } = useKeyTranslator();
+  const reportProblem = useReportProblem();
   const api = useMemo(() => conversationApi(surface), [surface]);
   const id = initial.conversation_id;
 
@@ -131,10 +133,11 @@ export function ConversationView({
       setConversation(next);
       setMessages((current) => mergeMessages(current, page.items));
       if (added > 0) setAnnouncement(t('newMessages', { count: added }));
-    } catch {
-      // Sessiz: bir sonraki yoklamada yeniden denenir (sayfa açıkken ağ kopabilir).
+    } catch (error) {
+      reportProblem(error);
+      // Diğer hatalar sessiz: bir sonraki yoklamada yeniden denenir (sayfa açıkken ağ kopabilir).
     }
-  }, [api, id, t]);
+  }, [api, id, reportProblem, t]);
 
   const panel = surface.kind === 'org';
   const open = conversation.status === 'open';
@@ -164,11 +167,12 @@ export function ConversationView({
     if (!target || !visible || markBlocked.current) return;
     marked.current = target;
     api.markRead(id, target).catch((error: unknown) => {
+      reportProblem(error);
       // İşaret düşmediyse bir sonraki görünür mesajda yeniden denenir (koşul kapısında değil).
       if (isTermsAcceptanceRequired(error)) markBlocked.current = true;
       if (marked.current === target) marked.current = undefined;
     });
-  }, [api, id, messages, visible]);
+  }, [api, id, messages, reportProblem, visible]);
 
   const loadOlder = async () => {
     if (!olderCursor || loadingOlder) return;
@@ -179,6 +183,7 @@ export function ConversationView({
       setMessages((current) => mergeMessages(current, page.items));
       setOlderCursor(page.next_cursor);
     } catch (error) {
+      reportProblem(error);
       setOlderErrorKey(problemMessageKey(error, has, audience));
     } finally {
       setLoadingOlder(false);

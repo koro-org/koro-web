@@ -128,12 +128,13 @@ async function AnaSayfa({ ctx }: { ctx: OrgContext }) {
       );
     }
     const data = stats?.data;
+    const askida = ctx.org.status === 'suspended';
     return (
       <main id="main">
         <PanelSayfa>
           {baslik(cip)}
           <KartAkisi>
-            <YapilacaklarKarti on="ana" todos={todos} hrefs={todoHrefs} />
+            <YapilacaklarKarti on="ana" todos={todos} hrefs={todoHrefs} askida={askida} />
             <OlcumKarti
               on="ana"
               metrics={visibleMetrics(summary?.metrics)}
@@ -154,6 +155,7 @@ async function AnaSayfa({ ctx }: { ctx: OrgContext }) {
                 <TeslimKarti
                   on="ana"
                   stats={data}
+                  askida={askida}
                   href={admin ? todoHrefs.deliveries_to_confirm : undefined}
                 />
                 <GonderimKarti on="ana" stats={data} href={p.dispatches} />

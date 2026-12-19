@@ -5,7 +5,7 @@ import { companyTitle } from '@/features/company/metadata';
 import { loadCompanyMessages } from '@/features/conversations/components/company-messages';
 import { type SearchParams, STATUS_PARAM } from '@/features/org/list';
 import { openOrgPage, type OrgRouteParams } from '@/features/org/server/context';
-import { guardOrgPage } from '@/features/org/server/guard';
+import { guardCompanyStudentPage } from '@/features/org/server/guard';
 
 export const generateMetadata = companyTitle('conversations');
 
@@ -20,7 +20,7 @@ export default async function Page({
   searchParams,
 }: OrgRouteParams & { searchParams: Promise<SearchParams> }) {
   const ctx = await openOrgPage(params, 'company');
-  return guardOrgPage(async () => {
+  return guardCompanyStudentPage(ctx.org, async () => {
     const raw = (await searchParams)[STATUS_PARAM];
     const status = raw === 'closed' ? 'closed' : 'open';
     const t = await getTranslations('conversations');

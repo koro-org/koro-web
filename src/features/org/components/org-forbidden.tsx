@@ -60,3 +60,16 @@ export async function OrgForbidden({ code }: { code?: string }) {
     </ForbiddenScreen>
   );
 }
+
+/** Yalnız şirketin öğrenci sayfalarında. Diğer askı hataları kendi genel metnini korur. */
+export async function StudentDataSuspended() {
+  const t = await getTranslations('org.forbidden');
+  return (
+    <main id="main">
+      <h1>{t('title')}</h1>
+      <Notice role="alert" variant="warning">
+        {t('studentDataSuspended')}
+      </Notice>
+    </main>
+  );
+}

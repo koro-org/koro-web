@@ -6,6 +6,7 @@ import { useMfaStepUp } from '@/components/forms/step-up';
 import { useTermsGate } from '@/components/forms/terms-retry';
 import { useCooldown } from '@/lib/forms/cooldown';
 import { problemOutcome } from '@/lib/forms/problem-fields';
+import { useReportProblem } from '@/lib/api/problem-boundary';
 import { useKeyTranslator } from '@/lib/forms/use-api-form';
 
 export type ActionResult<T> = { ok: true; value: T } | { ok: false };
@@ -23,6 +24,7 @@ export type ActionResult<T> = { ok: true; value: T } | { ok: false };
  */
 export function useApiAction() {
   const { has, audience } = useKeyTranslator();
+  const reportProblem = useReportProblem();
   const stepUp = useMfaStepUp();
   const termsGate = useTermsGate();
   const inFlight = useRef(false);
@@ -38,6 +40,7 @@ export function useApiAction() {
     try {
       return { ok: true, value: await termsGate(() => stepUp(fn)) };
     } catch (error) {
+      reportProblem(error);
       const { formMessageKey, retryAfter } = problemOutcome(error, [], has, audience);
       setErrorKey(formMessageKey);
       if (retryAfter) cooldown.start(retryAfter);

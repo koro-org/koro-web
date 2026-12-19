@@ -86,6 +86,7 @@ export default async function Page({ params }: OrgRouteParams<{ siparis: string 
       <OrderDetail
         order={order}
         admin
+        suspended={ctx.org.status === 'suspended'}
         paymentHref={p.orderPayment(order.order_id)}
         refundHref={p.orderRefund(order.order_id)}
         offeringsHref={ctx.paths.offerings}

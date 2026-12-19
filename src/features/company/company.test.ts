@@ -108,6 +108,23 @@ describe('şirket gezinmesi ve ipuçları', () => {
     ]);
   });
 
+  it('askıda yalnız öğrenci verisi olan bölümler işaretlenir, rolün bağlantıları değişmez', () => {
+    const paths = orgPanelPaths('company', ORG);
+    for (const role of ['company_owner', 'company_admin', 'recruiter']) {
+      const active = orgNav('company', role, paths, { commerce: true });
+      const suspended = orgNav('company', role, paths, { commerce: true, suspended: true });
+      expect(active.items.some((item) => item.suspended)).toBe(false);
+      expect(suspended.items.filter((item) => item.suspended).map((item) => item.key)).toEqual([
+        'discovery',
+        'messages',
+      ]);
+      expect(suspended.items.map((item) => item.href)).toEqual(
+        active.items.map((item) => item.href),
+      );
+      expect(suspended.footer).toEqual(active.footer);
+    }
+  });
+
   it('satın alma/fatura bilgisi düğmeleri yalnız şirket yöneticisi ipucunda (rol bilinmiyorsa Go karar verir)', () => {
     expect(companyAdminHint('company_owner')).toBe(true);
     expect(companyAdminHint('company_admin')).toBe(true);

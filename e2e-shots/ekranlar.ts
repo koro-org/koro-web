@@ -470,6 +470,16 @@ const EK: readonly EkEkran[] = [
   },
   {
     yuzey: 'panel',
+    anahtar: 'erisim-verenler-askida',
+    ad: 'Erişim verenler (askıdaki şirket)',
+    kullanici: 'yonetici',
+    rota: `${SIRKET}/kesif/erisim-verenler`,
+    oturumDegeri: SUSPENDED_COMPANY_SESSION_VALUE,
+    hazirla: (page) =>
+      page.getByText(tr.org.forbidden.studentDataSuspended, { exact: true }).waitFor(),
+  },
+  {
+    yuzey: 'panel',
     anahtar: 'genel-bakis-tanim',
     ad: 'Ana sayfa: ölçü tanımı açık',
     kullanici: 'yonetici',

@@ -25,6 +25,7 @@ import {
 import { noticeVariants } from '@/components/ui/notice';
 import { useCooldown, useWaitText } from '@/lib/forms/cooldown';
 import { problemOutcome } from '@/lib/forms/problem-fields';
+import { useReportProblem } from '@/lib/api/problem-boundary';
 import { useKeyTranslator } from '@/lib/forms/use-api-form';
 import { FORM_ERROR_KEYS } from '@/lib/forms/zod-messages';
 
@@ -109,6 +110,7 @@ export function ApiForm<TIn extends FieldValues, TOut, TResult>({
   ...rest
 }: ApiFormProps<TIn, TOut, TResult>) {
   const { has, audience } = useKeyTranslator();
+  const reportProblem = useReportProblem();
   const termsGate = useTermsGate();
   const inFlight = useRef(false);
   const unlock = useRef<() => void>(() => {});
@@ -123,6 +125,7 @@ export function ApiForm<TIn extends FieldValues, TOut, TResult>({
       unlock.current();
       await onSuccess?.(result, values);
     } catch (error) {
+      reportProblem(error);
       unlock.current();
       const outcome = problemOutcome(error, Object.keys(fieldLabels), has, audience);
       for (const issue of outcome.fieldIssues) {

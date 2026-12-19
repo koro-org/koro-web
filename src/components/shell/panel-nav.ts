@@ -32,6 +32,8 @@ export type PanelNavCount = {
 export type PanelNavItem = PanelNavLink & {
   icon: PanelIconName;
   count?: PanelNavCount;
+  /** Dar menüde de görünen askı işareti. Erişilebilir adı label içerir. */
+  suspended?: boolean;
   tabs?: readonly PanelNavTab[];
   /** Menüde ve sekme şeridinde görünmeyen, öğeye ait sayfalar (şirket sepeti): konumda adıyla yazılır, öğe etkin olur. */
   pages?: readonly PanelNavLink[];

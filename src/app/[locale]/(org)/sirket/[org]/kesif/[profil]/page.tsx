@@ -10,7 +10,7 @@ import { isAnonId } from '@/features/discovery/anon-id';
 import { AnonProfile } from '@/features/discovery/components/anon-profile';
 import { fetchMine } from '@/features/me/server/fetch';
 import { openOrgPage, type OrgRouteParams } from '@/features/org/server/context';
-import { guardOrgPage } from '@/features/org/server/guard';
+import { guardCompanyStudentPage } from '@/features/org/server/guard';
 import { Link } from '@/i18n/navigation';
 import {
   getGetDiscoveryProfileUrl,
@@ -38,7 +38,7 @@ export default async function Page({ params }: OrgRouteParams<{ profil: string }
   const ctx = await openOrgPage(params, 'company');
   const { profil } = await params;
   if (!isAnonId(profil)) notFound();
-  return guardOrgPage(async () => {
+  return guardCompanyStudentPage(ctx.org, async () => {
     const [t, tPosts, profile, calls, entitlements] = await Promise.all([
       getTranslations('discovery'),
       getTranslations('postsManage.form.kinds'),

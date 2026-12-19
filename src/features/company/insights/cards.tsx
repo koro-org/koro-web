@@ -25,7 +25,7 @@ import {
   Vurgu,
   YalinKart,
 } from '@/components/koro/panel/panel-p2';
-import { buttonVariants } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Link } from '@/i18n/navigation';
 import type { CompanyStats, HomeMetricDTO, HomeTodoDTO } from '@/lib/api/generated/model';
 import { cn } from '@/lib/utils';
@@ -68,14 +68,24 @@ function Eylem({
   href,
   children,
   birincil = false,
+  kapali = false,
 }: {
   href: string | undefined;
   children: ReactNode;
   birincil?: boolean;
+  kapali?: boolean;
 }) {
   if (!href) return null;
+  const variant = birincil ? 'default' : 'secondary';
+  if (kapali) {
+    return (
+      <Button variant={variant} disabled>
+        {children}
+      </Button>
+    );
+  }
   return (
-    <Link href={href} className={buttonVariants({ variant: birincil ? 'default' : 'secondary' })}>
+    <Link href={href} className={buttonVariants({ variant })}>
       {children}
     </Link>
   );
@@ -86,10 +96,12 @@ export function YapilacaklarKarti({
   on,
   todos,
   hrefs,
+  askida = false,
 }: {
   on: string;
   todos: readonly HomeTodoDTO[];
   hrefs: Record<CompanyTodoKey, string>;
+  askida?: boolean;
 }) {
   const t = useTranslations('company.insights.yapilacak');
   const format = useFormatter();
@@ -130,9 +142,9 @@ export function YapilacaklarKarti({
               <span className="min-w-0 flex-1 basis-[calc(100%-48px)] text-xl leading-7 font-bold tracking-[-0.015em] sm:basis-auto">
                 {t.rich(todo.key, { sayi, n: N })}
               </span>
-              <Link href={hrefs[todo.key]} className={buttonVariants({ variant: 'secondary' })}>
+              <Eylem href={hrefs[todo.key]} kapali={askida && todo.key === 'deliveries_to_confirm'}>
                 {t(`eylem.${todo.key}`)}
-              </Link>
+              </Eylem>
             </li>
           );
         })}
@@ -263,7 +275,13 @@ export function OlcumKarti({
 }
 
 /** Sponsorluk teslimleri: onayını bekleyen kalem + teslim durumlarının bölümlü çubuğu. */
-export function TeslimKarti({ on, kapsam, href, stats }: KartOrtak & { stats: CompanyStats }) {
+export function TeslimKarti({
+  on,
+  kapsam,
+  href,
+  stats,
+  askida = false,
+}: KartOrtak & { stats: CompanyStats; askida?: boolean }) {
   const t = useTranslations('company.insights');
   const format = useFormatter();
   const s = stats.sponsorship;
@@ -274,7 +292,7 @@ export function TeslimKarti({ on, kapsam, href, stats }: KartOrtak & { stats: Co
       cumle={t.rich('teslim.cumle', { sayi: format.number(s.awaiting_confirmation), n: N })}
       kapsam={<Kapsam uygulanir={kapsam} />}
       eylem={
-        <Eylem href={href} birincil>
+        <Eylem href={href} birincil kapali={askida}>
           {t('teslim.eylem')}
         </Eylem>
       }

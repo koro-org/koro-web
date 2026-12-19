@@ -232,6 +232,7 @@ export type OrgNavTab = { key: OrgNavTabKey; href: string };
 export type OrgNavItem = {
   key: OrgNavItemKey;
   icon: PanelIconName;
+  suspended?: true;
   /** İlk görünen sekmenin adresi. */
   href: string;
   /** Ana sayfa yalnız kendi adresinde etkin (her panel yolu onun önekidir). */
@@ -244,13 +245,14 @@ export type OrgNavItem = {
 export type OrgNavOptions = {
   /** Satıcı ticareti açık mı (Q-91; `commerceOpen`). Alıcı şirkette kullanılmaz. */
   commerce: boolean;
+  suspended?: boolean;
 };
 
 export function orgNav(
   kind: PanelKind,
   role: string | undefined,
   paths: OrgPanelPaths,
-  { commerce }: OrgNavOptions,
+  { commerce, suspended }: OrgNavOptions,
 ): { items: OrgNavItem[]; footer: OrgNavItem[] } {
   const management = showsManagement(kind, role);
   const hidden = (role && HIDDEN_FOR_ROLE[role]) || [];
@@ -267,6 +269,10 @@ export function orgNav(
         {
           key: def.key,
           icon: def.icon,
+          // Keşif (üç sekme) ve Mesajlar öğrenci verisi içerir. Bağlantılar açıklamaya götürür.
+          ...(suspended && kind === 'company' && (def.key === 'discovery' || def.key === 'messages')
+            ? { suspended: true as const }
+            : {}),
           href: first.href,
           ...(def.key === 'home' ? { exact: true as const } : {}),
           tabs: tabs.length > 1 ? tabs : [],
