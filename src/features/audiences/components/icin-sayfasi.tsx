@@ -26,17 +26,18 @@ import { COMPANY_CREATE_PATH } from '@/lib/routes';
 import { type Audience, AUDIENCE_PATHS } from '../paths';
 
 const ITEM_KEYS = ['item1', 'item2', 'item3'] as const;
+// Geçici test adresi. Üniversite iletişim adresi belirlenince buradan değiştirilecek.
+const UNIVERSITY_CONTACT = 'mailto:universiteler@example.com';
 
 type Eylem = { href: string; key: 'primary' | 'secondary' };
 
 /**
  * Kitle başına içerik (prototip `icin.html`): üç madde (simge + cümle), birincil düğme, metin bağlantısı, kırpma
- * kadrajı. Üniversiteler için birincil düğme ("İletişime geç") yok: iletişim adresi belli değil (NOTLAR §6.6; ticket'ta
- * soru) → yalnız "Üniversitelere bak".
+ * kadrajı.
  */
 const AUDIENCES: Record<
   Audience,
-  { items: readonly LucideIcon[]; primary?: Eylem; secondary: Eylem; kadraj: KirpmaKadraji }
+  { items: readonly LucideIcon[]; primary: Eylem; secondary: Eylem; kadraj: KirpmaKadraji }
 > = {
   club: {
     items: [CalendarPlusIcon, QrCodeIcon, UsersIcon],
@@ -52,6 +53,7 @@ const AUDIENCES: Record<
   },
   university: {
     items: [GraduationCapIcon, CalendarIcon, InfoIcon],
+    primary: { href: UNIVERSITY_CONTACT, key: 'primary' },
     secondary: { href: UNIVERSITIES_PATH, key: 'secondary' },
     kadraj: 'oluk',
   },
@@ -108,11 +110,15 @@ export async function IcinSayfasi({ params, audience }: LocaleParams & { audienc
             ))}
           </ul>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-            {primary ? (
+            {primary.href.startsWith('mailto:') ? (
+              <a href={primary.href} className={buttonVariants()}>
+                {t(`${audience}.${primary.key}`)}
+              </a>
+            ) : (
               <Link href={primary.href} className={buttonVariants()}>
                 {t(`${audience}.${primary.key}`)}
               </Link>
-            ) : null}
+            )}
             <Link
               href={secondary.href}
               className="-ml-2 inline-flex min-h-11 items-center rounded-full px-2 text-[15px] font-semibold text-foreground underline underline-offset-3 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring"
