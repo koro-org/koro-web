@@ -4,13 +4,12 @@ import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 
 import { bolumHatasiMi } from '@/components/koro/panel/hata';
-import { PanelBaslik, PanelSayfa } from '@/components/koro/panel/panel-p2';
+import { Ikincil, PanelBaslik, PanelSayfa, YalinKart } from '@/components/koro/panel/panel-p2';
 import { LinkTabs } from '@/components/ui/link-tabs';
 import { Badge, statusBadgeVariant } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { SectionCard } from '@/components/ui/card';
 import { DescriptionList } from '@/components/ui/description-list';
-import { LinkRow } from '@/components/ui/link-row';
 import { DuyuruKarti } from '@/features/company/insights/cards';
 import { companyAdminHint } from '@/features/company/roles';
 import { fetchMine } from '@/features/me/server/fetch';
@@ -170,9 +169,13 @@ export async function renderNewPost(ctx: OrgContext): Promise<ReactNode> {
   const [t, events] = await Promise.all([getTranslations('postsManage'), loadEventOptions(ctx)]);
   return (
     <main id="main">
-      <h1>{t('newTitle')}</h1>
-      <p>{t('newIntro')}</p>
-      <CreatePostForm orgId={ctx.orgId} kind={ctx.kind} events={events} />
+      <PanelSayfa>
+        <PanelBaslik>{t('newTitle')}</PanelBaslik>
+        <YalinKart className="gap-4 [&>form]:mb-0">
+          <Ikincil>{t('newIntro')}</Ikincil>
+          <CreatePostForm orgId={ctx.orgId} kind={ctx.kind} events={events} />
+        </YalinKart>
+      </PanelSayfa>
     </main>
   );
 }
@@ -191,19 +194,23 @@ export async function renderTargetedPost(ctx: OrgContext): Promise<ReactNode> {
   ]);
   return (
     <main id="main">
-      <h1>{t('targetedTitle')}</h1>
-      <p>{t('targetedIntro')}</p>
-      <CreateTargetedPostForm
-        orgId={ctx.orgId}
-        kind={ctx.kind}
-        audience={{ definition: clubMembersDefinition(ctx.orgId) }}
-        segments={segments.items.map((s) => ({
-          value: s.segment_id,
-          label: s.name,
-          estimate: audienceEstimate(s.count),
-        }))}
-        events={events}
-      />
+      <PanelSayfa>
+        <PanelBaslik>{t('targetedTitle')}</PanelBaslik>
+        <YalinKart className="gap-4 [&>form]:mb-0">
+          <Ikincil>{t('targetedIntro')}</Ikincil>
+          <CreateTargetedPostForm
+            orgId={ctx.orgId}
+            kind={ctx.kind}
+            audience={{ definition: clubMembersDefinition(ctx.orgId) }}
+            segments={segments.items.map((s) => ({
+              value: s.segment_id,
+              label: s.name,
+              estimate: audienceEstimate(s.count),
+            }))}
+            events={events}
+          />
+        </YalinKart>
+      </PanelSayfa>
     </main>
   );
 }
@@ -274,48 +281,57 @@ export async function renderPost(
   ]);
   return (
     <main id="main">
-      <h1>{post.data.title || t(`form.kinds.${post.data.kind}`)}</h1>
-      <LinkRow>
-        <Link href={ctx.paths.posts}>{t('backToList')}</Link>
-      </LinkRow>
-      <DescriptionList>
-        <dt>{t('list.status')}</dt>
-        <dd>
-          <Badge variant={statusBadgeVariant(post.data.status)}>
-            {t(`statuses.${post.data.status}`)}
-          </Badge>
-        </dd>
-        <dt>{t('list.audience')}</dt>
-        <dd>{t(`audienceKinds.${post.data.audience_kind}`)}</dd>
-        {post.data.reason_code ? (
-          <>
-            <dt>{t('list.moderation')}</dt>
+      <PanelSayfa>
+        <PanelBaslik
+          sag={
+            <Link className={buttonVariants({ variant: 'outline' })} href={ctx.paths.posts}>
+              {t('backToList')}
+            </Link>
+          }
+        >
+          {post.data.title || t(`form.kinds.${post.data.kind}`)}
+        </PanelBaslik>
+        <YalinKart className="gap-4">
+          <DescriptionList className="mb-0">
+            <dt>{t('list.status')}</dt>
             <dd>
-              <code>{post.data.reason_code}</code>
+              <Badge variant={statusBadgeVariant(post.data.status)}>
+                {t(`statuses.${post.data.status}`)}
+              </Badge>
             </dd>
-          </>
-        ) : null}
-      </DescriptionList>
-      <DispatchLink orgId={ctx.orgId} kind={kind} dispatchId={post.data.dispatch_id} />
-      <PostRowActions
-        orgId={ctx.orgId}
-        kind={kind}
-        post={toPostRow(post.data)}
-        removedHref={ctx.paths.posts}
-      />
-      {stats ? <PostStats stats={stats} /> : null}
-      {actions.edit ? (
-        <SectionCard aria-labelledby="post-edit-title">
-          <h2 id="post-edit-title">{t('editTitle')}</h2>
-          <EditPostForm
+            <dt>{t('list.audience')}</dt>
+            <dd>{t(`audienceKinds.${post.data.audience_kind}`)}</dd>
+            {post.data.reason_code ? (
+              <>
+                <dt>{t('list.moderation')}</dt>
+                <dd>
+                  <code>{post.data.reason_code}</code>
+                </dd>
+              </>
+            ) : null}
+          </DescriptionList>
+          <DispatchLink orgId={ctx.orgId} kind={kind} dispatchId={post.data.dispatch_id} />
+          <PostRowActions
             orgId={ctx.orgId}
             kind={kind}
-            post={post.data}
-            etag={post.etag}
-            events={events}
+            post={toPostRow(post.data)}
+            removedHref={ctx.paths.posts}
           />
-        </SectionCard>
-      ) : null}
+        </YalinKart>
+        {stats ? <PostStats stats={stats} /> : null}
+        {actions.edit ? (
+          <SectionCard aria-labelledby="post-edit-title">
+            <h2 id="post-edit-title">{t('editTitle')}</h2>
+            <EditPostForm
+              orgId={ctx.orgId}
+              kind={kind}
+              post={post.data}
+              etag={post.etag}
+              events={events}
+            />
+          </SectionCard>
+        ) : null}
+      </PanelSayfa>
     </main>
   );
 }

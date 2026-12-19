@@ -1,7 +1,9 @@
 import { getTranslations } from 'next-intl/server';
 
+import { Ikincil, PanelBaslik, YalinKart } from '@/components/koro/panel/panel-p2';
 import { fetchMine } from '@/features/me/server/fetch';
 import { FilterNav } from '@/features/org/components/filter-nav';
+import { KurumListeSayfasi } from '@/features/org/components/kurum-listesi';
 import { enumParam, ORG_PAGE_SIZE, type SearchParams } from '@/features/org/list';
 import { orgTitle } from '@/features/org/metadata';
 import { openOrgPage, type OrgRouteParams } from '@/features/org/server/context';
@@ -45,9 +47,9 @@ export default async function Page({
         )
       : null;
     return (
-      <main id="main">
-        <h1>{t('title')}</h1>
-        <p>{t('intro')}</p>
+      <KurumListeSayfasi>
+        <PanelBaslik>{t('title')}</PanelBaslik>
+        <Ikincil>{t('intro')}</Ikincil>
         {record && first ? (
           <>
             <FilterNav
@@ -68,9 +70,11 @@ export default async function Page({
             />
           </>
         ) : (
-          <p>{t('noRecord')}</p>
+          <YalinKart>
+            <Ikincil>{t('noRecord')}</Ikincil>
+          </YalinKart>
         )}
-      </main>
+      </KurumListeSayfasi>
     );
   });
 }

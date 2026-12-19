@@ -1,5 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 
+import { KartAkisi, PanelBaslik, PanelSayfa, YalinKart } from '@/components/koro/panel/panel-p2';
+import { panelKartClassName } from '@/components/koro/panel/sayfa';
 import { actionBarClassName } from '@/components/ui/action-bar';
 import { buttonVariants } from '@/components/ui/button';
 import { DescriptionList } from '@/components/ui/description-list';
@@ -56,67 +58,83 @@ export default async function Page({
     const c = club.data;
     return (
       <main id="main">
-        <h1>{t('title', { name: ctx.org.name })}</h1>
-        <DescriptionList>
-          <dt>{tClubs('university')}</dt>
-          <dd>{c.university.name}</dd>
-          <dt>{tClubs('category')}</dt>
-          <dd>
-            {tClubs.has(`categories.${c.category}` as never)
-              ? tClubs(`categories.${c.category}` as never)
-              : c.category}
-          </dd>
-          <dt>{tClubs('joinPolicy')}</dt>
-          <dd>{tClubs(`joinPolicies.${c.join_policy}`)}</dd>
-          <dt>{t('members')}</dt>
-          <dd>
-            {c.membership_private
-              ? t('membershipPrivate')
-              : c.member_count === null
-                ? t('fewMembers')
-                : tClubs('members', { count: c.member_count })}
-          </dd>
-        </DescriptionList>
-        {ctx.management ? (
-          <ul className={actionBarClassName}>
-            <li>
-              <Link
-                className={buttonVariants({ variant: 'outline' })}
-                href={{ pathname: ctx.paths.members, query: { [STATUS_PARAM]: 'pending' } }}
-              >
-                {t('pendingRequests')}
-              </Link>
-            </li>
-            <li>
-              <Link className={buttonVariants({ variant: 'outline' })} href={ctx.paths.newEvent}>
-                {t('newEvent')}
-              </Link>
-            </li>
-            <li>
-              <Link className={buttonVariants({ variant: 'outline' })} href={ctx.paths.profile}>
-                {t('editProfile')}
-              </Link>
-            </li>
-          </ul>
-        ) : null}
-        {ctx.org.status === 'active' ? (
-          <LinkRow>
-            <Link href={clubPath(ctx.org.slug)}>{t('publicPage')}</Link>
-          </LinkRow>
-        ) : null}
-        {stats ? (
-          <>
-            <StatsRangeForm
-              id="club-stats-range"
-              path={ctx.paths.home}
-              range={stats.data.range}
-              today={today}
-              invalid={stats.invalid}
-              filters={filterSet ?? undefined}
-            />
-            <ClubStatsView stats={stats.data} ctx={ctx} eventId={stats.applied.event_id} />
-          </>
-        ) : null}
+        <PanelSayfa>
+          <PanelBaslik
+            sag={
+              ctx.management ? (
+                <Link className={buttonVariants()} href={ctx.paths.newEvent}>
+                  {t('newEvent')}
+                </Link>
+              ) : null
+            }
+          >
+            {t('title', { name: ctx.org.name })}
+          </PanelBaslik>
+          <KartAkisi className="*:my-0">
+            <YalinKart className="gap-4 *:my-0">
+              <DescriptionList>
+                <dt>{tClubs('university')}</dt>
+                <dd>{c.university.name}</dd>
+                <dt>{tClubs('category')}</dt>
+                <dd>
+                  {tClubs.has(`categories.${c.category}` as never)
+                    ? tClubs(`categories.${c.category}` as never)
+                    : c.category}
+                </dd>
+                <dt>{tClubs('joinPolicy')}</dt>
+                <dd>{tClubs(`joinPolicies.${c.join_policy}`)}</dd>
+                <dt>{t('members')}</dt>
+                <dd>
+                  {c.membership_private
+                    ? t('membershipPrivate')
+                    : c.member_count === null
+                      ? t('fewMembers')
+                      : tClubs('members', { count: c.member_count })}
+                </dd>
+              </DescriptionList>
+              {ctx.management ? (
+                <ul className={actionBarClassName}>
+                  <li>
+                    <Link
+                      className={buttonVariants({ variant: 'outline' })}
+                      href={{ pathname: ctx.paths.members, query: { [STATUS_PARAM]: 'pending' } }}
+                    >
+                      {t('pendingRequests')}
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      className={buttonVariants({ variant: 'outline' })}
+                      href={ctx.paths.profile}
+                    >
+                      {t('editProfile')}
+                    </Link>
+                  </li>
+                </ul>
+              ) : null}
+              {ctx.org.status === 'active' ? (
+                <LinkRow>
+                  <Link href={clubPath(ctx.org.slug)}>{t('publicPage')}</Link>
+                </LinkRow>
+              ) : null}
+            </YalinKart>
+            {stats ? (
+              <>
+                <div className={panelKartClassName}>
+                  <StatsRangeForm
+                    id="club-stats-range"
+                    path={ctx.paths.home}
+                    range={stats.data.range}
+                    today={today}
+                    invalid={stats.invalid}
+                    filters={filterSet ?? undefined}
+                  />
+                </div>
+                <ClubStatsView stats={stats.data} ctx={ctx} eventId={stats.applied.event_id} />
+              </>
+            ) : null}
+          </KartAkisi>
+        </PanelSayfa>
       </main>
     );
   });

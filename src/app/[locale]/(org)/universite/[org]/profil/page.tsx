@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { Ikincil, KartAkisi, PanelBaslik, PanelSayfa } from '@/components/koro/panel/panel-p2';
 import { OrgDangerZone } from '@/features/org/components/org-danger-zone';
 import { OrgProfileEditor } from '@/features/org/components/org-profile-editor';
 import { orgTitle } from '@/features/org/metadata';
@@ -22,20 +23,24 @@ export default async function Page({ params }: OrgRouteParams) {
     const logoUrl = publicMediaUrl(ctx.org.logo_public_url, serverEnv().KORO_PUBLIC_MEDIA_ORIGIN);
     return (
       <main id="main">
-        <h1>{t('title')}</h1>
-        <p>{t('catalogNote')}</p>
-        <OrgProfileEditor
-          orgId={ctx.orgId}
-          org={{
-            name: ctx.org.name,
-            description: ctx.org.description,
-            city: ctx.org.city,
-            website_url: ctx.org.website_url,
-          }}
-          logoUrl={logoUrl}
-          etag={ctx.etag}
-        />
-        <OrgDangerZone ctx={ctx} />
+        <PanelSayfa>
+          <PanelBaslik>{t('title')}</PanelBaslik>
+          <KartAkisi className="*:my-0">
+            <Ikincil>{t('catalogNote')}</Ikincil>
+            <OrgProfileEditor
+              orgId={ctx.orgId}
+              org={{
+                name: ctx.org.name,
+                description: ctx.org.description,
+                city: ctx.org.city,
+                website_url: ctx.org.website_url,
+              }}
+              logoUrl={logoUrl}
+              etag={ctx.etag}
+            />
+            <OrgDangerZone ctx={ctx} />
+          </KartAkisi>
+        </PanelSayfa>
       </main>
     );
   });

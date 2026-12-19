@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { PanelBaslik, PanelSayfa } from '@/components/koro/panel/panel-p2';
 import { ClubSuggestions } from '@/features/imported-events/components/club-suggestions';
 import { InstagramConnection } from '@/features/instagram/components/instagram-connection';
 import { fetchMine } from '@/features/me/server/fetch';
@@ -37,9 +38,11 @@ export default async function Page({ params }: OrgRouteParams) {
     ]);
     return (
       <main id="main">
-        <h1>{t('title')}</h1>
-        {instagram ? <InstagramConnection orgId={ctx.orgId} connection={instagram} /> : null}
-        <ClubSuggestions orgId={ctx.orgId} first={first} />
+        <PanelSayfa genis>
+          <PanelBaslik>{t('title')}</PanelBaslik>
+          {instagram ? <InstagramConnection orgId={ctx.orgId} connection={instagram} /> : null}
+          <ClubSuggestions orgId={ctx.orgId} first={first} />
+        </PanelSayfa>
       </main>
     );
   });

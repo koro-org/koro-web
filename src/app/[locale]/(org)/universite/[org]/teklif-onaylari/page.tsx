@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { Ikincil, PanelBaslik, PanelSayfa } from '@/components/koro/panel/panel-p2';
 import { fetchMine } from '@/features/me/server/fetch';
 import { ORG_PAGE_SIZE } from '@/features/org/list';
 import { orgTitle } from '@/features/org/metadata';
@@ -25,9 +26,11 @@ export default async function Page({ params }: OrgRouteParams) {
     ]);
     return (
       <main id="main">
-        <h1>{t('title')}</h1>
-        <p>{t('intro')}</p>
-        <OfferingApprovalList orgId={ctx.orgId} first={first} />
+        <PanelSayfa genis>
+          <PanelBaslik>{t('title')}</PanelBaslik>
+          <Ikincil>{t('intro')}</Ikincil>
+          <OfferingApprovalList orgId={ctx.orgId} first={first} />
+        </PanelSayfa>
       </main>
     );
   });

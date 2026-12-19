@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { PanelBaslik, PanelSayfa } from '@/components/koro/panel/panel-p2';
 import { StaffManager } from '@/features/events-manage/components/staff-manager';
 import { openEventPage } from '@/features/events-manage/server/event';
 import { fetchMine } from '@/features/me/server/fetch';
@@ -25,8 +26,10 @@ export default async function Page({ params }: Props) {
     ]);
     return (
       <main id="main">
-        <h1>{t('title')}</h1>
-        <StaffManager eventId={id} staff={staff.items} />
+        <PanelSayfa>
+          <PanelBaslik>{t('title')}</PanelBaslik>
+          <StaffManager eventId={id} staff={staff.items} />
+        </PanelSayfa>
       </main>
     );
   });

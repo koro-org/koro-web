@@ -1,9 +1,11 @@
 import { getTranslations } from 'next-intl/server';
 
-import { LinkRow } from '@/components/ui/link-row';
+import { PanelBaslik } from '@/components/koro/panel/panel-p2';
+import { buttonVariants } from '@/components/ui/button';
 import { OrgEventList } from '@/features/events-manage/components/org-event-list';
 import { fetchMine } from '@/features/me/server/fetch';
 import { FilterNav } from '@/features/org/components/filter-nav';
+import { KurumListeSayfasi } from '@/features/org/components/kurum-listesi';
 import { enumParam, ORG_PAGE_SIZE, type SearchParams, STATUS_PARAM } from '@/features/org/list';
 import { orgTitle } from '@/features/org/metadata';
 import { openOrgPage, type OrgRouteParams } from '@/features/org/server/context';
@@ -45,11 +47,16 @@ export default async function Page({
       ),
     ]);
     return (
-      <main id="main">
-        <h1>{t('list.title')}</h1>
-        <LinkRow>
-          <Link href={ctx.paths.newEvent}>{t('list.new')}</Link>
-        </LinkRow>
+      <KurumListeSayfasi>
+        <PanelBaslik
+          sag={
+            <Link className={buttonVariants()} href={ctx.paths.newEvent}>
+              {t('list.new')}
+            </Link>
+          }
+        >
+          {t('list.title')}
+        </PanelBaslik>
         <FilterNav
           label={t('list.statusFilter')}
           path={ctx.paths.events}
@@ -66,7 +73,7 @@ export default async function Page({
           nextCursor={page.next_cursor}
           query={status ? { [STATUS_PARAM]: status } : {}}
         />
-      </main>
+      </KurumListeSayfasi>
     );
   });
 }

@@ -4,9 +4,11 @@ import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 
+import { Ikincil, PanelBant, PanelBaslik, PanelSayfa } from '@/components/koro/panel/panel-p2';
 import { EvidenceFile } from '@/features/files/components/evidence-file';
 import { fetchMine } from '@/features/me/server/fetch';
 import { FilterNav } from '@/features/org/components/filter-nav';
+import { KurumListeSayfasi } from '@/features/org/components/kurum-listesi';
 import { enumParam, ORG_PAGE_SIZE, type SearchParams, STATUS_PARAM } from '@/features/org/list';
 import type { OrgContext } from '@/features/org/server/context';
 import {
@@ -62,9 +64,9 @@ export async function renderSellerInvoices(
   ]);
   const query = { [DIRECTION_PARAM]: direction, [KIND_PARAM]: kind, [STATUS_PARAM]: status };
   return (
-    <main id="main">
-      <h1>{t('title')}</h1>
-      <p>{t('intro')}</p>
+    <KurumListeSayfasi>
+      <PanelBaslik>{t('title')}</PanelBaslik>
+      <Ikincil>{t('intro')}</Ikincil>
       <FilterNav
         label={t('directionFilter')}
         path={ctx.paths.invoices}
@@ -99,7 +101,7 @@ export async function renderSellerInvoices(
         ]}
       />
       <InvoiceListView orgId={ctx.orgId} kind={ctx.kind} filter={filter} first={first} />
-    </main>
+    </KurumListeSayfasi>
   );
 }
 
@@ -119,23 +121,27 @@ export async function renderSellerInvoice(ctx: OrgContext, invoiceId: string): P
   const uploadable = canUploadInvoice(invoice, ctx.orgId);
   return (
     <main id="main">
-      <h1>{t(`kinds.${invoice.kind}`)}</h1>
-      <InvoiceDetails invoice={invoice} />
-      {invoice.has_pdf ? (
-        <EvidenceFile
-          purpose="invoice_pdf"
-          state={invoice.pdf_file_state}
-          download={<InvoicePdfDownload invoiceId={invoice.invoice_id} />}
-          replace={
-            canReplaceInvoicePdf(invoice, ctx.orgId) ? (
-              <ReplaceInvoicePdf invoiceId={invoice.invoice_id} orgId={ctx.orgId} />
-            ) : undefined
-          }
-        />
-      ) : null}
-      <InvoicePdfReplacedNote invoice={invoice} />
-      {invoice.has_pdf && invoice.status === 'planned' ? <p>{t('awaitingVerification')}</p> : null}
-      {uploadable ? <InvoiceUploadForm orgId={ctx.orgId} invoiceId={invoice.invoice_id} /> : null}
+      <PanelSayfa>
+        <PanelBaslik>{t(`kinds.${invoice.kind}`)}</PanelBaslik>
+        <InvoiceDetails invoice={invoice} />
+        {invoice.has_pdf ? (
+          <EvidenceFile
+            purpose="invoice_pdf"
+            state={invoice.pdf_file_state}
+            download={<InvoicePdfDownload invoiceId={invoice.invoice_id} />}
+            replace={
+              canReplaceInvoicePdf(invoice, ctx.orgId) ? (
+                <ReplaceInvoicePdf invoiceId={invoice.invoice_id} orgId={ctx.orgId} />
+              ) : undefined
+            }
+          />
+        ) : null}
+        <InvoicePdfReplacedNote invoice={invoice} />
+        {invoice.has_pdf && invoice.status === 'planned' ? (
+          <PanelBant>{t('awaitingVerification')}</PanelBant>
+        ) : null}
+        {uploadable ? <InvoiceUploadForm orgId={ctx.orgId} invoiceId={invoice.invoice_id} /> : null}
+      </PanelSayfa>
     </main>
   );
 }

@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 
+import { PanelSayfa, YalinKart } from '@/components/koro/panel/panel-p2';
 import { MemberCard } from '@/features/members/components/member-card';
 import { fetchMine } from '@/features/me/server/fetch';
 import { orgTitle } from '@/features/org/metadata';
@@ -22,7 +23,11 @@ export default async function Page({ params }: OrgRouteParams<{ uyelik: string }
     const card = await fetchMine<getMemberCardResponse>(getGetMemberCardUrl(ctx.orgId, uyelik));
     return (
       <main id="main">
-        <MemberCard card={card} />
+        <PanelSayfa>
+          <YalinKart className="[&_dl]:mb-0 [&_h1]:mt-0">
+            <MemberCard card={card} />
+          </YalinKart>
+        </PanelSayfa>
       </main>
     );
   });
