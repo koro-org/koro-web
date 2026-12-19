@@ -9,6 +9,7 @@ import { ADMIN_PAGE_SIZE } from '@/features/admin/list';
 import { adminTitle } from '@/features/admin/metadata';
 import { ModerationHistory } from '@/features/admin/moderation/components/moderation-history';
 import { OrgAdminActions } from '@/features/admin/orgs/components/org-actions';
+import { ReviewSection } from '@/features/admin/orgs/components/review-section';
 import { isOrgMember } from '@/features/admin/orgs/tax-id-review';
 import { canHint } from '@/features/admin/roles';
 import { type AdminRouteParams, openAdminPage } from '@/features/admin/server/context';
@@ -17,6 +18,7 @@ import { getCurrentUser } from '@/features/auth/server/current-user';
 import { loadClub } from '@/features/club/server/club';
 import { CompanyReviewBadges } from '@/features/company/components/company-review-badges';
 import { fetchMine, fetchMineVersioned } from '@/features/me/server/fetch';
+import { roleHint, showsManagement } from '@/features/org/roles';
 import { orgPath } from '@/features/public/paths';
 import { Link } from '@/i18n/navigation';
 import {
@@ -73,13 +75,48 @@ export default async function Page({ params }: AdminRouteParams<{ kurulus: strin
     ]);
     const publicPath = orgPath(org.kind, org.slug);
     const panel = isPanelKind(org.kind) ? orgPanelPaths(org.kind, org.org_id) : undefined;
-    return (
-      <AdminPage title={org.name} back={{ href: ADMIN_PATHS.orgs, label: t('back') }}>
+    const memberRole = roleHint(me.memberships, org.org_id);
+    const showProfile =
+      canHint(ctx.roles, 'orgManage') ||
+      (isPanelKind(org.kind) && memberRole !== undefined && showsManagement(org.kind, memberRole));
+    const pending = org.status === 'pending_review';
+    const kind = tKinds.has(org.kind) ? tKinds(org.kind) : org.kind;
+    const status = tStatus.has(org.status) ? tStatus(org.status) : org.status;
+    // Şirketin genel profili herkese dönebilir. İnceleme bilgileri yoksa "Yok" diye yorumlama.
+    const company =
+      org.company &&
+      (org.company.tax_id_valid !== undefined ||
+        org.company.domain_verified !== undefined ||
+        org.company.tax_id_kind ||
+        org.company.tax_office ||
+        org.company.email_domain ||
+        reviewSince ||
+        rejectedAt)
+        ? org.company
+        : undefined;
+    const taxId =
+      company?.tax_id_kind === 'tckn'
+        ? t('company.tcknOnFile')
+        : company?.tax_id_kind === 'vkn'
+          ? t('company.vkn', { taxNo: company.tax_no ?? '' })
+          : t('company.none');
+    const finance =
+      panel && canHint(ctx.roles, org.kind === 'company' ? 'entitlementManage' : 'payeeManage') ? (
+        <li>
+          <Link href={ADMIN_PATHS.finance.org(org.org_id)}>{t('finance')}</Link>
+        </li>
+      ) : null;
+    const profile = (
+      <>
         <DescriptionList>
           <dt>{t('kind')}</dt>
-          <dd>{tKinds.has(org.kind) ? tKinds(org.kind) : org.kind}</dd>
-          <dt>{t('status')}</dt>
-          <dd>{tStatus.has(org.status) ? tStatus(org.status) : org.status}</dd>
+          <dd>{kind}</dd>
+          {!pending ? (
+            <>
+              <dt>{t('status')}</dt>
+              <dd>{status}</dd>
+            </>
+          ) : null}
           {org.suspended_at ? (
             <>
               <dt>{t('suspendedAt')}</dt>
@@ -116,27 +153,27 @@ export default async function Page({ params }: AdminRouteParams<{ kurulus: strin
               <dd>{club.data.university.name}</dd>
             </>
           ) : null}
+          {pending && company ? (
+            <>
+              <dt>{t('company.taxOffice')}</dt>
+              <dd>{company.tax_office ?? t('company.none')}</dd>
+            </>
+          ) : null}
         </DescriptionList>
-        {org.company ? (
+        {!pending && company ? (
           <SectionCard aria-labelledby="admin-org-company-title">
             <h2 id="admin-org-company-title">{t('company.title')}</h2>
             <CompanyReviewBadges
-              taxIdValid={org.company.tax_id_valid}
-              domainVerified={org.company.domain_verified}
+              taxIdValid={company.tax_id_valid}
+              domainVerified={company.domain_verified}
             />
             <DescriptionList>
               <dt>{t('company.taxId')}</dt>
-              <dd>
-                {org.company.tax_id_kind === 'tckn'
-                  ? t('company.tcknOnFile')
-                  : org.company.tax_id_kind === 'vkn'
-                    ? t('company.vkn', { taxNo: org.company.tax_no ?? '' })
-                    : t('company.none')}
-              </dd>
+              <dd>{taxId}</dd>
               <dt>{t('company.taxOffice')}</dt>
-              <dd>{org.company.tax_office ?? t('company.none')}</dd>
+              <dd>{company.tax_office ?? t('company.none')}</dd>
               <dt>{t('company.emailDomain')}</dt>
-              <dd>{org.company.email_domain ?? t('company.none')}</dd>
+              <dd>{company.email_domain ?? t('company.none')}</dd>
               {reviewSince ? (
                 <>
                   <dt>{t('company.taxIdReview')}</dt>
@@ -149,59 +186,103 @@ export default async function Page({ params }: AdminRouteParams<{ kurulus: strin
                   <dd>{t('company.taxIdRejectedAt', { date: when(rejectedAt) })}</dd>
                 </>
               ) : null}
-              {rejectedAt && org.company.tax_id_rejection_reason ? (
+              {rejectedAt && company.tax_id_rejection_reason ? (
                 <>
                   <dt>{t('company.taxIdRejectionReason')}</dt>
-                  <dd dir="auto">{org.company.tax_id_rejection_reason}</dd>
+                  <dd dir="auto">{company.tax_id_rejection_reason}</dd>
                 </>
               ) : null}
             </DescriptionList>
             {rejectedAt ? <p>{t('company.taxIdRejectionNote')}</p> : null}
           </SectionCard>
         ) : null}
-        <LinkList>
-          {panel ? (
+        <LinkList className="empty:hidden">
+          {panel && showProfile ? (
             <li>
               <Link href={panel.profile}>{t('panelProfile')}</Link>
             </li>
           ) : null}
-          {panel && org.kind === 'university' ? (
+          {panel && org.kind === 'university' && showProfile ? (
             <li>
               <Link href={panel.invitations}>{t('panelInvitations')}</Link>
             </li>
           ) : null}
-          {panel ? (
-            <li>
-              <Link href={ADMIN_PATHS.finance.org(org.org_id)}>{t('finance')}</Link>
-            </li>
-          ) : null}
+          {!pending ? finance : null}
           {publicPath && org.status === 'active' ? (
             <li>
               <Link href={publicPath}>{t('publicPage')}</Link>
             </li>
           ) : null}
         </LinkList>
+      </>
+    );
+    return (
+      <AdminPage
+        wide={pending}
+        title={org.name}
+        intro={
+          pending
+            ? [org.company ? t('company.title') : kind, org.city].filter(Boolean).join(' · ')
+            : undefined
+        }
+        back={{ href: ADMIN_PATHS.orgs, label: t('back') }}
+      >
+        {pending ? (
+          <dl className="grid gap-2 rounded-2xl bg-muted px-4 py-3 sm:grid-cols-3 sm:gap-5 sm:px-7 sm:py-6 [&_dt]:text-muted-foreground [&_dd]:mt-1 [&_dd]:font-semibold">
+            <div className="flex items-baseline justify-between gap-2 sm:block">
+              <dt>{t('status')}</dt>
+              <dd className="text-base">{status}</dd>
+            </div>
+            {company ? (
+              <>
+                <div>
+                  <dt>{t('company.taxId')}</dt>
+                  <dd className="flex flex-wrap items-center gap-2">
+                    <span>{taxId}</span>
+                    <CompanyReviewBadges taxIdValid={company.tax_id_valid} />
+                  </dd>
+                </div>
+                <div>
+                  <dt>{t('company.emailDomain')}</dt>
+                  <dd className="flex flex-wrap items-center gap-2">
+                    <span>{company.email_domain ?? t('company.none')}</span>
+                    <CompanyReviewBadges domainVerified={company.domain_verified} />
+                  </dd>
+                </div>
+              </>
+            ) : null}
+          </dl>
+        ) : null}
         <OrgAdminActions
-          org={org}
+          key={org.org_id}
+          org={{ org_id: org.org_id, kind: org.kind, name: org.name, status: org.status }}
           sensitive={club ? club.data.membership_private : undefined}
           roles={ctx.roles}
           reauth={ctx.reauth}
-          taxIdReview={
-            reviewSince
-              ? {
-                  requestedAt: reviewSince,
-                  etag,
-                  party: isOrgMember(me.memberships, org.org_id),
-                }
-              : undefined
+          party={isOrgMember(me.memberships, org.org_id)}
+          taxIdReview={reviewSince ? { requestedAt: reviewSince, etag } : undefined}
+          history={
+            moderation ? (
+              <SectionCard aria-labelledby="admin-org-history-title">
+                <h2 id="admin-org-history-title">{t('history')}</h2>
+                <ModerationHistory params={history} first={moderation} me={ctx.userId} />
+              </SectionCard>
+            ) : null
           }
-        />
-        {moderation ? (
-          <SectionCard aria-labelledby="admin-org-history-title">
-            <h2 id="admin-org-history-title">{t('history')}</h2>
-            <ModerationHistory params={history} first={moderation} me={ctx.userId} />
-          </SectionCard>
-        ) : null}
+        >
+          {pending ? (
+            <>
+              <ReviewSection title={t('profile')}>{profile}</ReviewSection>
+              {finance ? (
+                <ReviewSection title={t('financeTitle')}>
+                  <LinkList>{finance}</LinkList>
+                </ReviewSection>
+              ) : null}
+            </>
+          ) : (
+            profile
+          )}
+        </OrgAdminActions>
       </AdminPage>
     );
   });

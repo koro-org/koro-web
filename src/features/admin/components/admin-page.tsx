@@ -7,8 +7,9 @@ import {
   panelKartClassName,
 } from '@/components/koro/panel/sayfa';
 import { fieldClasses } from '@/components/ui/field';
-import { Link } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
+
+import { ListMain, ListReturnLink, type ListSource } from './list-return';
 
 /**
  * P2 başlık satırı ve bölüm aralıkları. Geri bağlantısı başlıktan önce, işlemler sağda ve dar
@@ -19,6 +20,7 @@ export function AdminPage({
   count,
   intro,
   back,
+  list,
   actions,
   wide,
   children,
@@ -28,39 +30,35 @@ export function AdminPage({
   count?: number;
   intro?: string;
   back?: { href: string; label: string };
+  list?: ListSource;
   actions?: ReactNode;
   wide?: boolean;
   children: ReactNode;
 }) {
-  return (
-    <main id="main">
-      <PanelSayfa
-        genis={wide}
-        className="*:min-w-0 [&>button]:self-start [&>nav>ul]:mb-0 [&>section>h2:first-child]:mt-0"
-      >
-        <header className="flex flex-col gap-2">
-          {back ? (
-            <Link href={back.href} className={cn(baglantiClassName, 'self-start')}>
-              {back.label}
-            </Link>
+  const content = (
+    <PanelSayfa
+      genis={wide}
+      className="*:min-w-0 [&>button]:self-start [&>nav>ul]:mb-0 [&>section>h2:first-child]:mt-0"
+    >
+      <header className="flex flex-col gap-2">
+        {back ? <ListReturnLink {...back} className={cn(baglantiClassName, 'self-start')} /> : null}
+        <PanelBaslik sag={actions}>
+          {title}
+          {count !== undefined ? (
+            <span
+              aria-hidden="true"
+              className="text-lg font-semibold text-muted-foreground tabular-nums"
+            >
+              {count}
+            </span>
           ) : null}
-          <PanelBaslik sag={actions}>
-            {title}
-            {count !== undefined ? (
-              <span
-                aria-hidden="true"
-                className="text-lg font-semibold text-muted-foreground tabular-nums"
-              >
-                {count}
-              </span>
-            ) : null}
-          </PanelBaslik>
-          {intro ? <Ikincil>{intro}</Ikincil> : null}
-        </header>
-        {children}
-      </PanelSayfa>
-    </main>
+        </PanelBaslik>
+        {intro ? <Ikincil>{intro}</Ikincil> : null}
+      </header>
+      {children}
+    </PanelSayfa>
   );
+  return list ? <ListMain source={list}>{content}</ListMain> : <main id="main">{content}</main>;
 }
 
 /** GET araması. Gizli filtreler ve uzunluk sınırı her listenin kendi sözleşmesinden gelir. */

@@ -11,17 +11,14 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
+  commandFilter,
+  normalizeSearch,
   useCommandLabels,
 } from '@/components/ui/command';
 import { useRouter } from '@/i18n/navigation';
 
 import { PANEL_ICONS } from './panel-icons';
-import {
-  type PanelCommandEntry,
-  pageCommands,
-  type PanelNav,
-  type PanelNavLink,
-} from './panel-nav';
+import { type PanelCommandEntry, pageCommands, type PanelNav } from './panel-nav';
 
 /**
  * Panelin ⌘K komut paleti (07 §5.1 `Command`; WEB-095): "sayfaya git" (menünün bütün öğeleri ve sekmeleri; menü
@@ -29,6 +26,19 @@ import {
  * çağıranın ek grupları (`extras`: ör. yönetimde "kayda git" aramaları). Seçim sayfaya gider ve paleti kapatır.
  */
 const GoContext = createContext<(href: string) => void>(() => undefined);
+
+/** Tam görev adı kısmi eşleşmeden önce gelir. Dahili anahtarlar aramaya girmez. */
+export function panelTaskFilter(_value: string, search: string, keywords: string[] = []) {
+  const needle = normalizeSearch(search);
+  if (!needle) return 1;
+  // Kayda git satırlarını API zaten süzdü. Onlar da cmdk sıralamasına girsin,
+  // ancak bir sayfa eşleştiğinde Enter kullanıcı aramasını başlatmasın.
+  if (!keywords.length) return 0.1;
+  const [label = '', hint = '', ...aliases] = keywords;
+  if (normalizeSearch(label) === needle) return 1;
+  if (aliases.some((alias) => normalizeSearch(alias) === needle)) return 0.9;
+  return commandFilter(label, search, [...aliases, hint]) * 0.8;
+}
 
 /** Ek gruplar (`extras`) için: seçilen kaydın adresine git ve paleti kapat. */
 export function usePanelCommandGo() {
@@ -45,7 +55,7 @@ export function PanelCommand({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   nav: PanelNav;
-  actions?: readonly PanelNavLink[];
+  actions?: readonly PanelCommandEntry[];
   extras?: ReactNode;
 }) {
   const t = useTranslations('panel');
@@ -56,7 +66,12 @@ export function PanelCommand({
     router.push(href);
   };
   return (
-    <CommandDialog open={open} onOpenChange={onOpenChange} title={labels.title}>
+    <CommandDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={labels.title}
+      filter={nav.grouped ? panelTaskFilter : undefined}
+    >
       <CommandInput placeholder={labels.placeholder} />
       <CommandList>
         <CommandEmpty>{labels.empty}</CommandEmpty>
@@ -89,12 +104,14 @@ function CommandEntry({
   return (
     <CommandItem
       value={`${entry.label} ${entry.key}`}
-      keywords={entry.hint ? [entry.hint] : undefined}
+      keywords={[entry.label, entry.hint ?? '', ...(entry.aliases ?? [])]}
       onSelect={() => onSelect(entry.href)}
     >
       <Icon aria-hidden="true" />
-      <span className="min-w-0 flex-1 truncate">{entry.label}</span>
-      {entry.hint ? <span className="text-xs text-muted-foreground">{entry.hint}</span> : null}
+      <span className="min-w-0 flex-1">{entry.label}</span>
+      {entry.hint ? (
+        <span className="max-w-2/5 text-xs text-muted-foreground">{entry.hint}</span>
+      ) : null}
     </CommandItem>
   );
 }

@@ -6,7 +6,6 @@ import { useState } from 'react';
 import { buttonVariants } from '@/components/ui/button';
 import { CardList, CardListItem } from '@/components/ui/card-list';
 import { DescriptionList } from '@/components/ui/description-list';
-import { EmptyState } from '@/components/ui/empty-state';
 import { Link, useRouter } from '@/i18n/navigation';
 import type { RefundDueDTO } from '@/lib/api/generated/model';
 import { formatMoney } from '@/lib/money';
@@ -39,7 +38,7 @@ export function RefundsDue({
       <p role="status" className="text-sm font-medium text-success">
         {notice}
       </p>
-      {items.length === 0 ? <EmptyState title={t('empty')} /> : null}
+      {items.length === 0 ? <p>{t('empty')}</p> : null}
       <CardList>
         {items.map((d) => {
           const key = `${d.order_id}-${d.order_line_id ?? 'order'}`;

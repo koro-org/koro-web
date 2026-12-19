@@ -10,6 +10,7 @@ import { useStepUpGuard } from '@/components/forms/step-up';
 import { buttonVariants } from '@/components/ui/button';
 import { SectionCard } from '@/components/ui/card';
 import { cardSubheadingClassName } from '@/components/ui/card-list';
+import { useListReturn } from '@/features/admin/components/list-return';
 import { AcknowledgeGate } from '@/features/company/components/acknowledge-gate';
 import { toZonedInput } from '@/features/events-manage/datetime';
 import { useRouter } from '@/i18n/navigation';
@@ -55,6 +56,7 @@ const createSchema = z.object({
 export function BreachCreateForm({ me }: { me: string }) {
   const t = useTranslations('admin.privacy.breaches');
   const router = useRouter();
+  const back = useListReturn(ADMIN_PATHS.breaches);
   const guard = useStepUpGuard();
   const idempotency = useIdempotencyKeeper();
   const form = useApiForm(createSchema, {
@@ -84,7 +86,7 @@ export function BreachCreateForm({ me }: { me: string }) {
       }
       onSuccess={() => {
         idempotency.reset();
-        router.push(ADMIN_PATHS.breaches);
+        router.push(back.href);
       }}
     >
       <TextField name="title" hint={t('noNamesHint')} autoComplete="off" required />

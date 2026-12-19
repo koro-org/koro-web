@@ -2,10 +2,7 @@ import { getTranslations } from 'next-intl/server';
 
 import { AdminPage } from '@/features/admin/components/admin-page';
 import { TransferEntry } from '@/features/admin/finance/transfers/components/transfer-entry';
-import {
-  TransferListView,
-  TransferSearch,
-} from '@/features/admin/finance/transfers/components/transfer-list';
+import { TransferSearch } from '@/features/admin/finance/transfers/components/transfer-list';
 import { mapPage, toCollectionAccountView, toTransferView } from '@/features/admin/finance/view';
 import { ADMIN_PAGE_SIZE } from '@/features/admin/list';
 import { adminTitle } from '@/features/admin/metadata';
@@ -63,18 +60,22 @@ export default async function Page({
       .map((a) => ({ account_id: a.account_id, label: `${a.label} · ${a.iban_masked}` }));
     return (
       <AdminPage title={t('title')} intro={t('intro')}>
-        <FilterNav
-          label={t('statusFilter')}
-          path={ADMIN_PATHS.finance.transfers}
-          name={STATUS_PARAM}
-          current={status}
-          options={[
-            { label: t('allStatuses') },
-            ...STATUSES.map((value) => ({ value, label: tStatus(value) })),
-          ]}
-        />
-        <TransferListView key={status ?? ''} params={query} first={mapPage(list, toTransferView)} />
-        <TransferSearch />
+        <details key={status ?? ''}>
+          <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold text-primary focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring">
+            {t('statusFilter')} · {status ? tStatus(status) : t('allStatuses')}
+          </summary>
+          <FilterNav
+            label={t('statusFilter')}
+            path={ADMIN_PATHS.finance.transfers}
+            name={STATUS_PARAM}
+            current={status}
+            options={[
+              { label: t('allStatuses') },
+              ...STATUSES.map((value) => ({ value, label: tStatus(value) })),
+            ]}
+          />
+        </details>
+        <TransferSearch key={status ?? ''} status={status} first={mapPage(list, toTransferView)} />
         {canEnter ? <TransferEntry accounts={options} /> : null}
       </AdminPage>
     );

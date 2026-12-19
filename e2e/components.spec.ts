@@ -73,6 +73,10 @@ test('yan panel ve açılır menü', async ({ page }) => {
   await page.getByRole('button', { name: p.menu.trigger, exact: true }).click();
   const menu = page.getByRole('menu');
   await expect(menu.getByRole('menuitem', { name: p.menu.edit })).toBeVisible();
+  // Açılırken yarı saydam olan menünün renklerini animasyon bitince ölç.
+  await menu.evaluate(async (element) => {
+    await Promise.all(element.getAnimations().map((animation) => animation.finished));
+  });
   await expectNoAxeViolations(page, '[role="menu"]');
   await page.keyboard.press('Escape');
   await expect(menu).toBeHidden();

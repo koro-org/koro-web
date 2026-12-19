@@ -59,12 +59,14 @@ export function Command({
 /** ⌘K / Ctrl+K komut paleti. Başlık ekran okuyucuya söylenir, görünmez. */
 export function CommandDialog({
   title,
+  filter,
   description,
   children,
   className,
   ...props
 }: ComponentProps<typeof Dialog> & {
   title: string;
+  filter?: ComponentProps<typeof Command>['filter'];
   description?: string;
   className?: string;
   children: ReactNode;
@@ -83,7 +85,9 @@ export function CommandDialog({
           <DialogTitle>{title}</DialogTitle>
           {description ? <DialogDescription>{description}</DialogDescription> : null}
         </DialogHeader>
-        <Command label={title}>{children}</Command>
+        <Command label={title} filter={filter}>
+          {children}
+        </Command>
       </DialogContent>
     </Dialog>
   );

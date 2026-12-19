@@ -4,6 +4,7 @@ import { ArrowLeftIcon, ChevronDownIcon, EllipsisIcon, KeyboardIcon } from 'luci
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 
+import { baglantiClassName } from '@/components/koro/panel/sayfa';
 import { LoadMore } from '@/components/load-more';
 import { useMfaStepUp } from '@/components/forms/step-up';
 import { useTermsGate } from '@/components/forms/terms-retry';
@@ -27,6 +28,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { toast } from '@/components/ui/toast';
+import { Link } from '@/i18n/navigation';
 import {
   adminApproveImportedEvent,
   adminDeleteImportedEvent,
@@ -88,11 +90,13 @@ function ignoresShortcut(target: EventTarget | null): boolean {
 export function ReviewQueue({
   status,
   sourceId,
+  sourceCount,
   first,
   selectedId,
 }: {
   status: QueueStatus;
   sourceId?: string;
+  sourceCount?: number;
   first: AdminImportedEventList;
   selectedId?: string;
 }) {
@@ -271,9 +275,12 @@ export function ReviewQueue({
   });
 
   const empty = visible.length === 0 && !pages.hasMore;
+  const needsSource = status === 'pending_review' && !sourceId && sourceCount === 0;
   return (
     <>
-      <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <div
+        className={cn('grid min-w-0 gap-4', !empty && 'lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]')}
+      >
         <section aria-label={t('list')} className={cn('min-w-0', current && 'hidden lg:block')}>
           <div className="mb-2 flex justify-end">
             <Button
@@ -287,9 +294,24 @@ export function ReviewQueue({
             </Button>
           </div>
           {empty ? (
-            <p className="rounded-xl border bg-card px-4 py-6 text-center text-muted-foreground">
-              {status === 'pending_review' ? t('empty') : t('emptyTab')}
-            </p>
+            <div className="flex flex-col items-center gap-2 rounded-xl border bg-card px-4 py-6 text-center">
+              {needsSource ? (
+                <>
+                  <p>{t('noSources')}</p>
+                  <Link className={baglantiClassName} href={ADMIN_PATHS.ingestSources}>
+                    {t('seeSources')}
+                  </Link>
+                </>
+              ) : (
+                <p>
+                  {sourceId
+                    ? t('emptySource')
+                    : status === 'pending_review'
+                      ? t('empty')
+                      : t('emptyTab')}
+                </p>
+              )}
+            </div>
           ) : (
             <ol className="m-0 flex list-none flex-col gap-1 p-0">
               {visible.map((event) => (

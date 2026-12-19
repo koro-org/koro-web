@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { z } from 'zod';
 
 import { RadioGroup, TextAreaField } from '@/components/forms/fields';
+import { FiltreBos } from '@/components/koro/panel/sayfa';
 import { LoadMore } from '@/components/load-more';
 import { CardList, CardListItem } from '@/components/ui/card-list';
 import { DescriptionList } from '@/components/ui/description-list';
@@ -83,7 +84,16 @@ export function InvoiceQueue({
       <p role="status" className="text-sm font-medium text-success">
         {notice}
       </p>
-      {pages.items.length === 0 ? <EmptyState title={t('empty')} /> : null}
+      {pages.items.length === 0 ? (
+        params.kind || params.status || params.order_id || params.payout_id ? (
+          <FiltreBos
+            title={t('emptyFiltered', { status: params.status ?? '', kind: params.kind ?? '' })}
+            clearHref={ADMIN_PATHS.finance.invoices}
+          />
+        ) : (
+          <EmptyState title={t('empty')} />
+        )
+      ) : null}
       <CardList>
         {pages.items.map((inv) => {
           const hint = invoiceSteps(inv, me);

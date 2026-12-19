@@ -41,13 +41,16 @@ export type PanelNavItem = PanelNavLink & {
 
 export type PanelNavGroup = {
   key: string;
-  /** Grup başlığı (küçük, gri, tıklanmaz). Yoksa başlıksız grup (ör. Genel bakış). */
+  /** Simge varsa açılır grup, yoksa düz başlık. Genel bakış başlıksızdır. */
   label?: string;
+  icon?: PanelIconName;
   items: readonly PanelNavItem[];
 };
 
 export type PanelNav = {
   groups: readonly PanelNavGroup[];
+  /** Gruplu yönetim menüsünde üst çubuk ve rolün görevlerini de içeren sayfa listesi. */
+  grouped?: { homeTitle: string; search: string; pages: PanelCommandEntry[] };
   /** Menünün altında, kullanıcı menüsünün üstünde duran öğeler (Denetim kaydı, Ayarlar). */
   footer?: readonly PanelNavItem[];
 };
@@ -127,10 +130,15 @@ export function itemCurrent(
 }
 
 /** Komut paletinin girdisi (⌘K): sayfa ya da eylem; `hint` öğenin adı (sekmede). */
-export type PanelCommandEntry = PanelNavLink & { icon?: PanelIconName; hint?: string };
+export type PanelCommandEntry = PanelNavLink & {
+  icon?: PanelIconName;
+  hint?: string;
+  aliases?: string[];
+};
 
 /** Komut paleti için menüden komut listesi: öğeler, sonra öğe adresinden farklı sekmeler (öğenin adı ipucu ve anahtar sözcük). */
 export function pageCommands(nav: PanelNav): PanelCommandEntry[] {
+  if (nav.grouped) return nav.grouped.pages;
   return navItems(nav).flatMap((item) => [
     { key: item.key, href: item.href, label: item.label, icon: item.icon },
     ...(item.tabs ?? [])

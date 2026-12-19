@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { baglantiClassName } from '@/components/koro/panel/sayfa';
 import { AdminPage } from '@/features/admin/components/admin-page';
 import { ADMIN_PAGE_SIZE, REASON_PARAM, SORT_PARAM, TARGET_PARAM } from '@/features/admin/list';
 import { adminTitle } from '@/features/admin/metadata';
@@ -9,6 +10,7 @@ import { guardAdminPage } from '@/features/admin/server/guard';
 import { fetchMine } from '@/features/me/server/fetch';
 import { FilterNav } from '@/features/org/components/filter-nav';
 import { enumParam, type SearchParams, STATUS_PARAM } from '@/features/org/list';
+import { Link } from '@/i18n/navigation';
 import {
   type adminListReportsResponse,
   getAdminListReportsUrl,
@@ -49,11 +51,12 @@ export default async function Page({
       ...(target ? { target_type: target } : {}),
       ...(newest ? { sort: newest } : {}),
     };
-    const [t, tStatus, tReasons, tTargets, first] = await Promise.all([
+    const [t, tStatus, tReasons, tTargets, panel, first] = await Promise.all([
       getTranslations('admin.moderation.reports'),
       getTranslations('admin.moderation.reports.statuses'),
       getTranslations('admin.moderation.reasonCodes'),
       getTranslations('admin.moderation.targets'),
+      getTranslations('koro.panelSayfa'),
       fetchMine<adminListReportsResponse>(
         getAdminListReportsUrl({ ...query, limit: ADMIN_PAGE_SIZE }),
       ),
@@ -78,36 +81,51 @@ export default async function Page({
             ...STATUSES.map((value) => ({ value, label: tStatus(value) })),
           ]}
         />
-        <FilterNav
-          label={t('reasonFilter')}
-          path={path}
-          name={REASON_PARAM}
-          current={reason}
-          query={current}
-          options={[
-            { label: t('all') },
-            ...REASONS.map((value) => ({ value, label: tReasons(value) })),
-          ]}
-        />
-        <FilterNav
-          label={t('targetFilter')}
-          path={path}
-          name={TARGET_PARAM}
-          current={target}
-          query={current}
-          options={[
-            { label: t('all') },
-            ...TARGETS.map((value) => ({ value, label: tTargets(value) })),
-          ]}
-        />
-        <FilterNav
-          label={t('sortFilter')}
-          path={path}
-          name={SORT_PARAM}
-          current={newest}
-          query={current}
-          options={[{ label: t('oldestFirst') }, { value: NEWEST, label: t('newestFirst') }]}
-        />
+        <div className="flex flex-wrap items-start gap-x-6 gap-y-2">
+          <details key={JSON.stringify(query)} className="min-w-0 flex-auto">
+            <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold text-primary focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring">
+              {t('filters')}
+              {reason ? <> · {tReasons(reason)}</> : null}
+              {target ? <> · {tTargets(target)}</> : null}
+              {newest ? <> · {t('newestFirst')}</> : null}
+            </summary>
+            <FilterNav
+              label={t('reasonFilter')}
+              path={path}
+              name={REASON_PARAM}
+              current={reason}
+              query={current}
+              options={[
+                { label: t('all') },
+                ...REASONS.map((value) => ({ value, label: tReasons(value) })),
+              ]}
+            />
+            <FilterNav
+              label={t('targetFilter')}
+              path={path}
+              name={TARGET_PARAM}
+              current={target}
+              query={current}
+              options={[
+                { label: t('all') },
+                ...TARGETS.map((value) => ({ value, label: tTargets(value) })),
+              ]}
+            />
+            <FilterNav
+              label={t('sortFilter')}
+              path={path}
+              name={SORT_PARAM}
+              current={newest}
+              query={current}
+              options={[{ label: t('oldestFirst') }, { value: NEWEST, label: t('newestFirst') }]}
+            />
+          </details>
+          {status || reason || target || newest ? (
+            <Link href={path} className={baglantiClassName}>
+              {panel('clearFilters')}
+            </Link>
+          ) : null}
+        </div>
         <ReportList key={JSON.stringify(query)} params={query} first={first} />
       </AdminPage>
     );

@@ -5,7 +5,6 @@ import { useState } from 'react';
 
 import { LoadMore } from '@/components/load-more';
 import { CardList, CardListItem } from '@/components/ui/card-list';
-import { EmptyState } from '@/components/ui/empty-state';
 import type { ReauthKind } from '@/features/security/reauth';
 import { useRouter } from '@/i18n/navigation';
 import { adminListRefunds } from '@/lib/api/generated/endpoints/payments/payments';
@@ -49,7 +48,9 @@ export function RefundListView({
       <p role="status" className="text-sm font-medium text-success">
         {notice}
       </p>
-      {pages.items.length === 0 ? <EmptyState title={t('empty')} /> : null}
+      {pages.items.length === 0 ? (
+        <p>{t(params.status === 'requested' ? 'emptyRequested' : 'empty')}</p>
+      ) : null}
       <CardList>
         {pages.items.map((r) => (
           <CardListItem key={r.refund_id}>

@@ -78,7 +78,10 @@ export function RefundRequestDecision({
       {canDecide && hint.steps.length === 0 && !hint.waiting ? <p>{t('decided')}</p> : null}
       {canDecide
         ? hint.steps.map((step) => (
-            <DecisionStep key={step} step={step} request={r} onDone={() => done(step)} />
+            <div key={step}>
+              {step === 'accept' ? <p className="mb-2 text-sm">{t('acceptEffect')}</p> : null}
+              <DecisionStep step={step} request={r} onDone={() => done(step)} />
+            </div>
           ))
         : null}
     </SectionCard>

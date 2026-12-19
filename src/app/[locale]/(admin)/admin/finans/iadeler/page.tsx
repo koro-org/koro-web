@@ -62,11 +62,6 @@ export default async function Page({
     };
     return (
       <AdminPage title={t('title')} intro={t('intro')}>
-        <SectionCard aria-labelledby="refunds-due-title">
-          <h2 id="refunds-due-title">{t('due.title')}</h2>
-          <p>{t('due.intro')}</p>
-          <RefundsDue items={due.items} canCreate={canHint(ctx.roles, 'refundCreate')} />
-        </SectionCard>
         <SectionCard aria-labelledby="refunds-list-title">
           <h2 id="refunds-list-title">{t('listTitle')}</h2>
           {orderId || paymentId ? <p>{t('filtered')}</p> : null}
@@ -89,6 +84,11 @@ export default async function Page({
             roles={ctx.roles}
             reauth={ctx.reauth}
           />
+        </SectionCard>
+        <SectionCard aria-labelledby="refunds-due-title">
+          <h2 id="refunds-due-title">{t('due.title')}</h2>
+          {due.items.length ? <p>{t('due.intro')}</p> : null}
+          <RefundsDue items={due.items} canCreate={canHint(ctx.roles, 'refundCreate')} />
         </SectionCard>
       </AdminPage>
     );

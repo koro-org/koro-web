@@ -22,6 +22,7 @@ export async function SourceTabs({
   const t = await getTranslations('admin.ingest');
   return (
     <LinkTabs
+      className="mb-0 max-sm:[&>ul]:flex-wrap"
       label={t('sources.tabs')}
       value={value}
       items={[

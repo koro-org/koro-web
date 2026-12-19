@@ -161,6 +161,7 @@ faker.seed(20261102);
 
 /** Platform rolsüz okurun oturum değeri (WEB-065; `e2e/test.ts` `PLAIN_SESSION`). */
 const PLAIN_SESSION_VALUE = 'e2e-rolsuz';
+export const DPO_SESSION_VALUE = 'e2e-dpo';
 
 const ME = getGetMeResponseMock({
   user_id: '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c09',
@@ -228,6 +229,31 @@ function org(orgId: string) {
     logo_url: undefined,
   });
 }
+
+/** Yönetimdeki inceleme kuyruğunda tek, henüz onaylanmamış başvuru. */
+export const PENDING_COMPANY_ID = '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7e50';
+export const PENDING_COMPANY_NAME = 'Örnek Mühendislik A.Ş.';
+const PENDING_COMPANY = {
+  org_id: PENDING_COMPANY_ID,
+  kind: 'company',
+  name: PENDING_COMPANY_NAME,
+  slug: 'ornek-muhendislik',
+  status: 'pending_review',
+  verified: false,
+  city: 'İstanbul',
+  company: { domain_verified: true, tax_id_valid: true, tax_id_kind: 'vkn' },
+} as const;
+const PENDING_COMPANY_ROW: AdminOrgDTO = { ...PENDING_COMPANY, created_at: NOW };
+const PENDING_COMPANY_DETAIL: OrgPublicDTO = {
+  ...PENDING_COMPANY,
+  follower_count: null,
+  company: {
+    ...PENDING_COMPANY.company,
+    tax_no: '1234567890',
+    tax_office: 'Kadıköy',
+    email_domain: 'ornek.example',
+  },
+};
 
 const TAX_REVIEW_REQUESTED_AT = '2026-11-10T09:30:00Z';
 // Düz nesne (faker yok): sabit verinin tohumlu sırası değişmesin.
@@ -1714,20 +1740,29 @@ export const fixtureHandlers = [
         : MESSAGE_REPORT,
   ),
   getAdminGetReportedMessagesMockHandler(REPORTED_MESSAGES),
-  getGetMeMockHandler(({ request }) =>
-    request.headers.get('cookie')?.includes(`=${PLAIN_SESSION_VALUE}`)
-      ? { ...ME, platform_roles: [] }
-      : ME,
-  ),
+  getGetMeMockHandler(({ request }) => {
+    const cookie = request.headers.get('cookie');
+    if (cookie?.includes(`=${PLAIN_SESSION_VALUE}`)) return { ...ME, platform_roles: [] };
+    if (cookie?.includes(`=${DPO_SESSION_VALUE}`)) return { ...ME, platform_roles: ['dpo'] };
+    return ME;
+  }),
   // Vergi kimliği incelemesi (WEB-091): karar uçları `If-Match` ister → okuma ETag'li.
   http.get(`*/api/v1/orgs/${TAX_REVIEW_COMPANY_ID}`, () =>
     HttpResponse.json(TAX_REVIEW_COMPANY, { headers: { ETag: TAX_REVIEW_ETAG } }),
   ),
-  http.get('*/api/v1/admin/orgs', ({ request }) =>
-    new URL(request.url).searchParams.get('tax_id_review') === 'true'
-      ? HttpResponse.json({ items: [TAX_REVIEW_ROW] })
-      : undefined,
+  http.get(`*/api/v1/orgs/${PENDING_COMPANY_ID}`, () =>
+    HttpResponse.json(PENDING_COMPANY_DETAIL, { headers: { ETag: '"basvuru-1"' } }),
   ),
+  http.get('*/api/v1/admin/orgs', ({ request }) => {
+    const query = new URL(request.url).searchParams;
+    if (query.get('tax_id_review') === 'true') {
+      return HttpResponse.json({ items: [TAX_REVIEW_ROW] });
+    }
+    if (query.get('status') === 'pending_review') {
+      return HttpResponse.json({ items: [PENDING_COMPANY_ROW] });
+    }
+    return undefined;
+  }),
   http.get(`*/api/v1/orgs/${COMPANY_ID}`, ({ request }) =>
     request.headers.get('cookie')?.includes(`=${SUSPENDED_COMPANY_SESSION_VALUE}`)
       ? HttpResponse.json({

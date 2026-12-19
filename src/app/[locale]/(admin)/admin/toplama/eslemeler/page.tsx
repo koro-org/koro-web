@@ -57,6 +57,7 @@ export default async function Page({
       >
         {summary ? <IngestStrip summary={summary} /> : null}
         <SourceTabs value="matches" counts={summary?.sources} />
+        <p className="text-sm text-muted-foreground">{t('matches.intro')}</p>
         <FilterNav
           label={t('matches.filter')}
           path={ADMIN_PATHS.ingestMatches}

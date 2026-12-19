@@ -1,5 +1,6 @@
 import { getLocale, getTranslations } from 'next-intl/server';
 
+import { baglantiClassName } from '@/components/koro/panel/sayfa';
 import { AdminPage } from '@/features/admin/components/admin-page';
 import { IngestStrip } from '@/features/admin/ingest/components/ingest-strip';
 import { SourceHeaderActions } from '@/features/admin/ingest/components/source-header-actions';
@@ -64,8 +65,10 @@ export default async function Page({
     const counts = summary?.sources;
     const empty = health ? (
       <>
-        {t('sources.emptyTab')}{' '}
-        <Link href={ADMIN_PATHS.ingestSources}>{t('sources.clearFilter')}</Link>
+        <span className="block">{t('sources.emptyTab', { health })}</span>
+        <Link className={baglantiClassName} href={ADMIN_PATHS.ingestSources}>
+          {t('sources.clearFilter')}
+        </Link>
       </>
     ) : (
       t('sources.empty')

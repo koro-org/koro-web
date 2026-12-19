@@ -13,10 +13,13 @@ import { fieldClasses } from '@/components/ui/field';
 export function AcknowledgeGate({
   warning,
   label,
+  disabled,
   children,
 }: {
   warning: string;
   label: string;
+  /** İstek sürerken onayı kaldırıp gönderilen formu sökmeyi engeller. */
+  disabled?: boolean;
   children: ReactNode;
 }) {
   const id = useId();
@@ -30,6 +33,7 @@ export function AcknowledgeGate({
           type="checkbox"
           className={fieldClasses.choiceInput}
           checked={acknowledged}
+          disabled={disabled}
           aria-describedby={`${id}-warning`}
           onChange={(event) => setAcknowledged(event.target.checked)}
         />

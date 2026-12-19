@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { baglantiClassName } from '@/components/koro/panel/sayfa';
 import { buttonVariants } from '@/components/ui/button';
 import { AdminPage } from '@/features/admin/components/admin-page';
 import { IngestStrip } from '@/features/admin/ingest/components/ingest-strip';
@@ -75,14 +76,18 @@ export default async function Page({
         {summary ? <IngestStrip summary={summary} /> : null}
         <QueueTabs value={status} pending={summary?.pending_review} sourceId={sourceId} />
         {sourceId ? (
-          <p className="-mt-2 mb-4 text-sm text-muted-foreground">
-            {t('sourceFilter')} · <Link href={queueTabHref(status)}>{t('clearFilter')}</Link>
+          <p className="flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground">
+            {t('sourceFilter')}{' '}
+            <Link className={baglantiClassName} href={queueTabHref(status)}>
+              {t('clearFilter')}
+            </Link>
           </p>
         ) : null}
         <ReviewQueue
           key={JSON.stringify([query, selectedId])}
           status={status}
           sourceId={sourceId}
+          sourceCount={summary?.sources.total}
           first={first}
           selectedId={selectedId}
         />

@@ -5,22 +5,18 @@ import { useState } from 'react';
 import { z } from 'zod';
 
 import { ApiForm } from '@/components/forms/api-form';
-import { SelectField, SubmitButton, TextField } from '@/components/forms/fields';
+import { SubmitButton, TextField } from '@/components/forms/fields';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { Button } from '@/components/ui/button';
 import { SectionCard } from '@/components/ui/card';
 import { adminQueryIncomingTransfers } from '@/lib/api/generated/endpoints/payments/payments';
-import {
-  type IncomingTransferDTO,
-  type QueryTransfersInputBody,
-  QueryTransfersInputBodyStatus,
-} from '@/lib/api/generated/model';
+import type { IncomingTransferDTO, QueryTransfersInputBody } from '@/lib/api/generated/model';
 import { AdminQueryIncomingTransfersBody } from '@/lib/api/generated/zod/payments/payments.zod';
 import { type CursorPage, useCursorPages } from '@/lib/api/cursor-pages';
 import { okData } from '@/lib/api/http';
 import { blankAsUndefined } from '@/lib/forms/schema';
 import { useApiForm } from '@/lib/forms/use-api-form';
 
-import { useEnumLabel } from '../../../components/use-enum-label';
 import { ADMIN_PAGE_SIZE } from '../../../list';
 import { mappedPage, mapPage, toTransferView, type TransferView } from '../../view';
 import { TransferRows } from './transfer-rows';
@@ -29,7 +25,7 @@ import { TransferRows } from './transfer-rows';
  * Gelen havaleler (`adminQueryIncomingTransfers` POST gövdesi, BE-128; en yeni değer tarihi önce; 03 §5.16 `payments.transfer.list` pad +
  * fin; WEB-017). Sunucudan gelen ilk sayfa görünüm modelidir (gönderici IBAN'ı maskeli), devamı tarayıcıdan eşlenerek.
  */
-export function TransferListView({
+function TransferListView({
   params,
   first,
 }: {
@@ -52,13 +48,11 @@ export function TransferListView({
  * kapalı), arama yalnız düğmeyle.
  */
 const Q = AdminQueryIncomingTransfersBody.shape;
-const STATUSES = Object.values(QueryTransfersInputBodyStatus);
 
 const schema = z.object({
   q: blankAsUndefined(Q.q.unwrap().trim().optional()),
   value_date_from: blankAsUndefined(Q.value_date_from.unwrap().optional()),
   value_date_to: blankAsUndefined(Q.value_date_to.unwrap().optional()),
-  status: blankAsUndefined(Q.status.unwrap().optional()),
 });
 
 type Search = {
@@ -67,12 +61,17 @@ type Search = {
   generation: number;
 };
 
-export function TransferSearch() {
+export function TransferSearch({
+  status,
+  first,
+}: {
+  status?: QueryTransfersInputBody['status'];
+  first: CursorPage<TransferView>;
+}) {
   const t = useTranslations('admin.finance.transfers.search');
-  const label = useEnumLabel();
   const guard = useStepUpGuard();
   const [search, setSearch] = useState<Search>();
-  const form = useApiForm(schema, { q: '', value_date_from: '', value_date_to: '', status: '' });
+  const form = useApiForm(schema, { q: '', value_date_from: '', value_date_to: '' });
   return (
     <>
       <SectionCard aria-labelledby="transfer-search-title">
@@ -84,7 +83,6 @@ export function TransferSearch() {
             q: t('q'),
             value_date_from: t('from'),
             value_date_to: t('to'),
-            status: t('status'),
           }}
           submit={(values) =>
             guard(async () => {
@@ -92,7 +90,7 @@ export function TransferSearch() {
                 ...(values.q ? { q: values.q } : {}),
                 ...(values.value_date_from ? { value_date_from: values.value_date_from } : {}),
                 ...(values.value_date_to ? { value_date_to: values.value_date_to } : {}),
-                ...(values.status ? { status: values.status } : {}),
+                ...(status ? { status } : {}),
               };
               const page = okData(
                 await adminQueryIncomingTransfers({ ...params, limit: ADMIN_PAGE_SIZE }),
@@ -111,17 +109,27 @@ export function TransferSearch() {
             spellCheck={false}
             autoCapitalize="off"
           />
-          <TextField name="value_date_from" type="date" />
-          <TextField name="value_date_to" type="date" />
-          <SelectField
-            name="status"
-            empty={t('anyStatus')}
-            options={STATUSES.map((value) => ({
-              value,
-              label: label('admin.finance.transfers.statuses', value),
-            }))}
-          />
-          <SubmitButton>{t('submit')}</SubmitButton>
+          <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+            <TextField name="value_date_from" type="date" />
+            <TextField name="value_date_to" type="date" />
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <SubmitButton>{t('submit')}</SubmitButton>
+            {search ? (
+              <Button
+                type="button"
+                variant="outline"
+                disabled={form.formState.isSubmitting}
+                onClick={() => {
+                  form.reset();
+                  setSearch(undefined);
+                  form.setFocus('q');
+                }}
+              >
+                {t('clear')}
+              </Button>
+            ) : null}
+          </div>
         </ApiForm>
       </SectionCard>
       {search ? (
@@ -129,7 +137,9 @@ export function TransferSearch() {
           <h2 id="transfer-results-title">{t('results')}</h2>
           <TransferListView key={search.generation} params={search.params} first={search.first} />
         </SectionCard>
-      ) : null}
+      ) : (
+        <TransferListView params={status ? { status } : {}} first={first} />
+      )}
     </>
   );
 }

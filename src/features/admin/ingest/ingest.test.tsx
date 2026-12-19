@@ -413,9 +413,33 @@ describe('onay kuyruğu', () => {
     },
   );
 
-  it('kuyruk boşsa "Kuyruk boş."', () => {
-    renderWithProviders(<ReviewQueue status="pending_review" first={{ items: [] }} />);
-    expect(screen.getByText(Q.empty)).toBeTruthy();
+  it.each([undefined, 3])(
+    'kaynak sayısı %s ise boş kuyruk için kaynak eksikliği varsayılmaz',
+    (sourceCount) => {
+      renderWithProviders(
+        <ReviewQueue status="pending_review" sourceCount={sourceCount} first={{ items: [] }} />,
+      );
+      expect(screen.getByText(Q.empty)).toBeTruthy();
+      expect(screen.queryByText(Q.noSources)).toBeNull();
+    },
+  );
+
+  it('hiç kaynak yoksa ilk kaynağı eklemek için Kaynaklar sayfasına yönlendirir', () => {
+    renderWithProviders(
+      <ReviewQueue status="pending_review" sourceCount={0} first={{ items: [] }} />,
+    );
+    expect(screen.getByText(Q.noSources)).toBeTruthy();
+    expect(screen.getByRole('link', { name: Q.seeSources }).getAttribute('href')).toBe(
+      '/admin/toplama/kaynaklar',
+    );
+  });
+
+  it('kaynak filtresi varken kuyruğun tamamı boşmuş gibi göstermez', () => {
+    renderWithProviders(
+      <ReviewQueue status="pending_review" sourceId={SRC} sourceCount={0} first={{ items: [] }} />,
+    );
+    expect(screen.getByText(Q.emptySource)).toBeTruthy();
+    expect(screen.queryByText(Q.noSources)).toBeNull();
   });
 });
 

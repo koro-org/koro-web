@@ -71,7 +71,7 @@ export default async function Page({
           source={{ kind: 'staff', params: query }}
           first={mapPage(first, toRefundRequestRow)}
           pageSize={ADMIN_PAGE_SIZE}
-          empty={t('empty')}
+          empty={t(query.pending ? 'emptyPending' : 'empty')}
         />
       </AdminPage>
     );
