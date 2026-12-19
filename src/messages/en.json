@@ -3512,6 +3512,7 @@
       "opt_out_student_owned": "A student's own choice is lifted only by the student's privacy setting."
     },
     "ingest": {
+      "quick_import_images_off": "Poster reading is disabled. Paste the post text or enter the details yourself.",
       "not_found": "Record not found; it may have been removed or expired.",
       "source_exists": "This address is already a collection source.",
       "url_not_allowed": "This address cannot be used: it must be a public http(s) page (port 80/443, no credentials, no local address).",
@@ -4508,6 +4509,30 @@
     }
   },
   "eventsManage": {
+    "quickImport": {
+      "title": "Fill from poster",
+      "intro": "Get AI suggestions from your club’s poster or post text. Review the suggestions and create the draft yourself.",
+      "source": "Source",
+      "text": "Post text",
+      "poster": "Poster",
+      "warning": "",
+      "details": "Details",
+      "file": "Poster file",
+      "formats": "JPEG, PNG or WebP, up to {mb} MB. The poster won’t automatically become the cover.",
+      "post": "Paste the post text",
+      "textHint": "AI will read the text. Leave out personal information.",
+      "submit": "Get suggestions",
+      "manual": "Enter details myself",
+      "choose": "Choose a suggestion. Fields you edited will be preserved.",
+      "noTime": "No times provided. Enter the start and end times yourself.",
+      "empty": "No event details found. You can enter them yourself.",
+      "unread": "The poster could not be read. Try the post text instead.",
+      "apply": "Fill form",
+      "applyNamed": "Fill form ({title})",
+      "applied": "Suggestion applied. Review the details and complete any missing fields.",
+      "unavailable": "Suggestions are unavailable right now. You can enter the details yourself.",
+      "limit": "Your club has reached the suggestion limit. Try again later or enter the details yourself."
+    },
     "newTitle": "New event",
     "newIntro": "The event starts as a draft; publish it once its registration form is ready and published.",
     "detailsTitle": "Event details",

@@ -3512,6 +3512,7 @@
       "opt_out_student_owned": "Öğrencinin kendi tercihi yalnız öğrencinin gizlilik ayarıyla kalkar."
     },
     "ingest": {
+      "quick_import_images_off": "Afiş okuma kapalı. Gönderi metnini yapıştırabilir veya bilgileri kendin girebilirsin.",
       "not_found": "Kayıt bulunamadı; kaldırılmış ya da süresi dolmuş olabilir.",
       "source_exists": "Bu adres zaten bir toplama kaynağı.",
       "url_not_allowed": "Bu adres kullanılamaz: herkese açık bir http(s) sayfası olmalı (80/443 portu, kullanıcı bilgisi ya da yerel adres yok).",
@@ -4508,6 +4509,30 @@
     }
   },
   "eventsManage": {
+    "quickImport": {
+      "title": "Afişle doldur",
+      "intro": "Kulübünün afişinden veya gönderi metninden yapay zekâ ile öneri al. Önerileri kontrol et, taslağı kendin oluştur.",
+      "source": "Kaynak",
+      "text": "Gönderi metni",
+      "poster": "Afiş",
+      "warning": "",
+      "details": "Ayrıntılar",
+      "file": "Afiş dosyası",
+      "formats": "JPEG, PNG veya WebP, en fazla {mb} MB. Afiş otomatik olarak kapak yapılmaz.",
+      "post": "Gönderi metnini yapıştır",
+      "textHint": "Metin yapay zekâ ile okunur. Kişisel bilgileri paylaşma.",
+      "submit": "Öneri al",
+      "manual": "Kendim dolduracağım",
+      "choose": "Öneriyi seç. Düzenlediğin alanlar korunur.",
+      "noTime": "Saat belirtilmemiş. Başlangıç ve bitiş saatlerini elle gir.",
+      "empty": "Etkinlik bilgisi bulunamadı. Bilgileri kendin girebilirsin.",
+      "unread": "Afiş okunamadı. Gönderi metnini deneyebilirsin.",
+      "apply": "Forma aktar",
+      "applyNamed": "Forma aktar ({title})",
+      "applied": "Öneri forma aktarıldı. Bilgileri kontrol et ve eksikleri tamamla.",
+      "unavailable": "Şu anda öneri alamıyoruz. Bilgileri kendin girebilirsin.",
+      "limit": "Kulübün için öneri sınırına ulaşıldı. Daha sonra tekrar dene veya bilgileri kendin gir."
+    },
     "newTitle": "Yeni etkinlik",
     "newIntro": "Etkinlik taslak olarak oluşur; kayıt formunu hazırlayıp yayımladıktan sonra etkinliği yayımlayabilirsin.",
     "detailsTitle": "Etkinlik ayrıntıları",

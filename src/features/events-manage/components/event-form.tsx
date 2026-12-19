@@ -40,6 +40,7 @@ import {
   newEventDefaults,
   REGISTRATION_MODES,
 } from '../event-form-model';
+import { QuickImportSheet } from './quick-import-sheet';
 
 /**
  * Etkinlik oluşturma ve düzenleme (WEB-010). Oluşturma taslak açar (`createEvent`; kayıt formu boş taslakla başlar) ve
@@ -81,9 +82,11 @@ export function CreateEventForm({
   orgId,
   kind,
   universityId,
+  quickImport,
 }: {
   orgId: string;
   kind: PanelKind;
+  quickImport?: { approved: boolean; warning: string };
   universityId?: string;
 }) {
   const t = useTranslations('eventsManage.form');
@@ -95,30 +98,40 @@ export function CreateEventForm({
   const form = useApiForm(schema, newEventDefaults());
   const labels = useEventLabels();
   return (
-    <ApiForm
-      id="event-create"
-      form={form}
-      labels={labels}
-      submit={(values) =>
-        guard(async () => {
-          const body = createEventBody(values, universityId);
-          const create = async (coverFileId?: string) => {
-            const final = coverFileId ? { ...body, cover_file_id: coverFileId } : body;
-            return okData(await createEvent(orgId, final, { headers: idempotency.headers(final) }));
-          };
-          return values.cover
-            ? uploadAndAttach(values.cover, 'event_cover', create, {
-                orgId,
-                keeper: uploads.begin(body, [values.cover]),
-              })
-            : create();
-        })
-      }
-      onSuccess={(event) => router.push(orgPanelPaths(kind, orgId).event(event.event_id).home)}
-    >
-      <EventFields timeZone={DEFAULT_EVENT_TIMEZONE} />
-      <SubmitButton>{t('create')}</SubmitButton>
-    </ApiForm>
+    <>
+      {kind === 'club' &&
+      quickImport?.approved &&
+      typeof quickImport.warning === 'string' &&
+      quickImport.warning.trim() ? (
+        <QuickImportSheet orgId={orgId} eventForm={form} warning={quickImport.warning} />
+      ) : null}
+      <ApiForm
+        id="event-create"
+        form={form}
+        labels={labels}
+        submit={(values) =>
+          guard(async () => {
+            const body = createEventBody(values, universityId);
+            const create = async (coverFileId?: string) => {
+              const final = coverFileId ? { ...body, cover_file_id: coverFileId } : body;
+              return okData(
+                await createEvent(orgId, final, { headers: idempotency.headers(final) }),
+              );
+            };
+            return values.cover
+              ? uploadAndAttach(values.cover, 'event_cover', create, {
+                  orgId,
+                  keeper: uploads.begin(body, [values.cover]),
+                })
+              : create();
+          })
+        }
+        onSuccess={(event) => router.push(orgPanelPaths(kind, orgId).event(event.event_id).home)}
+      >
+        <EventFields timeZone={DEFAULT_EVENT_TIMEZONE} />
+        <SubmitButton>{t('create')}</SubmitButton>
+      </ApiForm>
+    </>
   );
 }
 

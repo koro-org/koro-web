@@ -42,10 +42,7 @@ const NOT_FROM_WEB: Readonly<Record<string, readonly string[]>> = {
     'notify.delivery_rejected',
     'notify.not_in_worker',
   ],
-  'web bu ucu çağırmaz (hızlı içe aktarma, mobil bildirim belirteci)': [
-    'ingest.quick_import_images_off',
-    'notify.push_token_not_found',
-  ],
+  'web bu ucu çağırmaz (mobil bildirim belirteci)': ['notify.push_token_not_found'],
   'Meta’nın imzalı geri çağrısı, tarayıcıdan gelmez (WEB-152)': [
     'ingest.instagram_signature_invalid',
   ],
