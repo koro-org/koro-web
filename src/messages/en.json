@@ -9879,7 +9879,8 @@
     "korobot": {
       "title": "KoroBot",
       "intro": "KoroBot is our collector that reads event information from public pages. It identifies itself as “KoroBot” when it visits a site.",
-      "block": "If you don’t want KoroBot to crawl your site, just say so in your <code>robots.txt</code> file; we respect it."
+      "block": "If you don’t want KoroBot to crawl your site, just say so in your <code>robots.txt</code> file; we respect it.",
+      "linktree": "There is one exception: we read a club’s Linktree page once, only to find its accounts; we do not check <code>robots.txt</code> for that read. If you don’t want your Linktree page to be read, <contact>write to us</contact>."
     }
   },
   "importedEvents": {

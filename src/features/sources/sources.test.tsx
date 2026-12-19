@@ -91,6 +91,26 @@ describe('/kaynaklar sayfası (07 Ç-15; S1 B28 taslak metni, WEB-112)', () => {
     expect(korobot.querySelector('code')?.textContent).toBe('robots.txt');
   });
 
+  it('KoroBot: Linktree istisnası robots.txt sözünün ardından; "bize yaz" ayardaki adrese, ayar yoksa düz metin', async () => {
+    vi.stubEnv('KORO_BOT_CONTACT', 'bot@koro.example');
+    resetServerEnvForTests();
+    const { unmount } = await openPage();
+    const korobot = screen.getByRole('region', { name: T.korobot.title });
+    const paragraphs = [...korobot.querySelectorAll('p')].map((p) => p.textContent);
+    expect(paragraphs.at(-1)).toBe(T.korobot.linktree.replace(/<[^>]+>/g, ''));
+    expect(within(korobot).getByRole('link', { name: 'bize yaz' }).getAttribute('href')).toBe(
+      'mailto:bot@koro.example',
+    );
+    unmount();
+
+    vi.stubEnv('KORO_BOT_CONTACT', '');
+    resetServerEnvForTests();
+    await openPage();
+    const plain = screen.getByRole('region', { name: T.korobot.title });
+    expect(within(plain).queryByRole('link')).toBeNull();
+    expect(plain.textContent).toContain('bize yaz.');
+  });
+
   it('metadata: kanonik /kaynaklar, dizine açık; /bot kalıcı olarak #korobot bölümüne', async () => {
     const meta = await generateMetadata({ params });
     expect(String(meta.alternates?.canonical)).toMatch(/\/kaynaklar$/);

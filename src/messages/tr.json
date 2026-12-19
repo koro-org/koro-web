@@ -9879,7 +9879,8 @@
     "korobot": {
       "title": "KoroBot",
       "intro": "KoroBot, herkese açık sayfalardan etkinlik bilgisini okuyan toplama aracımızdır. Siteye gelirken kendini “KoroBot” adıyla tanıtır.",
-      "block": "Sitende KoroBot’un gezmesini istemiyorsan <code>robots.txt</code> dosyanda bunu belirtmen yeter; ona uyarız."
+      "block": "Sitende KoroBot’un gezmesini istemiyorsan <code>robots.txt</code> dosyanda bunu belirtmen yeter; ona uyarız.",
+      "linktree": "Bunun bir istisnası var: Kulübün Linktree sayfasını yalnız hesaplarını bulmak için bir kez okuruz; bu okumada <code>robots.txt</code>’ye bakmayız. Linktree sayfanın okunmasını istemiyorsan <contact>bize yaz</contact>."
     }
   },
   "importedEvents": {

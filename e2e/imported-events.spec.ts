@@ -26,7 +26,11 @@ test('kaynaklar: altbilgiden açılır; içindekiler, KoroBot bölümü #korobot
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(S.title);
   const korobot = page.getByRole('region', { name: S.korobot.title });
   await expect(korobot).toHaveAttribute('id', 'korobot');
-  await expect(korobot.locator('code')).toHaveText('robots.txt');
+  await expect(korobot.locator('code')).toHaveText(['robots.txt', 'robots.txt']);
+  await expect(korobot.getByRole('link', { name: 'bize yaz' })).toHaveAttribute(
+    'href',
+    'mailto:bot@koro.example',
+  );
   await page
     .getByRole('navigation', { name: tr.legal.toc })
     .getByRole('link', { name: S.claim.title })
