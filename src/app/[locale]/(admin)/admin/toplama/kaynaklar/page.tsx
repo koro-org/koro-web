@@ -1,6 +1,6 @@
 import { getLocale, getTranslations } from 'next-intl/server';
 
-import { PageHeader } from '@/components/ui/page-header';
+import { AdminPage } from '@/features/admin/components/admin-page';
 import { IngestStrip } from '@/features/admin/ingest/components/ingest-strip';
 import { SourceHeaderActions } from '@/features/admin/ingest/components/source-header-actions';
 import { SourcePanel } from '@/features/admin/ingest/components/source-panel';
@@ -71,12 +71,12 @@ export default async function Page({
       t('sources.empty')
     );
     return (
-      <main id="main">
-        <PageHeader
-          title={t('sources.title')}
-          count={counts?.total}
-          actions={<SourceHeaderActions universities={options} />}
-        />
+      <AdminPage
+        wide
+        title={t('sources.title')}
+        count={counts?.total}
+        actions={<SourceHeaderActions universities={options} />}
+      >
         {summary ? <IngestStrip summary={summary} /> : null}
         <SourceTabs value={health ?? 'all'} counts={counts} />
         <SourceTable
@@ -95,7 +95,7 @@ export default async function Page({
             closeHref={{ pathname: ADMIN_PATHS.ingestSources, query: listQuery }}
           />
         ) : null}
-      </main>
+      </AdminPage>
     );
   });
 }

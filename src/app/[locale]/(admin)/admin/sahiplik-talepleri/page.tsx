@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { AdminPage } from '@/features/admin/components/admin-page';
 import { ADMIN_PAGE_SIZE } from '@/features/admin/list';
 import { adminTitle } from '@/features/admin/metadata';
 import { canHint } from '@/features/admin/roles';
@@ -41,9 +42,7 @@ export default async function Page({
       ),
     ]);
     return (
-      <main id="main">
-        <h1>{t('title')}</h1>
-        <p>{t('intro')}</p>
+      <AdminPage title={t('title')} intro={t('intro')}>
         <FilterNav
           label={tClaims('statusFilter')}
           path={ADMIN_PATHS.clubClaims}
@@ -57,7 +56,7 @@ export default async function Page({
           first={first}
           viewer={{ platform: true, canDecide: canHint(ctx.roles, 'claimDecide') }}
         />
-      </main>
+      </AdminPage>
     );
   });
 }

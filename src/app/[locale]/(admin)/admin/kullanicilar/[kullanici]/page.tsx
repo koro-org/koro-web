@@ -2,6 +2,7 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
 import { LinkRow } from '@/components/ui/link-row';
+import { AdminPage } from '@/features/admin/components/admin-page';
 import { adminTitle } from '@/features/admin/metadata';
 import { GrantRoleForm } from '@/features/admin/platform-roles/components/grant-role-form';
 import { canHint } from '@/features/admin/roles';
@@ -45,11 +46,7 @@ export default async function Page({ params }: AdminRouteParams<{ kullanici: str
       : undefined;
     const self = user.user_id === ctx.userId;
     return (
-      <main id="main">
-        <LinkRow>
-          <Link href={ADMIN_PATHS.users}>{t('back')}</Link>
-        </LinkRow>
-        <h1>{t('title')}</h1>
+      <AdminPage title={t('title')} back={{ href: ADMIN_PATHS.users, label: t('back') }}>
         <UserSummary user={user} universityName={universityName} />
         <UserAccountActions
           user={{
@@ -72,7 +69,7 @@ export default async function Page({ params }: AdminRouteParams<{ kullanici: str
           </LinkRow>
         ) : null}
         <UserRecords userId={user.user_id} roles={ctx.roles} />
-      </main>
+      </AdminPage>
     );
   });
 }

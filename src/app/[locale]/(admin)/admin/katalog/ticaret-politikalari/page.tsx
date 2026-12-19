@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { AdminPage } from '@/features/admin/components/admin-page';
 import {
   CreatePolicyForm,
   PolicyList,
@@ -42,9 +43,7 @@ export default async function Page({
     ]);
     const canManage = canHint(ctx.roles, 'policyManage');
     return (
-      <main id="main">
-        <h1>{t('title')}</h1>
-        <p>{t('intro')}</p>
+      <AdminPage title={t('title')} intro={t('intro')}>
         <FilterNav
           label={t('scopeFilter')}
           path={ADMIN_PATHS.commercePolicies}
@@ -60,7 +59,7 @@ export default async function Page({
           <PolicyList policies={list.items} reauth={ctx.reauth} canManage={canManage} />
           {canManage ? <CreatePolicyForm reauth={ctx.reauth} /> : null}
         </ProblemAudienceProvider>
-      </main>
+      </AdminPage>
     );
   });
 }

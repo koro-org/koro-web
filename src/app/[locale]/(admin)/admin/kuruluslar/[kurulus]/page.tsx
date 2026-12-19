@@ -3,7 +3,8 @@ import { notFound } from 'next/navigation';
 
 import { SectionCard } from '@/components/ui/card';
 import { DescriptionList } from '@/components/ui/description-list';
-import { LinkList, LinkRow } from '@/components/ui/link-row';
+import { LinkList } from '@/components/ui/link-row';
+import { AdminPage } from '@/features/admin/components/admin-page';
 import { ADMIN_PAGE_SIZE } from '@/features/admin/list';
 import { adminTitle } from '@/features/admin/metadata';
 import { ModerationHistory } from '@/features/admin/moderation/components/moderation-history';
@@ -73,11 +74,7 @@ export default async function Page({ params }: AdminRouteParams<{ kurulus: strin
     const publicPath = orgPath(org.kind, org.slug);
     const panel = isPanelKind(org.kind) ? orgPanelPaths(org.kind, org.org_id) : undefined;
     return (
-      <main id="main">
-        <LinkRow>
-          <Link href={ADMIN_PATHS.orgs}>{t('back')}</Link>
-        </LinkRow>
-        <h1>{org.name}</h1>
+      <AdminPage title={org.name} back={{ href: ADMIN_PATHS.orgs, label: t('back') }}>
         <DescriptionList>
           <dt>{t('kind')}</dt>
           <dd>{tKinds.has(org.kind) ? tKinds(org.kind) : org.kind}</dd>
@@ -205,7 +202,7 @@ export default async function Page({ params }: AdminRouteParams<{ kurulus: strin
             <ModerationHistory params={history} first={moderation} me={ctx.userId} />
           </SectionCard>
         ) : null}
-      </main>
+      </AdminPage>
     );
   });
 }

@@ -1,6 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
-import { LinkRow } from '@/components/ui/link-row';
+import { AdminPage } from '@/features/admin/components/admin-page';
 import { idParam, PAYEE_PARAM } from '@/features/admin/finance/model';
 import { PayableGroups } from '@/features/admin/finance/payouts/components/payable-groups';
 import { adminTitle } from '@/features/admin/metadata';
@@ -35,19 +35,18 @@ export default async function Page({
       ),
     ]);
     return (
-      <main id="main">
-        <LinkRow>
-          <Link href={ADMIN_PATHS.finance.payouts}>{t('back')}</Link>
-        </LinkRow>
-        <h1>{t('title')}</h1>
-        <p>{t('intro')}</p>
+      <AdminPage
+        title={t('title')}
+        intro={t('intro')}
+        back={{ href: ADMIN_PATHS.finance.payouts, label: t('back') }}
+      >
         {payeeId ? (
           <p>
             {t('filtered')} <Link href={ADMIN_PATHS.finance.payables}>{t('showAll')}</Link>
           </p>
         ) : null}
         <PayableGroups groups={list.items} />
-      </main>
+      </AdminPage>
     );
   });
 }

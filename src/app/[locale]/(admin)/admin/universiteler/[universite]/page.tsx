@@ -4,7 +4,8 @@ import { notFound } from 'next/navigation';
 import { SectionCard } from '@/components/ui/card';
 import { CardList, CardListItem } from '@/components/ui/card-list';
 import { DescriptionList } from '@/components/ui/description-list';
-import { LinkList, LinkRow } from '@/components/ui/link-row';
+import { LinkList } from '@/components/ui/link-row';
+import { AdminPage } from '@/features/admin/components/admin-page';
 import { DepartmentListView } from '@/features/admin/directory/components/department-list';
 import {
   CreateDepartmentForm,
@@ -55,11 +56,10 @@ export default async function Page({ params }: AdminRouteParams<{ universite: st
     ]);
     const faculties = Object.fromEntries(university.faculties.map((f) => [f.faculty_id, f.name]));
     return (
-      <main id="main">
-        <LinkRow>
-          <Link href={ADMIN_PATHS.universities}>{t('back')}</Link>
-        </LinkRow>
-        <h1>{university.name}</h1>
+      <AdminPage
+        title={university.name}
+        back={{ href: ADMIN_PATHS.universities, label: t('back') }}
+      >
         <DescriptionList>
           <dt>{t('yokCode')}</dt>
           <dd>
@@ -100,7 +100,7 @@ export default async function Page({ params }: AdminRouteParams<{ universite: st
           <CreateDepartmentForm university={university} />
         </SectionCard>
         <EmailDomainForm universityId={university.university_id} domains={domains.items} />
-      </main>
+      </AdminPage>
     );
   });
 }

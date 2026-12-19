@@ -5,6 +5,7 @@ import { Badge, statusBadgeVariant } from '@/components/ui/badge';
 import { CardList, CardListItem } from '@/components/ui/card-list';
 import { DescriptionList } from '@/components/ui/description-list';
 import { LinkRow } from '@/components/ui/link-row';
+import { AdminPage } from '@/features/admin/components/admin-page';
 import { ReplacePaymentEvidence } from '@/features/admin/finance/components/evidence-replace';
 import { Eye, Field } from '@/features/admin/finance/components/eyes';
 import { RECORD_PARAM } from '@/features/admin/finance/model';
@@ -50,11 +51,10 @@ export default async function Page({ params }: AdminRouteParams<{ odeme: string 
     const p = toPaymentDetailView(dto);
     const money = (amount: number) => formatMoney(amount, p.currency);
     return (
-      <main id="main">
-        <LinkRow>
-          <Link href={F.payments}>{t('back')}</Link>
-        </LinkRow>
-        <h1>{t('detailTitle', { amount: money(p.amount), orderNo: p.order_no })}</h1>
+      <AdminPage
+        title={t('detailTitle', { amount: money(p.amount), orderNo: p.order_no })}
+        back={{ href: F.payments, label: t('back') }}
+      >
         <DescriptionList>
           <dt>{t('fields.status')}</dt>
           <dd>
@@ -130,7 +130,7 @@ export default async function Page({ params }: AdminRouteParams<{ odeme: string 
           roles={ctx.roles}
           reauth={ctx.reauth}
         />
-      </main>
+      </AdminPage>
     );
   });
 }

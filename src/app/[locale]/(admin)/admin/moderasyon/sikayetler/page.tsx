@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { AdminPage } from '@/features/admin/components/admin-page';
 import { ADMIN_PAGE_SIZE, REASON_PARAM, SORT_PARAM, TARGET_PARAM } from '@/features/admin/list';
 import { adminTitle } from '@/features/admin/metadata';
 import { ReportList } from '@/features/admin/moderation/components/report-list';
@@ -65,9 +66,7 @@ export default async function Page({
     };
     const path = ADMIN_PATHS.reports;
     return (
-      <main id="main">
-        <h1>{t('title')}</h1>
-        <p>{t('intro')}</p>
+      <AdminPage title={t('title')} intro={t('intro')}>
         <FilterNav
           label={t('statusFilter')}
           path={path}
@@ -110,7 +109,7 @@ export default async function Page({
           options={[{ label: t('oldestFirst') }, { value: NEWEST, label: t('newestFirst') }]}
         />
         <ReportList key={JSON.stringify(query)} params={query} first={first} />
-      </main>
+      </AdminPage>
     );
   });
 }

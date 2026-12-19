@@ -1,7 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 
 import { EmptyState } from '@/components/ui/empty-state';
-import { PageHeader } from '@/components/ui/page-header';
+import { AdminPage } from '@/features/admin/components/admin-page';
 import {
   HomeAlerts,
   HomeKpis,
@@ -67,15 +67,14 @@ export default async function Page({
   const kvkkSecondApprovalOnly = !canHint(ctx.roles, 'dsrManage');
   const queueData = queues?.ok ? queues.value : null;
   return (
-    <main id="main">
-      <PageHeader
-        title={t('title')}
-        actions={
-          metricsData ? (
-            <RangeMenu range={{ from: metricsData.from, to: metricsData.to }} today={today} />
-          ) : undefined
-        }
-      />
+    <AdminPage
+      title={t('title')}
+      actions={
+        metricsData ? (
+          <RangeMenu range={{ from: metricsData.from, to: metricsData.to }} today={today} />
+        ) : undefined
+      }
+    >
       {ctx.roles.length === 0 ? <EmptyState title={t('noSections')} /> : null}
       {queues &&
       (!queues.ok || (queueData && pendingBoxes(queueData, false, ingestPending) !== null)) ? (
@@ -104,6 +103,6 @@ export default async function Page({
         </HomeSection>
       ) : null}
       {recent?.ok && recent.value ? <RecentActivity rows={recent.value} /> : null}
-    </main>
+    </AdminPage>
   );
 }

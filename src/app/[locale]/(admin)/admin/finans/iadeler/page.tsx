@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 
 import { SectionCard } from '@/components/ui/card';
+import { AdminPage } from '@/features/admin/components/admin-page';
 import { idParam, ORDER_PARAM, PAYMENT_PARAM } from '@/features/admin/finance/model';
 import { RefundListView } from '@/features/admin/finance/refunds/components/refund-list';
 import { RefundsDue } from '@/features/admin/finance/refunds/components/refunds-due';
@@ -60,9 +61,7 @@ export default async function Page({
       [PAYMENT_PARAM]: paymentId,
     };
     return (
-      <main id="main">
-        <h1>{t('title')}</h1>
-        <p>{t('intro')}</p>
+      <AdminPage title={t('title')} intro={t('intro')}>
         <SectionCard aria-labelledby="refunds-due-title">
           <h2 id="refunds-due-title">{t('due.title')}</h2>
           <p>{t('due.intro')}</p>
@@ -91,7 +90,7 @@ export default async function Page({
             reauth={ctx.reauth}
           />
         </SectionCard>
-      </main>
+      </AdminPage>
     );
   });
 }

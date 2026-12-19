@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { AdminPage } from '@/features/admin/components/admin-page';
 import {
   CollectionAccountList,
   CreateCollectionAccountForm,
@@ -39,9 +40,7 @@ export default async function Page({ params }: AdminRouteParams) {
         : null,
     ]);
     return (
-      <main id="main">
-        <h1>{t('title')}</h1>
-        <p>{t('intro')}</p>
+      <AdminPage title={t('title')} intro={t('intro')}>
         <CollectionAccountList
           accounts={list.items.map(toCollectionAccountView)}
           me={ctx.userId}
@@ -54,7 +53,7 @@ export default async function Page({ params }: AdminRouteParams) {
             reauth={ctx.reauth}
           />
         ) : null}
-      </main>
+      </AdminPage>
     );
   });
 }

@@ -1,13 +1,12 @@
 import { getTranslations } from 'next-intl/server';
 
-import { LinkRow } from '@/components/ui/link-row';
+import { AdminFormCard, AdminPage } from '@/features/admin/components/admin-page';
 import { adminTitle } from '@/features/admin/metadata';
 import { NoticeCreateForm } from '@/features/admin/privacy/notices/components/notice-create-form';
 import { type AdminRouteParams, openAdminPage } from '@/features/admin/server/context';
 import { guardAdminPage } from '@/features/admin/server/guard';
 import { todayIn } from '@/features/audit/filters';
 import { fetchMine } from '@/features/me/server/fetch';
-import { Link } from '@/i18n/navigation';
 import {
   type adminListConsentPurposesResponse,
   getAdminListConsentPurposesUrl,
@@ -35,18 +34,19 @@ export default async function Page({ params }: AdminRouteParams) {
         label: p.active ? p.purpose_code : t('inactivePurpose', { code: p.purpose_code }),
       }));
     return (
-      <main id="main">
-        <LinkRow>
-          <Link href={ADMIN_PATHS.notices}>{t('back')}</Link>
-        </LinkRow>
-        <h1>{t('createTitle')}</h1>
-        <p>{t('createIntro')}</p>
-        <NoticeCreateForm
-          purposes={choices}
-          defaultVersion={todayIn(new Date()).replaceAll('-', '.')}
-          reauth={ctx.reauth}
-        />
-      </main>
+      <AdminPage
+        title={t('createTitle')}
+        intro={t('createIntro')}
+        back={{ href: ADMIN_PATHS.notices, label: t('back') }}
+      >
+        <AdminFormCard>
+          <NoticeCreateForm
+            purposes={choices}
+            defaultVersion={todayIn(new Date()).replaceAll('-', '.')}
+            reauth={ctx.reauth}
+          />
+        </AdminFormCard>
+      </AdminPage>
     );
   });
 }

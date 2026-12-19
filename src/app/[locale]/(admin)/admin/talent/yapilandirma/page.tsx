@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { AdminPage } from '@/features/admin/components/admin-page';
 import { adminTitle } from '@/features/admin/metadata';
 import { type AdminRouteParams, openAdminPage } from '@/features/admin/server/context';
 import { guardAdminPage } from '@/features/admin/server/guard';
@@ -15,11 +16,9 @@ export default async function Page({ params }: AdminRouteParams) {
   return guardAdminPage(async () => {
     const [t, state] = await Promise.all([getTranslations('admin.talent'), talentApiState()]);
     return (
-      <main id="main">
-        <h1>{t('config.pageTitle')}</h1>
-        <p>{t('intro')}</p>
+      <AdminPage title={t('config.pageTitle')} intro={t('intro')}>
         {state === 'closed' ? <TalentClosed /> : <TalentConfigPanel reauth={ctx.reauth} />}
-      </main>
+      </AdminPage>
     );
   });
 }

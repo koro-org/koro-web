@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { AdminPage } from '@/features/admin/components/admin-page';
 import { CreateRuleForm, LintRuleList } from '@/features/admin/catalog/components/form-lint-rules';
 import { adminTitle } from '@/features/admin/metadata';
 import { type AdminRouteParams, openAdminPage } from '@/features/admin/server/context';
@@ -21,12 +22,10 @@ export default async function Page({ params }: AdminRouteParams) {
       fetchMine<adminListFormLintRulesResponse>(getAdminListFormLintRulesUrl()),
     ]);
     return (
-      <main id="main">
-        <h1>{t('title')}</h1>
-        <p>{t('intro')}</p>
+      <AdminPage title={t('title')} intro={t('intro')}>
         <LintRuleList rules={list.items} />
         <CreateRuleForm />
-      </main>
+      </AdminPage>
     );
   });
 }

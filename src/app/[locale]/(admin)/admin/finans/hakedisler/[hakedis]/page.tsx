@@ -3,7 +3,8 @@ import { notFound } from 'next/navigation';
 
 import { SectionCard } from '@/components/ui/card';
 import { DescriptionList } from '@/components/ui/description-list';
-import { LinkList, LinkRow } from '@/components/ui/link-row';
+import { LinkList } from '@/components/ui/link-row';
+import { AdminPage } from '@/features/admin/components/admin-page';
 import { ActorRef } from '@/features/admin/components/actor-ref';
 import { DateTime } from '@/features/admin/components/date-time';
 import { IbanReveal } from '@/features/admin/finance/components/iban-reveal';
@@ -49,11 +50,10 @@ export default async function Page({ params }: AdminRouteParams<{ hakedis: strin
     ]);
     const p = toPayoutAdminView(dto);
     return (
-      <main id="main">
-        <LinkRow>
-          <Link href={F.payouts}>{t('back')}</Link>
-        </LinkRow>
-        <h1>{t('detailTitle', { amount: formatMoney(p.amount, p.currency) })}</h1>
+      <AdminPage
+        title={t('detailTitle', { amount: formatMoney(p.amount, p.currency) })}
+        back={{ href: F.payouts, label: t('back') }}
+      >
         <PayoutDetails
           orgId={p.org_id}
           payout={p}
@@ -113,7 +113,7 @@ export default async function Page({ params }: AdminRouteParams<{ hakedis: strin
           </li>
         </LinkList>
         <PayoutSteps payout={p} me={ctx.userId} roles={ctx.roles} reauth={ctx.reauth} />
-      </main>
+      </AdminPage>
     );
   });
 }

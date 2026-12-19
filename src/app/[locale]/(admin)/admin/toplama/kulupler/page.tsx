@@ -1,6 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
-import { PageHeader } from '@/components/ui/page-header';
+import { AdminPage } from '@/features/admin/components/admin-page';
 import { ImportedClubList } from '@/features/admin/ingest/components/imported-club-list';
 import { IngestStrip } from '@/features/admin/ingest/components/ingest-strip';
 import { QueueTabs } from '@/features/admin/ingest/components/queue-tabs';
@@ -44,8 +44,7 @@ export default async function Page({
       readStripSummary(),
     ]);
     return (
-      <main id="main">
-        <PageHeader title={t('queue.title')} />
+      <AdminPage wide title={t('queue.title')}>
         {summary ? <IngestStrip summary={summary} /> : null}
         <QueueTabs value="clubs" pending={summary?.pending_review} />
         <FilterNav
@@ -56,7 +55,7 @@ export default async function Page({
           options={[{ label: t('all') }, { value: '1', label: t('clubs.needsReviewFilter') }]}
         />
         <ImportedClubList key={JSON.stringify(query)} params={query} first={first} />
-      </main>
+      </AdminPage>
     );
   });
 }

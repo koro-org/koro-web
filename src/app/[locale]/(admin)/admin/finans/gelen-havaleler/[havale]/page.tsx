@@ -6,7 +6,7 @@ import { SectionCard } from '@/components/ui/card';
 import { CardList, CardListItem } from '@/components/ui/card-list';
 import { DescriptionList } from '@/components/ui/description-list';
 import { EmptyState } from '@/components/ui/empty-state';
-import { LinkRow } from '@/components/ui/link-row';
+import { AdminPage } from '@/features/admin/components/admin-page';
 import { DateTime } from '@/features/admin/components/date-time';
 import {
   ReplaceTransferReceipt,
@@ -62,11 +62,10 @@ export default async function Page({ params }: AdminRouteParams<{ havale: string
     const canManage = canHint(ctx.roles, 'transferManage');
     const returnReceipt = tr.return?.receipt_file_state;
     return (
-      <main id="main">
-        <LinkRow>
-          <Link href={F.transfers}>{t('back')}</Link>
-        </LinkRow>
-        <h1>{t('detailTitle', { amount: money(tr.amount) })}</h1>
+      <AdminPage
+        title={t('detailTitle', { amount: money(tr.amount) })}
+        back={{ href: F.transfers, label: t('back') }}
+      >
         <p>{t(`explain.${tr.status}`)}</p>
         <DescriptionList>
           <dt>{t('fields.status')}</dt>
@@ -225,7 +224,7 @@ export default async function Page({ params }: AdminRouteParams<{ havale: string
           </section>
         ) : null}
         <TransferSteps transfer={tr} me={ctx.userId} roles={ctx.roles} reauth={ctx.reauth} />
-      </main>
+      </AdminPage>
     );
   });
 }

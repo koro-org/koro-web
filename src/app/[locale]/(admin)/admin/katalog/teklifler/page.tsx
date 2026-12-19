@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { AdminPage } from '@/features/admin/components/admin-page';
 import { OfferingReviewList } from '@/features/admin/catalog/components/offering-reviews';
 import { ADMIN_PAGE_SIZE } from '@/features/admin/list';
 import { adminTitle } from '@/features/admin/metadata';
@@ -25,13 +26,11 @@ export default async function Page({ params }: AdminRouteParams) {
       ),
     ]);
     return (
-      <main id="main">
-        <h1>{t('title')}</h1>
-        <p>{t('intro')}</p>
+      <AdminPage title={t('title')} intro={t('intro')}>
         <ProblemAudienceProvider audience="party">
           <OfferingReviewList first={first} me={ctx.userId} />
         </ProblemAudienceProvider>
-      </main>
+      </AdminPage>
     );
   });
 }

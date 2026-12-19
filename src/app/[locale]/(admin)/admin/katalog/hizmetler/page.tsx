@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { AdminPage } from '@/features/admin/components/admin-page';
 import { CreateServiceForm, ServiceList } from '@/features/admin/catalog/components/services';
 import { adminTitle } from '@/features/admin/metadata';
 import { canHint } from '@/features/admin/roles';
@@ -25,12 +26,10 @@ export default async function Page({ params }: AdminRouteParams) {
     ]);
     const canReview = canHint(ctx.roles, 'serviceAccountingReview');
     return (
-      <main id="main">
-        <h1>{t('title')}</h1>
-        <p>{t('intro')}</p>
+      <AdminPage title={t('title')} intro={t('intro')}>
         <ServiceList services={list.items} canReview={canReview} />
         <CreateServiceForm canReview={canReview} />
-      </main>
+      </AdminPage>
     );
   });
 }

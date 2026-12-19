@@ -1,5 +1,6 @@
 import { getLocale, getTranslations } from 'next-intl/server';
 
+import { AdminPage } from '@/features/admin/components/admin-page';
 import { adminTitle } from '@/features/admin/metadata';
 import { type AdminRouteParams, openAdminPage } from '@/features/admin/server/context';
 import { guardAdminPage } from '@/features/admin/server/guard';
@@ -25,9 +26,7 @@ export default async function Page({ params }: AdminRouteParams) {
       loadUniversityCatalog(locale),
     ]);
     return (
-      <main id="main">
-        <h1>{t('distribution.pageTitle')}</h1>
-        <p>{t('intro')}</p>
+      <AdminPage title={t('distribution.pageTitle')} intro={t('intro')}>
         {state === 'closed' ? (
           <TalentClosed />
         ) : (
@@ -35,7 +34,7 @@ export default async function Page({ params }: AdminRouteParams) {
             universities={universities.map((u) => ({ value: u.universityId, label: u.name }))}
           />
         )}
-      </main>
+      </AdminPage>
     );
   });
 }

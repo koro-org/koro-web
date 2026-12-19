@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { AdminPage } from '@/features/admin/components/admin-page';
 import { adminTitle } from '@/features/admin/metadata';
 import { type AdminRouteParams, openAdminPage } from '@/features/admin/server/context';
 import { UserSearch } from '@/features/admin/users/components/user-search';
@@ -15,11 +16,9 @@ export default async function Page({ params }: AdminRouteParams) {
   const ctx = await openAdminPage(params);
   const t = await getTranslations('admin.users');
   return (
-    <main id="main">
-      <h1>{t('title')}</h1>
-      <p>{t('intro')}</p>
+    <AdminPage title={t('title')} intro={t('intro')}>
       {/* Platform rolü süzgeci yalnız platform yöneticisi ipucuyla (BE-190; yetki Go'da). */}
       <UserSearch showPlatformRole={ctx.roles.includes('platform_admin')} />
-    </main>
+    </AdminPage>
   );
 }

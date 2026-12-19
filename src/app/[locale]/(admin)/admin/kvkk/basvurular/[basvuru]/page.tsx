@@ -1,7 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
-import { LinkRow } from '@/components/ui/link-row';
+import { AdminPage } from '@/features/admin/components/admin-page';
 import { adminTitle } from '@/features/admin/metadata';
 import { DsrActions } from '@/features/admin/privacy/dsr/components/dsr-actions';
 import { DsrDetail } from '@/features/admin/privacy/dsr/components/dsr-detail';
@@ -9,7 +9,6 @@ import { canHint } from '@/features/admin/roles';
 import { type AdminRouteParams, openAdminPage } from '@/features/admin/server/context';
 import { guardAdminPage } from '@/features/admin/server/guard';
 import { fetchMineVersioned } from '@/features/me/server/fetch';
-import { Link } from '@/i18n/navigation';
 import {
   type adminGetDataRequestResponse,
   getAdminGetDataRequestUrl,
@@ -33,11 +32,10 @@ export default async function Page({ params }: AdminRouteParams<{ basvuru: strin
       fetchMineVersioned<adminGetDataRequestResponse>(getAdminGetDataRequestUrl(basvuru)),
     ]);
     return (
-      <main id="main">
-        <LinkRow>
-          <Link href={ADMIN_PATHS.dataRequests}>{t('back')}</Link>
-        </LinkRow>
-        <h1>{t(`types.${dsr.type}`)}</h1>
+      <AdminPage
+        title={t(`types.${dsr.type}`)}
+        back={{ href: ADMIN_PATHS.dataRequests, label: t('back') }}
+      >
         <DsrDetail dsr={dsr} me={ctx.userId} canReadUsers={canHint(ctx.roles, 'userSearch')} />
         <DsrActions
           dsr={{
@@ -57,7 +55,7 @@ export default async function Page({ params }: AdminRouteParams<{ basvuru: strin
           roles={ctx.roles}
           reauth={ctx.reauth}
         />
-      </main>
+      </AdminPage>
     );
   });
 }

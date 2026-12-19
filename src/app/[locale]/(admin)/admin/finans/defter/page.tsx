@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { AdminPage } from '@/features/admin/components/admin-page';
 import {
   LedgerFilterForm,
   LedgerListView,
@@ -74,9 +75,7 @@ export default async function Page({
       [TO_PARAM]: to,
     };
     return (
-      <main id="main">
-        <h1>{t('title')}</h1>
-        <p>{t('intro')}</p>
+      <AdminPage title={t('title')} intro={t('intro')}>
         <FilterNav
           label={t('kindFilter')}
           path={ADMIN_PATHS.finance.ledger}
@@ -104,7 +103,7 @@ export default async function Page({
           query={{ from, to, record, enums: { [KIND_PARAM]: kind, [REF_TYPE_PARAM]: refType } }}
         />
         <LedgerListView key={JSON.stringify(query)} params={query} first={list} />
-      </main>
+      </AdminPage>
     );
   });
 }

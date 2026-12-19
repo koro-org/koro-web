@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { AdminPage } from '@/features/admin/components/admin-page';
 import { adminTitle } from '@/features/admin/metadata';
 import { RetentionPolicies } from '@/features/admin/privacy/retention/components/retention-policies';
 import { policyState } from '@/features/admin/privacy/retention/model';
@@ -28,9 +29,7 @@ export default async function Page({ params }: AdminRouteParams) {
     const states = list.items.map(policyState);
     const count = (s: string) => states.filter((x) => x === s).length;
     return (
-      <main id="main">
-        <h1>{t('title')}</h1>
-        <p>{t('intro')}</p>
+      <AdminPage title={t('title')} intro={t('intro')}>
         <p>
           {t('summary', {
             live: count('live'),
@@ -44,7 +43,7 @@ export default async function Page({ params }: AdminRouteParams) {
           reauth={ctx.reauth}
           canManage={canHint(ctx.roles, 'retentionManage')}
         />
-      </main>
+      </AdminPage>
     );
   });
 }

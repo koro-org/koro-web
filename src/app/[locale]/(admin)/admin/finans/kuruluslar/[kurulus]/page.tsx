@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { SectionCard } from '@/components/ui/card';
 import { CardList, CardListItem } from '@/components/ui/card-list';
 import { LinkRow } from '@/components/ui/link-row';
+import { AdminPage } from '@/features/admin/components/admin-page';
 import {
   AdminEntitlementList,
   GrantEntitlementForm,
@@ -59,11 +60,10 @@ export default async function Page({ params }: AdminRouteParams<{ kurulus: strin
     ]);
     const canManage = canHint(ctx.roles, 'payeeManage');
     return (
-      <main id="main">
-        <LinkRow>
-          <Link href={F.orgs}>{t('back')}</Link>
-        </LinkRow>
-        <h1>{t('orgTitle', { name: org.name })}</h1>
+      <AdminPage
+        title={t('orgTitle', { name: org.name })}
+        back={{ href: F.orgs, label: t('back') }}
+      >
         <p>{tKind.has(org.kind) ? tKind(org.kind) : org.kind}</p>
         {canHint(ctx.roles, 'orgList') ? (
           <LinkRow>
@@ -109,7 +109,7 @@ export default async function Page({ params }: AdminRouteParams<{ kurulus: strin
           </SectionCard>
         ) : null}
         {!seller && !company ? <p>{t('noFinance')}</p> : null}
-      </main>
+      </AdminPage>
     );
   });
 }

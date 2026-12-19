@@ -1,7 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 
 import { buttonVariants } from '@/components/ui/button';
-import { LinkRow } from '@/components/ui/link-row';
+import { AdminPage, AdminSearchField } from '@/features/admin/components/admin-page';
 import {
   ADMIN_PAGE_SIZE,
   flagParam,
@@ -76,28 +76,34 @@ export default async function Page({
       [TAX_ID_REVIEW_PARAM]: taxIdReview ? '1' : undefined,
     };
     return (
-      <main id="main">
-        <h1>{t('title')}</h1>
-        <p>{t('intro')}</p>
-        {canHint(ctx.roles, 'clubManage') ? (
-          <LinkRow>
-            <Link href={ADMIN_PATHS.newClub}>{t('newClubLink')}</Link>
-          </LinkRow>
-        ) : null}
-        <form method="get" role="search" aria-label={t('searchLabel')}>
+      <AdminPage
+        title={t('title')}
+        intro={t('intro')}
+        actions={
+          canHint(ctx.roles, 'clubManage') ? (
+            <Link className={buttonVariants({ size: 'sm' })} href={ADMIN_PATHS.newClub}>
+              {t('newClubLink')}
+            </Link>
+          ) : null
+        }
+      >
+        <form
+          method="get"
+          className="flex max-w-xl flex-wrap items-end gap-3"
+          role="search"
+          aria-label={t('searchLabel')}
+        >
           {kind ? <input type="hidden" name={KIND_PARAM} value={kind} /> : null}
           {status ? <input type="hidden" name={STATUS_PARAM} value={status} /> : null}
           {taxIdReview ? <input type="hidden" name={TAX_ID_REVIEW_PARAM} value="1" /> : null}
-          <label htmlFor="admin-org-q">{t('q')}</label>{' '}
-          <input
-            id="admin-org-q"
-            type="search"
+          <AdminSearchField
             name={QUERY_PARAM}
-            defaultValue={q ?? ''}
+            id="admin-org-q"
+            label={t('q')}
+            value={q ?? ''}
             maxLength={adminListOrgsQueryQMax}
-            autoComplete="off"
-          />{' '}
-          <button type="submit" className={buttonVariants()}>
+          />
+          <button type="submit" className={buttonVariants({ variant: 'outline' })}>
             {t('searchSubmit')}
           </button>
         </form>
@@ -132,7 +138,7 @@ export default async function Page({
           options={[{ label: t('all') }, { value: '1', label: t('taxIdReviewPending') }]}
         />
         <OrgList key={JSON.stringify(query)} params={query} first={first} />
-      </main>
+      </AdminPage>
     );
   });
 }

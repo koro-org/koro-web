@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 
-import { LinkRow } from '@/components/ui/link-row';
+import { buttonVariants } from '@/components/ui/button';
+import { AdminPage } from '@/features/admin/components/admin-page';
 import { ADMIN_PAGE_SIZE, KIND_PARAM } from '@/features/admin/list';
 import { adminTitle } from '@/features/admin/metadata';
 import { DsrQueue } from '@/features/admin/privacy/dsr/components/dsr-queue';
@@ -52,17 +53,20 @@ export default async function Page({
       ),
     ]);
     const current = { [STATUS_PARAM]: status, [KIND_PARAM]: type };
+    const canManage = canHint(ctx.roles, 'dsrManage');
     return (
-      <main id="main">
-        <h1>{t('title')}</h1>
-        <p>{t('intro')}</p>
-        {canHint(ctx.roles, 'dsrManage') ? (
-          <LinkRow>
-            <Link href={ADMIN_PATHS.newDataRequest}>{t('newLink')}</Link>
-          </LinkRow>
-        ) : (
-          <p>{t('secondApprovalOnly')}</p>
-        )}
+      <AdminPage
+        title={t('title')}
+        intro={t('intro')}
+        actions={
+          canManage ? (
+            <Link className={buttonVariants({ size: 'sm' })} href={ADMIN_PATHS.newDataRequest}>
+              {t('newLink')}
+            </Link>
+          ) : null
+        }
+      >
+        {canManage ? null : <p>{t('secondApprovalOnly')}</p>}
         <FilterNav
           label={t('statusFilter')}
           path={ADMIN_PATHS.dataRequests}
@@ -91,7 +95,7 @@ export default async function Page({
           first={{ items: first.items.map(toQueueRow), next_cursor: first.next_cursor }}
           me={ctx.userId}
         />
-      </main>
+      </AdminPage>
     );
   });
 }

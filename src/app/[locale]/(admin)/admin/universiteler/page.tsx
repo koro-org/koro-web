@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 
 import { buttonVariants } from '@/components/ui/button';
+import { AdminPage, AdminSearchField } from '@/features/admin/components/admin-page';
 import { CreateUniversityForm } from '@/features/admin/directory/components/university-forms';
 import { UniversityListView } from '@/features/admin/directory/components/university-list';
 import { ACTIVE_STATES, ADMIN_PAGE_SIZE, QUERY_PARAM, textParam } from '@/features/admin/list';
@@ -48,20 +49,21 @@ export default async function Page({
       ),
     ]);
     return (
-      <main id="main">
-        <h1>{t('title')}</h1>
-        <p>{t('intro')}</p>
-        <form method="get" role="search" aria-label={t('searchLabel')}>
+      <AdminPage title={t('title')} intro={t('intro')}>
+        <form
+          method="get"
+          className="flex max-w-xl flex-wrap items-end gap-3"
+          role="search"
+          aria-label={t('searchLabel')}
+        >
           {state ? <input type="hidden" name={STATUS_PARAM} value={state} /> : null}
-          <label htmlFor="admin-university-q">{t('q')}</label>{' '}
-          <input
-            id="admin-university-q"
-            type="search"
+          <AdminSearchField
             name={QUERY_PARAM}
-            defaultValue={q ?? ''}
+            id="admin-university-q"
+            label={t('q')}
+            value={q ?? ''}
             maxLength={adminListUniversitiesQueryQMax}
-            autoComplete="off"
-          />{' '}
+          />
           <button type="submit" className={buttonVariants()}>
             {t('searchSubmit')}
           </button>
@@ -79,7 +81,7 @@ export default async function Page({
         />
         <UniversityListView key={JSON.stringify(query)} params={query} first={first} />
         <CreateUniversityForm />
-      </main>
+      </AdminPage>
     );
   });
 }

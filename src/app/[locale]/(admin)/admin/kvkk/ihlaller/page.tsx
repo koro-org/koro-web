@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 
-import { LinkRow } from '@/components/ui/link-row';
+import { buttonVariants } from '@/components/ui/button';
+import { AdminPage } from '@/features/admin/components/admin-page';
 import { adminTitle } from '@/features/admin/metadata';
 import { ADMIN_PAGE_SIZE } from '@/features/admin/list';
 import { BreachList } from '@/features/admin/privacy/breaches/components/breach-list';
@@ -42,12 +43,15 @@ export default async function Page({
       ),
     ]);
     return (
-      <main id="main">
-        <h1>{t('title')}</h1>
-        <p>{t('intro')}</p>
-        <LinkRow>
-          <Link href={ADMIN_PATHS.newBreach}>{t('newLink')}</Link>
-        </LinkRow>
+      <AdminPage
+        title={t('title')}
+        intro={t('intro')}
+        actions={
+          <Link className={buttonVariants({ size: 'sm' })} href={ADMIN_PATHS.newBreach}>
+            {t('newLink')}
+          </Link>
+        }
+      >
         <FilterNav
           label={t('statusFilter')}
           path={ADMIN_PATHS.breaches}
@@ -59,7 +63,7 @@ export default async function Page({
           ]}
         />
         <BreachList key={JSON.stringify(query)} params={query} first={list} me={ctx.userId} />
-      </main>
+      </AdminPage>
     );
   });
 }

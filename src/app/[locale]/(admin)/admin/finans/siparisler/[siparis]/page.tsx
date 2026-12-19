@@ -5,7 +5,8 @@ import { Badge, statusBadgeVariant } from '@/components/ui/badge';
 import { SectionCard } from '@/components/ui/card';
 import { CardList, CardListItem } from '@/components/ui/card-list';
 import { DescriptionList } from '@/components/ui/description-list';
-import { LinkList, LinkRow } from '@/components/ui/link-row';
+import { LinkList } from '@/components/ui/link-row';
+import { AdminPage } from '@/features/admin/components/admin-page';
 import { DateTime } from '@/features/admin/components/date-time';
 import { Field } from '@/features/admin/finance/components/eyes';
 import { ORDER_PARAM, RECORD_PARAM } from '@/features/admin/finance/model';
@@ -63,11 +64,10 @@ export default async function Page({ params }: AdminRouteParams<{ siparis: strin
     ] as const;
     const query = { [ORDER_PARAM]: o.order_id };
     return (
-      <main id="main">
-        <LinkRow>
-          <Link href={F.orders}>{t('back')}</Link>
-        </LinkRow>
-        <h1>{t('detailTitle', { orderNo: o.order_no })}</h1>
+      <AdminPage
+        title={t('detailTitle', { orderNo: o.order_no })}
+        back={{ href: F.orders, label: t('back') }}
+      >
         <DescriptionList>
           <dt>{tp('status')}</dt>
           <dd>
@@ -195,7 +195,7 @@ export default async function Page({ params }: AdminRouteParams<{ siparis: strin
             ))}
           </CardList>
         </section>
-      </main>
+      </AdminPage>
     );
   });
 }

@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { AdminPage } from '@/features/admin/components/admin-page';
 import { idParam, ORDER_PARAM } from '@/features/admin/finance/model';
 import { ADMIN_PAGE_SIZE } from '@/features/admin/list';
 import { adminTitle } from '@/features/admin/metadata';
@@ -49,9 +50,7 @@ export default async function Page({
       ),
     ]);
     return (
-      <main id="main">
-        <h1>{t('title')}</h1>
-        <p>{t('intro')}</p>
+      <AdminPage title={t('title')} intro={t('intro')}>
         {orderId ? <p>{t('filtered')}</p> : null}
         <FilterNav
           label={t('statusFilter')}
@@ -74,7 +73,7 @@ export default async function Page({
           pageSize={ADMIN_PAGE_SIZE}
           empty={t('empty')}
         />
-      </main>
+      </AdminPage>
     );
   });
 }

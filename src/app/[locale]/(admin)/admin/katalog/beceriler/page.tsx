@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 
 import { buttonVariants } from '@/components/ui/button';
+import { AdminPage, AdminSearchField } from '@/features/admin/components/admin-page';
 import { CreateSkillForm, SkillList } from '@/features/admin/catalog/components/skills';
 import {
   ACTIVE_STATES,
@@ -57,21 +58,22 @@ export default async function Page({
       ),
     ]);
     return (
-      <main id="main">
-        <h1>{t('title')}</h1>
-        <p>{t('intro')}</p>
-        <form method="get" role="search" aria-label={t('searchLabel')}>
+      <AdminPage title={t('title')} intro={t('intro')}>
+        <form
+          method="get"
+          className="flex max-w-xl flex-wrap items-end gap-3"
+          role="search"
+          aria-label={t('searchLabel')}
+        >
           {category ? <input type="hidden" name={CATEGORY_PARAM} value={category} /> : null}
           {state ? <input type="hidden" name={STATUS_PARAM} value={state} /> : null}
-          <label htmlFor="admin-skill-q">{t('q')}</label>{' '}
-          <input
-            id="admin-skill-q"
-            type="search"
+          <AdminSearchField
             name={QUERY_PARAM}
-            defaultValue={q ?? ''}
+            id="admin-skill-q"
+            label={t('q')}
+            value={q ?? ''}
             maxLength={adminListSkillsQueryQMax}
-            autoComplete="off"
-          />{' '}
+          />
           <button type="submit" className={buttonVariants()}>
             {t('searchSubmit')}
           </button>
@@ -100,7 +102,7 @@ export default async function Page({
         />
         <SkillList key={JSON.stringify(query)} params={query} first={first} />
         <CreateSkillForm />
-      </main>
+      </AdminPage>
     );
   });
 }
