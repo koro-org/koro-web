@@ -27,11 +27,7 @@ export function Eye({
     <>
       <dt>{label}</dt>
       <dd className="flex flex-wrap items-center gap-2">
-        {by ? (
-          <Badge variant="success">
-            <ActorRef userId={by} me={me} />
-          </Badge>
-        ) : null}
+        {by ? <ActorRef userId={by} me={me} /> : null}
         {at ? (
           <span className="text-sm text-muted-foreground">
             <DateTime iso={at} />

@@ -1,6 +1,6 @@
 'use client';
 
-import { XIcon } from 'lucide-react';
+import { TriangleAlertIcon, XIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type ReactNode, useState } from 'react';
 import { useFormContext, useFormState, useWatch } from 'react-hook-form';
@@ -41,6 +41,7 @@ import {
 import type { CursorPage } from '@/lib/api/cursor-pages';
 import { okData } from '@/lib/api/http';
 import { useKeyTranslator } from '@/lib/forms/use-api-form';
+import { cn } from '@/lib/utils';
 
 import {
   type ChosenItem,
@@ -249,6 +250,18 @@ function DimensionCounter({
   );
 }
 
+const warningChip =
+  'bg-warning text-warning-foreground ring-1 ring-warning-foreground/50 ring-inset';
+
+function TargetWarning({ children }: { children: string }) {
+  return (
+    <span className="flex items-start gap-1 font-normal">
+      <TriangleAlertIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+      {children}
+    </span>
+  );
+}
+
 /**
  * Seçici boyutu (ortak): seçilenler (ad + ek bilgi; "Çıkar" düğmesi) + boyutun araması (`children(add)`). Seçim formun
  * `definition.<boyut>` değeridir; en çok `MAX_CHOICES[boyut]` (sözleşme), fazlası eklenmez.
@@ -321,7 +334,10 @@ function PickerField({
                 return (
                   <li
                     key={value}
-                    className="inline-flex max-w-full min-h-9 items-center gap-2 rounded-[18px] bg-koro-mor py-1 ps-4 pe-1 text-sm font-semibold text-koro-mor-ustu"
+                    className={cn(
+                      'inline-flex max-w-full min-h-9 items-center gap-2 rounded-[18px] py-1 ps-4 pe-1 text-sm font-semibold',
+                      item?.targetable === false ? warningChip : 'bg-koro-mor text-koro-mor-ustu',
+                    )}
                   >
                     <span className="min-w-0">
                       {item?.title && item.detail
@@ -340,14 +356,14 @@ function PickerField({
                         </>
                       ) : null}
                       {item?.targetable === false ? (
-                        <span className="font-normal"> · {t('notTargetable')}</span>
+                        <TargetWarning>{t('notTargetable')}</TargetWarning>
                       ) : null}
                     </span>
                     <button
                       type="button"
                       aria-label={t('removeLabel', { title })}
                       onClick={() => remove(value)}
-                      className="inline-flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-koro-mor-ustu/15 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring lg:size-8"
+                      className="inline-flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-current/10 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring lg:size-8"
                     >
                       <XIcon aria-hidden="true" className="size-4" />
                     </button>
@@ -389,7 +405,12 @@ function PickerField({
               const item = describe(value);
               const title = item?.title ?? t('unknown');
               return (
-                <ChipListItem key={value}>
+                <ChipListItem
+                  key={value}
+                  className={
+                    item?.targetable === false ? cn('rounded-2xl', warningChip) : undefined
+                  }
+                >
                   {item?.title && item.detail
                     ? tCommon('chosen', { title: item.title, detail: item.detail })
                     : title}
@@ -405,7 +426,9 @@ function PickerField({
                       <TooSmallBadge />
                     </>
                   ) : null}
-                  {item?.targetable === false ? <> · {t('notTargetable')}</> : null}{' '}
+                  {item?.targetable === false ? (
+                    <TargetWarning>{t('notTargetable')}</TargetWarning>
+                  ) : null}{' '}
                   <button
                     type="button"
                     aria-label={t('removeLabel', { title })}

@@ -11,6 +11,7 @@ import type {
 import { useFormContext, useFormState, useWatch } from 'react-hook-form';
 
 import { chipClassName } from '@/components/koro/cip';
+import { buttonVariants } from '@/components/ui/button';
 import { FieldError, FieldHint, fieldClasses } from '@/components/ui/field';
 import { NativeSelect } from '@/components/ui/native-select';
 import { useKeyTranslator } from '@/lib/forms/use-api-form';
@@ -426,10 +427,13 @@ export function RadioGroup({
  */
 export function SubmitButton({
   children,
+  destructive = false,
   className,
 }: {
   children: ReactNode;
-  /** Görünüm (ör. geri alınamaz eylemde `buttonVariants({ variant: 'destructive' })`); varsayılan birincil. */
+  /** Kapatma ve askıya alma gibi kritik işlemler (WEB-155). */
+  destructive?: boolean;
+  /** Özel boyut ve görünüm verildiğinde düğmenin sınıfları bütünüyle değiştirilir. */
   className?: string;
 }) {
   const { control } = useFormContext();
@@ -444,7 +448,9 @@ export function SubmitButton({
       <ClientSubmitButton
         busy={isSubmitting || waiting}
         describedBy={waiting ? waitId : undefined}
-        className={className}
+        className={
+          className ?? (destructive ? buttonVariants({ variant: 'destructive' }) : undefined)
+        }
       >
         {isSubmitting ? t('submitting') : children}
       </ClientSubmitButton>

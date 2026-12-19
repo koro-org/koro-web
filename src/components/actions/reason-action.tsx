@@ -20,6 +20,7 @@ import { useApiForm } from '@/lib/forms/use-api-form';
 export function ReasonAction<T>({
   id,
   label,
+  destructive = false,
   field,
   reasonLabel,
   hint,
@@ -30,6 +31,7 @@ export function ReasonAction<T>({
   id: string;
   /** Düğme ve onay metni (eylemin adı). */
   label: string;
+  destructive?: boolean;
   field: string;
   reasonLabel: string;
   hint?: string;
@@ -54,7 +56,7 @@ export function ReasonAction<T>({
       <button
         type="button"
         ref={button}
-        className={buttonVariants({ variant: 'outline' })}
+        className={buttonVariants({ variant: destructive ? 'destructive' : 'outline' })}
         onClick={() => setOpen(true)}
       >
         {label}
@@ -65,6 +67,7 @@ export function ReasonAction<T>({
     <ReasonForm
       id={id}
       label={label}
+      destructive={destructive}
       field={field}
       reasonLabel={reasonLabel}
       hint={hint}
@@ -88,6 +91,7 @@ export function ReasonAction<T>({
 function ReasonForm<T>({
   id,
   label,
+  destructive = false,
   field,
   reasonLabel,
   hint,
@@ -100,6 +104,7 @@ function ReasonForm<T>({
 }: {
   id: string;
   label: string;
+  destructive?: boolean;
   field: string;
   reasonLabel: string;
   hint?: string;
@@ -126,7 +131,7 @@ function ReasonForm<T>({
       >
         <TextAreaField name={field} hint={hint} rows={3} required />
         <div className="flex flex-wrap gap-2">
-          <SubmitButton>{confirmLabel}</SubmitButton>
+          <SubmitButton destructive={destructive}>{confirmLabel}</SubmitButton>
           <button
             type="button"
             onClick={onCancel}

@@ -224,6 +224,7 @@ export function BreachClose({
       </h3>
       <AcknowledgeGate warning={t('warning')} label={t('ack')}>
         <ActionButton
+          appearance={{ variant: 'destructive' }}
           confirm={t('confirm')}
           run={async () =>
             okData(

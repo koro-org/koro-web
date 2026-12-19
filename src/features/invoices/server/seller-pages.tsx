@@ -79,6 +79,7 @@ export async function renderSellerInvoices(
         ]}
       />
       <FilterNav
+        chips
         label={t('kindFilter')}
         path={ctx.paths.invoices}
         name={KIND_PARAM}
@@ -90,6 +91,7 @@ export async function renderSellerInvoices(
         ]}
       />
       <FilterNav
+        chips
         label={t('statusFilter')}
         path={ctx.paths.invoices}
         name={STATUS_PARAM}

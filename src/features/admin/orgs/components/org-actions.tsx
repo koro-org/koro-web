@@ -111,7 +111,7 @@ export function OrgAdminActions({
         />
       ) : null}
       {manage && org.status === 'active' ? (
-        <ToggleSection label={t('suspend')}>
+        <ToggleSection label={t('suspend')} destructive>
           {() => (
             <SuspendOrgForm orgId={org.org_id} reauth={reauth} onDone={() => done('suspended')} />
           )}

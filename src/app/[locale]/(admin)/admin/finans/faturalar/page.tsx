@@ -75,6 +75,7 @@ export default async function Page({
           ]}
         />
         <FilterNav
+          chips
           label={t('kindFilter')}
           path={ADMIN_PATHS.finance.invoices}
           name={KIND_PARAM}

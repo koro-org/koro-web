@@ -86,12 +86,13 @@ export function TaxIdReviewDecision({
               />
             )}
           </ToggleSection>
-          <ToggleSection label={t('reject')}>
+          <ToggleSection label={t('reject')} destructive>
             {(close) => (
               <div className="flex flex-col gap-3">
                 <Notice variant="warning">{t('rejectWarning')}</Notice>
                 <ReasonReauthForm
                   id="admin-org-tax-reject"
+                  destructive
                   contract={AdminRejectTaxIdChangeBody}
                   reauth={reauth}
                   reasonLabel={t('reason')}

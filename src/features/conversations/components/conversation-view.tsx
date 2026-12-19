@@ -413,7 +413,7 @@ export function ConversationView({
                 type="button"
                 aria-label={t('close')}
                 onClick={() => setClosing(true)}
-                className={buttonVariants({ variant: 'secondary', size: 'sm' })}
+                className={buttonVariants({ variant: 'destructive', size: 'sm' })}
               >
                 {t('closeShort')}
               </button>

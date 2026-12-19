@@ -216,11 +216,11 @@ export function DonemCipi({ children }: { children: ReactNode }) {
 export type DurumTonu = 'notr' | 'vurgu' | 'basari' | 'uyari' | 'hata';
 
 const TON: Record<DurumTonu, string> = {
-  notr: 'bg-muted text-foreground',
-  vurgu: 'bg-secili-zemin text-primary',
-  basari: 'text-success ring-1 ring-success ring-inset',
-  uyari: 'bg-warning text-warning-foreground',
-  hata: 'text-destructive ring-1 ring-destructive ring-inset',
+  notr: 'bg-muted text-foreground ring-input',
+  vurgu: 'text-primary ring-primary',
+  basari: 'text-success ring-success',
+  uyari: 'bg-warning text-warning-foreground ring-warning-foreground/50',
+  hata: 'text-destructive ring-destructive',
 };
 
 /**
@@ -242,7 +242,7 @@ export function DurumCipi({
   return (
     <span
       className={cn(
-        'inline-flex min-h-6 w-fit items-center gap-1 rounded-full px-2.5 py-0.5 text-xs leading-4 font-semibold whitespace-nowrap',
+        'inline-flex min-h-6 w-fit items-center gap-1 rounded-full px-2.5 py-0.5 text-xs leading-4 font-semibold whitespace-nowrap ring-1 ring-inset',
         TON[ton],
         className,
       )}

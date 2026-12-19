@@ -99,6 +99,7 @@ export function PayeeAdminActions({
       {payee.status === 'active' ? (
         <StepAction
           id="payee-suspend"
+          destructive
           label={t('suspend')}
           intro={t('suspendIntro')}
           schema={z.object({})}
@@ -117,6 +118,7 @@ export function PayeeAdminActions({
       {open ? (
         <StepAction
           id="payee-close"
+          destructive
           label={t('close')}
           warning={{ text: t('closeWarning'), ack: tc('ack') }}
           schema={z.object({})}

@@ -59,7 +59,10 @@ describe('kuruluşu askıya alma ve yeniden etkinleştirme (BE-252, WEB-134)', (
   it('iki metin ayrı alanda: gidecek gerekçe ile iç not kendi yardımıyla, gövdede kendi adıyla', async () => {
     const seen = record('suspend', 'suspended');
     const user = render('active');
-    await user.click(screen.getByRole('button', { name: 'Askıya al' }));
+    const suspend = () => screen.getByRole('button', { name: 'Askıya al' });
+    expect(suspend().classList.contains('bg-destructive')).toBe(true);
+    await user.click(suspend());
+    expect(suspend().classList.contains('bg-destructive')).toBe(true);
     const orgReason = screen.getByLabelText('Kuruluşa gidecek gerekçe');
     const note = screen.getByLabelText('İç not');
     expect(hintOf(orgReason)).toMatch(/e-postayla gider ve panellerinde görünür; kişisel veri/);
@@ -100,7 +103,9 @@ describe('kuruluşu askıya alma ve yeniden etkinleştirme (BE-252, WEB-134)', (
   it('yeniden etkinleştirme: yalnız iç not; kuruluşa gitmediği yazar', async () => {
     const seen = record('reactivate', 'active');
     const user = render('suspended');
-    await user.click(screen.getByRole('button', { name: 'Yeniden etkinleştir' }));
+    const reopen = screen.getByRole('button', { name: 'Yeniden etkinleştir' });
+    expect(reopen.classList.contains('bg-destructive')).toBe(false);
+    await user.click(reopen);
     expect(screen.queryByLabelText('Kuruluşa gidecek gerekçe')).toBeNull();
     const note = screen.getByLabelText('İç not');
     expect(hintOf(note)).toMatch(/askının kalktığı bildirilir, bu not gönderilmez/);

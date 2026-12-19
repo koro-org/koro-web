@@ -88,8 +88,25 @@ test('üniversite sayfası: toplanan etkinlik Koro etkinliğiyle aynı kartta, k
   await page.getByRole('button', { name: T.removal.open }).click();
   const dialog = page.getByRole('dialog', { name: T.removal.title });
   await expect(dialog.getByRole('textbox')).toHaveCount(0);
-  await dialog.getByRole('radio', { name: T.removal.reasons.personal_data }).check();
-  await dialog.getByRole('button', { name: T.removal.submit, exact: true }).click();
+  const send = dialog.getByRole('button', { name: T.removal.submit, exact: true });
+  const group = dialog.getByRole('radiogroup', { name: T.removal.reason });
+  const radio = group.getByRole('radio', { name: T.removal.reasons.personal_data });
+  const normal = await radio.evaluate((el) => getComputedStyle(el).borderTopColor);
+  await send.click();
+  await expect(group).toHaveAttribute('aria-invalid', 'true');
+  const error = await group.locator('p').evaluate((el) => getComputedStyle(el).color);
+  expect(error).not.toBe(normal);
+  for (const option of await group.getByRole('radio').all()) {
+    await expect(option).toHaveCSS('border-top-color', error);
+  }
+  expect(bodies).toEqual([]);
+  await radio.check();
+  await expect(group).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(group.getByRole('radio', { checked: false }).first()).toHaveCSS(
+    'border-top-color',
+    normal,
+  );
+  await send.click();
   await expect(dialog.getByRole('status')).toContainText(T.removal.done);
   expect(bodies).toEqual([{ reason: 'personal_data' }]);
 });

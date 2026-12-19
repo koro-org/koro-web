@@ -142,7 +142,7 @@ export function PolicyList({
                 ) : null}
               </DescriptionList>
               {canManage && !p.valid_to ? (
-                <ToggleSection label={t('close')}>
+                <ToggleSection label={t('close')} destructive>
                   {(close) => (
                     <ClosePolicyForm
                       policyId={p.policy_id}
@@ -203,7 +203,7 @@ function ClosePolicyForm({
     >
       <TextField name="valid_to" type="datetime-local" hint={t('closeHint')} />
       <ReauthField kind={reauth} />
-      <SubmitButton>{t('close')}</SubmitButton>
+      <SubmitButton destructive>{t('close')}</SubmitButton>
       <button type="button" onClick={onCancel} className={buttonVariants({ variant: 'outline' })}>
         {t('cancel')}
       </button>

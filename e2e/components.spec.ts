@@ -130,3 +130,24 @@ test('tema seçici: gece teması <html>’e yazılır, katmanlar o temayla açı
   ).toBeVisible();
   await expectNoAxeViolations(page, 'main');
 });
+
+test('panel rozetlerinin her temada görünür çerçevesi var (WEB-155)', async ({ page }) => {
+  await page.getByRole('button', { name: p.density.panel, exact: true }).click();
+  for (const width of [360, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const theme of ['beyaz', 'mavi', 'gece']) {
+      const matrix = page.locator(`section[data-theme="${theme}"]`);
+      const badges = matrix.locator('[data-slot="badge"]');
+      expect(await badges.count()).toBeGreaterThanOrEqual(5);
+      const unframed = await badges.evaluateAll((items) =>
+        items
+          .filter((item) => {
+            const style = getComputedStyle(item);
+            return style.borderTopWidth === '0px' || style.borderTopColor === 'rgba(0, 0, 0, 0)';
+          })
+          .map((item) => item.textContent),
+      );
+      expect(unframed, `${theme} · ${width}`).toEqual([]);
+    }
+  }
+});

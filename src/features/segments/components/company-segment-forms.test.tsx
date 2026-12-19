@@ -325,7 +325,11 @@ describe('şirket segmenti: etkinlik boyutu (WEB-046)', () => {
     const sensitive = screen.getByText(/Destek Grubu/, { selector: 'li > span' });
     expect(within(sensitive).getByText(/Hassas ya da okunamayan kulüp/)).toBeTruthy();
     const unknown = screen.getByText(/Okunamayan etkinlik/, { selector: 'li > span' });
-    expect(within(unknown).getByText(/Artık hedeflemede kullanılamaz/)).toBeTruthy();
+    const warning = within(unknown).getByText(/Artık hedeflemede kullanılamaz/);
+    expect(warning.querySelector('svg[aria-hidden="true"]')).toBeTruthy();
+    expect(unknown.closest('li')?.classList.contains('bg-warning')).toBe(true);
+    expect(sensitive.closest('li')?.classList.contains('bg-koro-mor')).toBe(false);
+    expect(closedDept.closest('li')?.classList.contains('bg-koro-mor')).toBe(true);
 
     await user.click(screen.getByRole('button', { name: 'Kitleyi güncelle' }));
     expect((await screen.findAllByText(/En çok 4 boyut/)).length).toBeGreaterThan(0);
