@@ -4199,6 +4199,7 @@
       "university": "Üniversite"
     },
     "nav": {
+      "suspended": "{label} (Askıda)",
       "items": {
         "home": "Ana sayfa",
         "results": "Sonuçlar",
@@ -4362,6 +4363,7 @@
       "title": "Bu sayfaya erişimin yok",
       "body": "Bu sayfa organizasyonun yetkili kişilerine açık. Rolün değiştiyse sayfayı yenile ya da organizasyonun yöneticisine başvur.",
       "verify": "Öğrenci doğrulamasına git",
+      "studentDataSuspended": "Öğrencilerin bilgileri askı süresince kapalı; askı kalkınca geri gelir.",
       "stepUp": "Oturumunu doğrula"
     },
     "profile": {

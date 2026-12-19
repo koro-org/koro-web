@@ -17,7 +17,7 @@ import { StudentProfile } from '@/features/company-students/components/student-p
 import { companyTitle } from '@/features/company/metadata';
 import { fetchMine } from '@/features/me/server/fetch';
 import { openOrgPage, type OrgRouteParams } from '@/features/org/server/context';
-import { guardOrgPage } from '@/features/org/server/guard';
+import { guardCompanyStudentPage } from '@/features/org/server/guard';
 import { Link } from '@/i18n/navigation';
 import {
   getGetCompanyStudentProfileUrl,
@@ -38,7 +38,7 @@ export default async function Page({ params }: OrgRouteParams<{ ogrenci: string 
   const ctx = await openOrgPage(params, 'company');
   const { ogrenci } = await params;
   if (!isUuid(ogrenci)) notFound();
-  return guardOrgPage(async () => {
+  return guardCompanyStudentPage(ctx.org, async () => {
     const [t, tRoot, format, profile] = await Promise.all([
       getTranslations('companyStudents.profile'),
       getTranslations('companyStudents'),

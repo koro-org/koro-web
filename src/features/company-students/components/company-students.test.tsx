@@ -9,9 +9,10 @@ import {
   getRevokeCompanyAccessGrantMockHandler,
 } from '@/lib/api/generated/endpoints/students/students.msw';
 import type { StudentL3CardDTO } from '@/lib/api/generated/model';
+import { ProblemBoundary } from '@/lib/api/problem-boundary';
 import { hardNavigate } from '@/lib/hard-navigate';
 import { navigationMock } from '@/test/navigation-mock';
-import { server } from '@/test/msw';
+import { problem, server } from '@/test/msw';
 import { renderWithProviders } from '@/test/render';
 
 import { CvDownload, RevokeAccessForm } from './student-actions';
@@ -66,6 +67,31 @@ describe('erişim izni veren öğrenciler', () => {
     expect(window.location.href).toBe(before);
     expect(navigationMock.router.push).not.toHaveBeenCalled();
   });
+
+  it.each(['Ara', 'Daha fazla göster'])(
+    '%s sırasında askı 403’ü eski öğrenci satırlarını da kaldırır',
+    async (button) => {
+      server.use(
+        problem('post', `/api/v1/orgs/${ORG}/students/search`, {
+          code: 'orgs.org_suspended',
+          status: 403,
+        }),
+      );
+      renderWithProviders(
+        <ProblemBoundary
+          status={403}
+          code="orgs.org_suspended"
+          fallback={<p role="alert">Askıda</p>}
+        >
+          <StudentListView orgId={ORG} first={{ items: [card({})], next_cursor: 'next' }} />
+        </ProblemBoundary>,
+      );
+      expect(screen.getByRole('link', { name: 'Deniz Yılmaz' })).toBeTruthy();
+      await userEvent.setup().click(screen.getByRole('button', { name: button }));
+      expect(await screen.findByText('Askıda')).toBeTruthy();
+      expect(screen.queryByRole('link', { name: 'Deniz Yılmaz' })).toBeNull();
+    },
+  );
 
   it('CV adresi yalnız tıklanınca ve önbelleksiz alınır', async () => {
     server.use(

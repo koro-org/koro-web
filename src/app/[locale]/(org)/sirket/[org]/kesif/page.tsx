@@ -5,7 +5,7 @@ import { companyTitle } from '@/features/company/metadata';
 import { companyAdminHint } from '@/features/company/roles';
 import { DiscoverySearch } from '@/features/discovery/components/discovery-search';
 import { openOrgPage, type OrgRouteParams } from '@/features/org/server/context';
-import { guardOrgPage } from '@/features/org/server/guard';
+import { guardCompanyStudentPage } from '@/features/org/server/guard';
 import { loadSkillCatalog, loadUniversityCatalog } from '@/features/profile/catalog';
 
 export const generateMetadata = companyTitle('discovery');
@@ -18,7 +18,7 @@ export const generateMetadata = companyTitle('discovery');
  */
 export default async function Page({ params }: OrgRouteParams) {
   const ctx = await openOrgPage(params, 'company');
-  return guardOrgPage(async () => {
+  return guardCompanyStudentPage(ctx.org, async () => {
     const locale = await getLocale();
     const [t, universities, skills] = await Promise.all([
       getTranslations('discovery'),

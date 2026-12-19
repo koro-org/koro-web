@@ -7,7 +7,7 @@ import { companyTitle } from '@/features/company/metadata';
 import { fetchMine } from '@/features/me/server/fetch';
 import { enumParam, ORG_PAGE_SIZE, type SearchParams, STATUS_PARAM } from '@/features/org/list';
 import { openOrgPage, type OrgRouteParams } from '@/features/org/server/context';
-import { guardOrgPage } from '@/features/org/server/guard';
+import { guardCompanyStudentPage } from '@/features/org/server/guard';
 import {
   getListSentContactRequestsUrl,
   type listSentContactRequestsResponse,
@@ -28,7 +28,7 @@ export default async function Page({
   searchParams,
 }: OrgRouteParams & { searchParams: Promise<SearchParams> }) {
   const ctx = await openOrgPage(params, 'company');
-  return guardOrgPage(async () => {
+  return guardCompanyStudentPage(ctx.org, async () => {
     const status = enumParam(await searchParams, STATUS_PARAM, STATUSES);
     const filter = status ? { status } : {};
     const path = ctx.paths.company.contactRequests;

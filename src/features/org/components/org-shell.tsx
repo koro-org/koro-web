@@ -45,11 +45,17 @@ export async function OrgShell({ ctx, children }: { ctx: OrgContext; children: R
     loadSwitcherMemberships(),
     loadCommerceOpen(ctx),
   ]);
-  const visible = orgNav(ctx.kind, ctx.role, ctx.paths, { commerce });
+  const visible = orgNav(ctx.kind, ctx.role, ctx.paths, {
+    commerce,
+    suspended: ctx.org.status === 'suspended',
+  });
+  const navLabel = (entry: OrgNavItem, label: string) =>
+    entry.suspended ? tNav('suspended', { label }) : label;
   const item = (entry: OrgNavItem): PanelNavItem => ({
     key: entry.key,
     href: entry.href,
-    label: tNav(`items.${entry.key}`),
+    label: navLabel(entry, tNav(`items.${entry.key}`)),
+    suspended: entry.suspended,
     icon: entry.icon,
     ...(entry.exact ? { exact: true } : {}),
     ...(entry.tabs.length > 0
@@ -57,7 +63,7 @@ export async function OrgShell({ ctx, children }: { ctx: OrgContext; children: R
           tabs: entry.tabs.map((tab) => ({
             key: tab.key,
             href: tab.href,
-            label: tNav(`tabs.${tab.key}`),
+            label: navLabel(entry, tNav(`tabs.${tab.key}`)),
           })),
         }
       : {}),

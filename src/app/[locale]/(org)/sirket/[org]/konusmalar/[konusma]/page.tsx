@@ -8,7 +8,7 @@ import { ConversationView } from '@/features/conversations/components/conversati
 import { MESSAGE_PAGE_SIZE } from '@/features/conversations/model';
 import { fetchMine } from '@/features/me/server/fetch';
 import { openOrgPage, type OrgRouteParams } from '@/features/org/server/context';
-import { guardOrgPage } from '@/features/org/server/guard';
+import { guardCompanyStudentPage } from '@/features/org/server/guard';
 import {
   getGetOrgConversationUrl,
   getListOrgConversationMessagesUrl,
@@ -30,7 +30,7 @@ export default async function Page({ params }: OrgRouteParams<{ konusma: string 
   const ctx = await openOrgPage(params, 'company');
   const { konusma } = await params;
   if (!isUuid(konusma)) notFound();
-  return guardOrgPage(async () => {
+  return guardCompanyStudentPage(ctx.org, async () => {
     const [conversation, first] = await Promise.all([
       fetchMine<getOrgConversationResponse>(getGetOrgConversationUrl(ctx.orgId, konusma)),
       fetchMine<listOrgConversationMessagesResponse>(

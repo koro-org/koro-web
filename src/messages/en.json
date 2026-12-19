@@ -4199,6 +4199,7 @@
       "university": "University"
     },
     "nav": {
+      "suspended": "{label} (Suspended)",
       "items": {
         "home": "Home",
         "results": "Results",
@@ -4362,6 +4363,7 @@
       "title": "You cannot access this page",
       "body": "This page is open to the organization's authorised people. If your role changed, refresh the page or contact an admin of the organization.",
       "verify": "Go to student verification",
+      "studentDataSuspended": "Student information is unavailable during the suspension. Access will return when the suspension ends.",
       "stepUp": "Verify your session"
     },
     "profile": {

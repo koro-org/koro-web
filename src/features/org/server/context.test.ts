@@ -20,7 +20,8 @@ vi.mock('next-intl/server', () => ({
 }));
 
 const { loadOrgContext } = await import('./context');
-const { guardOrgPage } = await import('./guard');
+const { OrgForbidden, StudentDataSuspended } = await import('../components/org-forbidden');
+const { guardCompanyStudentPage, guardOrgPage } = await import('./guard');
 
 const ORG = '0190a000-0000-7000-8000-00000000c001';
 const org = (kind: string) => ({
@@ -89,5 +90,27 @@ describe('guardOrgPage', () => {
         throw new ApiError(503, { code: 'unavailable' });
       }),
     ).rejects.toMatchObject({ status: 503 });
+  });
+});
+
+describe('şirketin öğrenci sayfaları', () => {
+  it('askıda öğrenci okuması hiç başlamaz, sonradan gelen askı reddi de aynı ekranı açar', async () => {
+    const read = vi.fn(async () => {
+      throw new ApiError(403, { code: 'orgs.org_suspended' });
+    });
+    const suspended = await guardCompanyStudentPage({ org_id: ORG, status: 'suspended' }, read);
+    expect(read).not.toHaveBeenCalled();
+    expect(suspended).toMatchObject({ type: StudentDataSuspended });
+    const changed = await guardCompanyStudentPage({ org_id: ORG, status: 'active' }, read);
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(changed).toMatchObject({ type: StudentDataSuspended });
+    expect(await guardOrgPage(read)).toMatchObject({ type: OrgForbidden });
+  });
+
+  it('askı dışındaki 403 kodunu korur', async () => {
+    const result = await guardCompanyStudentPage({ org_id: ORG, status: 'active' }, async () => {
+      throw new ApiError(403, { code: 'authz.mfa_required' });
+    });
+    expect(result).toMatchObject({ type: OrgForbidden, props: { code: 'authz.mfa_required' } });
   });
 });

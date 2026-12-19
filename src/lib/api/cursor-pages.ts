@@ -5,6 +5,7 @@ import { useRef, useState } from 'react';
 import { useKeyTranslator } from '@/lib/forms/use-api-form';
 
 import { okData } from './http';
+import { useReportProblem } from './problem-boundary';
 import { problemMessageKey } from './problems';
 
 /**
@@ -31,6 +32,7 @@ function samePage<T>(a: CursorPage<T>, b: CursorPage<T>): boolean {
 
 export function useCursorPages<T>(first: CursorPage<T>, fetchPage: FetchPage) {
   const { has, audience } = useKeyTranslator();
+  const reportProblem = useReportProblem();
   const [state, setState] = useState<State<T>>({ first, more: [], cursor: first.next_cursor });
   const [loading, setLoading] = useState(false);
   const [errorKey, setErrorKey] = useState<string>();
@@ -57,6 +59,7 @@ export function useCursorPages<T>(first: CursorPage<T>, fetchPage: FetchPage) {
           : s,
       );
     } catch (error) {
+      reportProblem(error);
       setErrorKey(problemMessageKey(error, has, audience));
     } finally {
       inFlight.current = false;

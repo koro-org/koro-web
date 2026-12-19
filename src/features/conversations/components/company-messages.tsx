@@ -24,7 +24,7 @@ export type CompanyConversationStatus = 'open' | 'closed';
  * Şirket Mesajlar ekranının bölünmüş görünümü (koro-design panel `mesajlar.html` `p4-bolunmus`; WEB-114): solda
  * "Açık | Kapalı" sekmeleri + konuşma listesi (`ConversationList`, seçili konuşma vurgulu), sağda konuşma (`main`
  * içerik). Hiç konuşma yoksa "Henüz konuşman yok." + "Talepleri gör". Okumalar önbelleksiz (`fetchMine`); çağıran
- * `guardOrgPage` içinde bekler.
+ * `guardCompanyStudentPage` içinde bekler.
  */
 export async function loadCompanyMessages(
   ctx: OrgContext,

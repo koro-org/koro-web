@@ -188,6 +188,36 @@ describe('içgörü kartları', () => {
     expect(heading(/Bekleyen işin yok\./)).toBeTruthy();
   });
 
+  it('askıda her iki teslim düğmesi kapalı, sipariş bağlantısı açık, yetkisiz kartta eylem yok', () => {
+    const hrefs = {
+      orders_awaiting_payment: `${P.company.orders}?durum=awaiting_payment`,
+      deliveries_to_confirm: `${P.company.orders}?durum=in_fulfilment`,
+    };
+    renderWithProviders(
+      <>
+        <YapilacaklarKarti
+          on="t"
+          hrefs={hrefs}
+          todos={[
+            { key: 'orders_awaiting_payment', count: 1, more: false },
+            { key: 'deliveries_to_confirm', count: 3, more: false },
+          ]}
+          askida
+        />
+        <TeslimKarti on="t" stats={STATS} href={hrefs.deliveries_to_confirm} askida />
+        <TeslimKarti on="rol" stats={STATS} askida />
+      </>,
+    );
+    const name = 'Teslimleri onayla';
+    expect(screen.queryByRole('link', { name })).toBeNull();
+    const buttons = screen.getAllByRole('button', { name });
+    expect(buttons).toHaveLength(2);
+    for (const button of buttons) expect(button.matches('button:disabled')).toBe(true);
+    expect(screen.getByRole('link', { name: 'Siparişlere git' }).getAttribute('href')).toBe(
+      hrefs.orders_awaiting_payment,
+    );
+  });
+
   it('Son 30 günde (A18): şirket ölçüleri Go sırasıyla, ⓘ tanım, bağlantı; oran yoksa "veri yok" + neden', () => {
     const hrefs = {
       sonuclar: P.company.results,

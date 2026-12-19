@@ -6,7 +6,7 @@ import { companyTitle } from '@/features/company/metadata';
 import { fetchMine } from '@/features/me/server/fetch';
 import { ORG_PAGE_SIZE } from '@/features/org/list';
 import { openOrgPage, type OrgRouteParams } from '@/features/org/server/context';
-import { guardOrgPage } from '@/features/org/server/guard';
+import { guardCompanyStudentPage } from '@/features/org/server/guard';
 import {
   getQueryCompanyGrantedStudentsUrl,
   type queryCompanyGrantedStudentsResponse,
@@ -21,7 +21,7 @@ export const generateMetadata = companyTitle('students');
  */
 export default async function Page({ params }: OrgRouteParams) {
   const ctx = await openOrgPage(params, 'company');
-  return guardOrgPage(async () => {
+  return guardCompanyStudentPage(ctx.org, async () => {
     const [t, first] = await Promise.all([
       getTranslations('companyStudents'),
       fetchMine<queryCompanyGrantedStudentsResponse>(getQueryCompanyGrantedStudentsUrl(ctx.orgId), {
