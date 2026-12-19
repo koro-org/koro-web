@@ -39,7 +39,8 @@ export async function FollowAuthor({ orgId, name }: { orgId: string; name: strin
 
 /**
  * Public gönderi sayfasında "Takip et" (koro-design B11): oturum cookie'si yoksa girişe (dönüşte bu sayfa) götüren
- * bağlantı, varsa `FollowAuthor`. Sayfa gövdesi anonim ve önbellekli olduğundan istek başına `<Suspense>` deliği.
+ * bağlantı, varsa `FollowAuthor`. Sayfa gövdesi anonim ve önbellekli olduğundan istek başına `<Suspense>` deliği;
+ * yedekteki bağlantı etkisiz (`SESSION_PENDING_CLASS`, WEB-151).
  */
 export async function PublicFollowAuthor({
   orgId,
@@ -51,17 +52,21 @@ export async function PublicFollowAuthor({
   returnPath: string;
 }) {
   const t = await getTranslations('follows.actions');
-  const signIn = (
+  const signIn = (pending: boolean) => (
     <div className="mt-4">
-      <SignInAction returnPath={returnPath} appearance={{ variant: 'secondary', size: 'sm' }}>
+      <SignInAction
+        returnPath={returnPath}
+        appearance={{ variant: 'secondary', size: 'sm' }}
+        pending={pending}
+      >
         <UserPlusIcon aria-hidden="true" />
         {t('follow')}
       </SignInAction>
     </div>
   );
   return (
-    <Suspense fallback={signIn}>
-      <FollowOrSignIn orgId={orgId} name={name} signIn={signIn} />
+    <Suspense fallback={signIn(true)}>
+      <FollowOrSignIn orgId={orgId} name={name} signIn={signIn(false)} />
     </Suspense>
   );
 }

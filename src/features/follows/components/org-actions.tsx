@@ -4,7 +4,7 @@ import { type ReactNode, Suspense } from 'react';
 
 import { MoreActions } from '@/components/koro/more-actions';
 import { actionBarClassName } from '@/components/ui/action-bar';
-import { SignInAction } from '@/features/public/components/sign-in-action';
+import { SESSION_PENDING_CLASS, SignInAction } from '@/features/public/components/sign-in-action';
 import { hasSessionCookie } from '@/lib/api/server';
 import { cn } from '@/lib/utils';
 
@@ -15,7 +15,8 @@ import { OrgActionButtons } from './org-action-buttons';
 /**
  * Public org sayfasının ve kartının eylem yeri (WEB-005). Sayfa gövdesi önbellekli ve anonimdir; bu bileşen önbelleğin
  * dışındaki `<Suspense>` deliğidir: oturum cookie'si yoksa giriş bağlantıları (dönüşte bu sayfa), varsa okurun
- * durumuyla (`listMyOrgRelations`, BE-122) başlayan istemci düğmeleri. Eylemler tarayıcıdan aynı origin'e.
+ * durumuyla (`listMyOrgRelations`, BE-122) başlayan istemci düğmeleri. Eylemler tarayıcıdan aynı origin'e. Yedek aynı
+ * bağlantılardır ama oturum belli olana dek etkisizdir (`SESSION_PENDING_CLASS`, WEB-151).
  *
  * `pageOrgIds` (liste kartı): sayfadaki bütün org'lar; her delik aynı listeyi verir, durum sayfa başına tek toplu
  * çağrıyla okunur (`myOrgRelations`). Kartta yalnız takip düğmesi; katıl/sessize al ve kuruluşu şikâyet et (WEB-035)
@@ -58,24 +59,32 @@ export async function OrgActions({
   const cardVariant = cardTone === 'birincil' ? 'default' : 'secondary';
   const t = await getTranslations('follows.actions');
   const report = await getTranslations('feed.report');
-  const signIn =
+  const signIn = (pending: boolean) =>
     layout === 'header' ? (
       <>
-        <SignInAction returnPath={returnPath} appearance={{ variant: 'default' }}>
+        <SignInAction returnPath={returnPath} appearance={{ variant: 'default' }} pending={pending}>
           <UserPlusIcon aria-hidden="true" />
           {t('follow')}
         </SignInAction>
         {joinable ? (
           <div data-slot="org-join">
-            <SignInAction returnPath={returnPath} appearance={{ variant: 'outline' }}>
+            <SignInAction
+              returnPath={returnPath}
+              appearance={{ variant: 'outline' }}
+              pending={pending}
+            >
               {t('join')}
             </SignInAction>
           </div>
         ) : null}
-        {more ? <MoreActions label={t('more')}>{more(false)}</MoreActions> : null}
+        {more ? (
+          <MoreActions label={t('more')} {...(pending ? { className: SESSION_PENDING_CLASS } : {})}>
+            {more(false)}
+          </MoreActions>
+        ) : null}
       </>
     ) : (
-      <ul className={cn(actionBarClassName, card && 'my-0')}>
+      <ul className={cn(actionBarClassName, card && 'my-0', pending && SESSION_PENDING_CLASS)}>
         {joinable && !card ? (
           <li>
             <SignInAction returnPath={returnPath}>{t('join')}</SignInAction>
@@ -98,7 +107,7 @@ export async function OrgActions({
       </ul>
     );
   return (
-    <Suspense fallback={signIn}>
+    <Suspense fallback={signIn(true)}>
       <ViewerActions
         orgId={orgId}
         joinable={joinable && !card}
@@ -107,7 +116,7 @@ export async function OrgActions({
         name={name}
         cardVariant={cardVariant}
         batch={pageOrgIds ?? [orgId]}
-        signIn={signIn}
+        signIn={signIn(false)}
         more={more}
       />
     </Suspense>

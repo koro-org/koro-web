@@ -1,6 +1,10 @@
 // @vitest-environment jsdom
-import { screen, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { NextIntlClientProvider } from 'next-intl';
+import { type ReactNode, Suspense } from 'react';
+import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
@@ -9,12 +13,16 @@ import {
   getGetEventFormMockHandler,
 } from '@/lib/api/generated/endpoints/events/events.msw';
 import type { EventFormDTO, NoticeDTO } from '@/lib/api/generated/model';
+import tr from '@/messages/tr.json';
 import { problem, server } from '@/test/msw';
 import { renderWithProviders } from '@/test/render';
 
-import { EventRegistration } from './event-registration';
+import { EventRegistration, RegistrationSignIn } from './event-registration';
+import { RegistrationAction } from './registration-action';
 
 vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation-mock')).navigationMock);
+vi.mock('@/lib/api/server', () => ({ hasSessionCookie: async () => true }));
+vi.mock('../server/viewer', () => ({ loadViewerRegistration: async () => ({ signedIn: true }) }));
 
 const EVENT_ID = '0192f0a4-7b1c-7d2e-8f3a-123456789abc';
 const REG_ID = '0192f0a4-2222-7000-8000-000000000002';
@@ -89,6 +97,17 @@ const SUMMARY = {
   when: 'Sal 10 Mar · 18:00–21:00 · B-204',
   short: 'Sal 10 Mar · 18:00 · B-204',
 };
+
+/** Sunucu HTML'i ve hidrasyon aynı sağlayıcılarla. */
+function providers() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const wrap = (ui: ReactNode) => (
+    <NextIntlClientProvider locale="tr" messages={tr} timeZone="Europe/Istanbul">
+      <QueryClientProvider client={client}>{ui}</QueryClientProvider>
+    </NextIntlClientProvider>
+  );
+  return wrap;
+}
 
 async function openForm() {
   const user = userEvent.setup();
@@ -260,5 +279,57 @@ describe('EventRegistration', () => {
     await user.click(screen.getByRole('button', { name: 'Kayıt ol' }));
     expect(await screen.findByText(/web'de doldurulamıyor/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Kaydı tamamla' })).toBeNull();
+  });
+});
+
+/** WEB-151: canlı görünen ama dinlemeyen "Kayıt ol" yok; tıklama kaybolacağına düğme hazır olana dek kapalıdır. */
+describe('Kayıt ol düğmesi hazır olmadan açık görünmez', () => {
+  it('oturum okunurken yedek: aynı düğme kapalı, pencere tetikleyicisi değil; satır ve rozet yerinde', async () => {
+    const boundary = await RegistrationAction({
+      eventId: EVENT_ID,
+      returnPath: '/etkinlikler/x',
+      summary: SUMMARY,
+      waitlist: true,
+      note: <p>Kontenjan doldu</p>,
+    });
+    expect(boundary.type).toBe(Suspense);
+    renderWithProviders(<>{boundary.props.fallback}</>);
+    const button = screen.getByRole('button', { name: 'Bekleme listesine gir' });
+    expect(button).toHaveProperty('disabled', true);
+    expect(button.hasAttribute('aria-haspopup')).toBe(false);
+    expect(screen.getByText('Dolu')).toBeTruthy();
+    expect(screen.getByText('Kontenjan doldu')).toBeTruthy();
+  });
+
+  it.each([
+    [
+      'oturumsuz',
+      <RegistrationSignIn
+        key="signin"
+        summary={SUMMARY}
+        loginHref={{ pathname: '/giris', query: {} }}
+        registerHref={{ pathname: '/kayit', query: {} }}
+      />,
+    ],
+    ['oturumlu', <EventRegistration key="event" eventId={EVENT_ID} summary={SUMMARY} />],
+  ])('%s: sunucu HTML’inde kapalı, hidrasyonla açılır ve pencereyi açar', async (_name, ui) => {
+    const errors = vi.spyOn(console, 'error');
+    server.use(getGetEventFormMockHandler(eventForm));
+    const wrap = providers();
+    const container = document.createElement('div');
+    container.innerHTML = renderToString(wrap(ui));
+    document.body.appendChild(container);
+    expect(container.querySelector('button')!.disabled).toBe(true);
+
+    await act(async () => {
+      render(wrap(ui), { container, hydrate: true });
+    });
+    const button = screen.getByRole('button', { name: 'Kayıt ol' });
+    expect(button).toHaveProperty('disabled', false);
+    await userEvent.setup().click(button);
+    expect(await screen.findByRole('dialog', { name: 'Etkinlik Kaydı' })).toBeTruthy();
+    // Hidrasyon uyuşmazlığı yok.
+    expect(errors).not.toHaveBeenCalled();
+    errors.mockRestore();
   });
 });

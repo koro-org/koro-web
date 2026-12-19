@@ -2,8 +2,9 @@
 
 import { CircleAlertIcon, InfoIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { type ReactNode, useState } from 'react';
+import { type ComponentProps, type ReactNode, useState } from 'react';
 
+import { useHydrated } from '@/components/forms/client-form';
 import {
   KoroSheet,
   KoroSheetClose,
@@ -36,6 +37,51 @@ import {
 const HAS_TICKET: ReadonlySet<MyRegistrationDTO['status']> = new Set(['confirmed', 'checked_in']);
 
 const NOTE = 'm-0 text-[15px] leading-[22px] text-muted-foreground';
+
+/**
+ * Pencereyi açan "Kayıt ol" / "Bekleme listesine gir". Hidrasyona kadar `disabled` (`ClientSubmitButton` kuralı,
+ * WEB-051): sunucu HTML'indeki düğmenin tıklaması hiçbir şey açmaz, sessizce kaybolurdu (WEB-151).
+ */
+function StartButton({
+  waitlist,
+  disabled = false,
+  ...props
+}: Omit<ComponentProps<'button'>, 'children' | 'className' | 'type'> & { waitlist: boolean }) {
+  const t = useTranslations('registration');
+  const hydrated = useHydrated();
+  return (
+    <button {...props} type="button" disabled={disabled || !hydrated} className={buttonVariants()}>
+      {waitlist ? t('waitlistJoin') : t('start')}
+    </button>
+  );
+}
+
+/**
+ * Okurun oturumu ve kaydı okunurken (`RegistrationAction`'ın `<Suspense>` yedeği) aynı görünüm, düğme kapalı. Yedek
+ * bilerek canlı değildir: React bekleyen sınırın yedeğini hidrasyona almaz ve hazır içeriği bile önceki gösterimden en
+ * erken 300 ms sonra yerine koyar; açık görünen düğmeye o arada basan okurun tıklaması kaybolurdu. İstemci gezinmesinde
+ * de oturumlu okura giriş penceresi açmaz (WEB-151).
+ */
+export function RegistrationPending({
+  waitlist = false,
+  approval = false,
+  note,
+}: {
+  waitlist?: boolean;
+  approval?: boolean;
+  note?: ReactNode;
+}) {
+  const t = useTranslations('registration');
+  return (
+    <>
+      {waitlist ? <DurumRozeti tone="dolu">{t('fullBadge')}</DurumRozeti> : null}
+      <span data-slot="cta-action" className="flex">
+        <StartButton waitlist={waitlist} disabled />
+      </span>
+      {note ?? (approval ? <p className={NOTE}>{t('approvalLine')}</p> : null)}
+    </>
+  );
+}
 
 /**
  * Oturumlu okurun kayıt eylemi (koro-design S1 `koro-kayit-karti` + `#kayit-sheet` + "Kaydın tamam"; WEB-099 →
@@ -79,11 +125,6 @@ export function EventRegistration({
       approval={approval}
       summary={summary}
       calendar={calendar}
-      trigger={
-        <button type="button" className={buttonVariants()}>
-          {waitlist ? t('waitlistJoin') : t('start')}
-        </button>
-      }
       note={note ?? (approval ? <p className={NOTE}>{t('approvalLine')}</p> : null)}
     />
   );
@@ -197,7 +238,6 @@ function RegistrationSheet({
   approval,
   summary,
   calendar,
-  trigger,
   note,
 }: {
   eventId: string;
@@ -205,7 +245,6 @@ function RegistrationSheet({
   approval: boolean;
   summary: RegistrationSummary;
   calendar?: RegistrationCalendar;
-  trigger: ReactNode;
   note?: ReactNode;
 }) {
   const t = useTranslations('registration');
@@ -221,7 +260,9 @@ function RegistrationSheet({
         }}
       >
         <span data-slot="cta-action" className="flex">
-          <KoroSheetTrigger asChild>{trigger}</KoroSheetTrigger>
+          <KoroSheetTrigger asChild>
+            <StartButton waitlist={waitlist} />
+          </KoroSheetTrigger>
         </span>
         <KoroSheetContent title={t('sheetTitle')}>
           {created ? (
@@ -374,9 +415,7 @@ export function RegistrationSignIn({
       <KoroSheet>
         <span data-slot="cta-action" className="flex">
           <KoroSheetTrigger asChild>
-            <button type="button" className={buttonVariants()}>
-              {waitlist ? t('waitlistJoin') : t('start')}
-            </button>
+            <StartButton waitlist={waitlist} />
           </KoroSheetTrigger>
         </span>
         <KoroSheetContent title={t('sheetTitle')}>
