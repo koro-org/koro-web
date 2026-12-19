@@ -12,8 +12,10 @@ import {
   getListUniversitiesMockHandler,
 } from '@/lib/api/generated/endpoints/directory/directory.msw';
 import { getListEventsMockHandler } from '@/lib/api/generated/endpoints/events/events.msw';
+import { getListImportedEventsMockHandler } from '@/lib/api/generated/endpoints/ingest/ingest.msw';
 import type { ClubCardDTO, DepartmentDTO } from '@/lib/api/generated/model';
 import { publicEvent } from '@/test/fixtures/public';
+import { installWeekStyles } from '@/test/hafta-styles';
 import tr from '@/messages/tr.json';
 import { problem, server } from '@/test/msw';
 import { cacheCalls, resetCacheCalls } from '@/test/next-cache';
@@ -369,6 +371,7 @@ describe('/universiteler', () => {
 });
 
 describe('/universiteler/[universite]', () => {
+  installWeekStyles();
   const future = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
   const event = (id: string, title: string, startsAt: string, category = 'workshop') =>
     publicEvent({
@@ -398,6 +401,7 @@ describe('/universiteler/[universite]', () => {
         ],
       }),
       getListClubsMockHandler({ items: [clubCard()], next_cursor }),
+      getListImportedEventsMockHandler({ items: [] }),
       getListEventsMockHandler(({ request }) => {
         eventsUrl = new URL(request.url);
         return { items: events } as never;
@@ -405,6 +409,41 @@ describe('/universiteler/[universite]', () => {
     );
     return () => eventsUrl;
   };
+
+  it('çipler eşleşmeyen tüm günleri gizler ve aynı tarih ile kampüsü Tümünü gör bağlantısına taşır', async () => {
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-12-19T19:50:00Z'));
+    try {
+      stub({
+        events: [
+          event('1', 'Geçmiş atölye', '2026-11-28T15:00:00Z'),
+          event('2', 'Salı sunumu', '2026-12-22T15:00:00Z'),
+          event('3', 'Cuma sergisi', '2027-01-01T15:00:00Z'),
+        ],
+      });
+      await render(await DetailPage({ params: detailParams() }));
+      const region = screen.getByRole('region', { name: T.upcoming });
+      const upcoming = within(region);
+      const more = () =>
+        upcoming.getByRole('link', { name: tr.home.week.all }).getAttribute('href');
+      const radios = upcoming.getAllByRole('radio');
+      const base = `/etkinlikler?universite=${UNIVERSITY_ID}`;
+      expect(more()).toBe(base);
+      expect(upcoming.queryByRole('link', { name: 'Geçmiş atölye' })).toBeNull();
+      expect(upcoming.getAllByRole('link')).toHaveLength(3);
+      for (const radio of radios.slice(1)) {
+        radio.click();
+        expect(upcoming.getAllByRole('link')).toHaveLength(1);
+        expect(more()).toBe(`${base}&tarih=${radio.getAttribute('value')}`);
+        expect(getComputedStyle(region.querySelector('[data-bos]')!).display).toBe('block');
+      }
+      radios[0]!.click();
+      expect(upcoming.getByRole('link', { name: 'Salı sunumu' })).toBeTruthy();
+      expect(upcoming.getByRole('link', { name: 'Cuma sergisi' })).toBeTruthy();
+      expect(getComputedStyle(region.querySelector('[data-bos]')!).display).toBe('none');
+    } finally {
+      clock.mockRestore();
+    }
+  });
 
   it('kampüs sayfası (S1): başlık + takip, yaklaşan etkinlikler yerinde süzen çiplerle, kategoriler, kulüpler, fakülteler daraltılmış', async () => {
     const eventsUrl = stub();

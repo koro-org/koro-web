@@ -24,6 +24,10 @@ export type EtkinlikKartiVerisi = {
   title: string;
   /** Başlangıç anı (ISO). */
   startsAt: string;
+  /** Sürmekte olan etkinliğin bitiş anı (ISO). Toplanan kayıtta olmayabilir. */
+  endsAt?: string;
+  /** Gün listesinde önceki günden süren etkinlik. */
+  ongoing?: boolean;
   /** Tüm gün: saat yazılmaz. */
   allDay?: boolean;
   /** Gösterim saat dilimi (Go `display_timezone`; toplanan etkinlikte Europe/Istanbul). */
@@ -204,7 +208,7 @@ export function EtkinlikKarti({
                 {' · '}
               </>
             ) : null}
-            {clock}
+            {event.ongoing ? t('ongoing') : clock}
           </time>
         </p>
         <Heading className="my-0 mt-0.5 line-clamp-2 text-lg leading-6 font-bold tracking-[-0.01em]">

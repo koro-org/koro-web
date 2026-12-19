@@ -30,7 +30,7 @@ export default async function Page({ params, searchParams }: Props) {
   ]);
   return (
     <LoginForm
-      next={target}
+      next={event?.registration?.path ?? target}
       title={t('title')}
       intro={
         event ? (

@@ -2,14 +2,12 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
-import { loadImportedEventsSection } from '@/features/imported-events/data';
 import { universityPath } from '@/features/public/paths';
 import { requestNow } from '@/features/public/request-time';
 import { absoluteUrl, publicPageMetadata, siteUrl } from '@/features/public/seo';
-import { campusCards, campusSections } from '@/features/universities/campus';
 import { UniversityProfile } from '@/features/universities/components/university-profile';
 import {
-  loadCampusEvents,
+  loadCampusProgram,
   loadUniversity,
   loadUniversityClubs,
   loadUniversityDepartments,
@@ -18,9 +16,6 @@ import { initLocale } from '@/i18n/server';
 import { isUuid } from '@/lib/ids';
 
 type Props = { params: Promise<{ locale: string; universite: string }> };
-
-/** Kampüs şeridine aday toplanan etkinlik sayısı (WEB-092 `listImportedEvents?university_id`). */
-const CAMPUS_IMPORTED_LIMIT = 24;
 
 /**
  * Public üniversite sayfası = kampüsün keşif sayfası (WEB-070 → WEB-100). Üniversitenin slug'ı yok, adres katalog
@@ -64,21 +59,7 @@ export default async function Page({ params }: Props) {
       university={university}
       departments={departments}
       clubs={clubs}
-      events={async () => {
-        const [campus, imported] = await Promise.all([
-          loadCampusEvents(university.universityId),
-          loadImportedEventsSection(
-            { university_id: university.universityId },
-            CAMPUS_IMPORTED_LIMIT,
-          ),
-        ]);
-        return {
-          cards: campusCards(campus.items, imported),
-          categories: campusSections(campus.items, now, imported).categories.map(
-            ({ category }) => category,
-          ),
-        };
-      }}
+      events={() => loadCampusProgram(university.universityId, now)}
       url={absoluteUrl(universityPath(university.universityId), locale, siteUrl())}
       now={now}
     />

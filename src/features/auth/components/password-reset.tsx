@@ -32,6 +32,7 @@ import { useApiForm, useKeyTranslator } from '@/lib/forms/use-api-form';
 import { LOGIN_PATH } from '@/lib/routes';
 
 import { clearHashToken, useHashToken } from '../hash-token';
+import { rememberRegistration, takeRegistrationPath } from '../pending-registration';
 import { HesapBaglanti, HesapBaslik, HesapDurumu, HesapMetin, metinDugmeClassName } from './hesap';
 
 /**
@@ -52,8 +53,10 @@ type View = 'auto' | 'request' | 'invalid' | 'done' | 'linkDone';
 
 export function PasswordReset() {
   const t = useTranslations('auth.reset');
+  const verify = useTranslations('auth.verify');
   const token = useHashToken();
   const [view, setView] = useState<View>('auto');
+  const [next, setNext] = useState<string>();
   const button = buttonVariants({ className: 'w-full' });
   const request = () => {
     clearHashToken();
@@ -69,8 +72,11 @@ export function PasswordReset() {
         headingRef={focusOnMount}
         role="status"
         action={
-          <Link href={LOGIN_PATH} className={button}>
-            {t('loginLink')}
+          <Link
+            href={next ? { pathname: LOGIN_PATH, query: { next } } : LOGIN_PATH}
+            className={button}
+          >
+            {next ? verify('returnToEvent') : t('loginLink')}
           </Link>
         }
       >
@@ -103,6 +109,7 @@ export function PasswordReset() {
           token={token}
           onDone={() => {
             clearHashToken();
+            setNext(takeRegistrationPath());
             setView('linkDone');
           }}
           onInvalid={() => setView('invalid')}
@@ -165,6 +172,7 @@ function ResetRequest({ focus, onDone }: { focus: boolean; onDone: () => void })
         labels={{ email: t('fields.email'), channel: t('reset.channel') }}
         submit={async (data) => okData(await requestPasswordReset(data))}
         onSuccess={(_, values) => {
+          rememberRegistration();
           if (values.channel === 'sms') resend.markSent();
           setRequested({ channel: values.channel ?? 'email', email: values.email });
         }}

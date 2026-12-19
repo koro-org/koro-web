@@ -1,7 +1,8 @@
 import { MapPinIcon } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 
 import type { EtkinlikKartiVerisi } from '@/components/koro/etkinlik-karti';
+import { AGENDA_TIME_ZONE } from '@/features/events/agenda';
 import { universityPath } from '@/features/public/paths';
 import type { UniversityCardView } from '@/features/universities/view';
 import { Link } from '@/i18n/navigation';
@@ -14,11 +15,15 @@ import { Link } from '@/i18n/navigation';
 export function UniversiteSiradaKarti({
   university,
   next,
+  now,
 }: {
   university: UniversityCardView;
   next?: EtkinlikKartiVerisi;
+  now: number;
 }) {
   const t = useTranslations('home.universities');
+  const event = useTranslations('koro.event');
+  const format = useFormatter();
   const short = university.shortName ?? university.name;
   return (
     <article className="relative flex w-full min-w-0 flex-col rounded-koro-kart bg-card text-card-foreground has-[[data-card-link]:focus-visible]:outline-3 has-[[data-card-link]:focus-visible]:outline-offset-2 has-[[data-card-link]:focus-visible]:outline-ring">
@@ -42,7 +47,20 @@ export function UniversiteSiradaKarti({
         {next ? (
           <p className="m-0 mt-auto flex flex-col gap-0.5 border-t pt-3 text-sm leading-5 max-sm:col-span-2 max-sm:mt-2">
             <span className="text-[13px] leading-[18px] font-semibold text-muted-foreground">
-              {t('next')}
+              {Date.parse(next.startsAt) <= now ? (
+                event('ongoing')
+              ) : (
+                <>
+                  {t('next')} ·{' '}
+                  <time dateTime={next.startsAt}>
+                    {format.dateTime(new Date(next.startsAt), {
+                      day: 'numeric',
+                      month: 'long',
+                      timeZone: AGENDA_TIME_ZONE,
+                    })}
+                  </time>
+                </>
+              )}
             </span>{' '}
             <span className="line-clamp-2 font-semibold sm:min-h-10">{next.title}</span>
           </p>

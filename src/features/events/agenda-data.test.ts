@@ -8,13 +8,16 @@ import { CLUB_ORG_ID, publicEvent } from '@/test/fixtures/public';
 import { problem, server } from '@/test/msw';
 import { cacheCalls, resetCacheCalls } from '@/test/next-cache';
 
+import { agendaWindow } from './agenda';
+
 vi.mock('next/cache', async () => (await import('@/test/next-cache')).nextCacheMock);
 vi.mock('next/headers', () => ({ headers: async () => new Headers() }));
 
 const { loadEventAgenda } = await import('./agenda-data');
 
 const UNIVERSITY_ID = '0192f0a4-1111-7000-8000-00000000000a';
-const window = { to: '2026-12-15', bounded: false } as const;
+const NOW = Date.parse('2026-12-02T09:00:00Z');
+const window = { now: NOW, to: '2026-12-15', bounded: false } as const;
 
 /** Kart DTO'su ayrıntı DTO'sunun alt kümesi: sabit alanlı ayrıntı taklidi kart olarak da geçer. */
 const koroCard = (id: string, startsAt: string) =>
@@ -71,10 +74,9 @@ describe('loadEventAgenda (WEB-098)', () => {
       'koro:b',
     ]);
     expect(agenda?.hasMore).toBe(false);
-    // Pencere: alt sınır yok (sürmekte olanlar), üst sınır gün (Koro) / ertesi günün başı (toplanan).
+    // Koro'da iki sınır da yok (bitmemişler), toplananda yalnız üst sınır.
     expect(Object.fromEntries(koro[0]!)).toEqual({
       university_id: UNIVERSITY_ID,
-      starts_to: '2026-12-15',
       limit: '100',
     });
     expect(Object.fromEntries(other[0]!)).toEqual({
@@ -87,6 +89,47 @@ describe('loadEventAgenda (WEB-098)', () => {
     expect(koro[1]!.get('limit')).toBe('1');
     expect(other[1]!.get('from')).toBe('2026-12-16T00:00:00+03:00');
     expect(cacheCalls.life).toContain('minutes');
+  });
+
+  it('gece sürmekte olanlar korunur, bitiş anı dahil geçmiş düşer, gün aşımında başka sayfa indirilmez', async () => {
+    const koro = watch(getListEventsMockHandler as never, () => ({
+      items: [
+        publicEvent({
+          event_id: 'eski',
+          starts_at: '2026-11-28T12:00:00Z',
+          ends_at: '2026-11-28T13:00:00Z',
+        }),
+        publicEvent({
+          event_id: 'gece',
+          starts_at: '2026-12-01T20:00:00Z',
+          ends_at: '2026-12-02T09:00:01Z',
+        }),
+        publicEvent({
+          event_id: 'bitti',
+          starts_at: '2026-12-02T07:00:00Z',
+          ends_at: '2026-12-02T09:00:00Z',
+        }),
+        koroCard('son', '2026-12-02T20:59:59.999Z'),
+        koroCard('yarin', '2026-12-02T21:00:00Z'),
+      ],
+      next_cursor: 'gereksiz',
+    }));
+    const other = watch(getListImportedEventsMockHandler as never, () => ({
+      items: [
+        { ...imported('uzun', '2026-12-01T18:00:00Z'), ends_at: '2026-12-02T11:00:00Z' },
+        imported('bitti', '2026-12-02T09:00:00Z'),
+      ],
+    }));
+    const agenda = await loadEventAgenda(
+      { starts_from: '2026-12-02', starts_to: '2026-12-02' },
+      { now: NOW, to: '2026-12-02', bounded: true },
+    );
+    expect(agenda?.events.map((event) => event.id)).toEqual(['uzun', 'gece', 'son']);
+    expect(agenda?.hasMore).toBe(false);
+    expect(koro.map((q) => Object.fromEntries(q))).toEqual([{ limit: '100' }]);
+    expect(other.map((q) => Object.fromEntries(q))).toEqual([
+      { limit: '100', to: '2026-12-03T00:00:00+03:00' },
+    ]);
   });
 
   it('sayfalar imleçle toplanır; pencerenin ardında kayıt varsa devam var', async () => {
@@ -113,6 +156,37 @@ describe('loadEventAgenda (WEB-098)', () => {
     await loadEventAgenda({}, window, { probe: false });
     expect(koro.map((q) => q.get('limit'))).toEqual(['100', '100']);
     expect(koro[0]!.get('starts_from')).toBe('2026-12-05');
+  });
+
+  it('sonraki pencerede okul ve devam edenler kalır, bitenler geri gelmez, sorgular sınırlıdır', async () => {
+    const lastDay = koroCard('son', '2026-12-15T20:59:59Z');
+    const next = koroCard('yeni', '2026-12-15T21:00:00Z');
+    const seen = watch(getListEventsMockHandler as never, (query) => {
+      if (query.get('limit') === '1') {
+        return { items: query.get('starts_from') === '2026-12-16' ? [next] : [] };
+      }
+      return {
+        items: [
+          publicEvent({
+            event_id: 'bitti',
+            starts_at: '2026-11-28T15:00:00Z',
+            ends_at: '2026-11-28T16:00:00Z',
+          }),
+          koroCard('dun', '2026-12-01T20:30:00Z'),
+          lastDay,
+          next,
+        ],
+      };
+    });
+    const filters = { university_id: UNIVERSITY_ID, category: 'workshop' as const };
+    const first = await loadEventAgenda(filters, agendaWindow({}, 1, NOW));
+    const second = await loadEventAgenda(filters, agendaWindow({}, 2, NOW));
+    expect(first?.events.map((event) => event.id)).toEqual(['dun', 'son']);
+    expect(first?.hasMore).toBe(true);
+    expect(second?.events.map((event) => event.id)).toEqual(['dun', 'son', 'yeni']);
+    expect(second?.hasMore).toBe(false);
+    expect(seen.every((q) => q.get('university_id') === UNIVERSITY_ID)).toBe(true);
+    expect(seen.map((q) => q.get('limit'))).toEqual(['100', '1', '100', '1']);
   });
 
   it('arama, kategori gibi toplanan etkinliğin bilmediği filtrede yalnız Koro okunur', async () => {

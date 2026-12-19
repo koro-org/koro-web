@@ -25,6 +25,7 @@ export function DateChips({
   presets = DATE_PRESETS,
   label,
   all = false,
+  custom = false,
   className,
 }: {
   path: string;
@@ -37,6 +38,8 @@ export function DateChips({
   label?: string;
   /** Başta "Tümü" çipi (S1 etkinlik listesi): tarih süzgecini kaldırır, süzgeç yokken seçili. */
   all?: boolean;
+  /** Elle seçilen bir gün aralığı varsa "Tümü" seçili değildir. */
+  custom?: boolean;
   className?: string;
 }) {
   const t = useTranslations('public.filters.dates');
@@ -44,7 +47,7 @@ export function DateChips({
     <CipGrubu label={label ?? t('label')} className={className}>
       {all ? (
         <CipBaglanti
-          selected={value === undefined}
+          selected={value === undefined && !custom}
           href={{ pathname: path, query: withParam(query, param, undefined) }}
         >
           {t('all')}

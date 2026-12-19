@@ -5,7 +5,7 @@ import { unstable_rethrow } from 'next/navigation';
 import { connection } from 'next/server';
 
 import type { EtkinlikKartiVerisi } from '@/components/koro/etkinlik-karti';
-import { addDays } from '@/components/koro/dates';
+import { addDays, dayKey } from '@/components/koro/dates';
 import { loadClubOrgIds } from '@/features/clubs/data';
 import type { ImportedEventQuery } from '@/features/imported-events/data';
 import { importedQueryOf } from '@/features/imported-events/filters';
@@ -15,7 +15,7 @@ import { fetchPublic, LIST_MISSING } from '@/features/public/fetch';
 import { getListImportedEventsUrl } from '@/lib/api/generated/endpoints/ingest/ingest';
 import type { ImportedEventList } from '@/lib/api/generated/model';
 
-import type { AgendaWindow } from './agenda';
+import { AGENDA_TIME_ZONE, type AgendaWindow, isUpcoming } from './agenda';
 import { type EventListQuery, loadEventList } from './data';
 import type { EventFilters } from './filters';
 
@@ -48,19 +48,32 @@ async function loadImportedPage(
   );
   if (!page) return null;
   return {
-    items: toImportedEventViews(page.items).map((event) => importedEventKart(event)),
+    items: toImportedEventViews(page.items)
+      .filter((event) => !event.ended)
+      .map((event) => importedEventKart(event)),
     nextCursor: page.next_cursor || undefined,
   };
 }
 
-/** Kaynağın penceredeki bütün sayfaları (en çok `MAX_PAGES`); ilk sayfa okunamazsa `null`. */
-async function collect<T>(load: (cursor?: string) => Promise<Page<T> | null>): Promise<T[] | null> {
-  const items: T[] = [];
+/** İki uç da başlangıca göre sıralı. İlk sınır aşımında ya da vitrin dolunca okumayı durdur. */
+async function collect(
+  window: AgendaWindow,
+  limit: number | undefined,
+  load: (cursor?: string) => Promise<Page<EtkinlikKartiVerisi> | null>,
+): Promise<EtkinlikKartiVerisi[] | null> {
+  const items: EtkinlikKartiVerisi[] = [];
   let cursor: string | undefined;
   for (let n = 0; n < MAX_PAGES; n++) {
     const page = await load(cursor);
     if (!page) return n === 0 ? null : items;
-    items.push(...page.items);
+    for (const event of page.items) {
+      const start = dayKey(event.startsAt, AGENDA_TIME_ZONE);
+      if (start > window.to) return items;
+      if (window.from && start < window.from) continue;
+      if (window.now !== undefined && !isUpcoming(event, window.now)) continue;
+      items.push(event);
+      if (items.length === limit) return items;
+    }
     if (!page.nextCursor || page.nextCursor === cursor) break;
     cursor = page.nextCursor;
   }
@@ -100,8 +113,9 @@ export type EventAgenda = { events: EtkinlikKartiVerisi[]; hasMore: boolean };
 /**
  * Keşif listesinin penceresi (WEB-098): Koro etkinlikleri (`listEvents`, `starts_from`/`starts_to` gün olarak) ve
  * toplanan etkinlikler (`listImportedEvents`, `from`/`to` an olarak; yalnız üniversite ve tarih filtresiyle,
- * `importedQueryOf`) aynı gün aralığında okunur, kartlara eşlenir ve birleşir. Tarih sınırı Go'da uygulanır; web
- * süzmez. `hasMore`: pencerenin ardında (kullanıcının bitişine kadar) iki kaynaktan birinde etkinlik var mı (tek
+ * `importedQueryOf`) aynı gün aralığında okunur, kartlara eşlenir ve birleşir. Go `listEvents` bitenleri yalnız
+ * iki tarih de yoksa eler. Bugünden başlayan pencerede bu varsayılan kullanılır, üst sınır sıralı okumada uygulanır.
+ * `hasMore`: pencerenin ardında (kullanıcının bitişine kadar) iki kaynaktan birinde etkinlik var mı (tek
  * kayıtlık yoklama). Koro listesi okunamazsa (4xx) `null`: sayfa 404 olur (eski liste davranışı).
  *
  * Kulüp filtresi adı `listClubs` ile org kimliğine çevrilir; eşleşen kulüp yoksa Koro tarafı boş.
@@ -109,19 +123,21 @@ export type EventAgenda = { events: EtkinlikKartiVerisi[]; hasMore: boolean };
 export async function loadEventAgenda(
   filters: EventFilters,
   window: AgendaWindow,
-  { probe = true }: { probe?: boolean } = {},
+  { probe = true, limit }: { probe?: boolean; limit?: number } = {},
 ): Promise<EventAgenda | null> {
   const orgIds = filters.club ? await loadClubOrgIds(filters.club) : undefined;
   const ranged = withRange(filters, window.from, window.to);
-  const koro = koroQueryOf(ranged, orgIds);
+  const upcoming = window.now !== undefined && !window.from;
+  const koro = koroQueryOf(upcoming ? withRange(filters) : ranged, orgIds);
   const imported = importedQueryOf(ranged);
   const skipKoro = orgIds?.length === 0;
+  const pageSize = Math.min(limit ?? PAGE_LIMIT, PAGE_LIMIT);
 
   const [koroCards, importedCards] = await Promise.all([
     skipKoro
       ? []
-      : collect(async (cursor) => {
-          const page = await loadEventList(cursor, PAGE_LIMIT, koro);
+      : collect(window, limit, async (cursor) => {
+          const page = await loadEventList(cursor, pageSize, koro);
           return (
             page && {
               items: page.items.map((event) => koroEventKart(event)),
@@ -130,11 +146,14 @@ export async function loadEventAgenda(
           );
         }),
     imported
-      ? optional(() => collect((cursor) => loadImportedPage(imported, cursor, PAGE_LIMIT)), [])
+      ? optional(
+          () => collect(window, limit, (cursor) => loadImportedPage(imported, cursor, pageSize)),
+          [],
+        )
       : [],
   ]);
   if (!koroCards) return null;
-  const events = sortEventCards([...koroCards, ...(importedCards ?? [])]);
+  const events = sortEventCards([...koroCards, ...(importedCards ?? [])]).slice(0, limit);
   if (!probe || window.bounded) return { events, hasMore: false };
   return { events, hasMore: await hasMoreAfter(filters, window, orgIds, skipKoro) };
 }

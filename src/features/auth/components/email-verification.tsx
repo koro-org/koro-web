@@ -13,6 +13,7 @@ import {
 import { withRateLimitMessage } from '@/lib/forms/problem-fields';
 import { LOGIN_PATH } from '@/lib/routes';
 
+import { takeRegistrationPath } from '../pending-registration';
 import { ADDRESS_RATE_LIMITED } from '../rate-limit';
 import { EmailRequestForm } from './email-request-form';
 import { HesapBaslik, HesapDurumu } from './hesap';
@@ -28,13 +29,17 @@ export function EmailVerification() {
   const t = useTranslations('auth.verify');
   const confirm = useConfirmEmail();
   const [resend, setResend] = useState(false);
+  const [next, setNext] = useState<string>();
   const button = buttonVariants({ className: 'w-full' });
 
   if (resend) return <ResendVerification focus />;
   return (
     <TokenPage
       id="verify-email"
-      confirm={(data) => confirm.mutateAsync({ data })}
+      confirm={async (data) => {
+        await confirm.mutateAsync({ data });
+        setNext(takeRegistrationPath());
+      }}
       checking={t('checking')}
       ready={{ icon: 'eposta', title: t('title'), body: t('confirmIntro') }}
       submit={t('confirmSubmit')}
@@ -44,8 +49,11 @@ export function EmailVerification() {
         // Aynı adresle yeniden kayıt olunduysa parola e-postadaki bağlantıyla belirlenir (BE-268, BE-269); yanıt söylemez.
         body: t('doneBody'),
         action: (
-          <Link href={LOGIN_PATH} className={button}>
-            {t('loginLink')}
+          <Link
+            href={next ? { pathname: LOGIN_PATH, query: { next } } : LOGIN_PATH}
+            className={button}
+          >
+            {t(next ? 'returnToEvent' : 'loginLink')}
           </Link>
         ),
       }}

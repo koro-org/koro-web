@@ -3,8 +3,10 @@ import 'server-only';
 import { cacheLife, cacheTag } from 'next/cache';
 
 import { type ClubCardView, toClubCardView } from '@/features/clubs/view';
+import { isUpcoming } from '@/features/events/agenda';
 import { loadEventList } from '@/features/events/data';
 import type { EventCardView } from '@/features/events/view';
+import { loadImportedEventsSection } from '@/features/imported-events/data';
 import { fetchPublic, LIST_MISSING } from '@/features/public/fetch';
 import { collectPages } from '@/features/public/sitemap';
 import {
@@ -28,6 +30,7 @@ import { listEventsQueryLimitMax } from '@/lib/api/generated/zod/events/events.z
 import { SITEMAP_TAG } from '@/lib/cache-tags';
 import { serverEnv } from '@/lib/env';
 
+import { CAMPUS_LIST, campusCards, campusSections } from './campus';
 import type { UniversityListFilters } from './filters';
 import {
   type DepartmentView,
@@ -153,16 +156,37 @@ export const CAMPUS_EVENTS_LIMIT = listEventsQueryLimitMax;
  * varsayılanı: bitmemiş, en yakın önce). Önbellek ve etiket etkinlik listesiyle aynı (`loadEventList`). Etkinlikler
  * sayfanın ikincil içeriğidir: Go hatası (5xx, ağ) bölümü boş bırakır, sayfayı düşürmez.
  */
-export async function loadCampusEvents(universityId: string): Promise<CampusEvents> {
+async function loadCampusEvents(universityId: string, limit: number): Promise<EventCardView[]> {
   try {
-    const page = await loadEventList(undefined, CAMPUS_EVENTS_LIMIT, {
+    const page = await loadEventList(undefined, limit, {
       university_id: [universityId],
     });
-    return { items: page?.items ?? [], complete: !page?.nextCursor };
+    return page?.items ?? [];
   } catch {
-    return { items: [], complete: false };
+    return [];
   }
 }
 
-/** `complete`: liste kampüsün bütün yaklaşan etkinlikleri (sayılar tam). */
-export type CampusEvents = { items: EventCardView[]; complete: boolean };
+/**
+ * Kampüs ve ana sayfadaki "Sıradaki" aynı okulun iki kaynağını aynı sırada gösterir.
+ * Önizleme kaynak başına tek kayıt ister. İlk kart önbellekteyken bittiyse kampüs okumasına döner.
+ */
+export async function loadCampusProgram(
+  universityId: string,
+  now: number,
+  preview = false,
+): Promise<{ cards: ReturnType<typeof campusCards>; categories: string[] }> {
+  const [campus, imported] = await Promise.all([
+    loadCampusEvents(universityId, preview ? 1 : CAMPUS_EVENTS_LIMIT),
+    loadImportedEventsSection({ university_id: universityId }, preview ? 1 : CAMPUS_LIST),
+  ]);
+  const events = campus.filter((e) => isUpcoming(e, now));
+  const collected = imported.filter((e) => !e.ended && isUpcoming(e, now));
+  if (preview && (events.length < campus.length || collected.length < imported.length)) {
+    return loadCampusProgram(universityId, now);
+  }
+  return {
+    cards: campusCards(events, collected),
+    categories: campusSections(events, now, collected).categories.map(({ category }) => category),
+  };
+}

@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
-import { type ReactNode, Suspense } from 'react';
+import { type ReactElement, type ReactNode, Suspense } from 'react';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -13,16 +13,21 @@ import {
   getGetEventFormMockHandler,
 } from '@/lib/api/generated/endpoints/events/events.msw';
 import type { EventFormDTO, NoticeDTO } from '@/lib/api/generated/model';
+import { hasSessionCookie } from '@/lib/api/server';
 import tr from '@/messages/tr.json';
 import { problem, server } from '@/test/msw';
 import { renderWithProviders } from '@/test/render';
+import { resolveServerTree } from '@/test/server-tree';
 
+import { loadViewerRegistration } from '../server/viewer';
 import { EventRegistration, RegistrationSignIn } from './event-registration';
 import { RegistrationAction } from './registration-action';
 
 vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation-mock')).navigationMock);
-vi.mock('@/lib/api/server', () => ({ hasSessionCookie: async () => true }));
-vi.mock('../server/viewer', () => ({ loadViewerRegistration: async () => ({ signedIn: true }) }));
+vi.mock('@/lib/api/server', () => ({ hasSessionCookie: vi.fn(async () => true) }));
+vi.mock('../server/viewer', () => ({
+  loadViewerRegistration: vi.fn(async () => ({ signedIn: true })),
+}));
 
 const EVENT_ID = '0192f0a4-7b1c-7d2e-8f3a-123456789abc';
 const REG_ID = '0192f0a4-2222-7000-8000-000000000002';
@@ -118,6 +123,70 @@ async function openForm() {
 }
 
 describe('EventRegistration', () => {
+  it('oturumsuz kayıt penceresi her iki hesap bağlantısına da form işaretini ekler', async () => {
+    vi.mocked(hasSessionCookie).mockResolvedValueOnce(false);
+    const returnPath = `/etkinlikler/${EVENT_ID}-go-atolyesi`;
+    const action = await RegistrationAction({ eventId: EVENT_ID, returnPath, summary: SUMMARY });
+    renderWithProviders((await resolveServerTree(action)) as ReactElement);
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Kayıt ol' }));
+    const links = within(await screen.findByRole('dialog')).getAllByRole('link');
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(
+      ['/giris', '/kayit'].map(
+        (path) => `${path}?next=${encodeURIComponent(returnPath + '#kayit')}`,
+      ),
+    );
+  });
+
+  it('dönüşte etkinliğe artık erişilemiyorsa eski kartta form yerine gerekçe görünür', async () => {
+    vi.mocked(loadViewerRegistration).mockResolvedValueOnce({
+      signedIn: true,
+      closed: { key: 'eventUnavailable' },
+    });
+    const returnPath = `/etkinlikler/${EVENT_ID}-go-atolyesi`;
+    window.history.replaceState(null, '', returnPath + '#kayit');
+    try {
+      const action = await RegistrationAction({ eventId: EVENT_ID, returnPath, summary: SUMMARY });
+      renderWithProviders((await resolveServerTree(action)) as ReactElement);
+      expect(screen.getByText(tr.events.detail.notes.eventUnavailable)).toBeTruthy();
+      expect(screen.queryByRole('button')).toBeNull();
+      expect(screen.queryByRole('dialog')).toBeNull();
+    } finally {
+      window.history.replaceState(null, '', '/');
+    }
+  });
+
+  it('dönüşte görünen düğme formu bir kez açar ve kendiliğinden göndermez', async () => {
+    server.use(getGetEventFormMockHandler(eventForm));
+    const calls = recordRegistration();
+    const path = `/etkinlikler/${EVENT_ID}-go-atolyesi`;
+    window.history.replaceState(null, '', path + '#kayit');
+    const rects = vi
+      .spyOn(HTMLSpanElement.prototype, 'getClientRects')
+      .mockImplementation(function (this: HTMLSpanElement) {
+        return { length: this.closest('[hidden]') ? 0 : 1 } as DOMRectList;
+      });
+    try {
+      renderWithProviders(
+        <>
+          <div hidden>
+            <EventRegistration eventId={EVENT_ID} summary={{ ...SUMMARY, title: 'Gizli kart' }} />
+          </div>
+          <EventRegistration eventId={EVENT_ID} summary={SUMMARY} />
+        </>,
+      );
+      await screen.findByLabelText('Neden katılmak istiyorsun?');
+      expect(screen.getAllByRole('dialog')).toHaveLength(1);
+      expect(within(screen.getByRole('dialog')).getByText(SUMMARY.title)).toBeTruthy();
+      expect(window.location.hash).toBe('');
+      await userEvent.setup().click(screen.getByRole('button', { name: 'Vazgeç' }));
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(calls).toEqual([]);
+    } finally {
+      rects.mockRestore();
+      window.history.replaceState(null, '', '/');
+    }
+  });
+
   it('bekleme listesinde: rozet ve ikincil "Bekleme listesinden çık"; form yok', () => {
     renderWithProviders(
       <EventRegistration

@@ -16,6 +16,7 @@ import { Link } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
 
 import { AGENDA_TIME_ZONE, type AgendaDay } from '../agenda';
+import { AgendaList } from './agenda-list';
 
 /**
  * Kart ızgarası (koro-design S1 `koro-sayfa-izgara`): ≥1024 dört sütun, 640–1023 iki, dar ekranda tek sütun yatay kart.
@@ -115,14 +116,14 @@ export async function EventDays({
   ]);
   const Heading = headingLevel === 2 ? 'h2' : 'h3';
   return (
-    <ol className={cn('m-0 flex list-none flex-col gap-8 p-0', className)}>
+    <AgendaList className={cn('m-0 flex list-none flex-col gap-8 p-0', className)}>
       {days.map(({ day, events }, i) => {
         const id = `${idPrefix}-${day}`;
         const title = titles[i]!;
         return (
           <li
             key={day}
-            data-gun={gunEtiketleri(day, today, AGENDA_TIME_ZONE).join(' ') || undefined}
+            data-gun={gunEtiketleri(day, today, AGENDA_TIME_ZONE).join(' ')}
             className={cn(
               'flex flex-col lg:grid lg:grid-cols-[184px_minmax(0,1fr)] lg:gap-x-8',
               'lg:border-t lg:pt-8',
@@ -131,8 +132,10 @@ export async function EventDays({
             )}
           >
             <div
+              data-slot="agenda-day"
               className={cn(
                 'sticky z-[5] -mx-(--kenar) mb-4 flex items-center gap-4 bg-background px-(--kenar) pt-4 pb-3',
+                '[@media(max-height:32rem)]:static',
                 'lg:mx-0 lg:mb-0 lg:flex-col lg:items-start lg:self-start lg:bg-transparent lg:px-0 lg:pt-3 lg:pb-0',
                 sticky === 'filtre'
                   ? 'top-[calc(var(--ust-cubuk-yukseklik)+var(--site-filtre))] lg:top-[calc(var(--ust-cubuk-yukseklik)+var(--site-filtre)+12px)]'
@@ -164,7 +167,7 @@ export async function EventDays({
           </li>
         );
       })}
-    </ol>
+    </AgendaList>
   );
 }
 

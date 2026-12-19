@@ -29,6 +29,7 @@ describe('koroEventKart', () => {
       href: '/etkinlikler/e1-go',
       title: 'Go',
       startsAt: '2027-03-10T15:00:00Z',
+      endsAt: '2027-03-10T18:00:00Z',
       timeZone: 'Europe/Istanbul',
       organizer: { name: 'Sky Lab' },
       place: 'B-Blok',

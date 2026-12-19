@@ -27,7 +27,7 @@ import { EVENT_CATEGORIES, EVENT_FORMATS, type EventFilters } from '../filters';
  * Etkinlik keşfinin filtre çubuğu (koro-design S1 `koro-fb`; WEB-098 → WEB-109): arama · Tüm üniversiteler ▾ · Tüm
  * kategoriler ▾ (satır içi, JS açıkken seçim hemen uygulanır) · "Filtre" penceresi (üniversite, kategori, biçim, şehir,
  * başlangıç ve bitiş tarihi) · tarih çipleri (Tümü · Bugün · Yarın · Hafta sonu). Üst çubuğun altında yapışkan. Tarih
- * çipi seçiliyken gün alanları boş gelir (çip kazanır; sonraki gönderimde gün alanları düşer).
+ * çipi seçiliyken gün alanları boş gelir; elle gün girilirse çip kalkar.
  */
 export async function EventFilterForm({
   filters,
@@ -119,7 +119,11 @@ export async function EventFilterForm({
       }}
       fields={fields}
       more={more}
-      dates={{ value: preset, all: true, presets: ['bugun', 'yarin', 'hafta-sonu'] }}
+      dates={{
+        value: preset,
+        all: true,
+        presets: preset === 'bu-hafta' ? undefined : ['bugun', 'yarin', 'hafta-sonu'],
+      }}
       sticky
     />
   );

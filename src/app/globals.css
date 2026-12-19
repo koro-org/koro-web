@@ -1211,14 +1211,31 @@
   --oran: 100%;
 }
 
+/* Kısa ekranda kartın bütünü sığmadığında odak halkası başlığın çevresinde kalır. */
+[data-agenda-title-focus] [data-slot='etkinlik-karti']:has([data-card-link]:focus-visible) {
+  outline-color: transparent;
+
+  :is(h3, h4) {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
 /*
  * Gün listesinin yerinde süzen tarih çipleri (WEB-109; koro-design S1 `koro-hafta` + `koro-tarih-cipleri`): ana sayfa
  * ve kampüs sayfasında çipler radyo düğmesidir, seçim JS'siz ve adres değişmeden yalnız CSS ile süzer. Gün öğesi
  * `data-gun="bugun yarin hafta-sonu"` taşır; süzgeç boş kalırsa `data-bos` taşıyan boş durum görünür. Sayfada tek grup
  * (kimlikler sabit: `tarih-bu-hafta`, `tarih-bugun`, `tarih-yarin`, `tarih-hafta-sonu`).
  */
-.koro-hafta-suzgec [data-bos] {
+.koro-hafta-suzgec [data-bos],
+.koro-hafta-suzgec [data-tarih] {
   display: none;
+}
+.koro-hafta-suzgec:has(#tarih-bu-hafta:checked) [data-tarih='bu-hafta'],
+.koro-hafta-suzgec:has(#tarih-bugun:checked) [data-tarih='bugun'],
+.koro-hafta-suzgec:has(#tarih-yarin:checked) [data-tarih='yarin'],
+.koro-hafta-suzgec:has(#tarih-hafta-sonu:checked) [data-tarih='hafta-sonu'] {
+  display: inline-flex;
 }
 .koro-hafta-suzgec:has(#tarih-bugun:checked) [data-gun]:not([data-gun~='bugun']),
 .koro-hafta-suzgec:has(#tarih-yarin:checked) [data-gun]:not([data-gun~='yarin']),

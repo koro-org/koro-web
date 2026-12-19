@@ -1,10 +1,11 @@
 import { CheckIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
+import { Link } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
 
 import { chipClassName } from './cip';
-import { addDays, datePresetRange, type DatePreset } from './dates';
+import { addDays, DATE_PARAM, datePresetRange, type DatePreset } from './dates';
 
 /** Yerinde süzen çiplerin değerleri; `bu-hafta` "Tümü" (gün listesinin tamamı). */
 const PRESETS = [
@@ -42,6 +43,30 @@ export function bosCipler(days: readonly string[], today: string, timeZone: stri
 
 /** Yarın (YYYY-MM-DD): gün başlığı "Yarın". */
 export const yarin = (today: string) => addDays(today, 1);
+
+/** Yerinde seçilen çipin bağlantısını gösterir. Tümü, kampüste okulun tamamı, ana sayfada bu haftadır. */
+export function HaftaBaglantilari({
+  href,
+  label,
+  className,
+}: {
+  href: { pathname: string; query: Record<string, string> };
+  label: string;
+  className: string;
+}) {
+  return PRESETS.map((preset) => (
+    <Link
+      key={preset}
+      data-tarih={preset}
+      href={
+        preset === 'bu-hafta' ? href : { ...href, query: { ...href.query, [DATE_PARAM]: preset } }
+      }
+      className={className}
+    >
+      {label}
+    </Link>
+  ));
+}
 
 /**
  * Yerinde süzen tarih çipleri (koro-design S1 `koro-tarih-cipleri`; ana sayfa "Bu hafta", kampüs sayfası): Tümü ·

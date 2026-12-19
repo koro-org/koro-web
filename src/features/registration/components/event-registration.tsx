@@ -2,7 +2,7 @@
 
 import { CircleAlertIcon, InfoIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { type ComponentProps, type ReactNode, useState } from 'react';
+import { type ComponentProps, type ReactNode, useEffect, useRef, useState } from 'react';
 
 import { useHydrated } from '@/components/forms/client-form';
 import {
@@ -24,6 +24,7 @@ import { useKeyTranslator } from '@/lib/forms/use-api-form';
 import { cn } from '@/lib/utils';
 import { TICKETS_PATH, ticketPath } from '@/lib/routes';
 
+import { REGISTRATION_HASH } from '../return-path';
 import { RegistrationForm } from './registration-form';
 import {
   DurumRozeti,
@@ -250,16 +251,31 @@ function RegistrationSheet({
   const t = useTranslations('registration');
   const router = useRouter();
   const [created, setCreated] = useState<RegistrationSelfDTO>();
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    // Kart ve mobil çubuk birlikte çizilir. Yalnız görünür olan açılır ve kapanışta odağı geri alır.
+    if (window.location.hash !== REGISTRATION_HASH || !trigger.current?.getClientRects().length) {
+      return;
+    }
+    const { pathname, search } = window.location;
+    window.history.replaceState(window.history.state, '', `${pathname}${search}`);
+    setOpen(true);
+  }, [eventId]);
+
   return (
     <>
       {waitlist ? <DurumRozeti tone="dolu">{t('fullBadge')}</DurumRozeti> : null}
       <KoroSheet
-        onOpenChange={(open) => {
+        open={open}
+        onOpenChange={(next) => {
+          setOpen(next);
           // Sonuç görüldükten sonra kapanınca kart okurun yeni kaydını gösterir.
-          if (!open && created) router.refresh();
+          if (!next && created) router.refresh();
         }}
       >
-        <span data-slot="cta-action" className="flex">
+        <span ref={trigger} data-slot="cta-action" className="flex">
           <KoroSheetTrigger asChild>
             <StartButton waitlist={waitlist} />
           </KoroSheetTrigger>

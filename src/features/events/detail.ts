@@ -14,6 +14,9 @@ export const ATTENDING_MIN = 10;
 export type CtaNote =
   | { key: 'attending'; count: number }
   | { key: 'notRequired' }
+  | { key: 'registrationClosed' }
+  | { key: 'registrationNotOpen' }
+  | { key: 'eventUnavailable' }
   | { key: 'full' }
   | { key: 'ended' }
   | { key: 'cancelled'; reason?: string };
