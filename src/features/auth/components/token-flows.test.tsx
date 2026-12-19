@@ -65,6 +65,9 @@ describe('EmailVerification (/dogrula)', () => {
 
     const done = await screen.findByRole('heading', { name: 'Hesabın açıldı.' });
     expect(document.activeElement).toBe(done);
+    expect(screen.getByRole('status').textContent).toBe(
+      'Giriş yapamazsan e-postana gelen bağlantıyla parolanı belirle.',
+    );
     expect(calls.bodies).toEqual([{ token: TOKEN }]);
     expect(window.location.hash).toBe('');
     expect(window.location.pathname).toBe('/dogrula');
@@ -407,19 +410,22 @@ describe('PasswordReset (/sifre-sifirla)', () => {
     ]);
   });
 
-  it('belirteçle yeni parola: gövde { token, new_password }, parola alanı new-password', async () => {
+  it('belirteçle yeni parola: kayda ve sıfırlamaya uyan metin (BE-268), gövde { token, new_password }', async () => {
     const calls = recorder();
     server.use(getConfirmPasswordResetMockHandler((info) => calls.record(info)));
     openLink('/sifre-sifirla', TOKEN);
     renderWithProviders(<PasswordReset />);
     const user = userEvent.setup();
     const password = await screen.findByLabelText('Yeni parola', { exact: true });
+    expect(screen.getByRole('heading', { level: 1, name: 'Parolanı belirle' })).toBeTruthy();
     expect(password.getAttribute('type')).toBe('password');
     expect(password.getAttribute('autocomplete')).toBe('new-password');
     await user.type(password, 'yepyeni-uzun-bir-parola');
     await user.type(screen.getByLabelText('Yeni parola, tekrar'), 'yepyeni-uzun-bir-parola');
-    await user.click(screen.getByRole('button', { name: 'Parolayı değiştir' }));
-    expect(await screen.findByRole('heading', { name: 'Parolan değişti.' })).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Parolayı kaydet' }));
+    const done = await screen.findByRole('heading', { name: 'Parolan hazır.' });
+    expect(document.activeElement).toBe(done);
+    expect(screen.getByRole('link', { name: 'Giriş yap' }).getAttribute('href')).toBe('/giris');
     expect(calls.bodies).toEqual([{ token: TOKEN, new_password: 'yepyeni-uzun-bir-parola' }]);
     expect(window.location.hash).toBe('');
   });
@@ -440,7 +446,7 @@ describe('PasswordReset (/sifre-sifirla)', () => {
       'parola123parola123',
     );
     await user.type(screen.getByLabelText('Yeni parola, tekrar'), 'parola123parola123');
-    await user.click(screen.getByRole('button', { name: 'Parolayı değiştir' }));
+    await user.click(screen.getByRole('button', { name: 'Parolayı kaydet' }));
     await waitFor(() =>
       expect(
         screen.getByLabelText('Yeni parola', { exact: true }).getAttribute('aria-invalid'),
@@ -520,7 +526,7 @@ describe('PasswordReset ek hâller (WEB-110)', () => {
       'yepyeni-uzun-bir-parola',
     );
     await user.type(screen.getByLabelText('Yeni parola, tekrar'), 'baska-bir-parola');
-    await user.click(screen.getByRole('button', { name: 'Parolayı değiştir' }));
+    await user.click(screen.getByRole('button', { name: 'Parolayı kaydet' }));
     expect((await screen.findByRole('alert')).textContent).toContain('İki parola aynı olmalı.');
     expect(calls.bodies).toEqual([]);
   });
@@ -537,7 +543,7 @@ describe('PasswordReset ek hâller (WEB-110)', () => {
     const user = userEvent.setup();
     await user.type(await screen.findByLabelText('Yeni parola', { exact: true }), 'uzun-parola-1');
     await user.type(screen.getByLabelText('Yeni parola, tekrar'), 'uzun-parola-1');
-    await user.click(screen.getByRole('button', { name: 'Parolayı değiştir' }));
+    await user.click(screen.getByRole('button', { name: 'Parolayı kaydet' }));
     expect(
       await screen.findByRole('heading', { name: 'Bu bağlantı geçersiz ya da kullanılmış.' }),
     ).toBeTruthy();

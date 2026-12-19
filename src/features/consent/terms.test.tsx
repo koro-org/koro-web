@@ -52,7 +52,7 @@ describe('TermsAcceptance (yeniden kabul ekranı)', () => {
       }),
     );
     renderWithProviders(<TermsAcceptance noticeVersionId={ID} />);
-    const title = screen.getByRole('heading', { level: 1, name: 'Kullanım koşulları güncellendi' });
+    const title = screen.getByRole('heading', { level: 1, name: 'Kullanım koşullarını kabul et' });
     expect(document.activeElement).toBe(title);
     expect(await screen.findByText('Kullanım Koşulları')).toBeTruthy();
     expect(screen.getByText('Sürüm: 2026.10.01')).toBeTruthy();
@@ -91,9 +91,7 @@ describe('TermsAcceptance (yeniden kabul ekranı)', () => {
   it('metin yüklenemezse Go iletisi + tekrar dene (en)', async () => {
     server.use(problem('get', `/api/v1/notices/${ID}`, { code: 'not_found', status: 404 }));
     renderWithProviders(<TermsAcceptance noticeVersionId={ID} />, { locale: 'en' });
-    expect(
-      screen.getByRole('heading', { level: 1, name: 'The terms of use have been updated' }),
-    ).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: 'Accept the terms of use' })).toBeTruthy();
     expect(await screen.findByRole('button', { name: /try again/i })).toBeTruthy();
   });
 });

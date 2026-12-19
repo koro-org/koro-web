@@ -7,14 +7,14 @@ import { ApiForm } from '@/components/forms/api-form';
 import { SubmitButton } from '@/components/forms/fields';
 import { focusOnMount } from '@/components/forms/focus';
 import { useStepUpGuard } from '@/components/forms/step-up';
-import { Link, useRouter } from '@/i18n/navigation';
+import { useRouter } from '@/i18n/navigation';
 import { useUpdateMe } from '@/lib/api/generated/endpoints/identity/identity';
 import { ApiError, okData } from '@/lib/api/http';
 import { useApiForm } from '@/lib/forms/use-api-form';
-import { CONSENTS_PATH, DATA_REQUESTS_PATH } from '@/lib/routes';
 
 import { requiredBirthDate } from '../birth-date';
 import { BirthDateField } from './birth-date-field';
+import { RightsLinks } from './rights-links';
 
 const schema = z.object({ birth_date: requiredBirthDate });
 
@@ -57,15 +57,7 @@ export function BirthDatePrompt() {
         <BirthDateField required />
         <SubmitButton>{t('prompt.submit')}</SubmitButton>
       </ApiForm>
-      <p className="mt-8 text-muted-foreground">{t('prompt.exemptIntro')}</p>
-      <ul>
-        <li>
-          <Link href={DATA_REQUESTS_PATH}>{t('prompt.dataRequestsLink')}</Link>
-        </li>
-        <li>
-          <Link href={CONSENTS_PATH}>{t('prompt.consentsLink')}</Link>
-        </li>
-      </ul>
+      <RightsLinks intro={t('prompt.exemptIntro')} />
     </main>
   );
 }

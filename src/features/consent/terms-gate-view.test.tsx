@@ -45,12 +45,12 @@ describe('TermsGateView (T-404, BE-162b)', () => {
     expect(
       screen.getByRole('link', { name: 'Koşulları oku ve kabul et' }).getAttribute('href'),
     ).toBe('/ayarlar/kullanim-kosullari');
-    expect(screen.queryByRole('heading', { name: 'Kullanım koşulları güncellendi' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Kullanım koşullarını kabul et' })).toBeNull();
   });
 
   it('başka ekran kabul ekranıyla örtülür; muaf konuşmalara bağlantı verilir', async () => {
     renderAt('/panel');
-    expect(screen.getByRole('heading', { name: 'Kullanım koşulları güncellendi' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Kullanım koşullarını kabul et' })).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Konuşmalar' })).toBeNull();
     expect(screen.getByRole('link', { name: 'Konuşmalara git' }).getAttribute('href')).toBe(
       '/mesajlar',
@@ -60,7 +60,7 @@ describe('TermsGateView (T-404, BE-162b)', () => {
 
   it('güvenlik ayarları: kabul ekranı + altında yalnız telefon/SMS bölümü; sayfanın geri kalanı örtülü (WEB-067)', async () => {
     renderAt('/ayarlar/guvenlik', phoneSection);
-    expect(screen.getByRole('heading', { name: 'Kullanım koşulları güncellendi' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Kullanım koşullarını kabul et' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Telefon numarası' })).toBeTruthy();
     expect(screen.getByText(/koşulları kabul etmeden de yönetebilirsin/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Doğrulama kodu gönder' })).toBeTruthy();

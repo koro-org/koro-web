@@ -13,6 +13,7 @@ import { BirthDateGateView } from './birth-date-gate-view';
  */
 export async function BirthDateGate({ children }: { children: ReactNode }) {
   const me = await getCurrentUser();
-  if (!me.birth_date_required) return children;
+  // Kayıt bilgileri istemi tarihi de sorar (`SignupDetailsGate`): iki istem ya da iki not üst üste binmesin.
+  if (!me.birth_date_required || me.signup_details_unconfirmed) return children;
   return <BirthDateGateView>{children}</BirthDateGateView>;
 }

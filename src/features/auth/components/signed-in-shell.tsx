@@ -5,6 +5,7 @@ import { PageContainer, PanelFrame } from '@/components/shell/page-container';
 import { SiteHeader } from '@/components/shell/site-header';
 import { BirthDateGate } from '@/features/birth-date/components/birth-date-gate';
 import { TermsGate } from '@/features/consent/terms-gate';
+import { SignupDetailsGate } from '@/features/signup-details/components/signup-details-gate';
 
 import { SessionBar } from './session-bar';
 
@@ -38,13 +39,16 @@ export function SignedInShell({
 
 /**
  * Oturumlu içeriğin kapıları (`SignedInShell` ve panel kabuğu `PanelShell`, WEB-095): `StepUpProvider` → `TermsGate`
- * → `BirthDateGate`. Gezinme kapıların dışında kalır.
+ * → `SignupDetailsGate` (Go `getMe.signup_details_unconfirmed`; BE-269, WEB-150) → `BirthDateGate`. Gezinme kapıların
+ * dışında kalır.
  */
 export function SignedInGates({ children }: { children: ReactNode }) {
   return (
     <StepUpProvider>
       <TermsGate>
-        <BirthDateGate>{children}</BirthDateGate>
+        <SignupDetailsGate>
+          <BirthDateGate>{children}</BirthDateGate>
+        </SignupDetailsGate>
       </TermsGate>
     </StepUpProvider>
   );

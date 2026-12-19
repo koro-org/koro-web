@@ -101,3 +101,14 @@ describe('seçim denetimleri (WEB-141)', () => {
     },
   );
 });
+
+describe('odak halkası (WEB-150)', () => {
+  it('yalnız programla odaklanan başlıkta ve "İçeriğe geç" hedefinde kapalı', () => {
+    expect(css).toMatch(/\n {2}:focus-visible \{\n {4}outline: 3px solid var\(--color-ring\);/);
+    const silent = [...css.matchAll(/([^\n{}]+:focus-visible) \{\s*outline: none;/g)];
+    expect(silent.map((m) => m[1]!.trim())).toEqual([
+      '[data-skip-focus]:focus-visible',
+      ":is(h1, h2, h3, h4, h5, h6)[tabindex='-1']:focus-visible",
+    ]);
+  });
+});

@@ -163,13 +163,41 @@ export async function resetPassword(page: Page, email: string): Promise<void> {
   await main.getByRole('button', { name: reset.requestSubmit, exact: true }).click();
   await expect(main.getByRole('heading', { name: reset.requestDoneTitle })).toBeVisible();
 
+  await setPasswordFromEmail(page, email, since);
+}
+
+/**
+ * E-postadaki parola bağlantısı (sıfırlama ya da aynı adresle yeniden kayıt; BE-268) → "Parolanı belirle". Yeni parola
+ * durum dosyasına yazılır.
+ */
+export async function setPasswordFromEmail(page: Page, email: string, since: Date): Promise<void> {
+  const main = mainOf(page);
+  const reset = tr.auth.reset;
   await page.goto(await emailLink(email, 'reset-password', { since }));
   const password = newPassword();
   await main.getByLabel(tr.auth.fields.newPassword, { exact: true }).fill(password);
   await main.getByLabel(tr.auth.fields.newPasswordRepeat, { exact: true }).fill(password);
-  await main.getByRole('button', { name: reset.confirmSubmit, exact: true }).click();
-  await expect(main.getByRole('heading', { name: reset.doneTitle })).toBeVisible();
+  await main.getByRole('button', { name: reset.linkSubmit, exact: true }).click();
+  await expect(main.getByRole('heading', { name: reset.linkDoneTitle })).toBeVisible();
   rememberAccount(email, { password });
+}
+
+/**
+ * Kayıt bilgilerinin onayı (`SignupDetailsGate`, BE-269): Go `getMe.signup_details_unconfirmed` derse panelde istem
+ * çıkar, doğum tarihi eksikse yazılıp onaylanır. Alanı bilmeyen Go'da istem beklenmez.
+ */
+export async function confirmSignupDetailsIfAsked(page: Page): Promise<void> {
+  const me = await api<{ signup_details_unconfirmed?: boolean }>(page, 'GET', '/api/v1/me');
+  if (!me.signup_details_unconfirmed) return;
+  const main = mainOf(page);
+  const prompt = tr.signupDetails.prompt;
+  await page.goto('/panel');
+  const title = page.getByRole('heading', { level: 1, name: prompt.title });
+  await expect(title).toBeVisible();
+  const birthDate = main.getByLabel(tr.birthDate.field, { exact: true });
+  if (await birthDate.isVisible()) await birthDate.fill(BIRTH_DATE);
+  await main.getByRole('button', { name: prompt.submit, exact: true }).click();
+  await expect(title).toBeHidden();
 }
 
 /**
@@ -195,6 +223,9 @@ export async function reauthTotp(email: string): Promise<string> {
 
 export type Persona = 'student' | 'company';
 
+/** Yeni öğrenci hesaplarının doğum tarihi. */
+const BIRTH_DATE = '2003-05-20';
+
 /** Yeni hesapların sentetik adı (bütün yeni hesaplarda aynı; yönetim kuyruklarında kart bu adla bulunur). */
 export const NEW_ACCOUNT_NAME = { first: 'Deniz', last: 'Yılmaz' } as const;
 
@@ -217,6 +248,21 @@ export async function registerAccount(
   { label }: { label?: string } = {},
 ): Promise<string> {
   const email = accountEmail(persona, label);
+  const since = await submitRegistration(page, persona, email);
+  await page.goto(await emailLink(email, 'verify-email', { since }));
+  await mainOf(page)
+    .getByRole('button', { name: tr.auth.verify.confirmSubmit, exact: true })
+    .click();
+  await expect(mainOf(page).getByRole('heading', { name: tr.auth.verify.doneTitle })).toBeVisible();
+  return email;
+}
+
+/** Kayıt formu → "E-postanı kontrol et."; döner: gönderim anı (Mailpit araması). Parola durum dosyasına yazılır. */
+export async function submitRegistration(
+  page: Page,
+  persona: Persona,
+  email: string,
+): Promise<Date> {
   const password = newPassword();
   await page.goto('/kayit');
   const main = mainOf(page);
@@ -230,7 +276,7 @@ export async function registerAccount(
   await main.getByLabel(tr.auth.fields.firstName, { exact: true }).fill(NEW_ACCOUNT_NAME.first);
   await main.getByLabel(tr.auth.fields.lastName, { exact: true }).fill(NEW_ACCOUNT_NAME.last);
   if (persona === 'student') {
-    await main.getByLabel(tr.auth.fields.birthDate, { exact: true }).fill('2003-05-20');
+    await main.getByLabel(tr.auth.fields.birthDate, { exact: true }).fill(BIRTH_DATE);
   }
   // 2. adımda tek kutu vardır: zorunlu kullanım koşulları (isteğe bağlı rızalar kayıtta sorulmaz; WEB-128).
   await main.getByRole('checkbox').check();
@@ -238,11 +284,5 @@ export async function registerAccount(
   await main.getByRole('button', { name: tr.auth.register.submit, exact: true }).click();
   await expect(main.getByRole('heading', { name: tr.auth.register.doneTitle })).toBeVisible();
   rememberAccount(email, { password });
-
-  await page.goto(await emailLink(email, 'verify-email', { since }));
-  await mainOf(page)
-    .getByRole('button', { name: tr.auth.verify.confirmSubmit, exact: true })
-    .click();
-  await expect(mainOf(page).getByRole('heading', { name: tr.auth.verify.doneTitle })).toBeVisible();
-  return email;
+  return since;
 }

@@ -18,12 +18,14 @@ import {
   EVENT_ID,
   EVENT_SLUG,
   IMPORTED_EVENT_ID,
+  LOGIN_REFUSED,
   PENDING_REQUEST_ID,
   PENDING_REQUEST_SUBJECT,
   RECORD_ID,
   REGISTRATION_ID,
   REGISTRATION_NOTICES,
   SHOTS_SESSION_VALUE,
+  SIGNUP_DETAILS_SESSION_VALUE,
   SUSPENDED_COMPANY_SESSION_VALUE,
   TICKET_MANUAL_CODE,
   UNCLAIMED_CLUB_SLUG,
@@ -208,6 +210,42 @@ async function sepetiDoldur(page: Page) {
  * istenen hâle getirir, `oturumDegeri` taklidin başka bir hesap/kurum durumu döndürdüğü oturumdur. Hedef görüntü yok.
  */
 const EK: readonly EkEkran[] = [
+  {
+    yuzey: 'site',
+    anahtar: 'giris-hatali',
+    ad: 'Giriş: reddedildi (doğrulama ipucu, yeniden gönder)',
+    kullanici: 'anonim',
+    rota: '/giris',
+    hazirla: async (page) => {
+      const { login, fields } = tr.auth;
+      await page.route('**/api/v1/auth/sessions', (route) => route.fulfill(LOGIN_REFUSED));
+      await page
+        .getByRole('textbox', { name: fields.email, exact: true })
+        .fill('e2e-ogrenci@example.test');
+      await page.getByLabel(fields.password, { exact: true }).fill('e2e-uydurma-deger');
+      await page.getByRole('button', { name: login.submit, exact: true }).click();
+      await page.getByText(login.unverifiedHint, { exact: true }).waitFor();
+    },
+  },
+  {
+    yuzey: 'site',
+    anahtar: 'sifre-sifirla-baglanti',
+    ad: 'E-postadaki bağlantı: parolanı belirle',
+    kullanici: 'anonim',
+    rota: `/sifre-sifirla#token=e2e${'A'.repeat(40)}`,
+    hazirla: (page) =>
+      page.getByRole('heading', { name: tr.auth.reset.linkTitle, exact: true }).waitFor(),
+  },
+  {
+    yuzey: 'site',
+    anahtar: 'kayit-bilgileri-onayi',
+    ad: 'Kayıt bilgilerinin onayı (oturumlu kapı)',
+    kullanici: 'ogrenci',
+    rota: '/panel',
+    oturumDegeri: SIGNUP_DETAILS_SESSION_VALUE,
+    hazirla: (page) =>
+      page.getByRole('heading', { name: tr.signupDetails.prompt.title, exact: true }).waitFor(),
+  },
   {
     yuzey: 'site',
     anahtar: 'sifre-sifirla-sms-kod',

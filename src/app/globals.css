@@ -464,6 +464,11 @@
   [data-skip-focus]:focus-visible {
     outline: none;
   }
+  /* Adım ya da ekran değişince programla odaklanan başlık (`focusOnMount`): yalnız ekran okuyucuya duyuru, Tab ile
+     ulaşılmaz. Yalnız başlıklar: ok tuşuyla gezilen `tabindex="-1"` öğelerin (sekme, menü) halkası kalır. */
+  :is(h1, h2, h3, h4, h5, h6)[tabindex='-1']:focus-visible {
+    outline: none;
+  }
 
   /*
    * Sınıfsız başlıklar (WEB-123). Sitede S1 prototiplerinin kullanımı: sayfa başlığı `h1` = `baslik-1`; sınıfsız `h2`
