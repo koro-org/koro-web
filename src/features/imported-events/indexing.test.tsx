@@ -134,6 +134,45 @@ describe('metadata', () => {
 });
 
 describe('yok olan kayıt', () => {
+  it('kaynağında iptal edilince aynı adreste yalnız iptal başlığı kalır, süre dolunca 404 olur', async () => {
+    const path = `/api/v1/imported-events/${ID}`;
+    const poster = `${MEDIA}/koro-public/afis/ab12.webp`;
+    server.use(getGetImportedEventMockHandler({ ...DTO, image_url: poster }));
+    expect((await generateMetadata({ params: params() })).openGraph).toMatchObject({
+      title: DTO.title,
+      images: [{ url: poster }],
+    });
+
+    server.use(
+      problem('get', path, {
+        status: 404,
+        code: 'ingest.source_cancelled',
+        title: 'Event cancelled at source',
+      }),
+    );
+    const title = tr.errors.ingest.source_cancelled;
+    expect(await generateMetadata({ params: params() })).toEqual({
+      title,
+      robots: { index: false, follow: true },
+    });
+    const { container, getByRole } = renderWithProviders(await Page({ params: params() }));
+    expect(getByRole('main').id).toBe('main');
+    expect(getByRole('heading', { level: 1 }).textContent).toBe(title);
+    expect(container.textContent).toBe(title);
+    expect(container.querySelector('script, img, a, button, [data-koro-eylem-cubugu]')).toBeNull();
+
+    server.use(problem('get', path, { status: 404, code: 'ingest.not_found' }));
+    await expect(generateMetadata({ params: params() })).rejects.toThrow('NEXT_NOT_FOUND');
+    await expect(Page({ params: params() })).rejects.toThrow('NEXT_NOT_FOUND');
+  });
+
+  it('aynı kodla bile 404 dışındaki hata sayfaya ve metadata’ya iletilir', async () => {
+    const error = { status: 503, code: 'ingest.source_cancelled' };
+    server.use(problem('get', `/api/v1/imported-events/${ID}`, error));
+    await expect(generateMetadata({ params: params() })).rejects.toMatchObject(error);
+    await expect(Page({ params: params() })).rejects.toMatchObject(error);
+  });
+
   it('gizli, kaldırılmış ya da silinmiş kayıt (Go 404): metadata ve sayfa 404', async () => {
     server.use(
       problem('get', `/api/v1/imported-events/${ID}`, { status: 404, code: 'ingest.not_found' }),

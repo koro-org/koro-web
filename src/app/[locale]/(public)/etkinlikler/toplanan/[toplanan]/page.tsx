@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { getFormatter, getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
+import { HataSayfasi } from '@/components/koro/hata-sayfasi';
 import { ImportedEventDetail } from '@/features/events/components/imported-event-detail';
 import { RemovalRequest } from '@/features/imported-events/components/removal-request';
 import { loadImportedEvent } from '@/features/imported-events/data';
@@ -35,6 +36,9 @@ async function resolveImportedEvent(params: Props['params']) {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, event } = await resolveImportedEvent(params);
   const t = await getTranslations({ locale });
+  if (event === 'cancelled') {
+    return { title: t('errors.ingest.source_cancelled'), robots: { index: false, follow: true } };
+  }
   const format = await getFormatter({ locale });
   return publicPageMetadata({
     path: importedEventPath(event.id),
@@ -52,6 +56,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function Page({ params }: Props) {
   const { locale, event } = await resolveImportedEvent(params);
+  if (event === 'cancelled') {
+    const t = await getTranslations({ locale });
+    return (
+      <main id="main">
+        <HataSayfasi kind="hata" title={t('errors.ingest.source_cancelled')} />
+      </main>
+    );
+  }
   const base = siteUrl();
   return (
     <ImportedEventDetail

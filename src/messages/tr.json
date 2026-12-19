@@ -3514,6 +3514,7 @@
     "ingest": {
       "quick_import_images_off": "Afiş okuma kapalı. Gönderi metnini yapıştırabilir veya bilgileri kendin girebilirsin.",
       "not_found": "Kayıt bulunamadı; kaldırılmış ya da süresi dolmuş olabilir.",
+      "source_cancelled": "İptal edildi",
       "source_exists": "Bu adres zaten bir toplama kaynağı.",
       "url_not_allowed": "Bu adres kullanılamaz: herkese açık bir http(s) sayfası olmalı (80/443 portu, kullanıcı bilgisi ya da yerel adres yok).",
       "adapter_mismatch": "Seçilen adaptör bu kaynak türünü üretmiyor.",

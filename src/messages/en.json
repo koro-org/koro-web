@@ -3514,6 +3514,7 @@
     "ingest": {
       "quick_import_images_off": "Poster reading is disabled. Paste the post text or enter the details yourself.",
       "not_found": "Record not found; it may have been removed or expired.",
+      "source_cancelled": "Cancelled",
       "source_exists": "This address is already a collection source.",
       "url_not_allowed": "This address cannot be used: it must be a public http(s) page (port 80/443, no credentials, no local address).",
       "adapter_mismatch": "The chosen adapter does not produce this source kind.",
