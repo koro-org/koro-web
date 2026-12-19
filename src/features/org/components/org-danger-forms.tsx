@@ -67,7 +67,7 @@ export function CloseOrgForm({
       >
         <TextAreaField name="reason" rows={3} required />
         <ReauthField kind={reauth} />
-        <SubmitButton>{t('closeSubmit')}</SubmitButton>
+        <SubmitButton destructive>{t('closeSubmit')}</SubmitButton>
       </ApiForm>
     </SectionCard>
   );

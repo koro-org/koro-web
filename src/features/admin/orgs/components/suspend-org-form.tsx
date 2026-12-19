@@ -83,7 +83,7 @@ export function SuspendOrgForm({
       />
       <TextAreaField name="reason" hint={t('internalNoteHint')} rows={3} required />
       <ReauthField kind={reauth} />
-      <SubmitButton>{t('suspend')}</SubmitButton>
+      <SubmitButton destructive>{t('suspend')}</SubmitButton>
     </ApiForm>
   );
 }

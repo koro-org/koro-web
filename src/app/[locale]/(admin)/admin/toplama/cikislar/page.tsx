@@ -48,6 +48,7 @@ export default async function Page({
         {summary ? <IngestStrip summary={summary} /> : null}
         <SourceTabs value="optOuts" counts={summary?.sources} />
         <FilterNav
+          chips
           label={t('optOuts.platformFilter')}
           path={ADMIN_PATHS.ingestOptOuts}
           name={PLATFORM_PARAM}

@@ -34,6 +34,7 @@ export function ReasonReauthForm<R>({
   reasonLabel,
   reasonHint,
   submitLabel,
+  destructive = false,
   run,
   onDone,
 }: {
@@ -43,6 +44,7 @@ export function ReasonReauthForm<R>({
   reasonLabel: string;
   reasonHint?: string;
   submitLabel: string;
+  destructive?: boolean;
   run: (
     body: { reason: string; reauth: { password?: string; totp_code?: string } },
     headers: Record<string, string>,
@@ -73,7 +75,7 @@ export function ReasonReauthForm<R>({
     >
       <TextAreaField name="reason" hint={reasonHint ?? t('reasonHint')} rows={3} required />
       <ReauthField kind={reauth} />
-      <SubmitButton>{submitLabel}</SubmitButton>
+      <SubmitButton destructive={destructive}>{submitLabel}</SubmitButton>
     </ApiForm>
   );
 }

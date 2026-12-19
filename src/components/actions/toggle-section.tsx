@@ -14,9 +14,11 @@ type State = 'closed' | 'open' | 'closing';
 
 export function ToggleSection({
   label,
+  destructive = false,
   children,
 }: {
   label: string;
+  destructive?: boolean;
   children: (close: () => void) => ReactNode;
 }) {
   const [state, setState] = useState<State>('closed');
@@ -29,7 +31,7 @@ export function ToggleSection({
       <button
         type="button"
         ref={button}
-        className={buttonVariants({ variant: 'outline' })}
+        className={buttonVariants({ variant: destructive ? 'destructive' : 'outline' })}
         onClick={() => setState('open')}
       >
         {label}

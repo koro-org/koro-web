@@ -274,6 +274,7 @@ function RefundStepAction({
         <StepAction
           id={id}
           label={t('markFailed')}
+          destructive
           warning={{ text: t('markFailedWarning'), ack: tc('ack') }}
           schema={z.object({
             failure_reason: FAIL.failure_reason,

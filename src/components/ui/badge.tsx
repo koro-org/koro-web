@@ -4,19 +4,25 @@ import type { ComponentProps } from 'react';
 import { cn } from '@/lib/utils';
 
 /**
- * Durum rozeti (shadcn/ui `Badge`, WEB-048). Anlam yalnız renkte kalmaz: rozet metni durumu söyler (WCAG 1.4.1).
+ * Panelde P2 durum çipinin ölçüsü ve çerçevesi, sitede dolgu (WEB-155).
+ * Anlam yalnız renkte kalmaz: rozet metni durumu söyler (WCAG 1.4.1).
  */
 export const badgeVariants = cva(
-  'inline-flex w-fit shrink-0 items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap [&_svg]:size-3 [&_svg]:shrink-0',
+  'inline-flex w-fit shrink-0 items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap panel:min-h-6 panel:max-w-full panel:shrink panel:whitespace-normal [&_svg]:size-3 [&_svg]:shrink-0',
   {
     variants: {
       variant: {
-        default: 'border-transparent bg-primary text-primary-foreground',
-        secondary: 'border-transparent bg-secondary text-secondary-foreground',
-        outline: 'border-border text-foreground',
-        success: 'border-transparent bg-success text-success-foreground',
-        warning: 'border-transparent bg-warning text-warning-foreground',
-        destructive: 'border-transparent bg-destructive text-destructive-foreground',
+        default:
+          'border-transparent bg-primary text-primary-foreground panel:border-primary panel:bg-card panel:text-primary',
+        secondary:
+          'border-transparent bg-secondary text-secondary-foreground panel:border-input panel:bg-muted panel:text-foreground',
+        outline: 'border-border text-foreground panel:border-input',
+        success:
+          'border-transparent bg-success text-success-foreground panel:border-success panel:bg-card panel:text-success',
+        warning:
+          'border-transparent bg-warning text-warning-foreground panel:border-warning-foreground/50',
+        destructive:
+          'border-transparent bg-destructive text-destructive-foreground panel:border-destructive panel:bg-card panel:text-destructive',
       },
     },
     defaultVariants: { variant: 'secondary' },
@@ -28,7 +34,9 @@ export function Badge({
   variant,
   ...props
 }: ComponentProps<'span'> & VariantProps<typeof badgeVariants>) {
-  return <span className={cn(badgeVariants({ variant }), className)} {...props} />;
+  return (
+    <span data-slot="badge" className={cn(badgeVariants({ variant }), className)} {...props} />
+  );
 }
 
 /**

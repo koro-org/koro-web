@@ -64,6 +64,7 @@ export default async function Page({
           ]}
         />
         <FilterNav
+          chips
           label={t('roleFilter')}
           path={ctx.paths.members}
           name={ROLE_PARAM}

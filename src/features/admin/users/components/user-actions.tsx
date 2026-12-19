@@ -117,6 +117,7 @@ export function UserAccountActions({
       {canSuspend && user.status !== 'suspended' && user.status !== 'erased' && !own.suspend ? (
         <ReasonAction
           id="admin-user-suspend"
+          destructive
           label={t('suspend')}
           field="reason"
           reasonLabel={t('reason')}
@@ -148,6 +149,7 @@ export function UserAccountActions({
       {canHint(roles, 'userRevokeSessions') && !own.revoke_sessions ? (
         <ReasonAction
           id="admin-user-revoke-sessions"
+          destructive
           label={t('revokeSessions')}
           field="reason"
           reasonLabel={t('reason')}

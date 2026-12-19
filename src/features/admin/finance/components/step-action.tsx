@@ -35,6 +35,7 @@ export function StepAction<S extends ApiFormSchema, R>({
   id,
   label,
   submitLabel,
+  destructive = false,
   intro,
   warning,
   schema,
@@ -51,6 +52,7 @@ export function StepAction<S extends ApiFormSchema, R>({
   submitLabel?: string;
   intro?: ReactNode;
   warning?: { text: string; ack: string };
+  destructive?: boolean;
   schema: S;
   defaults: DefaultValues<z.input<S>>;
   labels: Readonly<Partial<Record<Path<z.input<S>>, string>>>;
@@ -61,12 +63,13 @@ export function StepAction<S extends ApiFormSchema, R>({
   const t = useTranslations('admin.finance.common');
   const titleId = `${id}-title`;
   return (
-    <ToggleSection label={label}>
+    <ToggleSection label={label} destructive={destructive}>
       {(close) => {
         const form = (
           <StepForm
             id={id}
             submitLabel={submitLabel ?? label}
+            destructive={destructive}
             schema={schema}
             defaults={defaults}
             labels={labels}
@@ -110,6 +113,7 @@ export function StepAction<S extends ApiFormSchema, R>({
 export function StepForm<S extends ApiFormSchema, R>({
   id,
   submitLabel,
+  destructive = false,
   schema,
   defaults,
   labels,
@@ -119,6 +123,7 @@ export function StepForm<S extends ApiFormSchema, R>({
 }: {
   id: string;
   submitLabel: string;
+  destructive?: boolean;
   schema: S;
   defaults: DefaultValues<z.input<S>>;
   labels: Readonly<Partial<Record<Path<z.input<S>>, string>>>;
@@ -141,7 +146,7 @@ export function StepForm<S extends ApiFormSchema, R>({
       }}
     >
       {children}
-      <SubmitButton>{submitLabel}</SubmitButton>
+      <SubmitButton destructive={destructive}>{submitLabel}</SubmitButton>
     </ApiForm>
   );
 }
