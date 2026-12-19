@@ -3,7 +3,12 @@ import { connection } from 'next/server';
 
 import { routing } from '@/i18n/routing';
 import { serverEnv } from '@/lib/env';
-import { AUTH_PATHS, PROTECTED_PREFIXES, UNSUBSCRIBE_PATH } from '@/lib/routes';
+import {
+  AUTH_PATHS,
+  INSTAGRAM_DELETION_PATH,
+  PROTECTED_PREFIXES,
+  UNSUBSCRIBE_PATH,
+} from '@/lib/routes';
 
 /**
  * Korumalı gruplar, giriş sayfaları ve abonelikten çıkma bağlantıları (WEB-037) taranmaz (öğrenci profilleri her
@@ -23,7 +28,12 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
     '',
     ...routing.locales.filter((l) => l !== routing.defaultLocale).map((l) => `/${l}`),
   ];
-  const privatePaths = [...PROTECTED_PREFIXES, ...AUTH_PATHS, UNSUBSCRIBE_PATH];
+  const privatePaths = [
+    ...PROTECTED_PREFIXES,
+    ...AUTH_PATHS,
+    UNSUBSCRIBE_PATH,
+    INSTAGRAM_DELETION_PATH,
+  ];
   return {
     rules: {
       userAgent: '*',

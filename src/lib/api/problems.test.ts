@@ -46,6 +46,9 @@ const NOT_FROM_WEB: Readonly<Record<string, readonly string[]>> = {
     'ingest.quick_import_images_off',
     'notify.push_token_not_found',
   ],
+  'Meta’nın imzalı geri çağrısı, tarayıcıdan gelmez (WEB-152)': [
+    'ingest.instagram_signature_invalid',
+  ],
   'web hatayı yutar (bağlanmamış dosyayı silme, tarayıcı aboneliğini kapatma)': [
     'files.referenced',
     'notify.web_push_subscription_not_found',

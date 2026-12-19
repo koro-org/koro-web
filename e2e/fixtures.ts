@@ -80,6 +80,7 @@ import type {
   EventFormDTO,
   ImportedEventDTO,
   IngestSourceDTO,
+  InstagramConnectionDTO,
   LegalPartyList,
   MessageDTO,
   MyConsentsDTO,
@@ -1509,7 +1510,54 @@ export const REGISTRATION_NOTICES = [
   },
 ] as NoticeDTO[];
 
+/**
+ * Kulübün Instagram bağlantısı (WEB-152): varsayılan bağlı değil; bağlı ve kopuk hâl oturum değeriyle seçilir (sayfa
+ * sunucuda okunur). Hesap adı uydurma.
+ */
+export const INSTAGRAM_CONNECTED_SESSION_VALUE = 'e2e-instagram-bagli';
+export const INSTAGRAM_BROKEN_SESSION_VALUE = 'e2e-instagram-kopuk';
+/** Meta'nın veri silme onay kodu (Go biçimi: tiresiz UUIDv4; uydurma). */
+export const INSTAGRAM_DELETION_CODE = '0190a0000000400080000000000000d1';
+export const INSTAGRAM_USERNAME = 'e2e.kulup';
+const INSTAGRAM_NONE: InstagramConnectionDTO = { available: true, status: 'none', reading: false };
+export const INSTAGRAM_CONNECTED: InstagramConnectionDTO = {
+  available: true,
+  status: 'connected',
+  reading: true,
+  username: INSTAGRAM_USERNAME,
+  connected_at: NOW,
+  last_read_at: NOW,
+};
+const INSTAGRAM_BROKEN: InstagramConnectionDTO = {
+  ...INSTAGRAM_CONNECTED,
+  status: 'broken',
+  reading: false,
+  ended_at: NOW,
+  ended_reason: 'expired',
+};
+
 export const fixtureHandlers = [
+  http.get(`*/api/v1/orgs/${CLUB_ID}/instagram-connection`, ({ request }) => {
+    const cookie = request.headers.get('cookie') ?? '';
+    if (cookie.includes(`=${INSTAGRAM_CONNECTED_SESSION_VALUE}`)) {
+      return HttpResponse.json(INSTAGRAM_CONNECTED);
+    }
+    return HttpResponse.json(
+      cookie.includes(`=${INSTAGRAM_BROKEN_SESSION_VALUE}`) ? INSTAGRAM_BROKEN : INSTAGRAM_NONE,
+    );
+  }),
+  http.post(`*/api/v1/orgs/${CLUB_ID}/instagram-connection/authorize`, () =>
+    HttpResponse.json({
+      authorize_url: 'https://instagram.example.test/oauth/authorize?state=e2e',
+      expires_at: NOW,
+    }),
+  ),
+  http.post(`*/api/v1/orgs/${CLUB_ID}/instagram-connection`, () =>
+    HttpResponse.json(INSTAGRAM_CONNECTED),
+  ),
+  http.delete(`*/api/v1/orgs/${CLUB_ID}/instagram-connection`, () =>
+    HttpResponse.json({ access_revoked: false }),
+  ),
   http.get(`*/api/v1/me/registrations/${REGISTRATION_ID}`, shotsOnly(SHOTS_REGISTRATION)),
   http.get('*/api/v1/me/edu-verification', shotsOnly(EDU_NONE)),
   http.get(

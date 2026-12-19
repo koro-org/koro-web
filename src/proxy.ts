@@ -1,6 +1,7 @@
 import createIntlMiddleware from 'next-intl/middleware';
 import { type NextRequest, NextResponse } from 'next/server';
 
+import { INSTAGRAM_PAGE_HEADERS, instagramQueryHash } from './features/instagram/proxy-rules';
 import { oneClickRewritePath } from './features/unsubscribe/link';
 import { localePrefix, routing } from './i18n/routing';
 import { isProtectedPath, LOGIN_PATH } from './lib/routes';
@@ -32,6 +33,8 @@ import { readSessionCookie } from './lib/session';
  *    adlı sorgu parametresi (`password`, `token`, `email` …; `lib/security/sensitive-query.ts`) taşıyan istek
  *    sorgusuz adrese 303 ile yönlenir. İkisi de diğer adımlardan önce: korumalı sayfa yönlendirmesi sorguyu `next`'e
  *    taşımasın.
+ * 7. Instagram onayından dönüş ve veri silme açıklaması (WEB-152): `?code=…` aynı adresin parçasına taşınır (303).
+ *    6. adımdan önce: `code` hassas addır, orada atılırdı.
  * Giriş sayfasından "cookie var → panele" yönlendirmesi bilerek yok: süresi dolmuş cookie döngü yaratır.
  */
 const intl = createIntlMiddleware(routing);
@@ -68,6 +71,18 @@ function formSafetyRedirect(request: NextRequest): NextResponse | undefined {
   return NextResponse.redirect(url, 303);
 }
 
+/** Instagram'ın `?code=…` ile açtığı sayfanın sorgusu → adres parçası (`instagram/proxy-rules.ts`). Değer loglanmaz. */
+function instagramRedirect(request: NextRequest): NextResponse | undefined {
+  if (request.method.toUpperCase() !== 'GET') return undefined;
+  const { path } = splitLocale(request.nextUrl.pathname);
+  const hash = instagramQueryHash(path, request.nextUrl.searchParams);
+  if (!hash) return undefined;
+  const url = request.nextUrl.clone();
+  url.search = '';
+  url.hash = hash;
+  return NextResponse.redirect(url, { status: 303, headers: INSTAGRAM_PAGE_HEADERS });
+}
+
 export function proxy(request: NextRequest): NextResponse {
   const oneClick = oneClickRewritePath(request.method, request.nextUrl.pathname);
   if (oneClick) {
@@ -76,6 +91,9 @@ export function proxy(request: NextRequest): NextResponse {
     url.search = '';
     return NextResponse.rewrite(url);
   }
+
+  const instagram = instagramRedirect(request);
+  if (instagram) return instagram;
 
   const formRedirect = formSafetyRedirect(request);
   if (formRedirect) return formRedirect;

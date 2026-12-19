@@ -43,7 +43,7 @@ describe('oneClickRewritePath', () => {
 describe('başlıklar ve log maskesi', () => {
   it('next.config: genel güvenlik başlıklarından sonra abonelikten çıkma kuralları (Referrer-Policy ezilir)', async () => {
     const rules = await nextConfig.headers!();
-    expect(rules).toEqual([
+    expect(rules.slice(0, 1 + UNSUBSCRIBE_HEADER_RULES.length)).toEqual([
       { source: '/:path*', headers: securityHeaders },
       ...UNSUBSCRIBE_HEADER_RULES,
     ]);

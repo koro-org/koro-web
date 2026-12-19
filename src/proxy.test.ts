@@ -197,6 +197,53 @@ describe('proxy: abonelikten çıkma (WEB-037)', () => {
   });
 });
 
+describe('proxy: Instagram onayından dönüş (WEB-152)', () => {
+  it.each(['', '/en'])(
+    'kod ve state adres parçasına taşınır (303; sayfa sorguyla çizilmez) %s',
+    (prefix) => {
+      const res = proxy(get(`${prefix}/instagram-baglantisi?code=AQ%2Fb&state=s1&utm=x`));
+      expect(res.status).toBe(303);
+      const loc = new URL(res.headers.get('location')!);
+      expect(loc.origin + loc.pathname).toBe(`https://koro.example${prefix}/instagram-baglantisi`);
+      expect(loc.search).toBe('');
+      expect(Object.fromEntries(new URLSearchParams(loc.hash.slice(1)))).toEqual({
+        code: 'AQ/b',
+        state: 's1',
+      });
+      expect(res.headers.get('cache-control')).toBe('no-store');
+      expect(res.headers.get('referrer-policy')).toBe('no-referrer');
+    },
+  );
+
+  it('oturumsuz da girişe yönlenmez; parametresiz sayfa olduğu gibi açılır', () => {
+    const res = proxy(get('/instagram-baglantisi'));
+    expect(res.headers.get('location')).toBeNull();
+  });
+
+  it('veri silme açıklaması: geçerli onay kodu parçaya taşınır, başka metin atılır', () => {
+    const code = '0f8fad5bd9cb469fa16570867728950e';
+    const at = (query: string) => proxy(get(`/instagram-veri-silme?code=${query}`));
+    expect(at(code).status).toBe(303);
+    expect(at(code).headers.get('location')).toBe(
+      `https://koro.example/instagram-veri-silme#code=${code}`,
+    );
+    expect(at(code).headers.get('referrer-policy')).toBe('no-referrer');
+    expect(at('bizi-ara').headers.get('location')).toBe(
+      'https://koro.example/instagram-veri-silme',
+    );
+  });
+
+  it('istisna dar: başka yolda code yine atılır, dönüş yoluna POST 303 ile sorgusuz', () => {
+    const other = proxy(get('/giris?code=x&state=y'));
+    expect(other.headers.get('location')).toBe('https://koro.example/giris');
+    const post = proxy(
+      new NextRequest('https://koro.example/instagram-baglantisi?code=x', { method: 'POST' }),
+    );
+    expect(post.status).toBe(303);
+    expect(post.headers.get('location')).toBe('https://koro.example/instagram-baglantisi');
+  });
+});
+
 describe('config.matcher', () => {
   // Next matcher'ı yolun tamamına uygular; aynı düzenli ifadeyi burada sınıyoruz.
   const re = new RegExp(`^${config.matcher[0]}$`);

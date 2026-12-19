@@ -15,13 +15,14 @@ import { describe, expect, it } from 'vitest';
  *   girer); bilet `useEphemeralRead` ile bileşen belleğinde okunur.
  * - QR (Q-19): `otpauth_uri` ve `qr_payload` yalnız kendi bileşenlerinde, yalnız `QrCode`'a verilir; QR bileşeni
  *   SVG'yi React öğesi olarak çizer (HTML enjeksiyonu, `<img>`/`data:`/`blob:` adresi, satır içi stil yok → CSP).
- * - Uygulama kodu tarayıcı deposuna (Web Storage, IndexedDB, cookie) yazmaz. **İki adlandırılmış istisna:**
+ * - Uygulama kodu tarayıcı deposuna (Web Storage, IndexedDB, cookie) yazmaz. **Adlandırılmış istisnalar:**
  *   (Q-30, WEB-028) şirket sepetinin deposu `features/purchases/cart/store.ts` yalnız `sessionStorage` kullanır; yazdığı
  *   kaydın şeması `cart/store.test.ts`'te sabittir (teklif kimliği, adet, başlık + sipariş denemesinin anahtarı; tutar ve
  *   kişisel veri yok). (WEB-058) web push kaydı `features/web-push/store.ts` yalnız `localStorage`'da tek anahtar: Go'nun
  *   abonelik kimliği + hesap kimliğinin özeti (kimlik, uç nokta, anahtar yok; `web-push/client.test.ts`), çıkışta
  *   silinir. (WEB-095) panel yan menüsünün daralma tercihi `components/shell/panel-collapse.ts` yalnız tek görünüm
- *   çerezini yazar (`koro_panel_menu=dar`; kişisel veri ve kimlik yok, sunucu okumaz). Arayüz kodu (`features/`,
+ *   çerezini yazar (`koro_panel_menu=dar`; kişisel veri ve kimlik yok, sunucu okumaz). (WEB-152) Instagram onayına
+ *   giden kulüp `features/instagram/pending-club.ts` yalnız `sessionStorage`'da kulübün org kimliği, dönüşte silinir. Arayüz kodu (`features/`,
  *   `components/`) konsola yazdırmaz (sunucu kapanış logu `lib/shutdown.ts` bu kuralın dışında).
  */
 const src = fileURLToPath(new URL('../..', import.meta.url));
@@ -42,9 +43,10 @@ const files = sources(src).map((path) => ({
 const offenders = (pattern: RegExp, scope: (path: string) => boolean = () => true) =>
   files.filter(({ path, text }) => scope(path) && pattern.test(text)).map(({ path }) => path);
 
-/** Tarayıcı deposu yasağının iki istisnası (WEB-028 sepet, WEB-058 web push kaydı). */
+/** Tarayıcı deposu yasağının istisnaları (WEB-028 sepet, WEB-058 web push kaydı, WEB-152 onaya giden kulüp). */
 const CART_STORE = 'features/purchases/cart/store.ts';
 const WEB_PUSH_STORE = 'features/web-push/store.ts';
+const INSTAGRAM_CLUB_STORE = 'features/instagram/pending-club.ts';
 const PANEL_MENU_STORE = 'components/shell/panel-collapse.ts';
 
 const ui = (path: string) => /^(features|components)\//.test(path);
@@ -87,6 +89,14 @@ describe('istemcide sır yok', () => {
     expect(offenders(/\b(accept|preview)OrgInvitation\(/)).toEqual([
       'features/invitations/components/invitation-accept.tsx',
     ]);
+    // Instagram onay kodu ve onay adresi (WEB-152): yalnız ham istekle, yalnız kendi bileşenlerinden.
+    expect(offenders(/\buse(Start|Complete)ClubInstagramConnection\b/)).toEqual([]);
+    expect(offenders(/\bcompleteClubInstagramConnection\(/)).toEqual([
+      'features/instagram/components/instagram-return.tsx',
+    ]);
+    expect(offenders(/\bauthorize_url\b/)).toEqual([
+      'features/instagram/components/instagram-connection.tsx',
+    ]);
   });
 
   it('imzalı indirme adresleri ve bilet sorgu/mutation hook’uyla alınmaz', () => {
@@ -113,11 +123,12 @@ describe('istemcide sır yok', () => {
     expect(text).toMatch(/openSignedDownload\(\(\) => downloadEventExport\([^)]*NO_STORE\)\)/);
   });
 
-  it('tarayıcı deposu ve konsol kullanılmaz (istisnalar: sepetin sessionStorage’ı, web push kaydının localStorage’ı, menü çerezi)', () => {
+  it('tarayıcı deposu ve konsol kullanılmaz (istisnalar: sepetin ve Instagram dönüşünün sessionStorage’ı, web push kaydının localStorage’ı, menü çerezi)', () => {
     expect(
       offenders(
         /\b(localStorage|sessionStorage|indexedDB|document\.cookie)\b/,
-        (path) => path !== CART_STORE && path !== WEB_PUSH_STORE && path !== PANEL_MENU_STORE,
+        (path) =>
+          ![CART_STORE, WEB_PUSH_STORE, PANEL_MENU_STORE, INSTAGRAM_CLUB_STORE].includes(path),
       ),
     ).toEqual([]);
     expect(offenders(/\bindexedDB\b/)).toEqual([]);
@@ -127,7 +138,7 @@ describe('istemcide sır yok', () => {
     expect(menu.match(/document\.cookie =/g)).toHaveLength(1);
     expect(menu).toMatch(/PANEL_MENU_COOKIE = 'koro_panel_menu'/);
     expect(menu).toMatch(/const NARROW = 'dar'/);
-    expect(offenders(/\bsessionStorage\b/)).toEqual([CART_STORE]);
+    expect(offenders(/\bsessionStorage\b/).sort()).toEqual([INSTAGRAM_CLUB_STORE, CART_STORE]);
     expect(offenders(/\blocalStorage\b/)).toEqual([WEB_PUSH_STORE]);
     expect(offenders(/\bconsole\.(log|info|debug|warn|error)\b/, ui)).toEqual([]);
   });

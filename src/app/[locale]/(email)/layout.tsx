@@ -4,7 +4,8 @@ import type { ReactNode } from 'react';
 import { SiteAuthShell } from '@/components/shell/site-auth-shell';
 
 /**
- * E-posta bağlantılarının oturumsuz hedefleri (WEB-037: abonelikten çıkma). Belirteç yolda olduğu için arama
+ * Dışarıdan bağlantıyla açılan oturumsuz sayfalar (WEB-037: abonelikten çıkma; WEB-152: Instagram veri silme, kuralları
+ * `instagram/proxy-rules.ts`). Abonelikten çıkmada belirteç yolda olduğu için arama
  * motoruna kapalı ve `Referer` göndermez: başlık `next.config.ts` (`UNSUBSCRIBE_HEADER_RULES`), belge içi politika bu
  * meta (önündeki bir vekil başlığı değiştirse de tarayıcı sayfadan çıkan isteklere `Referer` koymaz). Kabuk: kimlik
  * sayfalarınınki (ortada logo ve tek kart, hukuki altbilgi; WEB-094).

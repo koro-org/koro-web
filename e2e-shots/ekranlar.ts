@@ -9,6 +9,7 @@ import {
   ANON_PROFILE_ID,
   CART_LINES,
   CART_USER_ID,
+  CLUB_ID,
   CLUB_SLUG,
   COMPANY_ID,
   CONSENT_RENEWAL_NOTICES,
@@ -18,6 +19,9 @@ import {
   EVENT_ID,
   EVENT_SLUG,
   IMPORTED_EVENT_ID,
+  INSTAGRAM_BROKEN_SESSION_VALUE,
+  INSTAGRAM_CONNECTED_SESSION_VALUE,
+  INSTAGRAM_DELETION_CODE,
   LOGIN_REFUSED,
   PENDING_REQUEST_ID,
   PENDING_REQUEST_SUBJECT,
@@ -190,6 +194,18 @@ async function kayitHesapAdimi(page: Page) {
 async function hataliGonder(page: Page, dugme: string) {
   await page.getByRole('button', { name: dugme, exact: true }).click();
   await page.getByRole('alert', { name: tr.forms.summaryTitle, exact: true }).waitFor();
+}
+
+const INSTAGRAM_DONUS = '/instagram-baglantisi';
+
+/** Instagram onayından dönüş (WEB-152): bekleyen kulüp kaydı yazılır, dönüş adresi yeniden açılır. */
+async function instagramDonusu(page: Page, sorgu: string, baslik: string) {
+  await page.evaluate(
+    ([anahtar, kulup]) => window.sessionStorage.setItem(anahtar!, kulup!),
+    ['koro.instagram.club', CLUB_ID],
+  );
+  await page.goto(`${INSTAGRAM_DONUS}?${sorgu}`, { waitUntil: 'load' });
+  await page.getByRole('heading', { name: baslik, exact: true }).waitFor();
 }
 
 /** Sepetin sekme kaydı (`features/purchases/cart/store.ts` şeması) yazılıp sayfa yenilenir. */
@@ -373,6 +389,75 @@ const EK: readonly EkEkran[] = [
       await page.getByRole('heading', { name: register.detailsTitle }).waitFor();
       await page.getByRole('checkbox').waitFor();
     },
+  },
+  {
+    yuzey: 'site',
+    anahtar: 'instagram-veri-silme',
+    ad: 'Instagram verilerinin silinmesi: onay kodu',
+    kullanici: 'anonim',
+    rota: `/instagram-veri-silme#code=${INSTAGRAM_DELETION_CODE}`,
+    hazirla: (page) => page.getByText(INSTAGRAM_DELETION_CODE, { exact: true }).waitFor(),
+  },
+  {
+    yuzey: 'site',
+    anahtar: 'instagram-donus-baglandi',
+    ad: 'Instagram dönüşü: bağlandı',
+    kullanici: 'yonetici',
+    rota: INSTAGRAM_DONUS,
+    hazirla: (page) =>
+      instagramDonusu(page, 'code=e2e&state=e2e', tr.instagram.return.connectedTitle),
+  },
+  {
+    yuzey: 'site',
+    anahtar: 'instagram-donus-vazgecti',
+    ad: 'Instagram dönüşü: onay verilmedi',
+    kullanici: 'yonetici',
+    rota: INSTAGRAM_DONUS,
+    hazirla: (page) =>
+      instagramDonusu(page, 'error=access_denied', tr.instagram.return.deniedTitle),
+  },
+  {
+    yuzey: 'site',
+    anahtar: 'instagram-donus-hata',
+    ad: 'Instagram dönüşü: başka kulübe bağlı',
+    kullanici: 'yonetici',
+    rota: INSTAGRAM_DONUS,
+    hazirla: async (page) => {
+      const code = 'ingest.instagram_connected_elsewhere';
+      await page.route(`**/api/v1/orgs/${CLUB_ID}/instagram-connection`, (route) =>
+        route.fulfill({
+          status: 409,
+          contentType: 'application/problem+json',
+          body: JSON.stringify({ type: `urn:koro:problem:${code}`, code, status: 409 }),
+        }),
+      );
+      await instagramDonusu(page, 'code=e2e&state=e2e', tr.instagram.return.failedTitle);
+    },
+  },
+  {
+    yuzey: 'panel',
+    anahtar: 'kulup-oneriler-instagram-yok',
+    ad: 'Etkinlik önerileri: Instagram bağlı değil',
+    kullanici: 'yonetici',
+    rota: `/kulup/${CLUB_ID}/etkinlik-onerileri`,
+  },
+  {
+    yuzey: 'panel',
+    anahtar: 'kulup-oneriler-instagram-bagli',
+    ad: 'Etkinlik önerileri: Instagram bağlı',
+    kullanici: 'yonetici',
+    rota: `/kulup/${CLUB_ID}/etkinlik-onerileri`,
+    oturumDegeri: INSTAGRAM_CONNECTED_SESSION_VALUE,
+    hazirla: (page) => page.getByText(tr.instagram.status.connected, { exact: true }).waitFor(),
+  },
+  {
+    yuzey: 'panel',
+    anahtar: 'kulup-oneriler-instagram-kopuk',
+    ad: 'Etkinlik önerileri: Instagram bağlantısı koptu',
+    kullanici: 'yonetici',
+    rota: `/kulup/${CLUB_ID}/etkinlik-onerileri`,
+    oturumDegeri: INSTAGRAM_BROKEN_SESSION_VALUE,
+    hazirla: (page) => page.getByText(tr.instagram.ended.expired, { exact: true }).waitFor(),
   },
   {
     yuzey: 'panel',
