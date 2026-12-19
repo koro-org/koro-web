@@ -129,7 +129,9 @@ describe('RegisterForm (koro-design B13)', () => {
 
     const done = await screen.findByRole('heading', { name: 'E-postanı kontrol et.' });
     expect(document.activeElement).toBe(done);
-    expect(screen.getByRole('status').textContent).toContain('deniz@ornek.edu.tr');
+    expect(screen.getByRole('status').textContent).toBe(
+      'deniz@ornek.edu.tr adresine bir bağlantı gönderdik. En yeni e-postadaki bağlantıya tıkla; istenirse parolanı belirle.',
+    );
     expect(calls.bodies).toEqual([
       {
         signup_persona: 'student',

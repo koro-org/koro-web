@@ -1416,8 +1416,9 @@
       "register": "Sign up",
       "noAccount": "No account yet?",
       "forEvent": "Sign in for {event}",
+      "unverifiedHint": "If you have not verified your email, check your inbox.",
       "resendVerification": "Send the verification email again",
-      "verificationSent": "Verification email sent."
+      "verificationSent": "If there is an unverified account with this address, we sent a new link."
     },
     "mfa": {
       "title": "Verification code",
@@ -1444,7 +1445,7 @@
       "noticesRetry": "Try again",
       "noticesUnavailable": "Sign-up is not possible right now: the required information text could not be loaded. Try again later.",
       "doneTitle": "Check your email.",
-      "doneBody": "We sent a link to {email}. Your account opens when you click it.",
+      "doneBody": "We sent a link to {email}. Click the link in the newest email; if asked, set your password.",
       "loginLink": "Sign in",
       "haveAccount": "Have an account?",
       "personaTitle": "How are you joining Koro?",
@@ -1473,6 +1474,7 @@
       "confirmSubmit": "Verify my email",
       "requestNew": "Request a new link",
       "doneTitle": "Your account is open.",
+      "doneBody": "If you cannot sign in, set your password with the link in your email.",
       "loginLink": "Sign in",
       "resendTitle": "Send the verification email again",
       "resendSubmit": "Send again",
@@ -1480,7 +1482,7 @@
       "resendDoneBody": "If there is an unverified account with this address, we sent a new link.",
       "checking": "Checking your link.",
       "invalidTitle": "This link is invalid or has expired.",
-      "invalidBody": "You can request a new link."
+      "invalidBody": "Try the link in the newest email or request a new one."
     },
     "eduVerify": {
       "title": "Verify that you are a student",
@@ -1521,9 +1523,13 @@
       "backToLogin": "Back to sign in",
       "resendLink": "Send the link again",
       "newTitle": "Set a new password",
+      "linkTitle": "Set your password",
+      "linkSubmit": "Save password",
+      "linkDoneTitle": "Your password is ready.",
+      "linkDoneBody": "Your open sessions were closed. Sign in with your new password.",
       "mismatch": "The two passwords must match.",
       "invalidTitle": "This link is invalid or already used.",
-      "invalidBody": "You can request a new reset link."
+      "invalidBody": "Try the link in the newest email or request a new one."
     },
     "session": {
       "logout": "Sign out"
@@ -2138,6 +2144,19 @@
     },
     "account": {
       "correction": "To correct it, <link>make a personal data request</link>."
+    }
+  },
+  "signupDetails": {
+    "prompt": {
+      "title": "Check your details",
+      "intro": "To continue, check your sign-up details and correct them if they are wrong.",
+      "submit": "Confirm and continue",
+      "exemptIntro": "Without confirming you can still make a personal data request or withdraw the permissions you gave:"
+    },
+    "exempt": {
+      "label": "Sign-up details",
+      "notice": "You have not confirmed your sign-up details yet.",
+      "link": "Check your details"
     }
   },
   "purchases": {
@@ -2944,7 +2963,8 @@
         "locked": "account temporarily locked",
         "invalid_mfa_code": "wrong verification code",
         "invalid_sms_code": "wrong SMS code",
-        "reauth_failed": "re-authentication failed"
+        "reauth_failed": "re-authentication failed",
+        "email_not_verified": "email not verified"
       }
     }
   },
@@ -3050,7 +3070,7 @@
   "terms": {
     "required": "Accept to continue.",
     "gate": {
-      "title": "The terms of use have been updated",
+      "title": "Accept the terms of use",
       "intro": "To keep using Koro, read and accept the current terms of use.",
       "exemptIntro": "You can close your conversations or mute their notifications without accepting the terms.",
       "exemptLink": "Go to conversations",
@@ -3279,7 +3299,6 @@
       "edu_domain_unknown": "This email domain does not belong to a known university. You can verify with a student document instead.",
       "edu_email_taken": "This university address already verifies another account.",
       "edu_verification_pending": "A student document of yours is already under review.",
-      "email_not_verified": "You have not verified your email address yet.",
       "email_taken": "This e-mail address is in use.",
       "empty_patch": "Nothing was changed.",
       "invalid_birth_date": "The date of birth is not valid.",
@@ -3320,7 +3339,8 @@
       "phone_taken": "This number is verified on another account.",
       "sms_mfa_not_allowed": "Your role can only use an authenticator app (TOTP); two-step sign-in by SMS cannot be turned on.",
       "sms_reset_not_allowed": "Password reset by SMS is not available on this account.",
-      "sms_unavailable": "SMS is not available right now. Try again a little later."
+      "sms_unavailable": "SMS is not available right now. Try again a little later.",
+      "signup_persona_locked": "Your sign-up type is confirmed and can no longer be changed."
     },
     "kvkk": {
       "duplicate_request": "You already have an open request of this type.",
@@ -6449,7 +6469,8 @@
             "email_link": "e-mail link",
             "admin": "administration",
             "import": "import",
-            "iys": "IYS"
+            "iys": "IYS",
+            "system": "system"
           },
           "digest": "text digest",
           "ip": "IP {ip}"

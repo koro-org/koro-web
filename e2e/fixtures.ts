@@ -171,6 +171,8 @@ const ME = getGetMeResponseMock({
   // WEB-088 (BE-202): doğum tarihi kayıtlı, istem yok (faker rastgele bırakmasın).
   birth_date: '2004-05-17',
   birth_date_required: false,
+  // WEB-150 (BE-269): kayıt bilgileri onaylı, istem yok.
+  signup_details_unconfirmed: false,
   locale: 'tr-TR',
   mfa_enabled: true,
   signup_persona: 'student',
@@ -277,8 +279,24 @@ const EVENT = getGetEventResponseMock({
   ends_at: '2026-12-10T15:00:00Z',
   display_timezone: 'Europe/Istanbul',
   location_name: 'Kongre Merkezi',
+  address: undefined,
   city: 'İstanbul',
+  category: 'career',
+  description_json: undefined,
+  // "Kayıt ol" düğmesinin girdileri (`registrationCta`: durum, kayıt gerekliliği, kontenjan, onaylı sayı, bekleme
+  // listesi) ve kayıt ayarları sabit: rastgele kalırsa sözleşmeye eklenen her alan faker dizisini kaydırıp etkinliği
+  // "dolu" yapabilir. Kayıt penceresi tarihe bağlı değil: geçmişte açıldı, kapanışı yok.
   requires_registration: true,
+  registration_mode: 'auto',
+  registration_opens_at: '2026-01-01T09:00:00Z',
+  registration_closes_at: undefined,
+  capacity: 200,
+  confirmed_count: 42,
+  waitlist_enabled: false,
+  cancel_deadline_at: undefined,
+  cancel_reason: undefined,
+  cancelled_at: undefined,
+  checkin_enabled: true,
   cover_public_url: undefined,
   cover_url: undefined,
   online_url: undefined,
@@ -1204,6 +1222,24 @@ export const RESET_GRANT = {
 export const BIRTH_DATE_SESSION_VALUE = 'e2e-dogum-tarihi';
 
 /**
+ * Kayıt bilgilerinin onayı (WEB-150, BE-269): bu oturum değerinde `getMe` `signup_details_unconfirmed` döndürür, doğum
+ * tarihi de yoktur.
+ */
+export const SIGNUP_DETAILS_SESSION_VALUE = 'e2e-kayit-bilgisi';
+
+/** Girişin tek reddi (WEB-150, BE-269): tarayıcı isteğine `route.fulfill` ile verilir. */
+export const LOGIN_REFUSED = {
+  status: 401,
+  contentType: 'application/problem+json',
+  json: {
+    type: 'urn:koro:problem:identity.invalid_credentials',
+    title: 'Invalid credentials',
+    status: 401,
+    code: 'identity.invalid_credentials',
+  },
+};
+
+/**
  * Askıdaki şirket (WEB-140; BE-252, WEB-134): bu oturum değerinde sabit şirket `suspended`, askı zamanı ve kuruluşa
  * yazılan gerekçeyle döner (panel bandı). Yalnız `e2e-shots/` kullanır.
  */
@@ -1512,9 +1548,16 @@ export const fixtureHandlers = [
     }),
   ),
   http.get('*/api/v1/me', ({ request }) => {
-    if (!request.headers.get('cookie')?.includes(`=${BIRTH_DATE_SESSION_VALUE}`)) return undefined;
+    const cookie = request.headers.get('cookie');
+    const details = cookie?.includes(`=${SIGNUP_DETAILS_SESSION_VALUE}`) ?? false;
+    if (!details && !cookie?.includes(`=${BIRTH_DATE_SESSION_VALUE}`)) return undefined;
     const { birth_date: _stored, ...me } = ME;
-    return HttpResponse.json({ ...me, birth_date_required: true, is_minor: true });
+    return HttpResponse.json({
+      ...me,
+      birth_date_required: true,
+      signup_details_unconfirmed: details,
+      is_minor: true,
+    });
   }),
   http.get('*/api/v1/me', ({ request }) => {
     const session = /__Host-koro_session=([^;]+)/.exec(request.headers.get('cookie') ?? '')?.[1];

@@ -29,10 +29,10 @@ import { LOGIN_PATH } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 
 import {
+  PERSONA_CHOICES,
   registerBody,
   registerFormSchema,
   registrationNotices,
-  SIGNUP_PERSONAS,
   type SignupPersona,
 } from '../register-body';
 import { ADDRESS_RATE_LIMITED } from '../rate-limit';
@@ -45,17 +45,14 @@ import { HesapBaglanti, HesapBaslik, HesapMetin } from './hesap';
  * - 2 Bilgiler: ad, soyad, öğrencide doğum tarihi, zorunlu kullanım koşulları kutusu, aydınlatma metni bağlantısı,
  *   "Hesap oluştur" (isteğe bağlı rızalar burada sorulmaz: Ayarlar › Gizlilik › İzinler; Q-101, WEB-128),
  * - 3 Doğrulama: "E-postanı kontrol et." + doğrulama e-postasını yeniden gönder (`resendEmailVerification`).
- * Yanıt her geçerli istekte 202'dir (adres yeni ya da kayıtlı; sızıntı yok): sonuç ekranı da tektir. Gösterilen
- * aydınlatma metni ve kullanım koşulu sürümü gövdeye girer (`registerBody`); Go sürüm artık güncel değil derse
+ * Yanıt her geçerli istekte 202'dir (adres yeni ya da kayıtlı; sızıntı yok): sonuç ekranı da tektir. E-postadaki
+ * bağlantı adresi doğrular ya da parolayı belirletir (BE-268: aynı adresle yeniden kayıt); metin ikisini de söyler.
+ * Gösterilen aydınlatma metni ve kullanım koşulu sürümü gövdeye girer (`registerBody`); Go sürüm artık güncel değil derse
  * (`consent.terms_not_current`) metin yeniden çekilir, kutu boşalır. Go e-posta ya da parola alanına hata yazarsa
  * ekran 1. adıma döner (alan hatası orada). Öğrenci `.edu.tr` adresiyle kayıt olursa aynı doğrulama bağlantısı öğrenci
  * doğrulamasını da tamamlar (BE-097). Parola ipucu yalnız hatada (Go'nun kuralı; sabit sayı yok, BE-237).
  */
 type Step = 'persona' | 'account' | 'details';
-
-/** Kişi türü seçeneklerinin ekran sırası (koro-design B13). */
-const PERSONA_ORDER: readonly SignupPersona[] = ['student', 'club', 'company', 'university'];
-const PERSONAS = PERSONA_ORDER.filter((p) => SIGNUP_PERSONAS.includes(p));
 
 export function RegisterForm({
   next,
@@ -160,7 +157,7 @@ export function RegisterForm({
             <RadioGroup
               name="signup_persona"
               required
-              options={PERSONAS.map((value) => ({ value, label: t(`personas.${value}`) }))}
+              options={PERSONA_CHOICES.map((value) => ({ value, label: t(`personas.${value}`) }))}
             />
             <button type="button" className={buttonVariants()} onClick={() => setStep('account')}>
               {t('register.continue')}

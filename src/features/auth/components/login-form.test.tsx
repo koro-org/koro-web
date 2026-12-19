@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { Toaster } from '@/components/ui/toast';
 import { LOGIN_MAX_SENDS, RESEND_SECONDS } from '@/features/sms/resend';
 import {
   getCompleteMfaLoginMockHandler,
@@ -86,25 +87,46 @@ describe('LoginForm', () => {
     expect(navigationMock.router.replace).not.toHaveBeenCalled();
   });
 
-  it('e-posta doğrulanmamış: iletinin altında yazılan adrese doğrulama e-postasını yeniden gönderme (WEB-110)', async () => {
+  it('her 401’in altında aynı doğrulama ipucu ve yazılan adrese yeniden gönderme; sonuç hesabı belli etmez (WEB-150)', async () => {
     const resends = recorder();
     server.use(
       problem('post', '/api/v1/auth/sessions', {
-        code: 'identity.email_not_verified',
-        status: 403,
+        code: 'identity.invalid_credentials',
+        status: 401,
       }),
       getResendEmailVerificationMockHandler(
         async (info) => (await resends.record(info), getResendEmailVerificationResponseMock()),
       ),
     );
-    renderWithProviders(<LoginForm next="/panel" title="Giriş yap" />);
+    renderWithProviders(
+      <>
+        <LoginForm next="/panel" title="Giriş yap" />
+        <Toaster />
+      </>,
+    );
     expect(screen.getByRole('heading', { level: 1, name: 'Giriş yap' })).toBeTruthy();
+    const RESEND = { name: 'Doğrulama e-postasını yeniden gönder' };
+    expect(screen.queryByRole('button', RESEND)).toBeNull();
     const user = await fillAndSubmit();
     expect((await screen.findByRole('alert')).textContent).toContain(
-      'E-posta adresini henüz doğrulamadın.',
+      'E-posta ya da parola yanlış.',
     );
-    await user.click(screen.getByRole('button', { name: 'Doğrulama e-postasını yeniden gönder' }));
+    expect(
+      screen.getByText('E-postanı doğrulamadıysan gelen kutunu kontrol et.', { exact: true }),
+    ).toBeTruthy();
+    await user.click(screen.getByRole('button', RESEND));
     await waitFor(() => expect(resends.bodies).toEqual([{ email: 'deniz@ornek.test' }]));
+    expect(
+      (await screen.findAllByText(/^Bu adresle doğrulanmamış bir hesap varsa/)).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it('401 dışındaki hatada doğrulama ipucu yok', async () => {
+    server.use(problem('post', '/api/v1/auth/sessions', { code: 'rate_limited', status: 429 }));
+    renderWithProviders(<LoginForm next="/panel" />);
+    await fillAndSubmit();
+    await screen.findByRole('alert');
+    expect(screen.queryByText(/E-postanı doğrulamadıysan/)).toBeNull();
   });
 
   it('başarıda yalnız güvenli `next` yoluna gider', async () => {

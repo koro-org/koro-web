@@ -17,6 +17,7 @@ import {
   CONVERSATION_SUBJECT,
   FEED_KIND_CURSOR,
   INTERESTED_REPORT_ID,
+  LOGIN_REFUSED,
   MATCH_SOURCES,
   MESSAGE_REPORT_ID,
   NO_RESULT_QUERY,
@@ -26,6 +27,7 @@ import {
   POST_REPORT_ID,
   REGISTRATION_ID,
   RESET_GRANT,
+  SIGNUP_DETAILS_SESSION_VALUE,
   TAX_REVIEW_COMPANY_ID,
   TAX_REVIEW_COMPANY_NAME,
   TAX_REVIEW_ETAG,
@@ -92,6 +94,18 @@ async function audit(page: Page, path: string, options: AuditOptions = {}) {
   await expectPageChecks(page, path, options);
 }
 
+/**
+ * Süren belirme animasyonları (`animate-pop-in`: 150 ms saydamlık) bitsin: yarı saydam pencerede axe, dinlenik hâli
+ * kuralı geçen düğmeyi düşük kontrastlı ölçer. Sonsuz animasyon (`animate-ses`) beklenmez.
+ */
+async function settleAnimations(page: Page) {
+  await page.evaluate(async () => {
+    const ends = (a: Animation) => Number.isFinite(Number(a.effect?.getComputedTiming().endTime));
+    const ending = document.getAnimations().filter((a) => a.playState === 'running' && ends(a));
+    await Promise.all(ending.map((a) => a.finished.catch(() => undefined)));
+  });
+}
+
 async function expectPageChecks(page: Page, path: string, options: AuditOptions = {}) {
   await expect(page.locator('main#main'), `${path}: tek <main id="main">`).toHaveCount(1);
   await expect(
@@ -102,6 +116,7 @@ async function expectPageChecks(page: Page, path: string, options: AuditOptions 
   const rules: Record<string, { enabled: boolean }> = {};
   for (const id of STRUCTURE_RULES) rules[id] = { enabled: true };
   for (const id of options.disableRules ?? []) rules[id] = { enabled: false };
+  await settleAnimations(page);
   const { violations, passes } = await new AxeBuilder({ page })
     .options({ runOnly: { type: 'tag', values: AXE_TAGS }, rules })
     .analyze();
@@ -439,6 +454,31 @@ test('üniversite dizini (WEB-070): liste, arama, boş sonuç, fakülte/bölüm/
   );
   // Örnek veri kodu (`ORNEK-*`) okura gösterilmez.
   await expect(page.getByText('ORNEK-')).toHaveCount(0);
+});
+
+test('giriş reddi (WEB-150): her 401 aynı ileti, altında doğrulama ipucu ve yeniden gönderme', async ({
+  page,
+}) => {
+  const L = tr.auth.login;
+  const resends: unknown[] = [];
+  await page.route('**/api/v1/auth/sessions', (route) => route.fulfill(LOGIN_REFUSED));
+  await page.route('**/api/v1/auth/email-verifications/resend', (route) => {
+    resends.push(route.request().postDataJSON());
+    return route.fulfill({ status: 202, contentType: 'application/json', body: '{}' });
+  });
+  await page.goto('/giris');
+  const email = 'e2e-ogrenci@example.test';
+  await page.getByRole('textbox', { name: tr.auth.fields.email, exact: true }).fill(email);
+  await page.getByLabel(tr.auth.fields.password, { exact: true }).fill('e2e-uydurma-deger');
+  await page.getByRole('button', { name: L.submit, exact: true }).click();
+  await expect(
+    page.getByRole('alert').filter({ hasText: tr.errors.identity.invalid_credentials }),
+  ).toBeVisible();
+  await expect(page.getByText(L.unverifiedHint, { exact: true })).toBeVisible();
+  await expectPageChecks(page, '/giris (401)');
+  await page.getByRole('button', { name: L.resendVerification, exact: true }).click();
+  await expect(page.getByText(L.verificationSent, { exact: true }).first()).toBeVisible();
+  expect(resends).toEqual([{ email }]);
 });
 
 test('SMS ile giriş (WEB-063): yöntem seçimi, maskeli numara, tek kullanımlık kod alanı', async ({
@@ -1364,6 +1404,54 @@ test.describe('oturumlu', () => {
     await expect(prompt()).toHaveCount(0);
     await expect(page.locator('main#main h1')).toBeVisible();
     expect(bodies).toEqual([{ birth_date: '2004-05-17' }]);
+  });
+
+  test('kayıt bilgilerinin onayı (WEB-150, BE-269): tek ekran, kapatılamaz, KVKK başvuruları açık', async ({
+    page,
+    context,
+  }) => {
+    const S = tr.signupDetails;
+    const prompt = () => page.getByRole('heading', { level: 1, name: S.prompt.title, exact: true });
+    const submit = () => page.getByRole('button', { name: S.prompt.submit, exact: true });
+    await context.setExtraHTTPHeaders({
+      cookie: `__Host-koro_session=${SIGNUP_DETAILS_SESSION_VALUE}`,
+    });
+    const bodies: unknown[] = [];
+    await page.route('**/api/v1/me', async (route) => {
+      if (route.request().method() !== 'PATCH') return route.fallback();
+      bodies.push(route.request().postDataJSON());
+      await context.setExtraHTTPHeaders({ cookie: SESSION });
+      return route.fallback();
+    });
+
+    await audit(page, '/ayarlar/kvkk');
+    await expect(prompt()).toHaveCount(0);
+    await expect(page.getByRole('note').filter({ hasText: S.exempt.notice })).toBeVisible();
+    await expect(
+      page.getByRole('note').filter({ hasText: tr.birthDate.exempt.notice }),
+    ).toHaveCount(0);
+    await page.goto(`/kulup/${CLUB_ID}`);
+    await expect(prompt()).toBeVisible();
+
+    await audit(page, '/panel');
+    await expect(page.locator('main#main').getByRole('button')).toHaveText([S.prompt.submit]);
+    await submit().click();
+    await expect(page.locator('main#main').getByRole('alert')).toBeVisible();
+    await expectPageChecks(page, '/panel (kayıt bilgileri, hata)');
+    expect(bodies).toEqual([]);
+    await page.getByLabel(tr.birthDate.field, { exact: true }).fill('2004-05-17');
+    await submit().click();
+    await expect(prompt()).toHaveCount(0);
+    await expect(page.locator('main#main h1')).toBeVisible();
+    expect(bodies).toEqual([
+      {
+        first_name: 'Deniz',
+        last_name: 'Yılmaz',
+        signup_persona: 'student',
+        birth_date: '2004-05-17',
+        confirm_signup_details: true,
+      },
+    ]);
   });
 
   test('yenilenmesi gereken izin (WEB-148): geçerli görünmez, yalnız tıklayınca gösterilen metinle yeniden verilir', async ({

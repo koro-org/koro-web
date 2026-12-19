@@ -28,6 +28,10 @@ export type SignupPersona = RegisterFormValues['signup_persona'];
 
 export const SIGNUP_PERSONAS = RegisterAccountBody.shape.signup_persona.options;
 
+/** Kişi türü seçeneklerinin ekran sırası (koro-design B13): kayıt ve kayıt bilgilerinin onayı. */
+const PERSONA_ORDER: readonly SignupPersona[] = ['student', 'club', 'company', 'university'];
+export const PERSONA_CHOICES = PERSONA_ORDER.filter((p) => SIGNUP_PERSONAS.includes(p));
+
 /** Kayıt sayfasında gösterilecek metinler (Go'nun `listCurrentNotices` yanıtından; karar Go'da). */
 export function registrationNotices(notices: readonly NoticeDTO[]) {
   return {

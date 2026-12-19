@@ -41,6 +41,8 @@ export function EmailVerification() {
       done={{
         icon: 'onay',
         title: t('doneTitle'),
+        // Aynı adresle yeniden kayıt olunduysa parola e-postadaki bağlantıyla belirlenir (BE-268, BE-269); yanıt söylemez.
+        body: t('doneBody'),
         action: (
           <Link href={LOGIN_PATH} className={button}>
             {t('loginLink')}

@@ -44,9 +44,11 @@ import { HesapBaglanti, HesapBaslik, HesapDurumu, HesapMetin, metinDugmeClassNam
  * `reset_token, new_password`). Belirteç e-postadaki bağlantıdaysa yeni parola (`confirmPasswordReset`); Go belirteci
  * reddederse (`identity.invalid_token`) "Bu bağlantı geçersiz ya da kullanılmış." ekranı. Yeni parola iki kez yazılır
  * (yalnız istemcide karşılaştırılır); kural Go'nun (BE-237: sabit sayı yok, ipucu yalnız hatada). İki yolda da Go
- * hesabın bütün oturumlarını kapatır. 429 `Retry-After` ortak form/eylem kalıbından.
+ * hesabın bütün oturumlarını kapatır. Aynı adresle yeniden kayıtta da bu bağlantı gelir (BE-268) ve sayfa hangisi olduğunu
+ * bilmez: bağlantı yolunun metinleri iki duruma da uyar ("Parolanı belirle", `link*`), SMS yolu yalnız sıfırlamadır.
+ * 429 `Retry-After` ortak form/eylem kalıbından.
  */
-type View = 'auto' | 'request' | 'invalid' | 'done';
+type View = 'auto' | 'request' | 'invalid' | 'done' | 'linkDone';
 
 export function PasswordReset() {
   const t = useTranslations('auth.reset');
@@ -59,11 +61,11 @@ export function PasswordReset() {
   };
 
   if (token === undefined) return <HesapBaslik>{t('title')}</HesapBaslik>;
-  if (view === 'done') {
+  if (view === 'done' || view === 'linkDone') {
     return (
       <HesapDurumu
         icon="onay"
-        title={t('doneTitle')}
+        title={t(view === 'done' ? 'doneTitle' : 'linkDoneTitle')}
         headingRef={focusOnMount}
         role="status"
         action={
@@ -72,7 +74,7 @@ export function PasswordReset() {
           </Link>
         }
       >
-        {t('doneBody')}
+        {t(view === 'done' ? 'doneBody' : 'linkDoneBody')}
       </HesapDurumu>
     );
   }
@@ -96,12 +98,12 @@ export function PasswordReset() {
   if (token && view === 'auto') {
     return (
       <>
-        <HesapBaslik>{t('newTitle')}</HesapBaslik>
+        <HesapBaslik>{t('linkTitle')}</HesapBaslik>
         <NewPasswordForm
           token={token}
           onDone={() => {
             clearHashToken();
-            setView('done');
+            setView('linkDone');
           }}
           onInvalid={() => setView('invalid')}
         />
@@ -240,13 +242,12 @@ async function rejectingInvalidToken<T>(send: () => Promise<T>, onInvalid: () =>
 }
 
 /** İki yolun (e-posta bağlantısı, SMS) ortak yeni parola alanları ve gönder düğmesi. */
-function NewPasswordFields() {
-  const t = useTranslations('auth.reset');
+function NewPasswordFields({ submit }: { submit: string }) {
   return (
     <>
       <TextField name="new_password" type="password" autoComplete="new-password" required />
       <TextField name="new_password_repeat" type="password" autoComplete="new-password" required />
-      <SubmitButton>{t('confirmSubmit')}</SubmitButton>
+      <SubmitButton>{submit}</SubmitButton>
     </>
   );
 }
@@ -404,7 +405,7 @@ function SmsNewPassword({
         }
         onSuccess={onDone}
       >
-        <NewPasswordFields />
+        <NewPasswordFields submit={t('confirmSubmit')} />
       </ApiForm>
     </>
   );
@@ -423,6 +424,7 @@ function NewPasswordForm({
   onDone: () => void;
   onInvalid: () => void;
 }) {
+  const t = useTranslations('auth.reset');
   const labels = useNewPasswordLabels();
   const form = useApiForm(newPasswordSchema, {
     token,
@@ -443,7 +445,7 @@ function NewPasswordForm({
       }
       onSuccess={onDone}
     >
-      <NewPasswordFields />
+      <NewPasswordFields submit={t('linkSubmit')} />
     </ApiForm>
   );
 }

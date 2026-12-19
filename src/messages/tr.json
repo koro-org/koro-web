@@ -1416,8 +1416,9 @@
       "register": "Kayıt ol",
       "noAccount": "Hesabın yok mu?",
       "forEvent": "{event} için giriş yap",
+      "unverifiedHint": "E-postanı doğrulamadıysan gelen kutunu kontrol et.",
       "resendVerification": "Doğrulama e-postasını yeniden gönder",
-      "verificationSent": "Doğrulama e-postası gönderildi."
+      "verificationSent": "Bu adresle doğrulanmamış bir hesap varsa yeni bir bağlantı gönderdik."
     },
     "mfa": {
       "title": "Doğrulama kodu",
@@ -1444,7 +1445,7 @@
       "noticesRetry": "Tekrar dene",
       "noticesUnavailable": "Kayıt şu anda yapılamıyor: gerekli bilgilendirme metni yüklenemedi. Biraz sonra tekrar dene.",
       "doneTitle": "E-postanı kontrol et.",
-      "doneBody": "{email} adresine bir bağlantı gönderdik. Bağlantıya tıklayınca hesabın açılır.",
+      "doneBody": "{email} adresine bir bağlantı gönderdik. En yeni e-postadaki bağlantıya tıkla; istenirse parolanı belirle.",
       "loginLink": "Giriş yap",
       "haveAccount": "Hesabın var mı?",
       "personaTitle": "Koro’ya nasıl katılıyorsun?",
@@ -1473,6 +1474,7 @@
       "confirmSubmit": "E-postamı doğrula",
       "requestNew": "Yeni bağlantı iste",
       "doneTitle": "Hesabın açıldı.",
+      "doneBody": "Giriş yapamazsan e-postana gelen bağlantıyla parolanı belirle.",
       "loginLink": "Giriş yap",
       "resendTitle": "Doğrulama e-postasını yeniden gönder",
       "resendSubmit": "Yeniden gönder",
@@ -1480,7 +1482,7 @@
       "resendDoneBody": "Bu adresle doğrulanmamış bir hesap varsa yeni bir bağlantı gönderdik.",
       "checking": "Bağlantın kontrol ediliyor.",
       "invalidTitle": "Bu bağlantı geçersiz ya da süresi dolmuş.",
-      "invalidBody": "Yeni bir bağlantı isteyebilirsin."
+      "invalidBody": "En yeni e-postadaki bağlantıyı dene ya da yeni bir bağlantı iste."
     },
     "eduVerify": {
       "title": "Öğrenciliğini doğrula",
@@ -1521,9 +1523,13 @@
       "backToLogin": "Giriş sayfasına dön",
       "resendLink": "Bağlantıyı yeniden gönder",
       "newTitle": "Yeni parola belirle",
+      "linkTitle": "Parolanı belirle",
+      "linkSubmit": "Parolayı kaydet",
+      "linkDoneTitle": "Parolan hazır.",
+      "linkDoneBody": "Açık oturumların kapandı. Yeni parolanla giriş yap.",
       "mismatch": "İki parola aynı olmalı.",
       "invalidTitle": "Bu bağlantı geçersiz ya da kullanılmış.",
-      "invalidBody": "Yeni bir sıfırlama bağlantısı isteyebilirsin."
+      "invalidBody": "En yeni e-postadaki bağlantıyı dene ya da yeni bir bağlantı iste."
     },
     "session": {
       "logout": "Çıkış yap"
@@ -2138,6 +2144,19 @@
     },
     "account": {
       "correction": "Düzeltmek için <link>KVKK talebi</link> oluştur."
+    }
+  },
+  "signupDetails": {
+    "prompt": {
+      "title": "Bilgilerini kontrol et",
+      "intro": "Devam etmek için kayıt bilgilerini kontrol et, yanlışsa düzelt.",
+      "submit": "Onayla ve devam et",
+      "exemptIntro": "Onaylamadan da kişisel veri başvurusu yapabilir ya da verdiğin izinleri geri çekebilirsin:"
+    },
+    "exempt": {
+      "label": "Kayıt bilgileri",
+      "notice": "Kayıt bilgilerini henüz onaylamadın.",
+      "link": "Bilgilerini kontrol et"
     }
   },
   "purchases": {
@@ -2944,7 +2963,8 @@
         "locked": "hesap geçici olarak kilitli",
         "invalid_mfa_code": "yanlış doğrulama kodu",
         "invalid_sms_code": "yanlış SMS kodu",
-        "reauth_failed": "yeniden doğrulama başarısız"
+        "reauth_failed": "yeniden doğrulama başarısız",
+        "email_not_verified": "e-posta doğrulanmamış"
       }
     }
   },
@@ -3050,7 +3070,7 @@
   "terms": {
     "required": "Devam etmek için kabul et.",
     "gate": {
-      "title": "Kullanım koşulları güncellendi",
+      "title": "Kullanım koşullarını kabul et",
       "intro": "Koro'yu kullanmaya devam etmek için güncel kullanım koşullarını okuyup kabul etmelisin.",
       "exemptIntro": "Koşulları kabul etmeden de konuşmalarını kapatabilir ya da bildirimlerini sessize alabilirsin.",
       "exemptLink": "Konuşmalara git",
@@ -3279,7 +3299,6 @@
       "edu_domain_unknown": "Bu e-posta alan adı tanınan bir üniversiteye ait değil. Öğrenci belgesiyle doğrulama yapabilirsin.",
       "edu_email_taken": "Bu üniversite adresi başka bir hesabı doğruluyor.",
       "edu_verification_pending": "İncelemede bekleyen bir öğrenci belgen var.",
-      "email_not_verified": "E-posta adresini henüz doğrulamadın.",
       "email_taken": "Bu e-posta adresi kullanılıyor.",
       "empty_patch": "Değiştirilmiş bir bilgi yok.",
       "invalid_birth_date": "Doğum tarihi geçersiz.",
@@ -3320,7 +3339,8 @@
       "phone_taken": "Bu numara başka bir hesapta doğrulanmış.",
       "sms_mfa_not_allowed": "Rolün yalnız kimlik doğrulama uygulamasını (TOTP) kullanabilir; SMS ile iki adımlı giriş açılamaz.",
       "sms_reset_not_allowed": "Bu hesapta SMS ile parola sıfırlama kullanılamaz.",
-      "sms_unavailable": "SMS gönderimi şu anda kullanılamıyor. Biraz sonra tekrar dene."
+      "sms_unavailable": "SMS gönderimi şu anda kullanılamıyor. Biraz sonra tekrar dene.",
+      "signup_persona_locked": "Kayıt türün onaylandı, artık değiştirilemez."
     },
     "kvkk": {
       "duplicate_request": "Bu türden açık bir başvurun zaten var.",
@@ -6449,7 +6469,8 @@
             "email_link": "e-posta bağlantısı",
             "admin": "yönetim",
             "import": "içe aktarma",
-            "iys": "İYS"
+            "iys": "İYS",
+            "system": "sistem"
           },
           "digest": "metin özeti",
           "ip": "IP {ip}"

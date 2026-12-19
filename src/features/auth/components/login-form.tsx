@@ -34,10 +34,12 @@ import {
   CreateSessionBody,
 } from '@/lib/api/generated/zod/identity/identity.zod';
 import { ApiError, okData } from '@/lib/api/http';
+import { withRateLimitMessage } from '@/lib/forms/problem-fields';
 import { filled } from '@/lib/forms/schema';
 import { useApiForm, useKeyTranslator } from '@/lib/forms/use-api-form';
 import { safeNextPath } from '@/lib/routes';
 
+import { ADDRESS_RATE_LIMITED } from '../rate-limit';
 import { HesapBaslik, HesapMetin, metinDugmeClassName } from './hesap';
 
 /**
@@ -91,9 +93,9 @@ function challengeOf(session: SessionDTO): Challenge | undefined {
  *
  * Görünüm (koro-design B12, WEB-110): `title` verilirse form sayfanın kendisidir: parola adımında başlık (`h1`) +
  * `intro` (etkinlikten gelindiyse özet) + form + `footer` (alt bağlantılar), iki adımlı doğrulamada başlık "Doğrulama
- * kodu" (`h1`, odak alır). `title` yoksa (davet sayfası) yalnız form; ikinci adımın başlığı `h2`. Go "e-posta doğrulanmadı"
- * derse (`identity.email_not_verified`) formun altında "Doğrulama e-postasını yeniden gönder" (`resendEmailVerification`,
- * yazılan adresle; yanıt her zaman 202, sızıntı yok).
+ * kodu" (`h1`, odak alır). `title` yoksa (davet sayfası) yalnız form; ikinci adımın başlığı `h2`. Go her reddi tek 401
+ * ile verir (BE-269): formun altında her seferinde aynı "E-postanı doğrulamadıysan…" + "Doğrulama e-postasını yeniden
+ * gönder" (`resendEmailVerification`, yazılan adresle; yanıt her zaman 202, sızıntı yok).
  */
 export function LoginForm({
   next,
@@ -148,8 +150,8 @@ function PasswordStep({
   const t = useTranslations('auth');
   const form = useApiForm(passwordSchema, { email: '', password: '' });
   const { mutateAsync } = useCreateSession();
-  // Go "e-posta doğrulanmadı" dediyse yazılan adres (yalnız bellekte): yeniden gönderme düğmesi bununla.
-  const [unverified, setUnverified] = useState<string>();
+  // Go'nun 401 dediği adres (yalnız bellekte): yeniden gönderme düğmesi bununla.
+  const [refused, setRefused] = useState<string>();
   return (
     <>
       <ApiForm
@@ -157,13 +159,10 @@ function PasswordStep({
         form={form}
         labels={{ email: t('fields.email'), password: t('fields.password') }}
         submit={async (data) => {
-          setUnverified(undefined);
           try {
             return okData(await mutateAsync({ data }));
           } catch (error) {
-            if (error instanceof ApiError && error.code === 'identity.email_not_verified') {
-              setUnverified(data.email);
-            }
+            if (error instanceof ApiError && error.status === 401) setRefused(data.email);
             throw error;
           }
         }}
@@ -177,21 +176,28 @@ function PasswordStep({
         <TextField name="password" type="password" autoComplete="current-password" required />
         <SubmitButton>{t('login.submit')}</SubmitButton>
       </ApiForm>
-      {unverified ? <ResendVerification email={unverified} /> : null}
+      {refused ? <ResendVerification key={refused} email={refused} /> : null}
     </>
   );
 }
 
+/**
+ * Her 401'in altında aynı (Go nedeni söylemez; BE-269): hesabın var olduğunu ya da doğrulanmadığını belli etmez, gönderim
+ * sonucu da koşullu cümledir.
+ */
 function ResendVerification({ email }: { email: string }) {
   const t = useTranslations('auth.login');
   const action = useApiAction();
   const { tk } = useKeyTranslator();
   const resend = async () => {
-    const result = await action.run(() => resendEmailVerification({ email }));
-    if (result.ok) toast.success(t('verificationSent'));
+    const result = await action.run(() =>
+      withRateLimitMessage(ADDRESS_RATE_LIMITED, resendEmailVerification({ email })),
+    );
+    if (result.ok) toast.info(t('verificationSent'));
   };
   return (
     <div className="flex flex-col gap-2">
+      <HesapMetin>{t('unverifiedHint')}</HesapMetin>
       <button
         type="button"
         className={buttonVariants({ variant: 'secondary', className: 'w-full' })}
