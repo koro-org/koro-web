@@ -7,6 +7,7 @@ import { SiteNav } from '@/components/shell/site-nav';
 import { SiteSearch, SiteSearchButton } from '@/components/shell/site-search';
 import { SiteBell, unreadText } from '@/components/shell/site-unread';
 import { buttonVariants } from '@/components/ui/button';
+import { SESSION_PENDING_CLASS } from '@/features/public/components/sign-in-action';
 import { CLUBS_PATH, EVENTS_PATH, UNIVERSITIES_PATH } from '@/features/public/paths';
 import { loadUnreadCount } from '@/features/notifications/server/unread';
 import { WebPushSync } from '@/features/web-push/components/web-push-sync';
@@ -14,6 +15,7 @@ import { Link } from '@/i18n/navigation';
 import type { MeDTO } from '@/lib/api/generated/model';
 import { serverEnv } from '@/lib/env';
 import { LOGIN_PATH, TICKETS_PATH, NOTIFICATIONS_PATH, REGISTER_PATH } from '@/lib/routes';
+import { cn } from '@/lib/utils';
 
 import { areaLinks } from '../areas';
 import { getCurrentUser } from '../server/current-user';
@@ -29,7 +31,14 @@ type Me = Pick<
  * altında gizli). `me` varsa: Etkinlikler · Kulüpler · Biletler, Ara düğmesi, zil, hesap menüsü. Menü adları
  * prototipten, adresler bugünkü rota sabitlerinden (Q-98/Q-99). Yalnız ipucu: yetkiyi her sayfada Go denetler.
  */
-export async function SiteHeaderFor({ me }: { me: Me | null }) {
+export async function SiteHeaderFor({
+  me,
+  pending = false,
+}: {
+  me: Me | null;
+  /** Oturum okunurken (`PublicHeader` yedeği): Giriş yap / Kayıt ol görünür ama etkisiz (WEB-151). */
+  pending?: boolean;
+}) {
   const t = await getTranslations('site');
   const items = me
     ? [
@@ -50,7 +59,7 @@ export async function SiteHeaderFor({ me }: { me: Me | null }) {
       end={
         <>
           <SiteSearchButton signedIn={me !== null} />
-          {me ? <SiteAccount me={me} /> : <SignInLinks />}
+          {me ? <SiteAccount me={me} /> : <SignInLinks pending={pending} />}
         </>
       }
     />
@@ -66,16 +75,25 @@ export async function SignedInSiteHeader() {
  * Oturumsuz sağ uç (koro-design `koro-dugme--sessiz koro-dugme--kucuk` + `koro-ust-cubuk__kayit`): Giriş yap (sessiz)
  * ve tek birincil düğme Kayıt ol (1024 px altında gizli; giriş sayfası kayda bağlar).
  */
-export async function SignInLinks() {
+export async function SignInLinks({ pending = false }: { pending?: boolean } = {}) {
   const t = await getTranslations('site.account');
   return (
     <>
-      <Link href={LOGIN_PATH} className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
+      <Link
+        href={LOGIN_PATH}
+        className={cn(
+          buttonVariants({ variant: 'secondary', size: 'sm' }),
+          pending && SESSION_PENDING_CLASS,
+        )}
+      >
         {t('signIn')}
       </Link>
       <Link
         href={REGISTER_PATH}
-        className={buttonVariants({ variant: 'default', size: 'sm', className: 'max-lg:hidden' })}
+        className={cn(
+          buttonVariants({ variant: 'default', size: 'sm', className: 'max-lg:hidden' }),
+          pending && SESSION_PENDING_CLASS,
+        )}
       >
         {t('register')}
       </Link>

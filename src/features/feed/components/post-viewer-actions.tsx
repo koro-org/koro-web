@@ -3,9 +3,10 @@ import { getTranslations } from 'next-intl/server';
 import { type ReactNode, Suspense } from 'react';
 
 import { buttonVariants } from '@/components/ui/button';
-import { signInHref } from '@/features/public/components/sign-in-action';
+import { SESSION_PENDING_CLASS, signInHref } from '@/features/public/components/sign-in-action';
 import { Link } from '@/i18n/navigation';
 import { hasSessionCookie } from '@/lib/api/server';
+import { cn } from '@/lib/utils';
 
 import { loadViewerPost } from '../viewer';
 import { postActionIconClassName, postActionsRowClassName } from './post-action-styles';
@@ -15,7 +16,7 @@ import { PostReaderActions } from './post-reader-actions';
  * Public gönderi sayfasının okur eylemleri (WEB-035). Sayfa gövdesi cookie'siz anonim okumadır; bu bileşen istek
  * başına çizilen `<Suspense>` deliğidir (`RegistrationAction` kalıbı): cookie yoksa giriş bağlantıları (dönüşte bu
  * sayfa; Go'ya istek yok), varsa okurun beğeni/kayıt durumu önbelleksiz okunur ve eylemler çizilir. Go oturumu
- * geçersiz sayarsa (401) giriş bağlantıları.
+ * geçersiz sayarsa (401) giriş bağlantıları. Yedekteki bağlantılar etkisiz (`SESSION_PENDING_CLASS`, WEB-151).
  */
 export async function PostViewerActions({
   postId,
@@ -30,8 +31,8 @@ export async function PostViewerActions({
   // Anonim okur: oturumlu okurun eylem satırıyla aynı görünüm (kalp + sayı, yer imi, `⋯`); her biri girişe, dönüşte
   // bu sayfaya götürür (Go'ya istek yok).
   const href = signInHref(returnPath);
-  const signIn = (
-    <div className={postActionsRowClassName}>
+  const signIn = (pending: boolean) => (
+    <div className={cn(postActionsRowClassName, pending && SESSION_PENDING_CLASS)}>
       <Link href={href} rel="nofollow" className={postActionIconClassName}>
         <HeartIcon aria-hidden="true" />
         <span className="sr-only">{t('like')}</span>
@@ -57,8 +58,8 @@ export async function PostViewerActions({
     </div>
   );
   return (
-    <Suspense fallback={signIn}>
-      <ViewerActions postId={postId} signIn={signIn} likeCount={likeCount} />
+    <Suspense fallback={signIn(true)}>
+      <ViewerActions postId={postId} signIn={signIn(false)} likeCount={likeCount} />
     </Suspense>
   );
 }
