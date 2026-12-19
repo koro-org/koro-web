@@ -1,5 +1,5 @@
 import { ChevronDownIcon, SearchIcon, SlidersHorizontalIcon } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 
 import { fieldClasses } from '@/components/ui/field';
 import { Link } from '@/i18n/navigation';
@@ -10,6 +10,7 @@ import { CipBaglanti, CipGrubu, KaldirilabilirCip } from './cip';
 import { DateChips } from './date-chips';
 import { DATE_PARAM, type DatePreset } from './dates';
 import { FilterAutoSubmit } from './filter-auto-submit';
+import { FilterChipRow } from './filter-chip-row';
 import { compactQuery, withParam } from './filter-query';
 import { FilterPanelField, FilterSheet } from './filter-sheet';
 
@@ -153,6 +154,7 @@ export function FilterBar({
   className?: string;
 }) {
   const t = useTranslations('public.filters');
+  const format = useFormatter();
   const all = t('all');
   const searchName = search?.name ?? SEARCH_PARAM_DEFAULT;
   const dateParam = dates?.param ?? DATE_PARAM;
@@ -164,11 +166,26 @@ export function FilterBar({
     ...(dates ? { [dateParam]: dates.value } : {}),
     ...Object.fromEntries(chips.map((group) => [group.name, group.value])),
   });
-  const removable = [...fields, ...more].flatMap((field) => {
-    const text = optionLabel(field);
-    return text ? [{ field, text }] : [];
-  });
   const sheetFields = [...fields, ...more].filter((field) => !field.hidden);
+  // Tümü ve hızlı tarih bağlantıları yalnız tarih alanlarını sıfırlar.
+  const dateFields = sheetFields.filter((field) => field.kind === 'date');
+  const dateQuery = { ...query };
+  for (const field of dateFields) delete dateQuery[field.name];
+  const selectedDates = dateFields.filter((field) => field.value);
+  const removable = [...fields, ...more].flatMap((field) => {
+    const label = optionLabel(field);
+    if (!label) return [];
+    if (dates && field.kind === 'date') {
+      const [from, to] = selectedDates;
+      if (field !== from) return [];
+      const options = { dateStyle: 'long', timeZone: 'UTC' } as const;
+      const text = to?.value
+        ? format.dateTimeRange(new Date(label), new Date(to.value), options)
+        : `${field.label} · ${format.dateTime(new Date(label), options)}`;
+      return [{ field, text, removeQuery: dateQuery }];
+    }
+    return [{ field, text: label, removeQuery: withParam(query, field.name, undefined) }];
+  });
   const active = [...fields, ...more].filter((field) => field.value).length;
   const fallback = more.filter((field) => !field.hidden);
   // JS'siz bölmede olmayan değerler gizli alanla taşınır: düzenlenmeyen süzgeç, tarih çipi, tek seçimli çip.
@@ -200,7 +217,7 @@ export function FilterBar({
           className,
         )}
       >
-        <FilterAutoSubmit />
+        <FilterAutoSubmit dateParam={dateParam} />
         {Object.entries(hidden).map(([name, value]) => (
           <input key={name} type="hidden" name={name} value={value} />
         ))}
@@ -247,6 +264,7 @@ export function FilterBar({
           {sheetFields.length > 0 ? (
             <FilterSheet
               path={path}
+              dateParam={dateParam}
               fields={sheetFields}
               active={active}
               keep={compactQuery({
@@ -286,11 +304,12 @@ export function FilterBar({
         ) : null}
 
         {dates || chips.length > 0 ? (
-          <div className="-mx-(--kenar) flex min-w-0 flex-nowrap gap-2.5 overflow-x-auto px-(--kenar) py-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-1 lg:shrink-0">
+          <FilterChipRow>
             {dates ? (
               <DateChips
                 path={path}
-                query={query}
+                query={dateQuery}
+                custom={selectedDates.length > 0}
                 value={dates.value}
                 param={dateParam}
                 all={dates.all}
@@ -318,19 +337,19 @@ export function FilterBar({
                 })}
               </CipGrubu>
             ))}
-          </div>
+          </FilterChipRow>
         ) : null}
       </form>
 
       {Object.keys(query).length > 0 ? (
         <div className="mb-6 flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
           <ul aria-label={t('selected')} className="m-0 flex list-none flex-wrap gap-2 p-0">
-            {removable.map(({ field, text }) => (
+            {removable.map(({ field, text, removeQuery }) => (
               <li key={field.name}>
                 <KaldirilabilirCip
                   className="min-h-11 border-primary bg-primary px-4 text-[15px] text-primary-foreground hover:bg-primary/90"
                   label={t('remove', { label: text })}
-                  href={{ pathname: path, query: withParam(query, field.name, undefined) }}
+                  href={{ pathname: path, query: removeQuery }}
                 >
                   {text}
                 </KaldirilabilirCip>

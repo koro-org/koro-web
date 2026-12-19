@@ -5,7 +5,7 @@ import type { ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { getGetMyRegistrationResponseMock } from '@/lib/api/generated/endpoints/events/events.msw';
-import type { NotificationDTO } from '@/lib/api/generated/model';
+import type { NotificationDTO, RegistrationSelfDTO } from '@/lib/api/generated/model';
 import tr from '@/messages/tr.json';
 import { renderWithProviders } from '@/test/render';
 
@@ -28,31 +28,54 @@ const { NotificationList } = await import('@/features/notifications/components/n
 const SIGNED = 'https://s3.ornek.test/logo?sig=gizli';
 
 describe('Biletler satırı', () => {
-  it('"düzenleyen · yer · saat"', async () => {
-    const base = getGetMyRegistrationResponseMock();
-    const item = {
-      ...base,
-      event: {
-        ...base.event,
-        title: 'Kil Atölyesi',
-        location_name: 'Kulüp odası',
-        starts_at: '2026-12-07T15:30:00Z',
-        display_timezone: 'Europe/Istanbul' as const,
-        org: {
-          org_id: 'c1',
-          kind: 'club' as const,
-          name: 'Güzel Sanatlar Kulübü',
-          slug: 'gsk',
-          logo_url: SIGNED,
+  it.each([
+    ['tr', '18:00', '10:00'],
+    ['en', '06:00 PM', '10:00 AM'],
+  ] as const)(
+    '%s: iki uzun salon ve kulüp adı saatlerle aynı metne girmez',
+    async (locale, first, second) => {
+      const base = getGetMyRegistrationResponseMock();
+      const items = (
+        [
+          ['Söyleşi', 'Öğrenci Merkezi Çok Amaçlı Konferans Salonu', '2026-12-27T15:00:00Z'],
+          ['Kariyer Günleri', 'Merkez Kütüphane Etkinlik ve Eğitim Odası', '2026-12-29T07:00:00Z'],
+        ] as const
+      ).map(([title, location_name, starts_at], index): RegistrationSelfDTO => ({
+        ...base,
+        registration_id: `kayit-${index}`,
+        status: 'confirmed',
+        event: {
+          ...base.event,
+          title,
+          location_name,
+          starts_at,
+          status: 'published',
+          display_timezone: 'Europe/Istanbul',
+          org: {
+            org_id: 'c1',
+            kind: 'club',
+            name: 'Güzel Sanatlar ve Görsel İletişim Tasarımı Kulübü',
+            slug: 'gsk',
+            logo_url: SIGNED,
+          },
         },
-      },
-    };
-    const { container } = renderWithProviders(
-      (await RegistrationList({ items: [item] })) as ReactElement,
-    );
-    expect(screen.getByText('Güzel Sanatlar Kulübü · Kulüp odası · 18:30')).toBeTruthy();
-    expect(container.innerHTML).not.toContain(SIGNED);
-  });
+      }));
+      const { container } = renderWithProviders(await RegistrationList({ items }), { locale });
+      const rows = screen.getAllByRole('listitem');
+      expect(rows).toHaveLength(2);
+      items.forEach(({ registration_id, event }, index) => {
+        const row = within(rows[index]!);
+        const time = row.getByText(index === 0 ? first : second, { selector: 'time' });
+        expect(time.getAttribute('datetime')).toBe(event.starts_at);
+        expect(row.getByText(event.location_name!, { selector: 'p' })).toBeTruthy();
+        expect(row.getByText(event.org!.name, { selector: 'p' })).toBeTruthy();
+        expect(row.getByRole('link', { name: event.title }).getAttribute('href')).toBe(
+          `/biletler/${registration_id}`,
+        );
+      });
+      expect(container.innerHTML).not.toContain(SIGNED);
+    },
+  );
 });
 
 describe('bildirim kaynağı', () => {

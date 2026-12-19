@@ -28,6 +28,7 @@ import { useApiForm, useKeyTranslator } from '@/lib/forms/use-api-form';
 import { LOGIN_PATH } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 
+import { REGISTRATION_MINUTES, rememberRegistration } from '../pending-registration';
 import {
   PERSONA_CHOICES,
   registerBody,
@@ -56,11 +57,14 @@ type Step = 'persona' | 'account' | 'details';
 
 export function RegisterForm({
   next,
+  registrationEventId,
   intro,
   skipPersona = false,
 }: {
   /** Girişe dönüş yolu (`?next=`, `safeNextPath`'ten geçmiş); "Giriş yap" bağlantıları taşır. */
   next?: string;
+  /** Yalnız etkinliğin kayıt düğmesinden gelindiyse, okunan public etkinliğin kimliği. */
+  registrationEventId?: string;
   /** 1. adımın başındaki etkinlik özeti (etkinlikten gelindiyse). */
   intro?: ReactNode;
   /** Etkinlikten gelindi: kişi türü adımı yok (öğrenci). */
@@ -91,9 +95,16 @@ export function RegisterForm({
   const notices = useCurrentNotices(persona);
   const { mutateAsync } = useRegisterAccount();
   const login = next ? { pathname: LOGIN_PATH, query: { next } } : LOGIN_PATH;
+  const returnNote = registrationEventId ? (
+    <HesapMetin>{t('register.eventReturn', { minutes: REGISTRATION_MINUTES })}</HesapMetin>
+  ) : null;
 
   if (registered) {
-    return <Registered email={registered} login={login} />;
+    return (
+      <Registered email={registered} login={login} registrationEventId={registrationEventId}>
+        {returnNote}
+      </Registered>
+    );
   }
 
   // Go'nun e-posta/parola hatası 2. adımdayken gelirse alanlar 1. adımda görünür.
@@ -150,7 +161,10 @@ export function RegisterForm({
             throw error;
           }
         }}
-        onSuccess={(_, values) => setRegistered(values.email)}
+        onSuccess={(_, values) => {
+          rememberRegistration(registrationEventId);
+          setRegistered(values.email);
+        }}
       >
         {current === 'persona' ? (
           <>
@@ -190,6 +204,7 @@ export function RegisterForm({
               <TextField name="birth_date" type="date" autoComplete="bday" required />
             ) : null}
             <RegistrationNotices query={notices} audience={persona} />
+            {returnNote}
             <SubmitButton>{t('register.submit')}</SubmitButton>
           </>
         )}
@@ -255,9 +270,13 @@ function Adimlar({ current }: { current: 1 | 2 | 3 }) {
 function Registered({
   email,
   login,
+  registrationEventId,
+  children,
 }: {
   email: string;
   login: string | { pathname: string; query: Record<string, string> };
+  registrationEventId?: string;
+  children?: ReactNode;
 }) {
   const t = useTranslations('auth.register');
   const action = useApiAction();
@@ -266,13 +285,17 @@ function Registered({
     const result = await action.run(() =>
       withRateLimitMessage(ADDRESS_RATE_LIMITED, resendEmailVerification({ email })),
     );
-    if (result.ok) toast.success(t('resent'));
+    if (result.ok) {
+      rememberRegistration(registrationEventId);
+      toast.success(t('resent'));
+    }
   };
   return (
     <>
       <Adimlar current={3} />
       <HesapBaslik headingRef={focusOnMount}>{t('doneTitle')}</HesapBaslik>
       <HesapMetin role="status">{t('doneBody', { email })}</HesapMetin>
+      {children}
       <button
         type="button"
         className={buttonVariants({ variant: 'secondary', className: 'w-full' })}

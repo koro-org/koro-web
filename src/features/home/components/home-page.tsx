@@ -3,8 +3,8 @@ import { getTranslations } from 'next-intl/server';
 import { type ReactNode, Suspense } from 'react';
 
 import { BosDurum } from '@/components/koro/bos-durum';
-import { dayKey } from '@/components/koro/dates';
-import { HaftaCipleri, bosCipler } from '@/components/koro/hafta-cipleri';
+import { DATE_PARAM, dayKey } from '@/components/koro/dates';
+import { HaftaBaglantilari, HaftaCipleri, bosCipler } from '@/components/koro/hafta-cipleri';
 import { KoroIsaret } from '@/components/koro/koro-isaret';
 import { buttonVariants } from '@/components/ui/button';
 import { loadClubList } from '@/features/clubs/data';
@@ -19,6 +19,7 @@ import {
 } from '@/features/public/components/section-states';
 import { koroEventKart } from '@/features/public/event-cards';
 import { labelOr } from '@/features/public/labels';
+import { FROM_PARAM, TO_PARAM } from '@/features/public/list-filters';
 import { CLUBS_PATH, EVENTS_PATH, UNIVERSITIES_PATH } from '@/features/public/paths';
 import { loadUniversityDirectory, loadUniversityList } from '@/features/universities/data';
 import { Link } from '@/i18n/navigation';
@@ -32,7 +33,12 @@ import {
   HOME_UNIVERSITY_SIZE,
   HOME_WEEK_SIZE,
 } from '../blocks';
-import { loadNextUniversityEvent, loadNextWeekEvents, loadWeekEvents } from '../data';
+import {
+  loadNextUniversityEvent,
+  loadNextWeekEvents,
+  loadWeekEvents,
+  nextWeekRange,
+} from '../data';
 import { loadHomeRecommendations } from '../for-you';
 import { EtkinlikSeridi } from './etkinlik-seridi';
 import { HomeSearch } from './home-search';
@@ -80,12 +86,11 @@ export async function HomePage({
             {t('week.title')}
           </h2>
           <HaftaCipleri className="col-span-2 row-start-2 md:col-span-1 md:col-start-2 md:row-start-1" />
-          <Link
-            href={EVENTS_PATH}
+          <HaftaBaglantilari
+            href={{ pathname: EVENTS_PATH, query: { [DATE_PARAM]: 'bu-hafta' } }}
+            label={t('week.all')}
             className={cn(MORE_LINK, 'col-start-2 row-start-1 justify-self-end md:col-start-3')}
-          >
-            {t('week.all')}
-          </Link>
+          />
         </div>
         <Suspense fallback={<SectionLoading label={tEvents('loading')} />}>
           <ThisWeek now={now} />
@@ -196,7 +201,7 @@ async function ThisWeek({ now }: { now: number }) {
     );
   }
   const today = dayKey(now, AGENDA_TIME_ZONE);
-  const days = groupByDay(events, today);
+  const days = groupByDay(events, now);
   const empty = bosCipler(
     days.map(({ day }) => day),
     today,
@@ -243,8 +248,10 @@ async function NextWeek({ now }: { now: number }) {
   const result = await settleSection(() => loadNextWeekEvents(now, HOME_NEXT_WEEK_SIZE));
   if (!result.ok || !result.value || result.value.length === 0) return null;
   const t = await getTranslations('home.nextWeek');
+  const { from, to } = nextWeekRange(now);
+  const href = { pathname: EVENTS_PATH, query: { [FROM_PARAM]: from, [TO_PARAM]: to } };
   return (
-    <HomeSection id="haftaya" title={t('title')} more={{ href: EVENTS_PATH, label: t('all') }} band>
+    <HomeSection id="haftaya" title={t('title')} more={{ href, label: t('all') }} band>
       <ol className="m-0 grid list-none grid-cols-1 gap-3 p-0 lg:grid-cols-2 lg:gap-x-5">
         {result.value.map((event) => (
           <li key={`${event.kind}:${event.id}`} className="flex min-w-0">
@@ -315,7 +322,7 @@ async function Universities({ now }: { now: number }) {
       <ul className="m-0 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 lg:grid-cols-5">
         {page.items.map((university, i) => (
           <li key={university.universityId} className="flex min-w-0">
-            <UniversiteSiradaKarti university={university} next={next[i]} />
+            <UniversiteSiradaKarti university={university} next={next[i]} now={now} />
           </li>
         ))}
       </ul>
@@ -334,7 +341,7 @@ function HomeSection({
   id: string;
   className?: string;
   title: string;
-  more?: { href: string; label: string };
+  more?: { href: string | { pathname: string; query: Record<string, string> }; label: string };
   band?: boolean;
   children: ReactNode;
 }) {

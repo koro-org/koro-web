@@ -1,6 +1,7 @@
 import { faker } from '@faker-js/faker';
 import { http, HttpResponse, type HttpResponseResolver } from 'msw';
 
+import { addDays, dayKey } from '@/components/koro/dates';
 import {
   getAdminListClubClaimsMockHandler,
   getGetClubMockHandler,
@@ -294,6 +295,9 @@ const TAX_REVIEW_ROW: AdminOrgDTO = {
   },
 };
 
+// Gün listesi her koşuda iki ayrı güne yayılsın. Bugünkü etkinlik gün sonuna kadar sürer.
+const EVENT_TODAY = dayKey(Date.now(), 'Europe/Istanbul');
+const EVENT_TOMORROW = addDays(EVENT_TODAY, 1);
 const EVENT = getGetEventResponseMock({
   event_id: EVENT_ID,
   slug: EVENT_SLUG,
@@ -302,8 +306,8 @@ const EVENT = getGetEventResponseMock({
   visibility: 'public',
   status: 'published',
   format: 'in_person',
-  starts_at: '2026-12-10T09:00:00Z',
-  ends_at: '2026-12-10T15:00:00Z',
+  starts_at: `${EVENT_TODAY}T09:00:00Z`,
+  ends_at: `${EVENT_TODAY}T21:00:00Z`,
   display_timezone: 'Europe/Istanbul',
   location_name: 'Kongre Merkezi',
   address: undefined,
@@ -394,7 +398,25 @@ const EVENT_FORM = {
 } as unknown as EventFormDTO;
 
 /** Ana sayfa ve listeler (WEB-050): yaklaşan public etkinlik + kulüp kartı sabit (kart alanları rastgele kalmasın). */
-const EVENT_CARDS = { items: [EVENT], next_cursor: undefined };
+const NEXT_EVENT = {
+  ...EVENT,
+  event_id: '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c97',
+  slug: 'bilim-soylesisi',
+  title: 'Bilim Söyleşisi',
+  starts_at: `${EVENT_TOMORROW}T09:00:00Z`,
+  ends_at: `${EVENT_TOMORROW}T15:00:00Z`,
+};
+/** Ajanda bitiş gününü de içerir. Sonraki pencere yoklaması önceki kartları geri almamalı. */
+function eventCards(request: Request) {
+  const query = new URL(request.url).searchParams;
+  const from = query.get('starts_from');
+  const to = query.get('starts_to');
+  const items = [EVENT, NEXT_EVENT].filter((event) => {
+    const day = dayKey(event.starts_at, event.display_timezone);
+    return (!from || day >= from) && (!to || day <= to);
+  });
+  return byListQuery({ items, next_cursor: undefined }, request);
+}
 
 /** Süzgeçli liste testleri (WEB-069): bu aramalar boş sonuç ve sonraki sayfa verir. */
 export const NO_RESULT_QUERY = 'sonucsuz';
@@ -1278,7 +1300,7 @@ const IMPORTED_EVENT: ImportedEventDTO = {
   label: 'Otomatik toplandı',
   ended: false,
   title: IMPORTED_EVENT_TITLE,
-  starts_at: '2026-12-05T13:00:00Z',
+  starts_at: `${addDays(EVENT_TODAY, 10)}T13:00:00Z`,
   all_day: false,
   category: 'workshop',
   location_text: 'Mühendislik Fakültesi B-204',
@@ -1636,11 +1658,17 @@ export const fixtureHandlers = [
       { status: 404, headers: { 'Content-Type': 'application/problem+json' } },
     );
   }),
-  http.get('*/api/v1/imported-events', ({ request }) =>
-    new URL(request.url).searchParams.get('university_id') === UNIVERSITY_ID
-      ? HttpResponse.json({ items: [IMPORTED_EVENT] })
-      : undefined,
-  ),
+  http.get('*/api/v1/imported-events', ({ request }) => {
+    const query = new URL(request.url).searchParams;
+    const from = query.get('from');
+    const to = query.get('to');
+    const start = Date.parse(IMPORTED_EVENT.starts_at);
+    const matches =
+      query.get('university_id') === UNIVERSITY_ID &&
+      (!from || Date.parse(from) <= start) &&
+      (!to || start < Date.parse(to));
+    return HttpResponse.json({ items: matches ? [IMPORTED_EVENT] : [] });
+  }),
   http.get(`*/api/v1/orgs/${CLUB_ID}/imported-events`, () =>
     HttpResponse.json({
       items: [
@@ -1785,9 +1813,10 @@ export const fixtureHandlers = [
     const entry = Object.entries(ORGS).find(([, o]) => o.slug === params.slug);
     return org(entry ? entry[0] : CLUB_ID);
   }),
-  getGetEventMockHandler(({ params }) =>
-    params.eventId === MEMBERS_EVENT_ID ? MEMBERS_EVENT : EVENT,
-  ),
+  getGetEventMockHandler(({ params }) => {
+    if (params.eventId === MEMBERS_EVENT_ID) return MEMBERS_EVENT;
+    return params.eventId === NEXT_EVENT.event_id ? NEXT_EVENT : EVENT;
+  }),
   getGetEventFormMockHandler(EVENT_FORM),
   // Yasal taraf (WEB-059): şirket paneli yalnız alıcı tarafını, satıcı panelleri alacaklı tarafını çizer.
   getGetOrgLegalPartyMockHandler(({ params }) =>
@@ -1810,7 +1839,7 @@ export const fixtureHandlers = [
     String(params.orgId) === COMPANY_ID ? COMPANY_HOME : getGetOrgHomeSummaryResponseMock(),
   ),
   getGetUniversityStatsMockHandler(UNIVERSITY_STATS),
-  getListEventsMockHandler(({ request }) => byListQuery(EVENT_CARDS, request)),
+  getListEventsMockHandler(({ request }) => eventCards(request)),
   getListClubsMockHandler(({ request }) => byListQuery(CLUB_CARDS, request)),
   getListCompaniesMockHandler(({ request }) => byListQuery(COMPANY_CARDS, request)),
   getListCompanySectorsMockHandler({ items: COMPANY_SECTORS }),

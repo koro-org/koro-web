@@ -73,7 +73,7 @@ async function Agenda({
   count: number;
 }) {
   const today = dayKey(now, AGENDA_TIME_ZONE);
-  const window = agendaWindow({ from: filters.starts_from, to: filters.starts_to }, count, today);
+  const window = agendaWindow({ from: filters.starts_from, to: filters.starts_to }, count, now);
   const result = await settleSection(() => loadEventAgenda(filters, window));
   if (!result.ok) return <SectionError />;
   const agenda = result.value;
@@ -81,7 +81,7 @@ async function Agenda({
   const query = listFilterQuery(filters, EVENT_FILTER_PARAMS);
   return (
     <EventAgenda
-      days={groupByDay(agenda.events, today)}
+      days={groupByDay(agenda.events, window.now)}
       today={today}
       filtered={Object.keys(query).length > 0 || preset !== undefined}
       more={

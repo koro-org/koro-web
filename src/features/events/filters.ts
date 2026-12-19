@@ -74,8 +74,8 @@ export function readDatePreset(search: SearchParams): DatePreset | undefined {
 }
 
 /**
- * Liste sayfasının filtresi (WEB-098): alanlar + tarih çipi. Çip `baslangic`/`bitis`'ten önce gelir (WEB-097 notu):
- * çip varken gün alanları yok sayılır, aralık çipin aralığıdır (`now` istek anı, gün Türkiye saatinde).
+ * Pencerede ya da JS'siz formda seçilen geçerli gün, önceki gizli tarih çipinin yerini alır.
+ * Gün girilmemişse çip aralığı istek anında Türkiye saatinde çözülür.
  */
 export function readEventListFilters(
   search: SearchParams,
@@ -83,6 +83,7 @@ export function readEventListFilters(
   timeZone: string,
 ): { filters: EventFilters; preset?: DatePreset } {
   const filters = readEventFilters(search);
+  if (filters.starts_from || filters.starts_to) return { filters };
   const preset = readDatePreset(search);
   if (!preset) return { filters };
   const { from, to } = datePresetRange(preset, now, timeZone);

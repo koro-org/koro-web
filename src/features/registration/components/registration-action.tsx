@@ -1,8 +1,10 @@
 import { type ReactNode, Suspense } from 'react';
 
+import { CtaStatus } from '@/features/events/components/event-detail-parts';
 import { hasSessionCookie } from '@/lib/api/server';
 import { LOGIN_PATH, REGISTER_PATH } from '@/lib/routes';
 
+import { REGISTRATION_HASH } from '../return-path';
 import { loadViewerRegistration } from '../server/viewer';
 import { EventRegistration, RegistrationPending, RegistrationSignIn } from './event-registration';
 import type { RegistrationCalendar, RegistrationSummary } from './registration-parts';
@@ -29,7 +31,7 @@ export type RegistrationActionProps = {
  * istek başına bir kez okunur (React `cache`).
  */
 export async function RegistrationAction(props: RegistrationActionProps) {
-  const back = { next: props.returnPath };
+  const back = { next: props.returnPath + REGISTRATION_HASH };
   const signIn = (
     <RegistrationSignIn
       waitlist={props.waitlist}
@@ -63,5 +65,6 @@ async function ViewerAction({
   if (!(await hasSessionCookie())) return signIn;
   const viewer = await loadViewerRegistration(props.eventId);
   if (!viewer.signedIn) return signIn;
-  return <EventRegistration {...props} registration={viewer.registration} />;
+  if (viewer.closed) return <CtaStatus note={viewer.closed} />;
+  return <EventRegistration {...props} {...viewer.form} registration={viewer.registration} />;
 }

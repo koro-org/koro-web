@@ -28,7 +28,8 @@ export default async function Page({ params, searchParams }: Props) {
   ]);
   return (
     <RegisterForm
-      next={carried}
+      next={event?.registration?.path ?? carried}
+      registrationEventId={event?.registration?.eventId}
       skipPersona={event !== null}
       intro={
         event ? (

@@ -13,6 +13,7 @@ import { getListEventsMockHandler } from '@/lib/api/generated/endpoints/events/e
 import { getListImportedEventsMockHandler } from '@/lib/api/generated/endpoints/ingest/ingest.msw';
 import tr from '@/messages/tr.json';
 import { EVENT_ID, publicEvent } from '@/test/fixtures/public';
+import { installWeekStyles } from '@/test/hafta-styles';
 import { problem, server } from '@/test/msw';
 import { resetCacheCalls } from '@/test/next-cache';
 import { renderWithProviders } from '@/test/render';
@@ -121,6 +122,7 @@ async function openPage() {
 const section = (name: string) => screen.getByRole('region', { name });
 
 describe('/ (ana sayfa, WEB-098 → WEB-109 S1)', () => {
+  installWeekStyles();
   it('vitrin: tek başlık, alt cümle, arama hapı (arama + üniversite + Ara); `data-koro-vitrin`', async () => {
     mockLists();
     const { container } = await openPage();
@@ -165,7 +167,7 @@ describe('/ (ana sayfa, WEB-098 → WEB-109 S1)', () => {
       .getAllByRole('link')
       .map((a) => [a.textContent, a.getAttribute('href')]);
     expect(links).toEqual([
-      [T.week.all, '/etkinlikler'],
+      [T.week.all, '/etkinlikler?tarih=bu-hafta'],
       ['Kariyer söyleşisi', `/etkinlikler/toplanan/${IMPORTED_ID}`],
       ['Go atölyesi', `/etkinlikler/${EVENT_ID}-go-atolyesi`],
     ]);
@@ -175,16 +177,97 @@ describe('/ (ana sayfa, WEB-098 → WEB-109 S1)', () => {
     expect(container.querySelectorAll('#bu-hafta [data-gun]').length).toBeGreaterThan(0);
     // Bu hafta (bugün → Pazar) ve önümüzdeki hafta (Pazartesi → Pazar) ayrı okunur.
     const ranges = queries.events.map((q) => [q.get('starts_from'), q.get('starts_to')]);
-    expect(ranges).toContainEqual(['2026-12-02', '2026-12-06']);
+    expect(ranges).toContainEqual([null, null]);
     expect(ranges).toContainEqual(['2026-12-07', '2026-12-13']);
     expect(queries.imported.map((q) => q.get('to'))).toContain('2026-12-07T00:00:00+03:00');
+    radios[2]!.click();
+    expect(within(week).getByRole('link', { name: T.week.all }).getAttribute('href')).toBe(
+      '/etkinlikler?tarih=yarin',
+    );
+    expect(within(week).queryByRole('link', { name: 'Go atölyesi' })).toBeNull();
+    expect(within(week).getByRole('link', { name: 'Kariyer söyleşisi' })).toBeTruthy();
+  });
+
+  it('bu hafta bitenler düşer ve sürenler kalır, haftaya bağlantısı yalnız sonraki günleri açar', async () => {
+    mockLists();
+    server.use(
+      getListEventsMockHandler({
+        items: [
+          publicEvent({
+            event_id: '1',
+            title: 'Geçmiş',
+            starts_at: '2026-11-28T16:00:00Z',
+            ends_at: '2026-11-28T17:00:00Z',
+          }),
+          publicEvent({
+            event_id: '2',
+            title: 'Dünkü gece',
+            starts_at: '2026-12-01T20:30:00Z',
+            ends_at: '2026-12-02T11:00:00Z',
+          }),
+          publicEvent({
+            event_id: '3',
+            title: 'Haftaya',
+            starts_at: '2026-12-06T21:00:00Z',
+            ends_at: '2026-12-06T23:00:00Z',
+          }),
+        ],
+      } as never),
+      getListImportedEventsMockHandler({ items: [] }),
+    );
+    await openPage();
+    const week = within(section(T.week.title));
+    expect(week.getByRole('link', { name: 'Dünkü gece' })).toBeTruthy();
+    expect(week.getByText(tr.koro.event.ongoing)).toBeTruthy();
+    expect(week.queryByRole('link', { name: 'Haftaya' })).toBeNull();
+    expect(screen.queryByText('Geçmiş')).toBeNull();
+    const next = within(section(T.nextWeek.title));
+    expect(next.getByRole('link', { name: T.nextWeek.all }).getAttribute('href')).toBe(
+      '/etkinlikler?baslangic=2026-12-07&bitis=2026-12-13',
+    );
+  });
+
+  it('Sıradaki okulun ilk geçerli etkinliğidir, iki hafta ile sınırlanmaz', async () => {
+    mockLists();
+    const limits: string[] = [];
+    server.use(
+      getListEventsMockHandler(({ request }) => {
+        const query = new URL(request.url).searchParams;
+        if (query.get('university_id') !== UNIVERSITY_ID) return { items: [] };
+        limits.push(query.get('limit')!);
+        const ended = publicEvent({
+          title: 'Kapanan',
+          starts_at: '2026-12-02T06:00:00Z',
+          ends_at: '2026-12-02T10:00:00Z',
+        });
+        const next = publicEvent({
+          title: 'Ocak buluşması',
+          starts_at: '2027-01-05T06:00:00Z',
+          ends_at: '2027-01-05T08:00:00Z',
+        });
+        return { items: query.get('limit') === '1' ? [ended] : [ended, next] } as never;
+      }),
+      getListImportedEventsMockHandler({ items: [] }),
+    );
+    await openPage();
+    const schools = within(section(T.universities.title));
+    expect(schools.getByText('Ocak buluşması')).toBeTruthy();
+    expect(schools.getByText('5 Ocak')).toBeTruthy();
+    expect(schools.queryByText('Kapanan')).toBeNull();
+    expect(limits).toEqual(['1', '100']);
   });
 
   it('kulüpler, üniversiteler ("Sıradaki") ve iki yönlendirme; JSON-LD korunur', async () => {
-    mockLists();
+    const queries = mockLists();
     const { container } = await openPage();
 
     const universities = section(T.universities.title);
+    expect(within(universities).getByText('Kariyer söyleşisi')).toBeTruthy();
+    for (const requests of [queries.events, queries.imported]) {
+      expect(
+        requests.filter((q) => q.has('university_id')).map((q) => Object.fromEntries(q)),
+      ).toEqual([{ university_id: UNIVERSITY_ID, limit: '1' }]);
+    }
     expect(within(universities).getByRole('link', { name: 'YTÜ' }).getAttribute('href')).toBe(
       `/universiteler/${UNIVERSITY_ID}`,
     );

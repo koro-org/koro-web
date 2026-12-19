@@ -39,6 +39,7 @@ import { filled } from '@/lib/forms/schema';
 import { useApiForm, useKeyTranslator } from '@/lib/forms/use-api-form';
 import { safeNextPath } from '@/lib/routes';
 
+import { rememberRegistration } from '../pending-registration';
 import { ADDRESS_RATE_LIMITED } from '../rate-limit';
 import { HesapBaslik, HesapMetin, metinDugmeClassName } from './hesap';
 
@@ -112,7 +113,11 @@ export function LoginForm({
 }) {
   const [step, setStep] = useState<Step>({ kind: 'password' });
   const router = useRouter();
-  const done = onDone ?? (() => router.replace(safeNextPath(next)));
+  const done = () => {
+    rememberRegistration();
+    if (onDone) onDone();
+    else router.replace(safeNextPath(next));
+  };
 
   if (step.kind === 'mfa') {
     return (

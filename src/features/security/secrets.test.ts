@@ -22,7 +22,9 @@ import { describe, expect, it } from 'vitest';
  *   abonelik kimliği + hesap kimliğinin özeti (kimlik, uç nokta, anahtar yok; `web-push/client.test.ts`), çıkışta
  *   silinir. (WEB-095) panel yan menüsünün daralma tercihi `components/shell/panel-collapse.ts` yalnız tek görünüm
  *   çerezini yazar (`koro_panel_menu=dar`; kişisel veri ve kimlik yok, sunucu okumaz). (WEB-152) Instagram onayına
- *   giden kulüp `features/instagram/pending-club.ts` yalnız `sessionStorage`'da kulübün org kimliği, dönüşte silinir. Arayüz kodu (`features/`,
+ *   giden kulüp `features/instagram/pending-club.ts` yalnız `sessionStorage`'da kulübün org kimliği, dönüşte silinir.
+ *   Etkinlikten hesap açılışında `features/auth/pending-registration.ts` yalnız etkinlik UUID'sini doğrulama yollarına
+ *   30 dakikalığına yazar, başarıda siler (`pending-registration.test.ts`). Arayüz kodu (`features/`,
  *   `components/`) konsola yazdırmaz (sunucu kapanış logu `lib/shutdown.ts` bu kuralın dışında).
  */
 const src = fileURLToPath(new URL('../..', import.meta.url));
@@ -48,6 +50,7 @@ const CART_STORE = 'features/purchases/cart/store.ts';
 const WEB_PUSH_STORE = 'features/web-push/store.ts';
 const INSTAGRAM_CLUB_STORE = 'features/instagram/pending-club.ts';
 const PANEL_MENU_STORE = 'components/shell/panel-collapse.ts';
+const REGISTRATION_STORE = 'features/auth/pending-registration.ts';
 
 const ui = (path: string) => /^(features|components)\//.test(path);
 
@@ -123,16 +126,32 @@ describe('istemcide sır yok', () => {
     expect(text).toMatch(/openSignedDownload\(\(\) => downloadEventExport\([^)]*NO_STORE\)\)/);
   });
 
-  it('tarayıcı deposu ve konsol kullanılmaz (istisnalar: sepetin ve Instagram dönüşünün sessionStorage’ı, web push kaydının localStorage’ı, menü çerezi)', () => {
+  it('tarayıcı deposu ve konsol kullanılmaz (istisnalar: sepet, Instagram dönüşü, web push, menü ve etkinlik dönüşü)', () => {
     expect(
       offenders(
         /\b(localStorage|sessionStorage|indexedDB|document\.cookie)\b/,
         (path) =>
-          ![CART_STORE, WEB_PUSH_STORE, PANEL_MENU_STORE, INSTAGRAM_CLUB_STORE].includes(path),
+          ![
+            CART_STORE,
+            WEB_PUSH_STORE,
+            PANEL_MENU_STORE,
+            INSTAGRAM_CLUB_STORE,
+            REGISTRATION_STORE,
+          ].includes(path),
       ),
     ).toEqual([]);
     expect(offenders(/\bindexedDB\b/)).toEqual([]);
-    expect(offenders(/\bdocument\.cookie\b/)).toEqual([PANEL_MENU_STORE]);
+    expect(offenders(/\bdocument\.cookie\b/).sort()).toEqual([
+      PANEL_MENU_STORE,
+      REGISTRATION_STORE,
+    ]);
+    const registration = files.find(({ path }) => path === REGISTRATION_STORE)!.text;
+    expect(registration.match(/document\.cookie =/g)).toHaveLength(1);
+    expect(registration).toContain("const COOKIE = 'koro_kayit_etkinligi'");
+    expect(registration).toContain("const value = eventId && isUuid(eventId) ? eventId : ''");
+    expect(registration).toContain(
+      'document.cookie = `${COOKIE}=${value}; Path=${path}; Max-Age=${value ? MAX_AGE : 0}; SameSite=Lax${secure}`',
+    );
     // Menü çerezi yalnız görünüm tercihini yazar: tek ad, sabit değer.
     const menu = files.find(({ path }) => path === PANEL_MENU_STORE)!.text;
     expect(menu.match(/document\.cookie =/g)).toHaveLength(1);

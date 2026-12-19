@@ -114,10 +114,78 @@ describe('/etkinlikler (WEB-098)', () => {
     expect(within(today).getByText('Instagram')).toBeTruthy();
     expect(screen.queryByText('Otomatik toplandı')).toBeNull();
     expect(within(today).queryAllByRole('button')).toHaveLength(0);
-    expect(queries[0]?.get('starts_to')).toBe('2026-12-15');
+    expect(within(today).getByText(tr.koro.event.ongoing)).toBeTruthy();
+    expect(queries[0]?.has('starts_to')).toBe(false);
     expect(queries[0]?.has('starts_from')).toBe(false);
     // Pencerenin ardında kayıt yok: "Daha fazla göster" yok.
     expect(screen.queryByRole('link', { name: tr.events.agenda.more })).toBeNull();
+  });
+
+  it('gün seçilmedikçe Yarın korunur, elle seçilen tarih eski çipi gönderimden çıkarır', async () => {
+    server.use(
+      getListEventsMockHandler({ items: [] }),
+      getListImportedEventsMockHandler({ items: [] }),
+    );
+    await renderPage({ tarih: 'yarin' });
+    const form = screen.getByRole<HTMLFormElement>('search');
+    const formData = new FormData(form);
+    expect(formData.get('tarih')).toBe('yarin');
+    const from = within(form).getByLabelText<HTMLInputElement>(tr.public.filters.fromDate);
+    from.value = '2026-11-28';
+    const data = new FormData(form);
+    form.dispatchEvent(Object.assign(new Event('formdata'), { formData: data }));
+    expect(data.has('tarih')).toBe(false);
+    expect(data.get('baslangic')).toBe('2026-11-28');
+  });
+
+  it('Yarın ardından özel 28 Kasım seçimi o günün bitmiş etkinliğini gerçek gününde gösterir', async () => {
+    const queries: URLSearchParams[] = [];
+    server.use(
+      getListUniversitiesMockHandler({
+        items: [{ university_id: UNIVERSITY_ID, name: 'ODTÜ' }],
+      } as never),
+      getListEventsMockHandler(({ request }) => {
+        queries.push(new URL(request.url).searchParams);
+        return {
+          items: [
+            publicEvent({
+              title: 'Doğaçlama tiyatro',
+              starts_at: '2026-11-28T15:00:00Z',
+              ends_at: '2026-11-28T17:00:00Z',
+            }) as never,
+          ],
+        };
+      }),
+      getListImportedEventsMockHandler({ items: [] }),
+    );
+    await renderPage({
+      tarih: 'yarin',
+      baslangic: '2026-11-28',
+      bitis: '2026-11-28',
+      universite: UNIVERSITY_ID,
+    });
+    expect(queries.map((q) => Object.fromEntries(q))).toEqual([
+      {
+        starts_from: '2026-11-28',
+        starts_to: '2026-11-28',
+        university_id: UNIVERSITY_ID,
+        limit: '100',
+      },
+    ]);
+    const past = screen.getByRole('list', { name: /^Cumartesi 28 Kasım/ });
+    expect(within(past).getByRole('link', { name: 'Doğaçlama tiyatro' })).toBeTruthy();
+    expect(screen.queryByRole('list', { name: /^Bugün/ })).toBeNull();
+    const dates = screen.getByRole('group', { name: tr.public.filters.dates.label });
+    expect(dates.querySelector('[aria-current]')).toBeNull();
+    expect(
+      screen.getByRole('link', { name: '28 Kasım 2026 filtresini kaldır' }).getAttribute('href'),
+    ).toBe(`/etkinlikler?universite=${UNIVERSITY_ID}`);
+    expect(
+      within(dates).getByRole('link', { name: tr.public.filters.dates.all }).getAttribute('href'),
+    ).toBe(`/etkinlikler?universite=${UNIVERSITY_ID}`);
+    expect(
+      within(dates).getByRole('link', { name: tr.public.filters.dates.today }).getAttribute('href'),
+    ).toBe(`/etkinlikler?universite=${UNIVERSITY_ID}&tarih=bugun`);
   });
 
   it('tarih çipi aralığı okur, seçili çip işaretli; çip aralığında devam bağlantısı yok', async () => {

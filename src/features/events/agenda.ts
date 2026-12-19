@@ -24,11 +24,12 @@ export function readWindowCount(search: SearchParams): number {
 }
 
 /**
- * Okunacak gün aralığı. `from` yoksa başlangıç sınırı da yok: Go'nun varsayılanı (bitmemiş etkinlikler) sürmekte olanları
- * da getirir; pencere bugünden sayılır. `to` (iki uç dahil) kullanıcının bitişi pencereden önceyse pencere orada biter
- * (`bounded`: devamı yok).
+ * İki uç dahil. Bugünden başlayan pencerede önceki günden sürenleri de alırız. Açıkça geçmişi
+ * kapsayan bir aralıkta bitiş saati aranmaz ve kartlar gerçek başlangıç gününde kalır.
  */
 export type AgendaWindow = {
+  /** Yaklaşanlar için istek anı. Geçmiş aramasında yok. Önbellek anahtarına girmez. */
+  now?: number;
   from?: string;
   to: string;
   /** Pencere kullanıcının bitiş gününe dayandı: "Daha fazla göster" yok. */
@@ -40,11 +41,16 @@ export type AgendaWindow = {
 export function agendaWindow(
   range: { from?: string; to?: string },
   count: number,
-  today: string,
+  now: number,
 ): AgendaWindow {
+  const today = dayKey(now, AGENDA_TIME_ZONE);
   const start = range.from ?? today;
   const end = addDays(start, WINDOW_DAYS * count - 1);
-  const base = range.from ? { from: range.from } : {};
+  const historical = start < today || (range.to !== undefined && range.to < today);
+  const base = {
+    ...(historical ? {} : { now }),
+    ...(start !== today ? { from: start } : {}),
+  };
   if (range.to && range.to <= end) return { ...base, to: range.to, bounded: true };
   return { ...base, to: end, bounded: false, ...(range.to ? { limit: range.to } : {}) };
 }
@@ -52,22 +58,23 @@ export function agendaWindow(
 /** Bir günün etkinlikleri; `day` YYYY-MM-DD (Türkiye saati). */
 export type AgendaDay = { day: string; events: EtkinlikKartiVerisi[] };
 
-/**
- * Gün başlıklarına gruplar (girdi başlangıca göre sıralı: `sortEventCards`). Bugünden önce başlamış, sürmekte olan etkinlik "Bugün"ün altına girer:
- * keşif listesinde geçmiş gün başlığı yok.
- */
-export function groupByDay(
-  events: readonly EtkinlikKartiVerisi[],
-  today: string,
-  timeZone = AGENDA_TIME_ZONE,
-): AgendaDay[] {
+/** Önbellekteyken bitenler de düşer. Toplananlarda bitiş yoksa Go listesindeki gibi başlangıç esas. */
+export function isUpcoming(event: Pick<EtkinlikKartiVerisi, 'startsAt' | 'endsAt'>, now: number) {
+  return Date.parse(event.endsAt ?? event.startsAt) > now;
+}
+
+/** Sıralı kartları günlere ayırır. Yalnız yaklaşan listesinde dünden sürenler "Bugün" altında. */
+export function groupByDay(events: readonly EtkinlikKartiVerisi[], now?: number): AgendaDay[] {
+  const today = now === undefined ? undefined : dayKey(now, AGENDA_TIME_ZONE);
   const days: AgendaDay[] = [];
   for (const event of events) {
-    const start = dayKey(event.startsAt, timeZone);
-    const day = start < today ? today : start;
+    if (now !== undefined && !isUpcoming(event, now)) continue;
+    const start = dayKey(event.startsAt, AGENDA_TIME_ZONE);
+    const day = today && start < today ? today : start;
+    const card = day === start ? event : { ...event, ongoing: true };
     const last = days.at(-1);
-    if (last?.day === day) last.events.push(event);
-    else days.push({ day, events: [event] });
+    if (last?.day === day) last.events.push(card);
+    else days.push({ day, events: [card] });
   }
   return days;
 }

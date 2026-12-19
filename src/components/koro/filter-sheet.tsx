@@ -6,6 +6,7 @@ import { fieldClasses } from '@/components/ui/field';
 import { Link } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
 
+import { FilterAutoSubmit } from './filter-auto-submit';
 import type { FilterField } from './filter-bar';
 import { KoroSheet, KoroSheetClose, KoroSheetContent, KoroSheetTrigger } from './koro-sheet';
 
@@ -101,11 +102,13 @@ export function FilterPanelField({
  */
 export function FilterSheet({
   path,
+  dateParam,
   fields,
   active,
   keep,
 }: {
   path: string;
+  dateParam: string;
   fields: readonly FilterField[];
   /** Değeri olan alan sayısı: "Filtre (2)". */
   active: number;
@@ -140,6 +143,7 @@ export function FilterSheet({
         }
       >
         <form id={FORM_ID} method="get" aria-label={t('sheet')} className="contents">
+          <FilterAutoSubmit dateParam={dateParam} />
           {Object.entries(keep).map(([name, value]) => (
             <input key={name} type="hidden" name={name} value={value} />
           ))}

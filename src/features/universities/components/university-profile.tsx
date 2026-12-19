@@ -6,7 +6,7 @@ import { Suspense } from 'react';
 import { BosDurum } from '@/components/koro/bos-durum';
 import { dayKey } from '@/components/koro/dates';
 import type { EtkinlikKartiVerisi } from '@/components/koro/etkinlik-karti';
-import { bosCipler, HaftaCipleri } from '@/components/koro/hafta-cipleri';
+import { bosCipler, HaftaBaglantilari, HaftaCipleri } from '@/components/koro/hafta-cipleri';
 import { KulupBasligi } from '@/components/koro/kulup-basligi';
 import { ClubListCard } from '@/features/clubs/components/club-list-card';
 import { AGENDA_TIME_ZONE, groupByDay } from '@/features/events/agenda';
@@ -188,7 +188,8 @@ async function CampusEventSections({
   ]);
   const result = await settleSection(load);
   const today = dayKey(now, AGENDA_TIME_ZONE);
-  const days = result.ok ? groupByDay(result.value.cards, today) : [];
+  const days = result.ok ? groupByDay(result.value.cards, now) : [];
+  const moreClass = cn(MORE_LINK, 'col-start-2 row-start-1 justify-self-end md:col-start-3');
   const empty = bosCipler(
     days.map(({ day }) => day),
     today,
@@ -202,14 +203,15 @@ async function CampusEventSections({
             {t('upcoming')}
           </h2>
           {days.length > 0 ? (
-            <HaftaCipleri className="col-span-2 row-start-2 md:col-span-1 md:col-start-2 md:row-start-1" />
-          ) : null}
-          <Link
-            href={more}
-            className={cn(MORE_LINK, 'col-start-2 row-start-1 justify-self-end md:col-start-3')}
-          >
-            {tHome('all')}
-          </Link>
+            <>
+              <HaftaCipleri className="col-span-2 row-start-2 md:col-span-1 md:col-start-2 md:row-start-1" />
+              <HaftaBaglantilari href={more} label={tHome('all')} className={moreClass} />
+            </>
+          ) : (
+            <Link href={more} className={moreClass}>
+              {tHome('all')}
+            </Link>
+          )}
         </div>
         {!result.ok ? (
           <SectionError />
