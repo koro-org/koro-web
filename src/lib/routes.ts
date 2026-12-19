@@ -36,6 +36,17 @@ export const PASSWORD_RESET_PATH = '/sifre-sifirla';
  * içinde, belirteç URL parçasında kalır); korumalı önek değildir, arama motoruna kapalıdır.
  */
 export const INVITATION_ACCEPT_PATH = '/davet';
+/**
+ * Kulübün Instagram hesabını bağlarken onaydan dönülen tek sabit adres (WEB-152; Go `INGEST_INSTAGRAM_REDIRECT_URL`,
+ * harfi harfine). Oturumsuz da açılır (korumalı önek değil), arama motoruna kapalı, girişten dönüş hedefi olamaz;
+ * sorgusunu proxy adres parçasına taşır (`features/instagram/return-address.ts`).
+ */
+export const INSTAGRAM_RETURN_PATH = '/instagram-baglantisi';
+/**
+ * Instagram veri silme talebinin herkese açık açıklaması (WEB-152; Go `INGEST_INSTAGRAM_DELETION_URL`, `?code=<onay
+ * kodu>` Go'dan). Oturumsuz, arama motoruna kapalı; kodu proxy adres parçasına taşır.
+ */
+export const INSTAGRAM_DELETION_PATH = '/instagram-veri-silme';
 /** Girişten sonra varsayılan hedef. */
 export const HOME_AFTER_LOGIN = '/panel';
 
@@ -172,6 +183,7 @@ export const AUTH_PATHS = [
   VERIFY_EMAIL_PATH,
   PASSWORD_RESET_PATH,
   INVITATION_ACCEPT_PATH,
+  INSTAGRAM_RETURN_PATH,
   '/auth',
   '/invitations',
 ] as const;

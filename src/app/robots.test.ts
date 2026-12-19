@@ -85,6 +85,8 @@ describe('robots.txt', () => {
         '/giris',
         '/auth/verify-email',
         '/abonelikten-cik/abc',
+        '/instagram-baglantisi',
+        '/instagram-veri-silme',
       ]) {
         expect(allowed(rules, `${prefix}${path}`), `${prefix}${path}`).toBe(false);
       }

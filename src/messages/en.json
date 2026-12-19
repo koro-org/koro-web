@@ -3518,7 +3518,16 @@
       "not_fetchable": "This adapter does not fetch pages (placeholder).",
       "invalid_state": "The record is not in a state for this action.",
       "unknown_pilot": "This pilot university is not known.",
-      "account_opted_out": "This account’s owner asked that it not be read. The source cannot be added or turned on until the opt-out is taken back."
+      "account_opted_out": "This account’s owner asked that it not be read. It cannot be read until that request is taken back.",
+      "account_connected": "The club connected this account; it is read through the connection.",
+      "account_withdrawn": "The account’s owner had its data deleted; it is read again only if the club connects it.",
+      "instagram_code_refused": "Instagram did not confirm the connection. Start again from the panel.",
+      "instagram_connected_elsewhere": "This Instagram account is connected to another club.",
+      "instagram_not_connected": "The club’s Instagram connection has ended; the club must connect it again.",
+      "instagram_off": "Connecting Instagram is turned off right now.",
+      "instagram_other_account": "The club is connected to another Instagram account. Disconnect that one first.",
+      "instagram_permission_missing": "Permission to read the posts was not given. Start again and leave it on.",
+      "instagram_state_invalid": "This connection request has expired. Start again from the panel."
     },
     "page": {
       "invalid_cursor": "The rest of the list could not be opened. Reload the page and start from the top."
@@ -8940,7 +8949,9 @@
         "content_mismatch": "site seems to have changed hands",
         "optout": "the account’s owner asked not to be read",
         "match_review": "waiting for its club match",
-        "linktree_off": "reading Linktree is off"
+        "linktree_off": "reading Linktree is off",
+        "connected": "connected by the club",
+        "disconnected": "the club’s connection ended"
       },
       "health": {
         "healthy": "Healthy",
@@ -9125,7 +9136,7 @@
           "title": "Add source",
           "kind": "Kind",
           "adapter": "Adapter",
-          "adapterHint": "instagram_graph and manual_paste are placeholders and fetch no page.",
+          "adapterHint": "manual_paste is a placeholder and fetches no page. instagram_graph is not added by hand; the club connects its account in its panel.",
           "url": "Address",
           "urlHint": "For YouTube: the channel page (youtube.com/channel/UC…), its @ name or its feed address.",
           "label": "Name",
@@ -9913,6 +9924,60 @@
       "manage": "Manage the event",
       "openForm": "Open the form",
       "ended": "Ended"
+    }
+  },
+  "instagram": {
+    "title": "Instagram account",
+    "intro": "Connect your account and the events in its posts appear on Koro.",
+    "consent": "We read only the club’s own posts, never comments, likes, followers or messages. A business or creator account is needed. You can disconnect at any time.",
+    "noticeLink": "Privacy notice",
+    "connect": "Connect Instagram",
+    "reconnect": "Connect again",
+    "disconnect": "Disconnect",
+    "disconnectConfirm": "Koro will no longer read this account. Events already listed stay. Disconnect it?",
+    "removed": {
+      "revoked": "Disconnected.",
+      "manual": "Disconnected. You can also remove Koro under “Apps and websites” in Instagram’s settings."
+    },
+    "status": {
+      "connected": "Connected",
+      "notReading": "Not being read now",
+      "broken": "Connection lost"
+    },
+    "lastRead": "Last read: {time}",
+    "neverRead": "Not read yet",
+    "ended": {
+      "deauthorized": "Koro’s access was removed on Instagram.",
+      "refused": "Instagram no longer accepts the access.",
+      "expired": "The access expired.",
+      "claimed": "The club has a new admin.",
+      "idle": "The connection was closed because the account was not read for two weeks.",
+      "moved": "The account was connected to another club; the events collected from it were deleted."
+    },
+    "return": {
+      "title": "Instagram connection",
+      "working": "Connecting your account…",
+      "backLink": "Back to the club panel",
+      "connectedTitle": "Instagram connected",
+      "connectedBody": "Posts of @{username} will be read.",
+      "deniedTitle": "Permission not given",
+      "deniedBody": "Your account was not connected. You can start again from the panel.",
+      "failedTitle": "Could not connect Instagram",
+      "refusedBody": "Instagram did not complete the request. Start again from the panel.",
+      "incompleteTitle": "Connection not completed",
+      "incompleteBody": "Check the account in the panel and start again if needed.",
+      "signInTitle": "You are signed out",
+      "signInBody": "Sign in, then start again from the panel.",
+      "signInLink": "Sign in"
+    },
+    "deletion": {
+      "title": "Deletion of Instagram data",
+      "what": "On your request, Koro’s access to your account, the events collected from it and their posters are deleted. Events the club created on Koro itself stay.",
+      "when": "Deletion is usually done at once. If it fails, it is tried again every hour.",
+      "code": "Your confirmation code",
+      "contact": "If something is wrong, write to us with your code:",
+      "requestLink": "Make a data protection request",
+      "noticeLink": "Privacy notice"
     }
   }
 }

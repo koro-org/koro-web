@@ -16,6 +16,10 @@ import {
   CONVERSATION_ID,
   CONVERSATION_SUBJECT,
   FEED_KIND_CURSOR,
+  INSTAGRAM_BROKEN_SESSION_VALUE,
+  INSTAGRAM_CONNECTED_SESSION_VALUE,
+  INSTAGRAM_DELETION_CODE,
+  INSTAGRAM_USERNAME,
   INTERESTED_REPORT_ID,
   LOGIN_REFUSED,
   MATCH_SOURCES,
@@ -1488,6 +1492,35 @@ test.describe('oturumlu', () => {
           text_sha256: CONSENT_RENEWAL_NOTICE.body_sha256,
         },
       ]);
+  });
+
+  test('kulübün Instagram bağlantısı (WEB-152): bağlı + kaldırma onayı, kopuk', async ({
+    page,
+    context,
+  }) => {
+    const I = tr.instagram;
+    const path = `/kulup/${CLUB_ID}/etkinlik-onerileri`;
+    const section = page.getByRole('region', { name: I.title, exact: true });
+    await context.setExtraHTTPHeaders({
+      cookie: `__Host-koro_session=${INSTAGRAM_CONNECTED_SESSION_VALUE}`,
+    });
+    await audit(page, path);
+    await expect(section.getByText(`@${INSTAGRAM_USERNAME}`)).toBeVisible();
+    await section.getByRole('button', { name: I.disconnect, exact: true }).click();
+    await expect(section.getByText(I.disconnectConfirm, { exact: true })).toBeVisible();
+    await expectPageChecks(page, `${path} (kaldırma onayı)`);
+
+    await context.setExtraHTTPHeaders({
+      cookie: `__Host-koro_session=${INSTAGRAM_BROKEN_SESSION_VALUE}`,
+    });
+    await audit(page, path);
+    await expect(section.getByText(I.ended.expired, { exact: true })).toBeVisible();
+    await expect(section.getByRole('button', { name: I.reconnect, exact: true })).toBeVisible();
+
+    // Onay kodu uzun ve bölünmesiz: 360 px'te taşmamalı (kodsuz hâl rota envanterinde).
+    await page.goto(`/instagram-veri-silme#code=${INSTAGRAM_DELETION_CODE}`);
+    await expect(page.getByText(INSTAGRAM_DELETION_CODE, { exact: true })).toBeVisible();
+    await expectPageChecks(page, '/instagram-veri-silme (onay kodu)');
   });
 
   test('hesap menüsü ve alt çubuk (WEB-094)', async ({ page }) => {

@@ -74,6 +74,12 @@ Orval (`orval.config.ts`) üretir: TanStack Query hook'ları + istek fonksiyonla
   Aynı adres hem e-posta altbilgisi (GET → sayfa) hem `List-Unsubscribe-Post` (RFC 8058 POST → proxy iç yeniden yazımı
   → `/api/one-click-unsubscribe/<belirteç>` → Go `confirmUnsubscribe`). Yeni env yok; iç hedef `/api/*` altında olduğu
   için Traefik'ten dışarı açılmaz. Web, Go'ya istemcinin `X-Forwarded-For`'unu iletir (Go'nun IP başına sınırı).
+- **Instagram sayfaları** (WEB-152, BE-226): Go `INGEST_INSTAGRAM_REDIRECT_URL=https://<site>/instagram-baglantisi`
+  (onaydan dönüş; harfi harfine, Meta uygulamasında da aynı) ve `INGEST_INSTAGRAM_DELETION_URL=https://<site>/instagram-veri-silme`
+  (veri silme açıklaması, sorgusuz; `?code=`'u Go ekler). İkisi de `?code=…` ile açılır: web'in önündeki vekil bu
+  yolların (`/en/…` dahil) **sorgusunu loglamaz** (erişim logu, WAF) ve `Location` yanıt başlığını da yazmaz (web sorguyu
+  303 ile adres parçasına taşır); yanıtlar `no-store`, vekil önbelleğe almaz. Web'de yeni env yok; silme sayfasındaki
+  iletişim `KORO_BOT_CONTACT`'tır (boşsa satır çizilmez).
 - CI imajı derler ve `scripts/docker-smoke.sh` ile bu sözleşmeyi sınar (PR'da gönderim yok).
 
 ### İmaj ve dağıtım hattı (OPS-008)

@@ -38,7 +38,7 @@ const createSchema = z.object({
   interval_hours: blankAsUndefined(z.coerce.number().pipe(C.interval_hours.unwrap()).optional()),
 });
 
-/** Kaynak türleri ve adaptörler sözleşmeden (yer tutucu adaptörler — `instagram_graph`, `manual_paste` — Go'da getirmez). */
+/** Kaynak türleri ve adaptörler sözleşmeden (`manual_paste` yer tutucudur; `instagram_graph`'ı yalnız kulüp bağlar, elle ekleme Go'da 422). */
 export const SOURCE_ADAPTERS = C.adapter.options;
 
 /**

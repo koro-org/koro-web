@@ -1,6 +1,7 @@
 import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
 
+import { INSTAGRAM_HEADER_RULES } from './src/features/instagram/proxy-rules';
 import { UNSUBSCRIBE_HEADER_RULES } from './src/features/unsubscribe/link';
 import { htmlLimitedBots } from './src/lib/html-limited-bots';
 import { REQUEST_LOG_IGNORE } from './src/lib/request-log';
@@ -43,7 +44,12 @@ const nextConfig: NextConfig = {
   // parametresi taşıyan adresleri (WEB-051: `?password=…`; proxy bunları 303 ile temizler) yazmaz (üretim sunucusu
   // istek logu tutmaz).
   async headers() {
-    return [{ source: '/:path*', headers: securityHeaders }, ...UNSUBSCRIBE_HEADER_RULES];
+    return [
+      { source: '/:path*', headers: securityHeaders },
+      ...UNSUBSCRIBE_HEADER_RULES,
+      // Instagram onayından dönüş ve veri silme açıklaması (WEB-152): adres kod taşıyarak gelir.
+      ...INSTAGRAM_HEADER_RULES,
+    ];
   },
   logging: { incomingRequests: { ignore: REQUEST_LOG_IGNORE } },
   // Go'nun e-posta bağlantıları (`/auth/verify-email#token=…` …) → Türkçe sayfalar. Geçici (307): hedef sayfa

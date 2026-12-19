@@ -3518,7 +3518,16 @@
       "not_fetchable": "Bu adaptör sayfa getirmez (yer tutucu).",
       "invalid_state": "Kayıt bu işlem için uygun durumda değil.",
       "unknown_pilot": "Bu pilot üniversite tanınmıyor.",
-      "account_opted_out": "Bu hesabın sahibi okunmamasını istedi. Çıkış geri alınmadan kaynak eklenemez ya da açılamaz."
+      "account_opted_out": "Bu hesabın sahibi okunmamasını istedi. İstek geri alınmadan hesap okunamaz.",
+      "account_connected": "Kulüp bu hesabı bağladı; hesap bağlantı üzerinden okunuyor.",
+      "account_withdrawn": "Hesap sahibi verisini sildirdi; yalnız kulüp yeniden bağlarsa okunur.",
+      "instagram_code_refused": "Instagram bağlantıyı onaylamadı. Panelden yeniden başlat.",
+      "instagram_connected_elsewhere": "Bu Instagram hesabı başka bir kulübe bağlı.",
+      "instagram_not_connected": "Kulübün Instagram bağlantısı sona erdi; kulübün yeniden bağlaması gerekir.",
+      "instagram_off": "Instagram bağlama şu an kapalı.",
+      "instagram_other_account": "Kulüp başka bir Instagram hesabına bağlı. Önce o bağlantıyı kaldır.",
+      "instagram_permission_missing": "Gönderileri okuma izni verilmedi. Yeniden başlatıp izni açık bırak.",
+      "instagram_state_invalid": "Bağlama isteğinin süresi doldu. Panelden yeniden başlat."
     },
     "page": {
       "invalid_cursor": "Listenin devamı açılamadı. Sayfayı yenileyip baştan başla."
@@ -8940,7 +8949,9 @@
         "content_mismatch": "site el değiştirmiş görünüyor",
         "optout": "hesap sahibi okunmamasını istedi",
         "match_review": "eşleme onayı bekliyor",
-        "linktree_off": "Linktree okuması kapalı"
+        "linktree_off": "Linktree okuması kapalı",
+        "connected": "kulüp bağladı",
+        "disconnected": "kulüp bağlantısı sona erdi"
       },
       "health": {
         "healthy": "Sağlıklı",
@@ -9125,7 +9136,7 @@
           "title": "Kaynak ekle",
           "kind": "Tür",
           "adapter": "Adaptör",
-          "adapterHint": "instagram_graph ve manual_paste yer tutucudur, sayfa getirmez.",
+          "adapterHint": "manual_paste yer tutucudur, sayfa getirmez. instagram_graph elle eklenmez; kulüp hesabını panelinden bağlar.",
           "url": "Adres",
           "urlHint": "YouTube için kanal sayfası (youtube.com/channel/UC…), @ adı ya da besleme adresi.",
           "label": "Ad",
@@ -9913,6 +9924,60 @@
       "manage": "Etkinliği yönet",
       "openForm": "Formu aç",
       "ended": "Sona erdi"
+    }
+  },
+  "instagram": {
+    "title": "Instagram hesabı",
+    "intro": "Hesabını bağla, gönderilerindeki etkinlikler Koro’da görünsün.",
+    "consent": "Yalnız kulübün kendi gönderilerini okuruz; yorum, beğeni, takipçi ve mesajları okumayız. İşletme ya da içerik üreticisi hesabı gerekir. Bağlantıyı istediğin an kaldırabilirsin.",
+    "noticeLink": "Aydınlatma metni",
+    "connect": "Instagram’ı bağla",
+    "reconnect": "Yeniden bağla",
+    "disconnect": "Bağlantıyı kaldır",
+    "disconnectConfirm": "Koro bu hesabı artık okumayacak. Listelenen etkinlikler kalır. Bağlantı kaldırılsın mı?",
+    "removed": {
+      "revoked": "Bağlantı kaldırıldı.",
+      "manual": "Bağlantı kaldırıldı. Instagram ayarlarındaki “Uygulamalar ve internet siteleri” bölümünden Koro’yu da kaldırabilirsin."
+    },
+    "status": {
+      "connected": "Bağlı",
+      "notReading": "Şu an okunmuyor",
+      "broken": "Bağlantı koptu"
+    },
+    "lastRead": "Son okuma: {time}",
+    "neverRead": "Henüz okunmadı",
+    "ended": {
+      "deauthorized": "Koro’nun erişimi Instagram’dan kaldırıldı.",
+      "refused": "Instagram erişimi artık kabul etmiyor.",
+      "expired": "Erişimin süresi doldu.",
+      "claimed": "Kulübün yönetimi değişti.",
+      "idle": "Hesap iki hafta okunmadığı için bağlantı kapatıldı.",
+      "moved": "Hesap başka bir kulübe bağlandı; bu hesaptan toplanan etkinlikler silindi."
+    },
+    "return": {
+      "title": "Instagram bağlantısı",
+      "working": "Hesabın bağlanıyor…",
+      "backLink": "Kulüp paneline dön",
+      "connectedTitle": "Instagram bağlandı",
+      "connectedBody": "@{username} hesabının gönderileri okunacak.",
+      "deniedTitle": "Onay verilmedi",
+      "deniedBody": "Hesabın bağlanmadı. İstersen panelden yeniden başlatabilirsin.",
+      "failedTitle": "Instagram bağlanamadı",
+      "refusedBody": "Instagram isteği tamamlamadı. Panelden yeniden başlat.",
+      "incompleteTitle": "Bağlantı tamamlanmadı",
+      "incompleteBody": "Hesabın durumuna panelden bakabilir, gerekirse yeniden başlatabilirsin.",
+      "signInTitle": "Oturumun kapanmış",
+      "signInBody": "Giriş yap, sonra panelden yeniden başlat.",
+      "signInLink": "Giriş yap"
+    },
+    "deletion": {
+      "title": "Instagram verilerinin silinmesi",
+      "what": "Talebin üzerine Koro’nun hesabına erişimi, hesabından toplanan etkinlikler ve afişleri silinir. Kulübün Koro’da kendi açtığı etkinlikler kalır.",
+      "when": "Silme çoğunlukla hemen biter. Aksarsa her saat yeniden denenir.",
+      "code": "Onay kodun",
+      "contact": "Sorun olursa kodunla birlikte yaz:",
+      "requestLink": "KVKK başvurusu yap",
+      "noticeLink": "Aydınlatma metni"
     }
   }
 }
