@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { PanelBaslik, PanelSayfa } from '@/components/koro/panel/panel-p2';
 import { openEventPage } from '@/features/events-manage/server/event';
 import { FormBuilder } from '@/features/form-builder/components/form-builder';
 import { fetchMineVersioned } from '@/features/me/server/fetch';
@@ -31,14 +32,16 @@ export default async function Page({ params }: Props) {
     const locked = event.data.status === 'cancelled' || event.data.status === 'completed';
     return (
       <main id="main">
-        <h1>{t('title')}</h1>
-        <FormBuilder
-          eventId={id}
-          draft={draft.data}
-          published={published?.schema ?? null}
-          etag={draft.etag}
-          locked={locked}
-        />
+        <PanelSayfa>
+          <PanelBaslik>{t('title')}</PanelBaslik>
+          <FormBuilder
+            eventId={id}
+            draft={draft.data}
+            published={published?.schema ?? null}
+            etag={draft.etag}
+            locked={locked}
+          />
+        </PanelSayfa>
       </main>
     );
   });

@@ -2,7 +2,9 @@ import 'server-only';
 
 import { getTranslations } from 'next-intl/server';
 
+import { Ikincil, PanelBaslik, PanelSayfa, YalinKart } from '@/components/koro/panel/panel-p2';
 import { buttonVariants } from '@/components/ui/button';
+import { fieldClasses } from '@/components/ui/field';
 import { Notice } from '@/components/ui/notice';
 import { fetchMine } from '@/features/me/server/fetch';
 import { ORG_PAGE_SIZE, type SearchParams } from '@/features/org/list';
@@ -47,48 +49,76 @@ export async function renderOrgAudit(ctx: OrgContext, search: SearchParams): Pro
   }
   return (
     <main id="main">
-      <h1>{t('title')}</h1>
-      <p>{t('intro', { days: AUDIT_MAX_DAYS })}</p>
-      <form method="get" aria-label={t('filterLabel')}>
-        <p>
-          <label htmlFor="audit-from">{t('from')}</label>{' '}
-          <input id="audit-from" type="date" name={FROM_PARAM} defaultValue={filter.from} />
-        </p>
-        <p>
-          <label htmlFor="audit-to">{t('to')}</label>{' '}
-          <input id="audit-to" type="date" name={TO_PARAM} defaultValue={filter.to} max={today} />
-        </p>
-        <p>
-          <label htmlFor="audit-action">{t('action')}</label>{' '}
-          <input
-            id="audit-action"
-            type="text"
-            name={ACTION_PARAM}
-            defaultValue={filter.action ?? ''}
-            aria-describedby="audit-action-hint"
-            spellCheck={false}
-            autoComplete="off"
+      <PanelSayfa genis>
+        <PanelBaslik>{t('title')}</PanelBaslik>
+        <YalinKart className="gap-4">
+          <Ikincil>{t('intro', { days: AUDIT_MAX_DAYS })}</Ikincil>
+          <form
+            method="get"
+            aria-label={t('filterLabel')}
+            className="m-0 grid items-end gap-3 sm:grid-cols-2 xl:grid-cols-[1fr_1fr_2fr_auto]"
+          >
+            <p className="m-0 flex min-w-0 flex-col gap-1.5">
+              <label className={fieldClasses.label} htmlFor="audit-from">
+                {t('from')}
+              </label>
+              <input
+                className={fieldClasses.control}
+                id="audit-from"
+                type="date"
+                name={FROM_PARAM}
+                defaultValue={filter.from}
+              />
+            </p>
+            <p className="m-0 flex min-w-0 flex-col gap-1.5">
+              <label className={fieldClasses.label} htmlFor="audit-to">
+                {t('to')}
+              </label>
+              <input
+                className={fieldClasses.control}
+                id="audit-to"
+                type="date"
+                name={TO_PARAM}
+                defaultValue={filter.to}
+                max={today}
+              />
+            </p>
+            <p className="m-0 flex min-w-0 flex-col gap-1.5">
+              <label className={fieldClasses.label} htmlFor="audit-action">
+                {t('action')}
+              </label>
+              <input
+                className={fieldClasses.control}
+                id="audit-action"
+                type="text"
+                name={ACTION_PARAM}
+                defaultValue={filter.action ?? ''}
+                aria-describedby="audit-action-hint"
+                spellCheck={false}
+                autoComplete="off"
+              />
+            </p>
+            <button type="submit" className={buttonVariants()}>
+              {t('apply')}
+            </button>
+          </form>
+          <Ikincil id="audit-action-hint">{t('actionHint')}</Ikincil>
+        </YalinKart>
+        {filter.invalid ? (
+          <Notice role="alert" variant="destructive" className="mb-4">
+            {t('invalidRange')}
+          </Notice>
+        ) : null}
+        <Ikincil>{t('range', { from: filter.from, to: filter.to })}</Ikincil>
+        {first ? (
+          <AuditLog
+            key={`${filter.from}|${filter.to}|${filter.action ?? ''}`}
+            orgId={ctx.orgId}
+            query={{ from: filter.from, to: filter.to, action: filter.action }}
+            first={first}
           />
-        </p>
-        <p id="audit-action-hint">{t('actionHint')}</p>
-        <button type="submit" className={buttonVariants()}>
-          {t('apply')}
-        </button>
-      </form>
-      {filter.invalid ? (
-        <Notice role="alert" variant="destructive" className="mb-4">
-          {t('invalidRange')}
-        </Notice>
-      ) : null}
-      <p>{t('range', { from: filter.from, to: filter.to })}</p>
-      {first ? (
-        <AuditLog
-          key={`${filter.from}|${filter.to}|${filter.action ?? ''}`}
-          orgId={ctx.orgId}
-          query={{ from: filter.from, to: filter.to, action: filter.action }}
-          first={first}
-        />
-      ) : null}
+        ) : null}
+      </PanelSayfa>
     </main>
   );
 }

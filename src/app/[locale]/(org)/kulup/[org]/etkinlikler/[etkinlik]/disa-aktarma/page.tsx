@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { PanelBant, PanelBaslik, PanelSayfa } from '@/components/koro/panel/panel-p2';
 import { getCurrentUser } from '@/features/auth/server/current-user';
 import {
   ExportListView,
@@ -34,14 +35,16 @@ export default async function Page({ params }: Props) {
     ]);
     return (
       <main id="main">
-        <h1>{t('title')}</h1>
-        <p>{t('kvkkNote')}</p>
-        <ExportRequestForm
-          eventId={id}
-          form={form ? { schema: form.schema } : null}
-          reauth={reauthKind(ctx.mfaEnabled)}
-        />
-        <ExportListView eventId={id} first={first} userId={me.user_id} />
+        <PanelSayfa>
+          <PanelBaslik>{t('title')}</PanelBaslik>
+          <PanelBant>{t('kvkkNote')}</PanelBant>
+          <ExportRequestForm
+            eventId={id}
+            form={form ? { schema: form.schema } : null}
+            reauth={reauthKind(ctx.mfaEnabled)}
+          />
+          <ExportListView eventId={id} first={first} userId={me.user_id} />
+        </PanelSayfa>
       </main>
     );
   });

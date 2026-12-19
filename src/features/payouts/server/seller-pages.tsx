@@ -4,7 +4,8 @@ import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 
-import { LinkRow } from '@/components/ui/link-row';
+import { Ikincil, PanelBaslik, PanelSayfa } from '@/components/koro/panel/panel-p2';
+import { buttonVariants } from '@/components/ui/button';
 import { fetchMine } from '@/features/me/server/fetch';
 import { ORG_PAGE_SIZE } from '@/features/org/list';
 import type { OrgContext } from '@/features/org/server/context';
@@ -35,16 +36,23 @@ export async function renderSellerPayouts(ctx: OrgContext): Promise<ReactNode> {
   ]);
   return (
     <main id="main">
-      <h1>{t('title')}</h1>
-      <p>{t('intro')}</p>
-      <LinkRow>
-        <Link href={ctx.paths.payments}>{t('paymentsLink')}</Link>
-      </LinkRow>
-      <PayoutListView
-        orgId={ctx.orgId}
-        kind={ctx.kind}
-        first={{ items: page.items.map(toPayoutView), next_cursor: page.next_cursor }}
-      />
+      <PanelSayfa genis>
+        <PanelBaslik
+          sag={
+            <Link className={buttonVariants({ variant: 'outline' })} href={ctx.paths.payments}>
+              {t('paymentsLink')}
+            </Link>
+          }
+        >
+          {t('title')}
+        </PanelBaslik>
+        <Ikincil>{t('intro')}</Ikincil>
+        <PayoutListView
+          orgId={ctx.orgId}
+          kind={ctx.kind}
+          first={{ items: page.items.map(toPayoutView), next_cursor: page.next_cursor }}
+        />
+      </PanelSayfa>
     </main>
   );
 }
@@ -59,8 +67,10 @@ export async function renderSellerPayout(ctx: OrgContext, payoutId: string): Pro
   if (!dto || dto.org_id !== ctx.orgId) notFound();
   return (
     <main id="main">
-      <h1>{t('detailTitle')}</h1>
-      <PayoutDetails orgId={ctx.orgId} payout={toPayoutView(dto)} saleHref={ctx.paths.sale} />
+      <PanelSayfa>
+        <PanelBaslik>{t('detailTitle')}</PanelBaslik>
+        <PayoutDetails orgId={ctx.orgId} payout={toPayoutView(dto)} saleHref={ctx.paths.sale} />
+      </PanelSayfa>
     </main>
   );
 }

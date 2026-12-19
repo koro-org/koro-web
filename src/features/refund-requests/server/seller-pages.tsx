@@ -4,10 +4,18 @@ import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 
-import { LinkRow } from '@/components/ui/link-row';
+import {
+  Ikincil,
+  PanelBant,
+  PanelBaslik,
+  PanelSayfa,
+  YalinKart,
+} from '@/components/koro/panel/panel-p2';
+import { buttonVariants } from '@/components/ui/button';
 import { fetchMine } from '@/features/me/server/fetch';
 import { EvidenceFile } from '@/features/files/components/evidence-file';
 import { FilterNav } from '@/features/org/components/filter-nav';
+import { KurumListeSayfasi } from '@/features/org/components/kurum-listesi';
 import { enumParam, ORG_PAGE_SIZE, type SearchParams, STATUS_PARAM } from '@/features/org/list';
 import { sellerManagerHint } from '@/features/org/roles';
 import type { OrgContext } from '@/features/org/server/context';
@@ -48,12 +56,17 @@ export async function renderSellerRefundRequests(
     ),
   ]);
   return (
-    <main id="main">
-      <LinkRow>
-        <Link href={ctx.paths.sales}>{t('salesBack')}</Link>
-      </LinkRow>
-      <h1>{t('listTitle')}</h1>
-      <p>{t('listIntro')}</p>
+    <KurumListeSayfasi>
+      <PanelBaslik
+        sag={
+          <Link className={buttonVariants({ variant: 'outline' })} href={ctx.paths.sales}>
+            {t('salesBack')}
+          </Link>
+        }
+      >
+        {t('listTitle')}
+      </PanelBaslik>
+      <Ikincil>{t('listIntro')}</Ikincil>
       <FilterNav
         label={tList('list.statusFilter')}
         path={ctx.paths.salesRefundRequests}
@@ -74,7 +87,7 @@ export async function renderSellerRefundRequests(
         pageSize={ORG_PAGE_SIZE}
         empty={tList('list.empty')}
       />
-    </main>
+    </KurumListeSayfasi>
   );
 }
 
@@ -93,25 +106,41 @@ export async function renderSellerRefundRequest(
   ]);
   return (
     <main id="main">
-      <LinkRow>
-        <Link href={ctx.paths.salesRefundRequests}>{t('back')}</Link>
-      </LinkRow>
-      <h1>{t('detailTitle', { orderNo: r.order_no })}</h1>
-      <p>{t('decisionNote')}</p>
-      <RefundRequestSummary request={r} viewer="seller" orderHref={ctx.paths.sale(r.order_id)} />
-      {r.has_evidence ? (
-        <div>
-          <EvidenceFile
-            purpose="refund_request_evidence"
-            state={r.evidence_file_state}
-            download={
-              sellerManagerHint(ctx.role) ? (
-                <RefundEvidenceDownload refundRequestId={r.refund_request_id} />
-              ) : null
-            }
+      <PanelSayfa>
+        <PanelBaslik
+          sag={
+            <Link
+              className={buttonVariants({ variant: 'outline' })}
+              href={ctx.paths.salesRefundRequests}
+            >
+              {t('back')}
+            </Link>
+          }
+        >
+          {t('detailTitle', { orderNo: r.order_no })}
+        </PanelBaslik>
+        <PanelBant>{t('decisionNote')}</PanelBant>
+        <YalinKart className="gap-4 *:my-0">
+          <RefundRequestSummary
+            request={r}
+            viewer="seller"
+            orderHref={ctx.paths.sale(r.order_id)}
           />
-        </div>
-      ) : null}
+          {r.has_evidence ? (
+            <div>
+              <EvidenceFile
+                purpose="refund_request_evidence"
+                state={r.evidence_file_state}
+                download={
+                  sellerManagerHint(ctx.role) ? (
+                    <RefundEvidenceDownload refundRequestId={r.refund_request_id} />
+                  ) : null
+                }
+              />
+            </div>
+          ) : null}
+        </YalinKart>
+      </PanelSayfa>
     </main>
   );
 }

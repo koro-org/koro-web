@@ -1,10 +1,12 @@
 import { getTranslations } from 'next-intl/server';
 
+import { PanelBant, PanelBaslik } from '@/components/koro/panel/panel-p2';
 import { RegistrationListView } from '@/features/events-manage/components/registration-list';
 import { toRegistrationRow } from '@/features/events-manage/registrations';
 import { openEventPage } from '@/features/events-manage/server/event';
 import { fetchMine } from '@/features/me/server/fetch';
 import { FilterNav } from '@/features/org/components/filter-nav';
+import { KurumListeSayfasi } from '@/features/org/components/kurum-listesi';
 import { enumParam, ORG_PAGE_SIZE, type SearchParams, STATUS_PARAM } from '@/features/org/list';
 import { orgTitle } from '@/features/org/metadata';
 import { guardOrgPage } from '@/features/org/server/guard';
@@ -44,9 +46,9 @@ export default async function Page({ params, searchParams }: Props) {
       ),
     ]);
     return (
-      <main id="main">
-        <h1>{t('title')}</h1>
-        <p>{t('auditNote')}</p>
+      <KurumListeSayfasi>
+        <PanelBaslik>{t('title')}</PanelBaslik>
+        <PanelBant>{t('auditNote')}</PanelBant>
         <FilterNav
           label={t('statusFilter')}
           path={paths.registrations}
@@ -64,7 +66,7 @@ export default async function Page({ params, searchParams }: Props) {
           status={status}
           first={{ items: page.items.map(toRegistrationRow), next_cursor: page.next_cursor }}
         />
-      </main>
+      </KurumListeSayfasi>
     );
   });
 }

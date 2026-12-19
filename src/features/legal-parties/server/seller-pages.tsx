@@ -4,6 +4,7 @@ import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 
+import { Ikincil, PanelBaslik, PanelSayfa } from '@/components/koro/panel/panel-p2';
 import { fetchMine } from '@/features/me/server/fetch';
 import type { OrgContext } from '@/features/org/server/context';
 import {
@@ -32,9 +33,11 @@ export async function renderSellerLegalParties(ctx: OrgContext): Promise<ReactNo
   ]);
   return (
     <main id="main">
-      <h1>{t('title')}</h1>
-      <p>{t('intro')}</p>
-      <LegalPartyList parties={list.items} href={ctx.paths.legalParty} />
+      <PanelSayfa>
+        <PanelBaslik>{t('title')}</PanelBaslik>
+        <Ikincil>{t('intro')}</Ikincil>
+        <LegalPartyList parties={list.items} href={ctx.paths.legalParty} />
+      </PanelSayfa>
     </main>
   );
 }
@@ -52,9 +55,11 @@ export async function renderSellerLegalParty(ctx: OrgContext, partyId: string): 
   if (!party) notFound();
   return (
     <main id="main">
-      <h1>{party.title}</h1>
-      <LegalPartyDetails orgId={ctx.orgId} party={party} canUpload />
-      <DocumentUploadForm orgId={ctx.orgId} partyId={party.party_id} />
+      <PanelSayfa>
+        <PanelBaslik>{party.title}</PanelBaslik>
+        <LegalPartyDetails orgId={ctx.orgId} party={party} canUpload />
+        <DocumentUploadForm orgId={ctx.orgId} partyId={party.party_id} />
+      </PanelSayfa>
     </main>
   );
 }

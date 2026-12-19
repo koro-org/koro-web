@@ -1,7 +1,9 @@
 import { getTranslations } from 'next-intl/server';
 
+import { Ikincil, PanelBaslik } from '@/components/koro/panel/panel-p2';
 import { fetchMine } from '@/features/me/server/fetch';
 import { FilterNav } from '@/features/org/components/filter-nav';
+import { KurumListeSayfasi } from '@/features/org/components/kurum-listesi';
 import { enumParam, ORG_PAGE_SIZE, type SearchParams, STATUS_PARAM } from '@/features/org/list';
 import { orgTitle } from '@/features/org/metadata';
 import { openOrgPage, type OrgRouteParams } from '@/features/org/server/context';
@@ -43,9 +45,9 @@ export default async function Page({
     ]);
     const path = universityPanelPaths(ctx.paths.home).clubClaims;
     return (
-      <main id="main">
-        <h1>{t('title')}</h1>
-        <p>{t('intro')}</p>
+      <KurumListeSayfasi>
+        <PanelBaslik>{t('title')}</PanelBaslik>
+        <Ikincil>{t('intro')}</Ikincil>
         <FilterNav
           label={t('statusFilter')}
           path={path}
@@ -54,7 +56,7 @@ export default async function Page({
           options={STATUSES.map((value) => ({ value, label: t(`filters.${value}`) }))}
         />
         <ClubClaimList status={status} universityOrgId={ctx.orgId} first={first} />
-      </main>
+      </KurumListeSayfasi>
     );
   });
 }

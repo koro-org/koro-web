@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { PanelBaslik, PanelSayfa } from '@/components/koro/panel/panel-p2';
 import { InvitationForm, InvitationListView } from '@/features/members/components/invitations';
 import { fetchMine } from '@/features/me/server/fetch';
 import { ORG_PAGE_SIZE } from '@/features/org/list';
@@ -29,9 +30,11 @@ export default async function Page({ params }: OrgRouteParams) {
     ]);
     return (
       <main id="main">
-        <h1>{t('title')}</h1>
-        <InvitationForm orgId={ctx.orgId} kind="university" />
-        <InvitationListView orgId={ctx.orgId} first={first} />
+        <PanelSayfa>
+          <PanelBaslik>{t('title')}</PanelBaslik>
+          <InvitationForm orgId={ctx.orgId} kind="university" />
+          <InvitationListView orgId={ctx.orgId} first={first} />
+        </PanelSayfa>
       </main>
     );
   });

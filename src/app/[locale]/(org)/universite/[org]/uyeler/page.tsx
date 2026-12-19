@@ -1,8 +1,10 @@
 import { getTranslations } from 'next-intl/server';
 
+import { Ikincil, PanelBaslik } from '@/components/koro/panel/panel-p2';
 import { MemberListView } from '@/features/members/components/member-list';
 import { fetchMine } from '@/features/me/server/fetch';
 import { FilterNav } from '@/features/org/components/filter-nav';
+import { KurumListeSayfasi } from '@/features/org/components/kurum-listesi';
 import {
   enumParam,
   ORG_PAGE_SIZE,
@@ -49,9 +51,9 @@ export default async function Page({
     ]);
     const query = { [STATUS_PARAM]: status, [ROLE_PARAM]: role };
     return (
-      <main id="main">
-        <h1>{t('title')}</h1>
-        <p>{tUni('intro')}</p>
+      <KurumListeSayfasi>
+        <PanelBaslik>{t('title')}</PanelBaslik>
+        <Ikincil>{tUni('intro')}</Ikincil>
         <FilterNav
           label={t('statusFilter')}
           path={ctx.paths.members}
@@ -81,7 +83,7 @@ export default async function Page({
           filter={filter}
           first={first}
         />
-      </main>
+      </KurumListeSayfasi>
     );
   });
 }

@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { Ikincil, KartAkisi, PanelBaslik, PanelSayfa } from '@/components/koro/panel/panel-p2';
 import { ClubCatalogForm } from '@/features/club/components/club-catalog-form';
 import { SensitivityRequestForm } from '@/features/club/components/sensitivity-request-form';
 import { loadClub } from '@/features/club/server/club';
@@ -24,34 +25,38 @@ export default async function Page({ params }: OrgRouteParams) {
     const logoUrl = publicMediaUrl(ctx.org.logo_public_url, serverEnv().KORO_PUBLIC_MEDIA_ORIGIN);
     return (
       <main id="main">
-        <h1>{t('title')}</h1>
-        <OrgProfileEditor
-          orgId={ctx.orgId}
-          org={{
-            name: ctx.org.name,
-            description: ctx.org.description,
-            city: ctx.org.city,
-            website_url: ctx.org.website_url,
-          }}
-          logoUrl={logoUrl}
-          etag={ctx.etag}
-        />
-        <ClubCatalogForm
-          club={{
-            club_id: club.data.club_id,
-            category: club.data.category,
-            join_policy: club.data.join_policy,
-            founded_year: club.data.founded_year,
-            social_links: club.data.social_links,
-          }}
-          etag={club.etag}
-        />
-        {club.data.membership_private ? (
-          <p>{t('sensitiveNote')}</p>
-        ) : (
-          <SensitivityRequestForm clubId={ctx.orgId} />
-        )}
-        <OrgDangerZone ctx={ctx} />
+        <PanelSayfa>
+          <PanelBaslik>{t('title')}</PanelBaslik>
+          <KartAkisi className="*:my-0">
+            <OrgProfileEditor
+              orgId={ctx.orgId}
+              org={{
+                name: ctx.org.name,
+                description: ctx.org.description,
+                city: ctx.org.city,
+                website_url: ctx.org.website_url,
+              }}
+              logoUrl={logoUrl}
+              etag={ctx.etag}
+            />
+            <ClubCatalogForm
+              club={{
+                club_id: club.data.club_id,
+                category: club.data.category,
+                join_policy: club.data.join_policy,
+                founded_year: club.data.founded_year,
+                social_links: club.data.social_links,
+              }}
+              etag={club.etag}
+            />
+            {club.data.membership_private ? (
+              <Ikincil>{t('sensitiveNote')}</Ikincil>
+            ) : (
+              <SensitivityRequestForm clubId={ctx.orgId} />
+            )}
+            <OrgDangerZone ctx={ctx} />
+          </KartAkisi>
+        </PanelSayfa>
       </main>
     );
   });

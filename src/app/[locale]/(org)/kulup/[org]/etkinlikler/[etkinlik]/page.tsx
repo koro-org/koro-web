@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { KartAkisi, PanelBaslik, PanelSayfa } from '@/components/koro/panel/panel-p2';
 import { SectionCard } from '@/components/ui/card';
 import { loadClub } from '@/features/club/server/club';
 import { EditEventForm } from '@/features/events-manage/components/event-form';
@@ -25,26 +26,30 @@ export default async function Page({ params }: Props) {
     );
     return (
       <main id="main">
-        <h1>{t('detailsTitle')}</h1>
-        <EventStatusActions
-          orgId={ctx.orgId}
-          kind="club"
-          event={{
-            event_id: event.data.event_id,
-            status: event.data.status,
-            title: event.data.title,
-          }}
-        />
-        <SectionCard aria-labelledby="event-edit-title">
-          <h2 id="event-edit-title">{t('editTitle')}</h2>
-          <EditEventForm
-            orgId={ctx.orgId}
-            event={event.data}
-            etag={event.etag}
-            universityId={club.data.university.university_id}
-            coverUrl={coverUrl}
-          />
-        </SectionCard>
+        <PanelSayfa>
+          <PanelBaslik>{t('detailsTitle')}</PanelBaslik>
+          <KartAkisi className="*:my-0">
+            <EventStatusActions
+              orgId={ctx.orgId}
+              kind="club"
+              event={{
+                event_id: event.data.event_id,
+                status: event.data.status,
+                title: event.data.title,
+              }}
+            />
+            <SectionCard aria-labelledby="event-edit-title">
+              <h2 id="event-edit-title">{t('editTitle')}</h2>
+              <EditEventForm
+                orgId={ctx.orgId}
+                event={event.data}
+                etag={event.etag}
+                universityId={club.data.university.university_id}
+                coverUrl={coverUrl}
+              />
+            </SectionCard>
+          </KartAkisi>
+        </PanelSayfa>
       </main>
     );
   });

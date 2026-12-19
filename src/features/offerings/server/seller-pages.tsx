@@ -4,10 +4,18 @@ import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 
+import {
+  Ikincil,
+  PanelBant,
+  PanelBaslik,
+  PanelSayfa,
+  YalinKart,
+} from '@/components/koro/panel/panel-p2';
+import { buttonVariants } from '@/components/ui/button';
 import { SectionCard } from '@/components/ui/card';
-import { LinkRow } from '@/components/ui/link-row';
 import { fetchMine, fetchMineVersioned } from '@/features/me/server/fetch';
 import { FilterNav } from '@/features/org/components/filter-nav';
+import { KurumListeSayfasi } from '@/features/org/components/kurum-listesi';
 import { enumParam, ORG_PAGE_SIZE, type SearchParams, STATUS_PARAM } from '@/features/org/list';
 import { sellerManagerHint } from '@/features/org/roles';
 import type { OrgContext } from '@/features/org/server/context';
@@ -46,14 +54,19 @@ export async function renderSellerOfferings(
     ),
   ]);
   return (
-    <main id="main">
-      <h1>{t('list.title')}</h1>
-      <p>{t('list.intro')}</p>
-      {sellerManagerHint(ctx.role) ? (
-        <LinkRow>
-          <Link href={ctx.paths.newOffering}>{t('list.new')}</Link>
-        </LinkRow>
-      ) : null}
+    <KurumListeSayfasi>
+      <PanelBaslik
+        sag={
+          sellerManagerHint(ctx.role) ? (
+            <Link className={buttonVariants()} href={ctx.paths.newOffering}>
+              {t('list.new')}
+            </Link>
+          ) : null
+        }
+      >
+        {t('list.title')}
+      </PanelBaslik>
+      <Ikincil>{t('list.intro')}</Ikincil>
       <FilterNav
         label={t('list.statusFilter')}
         path={ctx.paths.offerings}
@@ -65,7 +78,7 @@ export async function renderSellerOfferings(
         ]}
       />
       <OfferingListView orgId={ctx.orgId} kind={ctx.kind} status={status} first={first} />
-    </main>
+    </KurumListeSayfasi>
   );
 }
 
@@ -74,10 +87,14 @@ export async function renderSellerNewOffering(ctx: OrgContext): Promise<ReactNod
   const [t, choices] = await Promise.all([getTranslations('offerings'), loadOfferingChoices(ctx)]);
   return (
     <main id="main">
-      <h1>{t('form.newTitle')}</h1>
-      <p>{t('form.intro')}</p>
-      {choices.services.length === 0 ? <p>{t('form.noServices')}</p> : null}
-      <CreateOfferingForm orgId={ctx.orgId} kind={ctx.kind} choices={choices} />
+      <PanelSayfa>
+        <PanelBaslik>{t('form.newTitle')}</PanelBaslik>
+        <YalinKart className="gap-4 [&>form]:mb-0">
+          <Ikincil>{t('form.intro')}</Ikincil>
+          {choices.services.length === 0 ? <PanelBant>{t('form.noServices')}</PanelBant> : null}
+          <CreateOfferingForm orgId={ctx.orgId} kind={ctx.kind} choices={choices} />
+        </YalinKart>
+      </PanelSayfa>
     </main>
   );
 }
@@ -102,23 +119,25 @@ export async function renderSellerOffering(
   const choices = manager && offering.status === 'draft' ? await loadOfferingChoices(ctx) : null;
   return (
     <main id="main">
-      <h1>{offering.title}</h1>
-      <OfferingDetails offering={offering} />
-      {manager ? (
-        <OfferingActions
-          offeringId={offering.offering_id}
-          title={offering.title}
-          status={offering.status}
-        />
-      ) : null}
-      {choices ? (
-        <SectionCard aria-labelledby="offering-edit-title">
-          <h2 id="offering-edit-title">{t('form.editTitle')}</h2>
-          <EditOfferingForm offering={offering} etag={found.etag} choices={choices} />
-        </SectionCard>
-      ) : manager ? (
-        <p>{t('form.readOnly')}</p>
-      ) : null}
+      <PanelSayfa>
+        <PanelBaslik>{offering.title}</PanelBaslik>
+        <OfferingDetails offering={offering} />
+        {manager ? (
+          <OfferingActions
+            offeringId={offering.offering_id}
+            title={offering.title}
+            status={offering.status}
+          />
+        ) : null}
+        {choices ? (
+          <SectionCard aria-labelledby="offering-edit-title">
+            <h2 id="offering-edit-title">{t('form.editTitle')}</h2>
+            <EditOfferingForm offering={offering} etag={found.etag} choices={choices} />
+          </SectionCard>
+        ) : manager ? (
+          <Ikincil>{t('form.readOnly')}</Ikincil>
+        ) : null}
+      </PanelSayfa>
     </main>
   );
 }

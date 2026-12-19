@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 
+import { KartAkisi, PanelSayfa } from '@/components/koro/panel/panel-p2';
 import { OrgRegistrationDetail } from '@/features/events-manage/components/registration-detail';
 import { RegistrationActions } from '@/features/events-manage/components/registration-actions';
 import { openEventPage } from '@/features/events-manage/server/event';
@@ -33,15 +34,19 @@ export default async function Page({ params }: Props) {
     ]);
     return (
       <main id="main">
-        <OrgRegistrationDetail registration={registration} form={form} />
-        <RegistrationActions
-          eventId={id}
-          registration={{
-            registration_id: registration.registration_id,
-            status: registration.status,
-          }}
-          manual={event.data.registration_mode === 'manual'}
-        />
+        <PanelSayfa>
+          <KartAkisi className="*:my-0">
+            <OrgRegistrationDetail registration={registration} form={form} />
+            <RegistrationActions
+              eventId={id}
+              registration={{
+                registration_id: registration.registration_id,
+                status: registration.status,
+              }}
+              manual={event.data.registration_mode === 'manual'}
+            />
+          </KartAkisi>
+        </PanelSayfa>
       </main>
     );
   });
