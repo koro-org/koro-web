@@ -7,6 +7,7 @@ import { ApiForm } from '@/components/forms/api-form';
 import { SubmitButton } from '@/components/forms/fields';
 import { focusOnMount } from '@/components/forms/focus';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { HesapBaslik, HesapKarti, HesapMetin } from '@/features/auth/components/hesap';
 import { useRouter } from '@/i18n/navigation';
 import { useUpdateMe } from '@/lib/api/generated/endpoints/identity/identity';
 import { ApiError, okData } from '@/lib/api/http';
@@ -33,31 +34,31 @@ export function BirthDatePrompt() {
   const form = useApiForm(schema, { birth_date: '' });
   return (
     <main id="main">
-      <h1 tabIndex={-1} ref={focusOnMount}>
-        {t('prompt.title')}
-      </h1>
-      <p>{t('prompt.intro')}</p>
-      <p>{t('prompt.minor')}</p>
-      <ApiForm
-        id="birth-date"
-        form={form}
-        labels={{ birth_date: t('field') }}
-        submit={async ({ birth_date }) => {
-          try {
-            return okData(await guard(() => mutateAsync({ data: { birth_date } })));
-          } catch (error) {
-            if (error instanceof ApiError && error.code === 'identity.birth_date_locked') {
-              router.refresh();
+      <HesapKarti>
+        <HesapBaslik headingRef={focusOnMount}>{t('prompt.title')}</HesapBaslik>
+        <HesapMetin>{t('prompt.intro')}</HesapMetin>
+        <HesapMetin>{t('prompt.minor')}</HesapMetin>
+        <ApiForm
+          id="birth-date"
+          form={form}
+          labels={{ birth_date: t('field') }}
+          submit={async ({ birth_date }) => {
+            try {
+              return okData(await guard(() => mutateAsync({ data: { birth_date } })));
+            } catch (error) {
+              if (error instanceof ApiError && error.code === 'identity.birth_date_locked') {
+                router.refresh();
+              }
+              throw error;
             }
-            throw error;
-          }
-        }}
-        onSuccess={() => router.refresh()}
-      >
-        <BirthDateField required />
-        <SubmitButton>{t('prompt.submit')}</SubmitButton>
-      </ApiForm>
-      <RightsLinks intro={t('prompt.exemptIntro')} />
+          }}
+          onSuccess={() => router.refresh()}
+        >
+          <BirthDateField required />
+          <SubmitButton>{t('prompt.submit')}</SubmitButton>
+        </ApiForm>
+        <RightsLinks intro={t('prompt.exemptIntro')} />
+      </HesapKarti>
     </main>
   );
 }

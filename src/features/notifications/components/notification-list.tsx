@@ -28,7 +28,7 @@ const rowClassName =
  * tamamı bağlantıdır (`notificationHref`; org bağlantısının paneli okurun üyelik türünden, yönetim bağlantısı yalnız
  * ekranın platform rolü olan okurda; `getMe` istek başına bir kez) ve açılınca okundu sayılır; web karşılığı olmayan
  * yolda satır bağlantısızdır. Metin Go'da tür başına sabittir, kişisel veri taşımaz. Kaynak kuruluşun adı
- * (`source_org.name`, BE-242) zaman satırında; zil simgesi yerine kuruluşun amblemi (baş harfler: imzalı `logo_url`
+ * (`source_org.name`, BE-242) başlığın üstünde; zil simgesi yerine kuruluşun amblemi (baş harfler: imzalı `logo_url`
  * okunmaz). Mesaj ve güvenlik bildiriminde türün simgesi kalır. Hesap güvenliği bildiriminde (BE-205,
  * `identity.security_*`) kalkan simgeli "Güvenlik" çipi.
  */
@@ -109,6 +109,11 @@ export async function NotificationList({ items }: { items: NotificationDTO[] }) 
                     </span>
                   )}
                   <span className="flex min-w-0 flex-1 flex-col gap-1">
+                    {source ? (
+                      <span className="max-w-full self-start rounded-lg bg-secondary px-2 py-0.5 text-xs font-semibold break-words text-secondary-foreground">
+                        {source}
+                      </span>
+                    ) : null}
                     <span className={cn('break-words', unread && 'font-semibold')}>
                       {unread ? <span className="sr-only">{t('page.unreadPrefix')}</span> : null}
                       {n.title}
@@ -122,10 +127,9 @@ export async function NotificationList({ items }: { items: NotificationDTO[] }) 
                         {t('security')}
                       </DurumCipi>
                     ) : null}
-                    <span className="text-[13px] break-words text-muted-foreground">
-                      {source ? `${source} · ` : null}
-                      <time dateTime={n.created_at}>{when(n.created_at, day.relative)}</time>
-                    </span>
+                    <time className="text-[13px] text-muted-foreground" dateTime={n.created_at}>
+                      {when(n.created_at, day.relative)}
+                    </time>
                   </span>
                 </>
               );

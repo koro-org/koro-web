@@ -212,6 +212,29 @@ const FILTERED_LISTS = [
 ];
 
 test.describe('süzgeçli public listeler', () => {
+  test('şirketlerde sektör seçici telefonda aramanın altında, masaüstünde yanında', async ({
+    page,
+  }) => {
+    await page.goto('/sirketler');
+    const search = page.getByRole('searchbox', { name: tr.public.filters.searchCompanies });
+    const sector = page.getByRole('combobox', { name: tr.public.filters.sector });
+    await expect(sector).toHaveAttribute('aria-expanded', 'false');
+    for (const width of [360, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      const searchBox = (await search.boundingBox())!;
+      const sectorBox = (await sector.boundingBox())!;
+      if (width === 360) {
+        expect(sectorBox.y).toBeGreaterThanOrEqual(searchBox.y + searchBox.height);
+      } else {
+        expect(sectorBox.x).toBeGreaterThanOrEqual(searchBox.x + searchBox.width);
+        expect(sectorBox.y + sectorBox.height / 2).toBeCloseTo(
+          searchBox.y + searchBox.height / 2,
+          0,
+        );
+      }
+    }
+  });
+
   for (const path of FILTERED_LISTS) {
     test(path, async ({ page }) => {
       await audit(page, path);
@@ -328,6 +351,7 @@ test.describe('klavye', () => {
         exact: true,
       });
       await expect(send).toBeEnabled();
+      await expect(page.locator('[data-site-bottom-bar]')).toHaveCount(0);
       const trail = await tabTo(page, composer);
       expect(trail[0], 'ilk durak "İçeriğe geç"').toContain(tr.common.skipToContent);
       await page.keyboard.type('Merhaba');
@@ -415,6 +439,16 @@ test('/ (ana sayfa): arama, tarih çipleri, bu hafta, kulüpler (WEB-098, WEB-10
     'href',
     `/kulupler/${CLUB_SLUG}`,
   );
+});
+
+test('kulüp bandı açık ve gece temasında beyaz zeminde koyu mor kalır', async ({ page }) => {
+  await page.goto(`/kulupler/${CLUB_SLUG}`);
+  const band = page.locator('[data-slot="kulup-basligi"] > div:first-child');
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme });
+    await expect(band).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+    await expect(band.locator('svg path').first()).toHaveCSS('fill', 'rgb(108, 59, 245)');
+  }
 });
 
 test('üniversite dizini (WEB-070): liste, arama, boş sonuç, fakülte/bölüm/kulüpler', async ({

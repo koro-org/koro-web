@@ -194,7 +194,7 @@ export function RegisterForm({
           </>
         )}
       </ApiForm>
-      {current === 'account' ? (
+      {current === 'persona' || current === 'account' ? (
         <HesapBaglanti>
           {t('register.haveAccount')} <Link href={login}>{t('register.loginLink')}</Link>
         </HesapBaglanti>

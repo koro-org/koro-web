@@ -120,6 +120,8 @@ describe('/kulupler/[slug] (WEB-100)', () => {
   it('başlık (S1): tek h1, doğrulama tiki, "Üniversite · Kategori", Takip et birincil, paylaş; sekmeler', async () => {
     stub();
     const { container } = await render(await ClubPage({ params, searchParams: search() }));
+    const band = container.querySelector('[data-slot="kulup-basligi"] > .bg-koro-beyaz');
+    expect(band?.querySelectorAll('.fill-koro-mor')).toHaveLength(2);
     const h1 = screen.getAllByRole('heading', { level: 1 });
     expect(h1.map((h) => h.textContent)).toEqual(['ODTÜ Robotik']);
     expect(screen.getByRole('img', { name: tr.koro.club.verified })).toBeTruthy();

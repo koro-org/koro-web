@@ -228,6 +228,15 @@ export function ConversationView({
                 : []),
             ];
 
+  const systemItems = systemLines.map((line) => (
+    <li
+      key={line}
+      className="self-center rounded-full bg-secondary px-3 py-1 text-center text-sm leading-5 text-muted-foreground"
+    >
+      {line}
+    </li>
+  ));
+
   const muteLabel = conversation.muted ? t('unmute') : t('mute');
   const blockTarget = conversation.company;
   const muteError = muteAction.errorKey ? (
@@ -326,17 +335,11 @@ export function ConversationView({
         ) : null}
         {messages.length > 0 || systemLines.length > 0 ? (
           <ol className={cn('flex list-none flex-col gap-3 p-0', panel ? 'm-0' : 'my-4')}>
-            {systemLines.map((line) => (
-              <li
-                key={line}
-                className="self-center rounded-full bg-secondary px-3 py-1 text-center text-sm leading-5 text-muted-foreground"
-              >
-                {line}
-              </li>
-            ))}
+            {open ? systemItems : null}
             {messages.map((m) => (
               <MessageItem key={m.message_id} message={m} surface={surface} api={api} />
             ))}
+            {open ? null : systemItems}
           </ol>
         ) : null}
         {messages.length > 0 ? null : (

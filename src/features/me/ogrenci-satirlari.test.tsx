@@ -78,14 +78,15 @@ describe('bildirim kaynağı', () => {
   it('kuruluşun adı ve baş harfli amblemi; imzalı logo adresi sayfaya girmez', async () => {
     const { text, html } = await row({ source_org });
     expect(text).toContain('GS');
-    expect(text).toContain('Güzel Sanatlar · ');
+    expect(text).toMatch(/Güzel Sanatlar.*Kaydın onaylandı/);
+    expect(text.match(/Güzel Sanatlar/g)).toHaveLength(1);
     expect(html).not.toContain(SIGNED);
   });
 
   it('mesaj bildiriminde simge kalır; adı okunamayan kuruluşta da simge', async () => {
     const message = await row({ kind: 'messaging.contact_request_received', source_org });
     expect(message.html).not.toContain('data-slot="amblem"');
-    expect(message.text).toContain('Güzel Sanatlar · ');
+    expect(message.text).toMatch(/Güzel Sanatlar.*Kaydın onaylandı/);
     const nameless = await row({ source_org: { org_id: 'c1' } });
     expect(nameless.html).not.toContain('data-slot="amblem"');
     expect(nameless.text).not.toContain(' · ');

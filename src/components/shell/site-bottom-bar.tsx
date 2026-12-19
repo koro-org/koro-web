@@ -4,6 +4,7 @@ import { BellIcon, CompassIcon, TicketIcon, UserIcon, type LucideIcon } from 'lu
 
 import { DoluIkon, type DoluIkonAdi } from '@/components/koro/dolu-ikon';
 import { Link, usePathname } from '@/i18n/navigation';
+import { isUuid } from '@/lib/ids';
 import {
   FOLLOWS_PATH,
   MESSAGES_PATH,
@@ -68,6 +69,13 @@ export function SiteBottomBar({
   unread?: number;
 }) {
   const pathname = usePathname();
+  // Yalnız konuşma ayrıntısında çubuk ve boşluğu kalkar. Gelen kutusu ve talep sayfası kalır.
+  if (
+    pathname.startsWith(`${MESSAGES_PATH}/`) &&
+    isUuid(pathname.slice(MESSAGES_PATH.length + 1))
+  ) {
+    return null;
+  }
   const current = currentTab(pathname);
   return (
     <>

@@ -119,6 +119,7 @@ describe('ConversationView', () => {
     paged.unmount();
     show({ ...shared, status: 'closed', can_send: false, closed_by: 'student' });
     expect(lines()).toEqual(['Konuşma kapandı.']);
+    expect(screen.getAllByRole('listitem').at(-1)?.textContent).toBe('Konuşma kapandı.');
   });
 
   it('gönderim: gövde + Idempotency-Key; mesaj eklenir, kutu boşalır', async () => {

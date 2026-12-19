@@ -18,6 +18,18 @@ import { cn } from '@/lib/utils';
  * çalışır (kanca yok); `headingRef` yalnız istemciden (adım değişince başlık odak alır, `focusOnMount`).
  */
 
+/** Kimlik kabuğu ve oturumlu hesap istemlerinin ortak kartı. Sayfanın tek `main` öğesini çağıran kurar. */
+export function HesapKarti({ children }: { children: ReactNode }) {
+  return (
+    <div
+      data-slot="hesap-kart"
+      className="mx-auto flex w-full max-w-(--site-kart-dar) flex-col gap-5 sm:rounded-koro-kart sm:bg-card sm:p-8 sm:shadow-card sm:ring-[1.5px] sm:ring-border sm:ring-inset [&_form]:my-0 [&_form]:flex [&_form]:flex-col [&_form]:gap-5 [&_form_button[type=submit]]:w-full [&_label]:font-semibold [&_input+label]:font-normal [&_fieldset_label]:font-normal [&_fieldset_label]:text-[15px] [&_fieldset]:rounded-none [&_fieldset]:border-0 [&_fieldset]:p-0 [&_legend]:mb-1 [&_legend]:px-0 [&>*]:my-0 [&_form>*]:my-0"
+    >
+      {children}
+    </div>
+  );
+}
+
 /** Kartın başlığı (`baslik-2`): her görünür durumda tek `h1`. */
 export function HesapBaslik({
   children,

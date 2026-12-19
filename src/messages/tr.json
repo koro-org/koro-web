@@ -3001,6 +3001,7 @@
       "withdraw": "Geri çek",
       "grant": "İzin ver",
       "renew": "Yeniden izin ver",
+      "verifyToEnable": "Öğrenciliğini doğrulayınca açabilirsin",
       "renewalRequired": "Bu iznin yenilenmesi gerekiyor.",
       "noTexts": "Şu anda verebileceğin bir izin yok.",
       "scoped": "etkinlik kaydına bağlı",
@@ -9916,7 +9917,6 @@
       "rejectConfirm": "Bu öneri reddedilsin mi? Liste bu etkinliği bir daha göstermez."
     },
     "detail": {
-      "sourceLine": "Kaynak: {host}",
       "registerAtSource": "Kayıt kaynak sayfasında",
       "reportPrompt": "Bilgi hatalı mı?",
       "sourcesPrompt": "Etkinlikleri nereden topluyoruz?",

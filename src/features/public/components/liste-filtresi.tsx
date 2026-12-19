@@ -80,28 +80,30 @@ export async function ListeFiltresi({
           <input key={group.name} type="hidden" name={group.name} value={group.value} />
         ) : null,
       )}
-      <div className="relative w-full max-w-130">
-        <label htmlFor={fieldId(search.name)} className="sr-only">
-          {search.label}
-        </label>
-        <input
-          id={fieldId(search.name)}
-          type="search"
-          name={search.name}
-          defaultValue={search.value ?? ''}
-          placeholder={search.label}
-          minLength={search.minLength}
-          maxLength={search.maxLength}
-          autoComplete="off"
-          enterKeyHint="search"
-          className="h-12 w-full rounded-full border-[1.5px] border-input bg-card pr-4 pl-12 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-search-cancel-button]:hidden"
-        />
-        <SearchIcon aria-hidden="true" className={cn(aramaSimgesiClass, 'left-4')} />
-        <button type="submit" className={aramaGonderClass}>
-          {t('submit')}
-        </button>
+      <div className="flex min-w-0 flex-col gap-3 md:flex-row md:items-center">
+        <div className="relative min-w-0 w-full max-w-130">
+          <label htmlFor={fieldId(search.name)} className="sr-only">
+            {search.label}
+          </label>
+          <input
+            id={fieldId(search.name)}
+            type="search"
+            name={search.name}
+            defaultValue={search.value ?? ''}
+            placeholder={search.label}
+            minLength={search.minLength}
+            maxLength={search.maxLength}
+            autoComplete="off"
+            enterKeyHint="search"
+            className="h-12 w-full rounded-full border-[1.5px] border-input bg-card pr-4 pl-12 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-search-cancel-button]:hidden"
+          />
+          <SearchIcon aria-hidden="true" className={cn(aramaSimgesiClass, 'left-4')} />
+          <button type="submit" className={aramaGonderClass}>
+            {t('submit')}
+          </button>
+        </div>
+        {selector}
       </div>
-      {selector}
       {selectGroups.map((group) => (
         <div key={group.name} className="min-w-0">
           <label htmlFor={fieldId(group.name)} className="sr-only">

@@ -11,6 +11,7 @@ import {
 import { getUpdateMyPrivacyMockHandler } from '@/lib/api/generated/endpoints/students/students.msw';
 import type { MyConsentsDTO, NoticeDTO, StudentPrivacyDTO } from '@/lib/api/generated/model';
 import { FormMessageError } from '@/lib/forms/problem-fields';
+import en from '@/messages/en.json';
 import tr from '@/messages/tr.json';
 import {
   marketingConsent,
@@ -347,6 +348,7 @@ describe('Gizlilik aynası rızalar, Görünürlük formu yokken', () => {
     );
     const row = await screen.findByRole('listitem', { name: notice.title });
     expect(row.textContent).toContain(tr.privacy.consents.stateOn);
+    expect(row.textContent).not.toContain(tr.privacy.consents.verifyToEnable);
     expect(within(row).queryByRole('button', { name: 'İzin ver' })).toBeNull();
     await userEvent.setup().click(within(row).getByRole('button', { name: 'Geri çek' }));
     await waitFor(() =>
@@ -379,8 +381,24 @@ describe('Gizlilik aynası rızalar, Görünürlük formu yokken', () => {
     for (const { title } of mirrors) {
       const row = await screen.findByRole('listitem', { name: title });
       expect(row.textContent).toContain(tr.privacy.consents.stateOff);
+      expect(row.textContent).toContain(tr.privacy.consents.verifyToEnable);
       expect(within(row).queryByRole('button')).toBeNull();
     }
+  });
+
+  it('metni artık toplanmayan kapalı izinde de doğrulama notu var (EN)', async () => {
+    recordWithdrawals([privacyNotice, marketingConsent]);
+    const current = granted.current.map((c) => ({ ...c, state: 'withdrawn' as const }));
+    renderWithProviders(
+      <ConsentsManager
+        consents={{ current, items: [] }}
+        audience="student"
+        mirroredInForm={false}
+      />,
+      { locale: 'en' },
+    );
+    const row = await screen.findByRole('listitem', { name: 'contact_info_share' });
+    expect(row.textContent).toContain(en.privacy.consents.verifyToEnable);
   });
 
   it('form varken verilmiş ayna rıza burada tekrarlanmaz (metni olsa da olmasa da)', async () => {
@@ -471,14 +489,16 @@ describe('Hiç karar verilmemiş rızalar (kayıttan sonra)', () => {
     ]);
   });
 
-  it('öğrenci profili yokken hesap rızaları verilir; gizlilik aynaları yalnız durumuyla durur', async () => {
+  it('öğrenci profili yokken hesap rızaları verilir; kapalı gizlilik izinleri doğrulama notu taşır', async () => {
     const { consents } = recordGrants();
     renderWithProviders(
       <ConsentsManager consents={undecided} audience="student" mirroredInForm={false} />,
     );
     const mirror = await screen.findByRole('listitem', { name: discovery.title });
     expect(within(mirror).queryByRole('button')).toBeNull();
+    expect(mirror.textContent).toContain(tr.privacy.consents.verifyToEnable);
     const row = screen.getByRole('listitem', { name: push.title });
+    expect(row.textContent).not.toContain(tr.privacy.consents.verifyToEnable);
     await userEvent.setup().click(within(row).getByRole('button', { name: 'İzin ver' }));
     await waitFor(() =>
       expect(consents.bodies).toEqual([

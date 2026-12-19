@@ -117,8 +117,17 @@ describe('SiteBottomBar (mobil alt çubuk)', () => {
     ).toBe(false);
   });
 
+  it('konuşmada alt çubuk ve payı yok, gelen kutusuna dönünce çubuk geri gelir', () => {
+    nav.pathname = '/mesajlar/0190a000-0000-7000-8000-000000000001';
+    const { container, rerender } = renderWithProviders(<SiteBottomBar labels={BAR} />);
+    expect(container.childElementCount).toBe(0);
+    nav.pathname = '/mesajlar';
+    rerender(<SiteBottomBar labels={BAR} />);
+    expect(screen.getByRole('navigation', { name: S.bottomBar.label })).toBeTruthy();
+  });
+
   it.each([
-    ['/mesajlar/1', S.bottomBar.profile],
+    ['/mesajlar/talepler/0190a000-0000-7000-8000-000000000001', S.bottomBar.profile],
     ['/kuluplerim', S.bottomBar.profile],
     ['/ayarlar/gizlilik', S.bottomBar.profile],
     ['/profil/ogrenci-dogrulama', S.bottomBar.profile],
