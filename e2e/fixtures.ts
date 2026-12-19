@@ -1113,6 +1113,7 @@ const COMPANY_STATS = {
     lines: 4,
     by_fulfillment: kc({ fulfilled: 2, marked: 1, pending: 1 }),
     delivered: 2,
+    awaiting_delivery: 1,
     awaiting_confirmation: 1,
     event_count: 2,
     events: [
@@ -1416,6 +1417,7 @@ const ORDER_TO_CONFIRM: OrderDTO = {
       buyer_fee_amount: 0,
       payable_amount: 96_000,
       fulfillment_status: 'marked',
+      awaiting_confirmation: true,
       has_fulfillment_evidence: true,
       fulfillment_evidence_file_state: 'clean',
       dispute_window_ends_at: '2026-11-12T09:00:00Z',
@@ -1631,7 +1633,10 @@ export const fixtureHandlers = [
   http.get(`*/api/v1/orgs/${COMPANY_ID}/legal-parties`, shotsOnly(BUYER_PARTIES)),
   getGetMyTicketMockHandler(TICKET),
   getSearchDiscoveryMockHandler(DISCOVERY_RESULTS),
-  getQuoteOrderMockHandler({ orders: [CART_QUOTE] }),
+  getQuoteOrderMockHandler({
+    orders: [CART_QUOTE],
+    estimated_totals: [{ currency: 'TRY', payable_amount: 72_000 }],
+  }),
   http.get('*/api/v1/me/memberships', () => HttpResponse.json(MY_MEMBERSHIPS)),
   // Toplanan etkinlikler (WEB-092): üniversite sayfası, ayrıntısı (WEB-099) ve kulüp önerileri sabit tek kayıt.
   http.get(`*/api/v1/imported-events/${IMPORTED_EVENT_ID}`, () =>

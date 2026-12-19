@@ -15,6 +15,7 @@ import type {
   OrderLineDTO,
   OrderQuoteDTO,
   OrderQuoteLineDTO,
+  QuoteOrderOutputBody,
 } from '@/lib/api/generated/model';
 import { ProblemAudienceProvider } from '@/lib/api/problem-audience';
 import { problem, server } from '@/test/msw';
@@ -22,6 +23,7 @@ import { renderWithProviders } from '@/test/render';
 
 import { cartStore } from '../cart/store';
 import { CartCheckout } from './cart-checkout';
+import { CartQuoteSection } from './cart-quote';
 
 vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation-mock')).navigationMock);
 
@@ -169,46 +171,30 @@ function quoteLine(
   };
 }
 
+function draftOrder(model: 'A' | 'C', line: OrderQuoteLineDTO): OrderQuoteDTO {
+  return {
+    model_code: model,
+    currency: 'TRY',
+    subtotal_amount: line.net_amount,
+    vat_amount: line.vat_amount,
+    vat_withheld_amount: line.vat_withheld_amount,
+    buyer_fee_amount: line.buyer_fee_amount,
+    total_amount: line.payable_amount,
+    payable_amount: line.payable_amount,
+    koro_collect_amount: model === 'A' ? line.payable_amount : line.buyer_fee_amount,
+    direct_to_payee_amount: model === 'A' ? 0 : line.gross_amount,
+    lines: [line],
+  };
+}
+
 /** Sepetin önizleme yanıtı: kalemler modele göre (STAND → A, WORKSHOP → C), toplamlar tabloda. */
 function quoteOf(body: CreateOrderInputBody): OrderQuoteDTO[] {
-  const lines = body.lines.map((l) => ({
-    ...QUOTE_LINES[l.offering_id]![l.quantity]!,
-    quantity: l.quantity,
-  }));
-  const a = lines.filter((l) => l.offering_id === STAND);
-  const c = lines.filter((l) => l.offering_id === WORKSHOP);
-  const orders: OrderQuoteDTO[] = [];
-  for (const line of a) {
-    orders.push({
-      model_code: 'A',
-      currency: 'TRY',
-      subtotal_amount: line.net_amount,
-      vat_amount: line.vat_amount,
-      vat_withheld_amount: 0,
-      buyer_fee_amount: 0,
-      total_amount: line.payable_amount,
-      payable_amount: line.payable_amount,
-      koro_collect_amount: line.payable_amount,
-      direct_to_payee_amount: 0,
-      lines: [line],
-    });
-  }
-  for (const line of c) {
-    orders.push({
-      model_code: 'C',
-      currency: 'TRY',
-      subtotal_amount: line.net_amount,
-      vat_amount: line.vat_amount,
-      vat_withheld_amount: 0,
-      buyer_fee_amount: line.buyer_fee_amount,
-      total_amount: line.payable_amount,
-      payable_amount: line.payable_amount,
-      koro_collect_amount: line.buyer_fee_amount,
-      direct_to_payee_amount: line.net_amount + line.vat_amount,
-      lines: [line],
-    });
-  }
-  return orders;
+  return body.lines.map((l) =>
+    draftOrder(l.offering_id === STAND ? 'A' : 'C', {
+      ...QUOTE_LINES[l.offering_id]![l.quantity]!,
+      quantity: l.quantity,
+    }),
+  );
 }
 
 /** Önizleme ucu; gövdeleri `bodies`'e yazar. */
@@ -238,6 +224,127 @@ const placedCard = (no: string) =>
 afterEach(() => cartStore.clear(OWNER));
 
 describe('CartCheckout (quoteOrder önizlemesi + createOrder, çok kalemli sepet)', () => {
+  it('adet değişince eski toplam hemen kalkar, 126 + 300 ve 252 + 300 için yeni önizleme gelir', async () => {
+    server.use(
+      getQuoteOrderMockHandler(async ({ request }) => {
+        const body = (await request.clone().json()) as CreateOrderInputBody;
+        const double = body.lines[0]!.quantity === 2;
+        const stand = double
+          ? { unit: 10000, net: 20000, vat: 4000, rate: 2000, fee: 1200, pay: 25200 }
+          : { unit: 10000, net: 10000, vat: 2000, rate: 2000, fee: 600, pay: 12600 };
+        const workshop = { unit: 25000, net: 25000, vat: 5000, rate: 2000, fee: 0, pay: 30000 };
+        return {
+          estimated_totals: [{ currency: 'TRY', payable_amount: double ? 55200 : 42600 }],
+          orders: [
+            draftOrder('C', { ...quoteLine(STAND, stand), quantity: body.lines[0]!.quantity }),
+            draftOrder('A', { ...quoteLine(WORKSHOP, workshop), quantity: 1 }),
+          ],
+        };
+      }),
+    );
+    fillCart(STAND, WORKSHOP);
+    renderWithProviders(<CartCheckout orgId={ORG} userId={USER} parties={PARTIES} />);
+    const user = userEvent.setup();
+    expect(screen.queryByText(/Tahmini toplam/)).toBeNull();
+    expect(await screen.findByText('Tahmini toplam ₺426,00', {}, LATER)).toBeTruthy();
+    expect(screen.getByText('2 ayrı sipariş')).toBeTruthy();
+    expect(screen.getByRole('button', { name: '2 sipariş oluştur' })).toBeTruthy();
+    const draft = (n: number) =>
+      plain(screen.getByRole('article', { name: `Taslak sipariş ${n}` }).textContent);
+    expect(draft(1)).toContain('Ödenecek₺126,00');
+    expect(draft(2)).toContain('Ödenecek₺300,00');
+    const quantity = within(line('Kariyer günü standı')).getByLabelText('Adet');
+    await user.clear(quantity);
+    expect(screen.queryByText(/Tahmini toplam/)).toBeNull();
+    await user.type(quantity, '2');
+    expect(screen.getByText('Tutarlar hesaplanıyor…')).toBeTruthy();
+    expect(screen.queryByText(/Tahmini toplam/)).toBeNull();
+    expect(screen.queryByRole('button', { name: '2 sipariş oluştur' })).toBeNull();
+    expect(await screen.findByText('Tahmini toplam ₺552,00', {}, LATER)).toBeTruthy();
+    expect(draft(1)).toContain('Ödenecek₺252,00');
+    expect(draft(1)).toContain('Koro hesabına₺12,00');
+    expect(draft(1)).toContain('Satıcıya doğrudan₺240,00');
+    expect(draft(2)).toContain('Ödenecek₺300,00');
+    expect(screen.getByRole('button', { name: '2 sipariş oluştur' })).toBeTruthy();
+    expect(
+      screen.getByText(/kendi ödeme talimatına ve referans koduna göre ayrı öde/),
+    ).toBeTruthy();
+  });
+
+  it('iki kalemi tek siparişte toplayan yanıtta düğme tekildir, toplam yanıtın alanından gelir', async () => {
+    const [a, c] = quoteOf({
+      buyer_party_id: PARTY,
+      lines: [
+        { offering_id: STAND, quantity: 1 },
+        { offering_id: WORKSHOP, quantity: 1 },
+      ],
+    });
+    server.use(
+      getQuoteOrderMockHandler({
+        orders: [
+          {
+            ...a!,
+            lines: [...a!.lines, ...c!.lines],
+            subtotal_amount: 350000,
+            vat_amount: 45000,
+            buyer_fee_amount: 6000,
+            payable_amount: 401000,
+            total_amount: 401000,
+            koro_collect_amount: 401000,
+          },
+        ],
+        estimated_totals: [{ currency: 'TRY', payable_amount: 401000 }],
+      }),
+    );
+    fillCart(STAND, WORKSHOP);
+    renderWithProviders(<CartCheckout orgId={ORG} userId={USER} parties={PARTIES} />);
+    expect(await screen.findByText('Tahmini toplam ₺4.010,00', {}, LATER)).toBeTruthy();
+    expect(screen.getByText('1 sipariş')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Siparişi ver' })).toBeTruthy();
+    expect(screen.queryByText(/referans koduna göre/)).toBeNull();
+  });
+
+  it('farklı para birimleri ayrı gösterilir, eksik veya güvensiz tutardan toplam üretilmez', () => {
+    const [a, c] = quoteOf({
+      buyer_party_id: PARTY,
+      lines: [
+        { offering_id: STAND, quantity: 1 },
+        { offering_id: WORKSHOP, quantity: 1 },
+      ],
+    });
+    const display = (totals: QuoteOrderOutputBody['estimated_totals']) =>
+      renderWithProviders(
+        <CartQuoteSection
+          quote={{
+            preview: { orders: [a!, { ...c!, currency: 'USD' }], estimated_totals: totals },
+            pending: false,
+            summaries: new Map(),
+            retry: vi.fn(),
+          }}
+        />,
+        { locale: 'en' },
+      );
+    const tryTotal = { currency: 'TRY', payable_amount: 120000 };
+    const usdTotal = { currency: 'USD', payable_amount: 281000 };
+    const view = display([tryTotal, usdTotal]);
+    expect(screen.getByText('2 separate orders')).toBeTruthy();
+    expect(screen.getByText('Estimated total ₺1.200,00')).toBeTruthy();
+    expect(screen.getByText('Estimated total $2.810,00')).toBeTruthy();
+    view.unmount();
+    for (const totals of [
+      undefined,
+      [tryTotal],
+      [tryTotal, tryTotal],
+      [tryTotal, { ...usdTotal, payable_amount: Number.MAX_SAFE_INTEGER + 1 }],
+    ]) {
+      const missing = display(totals);
+      expect(screen.getByText(/The estimated total is unavailable/)).toBeTruthy();
+      expect(screen.queryByText(/^Estimated total /)).toBeNull();
+      expect(screen.getAllByRole('article')).toHaveLength(2);
+      missing.unmount();
+    }
+  });
+
   it('önizleme Go’dan: tek istek, taslak sipariş kartları ve kalem tutarları yanıttan; satır başına getOffering yok', async () => {
     const quotes: unknown[] = [];
     const offeringReads = vi.fn();
@@ -286,7 +393,7 @@ describe('CartCheckout (quoteOrder önizlemesi + createOrder, çok kalemli sepet
     expect(plain(draftC.textContent)).toContain('Ödenecek₺2.810,00');
     expect(plain(draftC.textContent)).toContain('Koro hesabına₺60,00');
     expect(plain(draftC.textContent)).toContain('Satıcıya doğrudan₺2.750,00');
-    expect(screen.getByText(/2 ayrı sipariş oluşacak/)).toBeTruthy();
+    expect(screen.getByText('2 ayrı sipariş')).toBeTruthy();
     const stand = line('Kariyer günü standı');
     expect(within(stand).getByText('Bilgisayar Kulübü')).toBeTruthy();
     expect(plain(stand.textContent)).toContain('₺1.000,00+ %20 KDV');
@@ -319,7 +426,7 @@ describe('CartCheckout (quoteOrder önizlemesi + createOrder, çok kalemli sepet
       'Satıcıya doğrudan₺8.250,00',
     );
 
-    await user.click(screen.getByRole('button', { name: 'Siparişi ver' }));
+    await user.click(screen.getByRole('button', { name: '2 sipariş oluştur' }));
     expect(await screen.findByRole('heading', { name: '2 siparişin oluştu' })).toBeTruthy();
     expect(bodies).toEqual([quotes[1]]);
     expect(keys[0]).toMatch(/^[A-Za-z0-9_-]{8,}$/);
@@ -467,6 +574,7 @@ describe('CartCheckout (quoteOrder önizlemesi + createOrder, çok kalemli sepet
     renderWithProviders(<CartCheckout orgId={ORG} userId={USER} parties={PARTIES} />);
     const user = userEvent.setup();
     expect(await screen.findByText(/Çok fazla deneme yaptınız/, {}, LATER)).toBeTruthy();
+    expect(screen.queryByText(/Tahmini toplam/)).toBeNull();
     await new Promise((resolve) => setTimeout(resolve, 1200));
     expect(calls).toBe(1);
     await user.click(screen.getByRole('button', { name: 'Önizlemeyi yenile' }));

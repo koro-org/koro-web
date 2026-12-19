@@ -76,6 +76,7 @@ const STATS: CompanyStats = {
       { key: 'fulfilled', count: 1 },
     ],
     delivered: 1,
+    awaiting_delivery: 1,
     awaiting_confirmation: 3,
     event_count: 1,
     events: [
@@ -158,7 +159,7 @@ describe('içgörü kartları', () => {
   it('yapılacaklar: sayı vurgulu, more → "+", eylem bağlantısı; satır yoksa tek cümle', () => {
     const hrefs = {
       orders_awaiting_payment: `${P.company.orders}?durum=awaiting_payment`,
-      deliveries_to_confirm: `${P.company.orders}?durum=in_fulfilment`,
+      deliveries_to_confirm: `${P.company.orders}?teslim=marked`,
     };
     const { unmount } = renderWithProviders(
       <YapilacaklarKarti
@@ -191,7 +192,7 @@ describe('içgörü kartları', () => {
   it('askıda her iki teslim düğmesi kapalı, sipariş bağlantısı açık, yetkisiz kartta eylem yok', () => {
     const hrefs = {
       orders_awaiting_payment: `${P.company.orders}?durum=awaiting_payment`,
-      deliveries_to_confirm: `${P.company.orders}?durum=in_fulfilment`,
+      deliveries_to_confirm: `${P.company.orders}?teslim=marked`,
     };
     renderWithProviders(
       <>
@@ -204,7 +205,7 @@ describe('içgörü kartları', () => {
           ]}
           askida
         />
-        <TeslimKarti on="t" stats={STATS} href={hrefs.deliveries_to_confirm} askida />
+        <TeslimKarti on="t" stats={STATS} href={P.company.orders} askida />
         <TeslimKarti on="rol" stats={STATS} askida />
       </>,
     );
@@ -305,7 +306,7 @@ describe('içgörü kartları', () => {
     expect(screen.getAllByText('10’dan az').length).toBeGreaterThan(0);
     // Eylemsiz kart bağlantı çizmez; birincil eylem yalnız teslimde.
     expect(screen.getByRole('link', { name: 'Teslimleri onayla' }).getAttribute('href')).toBe(
-      P.company.orders,
+      `${P.company.orders}?teslim=marked&baslangic=${RANGE.from}&bitis=${RANGE.to}`,
     );
     expect(screen.queryByRole('link', { name: 'Talepleri gör' })).toBeNull();
   });

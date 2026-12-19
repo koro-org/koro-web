@@ -434,7 +434,7 @@
         "tekrar": "Tekrar dene"
       },
       "yapilacak": {
-        "etiket": "Yapılacaklar",
+        "etiket": "Yapılacaklar · Tüm tarihler",
         "bos": "Bekleyen işin yok.",
         "orders_awaiting_payment": "Ödeme bekleyen <n>{sayi}</n> sipariş",
         "deliveries_to_confirm": "Teslimi onaylanacak <n>{sayi}</n> kalem",
@@ -482,8 +482,11 @@
       "sayi": "Sayı",
       "durum": "Durum",
       "teslim": {
-        "etiket": "Sponsorluk teslimleri",
-        "cumle": "Teslim onayını bekleyen <n>{sayi}</n> kalem var.",
+        "etiket": "Sponsorluk teslimleri · Son 30 gün",
+        "cumle": "Teslim onayını bekleyen <n>{sayi, number}</n> kalem var.",
+        "bos": "Onayını bekleyen teslim yok.",
+        "bekleyen": "Teslim bekleyen {count, number} kalemi gör",
+        "kapali": "Grafik kapanmış kalemleri de içerir. Bekleyenler listesinde yalnız açık kalemler görünür.",
         "eylem": "Teslimleri onayla",
         "grafik": "Teslim durumları",
         "tablo": "Teslim durumu"
@@ -2249,6 +2252,7 @@
       "party": "Alıcı",
       "chooseParty": "Seç",
       "submit": "Siparişi ver",
+      "submitMultiple": "{count, number} sipariş oluştur",
       "quantity": "Adet",
       "quantityInvalid": "Geçerli bir adet yaz: ipucundaki aralıkta bir tam sayı.",
       "remove": "Sepetten çıkar",
@@ -2272,7 +2276,10 @@
         "lineRefused": "{count, plural, one {Sepetteki bir kalem şu an satın alınamıyor; satırdaki uyarıya bak.} other {Sepetteki # kalem şu an satın alınamıyor; satırlarındaki uyarılara bak.}}",
         "retry": "Önizlemeyi yenile",
         "verify": "Oturumu doğrula ve yeniden hesapla",
-        "splitNote": "{count, plural, other {Kalemler farklı ödeme modellerine düştüğü için # ayrı sipariş oluşacak; her biri kendi referans koduyla ödenir.}}",
+        "orderCount": "{count, plural, one {# sipariş} other {# ayrı sipariş}}",
+        "estimatedTotal": "Tahmini toplam {amount}",
+        "totalUnavailable": "Tahmini toplam alınamadı. Sipariş tutarlarını aşağıda inceleyebilirsin.",
+        "splitNote": "Ödeme modelleri farklı. Her siparişi kendi ödeme talimatına ve referans koduna göre ayrı öde.",
         "orderTitle": "Taslak sipariş {n}",
         "linesLabel": "Kalemler",
         "failed": "Önizleme hesaplanamadı."
@@ -2331,6 +2338,13 @@
     "orders": {
       "title": "Siparişler",
       "statusFilter": "Sipariş durumu",
+      "delivery": {
+        "pending": "Teslim bekleyen kalemler",
+        "marked": "Onayını bekleyen teslimler",
+        "allOrders": "Tüm siparişleri gör",
+        "empty": "Bu durumda bekleyen kalem yok.",
+        "invalidRange": "Geçerli bir başlangıç ve bitiş tarihi gerekli."
+      },
       "allStatuses": "Tümü",
       "empty": "Henüz sipariş yok.",
       "eventFilter": "Etkinlik: {title}",
@@ -2474,6 +2488,7 @@
       },
       "fulfillment": {
         "not_applicable": "Gerekmiyor",
+        "reported": "Satıcı teslim bildirdi",
         "pending": "Teslim bekliyor",
         "marked": "Onayını bekliyor",
         "fulfilled": "Teslim edildi",

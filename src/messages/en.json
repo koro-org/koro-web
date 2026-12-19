@@ -434,7 +434,7 @@
         "tekrar": "Try again"
       },
       "yapilacak": {
-        "etiket": "To do",
+        "etiket": "To do · All dates",
         "bos": "Nothing waiting for you.",
         "orders_awaiting_payment": "<n>{sayi}</n> orders awaiting payment",
         "deliveries_to_confirm": "<n>{sayi}</n> deliveries to confirm",
@@ -482,8 +482,11 @@
       "sayi": "Count",
       "durum": "Status",
       "teslim": {
-        "etiket": "Sponsorship deliveries",
-        "cumle": "<n>{sayi}</n> items are waiting for your confirmation.",
+        "etiket": "Sponsorship deliveries · Last 30 days",
+        "cumle": "{sayi, plural, one {<n>#</n> item is waiting for your confirmation.} other {<n>#</n> items are waiting for your confirmation.}}",
+        "bos": "No deliveries need your confirmation.",
+        "bekleyen": "{count, plural, one {View # item awaiting delivery} other {View # items awaiting delivery}}",
+        "kapali": "The chart includes closed items. Only open items appear in the waiting lists.",
         "eylem": "Confirm deliveries",
         "grafik": "Delivery statuses",
         "tablo": "Delivery status"
@@ -2249,6 +2252,7 @@
       "party": "Buyer",
       "chooseParty": "Choose",
       "submit": "Place order",
+      "submitMultiple": "Place {count, number} orders",
       "quantity": "Quantity",
       "quantityInvalid": "Enter a valid quantity: a whole number within the range in the hint.",
       "remove": "Remove from cart",
@@ -2272,7 +2276,10 @@
         "lineRefused": "{count, plural, one {An item in the cart cannot be bought now; see the warning on its line.} other {# items in the cart cannot be bought now; see the warnings on their lines.}}",
         "retry": "Refresh the preview",
         "verify": "Verify the session and compute again",
-        "splitNote": "{count, plural, other {The items fall under different payment models, so # separate orders will be placed; each is paid with its own reference code.}}",
+        "orderCount": "{count, plural, one {# order} other {# separate orders}}",
+        "estimatedTotal": "Estimated total {amount}",
+        "totalUnavailable": "The estimated total is unavailable. Check the individual amounts below.",
+        "splitNote": "The payment models differ. Pay each order separately using its own payment instructions and reference code.",
         "orderTitle": "Draft order {n}",
         "linesLabel": "Items",
         "failed": "The preview couldn’t be calculated."
@@ -2331,6 +2338,13 @@
     "orders": {
       "title": "Orders",
       "statusFilter": "Order status",
+      "delivery": {
+        "pending": "Items awaiting delivery",
+        "marked": "Deliveries awaiting your confirmation",
+        "allOrders": "View all orders",
+        "empty": "No items are waiting in this status.",
+        "invalidRange": "A valid start and end date are required."
+      },
       "allStatuses": "All",
       "empty": "No orders yet.",
       "eventFilter": "Event: {title}",
@@ -2474,6 +2488,7 @@
       },
       "fulfillment": {
         "not_applicable": "Not needed",
+        "reported": "Seller reported delivery",
         "pending": "Awaiting delivery",
         "marked": "Awaiting your confirmation",
         "fulfilled": "Delivered",

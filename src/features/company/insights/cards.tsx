@@ -26,6 +26,7 @@ import {
   YalinKart,
 } from '@/components/koro/panel/panel-p2';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { deliveryHref } from '@/features/purchases/delivery';
 import { Link } from '@/i18n/navigation';
 import type { CompanyStats, HomeMetricDTO, HomeTodoDTO } from '@/lib/api/generated/model';
 import { cn } from '@/lib/utils';
@@ -36,6 +37,7 @@ import {
   type CompanyTodoKey,
   DISPATCH_ORDER,
   FULFILLMENT_ORDER,
+  countOf,
   headlineFeature,
   ordered,
   visibleTodos,
@@ -100,7 +102,7 @@ export function YapilacaklarKarti({
 }: {
   on: string;
   todos: readonly HomeTodoDTO[];
-  hrefs: Record<CompanyTodoKey, string>;
+  hrefs: Record<CompanyTodoKey, string | undefined>;
   askida?: boolean;
 }) {
   const t = useTranslations('company.insights.yapilacak');
@@ -283,18 +285,35 @@ export function TeslimKarti({
   askida = false,
 }: KartOrtak & { stats: CompanyStats; askida?: boolean }) {
   const t = useTranslations('company.insights');
-  const format = useFormatter();
   const s = stats.sponsorship;
+  const pending = s.awaiting_delivery;
+  const confirm = s.awaiting_confirmation > 0;
+  const includesClosed =
+    countOf(s.by_fulfillment, 'pending') > pending ||
+    countOf(s.by_fulfillment, 'marked') > s.awaiting_confirmation;
   return (
     <IcgoruKarti
       id={`${on}-kart-teslim`}
       etiket={t('teslim.etiket')}
-      cumle={t.rich('teslim.cumle', { sayi: format.number(s.awaiting_confirmation), n: N })}
+      cumle={
+        confirm ? t.rich('teslim.cumle', { sayi: s.awaiting_confirmation, n: N }) : t('teslim.bos')
+      }
       kapsam={<Kapsam uygulanir={kapsam} />}
       eylem={
-        <Eylem href={href} birincil kapali={askida}>
-          {t('teslim.eylem')}
-        </Eylem>
+        href && (confirm || pending > 0) ? (
+          <div className="flex flex-wrap gap-2">
+            {confirm ? (
+              <Eylem href={deliveryHref(href, 'marked', stats.range)} birincil kapali={askida}>
+                {t('teslim.eylem')}
+              </Eylem>
+            ) : null}
+            {pending > 0 ? (
+              <Eylem href={deliveryHref(href, 'pending', stats.range)}>
+                {t('teslim.bekleyen', { count: pending })}
+              </Eylem>
+            ) : null}
+          </div>
+        ) : null
       }
     >
       <Bolumlu
@@ -307,6 +326,7 @@ export function TeslimKarti({
           deger: p.count,
         }))}
       />
+      {includesClosed ? <Ikincil>{t('teslim.kapali')}</Ikincil> : null}
     </IcgoruKarti>
   );
 }
