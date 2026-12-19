@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { cacheLife } from 'next/cache';
+import { cache } from 'react';
 
 import { fetchPublic, LIST_MISSING } from '@/features/public/fetch';
 import { serverEnv } from '@/lib/env';
@@ -13,6 +14,7 @@ import type {
   ImportedEventList,
   ListImportedEventsParams,
 } from '@/lib/api/generated/model';
+import { ApiError } from '@/lib/api/server';
 
 import { type ImportedEventView, toImportedEventView, toImportedEventViews } from './view';
 
@@ -57,12 +59,19 @@ export async function loadImportedEventsSection(
 }
 
 /**
- * Ayrıntı (`getImportedEvent`): gizli, kaldırılmış ya da silinmiş kayıt Go'da 404 → `null`. Go yayın etiketi göndermez:
- * kaldırılan kayıt en geç `minutes` ömrüyle 404 olur. Biten etkinlik saklama sonuna kadar `ended` ile gelir (BE-242).
+ * Go ayrıntı için yayın etiketi göndermez. İptalden sonra eski afiş ve kayıt bağlantısı, saklama süresi
+ * dolunca da iptal bilgisi kalmasın diye yalnız aynı isteğin metadata ve sayfa okumasını paylaşırız.
+ * İptali yalnız Go'nun özel 404'ü bildirir (BE-279). Diğer 404'ler hiçbir bilgi vermez.
  */
-export async function loadImportedEvent(id: string): Promise<ImportedEventView | null> {
-  'use cache';
-  cacheLife('minutes');
-  const dto = await fetchPublic<ImportedEventDTO>(getGetImportedEventUrl(encodeURIComponent(id)));
-  return dto && toImportedEventView(dto, serverEnv().KORO_PUBLIC_MEDIA_ORIGIN);
-}
+export const loadImportedEvent = cache(
+  async (id: string): Promise<ImportedEventView | 'cancelled' | null> => {
+    const path = getGetImportedEventUrl(encodeURIComponent(id));
+    try {
+      const dto = await fetchPublic<ImportedEventDTO>(path, { missing: [] });
+      return dto && toImportedEventView(dto, serverEnv().KORO_PUBLIC_MEDIA_ORIGIN);
+    } catch (err) {
+      if (!(err instanceof ApiError) || err.status !== 404) throw err;
+      return err.code === 'ingest.source_cancelled' ? 'cancelled' : null;
+    }
+  },
+);

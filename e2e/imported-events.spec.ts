@@ -1,3 +1,6 @@
+import { randomUUID } from 'node:crypto';
+
+import en from '@/messages/en.json' with { type: 'json' };
 import tr from '@/messages/tr.json' with { type: 'json' };
 
 import {
@@ -8,7 +11,8 @@ import {
   IMPORTED_SOURCE_HOST,
   UNIVERSITY_ID,
 } from './fixtures';
-import { expect, test } from './test';
+import { MOCK_API_PORT } from './global-setup';
+import { expect, loadedMain, test } from './test';
 
 /**
  * WEB-092 (BE-210, Q-68) + Faz A (07 Ç-4, Ç-15; WEB-094/099/100): otomatik toplanan etkinlikler. Taklitte üniversite
@@ -110,6 +114,49 @@ test('üniversite sayfası: toplanan etkinlik Koro etkinliğiyle aynı kartta, k
   await expect(dialog.getByRole('status')).toContainText(T.removal.done);
   expect(bodies).toEqual([{ reason: 'personal_data' }]);
 });
+
+for (const { prefix, messages, colorScheme, width } of [
+  { prefix: '', messages: tr, colorScheme: 'light', width: 360 },
+  { prefix: '/en', messages: en, colorScheme: 'dark', width: 1280 },
+] as const) {
+  test(`kaynağında iptal edilen etkinlik: yalın sayfa (${width} px, ${colorScheme})`, async ({
+    page,
+    request,
+  }) => {
+    const id = randomUUID();
+    const setState = async (state: 'published' | 'cancelled' | 'expired') => {
+      const url = `http://127.0.0.1:${MOCK_API_PORT}/__fixtures/imported-events/${id}/${state}`;
+      expect((await request.put(url)).status()).toBe(204);
+    };
+    await page.setViewportSize({ width, height: 800 });
+    await page.emulateMedia({ colorScheme });
+    await setState('published');
+    await page.goto(`${prefix}/etkinlikler/toplanan/${id}`);
+    const published = await loadedMain(page);
+    await expect(published.getByRole('heading', { level: 1 })).toHaveText(IMPORTED_EVENT_TITLE);
+    await expect(published.locator('script[type="application/ld+json"]')).toHaveCount(1);
+    await expect(published.locator('[data-koro-eylem-cubugu]')).toHaveCount(1);
+
+    await setState('cancelled');
+    await page.reload();
+    const main = await loadedMain(page);
+    const title = messages.errors.ingest.source_cancelled;
+    await expect(main.getByRole('heading', { level: 1 })).toHaveText(title);
+    await expect(page).toHaveTitle(`${title} · ${messages.common.appName}`);
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+    await expect(main.locator('img, a, button, [data-koro-eylem-cubugu]')).toHaveCount(0);
+    await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      width,
+    );
+
+    await setState('expired');
+    await page.reload();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      messages.errorPages.notFound.title,
+    );
+  });
+}
 
 test.describe('oturumlu', () => {
   test.use({ signedIn: true });

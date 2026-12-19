@@ -1264,6 +1264,10 @@ const IMPORTED_EVENT: ImportedEventDTO = {
   university_id: UNIVERSITY_ID,
 };
 
+// WEB-158: Next sunucusunun aynı adresi farklı isteklerde yeniden okuduğunu sınamak için.
+// Her test kendi kimliğini kullanır. Yalnız taklitteki durum değişir, gerçek API'de bu yol yok.
+const importedEventStates = new Map<string, 'published' | 'cancelled' | 'expired'>();
+
 /**
  * Kurum seçici ve seçici sayfaları (WEB-096): oturumdaki kişinin etkin üyelikleri sabit. Her türde birden çok yönetilen
  * kurum ya da hiç yok: tek kurumda seçici sayfası doğrudan panele yönlenir, rota envanteri istenen yolda kalmalı.
@@ -1585,6 +1589,27 @@ export const fixtureHandlers = [
   http.get(`*/api/v1/imported-events/${IMPORTED_EVENT_ID}`, () =>
     HttpResponse.json(IMPORTED_EVENT),
   ),
+  http.put('*/__fixtures/imported-events/:id/:state', ({ params: { id, state } }) => {
+    if (
+      typeof id !== 'string' ||
+      (state !== 'published' && state !== 'cancelled' && state !== 'expired')
+    ) {
+      return new HttpResponse(null, { status: 400 });
+    }
+    importedEventStates.set(id, state);
+    return new HttpResponse(null, { status: 204 });
+  }),
+  http.get('*/api/v1/imported-events/:id', ({ params: { id } }) => {
+    if (typeof id !== 'string') return undefined;
+    const state = importedEventStates.get(id);
+    if (!state) return undefined;
+    if (state === 'published') return HttpResponse.json({ ...IMPORTED_EVENT, id });
+    const code = state === 'cancelled' ? 'ingest.source_cancelled' : 'ingest.not_found';
+    return HttpResponse.json(
+      { type: `urn:koro:problem:${code}`, title: code, status: 404, code },
+      { status: 404, headers: { 'Content-Type': 'application/problem+json' } },
+    );
+  }),
   http.get('*/api/v1/imported-events', ({ request }) =>
     new URL(request.url).searchParams.get('university_id') === UNIVERSITY_ID
       ? HttpResponse.json({ items: [IMPORTED_EVENT] })
