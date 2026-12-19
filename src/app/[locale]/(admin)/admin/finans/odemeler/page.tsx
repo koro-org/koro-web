@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { AdminPage } from '@/features/admin/components/admin-page';
 import { idParam, ORDER_PARAM } from '@/features/admin/finance/model';
 import { PaymentListView } from '@/features/admin/finance/payments/components/payment-list';
 import { ADMIN_PAGE_SIZE } from '@/features/admin/list';
@@ -42,9 +43,7 @@ export default async function Page({
       ),
     ]);
     return (
-      <main id="main">
-        <h1>{t('title')}</h1>
-        <p>{t('intro')}</p>
+      <AdminPage title={t('title')} intro={t('intro')}>
         {orderId ? <p>{t('filtered')}</p> : null}
         <FilterNav
           label={t('statusFilter')}
@@ -58,7 +57,7 @@ export default async function Page({
           ]}
         />
         <PaymentListView key={JSON.stringify(query)} params={query} first={list} />
-      </main>
+      </AdminPage>
     );
   });
 }

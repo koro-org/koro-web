@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { AdminPage } from '@/features/admin/components/admin-page';
 import { InvoiceQueue } from '@/features/admin/finance/invoices/components/invoice-queue';
 import { idParam, ORDER_PARAM, PAYOUT_PARAM } from '@/features/admin/finance/model';
 import { ADMIN_PAGE_SIZE, KIND_PARAM } from '@/features/admin/list';
@@ -60,9 +61,7 @@ export default async function Page({
       [PAYOUT_PARAM]: payoutId,
     };
     return (
-      <main id="main">
-        <h1>{t('title')}</h1>
-        <p>{t('intro')}</p>
+      <AdminPage title={t('title')} intro={t('intro')}>
         {orderId || payoutId ? <p>{t('filtered')}</p> : null}
         <FilterNav
           label={t('statusFilter')}
@@ -93,7 +92,7 @@ export default async function Page({
           me={ctx.userId}
           roles={ctx.roles}
         />
-      </main>
+      </AdminPage>
     );
   });
 }

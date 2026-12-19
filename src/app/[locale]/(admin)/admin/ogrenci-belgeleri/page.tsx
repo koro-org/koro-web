@@ -1,5 +1,6 @@
 import { getLocale, getTranslations } from 'next-intl/server';
 
+import { AdminPage } from '@/features/admin/components/admin-page';
 import { EduVerificationList } from '@/features/admin/edu/components/edu-verifications';
 import { ADMIN_PAGE_SIZE } from '@/features/admin/list';
 import { adminTitle } from '@/features/admin/metadata';
@@ -44,9 +45,7 @@ export default async function Page({
       loadUniversityCatalog(locale),
     ]);
     return (
-      <main id="main">
-        <h1>{t('title')}</h1>
-        <p>{t('intro')}</p>
+      <AdminPage title={t('title')} intro={t('intro')}>
         <FilterNav
           label={t('statusFilter')}
           path={ADMIN_PATHS.eduVerifications}
@@ -61,7 +60,7 @@ export default async function Page({
           universities={universities.map((u) => ({ value: u.universityId, label: u.name }))}
           canReview={canHint(ctx.roles, 'eduReview')}
         />
-      </main>
+      </AdminPage>
     );
   });
 }

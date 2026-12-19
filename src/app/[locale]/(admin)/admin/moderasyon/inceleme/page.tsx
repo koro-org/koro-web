@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { AdminPage } from '@/features/admin/components/admin-page';
 import { ADMIN_PAGE_SIZE } from '@/features/admin/list';
 import { adminTitle } from '@/features/admin/metadata';
 import { ReviewQueue } from '@/features/admin/moderation/components/review-queue';
@@ -24,11 +25,9 @@ export default async function Page({ params }: AdminRouteParams) {
       ),
     ]);
     return (
-      <main id="main">
-        <h1>{t('title')}</h1>
-        <p>{t('intro')}</p>
+      <AdminPage title={t('title')} intro={t('intro')}>
         <ReviewQueue first={first} />
-      </main>
+      </AdminPage>
     );
   });
 }

@@ -1,6 +1,8 @@
 import { getTranslations } from 'next-intl/server';
 
+import { panelEtiketClassName, panelSecimClassName } from '@/components/koro/panel/sayfa';
 import { buttonVariants } from '@/components/ui/button';
+import { AdminPage } from '@/features/admin/components/admin-page';
 import { ADMIN_PAGE_SIZE } from '@/features/admin/list';
 import { adminTitle } from '@/features/admin/metadata';
 import { KVKK_TIME_ZONE } from '@/features/admin/privacy/forms';
@@ -52,34 +54,56 @@ export default async function Page({
       getAdminListDestructionLogsUrl({ ...query, limit: ADMIN_PAGE_SIZE }),
     );
     return (
-      <main id="main">
-        <h1>{t('title')}</h1>
-        <p>{t('intro')}</p>
-        <form method="get" aria-label={t('filterLabel')}>
-          <label htmlFor="destruction-policy">{t('policy')}</label>{' '}
-          <select id="destruction-policy" name={POLICY_PARAM} defaultValue={policy ?? ''}>
-            <option value="">{t('allPolicies')}</option>
-            {codes.map((code) => (
-              <option key={code} value={code}>
-                {code}
-              </option>
-            ))}
-          </select>{' '}
-          <label htmlFor="destruction-from">{t('from')}</label>{' '}
-          <input
-            id="destruction-from"
-            type="date"
-            name={FROM_PARAM}
-            defaultValue={range.fromDay ?? ''}
-          />{' '}
-          <label htmlFor="destruction-to">{t('to')}</label>{' '}
-          <input id="destruction-to" type="date" name={TO_PARAM} defaultValue={range.toDay ?? ''} />{' '}
+      <AdminPage title={t('title')} intro={t('intro')}>
+        <form method="get" className="flex flex-wrap items-end gap-3" aria-label={t('filterLabel')}>
+          <div className="flex min-w-0 max-w-full flex-col gap-1.5">
+            <label className={panelEtiketClassName} htmlFor="destruction-policy">
+              {t('policy')}
+            </label>
+            <select
+              className={panelSecimClassName}
+              id="destruction-policy"
+              name={POLICY_PARAM}
+              defaultValue={policy ?? ''}
+            >
+              <option value="">{t('allPolicies')}</option>
+              {codes.map((code) => (
+                <option key={code} value={code}>
+                  {code}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="flex min-w-0 max-w-full flex-col gap-1.5">
+            <label className={panelEtiketClassName} htmlFor="destruction-from">
+              {t('from')}
+            </label>
+            <input
+              className={panelSecimClassName}
+              id="destruction-from"
+              type="date"
+              name={FROM_PARAM}
+              defaultValue={range.fromDay ?? ''}
+            />
+          </div>
+          <div className="flex min-w-0 max-w-full flex-col gap-1.5">
+            <label className={panelEtiketClassName} htmlFor="destruction-to">
+              {t('to')}
+            </label>
+            <input
+              className={panelSecimClassName}
+              id="destruction-to"
+              type="date"
+              name={TO_PARAM}
+              defaultValue={range.toDay ?? ''}
+            />
+          </div>
           <button type="submit" className={buttonVariants()}>
             {t('filterSubmit')}
           </button>
         </form>
         <DestructionLogs key={JSON.stringify(query)} params={query} first={first} />
-      </main>
+      </AdminPage>
     );
   });
 }

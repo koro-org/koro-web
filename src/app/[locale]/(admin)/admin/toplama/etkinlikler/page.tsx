@@ -1,7 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 
 import { buttonVariants } from '@/components/ui/button';
-import { PageHeader } from '@/components/ui/page-header';
+import { AdminPage } from '@/features/admin/components/admin-page';
 import { IngestStrip } from '@/features/admin/ingest/components/ingest-strip';
 import { QueueTabs } from '@/features/admin/ingest/components/queue-tabs';
 import { ReviewQueue } from '@/features/admin/ingest/components/review-queue';
@@ -58,20 +58,20 @@ export default async function Page({
     const firstId = first.items[0]?.id;
     const start = firstId && !selectedId ? queueTabHref(status, sourceId) : undefined;
     return (
-      <main id="main">
-        <PageHeader
-          title={t('title')}
-          actions={
-            start && firstId ? (
-              <Link
-                href={{ ...start, query: { ...start.query, [SELECTED_PARAM]: firstId } }}
-                className={buttonVariants()}
-              >
-                {t('start')}
-              </Link>
-            ) : undefined
-          }
-        />
+      <AdminPage
+        wide
+        title={t('title')}
+        actions={
+          start && firstId ? (
+            <Link
+              href={{ ...start, query: { ...start.query, [SELECTED_PARAM]: firstId } }}
+              className={buttonVariants()}
+            >
+              {t('start')}
+            </Link>
+          ) : undefined
+        }
+      >
         {summary ? <IngestStrip summary={summary} /> : null}
         <QueueTabs value={status} pending={summary?.pending_review} sourceId={sourceId} />
         {sourceId ? (
@@ -86,7 +86,7 @@ export default async function Page({
           first={first}
           selectedId={selectedId}
         />
-      </main>
+      </AdminPage>
     );
   });
 }

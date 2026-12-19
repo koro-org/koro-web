@@ -3,7 +3,8 @@ import { notFound } from 'next/navigation';
 
 import { SectionCard } from '@/components/ui/card';
 import { CardList, CardListItem } from '@/components/ui/card-list';
-import { LinkList, LinkRow } from '@/components/ui/link-row';
+import { LinkList } from '@/components/ui/link-row';
+import { AdminPage } from '@/features/admin/components/admin-page';
 import { PAYEE_PARAM } from '@/features/admin/finance/model';
 import { PayeeAdminActions } from '@/features/admin/finance/payees/components/payee-admin';
 import { adminTitle } from '@/features/admin/metadata';
@@ -52,11 +53,10 @@ export default async function Page({
     );
     const canManage = canHint(ctx.roles, 'payeeManage');
     return (
-      <main id="main">
-        <LinkRow>
-          <Link href={F.org(kurulus)}>{t('back')}</Link>
-        </LinkRow>
-        <h1>{t('pageTitle', { title: data.payee.title })}</h1>
+      <AdminPage
+        title={t('pageTitle', { title: data.payee.title })}
+        back={{ href: F.org(kurulus), label: t('back') }}
+      >
         <PayeeSummary payee={data.payee} balance={data.balance} />
         <LinkList>
           <li>
@@ -123,7 +123,7 @@ export default async function Page({
             surface="admin"
           />
         ) : null}
-      </main>
+      </AdminPage>
     );
   });
 }

@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { AdminPage } from '@/features/admin/components/admin-page';
 import { adminTitle } from '@/features/admin/metadata';
 import {
   SubprocessorCreateForm,
@@ -39,9 +40,7 @@ export default async function Page({
     ]);
     const canManage = canHint(ctx.roles, 'subprocessorManage');
     return (
-      <main id="main">
-        <h1>{t('title')}</h1>
-        <p>{t('intro')}</p>
+      <AdminPage title={t('title')} intro={t('intro')}>
         <FilterNav
           label={t('activeFilter')}
           path={ADMIN_PATHS.subprocessors}
@@ -54,7 +53,7 @@ export default async function Page({
         />
         <SubprocessorList items={list.items} canManage={canManage} />
         {canManage ? <SubprocessorCreateForm /> : null}
-      </main>
+      </AdminPage>
     );
   });
 }

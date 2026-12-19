@@ -2,7 +2,7 @@ import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
 import { SectionCard } from '@/components/ui/card';
-import { LinkRow } from '@/components/ui/link-row';
+import { AdminPage } from '@/features/admin/components/admin-page';
 import { adminTitle } from '@/features/admin/metadata';
 import { NoticeTransition } from '@/features/admin/privacy/notices/components/notice-transition';
 import { NoticeFacts } from '@/features/admin/privacy/notices/components/notice-view';
@@ -11,7 +11,6 @@ import { type AdminRouteParams, openAdminPage } from '@/features/admin/server/co
 import { guardAdminPage } from '@/features/admin/server/guard';
 import { NoticeBody } from '@/features/consent/notice-body';
 import { fetchMine } from '@/features/me/server/fetch';
-import { Link } from '@/i18n/navigation';
 import {
   getGetNoticeVersionUrl,
   type getNoticeVersionResponse,
@@ -35,11 +34,7 @@ export default async function Page({ params }: AdminRouteParams<{ surum: string 
       fetchMine<getNoticeVersionResponse>(getGetNoticeVersionUrl(surum)),
     ]);
     return (
-      <main id="main">
-        <LinkRow>
-          <Link href={ADMIN_PATHS.notices}>{t('back')}</Link>
-        </LinkRow>
-        <h1>{notice.title}</h1>
+      <AdminPage title={notice.title} back={{ href: ADMIN_PATHS.notices, label: t('back') }}>
         <NoticeFacts notice={notice} />
         {canHint(ctx.roles, 'noticeManage') ? (
           <NoticeTransition
@@ -55,7 +50,7 @@ export default async function Page({ params }: AdminRouteParams<{ surum: string 
           <h2 id="admin-notice-body-title">{t('bodyTitle')}</h2>
           <NoticeBody notice={notice} headingStart={3} />
         </SectionCard>
-      </main>
+      </AdminPage>
     );
   });
 }

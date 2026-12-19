@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 
-import { LinkRow } from '@/components/ui/link-row';
+import { buttonVariants } from '@/components/ui/button';
+import { AdminPage } from '@/features/admin/components/admin-page';
 import { PayoutListView } from '@/features/admin/finance/payouts/components/payout-list';
 import { mapPage, toPayoutAdminView } from '@/features/admin/finance/view';
 import { ADMIN_PAGE_SIZE } from '@/features/admin/list';
@@ -45,14 +46,17 @@ export default async function Page({
       ),
     ]);
     return (
-      <main id="main">
-        <h1>{t('title')}</h1>
-        <p>{t('intro')}</p>
-        {canHint(ctx.roles, 'payoutManage') ? (
-          <LinkRow>
-            <Link href={ADMIN_PATHS.finance.payables}>{t('payablesLink')}</Link>
-          </LinkRow>
-        ) : null}
+      <AdminPage
+        title={t('title')}
+        intro={t('intro')}
+        actions={
+          canHint(ctx.roles, 'payoutManage') ? (
+            <Link className={buttonVariants({ size: 'sm' })} href={ADMIN_PATHS.finance.payables}>
+              {t('payablesLink')}
+            </Link>
+          ) : null
+        }
+      >
         <FilterNav
           label={t('statusFilter')}
           path={ADMIN_PATHS.finance.payouts}
@@ -69,7 +73,7 @@ export default async function Page({
           first={mapPage(list, toPayoutAdminView)}
           me={ctx.userId}
         />
-      </main>
+      </AdminPage>
     );
   });
 }

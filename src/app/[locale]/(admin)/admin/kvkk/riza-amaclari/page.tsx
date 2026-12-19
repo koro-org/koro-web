@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { AdminPage } from '@/features/admin/components/admin-page';
 import { adminTitle } from '@/features/admin/metadata';
 import { ConsentPurposes } from '@/features/admin/privacy/components/consent-purposes';
 import { canHint } from '@/features/admin/roles';
@@ -22,15 +23,13 @@ export default async function Page({ params }: AdminRouteParams) {
       fetchMine<adminListConsentPurposesResponse>(getAdminListConsentPurposesUrl()),
     ]);
     return (
-      <main id="main">
-        <h1>{t('title')}</h1>
-        <p>{t('intro')}</p>
+      <AdminPage title={t('title')} intro={t('intro')}>
         <ConsentPurposes
           purposes={purposes.items}
           reauth={ctx.reauth}
           canManage={canHint(ctx.roles, 'purposeManage')}
         />
-      </main>
+      </AdminPage>
     );
   });
 }

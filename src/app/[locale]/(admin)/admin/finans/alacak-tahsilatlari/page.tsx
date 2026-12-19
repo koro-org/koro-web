@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { AdminPage } from '@/features/admin/components/admin-page';
 import { idParam, PAYEE_PARAM } from '@/features/admin/finance/model';
 import { ReceivableListView } from '@/features/admin/finance/receivables/components/receivable-list';
 import { ADMIN_PAGE_SIZE } from '@/features/admin/list';
@@ -48,9 +49,7 @@ export default async function Page({
       ),
     ]);
     return (
-      <main id="main">
-        <h1>{t('title')}</h1>
-        <p>{t('intro')}</p>
+      <AdminPage title={t('title')} intro={t('intro')}>
         <FilterNav
           label={t('statusFilter')}
           path={ADMIN_PATHS.finance.receivables}
@@ -70,7 +69,7 @@ export default async function Page({
           roles={ctx.roles}
           reauth={ctx.reauth}
         />
-      </main>
+      </AdminPage>
     );
   });
 }

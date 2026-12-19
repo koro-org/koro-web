@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { AdminPage } from '@/features/admin/components/admin-page';
 import { TransferEntry } from '@/features/admin/finance/transfers/components/transfer-entry';
 import {
   TransferListView,
@@ -61,9 +62,7 @@ export default async function Page({
       .filter((a) => a.status === 'active')
       .map((a) => ({ account_id: a.account_id, label: `${a.label} · ${a.iban_masked}` }));
     return (
-      <main id="main">
-        <h1>{t('title')}</h1>
-        <p>{t('intro')}</p>
+      <AdminPage title={t('title')} intro={t('intro')}>
         <FilterNav
           label={t('statusFilter')}
           path={ADMIN_PATHS.finance.transfers}
@@ -77,7 +76,7 @@ export default async function Page({
         <TransferListView key={status ?? ''} params={query} first={mapPage(list, toTransferView)} />
         <TransferSearch />
         {canEnter ? <TransferEntry accounts={options} /> : null}
-      </main>
+      </AdminPage>
     );
   });
 }

@@ -2,6 +2,7 @@ import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
 import { LinkRow } from '@/components/ui/link-row';
+import { AdminPage } from '@/features/admin/components/admin-page';
 import { adminTitle } from '@/features/admin/metadata';
 import { ReportDetail } from '@/features/admin/moderation/components/report-detail';
 import { canHint } from '@/features/admin/roles';
@@ -36,11 +37,7 @@ export default async function Page({ params }: AdminRouteParams<{ sikayet: strin
         fetchMine<adminGetReportResponse>(getAdminGetReportUrl(sikayet)),
       ]);
       return (
-        <main id="main">
-          <LinkRow>
-            <Link href={ADMIN_PATHS.reports}>{t('back')}</Link>
-          </LinkRow>
-          <h1>{t('title')}</h1>
+        <AdminPage title={t('title')} back={{ href: ADMIN_PATHS.reports, label: t('back') }}>
           <ReportDetail
             report={report}
             me={ctx.userId}
@@ -48,7 +45,7 @@ export default async function Page({ params }: AdminRouteParams<{ sikayet: strin
             canReadUsers={canHint(ctx.roles, 'userSearch')}
             canReadResolvedMessages={canHint(ctx.roles, 'reportedMessagesResolved')}
           />
-        </main>
+        </AdminPage>
       );
     },
     (code) =>

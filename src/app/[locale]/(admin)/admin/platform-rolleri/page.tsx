@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { AdminPage } from '@/features/admin/components/admin-page';
 import { ADMIN_PAGE_SIZE, flagParam, HISTORY_PARAM } from '@/features/admin/list';
 import { adminTitle } from '@/features/admin/metadata';
 import { PlatformRoleListView } from '@/features/admin/platform-roles/components/role-list';
@@ -50,9 +51,7 @@ export default async function Page({
     ]);
     const current = { [ROLE_PARAM]: role, [HISTORY_PARAM]: history ? '1' : undefined };
     return (
-      <main id="main">
-        <h1>{t('title')}</h1>
-        <p>{t('intro')}</p>
+      <AdminPage title={t('title')} intro={t('intro')}>
         <FilterNav
           label={t('roleFilter')}
           path={ADMIN_PATHS.platformRoles}
@@ -80,7 +79,7 @@ export default async function Page({
           canManage={canHint(ctx.roles, 'roleManage')}
           reauth={ctx.reauth}
         />
-      </main>
+      </AdminPage>
     );
   });
 }

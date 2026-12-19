@@ -1,6 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
-import { PageHeader } from '@/components/ui/page-header';
+import { AdminPage } from '@/features/admin/components/admin-page';
 import { IngestStrip } from '@/features/admin/ingest/components/ingest-strip';
 import { OptOutAction } from '@/features/admin/ingest/components/opt-out-action';
 import { OptOutList } from '@/features/admin/ingest/components/opt-out-list';
@@ -44,8 +44,7 @@ export default async function Page({
       readStripSummary(),
     ]);
     return (
-      <main id="main">
-        <PageHeader title={t('sources.title')} actions={<OptOutAction />} />
+      <AdminPage wide title={t('sources.title')} actions={<OptOutAction />}>
         {summary ? <IngestStrip summary={summary} /> : null}
         <SourceTabs value="optOuts" counts={summary?.sources} />
         <FilterNav
@@ -76,7 +75,7 @@ export default async function Page({
             )
           }
         />
-      </main>
+      </AdminPage>
     );
   });
 }

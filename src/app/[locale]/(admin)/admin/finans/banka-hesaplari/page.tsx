@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { AdminPage } from '@/features/admin/components/admin-page';
 import { BankAccountQueue } from '@/features/admin/finance/bank-accounts/components/bank-account-queue';
 import { mapPage, toBankAccountAdminRow } from '@/features/admin/finance/view';
 import { ADMIN_PAGE_SIZE } from '@/features/admin/list';
@@ -43,9 +44,7 @@ export default async function Page({
       ),
     ]);
     return (
-      <main id="main">
-        <h1>{t('title')}</h1>
-        <p>{t('intro')}</p>
+      <AdminPage title={t('title')} intro={t('intro')}>
         <FilterNav
           label={t('statusFilter')}
           path={ADMIN_PATHS.finance.bankAccounts}
@@ -64,7 +63,7 @@ export default async function Page({
           roles={ctx.roles}
           reauth={ctx.reauth}
         />
-      </main>
+      </AdminPage>
     );
   });
 }

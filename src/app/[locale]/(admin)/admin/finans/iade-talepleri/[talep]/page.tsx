@@ -5,6 +5,7 @@ import { SectionCard } from '@/components/ui/card';
 import { CardList, CardListItem } from '@/components/ui/card-list';
 import { DescriptionList } from '@/components/ui/description-list';
 import { LinkRow } from '@/components/ui/link-row';
+import { AdminPage } from '@/features/admin/components/admin-page';
 import { Eye } from '@/features/admin/finance/components/eyes';
 import { ORDER_PARAM } from '@/features/admin/finance/model';
 import {
@@ -49,11 +50,10 @@ export default async function Page({ params }: AdminRouteParams<{ talep: string 
     const r = toRefundRequestDetailView(dto);
     const money = (amount: number) => formatMoney(amount, r.currency);
     return (
-      <main id="main">
-        <LinkRow>
-          <Link href={F.refundRequests}>{t('back')}</Link>
-        </LinkRow>
-        <h1>{t('detailTitle', { orderNo: r.order_no })}</h1>
+      <AdminPage
+        title={t('detailTitle', { orderNo: r.order_no })}
+        back={{ href: F.refundRequests, label: t('back') }}
+      >
         <RefundRequestSummary request={r} viewer="staff" orderHref={F.order(r.order_id)} />
         <DescriptionList>
           <Eye
@@ -112,7 +112,7 @@ export default async function Page({ params }: AdminRouteParams<{ talep: string 
             />
           </SectionCard>
         ) : null}
-      </main>
+      </AdminPage>
     );
   });
 }

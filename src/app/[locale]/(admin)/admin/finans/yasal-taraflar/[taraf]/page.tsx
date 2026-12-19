@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 
 import { Badge, statusBadgeVariant } from '@/components/ui/badge';
 import { DescriptionList } from '@/components/ui/description-list';
-import { LinkRow } from '@/components/ui/link-row';
+import { AdminPage } from '@/features/admin/components/admin-page';
 import { DateTime } from '@/features/admin/components/date-time';
 import { Field } from '@/features/admin/finance/components/eyes';
 import { PartyEditor } from '@/features/admin/finance/legal-parties/components/party-editor';
@@ -11,7 +11,6 @@ import { adminTitle } from '@/features/admin/metadata';
 import { type AdminRouteParams, openAdminPage } from '@/features/admin/server/context';
 import { guardAdminPage } from '@/features/admin/server/guard';
 import { fetchMineVersioned } from '@/features/me/server/fetch';
-import { Link } from '@/i18n/navigation';
 import {
   type adminGetLegalPartyResponse,
   getAdminGetLegalPartyUrl,
@@ -45,11 +44,10 @@ export default async function Page({ params }: AdminRouteParams<{ taraf: string 
       ? [a.line1, a.district, a.city, a.postal_code, a.country].filter(Boolean).join(', ')
       : undefined;
     return (
-      <main id="main">
-        <LinkRow>
-          <Link href={ADMIN_PATHS.finance.legalParties}>{t('back')}</Link>
-        </LinkRow>
-        <h1>{p.title}</h1>
+      <AdminPage
+        title={p.title}
+        back={{ href: ADMIN_PATHS.finance.legalParties, label: t('back') }}
+      >
         <p>{tl(`explain.${p.status}`)}</p>
         <DescriptionList>
           <dt>{tl('fields.kind')}</dt>
@@ -76,7 +74,7 @@ export default async function Page({ params }: AdminRouteParams<{ taraf: string 
           />
         </DescriptionList>
         <PartyEditor party={p} etag={party.etag} me={ctx.userId} roles={ctx.roles} />
-      </main>
+      </AdminPage>
     );
   });
 }

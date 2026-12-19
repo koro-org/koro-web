@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { AdminPage } from '@/features/admin/components/admin-page';
 import { ADMIN_PAGE_SIZE, TARGET_PARAM } from '@/features/admin/list';
 import { adminTitle } from '@/features/admin/metadata';
 import { ModerationHistory } from '@/features/admin/moderation/components/moderation-history';
@@ -40,9 +41,7 @@ export default async function Page({
       ),
     ]);
     return (
-      <main id="main">
-        <h1>{t('title')}</h1>
-        <p>{t('intro')}</p>
+      <AdminPage title={t('title')} intro={t('intro')}>
         <FilterNav
           label={t('targetFilter')}
           path={ADMIN_PATHS.moderationActions}
@@ -54,7 +53,7 @@ export default async function Page({
           ]}
         />
         <ModerationHistory key={target ?? ''} params={query} first={first} me={ctx.userId} />
-      </main>
+      </AdminPage>
     );
   });
 }

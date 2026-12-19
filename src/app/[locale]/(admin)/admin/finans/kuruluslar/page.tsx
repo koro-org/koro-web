@@ -2,6 +2,7 @@ import { getTranslations } from 'next-intl/server';
 
 import { SectionCard } from '@/components/ui/card';
 import { LinkList } from '@/components/ui/link-row';
+import { AdminPage } from '@/features/admin/components/admin-page';
 import { OrgLookup } from '@/features/admin/finance/orgs/components/org-lookup';
 import {
   type PayeeSearchBody,
@@ -51,9 +52,7 @@ export default async function Page({
       }),
     ]);
     return (
-      <main id="main">
-        <h1>{t('title')}</h1>
-        <p>{t('intro')}</p>
+      <AdminPage title={t('title')} intro={t('intro')}>
         <OrgLookup />
         <LinkList>
           <li>
@@ -87,7 +86,7 @@ export default async function Page({
           />
         </SectionCard>
         <PayeeSearch id="finance-payee-search" />
-      </main>
+      </AdminPage>
     );
   });
 }

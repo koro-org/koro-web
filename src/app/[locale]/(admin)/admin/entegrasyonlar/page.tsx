@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { AdminPage } from '@/features/admin/components/admin-page';
 import { adminTitle } from '@/features/admin/metadata';
 import { type AdminRouteParams, openAdminPage } from '@/features/admin/server/context';
 import { guardAdminPage } from '@/features/admin/server/guard';
@@ -21,11 +22,9 @@ export default async function Page({ params }: AdminRouteParams) {
       fetchMine<adminListIntegrationsResponse>(getAdminListIntegrationsUrl()),
     ]);
     return (
-      <main id="main">
-        <h1>{t('title')}</h1>
-        <p>{t('intro')}</p>
+      <AdminPage title={t('title')} intro={t('intro')}>
         <IntegrationList integrations={list.items} reauth={ctx.reauth} />
-      </main>
+      </AdminPage>
     );
   });
 }

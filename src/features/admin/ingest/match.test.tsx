@@ -14,8 +14,9 @@ import tr from '@/messages/tr.json';
 import { problem, server } from '@/test/msw';
 import { renderWithProviders } from '@/test/render';
 
+import { AdminPage } from '../components/admin-page';
 import { MatchList } from './components/match-list';
-import { SocialImportForm } from './components/social-import-form';
+import { SocialImportAction, SocialImportForm } from './components/social-import-form';
 import { CreateSourceForm } from './components/source-forms';
 import { SourcePanel } from './components/source-panel';
 import { SourceTable } from './components/source-table';
@@ -157,6 +158,34 @@ describe('BE-273 alanları', () => {
 });
 
 describe('eşleme kuyruğu', () => {
+  it('başlıktaki CSV eylemi yan paneli açar, kapanınca aynı satır ve odak korunur', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(
+      <AdminPage
+        wide
+        title={T.sources.title}
+        actions={<SocialImportAction universities={[{ value: UNI, label: 'Örnek' }]} />}
+      >
+        <MatchList
+          params={matchQuery(false)}
+          first={{ items: [WAITING] }}
+          universities={{ [UNI]: 'Örnek' }}
+          empty={M.empty}
+        />
+      </AdminPage>,
+    );
+    const main = within(screen.getByRole('main'));
+    expect(main.getByRole('heading', { level: 1, name: T.sources.title })).toBeTruthy();
+    const row = main.getByRole('rowheader');
+    const trigger = main.getByRole('button', { name: I.title });
+    await user.click(trigger);
+    const sheet = await screen.findByRole('dialog', { name: I.title });
+    expect(within(sheet).getByLabelText(I.file)).toBeTruthy();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
+    expect(main.getByRole('rowheader')).toBe(row);
+  });
+
   it('satır: kulüp, hesap bağlantısı, nereden, puan, durum', () => {
     drawList([WAITING, { ...READING, club_id: CLUB2, club_name: undefined }]);
     const rows = screen.getAllByRole('rowheader').map((cell) => cell.closest('tr')!);

@@ -1,7 +1,7 @@
 import { getLocale, getTranslations } from 'next-intl/server';
 
 import { FilterBar } from '@/components/koro/filter-bar';
-import { PageHeader } from '@/components/ui/page-header';
+import { AdminPage } from '@/features/admin/components/admin-page';
 import { IngestStrip } from '@/features/admin/ingest/components/ingest-strip';
 import { RunLog } from '@/features/admin/ingest/components/run-log';
 import {
@@ -84,8 +84,7 @@ export default async function Page({
     ]);
     const filtered = Object.keys(query).length > 0;
     return (
-      <main id="main">
-        <PageHeader title={t('runs.title')} />
+      <AdminPage wide title={t('runs.title')}>
         {summary ? <IngestStrip summary={summary} /> : null}
         <FilterBar
           path={ADMIN_PATHS.ingestRuns}
@@ -141,7 +140,7 @@ export default async function Page({
             )
           }
         />
-      </main>
+      </AdminPage>
     );
   });
 }

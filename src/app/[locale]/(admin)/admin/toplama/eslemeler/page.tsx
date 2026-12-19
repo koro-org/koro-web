@@ -1,6 +1,6 @@
 import { getLocale, getTranslations } from 'next-intl/server';
 
-import { PageHeader } from '@/components/ui/page-header';
+import { AdminPage } from '@/features/admin/components/admin-page';
 import { IngestStrip } from '@/features/admin/ingest/components/ingest-strip';
 import { MatchList } from '@/features/admin/ingest/components/match-list';
 import { SocialImportAction } from '@/features/admin/ingest/components/social-import-form';
@@ -46,15 +46,15 @@ export default async function Page({
       loadUniversityCatalog(locale),
     ]);
     return (
-      <main id="main">
-        <PageHeader
-          title={t('sources.title')}
-          actions={
-            <SocialImportAction
-              universities={universities.map((u) => ({ value: u.universityId, label: u.name }))}
-            />
-          }
-        />
+      <AdminPage
+        wide
+        title={t('sources.title')}
+        actions={
+          <SocialImportAction
+            universities={universities.map((u) => ({ value: u.universityId, label: u.name }))}
+          />
+        }
+      >
         {summary ? <IngestStrip summary={summary} /> : null}
         <SourceTabs value="matches" counts={summary?.sources} />
         <FilterNav
@@ -74,7 +74,7 @@ export default async function Page({
           universities={Object.fromEntries(universities.map((u) => [u.universityId, u.name]))}
           empty={t(status ? 'matches.emptyRefused' : 'matches.empty')}
         />
-      </main>
+      </AdminPage>
     );
   });
 }

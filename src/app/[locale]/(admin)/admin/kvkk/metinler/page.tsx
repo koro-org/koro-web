@@ -3,7 +3,8 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import { SectionCard } from '@/components/ui/card';
 import { CardList, CardListItem } from '@/components/ui/card-list';
 import { EmptyState } from '@/components/ui/empty-state';
-import { LinkRow } from '@/components/ui/link-row';
+import { buttonVariants } from '@/components/ui/button';
+import { AdminPage } from '@/features/admin/components/admin-page';
 import { DateTime } from '@/features/admin/components/date-time';
 import { ADMIN_PAGE_SIZE, KIND_PARAM } from '@/features/admin/list';
 import { adminTitle } from '@/features/admin/metadata';
@@ -76,14 +77,17 @@ export default async function Page({
       [STATUS_PARAM]: status,
     };
     return (
-      <main id="main">
-        <h1>{t('title')}</h1>
-        <p>{t('intro')}</p>
-        {canHint(ctx.roles, 'noticeManage') ? (
-          <LinkRow>
-            <Link href={ADMIN_PATHS.newNotice}>{t('newLink')}</Link>
-          </LinkRow>
-        ) : null}
+      <AdminPage
+        title={t('title')}
+        intro={t('intro')}
+        actions={
+          canHint(ctx.roles, 'noticeManage') ? (
+            <Link className={buttonVariants({ size: 'sm' })} href={ADMIN_PATHS.newNotice}>
+              {t('newLink')}
+            </Link>
+          ) : null
+        }
+      >
         <FilterNav
           label={t('audienceFilter')}
           path={ADMIN_PATHS.notices}
@@ -169,7 +173,7 @@ export default async function Page({
             />
           </SectionCard>
         ) : null}
-      </main>
+      </AdminPage>
     );
   });
 }

@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 
-import { LinkRow } from '@/components/ui/link-row';
+import { buttonVariants } from '@/components/ui/button';
+import { AdminPage } from '@/features/admin/components/admin-page';
 import {
   PartyListView,
   PartySearch,
@@ -54,12 +55,15 @@ export default async function Page({
     ]);
     const current = { [KIND_PARAM]: kind, [STATUS_PARAM]: status };
     return (
-      <main id="main">
-        <h1>{t('title')}</h1>
-        <p>{t('intro')}</p>
-        <LinkRow>
-          <Link href={ADMIN_PATHS.finance.newLegalParty}>{t('newLink')}</Link>
-        </LinkRow>
+      <AdminPage
+        title={t('title')}
+        intro={t('intro')}
+        actions={
+          <Link className={buttonVariants({ size: 'sm' })} href={ADMIN_PATHS.finance.newLegalParty}>
+            {t('newLink')}
+          </Link>
+        }
+      >
         <FilterNav
           label={t('kindFilter')}
           path={ADMIN_PATHS.finance.legalParties}
@@ -88,7 +92,7 @@ export default async function Page({
           first={mapPage(list, toPartyRow)}
         />
         <PartySearch />
-      </main>
+      </AdminPage>
     );
   });
 }

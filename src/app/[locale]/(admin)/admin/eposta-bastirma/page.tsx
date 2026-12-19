@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { AdminPage } from '@/features/admin/components/admin-page';
 import { adminTitle } from '@/features/admin/metadata';
 import { type AdminRouteParams, openAdminPage } from '@/features/admin/server/context';
 import { EmailSuppressions } from '@/features/admin/system/components/email-suppressions';
@@ -14,10 +15,8 @@ export default async function Page({ params }: AdminRouteParams) {
   await openAdminPage(params);
   const t = await getTranslations('admin.suppressions');
   return (
-    <main id="main">
-      <h1>{t('title')}</h1>
-      <p>{t('intro')}</p>
+    <AdminPage title={t('title')} intro={t('intro')}>
       <EmailSuppressions />
-    </main>
+    </AdminPage>
   );
 }

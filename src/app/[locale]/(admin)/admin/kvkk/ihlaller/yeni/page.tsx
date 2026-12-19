@@ -1,10 +1,9 @@
 import { getTranslations } from 'next-intl/server';
 
-import { LinkRow } from '@/components/ui/link-row';
+import { AdminFormCard, AdminPage } from '@/features/admin/components/admin-page';
 import { adminTitle } from '@/features/admin/metadata';
 import { BreachCreateForm } from '@/features/admin/privacy/breaches/components/breach-forms';
 import { type AdminRouteParams, openAdminPage } from '@/features/admin/server/context';
-import { Link } from '@/i18n/navigation';
 import { ADMIN_PATHS } from '@/lib/routes';
 
 export const generateMetadata = adminTitle('newBreach');
@@ -17,13 +16,14 @@ export default async function Page({ params }: AdminRouteParams) {
   const ctx = await openAdminPage(params);
   const t = await getTranslations('admin.privacy.breaches');
   return (
-    <main id="main">
-      <LinkRow>
-        <Link href={ADMIN_PATHS.breaches}>{t('back')}</Link>
-      </LinkRow>
-      <h1>{t('createTitle')}</h1>
-      <p>{t('createIntro')}</p>
-      <BreachCreateForm me={ctx.userId} />
-    </main>
+    <AdminPage
+      title={t('createTitle')}
+      intro={t('createIntro')}
+      back={{ href: ADMIN_PATHS.breaches, label: t('back') }}
+    >
+      <AdminFormCard>
+        <BreachCreateForm me={ctx.userId} />
+      </AdminFormCard>
+    </AdminPage>
   );
 }

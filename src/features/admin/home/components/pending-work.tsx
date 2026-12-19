@@ -3,6 +3,7 @@
 import { useFormatter, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { Ikincil } from '@/components/koro/panel/panel-p2';
 import { QUEUE_REFRESH_MS } from '@/features/stats/queues';
 import { Link } from '@/i18n/navigation';
 import { getAdminQueues } from '@/lib/api/generated/endpoints/stats/stats';
@@ -56,17 +57,21 @@ export function PendingWork({
   }, [visible, refresh]);
 
   const boxes = pendingBoxes(queues, kvkkSecondApprovalOnly, ingestPending) ?? [];
-  if (boxes.length === 0) return <p className="text-sm text-muted-foreground">{t('none')}</p>;
+  if (boxes.length === 0) return <Ikincil>{t('none')}</Ikincil>;
   return (
-    <ul className="m-0 grid list-none grid-cols-2 gap-2 p-0 sm:grid-cols-3 lg:grid-cols-6">
+    <ul className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(140px,1fr))] gap-3 p-0">
       {boxes.map((box) => (
         <li key={box.key} className="min-w-0">
           <Link
             href={box.href}
-            className="flex h-full flex-col gap-1 rounded-lg border bg-card px-3 py-2 text-foreground no-underline hover:bg-accent focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="flex h-full flex-col gap-0.5 rounded-2xl bg-muted px-4 py-3 text-foreground no-underline hover:bg-accent focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
-            <span className="text-sm text-muted-foreground">{t(box.key)}</span>
-            <span className="text-2xl font-bold tabular-nums">{format.number(box.value)}</span>
+            <span className="panel-govde-kucuk font-semibold text-muted-foreground">
+              {t(box.key)}
+            </span>
+            <span className="text-[22px] leading-7 font-bold text-primary tabular-nums">
+              {format.number(box.value)}
+            </span>
           </Link>
         </li>
       ))}
