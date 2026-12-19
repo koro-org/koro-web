@@ -1,12 +1,15 @@
 import { getTranslations } from 'next-intl/server';
+import { connection } from 'next/server';
+import { type ReactNode, Suspense } from 'react';
 
 import { buttonVariants } from '@/components/ui/button';
 import { MetinBolumu, MetinDuzen } from '@/features/legal/components/metin-duzen';
 import { ListeBasligi } from '@/features/public/components/liste-sayfasi';
 import { CLUBS_PATH } from '@/features/public/paths';
 import { Link } from '@/i18n/navigation';
+import { serverEnv } from '@/lib/env';
 
-import { CLAIM_ANCHOR, KOROBOT_ANCHOR } from '../view';
+import { botView, CLAIM_ANCHOR, KOROBOT_ANCHOR } from '../view';
 
 /** Bölümler ve çapaları (prototip sırası; `#korobot` `/bot` yönlendirmesinin, `#sahiplen` "Kulüpler için"in hedefi). */
 const SECTIONS = [
@@ -49,8 +52,30 @@ export async function SourcesPage() {
         <MetinBolumu id={SECTIONS[4].id} title={t('korobot.title')}>
           <p>{t('korobot.intro')}</p>
           <p>{t.rich('korobot.block', { code: (chunks) => <code>{chunks}</code> })}</p>
+          <p>
+            {t.rich('korobot.linktree', {
+              code: (chunks) => <code>{chunks}</code>,
+              contact: (chunks) => (
+                <Suspense fallback={chunks}>
+                  <BotContact>{chunks}</BotContact>
+                </Suspense>
+              ),
+            })}
+          </p>
         </MetinBolumu>
       </MetinDuzen>
     </main>
+  );
+}
+
+/** "bize yaz": `KORO_BOT_CONTACT` ayarlıysa bağlantı, değilse düz metin (yer tutucu adres yok). Ayar istek anında okunur. */
+async function BotContact({ children }: { children: ReactNode }) {
+  await connection();
+  const { contact } = botView(serverEnv());
+  if (!contact) return children;
+  return (
+    <a href={contact.href} className="font-semibold text-primary underline underline-offset-3">
+      {children}
+    </a>
   );
 }

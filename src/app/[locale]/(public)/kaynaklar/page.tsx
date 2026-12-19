@@ -22,7 +22,8 @@ export async function generateMetadata({ params }: LocaleParams): Promise<Metada
 
 /**
  * Kaynaklar (07 Ç-15; WEB-094; metin koro-design S1 B28 taslağı, WEB-112). `/bot` buraya (`#korobot`) 308 ile
- * yönlenir (`next.config.ts`). Metin ayardan değer okumaz (taslak hukuk onayı bekliyor; `botView` onaydan sonra).
+ * yönlenir (`next.config.ts`). Metin taslaktır; ayardan yalnız iletişim adresi okunur
+ * (`KORO_BOT_CONTACT`, WEB-153).
  */
 export default async function Page({ params }: LocaleParams) {
   await initLocale(params);
