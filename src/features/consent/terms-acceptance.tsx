@@ -9,6 +9,7 @@ import { ApiForm } from '@/components/forms/api-form';
 import { SubmitButton } from '@/components/forms/fields';
 import { focusOnMount } from '@/components/forms/focus';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { HesapBaslik, HesapKarti, HesapMetin } from '@/features/auth/components/hesap';
 import { Link, useRouter } from '@/i18n/navigation';
 import { useGetNoticeVersion } from '@/lib/api/generated/endpoints/consent/consent';
 import { useAcceptTerms } from '@/lib/api/generated/endpoints/identity/identity';
@@ -39,21 +40,21 @@ export function TermsAcceptance({
   const router = useRouter();
   return (
     <main id="main">
-      <h1 tabIndex={-1} ref={focusOnMount}>
-        {t('title')}
-      </h1>
-      <p>{t('intro')}</p>
-      {exemptHref ? (
-        <p className="text-muted-foreground">
-          {t('exemptIntro')} <Link href={exemptHref}>{t('exemptLink')}</Link>
-        </p>
-      ) : null}
-      <TermsAcceptanceForm
-        id="terms-acceptance"
-        noticeVersionId={noticeVersionId}
-        onAccepted={() => router.refresh()}
-        onStale={() => router.refresh()}
-      />
+      <HesapKarti>
+        <HesapBaslik headingRef={focusOnMount}>{t('title')}</HesapBaslik>
+        <HesapMetin>{t('intro')}</HesapMetin>
+        {exemptHref ? (
+          <p className="text-muted-foreground">
+            {t('exemptIntro')} <Link href={exemptHref}>{t('exemptLink')}</Link>
+          </p>
+        ) : null}
+        <TermsAcceptanceForm
+          id="terms-acceptance"
+          noticeVersionId={noticeVersionId}
+          onAccepted={() => router.refresh()}
+          onStale={() => router.refresh()}
+        />
+      </HesapKarti>
       {exemptSection ? (
         <div className="mt-8 flex flex-col gap-4">
           <p className="text-muted-foreground">{t('exemptSectionIntro')}</p>

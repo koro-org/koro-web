@@ -20,10 +20,10 @@ const RIGHT_PAGE =
 
 /**
  * Renk düzeni: `renkli` (mor parçalar `fill-koro-logo-mor`, gece temada açık mor; DS `koro-isaret-renkli[-gece]`,
- * platforms/web §6 talimatı; kırpma kapağının beyaz zemininde de aynı ton, koro-design#3 A4), `mor-ustu` (mor zeminde
+ * platforms/web §6), `sabit-renkli` (beyaz kapak ve bantta her temada koyu mor, E20), `mor-ustu` (mor zeminde
  * tek renk beyaz), `derin-mavi-ustu` (derin mavi zeminde beyaz, ortadaki baş limon; DS `koro-isaret-beyaz-limon`).
  */
-export type KoroIsaretTonu = 'renkli' | 'mor-ustu' | 'derin-mavi-ustu';
+export type KoroIsaretTonu = 'renkli' | 'sabit-renkli' | 'mor-ustu' | 'derin-mavi-ustu';
 
 const TONES: Record<KoroIsaretTonu, [string, string, string, string, string]> = {
   // sol sayfa, sağ sayfa, sol baş, sağ baş, orta baş
@@ -31,6 +31,13 @@ const TONES: Record<KoroIsaretTonu, [string, string, string, string, string]> = 
     'fill-koro-logo-mor',
     'fill-koro-mandalina',
     'fill-koro-logo-mor',
+    'fill-koro-mandalina',
+    'fill-koro-limon',
+  ],
+  'sabit-renkli': [
+    'fill-koro-mor',
+    'fill-koro-mandalina',
+    'fill-koro-mor',
     'fill-koro-mandalina',
     'fill-koro-limon',
   ],

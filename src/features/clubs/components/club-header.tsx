@@ -43,6 +43,7 @@ export async function ClubHeader({
       <KulupBasligi
         data={{
           id: club.clubId,
+          band: 'white',
           name: org.name,
           ...(org.logoUrl ? { logoUrl: org.logoUrl } : {}),
           verified: club.claimed,

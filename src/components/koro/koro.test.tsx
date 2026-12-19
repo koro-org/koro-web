@@ -304,6 +304,9 @@ describe('EtkinlikSatiri, KulupKarti, UniversiteKutusu, BosDurum, KirpmaKapak', 
         e.className.includes('bg-(--kirpma-zemin)'),
       ),
     ).toEqual([true, false, false]);
+    // Beyaz kadrajlarda mor, gece temasında açılan logo renginden bağımsız.
+    expect(ton.container.querySelectorAll('.fill-koro-mor')).toHaveLength(4);
+    expect(ton.container.querySelector('.fill-koro-logo-mor')).toBeNull();
     ton.unmount();
     const { container } = renderWithProviders(<KirpmaKapak kadraj="oluk" label="Kariyer" />);
     expect(container.textContent).toBe('Kariyer');

@@ -85,7 +85,6 @@ export function ImportedEventDetail({
       </ExternalAction>
     );
   }
-  const host = event.source.kind === 'instagram' ? 'instagram.com' : event.source.host;
   const timing = {
     startsAt: event.startsAt,
     ...(event.endsAt ? { endsAt: event.endsAt } : {}),
@@ -145,7 +144,7 @@ export function ImportedEventDetail({
         event.ended
           ? undefined
           : {
-              when: primary ? tImported('sourceLine', { host }) : formatEventStart(format, timing),
+              when: formatEventStart(format, timing),
               action: primary ? (
                 <>
                   {primary}

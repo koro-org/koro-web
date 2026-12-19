@@ -41,7 +41,7 @@ export function SectorFilter({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   return (
-    <div className="min-w-0">
+    <div className="min-w-0 md:w-80 md:shrink-0">
       <label htmlFor={ID} className="sr-only">
         {label}
       </label>

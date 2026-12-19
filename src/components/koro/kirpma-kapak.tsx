@@ -20,13 +20,17 @@ export type KirpmaKadraji = (typeof KIRPMA_KADRAJLARI)[number];
 export type KirpmaOrani = 'kare' | 'dikey' | 'genis' | 'bant';
 
 const FRAMES: Record<KirpmaKadraji, { background: string; tone: KoroIsaretTonu; x: string }> = {
-  'orta-ses': { background: 'bg-koro-beyaz', tone: 'renkli', x: 'w-[366.67%] left-[-133.33%]' },
+  'orta-ses': {
+    background: 'bg-koro-beyaz',
+    tone: 'sabit-renkli',
+    x: 'w-[366.67%] left-[-133.33%]',
+  },
   'sag-ses': {
     background: 'bg-koro-derin-mavi',
     tone: 'derin-mavi-ustu',
     x: 'w-[300%] left-[-163%]',
   },
-  genis: { background: 'bg-koro-beyaz', tone: 'renkli', x: 'w-[253.33%] left-[-76.67%]' },
+  genis: { background: 'bg-koro-beyaz', tone: 'sabit-renkli', x: 'w-[253.33%] left-[-76.67%]' },
   oluk: { background: 'bg-koro-mor', tone: 'mor-ustu', x: 'w-[466.67%] left-[-183.33%]' },
 };
 

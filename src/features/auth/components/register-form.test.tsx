@@ -44,7 +44,10 @@ async function fillStudent(user = userEvent.setup()) {
 describe('RegisterForm (koro-design B13)', () => {
   it('kişi türü → Hesap → Bilgiler; "Devam et" yalnız e-posta ve parolayı denetler, başlık odak alır', async () => {
     server.use(noticesFor([]));
-    renderWithProviders(<RegisterForm />);
+    renderWithProviders(<RegisterForm next="/mesajlar" />);
+    expect(screen.getByRole('link', { name: 'Giriş yap' }).getAttribute('href')).toBe(
+      '/giris?next=%2Fmesajlar',
+    );
     expect(
       screen.getByRole('heading', { level: 1, name: 'Koro’ya nasıl katılıyorsun?' }),
     ).toBeTruthy();

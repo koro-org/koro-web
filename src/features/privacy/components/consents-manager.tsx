@@ -78,6 +78,10 @@ export function ConsentsManager({
   const others = notices.data ? consents.current.filter((c) => !shownKeys.has(stateKey(c))) : [];
   const title = (purpose: string) => titles.get(purpose) ?? purpose;
   const hidden = (purpose: string) => mirroredInForm && MIRRORED.has(purpose);
+  const verificationNote = (purpose: string, state?: ConsentStateDTO) =>
+    !mirroredInForm && MIRRORED.has(purpose) && consentState(state) === 'stateOff'
+      ? t('verifyToEnable')
+      : undefined;
   const rows = texts.filter((n) => !hidden(n.purpose_code));
   const otherRows = others.filter((c) => !hidden(c.purpose_code));
 
@@ -127,7 +131,7 @@ export function ConsentsManager({
                 id={id}
                 title={notice.title}
                 state={consentState(state)}
-                note={renew ? t('renewalRequired') : undefined}
+                note={renew ? t('renewalRequired') : verificationNote(notice.purpose_code, state)}
                 text={<NoticeText notice={notice} summary={t('readText')} />}
                 action={
                   // İlk düğme yerinde kalır: yenileyince "Geri çek"e döner, klavye odağı kaybolmaz.
@@ -151,6 +155,7 @@ export function ConsentsManager({
                 c.scope_id ? `${title(c.purpose_code)} (${t('scoped')})` : title(c.purpose_code)
               }
               state={consentState(c)}
+              note={verificationNote(c.purpose_code, c)}
               action={c.state === 'granted' ? withdrawButton(c) : null}
             />
           ))}

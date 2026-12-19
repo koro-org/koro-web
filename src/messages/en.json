@@ -3001,6 +3001,7 @@
       "withdraw": "Withdraw",
       "grant": "Give consent",
       "renew": "Give consent again",
+      "verifyToEnable": "You can turn this on once you verify your student status.",
       "renewalRequired": "This consent needs to be renewed.",
       "noTexts": "There is no consent you can give right now.",
       "scoped": "belongs to an event registration",
@@ -9916,7 +9917,6 @@
       "rejectConfirm": "Decline this suggestion? The list will not show this event again."
     },
     "detail": {
-      "sourceLine": "Source: {host}",
       "registerAtSource": "Registration is on the source page",
       "reportPrompt": "Is something wrong?",
       "sourcesPrompt": "Where do we collect events from?",

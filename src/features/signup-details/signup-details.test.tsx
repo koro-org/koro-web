@@ -68,7 +68,7 @@ describe('Kayıt bilgilerinin onayı (BE-269, WEB-150)', () => {
     expect(document.activeElement).toBe(title);
     expect(screen.queryByRole('heading', { name: 'Sayfa içeriği' })).toBeNull();
     expect(screen.queryByRole('heading', { name: BIRTH_TITLE })).toBeNull();
-    expect(screen.getAllByRole('main')).toHaveLength(1);
+    expect(screen.getByRole('main').querySelector('[data-slot="hesap-kart"] h1')).toBe(title);
     expect((screen.getByLabelText('Ad') as HTMLInputElement).value).toBe('Deniz');
     expect((screen.getByLabelText('Soyad') as HTMLInputElement).value).toBe('Örnek');
     const persona = screen.getByRole('radiogroup', PERSONA);
@@ -168,15 +168,17 @@ describe('Kayıt bilgilerinin onayı (BE-269, WEB-150)', () => {
       },
       sms_available: false,
     });
-    expect(
+    expect(screen.getByRole('main').querySelector('[data-slot="hesap-kart"] h1')).toBe(
       screen.getByRole('heading', { level: 1, name: 'Kullanım koşullarını kabul et' }),
-    ).toBeTruthy();
+    );
     expect(screen.queryByRole('heading', { name: TITLE })).toBeNull();
     cleanup();
 
     for (const signup_details_unconfirmed of [false, undefined]) {
       await renderAs({ signup_details_unconfirmed });
-      expect(screen.getByRole('heading', { name: BIRTH_TITLE })).toBeTruthy();
+      expect(screen.getByRole('main').querySelector('[data-slot="hesap-kart"] h1')).toBe(
+        screen.getByRole('heading', { level: 1, name: BIRTH_TITLE }),
+      );
       expect(screen.queryByRole('heading', { name: TITLE })).toBeNull();
       cleanup();
     }

@@ -182,6 +182,9 @@ describe('ImportedEventDetail (toplanan etkinlik varyantı)', () => {
     expect(text).not.toContain('Kayıt ol');
     expect(text).not.toMatch(/otomatik/i);
     expect(screen.getByText('Kaynak: @skylabytu · Instagram · 28 Kas')).toBeTruthy();
+    const bar = container.querySelector('[data-koro-eylem-cubugu]');
+    expect(bar?.querySelector('strong')?.textContent).toBe('Cmt 5 Ara · 16:00');
+    expect(bar?.textContent).not.toContain('instagram.com');
     expect(
       container.querySelector('iframe, blockquote, script, svg[aria-label*="Instagram"]'),
     ).toBeNull();
@@ -222,6 +225,6 @@ describe('ImportedEventDetail (toplanan etkinlik varyantı)', () => {
     const img = screen.getByRole('img', { name: 'Robotik Atölyesi afişi' });
     expect(img.getAttribute('src')).toBe(poster);
     expect(img.className).toContain('object-contain');
-    expect(screen.getAllByText(/Kaynak: ytu\.edu\.tr/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Kaynak: ytu\.edu\.tr/)).toHaveLength(1);
   });
 });

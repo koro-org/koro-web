@@ -15,8 +15,10 @@ export type KulupBasligiVerisi = {
   /** Logo yoksa amblemde yazılan kısaltma ("YTÜ"); verilmezse adın baş harfleri. */
   abbr?: string;
   logoUrl?: string;
-  /** Kapak fotoğrafı (kalıcı public medya); yoksa marka bandı (mandalina zeminde işaret). */
+  /** Kapak fotoğrafı (kalıcı public medya), yoksa marka bandı. */
   coverUrl?: string;
+  /** Kulüp sayfasında beyaz, diğer profillerde mandalina. */
+  band?: 'white' | 'orange';
   /** Doğrulama tiki (sahiplenilmiş kulüp, 07 §6.3); `verifiedLabel` erişilebilir adı. */
   verified?: boolean;
   verifiedLabel?: string;
@@ -56,12 +58,17 @@ export function KulupBasligi({
         className,
       )}
     >
-      <div className="relative h-24 overflow-hidden rounded-t-koro-pano bg-koro-mandalina md:h-40">
+      <div
+        className={cn(
+          'relative h-24 overflow-hidden rounded-t-koro-pano md:h-40',
+          data.band === 'white' ? 'bg-koro-beyaz' : 'bg-koro-mandalina',
+        )}
+      >
         {data.coverUrl ? (
           <PublicImage src={data.coverUrl} alt="" className="size-full object-cover" />
         ) : (
           <KoroIsaret
-            tone="renkli"
+            tone={data.band === 'white' ? 'sabit-renkli' : 'renkli'}
             className="absolute -top-22.5 -left-22.5 w-95 max-w-none md:-top-37.5 md:-left-75 md:w-205"
           />
         )}

@@ -8,6 +8,7 @@ import { ApiForm } from '@/components/forms/api-form';
 import { RadioGroup, SubmitButton, TextField } from '@/components/forms/fields';
 import { focusOnMount } from '@/components/forms/focus';
 import { useStepUpGuard } from '@/components/forms/step-up';
+import { HesapBaslik, HesapKarti, HesapMetin } from '@/features/auth/components/hesap';
 import { PERSONA_CHOICES } from '@/features/auth/register-body';
 import { BirthDateField } from '@/features/birth-date/components/birth-date-field';
 import { RightsLinks } from '@/features/birth-date/components/rights-links';
@@ -49,12 +50,9 @@ export function SignupDetailsPrompt({ details }: { details: SignupDetails }) {
   const birthDate = asksBirthDate(persona, stored);
   return (
     <main id="main">
-      <h1 tabIndex={-1} ref={focusOnMount}>
-        {t('title')}
-      </h1>
-      <p>{t('intro')}</p>
-      {/* Grup çerçevesi ve hata özeti de girdilerin en büyük genişliğinde (`fieldClasses.control`). */}
-      <div className="max-w-xl">
+      <HesapKarti>
+        <HesapBaslik headingRef={focusOnMount}>{t('title')}</HesapBaslik>
+        <HesapMetin>{t('intro')}</HesapMetin>
         <ApiForm
           id="signup-details"
           form={form}
@@ -86,8 +84,8 @@ export function SignupDetailsPrompt({ details }: { details: SignupDetails }) {
           {birthDate ? <BirthDateField required /> : null}
           <SubmitButton>{t('submit')}</SubmitButton>
         </ApiForm>
-      </div>
-      <RightsLinks intro={t('exemptIntro')} />
+        <RightsLinks intro={t('exemptIntro')} />
+      </HesapKarti>
     </main>
   );
 }
