@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { panelEtiketClassName, panelSecimClassName } from '@/components/koro/panel/sayfa';
 import { buttonVariants } from '@/components/ui/button';
 import { AdminPage, AdminSearchField } from '@/features/admin/components/admin-page';
 import {
@@ -15,7 +16,6 @@ import { canHint } from '@/features/admin/roles';
 import { type AdminRouteParams, openAdminPage } from '@/features/admin/server/context';
 import { guardAdminPage } from '@/features/admin/server/guard';
 import { fetchMine } from '@/features/me/server/fetch';
-import { FilterNav } from '@/features/org/components/filter-nav';
 import {
   enumParam,
   type SearchParams,
@@ -72,16 +72,44 @@ export default async function Page({
     const current = {
       [KIND_PARAM]: kind,
       [STATUS_PARAM]: status,
-      [QUERY_PARAM]: q,
       [TAX_ID_REVIEW_PARAM]: taxIdReview ? '1' : undefined,
+      [QUERY_PARAM]: q,
     };
+    const filters = [
+      {
+        name: KIND_PARAM,
+        label: t('kindFilter'),
+        value: kind,
+        options: KINDS.map((value) => ({ value, label: tKinds(value) })),
+      },
+      {
+        name: STATUS_PARAM,
+        label: t('statusFilter'),
+        value: status,
+        options: STATUSES.map((value) => ({ value, label: tStatus(value) })),
+      },
+      {
+        name: TAX_ID_REVIEW_PARAM,
+        label: t('taxIdReviewFilter'),
+        value: current[TAX_ID_REVIEW_PARAM],
+        options: [{ value: '1', label: t('taxIdReviewPending') }],
+      },
+    ];
+    const pending = status === 'pending_review';
     return (
       <AdminPage
-        title={t('title')}
-        intro={t('intro')}
+        title={taxIdReview ? t('taxReviewTitle') : pending ? t('applicationsTitle') : t('title')}
+        list={{
+          path: ADMIN_PATHS.orgs,
+          query: current,
+          label: taxIdReview ? t('backTaxReview') : pending ? t('detail.backPending') : undefined,
+        }}
         actions={
           canHint(ctx.roles, 'clubManage') ? (
-            <Link className={buttonVariants({ size: 'sm' })} href={ADMIN_PATHS.newClub}>
+            <Link
+              className={buttonVariants({ size: 'sm', variant: 'link' })}
+              href={ADMIN_PATHS.newClub}
+            >
               {t('newClubLink')}
             </Link>
           ) : null
@@ -89,54 +117,46 @@ export default async function Page({
       >
         <form
           method="get"
-          className="flex max-w-xl flex-wrap items-end gap-3"
+          key={`filters-${JSON.stringify(query)}`}
+          className="grid gap-3 min-[1250px]:grid-cols-[1.9fr_1fr]"
           role="search"
           aria-label={t('searchLabel')}
         >
-          {kind ? <input type="hidden" name={KIND_PARAM} value={kind} /> : null}
-          {status ? <input type="hidden" name={STATUS_PARAM} value={status} /> : null}
-          {taxIdReview ? <input type="hidden" name={TAX_ID_REVIEW_PARAM} value="1" /> : null}
-          <AdminSearchField
-            name={QUERY_PARAM}
-            id="admin-org-q"
-            label={t('q')}
-            value={q ?? ''}
-            maxLength={adminListOrgsQueryQMax}
-          />
-          <button type="submit" className={buttonVariants({ variant: 'outline' })}>
-            {t('searchSubmit')}
-          </button>
+          <div className="grid min-w-0 gap-3 min-[360px]:grid-cols-[1fr_1.4fr] sm:grid-cols-[1fr_1.3fr_1.4fr]">
+            {filters.map((filter) => (
+              <label
+                key={filter.name}
+                className="flex min-w-0 flex-col justify-end gap-1.5 min-[360px]:max-sm:last:col-span-2"
+              >
+                <span className={panelEtiketClassName}>{filter.label}</span>
+                <select
+                  className={panelSecimClassName}
+                  name={filter.name}
+                  defaultValue={filter.value ?? ''}
+                >
+                  <option value="">{t('all')}</option>
+                  {filter.options.map(({ value, label }) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ))}
+          </div>
+          <div className="flex min-w-0 items-end gap-3">
+            <AdminSearchField
+              name={QUERY_PARAM}
+              id="admin-org-q"
+              label={t('q')}
+              value={q ?? ''}
+              maxLength={adminListOrgsQueryQMax}
+            />
+            <button type="submit" className={buttonVariants({ variant: 'outline' })}>
+              {t('searchSubmit')}
+            </button>
+          </div>
         </form>
-        <FilterNav
-          label={t('kindFilter')}
-          path={ADMIN_PATHS.orgs}
-          name={KIND_PARAM}
-          current={kind}
-          query={current}
-          options={[
-            { label: t('all') },
-            ...KINDS.map((value) => ({ value, label: tKinds(value) })),
-          ]}
-        />
-        <FilterNav
-          label={t('statusFilter')}
-          path={ADMIN_PATHS.orgs}
-          name={STATUS_PARAM}
-          current={status}
-          query={current}
-          options={[
-            { label: t('all') },
-            ...STATUSES.map((value) => ({ value, label: tStatus(value) })),
-          ]}
-        />
-        <FilterNav
-          label={t('taxIdReviewFilter')}
-          path={ADMIN_PATHS.orgs}
-          name={TAX_ID_REVIEW_PARAM}
-          current={taxIdReview ? '1' : undefined}
-          query={current}
-          options={[{ label: t('all') }, { value: '1', label: t('taxIdReviewPending') }]}
-        />
         <OrgList key={JSON.stringify(query)} params={query} first={first} />
       </AdminPage>
     );

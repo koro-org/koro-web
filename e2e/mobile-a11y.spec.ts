@@ -855,11 +855,17 @@ test.describe('oturumlu', () => {
     const S = tr.stats;
     const H = tr.admin.home;
     await audit(page, '/admin');
-    // WEB-102: genel bakışta dört ölçüm, dönem seçici başlıkta (bağlantılı menü).
+    // Dönem seçici yalnız dönem ölçümlerinin yanında, güncel ölçümler ayrı.
     const kpis = page.getByRole('region', { name: H.kpis.title });
     await expect(kpis.getByText(H.kpis.names.engaged_verified_students)).toBeVisible();
     await expect(kpis.locator('dt')).toHaveCount(4);
-    await page.getByRole('button', { name: new RegExp(`^${H.range.label.split(':')[0]}`) }).click();
+    await expect(
+      kpis.getByRole('group', { name: H.kpis.current }).getByText(H.kpis.names.verified_clubs),
+    ).toBeVisible();
+    await kpis
+      .getByRole('group', { name: H.kpis.period })
+      .getByRole('button', { name: new RegExp(`^${H.range.label.split(':')[0]}`) })
+      .click();
     await page.getByRole('menuitem', { name: H.range.preset.replace('{days}', '7') }).click();
     await page.waitForURL(/baslangic=\d{4}-\d{2}-\d{2}/);
     await expectPageChecks(page, '/admin (dönem seçili)');
@@ -1033,24 +1039,25 @@ test.describe('oturumlu', () => {
     await expect(page.getByRole('link', { name: R.back })).toBeVisible();
   });
 
-  test('yönetim genel bakışı (WEB-102): bekleyen işler kutuları, sıfır gizli, kutu filtrelenmiş kuyruğa gider', async ({
+  test('yönetim genel bakışı (WEB-102): bekleyen işler, sıfır gizli, ilk iş filtrelenmiş kuyruğa gider', async ({
     page,
   }) => {
     const P = tr.admin.home.pending;
     await audit(page, '/admin');
     const pending = page.getByRole('region', { name: P.title });
     // Fikstür oturumu dpo olmayan platform yöneticisi: Go yalnız ikinci onay bekleyenleri sayar.
-    await expect(pending.getByText(P.kvkkRequestsSecondApproval, { exact: true })).toBeVisible();
-    // Sıfır olan kuyruklar (öğrenci belgesi, vergi kimliği) kutu olarak görünmez.
-    await expect(pending.getByText(P.studentDocuments, { exact: true })).toHaveCount(0);
-    await expect(pending.getByText(P.taxIdReviews, { exact: true })).toHaveCount(0);
+    await expect(pending.getByText('1 KVKK başvurusu ikinci onay bekliyor')).toBeVisible();
+    // Sıfır olan kuyruklar (öğrenci belgesi, vergi kimliği) görünmez.
+    await expect(pending.getByText(P.open.studentDocuments)).toHaveCount(0);
+    await expect(pending.getByText(P.open.taxIdReviews)).toHaveCount(0);
     // + toplanan etkinliklerin onay kuyruğu (BE-231 özeti, WEB-FAZ-A).
     await expect(pending.getByRole('link')).toHaveCount(5);
-    await expect(pending.locator('a[href$="/admin/kuruluslar?durum=pending_review"]')).toHaveCount(
-      1,
-    );
+    const first = pending.getByRole('link').first();
+    await expect(first).toContainText('3 kuruluş başvurusu inceleme bekliyor');
+    await expect(first).toContainText(P.open.orgReviews);
+    await expect(first).toHaveAttribute('href', '/admin/kuruluslar?durum=pending_review');
     await expect(pending.locator('a[href$="/admin/toplama/etkinlikler"]')).toContainText(
-      `${P.ingestQueue}9`,
+      '9 etkinlik onay bekliyor',
     );
     // Uyarılar: yalnız hatalı kaynak (sessiz kaynak yok); kaynak listesine gider.
     const alerts = page.getByRole('region', { name: tr.admin.home.alerts.title });
@@ -1060,6 +1067,8 @@ test.describe('oturumlu', () => {
       /\/admin\/toplama\/kaynaklar$/,
     );
     await expect(page.getByRole('region', { name: tr.admin.home.recent.title })).toBeVisible();
+    await first.press('Enter');
+    await page.waitForURL('**/admin/kuruluslar?durum=pending_review');
   });
 
   test('eşleme kuyruğu (WEB-147): kulüp, hesap, karar onaydan sonra gider, sonuç; CSV satır hataları', async ({
@@ -1183,11 +1192,10 @@ test.describe('oturumlu', () => {
     const O = tr.admin.orgs;
     const R = O.actions.taxIdReview;
     await audit(page, '/admin/kuruluslar?vergi-incelemesi=1');
-    await expect(
-      page.getByRole('navigation', { name: O.taxIdReviewFilter }).getByRole('link', {
-        name: O.taxIdReviewPending,
-      }),
-    ).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByRole('heading', { name: O.taxReviewTitle, level: 1 })).toBeVisible();
+    const reviewFilter = page.getByRole('combobox', { name: O.taxIdReviewFilter });
+    await expect(reviewFilter).toHaveValue('1');
+    await expect(reviewFilter.locator('option:checked')).toHaveText(O.taxIdReviewPending);
     await expect(page.getByText(/vergi kimliği kararı bekliyor/)).toBeVisible();
     await expect(page.getByRole('link', { name: TAX_REVIEW_COMPANY_NAME })).toHaveAttribute(
       'href',

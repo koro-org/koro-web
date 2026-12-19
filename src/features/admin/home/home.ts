@@ -13,25 +13,25 @@ import { ADMIN_PATHS } from '@/lib/routes';
 
 /**
  * Yönetim genel bakışının gösterim kararları (WEB-102, 07 §4.7 PA; saf, birim testli). Sayılar Go'nun; burada yalnız
- * hangi kutunun, hangi ölçümün ve hangi denetim satırının görüneceği seçilir.
+ * hangi işin, hangi ölçümün ve hangi denetim satırının görüneceği seçilir.
  */
 
 // --- Bekleyen işler (BE-196 `getAdminQueues`; satırlar ve hedefler `queueRows`) ---
 
-/** Bekleyen iş kutusu: BE-196 kuyrukları ve toplamanın onay kuyruğu (BE-231 `pending_review`). */
+/** Bekleyen iş satırı: BE-196 kuyrukları ve toplamanın onay kuyruğu (BE-231 `pending_review`). */
 export type PendingBox = { key: QueueKey | 'ingestQueue'; value: number; href: QueueHref };
 
 /**
- * Bekleyen iş kutuları: sıfır olan kutu gizlenir (07 §4.7). `null` döner: hiçbir kuyruk sayılmamış (rol o kuyrukları
- * işleyemez) → bölüm yok. Boş dizi: sayılan kuyrukların hepsi sıfır → "Bekleyen iş yok." Toplanan etkinliklerin onay
+ * Bekleyen işler: sıfır olan satır gizlenir. `null`: hiçbir kuyruk sayılmamış. Boş dizi: sayılan kuyrukların
+ * hepsi sıfır. İki okuma birbirinden bağımsızdır. Toplanan etkinliklerin onay
  * kuyruğu (`ingestPending`; özet okunamadıysa ya da rol görmüyorsa `null`) en sonda, toplanan etkinlik listesine gider.
  */
 export function pendingBoxes(
-  queues: QueueStats,
+  queues: QueueStats | null,
   kvkkSecondApprovalOnly: boolean,
   ingestPending: number | null = null,
 ): PendingBox[] | null {
-  const rows: PendingBox[] = queueRows(queues, kvkkSecondApprovalOnly);
+  const rows: PendingBox[] = queues ? queueRows(queues, kvkkSecondApprovalOnly) : [];
   if (ingestPending !== null) {
     rows.push({ key: 'ingestQueue', value: ingestPending, href: ADMIN_PATHS.importedEvents });
   }
@@ -51,13 +51,14 @@ export const HOME_KPIS = [
 
 export type HomeKpi = (typeof HOME_KPIS)[number];
 
-/** Dönem ve anlık ölçümlerden panonun dördü, `HOME_KPIS` sırasıyla; Go'nun vermediği ölçüm atlanır. */
-export function homeKpis(metrics: ProductMetricsDTO): (MetricDTO & { metric: HomeKpi })[] {
-  const all = [...metrics.period, ...metrics.current];
-  return HOME_KPIS.flatMap((key) => {
-    const found = all.find((m) => m.metric === key);
-    return found ? [{ ...found, metric: key }] : [];
-  });
+/** Dönem seçici yalnız Go'nun `period` bölümüne aittir. Eksik ölçümlere sıfır yazılmaz. */
+export function homeKpis(metrics: ProductMetricsDTO) {
+  const selected = (items: MetricDTO[]) =>
+    HOME_KPIS.flatMap((key) => {
+      const found = items.find((m) => m.metric === key);
+      return found ? [{ ...found, metric: key }] : [];
+    });
+  return { period: selected(metrics.period), current: selected(metrics.current) };
 }
 
 // --- Ölçüm dönemi (yalnız ölçümleri etkiler; kuyruklar anlık) ---

@@ -45,15 +45,20 @@ export default async function Page({
         getAdminListOrdersUrl({ ...query, limit: ADMIN_PAGE_SIZE }),
       ),
     ]);
+    const current = { [STATUS_PARAM]: status, [ORG_PARAM]: orgId };
     return (
-      <AdminPage title={t('title')} intro={t('intro')}>
+      <AdminPage
+        title={t('title')}
+        intro={t('intro')}
+        list={{ path: ADMIN_PATHS.finance.orders, query: current }}
+      >
         {orgId ? <p>{t('filtered')}</p> : null}
         <FilterNav
           label={t('statusFilter')}
           path={ADMIN_PATHS.finance.orders}
           name={STATUS_PARAM}
           current={status}
-          query={{ [STATUS_PARAM]: status, [ORG_PARAM]: orgId }}
+          query={current}
           options={[
             { label: t('allStatuses') },
             ...STATUSES.map((value) => ({ value, label: tStatus(value) })),

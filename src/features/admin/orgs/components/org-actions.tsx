@@ -1,16 +1,15 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { z } from 'zod';
 
-import { ActionButton } from '@/components/actions/action-button';
 import { ApiForm } from '@/components/forms/api-form';
 import { CheckboxField, SelectField, SubmitButton } from '@/components/forms/fields';
+import { ResultPanel } from '@/components/forms/result-panel';
 import { useStepUpGuard } from '@/components/forms/step-up';
 import { SectionCard } from '@/components/ui/card';
-import { AcknowledgeGate } from '@/features/company/components/acknowledge-gate';
-import { CloseOrgForm } from '@/features/org/components/org-danger-forms';
+import { Notice } from '@/components/ui/notice';
 import {
   EMPTY_REAUTH,
   ReauthField,
@@ -20,7 +19,7 @@ import {
 } from '@/features/security/reauth';
 import { useRouter } from '@/i18n/navigation';
 import { adminSetClubSensitivity } from '@/lib/api/generated/endpoints/directory/directory';
-import { adminReactivateOrg, adminVerifyOrg } from '@/lib/api/generated/endpoints/orgs/orgs';
+import { adminReactivateOrg } from '@/lib/api/generated/endpoints/orgs/orgs';
 import type { OrgPublicDTO } from '@/lib/api/generated/model';
 import { AdminSetClubSensitivityBody } from '@/lib/api/generated/zod/directory/directory.zod';
 import { AdminReactivateOrgBody } from '@/lib/api/generated/zod/orgs/orgs.zod';
@@ -28,14 +27,24 @@ import { okData } from '@/lib/api/http';
 import { blankAsUndefined } from '@/lib/forms/schema';
 import { useApiForm } from '@/lib/forms/use-api-form';
 import { FORM_ERROR_KEYS } from '@/lib/forms/zod-messages';
-import { ADMIN_PATHS } from '@/lib/routes';
 
 import { ReasonReauthForm } from '../../components/reason-reauth-form';
 import { ToggleSection } from '../../components/toggle-section';
 import { ModerateOrgForm } from '../../moderation/components/moderation-forms';
 import { canHint } from '../../roles';
+import { AdminCloseOrg, ApplicationDecision } from './application-decision';
+import { ReviewSection } from './review-section';
 import { SuspendOrgForm } from './suspend-org-form';
 import { TaxIdReviewDecision } from './tax-id-review';
+
+type Outcome =
+  | 'verified'
+  | 'suspended'
+  | 'reactivated'
+  | 'moderated'
+  | 'sensitivity'
+  | 'taxIdApproved'
+  | 'taxIdRejected';
 
 /**
  * Org yönetimi eylemleri (WEB-015; 03 §5.2, §5.3, §5.7). Düğmeler org durumu ve rol ipucuna göre; karar Go'da.
@@ -54,116 +63,153 @@ export function OrgAdminActions({
   sensitive,
   roles,
   reauth,
+  party,
   taxIdReview,
+  children,
+  history,
 }: {
+  /** Sunucuda hazırlanan kuruluş bilgileri ve moderasyon geçmişi. */
+  children?: ReactNode;
+  history?: ReactNode;
   org: Pick<OrgPublicDTO, 'org_id' | 'kind' | 'status' | 'name'>;
   /** Kulüpse hassas bayrağı (`getClub.membership_private`); kulüp değilse yok. */
   sensitive?: boolean;
   roles: readonly string[];
   reauth: ReauthKind;
+  /** Oturumdaki kişi kuruluş üyesiyse bu kuruluşun başvurusunu ve vergi kimliğini değerlendiremez. */
+  party: boolean;
   /**
-   * Şirketin karar bekleyen yeni vergi kimliği (`company.tax_id_review_requested_at`), `getOrg` ETag'i ve taraf ipucu
-   * (oturumdaki kişi bu şirketin üyesi); bekleyen inceleme yoksa yok.
+   * Şirketin karar bekleyen yeni vergi kimliği (`company.tax_id_review_requested_at`) ve `getOrg` ETag'i.
    */
-  taxIdReview?: { requestedAt: string; etag?: string; party: boolean };
+  taxIdReview?: { requestedAt: string; etag?: string };
 }) {
   const t = useTranslations('admin.orgs.actions');
   const router = useRouter();
-  const [notice, setNotice] = useState<string>();
-  const done = (
-    key:
-      | 'verified'
-      | 'suspended'
-      | 'reactivated'
-      | 'moderated'
-      | 'sensitivity'
-      | 'taxIdApproved'
-      | 'taxIdRejected',
-  ) => {
-    setNotice(t(`done.${key}`));
+  const [outcome, setOutcome] = useState<Outcome>();
+  const done = (key: Outcome) => {
+    setOutcome(key);
     router.refresh();
   };
   const manage = canHint(roles, 'orgManage');
-  return (
-    <section aria-labelledby="admin-org-actions-title">
-      <h2 id="admin-org-actions-title">{t('title')}</h2>
-      <p role="status" className="text-sm font-medium text-success">
-        {notice}
-      </p>
-      {manage && org.status === 'pending_review' ? <p>{t('reviewNote')}</p> : null}
-      {manage && org.status === 'pending_review' ? (
-        <ActionButton
-          run={async () => okData(await adminVerifyOrg(org.org_id, {}))}
-          confirm={t('verifyConfirm', { name: org.name })}
-          onDone={() => done('verified')}
-        >
-          {t('verify')}
-        </ActionButton>
-      ) : null}
-      {manage && taxIdReview && org.status !== 'closed' ? (
-        <TaxIdReviewDecision
+  const pending = org.status === 'pending_review';
+  const review = manage && org.status !== 'closed' ? taxIdReview : undefined;
+  const canSetSensitivity =
+    canHint(roles, 'clubManage') && org.kind === 'club' && sensitive !== undefined;
+  const canClose = manage && !pending && org.status !== 'closed' && org.kind !== 'platform';
+  const moderation =
+    canHint(roles, 'orgModerate') && org.kind !== 'platform' ? (
+      <>
+        <p>{t('moderateIntro')}</p>
+        <ModerateOrgForm
+          id="admin-org-moderate"
           orgId={org.org_id}
-          requestedAt={taxIdReview.requestedAt}
-          etag={taxIdReview.etag}
-          party={taxIdReview.party}
-          reauth={reauth}
-          onDone={done}
+          canSuspend={canHint(roles, 'orgSuspendPosting')}
+          onDone={() => done('moderated')}
         />
+      </>
+    ) : null;
+  const hasManagementActions =
+    review ||
+    canSetSensitivity ||
+    canClose ||
+    (!pending && moderation) ||
+    (manage && (org.status === 'active' || org.status === 'suspended'));
+  return (
+    <>
+      {outcome === 'verified' ? (
+        <ResultPanel title={t('done.verified')} />
+      ) : manage && pending && party ? (
+        <Notice role="note">{t('decisionParty')}</Notice>
+      ) : manage && pending ? (
+        <ApplicationDecision org={org} reauth={reauth} onVerified={() => done('verified')} />
       ) : null}
-      {manage && org.status === 'active' ? (
-        <ToggleSection label={t('suspend')} destructive>
-          {() => (
-            <SuspendOrgForm orgId={org.org_id} reauth={reauth} onDone={() => done('suspended')} />
-          )}
-        </ToggleSection>
-      ) : null}
-      {manage && org.status === 'suspended' ? (
-        <ToggleSection label={t('reactivate')}>
-          {() => (
-            <ReasonReauthForm
-              id="admin-org-reactivate"
-              contract={AdminReactivateOrgBody}
+      {pending ? (
+        <div>
+          {children}
+          {moderation ? (
+            <ReviewSection title={t('moderateTitle')}>
+              {moderation}
+              <p role="status" className="text-sm font-medium text-success empty:mb-0">
+                {outcome === 'moderated' ? t('done.moderated') : null}
+              </p>
+              {history}
+            </ReviewSection>
+          ) : null}
+        </div>
+      ) : (
+        children
+      )}
+      {hasManagementActions ? (
+        <section aria-labelledby="admin-org-actions-title">
+          <h2 id="admin-org-actions-title">{t('title')}</h2>
+          <p role="status" className="text-sm font-medium text-success empty:mb-0">
+            {outcome && outcome !== 'verified' && !(pending && outcome === 'moderated')
+              ? t(`done.${outcome}`)
+              : null}
+          </p>
+          {review ? (
+            <TaxIdReviewDecision
+              orgId={org.org_id}
+              requestedAt={review.requestedAt}
+              etag={review.etag}
+              party={party}
               reauth={reauth}
-              reasonLabel={t('internalNote')}
-              reasonHint={t('reactivateHint')}
-              submitLabel={t('reactivate')}
-              run={async (body, headers) =>
-                okData(await adminReactivateOrg(org.org_id, body, { headers }))
-              }
-              onDone={() => done('reactivated')}
+              onDone={done}
             />
-          )}
-        </ToggleSection>
+          ) : null}
+          {manage && org.status === 'active' ? (
+            <ToggleSection label={t('suspend')} destructive>
+              {() => (
+                <SuspendOrgForm
+                  orgId={org.org_id}
+                  reauth={reauth}
+                  onDone={() => done('suspended')}
+                />
+              )}
+            </ToggleSection>
+          ) : null}
+          {manage && org.status === 'suspended' ? (
+            <ToggleSection label={t('reactivate')}>
+              {() => (
+                <ReasonReauthForm
+                  id="admin-org-reactivate"
+                  contract={AdminReactivateOrgBody}
+                  reauth={reauth}
+                  reasonLabel={t('internalNote')}
+                  reasonHint={t('reactivateHint')}
+                  submitLabel={t('reactivate')}
+                  run={async (body, headers) =>
+                    okData(await adminReactivateOrg(org.org_id, body, { headers }))
+                  }
+                  onDone={() => done('reactivated')}
+                />
+              )}
+            </ToggleSection>
+          ) : null}
+          {!pending && moderation ? (
+            <SectionCard aria-labelledby="admin-org-moderate-title">
+              <h3 id="admin-org-moderate-title">{t('moderateTitle')}</h3>
+              {moderation}
+            </SectionCard>
+          ) : null}
+          {canSetSensitivity ? (
+            <SensitivityForm
+              clubId={org.org_id}
+              sensitive={sensitive}
+              reauth={reauth}
+              onDone={() => done('sensitivity')}
+            />
+          ) : null}
+          {canClose ? (
+            <SectionCard aria-labelledby="admin-org-close-title">
+              <h3 id="admin-org-close-title">{t('closeTitle')}</h3>
+              <AdminCloseOrg orgId={org.org_id} reauth={reauth} />
+            </SectionCard>
+          ) : null}
+        </section>
       ) : null}
-      {canHint(roles, 'orgModerate') && org.kind !== 'platform' ? (
-        <SectionCard aria-labelledby="admin-org-moderate-title">
-          <h3 id="admin-org-moderate-title">{t('moderateTitle')}</h3>
-          <p>{t('moderateIntro')}</p>
-          <ModerateOrgForm
-            id="admin-org-moderate"
-            orgId={org.org_id}
-            canSuspend={canHint(roles, 'orgSuspendPosting')}
-            onDone={() => done('moderated')}
-          />
-        </SectionCard>
-      ) : null}
-      {canHint(roles, 'clubManage') && org.kind === 'club' && sensitive !== undefined ? (
-        <SensitivityForm
-          clubId={org.org_id}
-          sensitive={sensitive}
-          reauth={reauth}
-          onDone={() => done('sensitivity')}
-        />
-      ) : null}
-      {manage && org.status !== 'closed' && org.kind !== 'platform' ? (
-        <SectionCard aria-labelledby="admin-org-close-title">
-          <h3 id="admin-org-close-title">{t('closeTitle')}</h3>
-          <AcknowledgeGate warning={t('closeWarning')} label={t('closeAck')}>
-            <CloseOrgForm orgId={org.org_id} reauth={reauth} doneHref={ADMIN_PATHS.orgs} />
-          </AcknowledgeGate>
-        </SectionCard>
-      ) : null}
-    </section>
+      {pending && moderation ? null : history}
+    </>
   );
 }
 

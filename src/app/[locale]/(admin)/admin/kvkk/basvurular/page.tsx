@@ -58,6 +58,7 @@ export default async function Page({
       <AdminPage
         title={t('title')}
         intro={t('intro')}
+        list={{ path: ADMIN_PATHS.dataRequests, query: current }}
         actions={
           canManage ? (
             <Link className={buttonVariants({ size: 'sm' })} href={ADMIN_PATHS.newDataRequest}>

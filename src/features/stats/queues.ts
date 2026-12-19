@@ -22,24 +22,26 @@ export type QueueHref = string | { pathname: string; query: Record<string, strin
 
 export type QueueRow = { key: QueueKey; value: number; href: QueueHref };
 
+/** Ana sayfa ve yönetim aramasında aynı süzgeçle açılan listeler. */
+export const ORG_REVIEWS = {
+  pathname: ADMIN_PATHS.orgs,
+  query: { [STATUS_PARAM]: 'pending_review' },
+};
+export const PENDING_CLAIMS = {
+  pathname: ADMIN_PATHS.clubClaims,
+  query: { [STATUS_PARAM]: 'pending' },
+};
+
 export function queueRows(q: QueueStats, kvkkSecondApprovalOnly: boolean): QueueRow[] {
   const rows: { key: QueueKey; value: number | null; href: QueueHref }[] = [
-    {
-      key: 'orgReviews',
-      value: q.org_reviews,
-      href: { pathname: ADMIN_PATHS.orgs, query: { [STATUS_PARAM]: 'pending_review' } },
-    },
+    { key: 'orgReviews', value: q.org_reviews, href: ORG_REVIEWS },
     // Vergi kimliği kararı bekleyen şirketler (BE-206; WEB-091): kuruluş listesinin süzgeçli kuyruğu.
     {
       key: 'taxIdReviews',
       value: q.tax_id_reviews,
       href: { pathname: ADMIN_PATHS.orgs, query: { [TAX_ID_REVIEW_PARAM]: '1' } },
     },
-    {
-      key: 'clubClaims',
-      value: q.club_claims,
-      href: { pathname: ADMIN_PATHS.clubClaims, query: { [STATUS_PARAM]: 'pending' } },
-    },
+    { key: 'clubClaims', value: q.club_claims, href: PENDING_CLAIMS },
     { key: 'contentReports', value: q.content_reports, href: ADMIN_PATHS.reports },
     // Go dpo olmayan platform yöneticisine yalnız ikinci onay bekleyenleri sayar (BE-192, 03 k32); etiket bunu söyler.
     {

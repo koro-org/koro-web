@@ -27,6 +27,7 @@ export async function QueueTabs({
   };
   return (
     <LinkTabs
+      className="mb-0 max-sm:[&>ul]:flex-wrap"
       label={t('queue.tabs')}
       value={value}
       items={[

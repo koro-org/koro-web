@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { useEffect } from 'react';
 import { z } from 'zod';
 
 import { ApiForm } from '@/components/forms/api-form';
@@ -32,11 +33,17 @@ export function CloseOrgForm({
   orgId,
   reauth,
   doneHref = DASHBOARD_PATH,
+  reasonHint,
+  onSubmittingChange,
 }: {
   orgId: string;
   reauth: ReauthKind;
   /** Kapanıştan sonra gidilecek yol (org paneli: kişisel alan; yönetim paneli: org listesi). */
   doneHref?: string;
+  /** Başvuru reddinde gerekçenin kime iletileceği. */
+  reasonHint?: string;
+  /** Form dışındaki onay kutusunu ve vazgeçme düğmesini de kilitlemek için. */
+  onSubmittingChange?: (submitting: boolean) => void;
 }) {
   const t = useTranslations('org.danger');
   const router = useRouter();
@@ -50,6 +57,10 @@ export function CloseOrgForm({
     }),
     { reason: '', reauth: EMPTY_REAUTH },
   );
+  const submitting = form.formState.isSubmitting;
+  useEffect(() => {
+    onSubmittingChange?.(submitting);
+  }, [onSubmittingChange, submitting]);
   return (
     <SectionCard aria-labelledby="org-close-title">
       <h2 id="org-close-title">{t('closeTitle')}</h2>
@@ -65,7 +76,7 @@ export function CloseOrgForm({
         }
         onSuccess={() => router.replace(doneHref)}
       >
-        <TextAreaField name="reason" rows={3} required />
+        <TextAreaField name="reason" rows={3} hint={reasonHint} required />
         <ReauthField kind={reauth} />
         <SubmitButton destructive>{t('closeSubmit')}</SubmitButton>
       </ApiForm>

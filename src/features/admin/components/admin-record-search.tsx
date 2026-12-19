@@ -17,7 +17,8 @@ import { ADMIN_PATHS } from '@/lib/routes';
 /**
  * Yönetimin ⌘K "kayda git" grubu (07 §5.1; WEB-095), var olan yönetim arama uçlarıyla:
  * - **Kuruluşlar** (`adminListOrgs` `q`; ad kişisel veri değil, sözleşmenin izin listesinde): 2 karakterden sonra
- *   250 ms beklemeli, önceki istek iptal edilir, en çok 5 sonuç.
+ *   250 ms beklemeli, önceki istek iptal edilir, en çok 5 sonuç. E-posta işareti (@) yazılınca
+ *   otomatik arama durur, adres kuruluş sorgusuna girmez.
  * - **Kullanıcılar** (`adminQueryUsers`, POST gövdesi): kişisel ölçüt olduğundan ve Go her aramayı bulunanlarla
  *   denetim kaydına yazdığından (hız sınırlı) yazarken aranmaz; yalnız "Kullanıcılarda ara" seçilince bir kez.
  * Ölçüt ve sonuçlar yalnız bu bileşenin belleğinde (adres, geçmiş, sorgu önbelleği, depo yok); palet kapanınca gider.
@@ -36,13 +37,14 @@ export function AdminRecordSearch({ users, orgs }: { users: boolean; orgs: boole
   const tKind = useTranslations('admin.orgKinds');
   const go = usePanelCommandGo();
   const search = useCommandState((state) => state.search);
+  const searchOrgs = orgs && !search.includes('@');
   const query = search.trim().slice(0, MAX_QUERY);
   const ready = query.length >= MIN_QUERY;
   const [orgResult, setOrgResult] = useState<Found<AdminOrgDTO>>();
   const [userResult, setUserResult] = useState<Found<AdminUserSummaryDTO>>();
 
   useEffect(() => {
-    if (!orgs || !ready) return;
+    if (!searchOrgs || !ready) return;
     const controller = new AbortController();
     const timer = setTimeout(() => {
       adminListOrgs({ q: query, limit: LIMIT }, { ...NO_STORE, signal: controller.signal })
@@ -55,7 +57,7 @@ export function AdminRecordSearch({ users, orgs }: { users: boolean; orgs: boole
       clearTimeout(timer);
       controller.abort();
     };
-  }, [orgs, ready, query]);
+  }, [searchOrgs, ready, query]);
 
   const searchUsers = () => {
     const asked = query;
@@ -64,17 +66,17 @@ export function AdminRecordSearch({ users, orgs }: { users: boolean; orgs: boole
       .catch(() => setUserResult({ query: asked, failed: true }));
   };
 
-  if (!ready || (!users && !orgs)) return null;
-  const orgItems = orgResult?.query === query && 'items' in orgResult ? orgResult.items : [];
+  if (!ready || (!users && !searchOrgs)) return null;
+  const orgItems =
+    searchOrgs && orgResult?.query === query && 'items' in orgResult ? orgResult.items : [];
   const userFound = userResult?.query === query ? userResult : undefined;
 
   return (
-    <CommandGroup heading={t('heading')} forceMount>
+    <CommandGroup heading={t('heading')}>
       {orgItems.map((org) => (
         <CommandItem
           key={org.org_id}
           value={`org ${org.org_id}`}
-          forceMount
           onSelect={() => go(ADMIN_PATHS.org(org.org_id))}
         >
           <Building2Icon aria-hidden="true" />
@@ -83,7 +85,7 @@ export function AdminRecordSearch({ users, orgs }: { users: boolean; orgs: boole
         </CommandItem>
       ))}
       {users && !userFound ? (
-        <CommandItem value={`users ${query}`} forceMount onSelect={searchUsers}>
+        <CommandItem value={`users ${query}`} onSelect={searchUsers}>
           <SearchIcon aria-hidden="true" />
           <span className="min-w-0 flex-1 truncate">{t('users', { query })}</span>
         </CommandItem>
@@ -93,7 +95,6 @@ export function AdminRecordSearch({ users, orgs }: { users: boolean; orgs: boole
             <CommandItem
               key={user.user_id}
               value={`user ${user.user_id}`}
-              forceMount
               onSelect={() => go(ADMIN_PATHS.user(user.user_id))}
             >
               <UserRoundIcon aria-hidden="true" />
@@ -107,13 +108,13 @@ export function AdminRecordSearch({ users, orgs }: { users: boolean; orgs: boole
           ))
         : null}
       {userFound && 'items' in userFound && userFound.items.length === 0 ? (
-        <CommandItem value={`users-none ${query}`} forceMount disabled>
+        <CommandItem value={`users-none ${query}`} disabled>
           {t('noUsers')}
         </CommandItem>
       ) : null}
       {(userFound && 'failed' in userFound) ||
-      (orgResult?.query === query && 'failed' in orgResult) ? (
-        <CommandItem value={`search-failed ${query}`} forceMount disabled>
+      (searchOrgs && orgResult?.query === query && 'failed' in orgResult) ? (
+        <CommandItem value={`search-failed ${query}`} disabled>
           {t('failed')}
         </CommandItem>
       ) : null}

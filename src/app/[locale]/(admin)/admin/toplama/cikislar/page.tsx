@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { baglantiClassName } from '@/components/koro/panel/sayfa';
 import { AdminPage } from '@/features/admin/components/admin-page';
 import { IngestStrip } from '@/features/admin/ingest/components/ingest-strip';
 import { OptOutAction } from '@/features/admin/ingest/components/opt-out-action';
@@ -68,8 +69,10 @@ export default async function Page({
           empty={
             platform ? (
               <>
-                {t('optOuts.emptyFilter')}{' '}
-                <Link href={ADMIN_PATHS.ingestOptOuts}>{t('optOuts.clearFilter')}</Link>
+                <span className="block">{t('optOuts.emptyFilter')}</span>
+                <Link className={baglantiClassName} href={ADMIN_PATHS.ingestOptOuts}>
+                  {t('optOuts.clearFilter')}
+                </Link>
               </>
             ) : (
               t('optOuts.empty')

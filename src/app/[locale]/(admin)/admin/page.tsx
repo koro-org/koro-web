@@ -1,13 +1,13 @@
 import { getTranslations } from 'next-intl/server';
 
+import { PanelSayfa } from '@/components/koro/panel/panel-p2';
 import { EmptyState } from '@/components/ui/empty-state';
-import { AdminPage } from '@/features/admin/components/admin-page';
 import {
+  FinanceWork,
   HomeAlerts,
   HomeKpis,
   HomeSection,
   HomeSectionError,
-  RangeMenu,
   RecentActivity,
 } from '@/features/admin/home/components/home-sections';
 import { PendingWork } from '@/features/admin/home/components/pending-work';
@@ -31,7 +31,7 @@ export const generateMetadata = adminTitle('home');
  * Yönetim genel bakışı (WEB-102, 07 §4.7 PA): "bugün ne yapmalıyım". Sırayla bekleyen işler (BE-196
  * `getAdminQueues`, her platform rolüne; sıfır kutu gizli; toplamanın onay kuyruğu BE-231 özetinden), uyarılar (BE-231
  * `adminGetIngestSummary`: hatalı ve sessiz kaynak sayısı),
- * dört ölçüm (BE-164 `adminGetProductMetrics`, yalnız platform yöneticisi; dönem seçici başlıkta, kuyrukları
+ * dört ölçüm (BE-164 `adminGetProductMetrics`, yalnız platform yöneticisi; dönem seçici yalnız dönem ölçümlerinde, kuyrukları
  * etkilemez) ve denetim kaydından son 8 işlem (BE-128, `auditList` ipucu). Her okuma ikincildir: Go 403/404/429 →
  * bölüm yok; başka Go hatası → bölüm yerinde "Yüklenemedi." Menüyü tekrar eden bölüm kartları yok (07 §1 ilke 8).
  */
@@ -59,7 +59,7 @@ export default async function Page({
     showRecent ? settle(readRecent(today)) : null,
     showIngest ? settle(readIngestSummary()) : null,
   ]);
-  // Toplama özeti ikincildir: okunamazsa uyarılar ve onay kuyruğu kutusu yalnız görünmez (bölüm hatası yok).
+  // Kuyruklar ve toplama özeti bağımsızdır. Birinin hatası diğerinin saydığı işleri gizlemez.
   const summary = ingest?.ok ? ingest.value : null;
   const alerts = summary ? homeAlerts(summary) : [];
   const ingestPending = summary ? summary.pending_review : null;
@@ -67,42 +67,46 @@ export default async function Page({
   const kvkkSecondApprovalOnly = !canHint(ctx.roles, 'dsrManage');
   const queueData = queues?.ok ? queues.value : null;
   return (
-    <AdminPage
-      title={t('title')}
-      actions={
-        metricsData ? (
-          <RangeMenu range={{ from: metricsData.from, to: metricsData.to }} today={today} />
-        ) : undefined
-      }
-    >
-      {ctx.roles.length === 0 ? <EmptyState title={t('noSections')} /> : null}
-      {queues &&
-      (!queues.ok || (queueData && pendingBoxes(queueData, false, ingestPending) !== null)) ? (
-        <HomeSection id="admin-home-pending" title={t('pending.title')}>
-          {queues.ok && queueData ? (
-            <PendingWork
-              initial={queueData}
-              kvkkSecondApprovalOnly={kvkkSecondApprovalOnly}
-              ingestPending={ingestPending}
-            />
-          ) : (
-            <HomeSectionError requestId={queues.ok ? undefined : queues.requestId} />
-          )}
-        </HomeSection>
-      ) : null}
-      <HomeAlerts alerts={alerts} />
-      {metrics && !metrics.ok ? (
-        <HomeSection id="admin-home-kpis" title={t('kpis.title')}>
-          <HomeSectionError requestId={metrics.requestId} />
-        </HomeSection>
-      ) : null}
-      {metricsData ? <HomeKpis metrics={metricsData} /> : null}
-      {recent && !recent.ok ? (
-        <HomeSection id="admin-home-recent" title={t('recent.title')}>
-          <HomeSectionError requestId={recent.requestId} />
-        </HomeSection>
-      ) : null}
-      {recent?.ok && recent.value ? <RecentActivity rows={recent.value} /> : null}
-    </AdminPage>
+    <main id="main">
+      <h1 className="sr-only">{t('title')}</h1>
+      <PanelSayfa genis className="mx-auto max-w-[1260px] gap-8 *:min-w-0 lg:gap-10">
+        {ctx.roles.length === 0 ? <EmptyState title={t('noSections')} /> : null}
+        {pendingBoxes(queueData, kvkkSecondApprovalOnly, ingestPending) !== null ? (
+          <PendingWork
+            initial={queueData}
+            kvkkSecondApprovalOnly={kvkkSecondApprovalOnly}
+            ingestPending={ingestPending}
+            ingestUnavailable={showIngest && summary === null}
+          />
+        ) : null}
+        {queues && !queues.ok ? (
+          <HomeSection
+            id="admin-home-queues-error"
+            title={ingestPending ? t('pending.others') : t('pending.title')}
+          >
+            <HomeSectionError requestId={queues.requestId} />
+          </HomeSection>
+        ) : null}
+        {ingest && !ingest.ok ? (
+          <HomeSection id="admin-home-ingest-error" title={t('pending.ingestQueue')}>
+            <HomeSectionError requestId={ingest.requestId} />
+          </HomeSection>
+        ) : null}
+        <FinanceWork roles={ctx.roles} />
+        <HomeAlerts alerts={alerts} />
+        {metrics && !metrics.ok ? (
+          <HomeSection id="admin-home-kpis" title={t('kpis.title')}>
+            <HomeSectionError requestId={metrics.requestId} />
+          </HomeSection>
+        ) : null}
+        {metricsData ? <HomeKpis metrics={metricsData} today={today} /> : null}
+        {recent && !recent.ok ? (
+          <HomeSection id="admin-home-recent" title={t('recent.title')}>
+            <HomeSectionError requestId={recent.requestId} />
+          </HomeSection>
+        ) : null}
+        {recent?.ok && recent.value ? <RecentActivity rows={recent.value} /> : null}
+      </PanelSayfa>
+    </main>
   );
 }

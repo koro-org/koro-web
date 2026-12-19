@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 
+import { FiltreBos } from '@/components/koro/panel/sayfa';
 import { LoadMore } from '@/components/load-more';
 import { Badge, statusBadgeVariant } from '@/components/ui/badge';
 import { CardList, CardListItem } from '@/components/ui/card-list';
@@ -47,7 +48,16 @@ export function DsrQueue({
   return (
     <section aria-labelledby="admin-dsr-queue-title">
       <h2 id="admin-dsr-queue-title">{t('queueTitle')}</h2>
-      {pages.items.length === 0 ? <EmptyState title={t('empty')} /> : null}
+      {pages.items.length === 0 ? (
+        params.status || params.type ? (
+          <FiltreBos
+            title={t('emptyFiltered', { status: params.status ?? '', type: params.type ?? '' })}
+            clearHref={ADMIN_PATHS.dataRequests}
+          />
+        ) : (
+          <EmptyState title={t('empty')} />
+        )
+      ) : null}
       <CardList>
         {pages.items.map((row) => (
           <CardListItem key={row.dsr_id}>

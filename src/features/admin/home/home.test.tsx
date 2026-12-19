@@ -1,20 +1,28 @@
 // @vitest-environment jsdom
 import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { createFormatter, createTranslator } from 'next-intl';
 import type { ReactElement, ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { getAdminQueryAuditEventsUrl } from '@/lib/api/generated/endpoints/audit/audit';
+import { getAdminGetIngestSummaryUrl } from '@/lib/api/generated/endpoints/ingest/ingest';
+import { getAdminGetProductMetricsUrl } from '@/lib/api/generated/endpoints/kvkk/kvkk';
+import { getGetAdminQueuesUrl } from '@/lib/api/generated/endpoints/stats/stats';
 import type {
   AuditEventDTO,
   MetricDTO,
   ProductMetricsDTO,
   QueueStats,
 } from '@/lib/api/generated/model';
+import { ApiError } from '@/lib/api/http';
 import { ADMIN_PATHS } from '@/lib/routes';
+import en from '@/messages/en.json';
 import tr from '@/messages/tr.json';
 import { renderWithProviders } from '@/test/render';
 import { resolveServerTree } from '@/test/server-tree';
 
+import type { PlatformRole } from '../roles';
 import {
   activePreset,
   homeAlerts,
@@ -27,6 +35,12 @@ import {
   requestIdOf,
 } from './home';
 
+const { read, context } = vi.hoisted(() => ({ read: vi.fn(), context: vi.fn() }));
+vi.mock('@/features/admin/server/context', () => ({ openAdminPage: context }));
+vi.mock('@/lib/api/server', async () => ({
+  ApiError: (await import('@/lib/api/http')).ApiError,
+  serverFetch: read,
+}));
 vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation-mock')).navigationMock);
 vi.mock('next-intl/server', () => ({
   getFormatter: async () =>
@@ -46,6 +60,7 @@ vi.mock('next-intl/server', () => ({
 const { HomeAlerts, HomeKpis, RangeMenu, RecentActivity, HomeSectionError } =
   await import('./components/home-sections');
 const { PendingWork } = await import('./components/pending-work');
+const { default: Page } = await import('@/app/[locale]/(admin)/admin/page');
 
 const H = tr.admin.home;
 const TODAY = '2026-12-02';
@@ -80,6 +95,106 @@ const audit = (over: Partial<AuditEventDTO>): AuditEventDTO => ({
   actor: { display: 'Ayşe Yönetici', user_id: crypto.randomUUID() },
   occurred_at: '2026-12-02T08:00:00Z',
   ...over,
+});
+
+describe('yönetim açılışı', () => {
+  async function open(
+    roles: PlatformRole[],
+    queues: QueueStats | ApiError,
+    ingest?: number | ApiError,
+  ) {
+    context.mockResolvedValue({ roles });
+    read.mockReset().mockImplementation(async (url: string) => {
+      if (url === getGetAdminQueuesUrl()) {
+        if (queues instanceof ApiError) throw queues;
+        return { status: 200, data: queues };
+      }
+      if (url === getAdminQueryAuditEventsUrl()) return { status: 200, data: { items: [] } };
+      if (url === getAdminGetProductMetricsUrl()) throw new ApiError(403, null);
+      if (url === getAdminGetIngestSummaryUrl() && ingest !== undefined) {
+        if (ingest instanceof ApiError) throw ingest;
+        return {
+          status: 200,
+          data: { pending_review: ingest, sources: { failing: 0, silent: 0 } },
+        };
+      }
+      throw new Error(url);
+    });
+    return draw(
+      <Page params={Promise.resolve({ locale: 'tr' })} searchParams={Promise.resolve({})} />,
+    );
+  }
+
+  it('finans rolünde sayaç yokken üç iş listesi var, sayı ve boşluk iddiası yok', async () => {
+    await open(['finance_admin'], NONE);
+    const section = screen.getByRole('region', { name: H.finance.title });
+    expect(
+      within(section)
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('href')),
+    ).toEqual([
+      `${ADMIN_PATHS.finance.transfers}?durum=unmatched`,
+      `${ADMIN_PATHS.finance.refunds}?durum=requested`,
+      ADMIN_PATHS.finance.payables,
+    ]);
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(H.title);
+    expect(section.textContent).not.toMatch(/\d/);
+    expect(screen.queryByText(H.pending.none)).toBeNull();
+    expect(read).toHaveBeenCalledTimes(1);
+  });
+
+  it('finans bağlantıları kuyruk okuma hatasında da çalışır, hata boş liste değildir', async () => {
+    await open(['finance_admin'], new ApiError(503, null));
+    expect(screen.getByText(H.error.message)).toBeTruthy();
+    expect(screen.getByRole('link', { name: H.finance.transfers })).toBeTruthy();
+    expect(screen.queryByText(H.pending.none)).toBeNull();
+  });
+
+  it('toplama okunamazsa diğer sayaçların sıfır olması bekleyen iş yok anlamına gelmez', async () => {
+    await open(['platform_admin'], { ...NONE, org_reviews: 0 }, new ApiError(503, null));
+    expect(screen.getByText(H.error.message)).toBeTruthy();
+    expect(screen.queryByText(H.pending.none)).toBeNull();
+    expect(screen.queryByRole('region', { name: H.finance.title })).toBeNull();
+  });
+
+  it('genel sayaçlar gelmese de başka uçtan gelen etkinlik onaylarını korur', async () => {
+    await open(['platform_admin'], new ApiError(503, null), 3);
+    expect(screen.getByText(H.error.message)).toBeTruthy();
+    expect(
+      screen.getByRole('link', { name: /3 etkinlik onay bekliyor/ }).getAttribute('href'),
+    ).toBe(ADMIN_PATHS.importedEvents);
+    expect(screen.queryByText(H.pending.none)).toBeNull();
+  });
+
+  it('yetki dışı okumada toplama sıfırıyla genel boşluk veya hata göstermez', async () => {
+    await open(['platform_admin'], new ApiError(403, null), 0);
+    expect(screen.queryByText(H.error.message)).toBeNull();
+    expect(screen.queryByText(H.pending.none)).toBeNull();
+    expect(screen.queryByRole('region', { name: H.pending.title })).toBeNull();
+  });
+
+  it.each([
+    ['support', { student_documents: 2 }, ADMIN_PATHS.eduVerifications],
+    ['moderator', { content_reports: 3 }, ADMIN_PATHS.reports],
+    ['dpo', { kvkk_requests: 1 }, ADMIN_PATHS.dataRequests],
+  ] as const)('%s yalnız kendi kuyruğunu görür', async (role, counts, href) => {
+    await open([role], { ...NONE, ...counts });
+    expect(screen.queryByRole('region', { name: H.finance.title })).toBeNull();
+    const pending = screen.getByRole('region', { name: H.pending.title });
+    expect(within(pending).getByRole('link').getAttribute('href')).toBe(href);
+    expect(screen.queryByText(H.kpis.title)).toBeNull();
+    if (role === 'dpo') {
+      expect(screen.getByText('1 KVKK başvurusu işlem bekliyor')).toBeTruthy();
+      expect(screen.getByRole('region', { name: H.recent.title })).toBeTruthy();
+      expect(read).toHaveBeenCalledWith(
+        getAdminQueryAuditEventsUrl(),
+        expect.objectContaining({ method: 'POST' }),
+      );
+    } else {
+      expect(screen.queryByRole('region', { name: H.recent.title })).toBeNull();
+      expect(read).toHaveBeenCalledTimes(1);
+    }
+  });
 });
 
 describe('genel bakış kararları (WEB-102)', () => {
@@ -130,11 +245,12 @@ describe('genel bakış kararları (WEB-102)', () => {
       ],
       current: [metric({ metric: 'verified_clubs' })],
     };
-    expect(homeKpis(metrics).map((m) => m.metric)).toEqual([
+    const { period, current } = homeKpis(metrics);
+    expect(period.map((m) => m.metric)).toEqual([
       'engaged_verified_students',
-      'verified_clubs',
       'event_attendance_rate',
     ]);
+    expect(current.map((m) => m.metric)).toEqual(['verified_clubs']);
   });
 
   it('dönem seçimi: 30 gün adressiz, diğerleri başlangıçla; yanıtın aralığı hazır seçime denk mi', () => {
@@ -172,7 +288,7 @@ describe('genel bakış kararları (WEB-102)', () => {
 });
 
 describe('genel bakış bölümleri (WEB-102)', () => {
-  it('bekleyen işler: kutu adı + sayı, filtrelenmiş listeye bağlantı; hepsi sıfırsa tek cümle', async () => {
+  it('ilk iş ve eylemi tek bağlantıdır, sonraki işler de süzgecini korur', async () => {
     const { unmount } = renderWithProviders(
       <PendingWork
         initial={{ ...NONE, org_reviews: 3, tax_id_reviews: 0, club_claims: 1 }}
@@ -181,9 +297,16 @@ describe('genel bakış bölümleri (WEB-102)', () => {
     );
     const links = screen.getAllByRole('link');
     expect(links).toHaveLength(2);
-    expect(links[0]!.textContent).toBe(`${H.pending.orgReviews}3`);
+    expect(links[0]!.textContent).toContain('3 kuruluş başvurusu inceleme bekliyor');
+    expect(links[0]!.textContent).toContain(H.pending.open.orgReviews);
     expect(links[0]!.getAttribute('href')).toBe(`${ADMIN_PATHS.orgs}?durum=pending_review`);
-    expect(screen.queryByText(H.pending.taxIdReviews)).toBeNull();
+    expect(links[1]!.getAttribute('href')).toBe(`${ADMIN_PATHS.clubClaims}?durum=pending`);
+    expect(screen.queryByText(H.pending.open.taxIdReviews)).toBeNull();
+    const user = userEvent.setup();
+    await user.tab();
+    expect(document.activeElement).toBe(links[0]);
+    await user.tab();
+    expect(document.activeElement).toBe(links[1]);
     unmount();
     renderWithProviders(
       <PendingWork initial={{ ...NONE, org_reviews: 0 }} kvkkSecondApprovalOnly={false} />,
@@ -192,9 +315,35 @@ describe('genel bakış bölümleri (WEB-102)', () => {
     expect(screen.queryByRole('link')).toBeNull();
   });
 
-  it('ölçümler: kısa ad, tanım düğmesi, oran yüzde, bastırılmış değer', async () => {
+  it('sayılmayan kuyruk için boş liste mesajı göstermez', () => {
+    const { container } = renderWithProviders(
+      <PendingWork initial={NONE} kvkkSecondApprovalOnly={false} />,
+    );
+    expect(container.textContent).toBe('');
+  });
+
+  it('İngilizcede tekil ve çoğul işlerin sayısı ve bağlantısı korunur', () => {
+    renderWithProviders(
+      <PendingWork
+        initial={{ ...NONE, student_documents: 1, content_reports: 2 }}
+        kvkkSecondApprovalOnly={false}
+      />,
+      { locale: 'en' },
+    );
+    expect(screen.getByText('2 reports await review')).toBeTruthy();
+    expect(screen.getByText('1 student document awaits review')).toBeTruthy();
+    expect(
+      screen
+        .getByText(en.admin.home.pending.open.studentDocuments)
+        .closest('a')
+        ?.getAttribute('href'),
+    ).toBe(ADMIN_PATHS.eduVerifications);
+  });
+
+  it('dönem seçici yalnız dönem ölçümlerinde, tanımlar dokunarak açılır', async () => {
     await draw(
       <HomeKpis
+        today={TODAY}
         metrics={{
           from: '2026-11-03',
           to: TODAY,
@@ -212,11 +361,19 @@ describe('genel bakış bölümleri (WEB-102)', () => {
     expect(within(region).getByText(H.kpis.suppressed)).toBeTruthy();
     expect(within(region).getByText('%75,5')).toBeTruthy();
     expect(within(region).getByText('860')).toBeTruthy();
-    expect(
-      within(region).getByRole('button', {
-        name: H.kpis.about.replace('{name}', H.kpis.names.verified_active_students),
-      }),
-    ).toBeTruthy();
+    const period = within(region).getByRole('group', { name: H.kpis.period });
+    const current = within(region).getByRole('group', { name: H.kpis.current });
+    expect(within(period).getByRole('button', { name: /Son 30 gün/ })).toBeTruthy();
+    expect(within(current).queryByRole('button', { name: /Son 30 gün/ })).toBeNull();
+    expect(within(period).getByText(/Kasım.*Aralık 2026/)).toBeTruthy();
+    expect(within(current).getByText(H.kpis.names.verified_active_students)).toBeTruthy();
+    const user = userEvent.setup();
+    await user.click(within(current).getByRole('button'));
+    const info = await screen.findByRole('dialog');
+    expect(within(info).getByText(H.kpis.help.verified_active_students)).toBeTruthy();
+    expect(within(info).queryByText(H.kpis.help.event_attendance_rate)).toBeNull();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
     // Açıklama paragrafı yok.
     expect(region.querySelector('p')).toBeNull();
   });
@@ -250,24 +407,49 @@ describe('genel bakış bölümleri (WEB-102)', () => {
     );
   });
 
-  it('son işlemler: göreli zaman, yapan, eylem, yalnız başarısızda rozet; Tümü denetim kaydına', async () => {
+  it('son işlemler: insan dilinde sonuç, ayrıntıda kod, zaman ve varsa aktör', async () => {
     await draw(
       <RecentActivity
         rows={[
-          audit({ action: 'orgs.org.verify' }),
-          audit({ action: 'identity.user.suspend', outcome: 'denied', actor: {} }),
+          audit({ action: 'events.registration.create', ip: '203.0.113.7' }),
+          audit({ action: 'identity.session.create', outcome: 'denied', actor: {} }),
+          audit({
+            action: 'identity.session.create',
+            outcome: 'failure',
+            actor: { user_id: 'hiddenID' },
+          }),
+          audit({ action: 'identity.session.create' }),
+          audit({ action: 'future.unknown' }),
         ]}
         now={new Date('2026-12-02T09:00:00Z')}
       />,
     );
     const region = screen.getByRole('region', { name: H.recent.title });
     const items = within(region).getAllByRole('listitem');
-    expect(items).toHaveLength(2);
-    expect(items[0]!.textContent).toContain('Ayşe Yönetici');
-    expect(items[0]!.textContent).toContain('1 saat önce');
-    expect(items[0]!.textContent).not.toContain(H.recent.outcomes.denied);
-    expect(items[1]!.textContent).toContain(H.recent.system);
+    expect(items).toHaveLength(5);
+    const first = items[0]!.querySelector('summary')!;
+    expect(first.textContent).toContain('Etkinlik kaydı oluşturuldu');
+    expect(first.textContent).toContain('1 saat önce');
+    expect(first.textContent).not.toContain('events.registration.create');
+    expect(first.textContent).not.toContain('Ayşe Yönetici');
+    const details = items[0]!.querySelector('details')!;
+    expect(details.open).toBe(false);
+    await userEvent.setup().click(first);
+    expect(details.open).toBe(true);
+    expect(details.textContent).toContain('Ayşe Yönetici');
+    expect(details.textContent).toContain('events.registration.create');
+    expect(details.textContent).toContain('11:00:00');
+    expect(details.textContent).not.toContain('203.0.113.7');
+    expect(items[1]!.textContent).toContain(H.recent.unknownActor);
     expect(within(items[1]!).getByText(H.recent.outcomes.denied)).toBeTruthy();
+    expect(items[1]!.textContent).not.toContain('Oturum açıldı');
+    expect(items[2]!.textContent).toContain(H.recent.unknownActor);
+    expect(items[2]!.textContent).not.toContain('hiddenID');
+    expect(items[2]!.textContent).not.toContain('Oturum açıldı');
+    expect(within(items[2]!).getByText(H.recent.outcomes.failure)).toBeTruthy();
+    expect(items[3]!.textContent).toContain('Oturum açıldı');
+    expect(items[4]!.querySelector('summary')!.textContent).toContain('İşlem tamamlandı');
+    expect(items[4]!.querySelector('code')!.textContent).toBe('future.unknown');
     expect(within(region).getByRole('link', { name: H.recent.all }).getAttribute('href')).toBe(
       ADMIN_PATHS.audit,
     );

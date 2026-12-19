@@ -17,6 +17,7 @@ import {
   getAdminCreateRefundMockHandler,
   getAdminDownloadIncomingTransferReceiptMockHandler,
   getAdminMatchIncomingTransferMockHandler,
+  getAdminQueryIncomingTransfersMockHandler,
   getAdminRejectRefundRequestMockHandler,
   getAdminReviewRefundRequestMockHandler,
 } from '@/lib/api/generated/endpoints/payments/payments.msw';
@@ -40,6 +41,7 @@ import { PayeeListView } from './payees/components/payee-search';
 import { RefundRequestDecision } from './refund-requests/components/refund-request-decision';
 import { CreateRefundForm } from './refunds/components/create-refund-form';
 import { RefundCard } from './refunds/components/refund-card';
+import { TransferSearch } from './transfers/components/transfer-list';
 import { TransferReceiptDownload } from './transfers/components/transfer-receipt';
 import { TransferSteps } from './transfers/components/transfer-steps';
 import {
@@ -671,12 +673,14 @@ describe('Alıcının iade talebine karar (WEB-024; Q-29, dört göz)', () => {
     );
     expect(screen.queryByRole('button')).toBeNull();
     expect(screen.getByText(/alıcı şirketin yöneticisi olarak sen açtın/)).toBeTruthy();
+    expect(screen.queryByText(tr.admin.finance.refundRequests.acceptEffect)).toBeNull();
   });
 
   it('karar finans ve platform yöneticisinde; diğer rollere adım yok', () => {
     const { unmount } = renderWithProviders(
       <RefundRequestDecision request={refundRequest()} me={ME} roles={['platform_admin']} />,
     );
+    expect(screen.getByText(tr.admin.finance.refundRequests.acceptEffect)).toBeTruthy();
     expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual([
       'İncelemeye al',
       'Talebi kabul et',
@@ -782,4 +786,27 @@ describe('Alıcının iade talebine karar (WEB-024; Q-29, dört göz)', () => {
     await vi.waitFor(() => expect(sent.calls).toHaveLength(1));
     expect(sent.calls[0]!.body).toEqual({ reason: 'Teslim kanıtı satıcıda mevcut.' });
   });
+});
+
+it('havale araması seçili durumu korur, tek liste gösterir ve arama temizlenebilir', async () => {
+  const sent = capture();
+  server.use(
+    getAdminQueryIncomingTransfersMockHandler(async (info) => {
+      await sent.take(info);
+      return { items: [] };
+    }),
+  );
+  const t = tr.admin.finance.transfers;
+  renderWithProviders(<TransferSearch status="unmatched" first={{ items: [] }} />);
+  const user = userEvent.setup();
+  const field = screen.getByRole('textbox', { name: t.search.q });
+  await user.type(field, 'ornek');
+  await user.click(screen.getByRole('button', { name: t.search.submit }));
+  expect(await screen.findByRole('heading', { name: t.search.results })).toBeTruthy();
+  expect(sent.calls[0]?.body).toMatchObject({ q: 'ornek', status: 'unmatched' });
+  expect(screen.getAllByText(t.empty)).toHaveLength(1);
+  await user.click(screen.getByRole('button', { name: t.search.clear }));
+  expect(screen.queryByRole('heading', { name: t.search.results })).toBeNull();
+  expect((field as HTMLInputElement).value).toBe('');
+  expect(screen.getByText(t.empty)).toBeTruthy();
 });

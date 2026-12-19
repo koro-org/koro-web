@@ -107,11 +107,11 @@ describe('ModerateOrgForm', () => {
     const u = userEvent.setup();
     await u.click(screen.getByRole('radio', { name: 'Kısıtla' }));
     await u.selectOptions(screen.getByLabelText('Gerekçe'), 'spam');
-    await u.click(screen.getByRole('button', { name: 'Kararı kaydet' }));
+    await u.click(screen.getByRole('button', { name: 'Moderasyon kararını kaydet' }));
     expect(await screen.findByRole('alert')).toBeTruthy();
     expect(bodies.bodies).toEqual([]);
     await u.type(screen.getByLabelText('Kısıtlama bitişi'), '2026-11-30T18:00');
-    await u.click(screen.getByRole('button', { name: 'Kararı kaydet' }));
+    await u.click(screen.getByRole('button', { name: 'Moderasyon kararını kaydet' }));
     await vi.waitFor(() => expect(onDone).toHaveBeenCalled());
     expect(bodies.bodies).toEqual([
       { action: 'restrict_org', reason_code: 'spam', restricted_until: '2026-11-30T15:00:00.000Z' },
