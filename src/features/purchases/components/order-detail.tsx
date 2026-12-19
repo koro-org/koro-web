@@ -80,6 +80,13 @@ const para = (value: number | undefined, currency: string) =>
 
 const ADIM_ADLARI = ['awaitingPayment', 'paid', 'delivering', 'delivered', 'closed'] as const;
 
+/** Kapanmış satırda da teslim bildirimi kalabilir. Açık iş bilgisi yoksa yalnız durum gösterilir. */
+function awaitingConfirmation(line: OrderLineDTO) {
+  return (
+    line.fulfillment_status === 'marked' && !line.dropped_at && line.awaiting_confirmation === true
+  );
+}
+
 export function OrderStatusChip({ status }: { status: OrderDTO['status'] }) {
   const t = useTranslations('purchases.orderStatuses');
   return <DurumCipi ton={SIPARIS_TONU[status] ?? 'notr'}>{t(status)}</DurumCipi>;
@@ -88,9 +95,7 @@ export function OrderStatusChip({ status }: { status: OrderDTO['status'] }) {
 function Cizelge({ order: o }: { order: OrderDTO }) {
   const t = useTranslations('purchases.order.timeline');
   const adim =
-    o.status === 'in_fulfilment' && o.lines.some((l) => l.fulfillment_status === 'marked')
-      ? 4
-      : ADIM[o.status];
+    o.status === 'in_fulfilment' && o.lines.some(awaitingConfirmation) ? 4 : ADIM[o.status];
   const disputed =
     o.status === 'disputed' || o.lines.some((l) => l.fulfillment_status === 'disputed');
   return (
@@ -197,7 +202,7 @@ function Siradaki({
       </Link>,
     );
   }
-  const marked = o.lines.filter((l) => l.fulfillment_status === 'marked' && !l.dropped_at);
+  const marked = o.lines.filter(awaitingConfirmation);
   if (marked.length > 0) {
     return (
       <YalinKart aria-labelledby="siparis-siradaki">
@@ -215,7 +220,8 @@ function Siradaki({
             return (
               <li
                 key={line.line_id}
-                className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3 border-t py-4"
+                id={`onay-${line.line_id}`}
+                className="flex scroll-mt-24 flex-wrap items-center justify-between gap-x-5 gap-y-3 border-t py-4 target:bg-muted"
               >
                 <div className="min-w-0 flex-[1_1_240px]">
                   <p className="m-0 text-base leading-6 font-semibold">{line.title_snapshot}</p>
@@ -323,8 +329,13 @@ function Kalemler({ order: o, admin }: { order: OrderDTO; admin: boolean }) {
         <TableBody>
           {o.lines.map((line) => {
             const f = TESLIM[line.fulfillment_status];
+            const reported = line.fulfillment_status === 'marked' && !awaitingConfirmation(line);
             return (
-              <TableRow key={line.line_id}>
+              <TableRow
+                key={line.line_id}
+                id={`kalem-${line.line_id}`}
+                className="scroll-mt-24 target:bg-muted"
+              >
                 <TableRowHeader>
                   <span className="flex flex-col">
                     <span>{line.title_snapshot}</span>
@@ -344,11 +355,15 @@ function Kalemler({ order: o, admin }: { order: OrderDTO; admin: boolean }) {
                 </TableCell>
                 <TableCell label={t(`${s}.fulfillment`)}>
                   <span className="flex flex-col items-start gap-1">
-                    <DurumCipi ton={f.ton} simge={f.simge}>
-                      {line.fulfillment_status === 'not_applicable'
-                        ? t('fulfillment.not_applicable')
-                        : tTeslim(line.fulfillment_status)}
-                    </DurumCipi>
+                    {reported ? (
+                      <DurumCipi>{t('fulfillment.reported')}</DurumCipi>
+                    ) : (
+                      <DurumCipi ton={f.ton} simge={f.simge}>
+                        {line.fulfillment_status === 'not_applicable'
+                          ? t('fulfillment.not_applicable')
+                          : tTeslim(line.fulfillment_status)}
+                      </DurumCipi>
+                    )}
                     {line.dropped_at ? <DroppedLineNote at={line.dropped_at} view="buyer" /> : null}
                   </span>
                 </TableCell>

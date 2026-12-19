@@ -142,7 +142,8 @@ export function CartCheckout({
           audience,
         );
   const refused = new Map(outcome?.fieldIssues.map((issue) => [issue.field, issue.messageKey]));
-  const amounts = quote.orders ? quotedLines(quote.orders) : undefined;
+  const drafts = quote.preview?.orders;
+  const amounts = drafts ? quotedLines(drafts) : undefined;
   const noParty = parties.length === 0;
 
   const labels = {
@@ -294,7 +295,11 @@ export function CartCheckout({
                     {t('submit')}
                   </button>
                 ) : (
-                  <SubmitButton>{t('submit')}</SubmitButton>
+                  <SubmitButton>
+                    {drafts && drafts.length > 1
+                      ? t('submitMultiple', { count: drafts.length })
+                      : t('submit')}
+                  </SubmitButton>
                 )}
                 {noParty || refused.size > 0 ? (
                   <p id="cart-submit-reason" className={cn(ikincilClassName, 'basis-full')}>

@@ -6,9 +6,10 @@ import { useRequestStepUp } from '@/components/forms/step-up';
 import { HataKutusu, ikincilClassName } from '@/components/koro/panel/sayfa';
 import { buttonVariants } from '@/components/ui/button';
 import { UcSes } from '@/components/ui/uc-ses';
-import type { OrderQuoteDTO } from '@/lib/api/generated/model';
+import type { OrderQuoteDTO, QuoteOrderOutputBody } from '@/lib/api/generated/model';
 import { ApiError } from '@/lib/api/http';
 import { useKeyTranslator } from '@/lib/forms/use-api-form';
+import { formatMoney } from '@/lib/money';
 import { cn } from '@/lib/utils';
 
 import type { CartQuote, QuoteIdle } from '../cart/quote';
@@ -68,8 +69,8 @@ export function CartQuoteSection({
         </p>
       ) : quote.error !== undefined ? (
         <QuoteError quote={quote} formMessageKey={formMessageKey} refusedLines={refusedLines} />
-      ) : quote.orders ? (
-        <QuoteOrders orders={quote.orders} />
+      ) : quote.preview ? (
+        <QuoteOrders {...quote.preview} />
       ) : null}
       <p className={ikincilClassName}>{t('note')}</p>
     </section>
@@ -123,15 +124,35 @@ function QuoteError({
   );
 }
 
-function QuoteOrders({ orders }: { orders: readonly OrderQuoteDTO[] }) {
+function QuoteOrders({ orders, estimated_totals: totals = [] }: QuoteOrderOutputBody) {
   const t = useTranslations('purchases.cart');
   const tQuote = useTranslations('purchases.cart.quote');
   const single = orders.length === 1;
+  // Eski ya da eksik yanıtta kısmi tutarı sepet toplamı diye gösterme. Her para birimi bir kez gelmeli.
+  const remaining = new Set(orders.map((order) => order.currency));
+  const complete =
+    totals.length === remaining.size &&
+    totals.every(
+      ({ currency, payable_amount }) =>
+        remaining.delete(currency) && Number.isSafeInteger(payable_amount) && payable_amount >= 0,
+    );
   return (
     <>
-      {!single ? (
-        <p className={ikincilClassName}>{tQuote('splitNote', { count: orders.length })}</p>
-      ) : null}
+      <div role="status" className="flex flex-col gap-1 tabular-nums">
+        <p className="m-0 panel-govde font-semibold">
+          {tQuote('orderCount', { count: orders.length })}
+        </p>
+        {complete ? (
+          totals.map(({ currency, payable_amount }) => (
+            <p key={currency} className="m-0 text-lg font-bold">
+              {tQuote('estimatedTotal', { amount: formatMoney(payable_amount, currency) })}
+            </p>
+          ))
+        ) : (
+          <p className={ikincilClassName}>{tQuote('totalUnavailable')}</p>
+        )}
+      </div>
+      {!single ? <p className={ikincilClassName}>{tQuote('splitNote')}</p> : null}
       <ol className="m-0 flex list-none flex-col gap-4 p-0">
         {orders.map((o, i) => (
           <li key={`${o.model_code}-${i}`}>

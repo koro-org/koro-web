@@ -29,6 +29,7 @@ import { STATUS_PARAM } from '@/features/org/list';
 import { orgTitle } from '@/features/org/metadata';
 import { type OrgContext, openOrgPage, type OrgRouteParams } from '@/features/org/server/context';
 import { guardOrgPage } from '@/features/org/server/guard';
+import { deliveryHref } from '@/features/purchases/delivery';
 import { readStats } from '@/features/stats/server/read';
 import {
   getGetCompanyStatsUrl,
@@ -110,9 +111,14 @@ async function AnaSayfa({ ctx }: { ctx: OrgContext }) {
     const range = summary?.range ?? stats?.data.range;
     const cip = range ? <DonemCipiMetni period="30" range={range} /> : undefined;
     const todos = admin ? (summary?.todos ?? []) : [];
+    // Eski sunucuda açık teslim sayısı ve kalem listesi birlikte eksiktir.
+    const deliveryOrders =
+      admin && stats?.data.sponsorship.awaiting_delivery !== undefined
+        ? p.company.orders
+        : undefined;
     const todoHrefs = {
       orders_awaiting_payment: `${p.company.orders}?${STATUS_PARAM}=awaiting_payment`,
-      deliveries_to_confirm: `${p.company.orders}?${STATUS_PARAM}=in_fulfilment`,
+      deliveries_to_confirm: deliveryOrders ? deliveryHref(deliveryOrders, 'marked') : undefined,
     };
     if (ctx.org.status === 'pending_review') {
       return (
@@ -152,12 +158,7 @@ async function AnaSayfa({ ctx }: { ctx: OrgContext }) {
               ) : null
             ) : (
               <>
-                <TeslimKarti
-                  on="ana"
-                  stats={data}
-                  askida={askida}
-                  href={admin ? todoHrefs.deliveries_to_confirm : undefined}
-                />
+                <TeslimKarti on="ana" stats={data} askida={askida} href={deliveryOrders} />
                 <GonderimKarti on="ana" stats={data} href={p.dispatches} />
                 <DuyuruKarti on="ana" stats={data} href={p.posts} />
                 <TalepKarti on="ana" stats={data} href={p.company.contactRequests} />

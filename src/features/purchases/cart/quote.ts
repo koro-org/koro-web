@@ -7,6 +7,7 @@ import type {
   CreateOrderInputBody,
   OrderQuoteDTO,
   OrderQuoteLineDTO,
+  QuoteOrderOutputBody,
 } from '@/lib/api/generated/model';
 import { QuoteOrderBody } from '@/lib/api/generated/zod/orders/orders.zod';
 import { okData } from '@/lib/api/http';
@@ -60,12 +61,12 @@ export function quotedLines(orders: readonly OrderQuoteDTO[]): ReadonlyMap<strin
 }
 
 type Settled =
-  | { key: string; orders: readonly OrderQuoteDTO[]; error?: undefined }
-  | { key: string; orders?: undefined; error: unknown };
+  | { key: string; preview: QuoteOrderOutputBody; error?: undefined }
+  | { key: string; preview?: undefined; error: unknown };
 
 export type CartQuote = {
-  /** Ekrandaki sepetin taslak siparişleri (yalnız bu sepetin yanıtıysa). */
-  orders?: readonly OrderQuoteDTO[];
+  /** Ekrandaki sepetin taslakları ve para birimi başına toplamları aynı yanıttan gelir. */
+  preview?: QuoteOrderOutputBody;
   /** Ekrandaki sepetin önizleme hatası (Go reddi, oran sınırı, ağ). */
   error?: unknown;
   /** Önizleme bekleniyor (zamanlayıcı ya da istek sürüyor). */
@@ -93,9 +94,10 @@ export function useCartQuote(orgId: string, request: QuoteRequest): CartQuote {
           if (controller.signal.aborted) return;
           answered.current = key;
           try {
-            const { orders } = okData(response);
-            setSettled({ key, orders });
-            setLast(orders);
+            const preview = okData(response);
+            if (!preview.orders.length) throw new Error('Empty order preview');
+            setSettled({ key, preview });
+            setLast(preview.orders);
           } catch (error) {
             setSettled({ key, error });
           }
@@ -121,7 +123,7 @@ export function useCartQuote(orgId: string, request: QuoteRequest): CartQuote {
   const summaries = useMemo(() => quotedLines(last), [last]);
   const current = key !== undefined && settled?.key === key ? settled : undefined;
   return {
-    orders: current?.orders,
+    preview: current?.preview,
     error: current?.error,
     pending: key !== undefined && !current,
     summaries,
