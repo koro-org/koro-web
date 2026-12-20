@@ -481,17 +481,13 @@ const EK: readonly EkEkran[] = [
   },
   {
     yuzey: 'panel',
-    anahtar: 'genel-bakis-tanim',
-    ad: 'Ana sayfa: ölçü tanımı açık',
+    anahtar: 'genel-bakis-bekleyenler',
+    ad: 'Ana sayfa: üst çubukta bekleyenler açık',
     kullanici: 'yonetici',
     rota: SIRKET,
     hazirla: async (page) => {
-      const { ad, tanim, tanimDugme } = tr.company.insights.olcum;
-      const olcu = 'contact_acceptance_rate';
-      // Aynı tanım İletişim talepleri kartında da yazılı: ölçünün kendi bölgesine daralt.
-      const kutu = page.getByRole('region', { name: ad[olcu], exact: true });
-      await kutu.getByLabel(tanimDugme.replace('{ad}', ad[olcu]), { exact: true }).click();
-      await kutu.getByText(tanim[olcu], { exact: true }).waitFor();
+      await page.getByRole('button', { name: /^Bekleyenler/ }).click();
+      await page.getByRole('dialog', { name: tr.company.pending.title, exact: true }).waitFor();
     },
   },
   {

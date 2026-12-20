@@ -432,38 +432,6 @@
         "istek": "İstek kimliği {id}",
         "tekrar": "Tekrar dene"
       },
-      "olcum": {
-        "etiket": "Son 30 günde",
-        "tumu": "Tüm sonuçlar",
-        "not": "Sayılar bugün dahil son 30 günü kapsar.",
-        "tanimDugme": "{ad}: tanım",
-        "ad": {
-          "posts_published": "Yayımlanan duyuru",
-          "contact_requests_sent": "Gönderilen talep",
-          "contact_acceptance_rate": "Kabul oranı",
-          "orders_placed": "Verilen sipariş"
-        },
-        "tanim": {
-          "posts_published": "Bu dönemde yayımladığın duyurular.",
-          "contact_requests_sent": "Bu dönemde adaylara gönderdiğin iletişim talepleri.",
-          "contact_acceptance_rate": "Kabul edilen / yanıtlanan (kabul, ret, süresi dolan) talepler.",
-          "orders_placed": "Bu dönemde verdiğin sponsorluk siparişleri."
-        },
-        "eylem": {
-          "duyurular": "Duyurulara git",
-          "duyuruYaz": "Duyuru yaz",
-          "talepler": "Taleplere git",
-          "siparisler": "Siparişlere git"
-        },
-        "veriYok": {
-          "oran": "Henüz yanıtlanan talep yok."
-        }
-      },
-      "bos": {
-        "baslik": "Henüz gösterecek bir içgörü yok.",
-        "metin": "Duyuru yayımlayıp gönderim yaptığında kartlar burada birikir.",
-        "eylem": "Duyuru yaz"
-      },
       "onay": {
         "bant": "Koro ekibi şirket kaydını onaylayana kadar sipariş veremez, öğrenci keşfini ve iletişim taleplerini kullanamaz, duyuru yayımlayamazsın.",
         "neden": "Koro ekibi şirket kaydını onaylayana kadar duyuru yayımlayamazsın."
@@ -471,12 +439,6 @@
       "sayi": "Sayı",
       "durum": "Durum",
       "teslim": {
-        "etiket": "Sponsorluk teslimleri · Son 30 gün",
-        "cumle": "Teslim onayını bekleyen <n>{sayi, number}</n> kalem var.",
-        "bos": "Onayını bekleyen teslim yok.",
-        "bekleyen": "Teslim bekleyen {count, number} kalemi gör",
-        "kapali": "Grafik kapanmış kalemleri de içerir. Bekleyenler listesinde yalnız açık kalemler görünür.",
-        "eylem": "Teslimleri onayla",
         "grafik": "Teslim durumları",
         "tablo": "Teslim durumu"
       },
@@ -655,6 +617,63 @@
       "partial": "Bekleyen işlerin bir kısmı gösterilemedi.",
       "error": "Bekleyenler yüklenemedi.",
       "retry": "Tekrar dene"
+    },
+    "home": {
+      "sayilar": {
+        "baslik": "Son 30 gün",
+        "tumu": "Tüm sonuçlar",
+        "ad": {
+          "posts_published": "Yayımlanan duyuru",
+          "contact_requests_sent": "Gönderilen iletişim talebi",
+          "contact_acceptance_rate": "Kabul oranı",
+          "orders_placed": "Verilen sipariş"
+        }
+      },
+      "baglam": {
+        "posts": "{count, number} tanesi hedefli kitleye",
+        "postsNone": "Hiçbiri hedefli kitleye değil",
+        "rights": "{total, number} haktan {remaining, number} kaldı",
+        "rightsLeft": "{remaining, number} hak kaldı",
+        "rate": "{answered, number} yanıttan {accepted, number} kabul",
+        "rateNone": "Henüz yanıtlanan talep yok",
+        "ordersAwaiting": "{count, number} tanesi ödeme bekliyor",
+        "ordersNoneAwaiting": "Ödeme bekleyen yok"
+      },
+      "giris": {
+        "baslik": "Etkinliklere giriş",
+        "ayrinti": "Ayrıntı",
+        "bos": "Henüz girişi sayılan sponsorlu etkinliğin yok.",
+        "cumle": "Sponsor olduğun {count, number} etkinliğe yaklaşık <n>{total}</n> öğrenci girdi.",
+        "cumleToplamsiz": "Sponsor olduğun {count, number} etkinliğin kayıt ve giriş tahmini.",
+        "satir": "{title}: kayıt {kayit}, giriş {giris}, giriş oranı {oran}",
+        "satirOransiz": "{title}: kayıt {kayit}, giriş {giris}",
+        "oranYok": "Gösterilmez",
+        "tablo": {
+          "etkinlik": "Etkinlik",
+          "kayit": "Kayıt (tahmin)",
+          "giris": "Giriş (tahmin)",
+          "oran": "Giriş oranı"
+        },
+        "gosterge": {
+          "giris": "Giriş",
+          "kayit": "Kayıt"
+        },
+        "gizli": "Katılımı gösterilemeyen {count, number} etkinlik grafikte yok.",
+        "kapsam": "Son 30 günde sipariş verdiğin etkinlikler.",
+        "siradaki": "Sıradaki: {title} · {date}"
+      },
+      "talep": {
+        "baslik": "İletişim talepleri",
+        "git": "Taleplere git",
+        "bos": "Bu dönemde iletişim talebi göndermedin.",
+        "cumle": "{sent} talebin <n>{accepted}</n> tanesi kabul edildi, <n>{pending}</n> tanesi yanıt bekliyor."
+      },
+      "bos": {
+        "baslik": "Henüz sponsorlu etkinliğin yok.",
+        "metin": "İlk siparişin ya da duyurunla birlikte özetler burada görünür.",
+        "eylem": "Duyuru yaz"
+      },
+      "gizlilik": "Gizlilik için sayılar yuvarlanır ve küçük bir sapma eklenir; aynı seçim aynı sayıyı gösterir."
     },
     "overview": {
       "title": "{name} şirket paneli",

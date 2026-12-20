@@ -7,17 +7,8 @@ import type { CompanyStats } from '@/lib/api/generated/model';
 import { orgPanelPaths } from '@/lib/routes';
 import { renderWithProviders } from '@/test/render';
 
-import {
-  FiltreBosKarti,
-  GonderimKarti,
-  IcgoruBos,
-  KitleKarti,
-  OlcumKarti,
-  PaketKarti,
-  TalepKarti,
-  TeslimKarti,
-} from './cards';
-import { hasNoInsights, ordered, visibleMetrics } from './model';
+import { FiltreBosKarti, GonderimKarti, KitleKarti, PaketKarti, TalepKarti } from './cards';
+import { hasNoInsights, ordered } from './model';
 import { SponsorlukSonuclari } from './sponsorship';
 
 vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation-mock')).navigationMock);
@@ -181,97 +172,15 @@ describe('içgörü kartları', () => {
     expect(screen.getByText('Kalan 4 / 5')).toBeTruthy();
   });
 
-  it('askıda teslim onayı kapalı, yetkisiz kartta eylem yok', () => {
-    renderWithProviders(
-      <>
-        <TeslimKarti on="t" stats={STATS} href={P.company.orders} askida />
-        <TeslimKarti on="rol" stats={STATS} askida />
-      </>,
-    );
-    const name = 'Teslimleri onayla';
-    expect(screen.queryByRole('link', { name })).toBeNull();
-    const buttons = screen.getAllByRole('button', { name });
-    expect(buttons).toHaveLength(1);
-    for (const button of buttons) expect(button.matches('button:disabled')).toBe(true);
-  });
-
-  it('Son 30 günde (A18): şirket ölçüleri Go sırasıyla, ⓘ tanım, bağlantı; oran yoksa "veri yok" + neden', () => {
-    const hrefs = {
-      sonuclar: P.company.results,
-      duyurular: P.posts,
-      duyuruYaz: P.newPost,
-      talepler: P.company.contactRequests,
-      siparisler: P.company.orders,
-    };
-    const metrics = visibleMetrics([
-      { key: 'posts_published', format: 'count', value: 6 },
-      { key: 'members', format: 'count', value: 9 },
-      { key: 'contact_requests_sent', format: 'count', value: 14 },
-      { key: 'contact_acceptance_rate', format: 'rate', value: 0.5 },
-      { key: 'orders_placed', format: 'count', value: 2 },
-    ]);
-    expect(metrics.map((m) => m.key)).toEqual([
-      'posts_published',
-      'contact_requests_sent',
-      'contact_acceptance_rate',
-      'orders_placed',
-    ]);
-    const { unmount } = renderWithProviders(<OlcumKarti on="t" metrics={metrics} hrefs={hrefs} />);
-    const kart = screen.getByRole('region', { name: 'Son 30 günde' });
-    expect(
-      within(kart)
-        .getByRole('link', { name: /Tüm sonuçlar/ })
-        .getAttribute('href'),
-    ).toBe(P.company.results);
-    const oran = within(kart).getByRole('region', { name: 'Kabul oranı' });
-    expect(within(oran).getByText('%50')).toBeTruthy();
-    expect(within(oran).getByLabelText('Kabul oranı: tanım').tagName).toBe('SUMMARY');
-    expect(within(oran).getByText(/Kabul edilen \/ yanıtlanan/)).toBeTruthy();
-    expect(within(kart).getByRole('link', { name: 'Siparişlere git' }).getAttribute('href')).toBe(
-      P.company.orders,
-    );
-    expect(within(kart).getByText('Sayılar bugün dahil son 30 günü kapsar.')).toBeTruthy();
-    unmount();
-
-    // Boş dönem: duyuru 0 → "Duyuru yaz", oran null → "veri yok" + neden, bağlantı yok; sipariş bağlantısı yalnız
-    // yönetici ipucunda.
-    const { unmount: unmount2 } = renderWithProviders(
-      <OlcumKarti
-        on="t"
-        metrics={visibleMetrics([
-          { key: 'posts_published', format: 'count', value: 0 },
-          { key: 'contact_acceptance_rate', format: 'rate', value: null },
-          { key: 'orders_placed', format: 'count', value: 0 },
-        ])}
-        hrefs={{ ...hrefs, siparisler: undefined }}
-      />,
-    );
-    expect(screen.getByRole('link', { name: 'Duyuru yaz' }).getAttribute('href')).toBe(P.newPost);
-    const bos = screen.getByRole('region', { name: 'Kabul oranı' });
-    expect(within(bos).getByText('veri yok')).toBeTruthy();
-    expect(within(bos).getByText('Henüz yanıtlanan talep yok.')).toBeTruthy();
-    expect(within(bos).queryByRole('link')).toBeNull();
-    expect(screen.queryByRole('link', { name: 'Siparişlere git' })).toBeNull();
-    unmount2();
-
-    // metrics yok (stats.company.read yok) → kart yok.
-    const { container } = renderWithProviders(
-      <OlcumKarti on="t" metrics={visibleMetrics(undefined)} hrefs={hrefs} />,
-    );
-    expect(container.textContent).toBe('');
-  });
-
   it('cümleler sözleşmenin sayılarıyla: "en az", "yaklaşık", oran yüzde; eşik altı "10’dan az"', () => {
     renderWithProviders(
       <>
-        <TeslimKarti on="t" stats={STATS} href={P.company.orders} />
         <GonderimKarti on="t" stats={STATS} href={P.dispatches} kapsam durumlar />
         <TalepKarti on="t" stats={STATS} kapsam={false} />
         <KitleKarti on="t" stats={STATS} />
         <PaketKarti on="t" stats={STATS} />
       </>,
     );
-    expect(heading(/^Teslim onayını bekleyen 3 kalem var\.$/)).toBeTruthy();
     expect(heading(/^Gönderimlerin ulaştığı öğrenci: en az 1\.800\.$/)).toBeTruthy();
     expect(heading(/^İletişim taleplerinin kabul oranı %50\.$/)).toBeTruthy();
     expect(heading(/^4 etkin kitlen var; en büyüğü yaklaşık 3\.400 öğrenci\.$/)).toBeTruthy();
@@ -280,14 +189,11 @@ describe('içgörü kartları', () => {
     expect(screen.getByText('Demografik filtre uygulanır')).toBeTruthy();
     expect(screen.getByText('Demografik filtre uygulanmaz')).toBeTruthy();
     expect(screen.getAllByText('10’dan az').length).toBeGreaterThan(0);
-    // Eylemsiz kart bağlantı çizmez; birincil eylem yalnız teslimde.
-    expect(screen.getByRole('link', { name: 'Teslimleri onayla' }).getAttribute('href')).toBe(
-      `${P.company.orders}?teslim=marked&baslangic=${RANGE.from}&bitis=${RANGE.to}`,
-    );
+    // Eylemsiz kart bağlantı çizmez.
     expect(screen.queryByRole('link', { name: 'Talepleri gör' })).toBeNull();
   });
 
-  it('kabul oranı yoksa veri yok cümlesi; filtre-boş ve içgörüsüz hâller', () => {
+  it('kabul oranı yoksa veri yok cümlesi; filtre-boş hâli', () => {
     renderWithProviders(
       <>
         <TalepKarti
@@ -298,7 +204,6 @@ describe('içgörü kartları', () => {
           }}
         />
         <FiltreBosKarti on="t" ad="kitle" etiket="Kitleler" temizle={P.company.results} />
-        <IcgoruBos on="t" yazHref={P.newPost} incelemede />
       </>,
     );
     expect(heading(/Kabul oranı için veri yok/)).toBeTruthy();
@@ -306,9 +211,6 @@ describe('içgörü kartları', () => {
     expect(screen.getByRole('link', { name: 'Filtreleri temizle' }).getAttribute('href')).toBe(
       P.company.results,
     );
-    const yaz = screen.getByRole('button', { name: 'Duyuru yaz' });
-    expect(yaz.hasAttribute('disabled')).toBe(true);
-    expect(yaz.getAttribute('aria-describedby')).toBeTruthy();
   });
 
   it('sponsorluk sonuçları: özet, kart, tablo; Siparişleri gör yalnız yöneticide', () => {

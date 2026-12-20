@@ -6,6 +6,8 @@ import type { ReactElement, ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { pendingHrefs } from '@/features/company/home/pending';
+import { PendingSlot } from '@/features/company/home/pending-slot';
+import type { OrgContext } from '@/features/org/server/context';
 import { getListOrgPurchaseLinesMockHandler } from '@/lib/api/generated/endpoints/orders/orders.msw';
 import {
   getGetCompanyStatsUrl,
@@ -33,7 +35,6 @@ vi.mock('next-intl/server', () => ({
     createTranslator({ locale: 'tr', messages: tr, namespace: namespace as never }),
 }));
 
-const { default: Home } = await import('@/app/[locale]/(org)/sirket/[org]/page');
 const { default: Orders } = await import('@/app/[locale]/(org)/sirket/[org]/siparisler/page');
 const ORG = '0190a000-0000-7000-8000-00000000c001';
 const paths = orgPanelPaths('company', ORG);
@@ -70,7 +71,8 @@ async function draw(node: ReactNode) {
   return renderWithProviders((await resolveServerTree(node)) as ReactElement);
 }
 
-async function home(pending: number, marked: number, todo = marked, legacy = false) {
+/** Üst çubuktaki bekleyenler (WEB-167): yuva çizilir, kutu açılır; satır bağlantıları buradan. */
+async function menu(pending: number, marked: number, todo = marked, legacy = false) {
   const stats: CompanyStats = {
     range,
     audience: { active_segments: 0, segments: [] },
@@ -99,7 +101,7 @@ async function home(pending: number, marked: number, todo = marked, legacy = fal
     },
   };
   read.mockImplementation(async (path: string) => {
-    if (path === getGetCompanyStatsUrl(ORG)) {
+    if (path === getGetCompanyStatsUrl(ORG, range)) {
       return {
         status: 200,
         data: legacy
@@ -110,12 +112,22 @@ async function home(pending: number, marked: number, todo = marked, legacy = fal
     if (path === getGetOrgHomeSummaryUrl(ORG)) {
       return {
         status: 200,
-        data: { range, todos: [{ key: 'deliveries_to_confirm', count: todo, more: false }] },
+        data: {
+          org_kind: 'company',
+          range,
+          todos: [
+            { key: 'orders_awaiting_payment', count: 0, more: false },
+            { key: 'deliveries_to_confirm', count: todo, more: false },
+          ],
+        },
       };
     }
     throw new Error(path);
   });
-  return draw(<Home params={params} />);
+  const view = await draw(<PendingSlot ctx={owner as unknown as OrgContext} />);
+  await userEvent.setup().click(screen.getByRole('button', { name: /^Bekleyenler/ }));
+  await screen.findByRole('dialog');
+  return view;
 }
 
 async function open(href: string) {
@@ -136,15 +148,15 @@ function query() {
   return Object.fromEntries(url.searchParams);
 }
 
-describe('şirket ana sayfasından sipariş kalemlerine', () => {
+describe('üst çubuktaki bekleyenlerden sipariş kalemlerine', () => {
+  const pendingName = (n: number) => `Teslim bekleyen ${n} kalem · son 30 gün`;
+  const confirmName = (n: number) => `Teslimi onaylanacak ${n} kalem`;
+
   it('onay yokken iki teslim aynı siparişte de ayrı açılır, aralık ve ödeme durumu korunur', async () => {
-    const view = await home(2, 0);
-    expect(screen.getByRole('heading', { name: 'Onayını bekleyen teslim yok.' })).toBeTruthy();
-    expect(screen.queryByText('Teslimleri onayla')).toBeNull();
-    const link = screen.getByRole('link', { name: 'Teslim bekleyen 2 kalemi gör' });
-    const href = link.getAttribute('href')!;
-    // Üst çubuktaki bekleyenler (WEB-167) aynı süzgeçle aynı listeye gider.
-    expect(pendingHrefs(paths, range).deliveries_pending).toBe(href);
+    const view = await menu(2, 0);
+    expect(screen.queryByRole('link', { name: /Teslimi onaylanacak/ })).toBeNull();
+    const href = screen.getByRole('link', { name: pendingName(2) }).getAttribute('href')!;
+    expect(href).toBe(pendingHrefs(paths, range).deliveries_pending);
     view.unmount();
     readLines([first, second]);
     await open(href);
@@ -161,17 +173,16 @@ describe('şirket ana sayfasından sipariş kalemlerine', () => {
     );
   });
 
-  it('bir kalem onaya geçtiğinde kart dönemle, bekleyenler tüm tarihlerle yalnız marked listeler', async () => {
-    const view = await home(1, 1);
-    const card = screen.getByRole('link', { name: 'Teslimleri onayla' }).getAttribute('href')!;
-    const todo = pendingHrefs(paths).deliveries_to_confirm;
-    expect(
-      screen.getByRole('link', { name: 'Teslim bekleyen 1 kalemi gör' }).getAttribute('href'),
-    ).toContain('teslim=pending');
+  it('bir kalem onaya geçtiğinde teslim bekleyen dönemle, onay tüm tarihlerle yalnız marked listeler', async () => {
+    const view = await menu(1, 1);
+    const todo = screen.getByRole('link', { name: confirmName(1) }).getAttribute('href')!;
+    expect(screen.getByRole('link', { name: pendingName(1) }).getAttribute('href')).toContain(
+      'teslim=pending',
+    );
     view.unmount();
     readLines([{ ...first, fulfillment_status: 'marked', order_status: 'in_fulfilment' }]);
-    const list = await open(card);
-    expect(query()).toEqual({ fulfillment_status: 'marked', ...range, limit: '25' });
+    const list = await open(todo);
+    expect(query()).toEqual({ fulfillment_status: 'marked', limit: '25' });
     const table = within(screen.getByRole('table'));
     expect(table.getByRole('link', { name: first.title_snapshot }).getAttribute('href')).toBe(
       `${paths.company.order(first.order_id)}#onay-${first.line_id}`,
@@ -180,27 +191,25 @@ describe('şirket ana sayfasından sipariş kalemlerine', () => {
     list.unmount();
     readLines([]);
     await open(todo);
-    expect(query()).toEqual({ fulfillment_status: 'marked', limit: '25' });
     expect(screen.getByText(tr.purchases.orders.delivery.empty)).toBeTruthy();
   });
 
   it('kapanmış kalemlerin geçmiş durumunu açık iş saymaz', async () => {
-    await home(0, 0);
-    expect(screen.getByText(tr.company.insights.teslim.kapali)).toBeTruthy();
-    expect(screen.queryByRole('link', { name: /Teslim bekleyen|Teslimleri onayla/ })).toBeNull();
+    await menu(0, 0);
+    expect(screen.getByText(tr.company.pending.empty)).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /Teslim bekleyen|Teslimi onaylanacak/ })).toBeNull();
   });
 
-  it('önceki dönemdeki açık iş ayrıdır, eski sunucuda yeni kalem listesine bağlantı olmaz', async () => {
-    const view = await home(2, 0, 1);
-    expect(pendingHrefs(paths).deliveries_to_confirm).toBe(`${paths.company.orders}?teslim=marked`);
-    expect(screen.getByText('Sponsorluk teslimleri · Son 30 gün')).toBeTruthy();
-    expect(screen.getByRole('heading', { name: tr.company.insights.teslim.bos })).toBeTruthy();
+  it('önceki dönemdeki açık iş ayrıdır, eski sunucuda teslim bekleyen satırı olmaz', async () => {
+    const view = await menu(2, 0, 1);
+    expect(screen.getByRole('link', { name: confirmName(1) }).getAttribute('href')).toBe(
+      `${paths.company.orders}?teslim=marked`,
+    );
+    expect(screen.getByRole('link', { name: pendingName(2) })).toBeTruthy();
     view.unmount();
-    await home(1, 1, 1, true);
-    expect(screen.queryByRole('link', { name: /Teslim bekleyen|Teslimleri onayla/ })).toBeNull();
-    expect(
-      screen.getByRole('heading', { name: 'Teslim onayını bekleyen 1 kalem var.' }),
-    ).toBeTruthy();
+    await menu(1, 1, 1, true);
+    expect(screen.queryByRole('link', { name: /Teslim bekleyen/ })).toBeNull();
+    expect(screen.getByRole('link', { name: confirmName(1) })).toBeTruthy();
   });
 
   it('devam sayfası aynı kalem ve tarih süzgeçleriyle okunur', async () => {

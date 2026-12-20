@@ -17,15 +17,18 @@ test('askıdaki şirket siparişleri okuyabilir, teslimleri onaylayamaz ve öğr
     cookie: `__Host-koro_session=${SUSPENDED_COMPANY_SESSION_VALUE}`,
   });
   await page.goto(company);
-  const confirm = { name: tr.company.insights.teslim.eylem, exact: true };
-  const buttons = page.getByRole('button', confirm);
-  await expect(buttons).toHaveCount(1);
   const home = await loadedMain(page);
-  await expect(buttons.first()).toBeDisabled();
-  await expect(home.getByRole('link', confirm)).toHaveCount(0);
   await expect(
-    home.getByRole('link', { name: tr.company.insights.olcum.eylem.siparisler, exact: true }),
-  ).toHaveCount(1);
+    home.getByRole('region', { name: tr.company.home.sayilar.baslik, exact: true }),
+  ).toBeVisible();
+  // Bekleyenler üst çubukta (WEB-167): onay bekleyen teslimler listesi açık, onay düğmesi sipariş ayrıntısında kapalı.
+  await page.getByRole('button', { name: /^Bekleyenler/ }).click();
+  await expect(
+    page
+      .getByRole('dialog', { name: tr.company.pending.title, exact: true })
+      .getByRole('link', { name: 'Teslimi onaylanacak 3 kalem', exact: true }),
+  ).toHaveAttribute('href', `${company}/siparisler?teslim=marked`);
+  await page.keyboard.press('Escape');
 
   const menu = page.getByRole('navigation', { name: tr.panel.nav, exact: true });
   await expect(menu.getByRole('link', { name: nav.items.sponsorship, exact: true })).toBeVisible();

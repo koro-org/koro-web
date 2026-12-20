@@ -432,38 +432,6 @@
         "istek": "Request ID {id}",
         "tekrar": "Try again"
       },
-      "olcum": {
-        "etiket": "In the last 30 days",
-        "tumu": "All results",
-        "not": "Figures cover the last 30 days, today included.",
-        "tanimDugme": "{ad}: definition",
-        "ad": {
-          "posts_published": "Posts published",
-          "contact_requests_sent": "Requests sent",
-          "contact_acceptance_rate": "Acceptance rate",
-          "orders_placed": "Orders placed"
-        },
-        "tanim": {
-          "posts_published": "Posts you published in this period.",
-          "contact_requests_sent": "Contact requests you sent to candidates in this period.",
-          "contact_acceptance_rate": "Accepted / answered (accepted, declined, expired) requests.",
-          "orders_placed": "Sponsorship orders you placed in this period."
-        },
-        "eylem": {
-          "duyurular": "Go to posts",
-          "duyuruYaz": "Write a post",
-          "talepler": "Go to requests",
-          "siparisler": "Go to orders"
-        },
-        "veriYok": {
-          "oran": "No request has been answered yet."
-        }
-      },
-      "bos": {
-        "baslik": "No insights to show yet.",
-        "metin": "Cards build up here once you publish posts and send dispatches.",
-        "eylem": "Write a post"
-      },
       "onay": {
         "bant": "Until the Koro team approves the company registration, you can’t place orders, use student discovery or contact requests, or publish posts.",
         "neden": "You can’t publish posts until the Koro team approves the company registration."
@@ -471,12 +439,6 @@
       "sayi": "Count",
       "durum": "Status",
       "teslim": {
-        "etiket": "Sponsorship deliveries · Last 30 days",
-        "cumle": "{sayi, plural, one {<n>#</n> item is waiting for your confirmation.} other {<n>#</n> items are waiting for your confirmation.}}",
-        "bos": "No deliveries need your confirmation.",
-        "bekleyen": "{count, plural, one {View # item awaiting delivery} other {View # items awaiting delivery}}",
-        "kapali": "The chart includes closed items. Only open items appear in the waiting lists.",
-        "eylem": "Confirm deliveries",
         "grafik": "Delivery statuses",
         "tablo": "Delivery status"
       },
@@ -655,6 +617,63 @@
       "partial": "Some pending tasks couldn’t be shown.",
       "error": "Couldn’t load pending tasks.",
       "retry": "Try again"
+    },
+    "home": {
+      "sayilar": {
+        "baslik": "Last 30 days",
+        "tumu": "All results",
+        "ad": {
+          "posts_published": "Posts published",
+          "contact_requests_sent": "Contact requests sent",
+          "contact_acceptance_rate": "Acceptance rate",
+          "orders_placed": "Orders placed"
+        }
+      },
+      "baglam": {
+        "posts": "{count, number} to a targeted audience",
+        "postsNone": "None to a targeted audience",
+        "rights": "{remaining, number} of {total, number} rights left",
+        "rightsLeft": "{remaining, number} rights left",
+        "rate": "{accepted, number} accepted of {answered, number} answered",
+        "rateNone": "No request answered yet",
+        "ordersAwaiting": "{count, number} awaiting payment",
+        "ordersNoneAwaiting": "None awaiting payment"
+      },
+      "giris": {
+        "baslik": "Event check-ins",
+        "ayrinti": "Details",
+        "bos": "No sponsored event with counted check-ins yet.",
+        "cumle": "About <n>{total}</n> students checked in to the {count, plural, one {# event} other {# events}} you sponsored.",
+        "cumleToplamsiz": "Registration and check-in estimates for the {count, plural, one {# event} other {# events}} you sponsored.",
+        "satir": "{title}: registered {kayit}, checked in {giris}, check-in rate {oran}",
+        "satirOransiz": "{title}: registered {kayit}, checked in {giris}",
+        "oranYok": "Not shown",
+        "tablo": {
+          "etkinlik": "Event",
+          "kayit": "Registered (estimate)",
+          "giris": "Checked in (estimate)",
+          "oran": "Check-in rate"
+        },
+        "gosterge": {
+          "giris": "Checked in",
+          "kayit": "Registered"
+        },
+        "gizli": "{count, plural, one {# event without a participation figure is} other {# events without a participation figure are}} left out.",
+        "kapsam": "Events you ordered in the last 30 days.",
+        "siradaki": "Next: {title} · {date}"
+      },
+      "talep": {
+        "baslik": "Contact requests",
+        "git": "Go to requests",
+        "bos": "You haven’t sent a contact request in this period.",
+        "cumle": "Of {sent} requests, <n>{accepted}</n> were accepted and <n>{pending}</n> are awaiting a reply."
+      },
+      "bos": {
+        "baslik": "You have no sponsored events yet.",
+        "metin": "Summaries appear here with your first order or post.",
+        "eylem": "Write a post"
+      },
+      "gizlilik": "For privacy, figures are rounded and slightly noised; the same selection shows the same figure."
     },
     "overview": {
       "title": "{name} company panel",
