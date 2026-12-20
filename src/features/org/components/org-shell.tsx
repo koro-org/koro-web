@@ -60,6 +60,7 @@ export async function OrgShell({ ctx, children }: { ctx: OrgContext; children: R
       ? { aliases: [tNav('tabs.offeringApprovals'), tNav('offeringSearch')] }
       : {}),
     suspended: entry.suspended,
+    ...(entry.suspended ? { title: tNav(`items.${entry.key}`) } : {}),
     icon: entry.icon,
     ...(entry.exact ? { exact: true } : {}),
     ...(entry.tabs.length > 0
@@ -76,6 +77,8 @@ export async function OrgShell({ ctx, children }: { ctx: OrgContext; children: R
   const nav: PanelNav = {
     groups: [{ key: 'main', items: visible.items.map(item) }],
     footer: visible.footer.map(item),
+    // Şirket paneli (koro-design v1.2, WEB-166): sekme sayfasında h1 bölümün adı, şerit başlığın altında.
+    ...(ctx.kind === 'company' ? { sectionHeading: true } : {}),
   };
   const actions = orgNavActions(ctx.kind, ctx.role, ctx.paths).map((action) => ({
     key: action.key,

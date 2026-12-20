@@ -4295,7 +4295,7 @@
         "invitations": "Invitations",
         "team": "Team",
         "posts": "Announcements",
-        "compose": "Write a post",
+        "companyPosts": "Posts",
         "dispatches": "Notification history",
         "segments": "Audiences",
         "packages": "Packages",
@@ -4313,7 +4313,7 @@
         "orders": "Orders",
         "entitlements": "Entitlements",
         "refundRequests": "Refunds",
-        "discovery": "Discovery",
+        "discovery": "Profiles",
         "students": "Granted access",
         "contactRequests": "Contact requests",
         "conversations": "Messages",
@@ -5495,6 +5495,7 @@
       "empty": "No segments in this list.",
       "stateFilter": "Filter segments",
       "intro": "A segment is a saved audience you reuse for targeted posts. Estimates are refreshed daily; no list of people is shown.",
+      "companyIntro": "An audience is a saved target filter by university, department, year or club; you pick it in the “Audience” step when writing an announcement.",
       "states": {
         "active": "Active",
         "archived": "Archived"

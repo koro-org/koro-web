@@ -4295,7 +4295,7 @@
         "invitations": "Davetler",
         "team": "Ekip",
         "posts": "Duyurular",
-        "compose": "Duyuru yaz",
+        "companyPosts": "Gönderiler",
         "dispatches": "Bildirim geçmişi",
         "segments": "Kitleler",
         "packages": "Paketler",
@@ -4313,7 +4313,7 @@
         "orders": "Siparişler",
         "entitlements": "Haklar",
         "refundRequests": "İadeler",
-        "discovery": "Keşif",
+        "discovery": "Profiller",
         "students": "Erişim verenler",
         "contactRequests": "İletişim talepleri",
         "conversations": "Mesajlar",
@@ -5495,6 +5495,7 @@
       "empty": "Bu listede kitle yok.",
       "stateFilter": "Kitleleri süz",
       "intro": "Kaydettiğin kitleyi hedefli gönderilerde tekrar kullanabilirsin. Tahminler her gün yenilenir; kişi listesi gösterilmez.",
+      "companyIntro": "Kitle, üniversite, bölüm, sınıf veya kulübe göre kaydettiğin hedef filtredir; duyuru yazarken “Kime?” adımında seçilir.",
       "states": {
         "active": "Etkin",
         "archived": "Arşivlenmiş"

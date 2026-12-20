@@ -25,6 +25,8 @@ vi.mock('@/i18n/navigation', () => ({
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(nav.search) }));
 
 const { PanelShell } = await import('./panel-shell');
+const { PanelBaslik } = await import('@/components/koro/panel/panel-p2');
+const { PanelSectionTabs } = await import('./panel-section');
 
 const NAV: PanelNav = {
   groups: [
@@ -148,6 +150,139 @@ describe('PanelShell', () => {
     expect(screen.getByRole('banner').textContent).toContain('Sponsorluk/Sepet');
     expect(screen.getByRole('link', { name: 'Sponsorluk', current: true })).toBeTruthy();
     expect(screen.queryByRole('navigation', { name: 'Sponsorluk' })).toBeNull();
+  });
+
+  it('bölüm başlığı kipi (WEB-166): sekme sayfasında h1 bölümün adı, şerit başlığın altında; öteki sayfada kendi adı', () => {
+    const company: PanelNav = {
+      sectionHeading: true,
+      groups: [
+        {
+          key: 'main',
+          items: [
+            {
+              key: 'sponsorship',
+              href: '/sirket/1/teklifler',
+              label: 'Sponsorluk',
+              icon: 'package',
+              tabs: [
+                { key: 'catalog', href: '/sirket/1/teklifler', label: 'Paketler' },
+                { key: 'orders', href: '/sirket/1/siparisler', label: 'Siparişler' },
+              ],
+            },
+            {
+              key: 'discovery',
+              href: '/sirket/1/kesif',
+              label: 'Keşif (Askıda)',
+              title: 'Keşif',
+              icon: 'compass',
+              suspended: true,
+              tabs: [
+                { key: 'discovery', href: '/sirket/1/kesif', label: 'Profiller' },
+                {
+                  key: 'contactRequests',
+                  href: '/sirket/1/kesif/iletisim-talepleri',
+                  label: 'İletişim talepleri',
+                },
+              ],
+            },
+            { key: 'messages', href: '/sirket/1/konusmalar', label: 'Mesajlar', icon: 'messages' },
+          ],
+        },
+      ],
+    };
+    const shell = (title?: string) => (
+      <PanelShell nav={company} brand={null} userMenu={null}>
+        <main id="main">
+          <PanelBaslik sag={<button type="button">Sipariş ver</button>}>{title}</PanelBaslik>
+          <p>İçerik</p>
+        </main>
+      </PanelShell>
+    );
+    nav.pathname = '/sirket/1/siparisler';
+    const { unmount } = renderWithProviders(shell('Siparişler'));
+    const main = screen.getByRole('main');
+    expect(within(main).getByRole('heading', { level: 1 }).textContent).toBe('Sponsorluk');
+    // Sayfanın eylemi başlık satırında kalır; şerit kabukta değil, başlığın hemen altında (main'in içinde).
+    expect(within(main).getByRole('button', { name: 'Sipariş ver' })).toBeTruthy();
+    const strip = within(main).getByRole('navigation', { name: 'Sponsorluk' });
+    expect(
+      within(strip).getByRole('link', { name: 'Siparişler' }).getAttribute('aria-current'),
+    ).toBe('page');
+    expect(screen.getAllByRole('navigation', { name: 'Sponsorluk' })).toHaveLength(1);
+    const order = main.querySelector('h1')!.compareDocumentPosition(strip);
+    expect(order & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    unmount();
+
+    // Askıdaki bölüm: başlık askı eki olmadan öğenin adı.
+    nav.pathname = '/sirket/1/kesif/iletisim-talepleri';
+    const suspended = renderWithProviders(shell('İletişim talepleri'));
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Keşif');
+    suspended.unmount();
+
+    // Ayrıntı sayfası ve tek sayfalık öğe: sayfanın kendi başlığı, şerit yok.
+    nav.pathname = '/sirket/1/siparisler/42';
+    const detail = renderWithProviders(shell('Sipariş 42'));
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Sipariş 42');
+    expect(screen.queryByRole('navigation', { name: 'Sponsorluk' })).toBeNull();
+    detail.unmount();
+    nav.pathname = '/sirket/1/konusmalar';
+    const messages = renderWithProviders(shell('Mesajlar'));
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Mesajlar');
+    messages.unmount();
+
+    // Yükleniyor hâli (başlıksız): sekme sayfasında bölüm başlığı ve şerit, öteki sayfada hiçbir şey.
+    nav.pathname = '/sirket/1/teklifler';
+    const loading = renderWithProviders(shell());
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Sponsorluk');
+    expect(screen.getByRole('navigation', { name: 'Sponsorluk' })).toBeTruthy();
+    loading.unmount();
+    nav.pathname = '/sirket/1/siparisler/42';
+    const empty = renderWithProviders(shell());
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
+    empty.unmount();
+
+    // Kendi başlığını çizen 403 / askı ekranı: şerit main'in üstünde, tek (kabuk çizmez).
+    nav.pathname = '/sirket/1/kesif';
+    renderWithProviders(
+      <PanelShell nav={company} brand={null} userMenu={null}>
+        <PanelSectionTabs />
+        <main id="main">
+          <h1>Bu sayfaya erişimin yok</h1>
+        </main>
+      </PanelShell>,
+    );
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Bu sayfaya erişimin yok');
+    const tabs = screen.getByRole('navigation', { name: 'Keşif (Askıda)' });
+    expect(within(tabs).getByRole('link', { name: 'Profiller' }).getAttribute('aria-current')).toBe(
+      'page',
+    );
+    expect(screen.getAllByRole('navigation', { name: 'Keşif (Askıda)' })).toHaveLength(1);
+  });
+
+  it('bölüm kipi kapalıyken (kulüp, yönetim) PanelBaslik sayfanın adı, şerit kabukta', () => {
+    renderWithProviders(
+      <PanelShell nav={NAV} brand={null} userMenu={null}>
+        <main id="main">
+          <PanelBaslik>Şikâyet listesi</PanelBaslik>
+        </main>
+      </PanelShell>,
+    );
+    const main = screen.getByRole('main');
+    expect(within(main).getByRole('heading', { level: 1 }).textContent).toBe('Şikâyet listesi');
+    expect(within(main).queryByRole('navigation', { name: 'Moderasyon' })).toBeNull();
+    expect(screen.getByRole('navigation', { name: 'Moderasyon' })).toBeTruthy();
+  });
+
+  it('bölüm kipi kapalıyken PanelSectionTabs bir şey çizmez (şerit kabukta, tek)', () => {
+    renderWithProviders(
+      <PanelShell nav={NAV} brand={null} userMenu={null}>
+        <PanelSectionTabs />
+        <main id="main">
+          <h1>Bu sayfaya erişimin yok</h1>
+        </main>
+      </PanelShell>,
+    );
+    expect(screen.getAllByRole('navigation', { name: 'Moderasyon' })).toHaveLength(1);
   });
 
   it('panelden açılan diyalog <body>’ye taşınsa da panel yoğunluğunda (WEB-142)', async () => {

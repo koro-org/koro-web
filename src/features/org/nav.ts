@@ -23,7 +23,7 @@ export type OrgNavTabKey =
   | 'invitations'
   | 'team'
   | 'posts'
-  | 'compose'
+  | 'companyPosts'
   | 'dispatches'
   | 'segments'
   | 'packages'
@@ -75,7 +75,7 @@ const TAB_HREF: Record<OrgNavTabKey, (p: OrgPanelPaths) => string> = {
   invitations: (p) => p.invitations,
   team: (p) => p.members,
   posts: (p) => p.posts,
-  compose: (p) => p.newPost,
+  companyPosts: (p) => p.posts,
   dispatches: (p) => p.dispatches,
   segments: (p) => p.segments,
   packages: (p) => p.offerings,
@@ -150,7 +150,9 @@ const ORG_NAV: Record<PanelKind, KindNav> = {
     footer: [{ key: 'settings', icon: 'settings', tabs: ['clubProfile', 'audit'] }],
   },
   // Şirket (alıcı): 7 öğe + Ayarlar (WEB-113, Q-99: prototip P2 menüsü). Sepet menüde değil, üst çubukta simge
-  // (`OrgShell`). Duyurular ve Keşif sekmelerinin yolları öğenin yolunun altında (`orgPanelPaths`).
+  // (`OrgShell`). Duyurular ve Keşif sekmelerinin yolları öğenin yolunun altında (`orgPanelPaths`). Sekmeler
+  // koro-design v1.2 (WEB-166): Duyurular yalnız Gönderiler · Kitleler ("Duyuru yaz" başlık düğmesi ve ⌘K eylemi;
+  // Gönderimler sayfası kalktı, eski adres Gönderiler'e döner), Keşif Profiller · İletişim talepleri · Erişim verenler.
   company: {
     items: [
       HOME,
@@ -161,11 +163,11 @@ const ORG_NAV: Record<PanelKind, KindNav> = {
         tabs: ['catalog', 'orders', 'entitlements', 'refundRequests'],
         pages: ['cart'],
       },
-      { key: 'posts', icon: 'megaphone', tabs: ['posts', 'compose', 'dispatches', 'segments'] },
+      { key: 'posts', icon: 'megaphone', tabs: ['companyPosts', 'segments'] },
       {
         key: 'discovery',
         icon: 'compass',
-        tabs: ['discovery', 'students', 'contactRequests'],
+        tabs: ['discovery', 'contactRequests', 'students'],
       },
       { key: 'messages', icon: 'messages', tabs: ['conversations'] },
       { key: 'finance', icon: 'wallet', tabs: ['invoices', 'legalParties'] },

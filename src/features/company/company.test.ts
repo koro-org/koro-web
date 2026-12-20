@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { isAnonId } from '@/features/discovery/anon-id';
-import { orgNav } from '@/features/org/nav';
+import { orgNav, orgNavActions } from '@/features/org/nav';
 import { textParam } from '@/features/purchases/params';
 import { COMPANY_CREATE_PATH, isProtectedPath, orgPanelPaths, safeNextPath } from '@/lib/routes';
 
@@ -61,18 +61,22 @@ describe('şirket gezinmesi ve ipuçları', () => {
       href: p.results,
       tabs: [],
     });
-    expect(item('posts')?.tabs.map((t) => t.href)).toEqual([
-      paths.posts,
-      paths.newPost,
-      paths.dispatches,
-      paths.segments,
+    // koro-design v1.2 (WEB-166): Duyurular yalnız Gönderiler · Kitleler ("Duyuru yaz" başlık düğmesi ve ⌘K eylemi,
+    // Gönderimler sayfası kalktı); şirkete özel sekme anahtarı, kulübün "posts" sekmesi değişmez.
+    expect(item('posts')?.tabs.map((t) => [t.key, t.href])).toEqual([
+      ['companyPosts', paths.posts],
+      ['segments', paths.segments],
     ]);
-    expect(item('discovery')?.tabs.map((t) => t.href)).toEqual([
-      p.discovery,
-      p.students,
-      p.contactRequests,
+    // Keşif: Profiller · İletişim talepleri · Erişim verenler.
+    expect(item('discovery')?.tabs.map((t) => [t.key, t.href])).toEqual([
+      ['discovery', p.discovery],
+      ['contactRequests', p.contactRequests],
+      ['students', p.students],
     ]);
-    // Sekme sayfaları öğenin yolunun altında (WEB-113 rota haritası).
+    expect(orgNavActions('company', 'company_admin', paths)).toEqual([
+      { key: 'newPost', href: paths.newPost },
+    ]);
+    // Sekme sayfaları öğenin yolunun altında (WEB-113 rota haritası); eski Gönderimler adresi Gönderiler'e döner.
     expect(paths.dispatches).toBe(`/sirket/${ORG}/duyurular/gonderimler`);
     expect(paths.segments).toBe(`/sirket/${ORG}/duyurular/kitleler`);
     expect(p.results).toBe(`/sirket/${ORG}/sonuclar`);

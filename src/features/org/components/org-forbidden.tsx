@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 
+import { PanelSectionTabs } from '@/components/shell/panel-section';
 import { LinkRow } from '@/components/ui/link-row';
 import { Notice } from '@/components/ui/notice';
 import { Link } from '@/i18n/navigation';
@@ -14,6 +15,8 @@ import { StepUpRetry } from './step-up-retry';
  * - `authz.mfa_required`: rol MFA'lı oturum ister → oturumu doğrula, sayfa yenilenir (`StepUpRetry`; `stepUp: false`
  *   ise çağıran kendi yönlendirmesini `children`'da verir, ör. TOTP kurulu değil);
  * - kataloğu çevrili diğer kodlar (ör. `orgs.org_suspended`) kendi metniyle; gerisi `fallback`.
+ * Şirket panelinin bölüm kipinde sekme şeridi `main`'in üstünde (`PanelSectionTabs`, WEB-166; eski kabuk yeri gibi,
+ * `main` yalnız açıklamayı taşır); öteki panellerde şerit kabukta.
  */
 export async function ForbiddenScreen({
   code,
@@ -34,14 +37,17 @@ export async function ForbiddenScreen({
       ? t(`errors.${code}` as never)
       : undefined;
   return (
-    <main id="main">
-      <h1>{title}</h1>
-      <Notice variant="warning" className="mb-4">
-        {known ?? fallback}
-      </Notice>
-      {stepUp && code === 'authz.mfa_required' ? <StepUpRetry /> : null}
-      {children}
-    </main>
+    <>
+      <PanelSectionTabs />
+      <main id="main">
+        <h1>{title}</h1>
+        <Notice variant="warning" className="mb-4">
+          {known ?? fallback}
+        </Notice>
+        {stepUp && code === 'authz.mfa_required' ? <StepUpRetry /> : null}
+        {children}
+      </main>
+    </>
   );
 }
 
@@ -65,11 +71,14 @@ export async function OrgForbidden({ code }: { code?: string }) {
 export async function StudentDataSuspended() {
   const t = await getTranslations('org.forbidden');
   return (
-    <main id="main">
-      <h1>{t('title')}</h1>
-      <Notice role="alert" variant="warning">
-        {t('studentDataSuspended')}
-      </Notice>
-    </main>
+    <>
+      <PanelSectionTabs />
+      <main id="main">
+        <h1>{t('title')}</h1>
+        <Notice role="alert" variant="warning">
+          {t('studentDataSuspended')}
+        </Notice>
+      </main>
+    </>
   );
 }
