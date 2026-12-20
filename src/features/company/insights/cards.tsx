@@ -1,10 +1,4 @@
-import {
-  ChevronRightIcon,
-  CircleAlertIcon,
-  ClipboardCheckIcon,
-  InfoIcon,
-  WalletIcon,
-} from 'lucide-react';
+import { ChevronRightIcon, CircleAlertIcon, InfoIcon } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
@@ -16,7 +10,6 @@ import { OlcerListesi } from '@/components/koro/grafik/olcer';
 import { kitleTahmini, metrikSayisi, tamSayi, ulasilanKitle } from '@/components/koro/grafik/sayi';
 import { SayiMetni } from '@/components/koro/grafik/sayi-metni';
 import {
-  cumleSinifi,
   IcgoruKarti,
   Ikincil,
   IstatKutulari,
@@ -28,19 +21,17 @@ import {
 import { Button, buttonVariants } from '@/components/ui/button';
 import { deliveryHref } from '@/features/purchases/delivery';
 import { Link } from '@/i18n/navigation';
-import type { CompanyStats, HomeMetricDTO, HomeTodoDTO } from '@/lib/api/generated/model';
+import type { CompanyStats, HomeMetricDTO } from '@/lib/api/generated/model';
 import { cn } from '@/lib/utils';
 
 import {
   CONTACT_ORDER,
   type CompanyMetricKey,
-  type CompanyTodoKey,
   DISPATCH_ORDER,
   FULFILLMENT_ORDER,
   countOf,
   headlineFeature,
   ordered,
-  visibleTodos,
 } from './model';
 
 /**
@@ -90,68 +81,6 @@ function Eylem({
     <Link href={href} className={buttonVariants({ variant })}>
       {children}
     </Link>
-  );
-}
-
-/** Yapılacaklar (`getOrgHomeSummary.todos`): sayısı 0 olan satır gizli, `more` → "+". Satır yoksa tek cümle. */
-export function YapilacaklarKarti({
-  on,
-  todos,
-  hrefs,
-  askida = false,
-}: {
-  on: string;
-  todos: readonly HomeTodoDTO[];
-  hrefs: Record<CompanyTodoKey, string | undefined>;
-  askida?: boolean;
-}) {
-  const t = useTranslations('company.insights.yapilacak');
-  const format = useFormatter();
-  const id = `${on}-kart-yapilacak`;
-  const satirlar = visibleTodos(todos);
-  if (satirlar.length === 0) {
-    return (
-      <YalinKart aria-labelledby={id}>
-        <KartEtiketi>{t('etiket')}</KartEtiketi>
-        <h2 id={id} className={cumleSinifi}>
-          {t('bos')}
-        </h2>
-      </YalinKart>
-    );
-  }
-  const SIMGE = { orders_awaiting_payment: WalletIcon, deliveries_to_confirm: ClipboardCheckIcon };
-  return (
-    <YalinKart aria-labelledby={id}>
-      <KartEtiketi>{t('etiket')}</KartEtiketi>
-      <h2 id={id} className="sr-only">
-        {t('etiket')}
-      </h2>
-      <ul className="m-0 flex list-none flex-col p-0">
-        {satirlar.map((todo) => {
-          const Simge = SIMGE[todo.key];
-          const sayi = `${format.number(todo.count)}${todo.more ? '+' : ''}`;
-          return (
-            <li
-              key={todo.key}
-              className="flex flex-wrap items-center gap-4 py-4 sm:flex-nowrap [&+&]:border-t"
-            >
-              <span
-                aria-hidden="true"
-                className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-primary"
-              >
-                <Simge className="size-4" />
-              </span>
-              <span className="min-w-0 flex-1 basis-[calc(100%-48px)] text-xl leading-7 font-bold tracking-[-0.015em] sm:basis-auto">
-                {t.rich(todo.key, { sayi, n: N })}
-              </span>
-              <Eylem href={hrefs[todo.key]} kapali={askida && todo.key === 'deliveries_to_confirm'}>
-                {t(`eylem.${todo.key}`)}
-              </Eylem>
-            </li>
-          );
-        })}
-      </ul>
-    </YalinKart>
   );
 }
 

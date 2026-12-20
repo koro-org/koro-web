@@ -432,16 +432,6 @@
         "istek": "Request ID {id}",
         "tekrar": "Try again"
       },
-      "yapilacak": {
-        "etiket": "To do · All dates",
-        "bos": "Nothing waiting for you.",
-        "orders_awaiting_payment": "<n>{sayi}</n> orders awaiting payment",
-        "deliveries_to_confirm": "<n>{sayi}</n> deliveries to confirm",
-        "eylem": {
-          "orders_awaiting_payment": "Go to orders",
-          "deliveries_to_confirm": "Confirm deliveries"
-        }
-      },
       "olcum": {
         "etiket": "In the last 30 days",
         "tumu": "All results",
@@ -647,6 +637,24 @@
         "ilkleri": "Showing the first {shown, number} events (of {total, number}).",
         "okunamadi": "Event details couldn’t be read"
       }
+    },
+    "pending": {
+      "title": "Pending",
+      "label": {
+        "count": "Pending: {count, plural, one {# task} other {# tasks}}",
+        "none": "Pending: none",
+        "error": "Pending: couldn’t load",
+        "loading": "Loading pending tasks"
+      },
+      "rows": {
+        "orders_awaiting_payment": "<n>{sayi}</n> orders awaiting payment",
+        "deliveries_to_confirm": "<n>{sayi}</n> deliveries to confirm",
+        "deliveries_pending": "<n>{sayi}</n> items awaiting delivery · last 30 days"
+      },
+      "empty": "Nothing waiting for you.",
+      "partial": "Some pending tasks couldn’t be shown.",
+      "error": "Couldn’t load pending tasks.",
+      "retry": "Try again"
     },
     "overview": {
       "title": "{name} company panel",

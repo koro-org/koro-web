@@ -5,6 +5,7 @@ import { createTranslator } from 'next-intl';
 import type { ReactElement, ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { pendingHrefs } from '@/features/company/home/pending';
 import { getListOrgPurchaseLinesMockHandler } from '@/lib/api/generated/endpoints/orders/orders.msw';
 import {
   getGetCompanyStatsUrl,
@@ -142,6 +143,8 @@ describe('şirket ana sayfasından sipariş kalemlerine', () => {
     expect(screen.queryByText('Teslimleri onayla')).toBeNull();
     const link = screen.getByRole('link', { name: 'Teslim bekleyen 2 kalemi gör' });
     const href = link.getAttribute('href')!;
+    // Üst çubuktaki bekleyenler (WEB-167) aynı süzgeçle aynı listeye gider.
+    expect(pendingHrefs(paths, range).deliveries_pending).toBe(href);
     view.unmount();
     readLines([first, second]);
     await open(href);
@@ -158,17 +161,16 @@ describe('şirket ana sayfasından sipariş kalemlerine', () => {
     );
   });
 
-  it('bir kalem onaya geçtiğinde kart dönemle, yapılacaklar tüm tarihlerle yalnız marked listeler', async () => {
+  it('bir kalem onaya geçtiğinde kart dönemle, bekleyenler tüm tarihlerle yalnız marked listeler', async () => {
     const view = await home(1, 1);
-    const [todo, card] = screen
-      .getAllByRole('link', { name: 'Teslimleri onayla' })
-      .map((a) => a.getAttribute('href')!);
+    const card = screen.getByRole('link', { name: 'Teslimleri onayla' }).getAttribute('href')!;
+    const todo = pendingHrefs(paths).deliveries_to_confirm;
     expect(
       screen.getByRole('link', { name: 'Teslim bekleyen 1 kalemi gör' }).getAttribute('href'),
     ).toContain('teslim=pending');
     view.unmount();
     readLines([{ ...first, fulfillment_status: 'marked', order_status: 'in_fulfilment' }]);
-    const list = await open(card!);
+    const list = await open(card);
     expect(query()).toEqual({ fulfillment_status: 'marked', ...range, limit: '25' });
     const table = within(screen.getByRole('table'));
     expect(table.getByRole('link', { name: first.title_snapshot }).getAttribute('href')).toBe(
@@ -177,7 +179,7 @@ describe('şirket ana sayfasından sipariş kalemlerine', () => {
     expect(table.queryByText(second.title_snapshot)).toBeNull();
     list.unmount();
     readLines([]);
-    await open(todo!);
+    await open(todo);
     expect(query()).toEqual({ fulfillment_status: 'marked', limit: '25' });
     expect(screen.getByText(tr.purchases.orders.delivery.empty)).toBeTruthy();
   });
@@ -190,10 +192,7 @@ describe('şirket ana sayfasından sipariş kalemlerine', () => {
 
   it('önceki dönemdeki açık iş ayrıdır, eski sunucuda yeni kalem listesine bağlantı olmaz', async () => {
     const view = await home(2, 0, 1);
-    expect(screen.getByRole('region', { name: 'Yapılacaklar · Tüm tarihler' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Teslimleri onayla' }).getAttribute('href')).toBe(
-      `${paths.company.orders}?teslim=marked`,
-    );
+    expect(pendingHrefs(paths).deliveries_to_confirm).toBe(`${paths.company.orders}?teslim=marked`);
     expect(screen.getByText('Sponsorluk teslimleri · Son 30 gün')).toBeTruthy();
     expect(screen.getByRole('heading', { name: tr.company.insights.teslim.bos })).toBeTruthy();
     view.unmount();

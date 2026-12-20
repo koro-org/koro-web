@@ -21,21 +21,16 @@ import {
   PaketKarti,
   TalepKarti,
   TeslimKarti,
-  YapilacaklarKarti,
 } from '@/features/company/insights/cards';
-import { hasNoInsights, visibleMetrics, visibleTodos } from '@/features/company/insights/model';
-import { fetchMine } from '@/features/me/server/fetch';
-import { STATUS_PARAM } from '@/features/org/list';
+import { hasNoInsights, visibleMetrics } from '@/features/company/insights/model';
+import { loadCompanyHomeSummary } from '@/features/company/home/summary';
 import { orgTitle } from '@/features/org/metadata';
 import { type OrgContext, openOrgPage, type OrgRouteParams } from '@/features/org/server/context';
 import { guardOrgPage } from '@/features/org/server/guard';
-import { deliveryHref } from '@/features/purchases/delivery';
 import { readStats } from '@/features/stats/server/read';
 import {
   getGetCompanyStatsUrl,
-  getGetOrgHomeSummaryUrl,
   type getCompanyStatsResponse,
-  type getOrgHomeSummaryResponse,
 } from '@/lib/api/generated/endpoints/stats/stats';
 import type { GetCompanyStatsParams } from '@/lib/api/generated/model';
 
@@ -43,8 +38,7 @@ export const generateMetadata = orgTitle('overview');
 
 /**
  * Şirket paneli Ana sayfa (WEB-113; prototip P2 `genel-bakis.html`, rota `/sirket/[org]`, ekranda ve menüde "Ana
- * sayfa"). Üstte yapılacaklar (`getOrgHomeSummary.todos`: sayısı 0 olan satır gizli, `more` → "+"; satın alma işi
- * olduğu için yalnız yönetici ipucunda), altında "Son 30 günde" ölçüleri (`getOrgHomeSummary.metrics`; gelmezse kart
+ * sayfa"). Bekleyenler sayfada değil, üst çubukta (WEB-167, `PendingSlot`). "Son 30 günde" ölçüleri (`getOrgHomeSummary.metrics`; gelmezse kart
  * yok, koro-design#3 A18) ve son 30 günün içgörü kartları (`getCompanyStats`, Go varsayılanı; dönem ve demografik filtre
  * Sonuçlar sayfasında). İncelemedeki şirkette (`pending_review`) ölçü kartı yok, kapalı "Duyuru yaz"; inceleme bandı
  * yalnız kabukta (A22).
@@ -81,10 +75,9 @@ async function AnaSayfa({ ctx }: { ctx: OrgContext }) {
     let summary, stats;
     try {
       [summary, stats] = await Promise.all([
-        // Yapılacaklar ve dönem: her panel rolü okur; yetkisi olmayan öğe yanıtta yok (403 → bölüm yok).
-        fetchMine<getOrgHomeSummaryResponse>(getGetOrgHomeSummaryUrl(ctx.orgId), {
-          missing: [403],
-        }),
+        // Ölçüler ve dönem: her panel rolü okur; yetkisi olmayan öğe yanıtta yok (403 → bölüm yok). Kabuktaki
+        // bekleyenlerle aynı okuma (`cache`).
+        loadCompanyHomeSummary(ctx.orgId),
         ctx.management
           ? readStats<getCompanyStatsResponse>(
               (query) => getGetCompanyStatsUrl(ctx.orgId, query as GetCompanyStatsParams),
@@ -110,23 +103,17 @@ async function AnaSayfa({ ctx }: { ctx: OrgContext }) {
     }
     const range = summary?.range ?? stats?.data.range;
     const cip = range ? <DonemCipiMetni period="30" range={range} /> : undefined;
-    const todos = admin ? (summary?.todos ?? []) : [];
     // Eski sunucuda açık teslim sayısı ve kalem listesi birlikte eksiktir.
     const deliveryOrders =
       admin && stats?.data.sponsorship.awaiting_delivery !== undefined
         ? p.company.orders
         : undefined;
-    const todoHrefs = {
-      orders_awaiting_payment: `${p.company.orders}?${STATUS_PARAM}=awaiting_payment`,
-      deliveries_to_confirm: deliveryOrders ? deliveryHref(deliveryOrders, 'marked') : undefined,
-    };
     if (ctx.org.status === 'pending_review') {
       return (
         <main id="main">
           <PanelSayfa>
             {baslik(cip)}
             <KartAkisi>
-              <YapilacaklarKarti on="ana" todos={todos} hrefs={todoHrefs} />
               <IcgoruBos on="ana-onay" yazHref={p.newPost} incelemede />
             </KartAkisi>
           </PanelSayfa>
@@ -140,7 +127,6 @@ async function AnaSayfa({ ctx }: { ctx: OrgContext }) {
         <PanelSayfa>
           {baslik(cip)}
           <KartAkisi>
-            <YapilacaklarKarti on="ana" todos={todos} hrefs={todoHrefs} askida={askida} />
             <OlcumKarti
               on="ana"
               metrics={visibleMetrics(summary?.metrics)}
@@ -152,7 +138,7 @@ async function AnaSayfa({ ctx }: { ctx: OrgContext }) {
                 siparisler: admin ? p.company.orders : undefined,
               }}
             />
-            {!data || (hasNoInsights(data) && visibleTodos(todos).length === 0) ? (
+            {!data || hasNoInsights(data) ? (
               data ? (
                 <IcgoruBos on="ana-bos" yazHref={p.newPost} />
               ) : null

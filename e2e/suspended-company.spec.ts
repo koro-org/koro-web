@@ -19,14 +19,13 @@ test('askıdaki şirket siparişleri okuyabilir, teslimleri onaylayamaz ve öğr
   await page.goto(company);
   const confirm = { name: tr.company.insights.teslim.eylem, exact: true };
   const buttons = page.getByRole('button', confirm);
-  await expect(buttons).toHaveCount(2);
+  await expect(buttons).toHaveCount(1);
   const home = await loadedMain(page);
   await expect(buttons.first()).toBeDisabled();
-  await expect(buttons.last()).toBeDisabled();
   await expect(home.getByRole('link', confirm)).toHaveCount(0);
   await expect(
     home.getByRole('link', { name: tr.company.insights.olcum.eylem.siparisler, exact: true }),
-  ).toHaveCount(2);
+  ).toHaveCount(1);
 
   const menu = page.getByRole('navigation', { name: tr.panel.nav, exact: true });
   await expect(menu.getByRole('link', { name: nav.items.sponsorship, exact: true })).toBeVisible();
