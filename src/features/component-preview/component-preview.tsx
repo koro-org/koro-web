@@ -10,6 +10,8 @@ import { LinkTabs } from '@/components/ui/link-tabs';
 import { PageHeader } from '@/components/ui/page-header';
 import { SaveBar } from '@/components/ui/save-bar';
 import { toast } from '@/components/ui/toast';
+import { themeAttribute } from '@/features/theme/theme';
+import { useTheme } from '@/features/theme/theme-provider';
 
 import { OverlayDemos } from './overlays';
 import { SAMPLE_SOURCES } from './sample-data';
@@ -24,8 +26,8 @@ const THEMES: readonly PreviewTheme[] = ['beyaz', 'gece'];
  * Bileşen önizlemesi (WEB-093; `/bilesenler`, yalnız `KORO_COMPONENT_PREVIEW` açıkken). Sonraki ekran paketleri
  * (WEB-094+) bileşenlerin örnek kullanımını buradan görür; e2e her sayfa denetimini (axe, 360 px, CSP) burada da yapar.
  *
- * Tema seçici `<html data-theme>`'i değiştirir (katmanlar da o temayla açılır); sayfadan çıkınca sistem temasına döner.
- * Seçim saklanmaz: kalıcı tema tercihi ayrı bir iştir. Yoğunluk seçici panel ölçüsünü (`data-density="panel"`) gösterir.
+ * Tema seçici `<html data-theme>`'i değiştirir (katmanlar da o temayla açılır); sayfadan çıkınca kullanıcının kayıtlı
+ * tercihine döner (`useTheme`, WEB-183). Buradaki seçim saklanmaz; kalıcı tercih üst çubuktaki `ThemeMenu`'dedir. Yoğunluk seçici panel ölçüsünü (`data-density="panel"`) gösterir.
  */
 export function ComponentPreview({ status }: { status: PreviewStatus }) {
   const t = useTranslations('componentPreview');
@@ -39,7 +41,14 @@ export function ComponentPreview({ status }: { status: PreviewStatus }) {
     if (theme === 'system') delete root.dataset.theme;
     else root.dataset.theme = theme;
   }, [theme]);
-  useEffect(() => () => void delete document.documentElement.dataset.theme, []);
+  const saved = themeAttribute(useTheme().choice);
+  useEffect(
+    () => () => {
+      if (saved) document.documentElement.dataset.theme = saved;
+      else delete document.documentElement.dataset.theme;
+    },
+    [saved],
+  );
 
   const counts = {
     all: SAMPLE_SOURCES.length,

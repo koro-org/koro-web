@@ -17,6 +17,7 @@ import { DensityProvider } from '@/components/ui/density';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useCommandShortcut } from '@/components/ui/command';
+import { ThemeMenu } from '@/features/theme/theme-menu';
 import { Link } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
 
@@ -173,6 +174,7 @@ export function PanelShell({
                     ⌘K
                   </kbd>
                 </Button>
+                <ThemeMenu />
                 {topbarEnd}
               </div>
             </header>

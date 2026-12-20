@@ -349,6 +349,15 @@
   "shell": {
     "menu": "Menu"
   },
+  "theme": {
+    "label": "Theme",
+    "trigger": "Theme: {current}",
+    "choices": {
+      "sistem": "System",
+      "beyaz": "Light",
+      "gece": "Dark"
+    }
+  },
   "site": {
     "home": "Koro home",
     "nav": {

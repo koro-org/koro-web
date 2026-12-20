@@ -1,4 +1,4 @@
-import type { Metadata, Viewport } from 'next';
+import type { Metadata } from 'next';
 import { NextIntlClientProvider } from 'next-intl';
 import { getTranslations } from 'next-intl/server';
 import { connection } from 'next/server';
@@ -10,7 +10,9 @@ import { Toaster } from '@/components/ui/toast';
 import { TermsPromptProvider } from '@/features/consent/terms-prompt';
 import { APPLE_TOUCH_ICON_PATH, manifestPath, pwaPath } from '@/features/pwa/files';
 import { ServiceWorkerRegistration } from '@/features/pwa/registration';
-import { PWA_COLORS } from '@/features/pwa/theme';
+import { readThemeChoice } from '@/features/theme/server';
+import { themeAttribute } from '@/features/theme/theme';
+import { ThemeProvider } from '@/features/theme/theme-provider';
 import { initLocale, type LocaleParams } from '@/i18n/server';
 import { routing } from '@/i18n/routing';
 import { serverEnv } from '@/lib/env';
@@ -32,6 +34,8 @@ import '../globals.css';
  * PWA (WEB-057): dilin manifesti, simgeler, tema rengi (açık/koyu) ve service worker kaydı (`features/pwa`).
  * Yazı tipi (WEB-093): Lexend Deca `next/font/local` (`app/fonts`); `--font-lexend-deca` `<html>`'de. Kısa bildirim
  * alanı `Toaster` (`toast()`; yalnız istemcide çizilir, CSP).
+ * Tema (WEB-183): `koro_tema` çerezindeki tercih sunucuda `<html data-theme>`'e basılır (ilk boyamada doğru tema,
+ * betik yok); `ThemeProvider` seçiciyi ve `<meta name="theme-color">`'ı (`viewport.themeColor` yerine) yönetir.
  */
 export const instant = false;
 
@@ -50,33 +54,31 @@ export async function generateMetadata({ params }: LocaleParams): Promise<Metada
   };
 }
 
-export const viewport: Viewport = {
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: PWA_COLORS.light.theme },
-    { media: '(prefers-color-scheme: dark)', color: PWA_COLORS.dark.theme },
-  ],
-};
-
 export default async function LocaleLayout({
   children,
   params,
 }: LocaleParams & { children: ReactNode }) {
   const locale = await initLocale(params);
   await connection();
-  const t = await getTranslations({ locale, namespace: 'common' });
+  const [t, theme] = await Promise.all([
+    getTranslations({ locale, namespace: 'common' }),
+    readThemeChoice(),
+  ]);
   return (
-    <html lang={locale} className={lexendDeca.variable}>
+    <html lang={locale} className={lexendDeca.variable} data-theme={themeAttribute(theme)}>
       <body className="flex min-h-dvh flex-col antialiased">
         <SkipLink className="sr-only z-50 rounded-full bg-koro-gece px-4 py-3 font-semibold text-koro-gece-ustu no-underline focus:not-sr-only focus:fixed focus:top-3 focus:left-4">
           {t('skipToContent')}
         </SkipLink>
         <NextIntlClientProvider>
-          <Providers>
-            <div className="flex flex-1 flex-col">
-              <TermsPromptProvider>{children}</TermsPromptProvider>
-            </div>
-            <Toaster />
-          </Providers>
+          <ThemeProvider initial={theme}>
+            <Providers>
+              <div className="flex flex-1 flex-col">
+                <TermsPromptProvider>{children}</TermsPromptProvider>
+              </div>
+              <Toaster />
+            </Providers>
+          </ThemeProvider>
           <ServiceWorkerRegistration enabled={serverEnv().KORO_SERVICE_WORKER} />
         </NextIntlClientProvider>
       </body>

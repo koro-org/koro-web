@@ -1,3 +1,5 @@
+import { ThemeMenu } from '@/features/theme/theme-menu';
+
 import { getCurrentUser } from '../server/current-user';
 import { SiteAccount } from './site-chrome';
 
@@ -9,5 +11,10 @@ import { SiteAccount } from './site-chrome';
  */
 export async function SessionBar() {
   const me = await getCurrentUser();
-  return <SiteAccount me={me} />;
+  return (
+    <>
+      <ThemeMenu className="size-11" />
+      <SiteAccount me={me} />
+    </>
+  );
 }
