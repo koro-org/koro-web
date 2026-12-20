@@ -535,17 +535,17 @@
       },
       "sonuclar": {
         "baslik": "Sonuçlar",
+        "sponsorluk": "Sponsorluk",
+        "duyuruEtkisi": "Duyuru etkisi",
+        "ulasan": "Bildirimin ulaştığı",
+        "kalanHaklar": "Kalan haklar",
+        "haklariGor": "Hakları gör",
+        "hakBitis": "{date} tarihine kadar",
+        "hakDegeri": "{used, number} / {total, number}, kalan {remaining, number}",
+        "gizlilik": "Gizlilik için sayılar yuvarlanır ve küçük bir sapma eklenir; aynı seçim aynı sayıyı gösterir.",
         "donem": "Dönem",
-        "filtre": "Filtre",
-        "tum": {
-          "university_id": "Tüm üniversiteler",
-          "department_id": "Tüm bölümler",
-          "class_year": "Tüm sınıflar",
-          "club_category": "Tüm kategoriler"
-        },
-        "uygula": "Filtreyi uygula",
+        "uygula": "Uygula",
         "temizle": "Filtreleri temizle",
-        "not": "Dönem bütün kartlara uygulanır. Demografik filtre yalnız Kitleler ve Bildirim gönderimleri kartlarını daraltır.",
         "gecersizDonem": "Seçtiğin dönem uygulanamadı; son 30 gün gösteriliyor.",
         "filtreBos": "Bu filtreyle kayıt yok.",
         "filtreBosMetin": "Seçtiğin üniversite ve bölüm için yeterli veri yok (10’dan az öğrenci).",
@@ -555,47 +555,22 @@
       },
       "sponsor": {
         "baslik": "Sponsorluk sonuçları",
-        "gorunum": "Görünüm",
-        "kartlar": "Kartlar",
-        "tablo": "Tablo",
-        "ozet": {
-          "orders": "Dönemde sipariş",
-          "event_count": "Bağlı etkinlik",
-          "lines": "Teslim kalemi",
-          "delivered": "Teslim edilen",
-          "awaiting_confirmation": "Onayını bekleyen"
-        },
-        "teslimCumle": "Teslim edilen kalem: <n>{delivered}</n> / <n>{lines}</n>.",
-        "girisCumle": "Giriş yapan: <sayi></sayi>.",
-        "katilimYok": "Katılım henüz yok.",
         "katilim": "Kayıt <kayit></kayit> · giriş <giris></giris>",
         "veriYok": "Veri yok",
         "yapilmadi": "Etkinlik henüz yapılmadı",
-        "teslimMetni": "{delivered, number} / {lines, number} teslim edildi",
-        "kanit": "Kanıt",
+        "teslimOrani": "{delivered, number} / {lines, number}",
+        "siparisSayisi": "{count, plural, other {# sipariş}}",
         "var": "Var",
         "yok": "Yok",
         "reddedildi": "{count, number} reddedildi",
-        "dosya": "{count, number} dosya eklendi",
         "siparisleriGor": "Siparişleri gör",
         "siparisleriGorEtiket": "{title}: siparişleri gör",
         "sutun": {
           "etkinlik": "Etkinlik",
-          "durum": "Durum ve sipariş",
           "teslim": "Teslim",
-          "katilim": "Katılım (tahmin)",
+          "katilim": "Katılım tahmini",
           "kanit": "Kanıt"
         },
-        "yan": {
-          "tarih": "Tarih",
-          "durum": "Durum",
-          "siparis": "Sipariş",
-          "teslim": "Teslim",
-          "kanit": "Kanıt",
-          "katilim": "Katılım (tahmin)",
-          "kapat": "Kapat"
-        },
-        "gosterge": "Teslim çubuğu göstergesi",
         "ilkleri": "İlk {shown, number} etkinlik gösteriliyor (toplam {total, number}).",
         "okunamadi": "Etkinlik bilgisi okunamadı"
       }
@@ -10130,11 +10105,7 @@
       "notEnoughGroups": "Bu süzgeçte gösterilecek kadar büyük grup yok (10'dan küçük gruplar gösterilmez).",
       "filteredCard": "Bu kart seçtiğin süzgeçlere göre daraltıldı.",
       "optionsUnavailable": "Seçenekler şu an yüklenemedi; daha sonra yeniden dene.",
-      "university": "Üniversite",
       "department": "Bölüm",
-      "departmentNeedsUniversity": "Bölüm seçmek için önce üniversite seçip Uygula’ya bas.",
-      "classYear": "Sınıf",
-      "classYearOption": "{year}. sınıf",
       "faculty": "Fakülte",
       "facultyOrDepartment": "Fakülte ya da bölümden yalnız birini seçebilirsin.",
       "club": "Kulüp",
@@ -10144,16 +10115,12 @@
       "rejected": {
         "invalid": "Bu süzgeç uygulanamadı (geçersiz değer ya da bu panele ait değil); süzgeçsiz sayılar gösteriliyor.",
         "unknown": "Seçtiğin değer listede yok; süzgeç uygulanmadı.",
-        "conflict": "Fakülte ve bölüm birlikte seçilemez; bölüm süzgeci uygulanmadı.",
-        "needsUniversity": "Bölüm süzgeci için önce üniversite seçmelisin; bölüm süzgeci uygulanmadı."
+        "conflict": "Fakülte ve bölüm birlikte seçilemez; bölüm süzgeci uygulanmadı."
       },
       "notes": {
-        "company": "Süzgeçler yalnız “{audience}” ve “{dispatches}” kartlarını daraltır; öteki kartlar şirketinin bütün sayılarıdır.",
         "university": "Fakülte ve bölüm seçimi “{students}” verilerini etkiler. Kulüp seçimi “{clubs}” bölümünde yalnızca seçilen dönemin verilerini değiştirir.",
         "club": "Etkinlik seçimi yalnız “{events}” kartını daraltır; üyeler ve sponsorluk dönemin sayılarıdır."
-      },
-      "clubCategory": "Kulüp kategorisi",
-      "clubCategoryHint": "Yalnız bu kategoriyi adıyla anan kitleler ve gönderimler."
+      }
     }
   },
   "sources": {

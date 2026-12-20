@@ -64,7 +64,7 @@ describe('aralık seçici ve süzgeçler', () => {
     await draw(
       <StatsRangeForm
         id="r"
-        path="/sirket/x"
+        path="/universite/x"
         range={RANGE}
         today="2026-11-01"
         invalid={false}
@@ -74,22 +74,22 @@ describe('aralık seçici ve süzgeçler', () => {
           active: true,
           fields: [
             {
-              key: 'university_id',
-              label: T.filters.university,
-              options: [{ value: 'u1', label: 'ODTÜ' }],
-              value: 'u1',
+              key: 'faculty_id',
+              label: T.filters.faculty,
+              options: [{ value: 'f1', label: 'Mühendislik' }],
+              value: 'f1',
             },
             {
               key: 'department_id',
               label: T.filters.department,
               options: [],
-              unavailable: T.filters.departmentNeedsUniversity,
-              rejected: 'needsUniversity',
+              unavailable: T.filters.optionsUnavailable,
+              rejected: 'conflict',
             },
             {
-              key: 'class_year',
-              label: T.filters.classYear,
-              options: [{ value: '3', label: '3. sınıf' }],
+              key: 'club_id',
+              label: T.filters.club,
+              options: [{ value: 'k1', label: 'Robotik' }],
               rejected: 'invalid',
             },
           ],
@@ -97,47 +97,19 @@ describe('aralık seçici ve süzgeçler', () => {
       />,
     );
     const form = screen.getByRole('form', { name: T.range.label });
-    const uni = within(form).getByLabelText(T.filters.university) as HTMLSelectElement;
-    expect(uni.name).toBe('universite');
-    expect(uni.value).toBe('u1');
-    const year = within(form).getByLabelText(T.filters.classYear) as HTMLSelectElement;
-    expect(year.name).toBe('sinif');
-    expect(year.value).toBe('');
-    expect(year.getAttribute('aria-invalid')).toBe('true');
+    const faculty = within(form).getByLabelText(T.filters.faculty) as HTMLSelectElement;
+    expect(faculty.name).toBe('fakulte');
+    expect(faculty.value).toBe('f1');
+    const club = within(form).getByLabelText(T.filters.club) as HTMLSelectElement;
+    expect(club.name).toBe('kulup');
+    expect(club.value).toBe('');
+    expect(club.getAttribute('aria-invalid')).toBe('true');
     expect(within(form).getByText(T.filters.rejected.invalid)).toBeTruthy();
     expect(within(form).queryByRole('combobox', { name: T.filters.department })).toBeNull();
-    expect(within(form).getByText(T.filters.rejected.needsUniversity)).toBeTruthy();
+    expect(within(form).getByText(T.filters.rejected.conflict)).toBeTruthy();
     expect(screen.getByRole('link', { name: T.filters.clear }).getAttribute('href')).toBe(
-      '/sirket/x?baslangic=2026-10-03',
+      '/universite/x?baslangic=2026-10-03',
     );
-  });
-
-  it('şirket süzgeçlerinde kulüp kategorisi (WEB-090, BE-207): dokuz seçenek kulüp etiketleriyle, adreste "kategori"', async () => {
-    const { companyFilterSet } = await import('./server/panel-filters');
-    const filters = await companyFilterSet(
-      { filters: { query: {}, rejected: {} }, universities: [] },
-      { applied: { club_category: 'career' }, rejected: {} },
-      { query: {}, invalid: false },
-    );
-    await draw(
-      <StatsRangeForm
-        id="r"
-        path="/sirket/x"
-        range={RANGE}
-        today="2026-11-01"
-        invalid={false}
-        filters={filters}
-      />,
-    );
-    const select = screen.getByLabelText(T.filters.clubCategory) as HTMLSelectElement;
-    expect(select.name).toBe('kategori');
-    expect(select.value).toBe('career');
-    const labels = Array.from(select.options).map((o) => o.textContent);
-    expect(labels).toContain(tr.clubs.categories.technology);
-    for (const hidden of ['religious', 'political', 'identity', 'other'] as const) {
-      expect(labels).not.toContain(tr.clubs.categories[hidden]);
-    }
-    expect(select.options).toHaveLength(10);
   });
 });
 

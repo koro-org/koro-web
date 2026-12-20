@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/api/http';
 import type { MetricDTO } from '@/lib/api/generated/model';
 
-import { isFiltered, keepKnown, rangeSearch, STATS_CLUB_CATEGORIES, statsFilters } from './filters';
+import { isFiltered, keepKnown, PANEL_FILTERS, rangeSearch, statsFilters } from './filters';
 import { estimateView, labelOr, metricView } from './format';
 import { hasQueues, queueRows } from './queues';
 import { statsRange } from './range';
@@ -63,11 +63,7 @@ const U2 = '0192f0a4-1111-7000-8000-0000000000a2';
 
 describe('statsFilters (WEB-085)', () => {
   it('panelin süzgeçleri Türkçe adlarla okunur; başka panelin süzgeci yok sayılır', () => {
-    expect(statsFilters({ universite: U1, bolum: U2, sinif: '3', kulup: U1 }, 'company')).toEqual({
-      query: { university_id: U1, department_id: U2, class_year: '3' },
-      rejected: {},
-    });
-    expect(statsFilters({ etkinlik: U1, universite: U2 }, 'club')).toEqual({
+    expect(statsFilters({ etkinlik: U1, universite: U2, bolum: U2 }, 'club')).toEqual({
       query: { event_id: U1 },
       rejected: {},
     });
@@ -75,13 +71,13 @@ describe('statsFilters (WEB-085)', () => {
       faculty_id: U1,
       club_id: U2,
     });
-    expect(statsFilters({}, 'company')).toEqual({ query: {}, rejected: {} });
+    expect(statsFilters({}, 'university')).toEqual({ query: {}, rejected: {} });
   });
 
   it("Go'nun 422 vereceği biçim önden düşer ve nedeniyle işaretlenir", () => {
-    expect(statsFilters({ universite: 'odtu', sinif: '9' }, 'company')).toEqual({
+    expect(statsFilters({ fakulte: 'muhendislik', kulup: '9' }, 'university')).toEqual({
       query: {},
-      rejected: { university_id: 'invalid', class_year: 'invalid' },
+      rejected: { faculty_id: 'invalid', club_id: 'invalid' },
     });
     expect(statsFilters({ etkinlik: U1.toUpperCase() }, 'club').rejected).toEqual({
       event_id: 'invalid',
@@ -95,40 +91,22 @@ describe('statsFilters (WEB-085)', () => {
     });
   });
 
-  it('şirkette kulüp kategorisi (BE-207): yalnız sözleşmenin dokuz değeri, hassas ve "Diğer" düşer', () => {
-    expect(STATS_CLUB_CATEGORIES).toHaveLength(9);
-    for (const sensitive of ['religious', 'political', 'identity', 'other']) {
-      expect(STATS_CLUB_CATEGORIES).not.toContain(sensitive);
-    }
-    expect(statsFilters({ kategori: 'technology' }, 'company')).toEqual({
-      query: { club_category: 'technology' },
-      rejected: {},
-    });
-    expect(statsFilters({ kategori: 'religious' }, 'company')).toEqual({
-      query: {},
-      rejected: { club_category: 'invalid' },
-    });
-    expect(statsFilters({ kategori: 'technology' }, 'university')).toEqual({
+  it('şirket paneli süzgeç almaz (WEB-169): Sonuçlar yalnız dönem, eski demografik adres yok sayılır', () => {
+    expect(Object.keys(PANEL_FILTERS)).toEqual(['club', 'university']);
+    expect(statsFilters({ kategori: 'technology', sinif: '3' }, 'university')).toEqual({
       query: {},
       rejected: {},
-    });
-  });
-
-  it('şirkette üniversitesiz bölüm düşer', () => {
-    expect(statsFilters({ bolum: U2 }, 'company')).toEqual({
-      query: {},
-      rejected: { department_id: 'needsUniversity' },
     });
   });
 
   it('listede olmayan değer düşer; liste yoksa karar Go’nun', () => {
-    const f = statsFilters({ universite: U1 }, 'company');
-    expect(keepKnown(f, 'university_id', [U2])).toEqual({
+    const f = statsFilters({ fakulte: U1 }, 'university');
+    expect(keepKnown(f, 'faculty_id', [U2])).toEqual({
       query: {},
-      rejected: { university_id: 'unknown' },
+      rejected: { faculty_id: 'unknown' },
     });
-    expect(keepKnown(f, 'university_id', [U1])).toBe(f);
-    expect(keepKnown(f, 'university_id', undefined)).toBe(f);
+    expect(keepKnown(f, 'faculty_id', [U1])).toBe(f);
+    expect(keepKnown(f, 'faculty_id', undefined)).toBe(f);
   });
 
   it('uygulanan süzgeç ve aralığı koruyan arama', () => {
@@ -280,11 +258,11 @@ describe('readStats', () => {
     const read = await readStats<R>(
       url,
       { query: {}, invalid: false },
-      { query: { university_id: U1, class_year: '2' }, rejected: {} },
+      { query: { faculty_id: U1, club_id: U2 }, rejected: {} },
     );
     expect(read).toMatchObject({
       invalid: false,
-      rejected: { university_id: 'invalid', class_year: 'invalid' },
+      rejected: { faculty_id: 'invalid', club_id: 'invalid' },
       applied: {},
     });
   });

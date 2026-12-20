@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { screen, within } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { statsPeriod } from '@/features/stats/range';
@@ -9,7 +9,6 @@ import { renderWithProviders } from '@/test/render';
 
 import { FiltreBosKarti, GonderimKarti, KitleKarti, PaketKarti, TalepKarti } from './cards';
 import { hasNoInsights, ordered } from './model';
-import { SponsorlukSonuclari } from './sponsorship';
 
 vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation-mock')).navigationMock);
 
@@ -211,34 +210,5 @@ describe('içgörü kartları', () => {
     expect(screen.getByRole('link', { name: 'Filtreleri temizle' }).getAttribute('href')).toBe(
       P.company.results,
     );
-  });
-
-  it('sponsorluk sonuçları: özet, kart, tablo; Siparişleri gör yalnız yöneticide', () => {
-    const { unmount } = renderWithProviders(
-      <SponsorlukSonuclari sponsorship={STATS.sponsorship} orders={P.company.orders} admin />,
-    );
-    const section = screen.getByRole('region', { name: 'Sponsorluk sonuçları' });
-    expect(
-      within(section).getByRole('tab', { name: 'Kartlar' }).getAttribute('aria-selected'),
-    ).toBe('true');
-    const kart = within(section).getByRole('article', { name: 'ARTLAB 2026' });
-    expect(
-      within(kart).getByText(
-        (_, el) => el?.tagName === 'P' && el.textContent === 'Teslim edilen kalem: 1 / 2.',
-      ),
-    ).toBeTruthy();
-    expect(within(kart).getByText('1 reddedildi')).toBeTruthy();
-    expect(
-      within(kart).getByRole('link', { name: 'ARTLAB 2026: siparişleri gör' }).getAttribute('href'),
-    ).toBe(`${P.company.orders}?etkinlik=0192f0a4-1111-7000-8000-0000000000e1`);
-    unmount();
-    renderWithProviders(
-      <SponsorlukSonuclari
-        sponsorship={STATS.sponsorship}
-        orders={P.company.orders}
-        admin={false}
-      />,
-    );
-    expect(screen.queryByRole('link', { name: /siparişleri gör/ })).toBeNull();
   });
 });

@@ -965,12 +965,14 @@ test.describe('oturumlu', () => {
     await expect(pendingBox).toBeHidden();
     await expect(pending).toBeFocused();
     await audit(page, `/sirket/${COMPANY_ID}/sonuclar`);
-    // WEB-085 (BE-189): sponsorluk sonuçları; okunamayan etkinlik, eşik altı katılım.
-    const sponsorship = page.getByRole('region', { name: I.sponsor.baslik });
+    // WEB-169 (v1.2): sponsorluk tek tablo; okunamayan etkinlik, eşik altı katılım.
+    const sponsorship = page.getByRole('region', { name: I.sonuclar.sponsorluk });
     await expect(
-      sponsorship.getByRole('heading', { name: 'Robot Yarışması Hazırlık Atölyesi' }),
+      sponsorship.getByRole('rowheader', { name: /Robot Yarışması Hazırlık Atölyesi/ }),
     ).toBeVisible();
-    await expect(sponsorship.getByRole('heading', { name: I.sponsor.okunamadi })).toBeVisible();
+    await expect(
+      sponsorship.getByRole('rowheader', { name: new RegExp(I.sponsor.okunamadi) }),
+    ).toBeVisible();
     // WEB-086 (BE-199): etkinlik kartından o etkinliğin siparişlerine; süzgeç notu ve kaldırma bağlantısı.
     // Sayfa denetimi tam yüklemeyle: Cache Components istemci geçişinde önceki sayfayı Activity ile gizli tutar
     // (`display: none`, DOM'da), `main#main` sayısı o an 2 olur (Next "preserving-ui-state" rehberi).
@@ -999,20 +1001,12 @@ test.describe('oturumlu', () => {
       page.getByRole('link', { name: tr.purchases.orders.eventFilterClearLabel }),
     ).toHaveAttribute('href', `/sirket/${COMPANY_ID}/siparisler`);
     await audit(page, `/sirket/${COMPANY_ID}/sonuclar`);
-    // Filtre (BE-190): dönemle aynı GET formu, adrese yazılır; yalnız kitle ve gönderim kartlarında rozet.
-    await page.getByLabel(S.filters.classYear, { exact: true }).selectOption('3');
-    await page.getByRole('button', { name: I.sonuclar.uygula }).click();
-    await page.waitForURL(/sinif=3/);
-    await expect(page.getByRole('link', { name: I.sonuclar.temizle }).first()).toBeVisible();
-    await expectPageChecks(page, '/sirket/…/sonuclar (filtre seçili)');
-    // WEB-090 (BE-207): kulüp kategorisi aynı formda, hassas kategori seçeneklerde yok.
-    const category = page.getByLabel(S.filters.clubCategory, { exact: true });
-    await expect(
-      category.locator('option', { hasText: tr.clubs.categories.religious }),
-    ).toHaveCount(0);
-    await category.selectOption('technology');
-    await page.getByRole('button', { name: I.sonuclar.uygula }).click();
-    await page.waitForURL(/kategori=technology/);
+    // WEB-169: yalnız dönem seçici (demografik filtre arayüzden kalktı); seçim adrese yazılır.
+    await expect(page.getByLabel(S.filters.department, { exact: true })).toHaveCount(0);
+    await page.getByRole('combobox', { name: I.sonuclar.donem }).selectOption('7');
+    await page.waitForURL(/donem=7/);
+    await expect(page.getByRole('region', { name: I.sonuclar.duyuruEtkisi })).toBeVisible();
+    await expectPageChecks(page, '/sirket/…/sonuclar (dönem seçili)');
 
     await audit(page, `/universite/${UNIVERSITY_ID}`);
     await expect(page.getByRole('region', { name: S.university.students.title })).toBeVisible();

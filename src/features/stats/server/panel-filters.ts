@@ -2,26 +2,14 @@ import 'server-only';
 
 import { getFormatter, getTranslations } from 'next-intl/server';
 
-import {
-  type DepartmentOption,
-  loadDepartments,
-  loadUniversityCatalog,
-} from '@/features/profile/catalog';
+import { type DepartmentOption, loadDepartments } from '@/features/profile/catalog';
 import { loadUniversity, loadUniversityClubOptions } from '@/features/universities/data';
 import type { Locale } from '@/i18n/routing';
 import type { ClubStats } from '@/lib/api/generated/model';
 import { ApiError } from '@/lib/api/server';
 
 import type { StatsFilterField, StatsFilterSet } from '../components/parts';
-import {
-  CLASS_YEARS,
-  isFiltered,
-  keepKnown,
-  NO_FILTERS,
-  reject,
-  STATS_CLUB_CATEGORIES,
-  type StatsFilters,
-} from '../filters';
+import { isFiltered, keepKnown, NO_FILTERS, type StatsFilters } from '../filters';
 import type { StatsRange } from '../range';
 import type { StatsRead } from './read';
 
@@ -68,88 +56,6 @@ function filterSet(
     rangeQuery: range.query,
     active: isFiltered(outcome.applied),
   };
-}
-
-// --- Şirket: üniversite, bölüm (seçili üniversitenin), sınıf, kulüp kategorisi ---
-
-export type CompanyFilterOptions = {
-  filters: StatsFilters;
-  universities?: Option[];
-  departments?: Option[];
-};
-
-export async function companyFilterOptions(
-  filters: StatsFilters,
-  locale: Locale,
-): Promise<CompanyFilterOptions> {
-  const catalog = await optional(() => loadUniversityCatalog(locale));
-  const universities = catalog?.map((u) => ({ value: u.universityId, label: u.name }));
-  let out = keepKnown(
-    filters,
-    'university_id',
-    universities?.map((u) => u.value),
-  );
-  const university = out.query.university_id;
-  if (!university) {
-    if (out.query.department_id) out = reject(out, 'department_id', 'needsUniversity');
-    return { filters: out, universities };
-  }
-  const list = await optional(() => loadDepartments(university, locale));
-  const departments = list ? departmentOptions(list) : undefined;
-  out = keepKnown(
-    out,
-    'department_id',
-    departments?.map((d) => d.value),
-  );
-  return { filters: out, universities, departments };
-}
-
-export async function companyFilterSet(
-  options: CompanyFilterOptions,
-  outcome: Outcome,
-  range: StatsRange,
-): Promise<StatsFilterSet> {
-  const [t, tCategories] = await Promise.all([
-    getTranslations('stats'),
-    getTranslations('clubs.categories'),
-  ]);
-  const unavailable = t('filters.optionsUnavailable');
-  return filterSet(
-    [
-      field('university_id', outcome, {
-        label: t('filters.university'),
-        options: options.universities ?? [],
-        unavailable: options.universities ? undefined : unavailable,
-      }),
-      field('department_id', outcome, {
-        label: t('filters.department'),
-        options: options.departments ?? [],
-        unavailable: !outcome.applied.university_id
-          ? t('filters.departmentNeedsUniversity')
-          : options.departments
-            ? undefined
-            : unavailable,
-      }),
-      field('class_year', outcome, {
-        label: t('filters.classYear'),
-        options: CLASS_YEARS.map((year) => ({
-          value: year,
-          label: t('filters.classYearOption', { year }),
-        })),
-      }),
-      field('club_category', outcome, {
-        label: t('filters.clubCategory'),
-        hint: t('filters.clubCategoryHint'),
-        options: STATS_CLUB_CATEGORIES.map((value) => ({ value, label: tCategories(value) })),
-      }),
-    ],
-    t('filters.notes.company', {
-      audience: t('company.audience.title'),
-      dispatches: t('company.dispatches.title'),
-    }),
-    range,
-    outcome,
-  );
 }
 
 // --- Üniversite: fakülte ya da bölüm, kulüp ---
