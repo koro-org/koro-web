@@ -232,3 +232,116 @@ describe('MemberListView', () => {
     expect(screen.queryByRole('button')).toBeNull();
   });
 });
+
+describe('üye bulma ve yetki işlemleri (WEB-177, kulup-uyeler)', () => {
+  const people = [
+    member({
+      membership_id: '0190a000-0000-7000-8000-0000000000b1',
+      role: 'club_admin',
+      user: { user_id: 'b1', first_name: 'Işıl', last_name: 'Çelik' },
+    }),
+    member({
+      membership_id: '0190a000-0000-7000-8000-0000000000b2',
+      user: { user_id: 'b2', first_name: 'Deniz', last_name: 'Yılmaz' },
+    }),
+    member({
+      membership_id: '0190a000-0000-7000-8000-0000000000b3',
+      user: { user_id: 'b3', first_name: 'Ece', last_name: 'Kaya' },
+    }),
+  ];
+
+  it('ad araması listenin başında; yazdıkça süzer, sonuç sayısını duyurur, adrese yazılmaz', async () => {
+    renderWithProviders(
+      <MemberListView
+        orgId={ORG}
+        kind="club"
+        actor={CLUB_ADMIN}
+        filter={{}}
+        first={{ items: people }}
+      />,
+    );
+    const user = userEvent.setup();
+    const box = screen.getByRole('searchbox', { name: 'Ada göre ara' });
+    // Arama kutusu ilk üyeden önce gelir.
+    const first = screen.getAllByRole('article')[0]!;
+    expect(box.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await user.type(box, 'isil');
+    expect(screen.getAllByRole('article').map((a) => a.getAttribute('aria-labelledby'))).toEqual([
+      `member-${people[0]!.membership_id}`,
+    ]);
+    expect(screen.getByRole('status').textContent).toBe('1 kişi bulundu.');
+    await user.clear(box);
+    await user.type(box, 'zeynep');
+    expect(screen.queryAllByRole('article')).toHaveLength(0);
+    expect(screen.getByRole('status').textContent).toBe('Bu adla kimse yok.');
+    expect(navigationMock.router.replace).not.toHaveBeenCalled();
+    expect(navigationMock.router.push).not.toHaveBeenCalled();
+  });
+
+  it('daha fazla sayfa varsa aramanın yüklenen kişilerle sınırlı olduğunu söyler; devamı aynı boyda okunur', async () => {
+    const urls: string[] = [];
+    server.use(
+      http.get('*/api/v1/orgs/:orgId/members', ({ request }) => {
+        urls.push(request.url);
+        return HttpResponse.json({ items: [] });
+      }),
+    );
+    renderWithProviders(
+      <MemberListView
+        orgId={ORG}
+        kind="club"
+        actor={CLUB_ADMIN}
+        filter={{}}
+        first={{ items: people, next_cursor: 'c2' }}
+        pageSize={100}
+      />,
+    );
+    const user = userEvent.setup();
+    await user.type(screen.getByRole('searchbox', { name: 'Ada göre ara' }), 'kaya');
+    expect(screen.getByRole('status').textContent).toMatch(
+      /^Yüklenen 3 kişi arasında 1 kişi bulundu\. Daha fazla göstererek/,
+    );
+    await user.click(screen.getByRole('button', { name: 'Daha fazla göster' }));
+    await vi.waitFor(() => expect(urls).toHaveLength(1));
+    expect(new URL(urls[0]!).searchParams.get('limit')).toBe('100');
+  });
+
+  it('satır tek satırlık özet; yetki değiştirme ve çıkarma seçilen üyenin işlemler açılırında', async () => {
+    const { container } = renderWithProviders(
+      <MemberListView
+        orgId={ORG}
+        kind="club"
+        actor={CLUB_ADMIN}
+        filter={{}}
+        first={{ items: [people[1]!, pending] }}
+      />,
+    );
+    const row = screen.getByRole('article', { name: 'Deniz Yılmaz' });
+    // Rol ve katılım tarihi aynı satırda; üye için ayrıca durum rozeti yok.
+    expect(
+      within(row)
+        .getByText(/Katılım tarihi:/)
+        .closest('p')!.textContent,
+    ).toMatch(/^Üye · Katılım tarihi: 1 Eyl 2026$/);
+    // Üyeyi okumak için yetki işlemi gerekmez: üye kartı açılırın dışında.
+    expect(within(row).getByRole('link', { name: 'Deniz Yılmaz: üye kartı' })).toBeTruthy();
+    const details = row.querySelector('details')!;
+    expect(details.open).toBe(false);
+    const summary = within(row).getByText('Deniz Yılmaz: yetki ve üyelik işlemleri');
+    expect(summary.tagName).toBe('SUMMARY');
+    expect(
+      details.contains(within(row).getByRole('button', { name: 'Kulüp yöneticisi yap' })),
+    ).toBe(true);
+    expect(details.contains(within(row).getByRole('button', { name: 'Üyelikten çıkar' }))).toBe(
+      true,
+    );
+    await userEvent.setup().click(summary);
+    expect(details.open).toBe(true);
+    // Katılma talebinde onay/ret görünür kalır; durumu rozetle söylenir.
+    const request = screen.getByRole('article', { name: 'Ece Kaya' });
+    expect(request.querySelector('details')).toBeNull();
+    expect(within(request).getByRole('button', { name: 'Onayla' })).toBeTruthy();
+    expect(within(request).getByText('Onay bekliyor')).toBeTruthy();
+    expect(container.querySelectorAll('details')).toHaveLength(1);
+  });
+});

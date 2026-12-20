@@ -75,33 +75,42 @@ export async function ClubStatsView({
           />
         </StatGrid>
         {m.monthly.length > 0 ? (
-          <Table>
-            <TableCaption>{t('club.members.monthly')}</TableCaption>
-            <TableHead>
-              <tr>
-                <TableHeader scope="col">{t('club.members.month')}</TableHeader>
-                <TableHeader scope="col" className="text-end">
-                  {t('club.members.joined')}
-                </TableHeader>
-                <TableHeader scope="col" className="text-end">
-                  {t('club.members.left')}
-                </TableHeader>
-              </tr>
-            </TableHead>
-            <TableBody>
-              {m.monthly.map((row) => (
-                <TableRow key={row.month}>
-                  <TableRowHeader>{month(row.month)}</TableRowHeader>
-                  <TableCell label={t('club.members.joined')} className="tabular-nums md:text-end">
-                    {num(row.joined)}
-                  </TableCell>
-                  <TableCell label={t('club.members.left')} className="tabular-nums md:text-end">
-                    {num(row.left)}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+          // Ay ay döküm isteyene açılır (WEB-177, `kulup-panel`): panelin ilk ekranını uzatmasın.
+          <details>
+            <summary className="cursor-pointer py-3 font-medium">
+              {t('club.members.monthlyToggle')}
+            </summary>
+            <Table>
+              <TableCaption>{t('club.members.monthly')}</TableCaption>
+              <TableHead>
+                <tr>
+                  <TableHeader scope="col">{t('club.members.month')}</TableHeader>
+                  <TableHeader scope="col" className="text-end">
+                    {t('club.members.joined')}
+                  </TableHeader>
+                  <TableHeader scope="col" className="text-end">
+                    {t('club.members.left')}
+                  </TableHeader>
+                </tr>
+              </TableHead>
+              <TableBody>
+                {m.monthly.map((row) => (
+                  <TableRow key={row.month}>
+                    <TableRowHeader>{month(row.month)}</TableRowHeader>
+                    <TableCell
+                      label={t('club.members.joined')}
+                      className="tabular-nums md:text-end"
+                    >
+                      {num(row.joined)}
+                    </TableCell>
+                    <TableCell label={t('club.members.left')} className="tabular-nums md:text-end">
+                      {num(row.left)}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </details>
         ) : null}
       </StatsSection>
       <StatsSection id="stats-club-events" title={t('club.events.title')}>

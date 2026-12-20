@@ -5,13 +5,7 @@ import { MemberListView } from '@/features/members/components/member-list';
 import { fetchMine } from '@/features/me/server/fetch';
 import { FilterNav } from '@/features/org/components/filter-nav';
 import { KurumListeSayfasi } from '@/features/org/components/kurum-listesi';
-import {
-  enumParam,
-  ORG_PAGE_SIZE,
-  ROLE_PARAM,
-  type SearchParams,
-  STATUS_PARAM,
-} from '@/features/org/list';
+import { enumParam, ROLE_PARAM, type SearchParams, STATUS_PARAM } from '@/features/org/list';
 import { orgTitle } from '@/features/org/metadata';
 import { ASSIGNABLE_ROLES } from '@/features/org/roles';
 import { openOrgPage, type OrgRouteParams } from '@/features/org/server/context';
@@ -23,6 +17,12 @@ import {
 import { ListOrgMembersStatus } from '@/lib/api/generated/model';
 
 export const generateMetadata = orgTitle('members');
+
+/**
+ * Kulüpte sayfa 100 üye (Go'nun üst sınırı; WEB-177 `kulup-uyeler`): ada göre arama yüklenmiş satırlarda yapılır,
+ * çoğu kulüp tek sayfaya sığar. Satırlar tek satırlık özet olduğu için uzun liste ekranı eskisi kadar uzatmaz.
+ */
+const PAGE_SIZE = 100;
 
 const STATUSES = Object.values(ListOrgMembersStatus);
 
@@ -45,7 +45,7 @@ export default async function Page({
       getTranslations('members'),
       getTranslations('org.roles'),
       fetchMine<listOrgMembersResponse>(
-        getListOrgMembersUrl(ctx.orgId, { ...filter, limit: ORG_PAGE_SIZE }),
+        getListOrgMembersUrl(ctx.orgId, { ...filter, limit: PAGE_SIZE }),
       ),
     ]);
     const query = { [STATUS_PARAM]: status, [ROLE_PARAM]: role };
@@ -81,6 +81,7 @@ export default async function Page({
           actor={{ role: ctx.role, platformAdmin: ctx.platformAdmin }}
           filter={filter}
           first={first}
+          pageSize={PAGE_SIZE}
         />
       </KurumListeSayfasi>
     );

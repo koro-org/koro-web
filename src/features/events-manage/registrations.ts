@@ -22,3 +22,28 @@ export function toRegistrationRow(r: RegistrationOrgDTO): RegistrationRow {
     createdAt: r.created_at,
   };
 }
+
+/**
+ * Kayıt durum süzgecinin öne çıkan seçenekleri (WEB-177, `kulup-katilim`): iş bekleyen iki durum sayılarıyla sekmede,
+ * öteki durumlar ayrı "Diğer durumlar" seçiminde. Sıra Go'nun durum listesindeki sıradır.
+ */
+export const KEY_REGISTRATION_STATUSES = [
+  'pending',
+  'waitlisted',
+] as const satisfies readonly RegistrationOrgDTO['status'][];
+
+export type KeyRegistrationStatus = (typeof KEY_REGISTRATION_STATUSES)[number];
+
+/**
+ * Süzgeç seçeneğinin sayısı: `listEventRegistrations` tek sayfada (`COUNT_LIMIT`) sayılır; sözleşmede toplam yok.
+ * `more` = sınırdan fazlası var ("100+"). `null` = okunamadı (sayısız etiket).
+ */
+export type RegistrationCount = { count: number; more: boolean } | null;
+
+export const COUNT_LIMIT = 100;
+
+export function isKeyRegistrationStatus(
+  status: string | undefined,
+): status is KeyRegistrationStatus {
+  return KEY_REGISTRATION_STATUSES.some((s) => s === status);
+}
