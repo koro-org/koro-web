@@ -5,7 +5,10 @@ import { Notice } from '@/components/ui/notice';
 import { CheckinDesk } from '@/features/checkin/components/checkin-desk';
 import { CheckinListView } from '@/features/checkin/components/checkin-list';
 import { CheckinStats } from '@/features/checkin/components/checkin-stats';
+import { DoorClosed } from '@/features/checkin/components/door-closed';
 import { FinalizeAttendance } from '@/features/checkin/components/finalize-attendance';
+import { doorView } from '@/features/checkin/door';
+import { loadDoorRole } from '@/features/checkin/server/door-access';
 import { openEventPage } from '@/features/events-manage/server/event';
 import { fetchMine } from '@/features/me/server/fetch';
 import { ORG_PAGE_SIZE } from '@/features/org/list';
@@ -26,37 +29,51 @@ type Props = { params: Promise<{ locale: string; org: string; etkinlik: string }
  * Kapı (WEB-010): elle kod girişi, sayaç, son okutmalar (geçersiz kılma) ve yoklamayı kesinleştirme. Etkinlik
  * görevlileri de açar (Go `E` hücreleri); diğer sekmeler onlara 403 olur. Kamera ile QR okuma bu sürümde yok.
  * Kuruluş askıdayken kapı açık kalır ama ad göstermez (BE-251).
+ *
+ * WEB-176 (K10): kapı kapalıysa kod formu çizilmez, neden ve kimin açacağı yazılır. Yalnız okutma yetkisi olan
+ * görevli geçersiz kılma ve yoklama eylemlerini görmez; yoklama yöneticiye yalnız etkinlik bittikten sonra sunulur.
+ * Yetki ipucudur (`doorView`), karar her istekte Go'nundur.
  */
 export default async function Page({ params }: Props) {
   return guardOrgPage(async () => {
-    const { ctx, event } = await openEventPage(params, 'club');
+    const { ctx, event, paths } = await openEventPage(params, 'club');
     const id = event.data.event_id;
-    const [t, stats, checkins] = await Promise.all([
+    const [t, stats, checkins, role] = await Promise.all([
       getTranslations('checkin'),
       fetchMine<getCheckinStatsResponse>(getGetCheckinStatsUrl(id)),
       fetchMine<listCheckinsResponse>(
         getListCheckinsUrl(id, { limit: ORG_PAGE_SIZE, sort: '-scanned_at' }),
       ),
+      loadDoorRole(id, ctx.role),
     ]);
+    const view = doorView(event.data, role.access, new Date());
     return (
       <main id="main">
         <PanelSayfa>
           <PanelBaslik>{t('title')}</PanelBaslik>
-          {!event.data.checkin_enabled ? (
-            <Notice role="status" variant="warning" className="mb-4">
-              {t('disabled')}
-            </Notice>
+          {view.state !== 'open' ? (
+            <DoorClosed
+              state={view.state}
+              access={role.access}
+              orgName={event.data.org.name}
+              detailsHref={paths.home}
+            />
           ) : null}
           {ctx.org.status === 'suspended' ? (
             <Notice role="note" className="mb-4">
               {t('namesHidden')}
             </Notice>
           ) : null}
-          <Ikincil>{t('cameraNote')}</Ikincil>
-          <CheckinDesk eventId={id} />
+          {view.desk ? (
+            <>
+              <Ikincil>{t('cameraNote')}</Ikincil>
+              <CheckinDesk eventId={id} />
+            </>
+          ) : null}
           <CheckinStats stats={stats} />
-          <CheckinListView eventId={id} first={checkins} />
-          <FinalizeAttendance eventId={id} />
+          <CheckinListView eventId={id} first={checkins} canVoid={view.canVoid} />
+          {view.finalize === 'now' ? <FinalizeAttendance eventId={id} /> : null}
+          {view.finalize === 'later' ? <Ikincil>{t('finalizeLater')}</Ikincil> : null}
         </PanelSayfa>
       </main>
     );

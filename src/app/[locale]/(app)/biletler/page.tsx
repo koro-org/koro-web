@@ -29,7 +29,8 @@ const STAFF_LIMIT = 10;
  * Biletler (koro-design B17, WEB-110; `listMyRegistrations`): Yaklaşan (`upcoming=true`) ve Geçmiş (`?gecmis=1`)
  * sekmeleri, satır kaydın bilet ve kayıt sayfasına gider. Sözleşmede "yalnız bitmiş" süzgeci yok: Geçmiş sekmesi tüm
  * kayıtları başlangıca göre (Go'nun tek sırası) okur ve bitmemişleri sayfadan düşürür. Kapısında görevli olunan
- * yaklaşan etkinlikler Yaklaşan'ın başında "Görevli" satırıdır (`listMyStaffEvents`).
+ * yaklaşan etkinlikler Yaklaşan'ın başında "Görevlerim" listesidir (`listMyStaffEvents`); ilk 10'dan fazlası
+ * "Tüm görevlerimi gör" ile görevli sayfasındadır (WEB-176, K11).
  */
 export default async function Page(props: ListPageProps) {
   const { cursor, flag } = await readMineList(props);
@@ -79,7 +80,11 @@ export default async function Page(props: ListPageProps) {
             />
           )
         ) : (
-          <RegistrationList items={items} staff={staffItems} />
+          <RegistrationList
+            items={items}
+            staff={staffItems}
+            staffMore={Boolean(staff?.next_cursor)}
+          />
         )}
       </div>
       <Pager path={TICKETS_PATH} nextCursor={page.next_cursor} query={query} />

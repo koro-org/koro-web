@@ -3693,6 +3693,12 @@
       "eventCancelled": "Etkinlik iptal edildi",
       "staff": "Görevli"
     },
+    "sections": {
+      "staff": "Görevlerim",
+      "own": "Biletlerim",
+      "allStaff": "Tüm görevlerimi gör",
+      "doorAction": "Kapıda görev yap"
+    },
     "detail": {
       "back": "Biletler",
       "title": "Bilet ve kayıt",
@@ -4967,7 +4973,16 @@
   },
   "checkin": {
     "title": "Kapı",
-    "disabled": "Bu etkinlikte kapıda giriş kontrolü kapalı; ayrıntılardan açabilirsin.",
+    "closed": {
+      "off": "Bu etkinlikte giriş kontrolü kapalı.",
+      "offManager": "Açmak için etkinlik bilgilerinde “Kapıda giriş kontrolü” kutusunu işaretle.",
+      "offScanner": "Açılması için {org} yöneticilerine ulaş.",
+      "edit": "Etkinlik bilgilerine git",
+      "draft": "Etkinlik yayımlanmadan giriş kaydı yapılamaz.",
+      "cancelled": "Etkinlik iptal edildi. Giriş kaydı yapılamaz.",
+      "closed": "Yoklama kapandı. Artık giriş kaydı yapılamaz."
+    },
+    "finalizeLater": "Etkinlik bitince yoklamayı burada kesinleştirebilirsin.",
     "namesHidden": "Askı süresince katılımcı ve görevli adları gizli. Giriş kaydetmeye devam edebilirsin.",
     "cameraNote": "Bilet kodunu elle gir. Web’de kamera ile QR kodu okunmuyor.",
     "desk": {
@@ -4985,7 +5000,10 @@
       "wrong_event": "Bu bilet başka bir etkinliğe ait",
       "not_found": "Kod bulunamadı",
       "previous": "İlk okutma: {time} · {staff}",
-      "previousNoStaff": "İlk okutma: {time}"
+      "previousNoStaff": "İlk okutma: {time}",
+      "checking": "Kod kontrol ediliyor…",
+      "failed": "Bu kod için sonuç alınamadı.",
+      "failedHint": "Kişiyi içeri almadan önce aynı kodu yeniden gönder; çift giriş olmaz."
     },
     "stats": {
       "title": "Sayaç",

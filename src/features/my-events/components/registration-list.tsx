@@ -6,7 +6,7 @@ import { TakvimYapragi } from '@/components/koro/takvim-yapragi';
 import { eventPath } from '@/features/public/paths';
 import { Link } from '@/i18n/navigation';
 import type { RegistrationSelfDTO, StaffEventDTO } from '@/lib/api/generated/model';
-import { orgPanelPaths, ticketPath } from '@/lib/routes';
+import { MY_STAFF_EVENTS_PATH, orgPanelPaths, ticketPath } from '@/lib/routes';
 
 import { ticketState } from '../ticket-state';
 import { TicketChip, type TicketChipTone } from './ticket-chip';
@@ -17,11 +17,16 @@ function TicketRow({
   href,
   tone,
   label,
+  action,
+  heading: Heading = 'h2',
 }: {
   event: RegistrationSelfDTO['event'] | StaffEventDTO;
   href: string;
   tone: TicketChipTone;
   label: string;
+  /** Bağlantının hedefini ekran okuyucuya söyler (ör. "Kapıda görev yap"; WEB-176). */
+  action?: string;
+  heading?: 'h2' | 'h3';
 }) {
   const format = useFormatter();
   const start = new Date(event.starts_at);
@@ -41,15 +46,16 @@ function TicketRow({
         ) : null}
       </div>
       <div className="max-md:col-span-full">
-        <h2 className="my-0 text-lg leading-6 font-bold">
+        <Heading className="my-0 text-lg leading-6 font-bold">
           <Link
             href={href}
+            aria-label={action ? `${event.title}, ${action}` : undefined}
             data-card-link=""
             className="text-foreground no-underline after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:outline-none"
           >
             {event.title}
           </Link>
-        </h2>
+        </Heading>
         {event.org?.name ? (
           <p className="m-0 text-sm text-muted-foreground">{event.org.name}</p>
         ) : null}
@@ -61,15 +67,23 @@ function TicketRow({
   );
 }
 
-/** Görevli satırı kapı ekranına (kulüpte check-in açıksa), yoksa etkinlik sayfasına gider. */
+/**
+ * Görevli satırı kulüp etkinliğinde kapı ekranına (giriş kontrolü kapalıysa da: kapı nedenini ve kime ulaşılacağını
+ * söyler; WEB-176), öteki kurumlarda etkinlik sayfasına gider. Görev varsa görevler ve kişisel biletler ayrı başlıklı
+ * iki listedir (K11): aynı etkinlikte hem katılımcı hem görevli olan kişide "Kapıda görev yap" ve bilet ayrı satırdır.
+ * Görevler ilk sayfaya sığmadıysa (`staffMore`) "Tüm görevlerimi gör" görevli sayfasına gider.
+ */
 export async function RegistrationList({
   items,
   staff = [],
+  staffMore = false,
 }: {
   items: readonly RegistrationSelfDTO[];
   staff?: readonly StaffEventDTO[];
+  staffMore?: boolean;
 }) {
   const t = await getTranslations('tickets.status');
+  const sections = await getTranslations('tickets.sections');
   const statuses = await getTranslations('myEvents.statuses');
   const chip = (r: RegistrationSelfDTO): { tone: TicketChipTone; label: string } => {
     switch (ticketState(r)) {
@@ -94,29 +108,61 @@ export async function RegistrationList({
         return { tone: 'bekleme', label: statuses(r.status) };
     }
   };
-  return (
+  const grouped = staff.length > 0;
+  const heading = grouped ? 'h3' : 'h2';
+  const tickets = (
     <EtkinlikListesi>
-      {staff.map((e) => (
-        <TicketRow
-          key={`staff-${e.event_id}`}
-          event={e}
-          href={
-            e.org.kind === 'club' && e.checkin_enabled
-              ? orgPanelPaths('club', e.org.org_id).event(e.event_id).door
-              : eventPath(e.event_id, e.slug)
-          }
-          tone="bekleme"
-          label={t('staff')}
-        />
-      ))}
       {items.map((r) => (
         <TicketRow
           key={r.registration_id}
           event={r.event}
           href={ticketPath(r.registration_id)}
+          heading={heading}
           {...chip(r)}
         />
       ))}
     </EtkinlikListesi>
+  );
+  if (!grouped) return tickets;
+  const sectionTitle = 'mt-0 mb-2 text-base font-bold';
+  return (
+    <>
+      <section aria-labelledby="tickets-staff-title" className="mb-6">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+          <h2 id="tickets-staff-title" className={sectionTitle}>
+            {sections('staff')}
+          </h2>
+          {staffMore ? <Link href={MY_STAFF_EVENTS_PATH}>{sections('allStaff')}</Link> : null}
+        </div>
+        <EtkinlikListesi>
+          {staff.map((e) => {
+            const door = e.org.kind === 'club';
+            return (
+              <TicketRow
+                key={`staff-${e.event_id}`}
+                event={e}
+                href={
+                  door
+                    ? orgPanelPaths('club', e.org.org_id).event(e.event_id).door
+                    : eventPath(e.event_id, e.slug)
+                }
+                tone="bekleme"
+                label={t('staff')}
+                action={door ? sections('doorAction') : undefined}
+                heading={heading}
+              />
+            );
+          })}
+        </EtkinlikListesi>
+      </section>
+      {items.length > 0 ? (
+        <section aria-labelledby="tickets-own-title">
+          <h2 id="tickets-own-title" className={sectionTitle}>
+            {sections('own')}
+          </h2>
+          {tickets}
+        </section>
+      ) : null}
+    </>
   );
 }

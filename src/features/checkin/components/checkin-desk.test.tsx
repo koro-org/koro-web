@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -88,6 +88,97 @@ describe('CheckinDesk (elle kod)', () => {
     expect(screen.getByText(/İlk okutma: 19:05 · Ali V\./)).toBeTruthy();
   });
 
+  it('K09: yeni kod yazılınca, yanıt beklenirken ve bağlantı koptuğunda önceki kişinin sonucu görünmez', async () => {
+    const seen: Seen[] = [];
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const answers: (CheckinResultDTO | 'network' | 'held')[] = [
+      { result: 'ok', attendee: { attendee_display: 'Örnek A.' }, previous: null },
+      'held',
+      { result: 'not_found', previous: null },
+    ];
+    server.use(
+      http.post('*/api/v1/events/:eventId/check-ins', async ({ request }) => {
+        seen.push({
+          key: request.headers.get('idempotency-key'),
+          body: (await request.json()) as Record<string, unknown>,
+        });
+        const answer = answers.shift()!;
+        if (answer === 'held') {
+          await held;
+          return HttpResponse.error();
+        }
+        return answer === 'network' ? HttpResponse.error() : HttpResponse.json(answer);
+      }),
+    );
+    renderWithProviders(<CheckinDesk eventId={EVENT} />);
+    const user = userEvent.setup();
+    const input = screen.getByLabelText('Bilet kodu');
+    const status = () => screen.getByRole('status').textContent ?? '';
+    const submit = () => user.click(screen.getByRole('button', { name: 'Girişi kaydet' }));
+
+    await user.type(input, 'AAAA-BBBB');
+    await submit();
+    expect(await screen.findByText('Giriş kaydedildi')).toBeTruthy();
+    expect(status()).toContain('Örnek A.');
+
+    // İkinci kodun ilk karakteri: önceki sonuç ve ad kalkar.
+    await user.type(input, 'C');
+    expect(status()).toBe('');
+    await user.type(input, 'CCC-DDDD');
+
+    // Yanıt beklenirken: yalnız "kontrol ediliyor".
+    await submit();
+    await waitFor(() => expect(seen).toHaveLength(2));
+    expect(status()).toBe('Kod kontrol ediliyor…');
+    expect(status()).not.toContain('Örnek A.');
+
+    // Bağlantı koptu: sonuç alınamadı, önceki başarı geri gelmez.
+    release();
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    await waitFor(() => expect(status()).toContain('Bu kod için sonuç alınamadı.'));
+    expect(status()).not.toContain('Giriş kaydedildi');
+    expect(status()).not.toContain('Örnek A.');
+
+    // Aynı kod yeniden: aynı tarama, gerçek sonuç.
+    await submit();
+    expect(await screen.findByText('Kod bulunamadı')).toBeTruthy();
+    expect(status()).not.toContain('sonuç alınamadı');
+    expect(seen[2]!.key).toBe(seen[1]!.key);
+    expect(seen[2]!.body).toEqual(seen[1]!.body);
+  });
+
+  it('K09: başarısız kod değiştirilince uyarı kalkar; boş gönderimde önceki sonuç kalkar', async () => {
+    server.use(
+      handler(
+        [],
+        ['network', { result: 'ok', attendee: { attendee_display: 'Ece K.' }, previous: null }],
+      ),
+    );
+    renderWithProviders(<CheckinDesk eventId={EVENT} />);
+    const user = userEvent.setup();
+    const input = screen.getByLabelText('Bilet kodu');
+    const status = () => screen.getByRole('status').textContent ?? '';
+    const submit = () => user.click(screen.getByRole('button', { name: 'Girişi kaydet' }));
+
+    await user.type(input, 'AAAA-BBBB');
+    await submit();
+    await waitFor(() => expect(status()).toContain('sonuç alınamadı'));
+    await user.type(input, 'X');
+    expect(status()).toBe('');
+
+    await user.clear(input);
+    await user.type(input, 'EEEE-FFFF');
+    await submit();
+    expect(await screen.findByText('Giriş kaydedildi')).toBeTruthy();
+    // Form boşaldı; boş gönderim yerel hata verir, önceki kişinin sonucu kalmaz.
+    await submit();
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(status()).toBe('');
+  });
+
   it('düzenleyen askıda (BE-251): sonuç adsız, ayraç sarkmaz', async () => {
     server.use(
       handler(
@@ -119,14 +210,26 @@ describe('CheckinListView', () => {
   });
   it('ad varsa geçersiz kılma adla; askıda "Ad gizli", geçersiz kılma yok', () => {
     const { unmount } = renderWithProviders(
-      <CheckinListView eventId={EVENT} first={{ items: [scan({})] }} />,
+      <CheckinListView eventId={EVENT} first={{ items: [scan({})] }} canVoid />,
     );
     expect(screen.getByRole('button', { name: 'Deniz Y.: girişi geçersiz kıl' })).toBeTruthy();
     unmount();
     renderWithProviders(
-      <CheckinListView eventId={EVENT} first={{ items: [scan({ attendee_display: '' })] }} />,
+      <CheckinListView
+        eventId={EVENT}
+        first={{ items: [scan({ attendee_display: '' })] }}
+        canVoid
+      />,
     );
     expect(screen.getByText('Ad gizli')).toBeTruthy();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('K10: yalnız okutma yetkisinde geçersiz kılma düğmesi yok, ad görünür', () => {
+    renderWithProviders(
+      <CheckinListView eventId={EVENT} first={{ items: [scan({})] }} canVoid={false} />,
+    );
+    expect(screen.getByText('Deniz Y.')).toBeTruthy();
     expect(screen.queryByRole('button')).toBeNull();
   });
 });

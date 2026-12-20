@@ -1,7 +1,7 @@
 'use client';
 
 import { useFormatter, useTranslations } from 'next-intl';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
 
 import { ApiForm } from '@/components/forms/api-form';
@@ -26,18 +26,41 @@ import { IDEMPOTENCY_HEADER, newIdempotencyKey } from '@/lib/idempotency';
  * yapıldı, daha önce okutuldu (ilk okutma zamanı + okutan), onaylı değil, bilet geçersiz, başka etkinliğin bileti,
  * bulunamadı; son ikisinde katılımcı bilgisi gelmez. Katılımcı yalnız ad + soyadı baş harfiyle gösterilir; düzenleyen
  * askıdayken Go katılımcıyı ve okutanı göndermez (BE-251), sonuç adsız yazılır.
+ *
+ * Sonuç alanında yalnız güncel girişin durumu durur (WEB-176, K09): yeni kodun ilk karakterinde, boş gönderimde ve
+ * istek sürerken önceki kişinin sonucu kalkar ("Kod kontrol ediliyor"); yanıt gelmezse "sonuç alınamadı" yazılır,
+ * aynı kod yeniden gönderilir. Önceki kişinin adı ekranda tutulmaz (son okutmalar listesi ayrıdır).
  */
 const schema = z.object({ manual_code: filled(CreateCheckinBody.shape.manual_code.unwrap()) });
 
 type Pending = { code: string; body: CreateCheckinInputBody; key: string };
+
+/** Sonuç alanının durumu: yalnız güncel girişe aittir. */
+type Desk =
+  | { phase: 'idle' }
+  | { phase: 'checking' }
+  | { phase: 'failed'; code: string }
+  | { phase: 'done'; result: CheckinResultDTO };
+
+const IDLE: Desk = { phase: 'idle' };
 
 export function CheckinDesk({ eventId }: { eventId: string }) {
   const t = useTranslations('checkin.desk');
   const router = useRouter();
   const guard = useStepUpGuard();
   const pending = useRef<Pending | null>(null);
-  const [result, setResult] = useState<CheckinResultDTO>();
+  const [desk, setDesk] = useState<Desk>(IDLE);
   const form = useApiForm(schema, { manual_code: '' });
+
+  // Yeni kod yazılınca önceki sonuç kalkar. Başarısız kodun kendisi yeniden gönderilecekse uyarı kalır.
+  useEffect(() => {
+    const sub = form.watch((values, { name, type }) => {
+      if (type !== 'change' || name !== 'manual_code') return;
+      const code = (values.manual_code ?? '').trim();
+      setDesk((d) => (d.phase === 'done' || (d.phase === 'failed' && d.code !== code) ? IDLE : d));
+    });
+    return () => sub.unsubscribe();
+  }, [form]);
 
   const scan = (code: string): Pending => {
     if (pending.current?.code !== code) {
@@ -60,22 +83,33 @@ export function CheckinDesk({ eventId }: { eventId: string }) {
       <h2 id="checkin-desk-title">{t('title')}</h2>
       <p className="text-muted-foreground">{t('intro')}</p>
       {/* Kapıda hızlı okuma: büyük, eş aralıklı kod alanı ve tam genişlik düğme (WEB-048b). */}
-      <div className="[&_button[type=submit]]:w-full sm:[&_button[type=submit]]:w-auto [&_input]:font-mono [&_input]:text-2xl [&_input]:tracking-widest">
+      {/* Boş ya da geçersiz gönderimde de önceki sonuç kalkar; istek sürerken (`checking`) dokunulmaz. */}
+      <div
+        className="[&_button[type=submit]]:w-full sm:[&_button[type=submit]]:w-auto [&_input]:font-mono [&_input]:text-2xl [&_input]:tracking-widest"
+        onSubmitCapture={() => setDesk((d) => (d.phase === 'checking' ? d : IDLE))}
+      >
         <ApiForm
           id="checkin-desk"
           form={form}
           labels={{ manual_code: t('code') }}
-          submit={({ manual_code }) =>
-            guard(async () => {
-              const { body, key } = scan(manual_code.trim());
-              return okData(
-                await createCheckin(eventId, body, { headers: { [IDEMPOTENCY_HEADER]: key } }),
-              );
-            })
-          }
+          submit={async ({ manual_code }) => {
+            const code = manual_code.trim();
+            setDesk({ phase: 'checking' });
+            try {
+              return await guard(async () => {
+                const { body, key } = scan(code);
+                return okData(
+                  await createCheckin(eventId, body, { headers: { [IDEMPOTENCY_HEADER]: key } }),
+                );
+              });
+            } catch (error) {
+              setDesk({ phase: 'failed', code });
+              throw error;
+            }
+          }}
           onSuccess={(answer) => {
             pending.current = null;
-            setResult(answer);
+            setDesk({ phase: 'done', result: answer });
             form.reset({ manual_code: '' });
             form.setFocus('manual_code');
             router.refresh();
@@ -92,7 +126,7 @@ export function CheckinDesk({ eventId }: { eventId: string }) {
           <SubmitButton>{t('submit')}</SubmitButton>
         </ApiForm>
       </div>
-      <CheckinResult result={result} />
+      <CheckinResult desk={desk} />
     </SectionCard>
   );
 }
@@ -107,12 +141,23 @@ const RESULT_TONE = {
   not_found: 'destructive',
 } as const satisfies Record<CheckinResultDTO['result'], 'success' | 'warning' | 'destructive'>;
 
-function CheckinResult({ result }: { result?: CheckinResultDTO }) {
+function CheckinResult({ desk }: { desk: Desk }) {
   const t = useTranslations('checkin.results');
   const format = useFormatter();
   const time = (iso: string) => format.dateTime(new Date(iso), { timeStyle: 'short' });
+  const result = desk.phase === 'done' ? desk.result : undefined;
   return (
     <div role="status" className="mt-4">
+      {desk.phase === 'checking' ? (
+        <p className={noticeVariants({ variant: 'info', className: 'm-0 text-base' })}>
+          {t('checking')}
+        </p>
+      ) : null}
+      {desk.phase === 'failed' ? (
+        <p className={noticeVariants({ variant: 'warning', className: 'm-0 text-base' })}>
+          <strong>{t('failed')}</strong> {t('failedHint')}
+        </p>
+      ) : null}
       {result ? (
         <div
           className={noticeVariants({
