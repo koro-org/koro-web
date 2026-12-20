@@ -5,7 +5,14 @@ import { fieldClasses } from '@/components/ui/field';
 import { Link } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
 
-import { aramaGonderClass, aramaSimgesiClass } from './arama-alani';
+import {
+  aramaGirdisiClass,
+  aramaGonderClass,
+  aramaHedefiProps,
+  aramaSimgesiClass,
+} from './arama-alani';
+import { AramaHedefi } from './arama-odagi';
+import { AramaTaslagi } from './arama-taslagi';
 import { CipBaglanti, CipGrubu, KaldirilabilirCip } from './cip';
 import { DateChips } from './date-chips';
 import { DATE_PARAM, type DatePreset } from './dates';
@@ -202,6 +209,9 @@ export function FilterBar({
   // Temizleme ya da çip yumuşak gezinmedir: anahtar filtre değişince formu yeniden kurar, yazılmış değer kalmaz.
   const formKey = JSON.stringify(query);
   const inline = fields.slice(0, 2);
+  const searchId = filterFieldId(searchName);
+  const selectedId = `${searchId}-secili`;
+  const draft = search ? { name: searchName, inputId: searchId } : undefined;
 
   return (
     <>
@@ -221,6 +231,9 @@ export function FilterBar({
         )}
       >
         <FilterAutoSubmit dateParam={dateParam} />
+        {search ? (
+          <AramaTaslagi name={searchName} inputId={searchId} selected={selectedId} />
+        ) : null}
         {Object.entries(hidden).map(([name, value]) => (
           <input key={name} type="hidden" name={name} value={value} />
         ))}
@@ -233,12 +246,14 @@ export function FilterBar({
         >
           {search ? (
             <div className="relative min-w-0">
-              <label htmlFor={filterFieldId(searchName)} className="sr-only">
+              <label htmlFor={searchId} className="sr-only">
                 {search.label}
               </label>
               <SearchIcon aria-hidden="true" className={cn(aramaSimgesiClass, 'left-4')} />
+              <AramaHedefi />
               <input
-                id={filterFieldId(searchName)}
+                id={searchId}
+                {...aramaHedefiProps}
                 type="search"
                 name={searchName}
                 defaultValue={search.value ?? ''}
@@ -247,7 +262,11 @@ export function FilterBar({
                 placeholder={search.placeholder ?? search.label}
                 autoComplete="off"
                 enterKeyHint="search"
-                className={cn(fieldClasses.control, 'min-h-12 max-w-none rounded-full pl-12')}
+                className={cn(
+                  fieldClasses.control,
+                  'min-h-12 max-w-none rounded-full pl-12',
+                  aramaGirdisiClass,
+                )}
               />
               <button type="submit" className={aramaGonderClass}>
                 {t('submit')}
@@ -270,6 +289,7 @@ export function FilterBar({
               dateParam={dateParam}
               fields={sheetFields}
               active={active}
+              draft={draft}
               keep={compactQuery({
                 ...(search ? { [searchName]: search.value } : {}),
                 ...(dates ? { [dateParam]: dates.value } : {}),
@@ -346,7 +366,11 @@ export function FilterBar({
 
       {Object.keys(query).length > 0 ? (
         <div className="mb-6 flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
-          <ul aria-label={t('selected')} className="m-0 flex list-none flex-wrap gap-2 p-0">
+          <ul
+            id={selectedId}
+            aria-label={t('selected')}
+            className="m-0 flex list-none flex-wrap gap-2 p-0"
+          >
             {removable.map(({ field, text, removeQuery }) => (
               <li key={field.name}>
                 <KaldirilabilirCip

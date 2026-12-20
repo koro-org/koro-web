@@ -64,6 +64,8 @@ test('üniversite sayfasının kulüp bağlantısı (WEB-070) süzgeçli liste a
   // WEB-172 (v1.2 F1): tek satır; üniversite yerel seçici, "Tüm üniversiteler" seçilince süzgeç kalkar.
   const university = page.getByRole('main').getByRole('combobox', { name: T.university });
   await expect(university).toHaveValue(UNIVERSITY_ID);
+  // Seçim JS ile gönderilir: hidrasyondan önceki seçim kaybolur (ana bölüm `loading.tsx` sınırında ayrıca hidratlanır).
+  await expect(page.getByRole('main').getByRole('search').locator('[data-hazir]')).toBeAttached();
   await university.selectOption('');
   await page.waitForURL((url) => url.pathname === '/kulupler' && url.search === '');
   await expect(university).toHaveValue('');

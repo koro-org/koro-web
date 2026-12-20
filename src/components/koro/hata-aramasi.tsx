@@ -8,7 +8,7 @@ import type { Locale } from '@/i18n/routing';
 import { listEventsQueryQMax } from '@/lib/api/generated/zod/events/events.zod';
 import { cn } from '@/lib/utils';
 
-import { aramaGonderClass, aramaSimgesiClass } from './arama-alani';
+import { aramaGirdisiClass, aramaGonderClass, aramaSimgesiClass } from './arama-alani';
 
 /**
  * 404 kutusunun arama alanı (koro-design B33 `koro-hata-sayfa__ara`, `koro-girdi--arama`): en çok 420 px, hap biçimli
@@ -36,7 +36,10 @@ export async function HataAramasi() {
         minLength={SEARCH_MIN_LENGTH}
         maxLength={listEventsQueryQMax}
         autoComplete="off"
-        className="h-12 w-full rounded-full border-[1.5px] border-input bg-card pr-4 pl-13 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-search-cancel-button]:hidden"
+        className={cn(
+          'h-12 w-full rounded-full border-[1.5px] border-input bg-card pr-4 pl-13 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-search-cancel-button]:hidden',
+          aramaGirdisiClass,
+        )}
       />
       <SearchIcon aria-hidden="true" className={cn(aramaSimgesiClass, 'left-4.5')} />
       <button type="submit" className={aramaGonderClass}>

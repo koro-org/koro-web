@@ -1,6 +1,7 @@
 import { ChevronDownIcon, SearchIcon } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 
+import { aramaHedefiProps } from '@/components/koro/arama-alani';
 import { FilterAutoSubmit } from '@/components/koro/filter-auto-submit';
 import { SEARCH_MIN_LENGTH, SEARCH_PARAM, UNIVERSITY_PARAM } from '@/features/public/list-filters';
 import { EVENTS_PATH } from '@/features/public/paths';
@@ -48,6 +49,7 @@ export async function HomeSearch({ locale }: { locale: Locale }) {
         />
         <input
           id="ana-sayfa-ara"
+          {...aramaHedefiProps}
           type="search"
           name={SEARCH_PARAM}
           minLength={SEARCH_MIN_LENGTH}

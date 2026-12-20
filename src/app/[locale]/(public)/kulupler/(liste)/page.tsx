@@ -4,6 +4,7 @@ import { notFound, unstable_rethrow } from 'next/navigation';
 import { ClubListCard } from '@/features/clubs/components/club-list-card';
 import { loadClubList } from '@/features/clubs/data';
 import { CLUB_FILTER_PARAMS, readClubFilters } from '@/features/clubs/filters';
+import { AramaKapsami } from '@/features/public/components/arama-kapsami';
 import { DahaFazla } from '@/features/public/components/daha-fazla';
 import { ListeFiltresi } from '@/features/public/components/liste-filtresi';
 import {
@@ -87,6 +88,7 @@ export default async function Page(props: ListPageProps) {
   return (
     <main id="main">
       <ListeBasligi>{t('listTitle')}</ListeBasligi>
+      <AramaKapsami current="clubs" query={filters.q} universityId={filters.university_id} />
       <ListeFiltresi
         duzen="satir"
         sonuc={total === undefined ? undefined : t('resultCount', { count: total })}

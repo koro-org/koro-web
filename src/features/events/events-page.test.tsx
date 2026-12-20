@@ -9,7 +9,7 @@ import { getListEventsMockHandler } from '@/lib/api/generated/endpoints/events/e
 import { getListImportedEventsMockHandler } from '@/lib/api/generated/endpoints/ingest/ingest.msw';
 import tr from '@/messages/tr.json';
 import { publicEvent } from '@/test/fixtures/public';
-import { server } from '@/test/msw';
+import { problem, server } from '@/test/msw';
 import { resetCacheCalls } from '@/test/next-cache';
 import { renderWithProviders } from '@/test/render';
 import { resolveServerTree } from '@/test/server-tree';
@@ -220,5 +220,91 @@ describe('/etkinlikler (WEB-098)', () => {
     const more = screen.getAllByRole('link', { name: tr.events.agenda.more });
     expect(more).toHaveLength(1);
     expect(more[0]!.getAttribute('href')).toBe('/etkinlikler?pencere=2');
+  });
+});
+
+describe('/etkinlikler arama ve kaynak kapsamı (WEB-181)', () => {
+  const S = tr.events.agenda.scope;
+  const K = tr.public.searchScope;
+
+  it('mobil-kulup-arama: aramada "Kulüpler" metni ve üniversiteyi taşır; bulunulan bölüm bağlantı değil', async () => {
+    server.use(
+      getListUniversitiesMockHandler({
+        items: [{ university_id: UNIVERSITY_ID, name: 'ODTÜ' }],
+      } as never),
+      getListEventsMockHandler({ items: [] }),
+    );
+    await renderPage({ ara: 'Müzik', universite: UNIVERSITY_ID, kategori: 'workshop' });
+    const nav = screen.getByRole('navigation', { name: K.label });
+    expect(nav.textContent).toContain('“Müzik” araması');
+    expect(within(nav).getByRole('link', { name: K.clubs }).getAttribute('href')).toBe(
+      `/kulupler?ara=M%C3%BCzik&universite=${UNIVERSITY_ID}`,
+    );
+    expect(within(nav).queryByRole('link', { name: K.events })).toBeNull();
+    expect(
+      within(nav).getByText(K.events).closest('[aria-current]')?.getAttribute('aria-current'),
+    ).toBe('page');
+  });
+
+  it('arama yokken bölüm seçimi çizilmez', async () => {
+    server.use(
+      getListEventsMockHandler({ items: [] }),
+      getListImportedEventsMockHandler({ items: [] }),
+    );
+    await renderPage({ universite: UNIVERSITY_ID });
+    expect(screen.queryByRole('navigation', { name: K.label })).toBeNull();
+  });
+
+  it('E5: aramada yalnız Koro etkinlikleri olduğu söylenir; bağlantı uyumsuz süzgeçleri kaldırır, okul ve günü korur', async () => {
+    server.use(
+      getListEventsMockHandler({ items: [] }),
+      getListImportedEventsMockHandler(() => {
+        throw new Error('listImportedEvents çağrılmamalı');
+      }),
+    );
+    await renderPage({
+      ara: 'Robotik',
+      kategori: 'workshop',
+      sehir: 'Ankara',
+      universite: UNIVERSITY_ID,
+      baslangic: '2026-12-07',
+      bitis: '2026-12-09',
+    });
+    expect(screen.getByText(S.koroOnly)).toBeTruthy();
+    expect(screen.getByRole('link', { name: S.showImported }).getAttribute('href')).toBe(
+      `/etkinlikler?universite=${UNIVERSITY_ID}&baslangic=2026-12-07&bitis=2026-12-09`,
+    );
+    // Boş sonuç olağan boş durumdur, kapsam notu onun üstündedir.
+    expect(screen.getByText(tr.events.agenda.noResults)).toBeTruthy();
+  });
+
+  it('E5: tarih çipi korunur (gün aralığı değil, çip)', async () => {
+    server.use(getListEventsMockHandler({ items: [] }));
+    await renderPage({ ara: 'Robotik', tarih: 'yarin' });
+    expect(screen.getByRole('link', { name: S.showImported }).getAttribute('href')).toBe(
+      '/etkinlikler?tarih=yarin',
+    );
+  });
+
+  it('E5: iki kaynak da okunduysa not yok', async () => {
+    server.use(
+      getListEventsMockHandler({ items: [] }),
+      getListImportedEventsMockHandler({ items: [] }),
+    );
+    await renderPage({ universite: UNIVERSITY_ID, tarih: 'yarin' });
+    expect(screen.queryByText(S.koroOnly)).toBeNull();
+    expect(screen.queryByText(S.importedFailed)).toBeNull();
+  });
+
+  it('E5: toplanan kaynak kesilince "Bazı duyurular yüklenemedi" ve Tekrar dene; Koro etkinlikleri görünür', async () => {
+    server.use(
+      getListEventsMockHandler({ items: [koro('a', 'Robot yarışması', '2026-12-02T15:00:00Z')] }),
+      problem('get', '/api/v1/imported-events', { status: 503, code: 'unavailable' }),
+    );
+    await renderPage();
+    const status = screen.getByRole('status');
+    expect(status.textContent).toContain(S.importedFailed);
+    expect(within(status).getByRole('button', { name: tr.errorPages.retry })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Robot yarışması' })).toBeTruthy();
   });
 });

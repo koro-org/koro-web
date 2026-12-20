@@ -1718,7 +1718,13 @@
       "allSectors": "All sectors"
     },
     "showMore": "Show more",
-    "exploreEvents": "Explore events"
+    "exploreEvents": "Explore events",
+    "searchScope": {
+      "label": "Search section",
+      "lead": "Search for “{query}”:",
+      "events": "Events",
+      "clubs": "Clubs"
+    }
   },
   "home": {
     "metaTitle": "A platform for students, clubs, universities and companies",
@@ -1913,7 +1919,12 @@
       "noResults": "No events match these filters.",
       "exploreClubs": "Explore clubs",
       "day": "{weekday}, {date}",
-      "count": "{count, plural, one {# event} other {# events}}"
+      "count": "{count, plural, one {# event} other {# events}}",
+      "scope": {
+        "koroOnly": "This search only covers events published on Koro.",
+        "showImported": "Also show automatically collected announcements",
+        "importedFailed": "Some announcements could not be loaded."
+      }
     },
     "allCategories": "All categories",
     "searchPlaceholder": "Search events",

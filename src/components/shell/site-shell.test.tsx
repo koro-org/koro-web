@@ -169,10 +169,10 @@ describe('SiteBell (üst çubuk zili)', () => {
 });
 
 describe('SiteSearchButton (Ara)', () => {
-  it('etkinlik listesine gider; oturumsuzda geniş ekranda yalnız vitrinli sayfada', async () => {
+  it('etkinlik listesine gider (arama alanı odaklı, WEB-181); oturumsuzda geniş ekranda yalnız vitrinli sayfada', async () => {
     const { rerender } = renderWithProviders(await SiteSearchButton({ signedIn: false }));
     const link = screen.getByRole('link', { name: S.search.submit });
-    expect(link.getAttribute('href')).toBe('/etkinlikler');
+    expect(link.getAttribute('href')).toBe('/etkinlikler#ara');
     expect(link.className).toContain('lg:hidden');
     expect(link.className).toContain('lg:[body:has([data-koro-vitrin])_&]:inline-flex');
     rerender(await SiteSearchButton({ signedIn: true }));

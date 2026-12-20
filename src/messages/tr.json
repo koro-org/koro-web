@@ -1718,7 +1718,13 @@
       "allSectors": "Tüm sektörler"
     },
     "showMore": "Daha fazla göster",
-    "exploreEvents": "Etkinlikleri keşfet"
+    "exploreEvents": "Etkinlikleri keşfet",
+    "searchScope": {
+      "label": "Aramanın bölümü",
+      "lead": "“{query}” araması:",
+      "events": "Etkinlikler",
+      "clubs": "Kulüpler"
+    }
   },
   "home": {
     "metaTitle": "Öğrenciler, kulüpler, üniversiteler ve şirketler için platform",
@@ -1913,7 +1919,12 @@
       "noResults": "Bu filtrelere uyan etkinlik yok.",
       "exploreClubs": "Kulüpleri keşfet",
       "day": "{weekday}, {date}",
-      "count": "{count} etkinlik"
+      "count": "{count} etkinlik",
+      "scope": {
+        "koroOnly": "Bu arama yalnız Koro’da yayımlanan etkinlikleri kapsıyor.",
+        "showImported": "Otomatik toplanan duyuruları da göster",
+        "importedFailed": "Bazı duyurular yüklenemedi."
+      }
     },
     "allCategories": "Tüm kategoriler",
     "searchPlaceholder": "Etkinlik ara",

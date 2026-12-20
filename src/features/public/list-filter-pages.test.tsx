@@ -249,6 +249,35 @@ describe('süzgeç formu', () => {
   });
 });
 
+describe('aramanın bölümü (WEB-181, mobil-kulup-arama)', () => {
+  const K = tr.public.searchScope;
+
+  it('kulüp aramasından etkinliklere geçiş metni ve üniversiteyi taşır, kategoriyi taşımaz', async () => {
+    let query: URLSearchParams | undefined;
+    server.use(
+      getListClubsMockHandler(({ request }) => {
+        query = new URL(request.url).searchParams;
+        return {
+          items: [{ club_id: UNIVERSITY_ID, name: 'ODTÜ Müzik Kulübü', slug: 'odtu-muzik' }],
+        } as never;
+      }),
+    );
+    await renderPage(clubs.default, { ara: 'Müzik', universite: UNIVERSITY_ID, kategori: 'arts' });
+    expect(query?.get('q')).toBe('Müzik');
+    expect(query?.get('university_id')).toBe(UNIVERSITY_ID);
+    const nav = screen.getByRole('navigation', { name: K.label });
+    expect(within(nav).getByRole('link', { name: K.events }).getAttribute('href')).toBe(
+      `/etkinlikler?ara=M%C3%BCzik&universite=${UNIVERSITY_ID}`,
+    );
+    expect(within(nav).getByText(K.clubs).closest('[aria-current="page"]')).toBeTruthy();
+  });
+
+  it('arama yoksa bölüm seçimi yok', async () => {
+    await renderPage(clubs.default, { universite: UNIVERSITY_ID });
+    expect(screen.queryByRole('navigation', { name: K.label })).toBeNull();
+  });
+});
+
 describe('boş sonuç ve sayfalama', () => {
   it.each([{ ara: 'olmayan' }, { tarih: 'bugun' }])(
     'boş sonuçta filtreye özel metin ve tek temizleme bağlantısı (%o)',

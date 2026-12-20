@@ -198,7 +198,7 @@ describe('loadEventAgenda (WEB-098)', () => {
     );
     expect(
       await loadEventAgenda({ q: 'robotik', category: 'workshop', format: 'online' }, window),
-    ).toEqual({ events: [], hasMore: false });
+    ).toEqual({ events: [], hasMore: false, imported: 'excluded' });
     expect(Object.fromEntries(koro[0]!)).toMatchObject({
       q: 'robotik',
       category: 'workshop',
@@ -244,6 +244,50 @@ describe('loadEventAgenda (WEB-098)', () => {
     expect(await loadEventAgenda({ club: 'olmayan' }, window)).toEqual({
       events: [],
       hasMore: false,
+      imported: 'excluded',
     });
+  });
+});
+
+describe('toplanan etkinliklerin kapsamı (WEB-181, R-008 E5)', () => {
+  it('üniversite ve tarih süzgecinde toplananlar okunur: included (boş olsa da)', async () => {
+    server.use(
+      getListEventsMockHandler({ items: [] }),
+      getListImportedEventsMockHandler({ items: [] }),
+    );
+    const agenda = await loadEventAgenda(
+      { university_id: UNIVERSITY_ID, starts_from: '2026-12-03', starts_to: '2026-12-03' },
+      window,
+      { probe: false },
+    );
+    expect(agenda?.imported).toBe('included');
+  });
+
+  it.each([
+    ['arama', { q: 'robotik' }],
+    ['kategori', { category: 'workshop' as const }],
+    ['biçim', { format: 'online' as const }],
+    ['şehir', { city: 'Ankara' }],
+  ])('%s süzgecinde toplananlar sorulmaz: excluded', async (_name, filters) => {
+    server.use(
+      getListEventsMockHandler({ items: [] }),
+      getListImportedEventsMockHandler(() => {
+        throw new Error('listImportedEvents çağrılmamalı');
+      }),
+    );
+    const agenda = await loadEventAgenda({ university_id: UNIVERSITY_ID, ...filters }, window, {
+      probe: false,
+    });
+    expect(agenda?.imported).toBe('excluded');
+  });
+
+  it('toplanan uç 5xx verirse liste Koro etkinlikleriyle açılır ve failed bildirilir', async () => {
+    server.use(
+      getListEventsMockHandler({ items: [koroCard('a', '2026-12-02T10:00:00Z')] }),
+      problem('get', '/api/v1/imported-events', { status: 503, code: 'unavailable' }),
+    );
+    const agenda = await loadEventAgenda({}, window);
+    expect(agenda?.events.map((e) => e.id)).toEqual(['a']);
+    expect(agenda?.imported).toBe('failed');
   });
 });
