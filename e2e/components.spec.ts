@@ -139,7 +139,7 @@ test('panel rozetlerinin her temada görünür çerçevesi var (WEB-155)', async
   await page.getByRole('button', { name: p.density.panel, exact: true }).click();
   for (const width of [360, 1280]) {
     await page.setViewportSize({ width, height: 800 });
-    for (const theme of ['beyaz', 'mavi', 'gece']) {
+    for (const theme of ['beyaz', 'gece']) {
       const matrix = page.locator(`section[data-theme="${theme}"]`);
       const badges = matrix.locator('[data-slot="badge"]');
       expect(await badges.count()).toBeGreaterThanOrEqual(5);

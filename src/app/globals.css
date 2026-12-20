@@ -4,10 +4,11 @@
  * kullanır (`bg-primary`, `text-muted-foreground` …), ham renk yazmaz; `dark:` yerine de token kullanılır (temaları
  * token değerleri ayırır).
  *
- * Üç tema (koro-design `tokens/koro.tokens.json`):
- *   - beyaz: varsayılan açık tema (`:root`);
- *   - mavi: açık mavi zemin, beyaz kartlar (`[data-theme='mavi']`; yalnız zemin ve çizgi farklı);
- *   - gece: koyu tema. İşaretsiz sayfada sistem tercihiyle gelir; `[data-theme='gece']` her durumda.
+ * İki tema (koro-design `tokens/koro.tokens.json`, 60bf8ac "Gece morsuz siyah" + 43b3daf v1.2; mavi tema kalktı, WEB-165):
+ *   - beyaz: varsayılan açık tema (`:root`); metin ve koyu tonlar nötr (#0A0A0A, #4D4D4D);
+ *   - gece: morsuz siyah koyu tema (#000 zemin, #141414 kart, #1C1C1C ikinci yüzey, #2E2E2E çizgi; mor yalnız vurgu).
+ *     İşaretsiz sayfada sistem tercihiyle gelir; `[data-theme='gece']` her durumda.
+ * Bilinmeyen ya da eski `data-theme` değeri (ör. kaldırılan `mavi`) ayrı blok bulmaz, `:root` (beyaz) değerleriyle kalır.
  * `data-theme` bir alt ağaca da verilebilir (önizleme sayfası temaları yan yana gösterir); o alt ağaç kendi
  * token'larını taşır. Bütün çiftler WCAG 2.2 AA (koro-design `dist/contrast.md`; metin ≥ 4.5:1, kontrol çizgisi ≥ 3:1).
  * PWA `theme.ts` açık ve koyu değerleri bu dosyadan okuyup eşitler (`theme.test.ts`): ilk blok beyaz, sistem koyu
@@ -21,48 +22,48 @@
   --radius: 1rem;
 
   --background: oklch(1 0 0); /* #FFFFFF zemin */
-  --foreground: oklch(0.2119 0.0695 293.26); /* #1B1035 metin */
+  --foreground: oklch(0.1448 0 0); /* #0A0A0A metin */
   --card: oklch(1 0 0); /* #FFFFFF zemin-kart */
-  --card-foreground: oklch(0.2119 0.0695 293.26); /* #1B1035 metin */
+  --card-foreground: oklch(0.1448 0 0); /* #0A0A0A metin */
   --popover: oklch(1 0 0); /* #FFFFFF zemin-kart */
-  --popover-foreground: oklch(0.2119 0.0695 293.26); /* #1B1035 metin */
+  --popover-foreground: oklch(0.1448 0 0); /* #0A0A0A metin */
   --primary: oklch(0.5343 0.2545 286.1); /* #6C3BF5 mor */
   --primary-foreground: oklch(1 0 0); /* #FFFFFF mor-ustu */
   --secondary: oklch(0.9543 0.0215 265.76); /* #E9F0FF zemin-ton */
-  --secondary-foreground: oklch(0.2119 0.0695 293.26); /* #1B1035 metin */
+  --secondary-foreground: oklch(0.1448 0 0); /* #0A0A0A metin */
   --muted: oklch(0.9543 0.0215 265.76); /* #E9F0FF zemin-ton */
-  --muted-foreground: oklch(0.4136 0.0726 290.15); /* #4B4470 metin-ikincil */
+  --muted-foreground: oklch(0.4202 0 0); /* #4D4D4D metin-ikincil */
   --accent: oklch(0.9543 0.0215 265.76); /* #E9F0FF zemin-ton */
-  --accent-foreground: oklch(0.2119 0.0695 293.26); /* #1B1035 metin */
+  --accent-foreground: oklch(0.1448 0 0); /* #0A0A0A metin */
   --destructive: oklch(0.5512 0.1892 34.28); /* #C8350E hata */
   --destructive-foreground: oklch(1 0 0); /* #FFFFFF hata-ustu */
   --success: oklch(0.4724 0.229 266.84); /* #2443D9 basari */
   --success-foreground: oklch(1 0 0); /* #FFFFFF basari-ustu */
   --warning: oklch(0.9658 0.0531 94.43); /* #FFF4CC uyari-zemin */
-  --warning-foreground: oklch(0.2119 0.0695 293.26); /* #1B1035 uyari-metin */
+  --warning-foreground: oklch(0.1448 0 0); /* #0A0A0A uyari-metin */
   --border: oklch(0.9123 0.0303 267.2); /* #D9E2F7 cizgi */
-  --input: oklch(0.6339 0.0627 291.05); /* #8A84AE kontrol-cizgi */
-  --ring: oklch(0.2119 0.0695 293.26); /* #1B1035 odak */
-  --card-shadow: 0 24px 50px #1b10351a; /* golge-kart: yalnız beyaz zeminde öne çıkan kart */
+  --input: oklch(0.6334 0 0); /* #8A8A8A kontrol-cizgi */
+  --ring: oklch(0.1448 0 0); /* #0A0A0A odak */
+  --card-shadow: 0 24px 50px #0000001a; /* golge-kart: yalnız beyaz zeminde öne çıkan kart */
   /* WEB-107 öneri token'ları (koro-design `prototipler/ortak/proto.css` "öneri", S1 `yon-s1.css`): temaya bağlı. */
   --logo-mor: #6c3bf5; /* logo-mor: logonun mor parçaları (gecede açık mor; platforms/web §6) */
   --secili-zemin: #f0ebfe; /* öneri: seçili satır zemini (kenar çizgisiyle birlikte) */
-  --perde: #1b103566; /* öneri: sheet arka perdesi */
-  --golge-katman: 0 12px 32px #1b10351f; /* öneri: açılır pencere gölgesi */
-  --s1-kapak-cizgi: #1b10351f; /* öneri: kapak kenar çizgisi */
+  --perde: #00000066; /* öneri: sheet arka perdesi */
+  --golge-katman: 0 12px 32px #0000001f; /* öneri: açılır pencere gölgesi */
+  --s1-kapak-cizgi: #0000001f; /* öneri: kapak kenar çizgisi */
   --secili-nokta: #ffd23f; /* anahtarın topuzu, seçili radyonun noktası: mor üstünde limon */
   --kirpma-zemin: #e9f0ff; /* etkinlik kartında beyaz kadrajların zemini (`koro-kirpma--zemin-ton`) */
-  --gece-kutu: #1b1035; /* koyu yönlendirme kutusu (`koro-yonlendirme__oge--gece`) */
+  --gece-kutu: #0a0a0a; /* koyu yönlendirme kutusu (`koro-yonlendirme__oge--gece`) */
   --gece-kutu-cizgi: transparent;
   /* Grafik paleti (öneri): sıra sabit; mor, mandalina, derin mavi, limon, diğer. */
   --veri-1: #6c3bf5;
   --veri-2: #e85a2a;
   --veri-3: #2443d9;
   --veri-4: #a67c00;
-  --veri-5: #8a84ae;
+  --veri-5: #8a8a8a;
   --veri-tek: #6c3bf5; /* tek seri */
   --veri-iz: #e9f0ff; /* çubuk izi */
-  --veri-esik: #4b4470; /* eşik altı tarama */
+  --veri-esik: #4d4d4d; /* eşik altı tarama */
   /* Sıralı mor rampa (öneri), açıktan koyuya; her adım --veri-iz'e karşı ≥ 3:1. */
   --sirali-1: #8a63f7;
   --sirali-2: #6c3bf5;
@@ -70,106 +71,55 @@
   --sirali-4: #35139a;
 }
 
-[data-theme='mavi'] {
-  --background: oklch(0.9543 0.0215 265.76); /* #E9F0FF zemin */
-  --foreground: oklch(0.2119 0.0695 293.26); /* #1B1035 metin */
-  --card: oklch(1 0 0); /* #FFFFFF zemin-kart */
-  --card-foreground: oklch(0.2119 0.0695 293.26); /* #1B1035 metin */
-  --popover: oklch(1 0 0); /* #FFFFFF zemin-kart */
-  --popover-foreground: oklch(0.2119 0.0695 293.26); /* #1B1035 metin */
-  --primary: oklch(0.5343 0.2545 286.1); /* #6C3BF5 mor */
-  --primary-foreground: oklch(1 0 0); /* #FFFFFF mor-ustu */
-  --secondary: oklch(0.9543 0.0215 265.76); /* #E9F0FF zemin-ton */
-  --secondary-foreground: oklch(0.2119 0.0695 293.26); /* #1B1035 metin */
-  --muted: oklch(0.9543 0.0215 265.76); /* #E9F0FF zemin-ton */
-  --muted-foreground: oklch(0.4136 0.0726 290.15); /* #4B4470 metin-ikincil */
-  --accent: oklch(0.9543 0.0215 265.76); /* #E9F0FF zemin-ton */
-  --accent-foreground: oklch(0.2119 0.0695 293.26); /* #1B1035 metin */
-  --destructive: oklch(0.5512 0.1892 34.28); /* #C8350E hata */
-  --destructive-foreground: oklch(1 0 0); /* #FFFFFF hata-ustu */
-  --success: oklch(0.4724 0.229 266.84); /* #2443D9 basari */
-  --success-foreground: oklch(1 0 0); /* #FFFFFF basari-ustu */
-  --warning: oklch(0.9658 0.0531 94.43); /* #FFF4CC uyari-zemin */
-  --warning-foreground: oklch(0.2119 0.0695 293.26); /* #1B1035 uyari-metin */
-  --border: oklch(0.8731 0.0422 267.65); /* #C9D5F2 cizgi */
-  --input: oklch(0.6339 0.0627 291.05); /* #8A84AE kontrol-cizgi */
-  --ring: oklch(0.2119 0.0695 293.26); /* #1B1035 odak */
-  --card-shadow: 0 24px 50px #1b103514; /* golge-kart (mavi zeminde kartlar gölgesiz ayrılır) */
-  /* WEB-107 öneri token'ları (koro-design `prototipler/ortak/proto.css` "öneri", S1 `yon-s1.css`): temaya bağlı. */
-  --logo-mor: #6c3bf5; /* logo-mor: logonun mor parçaları (gecede açık mor; platforms/web §6) */
-  --secili-zemin: #f0ebfe; /* öneri: seçili satır zemini (kenar çizgisiyle birlikte) */
-  --perde: #1b103566; /* öneri: sheet arka perdesi */
-  --golge-katman: 0 12px 32px #1b10351f; /* öneri: açılır pencere gölgesi */
-  --s1-kapak-cizgi: #1b10351f; /* öneri: kapak kenar çizgisi */
-  --secili-nokta: #ffd23f; /* anahtarın topuzu, seçili radyonun noktası: mor üstünde limon */
-  --kirpma-zemin: #ffffff; /* etkinlik kartında beyaz kadrajların zemini (`koro-kirpma--zemin-ton`) */
-  --gece-kutu: #1b1035; /* koyu yönlendirme kutusu (`koro-yonlendirme__oge--gece`) */
-  --gece-kutu-cizgi: transparent;
-  /* Grafik paleti (öneri): sıra sabit; mor, mandalina, derin mavi, limon, diğer. */
-  --veri-1: #6c3bf5;
-  --veri-2: #e85a2a;
-  --veri-3: #2443d9;
-  --veri-4: #a67c00;
-  --veri-5: #8a84ae;
-  --veri-tek: #6c3bf5; /* tek seri */
-  --veri-iz: #e9f0ff; /* çubuk izi */
-  --veri-esik: #4b4470; /* eşik altı tarama */
-  /* Sıralı mor rampa (öneri), açıktan koyuya; her adım --veri-iz'e karşı ≥ 3:1. */
-  --sirali-1: #8a63f7;
-  --sirali-2: #6c3bf5;
-  --sirali-3: #4e1fd0;
-  --sirali-4: #35139a;
-}
-
-[data-theme='beyaz'],
-[data-theme='mavi'] {
+[data-theme='beyaz'] {
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
-    --background: oklch(0.2119 0.0695 293.26); /* #1B1035 zemin */
-    --foreground: oklch(1 0 0); /* #FFFFFF metin */
-    --card: oklch(0.2674 0.0899 291.82); /* #281A4D zemin-kart */
-    --card-foreground: oklch(1 0 0); /* #FFFFFF metin */
-    --popover: oklch(0.2674 0.0899 291.82); /* #281A4D zemin-kart */
-    --popover-foreground: oklch(1 0 0); /* #FFFFFF metin */
+    --background: oklch(0 0 0); /* #000000 zemin */
+    --foreground: oklch(0.9461 0 0); /* #EDEDED metin */
+    --card: oklch(0.1913 0 0); /* #141414 zemin-kart */
+    --card-foreground: oklch(0.9461 0 0); /* #EDEDED metin */
+    --popover: oklch(0.1913 0 0); /* #141414 zemin-kart */
+    --popover-foreground: oklch(0.9461 0 0); /* #EDEDED metin */
     --primary: oklch(0.7652 0.1336 294.27); /* #B8A1FF vurgu-metin */
-    --primary-foreground: oklch(0.2119 0.0695 293.26); /* #1B1035 gece */
-    --secondary: oklch(0.3122 0.0991 291.53); /* #33245E zemin-ton */
-    --secondary-foreground: oklch(1 0 0); /* #FFFFFF metin */
-    --muted: oklch(0.3122 0.0991 291.53); /* #33245E zemin-ton */
-    --muted-foreground: oklch(0.828 0.0588 293.81); /* #C8C0EA metin-ikincil */
-    --accent: oklch(0.3122 0.0991 291.53); /* #33245E zemin-ton */
-    --accent-foreground: oklch(1 0 0); /* #FFFFFF metin */
+    --primary-foreground: oklch(0.1448 0 0); /* #0A0A0A gece */
+    --secondary: oklch(0.2264 0 0); /* #1C1C1C zemin-ton */
+    --secondary-foreground: oklch(0.9461 0 0); /* #EDEDED metin */
+    --muted: oklch(0.2264 0 0); /* #1C1C1C zemin-ton */
+    --muted-foreground: oklch(0.7155 0 0); /* #A3A3A3 metin-ikincil */
+    --accent: oklch(0.2264 0 0); /* #1C1C1C zemin-ton */
+    --accent-foreground: oklch(0.9461 0 0); /* #EDEDED metin */
     --destructive: oklch(0.7548 0.1509 37.86); /* #FF8A66 hata */
-    --destructive-foreground: oklch(0.2119 0.0695 293.26); /* #1B1035 hata-ustu */
+    --destructive-foreground: oklch(0.1448 0 0); /* #0A0A0A hata-ustu */
     --success: oklch(0.744 0.1314 271.88); /* #8FA6FF basari */
-    --success-foreground: oklch(0.2119 0.0695 293.26); /* #1B1035 basari-ustu */
-    --warning: oklch(0.3131 0.0454 89.99); /* #3A3014 uyari-zemin */
-    --warning-foreground: oklch(0.8789 0.1617 90.94); /* #FFD23F uyari-metin */
-    --border: oklch(0.4004 0.1032 292.05); /* #4A3B7A cizgi */
-    --input: oklch(0.6825 0.0894 292.13); /* #9A8FCC kontrol-cizgi */
+    --success-foreground: oklch(0.1448 0 0); /* #0A0A0A basari-ustu */
+    --warning: oklch(0.2686 0 0); /* #262626 uyari-zemin */
+    --warning-foreground: oklch(0.9461 0 0); /* #EDEDED uyari-metin */
+    --border: oklch(0.3012 0 0); /* #2E2E2E cizgi */
+    --input: oklch(0.5795 0 0); /* #7A7A7A kontrol-cizgi */
     --ring: oklch(0.8789 0.1617 90.94); /* #FFD23F odak */
     --card-shadow: 0 24px 50px #00000066; /* golge-kart */
-    /* WEB-107 öneri token'ları (gece). */
+    /* WEB-107 öneri token'ları (gece; koro-design `prototipler/ortak/proto.css`, v1.2). */
     --logo-mor: #a88cf9;
-    --secili-zemin: #3a2a6e;
+    --secili-zemin: #262626;
     --perde: #000000a6;
     --golge-katman: 0 12px 32px #00000066;
     --s1-kapak-cizgi: #ffffff29;
-    --secili-nokta: #1b1035; /* lavanta üstünde koyu: 8,17:1 (limon 1,52:1) */
+    --secili-nokta: #0a0a0a; /* lavanta üstünde koyu (limon 1,52:1 kalıyordu) */
     --kirpma-zemin: #ffffff;
-    --gece-kutu: #33245e;
-    --gece-kutu-cizgi: #4a3b7a;
+    --gece-kutu: #141414; /* gecede kutu kart yüzeyi + çizgi (koro-design `yon-s1.css`) */
+    --gece-kutu-cizgi: #2e2e2e;
+    /* Grafik paleti (kategorik, sıra sabit): mor, mandalina, derin mavi, limon, diğer. */
     --veri-1: #8f6bff;
     --veri-2: #f2622f;
     --veri-3: #6a86ff;
-    --veri-4: #b88c10;
-    --veri-5: #9a8fcc;
+    --veri-4: #d4a918;
+    --veri-5: #8a8a8a;
     --veri-tek: #b8a1ff;
-    --veri-iz: #33245e;
-    --veri-esik: #c8c0ea;
+    --veri-iz: #262626;
+    --veri-esik: #a3a3a3;
     --sirali-1: #8e6cf0;
     --sirali-2: #a88cf9;
     --sirali-3: #c2b0ff;
@@ -180,48 +130,49 @@
 /* Sistem tercihinden bağımsız gece teması: yukarıdaki koyu bloğun aynısı (`theme.test.ts` eşitliği denetler). */
 [data-theme='gece'] {
   color-scheme: dark;
-  --background: oklch(0.2119 0.0695 293.26); /* #1B1035 zemin */
-  --foreground: oklch(1 0 0); /* #FFFFFF metin */
-  --card: oklch(0.2674 0.0899 291.82); /* #281A4D zemin-kart */
-  --card-foreground: oklch(1 0 0); /* #FFFFFF metin */
-  --popover: oklch(0.2674 0.0899 291.82); /* #281A4D zemin-kart */
-  --popover-foreground: oklch(1 0 0); /* #FFFFFF metin */
+  --background: oklch(0 0 0); /* #000000 zemin */
+  --foreground: oklch(0.9461 0 0); /* #EDEDED metin */
+  --card: oklch(0.1913 0 0); /* #141414 zemin-kart */
+  --card-foreground: oklch(0.9461 0 0); /* #EDEDED metin */
+  --popover: oklch(0.1913 0 0); /* #141414 zemin-kart */
+  --popover-foreground: oklch(0.9461 0 0); /* #EDEDED metin */
   --primary: oklch(0.7652 0.1336 294.27); /* #B8A1FF vurgu-metin */
-  --primary-foreground: oklch(0.2119 0.0695 293.26); /* #1B1035 gece */
-  --secondary: oklch(0.3122 0.0991 291.53); /* #33245E zemin-ton */
-  --secondary-foreground: oklch(1 0 0); /* #FFFFFF metin */
-  --muted: oklch(0.3122 0.0991 291.53); /* #33245E zemin-ton */
-  --muted-foreground: oklch(0.828 0.0588 293.81); /* #C8C0EA metin-ikincil */
-  --accent: oklch(0.3122 0.0991 291.53); /* #33245E zemin-ton */
-  --accent-foreground: oklch(1 0 0); /* #FFFFFF metin */
+  --primary-foreground: oklch(0.1448 0 0); /* #0A0A0A gece */
+  --secondary: oklch(0.2264 0 0); /* #1C1C1C zemin-ton */
+  --secondary-foreground: oklch(0.9461 0 0); /* #EDEDED metin */
+  --muted: oklch(0.2264 0 0); /* #1C1C1C zemin-ton */
+  --muted-foreground: oklch(0.7155 0 0); /* #A3A3A3 metin-ikincil */
+  --accent: oklch(0.2264 0 0); /* #1C1C1C zemin-ton */
+  --accent-foreground: oklch(0.9461 0 0); /* #EDEDED metin */
   --destructive: oklch(0.7548 0.1509 37.86); /* #FF8A66 hata */
-  --destructive-foreground: oklch(0.2119 0.0695 293.26); /* #1B1035 hata-ustu */
+  --destructive-foreground: oklch(0.1448 0 0); /* #0A0A0A hata-ustu */
   --success: oklch(0.744 0.1314 271.88); /* #8FA6FF basari */
-  --success-foreground: oklch(0.2119 0.0695 293.26); /* #1B1035 basari-ustu */
-  --warning: oklch(0.3131 0.0454 89.99); /* #3A3014 uyari-zemin */
-  --warning-foreground: oklch(0.8789 0.1617 90.94); /* #FFD23F uyari-metin */
-  --border: oklch(0.4004 0.1032 292.05); /* #4A3B7A cizgi */
-  --input: oklch(0.6825 0.0894 292.13); /* #9A8FCC kontrol-cizgi */
+  --success-foreground: oklch(0.1448 0 0); /* #0A0A0A basari-ustu */
+  --warning: oklch(0.2686 0 0); /* #262626 uyari-zemin */
+  --warning-foreground: oklch(0.9461 0 0); /* #EDEDED uyari-metin */
+  --border: oklch(0.3012 0 0); /* #2E2E2E cizgi */
+  --input: oklch(0.5795 0 0); /* #7A7A7A kontrol-cizgi */
   --ring: oklch(0.8789 0.1617 90.94); /* #FFD23F odak */
   --card-shadow: 0 24px 50px #00000066; /* golge-kart */
-  /* WEB-107 öneri token'ları (gece). */
+  /* WEB-107 öneri token'ları (gece; koro-design `prototipler/ortak/proto.css`, v1.2). */
   --logo-mor: #a88cf9;
-  --secili-zemin: #3a2a6e;
+  --secili-zemin: #262626;
   --perde: #000000a6;
   --golge-katman: 0 12px 32px #00000066;
   --s1-kapak-cizgi: #ffffff29;
-  --secili-nokta: #1b1035; /* lavanta üstünde koyu: 8,17:1 (limon 1,52:1) */
+  --secili-nokta: #0a0a0a; /* lavanta üstünde koyu (limon 1,52:1 kalıyordu) */
   --kirpma-zemin: #ffffff;
-  --gece-kutu: #33245e;
-  --gece-kutu-cizgi: #4a3b7a;
+  --gece-kutu: #141414; /* gecede kutu kart yüzeyi + çizgi (koro-design `yon-s1.css`) */
+  --gece-kutu-cizgi: #2e2e2e;
+  /* Grafik paleti (kategorik, sıra sabit): mor, mandalina, derin mavi, limon, diğer. */
   --veri-1: #8f6bff;
   --veri-2: #f2622f;
   --veri-3: #6a86ff;
-  --veri-4: #b88c10;
-  --veri-5: #9a8fcc;
+  --veri-4: #d4a918;
+  --veri-5: #8a8a8a;
   --veri-tek: #b8a1ff;
-  --veri-iz: #33245e;
-  --veri-esik: #c8c0ea;
+  --veri-iz: #262626;
+  --veri-esik: #a3a3a3;
   --sirali-1: #8e6cf0;
   --sirali-2: #a88cf9;
   --sirali-3: #c2b0ff;
@@ -236,14 +187,14 @@
   --koro-mor: #6c3bf5;
   --koro-mor-ustu: #ffffff;
   --koro-mandalina: #ff6b3d;
-  --koro-mandalina-ustu: #1b1035;
+  --koro-mandalina-ustu: #0a0a0a;
   --koro-limon: #ffd23f;
-  --koro-limon-ustu: #1b1035;
+  --koro-limon-ustu: #0a0a0a;
   --koro-derin-mavi: #2443d9;
   --koro-derin-mavi-ustu: #ffffff;
-  --koro-gece: #1b1035;
+  --koro-gece: #0a0a0a;
   --koro-gece-ustu: #ffffff;
-  --koro-gece-yumusak: #4b4470; /* koro-design gece-yumusak: geçmiş/iptal biletin üst sayfası (WEB-110) */
+  --koro-gece-yumusak: #4d4d4d; /* koro-design gece-yumusak: geçmiş/iptal biletin üst sayfası (WEB-110) */
   --koro-acik-mavi: #e9f0ff;
   --koro-beyaz: #ffffff; /* beyaz: kırpma kapağın temadan bağımsız zemini (DS `koro-kirpma`) */
 }

@@ -25,7 +25,7 @@ describe('PWA tema token’ları', () => {
     },
   );
 
-  it('üç tema aynı token kümesini taşır; gece bloğu sistem koyu bloğunun aynısı (WEB-093)', () => {
+  it('iki tema aynı token kümesini taşır; gece bloğu sistem koyu bloğunun aynısı (WEB-093, WEB-165)', () => {
     const block = (selector: string) => {
       const start = css.indexOf(`${selector} {`);
       expect(start, selector).toBeGreaterThan(-1);
@@ -35,17 +35,17 @@ describe('PWA tema token’ları', () => {
       );
     };
     const beyaz = block("[data-theme='beyaz']");
-    const mavi = block("[data-theme='mavi']");
     const sistemGece = block(':root:not([data-theme])');
     const gece = block("[data-theme='gece']");
     expect(Object.keys(beyaz).length).toBeGreaterThan(20);
-    expect(Object.keys(mavi).sort()).toEqual(
+    expect(gece).toEqual(sistemGece);
+    expect(Object.keys(gece).sort()).toEqual(
       Object.keys(beyaz)
         .filter((k) => k !== '--radius')
         .sort(),
     );
-    expect(gece).toEqual(sistemGece);
-    expect(Object.keys(gece).sort()).toEqual(Object.keys(mavi).sort());
+    // Mavi tema kalktı (koro-design v1.2): bloğu geri gelmesin; eski `data-theme="mavi"` `:root` (beyaz) ile kalır.
+    expect(css).not.toContain("[data-theme='mavi']");
   });
 
   it('oklch → sRGB onaltılık', () => {
