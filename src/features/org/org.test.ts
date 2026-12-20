@@ -256,6 +256,35 @@ describe('rol ipuçları (yetki kararı değil)', () => {
       ).map((o) => o.name),
     ).toEqual(['Alfa', 'Zeta']);
   });
+
+  it('managedOrgs: kulüpte üniversitenin kısa adı (yoksa adı) ayırıcı; aynı adlar üniversiteye göre (WEB-178 K12)', () => {
+    const club = (id: string, university?: { name: string; short_name?: string }) =>
+      ({
+        membership_id: id,
+        org: {
+          org_id: id,
+          kind: 'club',
+          name: 'Robotik Kulübü',
+          ...(university ? { university: { university_id: `u-${id}`, ...university } } : {}),
+        },
+        role: 'club_admin',
+        status: 'active',
+      }) as MyMembershipDTO;
+    expect(
+      managedOrgs(
+        [
+          club('a', { name: 'Orta Doğu Teknik Üniversitesi', short_name: 'ODTÜ' }),
+          club('b', { name: 'Ege Üniversitesi' }),
+          club('c'),
+        ],
+        'club',
+      ),
+    ).toEqual([
+      { orgId: 'c', name: 'Robotik Kulübü', role: 'club_admin' },
+      { orgId: 'b', name: 'Robotik Kulübü', role: 'club_admin', university: 'Ege Üniversitesi' },
+      { orgId: 'a', name: 'Robotik Kulübü', role: 'club_admin', university: 'ODTÜ' },
+    ]);
+  });
 });
 
 describe('liste süzgeçleri', () => {

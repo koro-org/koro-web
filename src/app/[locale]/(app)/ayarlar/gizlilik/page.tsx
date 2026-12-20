@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
+import { HashFocus } from '@/components/hash-focus';
 import { getCurrentUser } from '@/features/auth/server/current-user';
 import { noticeAudience } from '@/features/consent/notices';
 import { AccessGrants, CompanyBlocks } from '@/features/kvkk/components/access-grants';
@@ -37,7 +38,9 @@ export const generateMetadata = titleMetadata('settings.sections.privacy.title')
  * rızalar ve geri çekme, `listMyConsents`) ve Şirket erişimleri (`#sirket-erisimleri`; erişim izinleri + engellenen
  * şirketler). Eski `/ayarlar/izinler` ve `/ayarlar/erisim-izinleri` 308 ile çapalarına. Öğrenci doğrulaması yoksa
  * görünürlük yerine doğrulama notu; izinler ve erişimler yine açık (KVKK hakları doğrulamaya bağlı değil). Doğum
- * tarihi istemi bu sayfayı örtmez (rızaların geri çekilmesi; `isBirthDateExemptPath`).
+ * tarihi istemi bu sayfayı örtmez (rızaların geri çekilmesi; `isBirthDateExemptPath`). Panelin "Profilimi görebilen
+ * şirketler" kısayolu (`ACCESS_GRANTS_PATH`) doğrudan Şirket erişimleri bölümünü açar: yükleniyor ekranından sonra da
+ * çapaya kaydırılır ve başlığa odaklanılır (`HashFocus`, WEB-178).
  */
 export default async function Page({ params }: LocaleParams) {
   await initLocale(params);
@@ -52,6 +55,7 @@ export default async function Page({ params }: LocaleParams) {
   const activeGrant = grants.items.some((g) => g.status === 'active');
   return (
     <SettingsPage title={t('settings.title')}>
+      <HashFocus ids={[CONSENTS_SECTION_ID, ACCESS_GRANTS_SECTION_ID]} />
       <section aria-labelledby="gorunurluk" className="pt-8">
         <BolumBasligi id="gorunurluk">{t('page.visibility')}</BolumBasligi>
         {privacy ? (

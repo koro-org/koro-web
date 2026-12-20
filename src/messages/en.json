@@ -2012,7 +2012,12 @@
         "kvkk": "My personal data requests",
         "settings": "All settings",
         "admin": "Platform administration",
-        "createCompany": "Register your company"
+        "createCompany": "Register your company",
+        "orgPanel": {
+          "club": "{count, plural, one {Manage your club} other {Manage your clubs}}",
+          "company": "Go to company panel",
+          "university": "Go to university panel"
+        }
       }
     },
     "account": {
@@ -3964,10 +3969,15 @@
       "hoursAgo": "{count} h",
       "unreadPrefix": "Unread: ",
       "allReadDone": "Your notifications are marked as read.",
-      "emptyBody": "Follow a club and its event news shows up here.",
       "discoverClubs": "Discover clubs",
       "loading": "Loading notifications",
-      "error": "Notifications could not be loaded."
+      "error": "Notifications could not be loaded.",
+      "emptyBodies": {
+        "discover": "Follow a club and its event news shows up here.",
+        "allOff": "You turned off notifications for the clubs you follow. Turn them on for the clubs you want news from.",
+        "quiet": "News from the clubs you follow shows up here."
+      },
+      "manageNotifications": "Manage notifications"
     }
   },
   "me": {
@@ -4166,7 +4176,7 @@
       "error": "Your clubs could not be loaded.",
       "notifications": "Notifications",
       "notificationsOf": "{name} notifications",
-      "autoFollowNote": "You may not be able to drop follows that come from a membership or your university without changing club or university.",
+      "autoFollowNote": "A follow that comes “from your membership” ends with the membership. Clubs you followed yourself stay until you unfollow them.",
       "muted": "Muted",
       "unmuteDone": "Unmuted. You'll see this club's events again.",
       "membership": {
@@ -4184,7 +4194,7 @@
       "leave": {
         "trigger": "Leave membership",
         "title": "Leave this membership?",
-        "description": "You won't see the club's member-only posts anymore. You can send a new membership request later.",
+        "description": "You won't see the club's member-only posts anymore. A follow that came from the membership ends too; if you followed the club yourself, you keep following it. You can send a new membership request later.",
         "done": "You left the membership."
       },
       "withdraw": {
@@ -4448,7 +4458,9 @@
         "club": "My clubs",
         "company": "My companies",
         "university": "My universities"
-      }
+      },
+      "failed": "Your organizations could not be loaded.",
+      "retry": "Try again"
     },
     "picker": {
       "titles": {

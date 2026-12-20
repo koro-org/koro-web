@@ -59,13 +59,29 @@ export function sellerManagerHint(role: string | undefined): boolean {
   return !(role && (SELLER_READ_ONLY_ROLES as readonly string[]).includes(role));
 }
 
-/** Org seçici: bu türdeki etkin üyeliklerden yönetim rolü taşıyanlar (ada göre sıralı). */
+/**
+ * Org seçici: bu türdeki etkin üyeliklerden yönetim rolü taşıyanlar (ada, sonra üniversiteye göre sıralı). Kulüpte
+ * üniversitenin kısa adı (yoksa adı) ayırıcıdır: iki üniversitenin aynı adlı kulübü seçmeden ayırt edilir (WEB-178,
+ * UX R-008 K12/E10). Rol, satırda görev adı olarak gösterilir; erişim kararı değildir.
+ */
 export function managedOrgs(memberships: readonly MyMembershipDTO[], kind: PanelKind) {
   return memberships
     .filter((m) => m.status === 'active' && m.org.kind === kind)
     .filter((m) => (MANAGER_ROLES[kind] as readonly string[]).includes(m.role))
-    .map((m) => ({ orgId: m.org.org_id, name: m.org.name, role: m.role }))
-    .sort((a, b) => a.name.localeCompare(b.name, 'tr'));
+    .map((m) => {
+      const university = m.org.university?.short_name || m.org.university?.name;
+      return {
+        orgId: m.org.org_id,
+        name: m.org.name,
+        role: m.role,
+        ...(university ? { university } : {}),
+      };
+    })
+    .sort(
+      (a, b) =>
+        a.name.localeCompare(b.name, 'tr') ||
+        (a.university ?? '').localeCompare(b.university ?? '', 'tr'),
+    );
 }
 
 /**

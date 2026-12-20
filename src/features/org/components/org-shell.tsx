@@ -91,8 +91,7 @@ export async function OrgShell({ ctx, children }: { ctx: OrgContext; children: R
   const groups: SwitcherGroup[] = SWITCHER_KINDS.map((kind) => ({
     kind,
     orgs: managedOrgs(memberships.items, kind).map((org) => ({
-      orgId: org.orgId,
-      name: org.name,
+      ...org,
       href: orgPanelPaths(kind, org.orgId).home,
     })),
   }));
@@ -118,6 +117,7 @@ export async function OrgShell({ ctx, children }: { ctx: OrgContext; children: R
             ...(logo ? { logo } : {}),
           }}
           groups={groups}
+          failed={memberships.failed}
           personalHref={DASHBOARD_PATH}
         />
       }

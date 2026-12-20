@@ -34,17 +34,21 @@ async function quietly<T>(read: () => Promise<T>): Promise<T | undefined> {
   }
 }
 
-/** Kurum seçicinin listesi: oturumdaki kullanıcının etkin üyelikleri (ilk sayfa; seçici sayfasıyla aynı okuma). */
+/**
+ * Kurum seçicinin listesi: oturumdaki kullanıcının etkin üyelikleri (ilk sayfa; seçici sayfasıyla aynı okuma).
+ * `failed`: liste okunamadı; seçici bunu "hiç kurum yok"tan ayırır ve yeniden denemeyi sunar (WEB-178, K12).
+ */
 export async function loadSwitcherMemberships(): Promise<{
   items: readonly MyMembershipDTO[];
   more: boolean;
+  failed: boolean;
 }> {
   const page = await quietly(() =>
     fetchMine<listMyMembershipsResponse>(
       getListMyMembershipsUrl({ status: 'active', limit: listMyMembershipsQueryLimitMax }),
     ),
   );
-  return { items: page?.items ?? [], more: Boolean(page?.next_cursor) };
+  return { items: page?.items ?? [], more: Boolean(page?.next_cursor), failed: !page };
 }
 
 /**

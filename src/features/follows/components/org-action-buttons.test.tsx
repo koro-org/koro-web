@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import {
   getFollowOrgMockHandler,
+  getListMyOrgRelationsMockHandler,
   getMuteOrgMockHandler,
   getUnfollowOrgMockHandler,
 } from '@/lib/api/generated/endpoints/feed/feed.msw';
@@ -101,5 +102,57 @@ describe('OrgActionButtons', () => {
     expect(screen.getByRole('button', { name: 'Takip et' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Sessize al' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Kuruluşu şikâyet et' })).toBeNull();
+  });
+
+  describe('WEB-178 E9: düğmeler aynı ilişkiyi paylaşır', () => {
+    it('hemen etkin üyelikten sonra ilişki sunucudan okunur; takip düğmesi “Takip et” önermez', async () => {
+      const reads: string[] = [];
+      server.use(
+        getJoinClubMockHandler({ membership_id: 'm1', status: 'active' }),
+        getListMyOrgRelationsMockHandler(({ request }) => {
+          reads.push(new URL(request.url).searchParams.getAll('org_id').join(','));
+          return {
+            items: [{ org_id: ORG, following: true, muted: false, membership_status: 'active' }],
+          };
+        }),
+      );
+      const user = userEvent.setup();
+      renderWithProviders(<OrgActionButtons orgId={ORG} joinable layout="header" name="Robotik" />);
+      expect(screen.getByRole('button', { name: 'Takip et' })).toBeTruthy();
+      await user.click(screen.getByRole('button', { name: 'Kulübe katıl' }));
+      expect(await screen.findByText('Artık bu kulübün üyesisin.')).toBeTruthy();
+      expect(await screen.findByRole('button', { name: 'Takip ediliyor' })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Takip et' })).toBeNull();
+      expect(reads).toEqual([ORG]);
+    });
+
+    it('ilişki okunamazsa üyelikten takip varsayılmaz, düğmeler olduğu gibi kalır', async () => {
+      server.use(
+        getJoinClubMockHandler({ membership_id: 'm1', status: 'active' }),
+        problem('get', '/api/v1/me/org-relations', { status: 500, code: 'internal' }),
+      );
+      const user = userEvent.setup();
+      renderWithProviders(<OrgActionButtons orgId={ORG} joinable />);
+      await user.click(screen.getByRole('button', { name: 'Kulübe katıl' }));
+      expect(await screen.findByText('Artık bu kulübün üyesisin.')).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Takip et' })).toBeTruthy();
+    });
+
+    it('onay bekleyen istek takibi değiştirmez; ilişki okunmaz', async () => {
+      const reads: string[] = [];
+      server.use(
+        getJoinClubMockHandler({ membership_id: 'm1', status: 'pending' }),
+        getListMyOrgRelationsMockHandler(() => {
+          reads.push('read');
+          return { items: [] };
+        }),
+      );
+      const user = userEvent.setup();
+      renderWithProviders(<OrgActionButtons orgId={ORG} joinable />);
+      await user.click(screen.getByRole('button', { name: 'Kulübe katıl' }));
+      expect(await screen.findByText(/onaylayınca üye olursun/)).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Takip et' })).toBeTruthy();
+      expect(reads).toEqual([]);
+    });
   });
 });

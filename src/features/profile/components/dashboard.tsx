@@ -6,6 +6,8 @@ import { buttonVariants } from '@/components/ui/button';
 import { SectionCard } from '@/components/ui/card';
 import { DescriptionList } from '@/components/ui/description-list';
 import { Notice } from '@/components/ui/notice';
+import { areaLinks } from '@/features/auth/areas';
+import { MANAGER_ROLES } from '@/features/org/roles';
 import { ForYou } from '@/features/recommendations/components/for-you';
 import { Link } from '@/i18n/navigation';
 import type { MeDTO, MyEduVerificationDTO } from '@/lib/api/generated/model';
@@ -31,6 +33,10 @@ import { StudentSummary } from './student-summary';
  * kim olduğun, e-posta ve öğrenci doğrulaması, iki adımlı doğrulama,
  * doğrulanmış öğrencide "Senin için" önerileri (BE-174; kendi deliğinde, Go 403/hata → bölüm yok), hızlı bağlantılar
  * (platform rolü varsa yönetim paneli). Yalnız gösterim; menü ipuçları (`capabilities`) yetki sayılmaz, her eylemi Go denetler.
+ *
+ * Kurum geçişi (WEB-178, UX `sirket-kurum-paneli`): yönetim rolü taşıdığın her kurum türü için hızlı bağlantıların
+ * başında "Kulübünü yönet" / "Şirket paneline git" / "Üniversite paneline git" (hesap menüsüyle aynı ipucu, `areaLinks`;
+ * tek kurumda seçici doğrudan o kurumun paneline gider). Yeni şirket kaydı ızgaranın altında ikincil bağlantı.
  */
 export async function Dashboard({ me, edu }: { me: MeDTO; edu: MyEduVerificationDTO | null }) {
   const [t, format] = await Promise.all([getTranslations('profile.dashboard'), getFormatter()]);
@@ -39,6 +45,13 @@ export async function Dashboard({ me, edu }: { me: MeDTO; edu: MyEduVerification
   const needsVerification = isStudent && me.student.status !== 'verified';
   const pendingDocument = edu?.status === 'pending' || !!edu?.pending_document;
   const summary = isStudent ? <StudentSummary isMinor={me.is_minor} /> : null;
+  const orgAreas = areaLinks(me).flatMap((area) =>
+    area.key === 'admin' ? [] : [{ ...area, kind: area.key }],
+  );
+  const managed = (kind: keyof typeof MANAGER_ROLES) =>
+    me.memberships.filter(
+      (m) => m.org_kind === kind && (MANAGER_ROLES[kind] as readonly string[]).includes(m.role),
+    ).length;
   return (
     <>
       <p className="text-lg text-muted-foreground">{t('greeting', { name: me.first_name })}</p>
@@ -102,6 +115,13 @@ export async function Dashboard({ me, edu }: { me: MeDTO; edu: MyEduVerification
       <nav aria-labelledby="dashboard-links">
         <h2 id="dashboard-links">{t('linksTitle')}</h2>
         <ul className="grid list-none gap-2 p-0 sm:grid-cols-2 lg:grid-cols-3 [&_a]:flex [&_a]:min-h-11 [&_a]:items-center [&_a]:rounded-lg [&_a]:border [&_a]:bg-card [&_a]:px-4 [&_a]:py-3 [&_a]:font-medium [&_a]:no-underline [&_a:hover]:bg-accent">
+          {orgAreas.map((area) => (
+            <li key={area.kind}>
+              <Link href={area.href}>
+                {t(`links.orgPanel.${area.kind}`, { count: managed(area.kind) })}
+              </Link>
+            </li>
+          ))}
           <li>
             <Link href={PROFILE_PATH}>{t('links.profile')}</Link>
           </li>
@@ -135,12 +155,6 @@ export async function Dashboard({ me, edu }: { me: MeDTO; edu: MyEduVerification
           <li>
             <Link href={SETTINGS_PATH}>{t('links.settings')}</Link>
           </li>
-          {/* Şirket kaydı (WEB-036) ipucu: reşit ve platform rolü olmayan hesaba (03 k-cmp); karar Go'da. */}
-          {!me.is_minor && me.platform_roles.length === 0 ? (
-            <li>
-              <Link href={COMPANY_CREATE_PATH}>{t('links.createCompany')}</Link>
-            </li>
-          ) : null}
           {/* Platform rolü yalnız menü ipucu: yönetim paneli her istekte Go'nun kararını çizer (WEB-015). */}
           {me.platform_roles.length > 0 ? (
             <li>
@@ -148,6 +162,13 @@ export async function Dashboard({ me, edu }: { me: MeDTO; edu: MyEduVerification
             </li>
           ) : null}
         </ul>
+        {/* Şirket kaydı (WEB-036) ipucu: reşit ve platform rolü olmayan hesaba (03 k-cmp); karar Go'da. Kurum
+            geçişinin önüne geçmesin diye ızgaranın dışında, ikincil bağlantı (WEB-178). */}
+        {!me.is_minor && me.platform_roles.length === 0 ? (
+          <p className="mt-3 mb-0 text-sm">
+            <Link href={COMPANY_CREATE_PATH}>{t('links.createCompany')}</Link>
+          </p>
+        ) : null}
       </nav>
     </>
   );
