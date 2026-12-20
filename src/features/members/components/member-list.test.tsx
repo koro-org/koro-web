@@ -2,6 +2,7 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
+import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -9,7 +10,7 @@ import {
   getChangeOrgMemberRoleMockHandler,
   getRemoveOrgMemberMockHandler,
 } from '@/lib/api/generated/endpoints/orgs/orgs.msw';
-import type { MemberDTO } from '@/lib/api/generated/model';
+import type { MemberDTO, MemberList } from '@/lib/api/generated/model';
 import { MEMBERSHIPS_PATH } from '@/lib/routes';
 import { navigationMock } from '@/test/navigation-mock';
 import { recorder, server } from '@/test/msw';
@@ -250,14 +251,30 @@ describe('üye bulma ve yetki işlemleri (WEB-177, kulup-uyeler)', () => {
     }),
   ];
 
-  it('ad araması listenin başında; yazdıkça süzer, sonuç sayısını duyurur, adrese yazılmaz', async () => {
+  /** `POST …/members/search` taklidi: gövdeleri kaydeder, sonucu işlevden verir. */
+  function searchHandler(reply: (body: Record<string, unknown>) => Response | object) {
+    const bodies: Record<string, unknown>[] = [];
+    server.use(
+      http.post('*/api/v1/orgs/:orgId/members/search', async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>;
+        bodies.push(body);
+        const out = reply(body);
+        return out instanceof Response ? out : HttpResponse.json(out);
+      }),
+    );
+    return bodies;
+  }
+
+  it('ad araması listenin başında; iki harften sonra beklemeli olarak Go’da, süzgeçle, ad adrese yazılmaz', async () => {
+    const bodies = searchHandler(() => ({ items: [people[0]] }));
     renderWithProviders(
       <MemberListView
         orgId={ORG}
         kind="club"
         actor={CLUB_ADMIN}
-        filter={{}}
+        filter={{ status: 'active', role: 'club_admin' }}
         first={{ items: people }}
+        pageSize={100}
       />,
     );
     const user = userEvent.setup();
@@ -265,26 +282,28 @@ describe('üye bulma ve yetki işlemleri (WEB-177, kulup-uyeler)', () => {
     // Arama kutusu ilk üyeden önce gelir.
     const first = screen.getAllByRole('article')[0]!;
     expect(box.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    await user.type(box, 'isil');
+    await user.type(box, 'ı');
+    expect(screen.getByRole('status').textContent).toBe('Aramak için en az 2 harf yaz.');
+    expect(screen.getAllByRole('article')).toHaveLength(3);
+    await user.type(box, 'şıl  ');
+    expect(screen.getByRole('status').textContent).toBe('Aranıyor…');
+    await vi.waitFor(() => expect(screen.getByRole('status').textContent).toBe('1 kişi bulundu.'));
     expect(screen.getAllByRole('article').map((a) => a.getAttribute('aria-labelledby'))).toEqual([
       `member-${people[0]!.membership_id}`,
     ]);
-    expect(screen.getByRole('status').textContent).toBe('1 kişi bulundu.');
-    await user.clear(box);
-    await user.type(box, 'zeynep');
-    expect(screen.queryAllByRole('article')).toHaveLength(0);
-    expect(screen.getByRole('status').textContent).toBe('Bu adla kimse yok.');
+    // Yazarken her harfe istek yok: tek gövde, boşluklar kırpılmış, süzgeç ve sayfa boyu aynı.
+    expect(bodies).toEqual([{ q: 'ışıl', limit: 100, status: 'active', role: 'club_admin' }]);
     expect(navigationMock.router.replace).not.toHaveBeenCalled();
     expect(navigationMock.router.push).not.toHaveBeenCalled();
+    // Kutu boşalınca sunucudan gelen liste geri gelir.
+    await user.clear(box);
+    expect(screen.getAllByRole('article')).toHaveLength(3);
+    expect(screen.getByRole('status').textContent).toBe('');
   });
 
-  it('daha fazla sayfa varsa aramanın yüklenen kişilerle sınırlı olduğunu söyler; devamı aynı boyda okunur', async () => {
-    const urls: string[] = [];
-    server.use(
-      http.get('*/api/v1/orgs/:orgId/members', ({ request }) => {
-        urls.push(request.url);
-        return HttpResponse.json({ items: [] });
-      }),
+  it('seyrek eşleşmede boş sayfa + imleç: “daha fazla” kalır, devamı aynı sorgu ve imleçle gövdede', async () => {
+    const bodies = searchHandler((body) =>
+      body.cursor ? { items: [people[2]] } : { items: [], next_cursor: 'c-kaya' },
     );
     renderWithProviders(
       <MemberListView
@@ -293,17 +312,80 @@ describe('üye bulma ve yetki işlemleri (WEB-177, kulup-uyeler)', () => {
         actor={CLUB_ADMIN}
         filter={{}}
         first={{ items: people, next_cursor: 'c2' }}
-        pageSize={100}
       />,
     );
     const user = userEvent.setup();
     await user.type(screen.getByRole('searchbox', { name: 'Ada göre ara' }), 'kaya');
-    expect(screen.getByRole('status').textContent).toMatch(
-      /^Yüklenen 3 kişi arasında 1 kişi bulundu\. Daha fazla göstererek/,
+    await vi.waitFor(() =>
+      expect(screen.getByRole('status').textContent).toBe(
+        'Şimdiye dek bu adla kimse bulunmadı. Daha fazla göstererek aramayı sürdürebilirsin.',
+      ),
     );
+    expect(screen.queryAllByRole('article')).toHaveLength(0);
     await user.click(screen.getByRole('button', { name: 'Daha fazla göster' }));
-    await vi.waitFor(() => expect(urls).toHaveLength(1));
-    expect(new URL(urls[0]!).searchParams.get('limit')).toBe('100');
+    expect(await screen.findByRole('article', { name: 'Ece Kaya' })).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toBe('1 kişi bulundu.');
+    expect(bodies).toEqual([
+      { q: 'kaya', limit: 25 },
+      { q: 'kaya', limit: 25, cursor: 'c-kaya' },
+    ]);
+  });
+
+  it('429 kibar bir “bekle” iletisi, satırlar gizlenir; öteki hata sözleşme metni', async () => {
+    searchHandler((body) =>
+      body.q === 'kaya'
+        ? HttpResponse.json(
+            { type: 'urn:koro:problem:rate_limited', status: 429, code: 'rate_limited' },
+            { status: 429, headers: { 'Retry-After': '30' } },
+          )
+        : HttpResponse.json({ status: 503, code: 'unavailable' }, { status: 503 }),
+    );
+    renderWithProviders(
+      <MemberListView
+        orgId={ORG}
+        kind="university"
+        actor={{ role: 'university_rep', platformAdmin: false }}
+        filter={{}}
+        first={{ items: people }}
+      />,
+    );
+    const user = userEvent.setup();
+    const box = screen.getByRole('searchbox', { name: 'Ada göre ara' });
+    await user.type(box, 'kaya');
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Kısa sürede çok arama yaptın. Biraz bekleyip yeniden dene.',
+    );
+    expect(screen.queryAllByRole('article')).toHaveLength(0);
+    await user.clear(box);
+    await user.type(box, 'deniz');
+    await vi.waitFor(() =>
+      expect(screen.getByRole('alert').textContent).not.toBe(
+        'Kısa sürede çok arama yaptın. Biraz bekleyip yeniden dene.',
+      ),
+    );
+  });
+
+  it('sayfa sunucuda yenilenince (satır eylemi sonrası) arama yeniden koşar', async () => {
+    const bodies = searchHandler(() => ({ items: [people[1]] }));
+    // Sunucunun yeni ilk sayfası (`router.refresh()`): aynı veri, yeni nesne.
+    function Refreshing() {
+      const [first, setFirst] = useState<MemberList>({ items: people });
+      return (
+        <>
+          <button type="button" onClick={() => setFirst({ items: [...people] })}>
+            yenile
+          </button>
+          <MemberListView orgId={ORG} kind="club" actor={CLUB_ADMIN} filter={{}} first={first} />
+        </>
+      );
+    }
+    renderWithProviders(<Refreshing />);
+    const user = userEvent.setup();
+    await user.type(screen.getByRole('searchbox', { name: 'Ada göre ara' }), 'deniz');
+    await vi.waitFor(() => expect(bodies).toHaveLength(1));
+    await user.click(screen.getByRole('button', { name: 'yenile' }));
+    await vi.waitFor(() => expect(bodies).toHaveLength(2));
+    expect(screen.getAllByRole('article')).toHaveLength(1);
   });
 
   it('satır tek satırlık özet; yetki değiştirme ve çıkarma seçilen üyenin işlemler açılırında', async () => {

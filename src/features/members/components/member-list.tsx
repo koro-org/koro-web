@@ -1,7 +1,7 @@
 'use client';
 
 import { useFormatter, useTranslations } from 'next-intl';
-import { useId, useState } from 'react';
+import { useId } from 'react';
 
 import { ActionButton } from '@/components/actions/action-button';
 import { LoadMore } from '@/components/load-more';
@@ -18,18 +18,19 @@ import { Link, useRouter } from '@/i18n/navigation';
 import {
   approveJoinRequest,
   changeOrgMemberRole,
-  listOrgMembers,
   rejectJoinRequest,
   removeOrgMember,
 } from '@/lib/api/generated/endpoints/orgs/orgs';
-import type { ListOrgMembersParams, MemberDTO, MemberList } from '@/lib/api/generated/model';
+import type { MemberDTO, MemberList } from '@/lib/api/generated/model';
 import { useCursorPages } from '@/lib/api/cursor-pages';
 import { okData } from '@/lib/api/http';
+import { useKeyTranslator } from '@/lib/forms/use-api-form';
 import { MEMBERSHIPS_PATH, orgPanelPaths, type PanelKind } from '@/lib/routes';
 
 import { ORG_PAGE_SIZE } from '@/features/org/list';
 
-import { matchesName } from '../search';
+import { MEMBER_SEARCH_MAX } from '../search';
+import { type MemberFilter, useMemberSearch } from '../use-member-search';
 
 /**
  * Org üyeleri ve katılma talepleri (`listOrgMembers`; WEB-010). İlk sayfa sunucuda, devamı istemcide (`useCursorPages`;
@@ -39,10 +40,12 @@ import { matchesName } from '../search';
  * Gösterilen bağlantı/düğmeler org türü + oturumdaki kullanıcının rol ipucuna göre (`memberActions`; WEB-016): üye kartı
  * yalnız kulüpte; rol değişikliği ve çıkarma 03 §5.2'deki rollere. İpucudur, karar yine Go'nun.
  *
- * WEB-177 (`kulup-uyeler`): listenin başında ada göre arama (`matchesName`; yüklenmiş satırlarda, değer adrese
- * yazılmaz; daha fazlası varsa kapsam söylenir). Satır tek satırlık özet (rol · katılım tarihi); yetki değiştirme ve
- * çıkarma seçilen üyenin "işlemler" açılırında, üyeyi okumak için yetki işlemine dokunmak gerekmez. Katılma talebinin
- * onay/ret düğmeleri görünür kalır (asıl iş odur).
+ * WEB-177 (`kulup-uyeler`): listenin başında ada göre arama; satır tek satırlık özet (rol · katılım tarihi); yetki
+ * değiştirme ve çıkarma seçilen üyenin "işlemler" açılırında, üyeyi okumak için yetki işlemine dokunmak gerekmez.
+ * Katılma talebinin onay/ret düğmeleri görünür kalır (asıl iş odur).
+ * WEB-190: arama bütün üyelerde, Go'da (`useMemberSearch` → `queryOrgMembers`, BE-285; aynı durum/rol süzgeciyle).
+ * Değer adrese yazılmaz. Seyrek eşleşmede Go kısa (boş da olabilir) sayfa + `next_cursor` verir: "daha fazla" kalır ve
+ * sonuç satırı aramanın sürdüğünü söyler.
  */
 
 export function MemberListView({
@@ -56,22 +59,30 @@ export function MemberListView({
   orgId: string;
   kind: PanelKind;
   actor: MemberActor;
-  filter: Pick<ListOrgMembersParams, 'status' | 'role'>;
+  filter: MemberFilter;
   first: MemberList;
-  /** Devam sayfalarının boyu (ilk sayfayı okuyan sayfayla aynı). */
+  /** İlk sayfayı okuyan sayfayla aynı boy: devam sayfaları ve aramanın sayfaları. */
   pageSize?: number;
 }) {
   const t = useTranslations('members');
+  const { tk } = useKeyTranslator();
   const searchId = useId();
-  const [query, setQuery] = useState('');
-  const pages = useCursorPages(first, (cursor) =>
-    listOrgMembers(orgId, { ...filter, limit: pageSize, cursor }),
-  );
-  if (pages.items.length === 0) return <EmptyState title={t('empty')} />;
-  const searching = query.trim() !== '';
-  const shown = searching
-    ? pages.items.filter((m) => matchesName(`${m.user.first_name} ${m.user.last_name}`, query))
-    : pages.items;
+  const search = useMemberSearch({ orgId, filter, pageSize, first });
+  const pages = useCursorPages(search.source.first, search.source.fetchPage);
+  if (first.items.length === 0) return <EmptyState title={t('empty')} />;
+  const { state } = search;
+  const failed = state.phase === 'failed';
+  const shown = failed ? [] : pages.items;
+  const status =
+    state.phase === 'short'
+      ? t('search.short')
+      : state.phase === 'searching'
+        ? t('search.searching')
+        : state.phase === 'found'
+          ? pages.hasMore
+            ? t('search.resultsMore', { count: pages.items.length })
+            : t('search.results', { count: pages.items.length })
+          : null;
   return (
     <>
       <div className={fieldClasses.root}>
@@ -82,19 +93,21 @@ export function MemberListView({
           id={searchId}
           type="search"
           autoComplete="off"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          maxLength={MEMBER_SEARCH_MAX}
+          value={search.value}
+          onChange={(event) => search.setValue(event.target.value)}
         />
         <p role="status" className={fieldClasses.hint}>
-          {searching
-            ? pages.hasMore
-              ? t('search.resultsLoaded', { count: shown.length, loaded: pages.items.length })
-              : t('search.results', { count: shown.length })
-            : null}
+          {status}
         </p>
+        {failed ? (
+          <p role="alert" className="text-sm font-medium text-destructive">
+            {tk(state.errorKey)}
+          </p>
+        ) : null}
       </div>
       {shown.length > 0 ? (
-        <CardList>
+        <CardList aria-busy={state.phase === 'searching' || undefined}>
           {shown.map((member) => (
             <CardListItem key={member.membership_id}>
               <MemberRow orgId={orgId} kind={kind} actor={actor} member={member} />
@@ -102,7 +115,7 @@ export function MemberListView({
           ))}
         </CardList>
       ) : null}
-      <LoadMore pages={pages} />
+      {failed ? null : <LoadMore pages={pages} />}
     </>
   );
 }

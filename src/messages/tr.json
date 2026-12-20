@@ -4707,7 +4707,10 @@
     "search": {
       "label": "Ada göre ara",
       "results": "{count, plural, =0 {Bu adla kimse yok.} other {# kişi bulundu.}}",
-      "resultsLoaded": "{count, plural, =0 {Yüklenen {loaded, number} kişi arasında bu adla kimse yok.} other {Yüklenen {loaded, number} kişi arasında # kişi bulundu.}} Daha fazla göstererek aramayı genişletebilirsin."
+      "resultsMore": "{count, plural, =0 {Şimdiye dek bu adla kimse bulunmadı.} other {Şimdiye dek # kişi bulundu.}} Daha fazla göstererek aramayı sürdürebilirsin.",
+      "short": "Aramak için en az 2 harf yaz.",
+      "searching": "Aranıyor…",
+      "rateLimited": "Kısa sürede çok arama yaptın. Biraz bekleyip yeniden dene."
     },
     "makeRole": "{role} yap",
     "roleConfirm": "{name} adlı üyenin rolü {role} olsun mu?",
@@ -4882,8 +4885,7 @@
         "pending": "Onay bekliyor",
         "waitlisted": "Bekleme listesi"
       },
-      "withCount": "{label} ({count})",
-      "countAtLeast": "{count, number}+",
+      "withCount": "{label} ({count, number})",
       "otherStatuses": "Diğer durumlar",
       "otherStatusesSelected": "Diğer durumlar: {status}",
       "otherStatusesFilter": "Diğer durumlara göre",

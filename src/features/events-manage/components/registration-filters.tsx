@@ -2,19 +2,18 @@ import { getTranslations } from 'next-intl/server';
 
 import { FilterNav } from '@/features/org/components/filter-nav';
 import { STATUS_PARAM } from '@/features/org/list';
-import type { ListEventRegistrationsStatusItem } from '@/lib/api/generated/model';
+import type {
+  ListEventRegistrationsStatusItem,
+  RegistrationStatusCountsDTO,
+} from '@/lib/api/generated/model';
 
-import {
-  isKeyRegistrationStatus,
-  KEY_REGISTRATION_STATUSES,
-  type RegistrationCount,
-} from '../registrations';
-import type { RegistrationCounts } from '../server/registration-counts';
+import { isKeyRegistrationStatus, KEY_REGISTRATION_STATUSES } from '../registrations';
 
 /**
  * Kayıt listesinin durum süzgeci (WEB-177, `kulup-katilim`): "Tümü", "Onay bekliyor", "Bekleme listesi" sayılarıyla
  * sekmede; kalan durumlar "Diğer durumlar" açılırında (yerel `<details>`: klavyeyle açılır; seçili durum oradaysa açık
- * gelir ve özet seçimi söyler). Sayılar `loadRegistrationCounts`'tan; okunamayan sayı etikete girmez.
+ * gelir ve özet seçimi söyler). Sayılar listenin kendi yanıtından (`status_counts`, BE-284 → WEB-190): etkinliğin
+ * bütün kayıtları, süzgeçten ve sayfadan bağımsız; ek okuma yok.
  */
 export async function RegistrationFilters({
   path,
@@ -25,19 +24,13 @@ export async function RegistrationFilters({
   path: string;
   current?: ListEventRegistrationsStatusItem;
   statuses: readonly ListEventRegistrationsStatusItem[];
-  counts: RegistrationCounts;
+  counts: RegistrationStatusCountsDTO;
 }) {
   const [t, tStatus] = await Promise.all([
     getTranslations('eventsManage.registrations'),
     getTranslations('myEvents.statuses'),
   ]);
-  const withCount = (label: string, count: RegistrationCount) =>
-    count
-      ? t('withCount', {
-          label,
-          count: count.more ? t('countAtLeast', { count: count.count }) : String(count.count),
-        })
-      : label;
+  const withCount = (label: string, count: number) => t('withCount', { label, count });
   const others = statuses.filter((s) => !isKeyRegistrationStatus(s));
   const otherSelected = current !== undefined && !isKeyRegistrationStatus(current);
   return (
@@ -48,7 +41,7 @@ export async function RegistrationFilters({
         name={STATUS_PARAM}
         current={current}
         options={[
-          { label: withCount(t('allStatuses'), counts.all) },
+          { label: withCount(t('allStatuses'), counts.total) },
           ...KEY_REGISTRATION_STATUSES.map((value) => ({
             value,
             label: withCount(t(`keyStatuses.${value}`), counts[value]),
