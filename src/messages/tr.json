@@ -5061,7 +5061,9 @@
       "edit": "Etkinlik bilgilerine git",
       "draft": "Etkinlik yayımlanmadan giriş kaydı yapılamaz.",
       "cancelled": "Etkinlik iptal edildi. Giriş kaydı yapılamaz.",
-      "closed": "Yoklama kapandı. Artık giriş kaydı yapılamaz."
+      "closed": "Yoklama kapandı. Artık giriş kaydı yapılamaz.",
+      "finalized": "Yoklama kesinleşti. Artık giriş kaydı yapılamaz.",
+      "finalizedAt": "Yoklama {date} tarihinde kesinleşti. Artık giriş kaydı yapılamaz."
     },
     "finalizeLater": "Etkinlik bitince yoklamayı burada kesinleştirebilirsin.",
     "namesHidden": "Askı süresince katılımcı ve görevli adları gizli. Giriş kaydetmeye devam edebilirsin.",

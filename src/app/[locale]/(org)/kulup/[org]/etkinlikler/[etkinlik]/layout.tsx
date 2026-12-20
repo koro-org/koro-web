@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { loadDoorRole } from '@/features/checkin/server/door-access';
+import { doorRole } from '@/features/checkin/door';
 import { EventShell } from '@/features/events-manage/components/event-shell';
 import { openEventPage } from '@/features/events-manage/server/event';
 import { guardOrgPage } from '@/features/org/server/guard';
@@ -14,7 +14,7 @@ type Props = {
 export default async function Layout({ children, params }: Props) {
   return guardOrgPage(async () => {
     const { ctx, event, paths } = await openEventPage(params, 'club');
-    const { doorOnly } = await loadDoorRole(event.data.event_id, ctx.role);
+    const { doorOnly } = doorRole(ctx.role, event.data);
     return (
       <EventShell event={event.data} paths={paths} doorOnly={doorOnly}>
         {children}

@@ -5061,7 +5061,9 @@
       "edit": "Go to event details",
       "draft": "Check-in is not possible before the event is published.",
       "cancelled": "The event was cancelled. Check-in is not possible.",
-      "closed": "Attendance is closed. Check-in is no longer possible."
+      "closed": "Attendance is closed. Check-in is no longer possible.",
+      "finalized": "Attendance has been finalised. Check-in is no longer possible.",
+      "finalizedAt": "Attendance was finalised on {date}. Check-in is no longer possible."
     },
     "finalizeLater": "Once the event ends, you can finalise attendance here.",
     "namesHidden": "Attendee and staff names are hidden while the organisation is suspended. You can keep checking people in.",

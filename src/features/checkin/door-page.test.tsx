@@ -10,11 +10,10 @@ import { ensureWebCrypto } from '@/test/files';
 import { renderWithProviders } from '@/test/render';
 import { resolveServerTree } from '@/test/server-tree';
 
-import type { DoorRole } from './door';
-
 /**
- * Kapı sayfası (WEB-176, K10): iki rol × açık/kapalı kapı. Yetki ipucudur; burada yalnız neyin çizildiğine bakılır.
- * Okumalar taklit: hiçbir gerçek bilet ya da kişi yok, hiçbir işlem onaylanmaz.
+ * Kapı sayfası (WEB-176 K10, WEB-184): rol (`getEvent.door_access`) × kapı durumu (açık, bitmiş, kesinleşmiş, kapalı).
+ * Yetki ipucudur; burada yalnız neyin çizildiğine bakılır. Okumalar taklit: hiçbir gerçek bilet ya da kişi yok, hiçbir
+ * işlem onaylanmaz.
  */
 vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation-mock')).navigationMock);
 vi.mock('next-intl/server', () => ({
@@ -34,18 +33,15 @@ const HOUR = 60 * 60 * 1000;
 
 const state = vi.hoisted(() => ({
   event: {} as Record<string, unknown>,
-  role: { access: 'manager', doorOnly: false } as DoorRole,
+  role: undefined as string | undefined,
 }));
 
 vi.mock('@/features/events-manage/server/event', () => ({
   openEventPage: async () => ({
-    ctx: { org: { status: 'active' }, role: undefined },
+    ctx: { org: { status: 'active' }, role: state.role },
     event: { data: state.event },
     paths: { home: `/kulup/${ORG}/etkinlikler/${EVENT}` },
   }),
-}));
-vi.mock('@/features/checkin/server/door-access', () => ({
-  loadDoorRole: async () => state.role,
 }));
 vi.mock('@/features/me/server/fetch', () => ({
   fetchMine: async (path: string) =>
@@ -76,21 +72,35 @@ const { default: Page } =
 
 beforeAll(ensureWebCrypto);
 
-async function draw(checkinEnabled: boolean, endsInHours: number, role: DoorRole) {
+type Caller = { door_access?: 'scanner' | 'manager'; role?: string };
+
+async function draw(
+  checkinEnabled: boolean,
+  endsInHours: number,
+  caller: Caller,
+  attendanceFinalizedAt?: string,
+) {
   state.event = {
     event_id: EVENT,
     checkin_enabled: checkinEnabled,
-    status: 'published',
+    status: attendanceFinalizedAt ? 'completed' : 'published',
     ends_at: new Date(Date.now() + endsInHours * HOUR).toISOString(),
     org: { org_id: ORG, kind: 'club', name: 'Örnek Kulübü', slug: 'ornek' },
+    ...(caller.door_access ? { door_access: caller.door_access } : {}),
+    ...(attendanceFinalizedAt ? { attendance_finalized_at: attendanceFinalizedAt } : {}),
   };
-  state.role = role;
+  state.role = caller.role;
   const tree = await Page({ params: Promise.resolve({ locale: 'tr', org: ORG, etkinlik: EVENT }) });
   return renderWithProviders((await resolveServerTree(tree)) as ReactElement);
 }
 
-const scanner: DoorRole = { access: 'scanner', doorOnly: true };
-const manager: DoorRole = { access: 'manager', doorOnly: false };
+/** Kulüpte yönetim rolü olmayan okutma görevlisi; kulüp yöneticisi (Go `door_access: manager`). */
+const scanner: Caller = { door_access: 'scanner', role: 'member' };
+const manager: Caller = { door_access: 'manager', role: 'club_admin' };
+/** Yoklama 20 Aralık 2026 21:30 (Türkiye) kesinleşti. */
+const FINALIZED = '2026-12-20T18:30:00Z';
+const finalizedNote =
+  'Yoklama 20 Aralık 2026 21:30 tarihinde kesinleşti. Artık giriş kaydı yapılamaz.';
 const finalize = () => screen.queryByRole('button', { name: 'Yoklamayı kesinleştir' });
 const voidButton = () => screen.queryByRole('button', { name: 'Deniz Y.: girişi geçersiz kıl' });
 
@@ -144,5 +154,35 @@ describe('Kapı sayfası (K10)', () => {
     expect(screen.queryByLabelText('Bilet kodu')).toBeNull();
     expect(voidButton()).toBeNull();
     expect(finalize()).toBeNull();
+  });
+
+  it('okutma görevlisi, etkinlik bitti: form var; yoklama ve geçersiz kılma yine yok (WEB-184)', async () => {
+    await draw(true, -3, scanner);
+    expect(screen.getByLabelText('Bilet kodu')).toBeTruthy();
+    expect(voidButton()).toBeNull();
+    expect(finalize()).toBeNull();
+  });
+
+  it('okutma görevlisi, yoklama kesinleşti: form yok, tarihli not var (WEB-184)', async () => {
+    await draw(true, -3, scanner, FINALIZED);
+    expect(screen.getByText(finalizedNote)).toBeTruthy();
+    expect(screen.queryByLabelText('Bilet kodu')).toBeNull();
+    expect(voidButton()).toBeNull();
+    expect(finalize()).toBeNull();
+  });
+
+  it('yönetici, yoklama elle kesinleşti (24 saat dolmadan): form, geçersiz kılma ve yoklama yok', async () => {
+    await draw(true, -1, manager, FINALIZED);
+    expect(screen.getByText(finalizedNote)).toBeTruthy();
+    expect(screen.queryByLabelText('Bilet kodu')).toBeNull();
+    expect(voidButton()).toBeNull();
+    expect(finalize()).toBeNull();
+    expect(screen.queryByText(/yoklamayı burada kesinleştirebilirsin/)).toBeNull();
+  });
+
+  it('kulüp yöneticisi ve Go alanı yok: yönetici gibi (karar Go)', async () => {
+    await draw(true, -1, { role: 'club_admin' });
+    expect(voidButton()).toBeTruthy();
+    expect(finalize()).toBeTruthy();
   });
 });
