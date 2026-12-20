@@ -62,6 +62,7 @@ describe('yönetim paneli: önbellek, adres ve gizli değerler', () => {
     const memoryOnly = [
       'features/admin/users/components/user-search.tsx',
       'features/admin/users/components/user-records.tsx',
+      'features/admin/privacy/dsr/components/applicant-picker.tsx',
       'features/admin/components/break-glass-read.tsx',
       'features/admin/moderation/components/reported-messages.tsx',
       'features/admin/system/components/audit-search.tsx',
@@ -254,6 +255,8 @@ describe('kişisel ölçüt istek dizgisine girmez (BE-128, WEB-020)', () => {
         'features/admin/users/components/user-search.tsx',
         // ⌘K "kayda git" (WEB-095): yalnız seçilince, gövdeyle, bellekte.
         'features/admin/components/admin-record-search.tsx',
+        // KVKK başvuru formunda başvuranın hesabını seçme (WEB-180): düğmeyle, gövdeyle, bellekte.
+        'features/admin/privacy/dsr/components/applicant-picker.tsx',
       ],
       adminQueryEmailSuppressions: ['features/admin/system/components/email-suppressions.tsx'],
       adminQueryAuditEvents: ['features/admin/system/components/audit-search.tsx'],
