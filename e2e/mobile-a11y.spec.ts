@@ -1699,6 +1699,11 @@ test.describe('oturumlu', () => {
     ]) {
       await expect(menu.getByRole('menuitem', { name, exact: true })).toBeVisible();
     }
+    // Açılırken yarı saydam olan menünün renklerini animasyon bitince ölç (WEB-161 ile aynı yol).
+    await menu.evaluate(async (element) => {
+      const animations = element.getAnimations({ subtree: true });
+      await Promise.all(animations.map((animation) => animation.finished.catch(() => undefined)));
+    });
     const { violations } = await new AxeBuilder({ page })
       .include('[role="menu"]')
       .options({ runOnly: { type: 'tag', values: AXE_TAGS } })
