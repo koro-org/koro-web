@@ -5,13 +5,21 @@
 # kayıt (Mailpit doğrulama), giriş + koşul kabulü, kulüp etkinliği + öğrenci kaydı + bilet, şirket başvurusu (VKN),
 # segment + hedefli duyuru sayımı, sohbet, yönetim KPI sayfası.
 #
-# PR'da koşmaz (repo private, Actions dakikası sınırlı): main'e push + günlük + elle. Hedef < 15 dk: backend imajı
-# (GHCR'de commit'in imajı, yoksa kaynaktan) ve yığın arka planda kurulurken npm ci + Next derlemesi koşar. Action'lar
-# commit SHA'sıyla sabit; sır kullanılmaz (web anahtarı ve revalidate sırrı koşuya özgü rastgele), GITHUB_TOKEN salt
-# okunur (public koro-backend'i okumaya yeter).
+# OPS-043 (repo public, dakika ücretsiz): PR'da kendiliğinden, ci.yml ile paralel (elle tetiklemeye gerek yok) + main'e
+# push + günlük + elle. main push'unda aynı git ağacı (`HEAD^{tree}`) için başarılı bir e2e-real koşusunun kanıtı
+# (`e2e-real-proof-<ağaç>`, backend main'le) varsa takım yeniden koşmaz (`proof` işi, .github/scripts/tree-proof.sh);
+# günlük ve elle koşular her zaman tam. Hedef < 15 dk: backend imajı (GHCR'de commit'in imajı, yoksa kaynaktan) ve
+# yığın arka planda kurulurken npm ci + Next derlemesi koşar. Dosyalar hesap durumunu paylaştığı için (`state.ts`)
+# parçalara bölünmez. Action'lar commit SHA'sıyla sabit; sır kullanılmaz (web anahtarı ve revalidate sırrı koşuya
+# özgü rastgele), GITHUB_TOKEN salt okunur (public koro-backend'i okumaya yeter).
 name: e2e-real
 
 on:
+  pull_request:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
   push:
     branches: [main]
     paths-ignore:
@@ -29,8 +37,9 @@ on:
 permissions:
   contents: read
 
+# Olay başına grup: günlük koşu main push'unun koşusunu (ya da tersi) iptal etmesin.
 concurrency:
-  group: e2e-real-${{ github.ref }}
+  group: e2e-real-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 defaults:
@@ -38,7 +47,39 @@ defaults:
     shell: bash # -eo pipefail
 
 jobs:
+  # Yalnız main push'unda: aynı ağaç için başarılı e2e-real koşusu (backend main'le) var mı? Varsa `run` o koşunun
+  # numarası ve takım atlanır.
+  proof:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read # artifact ve koşu listesi
+    outputs:
+      run: ${{ steps.find.outputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Aynı ağacın kanıtı
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tree="$(git rev-parse 'HEAD^{tree}')"
+          if run="$(.github/scripts/tree-proof.sh .github/workflows/e2e-real.yml "e2e-real-proof-$tree")"; then
+            echo "run=$run" >>"$GITHUB_OUTPUT"
+            url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run"
+            echo "Ağaç $tree koşu $run'da gerçek backend'le doğrulandı ($url); takım yeniden koşmuyor." \
+              | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Ağaç $tree için kanıt yok: tam koşu." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
   e2e-real:
+    needs: proof
+    if: ${{ !cancelled() && needs.proof.result != 'failure' && needs.proof.outputs.run == '' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
@@ -140,3 +181,22 @@ jobs:
       - name: Yığını durdur
         if: always()
         run: bash web/scripts/e2e-real-stack.sh down || true
+
+      # Kanıt (OPS-043): yalnız backend main'le geçen koşu; main push'u aynı ağacı bulursa takımı yeniden koşmaz.
+      - name: Kanıt dosyası
+        id: proof
+        if: success() && (inputs.backend_ref || 'main') == 'main'
+        run: |
+          tree="$(git -C web rev-parse 'HEAD^{tree}')"
+          backend="$(git -C backend rev-parse HEAD)"
+          echo "tree=$tree" >>"$GITHUB_OUTPUT"
+          mkdir -p "$RUNNER_TEMP/proof"
+          printf 'tree=%s\nsha=%s\nbackend=%s\nevent=%s\nrun=%s\n' "$tree" "$GITHUB_SHA" "$backend" \
+            "$GITHUB_EVENT_NAME" "$GITHUB_RUN_ID" >"$RUNNER_TEMP/proof/e2e-real-proof.txt"
+      - name: Kanıt
+        if: steps.proof.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-real-proof-${{ steps.proof.outputs.tree }}
+          path: ${{ runner.temp }}/proof/e2e-real-proof.txt
+          retention-days: 30

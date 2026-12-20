@@ -3,8 +3,8 @@ import { defineConfig } from '@playwright/test';
 import base, { baseURL, webServer } from './playwright.config';
 
 /**
- * Mobil Lighthouse ölçümü (WEB-080; uyum E-3, MVP 8). `ci.yml` `e2e` işinde, `npm run e2e`'nin derlemesi ve API
- * taklidiyle (ikinci build yok): Playwright yalnız düzeneği kurar (`globalSetup` taklidi, `webServer` Next'i), ölçümü
+ * Mobil Lighthouse ölçümü (WEB-080; uyum E-3, MVP 8). `ci.yml` `lighthouse` işinde, e2e parçalarıyla aynı derleme
+ * (`build` işinin artifact'i; ikinci build yok) ve API taklidiyle: Playwright yalnız düzeneği kurar (`globalSetup` taklidi, `webServer` Next'i), ölçümü
  * `lighthouse/public-pages.spec.ts` içinden `@lhci/cli` yapar; tarayıcı fikstürü açılmaz. Eşikler `lighthouserc.json`.
  * Yerelde koşturma (Mac yük kuralı); yalnız CI.
  */

@@ -1,6 +1,20 @@
-# koro-web CI. Repo private: Actions dakikası sınırlı (free plan 2000 dk/ay) → iki paralel job (check + e2e), yalnız PR'da,
-# aynı dalda yeni push eskisini iptal eder, yalnız-doküman değişikliğinde koşmaz. main'e merge sonrası
-# tekrar koşu yok (PR'da aynı commit zaten doğrulandı). Action'lar commit SHA'sıyla sabit (teknik rapor §0/4).
+# koro-web CI (OPS-043: parçalı ve paralel; repo public, standart koşucu dakikası ücretsiz). Action'lar commit
+# SHA'sıyla sabit (teknik rapor §0/4). Aynı dalda yeni push eskisini iptal eder; yalnız-doküman değişikliğinde koşmaz.
+#
+# İş düzeni (hepsi paralel; duvar saati en uzun yol ~8 dk, eskiden tek `check` ~11 + tek `e2e` ~13 dk):
+#   static        güvenlik taramaları + typecheck + lint + format + npm audit
+#   unit (i/4)    vitest, dosyalar dört parçaya bölünür (`--shard`)
+#   docker        üretim imajı derlemesi + sözleşme denemesi (yalnız PR/elle; main'de aynı derleme image.yml'de)
+#   build         `next build` bir kez → artifact `next-build`; e2e parçaları ve Lighthouse onu kullanır
+#   e2e (i/4)     Playwright (360 px + erişilebilirlik), dört parça × iki işçi, her parçanın kendi API taklidi
+#   lighthouse    mobil Lighthouse (aynı derleme, API taklidi)
+#   check, e2e    özet işler: orkestratörün baktığı eski adlar; ilgili bütün işler başarılıysa yeşil
+#   proof-record  her şey yeşilse test edilen git ağacı için `ci-proof-<ağaç>` kanıtı (artifact) bırakır
+#
+# main'e push (OPS-043): GitHub rebase-merge'de SHA değişir ama ağaç (`HEAD^{tree}`) çoğunlukla PR'da test edilenle
+# aynıdır. `proof` işi aynı ağaç için başarılı bir ci koşusunun kanıtını bulursa testler yeniden koşmaz, `check`/`e2e`
+# kanıtın koşu numarasıyla yeşil olur. Kanıt yoksa (PR main'in gerisindeydi, doğrudan push) tam koşu. Elle tetikleme
+# her zaman tam koşar.
 name: ci
 
 on:
@@ -9,17 +23,54 @@ on:
     paths-ignore:
       - '**.md'
       - 'docs/**'
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
   workflow_dispatch:
 
+# PR'da yeni push eskisini iptal eder; main'de her commit kendi sonucunu (ya da kanıtını) alır.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
 
 jobs:
-  check:
+  # Yalnız main push'unda: aynı ağaç için başarılı ci koşusu var mı (.github/scripts/tree-proof.sh)? Varsa `run` çıktısı
+  # o koşunun numarası, aşağıdaki işler atlanır.
+  proof:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read # artifact ve koşu listesi
+    outputs:
+      run: ${{ steps.find.outputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Aynı ağacın kanıtı
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tree="$(git rev-parse 'HEAD^{tree}')"
+          if run="$(.github/scripts/tree-proof.sh .github/workflows/ci.yml "ci-proof-$tree")"; then
+            echo "run=$run" >>"$GITHUB_OUTPUT"
+            url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run"
+            echo "Ağaç $tree koşu $run'da doğrulandı ($url); testler yeniden koşmuyor." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Ağaç $tree için kanıt yok: tam koşu." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
+  static:
+    needs: proof
+    if: ${{ !cancelled() && needs.proof.result != 'failure' && needs.proof.outputs.run == '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -108,36 +159,115 @@ jobs:
           for c in "${rules[@]}"; do args+=(--config "$c"); done
           "$bin" scan "${args[@]}" --error --exclude '*.test.ts' --exclude '*.test.tsx' --exclude test src
 
+      # OPS-043: bir tarama bulgusu sonraki denetimleri durdurmaz; hepsi koşar, iş sonunda kırmızı. typecheck, lint ve
+      # format da birbirinden bağımsız (bağımlılık kurulumu geçtiyse).
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: success() || failure()
         with:
           node-version-file: .nvmrc
           cache: npm
 
       # postinstall: Orval ile API istemcisi api/openapi.yaml'dan üretilir (üretim kırılırsa CI kırılır).
-      - run: npm ci --no-audit
+      - id: deps
+        if: success() || failure()
+        run: npm ci --no-audit
       - run: npm run typecheck
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
       - run: npm run lint
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
       - run: npm run format:check
-      - run: npm test
-      # Üretim derlemesi imajın içinde (`next build` Dockerfile'da; ayrıca `npm run build` koşmaz, dakika sınırlı).
-      # İmaj gönderilmez: main'de GHCR'a gönderim + imza + SBOM image.yml'de (OPS-008).
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+      - name: Bağımlılık açıkları (yüksek ve üstü)
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: npm audit --omit=dev --audit-level=high
+
+  # Birim testleri dört parçada (vitest `--shard`; parça içinde tek işçi, vitest.config.ts). Eskiden tek işte ~6,5 dk.
+  unit:
+    name: unit (${{ matrix.shard }}/4)
+    needs: proof
+    if: ${{ !cancelled() && needs.proof.result != 'failure' && needs.proof.outputs.run == '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --no-audit
+      - run: npx vitest run --shard=${{ matrix.shard }}/4
+
+  # Üretim imajı (`next build` Dockerfile'da) + koro-infra sözleşmesi. İmaj gönderilmez: main'de GHCR'a gönderim + imza
+  # + SBOM image.yml'de (OPS-008); main push'unda aynı derleme ve deneme orada koştuğu için burada yalnız PR/elle.
+  docker:
+    needs: proof
+    if: ${{ !cancelled() && needs.proof.result != 'failure' && needs.proof.outputs.run == '' && github.event_name != 'push' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Docker imajı (push yok)
         env:
           DOCKER_BUILDKIT: '1'
         run: docker build -t koro-web:ci-${{ github.sha }} .
       - name: İmaj sözleşme denemesi (healthz, _FILE sır, kesintisiz kapanış)
         run: bash scripts/docker-smoke.sh koro-web:ci-${{ github.sha }}
-      - name: Bağımlılık açıkları (yüksek ve üstü)
-        run: npm audit --omit=dev --audit-level=high
 
-  # Uçtan uca: 360 px + erişilebilirlik (WEB-048c). Go'suz: API taklidi Playwright sürecinde (`e2e/mock-api.ts`),
-  # Next üretim derlemesi standalone sunucuyla. Yalnız Chromium (headless shell); tarayıcı Playwright sürümüne
-  # anahtarlı önbellekte. `check` ile paralel koşar. WEB-059: bütün sayfalar (rota envanteri, ~220) iki Playwright
-  # işçisinde; hedef < 12 dk. Aşılırsa matrisle `--shard` (her parça kendi build'i: dakika iki katı, bu yüzden şimdilik yok).
-  # WEB-080: aynı işte, aynı derleme ve API taklidiyle mobil Lighthouse (ikinci build yok; ~3-4 dk ek).
-  e2e:
+  # Next üretim derlemesi bir kez; e2e parçaları ve Lighthouse aynı çıktıyı (standalone + static) kullanır. tar: dosya
+  # izinleri ve bağlar korunur (zip korumaz). Bütün işler aynı koşucu imajında ve aynı çalışma dizininde (standalone'un
+  # required-server-files.json'ındaki mutlak yol aynı kalır).
+  build:
+    needs: proof
+    if: ${{ !cancelled() && needs.proof.result != 'failure' && needs.proof.outputs.run == '' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --no-audit
+      - run: npm run build
+      - name: Derlemeyi paketle
+        run: tar -cf "$RUNNER_TEMP/next-build.tar" --exclude=.next/cache .next
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: next-build
+          path: ${{ runner.temp }}/next-build.tar
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 1
+
+  # Uçtan uca: 360 px + erişilebilirlik (WEB-048c). Go'suz: API taklidi Playwright sürecinde (`e2e/mock-api.ts`), Next
+  # üretim derlemesi standalone sunucuyla. Yalnız Chromium (headless shell); tarayıcı Playwright sürümüne anahtarlı
+  # önbellekte. WEB-059: bütün sayfalar (rota envanteri, ~220); OPS-043: dört parça (`--shard`), parça başına iki işçi
+  # (playwright.config.ts). Rota envanteri testleri tek tek parçalara dağılır (`mode: 'parallel'`), öteki dosyalar dosya
+  # olarak. Her parça blob raporu bırakır; bir parça düşerse `e2e-report` hepsini tek HTML raporda birleştirir.
+  e2e-shard:
+    name: e2e (${{ matrix.shard }}/4)
+    needs: [proof, build]
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     env:
       NEXT_TELEMETRY_DISABLED: '1'
       PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.cache/ms-playwright
@@ -172,37 +302,154 @@ jobs:
             npx playwright install --with-deps --only-shell chromium
           fi
 
-      - id: build
-        run: npm run build
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: next-build
+          path: ${{ runner.temp }}
+      - name: Derlemeyi aç
+        run: tar -xf "$RUNNER_TEMP/next-build.tar"
 
-      - run: npm run e2e
+      - run: npx playwright test --shard=${{ matrix.shard }}/4 --reporter=list,blob
 
-      - name: Rapor (yalnız hata olursa)
-        if: failure()
+      - name: Blob raporu
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
+          name: blob-report-${{ matrix.shard }}
+          path: blob-report/
+          if-no-files-found: ignore
+          retention-days: 1
+
+  # Yalnız bir parça düşerse: parçaların blob raporları tek HTML raporda (artifact `playwright-report`, izler dahil).
+  e2e-report:
+    needs: e2e-shard
+    if: ${{ !cancelled() && needs.e2e-shard.result == 'failure' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --no-audit --ignore-scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: blob-report-*
+          path: all-blob-reports
+          merge-multiple: true
+      - run: npx playwright merge-reports --reporter html ./all-blob-reports
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
           name: playwright-report
-          path: |
-            playwright-report/
-            test-results/
+          path: playwright-report/
           retention-days: 7
 
-      # WEB-080 (uyum E-3, MVP 8): ana public sayfaların mobil Lighthouse ölçümü (`playwright.lighthouse.config.ts`:
-      # aynı standalone derleme + API taklidi; `@lhci/cli` sürümü sabit, npx ile). Eşik ilk sürümde uyarı (performans
-      # ≥ 80 BA §6.3, diğerleri ≥ 90): sahte API + paylaşımlı makine, kabul listesindeki yeri açık. Skorlar iş özetinde.
-      # Tarayıcı: koşucunun Google Chrome'u (Playwright'ın headless shell'i değil).
+  # WEB-080 (uyum E-3, MVP 8): ana public sayfaların mobil Lighthouse ölçümü (`playwright.lighthouse.config.ts`: aynı
+  # standalone derleme + API taklidi; `@lhci/cli` sürümü sabit, npx ile). Eşik ilk sürümde uyarı (performans ≥ 80 BA
+  # §6.3, diğerleri ≥ 90): sahte API + paylaşımlı makine, kabul listesindeki yeri açık. Skorlar iş özetinde. Tarayıcı:
+  # koşucunun Google Chrome'u (Playwright'ın headless shell'i değil; tarayıcı fikstürü açılmaz). OPS-043: e2e
+  # parçalarıyla paralel, ayrı iş.
+  lighthouse:
+    needs: [proof, build]
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --no-audit
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: next-build
+          path: ${{ runner.temp }}
+      - name: Derlemeyi aç
+        run: tar -xf "$RUNNER_TEMP/next-build.tar"
       - name: Lighthouse (mobil, public sayfalar)
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
           CHROME_PATH="$(command -v google-chrome || command -v google-chrome-stable)"
           export CHROME_PATH
           npx playwright test -c playwright.lighthouse.config.ts
-
       - name: Lighthouse raporu
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: lighthouse-report
           path: lighthouse-report/
           if-no-files-found: ignore
           retention-days: 7
+
+  # Özet işler: eski zorunlu kontrol adları (`check`, `e2e`). Kanıt varsa (main push'u, aynı ağaç) kanıtın koşusuyla yeşil;
+  # yoksa bağlı bütün işler `success` olmalı (`docker` yalnız main push'unda `skipped` olabilir: orada image.yml koşar).
+  check:
+    needs: [proof, static, unit, docker]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Sonuç
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          PROOF_RUN: ${{ needs.proof.outputs.run }}
+          ALLOW_SKIPPED: ${{ github.event_name == 'push' && 'proof docker' || 'proof' }}
+        run: |
+          if [ -n "$PROOF_RUN" ]; then
+            echo "Aynı ağaç koşu $PROOF_RUN'da doğrulandı: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$PROOF_RUN"
+            exit 0
+          fi
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<<"$NEEDS"
+          jq -e --arg allow "$ALLOW_SKIPPED" '($allow | split(" ")) as $a | to_entries
+            | all(.value.result == "success" or (.value.result == "skipped" and (.key | IN($a[]))))' <<<"$NEEDS" >/dev/null
+
+  e2e:
+    needs: [proof, build, e2e-shard, lighthouse]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Sonuç
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          PROOF_RUN: ${{ needs.proof.outputs.run }}
+        run: |
+          if [ -n "$PROOF_RUN" ]; then
+            echo "Aynı ağaç koşu $PROOF_RUN'da doğrulandı: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$PROOF_RUN"
+            exit 0
+          fi
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<<"$NEEDS"
+          jq -e 'to_entries | all(.value.result == "success" or (.value.result == "skipped" and .key == "proof"))' \
+            <<<"$NEEDS" >/dev/null
+
+  # Kanıt (OPS-043): bütün doğrulamalar bu koşuda geçtiyse test edilen ağaç için `ci-proof-<ağaç>`; main push'u aynı
+  # ağacı bulursa yeniden koşmaz (`proof`). PR koşusunda ağaç, GitHub'ın PR'ı main'le birleştirdiği test commit'inindir.
+  proof-record:
+    needs: [proof, check, e2e]
+    if: ${{ !cancelled() && needs.proof.outputs.run == '' && needs.check.result == 'success' && needs.e2e.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Kanıt dosyası
+        id: tree
+        run: |
+          tree="$(git rev-parse 'HEAD^{tree}')"
+          echo "tree=$tree" >>"$GITHUB_OUTPUT"
+          mkdir -p "$RUNNER_TEMP/proof"
+          printf 'tree=%s\nsha=%s\nevent=%s\nrun=%s\n' "$tree" "$GITHUB_SHA" "$GITHUB_EVENT_NAME" "$GITHUB_RUN_ID" \
+            >"$RUNNER_TEMP/proof/ci-proof.txt"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ci-proof-${{ steps.tree.outputs.tree }}
+          path: ${{ runner.temp }}/proof/ci-proof.txt
+          retention-days: 30

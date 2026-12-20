@@ -2,7 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 /**
  * Uçtan uca: 360 px + erişilebilirlik (WEB-048c). Go'suz: API taklidi koşucu sürecinde (`e2e/global-setup.ts`),
- * Next üretim derlemesi (`npm run build` önce) standalone sunucuyla. Yalnız Chromium; CI'da ayrı iş (`ci.yml` `e2e`).
+ * Next üretim derlemesi (`npm run build` önce) standalone sunucuyla. Yalnız Chromium; CI'da ayrı işler (`ci.yml` `e2e-shard`).
  * Yerelde: `npm run e2e` (önce build).
  */
 const PORT = Number(process.env.E2E_PORT ?? 3100);
@@ -41,7 +41,7 @@ export default defineConfig({
   globalSetup: './e2e/global-setup.ts',
   fullyParallel: false,
   // WEB-059: rota envanteri (~220 sayfa) CI'da iki işçide (sayfa testleri `mode: 'parallel'`); yerelde tek işçi.
-  // Süre yine uzarsa `--shard` hazır (envanter testleri bağımsız).
+  // OPS-043: CI'da dört parça (`--shard`, ci.yml `e2e-shard`; envanter testleri bağımsız, parçalara tek tek dağılır).
   workers: process.env.CI ? 2 : 1,
   forbidOnly: Boolean(process.env.CI),
   retries: 0,

@@ -8,7 +8,7 @@ import { BASE_URL, WEB_PORT } from './e2e-real/env';
  * Yığın önceden kurulur (`scripts/e2e-real-stack.sh up`), Next üretim derlemesi (`npm run build` önce) standalone
  * sunucuyla `WEB_PORT`'ta, tarayıcı kenar vekiline (`BASE_URL`; `e2e-real/edge-proxy.ts`) gider. Dosyalar ad
  * sırasıyla, tek işçiyle koşar (akışlar aynı demo verisini paylaşır; taze yığın ister). Yalnız Chromium.
- * CI: `.github/workflows/e2e-real.yml` (main'e push + günlük + elle). Yerelde koşturma (Mac yük kuralı).
+ * CI: `.github/workflows/e2e-real.yml` (PR + main'e push + günlük + elle; OPS-043). Yerelde koşturma (Mac yük kuralı).
  */
 export default defineConfig({
   testDir: './e2e-real',
