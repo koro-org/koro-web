@@ -38,3 +38,16 @@ export async function loadPages<T>(
   }
   return { items, ...(next ? { nextCursor: next } : {}) };
 }
+
+/**
+ * Listenin bilinen toplamı (WEB-172, F1 sonuç sayısı): Go'nun liste yanıtında toplam yok. Liste baştan (`cursor`
+ * yok) sonuna kadar (`nextCursor` yok) okunduysa toplam eldeki öğe sayısıdır; aksi hâlde bilinmez (`undefined`) ve
+ * sayı uydurulmaz. Okuma hatasında (`'error'`) ya da yok (`null`) da bilinmez.
+ */
+export function knownTotal<T>(
+  list: ListPage<T> | 'error' | null,
+  cursor: string | undefined,
+): number | undefined {
+  if (list === null || list === 'error' || cursor || list.nextCursor) return undefined;
+  return list.items.length;
+}

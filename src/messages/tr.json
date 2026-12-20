@@ -1730,6 +1730,7 @@
     "allCategories": "Tüm kategoriler",
     "empty": "Henüz kulüp yok.",
     "noResults": "Bu filtrelere uyan kulüp yok.",
+    "resultCount": "{count, plural, other {# kulüp}}",
     "loading": "Kulüpler yükleniyor…",
     "upcoming": "Yaklaşan"
   },
@@ -1751,12 +1752,14 @@
     "search": "Üniversite ara",
     "type": "Tür",
     "types": {
-      "all": "Devlet ve vakıf",
+      "all": "Tüm türler",
       "devlet": "Devlet",
-      "vakif": "Vakıf"
+      "vakif": "Vakıf",
+      "diger": "Diğer"
     },
     "empty": "Henüz üniversite yok.",
     "noResults": "Bu filtrelere uyan üniversite yok.",
+    "resultCount": "{count, plural, other {# üniversite}}",
     "loading": "Üniversiteler yükleniyor…",
     "backHome": "Ana sayfa",
     "filterEmpty": "Bu filtrelere uyan etkinlik yok.",

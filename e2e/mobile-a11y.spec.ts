@@ -488,6 +488,10 @@ test('üniversite dizini (WEB-070): liste, arama, boş sonuç, fakülte/bölüm/
   await expect(page).toHaveURL(new RegExp(`\\?ara=${UNIVERSITY_NO_MATCH}$`));
   await expect(page.getByText(U.noResults)).toBeVisible();
   await expect(page.getByRole('searchbox', { name: U.search })).toHaveValue(UNIVERSITY_NO_MATCH);
+  // WEB-172 (F1): liste tamamı okunduğunda sonuç sayısı canlı bölgede.
+  await expect(
+    page.getByRole('search', { name: U.search }).locator('[aria-live="polite"]'),
+  ).toHaveText('0 üniversite');
   // Sayfa yeniden açılmadan denetlenir: adresi yukarıdaki `toHaveURL` kesinleştirdi.
   await expectPageChecks(page, `/universiteler?ara=${UNIVERSITY_NO_MATCH}`);
 

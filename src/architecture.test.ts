@@ -99,7 +99,7 @@ describe('mimari', () => {
       'features/home/components/home-search.tsx',
       // Şirketin faturaları: yön, tür, durum (WEB-114; Go enum değerleri).
       'features/invoices/components/company-invoice-filter.tsx',
-      // Kulüp, üniversite ve şirket listelerinin arama + çip süzgeci (WEB-112).
+      // Kulüp, üniversite ve şirket listelerinin süzgeci (WEB-112; kulüp ve üniversitede tek satır seçici, WEB-172).
       'features/public/components/liste-filtresi.tsx',
       // Paket kataloğunun süzgeci (WEB-114; arama, kategori, fiyat üst sınırı, üniversite, sıralama).
       'features/purchases/components/offering-filter.tsx',

@@ -120,7 +120,7 @@ describe('süzgeç formu', () => {
     ).toBe('/kulupler');
   });
 
-  it('kulüp (WEB-112): arama + üniversite ve kategori çipleri; hassas kategori ve sahiplenme çip değil', async () => {
+  it('kulüp (WEB-172, v1.2 F1): tek satır arama + üniversite ve kategori seçicileri; "Diğer" var, hassas kategori ve sahiplenme yok', async () => {
     let query: URLSearchParams | undefined;
     server.use(
       getListClubsMockHandler(({ request }) => {
@@ -135,28 +135,37 @@ describe('süzgeç formu', () => {
       'value',
       'satranç',
     );
-    const categories = within(form).getByRole('group', { name: tr.clubs.category });
-    const technology = within(categories).getByRole('link', {
-      name: tr.clubs.categories.technology,
+    expect(within(form).queryByRole('group')).toBeNull();
+    const category = within(form).getByRole<HTMLSelectElement>('combobox', {
+      name: tr.clubs.category,
     });
-    expect(technology.getAttribute('aria-current')).toBe('true');
-    expect(
-      within(categories).getByRole('link', { name: tr.clubs.allCategories }).getAttribute('href'),
-    ).toBe('/kulupler?ara=satran%C3%A7');
-    expect(
-      within(categories).queryByRole('link', { name: tr.clubs.categories.religious }),
-    ).toBeNull();
-    expect(within(categories).queryByRole('link', { name: tr.clubs.categories.other })).toBeNull();
-    const universities = within(form).getByRole('group', { name: T.university });
-    expect(within(universities).getByRole('link', { name: 'ODTÜ' }).getAttribute('href')).toBe(
-      `/kulupler?ara=satran%C3%A7&kategori=technology&universite=${UNIVERSITY_ID}`,
-    );
-    expect(within(form).queryByRole('group', { name: T.claimed })).toBeNull();
+    expect(category.name).toBe('kategori');
+    expect(category.value).toBe('technology');
+    const labels = Array.from(category.options).map((o) => o.textContent);
+    expect(labels[0]).toBe(tr.clubs.allCategories);
+    expect(labels.at(-1)).toBe(tr.clubs.categories.other);
+    expect(labels).toHaveLength(11);
+    for (const sensitive of ['religious', 'political', 'identity'] as const) {
+      expect(labels).not.toContain(tr.clubs.categories[sensitive]);
+    }
+    const university = within(form).getByRole<HTMLSelectElement>('combobox', {
+      name: T.university,
+    });
+    expect(university.name).toBe('universite');
+    expect(Array.from(university.options).map((o) => [o.value, o.textContent])).toEqual([
+      ['', T.allUniversities],
+      [UNIVERSITY_ID, 'ODTÜ'],
+    ]);
+    expect(within(form).queryByLabelText(T.claimed)).toBeNull();
     expect(query?.has('claimed')).toBe(false);
-    expect(form.querySelector('input[type="hidden"][name="kategori"]')).toHaveProperty(
-      'value',
-      'technology',
-    );
+    // Liste boş ve tamamı okundu: sayı kesin ("0 kulüp"), canlı bölgede.
+    expect(form.querySelector('[aria-live="polite"]')?.textContent).toBe('0 kulüp');
+    const submitted = new FormData(form as HTMLFormElement);
+    expect(Object.fromEntries(submitted)).toEqual({
+      ara: 'satranç',
+      universite: '',
+      kategori: 'technology',
+    });
   });
 
   it("kulüp kartı (B6): ad bağlantısı, kategori çipi + üniversite kısa adı; kartta eylem yok, 24'lük sayfa", async () => {
@@ -194,6 +203,11 @@ describe('süzgeç formu', () => {
     expect(screen.getByRole('link', { name: tr.public.showMore }).getAttribute('href')).toBe(
       '/kulupler?sayfa=2',
     );
+    // Sonraki sayfa var: toplam bilinmiyor, "24 kulüp" gibi uydurma sayı yazılmaz.
+    expect(
+      screen.getByRole('search', { name: T.searchClubs }).querySelector('[aria-live="polite"]')
+        ?.textContent,
+    ).toBe('');
   });
 
   it('şirket: arama ve şehir çipleri (şehirler etkin şirketlerden, en çok olan önce)', async () => {
@@ -340,7 +354,7 @@ describe('şirket sektörü (BE-243)', () => {
 });
 
 describe('üniversite sayfasından gelen bağlantı (WEB-070)', () => {
-  it('universityClubsPath süzgeçli liste açar: Go süzgeci alır, çip seçili, "Tüm üniversiteler" süzgeçsiz, dizine girmez', async () => {
+  it('universityClubsPath süzgeçli liste açar: Go süzgeci alır, üniversite seçili, dizine girmez', async () => {
     let query: URLSearchParams | undefined;
     server.use(
       getListClubsMockHandler(({ request }) => {
@@ -354,13 +368,9 @@ describe('üniversite sayfasından gelen bağlantı (WEB-070)', () => {
     await renderPage(clubs.default, search);
     expect(query?.get('university_id')).toBe(UNIVERSITY_ID);
     const form = screen.getByRole('search', { name: T.searchClubs });
-    const universities = within(form).getByRole('group', { name: T.university });
     expect(
-      within(universities).getByRole('link', { name: 'ODTÜ' }).getAttribute('aria-current'),
-    ).toBe('true');
-    expect(
-      within(universities).getByRole('link', { name: T.allUniversities }).getAttribute('href'),
-    ).toBe(CLUBS_PATH);
+      within(form).getByRole<HTMLSelectElement>('combobox', { name: T.university }).value,
+    ).toBe(UNIVERSITY_ID);
     const meta = await clubs.generateMetadata(props(search));
     expect((meta.robots as { index: boolean }).index).toBe(false);
   });

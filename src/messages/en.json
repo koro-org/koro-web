@@ -1730,6 +1730,7 @@
     "allCategories": "All categories",
     "empty": "No clubs yet.",
     "noResults": "No clubs match these filters.",
+    "resultCount": "{count, plural, one {# club} other {# clubs}}",
     "loading": "Loading clubs…",
     "upcoming": "Upcoming"
   },
@@ -1751,12 +1752,14 @@
     "search": "Search universities",
     "type": "Type",
     "types": {
-      "all": "State and foundation",
+      "all": "All types",
       "devlet": "State",
-      "vakif": "Foundation"
+      "vakif": "Foundation",
+      "diger": "Other"
     },
     "empty": "No universities yet.",
     "noResults": "No universities match these filters.",
+    "resultCount": "{count, plural, one {# university} other {# universities}}",
     "loading": "Loading universities…",
     "backHome": "Home",
     "filterEmpty": "No events match these filters.",

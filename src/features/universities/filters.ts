@@ -4,7 +4,7 @@ import { listUniversitiesQueryCityMax } from '@/lib/api/generated/zod/directory/
 
 /**
  * Üniversite listesinin şehir ve tür süzgeci (koro-design S1 B8, WEB-112). Adreste Türkçe: `?sehir=İstanbul` (Go'nun
- * şehir adı), `?tur=devlet|vakif` (Go `state`/`foundation`). `other` türü çip değildir (prototip: devlet ve vakıf).
+ * şehir adı), `?tur=devlet|vakif|diger` (Go `state`/`foundation`/`other`; v1.2 F1 "Diğer", WEB-172).
  * Bilinmeyen değer yok sayılır (Go'nun reddedeceği değer listeyi 404'e düşürmesin).
  */
 export const UNIVERSITY_TYPE_PARAM = 'tur';
@@ -13,6 +13,7 @@ export const UNIVERSITY_FILTER_PARAMS = [CITY_PARAM, UNIVERSITY_TYPE_PARAM] as c
 export const UNIVERSITY_TYPES = {
   devlet: 'state',
   vakif: 'foundation',
+  diger: 'other',
 } as const satisfies Record<string, NonNullable<ListUniversitiesParams['type']>>;
 export type UniversityTypeSlug = keyof typeof UNIVERSITY_TYPES;
 
