@@ -133,6 +133,12 @@ const schema = z.object({
    */
   KORO_BOT_CONTACT: contactUri('KORO_BOT_CONTACT'),
   /**
+   * "Üniversiteler için" sayfasının (`/universiteler-icin`, WEB-174) "İletişime geç" adresi: e-posta, `mailto:` ya da
+   * `https:` (`KORO_SECURITY_CONTACT` ile aynı biçim). İsteğe bağlı: yoksa iletişim düğmesi hiç çizilmez, sayfa
+   * üniversite listesine yönlendirir (yer tutucu adres yayımlanmaz).
+   */
+  KORO_UNIVERSITY_CONTACT: contactUri('KORO_UNIVERSITY_CONTACT'),
+  /**
    * Hata takibi (OPS-014; GlitchTip, Sentry protokolü) DSN'i: `https://<anahtar>@<host>/<proje>`. Yoksa hata takibi
    * tamamen kapalı. Alma anahtarını taşır: `_FILE` destekli, değeri loglanmaz. Yalnız sunucu (`NEXT_PUBLIC_` değil).
    */
