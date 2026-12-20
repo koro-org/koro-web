@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import tr from '@/messages/tr.json';
 import { getAdminGetStudentProfileMockHandler } from '@/lib/api/generated/endpoints/students/students.msw';
 import { getAdminQueryUsersMockHandler } from '@/lib/api/generated/endpoints/identity/identity.msw';
 import type {
@@ -280,6 +281,16 @@ describe('UserRecords (break-glass)', () => {
       university: { university_id: 'u1', name: 'Örnek Üniversitesi' },
     },
   };
+
+  it('açıklama role göre: destek gerekçesini öğrenci görür, veri koruma sorumlusu başvuru kimliği girer (WEB-182)', () => {
+    const { unmount } = renderWithProviders(<UserRecords userId={OTHER} roles={['support']} />);
+    expect(screen.getByText(tr.admin.users.records.profile.intro)).toBeTruthy();
+    expect(screen.queryByText(tr.admin.users.records.profile.introDpo)).toBeNull();
+    unmount();
+    renderWithProviders(<UserRecords userId={OTHER} roles={['dpo']} />);
+    expect(screen.getByText(tr.admin.users.records.profile.introDpo)).toBeTruthy();
+    expect(screen.getByText(tr.admin.users.records.consents.introDpo)).toBeTruthy();
+  });
 
   it('gerekçesiz okuma yok; gerekçe UTF-8 (RFC 8187) başlıkta gider, sonuç yalnız bellekte', async () => {
     const seen: Request[] = [];

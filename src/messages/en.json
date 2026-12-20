@@ -2893,9 +2893,9 @@
       "title": "E-mail address",
       "current": "Your current address: {email}",
       "newEmail": "New e-mail address",
-      "submit": "Start the change",
+      "submit": "Send a confirmation link to the new address",
       "sentTitle": "Check your new address",
-      "sentBody": "We sent a confirmation link to your new address (valid for 24 hours) and a notice to your current address. Your address changes when you click the link."
+      "sentBody": "The link is valid for 24 hours. Your address changes when you open it. We also let your old address know."
     },
     "password": {
       "title": "Password",
@@ -2964,8 +2964,8 @@
       "termsLink": "Terms of use",
       "termsPending": "You haven't accepted the current terms of use yet.",
       "closeTitle": "Close your account",
-      "closeBody": "Closing your account creates a KVKK erasure request. Your data is deleted once it's processed.",
-      "closeButton": "Close my account"
+      "closeBody": "To close your account, you need to send a deletion request. Your data is deleted once the request is processed.",
+      "closeButton": "Open the deletion request form"
     }
   },
   "security": {
@@ -3063,7 +3063,7 @@
       "disable": "Turn off reset by SMS"
     },
     "phoneCode": {
-      "intro": "While two-step sign-in by SMS is on, this action also asks for a code sent to your current number. Enter your proof, then request the code.",
+      "intro": "While SMS two-step sign-in is on, this also needs a code sent to your current number. Enter your password, then request an SMS code to your current number.",
       "send": "Send a code to my current number",
       "resend": "Send a new code to my current number",
       "code": "Code sent to your current number",
@@ -5216,7 +5216,8 @@
       "leaveNote": "To step down, find this university in your memberships. You’ll lose your permissions and be signed out on all devices. If you need a replacement, ask the Koro team to appoint one first.",
       "invitationsByPlatform": "The Koro team manages invitations.",
       "backToTeam": "Back to the team",
-      "backToOverview": "Back to the university panel"
+      "backToOverview": "Back to the university panel",
+      "requestStaff": "Write to the Koro team about a new staff member"
     },
     "approvals": {
       "title": "Club offerings",
@@ -6094,7 +6095,7 @@
       "submittedTitle": "Submission received",
       "submittedBody": "Your submission for {iban} was sent to the finance team. Payouts go to this account after it is checked and approved.",
       "pendingNote": "A submission is pending. You can submit a new one once it’s decided.",
-      "adminIntro": "Admin submission: as the submitter you are the first eye; the account waits for a second approval from an admin other than you. The evidence is uploaded on behalf of the payee's organisation.",
+      "adminIntro": "Because you are submitting it, a different admin approves the account. The evidence is uploaded on behalf of the payee’s organisation.",
       "adminSubmittedBody": "The submission for {iban} was recorded; it waits for another admin's approval."
     }
   },
@@ -6875,7 +6876,7 @@
       "records": {
         "profile": {
           "title": "Student profile (justified access)",
-          "intro": "Access is logged. The student sees your reason. Data protection officers enter the student’s open data request ID instead. CVs, sensitive clubs and form answers are hidden.",
+          "intro": "The student sees your access reason. Access is logged. CVs, sensitive clubs and form answers are hidden.",
           "submit": "Read the profile",
           "name": "Name",
           "email": "E-mail",
@@ -6892,11 +6893,12 @@
           "ongoing": "ongoing",
           "privacy": "Privacy settings",
           "privacyFlags": "Discoverable: {discoverable, select, true {yes} other {no}} · contact sharing: {contact, select, true {yes} other {no}} · club sharing: {clubs, select, true {yes} other {no}}",
-          "registrations": "Event registrations"
+          "registrations": "Event registrations",
+          "introDpo": "Enter the ID of the student’s open data request. Access is logged. CVs, sensitive clubs and form answers are hidden."
         },
         "consents": {
           "title": "Consent proof",
-          "intro": "Consent and withdrawal records show the purpose, channel and notice summary. All access is logged. Support staff must give a reason and the person is notified.",
+          "intro": "Consent and withdrawal records show the purpose, channel and notice summary. Access is logged with your reason and the person is notified.",
           "submit": "Read consent records",
           "empty": "No consent records.",
           "actions": {
@@ -6913,7 +6915,8 @@
             "system": "system"
           },
           "digest": "text digest",
-          "ip": "IP {ip}"
+          "ip": "IP {ip}",
+          "introDpo": "Consent and withdrawal records show the purpose, channel and notice summary. Access is logged."
         },
         "deliveries": {
           "title": "Notification deliveries",
@@ -8812,13 +8815,13 @@
           "withSuggestion": "Match to order {orderNo}",
           "other": "Match to another order",
           "submit": "Match",
-          "intro": "Enter the reference from the transfer description. It must match the order.",
+          "intro": "Match the transfer to an order.",
           "warning": "Matching records the payment in the ledger and updates the order. This cannot be undone. An overpayment creates a refund request requiring a second approval.",
-          "orderId": "Order ID",
-          "orderNo": "Order reference code",
+          "orderId": "Order ID (UUID)",
+          "orderNo": "Reference code in the transfer description",
           "refundIban": "IBAN for an overpayment refund",
           "orderIdHint": "Find the ID in the order details.",
-          "orderNoHint": "The code in the transfer description.",
+          "orderNoHint": "The code must match the order.",
           "refundIbanHint": "Optional; empty means the sender's IBAN.",
           "done": "Transfer matched. Applied {applied} to order {orderNo}.",
           "orderLink": "Open the order",
@@ -9542,7 +9545,7 @@
           "undo": "Undo"
         },
         "failed": "Could not complete: {title}",
-        "optedOut": "This account’s owner asked that it not be read. The record cannot be published until the opt-out is taken back.",
+        "optedOut": "The account owner asked not to be read. The record cannot be published until the stop is withdrawn.",
         "shortcuts": {
           "title": "Shortcuts",
           "open": "Shortcuts",
@@ -9772,8 +9775,8 @@
         "submit": "Continue",
         "dialog": {
           "title": "Stop reading “{handle}”?",
-          "description": "An opt-out is recorded for {platform} and stands until an admin takes it back.",
-          "sources": "Sources linked to this name stop; they cannot be turned on or added until the opt-out is taken back.",
+          "description": "The {platform} account is recorded as not to be read until an admin withdraws it.",
+          "sources": "Sources for this name stop; they cannot be turned on or added until the stop is withdrawn.",
           "events": "Its published and waiting records are hidden and the poster copies are deleted.",
           "promoted": "Events the club has turned into drafts do not change.",
           "kept": "This name is kept for as long as the request stands.",
@@ -9781,12 +9784,12 @@
           "confirm": "Stop reading"
         },
         "result": {
-          "created": "Opt-out recorded",
-          "existing": "This opt-out was already recorded",
+          "created": "Reading stopped",
+          "existing": "Reading this account was already stopped",
           "counts": "{sources, plural, one {# source} other {# sources}} stopped, {events, plural, one {# record} other {# records}} hidden.",
           "cache": "Hidden records may stay visible on the site for a few more minutes.",
-          "noSource": "No source is linked to this name. Check the name; if it is wrong, take this opt-out back and enter the correct one.",
-          "list": "All opt-outs"
+          "noSource": "No source uses this name. Check it; if it is wrong, withdraw this stop and enter the right one.",
+          "list": "Accounts not to be read"
         }
       },
       "optOuts": {
@@ -9806,22 +9809,22 @@
         "withdraw": {
           "open": "Take back",
           "openFor": ": {platform}, {handle}",
-          "title": "Take back the opt-out of “{handle}”?",
-          "description": "The {platform} opt-out is deleted from the list. Nothing is turned on by itself.",
+          "title": "Allow reading “{handle}” again?",
+          "description": "The {platform} account is removed from the list. Nothing is turned on by itself.",
           "sources": "The sources stay paused; you turn on the ones you want one by one.",
           "events": "Hidden records stay hidden; you restore the ones you want one by one in the review queue.",
-          "again": "You can record an opt-out for the same account again later.",
+          "again": "You can stop reading the same account again later.",
           "reason": "Reason",
           "reasons": {
             "mistyped": "The name was mistyped",
             "owner_returned": "The account’s owner wants it read again"
           },
           "cancel": "Cancel",
-          "submit": "Take back the opt-out",
-          "notFound": "This opt-out is no longer on the list; another admin may have taken it back."
+          "submit": "Withdraw the stop",
+          "notFound": "This account is no longer on the list; another admin may have withdrawn it."
         },
         "result": {
-          "title": "Opt-out taken back",
+          "title": "Stop withdrawn",
           "sources": "{sources, plural, =0 {There is no source to turn on.} one {# source is waiting, paused.} other {# sources are waiting, paused.}} Hidden records stayed hidden.",
           "sourcesLink": "Paused sources",
           "eventsLink": "Hidden records"
@@ -9855,7 +9858,7 @@
           "submit": "Save",
           "saved": "Saved."
         },
-        "optedOut": "The account’s owner asked that it not be read. This source cannot be turned on until the opt-out is taken back.",
+        "optedOut": "The account owner asked not to be read. This source cannot be turned on until the stop is withdrawn.",
         "optedOutLink": "Accounts excluded from collection",
         "run": {
           "submit": "Fetch now",
@@ -10131,7 +10134,7 @@
       "to": "To",
       "apply": "Apply",
       "reset": "Back to the default period",
-      "hint": "Days are in Türkiye time, both ends included; a period is at most 366 days.",
+      "hint": "You can pick up to 366 days. Start and end days are included. Türkiye time applies.",
       "invalid": "The chosen period was invalid (future date, reversed or longer than 366 days); showing the default period."
     },
     "events": {
@@ -10295,7 +10298,7 @@
     "filters": {
       "legend": "Filters",
       "all": "All",
-      "clear": "Remove filters",
+      "clear": "Clear filters",
       "notEnough": "Not enough data (fewer than 10)",
       "notEnoughGroups": "No group is large enough to show for this filter (groups under 10 are not shown).",
       "filteredCard": "This card is narrowed by the filters you chose.",
@@ -10305,7 +10308,7 @@
       "facultyOrDepartment": "You can pick a faculty or a department, not both.",
       "club": "Club",
       "event": "Event",
-      "eventHint": "Pick one of the period’s events; its figures are shown whatever its date.",
+      "eventHint": "Pick one of the period’s events.",
       "eventOption": "{title} ({date})",
       "rejected": {
         "invalid": "This filter could not be applied (invalid value or not of this panel); unfiltered figures are shown.",
@@ -10314,7 +10317,7 @@
       },
       "notes": {
         "university": "Faculty and department filters apply to “{students}”. Choosing a club only changes figures for the selected period in “{clubs}”.",
-        "club": "Choosing an event narrows only the “{events}” card; members and sponsorship are the period’s figures."
+        "club": "The chosen event’s figures are not limited by the date range. Member and sponsorship figures are for the selected period."
       }
     }
   },

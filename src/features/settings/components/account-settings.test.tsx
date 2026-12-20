@@ -30,7 +30,7 @@ describe('EmailChangeForm', () => {
     expect(screen.queryByLabelText('Doğrulama kodu')).toBeNull();
     await user.type(screen.getByLabelText('Yeni e-posta adresi'), 'yeni@ornek.example');
     await user.type(screen.getByLabelText('Mevcut parolan'), 'parola-parola-parola');
-    await user.click(screen.getByRole('button', { name: 'Değişikliği başlat' }));
+    await user.click(screen.getByRole('button', { name: 'Yeni adrese onay bağlantısı gönder' }));
     const done = await screen.findByRole('heading', { name: 'Yeni adresini kontrol et' });
     expect(document.activeElement).toBe(done);
     expect(calls.bodies).toEqual([
@@ -48,7 +48,7 @@ describe('EmailChangeForm', () => {
     expect(screen.queryByLabelText('Mevcut parolan')).toBeNull();
     await user.type(screen.getByLabelText('Yeni e-posta adresi'), 'yeni@ornek.example');
     await user.type(screen.getByLabelText('Doğrulama kodu'), '123456');
-    await user.click(screen.getByRole('button', { name: 'Değişikliği başlat' }));
+    await user.click(screen.getByRole('button', { name: 'Yeni adrese onay bağlantısı gönder' }));
     expect((await screen.findByRole('alert')).textContent).toContain(
       'Parola ya da doğrulama kodu hatalı',
     );
@@ -64,7 +64,7 @@ describe('EmailChangeForm', () => {
     const user = userEvent.setup();
     await user.type(screen.getByLabelText('Yeni e-posta adresi'), 'yeni@ornek.example');
     await user.type(screen.getByLabelText('Mevcut parolan'), 'x');
-    await user.click(screen.getByRole('button', { name: 'Değişikliği başlat' }));
+    await user.click(screen.getByRole('button', { name: 'Yeni adrese onay bağlantısı gönder' }));
     await screen.findByRole('alert');
     expect(navigationMock.router.refresh).toHaveBeenCalledTimes(1);
   });
@@ -75,7 +75,7 @@ describe('EmailChangeForm', () => {
     renderWithProviders(<EmailChangeForm currentEmail="d@o.example" mfaEnabled={false} />);
     const user = userEvent.setup();
     await user.type(screen.getByLabelText('Yeni e-posta adresi'), 'yeni@ornek.example');
-    await user.click(screen.getByRole('button', { name: 'Değişikliği başlat' }));
+    await user.click(screen.getByRole('button', { name: 'Yeni adrese onay bağlantısı gönder' }));
     expect((await screen.findByRole('alert')).textContent).toContain('Mevcut parolan');
     expect(calls).toBe(0);
   });

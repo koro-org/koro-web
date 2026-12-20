@@ -218,6 +218,12 @@ describe('SiteFooter (altbilgi)', () => {
     expect(screen.getByRole('heading', { level: 2, name: tr.footer.koro })).toBeTruthy();
   });
 
+  it('oturumlu kişisel alanda slogan yok, bağlantılar kalır (WEB-182, metin planı #17)', async () => {
+    renderWithProviders(await SiteFooter({ slogan: false }));
+    expect(screen.queryByText(tr.footer.slogan)).toBeNull();
+    expect(screen.getByRole('link', { name: tr.footer.resources })).toBeTruthy();
+  });
+
   it('legal: yalnız "Hukuki bağlantılar" (üç bağlantı)', async () => {
     renderWithProviders(await SiteFooter({ variant: 'legal' }));
     const nav = screen.getByRole('navigation', { name: tr.footer.legalLabel });
