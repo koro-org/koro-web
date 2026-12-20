@@ -7,7 +7,7 @@ import type { CompanyStats } from '@/lib/api/generated/model';
 import { orgPanelPaths } from '@/lib/routes';
 import { renderWithProviders } from '@/test/render';
 
-import { FiltreBosKarti, GonderimKarti, KitleKarti, PaketKarti, TalepKarti } from './cards';
+import { GonderimKarti, KitleKarti, PaketKarti, TalepKarti } from './cards';
 import { hasNoInsights, ordered } from './model';
 
 vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation-mock')).navigationMock);
@@ -174,8 +174,8 @@ describe('içgörü kartları', () => {
   it('cümleler sözleşmenin sayılarıyla: "en az", "yaklaşık", oran yüzde; eşik altı "10’dan az"', () => {
     renderWithProviders(
       <>
-        <GonderimKarti on="t" stats={STATS} href={P.dispatches} kapsam durumlar />
-        <TalepKarti on="t" stats={STATS} kapsam={false} />
+        <GonderimKarti on="t" stats={STATS} href={P.dispatches} durumlar />
+        <TalepKarti on="t" stats={STATS} />
         <KitleKarti on="t" stats={STATS} />
         <PaketKarti on="t" stats={STATS} />
       </>,
@@ -185,30 +185,21 @@ describe('içgörü kartları', () => {
     expect(heading(/^4 etkin kitlen var; en büyüğü yaklaşık 3\.400 öğrenci\.$/)).toBeTruthy();
     // Hedefli gönderi hakkı öncelikli (prototip cümlesi).
     expect(heading(/^Hedefli gönderi hakkından 1 tanesi kaldı\.$/)).toBeTruthy();
-    expect(screen.getByText('Demografik filtre uygulanır')).toBeTruthy();
-    expect(screen.getByText('Demografik filtre uygulanmaz')).toBeTruthy();
     expect(screen.getAllByText('10’dan az').length).toBeGreaterThan(0);
     // Eylemsiz kart bağlantı çizmez.
     expect(screen.queryByRole('link', { name: 'Talepleri gör' })).toBeNull();
   });
 
-  it('kabul oranı yoksa veri yok cümlesi; filtre-boş hâli', () => {
+  it('kabul oranı yoksa veri yok cümlesi', () => {
     renderWithProviders(
-      <>
-        <TalepKarti
-          on="t"
-          stats={{
-            ...STATS,
-            contact_requests: { ...STATS.contact_requests, acceptance_rate: null },
-          }}
-        />
-        <FiltreBosKarti on="t" ad="kitle" etiket="Kitleler" temizle={P.company.results} />
-      </>,
+      <TalepKarti
+        on="t"
+        stats={{
+          ...STATS,
+          contact_requests: { ...STATS.contact_requests, acceptance_rate: null },
+        }}
+      />,
     );
     expect(heading(/Kabul oranı için veri yok/)).toBeTruthy();
-    expect(screen.getByText('Bu filtreyle kayıt yok.')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Filtreleri temizle' }).getAttribute('href')).toBe(
-      P.company.results,
-    );
   });
 });

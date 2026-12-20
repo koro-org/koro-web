@@ -421,10 +421,6 @@
         "90": "Last 90 days",
         "ozel": "Selected period"
       },
-      "kapsam": {
-        "uygulanir": "Demographic filter applies",
-        "uygulanmaz": "Demographic filter does not apply"
-      },
       "yukleniyor": "Loading",
       "hata": {
         "baslik": "Couldn’t load.",
@@ -545,10 +541,7 @@
         "gizlilik": "For privacy, numbers are rounded and a small offset is added; the same selection always shows the same number.",
         "donem": "Period",
         "uygula": "Apply",
-        "temizle": "Clear filters",
         "gecersizDonem": "The selected period couldn’t be applied; showing the last 30 days.",
-        "filtreBos": "No records with this filter.",
-        "filtreBosMetin": "Not enough data for the selected university and department (fewer than 10 students).",
         "bos": "No results in this period.",
         "bosMetin": "You can widen the period or publish a post.",
         "bosEylem": "Write a post"
