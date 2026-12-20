@@ -203,7 +203,7 @@ for (const signedIn of [false, true]) {
     test.use({ signedIn });
     test('bilinmeyen adres kabuklu 404 ekranını çizer', async ({ page }) => {
       const path = '/bulunmayan-sayfa';
-      // cacheComponents kabuğu tarayıcıda durumu 200'e sabitleyebilir (yumuşak 404); ekran başlıktan denetlenir.
+      // Durum kodu (gerçek 404, WEB-185) `http-status.spec.ts`'te; burada kabuklu 404 ekranı denetlenir.
       await page.goto(path);
       await expect(page.locator('h1').first()).toHaveText(tr.errorPages.notFound.title);
       await expectPageChecks(page, `${path} (404)`);

@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
@@ -220,6 +220,47 @@ describe('mimari', () => {
     expect(svgFiles.length).toBeGreaterThan(exempt.length);
     const offenders = svgFiles
       .filter(({ path, text }) => !exempt.includes(path) && !/^['"]use client['"]/.test(text))
+      .map(({ path }) => path);
+    expect(offenders).toEqual([]);
+  });
+  it('loading.tsx altındaki generateMetadata Go’yu beklemez (WEB-185: belge isteğinde metadata blocking)', () => {
+    // Belge isteği boş PPR kabuğunu atlar (`lib/html-limited-bots.ts`); metadata gövde akmadan çözülür. `loading.tsx`
+    // altındaki sayfanın `generateMetadata`'sı Go'yu beklerse ilk yüklemede iskelet o kadar gecikir. Kural: başlık
+    // yardımcıları (çeviri), ya da Go okumasız satır içi/yardımcı metadata. Yeni yardımcı önce aşağıdaki listeye girer.
+    const appRoot = 'app/';
+    const loadingDirs = new Set(
+      files.filter(({ path }) => path.endsWith('/loading.tsx')).map(({ path }) => dirname(path)),
+    );
+    const underLoading = (path: string) => {
+      for (let dir = dirname(path); dir.startsWith(appRoot); dir = dirname(dir)) {
+        if (loadingDirs.has(dir)) return true;
+      }
+      return false;
+    };
+    const titleHelper =
+      /export const generateMetadata = (orgTitle|adminTitle|companyTitle|titleMetadata|appTitle)\(/;
+    // Go okuması yapmadığı doğrulanmış metadata yardımcıları.
+    const staticDelegates = ['listPageMetadata'];
+    // Bilinen istisna: metin sürümü Go'dan okunur (`loadCurrentNotice`, sayfa ile aynı istek). Yeni giriş ekleme.
+    const exempt = [
+      'app/[locale]/(public)/aydinlatma-metni/page.tsx',
+      'app/[locale]/(public)/kullanim-kosullari/page.tsx',
+    ];
+    const goRead =
+      /\b(serverFetch|publicFetch|anonymousFetch|fetch|load[A-Z]\w*)\s*\(|\bget(?!Translations\b|Formatter\b|Locale\b|Now\b)[A-Z]\w*\s*\(/;
+    const pages = files.filter(
+      ({ path, text }) =>
+        path.endsWith('/page.tsx') && /generateMetadata/.test(text) && underLoading(path),
+    );
+    expect(pages.length).toBeGreaterThan(exempt.length);
+    const offenders = pages
+      .filter(({ path, text }) => {
+        if (exempt.includes(path) || titleHelper.test(text)) return false;
+        const delegate = /export const generateMetadata = \([^)]*\) =>\s*(\w+)\(/.exec(text)?.[1];
+        if (delegate) return !staticDelegates.includes(delegate);
+        const body = /export async function generateMetadata[\s\S]*?\n}\n/.exec(text)?.[0];
+        return !body || goRead.test(body);
+      })
       .map(({ path }) => path);
     expect(offenders).toEqual([]);
   });

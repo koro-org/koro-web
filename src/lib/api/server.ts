@@ -2,6 +2,7 @@ import 'server-only';
 
 import { headers as nextHeaders } from 'next/headers';
 
+import { stripDocumentMark } from '../html-limited-bots';
 import { readSessionCookie, SESSION_COOKIE } from '../session';
 import { serverEnv } from '../env';
 import { toApiResponse } from './http';
@@ -46,7 +47,9 @@ export function buildForwardHeaders(
   out.set('X-Koro-Client', 'web');
   if (incoming) {
     for (const name of FORWARDED) {
-      const value = incoming.get(name);
+      const raw = incoming.get(name);
+      // Proxy'nin belge işareti (WEB-185) Go'ya gitmez: denetim kaydı ve hız sınırı gerçek User-Agent'ı görür.
+      const value = raw && name === 'user-agent' ? stripDocumentMark(raw) : raw;
       if (value && !out.has(name)) out.set(name, value);
     }
     if (withSession) {

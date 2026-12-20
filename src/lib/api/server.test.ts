@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { resetServerEnvForTests } from '../env';
+import { DOCUMENT_RENDER_MARK } from '../html-limited-bots';
 import { SESSION_COOKIE } from '../session';
 import { ApiError } from './http';
 
@@ -45,6 +46,11 @@ describe('buildForwardHeaders', () => {
     expect(h.get('accept-language')).toBe('tr-TR,tr;q=0.9');
     expect(h.get('x-request-id')).toBe('req-1');
     expect(h.get('x-nonce')).toBeNull();
+  });
+
+  it('proxy’nin belge işaretini User-Agent’tan söker (WEB-185)', () => {
+    incoming.headers.set('user-agent', `Vitest/5 ${DOCUMENT_RENDER_MARK}`);
+    expect(buildForwardHeaders(incoming.headers).get('user-agent')).toBe('Vitest/5');
   });
 
   it('çağıranın verdiği Cookie/Authorization başlıklarını geçirmez', () => {
