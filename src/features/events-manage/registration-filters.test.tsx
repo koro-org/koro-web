@@ -3,18 +3,18 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createTranslator } from 'next-intl';
 import type { ReactElement } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import { ListEventRegistrationsStatusItem } from '@/lib/api/generated/model';
-import { ApiError } from '@/lib/api/server';
+import {
+  ListEventRegistrationsStatusItem,
+  type RegistrationStatusCountsDTO,
+} from '@/lib/api/generated/model';
 import tr from '@/messages/tr.json';
 import { renderWithProviders } from '@/test/render';
 
-import type { RegistrationCounts } from './server/registration-counts';
-
 /**
  * Kayıt listesinin durum süzgeci (WEB-177, `kulup-katilim`): iş bekleyen durumlar sayılarıyla öne, ötekiler ayrı
- * seçimde. Sayım okuması taklit; satırlar sunucuda kalır, burada hiçbir kişi yok.
+ * seçimde. Sayılar listenin `status_counts`'u (BE-284 → WEB-190): ek okuma yok, burada hiçbir kişi yok.
  */
 vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation-mock')).navigationMock);
 vi.mock('next-intl/server', () => ({
@@ -22,20 +22,26 @@ vi.mock('next-intl/server', () => ({
     createTranslator({ locale: 'tr', messages: tr, namespace: namespace as never }),
 }));
 
-const fetchMine = vi.fn();
-vi.mock('@/features/me/server/fetch', () => ({
-  fetchMine: (...args: unknown[]) => fetchMine(...args),
-}));
-
-const { loadRegistrationCounts } = await import('./server/registration-counts');
 const { RegistrationFilters } = await import('./components/registration-filters');
 
 const EVENT = '0190a000-0000-7000-8000-00000000e001';
 const PATH = `/kulup/x/etkinlikler/${EVENT}/kayitlar`;
 const STATUSES = Object.values(ListEventRegistrationsStatusItem);
-const rows = (n: number) => Array.from({ length: n }, () => ({}));
+const ZERO: RegistrationStatusCountsDTO = {
+  total: 0,
+  pending: 0,
+  confirmed: 0,
+  waitlisted: 0,
+  rejected: 0,
+  cancelled: 0,
+  checked_in: 0,
+  no_show: 0,
+  expired: 0,
+  withdrawn: 0,
+};
+const counts = (over: Partial<RegistrationStatusCountsDTO>) => ({ ...ZERO, ...over });
 
-async function draw(counts: RegistrationCounts, current?: (typeof STATUSES)[number]) {
+async function draw(counts: RegistrationStatusCountsDTO, current?: (typeof STATUSES)[number]) {
   const ui = await RegistrationFilters({ path: PATH, current, statuses: STATUSES, counts });
   return renderWithProviders(ui as ReactElement);
 }
@@ -43,55 +49,12 @@ async function draw(counts: RegistrationCounts, current?: (typeof STATUSES)[numb
 const tabs = () => screen.getByRole('navigation', { name: 'Duruma göre' });
 const others = () => screen.getByRole('navigation', { name: 'Diğer durumlara göre' });
 
-describe('loadRegistrationCounts', () => {
-  beforeEach(() => fetchMine.mockReset());
-
-  it('her sayı listenin kendisiyle, aynı süzgeçle okunur; sınırdan fazlası "more"', async () => {
-    fetchMine.mockImplementation(async (path: string) => {
-      const status = new URL(path, 'http://x').searchParams.get('status');
-      if (status === 'pending') return { items: rows(3) };
-      if (status === 'waitlisted') return { items: [] };
-      return { items: rows(100), next_cursor: 'c2' };
-    });
-    expect(await loadRegistrationCounts(EVENT)).toEqual({
-      all: { count: 100, more: true },
-      pending: { count: 3, more: false },
-      waitlisted: { count: 0, more: false },
-    });
-    const urls = fetchMine.mock.calls.map((c) => new URL(String(c[0]), 'http://x'));
-    expect(urls.map((u) => u.pathname)).toEqual(
-      Array(3).fill(`/api/v1/events/${EVENT}/registrations`),
-    );
-    expect(urls.map((u) => u.searchParams.getAll('status'))).toEqual([
-      [],
-      ['pending'],
-      ['waitlisted'],
-    ]);
-    expect(urls.every((u) => u.searchParams.get('limit') === '100')).toBe(true);
-  });
-
-  it('okunamayan sayı null; öteki sayılar etkilenmez', async () => {
-    fetchMine.mockImplementation(async (url: unknown) => {
-      const path = String(url);
-      if (path.includes('status=waitlisted')) throw new ApiError(503, null);
-      return { items: rows(1) };
-    });
-    const counts = await loadRegistrationCounts(EVENT);
-    expect(counts.waitlisted).toBeNull();
-    expect(counts.pending).toEqual({ count: 1, more: false });
-  });
-});
-
 describe('RegistrationFilters', () => {
-  it('sekmede Tümü, Onay bekliyor ve Bekleme listesi sayılarıyla; sıfır da yazılır, 100’den fazlası “100+”', async () => {
-    await draw({
-      all: { count: 100, more: true },
-      pending: { count: 0, more: false },
-      waitlisted: { count: 2, more: false },
-    });
+  it('sekmede Tümü (total), Onay bekliyor ve Bekleme listesi sayılarıyla; sıfır da yazılır, 100’ü aşan sayı tam', async () => {
+    await draw(counts({ total: 1234, confirmed: 1232, waitlisted: 2 }));
     const links = within(tabs()).getAllByRole('link');
     expect(links.map((a) => a.textContent)).toEqual([
-      'Tümü (100+)',
+      'Tümü (1.234)',
       'Onay bekliyor (0)',
       'Bekleme listesi (2)',
     ]);
@@ -104,9 +67,8 @@ describe('RegistrationFilters', () => {
   });
 
   it('öteki durumlar ayrı, kapalı açılırda (yerel özet: klavyeyle odaklanır); her durum bağlantı', async () => {
-    const { container } = await draw({ all: null, pending: null, waitlisted: null });
-    // Okunamayan sayı etikete girmez.
-    expect(within(tabs()).getByRole('link', { name: 'Onay bekliyor' })).toBeTruthy();
+    const { container } = await draw(ZERO);
+    expect(within(tabs()).getByRole('link', { name: 'Onay bekliyor (0)' })).toBeTruthy();
     const details = container.querySelector('details')!;
     expect(details.open).toBe(false);
     const summary = screen.getByText('Diğer durumlar');
@@ -130,14 +92,7 @@ describe('RegistrationFilters', () => {
   });
 
   it('seçili durum “diğer”lerdeyse açılır açık gelir, özet seçimi söyler, sekmelerin hiçbiri seçili değil', async () => {
-    const { container } = await draw(
-      {
-        all: { count: 5, more: false },
-        pending: { count: 1, more: false },
-        waitlisted: { count: 0, more: false },
-      },
-      'cancelled',
-    );
+    const { container } = await draw(counts({ total: 5, pending: 1, cancelled: 4 }), 'cancelled');
     expect(container.querySelector('details')!.open).toBe(true);
     expect(screen.getByText('Diğer durumlar: İptal edildi')).toBeTruthy();
     expect(within(tabs()).queryByRole('link', { current: 'page' })).toBeNull();
@@ -147,14 +102,7 @@ describe('RegistrationFilters', () => {
   });
 
   it('bekleyen seçiliyse sekmesi seçili, açılır kapalı', async () => {
-    const { container } = await draw(
-      {
-        all: { count: 5, more: false },
-        pending: { count: 2, more: false },
-        waitlisted: { count: 0, more: false },
-      },
-      'pending',
-    );
+    const { container } = await draw(counts({ total: 5, pending: 2, confirmed: 3 }), 'pending');
     expect(within(tabs()).getByRole('link', { current: 'page' }).textContent).toBe(
       'Onay bekliyor (2)',
     );

@@ -2,6 +2,7 @@ import { faker } from '@faker-js/faker';
 import { http, HttpResponse, type HttpResponseResolver } from 'msw';
 
 import { addDays, dayKey } from '@/components/koro/dates';
+import { foldName } from '@/features/members/search';
 import { getAdminQueryAuditEventsMockHandler } from '@/lib/api/generated/endpoints/audit/audit.msw';
 import {
   getAdminListClubClaimsMockHandler,
@@ -18,6 +19,7 @@ import {
   getGetEventResponseMock,
   getGetMyTicketMockHandler,
   getListEventsMockHandler,
+  getListEventRegistrationsResponseMock,
   getListMyRegistrationsMockHandler,
 } from '@/lib/api/generated/endpoints/events/events.msw';
 import { getSearchDiscoveryMockHandler } from '@/lib/api/generated/endpoints/discovery/discovery.msw';
@@ -84,6 +86,7 @@ import type {
   IngestSourceDTO,
   InstagramConnectionDTO,
   LegalPartyList,
+  MemberDTO,
   MessageDTO,
   MyConsentsDTO,
   MyEduVerificationDTO,
@@ -91,8 +94,10 @@ import type {
   OrderDTO,
   OrderQuoteDTO,
   OrgPublicDTO,
+  QueryOrgMembersInputBody,
   ReportedMessagesDTO,
   RegistrationSelfDTO,
+  RegistrationStatusCountsDTO,
   TicketDTO,
 } from '@/lib/api/generated/model';
 import {
@@ -1591,7 +1596,88 @@ const INSTAGRAM_BROKEN: InstagramConnectionDTO = {
   ended_reason: 'expired',
 };
 
+/**
+ * Kulüp üyeleri ve ada göre arama (WEB-190; BE-285 `queryOrgMembers`). Arama Go'daki gibi her kelimeyi katlanmış ad
+ * soyadda arar ve taramayı `CLUB_MEMBER_SCAN`'lik partilerle yapar: seyrek eşleşmede sayfa boş gelir, `next_cursor`
+ * taramayı sürdürür. `E2E_RATE_LIMITED_QUERY` 429 (+ Retry-After) döner.
+ */
+export const CLUB_MEMBERS: MemberDTO[] = [
+  ['0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7d41', 'Işıl', 'Çelik', 'club_admin'],
+  ['0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7d42', 'Deniz', 'Yılmaz', 'member'],
+  ['0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7d43', 'Ece', 'Kaya', 'member'],
+].map(([id, first, last, role]) => ({
+  membership_id: id!,
+  role: role as MemberDTO['role'],
+  status: 'active',
+  joined_at: '2026-09-01T10:00:00Z',
+  user: { user_id: id!.replace(/d4/, 'd5'), first_name: first!, last_name: last! },
+}));
+const CLUB_MEMBER_SCAN = 2;
+export const E2E_RATE_LIMITED_QUERY = 'hız sınırı';
+
+function searchClubMembers({ q, cursor, status, role }: QueryOrgMembersInputBody) {
+  const words = foldName(q).split(' ');
+  const start = cursor ? Number(cursor.replace('e2e-uye-arama-', '')) : 0;
+  const scanned = CLUB_MEMBERS.slice(start, start + CLUB_MEMBER_SCAN);
+  const next = start + CLUB_MEMBER_SCAN;
+  return {
+    items: scanned.filter(
+      (m) =>
+        (!status || m.status === status) &&
+        (!role || m.role === role) &&
+        words.every((w) => foldName(`${m.user.first_name} ${m.user.last_name}`).includes(w)),
+    ),
+    ...(next < CLUB_MEMBERS.length ? { next_cursor: `e2e-uye-arama-${next}` } : {}),
+  };
+}
+
+/** Etkinlik kayıtlarının durum sayıları (WEB-190; BE-284): süzgeçten bağımsız, 100'ü aşan toplam. */
+export const REGISTRATION_STATUS_COUNTS: RegistrationStatusCountsDTO = {
+  total: 1234,
+  pending: 7,
+  confirmed: 1180,
+  waitlisted: 12,
+  rejected: 5,
+  cancelled: 20,
+  checked_in: 10,
+  no_show: 0,
+  expired: 0,
+  withdrawn: 0,
+};
+
 export const fixtureHandlers = [
+  http.get(`*/api/v1/orgs/${CLUB_ID}/members`, ({ request }) => {
+    const status = new URL(request.url).searchParams.get('status');
+    return HttpResponse.json({
+      items: CLUB_MEMBERS.filter((m) => !status || m.status === status),
+    });
+  }),
+  http.post<never, QueryOrgMembersInputBody>(
+    `*/api/v1/orgs/${CLUB_ID}/members/search`,
+    async ({ request }) => {
+      const body = await request.json();
+      if (body.q === E2E_RATE_LIMITED_QUERY) {
+        return HttpResponse.json(
+          {
+            type: 'urn:koro:problem:rate_limited',
+            title: 'Too Many Requests',
+            status: 429,
+            code: 'rate_limited',
+          },
+          {
+            status: 429,
+            headers: { 'Content-Type': 'application/problem+json', 'Retry-After': '30' },
+          },
+        );
+      }
+      return HttpResponse.json(searchClubMembers(body));
+    },
+  ),
+  http.get(`*/api/v1/events/${EVENT_ID}/registrations`, () =>
+    HttpResponse.json(
+      getListEventRegistrationsResponseMock({ status_counts: REGISTRATION_STATUS_COUNTS }),
+    ),
+  ),
   // Vitrin sayacı (WEB-171, `getPublicSummary`): kararlı sayılar.
   http.get('*/api/v1/public/summary', () =>
     HttpResponse.json({

@@ -5,7 +5,6 @@ import { RegistrationFilters } from '@/features/events-manage/components/registr
 import { RegistrationListView } from '@/features/events-manage/components/registration-list';
 import { toRegistrationRow } from '@/features/events-manage/registrations';
 import { openEventPage } from '@/features/events-manage/server/event';
-import { loadRegistrationCounts } from '@/features/events-manage/server/registration-counts';
 import { fetchMine } from '@/features/me/server/fetch';
 import { KurumListeSayfasi } from '@/features/org/components/kurum-listesi';
 import { enumParam, ORG_PAGE_SIZE, type SearchParams, STATUS_PARAM } from '@/features/org/list';
@@ -29,16 +28,16 @@ type Props = {
 /**
  * Etkinliğin kayıtları (`listEventRegistrations`; WEB-010). Kişisel veri: sunucuda önbelleksiz okunur, istemciye
  * yalnız satır görünümü (ad, üniversite, durum, tarih) verilir; yanıtlar ayrıntı sayfasında. Süzgeçte iş bekleyen
- * durumlar sayılarıyla öne çıkar, ötekiler ayrı seçimde (WEB-177, `kulup-katilim`; `RegistrationFilters`).
+ * durumlar sayılarıyla öne çıkar, ötekiler ayrı seçimde (WEB-177, `kulup-katilim`; `RegistrationFilters`). Sayılar
+ * aynı yanıtın `status_counts`'u (BE-284 → WEB-190): etkinliğin bütün kayıtları, süzgeçten bağımsız; ek okuma yok.
  */
 export default async function Page({ params, searchParams }: Props) {
   return guardOrgPage(async () => {
     const { ctx, event, paths } = await openEventPage(params, 'club');
     const status = enumParam(await searchParams, STATUS_PARAM, STATUSES);
     const id = event.data.event_id;
-    const [t, counts, page] = await Promise.all([
+    const [t, page] = await Promise.all([
       getTranslations('eventsManage.registrations'),
-      loadRegistrationCounts(id),
       fetchMine<listEventRegistrationsResponse>(
         getListEventRegistrationsUrl(id, {
           limit: ORG_PAGE_SIZE,
@@ -55,7 +54,7 @@ export default async function Page({ params, searchParams }: Props) {
           path={paths.registrations}
           current={status}
           statuses={STATUSES}
-          counts={counts}
+          counts={page.status_counts}
         />
         <RegistrationListView
           orgId={ctx.orgId}

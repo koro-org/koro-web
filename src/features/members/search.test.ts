@@ -1,17 +1,26 @@
 import { describe, expect, it } from 'vitest';
 
-import { foldName, matchesName } from './search';
+import { foldName, memberSearchInput } from './search';
 
-describe('üye adı araması (WEB-177, kulup-uyeler)', () => {
-  it('Türkçe büyük/küçük harf ve aksan farkını yok sayar', () => {
+describe('üye adı araması (WEB-177 → WEB-190)', () => {
+  it('Türkçe büyük/küçük harf, aksan ve biçim karakterlerini katlar', () => {
     expect(foldName('  IŞIK   Çağlar ')).toBe('isik caglar');
-    expect(matchesName('Deniz Yılmaz', 'yilmaz')).toBe(true);
-    expect(matchesName('Deniz Yılmaz', 'YILMAZ')).toBe(true);
-    expect(matchesName('İrem Öztürk', 'irem oz')).toBe(true);
-    expect(matchesName('Ece Kaya', 'deniz')).toBe(false);
+    expect(foldName('İrem Öztürk')).toBe('irem ozturk');
+    expect(foldName('a\u200bb')).toBe('ab');
   });
 
-  it('boş arama herkesi eşler', () => {
-    expect(matchesName('Ece Kaya', '   ')).toBe(true);
+  it('Go’nun q kuralı: boş → arama yok, tek harf → kısa, iki harften sonra boşlukları tekleşmiş sorgu', () => {
+    expect(memberSearchInput('   ')).toEqual({ kind: 'none' });
+    expect(memberSearchInput(' a ')).toEqual({ kind: 'short' });
+    // Yalnız birleşik işaret ya da sıfır genişlikli karakterle tek harf de kısadır (Go 422 `body.q` verirdi).
+    expect(memberSearchInput('\u0301\u0301')).toEqual({ kind: 'none' });
+    expect(memberSearchInput('a\u200b')).toEqual({ kind: 'short' });
+    expect(memberSearchInput('a b')).toEqual({ kind: 'query', q: 'a b' });
+    expect(memberSearchInput('  Yılmaz   Ayşe ')).toEqual({ kind: 'query', q: 'Yılmaz Ayşe' });
+  });
+
+  it('en çok 100 karakter gönderilir', () => {
+    const input = memberSearchInput('ş'.repeat(150));
+    expect(input.kind === 'query' && Array.from(input.q)).toHaveLength(100);
   });
 });

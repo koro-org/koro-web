@@ -34,14 +34,6 @@ export const KEY_REGISTRATION_STATUSES = [
 
 export type KeyRegistrationStatus = (typeof KEY_REGISTRATION_STATUSES)[number];
 
-/**
- * Süzgeç seçeneğinin sayısı: `listEventRegistrations` tek sayfada (`COUNT_LIMIT`) sayılır; sözleşmede toplam yok.
- * `more` = sınırdan fazlası var ("100+"). `null` = okunamadı (sayısız etiket).
- */
-export type RegistrationCount = { count: number; more: boolean } | null;
-
-export const COUNT_LIMIT = 100;
-
 export function isKeyRegistrationStatus(
   status: string | undefined,
 ): status is KeyRegistrationStatus {

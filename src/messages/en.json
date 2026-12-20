@@ -4707,7 +4707,10 @@
     "search": {
       "label": "Search by name",
       "results": "{count, plural, =0 {Nobody by that name.} one {# person found.} other {# people found.}}",
-      "resultsLoaded": "{count, plural, =0 {Nobody by that name among the {loaded, number} people loaded.} one {# person found among the {loaded, number} people loaded.} other {# people found among the {loaded, number} people loaded.}} Show more to widen the search."
+      "resultsMore": "{count, plural, =0 {Nobody by that name so far.} one {# person found so far.} other {# people found so far.}} Show more to keep searching.",
+      "short": "Type at least 2 letters to search.",
+      "searching": "Searching…",
+      "rateLimited": "Too many searches in a short time. Wait a moment and try again."
     },
     "makeRole": "Make {role}",
     "roleConfirm": "Change {name}'s role to {role}?",
@@ -4882,8 +4885,7 @@
         "pending": "Awaiting approval",
         "waitlisted": "Waiting list"
       },
-      "withCount": "{label} ({count})",
-      "countAtLeast": "{count, number}+",
+      "withCount": "{label} ({count, number})",
       "otherStatuses": "Other statuses",
       "otherStatusesSelected": "Other statuses: {status}",
       "otherStatusesFilter": "By other status",
