@@ -940,6 +940,24 @@ test.describe('oturumlu', () => {
     await expect(
       page.getByRole('heading', { name: /etkin kitlen var; en büyüğü yaklaşık 250 öğrenci/ }),
     ).toBeVisible();
+    // WEB-167 (v1.2): bekleyenler üst çubukta; açılır kutu klavyeyle açılır, Esc kapatır.
+    const pending = page.getByRole('button', { name: 'Bekleyenler: 3 iş', exact: true });
+    await pending.focus();
+    await page.keyboard.press('Enter');
+    const pendingBox = page.getByRole('dialog', { name: tr.company.pending.title, exact: true });
+    await expect(
+      pendingBox.getByRole('link', { name: 'Ödeme bekleyen 1 sipariş', exact: true }),
+    ).toHaveAttribute('href', `/sirket/${COMPANY_ID}/siparisler?durum=awaiting_payment`);
+    await expect(
+      pendingBox.getByRole('link', { name: 'Teslimi onaylanacak 3 kalem', exact: true }),
+    ).toHaveAttribute('href', `/sirket/${COMPANY_ID}/siparisler?teslim=marked`);
+    await expect(
+      pendingBox.getByRole('link', { name: 'Teslim bekleyen 1 kalem · son 30 gün', exact: true }),
+    ).toHaveAttribute('href', /\/siparisler\?teslim=pending&baslangic=\d{4}-\d{2}-\d{2}&bitis=/);
+    await expectPageChecks(page, '/sirket/… (bekleyenler açık)');
+    await page.keyboard.press('Escape');
+    await expect(pendingBox).toBeHidden();
+    await expect(pending).toBeFocused();
     await audit(page, `/sirket/${COMPANY_ID}/sonuclar`);
     // WEB-085 (BE-189): sponsorluk sonuçları; okunamayan etkinlik, eşik altı katılım.
     const sponsorship = page.getByRole('region', { name: I.sponsor.baslik });

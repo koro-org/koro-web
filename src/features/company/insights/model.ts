@@ -1,4 +1,4 @@
-import type { CompanyStats, HomeMetricDTO, HomeTodoDTO, KeyCount } from '@/lib/api/generated/model';
+import type { CompanyStats, HomeMetricDTO, KeyCount } from '@/lib/api/generated/model';
 
 /**
  * Şirket paneli içgörü kartlarının saf yardımcıları (WEB-113; prototip P2 `panel-parcalar.mjs` `icgoru`). Go'nun
@@ -28,16 +28,6 @@ export function ordered<K extends string>(
   order: readonly K[],
 ): { key: K; count: number }[] {
   return order.map((key) => ({ key, count: countOf(list, key) }));
-}
-
-/** Gösterilecek yapılacaklar: şirket anahtarı, sayısı 0'dan büyük (0 = iş yok, satır gizli). */
-export function visibleTodos(
-  todos: readonly HomeTodoDTO[],
-): (HomeTodoDTO & { key: CompanyTodoKey })[] {
-  return todos.filter(
-    (todo): todo is HomeTodoDTO & { key: CompanyTodoKey } =>
-      (COMPANY_TODOS as readonly string[]).includes(todo.key) && todo.count > 0,
-  );
 }
 
 /** Şirket ölçüleri (`HomeMetricDTO.key`; ana sayfa "Son 30 günde" kartı, koro-design#3 A18). */

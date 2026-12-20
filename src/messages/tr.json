@@ -432,16 +432,6 @@
         "istek": "İstek kimliği {id}",
         "tekrar": "Tekrar dene"
       },
-      "yapilacak": {
-        "etiket": "Yapılacaklar · Tüm tarihler",
-        "bos": "Bekleyen işin yok.",
-        "orders_awaiting_payment": "Ödeme bekleyen <n>{sayi}</n> sipariş",
-        "deliveries_to_confirm": "Teslimi onaylanacak <n>{sayi}</n> kalem",
-        "eylem": {
-          "orders_awaiting_payment": "Siparişlere git",
-          "deliveries_to_confirm": "Teslimleri onayla"
-        }
-      },
       "olcum": {
         "etiket": "Son 30 günde",
         "tumu": "Tüm sonuçlar",
@@ -647,6 +637,24 @@
         "ilkleri": "İlk {shown, number} etkinlik gösteriliyor (toplam {total, number}).",
         "okunamadi": "Etkinlik bilgisi okunamadı"
       }
+    },
+    "pending": {
+      "title": "Bekleyenler",
+      "label": {
+        "count": "Bekleyenler: {count, plural, other {# iş}}",
+        "none": "Bekleyenler: yok",
+        "error": "Bekleyenler: yüklenemedi",
+        "loading": "Bekleyenler yükleniyor"
+      },
+      "rows": {
+        "orders_awaiting_payment": "Ödeme bekleyen <n>{sayi}</n> sipariş",
+        "deliveries_to_confirm": "Teslimi onaylanacak <n>{sayi}</n> kalem",
+        "deliveries_pending": "Teslim bekleyen <n>{sayi}</n> kalem · son 30 gün"
+      },
+      "empty": "Bekleyen işin yok.",
+      "partial": "Bekleyen işlerin bir kısmı gösterilemedi.",
+      "error": "Bekleyenler yüklenemedi.",
+      "retry": "Tekrar dene"
     },
     "overview": {
       "title": "{name} şirket paneli",

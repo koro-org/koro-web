@@ -1,6 +1,6 @@
 import { ExternalLinkIcon } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
-import type { ReactNode } from 'react';
+import { type ReactNode, Suspense } from 'react';
 
 import { EnvBanner } from '@/components/shell/env-banner';
 import type { PanelNav, PanelNavItem } from '@/components/shell/panel-nav';
@@ -9,6 +9,8 @@ import { PanelUserMenu } from '@/components/shell/panel-user-menu';
 import { buttonVariants } from '@/components/ui/button';
 import { SignedInGates } from '@/features/auth/components/signed-in-shell';
 import { getCurrentUser } from '@/features/auth/server/current-user';
+import { PendingMenuLoading } from '@/features/company/home/pending-menu';
+import { PendingSlot } from '@/features/company/home/pending-slot';
 import { companyAdminHint } from '@/features/company/roles';
 import { publicMediaUrl } from '@/features/public/media';
 import { orgPath } from '@/features/public/paths';
@@ -33,7 +35,8 @@ const SWITCHER_KINDS: readonly PanelKind[] = ['club', 'company', 'university'];
  * ve Finans yok), altta Ayarlar ve kullanıcı menüsü (ad, rol, Profil, Kişisel alan, Çıkış). Üst çubukta "Sayfanı gör"
  * (public sayfası olan türde) ve şirkette sepet. Kurumun durumu (askı, inceleme, vergi kimliği) tek bant
  * (`OrgStatusBand`). İçerik oturumlu kapıların içinde (`SignedInGates`). Site üst çubuğu yok (iki menü üst üste
- * olmaz). Yetki kararı yok.
+ * olmaz). Şirket yöneticisinde sepetin solunda bekleyenler (WEB-167; `PendingSlot` kendi `Suspense`'inde, kabuğu
+ * bekletmez). Yetki kararı yok.
  */
 export async function OrgShell({ ctx, children }: { ctx: OrgContext; children: ReactNode }) {
   const [t, tNav, tRoles, tPanel, me, memberships, commerce] = await Promise.all([
@@ -132,7 +135,12 @@ export async function OrgShell({ ctx, children }: { ctx: OrgContext; children: R
             </Link>
           ) : null}
           {ctx.kind === 'company' && ctx.management && companyAdminHint(ctx.role) ? (
-            <OrgCartButton orgId={ctx.orgId} userId={ctx.userId} />
+            <>
+              <Suspense fallback={<PendingMenuLoading />}>
+                <PendingSlot ctx={ctx} />
+              </Suspense>
+              <OrgCartButton orgId={ctx.orgId} userId={ctx.userId} />
+            </>
           ) : null}
         </>
       }

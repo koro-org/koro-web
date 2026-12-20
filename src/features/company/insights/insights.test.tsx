@@ -16,9 +16,8 @@ import {
   PaketKarti,
   TalepKarti,
   TeslimKarti,
-  YapilacaklarKarti,
 } from './cards';
-import { hasNoInsights, ordered, visibleMetrics, visibleTodos } from './model';
+import { hasNoInsights, ordered, visibleMetrics } from './model';
 import { SponsorlukSonuclari } from './sponsorship';
 
 vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation-mock')).navigationMock);
@@ -114,14 +113,7 @@ const STATS: CompanyStats = {
 const heading = (name: RegExp) => screen.getByRole('heading', { name });
 
 describe('içgörü modeli (saf)', () => {
-  it('yapılacaklar: 0 gizli, şirket dışı anahtar yok; KeyCount doğal sıraya, eksik 0', () => {
-    expect(
-      visibleTodos([
-        { key: 'orders_awaiting_payment', count: 0, more: false },
-        { key: 'deliveries_to_confirm', count: 3, more: true },
-        { key: 'membership_requests', count: 2, more: false },
-      ]).map((todo) => todo.key),
-    ).toEqual(['deliveries_to_confirm']);
+  it('KeyCount doğal sıraya, eksik 0; içgörüsüz dönem', () => {
     expect(ordered([{ key: 'b', count: 2 }], ['a', 'b'] as const)).toEqual([
       { key: 'a', count: 0 },
       { key: 'b', count: 2 },
@@ -189,55 +181,9 @@ describe('içgörü kartları', () => {
     expect(screen.getByText('Kalan 4 / 5')).toBeTruthy();
   });
 
-  it('yapılacaklar: sayı vurgulu, more → "+", eylem bağlantısı; satır yoksa tek cümle', () => {
-    const hrefs = {
-      orders_awaiting_payment: `${P.company.orders}?durum=awaiting_payment`,
-      deliveries_to_confirm: `${P.company.orders}?teslim=marked`,
-    };
-    const { unmount } = renderWithProviders(
-      <YapilacaklarKarti
-        on="t"
-        hrefs={hrefs}
-        todos={[
-          { key: 'orders_awaiting_payment', count: 1, more: false },
-          { key: 'deliveries_to_confirm', count: 3, more: true },
-        ]}
-      />,
-    );
-    expect(
-      screen.getByText(
-        (_, el) => el?.textContent === 'Ödeme bekleyen 1 sipariş' && el.tagName === 'SPAN',
-      ),
-    ).toBeTruthy();
-    expect(
-      screen.getByText(
-        (_, el) => el?.textContent === 'Teslimi onaylanacak 3+ kalem' && el.tagName === 'SPAN',
-      ),
-    ).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Teslimleri onayla' }).getAttribute('href')).toBe(
-      hrefs.deliveries_to_confirm,
-    );
-    unmount();
-    renderWithProviders(<YapilacaklarKarti on="t" hrefs={hrefs} todos={[]} />);
-    expect(heading(/Bekleyen işin yok\./)).toBeTruthy();
-  });
-
-  it('askıda her iki teslim düğmesi kapalı, sipariş bağlantısı açık, yetkisiz kartta eylem yok', () => {
-    const hrefs = {
-      orders_awaiting_payment: `${P.company.orders}?durum=awaiting_payment`,
-      deliveries_to_confirm: `${P.company.orders}?teslim=marked`,
-    };
+  it('askıda teslim onayı kapalı, yetkisiz kartta eylem yok', () => {
     renderWithProviders(
       <>
-        <YapilacaklarKarti
-          on="t"
-          hrefs={hrefs}
-          todos={[
-            { key: 'orders_awaiting_payment', count: 1, more: false },
-            { key: 'deliveries_to_confirm', count: 3, more: false },
-          ]}
-          askida
-        />
         <TeslimKarti on="t" stats={STATS} href={P.company.orders} askida />
         <TeslimKarti on="rol" stats={STATS} askida />
       </>,
@@ -245,11 +191,8 @@ describe('içgörü kartları', () => {
     const name = 'Teslimleri onayla';
     expect(screen.queryByRole('link', { name })).toBeNull();
     const buttons = screen.getAllByRole('button', { name });
-    expect(buttons).toHaveLength(2);
+    expect(buttons).toHaveLength(1);
     for (const button of buttons) expect(button.matches('button:disabled')).toBe(true);
-    expect(screen.getByRole('link', { name: 'Siparişlere git' }).getAttribute('href')).toBe(
-      hrefs.orders_awaiting_payment,
-    );
   });
 
   it('Son 30 günde (A18): şirket ölçüleri Go sırasıyla, ⓘ tanım, bağlantı; oran yoksa "veri yok" + neden', () => {
