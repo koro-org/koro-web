@@ -16,11 +16,7 @@ export default async function Page({ params }: AdminRouteParams) {
   await openAdminPage(params);
   const t = await getTranslations('admin.privacy.dsr.create');
   return (
-    <AdminPage
-      title={t('title')}
-      intro={t('intro')}
-      back={{ href: ADMIN_PATHS.dataRequests, label: t('back') }}
-    >
+    <AdminPage title={t('title')} back={{ href: ADMIN_PATHS.dataRequests, label: t('back') }}>
       <AdminFormCard>
         <DsrCreateForm />
       </AdminFormCard>

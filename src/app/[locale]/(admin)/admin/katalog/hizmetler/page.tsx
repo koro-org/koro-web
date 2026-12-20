@@ -26,7 +26,7 @@ export default async function Page({ params }: AdminRouteParams) {
     ]);
     const canReview = canHint(ctx.roles, 'serviceAccountingReview');
     return (
-      <AdminPage title={t('title')} intro={t('intro')}>
+      <AdminPage title={t('title')}>
         <ServiceList services={list.items} canReview={canReview} />
         <CreateServiceForm canReview={canReview} />
       </AdminPage>

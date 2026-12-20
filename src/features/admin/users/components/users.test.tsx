@@ -150,14 +150,14 @@ describe('UserAccountActions', () => {
         reauth="totp"
       />,
     );
-    expect(screen.getByText(/dört göz ister/)).toBeTruthy();
+    expect(screen.getByText(/ikinci onay gerekir/)).toBeTruthy();
     const u = userEvent.setup();
-    await u.click(screen.getByRole('button', { name: 'Hesabı askıya al' }));
+    await u.click(screen.getByRole('button', { name: 'Askıya alma talebi oluştur' }));
     await u.type(screen.getByLabelText('Gerekçe'), 'Hesap ele geçirilmiş olabilir');
-    await u.click(screen.getByRole('button', { name: 'Evet: Hesabı askıya al' }));
-    expect(await screen.findByText(/Askıya alma için dört göz isteği açıldı/)).toBeTruthy();
+    await u.click(screen.getByRole('button', { name: 'Evet: Askıya alma talebi oluştur' }));
+    expect(await screen.findByText(/Askıya alma talebin/)).toBeTruthy();
     expect(bodies.bodies).toEqual([{ reason: 'Hesap ele geçirilmiş olabilir' }]);
-    expect(screen.queryByRole('button', { name: 'Hesabı askıya al' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Askıya alma talebi oluştur' })).toBeNull();
     expect(navigationMock.router.refresh).not.toHaveBeenCalled();
   });
 
@@ -192,16 +192,14 @@ describe('UserAccountActions', () => {
         reauth="totp"
       />,
     );
-    expect(screen.getByText(/Askıya alma için dört göz isteği açıldı/)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Hesabı askıya al' })).toBeNull();
-    expect(
-      screen.getByText(/Oturumları kapatma için başka bir platform yöneticisinin/),
-    ).toBeTruthy();
+    expect(screen.getByText(/Askıya alma talebin/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Askıya alma talebi oluştur' })).toBeNull();
+    expect(screen.getByText(/Oturumları kapatma talebi/)).toBeTruthy();
     expect(screen.getByText('Şüpheli oturumlar görüldü')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'başka bir kullanıcı' }).getAttribute('href')).toBe(
       '/admin/kullanicilar/0190a000-0000-7000-8000-0000000000a7',
     );
-    expect(screen.getByRole('button', { name: 'Bütün oturumlarını kapat' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Oturumları kapatmayı onayla' })).toBeTruthy();
   });
 
   it('destek rolü yalnız oturumları kapatır; 204 → yapıldı, sayfa yenilenir', async () => {

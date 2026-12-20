@@ -41,7 +41,7 @@ export default async function Page({
       ),
     ]);
     return (
-      <AdminPage title={t('title')} intro={t('intro')}>
+      <AdminPage title={t('title')}>
         <FilterNav
           label={t('targetFilter')}
           path={ADMIN_PATHS.moderationActions}

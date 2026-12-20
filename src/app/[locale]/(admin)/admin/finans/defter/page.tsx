@@ -75,7 +75,7 @@ export default async function Page({
       [TO_PARAM]: to,
     };
     return (
-      <AdminPage title={t('title')} intro={t('intro')}>
+      <AdminPage title={t('title')} help={t('help')}>
         <FilterNav
           label={t('kindFilter')}
           path={ADMIN_PATHS.finance.ledger}

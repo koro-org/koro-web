@@ -8,6 +8,7 @@ import { ApiForm } from '@/components/forms/api-form';
 import { SubmitButton, TextField } from '@/components/forms/fields';
 import { useStepUpGuard } from '@/components/forms/step-up';
 import { LoadMore } from '@/components/load-more';
+import { Badge, statusBadgeVariant } from '@/components/ui/badge';
 import { SectionCard } from '@/components/ui/card';
 import { CardList, CardListItem } from '@/components/ui/card-list';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -26,7 +27,6 @@ import { formatMoney } from '@/lib/money';
 import { ADMIN_PATHS } from '@/lib/routes';
 
 import { DateTime } from '../../../components/date-time';
-import { useEnumLabel } from '../../../components/use-enum-label';
 import { ADMIN_PAGE_SIZE } from '../../../list';
 
 /**
@@ -41,11 +41,28 @@ export function OrderListView({
   first: CursorPage<OrderCardDTO>;
 }) {
   const t = useTranslations('admin.finance.orders');
-  const label = useEnumLabel();
+  const statusLabel = useTranslations('purchases.orderStatuses');
+  const unknown = useTranslations('admin.common');
   const pages = useCursorPages<OrderCardDTO>(first, (cursor) =>
     adminListOrders({ ...params, limit: ADMIN_PAGE_SIZE, cursor }),
   );
-  if (pages.items.length === 0) return <EmptyState title={t('empty')} />;
+  if (pages.items.length === 0) {
+    if (params.order_no) return <EmptyState title={t('missingReference')} />;
+    const status = params.status?.[0];
+    const filtered = Boolean(status || params.org_id);
+    return (
+      <EmptyState
+        title={
+          status
+            ? t(params.org_id ? 'emptyCompanyStatus' : 'emptyStatus', {
+                status: statusLabel(status),
+              })
+            : t(params.org_id ? 'emptyCompany' : 'empty')
+        }
+        action={filtered ? <Link href={ADMIN_PATHS.finance.orders}>{t('clear')}</Link> : undefined}
+      />
+    );
+  }
   return (
     <>
       <CardList>
@@ -56,7 +73,9 @@ export function OrderListView({
               {' · '}
               {o.buyer_title}
               {' · '}
-              {label('purchases.orderStatuses', o.status)}
+              <Badge variant={statusBadgeVariant(o.status)}>
+                {statusLabel.has(o.status) ? statusLabel(o.status) : unknown('unknownStatus')}
+              </Badge>
             </p>
             <p>
               {t('amounts', {

@@ -22,7 +22,7 @@ export default async function Page({ params }: AdminRouteParams) {
       fetchMine<adminListIntegrationsResponse>(getAdminListIntegrationsUrl()),
     ]);
     return (
-      <AdminPage title={t('title')} intro={t('intro')}>
+      <AdminPage title={t('title')}>
         <IntegrationList integrations={list.items} reauth={ctx.reauth} />
       </AdminPage>
     );

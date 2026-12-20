@@ -44,7 +44,7 @@ export default async function Page({
       ),
     ]);
     return (
-      <AdminPage title={t('title')} intro={t('intro')}>
+      <AdminPage title={t('title')} help={t('help')}>
         <FilterNav
           label={t('statusFilter')}
           path={ADMIN_PATHS.finance.bankAccounts}

@@ -40,7 +40,7 @@ export default async function Page({
     ]);
     const canManage = canHint(ctx.roles, 'subprocessorManage');
     return (
-      <AdminPage title={t('title')} intro={t('intro')}>
+      <AdminPage title={t('title')}>
         <FilterNav
           label={t('activeFilter')}
           path={ADMIN_PATHS.subprocessors}

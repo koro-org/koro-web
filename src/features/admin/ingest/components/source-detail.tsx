@@ -64,8 +64,7 @@ export function usePausedText() {
 /** Çekim sorununun insan dili (`runProblem`); ham kod çağıranın katlanır ayrıntısında. */
 export function useProblemText() {
   const t = useTranslations('admin.ingest.problems');
-  return (problem: RunProblem) =>
-    'status' in problem ? t(problem.key, { status: problem.status ?? '' }) : t(problem.key);
+  return (problem: RunProblem) => t(problem.key);
 }
 
 /**

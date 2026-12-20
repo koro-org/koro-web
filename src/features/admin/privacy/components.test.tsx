@@ -277,7 +277,7 @@ describe('NoticeTransition', () => {
         reauth="totp"
       />,
     );
-    expect(screen.getByText(/Emekli sürüm değiştirilemez/)).toBeTruthy();
+    expect(screen.getByText(/Eski sürüm değiştirilemez/)).toBeTruthy();
   });
 });
 
@@ -460,7 +460,7 @@ describe('TalentSubjectReport', () => {
     renderWithProviders(<TalentSubjectReport reauth="password" />);
     const u = userEvent.setup();
     await u.type(screen.getByLabelText('Erişim gerekçesi'), 'İtiraz incelemesi, başvuru DSR-12');
-    await u.type(screen.getByLabelText('Öznenin kullanıcı kimliği'), SUBJECT.toUpperCase());
+    await u.type(screen.getByLabelText('Kullanıcı kimliği'), SUBJECT.toUpperCase());
     await u.click(screen.getByRole('button', { name: 'Raporu oku' }));
     expect(await screen.findByText(SUBJECT)).toBeTruthy();
     expect(new URL(reads[0]!.url).pathname).toBe(`/api/v1/admin/talent/subjects/${SUBJECT}/report`);
@@ -493,7 +493,7 @@ describe('TalentSubjectReport', () => {
     renderWithProviders(<TalentSubjectReport reauth="password" />);
     const u = userEvent.setup();
     await u.type(screen.getByLabelText('Erişim gerekçesi'), 'Rutin denetim kontrolu');
-    await u.type(screen.getByLabelText('Öznenin kullanıcı kimliği'), SUBJECT);
+    await u.type(screen.getByLabelText('Kullanıcı kimliği'), SUBJECT);
     await u.click(screen.getByRole('button', { name: 'Raporu oku' }));
     expect(await screen.findByText(/Talent denetimi şu an kapalı/)).toBeTruthy();
     expect(screen.queryByText('Bant')).toBeNull();
@@ -510,7 +510,7 @@ describe('TalentSubjectReport', () => {
     renderWithProviders(<TalentSubjectReport reauth="password" />);
     const u = userEvent.setup();
     await u.type(screen.getByLabelText('Erişim gerekçesi'), 'Rutin denetim kontrolu');
-    await u.type(screen.getByLabelText('Öznenin kullanıcı kimliği'), 'ada@example.com');
+    await u.type(screen.getByLabelText('Kullanıcı kimliği'), 'ada@example.com');
     await u.click(screen.getByRole('button', { name: 'Raporu oku' }));
     expect(await screen.findByRole('alert')).toBeTruthy();
     expect(spy).not.toHaveBeenCalled();

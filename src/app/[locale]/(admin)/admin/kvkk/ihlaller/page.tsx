@@ -45,7 +45,7 @@ export default async function Page({
     return (
       <AdminPage
         title={t('title')}
-        intro={t('intro')}
+        help={t('help')}
         list={{ path: ADMIN_PATHS.breaches, query: { [STATUS_PARAM]: status } }}
         actions={
           <Link className={buttonVariants({ size: 'sm' })} href={ADMIN_PATHS.newBreach}>

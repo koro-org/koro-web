@@ -29,7 +29,7 @@ export default async function Page({ params }: AdminRouteParams) {
     const states = list.items.map(policyState);
     const count = (s: string) => states.filter((x) => x === s).length;
     return (
-      <AdminPage title={t('title')} intro={t('intro')}>
+      <AdminPage title={t('title')} help={t('help')}>
         <p>
           {t('summary', {
             live: count('live'),

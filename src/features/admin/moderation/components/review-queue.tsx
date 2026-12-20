@@ -4,6 +4,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { LoadMore } from '@/components/load-more';
+import { Badge, statusBadgeVariant } from '@/components/ui/badge';
 import { CardList, CardListItem } from '@/components/ui/card-list';
 import { DescriptionList } from '@/components/ui/description-list';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -29,14 +30,23 @@ import { PostMediaList } from './post-media';
 export function ReviewQueue({ first }: { first: PostManageList }) {
   const t = useTranslations('admin.moderation.queue');
   const router = useRouter();
-  const [notice, setNotice] = useState<string>();
+  const statuses = useTranslations('postsManage.statuses');
+  const common = useTranslations('admin.common');
+  const [notice, setNotice] = useState<PostManageDTO['status']>();
   const pages = useCursorPages<PostManageDTO>(first, (cursor) =>
     adminListReviewQueue({ limit: ADMIN_PAGE_SIZE, cursor }),
   );
   return (
     <>
       <p role="status" className="text-sm font-medium text-success">
-        {notice}
+        {notice ? (
+          <>
+            {t('decided')}{' '}
+            <Badge variant={statusBadgeVariant(notice)}>
+              {statuses.has(notice) ? statuses(notice) : common('unknownStatus')}
+            </Badge>
+          </>
+        ) : null}
       </p>
       {pages.items.length === 0 ? <EmptyState title={t('empty')} /> : null}
       <CardList>
@@ -45,7 +55,7 @@ export function ReviewQueue({ first }: { first: PostManageList }) {
             <QueuedPost
               post={post}
               onDone={(status) => {
-                setNotice(t('decided', { status }));
+                setNotice(status);
                 router.refresh();
               }}
             />
@@ -57,7 +67,13 @@ export function ReviewQueue({ first }: { first: PostManageList }) {
   );
 }
 
-function QueuedPost({ post, onDone }: { post: PostManageDTO; onDone: (status: string) => void }) {
+function QueuedPost({
+  post,
+  onDone,
+}: {
+  post: PostManageDTO;
+  onDone: (status: PostManageDTO['status']) => void;
+}) {
   const t = useTranslations('admin.moderation.queue');
   const label = useEnumLabel();
   const format = useFormatter();
@@ -97,7 +113,7 @@ function QueuedPost({ post, onDone }: { post: PostManageDTO; onDone: (status: st
         id={`moderate-${post.post_id}`}
         postId={post.post_id}
         status={post.status}
-        onDone={(result) => onDone(label('postsManage.statuses', result.status))}
+        onDone={(result) => onDone(result.status)}
       />
     </article>
   );

@@ -40,7 +40,7 @@ export default async function Page({ params }: AdminRouteParams) {
         : null,
     ]);
     return (
-      <AdminPage title={t('title')} intro={t('intro')}>
+      <AdminPage title={t('title')} help={t('help')}>
         <CollectionAccountList
           accounts={list.items.map(toCollectionAccountView)}
           me={ctx.userId}

@@ -58,7 +58,7 @@ export default async function Page({
       ),
     ]);
     return (
-      <AdminPage title={t('title')} intro={t('intro')}>
+      <AdminPage title={t('title')}>
         <form
           method="get"
           className="flex max-w-xl flex-wrap items-end gap-3"

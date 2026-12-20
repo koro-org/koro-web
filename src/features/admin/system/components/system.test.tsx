@@ -99,7 +99,7 @@ describe('EmailSuppressions', () => {
     const u = userEvent.setup();
     await u.type(screen.getByLabelText('Tam e-posta adresi'), 'ada@example.com');
     await u.type(screen.getByLabelText('Erişim gerekçesi'), 'Kullanıcı e-posta alamıyor');
-    await u.click(screen.getByRole('button', { name: 'Oku' }));
+    await u.click(screen.getByRole('button', { name: 'Kayıtları göster' }));
     expect(await screen.findByText(/Kalıcı teslim hatası/)).toBeTruthy();
     expect(new URL(reads[0]!.url).search).toBe('');
     expect(bodies[0]).toEqual({ email: 'ada@example.com', limit: 25 });

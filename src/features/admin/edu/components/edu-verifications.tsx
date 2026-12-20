@@ -151,11 +151,14 @@ function Verification({
         <Link href={ADMIN_PATHS.user(v.user.id)}>{t('userLink')}</Link>
       </LinkRow>
       {v.method === 'document' ? (
-        <ActionButton
-          run={() => openSignedDownload(() => adminGetEduDocument(v.verification_id, NO_STORE))}
-        >
-          {t('openDocument')}
-        </ActionButton>
+        <>
+          <p className="text-sm text-muted-foreground">{t('accessNote')}</p>
+          <ActionButton
+            run={() => openSignedDownload(() => adminGetEduDocument(v.verification_id, NO_STORE))}
+          >
+            {t('openDocument')}
+          </ActionButton>
+        </>
       ) : null}
       {canReview && v.status === 'pending' ? (
         <DecisionForm verification={v} universities={universities} onDecided={onDecided} />

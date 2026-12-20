@@ -48,7 +48,7 @@ export default async function Page({
     return (
       <AdminPage
         title={t('title')}
-        intro={t('intro')}
+        help={t('help')}
         actions={
           canHint(ctx.roles, 'payoutManage') ? (
             <Link className={buttonVariants({ size: 'sm' })} href={ADMIN_PATHS.finance.payables}>

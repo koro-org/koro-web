@@ -34,11 +34,7 @@ export default async function Page({ params }: AdminRouteParams) {
         label: p.active ? p.purpose_code : t('inactivePurpose', { code: p.purpose_code }),
       }));
     return (
-      <AdminPage
-        title={t('createTitle')}
-        intro={t('createIntro')}
-        back={{ href: ADMIN_PATHS.notices, label: t('back') }}
-      >
+      <AdminPage title={t('createTitle')} back={{ href: ADMIN_PATHS.notices, label: t('back') }}>
         <AdminFormCard>
           <NoticeCreateForm
             purposes={choices}

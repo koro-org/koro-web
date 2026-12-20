@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { useWatch } from 'react-hook-form';
 import { z } from 'zod';
 
 import { ApiForm } from '@/components/forms/api-form';
@@ -65,6 +66,7 @@ export function CreateClubForm({
     is_sensitive: false,
     sensitive_reason: '',
   });
+  const sensitive = useWatch({ control: form.control, name: 'is_sensitive' });
   return (
     <ApiForm
       id="admin-create-club"
@@ -111,13 +113,17 @@ export function CreateClubForm({
         required
       />
       <CheckboxField name="is_sensitive" hint={t('isSensitiveHint')} />
-      <SelectField
-        name="sensitive_reason"
-        empty={t('chooseReason')}
-        options={B.sensitive_reason
-          .unwrap()
-          .options.map((value) => ({ value, label: tReasons(value) }))}
-      />
+      {sensitive ? (
+        <SelectField
+          required
+          name="sensitive_reason"
+          empty={t('chooseReason')}
+          options={B.sensitive_reason
+            .unwrap()
+            .options.map((value) => ({ value, label: tReasons(value) }))}
+        />
+      ) : null}
+      <p className="text-sm text-muted-foreground">{t('creationNote')}</p>
       <SubmitButton>{t('submit')}</SubmitButton>
     </ApiForm>
   );

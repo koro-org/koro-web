@@ -86,8 +86,8 @@ describe('kuruluş başvurusu', () => {
     expect(hintOf(reject)).toMatch(
       /kalıcı olarak kapanır.*üyelikler sona erer.*Kurucuya ret gerekçesi/,
     );
-    expect(decision.queryByText('Akış moderasyonu')).toBeNull();
-    const summary = screen.getByText('Akış moderasyonu');
+    expect(decision.queryByText('Gönderi denetimi')).toBeNull();
+    const summary = screen.getByText('Gönderi denetimi');
     expect(summary.closest('details')?.open).toBe(false);
     await user.click(summary);
     expect(button('Moderasyon kararını kaydet')).toBeTruthy();
@@ -184,7 +184,7 @@ describe('kuruluş başvurusu', () => {
     application(role);
     expect(screen.queryByRole('region', { name: 'Başvuru kararı' })).toBeNull();
     expect(screen.queryByRole('checkbox')).toBeNull();
-    expect(!!screen.queryByText('Akış moderasyonu')).toBe(role === 'moderator');
+    expect(!!screen.queryByText('Gönderi denetimi')).toBe(role === 'moderator');
   });
 
   it('kuruluş üyesi kendi başvurusunu onaylayamaz veya reddedemez', () => {
@@ -232,7 +232,7 @@ describe('kuruluşu askıya alma ve yeniden etkinleştirme (BE-252, WEB-134)', (
     await user.type(note, 'Destek kaydı 42');
     await user.type(screen.getByRole('textbox', { name: /Doğrulama kodu/ }), '123456');
     await user.click(screen.getByRole('button', { name: 'Askıya al' }));
-    await screen.findByText('Organizasyon askıya alındı; yöneticilerine gerekçeyle bildirildi.');
+    await screen.findByText('Kuruluş askıya alındı. Gerekçe yöneticilerine gönderildi.');
     expect(seen).toHaveLength(1);
     expect(seen[0]!.idempotency).toBeTruthy();
     expect(seen[0]!.body).toEqual({
@@ -271,7 +271,7 @@ describe('kuruluşu askıya alma ve yeniden etkinleştirme (BE-252, WEB-134)', (
     await user.type(note, 'Belge geldi');
     await user.type(screen.getByRole('textbox', { name: /Doğrulama kodu/ }), '123456');
     await user.click(screen.getByRole('button', { name: 'Yeniden etkinleştir' }));
-    await screen.findByText('Organizasyon yeniden etkinleştirildi; yöneticilerine bildirildi.');
+    await screen.findByText('Kuruluş yeniden etkinleştirildi. Yöneticilerine bildirim gönderildi.');
     expect(seen[0]!.body).toEqual({ reason: 'Belge geldi', reauth: { totp_code: '123456' } });
   });
 });

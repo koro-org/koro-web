@@ -23,7 +23,7 @@ export default async function Page({ params }: AdminRouteParams) {
       fetchMine<adminListConsentPurposesResponse>(getAdminListConsentPurposesUrl()),
     ]);
     return (
-      <AdminPage title={t('title')} intro={t('intro')}>
+      <AdminPage title={t('title')} help={t('help')}>
         <ConsentPurposes
           purposes={purposes.items}
           reauth={ctx.reauth}

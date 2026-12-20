@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 
 import { LoadMore } from '@/components/load-more';
+import { Badge, statusBadgeVariant } from '@/components/ui/badge';
 import { CardList, CardListItem } from '@/components/ui/card-list';
 import { EmptyState } from '@/components/ui/empty-state';
 import { EvidenceStateNote } from '@/features/files/components/evidence-file';
@@ -33,6 +34,7 @@ export function PaymentListView({
 }) {
   const t = useTranslations('admin.finance.payments');
   const label = useEnumLabel();
+  const common = useTranslations('admin.common');
   const pages = useCursorPages<PaymentDTO>(first, (cursor) =>
     adminListPayments({ ...params, limit: ADMIN_PAGE_SIZE, cursor }),
   );
@@ -45,7 +47,11 @@ export function PaymentListView({
             <p>
               <Link href={F.payment(p.payment_id)}>{formatMoney(p.amount, p.currency)}</Link>
               {' · '}
-              {label('admin.finance.payments.statuses', p.status)}
+              <Badge variant={statusBadgeVariant(p.status)}>
+                {t.has(`statuses.${p.status}`)
+                  ? t(`statuses.${p.status}`)
+                  : common('unknownStatus')}
+              </Badge>
               {' · '}
               {label('admin.finance.payments.providers', p.provider)}
               {p.refunded_amount > 0

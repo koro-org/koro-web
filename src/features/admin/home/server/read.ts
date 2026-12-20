@@ -9,10 +9,10 @@ import {
   type adminGetIngestSummaryResponse,
   getAdminGetIngestSummaryUrl,
 } from '@/lib/api/generated/endpoints/ingest/ingest';
-import type { AuditEventDTO, IngestSummaryDTO } from '@/lib/api/generated/model';
+import type { IngestSummaryDTO } from '@/lib/api/generated/model';
 import { ApiError } from '@/lib/api/server';
 
-import { recentRows, recentSearch, requestIdOf } from '../home';
+import { type RecentRow, recentRows, recentSearch, requestIdOf } from '../home';
 
 /**
  * Genel bakışın okumaları (WEB-102). Her bölüm ikincil okumadır: Go 403/404 (rol yok, MFA'sız oturum) ya da 429 →
@@ -37,7 +37,7 @@ export async function settle<T>(read: Promise<T>): Promise<Settled<T>> {
  * kişisel değil (yalnız tarih aralığı ve sayfa boyu), yine de gövdede. Go bu aramayı da denetim kaydına yazar; panonun
  * kendi aramaları `recentRows`'ta ayıklanır.
  */
-export async function readRecent(today: string): Promise<AuditEventDTO[] | null> {
+export async function readRecent(today: string): Promise<RecentRow[] | null> {
   const list = await fetchMine<adminQueryAuditEventsResponse>(getAdminQueryAuditEventsUrl(), {
     search: recentSearch(today),
     missing: HIDDEN,

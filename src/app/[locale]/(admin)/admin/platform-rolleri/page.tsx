@@ -51,7 +51,7 @@ export default async function Page({
     ]);
     const current = { [ROLE_PARAM]: role, [HISTORY_PARAM]: history ? '1' : undefined };
     return (
-      <AdminPage title={t('title')} intro={t('intro')}>
+      <AdminPage title={t('title')} help={t('help')}>
         <FilterNav
           label={t('roleFilter')}
           path={ADMIN_PATHS.platformRoles}

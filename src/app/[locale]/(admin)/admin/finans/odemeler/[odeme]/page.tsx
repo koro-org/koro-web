@@ -43,8 +43,9 @@ export default async function Page({ params }: AdminRouteParams<{ odeme: string 
   const { odeme } = await params;
   if (!isUuid(odeme)) notFound();
   return guardAdminPage(async () => {
-    const [t, label, dto] = await Promise.all([
+    const [t, common, label, dto] = await Promise.all([
       getTranslations('admin.finance.payments'),
+      getTranslations('admin.common'),
       getEnumLabel(),
       fetchMine<adminGetPaymentResponse>(getAdminGetPaymentUrl(odeme)),
     ]);
@@ -59,7 +60,7 @@ export default async function Page({ params }: AdminRouteParams<{ odeme: string 
           <dt>{t('fields.status')}</dt>
           <dd>
             <Badge variant={statusBadgeVariant(p.status)}>
-              {label('admin.finance.payments.statuses', p.status)}
+              {t.has(`statuses.${p.status}`) ? t(`statuses.${p.status}`) : common('unknownStatus')}
             </Badge>
           </dd>
           <dt>{t('fields.provider')}</dt>
@@ -114,8 +115,12 @@ export default async function Page({ params }: AdminRouteParams<{ odeme: string 
                   {t('split', {
                     seller: money(s.seller_amount),
                     platform: money(s.platform_amount),
-                    status: label('admin.finance.payments.splitStatuses', s.status),
-                  })}
+                  })}{' '}
+                  <Badge variant={statusBadgeVariant(s.status)}>
+                    {t.has(`splitStatuses.${s.status}`)
+                      ? t(`splitStatuses.${s.status}`)
+                      : common('unknownStatus')}
+                  </Badge>
                 </p>
               </CardListItem>
             ))}

@@ -6151,7 +6151,7 @@
       "platformRoles": "Platform rolleri",
       "eduVerifications": "Öğrenci belgeleri",
       "orgs": "Kuruluşlar",
-      "org": "Organizasyon",
+      "org": "Kuruluş",
       "newClub": "Kulüp ekle",
       "clubClaims": "Sahiplik talepleri",
       "universities": "Üniversiteler",
@@ -6167,7 +6167,7 @@
       "formLintRules": "Form kuralları",
       "audit": "Denetim kaydı",
       "integrations": "Entegrasyonlar",
-      "emailSuppressions": "E-posta bastırma listesi",
+      "emailSuppressions": "E-posta engel listesi",
       "dataRequests": "Veri sahibi başvuruları",
       "dataRequest": "Başvuru",
       "newDataRequest": "Başvuru kaydet",
@@ -6378,8 +6378,6 @@
         "title": "Son işlemler",
         "all": "Denetim kaydı",
         "empty": "Son 7 günde kayıt yok.",
-        "actor": "İşlemi yapan kişi {name}",
-        "unknownActor": "İşlemi kimin yaptığı bilinmiyor.",
         "outcomes": {
           "denied": "Reddedildi",
           "failure": "Tamamlanamadı"
@@ -6523,7 +6521,9 @@
       "inactive": "Pasif"
     },
     "common": {
-      "reasonHint": "Denetim kaydına girer. Başka bir kişinin verisini yazma."
+      "reasonHint": "Denetim kaydına girer. Başka bir kişinin verisini yazma.",
+      "pageHelp": "{title} hakkında bilgi",
+      "unknownStatus": "Durum bilinmiyor"
     },
     "breakGlass": {
       "reason": "Erişim gerekçesi",
@@ -6534,11 +6534,11 @@
     },
     "users": {
       "title": "Kullanıcılar",
-      "intro": "Tam e-posta adresiyle ya da adın bir parçasıyla ara. Her arama, bulunan kişilerle birlikte denetim kaydına girer; arama ölçütleri ve sonuçlar yalnız bu sayfada kalır, sayfadan çıkınca silinir.",
       "search": {
         "title": "Kullanıcı ara",
         "q": "E-posta adresi ya da ad",
-        "qHint": "Tam e-posta adresi ya da adın en az 2 harfi. Boş bırakırsan durum süzgecine uyan bütün hesaplar listelenir.",
+        "qHint": "Tam e-posta adresini veya adın en az iki harfini gir. Boş bırakırsan seçili filtrelere uyan tüm hesaplar listelenir.",
+        "auditNote": "Araman ve bulunan hesaplar denetim kaydına girer. Bu sayfadan ayrıldığında arama ve sonuçlar ekrandan silinir.",
         "status": "Hesap durumu",
         "anyStatus": "Hepsi",
         "submit": "Ara",
@@ -6588,23 +6588,29 @@
       "actions": {
         "title": "Hesap işlemleri",
         "self": "Kendi hesabında bu işlemler yapılamaz.",
-        "fourEyes": "Bu hesap ayrıcalıklı bir platform rolü taşıyor: askıya alma, oturumları kapatma ve MFA sıfırlama dört göz ister. İlk çağrı işlemi yapmaz, 24 saat geçerli bir istek açar; başka bir platform yöneticisi aynı işlemi bu sayfadan yaparak onaylar. İsteği açan onaylayamaz.",
+        "fourEyes": "Bu hesapta askıya alma, oturumları kapatma ve iki adımlı doğrulamayı sıfırlama için ikinci onay gerekir. Talebi başka bir platform yöneticisi 24 saat içinde onaylamalıdır.",
         "reason": "Gerekçe",
-        "reasonHint": "Zorunlu (en az 5 karakter). Denetim kaydına girer.",
+        "reasonHint": "En az 5 karakter yaz. Gerekçen kayda girer.",
         "suspend": "Hesabı askıya al",
+        "requestSuspend": "Askıya alma talebi oluştur",
+        "approveSuspend": "Askıya almayı onayla",
         "unsuspend": "Askıyı kaldır",
         "revokeSessions": "Bütün oturumlarını kapat",
+        "requestRevoke": "Oturumları kapatma talebi oluştur",
+        "approveRevoke": "Oturumları kapatmayı onayla",
         "resetMfa": "İki adımlı doğrulamayı sıfırla",
+        "requestReset": "İki adımlı doğrulama için sıfırlama talebi oluştur",
+        "approveReset": "İki adımlı doğrulamayı sıfırlamayı onayla",
         "resetMfaWarning": "Bu işlem geri alınamaz: kişinin doğrulama uygulaması bağlantısı ve kurtarma kodları silinir, bütün oturumları kapanır ve kişiye güvenlik bildirimi gider. Kişi iki adımlı doğrulamayı yeniden kurmalıdır.",
         "resetMfaAck": "Anladım, sıfırlamak istiyorum",
-        "opened": "{action} için dört göz isteği açıldı; {expires} tarihine kadar başka bir platform yöneticisinin aynı işlemi yapması gerekiyor. Sen onaylayamazsın.",
-        "pendingOther": "{action} için başka bir platform yöneticisinin açtığı dört göz isteği bekliyor ({expires} tarihine kadar geçerli). Aynı işlemi aşağıdan yaparsan istek onaylanır.",
+        "opened": "{action} talebin {expires} tarihine kadar başka bir platform yöneticisinin onayını bekliyor. Kendi talebini onaylayamazsın.",
+        "pendingOther": "{action} talebi başka bir platform yöneticisinden geldi. {expires} tarihine kadar onaylayabilirsin.",
         "requestedBy": "İsteyen:",
         "requestReason": "Gerekçe:",
         "names": {
           "suspend": "Askıya alma",
           "revoke_sessions": "Oturumları kapatma",
-          "reset_mfa": "MFA sıfırlama"
+          "reset_mfa": "İki adımlı doğrulamayı sıfırlama"
         },
         "done": {
           "suspend": "Hesap askıya alındı; bütün oturumları kapandı.",
@@ -6616,7 +6622,7 @@
       "records": {
         "profile": {
           "title": "Öğrenci profili (gerekçeli erişim)",
-          "intro": "Profil içeriği, gizlilik ayarları ve etkinlik kayıtları. Okuma denetim kaydına girer ve öğrenciye gerekçesiyle bildirilir. Veri koruma sorumlusu gerekçe yerine öğrencinin açık KVKK başvurusunun kimliğini yazar. CV, hassas kulüpler ve form cevapları gösterilmez.",
+          "intro": "Erişimin kaydedilir. Öğrenci gerekçeni görür. Veri koruma sorumlusu gerekçe yerine öğrencinin açık KVKK başvuru kimliğini girer. CV, hassas kulüpler ve form yanıtları gösterilmez.",
           "submit": "Profili oku",
           "name": "Ad",
           "email": "E-posta",
@@ -6637,7 +6643,7 @@
         },
         "consents": {
           "title": "Rıza ispatı",
-          "intro": "Her rıza verme ve geri alma kaydı: amaç, kanal, metin özeti. Okuma denetim kaydına girer; destek ekibinin okuması gerekçe ister ve kişiye bildirilir.",
+          "intro": "Rıza ve geri çekme kayıtlarında amaç, kanal ve metin özeti görünür. Her erişim kaydedilir. Destek ekibi gerekçe girer ve kişiye bildirim gider.",
           "submit": "Rıza kayıtlarını oku",
           "empty": "Rıza kaydı yok.",
           "actions": {
@@ -6658,7 +6664,7 @@
         },
         "deliveries": {
           "title": "Bildirim teslim kayıtları",
-          "intro": "Kanal, şablon, durum ve zaman; içerik ve adres gösterilmez. Okuma gerekçe ister, denetim kaydına girer ve kişiye bildirilir.",
+          "intro": "Kanal, şablon, durum ve zaman görünür. İçerik ve adres gizlidir. Erişimin gerekçenle kaydedilir ve kişiye bildirilir.",
           "submit": "Teslim kayıtlarını oku",
           "empty": "Teslim kaydı yok.",
           "channels": {
@@ -6678,13 +6684,13 @@
     },
     "platformRoles": {
       "title": "Platform rolleri",
-      "intro": "Platform yöneticisi, finans yöneticisi ve talent denetçisi rolleri iki platform yöneticisiyle verilir ve geri alınır: biri isteği açar, başka biri onaylar. Moderatör, destek ve veri koruma sorumlusu rolleri tek adımda. Rol verilince ya da alınınca kişinin bütün oturumları kapanır. Rol vermek için kullanıcının hesap özetine git.",
+      "help": "Rol vermek için kullanıcının hesap özetini aç. Platform yöneticisi, finans yöneticisi ve Talent denetçisi rollerini vermek veya geri almak için ikinci onay gerekir. Rol değiştiğinde kişinin tüm oturumları kapanır.",
       "roleFilter": "Rol",
       "allRoles": "Bütün roller",
       "historyFilter": "Geçmiş",
       "openOnly": "Açık atamalar",
       "withHistory": "Geri alınan ve reddedilenler dahil",
-      "empty": "Bu süzgeçte atama yok.",
+      "empty": "Seçili filtrelere uyan rol ataması yok.",
       "noName": "Adı olmayan hesap",
       "status": "Durum",
       "statuses": {
@@ -6707,6 +6713,7 @@
       },
       "steps": {
         "approve": "Onayla",
+        "sessionNote": "Rol değiştiğinde kullanıcı tüm oturumlarından çıkarılır.",
         "reject": "Reddet",
         "withdraw": "İsteği geri çek",
         "revoke": "Rolü geri al",
@@ -6725,7 +6732,7 @@
       },
       "grant": {
         "title": "Platform rolü ver",
-        "intro": "Ayrıcalıklı roller (iki adımlı) başka bir platform yöneticisinin onayından sonra yürürlüğe girer. En çok iki talent denetçisi olabilir. Kendine rol veremezsin.",
+        "intro": "Kendine rol veremezsin. İkinci onay gereken rolleri başka bir platform yöneticisi onaylar. En fazla iki Talent denetçisi olabilir. Rol değiştiğinde kullanıcının tüm oturumları kapanır.",
         "role": "Rol",
         "choose": "Seç",
         "twoStep": "{role} (ikinci onay gerekir)",
@@ -6736,7 +6743,6 @@
     },
     "edu": {
       "title": "Öğrenci belgeleri",
-      "intro": "Öğrenci belgesiyle doğrulama başvuruları. Onaylarsan öğrenci bir yıl doğrulanmış olur; reddedersen notun öğrenciye gösterilir. Belgeyi açmak denetim kaydına girer. Kendi belgene karar veremezsin.",
       "statusFilter": "Durum",
       "statuses": {
         "pending": "Bekleyenler",
@@ -6746,7 +6752,7 @@
         "revoked": "İptal edilenler",
         "superseded": "Yenilenenler"
       },
-      "empty": "Bu süzgeçte başvuru yok.",
+      "empty": "Seçili filtrelere uyan başvuru yok.",
       "decided": {
         "verified": "Öğrenci doğrulandı.",
         "rejected": "Başvuru reddedildi."
@@ -6765,6 +6771,7 @@
       "reviewNote": "İnceleme notu",
       "userLink": "Başvuranın hesap özeti",
       "openDocument": "Belgeyi aç",
+      "accessNote": "Belgeyi açman denetim kaydına girer. Kendi belgene karar veremezsin.",
       "decision": "Kararın",
       "universityChoice": "Üniversite",
       "decisions": {
@@ -6772,8 +6779,8 @@
         "rejected": "Reddet"
       },
       "chooseUniversity": "Seç",
-      "universityHint": "Onay için zorunlu: belgedeki üniversite.",
-      "reviewNoteHint": "Ret notu öğrenciye gösterilir; en çok 500 karakter.",
+      "universityHint": "Onay için belgedeki üniversiteyi seç. Doğrulama bir yıl geçerlidir.",
+      "reviewNoteHint": "Öğrenci ret notunu görür. En fazla 500 karakter yaz.",
       "submit": "Kararı kaydet",
       "birthDateMissing": "Öğrencinin doğum tarihi kayıtlı değil; öğrenci ekleyince onaylayabilirsin. Belge incelemede bekliyor."
     },
@@ -6790,23 +6797,23 @@
       "newClub": {
         "back": "Kuruluşlara dön",
         "title": "Kataloğa kulüp ekle",
-        "intro": "Kulübün organizasyonu ve katalog kaydı birlikte açılır; yöneticisi olmaz, öğrenciler sahiplenme talebiyle başvurur.",
+        "creationNote": "Kulüp kataloğa yöneticisiz eklenir. Öğrenciler kulübü yönetmek için başvurabilir.",
         "university": "Üniversite",
         "name": "Kulüp adı",
-        "slug": "Adres adı",
+        "slug": "Bağlantı adı",
         "category": "Kategori",
         "joinPolicy": "Katılım politikası",
         "isSensitive": "Hassas kulüp",
         "sensitiveReason": "Hassasiyet konusu",
         "chooseUniversity": "Seç",
-        "slugHint": "İsteğe bağlı; boşsa addan türetilir. Küçük harf, rakam ve tire.",
+        "slugHint": "Boş bırakırsan kulüp adından oluşturulur. Küçük harf, rakam ve tire kullan.",
         "chooseCategory": "Seç",
-        "categoryHint": "İnanç, siyaset ve kimlik kategorileri hassas işaret gerektirir.",
+        "categoryHint": "İnanç, siyaset ve kimlik kategorilerinde “Hassas kulüp” seçeneğini işaretle.",
         "joinPolicies": {
           "open": "Açık: istekle doğrudan üye olunur",
           "approval": "Onaylı: yönetici onaylar"
         },
-        "isSensitiveHint": "Özel nitelikli bir konuyla ilgili kulüp: üyelik gizlenir.",
+        "isSensitiveHint": "Üyelik bilgileri gizlenir. Seçersen hassasiyet konusunu belirtmen gerekir.",
         "chooseReason": "Seç",
         "submit": "Kulübü ekle"
       },
@@ -6839,7 +6846,7 @@
         "university": "Üniversite",
         "profile": "Kuruluş profili",
         "financeTitle": "Finans",
-        "panelProfile": "Profili organizasyon panelinde düzenle",
+        "panelProfile": "Kuruluş profilini düzenle",
         "panelInvitations": "Üniversite temsilcisi davet et",
         "publicPage": "Herkese açık sayfası",
         "history": "Moderasyon geçmişi",
@@ -6864,9 +6871,9 @@
         "title": "Yönetim işlemleri",
         "done": {
           "verified": "Başvuru onaylandı ve kuruluş etkinleşti.",
-          "suspended": "Organizasyon askıya alındı; yöneticilerine gerekçeyle bildirildi.",
-          "reactivated": "Organizasyon yeniden etkinleştirildi; yöneticilerine bildirildi.",
-          "moderated": "Moderasyon kararı kaydedildi; organizasyonun yöneticilerine bildirildi.",
+          "suspended": "Kuruluş askıya alındı. Gerekçe yöneticilerine gönderildi.",
+          "reactivated": "Kuruluş yeniden etkinleştirildi. Yöneticilerine bildirim gönderildi.",
+          "moderated": "Gönderi denetimi kararı kaydedildi. Kuruluş yöneticilerine bildirim gönderildi.",
           "sensitivity": "Hassas kulüp bayrağı güncellendi.",
           "taxIdApproved": "Yeni vergi kimliği onaylandı; şirketin yöneticilerine bildirildi.",
           "taxIdRejected": "Yeni vergi kimliği reddedildi ve şirket askıya alındı; şirketin yöneticilerine gerekçeyle bildirildi."
@@ -6883,7 +6890,7 @@
         "rejectReasonHint": "Kurucu bu gerekçeyi e-postayla alır. Kişisel veri veya iç not yazma.",
         "cancelDecision": "Karar vermeden geri dön",
         "suspend": "Askıya al",
-        "suspendIntro": "Askıdaki organizasyonda değişiklik yapılamaz. Yöneticilerine uygulama içi bildirim ve e-posta gider.",
+        "suspendIntro": "Askıdaki kuruluşta değişiklik yapılamaz. Yöneticilerine bildirim ve e-posta gönderilir.",
         "orgReason": "Kuruluşa gidecek gerekçe",
         "orgReasonHint": "Kuruluşun yöneticilerine e-postayla gider ve panellerinde görünür; kişisel veri (ad, TCKN, telefon, e-posta vb.) ve iç bilgi yazma. {min}–{max} karakter.",
         "internalNote": "İç not",
@@ -6907,9 +6914,9 @@
           "stale": "Vergi kimliği sen bakarken değişti; sayfayı yenileyip yeni kimliği gör.",
           "noReview": "Bekleyen inceleme yok; karar verilmiş olabilir. Sayfayı yenile."
         },
-        "moderateTitle": "Akış moderasyonu",
-        "moderateIntro": "Uyarı kaydeder, gönderileri incelemeye alır ya da paylaşımı durdurur. Organizasyonun yöneticilerine gerekçe koduyla bildirilir. Üyesi olduğun organizasyonu modere edemezsin.",
-        "closeTitle": "Organizasyonu kapat",
+        "moderateTitle": "Gönderi denetimi",
+        "moderateIntro": "Üyesi olduğun kuruluşa karar veremezsin. Uyarı, inceleme veya paylaşımı durdurma kararının gerekçe kodu kuruluş yöneticilerine gönderilir.",
+        "closeTitle": "Kuruluşu kapat",
         "closeWarning": "Kapatma geri alınamaz. Tüm üyelikler sona erer ve kuruluşun sayfası yayından kalkar. Açık sipariş veya ödeme varsa kuruluş kapatılamaz. Kapatmak için kimliğini yeniden doğrulaman gerekir.",
         "closeAck": "Anladım, kapatmak istiyorum"
       },
@@ -6927,11 +6934,10 @@
     },
     "clubClaims": {
       "title": "Kulüp sahiplik talepleri",
-      "intro": "Öğrencilerin kulüp yönetimi talepleri. Hassas kulüplerin, temsilcisi olmayan üniversitelerin ve temsilcinin 7 gün içinde karar vermediği talepler platform yöneticisinde; diğerlerine üniversite temsilcisi karar verir. Onaylarsan başvuran kulüp yöneticisi olur."
+      "help": "Hassas kulüplerin, temsilcisi olmayan üniversitelerin ve 7 gün içinde yanıtlanmayan başvuruların kararını platform yöneticisi verir. Diğerlerine üniversite temsilcisi karar verir. Onaylanan kişi kulübü yönetir."
     },
     "universities": {
       "title": "Üniversiteler",
-      "intro": "Üniversite dizini; etkin olmayan üniversiteler de listelenir (durum süzgeci). Toplu içe aktarma sunucu komutuyla yapılır.",
       "searchLabel": "Üniversite ara",
       "q": "Ad, kısa ad ya da şehir",
       "searchSubmit": "Ara",
@@ -7001,7 +7007,7 @@
         "active": "Etkin",
         "yes": "Evet",
         "no": "Hayır",
-        "orgLink": "Organizasyonun yönetim sayfası",
+        "orgLink": "Kuruluş yönetimi",
         "panelLink": "Üniversite paneli",
         "faculties": "Fakülteler",
         "noFaculties": "Fakülte kaydı yok.",
@@ -7030,8 +7036,8 @@
           "restore": "Geri yükle"
         },
         "chooseReason": "Seç",
-        "reasonCodeHint": "Yazar organizasyona gösterilir.",
-        "noteHint": "İsteğe bağlı; yalnız moderatörler görür.",
+        "reasonCodeHint": "Gönderiyi paylaşan kuruluş bu kodu görür.",
+        "noteHint": "Not isteğe bağlıdır. Yalnızca moderatörler görür. Karar kaydı silinemez.",
         "submit": "Kararı kaydet"
       },
       "org": {
@@ -7047,17 +7053,16 @@
         "descriptions": {
           "warn_org": "Uyarı kaydedilir.",
           "restrict_org": "Bitiş zamanına kadar bütün gönderiler ön onaya girer.",
-          "suspend_org": "Organizasyon gönderi paylaşamaz (yalnız platform yöneticisi)."
+          "suspend_org": "Kuruluş gönderi paylaşamaz. Bu kararı yalnızca platform yöneticisi verebilir."
         },
         "chooseReason": "Seç",
-        "reasonCodeHint": "Organizasyona gösterilir.",
+        "reasonCodeHint": "Kuruluş bu kodu görür.",
         "restrictedUntilHint": "Yalnız kısıtlamada ve zorunlu; en çok bir yıl sonrası (Türkiye saati).",
         "noteHint": "İsteğe bağlı; yalnız moderatörler görür.",
         "submit": "Moderasyon kararını kaydet"
       },
       "history": {
         "title": "Moderasyon kararları",
-        "intro": "Verilen bütün kararlar, en yenisi önce. Kararlar silinmez.",
         "targetFilter": "Hedef",
         "all": "Hepsi",
         "empty": "Karar yok.",
@@ -7071,14 +7076,14 @@
           "suspend_org": "Paylaşımı durduruldu"
         },
         "by": "Karar veren:",
-        "targetOrg": "Organizasyon",
+        "targetOrg": "Kuruluş",
         "targetPost": "Gönderi",
         "report": "Bağlı şikâyet",
         "note": "Not:"
       },
       "targets": {
         "post": "Gönderi",
-        "org": "Organizasyon",
+        "org": "Kuruluş",
         "message": "Konuşma mesajı"
       },
       "audiences": {
@@ -7094,9 +7099,9 @@
       },
       "queue": {
         "title": "Ön onay kuyruğu",
-        "intro": "Yeni ya da kısıtlı organizasyonların onay bekleyen gönderileri, en eskisi önce. Onaylanan gönderi yayımlanır ve organizasyonun güvenine sayılır. Yazarı olduğun organizasyonun gönderisine karar veremezsin.",
+        "help": "Üyesi olduğun kuruluşun gönderisine karar veremezsin. Onaylanan gönderi yayımlanır ve kuruluşun güven değerlendirmesine katılır.",
         "empty": "Onay bekleyen gönderi yok.",
-        "decided": "Karar kaydedildi: gönderi artık {status}.",
+        "decided": "Karar kaydedildi.",
         "untitled": "Başlıksız gönderi",
         "author": "Yazar",
         "kind": "Tür",
@@ -7108,7 +7113,7 @@
       },
       "reports": {
         "title": "Şikâyetler",
-        "intro": "Kullanıcıların gönderi ve organizasyon şikâyetleri, varsayılan en eskisi önce. Şikâyet edenin kimliği yalnız ayrıntıda görünür; yazar organizasyon hiçbir zaman göremez.",
+        "help": "Şikâyetçinin kimliğini yalnızca ayrıntılarda görebilirsin. Şikâyet edilen kuruluş bu bilgiyi göremez.",
         "statusFilter": "Durum",
         "filters": "Filtreler",
         "openStatuses": "Açık ve incelemede",
@@ -7118,7 +7123,7 @@
         "all": "Hepsi",
         "oldestFirst": "En eski önce",
         "newestFirst": "En yeni önce",
-        "empty": "Bu süzgeçte şikâyet yok.",
+        "empty": "Seçili filtrelere uyan şikâyet yok.",
         "emptyPage": "Bu sayfada sana gösterilecek şikâyet yok; sonraki sayfada olabilir.",
         "statuses": {
           "open": "Açık",
@@ -7148,7 +7153,7 @@
         "details": "Açıklama",
         "resolvedAt": "Sonuçlandı",
         "target": "Hedef",
-        "org": "Organizasyon",
+        "org": "Kuruluş",
         "trust": "güven seviyesi {level}",
         "openReports": "Açık şikâyet sayısı",
         "post": "Gönderi",
@@ -7158,7 +7163,7 @@
         "media": "Gönderideki görseller",
         "noMedia": "Gönderide şu an görsel yok.",
         "droppedMedia": "Düzenlemeyle kaldırılan görseller",
-        "droppedMediaIntro": "Gönderi yayımlandıktan sonra düzenlemeyle çıkarılan görseller. Okurlar ve yazar organizasyon artık görmez; düzenlemeden sonra 12 ay ve gönderide açık şikâyet sürdükçe moderasyon için saklanır.",
+        "droppedMediaIntro": "Gönderi yayımlandıktan sonra düzenlemeyle çıkarılan görseller. Okurlar ve gönderiyi paylaşan kuruluş artık görmez; düzenlemeden sonra 12 ay ve gönderide açık şikâyet sürdükçe moderasyon için saklanır.",
         "mediaUrlsExpire": "Görsel bağlantıları 5 dakika geçerlidir; süresi dolduysa sayfayı yenile.",
         "refreshMedia": "Bağlantıları yenile",
         "refreshingMedia": "Yenileniyor…",
@@ -7202,17 +7207,17 @@
           "openSnapshotLogo": "Şikâyet anındaki logoyu yeni sekmede aç",
           "openCurrentLogo": "Güncel logoyu yeni sekmede aç",
           "droppedLogos": "Şikâyet sürerken değiştirilen logolar",
-          "droppedLogosIntro": "Şikâyet açıkken değiştirilen ya da kaldırılan logolar. Okurlar ve organizasyon artık görmez; moderasyon için saklanır.",
+          "droppedLogosIntro": "Şikâyet açıkken değiştirilen ya da kaldırılan logolar. Okurlar ve kuruluş artık görmez; moderasyon için saklanır.",
           "droppedLogo": "Logo {n}",
           "droppedAt": "değiştirildi:",
           "openDroppedLogo": "Logo {n}: yeni sekmede aç",
           "logoUrlsExpire": "Logo bağlantıları 5 dakika geçerlidir; süresi dolduysa sayfayı yenile."
         },
         "moderatePost": "Gönderiye karar ver",
-        "moderateOrg": "Organizasyona karar ver",
+        "moderateOrg": "Kuruluş hakkında karar ver",
         "resolveTitle": "Şikâyeti sonuçlandır",
         "resolveIntro": "Önce incelemeye al; işlem yaptıysan (yukarıdaki kararla) \"işlem yapıldı\" diye kapat ya da şikâyeti reddet. Kapanan şikâyet değişmez. Kendi şikâyetine karar veremezsin.",
-        "resolveIntroMessage": "Mesaj şikâyetinde gönderi ya da organizasyon kararı yoktur: tedbiri ilgili ekranda al (şirketi ya da kullanıcıyı askıya alma), sonra \"işlem yapıldı\" diye kapatıp notta ne yaptığını yaz; işlem gerekmiyorsa reddet. Kapanan şikâyet değişmez. Kendi şikâyetine karar veremezsin.",
+        "resolveIntroMessage": "Mesaj şikâyetinde gönderi ya da kuruluş kararı yoktur: tedbiri ilgili ekranda al (şirketi ya da kullanıcıyı askıya alma), sonra \"işlem yapıldı\" diye kapatıp notta ne yaptığını yaz; işlem gerekmiyorsa reddet. Kapanan şikâyet değişmez. Kendi şikâyetine karar veremezsin.",
         "resolveStatus": "Sonuç",
         "assignToMe": "Kendime ata",
         "resolutionNote": "Sonuç notu",
@@ -7258,7 +7263,6 @@
     },
     "skills": {
       "title": "Yetkinlikler",
-      "intro": "Öğrenci profillerinde seçilen yetkinlik taksonomisi; Türkçe ve İngilizce adlarıyla, pasif yetkinlikler dahil (durum süzgeci). Yetkinlikler silinmez; pasifleştirilir.",
       "searchLabel": "Yetkinlik ara",
       "q": "Ad",
       "searchSubmit": "Ara",
@@ -7274,19 +7278,18 @@
       "category": "Kategori",
       "isActive": "Etkin",
       "unchangedHint": "Boş bırakırsan değişmez.",
-      "isActiveHint": "İşareti kaldırırsan yetkinlik pasifleşir ve yeni profillerde seçilemez; işaretlersen yeniden etkinleşir.",
+      "isActiveHint": "Yetkinlikler silinemez. İşareti kaldırırsan yeni profillerde seçilemez. Yeniden etkinleştirebilirsin.",
       "save": "Kaydet",
       "cancel": "Vazgeç",
       "createTitle": "Yetkinlik ekle",
       "created": "{name} eklendi.",
-      "slug": "Kısa ad (slug)",
+      "slug": "Bağlantı adı",
       "slugHint": "Küçük harf, rakam ve tire; sonradan değişmez.",
       "chooseCategory": "Seç",
       "create": "Yetkinliği ekle"
     },
     "services": {
       "title": "Hizmet türleri",
-      "intro": "Kulüp ve üniversitelerin satabileceği hizmetler, fatura metinleri ve KDV profilleri. Bir hizmetin teklifleri ancak mali müşavir onayından sonra satışa çıkar; KDV profili değişince onay düşer.",
       "empty": "Hizmet yok.",
       "category": "Kategori",
       "fulfillment": "Teslim türü",
@@ -7302,7 +7305,7 @@
       "updated": "{name} güncellendi.",
       "fulfillmentTypes": {
         "event_bound": "Etkinliğe bağlı",
-        "org_bound": "Organizasyona bağlı",
+        "org_bound": "Kuruluşa bağlı",
         "platform_native": "Platform hakkı"
       },
       "vatClasses": {
@@ -7331,7 +7334,7 @@
         "codeHint": "Küçük harfle başlar; harf, rakam, alt çizgi (3–41). Sonradan değişmez.",
         "chooseCategory": "Seç",
         "invoiceDescriptionHint": "Faturada görünecek metin.",
-        "vatRateHint": "Baz puan tamsayısı: 2000 = %20. Boşsa 2000.",
+        "vatRateHint": "2000 baz puan = %20. Boş bırakırsan %20 uygulanır. KDV profili değişirse satış için yeniden mali müşavir onayı gerekir.",
         "templateHint": "Yalnız platform hakkı hizmetlerinde: feature, kind, quantity_per_unit (ve isteğe bağlı valid_days) alanlı bir JSON nesnesi.",
         "activeHint": "İşareti kaldırırsan hizmet satıştan çekilir.",
         "reviewedHint": "KDV profilini mali müşavir onayladı (yalnız finans yöneticisi).",
@@ -7345,7 +7348,7 @@
     },
     "offerings": {
       "title": "Teklif onayları",
-      "intro": "Satıcıların platform onayına gönderdiği teklifler, en eskisi önce. Onay alacaklı, banka hesabı ve ticaret politikası yeniden denetlendikten sonra teklifi satışa çıkarır (üniversite onayı da gerekiyorsa o beklenir). Teklifi oluşturan kişi karar veremez.",
+      "help": "Teklifi oluşturan kişi karar veremez. Satıştan önce alacaklı, banka hesabı ve ticaret kuralları yeniden kontrol edilir. Gerekiyorsa üniversite onayı beklenir.",
       "empty": "Onay bekleyen teklif yok.",
       "seller": "Satıcı:",
       "decision": "Kararın",
@@ -7359,7 +7362,7 @@
     },
     "policies": {
       "title": "Ticaret politikaları",
-      "intro": "Komisyon, tahsilat ve hakediş kuralları. Politika değişmez: değişiklik için eskisini kapatıp yenisini aç. Aynı kapsamın dönemleri çakışamaz; geçmişte başlayamaz. Siparişler o an geçerli politikayı kopyalar. Her değişiklik bütün platform ve finans yöneticilerine bildirilir.",
+      "help": "Değişiklik için mevcut kuralı kapatıp yenisini aç. Aynı kapsamdaki dönemler çakışamaz veya geçmişte başlayamaz. Mevcut siparişlerin koşulları değişmez. Her değişiklik platform ve finans yöneticilerine bildirilir.",
       "scopeFilter": "Kapsam",
       "all": "Hepsi",
       "empty": "Politika yok.",
@@ -7378,11 +7381,11 @@
       "close": "Politikayı kapat",
       "closed": "Politika kapatıldı.",
       "validTo": "Bitiş",
-      "closeHint": "Boşsa hemen kapanır; geçmiş zaman olamaz (Türkiye saati).",
+      "closeHint": "Boş bırakırsan hemen kapanır. Türkiye saatine göre geçmiş zaman seçemezsin. Değişiklik platform ve finans yöneticilerine bildirilir.",
       "cancel": "Vazgeç",
       "scopes": {
         "default": "Varsayılan",
-        "seller_org": "Satıcı organizasyon",
+        "seller_org": "Satıcı kuruluş",
         "service": "Hizmet",
         "offering": "Teklif"
       },
@@ -7411,7 +7414,7 @@
       },
       "form": {
         "title": "Yeni politika",
-        "intro": "Boş bırakılan seçeneklerde sunucunun varsayılanı geçerli olur. Tutarlar TL, oranlar baz puan (1000 = %10).",
+        "intro": "Boş alanlarda varsayılan değerler kullanılır. Tutarlar TL, oranlar baz puan cinsindedir (1000 baz puan = %10). Her değişiklik platform ve finans yöneticilerine bildirilir.",
         "created": "Politika oluşturuldu.",
         "scope": "Kapsam",
         "scopeId": "Kapsam kimliği",
@@ -7429,20 +7432,20 @@
         "validFrom": "Başlangıç",
         "validTo": "Bitiş",
         "notes": "Not",
-        "scopeIdHint": "Varsayılan kapsamda boş; diğerlerinde organizasyon, hizmet ya da teklif kimliği.",
+        "scopeIdHint": "Varsayılan kapsamda boş bırak. Diğerlerinde kuruluş, hizmet veya teklif kimliğini gir.",
         "rateHint": "Zorunlu, varsayılanı yok: 1000 = %10.",
         "goDefault": "Varsayılan",
         "vatRateHint": "Boşsa 2000 (%20).",
         "amountHint": "İsteğe bağlı; örneğin 250 ya da 1.250,50.",
         "disputeDaysHint": "Boşsa 7.",
         "holdDaysHint": "Boşsa 0.",
-        "validFromHint": "Boşsa hemen; geçmiş zaman olamaz (Türkiye saati).",
+        "validFromHint": "Boş bırakırsan hemen başlar. Geçmiş tarih veya aynı kapsamda çakışan dönem seçemezsin. Türkiye saati geçerlidir.",
         "submit": "Politikayı oluştur"
       }
     },
     "lintRules": {
       "title": "Kayıt formu kuralları",
-      "intro": "Kulüplerin etkinlik kayıt formlarına uygulanan KVKK denetimi. Kural, alan metninin küçük harfli ve aksansız hâline (\"saglik\") uygulanan bir RE2 ifadesidir. Kurallar silinmez; pasifleştirilir.",
+      "help": "Kural, küçük harfe çevrilmiş ve aksanları kaldırılmış alan metnine uygulanır. Örneğin “Sağlık” için “saglik” kullan. RE2 kurallarını silemezsin, devre dışı bırakabilirsin.",
       "empty": "Kural yok.",
       "classes": {
         "blocked": "Engelle",
@@ -7463,7 +7466,7 @@
       "description": "Açıklama",
       "isActive": "Etkin",
       "patternHint": "Küçük harfli, aksansız metne uygulanır; derlenmeyen ya da boş metni eşleyen ifade kabul edilmez.",
-      "activeHint": "İşareti kaldırırsan kural emekli olur.",
+      "activeHint": "İşareti kaldırırsan kural devre dışı kalır.",
       "save": "Kaydet",
       "cancel": "Vazgeç",
       "createTitle": "Kural ekle",
@@ -7473,17 +7476,16 @@
     },
     "audit": {
       "title": "Denetim kaydı",
-      "intro": "Platformdaki bütün işlemlerin değiştirilemez kaydı. Her arama, kimin neyi aradığıyla birlikte denetim kaydına girer; ölçütler ve sonuçlar yalnız bu sayfada kalır.",
       "search": {
         "title": "Kayıt ara",
-        "intro": "Tarih aralığı zorunlu (Türkiye günü, bitiş dahil). Haftalık gerekçeli erişim incelemesi için \"Gerekçeli erişim\" süzgecini kullan.",
+        "intro": "Türkiye saatine göre başlangıç ve bitiş tarihini seç. Bitiş günü dahildir. Her aramada kimlerin ne aradığı kaydedilir. Ölçütler ve sonuçlar yalnızca bu sayfada görünür.",
         "from": "Başlangıç",
         "to": "Bitiş",
         "action": "İşlem kodu",
         "outcome": "Sonuç",
         "breakGlass": "Gerekçeli erişim",
         "actor": "Yapan kişinin kimliği",
-        "org": "Organizasyon kimliği",
+        "org": "Kuruluş kimliği",
         "resourceType": "Kaynak türü",
         "resourceId": "Kaynak kimliği",
         "actionHint": "Tam işlem adı, örneğin identity.user.suspend.",
@@ -7492,7 +7494,7 @@
           "true": "Yalnız gerekçeli erişimler",
           "false": "Gerekçeli erişimler hariç"
         },
-        "idHint": "İsteğe bağlı; kimlik (UUID).",
+        "idHint": "İsteğe bağlı. İlgili kaydın kimliğini gir.",
         "resourceTypeHint": "İsteğe bağlı; küçük harf ve alt çizgi, örneğin user.",
         "submit": "Ara",
         "today": "Bugün: {today}",
@@ -7519,7 +7521,6 @@
     },
     "integrations": {
       "title": "Entegrasyonlar",
-      "intro": "Dış sağlayıcı bağlantıları. Gizli değerler hiçbir zaman gösterilmez; yalnız var olup olmadıkları. Yeni belirteç girince eskisinin yerine geçer ve şifreli saklanır.",
       "providers": {
         "parasut": "Paraşüt (e-fatura)",
         "iyzico": "iyzico (ödeme)",
@@ -7537,17 +7538,16 @@
       "saved": "{provider} bağlantısı kaydedildi.",
       "accessToken": "Erişim belirteci",
       "refreshToken": "Yenileme belirteci",
-      "tokenHint": "Boş bırakırsan gönderilmez. Değer bir daha gösterilmez.",
+      "tokenHint": "Boş bırakırsan mevcut değer korunur. Yeni belirteç eskisinin yerine geçer, şifreli saklanır ve tekrar gösterilmez.",
       "save": "Kaydet",
       "cancel": "Vazgeç"
     },
     "suppressions": {
-      "title": "E-posta bastırma listesi",
-      "intro": "Teslim edilemeyen, şikâyet edilen ya da isteğe bağlı olarak durdurulan adresler. Adresler saklanmaz, yalnız kör dizinleri tutulur: arama tam adresle yapılır, sonuçta adres görünmez. Her okuma ve kaldırma gerekçe ister ve denetim kaydına girer.",
-      "searchTitle": "Listeyi oku",
+      "title": "E-posta engel listesi",
+      "searchTitle": "Engellenen adresleri ara",
       "email": "Tam e-posta adresi",
-      "emailHint": "İsteğe bağlı; boşsa bütün liste. Adres bu sayfadan çıkınca silinir.",
-      "submit": "Oku",
+      "emailHint": "Tam adresle ara veya tüm kayıtlar için boş bırak. Sonuçlarda adres gösterilmez. Girdiğin adres sayfadan çıkınca silinir.",
+      "submit": "Kayıtları göster",
       "results": "Kayıtlar",
       "removed": "{count, plural, one {Bir kayıt} other {# kayıt}} kaldırıldı; adres yeniden e-posta alabilir.",
       "empty": "Kayıt yok.",
@@ -7585,7 +7585,7 @@
       },
       "dsr": {
         "title": "Veri sahibi başvuruları",
-        "intro": "KVKK md. 11 kapsamındaki başvurular. Yasal yanıt süresi başvurunun alındığı andan itibaren 30 gündür; son tarihi en yakın başvuru önce gelir. Kişi bilgileri yalnız başvurunun sayfasında görünür.",
+        "help": "KVKK md. 11 başvuruları için yanıt süresi başvurunun alındığı andan itibaren 30 gündür. Kişi bilgileri yalnızca başvuru ayrıntısında görünür.",
         "newLink": "Posta, KEP, e-posta ya da elden gelen başvuruyu kaydet",
         "secondApprovalOnly": "Platform yöneticisi yalnız ikinci onay bekleyen profil raporu başvurularını görür.",
         "statusFilter": "Duruma göre",
@@ -7649,7 +7649,7 @@
         "create": {
           "back": "Başvurulara dön",
           "title": "Başvuru kaydet",
-          "intro": "Posta, KEP, e-posta ya da elden gelen başvuruyu kaydet. 30 günlük süre kaydedildiği andan işler; başvuranın kimliğini doğruladığında başvurunun sayfasında işaretle.",
+          "deadlineNote": "30 günlük süre kayıtla başlar. Kimliği doğruladıktan sonra başvuru ayrıntısında işaretle.",
           "type": "Başvuru türü",
           "channel": "Geldiği kanal",
           "applicant": "Başvuran",
@@ -7658,7 +7658,7 @@
             "noAccount": "Koro hesabı yok"
           },
           "userId": "Başvuranın kullanıcı kimliği",
-          "userIdHint": "Hesap özetindeki kimlik (UUID). Kullanıcı aramasından bulabilirsin.",
+          "userIdHint": "Kullanıcıyı arayıp hesap özetindeki kimliği al.",
           "requesterName": "Başvuranın adı",
           "requesterNameHint": "İsteğe bağlı.",
           "requesterEmail": "Başvuranın e-posta adresi",
@@ -7738,7 +7738,7 @@
       },
       "notices": {
         "title": "Aydınlatma, rıza ve kullanım koşulları metinleri",
-        "intro": "Yürürlükteki sürümler kitle ve dile göre listelenir; o kitle ya da dil için metin yoksa ortak metin ya da yedek dil kullanılır. Taslaklar ve eski sürümler aşağıdaki bütün sürümler listesinde.",
+        "help": "Seçilen kitle veya dil için metin yoksa ortak metin veya yedek dil kullanılır.",
         "newLink": "Yeni metin taslağı oluştur",
         "audienceFilter": "Kitleye göre",
         "localeFilter": "Dile göre",
@@ -7759,7 +7759,7 @@
         "version": "Sürüm",
         "status": "Durum",
         "publishedAt": "Yayımlandı",
-        "retiredAt": "Emekli edildi",
+        "retiredAt": "Yayından kaldırıldı",
         "digest": "Metin özeti (SHA-256)",
         "kinds": {
           "privacy_notice": "Aydınlatma metni",
@@ -7787,10 +7787,10 @@
         "statuses": {
           "draft": "Taslak",
           "published": "Yayımda",
-          "retired": "Emekli"
+          "retired": "Eski sürüm"
         },
         "createTitle": "Yeni metin taslağı",
-        "createIntro": "Taslak yayımlanana kadar kimseye gösterilmez. Kaydedince taslağın sayfasına geçersin; yayın orada ayrı bir adımdır.",
+        "draftNote": "Taslağı kaydetmek metni yayımlamaz. Hazır olduğunda taslak sayfasından yayımla.",
         "inactivePurpose": "{code} (kapalı)",
         "titleField": "Başlık",
         "body": "Metin",
@@ -7802,37 +7802,37 @@
         "createSubmit": "Taslağı kaydet",
         "transition": {
           "title": "Yayın",
-          "none": "Emekli sürüm değiştirilemez; yalnız kanıt olarak okunur.",
+          "none": "Eski sürüm değiştirilemez. Yalnızca kanıt olarak okunabilir.",
           "done": {
-            "publish": "Sürüm yayımlandı; aynı kitle ve dildeki önceki sürüm emekli edildi.",
-            "retire": "Sürüm emekli edildi."
+            "publish": "Sürüm yayımlandı. Aynı kitle ve dildeki önceki sürüm yayından kaldırıldı.",
+            "retire": "Sürüm yayından kaldırıldı."
           },
           "publishWarnings": {
-            "terms": "Bu bir KULLANIM KOŞULLARI sürümü. Yayımladığında aynı kitle ve dildeki önceki sürüm emekli olur, bütün kullanıcılar yeni sürümü kabul etmek zorunda kalır: kabul edene kadar yazma işlemleri en geç bir dakika içinde kapanır, uygulamada kabul ekranına düşerler ve herkese uygulama içi bildirim ile e-posta gider. Yayımlanan metin bir daha değiştirilemez; geri alınamaz.",
-            "consent": "Yayımladığında bu amacın önceki rıza metni emekli olur ve bundan sonraki rızalar bu sürüme bağlanır; önceki rızalar eski metinle kanıtlanmaya devam eder. Yayımlanan metin bir daha değiştirilemez; geri alınamaz.",
-            "notice": "Yayımladığında aynı kitle ve dildeki önceki sürüm emekli olur ve bu metin gösterilmeye başlar. Yayımlanan metin bir daha değiştirilemez; geri alınamaz."
+            "terms": "Bu bir KULLANIM KOŞULLARI sürümü. Yayımladığında aynı kitle ve dildeki önceki sürüm yayından kalkar, bütün kullanıcılar yeni sürümü kabul etmek zorunda kalır: kabul edene kadar yazma işlemleri en geç bir dakika içinde kapanır, uygulamada kabul ekranına düşerler ve herkese uygulama içi bildirim ile e-posta gider. Yayımlanan metin bir daha değiştirilemez; geri alınamaz.",
+            "consent": "Yayımladığında bu amacın önceki rıza metni yayından kalkar ve bundan sonraki rızalar bu sürüme bağlanır; önceki rızalar eski metinle kanıtlanmaya devam eder. Yayımlanan metin bir daha değiştirilemez; geri alınamaz.",
+            "notice": "Yayımladığında aynı kitle ve dildeki önceki sürüm yayından kalkar ve bu metin gösterilmeye başlar. Yayımlanan metin bir daha değiştirilemez; geri alınamaz."
           },
-          "retireWarning": "Emekli edilen sürüm yeniden yayımlanamaz. Yerine yayımlı bir sürüm yoksa bu kitle ve dil için metin gösterilmez (kayıt ve rıza ekranları metinsiz kalabilir). Geri alınamaz.",
+          "retireWarning": "Yayından kaldırılan sürüm yeniden yayımlanamaz. Yerine yayımlı bir sürüm yoksa bu kitle ve dil için metin gösterilmez (kayıt ve rıza ekranları metinsiz kalabilir). Geri alınamaz.",
           "publish": {
             "title": "Taslağı yayımla",
             "ack": "Yayının sonucunu okudum; bu sürümü yayımlamak istiyorum.",
             "submit": "Yayımla"
           },
           "retire": {
-            "title": "Sürümü emekli et",
-            "ack": "Bu sürümü emekli etmek istiyorum.",
-            "submit": "Emekli et"
+            "title": "Sürümü yayından kaldır",
+            "ack": "Bu sürümü yayından kaldırmak istiyorum.",
+            "submit": "Yayından kaldır"
           }
         },
         "historyTitle": "Bütün sürümler",
-        "historyIntro": "Taslak, yürürlükte ve emekli sürümler, en yeni önce; bütün kitle ve dillerde. Tür süzgeci bu listeye de uygulanır.",
-        "historyEmpty": "Bu süzgeçte metin sürümü yok.",
+        "historyIntro": "Tüm kitle ve dillerdeki taslaklar, yürürlükteki metinler ve eski sürümler. Tür filtresi bu listeye de uygulanır.",
+        "historyEmpty": "Seçili filtrelere uyan metin sürümü yok.",
         "statusFilter": "Duruma göre",
         "allStatuses": "Bütün durumlar"
       },
       "purposes": {
         "title": "Rıza amaçları",
-        "intro": "Rıza amaçlarının kodu, hukuki dayanağı ve İYS gereği sabittir. Amacı kapatabilir ya da açıklamasını düzenleyebilirsin; kapalı amaç kimse için yürürlükte sayılmaz ve yeni rıza alınmaz (kayıtlar silinmez).",
+        "help": "Kod, hukuki dayanak ve İYS gereği değiştirilemez. Amaç kapandığında artık geçerli sayılmaz, yeni rıza alınmaz ve mevcut kayıtlar korunur.",
         "empty": "Tanımlı amaç yok.",
         "active": "Açık",
         "inactive": "Kapalı",
@@ -7868,7 +7868,7 @@
       },
       "retention": {
         "title": "Saklama süreleri",
-        "intro": "Her politika için saklama süresi, çapası, imha yöntemi ve hukuk onayı. Hukuk onayı olmayan politika gece koşusunda yalnız deneme yapar: süresi dolan kayıtları sayar, silmez. Onaylı ve etkin politika kayıtları geri alınamaz biçimde işler.",
+        "help": "Hukuk onayı yoksa süresi dolan kayıtlar yalnızca sayılır. Onaylı ve etkin politikalarda imha geri alınamaz.",
         "summary": "Gerçekten işleyen: {live} · Yalnız deneme (hukuk onayı bekliyor): {dryRun} · Kapalı: {disabled} · Süpürücüsü olmayan: {noSweeper}",
         "empty": "Politika yok.",
         "updated": "{code} politikası güncellendi.",
@@ -7887,7 +7887,7 @@
         },
         "target": "Hedef",
         "period": "Saklama süresi",
-        "anchor": "çapa",
+        "anchor": "Süre başlangıcı",
         "method": "İmha yöntemi",
         "methods": {
           "hard_delete": "Kalıcı silme",
@@ -7905,11 +7905,11 @@
         "updatedAt": "Son değişiklik",
         "logsLink": "Bu politikanın imha kayıtları",
         "edit": "Düzenle",
-        "editWarning": "Hukuk onaylı ve etkin bir politika, süresi dolan kayıtları gece koşusunda geri alınamaz biçimde siler, anonimleştirir ya da boşaltır. Süreyi ya da yöntemi değiştirirsen onay düşer; aynı kayıtta referansıyla yeniden onaylamadıkça politika yalnız deneme yapar. Onayı yalnız hukukçu ya da mali müşavir onayı alındıysa ver.",
+        "editWarning": "Hukuk onayı yoksa süresi dolan kayıtlar yalnızca sayılır. Onaylı ve etkin politikada silme, anonimleştirme veya alanları boşaltma geri alınamaz. Süre veya yöntem değişirse onay kalkar. Yalnız hukukçu veya mali müşavir onayı aldıysan referansla yeniden onayla.",
         "editAck": "İmha sonuçlarını okudum; politikayı değiştirmek istiyorum.",
         "periodHint": "ISO 8601 süre: P3Y (3 yıl), P12M (12 ay), P30D (30 gün), PT24H (24 saat), P0D (hemen).",
         "enabled": "Politika etkin",
-        "enabledHint": "Kapalı politika hiç koşmaz.",
+        "enabledHint": "Kapalı politikada imha yapılmaz.",
         "legalApproved": "Hukuk onaylı",
         "legalApprovedHint": "İşaretliyken bu kayıtla birlikte süre ve yöntem onaylanır; onay referansı zorunludur.",
         "approvedRef": "Onay referansı",
@@ -7919,15 +7919,15 @@
       },
       "destruction": {
         "title": "İmha kayıtları",
-        "intro": "Saklama politikalarının gece koşuları ve hesap silmeleri; kayıt değiştirilemez. Ayrıntıda yalnız sayılar ve hatalar bulunur, kişi verisi yoktur.",
-        "filterLabel": "İmha kaydı süzgeci",
+        "help": "İmha ve hesap silme kayıtları değiştirilemez. Ayrıntılarda kişi bilgisi olmadan sayılar ve hatalar gösterilir.",
+        "filterLabel": "İmha kaydı filtresi",
         "policy": "Politika",
         "allPolicies": "Bütün politikalar",
         "from": "Başlangıç günü",
         "to": "Bitiş günü",
-        "filterSubmit": "Süz",
+        "filterSubmit": "Filtrele",
         "listTitle": "Kayıtlar",
-        "empty": "Bu süzgeçte kayıt yok.",
+        "empty": "Seçili filtrelere uyan kayıt yok.",
         "result": "Sonuç",
         "dryRun": "{count, plural, one {Deneme: # kayıt uygun bulundu, silinmedi} other {Deneme: # kayıt uygun bulundu, silinmedi}}",
         "destroyed": "{count, plural, one {# kayıt imha edildi} other {# kayıt imha edildi}}",
@@ -7938,7 +7938,7 @@
       },
       "breaches": {
         "title": "Kişisel veri ihlalleri",
-        "intro": "İhlal kayıtları ve bildirim süreleri: Kurul'a 72 saat, veri sorumlusuna 24 saat (tespit anından). Süreler kendiliğinden hesaplanır; DPO ve platform yöneticileri uyarılır. Başlıkta ve açıklamada kişi adı yazılmaz.",
+        "help": "Tespitten itibaren Kurul’a 72 saat, veri sorumlusuna 24 saat içinde bildirim gerekir. Veri koruma sorumlusu ve platform yöneticileri uyarılır.",
         "newLink": "Yeni ihlal kaydı aç",
         "statusFilter": "Duruma göre",
         "all": "Tümü",
@@ -7948,7 +7948,7 @@
           "notified": "Kurul'a bildirildi",
           "closed": "Kapandı"
         },
-        "empty": "Bu süzgeçte ihlal kaydı yok.",
+        "empty": "Seçili filtrelere uyan ihlal kaydı yok.",
         "updated": "İhlal kaydı güncellendi.",
         "closed": "İhlal kaydı kapatıldı.",
         "detectedAt": "Tespit anı",
@@ -7961,14 +7961,14 @@
         "edit": "Kaydı güncelle",
         "back": "İhlal kayıtlarına dön",
         "createTitle": "İhlal kaydı aç",
-        "createIntro": "Kayıt açılınca DPO ve platform yöneticileri hemen, sonra 48, 24 ve 6 saat kala yeniden uyarılır. 72 saatlik Kurul süresi tespit anından işler.",
         "titleField": "Başlık",
         "description": "Açıklama",
         "noNamesHint": "Kişi adı yazma; olayı ve etkisini anlat.",
-        "detectedAtHint": "Türkiye saatiyle. Süreler bu andan işler.",
+        "detectedAtHint": "Türkiye saatiyle gir. Kurul için 72 saat, veri sorumlusu için 24 saat bu anda başlar.",
+        "alertNote": "Kayıt açıldığında ve süre bitimine 48, 24 ve 6 saat kala veri koruma sorumlusu ile platform yöneticilerine bildirim gider.",
         "categoriesHint": "Virgülle ayır, küçük harf ve alt çizgiyle: identity, contact, health …",
         "affectedEstimateHint": "İsteğe bağlı, tamsayı.",
-        "ownerHint": "İhlali yürüten personelin kullanıcı kimliği (UUID). Varsayılan sensin.",
+        "ownerHint": "Sorumlu kişinin hesap kimliğini gir. Boş bırakırsan kayıt sana atanır.",
         "createSubmit": "Kaydı aç",
         "status": "Durum",
         "statusHint": "Durum yalnız ileri gider. \"Kurul'a bildirildi\" için Kurul bildirim anı gerekir; kapatma ayrı bir adımdır.",
@@ -7988,17 +7988,16 @@
       },
       "subprocessors": {
         "title": "Alt işleyenler",
-        "intro": "Kişisel veriyi Koro adına işleyen hizmet sağlayıcılar. Kayıt silinmez, emekliye ayrılır. Yurt dışındaki bir işleyen \"yurt içi\" aktarım olamaz (KVKK md. 9).",
         "activeFilter": "Duruma göre",
         "all": "Tümü",
         "activeValues": {
           "etkin": "Etkin",
-          "emekli": "Emekli"
+          "emekli": "Kullanım dışı"
         },
-        "empty": "Bu süzgeçte alt işleyen yok.",
+        "empty": "Seçili filtrelere uyan alt işleyen yok.",
         "updated": "{name} güncellendi.",
         "active": "Etkin",
-        "retired": "Emekli",
+        "retired": "Kullanım dışı",
         "name": "Ad",
         "service": "Hizmet",
         "serviceHint": "Koro için ne yaptığı.",
@@ -8010,7 +8009,7 @@
         "countryCode": "Ülke kodu",
         "countryCodeHint": "İki harf (ISO 3166-1), ör. TR, DE.",
         "mechanism": "Aktarım dayanağı",
-        "mechanismHint": "Yurt dışı aktarımda KVKK md. 9 dayanağı.",
+        "mechanismHint": "Yurt dışındaki işleyen için yurt içi aktarımı seçemezsin. KVKK md. 9 kapsamındaki dayanağı seç.",
         "mechanisms": {
           "domestic": "Yurt içi",
           "standard_contract": "Standart sözleşme",
@@ -8025,7 +8024,7 @@
         "notes": "Notlar",
         "edit": "Düzenle",
         "isActive": "Etkin",
-        "activeHint": "İşaret kaldırılırsa alt işleyen emekliye ayrılır (kayıt silinmez).",
+        "activeHint": "İşareti kaldırırsan kayıt silinmeden kullanım dışı kalır.",
         "save": "Kaydet",
         "cancel": "Vazgeç",
         "createTitle": "Alt işleyen ekle",
@@ -8034,14 +8033,13 @@
       }
     },
     "talent": {
-      "intro": "Bu bölüm yalnız talent denetçisine açıktır. Her okuma ve yazma bir erişim gerekçesi ister ve denetim kaydına yazılır; yanıtlarda ad ya da e-posta bulunmaz. Sonuçlar yalnız bu sayfanın belleğinde tutulur.",
-      "closedTitle": "Talent denetçi uçları kapalı",
-      "closedBody": "Platform yapılandırmasında talent denetçi uçları (talent.auditor_api_enabled) kapalı; bu yüzden hiçbir talent verisi okunamaz ve değiştirilemez. Açılması bir işletim kararıdır.",
+      "closedTitle": "Talent denetimi kapalı",
+      "closedBody": "Raporlar görüntülenemez veya değiştirilemez.",
       "access": {
         "reason": "Erişim gerekçesi",
-        "reasonHint": "Zorunlu, 10–500 karakter. Denetim kaydına bu gerekçeyle yazılır.",
-        "userId": "Öznenin kullanıcı kimliği",
-        "userIdHint": "UUID. Adres çubuğuna ya da geçmişe yazılmaz.",
+        "reasonHint": "10–500 karakter yaz. Her okuma ve değişiklik gerekçenle kaydedilir. Yalnız Talent denetçileri erişebilir. Ad ve e-posta gösterilmez. Sonuçlar yalnız bu sayfada kalır.",
+        "userId": "Kullanıcı kimliği",
+        "userIdHint": "Kimliği kullanıcının hesap özetinde bulabilirsin. Adres çubuğuna ve geçmişe yazılmaz.",
         "university": "Üniversite",
         "universityHint": "İsteğe bağlı: yalnız bu üniversitenin kohortları.",
         "allUniversities": "Bütün kohortlar",
@@ -8052,7 +8050,7 @@
       },
       "report": {
         "pageTitle": "Talent kişi raporu",
-        "title": "Kişi raporu",
+        "title": "Erişim bilgileri",
         "intro": "Bir kişinin talent defteri, son gece puanlaması ve nötrlemeleri.",
         "submit": "Raporu oku",
         "done": {
@@ -8117,7 +8115,7 @@
       },
       "distribution": {
         "pageTitle": "Talent bant dağılımı",
-        "title": "Bant dağılımı",
+        "title": "Erişim bilgileri",
         "intro": "Kullanıcıların bant 0–3'e göre sayısı; nötrlenmiş kullanıcılar sayılmaz, 10'dan küçük sayı gösterilmez.",
         "submit": "Dağılımı oku",
         "captionAll": "Bütün kohortlar",
@@ -8128,7 +8126,7 @@
       },
       "config": {
         "pageTitle": "Talent yapılandırması",
-        "title": "Yapılandırma",
+        "title": "Erişim bilgileri",
         "intro": "Yürürlükteki yapılandırma sürümü ve sinyal kataloğu.",
         "submit": "Yapılandırmayı oku",
         "activeTitle": "Yürürlükteki sürüm",
@@ -8202,9 +8200,9 @@
       },
       "refunds": {
         "title": "Para iadeleri",
-        "intro": "İadeyi finans veya platform yöneticisi başlatır. Başka bir finans yöneticisi onayladıktan sonra EFT bankada yapılır ve dekont kaydedilir.",
+        "help": "İade talebini finans veya platform yöneticisi açar. Başka bir finans yöneticisi onaylar. EFT’yi bankada yaptıktan sonra dekontu kaydet.",
         "listTitle": "Onay ve ödeme durumu",
-        "filtered": "Bu liste bir siparişin ya da ödemenin iadeleriyle süzüldü.",
+        "filtered": "Seçili siparişin veya ödemenin iadeleri gösteriliyor.",
         "statusFilter": "İade durumu",
         "allStatuses": "Bütün durumlar",
         "empty": "İade yok.",
@@ -8318,12 +8316,12 @@
       },
       "refundRequests": {
         "title": "Alıcı başvuruları",
-        "intro": "Şirketlerin ödenmiş sipariş kalemleri için açtığı başvurular en eskiden başlar. Kendi açtığın başvuruya karar veremezsin.",
+        "help": "Talebi açan kişi karar veremez. Kabul ettiğinde iade kaydı açılır. Ödemeyi başka bir finans yöneticisi onaylar.",
         "statusFilter": "Talep durumu",
         "pending": "Karar bekleyenler",
         "allStatuses": "Bütün durumlar",
-        "filtered": "Bu liste bir siparişin talepleriyle süzüldü.",
-        "empty": "Bu süzgeçte iade talebi yok.",
+        "filtered": "Bu siparişin iade talepleri gösteriliyor.",
+        "empty": "Seçili filtrelere uyan iade talebi yok.",
         "emptyPending": "Karar bekleyen alıcı başvurusu yok.",
         "back": "Alıcı başvurularına dön",
         "detailTitle": "İade talebi · {orderNo}",
@@ -8371,7 +8369,7 @@
       },
       "payouts": {
         "title": "Hakediş ödemeleri",
-        "intro": "Koro'nun alacaklılara gönderdiği ödemeler. Bir finans yöneticisi hazırlar, farklı biri onaylar; EFT'den sonra dekont ve banka referansıyla ödendi olarak kaydedilir.",
+        "help": "Hakedişi hazırlayan kişi onaylayamaz. Banka transferini yaptıktan sonra dekontu ve banka referansını kaydet.",
         "payablesLink": "Hakedişe hazır kalemler ve yeni hakediş",
         "statusFilter": "Hakediş durumu",
         "allStatuses": "Bütün durumlar",
@@ -8380,7 +8378,7 @@
         "createdBy": "Hazırlayan:",
         "back": "Hakediş ödemelerine dön",
         "detailTitle": "Hakediş ödemesi: {amount}",
-        "eyesTitle": "Dört göz",
+        "eyesTitle": "Onay adımları",
         "approvedBy": "Onaylayan",
         "paidBy": "EFT'yi kaydeden",
         "payeeLink": "Alacaklı",
@@ -8407,12 +8405,12 @@
           "markPaidWarning": "Kayıt defteri, kalemleri ve hakedişi kapatır; geri alınamaz.",
           "paidAt": "Paranın bankadan çıkışı",
           "paidAtHint": "Türkiye saati. Boş bırakırsan şimdi sayılır.",
-          "earlyEft": "Bu zaman ikinci onaydan önce: EFT dört göz tamamlanmadan yapılmış görünüyor. Kayıt kabul edilir, denetim kaydına işaretlenir ve bütün finans ve platform yöneticilerine güvenlik bildirimi gider."
+          "earlyEft": "EFT ikinci onaydan önce yapılmış görünüyor. İşlem kaydedilir ve denetim kaydında işaretlenir. Tüm finans ve platform yöneticilerine güvenlik bildirimi gönderilir."
         }
       },
       "payables": {
         "title": "Hakedişe hazır kalemler",
-        "intro": "Alacaklı başına: ödenmiş, teslim edilmiş, bekleme süresi dolmuş, henüz ödenmemiş ve hiçbir hakedişte olmayan kalemler.",
+        "help": "Alıcı ödemeyi yaptı, teslim tamamlandı ve bekleme süresi doldu. Bu kalemler henüz hakedişe eklenmedi ve alacaklıya ödenmedi.",
         "back": "Hakediş ödemelerine dön",
         "filtered": "Tek alacaklının kalemleri gösteriliyor.",
         "showAll": "Bütün alacaklılar",
@@ -8429,7 +8427,7 @@
       },
       "transfers": {
         "title": "Gelen havaleler",
-        "intro": "Koro tahsilat hesaplarına gelen havaleler. Eşleştirme kendiliğinden yapılmaz: öneri yalnız yol gösterir, finans yöneticisi siparişin referans kodunu kendisi yazar.",
+        "help": "Öneriler otomatik olarak eşleştirilmez. Havale açıklamasındaki sipariş referansını kontrol edip kendin gir.",
         "statusFilter": "Havale durumu",
         "allStatuses": "Bütün durumlar",
         "empty": "Havale yok.",
@@ -8453,7 +8451,7 @@
         },
         "explain": {
           "unmatched": "Havale henüz bir siparişe bağlanmadı.",
-          "matched": "Havale siparişe bağlandı; ödeme yakalandı ve defter kaydı yazıldı.",
+          "matched": "Havale siparişle eşleştirildi. Ödeme tahsil edildi ve deftere işlendi.",
           "ignored": "Havale gerekçeyle yok sayıldı; göndericiye iadesi istenebilir.",
           "return_requested": "Göndericiye iade istendi; isteği açandan farklı bir finans yöneticisinin kararı bekleniyor.",
           "return_approved": "İade onaylandı ve hedef IBAN donduruldu; EFT bankada yapılıp dekontla kaydedilecek.",
@@ -8548,15 +8546,15 @@
           "withSuggestion": "Sipariş {orderNo} ile eşleştir",
           "other": "Başka bir siparişle eşleştir",
           "submit": "Eşleştir",
-          "intro": "Siparişin referans kodunu havale açıklamasından kendin oku ve yaz; kod siparişle karşılaştırılır.",
-          "warning": "Eşleştirme ödemeyi yakalar, siparişi günceller ve defter kaydı yazar; geri alınamaz. Fazlası için iade talebi açılır (dört göz).",
+          "intro": "Havale açıklamasındaki referans kodunu gir. Kodun siparişle eşleşmesi gerekir.",
+          "warning": "Eşleştirince ödeme deftere işlenir ve sipariş güncellenir. Bu işlem geri alınamaz. Fazla tutar için ikinci onay gerektiren bir iade talebi açılır.",
           "orderId": "Sipariş kimliği",
           "orderNo": "Siparişin referans kodu",
           "refundIban": "Fazla ödeme iadesi için IBAN",
-          "orderIdHint": "Sipariş sayfasındaki kimlik (UUID).",
+          "orderIdHint": "Kimliği sipariş ayrıntılarında bulabilirsin.",
           "orderNoHint": "Havale açıklamasında görünen kod.",
           "refundIbanHint": "İsteğe bağlı; boşsa göndericinin IBAN'ı kullanılır.",
-          "done": "Havale eşleştirildi: siparişe {applied} uygulandı (sipariş {orderNo}, {status}).",
+          "done": "Havale eşleştirildi. {orderNo} numaralı siparişe {applied} işlendi.",
           "orderLink": "Siparişi aç",
           "overpayment": "Fazla ödeme için iade talebi açıldı.",
           "refundsLink": "İadeler"
@@ -8596,7 +8594,7 @@
       },
       "receivables": {
         "title": "Alacak tahsilatları",
-        "intro": "Hakedişi ödenmiş bir kalem sonradan iade edilince alacaklının Koro'ya borcu doğar. Alacaklı bu borcu havaleyle öderse havale kalemin alacağına ayrılır; talep edenden farklı bir finans yöneticisi onaylar. Hakedişten otomatik mahsup yapılmaz.",
+        "help": "Hakediş ödendikten sonra yapılan iadede alacaklı Koro’ya borçlanır. Bu borç hakedişten otomatik düşülmez. Havale ile tahsilatı başka bir finans yöneticisi onaylar.",
         "statusFilter": "Tahsilat durumu",
         "allStatuses": "Bütün durumlar",
         "empty": "Alacak tahsilatı yok.",
@@ -8631,27 +8629,27 @@
       },
       "payments": {
         "title": "Ödemeler",
-        "intro": "Yakalanan bütün ödemeler. Havale ödemesinin tutarı havalenin tamamıdır (fazla ödeme dahil).",
-        "filtered": "Bu liste bir siparişin ödemeleriyle süzüldü.",
+        "help": "Havale tutarına fazla ödeme de dahildir.",
+        "filtered": "Bu siparişin ödemeleri gösteriliyor.",
         "statusFilter": "Ödeme durumu",
         "allStatuses": "Bütün durumlar",
         "empty": "Ödeme yok.",
         "refunded": "iade edilen {amount}",
         "orderLink": "Sipariş",
-        "capturedAt": "yakalandı:",
+        "capturedAt": "Tahsil tarihi",
         "back": "Ödemelere dön",
         "detailTitle": "Ödeme: {amount} (sipariş {orderNo})",
         "ledgerLink": "Defter kayıtları",
         "splitsTitle": "Bölüşüm",
         "noSplits": "Bölüşüm satırı yok.",
-        "split": "alacaklı payı {seller}, Koro payı {platform} ({status})",
+        "split": "Alacaklı payı {seller}, Koro payı {platform}",
         "refundsTitle": "Bu ödemeden iadeler",
         "noRefunds": "Bu ödemeden iade yok.",
         "createRefund": "İade talebi aç",
         "cancel": "Vazgeç",
         "statuses": {
           "initiated": "Başlatıldı",
-          "captured": "Yakalandı",
+          "captured": "Tahsil edildi",
           "failed": "Başarısız",
           "partially_refunded": "Kısmen iade edildi",
           "refunded": "İade edildi",
@@ -8674,7 +8672,7 @@
           "status": "Durum",
           "provider": "Yöntem",
           "refunded": "İade edilen",
-          "captured": "Yakalayan",
+          "captured": "Tahsil eden",
           "order": "Sipariş",
           "orderLink": "Sipariş {orderNo}",
           "transfer": "Kaynak havale",
@@ -8684,7 +8682,7 @@
       },
       "bankAccounts": {
         "title": "Alacaklı banka hesapları",
-        "intro": "IBAN başvurularının dört göz kuyruğu. Birinci göz kanıt belgesini ve hesap sahibini kontrol eder, başvurandan ve birinci gözden farklı biri onaylar. IBAN burada yalnız maskeli gösterilir; tam numara kanıt belgesindedir.",
+        "help": "Önce belgeyi ve hesap sahibini kontrol et. Başvuran ve kontrol eden kişi son onayı veremez. IBAN’ın tamamını görmek için yetki ve gerekçe gerekir.",
         "statusFilter": "Hesap durumu",
         "pendingOnly": "Bekleyenler",
         "empty": "Bu durumda hesap yok.",
@@ -8698,9 +8696,9 @@
           "payee": "Alacaklı",
           "payeeLink": "Alacaklıyı aç",
           "submitted": "Başvuran (kuruluş)",
-          "submittedByAdmin": "Başvuran (yönetici, 1. göz)",
-          "verified": "Kontrol eden (1. göz)",
-          "approved": "Onaylayan (2. göz)",
+          "submittedByAdmin": "Başvuran yönetici",
+          "verified": "Kontrol eden",
+          "approved": "Onaylayan",
           "rejected": "Reddeden",
           "rejectionReason": "Ret gerekçesi",
           "revoked": "İptal eden",
@@ -8713,7 +8711,7 @@
           "revoke": "Hesap iptal edildi."
         },
         "steps": {
-          "verify": "Kontrol et (1. göz)",
+          "verify": "Belgeyi kontrol et",
           "verifyIntro": "Kanıt belgesinde {iban} ve {holder} görünüyor mu, hesap sahibi \"{title}\" mı?",
           "evidenceOk": "Kanıt belgesi bu IBAN'ı ve hesap sahibini gösteriyor",
           "evidenceOkHint": "Göstermiyorsa kontrolü kaydetme, başvuruyu reddet.",
@@ -8721,7 +8719,7 @@
           "holderMatchesPartyHint": "Farklıysa not zorunludur.",
           "note": "Not",
           "noteHint": "Hesap sahibi unvandan farklıysa nedeni. Denetim kaydına girer; kişisel veri yazma.",
-          "approve": "Onayla (2. göz)",
+          "approve": "Hesabı onayla",
           "approveIntro": "{holder} ({iban}) \"{title}\" alacaklısının onaylı hesabı olacak.",
           "approveWarning": "Hakedişler bundan sonra bu hesaba gider ve önceki onaylı hesabın yerine geçer; geri alınamaz.",
           "reject": "Reddet",
@@ -8733,27 +8731,27 @@
       },
       "collectionAccounts": {
         "title": "Koro tahsilat hesapları",
-        "intro": "Alıcıların havale ettiği Koro hesapları. Varsayılan etkin hesap her yeni ödeme talimatında gösterilir. Yeni hesap ve her değişiklik yeniden doğrulama ister; yeni hesabı oluşturandan farklı bir yönetici onaylar.",
+        "help": "Yeni ödeme talimatlarında varsayılan etkin hesap gösterilir. Her değişiklik için kimliğini yeniden doğrula. Yeni hesabı başka bir yönetici onaylar.",
         "empty": "Tahsilat hesabı yok.",
         "default": "varsayılan",
         "statuses": {
           "pending_approval": "Onay bekliyor",
           "active": "Etkin",
           "rejected": "Reddedildi",
-          "retired": "Emekliye ayrıldı"
+          "retired": "Kullanım dışı"
         },
         "fields": {
           "status": "Durum",
           "holder": "Hesap sahibi ve banka",
           "created": "Oluşturan",
           "decided": "Karar veren",
-          "retired": "Emekliye ayrıldı"
+          "retired": "Kullanım dışı"
         },
         "results": {
           "approve": "Hesap onaylandı (varsayılan yapılmadı).",
           "reject": "Hesap reddedildi.",
           "makeDefault": "Hesap varsayılan yapıldı; yeni ödeme talimatları bu IBAN'ı gösterecek.",
-          "retire": "Hesap emekliye ayrıldı."
+          "retire": "Hesap kullanım dışı bırakıldı."
         },
         "steps": {
           "approve": "Onayla",
@@ -8765,9 +8763,9 @@
           "makeDefault": "Varsayılan yap",
           "makeDefaultIntro": "Yeni ödeme talimatları \"{label}\" ({iban}) hesabını gösterecek; önceki varsayılan etkin kalır.",
           "makeDefaultWarning": "Alıcıların para gönderdiği hesap değişir.",
-          "retire": "Emekliye ayır",
+          "retire": "Kullanım dışı bırak",
           "retireIntro": "\"{label}\" ({iban}) yeni havale almaz.",
-          "retireWarning": "Varsayılan hesap emekliye ayrılırsa başka bir hesap varsayılan yapılana dek ödeme talimatı verilemez. Geri alınamaz."
+          "retireWarning": "Varsayılan hesabı kapatırsan yeni bir varsayılan hesap seçilene kadar ödeme talimatı verilemez. Bu işlem geri alınamaz."
         },
         "create": {
           "title": "Yeni tahsilat hesabı",
@@ -8785,7 +8783,7 @@
       },
       "legalParties": {
         "title": "Hukuki taraflar",
-        "intro": "Alacaklıların, alıcı şirketlerin ve Koro'nun fatura ve vergi kimlikleri. Bu yüzeyde vergi numarası maskesizdir; TCKN hiçbir yerde gösterilmez.",
+        "help": "Vergi numaraları bu listede açık gösterilir. T.C. kimlik numaraları gösterilmez.",
         "newLink": "Yeni alacaklı ya da Koro tarafı",
         "kindFilter": "Taraf türü",
         "allKinds": "Bütün türler",
@@ -8794,7 +8792,6 @@
         "empty": "Hukuki taraf yok.",
         "back": "Hukuki taraflara dön",
         "newTitle": "Yeni hukuki taraf",
-        "newIntro": "Alacaklının hukuki yüzü (vakıf, üniversite, dernek, kurum) ya da Koro'nun kendi tarafı. MVP'de alacaklı tüzel kişidir.",
         "tcknOnFile": "TCKN",
         "yes": "kayıtlı (değeri gösterilmez)",
         "search": {
@@ -8809,7 +8806,7 @@
           "vatStatus": "KDV durumu",
           "eInvoiceAlias": "E-fatura posta kutusu",
           "orgId": "Üniversite kuruluş kimliği",
-          "legalTypeHint": "Gerçek kişi ve şahıs şirketi alacaklı olamaz.",
+          "legalTypeHint": "Alacaklı tüzel kişi olmalı. Gerçek kişiler ve şahıs şirketleri alacaklı olamaz.",
           "taxNoHint": "10 haneli VKN. Doğrulama için zorunlu.",
           "addressHint": "Doğrulama için satır ve şehir zorunlu. Adres bütün olarak değişir.",
           "kindHints": {
@@ -8817,7 +8814,7 @@
             "platform": "Koro'nun kendi tarafı (tek kayıt)."
           },
           "create": "Tarafı oluştur",
-          "orgIdHint": "Yalnız üniversitenin kendi tarafı için (UUID).",
+          "orgIdHint": "Yalnızca üniversitenin kendi kaydı için kuruluş kimliğini gir.",
           "updateTitle": "Bilgileri güncelle",
           "updateIntro": "Yalnız değiştirdiğin alanlar gönderilir; boş bırakılan metin alanı temizlenir. Doğrulanmış tarafta değişiklik yeniden doğrulamaya düşürür.",
           "save": "Kaydet"
@@ -8835,20 +8832,20 @@
           }
         },
         "retire": {
-          "title": "Emekliye ayır",
-          "action": "Tarafı emekliye ayır",
-          "warning": "Taraf kullanım dışı kalır (finansal kayıtlar için saklanır); geri alınamaz.",
-          "done": "Taraf emekliye ayrıldı."
+          "title": "Kullanım dışına alma",
+          "action": "Tarafı kullanım dışı bırak",
+          "warning": "Finansal kayıtlar korunur. Tarafı yeniden kullanıma açamazsın.",
+          "done": "Taraf kullanım dışı bırakıldı."
         },
         "ownership": {
-          "title": "Vergi numarası sahiplik düzeltmesi",
-          "intro": "Bu taraf sahibi olmadığı bir vergi numarasını tutuyorsa (gerçek sahip kayıt olamıyorsa) taraf gerekçe ve kanıtla emekliye ayrılır. Siparişler kendi kopyasını korur.",
-          "action": "Sahipliği düzelt",
-          "warning": "Taraf emekliye ayrılır ve vergi numarası serbest kalır; geri alınamaz.",
+          "title": "Vergi numarası düzeltmesi",
+          "intro": "Vergi numarası başkasına aitse gerekçe ve kanıt ekle. Mevcut siparişlerin kayıtları korunur.",
+          "action": "Tarafı kapat ve vergi numarasını serbest bırak",
+          "warning": "Taraf kapanır ve vergi numarası gerçek sahibinin kaydında kullanılabilir. Bu işlem geri alınamaz.",
           "reason": "Gerekçe",
           "evidence": "Gerçek sahibin kanıtı",
           "reasonHint": "10–500 karakter; denetim kaydına girer.",
-          "done": "Sahiplik düzeltildi; taraf emekliye ayrıldı."
+          "done": "Taraf kapatıldı ve vergi numarası serbest bırakıldı."
         },
         "documents": {
           "title": "Belgeler",
@@ -8871,7 +8868,7 @@
       },
       "orgs": {
         "title": "Kuruluşların finansı",
-        "intro": "Bütün kuruluşların alacaklıları (kulüp ve üniversite) ve hakediş bakiyeleri, şirketin hakları. Alacaklıyı listeden ya da unvanıyla bul; şirketi kimliğiyle aç (kimlik siparişlerde ve kuruluş sayfasında görünür).",
+        "help": "Alacaklıyı unvanıyla ara. Şirket kimliğini sipariş veya kuruluş ayrıntılarında bulabilirsin.",
         "bankAccountsLink": "Banka hesabı kuyruğu",
         "payoutsLink": "Hakediş ödemeleri",
         "orgsLink": "Kuruluş listesi",
@@ -8936,7 +8933,7 @@
           "payoutMethod": "Ödeme yöntemi",
           "isDefault": "Etkinleşince varsayılan olsun",
           "protocolRef": "Üniversite protokolü",
-          "partyHint": "Hukuki taraf sayfasındaki kimlik (UUID).",
+          "partyHint": "Kimliği hukuki tarafın ayrıntılarında bulabilirsin.",
           "submit": "Bağla"
         },
         "openReceivablesTitle": "Açık alacak kalemleri",
@@ -8975,11 +8972,15 @@
       },
       "orders": {
         "title": "Siparişler",
-        "intro": "Bütün siparişler, en yeni önce.",
-        "filtered": "Bu liste bir şirketin siparişleriyle süzüldü.",
+        "filtered": "Bu şirketin siparişleri gösteriliyor.",
         "statusFilter": "Sipariş durumu",
         "allStatuses": "Bütün durumlar",
         "empty": "Sipariş yok.",
+        "clear": "Filtreleri temizle",
+        "missingReference": "Bu referans koduyla sipariş bulunamadı.",
+        "emptyCompany": "Bu şirketin siparişi yok.",
+        "emptyCompanyStatus": "Bu şirketin “{status}” durumunda siparişi yok.",
+        "emptyStatus": "“{status}” durumunda sipariş bulunamadı.",
         "amounts": "ödenecek {payable}, ödenen {paid}",
         "model": "model {code}",
         "modelLabel": "Model",
@@ -9009,7 +9010,7 @@
           "fulfilledIntro": "\"{title}\" teslim edilmiş sayılır; itiraz kapanır.",
           "refundIntro": "\"{title}\" iptal edilir ve Koro'nun bu kalemdeki bütün parası iade bekleyen paraya düşer (kısmi iade yok).",
           "fulfilledWarning": "Karar itirazı kapatır; geri alınamaz.",
-          "refundWarning": "Kalem iptal edilir; geri alınamaz. İadeyi finans dört gözle açar.",
+          "refundWarning": "Kalem iptal edilir. Bu işlem geri alınamaz. İade için ikinci bir finans yöneticisinin onayı gerekir.",
           "note": "Karar notu",
           "refunded": "Kalem iptal edildi; para iade bekliyor.",
           "refundsLink": "İade bekleyen para",
@@ -9030,8 +9031,7 @@
       },
       "invoices": {
         "title": "Faturalar",
-        "intro": "En yeni faturalar önce görünür.",
-        "filtered": "Bu liste bir siparişin ya da hakedişin faturalarıyla süzüldü.",
+        "filtered": "Seçili siparişin veya hakedişin faturaları gösteriliyor.",
         "statusFilter": "Fatura durumu",
         "allStatuses": "Bütün durumlar",
         "kindFilter": "Fatura türü",
@@ -9067,7 +9067,7 @@
       },
       "ledger": {
         "title": "Defter",
-        "intro": "Çift taraflı defter: her işlemin girişlerinin toplamı sıfırdır. Borç pozitif, alacak negatif (kuruş).",
+        "help": "Borçlar pozitif, alacaklar negatif gösterilir. Her işlemin toplamı sıfırdır.",
         "kindFilter": "İşlem türü",
         "allKinds": "Bütün türler",
         "refFilter": "Kaynak",
@@ -9100,8 +9100,8 @@
           "from": "Başlangıç günü",
           "to": "Bitiş günü",
           "record": "Kayıt kimliği",
-          "recordHint": "Ödeme, sipariş, hakediş ya da iade kimliği (UUID).",
-          "submit": "Süz"
+          "recordHint": "Ödeme, sipariş, hakediş veya iade kaydının kimliğini kullan.",
+          "submit": "Filtrele"
         }
       },
       "ibanReveal": {
@@ -9340,7 +9340,7 @@
           "label": "Ad",
           "university": "Üniversite",
           "club": "Kulüp kimliği (isteğe bağlı)",
-          "clubHint": "Sayfa bir kulübün kendi sayfasıysa kulübün kuruluş kimliği (UUID).",
+          "clubHint": "Kulübün kendi sayfasıysa kulübe ait kuruluş kimliğini kullan.",
           "interval": "Aralık (saat, isteğe bağlı)",
           "intervalHint": "Boşsa türün varsayılanı: liste 24, etkinlik 6 saat. En çok 720.",
           "choose": "Seç",
@@ -9630,9 +9630,9 @@
         "source": "Kaynak"
       },
       "problems": {
-        "httpNotFound": "Sayfa bulunamadı ({status})",
-        "httpForbidden": "Site erişimi reddetti ({status})",
-        "httpServer": "Site hata verdi ({status})",
+        "httpNotFound": "Sayfa bulunamadı",
+        "httpForbidden": "Site erişime izin vermiyor",
+        "httpServer": "Site hata verdi",
         "httpOther": "Site beklenmeyen bir yanıt verdi",
         "timeout": "Site zamanında yanıt vermedi",
         "network": "Siteye bağlanılamadı",

@@ -5,6 +5,7 @@ import { type ReactNode, useState } from 'react';
 import { z } from 'zod';
 
 import { TextAreaField, TextField } from '@/components/forms/fields';
+import { Badge, statusBadgeVariant } from '@/components/ui/badge';
 import { SectionCard } from '@/components/ui/card';
 import { trIbanSchema } from '@/features/payees/iban';
 import {
@@ -32,10 +33,10 @@ import {
 } from '@/lib/api/generated/zod/payments/payments.zod';
 import { okData } from '@/lib/api/http';
 import { blankAsUndefined, filled } from '@/lib/forms/schema';
+import { useKeyTranslator } from '@/lib/forms/use-api-form';
 import { formatMoney } from '@/lib/money';
 import { ADMIN_PATHS } from '@/lib/routes';
 
-import { useEnumLabel } from '../../../components/use-enum-label';
 import { canHint } from '../../../roles';
 import { WaitingNote } from '../../components/eyes';
 import {
@@ -226,14 +227,18 @@ function MatchAction({
 
 function MatchNotice({ result }: { result: MatchResultDTO }) {
   const t = useTranslations('admin.finance.transfers.match');
-  const label = useEnumLabel();
+  const { tk, has } = useKeyTranslator();
+  const statusKey = 'purchases.orderStatuses.' + result.order.status;
+  const common = useTranslations('admin.common');
   return (
     <>
       {t('done', {
         applied: formatMoney(result.applied_amount),
         orderNo: result.order.order_no,
-        status: label('purchases.orderStatuses', result.order.status),
       })}{' '}
+      <Badge variant={statusBadgeVariant(result.order.status)}>
+        {has(statusKey) ? tk(statusKey) : common('unknownStatus')}
+      </Badge>{' '}
       <Link href={F.order(result.order.order_id)}>{t('orderLink')}</Link>
       {result.overpayment_refund_id ? (
         <>

@@ -59,7 +59,7 @@ export default async function Page({
       .filter((a) => a.status === 'active')
       .map((a) => ({ account_id: a.account_id, label: `${a.label} · ${a.iban_masked}` }));
     return (
-      <AdminPage title={t('title')} intro={t('intro')}>
+      <AdminPage title={t('title')} help={t('help')}>
         <details key={status ?? ''}>
           <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold text-primary focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring">
             {t('statusFilter')} · {status ? tStatus(status) : t('allStatuses')}

@@ -719,7 +719,7 @@ describe('ReportList (BE-183, BE-194: her hedefte kısa ya da boş sayfa)', () =
       ),
     );
     renderWithProviders(<ReportList params={{}} first={{ items: [], next_cursor: 'c1' }} />);
-    expect(screen.queryByText('Bu süzgeçte şikâyet yok.')).toBeNull();
+    expect(screen.queryByText('Seçili filtrelere uyan şikâyet yok.')).toBeNull();
     expect(screen.getByText(/sonraki sayfada olabilir/)).toBeTruthy();
     await userEvent.setup().click(screen.getByRole('button', { name: 'Daha fazla göster' }));
     expect(await screen.findByRole('link')).toBeTruthy();
@@ -728,7 +728,7 @@ describe('ReportList (BE-183, BE-194: her hedefte kısa ya da boş sayfa)', () =
 
   it('boş sayfa, imleç yok: gerçekten boş', () => {
     renderWithProviders(<ReportList params={{}} first={{ items: [] }} />);
-    expect(screen.getByText('Bu süzgeçte şikâyet yok.')).toBeTruthy();
+    expect(screen.getByText('Seçili filtrelere uyan şikâyet yok.')).toBeTruthy();
   });
 });
 
@@ -780,7 +780,7 @@ describe('ReportDetail — mesaj şikâyeti (BE-162b)', () => {
     );
     expect(screen.queryByRole('region', { name: 'Hedef' })).toBeNull();
     expect(screen.queryByRole('region', { name: 'Gönderiye karar ver' })).toBeNull();
-    expect(screen.queryByRole('region', { name: 'Organizasyona karar ver' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Kuruluş hakkında karar ver' })).toBeNull();
     const section = screen.getByRole('region', { name: 'Şikâyet edilen mesajlar' });
     expect(within(section).queryByRole('textbox', { name: /Destek kaydı/ })).toBeNull();
     const u = userEvent.setup();

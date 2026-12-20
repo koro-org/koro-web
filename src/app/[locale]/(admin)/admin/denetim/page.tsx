@@ -19,7 +19,7 @@ export default async function Page({ params }: AdminRouteParams) {
   const today = todayIn(new Date());
   const range = auditFilter({}, today);
   return (
-    <AdminPage title={t('title')} intro={t('intro')}>
+    <AdminPage title={t('title')}>
       <AuditSearch from={range.from} to={range.to} today={today} />
       <AuditChainVerify from={today} to={today} />
     </AdminPage>
