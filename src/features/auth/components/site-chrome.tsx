@@ -10,6 +10,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { SESSION_PENDING_CLASS } from '@/features/public/components/sign-in-action';
 import { CLUBS_PATH, EVENTS_PATH, UNIVERSITIES_PATH } from '@/features/public/paths';
 import { loadUnreadCount } from '@/features/notifications/server/unread';
+import { ThemeMenu } from '@/features/theme/theme-menu';
 import { WebPushSync } from '@/features/web-push/components/web-push-sync';
 import { Link } from '@/i18n/navigation';
 import type { MeDTO } from '@/lib/api/generated/model';
@@ -28,7 +29,8 @@ type Me = Pick<
 /**
  * Ana site ve öğrenci alanının üst çubuğu, oturum durumuna göre (koro-design S1, WEB-107). `me` yoksa: Etkinlikler ·
  * Kulüpler · Üniversiteler, geniş ekranda arama kutusu, Ara düğmesi (dar ekranda), Giriş yap, Hesap oluştur (1024 px
- * altında gizli). `me` varsa: Etkinlikler · Kulüpler · Biletler, Ara düğmesi, zil, hesap menüsü. Menü adları
+ * altında gizli). `me` varsa: Etkinlikler · Kulüpler · Biletler, Ara düğmesi, zil, hesap menüsü. Arama düğmesinden
+ * sonra her iki durumda tema seçici (`ThemeMenu`, WEB-183). Menü adları
  * prototipten, adresler bugünkü rota sabitlerinden (Q-98/Q-99). Yalnız ipucu: yetkiyi her sayfada Go denetler.
  */
 export async function SiteHeaderFor({
@@ -59,6 +61,7 @@ export async function SiteHeaderFor({
       end={
         <>
           <SiteSearchButton signedIn={me !== null} />
+          <ThemeMenu className="size-11" />
           {me ? <SiteAccount me={me} /> : <SignInLinks pending={pending} />}
         </>
       }

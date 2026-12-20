@@ -8,6 +8,8 @@
  *   - beyaz: varsayılan açık tema (`:root`); metin ve koyu tonlar nötr (#0A0A0A, #4D4D4D);
  *   - gece: morsuz siyah koyu tema (#000 zemin, #141414 kart, #1C1C1C ikinci yüzey, #2E2E2E çizgi; mor yalnız vurgu).
  *     İşaretsiz sayfada sistem tercihiyle gelir; `[data-theme='gece']` her durumda.
+ * Kullanıcının tema seçimi (WEB-183, `features/theme`; `koro_tema` çerezi) sunucuda `<html>`'e basılır: Sistem → öznitelik
+ * yok (aşağıdaki `prefers-color-scheme` bloğu yalnız bu durumda etkili), Açık → `beyaz` (sistem koyu olsa da), Gece → `gece`.
  * Bilinmeyen ya da eski `data-theme` değeri (ör. kaldırılan `mavi`) ayrı blok bulmaz, `:root` (beyaz) değerleriyle kalır.
  * `data-theme` bir alt ağaca da verilebilir (önizleme sayfası temaları yan yana gösterir); o alt ağaç kendi
  * token'larını taşır. Bütün çiftler WCAG 2.2 AA (koro-design `dist/contrast.md`; metin ≥ 4.5:1, kontrol çizgisi ≥ 3:1).

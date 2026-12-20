@@ -29,6 +29,7 @@ vi.mock('@/lib/env', () => ({ serverEnv: () => ({ KORO_SERVICE_WORKER: false }) 
 
 const { SiteHeaderFor, SignInLinks, SiteAccount } = await import('./site-chrome');
 const { SiteSearch, SiteSearchButton } = await import('@/components/shell/site-search');
+const { ThemeMenu } = await import('@/features/theme/theme-menu');
 
 const S = tr.site;
 const ME: Pick<
@@ -65,7 +66,7 @@ describe('SiteHeaderFor (07 §3.1 üst menü)', () => {
       S.nav.clubs,
       S.nav.universities,
     ]);
-    expect(endTypes(props)).toEqual([SiteSearchButton, SignInLinks]);
+    expect(endTypes(props)).toEqual([SiteSearchButton, ThemeMenu, SignInLinks]);
     expect(props.end.props.children[0]!.props.signedIn).toBe(false);
     // Arama kutusu yalnız oturumsuz çubukta.
     expect(props.search?.type).toBe(SiteSearch);
@@ -79,7 +80,7 @@ describe('SiteHeaderFor (07 §3.1 üst menü)', () => {
       S.nav.clubs,
       S.nav.tickets,
     ]);
-    expect(endTypes(props)).toEqual([SiteSearchButton, SiteAccount]);
+    expect(endTypes(props)).toEqual([SiteSearchButton, ThemeMenu, SiteAccount]);
     expect(props.search).toBeUndefined();
     expect(props.signedIn).toBe(true);
   });

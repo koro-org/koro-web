@@ -349,6 +349,15 @@
   "shell": {
     "menu": "Menü"
   },
+  "theme": {
+    "label": "Tema",
+    "trigger": "Tema: {current}",
+    "choices": {
+      "sistem": "Sistem",
+      "beyaz": "Açık",
+      "gece": "Gece"
+    }
+  },
   "site": {
     "home": "Koro ana sayfa",
     "nav": {
