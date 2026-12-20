@@ -68,8 +68,8 @@ const ID2 = '0190a000-0000-7000-8000-0000000000e2';
 type Seen = { path: string; key: string | null };
 
 /**
- * Yenileme akışı (BE-154b, WEB-042): düğme formu açar, dosya (+ varsa kanıt) girilir, gönderilir. Gövde, yol, anahtar ve
- * yükleme isteği kaydedilir.
+ * Yenileme akışı (BE-154b, WEB-042): düğme formu açar, dosya (+ varsa kanıt) girilir, gönderilir; veri yenilenir ve form
+ * kapanır. Gövde, yol, anahtar ve yükleme isteği kaydedilir.
  */
 async function replaceFlow({
   ui,
@@ -106,6 +106,9 @@ async function replaceFlow({
   await fill?.(user);
   await user.click(screen.getByRole('button', { name: button }));
   await waitFor(() => expect(navigationMock.router.refresh).toHaveBeenCalled());
+  // `onSuccess` önce formu kapatır (`ToggleSection` durumu), sonra `router.refresh()` çağırır; React kapanışı ayrı bir
+  // turda işler. Yenileme görüldüğü an form hâlâ DOM'da olabilir (yük altında WEB-191): kapanışı da bekle.
+  await waitFor(() => expect(screen.queryByLabelText(file)).toBeNull());
   return { create: api.create.bodies, bodies: sent.bodies, seen };
 }
 
