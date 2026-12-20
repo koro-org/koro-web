@@ -317,6 +317,9 @@ function companyPanelPaths(home: string) {
   return {
     // Sonuçlar (WEB-113, Q-99): dönem ve demografik filtreli içgörü kartları + sponsorluk sonuçları.
     results: `${home}/sonuclar`,
+    // Etkinlik takvimi (WEB-186; tasarım `sirket-takvim-takip` §6.1): kulüp ve üniversite etkinlikleri ay, hafta ve
+    // liste görünümünde. Takip kayıtları (`etkinlikler/takip`) WEB-187'de bu yolun altına gelir.
+    calendar: `${home}/etkinlikler`,
     cart: `${home}/sepet`,
     orders,
     order: (orderId: string) => `${orders}/${orderId}`,

@@ -93,6 +93,8 @@ describe('mimari', () => {
       'components/koro/hata-aramasi.tsx',
       'components/shell/site-search.tsx',
       'features/audit/server/org-audit.tsx',
+      // Şirket paneli etkinlik takvimi: üniversite, kategori, kulüp adı, şehir, biçim (WEB-186; herkese açık ölçütler).
+      'features/company/calendar/components/calendar-filter.tsx',
       // Şirket paneli Sonuçlar: yalnız dönem (WEB-169; `donem=7|30|90`).
       'features/company/insights/results-period.tsx',
       // Ana sayfanın arama kutusu ve üniversite seçicisi → `/etkinlikler` (WEB-098).

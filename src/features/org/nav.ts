@@ -17,6 +17,7 @@ export type OrgNavTabKey =
   | 'overview'
   | 'results'
   | 'events'
+  | 'companyCalendar'
   | 'importedEvents'
   | 'members'
   | 'pendingMembers'
@@ -68,6 +69,7 @@ const TAB_HREF: Record<OrgNavTabKey, (p: OrgPanelPaths) => string> = {
   overview: (p) => p.home,
   results: (p) => p.company.results,
   events: (p) => p.events,
+  companyCalendar: (p) => p.company.calendar,
   importedEvents: (p) => p.importedEvents,
   members: (p) => p.members,
   // Bekleyen katılma talepleri: üye listesinin Go durum süzgeci (kişisel veri değil).
@@ -149,13 +151,16 @@ const ORG_NAV: Record<PanelKind, KindNav> = {
     ],
     footer: [{ key: 'settings', icon: 'settings', tabs: ['clubProfile', 'audit'] }],
   },
-  // Şirket (alıcı): 7 öğe + Ayarlar (WEB-113, Q-99: prototip P2 menüsü). Sepet menüde değil, üst çubukta simge
+  // Şirket (alıcı): 8 öğe + Ayarlar (WEB-113, Q-99: prototip P2 menüsü). Sepet menüde değil, üst çubukta simge
   // (`OrgShell`). Duyurular ve Keşif sekmelerinin yolları öğenin yolunun altında (`orgPanelPaths`). Sekmeler
   // koro-design v1.2 (WEB-166): Duyurular yalnız Gönderiler · Kitleler ("Duyuru yaz" başlık düğmesi ve ⌘K eylemi;
   // Gönderimler sayfası kalktı, eski adres Gönderiler'e döner), Keşif Profiller · İletişim talepleri · Erişim verenler.
   company: {
     items: [
       HOME,
+      // Etkinlik takvimi (WEB-186; tasarım `sirket-takvim-takip` §6.1 A): Düz 8 → 9, işe alım da görür. Takip sekmesi
+      // WEB-187'de eklenir (BE-286 sözleşmesi); o zamana dek tek sekme, şerit yok.
+      { key: 'events', icon: 'calendar', tabs: ['companyCalendar'] },
       { key: 'results', icon: 'chartColumn', tabs: ['results'] },
       {
         key: 'sponsorship',
