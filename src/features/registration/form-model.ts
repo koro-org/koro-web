@@ -99,11 +99,33 @@ function toNumber(value: unknown): unknown {
 
 const required = { error: () => FORM_ERROR_KEYS.required };
 
+/**
+ * Seçimli zorunlu soru boş bırakılınca genel "Bir seçenek seçin." yerine öğrenciye dönük tek uyarı: "Yanıtını seç." /
+ * "En az bir yanıt seç." (koro-ux `ogrenci-etkinlik-sorulari`, WEB-175). Soru adı uyarının hemen üstündeki başlıkta;
+ * odak ilk seçeneğe gider (`ApiForm` `errorFocus`). Seçilen değer listede yoksa genel anahtar kalır.
+ */
+export const CHOICE_ERROR_KEYS = {
+  one: 'registration.chooseOne',
+  some: 'registration.chooseSome',
+} as const;
+const isBlank = (input: unknown) =>
+  input === undefined ||
+  input === null ||
+  input === '' ||
+  (Array.isArray(input) && input.length === 0);
+const chooseOne = {
+  error: (issue: { input?: unknown }) => (isBlank(issue.input) ? CHOICE_ERROR_KEYS.one : undefined),
+};
+const chooseSome = {
+  error: (issue: { input?: unknown }) =>
+    isBlank(issue.input) ? CHOICE_ERROR_KEYS.some : undefined,
+};
+
 function stringSchema(prop: JsonProp, isRequired: boolean): z.ZodType | null {
   const options = strings(prop.enum);
   if (options) {
     if (options.length === 0) return null;
-    const choice = z.enum(options as [string, ...string[]]);
+    const choice = z.enum(options as [string, ...string[]], isRequired ? chooseOne : undefined);
     return isRequired ? choice : blankAsUndefined(choice.optional());
   }
   if (prop.format === 'date') {
@@ -130,7 +152,7 @@ export function answerSchema(prop: JsonProp, isRequired: boolean): z.ZodType | n
       if (options.length === 0) return null;
       let list = z.array(z.enum(options as [string, ...string[]]));
       const min = Math.max(isRequired ? 1 : 0, num(prop.minItems) ?? 0);
-      if (min > 0) list = list.min(min);
+      if (min > 0) list = list.min(min, isRequired ? chooseSome : undefined);
       const max = num(prop.maxItems);
       if (max !== undefined) list = list.max(max);
       if (isRequired) return z.preprocess(toArray, list);

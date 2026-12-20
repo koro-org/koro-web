@@ -1,17 +1,31 @@
 import {
+  ArrowRightIcon,
   CalendarPlusIcon,
   CircleAlertIcon,
   CheckIcon,
   ExternalLinkIcon,
   MapPinIcon,
+  VideoIcon,
 } from 'lucide-react';
 import { getFormatter, getLocale, getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 
 import { buttonVariants } from '@/components/ui/button';
 import { UcSes } from '@/components/ui/uc-ses';
-import { eventIcs, formatEventDay, icsHref, mapSearchUrl } from '@/features/events/detail';
-import type { EventFormDTO, RegistrationSelfDTO } from '@/lib/api/generated/model';
+import {
+  dayKey,
+  eventIcs,
+  formatEventDay,
+  formatEventTime,
+  icsHref,
+  mapSearchUrl,
+} from '@/features/events/detail';
+import { eventKey } from '@/features/events/key';
+import { safeExternalUrl } from '@/features/public/text';
+import { cancelWindow, onlineUrlOf } from '@/features/registration/viewer-state';
+import { Link } from '@/i18n/navigation';
+import type { EventDTO, EventFormDTO, RegistrationSelfDTO } from '@/lib/api/generated/model';
+import { signedInEventPath } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 
 import { answerLabels, answerRows, consentRows } from '../answers';
@@ -24,17 +38,28 @@ import { CancelRegistration, TicketMailActions, TicketProvider, TicketStub } fro
  * sayfa (etkinlik, düzenleyen, tarih, saat, yer, bilet sahibi) + koçan (onaylıda QR, bekleme/onay bekleniyor/katıldın/iptal
  * durumunda kısa metin). Sağda durum rozeti, onaylı bilette eylemler (takvime ekle, konum, yeniden gönder, yenile) ve
  * katlanır "Kayıt bilgisi" (durum, kayıt tarihi, yanıtlar; özel nitelikli yanıtlar yalnız sahibine, Go okumayı
- * denetim kaydına yazar) + "Kaydı iptal et".
+ * denetim kaydına yazar) + kayıttan çıkış ("Kaydı iptal et" / "Onay talebini geri çek" / "Bekleme listesinden çık").
+ *
+ * WEB-175: gece yarısını geçen etkinlikte tarih iki günü de yazar (K07); harita hedefi salon + adres + şehirdir, adres
+ * bilinmiyorsa salon adı kesin konum gibi sunulmaz, "Etkinlik sayfası"na dönülür (K08); onaylı katılımcıya toplantı
+ * adresi "Çevrim içi katıl" olur (K01); onaylı kaydın iptali kulübün son iptal anına ve başlangıca kadar (K06). Bu üçü
+ * etkinliğin oturumlu okumasından (`event`); okunamazsa bilet yine çizilir.
  */
 export async function TicketPage({
   registration: r,
   form,
   holder,
+  event: detail = null,
+  now,
 }: {
   registration: RegistrationSelfDTO;
   form: EventFormDTO | null;
   /** Bilet sahibinin adı (`getMe`). */
   holder: string;
+  /** Etkinliğin oturumlu okuması (`getEvent`; adres, şehir, toplantı adresi, son iptal anı). */
+  event?: EventDTO | null;
+  /** İstek anı (iptal penceresi). */
+  now: number;
 }) {
   const [t, statuses, format, locale] = await Promise.all([
     getTranslations('tickets.detail'),
@@ -46,15 +71,37 @@ export async function TicketPage({
   const { event } = r;
   const timeZone = event.display_timezone;
   const start = new Date(event.starts_at);
-  const time = (value: Date) =>
-    format.dateTime(value, { hour: '2-digit', minute: '2-digit', timeZone });
-  const timeText = event.ends_at ? `${time(start)}–${time(new Date(event.ends_at))}` : time(start);
+  const end = event.ends_at ? new Date(event.ends_at) : undefined;
+  const time = (value: Date) => formatEventTime(format, value, timeZone);
+  const timeText = end ? `${time(start)}–${time(end)}` : time(start);
+  // Gece yarısını geçen bitiş (K07): "Per 31 Ara – Cum 1 Oca", saat "23:30–01:15".
+  const dateText =
+    end && dayKey(format, start, timeZone) !== dayKey(format, end, timeZone)
+      ? `${formatEventDay(format, start, timeZone)} – ${formatEventDay(format, end, timeZone)}`
+      : formatEventDay(format, start, timeZone);
+  const inPerson = detail?.format !== 'online';
   const facts: [string, ReactNode][] = [
-    [t('date'), formatEventDay(format, start, timeZone)],
+    [t('date'), dateText],
     [t('time'), timeText],
-    ...(event.location_name ? [[t('place'), event.location_name] as [string, ReactNode]] : []),
+    ...(event.location_name && inPerson
+      ? [[t('place'), event.location_name] as [string, ReactNode]]
+      : []),
     [t('holder'), holder],
   ];
+  // Harita ve takvim konumu salon + adres + şehir (K08). Adres ve şehir yoksa salon adı tek başına harita hedefi olmaz.
+  const located = inPerson && Boolean(detail?.address || detail?.city);
+  const place = [event.location_name, detail?.address, detail?.city].filter(Boolean).join(', ');
+  const joinUrl = detail ? safeExternalUrl(onlineUrlOf(detail)) : undefined;
+  const eventHref = signedInEventPath(eventKey(event.event_id, event.slug));
+  const exit = cancelWindow(
+    {
+      startsAt: event.starts_at,
+      cancelDeadlineAt: detail?.cancel_deadline_at || undefined,
+      timeZone,
+    },
+    now,
+  );
+  const cancellable = canCancel(r) && (r.status !== 'confirmed' || exit.open);
 
   const labels = answerLabels(r.answered_form, form);
   const rows = [
@@ -83,7 +130,7 @@ export async function TicketPage({
             title: event.title,
             startsAt: event.starts_at,
             ...(event.ends_at ? { endsAt: event.ends_at } : {}),
-            ...(event.location_name ? { location: event.location_name } : {}),
+            ...(inPerson && place ? { location: place } : {}),
           }),
         )
       : undefined;
@@ -167,9 +214,22 @@ export async function TicketPage({
                 {t('addToCalendar')}
               </a>
             ) : null}
-            {event.location_name ? (
+            {joinUrl ? (
               <a
-                href={mapSearchUrl(event.location_name)}
+                href={joinUrl}
+                target="_blank"
+                rel="noopener noreferrer nofollow ugc"
+                className={buttonVariants({ size: 'sm' })}
+              >
+                <VideoIcon aria-hidden="true" />
+                {t('joinOnline')}
+                <ExternalLinkIcon aria-hidden="true" />
+                <span className="sr-only"> {t('newTab')}</span>
+              </a>
+            ) : null}
+            {located ? (
+              <a
+                href={mapSearchUrl(place)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className={buttonVariants({ variant: 'secondary', size: 'sm' })}
@@ -179,7 +239,15 @@ export async function TicketPage({
                 <ExternalLinkIcon aria-hidden="true" />
                 <span className="sr-only"> {t('newTab')}</span>
               </a>
-            ) : null}
+            ) : (
+              <Link
+                href={eventHref}
+                className={buttonVariants({ variant: 'secondary', size: 'sm' })}
+              >
+                {t('eventPage')}
+                <ArrowRightIcon aria-hidden="true" />
+              </Link>
+            )}
             <TicketMailActions registrationId={r.registration_id} />
           </div>
         ) : null}
@@ -200,7 +268,13 @@ export async function TicketPage({
               </InfoRow>
             ))}
           </dl>
-          {canCancel(r) ? <CancelRegistration registrationId={r.registration_id} /> : null}
+          {cancellable ? (
+            <CancelRegistration
+              registrationId={r.registration_id}
+              status={r.status}
+              {...(r.status === 'confirmed' && exit.until ? { until: exit.until } : {})}
+            />
+          ) : null}
         </details>
       </div>
     </div>

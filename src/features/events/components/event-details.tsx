@@ -12,11 +12,10 @@ import type { ReactNode } from 'react';
 import { Amblem } from '@/components/koro/kulup-karti';
 import { buttonVariants } from '@/components/ui/button';
 import type { ClubView } from '@/features/clubs/view';
-import { ExternalLink } from '@/features/public/components/external-link';
 import { JsonLd } from '@/features/public/components/json-ld';
 import { labelOr } from '@/features/public/labels';
 import { EVENTS_PATH, orgPath } from '@/features/public/paths';
-import { safeExternalUrl } from '@/features/public/text';
+import type { RegistrationSlotProps } from '@/features/registration/components/registration-action';
 import type {
   RegistrationCalendar,
   RegistrationSummary,
@@ -29,6 +28,7 @@ import {
   formatEventWhen,
   icsHref,
   mapSearchUrl,
+  type RegistrationTiming,
   registrationCta,
 } from '../detail';
 import { eventJsonLd } from '../seo';
@@ -40,25 +40,21 @@ import { RichText } from './rich-text';
 import { ShareButton } from './share-button';
 
 /**
- * Kayıt eyleminin yuvası. Kart ve eylem çubuğu için iki kez çağrılır (her genişlikte biri görünür). `waitlist`:
- * kontenjan dolu, bekleme listesi açık ("Bekleme listesine gir"); `approval`: kulüp onayıyla kesinleşir; `note`: kartın
- * altındaki tek satır; `summary` ve `calendar` kayıt penceresinin özeti ve sonucun "Takvimine ekle"si.
+ * Kayıt eyleminin yuvası (`RegistrationSlotProps`). Kart ve eylem çubuğu için iki kez çağrılır (her genişlikte biri
+ * görünür). `waitlist`: kontenjan dolu, bekleme listesi açık ("Bekleme listesine gir"); `approval`: kulüp onayıyla
+ * kesinleşir; `full`: kontenjan dolu; `closed`: yeni kayıt alınmıyor ama okurun kendi kaydı gösterilir (K02); `note`:
+ * kartın altındaki tek satır; `timing`: kayıt penceresi (istek anında karar, K03); `summary` ve `calendar` kayıt
+ * penceresinin özeti ve sonucun "Takvimine ekle"si.
  */
-export type RegistrationSlot = (cta: {
-  waitlist: boolean;
-  approval: boolean;
-  note?: ReactNode;
-  summary: RegistrationSummary;
-  calendar?: RegistrationCalendar;
-}) => ReactNode;
+export type RegistrationSlot = (cta: RegistrationSlotProps) => ReactNode;
 
 /**
  * Koro etkinliğinin detayı (koro-design S1 `etkinlik`; 07 §4.2 D şablonu, WEB-099 → WEB-109). Public sayfada (`url`
  * verilir) schema.org `Event` JSON-LD ve "Paylaş"; oturumlu görünümde (`(app)/etkinliklerim/etkinlik`) ikisi de yok,
  * aynı bileşen. Birincil eylem duruma göre tek (`registrationCta`): Etkinliğe kaydol / Bekleme listesine gir / Takvime ekle /
  * yok (rozet + satır: "Dolu", "İptal edildi", "Sona erdi"). Düzenleyen kulübün kartı (`club`) varsa başlıkta amblem,
- * tik ve üniversite, gövdede "Düzenleyen" bölümü ve takip düğmesi (`follow`). `onlineUrl` yalnız Go onu oturumlu
- * katılımcıya verdiyse.
+ * tik ve üniversite, gövdede "Düzenleyen" bölümü ve takip düğmesi (`follow`). Çevrim içi satırı `online` yuvasıdır
+ * (oturuma göre "Çevrim içi katıl"; K01), verilmezse "bağlantı kayıttan sonra".
  */
 export function EventDetails({
   event,
@@ -67,7 +63,7 @@ export function EventDetails({
   club,
   follow,
   action,
-  onlineUrl,
+  online,
 }: {
   event: EventView;
   url?: string;
@@ -77,7 +73,8 @@ export function EventDetails({
   /** "Düzenleyen" bölümündeki takip düğmesi (oturuma göre; önbellek dışı delik). */
   follow?: ReactNode;
   action?: RegistrationSlot;
-  onlineUrl?: string;
+  /** "Çevrim içi" satırının içeriği (okura göre; önbellek dışı). */
+  online?: ReactNode;
 }) {
   const t = useTranslations('events');
   const tDetail = useTranslations('events.detail');
@@ -95,7 +92,6 @@ export function EventDetails({
     [[event.locationName, club?.university.shortName].filter(Boolean).join(', '), event.city]
       .filter(Boolean)
       .join(' · ') || place;
-  const online = event.format !== 'in_person' ? safeExternalUrl(onlineUrl) : undefined;
   const calendar: RegistrationCalendar | undefined =
     event.status === 'published'
       ? {
@@ -123,16 +119,36 @@ export function EventDetails({
   };
 
   const note = cta.note ? <CtaStatus note={cta.note} line /> : undefined;
+  const registrationTiming: RegistrationTiming = {
+    startsAt: event.startsAt,
+    endsAt: event.endsAt,
+    timeZone: event.timeZone,
+    registrationOpensAt: event.registrationOpensAt,
+    registrationClosesAt: event.registrationClosesAt,
+  };
+  const slot = {
+    approval: event.registrationMode === 'manual',
+    timing: registrationTiming,
+    summary,
+    ...(calendar ? { calendar } : {}),
+  };
   const primary = (): ReactNode => {
     if (cta.kind === 'register') {
       return (
         action?.({
+          ...slot,
           waitlist: cta.waitlist,
-          approval: event.registrationMode === 'manual',
+          full: cta.note?.key === 'full',
           note,
-          summary,
-          ...(calendar ? { calendar } : {}),
         }) ?? note
+      );
+    }
+    if (cta.kind === 'closed') {
+      // Yeni kayıt yok; kaydı olan okur yine biletine gider (K02).
+      return (
+        action?.({ ...slot, waitlist: false, full: true, closed: cta.note }) ?? (
+          <CtaStatus note={cta.note} />
+        )
       );
     }
     if (cta.kind === 'calendar' && calendar) {
@@ -189,11 +205,7 @@ export function EventDetails({
           ) : null}
           {event.format !== 'in_person' ? (
             <Fact icon={VideoIcon} label={tDetail('online')}>
-              {online ? (
-                <ExternalLink href={online}>{tDetail('onlineJoin')}</ExternalLink>
-              ) : (
-                tDetail('onlineAfterRegistration')
-              )}
+              {online ?? tDetail('onlineAfterRegistration')}
             </Fact>
           ) : null}
         </FactList>

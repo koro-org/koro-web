@@ -1,5 +1,5 @@
 import { BadgeCheckIcon, CircleAlertIcon, ExternalLinkIcon } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import type { ComponentType, ReactNode } from 'react';
 
 import { KirpmaKapak } from '@/components/koro/kirpma-kapak';
@@ -10,7 +10,7 @@ import { DurumRozeti } from '@/features/registration/components/registration-par
 import { Link } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
 
-import type { CtaNote } from '../detail';
+import { type CtaMoment, type CtaNote, formatMoment } from '../detail';
 
 /**
  * Ayrıntı şablonunun (koro-design S1 `koro-detay`) Koro ve toplanan etkinlikte ortak küçük parçaları. Hepsi senkron
@@ -139,6 +139,12 @@ export function Fact({
  */
 export function CtaStatus({ note, line = false }: { note: CtaNote; line?: boolean }) {
   const t = useTranslations('events.detail.notes');
+  const format = useFormatter();
+  const moment = (m: CtaMoment, prefix: 'registrationOpens' | 'registrationDeadline') => {
+    const { day, ...values } = formatMoment(format, m);
+    const suffix = { today: 'Today', tomorrow: 'Tomorrow', date: 'On' } as const;
+    return t(`${prefix}${suffix[day]}`, values);
+  };
   let text: string;
   switch (note.key) {
     case 'attending':
@@ -146,6 +152,16 @@ export function CtaStatus({ note, line = false }: { note: CtaNote; line?: boolea
       break;
     case 'cancelled':
       text = note.reason ? t('cancelledWithReason', { reason: note.reason }) : t('cancelled');
+      break;
+    case 'registrationNotOpen':
+      // Açılış anı biliniyorsa "Kayıt yarın 10:00'da açılıyor." (WEB-175 K03).
+      text =
+        note.at && note.timeZone && note.now
+          ? moment({ at: note.at, timeZone: note.timeZone, now: note.now }, 'registrationOpens')
+          : t('registrationNotOpen');
+      break;
+    case 'registrationDeadline':
+      text = moment(note, 'registrationDeadline');
       break;
     default:
       text = t(note.key);

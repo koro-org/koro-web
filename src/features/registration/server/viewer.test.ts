@@ -7,7 +7,7 @@ import { problem, server } from '@/test/msw';
 const incoming = vi.hoisted(() => ({ headers: new Headers() }));
 vi.mock('next/headers', () => ({ headers: async () => incoming.headers }));
 
-const { loadViewerRegistration } = await import('./viewer');
+const { loadViewerOnlineUrl, loadViewerRegistration } = await import('./viewer');
 
 beforeEach(() => {
   incoming.headers = new Headers({ cookie: '__Host-koro_session=tok' });
@@ -19,23 +19,42 @@ describe('loadViewerRegistration (public sayfanın önbelleksiz deliği)', () =>
     server.use(
       getGetEventMockHandler(({ request }) => {
         cookie = request.headers.get('cookie');
-        return publicEvent({ my_registration: { registration_id: 'r1', status: 'confirmed' } });
+        return publicEvent({
+          my_registration: { registration_id: 'r1', status: 'confirmed' },
+          cancel_deadline_at: undefined,
+          starts_at: '2099-01-01T10:00:00Z',
+        });
       }),
     );
     expect(await loadViewerRegistration(EVENT_ID)).toEqual({
       signedIn: true,
       registration: { registration_id: 'r1', status: 'confirmed' },
+      cancel: { open: true },
     });
     expect(cookie).toBe('__Host-koro_session=tok');
   });
 
-  it('401 → anonim; geçici sunucu hatası kayıt eylemini düşürmez', async () => {
+  it('401 → anonim; geçici sunucu hatası "bilinmiyor" (K05: kayıt yok sayılıp form açılmaz)', async () => {
     server.use(
       problem('get', `/api/v1/events/${EVENT_ID}`, { status: 401, code: 'unauthenticated' }),
     );
     expect(await loadViewerRegistration(EVENT_ID)).toEqual({ signedIn: false });
     server.use(problem('get', `/api/v1/events/${EVENT_ID}`, { status: 503, code: 'unavailable' }));
-    expect(await loadViewerRegistration(EVENT_ID)).toEqual({ signedIn: true });
+    expect(await loadViewerRegistration(EVENT_ID)).toEqual({ signedIn: true, unknown: true });
+    expect(await loadViewerOnlineUrl(EVENT_ID)).toBeUndefined();
+  });
+
+  it('K01: onaylı katılımcıya Go’nun verdiği toplantı adresi', async () => {
+    server.use(
+      getGetEventMockHandler(
+        publicEvent({
+          format: 'online',
+          online_url: 'https://meet.example/go',
+          my_registration: { registration_id: 'r1', status: 'confirmed' },
+        }),
+      ),
+    );
+    expect(await loadViewerOnlineUrl(EVENT_ID)).toBe('https://meet.example/go');
   });
 
   it.each([404, 410])('artık görünmeyen etkinlikte (%i) form açılmaz', async (status) => {
@@ -46,7 +65,7 @@ describe('loadViewerRegistration (public sayfanın önbelleksiz deliği)', () =>
     });
   });
 
-  it('bekleme listesine geçildiyse dönen form güncel durumu söyler', async () => {
+  it('hesap açılırken dolduysa dönen form güncel durumu söyler', async () => {
     server.use(
       getGetEventMockHandler(
         publicEvent({
@@ -61,16 +80,20 @@ describe('loadViewerRegistration (public sayfanın önbelleksiz deliği)', () =>
         }),
       ),
     );
+    // Elle onaylı etkinlikte Go dolulukta da başvuruyu onaya alır (K04): bekleme listesi değil, "Kulüp onayına gönder".
     expect(await loadViewerRegistration(EVENT_ID)).toEqual({
       signedIn: true,
-      form: { waitlist: true, approval: true },
+      form: { waitlist: false, approval: true, full: true },
     });
   });
 
   it.each([
     [{ status: 'draft' }, { key: 'eventUnavailable' }],
     [{ registration_closes_at: '2000-01-01T10:00:00Z' }, { key: 'registrationClosed' }],
-    [{ registration_opens_at: '2098-01-01T10:00:00Z' }, { key: 'registrationNotOpen' }],
+    [
+      { registration_opens_at: '2098-01-01T10:00:00Z' },
+      expect.objectContaining({ key: 'registrationNotOpen', at: '2098-01-01T10:00:00Z' }),
+    ],
     [{ ends_at: '2000-01-01T10:00:00Z' }, { key: 'ended' }],
     [{ capacity: 1, confirmed_count: 1 }, { key: 'full' }],
     [

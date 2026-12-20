@@ -7,6 +7,7 @@ import { EventDetails } from '@/features/events/components/event-details';
 import { requirePublicEvent } from '@/features/events/resolve';
 import { eventDescription } from '@/features/events/seo';
 import { OrgActions } from '@/features/follows/components/org-actions';
+import { OnlineJoin } from '@/features/registration/components/online-join';
 import { RegistrationAction } from '@/features/registration/components/registration-action';
 import { eventPath, orgPath } from '@/features/public/paths';
 import { absoluteUrl, publicPageMetadata, siteUrl } from '@/features/public/seo';
@@ -18,7 +19,8 @@ type Props = { params: Promise<{ locale: string; slug: string }> };
 /**
  * Public etkinlik sayfası (D şablonu, WEB-099). Veri cookie'siz ve önbellekli: `cacheTag(...eventPageTags(slug, düzenleyen))`;
  * düzenleyen org adı/doğrulaması değişince de yenilenir. Anonim okumada yalnız `public` etkinlik görünür. Kayıt
- * eylemi (`RegistrationAction`) önbellek dışı `<Suspense>` deliğidir: oturumlu veri önbelleğe karışmaz.
+ * eylemi (`RegistrationAction`) ve onaylı katılımcının toplantı bağlantısı (`OnlineJoin`, WEB-175 K01) önbellek dışı
+ * `<Suspense>` delikleridir: oturumlu veri önbelleğe karışmaz.
  */
 async function resolveEvent(params: Props['params']) {
   const locale = await initLocale(params);
@@ -70,6 +72,7 @@ export default async function Page({ params }: Props) {
           />
         ) : undefined
       }
+      online={event.format !== 'in_person' ? <OnlineJoin eventId={event.eventId} /> : undefined}
       action={(cta) => <RegistrationAction eventId={event.eventId} returnPath={path} {...cta} />}
     />
   );
