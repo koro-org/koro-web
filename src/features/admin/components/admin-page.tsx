@@ -9,16 +9,18 @@ import {
 import { fieldClasses } from '@/components/ui/field';
 import { cn } from '@/lib/utils';
 
+import { AdminPageHelp } from './admin-page-help';
 import { ListMain, ListReturnLink, type ListSource } from './list-return';
 
 /**
  * P2 başlık satırı ve bölüm aralıkları. Geri bağlantısı başlıktan önce, işlemler sağda ve dar
- * ekranda altta. Açıklama başlıkla birlikte kalır. Toplama tabloları tüm genişliği kullanır.
+ * ekranda altta. Kayıt özeti görünür. Liste açıklaması bilgi düğmesinden açılır. Toplama tabloları tüm genişliği kullanır.
  */
 export function AdminPage({
   title,
   count,
-  intro,
+  summary,
+  help,
   back,
   list,
   actions,
@@ -28,7 +30,8 @@ export function AdminPage({
   title: string;
   /** Kaynakların “Tümü” sekmesinde de okunan sayının görsel tekrarı. */
   count?: number;
-  intro?: string;
+  summary?: string;
+  help?: string;
   back?: { href: string; label: string };
   list?: ListSource;
   actions?: ReactNode;
@@ -42,7 +45,18 @@ export function AdminPage({
     >
       <header className="flex flex-col gap-2">
         {back ? <ListReturnLink {...back} className={cn(baglantiClassName, 'self-start')} /> : null}
-        <PanelBaslik sag={actions}>
+        <PanelBaslik
+          sag={
+            help ? (
+              <>
+                <AdminPageHelp title={title}>{help}</AdminPageHelp>
+                {actions}
+              </>
+            ) : (
+              actions
+            )
+          }
+        >
           {title}
           {count !== undefined ? (
             <span
@@ -53,7 +67,7 @@ export function AdminPage({
             </span>
           ) : null}
         </PanelBaslik>
-        {intro ? <Ikincil>{intro}</Ikincil> : null}
+        {summary ? <Ikincil>{summary}</Ikincil> : null}
       </header>
       {children}
     </PanelSayfa>

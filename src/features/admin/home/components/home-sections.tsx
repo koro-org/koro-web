@@ -16,7 +16,7 @@ import { Notice } from '@/components/ui/notice';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { metricView } from '@/features/stats/format';
 import { Link } from '@/i18n/navigation';
-import type { AuditEventDTO, ProductMetricsDTO, RangeDTO } from '@/lib/api/generated/model';
+import type { ProductMetricsDTO, RangeDTO } from '@/lib/api/generated/model';
 import { ADMIN_PATHS } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import type messages from '@/messages/tr.json';
@@ -29,6 +29,7 @@ import {
   homeKpis,
   presetHref,
   RANGE_PRESETS,
+  type RecentRow,
 } from '../home';
 
 /**
@@ -291,7 +292,7 @@ export async function RecentActivity({
   rows,
   now = new Date(),
 }: {
-  rows: readonly AuditEventDTO[];
+  rows: readonly RecentRow[];
   /** Göreli zamanın tabanı (test sabitler). */
   now?: Date;
 }) {
@@ -314,46 +315,29 @@ export async function RecentActivity({
         <Ikincil>{t('empty')}</Ikincil>
       ) : (
         <ol className="m-0 list-none divide-y border-t p-0 panel-govde">
-          {rows.map(({ event_id, occurred_at, action, outcome, actor }) => {
-            const at = new Date(occurred_at);
+          {rows.map(({ occurred_at, action, outcome }, index) => {
             const key = action.replaceAll('.', '_') as RecentAction;
-            // Başarısız bir denemeyi tamamlanmış işlem gibi anlatma. Yeni kodlar da asıl adıyla ayrıntıda kalır.
+            // Tanımsız bir eylemde de yalnız genel sonuç gösterilir.
             const label = t.has(`actions.${key}`)
               ? t(`actions.${key}`, { outcome })
               : t('other', { outcome });
             return (
-              <li key={event_id}>
-                <details className="group">
-                  <summary className="grid min-h-14 cursor-pointer list-none grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 py-3 hover:bg-muted focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring sm:grid-cols-[1fr_auto_auto] [&::-webkit-details-marker]:hidden">
-                    <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 font-medium">
-                      {label}
-                      {outcome === 'success' ? null : (
-                        <Badge variant={OUTCOME_VARIANT[outcome]}>{t(`outcomes.${outcome}`)}</Badge>
-                      )}
-                    </span>
-                    <time
-                      dateTime={occurred_at}
-                      className="panel-govde-kucuk text-muted-foreground tabular-nums max-sm:col-start-1"
-                    >
-                      {format.relativeTime(at, now)}
-                    </time>
-                    <ChevronDownIcon
-                      aria-hidden="true"
-                      className="size-4 text-muted-foreground group-open:rotate-180 max-sm:col-start-2 max-sm:row-span-2 max-sm:row-start-1"
-                    />
-                  </summary>
-                  <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2 pb-4 text-muted-foreground">
-                    <span>
-                      {actor.display?.trim()
-                        ? t('actor', { name: actor.display })
-                        : t('unknownActor')}
-                    </span>
-                    <time dateTime={occurred_at}>
-                      {format.dateTime(at, { dateStyle: 'long', timeStyle: 'medium' })}
-                    </time>
-                    <code className="min-w-0 text-xs break-all">{action}</code>
-                  </div>
-                </details>
+              <li
+                key={index}
+                className="grid min-h-14 items-center gap-x-4 gap-y-1 py-3 sm:grid-cols-[1fr_auto]"
+              >
+                <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 font-medium">
+                  {label}
+                  {outcome === 'success' ? null : (
+                    <Badge variant={OUTCOME_VARIANT[outcome]}>{t(`outcomes.${outcome}`)}</Badge>
+                  )}
+                </span>
+                <time
+                  dateTime={occurred_at}
+                  className="panel-govde-kucuk text-muted-foreground tabular-nums"
+                >
+                  {format.relativeTime(new Date(occurred_at), now)}
+                </time>
               </li>
             );
           })}

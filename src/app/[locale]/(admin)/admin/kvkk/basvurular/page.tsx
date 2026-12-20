@@ -57,7 +57,7 @@ export default async function Page({
     return (
       <AdminPage
         title={t('title')}
-        intro={t('intro')}
+        help={t('help')}
         list={{ path: ADMIN_PATHS.dataRequests, query: current }}
         actions={
           canManage ? (

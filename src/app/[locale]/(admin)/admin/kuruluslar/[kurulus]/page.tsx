@@ -220,7 +220,7 @@ export default async function Page({ params }: AdminRouteParams<{ kurulus: strin
       <AdminPage
         wide={pending}
         title={org.name}
-        intro={
+        summary={
           pending
             ? [org.company ? t('company.title') : kind, org.city].filter(Boolean).join(' · ')
             : undefined

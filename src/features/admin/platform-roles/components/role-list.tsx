@@ -223,6 +223,9 @@ function RoleStepAction({
             {t(`steps.${step}`)}
           </p>
           {hint ? <p>{hint}</p> : null}
+          {step === 'approve' || step === 'revoke' || step === 'confirmRevoke' ? (
+            <p className="text-sm text-muted-foreground">{t('steps.sessionNote')}</p>
+          ) : null}
           {step === 'approve' ? (
             <ApproveForm assignmentId={a.assignment_id} reauth={reauth} onDone={onDone} />
           ) : (

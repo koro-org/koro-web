@@ -26,7 +26,7 @@ export default async function Page({ params }: AdminRouteParams) {
       ),
     ]);
     return (
-      <AdminPage title={t('title')} intro={t('intro')}>
+      <AdminPage title={t('title')} help={t('help')}>
         <ProblemAudienceProvider audience="party">
           <OfferingReviewList first={first} me={ctx.userId} />
         </ProblemAudienceProvider>

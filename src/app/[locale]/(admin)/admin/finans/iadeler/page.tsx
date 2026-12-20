@@ -61,7 +61,7 @@ export default async function Page({
       [PAYMENT_PARAM]: paymentId,
     };
     return (
-      <AdminPage title={t('title')} intro={t('intro')}>
+      <AdminPage title={t('title')} help={t('help')}>
         <SectionCard aria-labelledby="refunds-list-title">
           <h2 id="refunds-list-title">{t('listTitle')}</h2>
           {orderId || paymentId ? <p>{t('filtered')}</p> : null}

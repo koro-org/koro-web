@@ -16,7 +16,7 @@ export default async function Page({ params }: AdminRouteParams) {
   const ctx = await openAdminPage(params);
   const t = await getTranslations('admin.users');
   return (
-    <AdminPage title={t('title')} intro={t('intro')}>
+    <AdminPage title={t('title')}>
       {/* Platform rolü süzgeci yalnız platform yöneticisi ipucuyla (BE-190; yetki Go'da). */}
       <UserSearch showPlatformRole={ctx.roles.includes('platform_admin')} />
     </AdminPage>

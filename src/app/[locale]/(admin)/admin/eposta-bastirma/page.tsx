@@ -15,7 +15,7 @@ export default async function Page({ params }: AdminRouteParams) {
   await openAdminPage(params);
   const t = await getTranslations('admin.suppressions');
   return (
-    <AdminPage title={t('title')} intro={t('intro')}>
+    <AdminPage title={t('title')}>
       <EmailSuppressions />
     </AdminPage>
   );

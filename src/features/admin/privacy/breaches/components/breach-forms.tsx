@@ -106,6 +106,7 @@ export function BreachCreateForm({ me }: { me: string }) {
         spellCheck={false}
         required
       />
+      <p className="text-sm text-muted-foreground">{t('alertNote')}</p>
       <SubmitButton>{t('createSubmit')}</SubmitButton>
     </ApiForm>
   );

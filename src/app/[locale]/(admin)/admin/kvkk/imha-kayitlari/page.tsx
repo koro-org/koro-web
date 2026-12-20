@@ -54,7 +54,7 @@ export default async function Page({
       getAdminListDestructionLogsUrl({ ...query, limit: ADMIN_PAGE_SIZE }),
     );
     return (
-      <AdminPage title={t('title')} intro={t('intro')}>
+      <AdminPage title={t('title')} help={t('help')}>
         <form method="get" className="flex flex-wrap items-end gap-3" aria-label={t('filterLabel')}>
           <div className="flex min-w-0 max-w-full flex-col gap-1.5">
             <label className={panelEtiketClassName} htmlFor="destruction-policy">

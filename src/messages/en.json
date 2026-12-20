@@ -6151,7 +6151,7 @@
       "platformRoles": "Platform roles",
       "eduVerifications": "Student documents",
       "orgs": "Organisations",
-      "org": "Organisation",
+      "org": "Organization",
       "newClub": "Add a club",
       "clubClaims": "Ownership claims",
       "universities": "Universities",
@@ -6167,7 +6167,7 @@
       "formLintRules": "Form rules",
       "audit": "Audit log",
       "integrations": "Integrations",
-      "emailSuppressions": "E-mail suppression list",
+      "emailSuppressions": "Email suppression list",
       "dataRequests": "Data subject requests",
       "dataRequest": "Request",
       "newDataRequest": "Record a request",
@@ -6378,8 +6378,6 @@
         "title": "Recent activity",
         "all": "Audit log",
         "empty": "No records in the last 7 days.",
-        "actor": "Action by {name}",
-        "unknownActor": "No actor information available.",
         "outcomes": {
           "denied": "Denied",
           "failure": "Failed"
@@ -6523,7 +6521,9 @@
       "inactive": "Inactive"
     },
     "common": {
-      "reasonHint": "Goes into the audit log. Do not write another person's data."
+      "reasonHint": "Goes into the audit log. Do not write another person's data.",
+      "pageHelp": "About {title}",
+      "unknownStatus": "Unknown status"
     },
     "breakGlass": {
       "reason": "Access reason",
@@ -6534,11 +6534,11 @@
     },
     "users": {
       "title": "Users",
-      "intro": "Search by an exact e-mail address or part of a name. Every search is audited with the people found; the criteria and results stay only on this page and are gone when you leave it.",
       "search": {
         "title": "Search users",
         "q": "E-mail address or name",
-        "qHint": "An exact e-mail address or at least 2 letters of a name. Leave it empty to list every account matching the status filter.",
+        "qHint": "Enter a full email address or at least two letters of the name. Leave blank to list all accounts matching the filters.",
+        "auditNote": "Your search and the accounts found are logged. Leaving this page clears the search and results from view.",
         "status": "Account status",
         "anyStatus": "All",
         "submit": "Search",
@@ -6588,23 +6588,29 @@
       "actions": {
         "title": "Account operations",
         "self": "These operations are not available on your own account.",
-        "fourEyes": "This account holds a privileged platform role: suspension, closing sessions and MFA reset need four eyes. The first call does not act; it opens a request valid for 24 hours, and another platform admin approves it by doing the same operation on this page. The requester cannot approve.",
+        "fourEyes": "Suspension, ending sessions and resetting two-step verification require a second approval for this account. Another platform administrator must approve the request within 24 hours.",
         "reason": "Reason",
-        "reasonHint": "Required (at least 5 characters). Goes into the audit log.",
+        "reasonHint": "Enter at least 5 characters. Your reason is logged.",
         "suspend": "Suspend the account",
+        "requestSuspend": "Request suspension",
+        "approveSuspend": "Approve suspension",
         "unsuspend": "Lift the suspension",
         "revokeSessions": "Close every session",
+        "requestRevoke": "Request to end sessions",
+        "approveRevoke": "Approve ending sessions",
         "resetMfa": "Reset two-step verification",
+        "requestReset": "Request two-step verification reset",
+        "approveReset": "Approve two-step verification reset",
         "resetMfaWarning": "This cannot be undone: the person's authenticator link and recovery codes are deleted, every session closes and the person gets a security notification. They must set up two-step verification again.",
         "resetMfaAck": "I understand, reset it",
-        "opened": "A four-eyes request for {action} is open; another platform admin must do the same operation by {expires}. You cannot approve it.",
-        "pendingOther": "A four-eyes request for {action} opened by another platform admin is waiting (valid until {expires}). Doing the same action below approves it.",
+        "opened": "Your request for “{action}” needs approval from another platform administrator by {expires}. You cannot approve your own request.",
+        "pendingOther": "Another platform administrator requested “{action}”. You can approve it until {expires}.",
         "requestedBy": "Requested by:",
         "requestReason": "Reason:",
         "names": {
           "suspend": "suspension",
           "revoke_sessions": "closing sessions",
-          "reset_mfa": "MFA reset"
+          "reset_mfa": "Reset two-step verification"
         },
         "done": {
           "suspend": "The account is suspended; every session closed.",
@@ -6616,7 +6622,7 @@
       "records": {
         "profile": {
           "title": "Student profile (justified access)",
-          "intro": "Profile content, privacy settings and event registrations. The read is audited and the student is told with your reason. The data protection officer writes the ID of the student's open data subject request instead of a reason. CVs, sensitive clubs and form answers are never shown.",
+          "intro": "Access is logged. The student sees your reason. Data protection officers enter the student’s open data request ID instead. CVs, sensitive clubs and form answers are hidden.",
           "submit": "Read the profile",
           "name": "Name",
           "email": "E-mail",
@@ -6637,7 +6643,7 @@
         },
         "consents": {
           "title": "Consent proof",
-          "intro": "Every grant and withdrawal: purpose, channel, text digest. The read is audited; support needs a reason and the person is told.",
+          "intro": "Consent and withdrawal records show the purpose, channel and notice summary. All access is logged. Support staff must give a reason and the person is notified.",
           "submit": "Read consent records",
           "empty": "No consent records.",
           "actions": {
@@ -6658,7 +6664,7 @@
         },
         "deliveries": {
           "title": "Notification deliveries",
-          "intro": "Channel, template, status and time; never the content or the address. The read needs a reason, is audited and the person is told.",
+          "intro": "The channel, template, status and time are visible. Content and addresses are hidden. Access is logged with your reason and the person is notified.",
           "submit": "Read deliveries",
           "empty": "No deliveries.",
           "channels": {
@@ -6678,13 +6684,13 @@
     },
     "platformRoles": {
       "title": "Platform roles",
-      "intro": "The platform admin, finance admin and talent auditor roles are granted and revoked by two platform admins: one opens the request, another approves it. Moderator, support and data protection officer roles take one step. Granting or removing a role closes every session of the person. To grant a role, go to the user's account summary.",
+      "help": "Grant roles from the user’s account summary. Granting or revoking platform administrator, finance manager and Talent auditor roles requires a second approval. A role change ends all user sessions.",
       "roleFilter": "Role",
       "allRoles": "All roles",
       "historyFilter": "History",
       "openOnly": "Open assignments",
       "withHistory": "Including revoked and rejected",
-      "empty": "No assignment matches this filter.",
+      "empty": "No role assignments match these filters.",
       "noName": "Account without a name",
       "status": "Status",
       "statuses": {
@@ -6707,6 +6713,7 @@
       },
       "steps": {
         "approve": "Approve",
+        "sessionNote": "A role change signs the user out of all sessions.",
         "reject": "Reject",
         "withdraw": "Withdraw the request",
         "revoke": "Revoke the role",
@@ -6725,7 +6732,7 @@
       },
       "grant": {
         "title": "Grant a platform role",
-        "intro": "Privileged (two-step) roles take effect after another platform admin approves them. There can be at most two talent auditors. You cannot grant yourself a role.",
+        "intro": "You cannot assign yourself a role. Another platform administrator must approve roles requiring a second approval. Up to two Talent auditors are allowed. A role change ends all user sessions.",
         "role": "Role",
         "choose": "Choose",
         "twoStep": "{role} (needs a second approval)",
@@ -6736,7 +6743,6 @@
     },
     "edu": {
       "title": "Student documents",
-      "intro": "Applications to verify with a student document. Approving verifies the student for a year; a rejection note is shown to the student. Opening a document is audited. You cannot decide on your own document.",
       "statusFilter": "Status",
       "statuses": {
         "pending": "Pending",
@@ -6746,7 +6752,7 @@
         "revoked": "Revoked",
         "superseded": "Superseded"
       },
-      "empty": "No application matches this filter.",
+      "empty": "No applications match these filters.",
       "decided": {
         "verified": "The student is verified.",
         "rejected": "The application is rejected."
@@ -6765,6 +6771,7 @@
       "reviewNote": "Review note",
       "userLink": "Applicant's account summary",
       "openDocument": "Open the document",
+      "accessNote": "Opening this document is logged. You cannot review your own document.",
       "decision": "Your decision",
       "universityChoice": "University",
       "decisions": {
@@ -6772,8 +6779,8 @@
         "rejected": "Reject"
       },
       "chooseUniversity": "Choose",
-      "universityHint": "Required to approve: the university on the document.",
-      "reviewNoteHint": "A rejection note is shown to the student; at most 500 characters.",
+      "universityHint": "Select the university on the document to approve. Verification lasts one year.",
+      "reviewNoteHint": "The student sees your rejection note. Use up to 500 characters.",
       "submit": "Save the decision",
       "birthDateMissing": "The student has no date of birth on record; you can approve once the student adds it. The document stays under review."
     },
@@ -6790,23 +6797,23 @@
       "newClub": {
         "back": "Back to organisations",
         "title": "Add a club to the catalogue",
-        "intro": "The club's organisation and catalogue entry open together; it has no admin, students apply with an ownership claim.",
+        "creationNote": "The club will be listed without a manager. Students can apply to manage it.",
         "university": "University",
         "name": "Club name",
-        "slug": "Address name",
+        "slug": "URL name",
         "category": "Category",
         "joinPolicy": "Join policy",
         "isSensitive": "Sensitive club",
         "sensitiveReason": "Sensitivity topic",
         "chooseUniversity": "Choose",
-        "slugHint": "Optional; derived from the name when empty. Lower-case letters, digits and hyphens.",
+        "slugHint": "Leave blank to use the club name. Use lowercase letters, digits and hyphens.",
         "chooseCategory": "Choose",
-        "categoryHint": "Religious, political and identity categories need the sensitive flag.",
+        "categoryHint": "Select “Sensitive club” for faith, politics and identity categories.",
         "joinPolicies": {
           "open": "Open: a request makes a member directly",
           "approval": "Approval: an admin approves"
         },
-        "isSensitiveHint": "A club about special category data: membership is hidden.",
+        "isSensitiveHint": "Membership is hidden. If selected, a sensitivity reason is required.",
         "chooseReason": "Choose",
         "submit": "Add the club"
       },
@@ -6839,7 +6846,7 @@
         "university": "University",
         "profile": "Organisation profile",
         "financeTitle": "Finance",
-        "panelProfile": "Edit the profile in the organisation panel",
+        "panelProfile": "Edit organization profile",
         "panelInvitations": "Invite a university representative",
         "publicPage": "Public page",
         "history": "Moderation history",
@@ -6864,9 +6871,9 @@
         "title": "Administration operations",
         "done": {
           "verified": "The application was approved and the organisation is now active.",
-          "suspended": "The organisation is suspended; its admins were notified with the reason.",
-          "reactivated": "The organisation is reactivated; its admins were notified.",
-          "moderated": "The moderation decision is saved; the organisation's managers were notified.",
+          "suspended": "Organization suspended. The reason was sent to its managers.",
+          "reactivated": "Organization reactivated. Its managers were notified.",
+          "moderated": "Post moderation decision recorded. Organization managers were notified.",
           "sensitivity": "The sensitive club flag is updated.",
           "taxIdApproved": "The new tax ID was approved; the company's admins were notified.",
           "taxIdRejected": "The new tax ID was rejected and the company suspended; the company's admins were notified with the reason."
@@ -6883,7 +6890,7 @@
         "rejectReasonHint": "The founder receives this reason by email. Leave out personal data and internal notes.",
         "cancelDecision": "Go back without deciding",
         "suspend": "Suspend",
-        "suspendIntro": "A suspended organisation cannot be changed. Its admins get an in-app notification and an e-mail.",
+        "suspendIntro": "A suspended organization cannot be changed. Its managers receive an in-app notification and an email.",
         "orgReason": "Reason sent to the organisation",
         "orgReasonHint": "E-mailed to the organisation's admins and shown in their panel; do not write personal data (name, TCKN, phone, e-mail etc.) or internal information. {min}–{max} characters.",
         "internalNote": "Internal note",
@@ -6907,9 +6914,9 @@
           "stale": "The tax ID changed while you were looking; reload the page to see the new ID.",
           "noReview": "No review is pending; a decision may have been made. Reload the page."
         },
-        "moderateTitle": "Feed moderation",
-        "moderateIntro": "Records a warning, sends posts to review or stops posting. The organisation's managers are notified with the reason code. You cannot moderate an organisation you belong to.",
-        "closeTitle": "Close the organisation",
+        "moderateTitle": "Post moderation",
+        "moderateIntro": "You cannot moderate an organization you belong to. Managers receive the reason code for warnings, reviews and posting restrictions.",
+        "closeTitle": "Close organization",
         "closeWarning": "Closing cannot be undone. All memberships end and the organisation’s page goes offline. Open orders or payouts prevent closure. You must verify your identity again to close the organisation.",
         "closeAck": "I understand, close it"
       },
@@ -6927,11 +6934,10 @@
     },
     "clubClaims": {
       "title": "Club ownership claims",
-      "intro": "Students' claims to manage a club. Claims of sensitive clubs, of universities without a representative and those the representative did not decide within 7 days are the platform admin's; a university representative decides the others. Approving makes the claimant a club admin."
+      "help": "Platform administrators decide claims for sensitive clubs, universities without a representative and requests unanswered for 7 days. The university representative handles the rest. Approved applicants become club managers."
     },
     "universities": {
       "title": "Universities",
-      "intro": "University directory; inactive universities are listed too (status filter). Bulk import is done with a server command.",
       "searchLabel": "Search universities",
       "q": "Name, short name or city",
       "searchSubmit": "Search",
@@ -7001,7 +7007,7 @@
         "active": "Active",
         "yes": "Yes",
         "no": "No",
-        "orgLink": "The organisation's administration page",
+        "orgLink": "Organization management",
         "panelLink": "University panel",
         "faculties": "Faculties",
         "noFaculties": "No faculties.",
@@ -7030,8 +7036,8 @@
           "restore": "Restore"
         },
         "chooseReason": "Choose",
-        "reasonCodeHint": "Shown to the author organisation.",
-        "noteHint": "Optional; only moderators see it.",
+        "reasonCodeHint": "The organization that posted this sees the code.",
+        "noteHint": "Notes are optional and visible only to moderators. The decision record cannot be deleted.",
         "submit": "Save the decision"
       },
       "org": {
@@ -7047,17 +7053,16 @@
         "descriptions": {
           "warn_org": "A warning is recorded.",
           "restrict_org": "Every post goes to review until the end time.",
-          "suspend_org": "The organisation cannot post (platform admins only)."
+          "suspend_org": "The organization cannot post. Only platform administrators can impose this restriction."
         },
         "chooseReason": "Choose",
-        "reasonCodeHint": "Shown to the organisation.",
+        "reasonCodeHint": "The organization sees this code.",
         "restrictedUntilHint": "Only for a restriction, and required there; at most a year ahead (Turkey time).",
         "noteHint": "Optional; only moderators see it.",
         "submit": "Save moderation decision"
       },
       "history": {
         "title": "Moderation decisions",
-        "intro": "Every decision, newest first. Decisions are never deleted.",
         "targetFilter": "Target",
         "all": "All",
         "empty": "No decisions.",
@@ -7071,14 +7076,14 @@
           "suspend_org": "Posting stopped"
         },
         "by": "Decided by:",
-        "targetOrg": "Organisation",
+        "targetOrg": "Organization",
         "targetPost": "Post",
         "report": "Linked report",
         "note": "Note:"
       },
       "targets": {
         "post": "Post",
-        "org": "Organisation",
+        "org": "Organization",
         "message": "Conversation message"
       },
       "audiences": {
@@ -7094,9 +7099,9 @@
       },
       "queue": {
         "title": "Review queue",
-        "intro": "Posts of new or restricted organisations awaiting approval, oldest first. An approved post is published and counts towards the organisation's trust. You cannot decide on a post of an organisation you write for.",
+        "help": "You cannot review posts from an organization you belong to. Approved posts are published and count toward the organization’s trust assessment.",
         "empty": "No posts awaiting approval.",
-        "decided": "Decision saved: the post is now {status}.",
+        "decided": "Decision recorded.",
         "untitled": "Untitled post",
         "author": "Author",
         "kind": "Kind",
@@ -7108,7 +7113,7 @@
       },
       "reports": {
         "title": "Reports",
-        "intro": "Users' reports of posts and organisations, oldest first by default. The reporter's identity is shown only in the details; the author organisation never sees it.",
+        "help": "The reporter’s identity is visible only in the details. The reported organization cannot see it.",
         "statusFilter": "Status",
         "filters": "Filters",
         "openStatuses": "Open and in review",
@@ -7118,7 +7123,7 @@
         "all": "All",
         "oldestFirst": "Oldest first",
         "newestFirst": "Newest first",
-        "empty": "No reports match this filter.",
+        "empty": "No reports match these filters.",
         "emptyPage": "Nothing to show you on this page; there may be more on the next one.",
         "statuses": {
           "open": "Open",
@@ -7148,7 +7153,7 @@
         "details": "Details",
         "resolvedAt": "Resolved",
         "target": "Target",
-        "org": "Organisation",
+        "org": "Organization",
         "trust": "trust level {level}",
         "openReports": "Open reports",
         "post": "Post",
@@ -7209,7 +7214,7 @@
           "logoUrlsExpire": "Logo links are valid for 5 minutes; refresh the page if they have expired."
         },
         "moderatePost": "Decide on the post",
-        "moderateOrg": "Decide on the organisation",
+        "moderateOrg": "Review organization",
         "resolveTitle": "Resolve the report",
         "resolveIntro": "Take it into review first; if you acted (with the decision above) close it as \"actioned\", or dismiss the report. A resolved report does not change. You cannot decide on your own report.",
         "resolveIntroMessage": "A message report has no post or organization decision: take the measure on its own screen (suspend the company or the user), then close it as \"actioned\" and write what you did in the note; dismiss it if nothing is needed. A resolved report cannot change. You cannot decide on your own report.",
@@ -7258,7 +7263,6 @@
     },
     "skills": {
       "title": "Skills",
-      "intro": "The skill taxonomy students pick from on their profiles, with Turkish and English names, inactive skills included (status filter). Skills are never deleted; they are deactivated.",
       "searchLabel": "Search skills",
       "q": "Name",
       "searchSubmit": "Search",
@@ -7274,19 +7278,18 @@
       "category": "Category",
       "isActive": "Active",
       "unchangedHint": "Leave empty to keep it.",
-      "isActiveHint": "Untick to deactivate the skill so new profiles cannot pick it; tick to activate it again.",
+      "isActiveHint": "Skills cannot be deleted. Uncheck to disable selection in new profiles. You can reactivate the skill.",
       "save": "Save",
       "cancel": "Cancel",
       "createTitle": "Add a skill",
       "created": "{name} added.",
-      "slug": "Short name (slug)",
+      "slug": "URL name",
       "slugHint": "Lower-case letters, digits and hyphens; it never changes.",
       "chooseCategory": "Choose",
       "create": "Add the skill"
     },
     "services": {
       "title": "Services",
-      "intro": "The services clubs and universities may sell, their invoice wording and VAT profiles. Offerings of a service go on sale only after the accountant's review; a change to the VAT profile withdraws the review.",
       "empty": "No services.",
       "category": "Category",
       "fulfillment": "Fulfilment",
@@ -7302,7 +7305,7 @@
       "updated": "{name} updated.",
       "fulfillmentTypes": {
         "event_bound": "Event-bound",
-        "org_bound": "Organisation-bound",
+        "org_bound": "Organization-specific",
         "platform_native": "Platform right"
       },
       "vatClasses": {
@@ -7331,7 +7334,7 @@
         "codeHint": "Starts with a lower-case letter; letters, digits, underscores (3–41). It never changes.",
         "chooseCategory": "Choose",
         "invoiceDescriptionHint": "The text on the invoice.",
-        "vatRateHint": "Basis points as an integer: 2000 = 20%. 2000 when empty.",
+        "vatRateHint": "2,000 basis points = 20%. Leave blank for 20%. A VAT profile change requires renewed accountant approval before sale.",
         "templateHint": "Platform right services only: a JSON object with feature, kind, quantity_per_unit (and optionally valid_days).",
         "activeHint": "Untick to withdraw the service from sale.",
         "reviewedHint": "The accountant reviewed the VAT profile (finance admins only).",
@@ -7345,7 +7348,7 @@
     },
     "offerings": {
       "title": "Offering approvals",
-      "intro": "Offerings sellers submitted for platform approval, oldest first. Approval puts an offering on sale after its payee, bank account and commerce policy are checked again (or waits for the university's approval if needed). The person who created the offering cannot decide on it.",
+      "help": "Creators cannot review their own offers. The payee, bank account and commerce rules are checked again before sale. Some offers also need university approval.",
       "empty": "No offerings awaiting approval.",
       "seller": "Seller:",
       "decision": "Your decision",
@@ -7359,7 +7362,7 @@
     },
     "policies": {
       "title": "Commerce policies",
-      "intro": "Commission, collection and payout rules. A policy never changes: to change it, close it and open a new one. Periods of one scope never overlap and none starts in the past. Orders copy the policy in effect. Every change is notified to all platform and finance admins.",
+      "help": "To make a change, close the current rule and create a new one. Periods in the same scope cannot overlap or start in the past. Existing orders keep their terms. Platform and finance managers are notified of each change.",
       "scopeFilter": "Scope",
       "all": "All",
       "empty": "No policies.",
@@ -7378,11 +7381,11 @@
       "close": "Close the policy",
       "closed": "The policy is closed.",
       "validTo": "End",
-      "closeHint": "Closes now when empty; cannot be in the past (Turkey time).",
+      "closeHint": "Leave blank to close immediately. You cannot choose a past time in Türkiye. Platform and finance managers are notified.",
       "cancel": "Cancel",
       "scopes": {
         "default": "Default",
-        "seller_org": "Seller organisation",
+        "seller_org": "Seller organization",
         "service": "Service",
         "offering": "Offering"
       },
@@ -7411,7 +7414,7 @@
       },
       "form": {
         "title": "New policy",
-        "intro": "Options left empty take the server's default. Amounts in TRY, rates in basis points (1000 = 10%).",
+        "intro": "Empty fields use default values. Amounts are in TRY and rates are in basis points (1,000 basis points = 10%). Platform and finance managers are notified of each change.",
         "created": "The policy is created.",
         "scope": "Scope",
         "scopeId": "Scope ID",
@@ -7429,20 +7432,20 @@
         "validFrom": "Start",
         "validTo": "End",
         "notes": "Note",
-        "scopeIdHint": "Empty for the default scope; otherwise the organisation, service or offering ID.",
+        "scopeIdHint": "Leave blank for the default scope. Otherwise enter the organization, service or offer ID.",
         "rateHint": "Required, no default: 1000 = 10%.",
         "goDefault": "Default",
         "vatRateHint": "2000 (20%) when empty.",
         "amountHint": "Optional; for example 250 or 1.250,50.",
         "disputeDaysHint": "7 when empty.",
         "holdDaysHint": "0 when empty.",
-        "validFromHint": "Now when empty; cannot be in the past (Turkey time).",
+        "validFromHint": "Leave blank to start now. Do not choose a past date or an overlapping period in the same scope. Times are in Türkiye time.",
         "submit": "Create the policy"
       }
     },
     "lintRules": {
       "title": "Registration form rules",
-      "intro": "Data protection checks on clubs' event registration forms. A rule is an RE2 expression matched on the lower-case, accent-free text of a field (\"saglik\"). Rules are never deleted; they are retired.",
+      "help": "Rules match lowercase field text without accents. For example, use “saglik” for “Sağlık”. RE2 rules can be disabled but not deleted.",
       "empty": "No rules.",
       "classes": {
         "blocked": "Block",
@@ -7463,7 +7466,7 @@
       "description": "Description",
       "isActive": "Active",
       "patternHint": "Matched on lower-case, accent-free text; an expression that does not compile or matches empty text is refused.",
-      "activeHint": "Untick to retire the rule.",
+      "activeHint": "Uncheck to disable this rule.",
       "save": "Save",
       "cancel": "Cancel",
       "createTitle": "Add a rule",
@@ -7473,17 +7476,16 @@
     },
     "audit": {
       "title": "Audit log",
-      "intro": "The tamper-evident record of every operation on the platform. Every search is audited with who searched for what; the criteria and results stay only on this page.",
       "search": {
         "title": "Search records",
-        "intro": "A date range is required (Turkey days, end inclusive). For the weekly break-glass review use the \"Justified access\" filter.",
+        "intro": "Choose the start and end dates in Türkiye time, including the end date. Each search logs who searched for what. Criteria and results are visible only on this page.",
         "from": "Start",
         "to": "End",
         "action": "Action code",
         "outcome": "Outcome",
         "breakGlass": "Justified access",
         "actor": "Actor's ID",
-        "org": "Organisation ID",
+        "org": "Organization ID",
         "resourceType": "Resource type",
         "resourceId": "Resource ID",
         "actionHint": "The exact action name, for example identity.user.suspend.",
@@ -7492,7 +7494,7 @@
           "true": "Justified accesses only",
           "false": "Without justified accesses"
         },
-        "idHint": "Optional; an ID (UUID).",
+        "idHint": "Optional. Enter the ID of the relevant record.",
         "resourceTypeHint": "Optional; lower-case letters and underscores, for example user.",
         "submit": "Search",
         "today": "Today: {today}",
@@ -7519,7 +7521,6 @@
     },
     "integrations": {
       "title": "Integrations",
-      "intro": "External provider connections. Secret values are never shown, only whether they exist. A new token replaces the old one and is stored encrypted.",
       "providers": {
         "parasut": "Paraşüt (e-invoicing)",
         "iyzico": "iyzico (payments)",
@@ -7537,17 +7538,16 @@
       "saved": "The {provider} connection is saved.",
       "accessToken": "Access token",
       "refreshToken": "Refresh token",
-      "tokenHint": "Not sent when empty. The value is never shown again.",
+      "tokenHint": "Leave blank to keep the current value. A new token replaces it, is encrypted and will not be shown again.",
       "save": "Save",
       "cancel": "Cancel"
     },
     "suppressions": {
-      "title": "E-mail suppression list",
-      "intro": "Addresses that bounced, complained or were stopped on request. Addresses are not stored, only their blind indexes: a search takes an exact address and results show no address. Every read and removal needs a reason and is audited.",
-      "searchTitle": "Read the list",
+      "title": "Email suppression list",
+      "searchTitle": "Search suppressed addresses",
       "email": "Exact e-mail address",
-      "emailHint": "Optional; the whole list when empty. The address is gone when you leave this page.",
-      "submit": "Read",
+      "emailHint": "Search by full address or leave blank for all records. Results hide addresses. Leaving this page clears the address you entered.",
+      "submit": "Show records",
       "results": "Records",
       "removed": "{count, plural, one {One record} other {# records}} removed; the address may receive e-mail again.",
       "empty": "No records.",
@@ -7585,7 +7585,7 @@
       },
       "dsr": {
         "title": "Data subject requests",
-        "intro": "Requests under KVKK art. 11. The legal answer period is 30 days from receipt; the soonest deadline comes first. Personal details are shown only on the request's page.",
+        "help": "Requests under Article 11 of the KVKK must be answered within 30 days of receipt. Personal details are only visible in the request details.",
         "newLink": "Record a postal, KEP, e-mail or in-person request",
         "secondApprovalOnly": "Platform admins see only profiling report requests awaiting the second approval.",
         "statusFilter": "By status",
@@ -7649,7 +7649,7 @@
         "create": {
           "back": "Back to requests",
           "title": "Record a request",
-          "intro": "Record a request received by post, KEP, e-mail or in person. The 30-day period runs from now; mark the identity check on the request's page once done.",
+          "deadlineNote": "The 30-day period starts when you record the request. Mark the identity as verified in the request details once checked.",
           "type": "Request type",
           "channel": "Received via",
           "applicant": "Applicant",
@@ -7658,7 +7658,7 @@
             "noAccount": "No Koro account"
           },
           "userId": "Applicant's user ID",
-          "userIdHint": "The ID (UUID) in the account summary. Find it with the user search.",
+          "userIdHint": "Find the user and copy the ID from their account summary.",
           "requesterName": "Applicant's name",
           "requesterNameHint": "Optional.",
           "requesterEmail": "Applicant's e-mail address",
@@ -7738,7 +7738,7 @@
       },
       "notices": {
         "title": "Privacy notices, consent texts and terms of use",
-        "intro": "Current versions are listed by audience and language; if there is no text for that audience or language, the shared text or the fallback language is used. Drafts and earlier versions are in the list of all versions below.",
+        "help": "If there is no notice for the selected audience or language, the shared notice or fallback language is used.",
         "newLink": "Create a new notice draft",
         "audienceFilter": "By audience",
         "localeFilter": "By language",
@@ -7759,7 +7759,7 @@
         "version": "Version",
         "status": "Status",
         "publishedAt": "Published",
-        "retiredAt": "Retired",
+        "retiredAt": "Withdrawn",
         "digest": "Text digest (SHA-256)",
         "kinds": {
           "privacy_notice": "Privacy notice",
@@ -7787,10 +7787,10 @@
         "statuses": {
           "draft": "Draft",
           "published": "Published",
-          "retired": "Retired"
+          "retired": "Previous version"
         },
         "createTitle": "New notice draft",
-        "createIntro": "A draft is shown to nobody until it is published. After saving you go to the draft's page; publishing is a separate step there.",
+        "draftNote": "Saving the draft does not publish it. Publish from the draft page when ready.",
         "inactivePurpose": "{code} (off)",
         "titleField": "Title",
         "body": "Text",
@@ -7802,10 +7802,10 @@
         "createSubmit": "Save draft",
         "transition": {
           "title": "Publication",
-          "none": "A retired version cannot change; it stays readable as proof.",
+          "none": "This version cannot be changed. It is available as evidence only.",
           "done": {
-            "publish": "Version published; the previous version of the same audience and language was retired.",
-            "retire": "Version retired."
+            "publish": "Version published. The previous version for this audience and language was withdrawn.",
+            "retire": "Version withdrawn."
           },
           "publishWarnings": {
             "terms": "This is a TERMS OF USE version. Publishing it retires the previous version of the same audience and language and every user has to accept the new one: until they do, their write actions stop within one minute, the app shows them the acceptance screen and everyone receives an in-app notification and an e-mail. A published text never changes; this cannot be undone.",
@@ -7819,20 +7819,20 @@
             "submit": "Publish"
           },
           "retire": {
-            "title": "Retire the version",
-            "ack": "I want to retire this version.",
-            "submit": "Retire"
+            "title": "Withdraw version",
+            "ack": "I want to withdraw this version.",
+            "submit": "Withdraw"
           }
         },
         "historyTitle": "All versions",
-        "historyIntro": "Draft, current and retired versions, newest first, across every audience and language. The kind filter applies to this list too.",
-        "historyEmpty": "No notice versions match this filter.",
+        "historyIntro": "Drafts, current notices and previous versions for all audiences and languages. The type filter applies to this list too.",
+        "historyEmpty": "No versions match these filters.",
         "statusFilter": "By status",
         "allStatuses": "All statuses"
       },
       "purposes": {
         "title": "Consent purposes",
-        "intro": "A purpose's code, legal basis and İYS requirement are fixed. You can switch a purpose off or edit its description; a purpose that is off is in force for nobody and takes no new consent (records are kept).",
+        "help": "The code, legal basis and İYS requirement are fixed. Closing a purpose ends its validity and stops new consent collection. Existing records are kept.",
         "empty": "No purposes defined.",
         "active": "On",
         "inactive": "Off",
@@ -7868,7 +7868,7 @@
       },
       "retention": {
         "title": "Retention periods",
-        "intro": "Each policy's retention period, anchor, destruction method and legal approval. A policy without legal approval only runs as a dry run at night: it counts the expired records and deletes nothing. An approved, enabled policy processes records irreversibly.",
+        "help": "Without legal approval, expired records are only counted. Destruction under an active, approved policy is irreversible.",
         "summary": "Destroying: {live} · Dry run only (awaiting legal approval): {dryRun} · Disabled: {disabled} · Without a sweeper: {noSweeper}",
         "empty": "No policies.",
         "updated": "Policy {code} updated.",
@@ -7887,7 +7887,7 @@
         },
         "target": "Target",
         "period": "Retention period",
-        "anchor": "anchor",
+        "anchor": "Retention starts",
         "method": "Destruction method",
         "methods": {
           "hard_delete": "Permanent deletion",
@@ -7905,11 +7905,11 @@
         "updatedAt": "Last change",
         "logsLink": "Destruction records of this policy",
         "edit": "Edit",
-        "editWarning": "An approved, enabled policy irreversibly deletes, anonymises or clears expired records in the nightly run. Changing the period or the method withdraws the approval; unless you approve again with a reference in the same save, the policy only dry-runs. Approve only when the lawyer or the accountant has approved.",
+        "editWarning": "Without legal approval only expired records are counted. Deletion, anonymization and clearing fields under an active, approved policy cannot be undone. Changing the period or method clears approval. Reapprove with a reference only after legal or accountant approval.",
         "editAck": "I have read the destruction consequences; I want to change the policy.",
         "periodHint": "ISO 8601 duration: P3Y (3 years), P12M (12 months), P30D (30 days), PT24H (24 hours), P0D (immediately).",
         "enabled": "Policy enabled",
-        "enabledHint": "A disabled policy never runs.",
+        "enabledHint": "Disabled policies do not destroy records.",
         "legalApproved": "Legally approved",
         "legalApprovedHint": "While ticked the period and method are approved with this save; the approval reference is required.",
         "approvedRef": "Approval reference",
@@ -7919,7 +7919,7 @@
       },
       "destruction": {
         "title": "Destruction records",
-        "intro": "Nightly runs of the retention policies and account erasures; the record cannot change. Details hold only counts and errors, no personal data.",
+        "help": "Destruction and account deletion records cannot be changed. Details show counts and errors without personal data.",
         "filterLabel": "Destruction record filter",
         "policy": "Policy",
         "allPolicies": "All policies",
@@ -7927,7 +7927,7 @@
         "to": "To day",
         "filterSubmit": "Filter",
         "listTitle": "Records",
-        "empty": "No records match this filter.",
+        "empty": "No records match these filters.",
         "result": "Result",
         "dryRun": "{count, plural, one {Dry run: # record eligible, nothing deleted} other {Dry run: # records eligible, nothing deleted}}",
         "destroyed": "{count, plural, one {# record destroyed} other {# records destroyed}}",
@@ -7938,7 +7938,7 @@
       },
       "breaches": {
         "title": "Personal data breaches",
-        "intro": "Breach records and notification deadlines: 72 hours to the Board, 24 hours to the data controller (from detection). Deadlines are computed for you; the DPO and the platform admins are alerted. Never write a person's name in the title or the description.",
+        "help": "Notification is due within 72 hours of detection for the Board and 24 hours for the data controller. The data protection officer and platform administrators are alerted.",
         "newLink": "Record a new breach",
         "statusFilter": "By status",
         "all": "All",
@@ -7948,7 +7948,7 @@
           "notified": "Board notified",
           "closed": "Closed"
         },
-        "empty": "No breaches match this filter.",
+        "empty": "No breaches match these filters.",
         "updated": "Breach record updated.",
         "closed": "Breach record closed.",
         "detectedAt": "Detected",
@@ -7961,14 +7961,14 @@
         "edit": "Update record",
         "back": "Back to breaches",
         "createTitle": "Record a breach",
-        "createIntro": "Once recorded, the DPO and the platform admins are alerted at once and again at 48, 24 and 6 hours left. The 72-hour Board deadline runs from detection.",
         "titleField": "Title",
         "description": "Description",
         "noNamesHint": "No person's name; describe the incident and its effect.",
-        "detectedAtHint": "Turkey time. The deadlines run from here.",
+        "detectedAtHint": "Enter Türkiye time. The 72-hour deadline for the Board and 24-hour deadline for the data controller start at this time.",
+        "alertNote": "The data protection officer and platform administrators are notified when you create the record and with 48, 24 and 6 hours remaining.",
         "categoriesHint": "Comma-separated, lower case with underscores: identity, contact, health …",
         "affectedEstimateHint": "Optional, a whole number.",
-        "ownerHint": "User ID (UUID) of the staff member handling the breach. Defaults to you.",
+        "ownerHint": "Enter the owner’s account ID. Leave blank to assign the case to yourself.",
         "createSubmit": "Record breach",
         "status": "Status",
         "statusHint": "The status only moves forward. \"Board notified\" needs the time of the Board notification; closing is a separate step.",
@@ -7988,17 +7988,16 @@
       },
       "subprocessors": {
         "title": "Sub-processors",
-        "intro": "Service providers that process personal data on Koro's behalf. Records are never deleted, they are retired. A processor abroad can never be a \"domestic\" transfer (KVKK art. 9).",
         "activeFilter": "By status",
         "all": "All",
         "activeValues": {
           "etkin": "Active",
-          "emekli": "Retired"
+          "emekli": "Inactive"
         },
-        "empty": "No sub-processors match this filter.",
+        "empty": "No subprocessors match these filters.",
         "updated": "{name} updated.",
         "active": "Active",
-        "retired": "Retired",
+        "retired": "Inactive",
         "name": "Name",
         "service": "Service",
         "serviceHint": "What it does for Koro.",
@@ -8010,7 +8009,7 @@
         "countryCode": "Country code",
         "countryCodeHint": "Two letters (ISO 3166-1), e.g. TR, DE.",
         "mechanism": "Transfer basis",
-        "mechanismHint": "The KVKK art. 9 basis of a transfer abroad.",
+        "mechanismHint": "For processors abroad, select the legal basis under Article 9 of the KVKK. Domestic transfer does not apply.",
         "mechanisms": {
           "domestic": "Domestic",
           "standard_contract": "Standard contract",
@@ -8025,7 +8024,7 @@
         "notes": "Notes",
         "edit": "Edit",
         "isActive": "Active",
-        "activeHint": "Unticking retires the sub-processor (the record is kept).",
+        "activeHint": "Uncheck to deactivate the record without deleting it.",
         "save": "Save",
         "cancel": "Cancel",
         "createTitle": "Add a sub-processor",
@@ -8034,14 +8033,13 @@
       }
     },
     "talent": {
-      "intro": "This section is open to the talent auditor only. Every read and write needs an access reason and is written to the audit record; responses carry no name or e-mail. Results are kept only in this page's memory.",
-      "closedTitle": "Talent auditor endpoints are closed",
-      "closedBody": "The talent auditor endpoints (talent.auditor_api_enabled) are switched off in the platform configuration, so no talent data can be read or changed. Opening them is an operations decision.",
+      "closedTitle": "Talent auditing is off",
+      "closedBody": "Reports cannot be viewed or changed.",
       "access": {
         "reason": "Access reason",
-        "reasonHint": "Required, 10–500 characters. Written to the audit record with this reason.",
-        "userId": "Subject's user ID",
-        "userIdHint": "UUID. Never written to the address bar or history.",
+        "reasonHint": "Enter 10–500 characters. Every read and change is logged with your reason. Only Talent auditors have access. Names and emails are hidden. Results stay on this page.",
+        "userId": "User ID",
+        "userIdHint": "Find the ID in the account summary. It is kept out of the address bar and browser history.",
         "university": "University",
         "universityHint": "Optional: only this university's cohorts.",
         "allUniversities": "All cohorts",
@@ -8052,7 +8050,7 @@
       },
       "report": {
         "pageTitle": "Talent subject report",
-        "title": "Subject report",
+        "title": "Access details",
         "intro": "A person's talent ledger, last nightly scoring and neutralisations.",
         "submit": "Read report",
         "done": {
@@ -8117,7 +8115,7 @@
       },
       "distribution": {
         "pageTitle": "Talent band distribution",
-        "title": "Band distribution",
+        "title": "Access details",
         "intro": "Users by band 0–3; neutralised users are not counted, counts below 10 are hidden.",
         "submit": "Read distribution",
         "captionAll": "All cohorts",
@@ -8128,7 +8126,7 @@
       },
       "config": {
         "pageTitle": "Talent configuration",
-        "title": "Configuration",
+        "title": "Access details",
         "intro": "The configuration version in force and the signal catalogue.",
         "submit": "Read configuration",
         "activeTitle": "Version in force",
@@ -8202,9 +8200,9 @@
       },
       "refunds": {
         "title": "Refund payments",
-        "intro": "A finance or platform admin starts the refund. Once another finance admin approves it, make the transfer at the bank and record the receipt.",
+        "help": "A finance manager or platform administrator requests a refund. A different finance manager approves it. Make the transfer at the bank, then record the receipt.",
         "listTitle": "Approval and payment status",
-        "filtered": "This list is filtered to one order's or payment's refunds.",
+        "filtered": "Showing refunds for this order or payment.",
         "statusFilter": "Refund status",
         "allStatuses": "All statuses",
         "empty": "No refunds.",
@@ -8318,12 +8316,12 @@
       },
       "refundRequests": {
         "title": "Buyer requests",
-        "intro": "Buyer requests for paid order items appear oldest first. You cannot decide a request you submitted.",
+        "help": "You cannot decide a request you opened. Acceptance creates a refund record. A different finance manager must approve the payment.",
         "statusFilter": "Request status",
         "pending": "Waiting for a decision",
         "allStatuses": "All statuses",
-        "filtered": "This list is filtered by an order.",
-        "empty": "No refund requests for this filter.",
+        "filtered": "Showing refund requests for this order.",
+        "empty": "No refund requests match these filters.",
         "emptyPending": "No buyer requests are awaiting a decision.",
         "back": "Back to buyer requests",
         "detailTitle": "Refund request · {orderNo}",
@@ -8371,7 +8369,7 @@
       },
       "payouts": {
         "title": "Payouts",
-        "intro": "Payments Koro sends to payees. One finance admin prepares, a different one approves; after the EFT it is recorded as paid with the receipt and the bank reference.",
+        "help": "Someone other than the preparer must approve the payout. After transferring the money, record the receipt and bank reference.",
         "payablesLink": "Payable lines and new payout",
         "statusFilter": "Payout status",
         "allStatuses": "All statuses",
@@ -8380,7 +8378,7 @@
         "createdBy": "Prepared by:",
         "back": "Back to payouts",
         "detailTitle": "Payout: {amount}",
-        "eyesTitle": "Four eyes",
+        "eyesTitle": "Approval steps",
         "approvedBy": "Approved by",
         "paidBy": "EFT recorded by",
         "payeeLink": "Payee",
@@ -8407,12 +8405,12 @@
           "markPaidWarning": "Recording closes the ledger, the lines and the payout; it cannot be undone.",
           "paidAt": "When the money left the bank",
           "paidAtHint": "Turkey time. Empty means now.",
-          "earlyEft": "This time is before the second approval: the EFT seems to have been made before the four eyes were complete. The record is accepted, flagged in the audit log, and every finance and platform admin gets a security notice."
+          "earlyEft": "The transfer appears to predate the second approval. It will be recorded and flagged in the audit log. All finance managers and platform administrators will receive a security alert."
         }
       },
       "payables": {
         "title": "Payable lines",
-        "intro": "Per payee: paid, delivered lines whose hold has elapsed, not paid out and in no payout yet.",
+        "help": "The buyer has paid, delivery is complete and the waiting period has ended. These items have not been included in a payout or paid to the payee.",
         "back": "Back to payouts",
         "filtered": "Showing one payee's lines.",
         "showAll": "All payees",
@@ -8429,7 +8427,7 @@
       },
       "transfers": {
         "title": "Incoming transfers",
-        "intro": "Transfers to Koro's collection accounts. Matching never happens on its own: a suggestion only points the way, the finance admin types the order's reference code.",
+        "help": "Suggestions are not matched automatically. Check and enter the order reference from the transfer description.",
         "statusFilter": "Transfer status",
         "allStatuses": "All statuses",
         "empty": "No transfers.",
@@ -8453,7 +8451,7 @@
         },
         "explain": {
           "unmatched": "The transfer is not tied to an order yet.",
-          "matched": "The transfer is tied to an order; the payment was captured and the ledger posted.",
+          "matched": "The transfer was matched to the order. The payment was collected and recorded in the ledger.",
           "ignored": "The transfer was ignored with a reason; its return to the sender can be requested.",
           "return_requested": "A return to the sender was requested; it waits for a finance admin other than the requester.",
           "return_approved": "The return was approved and the target IBAN frozen; the EFT will be made at the bank and recorded with its receipt.",
@@ -8548,15 +8546,15 @@
           "withSuggestion": "Match to order {orderNo}",
           "other": "Match to another order",
           "submit": "Match",
-          "intro": "Read the order's reference code from the transfer description and type it yourself; it is compared with the order.",
-          "warning": "Matching captures the payment, updates the order and posts the ledger; it cannot be undone. A refund request opens for any excess (four eyes).",
+          "intro": "Enter the reference from the transfer description. It must match the order.",
+          "warning": "Matching records the payment in the ledger and updates the order. This cannot be undone. An overpayment creates a refund request requiring a second approval.",
           "orderId": "Order ID",
           "orderNo": "Order reference code",
           "refundIban": "IBAN for an overpayment refund",
-          "orderIdHint": "The ID on the order page (UUID).",
+          "orderIdHint": "Find the ID in the order details.",
           "orderNoHint": "The code in the transfer description.",
           "refundIbanHint": "Optional; empty means the sender's IBAN.",
-          "done": "Transfer matched: {applied} applied to the order (order {orderNo}, {status}).",
+          "done": "Transfer matched. Applied {applied} to order {orderNo}.",
           "orderLink": "Open the order",
           "overpayment": "A refund request was opened for the overpayment.",
           "refundsLink": "Refunds"
@@ -8596,7 +8594,7 @@
       },
       "receivables": {
         "title": "Receivable collections",
-        "intro": "When a paid-out line is refunded later the payee owes Koro. If the payee pays it by transfer, the transfer is set against the line's receivable; a finance admin other than the requester approves. Nothing is offset against payouts automatically.",
+        "help": "A refund after payout creates a debt to Koro. It is not deducted from payouts automatically. A different finance manager must approve a bank transfer used to settle it.",
         "statusFilter": "Collection status",
         "allStatuses": "All statuses",
         "empty": "No receivable collections.",
@@ -8631,27 +8629,27 @@
       },
       "payments": {
         "title": "Payments",
-        "intro": "Every captured payment. A bank transfer's amount is the whole transfer (an overpayment included).",
-        "filtered": "This list is filtered to one order's payments.",
+        "help": "The transfer amount includes any overpayment.",
+        "filtered": "Showing payments for this order.",
         "statusFilter": "Payment status",
         "allStatuses": "All statuses",
         "empty": "No payments.",
         "refunded": "refunded {amount}",
         "orderLink": "Order",
-        "capturedAt": "captured:",
+        "capturedAt": "Collected on",
         "back": "Back to payments",
         "detailTitle": "Payment: {amount} (order {orderNo})",
         "ledgerLink": "Ledger entries",
         "splitsTitle": "Splits",
         "noSplits": "No split lines.",
-        "split": "payee share {seller}, Koro share {platform} ({status})",
+        "split": "Payee share {seller}, Koro share {platform}",
         "refundsTitle": "Refunds from this payment",
         "noRefunds": "No refunds from this payment.",
         "createRefund": "Request a refund",
         "cancel": "Cancel",
         "statuses": {
           "initiated": "Initiated",
-          "captured": "Captured",
+          "captured": "Collected",
           "failed": "Failed",
           "partially_refunded": "Partially refunded",
           "refunded": "Refunded",
@@ -8674,7 +8672,7 @@
           "status": "Status",
           "provider": "Method",
           "refunded": "Refunded",
-          "captured": "Captured by",
+          "captured": "Collected by",
           "order": "Order",
           "orderLink": "Order {orderNo}",
           "transfer": "Source transfer",
@@ -8684,7 +8682,7 @@
       },
       "bankAccounts": {
         "title": "Payee bank accounts",
-        "intro": "The four-eyes queue of IBAN submissions. The first eye checks the evidence and the holder; someone other than the submitter and the first eye approves. IBANs show masked here; the full number is in the evidence.",
+        "help": "Check the evidence and account holder first. Neither the applicant nor the reviewer can give final approval. Viewing the full IBAN requires permission and a reason.",
         "statusFilter": "Account status",
         "pendingOnly": "Pending",
         "empty": "No accounts in this status.",
@@ -8698,9 +8696,9 @@
           "payee": "Payee",
           "payeeLink": "Open the payee",
           "submitted": "Submitted by (organisation)",
-          "submittedByAdmin": "Submitted by (admin, first eye)",
-          "verified": "Checked by (first eye)",
-          "approved": "Approved by (second eye)",
+          "submittedByAdmin": "Submitting administrator",
+          "verified": "Reviewed by",
+          "approved": "Approved by",
           "rejected": "Rejected by",
           "rejectionReason": "Rejection reason",
           "revoked": "Revoked by",
@@ -8713,7 +8711,7 @@
           "revoke": "Account revoked."
         },
         "steps": {
-          "verify": "Check (first eye)",
+          "verify": "Check evidence",
           "verifyIntro": "Does the evidence show {iban} and {holder}, and is the holder \"{title}\"?",
           "evidenceOk": "The evidence shows this IBAN and holder",
           "evidenceOkHint": "If it does not, do not record the check; reject the submission.",
@@ -8721,7 +8719,7 @@
           "holderMatchesPartyHint": "A note is required if it differs.",
           "note": "Note",
           "noteHint": "Why the holder differs from the title. Goes into the audit log; do not write personal data.",
-          "approve": "Approve (second eye)",
+          "approve": "Approve account",
           "approveIntro": "{holder} ({iban}) becomes the approved account of payee \"{title}\".",
           "approveWarning": "Payouts go to this account from now on and it replaces the previous approved account; this cannot be undone.",
           "reject": "Reject",
@@ -8733,27 +8731,27 @@
       },
       "collectionAccounts": {
         "title": "Koro collection accounts",
-        "intro": "Koro's accounts buyers transfer to. The default active account appears on every new payment instruction. A new account and every change need re-authentication; an admin other than the creator approves a new account.",
+        "help": "New payment instructions show the active default account. Verify your identity for each change. Another administrator must approve a new account.",
         "empty": "No collection accounts.",
         "default": "default",
         "statuses": {
           "pending_approval": "Waiting for approval",
           "active": "Active",
           "rejected": "Rejected",
-          "retired": "Retired"
+          "retired": "Inactive"
         },
         "fields": {
           "status": "Status",
           "holder": "Holder and bank",
           "created": "Created by",
           "decided": "Decided by",
-          "retired": "Retired"
+          "retired": "Deactivated"
         },
         "results": {
           "approve": "Account approved (not made the default).",
           "reject": "Account rejected.",
           "makeDefault": "Account made the default; new payment instructions will show this IBAN.",
-          "retire": "Account retired."
+          "retire": "Account deactivated."
         },
         "steps": {
           "approve": "Approve",
@@ -8765,9 +8763,9 @@
           "makeDefault": "Make default",
           "makeDefaultIntro": "New payment instructions will show \"{label}\" ({iban}); the previous default stays active.",
           "makeDefaultWarning": "The account buyers send money to changes.",
-          "retire": "Retire",
+          "retire": "Deactivate",
           "retireIntro": "\"{label}\" ({iban}) takes no new transfers.",
-          "retireWarning": "If the default account is retired, no payment instruction can be given until another account is made the default. This cannot be undone."
+          "retireWarning": "If you deactivate the default account, payment instructions cannot be issued until a new default is selected. This cannot be undone."
         },
         "create": {
           "title": "New collection account",
@@ -8785,7 +8783,7 @@
       },
       "legalParties": {
         "title": "Legal parties",
-        "intro": "The invoice and tax identities of payees, buying companies and Koro. Tax numbers are not masked on this surface; a national ID is never shown.",
+        "help": "Tax numbers are visible in this list. Turkish national ID numbers are hidden.",
         "newLink": "New payee or Koro party",
         "kindFilter": "Party kind",
         "allKinds": "All kinds",
@@ -8794,7 +8792,6 @@
         "empty": "No legal parties.",
         "back": "Back to legal parties",
         "newTitle": "New legal party",
-        "newIntro": "The legal side of a payee (foundation, university, association, institution) or Koro's own party. In the MVP a payee is a legal entity.",
         "tcknOnFile": "National ID",
         "yes": "on file (never shown)",
         "search": {
@@ -8809,7 +8806,7 @@
           "vatStatus": "VAT status",
           "eInvoiceAlias": "E-invoice mailbox",
           "orgId": "University organisation ID",
-          "legalTypeHint": "An individual or a sole proprietorship cannot be a payee.",
+          "legalTypeHint": "A payee must be a legal entity. Individuals and sole traders cannot be payees.",
           "taxNoHint": "10-digit tax number. Required for verification.",
           "addressHint": "Line and city are required for verification. The address changes as a whole.",
           "kindHints": {
@@ -8817,7 +8814,7 @@
             "platform": "Koro's own party (a single record)."
           },
           "create": "Create the party",
-          "orgIdHint": "Only for a university's own party (UUID).",
+          "orgIdHint": "Enter the organization ID only for the university’s own record.",
           "updateTitle": "Update the details",
           "updateIntro": "Only the fields you change are sent; an emptied text field is cleared. A change to a verified party sends it back to verification.",
           "save": "Save"
@@ -8835,20 +8832,20 @@
           }
         },
         "retire": {
-          "title": "Retire",
-          "action": "Retire the party",
-          "warning": "The party goes out of use (kept for the financial records); this cannot be undone.",
-          "done": "Party retired."
+          "title": "Deactivation",
+          "action": "Deactivate party",
+          "warning": "Financial records are retained. You cannot reactivate the party.",
+          "done": "Party deactivated."
         },
         "ownership": {
-          "title": "Tax ID ownership correction",
-          "intro": "If this party holds a tax number it does not own (the real owner cannot register), the party is retired with a reason and evidence. Orders keep their own copy.",
-          "action": "Correct the ownership",
-          "warning": "The party is retired and the tax number freed; this cannot be undone.",
+          "title": "Tax number correction",
+          "intro": "If the tax number belongs to someone else, add your reason and evidence. Existing orders keep their records.",
+          "action": "Close party and release tax number",
+          "warning": "The party closes and the tax number becomes available to its owner. This cannot be undone.",
           "reason": "Reason",
           "evidence": "The real owner's evidence",
           "reasonHint": "10–500 characters; goes into the audit log.",
-          "done": "Ownership corrected; the party was retired."
+          "done": "Party closed and tax number released."
         },
         "documents": {
           "title": "Documents",
@@ -8871,7 +8868,7 @@
       },
       "orgs": {
         "title": "Organisation finance",
-        "intro": "Payees of every organisation (club and university) and their payout balances, and companies' entitlements. Find a payee in the list or by its title; open a company by its ID (shown on orders and the organisation page).",
+        "help": "Search for a payee by name. Find the company ID in the order or organization details.",
         "bankAccountsLink": "Bank account queue",
         "payoutsLink": "Payouts",
         "orgsLink": "Organisation list",
@@ -8936,7 +8933,7 @@
           "payoutMethod": "Payout method",
           "isDefault": "Default once active",
           "protocolRef": "University protocol",
-          "partyHint": "The ID on the legal party page (UUID).",
+          "partyHint": "Find the ID in the legal party details.",
           "submit": "Add"
         },
         "openReceivablesTitle": "Open receivable lines",
@@ -8975,11 +8972,15 @@
       },
       "orders": {
         "title": "Orders",
-        "intro": "Every order, newest first.",
-        "filtered": "This list is filtered to one company's orders.",
+        "filtered": "Showing orders for this company.",
         "statusFilter": "Order status",
         "allStatuses": "All statuses",
         "empty": "No orders.",
+        "clear": "Clear filters",
+        "missingReference": "No order matches this reference.",
+        "emptyCompany": "This company has no orders.",
+        "emptyCompanyStatus": "This company has no orders with the status “{status}”.",
+        "emptyStatus": "No orders have the status “{status}”.",
         "amounts": "payable {payable}, paid {paid}",
         "model": "model {code}",
         "modelLabel": "Model",
@@ -9009,7 +9010,7 @@
           "fulfilledIntro": "\"{title}\" counts as delivered; the dispute closes.",
           "refundIntro": "\"{title}\" is cancelled and all of Koro's money of this line waits for a refund (no partial refund).",
           "fulfilledWarning": "The decision closes the dispute; it cannot be undone.",
-          "refundWarning": "The line is cancelled; this cannot be undone. Finance opens the refund under four eyes.",
+          "refundWarning": "This item will be cancelled. This cannot be undone. A second finance manager must approve the refund.",
           "note": "Decision note",
           "refunded": "Line cancelled; the money waits for a refund.",
           "refundsLink": "Money waiting for a refund",
@@ -9030,8 +9031,7 @@
       },
       "invoices": {
         "title": "Invoices",
-        "intro": "The newest invoices appear first.",
-        "filtered": "This list is filtered to one order's or payout's invoices.",
+        "filtered": "Showing invoices for this order or payout.",
         "statusFilter": "Invoice status",
         "allStatuses": "All statuses",
         "kindFilter": "Invoice kind",
@@ -9067,7 +9067,7 @@
       },
       "ledger": {
         "title": "Ledger",
-        "intro": "The double-entry journal: the entries of each transaction sum to zero. Debit positive, credit negative (kuruş).",
+        "help": "Debits are positive and credits are negative. Each transaction balances to zero.",
         "kindFilter": "Transaction kind",
         "allKinds": "All kinds",
         "refFilter": "Source",
@@ -9100,7 +9100,7 @@
           "from": "From day",
           "to": "To day",
           "record": "Record ID",
-          "recordHint": "A payment, order, payout or refund ID (UUID).",
+          "recordHint": "Use the ID from the payment, order, payout or refund.",
           "submit": "Filter"
         }
       },
@@ -9340,7 +9340,7 @@
           "label": "Name",
           "university": "University",
           "club": "Club ID (optional)",
-          "clubHint": "If the page is a club’s own page, the club’s organisation ID (UUID).",
+          "clubHint": "For a club’s own page, use the club’s organization ID.",
           "interval": "Interval (hours, optional)",
           "intervalHint": "Empty: the kind’s default, 24 hours for a list, 6 for events. At most 720.",
           "choose": "Choose",
@@ -9630,9 +9630,9 @@
         "source": "Source"
       },
       "problems": {
-        "httpNotFound": "Page not found ({status})",
-        "httpForbidden": "The site refused access ({status})",
-        "httpServer": "The site failed ({status})",
+        "httpNotFound": "Page not found",
+        "httpForbidden": "The site does not allow access",
+        "httpServer": "The site returned an error",
         "httpOther": "The site gave an unexpected answer",
         "timeout": "The site did not answer in time",
         "network": "Could not reach the site",

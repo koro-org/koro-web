@@ -19,11 +19,7 @@ export default async function Page({ params }: AdminRouteParams) {
     loadUniversityCatalog(locale),
   ]);
   return (
-    <AdminPage
-      title={t('title')}
-      intro={t('intro')}
-      back={{ href: ADMIN_PATHS.orgs, label: t('back') }}
-    >
+    <AdminPage title={t('title')} back={{ href: ADMIN_PATHS.orgs, label: t('back') }}>
       <AdminFormCard>
         <CreateClubForm
           universities={universities.map((u) => ({ value: u.universityId, label: u.name }))}

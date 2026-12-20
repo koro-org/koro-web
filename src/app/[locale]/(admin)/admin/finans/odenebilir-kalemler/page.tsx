@@ -37,7 +37,7 @@ export default async function Page({
     return (
       <AdminPage
         title={t('title')}
-        intro={t('intro')}
+        help={t('help')}
         back={{ href: ADMIN_PATHS.finance.payouts, label: t('back') }}
       >
         {payeeId ? (

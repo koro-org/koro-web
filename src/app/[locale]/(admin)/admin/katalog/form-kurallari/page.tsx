@@ -22,7 +22,7 @@ export default async function Page({ params }: AdminRouteParams) {
       fetchMine<adminListFormLintRulesResponse>(getAdminListFormLintRulesUrl()),
     ]);
     return (
-      <AdminPage title={t('title')} intro={t('intro')}>
+      <AdminPage title={t('title')} help={t('help')}>
         <LintRuleList rules={list.items} />
         <CreateRuleForm />
       </AdminPage>

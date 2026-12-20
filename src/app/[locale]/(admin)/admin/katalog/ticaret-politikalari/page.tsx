@@ -43,7 +43,7 @@ export default async function Page({
     ]);
     const canManage = canHint(ctx.roles, 'policyManage');
     return (
-      <AdminPage title={t('title')} intro={t('intro')}>
+      <AdminPage title={t('title')} help={t('help')}>
         <FilterNav
           label={t('scopeFilter')}
           path={ADMIN_PATHS.commercePolicies}

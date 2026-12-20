@@ -45,7 +45,7 @@ export default async function Page({
       loadUniversityCatalog(locale),
     ]);
     return (
-      <AdminPage title={t('title')} intro={t('intro')}>
+      <AdminPage title={t('title')}>
         <FilterNav
           label={t('statusFilter')}
           path={ADMIN_PATHS.eduVerifications}

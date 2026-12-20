@@ -125,6 +125,7 @@ export function DsrCreateForm() {
         </>
       )}
       <TextAreaField name="details" hint={t('detailsHint')} rows={5} />
+      <p className="text-sm text-muted-foreground">{t('deadlineNote')}</p>
       <SubmitButton>{t('submit')}</SubmitButton>
     </ApiForm>
   );

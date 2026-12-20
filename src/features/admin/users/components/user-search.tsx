@@ -118,6 +118,7 @@ export function UserSearch({ showPlatformRole = false }: { showPlatformRole?: bo
               options={ROLES.map((value) => ({ value, label: tRole(value) }))}
             />
           ) : null}
+          <p className="text-sm text-muted-foreground">{t('auditNote')}</p>
           <SubmitButton>{t('submit')}</SubmitButton>
         </ApiForm>
       </SectionCard>

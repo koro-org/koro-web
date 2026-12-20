@@ -16,11 +16,7 @@ export default async function Page({ params }: AdminRouteParams) {
   const ctx = await openAdminPage(params);
   const t = await getTranslations('admin.privacy.breaches');
   return (
-    <AdminPage
-      title={t('createTitle')}
-      intro={t('createIntro')}
-      back={{ href: ADMIN_PATHS.breaches, label: t('back') }}
-    >
+    <AdminPage title={t('createTitle')} back={{ href: ADMIN_PATHS.breaches, label: t('back') }}>
       <AdminFormCard>
         <BreachCreateForm me={ctx.userId} />
       </AdminFormCard>

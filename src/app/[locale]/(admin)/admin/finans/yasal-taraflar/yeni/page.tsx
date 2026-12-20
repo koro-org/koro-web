@@ -15,7 +15,6 @@ export default async function Page({ params }: AdminRouteParams) {
   return (
     <AdminPage
       title={t('newTitle')}
-      intro={t('newIntro')}
       back={{ href: ADMIN_PATHS.finance.legalParties, label: t('back') }}
     >
       <AdminFormCard>

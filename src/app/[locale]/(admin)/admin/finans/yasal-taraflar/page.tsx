@@ -57,7 +57,7 @@ export default async function Page({
     return (
       <AdminPage
         title={t('title')}
-        intro={t('intro')}
+        help={t('help')}
         actions={
           <Link className={buttonVariants({ size: 'sm' })} href={ADMIN_PATHS.finance.newLegalParty}>
             {t('newLink')}

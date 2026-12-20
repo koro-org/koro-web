@@ -19,7 +19,7 @@ export default async function Page({ params }: AdminRouteParams) {
   return guardAdminPage(async () => {
     const [t, state] = await Promise.all([getTranslations('admin.talent'), talentApiState()]);
     return (
-      <AdminPage title={t('report.pageTitle')} intro={t('intro')}>
+      <AdminPage title={t('report.pageTitle')}>
         {state === 'closed' ? <TalentClosed /> : <TalentSubjectReport reauth={ctx.reauth} />}
       </AdminPage>
     );

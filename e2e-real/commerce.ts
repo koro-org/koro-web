@@ -214,7 +214,10 @@ export async function matchTransfer(matcher: Page, transferUrl: string, orderNo:
   await steps.getByLabel(finance.common.ack, { exact: true }).check();
   await steps.getByLabel(match.orderNo, { exact: true }).fill(orderNo);
   await steps.getByRole('button', { name: match.submit, exact: true }).click();
-  await expect(steps.getByText(match.done.split(':')[0]!)).toBeVisible();
+  // İleti "… {orderNo} numaralı siparişe {applied} işlendi." Tutarın biçimi yerele bağlı; sipariş numarasına kadar
+  // olan kısım doğrulanır (sipariş durumu ayrı rozette).
+  const done = fmt(match.done.split('{applied}')[0]!, { orderNo }).trim();
+  await expect(steps.getByText(done)).toBeVisible();
 }
 
 /**

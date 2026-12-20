@@ -1066,7 +1066,20 @@ test.describe('oturumlu', () => {
       'href',
       /\/admin\/toplama\/kaynaklar$/,
     );
-    await expect(page.getByRole('region', { name: tr.admin.home.recent.title })).toBeVisible();
+    const recent = page.getByRole('region', { name: tr.admin.home.recent.title });
+    await expect(recent.getByText('Oturum açıldı', { exact: true })).toBeVisible();
+    await expect(recent.getByText('İşlem tamamlandı', { exact: true })).toBeVisible();
+    await expect(recent.locator('li time')).toHaveCount(2);
+    await expect(
+      recent.locator('code, details, summary, button, [title], [role="tooltip"], li svg'),
+    ).toHaveCount(0);
+    expect(await recent.innerHTML()).not.toMatch(
+      /identity\.session\.create|future\.unknown|Özet Test Kullanıcısı|Bilinmeyen kullanıcı/,
+    );
+    await expect(recent.getByRole('link', { name: tr.admin.home.recent.all })).toHaveAttribute(
+      'href',
+      '/admin/denetim',
+    );
     await first.press('Enter');
     await page.waitForURL('**/admin/kuruluslar?durum=pending_review');
   });

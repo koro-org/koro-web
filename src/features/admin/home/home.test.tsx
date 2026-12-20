@@ -3,7 +3,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createFormatter, createTranslator } from 'next-intl';
 import type { ReactElement, ReactNode } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { getAdminQueryAuditEventsUrl } from '@/lib/api/generated/endpoints/audit/audit';
 import { getAdminGetIngestSummaryUrl } from '@/lib/api/generated/endpoints/ingest/ingest';
@@ -36,6 +36,10 @@ import {
 } from './home';
 
 const { read, context } = vi.hoisted(() => ({ read: vi.fn(), context: vi.fn() }));
+let locale: 'tr' | 'en' = 'tr';
+afterEach(() => {
+  locale = 'tr';
+});
 vi.mock('@/features/admin/server/context', () => ({ openAdminPage: context }));
 vi.mock('@/lib/api/server', async () => ({
   ApiError: (await import('@/lib/api/http')).ApiError,
@@ -45,14 +49,14 @@ vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation-mock')
 vi.mock('next-intl/server', () => ({
   getFormatter: async () =>
     createFormatter({
-      locale: 'tr',
+      locale,
       timeZone: 'Europe/Istanbul',
       now: new Date('2026-12-02T09:00:00Z'),
     }),
   getTranslations: async (arg?: string | { namespace?: string }) =>
     createTranslator({
-      locale: 'tr',
-      messages: tr,
+      locale,
+      messages: locale === 'en' ? en : tr,
       namespace: (typeof arg === 'string' ? arg : arg?.namespace) as never,
     }),
 }));
@@ -66,7 +70,7 @@ const H = tr.admin.home;
 const TODAY = '2026-12-02';
 
 async function draw(node: ReactNode) {
-  return renderWithProviders((await resolveServerTree(node)) as ReactElement);
+  return renderWithProviders((await resolveServerTree(node)) as ReactElement, { locale });
 }
 
 const NONE: QueueStats = {
@@ -102,6 +106,7 @@ describe('yönetim açılışı', () => {
     roles: PlatformRole[],
     queues: QueueStats | ApiError,
     ingest?: number | ApiError,
+    history: AuditEventDTO[] | ApiError = [],
   ) {
     context.mockResolvedValue({ roles });
     read.mockReset().mockImplementation(async (url: string) => {
@@ -109,7 +114,10 @@ describe('yönetim açılışı', () => {
         if (queues instanceof ApiError) throw queues;
         return { status: 200, data: queues };
       }
-      if (url === getAdminQueryAuditEventsUrl()) return { status: 200, data: { items: [] } };
+      if (url === getAdminQueryAuditEventsUrl()) {
+        if (history instanceof ApiError) throw history;
+        return { status: 200, data: { items: history } };
+      }
       if (url === getAdminGetProductMetricsUrl()) throw new ApiError(403, null);
       if (url === getAdminGetIngestSummaryUrl() && ingest !== undefined) {
         if (ingest instanceof ApiError) throw ingest;
@@ -120,9 +128,7 @@ describe('yönetim açılışı', () => {
       }
       throw new Error(url);
     });
-    return draw(
-      <Page params={Promise.resolve({ locale: 'tr' })} searchParams={Promise.resolve({})} />,
-    );
+    return draw(<Page params={Promise.resolve({ locale })} searchParams={Promise.resolve({})} />);
   }
 
   it('finans rolünde sayaç yokken üç iş listesi var, sayı ve boşluk iddiası yok', async () => {
@@ -173,6 +179,33 @@ describe('yönetim açılışı', () => {
     expect(screen.queryByRole('region', { name: H.pending.title })).toBeNull();
   });
 
+  it('yönetici özetinde yalnız izinli eylem metni kalır, aynı işlem ayrı satırlarda görünür', async () => {
+    const rows = [
+      audit({ action: 'identity.session.create' }),
+      audit({ action: 'audit.event.list' }),
+      audit({ action: 'identity.session.create' }),
+    ];
+    await open(['platform_admin'], NONE, 0, rows);
+    const section = screen.getByRole('region', { name: H.recent.title });
+    expect(within(section).getAllByText('Oturum açıldı')).toHaveLength(2);
+    expect(within(section).getAllByRole('listitem')).toHaveLength(2);
+    expect(section.innerHTML).not.toContain('identity.session.create');
+    expect(section.innerHTML).not.toContain('Ayşe Yönetici');
+  });
+
+  it('son işlemler yüklenemezse hata metni ve tekrar deneme görünür, istek kimliği görünmez', async () => {
+    await open(
+      ['dpo'],
+      NONE,
+      undefined,
+      new ApiError(503, { instance: 'urn:koro:request:privateID' }),
+    );
+    const section = screen.getByRole('region', { name: H.recent.title });
+    expect(within(section).getByText(H.error.message)).toBeTruthy();
+    expect(within(section).getByRole('link', { name: H.error.retry })).toBeTruthy();
+    expect(section.innerHTML).not.toContain('privateID');
+  });
+
   it.each([
     ['support', { student_documents: 2 }, ADMIN_PATHS.eduVerifications],
     ['moderator', { content_reports: 3 }, ADMIN_PATHS.reports],
@@ -193,6 +226,7 @@ describe('yönetim açılışı', () => {
     } else {
       expect(screen.queryByRole('region', { name: H.recent.title })).toBeNull();
       expect(read).toHaveBeenCalledTimes(1);
+      expect(read.mock.calls.map(([url]) => url)).not.toContain(getAdminQueryAuditEventsUrl());
     }
   });
 });
@@ -278,6 +312,7 @@ describe('genel bakış kararları (WEB-102)', () => {
     const rows = recentRows(items);
     expect(rows).toHaveLength(RECENT_ROWS);
     expect(rows.some((r) => r.action === 'audit.event.list')).toBe(false);
+    expect(Object.keys(rows[0]!).sort()).toEqual(['action', 'occurred_at', 'outcome']);
   });
 
   it('istek kimliği yalnız urn:koro:request biçiminden', () => {
@@ -407,53 +442,71 @@ describe('genel bakış bölümleri (WEB-102)', () => {
     );
   });
 
-  it('son işlemler: insan dilinde sonuç, ayrıntıda kod, zaman ve varsa aktör', async () => {
-    await draw(
-      <RecentActivity
-        rows={[
-          audit({ action: 'events.registration.create', ip: '203.0.113.7' }),
-          audit({ action: 'identity.session.create', outcome: 'denied', actor: {} }),
-          audit({
-            action: 'identity.session.create',
-            outcome: 'failure',
-            actor: { user_id: 'hiddenID' },
-          }),
-          audit({ action: 'identity.session.create' }),
-          audit({ action: 'future.unknown' }),
-        ]}
-        now={new Date('2026-12-02T09:00:00Z')}
-      />,
-    );
-    const region = screen.getByRole('region', { name: H.recent.title });
-    const items = within(region).getAllByRole('listitem');
-    expect(items).toHaveLength(5);
-    const first = items[0]!.querySelector('summary')!;
-    expect(first.textContent).toContain('Etkinlik kaydı oluşturuldu');
-    expect(first.textContent).toContain('1 saat önce');
-    expect(first.textContent).not.toContain('events.registration.create');
-    expect(first.textContent).not.toContain('Ayşe Yönetici');
-    const details = items[0]!.querySelector('details')!;
-    expect(details.open).toBe(false);
-    await userEvent.setup().click(first);
-    expect(details.open).toBe(true);
-    expect(details.textContent).toContain('Ayşe Yönetici');
-    expect(details.textContent).toContain('events.registration.create');
-    expect(details.textContent).toContain('11:00:00');
-    expect(details.textContent).not.toContain('203.0.113.7');
-    expect(items[1]!.textContent).toContain(H.recent.unknownActor);
-    expect(within(items[1]!).getByText(H.recent.outcomes.denied)).toBeTruthy();
-    expect(items[1]!.textContent).not.toContain('Oturum açıldı');
-    expect(items[2]!.textContent).toContain(H.recent.unknownActor);
-    expect(items[2]!.textContent).not.toContain('hiddenID');
-    expect(items[2]!.textContent).not.toContain('Oturum açıldı');
-    expect(within(items[2]!).getByText(H.recent.outcomes.failure)).toBeTruthy();
-    expect(items[3]!.textContent).toContain('Oturum açıldı');
-    expect(items[4]!.querySelector('summary')!.textContent).toContain('İşlem tamamlandı');
-    expect(items[4]!.querySelector('code')!.textContent).toBe('future.unknown');
-    expect(within(region).getByRole('link', { name: H.recent.all }).getAttribute('href')).toBe(
-      ADMIN_PATHS.audit,
-    );
-  });
+  it.each([
+    [
+      'tr',
+      tr.admin.home.recent,
+      'Etkinlik kaydı oluşturuldu',
+      'Oturum açıldı',
+      '1 saat önce',
+      'İşlem tamamlandı',
+    ],
+    [
+      'en',
+      en.admin.home.recent,
+      'Event registration created',
+      'Signed in',
+      '1 hour ago',
+      'Action completed',
+    ],
+  ] as const)(
+    '%s son işlemler yalnız işlem, sonuç ve zamandan oluşur',
+    async (language, labels, registration, signIn, time, fallback) => {
+      locale = language;
+      const rows = [
+        audit({
+          action: 'events.registration.create',
+          ip: '203.0.113.7',
+          metadata: { note: 'privateNote' },
+        }),
+        audit({ action: 'identity.session.create', outcome: 'denied', actor: {} }),
+        audit({
+          action: 'identity.session.create',
+          outcome: 'failure',
+          actor: { user_id: 'hiddenID' },
+        }),
+        audit({ action: 'identity.session.create' }),
+        audit({ action: 'future.unknown' }),
+      ];
+      await draw(<RecentActivity rows={rows} now={new Date('2026-12-02T09:00:00Z')} />);
+      const region = screen.getByRole('region', { name: labels.title });
+      const items = within(region).getAllByRole('listitem');
+      expect(items).toHaveLength(rows.length);
+      expect(items[0]!.textContent).toContain(registration);
+      expect(within(items[1]!).getByText(labels.outcomes.denied)).toBeTruthy();
+      expect(items[1]!.textContent).not.toContain(signIn);
+      expect(within(items[2]!).getByText(labels.outcomes.failure)).toBeTruthy();
+      expect(items[2]!.textContent).not.toContain(signIn);
+      expect(items[3]!.textContent).toContain(signIn);
+      expect(items[4]!.textContent).toContain(fallback);
+      expect(within(region).getAllByText(time)).toHaveLength(rows.length);
+      expect(within(region).getByRole('link', { name: labels.all }).getAttribute('href')).toBe(
+        ADMIN_PATHS.audit,
+      );
+      expect(
+        region.querySelector(
+          'code, details, summary, button, [title], [role="tooltip"], li svg, li a, li [aria-label], li [aria-describedby]',
+        ),
+      ).toBeNull();
+      for (const row of rows) {
+        expect(region.innerHTML).not.toContain(row.action);
+        expect(region.innerHTML).not.toContain(row.event_id);
+      }
+      expect(region.innerHTML).not.toMatch(
+        /Ayşe Yönetici|hiddenID|203\.0\.113\.7|privateNote|Bilinmeyen kullanıcı|Unknown user|kimin yaptığı|actor information/i,
+      );
+    },
+  );
 
   it('son işlemler boşsa tek cümle', async () => {
     await draw(<RecentActivity rows={[]} />);

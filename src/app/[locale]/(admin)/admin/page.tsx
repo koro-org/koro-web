@@ -102,7 +102,7 @@ export default async function Page({
         {metricsData ? <HomeKpis metrics={metricsData} today={today} /> : null}
         {recent && !recent.ok ? (
           <HomeSection id="admin-home-recent" title={t('recent.title')}>
-            <HomeSectionError requestId={recent.requestId} />
+            <HomeSectionError />
           </HomeSection>
         ) : null}
         {recent?.ok && recent.value ? <RecentActivity rows={recent.value} /> : null}

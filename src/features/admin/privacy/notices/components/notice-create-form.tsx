@@ -150,6 +150,7 @@ export function NoticeCreateForm({
       <TextField name="title" required />
       <TextAreaField name="body_md" hint={t('bodyHint')} rows={16} required />
       <ReauthField kind={reauth} />
+      <p className="text-sm text-muted-foreground">{t('draftNote')}</p>
       <SubmitButton>{t('createSubmit')}</SubmitButton>
     </ApiForm>
   );

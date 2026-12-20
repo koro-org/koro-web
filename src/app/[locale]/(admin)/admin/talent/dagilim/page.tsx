@@ -26,7 +26,7 @@ export default async function Page({ params }: AdminRouteParams) {
       loadUniversityCatalog(locale),
     ]);
     return (
-      <AdminPage title={t('distribution.pageTitle')} intro={t('intro')}>
+      <AdminPage title={t('distribution.pageTitle')}>
         {state === 'closed' ? (
           <TalentClosed />
         ) : (

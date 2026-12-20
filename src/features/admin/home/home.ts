@@ -107,8 +107,14 @@ export function recentSearch(today: string) {
   };
 }
 
-export function recentRows(items: readonly AuditEventDTO[]): AuditEventDTO[] {
-  return items.filter((e) => e.action !== AUDIT_SEARCH_ACTION).slice(0, RECENT_ROWS);
+/** İşlem adı yalnız sunucuda çeviri seçmek için kullanılır. Kimlik ve kişi bilgileri özete taşınmaz. */
+export type RecentRow = Pick<AuditEventDTO, 'action' | 'outcome' | 'occurred_at'>;
+
+export function recentRows(items: readonly AuditEventDTO[]): RecentRow[] {
+  return items
+    .filter((e) => e.action !== AUDIT_SEARCH_ACTION)
+    .slice(0, RECENT_ROWS)
+    .map(({ action, outcome, occurred_at }) => ({ action, outcome, occurred_at }));
 }
 
 // --- Bölüm hatası (07 §4.10: "Yüklenemedi." + küçük istek kimliği) ---

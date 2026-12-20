@@ -69,7 +69,7 @@ export default async function Page({
     };
     const path = ADMIN_PATHS.reports;
     return (
-      <AdminPage title={t('title')} intro={t('intro')}>
+      <AdminPage title={t('title')} help={t('help')}>
         <FilterNav
           label={t('statusFilter')}
           path={path}

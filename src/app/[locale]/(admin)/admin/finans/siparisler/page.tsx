@@ -47,11 +47,7 @@ export default async function Page({
     ]);
     const current = { [STATUS_PARAM]: status, [ORG_PARAM]: orgId };
     return (
-      <AdminPage
-        title={t('title')}
-        intro={t('intro')}
-        list={{ path: ADMIN_PATHS.finance.orders, query: current }}
-      >
+      <AdminPage title={t('title')} list={{ path: ADMIN_PATHS.finance.orders, query: current }}>
         {orgId ? <p>{t('filtered')}</p> : null}
         <FilterNav
           label={t('statusFilter')}

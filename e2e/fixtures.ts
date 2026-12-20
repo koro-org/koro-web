@@ -2,6 +2,7 @@ import { faker } from '@faker-js/faker';
 import { http, HttpResponse, type HttpResponseResolver } from 'msw';
 
 import { addDays, dayKey } from '@/components/koro/dates';
+import { getAdminQueryAuditEventsMockHandler } from '@/lib/api/generated/endpoints/audit/audit.msw';
 import {
   getAdminListClubClaimsMockHandler,
   getGetClubMockHandler,
@@ -1838,6 +1839,24 @@ export const fixtureHandlers = [
   getAdminListSocialOptOutsMockHandler(SOCIAL_OPT_OUTS),
   getAdminListIngestSourcesMockHandler(({ request }) => matchSources(request)),
   getAdminGetProductMetricsMockHandler(PRODUCT_METRICS),
+  getAdminQueryAuditEventsMockHandler({
+    items: [
+      {
+        event_id: '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7f91',
+        action: 'identity.session.create',
+        actor: { display: 'Özet Test Kullanıcısı' },
+        occurred_at: NOW,
+        outcome: 'success',
+      },
+      {
+        event_id: '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7f92',
+        action: 'future.unknown',
+        actor: {},
+        occurred_at: NOW,
+        outcome: 'success',
+      },
+    ],
+  }),
   getGetClubStatsMockHandler(CLUB_STATS),
   getGetCompanyStatsMockHandler(COMPANY_STATS),
   getGetOrgHomeSummaryMockHandler(({ params }) =>

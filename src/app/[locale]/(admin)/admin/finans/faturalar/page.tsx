@@ -61,7 +61,7 @@ export default async function Page({
       [PAYOUT_PARAM]: payoutId,
     };
     return (
-      <AdminPage title={t('title')} intro={t('intro')}>
+      <AdminPage title={t('title')}>
         {orderId || payoutId ? <p>{t('filtered')}</p> : null}
         <FilterNav
           label={t('statusFilter')}

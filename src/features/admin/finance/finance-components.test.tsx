@@ -289,13 +289,13 @@ describe('PayoutSteps (dört göz + erken EFT)', () => {
     await u.click(screen.getByRole('button', { name: "EFT'yi kaydet" }));
     await u.click(screen.getByLabelText('Bu adımın geri alınamayacağını anladım.'));
     const paidAt = screen.getByLabelText('Paranın bankadan çıkışı');
-    expect(screen.queryByText(/dört göz tamamlanmadan/)).toBeNull();
+    expect(screen.queryByText(/ikinci onaydan önce/)).toBeNull();
     // 26 Ekim 11:00 İstanbul = 08:00Z, onaydan (09:00Z) önce.
     await u.type(paidAt, '2026-10-26T11:00');
-    expect(await screen.findByText(/dört göz tamamlanmadan yapılmış/)).toBeTruthy();
+    expect(await screen.findByText(/ikinci onaydan önce yapılmış/)).toBeTruthy();
     await u.clear(paidAt);
     await u.type(paidAt, '2026-10-26T13:00');
-    await vi.waitFor(() => expect(screen.queryByText(/dört göz tamamlanmadan/)).toBeNull());
+    await vi.waitFor(() => expect(screen.queryByText(/ikinci onaydan önce/)).toBeNull());
   });
 });
 
@@ -354,15 +354,15 @@ describe('BankAccountQueue (dört göz, kanıt)', () => {
       />,
     );
     const [own, verified, other] = screen.getAllByRole('article');
-    expect(within(own!).queryByRole('button', { name: 'Kontrol et (1. göz)' })).toBeNull();
+    expect(within(own!).queryByRole('button', { name: 'Belgeyi kontrol et' })).toBeNull();
     expect(within(own!).getByRole('button', { name: 'Reddet' })).toBeTruthy();
-    expect(within(verified!).queryByRole('button', { name: 'Onayla (2. göz)' })).toBeNull();
+    expect(within(verified!).queryByRole('button', { name: 'Hesabı onayla' })).toBeNull();
     expect(within(verified!).getByText(/Kontrolü sen yaptın/)).toBeTruthy();
     const u = userEvent.setup();
-    await u.click(within(other!).getByRole('button', { name: 'Onayla (2. göz)' }));
+    await u.click(within(other!).getByRole('button', { name: 'Hesabı onayla' }));
     await u.click(within(other!).getByLabelText('Bu adımın geri alınamayacağını anladım.'));
     await u.type(within(other!).getByLabelText('Mevcut parolan'), 'parola-123');
-    await u.click(within(other!).getAllByRole('button', { name: 'Onayla (2. göz)' }).at(-1)!);
+    await u.click(within(other!).getAllByRole('button', { name: 'Hesabı onayla' }).at(-1)!);
     expect(await screen.findByText(/Hesap onaylandı/)).toBeTruthy();
     expect(sent.calls[0]!.body).toEqual({ reauth: { password: 'parola-123' } });
     // Satırda yalnız maskeli IBAN.

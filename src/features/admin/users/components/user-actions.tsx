@@ -118,7 +118,13 @@ export function UserAccountActions({
         <ReasonAction
           id="admin-user-suspend"
           destructive
-          label={t('suspend')}
+          label={
+            pending.suspend
+              ? t('approveSuspend')
+              : hint.privileged
+                ? t('requestSuspend')
+                : t('suspend')
+          }
           field="reason"
           reasonLabel={t('reason')}
           hint={reasonHint}
@@ -150,7 +156,13 @@ export function UserAccountActions({
         <ReasonAction
           id="admin-user-revoke-sessions"
           destructive
-          label={t('revokeSessions')}
+          label={
+            pending.revoke_sessions
+              ? t('approveRevoke')
+              : hint.privileged
+                ? t('requestRevoke')
+                : t('revokeSessions')
+          }
           field="reason"
           reasonLabel={t('reason')}
           hint={reasonHint}
@@ -165,6 +177,13 @@ export function UserAccountActions({
       ) : null}
       {canHint(roles, 'userResetMfa') && user.mfa_enabled && !own.reset_mfa ? (
         <ResetMfa
+          label={
+            pending.reset_mfa
+              ? t('approveReset')
+              : hint.privileged
+                ? t('requestReset')
+                : t('resetMfa')
+          }
           userId={user.user_id}
           reauth={reauth}
           onDone={(request) => settle('reset_mfa', request)}
@@ -226,10 +245,12 @@ function PendingRequest({ request, me }: { request: AccountActionDTO; me: string
 const B = AdminResetUserMfaBody.shape;
 
 function ResetMfa({
+  label,
   userId,
   reauth,
   onDone,
 }: {
+  label: string;
   userId: string;
   reauth: ReauthKind;
   onDone: (request: AccountActionDTO | undefined) => void;
@@ -243,7 +264,7 @@ function ResetMfa({
   });
   return (
     <SectionCard aria-labelledby="admin-user-reset-mfa-title">
-      <h3 id="admin-user-reset-mfa-title">{t('resetMfa')}</h3>
+      <h3 id="admin-user-reset-mfa-title">{label}</h3>
       <AcknowledgeGate warning={t('resetMfaWarning')} label={t('resetMfaAck')}>
         <ApiForm
           id="admin-user-reset-mfa"
@@ -260,7 +281,7 @@ function ResetMfa({
         >
           <TextAreaField name="reason" hint={t('reasonHint')} rows={3} required />
           <ReauthField kind={reauth} />
-          <SubmitButton>{t('resetMfa')}</SubmitButton>
+          <SubmitButton>{label}</SubmitButton>
         </ApiForm>
       </AcknowledgeGate>
     </SectionCard>

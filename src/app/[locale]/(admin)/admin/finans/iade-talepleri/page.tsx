@@ -50,7 +50,7 @@ export default async function Page({
       ),
     ]);
     return (
-      <AdminPage title={t('title')} intro={t('intro')}>
+      <AdminPage title={t('title')} help={t('help')}>
         {orderId ? <p>{t('filtered')}</p> : null}
         <FilterNav
           label={t('statusFilter')}
