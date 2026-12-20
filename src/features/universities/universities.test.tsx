@@ -533,6 +533,7 @@ describe('/universiteler/[universite]', () => {
     );
     const { container } = await render(await DetailPage({ params: detailParams() }));
     expect(screen.getByText(T.noEvents)).toBeTruthy();
+    expect(screen.getAllByRole('link', { name: tr.follows.actions.follow })).toHaveLength(1);
     expect(screen.queryByRole('region', { name: T.clubsTitle })).toBeNull();
     expect(screen.queryByRole('group', { name: T.categoriesTitle })).toBeNull();
     expect(container.querySelector('details')).toBeNull();

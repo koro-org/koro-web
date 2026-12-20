@@ -55,15 +55,47 @@ describe('CvManager', () => {
     renderWithProviders(<CvManager cvs={[]} />);
     const user = userEvent.setup();
     await user.upload(screen.getByLabelText('CV dosyası'), pdf());
-    await user.click(screen.getByRole('checkbox', { name: "Bunu güncel CV'm yap" }));
+    expect(screen.getByText(/İlk CV’n otomatik olarak güncel olur/).textContent).toContain(
+      'Profiline erişim verdiğin şirketler bu dosyayı indirebilir',
+    );
+    expect(screen.queryByRole('checkbox')).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Yükle' }));
     await waitFor(() => expect(navigationMock.router.refresh).toHaveBeenCalled());
     expect(puts).toEqual([{ url: UPLOAD_URL, type: 'application/pdf', cookie: null }]);
     expect(api.create.bodies).toEqual([
       expect.objectContaining({ purpose: 'cv', content_type: 'application/pdf' }),
     ]);
-    expect(created.bodies).toEqual([{ file_id: FILE_ID, make_current: true }]);
+    expect(created.bodies).toEqual([{ file_id: FILE_ID, make_current: false }]);
   });
+
+  it.each([false, true])(
+    'sonraki CV yüklenirken güncel dosyayı değiştirmeyi öğrenci seçer (seçili: %s)',
+    async (makeCurrent) => {
+      const created = recorder();
+      const uploads = uploadHandlers();
+      const storage = vi.fn();
+      server.use(
+        http.put(UPLOAD_URL.split('?')[0]!, ({ request }) => {
+          storage(request.url, request.headers.get('content-type'), request.headers.get('cookie'));
+          return new HttpResponse(null, { status: 200 });
+        }),
+        ...uploads.handlers,
+        getCreateMyCvMockHandler(async (info) => (await created.record(info), cv())),
+      );
+      renderWithProviders(<CvManager cvs={[cv()]} />);
+      const user = userEvent.setup();
+      const choice = screen.getByRole('checkbox', { name: "Bunu güncel CV'm yap" });
+      expect((choice as HTMLInputElement).checked).toBe(false);
+      await user.upload(screen.getByLabelText('CV dosyası'), pdf());
+      if (makeCurrent) await user.click(choice);
+      expect((choice as HTMLInputElement).checked).toBe(makeCurrent);
+      await user.click(screen.getByRole('button', { name: 'Yükle' }));
+      await waitFor(() => expect(navigationMock.router.refresh).toHaveBeenCalledTimes(1));
+      expect(storage).toHaveBeenCalledExactlyOnceWith(UPLOAD_URL, 'application/pdf', null);
+      expect(uploads.complete.bodies).toHaveLength(1);
+      expect(created.bodies).toEqual([{ file_id: FILE_ID, make_current: makeCurrent }]);
+    },
+  );
 
   it('PDF dışı dosya istemcide durur, istek gitmez', async () => {
     const api = uploadHandlers();

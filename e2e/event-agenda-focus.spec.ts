@@ -2,8 +2,23 @@ import type { Locator } from '@playwright/test';
 
 import tr from '@/messages/tr.json' with { type: 'json' };
 
+import { UNIVERSITY_ID } from './fixtures';
 import { EVENT_KEY } from './routes';
 import { expect, loadedMain, test } from './test';
+
+test('üniversiteden gelen Hafta sonu seçimi şeritte tam görünür, odağı ve sayfayı taşımaz', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/etkinlikler?universite=${UNIVERSITY_ID}&tarih=hafta-sonu`);
+  const main = await loadedMain(page);
+  const weekend = main.getByRole('link', { name: tr.public.filters.dates.weekend, exact: true });
+  await expect(weekend).toHaveAttribute('aria-current', 'true');
+  await page.evaluate(() => document.fonts.ready);
+  await expect(weekend).toBeInViewport({ ratio: 1 });
+  await expect(weekend).not.toBeFocused();
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});
 
 /** Odak bağlantıdadır, halka ise etkinliklerde kartın, tarih satırında çipin çevresindedir. */
 async function expectVisibleFocus(link: Locator) {

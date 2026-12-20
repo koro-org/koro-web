@@ -58,7 +58,7 @@ export function OfferingListView({
   }
   return (
     <>
-      <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-4 p-0">
+      <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(280px,100%),1fr))] gap-4 p-0">
         {pages.items.map((o) => (
           <li key={o.offering_id} className="min-w-0">
             <PaketKarti offering={o} href={paths.offering(o.offering_id)} />
@@ -100,6 +100,7 @@ function PaketKarti({ offering: o, href }: { offering: OfferingCardDTO; href: st
           {t('vatNote', { vat: formatRateBp(o.vat_rate_bp) })}
         </span>
       </p>
+      <p className={ikincilClassName}>{t('feePreview')}</p>
       <p className="m-0 mt-auto flex flex-col items-start gap-2 pt-3">
         <DurumCipi ton={soldOut ? 'notr' : 'vurgu'}>
           {o.quantity_remaining === null

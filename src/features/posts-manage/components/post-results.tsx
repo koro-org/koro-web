@@ -115,10 +115,16 @@ export function PostResultsTable({
                     `${format.dateTime(new Date(post.published_at), { weekday: 'short', timeZone: 'Europe/Istanbul' })} ${format.dateTime(new Date(post.published_at), { day: 'numeric', month: 'short', timeZone: 'Europe/Istanbul' })}`
                   : '—'}
               </TableCell>
-              <TableCell label={t(`${s}.begeni`)} className="tabular-nums md:text-end">
+              <TableCell
+                label={t(`${s}.begeni`)}
+                className="text-muted-foreground tabular-nums md:text-end"
+              >
                 {format.number(post.like_count)}
               </TableCell>
-              <TableCell label={t(`${s}.kaydetme`)} className="tabular-nums md:text-end">
+              <TableCell
+                label={t(`${s}.kaydetme`)}
+                className="text-muted-foreground tabular-nums md:text-end"
+              >
                 {format.number(post.save_count)}
               </TableCell>
               <TableCell label={t(`${s}.gonderim`)}>

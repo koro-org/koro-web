@@ -27,6 +27,10 @@ export default async function Page({ params }: LocaleParams) {
     <>
       <HesapBaslik>{t('title')}</HesapBaslik>
       <HesapMetin>{t('what')}</HesapMetin>
+      <HesapMetin>{t('requestIntro')}</HesapMetin>
+      <HesapBaglanti>
+        <Link href={DATA_REQUESTS_PATH}>{t('requestLink')}</Link>
+      </HesapBaglanti>
       <HesapMetin>{t('when')}</HesapMetin>
       <DeletionCode />
       {contact ? (
@@ -40,9 +44,6 @@ export default async function Page({ params }: LocaleParams) {
           </a>
         </p>
       ) : null}
-      <HesapBaglanti>
-        <Link href={DATA_REQUESTS_PATH}>{t('requestLink')}</Link>
-      </HesapBaglanti>
       <HesapBaglanti>
         <Link href={LEGAL_PATHS.privacy_notice}>{t('noticeLink')}</Link>
       </HesapBaglanti>

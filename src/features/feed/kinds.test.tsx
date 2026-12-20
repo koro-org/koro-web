@@ -54,6 +54,7 @@ vi.mock('next-intl/server', () => ({
 const { canonicalKinds, KIND_FILTERS, kindsOf, MAX_KINDS, POST_KINDS, readKindFilter } =
   await import('./kinds');
 const { kindHref } = await import('./components/kind-nav');
+const { PostArticle } = await import('./components/post-list');
 // "Senin için fırsatlar" şeridi ayrı okuma; bu testler yalnız akışın tür süzgecini sınar.
 vi.mock('./components/opportunity-strip', () => ({ OpportunityStrip: () => null }));
 const { default: FeedPage } = await import('@/app/[locale]/(app)/duyurular/(liste)/page');
@@ -64,6 +65,47 @@ const params = Promise.resolve({ locale: 'tr' });
 beforeEach(() => {
   incoming.headers = new Headers({ cookie: '__Host-koro_session=tok' });
   redirects.length = 0;
+});
+
+describe('duyuru başlığı ve içeriği', () => {
+  const text = 'Bahar şenliği başvuruları cuma günü kapanıyor.';
+  function post(title: string, marks: object[] = []) {
+    return publicPost({
+      title,
+      body_json: {
+        type: 'doc',
+        content: [{ type: 'paragraph', content: [{ type: 'text', text, marks }] }],
+      },
+    });
+  }
+
+  it.each([text, 'Bahar şenliği başvuruları cuma...'])(
+    'aynı metin bir kez ve eksiksiz bağlantı olarak görünür: %s',
+    async (title) => {
+      renderWithProviders(await PostArticle({ post: post(title), link: true }));
+      const heading = screen.getByRole('heading', { name: text });
+      expect(within(heading).getByRole('link', { name: text })).toBeTruthy();
+      expect(screen.getAllByText(text)).toHaveLength(1);
+    },
+  );
+
+  it.each(['Bahar şenliği', 'Bahar şenliği…', 'Bahar şenliği tarihleri değişti...'])(
+    'özgün veya belirsiz başlık ve gövde korunur: %s',
+    async (title) => {
+      renderWithProviders(await PostArticle({ post: post(title), headingLevel: 1 }));
+      expect(screen.getByRole('heading', { name: title, level: 1 })).toBeTruthy();
+      expect(screen.getByText(text)).toBeTruthy();
+    },
+  );
+
+  it('aynı metin bir bağlantıysa gövdeyi korur', async () => {
+    const href = 'https://example.org/etkinlik';
+    renderWithProviders(
+      await PostArticle({ post: post(text, [{ type: 'link', attrs: { href } }]), headingLevel: 1 }),
+    );
+    expect(screen.getByRole('heading', { name: text, level: 1 })).toBeTruthy();
+    expect(screen.getByRole('link', { name: text }).getAttribute('href')).toBe(href);
+  });
 });
 
 describe('tür süzgeci (saf)', () => {

@@ -178,15 +178,13 @@ describe('öğrenci paneli özeti', () => {
     expect(card(S.requestsTitle).getByRole('link', { name: S.allRequests })).toBeTruthy();
   });
 
-  it('doğrulaması olmayan öğrencide gizlilik kartı doğrulamaya yönlendirir, hata saymaz', async () => {
+  it('doğrulaması olmayan öğrencide gizlilik kartı gerekçeyi gösterir, eylemi tekrarlamaz', async () => {
     allOk();
     server.use(problem('get', PRIVACY, { status: 403, code: 'students.verification_required' }));
     await draw(<StudentSummary isMinor={false} />);
     const status = card(S.privacyTitle);
     expect(status.getByText(S.privacyUnverified)).toBeTruthy();
-    expect(status.getByRole('link', { name: S.privacyVerifyLink }).getAttribute('href')).toBe(
-      '/profil/ogrenci-dogrulama',
-    );
+    expect(status.queryByRole('link')).toBeNull();
     expect(screen.queryByText(S.failed)).toBeNull();
   });
 
@@ -241,6 +239,38 @@ describe('panel', () => {
     );
     expect(screen.getByRole('region', { name: S.privacyTitle })).toBeTruthy();
   });
+
+  it.each([false, true])(
+    'e-posta doğrulanmış, öğrencilik ayrı ve tek işlem var (incelemede: %s)',
+    async (pending) => {
+      allOk();
+      server.use(problem('get', PRIVACY, { status: 403, code: 'students.verification_required' }));
+      await draw(
+        <Dashboard
+          me={me({
+            signup_persona: 'student',
+            email_verified_at: '2026-10-01T00:00:00Z',
+            student: { status: 'none' } as MeDTO['student'],
+          })}
+          edu={pending ? { status: 'pending' } : null}
+        />,
+      );
+      const labels = tr.profile.dashboard;
+      const account = card(labels.accountTitle);
+      expect(account.getByText(/tarihinde doğrulandı/)).toBeTruthy();
+      expect(account.getByText(labels.studentFeatures)).toBeTruthy();
+      const verify = account.getByRole('link', {
+        name: pending ? labels.studentTrack : labels.studentVerifyLink,
+      });
+      expect(verify.getAttribute('href')).toBe('/profil/ogrenci-dogrulama');
+      expect(
+        screen
+          .getAllByRole('link')
+          .filter((link) => link.getAttribute('href') === '/profil/ogrenci-dogrulama'),
+      ).toEqual([verify]);
+      expect(!!account.queryByText(labels.studentPending)).toBe(pending);
+    },
+  );
 
   it('öğrenci olmayan hesapta özet ve okuması yok', async () => {
     // Özet okuması olsaydı işlenmeyen istek testi kırardı (`test/msw.ts`).

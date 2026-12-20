@@ -22,7 +22,7 @@ import {
 } from '@/lib/api/generated/endpoints/orgs/orgs';
 import { ListOrgMembersStatus } from '@/lib/api/generated/model';
 
-export const generateMetadata = orgTitle('members');
+export const generateMetadata = orgTitle('universityMembers');
 
 const STATUSES = Object.values(ListOrgMembersStatus);
 
@@ -52,7 +52,7 @@ export default async function Page({
     const query = { [STATUS_PARAM]: status, [ROLE_PARAM]: role };
     return (
       <KurumListeSayfasi>
-        <PanelBaslik>{t('title')}</PanelBaslik>
+        <PanelBaslik>{tUni('title')}</PanelBaslik>
         <Ikincil>{tUni('intro')}</Ikincil>
         <FilterNav
           label={t('statusFilter')}
@@ -62,7 +62,7 @@ export default async function Page({
           query={query}
           options={[
             { label: t('allStatuses') },
-            ...STATUSES.map((value) => ({ value, label: t(`filters.${value}`) })),
+            ...STATUSES.map((value) => ({ value, label: tUni(`filters.${value}`) })),
           ]}
         />
         <FilterNav
@@ -80,7 +80,7 @@ export default async function Page({
         <MemberListView
           orgId={ctx.orgId}
           kind="university"
-          actor={{ role: ctx.role, platformAdmin: ctx.platformAdmin }}
+          actor={{ role: ctx.role, platformAdmin: ctx.platformAdmin, userId: ctx.userId }}
           filter={filter}
           first={first}
         />

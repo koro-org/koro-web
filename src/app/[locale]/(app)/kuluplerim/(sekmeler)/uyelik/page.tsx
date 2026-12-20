@@ -49,6 +49,8 @@ export default async function Page(props: ListPageProps) {
       <KulupSatirlari>
         {page.items.map((m) => {
           const pending = m.status === 'pending';
+          const university = m.status === 'active' && m.org.kind === 'university';
+          const action = pending ? 'withdraw' : university ? 'stepDown' : 'leave';
           return (
             <KulupSatiri
               key={m.membership_id}
@@ -63,13 +65,14 @@ export default async function Page(props: ListPageProps) {
                   <MeOnayDugmesi
                     action={{ kind: 'leaveMembership', membershipId: m.membership_id }}
                     labels={{
-                      trigger: t(pending ? 'myClubs.withdraw.trigger' : 'myClubs.leave.trigger'),
-                      title: t(pending ? 'myClubs.withdraw.title' : 'myClubs.leave.title'),
-                      description: t(
-                        pending ? 'myClubs.withdraw.description' : 'myClubs.leave.description',
-                      ),
-                      confirm: t(pending ? 'myClubs.withdraw.trigger' : 'myClubs.leave.trigger'),
-                      done: t(pending ? 'myClubs.withdraw.done' : 'myClubs.leave.done'),
+                      trigger: t(`myClubs.${action}.trigger`),
+                      title: t(`myClubs.${action}.title`, { name: m.org.name }),
+                      description:
+                        university && m.role === 'university_rep'
+                          ? t('myClubs.stepDown.representative')
+                          : t(`myClubs.${action}.description`),
+                      confirm: t(`myClubs.${action}.trigger`),
+                      done: t(`myClubs.${action}.done`),
                     }}
                   />
                 )

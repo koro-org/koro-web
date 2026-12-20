@@ -8,10 +8,10 @@ import { Ikincil, PanelBaslik, PanelSayfa, YalinKart } from '@/components/koro/p
 import { LinkTabs } from '@/components/ui/link-tabs';
 import { Badge, statusBadgeVariant } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
-import { SectionCard } from '@/components/ui/card';
-import { DescriptionList } from '@/components/ui/description-list';
 import { DuyuruKarti } from '@/features/company/insights/cards';
 import { companyAdminHint } from '@/features/company/roles';
+import { RichText } from '@/features/events/components/rich-text';
+import { toRichBlocks } from '@/features/events/rich-text';
 import { fetchMine } from '@/features/me/server/fetch';
 import { enumParam, ORG_PAGE_SIZE, type SearchParams, STATUS_PARAM } from '@/features/org/list';
 import type { OrgContext } from '@/features/org/server/context';
@@ -197,7 +197,6 @@ export async function renderTargetedPost(ctx: OrgContext): Promise<ReactNode> {
       <PanelSayfa>
         <PanelBaslik>{t('targetedTitle')}</PanelBaslik>
         <YalinKart className="gap-4 [&>form]:mb-0">
-          <Ikincil>{t('targetedIntro')}</Ikincil>
           <CreateTargetedPostForm
             orgId={ctx.orgId}
             kind={ctx.kind}
@@ -272,6 +271,7 @@ export async function renderPost(
 ): Promise<ReactNode> {
   const { ctx, post } = await openPostPage(params, kind);
   const actions = postActions(post.data);
+  const body = actions.edit ? toRichBlocks(post.data.body_json) : [];
   const [t, stats, events] = await Promise.all([
     getTranslations('postsManage'),
     actions.edit
@@ -291,46 +291,48 @@ export async function renderPost(
         >
           {post.data.title || t(`form.kinds.${post.data.kind}`)}
         </PanelBaslik>
-        <YalinKart className="gap-4">
-          <DescriptionList className="mb-0">
-            <dt>{t('list.status')}</dt>
-            <dd>
-              <Badge variant={statusBadgeVariant(post.data.status)}>
-                {t(`statuses.${post.data.status}`)}
-              </Badge>
-            </dd>
-            <dt>{t('list.audience')}</dt>
-            <dd>{t(`audienceKinds.${post.data.audience_kind}`)}</dd>
-            {post.data.reason_code ? (
-              <>
-                <dt>{t('list.moderation')}</dt>
-                <dd>
-                  <code>{post.data.reason_code}</code>
-                </dd>
-              </>
-            ) : null}
-          </DescriptionList>
-          <DispatchLink orgId={ctx.orgId} kind={kind} dispatchId={post.data.dispatch_id} />
-          <PostRowActions
-            orgId={ctx.orgId}
-            kind={kind}
-            post={toPostRow(post.data)}
-            removedHref={ctx.paths.posts}
-          />
-        </YalinKart>
-        {stats ? <PostStats stats={stats} /> : null}
-        {actions.edit ? (
-          <SectionCard aria-labelledby="post-edit-title">
-            <h2 id="post-edit-title">{t('editTitle')}</h2>
-            <EditPostForm
-              orgId={ctx.orgId}
-              kind={kind}
-              post={post.data}
-              etag={post.etag}
-              events={events}
-            />
-          </SectionCard>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <Badge variant={statusBadgeVariant(post.data.status)}>
+            {t(`statuses.${post.data.status}`)}
+          </Badge>
+          <span>{t(`audienceKinds.${post.data.audience_kind}`)}</span>
+          {stats ? <PostStats stats={stats} /> : null}
+        </div>
+        {post.data.reason_code ? (
+          <p>
+            {t('list.moderation')} · <code>{post.data.reason_code}</code>
+          </p>
         ) : null}
+        {actions.edit ? (
+          <>
+            {body.length > 0 ? (
+              <section className="wrap-anywhere">
+                <h2 className="sr-only">{t('form.body')}</h2>
+                <RichText blocks={body} />
+              </section>
+            ) : null}
+            {post.data.event ? <p>{post.data.event.title}</p> : null}
+            <details>
+              <summary className="cursor-pointer py-3 font-semibold text-primary">
+                {t('editTitle')}
+              </summary>
+              <EditPostForm
+                orgId={ctx.orgId}
+                kind={kind}
+                post={post.data}
+                etag={post.etag}
+                events={events}
+              />
+            </details>
+          </>
+        ) : null}
+        <DispatchLink orgId={ctx.orgId} kind={kind} dispatchId={post.data.dispatch_id} />
+        <PostRowActions
+          orgId={ctx.orgId}
+          kind={kind}
+          post={toPostRow(post.data)}
+          removedHref={ctx.paths.posts}
+        />
       </PanelSayfa>
     </main>
   );

@@ -1,7 +1,7 @@
 'use client';
 
 import { TriangleAlertIcon, CircleAlertIcon } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
 import { esikAltiDokusu } from '@/components/koro/grafik/grafik';
@@ -26,7 +26,9 @@ export function SayimKarti({
   empty,
   pending,
   result,
-  unchanged,
+  saved,
+  countedAt,
+  changed,
   tooSmall,
   exhausted,
   errorText,
@@ -39,7 +41,9 @@ export function SayimKarti({
   empty: boolean;
   pending: boolean;
   result: Estimate | undefined;
-  unchanged: boolean;
+  saved: boolean;
+  countedAt?: string;
+  changed: boolean;
   tooSmall: boolean;
   exhausted: boolean;
   errorText?: string;
@@ -50,6 +54,8 @@ export function SayimKarti({
   actions?: ReactNode;
 }) {
   const t = useTranslations('outreach.count');
+  const format = useFormatter();
+  const unchanged = result !== undefined;
   const unchangedId = 'sayim-degismedi';
   const kapali = blocked || empty || unchanged || exhausted;
   const sayi = 'm-0 text-[28px] leading-[34px] font-bold tracking-[-0.02em] tabular-nums';
@@ -85,21 +91,6 @@ export function SayimKarti({
         <p role="alert" className="m-0 panel-govde-kucuk text-foreground">
           {t('aside.tooSmallBody')}
         </p>
-      </>
-    );
-  } else if (exhausted) {
-    govde = (
-      <>
-        <p className={cn(sayi, 'text-muted-foreground')}>—</p>
-        <div role="alert" className="flex items-start gap-3">
-          <CircleAlertIcon aria-hidden="true" className="size-6 shrink-0 text-destructive" />
-          <div className="flex flex-col gap-0.5">
-            <p className="m-0 text-[15px] leading-[22px] font-bold">{t('aside.exhausted')}</p>
-            <p className="m-0 panel-govde-kucuk text-muted-foreground">
-              {t('aside.exhaustedBody')}
-            </p>
-          </div>
-        </div>
       </>
     );
   } else if (result?.key === 'belowThreshold') {
@@ -144,11 +135,35 @@ export function SayimKarti({
       className="flex flex-col gap-3 rounded-2xl bg-card px-6 py-5 ring-1 ring-border ring-inset lg:sticky lg:top-20"
     >
       <p id="sayim-etiket" className="m-0 panel-govde-kucuk font-semibold text-muted-foreground">
-        {t('aside.label')}
+        {saved ? t('aside.saved') : t('aside.label')}
       </p>
       {govde}
+      {countedAt ? (
+        <time dateTime={countedAt} className="panel-govde-kucuk text-muted-foreground">
+          {format.dateTime(new Date(countedAt), {
+            dateStyle: 'medium',
+            timeZone: 'Europe/Istanbul',
+          })}
+        </time>
+      ) : null}
+      {changed && !pending ? (
+        <p role="status" className="m-0 panel-govde-kucuk">
+          {t('aside.changed')}
+        </p>
+      ) : null}
+      {exhausted ? (
+        <div role="alert" className="flex items-start gap-3">
+          <CircleAlertIcon aria-hidden="true" className="size-6 shrink-0 text-destructive" />
+          <div className="flex flex-col gap-0.5">
+            <p className="m-0 text-[15px] leading-[22px] font-bold">{t('aside.exhausted')}</p>
+            <p className="m-0 panel-govde-kucuk text-muted-foreground">
+              {t('aside.exhaustedBody')}
+            </p>
+          </div>
+        </div>
+      ) : null}
+      <p className="m-0 panel-govde-kucuk text-muted-foreground">{t('aside.budget')}</p>
       <div className="flex flex-wrap items-center gap-3">
-        {actions}
         <button
           type="button"
           onClick={() => {
@@ -159,19 +174,23 @@ export function SayimKarti({
           aria-describedby={
             [waitId, unchanged ? unchangedId : undefined].filter(Boolean).join(' ') || undefined
           }
-          className={buttonVariants({ variant: 'secondary' })}
+          className={buttonVariants({
+            variant: 'secondary',
+            className: 'h-auto whitespace-normal',
+          })}
         >
           {pending ? (
             <>
               <UcSes animated size="xs" />
               {t('counting')}
             </>
-          ) : result ? (
+          ) : result || changed ? (
             t('aside.recount')
           ) : (
             t('aside.count')
           )}
         </button>
+        {actions}
       </div>
       {wait}
       {unchanged ? (
@@ -180,7 +199,6 @@ export function SayimKarti({
         </p>
       ) : null}
       <p className="m-0 panel-govde-kucuk text-muted-foreground">{t('aside.privacy')}</p>
-      <p className="m-0 panel-govde-kucuk text-muted-foreground">{t('aside.budget')}</p>
     </aside>
   );
 }

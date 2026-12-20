@@ -114,11 +114,14 @@ function providers() {
   return wrap;
 }
 
+const question = 'Neden katılmak istiyorsun? (zorunlu)';
+const optionalConsent = `${notice.title} (isteğe bağlı)`;
+
 async function openForm() {
   const user = userEvent.setup();
   renderWithProviders(<EventRegistration eventId={EVENT_ID} summary={SUMMARY} />);
-  await user.click(screen.getByRole('button', { name: 'Kayıt ol' }));
-  await screen.findByLabelText('Neden katılmak istiyorsun?');
+  await user.click(screen.getByRole('button', { name: 'Etkinliğe kaydol' }));
+  await screen.findByLabelText(question);
   return user;
 }
 
@@ -128,7 +131,7 @@ describe('EventRegistration', () => {
     const returnPath = `/etkinlikler/${EVENT_ID}-go-atolyesi`;
     const action = await RegistrationAction({ eventId: EVENT_ID, returnPath, summary: SUMMARY });
     renderWithProviders((await resolveServerTree(action)) as ReactElement);
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Kayıt ol' }));
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Etkinliğe kaydol' }));
     const links = within(await screen.findByRole('dialog')).getAllByRole('link');
     expect(links.map((link) => link.getAttribute('href'))).toEqual(
       ['/giris', '/kayit'].map(
@@ -174,7 +177,7 @@ describe('EventRegistration', () => {
           <EventRegistration eventId={EVENT_ID} summary={SUMMARY} />
         </>,
       );
-      await screen.findByLabelText('Neden katılmak istiyorsun?');
+      await screen.findByLabelText(question);
       expect(screen.getAllByRole('dialog')).toHaveLength(1);
       expect(within(screen.getByRole('dialog')).getByText(SUMMARY.title)).toBeTruthy();
       expect(window.location.hash).toBe('');
@@ -197,7 +200,7 @@ describe('EventRegistration', () => {
     );
     expect(screen.getByText('Bekleme listesinde')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Bekleme listesinden çık' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Kayıt ol' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Etkinliğe kaydol' })).toBeNull();
   });
 
   it('bekleme listesinde sıra yazar (BE-242)', () => {
@@ -220,7 +223,7 @@ describe('EventRegistration', () => {
       }),
     );
     const user = await openForm();
-    await user.type(screen.getByLabelText('Neden katılmak istiyorsun?'), 'Merak ediyorum.');
+    await user.type(screen.getByLabelText(question), 'Merak ediyorum.');
     await user.click(screen.getByRole('button', { name: 'Kaydı tamamla' }));
     expect((await screen.findByRole('alert')).textContent).toContain('Kaydın alınmadı.');
   });
@@ -254,7 +257,7 @@ describe('EventRegistration', () => {
       />,
     );
     expect(screen.getByRole('button', { name: 'Bekleme listesine gir' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Kayıt ol' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Etkinliğe kaydol' })).toBeNull();
     expect(screen.getByText('Dolu')).toBeTruthy();
     expect(screen.getByText('Kontenjan doldu')).toBeTruthy();
   });
@@ -265,24 +268,68 @@ describe('EventRegistration', () => {
     const user = await openForm();
     expect(screen.getByText(/Neden soruyoruz: Başvuruları değerlendirmek için/)).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'M' })).toBeTruthy();
-    const consent = screen.getByRole('checkbox', { name: notice.title }) as HTMLInputElement;
+    expect(screen.getByRole('radiogroup', { name: 'Tişört bedeni (isteğe bağlı)' })).toBeTruthy();
+    const consent = screen.getByRole('checkbox', { name: optionalConsent }) as HTMLInputElement;
     expect(consent.checked).toBe(false);
 
     await user.click(screen.getByRole('button', { name: 'Kaydı tamamla' }));
-    const summary = await screen.findByRole('alert');
-    expect(
-      within(summary).getByText(/Neden katılmak istiyorsun\?: Bu alanı doldurun\./),
-    ).toBeTruthy();
+    expect(await screen.findByText('Bu alanı doldurun.')).toBeTruthy();
+    expect(screen.getByLabelText(question)).toBe(document.activeElement);
+    expect(screen.queryByRole('alert')).toBeNull();
     expect(calls).toEqual([]);
+  });
+
+  it('şema seçimi zorunlu kıldığında tek uyarı görünür ve ilk seçeneğe odaklanılır', async () => {
+    server.use(
+      getGetEventFormMockHandler({
+        ...eventForm,
+        answers_schema: { ...eventForm.answers_schema, required: ['motivation', 'tshirt'] },
+      }),
+    );
+    const calls = recordRegistration();
+    const user = await openForm();
+    await user.type(screen.getByLabelText(question), 'Merak ediyorum.');
+    await user.click(screen.getByRole('button', { name: 'Kaydı tamamla' }));
+    const group = screen.getByRole('radiogroup', { name: 'Tişört bedeni (zorunlu)' });
+    const warning = await screen.findByText('Bir seçenek seçin.');
+    expect(group.getAttribute('aria-describedby')).toContain(warning.id);
+    expect(document.activeElement).toBe(within(group).getByRole('radio', { name: 'S' }));
+    expect(calls).toEqual([]);
+  });
+
+  it('uzun formda hata özeti, ilgili soruya dönme bağlantısını korur', async () => {
+    const fields = ['motivation', 'interest', 'experience', 'details'].map((key, index) => ({
+      key,
+      type: 'short_text' as const,
+      required: true,
+      label: { tr: index === 0 ? 'Neden katılmak istiyorsun?' : `Soru ${index + 1}` },
+    }));
+    server.use(
+      getGetEventFormMockHandler({
+        ...eventForm,
+        schema: { schema_version: 1, fields },
+        answers_schema: {
+          type: 'object',
+          properties: Object.fromEntries(fields.map(({ key }) => [key, { type: 'string' }])),
+          required: fields.map(({ key }) => key),
+        },
+      }),
+    );
+    const user = await openForm();
+    await user.click(screen.getByRole('button', { name: 'Kaydı tamamla' }));
+    const summary = await screen.findByRole('alert');
+    expect(within(summary).getAllByRole('link')).toHaveLength(4);
+    await user.click(within(summary).getByRole('link', { name: /Soru 4/ }));
+    expect(document.activeElement).toBe(screen.getByLabelText('Soru 4 (zorunlu)'));
   });
 
   it('gövde: yanıtlar + "evet" rızasının kanıtı + Idempotency-Key; sonuç duyurulur', async () => {
     server.use(getGetEventFormMockHandler(eventForm));
     const calls = recordRegistration();
     const user = await openForm();
-    await user.type(screen.getByLabelText('Neden katılmak istiyorsun?'), 'Go öğrenmek');
+    await user.type(screen.getByLabelText(question), 'Go öğrenmek');
     await user.click(screen.getByRole('radio', { name: 'M' }));
-    await user.click(screen.getByRole('checkbox', { name: notice.title }));
+    await user.click(screen.getByRole('checkbox', { name: optionalConsent }));
     await user.click(screen.getByRole('button', { name: 'Kaydı tamamla' }));
 
     expect(await screen.findByText('Kaydın tamam.')).toBeTruthy();
@@ -311,9 +358,9 @@ describe('EventRegistration', () => {
       }),
     );
     const user = await openForm();
-    await user.type(screen.getByLabelText('Neden katılmak istiyorsun?'), 'x');
+    await user.type(screen.getByLabelText(question), 'x');
     await user.click(screen.getByRole('button', { name: 'Kaydı tamamla' }));
-    const field = screen.getByLabelText('Neden katılmak istiyorsun?');
+    const field = screen.getByLabelText(question);
     await vi.waitFor(() => expect(field.getAttribute('aria-invalid')).toBe('true'));
     expect(screen.queryByText('contains control characters')).toBeNull();
   });
@@ -327,7 +374,7 @@ describe('EventRegistration', () => {
       }),
     );
     const user = await openForm();
-    await user.type(screen.getByLabelText('Neden katılmak istiyorsun?'), 'x');
+    await user.type(screen.getByLabelText(question), 'x');
     await user.click(screen.getByRole('button', { name: 'Kaydı tamamla' }));
     expect(await screen.findByText(/öğrenci doğrulaması gerekiyor/)).toBeTruthy();
   });
@@ -345,14 +392,14 @@ describe('EventRegistration', () => {
     );
     const user = userEvent.setup();
     renderWithProviders(<EventRegistration eventId={EVENT_ID} summary={SUMMARY} />);
-    await user.click(screen.getByRole('button', { name: 'Kayıt ol' }));
+    await user.click(screen.getByRole('button', { name: 'Etkinliğe kaydol' }));
     expect(await screen.findByText(/web'de doldurulamıyor/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Kaydı tamamla' })).toBeNull();
   });
 });
 
-/** WEB-151: canlı görünen ama dinlemeyen "Kayıt ol" yok; tıklama kaybolacağına düğme hazır olana dek kapalıdır. */
-describe('Kayıt ol düğmesi hazır olmadan açık görünmez', () => {
+/** WEB-151: canlı görünen ama dinlemeyen "Etkinliğe kaydol" yok; tıklama kaybolacağına düğme hazır olana dek kapalıdır. */
+describe('Etkinliğe kaydol düğmesi hazır olmadan açık görünmez', () => {
   it('oturum okunurken yedek: aynı düğme kapalı, pencere tetikleyicisi değil; satır ve rozet yerinde', async () => {
     const boundary = await RegistrationAction({
       eventId: EVENT_ID,
@@ -393,7 +440,7 @@ describe('Kayıt ol düğmesi hazır olmadan açık görünmez', () => {
     await act(async () => {
       render(wrap(ui), { container, hydrate: true });
     });
-    const button = screen.getByRole('button', { name: 'Kayıt ol' });
+    const button = screen.getByRole('button', { name: 'Etkinliğe kaydol' });
     expect(button).toHaveProperty('disabled', false);
     await userEvent.setup().click(button);
     expect(await screen.findByRole('dialog', { name: 'Etkinlik Kaydı' })).toBeTruthy();

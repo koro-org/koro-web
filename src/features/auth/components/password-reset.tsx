@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { useWatch } from 'react-hook-form';
 import { z } from 'zod';
 
 import { ApiForm } from '@/components/forms/api-form';
@@ -31,6 +32,7 @@ import { filled } from '@/lib/forms/schema';
 import { useApiForm, useKeyTranslator } from '@/lib/forms/use-api-form';
 import { LOGIN_PATH } from '@/lib/routes';
 
+import { accountEmail } from '../account-fields';
 import { clearHashToken, useHashToken } from '../hash-token';
 import { rememberRegistration, takeRegistrationPath } from '../pending-registration';
 import { HesapBaglanti, HesapBaslik, HesapDurumu, HesapMetin, metinDugmeClassName } from './hesap';
@@ -51,12 +53,14 @@ import { HesapBaglanti, HesapBaslik, HesapDurumu, HesapMetin, metinDugmeClassNam
  */
 type View = 'auto' | 'request' | 'invalid' | 'done' | 'linkDone';
 
-export function PasswordReset() {
+export function PasswordReset({ returnTo }: { returnTo?: string } = {}) {
   const t = useTranslations('auth.reset');
   const verify = useTranslations('auth.verify');
   const token = useHashToken();
   const [view, setView] = useState<View>('auto');
   const [next, setNext] = useState<string>();
+  const target = next ?? returnTo;
+  const login = target ? { pathname: LOGIN_PATH, query: { next: target } } : LOGIN_PATH;
   const button = buttonVariants({ className: 'w-full' });
   const request = () => {
     clearHashToken();
@@ -72,10 +76,7 @@ export function PasswordReset() {
         headingRef={focusOnMount}
         role="status"
         action={
-          <Link
-            href={next ? { pathname: LOGIN_PATH, query: { next } } : LOGIN_PATH}
-            className={button}
-          >
+          <Link href={login} className={button}>
             {next ? verify('returnToEvent') : t('loginLink')}
           </Link>
         }
@@ -122,23 +123,34 @@ export function PasswordReset() {
       </>
     );
   }
-  return <ResetRequest focus={view === 'request'} onDone={() => setView('done')} />;
+  return <ResetRequest login={login} focus={view === 'request'} onDone={() => setView('done')} />;
 }
 
 const requestSchema = z.object({
-  email: filled(RequestPasswordResetBody.shape.email),
+  email: accountEmail(RequestPasswordResetBody.shape.email),
   channel: RequestPasswordResetBody.shape.channel,
 });
 
 type Requested = { channel: 'email' | 'sms'; email: string };
 
-function ResetRequest({ focus, onDone }: { focus: boolean; onDone: () => void }) {
+type LoginTarget = string | { pathname: string; query: { next: string } };
+
+function ResetRequest({
+  focus,
+  onDone,
+  login,
+}: {
+  focus: boolean;
+  onDone: () => void;
+  login: LoginTarget;
+}) {
   const t = useTranslations('auth');
   const [requested, setRequested] = useState<Requested>();
   // SMS adımlarından istek formuna dönüldü: başlık odak alır (düğme ekrandan kalktı). Form değerleri (adres, kanal)
   // react-hook-form'da kalır; yeniden istemek tek tık.
   const [restarted, setRestarted] = useState(false);
   const form = useApiForm(requestSchema, { email: '', channel: 'email' });
+  const sms = useWatch({ control: form.control, name: 'channel' }) === 'sms';
   // Yeniden gönderim (kod ekranında) aynı adresle ve ilk gönderimin geri sayımıyla.
   const smsEmail = requested?.channel === 'sms' ? requested.email : '';
   const resend = useSmsResend({
@@ -146,7 +158,7 @@ function ResetRequest({ focus, onDone }: { focus: boolean; onDone: () => void })
   });
 
   if (requested?.channel === 'email') {
-    return <EmailSent email={requested.email} />;
+    return <EmailSent login={login} email={requested.email} />;
   }
   if (requested?.channel === 'sms') {
     return (
@@ -167,9 +179,10 @@ function ResetRequest({ focus, onDone }: { focus: boolean; onDone: () => void })
         {t('reset.title')}
       </HesapBaslik>
       <ApiForm
+        errorFocus="firstField"
         id="reset-request"
         form={form}
-        labels={{ email: t('fields.email'), channel: t('reset.channel') }}
+        labels={{ email: t('reset.email'), channel: t('reset.channel') }}
         submit={async (data) => okData(await requestPasswordReset(data))}
         onSuccess={(_, values) => {
           rememberRegistration();
@@ -180,22 +193,24 @@ function ResetRequest({ focus, onDone }: { focus: boolean; onDone: () => void })
         <TextField name="email" type="email" autoComplete="email" spellCheck={false} required />
         <RadioGroup
           name="channel"
+          appearance="satir"
+          hint={t(sms ? 'reset.smsHint' : 'reset.emailHint')}
           options={[
             { value: 'email', label: t('reset.channelEmail') },
             { value: 'sms', label: t('reset.channelSms') },
           ]}
         />
-        <SubmitButton>{t('reset.requestSubmit')}</SubmitButton>
+        <SubmitButton>{t(sms ? 'reset.smsSubmit' : 'reset.requestSubmit')}</SubmitButton>
       </ApiForm>
       <HesapBaglanti>
-        <Link href={LOGIN_PATH}>{t('reset.backToLogin')}</Link>
+        <Link href={login}>{t('reset.backToLogin')}</Link>
       </HesapBaglanti>
     </>
   );
 }
 
 /** "E-postanı kontrol et." (sonuç her durumda aynı) + aynı adrese yeniden gönder + "Giriş yap". */
-function EmailSent({ email }: { email: string }) {
+function EmailSent({ email, login }: { email: string; login: LoginTarget }) {
   const t = useTranslations('auth.reset');
   const action = useApiAction();
   const { tk } = useKeyTranslator();
@@ -219,7 +234,7 @@ function EmailSent({ email }: { email: string }) {
       </button>
       {action.errorKey ? <FieldError role="alert">{tk(action.errorKey)}</FieldError> : null}
       <HesapBaglanti>
-        <Link href={LOGIN_PATH}>{t('loginLink')}</Link>
+        <Link href={login}>{t('loginLink')}</Link>
       </HesapBaglanti>
     </>
   );
@@ -352,6 +367,7 @@ function SmsCodeStep({
       <HesapBaslik headingRef={focusOnMount}>{t('reset.smsTitle')}</HesapBaslik>
       <HesapMetin role="status">{t('reset.smsSentBody')}</HesapMetin>
       <ApiForm
+        errorFocus="firstField"
         id="reset-sms-code"
         form={form}
         labels={{ code: t('fields.smsCode') }}
@@ -401,6 +417,7 @@ function SmsNewPassword({
     <>
       <HesapBaslik headingRef={focusOnMount}>{t('newTitle')}</HesapBaslik>
       <ApiForm
+        errorFocus="firstField"
         id="reset-sms-password"
         form={form}
         labels={labels}
@@ -442,6 +459,7 @@ function NewPasswordForm({
   const { mutateAsync } = useConfirmPasswordReset();
   return (
     <ApiForm
+      errorFocus="firstField"
       id="reset-confirm"
       form={form}
       labels={labels}

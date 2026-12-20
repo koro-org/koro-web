@@ -87,7 +87,7 @@
       "tabloOlarakGor": "Show as table",
       "temsili": "Bar length is illustrative.",
       "olcer": {
-        "deger": "{used, number} / {total, number}",
+        "deger": "{left, number} of {total, number} left",
         "kalan": "{count, number} left",
         "bitis": "until {date}",
         "kullanilan": "Used",
@@ -366,7 +366,7 @@
     },
     "account": {
       "signIn": "Sign in",
-      "register": "Sign up",
+      "register": "Create account",
       "menu": "Account menu",
       "profile": "Profile",
       "clubs": "My clubs",
@@ -410,7 +410,7 @@
       "student": "Student profile",
       "contactRequests": "Contact requests",
       "contactRequest": "Contact request",
-      "create": "Company registration",
+      "create": "New company application",
       "conversations": "Conversations",
       "conversation": "Conversation"
     },
@@ -524,6 +524,7 @@
       "kitle": {
         "etiket": "Audiences",
         "cumle": "You have <n>{active}</n> active audiences; the largest is <sayi></sayi> students.",
+        "tek": "<n>{active}</n> active audience · <sayi></sayi> students",
         "cumleBos": "You have <n>{active}</n> active audiences.",
         "eylem": "See audiences",
         "grafik": "Audience sizes",
@@ -710,11 +711,16 @@
       "closeAck": "I understand that closing the company cannot be undone"
     },
     "create": {
-      "title": "Create a company record",
+      "title": "New company application",
+      "backToCompany": "Back to company panel",
+      "detailsHeading": "Company details",
+      "taxHeading": "Tax details",
+      "pageHeading": "Koro page",
       "name": "Company name",
       "slug": "Company page address",
-      "slugHint": "You can use lowercase letters, digits and hyphens. It appears in the page address.",
-      "emailDomainHint": "The domain of your team's e-mail addresses.",
+      "slugHint": "The short name for your Koro page (e.g. example-company). Use lowercase letters, digits and hyphens.",
+      "emailDomainHint": "The part after @ in your company email address (e.g. example.test).",
+      "websiteHint": "Your company’s website address (e.g. https://example.test).",
       "submit": "Send for review",
       "done": {
         "title": "Your company record was received",
@@ -726,7 +732,7 @@
       },
       "website": "Website",
       "chooseSize": "Choose",
-      "reviewNote": "The Koro team reviews the record. Until it is approved you cannot order, use discovery and contact requests, or publish announcements.",
+      "reviewNote": "The Koro team will review your application. Approval is required before you can place orders, publish announcements, use discovery or send contact requests.",
       "retry": "Try again",
       "failedTitle": "Your record could not be sent.",
       "failedBody": "There was a connection problem. Your details are kept; try again.",
@@ -735,7 +741,7 @@
       "chooseSector": "Choose"
     },
     "taxId": {
-      "kind": "Type",
+      "kind": "Company type",
       "kinds": {
         "vkn": "Legal entity",
         "tckn": "Sole proprietorship"
@@ -743,14 +749,14 @@
       "taxNo": "Tax ID number",
       "tckn": "Turkish ID number",
       "taxOffice": "Tax office",
-      "taxNoHint": "For a sole proprietorship, enter the Turkish ID number.",
-      "taxNoKeepHint": "On file: {current}. For a sole proprietorship, enter the Turkish ID number; this field is never prefilled.",
-      "tcknHint": "11-digit national ID number.",
+      "taxNoHint": "Enter the company’s 10-digit tax ID number.",
+      "taxNoKeepHint": "The number on file is {current}. This field is never prefilled. Leave it blank to keep the current number.",
+      "tcknHint": "Enter the sole proprietor’s 11-digit Turkish ID number.",
       "tcknKeepHint": "The TCKN on file is not shown. Leave it blank to keep it; a new number replaces the tax ID on file.",
       "tcknPrivacy": "KVKK: Koro only checks this number; it does not store it or show it anywhere.",
       "vknFormat": "A VKN has 10 digits.",
       "tcknFormat": "A TCKN has 11 digits.",
-      "taxNoNeverPrefilled": "For a sole proprietorship, enter the Turkish ID number; this field is never prefilled."
+      "taxNoNeverPrefilled": "The tax ID number on file is never prefilled. Leave it blank to keep the current number."
     },
     "review": {
       "taxIdValid": "Tax ID valid",
@@ -1400,7 +1406,11 @@
       "firstName": "First name",
       "lastName": "Last name",
       "birthDate": "Your date of birth",
-      "persona": "I am",
+      "persona": "How are you joining Koro?",
+      "emailRequired": "Enter your email address.",
+      "passwordRequired": "Enter your password.",
+      "emailMissingAt": "Your email address needs an @ sign.",
+      "emailFormat": "Enter a valid email address.",
       "totpCode": "Code",
       "recoveryCode": "Recovery code",
       "smsCode": "SMS code",
@@ -1409,15 +1419,15 @@
     },
     "personas": {
       "student": "A student",
-      "company": "A company",
-      "university": "A university",
-      "club": "A club"
+      "company": "I represent a company",
+      "university": "I represent a university",
+      "club": "I represent a club"
     },
     "login": {
       "title": "Sign in",
       "submit": "Sign in",
       "forgotPassword": "Forgot your password?",
-      "register": "Sign up",
+      "register": "Create account",
       "noAccount": "No account yet?",
       "forEvent": "Sign in for {event}",
       "unverifiedHint": "If you have not verified your email, check your inbox.",
@@ -1454,8 +1464,16 @@
       "loginLink": "Sign in",
       "haveAccount": "Have an account?",
       "personaTitle": "How are you joining Koro?",
-      "personaNote": "If you came from an event, this step is skipped.",
-      "detailsTitle": "Tell us a bit about you",
+      "detailsTitle": "Your personal details",
+      "companyIntro": "Create your Koro account before applying for your company.",
+      "change": "Change",
+      "editEmail": "Change email",
+      "selected": {
+        "student": "You’re signing up as a student.",
+        "club": "You’re signing up as a club representative.",
+        "company": "You’re signing up as a company representative.",
+        "university": "You’re signing up as a university representative."
+      },
       "continue": "Continue",
       "forEvent": "Create an account for {event}",
       "termsLabel": "I have read and accept the <link>terms of use</link>.",
@@ -1481,6 +1499,7 @@
       "doneTitle": "Your account is open.",
       "doneBody": "If you cannot sign in, set your password with the link in your email.",
       "loginLink": "Sign in",
+      "alreadyVerified": "Already verified your email?",
       "returnToEvent": "Sign in and return to the event",
       "resendTitle": "Send the verification email again",
       "resendSubmit": "Send again",
@@ -1496,7 +1515,8 @@
       "confirmSubmit": "Verify my student status",
       "doneTitle": "Your student status is verified.",
       "doneBody": "Valid for one year.",
-      "noToken": "This page opens from the verification link in the email.",
+      "noToken": "Open the verification link in your school email. To start again, sign in.",
+      "missingTitle": "Missing verification link",
       "checking": "Checking your link.",
       "profileLink": "Go to your profile",
       "invalidTitle": "This link is invalid or has expired.",
@@ -1507,10 +1527,14 @@
     },
     "reset": {
       "title": "Reset your password",
-      "requestSubmit": "Send reset link",
+      "requestSubmit": "Send link by email",
+      "email": "Account email address",
+      "smsSubmit": "Send code by SMS",
+      "smsHint": "If SMS reset is enabled, we’ll text you a code. Otherwise, check your email.",
+      "emailHint": "Open the link in your email to reset your password.",
       "channel": "How should we send it?",
-      "channelEmail": "By email",
-      "channelSms": "Send the code by SMS",
+      "channelEmail": "Email",
+      "channelSms": "SMS",
       "requestDoneTitle": "Check your email.",
       "requestDoneBody": "If there is an account, we sent a reset link.",
       "smsTitle": "Enter the code",
@@ -1628,8 +1652,7 @@
       "title": "This week",
       "all": "See all",
       "error": "We couldn’t load events right now. Check your connection and try again.",
-      "empty": "No events this week.",
-      "emptyBody": "Look at next week or browse clubs."
+      "empty": "No events this week."
     },
     "universities": {
       "title": "Universities",
@@ -1642,12 +1665,12 @@
     },
     "band": {
       "label": "For clubs and companies",
-      "clubs": "Manage your club",
-      "companies": "For companies",
+      "clubs": "Find your club",
+      "companies": "Register your company",
       "clubsBody": "Create events, manage registrations and door check-in on Koro.",
       "companiesBody": "Sponsor club events and reach students with your announcements."
     },
-    "lead": "Find club events. Register here for the ones opened on Koro.",
+    "lead": "Search for events by club name or university.",
     "forYou": {
       "title": "For you",
       "more": "Announcements and opportunities"
@@ -1789,7 +1812,7 @@
         "registrationClosed": "Registration for this event has closed.",
         "registrationNotOpen": "Registration for this event has not opened yet.",
         "eventUnavailable": "This event is no longer available.",
-        "ended": "Ended",
+        "ended": "This event has ended.",
         "cancelled": "Cancelled",
         "cancelledWithReason": "Cancelled: {reason}",
         "fullBadge": "Full"
@@ -1864,13 +1887,15 @@
       "mfaLink": "Security settings",
       "studentTitle": "Student verification",
       "studentStatus": {
-        "none": "You have no student verification.",
-        "verified": "Your student account is verified.",
-        "lapsed": "Your student verification has expired; please renew it."
+        "none": "Your student status is not verified yet.",
+        "verified": "Your student status is verified.",
+        "lapsed": "Your student verification has expired. Please renew it."
       },
       "studentExpires": "Valid until {date}.",
-      "studentPending": "A student document of yours is under review.",
-      "studentVerifyLink": "Go to student verification",
+      "studentPending": "Your student document is under review.",
+      "studentFeatures": "Once verified as a student, you can add a CV, experience and interests to your profile.",
+      "studentTrack": "View application",
+      "studentVerifyLink": "Verify your student status",
       "summary": {
         "loading": "Loading",
         "failed": "This section could not be loaded. Try again shortly or open the page below.",
@@ -1885,7 +1910,6 @@
         "allRequests": "All my requests",
         "privacyTitle": "Your privacy status",
         "privacyUnverified": "Your privacy settings open once you are verified as a student.",
-        "privacyVerifyLink": "Go to student verification",
         "privacyLink": "Change privacy settings"
       },
       "linksTitle": "Quick links",
@@ -2043,9 +2067,10 @@
     },
     "cv": {
       "title": "My CVs",
-      "intro": "Your current CV is the one the companies you gave access to your profile can download.",
+      "intro": "Companies you grant access to your profile can download your current CV.",
       "listTitle": "Uploaded CVs",
-      "empty": "You have not uploaded a CV yet.",
+      "firstUpload": "Upload your first CV",
+      "firstSharing": "Your first CV automatically becomes your current CV. Companies you grant access to your profile can download this file.",
       "unnamed": "Untitled file",
       "uploadedAt": "Uploaded:",
       "current": "Current CV",
@@ -2054,7 +2079,7 @@
       "delete": "Delete",
       "deleteConfirm": "Delete this CV permanently?",
       "uploadTitle": "Upload a CV",
-      "limitHint": "You can upload at most 3 CVs; your first CV becomes current automatically.",
+      "limitHint": "You can upload up to 3 CVs.",
       "file": "CV file",
       "fileHint": "PDF only, at most {mb} MB. The file is virus scanned and its metadata is removed.",
       "makeCurrentField": "Make this my current CV",
@@ -2199,6 +2224,8 @@
       "salesEnd": "On sale until {date}",
       "searchPlaceholder": "Package or event name",
       "filterLabel": "Filter packages",
+      "filters": "Filters ({count, number})",
+      "clearCategory": "Remove the {category} filter",
       "filterGroup": "Filter",
       "priceMax": "Maximum price (excl. VAT, TRY)",
       "pricePlaceholder": "Upper limit",
@@ -2208,7 +2235,8 @@
       "emptyAction": "See your entitlements",
       "filterEmpty": "No packages match these filters.",
       "seller": "{name} · {kind, select, club {Club} university {University} platform {Koro} other {Organisation}}",
-      "vatNote": "Excl. VAT, {vat} VAT",
+      "vatNote": "Unit price · Excludes VAT ({vat})",
+      "feePreview": "Any buyer service fee is calculated in the cart and finalised when you place the order.",
       "soldOut": "Sold out",
       "recruiterNote": "Purchasing is open to admins. You can browse packages.",
       "sellerKind": "{kind, select, club {Club} university {University} platform {Koro} other {Organisation}}"
@@ -2217,14 +2245,16 @@
       "back": "Back to packages",
       "seller": "Seller",
       "adminOnly": "Purchasing is open to admins.",
-      "deliverables": "What you get",
+      "deliverables": "Package contents",
+      "noScope": "The seller hasn’t specified what the package includes.",
+      "noDeadline": "Not specified",
       "description": "Description",
       "eventAndSeller": "Event and club",
       "fulfilBy": "Delivery deadline",
       "purchaseLabel": "Purchase",
-      "priceNote": "Excl. VAT, VAT rate {vat}. {remaining}.{end, select, none {} other { On sale until {end}.}}",
-      "buyerFee": "Buyer service fee {amount}",
-      "cartNote": "Adding to the cart is not placing an order. The amount is calculated in the cart; you see the preview before ordering.",
+      "priceNote": "Unit price · Excludes VAT ({vat}). {remaining}.{end, select, none {} other { On sale until {end}.}}",
+      "buyerFee": "Estimated buyer service fee per unit is {amount} including VAT.",
+      "cartNote": "Add this package to see the estimated total in the cart. You place the order only when you confirm it.",
       "closed": {
         "soldOut": "This package is sold out.",
         "ended": "Sales have ended.",
@@ -2769,7 +2799,7 @@
       "change": "Change password"
     },
     "notifications": {
-      "securityLocked": "Notifications about your account security (password, two-step verification, phone and e-mail changes) stay on in every channel, including e-mail, mobile notification, in the app and browser notification; they cannot be turned off.",
+      "securityLocked": "Security notifications stay on for all channels.",
       "categories": {
         "security": "Security",
         "registration_updates": "My event registrations",
@@ -2787,7 +2817,7 @@
       },
       "webPush": {
         "title": "Browser notifications",
-        "intro": "Get notifications in this browser even when Koro is not open. Choose which notifications arrive in the “Browser notification” column of the table below. Signing out on a shared computer turns this browser's notifications off.",
+        "intro": "Get notifications even when Koro is closed. Turn on “Browser notification” for each category you want. Signing out turns off notifications in this browser.",
         "enable": "Turn on notifications in this browser",
         "disable": "Turn off notifications in this browser",
         "states": {
@@ -2807,7 +2837,8 @@
       "confirmIntro": "Press the button to change your account’s email address. Your old address will no longer work for sign-in.",
       "confirmSubmit": "Verify my new address",
       "doneTitle": "Your email address has changed.",
-      "noToken": "This page opens with the confirmation link in the e-mail.",
+      "noToken": "Open the confirmation link sent to your new email address. Sign in to access your account settings.",
+      "missingTitle": "Missing confirmation link",
       "settingsLink": "Go to account settings",
       "checking": "Checking your link.",
       "profileLink": "Go to profile",
@@ -3735,8 +3766,8 @@
     "staff": {
       "doorAccess": "Your door access",
       "doorAccesses": {
-        "scanner": "Scan tickets",
-        "manager": "Scan and manage attendance"
+        "scanner": "Check-in",
+        "manager": "Check-in and attendance management"
       },
       "checkin": "Check-in",
       "checkinOn": "On",
@@ -3745,11 +3776,13 @@
     }
   },
   "registration": {
-    "start": "Register",
+    "start": "Register for event",
     "formTitle": "Registration form",
     "loadingForm": "Loading the registration form…",
     "blocked": "This event's registration form cannot be filled in on the web right now. Try the mobile app or contact the organiser.",
     "noQuestions": "No extra information is needed for this event.",
+    "requiredQuestion": "{question} (required)",
+    "optionalQuestion": "{question} (optional)",
     "submit": "Complete registration",
     "purpose": "Why we ask: {purpose}",
     "readConsent": "Read the consent text",
@@ -3784,8 +3817,8 @@
     "leftToast": "You left the waiting list.",
     "waitlistNote": "The event is full. Your registration joins the waiting list.",
     "approvalNote": "Your registration is confirmed once the club approves.",
-    "signInTitle": "Sign in to register.",
-    "signInBody": "After signing in you come back here and finish your registration.",
+    "signInTitle": "Sign in to register for this event",
+    "signInBody": "After signing in, you can return to this event and complete the registration form.",
     "signIn": "Sign in",
     "createAccount": "Create account",
     "done": {
@@ -4030,6 +4063,13 @@
         "pending": "Request pending",
         "ended": "Ended"
       },
+      "stepDown": {
+        "trigger": "Step down",
+        "title": "Step down from your role at “{name}”?",
+        "description": "You’ll lose your permissions at this university. You’ll need an invitation from the Koro team to rejoin.",
+        "representative": "You’ll lose your representative permissions and be signed out on all devices. Your role won’t transfer to anyone else. The Koro team appoints new representatives.",
+        "done": "You stepped down from the university team."
+      },
       "leave": {
         "trigger": "Leave membership",
         "title": "Leave this membership?",
@@ -4150,6 +4190,12 @@
       "choose": "Choose a conversation on the left.",
       "emptyCompany": "You have no conversations yet.",
       "emptyCompanyBody": "A conversation opens here when a contact request is accepted.",
+      "noConversations": {
+        "closed": "You have no closed conversations.",
+        "open": "You have no open conversations."
+      },
+      "returnToOpen": "Back to open conversations",
+      "seeClosed": "View closed conversations",
       "unreadSr": "unread messages"
     },
     "detail": {
@@ -4222,6 +4268,7 @@
     },
     "nav": {
       "suspended": "{label} (Suspended)",
+      "offeringSearch": "Sponsorship packages",
       "items": {
         "home": "Home",
         "results": "Results",
@@ -4245,9 +4292,9 @@
         "pendingMembers": "Pending",
         "invitations": "Invitations",
         "team": "Team",
-        "posts": "Posts",
+        "posts": "Announcements",
         "compose": "Write a post",
-        "dispatches": "Sends",
+        "dispatches": "Notification history",
         "segments": "Audiences",
         "packages": "Packages",
         "sales": "Orders",
@@ -4268,8 +4315,8 @@
         "students": "Granted access",
         "contactRequests": "Contact requests",
         "conversations": "Messages",
-        "offeringApprovals": "Sponsorship packages",
-        "clubClaims": "Club claims",
+        "offeringApprovals": "Club offerings",
+        "clubClaims": "Club admin applications",
         "clubs": "Clubs"
       },
       "actions": {
@@ -4350,15 +4397,16 @@
       "door": "Door",
       "exports": "Exports",
       "universityPicker": "University panel",
-      "offeringApprovals": "Offering approvals",
-      "clubClaims": "Club claims",
+      "offeringApprovals": "Club offerings",
+      "clubClaims": "Club admin applications",
+      "universityMembers": "University team",
       "clubs": "Clubs",
       "audit": "Audit log",
       "posts": "Posts",
-      "newPost": "New post",
-      "newTargetedPost": "Targeted post",
-      "post": "Post",
-      "dispatches": "Dispatches",
+      "newPost": "New announcement",
+      "newTargetedPost": "Targeted announcement",
+      "post": "Announcement",
+      "dispatches": "Notification history",
       "dispatch": "Dispatch",
       "segments": "Segments",
       "segment": "Segment",
@@ -4578,6 +4626,7 @@
       "label": "Event management",
       "details": "Details",
       "form": "Registration form",
+      "confirmedRegistrations": "Registrations ({count, number} confirmed)",
       "registrations": "Registrations",
       "staff": "Staff",
       "door": "Door",
@@ -4585,10 +4634,11 @@
       "publicPage": "The event's page"
     },
     "status": {
+      "otherActions": "Other actions",
       "title": "Status",
       "draftNote": "The event is a draft; only admins see it.",
       "publish": "Publish",
-      "publishConfirm": "Publish the event? Depending on its visibility, students can see it and register.",
+      "publishConfirm": "Publish the last saved draft? Students can view the event and register according to its visibility and registration settings.",
       "delete": "Delete the draft",
       "deleteConfirm": "Permanently delete the draft \"{title}\"?",
       "cancel": "Cancel the event",
@@ -4607,17 +4657,19 @@
       "category": "Category",
       "sensitiveCategory": "Sensitive topic (religion, politics etc.)",
       "sensitiveCategoryHint": "Attending events on sensitive topics never produces a talent signal.",
-      "timeAndPlace": "Time and place",
+      "timeAndPlace": "Format and location",
       "startsAt": "Starts",
       "endsAt": "Ends",
-      "timeHint": "Time in {timeZone}.",
+      "timeHint": "All times use Türkiye time ({timeZone}).",
       "format": "Format",
       "locationName": "Venue",
       "address": "Address",
       "city": "City",
+      "confirmLinkReset": "Remove the saved online link when switching to an in-person event.",
       "onlineUrl": "Online link",
       "onlineUrlHint": "Starts with https://; shared with confirmed attendees only. Needed to publish an online or hybrid event.",
-      "registrationGroup": "Registration",
+      "registrationGroup": "Registration and attendance",
+      "confirmRegistrationReset": "Remove capacity, registration dates and the cancellation deadline. Turn off the waitlist and door check-in.",
       "requiresRegistration": "Registration required",
       "registrationMode": "Registration approval",
       "registrationModes": {
@@ -4635,7 +4687,7 @@
       "registrationClosesAt": "Registration closes",
       "cancelDeadlineAt": "Last moment to cancel a registration",
       "checkin": "Check-in at the door",
-      "checkinHint": "When on, tickets or manual codes are checked at the door.",
+      "checkinHint": "On the web, staff enter the ticket code manually to check people in.",
       "visibilityGroup": "Visibility",
       "visibility": "Who can see it",
       "visibilities": {
@@ -4655,6 +4707,7 @@
       "removeCover": "Remove the cover",
       "create": "Create the draft",
       "save": "Save",
+      "unsavedDraft": "This draft has unsaved changes. Save them before publishing.",
       "readOnly": "A cancelled or completed event cannot be changed.",
       "publishedNote": "The event is published: attendees are notified of time or venue changes."
     },
@@ -4716,12 +4769,12 @@
       "listTitle": "Event staff",
       "empty": "No staff.",
       "roles": {
-        "scanner": "Ticket scanning",
+        "scanner": "Check-in",
         "manager": "Door management"
       },
       "roleDescriptions": {
-        "scanner": "Scans tickets and manual codes at the door.",
-        "manager": "Scans, voids check-ins and finalises the attendance."
+        "scanner": "Enters the ticket code manually on the web.",
+        "manager": "Can check people in, void check-ins and finalise attendance."
       },
       "makeRole": "Give {role} access",
       "remove": "Remove from staff",
@@ -4791,28 +4844,30 @@
     "draftTitle": "Draft",
     "currentVersion": "Published version: {version}",
     "noVersion": "No version is published yet.",
-    "versionNote": "A published version never changes; changes to the draft become a new version when you publish. The key and type of a published field never change.",
+    "versionNote": "Saving the draft does not publish it. A new version only applies to new registrations. Previous responses are preserved.",
     "description": "Form description",
     "descriptionTr": "Form description (Turkish)",
+    "englishDescription": "English description",
+    "english": "Add English for question {n}",
     "descriptionEn": "Form description (English)",
     "htmlHint": "Simple HTML is accepted; the server removes formatting it does not allow.",
     "noFields": "The form has no questions: registering only needs a confirmation.",
-    "fieldN": "Field {n}",
-    "fieldLegend": "Field {n}: {key} ({type})",
-    "part": "Field {n} · {part}",
-    "optionPart": "Field {n}, option {m} · {part}",
+    "fieldN": "Question {n}",
+    "fieldLegend": "Question {n} · {type}",
+    "part": "Question {n} · {part}",
+    "optionPart": "Question {n}, option {m} · {part}",
     "parts": {
-      "key": "Key",
-      "labelTr": "Label (Turkish)",
-      "labelEn": "Label (English)",
+      "labelTr": "Question text (Turkish)",
+      "labelEn": "Question text (English)",
       "helpTr": "Help text (Turkish)",
       "helpEn": "Help text (English)",
-      "purposeTr": "Why we ask (Turkish)",
+      "purposeTr": "Why do we ask? (Turkish)",
       "purposeEn": "Why we ask (English)",
       "required": "Required",
       "consentPurpose": "Consent purpose",
-      "optionValue": "Value",
-      "optionDeleted": "No longer selectable",
+      "optionLabelTr": "Option text (Turkish)",
+      "optionLabelEn": "Option text (English)",
+      "optionDeleted": "Hide from new registrations",
       "min_length": "Minimum characters",
       "max_length": "Maximum characters",
       "pattern": "Pattern",
@@ -4825,29 +4880,27 @@
       "max_date": "Latest date",
       "allowed_hosts": "Allowed host names"
     },
-    "keyHint": "Starts with a lower-case letter; lower-case letters, digits and underscores (2–41 characters). Fixed once published.",
-    "keyLocked": "published, fixed",
     "purposeHint": "KVKK: shown on the registration form to say why this is asked.",
     "consentNote": "A consent field is always optional and never pre-ticked; its text comes from the platform's published consent text.",
     "consentPurposes": {
       "event_sponsor_share": "Sharing with the sponsor"
     },
-    "options": "Options of field {n}",
+    "options": "Options for question {n}",
     "optionN": "Option {n}",
     "noOptions": "No options.",
     "addOption": "Add an option",
     "removeOption": "Remove option {n}",
-    "optionDeletedHint": "A published option is not deleted; earlier answers keep its label, new registrations cannot choose it.",
-    "validation": "Rules of field {n}",
+    "optionDeletedHint": "You can hide published options from new registrations. Previous responses are preserved.",
+    "validation": "Rules for question {n}",
     "hostsHint": "One host name per line (subdomains included).",
     "patternHint": "Optional regular expression (RE2).",
     "unknownType": "This field type ({type}) cannot be edited on the web yet; it is kept as it is.",
-    "moveUp": "Move field {n} up",
-    "moveDown": "Move field {n} down",
-    "removeField": "Remove field {n}",
-    "addType": "New field type",
-    "addField": "Add a field",
-    "maxFields": "A form has at most {max} fields.",
+    "moveUp": "Move question {n} up",
+    "moveDown": "Move question {n} down",
+    "removeField": "Remove question {n}",
+    "addType": "New question type",
+    "addField": "Add question",
+    "maxFields": "You can add up to {max} questions.",
     "save": "Save the draft",
     "types": {
       "short_text": "Short text",
@@ -4873,6 +4926,7 @@
       "warnSpecialNote": "Answers are stored encrypted and are never in lists or exports; publishing needs a reason.",
       "reviewIdentifier": "Identifier data",
       "reviewIdentifierNote": "Fields asking for identifiers need a reason when publishing.",
+      "unknownField": "Question in the saved draft",
       "formDescription": "Form description"
     },
     "publish": {
@@ -4890,9 +4944,9 @@
     "title": "Door",
     "disabled": "Check-in at the door is off for this event; you can turn it on in the details.",
     "namesHidden": "Attendee and staff names are hidden while the organisation is suspended. You can keep checking people in.",
-    "cameraNote": "Scanning QR codes with the camera is not on the web yet: type the manual code on the attendee's ticket.",
+    "cameraNote": "Enter the ticket code manually. Camera scanning is unavailable on the web.",
     "desk": {
-      "title": "Manual code",
+      "title": "Check-in",
       "intro": "The result appears right below. If the connection dropped, send the same code again: there is no double check-in.",
       "code": "Ticket code",
       "codeHint": "The manual code on the ticket (e.g. 7KQ2-M9TX).",
@@ -4956,24 +5010,32 @@
         "other": "Other"
       },
       "noRecord": "This university's catalogue record was not found.",
-      "offeringApprovals": "Club offerings awaiting approval",
-      "clubClaims": "Pending club claims",
       "clubs": "The university's clubs",
       "members": "University team",
       "audit": "Audit log",
-      "invitations": "Invitations (platform admin)",
-      "invitationsByPlatform": "University representative and career centre roles are granted by the platform team."
+      "invitations": "Invitations"
     },
     "profile": {
       "title": "University profile",
       "catalogNote": "Faculties, departments, the YÖK code and student e-mail domains are managed by the platform team; contact support to change them."
     },
     "members": {
-      "intro": "You can see and remove the university team here. Role changes and new invitations are made by the platform team."
+      "title": "University team",
+      "intro": "The Koro team manages invitations and role changes.",
+      "filters": {
+        "active": "Current team",
+        "pending": "Requests to join the team"
+      },
+      "you": "You",
+      "memberships": "View my memberships",
+      "leaveNote": "To step down, find this university in your memberships. You’ll lose your permissions and be signed out on all devices. If you need a replacement, ask the Koro team to appoint one first.",
+      "invitationsByPlatform": "The Koro team manages invitations.",
+      "backToTeam": "Back to the team",
+      "backToOverview": "Back to the university panel"
     },
     "approvals": {
-      "title": "Offering approvals",
-      "intro": "Offerings of the university's clubs that need the university's approval. An offering you approve goes on sale once the platform has approved it too; an offering you reject returns to the club as a draft.",
+      "title": "Club offerings",
+      "intro": "An offering goes on sale once you and the Koro team both approve it. If you reject it, it returns to the club as a draft.",
       "empty": "No offerings are awaiting approval.",
       "outcomes": {
         "onSale": "“{title}” was approved and is now on sale.",
@@ -5001,8 +5063,8 @@
       "submit": "Save decision"
     },
     "claims": {
-      "title": "Club claims",
-      "intro": "Requests to manage clubs of this university. If you approve, the claimant becomes a club admin. A claim not decided within 7 days passes to the platform team; claims for sensitive clubs always stay with the platform team.",
+      "title": "Club admin applications",
+      "intro": "If you approve, the applicant becomes a club admin. The Koro team reviews applications still awaiting a decision after seven days and always handles applications for sensitive clubs.",
       "statusFilter": "Claim status",
       "filters": {
         "pending": "Pending",
@@ -5092,20 +5154,20 @@
   },
   "postsManage": {
     "sonuclar": {
-      "baslik": "Posts",
+      "baslik": "Announcements",
       "yaz": "Write a post",
-      "hedefli": "Targeted post",
+      "hedefli": "Targeted announcement",
       "sekmeAdi": "Post status",
       "tablo": "Post results",
       "sutun": {
         "baslik": "Title",
         "tur": "Type",
         "kitle": "Audience",
-        "durum": "Status",
-        "yayin": "Published",
+        "durum": "Publication status",
+        "yayin": "Publication date",
         "begeni": "Likes",
         "kaydetme": "Saves",
-        "gonderim": "Dispatch"
+        "gonderim": "Notification"
       },
       "hedef": {
         "public": "Public",
@@ -5113,20 +5175,19 @@
         "segment": "Audience"
       },
       "tanitim": "Promotion",
-      "gonderimYok": "No dispatch",
-      "gonderimGor": "See dispatch",
+      "gonderimYok": "No notification sent",
+      "gonderimGor": "View notification",
       "ulasti": "<sayi></sayi> reached",
       "bos": "No posts yet.",
       "bosMetin": "Once you publish your first post, its results show up here.",
       "filtreBos": "No records with this filter.",
       "temizle": "Clear filters"
     },
-    "newTitle": "New post",
-    "newIntro": "The post is saved as a draft; you publish it from the list. A new club's first posts go through moderator review before they are published.",
-    "targetedTitle": "Targeted post",
-    "targetedIntro": "A targeted post is shown only to the audience you choose. The audience is fixed when you create it. You can also notify the audience once the post is published.",
-    "editTitle": "Edit post",
-    "backToList": "Back to posts",
+    "newTitle": "New announcement",
+    "newIntro": "Save a draft, then open the announcement to publish it. The first announcements from new clubs need moderator approval.",
+    "targetedTitle": "Targeted announcement",
+    "editTitle": "Edit announcement",
+    "backToList": "Back to announcements",
     "list": {
       "title": "Posts and announcements",
       "new": "New post",
@@ -5242,8 +5303,9 @@
       "notify": "Notify the audience once published",
       "channels": "Notification channels",
       "create": "Save targeted draft",
+      "membersOnly": "Only club members can see this announcement. You cannot change the audience after saving the draft.",
       "audienceGroup": "Audience",
-      "audienceFixed": "The audience is fixed here and never changes. If you delete the draft, you can create it again.",
+      "audienceFixed": "You cannot change the audience after saving the draft.",
       "definitionSource": {
         "club": "All members of the club",
         "university": "Students of the university",
@@ -5265,11 +5327,13 @@
       "sentToReview": "The post was sent to moderator review; it is published once approved.",
       "delete": "Delete draft",
       "deleteConfirm": "Delete the draft \"{title}\"? This cannot be undone.",
+      "otherActions": "Other actions",
       "remove": "Unpublish",
       "removeConfirm": "Unpublish \"{title}\"? Readers will no longer see it."
     },
     "stats": {
-      "title": "Numbers",
+      "title": "Notification results",
+      "summary": "{likes, plural, one {# like} other {# likes}} · {saves, plural, one {# save} other {# saves}}",
       "likes": "Likes",
       "saves": "Saves",
       "eligible": "Students reached by the notice",
@@ -5308,8 +5372,10 @@
       "aside": {
         "label": "Estimated audience",
         "empty": "Choose at least one criterion.",
-        "count": "Count",
-        "recount": "Count again",
+        "saved": "Last estimate",
+        "changed": "The previous estimate is for a different selection.",
+        "count": "Estimate audience size",
+        "recount": "Estimate again",
         "approx": "<q>about</q> {count, number} students",
         "below": "Fewer than 10 students",
         "belowBody": "This selection reaches fewer than 10 students; no number is shown.",
@@ -5317,15 +5383,16 @@
         "tooSmallBody": "Together with the other criteria this selection reaches too few students. Remove a criterion or widen them.",
         "exhausted": "Your daily counts are used up.",
         "exhaustedBody": "They renew tomorrow. Your criteria stay here.",
-        "unchanged": "The criteria haven’t changed; the same selection shows the same number.",
-        "privacy": "For privacy, numbers are rounded and a small offset is added; the same selection shows the same number.",
-        "budget": "Counting is limited by a daily budget. Without a change in the definition, it isn’t counted again."
+        "unchanged": "The count is only repeated if you change the criteria.",
+        "privacy": "For privacy, counts below 10 are hidden. Other numbers are rounded and a small offset is added.",
+        "budget": "Each new estimate uses one count from your daily allowance."
       },
-      "count": "Count the audience",
+      "count": "Estimate audience size",
+      "members": "Show estimated member count",
       "counting": "Counting…",
       "result": "Estimated audience:",
-      "hint": "Only a rounded estimate is shown; there is no number below 10 students. Each count uses the organization's daily count allowance.",
-      "noise": "For privacy, numbers are rounded and a small offset is added; the same choice always shows the same number. A small audience may show as “fewer than 10” even if a similar choice showed a number."
+      "hint": "Uses one count from your organisation’s daily allowance. Counts below 10 are hidden.",
+      "noise": "For privacy, numbers are rounded and a small offset is added. The same selection gives the same estimate."
     },
     "channels": {
       "push": "Push notification",
@@ -5381,10 +5448,10 @@
       "unknown": "The dispatch could not be completed."
     },
     "list": {
-      "title": "Dispatches",
-      "empty": "No dispatches yet.",
-      "toPosts": "Go to posts",
-      "intro": "Notices to the audience of targeted posts. You schedule a notice from the post list or the targeted post form."
+      "title": "Notification history",
+      "empty": "No notifications sent yet.",
+      "toPosts": "Go to announcements",
+      "intro": "You can publish announcements without sending notifications."
     }
   },
   "segments": {
@@ -5434,7 +5501,7 @@
     "definition": {
       "group": "Audience definition",
       "criteria": "Criteria",
-      "editorIntro": "Several choices in one dimension mean “or”; across dimensions they mean “and”.",
+      "editorIntro": "Select a university and years 3 and 4 to reach students in either year at that university.",
       "intro": "Any one choice within a dimension is enough; dimensions together narrow the audience. At most {max, number} dimensions can be used together.",
       "dimensions": "Dimensions used: {count, number}/{max, number}",
       "dimensionsLabel": "Dimensions",
@@ -5753,8 +5820,8 @@
     }
   },
   "payees": {
-    "title": "Payments",
-    "intro": "Sales are paid to the payee (for example the university foundation). Koro’s finance team sets up the payee; you submit its bank account and two different finance staff approve it.",
+    "title": "Payout balance",
+    "intro": "Sales proceeds go to the payee designated by Koro’s finance team. You submit the bank account application. Two separate finance officers approve it.",
     "payoutsLink": "See payouts",
     "empty": "No payee is set up for this organization. Contact the Koro team to start selling.",
     "detailTitle": "Payee",
@@ -5788,12 +5855,12 @@
       "validTo": "Valid until"
     },
     "balance": {
-      "title": "Earnings balance",
-      "payable": "Payable",
-      "pendingPayout": "Awaiting approval or transfer",
+      "title": "Balance",
+      "payable": "Total payable",
+      "pendingPayout": "Of this total, awaiting approval or transfer",
       "paidOut": "Paid out so far",
       "receivable": "Owed to Koro",
-      "explain": "Amounts come from Koro’s ledger: your net share of paid orders minus what was paid out. Payouts in progress are part of the payable amount."
+      "explain": "The total payable is your net share of paid orders after previous payouts have been deducted."
     },
     "accounts": {
       "title": "Bank accounts",
@@ -9677,9 +9744,10 @@
   "invitations": {
     "title": "Accept invitation",
     "submit": "Accept invitation",
-    "noToken": "The invitation link is missing or broken. Open the link in the invitation e-mail again.",
+    "noToken": "Open the full link in your invitation email.",
+    "missingTitle": "Missing invitation link",
     "signInIntro": "Sign in to accept the invitation. You will come back to this page.",
-    "registerLink": "Sign up",
+    "registerLink": "Create account",
     "notFoundBody": "The invitation was not found or is no longer valid. Make sure you are signed in with the account it was sent to.",
     "switchAccount": "To sign in with another account, sign out first; the sign-in form opens on this page.",
     "acceptedTitle": "Invitation accepted.",
@@ -10001,6 +10069,10 @@
       },
       "clubs": {
         "title": "Club activity",
+        "overall": "University-wide totals",
+        "all": "All clubs",
+        "selected": "Selected club",
+        "period": "{scope} · {from} – {to}",
         "total": "Clubs",
         "claimed": "Clubs with an admin",
         "activeInRange": "Clubs with events in the period",
@@ -10010,13 +10082,14 @@
         "club": "Club",
         "events": "Events",
         "sensitiveNote": "Sensitive clubs and events in sensitive categories are not counted.",
-        "noneFiltered": "The club you chose has no events to show in this period."
+        "noEvents": "There are no events to show in this period."
       },
       "pending": {
-        "title": "Pending requests",
-        "clubClaims": "Club claims",
-        "offeringApprovals": "Club offerings awaiting approval",
-        "open": "Go to the queue"
+        "title": "Awaiting a decision",
+        "clubClaims": "Club admin applications",
+        "offeringApprovals": "Club offerings",
+        "empty": "No applications are waiting for your decision.",
+        "none": "No applications are awaiting a decision."
       }
     },
     "filters": {
@@ -10046,7 +10119,7 @@
       },
       "notes": {
         "company": "Filters narrow only the “{audience}” and “{dispatches}” cards; the other cards are all of your company’s figures.",
-        "university": "The faculty and department filters narrow only the “{students}” card, the club filter only the “{clubs}” card.",
+        "university": "Faculty and department filters apply to “{students}”. Choosing a club only changes figures for the selected period in “{clubs}”.",
         "club": "Choosing an event narrows only the “{events}” card; members and sponsorship are the period’s figures."
       },
       "clubCategory": "Club category",
@@ -10163,8 +10236,8 @@
       "deniedBody": "Your account was not connected. You can start again from the panel.",
       "failedTitle": "Could not connect Instagram",
       "refusedBody": "Instagram did not complete the request. Start again from the panel.",
-      "incompleteTitle": "Connection not completed",
-      "incompleteBody": "Check the account in the panel and start again if needed.",
+      "incompleteTitle": "Instagram connection incomplete",
+      "incompleteBody": "Sign in and open the club dashboard to check the connection or start again.",
       "signInTitle": "You are signed out",
       "signInBody": "Sign in, then start again from the panel.",
       "signInLink": "Sign in"
@@ -10176,6 +10249,7 @@
       "code": "Your confirmation code",
       "contact": "If something is wrong, write to us with your code:",
       "requestLink": "Make a data protection request",
+      "requestIntro": "To request deletion, sign in to Koro and open the data protection request form.",
       "noticeLink": "Privacy notice"
     }
   }

@@ -18,7 +18,14 @@ export function LinkRow({ className, ...props }: ComponentProps<'p'>) {
   return <p data-slot="link-row" className={cn(TARGET, className)} {...props} />;
 }
 
-/** Yalnız bağlantılardan oluşan imli liste (`<ul>`; öğeler `<li><Link>`). */
+/** Panelde girintisiz bağlantı satırları. Liste anlamı imleri gizleyen tarayıcılarda da korunur. */
 export function LinkList({ className, ...props }: ComponentProps<'ul'>) {
-  return <ul data-slot="link-list" className={cn('list-disc', TARGET, className)} {...props} />;
+  return (
+    <ul
+      data-slot="link-list"
+      role="list"
+      className={cn('list-disc panel:list-none panel:ps-0', TARGET, className)}
+      {...props}
+    />
+  );
 }

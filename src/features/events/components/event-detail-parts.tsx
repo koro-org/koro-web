@@ -19,7 +19,7 @@ import type { CtaNote } from '../detail';
 
 /**
  * Görsel yuvası (S1 `koro-detay__gorsel`): 4:5 çerçeve, afiş kırpılmadan (`object-contain`); yoksa kırpma kapak (dar
- * ekranda kare, 768 px üstünde dikey).
+ * ekranda şerit, 768 px üstünde dikey).
  */
 export function EventMedia({
   src,
@@ -38,10 +38,12 @@ export function EventMedia({
       </div>
     );
   }
-  // Yedek kapak 768 px altında kare, üstünde dikey (S1 `koro-kirpma--dikey`); aynı `seed` aynı kadrajı verir.
+  // Dar ekranda yalnız geometrik kapağın ortasını al. Afişin tamamı yukarıda görünür.
   return (
     <>
-      <KirpmaKapak seed={seed} ratio="kare" decorative className="w-full md:hidden" />
+      <div className="flex h-20 items-center overflow-hidden md:hidden">
+        <KirpmaKapak seed={seed} ratio="genis" decorative className="w-full shrink-0" />
+      </div>
       <KirpmaKapak
         seed={seed}
         ratio="dikey"

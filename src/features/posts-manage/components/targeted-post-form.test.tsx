@@ -49,6 +49,8 @@ describe('hedefli gönderi', () => {
     );
     const user = renderForm();
     expect(screen.queryByRole('radio', { name: 'Kayıtlı bir kitle' })).toBeNull();
+    expect(screen.queryByRole('radio', { name: 'Kulübün bütün üyeleri' })).toBeNull();
+    expect(screen.getByText(/Yalnızca kulüp üyeleri görür/)).toBeTruthy();
     await user.type(screen.getByLabelText('Gönderi metni'), 'Genel kurul cuma');
     await user.click(screen.getByRole('checkbox', { name: 'Yayımlanınca kitleye bildir' }));
     await user.click(screen.getByRole('checkbox', { name: 'E-posta' }));
@@ -110,7 +112,7 @@ describe('hedefli gönderi', () => {
     );
     const user = renderForm();
     expect(counted.bodies).toEqual([]);
-    await user.click(screen.getByRole('button', { name: 'Kitleyi say' }));
+    await user.click(screen.getByRole('button', { name: 'Tahmini üye sayısını göster' }));
     expect((await screen.findByText(/Tahmini kitle/)).textContent).toBe(
       "Tahmini kitle: 10'dan az öğrenci",
     );
@@ -122,7 +124,7 @@ describe('hedefli gönderi', () => {
       problem('post', '/api/v1/orgs/:orgId/audience-counts', { status: 429, code: 'rate_limited' }),
     );
     const user = renderForm();
-    await user.click(screen.getByRole('button', { name: 'Kitleyi say' }));
+    await user.click(screen.getByRole('button', { name: 'Tahmini üye sayısını göster' }));
     expect((await screen.findByRole('alert')).textContent).toContain('Çok fazla deneme');
   });
 });

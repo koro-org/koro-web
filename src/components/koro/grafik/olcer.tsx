@@ -18,35 +18,33 @@ export type OlcerVerisi = {
   bitis?: string;
 };
 
-/**
- * Ölçer (`koro-olcer`; brief 04 §6.2 "Ne kadar hakkım kaldı?"): ad + "kullanılan / toplam" + tek tonlu dolum + "Kalan N"
- * (süreli hakta bitiş tarihi). Dolum kullanılan / toplam (görsel yuvarlama).
- */
+/** Metin ve dolum Go'nun kalan hakkını gösterir. Kullanılan miktar ayrıntı tablosundadır. */
 export function Olcer({ olcer, className }: { olcer: OlcerVerisi; className?: string }) {
   const t = useTranslations('koro.grafik.olcer');
   const format = useFormatter();
   return (
     <div className={cn('flex flex-col gap-1.5', className)}>
-      <div className="flex items-baseline justify-between gap-3 text-sm">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-sm">
         <span className="font-medium">{olcer.ad}</span>
         <span className="font-semibold whitespace-nowrap tabular-nums">
-          {t('deger', { used: olcer.kullanilan, total: olcer.toplam })}
+          {olcer.toplam > 0
+            ? t('deger', { left: olcer.kalan, total: olcer.toplam })
+            : t('kalan', { count: olcer.kalan })}
         </span>
       </div>
       <span aria-hidden="true" className="block h-2 overflow-hidden rounded-[4px] bg-(--veri-iz)">
         <span
           className={cn(
             'block h-full w-(--oran) rounded-[4px] bg-(--veri-tek)',
-            oranSinifi(olcer.kullanilan, olcer.toplam),
+            oranSinifi(olcer.kalan, olcer.toplam),
           )}
         />
       </span>
-      <span className="text-xs text-muted-foreground">
-        {t('kalan', { count: olcer.kalan })}
-        {olcer.bitis
-          ? ` · ${t('bitis', { date: format.dateTime(new Date(olcer.bitis), { dateStyle: 'long' }) })}`
-          : null}
-      </span>
+      {olcer.bitis ? (
+        <time dateTime={olcer.bitis} className="text-xs text-muted-foreground">
+          {t('bitis', { date: format.dateTime(new Date(olcer.bitis), { dateStyle: 'long' }) })}
+        </time>
+      ) : null}
     </div>
   );
 }

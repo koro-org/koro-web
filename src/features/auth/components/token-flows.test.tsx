@@ -13,6 +13,7 @@ import {
   getResendEmailVerificationMockHandler,
   getVerifyPasswordResetSmsCodeMockHandler,
 } from '@/lib/api/generated/endpoints/identity/identity.msw';
+import tr from '@/messages/tr.json';
 import { problem, recorder, server } from '@/test/msw';
 import { renderWithProviders } from '@/test/render';
 
@@ -36,11 +37,11 @@ const GRANT = {
 
 type User = ReturnType<typeof userEvent.setup>;
 
-/** İstek formu: adres + "Kodu SMS ile gönder" → kod ekranı. */
+/** İstek formu: adres + "SMS" → kod ekranı. */
 async function requestSmsCode(user: User) {
-  await user.type(await screen.findByLabelText('E-posta'), 'biri@ornek.test');
-  await user.click(screen.getByLabelText('Kodu SMS ile gönder'));
-  await user.click(screen.getByRole('button', { name: 'Sıfırlama bağlantısı gönder' }));
+  await user.type(await screen.findByLabelText('Hesabındaki e-posta adresi'), 'biri@ornek.test');
+  await user.click(screen.getByLabelText('SMS'));
+  await user.click(screen.getByRole('button', { name: 'SMS ile kod gönder' }));
 }
 
 /** Kod ekranı → yeni parola ekranı. */
@@ -105,6 +106,7 @@ describe('EmailVerification (/dogrula)', () => {
     const user = userEvent.setup();
     const email = await screen.findByLabelText('E-posta');
     expect(email.getAttribute('autocomplete')).toBe('email');
+    expect(screen.getByRole('link', { name: 'Giriş yap' }).getAttribute('href')).toBe('/giris');
     await user.type(email, 'biri@ornek.test');
     await user.click(screen.getByRole('button', { name: 'Yeniden gönder' }));
     expect(await screen.findByRole('heading', { name: 'E-postanı kontrol et.' })).toBeTruthy();
@@ -142,10 +144,22 @@ describe('PasswordReset (/sifre-sifirla)', () => {
     openLink('/sifre-sifirla');
     renderWithProviders(<PasswordReset />);
     const user = userEvent.setup();
-    await user.type(await screen.findByLabelText('E-posta'), 'biri@ornek.test');
-    await user.click(screen.getByRole('button', { name: 'Sıfırlama bağlantısı gönder' }));
+    await user.type(await screen.findByLabelText('Hesabındaki e-posta adresi'), 'biri@ornek.test');
+    await user.click(screen.getByRole('button', { name: 'E-postayla bağlantı gönder' }));
     expect(await screen.findByText('Hesap varsa sıfırlama bağlantısını gönderdik.')).toBeTruthy();
     expect(calls.bodies).toEqual([{ email: 'biri@ornek.test', channel: 'email' }]);
+  });
+
+  it('yöntem değişince gönderim düğmesi ve açıklama eşleşir', async () => {
+    openLink('/sifre-sifirla');
+    renderWithProviders(<PasswordReset />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('radio', { name: 'SMS' }));
+    expect(screen.getByRole('button', { name: 'SMS ile kod gönder' })).toBeTruthy();
+    expect(screen.getByText(/SMS ile sıfırlama açıksa telefonuna/)).toBeTruthy();
+    await user.click(screen.getByRole('radio', { name: 'E-posta' }));
+    expect(screen.getByRole('button', { name: 'E-postayla bağlantı gönder' })).toBeTruthy();
+    expect(screen.getByText(/e-postandaki bağlantıyı aç/)).toBeTruthy();
   });
 
   it('SMS kanalı (WEB-063, WEB-127): tek tip metin, önce kod sonra yeni parola, belirteç yalnız bellekte', async () => {
@@ -171,7 +185,7 @@ describe('PasswordReset (/sifre-sifirla)', () => {
       'Hesap varsa ve SMS ile sıfırlama açıksa 6 haneli bir kod gönderdik.',
     );
     expect(requests.bodies).toEqual([{ email: 'biri@ornek.test', channel: 'sms' }]);
-    expect(screen.queryByLabelText('E-posta')).toBeNull();
+    expect(screen.queryByLabelText('Hesabındaki e-posta adresi')).toBeNull();
     // Kod adımında parola alanı yok (koro-design `kod`).
     expect(screen.queryByLabelText('Yeni parola', { exact: true })).toBeNull();
 
@@ -241,7 +255,7 @@ describe('PasswordReset (/sifre-sifirla)', () => {
     expect(busy.getAttribute('aria-disabled')).toBe('true');
     expect(busy.closest('form')?.getAttribute('aria-busy')).toBe('true');
     await user.click(busy);
-    await user.type(screen.getByLabelText('E-posta'), '{Enter}');
+    await user.type(screen.getByLabelText('Hesabındaki e-posta adresi'), '{Enter}');
     await waitFor(() => expect(requests.bodies).toHaveLength(1));
     requestGate.open();
 
@@ -278,16 +292,17 @@ describe('PasswordReset (/sifre-sifirla)', () => {
     await waitFor(() =>
       expect(screen.getByLabelText('SMS kodu').getAttribute('aria-invalid')).toBe('true'),
     );
-    expect(screen.getByRole('alert').textContent).toContain(
-      'Kod geçersiz, kullanılmış ya da süresi dolmuş.',
-    );
+    expect(screen.getByText(tr.errors.identity.invalid_sms_code)).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByLabelText('SMS kodu'));
     expect(document.body.textContent).not.toContain('is wrong, used or expired');
     expect(screen.queryByRole('heading', { name: 'Yeni parola belirle' })).toBeNull();
 
     await user.click(screen.getByRole('button', { name: 'Başka bir adres ya da yöntem dene' }));
     const title = screen.getByRole('heading', { name: 'Parolanı sıfırla' });
     expect(document.activeElement).toBe(title);
-    expect((screen.getByLabelText('E-posta') as HTMLInputElement).value).toBe('biri@ornek.test');
+    expect((screen.getByLabelText('Hesabındaki e-posta adresi') as HTMLInputElement).value).toBe(
+      'biri@ornek.test',
+    );
   });
 
   it('kod adımında 429 + Retry-After: bekleme süresi, form kilitli (WEB-067)', async () => {
@@ -400,9 +415,11 @@ describe('PasswordReset (/sifre-sifirla)', () => {
     await user.click(screen.getByRole('button', { name: 'Yeni kod iste' }));
     const title = screen.getByRole('heading', { name: 'Parolanı sıfırla' });
     expect(document.activeElement).toBe(title);
-    expect((screen.getByLabelText('E-posta') as HTMLInputElement).value).toBe('biri@ornek.test');
-    expect((screen.getByLabelText('Kodu SMS ile gönder') as HTMLInputElement).checked).toBe(true);
-    await user.click(screen.getByRole('button', { name: 'Sıfırlama bağlantısı gönder' }));
+    expect((screen.getByLabelText('Hesabındaki e-posta adresi') as HTMLInputElement).value).toBe(
+      'biri@ornek.test',
+    );
+    expect((screen.getByLabelText('SMS') as HTMLInputElement).checked).toBe(true);
+    await user.click(screen.getByRole('button', { name: 'SMS ile kod gönder' }));
     expect(await screen.findByRole('heading', { name: 'Kodu gir' })).toBeTruthy();
     expect(requests.bodies).toEqual([
       { email: 'biri@ornek.test', channel: 'sms' },
@@ -509,7 +526,8 @@ describe('EduVerification (/dogrula/ogrenci)', () => {
   it('belirteç yoksa istek yok', async () => {
     openLink('/dogrula/ogrenci');
     renderWithProviders(<EduVerification />);
-    expect(await screen.findByText(/doğrulama bağlantısıyla açılır/)).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Doğrulama bağlantısı eksik' })).toBeTruthy();
+    expect(screen.getByText(/Yeniden başlatmak için giriş yapman gerekir/)).toBeTruthy();
     expect(screen.queryByRole('button')).toBeNull();
   });
 });
@@ -527,7 +545,8 @@ describe('PasswordReset ek hâller (WEB-110)', () => {
     );
     await user.type(screen.getByLabelText('Yeni parola, tekrar'), 'baska-bir-parola');
     await user.click(screen.getByRole('button', { name: 'Parolayı kaydet' }));
-    expect((await screen.findByRole('alert')).textContent).toContain('İki parola aynı olmalı.');
+    expect(await screen.findByText('İki parola aynı olmalı.')).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByLabelText('Yeni parola, tekrar'));
     expect(calls.bodies).toEqual([]);
   });
 

@@ -10,6 +10,7 @@ import {
   getRemoveOrgMemberMockHandler,
 } from '@/lib/api/generated/endpoints/orgs/orgs.msw';
 import type { MemberDTO } from '@/lib/api/generated/model';
+import { MEMBERSHIPS_PATH } from '@/lib/routes';
 import { navigationMock } from '@/test/navigation-mock';
 import { recorder, server } from '@/test/msw';
 import { renderWithProviders } from '@/test/render';
@@ -156,6 +157,48 @@ describe('MemberListView', () => {
     const row = screen.getByRole('article', { name: 'Deniz Yılmaz' });
     expect(within(row).getByRole('button', { name: 'Şirket yöneticisi yap' })).toBeTruthy();
     expect(within(row).getByRole('button', { name: 'Üyelikten çıkar' })).toBeTruthy();
+  });
+
+  it('tek temsilciye çıkarma yerine kendi üyeliklerini ve ayrılma sonucunu gösterir', () => {
+    const self = member({ role: 'university_rep' });
+    renderWithProviders(
+      <MemberListView
+        orgId={ORG}
+        kind="university"
+        actor={{ role: 'university_rep', userId: self.user.user_id, platformAdmin: true }}
+        filter={{}}
+        first={{ items: [self] }}
+      />,
+    );
+    const row = within(screen.getByRole('article', { name: 'Deniz Yılmaz Sen' }));
+    expect(row.getByText(/yetkilerini kaybedersin ve tüm oturumların kapanır/)).toBeTruthy();
+    expect(row.queryByRole('button')).toBeNull();
+    expect(row.getByRole('link', { name: 'Üyeliklerimi gör' }).getAttribute('href')).toBe(
+      MEMBERSHIPS_PATH,
+    );
+  });
+
+  it('aynı adlı iki temsilciden yalnız eşleşen hesapta kendi görevi görünür', () => {
+    const self = member({ role: 'university_rep' });
+    const other = member({
+      role: 'university_rep',
+      membership_id: pending.membership_id,
+      user: { ...self.user, user_id: 'u2' },
+    });
+    renderWithProviders(
+      <MemberListView
+        orgId={ORG}
+        kind="university"
+        actor={{ role: 'university_rep', platformAdmin: false, userId: self.user.user_id }}
+        filter={{ role: 'university_rep' }}
+        first={{ items: [other, self], next_cursor: 'c1' }}
+      />,
+    );
+    const otherRow = within(screen.getByRole('article', { name: 'Deniz Yılmaz' }));
+    expect(otherRow.getByRole('button', { name: 'Üyelikten çıkar' })).toBeTruthy();
+    expect(otherRow.queryByText('Sen')).toBeNull();
+    expect(screen.getAllByRole('link', { name: 'Üyeliklerimi gör' })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: 'Üyelikten çıkar' })).toHaveLength(1);
   });
 
   it('üniversitede temsilci çıkarır ama rol değiştirmez; kariyer personeli ikisini de görmez', () => {

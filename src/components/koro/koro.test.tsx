@@ -188,7 +188,7 @@ describe('EtkinlikKarti', () => {
     expect(card.textContent).toContain('19:00');
   });
 
-  it('afiş kare çerçevede kırpılmadan; afiş yoksa kırpma kapak ve kulüp çipi', () => {
+  it('afiş kare çerçevede kırpılmadan; afiş yoksa yedek kapakta kulüp adı yinelenmez', () => {
     const { container, unmount } = renderWithProviders(
       <EtkinlikKarti event={{ ...EVENT, imageUrl: 'https://media.example/a.webp' }} />,
     );
@@ -203,7 +203,8 @@ describe('EtkinlikKarti', () => {
     const cover = fallback.container.querySelector('[data-slot="kirpma-kapak"]')!;
     expect(cover.getAttribute('aria-hidden')).toBe('true');
     expect(cover.getAttribute('data-kadraj')).toBe(kirpmaKadraji('robotik'));
-    expect(cover.textContent).toBe('Robotik Kulübü');
+    expect(cover.textContent).toBe('');
+    expect(fallback.container.textContent?.match(/Robotik Kulübü/g)).toHaveLength(1);
   });
 
   it('toplanan etkinlik: sağ altta düz metin "Instagram", simge yok; Koro etkinliğinde kaynak yok', () => {

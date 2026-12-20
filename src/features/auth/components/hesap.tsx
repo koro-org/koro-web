@@ -23,7 +23,7 @@ export function HesapKarti({ children }: { children: ReactNode }) {
   return (
     <div
       data-slot="hesap-kart"
-      className="mx-auto flex w-full max-w-(--site-kart-dar) flex-col gap-5 sm:rounded-koro-kart sm:bg-card sm:p-8 sm:shadow-card sm:ring-[1.5px] sm:ring-border sm:ring-inset [&_form]:my-0 [&_form]:flex [&_form]:flex-col [&_form]:gap-5 [&_form_button[type=submit]]:w-full [&_label]:font-semibold [&_input+label]:font-normal [&_fieldset_label]:font-normal [&_fieldset_label]:text-[15px] [&_fieldset]:rounded-none [&_fieldset]:border-0 [&_fieldset]:p-0 [&_legend]:mb-1 [&_legend]:px-0 [&>*]:my-0 [&_form>*]:my-0"
+      className="mx-auto flex w-full max-w-(--site-kart-dar) flex-col gap-5 sm:p-8 [&_form]:my-0 [&_form]:flex [&_form]:flex-col [&_form]:gap-6 [&_form_button[type=submit]]:w-full [&_label]:font-semibold [&_input+label]:font-normal [&_fieldset_label]:text-base [&_fieldset_label]:font-normal [&_fieldset_div:has(>input:checked)_label]:font-semibold [&_fieldset]:rounded-none [&_fieldset]:border-0 [&_fieldset]:p-0 [&_legend]:mb-1 [&_legend]:px-0 [&>*]:my-0 [&_form>*]:my-0"
     >
       {children}
     </div>
@@ -61,9 +61,9 @@ export function HesapMetin({ children, role }: { children: ReactNode; role?: 'st
   );
 }
 
-/** Kartın alt bağlantı satırı (`koro-hesap__baglanti`): "Parolanı mı unuttun?", "Hesabın yok mu? Kayıt ol". */
+/** Hesap ekranlarının alt bağlantısı, örneğin "Hesabın yok mu? Hesap oluştur". */
 export const hesapBaglantiClassName =
-  'm-0 -mt-3! text-[15px] leading-[22px] [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center [&_a]:font-semibold [&_a]:text-primary [&_a]:underline [&_a]:underline-offset-3';
+  'm-0 -mt-1! text-center text-[15px] text-muted-foreground leading-[22px] [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center [&_a]:font-semibold [&_a]:text-primary [&_a]:underline [&_a]:underline-offset-3';
 
 export function HesapBaglanti({ children }: { children: ReactNode }) {
   return <p className={hesapBaglantiClassName}>{children}</p>;

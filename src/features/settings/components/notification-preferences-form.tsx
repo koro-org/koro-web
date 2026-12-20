@@ -18,8 +18,8 @@ import { cn } from '@/lib/utils';
  * `getMyNotificationPreferences` / `putMyNotificationPreferences`): her kategori bir kart, her kanal bir anahtar
  * (`role="switch"`, hemen etkili; kaydet düğmesi yok). Değişen tek çift gönderilir; Go'nun yanıtı kartları yeniler,
  * istek başarısızsa anahtar eski konumunda kalır ve hata kartın içinde. Güvenlik bildirimleri kapatılamaz (Go: 422
- * `notify.security_preference_locked`; BE-205: her kanalda): `security` kartının anahtarları kilitli ve nedeni
- * `aria-describedby` ile okunur. "Sipariş ve ödemeler", "Moderasyon" gibi kurum kategorileri Go döndürürse çizilir.
+ * `notify.security_preference_locked`; BE-205: her kanalda): bu sabit tercih tek satırda açıklanır.
+ * "Sipariş ve ödemeler", "Moderasyon" gibi kurum kategorileri Go döndürürse çizilir.
  * Ticari iletiler burada değil, Gizlilik › İzinler'de (rıza) yönetilir.
  */
 
@@ -39,12 +39,18 @@ export function NotificationPreferencesForm({ items }: { items: readonly Prefere
     <ul className="m-0 flex list-none flex-col gap-4 p-0">
       {categories.map((category) => (
         <li key={category}>
-          <CategoryCard
-            title={t(`categories.${category}`)}
-            locked={category === LOCKED_CATEGORY}
-            items={current.filter((p) => p.category === category)}
-            onSaved={(saved) => setCurrent(saved)}
-          />
+          {category === LOCKED_CATEGORY ? (
+            <p className="m-0 flex items-start gap-2 text-sm text-muted-foreground">
+              <LockIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+              {t('securityLocked')}
+            </p>
+          ) : (
+            <CategoryCard
+              title={t(`categories.${category}`)}
+              items={current.filter((p) => p.category === category)}
+              onSaved={setCurrent}
+            />
+          )}
         </li>
       ))}
     </ul>
@@ -53,31 +59,19 @@ export function NotificationPreferencesForm({ items }: { items: readonly Prefere
 
 function CategoryCard({
   title,
-  locked,
   items,
   onSaved,
 }: {
   title: string;
-  locked: boolean;
   items: readonly PreferenceDTO[];
   onSaved: (items: PreferenceDTO[]) => void;
 }) {
   const t = useTranslations('settings.notifications');
   const { tk } = useKeyTranslator();
   const api = useApiAction();
-  const lockId = useId();
   return (
     <fieldset className="m-0 flex min-w-0 flex-col rounded-koro-kart bg-card p-5 ring-[1.5px] ring-border ring-inset">
       <legend className="float-left mb-2 w-full text-lg font-bold">{title}</legend>
-      {locked ? (
-        <p
-          id={lockId}
-          className="clear-both mb-2 flex items-start gap-1.5 text-sm text-muted-foreground"
-        >
-          <LockIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-          {t('securityLocked')}
-        </p>
-      ) : null}
       {api.errorKey ? (
         <p role="alert" className="clear-both mb-2">
           <FieldError>{tk(api.errorKey)}</FieldError>
@@ -88,9 +82,7 @@ function CategoryCard({
           key={item.channel}
           label={t(`channels.${item.channel}`)}
           checked={item.enabled}
-          disabled={locked}
           busy={api.blocked}
-          describedBy={locked ? lockId : undefined}
           last={i === items.length - 1}
           onChange={async (enabled) => {
             if (api.blocked) return;
@@ -110,17 +102,13 @@ function CategoryCard({
 function PreferenceSwitch({
   label,
   checked,
-  disabled,
   busy,
-  describedBy,
   last,
   onChange,
 }: {
   label: string;
   checked: boolean;
-  disabled: boolean;
   busy: boolean;
-  describedBy?: string;
   last: boolean;
   onChange: (enabled: boolean) => void;
 }) {
@@ -138,8 +126,6 @@ function PreferenceSwitch({
       <Switch
         checked={checked}
         aria-labelledby={labelId}
-        aria-describedby={describedBy}
-        disabled={disabled}
         aria-disabled={busy || undefined}
         onCheckedChange={(next) => onChange(next)}
       />

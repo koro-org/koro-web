@@ -32,7 +32,7 @@ import {
   listUniversities,
 } from '@/lib/api/generated/endpoints/directory/directory';
 import { listEvents } from '@/lib/api/generated/endpoints/events/events';
-import type { SegmentDefinitionDTO } from '@/lib/api/generated/model';
+import type { SegmentDefinitionDTO, SegmentDTO } from '@/lib/api/generated/model';
 import {
   listClubsQueryQMax,
   listDepartmentsQueryQMax,
@@ -99,7 +99,11 @@ export function DefinitionFields({
    * boyutlar, sağda yapışkan "Tahmini kitle" kartı (sayım + formun eylemi `actions`). Verilmezse alt alta (hedefli
    * gönderi formu).
    */
-  editor?: { before: ReactNode; actions: ReactNode };
+  editor?: {
+    before: ReactNode;
+    actions: ReactNode;
+    saved?: Pick<SegmentDTO, 'definition' | 'count' | 'last_counted_at'>;
+  };
 }) {
   const t = useTranslations('segments.definition');
   const tCategories = useTranslations('clubs.categories');
@@ -190,6 +194,7 @@ export function DefinitionFields({
           definition={definition}
           floor={floor}
           variant="aside"
+          saved={editor.saved}
           actions={editor.actions}
           empty={dimensionCount(definition) === 0}
         />

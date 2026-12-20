@@ -494,6 +494,51 @@ test('üniversite dizini (WEB-070): liste, arama, boş sonuç, fakülte/bölüm/
   await expect(page.getByText('ORNEK-')).toHaveCount(0);
 });
 
+test('hesap ekranları (WEB-164): geniş ekranda yalnız alan sınırı ve klavye odağı', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  for (const path of ['/giris', '/kayit', '/dogrula', '/sifre-sifirla']) {
+    await page.goto(path);
+    const surface = page.locator('main#main [data-slot="hesap-kart"]');
+    await expect(surface).toHaveCSS('box-shadow', 'none');
+    await expect(surface).toHaveCSS('border-top-width', '0px');
+    if (path === '/giris') {
+      const email = page.getByLabel(tr.auth.fields.email, { exact: true });
+      await expect(email).toHaveCSS('width', '456px');
+      await expect(email).toHaveCSS('border-top-style', 'solid');
+      await email.focus();
+      await page.keyboard.press('Tab');
+      const password = page.getByLabel(tr.auth.fields.password, { exact: true });
+      await expect(password).toBeFocused();
+      await expect(password).toHaveCSS('outline-width', '3px');
+    }
+  }
+});
+
+test('kayıt (WEB-164): şirket seçimi, ilk hatanın odağı ve tarayıcı geçmişi', async ({ page }) => {
+  const { register, personas, fields } = tr.auth;
+  await audit(page, '/kayit?next=%2Fsirket%2Fyeni');
+  const company = page.getByRole('radio', { name: personas.company });
+  const next = page.getByRole('button', { name: register.continue });
+  await expect(company).toBeChecked();
+  await next.click();
+  await expect(page.getByText(register.selected.company)).toBeVisible();
+  await next.click();
+  const email = page.getByLabel(fields.email, { exact: true });
+  await expect(email).toBeFocused();
+  await expect(email).toHaveAccessibleDescription(fields.emailRequired);
+  await expect(page.getByText(fields.passwordRequired)).toHaveCount(1);
+  await expectPageChecks(page, '/kayit (ilk adımda hata)');
+  await page.goBack();
+  await expect(company).toBeChecked();
+  await page.getByRole('radio', { name: personas.club }).check();
+  await next.click();
+  await expect(page.getByText(register.selected.club)).toBeVisible();
+  await page.getByRole('button', { name: register.change }).click();
+  await expect(page.getByRole('radio', { name: personas.club })).toBeChecked();
+});
+
 test('giriş reddi (WEB-150): her 401 aynı ileti, altında doğrulama ipucu ve yeniden gönderme', async ({
   page,
 }) => {
@@ -583,11 +628,11 @@ test('SMS ile parola sıfırlama (WEB-063, WEB-127): kanal seçimi, tek tip meti
     if (request.method() === 'POST' && step) bodies[step].push(request.postDataJSON());
   });
   await audit(page, '/sifre-sifirla');
-  await page
-    .getByRole('textbox', { name: tr.auth.fields.email, exact: true })
-    .fill('e2e-ogrenci@example.test');
+  await page.getByRole('textbox', { name: R.email, exact: true }).fill('e2e-ogrenci@example.test');
+  await expect(page.getByRole('button', { name: R.requestSubmit, exact: true })).toBeVisible();
   await page.getByRole('radio', { name: R.channelSms, exact: true }).check();
-  await page.getByRole('button', { name: R.requestSubmit, exact: true }).click();
+  await expect(page.getByText(R.smsHint)).toBeVisible();
+  await page.getByRole('button', { name: R.smsSubmit, exact: true }).click();
   await expect(page.getByRole('heading', { name: R.smsTitle })).toBeFocused();
   await expect(page.getByRole('status')).toHaveText(R.smsSentBody);
   const code = page.getByRole('textbox', { name: tr.auth.fields.smsCode, exact: true });

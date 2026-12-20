@@ -164,12 +164,13 @@ const ETIKET = {
 
 /** Parola sıfırlamada SMS yolu: istek formu → kod ekranı (Go'nun 1. adımı, WEB-127). */
 async function smsKodEkrani(page: Page) {
-  const { sifirla, alan } = ETIKET;
+  const { sifirla } = ETIKET;
   await page
-    .getByRole('textbox', { name: alan.email, exact: true })
+    .getByRole('textbox', { name: sifirla.email, exact: true })
     .fill('e2e-ogrenci@example.test');
+  // SMS seçilince gönderme düğmesinin adı kanala göre değişir (WEB-164).
   await page.getByRole('radio', { name: sifirla.channelSms, exact: true }).check();
-  await page.getByRole('button', { name: sifirla.requestSubmit, exact: true }).click();
+  await page.getByRole('button', { name: sifirla.smsSubmit, exact: true }).click();
   await page.getByRole('heading', { name: sifirla.smsTitle }).waitFor();
 }
 

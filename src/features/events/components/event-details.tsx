@@ -55,7 +55,7 @@ export type RegistrationSlot = (cta: {
 /**
  * Koro etkinliğinin detayı (koro-design S1 `etkinlik`; 07 §4.2 D şablonu, WEB-099 → WEB-109). Public sayfada (`url`
  * verilir) schema.org `Event` JSON-LD ve "Paylaş"; oturumlu görünümde (`(app)/etkinliklerim/etkinlik`) ikisi de yok,
- * aynı bileşen. Birincil eylem duruma göre tek (`registrationCta`): Kayıt ol / Bekleme listesine gir / Takvime ekle /
+ * aynı bileşen. Birincil eylem duruma göre tek (`registrationCta`): Etkinliğe kaydol / Bekleme listesine gir / Takvime ekle /
  * yok (rozet + satır: "Dolu", "İptal edildi", "Sona erdi"). Düzenleyen kulübün kartı (`club`) varsa başlıkta amblem,
  * tik ve üniversite, gövdede "Düzenleyen" bölümü ve takip düğmesi (`follow`). `onlineUrl` yalnız Go onu oturumlu
  * katılımcıya verdiyse.
@@ -86,6 +86,7 @@ export function EventDetails({
   const tKoro = useTranslations('koro.club');
   const format = useFormatter();
   const cta = registrationCta(event);
+  const ended = cta.kind === 'none' && cta.note.key === 'ended';
   const timing = { startsAt: event.startsAt, endsAt: event.endsAt, timeZone: event.timeZone };
   const organizerPath = orgPath(event.organizer.kind, event.organizer.slug);
   const inPerson = event.format !== 'online';
@@ -177,6 +178,9 @@ export function EventDetails({
             <time dateTime={event.startsAt} className="tabular-nums">
               {when}
             </time>
+            {ended ? (
+              <strong className="block font-semibold">{tDetail('notes.ended')}</strong>
+            ) : null}
           </Fact>
           {inPerson && placeShort ? (
             <Fact icon={MapPinIcon} label={tDetail('where')}>
@@ -202,8 +206,8 @@ export function EventDetails({
         />
       }
       cardLabel={tDetail('participation')}
-      card={primary()}
-      bar={{ when: start, action: primary() }}
+      card={ended ? null : primary()}
+      bar={ended ? undefined : { when: start, action: primary() }}
       secondary={
         url || (calendar && cta.kind !== 'calendar') ? (
           <>

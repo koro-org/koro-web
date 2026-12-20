@@ -70,7 +70,9 @@ describe('gönderi satırı eylemleri', () => {
     const user = userEvent.setup();
     expect(screen.queryByRole('button', { name: 'Yayımla' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Taslağı sil' })).toBeNull();
+    await user.click(screen.getByText('Diğer işlemler'));
     await user.click(screen.getByRole('button', { name: 'Yayından kaldır' }));
+    expect(deleted).toBe(0);
     await user.click(screen.getByRole('button', { name: 'Evet: Yayından kaldır' }));
     await waitFor(() => expect(navigationMock.router.refresh).toHaveBeenCalled());
     expect(deleted).toBe(1);
@@ -83,6 +85,7 @@ describe('gönderi satırı eylemleri', () => {
       <PostRowActions orgId={ORG} kind="club" post={row()} removedHref="/kulup/x/duyurular" />,
     );
     const user = userEvent.setup();
+    await user.click(screen.getByText('Diğer işlemler'));
     await user.click(screen.getByRole('button', { name: 'Taslağı sil' }));
     await user.click(screen.getByRole('button', { name: 'Evet: Taslağı sil' }));
     await waitFor(() =>
@@ -99,7 +102,7 @@ describe('gönderi satırı eylemleri', () => {
       />,
     );
     expect(screen.queryByRole('button', { name: 'Kitleye bildir' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Yayından kaldır' })).toBeTruthy();
+    expect(screen.getByText('Yayından kaldır').closest('details')?.open).toBe(false);
   });
 
   it('hedefli gönderide kitleye bildirim: kanallar, Idempotency-Key, ayrıntı bağlantısı', async () => {

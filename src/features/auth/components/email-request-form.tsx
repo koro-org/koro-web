@@ -7,15 +7,16 @@ import { z } from 'zod';
 import { ApiForm } from '@/components/forms/api-form';
 import { SubmitButton, TextField } from '@/components/forms/fields';
 import { ResendEmailVerificationBody } from '@/lib/api/generated/zod/identity/identity.zod';
-import { filled } from '@/lib/forms/schema';
 import { useApiForm } from '@/lib/forms/use-api-form';
+
+import { accountEmail } from '../account-fields';
 
 /**
  * Yalnız e-posta isteyen, yanıtı her zaman 202 olan sızıntısız istek (`resendEmailVerification`; gövde `{ email }`).
  * Sonuç ekranı çağıranındır (`onSent`) ve adresin kayıtlı olup olmamasından bağımsızdır. Parola sıfırlama isteği kanal
  * seçimiyle kendi formunda (`password-reset.tsx`, WEB-063).
  */
-const schema = z.object({ email: filled(ResendEmailVerificationBody.shape.email) });
+const schema = z.object({ email: accountEmail(ResendEmailVerificationBody.shape.email) });
 
 export function EmailRequestForm({
   id,
@@ -32,6 +33,7 @@ export function EmailRequestForm({
   const form = useApiForm(schema, { email: '' });
   return (
     <ApiForm
+      errorFocus="firstField"
       id={id}
       form={form}
       labels={{ email: t('fields.email') }}

@@ -158,7 +158,7 @@ export async function resetPassword(page: Page, email: string): Promise<void> {
   await page.goto('/sifre-sifirla');
   const main = mainOf(page);
   const reset = tr.auth.reset;
-  await main.getByLabel(tr.auth.fields.email, { exact: true }).fill(email);
+  await main.getByLabel(reset.email, { exact: true }).fill(email);
   const since = new Date();
   await main.getByRole('button', { name: reset.requestSubmit, exact: true }).click();
   await expect(main.getByRole('heading', { name: reset.requestDoneTitle })).toBeVisible();

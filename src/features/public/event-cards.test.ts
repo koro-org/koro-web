@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { sortSocialLinks } from '@/components/koro/sosyal-baglantilar';
 import type { EventCardView } from '@/features/events/view';
 
-import { koroEventKart, sortEventCards } from './event-cards';
+import { koroEventKart, sortEventCards, withUniversity } from './event-cards';
 
 const view = (over: Partial<EventCardView> = {}): EventCardView => ({
   eventId: 'e1',
@@ -32,10 +32,22 @@ describe('koroEventKart', () => {
       endsAt: '2027-03-10T18:00:00Z',
       timeZone: 'Europe/Istanbul',
       organizer: { name: 'Sky Lab' },
-      place: 'B-Blok',
+      place: 'B-Blok · Ankara',
       coverSeed: 'sky-lab',
-      coverLabel: 'Sky Lab',
     });
+  });
+
+  it('salon yoksa şehir tek kez görünür, okul yalnızca bilinen kaynaktan eklenir', () => {
+    const card = koroEventKart(view({ locationName: undefined }));
+    expect(card.place).toBe('Ankara');
+    expect(koroEventKart(view({ locationName: 'Ankara' })).place).toBe('Ankara');
+    expect(withUniversity([card], 'YTÜ')[0]?.organizer).toEqual({
+      name: 'Sky Lab',
+      university: 'YTÜ',
+    });
+    expect(withUniversity([card])[0]?.organizer).toEqual({ name: 'Sky Lab' });
+    const named = { ...card, organizer: { name: 'YTÜ Robotik' } };
+    expect(withUniversity([named], 'YTÜ')[0]).toBe(named);
   });
 
   it('çevrim içi, iptal, kapak; kulüp sayfasında düzenleyen satırı yok', () => {

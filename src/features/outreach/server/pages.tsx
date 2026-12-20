@@ -60,17 +60,16 @@ export async function renderDispatchList(
       <PanelSayfa genis>
         <PanelBaslik>{t('list.title')}</PanelBaslik>
         {page.items.length === 0 ? (
-          <YalinKart>
-            <BosDurum
-              kind="start"
-              title={t('list.empty')}
-              action={
-                <Link href={ctx.paths.posts} className={buttonVariants()}>
-                  {t('list.toPosts')}
-                </Link>
-              }
-            />
-          </YalinKart>
+          <BosDurum
+            kind="start"
+            title={t('list.empty')}
+            description={t('list.intro')}
+            action={
+              <Link href={ctx.paths.posts} className={buttonVariants()}>
+                {t('list.toPosts')}
+              </Link>
+            }
+          />
         ) : (
           <DispatchTable items={page.items} href={ctx.paths.dispatch} />
         )}

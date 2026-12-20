@@ -50,24 +50,25 @@ describe('LoginForm', () => {
     );
   });
 
-  it('boş gönderimde istek atmaz; hata özeti odak alır, alanlar aria-invalid + aria-describedby', async () => {
+  it('boş gönderimde ilk hatalı alana odaklanır ve her ileti yalnız bir kez görünür', async () => {
     const calls = recorder();
     server.use(getCreateSessionMockHandler(async (info) => (await calls.record(info), session)));
     renderWithProviders(<LoginForm next="/panel" />);
     await userEvent.setup().click(screen.getByRole('button', { name: 'Giriş yap' }));
 
-    const summary = await screen.findByRole('alert');
-    expect(document.activeElement).toBe(summary);
-    expect(summary.textContent).toContain('E-posta: Bu alanı doldurun.');
+    expect(await screen.findByText('E-posta adresini yaz.')).toBeTruthy();
+    expect(screen.getByText('Parolanı yaz.')).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
     const email = screen.getByLabelText('E-posta');
     expect(email.getAttribute('aria-invalid')).toBe('true');
     const describedBy = email.getAttribute('aria-describedby')!;
-    expect(document.getElementById(describedBy)?.textContent).toBe('Bu alanı doldurun.');
-    // özetteki bağlantı alana götürür
-    const link = screen.getByRole('link', { name: /E-posta:/ });
-    expect(link.getAttribute('href')).toBe(`#${email.id}`);
-    await userEvent.setup().click(link);
+    expect(document.getElementById(describedBy)?.textContent).toBe('E-posta adresini yaz.');
     expect(document.activeElement).toBe(email);
+    const user = userEvent.setup();
+    await user.type(email, 'deniz@ornek.test');
+    await user.click(screen.getByRole('button', { name: 'Giriş yap' }));
+    expect(document.activeElement).toBe(screen.getByLabelText('Parola'));
+    expect(screen.queryByText('E-posta adresini yaz.')).toBeNull();
     expect(calls.bodies).toEqual([]);
   });
 

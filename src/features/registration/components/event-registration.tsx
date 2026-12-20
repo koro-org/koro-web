@@ -40,7 +40,7 @@ const HAS_TICKET: ReadonlySet<MyRegistrationDTO['status']> = new Set(['confirmed
 const NOTE = 'm-0 text-[15px] leading-[22px] text-muted-foreground';
 
 /**
- * Pencereyi açan "Kayıt ol" / "Bekleme listesine gir". Hidrasyona kadar `disabled` (`ClientSubmitButton` kuralı,
+ * Pencereyi açan "Etkinliğe kaydol" / "Bekleme listesine gir". Hidrasyona kadar `disabled` (`ClientSubmitButton` kuralı,
  * WEB-051): sunucu HTML'indeki düğmenin tıklaması hiçbir şey açmaz, sessizce kaybolurdu (WEB-151).
  */
 function StartButton({
@@ -89,7 +89,7 @@ export function RegistrationPending({
  * WEB-109). Kayıt kartında ve telefonun eylem çubuğunda ayrı ayrı çizilir (`data-slot`: `cta-status` rozet, `cta-action`
  * düğme, `cta-note` satır, `cta-extra` ikincil metin düğmesi; çubuk rozeti ve ikinciliyi gizler).
  *
- * - Kaydı yoksa "Kayıt ol" (kontenjan doluysa "Bekleme listesine gir") **pencereyi** açar: etkinlik özeti + kulübün
+ * - Kaydı yoksa "Etkinliğe kaydol" (kontenjan doluysa "Bekleme listesine gir") **pencereyi** açar: etkinlik özeti + kulübün
  *   kayıt formu (`RegistrationForm`; onaylı etkinlikte ve bekleme listesinde not). Gönderilince pencere "Kaydın tamam."
  *   (mini bilet, Takvimine ekle, Bileti göster), "Kaydın alındı." (Kaydını görüntüle) ya da "Bekleme listesindesin.
  *   Sıran: N." (Biletlere git) olur; sayfanın kayıt durumu yenilenir (`router.refresh()`).
@@ -408,7 +408,7 @@ function RegistrationResult({
   );
 }
 
-/** Oturum kapalıyken "Kayıt ol" penceresi: özet + "Kayıt olmak için giriş yap." + Giriş yap · Hesap oluştur. */
+/** Oturum kapalıyken "Etkinliğe kaydol" penceresi: özet ve geri dönüş bilgisi, Giriş yap · Hesap oluştur. */
 export function RegistrationSignIn({
   waitlist = false,
   approval = false,

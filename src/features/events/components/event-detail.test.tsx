@@ -54,10 +54,12 @@ describe('EventDetails (D şablonu, Koro etkinliği)', () => {
     // Kart (masaüstü) ve çubuk (mobil): aynı eylem iki yerde, her genişlikte biri görünür.
     expect(calls).toHaveLength(2);
     const card = screen.getByRole('region', { name: D.participation });
-    expect(within(card).getByRole('button', { name: 'Kayıt ol' })).toBeTruthy();
+    expect(within(card).getByRole('button', { name: 'Etkinliğe kaydol' })).toBeTruthy();
     expect(within(card).getByText('48 kişi katılıyor')).toBeTruthy();
     const bar = container.querySelector('[data-koro-eylem-cubugu]')!;
-    expect(within(bar as HTMLElement).getByRole('button', { name: 'Kayıt ol' })).toBeTruthy();
+    expect(
+      within(bar as HTMLElement).getByRole('button', { name: 'Etkinliğe kaydol' }),
+    ).toBeTruthy();
     // İkincil simgeler: paylaş, takvime ekle.
     expect(screen.getByRole('button', { name: D.share })).toBeTruthy();
     expect(screen.getByRole('link', { name: D.addToCalendar }).getAttribute('download')).toBe(
@@ -119,13 +121,24 @@ describe('EventDetails (D şablonu, Koro etkinliği)', () => {
       <EventDetails event={view({ status: 'cancelled', cancel_reason: 'Hava' })} action={action} />,
     );
     expect(calls).toHaveLength(0);
-    expect(screen.queryByRole('button', { name: 'Kayıt ol' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Etkinliğe kaydol' })).toBeNull();
     expect(screen.getAllByText('İptal edildi: Hava').length).toBeGreaterThan(0);
     expect(container.querySelector('script[type="application/ld+json"]')).toBeNull();
     expect(screen.queryByRole('button', { name: D.share })).toBeNull();
   });
 
-  it('kapak yoksa yedek kapak (düzenleyen adı çipi), varsa kırpılmayan görsel', () => {
+  it('biten etkinlikte durum tarih satırında bir kez görünür, kayıt çubuğu yoktur', () => {
+    const { container } = renderWithProviders(
+      <EventDetails event={view({ status: 'completed' })} url={URL_} />,
+    );
+    expect(screen.getByText(D.notes.ended).closest('li')?.querySelector('time')).toBeTruthy();
+    expect(
+      container.querySelector('[data-koro-eylem-cubugu], [data-slot="event-card"]'),
+    ).toBeNull();
+    expect(screen.getByRole('button', { name: D.share })).toBeTruthy();
+  });
+
+  it('kapak yoksa yedek kapak, varsa kırpılmayan görsel', () => {
     const { container, unmount } = renderWithProviders(<EventDetails event={view()} />);
     expect(container.querySelector('[data-slot="kirpma-kapak"]')).toBeTruthy();
     unmount();
@@ -165,7 +178,7 @@ function imported(over: Partial<ImportedEventDetailView> = {}): ImportedEventDet
 }
 
 describe('ImportedEventDetail (toplanan etkinlik varyantı)', () => {
-  it('Instagram kaynağı: birincil "Instagram\'da gör ↗" gönderiye; "Kayıt ol" ve gömme yok', () => {
+  it('Instagram kaynağı: birincil "Instagram\'da gör ↗" gönderiye; "Etkinliğe kaydol" ve gömme yok', () => {
     const { container } = renderWithProviders(
       <ImportedEventDetail event={imported()} report={<button type="button">Bildir</button>} />,
     );
@@ -179,7 +192,7 @@ describe('ImportedEventDetail (toplanan etkinlik varyantı)', () => {
       expect(link.getAttribute('rel')).toContain('nofollow');
     }
     const text = container.textContent!;
-    expect(text).not.toContain('Kayıt ol');
+    expect(text).not.toContain('Etkinliğe kaydol');
     expect(text).not.toMatch(/otomatik/i);
     expect(screen.getByText('Kaynak: @skylabytu · Instagram · 28 Kas')).toBeTruthy();
     const bar = container.querySelector('[data-koro-eylem-cubugu]');

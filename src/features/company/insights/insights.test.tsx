@@ -156,6 +156,39 @@ describe('içgörü modeli (saf)', () => {
 });
 
 describe('içgörü kartları', () => {
+  it('tek etkin kitlede temsili grafik yerine ad, son tahmin ve tarih gösterir', () => {
+    const audience = {
+      active_segments: 1,
+      segments: [
+        {
+          segment_id: 's1',
+          name: 'Kariyer kulübü üyeleri',
+          estimate: { below_threshold: false, count: 90 },
+          counted_at: '2026-12-18T23:00:00Z',
+        },
+      ],
+    };
+    renderWithProviders(<KitleKarti on="t" stats={{ ...STATS, audience }} />);
+    expect(heading(/1 etkin kitle · yaklaşık 90 öğrenci/)).toBeTruthy();
+    expect(screen.getByText(/Kariyer kulübü üyeleri/)).toBeTruthy();
+    expect(screen.getByText('19 Ara 2026')).toBeTruthy();
+    expect(screen.queryByRole('figure')).toBeNull();
+  });
+
+  it('ana sayfadaki kalan hak metni ölçerle aynıdır', () => {
+    renderWithProviders(
+      <PaketKarti
+        on="t"
+        stats={{
+          ...STATS,
+          package: [{ feature: 'targeted_post', total: 5, used: 1, remaining: 4 }],
+        }}
+      />,
+    );
+    expect(heading(/Hedefli gönderi hakkından 4 tanesi kaldı/)).toBeTruthy();
+    expect(screen.getByText('Kalan 4 / 5')).toBeTruthy();
+  });
+
   it('yapılacaklar: sayı vurgulu, more → "+", eylem bağlantısı; satır yoksa tek cümle', () => {
     const hrefs = {
       orders_awaiting_payment: `${P.company.orders}?durum=awaiting_payment`,

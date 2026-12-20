@@ -42,7 +42,7 @@ export function EmailChangeConfirm() {
       }}
       invalid={{ icon: 'hata', tone: 'hata', title: t('invalidTitle'), action: settings }}
       noToken={
-        <HesapDurumu icon="hata" tone="hata" title={t('invalidTitle')} action={settings}>
+        <HesapDurumu icon="hata" tone="hata" title={t('missingTitle')} action={settings}>
           {t('noToken')}
         </HesapDurumu>
       }

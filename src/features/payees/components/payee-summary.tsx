@@ -1,7 +1,6 @@
 import { useFormatter, useTranslations } from 'next-intl';
 
 import { Badge, statusBadgeVariant } from '@/components/ui/badge';
-import { SectionCard } from '@/components/ui/card';
 import { cardSubheadingClassName } from '@/components/ui/card-list';
 import { DescriptionList } from '@/components/ui/description-list';
 import { Link } from '@/i18n/navigation';
@@ -73,26 +72,32 @@ export function PayeeSummary({
         ) : null}
       </DescriptionList>
       {/* "Bakiye <alacaklı>": listede her kartın bölümü ayrı adlı landmark (WEB-059, axe `landmark-unique`). */}
-      <SectionCard aria-labelledby={`${titleId}-balance ${titleId}`}>
+      <section className="border-t pt-4" aria-labelledby={`${titleId}-balance ${titleId}`}>
         <h3 id={`${titleId}-balance`} className={cardSubheadingClassName}>
           {t('balance.title')}
         </h3>
-        <DescriptionList>
-          <dt>{t('balance.payable')}</dt>
-          <dd>{money(balance.payable_amount)}</dd>
-          <dt>{t('balance.pendingPayout')}</dt>
-          <dd>{money(balance.pending_payout_amount)}</dd>
-          <dt>{t('balance.paidOut')}</dt>
-          <dd>{money(balance.paid_out_amount)}</dd>
+        <dl className="grid gap-3 tabular-nums [&>div]:flex [&>div]:flex-wrap [&>div]:justify-between [&>div]:gap-x-4">
+          <div className="text-base font-bold">
+            <dt>{t('balance.payable')}</dt>
+            <dd>{money(balance.payable_amount)}</dd>
+          </div>
+          <div className="ms-2 border-s-2 ps-3 text-muted-foreground">
+            <dt>{t('balance.pendingPayout')}</dt>
+            <dd>{money(balance.pending_payout_amount)}</dd>
+          </div>
+          <div className="border-t pt-3">
+            <dt>{t('balance.paidOut')}</dt>
+            <dd>{money(balance.paid_out_amount)}</dd>
+          </div>
           {balance.receivable_amount !== 0 ? (
-            <>
+            <div>
               <dt>{t('balance.receivable')}</dt>
               <dd>{money(balance.receivable_amount)}</dd>
-            </>
+            </div>
           ) : null}
-        </DescriptionList>
-        <p>{t('balance.explain')}</p>
-      </SectionCard>
+        </dl>
+        <p className="text-sm text-muted-foreground">{t('balance.explain')}</p>
+      </section>
     </article>
   );
 }

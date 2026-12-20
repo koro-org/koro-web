@@ -58,7 +58,7 @@ export function EduVerification() {
         <HesapDurumu
           icon="hata"
           tone="hata"
-          title={t('invalidTitle')}
+          title={t('missingTitle')}
           action={
             <Link href={EDU_VERIFICATION_PATH} className={button}>
               {t('restartLink')}

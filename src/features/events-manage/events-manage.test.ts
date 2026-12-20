@@ -167,6 +167,69 @@ describe('etkinlik formu → gövde', () => {
     });
   });
 
+  it('kapalı kayıt ve yüz yüze etkinlikte görünmeyen ayarlar doğrulanmaz ve gönderilmez', () => {
+    const input = {
+      ...eventDefaults(event()).values,
+      requires_registration: false,
+      capacity: '-1',
+      registration_opens_at: 'x',
+      online_url: 'x',
+      waitlist_enabled: true,
+    };
+    const values = schema.parse(input);
+    const body = createEventBody(values, undefined);
+    expect(body.requires_registration).toBe(false);
+    for (const key of [
+      'capacity',
+      'registration_mode',
+      'registration_opens_at',
+      'waitlist_enabled',
+      'checkin_enabled',
+      'online_url',
+    ])
+      expect(body).not.toHaveProperty(key);
+    expect(input.capacity).toBe('-1');
+    expect(
+      eventPatchBody(values, { title: true, capacity: true, online_url: true }, undefined),
+    ).toEqual({ title: 'Robotik atölyesi' });
+  });
+
+  it('kayıtlı ayarları ve bağlantıyı kaldırmak için ayrı onay gerekir', () => {
+    const current = event({
+      format: 'hybrid',
+      online_url: 'https://example.test/live',
+      waitlist_enabled: true,
+    });
+    const edit = eventFormSchema(TZ, current);
+    const next = {
+      ...eventDefaults(current).values,
+      requires_registration: false,
+      format: 'in_person',
+    };
+    expect(edit.safeParse(next).success).toBe(false);
+    expect(edit.safeParse({ ...next, confirm_link_reset: true }).success).toBe(false);
+    const values = edit.parse({
+      ...next,
+      confirm_link_reset: true,
+      confirm_registration_reset: true,
+    });
+    expect(
+      eventPatchBody(values, { requires_registration: true, format: true }, undefined),
+    ).toEqual({
+      requires_registration: false,
+      format: 'in_person',
+      checkin_enabled: false,
+      waitlist_enabled: false,
+      clear: [
+        'online_url',
+        'capacity',
+        'registration_opens_at',
+        'registration_closes_at',
+        'cancel_deadline_at',
+      ],
+    });
+  });
+
   it('zorunlu saat boş ya da biçim dışıysa form durur', () => {
     const r = schema.safeParse({ ...newEventDefaults(), title: 'Tanışma', starts_at: 'x' });
     expect(r.success).toBe(false);

@@ -46,7 +46,7 @@ import { useTermsGate } from './terms-retry';
  * - Hidrasyon öncesi gönderim yok (WEB-051): kök `ClientForm` (`method="post"`, `action` yok) ve `SubmitButton`
  *   hidrasyona kadar `disabled`; alanlar hiçbir koşulda adrese (GET sorgusuna) düşmez.
  * - Hata: Go'nun RFC 9457 yanıtı alanlara (`errors[].location`) ve form düzeyine dağıtılır (`problemOutcome`);
- *   hata özeti (`role="alert"`) her başarısız gönderimde odak alır, alan bağlantıları ilgili girdiye götürür.
+ *   varsayılan olarak hata özeti odak alır, alan bağlantıları ilgili girdiye götürür.
  * - Koşul kapısı: Go `consent.terms_acceptance_required` derse kabul diyaloğu açılır, kabulde gönderim bir kez
  *   yinelenir (`useTermsGate`; WEB-009).
  * - Oran sınırı (WEB-067, BE-178): Go 429'a `Retry-After` yazdıysa form o süre gönderilmez; gönder düğmesi
@@ -96,6 +96,8 @@ type ApiFormProps<TIn extends FieldValues, TOut, TResult> = {
   onSuccess?: (result: TResult, values: TOut) => void | Promise<void>;
   invalidMessages?: Readonly<Partial<Record<Path<TIn>, string>>>;
   children: ReactNode;
+  /** Kısa formda alan hatalarını yalnız girdinin yanında göster. Genel hatalar yine özette kalır. */
+  errorFocus?: 'summary' | 'firstField';
   'aria-labelledby'?: string;
 };
 
@@ -106,6 +108,7 @@ export function ApiForm<TIn extends FieldValues, TOut, TResult>({
   submit,
   onSuccess,
   invalidMessages,
+  errorFocus = 'summary',
   children,
   ...rest
 }: ApiFormProps<TIn, TOut, TResult>) {
@@ -178,7 +181,7 @@ export function ApiForm<TIn extends FieldValues, TOut, TResult>({
           aria-busy={form.formState.isSubmitting || undefined}
           {...rest}
         >
-          <ErrorSummary />
+          <ErrorSummary focusFirst={errorFocus === 'firstField'} />
           {children}
         </ClientForm>
       </FormMetaContext.Provider>
@@ -187,7 +190,7 @@ export function ApiForm<TIn extends FieldValues, TOut, TResult>({
 }
 
 /** Gönderim hatalarının özeti (GOV.UK kalıbı): başlık, form düzeyi ileti, alanlara bağlantılar. */
-function ErrorSummary() {
+function ErrorSummary({ focusFirst }: { focusFirst: boolean }) {
   const { id, labels, wait } = useFormMeta();
   const { control } = useFormContext();
   const { errors, submitCount } = useFormState({ control });
@@ -215,14 +218,20 @@ function ErrorSummary() {
     });
   const hasErrors = Boolean(formMessage) || labelled.length > 0 || unlabelled.length > 0;
 
+  // Etiketler ekran sırasındadır. Hedef gruplarda ilk seçenek, metin alanlarında girdinin kendisidir.
+  const firstField =
+    focusFirst && !formMessage && !wait.total && unlabelled.length === 0
+      ? labelled[0]?.name
+      : undefined;
   useEffect(() => {
     if (hasErrors && submitCount !== focusedSubmit.current) {
       focusedSubmit.current = submitCount;
-      ref.current?.focus();
+      const target = firstField ? document.getElementById(fieldId(id, firstField)) : ref.current;
+      target?.focus();
     }
-  }, [hasErrors, submitCount]);
+  }, [firstField, hasErrors, id, submitCount]);
 
-  if (!hasErrors) return null;
+  if (!hasErrors || firstField) return null;
 
   const titleId = `${id}-error-summary`;
   const focusField = (event: MouseEvent<HTMLAnchorElement>, name: string) => {

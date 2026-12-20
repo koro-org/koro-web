@@ -14,6 +14,7 @@ import { importedEventKart, koroEventKart, sortEventCards } from '@/features/pub
 import { fetchPublic, LIST_MISSING } from '@/features/public/fetch';
 import { getListImportedEventsUrl } from '@/lib/api/generated/endpoints/ingest/ingest';
 import type { ImportedEventList } from '@/lib/api/generated/model';
+import { serverEnv } from '@/lib/env';
 
 import { AGENDA_TIME_ZONE, type AgendaWindow, isUpcoming } from './agenda';
 import { type EventListQuery, loadEventList } from './data';
@@ -48,7 +49,7 @@ async function loadImportedPage(
   );
   if (!page) return null;
   return {
-    items: toImportedEventViews(page.items)
+    items: toImportedEventViews(page.items, serverEnv().KORO_PUBLIC_MEDIA_ORIGIN)
       .filter((event) => !event.ended)
       .map((event) => importedEventKart(event)),
     nextCursor: page.next_cursor || undefined,

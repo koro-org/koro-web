@@ -23,7 +23,7 @@ vi.mock('next-intl/server', () => ({
 }));
 
 const { ClubStatsView } = await import('./components/club-stats');
-const { UniversityStatsView } = await import('./components/university-stats');
+const { UniversityPending, UniversityStatsView } = await import('./components/university-stats');
 const { StatsRangeForm } = await import('./components/parts');
 
 const T = tr.stats;
@@ -255,13 +255,12 @@ describe('üniversite paneli istatistikleri', () => {
     pending: { club_claims: 2, offering_approvals: 1 },
   };
 
-  it('tahminler, bölüm adları, küçük grup notu; temsilcide kuyruk bağlantıları', async () => {
+  it('tahminler, bölüm adları, küçük grup notu ve tüm kulüplerin dönemi', async () => {
     await draw(
       <UniversityStatsView
         stats={stats}
         departments={new Map([['d1', 'Bilgisayar Mühendisliği']])}
         faculties={new Map([['f1', 'Mühendislik Fakültesi']])}
-        links={{ clubClaims: '/u/talepler', offeringApprovals: '/u/onaylar' }}
       />,
     );
     const students = section(T.university.students.title);
@@ -275,10 +274,64 @@ describe('üniversite paneli istatistikleri', () => {
     expect(within(students).getByText(T.university.students.smallGroups)).toBeTruthy();
     const clubs = section(T.university.clubs.title);
     expect(within(clubs).getByRole('row', { name: /Robotik Kulübü/ }).textContent).toMatch(/200\+/);
-    const pending = section(T.university.pending.title);
-    expect(within(pending).getAllByRole('link', { name: T.university.pending.open })).toHaveLength(
-      2,
+    expect(within(clubs).getByRole('heading', { name: 'Üniversite geneli' })).toBeTruthy();
+    expect(
+      within(clubs).getByRole('heading', { name: 'Tüm kulüpler · 3 Eki 2026 – 1 Kas 2026' }),
+    ).toBeTruthy();
+  });
+
+  it('kulüp seçimi toplamları değiştirmez, etkinlik yokken katılımcı tahmini göstermez', async () => {
+    await draw(
+      <UniversityStatsView
+        stats={{
+          ...stats,
+          clubs: {
+            ...stats.clubs,
+            active_in_range: 0,
+            events_in_range: 0,
+            items: [],
+            participants: { below_threshold: true, count: null },
+          },
+        }}
+        departments={new Map()}
+        filtered={{ students: false, clubs: true }}
+        clubName="Robotik Kulübü"
+      />,
     );
+    const clubs = section(T.university.clubs.title);
+    const scope = within(clubs);
+    const headings = scope.getAllByRole('heading', { level: 3 });
+    expect(headings.map((h) => h.textContent)).toEqual([
+      'Üniversite geneli',
+      'Robotik Kulübü · 3 Eki 2026 – 1 Kas 2026',
+    ]);
+    expect(stat(clubs, T.university.clubs.total)).toBe('40');
+    expect(stat(clubs, T.university.clubs.claimed)).toBe('30');
+    expect(stat(clubs, T.university.clubs.eventsInRange)).toBe('0');
+    expect(scope.getByText(T.university.clubs.noEvents)).toBeTruthy();
+    expect(scope.queryByText(T.university.clubs.participants)).toBeNull();
+    expect(scope.queryByText(T.filters.notEnough)).toBeNull();
+  });
+
+  it('etkinlik varsa küçük grup sıfır sayılmaz, bilinmeyen kulüp adı da uydurulmaz', async () => {
+    await draw(
+      <UniversityStatsView
+        stats={{
+          ...stats,
+          clubs: {
+            ...stats.clubs,
+            participants: { below_threshold: true, count: null },
+            items: [],
+          },
+        }}
+        departments={new Map()}
+        filtered={{ students: false, clubs: true }}
+      />,
+    );
+    const clubs = section(T.university.clubs.title);
+    expect(within(clubs).getByRole('heading', { name: /^Seçili kulüp ·/ })).toBeTruthy();
+    expect(stat(clubs, T.university.clubs.participants)).toBe(T.filters.notEnough);
+    expect(within(clubs).queryByText(T.university.clubs.noEvents)).toBeNull();
   });
 
   it('süzgeçli öğrenci kartı: not, eşik altı ve boş kırılım "yeterli veri yok"; kulüp kartı aynı', async () => {
@@ -300,8 +353,9 @@ describe('üniversite paneli istatistikleri', () => {
   });
 
   it('kariyer merkezinde kuyruk bağlantısı yok', async () => {
-    await draw(<UniversityStatsView stats={stats} departments={new Map()} />);
+    await draw(<UniversityPending pending={stats.pending} />);
     const pending = section(T.university.pending.title);
     expect(within(pending).queryByRole('link')).toBeNull();
+    expect(within(pending).getByText('2')).toBeTruthy();
   });
 });

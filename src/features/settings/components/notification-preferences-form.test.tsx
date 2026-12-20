@@ -54,17 +54,11 @@ describe('NotificationPreferencesForm (kategori başına kart, WEB-111)', () => 
     expect(within(events).getByRole('switch', { name: 'Tarayıcı bildirimi' })).toBeTruthy();
   });
 
-  it('güvenlik kartı her kanalda kilitli ve nedeni okunur (BE-205)', () => {
+  it('sabit güvenlik tercihi bir kez açıklanır, yalnız etkinlik tercihleri değiştirilebilir', () => {
     renderWithProviders(<NotificationPreferencesForm items={items} />);
-    const security = screen.getByRole('group', { name: 'Güvenlik' });
-    const switches = within(security).getAllByRole('switch');
-    expect(switches).toHaveLength(2);
-    for (const s of switches) {
-      expect((s as HTMLButtonElement).disabled).toBe(true);
-      expect(s.getAttribute('aria-checked')).toBe('true');
-      const reason = document.getElementById(s.getAttribute('aria-describedby')!);
-      expect(reason?.textContent).toMatch(/her kanalda açık kalır/);
-    }
+    expect(screen.getByText('Güvenlik bildirimleri tüm kanallarda açık kalır.')).toBeTruthy();
+    const events = screen.getByRole('group', { name: 'Etkinlik güncellemeleri' });
+    expect(screen.getAllByRole('switch')).toEqual(within(events).getAllByRole('switch'));
   });
 
   it('Go kilidi yine de dönerse (422) iletisi kartta, anahtar eski konumunda', async () => {

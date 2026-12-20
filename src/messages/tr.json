@@ -87,7 +87,7 @@
       "tabloOlarakGor": "Tablo olarak gör",
       "temsili": "Çubuk boyu temsilidir.",
       "olcer": {
-        "deger": "{used, number} / {total, number}",
+        "deger": "Kalan {left, number} / {total, number}",
         "kalan": "Kalan {count, number}",
         "bitis": "{date} tarihine kadar",
         "kullanilan": "Kullanılan",
@@ -366,7 +366,7 @@
     },
     "account": {
       "signIn": "Giriş yap",
-      "register": "Kayıt ol",
+      "register": "Hesap oluştur",
       "menu": "Hesap menüsü",
       "profile": "Profil",
       "clubs": "Kulüplerim",
@@ -410,7 +410,7 @@
       "student": "Öğrenci profili",
       "contactRequests": "İletişim talepleri",
       "contactRequest": "İletişim talebi",
-      "create": "Şirket kaydı",
+      "create": "Yeni şirket başvurusu",
       "conversations": "Konuşmalar",
       "conversation": "Konuşma"
     },
@@ -524,6 +524,7 @@
       "kitle": {
         "etiket": "Kitleler",
         "cumle": "<n>{active}</n> etkin kitlen var; en büyüğü <sayi></sayi> öğrenci.",
+        "tek": "<n>{active}</n> etkin kitle · <sayi></sayi> öğrenci",
         "cumleBos": "<n>{active}</n> etkin kitlen var.",
         "eylem": "Kitleleri gör",
         "grafik": "Kitle büyüklükleri",
@@ -710,11 +711,16 @@
       "closeAck": "Şirketi kapatmanın geri alınamayacağını anladım"
     },
     "create": {
-      "title": "Şirket kaydı oluştur",
+      "title": "Yeni şirket başvurusu",
+      "backToCompany": "Şirket paneline dön",
+      "detailsHeading": "Şirket bilgileri",
+      "taxHeading": "Vergi bilgileri",
+      "pageHeading": "Koro sayfası",
       "name": "Şirket adı",
       "slug": "Şirket sayfası adresi",
-      "slugHint": "Küçük harf, rakam ve tire kullanabilirsin. Sayfanın adresinde görünür.",
-      "emailDomainHint": "Ekibinin e-posta adreslerindeki alan adı.",
+      "slugHint": "Koro sayfanın kısa adı (ör. ornek-sirket). Küçük harf, rakam ve tire kullanabilirsin.",
+      "emailDomainHint": "Kurumsal e-postanda @ işaretinden sonraki bölüm (ör. ornek.test).",
+      "websiteHint": "Şirketinin web adresi (ör. https://ornek.test).",
       "submit": "İncelemeye gönder",
       "done": {
         "title": "Şirket kaydın alındı",
@@ -726,7 +732,7 @@
       },
       "website": "Web sitesi",
       "chooseSize": "Seç",
-      "reviewNote": "Koro ekibi kaydı inceler. Onaylanana kadar sipariş veremez, keşfi ve iletişim taleplerini kullanamaz, duyuru yayımlayamazsın.",
+      "reviewNote": "Koro ekibi başvurunu inceleyecek. Sipariş vermek, duyuru yayımlamak, keşfi ve iletişim taleplerini kullanmak için önce başvurunun onaylanması gerekir.",
       "retry": "Yeniden dene",
       "failedTitle": "Kaydın gönderilemedi.",
       "failedBody": "Bir bağlantı sorunu oldu. Bilgilerin korunuyor; yeniden dene.",
@@ -735,7 +741,7 @@
       "chooseSector": "Seç"
     },
     "taxId": {
-      "kind": "Tür",
+      "kind": "Şirket türü",
       "kinds": {
         "vkn": "Tüzel kişi",
         "tckn": "Şahıs şirketi"
@@ -743,14 +749,14 @@
       "taxNo": "Vergi kimlik numarası",
       "tckn": "TC kimlik numarası",
       "taxOffice": "Vergi dairesi",
-      "taxNoHint": "Şahıs şirketinde TC kimlik numarası yazılır.",
-      "taxNoKeepHint": "Kayıtlı: {current}. Şahıs şirketinde TC kimlik numarası yazılır; alan hiçbir zaman önceden dolmaz.",
-      "tcknHint": "11 haneli T.C. kimlik numarası.",
+      "taxNoHint": "Şirketin 10 haneli vergi kimlik numarasını gir.",
+      "taxNoKeepHint": "Kayıtlı: {current}. Bu alan otomatik doldurulmaz. Boş bırakırsan kayıtlı numara değişmez.",
+      "tcknHint": "Şahıs şirketi sahibinin 11 haneli T.C. kimlik numarasını gir.",
       "tcknKeepHint": "Kayıtlı TCKN gösterilmez. Boş bırakırsan değişmez; yeni numara yazarsan kayıtlı kimliğin yerine geçer.",
       "tcknPrivacy": "KVKK: Koro bu numarayı yalnız doğrular; saklamaz ve hiçbir yerde göstermez.",
       "vknFormat": "VKN 10 rakamdan oluşur.",
       "tcknFormat": "TCKN 11 rakamdan oluşur.",
-      "taxNoNeverPrefilled": "Şahıs şirketinde TC kimlik numarası yazılır; alan hiçbir zaman önceden dolmaz."
+      "taxNoNeverPrefilled": "Kayıtlı vergi kimlik numarası otomatik doldurulmaz. Boş bırakırsan değişmez."
     },
     "review": {
       "taxIdValid": "Vergi kimliği geçerli",
@@ -1400,7 +1406,11 @@
       "firstName": "Ad",
       "lastName": "Soyad",
       "birthDate": "Doğum tarihin",
-      "persona": "Ben bir",
+      "persona": "Koro’ya nasıl katılıyorsun?",
+      "emailRequired": "E-posta adresini yaz.",
+      "passwordRequired": "Parolanı yaz.",
+      "emailMissingAt": "E-posta adresinde @ işareti eksik.",
+      "emailFormat": "Geçerli bir e-posta adresi yaz.",
       "totpCode": "Kod",
       "recoveryCode": "Kurtarma kodu",
       "smsCode": "SMS kodu",
@@ -1409,15 +1419,15 @@
     },
     "personas": {
       "student": "Öğrenciyim",
-      "company": "Şirketim",
-      "university": "Üniversiteyim",
-      "club": "Kulübüm"
+      "company": "Bir şirketi temsil ediyorum",
+      "university": "Bir üniversiteyi temsil ediyorum",
+      "club": "Bir kulübü temsil ediyorum"
     },
     "login": {
       "title": "Giriş yap",
       "submit": "Giriş yap",
       "forgotPassword": "Parolanı mı unuttun?",
-      "register": "Kayıt ol",
+      "register": "Hesap oluştur",
       "noAccount": "Hesabın yok mu?",
       "forEvent": "{event} için giriş yap",
       "unverifiedHint": "E-postanı doğrulamadıysan gelen kutunu kontrol et.",
@@ -1454,8 +1464,16 @@
       "loginLink": "Giriş yap",
       "haveAccount": "Hesabın var mı?",
       "personaTitle": "Koro’ya nasıl katılıyorsun?",
-      "personaNote": "Etkinlikten geldiysen bu adım atlanır.",
-      "detailsTitle": "Biraz da seni tanıyalım",
+      "detailsTitle": "Kişisel bilgilerin",
+      "companyIntro": "Şirket başvurusu için önce Koro hesabını oluştur.",
+      "change": "Değiştir",
+      "editEmail": "E-postayı değiştir",
+      "selected": {
+        "student": "Öğrenci olarak kayıt oluyorsun.",
+        "club": "Kulüp temsilcisi olarak kayıt oluyorsun.",
+        "company": "Şirket temsilcisi olarak kayıt oluyorsun.",
+        "university": "Üniversite temsilcisi olarak kayıt oluyorsun."
+      },
       "continue": "Devam et",
       "forEvent": "{event} için hesap oluştur",
       "termsLabel": "<link>Kullanım koşullarını</link> okudum, kabul ediyorum.",
@@ -1481,6 +1499,7 @@
       "doneTitle": "Hesabın açıldı.",
       "doneBody": "Giriş yapamazsan e-postana gelen bağlantıyla parolanı belirle.",
       "loginLink": "Giriş yap",
+      "alreadyVerified": "E-postanı zaten doğruladın mı?",
       "returnToEvent": "Giriş yap ve etkinliğe dön",
       "resendTitle": "Doğrulama e-postasını yeniden gönder",
       "resendSubmit": "Yeniden gönder",
@@ -1496,7 +1515,8 @@
       "confirmSubmit": "Öğrenciliğimi doğrula",
       "doneTitle": "Öğrenciliğin doğrulandı.",
       "doneBody": "Bir yıl geçerli.",
-      "noToken": "Bu sayfa e-postadaki doğrulama bağlantısıyla açılır.",
+      "noToken": "Okul e-postandaki doğrulama bağlantısını aç. Yeniden başlatmak için giriş yapman gerekir.",
+      "missingTitle": "Doğrulama bağlantısı eksik",
       "checking": "Bağlantın kontrol ediliyor.",
       "profileLink": "Profiline git",
       "invalidTitle": "Bu bağlantı geçersiz ya da süresi dolmuş.",
@@ -1507,10 +1527,14 @@
     },
     "reset": {
       "title": "Parolanı sıfırla",
-      "requestSubmit": "Sıfırlama bağlantısı gönder",
+      "requestSubmit": "E-postayla bağlantı gönder",
+      "email": "Hesabındaki e-posta adresi",
+      "smsSubmit": "SMS ile kod gönder",
+      "smsHint": "SMS ile sıfırlama açıksa telefonuna kod gelir. Aksi hâlde e-postanı kontrol et.",
+      "emailHint": "Parolanı sıfırlamak için e-postandaki bağlantıyı aç.",
       "channel": "Nasıl gönderelim?",
-      "channelEmail": "E-postayla gönder",
-      "channelSms": "Kodu SMS ile gönder",
+      "channelEmail": "E-posta",
+      "channelSms": "SMS",
       "requestDoneTitle": "E-postanı kontrol et.",
       "requestDoneBody": "Hesap varsa sıfırlama bağlantısını gönderdik.",
       "smsTitle": "Kodu gir",
@@ -1628,8 +1652,7 @@
       "title": "Bu hafta",
       "all": "Tümünü gör",
       "error": "Etkinlikleri şu an getiremedik. Bağlantını denetleyip yeniden dene.",
-      "empty": "Bu hafta etkinlik yok.",
-      "emptyBody": "Önümüzdeki haftaya ya da kulüplere göz at."
+      "empty": "Bu hafta etkinlik yok."
     },
     "universities": {
       "title": "Üniversiteler",
@@ -1642,12 +1665,12 @@
     },
     "band": {
       "label": "Kulüpler ve şirketler için",
-      "clubs": "Kulübünü yönet",
-      "companies": "Şirketler için",
+      "clubs": "Kulübünü bul",
+      "companies": "Şirketini kaydet",
       "clubsBody": "Etkinlik aç, kayıtları ve kapı girişini Koro’dan yönet.",
       "companiesBody": "Kulüp etkinliklerine sponsor ol, duyurunu öğrencilere ulaştır."
     },
-    "lead": "Kulüplerin etkinliklerini bul. Koro’da açılanlara buradan kayıt ol.",
+    "lead": "Etkinlikleri kulüp adına veya üniversiteye göre ara.",
     "forYou": {
       "title": "Senin için",
       "more": "Duyurular ve fırsatlar"
@@ -1789,7 +1812,7 @@
         "registrationClosed": "Etkinliğe kayıt süresi sona erdi.",
         "registrationNotOpen": "Etkinliğe kayıt henüz başlamadı.",
         "eventUnavailable": "Bu etkinliğe artık erişilemiyor.",
-        "ended": "Sona erdi",
+        "ended": "Etkinlik sona erdi.",
         "cancelled": "İptal edildi",
         "cancelledWithReason": "İptal edildi: {reason}",
         "fullBadge": "Dolu"
@@ -1864,13 +1887,15 @@
       "mfaLink": "Güvenlik ayarları",
       "studentTitle": "Öğrenci doğrulaması",
       "studentStatus": {
-        "none": "Öğrenci doğrulaman yok.",
-        "verified": "Öğrenci hesabın doğrulanmış.",
-        "lapsed": "Öğrenci doğrulamanın süresi doldu; yenilemen gerekiyor."
+        "none": "Öğrenciliğin henüz doğrulanmadı.",
+        "verified": "Öğrenciliğin doğrulandı.",
+        "lapsed": "Öğrenci doğrulamanın süresi doldu. Yenilemen gerekiyor."
       },
       "studentExpires": "{date} tarihine kadar geçerli.",
-      "studentPending": "İncelemede bekleyen bir öğrenci belgen var.",
-      "studentVerifyLink": "Öğrenci doğrulamasına git",
+      "studentPending": "Öğrenci belgen inceleniyor.",
+      "studentFeatures": "Öğrenciliğin doğrulanınca profiline CV, deneyim ve ilgi alanı ekleyebilirsin.",
+      "studentTrack": "Başvuruyu görüntüle",
+      "studentVerifyLink": "Öğrenciliğini doğrula",
       "summary": {
         "loading": "Yükleniyor",
         "failed": "Bu bölüm şu anda yüklenemedi. Biraz sonra yeniden dene ya da aşağıdaki sayfayı aç.",
@@ -1885,7 +1910,6 @@
         "allRequests": "Bütün taleplerim",
         "privacyTitle": "Gizlilik durumun",
         "privacyUnverified": "Gizlilik ayarların öğrenci doğrulamandan sonra açılır.",
-        "privacyVerifyLink": "Öğrenci doğrulamasına git",
         "privacyLink": "Gizlilik ayarlarını değiştir"
       },
       "linksTitle": "Hızlı bağlantılar",
@@ -2043,9 +2067,10 @@
     },
     "cv": {
       "title": "CV'lerim",
-      "intro": "Güncel CV'n, profiline erişim verdiğin şirketlerin indirebildiği CV'dir.",
+      "intro": "Profiline erişim verdiğin şirketler güncel CV’ni indirebilir.",
       "listTitle": "Yüklü CV'ler",
-      "empty": "Henüz CV yüklemedin.",
+      "firstUpload": "İlk CV’ni yükle",
+      "firstSharing": "İlk CV’n otomatik olarak güncel olur. Profiline erişim verdiğin şirketler bu dosyayı indirebilir.",
       "unnamed": "Adsız dosya",
       "uploadedAt": "Yüklenme:",
       "current": "Güncel CV",
@@ -2054,7 +2079,7 @@
       "delete": "Sil",
       "deleteConfirm": "Bu CV kalıcı olarak silinsin mi?",
       "uploadTitle": "CV yükle",
-      "limitHint": "En çok 3 CV yükleyebilirsin; ilk CV'n kendiliğinden güncel olur.",
+      "limitHint": "En çok 3 CV yükleyebilirsin.",
       "file": "CV dosyası",
       "fileHint": "Yalnız PDF, en çok {mb} MB. Dosya virüs taramasından geçer; meta verileri silinir.",
       "makeCurrentField": "Bunu güncel CV'm yap",
@@ -2199,6 +2224,8 @@
       "salesEnd": "Satış {date} tarihine kadar",
       "searchPlaceholder": "Paket ya da etkinlik adı",
       "filterLabel": "Paketleri filtrele",
+      "filters": "Filtreler ({count, number})",
+      "clearCategory": "{category} filtresini kaldır",
       "filterGroup": "Filtre",
       "priceMax": "En yüksek fiyat (KDV hariç, TL)",
       "pricePlaceholder": "Üst sınır",
@@ -2208,7 +2235,8 @@
       "emptyAction": "Haklarına bak",
       "filterEmpty": "Bu filtrelere uyan paket yok.",
       "seller": "{name} · {kind, select, club {Kulüp} university {Üniversite} platform {Koro} other {Kuruluş}}",
-      "vatNote": "KDV hariç, {vat} KDV",
+      "vatNote": "Birim fiyat · KDV hariç ({vat})",
+      "feePreview": "Varsa alıcı hizmet bedeli sepette hesaplanır. Tutar sipariş oluşturulunca kesinleşir.",
       "soldOut": "Tükendi",
       "recruiterNote": "Satın alma yöneticilere açık. Paketleri okuyabilirsin.",
       "sellerKind": "{kind, select, club {Kulüp} university {Üniversite} platform {Koro} other {Kuruluş}}"
@@ -2217,14 +2245,16 @@
       "back": "Paketlere dön",
       "seller": "Satıcı",
       "adminOnly": "Satın alma yöneticilere açık.",
-      "deliverables": "Ne alınıyor",
+      "deliverables": "Paket kapsamı",
+      "noScope": "Satıcı henüz paket kapsamını belirtmedi.",
+      "noDeadline": "Belirtilmedi",
       "description": "Açıklama",
       "eventAndSeller": "Etkinlik ve kulüp",
       "fulfilBy": "Teslim son tarihi",
       "purchaseLabel": "Satın alma",
-      "priceNote": "KDV hariç, KDV oranı {vat}. {remaining}.{end, select, none {} other { Satış {end} tarihine kadar.}}",
-      "buyerFee": "Alıcı hizmet bedeli {amount}",
-      "cartNote": "Sepete eklemek sipariş vermek değildir. Tutar sepette hesaplanır; sipariş vermeden önce önizlemeyi görürsün.",
+      "priceNote": "Birim fiyat · KDV hariç ({vat}). {remaining}.{end, select, none {} other { Satış {end} tarihine kadar.}}",
+      "buyerFee": "Tahmini alıcı hizmet bedeli birim başına {amount} (KDV dahil).",
+      "cartNote": "Sepete eklediğinde tahmini toplamı görürsün. Sipariş ancak sepeti onayladığında oluşur.",
       "closed": {
         "soldOut": "Bu paket tükendi.",
         "ended": "Satış süresi doldu.",
@@ -2769,7 +2799,7 @@
       "change": "Parolayı değiştir"
     },
     "notifications": {
-      "securityLocked": "Hesabının güvenliğiyle ilgili bildirimler (parola, iki adımlı doğrulama, telefon ve e-posta değişiklikleri) e-posta, mobil bildirim, uygulama içi ve tarayıcı bildirimi dahil her kanalda açık kalır; kapatılamaz.",
+      "securityLocked": "Güvenlik bildirimleri tüm kanallarda açık kalır.",
       "categories": {
         "security": "Güvenlik",
         "registration_updates": "Etkinlik kayıtlarım",
@@ -2787,7 +2817,7 @@
       },
       "webPush": {
         "title": "Tarayıcı bildirimleri",
-        "intro": "Koro bu tarayıcıda açık değilken de bildirim al. Hangi bildirimlerin geleceğini aşağıdaki tabloda “Tarayıcı bildirimi” sütunundan seçersin. Paylaşılan bir bilgisayarda çıkış yapınca bu tarayıcının bildirimleri kapanır.",
+        "intro": "Koro kapalıyken de bildirim alabilirsin. İstediğin başlıkta “Tarayıcı bildirimi”ni aç. Çıkış yaptığında bu tarayıcıdaki bildirimler kapanır.",
         "enable": "Bu tarayıcıda bildirimleri aç",
         "disable": "Bu tarayıcıda bildirimleri kapat",
         "states": {
@@ -2807,7 +2837,8 @@
       "confirmIntro": "Düğmeye bastığında hesabının e-posta adresi değişir. Eski adresin bundan sonra giriş için çalışmaz.",
       "confirmSubmit": "Yeni adresimi doğrula",
       "doneTitle": "E-posta adresin değişti.",
-      "noToken": "Bu sayfa e-postadaki onay bağlantısıyla açılır.",
+      "noToken": "Yeni e-posta adresine gelen onay bağlantısını aç. Hesap ayarlarına erişmek için giriş yapman gerekir.",
+      "missingTitle": "Onay bağlantısı eksik",
       "settingsLink": "Hesap ayarlarına git",
       "checking": "Bağlantın kontrol ediliyor.",
       "profileLink": "Profile git",
@@ -3735,8 +3766,8 @@
     "staff": {
       "doorAccess": "Kapı yetkin",
       "doorAccesses": {
-        "scanner": "Bilet okutma",
-        "manager": "Okutma ve yoklama yönetimi"
+        "scanner": "Giriş kaydı",
+        "manager": "Giriş kaydı ve yoklama yönetimi"
       },
       "checkin": "Giriş kontrolü",
       "checkinOn": "Açık",
@@ -3745,11 +3776,13 @@
     }
   },
   "registration": {
-    "start": "Kayıt ol",
+    "start": "Etkinliğe kaydol",
     "formTitle": "Kayıt formu",
     "loadingForm": "Kayıt formu yükleniyor…",
     "blocked": "Bu etkinliğin kayıt formu şu anda web'de doldurulamıyor. Mobil uygulamayı dene ya da düzenleyiciyle iletişime geç.",
     "noQuestions": "Bu etkinlik için ek bilgi istenmiyor.",
+    "requiredQuestion": "{question} (zorunlu)",
+    "optionalQuestion": "{question} (isteğe bağlı)",
     "submit": "Kaydı tamamla",
     "purpose": "Neden soruyoruz: {purpose}",
     "readConsent": "İzin metnini oku",
@@ -3784,8 +3817,8 @@
     "leftToast": "Bekleme listesinden çıktın.",
     "waitlistNote": "Kontenjan doldu. Kaydın bekleme listesine girer.",
     "approvalNote": "Kulüp onaylayınca kaydın kesinleşir.",
-    "signInTitle": "Kayıt olmak için giriş yap.",
-    "signInBody": "Giriş yapınca bu sayfaya dönersin; kaydını buradan tamamlarsın.",
+    "signInTitle": "Etkinliğe kaydolmak için giriş yap",
+    "signInBody": "Giriş yaptıktan sonra bu etkinliğe dönüp kayıt formunu tamamlayabilirsin.",
     "signIn": "Giriş yap",
     "createAccount": "Hesap oluştur",
     "done": {
@@ -4030,6 +4063,13 @@
         "pending": "İsteğin bekliyor",
         "ended": "Sona erdi"
       },
+      "stepDown": {
+        "trigger": "Görevden ayrıl",
+        "title": "“{name}” ekibindeki görevinden ayrılmak istiyor musun?",
+        "description": "Bu üniversitedeki yetkilerini kaybedersin. Yeniden görev almak için Koro ekibinin daveti gerekir.",
+        "representative": "Temsilci yetkilerini kaybedersin ve tüm oturumların kapanır. Görevin başka birine devredilmez. Yeni temsilciyi Koro ekibi atar.",
+        "done": "Üniversite ekibindeki görevinden ayrıldın."
+      },
       "leave": {
         "trigger": "Üyelikten ayrıl",
         "title": "Üyelikten ayrılmak istiyor musun?",
@@ -4150,6 +4190,12 @@
       "choose": "Soldan bir konuşma seç.",
       "emptyCompany": "Henüz konuşman yok.",
       "emptyCompanyBody": "Bir iletişim talebi kabul edilince konuşma burada açılır.",
+      "noConversations": {
+        "closed": "Kapanmış konuşman yok.",
+        "open": "Açık konuşman yok."
+      },
+      "returnToOpen": "Açık konuşmalara dön",
+      "seeClosed": "Kapalı konuşmaları gör",
       "unreadSr": "okunmamış mesaj"
     },
     "detail": {
@@ -4222,6 +4268,7 @@
     },
     "nav": {
       "suspended": "{label} (Askıda)",
+      "offeringSearch": "Sponsorluk paketleri",
       "items": {
         "home": "Ana sayfa",
         "results": "Sonuçlar",
@@ -4245,9 +4292,9 @@
         "pendingMembers": "Bekleyen",
         "invitations": "Davetler",
         "team": "Ekip",
-        "posts": "Gönderiler",
+        "posts": "Duyurular",
         "compose": "Duyuru yaz",
-        "dispatches": "Gönderimler",
+        "dispatches": "Bildirim geçmişi",
         "segments": "Kitleler",
         "packages": "Paketler",
         "sales": "Siparişler",
@@ -4268,8 +4315,8 @@
         "students": "Erişim verenler",
         "contactRequests": "İletişim talepleri",
         "conversations": "Mesajlar",
-        "offeringApprovals": "Sponsorluk paketleri",
-        "clubClaims": "Kulüp sahiplenme",
+        "offeringApprovals": "Kulüp teklifleri",
+        "clubClaims": "Kulüp yöneticiliği başvuruları",
         "clubs": "Kulüpler"
       },
       "actions": {
@@ -4350,15 +4397,16 @@
       "door": "Kapı",
       "exports": "Dışa aktarma",
       "universityPicker": "Üniversite paneli",
-      "offeringApprovals": "Teklif onayları",
-      "clubClaims": "Kulüp sahiplik talepleri",
+      "offeringApprovals": "Kulüp teklifleri",
+      "clubClaims": "Kulüp yöneticiliği başvuruları",
+      "universityMembers": "Üniversite ekibi",
       "clubs": "Kulüpler",
       "audit": "Denetim kaydı",
       "posts": "Duyurular",
-      "newPost": "Yeni gönderi",
-      "newTargetedPost": "Hedefli gönderi",
-      "post": "Gönderi",
-      "dispatches": "Gönderimler",
+      "newPost": "Yeni duyuru",
+      "newTargetedPost": "Hedefli duyuru",
+      "post": "Duyuru",
+      "dispatches": "Bildirim geçmişi",
       "dispatch": "Gönderim ayrıntısı",
       "segments": "Kitleler",
       "segment": "Kitle",
@@ -4578,6 +4626,7 @@
       "label": "Etkinlik yönetimi",
       "details": "Ayrıntılar",
       "form": "Kayıt formu",
+      "confirmedRegistrations": "Kayıtlar ({count, number} onaylı)",
       "registrations": "Kayıtlar",
       "staff": "Görevliler",
       "door": "Kapı",
@@ -4585,10 +4634,11 @@
       "publicPage": "Etkinliğin sayfası"
     },
     "status": {
+      "otherActions": "Diğer işlemler",
       "title": "Durum",
       "draftNote": "Etkinlik taslak; yalnız yöneticiler görüyor.",
       "publish": "Yayımla",
-      "publishConfirm": "Etkinlik yayımlansın mı? Görünürlüğüne göre öğrenciler görüp kayıt olabilir.",
+      "publishConfirm": "Son kaydedilen taslak yayımlansın mı? Öğrenciler, görünürlük ve kayıt ayarlarına göre etkinliği görüp kaydolabilir.",
       "delete": "Taslağı sil",
       "deleteConfirm": "\"{title}\" taslağı kalıcı olarak silinsin mi?",
       "cancel": "Etkinliği iptal et",
@@ -4607,17 +4657,19 @@
       "category": "Kategori",
       "sensitiveCategory": "Hassas konu (inanç, siyaset vb.)",
       "sensitiveCategoryHint": "Hassas konulu etkinliklere katılım hiçbir yetenek sinyali üretmez.",
-      "timeAndPlace": "Zaman ve yer",
+      "timeAndPlace": "Biçim ve yer",
       "startsAt": "Başlangıç",
       "endsAt": "Bitiş",
-      "timeHint": "Saat {timeZone} saatine göre.",
+      "timeHint": "Tüm saatler Türkiye saatine göre ({timeZone}).",
       "format": "Biçim",
       "locationName": "Mekân",
       "address": "Adres",
       "city": "Şehir",
+      "confirmLinkReset": "Yüz yüze etkinliğe geçerken kayıtlı çevrim içi bağlantıyı kaldır.",
       "onlineUrl": "Çevrim içi bağlantı",
       "onlineUrlHint": "https:// ile başlar; yalnız onaylı katılımcılarla paylaşılır. Çevrim içi ya da hibrit etkinliği yayımlamak için gerekir.",
-      "registrationGroup": "Kayıt",
+      "registrationGroup": "Kayıt ve katılım",
+      "confirmRegistrationReset": "Kontenjanı, kayıt açılış ve kapanış tarihlerini ve kayıt iptal süresini kaldır. Bekleme listesini ve kapıda giriş kontrolünü kapat.",
       "requiresRegistration": "Kayıt gerekli",
       "registrationMode": "Kayıt onayı",
       "registrationModes": {
@@ -4635,7 +4687,7 @@
       "registrationClosesAt": "Kayıt kapanışı",
       "cancelDeadlineAt": "Kayıt iptali için son an",
       "checkin": "Kapıda giriş kontrolü",
-      "checkinHint": "Açıksa kapıda bilet ya da elle kod okutulur.",
+      "checkinHint": "Görevli web’de bilet kodunu elle girerek giriş kaydı oluşturur.",
       "visibilityGroup": "Görünürlük",
       "visibility": "Kimler görebilir",
       "visibilities": {
@@ -4655,6 +4707,7 @@
       "removeCover": "Kapağı kaldır",
       "create": "Taslağı oluştur",
       "save": "Kaydet",
+      "unsavedDraft": "Taslakta kaydedilmemiş değişiklikler var. Yayımlamadan önce kaydet.",
       "readOnly": "İptal edilmiş ya da tamamlanmış etkinlik değiştirilemez.",
       "publishedNote": "Etkinlik yayında: zaman ya da yer değişikliği katılımcılara bildirilir."
     },
@@ -4716,12 +4769,12 @@
       "listTitle": "Etkinlik görevlileri",
       "empty": "Görevli yok.",
       "roles": {
-        "scanner": "Bilet okutma",
+        "scanner": "Giriş kaydı",
         "manager": "Kapı yönetimi"
       },
       "roleDescriptions": {
-        "scanner": "Kapıda bilet ve elle kod okutur.",
-        "manager": "Okutmaya ek olarak girişi geçersiz kılar ve yoklamayı kesinleştirir."
+        "scanner": "Web’de bilet kodunu elle girer.",
+        "manager": "Giriş kaydı oluşturabilir, girişi geçersiz kılabilir ve yoklamayı kesinleştirebilir."
       },
       "makeRole": "{role} yetkisi ver",
       "remove": "Görevden al",
@@ -4791,28 +4844,30 @@
     "draftTitle": "Taslak",
     "currentVersion": "Yayımlanmış sürüm: {version}",
     "noVersion": "Henüz yayımlanmış sürüm yok.",
-    "versionNote": "Yayımlanan sürüm değişmez; taslaktaki değişiklikler bir sonraki yayında yeni sürüm olur. Yayımlanmış alanların anahtarı ve türü değişmez.",
+    "versionNote": "Taslağı kaydetmek formu yayımlamaz. Yeni sürüm yalnızca yeni kayıtlarda kullanılır. Önceki yanıtlar korunur.",
     "description": "Form açıklaması",
-    "descriptionTr": "Form açıklaması (Türkçe)",
+    "descriptionTr": "Form açıklaması",
+    "englishDescription": "İngilizce açıklama",
+    "english": "{n}. soru için İngilizce ekle",
     "descriptionEn": "Form açıklaması (İngilizce)",
     "htmlHint": "Basit HTML kabul edilir; sunucu izin verilmeyen biçimleri temizler.",
     "noFields": "Formda soru yok: kayıt yalnız onayla tamamlanır.",
-    "fieldN": "Alan {n}",
-    "fieldLegend": "Alan {n}: {key} ({type})",
-    "part": "Alan {n} · {part}",
-    "optionPart": "Alan {n}, seçenek {m} · {part}",
+    "fieldN": "{n}. soru",
+    "fieldLegend": "{n}. soru · {type}",
+    "part": "{n}. soru · {part}",
+    "optionPart": "{n}. soru, {m}. seçenek · {part}",
     "parts": {
-      "key": "Anahtar",
-      "labelTr": "Etiket (Türkçe)",
-      "labelEn": "Etiket (İngilizce)",
-      "helpTr": "Yardım metni (Türkçe)",
+      "labelTr": "Soru metni",
+      "labelEn": "İngilizce soru metni",
+      "helpTr": "Yardım metni",
       "helpEn": "Yardım metni (İngilizce)",
-      "purposeTr": "Neden soruyoruz (Türkçe)",
+      "purposeTr": "Neden soruyoruz?",
       "purposeEn": "Neden soruyoruz (İngilizce)",
       "required": "Zorunlu",
       "consentPurpose": "Rıza amacı",
-      "optionValue": "Değer",
-      "optionDeleted": "Artık seçilemesin",
+      "optionLabelTr": "Seçenek metni",
+      "optionLabelEn": "İngilizce seçenek metni",
+      "optionDeleted": "Yeni kayıtlarda gizle",
       "min_length": "En az karakter",
       "max_length": "En çok karakter",
       "pattern": "Desen",
@@ -4825,29 +4880,27 @@
       "max_date": "En geç tarih",
       "allowed_hosts": "İzin verilen alan adları"
     },
-    "keyHint": "Küçük harfle başlar; küçük harf, rakam ve alt çizgi (2–41 karakter). Yayımlandıktan sonra değişmez.",
-    "keyLocked": "yayımlandı, değişmez",
     "purposeHint": "KVKK: bu bilginin neden istendiği kayıt formunda gösterilir.",
     "consentNote": "Rıza alanı her zaman isteğe bağlıdır ve önceden işaretlenmez; metni platformun yayımlı rıza metninden gelir.",
     "consentPurposes": {
       "event_sponsor_share": "Sponsorla paylaşım"
     },
-    "options": "Alan {n} seçenekleri",
+    "options": "{n}. sorunun seçenekleri",
     "optionN": "Seçenek {n}",
     "noOptions": "Seçenek yok.",
     "addOption": "Seçenek ekle",
-    "removeOption": "Seçenek {n}'i kaldır",
-    "optionDeletedHint": "Yayımlanmış seçenek silinmez; eski yanıtlar etiketini korur, yeni kayıtta seçilemez.",
-    "validation": "Alan {n} kuralları",
+    "removeOption": "{n}. seçeneği kaldır",
+    "optionDeletedHint": "Yayımlanmış seçenekleri yeni kayıtlarda gizleyebilirsin. Önceki yanıtlar korunur.",
+    "validation": "{n}. sorunun kuralları",
     "hostsHint": "Satır başına bir alan adı (alt alan adları dahil).",
     "patternHint": "İsteğe bağlı düzenli ifade (RE2).",
     "unknownType": "Bu alan türü ({type}) web'de henüz düzenlenemiyor; olduğu gibi korunur.",
-    "moveUp": "Alan {n}'i yukarı taşı",
-    "moveDown": "Alan {n}'i aşağı taşı",
-    "removeField": "Alan {n}'i kaldır",
-    "addType": "Yeni alan türü",
-    "addField": "Alan ekle",
-    "maxFields": "Bir formda en çok {max} alan olabilir.",
+    "moveUp": "{n}. soruyu yukarı taşı",
+    "moveDown": "{n}. soruyu aşağı taşı",
+    "removeField": "{n}. soruyu kaldır",
+    "addType": "Yeni soru türü",
+    "addField": "Soru ekle",
+    "maxFields": "En fazla {max} soru ekleyebilirsin.",
     "save": "Taslağı kaydet",
     "types": {
       "short_text": "Kısa metin",
@@ -4873,6 +4926,7 @@
       "warnSpecialNote": "Yanıtlar şifreli saklanır, listede ve dışa aktarmada yer almaz; yayın gerekçe ister.",
       "reviewIdentifier": "Kimlik bilgisi",
       "reviewIdentifierNote": "Kimlik bilgisi soran alanlar yayında gerekçe ister.",
+      "unknownField": "Kayıtlı taslaktaki soru",
       "formDescription": "Form açıklaması"
     },
     "publish": {
@@ -4890,9 +4944,9 @@
     "title": "Kapı",
     "disabled": "Bu etkinlikte kapıda giriş kontrolü kapalı; ayrıntılardan açabilirsin.",
     "namesHidden": "Askı süresince katılımcı ve görevli adları gizli. Giriş kaydetmeye devam edebilirsin.",
-    "cameraNote": "Kamerayla QR okuma web'de henüz yok: katılımcının biletindeki elle giriş kodunu yaz.",
+    "cameraNote": "Bilet kodunu elle gir. Web’de kamera ile QR kodu okunmuyor.",
     "desk": {
-      "title": "Elle kod girişi",
+      "title": "Giriş kaydı",
       "intro": "Kod girince sonuç hemen aşağıda görünür. Bağlantı koptuysa aynı kodu yeniden gönder: çift giriş olmaz.",
       "code": "Bilet kodu",
       "codeHint": "Biletteki elle giriş kodu (ör. 7KQ2-M9TX).",
@@ -4956,24 +5010,32 @@
         "other": "Diğer"
       },
       "noRecord": "Bu üniversitenin katalog kaydı bulunamadı.",
-      "offeringApprovals": "Onay bekleyen kulüp teklifleri",
-      "clubClaims": "Bekleyen kulüp sahiplik talepleri",
       "clubs": "Üniversitenin kulüpleri",
       "members": "Üniversite ekibi",
       "audit": "Denetim kaydı",
-      "invitations": "Davetler (platform yöneticisi)",
-      "invitationsByPlatform": "Üniversite temsilcisi ve kariyer merkezi rolleri platform ekibi tarafından verilir."
+      "invitations": "Davetler"
     },
     "profile": {
       "title": "Üniversite profili",
       "catalogNote": "Fakülte, bölüm, YÖK kodu ve öğrenci e-posta alan adları platform ekibince yönetilir; değişiklik için destekle iletişime geç."
     },
     "members": {
-      "intro": "Üniversite ekibini burada görür ve çıkarırsın. Rol değişikliği ve yeni üye daveti platform ekibince yapılır."
+      "title": "Üniversite ekibi",
+      "intro": "Yeni görevli davetlerini ve rol değişikliklerini Koro ekibi yönetir.",
+      "filters": {
+        "active": "Görevdekiler",
+        "pending": "Ekibe katılma talepleri"
+      },
+      "you": "Sen",
+      "memberships": "Üyeliklerimi gör",
+      "leaveNote": "Görevden ayrılmak için üyeliklerinde bu üniversiteyi seç. Ayrıldığında yetkilerini kaybedersin ve tüm oturumların kapanır. Yerine temsilci atanmasını istiyorsan önce Koro ekibine bildir.",
+      "invitationsByPlatform": "Davetleri Koro ekibi yönetir.",
+      "backToTeam": "Ekibe dön",
+      "backToOverview": "Üniversite paneline dön"
     },
     "approvals": {
-      "title": "Teklif onayları",
-      "intro": "Üniversitenin kulüplerinin, üniversite onayı isteyen teklifleri. Onayladığın teklif platform da onayladıysa satışa çıkar; reddettiğin teklif kulübe taslak olarak döner.",
+      "title": "Kulüp teklifleri",
+      "intro": "Teklif, sen ve Koro ekibi onayladığınızda satışa çıkar. Reddedersen taslak olarak kulübe döner.",
       "empty": "Onay bekleyen teklif yok.",
       "outcomes": {
         "onSale": "“{title}” onaylandı ve satışa çıktı.",
@@ -5001,8 +5063,8 @@
       "submit": "Kararı kaydet"
     },
     "claims": {
-      "title": "Kulüp sahiplik talepleri",
-      "intro": "Bu üniversitenin kulüpleri için gelen yönetim talepleri. Onaylarsan başvuran kulüp yöneticisi olur. 7 gün içinde karar verilmeyen talep platform ekibine devredilir; hassas kulüplerin talepleri her zaman platform ekibindedir.",
+      "title": "Kulüp yöneticiliği başvuruları",
+      "intro": "Onaylarsan başvuran kişi kulüp yöneticisi olur. Yedi gün içinde karar vermezsen başvuruyu Koro ekibi inceler. Hassas kulüplerin başvurularını her zaman Koro ekibi değerlendirir.",
       "statusFilter": "Talep durumu",
       "filters": {
         "pending": "Bekleyenler",
@@ -5092,20 +5154,20 @@
   },
   "postsManage": {
     "sonuclar": {
-      "baslik": "Gönderiler",
+      "baslik": "Duyurular",
       "yaz": "Duyuru yaz",
-      "hedefli": "Hedefli gönderi",
+      "hedefli": "Hedefli duyuru",
       "sekmeAdi": "Duyuru durumu",
       "tablo": "Duyuru sonuçları",
       "sutun": {
         "baslik": "Başlık",
         "tur": "Tür",
         "kitle": "Kitle",
-        "durum": "Durum",
-        "yayin": "Yayın",
+        "durum": "Yayın durumu",
+        "yayin": "Yayın tarihi",
         "begeni": "Beğeni",
         "kaydetme": "Kaydetme",
-        "gonderim": "Gönderim"
+        "gonderim": "Bildirim"
       },
       "hedef": {
         "public": "Herkese açık",
@@ -5113,20 +5175,19 @@
         "segment": "Kitle"
       },
       "tanitim": "Tanıtım",
-      "gonderimYok": "Gönderim yok",
-      "gonderimGor": "Gönderimi gör",
+      "gonderimYok": "Bildirim gönderilmedi",
+      "gonderimGor": "Bildirimi gör",
       "ulasti": "<sayi></sayi> ulaştı",
       "bos": "Henüz duyuru yok.",
       "bosMetin": "İlk duyurunu yayımladığında sonuçları burada görürsün.",
       "filtreBos": "Bu filtreyle kayıt yok.",
       "temizle": "Filtreleri temizle"
     },
-    "newTitle": "Yeni gönderi",
-    "newIntro": "Gönderi taslak olarak kaydedilir; listeden yayımlarsın. Yeni kulüplerin ilk gönderileri yayımlanmadan önce moderatör onayından geçer.",
-    "targetedTitle": "Hedefli gönderi",
-    "targetedIntro": "Hedefli gönderi yalnız seçtiğin kitlede görünür. Kitle oluştururken sabitlenir, sonradan değişmez. İstersen gönderi yayımlanınca kitleye bildirim de gider.",
-    "editTitle": "Gönderiyi düzenle",
-    "backToList": "Gönderilere dön",
+    "newTitle": "Yeni duyuru",
+    "newIntro": "Önce taslağı kaydet, sonra duyuruyu açıp yayımla. Yeni kulüplerin ilk duyuruları yayımlanmadan önce moderatör onayından geçer.",
+    "targetedTitle": "Hedefli duyuru",
+    "editTitle": "Duyuruyu düzenle",
+    "backToList": "Duyurulara dön",
     "list": {
       "title": "Duyurular ve gönderiler",
       "new": "Yeni gönderi",
@@ -5242,8 +5303,9 @@
       "notify": "Yayımlanınca kitleye bildir",
       "channels": "Bildirim kanalları",
       "create": "Hedefli taslağı kaydet",
+      "membersOnly": "Yalnızca kulüp üyeleri görür. Taslağı kaydettikten sonra kitleyi değiştiremezsin.",
       "audienceGroup": "Kitle",
-      "audienceFixed": "Kitle burada sabitlenir; sonradan değişmez. Taslağı silersen yeniden oluşturabilirsin.",
+      "audienceFixed": "Taslağı kaydettikten sonra kitleyi değiştiremezsin.",
       "definitionSource": {
         "club": "Kulübün bütün üyeleri",
         "university": "Üniversitenin öğrencileri",
@@ -5265,11 +5327,13 @@
       "sentToReview": "Gönderi moderatör onayına gönderildi; onaylanınca yayımlanır.",
       "delete": "Taslağı sil",
       "deleteConfirm": "\"{title}\" taslağı silinsin mi? Bu geri alınamaz.",
+      "otherActions": "Diğer işlemler",
       "remove": "Yayından kaldır",
       "removeConfirm": "\"{title}\" yayından kaldırılsın mı? Okurlar artık göremez."
     },
     "stats": {
-      "title": "Sayılar",
+      "title": "Bildirim sonuçları",
+      "summary": "{likes, number} beğeni · {saves, number} kaydetme",
       "likes": "Beğeni",
       "saves": "Kaydetme",
       "eligible": "Bildirimin ulaştığı öğrenci",
@@ -5308,8 +5372,10 @@
       "aside": {
         "label": "Tahmini kitle",
         "empty": "En az bir ölçüt seç.",
-        "count": "Say",
-        "recount": "Yeniden say",
+        "saved": "Son tahmin",
+        "changed": "Önceki tahmin bu seçime ait değil.",
+        "count": "Kitle büyüklüğünü tahmin et",
+        "recount": "Yeniden tahmin et",
         "approx": "<q>yaklaşık</q> {count, number} öğrenci",
         "below": "10’dan az öğrenci",
         "belowBody": "Bu seçim 10’dan az öğrenciye ulaşıyor; sayı gösterilmez.",
@@ -5317,15 +5383,16 @@
         "tooSmallBody": "Bu seçim diğer ölçütlerle birlikte çok az öğrenciye ulaşıyor. Bir ölçütü kaldır ya da ölçütleri genişlet.",
         "exhausted": "Günlük sayım hakkın bitti.",
         "exhaustedBody": "Hakkın yarın yenilenir. Ölçütlerin burada duruyor.",
-        "unchanged": "Ölçütler değişmedi; aynı seçim aynı sayıyı gösterir.",
-        "privacy": "Gizlilik için sayılar yuvarlanır ve küçük bir sapma eklenir; aynı seçim aynı sayıyı gösterir.",
-        "budget": "Sayım günlük bütçeyle sınırlıdır. Tanım değişmeden yeniden sayılmaz."
+        "unchanged": "Ölçütler değişmedikçe yeniden sayım yapılmaz.",
+        "privacy": "Gizlilik için 10 kişiden az kitlelerde sayı gizlenir. Daha büyük kitlelerde sayı yuvarlanır ve küçük bir sapma eklenir.",
+        "budget": "Her yeni tahmin günlük sayım kotandan 1 hak kullanır."
       },
-      "count": "Kitleyi say",
+      "count": "Kitle büyüklüğünü tahmin et",
+      "members": "Tahmini üye sayısını göster",
       "counting": "Sayılıyor…",
       "result": "Tahmini kitle:",
-      "hint": "Yalnız yuvarlanmış bir tahmin gösterilir; 10'dan az öğrencide sayı verilmez. Her sayım kuruluşun günlük sayım hakkından düşer.",
-      "noise": "Gizlilik için sayılar yuvarlanır ve küçük bir sapma eklenir; aynı seçim aynı sayıyı gösterir. Küçük bir kitle, benzer bir seçim sayı göstermiş olsa bile “10'dan az” görünebilir."
+      "hint": "Kuruluşun günlük kotasından 1 sayım hakkı kullanır. 10 kişiden az kitlelerde sayı gizlenir.",
+      "noise": "Gizlilik için sayılar yuvarlanır ve küçük bir sapma eklenir. Aynı seçim aynı tahmini gösterir."
     },
     "channels": {
       "push": "Anlık bildirim",
@@ -5381,10 +5448,10 @@
       "unknown": "Dağıtım tamamlanamadı."
     },
     "list": {
-      "title": "Gönderimler",
-      "empty": "Henüz gönderim yok.",
-      "toPosts": "Gönderilere git",
-      "intro": "Hedefli gönderilerin kitlesine giden bildirimler. Bildirimi gönderi listesinden ya da hedefli gönderi formundan planlarsın."
+      "title": "Bildirim geçmişi",
+      "empty": "Henüz bildirim gönderilmedi.",
+      "toPosts": "Duyurulara git",
+      "intro": "Duyurularını bildirim göndermeden de yayımlayabilirsin."
     }
   },
   "segments": {
@@ -5434,7 +5501,7 @@
     "definition": {
       "group": "Kitle tanımı",
       "criteria": "Ölçütler",
-      "editorIntro": "Bir boyutta birden çok seçim “ya da”, boyutlar arasında “ve” demektir.",
+      "editorIntro": "Bir üniversite ve 3. ile 4. sınıfları seçersen o üniversitede 3. veya 4. sınıfta okuyan öğrencileri hedeflersin.",
       "intro": "Bir boyutta seçtiklerinden biri yeter; boyutlar birlikte kitleyi daraltır. En çok {max, number} boyut birlikte kullanılabilir.",
       "dimensions": "{count, number}/{max, number} ölçüt",
       "dimensionsLabel": "Boyutlar",
@@ -5753,8 +5820,8 @@
     }
   },
   "payees": {
-    "title": "Ödemeler",
-    "intro": "Satışların ödemesi alacaklıya (örneğin üniversite vakfı) gönderilir. Alacaklıyı Koro’nun finans ekibi tanımlar; banka hesabını sen başvurursun, iki ayrı finans yetkilisi onaylar.",
+    "title": "Hakediş bakiyesi",
+    "intro": "Satışlardan doğan payı alacaklıya öderiz. Alacaklıyı Koro finans ekibi tanımlar. Banka hesabı başvurusunu sen yaparsın. İki ayrı finans yetkilisi onaylar.",
     "payoutsLink": "Hakediş ödemelerini gör",
     "empty": "Bu organizasyon için tanımlanmış bir alacaklı yok. Satışa başlamak için Koro ekibiyle iletişime geç.",
     "detailTitle": "Alacaklı",
@@ -5788,12 +5855,12 @@
       "validTo": "Geçerlilik sonu"
     },
     "balance": {
-      "title": "Hakediş bakiyesi",
-      "payable": "Ödenecek",
-      "pendingPayout": "Onay ya da transfer bekleyen",
+      "title": "Bakiye",
+      "payable": "Toplam ödenecek",
+      "pendingPayout": "Bunun içinde onay veya transfer bekleyen",
       "paidOut": "Bugüne kadar ödenen",
       "receivable": "Koro’ya borç",
-      "explain": "Tutarlar Koro’nun defterinden: ödenmiş siparişlerdeki net payın, yapılan ödemeler düşülerek. Bekleyen ödemeler ödenecek tutarın içindedir."
+      "explain": "Toplam ödenecek tutar, ödenmiş siparişlerdeki net payından yapılan ödemeler düşüldükten sonra kalan tutardır."
     },
     "accounts": {
       "title": "Banka hesapları",
@@ -9677,9 +9744,10 @@
   "invitations": {
     "title": "Daveti kabul et",
     "submit": "Daveti kabul et",
-    "noToken": "Davet bağlantısı eksik ya da bozuk. Davet e-postasındaki bağlantıyı yeniden aç.",
+    "noToken": "Davet e-postasındaki bağlantının tamamını aç.",
+    "missingTitle": "Davet bağlantısı eksik",
     "signInIntro": "Daveti kabul etmek için giriş yap. Bu sayfaya geri dönersin.",
-    "registerLink": "Kayıt ol",
+    "registerLink": "Hesap oluştur",
     "notFoundBody": "Davet bulunamadı ya da artık geçerli değil. Davetin gönderildiği hesapla giriş yaptığından emin ol.",
     "switchAccount": "Başka bir hesapla giriş yapmak için önce çıkış yap; giriş formu bu sayfada açılır.",
     "acceptedTitle": "Davet kabul edildi.",
@@ -10000,23 +10068,28 @@
         "unknownFaculty": "Fakülte (adı bilinmiyor)"
       },
       "clubs": {
-        "title": "Kulüp etkinlik yoğunluğu",
+        "title": "Kulüp etkinlikleri",
+        "overall": "Üniversite geneli",
+        "all": "Tüm kulüpler",
+        "selected": "Seçili kulüp",
+        "period": "{scope} · {from} – {to}",
         "total": "Kulüp",
         "claimed": "Yöneticisi olan kulüp",
-        "activeInRange": "Dönemde etkinlik yapan",
-        "eventsInRange": "Dönemde etkinlik",
+        "activeInRange": "Etkinlik yapan kulüp",
+        "eventsInRange": "Etkinlik sayısı",
         "participants": "Katılımcı (tahmin)",
         "caption": "En etkin kulüpler (en çok 50)",
         "club": "Kulüp",
         "events": "Etkinlik",
         "sensitiveNote": "Hassas kulüpler ve hassas kategorideki etkinlikler bu sayılara girmez.",
-        "noneFiltered": "Seçtiğin kulübün bu dönemde gösterilecek etkinliği yok."
+        "noEvents": "Bu dönemde gösterilecek etkinlik yok."
       },
       "pending": {
-        "title": "Bekleyen talepler",
-        "clubClaims": "Kulüp sahiplik talebi",
-        "offeringApprovals": "Onay bekleyen kulüp teklifi",
-        "open": "Kuyruğa git"
+        "title": "Karar bekleyenler",
+        "clubClaims": "Kulüp yöneticiliği başvuruları",
+        "offeringApprovals": "Kulüp teklifleri",
+        "empty": "Kararını bekleyen başvuru yok.",
+        "none": "Karar bekleyen başvuru yok."
       }
     },
     "filters": {
@@ -10046,7 +10119,7 @@
       },
       "notes": {
         "company": "Süzgeçler yalnız “{audience}” ve “{dispatches}” kartlarını daraltır; öteki kartlar şirketinin bütün sayılarıdır.",
-        "university": "Fakülte ve bölüm süzgeci yalnız “{students}” kartını, kulüp süzgeci yalnız “{clubs}” kartını daraltır.",
+        "university": "Fakülte ve bölüm seçimi “{students}” verilerini etkiler. Kulüp seçimi “{clubs}” bölümünde yalnızca seçilen dönemin verilerini değiştirir.",
         "club": "Etkinlik seçimi yalnız “{events}” kartını daraltır; üyeler ve sponsorluk dönemin sayılarıdır."
       },
       "clubCategory": "Kulüp kategorisi",
@@ -10163,8 +10236,8 @@
       "deniedBody": "Hesabın bağlanmadı. İstersen panelden yeniden başlatabilirsin.",
       "failedTitle": "Instagram bağlanamadı",
       "refusedBody": "Instagram isteği tamamlamadı. Panelden yeniden başlat.",
-      "incompleteTitle": "Bağlantı tamamlanmadı",
-      "incompleteBody": "Hesabın durumuna panelden bakabilir, gerekirse yeniden başlatabilirsin.",
+      "incompleteTitle": "Instagram bağlantısı tamamlanmadı",
+      "incompleteBody": "Bağlantıyı kontrol etmek veya yeniden başlatmak için giriş yapıp kulüp panelini aç.",
       "signInTitle": "Oturumun kapanmış",
       "signInBody": "Giriş yap, sonra panelden yeniden başlat.",
       "signInLink": "Giriş yap"
@@ -10176,6 +10249,7 @@
       "code": "Onay kodun",
       "contact": "Sorun olursa kodunla birlikte yaz:",
       "requestLink": "KVKK başvurusu yap",
+      "requestIntro": "Silme talebini iletmek için Koro’ya giriş yapıp KVKK başvurusunu aç.",
       "noticeLink": "Aydınlatma metni"
     }
   }

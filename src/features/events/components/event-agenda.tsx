@@ -11,7 +11,7 @@ import {
 import { gunEtiketleri, yarin } from '@/components/koro/hafta-cipleri';
 import { TakvimYapragi } from '@/components/koro/takvim-yapragi';
 import { buttonVariants } from '@/components/ui/button';
-import { CLUBS_PATH, EVENTS_PATH } from '@/features/public/paths';
+import { CLUBS_PATH } from '@/features/public/paths';
 import { Link } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
 
@@ -173,7 +173,7 @@ export async function EventDays({
 
 /**
  * Etkinlik keşfinin listesi (07 §4.1 HL; WEB-098 → WEB-109 S1 `koro-hafta`): Koro ve toplanan etkinlikler aynı kartla,
- * gün gün. Liste boşsa tek cümle ve tek düğme (S1 `koro-bos`); `more` pencereyi uzatan "Daha fazla göster".
+ * gün gün. Filtreleri temizleme bağlantısı filtrelerin yanında kalır. `more` pencereyi uzatır.
  */
 export async function EventAgenda({
   days,
@@ -185,7 +185,7 @@ export async function EventAgenda({
   today: string;
   /** Sonraki pencerenin adresi; yoksa devam yok. */
   more?: { pathname: string; query: Record<string, string> };
-  /** Adreste filtre var (boş durum "Filtreleri temizle" der). */
+  /** Adreste filtre varsa boş durum filtreye özeldir. */
   filtered: boolean;
 }) {
   const t = await getTranslations('events.agenda');
@@ -196,20 +196,10 @@ export async function EventAgenda({
   ) : null;
 
   if (days.length === 0) {
-    let empty: { kind: 'start' | 'no-results'; title: string; action: ReactNode };
+    let empty: { kind: 'start' | 'no-results'; title: string; action?: ReactNode };
     if (moreLink) empty = { kind: 'no-results', title: t('emptyWindow'), action: moreLink };
-    else if (filtered) {
-      const tFilters = await getTranslations('public.filters');
-      empty = {
-        kind: 'no-results',
-        title: t('noResults'),
-        action: (
-          <Link href={EVENTS_PATH} className={buttonVariants({ size: 'sm' })}>
-            {tFilters('clear')}
-          </Link>
-        ),
-      };
-    } else {
+    else if (filtered) empty = { kind: 'no-results', title: t('noResults') };
+    else {
       empty = {
         kind: 'start',
         title: t('empty'),

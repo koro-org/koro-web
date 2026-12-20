@@ -177,7 +177,8 @@ describe('EmailChangeConfirm (/dogrula/eposta-degisikligi)', () => {
   it('belirteçsiz açılırsa yalnız açıklama', async () => {
     window.history.replaceState(null, '', '/dogrula/eposta-degisikligi');
     renderWithProviders(<EmailChangeConfirm />);
-    expect(await screen.findByText(/onay bağlantısıyla açılır/)).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Onay bağlantısı eksik' })).toBeTruthy();
+    expect(screen.getByText(/Hesap ayarlarına erişmek için giriş yapman gerekir/)).toBeTruthy();
     expect(screen.queryByRole('button')).toBeNull();
   });
 });

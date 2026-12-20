@@ -46,6 +46,7 @@ describe('etkinlik durum eylemleri', () => {
       />,
     );
     const user = userEvent.setup();
+    await user.click(screen.getByText('Diğer işlemler'));
     await user.click(screen.getByRole('button', { name: 'Etkinliği iptal et' }));
     await user.type(screen.getByLabelText('İptal gerekçesi'), 'Salon kullanılamıyor');
     await user.click(screen.getByRole('button', { name: 'Evet: Etkinliği iptal et' }));
@@ -72,6 +73,7 @@ describe('etkinlik durum eylemleri', () => {
     await user.click(screen.getByRole('button', { name: 'Yayımla' }));
     await user.click(screen.getByRole('button', { name: 'Evet: Yayımla' }));
     expect((await screen.findByRole('alert')).textContent).toMatch(/kayıt formunun bir sürümünü/);
+    await user.click(screen.getByText('Diğer işlemler'));
     await user.click(screen.getByRole('button', { name: 'Taslağı sil' }));
     await user.click(screen.getByRole('button', { name: 'Evet: Taslağı sil' }));
     await vi.waitFor(() =>
@@ -161,6 +163,8 @@ describe('görevliler', () => {
       />,
     );
     const user = userEvent.setup();
+    expect(screen.getByRole('radio', { name: 'Giriş kaydı' })).toBeTruthy();
+    expect(screen.getByText(/Web’de bilet kodunu elle girer/)).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Kapı yönetimi yetkisi ver' }));
     await vi.waitFor(() => expect(updated).toEqual([{ role: 'manager' }]));
     await user.type(screen.getByLabelText('E-posta adresi'), 'ali@ogr.edu.tr');

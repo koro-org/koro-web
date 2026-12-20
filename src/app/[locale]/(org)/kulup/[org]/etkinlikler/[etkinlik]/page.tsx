@@ -1,7 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 
 import { KartAkisi, PanelBaslik, PanelSayfa } from '@/components/koro/panel/panel-p2';
-import { SectionCard } from '@/components/ui/card';
+import { EventSummary } from '@/features/events-manage/components/event-shell';
 import { loadClub } from '@/features/club/server/club';
 import { EditEventForm } from '@/features/events-manage/components/event-form';
 import { EventStatusActions } from '@/features/events-manage/components/event-status-actions';
@@ -27,8 +27,25 @@ export default async function Page({ params }: Props) {
     return (
       <main id="main">
         <PanelSayfa>
-          <PanelBaslik>{t('detailsTitle')}</PanelBaslik>
+          <PanelBaslik>{event.data.title}</PanelBaslik>
+          <EventSummary event={event.data} />
           <KartAkisi className="*:my-0">
+            {event.data.status === 'cancelled' || event.data.status === 'completed' ? (
+              <p>{t('form.readOnly')}</p>
+            ) : (
+              <details>
+                <summary className="cursor-pointer py-3 font-semibold text-primary">
+                  {t('editTitle')}
+                </summary>
+                <EditEventForm
+                  orgId={ctx.orgId}
+                  event={event.data}
+                  etag={event.etag}
+                  universityId={club.data.university.university_id}
+                  coverUrl={coverUrl}
+                />
+              </details>
+            )}
             <EventStatusActions
               orgId={ctx.orgId}
               kind="club"
@@ -38,16 +55,6 @@ export default async function Page({ params }: Props) {
                 title: event.data.title,
               }}
             />
-            <SectionCard aria-labelledby="event-edit-title">
-              <h2 id="event-edit-title">{t('editTitle')}</h2>
-              <EditEventForm
-                orgId={ctx.orgId}
-                event={event.data}
-                etag={event.etag}
-                universityId={club.data.university.university_id}
-                coverUrl={coverUrl}
-              />
-            </SectionCard>
           </KartAkisi>
         </PanelSayfa>
       </main>

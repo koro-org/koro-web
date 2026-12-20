@@ -27,7 +27,7 @@ export type CompanyConversationStatus = 'open' | 'closed';
  * `guardCompanyStudentPage` içinde bekler.
  */
 export async function loadCompanyMessages(
-  ctx: OrgContext,
+  ctx: Pick<OrgContext, 'orgId' | 'paths'>,
   status: CompanyConversationStatus,
   content: ReactNode,
   activeId?: string,
@@ -83,9 +83,22 @@ export async function loadCompanyMessages(
             filter={{ status }}
             first={first}
             {...(activeId ? { activeId } : {})}
+            empty={
+              other ? (
+                <div className="flex flex-col items-start gap-3">
+                  <p className="m-0 panel-govde">{t(`list.noConversations.${status}`)}</p>
+                  <Link
+                    href={status === 'closed' ? path : `${path}?${STATUS_PARAM}=closed`}
+                    className={buttonVariants({ variant: 'secondary', size: 'sm' })}
+                  >
+                    {status === 'closed' ? t('list.returnToOpen') : t('list.seeClosed')}
+                  </Link>
+                </div>
+              ) : null
+            }
           />
         </nav>
-        <div className="min-w-0">{content}</div>
+        {other ? null : <div className="min-w-0">{content}</div>}
       </div>
     </>
   );

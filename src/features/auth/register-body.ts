@@ -6,7 +6,20 @@ import { apiLocale } from '@/i18n/api-locale';
 import type { NoticeDTO, RegisterInputBody } from '@/lib/api/generated/model';
 import { RegisterAccountBody } from '@/lib/api/generated/zod/identity/identity.zod';
 import { FormMessageError } from '@/lib/forms/problem-fields';
-import { blankAsUndefined, filled } from '@/lib/forms/schema';
+import { blankAsUndefined } from '@/lib/forms/schema';
+
+import { accountEmail, accountPassword } from './account-fields';
+
+export const registerAccountSchema = z.object({
+  // ApiForm noValidate kullandığından sonraki adıma geçmeden HTML e-posta biçimini burada denetle.
+  email: accountEmail(RegisterAccountBody.shape.email).pipe(
+    z
+      .string()
+      .includes('@', 'auth.fields.emailMissingAt')
+      .regex(z.regexes.html5Email, 'auth.fields.emailFormat'),
+  ),
+  password: accountPassword(RegisterAccountBody.shape.password),
+});
 
 /**
  * Kayıt formu: alan kuralları `RegisterAccountBody`'den (Orval). Görünmeyen alanlar (dil, gösterilen aydınlatma
@@ -17,8 +30,7 @@ export const registerFormSchema = z.object({
   signup_persona: RegisterAccountBody.shape.signup_persona,
   first_name: RegisterAccountBody.shape.first_name,
   last_name: RegisterAccountBody.shape.last_name,
-  email: filled(RegisterAccountBody.shape.email),
-  password: RegisterAccountBody.shape.password,
+  ...registerAccountSchema.shape,
   birth_date: blankAsUndefined(RegisterAccountBody.shape.birth_date),
   terms_accepted: termsAcceptedField,
 });

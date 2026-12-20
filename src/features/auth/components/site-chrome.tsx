@@ -27,7 +27,7 @@ type Me = Pick<
 
 /**
  * Ana site ve öğrenci alanının üst çubuğu, oturum durumuna göre (koro-design S1, WEB-107). `me` yoksa: Etkinlikler ·
- * Kulüpler · Üniversiteler, geniş ekranda arama kutusu, Ara düğmesi (dar ekranda), Giriş yap, Kayıt ol (1024 px
+ * Kulüpler · Üniversiteler, geniş ekranda arama kutusu, Ara düğmesi (dar ekranda), Giriş yap, Hesap oluştur (1024 px
  * altında gizli). `me` varsa: Etkinlikler · Kulüpler · Biletler, Ara düğmesi, zil, hesap menüsü. Menü adları
  * prototipten, adresler bugünkü rota sabitlerinden (Q-98/Q-99). Yalnız ipucu: yetkiyi her sayfada Go denetler.
  */
@@ -36,7 +36,7 @@ export async function SiteHeaderFor({
   pending = false,
 }: {
   me: Me | null;
-  /** Oturum okunurken (`PublicHeader` yedeği): Giriş yap / Kayıt ol görünür ama etkisiz (WEB-151). */
+  /** Oturum okunurken (`PublicHeader` yedeği): Giriş yap / Hesap oluştur görünür ama etkisiz (WEB-151). */
   pending?: boolean;
 }) {
   const t = await getTranslations('site');
@@ -73,7 +73,7 @@ export async function SignedInSiteHeader() {
 
 /**
  * Oturumsuz sağ uç (koro-design `koro-dugme--sessiz koro-dugme--kucuk` + `koro-ust-cubuk__kayit`): Giriş yap (sessiz)
- * ve tek birincil düğme Kayıt ol (1024 px altında gizli; giriş sayfası kayda bağlar).
+ * ve Hesap oluştur (1024 px altında gizli). Dolgu, sayfanın birincil eylemine ayrılır.
  */
 export async function SignInLinks({ pending = false }: { pending?: boolean } = {}) {
   const t = await getTranslations('site.account');
@@ -91,7 +91,7 @@ export async function SignInLinks({ pending = false }: { pending?: boolean } = {
       <Link
         href={REGISTER_PATH}
         className={cn(
-          buttonVariants({ variant: 'default', size: 'sm', className: 'max-lg:hidden' }),
+          buttonVariants({ variant: 'outline', size: 'sm', className: 'max-lg:hidden' }),
           pending && SESSION_PENDING_CLASS,
         )}
       >
