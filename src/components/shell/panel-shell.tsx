@@ -8,25 +8,22 @@ import {
   PanelLeftOpenIcon,
   SearchIcon,
 } from 'lucide-react';
-import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { type ReactNode, Suspense, useCallback, useId, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useId, useRef, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { useCurrentInView } from '@/components/ui/current-in-view';
 import { DensityProvider } from '@/components/ui/density';
-import { LinkTabs } from '@/components/ui/link-tabs';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useCommandShortcut } from '@/components/ui/command';
-import { Link, usePathname } from '@/i18n/navigation';
+import { Link } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
 
 import { PanelCommand } from './panel-command';
 import { usePanelCollapsed } from './panel-collapse';
 import { PANEL_ICONS } from './panel-icons';
 import {
-  isCurrentPage,
   itemCurrent,
   locate,
   type NavUrl,
@@ -36,6 +33,7 @@ import {
   type PanelNavGroup,
   type PanelNavItem,
 } from './panel-nav';
+import { Located, PanelNavContext, SectionTabs } from './panel-section';
 
 /**
  * Panel kabuğu (07 §3.3–3.4, §2.3–2.4; WEB-095): yönetim paneli ve kurum panelleri (WEB-096) aynı bileşeni kullanır.
@@ -52,7 +50,9 @@ import {
  * - < 1024 px yan menü yerine üst çubukta "Menü" düğmesi, menü soldan `Sheet`. Menü tek `<nav aria-label="Panel
  *   menüsü">`; etkin öğe `aria-current` (`page` sayfanın kendisi, `true` alt sayfası), vurgu rengi ve limon nokta.
  * - Daralma tercihi çerezde (`usePanelCollapsed`); daralınca adlar ekran okuyucuda kalır, üzerine gelince ipucu.
- * - Öğenin sekmeleri (Faz A: eski rotalar) yalnız sekme sayfalarından birindeyken içerik üstünde `LinkTabs` olur.
+ * - Öğenin sekmeleri (Faz A: eski rotalar) yalnız sekme sayfalarından birindeyken içerik üstünde `LinkTabs` olur;
+ *   `nav.sectionHeading` (şirket paneli, WEB-166) ise sayfanın h1'i bölümün adıdır ve şerit onun altındadır
+ *   (`PanelBaslik` → `PanelSectionHeading`, gezinme verisi `PanelNavContext` ile).
  * - ⌘K / Ctrl+K komut paleti: menüdeki sayfalar (rol süzgeçli veri), `actions` ve `commandExtras` (ör. kayda git).
  *
  * Veri (`nav`, `actions`) sunucuda rol ipucuyla süzülmüş ve çevrilmiş gelir; yuvalar (`brand`, `userMenu`,
@@ -74,8 +74,6 @@ export type PanelShellProps = {
   commandExtras?: ReactNode;
   children: ReactNode;
 };
-
-const EMPTY_SEARCH = { get: () => null };
 
 export function PanelShell({
   nav,
@@ -184,8 +182,11 @@ export function PanelShell({
                 nav.grouped ? 'lg:px-[clamp(2rem,4vw,4.5rem)] lg:py-10' : 'lg:p-8',
               )}
             >
-              <Located>{(url) => <SectionTabs location={locate(nav, url)} url={url} />}</Located>
-              {children}
+              {/* Bölüm başlığı kipinde şerit sayfa başlığının altında (`PanelBaslik`), burada değil (WEB-166). */}
+              {nav.sectionHeading ? null : (
+                <Located>{(url) => <SectionTabs location={locate(nav, url)} url={url} />}</Located>
+              )}
+              <PanelNavContext value={nav}>{children}</PanelNavContext>
             </div>
           </div>
         </div>
@@ -226,30 +227,6 @@ export function PanelShell({
       </div>
     </DensityProvider>
   );
-}
-
-/**
- * Geçerli adres (yol + sorgu). Sorgu `useSearchParams` ile okunur; ön çizimde (prerender) sorgu yoksa `Suspense`
- * yedeği yalnız yolla çizer, böylece kabuk sorgu yüzünden düşmez.
- */
-function Located({ children }: { children: (url: NavUrl) => ReactNode }) {
-  const pathname = usePathname();
-  return (
-    <Suspense fallback={children({ pathname, search: EMPTY_SEARCH })}>
-      <WithSearch pathname={pathname}>{children}</WithSearch>
-    </Suspense>
-  );
-}
-
-function WithSearch({
-  pathname,
-  children,
-}: {
-  pathname: string;
-  children: (url: NavUrl) => ReactNode;
-}) {
-  const search = useSearchParams();
-  return children({ pathname, search });
 }
 
 function SideNav({
@@ -469,22 +446,5 @@ function Crumbs({
         </>
       ) : null}
     </p>
-  );
-}
-
-/**
- * Öğenin sekme şeridi: yalnız sekme sayfalarından birinin kendisindeyken (alt ayrıntı sayfasında şerit yok). Seçili
- * sekme `locate`'in seçtiğidir: aynı yolda sorgulu sekme ("Bekleyen" = `uyeler?durum=pending`) sorgusuzdan önce gelir.
- */
-function SectionTabs({ location, url }: { location: PanelLocation | undefined; url: NavUrl }) {
-  const tabs = location?.item.tabs;
-  const active = tabs?.find((tab) => tab === location?.tab && isCurrentPage(url, tab.href));
-  if (!location || !tabs || tabs.length < 2 || !active) return null;
-  return (
-    <LinkTabs
-      label={location.item.label}
-      value={active.key}
-      items={tabs.map((tab) => ({ value: tab.key, href: tab.href, label: tab.label }))}
-    />
   );
 }

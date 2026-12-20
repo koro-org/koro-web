@@ -1,16 +1,17 @@
-import type { SearchParams } from '@/features/org/list';
-import { orgTitle } from '@/features/org/metadata';
-import { openOrgPage, type OrgRouteParams } from '@/features/org/server/context';
-import { guardOrgPage } from '@/features/org/server/guard';
-import { renderDispatchList } from '@/features/outreach/server/pages';
+import type { OrgRouteParams } from '@/features/org/server/context';
+import { redirect } from '@/i18n/navigation';
+import { initLocale } from '@/i18n/server';
+import { orgPanelPaths } from '@/lib/routes';
 
-export const generateMetadata = orgTitle('dispatches');
-
-/** Dağıtımlar (`listDispatches`): ortak `renderDispatchList`. */
-export default async function Page({
-  params,
-  searchParams,
-}: OrgRouteParams & { searchParams: Promise<SearchParams> }) {
-  const ctx = await openOrgPage(params, 'company');
-  return guardOrgPage(async () => renderDispatchList(ctx, await searchParams));
+/**
+ * Eski Gönderimler listesi (`listDispatches`; WEB-052). koro-design v1.2'de (WEB-166) bu sayfa kalktı: her bildirim tek
+ * hedefli duyuruya bağlı ve durumu Gönderiler tablosundaki satırında. Eski adres (yer imi, ana sayfa ve Sonuçlar
+ * kartlarının bağlantısı, imleçli sayfa) Gönderiler'e döner; imleç taşınmaz (başka listenin imleci). Org kimliğini ve
+ * erişimi Gönderiler sayfası denetler. Gönderim ayrıntısı (`[dagitim]`: iptal, başarısızlık nedeni, sayılar) şimdilik
+ * yerinde kalır; gönderi sayfası ve tablo satırı oraya bağlanır.
+ */
+export default async function Page({ params }: OrgRouteParams) {
+  const locale = await initLocale(params);
+  const { org } = await params;
+  redirect({ href: orgPanelPaths('company', org).posts, locale });
 }

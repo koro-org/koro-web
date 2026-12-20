@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 
+import { PanelSectionHeading } from '@/components/shell/panel-section';
 import { UcSes } from '@/components/ui/uc-ses';
 import { cn } from '@/lib/utils';
 
@@ -41,24 +42,19 @@ export function PanelSayfa({
   );
 }
 
-/** Başlık satırı (`p1-baslik-satiri`): h1 solda, araçlar sağda; dar ekranda alta kırılır. */
-export function PanelBaslik({
-  children,
-  sag,
-  id,
-}: {
-  children: ReactNode;
+/**
+ * Başlık satırı (`p1-baslik-satiri`): h1 solda, araçlar sağda; dar ekranda alta kırılır. Şirket panelinin sekme
+ * sayfalarında (WEB-166, koro-design v1.2) h1 bölümün adıdır ve öğenin sekme şeridi başlığın altına gelir
+ * (`PanelSectionHeading`); `children` o zaman yalnız öteki sayfalarda görünür. `children` verilmezse (yükleniyor hâli)
+ * yalnız bölüm kipinde çizilir. `focus`: ilk görünüşte başlığa odak (rota hata hâli).
+ */
+export function PanelBaslik(props: {
+  children?: ReactNode;
   sag?: ReactNode;
   id?: string;
+  focus?: boolean;
 }) {
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-      <h1 id={id} className="m-0 flex flex-wrap items-center gap-3 panel-baslik-1">
-        {children}
-      </h1>
-      {sag ? <div className="flex flex-wrap items-center gap-3">{sag}</div> : null}
-    </div>
-  );
+  return <PanelSectionHeading {...props} />;
 }
 
 /** Kart akışı (`p2-akis`): kartlar alt alta, 16 px aralık. */

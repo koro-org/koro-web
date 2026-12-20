@@ -5,7 +5,13 @@ import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 
 import { BosDurum } from '@/components/koro/bos-durum';
-import { PanelBant, PanelBaslik, PanelSayfa, YalinKart } from '@/components/koro/panel/panel-p2';
+import {
+  Ikincil,
+  PanelBant,
+  PanelBaslik,
+  PanelSayfa,
+  YalinKart,
+} from '@/components/koro/panel/panel-p2';
 import { buttonVariants } from '@/components/ui/button';
 import { LinkTabs } from '@/components/ui/link-tabs';
 import { fetchMine, fetchMineVersioned } from '@/features/me/server/fetch';
@@ -55,13 +61,15 @@ import { SEGMENT_STATES, segmentState } from '../list';
 /**
  * Kitleler (`listSegments`; WEB-113 P2): başlık + (şirkette) "Kitle oluştur" bağlantısı (`action`; düzenleyici ayrı
  * sayfa), etkin/arşivlenmiş sekmeleri, tablo (ad, Go'nun saklı tahmini "yaklaşık N", son sayım). Kulüpte yeni segment
- * formu (`createForm`) etkin listenin üstünde kalır.
+ * formu (`createForm`) etkin listenin üstünde kalır. `intro`: başlığın (şirkette bölüm başlığı ve sekme şeridinin)
+ * altındaki tek açıklama cümlesi (koro-design v1.2 `kitle.mjs`, WEB-166).
  */
 export async function renderSegmentList(
   ctx: OrgContext,
   search: SearchParams,
   createForm: ReactNode,
   action?: ReactNode,
+  intro?: ReactNode,
 ): Promise<ReactNode> {
   const state = segmentState(search);
   const cursor = readCursor(search[CURSOR_PARAM]);
@@ -80,6 +88,7 @@ export async function renderSegmentList(
     <main id="main">
       <PanelSayfa genis>
         <PanelBaslik sag={action}>{t('list.title')}</PanelBaslik>
+        {intro ? <Ikincil>{intro}</Ikincil> : null}
         {state === 'active' ? createForm : null}
         <LinkTabs
           label={t('list.stateFilter')}

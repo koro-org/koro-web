@@ -3,6 +3,8 @@ import { cn } from '@/lib/utils';
 
 import { CurrentInViewList } from './current-in-view';
 import {
+  sectionTabListClassName,
+  sectionTabTriggerClassName,
   siteTabListClassName,
   siteTabTriggerClassName,
   tabListClassName,
@@ -33,6 +35,7 @@ export function LinkTabs({
   label,
   className,
   site = false,
+  section = false,
 }: {
   items: readonly LinkTabItem[];
   /** Seçili sekmenin değeri. */
@@ -42,6 +45,8 @@ export function LinkTabs({
   className?: string;
   /** Site sayfası şeridi (`koro-sekmeler--panel`: 16 px, dolgusuz, üstte çizgi, 32 px aralık); varsayılan panel. */
   site?: boolean;
+  /** Panel bölüm şeridi (`p2-ust-sekmeler`: alt çizgili, noktasız; WEB-166). */
+  section?: boolean;
 }) {
   return (
     <nav aria-label={label} data-slot="link-tabs" className={cn('mb-4', className)}>
@@ -50,6 +55,7 @@ export function LinkTabs({
         className={cn(
           tabListClassName,
           site && [siteTabListClassName, 'gap-8'],
+          section && sectionTabListClassName,
           'm-0 list-none p-0',
         )}
       >
@@ -58,7 +64,12 @@ export function LinkTabs({
             <Link
               href={item.href}
               aria-current={item.value === value ? 'page' : undefined}
-              className={cn(tabTriggerClassName, site && siteTabTriggerClassName, 'no-underline')}
+              className={cn(
+                tabTriggerClassName,
+                site && siteTabTriggerClassName,
+                section && sectionTabTriggerClassName,
+                'no-underline',
+              )}
             >
               {item.label}
               {item.count !== undefined ? (

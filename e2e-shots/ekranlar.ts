@@ -98,8 +98,8 @@ const PANEL: Readonly<Record<string, Eslem>> = {
   'genel-bakis': { rota: SIRKET },
   sonuclar: { rota: `${SIRKET}/sonuclar` },
   gonderiler: { rota: `${SIRKET}/duyurular` },
-  // Org panelinde kayıt kimliği yerine org'un kendi kimliği: taklit sahipliği ona çevirir (`adoptOrg`).
-  gonderim: { rota: `${SIRKET}/duyurular/gonderimler/${COMPANY_ID}` },
+  // Org panelinde kayıt kimliği yerine org'un kendi kimliği: taklit sahipliği ona çevirir (`adoptOrg`). `gonderim`
+  // ekranı koro-design v1.2'de kalktı (WEB-166).
   kitle: { rota: `${SIRKET}/duyurular/kitleler/${COMPANY_ID}` },
   siparis: { rota: `${SIRKET}/siparisler/${COMPANY_ID}` },
   'faz2-kesif': { rotaYok: 'Faz 2 yer tutucusu (kodlanmaz)' },

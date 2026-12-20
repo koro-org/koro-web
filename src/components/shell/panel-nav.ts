@@ -36,6 +36,8 @@ export type PanelNavItem = PanelNavLink & {
   count?: PanelNavCount;
   /** Dar menüde de görünen askı işareti. Erişilebilir adı label içerir. */
   suspended?: boolean;
+  /** Bölüm başlığı (`PanelNav.sectionHeading`): label'dan farklıysa (askı eki olmadan öğenin adı). */
+  title?: string;
   tabs?: readonly PanelNavTab[];
   /** Menüde ve sekme şeridinde görünmeyen, öğeye ait sayfalar (şirket sepeti): konumda adıyla yazılır, öğe etkin olur. */
   pages?: readonly PanelNavLink[];
@@ -55,6 +57,11 @@ export type PanelNav = {
   grouped?: { homeTitle: string; search: string; pages: PanelCommandEntry[] };
   /** Menünün altında, kullanıcı menüsünün üstünde duran öğeler (Denetim kaydı, Ayarlar). */
   footer?: readonly PanelNavItem[];
+  /**
+   * Bölüm başlığı kipi (şirket paneli, WEB-166; koro-design v1.2): sekme sayfasında h1 öğenin adıdır ve sekme şeridi
+   * başlığın altındadır (`PanelBaslik`). Yoksa şerit kabukta, içeriğin üstünde; h1 sayfanın kendi adı.
+   */
+  sectionHeading?: boolean;
 };
 
 export type PanelLocation = { item: PanelNavItem; tab?: PanelNavTab };

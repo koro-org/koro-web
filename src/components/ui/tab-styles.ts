@@ -22,6 +22,16 @@ export const siteTabTriggerClassName =
   'min-w-11 justify-center px-0 pt-3.5 pb-5.5 text-base after:bottom-[7px]';
 
 /**
+ * Bölüm sekmeleri (koro-design v1.2 panel `p2-ust-sekmeler`; şirket panelinde bölüm başlığının altındaki şerit,
+ * WEB-166): tek satır, yatay kayar, 24 px aralık, altta kıl çizgi; sekme 40 px (1024 px altında 44), yatay dolgu 2 px,
+ * 500 ağırlık ikincil renk; seçili sekme ana metin renginde 600 ağırlık ve altında 2 px vurgu çizgisi. Limon nokta
+ * yok. `tabListClassName`/`tabTriggerClassName`'in üstüne eklenir.
+ */
+export const sectionTabListClassName = 'gap-6';
+export const sectionTabTriggerClassName =
+  '-mb-px min-h-11 border-b-2 border-transparent px-0.5 py-0 font-medium after:hidden aria-[current=page]:border-primary aria-[current=page]:font-semibold aria-[current=page]:text-foreground panel:min-h-11 lg:panel:min-h-10';
+
+/**
  * Görünüm anahtarı (koro-design panel `p2-gorunum`: Kartlar | Tablo, Haklar | Kullanım): tonlu hap içinde 32 px
  * seçenekler (toplam 36; 1024 px altında 44), seçili olan kart renginde. `Tabs` üstünde de bağlantı listesinde de aynı;
  * sekme stilinin dolgusunu ve limon noktasını kaldırır.

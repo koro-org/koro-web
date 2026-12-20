@@ -3,7 +3,6 @@
 import { useTranslations } from 'next-intl';
 import { useTransition } from 'react';
 
-import { focusOnMount } from '@/components/forms/focus';
 import { buttonVariants } from '@/components/ui/button';
 import { useRouter } from '@/i18n/navigation';
 
@@ -11,7 +10,8 @@ import { PanelBaslik, PanelSayfa, YalinKart } from './panel-p2';
 import { HataKutusu } from './sayfa';
 
 /**
- * Panel rotasının hata hâli (`durum=hata`; rota klasörünün `error.tsx`'i, WEB-114): sayfa başlığı yerinde, altında
+ * Panel rotasının hata hâli (`durum=hata`; rota klasörünün `error.tsx`'i, WEB-114): sayfa başlığı yerinde (şirket
+ * panelinin sekme sayfasında bölümün adı ve sekme şeridi, WEB-166), altında
  * "Yüklenemedi." kartı (`PanelHata` metinleri), istek kimliği (Next'in sunucu özeti `digest`; kişisel veri taşımaz) ve
  * "Tekrar dene" (sunucu verisini yeniden ister ve sınırı sıfırlar). Ayrıntı gösterilmez, loglanmaz.
  */
@@ -32,11 +32,7 @@ export function PanelRotaHatasi({
   return (
     <main id="main">
       <PanelSayfa genis={genis}>
-        <PanelBaslik>
-          <span ref={focusOnMount} tabIndex={-1} className="outline-none">
-            {baslik}
-          </span>
-        </PanelBaslik>
+        <PanelBaslik focus>{baslik}</PanelBaslik>
         <YalinKart>
           <HataKutusu
             title={t('baslik')}

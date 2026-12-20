@@ -150,7 +150,13 @@ async function expectPageChecks(page: Page, path: string, options: AuditOptions 
  */
 const EXCEPTIONS: Readonly<
   Record<string, { reason: string; skip?: true; disableRules?: readonly string[] }>
-> = {};
+> = {
+  '/sirket/[org]/duyurular/gonderimler': {
+    reason:
+      'WEB-166: sayfa kalktı, eski adres imleçsiz Gönderiler’e yönlenir (denetlenecek sayfa yok); yönlendirme "panel istatistikleri" testinde',
+    skip: true,
+  },
+};
 
 const ROUTES = listRoutes().map((route) => ({
   ...route,
@@ -949,7 +955,22 @@ test.describe('oturumlu', () => {
       sponsorship.getByRole('link', { name: 'Robot Yarışması Hazırlık Atölyesi: siparişleri gör' }),
     ).toHaveAttribute('href', ordersHref);
     await audit(page, ordersHref);
+    // WEB-166 (koro-design v1.2): sekme sayfasında h1 bölümün adı, sekme şeridi başlığın altında (main içinde).
+    const N = tr.org.nav;
+    const visibleMain = page.locator('main#main').filter({ visible: true });
+    await expect(
+      visibleMain.getByRole('heading', { level: 1, name: N.items.sponsorship, exact: true }),
+    ).toBeVisible();
+    await expect(
+      visibleMain
+        .getByRole('navigation', { name: N.items.sponsorship })
+        .getByRole('link', { name: N.tabs.orders, exact: true }),
+    ).toHaveAttribute('aria-current', 'page');
     await expect(page.getByText(/^Etkinlik( filtresi|: )/)).toBeVisible();
+    // Gönderimler sayfası kalktı: eski adres Gönderiler'e döner (imleç taşınmaz).
+    await page.goto(`/sirket/${COMPANY_ID}/duyurular/gonderimler?sonraki=eski`);
+    await expect(page).toHaveURL(new RegExp(`/sirket/${COMPANY_ID}/duyurular$`));
+    await audit(page, ordersHref);
     await expect(
       page.getByRole('link', { name: tr.purchases.orders.eventFilterClearLabel }),
     ).toHaveAttribute('href', `/sirket/${COMPANY_ID}/siparisler`);
