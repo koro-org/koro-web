@@ -1647,37 +1647,40 @@
     "metaTitle": "Öğrenciler, kulüpler, üniversiteler ve şirketler için platform",
     "metaDescription": "Koro'da kulüpler etkinliklerini duyurur, öğrenciler etkinlikleri ve fırsatları tek yerde bulur. Öğrenciler üniversite e-postasıyla doğrulanır.",
     "title": "Kampüste bu hafta ne var?",
+    "summary": {
+      "events": "<strong>{count, number}</strong> etkinlik",
+      "clubs": "<strong>{count, number}</strong> kulüp",
+      "universities": "<strong>{count, number}</strong> üniversite"
+    },
     "week": {
       "title": "Bu hafta",
       "all": "Tümünü gör",
       "error": "Etkinlikleri şu an getiremedik. Bağlantını denetleyip yeniden dene.",
-      "empty": "Bu hafta etkinlik yok."
+      "empty": "Bu hafta etkinlik yok.",
+      "emptyToday": "Bugün etkinlik yok.",
+      "emptyTomorrow": "Yarın etkinlik yok.",
+      "emptyWeekend": "Hafta sonu etkinlik yok."
     },
     "universities": {
-      "title": "Üniversiteler",
-      "all": "Tümünü gör",
-      "next": "Sıradaki"
+      "title": "Üniversiteler"
     },
     "clubs": {
-      "title": "Kulüpler",
-      "all": "Tümünü gör"
+      "title": "Kulüpler"
     },
     "band": {
       "label": "Kulüpler ve şirketler için",
-      "clubs": "Kulübünü bul",
-      "companies": "Şirketini kaydet",
+      "clubs": "Kulübünü yönet",
+      "companies": "Şirketler için",
       "clubsBody": "Etkinlik aç, kayıtları ve kapı girişini Koro’dan yönet.",
       "companiesBody": "Kulüp etkinliklerine sponsor ol, duyurunu öğrencilere ulaştır."
     },
-    "lead": "Etkinlikleri kulüp adına veya üniversiteye göre ara.",
+    "lead": "Kulüplerin etkinliklerini bul. Koro’da açılanlara buradan kayıt ol.",
     "forYou": {
       "title": "Senin için",
       "more": "Duyurular ve fırsatlar"
     },
-    "nextWeek": {
-      "title": "Önümüzdeki hafta",
-      "all": "Tümünü gör",
-      "koro": "Koro’da kayıt"
+    "posts": {
+      "title": "Kampüsten duyurular"
     }
   },
   "clubs": {

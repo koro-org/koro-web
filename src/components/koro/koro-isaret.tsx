@@ -121,3 +121,23 @@ export function KoroSayfalar({ className }: { className?: string }) {
     </svg>
   );
 }
+
+/**
+ * İşaretin tek figürünün konturu (sayfa + baş; koro-design v1.2 `koro-yonlendirme__kontur`): ana sayfanın yönlendirme
+ * kartlarında süs. `sol` mor karta, `sag` gece karta. Çizgi rengi çağıranın `stroke-*` sınıfıyla; kalınlık ölçekten
+ * bağımsız (`non-scaling-stroke`).
+ */
+export function KoroIsaretKontur({ side, className }: { side: 'sol' | 'sag'; className?: string }) {
+  const left = side === 'sol';
+  return (
+    <svg
+      viewBox={left ? '15 46 87 133' : '98 46 87 133'}
+      aria-hidden="true"
+      focusable="false"
+      className={cn('block h-auto fill-none stroke-[1.6]', className)}
+    >
+      <path d={left ? LEFT_PAGE : RIGHT_PAGE} vectorEffect="non-scaling-stroke" />
+      <circle cx={left ? 54 : 146} cy="68" r="17" vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
+}

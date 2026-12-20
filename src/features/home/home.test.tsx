@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { screen, within } from '@testing-library/react';
+import { isInaccessible, screen, within } from '@testing-library/react';
 import { createFormatter, createTranslator } from 'next-intl';
 import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -10,9 +10,11 @@ import {
   getListUniversitiesMockHandler,
 } from '@/lib/api/generated/endpoints/directory/directory.msw';
 import { getListEventsMockHandler } from '@/lib/api/generated/endpoints/events/events.msw';
+import { getGetFeedMockHandler } from '@/lib/api/generated/endpoints/feed/feed.msw';
 import { getListImportedEventsMockHandler } from '@/lib/api/generated/endpoints/ingest/ingest.msw';
+import { getGetPublicSummaryMockHandler } from '@/lib/api/generated/endpoints/stats/stats.msw';
 import tr from '@/messages/tr.json';
-import { EVENT_ID, publicEvent } from '@/test/fixtures/public';
+import { EVENT_ID, POST_ID, publicEvent, publicPost } from '@/test/fixtures/public';
 import { installWeekStyles } from '@/test/hafta-styles';
 import { problem, server } from '@/test/msw';
 import { resetCacheCalls } from '@/test/next-cache';
@@ -20,12 +22,14 @@ import { renderWithProviders } from '@/test/render';
 import { resolveServerTree } from '@/test/server-tree';
 
 vi.mock('next/cache', async () => (await import('@/test/next-cache')).nextCacheMock);
-vi.mock('next/headers', () => ({ headers: async () => new Headers() }));
+const incoming = vi.hoisted(() => ({ headers: new Headers() }));
+vi.mock('next/headers', () => ({ headers: async () => incoming.headers }));
 vi.mock('next/server', () => ({ connection: vi.fn(async () => {}) }));
 vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation-mock')).navigationMock);
 vi.mock('next-intl/server', () => ({
   setRequestLocale: () => undefined,
   getFormatter: async () => createFormatter({ locale: 'tr', timeZone: 'Europe/Istanbul' }),
+  getTimeZone: async () => 'Europe/Istanbul',
   getTranslations: async (arg?: string | { namespace?: string }) =>
     createTranslator({
       locale: 'tr',
@@ -104,11 +108,19 @@ function mockLists() {
       ],
     } as never),
     getListClubsMockHandler(club),
+    getGetPublicSummaryMockHandler({
+      upcoming_events: 1234,
+      koro_events: 34,
+      imported_events: 1200,
+      clubs: 69,
+      universities: 5,
+    }),
   );
   return queries;
 }
 
 beforeEach(() => {
+  incoming.headers = new Headers();
   resetCacheCalls();
   vi.spyOn(Date, 'now').mockReturnValue(NOW);
 });
@@ -121,9 +133,9 @@ async function openPage() {
 
 const section = (name: string) => screen.getByRole('region', { name });
 
-describe('/ (ana sayfa, WEB-098 → WEB-109 S1)', () => {
+describe('/ (ana sayfa, WEB-098 → WEB-109 S1 → WEB-171 v1.2)', () => {
   installWeekStyles();
-  it('vitrin: tek başlık, alt cümle, arama hapı (arama + üniversite + Ara); `data-koro-vitrin`', async () => {
+  it('vitrin: tek başlık, alt cümle, arama hapı (arama + üniversite + Ara), public sayaç; `data-koro-vitrin`', async () => {
     mockLists();
     const { container } = await openPage();
 
@@ -142,6 +154,19 @@ describe('/ (ana sayfa, WEB-098 → WEB-109 S1)', () => {
       'Yıldız Teknik Üniversitesi',
     ]);
     expect(field.getByRole('button', { name: tr.public.filters.submit })).toBeTruthy();
+
+    // Sayaç (v1.2, `getPublicSummary`): yaklaşan etkinlik (Koro + toplanan), kulüp, üniversite; sayılar kalın.
+    const counter = container.querySelector('[data-slot="vitrin-sayac"]');
+    expect(counter?.textContent).toBe('1.234 etkinlik·69 kulüp·5 üniversite');
+    expect([...counter!.querySelectorAll('strong')].map((b) => b.textContent)).toEqual([
+      '1.234',
+      '69',
+      '5',
+    ]);
+    // Süs kırpma (v1.2'de kalktı) yok.
+    expect(
+      container.querySelector('[data-koro-vitrin] svg[viewBox="20 51 160 123.24"]'),
+    ).toBeNull();
 
     // Tanıtım altbilgiye indi (07 ilke 1); kategori kutuları S1'de yok.
     expect(screen.queryByText('Kimler için?')).toBeNull();
@@ -175,10 +200,11 @@ describe('/ (ana sayfa, WEB-098 → WEB-109 S1)', () => {
     expect(within(week).queryByText('Otomatik toplandı')).toBeNull();
     // Gün öğeleri çip etiketlerini taşır; günü olmayan çipin boş durumu `data-bos`.
     expect(container.querySelectorAll('#bu-hafta [data-gun]').length).toBeGreaterThan(0);
-    // Bu hafta (bugün → Pazar) ve önümüzdeki hafta (Pazartesi → Pazar) ayrı okunur.
+    // Yalnız bu hafta (bugün → Pazar) okunur; "Önümüzdeki hafta" bloğu v1.2'de kalktı.
     const ranges = queries.events.map((q) => [q.get('starts_from'), q.get('starts_to')]);
     expect(ranges).toContainEqual([null, null]);
-    expect(ranges).toContainEqual(['2026-12-07', '2026-12-13']);
+    expect(ranges).not.toContainEqual(['2026-12-07', '2026-12-13']);
+    expect(screen.queryByRole('heading', { name: 'Önümüzdeki hafta' })).toBeNull();
     expect(queries.imported.map((q) => q.get('to'))).toContain('2026-12-07T00:00:00+03:00');
     radios[2]!.click();
     expect(within(week).getByRole('link', { name: T.week.all }).getAttribute('href')).toBe(
@@ -188,7 +214,44 @@ describe('/ (ana sayfa, WEB-098 → WEB-109 S1)', () => {
     expect(within(week).getByRole('link', { name: 'Kariyer söyleşisi' })).toBeTruthy();
   });
 
-  it('bu hafta bitenler düşer ve sürenler kalır, haftaya bağlantısı yalnız sonraki günleri açar', async () => {
+  it('günü olmayan çip kendi aralığının boş durumunu gösterir (Bugün, Yarın, Hafta sonu)', async () => {
+    mockLists();
+    server.use(
+      getListEventsMockHandler({
+        items: [
+          publicEvent({
+            event_id: '1',
+            title: 'Yarınki atölye',
+            starts_at: '2026-12-03T15:00:00Z',
+            ends_at: '2026-12-03T17:00:00Z',
+          }),
+        ],
+      } as never),
+      getListImportedEventsMockHandler({ items: [] }),
+    );
+    await openPage();
+    const week = within(section(T.week.title));
+    const radios = week.getAllByRole('radio') as HTMLInputElement[];
+    const texts = [T.week.empty, T.week.emptyToday, T.week.emptyTomorrow, T.week.emptyWeekend];
+    const visible = () =>
+      texts.filter((text) => {
+        const node = week.queryByText(text);
+        return node !== null && !isInaccessible(node);
+      });
+    // Tümü: hafta boş değil, boş durum yok.
+    expect(week.getByRole('link', { name: 'Yarınki atölye' })).toBeTruthy();
+    expect(visible()).toEqual([]);
+    radios[1]!.click();
+    expect(visible()).toEqual([T.week.emptyToday]);
+    radios[2]!.click();
+    expect(visible()).toEqual([]);
+    expect(week.getByRole('link', { name: 'Yarınki atölye' })).toBeTruthy();
+    radios[3]!.click();
+    expect(visible()).toEqual([T.week.emptyWeekend]);
+    radios[0]!.click();
+  });
+
+  it('bu hafta bitenler düşer ve sürenler kalır, haftaya düşen etkinlik ana sayfada yok', async () => {
     mockLists();
     server.use(
       getListEventsMockHandler({
@@ -221,58 +284,34 @@ describe('/ (ana sayfa, WEB-098 → WEB-109 S1)', () => {
     expect(week.getByText(tr.koro.event.ongoing)).toBeTruthy();
     expect(week.queryByRole('link', { name: 'Haftaya' })).toBeNull();
     expect(screen.queryByText('Geçmiş')).toBeNull();
-    const next = within(section(T.nextWeek.title));
-    expect(next.getByRole('link', { name: T.nextWeek.all }).getAttribute('href')).toBe(
-      '/etkinlikler?baslangic=2026-12-07&bitis=2026-12-13',
-    );
+    expect(screen.queryByRole('link', { name: 'Haftaya' })).toBeNull();
   });
 
-  it('Sıradaki okulun ilk geçerli etkinliğidir, iki hafta ile sınırlanmaz', async () => {
-    mockLists();
-    const limits: string[] = [];
-    server.use(
-      getListEventsMockHandler(({ request }) => {
-        const query = new URL(request.url).searchParams;
-        if (query.get('university_id') !== UNIVERSITY_ID) return { items: [] };
-        limits.push(query.get('limit')!);
-        const ended = publicEvent({
-          title: 'Kapanan',
-          starts_at: '2026-12-02T06:00:00Z',
-          ends_at: '2026-12-02T10:00:00Z',
-        });
-        const next = publicEvent({
-          title: 'Ocak buluşması',
-          starts_at: '2027-01-05T06:00:00Z',
-          ends_at: '2027-01-05T08:00:00Z',
-        });
-        return { items: query.get('limit') === '1' ? [ended] : [ended, next] } as never;
-      }),
-      getListImportedEventsMockHandler({ items: [] }),
-    );
-    await openPage();
-    const schools = within(section(T.universities.title));
-    expect(schools.getByText('Ocak buluşması')).toBeTruthy();
-    expect(schools.getByText('5 Ocak')).toBeTruthy();
-    expect(schools.queryByText('Kapanan')).toBeNull();
-    expect(limits).toEqual(['1', '100']);
-  });
-
-  it('kulüpler, üniversiteler ("Sıradaki") ve iki yönlendirme; JSON-LD korunur', async () => {
+  it('kulüpler, üniversite şeridi ve iki yönlendirme; başlıklar listeye bağlanır; JSON-LD korunur', async () => {
     const queries = mockLists();
     const { container } = await openPage();
 
+    // Üniversiteler (v1.2): tek satır "kısa ad + şehir" şeridi; kart ve "Sıradaki" yok, okul başına okuma yok.
     const universities = section(T.universities.title);
-    expect(within(universities).getByText('Kariyer söyleşisi')).toBeTruthy();
+    expect(
+      within(universities)
+        .getAllByRole('link')
+        .map((a) => [a.textContent, a.getAttribute('href')]),
+    ).toEqual([
+      [T.universities.title, '/universiteler'],
+      ['YTÜ', `/universiteler/${UNIVERSITY_ID}`],
+    ]);
+    expect(within(universities).queryByText('Kariyer söyleşisi')).toBeNull();
     for (const requests of [queries.events, queries.imported]) {
-      expect(
-        requests.filter((q) => q.has('university_id')).map((q) => Object.fromEntries(q)),
-      ).toEqual([{ university_id: UNIVERSITY_ID, limit: '1' }]);
+      expect(requests.filter((q) => q.has('university_id'))).toEqual([]);
     }
-    expect(within(universities).getByRole('link', { name: 'YTÜ' }).getAttribute('href')).toBe(
-      `/universiteler/${UNIVERSITY_ID}`,
-    );
 
     const clubs = section(T.clubs.title);
+    // Başlık listeye bağlanır; "Tümünü gör" yalnız "Bu hafta"da.
+    expect(within(clubs).getByRole('link', { name: T.clubs.title }).getAttribute('href')).toBe(
+      '/kulupler',
+    );
+    expect(screen.getAllByRole('link', { name: T.week.all })).toHaveLength(1);
     expect(within(clubs).getByRole('link', { name: 'Robotik Kulübü' }).getAttribute('href')).toBe(
       '/kulupler/robotik',
     );
@@ -287,7 +326,15 @@ describe('/ (ana sayfa, WEB-098 → WEB-109 S1)', () => {
       within(band)
         .getAllByRole('link')
         .map((a) => a.getAttribute('href')),
-    ).toEqual(['/kulupler', '/sirket/yeni']);
+    ).toEqual(['/kulupler-icin', '/sirketler-icin']);
+    expect(within(band).getByText(T.band.clubs)).toBeTruthy();
+    expect(within(band).getByText(T.band.companies)).toBeTruthy();
+    // Kartlarda işaret konturu (süs): mor kartta sol, gece kartta sağ figür.
+    expect(
+      [...band.querySelectorAll('svg[aria-hidden="true"][viewBox$=" 46 87 133"]')].map((svg) =>
+        svg.getAttribute('viewBox'),
+      ),
+    ).toEqual(['15 46 87 133', '98 46 87 133']);
 
     const ld = container.querySelector('script[type="application/ld+json"]');
     const graph = JSON.parse(ld?.textContent ?? '{}')['@graph'];
@@ -300,17 +347,115 @@ describe('/ (ana sayfa, WEB-098 → WEB-109 S1)', () => {
       getListImportedEventsMockHandler({ items: [] }),
       problem('get', '/api/v1/clubs', { status: 503, code: 'unavailable' }),
       problem('get', '/api/v1/universities', { status: 503, code: 'unavailable' }),
+      problem('get', '/api/v1/public/summary', { status: 503, code: 'unavailable' }),
     );
-    await openPage();
+    const { container } = await openPage();
     expect(screen.getByRole('heading', { level: 1, name: T.title })).toBeTruthy();
     const week = section(T.week.title);
     expect(within(week).getByText(T.week.empty)).toBeTruthy();
     expect(within(week).getByRole('link', { name: tr.events.explore })).toBeTruthy();
+    // Seçili çip aralığını söyler: "Bugün" seçiliyken "Bu hafta etkinlik yok." değil.
+    const radios = within(week).getAllByRole('radio') as HTMLInputElement[];
+    const shown = (text: string) => !isInaccessible(within(week).getByText(text));
+    radios[1]!.click();
+    expect(shown(T.week.emptyToday)).toBe(true);
+    expect(shown(T.week.empty)).toBe(false);
+    expect(within(week).queryByRole('link', { name: tr.events.explore })).toBeNull();
+    radios[3]!.click();
+    expect(shown(T.week.emptyWeekend)).toBe(true);
+    expect(shown(T.week.emptyToday)).toBe(false);
+    radios[0]!.click();
     expect(screen.queryByRole('region', { name: T.clubs.title })).toBeNull();
     expect(screen.queryByRole('region', { name: T.universities.title })).toBeNull();
     // Üniversite kataloğu okunamazsa seçici düşer, arama kalır.
     expect(screen.queryByLabelText(tr.public.filters.university)).toBeNull();
     expect(screen.getByRole('searchbox', { name: tr.events.searchLabel })).toBeTruthy();
+    // Sayaç okunamazsa çizilmez.
+    expect(container.querySelector('[data-slot="vitrin-sayac"]')).toBeNull();
+  });
+
+  it('"Kampüsten duyurular" anonimde yok, akış hiç istenmez', async () => {
+    mockLists();
+    let feedCalls = 0;
+    server.use(
+      getGetFeedMockHandler(() => {
+        feedCalls += 1;
+        return { items: [publicPost()] };
+      }),
+    );
+    await openPage();
+    expect(screen.queryByRole('region', { name: T.posts.title })).toBeNull();
+    expect(feedCalls).toBe(0);
+  });
+
+  it('oturumluda "Kampüsten duyurular": `getFeed` keşfet, dört kompakt kart, başlık Duyurular’a', async () => {
+    mockLists();
+    incoming.headers = new Headers({ cookie: '__Host-koro_session=tok' });
+    let seen: URLSearchParams | undefined;
+    const posts = [
+      publicPost({ published_at: '2026-12-02T07:00:00Z' }),
+      publicPost({
+        post_id: '0192f0a4-2222-7000-8000-000000000003',
+        title: 'Yaz stajı',
+        commercial_label: true,
+        author: {
+          org_id: '0192f0a4-5555-7000-8000-000000000005',
+          kind: 'company',
+          name: 'Örnek Şirket',
+          slug: 'ornek-sirket',
+          verified: false,
+          logo_url: undefined,
+        },
+      }),
+      ...['4', '5', '6'].map((n) =>
+        publicPost({ post_id: `0192f0a4-2222-7000-8000-00000000000${n}`, title: `Duyuru ${n}` }),
+      ),
+    ];
+    server.use(
+      problem('get', '/api/v1/me/recommendations', { status: 503, code: 'unavailable' }),
+      getGetFeedMockHandler(({ request }) => {
+        seen = new URL(request.url).searchParams;
+        return { items: posts };
+      }),
+    );
+    await openPage();
+
+    expect(Object.fromEntries(seen!)).toEqual({ tab: 'discover', limit: '4' });
+    const region = section(T.posts.title);
+    expect(region.classList.contains('bg-secondary')).toBe(true);
+    expect(within(region).getByRole('link', { name: T.posts.title }).getAttribute('href')).toBe(
+      '/duyurular',
+    );
+    const cards = within(region).getAllByRole('article');
+    expect(cards).toHaveLength(4);
+    const first = within(cards[0]!);
+    expect(
+      first.getByRole('heading', { level: 3, name: 'Bahar şenliği başvuruları açıldı' }),
+    ).toBeTruthy();
+    expect(first.getByRole('link').getAttribute('href')).toBe(`/gonderiler/${POST_ID}`);
+    expect(first.getByText('ODTÜ Robotik')).toBeTruthy();
+    expect(first.getByRole('img', { name: tr.feed.verified })).toBeTruthy();
+    expect(cards[0]!.querySelector('time')?.getAttribute('dateTime')).toBe('2026-12-02T07:00:00Z');
+    expect(first.getByText('Stant için son gün cuma.')).toBeTruthy();
+    expect(first.queryByText(tr.feed.commercial)).toBeNull();
+    const second = within(cards[1]!);
+    expect(second.getByText(tr.feed.commercial)).toBeTruthy();
+    expect(second.queryByRole('img', { name: tr.feed.verified })).toBeNull();
+    expect(within(region).queryByText('Duyuru 6')).toBeNull();
+  });
+
+  it('oturumluda akış boş ya da okunamazsa bölüm yok', async () => {
+    mockLists();
+    incoming.headers = new Headers({ cookie: '__Host-koro_session=tok' });
+    server.use(
+      problem('get', '/api/v1/me/recommendations', { status: 503, code: 'unavailable' }),
+      getGetFeedMockHandler({ items: [] }),
+    );
+    await openPage();
+    expect(screen.queryByRole('region', { name: T.posts.title })).toBeNull();
+    server.use(problem('get', '/api/v1/feed', { status: 401, code: 'auth.unauthenticated' }));
+    await openPage();
+    expect(screen.queryByRole('region', { name: T.posts.title })).toBeNull();
   });
 
   it('"Bu hafta" okunamazsa bölüm hata kutusu ("Yüklenemedi." + Tekrar dene)', async () => {

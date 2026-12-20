@@ -47,6 +47,22 @@ function repeatedTitle(post: PostDTO, blocks: RichBlock[]): string | undefined {
 }
 
 /**
+ * Gönderinin kısa yayın zamanı ("Şimdi", "3 sa", "12 Ara"; `shortTime`): akış kartı ve ana sayfanın kompakt duyuru kartı
+ * ortak.
+ */
+export async function postTime(publishedAt: string): Promise<string> {
+  const [t, format, timeZone] = await Promise.all([
+    getTranslations('feed.time'),
+    getFormatter(),
+    getTimeZone(),
+  ]);
+  const when = shortTime(publishedAt, new Date());
+  if (when.unit === 'date')
+    return format.dateTime(when.date, { day: 'numeric', month: 'short', timeZone });
+  return when.unit === 'now' ? t('now') : t(when.unit, { count: when.count });
+}
+
+/**
  * Akış gönderileri (koro-design B10 `koro-akis-liste`, WEB-111; `getFeed`, `listMySavedPosts`, `listMyHiddenPosts`):
  * kartlar alt alta. Okur eylemleri yalnız Go `viewer` döndürdüyse (oturumlu okur ipucu). `hide="refresh"`: akışta
  * "Gizle" kartı akıştan düşürür (kaydedilenlerde yok); `hide="undo"`: gizlenenlerde geri al (WEB-038).
@@ -108,12 +124,13 @@ export async function PostArticle({
   /** Gönderi sayfasında bağlı etkinliğin büyük kartı (verilirse küçük bağlantının yerine). */
   eventCard?: ReactNode;
 }) {
-  const [t, types, modes, format, timeZone] = await Promise.all([
+  const [t, types, modes, format, timeZone, whenText] = await Promise.all([
     getTranslations('feed'),
     getTranslations('feed.opportunityTypes'),
     getTranslations('feed.workModes'),
     getFormatter(),
     getTimeZone(),
+    post.published_at ? postTime(post.published_at) : null,
   ]);
   const authorPath = orgPath(post.author.kind, post.author.slug);
   const titleId = `post-${post.post_id}`;
@@ -123,14 +140,6 @@ export async function PostArticle({
   const title = repeated ?? postTitle(post);
   const opportunity = post.opportunity;
   const applyUrl = safeExternalUrl(opportunity?.external_url);
-  const when = post.published_at ? shortTime(post.published_at, new Date()) : undefined;
-  const whenText = !when
-    ? null
-    : when.unit === 'date'
-      ? format.dateTime(when.date, { day: 'numeric', month: 'short', timeZone })
-      : when.unit === 'now'
-        ? t('time.now')
-        : t(`time.${when.unit}`, { count: when.count });
   const place = [
     opportunity?.city,
     opportunity?.work_mode ? labelOr(modes, opportunity.work_mode) : undefined,
