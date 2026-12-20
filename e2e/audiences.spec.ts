@@ -14,7 +14,7 @@ for (const [prefix, messages] of [
     const main = await loadedMain(page);
     await expect(main.getByRole('link', { name: primary, exact: true })).toHaveAttribute(
       'href',
-      'mailto:universiteler@example.com',
+      'mailto:universiteler@koro.example',
     );
     await expect(main.getByRole('link', { name: secondary, exact: true })).toHaveAttribute(
       'href',

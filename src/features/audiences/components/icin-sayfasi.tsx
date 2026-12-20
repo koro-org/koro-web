@@ -21,15 +21,17 @@ import { publicPageMetadata } from '@/features/public/seo';
 import { CLAIM_ANCHOR, SOURCES_PATH } from '@/features/sources/view';
 import { Link } from '@/i18n/navigation';
 import { initLocale, type LocaleParams } from '@/i18n/server';
+import { serverEnv } from '@/lib/env';
 import { COMPANY_CREATE_PATH } from '@/lib/routes';
 
 import { type Audience, AUDIENCE_PATHS } from '../paths';
 
 const ITEM_KEYS = ['item1', 'item2', 'item3'] as const;
-// Geçici test adresi. Üniversite iletişim adresi belirlenince buradan değiştirilecek.
-const UNIVERSITY_CONTACT = 'mailto:universiteler@example.com';
 
 type Eylem = { href: string; key: 'primary' | 'secondary' };
+
+/** Üniversite iletişimi ayardan gelir (`KORO_UNIVERSITY_CONTACT`, WEB-174); kodda yer tutucu adres yok. */
+const UNIVERSITY_CONTACT = Symbol('university-contact');
 
 /**
  * Kitle başına içerik (prototip `icin.html`): üç madde (simge + cümle), birincil düğme, metin bağlantısı, kırpma
@@ -37,7 +39,12 @@ type Eylem = { href: string; key: 'primary' | 'secondary' };
  */
 const AUDIENCES: Record<
   Audience,
-  { items: readonly LucideIcon[]; primary: Eylem; secondary: Eylem; kadraj: KirpmaKadraji }
+  {
+    items: readonly LucideIcon[];
+    primary: Eylem | { href: typeof UNIVERSITY_CONTACT; key: 'primary' };
+    secondary: Eylem;
+    kadraj: KirpmaKadraji;
+  }
 > = {
   club: {
     items: [CalendarPlusIcon, QrCodeIcon, UsersIcon],
@@ -76,13 +83,32 @@ export async function audienceMetadata(
 }
 
 /**
+ * Sayfanın iki eylemi. Ayardan gelen üniversite iletişimi yoksa (`undefined`) iletişim düğmesi hiç çizilmez: ikincil
+ * bağlantı (üniversite listesi) birincil düğme olur, sayfa yine bir sonraki adımı gösterir (WEB-174).
+ */
+export function audienceActions(
+  audience: Audience,
+  universityContact: string | undefined,
+): { primary: Eylem; secondary?: Eylem } {
+  const { primary, secondary } = AUDIENCES[audience];
+  if (primary.href !== UNIVERSITY_CONTACT) return { primary: primary as Eylem, secondary };
+  if (universityContact) return { primary: { href: universityContact, key: 'primary' }, secondary };
+  return { primary: secondary };
+}
+
+/**
  * "… için" sayfası (koro-design S1 B34, `--oneri`; WEB-112): tek açık mavi pano, büyük başlık (sayfanın `h1`'i), üç
  * madde, eylemler; geniş ekranda sağ altta süs kırpma. Kişisel veri ve veri okuması yok.
  */
 export async function IcinSayfasi({ params, audience }: LocaleParams & { audience: Audience }) {
   await initLocale(params);
   const t = await getTranslations('audiences');
-  const { items, primary, secondary, kadraj } = AUDIENCES[audience];
+  const { items, kadraj } = AUDIENCES[audience];
+  if (audience === 'university') await connection(); // iletişim ayarı istek anında; build'de çalışma zamanı env'i yok
+  const { primary, secondary } = audienceActions(
+    audience,
+    audience === 'university' ? serverEnv().KORO_UNIVERSITY_CONTACT : undefined,
+  );
   return (
     <main id="main">
       <section
@@ -110,7 +136,7 @@ export async function IcinSayfasi({ params, audience }: LocaleParams & { audienc
             ))}
           </ul>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-            {primary.href.startsWith('mailto:') ? (
+            {/^(mailto|https):/.test(primary.href) ? (
               <a href={primary.href} className={buttonVariants()}>
                 {t(`${audience}.${primary.key}`)}
               </a>
@@ -119,12 +145,14 @@ export async function IcinSayfasi({ params, audience }: LocaleParams & { audienc
                 {t(`${audience}.${primary.key}`)}
               </Link>
             )}
-            <Link
-              href={secondary.href}
-              className="-ml-2 inline-flex min-h-11 items-center rounded-full px-2 text-[15px] font-semibold text-foreground underline underline-offset-3 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            >
-              {t(`${audience}.${secondary.key}`)}
-            </Link>
+            {secondary && (
+              <Link
+                href={secondary.href}
+                className="-ml-2 inline-flex min-h-11 items-center rounded-full px-2 text-[15px] font-semibold text-foreground underline underline-offset-3 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                {t(`${audience}.${secondary.key}`)}
+              </Link>
+            )}
           </div>
         </div>
         <KirpmaKapak

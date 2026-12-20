@@ -190,6 +190,7 @@ describe('Ürünlerimiz ve security.txt ayarları (WEB-045)', () => {
       'KORO_PARENT_COMPANY_NAME',
       'KORO_SECURITY_CONTACT',
       'KORO_SECURITY_POLICY_URL',
+      'KORO_UNIVERSITY_CONTACT',
     ]) {
       vi.stubEnv(k, '');
     }
@@ -198,6 +199,7 @@ describe('Ürünlerimiz ve security.txt ayarları (WEB-045)', () => {
     expect(env.KORO_PARENT_COMPANY_NAME).toBeUndefined();
     expect(env.KORO_SECURITY_CONTACT).toBeUndefined();
     expect(env.KORO_SECURITY_POLICY_URL).toBeUndefined();
+    expect(env.KORO_UNIVERSITY_CONTACT).toBeUndefined();
   });
 
   it('Koala adresi http(s) olmalı', () => {
@@ -225,6 +227,10 @@ describe('Ürünlerimiz ve security.txt ayarları (WEB-045)', () => {
     expect(parseSecurityContact('javascript:alert(1)')).toBeUndefined();
     vi.stubEnv('KORO_SECURITY_CONTACT', 'yanlis');
     expect(() => serverEnv()).toThrow('KORO_SECURITY_CONTACT');
+    resetServerEnvForTests();
+    vi.stubEnv('KORO_SECURITY_CONTACT', '');
+    vi.stubEnv('KORO_UNIVERSITY_CONTACT', 'javascript:alert(1)');
+    expect(() => serverEnv()).toThrow('KORO_UNIVERSITY_CONTACT');
   });
 });
 
