@@ -7774,7 +7774,20 @@
             "noAccount": "Koro hesabı yok"
           },
           "userId": "Başvuranın kullanıcı kimliği",
-          "userIdHint": "Kullanıcıyı arayıp hesap özetindeki kimliği al.",
+          "userIdHint": "Kimliği kullanıcının hesap özetinde bulabilirsin.",
+          "account": "Başvuranın hesabı",
+          "find": {
+            "title": "Kullanıcı bul",
+            "q": "E-posta adresi ya da ad",
+            "hint": "Tam e-posta adresini ya da adın en az {min} harfini yaz. Arama denetim kaydına girer.",
+            "empty": "Bu aramaya uyan hesap yok.",
+            "own": "Kendi hesabın. Kendi başvurunu kaydedemezsin.",
+            "noName": "Adı girilmemiş hesap",
+            "pickLabel": "Seç: {account}",
+            "selected": "Seçilen hesap: {account}",
+            "change": "Başka hesap seç",
+            "required": "Başvuranın hesabını arayıp seç."
+          },
           "requesterName": "Başvuranın adı",
           "requesterNameHint": "İsteğe bağlı.",
           "requesterEmail": "Başvuranın e-posta adresi",

@@ -16,6 +16,8 @@ import tr from '@/messages/tr.json';
  * - Talent uçları yalnız talent bileşenlerinden, gerekçe başlığı `talentHeaders` → `breakGlassHeaders` ile.
  * - Başvurunun dışa aktarma dosyası yalnız tıklanınca `openSignedDownload(() => adminDownloadDataExport(…, NO_STORE))`.
  * - Başvuru kuyruğunun istemci bileşeni kişi alanlarını (ad, e-posta, açıklama, yanıt) okumaz.
+ * - Kayıt formunda başvuranın hesabını seçerken (WEB-180) arama yanıtı hemen en az bilgiye indirgenir: ad ve maskeli
+ *   e-posta. Durum, kayıt türü, MFA, tarihler ve tam e-posta bileşene girmez. Hesap özetine bağlantı yoktur.
  * - Geri alınamaz işlemler (başvuruyu tamamla/reddet, metin yayımla/emekli et, saklama politikası, ihlal kapatma,
  *   talent yapılandırma sürümü) `AcknowledgeGate` arkasında; kullanım koşulları yayın uyarısı kabul kapısını ve
  *   bildirimi açıkça söyler (BE-124).
@@ -128,6 +130,21 @@ describe('KVKK/DPO: kişisel veri ve talent yalnız bellekte', () => {
     expect(file('app/[locale]/(admin)/admin/kvkk/basvurular/page.tsx')).toMatch(
       /first\.items\.map\(toQueueRow\)/,
     );
+  });
+
+  it('başvuran seçimi en az bilgiyi gösterir; yanıt hemen satıra indirgenir (WEB-180)', () => {
+    const applicant = file('features/admin/privacy/dsr/applicant.ts');
+    expect(applicant).toMatch(
+      /Pick<\s*AdminUserSummaryDTO,\s*'user_id' \| 'first_name' \| 'last_name' \| 'email'\s*>/,
+    );
+    expect(applicant).toMatch(/email: maskEmail\(user\.email\)/);
+    const picker = file('features/admin/privacy/dsr/components/applicant-picker.tsx');
+    expect(picker).toMatch(/page\.items\.map\(\(user\) => toApplicantRow\(user, selfId\)\)/);
+    for (const text of [applicant, picker]) {
+      expect(text).not.toMatch(/\b(status|signup_persona|mfa_enabled|created_at|last_login_at)\b/);
+    }
+    // Yanıtın öğesine satırdan başka yerde dokunulmaz; hesap özetine bağlantı ve yönlendirme yok.
+    expect(picker).not.toMatch(/\buser\.\w+|ADMIN_PATHS|\bLink\b|useRouter/);
   });
 
   it('kayıt formu yalnız başvurunun kimliğiyle yönlenir (kişi bilgisi adrese girmez)', () => {

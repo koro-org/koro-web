@@ -7774,7 +7774,20 @@
             "noAccount": "No Koro account"
           },
           "userId": "Applicant's user ID",
-          "userIdHint": "Find the user and copy the ID from their account summary.",
+          "userIdHint": "You can find the ID in the user's account summary.",
+          "account": "Applicant's account",
+          "find": {
+            "title": "Find user",
+            "q": "E-mail address or name",
+            "hint": "Enter the full e-mail address or at least {min} letters of the name. Searches are recorded in the audit log.",
+            "empty": "No account matches this search.",
+            "own": "Your own account. You cannot record your own request.",
+            "noName": "Account without a name",
+            "pickLabel": "Select: {account}",
+            "selected": "Selected account: {account}",
+            "change": "Choose another account",
+            "required": "Search for and select the applicant's account."
+          },
           "requesterName": "Applicant's name",
           "requesterNameHint": "Optional.",
           "requesterEmail": "Applicant's e-mail address",
