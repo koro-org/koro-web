@@ -16,7 +16,9 @@ export function Card({ className, ...props }: ComponentProps<'div'>) {
   return <div className={cn(cardClassName, className)} {...props} />;
 }
 
-/** Sayfa bölümü kartı (`<section>`; `aria-labelledby` çağırandan). Bölümler arası boşluk dahil. */
+/** Panelde kendi iç grupları olan bölümün dış çerçevesini globals.css kaldırır (WEB-164). */
 export function SectionCard({ className, ...props }: ComponentProps<'section'>) {
-  return <section className={cn(cardClassName, 'mb-6', className)} {...props} />;
+  return (
+    <section data-slot="section-card" className={cn(cardClassName, 'mb-6', className)} {...props} />
+  );
 }

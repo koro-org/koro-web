@@ -15,7 +15,7 @@ type Props = LocaleParams & {
 };
 
 /**
- * Giriş (koro-design B12, WEB-110): başlık, form, "Parolanı mı unuttun?" ve "Hesabın yok mu? Kayıt ol". `?next=` yalnız
+ * Giriş (koro-design B12, WEB-110): başlık, form, "Parolanı mı unuttun?" ve "Hesabın yok mu? Hesap oluştur". `?next=` yalnız
  * aynı origin göreli yol olabilir (`safeNextPath`; açık yönlendirme yok, form da yeniden denetler). Etkinlikten
  * gelindiyse (`next` public etkinlik sayfası) kartın başında etkinlik özeti, kayıt bağlantısı da dönüş yolunu taşır.
  */
@@ -42,20 +42,27 @@ export default async function Page({ params, searchParams }: Props) {
           />
         ) : null
       }
+      recovery={
+        <Link
+          className="inline-flex min-h-11 items-center font-semibold"
+          href={
+            carried
+              ? { pathname: PASSWORD_RESET_PATH, query: { next: carried } }
+              : PASSWORD_RESET_PATH
+          }
+        >
+          {t('forgotPassword')}
+        </Link>
+      }
       footer={
-        <>
-          <HesapBaglanti>
-            <Link href={PASSWORD_RESET_PATH}>{t('forgotPassword')}</Link>
-          </HesapBaglanti>
-          <HesapBaglanti>
-            {t('noAccount')}{' '}
-            <Link
-              href={carried ? { pathname: REGISTER_PATH, query: { next: carried } } : REGISTER_PATH}
-            >
-              {t('register')}
-            </Link>
-          </HesapBaglanti>
-        </>
+        <HesapBaglanti>
+          {t('noAccount')}{' '}
+          <Link
+            href={carried ? { pathname: REGISTER_PATH, query: { next: carried } } : REGISTER_PATH}
+          >
+            {t('register')}
+          </Link>
+        </HesapBaglanti>
       }
     />
   );

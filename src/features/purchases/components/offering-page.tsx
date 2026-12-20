@@ -42,6 +42,8 @@ export function OfferingSummary({ offering }: { offering: OfferingDTO }) {
             ))}
           </ul>
         </section>
+      ) : blocks.length === 0 ? (
+        <p className={ikincilClassName}>{t('noScope')}</p>
       ) : null}
       {blocks.length > 0 ? (
         <section aria-labelledby="paket-aciklama" className="flex flex-col gap-3">
@@ -70,12 +72,10 @@ export function OfferingSummary({ offering }: { offering: OfferingDTO }) {
               </span>
             </dd>
           </div>
-          {offering.fulfil_by ? (
-            <div>
-              <dt>{t('fulfilBy')}</dt>
-              <dd>{date(offering.fulfil_by)}</dd>
-            </div>
-          ) : null}
+          <div>
+            <dt>{t('fulfilBy')}</dt>
+            <dd>{offering.fulfil_by ? date(offering.fulfil_by) : t('noDeadline')}</dd>
+          </div>
         </TanimListesi>
       </section>
     </div>
@@ -130,11 +130,11 @@ export function OfferingPurchase({
             : 'none',
         })}
       </p>
-      {offering.buyer_fee_amount !== undefined ? (
-        <p className={ikincilClassName}>
-          {t('buyerFee', { amount: formatMoney(offering.buyer_fee_amount, offering.currency) })}
-        </p>
-      ) : null}
+      <p className={ikincilClassName}>
+        {offering.buyer_fee_amount !== undefined
+          ? t('buyerFee', { amount: formatMoney(offering.buyer_fee_amount, offering.currency) })
+          : tCatalog('feePreview')}
+      </p>
       {admin ? (
         <AddToCart
           orgId={orgId}

@@ -191,7 +191,6 @@ async function ThisWeek({ now }: { now: number }) {
       <BosDurum
         kind="start"
         title={t('empty')}
-        description={t('emptyBody')}
         action={
           <Link href={EVENTS_PATH} className={buttonVariants({ size: 'sm' })}>
             {tEvents('explore')}

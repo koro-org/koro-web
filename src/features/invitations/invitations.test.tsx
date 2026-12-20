@@ -115,7 +115,7 @@ describe('InvitationAccept (/davet)', () => {
     const user = userEvent.setup();
 
     expect(await screen.findByRole('button', { name: 'Giriş yap' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Kayıt ol' }).getAttribute('href')).toBe('/kayit');
+    expect(screen.getByRole('link', { name: 'Hesap oluştur' }).getAttribute('href')).toBe('/kayit');
     await signIn(user);
 
     await user.click(await screen.findByRole('button', { name: 'Daveti kabul et' }));
@@ -208,7 +208,9 @@ describe('InvitationAccept (/davet)', () => {
     const requests = acceptBackend();
     openLink();
     renderWithProviders(<InvitationAccept signedIn />);
-    expect(await screen.findByText(/Davet bağlantısı eksik/)).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Davet bağlantısı eksik' })).toBeTruthy();
+    expect(screen.getByText(/Davet e-postasındaki bağlantının tamamını aç/)).toBeTruthy();
+    expect(screen.queryByText(/süresi dolmuş/)).toBeNull();
     expect(screen.queryByRole('button', { name: 'Daveti kabul et' })).toBeNull();
     expect(requests).toEqual([]);
   });

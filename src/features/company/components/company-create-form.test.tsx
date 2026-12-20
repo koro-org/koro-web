@@ -74,6 +74,40 @@ const submit = () => screen.getByRole('button', { name: 'İncelemeye gönder' })
 beforeEach(() => vi.restoreAllMocks());
 
 describe('CompanyCreateForm (createCompany; WEB-036, Q-33)', () => {
+  it('mevcut şirket paneline dönüş yalnız ilgili hesapta, inceleme bilgisi başvuru öncesinde', () => {
+    const { unmount } = renderWithProviders(<CompanyCreateForm sectors={SECTORS} hasCompany />);
+    expect(screen.getByRole('heading', { name: 'Yeni şirket başvurusu' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Şirket paneline dön' }).getAttribute('href')).toBe(
+      '/sirket',
+    );
+    expect(screen.getByText(/Koro ekibi başvurunu inceleyecek/)).toBeTruthy();
+    unmount();
+    renderWithProviders(<CompanyCreateForm sectors={SECTORS} />);
+    expect(screen.queryByRole('link', { name: 'Şirket paneline dön' })).toBeNull();
+  });
+
+  it('şirket türü değişince yardım değişir, tüzel kişiye dönünce TCKN gönderilmez', async () => {
+    const seen: Seen[] = [];
+    server.use(createHandler(seen));
+    renderWithProviders(<CompanyCreateForm sectors={SECTORS} />);
+    const user = userEvent.setup();
+    await fillRequired(user);
+    expect(screen.getByText(/Şirket türü/)).toBeTruthy();
+    expect(screen.getByText(/10 haneli vergi kimlik numarasını/)).toBeTruthy();
+    expect(screen.queryByText(/11 haneli/)).toBeNull();
+    await user.click(screen.getByLabelText(/Şahıs şirketi/));
+    expect(screen.queryByText(/10 haneli vergi kimlik numarasını/)).toBeNull();
+    expect(screen.getByText(/11 haneli/)).toBeTruthy();
+    await user.type(screen.getByLabelText('TC kimlik numarası'), '10000000146');
+    await user.click(screen.getByLabelText(/Tüzel kişi/));
+    expect(screen.queryByLabelText('TC kimlik numarası')).toBeNull();
+    expect(screen.queryByText(/11 haneli/)).toBeNull();
+    await user.click(submit());
+    await vi.waitFor(() => expect(seen).toHaveLength(1));
+    expect(seen[0]!.body).toMatchObject({ tax_no: '1234567890' });
+    expect(seen[0]!.body).not.toHaveProperty('tckn');
+  });
+
   it('zorunlu alanlar boşsa istek gitmez; ad, sektör ve çalışan sayısı hatası görünür', async () => {
     const seen: Seen[] = [];
     server.use(createHandler(seen));

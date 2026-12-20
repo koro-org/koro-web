@@ -153,7 +153,7 @@ export function companySegmentSchema() {
 
 export type CompanySegmentValues = z.output<ReturnType<typeof companySegmentSchema>>;
 
-function sameDefinition(a: SegmentDefinitionDTO, b: SegmentDefinitionDTO): boolean {
+export function sameDefinition(a: SegmentDefinitionDTO, b: SegmentDefinitionDTO): boolean {
   const norm = (d: SegmentDefinitionDTO) =>
     JSON.stringify({
       uni: [...(d.uni ?? [])].sort(),

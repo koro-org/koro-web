@@ -10,7 +10,6 @@ import { ClaimSheet } from '@/features/club-claims/components/claim-sheet';
 import { EventGrid } from '@/features/events/components/event-agenda';
 import { PostSummaryList } from '@/features/feed/components/org-posts';
 import type { PostPage } from '@/features/feed/data';
-import { OrgActions } from '@/features/follows/components/org-actions';
 import { ExternalLink } from '@/features/public/components/external-link';
 import { JsonLd } from '@/features/public/components/json-ld';
 import { BackLink, SECTION_TITLE } from '@/features/public/components/page-parts';
@@ -21,6 +20,7 @@ import {
   settleSection,
 } from '@/features/public/components/section-states';
 import { signInHref } from '@/features/public/components/sign-in-action';
+import { withUniversity } from '@/features/public/event-cards';
 import { CLUBS_PATH, clubPath, orgPostsPath, universityPath } from '@/features/public/paths';
 import { Link } from '@/i18n/navigation';
 import { hasSessionCookie } from '@/lib/api/server';
@@ -41,7 +41,7 @@ export type ClubEvents = {
  * (pencere; üst bant ya da olumsuz rozet yok, 07 §6.3). Sahiplenilmiş kulübün yöneticilik başvurusu başlığın `⋯`
  * menüsünde (koro-design#3 D2).
  * - **Etkinlikler** (varsayılan): "Yaklaşan" kart ızgarası (Koro ve toplanan etkinlik tek kartla; kendi `<Suspense>`
- *   deliğinde: iskelet, hata kutusu), yoksa "Yaklaşan etkinlik yok." + Takip et; duyuru varsa "Duyurular" (ayrı sekme
+ *   deliğinde: iskelet, hata kutusu), yoksa "Yaklaşan etkinlik yok."; duyuru varsa "Duyurular" (ayrı sekme
  *   değil, akışta; D3: ilk `ORG_PAGE_POSTS`, devamı duyuru listesinde); en altta "Geçmiş etkinlikler" daraltılmış
  *   (`<details>`; yoksa yok).
  * - **Hakkında** (`?sekme=hakkinda`): açıklama, üniversite, web sitesi ve sosyal bağlantılar.
@@ -116,7 +116,7 @@ async function ClubEventSections({
 }) {
   const t = await getTranslations('clubs');
   const result = await settleSection(load);
-  const { org } = club;
+  const university = club.university.shortName;
   return (
     <>
       <section aria-labelledby="club-events">
@@ -126,23 +126,9 @@ async function ClubEventSections({
         {!result.ok ? (
           <SectionError />
         ) : result.value.upcoming.length > 0 ? (
-          <EventGrid events={result.value.upcoming} />
+          <EventGrid events={withUniversity(result.value.upcoming, university)} />
         ) : (
-          <BosDurum
-            kind="start"
-            title={t('noEvents')}
-            action={
-              org.suspended ? undefined : (
-                <OrgActions
-                  orgId={org.orgId}
-                  joinable={false}
-                  returnPath={clubPath(org.slug)}
-                  pageOrgIds={[org.orgId]}
-                  cardTone="birincil"
-                />
-              )
-            }
-          />
+          <BosDurum kind="start" title={t('noEvents')} />
         )}
       </section>
       {posts}
@@ -157,7 +143,7 @@ async function ClubEventSections({
               className="size-2.5 rotate-45 border-r-2 border-b-2 border-current group-open:-rotate-135"
             />
           </summary>
-          <EventGrid events={result.value.past} className="mt-4" />
+          <EventGrid events={withUniversity(result.value.past, university)} className="mt-4" />
         </details>
       ) : null}
     </>

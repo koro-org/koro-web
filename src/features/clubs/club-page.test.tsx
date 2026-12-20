@@ -195,6 +195,7 @@ describe('/kulupler/[slug] (WEB-100)', () => {
     expect(claim.closest('p')?.textContent).toBe(`${C.claimPrompt}${C.claim}`);
     // Boş durum tek cümle; geçmiş ve duyuru yoksa bölüm yok; `⋯`'de yöneticilik başvurusu yok.
     expect(screen.getByText(C.noEvents)).toBeTruthy();
+    expect(screen.getAllByRole('link', { name: tr.follows.actions.follow })).toHaveLength(1);
     expect(container.querySelector('details')).toBeNull();
     expect(container.querySelector('#club-posts')).toBeNull();
     expect(screen.queryByRole('button', { name: C.claimAsAdmin })).toBeNull();

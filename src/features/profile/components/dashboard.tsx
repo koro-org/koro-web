@@ -36,19 +36,16 @@ export async function Dashboard({ me, edu }: { me: MeDTO; edu: MyEduVerification
   const [t, format] = await Promise.all([getTranslations('profile.dashboard'), getFormatter()]);
   const date = (value: string) => format.dateTime(new Date(value), { dateStyle: 'medium' });
   const isStudent = showsStudentSections(me);
+  const needsVerification = isStudent && me.student.status !== 'verified';
+  const pendingDocument = edu?.status === 'pending' || !!edu?.pending_document;
+  const summary = isStudent ? <StudentSummary isMinor={me.is_minor} /> : null;
   return (
     <>
       <p className="text-lg text-muted-foreground">{t('greeting', { name: me.first_name })}</p>
-      {isStudent ? <StudentSummary isMinor={me.is_minor} /> : null}
+      {needsVerification ? null : summary}
       <SectionCard aria-labelledby="dashboard-account">
         <h2 id="dashboard-account">{t('accountTitle')}</h2>
         <DescriptionList>
-          <dt>{t('name')}</dt>
-          <dd>
-            {me.first_name} {me.last_name}
-          </dd>
-          <dt>{t('email')}</dt>
-          <dd>{me.email}</dd>
           <dt>{t('emailStatus')}</dt>
           <dd>
             <Badge variant={me.email_verified_at ? 'success' : 'warning'}>
@@ -57,6 +54,35 @@ export async function Dashboard({ me, edu }: { me: MeDTO; edu: MyEduVerification
                 : t('emailNotVerified')}
             </Badge>
           </dd>
+          {isStudent ? (
+            <>
+              <dt>{t('studentTitle')}</dt>
+              <dd>
+                {t(`studentStatus.${me.student.status}`)}
+                {edu?.status === 'verified' && edu.expires_at
+                  ? ` ${t('studentExpires', { date: date(edu.expires_at) })}`
+                  : null}
+                {pendingDocument ? <Notice className="mt-2">{t('studentPending')}</Notice> : null}
+                {needsVerification ? (
+                  <>
+                    <p className="mt-1 text-sm">{t('studentFeatures')}</p>
+                    <Link
+                      href={EDU_VERIFICATION_PATH}
+                      className={buttonVariants({ className: 'mt-2' })}
+                    >
+                      {pendingDocument ? t('studentTrack') : t('studentVerifyLink')}
+                    </Link>
+                  </>
+                ) : null}
+              </dd>
+            </>
+          ) : null}
+          <dt>{t('name')}</dt>
+          <dd>
+            {me.first_name} {me.last_name}
+          </dd>
+          <dt>{t('email')}</dt>
+          <dd>{me.email}</dd>
           <dt>{t('mfa')}</dt>
           <dd>
             <Badge variant={me.mfa_enabled ? 'success' : 'warning'}>
@@ -66,27 +92,7 @@ export async function Dashboard({ me, edu }: { me: MeDTO; edu: MyEduVerification
           </dd>
         </DescriptionList>
       </SectionCard>
-      {isStudent ? (
-        <SectionCard aria-labelledby="dashboard-student">
-          <h2 id="dashboard-student">{t('studentTitle')}</h2>
-          <p>
-            {t(`studentStatus.${me.student.status}`)}
-            {edu?.status === 'verified' && edu.expires_at
-              ? ` ${t('studentExpires', { date: date(edu.expires_at) })}`
-              : null}
-          </p>
-          {edu?.status === 'pending' || edu?.pending_document ? (
-            <Notice className="mb-3">{t('studentPending')}</Notice>
-          ) : null}
-          {me.student.status !== 'verified' ? (
-            <p>
-              <Link href={EDU_VERIFICATION_PATH} className={buttonVariants()}>
-                {t('studentVerifyLink')}
-              </Link>
-            </p>
-          ) : null}
-        </SectionCard>
-      ) : null}
+      {needsVerification ? summary : null}
       {/* Öneri ucu yalnız doğrulanmış öğrenciye açık (diğerine Go 403); ipucu yalnız gereksiz isteği önler. */}
       {me.student.status === 'verified' ? (
         <Suspense fallback={null}>
@@ -104,9 +110,11 @@ export async function Dashboard({ me, edu }: { me: MeDTO; edu: MyEduVerification
               <li>
                 <Link href={CV_PATH}>{t('links.cv')}</Link>
               </li>
-              <li>
-                <Link href={EDU_VERIFICATION_PATH}>{t('links.edu')}</Link>
-              </li>
+              {!needsVerification ? (
+                <li>
+                  <Link href={EDU_VERIFICATION_PATH}>{t('links.edu')}</Link>
+                </li>
+              ) : null}
               <li>
                 <Link href={PRIVACY_SETTINGS_PATH}>{t('links.privacy')}</Link>
               </li>

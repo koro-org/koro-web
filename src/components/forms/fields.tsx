@@ -60,13 +60,28 @@ type TextFieldProps = {
   hint?: ReactNode;
   required?: boolean;
   spellCheck?: boolean;
+  /** Etiket hizasındaki yardımcı eylem Tab sırasını bozmamak için girdiden sonra gelir. */
+  labelAction?: ReactNode;
   autoCapitalize?: 'off' | 'none' | 'sentences' | 'words';
 };
 
-export function TextField({ name, type = 'text', hint, required, ...input }: TextFieldProps) {
+export function TextField({
+  name,
+  type = 'text',
+  hint,
+  required,
+  labelAction,
+  ...input
+}: TextFieldProps) {
   const { register, inputId, label, error, hintId, errorId } = useField(name);
   return (
-    <div className={fieldClasses.root}>
+    <div
+      className={cn(
+        fieldClasses.root,
+        labelAction &&
+          'grid grid-cols-[auto_1fr] items-center gap-x-2 [&>input]:col-span-full [&>p]:col-span-full',
+      )}
+    >
       <label htmlFor={inputId} className={fieldClasses.label}>
         {label}
       </label>
@@ -80,6 +95,11 @@ export function TextField({ name, type = 'text', hint, required, ...input }: Tex
         {...input}
         {...register(name)}
       />
+      {labelAction ? (
+        <div className="col-start-2 row-start-1 justify-self-end text-right text-sm">
+          {labelAction}
+        </div>
+      ) : null}
       {hint ? <FieldHint id={hintId}>{hint}</FieldHint> : null}
       {error ? <FieldError id={errorId}>{error}</FieldError> : null}
     </div>
@@ -348,6 +368,7 @@ export function ChoiceGroup({
  */
 export function RadioGroup({
   name,
+  hideLegend = false,
   options,
   hint,
   required,
@@ -357,12 +378,14 @@ export function RadioGroup({
   options: readonly Option[];
   hint?: ReactNode;
   required?: boolean;
+  hideLegend?: boolean;
   /** `satir`: çerçevesiz grup, seçenekler yan yana (kısa iki-üç seçenek; prototip "Tür: Tüzel kişi · Şahıs şirketi"). */
-  appearance?: 'kutu' | 'satir';
+  appearance?: 'kutu' | 'satir' | 'liste';
 }) {
   const { register, inputId, label, error, hintId, errorId } = useField(name);
   const legendId = `${inputId}-legend`;
   const satir = appearance === 'satir';
+  const list = appearance === 'liste';
   return (
     <fieldset
       role="radiogroup"
@@ -377,7 +400,13 @@ export function RadioGroup({
     >
       <legend
         id={legendId}
-        className={satir ? cn(fieldClasses.label, 'mb-1.5 p-0') : fieldClasses.legend}
+        className={
+          hideLegend
+            ? 'sr-only'
+            : satir
+              ? cn(fieldClasses.label, 'mb-1.5 p-0')
+              : fieldClasses.legend
+        }
       >
         {label}
       </legend>
@@ -392,19 +421,29 @@ export function RadioGroup({
         return (
           <div
             key={option.value}
-            className={cn(fieldClasses.choice, !satir && fieldClasses.choiceStack)}
+            className={cn(
+              fieldClasses.choice,
+              !satir && fieldClasses.choiceStack,
+              list && 'relative min-h-13 items-center',
+            )}
           >
             <input
               id={id}
               type="radio"
               value={option.value}
-              className={fieldClasses.choiceInput}
+              className={cn(fieldClasses.choiceInput, list && 'relative z-10 mt-0')}
               required={required}
               aria-describedby={option.description ? `${id}-description` : undefined}
               {...register(name)}
             />
             <div className="flex min-w-0 flex-col">
-              <label htmlFor={id} className={fieldClasses.choiceLabel}>
+              <label
+                htmlFor={id}
+                className={cn(
+                  fieldClasses.choiceLabel,
+                  list && 'cursor-pointer after:absolute after:inset-0',
+                )}
+              >
                 {option.label}
               </label>
               {option.description ? (

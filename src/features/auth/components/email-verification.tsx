@@ -16,7 +16,7 @@ import { LOGIN_PATH } from '@/lib/routes';
 import { takeRegistrationPath } from '../pending-registration';
 import { ADDRESS_RATE_LIMITED } from '../rate-limit';
 import { EmailRequestForm } from './email-request-form';
-import { HesapBaslik, HesapDurumu } from './hesap';
+import { HesapBaglanti, HesapBaslik, HesapDurumu } from './hesap';
 import { TokenPage } from './token-page';
 
 /**
@@ -82,6 +82,11 @@ function ResendVerification({ focus = false }: { focus?: boolean }) {
       <HesapDurumu
         icon="eposta"
         title={t('resendDoneTitle')}
+        action={
+          <Link href={LOGIN_PATH} className={buttonVariants()}>
+            {t('loginLink')}
+          </Link>
+        }
         headingRef={focusOnMount}
         role="status"
       >
@@ -98,6 +103,9 @@ function ResendVerification({ focus = false }: { focus?: boolean }) {
         submitLabel={t('resendSubmit')}
         onSent={() => setSent(true)}
       />
+      <HesapBaglanti>
+        {t('alreadyVerified')} <Link href={LOGIN_PATH}>{t('loginLink')}</Link>
+      </HesapBaglanti>
     </>
   );
 }

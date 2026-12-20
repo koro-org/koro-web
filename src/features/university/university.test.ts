@@ -25,7 +25,7 @@ describe('üniversite paneli yolları ve gezinme (ipucu)', () => {
     });
   });
 
-  it('temsilci her şeyi görür (07 §3.3: 5 öğe + Ayarlar; satıcı ticareti dahil, davetler Ayarlar’da)', () => {
+  it('temsilci ekip ve onayları görür, platformun yönettiği davetleri görmez', () => {
     const nav = orgNav('university', 'university_rep', paths, { commerce: true });
     expect(nav.items.map((i) => i.key)).toEqual([
       'home',
@@ -47,7 +47,6 @@ describe('üniversite paneli yolları ve gezinme (ipucu)', () => {
     expect(nav.footer[0]?.tabs.map((t) => t.href)).toEqual([
       paths.profile,
       paths.members,
-      paths.invitations,
       paths.audit,
     ]);
     // Ticaret kapalıyken Sponsorluk ve Finans yok (Q-91).
@@ -56,7 +55,18 @@ describe('üniversite paneli yolları ve gezinme (ipucu)', () => {
     ).toEqual(['home', 'approvals', 'clubs']);
   });
 
-  it('kariyer merkezi k-cs sekmelerini görmez; üye olmayan (platform) hepsini görür', () => {
+  it('davet sekmesi yalnızca kuruma üye olmayan platform yöneticisine açık', () => {
+    const tabs = (role: string | undefined, platformAdmin: boolean) =>
+      orgNav('university', role, paths, { commerce: false, platformAdmin }).footer.flatMap((item) =>
+        item.tabs.map((tab) => tab.href),
+      );
+    expect(tabs(undefined, true)).toContain(paths.invitations);
+    expect(tabs(undefined, false)).not.toContain(paths.invitations);
+    expect(tabs('university_rep', true)).not.toContain(paths.invitations);
+    expect(tabs('career_staff', true)).not.toContain(paths.invitations);
+  });
+
+  it('kariyer merkezi k-cs sekmelerini görmez; üye olmayan platform yöneticisi hepsini görür', () => {
     // Ticarette yalnız okunan listeler: paketler (`list_org`), satışlar ve iade talepleri (`list_sales`).
     const nav = orgNav('university', 'career_staff', paths, { commerce: true });
     expect(
@@ -67,7 +77,7 @@ describe('üniversite paneli yolları ve gezinme (ipucu)', () => {
       { key: 'sponsorship', href: paths.offerings, tabs: ['packages', 'sales', 'salesRefunds'] },
     ]);
     expect(nav.footer).toEqual([]);
-    const all = orgNav('university', undefined, paths, { commerce: true });
+    const all = orgNav('university', undefined, paths, { commerce: true, platformAdmin: true });
     expect(
       [...all.items, ...all.footer].flatMap((i) =>
         i.tabs.length > 0 ? i.tabs.map((t) => t.href) : [i.href],

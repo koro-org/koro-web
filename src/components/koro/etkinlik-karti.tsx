@@ -41,8 +41,6 @@ export type EtkinlikKartiVerisi = {
   imageUrl?: string;
   /** Afiş yoksa yedek kapağın kadraj tohumu (kulüp kimliği ya da kategori); verilmezse `id`. */
   coverSeed?: string;
-  /** Yedek kapaktaki çip (07 Ç-14: kulüp adı); verilmezse düzenleyen adı. */
-  coverLabel?: string;
   cancelled?: boolean;
   free?: boolean;
   /** Kalan yer (Go'nun verdiği sayı; web hesaplamaz). */
@@ -78,29 +76,24 @@ export type EtkinlikKartiDuzeni = 'responsive' | 'vertical' | 'horizontal';
  */
 export type EtkinlikKartiZamani = 'yaprak' | 'saat';
 
-const LAYOUT: Record<
-  EtkinlikKartiDuzeni,
-  { root: string; cover: string; body: string; label: string }
-> = {
+const LAYOUT: Record<EtkinlikKartiDuzeni, { root: string; cover: string; body: string }> = {
   responsive: {
     root: 'flex-col max-sm:grid max-sm:grid-cols-[96px_minmax(0,1fr)] max-sm:items-start max-sm:gap-3',
     cover: 'max-sm:rounded-2xl',
     body: 'max-sm:p-0 [&>[data-slot=zaman]]:max-sm:mt-0',
-    label: 'max-sm:hidden',
   },
-  vertical: { root: 'flex-col', cover: '', body: '', label: '' },
+  vertical: { root: 'flex-col', cover: '', body: '' },
   horizontal: {
     root: 'grid grid-cols-[96px_minmax(0,1fr)] items-start gap-3',
     cover: 'rounded-2xl',
     body: 'p-0 [&>[data-slot=zaman]]:mt-0',
-    label: 'hidden',
   },
 };
 
 /**
- * Etkinlik kartı (koro-design S1 `koro-etkinlik--liste`; WEB-109). Zeminsiz kart: kare, köşeli kapak (afiş kırpılmadan,
- * `object-contain`; yoksa `KirpmaKapak` ve sol altta kulüp çipi), altında zaman, başlık (iki satır), "Kulüp · Üniversite"
- * ve tek satır yer + kaynak (yalnız toplanan etkinlikte, düz metin). Kartın tamamı tıklanır: başlık bağlantısı `::after`
+ * Etkinlik kartı (koro-design S1 `koro-etkinlik--liste`; WEB-109). Afiş kare çerçevede kırpılmadan gösterilir.
+ * Afiş yoksa üstteki yedek kapak dar bir şerit olur. Düzenleyen adı yalnızca başlık altında okunur.
+ * Yer ve kaynak (yalnız toplanan etkinlikte, düz metin). Kartın tamamı tıklanır: başlık bağlantısı `::after`
  * ile kartı kaplar (tek odak durağı); odak halkası kartın çevresinde. Kartta düğme yok; yalnız `save` yuvası üst
  * katmanda. Koro etkinliği ve toplanan etkinlik aynı kartla (07 Ç-4).
  */
@@ -161,6 +154,8 @@ export function EtkinlikKarti({
       <div
         className={cn(
           'relative aspect-square overflow-hidden rounded-koro-kart bg-secondary',
+          !event.imageUrl && layout === 'responsive' && 'sm:aspect-[413/190]',
+          !event.imageUrl && layout === 'vertical' && 'aspect-[413/190]',
           "after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:shadow-[inset_0_0_0_1px_var(--s1-kapak-cizgi)] after:content-['']",
           l.cover,
         )}
@@ -169,12 +164,10 @@ export function EtkinlikKarti({
           <PublicImage src={event.imageUrl} alt="" className="size-full object-contain" />
         ) : (
           <KirpmaKapak
-            fill
             tonZemin
             decorative
             seed={event.coverSeed ?? event.id}
-            label={event.coverLabel ?? organizer?.name}
-            labelClassName={cn('bottom-3.5 left-3.5', l.label)}
+            className="absolute top-1/2 w-full -translate-y-1/2"
           />
         )}
         {badge ? (
@@ -221,15 +214,18 @@ export function EtkinlikKarti({
           </Link>
         </Heading>
         {organizer ? (
-          <p className="m-0 text-sm leading-5 text-muted-foreground">
+          <p className="m-0 text-sm leading-5 break-words text-muted-foreground">
             {organizer.university ? `${organizer.name} · ${organizer.university}` : organizer.name}
           </p>
         ) : null}
-        {place || source || added ? (
-          <p className="m-0 flex items-baseline justify-between gap-3 text-sm leading-5 text-muted-foreground">
-            {place ? <span className="min-w-0 truncate">{place}</span> : <span />}
+        {place || source ? (
+          <p className="m-0 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-sm leading-5 text-muted-foreground">
+            {place ? <span className="min-w-0 break-words">{place}</span> : null}
             {source ? (
-              <KaynakRozeti source={source} className="shrink-0 text-[13px] font-medium" />
+              <KaynakRozeti
+                source={source}
+                className="ml-auto min-w-0 text-[13px] font-medium break-words"
+              />
             ) : null}
           </p>
         ) : null}

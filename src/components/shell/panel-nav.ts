@@ -31,6 +31,8 @@ export type PanelNavCount = {
 
 export type PanelNavItem = PanelNavLink & {
   icon: PanelIconName;
+  /** Aynı hedefe giden görünür sekmenin komut aramasındaki ek adları. */
+  aliases?: string[];
   count?: PanelNavCount;
   /** Dar menüde de görünen askı işareti. Erişilebilir adı label içerir. */
   suspended?: boolean;
@@ -140,7 +142,13 @@ export type PanelCommandEntry = PanelNavLink & {
 export function pageCommands(nav: PanelNav): PanelCommandEntry[] {
   if (nav.grouped) return nav.grouped.pages;
   return navItems(nav).flatMap((item) => [
-    { key: item.key, href: item.href, label: item.label, icon: item.icon },
+    {
+      key: item.key,
+      href: item.href,
+      label: item.label,
+      icon: item.icon,
+      ...(item.aliases ? { aliases: item.aliases } : {}),
+    },
     ...(item.tabs ?? [])
       .filter((tab) => tab.href !== item.href)
       .map((tab) => ({

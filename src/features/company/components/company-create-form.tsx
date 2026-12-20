@@ -69,7 +69,13 @@ type Created = { orgId: string; name: string };
 /** Gönderim ağ ya da sunucu hatasıyla düştüyse (bilgiler formda kalır): "Kaydın gönderilemedi." + istek kimliği. */
 type Failed = { requestId?: string };
 
-export function CompanyCreateForm({ sectors }: { sectors: readonly SectorOption[] }) {
+export function CompanyCreateForm({
+  sectors,
+  hasCompany = false,
+}: {
+  sectors: readonly SectorOption[];
+  hasCompany?: boolean;
+}) {
   const t = useTranslations('company.create');
   const tSize = useTranslations('companies.sizeBands');
   const companyLabels = useCompanyFieldLabels();
@@ -97,7 +103,15 @@ export function CompanyCreateForm({ sectors }: { sectors: readonly SectorOption[
   return (
     // Prototip `basvuru.html`: alanlar sütunun tamamını kaplar (`max-w-xl` sınırı yok).
     <div className="flex flex-col gap-6 [&_input:not([type=checkbox],[type=radio])]:max-w-none [&_select]:max-w-none">
-      <h1 className="m-0 panel-baslik-1">{t('title')}</h1>
+      <header className="flex flex-col items-start gap-3">
+        {hasCompany ? (
+          <Link href={COMPANY_PANEL_PATH} className={buttonVariants({ variant: 'link' })}>
+            {t('backToCompany')}
+          </Link>
+        ) : null}
+        <h1 className="m-0 panel-baslik-1">{t('title')}</h1>
+        <p className={ikincilClassName}>{t('reviewNote')}</p>
+      </header>
       <ApiForm
         id="company-create"
         form={form}
@@ -145,6 +159,7 @@ export function CompanyCreateForm({ sectors }: { sectors: readonly SectorOption[
               }
             />
           ) : null}
+          <h2 className="m-0 panel-baslik-2">{t('detailsHeading')}</h2>
           <TextField name="name" autoComplete="organization" required />
           <div className={twoColumns}>
             <ComboboxField
@@ -160,7 +175,6 @@ export function CompanyCreateForm({ sectors }: { sectors: readonly SectorOption[
               required
             />
           </div>
-          <TaxIdFields required />
           <div className={twoColumns}>
             <TextField name="hq_city" autoComplete="address-level2" />
             <TextField
@@ -170,9 +184,17 @@ export function CompanyCreateForm({ sectors }: { sectors: readonly SectorOption[
               hint={t('emailDomainHint')}
             />
           </div>
-          <TextField name="website_url" type="url" inputMode="url" spellCheck={false} />
+          <TextField
+            name="website_url"
+            type="url"
+            inputMode="url"
+            spellCheck={false}
+            hint={t('websiteHint')}
+          />
+          <h2 className="m-0 border-t pt-5 panel-baslik-2">{t('taxHeading')}</h2>
+          <TaxIdFields required />
+          <h2 className="m-0 border-t pt-5 panel-baslik-2">{t('pageHeading')}</h2>
           <TextField name="slug" spellCheck={false} autoCapitalize="off" hint={t('slugHint')} />
-          <p className={ikincilClassName}>{t('reviewNote')}</p>
           <div>
             <SubmitButton>{failed ? t('retry') : t('submit')}</SubmitButton>
           </div>

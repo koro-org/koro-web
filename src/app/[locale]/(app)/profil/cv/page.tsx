@@ -14,7 +14,7 @@ export default async function Page({ params }: LocaleParams) {
   return (
     <main id="main">
       <h1>{t('title')}</h1>
-      <p>{t('intro')}</p>
+      {cvs?.length !== 0 ? <p>{t('intro')}</p> : null}
       {cvs ? <CvManager cvs={cvs} /> : <VerificationRequired />}
     </main>
   );

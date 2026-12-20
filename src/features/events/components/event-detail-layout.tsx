@@ -57,7 +57,7 @@ export function EventDetailLayout({
   cardLabel: string;
   /**
    * Eylem çubuğu (< 1024 px): kısa tarih; `action` kartla aynı yuva: birincil düğme (`data-slot="cta-action"`, sağda)
-   * ve tek satır (`data-slot="cta-note"`, tarihin altında). Yoksa çubuk çizilmez (biten toplanan etkinlik).
+   * ve tek satır (`data-slot="cta-note"`, tarihin altında). Yoksa çubuk çizilmez (biten etkinlik).
    */
   bar?: { when: ReactNode; action?: ReactNode };
   /** Kartın altındaki ikincil düğmeler (paylaş, takvime ekle). */
@@ -111,19 +111,19 @@ export function EventDetailLayout({
             {organizer}
             {facts}
           </header>
-          <section
-            aria-label={cardLabel}
-            data-slot="event-card"
-            className={cn(
-              'mt-2 mb-0 flex-col gap-3 rounded-koro-kart bg-card p-5',
-              cardAlways
-                ? 'flex shadow-[inset_0_0_0_1.5px_var(--border)] max-lg:[&_[data-slot=cta-action]]:hidden'
-                : 'hidden shadow-[var(--card-shadow),inset_0_0_0_1.5px_var(--border)] lg:flex',
-              '[&_[data-slot=cta-action]]:w-full [&_[data-slot=cta-action]>a]:min-h-14 [&_[data-slot=cta-action]>a]:w-full [&_[data-slot=cta-action]>a]:text-[17px] [&_[data-slot=cta-action]>button]:min-h-14 [&_[data-slot=cta-action]>button]:w-full [&_[data-slot=cta-action]>button]:text-[17px]',
-            )}
-          >
-            {card}
-          </section>
+          {card ? (
+            <section
+              aria-label={cardLabel}
+              data-slot="event-card"
+              className={cn(
+                'mt-2 mb-0 flex-col gap-3',
+                cardAlways ? 'flex max-lg:[&_[data-slot=cta-action]]:hidden' : 'hidden lg:flex',
+                '[&_[data-slot=cta-action]]:w-full [&_[data-slot=cta-action]>a]:min-h-14 [&_[data-slot=cta-action]>a]:w-full [&_[data-slot=cta-action]>a]:text-[17px] [&_[data-slot=cta-action]>button]:min-h-14 [&_[data-slot=cta-action]>button]:w-full [&_[data-slot=cta-action]>button]:text-[17px]',
+              )}
+            >
+              {card}
+            </section>
+          ) : null}
           {secondary ? <div className="flex flex-wrap gap-2">{secondary}</div> : null}
         </div>
         <div

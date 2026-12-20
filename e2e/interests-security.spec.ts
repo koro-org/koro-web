@@ -43,18 +43,11 @@ test.describe('oturumlu', () => {
 
   test('bildirim tercihleri: güvenlik satırı her kanalda kilitli', async ({ page }) => {
     await page.goto('/ayarlar/bildirimler');
-    const security = page.getByRole('group', {
-      name: tr.settings.notifications.categories.security,
-      exact: true,
-    });
-    await expect(security.getByText(tr.settings.notifications.securityLocked)).toBeVisible();
-    // WEB-111: kategori başına kart, kanal başına hemen etkili anahtar (`role="switch"`).
-    const switches = security.getByRole('switch');
-    await expect(switches).toHaveCount(2);
-    for (const item of await switches.all()) {
-      await expect(item).toBeDisabled();
-      await expect(item).toHaveAttribute('aria-checked', 'true');
-    }
+    const security = page
+      .getByRole('listitem')
+      .filter({ hasText: tr.settings.notifications.securityLocked });
+    await expect(security).toBeVisible();
+    await expect(security.getByRole('switch')).toHaveCount(0);
     const events = page.getByRole('group', {
       name: tr.settings.notifications.categories.event_updates,
       exact: true,

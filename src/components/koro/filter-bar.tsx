@@ -186,7 +186,10 @@ export function FilterBar({
     }
     return [{ field, text: label, removeQuery: withParam(query, field.name, undefined) }];
   });
-  const active = [...fields, ...more].filter((field) => field.value).length;
+  // Tarih aralığının iki ucu birlikte seçilir ve tek çiple kaldırılır.
+  const active = dates
+    ? removable.length
+    : [...fields, ...more].filter((field) => field.value).length;
   const fallback = more.filter((field) => !field.hidden);
   // JS'siz bölmede olmayan değerler gizli alanla taşınır: düzenlenmeyen süzgeç, tarih çipi, tek seçimli çip.
   const hidden = compactQuery({

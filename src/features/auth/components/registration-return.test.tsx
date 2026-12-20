@@ -44,6 +44,7 @@ vi.mock('@/features/events/data', () => ({
 
 const { default: Signup } = await import('@/app/[locale]/(auth)/kayit/page');
 const { default: Login } = await import('@/app/[locale]/(auth)/giris/page');
+const { default: Reset } = await import('@/app/[locale]/(auth)/sifre-sifirla/page');
 const SIGNUP_NEXT = `/etkinlikler/${EVENT_ID}-go-atolyesi#kayit`;
 const TOKEN = 'Zm9vYmFyYmF6cXV4LWJhcl9iYXo';
 const props = (next?: string) => ({
@@ -71,6 +72,7 @@ describe('Etkinlik kaydından hesap açılışı', () => {
     const user = userEvent.setup();
     const signup = renderWithProviders(await Signup(props(SIGNUP_NEXT)));
     expect(screen.getByText('Go atölyesi için hesap oluştur')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Değiştir' })).toBeNull();
     await user.type(screen.getByLabelText('E-posta'), 'deniz@ornek.test');
     await user.type(screen.getByLabelText('Parola'), 'uzun-ve-ozel-bir-parola');
     await user.click(screen.getByRole('button', { name: 'Devam et' }));
@@ -123,6 +125,27 @@ describe('Etkinlik kaydından hesap açılışı', () => {
       expect(login.props.next).toBe('/panel');
     },
   );
+
+  it.each(['/sirket/yeni', SIGNUP_NEXT])(
+    'parola kurtarma ve giriş bağlantıları hedefi korur (%s)',
+    async (next) => {
+      const login = renderWithProviders(await Login(props(next)));
+      const recovery = screen.getByRole('link', { name: 'Parolanı mı unuttun?' });
+      const signup = screen.getByRole('link', { name: 'Hesap oluştur' });
+      expect(recovery.getAttribute('href')).toBe(`/sifre-sifirla?next=${encodeURIComponent(next)}`);
+      expect(signup.getAttribute('href')).toBe(`/kayit?next=${encodeURIComponent(next)}`);
+      login.unmount();
+      renderWithProviders(await Reset(props(next)));
+      const back = await screen.findByRole('link', { name: 'Giriş sayfasına dön' });
+      expect(back.getAttribute('href')).toBe(`/giris?next=${encodeURIComponent(next)}`);
+    },
+  );
+
+  it('dış adrese sıfırlama dönüşü oluşturmaz', async () => {
+    renderWithProviders(await Reset(props('//dis.test/')));
+    const back = await screen.findByRole('link', { name: 'Giriş sayfasına dön' });
+    expect(back.getAttribute('href')).toBe('/giris');
+  });
 
   it('dil öneki ve sondaki / tanınır, aynı sayfadan gelen takip veya yabancı önek form açmaz', async () => {
     const register = await Signup(props(`/en/etkinlikler/${EVENT_ID}/#kayit`));

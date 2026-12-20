@@ -104,7 +104,7 @@ describe('süzgeç formu', () => {
       'value',
       'robotik',
     );
-    expect(field.getByRole('button', { name: 'Filtre (7)' })).toBeTruthy();
+    expect(field.getByRole('button', { name: 'Filtre (6)' })).toBeTruthy();
     expect(form.querySelector('[name="sonraki"]')).toBeNull();
   });
 
@@ -236,13 +236,35 @@ describe('süzgeç formu', () => {
 });
 
 describe('boş sonuç ve sayfalama', () => {
-  it('filtreli boş sonuç: tek cümle + temizleme (07 §4.10, açıklama yok)', async () => {
-    await renderPage(events.default, { ara: 'olmayan' });
+  it.each([{ ara: 'olmayan' }, { tarih: 'bugun' }])(
+    'boş sonuçta filtreye özel metin ve tek temizleme bağlantısı (%o)',
+    async (search) => {
+      await renderPage(events.default, search);
+      expect(screen.getByText(tr.events.agenda.noResults)).toBeTruthy();
+      expect(screen.queryByText(tr.events.agenda.empty)).toBeNull();
+      expect(screen.getByRole('link', { name: T.clear }).getAttribute('href')).toBe('/etkinlikler');
+    },
+  );
+
+  it.each(['2026-11-28', '2026-12-01'])(
+    '28 Kasım–%s tarih aralığı tek seçim sayılır ve iki uç birlikte kalkar',
+    async (bitis) => {
+      await renderPage(events.default, { baslangic: '2026-11-28', bitis });
+      expect(screen.getByRole('button', { name: 'Filtre (1)' })).toBeTruthy();
+      const selected = within(screen.getByRole('list', { name: T.selected }));
+      expect(selected.getByRole('link').getAttribute('href')).toBe('/etkinlikler');
+      expect(screen.getByRole('link', { name: T.clear }).getAttribute('href')).toBe('/etkinlikler');
+    },
+  );
+
+  it('okul kataloğu yüklenemediğinde de boş sonuç temizlenebilir', async () => {
+    server.use(problem('get', '/api/v1/universities', { status: 503, code: 'unavailable' }));
+    await renderPage(events.default, { universite: UNIVERSITY_ID });
     expect(screen.getByText(tr.events.agenda.noResults)).toBeTruthy();
-    expect(screen.queryByText(tr.events.agenda.empty)).toBeNull();
-    expect(
-      screen.getAllByRole('link', { name: T.clear }).map((a) => a.getAttribute('href')),
-    ).toEqual(['/etkinlikler', '/etkinlikler']);
+    expect(screen.getByRole('link', { name: T.clear }).getAttribute('href')).toBe('/etkinlikler');
+    expect(screen.getByRole('link', { name: T.dates.today }).getAttribute('href')).toBe(
+      `/etkinlikler?universite=${UNIVERSITY_ID}&tarih=bugun`,
+    );
   });
 
   it('"Daha fazla göster" pencereyi uzatır, filtreleri taşır, geçersiz değeri taşımaz', async () => {

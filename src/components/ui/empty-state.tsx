@@ -25,15 +25,12 @@ export function EmptyState({
 }) {
   return (
     <div
-      className={cn(
-        'flex flex-col items-center gap-2 rounded-koro-kart border-[1.5px] border-dashed px-4 py-10 text-center panel:rounded-lg panel:py-8',
-        className,
-      )}
+      className={cn('flex flex-col items-center gap-2 px-4 py-6 text-center panel:py-4', className)}
     >
       {kind === 'start' ? <UcSes empty size="sm" className="mb-2" /> : null}
-      <p className="font-medium">{title}</p>
+      <p className="m-0 font-medium">{title}</p>
       {description ? (
-        <p className="max-w-prose text-sm text-muted-foreground">{description}</p>
+        <p className="m-0 max-w-prose text-sm text-muted-foreground">{description}</p>
       ) : null}
       {action ? <div className="mt-2">{action}</div> : null}
     </div>

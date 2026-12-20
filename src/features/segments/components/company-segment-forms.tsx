@@ -83,7 +83,10 @@ export function CreateCompanySegmentForm({ orgId }: { orgId: string }) {
   );
 }
 
-type EditableSegment = Pick<SegmentDTO, 'segment_id' | 'name' | 'definition'>;
+type EditableSegment = Pick<
+  SegmentDTO,
+  'segment_id' | 'name' | 'definition' | 'count' | 'last_counted_at'
+>;
 
 export function EditCompanySegmentForm({
   orgId,
@@ -123,7 +126,7 @@ function EditForm({
   const labels = useSegmentLabels();
   const floor = useValueFloor();
   const [saved, setSaved] = useState(false);
-  const [current, setCurrent] = useState({ name: segment.name, definition: segment.definition });
+  const [current, setCurrent] = useState(segment);
   const form = useApiForm(companySegmentSchema(), {
     name: current.name,
     definition: definitionValues(current.definition),
@@ -150,7 +153,7 @@ function EditForm({
           })
         }
         onSuccess={(updated) => {
-          setCurrent({ name: updated.name, definition: updated.definition });
+          setCurrent(updated);
           form.reset({ name: updated.name, definition: definitionValues(updated.definition) });
           setSaved(true);
           router.refresh();
@@ -162,6 +165,7 @@ function EditForm({
           floor={floor}
           editor={{
             before: <TextField name="name" required hint={t('nameHint')} />,
+            saved: current,
             actions: <SubmitButton>{t('saveChanges')}</SubmitButton>,
           }}
         />

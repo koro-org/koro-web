@@ -39,6 +39,7 @@ import { filled } from '@/lib/forms/schema';
 import { useApiForm, useKeyTranslator } from '@/lib/forms/use-api-form';
 import { safeNextPath } from '@/lib/routes';
 
+import { accountEmail, accountPassword } from '../account-fields';
 import { rememberRegistration } from '../pending-registration';
 import { ADDRESS_RATE_LIMITED } from '../rate-limit';
 import { HesapBaslik, HesapMetin, metinDugmeClassName } from './hesap';
@@ -103,12 +104,14 @@ export function LoginForm({
   onDone,
   title,
   intro,
+  recovery,
   footer,
 }: {
   next?: string;
   onDone?: () => void;
   title?: ReactNode;
   intro?: ReactNode;
+  recovery?: ReactNode;
   footer?: ReactNode;
 }) {
   const [step, setStep] = useState<Step>({ kind: 'password' });
@@ -134,21 +137,27 @@ export function LoginForm({
     <>
       {title !== undefined ? <HesapBaslik>{title}</HesapBaslik> : null}
       {intro}
-      <PasswordStep onMfa={(challenge) => setStep({ kind: 'mfa', challenge })} onDone={done} />
+      <PasswordStep
+        recovery={recovery}
+        onMfa={(challenge) => setStep({ kind: 'mfa', challenge })}
+        onDone={done}
+      />
       {footer}
     </>
   );
 }
 
 const passwordSchema = z.object({
-  email: filled(CreateSessionBody.shape.email),
-  password: CreateSessionBody.shape.password,
+  email: accountEmail(CreateSessionBody.shape.email),
+  password: accountPassword(CreateSessionBody.shape.password),
 });
 
 function PasswordStep({
+  recovery,
   onMfa,
   onDone,
 }: {
+  recovery?: ReactNode;
   onMfa: (challenge: Challenge) => void;
   onDone: () => void;
 }) {
@@ -160,6 +169,7 @@ function PasswordStep({
   return (
     <>
       <ApiForm
+        errorFocus="firstField"
         id="login"
         form={form}
         labels={{ email: t('fields.email'), password: t('fields.password') }}
@@ -178,7 +188,13 @@ function PasswordStep({
         }}
       >
         <TextField name="email" type="email" autoComplete="username" spellCheck={false} required />
-        <TextField name="password" type="password" autoComplete="current-password" required />
+        <TextField
+          name="password"
+          type="password"
+          autoComplete="current-password"
+          labelAction={recovery}
+          required
+        />
         <SubmitButton>{t('login.submit')}</SubmitButton>
       </ApiForm>
       {refused ? <ResendVerification key={refused} email={refused} /> : null}
@@ -327,6 +343,7 @@ function MfaCodeForm({
   const form = useApiForm(codeSchemas[mode], { code: '' });
   return (
     <ApiForm
+      errorFocus="firstField"
       id={`mfa-${mode}`}
       form={form}
       labels={{ code: t(`fields.${CODE_LABEL[mode]}`) }}

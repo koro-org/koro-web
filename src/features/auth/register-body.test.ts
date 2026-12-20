@@ -3,7 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { FormMessageError } from '@/lib/forms/problem-fields';
 import { allNotices, marketingConsent, privacyNotice, termsNotice } from '@/test/fixtures/notices';
 
-import { type RegisterFormValues, registerBody, registrationNotices } from './register-body';
+import {
+  type RegisterFormValues,
+  registerAccountSchema,
+  registerBody,
+  registrationNotices,
+} from './register-body';
 
 const values: RegisterFormValues = {
   signup_persona: 'student',
@@ -14,6 +19,19 @@ const values: RegisterFormValues = {
   birth_date: '2005-03-01',
   terms_accepted: true,
 };
+
+describe('registerAccountSchema', () => {
+  it.each(['deniz', 'deniz@', '@ornek.test', 'deniz@@ornek.test', 'a b@c.test'])(
+    'e-posta alanının kabul etmediği biçimle ilerlenmez (%s)',
+    (email) => {
+      expect(registerAccountSchema.safeParse({ ...values, email }).success).toBe(false);
+    },
+  );
+  it('geçerli alt adreslemeyi korur', () => {
+    const email = 'deniz+etkinlik@okul.example.test';
+    expect(registerAccountSchema.parse({ ...values, email }).email).toBe(email);
+  });
+});
 
 describe('registrationNotices', () => {
   it('yalnız aydınlatma metni ve kullanım koşulları; isteğe bağlı rıza kayıtta sorulmaz (Q-101)', () => {

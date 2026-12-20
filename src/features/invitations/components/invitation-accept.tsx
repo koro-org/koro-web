@@ -111,7 +111,7 @@ export function InvitationAccept({ signedIn }: { signedIn: boolean }) {
       <HesapDurumu
         icon="hata"
         tone="hata"
-        title={t('invalidTitle')}
+        title={t('missingTitle')}
         action={
           <Link href={LOGIN_PATH} className={button}>
             {t('loginLink')}

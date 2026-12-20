@@ -22,6 +22,7 @@ import { problem, recorder, server } from '@/test/msw';
 import { navigationMock } from '@/test/navigation-mock';
 import { renderWithProviders } from '@/test/render';
 
+import { NO_CHOSEN } from '../definition';
 import { CreateCompanySegmentForm, EditCompanySegmentForm } from './company-segment-forms';
 import { CreateSegmentForm } from './segment-forms';
 
@@ -81,6 +82,78 @@ const card = (over: Partial<EventCardDTO>): EventCardDTO => ({
 beforeEach(() => {
   navigationMock.router.push.mockClear();
   navigationMock.router.refresh.mockClear();
+});
+
+describe('şirketin son kitle tahmini', () => {
+  const segment = {
+    segment_id: SEGMENT,
+    name: 'Son sınıflar',
+    definition: { year: [4, 3] },
+    count: { below_threshold: false, count: 90 },
+    last_counted_at: '2026-12-18T22:30:00Z',
+  };
+  const recount = () => screen.getByRole('button', { name: 'Yeniden tahmin et' });
+  const estimate = () => screen.getByRole('complementary').textContent;
+
+  it('açma, ad değişikliği ve ölçütü geri alma sayım harcamaz, yeni seçim yalnız düğmeyle sayılır', async () => {
+    const counted = recorder();
+    server.use(
+      getCountAudienceMockHandler(async (info) => {
+        await counted.record(info);
+        return { count: 120, below_threshold: false, dimensions: 1 };
+      }),
+    );
+    renderWithProviders(
+      <EditCompanySegmentForm orgId={ORG} segment={segment} chosen={NO_CHOSEN} />,
+    );
+    const user = userEvent.setup();
+    expect(screen.getByText('Son tahmin')).toBeTruthy();
+    expect(estimate()).toContain('yaklaşık 90 öğrenci');
+    expect(screen.getByText('19 Ara 2026')).toBeTruthy();
+    await user.type(screen.getByLabelText('Kitle adı'), ' 2026');
+    expect(recount().getAttribute('aria-disabled')).toBe('true');
+    await user.click(recount());
+    const year = screen.getByLabelText('2. sınıf');
+    await user.click(year);
+    expect(screen.getByText('Önceki tahmin bu seçime ait değil.')).toBeTruthy();
+    expect(estimate()).not.toContain('90 öğrenci');
+    expect(screen.queryByText('19 Ara 2026')).toBeNull();
+    expect(recount().getAttribute('aria-disabled')).toBeNull();
+    await user.click(year);
+    expect(estimate()).toContain('yaklaşık 90 öğrenci');
+    expect(counted.bodies).toEqual([]);
+    await user.click(year);
+    await user.click(recount());
+    await waitFor(() => expect(estimate()).toContain('yaklaşık 120 öğrenci'));
+    expect(screen.queryByText('Son tahmin')).toBeNull();
+    await user.click(year);
+    expect(estimate()).toContain('yaklaşık 90 öğrenci');
+    expect(counted.bodies).toEqual([{ definition: { year: [2, 3, 4] } }]);
+  });
+
+  it('eşik altında sayıyı gizler, kota bittiğinde kayıtlı sonuca dönülebilir', async () => {
+    server.use(
+      problem('post', '/api/v1/orgs/:orgId/audience-counts', { status: 429, code: 'rate_limited' }),
+    );
+    renderWithProviders(
+      <EditCompanySegmentForm
+        orgId={ORG}
+        segment={{ ...segment, count: { below_threshold: true, count: 7 } }}
+        chosen={NO_CHOSEN}
+      />,
+    );
+    expect(estimate()).toContain('10’dan az öğrenci');
+    expect(estimate()).not.toContain('7 öğrenci');
+    const user = userEvent.setup();
+    const year = screen.getByLabelText('2. sınıf');
+    await user.click(year);
+    await user.click(recount());
+    expect(await screen.findByText('Günlük sayım hakkın bitti.')).toBeTruthy();
+    await user.click(year);
+    expect(estimate()).toContain('10’dan az öğrenci');
+    expect(recount().getAttribute('aria-disabled')).toBe('true');
+    expect(screen.getByText('Günlük sayım hakkın bitti.')).toBeTruthy();
+  });
 });
 
 describe('şirket segmenti: etkinlik boyutu (WEB-046)', () => {
@@ -153,12 +226,12 @@ describe('şirket segmenti: etkinlik boyutu (WEB-046)', () => {
     expect((await screen.findAllByText(/En az bir boyut seç/)).length).toBeGreaterThan(0);
 
     await user.click(screen.getByLabelText('1. sınıf'));
-    await user.click(screen.getByRole('button', { name: 'Say' }));
+    await user.click(screen.getByRole('button', { name: 'Kitle büyüklüğünü tahmin et' }));
     expect(await screen.findByText('10’dan az öğrenci')).toBeTruthy();
     // Tanım değişmeden yeniden sayılmaz (bütçe harcanmaz).
-    expect(screen.getByRole('button', { name: 'Yeniden say' }).getAttribute('aria-disabled')).toBe(
-      'true',
-    );
+    expect(
+      screen.getByRole('button', { name: 'Yeniden tahmin et' }).getAttribute('aria-disabled'),
+    ).toBe('true');
     expect(counted.bodies).toEqual([{ definition: { year: [1] } }]);
   });
 
@@ -279,6 +352,8 @@ describe('şirket segmenti: etkinlik boyutu (WEB-046)', () => {
           ...getUpdateSegmentResponseMock(),
           name: 'Kariyer',
           definition: { uni: [U1], dept: [D1], club: [C2], year: [2] },
+          count: { below_threshold: false, count: 160 },
+          last_counted_at: '2026-12-19T14:00:00Z',
         };
       }),
     );
@@ -288,6 +363,7 @@ describe('şirket segmenti: etkinlik boyutu (WEB-046)', () => {
         segment={{
           segment_id: SEGMENT,
           name: 'Kariyer',
+          count: { below_threshold: false, count: 90 },
           definition: { uni: [U1], dept: [D1, D2], club: [C2], year: [2], event: [E1, E2] },
         }}
         etag={'"s1"'}
@@ -341,6 +417,8 @@ describe('şirket segmenti: etkinlik boyutu (WEB-046)', () => {
     await user.click(screen.getByRole('button', { name: 'Kitleyi güncelle' }));
     await waitFor(() => expect(navigationMock.router.refresh).toHaveBeenCalled());
     expect(ifMatch).toEqual(['"s1"']);
+    expect(screen.getByRole('complementary').textContent).toContain('yaklaşık 160 öğrenci');
+    expect(screen.getByText('19 Ara 2026')).toBeTruthy();
     expect(updated.bodies).toEqual([
       { definition: { uni: [U1], dept: [D1], club: [C2], year: [2] } },
     ]);
@@ -425,7 +503,7 @@ describe('kulüp kategorisi ve değer alt sınırı (WEB-090; BE-203, BE-207)', 
     await user.type(screen.getByLabelText('Kulüp ara'), 'kulüp{Enter}');
     await user.click(await screen.findByRole('button', { name: 'Robotik Kulübü kulübünü seç' }));
     await user.click(screen.getByRole('button', { name: 'Satranç kulübünü seç' }));
-    await user.click(screen.getByRole('button', { name: 'Say' }));
+    await user.click(screen.getByRole('button', { name: 'Kitle büyüklüğünü tahmin et' }));
     expect((await screen.findByRole('alert')).textContent).toMatch(/çok az öğrenciye ulaşıyor/);
     const chip = screen.getByRole('button', { name: 'Satranç kulübünü çıkar' }).closest('li')!;
     expect(within(chip).getByText('Çok az öğrenci')).toBeTruthy();
@@ -441,7 +519,7 @@ describe('kulüp kategorisi ve değer alt sınırı (WEB-090; BE-203, BE-207)', 
         below_threshold: false,
       })),
     );
-    await user.click(screen.getByRole('button', { name: 'Say' }));
+    await user.click(screen.getByRole('button', { name: 'Kitle büyüklüğünü tahmin et' }));
     expect(
       await screen.findByText(
         (_, el) => el?.tagName === 'P' && el.textContent === 'yaklaşık 150 öğrenci',

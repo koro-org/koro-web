@@ -40,6 +40,11 @@ export function showsManagement(kind: PanelKind, role: string | undefined): bool
   return role === undefined || (MANAGER_ROLES[kind] as readonly string[]).includes(role);
 }
 
+/** Üniversitede rol atama ve davet platforma ait. Üye olan personel yalnız üyelik rolüyle işlem yapar (BE-214). */
+export function universityPlatformHint(role: string | undefined, platformAdmin: boolean) {
+  return platformAdmin && role === undefined;
+}
+
 /**
  * Satıcı ticaretinde yazma ve para ekranları anlamlı mı (ipucu; WEB-031, 03 §5.13–5.18 `uni` sütunu ve k-cs). Satıcı
  * kulübün yöneticisi ve üniversite temsilcisi (`university_rep`) hepsini görür. Kariyer merkezi (`career_staff`) yalnız
@@ -110,7 +115,7 @@ const MEMBER_REMOVERS = {
 } as const satisfies Record<PanelKind, readonly string[]>;
 
 /** Oturumdaki kullanıcı (`OrgContext.role` / `platformAdmin` ipuçları). */
-export type MemberActor = { role?: string; platformAdmin: boolean };
+export type MemberActor = { role?: string; platformAdmin: boolean; userId?: string };
 
 export type MemberActions = { card: boolean; roles: readonly AssignableRole[]; remove: boolean };
 
@@ -120,7 +125,9 @@ export function memberActions(
   memberRole: string,
 ): MemberActions {
   const may = (table: Record<PanelKind, readonly string[]>) =>
-    actor.platformAdmin || actor.role === undefined || table[kind].includes(actor.role);
+    actor.role === undefined ||
+    (kind !== 'university' && actor.platformAdmin) ||
+    table[kind].includes(actor.role);
   const owner = kind === 'company' && memberRole === 'company_owner';
   return {
     card: kind === 'club',

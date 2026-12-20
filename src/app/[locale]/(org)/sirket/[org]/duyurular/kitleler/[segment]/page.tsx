@@ -22,7 +22,7 @@ export default async function Page({ params }: Props) {
       render: async (s, etag) => (
         <EditCompanySegmentForm
           orgId={ctx.orgId}
-          segment={{ segment_id: s.segment_id, name: s.name, definition: s.definition }}
+          segment={s}
           etag={etag}
           chosen={await loadChosenItems(s.definition)}
         />

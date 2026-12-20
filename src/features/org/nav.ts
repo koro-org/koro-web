@@ -2,7 +2,7 @@ import type { PanelIconName } from '@/components/shell/panel-icons';
 import { type OrgPanelPaths, type PanelKind, universityPanelPaths } from '@/lib/routes';
 
 import { STATUS_PARAM } from './list';
-import { sellerManagerHint, showsManagement } from './roles';
+import { sellerManagerHint, showsManagement, universityPlatformHint } from './roles';
 
 /**
  * Kurum panelinin menüsü (07 §3.3; WEB-096): org türüne göre **öğe** (yan menü satırı) ve öğenin **sekmeleri** (Faz A:
@@ -178,7 +178,7 @@ const ORG_NAV: Record<PanelKind, KindNav> = {
       },
     ],
   },
-  // Üniversite (satıcı + onaylayan): 5 öğe + Ayarlar. Davetler Ayarlar'da (eskiden menüde yoktu).
+  // Üniversite (satıcı + onaylayan): 5 öğe + Ayarlar. Davetler yalnız platform yöneticisine.
   university: {
     items: [
       HOME,
@@ -246,22 +246,24 @@ export type OrgNavOptions = {
   /** Satıcı ticareti açık mı (Q-91; `commerceOpen`). Alıcı şirkette kullanılmaz. */
   commerce: boolean;
   suspended?: boolean;
+  platformAdmin?: boolean;
 };
 
 export function orgNav(
   kind: PanelKind,
   role: string | undefined,
   paths: OrgPanelPaths,
-  { commerce, suspended }: OrgNavOptions,
+  { commerce, suspended, platformAdmin = false }: OrgNavOptions,
 ): { items: OrgNavItem[]; footer: OrgNavItem[] } {
   const management = showsManagement(kind, role);
   const hidden = (role && HIDDEN_FOR_ROLE[role]) || [];
+  const showInvitations = kind !== 'university' || universityPlatformHint(role, platformAdmin);
   const build = (defs: readonly ItemDef[]): OrgNavItem[] =>
     defs.flatMap((def) => {
       if (def.key !== 'home' && !management) return [];
       if (def.commerce && !commerce) return [];
       const tabs = def.tabs
-        .filter((key) => !hidden.includes(key))
+        .filter((key) => !hidden.includes(key) && (key !== 'invitations' || showInvitations))
         .map((key) => ({ key, href: TAB_HREF[key](paths) }));
       const [first] = tabs;
       if (!first) return [];

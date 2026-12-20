@@ -8,10 +8,10 @@ import { SiteLogo } from './site-logo';
 /**
  * Giriş, kayıt, doğrulama, şifre sıfırlama, davet ve abonelikten çıkma sayfalarının kabuğu (koro-design S1
  * `koro-hesap`, B12–B16, B31–B32; WEB-110): üstte ortada logo (32 px), ortada tek kart (en çok `--site-kart-dar`;
- * 640 px altında çerçevesiz, üstünde 24 px köşe + çizgi + gölge), altbilgide yalnız hukuki bağlantılar. Yan tanıtım
- * paneli ve menü yok. Kartın içi `koro-hesap__kart` düzenidir: bloklar ve formun alanları 20 px aralıklı, form gönder
+ * her genişlikte çerçevesiz, 640 px üstünde 32 px iç boşluk), altbilgide yalnız hukuki bağlantılar. Yan tanıtım
+ * paneli ve menü yok. Kartın içi `koro-hesap__kart` düzenidir: bloklar ve formun alanları 20/24 px aralıklı, form gönder
  * düğmesi tam genişlik (`koro-hesap__dugme`), alan etiketleri yarı kalın (`koro-alan > label`); seçim grupları
- * çerçevesiz (`koro-alan--grup`), seçenek etiketleri normal ağırlıkta 15 px (`koro-secim`). `<main id="main">` kabuğundur; sayfalar yalnız içerik verir
+ * çerçevesiz (`koro-alan--grup`), seçenek etiketleri 16 px (`koro-secim`). `<main id="main">` kabuğundur; sayfalar yalnız içerik verir
  * (`features/auth/components/hesap.tsx`: `HesapBaslik`, `HesapDurumu` …).
  */
 export function SiteAuthShell({ children }: { children: ReactNode }) {

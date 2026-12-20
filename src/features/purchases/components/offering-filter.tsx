@@ -1,6 +1,7 @@
+import { ChevronDownIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import { CipBaglanti, CipGrubu } from '@/components/koro/cip';
+import { chipClassName, CipBaglanti, CipGrubu, KaldirilabilirCip } from '@/components/koro/cip';
 import { FilterAutoSubmit } from '@/components/koro/filter-auto-submit';
 import { withParam } from '@/components/koro/filter-query';
 import { panelEtiketClassName, panelSecimClassName } from '@/components/koro/panel/sayfa';
@@ -13,6 +14,7 @@ import {
   OFFERING_SORTS,
   PRICE_PARAM,
   SEARCH_PARAM,
+  SERVICE_CATEGORIES,
   SORT_PARAM,
   UNIVERSITY_PARAM,
 } from '../params';
@@ -43,6 +45,10 @@ export function OfferingFilter({
 }) {
   const t = useTranslations('purchases.catalog');
   const tCat = useTranslations('purchases.categories');
+  const category = SERVICE_CATEGORIES.find((item) => item === values[CATEGORY_PARAM]);
+  const activeCount = [category, values[PRICE_PARAM], values[UNIVERSITY_PARAM]].filter(
+    Boolean,
+  ).length;
   const query = Object.fromEntries(
     Object.entries(values).filter((entry): entry is [string, string] => !!entry[1]),
   );
@@ -52,13 +58,13 @@ export function OfferingFilter({
       method="get"
       role="search"
       aria-label={t('filterLabel')}
-      className="flex min-w-0 flex-col gap-4"
+      className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-3 lg:gap-4"
     >
       <FilterAutoSubmit />
       {values[CATEGORY_PARAM] ? (
         <input type="hidden" name={CATEGORY_PARAM} value={values[CATEGORY_PARAM]} />
       ) : null}
-      <div className="flex max-w-90 flex-col gap-1.5">
+      <div className="col-span-full flex max-w-90 flex-col gap-1.5">
         <label htmlFor="paket-ara" className={panelEtiketClassName}>
           {t('search')}
         </label>
@@ -74,50 +80,72 @@ export function OfferingFilter({
           className={cn(fieldClasses.control, 'rounded-[10px]')}
         />
       </div>
-      <CipGrubu label={t('categoryFilter')}>
-        <CipBaglanti
-          selected={!values[CATEGORY_PARAM]}
-          href={{ pathname: path, query: withParam(query, CATEGORY_PARAM, undefined) }}
+      <details className="peer group lg:hidden">
+        <summary
+          aria-controls="paket-filtreleri"
+          className={cn(
+            chipClassName,
+            'cursor-pointer list-none [&::-webkit-details-marker]:hidden',
+          )}
         >
-          {t('allCategories')}
-        </CipBaglanti>
-        {CATALOG_CATEGORIES.map((category) => {
-          const selected = values[CATEGORY_PARAM] === category;
-          return (
-            <CipBaglanti
-              key={category}
-              selected={selected}
-              href={{
-                pathname: path,
-                query: withParam(query, CATEGORY_PARAM, selected ? undefined : category),
-              }}
-            >
-              {tCat(category)}
-            </CipBaglanti>
-          );
-        })}
-      </CipGrubu>
-      <div className="flex max-w-90 flex-col gap-1.5">
-        <label htmlFor="paket-fiyat" className={panelEtiketClassName}>
-          {t('priceMax')}
-        </label>
-        <input
-          id="paket-fiyat"
-          type="text"
-          inputMode="decimal"
-          name={PRICE_PARAM}
-          defaultValue={values[PRICE_PARAM] ?? ''}
-          maxLength={20}
-          placeholder={t('pricePlaceholder')}
-          autoComplete="off"
-          className={cn(fieldClasses.control, 'rounded-[10px]')}
-        />
-      </div>
+          {t('filters', { count: activeCount })}
+          <ChevronDownIcon aria-hidden="true" className="size-4 group-open:rotate-180" />
+        </summary>
+      </details>
+      {category ? (
+        <KaldirilabilirCip
+          href={{ pathname: path, query: withParam(query, CATEGORY_PARAM, undefined) }}
+          label={t('clearCategory', { category: tCat(category) })}
+          className="col-span-full w-fit peer-open:hidden lg:hidden"
+        >
+          {tCat(category)}
+        </KaldirilabilirCip>
+      ) : null}
       <div
+        id="paket-filtreleri"
         role="group"
         aria-label={t('filterGroup')}
-        className="flex flex-wrap items-center gap-x-3 gap-y-2"
+        className="col-span-full hidden min-w-0 flex-col gap-4 max-lg:peer-open:flex lg:contents"
       >
+        <CipGrubu label={t('categoryFilter')} className="col-span-full">
+          <CipBaglanti
+            selected={!values[CATEGORY_PARAM]}
+            href={{ pathname: path, query: withParam(query, CATEGORY_PARAM, undefined) }}
+          >
+            {t('allCategories')}
+          </CipBaglanti>
+          {CATALOG_CATEGORIES.map((category) => {
+            const selected = values[CATEGORY_PARAM] === category;
+            return (
+              <CipBaglanti
+                key={category}
+                selected={selected}
+                href={{
+                  pathname: path,
+                  query: withParam(query, CATEGORY_PARAM, selected ? undefined : category),
+                }}
+              >
+                {tCat(category)}
+              </CipBaglanti>
+            );
+          })}
+        </CipGrubu>
+        <div className="col-span-full flex max-w-90 flex-col gap-1.5">
+          <label htmlFor="paket-fiyat" className={panelEtiketClassName}>
+            {t('priceMax')}
+          </label>
+          <input
+            id="paket-fiyat"
+            type="text"
+            inputMode="decimal"
+            name={PRICE_PARAM}
+            defaultValue={values[PRICE_PARAM] ?? ''}
+            maxLength={20}
+            placeholder={t('pricePlaceholder')}
+            autoComplete="off"
+            className={cn(fieldClasses.control, 'rounded-[10px]')}
+          />
+        </div>
         <label htmlFor="paket-universite" className="sr-only">
           {t('university')}
         </label>
@@ -126,7 +154,7 @@ export function OfferingFilter({
           name={UNIVERSITY_PARAM}
           defaultValue={values[UNIVERSITY_PARAM] ?? ''}
           data-auto-submit=""
-          className={panelSecimClassName}
+          className={cn(panelSecimClassName, 'self-start lg:max-w-90')}
         >
           <option value="">{t('allUniversities')}</option>
           {universities.map((u) => (
@@ -135,6 +163,8 @@ export function OfferingFilter({
             </option>
           ))}
         </select>
+      </div>
+      <div className="col-start-2 flex min-w-0 flex-wrap items-center gap-2 max-lg:row-start-2">
         <label htmlFor="paket-sirala" className="sr-only">
           {t('sortLabel')}
         </label>
@@ -143,7 +173,7 @@ export function OfferingFilter({
           name={SORT_PARAM}
           defaultValue={values[SORT_PARAM] ?? OFFERING_SORTS[0]}
           data-auto-submit=""
-          className={panelSecimClassName}
+          className={cn(panelSecimClassName, 'min-w-0 max-lg:flex-1')}
         >
           {OFFERING_SORTS.map((value) => (
             <option key={value} value={value}>

@@ -2,7 +2,7 @@
 
 import { BellOffIcon } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
-import { useEffect, useMemo, useRef } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef } from 'react';
 
 import { LoadMore } from '@/components/load-more';
 import { ikincilClassName } from '@/components/koro/panel/sayfa';
@@ -32,12 +32,15 @@ export function ConversationList({
   filter,
   first,
   activeId,
+  empty,
 }: {
   /** Ekrandaki konuşma (seçili satır, `aria-current`). */
   activeId?: string;
   surface: ConversationSurface;
   filter: Pick<ListMyConversationsParams, 'status'>;
   first: CursorPage<ConversationDTO>;
+  /** Boş sekme de yeni konuşma sinyallerini almaya devam eder. */
+  empty?: ReactNode;
 }) {
   const t = useTranslations('conversations');
   const format = useFormatter();
@@ -62,7 +65,7 @@ export function ConversationList({
       .then((data) => ({ status: 200, data })),
   );
   if (pages.items.length === 0) {
-    return <p className={ikincilClassName}>{t('list.empty')}</p>;
+    return empty ?? <p className={ikincilClassName}>{t('list.empty')}</p>;
   }
   return (
     <>

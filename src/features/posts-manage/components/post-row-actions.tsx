@@ -58,19 +58,6 @@ export function PostRowActions({
           {t('publish')}
         </ActionButton>
       ) : null}{' '}
-      {actions.remove ? (
-        <ActionButton
-          run={async () => okData(await deletePost(post.post_id))}
-          confirm={
-            actions.remove === 'delete'
-              ? t('deleteConfirm', { title: name })
-              : t('removeConfirm', { title: name })
-          }
-          onDone={() => (removedHref ? router.push(removedHref) : router.refresh())}
-        >
-          {actions.remove === 'delete' ? t('delete') : t('remove')}
-        </ActionButton>
-      ) : null}{' '}
       {actions.dispatch ? (
         <DispatchAction
           orgId={orgId}
@@ -78,6 +65,22 @@ export function PostRowActions({
           postId={post.post_id}
           commercial={post.commercial_flag}
         />
+      ) : null}
+      {actions.remove ? (
+        <details>
+          <summary className="cursor-pointer py-3 font-medium">{t('otherActions')}</summary>
+          <ActionButton
+            run={async () => okData(await deletePost(post.post_id))}
+            confirm={
+              actions.remove === 'delete'
+                ? t('deleteConfirm', { title: name })
+                : t('removeConfirm', { title: name })
+            }
+            onDone={() => (removedHref ? router.push(removedHref) : router.refresh())}
+          >
+            {actions.remove === 'delete' ? t('delete') : t('remove')}
+          </ActionButton>
+        </details>
       ) : null}
     </>
   );

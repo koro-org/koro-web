@@ -103,6 +103,29 @@ describe('panel menüsünde geçerli yer', () => {
 });
 
 describe('komut paletinin sayfaları', () => {
+  it('ilk sekmenin ek adlarını aynı hedefte tek arama sonucunda tutar', () => {
+    const href = '/universite/x/teklif-onaylari';
+    const aliases = ['Kulüp teklifleri', 'Sponsorluk paketleri'];
+    const items = [
+      {
+        key: 'approvals',
+        label: 'Onaylar',
+        icon: 'badgeCheck' as const,
+        href,
+        aliases,
+        tabs: [
+          { key: 'offeringApprovals', href, label: 'Kulüp teklifleri' },
+          { key: 'clubClaims', href: '/universite/x/sahiplik-talepleri', label: 'Başvurular' },
+        ],
+      },
+    ];
+    const commands = pageCommands({ groups: [{ key: 'main', items }] });
+    expect(commands.filter((entry) => entry.href === href)).toEqual([
+      expect.objectContaining({ label: 'Onaylar', aliases }),
+    ]);
+    expect(commands[1]?.aliases).toBeUndefined();
+  });
+
   it('menü öğeleri, sonra öğe adresinden farklı sekmeler (öğe adı ipucu)', () => {
     expect(pageCommands(NAV).map((c) => [c.label, c.href, c.hint])).toEqual([
       ['Genel bakış', '/admin', undefined],

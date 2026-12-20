@@ -69,6 +69,19 @@ export async function EventFilterForm({
     },
   ];
   const more: FilterField[] = [
+    // Katalog okunamasa da adresteki okul süzgeci ve temizleme bağlantısı kaybolmasın.
+    ...(universities.length === 0 && filters.university_id
+      ? [
+          {
+            kind: 'select' as const,
+            name: UNIVERSITY_PARAM,
+            label: t('university'),
+            value: filters.university_id,
+            options: [],
+            hidden: true,
+          },
+        ]
+      : []),
     {
       kind: 'select',
       name: FORMAT_PARAM,

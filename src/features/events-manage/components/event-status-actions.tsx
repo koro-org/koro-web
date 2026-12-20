@@ -4,7 +4,6 @@ import { useTranslations } from 'next-intl';
 
 import { ActionButton } from '@/components/actions/action-button';
 import { ReasonAction } from '@/components/actions/reason-action';
-import { SectionCard } from '@/components/ui/card';
 import { useRouter } from '@/i18n/navigation';
 import {
   cancelEvent,
@@ -39,8 +38,7 @@ export function EventStatusActions({
   const id = event.event_id;
   if (event.status === 'draft') {
     return (
-      <SectionCard aria-labelledby="event-status-title">
-        <h2 id="event-status-title">{t('title')}</h2>
+      <div>
         <p>{t('draftNote')}</p>
         <ActionButton
           run={async () =>
@@ -50,21 +48,24 @@ export function EventStatusActions({
           onDone={refresh}
         >
           {t('publish')}
-        </ActionButton>{' '}
-        <ActionButton
-          run={async () => okData(await deleteEventDraft(id))}
-          confirm={t('deleteConfirm', { title: event.title })}
-          onDone={() => router.replace(orgPanelPaths(kind, orgId).events)}
-        >
-          {t('delete')}
         </ActionButton>
-      </SectionCard>
+        <details>
+          <summary className="cursor-pointer py-3 font-medium">{t('otherActions')}</summary>
+          <ActionButton
+            run={async () => okData(await deleteEventDraft(id))}
+            confirm={t('deleteConfirm', { title: event.title })}
+            onDone={() => router.replace(orgPanelPaths(kind, orgId).events)}
+          >
+            {t('delete')}
+          </ActionButton>
+        </details>
+      </div>
     );
   }
   if (event.status === 'published') {
     return (
-      <SectionCard aria-labelledby="event-status-title">
-        <h2 id="event-status-title">{t('title')}</h2>
+      <details>
+        <summary className="cursor-pointer py-3 font-medium">{t('otherActions')}</summary>
         <ReasonAction
           id="event-cancel"
           label={t('cancel')}
@@ -78,7 +79,7 @@ export function EventStatusActions({
           }}
           onDone={refresh}
         />
-      </SectionCard>
+      </details>
     );
   }
   return null;

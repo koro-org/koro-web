@@ -17,13 +17,16 @@ export function EtkinlikSeridi({ event }: { event: EtkinlikKartiVerisi }) {
   const format = useFormatter();
   const start = new Date(event.startsAt);
   const { timeZone } = event;
-  const detail = [
+  const when = [
     format.dateTime(start, { weekday: 'long', timeZone }),
     event.allDay
       ? t('allDay')
       : format.dateTime(start, { hour: '2-digit', minute: '2-digit', timeZone }),
+  ].join(' · ');
+  const detail = [
     event.organizer?.name,
     event.organizer?.university,
+    event.online ? t('online') : event.place,
   ].filter(Boolean);
   const source = event.kind === 'imported' ? event.source : undefined;
   return (
@@ -44,8 +47,9 @@ export function EtkinlikSeridi({ event }: { event: EtkinlikKartiVerisi }) {
             {event.title}
           </Link>
         </h3>
-        <p className="m-0 text-sm leading-5 text-muted-foreground">
-          <time dateTime={event.startsAt}>{detail.join(' · ')}</time>
+        <p className="m-0 text-sm leading-5 break-words text-muted-foreground">
+          <time dateTime={event.startsAt}>{when}</time>
+          {detail.length > 0 ? ` · ${detail.join(' · ')}` : null}
         </p>
       </div>
       {source ? (

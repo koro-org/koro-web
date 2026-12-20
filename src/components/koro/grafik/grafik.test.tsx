@@ -308,12 +308,12 @@ describe('Bolumlu', () => {
 });
 
 describe('OlcerListesi', () => {
-  it('kullanılan / toplam, Go’nun kalanı, süreli hakta bitiş; tablo dört sütun', () => {
+  it('kalan / toplam, süreli hakta bitiş, bitmiş hakta boş çubuk ve kullanım tablosu', () => {
     renderWithProviders(
       <OlcerListesi
         baslik="Paket kullanımı"
         olcerler={[
-          { anahtar: 'targeted_post', ad: 'Hedefli gönderi', kullanilan: 3, toplam: 4, kalan: 1 },
+          { anahtar: 'targeted_post', ad: 'Hedefli gönderi', kullanilan: 1, toplam: 5, kalan: 4 },
           {
             anahtar: 'discovery_access',
             ad: 'Keşif erişimi',
@@ -328,9 +328,11 @@ describe('OlcerListesi', () => {
     );
     const figure = screen.getByRole('figure', { name: 'Paket kullanımı' });
     const items = within(figure).getAllByRole('listitem');
-    expect(items[0]!.textContent).toBe('Hedefli gönderi3 / 4Kalan 1');
-    expect(items[1]!.textContent).toContain('Kalan 0 · 28 Şubat 2027 tarihine kadar');
-    expect(oranOf(items[0]!.querySelector('[aria-hidden] > span')!)).toBe('75');
+    expect(items[0]!.textContent).toBe('Hedefli gönderiKalan 4 / 5');
+    expect(items[1]!.textContent).toContain('Kalan 0 / 1');
+    expect(items[1]!.textContent).toContain('28 Şubat 2027 tarihine kadar');
+    expect(oranOf(items[0]!.querySelector('[aria-hidden] > span')!)).toBe('80');
+    expect(oranOf(items[1]!.querySelector('[aria-hidden] > span')!)).toBe('0');
 
     const table = within(figure).getByRole('table');
     expect(
@@ -342,6 +344,6 @@ describe('OlcerListesi', () => {
       within(table)
         .getAllByRole('cell')
         .map((td) => td.textContent),
-    ).toEqual(['3', '4', '1', '1', '1', '0']);
+    ).toEqual(['1', '5', '4', '1', '1', '0']);
   });
 });

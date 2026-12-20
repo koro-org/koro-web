@@ -5,7 +5,6 @@ import { Badge, statusBadgeVariant } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { SectionCard } from '@/components/ui/card';
 import { DescriptionList } from '@/components/ui/description-list';
-import { EmptyState } from '@/components/ui/empty-state';
 import { Notice } from '@/components/ui/notice';
 import { Spinner } from '@/components/ui/spinner';
 import { EventTime } from '@/features/events/components/event-time';
@@ -13,7 +12,6 @@ import { EVENTS_PATH } from '@/features/public/paths';
 import { Link } from '@/i18n/navigation';
 import {
   contactRequestPath,
-  EDU_VERIFICATION_PATH,
   MESSAGES_PATH,
   TICKETS_PATH,
   ticketPath,
@@ -81,15 +79,15 @@ async function UpcomingRegistrations() {
       {result.failed ? (
         <FailedNotice />
       ) : result.data.items.length === 0 ? (
-        <EmptyState
-          className="mb-3"
-          title={t('registrationsEmpty')}
-          action={
-            <Link href={EVENTS_PATH} className={buttonVariants({ variant: 'outline' })}>
-              {t('browseEvents')}
-            </Link>
-          }
-        />
+        <>
+          <p>{t('registrationsEmpty')}</p>
+          <Link
+            href={EVENTS_PATH}
+            className={buttonVariants({ variant: 'outline', className: 'mb-3' })}
+          >
+            {t('browseEvents')}
+          </Link>
+        </>
       ) : (
         <ul className={LIST_CLASS}>
           {result.data.items.map((r) => (
@@ -132,7 +130,7 @@ async function PendingContactRequests() {
       {result.failed ? (
         <FailedNotice />
       ) : result.data.items.length === 0 ? (
-        <EmptyState className="mb-3" title={t('requestsEmpty')} />
+        <p>{t('requestsEmpty')}</p>
       ) : (
         <ul className={LIST_CLASS}>
           {result.data.items.map((r) => (
@@ -164,11 +162,7 @@ async function PrivacyStatus({ isMinor }: { isMinor: boolean }) {
       id="summary-privacy"
       title={t('privacyTitle')}
       className={PRIVACY_CARD_CLASS}
-      more={
-        unverified
-          ? { href: EDU_VERIFICATION_PATH, label: t('privacyVerifyLink') }
-          : { href: PRIVACY_SETTINGS_PATH, label: t('privacyLink') }
-      }
+      more={unverified ? undefined : { href: PRIVACY_SETTINGS_PATH, label: t('privacyLink') }}
     >
       {result.failed ? (
         <FailedNotice />

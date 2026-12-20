@@ -159,12 +159,21 @@ function AudienceFields({
   const source = useWatch({ name: 'audience_source' }) as (typeof AUDIENCE_SOURCES)[number];
   const segmentId = useWatch({ name: 'segment_id' }) as string;
   const chosen = segments.find((s) => s.value === segmentId);
+  if (kind === 'club' && 'definition' in audience && !segments.length) {
+    return (
+      <div className="mb-4">
+        <p>{t('membersOnly')}</p>
+        <AudienceCount orgId={orgId} definition={audience.definition} />
+      </div>
+    );
+  }
   return (
     <fieldset>
       <legend>{t('audienceGroup')}</legend>
       <p>{t('audienceFixed')}</p>
       <RadioGroup
         name="audience_source"
+        hideLegend
         options={AUDIENCE_SOURCES.filter((v) => v === 'definition' || segments.length > 0).map(
           (value) => ({
             value,

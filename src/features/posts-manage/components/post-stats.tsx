@@ -1,6 +1,5 @@
 import { getTranslations } from 'next-intl/server';
 
-import { SectionCard } from '@/components/ui/card';
 import { DescriptionList } from '@/components/ui/description-list';
 import { EstimateText } from '@/features/outreach/components/estimate-text';
 import { dispatchCount } from '@/features/outreach/estimate';
@@ -13,15 +12,14 @@ import type { StatsDTO } from '@/lib/api/generated/model';
 export async function PostStats({ stats }: { stats: StatsDTO }) {
   const t = await getTranslations('postsManage.stats');
   return (
-    <SectionCard aria-labelledby="post-stats-title">
-      <h2 id="post-stats-title">{t('title')}</h2>
-      <DescriptionList>
-        <dt>{t('likes')}</dt>
-        <dd>{stats.like_count}</dd>
-        <dt>{t('saves')}</dt>
-        <dd>{stats.save_count}</dd>
-        {stats.dispatch ? (
-          <>
+    <>
+      <span className="text-muted-foreground">
+        {t('summary', { likes: stats.like_count, saves: stats.save_count })}
+      </span>
+      {stats.dispatch ? (
+        <details className="basis-full">
+          <summary className="cursor-pointer py-2 font-medium">{t('title')}</summary>
+          <DescriptionList>
             <dt>{t('eligible')}</dt>
             <dd>
               <EstimateText estimate={dispatchCount(stats.dispatch.eligible_count)} />
@@ -34,9 +32,9 @@ export async function PostStats({ stats }: { stats: StatsDTO }) {
             <dd>
               <EstimateText estimate={dispatchCount(stats.dispatch.sent_count)} />
             </dd>
-          </>
-        ) : null}
-      </DescriptionList>
-    </SectionCard>
+          </DescriptionList>
+        </details>
+      ) : null}
+    </>
   );
 }

@@ -86,7 +86,7 @@ describe('SiteHeaderFor (07 §3.1 üst menü)', () => {
 });
 
 describe('SignInLinks', () => {
-  it('Giriş yap (sessiz) ve tek birincil Kayıt ol (1024 px altında gizli)', async () => {
+  it('Giriş yap ve Hesap oluştur (1024 px altında gizli)', async () => {
     renderWithProviders((await SignInLinks()) as ReactElement);
     expect(screen.getByRole('link', { name: S.account.register }).className).toContain(
       'max-lg:hidden',
@@ -94,9 +94,7 @@ describe('SignInLinks', () => {
     expect(screen.getByRole('link', { name: S.account.signIn }).getAttribute('href')).toBe(
       '/giris',
     );
-    expect(screen.getByRole('link', { name: S.account.register }).getAttribute('href')).toBe(
-      '/kayit',
-    );
+    expect(screen.getByRole('link', { name: 'Hesap oluştur' }).getAttribute('href')).toBe('/kayit');
   });
 });
 

@@ -15,7 +15,7 @@ export const fieldClasses = {
   hint: 'm-0 text-sm text-muted-foreground',
   error: 'm-0 text-sm font-medium text-destructive',
   /**
-   * Çerçeveli seçenek grubunda (radyo / onay kutusu) seçeneklerin üstündeki hata metni: `error`'un `m-0`'ı burada metni
+   * Seçenek grubunda (radyo / onay kutusu) seçeneklerin üstündeki hata metni: `error`'un `m-0`'ı burada metni
    * ilk seçeneğe yapıştırıyordu (WEB-144); yalnız grup içinde 8 px alt boşluk, öteki alanların hatası değişmez.
    */
   groupError: 'mb-2',
@@ -31,17 +31,17 @@ export const fieldClasses = {
    */
   choice:
     'group/secim flex min-h-11 items-start gap-3 py-1 panel:min-h-9 panel:gap-2 panel:py-0.5 panel:max-lg:min-h-11 panel:max-lg:py-0',
-  /** Alt alta seçenek satırı (çerçeveli grup): panelde kutular 32/44 px olduğundan satırlar arasına 8 px (WEB-142). */
+  /** Alt alta seçenek satırı: panelde kutular 32/44 px olduğundan satırlar arasına 8 px (WEB-142). */
   choiceStack: 'panel:[&+&]:mt-2',
   choiceInput:
     'secim-kutusu mt-0.5 panel:mt-0 panel:[--secim-boy:32px] panel:max-lg:[--secim-boy:44px]',
   /** Devre dışı seçenekte etiket de kutu gibi soluk (`secim-kutusu` `:disabled` 0,6; WEB-144). */
   choiceLabel:
     'text-sm leading-6 group-has-disabled/secim:cursor-not-allowed group-has-disabled/secim:opacity-60 panel:py-1 panel:max-lg:py-2.5',
-  fieldset: 'mb-4 min-w-0 rounded-lg border p-4',
+  fieldset: 'mb-4 min-w-0 rounded-lg border p-4 panel:border-0 panel:p-0',
   /** Çip grubunun başlığı (çerçevesiz; yanında "N seçili"). */
   chipLegend: 'mb-2 flex items-baseline gap-2 p-0 text-sm font-semibold',
-  legend: 'px-1 text-sm font-semibold',
+  legend: 'px-1 text-sm font-semibold panel:mb-2 panel:px-0',
 } as const;
 
 export function FieldHint({ className, ...props }: ComponentProps<'p'>) {

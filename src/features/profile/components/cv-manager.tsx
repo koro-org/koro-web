@@ -9,7 +9,6 @@ import { CheckboxField, FileField, SubmitButton } from '@/components/forms/field
 import { useStepUpGuard } from '@/components/forms/step-up';
 import { SectionCard } from '@/components/ui/card';
 import { CardList, CardListItem } from '@/components/ui/card-list';
-import { EmptyState } from '@/components/ui/empty-state';
 import { fileSchema, maxMegabytes, UPLOAD_RULES, uploadAndAttach } from '@/features/files/upload';
 import { useUploadKeeper } from '@/features/files/upload-keeper';
 import { useRouter } from '@/i18n/navigation';
@@ -43,54 +42,55 @@ export function CvManager({ cvs }: { cvs: readonly StudentCVDTO[] }) {
 
   return (
     <>
-      <section aria-labelledby="cv-list-title">
-        <h2 id="cv-list-title">{t('listTitle')}</h2>
-        {cvs.length === 0 ? <EmptyState title={t('empty')} /> : null}
-        <CardList>
-          {cvs.map((cv) => (
-            <CardListItem key={cv.cv_id}>
-              <article aria-labelledby={`cv-${cv.cv_id}`}>
-                <h3 id={`cv-${cv.cv_id}`}>{cv.file_name || t('unnamed')}</h3>
-                <p>
-                  {t('uploadedAt')}{' '}
-                  <time dateTime={cv.created_at}>
-                    {format.dateTime(new Date(cv.created_at), { dateStyle: 'medium' })}
-                  </time>
-                </p>
-                {cv.is_current ? <p>{t('current')}</p> : null}
-                <p>
-                  {!cv.is_current ? (
+      {cvs.length > 0 ? (
+        <section aria-labelledby="cv-list-title">
+          <h2 id="cv-list-title">{t('listTitle')}</h2>
+          <CardList>
+            {cvs.map((cv) => (
+              <CardListItem key={cv.cv_id}>
+                <article aria-labelledby={`cv-${cv.cv_id}`}>
+                  <h3 id={`cv-${cv.cv_id}`}>{cv.file_name || t('unnamed')}</h3>
+                  <p>
+                    {t('uploadedAt')}{' '}
+                    <time dateTime={cv.created_at}>
+                      {format.dateTime(new Date(cv.created_at), { dateStyle: 'medium' })}
+                    </time>
+                  </p>
+                  {cv.is_current ? <p>{t('current')}</p> : null}
+                  <p>
+                    {!cv.is_current ? (
+                      <ActionButton
+                        run={async () => okData(await makeCurrent({ cvId: cv.cv_id }))}
+                        onDone={refresh}
+                      >
+                        {t('makeCurrent')}
+                      </ActionButton>
+                    ) : null}{' '}
                     <ActionButton
-                      run={async () => okData(await makeCurrent({ cvId: cv.cv_id }))}
-                      onDone={refresh}
+                      run={() => openSignedDownload(() => downloadMyCv(cv.cv_id, NO_STORE))}
                     >
-                      {t('makeCurrent')}
+                      {t('download')}
+                    </ActionButton>{' '}
+                    <ActionButton
+                      run={async () => okData(await remove({ cvId: cv.cv_id }))}
+                      onDone={refresh}
+                      confirm={t('deleteConfirm')}
+                    >
+                      {t('delete')}
                     </ActionButton>
-                  ) : null}{' '}
-                  <ActionButton
-                    run={() => openSignedDownload(() => downloadMyCv(cv.cv_id, NO_STORE))}
-                  >
-                    {t('download')}
-                  </ActionButton>{' '}
-                  <ActionButton
-                    run={async () => okData(await remove({ cvId: cv.cv_id }))}
-                    onDone={refresh}
-                    confirm={t('deleteConfirm')}
-                  >
-                    {t('delete')}
-                  </ActionButton>
-                </p>
-              </article>
-            </CardListItem>
-          ))}
-        </CardList>
-      </section>
-      <CvUpload onUploaded={refresh} />
+                  </p>
+                </article>
+              </CardListItem>
+            ))}
+          </CardList>
+        </section>
+      ) : null}
+      <CvUpload first={cvs.length === 0} onUploaded={refresh} />
     </>
   );
 }
 
-function CvUpload({ onUploaded }: { onUploaded: () => void }) {
+function CvUpload({ first, onUploaded }: { first: boolean; onUploaded: () => void }) {
   const t = useTranslations('profile.cv');
   const guard = useStepUpGuard();
   const idempotency = useIdempotencyKeeper();
@@ -98,25 +98,28 @@ function CvUpload({ onUploaded }: { onUploaded: () => void }) {
   const form = useApiForm(uploadSchema, { file: undefined, make_current: false });
   return (
     <SectionCard aria-labelledby="cv-upload-title">
-      <h2 id="cv-upload-title">{t('uploadTitle')}</h2>
+      <h2 id="cv-upload-title">{first ? t('firstUpload') : t('uploadTitle')}</h2>
+      {first ? <p>{t('firstSharing')}</p> : null}
       <p>{t('limitHint')}</p>
       <ApiForm
         id="cv-upload"
         form={form}
         labels={{ file: t('file'), make_current: t('makeCurrentField') }}
-        submit={({ file, make_current }) =>
-          guard(() =>
+        submit={({ file, make_current }) => {
+          // İlk dosyayı Go kendiliğinden güncel yapar. Gizlenen bir tercihi yeni dosyaya taşıma.
+          const makeCurrent = !first && make_current;
+          return guard(() =>
             uploadAndAttach(
               file,
               'cv',
               async (fileId) => {
-                const body = { file_id: fileId, make_current };
+                const body = { file_id: fileId, make_current: makeCurrent };
                 return okData(await createMyCv(body, { headers: idempotency.headers(body) }));
               },
-              { keeper: uploads.begin(make_current, [file]) },
+              { keeper: uploads.begin(makeCurrent, [file]) },
             ),
-          )
-        }
+          );
+        }}
         onSuccess={() => {
           idempotency.reset();
           form.reset({ file: undefined, make_current: false });
@@ -129,7 +132,7 @@ function CvUpload({ onUploaded }: { onUploaded: () => void }) {
           hint={t('fileHint', { mb: maxMegabytes('cv') })}
           required
         />
-        <CheckboxField name="make_current" />
+        {!first ? <CheckboxField name="make_current" /> : null}
         <SubmitButton>{t('upload')}</SubmitButton>
       </ApiForm>
     </SectionCard>

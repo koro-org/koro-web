@@ -24,13 +24,19 @@ export function CardList({
   ...props
 }: ComponentProps<'ul'> & { columns?: keyof typeof COLUMNS }) {
   return (
-    <ul className={cn('mb-6 grid list-none gap-3 p-0', COLUMNS[columns], className)} {...props} />
+    <ul
+      data-slot="card-list"
+      data-columns={columns}
+      className={cn('mb-6 grid list-none gap-3 p-0', COLUMNS[columns], className)}
+      {...props}
+    />
   );
 }
 
 export function CardListItem({ className, ...props }: ComponentProps<'li'>) {
   return (
     <li
+      data-slot="card-list-item"
       className={cn(
         cardClassName,
         // Kart içi başlık ve paragraflar sıkı: sayfa ölçeğindeki boşluklar kartta küçülür.

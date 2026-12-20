@@ -100,10 +100,16 @@ function DynamicForm({
   const t = useTranslations('registration');
   const form = useApiForm(model.schema, model.defaults);
   const idempotency = useIdempotencyKeeper();
-  const labels = Object.fromEntries(model.fields.map((f) => [f.name, f.label]));
+  const labels = Object.fromEntries(
+    model.fields.map((field) => [
+      field.name,
+      t(field.required ? 'requiredQuestion' : 'optionalQuestion', { question: field.label }),
+    ]),
+  );
   return (
     <ApiForm
       id={`registration-${eventId}`}
+      errorFocus={model.fields.length <= 3 ? 'firstField' : 'summary'}
       form={form}
       labels={labels}
       submit={async (values) => {

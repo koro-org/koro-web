@@ -104,14 +104,9 @@ export function FiltreBos({
 }) {
   const t = useTranslations('koro.panelSayfa');
   return (
-    <div
-      className={cn(
-        'flex flex-col items-center gap-4 rounded-2xl px-6 py-8 text-center ring-1 ring-border ring-inset',
-        className,
-      )}
-    >
-      <UcSes empty className="w-24" />
-      <p className="m-0 text-xl font-bold tracking-[-0.015em]">{title}</p>
+    <div className={cn('flex flex-col items-center gap-3 px-4 py-6 text-center', className)}>
+      <UcSes empty size="sm" />
+      <p className="m-0 panel-baslik-2">{title}</p>
       <Link href={clearHref} className={buttonVariants({ size: 'sm' })}>
         {t('clearFilters')}
       </Link>

@@ -48,8 +48,30 @@ export function zonedTime(timeZone: string, required: boolean) {
   return required ? z.string().min(1).pipe(parsed) : blankAsUndefined(parsed.optional());
 }
 
-export function eventFormSchema(timeZone: string) {
-  return z.object({
+const REGISTRATION_FIELDS = [
+  'capacity',
+  'waitlist_enabled',
+  'registration_mode',
+  'registration_opens_at',
+  'registration_closes_at',
+  'cancel_deadline_at',
+  'checkin_enabled',
+] as const;
+
+export function hasRegistrationSettings(event?: EventDTO) {
+  return Boolean(
+    event?.requires_registration &&
+    (event.capacity ||
+      event.waitlist_enabled ||
+      event.checkin_enabled ||
+      event.registration_opens_at ||
+      event.registration_closes_at ||
+      event.cancel_deadline_at),
+  );
+}
+
+export function eventFormSchema(timeZone: string, event?: EventDTO) {
+  const fields = z.object({
     title: filled(C.title),
     slug: text(C.slug.unwrap()),
     summary: text(C.summary.unwrap()),
@@ -74,7 +96,48 @@ export function eventFormSchema(timeZone: string) {
     is_sensitive_category: z.boolean(),
     cover: optionalFileSchema('event_cover'),
     remove_cover: z.boolean(),
+    confirm_registration_reset: z.boolean().optional(),
+    confirm_link_reset: z.boolean().optional(),
   });
+  // Sadece doğrulamaya giden kopyayı temizle. Kullanıcı geri dönerse formdaki girdileri hazır kalır.
+  return z
+    .preprocess(
+      (input: z.input<typeof fields>) => ({
+        ...input,
+        ...(input.format === 'in_person' ? { online_url: '' } : {}),
+        ...(!input.requires_registration
+          ? {
+              capacity: '',
+              waitlist_enabled: false,
+              checkin_enabled: false,
+              registration_opens_at: '',
+              registration_closes_at: '',
+              cancel_deadline_at: '',
+            }
+          : {}),
+      }),
+      fields,
+    )
+    .superRefine((values, ctx) => {
+      if (
+        !values.requires_registration &&
+        hasRegistrationSettings(event) &&
+        !values.confirm_registration_reset
+      ) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['confirm_registration_reset'],
+          message: FORM_ERROR_KEYS.required,
+        });
+      }
+      if (values.format === 'in_person' && event?.online_url && !values.confirm_link_reset) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['confirm_link_reset'],
+          message: FORM_ERROR_KEYS.required,
+        });
+      }
+    });
 }
 
 export type EventFormSchema = ReturnType<typeof eventFormSchema>;
@@ -189,6 +252,8 @@ export function createEventBody(
 ): EventWriteBody {
   const body: Record<string, unknown> = {};
   for (const key of DIRECT) {
+    if (!values.requires_registration && REGISTRATION_FIELDS.some((field) => field === key))
+      continue;
     const value = values[key];
     if (value !== undefined && value !== '') body[key] = value;
   }
@@ -207,6 +272,12 @@ export function eventPatchBody(
   const clear = new Set<Clearable>();
   const changed = (key: keyof EventFormValues) => Boolean(dirty[key]);
   for (const key of DIRECT) {
+    if (key === 'online_url' && values.format === 'in_person') {
+      if (changed('format') && values.confirm_link_reset) clear.add('online_url');
+      continue;
+    }
+    if (!values.requires_registration && REGISTRATION_FIELDS.some((field) => field === key))
+      continue;
     if (!changed(key)) continue;
     const value = values[key as Direct];
     if (value === undefined || value === '') {
@@ -214,6 +285,18 @@ export function eventPatchBody(
     } else {
       body[key] = value;
     }
+  }
+  // Kayıtlı ayarlar ancak kullanıcı kaldırmayı açıkça onayladıysa değiştirilir.
+  if (
+    changed('requires_registration') &&
+    !values.requires_registration &&
+    values.confirm_registration_reset
+  ) {
+    for (const field of REGISTRATION_FIELDS) {
+      if (isClearable(field)) clear.add(field);
+    }
+    body.waitlist_enabled = false;
+    body.checkin_enabled = false;
   }
   if (changed('description')) {
     const description = textToDescription(values.description);

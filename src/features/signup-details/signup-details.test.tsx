@@ -117,7 +117,7 @@ describe('Kayıt bilgilerinin onayı (BE-269, WEB-150)', () => {
     await renderAs({});
     const user = userEvent.setup();
     await user.type(screen.getByLabelText('Doğum tarihi'), '2004-05-17');
-    await user.click(screen.getByLabelText('Şirketim'));
+    await user.click(screen.getByLabelText('Bir şirketi temsil ediyorum'));
     expect(screen.queryByLabelText('Doğum tarihi')).toBeNull();
     await user.click(screen.getByRole('button', SUBMIT));
     await waitFor(() => expect(calls.bodies).toHaveLength(1));
@@ -141,7 +141,7 @@ describe('Kayıt bilgilerinin onayı (BE-269, WEB-150)', () => {
     );
     await renderAs({ birth_date: '2004-05-17', birth_date_required: false });
     const user = userEvent.setup();
-    await user.click(screen.getByLabelText('Kulübüm'));
+    await user.click(screen.getByLabelText('Bir kulübü temsil ediyorum'));
     await user.click(screen.getByRole('button', SUBMIT));
     expect((await screen.findByRole('alert')).textContent).toContain(
       'Kayıt türün onaylandı, artık değiştirilemez.',

@@ -2,7 +2,7 @@
 
 import { CheckIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { type KeyboardEvent, type ReactNode, useState } from 'react';
+import { type KeyboardEvent, type ReactNode, useEffect, useState } from 'react';
 import { useFormState, useWatch } from 'react-hook-form';
 
 import { ApiForm } from '@/components/forms/api-form';
@@ -25,12 +25,13 @@ import {
 import { problemMessageKey } from '@/lib/api/problems';
 import { withRateLimitMessage } from '@/lib/forms/problem-fields';
 import { useApiForm, useKeyTranslator } from '@/lib/forms/use-api-form';
-import { LOGIN_PATH } from '@/lib/routes';
+import { COMPANY_CREATE_PATH, LOGIN_PATH } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 
 import { REGISTRATION_MINUTES, rememberRegistration } from '../pending-registration';
 import {
   PERSONA_CHOICES,
+  registerAccountSchema,
   registerBody,
   registerFormSchema,
   registrationNotices,
@@ -54,6 +55,8 @@ import { HesapBaglanti, HesapBaslik, HesapMetin } from './hesap';
  * doğrulamasını da tamamlar (BE-097). Parola ipucu yalnız hatada (Go'nun kuralı; sabit sayı yok, BE-237).
  */
 type Step = 'persona' | 'account' | 'details';
+const changeClass =
+  'min-h-11 cursor-pointer bg-transparent p-0 font-semibold text-primary underline underline-offset-3';
 
 export function RegisterForm({
   next,
@@ -72,16 +75,14 @@ export function RegisterForm({
 }) {
   const t = useTranslations('auth');
   const locale = useLocale();
-  const [step, setStepState] = useState<Step>(skipPersona ? 'account' : 'persona');
+  const company = !skipPersona && next === COMPANY_CREATE_PATH;
+  const initial = skipPersona ? 'account' : 'persona';
+  const [step, setStep] = useState<Step>(initial);
   // Adım değişince yeni başlık odak alır (ilk açılışta değil).
   const [moved, setMoved] = useState(false);
-  const setStep = (to: Step) => {
-    setMoved(true);
-    setStepState(to);
-  };
   const [registered, setRegistered] = useState<string>();
   const form = useApiForm(registerFormSchema, {
-    signup_persona: 'student',
+    signup_persona: company ? 'company' : 'student',
     first_name: '',
     last_name: '',
     email: '',
@@ -92,6 +93,56 @@ export function RegisterForm({
   const persona = useWatch({ control: form.control, name: 'signup_persona' });
   const email = useWatch({ control: form.control, name: 'email' });
   const { errors } = useFormState({ control: form.control });
+  const { setValue, clearErrors, getValues } = form;
+  // Bir kitlenin onayını başka bir kitlenin koşullarına taşıma.
+  useEffect(() => {
+    setValue('terms_accepted', false);
+    if (persona !== 'student') setValue('birth_date', '');
+  }, [persona, setValue]);
+
+  // Geçmiş yalnızca adım adını taşır. Adres, parola ve diğer girdiler formun belleğinde kalır.
+  useEffect(() => {
+    if (registered) return;
+    const url = window.location.href;
+    function onHistory(event: PopStateEvent) {
+      if (window.location.href !== url) return;
+      const to = event.state?.koroSignupStep;
+      // İleri ile de boş veya hatalı bir hesap adımını atlama.
+      const canContinue = registerAccountSchema.safeParse(getValues()).success;
+      clearErrors();
+      setMoved(true);
+      if (to === 'details' && canContinue) setStep('details');
+      else setStep(to === 'account' || to === 'details' ? 'account' : initial);
+    }
+    window.addEventListener('popstate', onHistory);
+    return () => window.removeEventListener('popstate', onHistory);
+  }, [clearErrors, getValues, initial, registered]);
+
+  function advance(to: 'account' | 'details') {
+    // Yenilemede form başa döner, geçmiş kaydı ise eski adımı gösterebilir.
+    // İlk ilerlemede Geri'nin bu ziyaretin başlangıcını açmasını sağla.
+    const saved = window.history.state?.koroSignupStep;
+    if (step === initial && saved && saved !== initial) {
+      window.history.replaceState({ ...window.history.state, koroSignupStep: initial }, '');
+    }
+    if (window.history.state?.koroSignupStep !== to) {
+      window.history.pushState({ koroSignupStep: to }, '');
+    }
+    setMoved(true);
+    setStep(to);
+  }
+
+  function previous(to: 'account' | 'persona') {
+    const saved = window.history.state?.koroSignupStep;
+    if (saved === 'account' || saved === 'details') {
+      // Bir sunucu hatası Bilgiler ekranından doğrudan Hesap alanlarına döndürmüş olabilir.
+      window.history.go(to === 'persona' && saved === 'details' ? -2 : -1);
+    } else {
+      clearErrors();
+      setStep(to);
+    }
+  }
+
   const notices = useCurrentNotices(persona);
   const { mutateAsync } = useRegisterAccount();
   const login = next ? { pathname: LOGIN_PATH, query: { next } } : LOGIN_PATH;
@@ -108,7 +159,8 @@ export function RegisterForm({
   }
 
   // Go'nun e-posta/parola hatası 2. adımdayken gelirse alanlar 1. adımda görünür.
-  const current: Step = step === 'details' && (errors.email || errors.password) ? 'account' : step;
+  if (step === 'details' && (errors.email || errors.password)) setStep('account');
+  const current = step;
   const shown = registrationNotices(notices.data ?? []);
   const isStudent = persona === 'student';
   const labels = {
@@ -121,7 +173,7 @@ export function RegisterForm({
     ...(shown.terms && shown.privacy ? { terms_accepted: t('fields.termsAccepted') } : {}),
   };
   const goDetails = async () => {
-    if (await form.trigger(['email', 'password'])) setStep('details');
+    if (await form.trigger(['email', 'password'], { shouldFocus: true })) advance('details');
   };
   // 1. adımda Enter formu göndermez (bütün alanlar denetlenirdi): yalnız "Devam et".
   const onAccountKey = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -141,9 +193,13 @@ export function RegisterForm({
             ? t('register.title')
             : t('register.detailsTitle')}
       </HesapBaslik>
+      {current === 'persona' && company ? (
+        <HesapMetin>{t('register.companyIntro')}</HesapMetin>
+      ) : null}
       {current === 'account' ? intro : null}
       <ApiForm
         id="register"
+        errorFocus={current === 'account' ? 'firstField' : 'summary'}
         form={form}
         labels={labels}
         submit={async (values) => {
@@ -170,15 +226,25 @@ export function RegisterForm({
           <>
             <RadioGroup
               name="signup_persona"
+              hideLegend
+              appearance="liste"
               required
               options={PERSONA_CHOICES.map((value) => ({ value, label: t(`personas.${value}`) }))}
             />
-            <button type="button" className={buttonVariants()} onClick={() => setStep('account')}>
+            <button type="button" className={buttonVariants()} onClick={() => advance('account')}>
               {t('register.continue')}
             </button>
           </>
         ) : current === 'account' ? (
-          <div className="flex flex-col gap-5 [&>div]:mb-0" onKeyDown={onAccountKey}>
+          <div className="flex flex-col gap-6 [&>div]:mb-0" onKeyDown={onAccountKey}>
+            {!skipPersona ? (
+              <div className="-mt-3 flex flex-wrap items-center justify-between gap-x-3 text-[15px] text-muted-foreground">
+                <span className="min-w-40 flex-1">{t(`register.selected.${persona}`)}</span>
+                <button type="button" className={changeClass} onClick={() => previous('persona')}>
+                  {t('register.change')}
+                </button>
+              </div>
+            ) : null}
             <TextField
               name="email"
               type="email"
@@ -196,6 +262,12 @@ export function RegisterForm({
           </div>
         ) : (
           <>
+            <div className="-mt-3 flex flex-wrap items-center justify-between gap-x-3 text-[15px] text-muted-foreground">
+              <span className="min-w-0 [overflow-wrap:anywhere]">{email}</span>
+              <button type="button" className={changeClass} onClick={() => previous('account')}>
+                {t('register.editEmail')}
+              </button>
+            </div>
             <div className="grid grid-cols-2 gap-3 [&>div]:mb-0">
               <TextField name="first_name" autoComplete="given-name" required />
               <TextField name="last_name" autoComplete="family-name" required />
@@ -214,14 +286,13 @@ export function RegisterForm({
           {t('register.haveAccount')} <Link href={login}>{t('register.loginLink')}</Link>
         </HesapBaglanti>
       ) : null}
-      {current === 'persona' ? <HesapBaglanti>{t('register.personaNote')}</HesapBaglanti> : null}
     </>
   );
 }
 
 /**
  * Kayıt adımları (koro-design `Adimlar`): tamamlanan mor + onay işareti, geçerli limon (`aria-current="step"`),
- * sıradaki kesik mandalina çizgi. Durum sözcükle de okunur (ekran okuyucu metni).
+ * sıradaki soluk zemin. Durum sözcükle de okunur (ekran okuyucu metni).
  */
 function Adimlar({ current }: { current: 1 | 2 | 3 }) {
   const t = useTranslations('auth.register.steps');
@@ -229,7 +300,7 @@ function Adimlar({ current }: { current: 1 | 2 | 3 }) {
   return (
     <ol
       aria-label={t('label')}
-      className="relative m-0 flex list-none pb-2 justify-between p-0 before:absolute before:top-[19px] before:right-10 before:left-10 before:h-0.5 before:bg-border before:content-['']"
+      className="m-0 flex list-none items-center justify-between gap-1 p-0 sm:pb-3"
     >
       {names.map((name, i) => {
         const n = i + 1;
@@ -240,19 +311,17 @@ function Adimlar({ current }: { current: 1 | 2 | 3 }) {
             key={name}
             aria-current={now ? 'step' : undefined}
             className={cn(
-              'relative flex w-24 flex-col items-center gap-2.5 text-center text-sm text-muted-foreground',
-              now && 'mt-2 gap-1.5 font-bold text-foreground',
+              'flex flex-col items-center gap-1.5 text-center text-[13px] text-muted-foreground min-[360px]:flex-row sm:gap-2 sm:text-sm',
+              now && 'font-bold text-foreground',
             )}
           >
             <span
               aria-hidden="true"
               className={cn(
-                'box-border flex size-[38px] items-center justify-center rounded-full text-[15px] font-bold',
+                'flex size-6 shrink-0 items-center justify-center rounded-full font-semibold sm:size-7',
                 done && 'bg-koro-mor text-koro-mor-ustu',
-                now && 'size-11 bg-koro-limon text-[17px] text-koro-limon-ustu',
-                !done &&
-                  !now &&
-                  'border-[2.5px] border-dashed border-koro-mandalina bg-card text-foreground',
+                now && 'bg-koro-limon text-koro-limon-ustu',
+                !done && !now && 'bg-secondary',
               )}
             >
               {done ? <CheckIcon className="size-4.5" /> : n}
@@ -315,7 +384,7 @@ function Registered({
 }
 
 /**
- * Çerçeveli kutu (`koro-kayit-formu__riza`): zorunlu kullanım koşulları onayı (metnin bağlantısı etiketin içinde) ve
+ * Zorunlu kullanım koşulları onayı (metnin bağlantısı etiketin içinde) ve
  * aydınlatma metni cümlesi (gösterim; onay kutusu değil). Metinler kişiliğin kitlesiyle herkese açık sayfalarda, yeni
  * sekmede açılır; gösterilen sürümler gövdeye girer. İkisinden biri yoksa kayıt yapılamaz.
  */
@@ -353,7 +422,7 @@ function RegistrationNotices({
   const { privacy, terms } = registrationNotices(query.data);
   if (!privacy || !terms) return <p role="alert">{t('noticesUnavailable')}</p>;
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border-[1.5px] p-4 text-[15px] leading-[22px] has-[[aria-invalid=true]]:border-destructive [&_a]:text-primary [&_a]:underline [&_a]:underline-offset-3 [&_label]:text-[15px] [&>div]:mb-0">
+    <div className="flex flex-col gap-3 text-[15px] leading-[22px] [&_a]:text-primary [&_a]:underline [&_a]:underline-offset-3 [&_label]:text-[15px] [&>div]:mb-0">
       <CheckboxField
         name="terms_accepted"
         required

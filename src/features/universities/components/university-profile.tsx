@@ -20,6 +20,7 @@ import {
   SectionLoading,
   settleSection,
 } from '@/features/public/components/section-states';
+import { withUniversity } from '@/features/public/event-cards';
 import { labelOr } from '@/features/public/labels';
 import { CATEGORY_PARAM, UNIVERSITY_PARAM } from '@/features/public/list-filters';
 import { EVENTS_PATH, universityClubsPath, universityPath } from '@/features/public/paths';
@@ -188,7 +189,9 @@ async function CampusEventSections({
   ]);
   const result = await settleSection(load);
   const today = dayKey(now, AGENDA_TIME_ZONE);
-  const days = result.ok ? groupByDay(result.value.cards, now) : [];
+  const days = result.ok
+    ? groupByDay(withUniversity(result.value.cards, university.shortName), now)
+    : [];
   const moreClass = cn(MORE_LINK, 'col-start-2 row-start-1 justify-self-end md:col-start-3');
   const empty = bosCipler(
     days.map(({ day }) => day),
@@ -216,19 +219,7 @@ async function CampusEventSections({
         {!result.ok ? (
           <SectionError />
         ) : days.length === 0 ? (
-          <BosDurum
-            kind="start"
-            title={t('noEvents')}
-            action={
-              <OrgActions
-                orgId={university.orgId}
-                joinable={false}
-                returnPath={universityPath(university.universityId)}
-                pageOrgIds={[university.orgId]}
-                cardTone="birincil"
-              />
-            }
-          />
+          <BosDurum kind="start" title={t('noEvents')} />
         ) : (
           <>
             <EventDays days={days} today={today} headingLevel={3} />

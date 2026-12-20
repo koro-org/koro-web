@@ -478,7 +478,7 @@ export function KitleKarti({ on, kapsam, href, stats }: KartOrtak & { stats: Com
       etiket={t('etiket')}
       cumle={
         enBuyuk
-          ? t.rich('cumle', {
+          ? t.rich(a.active_segments === 1 ? 'tek' : 'cumle', {
               active,
               n: N,
               sayi: () => (
@@ -492,16 +492,33 @@ export function KitleKarti({ on, kapsam, href, stats }: KartOrtak & { stats: Com
       kapsam={<Kapsam uygulanir={kapsam} />}
       eylem={<Eylem href={href}>{t('eylem')}</Eylem>}
     >
-      <CubukListesi
-        baslik={t('grafik')}
-        baslikGizli
-        tablo={{ ad: t('tablo'), deger: t('tahmin') }}
-        satirlar={a.segments.map((s) => ({
-          anahtar: s.segment_id,
-          ad: s.name,
-          deger: kitleTahmini(s.estimate),
-        }))}
-      />
+      {a.segments.length > 1 ? (
+        <CubukListesi
+          baslik={t('grafik')}
+          baslikGizli
+          tablo={{ ad: t('tablo'), deger: t('tahmin') }}
+          satirlar={a.segments.map((s) => ({
+            anahtar: s.segment_id,
+            ad: s.name,
+            deger: kitleTahmini(s.estimate),
+          }))}
+        />
+      ) : enBuyuk ? (
+        <Ikincil>
+          {enBuyuk.name}
+          {enBuyuk.counted_at ? (
+            <>
+              {' · '}
+              <time dateTime={enBuyuk.counted_at}>
+                {format.dateTime(new Date(enBuyuk.counted_at), {
+                  dateStyle: 'medium',
+                  timeZone: 'Europe/Istanbul',
+                })}
+              </time>
+            </>
+          ) : null}
+        </Ikincil>
+      ) : null}
     </IcgoruKarti>
   );
 }

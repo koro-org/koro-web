@@ -105,6 +105,33 @@ describe('etkinlik formu', () => {
     expect(await screen.findByText('Kaydedildi.')).toBeTruthy();
   });
 
+  it('biçim ve kayıt geçişlerinde gizli alanlar tekrar açıldığında girdiler korunur', async () => {
+    renderWithProviders(<CreateEventForm orgId={ORG} kind="club" />);
+    const user = userEvent.setup();
+    expect(screen.queryByLabelText('Çevrim içi bağlantı')).toBeNull();
+    await user.click(screen.getByLabelText('Hibrit'));
+    await user.type(screen.getByLabelText('Çevrim içi bağlantı'), 'https://example.test/canli');
+    await user.click(screen.getByLabelText('Yüz yüze'));
+    await user.type(screen.getByLabelText('Kontenjan'), '42');
+    await user.click(screen.getByLabelText('Yönetici onayıyla'));
+    await user.click(screen.getByLabelText('Kayıt gerekli'));
+    for (const name of [
+      'Kontenjan',
+      'Otomatik',
+      'Kapıda giriş kontrolü',
+      'Kayıt kapanışı',
+      'Çevrim içi bağlantı',
+    ])
+      expect(screen.queryByLabelText(name)).toBeNull();
+    await user.click(screen.getByLabelText('Kayıt gerekli'));
+    await user.click(screen.getByLabelText('Çevrim içi'));
+    expect((screen.getByLabelText('Çevrim içi bağlantı') as HTMLInputElement).value).toBe(
+      'https://example.test/canli',
+    );
+    expect((screen.getByLabelText('Kontenjan') as HTMLInputElement).value).toBe('42');
+    expect((screen.getByLabelText('Yönetici onayıyla') as HTMLInputElement).checked).toBe(true);
+  });
+
   it('iptal edilmiş etkinlik düzenlenemez', () => {
     renderWithProviders(<EditEventForm orgId={ORG} event={event({ status: 'cancelled' })} />);
     expect(screen.getByText(/değiştirilemez/)).toBeTruthy();

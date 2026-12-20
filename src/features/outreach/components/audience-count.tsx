@@ -5,13 +5,14 @@ import { type ReactNode, useId, useState } from 'react';
 
 import { RetryAfterNote } from '@/components/forms/retry-after-note';
 import { buttonVariants } from '@/components/ui/button';
+import { sameDefinition } from '@/features/segments/definition';
 import { useApiAction } from '@/lib/actions/use-api-action';
 import { countAudience } from '@/lib/api/generated/endpoints/outreach/outreach';
-import type { SegmentDefinitionDTO } from '@/lib/api/generated/model';
+import type { SegmentDefinitionDTO, SegmentDTO } from '@/lib/api/generated/model';
 import { okData } from '@/lib/api/http';
 import { useKeyTranslator } from '@/lib/forms/use-api-form';
 
-import { audienceEstimate, type EstimateText as Estimate } from '../estimate';
+import { audienceEstimate, type EstimateText as Estimate, isClubMembers } from '../estimate';
 import type { ValueFloor } from '../use-value-floor';
 import { EstimateText } from './estimate-text';
 import { RATE_LIMITED, SayimKarti } from './sayim-karti';
@@ -29,6 +30,7 @@ export function AudienceCount({
   variant = 'inline',
   actions,
   empty = false,
+  saved,
 }: {
   orgId: string;
   definition: SegmentDefinitionDTO;
@@ -39,36 +41,42 @@ export function AudienceCount({
   actions?: ReactNode;
   /** Hiç ölçüt seçilmedi: sayılmaz ("En az bir ölçüt seç."). */
   empty?: boolean;
+  saved?: Pick<SegmentDTO, 'definition' | 'count' | 'last_counted_at'>;
 }) {
   const t = useTranslations('outreach.count');
   const { tk } = useKeyTranslator();
   const action = useApiAction();
   const waitId = useId();
-  const [result, setResult] = useState<Estimate>();
-  const [countedFor, setCountedFor] = useState<string>();
-  const key = JSON.stringify(definition);
+  const [last, setLast] = useState<{ definition: SegmentDefinitionDTO; result: Estimate }>();
+  const [attempt, setAttempt] = useState<SegmentDefinitionDTO>();
+  // Sıraları farklı olsa da aynı ölçütler aynı tahmine aittir. Eski bir isteğin sonucu
+  // veya alan hatası, istek sürerken değiştirilmiş bir seçime bağlanmaz.
+  const stored = saved && sameDefinition(saved.definition, definition) ? saved : undefined;
+  const measured = last && sameDefinition(last.definition, definition) ? last.result : undefined;
+  const result = stored ? audienceEstimate(stored.count) : measured;
+  const sameAttempt = attempt && sameDefinition(attempt, definition);
+  const error = sameAttempt || action.errorKey === RATE_LIMITED ? action.errorKey : undefined;
   const run = async () => {
+    if (action.blocked) return;
+    setAttempt(definition);
     const count = async () => okData(await countAudience(orgId, { definition }));
     const outcome = await action.run(() => (floor ? floor.watch(definition, count) : count()));
     if (outcome.ok) {
-      setResult(audienceEstimate(outcome.value));
-      setCountedFor(key);
+      setLast({ definition, result: audienceEstimate(outcome.value) });
     }
   };
   if (variant === 'aside') {
     return (
       <SayimKarti
         empty={empty}
-        pending={action.pending}
-        result={countedFor === key ? result : undefined}
-        unchanged={countedFor === key && result !== undefined}
-        tooSmall={Boolean(floor?.flagged && action.errorKey)}
-        exhausted={action.errorKey === RATE_LIMITED}
-        errorText={
-          action.errorKey && action.errorKey !== RATE_LIMITED && !floor?.flagged
-            ? tk(action.errorKey)
-            : undefined
-        }
+        pending={Boolean(sameAttempt && action.pending)}
+        result={result}
+        saved={Boolean(stored)}
+        countedAt={stored?.last_counted_at}
+        changed={!result && Boolean(saved || last)}
+        tooSmall={Boolean(floor?.flagged && error && error !== RATE_LIMITED)}
+        exhausted={error === RATE_LIMITED}
+        errorText={error && error !== RATE_LIMITED && !floor?.flagged ? tk(error) : undefined}
         blocked={action.blocked}
         wait={<RetryAfterNote id={waitId} left={action.wait} />}
         waitId={action.wait > 0 ? waitId : undefined}
@@ -86,7 +94,11 @@ export function AudienceCount({
         aria-describedby={action.wait > 0 ? waitId : undefined}
         className={buttonVariants({ variant: 'outline' })}
       >
-        {action.pending ? t('counting') : t('count')}
+        {action.pending
+          ? t('counting')
+          : isClubMembers(definition, orgId)
+            ? t('members')
+            : t('count')}
       </button>
       <RetryAfterNote id={waitId} left={action.wait} />
       <p>{t('hint')}</p>
@@ -98,7 +110,7 @@ export function AudienceCount({
           </>
         ) : null}
       </p>
-      {action.errorKey ? <p role="alert">{tk(action.errorKey)}</p> : null}
+      {error ? <p role="alert">{tk(error)}</p> : null}
     </div>
   );
 }

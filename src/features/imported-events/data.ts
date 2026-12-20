@@ -40,7 +40,7 @@ export async function loadImportedEvents(
   const page = await fetchPublic<ImportedEventList>(getListImportedEventsUrl({ ...query, limit }), {
     missing: LIST_MISSING,
   });
-  return page ? toImportedEventViews(page.items) : [];
+  return page ? toImportedEventViews(page.items, serverEnv().KORO_PUBLIC_MEDIA_ORIGIN) : [];
 }
 
 /**

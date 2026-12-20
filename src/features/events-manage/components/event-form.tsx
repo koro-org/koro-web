@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { Fragment, useMemo, useState } from 'react';
+import { useWatch } from 'react-hook-form';
 
 import { ApiForm } from '@/components/forms/api-form';
 import {
@@ -37,6 +38,8 @@ import {
   eventDefaults,
   eventFormSchema,
   eventPatchBody,
+  type EventFormInput,
+  hasRegistrationSettings,
   newEventDefaults,
   REGISTRATION_MODES,
 } from '../event-form-model';
@@ -75,6 +78,8 @@ function useEventLabels() {
     is_sensitive_category: t('sensitiveCategory'),
     cover: t('cover'),
     remove_cover: t('removeCover'),
+    confirm_link_reset: t('confirmLinkReset'),
+    confirm_registration_reset: t('confirmRegistrationReset'),
   };
 }
 
@@ -185,13 +190,15 @@ function EditForm({
   const guard = useStepUpGuard();
   const [saved, setSaved] = useState(false);
   const timeZone = event.display_timezone;
-  const schema = useMemo(() => eventFormSchema(timeZone), [timeZone]);
+  const schema = useMemo(() => eventFormSchema(timeZone, event), [timeZone, event]);
   const initial = useMemo(() => eventDefaults(event), [event]);
   const form = useApiForm(schema, initial.values);
   const labels = useEventLabels();
+  const { isDirty, dirtyFields } = form.formState;
   return (
     <>
-      <SavedStatus saved={saved} />
+      <SavedStatus saved={saved && !isDirty} />
+      {isDirty && event.status === 'draft' ? <p role="status">{t('unsavedDraft')}</p> : null}
       {event.status === 'published' ? <p>{t('publishedNote')}</p> : null}
       <ApiForm
         id="event-edit"
@@ -200,7 +207,7 @@ function EditForm({
         submit={(values) =>
           guard(async () => {
             setSaved(false);
-            const body = eventPatchBody(values, form.formState.dirtyFields, universityId);
+            const body = eventPatchBody(values, dirtyFields, universityId);
             const patch = async (coverFileId?: string) =>
               okData(
                 await version.send((headers) =>
@@ -216,14 +223,15 @@ function EditForm({
               : patch();
           })
         }
-        onSuccess={() => {
-          form.reset({ ...form.getValues(), cover: undefined, remove_cover: false });
+        onSuccess={(updated) => {
+          form.reset(eventDefaults(updated).values);
           setSaved(true);
           router.refresh();
         }}
       >
         <EventFields
           timeZone={timeZone}
+          event={event}
           richDescription={!initial.plainDescription}
           coverUrl={coverUrl}
           hasCover={Boolean(event.cover_file_id)}
@@ -235,11 +243,13 @@ function EditForm({
 }
 
 function EventFields({
+  event,
   timeZone,
   richDescription = false,
   coverUrl,
   hasCover = false,
 }: {
+  event?: EventDTO;
   timeZone: string;
   richDescription?: boolean;
   coverUrl?: string;
@@ -247,12 +257,18 @@ function EventFields({
 }) {
   const t = useTranslations('eventsManage.form');
   const tEvents = useTranslations('events');
-  const timeHint = t('timeHint', { timeZone });
+  const [format, requiresRegistration] = useWatch<
+    EventFormInput,
+    ['format', 'requires_registration']
+  >({ name: ['format', 'requires_registration'] });
   return (
     <>
       <fieldset>
         <legend>{t('basics')}</legend>
         <TextField name="title" required />
+        <p className="text-sm text-muted-foreground">{t('timeHint', { timeZone })}</p>
+        <TextField name="starts_at" type="datetime-local" required />
+        <TextField name="ends_at" type="datetime-local" required />
         <TextField name="slug" spellCheck={false} autoCapitalize="off" hint={t('slugHint')} />
         <TextAreaField name="summary" rows={2} />
         <TextAreaField
@@ -272,9 +288,8 @@ function EventFields({
       </fieldset>
       <fieldset>
         <legend>{t('timeAndPlace')}</legend>
-        <TextField name="starts_at" type="datetime-local" hint={timeHint} required />
-        <TextField name="ends_at" type="datetime-local" hint={timeHint} required />
         <RadioGroup
+          appearance="satir"
           name="format"
           options={EVENT_FORMATS.map((value) => ({ value, label: tEvents(`formats.${value}`) }))}
           required
@@ -282,32 +297,42 @@ function EventFields({
         <TextField name="location_name" />
         <TextField name="address" autoComplete="street-address" />
         <TextField name="city" autoComplete="address-level2" />
-        <TextField
-          name="online_url"
-          type="url"
-          inputMode="url"
-          spellCheck={false}
-          hint={t('onlineUrlHint')}
-        />
+        {format !== 'in_person' ? (
+          <TextField
+            name="online_url"
+            type="url"
+            inputMode="url"
+            spellCheck={false}
+            hint={t('onlineUrlHint')}
+          />
+        ) : event?.online_url ? (
+          <CheckboxField name="confirm_link_reset" required />
+        ) : null}
       </fieldset>
       <fieldset>
         <legend>{t('registrationGroup')}</legend>
         <CheckboxField name="requires_registration" />
-        <RadioGroup
-          name="registration_mode"
-          options={REGISTRATION_MODES.map((value) => ({
-            value,
-            label: t(`registrationModes.${value}`),
-            description: t(`registrationModeDescriptions.${value}`),
-          }))}
-          required
-        />
-        <TextField name="capacity" type="number" inputMode="numeric" hint={t('capacityHint')} />
-        <CheckboxField name="waitlist_enabled" />
-        <TextField name="registration_opens_at" type="datetime-local" hint={timeHint} />
-        <TextField name="registration_closes_at" type="datetime-local" hint={timeHint} />
-        <TextField name="cancel_deadline_at" type="datetime-local" hint={timeHint} />
-        <CheckboxField name="checkin_enabled" hint={t('checkinHint')} />
+        {requiresRegistration ? (
+          <>
+            <RadioGroup
+              name="registration_mode"
+              options={REGISTRATION_MODES.map((value) => ({
+                value,
+                label: t(`registrationModes.${value}`),
+                description: t(`registrationModeDescriptions.${value}`),
+              }))}
+              required
+            />
+            <TextField name="capacity" type="number" inputMode="numeric" hint={t('capacityHint')} />
+            <CheckboxField name="waitlist_enabled" />
+            <TextField name="registration_opens_at" type="datetime-local" />
+            <TextField name="registration_closes_at" type="datetime-local" />
+            <TextField name="cancel_deadline_at" type="datetime-local" />
+            <CheckboxField name="checkin_enabled" hint={t('checkinHint')} />
+          </>
+        ) : hasRegistrationSettings(event) ? (
+          <CheckboxField name="confirm_registration_reset" required />
+        ) : null}
       </fieldset>
       <fieldset>
         <legend>{t('visibilityGroup')}</legend>

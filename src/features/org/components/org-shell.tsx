@@ -47,6 +47,7 @@ export async function OrgShell({ ctx, children }: { ctx: OrgContext; children: R
   ]);
   const visible = orgNav(ctx.kind, ctx.role, ctx.paths, {
     commerce,
+    platformAdmin: ctx.platformAdmin,
     suspended: ctx.org.status === 'suspended',
   });
   const navLabel = (entry: OrgNavItem, label: string) =>
@@ -55,6 +56,9 @@ export async function OrgShell({ ctx, children }: { ctx: OrgContext; children: R
     key: entry.key,
     href: entry.href,
     label: navLabel(entry, tNav(`items.${entry.key}`)),
+    ...(ctx.kind === 'university' && entry.tabs[0]?.key === 'offeringApprovals'
+      ? { aliases: [tNav('tabs.offeringApprovals'), tNav('offeringSearch')] }
+      : {}),
     suspended: entry.suspended,
     icon: entry.icon,
     ...(entry.exact ? { exact: true } : {}),

@@ -6,7 +6,7 @@ import { Amblem } from '@/components/koro/kulup-karti';
 import { TakvimYapragi } from '@/components/koro/takvim-yapragi';
 import { buttonVariants } from '@/components/ui/button';
 import { RichText } from '@/features/events/components/rich-text';
-import { toRichBlocks } from '@/features/events/rich-text';
+import { type RichBlock, toRichBlocks } from '@/features/events/rich-text';
 import { DurumCipi } from '@/features/me/components/site-page';
 import { shortTime } from '@/features/me/short-time';
 import { labelOr } from '@/features/public/labels';
@@ -19,6 +19,32 @@ import { cn } from '@/lib/utils';
 import { formatCalendarDay } from '../calendar-day';
 import { postTitle } from '../seo';
 import { type PostHideMode, PostReaderActions } from './post-reader-actions';
+
+/** Düz, tek paragraflık duyuruda başlık aynı metnin kopyasıysa tam metni bağlantı olarak tut.
+ * Kısa girişler, farklı başlıklar, zengin içerik ve bağlantılar aynen kalır. */
+function repeatedTitle(post: PostDTO, blocks: RichBlock[]): string | undefined {
+  const [paragraph] = blocks;
+  if (
+    post.kind !== 'text' ||
+    !post.title ||
+    blocks.length !== 1 ||
+    paragraph?.type !== 'paragraph' ||
+    paragraph.content.length !== 1
+  )
+    return;
+  const [line] = paragraph.content;
+  if (line?.type !== 'text' || line.bold || line.italic || line.href) return;
+  if (line.text === post.title) return line.text;
+  const prefix = post.title.replace(/(?:\.\.\.|…)$/, '');
+  if (
+    prefix !== post.title &&
+    prefix.includes(' ') &&
+    prefix.length > line.text.length / 2 &&
+    line.text.length > prefix.length &&
+    line.text.startsWith(prefix)
+  )
+    return line.text;
+}
 
 /**
  * Akış gönderileri (koro-design B10 `koro-akis-liste`, WEB-111; `getFeed`, `listMySavedPosts`, `listMyHiddenPosts`):
@@ -93,6 +119,8 @@ export async function PostArticle({
   const titleId = `post-${post.post_id}`;
   const Heading = `h${headingLevel}` as const;
   const body = toRichBlocks(post.body_json);
+  const repeated = repeatedTitle(post, body);
+  const title = repeated ?? postTitle(post);
   const opportunity = post.opportunity;
   const applyUrl = safeExternalUrl(opportunity?.external_url);
   const when = post.published_at ? shortTime(post.published_at, new Date()) : undefined;
@@ -159,14 +187,14 @@ export async function PostArticle({
             href={postPath(post.post_id)}
             className="text-foreground no-underline hover:underline"
           >
-            {postTitle(post)}
+            {title}
           </Link>
         ) : (
-          postTitle(post)
+          title
         )}
       </Heading>
       {badges}
-      {body.length > 0 ? <RichText blocks={body} /> : null}
+      {!repeated && body.length > 0 ? <RichText blocks={body} /> : null}
       {post.media.length > 0 ? (
         <ul aria-label={t('media')} className="sr-only">
           {post.media.map((m) => (

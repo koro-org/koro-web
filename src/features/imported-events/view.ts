@@ -73,9 +73,12 @@ export function toImportedEventView(
   };
 }
 
-export function toImportedEventViews(items: readonly ImportedEventDTO[]): ImportedEventView[] {
+export function toImportedEventViews(
+  items: readonly ImportedEventDTO[],
+  mediaOrigin?: string,
+): ImportedEventView[] {
   return items.flatMap((dto) => {
-    const view = toImportedEventView(dto);
+    const view = toImportedEventView(dto, mediaOrigin);
     return view ? [view] : [];
   });
 }

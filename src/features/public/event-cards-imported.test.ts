@@ -43,11 +43,15 @@ describe('importedEventKart (WEB-098)', () => {
       allDay: true,
       organizer: { name: 'YTÜ Robotik' },
       coverSeed: 'ytu-robotik',
-      coverLabel: 'YTÜ Robotik',
       source: { kind: 'instagram', url: 'https://www.instagram.com/p/abc/' },
     });
     expect(importedEventKart(club, { organizer: false })).not.toHaveProperty('organizer');
     expect(importedEventKart(club)).not.toHaveProperty('place');
+  });
+
+  it('toplanan kayıtta public afiş varsa yedek kadrajın önüne geçer', () => {
+    const imageUrl = 'https://media.example/koro-public/imported/ab12.webp';
+    expect(importedEventKart({ ...view, imageUrl }).imageUrl).toBe(imageUrl);
   });
 
   it('Koro ve toplanan kartı tek sırada birleşir; aynı kimlik iki türde ayrı kayıttır', () => {

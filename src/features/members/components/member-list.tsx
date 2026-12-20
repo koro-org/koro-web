@@ -23,7 +23,7 @@ import {
 import type { ListOrgMembersParams, MemberDTO, MemberList } from '@/lib/api/generated/model';
 import { useCursorPages } from '@/lib/api/cursor-pages';
 import { okData } from '@/lib/api/http';
-import { orgPanelPaths, type PanelKind } from '@/lib/routes';
+import { MEMBERSHIPS_PATH, orgPanelPaths, type PanelKind } from '@/lib/routes';
 
 import { ORG_PAGE_SIZE } from '@/features/org/list';
 
@@ -81,6 +81,7 @@ function MemberRow({
 }) {
   const t = useTranslations('members');
   const tRoles = useTranslations('org.roles');
+  const tUni = useTranslations('university.members');
   const format = useFormatter();
   const router = useRouter();
   const refresh = () => router.refresh();
@@ -89,9 +90,12 @@ function MemberRow({
   const since = member.status === 'pending' ? member.requested_at : member.joined_at;
   const id = member.membership_id;
   const actions = memberActions(kind, actor, member.role);
+  const self = kind === 'university' && !!actor.userId && actor.userId === member.user.user_id;
   return (
     <article aria-labelledby={titleId}>
-      <h3 id={titleId}>{name}</h3>
+      <h3 id={titleId}>
+        {name} {self ? <Badge variant="secondary">{tUni('you')}</Badge> : null}
+      </h3>
       <DescriptionList>
         <dt>{t('role')}</dt>
         <dd>
@@ -138,7 +142,16 @@ function MemberRow({
               <Link href={orgPanelPaths(kind, orgId).member(id)}>{t('cardLink', { name })}</Link>
             </LinkRow>
           ) : null}
-          {actions.roles.length > 0 || actions.remove ? (
+          {/* Kendi görevi kişisel üyeliklerden bırakılır. Yönetici çıkarma işlemi ayrı kaydedilir. */}
+          {self && member.role === 'university_rep' ? (
+            <>
+              <p className="text-sm text-muted-foreground">{tUni('leaveNote')}</p>
+              <LinkRow>
+                <Link href={MEMBERSHIPS_PATH}>{tUni('memberships')}</Link>
+              </LinkRow>
+            </>
+          ) : null}
+          {!self && (actions.roles.length > 0 || actions.remove) ? (
             <ActionBar className="my-0">
               {actions.roles.map((role) => (
                 <ActionButton

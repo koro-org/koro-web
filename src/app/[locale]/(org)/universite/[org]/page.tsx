@@ -8,17 +8,19 @@ import {
   YalinKart,
 } from '@/components/koro/panel/panel-p2';
 import { panelKartClassName } from '@/components/koro/panel/sayfa';
-import { actionBarClassName } from '@/components/ui/action-bar';
-import { buttonVariants } from '@/components/ui/button';
 import { DescriptionList } from '@/components/ui/description-list';
-import { LinkRow } from '@/components/ui/link-row';
+import { LinkList } from '@/components/ui/link-row';
 import { orgTitle } from '@/features/org/metadata';
+import { universityPlatformHint } from '@/features/org/roles';
 import { guardOrgPage } from '@/features/org/server/guard';
 import { openOrgPage, type OrgRouteParams } from '@/features/org/server/context';
-import { type SearchParams, STATUS_PARAM } from '@/features/org/list';
+import type { SearchParams } from '@/features/org/list';
 import { todayIn } from '@/features/audit/filters';
 import { StatsRangeForm } from '@/features/stats/components/parts';
-import { UniversityStatsView } from '@/features/stats/components/university-stats';
+import {
+  UniversityPending,
+  UniversityStatsView,
+} from '@/features/stats/components/university-stats';
 import { isFiltered, NO_FILTERS, statsFilters } from '@/features/stats/filters';
 import { statsRange } from '@/features/stats/range';
 import {
@@ -78,12 +80,37 @@ export default async function Page({
       stats && record ? await universityFilterSet(options, stats, range) : undefined;
     const paths = universityPanelPaths(ctx.paths.home);
     const rep = ctx.management && ctx.role !== 'career_staff';
+    const selectedClub = stats?.applied.club_id;
     return (
       <main id="main">
         <PanelSayfa>
           <PanelBaslik>{t('title', { name: ctx.org.name })}</PanelBaslik>
           <KartAkisi className="*:my-0">
+            <UniversityPending
+              pending={stats?.data.pending}
+              links={ctx.role === 'university_rep' ? paths : undefined}
+            />
             <YalinKart className="gap-4 *:my-0">
+              <LinkList className="flex flex-wrap gap-x-5">
+                <li>
+                  <Link href={paths.clubs}>{t('clubs')}</Link>
+                </li>
+                {rep ? (
+                  <>
+                    <li>
+                      <Link href={ctx.paths.members}>{t('members')}</Link>
+                    </li>
+                    <li>
+                      <Link href={paths.audit}>{t('audit')}</Link>
+                    </li>
+                  </>
+                ) : null}
+                {universityPlatformHint(ctx.role, ctx.platformAdmin) ? (
+                  <li>
+                    <Link href={ctx.paths.invitations}>{t('invitations')}</Link>
+                  </li>
+                ) : null}
+              </LinkList>
               {record ? (
                 <DescriptionList>
                   {record.short_name ? (
@@ -99,55 +126,6 @@ export default async function Page({
                 </DescriptionList>
               ) : (
                 <Ikincil>{t('noRecord')}</Ikincil>
-              )}
-              {rep ? (
-                <ul className={actionBarClassName}>
-                  <li>
-                    <Link
-                      className={buttonVariants({ variant: 'outline' })}
-                      href={paths.offeringApprovals}
-                    >
-                      {t('offeringApprovals')}
-                    </Link>
-                  </li>
-                  <li>
-                    <Link
-                      className={buttonVariants({ variant: 'outline' })}
-                      href={{ pathname: paths.clubClaims, query: { [STATUS_PARAM]: 'pending' } }}
-                    >
-                      {t('clubClaims')}
-                    </Link>
-                  </li>
-                  <li>
-                    <Link className={buttonVariants({ variant: 'outline' })} href={paths.clubs}>
-                      {t('clubs')}
-                    </Link>
-                  </li>
-                  <li>
-                    <Link
-                      className={buttonVariants({ variant: 'outline' })}
-                      href={ctx.paths.members}
-                    >
-                      {t('members')}
-                    </Link>
-                  </li>
-                  <li>
-                    <Link className={buttonVariants({ variant: 'outline' })} href={paths.audit}>
-                      {t('audit')}
-                    </Link>
-                  </li>
-                </ul>
-              ) : (
-                <LinkRow>
-                  <Link href={paths.clubs}>{t('clubs')}</Link>
-                </LinkRow>
-              )}
-              {ctx.platformAdmin ? (
-                <LinkRow>
-                  <Link href={ctx.paths.invitations}>{t('invitations')}</Link>
-                </LinkRow>
-              ) : (
-                <Ikincil>{t('invitationsByPlatform')}</Ikincil>
               )}
             </YalinKart>
             {stats ? (
@@ -168,13 +146,9 @@ export default async function Page({
                   faculties={new Map(options.faculties?.map((f) => [f.value, f.label]))}
                   filtered={{
                     students: isFiltered(stats.applied, ['faculty_id', 'department_id']),
-                    clubs: isFiltered(stats.applied, ['club_id']),
+                    clubs: Boolean(selectedClub),
                   }}
-                  links={
-                    rep
-                      ? { clubClaims: paths.clubClaims, offeringApprovals: paths.offeringApprovals }
-                      : undefined
-                  }
+                  clubName={options.clubs?.find((club) => club.value === selectedClub)?.label}
                 />
               </>
             ) : null}
