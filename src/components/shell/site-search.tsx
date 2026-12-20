@@ -1,10 +1,16 @@
 import { SearchIcon } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
 
-import { aramaGonderClass, aramaSimgesiClass } from '@/components/koro/arama-alani';
+import {
+  ARAMA_HASH,
+  aramaGirdisiClass,
+  aramaGonderClass,
+  aramaSimgesiClass,
+} from '@/components/koro/arama-alani';
+import { AramaBaglantisi } from '@/components/koro/arama-odagi';
 import { EVENTS_PATH } from '@/features/public/paths';
 import { SEARCH_MIN_LENGTH, SEARCH_PARAM } from '@/features/public/list-filters';
-import { getPathname, Link } from '@/i18n/navigation';
+import { getPathname } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
 import { listEventsQueryQMax } from '@/lib/api/generated/zod/events/events.zod';
 import { cn } from '@/lib/utils';
@@ -39,7 +45,10 @@ export async function SiteSearch() {
         minLength={SEARCH_MIN_LENGTH}
         maxLength={listEventsQueryQMax}
         autoComplete="off"
-        className="h-12 w-full rounded-full border-[1.5px] border-input bg-card pr-4 pl-13 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-search-cancel-button]:hidden"
+        className={cn(
+          'h-12 w-full rounded-full border-[1.5px] border-input bg-card pr-4 pl-13 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-search-cancel-button]:hidden',
+          aramaGirdisiClass,
+        )}
       />
       <SearchIcon aria-hidden="true" className={cn(aramaSimgesiClass, 'left-4.5')} />
       <button type="submit" className={aramaGonderClass}>
@@ -50,14 +59,16 @@ export async function SiteSearch() {
 }
 
 /**
- * Üst çubuğun "Ara" düğmesi (koro-design `koro-ust-cubuk__ara-dugme`): etkinlik listesine gider (listenin kendi arama
- * alanı orada). Oturumlu çubukta her genişlikte; oturumsuzda 1024 px altında ve vitrinli sayfada (arama kutusunun yerine).
+ * Üst çubuğun "Ara" düğmesi (koro-design `koro-ust-cubuk__ara-dugme`): sayfada birincil arama alanı varsa (etkinlik,
+ * kulüp listesi, ana sayfa vitrini) onu odaklar; yoksa etkinlik listesini `#ara` ile açar ve arama alanı odaklanır
+ * (WEB-181, `mobil-ara`; `AramaBaglantisi`). Oturumlu çubukta her genişlikte; oturumsuzda 1024 px altında ve vitrinli
+ * sayfada (arama kutusunun yerine).
  */
 export async function SiteSearchButton({ signedIn }: { signedIn: boolean }) {
   const t = await getTranslations('site.search');
   return (
-    <Link
-      href={EVENTS_PATH}
+    <AramaBaglantisi
+      href={`${EVENTS_PATH}#${ARAMA_HASH}`}
       aria-label={t('submit')}
       className={cn(
         siteIconButtonClass,
@@ -65,6 +76,6 @@ export async function SiteSearchButton({ signedIn }: { signedIn: boolean }) {
       )}
     >
       <SearchIcon aria-hidden="true" />
-    </Link>
+    </AramaBaglantisi>
   );
 }

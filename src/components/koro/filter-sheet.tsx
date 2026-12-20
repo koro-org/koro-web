@@ -97,7 +97,8 @@ export function FilterPanelField({
  * "Filtre (n)" düğmesi ve penceresi (koro-design S1 `#filtre-sheet`, `KoroSheet`): bütün alanlar görünür etiketle,
  * altta "Filtreleri temizle" (filtresiz liste) ve "Sonuçları göster" (gönder; sonuç sayısı yok: liste uçları toplam
  * döndürmez). Pencerenin kendi GET formu vardır (`FORM_ID`; içerik `<body>`'ye taşındığından alanlar `form`
- * özniteliğiyle bağlanır); aramanın, tarih çipinin ve düzenlenmeyen süzgeçlerin değeri gizli alanla taşınır (`keep`).
+ * özniteliğiyle bağlanır); aramanın, tarih çipinin ve düzenlenmeyen süzgeçlerin değeri gizli alanla taşınır (`keep`); ana kutuda yazılmış
+ * ama gönderilmemiş arama metni gönderimde onun yerini alır (`draft`).
  * Sunucu bileşeni; JS'siz düğme pencere açmaz: `FilterBar` onu gizler, alanları "Filtreler" bölmesinde gösterir.
  */
 export function FilterSheet({
@@ -106,9 +107,12 @@ export function FilterSheet({
   fields,
   active,
   keep,
+  draft,
 }: {
   path: string;
   dateParam: string;
+  /** Ana formdaki arama kutusu: yazılmış ama gönderilmemiş metin pencerenin gönderimine girer (WEB-181, E7). */
+  draft?: { name: string; inputId: string };
   fields: readonly FilterField[];
   /** Değeri olan alan sayısı: "Filtre (2)". */
   active: number;
@@ -143,7 +147,7 @@ export function FilterSheet({
         }
       >
         <form id={FORM_ID} method="get" aria-label={t('sheet')} className="contents">
-          <FilterAutoSubmit dateParam={dateParam} />
+          <FilterAutoSubmit dateParam={dateParam} draft={draft} />
           {Object.entries(keep).map(([name, value]) => (
             <input key={name} type="hidden" name={name} value={value} />
           ))}

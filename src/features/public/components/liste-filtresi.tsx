@@ -2,7 +2,14 @@ import { ChevronDownIcon, SearchIcon } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 
-import { aramaGonderClass, aramaSimgesiClass } from '@/components/koro/arama-alani';
+import {
+  aramaGirdisiClass,
+  aramaGonderClass,
+  aramaHedefiProps,
+  aramaSimgesiClass,
+} from '@/components/koro/arama-alani';
+import { AramaHedefi } from '@/components/koro/arama-odagi';
+import { AramaTaslagi } from '@/components/koro/arama-taslagi';
 import { CipBaglanti, CipGrubu } from '@/components/koro/cip';
 import { FilterAutoSubmit } from '@/components/koro/filter-auto-submit';
 import { compactQuery, withParam } from '@/components/koro/filter-query';
@@ -38,7 +45,7 @@ export const CHIP_LIMIT = 12;
 
 const fieldId = (name: string) => `liste-${name}`;
 
-const aramaGirdisiClass =
+const listeAramaGirdisiClass =
   'h-12 w-full rounded-full border-[1.5px] border-input bg-card pr-4 pl-12 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-search-cancel-button]:hidden';
 
 function AramaAlani({
@@ -55,8 +62,10 @@ function AramaAlani({
       <label htmlFor={fieldId(search.name)} className="sr-only">
         {search.label}
       </label>
+      <AramaHedefi />
       <input
         id={fieldId(search.name)}
+        {...aramaHedefiProps}
         type="search"
         name={search.name}
         defaultValue={search.value ?? ''}
@@ -65,7 +74,7 @@ function AramaAlani({
         maxLength={search.maxLength}
         autoComplete="off"
         enterKeyHint="search"
-        className={aramaGirdisiClass}
+        className={cn(listeAramaGirdisiClass, aramaGirdisiClass)}
       />
       <SearchIcon aria-hidden="true" className={cn(aramaSimgesiClass, 'left-4')} />
       <button type="submit" className={aramaGonderClass}>
@@ -180,6 +189,9 @@ export async function ListeFiltresi({
       ) : (
         <>
           {selectGroups.length > 0 ? <FilterAutoSubmit /> : null}
+          {chipGroups.length > 0 ? (
+            <AramaTaslagi name={search.name} inputId={fieldId(search.name)} />
+          ) : null}
           {chipGroups.map((group) =>
             group.value ? (
               <input key={group.name} type="hidden" name={group.name} value={group.value} />

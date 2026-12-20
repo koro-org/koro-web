@@ -82,14 +82,15 @@ async function collect(
 }
 
 /**
- * Toplanan etkinlikler keşfin ikincil kaynağıdır: Go hatası (5xx, ağ, 4xx) listeyi düşürmez, yalnız o kaynak boş kalır.
- * Next'in iç sinyalleri yeniden fırlar.
+ * Toplanan etkinlikler keşfin ikincil kaynağıdır: Go hatası (5xx, ağ, 4xx) listeyi düşürmez, yalnız o kaynak boş kalır
+ * (`onError` bunu bildirir). Next'in iç sinyalleri yeniden fırlar.
  */
-async function optional<T>(load: () => Promise<T>, fallback: T): Promise<T> {
+async function optional<T>(load: () => Promise<T>, fallback: T, onError?: () => void): Promise<T> {
   try {
     return await load();
   } catch (err) {
     unstable_rethrow(err);
+    onError?.();
     return fallback;
   }
 }
@@ -109,7 +110,18 @@ const koroQueryOf = (
   ...(orgIds ? { org_id: orgIds } : {}),
 });
 
-export type EventAgenda = { events: EtkinlikKartiVerisi[]; hasMore: boolean };
+/**
+ * Toplanan etkinliklerin bu listedeki durumu (WEB-181, R-008 E5): `included` okundu (boş olabilir); `excluded` süzgeç
+ * toplanan etkinliğin bilmediği bir ölçüt taşıyor (arama, kategori, biçim, şehir, kulüp), kaynak sorulmadı;
+ * `failed` kaynak okunamadı (5xx, ağ), liste yalnız Koro etkinlikleriyle açıldı.
+ */
+export type ImportedScope = 'included' | 'excluded' | 'failed';
+
+export type EventAgenda = {
+  events: EtkinlikKartiVerisi[];
+  hasMore: boolean;
+  imported: ImportedScope;
+};
 
 /**
  * Keşif listesinin penceresi (WEB-098): Koro etkinlikleri (`listEvents`, `starts_from`/`starts_to` gün olarak) ve
@@ -117,7 +129,7 @@ export type EventAgenda = { events: EtkinlikKartiVerisi[]; hasMore: boolean };
  * `importedQueryOf`) aynı gün aralığında okunur, kartlara eşlenir ve birleşir. Go `listEvents` bitenleri yalnız
  * iki tarih de yoksa eler. Bugünden başlayan pencerede bu varsayılan kullanılır, üst sınır sıralı okumada uygulanır.
  * `hasMore`: pencerenin ardında (kullanıcının bitişine kadar) iki kaynaktan birinde etkinlik var mı (tek
- * kayıtlık yoklama). Koro listesi okunamazsa (4xx) `null`: sayfa 404 olur (eski liste davranışı).
+ * kayıtlık yoklama). `imported`: toplanan etkinliklerin bu okumaya girip girmediği (`ImportedScope`). Koro listesi okunamazsa (4xx) `null`: sayfa 404 olur (eski liste davranışı).
  *
  * Kulüp filtresi adı `listClubs` ile org kimliğine çevrilir; eşleşen kulüp yoksa Koro tarafı boş.
  */
@@ -134,6 +146,7 @@ export async function loadEventAgenda(
   const skipKoro = orgIds?.length === 0;
   const pageSize = Math.min(limit ?? PAGE_LIMIT, PAGE_LIMIT);
 
+  const importedState = { failed: false };
   const [koroCards, importedCards] = await Promise.all([
     skipKoro
       ? []
@@ -150,13 +163,25 @@ export async function loadEventAgenda(
       ? optional(
           () => collect(window, limit, (cursor) => loadImportedPage(imported, cursor, pageSize)),
           [],
+          () => {
+            importedState.failed = true;
+          },
         )
       : [],
   ]);
   if (!koroCards) return null;
   const events = sortEventCards([...koroCards, ...(importedCards ?? [])]).slice(0, limit);
-  if (!probe || window.bounded) return { events, hasMore: false };
-  return { events, hasMore: await hasMoreAfter(filters, window, orgIds, skipKoro) };
+  const scope: ImportedScope = !imported
+    ? 'excluded'
+    : importedState.failed
+      ? 'failed'
+      : 'included';
+  if (!probe || window.bounded) return { events, hasMore: false, imported: scope };
+  return {
+    events,
+    hasMore: await hasMoreAfter(filters, window, orgIds, skipKoro),
+    imported: scope,
+  };
 }
 
 /** Pencerenin ertesi gününden (kullanıcının bitişine kadar) tek kayıtlık yoklama; hata "yok" sayılır. */

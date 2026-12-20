@@ -2,22 +2,33 @@
 
 import { useEffect, useRef } from 'react';
 
+import { aramaTaslagi } from './arama-taslagi';
+
 /**
  * JS açıkken filtre çubuğunun satır içi `<select data-auto-submit>`'leri seçilince formu gönderir (DS `Cip`: "Uygula"
  * yok). JS'siz form aynı kalır ("Ara" düğmesi). Kendisi görünmez bir işaretçidir, formu `closest('form')` ile bulur.
  * `dropEmpty`: boş alanlar ("Tüm …" seçimi, boş arama) adrese yazılmaz (`?ara=x&sehir=&tur=` yerine `?ara=x`).
+ * `draft`: başka formdaki arama kutusunda yazılmış ama gönderilmemiş metin bu formun gönderimine girer (filtre
+ * penceresi; WEB-181, R-008 E7); gizli alanla taşınan eski aramanın yerini alır.
+ * İşaretçideki `data-hazir` dinleyicilerin bağlandığını gösterir: liste sayfasının `loading.tsx` sınırı ana bölümü
+ * başlıktan sonra hidratlar; uçtan uca testler seçimden önce bunu bekler (`AramaBaglantisi` `data-arama-hazir` gibi).
  */
 export function FilterAutoSubmit({
   dateParam,
   dropEmpty = false,
+  draft,
 }: {
   dateParam?: string;
   dropEmpty?: boolean;
+  draft?: { name: string; inputId: string };
 }) {
+  const draftName = draft?.name;
+  const draftInput = draft?.inputId;
   const marker = useRef<HTMLSpanElement>(null);
   useEffect(() => {
-    const form = marker.current?.closest('form');
-    if (!form) return;
+    const node = marker.current;
+    const form = node?.closest('form');
+    if (!node || !form) return;
     const onChange = (event: Event) => {
       if (
         event.target instanceof HTMLSelectElement &&
@@ -28,6 +39,11 @@ export function FilterAutoSubmit({
     };
     // Penceredeki tarih alanları forma `form` ile dışarıdan da bağlanabilir.
     const onFormData = ({ formData }: FormDataEvent) => {
+      if (draftName && draftInput) {
+        const text = aramaTaslagi(document.getElementById(draftInput) as HTMLInputElement | null);
+        if (text) formData.set(draftName, text);
+        else if (text === '') formData.delete(draftName);
+      }
       if (dropEmpty) {
         for (const [name, value] of [...formData.entries()]) {
           if (value === '') formData.delete(name);
@@ -43,10 +59,12 @@ export function FilterAutoSubmit({
     };
     form.addEventListener('change', onChange);
     form.addEventListener('formdata', onFormData);
+    node.dataset.hazir = '';
     return () => {
+      delete node.dataset.hazir;
       form.removeEventListener('change', onChange);
       form.removeEventListener('formdata', onFormData);
     };
-  }, [dateParam, dropEmpty]);
+  }, [dateParam, dropEmpty, draftName, draftInput]);
   return <span ref={marker} hidden />;
 }

@@ -2,7 +2,7 @@ import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 
-import { type DatePreset, dayKey } from '@/components/koro/dates';
+import { DATE_PARAM, type DatePreset, dayKey } from '@/components/koro/dates';
 import {
   AGENDA_TIME_ZONE,
   agendaWindow,
@@ -12,6 +12,7 @@ import {
   WINDOW_PARAM,
 } from '@/features/events/agenda';
 import { loadEventAgenda, requestNow } from '@/features/events/agenda-data';
+import { AgendaScope } from '@/features/events/components/agenda-scope';
 import { EventAgenda } from '@/features/events/components/event-agenda';
 import { EventFilterForm } from '@/features/events/components/event-filter-form';
 import {
@@ -20,6 +21,7 @@ import {
   type EventFilters,
   readEventListFilters,
 } from '@/features/events/filters';
+import { AramaKapsami } from '@/features/public/components/arama-kapsami';
 import { listeBaslikSinifi } from '@/features/public/components/liste-sayfasi';
 import { listFilterQuery } from '@/features/public/list-filters';
 import { listPageMetadata, type ListPageProps, readListPage } from '@/features/public/list-page';
@@ -50,6 +52,7 @@ export default async function Page(props: ListPageProps) {
   return (
     <main id="main">
       <h1 className={cn(listeBaslikSinifi, 'mb-4 sm:mb-4')}>{t('listTitle')}</h1>
+      <AramaKapsami current="events" query={filters.q} universityId={filters.university_id} />
       <EventFilterForm filters={filters} preset={preset} locale={locale} />
       <Suspense
         key={JSON.stringify([filters, preset, count])}
@@ -80,18 +83,39 @@ async function Agenda({
   if (!agenda) notFound();
   const query = listFilterQuery(filters, EVENT_FILTER_PARAMS);
   return (
-    <EventAgenda
-      days={groupByDay(agenda.events, window.now)}
-      today={today}
-      filtered={Object.keys(query).length > 0 || preset !== undefined}
-      more={
-        agenda.hasMore && count < MAX_WINDOWS
-          ? {
-              pathname: EVENTS_PATH,
-              query: { ...query, [WINDOW_PARAM]: String(count + 1) },
-            }
-          : undefined
-      }
-    />
+    <>
+      <AgendaScope
+        scope={agenda.imported}
+        showImported={{ pathname: EVENTS_PATH, query: importedQuery(filters, preset) }}
+      />
+      <EventAgenda
+        days={groupByDay(agenda.events, window.now)}
+        today={today}
+        filtered={Object.keys(query).length > 0 || preset !== undefined}
+        more={
+          agenda.hasMore && count < MAX_WINDOWS
+            ? {
+                pathname: EVENTS_PATH,
+                query: { ...query, [WINDOW_PARAM]: String(count + 1) },
+              }
+            : undefined
+        }
+      />
+    </>
   );
+}
+
+/**
+ * "Otomatik toplanan duyuruları da göster" adresi (WEB-181, E5): toplanan etkinliğin desteklediği süzgeçler kalır
+ * (üniversite; tarih çipi ya da elle seçilen gün aralığı), ötekiler (arama, kategori, biçim, şehir, kulüp) kalkar.
+ */
+function importedQuery(filters: EventFilters, preset?: DatePreset): Record<string, string> {
+  const { university_id, starts_from, starts_to } = filters;
+  return {
+    ...listFilterQuery(
+      { university_id, ...(preset ? {} : { starts_from, starts_to }) },
+      EVENT_FILTER_PARAMS,
+    ),
+    ...(preset ? { [DATE_PARAM]: preset } : {}),
+  };
 }
