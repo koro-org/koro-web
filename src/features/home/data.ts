@@ -1,10 +1,14 @@
 import 'server-only';
 
+import { cacheLife } from 'next/cache';
+
 import type { EtkinlikKartiVerisi } from '@/components/koro/etkinlik-karti';
-import { addDays, datePresetRange } from '@/components/koro/dates';
+import { datePresetRange } from '@/components/koro/dates';
 import { AGENDA_TIME_ZONE, agendaWindow } from '@/features/events/agenda';
 import { loadEventAgenda } from '@/features/events/agenda-data';
-import { loadCampusProgram } from '@/features/universities/data';
+import { fetchPublic } from '@/features/public/fetch';
+import { getGetPublicSummaryUrl } from '@/lib/api/generated/endpoints/stats/stats';
+import type { PublicSummary } from '@/lib/api/generated/model';
 
 /**
  * "Bu hafta" (S1 `koro-hafta`): etkinlik keşfiyle aynı birleşik okuma (Koro + toplanan, `loadEventAgenda`), aralık
@@ -21,28 +25,21 @@ export async function loadWeekEvents(
   return agenda?.events ?? null;
 }
 
-export function nextWeekRange(now: number) {
-  const { to } = datePresetRange('bu-hafta', now, AGENDA_TIME_ZONE);
-  return { from: addDays(to, 1), to: addDays(to, 7) };
-}
-
-/** "Önümüzdeki hafta" (S1 `koro-satirlar`): bu haftanın Pazar'ından sonraki yedi gün, en yakın önce. */
-export async function loadNextWeekEvents(
-  now: number,
-  limit: number,
-): Promise<EtkinlikKartiVerisi[] | null> {
-  const window = agendaWindow(nextWeekRange(now), 1, now);
-  const agenda = await loadEventAgenda({}, window, { probe: false, limit });
-  return agenda?.events ?? null;
-}
+export type HomeSummary = { events: number; clubs: number; universities: number };
 
 /**
- * Üniversite kartında kampüs listesinin ilk etkinliği. Okunamazsa ya da yoksa satır yok.
+ * Vitrin sayacı (koro-design v1.2 `koro-vitrin__sayac`; `getPublicSummary`, BE-232): yaklaşan etkinlik (Koro +
+ * toplanan), kulüp ve etkin üniversite sayısı. Herkese aynı kamu verisi: cookie'siz, önbellekli; Go yanıtı 300 sn
+ * önbelleğe izin verir, ömür dakikalar. Okunamazsa çağıran sayacı çizmez.
  */
-export async function loadNextUniversityEvent(
-  universityId: string,
-  now: number,
-): Promise<EtkinlikKartiVerisi | undefined> {
-  const program = await loadCampusProgram(universityId, now, true);
-  return program.cards[0];
+export async function loadHomeSummary(): Promise<HomeSummary | null> {
+  'use cache';
+  cacheLife('minutes');
+  const summary = await fetchPublic<PublicSummary>(getGetPublicSummaryUrl());
+  if (!summary) return null;
+  return {
+    events: summary.upcoming_events,
+    clubs: summary.clubs,
+    universities: summary.universities,
+  };
 }

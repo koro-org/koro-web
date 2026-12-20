@@ -1592,6 +1592,16 @@ const INSTAGRAM_BROKEN: InstagramConnectionDTO = {
 };
 
 export const fixtureHandlers = [
+  // Vitrin sayacı (WEB-171, `getPublicSummary`): kararlı sayılar.
+  http.get('*/api/v1/public/summary', () =>
+    HttpResponse.json({
+      upcoming_events: 21,
+      koro_events: 9,
+      imported_events: 12,
+      clubs: 69,
+      universities: 5,
+    }),
+  ),
   http.get(`*/api/v1/orgs/${CLUB_ID}/instagram-connection`, ({ request }) => {
     const cookie = request.headers.get('cookie') ?? '';
     if (cookie.includes(`=${INSTAGRAM_CONNECTED_SESSION_VALUE}`)) {

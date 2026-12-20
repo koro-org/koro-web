@@ -1647,37 +1647,40 @@
     "metaTitle": "A platform for students, clubs, universities and companies",
     "metaDescription": "On Koro, clubs announce their events and students find events and opportunities in one place. Students verify with their university email.",
     "title": "What's on campus this week?",
+    "summary": {
+      "events": "{count, plural, one {<strong>#</strong> event} other {<strong>#</strong> events}}",
+      "clubs": "{count, plural, one {<strong>#</strong> club} other {<strong>#</strong> clubs}}",
+      "universities": "{count, plural, one {<strong>#</strong> university} other {<strong>#</strong> universities}}"
+    },
     "week": {
       "title": "This week",
       "all": "See all",
       "error": "We couldn’t load events right now. Check your connection and try again.",
-      "empty": "No events this week."
+      "empty": "No events this week.",
+      "emptyToday": "No events today.",
+      "emptyTomorrow": "No events tomorrow.",
+      "emptyWeekend": "No events this weekend."
     },
     "universities": {
-      "title": "Universities",
-      "all": "See all",
-      "next": "Next up"
+      "title": "Universities"
     },
     "clubs": {
-      "title": "Clubs",
-      "all": "See all"
+      "title": "Clubs"
     },
     "band": {
       "label": "For clubs and companies",
-      "clubs": "Find your club",
-      "companies": "Register your company",
+      "clubs": "Manage your club",
+      "companies": "For companies",
       "clubsBody": "Create events, manage registrations and door check-in on Koro.",
       "companiesBody": "Sponsor club events and reach students with your announcements."
     },
-    "lead": "Search for events by club name or university.",
+    "lead": "Find club events. Register here for the ones opened on Koro.",
     "forYou": {
       "title": "For you",
       "more": "Announcements and opportunities"
     },
-    "nextWeek": {
-      "title": "Next week",
-      "all": "See all",
-      "koro": "Register on Koro"
+    "posts": {
+      "title": "Campus announcements"
     }
   },
   "clubs": {

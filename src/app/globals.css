@@ -1236,6 +1236,7 @@
 .koro-hafta-suzgec:has(#tarih-hafta-sonu:checked) [data-gun]:not([data-gun~='hafta-sonu']) {
   display: none;
 }
+.koro-hafta-suzgec:has(#tarih-bu-hafta:checked) [data-bos~='bu-hafta'],
 .koro-hafta-suzgec:has(#tarih-bugun:checked) [data-bos~='bugun'],
 .koro-hafta-suzgec:has(#tarih-yarin:checked) [data-bos~='yarin'],
 .koro-hafta-suzgec:has(#tarih-hafta-sonu:checked) [data-bos~='hafta-sonu'] {

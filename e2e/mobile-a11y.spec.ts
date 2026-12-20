@@ -420,11 +420,18 @@ test.describe('klavye', () => {
 
 // --- Sayfaya özgü akışlar (WEB-048c … WEB-056) ---
 
-test('/ (ana sayfa): arama, tarih çipleri, bu hafta, kulüpler (WEB-098, WEB-109)', async ({
+test('/ (ana sayfa): arama, sayaç, tarih çipleri, bu hafta, kulüpler (WEB-098, WEB-109, WEB-171)', async ({
   page,
 }) => {
   await audit(page, '/');
   await expect(page.getByRole('heading', { level: 1, name: tr.home.title })).toBeVisible();
+  await expect(page.locator('[data-slot="vitrin-sayac"]')).toHaveText(
+    '21 etkinlik·69 kulüp·5 üniversite',
+  );
+  // "Önümüzdeki hafta" (v1.2'de kalktı) ve anonimde "Kampüsten duyurular" yok.
+  for (const name of ['Önümüzdeki hafta', tr.home.posts.title]) {
+    await expect(page.getByRole('heading', { level: 2, name })).toHaveCount(0);
+  }
   const search = page.getByRole('search', { name: tr.public.filters.searchEvents });
   await expect(search.getByLabel(tr.events.searchLabel)).toBeVisible();
   for (const name of [tr.home.week.title, tr.home.clubs.title]) {
