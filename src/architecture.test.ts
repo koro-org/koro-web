@@ -109,6 +109,8 @@ describe('mimari', () => {
       'features/company/calendar/components/calendar-filter.tsx',
       // Şirket paneli Sonuçlar: yalnız dönem (WEB-169; `donem=7|30|90`).
       'features/company/insights/results-period.tsx',
+      // Şirketin takip kayıtları: sorumlu (ben/sahipsiz), adım (gecikmiş/bugün/hafta), aşama, sıra (WEB-187; kod).
+      'features/company/pipeline/components/pipeline-filter.tsx',
       // Ana sayfanın arama kutusu ve üniversite seçicisi → `/etkinlikler` (WEB-098).
       'features/home/components/home-search.tsx',
       // Şirketin faturaları: yön, tür, durum (WEB-114; Go enum değerleri).

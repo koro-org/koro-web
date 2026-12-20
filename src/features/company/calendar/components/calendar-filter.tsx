@@ -21,7 +21,7 @@ import {
 } from '@/lib/api/generated/zod/events/events.zod';
 import { cn } from '@/lib/utils';
 
-import { type CalendarFilters, hasFilters } from '../model';
+import { type CalendarFilters, hasFilters, TRACKED_PARAM } from '../model';
 
 const textClassName = cn(
   fieldClasses.control,
@@ -32,7 +32,8 @@ const textClassName = cn(
  * Takvimin süzgeci (WEB-186; tasarım §6.2, panelin tek satır süzgeç kalıbı): Üniversite, Kategori (seçince hemen
  * uygulanır), Kulüp adı; "Daha fazla" altında Şehir ve Biçim. Bilinçli GET süzgeci (sunucu bileşeni, JS'siz çalışır;
  * `architecture.test.ts` izin listesi): değerler herkese açık etkinlik ölçütleridir (kişisel veri yok). Görünüm ve tarih
- * gizli alanla korunur. "Yalnız takiptekiler" BE-286/287 sözleşmesi gelince eklenir (WEB-188); o zamana dek yok.
+ * gizli alanla korunur. "Yalnız takiptekiler" (WEB-187) onay kutusu: işaretlenince hemen uygulanır; Go'ya gitmez,
+ * sayfa şirketin takip kayıtlarıyla süzer.
  */
 export function CalendarFilter({
   filters,
@@ -117,6 +118,20 @@ export function CalendarFilter({
           enterKeyHint="search"
           className={textClassName}
         />
+        <div className={cn(fieldClasses.choice, 'items-center')}>
+          <input
+            id="takvim-takipte"
+            type="checkbox"
+            name={TRACKED_PARAM}
+            value="1"
+            defaultChecked={filters.tracked === '1'}
+            data-auto-submit=""
+            className={fieldClasses.choiceInput}
+          />
+          <label htmlFor="takvim-takipte" className={fieldClasses.choiceLabel}>
+            {t('tracked')}
+          </label>
+        </div>
         <button type="submit" className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
           {t('apply')}
         </button>

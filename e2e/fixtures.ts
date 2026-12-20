@@ -114,6 +114,8 @@ import {
   getSearchOrgsMockHandler,
 } from '@/lib/api/generated/endpoints/orgs/orgs.msw';
 
+import { pipelineHandlers } from './pipeline';
+
 /**
  * Uçtan uca testlerin sabit verisi (WEB-048c): kritik sayfaların açılması için gereken kimlikler ve yanıtlar. Geri
  * kalan uçlar sözleşmeden üretilmiş örnek yanıtı (tohumlu faker) alır. Kişisel veri değil, uydurma.
@@ -1646,6 +1648,13 @@ export const REGISTRATION_STATUS_COUNTS: RegistrationStatusCountsDTO = {
 };
 
 export const fixtureHandlers = [
+  // Takip kayıtları (WEB-187): durumlu taklit, sabit şirketin kayıtları.
+  ...pipelineHandlers({
+    companyId: COMPANY_ID,
+    me: ME,
+    host: { org_id: CLUB_ID, kind: 'club', name: ORGS[CLUB_ID]!.name, slug: CLUB_SLUG },
+    events: [EVENT, NEXT_EVENT],
+  }),
   http.get(`*/api/v1/orgs/${CLUB_ID}/members`, ({ request }) => {
     const status = new URL(request.url).searchParams.get('status');
     return HttpResponse.json({

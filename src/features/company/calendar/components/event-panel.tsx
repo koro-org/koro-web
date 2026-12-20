@@ -47,8 +47,8 @@ const OFFERING_LIMIT = 5;
  * Sponsorluk (yalnız yönetici: bu etkinliğin satıştaki paketleri `browseOfferings?event_id`, varsa "siparişiniz var")
  * · Duyuru (Go `targetable` ise hedefli duyuru kısayolu; k16) · alt çubukta Kapat ve "Etkinlik sayfası ↗".
  *
- * Takip bloğu ("Takibe al", aşama, sorumlu) BE-286 sözleşmesiyle WEB-187'de `tracking` yuvasına gelir; o zamana dek
- * yuva boştur (devre dışı düğme ya da uydurma veri yok). Okumalar panel açıkken, ham Orval fonksiyonuyla bellekte
+ * Takip bloğu ("Takibe al", aşama, sorumlu, sonraki adım, hızlı not) `tracking` yuvasına gelir (WEB-187,
+ * `TrackingBlock`; çağıran verir). Okumalar panel açıkken, ham Orval fonksiyonuyla bellekte
  * (`useEphemeralRead`; TanStack önbelleği yok); kişisel veri okunmaz (katılımcı, üye, kulüp yöneticisinin adı yok).
  */
 export function EventPanel({

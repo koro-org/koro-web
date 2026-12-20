@@ -5,7 +5,8 @@ import { useEffect, useRef } from 'react';
 import { aramaTaslagi } from './arama-taslagi';
 
 /**
- * JS açıkken filtre çubuğunun satır içi `<select data-auto-submit>`'leri seçilince formu gönderir (DS `Cip`: "Uygula"
+ * JS açıkken filtre çubuğunun satır içi `<select data-auto-submit>`'leri seçilince (ve `data-auto-submit`'li onay
+ * kutuları değişince, WEB-187 "Yalnız takiptekiler") formu gönderir (DS `Cip`: "Uygula"
  * yok). JS'siz form aynı kalır ("Ara" düğmesi). Kendisi görünmez bir işaretçidir, formu `closest('form')` ile bulur.
  * `dropEmpty`: boş alanlar ("Tüm …" seçimi, boş arama) adrese yazılmaz (`?ara=x&sehir=&tur=` yerine `?ara=x`).
  * `draft`: başka formdaki arama kutusunda yazılmış ama gönderilmemiş metin bu formun gönderimine girer (filtre
@@ -30,10 +31,11 @@ export function FilterAutoSubmit({
     const form = node?.closest('form');
     if (!node || !form) return;
     const onChange = (event: Event) => {
-      if (
-        event.target instanceof HTMLSelectElement &&
-        event.target.dataset.autoSubmit !== undefined
-      ) {
+      const target = event.target;
+      const auto =
+        target instanceof HTMLSelectElement ||
+        (target instanceof HTMLInputElement && target.type === 'checkbox');
+      if (auto && target.dataset.autoSubmit !== undefined) {
         form.requestSubmit();
       }
     };
