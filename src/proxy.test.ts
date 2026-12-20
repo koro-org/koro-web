@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server';
 import { describe, expect, it } from 'vitest';
 
+import { DOCUMENT_RENDER_MARK } from './lib/html-limited-bots';
 import { SESSION_COOKIE } from './lib/session';
 import { config, proxy, splitLocale } from './proxy';
 
@@ -144,6 +145,28 @@ describe('proxy', () => {
   it('public sayfada yönlendirme yok', () => {
     const res = proxy(get('/kulupler/odtu-robotik'));
     expect(res.headers.get('location')).toBeNull();
+  });
+
+  it('belge isteğinin User-Agent’ına kabuksuz render işareti ekler; RSC isteğine eklemez (WEB-185)', () => {
+    const ua = 'Mozilla/5.0 Chrome/130';
+    const doc = proxy(
+      new NextRequest('https://koro.example/bilesenler', { headers: { 'user-agent': ua } }),
+    );
+    expect(doc.headers.get('x-middleware-request-user-agent')).toBe(
+      `${ua} ${DOCUMENT_RENDER_MARK}`,
+    );
+    const rsc = proxy(
+      new NextRequest('https://koro.example/bilesenler', {
+        // Next `RSC` başlığını proxy'den önce söker; istemci gezinmesinden proxy'ye kalan başlıklar bunlar.
+        headers: {
+          'user-agent': ua,
+          accept: '*/*',
+          'next-url': '/tr/panel',
+          'sec-fetch-dest': 'empty',
+        },
+      }),
+    );
+    expect(rsc.headers.get('x-middleware-request-user-agent')).toBe(ua);
   });
 });
 

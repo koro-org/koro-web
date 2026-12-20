@@ -36,6 +36,24 @@ export const webServer = {
   },
 };
 
+/**
+ * Aynı derlemenin bileşen önizlemesi kapalı (üretim varsayılanı) ikinci sunucusu: `/bilesenler` gerçek 404 döner mi
+ * (WEB-185, `e2e/http-status.spec.ts`). Statik dosyaları ilk sunucu kopyalar; bu sunucu yalnız durum kodu için.
+ */
+const PREVIEW_OFF_PORT = PORT + 1;
+export const previewOffURL = `http://localhost:${PREVIEW_OFF_PORT}`;
+const previewOffServer = {
+  ...webServer,
+  command: 'node .next/standalone/server.js',
+  url: `${previewOffURL}/healthz`,
+  env: {
+    ...webServer.env,
+    PORT: String(PREVIEW_OFF_PORT),
+    KORO_PUBLIC_SITE_URL: previewOffURL,
+    KORO_COMPONENT_PREVIEW: 'off',
+  },
+};
+
 export default defineConfig({
   testDir: './e2e',
   globalSetup: './e2e/global-setup.ts',
@@ -59,5 +77,5 @@ export default defineConfig({
     serviceWorkers: 'block',
   },
   projects: [{ name: 'chromium' }],
-  webServer,
+  webServer: [webServer, previewOffServer],
 });

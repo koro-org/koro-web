@@ -21,7 +21,9 @@ const nextConfig: NextConfig = {
   // Sürüm kayması koruması (Next self-hosting): istemci her istekte bu kimliği yollar; sunucudaki sürüm
   // farklıysa gezinme tam sayfa yüklemesine döner. Değer imaj derlemesinde git SHA'sı (Dockerfile GIT_SHA).
   deploymentId: process.env.KORO_DEPLOYMENT_ID || undefined,
-  // Googlebot da gerçek 404/308 alsın (cacheComponents kabuğu durumu 200'e sabitler; WEB-003).
+  // cacheComponents boş PPR kabuğuyla durumu 200'e sabitler. Bu listedekiler kabuğu atlar ve gerçek 404/308 alır:
+  // Next'in botları + Googlebot (WEB-003) + proxy'nin belge isteklerine eklediği `KoroDocumentRender` işareti
+  // (WEB-185; tarayıcı da gerçek durum kodu alır). Ayrıntı ve kurallar `src/lib/html-limited-bots.ts`.
   htmlLimitedBots,
   poweredByHeader: false,
   // `next dev` bir AI ajanı görünce kök `AGENTS.md`'ye kendi yönetilen bloğunu yazıyor (WEB-051); ajan talimatları

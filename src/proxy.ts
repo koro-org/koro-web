@@ -6,6 +6,7 @@ import { oneClickRewritePath } from './features/unsubscribe/link';
 import { localePrefix, routing } from './i18n/routing';
 import { isProtectedPath, LOGIN_PATH } from './lib/routes';
 import { appLinkRedirect } from './lib/app-links';
+import { isDocumentRequest, markDocumentRequest } from './lib/html-limited-bots';
 import {
   buildCsp,
   createNonce,
@@ -35,6 +36,9 @@ import { readSessionCookie } from './lib/session';
  *    taşımasın.
  * 7. Instagram onayından dönüş ve veri silme açıklaması (WEB-152): `?code=…` aynı adresin parçasına taşınır (303).
  *    6. adımdan önce: `code` hassas addır, orada atılırdı.
+ * 8. Belge isteği işareti (WEB-185; `lib/html-limited-bots.ts`): GET/HEAD belge isteğinin (istemci gezinmesi ya da
+ *    prefetch değil) User-Agent'ına `KoroDocumentRender` eklenir; Next boş prerender kabuğunu atlar, `notFound()`
+ *    gerçek 404 döner.
  * Giriş sayfasından "cookie var → panele" yönlendirmesi bilerek yok: süresi dolmuş cookie döngü yaratır.
  */
 const intl = createIntlMiddleware(routing);
@@ -124,6 +128,8 @@ export function proxy(request: NextRequest): NextResponse {
   // next-intl, gelen istek başlıklarını kopyalayıp Next'e iletir; nonce render'a böyle ulaşır.
   request.headers.set('x-nonce', nonce);
   request.headers.set('content-security-policy', csp);
+  // Belge isteği boş prerender kabuğunu atlar: `notFound()`/`permanentRedirect()` gerçek 404/308 olur (WEB-185).
+  if (isDocumentRequest(request.method, request.headers)) markDocumentRequest(request.headers);
 
   const response = intl(request);
   response.headers.set('Content-Security-Policy', csp);
