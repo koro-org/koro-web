@@ -14,6 +14,7 @@ import type { OfferingDTO } from '@/lib/api/generated/model';
 import { formatMoney, formatRateBp } from '@/lib/money';
 import { cn } from '@/lib/utils';
 
+import { MOMENT_FORMAT } from '../moments';
 import { AddToCart } from './add-to-cart';
 
 /**
@@ -83,9 +84,12 @@ export function OfferingSummary({ offering }: { offering: OfferingDTO }) {
 }
 
 /**
- * Sağ kart (`p4-detay__sag`): birim fiyat (Go'nun kuruşu), KDV oranı, kalan adet ve satış bitişi tek cümlede; alıcı
- * hizmet bedeli Go döndürdüyse ayrı satır. Yönetici ipucunda `AddToCart`, recruiter'a "Satın alma yöneticilere
- * açık."; altında "sepete eklemek sipariş değildir" notu. Toplam istemcide hesaplanmaz (sepette Go önizlemesi).
+ * Sağ kart (`p4-detay__sag`): birim fiyat (Go'nun kuruşu), KDV oranı, kalan adet ve satış bitişi (gün + saat, WEB-179)
+ * tek cümlede; ardından alıcı hizmet bedeli satırı (WEB-179): Go birim başına tahmini bedeli döndürdüyse tutar. Go bu
+ * alanı yalnız komisyon alıcıya yansıyorsa verir ve satıcının yöneticisine hiç vermez (`approval` bloğu onlarda var):
+ * satıştaki pakette alıcı görünümünde alan yoksa "bu pakette alıcı hizmet bedeli yok", öteki durumlarda bedelin sepette
+ * hesaplanacağı yazar. Yönetici ipucunda `AddToCart`, recruiter'a "Satın alma yöneticilere açık."; altında "sepete
+ * eklemek sipariş değildir" notu. Toplam istemcide hesaplanmaz (sepette Go önizlemesi).
  */
 export function OfferingPurchase({
   offering,
@@ -103,7 +107,6 @@ export function OfferingPurchase({
   const t = useTranslations('purchases.offering');
   const tCatalog = useTranslations('purchases.catalog');
   const format = useFormatter();
-  const timeZone = useTimeZone() ?? 'Europe/Istanbul';
   const remaining =
     offering.quantity_remaining === null
       ? tCatalog('unlimited')
@@ -126,14 +129,16 @@ export function OfferingPurchase({
           vat: formatRateBp(offering.vat_rate_bp),
           remaining,
           end: offering.sales_end_at
-            ? format.dateTime(new Date(offering.sales_end_at), { dateStyle: 'long', timeZone })
+            ? format.dateTime(new Date(offering.sales_end_at), MOMENT_FORMAT)
             : 'none',
         })}
       </p>
       <p className={ikincilClassName}>
         {offering.buyer_fee_amount !== undefined
           ? t('buyerFee', { amount: formatMoney(offering.buyer_fee_amount, offering.currency) })
-          : tCatalog('feePreview')}
+          : offering.status === 'active' && !offering.approval
+            ? t('noBuyerFee')
+            : t('feeLater')}
       </p>
       {admin ? (
         <AddToCart

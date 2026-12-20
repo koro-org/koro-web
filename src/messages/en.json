@@ -2234,7 +2234,7 @@
       "empty": "No packages on sale right now.",
       "unlimited": "No quantity limit",
       "remaining": "{count, plural, other {# left}}",
-      "salesEnd": "On sale until {date}",
+      "salesEnd": "Sales end: {date}",
       "searchPlaceholder": "Package or event name",
       "filterLabel": "Filter packages",
       "filters": "Filters ({count, number})",
@@ -2249,10 +2249,11 @@
       "filterEmpty": "No packages match these filters.",
       "seller": "{name} · {kind, select, club {Club} university {University} platform {Koro} other {Organisation}}",
       "vatNote": "Unit price · Excludes VAT ({vat})",
-      "feePreview": "Any buyer service fee is calculated in the cart and finalised when you place the order.",
+      "feePreview": "Any buyer service fee is shown on the package page and in the cart. The amount is final when you place the order.",
       "soldOut": "Sold out",
       "recruiterNote": "Purchasing is open to admins. You can browse packages.",
-      "sellerKind": "{kind, select, club {Club} university {University} platform {Koro} other {Organisation}}"
+      "sellerKind": "{kind, select, club {Club} university {University} platform {Koro} other {Organisation}}",
+      "salesStart": "Sales open: {date}"
     },
     "offering": {
       "back": "Back to packages",
@@ -2265,19 +2266,22 @@
       "eventAndSeller": "Event and club",
       "fulfilBy": "Delivery deadline",
       "purchaseLabel": "Purchase",
-      "priceNote": "Unit price · Excludes VAT ({vat}). {remaining}.{end, select, none {} other { On sale until {end}.}}",
+      "priceNote": "Unit price · Excludes VAT ({vat}). {remaining}.{end, select, none {} other { Sales end: {end}.}}",
       "buyerFee": "Estimated buyer service fee per unit is {amount} including VAT.",
       "cartNote": "Add this package to see the estimated total in the cart. You place the order only when you confirm it.",
       "closed": {
         "soldOut": "This package is sold out.",
         "ended": "Sales have ended.",
-        "pending": "Adding to the cart is closed until your registration is approved."
+        "pending": "Adding to the cart is closed until your registration is approved.",
+        "notOpen": "Sales have not opened yet. Opens: {date} (Turkey time)."
       },
       "notFound": {
         "heading": "Package",
         "title": "Package not found.",
         "body": "It may have been taken off sale, or the link is old."
-      }
+      },
+      "noBuyerFee": "This package has no buyer service fee.",
+      "feeLater": "Any buyer service fee is calculated in the cart and finalised when you place the order."
     },
     "cart": {
       "title": "Cart",
@@ -2346,7 +2350,7 @@
       "goToOrders": "Go to orders",
       "emptyBody": "Lines appear here when you press Add to cart on a package’s page.",
       "placedLabel": "Order",
-      "placedSentence": "You need to pay {amount}; the last day is {date}.",
+      "placedSentence": "You need to pay {amount}; payment is due {date} (Turkey time).",
       "referenceCode": "Reference code",
       "paymentLink": "See transfer details",
       "orderLink": "Open the order",
@@ -2434,7 +2438,7 @@
       },
       "next": {
         "label": "Next step",
-        "pay": "Pay {amount} by bank transfer; due {date}.",
+        "pay": "Pay {amount} by bank transfer; due {date} (Turkey time).",
         "paymentInfo": "See transfer details",
         "directUnavailable": "A seller has no approved bank account right now: direct transfer instructions can’t be given. They open once the seller gets the account approved.",
         "expired": "The order expired because no payment arrived.",
@@ -2568,7 +2572,8 @@
       "payee": "Payee",
       "amount": "Amount",
       "notesTitle": "Notes",
-      "unavailable": "Payment instructions cannot be shown right now. Try again later or contact support."
+      "unavailable": "Payment instructions cannot be shown right now. Try again later or contact support.",
+      "expiresAtValue": "{date} (Turkey time)"
     },
     "parties": {
       "pageTitle": "Billing details",
@@ -5745,7 +5750,7 @@
       "descriptionHint": "Plain text; a blank line starts a new paragraph.",
       "descriptionRichHint": "The description is formatted. If you change it, the formatting (headings, lists, bold …) is lost.",
       "deliverables": "Package contents",
-      "deliverablesHint": "One item per line (at most 20 items, 120 characters each).",
+      "deliverablesHint": "Write one item per line: what will be delivered, where and for how long. Two example lines: “1 logo on the event poster” and “1-day promotion stand in the foyer”. A general phrase such as “Visibility” does not tell the buyer what they will receive. At most 20 items, 120 characters each.",
       "priceAndStock": "Price and stock",
       "unitPrice": "Unit price (TRY, excl. VAT)",
       "unitPriceHint": "For example 10000 or 10.000,50. Use a comma for kuruş.",

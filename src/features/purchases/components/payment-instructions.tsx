@@ -9,9 +9,11 @@ import type { PaymentInstructionsDTO } from '@/lib/api/generated/model';
 import { problemCodes } from '@/lib/api/generated/problem-codes';
 import { formatMoney } from '@/lib/money';
 
+import { MOMENT_FORMAT } from '../moments';
+
 /**
  * Havale talimatı (WEB-013): Koro'nun tahsilat hesabı, açıklamaya yazılacak referans kodu, kalan tutar ve son ödeme
- * zamanı; Model C'de satıcı başına ayrı doğrudan havale. Bütün değerler Go'nun; istemci tutar hesaplamaz. Kart ya da
+ * zamanı (gün + saat, Türkiye saati; sipariş sonucuyla aynı biçim, WEB-179 E12); Model C'de satıcı başına ayrı doğrudan havale. Bütün değerler Go'nun; istemci tutar hesaplamaz. Kart ya da
  * ödeme sağlayıcısı yok. `instructions_tr` Go'nun Türkçe metnidir (düz metin, HTML yorumlanmaz).
  */
 export async function PaymentInstructions({
@@ -41,7 +43,9 @@ export async function PaymentInstructions({
           <dt>{t('expiresAt')}</dt>
           <dd>
             <time dateTime={p.expires_at}>
-              {format.dateTime(new Date(p.expires_at), { dateStyle: 'long', timeStyle: 'short' })}
+              {t('expiresAtValue', {
+                date: format.dateTime(new Date(p.expires_at), MOMENT_FORMAT),
+              })}
             </time>
           </dd>
         </DescriptionList>

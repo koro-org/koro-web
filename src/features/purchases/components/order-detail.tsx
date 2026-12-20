@@ -31,6 +31,7 @@ import type { OrderDTO, OrderLineDTO } from '@/lib/api/generated/model';
 import { formatMoney } from '@/lib/money';
 import { cn } from '@/lib/utils';
 
+import { MOMENT_FORMAT } from '../moments';
 import { DroppedLineNote, type OrderAmountKey, OrderAmountItems } from './amounts';
 import { EvidenceDownload } from './order-actions';
 import { CancelOrderDialog, ConfirmLineDialog, DisputeLineDialog } from './order-dialogs';
@@ -179,7 +180,7 @@ function Siradaki({
     return kart(
       t('pay', {
         amount: para(o.payable_amount ?? o.total_amount, o.currency),
-        date: o.expires_at ? gun(o.expires_at) : '—',
+        date: o.expires_at ? format.dateTime(new Date(o.expires_at), MOMENT_FORMAT) : '—',
       }),
       undefined,
       <>

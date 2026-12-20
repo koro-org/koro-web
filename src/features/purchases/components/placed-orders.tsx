@@ -11,6 +11,7 @@ import type { OrderDTO } from '@/lib/api/generated/model';
 import { formatMoney } from '@/lib/money';
 import { orgPanelPaths } from '@/lib/routes';
 
+import { MOMENT_FORMAT } from '../moments';
 import { type OrderAmountKey, OrderAmountItems } from './amounts';
 
 /**
@@ -19,7 +20,7 @@ import { type OrderAmountKey, OrderAmountItems } from './amounts';
  * satıcılara doğrudan havale + Koro'nun payı). Kesin tutarlar yalnız buradan: Go'nun `payable_amount`,
  * `koro_collect_amount`, `direct_to_payee_amount` alanları biçimlenir, istemci toplamaz. Görünüm koro-design
  * `sepet.html?durum=verildi` (WEB-114): "Siparişin oluştu" başlığı (odak), sipariş başına kart: ödenecek tutar ve son
- * gün cümlesi, referans kodu (`order_no`), ödeme modeli, durum; "Havale bilgilerini gör" + "Siparişlere git".
+ * ödeme anı (gün + saat, Türkiye saati; havale talimatıyla aynı biçim, WEB-179 E12), referans kodu (`order_no`), ödeme modeli, durum; "Havale bilgilerini gör" + "Siparişlere git".
  */
 const AMOUNTS: readonly OrderAmountKey[] = ['payable', 'koroCollect', 'directToPayee'];
 
@@ -55,7 +56,7 @@ export function PlacedOrders({ orgId, orders }: { orgId: string; orders: readonl
             {o.status === 'awaiting_payment' && o.expires_at && o.payable_amount !== undefined
               ? t('placedSentence', {
                   amount: formatMoney(o.payable_amount, o.currency),
-                  date: format.dateTime(new Date(o.expires_at), { dateStyle: 'long' }),
+                  date: format.dateTime(new Date(o.expires_at), MOMENT_FORMAT),
                 })
               : t('orderNo', { no: o.order_no })}
           </h2>
