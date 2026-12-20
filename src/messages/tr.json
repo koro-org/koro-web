@@ -2012,7 +2012,12 @@
         "kvkk": "Kişisel veri başvurularım",
         "settings": "Bütün ayarlar",
         "admin": "Platform yönetimi",
-        "createCompany": "Şirketini kaydet"
+        "createCompany": "Şirketini kaydet",
+        "orgPanel": {
+          "club": "{count, plural, one {Kulübünü yönet} other {Kulüplerini yönet}}",
+          "company": "Şirket paneline git",
+          "university": "Üniversite paneline git"
+        }
       }
     },
     "account": {
@@ -3964,10 +3969,15 @@
       "hoursAgo": "{count} sa",
       "unreadPrefix": "Okunmamış: ",
       "allReadDone": "Bildirimlerin okundu sayıldı.",
-      "emptyBody": "Kulüp takip edince etkinlik haberleri burada görünür.",
       "discoverClubs": "Kulüpleri keşfet",
       "loading": "Bildirimler yükleniyor",
-      "error": "Bildirimler yüklenemedi."
+      "error": "Bildirimler yüklenemedi.",
+      "emptyBodies": {
+        "discover": "Kulüp takip edince etkinlik haberleri burada görünür.",
+        "allOff": "Takip ettiğin kulüplerin bildirimlerini kapattın. Haber almak istediğin kulübün bildirimlerini aç.",
+        "quiet": "Takip ettiğin kulüplerden yeni bir haber gelince burada görünür."
+      },
+      "manageNotifications": "Bildirimleri yönet"
     }
   },
   "me": {
@@ -4166,7 +4176,7 @@
       "error": "Kulüplerin yüklenemedi.",
       "notifications": "Bildirimler",
       "notificationsOf": "{name} bildirimleri",
-      "autoFollowNote": "Üyelik nedeniyle ve üniversiten için olan takipleri kulüp ya da üniversite değiştirmeden bırakamayabilirsin.",
+      "autoFollowNote": "“Üyelik nedeniyle” takip, üyeliğin bitince kendiliğinden kalkar. Kendin takip ettiğin kulüpler, sen bırakana kadar listede kalır.",
       "muted": "Sessizde",
       "unmuteDone": "Sesi açtın. Bu kulübün etkinliklerini yeniden görürsün.",
       "membership": {
@@ -4184,7 +4194,7 @@
       "leave": {
         "trigger": "Üyelikten ayrıl",
         "title": "Üyelikten ayrılmak istiyor musun?",
-        "description": "Kulübün üyelere özel duyurularını artık görmezsin. İstersen yeniden üyelik isteği gönderebilirsin.",
+        "description": "Kulübün üyelere özel duyurularını artık görmezsin. Üyelik nedeniyle olan takip de kalkar; kulübü kendin takip ediyorsan takip sürer. İstersen yeniden üyelik isteği gönderebilirsin.",
         "done": "Üyelikten ayrıldın."
       },
       "withdraw": {
@@ -4448,7 +4458,9 @@
         "club": "Kulüplerim",
         "company": "Şirketlerim",
         "university": "Üniversitelerim"
-      }
+      },
+      "failed": "Kurumların yüklenemedi.",
+      "retry": "Yeniden dene"
     },
     "picker": {
       "titles": {

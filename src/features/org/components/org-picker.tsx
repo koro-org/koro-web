@@ -26,7 +26,8 @@ export async function OrgPicker({
   more,
 }: {
   kind: PanelKind;
-  items: readonly { orgId: string; name: string; role: string }[];
+  /** `university`: kulübün üniversitesi (kısa adı), aynı adlı kulüpleri ayırır (WEB-178, K12). */
+  items: readonly { orgId: string; name: string; role: string; university?: string }[];
   more: boolean;
 }) {
   const sole = soleOrg(items, more);
@@ -46,6 +47,9 @@ export async function OrgPicker({
                 >
                   {item.name}
                 </Link>
+                {item.university ? (
+                  <span className="text-sm text-muted-foreground">{item.university}</span>
+                ) : null}
                 <Badge>
                   <RoleName role={item.role} />
                 </Badge>
