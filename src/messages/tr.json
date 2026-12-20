@@ -421,10 +421,6 @@
         "90": "Son 90 gün",
         "ozel": "Seçili dönem"
       },
-      "kapsam": {
-        "uygulanir": "Demografik filtre uygulanır",
-        "uygulanmaz": "Demografik filtre uygulanmaz"
-      },
       "yukleniyor": "Yükleniyor",
       "hata": {
         "baslik": "Yüklenemedi.",
@@ -545,10 +541,7 @@
         "gizlilik": "Gizlilik için sayılar yuvarlanır ve küçük bir sapma eklenir; aynı seçim aynı sayıyı gösterir.",
         "donem": "Dönem",
         "uygula": "Uygula",
-        "temizle": "Filtreleri temizle",
         "gecersizDonem": "Seçtiğin dönem uygulanamadı; son 30 gün gösteriliyor.",
-        "filtreBos": "Bu filtreyle kayıt yok.",
-        "filtreBosMetin": "Seçtiğin üniversite ve bölüm için yeterli veri yok (10’dan az öğrenci).",
         "bos": "Bu dönemde sonuç yok.",
         "bosMetin": "Dönemi uzatabilir ya da bir duyuru yayımlayabilirsin.",
         "bosEylem": "Duyuru yaz"

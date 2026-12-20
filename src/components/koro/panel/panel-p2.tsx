@@ -6,7 +6,6 @@ import {
   InfoIcon,
   type LucideIcon,
   MinusIcon,
-  SlidersHorizontalIcon,
   TriangleAlertIcon,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -111,25 +110,14 @@ export function Vurgu({ children }: { children: ReactNode }) {
   );
 }
 
-/** Kart kapsamı rozeti (`p2-kapsam`): demografik filtre bu karta uygulanır mı (04 §4.20). */
-export function KapsamRozeti({ children }: { children: ReactNode }) {
-  return (
-    <span className="-mt-1 inline-flex items-center gap-1.5 text-xs leading-4 text-muted-foreground">
-      <SlidersHorizontalIcon aria-hidden="true" className="size-4" />
-      {children}
-    </span>
-  );
-}
-
 /**
- * İçgörü kartı (`p2-kart`): solda etiket + tek cümle (h2) + kapsam + tek eylem, sağda tek grafik; < 1024 px tek
+ * İçgörü kartı (`p2-kart`): solda etiket + tek cümle (h2) + tek eylem, sağda tek grafik; < 1024 px tek
  * sütun. Grafiğin kendi başlığı gizlidir (cümle anlatır).
  */
 export function IcgoruKarti({
   id,
   etiket,
   cumle,
-  kapsam,
   eylem,
   children,
 }: {
@@ -137,7 +125,6 @@ export function IcgoruKarti({
   id: string;
   etiket: ReactNode;
   cumle: ReactNode;
-  kapsam?: ReactNode;
   eylem?: ReactNode;
   children?: ReactNode;
 }) {
@@ -154,7 +141,6 @@ export function IcgoruKarti({
         <h2 id={id} className={cumleSinifi}>
           {cumle}
         </h2>
-        {kapsam}
         {eylem ? <div className="lg:mt-auto">{eylem}</div> : null}
       </div>
       <div className="flex min-w-0 flex-col justify-center gap-4">{children}</div>

@@ -2,22 +2,13 @@ import { CircleAlertIcon, InfoIcon } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
-import { BosDurum } from '@/components/koro/bos-durum';
 import { Basamak } from '@/components/koro/grafik/basamak';
 import { Bolumlu } from '@/components/koro/grafik/bolumlu';
 import { CubukListesi } from '@/components/koro/grafik/cubuk-listesi';
 import { OlcerListesi } from '@/components/koro/grafik/olcer';
 import { kitleTahmini, tamSayi, ulasilanKitle } from '@/components/koro/grafik/sayi';
 import { SayiMetni } from '@/components/koro/grafik/sayi-metni';
-import {
-  IcgoruKarti,
-  Ikincil,
-  IstatKutulari,
-  KapsamRozeti,
-  KartEtiketi,
-  Vurgu,
-  YalinKart,
-} from '@/components/koro/panel/panel-p2';
+import { IcgoruKarti, Ikincil, IstatKutulari, Vurgu } from '@/components/koro/panel/panel-p2';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Link } from '@/i18n/navigation';
 import type { CompanyStats } from '@/lib/api/generated/model';
@@ -27,25 +18,17 @@ import { CONTACT_ORDER, DISPATCH_ORDER, headlineFeature, ordered } from './model
 /**
  * Şirket paneli içgörü kartları (WEB-113; prototip P2 `icgoru`: etiket + sabit şablonlu tek cümle + tek grafik + tek
  * eylem). Sayılar Go'nun `getCompanyStats`'ından; cümle yalnız onları yerleştirir, karşılaştırma ya da oran üretmez.
- * Kişi sayıları gizlilik kuralıyla (`sayi.ts`: "en az N", "yaklaşık N", "10’dan az"). `kapsam` verilirse (Sonuçlar)
- * kartın demografik filtreden etkilenip etkilenmediği rozetle yazılır. Kimlikler `on` önekiyle sayfada benzersiz.
+ * Kişi sayıları gizlilik kuralıyla (`sayi.ts`: "en az N", "yaklaşık N", "10’dan az"). Kimlikler `on` önekiyle sayfada
+ * benzersiz.
  */
 
 const N = (chunks: ReactNode) => <Vurgu>{chunks}</Vurgu>;
 
 export type KartOrtak = {
   on: string;
-  /** Sonuçlar sayfasında kapsam rozeti: `true` filtre uygulanır, `false` uygulanmaz; ana sayfada yok. */
-  kapsam?: boolean;
   /** Eylem bağlantısı; verilmezse eylem yok. */
   href?: string;
 };
-
-function Kapsam({ uygulanir }: { uygulanir: boolean | undefined }) {
-  const t = useTranslations('company.insights.kapsam');
-  if (uygulanir === undefined) return null;
-  return <KapsamRozeti>{t(uygulanir ? 'uygulanir' : 'uygulanmaz')}</KapsamRozeti>;
-}
 
 function Eylem({
   href,
@@ -77,7 +60,6 @@ function Eylem({
 /** Bildirim gönderimleri: hedeflenen → ulaşan ("en az N"); Sonuçlar'da ayrıca durum çubukları. */
 export function GonderimKarti({
   on,
-  kapsam,
   href,
   stats,
   durumlar = false,
@@ -96,7 +78,6 @@ export function GonderimKarti({
           </Vurgu>
         ),
       })}
-      kapsam={<Kapsam uygulanir={kapsam} />}
       eylem={<Eylem href={href}>{t('gonderim.eylem')}</Eylem>}
     >
       <Basamak
@@ -136,7 +117,7 @@ export function GonderimKarti({
 }
 
 /** Duyuru erişimi: yayımlanan, hedefli, beğeni, kaydetme (kesin sayılar). */
-export function DuyuruKarti({ on, kapsam, href, stats }: KartOrtak & { stats: CompanyStats }) {
+export function DuyuruKarti({ on, href, stats }: KartOrtak & { stats: CompanyStats }) {
   const t = useTranslations('company.insights.duyuru');
   const format = useFormatter();
   const p = stats.posts;
@@ -149,7 +130,6 @@ export function DuyuruKarti({ on, kapsam, href, stats }: KartOrtak & { stats: Co
         targeted: format.number(p.targeted),
         n: N,
       })}
-      kapsam={<Kapsam uygulanir={kapsam} />}
       eylem={<Eylem href={href}>{t('eylem')}</Eylem>}
     >
       <IstatKutulari
@@ -166,7 +146,7 @@ export function DuyuruKarti({ on, kapsam, href, stats }: KartOrtak & { stats: Co
 }
 
 /** İletişim talepleri: kabul oranı (Go'nun; `null` → veri yok cümlesi) + durumların bölümlü çubuğu + tanım. */
-export function TalepKarti({ on, kapsam, href, stats }: KartOrtak & { stats: CompanyStats }) {
+export function TalepKarti({ on, href, stats }: KartOrtak & { stats: CompanyStats }) {
   const t = useTranslations('company.insights');
   const c = stats.contact_requests;
   return (
@@ -184,7 +164,6 @@ export function TalepKarti({ on, kapsam, href, stats }: KartOrtak & { stats: Com
               ),
             })
       }
-      kapsam={<Kapsam uygulanir={kapsam} />}
       eylem={<Eylem href={href}>{t('talep.eylem')}</Eylem>}
     >
       <Bolumlu
@@ -209,7 +188,7 @@ export function TalepKarti({ on, kapsam, href, stats }: KartOrtak & { stats: Com
 }
 
 /** Kitleler: etkin kitle sayısı + en büyüğünün tahmini; kitle büyüklükleri (eşik altı taralı). */
-export function KitleKarti({ on, kapsam, href, stats }: KartOrtak & { stats: CompanyStats }) {
+export function KitleKarti({ on, href, stats }: KartOrtak & { stats: CompanyStats }) {
   const t = useTranslations('company.insights.kitle');
   const format = useFormatter();
   const a = stats.audience;
@@ -232,7 +211,6 @@ export function KitleKarti({ on, kapsam, href, stats }: KartOrtak & { stats: Com
             })
           : t.rich('cumleBos', { active, n: N })
       }
-      kapsam={<Kapsam uygulanir={kapsam} />}
       eylem={<Eylem href={href}>{t('eylem')}</Eylem>}
     >
       {a.segments.length > 1 ? (
@@ -267,7 +245,7 @@ export function KitleKarti({ on, kapsam, href, stats }: KartOrtak & { stats: Com
 }
 
 /** Paket hakların: hedefli gönderi hakkından kalan + hak ölçerleri. Hak yoksa kart yok. */
-export function PaketKarti({ on, kapsam, href, stats }: KartOrtak & { stats: CompanyStats }) {
+export function PaketKarti({ on, href, stats }: KartOrtak & { stats: CompanyStats }) {
   const t = useTranslations('company.insights');
   const format = useFormatter();
   const hak = headlineFeature(stats);
@@ -281,7 +259,6 @@ export function PaketKarti({ on, kapsam, href, stats }: KartOrtak & { stats: Com
         kalan: format.number(hak.remaining),
         n: N,
       })}
-      kapsam={<Kapsam uygulanir={kapsam} />}
       eylem={<Eylem href={href}>{t('paket.eylem')}</Eylem>}
     >
       <OlcerListesi
@@ -298,42 +275,5 @@ export function PaketKarti({ on, kapsam, href, stats }: KartOrtak & { stats: Com
         }))}
       />
     </IcgoruKarti>
-  );
-}
-
-/** Filtre sonucu yok (Sonuçlar `filtre-bos`): kartın adı + kapsam + "Bu filtreyle kayıt yok." + Filtreleri temizle. */
-export function FiltreBosKarti({
-  on,
-  ad,
-  etiket,
-  temizle,
-}: {
-  on: string;
-  ad: string;
-  etiket: string;
-  temizle: string;
-}) {
-  const t = useTranslations('company.insights');
-  const id = `${on}-kart-${ad}`;
-  return (
-    <YalinKart aria-labelledby={id} className="gap-4">
-      <div className="flex flex-col items-start gap-3">
-        <KartEtiketi>{etiket}</KartEtiketi>
-        <h2 id={id} className="sr-only">
-          {etiket}
-        </h2>
-        <Kapsam uygulanir />
-      </div>
-      <BosDurum
-        kind="no-results"
-        title={t('sonuclar.filtreBos')}
-        description={t('sonuclar.filtreBosMetin')}
-        action={
-          <Link href={temizle} className={buttonVariants()}>
-            {t('sonuclar.temizle')}
-          </Link>
-        }
-      />
-    </YalinKart>
   );
 }
