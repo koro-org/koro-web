@@ -12,30 +12,39 @@ import type { EventPanelPaths } from '@/lib/routes';
 import { EventSubpageContext } from './event-subpage-context';
 import { EventStatusName } from './event-status';
 
-/** Yönetilen etkinliğin çerçevesi (layout): başlık, durum, zaman, public sayfa bağlantısı, yönetim sekmeleri. */
+/**
+ * Yönetilen etkinliğin çerçevesi (layout): başlık, durum, zaman, public sayfa bağlantısı, yönetim sekmeleri.
+ * `doorOnly` (WEB-176, K10): kulüpte yönetim rolü olmayan etkinlik görevlisi yalnız Kapı sekmesini görür; öteki
+ * sekmeler ona 403 olurdu (ipucu, karar Go'nun).
+ */
 export async function EventShell({
   event,
   paths,
+  doorOnly = false,
   children,
 }: {
   event: EventDTO;
   paths: EventPanelPaths;
+  doorOnly?: boolean;
   children: ReactNode;
 }) {
   const t = await getTranslations('eventsManage.nav');
-  const items = [
-    { href: paths.home, label: t('details') },
-    { href: paths.form, label: t('form') },
-    {
-      href: paths.registrations,
-      label: event.requires_registration
-        ? t('confirmedRegistrations', { count: event.confirmed_count })
-        : t('registrations'),
-    },
-    { href: paths.staff, label: t('staff') },
-    { href: paths.door, label: t('door') },
-    { href: paths.exports, label: t('exports') },
-  ];
+  const door = { href: paths.door, label: t('door') };
+  const items = doorOnly
+    ? [door]
+    : [
+        { href: paths.home, label: t('details') },
+        { href: paths.form, label: t('form') },
+        {
+          href: paths.registrations,
+          label: event.requires_registration
+            ? t('confirmedRegistrations', { count: event.confirmed_count })
+            : t('registrations'),
+        },
+        { href: paths.staff, label: t('staff') },
+        door,
+        { href: paths.exports, label: t('exports') },
+      ];
   return (
     <>
       {/* Özet de bir landmark içinde (WEB-059, axe `region`): `main` dışında kalan içerik bölgesiz kalmasın. */}

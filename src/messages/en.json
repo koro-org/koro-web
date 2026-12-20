@@ -3693,6 +3693,12 @@
       "eventCancelled": "Event cancelled",
       "staff": "Staff"
     },
+    "sections": {
+      "staff": "My duties",
+      "own": "My tickets",
+      "allStaff": "See all my duties",
+      "doorAction": "Work the door"
+    },
     "detail": {
       "back": "Tickets",
       "title": "Ticket and registration",
@@ -4967,7 +4973,16 @@
   },
   "checkin": {
     "title": "Door",
-    "disabled": "Check-in at the door is off for this event; you can turn it on in the details.",
+    "closed": {
+      "off": "Check-in is off for this event.",
+      "offManager": "To turn it on, tick “Check-in at the door” in the event details.",
+      "offScanner": "Ask the managers of {org} to turn it on.",
+      "edit": "Go to event details",
+      "draft": "Check-in is not possible before the event is published.",
+      "cancelled": "The event was cancelled. Check-in is not possible.",
+      "closed": "Attendance is closed. Check-in is no longer possible."
+    },
+    "finalizeLater": "Once the event ends, you can finalise attendance here.",
     "namesHidden": "Attendee and staff names are hidden while the organisation is suspended. You can keep checking people in.",
     "cameraNote": "Enter the ticket code manually. Camera scanning is unavailable on the web.",
     "desk": {
@@ -4985,7 +5000,10 @@
       "wrong_event": "This ticket belongs to another event",
       "not_found": "Code not found",
       "previous": "First scan: {time} · {staff}",
-      "previousNoStaff": "First scan: {time}"
+      "previousNoStaff": "First scan: {time}",
+      "checking": "Checking the code…",
+      "failed": "No result for this code.",
+      "failedHint": "Send the same code again before letting the person in; there is no double check-in."
     },
     "stats": {
       "title": "Counter",

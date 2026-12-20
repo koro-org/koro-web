@@ -21,9 +21,18 @@ import { useIdempotencyKeeper } from '@/lib/idempotency';
  * görevli ya da düzenleyici yöneticisi) bir girişi gerekçeyle geçersiz kılar (`voidCheckin`); kayıt yeniden "onaylı"
  * olur. Yoklama kapandıktan sonra geçersiz kılma yoktur (Go 409). Düzenleyen askıdayken ad boş
  * gelir (BE-251): "Ad gizli" yazılır, Go'nun o sürede reddettiği geçersiz kılma gösterilmez. Devam sayfaları
- * istemcide, imleç URL'de değil.
+ * istemcide, imleç URL'de değil. `canVoid` (WEB-176, K10): yalnız okutma yetkisi olan görevliye ve yoklama kapandıktan
+ * sonra geçersiz kılma düğmesi çizilmez (ipucu; `doorView`, karar Go'nun).
  */
-export function CheckinListView({ eventId, first }: { eventId: string; first: CheckinList }) {
+export function CheckinListView({
+  eventId,
+  first,
+  canVoid,
+}: {
+  eventId: string;
+  first: CheckinList;
+  canVoid: boolean;
+}) {
   const t = useTranslations('checkin.list');
   const format = useFormatter();
   const router = useRouter();
@@ -48,7 +57,7 @@ export function CheckinListView({ eventId, first }: { eventId: string; first: Ch
               </time>
               {c.voided ? <Badge variant="destructive">{t('voided')}</Badge> : null}
             </p>
-            {!c.voided && c.attendee_display ? (
+            {canVoid && !c.voided && c.attendee_display ? (
               <ReasonAction
                 id={`checkin-void-${c.checkin_id}`}
                 label={t('void', { name: c.attendee_display })}
