@@ -17,7 +17,8 @@ import { PREVIEW_PATH, PREVIEW_STATUSES, type PreviewStatus } from './status';
 import { DataTableDemo } from './table-demo';
 import { ThemeMatrix, type PreviewTheme } from './theme-matrix';
 
-const THEMES: readonly PreviewTheme[] = ['beyaz', 'mavi', 'gece'];
+/** Koro iki tema taşır (koro-design v1.2: mavi tema kalktı, WEB-165). */
+const THEMES: readonly PreviewTheme[] = ['beyaz', 'gece'];
 
 /**
  * Bileşen önizlemesi (WEB-093; `/bilesenler`, yalnız `KORO_COMPONENT_PREVIEW` açıkken). Sonraki ekran paketleri

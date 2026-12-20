@@ -65,25 +65,22 @@ describe('sınıfsız bağlantının zemine göre rengi', () => {
     expect(paired.filter((token) => ![...filled, ...neutral].includes(token))).toEqual([]);
   });
 
-  it.each(['beyaz', 'mavi', 'gece'])(
-    '%s: zeminin ön planı ve nötr yüzeyde primary ≥ 4,5',
-    (name) => {
-      const theme: Record<string, string> = { ...fixed, ...block(`[data-theme='${name}'] {`) };
-      const low: string[] = [];
-      for (const token of filled) {
-        const on = theme[`${token}-foreground`] ?? theme[`${token}-ustu`];
-        if (on && contrast(on, theme[token]!) < 4.5) low.push(token);
-      }
-      for (const token of neutral)
-        if (contrast(theme.primary!, theme[token]!) < 4.5) low.push(`primary/${token}`);
-      expect(low).toEqual([]);
-    },
-  );
+  it.each(['beyaz', 'gece'])('%s: zeminin ön planı ve nötr yüzeyde primary ≥ 4,5', (name) => {
+    const theme: Record<string, string> = { ...fixed, ...block(`[data-theme='${name}'] {`) };
+    const low: string[] = [];
+    for (const token of filled) {
+      const on = theme[`${token}-foreground`] ?? theme[`${token}-ustu`];
+      if (on && contrast(on, theme[token]!) < 4.5) low.push(token);
+    }
+    for (const token of neutral)
+      if (contrast(theme.primary!, theme[token]!) < 4.5) low.push(`primary/${token}`);
+    expect(low).toEqual([]);
+  });
 });
 
 describe('seçim denetimleri (WEB-141)', () => {
-  // Beyaz ve mavi açık tema, gece koyu tema; işaret kendi dolgusunda, dolgu ve boş kutunun çizgisi zeminde ≥ 3:1.
-  it.each(["[data-theme='beyaz']", "[data-theme='mavi']", "[data-theme='gece']"])(
+  // Beyaz açık tema, gece koyu tema; işaret kendi dolgusunda, dolgu ve boş kutunun çizgisi zeminde ≥ 3:1.
+  it.each(["[data-theme='beyaz']", "[data-theme='gece']"])(
     '%s: topuz, nokta, onay ve kutu çizgisi ayırt edilir (WCAG 1.4.11)',
     (theme) => {
       const t = block(`${theme} {`);
@@ -111,4 +108,81 @@ describe('odak halkası (WEB-150)', () => {
       ":is(h1, h2, h3, h4, h5, h6)[tabindex='-1']:focus-visible",
     ]);
   });
+});
+
+/** `#rrggbb`/oklch rengini `alpha` örtücülükle zeminin üstüne koyar (tarayıcı gibi gama sRGB'de karıştırır). */
+function over(fg: string, alpha: number, bg: string): string {
+  const gamma = (c: number) => (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
+  const [f, b] = [linear(fg).map(gamma), linear(bg).map(gamma)];
+  return `#${f
+    .map((c, i) =>
+      Math.round((alpha * c + (1 - alpha) * b[i]!) * 255)
+        .toString(16)
+        .padStart(2, '0'),
+    )
+    .join('')}`;
+}
+
+describe('gece morsuz siyah (WEB-165)', () => {
+  const gece = { ...fixed, ...block("[data-theme='gece'] {") };
+  const hex = (token: string) => over(gece[token]!, 1, '#000000');
+
+  it('koro-design 60bf8ac değerleri: #000 zemin, #141414 kart, #1C1C1C ikinci yüzey, #2E2E2E çizgi, gece #0A0A0A', () => {
+    expect(hex('background')).toBe('#000000');
+    expect(hex('card')).toBe('#141414');
+    expect(hex('popover')).toBe('#141414');
+    expect(hex('muted')).toBe('#1c1c1c');
+    expect(hex('secondary')).toBe('#1c1c1c');
+    expect(hex('border')).toBe('#2e2e2e');
+    expect(fixed['koro-gece']).toBe('#0a0a0a');
+  });
+
+  it('beyaz ve gece token bloklarında mor gece (#1B1035 ailesi) kalmadı', () => {
+    const themes = css.slice(css.indexOf(':root,'), css.indexOf('@theme inline'));
+    expect(themes).not.toMatch(
+      /1b1035|281a4d|33245e|4a3b7a|c8c0ea|4b4470|8a84ae|9a8fcc|3a3014|3a2a6e/i,
+    );
+    expect(themes).not.toMatch(/oklch\(0\.2119 0\.0695 293\.26\)/);
+  });
+
+  it.each(["[data-theme='beyaz']", "[data-theme='gece']"])(
+    '%s: odak halkası, hata ve ikincil metin her yüzeyde okunur',
+    (selector) => {
+      const t = block(`${selector} {`);
+      const low: string[] = [];
+      for (const surface of ['background', 'card', 'muted']) {
+        // WCAG 1.4.11: odak göstergesi ve kontrol çizgisi ≥ 3:1; 1.4.3: metin ≥ 4,5:1.
+        if (contrast(t.ring!, t[surface]!) < 3) low.push(`ring/${surface}`);
+        if (contrast(t.input!, t[surface]!) < 3) low.push(`input/${surface}`);
+        if (contrast(t.destructive!, t[surface]!) < 4.5) low.push(`destructive/${surface}`);
+        if (contrast(t['muted-foreground']!, t[surface]!) < 4.5)
+          low.push(`muted-foreground/${surface}`);
+        if (contrast(t.foreground!, t[surface]!) < 4.5) low.push(`foreground/${surface}`);
+      }
+      if (contrast(t['warning-foreground']!, t.warning!) < 4.5) low.push('warning');
+      if (contrast(t['destructive-foreground']!, t.destructive!) < 4.5)
+        low.push('destructive-foreground');
+      expect(low).toEqual([]);
+    },
+  );
+
+  it.each(["[data-theme='beyaz']", "[data-theme='gece']"])(
+    '%s: devre dışı denetim (%60 örtücülük, `button.tsx`) zeminden seçilir',
+    (selector) => {
+      const t = block(`${selector} {`);
+      // Devre dışı öğe WCAG kontrast yükümlülüğünden muaf; yine de etiket zeminde ≥ 3:1 okunur kalsın.
+      for (const surface of ['background', 'card']) {
+        const bg = t[surface]!;
+        expect(
+          contrast(over(t.foreground!, 0.6, bg), bg),
+          `foreground/${surface}`,
+        ).toBeGreaterThanOrEqual(3);
+        const fill = over(t.primary!, 0.6, bg);
+        expect(
+          contrast(over(t['primary-foreground']!, 0.6, bg), fill),
+          `primary/${surface}`,
+        ).toBeGreaterThanOrEqual(2);
+      }
+    },
+  );
 });

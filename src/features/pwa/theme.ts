@@ -1,23 +1,23 @@
 /**
  * PWA'nın kullandığı tema token'ları (WEB-057). Değerler `src/app/globals.css`'teki token'ların aynısıdır (tek kaynak
  * tema dosyası; `theme.test.ts` dosyadan okuyup eşitliği denetler; değerler koro-design "beyaz" ve "gece" temaları,
- * WEB-093). Çevrimdışı sayfa oklch değerini olduğu gibi kullanır; manifest ve `theme-color` için
+ * WEB-093; gece morsuz siyah WEB-165). Çevrimdışı sayfa oklch değerini olduğu gibi kullanır; manifest ve `theme-color` için
  * sRGB onaltılığa çevrilir (manifest ayrıştırıcıları oklch'yi tanımayabilir).
  */
 export const PWA_TOKENS = {
   light: {
     background: 'oklch(1 0 0)',
-    foreground: 'oklch(0.2119 0.0695 293.26)',
-    mutedForeground: 'oklch(0.4136 0.0726 290.15)',
+    foreground: 'oklch(0.1448 0 0)',
+    mutedForeground: 'oklch(0.4202 0 0)',
     primary: 'oklch(0.5343 0.2545 286.1)',
     primaryForeground: 'oklch(1 0 0)',
   },
   dark: {
-    background: 'oklch(0.2119 0.0695 293.26)',
-    foreground: 'oklch(1 0 0)',
-    mutedForeground: 'oklch(0.828 0.0588 293.81)',
+    background: 'oklch(0 0 0)',
+    foreground: 'oklch(0.9461 0 0)',
+    mutedForeground: 'oklch(0.7155 0 0)',
     primary: 'oklch(0.7652 0.1336 294.27)',
-    primaryForeground: 'oklch(0.2119 0.0695 293.26)',
+    primaryForeground: 'oklch(0.1448 0 0)',
   },
 } as const;
 

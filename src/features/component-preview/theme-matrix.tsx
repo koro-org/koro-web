@@ -35,13 +35,13 @@ import { Textarea } from '@/components/ui/textarea';
 
 import { SAMPLE_APPLICATIONS, SAMPLE_STATS } from './sample-data';
 
-export type PreviewTheme = 'beyaz' | 'mavi' | 'gece';
+export type PreviewTheme = 'beyaz' | 'gece';
 
 const STATUS_KEY = { pending: 'pending', approved: 'active', rejected: 'rejected' } as const;
 
 /**
  * Bir temanın bütün durağan bileşenleri. `data-theme` alt ağaca token'ları yeniden tanımlar (`globals.css`), böylece
- * üç tema aynı sayfada yan yana görünür. Katmanlar (`<body>`'ye taşınan diyalog, menü) sayfanın teması ile açılır.
+ * iki tema aynı sayfada yan yana görünür. Katmanlar (`<body>`'ye taşınan diyalog, menü) sayfanın teması ile açılır.
  */
 export function ThemeMatrix({ theme }: { theme: PreviewTheme }) {
   const t = useTranslations('componentPreview');
