@@ -6,6 +6,7 @@ import { loadClub } from '@/features/club/server/club';
 import { EditEventForm } from '@/features/events-manage/components/event-form';
 import { EventStatusActions } from '@/features/events-manage/components/event-status-actions';
 import { openEventPage } from '@/features/events-manage/server/event';
+import { loadFormState } from '@/features/events-manage/server/form-state';
 import { orgTitle } from '@/features/org/metadata';
 import { guardOrgPage } from '@/features/org/server/guard';
 import { publicMediaUrl } from '@/features/public/media';
@@ -15,11 +16,19 @@ export const generateMetadata = orgTitle('event');
 
 type Props = { params: Promise<{ locale: string; org: string; etkinlik: string }> };
 
-/** Etkinlik ayrıntıları: durum eylemleri + düzenleme (`updateEvent`, `If-Match`). */
+/**
+ * Etkinlik ayrıntıları: durum eylemleri + düzenleme (`updateEvent`, `If-Match`). Kayıt isteyen taslakta kayıt formunun
+ * durumu da okunur (WEB-177, E8): sıradaki adım "Kayıt formunu hazırla" mı "Etkinliği yayımla" mı.
+ */
 export default async function Page({ params }: Props) {
   return guardOrgPage(async () => {
     const { ctx, event } = await openEventPage(params, 'club');
-    const [t, club] = await Promise.all([getTranslations('eventsManage'), loadClub(ctx.orgId)]);
+    const draftWithForm = event.data.status === 'draft' && event.data.requires_registration;
+    const [t, club, form] = await Promise.all([
+      getTranslations('eventsManage'),
+      loadClub(ctx.orgId),
+      draftWithForm ? loadFormState(event.data.event_id) : undefined,
+    ]);
     const coverUrl = publicMediaUrl(
       event.data.cover_public_url,
       serverEnv().KORO_PUBLIC_MEDIA_ORIGIN,
@@ -53,7 +62,9 @@ export default async function Page({ params }: Props) {
                 event_id: event.data.event_id,
                 status: event.data.status,
                 title: event.data.title,
+                requires_registration: event.data.requires_registration,
               }}
+              form={form}
             />
           </KartAkisi>
         </PanelSayfa>

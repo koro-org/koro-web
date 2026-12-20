@@ -1,11 +1,12 @@
 import { getTranslations } from 'next-intl/server';
 
 import { PanelBant, PanelBaslik } from '@/components/koro/panel/panel-p2';
+import { RegistrationFilters } from '@/features/events-manage/components/registration-filters';
 import { RegistrationListView } from '@/features/events-manage/components/registration-list';
 import { toRegistrationRow } from '@/features/events-manage/registrations';
 import { openEventPage } from '@/features/events-manage/server/event';
+import { loadRegistrationCounts } from '@/features/events-manage/server/registration-counts';
 import { fetchMine } from '@/features/me/server/fetch';
-import { FilterNav } from '@/features/org/components/filter-nav';
 import { KurumListeSayfasi } from '@/features/org/components/kurum-listesi';
 import { enumParam, ORG_PAGE_SIZE, type SearchParams, STATUS_PARAM } from '@/features/org/list';
 import { orgTitle } from '@/features/org/metadata';
@@ -27,16 +28,17 @@ type Props = {
 
 /**
  * Etkinliğin kayıtları (`listEventRegistrations`; WEB-010). Kişisel veri: sunucuda önbelleksiz okunur, istemciye
- * yalnız satır görünümü (ad, üniversite, durum, tarih) verilir; yanıtlar ayrıntı sayfasında.
+ * yalnız satır görünümü (ad, üniversite, durum, tarih) verilir; yanıtlar ayrıntı sayfasında. Süzgeçte iş bekleyen
+ * durumlar sayılarıyla öne çıkar, ötekiler ayrı seçimde (WEB-177, `kulup-katilim`; `RegistrationFilters`).
  */
 export default async function Page({ params, searchParams }: Props) {
   return guardOrgPage(async () => {
     const { ctx, event, paths } = await openEventPage(params, 'club');
     const status = enumParam(await searchParams, STATUS_PARAM, STATUSES);
     const id = event.data.event_id;
-    const [t, tStatus, page] = await Promise.all([
+    const [t, counts, page] = await Promise.all([
       getTranslations('eventsManage.registrations'),
-      getTranslations('myEvents.statuses'),
+      loadRegistrationCounts(id),
       fetchMine<listEventRegistrationsResponse>(
         getListEventRegistrationsUrl(id, {
           limit: ORG_PAGE_SIZE,
@@ -49,15 +51,11 @@ export default async function Page({ params, searchParams }: Props) {
       <KurumListeSayfasi>
         <PanelBaslik>{t('title')}</PanelBaslik>
         <PanelBant>{t('auditNote')}</PanelBant>
-        <FilterNav
-          label={t('statusFilter')}
+        <RegistrationFilters
           path={paths.registrations}
-          name={STATUS_PARAM}
           current={status}
-          options={[
-            { label: t('allStatuses') },
-            ...STATUSES.map((value) => ({ value, label: tStatus(value) })),
-          ]}
+          statuses={STATUSES}
+          counts={counts}
         />
         <RegistrationListView
           orgId={ctx.orgId}

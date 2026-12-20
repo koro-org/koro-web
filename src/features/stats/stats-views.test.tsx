@@ -163,6 +163,10 @@ describe('kulüp paneli istatistikleri', () => {
     await draw(<ClubStatsView stats={stats} ctx={ctx('club')} />);
     const members = section(T.club.members.title);
     expect(stat(members, T.club.members.net)).toBe('+10');
+    // Ay ay döküm isteyene açılır (WEB-177, kulup-panel).
+    const monthly = within(members).getByText(T.club.members.monthlyToggle);
+    expect(monthly.tagName).toBe('SUMMARY');
+    expect(monthly.closest('details')!.open).toBe(false);
     expect(within(members).getByRole('rowheader', { name: 'Ekim 2026' })).toBeTruthy();
     const events = section(T.club.events.title);
     const held = within(events).getByRole('row', { name: /Robot Yarışması/ });

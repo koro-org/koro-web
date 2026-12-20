@@ -7,11 +7,13 @@ import { buttonVariants } from '@/components/ui/button';
 import { DescriptionList } from '@/components/ui/description-list';
 import { LinkRow } from '@/components/ui/link-row';
 import { loadClub } from '@/features/club/server/club';
+import { ClubPriorities } from '@/features/club/components/club-priorities';
+import { loadNextEvent } from '@/features/club/server/overview';
 import { clubPath } from '@/features/public/paths';
 import { orgTitle } from '@/features/org/metadata';
 import { guardOrgPage } from '@/features/org/server/guard';
 import { openOrgPage, type OrgRouteParams } from '@/features/org/server/context';
-import { type SearchParams, STATUS_PARAM } from '@/features/org/list';
+import { type SearchParams } from '@/features/org/list';
 import { todayIn } from '@/features/audit/filters';
 import { ClubStatsView } from '@/features/stats/components/club-stats';
 import { StatsRangeForm } from '@/features/stats/components/parts';
@@ -28,10 +30,12 @@ import {
 export const generateMetadata = orgTitle('overview');
 
 /**
- * Kulüp paneli genel bakış: katalog özeti, sık işler (bağlantılar yalnız kolaylık; yetki Go'da) ve yönetim rolünde
- * istatistikler (WEB-049, BE-163 `getClubStats`; varsayılan son 12 takvim ayı). İstatistik okuması ikincil: düz üyede
- * Go 403, hassas kulüpte platform personeline 404 → bölüm gizlenir. Etkinlik seçimi (WEB-085, BE-190 `event_id`):
- * dönemin etkinliklerinden biri, aralık seçiciyle aynı formda; yalnız etkinlik kartı daralır.
+ * Kulüp paneli genel bakış: yönetim rolünde önce sıradaki etkinlik ve bekleyen katılma talepleri (WEB-177,
+ * `kulup-panel`; istatistik döneminden bağımsız), sonra katalog özeti, sık işler (bağlantılar yalnız kolaylık; yetki
+ * Go'da) ve istatistikler (WEB-049, BE-163 `getClubStats`; varsayılan son 12 takvim ayı). İstatistik okuması ikincil:
+ * düz üyede Go 403, hassas kulüpte platform personeline 404 → bölüm gizlenir, talep sayısı da (bağlantı kalır). Etkinlik
+ * seçimi (WEB-085, BE-190 `event_id`): dönemin etkinliklerinden biri, aralık seçiciyle aynı formda; yalnız etkinlik
+ * kartı daralır.
  */
 export default async function Page({
   params,
@@ -39,10 +43,11 @@ export default async function Page({
 }: OrgRouteParams & { searchParams: Promise<SearchParams> }) {
   const ctx = await openOrgPage(params, 'club');
   return guardOrgPage(async () => {
-    const today = todayIn(new Date());
+    const now = new Date();
+    const today = todayIn(now);
     const search = await searchParams;
     const range = statsRange(search, today);
-    const [t, tClubs, club, stats] = await Promise.all([
+    const [t, tClubs, club, stats, next] = await Promise.all([
       getTranslations('club.overview'),
       getTranslations('clubs'),
       loadClub(ctx.orgId),
@@ -53,6 +58,7 @@ export default async function Page({
             statsFilters(search, 'club'),
           )
         : null,
+      ctx.management ? loadNextEvent(ctx.orgId, now) : null,
     ]);
     const filterSet = stats ? await clubFilterSet(stats.data, stats, range) : null;
     const c = club.data;
@@ -71,6 +77,15 @@ export default async function Page({
             {t('title', { name: ctx.org.name })}
           </PanelBaslik>
           <KartAkisi className="*:my-0">
+            {ctx.management ? (
+              <ClubPriorities
+                paths={ctx.paths}
+                next={next}
+                pending={stats ? stats.data.members.pending_requests : null}
+                joinPolicy={c.join_policy}
+                now={now}
+              />
+            ) : null}
             <YalinKart className="gap-4 *:my-0">
               <DescriptionList>
                 <dt>{tClubs('university')}</dt>
@@ -94,14 +109,6 @@ export default async function Page({
               </DescriptionList>
               {ctx.management ? (
                 <ul className={actionBarClassName}>
-                  <li>
-                    <Link
-                      className={buttonVariants({ variant: 'outline' })}
-                      href={{ pathname: ctx.paths.members, query: { [STATUS_PARAM]: 'pending' } }}
-                    >
-                      {t('pendingRequests')}
-                    </Link>
-                  </li>
                   <li>
                     <Link
                       className={buttonVariants({ variant: 'outline' })}

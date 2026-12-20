@@ -4594,7 +4594,23 @@
       "pendingRequests": "Pending join requests",
       "newEvent": "Create an event",
       "editProfile": "Edit the club profile",
-      "publicPage": "The club's public page"
+      "publicPage": "The club's public page",
+      "next": {
+        "title": "Next event",
+        "none": "No upcoming published event.",
+        "events": "Go to events",
+        "ongoing": "Happening now",
+        "confirmed": "{count, plural, =0 {No confirmed registrations yet} one {# confirmed registration} other {# confirmed registrations}}",
+        "confirmedOf": "{count, number} / {capacity, number} confirmed registrations",
+        "registrations": "See the registrations",
+        "noRegistration": "This event needs no registration."
+      },
+      "pending": {
+        "title": "Join requests",
+        "count": "{count, plural, one {# request awaits your decision} other {# requests await your decision}}",
+        "none": "No pending join requests.",
+        "link": "Review the requests"
+      }
     },
     "profile": {
       "title": "Club profile",
@@ -4664,6 +4680,12 @@
     "reject": "Reject",
     "rejectConfirm": "Reject {name}'s join request? No reason is shown to the student.",
     "cardLink": "{name}: member card",
+    "manageToggle": "{name}: role and membership actions",
+    "search": {
+      "label": "Search by name",
+      "results": "{count, plural, =0 {Nobody by that name.} one {# person found.} other {# people found.}}",
+      "resultsLoaded": "{count, plural, =0 {Nobody by that name among the {loaded, number} people loaded.} one {# person found among the {loaded, number} people loaded.} other {# people found among the {loaded, number} people loaded.}} Show more to widen the search."
+    },
     "makeRole": "Make {role}",
     "roleConfirm": "Change {name}'s role to {role}?",
     "remove": "Remove from the club",
@@ -4718,7 +4740,7 @@
       "limit": "Your club has reached the suggestion limit. Try again later or enter the details yourself."
     },
     "newTitle": "New event",
-    "newIntro": "The event starts as a draft; publish it once its registration form is ready and published.",
+    "newIntro": "The event starts as a draft that only the club's admins see. If it takes registrations, prepare and publish its registration form before you publish the event.",
     "detailsTitle": "Event details",
     "editTitle": "Edit the details",
     "statuses": {
@@ -4749,7 +4771,12 @@
       "otherActions": "Other actions",
       "title": "Status",
       "draftNote": "The event is a draft; only admins see it.",
-      "publish": "Publish",
+      "formRequired": "This event takes registrations. Publish a version of its registration form before you publish the event.",
+      "prepareForm": "Prepare the registration form",
+      "formVersion": "Registrations use version {version, number} of the registration form. Changes in the form draft that you have not published are not used.",
+      "formUnknown": "The registration form could not be read. If no version is published, the event is not published and the reason appears here.",
+      "formLink": "See the registration form",
+      "publish": "Publish the event",
       "publishConfirm": "Publish the last saved draft? Students can view the event and register according to its visibility and registration settings.",
       "delete": "Delete the draft",
       "deleteConfirm": "Permanently delete the draft \"{title}\"?",
@@ -4828,6 +4855,15 @@
       "auditNote": "The registration list is personal data; every view is recorded. Special-category answers are not in the list.",
       "statusFilter": "By status",
       "allStatuses": "All",
+      "keyStatuses": {
+        "pending": "Awaiting approval",
+        "waitlisted": "Waiting list"
+      },
+      "withCount": "{label} ({count})",
+      "countAtLeast": "{count, number}+",
+      "otherStatuses": "Other statuses",
+      "otherStatusesSelected": "Other statuses: {status}",
+      "otherStatusesFilter": "By other status",
       "caption": "Registrations (newest first)",
       "name": "Name",
       "university": "University",
@@ -10091,6 +10127,7 @@
         "left": "Left",
         "net": "Net growth",
         "monthly": "Joins and departures by month",
+        "monthlyToggle": "Show the monthly breakdown",
         "month": "Month"
       },
       "events": {

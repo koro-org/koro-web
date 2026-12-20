@@ -42,7 +42,12 @@ describe('etkinlik durum eylemleri', () => {
       <EventStatusActions
         orgId={ORG}
         kind="club"
-        event={{ event_id: EVENT, status: 'published', title: 'Tanışma' }}
+        event={{
+          event_id: EVENT,
+          status: 'published',
+          title: 'Tanışma',
+          requires_registration: true,
+        }}
       />,
     );
     const user = userEvent.setup();
@@ -54,7 +59,7 @@ describe('etkinlik durum eylemleri', () => {
     expect(bodies).toEqual([{ cancel_reason: 'Salon kullanılamıyor' }]);
   });
 
-  it('taslak silinince listeye dönülür; yayın hatası çevrilir', async () => {
+  it('taslak silinince listeye dönülür; form durumu okunamadıysa yayın kalır, Go hatası çevrilir (E8)', async () => {
     server.use(
       getDeleteEventDraftMockHandler(),
       problem('post', '/api/v1/events/:eventId/publish', {
@@ -66,12 +71,16 @@ describe('etkinlik durum eylemleri', () => {
       <EventStatusActions
         orgId={ORG}
         kind="club"
-        event={{ event_id: EVENT, status: 'draft', title: 'Tanışma' }}
+        event={{ event_id: EVENT, status: 'draft', title: 'Tanışma', requires_registration: true }}
+        form={{ kind: 'unknown' }}
       />,
     );
+    // Okunamayan form "sürüm yok" sayılmaz: hazırla düğmesi değil, açıklama + yayımlama.
+    expect(screen.getByText(/Kayıt formunun durumu okunamadı/)).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Kayıt formunu hazırla' })).toBeNull();
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Yayımla' }));
-    await user.click(screen.getByRole('button', { name: 'Evet: Yayımla' }));
+    await user.click(screen.getByRole('button', { name: 'Etkinliği yayımla' }));
+    await user.click(screen.getByRole('button', { name: 'Evet: Etkinliği yayımla' }));
     expect((await screen.findByRole('alert')).textContent).toMatch(/kayıt formunun bir sürümünü/);
     await user.click(screen.getByText('Diğer işlemler'));
     await user.click(screen.getByRole('button', { name: 'Taslağı sil' }));
@@ -79,6 +88,76 @@ describe('etkinlik durum eylemleri', () => {
     await vi.waitFor(() =>
       expect(navigationMock.router.replace).toHaveBeenCalledWith(`/kulup/${ORG}/etkinlikler`),
     );
+  });
+});
+
+describe('taslağa dönen yöneticinin sıradaki adımı (WEB-177, E8)', () => {
+  const draft = (requiresRegistration: boolean) => ({
+    event_id: EVENT,
+    status: 'draft' as const,
+    title: 'Tanışma',
+    requires_registration: requiresRegistration,
+  });
+  const formPath = `/kulup/${ORG}/etkinlikler/${EVENT}/form`;
+
+  it('kayıt isteyen taslakta yayımlanmış form yoksa önce "Kayıt formunu hazırla"; yayımla düğmesi yok', () => {
+    renderWithProviders(
+      <EventStatusActions orgId={ORG} kind="club" event={draft(true)} form={{ kind: 'none' }} />,
+    );
+    expect(screen.getByRole('link', { name: 'Kayıt formunu hazırla' }).getAttribute('href')).toBe(
+      formPath,
+    );
+    expect(screen.getByText(/kayıt formunun bir sürümünü yayımla/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Etkinliği yayımla' })).toBeNull();
+    // Taslağı silme yine "Diğer işlemler"de.
+    expect(screen.getByRole('button', { name: 'Taslağı sil' })).toBeTruthy();
+  });
+
+  it('yayımlanmış sürüm varsa "Etkinliği yayımla" öne çıkar ve hangi sürümün kullanılacağı yazar', () => {
+    renderWithProviders(
+      <EventStatusActions
+        orgId={ORG}
+        kind="club"
+        event={draft(true)}
+        form={{ kind: 'published', version: 2 }}
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'Etkinliği yayımla' })).toBeTruthy();
+    expect(screen.getByText(/2\. sürümüyle alınır/).textContent).toMatch(
+      /yayımlamadığın değişiklikler kullanılmaz/,
+    );
+    expect(screen.getByRole('link', { name: 'Kayıt formunu gör' }).getAttribute('href')).toBe(
+      formPath,
+    );
+    expect(screen.queryByRole('link', { name: 'Kayıt formunu hazırla' })).toBeNull();
+  });
+
+  it('kayıt istemeyen taslakta form adımı hiç anılmaz', () => {
+    const { container } = renderWithProviders(
+      <EventStatusActions orgId={ORG} kind="club" event={draft(false)} form={{ kind: 'none' }} />,
+    );
+    expect(screen.getByRole('button', { name: 'Etkinliği yayımla' })).toBeTruthy();
+    expect(container.textContent).not.toMatch(/[Kk]ayıt formu/);
+  });
+
+  it('hiçbir şey kendiliğinden yayımlanmaz: onaysız istek yok', async () => {
+    const calls: string[] = [];
+    server.use(
+      http.post('*/api/v1/events/:eventId/publish', ({ request }) => {
+        calls.push(request.url);
+        return HttpResponse.json({});
+      }),
+    );
+    renderWithProviders(
+      <EventStatusActions
+        orgId={ORG}
+        kind="club"
+        event={draft(true)}
+        form={{ kind: 'published', version: 1 }}
+      />,
+    );
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Etkinliği yayımla' }));
+    expect(calls).toEqual([]);
   });
 });
 
