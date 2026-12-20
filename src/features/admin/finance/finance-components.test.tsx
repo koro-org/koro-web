@@ -468,7 +468,7 @@ describe('TransferSteps (eşleştirme elle, iade dört göz)', () => {
     const u = userEvent.setup();
     await u.click(screen.getByRole('button', { name: 'Sipariş KORO-ABC123 ile eşleştir' }));
     await u.click(screen.getByLabelText('Bu adımın geri alınamayacağını anladım.'));
-    const code = screen.getByLabelText('Siparişin referans kodu') as HTMLInputElement;
+    const code = screen.getByLabelText('Havale açıklamasındaki referans kodu') as HTMLInputElement;
     expect(code.value).toBe('');
     await u.type(code, 'KORO-ABC123');
     await u.click(screen.getByRole('button', { name: 'Eşleştir' }));

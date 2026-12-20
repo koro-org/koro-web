@@ -21,9 +21,13 @@ type FooterLink = { href: string; label: string };
  * Üniversiteler için, Ürünlerimiz) ve "Bilgi" (Kaynaklar, Aydınlatma metni, Kullanım koşulları, Güvenlik). "… için"
  * bağlantıları B34 sayfalarına (`/kulupler-icin`, `/sirketler-icin`, `/universiteler-icin`; WEB-112). `legal` (giriş/kayıt/e-posta kabuğu; koro-design
  * `koro-hesap__alt`): yalnız "Hukuki bağlantılar" (Aydınlatma metni, Kullanım koşulları, Güvenlik). Panel
- * kabuklarında altbilgi yok.
+ * kabuklarında altbilgi yok. `slogan={false}`: oturumlu kişisel alanda (`(app)` kabuğu) tanıtım cümlesi gösterilmez,
+ * bağlantılar kalır (UX metin planı #17, WEB-182).
  */
-export async function SiteFooter({ variant = 'full' }: { variant?: 'full' | 'legal' } = {}) {
+export async function SiteFooter({
+  variant = 'full',
+  slogan = true,
+}: { variant?: 'full' | 'legal'; slogan?: boolean } = {}) {
   const [t, tLegal] = await Promise.all([getTranslations('footer'), getTranslations('legal')]);
   const legal: FooterLink[] = [
     { href: LEGAL_PATHS.privacy_notice, label: tLegal('privacy_notice.title') },
@@ -61,9 +65,11 @@ export async function SiteFooter({ variant = 'full' }: { variant?: 'full' | 'leg
       <div className="grid koro-kap grid-cols-1 gap-8 sm:grid-cols-[2fr_1fr_1fr]">
         <div className="flex flex-col gap-3">
           <KoroIsaret className="h-8 w-auto self-start" />
-          <p className="m-0 max-w-70 text-[15px] leading-[22px] text-muted-foreground">
-            {t('slogan')}
-          </p>
+          {slogan ? (
+            <p className="m-0 max-w-70 text-[15px] leading-[22px] text-muted-foreground">
+              {t('slogan')}
+            </p>
+          ) : null}
         </div>
         {groups.map((group) => (
           <nav key={group.id} aria-labelledby={group.id}>

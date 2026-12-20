@@ -23,7 +23,7 @@ export default async function Layout({ children, params }: LocaleParams & { chil
       <PageContainer footer className="flex-1">
         <SignedInGates>{children}</SignedInGates>
       </PageContainer>
-      <SiteFooter />
+      <SiteFooter slogan={false} />
       <SiteBottomBarFor />
     </>
   );

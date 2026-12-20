@@ -41,7 +41,7 @@ export function UserRecords({ userId, roles }: { userId: string; roles: readonly
         <BreakGlassRead
           id="admin-user-student-profile"
           title={t('profile.title')}
-          intro={t('profile.intro')}
+          intro={dpoOnly ? t('profile.introDpo') : t('profile.intro')}
           submitLabel={t('profile.submit')}
           read={async (headers) => okData(await adminGetStudentProfile(userId, { headers }))}
         >
@@ -52,7 +52,7 @@ export function UserRecords({ userId, roles }: { userId: string; roles: readonly
         <BreakGlassRead
           id="admin-user-consents"
           title={t('consents.title')}
-          intro={t('consents.intro')}
+          intro={dpoOnly ? t('consents.introDpo') : t('consents.intro')}
           submitLabel={t('consents.submit')}
           optionalReason={dpoOnly}
           read={async (headers) =>

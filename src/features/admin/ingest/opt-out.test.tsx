@@ -285,7 +285,7 @@ describe('çıkış listesi', () => {
   };
   const openDialog = async (user: ReturnType<typeof userEvent.setup>) => {
     await user.click(screen.getByRole('button', { name: 'Geri al: Instagram, ornek.kulup' }));
-    return screen.findByRole('dialog', { name: '“ornek.kulup” çıkışı geri alınsın mı?' });
+    return screen.findByRole('dialog', { name: '“ornek.kulup” yeniden okunabilsin mi?' });
   };
   const withdrawServer = (reply: SocialOptOutWithdrawalDTO) => {
     const seen: Seen[] = [];

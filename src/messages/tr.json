@@ -2893,9 +2893,9 @@
       "title": "E-posta adresi",
       "current": "Şu anki adresin: {email}",
       "newEmail": "Yeni e-posta adresi",
-      "submit": "Değişikliği başlat",
+      "submit": "Yeni adrese onay bağlantısı gönder",
       "sentTitle": "Yeni adresini kontrol et",
-      "sentBody": "Yeni adresine bir onay bağlantısı gönderdik (24 saat geçerli); şu anki adresine de bilgilendirme gönderdik. Adresin, bağlantıya tıkladığında değişir."
+      "sentBody": "Bağlantı 24 saat geçerli. Adresin bağlantıyı açınca değişir. Eski adresine de bilgi verdik."
     },
     "password": {
       "title": "Parola",
@@ -2964,8 +2964,8 @@
       "termsLink": "Kullanım koşulları",
       "termsPending": "Güncel kullanım koşullarını henüz kabul etmedin.",
       "closeTitle": "Hesabını kapat",
-      "closeBody": "Hesabını kapatmak için KVKK silme talebi oluşturulur. Talep işlenince verilerin silinir.",
-      "closeButton": "Hesabımı kapat"
+      "closeBody": "Hesabını kapatmak için silme talebi göndermen gerekir. Talep işlenince verilerin silinir.",
+      "closeButton": "Silme talebi formunu aç"
     }
   },
   "security": {
@@ -3063,7 +3063,7 @@
       "disable": "SMS ile sıfırlamayı kapat"
     },
     "phoneCode": {
-      "intro": "SMS ile iki adımlı giriş açıkken bu işlem mevcut numarana gönderilen kodu da ister. Kanıtını yazdıktan sonra kodu iste.",
+      "intro": "SMS ile iki adımlı giriş açıkken bu işlem mevcut numarana gönderilen kodu da ister. Parolanı gir. Ardından mevcut numarana SMS ile kod iste.",
       "send": "Mevcut numaraya kod gönder",
       "resend": "Mevcut numaraya yeni kod gönder",
       "code": "Mevcut numaraya gelen kod",
@@ -5216,7 +5216,8 @@
       "leaveNote": "Görevden ayrılmak için üyeliklerinde bu üniversiteyi seç. Ayrıldığında yetkilerini kaybedersin ve tüm oturumların kapanır. Yerine temsilci atanmasını istiyorsan önce Koro ekibine bildir.",
       "invitationsByPlatform": "Davetleri Koro ekibi yönetir.",
       "backToTeam": "Ekibe dön",
-      "backToOverview": "Üniversite paneline dön"
+      "backToOverview": "Üniversite paneline dön",
+      "requestStaff": "Yeni görevli için Koro ekibine yaz"
     },
     "approvals": {
       "title": "Kulüp teklifleri",
@@ -6094,7 +6095,7 @@
       "submittedTitle": "Başvurun alındı",
       "submittedBody": "{iban} hesabı için başvurun finans ekibine iletildi. Kontrol ve onaydan sonra ödemeler bu hesaba gönderilir.",
       "pendingNote": "Bekleyen bir başvuru var. Sonuçlanınca yeni başvuru yapabilirsin.",
-      "adminIntro": "Yönetici başvurusu: başvuran sen birinci gözsün; hesap ikinci onayı bekler ve onayı senden farklı bir yönetici verir. Kanıt belgesi alacaklının kuruluşu adına yüklenir.",
+      "adminIntro": "Başvuruyu sen yaptığın için hesabı senden farklı bir yönetici onaylar. Kanıt belgesi alacaklının kuruluşu adına yüklenir.",
       "adminSubmittedBody": "{iban} hesabı için başvuru kaydedildi; başka bir yöneticinin onayını bekliyor."
     }
   },
@@ -6875,7 +6876,7 @@
       "records": {
         "profile": {
           "title": "Öğrenci profili (gerekçeli erişim)",
-          "intro": "Erişimin kaydedilir. Öğrenci gerekçeni görür. Veri koruma sorumlusu gerekçe yerine öğrencinin açık KVKK başvuru kimliğini girer. CV, hassas kulüpler ve form yanıtları gösterilmez.",
+          "intro": "Öğrenci erişim gerekçeni görür. Erişim kaydedilir. CV, hassas kulüpler ve form yanıtları gösterilmez.",
           "submit": "Profili oku",
           "name": "Ad",
           "email": "E-posta",
@@ -6892,11 +6893,12 @@
           "ongoing": "devam ediyor",
           "privacy": "Gizlilik ayarları",
           "privacyFlags": "Keşifte görünür: {discoverable, select, true {evet} other {hayır}} · iletişim paylaşımı: {contact, select, true {evet} other {hayır}} · kulüp paylaşımı: {clubs, select, true {evet} other {hayır}}",
-          "registrations": "Etkinlik kayıtları"
+          "registrations": "Etkinlik kayıtları",
+          "introDpo": "Öğrencinin açık KVKK başvurusunun kimliğini gir. Erişim kaydedilir. CV, hassas kulüpler ve form yanıtları gösterilmez."
         },
         "consents": {
           "title": "Rıza ispatı",
-          "intro": "Rıza ve geri çekme kayıtlarında amaç, kanal ve metin özeti görünür. Her erişim kaydedilir. Destek ekibi gerekçe girer ve kişiye bildirim gider.",
+          "intro": "Rıza ve geri çekme kayıtlarında amaç, kanal ve metin özeti görünür. Erişimin gerekçenle kaydedilir ve kişiye bildirilir.",
           "submit": "Rıza kayıtlarını oku",
           "empty": "Rıza kaydı yok.",
           "actions": {
@@ -6913,7 +6915,8 @@
             "system": "sistem"
           },
           "digest": "metin özeti",
-          "ip": "IP {ip}"
+          "ip": "IP {ip}",
+          "introDpo": "Rıza ve geri çekme kayıtlarında amaç, kanal ve metin özeti görünür. Erişimin kaydedilir."
         },
         "deliveries": {
           "title": "Bildirim teslim kayıtları",
@@ -8812,13 +8815,13 @@
           "withSuggestion": "Sipariş {orderNo} ile eşleştir",
           "other": "Başka bir siparişle eşleştir",
           "submit": "Eşleştir",
-          "intro": "Havale açıklamasındaki referans kodunu gir. Kodun siparişle eşleşmesi gerekir.",
+          "intro": "Havaleyi siparişle eşleştir.",
           "warning": "Eşleştirince ödeme deftere işlenir ve sipariş güncellenir. Bu işlem geri alınamaz. Fazla tutar için ikinci onay gerektiren bir iade talebi açılır.",
-          "orderId": "Sipariş kimliği",
-          "orderNo": "Siparişin referans kodu",
+          "orderId": "Sipariş kimliği (UUID)",
+          "orderNo": "Havale açıklamasındaki referans kodu",
           "refundIban": "Fazla ödeme iadesi için IBAN",
           "orderIdHint": "Kimliği sipariş ayrıntılarında bulabilirsin.",
-          "orderNoHint": "Havale açıklamasında görünen kod.",
+          "orderNoHint": "Kodun siparişle eşleşmesi gerekir.",
           "refundIbanHint": "İsteğe bağlı; boşsa göndericinin IBAN'ı kullanılır.",
           "done": "Havale eşleştirildi. {orderNo} numaralı siparişe {applied} işlendi.",
           "orderLink": "Siparişi aç",
@@ -9542,7 +9545,7 @@
           "undo": "Geri al"
         },
         "failed": "İşlem yapılamadı: {title}",
-        "optedOut": "Bu hesabın sahibi okunmamasını istedi. Çıkış geri alınmadan kayıt yayına alınamaz.",
+        "optedOut": "Bu hesabın sahibi okunmamasını istedi. Okuma durdurması geri alınmadan kayıt yayına alınamaz.",
         "shortcuts": {
           "title": "Kısayollar",
           "open": "Kısayollar",
@@ -9772,8 +9775,8 @@
         "submit": "Devam et",
         "dialog": {
           "title": "“{handle}” artık okunmasın mı?",
-          "description": "{platform} için çıkış kaydedilir ve bir yönetici geri alana kadar geçerli kalır.",
-          "sources": "Bu ada bağlı kaynaklar durur; çıkış geri alınmadan açılamaz ve eklenemez.",
+          "description": "{platform} hesabının okunmaması kaydedilir ve bir yönetici geri alana kadar geçerli kalır.",
+          "sources": "Bu ada bağlı kaynaklar durur; durdurma geri alınmadan açılamaz ve eklenemez.",
           "events": "Yayındaki ve onay bekleyen kayıtları gizlenir, afiş kopyaları silinir.",
           "promoted": "Kulübün taslağa çevirdiği etkinlikler değişmez.",
           "kept": "Bu ad, istek geçerli olduğu sürece saklanır.",
@@ -9781,12 +9784,12 @@
           "confirm": "Okumayı durdur"
         },
         "result": {
-          "created": "Çıkış kaydedildi",
-          "existing": "Bu çıkış zaten kayıtlıydı",
+          "created": "Okuma durduruldu",
+          "existing": "Bu hesabın okunması zaten durdurulmuştu",
           "counts": "{sources, number} kaynak durdu, {events, number} kayıt gizlendi.",
           "cache": "Gizlenen kayıtlar sitede birkaç dakika daha görünebilir.",
-          "noSource": "Bu ada bağlı kaynak bulunamadı. Adı denetle; yanlışsa bu çıkışı geri al ve doğrusunu gir.",
-          "list": "Bütün çıkışlar"
+          "noSource": "Bu ada bağlı kaynak bulunamadı. Adı denetle; yanlışsa bu durdurmayı geri al ve doğrusunu gir.",
+          "list": "Okuması durdurulan hesaplar"
         }
       },
       "optOuts": {
@@ -9806,22 +9809,22 @@
         "withdraw": {
           "open": "Geri al",
           "openFor": ": {platform}, {handle}",
-          "title": "“{handle}” çıkışı geri alınsın mı?",
-          "description": "{platform} çıkışı listeden silinir. Hiçbir şey kendiliğinden açılmaz.",
+          "title": "“{handle}” yeniden okunabilsin mi?",
+          "description": "{platform} hesabı listeden silinir. Hiçbir şey kendiliğinden açılmaz.",
           "sources": "Kaynaklar duraklatılmış kalır; istediğini tek tek açarsın.",
           "events": "Gizlenen kayıtlar gizli kalır; istediğini onay kuyruğundan tek tek geri açarsın.",
-          "again": "Aynı hesap için sonra yeniden çıkış kaydedebilirsin.",
+          "again": "Aynı hesabın okunmasını sonra yeniden durdurabilirsin.",
           "reason": "Neden",
           "reasons": {
             "mistyped": "Ad yanlış yazılmış",
             "owner_returned": "Hesabın sahibi yeniden okunmasını istiyor"
           },
           "cancel": "Vazgeç",
-          "submit": "Çıkışı geri al",
-          "notFound": "Bu çıkış artık listede yok; başka bir yönetici geri almış olabilir."
+          "submit": "Durdurmayı geri al",
+          "notFound": "Bu hesap artık listede yok; başka bir yönetici geri almış olabilir."
         },
         "result": {
-          "title": "Çıkış geri alındı",
+          "title": "Durdurma geri alındı",
           "sources": "{sources, plural, =0 {Açılabilecek kaynak yok.} other {# kaynak duraklatılmış bekliyor.}} Gizlenen kayıtlar gizli kaldı.",
           "sourcesLink": "Duraklatılan kaynaklar",
           "eventsLink": "Gizli kayıtlar"
@@ -9855,7 +9858,7 @@
           "submit": "Kaydet",
           "saved": "Kaydedildi."
         },
-        "optedOut": "Hesabın sahibi okunmamasını istedi. Çıkış geri alınmadan bu kaynak açılamaz.",
+        "optedOut": "Hesabın sahibi okunmamasını istedi. Okuma durdurması geri alınmadan bu kaynak açılamaz.",
         "optedOutLink": "Okuması durdurulan hesaplar",
         "run": {
           "submit": "Şimdi çek",
@@ -10131,7 +10134,7 @@
       "to": "Bitiş",
       "apply": "Uygula",
       "reset": "Varsayılan döneme dön",
-      "hint": "Günler Türkiye saatine göredir, iki uç da dahildir; dönem en çok 366 gün olabilir.",
+      "hint": "En fazla 366 gün seçebilirsin. Başlangıç ve bitiş günleri dahil. Türkiye saati geçerlidir.",
       "invalid": "Seçilen dönem geçersizdi (gelecek tarih, ters sıra ya da 366 günden uzun); varsayılan dönem gösteriliyor."
     },
     "events": {
@@ -10293,9 +10296,9 @@
       }
     },
     "filters": {
-      "legend": "Süzgeçler",
+      "legend": "Filtreler",
       "all": "Hepsi",
-      "clear": "Süzgeçleri kaldır",
+      "clear": "Filtreleri kaldır",
       "notEnough": "Yeterli veri yok (10'dan az)",
       "notEnoughGroups": "Bu süzgeçte gösterilecek kadar büyük grup yok (10'dan küçük gruplar gösterilmez).",
       "filteredCard": "Bu kart seçtiğin süzgeçlere göre daraltıldı.",
@@ -10305,7 +10308,7 @@
       "facultyOrDepartment": "Fakülte ya da bölümden yalnız birini seçebilirsin.",
       "club": "Kulüp",
       "event": "Etkinlik",
-      "eventHint": "Dönemin etkinliklerinden birini seç; seçtiğin etkinliğin sayıları tarihinden bağımsız gösterilir.",
+      "eventHint": "Dönemin etkinliklerinden birini seç.",
       "eventOption": "{title} ({date})",
       "rejected": {
         "invalid": "Bu süzgeç uygulanamadı (geçersiz değer ya da bu panele ait değil); süzgeçsiz sayılar gösteriliyor.",
@@ -10314,7 +10317,7 @@
       },
       "notes": {
         "university": "Fakülte ve bölüm seçimi “{students}” verilerini etkiler. Kulüp seçimi “{clubs}” bölümünde yalnızca seçilen dönemin verilerini değiştirir.",
-        "club": "Etkinlik seçimi yalnız “{events}” kartını daraltır; üyeler ve sponsorluk dönemin sayılarıdır."
+        "club": "Seçtiğin etkinliğin verileri tarih aralığıyla sınırlanmaz. Üye ve sponsorluk sayıları seçili döneme aittir."
       }
     }
   },
