@@ -34,13 +34,14 @@ describe('şirket paneli yolları', () => {
 });
 
 describe('şirket gezinmesi ve ipuçları', () => {
-  it('şirket menüsü (Q-99, prototip P2): 7 öğe + Ayarlar; işe alım Sponsorluk, Finans, davetler ve denetim kaydını görmez; rolsüz üyeye yalnız Ana sayfa', () => {
+  it('şirket menüsü (Q-99, prototip P2; WEB-186 Etkinlikler): 8 öğe + Ayarlar; işe alım Sponsorluk, Finans, davetler ve denetim kaydını görmez; rolsüz üyeye yalnız Ana sayfa', () => {
     const paths = orgPanelPaths('company', ORG);
     const p = paths.company;
     // Alıcı şirkette ticaret ipucu kullanılmaz (Sponsorluk ve Finans her zaman).
     const nav = orgNav('company', 'company_admin', paths, { commerce: false });
     expect(nav.items.map((i) => i.key)).toEqual([
       'home',
+      'events',
       'results',
       'sponsorship',
       'posts',
@@ -102,6 +103,7 @@ describe('şirket gezinmesi ve ipuçları', () => {
     expect(recruiter.footer[0]?.tabs.map((t) => t.key)).toEqual(['companyProfile', 'team']);
     expect(recruiter.items.map((i) => i.key)).toEqual([
       'home',
+      'events',
       'results',
       'posts',
       'discovery',

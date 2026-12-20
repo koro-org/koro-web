@@ -1,0 +1,181 @@
+// @vitest-environment jsdom
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
+import { describe, expect, it, vi } from 'vitest';
+
+import {
+  getBrowseOfferingsMockHandler,
+  getBrowseOfferingsResponseMock,
+} from '@/lib/api/generated/endpoints/catalog/catalog.msw';
+import {
+  getGetClubMockHandler,
+  getGetClubResponseMock,
+} from '@/lib/api/generated/endpoints/directory/directory.msw';
+import { getListOrgOrdersMockHandler } from '@/lib/api/generated/endpoints/orders/orders.msw';
+import tr from '@/messages/tr.json';
+import { server } from '@/test/msw';
+import { renderWithProviders } from '@/test/render';
+
+import { CompanyCalendar } from './components/company-calendar';
+import { calendarWindow, type CalendarEvent } from './model';
+
+vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation-mock')).navigationMock);
+
+const T = tr.company.calendar;
+const ORG = '0192f0a4-1111-7000-8000-000000000001';
+const CLUB = '0192f0a4-2222-7000-8000-000000000001';
+const TODAY = '2026-12-21';
+
+function event(n: number, over: Partial<CalendarEvent> = {}): CalendarEvent {
+  return {
+    id: `0192f0a4-3333-7000-8000-00000000000${n}`,
+    slug: `etkinlik-${n}`,
+    title: `Etkinlik ${n}`,
+    startsAt: `2026-12-15T0${n}:00:00Z`,
+    endsAt: `2026-12-15T1${n}:00:00Z`,
+    timeZone: 'Europe/Istanbul',
+    day: '2026-12-15',
+    category: 'career',
+    format: 'in_person',
+    city: 'İstanbul',
+    status: 'published',
+    host: { orgId: CLUB, kind: 'club', name: 'Robotik Kulübü', slug: 'robotik' },
+    targetable: true,
+    ...over,
+  };
+}
+
+const EVENTS = [1, 2, 3, 4].map((n) => event(n));
+
+function renderCalendar({
+  admin = true,
+  events = EVENTS,
+  selectedId,
+}: { admin?: boolean; events?: CalendarEvent[]; selectedId?: string } = {}) {
+  const window = calendarWindow('ay', '2026-12-01', TODAY);
+  server.use(
+    getGetClubMockHandler(
+      getGetClubResponseMock({
+        club_id: CLUB,
+        claim_status: 'unclaimed',
+        social_links: { instagram: 'https://instagram.com/robotik' },
+        university: {
+          university_id: CLUB,
+          org_id: CLUB,
+          name: 'Boğaziçi Üniversitesi',
+          city: 'İstanbul',
+        },
+      }),
+    ),
+    getBrowseOfferingsMockHandler({
+      items: [getBrowseOfferingsResponseMock().items[0]!].map((o) => ({
+        ...o,
+        title: 'Stant paketi',
+        unit_price_amount: 150000,
+        currency: 'TRY',
+        vat_rate_bp: 2000,
+      })),
+      next_cursor: undefined,
+    }),
+    getListOrgOrdersMockHandler({ items: [], next_cursor: undefined }),
+  );
+  return renderWithProviders(
+    <>
+      <h2 id="donem">Aralık 2026</h2>
+      <CompanyCalendar
+        orgId={ORG}
+        view="ay"
+        days={window.days}
+        period={window.period}
+        today={TODAY}
+        events={events}
+        {...(selectedId ? { selectedId } : {})}
+        admin={admin}
+        pathname={`/sirket/${ORG}/etkinlikler`}
+        query={{ tarih: '2026-12' }}
+        labelledBy="donem"
+      />
+    </>,
+  );
+}
+
+describe('şirket takvimi (WEB-186)', () => {
+  it('ay ızgarası: dönem başlığıyla adlı, günde en çok 3 etkinlik + "+N daha", bugün işaretli', () => {
+    renderCalendar();
+    const grid = screen.getByRole('grid', { name: 'Aralık 2026' });
+    const cell = grid.querySelector<HTMLElement>('td[data-day="2026-12-15"]')!;
+    expect(within(cell).getAllByRole('link')).toHaveLength(3);
+    expect(within(cell).getByRole('button', { name: /^\+1 daha: 15 Aralık/ })).toBeTruthy();
+    expect(grid.querySelector('td[data-day="2026-12-21"]')?.getAttribute('aria-current')).toBe(
+      'date',
+    );
+    // Bağlantı JS'siz de paneli açar (`?secili=`).
+    expect(within(cell).getAllByRole('link')[0]!.getAttribute('href')).toContain(
+      `secili=${EVENTS[0]!.id}`,
+    );
+  });
+
+  it('klavye: ızgarada tek sekme durağı (bugün), oklar gün ve hafta gezer, Enter ilk etkinliğe geçer', async () => {
+    const user = userEvent.setup();
+    renderCalendar();
+    const grid = screen.getByRole('grid');
+    const today = grid.querySelector<HTMLElement>('td[data-day="2026-12-21"]')!;
+    expect(today.tabIndex).toBe(0);
+    expect(grid.querySelectorAll('td[tabindex="0"]')).toHaveLength(1);
+    today.focus();
+    await user.keyboard('{ArrowUp}');
+    const monday = grid.querySelector<HTMLElement>('td[data-day="2026-12-14"]')!;
+    expect(document.activeElement).toBe(monday);
+    await user.keyboard('{ArrowRight}');
+    const cell = grid.querySelector<HTMLElement>('td[data-day="2026-12-15"]')!;
+    expect(document.activeElement).toBe(cell);
+    expect(cell.tabIndex).toBe(0);
+    await user.keyboard('{Enter}');
+    expect(document.activeElement).toBe(within(cell).getAllByRole('link')[0]);
+  });
+
+  it('etkinliğe basınca yan panel: özet, kulüp (üniversite, sahiplenme, bağlantılar), yöneticiye paketler, duyuru', async () => {
+    const user = userEvent.setup();
+    renderCalendar();
+    const grid = screen.getByRole('grid');
+    await user.click(within(grid).getByRole('link', { name: /Etkinlik 1/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'Etkinlik 1' });
+    expect(window.location.search).toContain(`secili=${EVENTS[0]!.id}`);
+    expect(await within(dialog).findByText('Boğaziçi Üniversitesi')).toBeTruthy();
+    expect(within(dialog).getByText(T.panel.unclaimed)).toBeTruthy();
+    expect(within(dialog).getByRole('heading', { name: T.panel.sponsorship })).toBeTruthy();
+    expect(await within(dialog).findByRole('link', { name: 'Stant paketi' })).toBeTruthy();
+    expect(within(dialog).getByRole('link', { name: T.panel.audienceAction })).toBeTruthy();
+    // Takip yuvası BE-286 gelene kadar boş: "Takibe al" yok.
+    expect(within(dialog).queryByText(/Takibe al/)).toBeNull();
+    // Alt çubuktaki Kapat (başlıktaki X de "Kapat" adlı; ilk odak alttakinde).
+    const close = within(dialog).getAllByRole('button', { name: tr.koro.panelSayfa.close });
+    await user.click(close.at(-1)!);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(window.location.search).not.toContain('secili=');
+  });
+
+  it('işe alım rolünde Sponsorluk bloğu yok; hedeflenemeyen etkinlikte duyuru kısayolu yok', async () => {
+    let browsed = false;
+    renderCalendar({ admin: false, events: [event(1, { targetable: false })] });
+    server.use(
+      http.get('*/api/v1/offerings', () => {
+        browsed = true;
+        return HttpResponse.json({ items: [] });
+      }),
+    );
+    const user = userEvent.setup();
+    await user.click(within(screen.getByRole('grid')).getByRole('link', { name: /Etkinlik 1/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'Etkinlik 1' });
+    expect(await within(dialog).findByText('Boğaziçi Üniversitesi')).toBeTruthy();
+    expect(within(dialog).queryByRole('heading', { name: T.panel.sponsorship })).toBeNull();
+    expect(within(dialog).queryByRole('link', { name: T.panel.audienceAction })).toBeNull();
+    expect(browsed).toBe(false);
+  });
+
+  it('adresteki seçim paneli açık getirir', async () => {
+    renderCalendar({ selectedId: EVENTS[1]!.id });
+    expect(await screen.findByRole('dialog', { name: 'Etkinlik 2' })).toBeTruthy();
+  });
+});

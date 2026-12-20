@@ -420,7 +420,8 @@
       "contactRequest": "İletişim talebi",
       "create": "Yeni şirket başvurusu",
       "conversations": "Konuşmalar",
-      "conversation": "Konuşma"
+      "conversation": "Konuşma",
+      "calendar": "Etkinlikler"
     },
     "insights": {
       "donem": "{label} · {from} – {to}",
@@ -1060,6 +1061,78 @@
       "publish": "Yayımla",
       "publishTargeted": "Yayımla · 1 hak kullanılır",
       "published": "Duyuru yayımlandı."
+    },
+    "calendar": {
+      "title": "Etkinlikler",
+      "periodNav": "Dönem",
+      "prev": {
+        "month": "Önceki ay",
+        "week": "Önceki hafta"
+      },
+      "next": {
+        "month": "Sonraki ay",
+        "week": "Sonraki hafta"
+      },
+      "goNext": {
+        "month": "Sonraki aya geç",
+        "week": "Sonraki haftaya geç"
+      },
+      "today": "Bugün",
+      "viewLabel": "Görünüm",
+      "views": {
+        "ay": "Ay",
+        "hafta": "Hafta",
+        "liste": "Liste"
+      },
+      "truncated": "Bu dönemde çok etkinlik var; üniversite ya da kategoriyle daraltın.",
+      "noResults": "Bu filtrelere uyan etkinlik yok.",
+      "empty": "Bu tarihlerde yayımlanmış etkinlik yok.",
+      "cancelled": "İptal edildi",
+      "eventCount": "{count, plural, =0 {etkinlik yok} other {# etkinlik}}",
+      "more": "+{count} daha",
+      "moreLabel": "+{count} daha: {date}",
+      "online": "Çevrim içi",
+      "status": {
+        "published": "Yayında",
+        "completed": "Bitti",
+        "cancelled": "İptal edildi"
+      },
+      "noEventsDay": "Etkinlik yok",
+      "noEventsPeriod": "Bu dönemde etkinlik yok.",
+      "filter": {
+        "label": "Etkinlikleri filtrele",
+        "university": "Üniversite",
+        "allUniversities": "Tüm üniversiteler",
+        "category": "Kategori",
+        "allCategories": "Tüm kategoriler",
+        "club": "Kulüp",
+        "clubPlaceholder": "Kulüp adı",
+        "apply": "Uygula",
+        "clear": "Filtreleri temizle",
+        "more": "Daha fazla",
+        "city": "Şehir",
+        "format": "Biçim",
+        "allFormats": "Tüm biçimler"
+      },
+      "panel": {
+        "eventPage": "Etkinlik sayfası",
+        "newTab": "yeni sekmede açılır",
+        "summary": "Etkinlik özeti",
+        "category": "Kategori",
+        "format": "Biçim",
+        "loadError": "Yüklenemedi.",
+        "retry": "Tekrar dene",
+        "host": "Düzenleyen",
+        "unclaimed": "Bu kulüp henüz Koro’da yönetilmiyor.",
+        "noLinks": "Herkese açık bağlantısı yok.",
+        "sponsorship": "Sponsorluk",
+        "ordered": "Bu etkinlikte siparişiniz var",
+        "noOfferings": "Bu etkinlik için satışta paket yok.",
+        "allOfferings": "Bütün paketler",
+        "audience": "Duyuru",
+        "audienceHint": "Duyuru yaz sayfasının kitle adımında bu etkinliğe katılanları seçebilirsin.",
+        "audienceAction": "Hedefli duyuru yaz"
+      }
     }
   },
   "companyStudents": {
@@ -4355,7 +4428,8 @@
         "conversations": "Mesajlar",
         "offeringApprovals": "Kulüp teklifleri",
         "clubClaims": "Kulüp yöneticiliği başvuruları",
-        "clubs": "Kulüpler"
+        "clubs": "Kulüpler",
+        "companyCalendar": "Takvim"
       },
       "actions": {
         "newEvent": "Etkinlik oluştur",

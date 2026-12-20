@@ -133,6 +133,20 @@ describe('rol ipuçları (yetki kararı değil)', () => {
     expect(orgNavActions('club', 'member', paths)).toEqual([]);
   });
 
+  it('şirket menüsü: Etkinlikler Ana sayfa’nın altında, işe alım da görür (WEB-186)', () => {
+    const paths = orgPanelPaths('company', ORG);
+    for (const role of ['company_admin', 'recruiter']) {
+      const items = orgNav('company', role, paths, { commerce: true }).items;
+      expect(items.map((i) => i.key).slice(0, 2)).toEqual(['home', 'events']);
+      expect(items[1]).toEqual({
+        key: 'events',
+        icon: 'calendar',
+        href: `/sirket/${ORG}/etkinlikler`,
+        tabs: [],
+      });
+    }
+  });
+
   it('şirket sepeti menüde ve sekmelerde yok, Sponsorluk öğesinin sayfasıdır (WEB-142)', () => {
     const paths = orgPanelPaths('company', ORG);
     const items = orgNav('company', 'company_admin', paths, { commerce: true }).items;

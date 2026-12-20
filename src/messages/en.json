@@ -420,7 +420,8 @@
       "contactRequest": "Contact request",
       "create": "New company application",
       "conversations": "Conversations",
-      "conversation": "Conversation"
+      "conversation": "Conversation",
+      "calendar": "Events"
     },
     "insights": {
       "donem": "{label} · {from} – {to}",
@@ -1060,6 +1061,78 @@
       "publish": "Publish",
       "publishTargeted": "Publish · uses 1 entitlement",
       "published": "Announcement published."
+    },
+    "calendar": {
+      "title": "Events",
+      "periodNav": "Period",
+      "prev": {
+        "month": "Previous month",
+        "week": "Previous week"
+      },
+      "next": {
+        "month": "Next month",
+        "week": "Next week"
+      },
+      "goNext": {
+        "month": "Go to next month",
+        "week": "Go to next week"
+      },
+      "today": "Today",
+      "viewLabel": "View",
+      "views": {
+        "ay": "Month",
+        "hafta": "Week",
+        "liste": "List"
+      },
+      "truncated": "There are many events in this period; narrow it down by university or category.",
+      "noResults": "No events match these filters.",
+      "empty": "No published events on these dates.",
+      "cancelled": "Cancelled",
+      "eventCount": "{count, plural, =0 {no events} one {# event} other {# events}}",
+      "more": "+{count} more",
+      "moreLabel": "+{count} more: {date}",
+      "online": "Online",
+      "status": {
+        "published": "Published",
+        "completed": "Ended",
+        "cancelled": "Cancelled"
+      },
+      "noEventsDay": "No events",
+      "noEventsPeriod": "No events in this period.",
+      "filter": {
+        "label": "Filter events",
+        "university": "University",
+        "allUniversities": "All universities",
+        "category": "Category",
+        "allCategories": "All categories",
+        "club": "Club",
+        "clubPlaceholder": "Club name",
+        "apply": "Apply",
+        "clear": "Clear filters",
+        "more": "More",
+        "city": "City",
+        "format": "Format",
+        "allFormats": "All formats"
+      },
+      "panel": {
+        "eventPage": "Event page",
+        "newTab": "opens in a new tab",
+        "summary": "Event summary",
+        "category": "Category",
+        "format": "Format",
+        "loadError": "Could not load.",
+        "retry": "Try again",
+        "host": "Organiser",
+        "unclaimed": "This club is not managed on Koro yet.",
+        "noLinks": "No public links.",
+        "sponsorship": "Sponsorship",
+        "ordered": "You have an order for this event",
+        "noOfferings": "No packages on sale for this event.",
+        "allOfferings": "All packages",
+        "audience": "Announcement",
+        "audienceHint": "In the audience step of the announcement page you can choose the people who joined this event.",
+        "audienceAction": "Write a targeted announcement"
+      }
     }
   },
   "companyStudents": {
@@ -4355,7 +4428,8 @@
         "conversations": "Messages",
         "offeringApprovals": "Club offerings",
         "clubClaims": "Club admin applications",
-        "clubs": "Clubs"
+        "clubs": "Clubs",
+        "companyCalendar": "Calendar"
       },
       "actions": {
         "newEvent": "Create event",
