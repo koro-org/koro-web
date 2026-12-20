@@ -934,11 +934,17 @@ test.describe('oturumlu', () => {
     // WEB-085: etkinlik seçimi dönemin etkinliklerinden.
     await expect(page.getByLabel(S.filters.event, { exact: true })).toBeVisible();
 
-    // WEB-113 (P2): Ana sayfa içgörü kartları; dönem ve filtreler Sonuçlar sayfasında.
+    // WEB-168 (v1.2): Ana sayfa dört sayı + bağlam ve iki grafik; dönem ve ayrıntı Sonuçlar sayfasında.
     const I = tr.company.insights;
     await audit(page, `/sirket/${COMPANY_ID}`);
+    await expect(page.getByText('20 haktan 15 kaldı', { exact: true })).toBeVisible();
+    const entries = page.getByRole('region', { name: tr.company.home.giris.baslik, exact: true });
+    // Giriş 10'un altında: "10’dan az", yüzde ve toplam yok.
     await expect(
-      page.getByRole('heading', { name: /etkin kitlen var; en büyüğü yaklaşık 250 öğrenci/ }),
+      entries.getByRole('img', {
+        name: 'Robot Yarışması Hazırlık Atölyesi: kayıt yaklaşık 40, giriş 10’dan az',
+        exact: true,
+      }),
     ).toBeVisible();
     // WEB-167 (v1.2): bekleyenler üst çubukta; açılır kutu klavyeyle açılır, Esc kapatır.
     const pending = page.getByRole('button', { name: 'Bekleyenler: 3 iş', exact: true });

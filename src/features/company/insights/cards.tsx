@@ -1,4 +1,4 @@
-import { ChevronRightIcon, CircleAlertIcon, InfoIcon } from 'lucide-react';
+import { CircleAlertIcon, InfoIcon } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
@@ -7,7 +7,7 @@ import { Basamak } from '@/components/koro/grafik/basamak';
 import { Bolumlu } from '@/components/koro/grafik/bolumlu';
 import { CubukListesi } from '@/components/koro/grafik/cubuk-listesi';
 import { OlcerListesi } from '@/components/koro/grafik/olcer';
-import { kitleTahmini, metrikSayisi, tamSayi, ulasilanKitle } from '@/components/koro/grafik/sayi';
+import { kitleTahmini, tamSayi, ulasilanKitle } from '@/components/koro/grafik/sayi';
 import { SayiMetni } from '@/components/koro/grafik/sayi-metni';
 import {
   IcgoruKarti,
@@ -19,20 +19,10 @@ import {
   YalinKart,
 } from '@/components/koro/panel/panel-p2';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { deliveryHref } from '@/features/purchases/delivery';
 import { Link } from '@/i18n/navigation';
-import type { CompanyStats, HomeMetricDTO } from '@/lib/api/generated/model';
-import { cn } from '@/lib/utils';
+import type { CompanyStats } from '@/lib/api/generated/model';
 
-import {
-  CONTACT_ORDER,
-  type CompanyMetricKey,
-  DISPATCH_ORDER,
-  FULFILLMENT_ORDER,
-  countOf,
-  headlineFeature,
-  ordered,
-} from './model';
+import { CONTACT_ORDER, DISPATCH_ORDER, headlineFeature, ordered } from './model';
 
 /**
  * Şirket paneli içgörü kartları (WEB-113; prototip P2 `icgoru`: etiket + sabit şablonlu tek cümle + tek grafik + tek
@@ -81,182 +71,6 @@ function Eylem({
     <Link href={href} className={buttonVariants({ variant })}>
       {children}
     </Link>
-  );
-}
-
-export type OlcumHrefleri = {
-  /** "Tüm sonuçlar" (Sonuçlar sayfası). */
-  sonuclar: string;
-  duyurular: string;
-  duyuruYaz: string;
-  talepler: string;
-  /** Siparişler; yalnız yönetici ipucunda (işe alım rolü siparişleri görmez). */
-  siparisler?: string;
-};
-
-/**
- * "Son 30 günde" (koro-design#3 A18; prototip `genel-bakis.html` `p2-olcum`, `koro-kpi`): `getOrgHomeSummary.metrics`'in
- * şirket ölçüleri kutu kutu; her kutuda ad + ⓘ tanım (JS'siz `<details>`) + sayı + ilgili sayfaya bağlantı. Sayı
- * Go'dan, biçimi `format`'tan (`metrikSayisi`); `value: null` → "veri yok" + kısa neden. Değişim rozeti yok
- * (sözleşmede önceki dönem yok). Ölçü yoksa kart yok (çağıran da `metrics` gelmediğinde çizmez).
- */
-export function OlcumKarti({
-  on,
-  metrics,
-  hrefs,
-}: {
-  on: string;
-  metrics: readonly (HomeMetricDTO & { key: CompanyMetricKey })[];
-  hrefs: OlcumHrefleri;
-}) {
-  const t = useTranslations('company.insights.olcum');
-  const id = `${on}-kart-olcum`;
-  if (metrics.length === 0) return null;
-  const baglanti = (metric: HomeMetricDTO & { key: CompanyMetricKey }) => {
-    switch (metric.key) {
-      case 'posts_published':
-        return metric.value === 0
-          ? { href: hrefs.duyuruYaz, ad: t('eylem.duyuruYaz') }
-          : { href: hrefs.duyurular, ad: t('eylem.duyurular') };
-      case 'contact_requests_sent':
-      case 'contact_acceptance_rate':
-        return { href: hrefs.talepler, ad: t('eylem.talepler') };
-      case 'orders_placed':
-        return hrefs.siparisler ? { href: hrefs.siparisler, ad: t('eylem.siparisler') } : null;
-    }
-  };
-  return (
-    <YalinKart aria-labelledby={id} className="gap-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-        <h2 id={id} className="m-0 panel-govde-kucuk font-semibold text-muted-foreground">
-          {t('etiket')}
-        </h2>
-        <Link
-          href={hrefs.sonuclar}
-          className="inline-flex min-h-11 items-center gap-1 rounded-sm text-sm font-semibold text-primary no-underline hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring lg:min-h-8"
-        >
-          {t('tumu')}
-          <ChevronRightIcon aria-hidden="true" className="size-4" />
-        </Link>
-      </div>
-      <div className="relative grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        {metrics.map((metric) => {
-          const sayi = metrikSayisi(metric);
-          const veriYok = sayi.tur === 'veriYok';
-          const ad = t(`ad.${metric.key}`);
-          const git = veriYok ? null : baglanti(metric);
-          return (
-            <section
-              key={metric.key}
-              aria-labelledby={`${id}-${metric.key}`}
-              className="m-0 flex flex-col gap-2 rounded-2xl bg-muted px-4 pt-4 pb-5 sm:relative sm:px-5"
-            >
-              <div className="flex items-start justify-between sm:gap-2">
-                <h3
-                  id={`${id}-${metric.key}`}
-                  className="m-0 min-w-0 pt-1.5 panel-govde-kucuk font-medium hyphens-auto text-muted-foreground"
-                >
-                  {ad}
-                </h3>
-                {/* Tanım dar ekranda ızgaranın, 640 px ve üstünde kendi kartının genişliğine yaslanır: ekrandan taşmaz. */}
-                <details className="shrink-0">
-                  <summary
-                    aria-label={t('tanimDugme', { ad })}
-                    className="-mt-0.5 -mr-3 -ml-2 inline-flex size-11 cursor-pointer list-none items-center justify-center rounded-full text-muted-foreground hover:bg-card hover:text-foreground focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring lg:size-8 [&::-webkit-details-marker]:hidden"
-                  >
-                    <InfoIcon aria-hidden="true" className="size-4" />
-                  </summary>
-                  <p className="absolute inset-x-0 z-30 m-0 rounded-xl bg-card p-3 panel-govde-kucuk text-foreground shadow-katman ring-1 ring-border ring-inset sm:inset-x-2">
-                    {t(`tanim.${metric.key}`)}
-                  </p>
-                </details>
-              </div>
-              <p
-                className={cn(
-                  'm-0',
-                  veriYok
-                    ? 'text-xl leading-[34px] font-semibold tracking-[-0.01em] text-muted-foreground'
-                    : 'panel-sayi',
-                )}
-              >
-                <SayiMetni sayi={sayi} />
-              </p>
-              {veriYok ? (
-                // Sayısı boş olabilen tek şirket ölçüsü oran (`HomeMetricDTO.value`: bütünü olmayan oran).
-                metric.key === 'contact_acceptance_rate' ? (
-                  <p className="m-0 panel-govde-kucuk text-muted-foreground">{t('veriYok.oran')}</p>
-                ) : null
-              ) : git ? (
-                <p className="m-0 panel-govde-kucuk">
-                  <Link
-                    href={git.href}
-                    className="inline-flex min-h-11 items-center rounded-sm font-semibold text-primary no-underline hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring lg:min-h-8"
-                  >
-                    {git.ad}
-                  </Link>
-                </p>
-              ) : null}
-            </section>
-          );
-        })}
-      </div>
-      <Ikincil>{t('not')}</Ikincil>
-    </YalinKart>
-  );
-}
-
-/** Sponsorluk teslimleri: onayını bekleyen kalem + teslim durumlarının bölümlü çubuğu. */
-export function TeslimKarti({
-  on,
-  kapsam,
-  href,
-  stats,
-  askida = false,
-}: KartOrtak & { stats: CompanyStats; askida?: boolean }) {
-  const t = useTranslations('company.insights');
-  const s = stats.sponsorship;
-  const pending = s.awaiting_delivery;
-  const confirm = s.awaiting_confirmation > 0;
-  const includesClosed =
-    countOf(s.by_fulfillment, 'pending') > pending ||
-    countOf(s.by_fulfillment, 'marked') > s.awaiting_confirmation;
-  return (
-    <IcgoruKarti
-      id={`${on}-kart-teslim`}
-      etiket={t('teslim.etiket')}
-      cumle={
-        confirm ? t.rich('teslim.cumle', { sayi: s.awaiting_confirmation, n: N }) : t('teslim.bos')
-      }
-      kapsam={<Kapsam uygulanir={kapsam} />}
-      eylem={
-        href && (confirm || pending > 0) ? (
-          <div className="flex flex-wrap gap-2">
-            {confirm ? (
-              <Eylem href={deliveryHref(href, 'marked', stats.range)} birincil kapali={askida}>
-                {t('teslim.eylem')}
-              </Eylem>
-            ) : null}
-            {pending > 0 ? (
-              <Eylem href={deliveryHref(href, 'pending', stats.range)}>
-                {t('teslim.bekleyen', { count: pending })}
-              </Eylem>
-            ) : null}
-          </div>
-        ) : null
-      }
-    >
-      <Bolumlu
-        etiket={t('teslim.grafik')}
-        palet="teslim"
-        tablo={{ ad: t('teslim.tablo'), deger: t('sayi') }}
-        parcalar={ordered(s.by_fulfillment, FULFILLMENT_ORDER).map((p) => ({
-          anahtar: p.key,
-          ad: t(`teslimDurumu.${p.key}`),
-          deger: p.count,
-        }))}
-      />
-      {includesClosed ? <Ikincil>{t('teslim.kapali')}</Ikincil> : null}
-    </IcgoruKarti>
   );
 }
 
@@ -520,44 +334,6 @@ export function FiltreBosKarti({
           </Link>
         }
       />
-    </YalinKart>
-  );
-}
-
-/** Boş akış (prototip `bosAkis`): "Henüz gösterecek bir içgörü yok." + Duyuru yaz; incelemede düğme kapalı + neden. */
-export function IcgoruBos({
-  on,
-  yazHref,
-  incelemede = false,
-}: {
-  on: string;
-  yazHref: string;
-  incelemede?: boolean;
-}) {
-  const t = useTranslations('company.insights');
-  const neden = `${on}-neden`;
-  return (
-    <YalinKart>
-      <BosDurum
-        kind="start"
-        title={t('bos.baslik')}
-        description={t('bos.metin')}
-        action={
-          incelemede ? undefined : (
-            <Link href={yazHref} className={buttonVariants()}>
-              {t('bos.eylem')}
-            </Link>
-          )
-        }
-      />
-      {incelemede ? (
-        <div className="flex flex-wrap items-center gap-3 pt-2">
-          <button type="button" disabled aria-describedby={neden} className={cn(buttonVariants())}>
-            {t('bos.eylem')}
-          </button>
-          <Ikincil id={neden}>{t('onay.neden')}</Ikincil>
-        </div>
-      ) : null}
     </YalinKart>
   );
 }
