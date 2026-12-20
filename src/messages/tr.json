@@ -421,7 +421,9 @@
       "create": "Yeni şirket başvurusu",
       "conversations": "Konuşmalar",
       "conversation": "Konuşma",
-      "calendar": "Etkinlikler"
+      "calendar": "Etkinlikler",
+      "pipeline": "Takip",
+      "pipelineItem": "Takip kartı"
     },
     "insights": {
       "donem": "{label} · {from} – {to}",
@@ -1112,7 +1114,8 @@
         "more": "Daha fazla",
         "city": "Şehir",
         "format": "Biçim",
-        "allFormats": "Tüm biçimler"
+        "allFormats": "Tüm biçimler",
+        "tracked": "Yalnız takiptekiler"
       },
       "panel": {
         "eventPage": "Etkinlik sayfası",
@@ -1132,6 +1135,193 @@
         "audience": "Duyuru",
         "audienceHint": "Duyuru yaz sayfasının kitle adımında bu etkinliğe katılanları seçebilirsin.",
         "audienceAction": "Hedefli duyuru yaz"
+      }
+    },
+    "pipeline": {
+      "title": "Takip",
+      "itemTitle": "Takip kartı",
+      "viewLabel": "Görünüm",
+      "views": {
+        "pano": "Pano",
+        "liste": "Liste"
+      },
+      "empty": "Henüz takipte etkinlik yok.",
+      "emptyBody": "Takvimden bir etkinliğe tıklayıp Takibe al.",
+      "toCalendar": "Takvime git",
+      "noResults": "Bu filtrelere uyan takip kaydı yok.",
+      "overdue": "gecikmiş",
+      "eventDeleted": "Etkinlik silindi",
+      "eventCancelled": "Etkinlik iptal edildi",
+      "newTab": "yeni sekmede açılır",
+      "stages": {
+        "interested": "İlgileniliyor",
+        "contacted": "Talep iletildi",
+        "negotiating": "Görüşülüyor",
+        "won": "Anlaşıldı",
+        "lost": "Vazgeçildi"
+      },
+      "lostReasons": {
+        "budget": "Bütçe",
+        "timing": "Zamanlama",
+        "no_response": "Yanıt gelmedi",
+        "club_declined": "Kulüp kabul etmedi",
+        "audience_mismatch": "Kitle uymadı",
+        "other": "Diğer"
+      },
+      "noteKinds": {
+        "note": "Not",
+        "call": "Telefon",
+        "email": "E-posta",
+        "meeting": "Toplantı"
+      },
+      "board": {
+        "stageSwitch": "Gösterilen aşama",
+        "count": "{count}",
+        "collapse": "Gizle",
+        "expand": "Göster",
+        "closedWindow": "Son 90 günde kapananlar",
+        "emptyColumn": "Bu aşamada kayıt yok.",
+        "assignee": "Sorumlu: {name}",
+        "unassigned": "Sahipsiz",
+        "nextStep": "Sonraki adım: {step}",
+        "move": "Aşamayı değiştir",
+        "moveLabel": "Aşamayı değiştir: {title}",
+        "moveTo": "Şu aşamaya taşı",
+        "moved": "“{title}” {stage} aşamasına taşındı.",
+        "stale": "“{title}” sen bakarken değişti; güncel hâli gösteriliyor. Gerekirse yeniden taşı.",
+        "truncated": "Panoda en çok 100 açık kayıt gösteriliyor. Tamamı için <link>listeye geç</link>."
+      },
+      "lostDialog": {
+        "title": "Vazgeçildi olarak işaretle",
+        "body": "“{title}” için vazgeçme nedenini seçebilirsin; isteğe bağlı.",
+        "cancel": "Vazgeç",
+        "confirm": "Vazgeçildi yap"
+      },
+      "fields": {
+        "title": "Kayıt",
+        "stage": "Aşama",
+        "lostReason": "Vazgeçme nedeni",
+        "noReason": "Neden belirtme",
+        "assignee": "Sorumlu",
+        "unassigned": "Sahipsiz",
+        "formerMember": "Eski ekip üyesi",
+        "nextStep": "Sonraki adım",
+        "nextStepOn": "Sonraki adım tarihi",
+        "save": "Kaydet",
+        "stale": "Kayıt sen bakarken değişti. Güncel hâlini yükleyip yeniden dene.",
+        "reload": "Güncel hâlini yükle"
+      },
+      "notes": {
+        "title": "Not ekle",
+        "kind": "Tür",
+        "body": "Not metni",
+        "occurredOn": "Görüşme günü (isteğe bağlı)",
+        "kvkk": "Öğrenci ya da kulüp üyelerinin kişisel bilgilerini (telefon, T.C. kimlik no, sağlık vb.) buraya yazmayın.",
+        "add": "Notu ekle"
+      },
+      "timeline": {
+        "title": "Zaman çizelgesi",
+        "empty": "Henüz not ya da hareket yok.",
+        "koro": "Koro",
+        "formerMember": "Silinmiş hesap",
+        "someone": "bir ekip üyesi",
+        "occurredOn": "Görüşme günü: {date}",
+        "deleteNote": "Notu sil",
+        "deleteNoteTitle": "Not silinsin mi?",
+        "deleteNoteBody": "Not kalıcı olarak silinir; zaman çizelgesine “not silindi” yazılır.",
+        "deleteNoteConfirm": "Notu sil",
+        "activity": {
+          "created": "{actor} kaydı açtı: {to}.",
+          "stage_changed": "{actor} aşamayı {to} yaptı.",
+          "reopened": "{actor} kaydı yeniden açtı: {to}.",
+          "assigned": "{actor} sorumluyu {person} yaptı.",
+          "unassigned": "{actor} sorumluyu kaldırdı.",
+          "next_step_set": "{actor} sonraki adımı {date} gününe koydu.",
+          "next_step_cleared": "{actor} sonraki adımın tarihini kaldırdı.",
+          "note_deleted": "{actor} bir notu sildi.",
+          "order_placed": "Koro: Sipariş verildi.",
+          "order_cancelled": "Koro: Sipariş iptal edildi.",
+          "event_cancelled": "Koro: Etkinlik iptal edildi.",
+          "event_rescheduled": "Koro: Etkinliğin tarihi değişti.",
+          "assignee_left": "Koro: Sorumlu ekipten ayrıldı; kayıt sahipsiz kaldı.",
+          "inquiry_sent": "{actor} kulübe iş birliği talebi gönderdi.",
+          "inquiry_answered": "Koro: Kulüp talebe yanıt verdi.",
+          "other": "{actor} kaydı güncelledi."
+        }
+      },
+      "event": {
+        "title": "Etkinlik",
+        "hostTitle": "Kurum",
+        "deleted": "Bu etkinlik silindi; adı kaydın açıldığı andaki hâliyle gösteriliyor.",
+        "cancelled": "Bu etkinlik iptal edildi.",
+        "completed": "Bitti",
+        "host": {
+          "club": "Kulüp",
+          "university": "Üniversite"
+        },
+        "unclaimed": "Bu kulüp henüz Koro’da yönetilmiyor.",
+        "category": "Kategori",
+        "city": "Şehir",
+        "onCalendar": "Takvimde gör",
+        "page": "Etkinlik sayfası"
+      },
+      "delete": {
+        "hint": "Kaydı silmek notlarını ve geçmişini de siler.",
+        "action": "Kaydı sil",
+        "title": "Takip kaydı silinsin mi?",
+        "body": "Kayıt, notları ve geçmişiyle birlikte kalıcı olarak silinir. Bu işlem geri alınamaz.",
+        "confirm": "Kaydı sil",
+        "cancel": "Vazgeç"
+      },
+      "filter": {
+        "label": "Takip kayıtlarını filtrele",
+        "assignee": "Sorumlu",
+        "everyone": "Herkes",
+        "assignees": {
+          "ben": "Benim",
+          "sahipsiz": "Sahipsiz"
+        },
+        "due": "Sonraki adım",
+        "anyDue": "Hepsi",
+        "dues": {
+          "gecikmis": "Gecikmiş",
+          "bugun": "Bugün ya da gecikmiş",
+          "hafta": "Bu hafta içinde"
+        },
+        "stage": "Aşama",
+        "allStages": "Tüm aşamalar",
+        "sort": "Sıralama",
+        "sorts": {
+          "son-hareket": "Son hareket",
+          "sonraki-adim": "Sonraki adım tarihi",
+          "etkinlik-tarihi": "Etkinlik tarihi"
+        },
+        "apply": "Uygula",
+        "clear": "Filtreleri temizle"
+      },
+      "list": {
+        "caption": "Takip kayıtları",
+        "none": "Yok",
+        "columns": {
+          "title": "Etkinlik / Kurum",
+          "eventStartsAt": "Etkinlik tarihi",
+          "stage": "Aşama",
+          "assignee": "Sorumlu",
+          "nextStep": "Sonraki adım",
+          "lastActivity": "Son hareket"
+        }
+      },
+      "tracking": {
+        "title": "Takip",
+        "start": "Takibe al",
+        "starting": "Takibe alınıyor…",
+        "startHint": "Sorumlu: sen · Aşama: İlgileniliyor",
+        "loading": "Takip kaydı yükleniyor",
+        "assignee": "Sorumlu: {name}",
+        "unassigned": "Sahipsiz",
+        "quickNote": "Hızlı not",
+        "openCard": "Takip kartını aç",
+        "trackedAs": "Takipte: {stage}"
       }
     }
   },
@@ -3695,6 +3885,14 @@
     },
     "page": {
       "invalid_cursor": "Listenin devamı açılamadı. Sayfayı yenileyip baştan başla."
+    },
+    "pipeline": {
+      "assignee_not_member": "Sorumlu, şirketin aktif panel üyelerinden biri olmalı.",
+      "empty_patch": "Değiştirilmiş bir bilgi yok.",
+      "event_not_trackable": "Bu etkinlik takibe alınamaz (taslak ya da iptal edilmiş).",
+      "host_not_trackable": "Bu kurum takibe alınamaz.",
+      "item_exists": "Bu etkinlik zaten takipte.",
+      "lost_reason_stage": "Vazgeçme nedeni yalnız Vazgeçildi aşamasında seçilir."
     }
   },
   "errorPages": {
@@ -4450,7 +4648,8 @@
         "offeringApprovals": "Kulüp teklifleri",
         "clubClaims": "Kulüp yöneticiliği başvuruları",
         "clubs": "Kulüpler",
-        "companyCalendar": "Takvim"
+        "companyCalendar": "Takvim",
+        "pipeline": "Takip"
       },
       "actions": {
         "newEvent": "Etkinlik oluştur",

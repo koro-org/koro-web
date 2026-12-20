@@ -21,6 +21,9 @@ export const PLAIN_SESSION = '__Host-koro_session=e2e-rolsuz';
  * sunucusunda Next bu yolu Go'ya vekillemez; üretimde Traefik yapar). `signedIn` → her isteğe sahte oturum cookie'si:
  * proxy'nin iyimser yönlendirmesi geçer, Next cookie'yi taklide iletir; değer anlamsızdır (taklit oturum doğrulamaz).
  */
+/** Tarayıcı isteğinden taklide aktarılan başlıklar (içerik türü dışında). */
+const FORWARDED_HEADERS = ['if-match', 'idempotency-key'] as const;
+
 export const test = base.extend<{ signedIn: boolean }>({
   signedIn: [false, { option: true }],
   // CSP ihlali (WEB-051): üretim derlemesinde nonce'suz satır içi betik/stil olmamalı (`unsafe-inline` yok). Tarayıcı
@@ -73,7 +76,16 @@ export const test = base.extend<{ signedIn: boolean }>({
         `http://127.0.0.1:${MOCK_API_PORT}${url.pathname}${url.search}`,
         {
           method: request.method(),
-          headers: { 'content-type': request.headers()['content-type'] ?? 'application/json' },
+          // Sürüm ve yineleme başlıkları da taklide gider (WEB-187: PATCH `If-Match`, `Idempotency-Key`).
+          headers: {
+            'content-type': request.headers()['content-type'] ?? 'application/json',
+            ...Object.fromEntries(
+              FORWARDED_HEADERS.flatMap((name) => {
+                const value = request.headers()[name];
+                return value ? [[name, value]] : [];
+              }),
+            ),
+          },
           body: ['GET', 'HEAD'].includes(request.method())
             ? undefined
             : (request.postData() ?? undefined),

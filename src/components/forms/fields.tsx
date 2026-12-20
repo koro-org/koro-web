@@ -177,6 +177,51 @@ export function CipKutusu({
 }
 
 /**
+ * Seçim çipleri (`koro-cip`; `company-compose` gönderi türü, WEB-187 not türü): radyo (tek) ya da onay kutusu (çok);
+ * gerçek girdi, görünüm çip. Grup adı `<legend>` (`labels`'tan), hata grubun açıklaması.
+ */
+export function CipSecimi({
+  name,
+  type,
+  options,
+}: {
+  name: string;
+  type: 'radio' | 'checkbox';
+  options: readonly { value: string; label: string }[];
+}) {
+  const { id, labels } = useFormMeta();
+  const { register, control } = useFormContext();
+  const { errors } = useFormState({ control, name });
+  const { tk } = useKeyTranslator();
+  const errorKey = fieldErrorKey(errors, name);
+  const inputId = fieldId(id, name);
+  const errorId = `${inputId}-error`;
+  const legendId = `${inputId}-legend`;
+  return (
+    <fieldset
+      aria-labelledby={legendId}
+      aria-describedby={errorKey ? errorId : undefined}
+      className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0"
+    >
+      <legend id={legendId} className={cn(fieldClasses.legend, 'mb-2 p-0')}>
+        {labels[name] ?? name}
+      </legend>
+      {errorKey ? <FieldError id={errorId}>{tk(errorKey)}</FieldError> : null}
+      <div className="flex flex-wrap gap-2">
+        {options.map((o, i) => {
+          const optionId = i === 0 ? inputId : `${inputId}-${o.value}`;
+          return (
+            <CipKutusu key={o.value} id={optionId} type={type} value={o.value} {...register(name)}>
+              {o.label}
+            </CipKutusu>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}
+
+/**
  * Tek onay kutusu: alan değeri boolean. Açıklama (ör. açılır rıza metni) `description` ile kutuya bağlanır. Zorunlu
  * kutu (sözleşmede `const: true`) yalnız işaretlenince geçer.
  */

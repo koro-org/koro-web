@@ -2,6 +2,9 @@
 
 import { useRef, useState } from 'react';
 
+import { TrackingBlock } from '@/features/company/pipeline/components/tracking-block';
+import type { TrackingSummary } from '@/features/company/pipeline/tracking';
+
 import type { CalendarEvent, CalendarView } from '../model';
 import { groupByDay, SELECTED_PARAM } from '../model';
 import { DayList, type EventHref, MonthGrid, WeekColumns } from './calendar-views';
@@ -20,6 +23,7 @@ export function CompanyCalendar({
   period,
   today,
   events,
+  tracking: initialTracking,
   selectedId,
   admin,
   pathname,
@@ -32,6 +36,8 @@ export function CompanyCalendar({
   period: { start: string; end: string };
   today: string;
   events: readonly CalendarEvent[];
+  /** Etkinlik kimliği → takip özeti (WEB-187). */
+  tracking: Readonly<Record<string, TrackingSummary>>;
   selectedId?: string;
   admin: boolean;
   /** Sayfanın yolu ve geçerli sorgusu (seçimsiz): etkinlik bağlantıları `?secili=` ekler. */
@@ -41,6 +47,13 @@ export function CompanyCalendar({
   labelledBy: string;
 }) {
   const [selected, setSelected] = useState(selectedId);
+  // Takip özeti: panelde "Takibe al" ya da aşama değişince yerinde güncellenir (çipteki işaret).
+  const [tracking, setTracking] = useState(initialTracking);
+  const [trackingSource, setTrackingSource] = useState(initialTracking);
+  if (trackingSource !== initialTracking) {
+    setTrackingSource(initialTracking);
+    setTracking(initialTracking);
+  }
   const byDay = groupByDay(events, days);
   const current = events.find((event) => event.id === selected);
   const href: EventHref = (id) => ({ pathname, query: { ...query, [SELECTED_PARAM]: id } });
@@ -75,7 +88,7 @@ export function CompanyCalendar({
     if (target) requestAnimationFrame(() => target.focus());
   };
 
-  const shared = { byDay, today, href, onSelect: open };
+  const shared = { byDay, today, href, onSelect: open, tracking };
   const periodDays = days.filter((day) => day >= period.start && day <= period.end);
 
   return (
@@ -99,7 +112,22 @@ export function CompanyCalendar({
       ) : (
         <DayList days={days} idPrefix="liste" {...shared} />
       )}
-      <EventPanel event={current} orgId={orgId} admin={admin} onClose={close} />
+      <EventPanel
+        event={current}
+        orgId={orgId}
+        admin={admin}
+        onClose={close}
+        tracking={
+          current ? (
+            <TrackingBlock
+              orgId={orgId}
+              eventId={current.id}
+              summary={tracking[current.id]}
+              onChange={(summary) => setTracking((t) => ({ ...t, [current.id]: summary }))}
+            />
+          ) : null
+        }
+      />
     </>
   );
 }

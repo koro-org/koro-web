@@ -421,7 +421,9 @@
       "create": "New company application",
       "conversations": "Conversations",
       "conversation": "Conversation",
-      "calendar": "Events"
+      "calendar": "Events",
+      "pipeline": "Tracking",
+      "pipelineItem": "Tracking card"
     },
     "insights": {
       "donem": "{label} · {from} – {to}",
@@ -1112,7 +1114,8 @@
         "more": "More",
         "city": "City",
         "format": "Format",
-        "allFormats": "All formats"
+        "allFormats": "All formats",
+        "tracked": "Tracked only"
       },
       "panel": {
         "eventPage": "Event page",
@@ -1132,6 +1135,193 @@
         "audience": "Announcement",
         "audienceHint": "In the audience step of the announcement page you can choose the people who joined this event.",
         "audienceAction": "Write a targeted announcement"
+      }
+    },
+    "pipeline": {
+      "title": "Tracking",
+      "itemTitle": "Tracking card",
+      "viewLabel": "View",
+      "views": {
+        "pano": "Board",
+        "liste": "List"
+      },
+      "empty": "No events are being tracked yet.",
+      "emptyBody": "Open an event on the calendar and choose Track.",
+      "toCalendar": "Go to the calendar",
+      "noResults": "No tracking records match these filters.",
+      "overdue": "overdue",
+      "eventDeleted": "Event deleted",
+      "eventCancelled": "Event cancelled",
+      "newTab": "opens in a new tab",
+      "stages": {
+        "interested": "Interested",
+        "contacted": "Request sent",
+        "negotiating": "In talks",
+        "won": "Agreed",
+        "lost": "Dropped"
+      },
+      "lostReasons": {
+        "budget": "Budget",
+        "timing": "Timing",
+        "no_response": "No response",
+        "club_declined": "Club declined",
+        "audience_mismatch": "Audience mismatch",
+        "other": "Other"
+      },
+      "noteKinds": {
+        "note": "Note",
+        "call": "Call",
+        "email": "Email",
+        "meeting": "Meeting"
+      },
+      "board": {
+        "stageSwitch": "Stage shown",
+        "count": "{count}",
+        "collapse": "Hide",
+        "expand": "Show",
+        "closedWindow": "Closed in the last 90 days",
+        "emptyColumn": "No records at this stage.",
+        "assignee": "Owner: {name}",
+        "unassigned": "Unassigned",
+        "nextStep": "Next step: {step}",
+        "move": "Change stage",
+        "moveLabel": "Change stage: {title}",
+        "moveTo": "Move to",
+        "moved": "“{title}” moved to {stage}.",
+        "stale": "“{title}” changed while you were looking; the current version is shown. Move it again if needed.",
+        "truncated": "The board shows at most 100 open records. <link>Switch to the list</link> for all of them."
+      },
+      "lostDialog": {
+        "title": "Mark as dropped",
+        "body": "You can choose why “{title}” was dropped; optional.",
+        "cancel": "Cancel",
+        "confirm": "Mark as dropped"
+      },
+      "fields": {
+        "title": "Record",
+        "stage": "Stage",
+        "lostReason": "Reason for dropping",
+        "noReason": "No reason",
+        "assignee": "Owner",
+        "unassigned": "Unassigned",
+        "formerMember": "Former team member",
+        "nextStep": "Next step",
+        "nextStepOn": "Next step date",
+        "save": "Save",
+        "stale": "The record changed while you were looking. Load the current version and try again.",
+        "reload": "Load the current version"
+      },
+      "notes": {
+        "title": "Add a note",
+        "kind": "Type",
+        "body": "Note text",
+        "occurredOn": "Date of contact (optional)",
+        "kvkk": "Do not write personal data of students or club members (phone, national ID, health, etc.) here.",
+        "add": "Add note"
+      },
+      "timeline": {
+        "title": "Timeline",
+        "empty": "No notes or activity yet.",
+        "koro": "Koro",
+        "formerMember": "Deleted account",
+        "someone": "a team member",
+        "occurredOn": "Contact on {date}",
+        "deleteNote": "Delete note",
+        "deleteNoteTitle": "Delete this note?",
+        "deleteNoteBody": "The note is deleted permanently; the timeline records “note deleted”.",
+        "deleteNoteConfirm": "Delete note",
+        "activity": {
+          "created": "{actor} opened the record: {to}.",
+          "stage_changed": "{actor} set the stage to {to}.",
+          "reopened": "{actor} reopened the record: {to}.",
+          "assigned": "{actor} made {person} the owner.",
+          "unassigned": "{actor} removed the owner.",
+          "next_step_set": "{actor} set the next step for {date}.",
+          "next_step_cleared": "{actor} removed the next step's date.",
+          "note_deleted": "{actor} deleted a note.",
+          "order_placed": "Koro: An order was placed.",
+          "order_cancelled": "Koro: An order was cancelled.",
+          "event_cancelled": "Koro: The event was cancelled.",
+          "event_rescheduled": "Koro: The event's date changed.",
+          "assignee_left": "Koro: The owner left the team; the record is unassigned.",
+          "inquiry_sent": "{actor} sent the club a collaboration request.",
+          "inquiry_answered": "Koro: The club answered the request.",
+          "other": "{actor} updated the record."
+        }
+      },
+      "event": {
+        "title": "Event",
+        "hostTitle": "Organisation",
+        "deleted": "This event was deleted; its name is shown as it was when the record was opened.",
+        "cancelled": "This event was cancelled.",
+        "completed": "Over",
+        "host": {
+          "club": "Club",
+          "university": "University"
+        },
+        "unclaimed": "This club is not run on Koro yet.",
+        "category": "Category",
+        "city": "City",
+        "onCalendar": "Show on the calendar",
+        "page": "Event page"
+      },
+      "delete": {
+        "hint": "Deleting the record also deletes its notes and history.",
+        "action": "Delete record",
+        "title": "Delete this tracking record?",
+        "body": "The record is deleted permanently with its notes and history. This cannot be undone.",
+        "confirm": "Delete record",
+        "cancel": "Cancel"
+      },
+      "filter": {
+        "label": "Filter tracking records",
+        "assignee": "Owner",
+        "everyone": "Everyone",
+        "assignees": {
+          "ben": "Mine",
+          "sahipsiz": "Unassigned"
+        },
+        "due": "Next step",
+        "anyDue": "All",
+        "dues": {
+          "gecikmis": "Overdue",
+          "bugun": "Today or overdue",
+          "hafta": "Within this week"
+        },
+        "stage": "Stage",
+        "allStages": "All stages",
+        "sort": "Sort",
+        "sorts": {
+          "son-hareket": "Latest activity",
+          "sonraki-adim": "Next step date",
+          "etkinlik-tarihi": "Event date"
+        },
+        "apply": "Apply",
+        "clear": "Clear filters"
+      },
+      "list": {
+        "caption": "Tracking records",
+        "none": "None",
+        "columns": {
+          "title": "Event / Organisation",
+          "eventStartsAt": "Event date",
+          "stage": "Stage",
+          "assignee": "Owner",
+          "nextStep": "Next step",
+          "lastActivity": "Latest activity"
+        }
+      },
+      "tracking": {
+        "title": "Tracking",
+        "start": "Track",
+        "starting": "Tracking…",
+        "startHint": "Owner: you · Stage: Interested",
+        "loading": "Loading the tracking record",
+        "assignee": "Owner: {name}",
+        "unassigned": "Unassigned",
+        "quickNote": "Quick note",
+        "openCard": "Open the tracking card",
+        "trackedAs": "Tracked: {stage}"
       }
     }
   },
@@ -3695,6 +3885,14 @@
     },
     "page": {
       "invalid_cursor": "The rest of the list could not be opened. Reload the page and start from the top."
+    },
+    "pipeline": {
+      "assignee_not_member": "The owner must be an active panel member of the company.",
+      "empty_patch": "Nothing was changed.",
+      "event_not_trackable": "This event cannot be tracked (it is a draft or cancelled).",
+      "host_not_trackable": "This organisation cannot be tracked.",
+      "item_exists": "This event is already being tracked.",
+      "lost_reason_stage": "A reason for dropping is chosen only with the Dropped stage."
     }
   },
   "errorPages": {
@@ -4450,7 +4648,8 @@
         "offeringApprovals": "Club offerings",
         "clubClaims": "Club admin applications",
         "clubs": "Clubs",
-        "companyCalendar": "Calendar"
+        "companyCalendar": "Calendar",
+        "pipeline": "Tracking"
       },
       "actions": {
         "newEvent": "Create event",

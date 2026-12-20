@@ -22,6 +22,7 @@ import {
 } from '@/features/company/calendar/model';
 import { loadCalendarEvents } from '@/features/company/calendar/server/load';
 import { companyTitle } from '@/features/company/metadata';
+import { loadTrackedEvents } from '@/features/company/pipeline/server/load';
 import { companyAdminHint } from '@/features/company/roles';
 import type { SearchParams } from '@/features/org/list';
 import { openOrgPage, type OrgRouteParams } from '@/features/org/server/context';
@@ -38,7 +39,8 @@ const PERIOD_ID = 'takvim-donem';
  * Şirket paneli › Etkinlikler › Takvim (WEB-186; tasarım `sirket-takvim-takip-2026-12-21.md` §6.2): kulüp ve
  * üniversitelerin yayımlanmış, herkese açık etkinlikleri ay, hafta ve liste görünümünde (`?gorunum=`, `?tarih=`),
  * süzgeçlerle; etkinliğe basınca yan panel (`?secili=`). Veri bugünkü `listEvents` (BE-287 gelince
- * `listCompanyCalendar`). İşe alım rolü de görür; Sponsorluk bloğu yalnız yöneticide. Takip sekmesi WEB-187'de.
+ * `listCompanyCalendar`). İşe alım rolü de görür; Sponsorluk bloğu yalnız yöneticide. Takip (WEB-187): yan panelde
+ * "Takibe al" ve kaydın alanları, çipte aşama işareti, "Yalnız takiptekiler" süzgeci (şirketin takip kayıtlarından).
  */
 export default async function Page({
   params,
@@ -51,12 +53,18 @@ export default async function Page({
     const { view, anchor, filters, selected } = readCalendarParams(search, today);
     const window = calendarWindow(view, anchor, today);
     const pathname = ctx.paths.company.calendar;
-    const [t, format, { events, truncated }, universities] = await Promise.all([
+    const [t, format, loaded, universities, tracking] = await Promise.all([
       getTranslations('company.calendar'),
       getFormatter(),
       loadCalendarEvents(filters, window),
       universityFilterOptions(locale as Locale),
+      loadTrackedEvents(ctx.orgId),
     ]);
+    const { truncated } = loaded;
+    // "Yalnız takiptekiler" (WEB-187): şirketin takip kaydı olan etkinlikler (BE-287 gelince Go süzer).
+    const events = filters.tracked
+      ? loaded.events.filter((event) => tracking[event.id])
+      : loaded.events;
     const date = viewDate(view, anchor);
     const query = calendarQuery({ view, filters, date });
     const at = (to: string) => ({ pathname, query: { ...query, [CALENDAR_DATE_PARAM]: to } });
@@ -152,6 +160,7 @@ export default async function Page({
               period={window.period}
               today={today}
               events={events}
+              tracking={tracking}
               {...(selected ? { selectedId: selected } : {})}
               admin={companyAdminHint(ctx.role)}
               pathname={pathname}

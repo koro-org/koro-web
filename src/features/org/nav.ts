@@ -18,6 +18,7 @@ export type OrgNavTabKey =
   | 'results'
   | 'events'
   | 'companyCalendar'
+  | 'pipeline'
   | 'importedEvents'
   | 'members'
   | 'pendingMembers'
@@ -70,6 +71,7 @@ const TAB_HREF: Record<OrgNavTabKey, (p: OrgPanelPaths) => string> = {
   results: (p) => p.company.results,
   events: (p) => p.events,
   companyCalendar: (p) => p.company.calendar,
+  pipeline: (p) => p.company.pipeline,
   importedEvents: (p) => p.importedEvents,
   members: (p) => p.members,
   // Bekleyen katılma talepleri: üye listesinin Go durum süzgeci (kişisel veri değil).
@@ -160,7 +162,7 @@ const ORG_NAV: Record<PanelKind, KindNav> = {
       HOME,
       // Etkinlik takvimi (WEB-186; tasarım `sirket-takvim-takip` §6.1 A): Düz 8 → 9, işe alım da görür. Takip sekmesi
       // WEB-187'de eklenir (BE-286 sözleşmesi); o zamana dek tek sekme, şerit yok.
-      { key: 'events', icon: 'calendar', tabs: ['companyCalendar'] },
+      { key: 'events', icon: 'calendar', tabs: ['companyCalendar', 'pipeline'] },
       { key: 'results', icon: 'chartColumn', tabs: ['results'] },
       {
         key: 'sponsorship',

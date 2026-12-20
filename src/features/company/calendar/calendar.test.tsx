@@ -12,6 +12,7 @@ import {
   getGetClubMockHandler,
   getGetClubResponseMock,
 } from '@/lib/api/generated/endpoints/directory/directory.msw';
+import type { TrackingSummary } from '@/features/company/pipeline/tracking';
 import { getListOrgOrdersMockHandler } from '@/lib/api/generated/endpoints/orders/orders.msw';
 import tr from '@/messages/tr.json';
 import { server } from '@/test/msw';
@@ -52,7 +53,13 @@ function renderCalendar({
   admin = true,
   events = EVENTS,
   selectedId,
-}: { admin?: boolean; events?: CalendarEvent[]; selectedId?: string } = {}) {
+  tracking = {},
+}: {
+  admin?: boolean;
+  events?: CalendarEvent[];
+  selectedId?: string;
+  tracking?: Record<string, TrackingSummary>;
+} = {}) {
   const window = calendarWindow('ay', '2026-12-01', TODAY);
   server.use(
     getGetClubMockHandler(
@@ -90,6 +97,7 @@ function renderCalendar({
         period={window.period}
         today={TODAY}
         events={events}
+        tracking={tracking}
         {...(selectedId ? { selectedId } : {})}
         admin={admin}
         pathname={`/sirket/${ORG}/etkinlikler`}
@@ -113,6 +121,19 @@ describe('şirket takvimi (WEB-186)', () => {
     // Bağlantı JS'siz de paneli açar (`?secili=`).
     expect(within(cell).getAllByRole('link')[0]!.getAttribute('href')).toContain(
       `secili=${EVENTS[0]!.id}`,
+    );
+  });
+
+  it('takipteki etkinlik (WEB-187): çipte aşama işareti, ekran okuyucuya aşamanın adı', () => {
+    renderCalendar({
+      tracking: { [EVENTS[0]!.id]: { itemId: EVENTS[0]!.id, stage: 'negotiating' } },
+    });
+    const cell = screen.getByRole('grid').querySelector<HTMLElement>('td[data-day="2026-12-15"]')!;
+    expect(
+      within(cell).getByRole('link', { name: /Etkinlik 1.*Takipte: Görüşülüyor/ }),
+    ).toBeTruthy();
+    expect(within(cell).getByRole('link', { name: /Etkinlik 2/ }).textContent).not.toContain(
+      'Takipte',
     );
   });
 
@@ -147,8 +168,13 @@ describe('şirket takvimi (WEB-186)', () => {
     expect(within(dialog).getByRole('heading', { name: T.panel.sponsorship })).toBeTruthy();
     expect(await within(dialog).findByRole('link', { name: 'Stant paketi' })).toBeTruthy();
     expect(within(dialog).getByRole('link', { name: T.panel.audienceAction })).toBeTruthy();
-    // Takip yuvası BE-286 gelene kadar boş: "Takibe al" yok.
-    expect(within(dialog).queryByText(/Takibe al/)).toBeNull();
+    // Takip bloğu (WEB-187): kayıt yok → "Takibe al".
+    expect(
+      within(dialog).getByRole('heading', { name: tr.company.pipeline.tracking.title }),
+    ).toBeTruthy();
+    expect(
+      within(dialog).getByRole('button', { name: tr.company.pipeline.tracking.start }),
+    ).toBeTruthy();
     // Alt çubuktaki Kapat (başlıktaki X de "Kapat" adlı; ilk odak alttakinde).
     const close = within(dialog).getAllByRole('button', { name: tr.koro.panelSayfa.close });
     await user.click(close.at(-1)!);

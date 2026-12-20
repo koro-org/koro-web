@@ -7,6 +7,8 @@ import { TakvimYapragi } from '@/components/koro/takvim-yapragi';
 import { DurumCipi } from '@/components/koro/panel/panel-p2';
 import { ikincilClassName } from '@/components/koro/panel/sayfa';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { StageChip, StageDot } from '@/features/company/pipeline/components/pipeline-forms';
+import type { TrackingSummary } from '@/features/company/pipeline/tracking';
 import { Link } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
 
@@ -26,6 +28,8 @@ type Shared = {
   today: string;
   href: EventHref;
   onSelect: SelectEvent;
+  /** Etkinlik kimliği → takip özeti (WEB-187): çipte aşama noktası, kartta aşama çipi. */
+  tracking: Readonly<Record<string, TrackingSummary>>;
 };
 
 const dayDate = (day: string) => new Date(`${day}T12:00:00Z`);
@@ -49,17 +53,23 @@ function useEventTime() {
     });
 }
 
-/** Etkinlik çipi (ay hücresi, "+N daha" listesi): saat + kısaltılmış başlık; iptal edilen çizili ve adıyla. */
+/**
+ * Etkinlik çipi (ay hücresi, "+N daha" listesi): saat + kısaltılmış başlık; iptal edilen çizili ve adıyla; takipteyse
+ * aşama noktası (ekran okuyucuya "Takipte: <aşama>").
+ */
 function EventChip({
   event,
   href,
   onSelect,
+  tracked,
 }: {
   event: CalendarEvent;
   href: EventHref;
   onSelect: SelectEvent;
+  tracked: TrackingSummary | undefined;
 }) {
   const t = useTranslations('company.calendar');
+  const tPipeline = useTranslations('company.pipeline');
   const time = useEventTime()(event);
   const cancelled = event.status === 'cancelled';
   return (
@@ -77,6 +87,14 @@ function EventChip({
       <span className="shrink-0 font-semibold tabular-nums">{time}</span>
       <span className={cn('truncate', cancelled && 'line-through')}>{event.title}</span>
       {cancelled ? <span className="sr-only">{t('cancelled')}</span> : null}
+      {tracked ? (
+        <>
+          <StageDot stage={tracked.stage} className="ml-auto size-2" />
+          <span className="sr-only">
+            {tPipeline('tracking.trackedAs', { stage: tPipeline(`stages.${tracked.stage}`) })}
+          </span>
+        </>
+      ) : null}
     </Link>
   );
 }
@@ -196,6 +214,7 @@ export function MonthGrid({
                               event={event}
                               href={shared.href}
                               onSelect={shared.onSelect}
+                              tracked={shared.tracking[event.id]}
                             />
                           </li>
                         ))}
@@ -223,6 +242,7 @@ function DayMore({
   more,
   href,
   onSelect,
+  tracking,
 }: Shared & { day: string; title: string; events: readonly CalendarEvent[]; more: number }) {
   const t = useTranslations('company.calendar');
   const [open, setOpen] = useState(false);
@@ -247,6 +267,7 @@ function DayMore({
               <EventChip
                 event={event}
                 href={href}
+                tracked={tracking[event.id]}
                 onSelect={(id) => {
                   setOpen(false);
                   onSelect(id);
@@ -265,10 +286,12 @@ function EventRow({
   event,
   href,
   onSelect,
+  tracked,
 }: {
   event: CalendarEvent;
   href: EventHref;
   onSelect: SelectEvent;
+  tracked: TrackingSummary | undefined;
 }) {
   const t = useTranslations('company.calendar');
   const time = useEventTime()(event);
@@ -295,10 +318,15 @@ function EventRow({
       <p className={cn(ikincilClassName, 'truncate')}>
         {[event.host.name, place].filter(Boolean).join(' · ')}
       </p>
-      {event.status !== 'published' ? (
-        <DurumCipi ton={event.status === 'cancelled' ? 'hata' : 'notr'}>
-          {t(`status.${event.status}`)}
-        </DurumCipi>
+      {event.status !== 'published' || tracked ? (
+        <p className="m-0 flex flex-wrap gap-1.5">
+          {event.status !== 'published' ? (
+            <DurumCipi ton={event.status === 'cancelled' ? 'hata' : 'notr'}>
+              {t(`status.${event.status}`)}
+            </DurumCipi>
+          ) : null}
+          {tracked ? <StageChip stage={tracked.stage} /> : null}
+        </p>
       ) : null}
     </article>
   );
@@ -347,7 +375,12 @@ export function WeekColumns({ days, ...shared }: Shared & { days: readonly strin
               <ul aria-labelledby={id} className="m-0 flex list-none flex-col gap-2 p-0">
                 {events.map((event) => (
                   <li key={event.id} className="min-w-0">
-                    <EventRow event={event} href={shared.href} onSelect={shared.onSelect} />
+                    <EventRow
+                      event={event}
+                      href={shared.href}
+                      onSelect={shared.onSelect}
+                      tracked={shared.tracking[event.id]}
+                    />
                   </li>
                 ))}
               </ul>
@@ -392,7 +425,12 @@ export function DayList({
             >
               {shared.byDay.get(day)!.map((event) => (
                 <li key={event.id} className="min-w-0">
-                  <EventRow event={event} href={shared.href} onSelect={shared.onSelect} />
+                  <EventRow
+                    event={event}
+                    href={shared.href}
+                    onSelect={shared.onSelect}
+                    tracked={shared.tracking[event.id]}
+                  />
                 </li>
               ))}
             </ul>

@@ -31,6 +31,8 @@ export const CALENDAR_TIME_ZONE = 'Europe/Istanbul';
 export const VIEW_PARAM = 'gorunum';
 export const CALENDAR_DATE_PARAM = 'tarih';
 export const SELECTED_PARAM = 'secili';
+/** "Yalnız takiptekiler" (WEB-187): şirketin takip kaydı olan etkinlikler. */
+export const TRACKED_PARAM = 'takipte';
 
 export const CALENDAR_VIEWS = ['ay', 'hafta', 'liste'] as const;
 export type CalendarView = (typeof CALENDAR_VIEWS)[number];
@@ -45,6 +47,8 @@ export type CalendarFilters = {
   category?: ListEventsCategory;
   format?: ListEventsFormat;
   city?: string;
+  /** Yalnız takiptekiler (WEB-187; Go'ya gitmez, sayfa takip özetiyle süzer). */
+  tracked?: '1';
 };
 
 /** Süzgeç alanı → adres parametresi. */
@@ -54,6 +58,7 @@ export const CALENDAR_FILTER_PARAMS = {
   category: CATEGORY_PARAM,
   format: FORMAT_PARAM,
   city: CITY_PARAM,
+  tracked: TRACKED_PARAM,
 } as const satisfies Record<keyof CalendarFilters, string>;
 
 export type CalendarParams = {
@@ -99,6 +104,7 @@ export function readCalendarParams(search: SearchParams, today: string): Calenda
       category: enumParam(search, CATEGORY_PARAM, EVENT_CATEGORIES),
       format: enumParam(search, FORMAT_PARAM, EVENT_FORMATS),
       city: filterText(search, CITY_PARAM, { max: listEventsQueryCityMax }),
+      tracked: enumParam(search, TRACKED_PARAM, ['1'] as const),
     }),
     ...(selected && UUID.test(selected) ? { selected } : {}),
   };

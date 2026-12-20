@@ -133,7 +133,7 @@ describe('rol ipuçları (yetki kararı değil)', () => {
     expect(orgNavActions('club', 'member', paths)).toEqual([]);
   });
 
-  it('şirket menüsü: Etkinlikler Ana sayfa’nın altında, işe alım da görür (WEB-186)', () => {
+  it('şirket menüsü: Etkinlikler Ana sayfa’nın altında, Takvim ve Takip sekmeleri; işe alım da görür (WEB-186, WEB-187)', () => {
     const paths = orgPanelPaths('company', ORG);
     for (const role of ['company_admin', 'recruiter']) {
       const items = orgNav('company', role, paths, { commerce: true }).items;
@@ -142,7 +142,10 @@ describe('rol ipuçları (yetki kararı değil)', () => {
         key: 'events',
         icon: 'calendar',
         href: `/sirket/${ORG}/etkinlikler`,
-        tabs: [],
+        tabs: [
+          { key: 'companyCalendar', href: `/sirket/${ORG}/etkinlikler` },
+          { key: 'pipeline', href: `/sirket/${ORG}/etkinlikler/takip` },
+        ],
       });
     }
   });

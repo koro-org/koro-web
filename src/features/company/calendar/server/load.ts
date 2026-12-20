@@ -26,7 +26,8 @@ export async function loadCalendarEvents(
   filters: CalendarFilters,
   window: { from: string; to: string },
 ): Promise<CalendarEvents> {
-  const { club, university_id, ...rest } = filters;
+  // `tracked` Go süzgeci değil: sayfa takip özetiyle süzer (WEB-187).
+  const { club, university_id, tracked: _tracked, ...rest } = filters;
   const orgIds = club ? await loadClubOrgIds(club) : undefined;
   if (orgIds?.length === 0) return { events: [], truncated: false };
   const query = {

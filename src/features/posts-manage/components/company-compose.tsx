@@ -3,11 +3,11 @@
 import { CheckIcon } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { type RefObject, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { useFormContext, useFormState, useWatch } from 'react-hook-form';
+import { useFormContext, useWatch } from 'react-hook-form';
 
-import { ApiForm, fieldErrorKey, fieldId, useFormMeta } from '@/components/forms/api-form';
+import { ApiForm, fieldId, useFormMeta } from '@/components/forms/api-form';
 import {
-  CipKutusu,
+  CipSecimi,
   RadioGroup,
   SelectField,
   SubmitButton,
@@ -19,7 +19,7 @@ import { useStepUpGuard } from '@/components/forms/step-up';
 import { DurumCipi, PanelBant } from '@/components/koro/panel/panel-p2';
 import { HataKutusu, ikincilClassName, panelKartClassName } from '@/components/koro/panel/sayfa';
 import { buttonVariants } from '@/components/ui/button';
-import { fieldClasses, FieldError } from '@/components/ui/field';
+import { fieldClasses } from '@/components/ui/field';
 import { toast } from '@/components/ui/toast';
 import { useUploadKeeper } from '@/features/files/upload-keeper';
 import { EstimateText } from '@/features/outreach/components/estimate-text';
@@ -287,48 +287,6 @@ function Steps({
   );
 }
 
-/** Seçim çipleri (`koro-cip`): radyo (tek) ya da onay kutusu (çok); gerçek girdi, görünüm çip. */
-function ChipChoices({
-  name,
-  type,
-  options,
-}: {
-  name: string;
-  type: 'radio' | 'checkbox';
-  options: readonly { value: string; label: string }[];
-}) {
-  const { id, labels } = useFormMeta();
-  const { register, control } = useFormContext();
-  const { errors } = useFormState({ control, name });
-  const { tk } = useKeyTranslator();
-  const errorKey = fieldErrorKey(errors, name);
-  const inputId = fieldId(id, name);
-  const errorId = `${inputId}-error`;
-  const legendId = `${inputId}-legend`;
-  return (
-    <fieldset
-      aria-labelledby={legendId}
-      aria-describedby={errorKey ? errorId : undefined}
-      className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0"
-    >
-      <legend id={legendId} className={cn(fieldClasses.legend, 'mb-2 p-0')}>
-        {labels[name] ?? name}
-      </legend>
-      {errorKey ? <FieldError id={errorId}>{tk(errorKey)}</FieldError> : null}
-      <div className="flex flex-wrap gap-2">
-        {options.map((o, i) => {
-          const optionId = i === 0 ? inputId : `${inputId}-${o.value}`;
-          return (
-            <CipKutusu key={o.value} id={optionId} type={type} value={o.value} {...register(name)}>
-              {o.label}
-            </CipKutusu>
-          );
-        })}
-      </div>
-    </fieldset>
-  );
-}
-
 const actions = 'flex flex-wrap gap-3 pt-2';
 const twoColumns = 'grid grid-cols-1 items-start gap-x-4 gap-y-5 sm:grid-cols-2 [&>div]:mb-0';
 
@@ -351,7 +309,7 @@ function ContentStep({
       className="m-0 flex flex-col gap-5 border-0 p-0 [&>div]:mb-0"
       aria-label={t('steps.content')}
     >
-      <ChipChoices
+      <CipSecimi
         name="kind"
         type="radio"
         options={POST_KINDS.map((value) => ({ value, label: tForm(`kinds.${value}`) }))}
@@ -395,7 +353,7 @@ function ContentStep({
             />
             <TextField name="opportunity.deadline" type="date" />
           </div>
-          <ChipChoices
+          <CipSecimi
             name="opportunity.eligible_years"
             type="checkbox"
             options={CLASS_YEARS.map((value) => ({ value, label: tForm('year', { year: value }) }))}
