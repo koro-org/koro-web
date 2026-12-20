@@ -535,17 +535,17 @@
       },
       "sonuclar": {
         "baslik": "Results",
+        "sponsorluk": "Sponsorship",
+        "duyuruEtkisi": "Post impact",
+        "ulasan": "Notification reached",
+        "kalanHaklar": "Remaining rights",
+        "haklariGor": "See rights",
+        "hakBitis": "Until {date}",
+        "hakDegeri": "{used, number} / {total, number}, {remaining, number} left",
+        "gizlilik": "For privacy, numbers are rounded and a small offset is added; the same selection always shows the same number.",
         "donem": "Period",
-        "filtre": "Filter",
-        "tum": {
-          "university_id": "All universities",
-          "department_id": "All departments",
-          "class_year": "All years",
-          "club_category": "All categories"
-        },
-        "uygula": "Apply filter",
+        "uygula": "Apply",
         "temizle": "Clear filters",
-        "not": "The period applies to every card. The demographic filter narrows only the Audiences and Notification dispatches cards.",
         "gecersizDonem": "The selected period couldn’t be applied; showing the last 30 days.",
         "filtreBos": "No records with this filter.",
         "filtreBosMetin": "Not enough data for the selected university and department (fewer than 10 students).",
@@ -555,47 +555,22 @@
       },
       "sponsor": {
         "baslik": "Sponsorship results",
-        "gorunum": "View",
-        "kartlar": "Cards",
-        "tablo": "Table",
-        "ozet": {
-          "orders": "Orders in period",
-          "event_count": "Linked events",
-          "lines": "Delivery items",
-          "delivered": "Delivered",
-          "awaiting_confirmation": "Awaiting your confirmation"
-        },
-        "teslimCumle": "Delivered items: <n>{delivered}</n> / <n>{lines}</n>.",
-        "girisCumle": "Checked in: <sayi></sayi>.",
-        "katilimYok": "No attendance yet.",
         "katilim": "Registered <kayit></kayit> · checked in <giris></giris>",
         "veriYok": "No data",
         "yapilmadi": "The event hasn’t taken place yet",
-        "teslimMetni": "{delivered, number} / {lines, number} delivered",
-        "kanit": "Proof",
+        "teslimOrani": "{delivered, number} / {lines, number}",
+        "siparisSayisi": "{count, plural, one {# order} other {# orders}}",
         "var": "Yes",
         "yok": "None",
         "reddedildi": "{count, number} rejected",
-        "dosya": "{count, number} files attached",
         "siparisleriGor": "See orders",
         "siparisleriGorEtiket": "{title}: see orders",
         "sutun": {
           "etkinlik": "Event",
-          "durum": "Status and order",
           "teslim": "Delivery",
-          "katilim": "Attendance (estimate)",
+          "katilim": "Attendance estimate",
           "kanit": "Proof"
         },
-        "yan": {
-          "tarih": "Date",
-          "durum": "Status",
-          "siparis": "Order",
-          "teslim": "Delivery",
-          "kanit": "Proof",
-          "katilim": "Attendance (estimate)",
-          "kapat": "Close"
-        },
-        "gosterge": "Delivery bar legend",
         "ilkleri": "Showing the first {shown, number} events (of {total, number}).",
         "okunamadi": "Event details couldn’t be read"
       }
@@ -10130,11 +10105,7 @@
       "notEnoughGroups": "No group is large enough to show for this filter (groups under 10 are not shown).",
       "filteredCard": "This card is narrowed by the filters you chose.",
       "optionsUnavailable": "The options could not be loaded right now; try again later.",
-      "university": "University",
       "department": "Department",
-      "departmentNeedsUniversity": "To pick a department, choose a university first and press Apply.",
-      "classYear": "Class year",
-      "classYearOption": "Year {year}",
       "faculty": "Faculty",
       "facultyOrDepartment": "You can pick a faculty or a department, not both.",
       "club": "Club",
@@ -10144,16 +10115,12 @@
       "rejected": {
         "invalid": "This filter could not be applied (invalid value or not of this panel); unfiltered figures are shown.",
         "unknown": "The value you chose is not in the list; the filter was not applied.",
-        "conflict": "A faculty and a department cannot be combined; the department filter was not applied.",
-        "needsUniversity": "Choose a university first for the department filter; it was not applied."
+        "conflict": "A faculty and a department cannot be combined; the department filter was not applied."
       },
       "notes": {
-        "company": "Filters narrow only the “{audience}” and “{dispatches}” cards; the other cards are all of your company’s figures.",
         "university": "Faculty and department filters apply to “{students}”. Choosing a club only changes figures for the selected period in “{clubs}”.",
         "club": "Choosing an event narrows only the “{events}” card; members and sponsorship are the period’s figures."
-      },
-      "clubCategory": "Club category",
-      "clubCategoryHint": "Only audiences and dispatches that name this category."
+      }
     }
   },
   "sources": {
