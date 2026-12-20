@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, render, screen, within } from '@testing-library/react';
+import { act, cleanup as cleanupAll, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
 import { type ReactElement, type ReactNode, Suspense } from 'react';
@@ -14,6 +14,7 @@ import {
 } from '@/lib/api/generated/endpoints/events/events.msw';
 import type { EventFormDTO, NoticeDTO } from '@/lib/api/generated/model';
 import { hasSessionCookie } from '@/lib/api/server';
+import { navigationMock } from '@/test/navigation-mock';
 import tr from '@/messages/tr.json';
 import { problem, server } from '@/test/msw';
 import { renderWithProviders } from '@/test/render';
@@ -103,6 +104,13 @@ const SUMMARY = {
   short: 'Sal 10 Mar · 18:00 · B-204',
 };
 
+/** Kayıt penceresi açık (açılış ve kapanış yok, etkinlik uzak gelecekte). */
+const TIMING = {
+  startsAt: '2099-03-10T15:00:00Z',
+  endsAt: '2099-03-10T18:00:00Z',
+  timeZone: 'Europe/Istanbul',
+};
+
 /** Sunucu HTML'i ve hidrasyon aynı sağlayıcılarla. */
 function providers() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -129,7 +137,12 @@ describe('EventRegistration', () => {
   it('oturumsuz kayıt penceresi her iki hesap bağlantısına da form işaretini ekler', async () => {
     vi.mocked(hasSessionCookie).mockResolvedValueOnce(false);
     const returnPath = `/etkinlikler/${EVENT_ID}-go-atolyesi`;
-    const action = await RegistrationAction({ eventId: EVENT_ID, returnPath, summary: SUMMARY });
+    const action = await RegistrationAction({
+      eventId: EVENT_ID,
+      returnPath,
+      summary: SUMMARY,
+      timing: TIMING,
+    });
     renderWithProviders((await resolveServerTree(action)) as ReactElement);
     await userEvent.setup().click(screen.getByRole('button', { name: 'Etkinliğe kaydol' }));
     const links = within(await screen.findByRole('dialog')).getAllByRole('link');
@@ -148,7 +161,12 @@ describe('EventRegistration', () => {
     const returnPath = `/etkinlikler/${EVENT_ID}-go-atolyesi`;
     window.history.replaceState(null, '', returnPath + '#kayit');
     try {
-      const action = await RegistrationAction({ eventId: EVENT_ID, returnPath, summary: SUMMARY });
+      const action = await RegistrationAction({
+        eventId: EVENT_ID,
+        returnPath,
+        summary: SUMMARY,
+        timing: TIMING,
+      });
       renderWithProviders((await resolveServerTree(action)) as ReactElement);
       expect(screen.getByText(tr.events.detail.notes.eventUnavailable)).toBeTruthy();
       expect(screen.queryByRole('button')).toBeNull();
@@ -291,7 +309,10 @@ describe('EventRegistration', () => {
     await user.type(screen.getByLabelText(question), 'Merak ediyorum.');
     await user.click(screen.getByRole('button', { name: 'Kaydı tamamla' }));
     const group = screen.getByRole('radiogroup', { name: 'Tişört bedeni (zorunlu)' });
-    const warning = await screen.findByText('Bir seçenek seçin.');
+    // "Sınıfını seç" (koro-ux `ogrenci-etkinlik-sorulari`, WEB-175): soruya dönük tek uyarı, genel ileti yok.
+    const warning = await screen.findByText(tr.registration.chooseOne);
+    expect(screen.getAllByText(tr.registration.chooseOne)).toHaveLength(1);
+    expect(screen.queryByText(tr.forms.errors.choose)).toBeNull();
     expect(group.getAttribute('aria-describedby')).toContain(warning.id);
     expect(document.activeElement).toBe(within(group).getByRole('radio', { name: 'S' }));
     expect(calls).toEqual([]);
@@ -398,6 +419,198 @@ describe('EventRegistration', () => {
   });
 });
 
+/** Sunucu deliğini (RegistrationAction) çözüp çizer. */
+async function renderAction(props: Partial<Parameters<typeof RegistrationAction>[0]> = {}) {
+  const action = await RegistrationAction({
+    eventId: EVENT_ID,
+    returnPath: `/etkinlikler/${EVENT_ID}-go-atolyesi`,
+    summary: SUMMARY,
+    timing: TIMING,
+    ...props,
+  });
+  return renderWithProviders((await resolveServerTree(action)) as ReactElement);
+}
+
+/** Etkinlik katılımı ve bilet akışındaki UX bulguları (koro-ux R-008 K02–K06; WEB-175). */
+describe('WEB-175 katılım akışı', () => {
+  it('K02: son yer dolunca onaylı okur yine "Bileti göster"i görür', async () => {
+    vi.mocked(loadViewerRegistration).mockResolvedValueOnce({
+      signedIn: true,
+      registration: { registration_id: REG_ID, status: 'confirmed' },
+      cancel: { open: true },
+    });
+    await renderAction({ closed: { key: 'full' }, full: true });
+    expect(screen.getByRole('link', { name: 'Bileti göster' }).getAttribute('href')).toBe(
+      `/biletler/${REG_ID}`,
+    );
+    expect(screen.queryByText('Kontenjan doldu')).toBeNull();
+  });
+
+  it('K02: kaydı olmayan ve oturumsuz okur "Dolu" görür, kayıt düğmesi yok; yedek de düğmesiz', async () => {
+    vi.mocked(loadViewerRegistration).mockResolvedValueOnce({
+      signedIn: true,
+      closed: { key: 'full' },
+    });
+    await renderAction({ closed: { key: 'full' }, full: true });
+    expect(screen.getByText('Kontenjan doldu')).toBeTruthy();
+    expect(screen.queryByRole('button')).toBeNull();
+    cleanupAll();
+
+    vi.mocked(hasSessionCookie).mockResolvedValueOnce(false);
+    await renderAction({ closed: { key: 'full' }, full: true });
+    expect(screen.getByText('Dolu')).toBeTruthy();
+    expect(screen.queryByRole('button')).toBeNull();
+    cleanupAll();
+
+    const boundary = await RegistrationAction({
+      eventId: EVENT_ID,
+      returnPath: '/etkinlikler/x',
+      summary: SUMMARY,
+      timing: TIMING,
+      closed: { key: 'full' },
+    });
+    renderWithProviders(<>{boundary.props.fallback}</>);
+    expect(screen.getByText('Kontenjan doldu')).toBeTruthy();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('K03: ziyaretçi açılıştan önce açılış saatini görür, düğme yok; açılınca "Son kayıt" satırı', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2099-03-01T09:00:00Z')); // İstanbul 12:00
+    try {
+      const timing = {
+        ...TIMING,
+        registrationOpensAt: '2099-03-02T07:00:00Z', // yarın 10:00
+        registrationClosesAt: '2099-03-08T11:00:00Z',
+      };
+      vi.mocked(hasSessionCookie).mockResolvedValueOnce(false);
+      await renderAction({ timing });
+      expect(screen.getByText("Kayıt yarın 10:00'da açılıyor.")).toBeTruthy();
+      expect(screen.queryByRole('button')).toBeNull();
+      cleanupAll();
+
+      vi.setSystemTime(new Date('2099-03-02T07:00:00Z'));
+      vi.mocked(hasSessionCookie).mockResolvedValueOnce(false);
+      await renderAction({ timing });
+      expect(screen.getByRole('button', { name: 'Etkinliğe kaydol' })).toBeTruthy();
+      expect(screen.getByText('Son kayıt: Paz 8 Mar 14:00')).toBeTruthy();
+      cleanupAll();
+
+      vi.setSystemTime(new Date('2099-03-08T11:00:00Z'));
+      vi.mocked(hasSessionCookie).mockResolvedValueOnce(false);
+      await renderAction({ timing });
+      expect(screen.getByText(tr.events.detail.notes.registrationClosed)).toBeTruthy();
+      expect(screen.queryByRole('button')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('K03: oturumlu okura da açılış anı ve "Son kayıt" (sunucunun kararı)', async () => {
+    const moment = { timeZone: 'Europe/Istanbul', now: '2099-03-01T09:00:00Z' };
+    vi.mocked(loadViewerRegistration).mockResolvedValueOnce({
+      signedIn: true,
+      closed: { key: 'registrationNotOpen', at: '2099-03-01T15:00:00Z', ...moment },
+    });
+    await renderAction();
+    expect(screen.getByText("Kayıt bugün 18:00'de açılıyor.")).toBeTruthy();
+    cleanupAll();
+
+    vi.mocked(loadViewerRegistration).mockResolvedValueOnce({
+      signedIn: true,
+      form: {
+        waitlist: false,
+        approval: false,
+        full: false,
+        deadline: { key: 'registrationDeadline', at: '2099-03-01T11:00:00Z', ...moment },
+      },
+    });
+    await renderAction();
+    expect(screen.getByRole('button', { name: 'Etkinliğe kaydol' })).toBeTruthy();
+    expect(screen.getByText('Son kayıt: bugün 14:00')).toBeTruthy();
+  });
+
+  it('K04: elle onaylı dolu etkinlikte "Kulüp onayına gönder" ve kulüp notu; bekleme listesi sözü yok', async () => {
+    server.use(getGetEventFormMockHandler(eventForm));
+    vi.mocked(loadViewerRegistration).mockResolvedValueOnce({
+      signedIn: true,
+      form: { waitlist: false, approval: true, full: true },
+    });
+    await renderAction({ approval: true, full: true });
+    expect(screen.getByText('Dolu')).toBeTruthy();
+    await userEvent
+      .setup()
+      .click(screen.getByRole('button', { name: tr.registration.approvalSend }));
+    const dialog = await screen.findByRole('dialog');
+    await within(dialog).findByLabelText(question);
+    expect(within(dialog).getByText(tr.registration.approvalFullNote)).toBeTruthy();
+    expect(within(dialog).queryByText(tr.registration.waitlistNote)).toBeNull();
+    expect(screen.queryByRole('button', { name: tr.registration.waitlistJoin })).toBeNull();
+  });
+
+  it('K05: kayıt durumu okunamazsa form yerine "Kaydını kontrol edemedik", Yeniden dene ve Biletler', async () => {
+    vi.mocked(loadViewerRegistration).mockResolvedValueOnce({ signedIn: true, unknown: true });
+    await renderAction();
+    expect(screen.getByText(tr.registration.unknownTitle)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Etkinliğe kaydol' })).toBeNull();
+    expect(screen.getByRole('link', { name: tr.registration.toTickets }).getAttribute('href')).toBe(
+      '/biletler',
+    );
+    navigationMock.router.refresh.mockClear();
+    await userEvent.setup().click(screen.getByRole('button', { name: tr.registration.retry }));
+    expect(navigationMock.router.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('K06: onay bekleyen kayıtta "Onay talebini geri çek"; pencere koltuk devri söz vermez', async () => {
+    renderWithProviders(
+      <EventRegistration
+        eventId={EVENT_ID}
+        summary={SUMMARY}
+        registration={{ registration_id: REG_ID, status: 'pending' }}
+      />,
+    );
+    await userEvent.setup().click(screen.getByRole('button', { name: tr.registration.withdraw }));
+    const dialog = await screen.findByRole('alertdialog', { name: tr.registration.withdrawTitle });
+    expect(within(dialog).getByText(tr.registration.withdrawBody)).toBeTruthy();
+    expect(dialog.textContent).not.toContain('bekleme listesindeki ilk kişiye');
+    expect(
+      within(dialog).getByRole('button', { name: tr.registration.withdrawConfirm }),
+    ).toBeTruthy();
+  });
+
+  it('K06: onaylı kayıtta son iptal anı pencerede; süre geçince iptal düğmesi yok', async () => {
+    const until = {
+      at: '2099-03-02T15:00:00Z',
+      timeZone: 'Europe/Istanbul',
+      now: '2099-03-01T09:00:00Z',
+    };
+    renderWithProviders(
+      <EventRegistration
+        eventId={EVENT_ID}
+        summary={SUMMARY}
+        registration={{ registration_id: REG_ID, status: 'confirmed' }}
+        cancel={{ open: true, until }}
+      />,
+    );
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Kaydı iptal et' }));
+    const dialog = await screen.findByRole('alertdialog', { name: tr.registration.cancelTitle });
+    expect(dialog.textContent).toContain(`${tr.registration.cancelBody} Son iptal: yarın 18:00.`);
+    expect(dialog.textContent).not.toContain('bekleme listesindeki ilk kişiye');
+    cleanupAll();
+
+    renderWithProviders(
+      <EventRegistration
+        eventId={EVENT_ID}
+        summary={SUMMARY}
+        registration={{ registration_id: REG_ID, status: 'confirmed' }}
+        cancel={{ open: false }}
+      />,
+    );
+    expect(screen.getByRole('link', { name: 'Bileti göster' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Kaydı iptal et' })).toBeNull();
+  });
+});
+
 /** WEB-151: canlı görünen ama dinlemeyen "Etkinliğe kaydol" yok; tıklama kaybolacağına düğme hazır olana dek kapalıdır. */
 describe('Etkinliğe kaydol düğmesi hazır olmadan açık görünmez', () => {
   it('oturum okunurken yedek: aynı düğme kapalı, pencere tetikleyicisi değil; satır ve rozet yerinde', async () => {
@@ -405,6 +618,7 @@ describe('Etkinliğe kaydol düğmesi hazır olmadan açık görünmez', () => {
       eventId: EVENT_ID,
       returnPath: '/etkinlikler/x',
       summary: SUMMARY,
+      timing: TIMING,
       waitlist: true,
       note: <p>Kontenjan doldu</p>,
     });

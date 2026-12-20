@@ -43,6 +43,8 @@ export type EventView = {
   registrationMode: EventDTO['registration_mode'];
   registrationOpensAt?: string;
   registrationClosesAt?: string;
+  /** Onaylı kaydın son iptal anı (varsa; başlangıçtan önce de iptal kapanır). */
+  cancelDeadlineAt?: string;
   cancelReason?: string;
   /** Kalıcı public kapak adresi (OG görseli de); yoksa kapak gösterilmez. */
   coverUrl?: string;
@@ -94,6 +96,7 @@ export function toSignedInEventView(dto: EventDTO, mediaOrigin?: string): EventV
     registrationMode: dto.registration_mode,
     registrationOpensAt: dto.registration_opens_at || undefined,
     registrationClosesAt: dto.registration_closes_at || undefined,
+    cancelDeadlineAt: dto.cancel_deadline_at || undefined,
     cancelReason: dto.status === 'cancelled' ? dto.cancel_reason || undefined : undefined,
     ...(coverUrl ? { coverUrl } : {}),
     organizer: organizerOf(dto.org),

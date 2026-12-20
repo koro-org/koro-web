@@ -24,7 +24,9 @@ import { useKeyTranslator } from '@/lib/forms/use-api-form';
 import { cn } from '@/lib/utils';
 import { TICKETS_PATH, ticketPath } from '@/lib/routes';
 
+import { exitOf, useExitText } from '../exit';
 import { REGISTRATION_HASH } from '../return-path';
+import type { CancelWindow } from '../viewer-state';
 import { RegistrationForm } from './registration-form';
 import {
   DurumRozeti,
@@ -40,21 +42,39 @@ const HAS_TICKET: ReadonlySet<MyRegistrationDTO['status']> = new Set(['confirmed
 const NOTE = 'm-0 text-[15px] leading-[22px] text-muted-foreground';
 
 /**
- * Pencereyi açan "Etkinliğe kaydol" / "Bekleme listesine gir". Hidrasyona kadar `disabled` (`ClientSubmitButton` kuralı,
- * WEB-051): sunucu HTML'indeki düğmenin tıklaması hiçbir şey açmaz, sessizce kaybolurdu (WEB-151).
+ * Yeni kaydın türü: bekleme listesi ("Bekleme listesine gir"), dolu etkinlikte kulüp onayı ("Kulüp onayına gönder"; Go
+ * elle onaylı etkinlikte dolulukta da başvuruyu "onay bekliyor"a alır, bekleme listesine değil; WEB-175 K04) ya da kayıt.
+ */
+type StartKind = { waitlist: boolean; approval: boolean; full: boolean };
+
+const startLabel = ({ waitlist, approval, full }: StartKind) =>
+  waitlist ? 'waitlistJoin' : approval && full ? 'approvalSend' : 'start';
+
+/**
+ * Pencereyi açan "Etkinliğe kaydol" / "Bekleme listesine gir" / "Kulüp onayına gönder". Hidrasyona kadar `disabled`
+ * (`ClientSubmitButton` kuralı, WEB-051): sunucu HTML'indeki düğmenin tıklaması hiçbir şey açmaz, sessizce kaybolurdu
+ * (WEB-151).
  */
 function StartButton({
-  waitlist,
+  kind,
   disabled = false,
   ...props
-}: Omit<ComponentProps<'button'>, 'children' | 'className' | 'type'> & { waitlist: boolean }) {
+}: Omit<ComponentProps<'button'>, 'children' | 'className' | 'type'> & { kind: StartKind }) {
   const t = useTranslations('registration');
   const hydrated = useHydrated();
   return (
     <button {...props} type="button" disabled={disabled || !hydrated} className={buttonVariants()}>
-      {waitlist ? t('waitlistJoin') : t('start')}
+      {t(startLabel(kind))}
     </button>
   );
+}
+
+/** Dolu ve sıraya ya da onaya giden etkinliğin rozeti ("Dolu"). */
+function FullBadge({ kind }: { kind: StartKind }) {
+  const t = useTranslations('registration');
+  return kind.waitlist || (kind.approval && kind.full) ? (
+    <DurumRozeti tone="dolu">{t('fullBadge')}</DurumRozeti>
+  ) : null;
 }
 
 /**
@@ -66,18 +86,21 @@ function StartButton({
 export function RegistrationPending({
   waitlist = false,
   approval = false,
+  full = false,
   note,
 }: {
   waitlist?: boolean;
   approval?: boolean;
+  full?: boolean;
   note?: ReactNode;
 }) {
   const t = useTranslations('registration');
+  const kind = { waitlist, approval, full };
   return (
     <>
-      {waitlist ? <DurumRozeti tone="dolu">{t('fullBadge')}</DurumRozeti> : null}
+      <FullBadge kind={kind} />
       <span data-slot="cta-action" className="flex">
-        <StartButton waitlist={waitlist} disabled />
+        <StartButton kind={kind} disabled />
       </span>
       {note ?? (approval ? <p className={NOTE}>{t('approvalLine')}</p> : null)}
     </>
@@ -93,9 +116,11 @@ export function RegistrationPending({
  *   kayıt formu (`RegistrationForm`; onaylı etkinlikte ve bekleme listesinde not). Gönderilince pencere "Kaydın tamam."
  *   (mini bilet, Takvimine ekle, Bileti göster), "Kaydın alındı." (Kaydını görüntüle) ya da "Bekleme listesindesin.
  *   Sıran: N." (Biletlere git) olur; sayfanın kayıt durumu yenilenir (`router.refresh()`).
- * - Onaylı kayıt: "Kayıtlısın" + "Bileti göster" + "Kaydın onaylandı" + "Kaydı iptal et" (onaylı pencere).
- * - Onay bekleyen: "Onay bekleniyor" + "Kaydı iptal et" + satır. Bekleme listesinde: rozet + "Bekleme listesinden çık" +
- *   "Sıran: N" (Go `my_registration.waitlist_position`, BE-242).
+ * - Onaylı kayıt: "Kayıtlısın" + "Bileti göster" + "Kaydın onaylandı" + "Kaydı iptal et" (onaylı pencere). Kulüp son
+ *   iptal anı koyduysa pencerede "Son iptal: …"; süre geçtiyse (sunucunun `cancel` kararı) iptal düğmesi yok.
+ * - Onay bekleyen: "Onay bekleniyor" + "Onay talebini geri çek" + satır. Bekleme listesinde: rozet + "Bekleme listesinden
+ *   çık" + "Sıran: N" (Go `my_registration.waitlist_position`, BE-242). Üç durumun pencere metni ayrıdır: yalnız onaylı
+ *   kayıt bir yer bırakır ve bu yerin kime geçeceği kesin söylenmez (WEB-175 K06).
  * İptal ve listeden çıkma `cancelMyRegistration` (gerekçesiz); süre geçtiyse Go'nun iletisi pencerede.
  */
 export function EventRegistration({
@@ -103,7 +128,10 @@ export function EventRegistration({
   registration,
   waitlist = false,
   approval = false,
+  full = false,
   note,
+  deadline,
+  cancel,
   summary,
   calendar,
 }: {
@@ -112,26 +140,43 @@ export function EventRegistration({
   waitlist?: boolean;
   /** Kulüp onaylayınca kesinleşir (`registration_mode: manual`). */
   approval?: boolean;
+  /** Kontenjan dolu (elle onaylı etkinlikte düğme "Kulüp onayına gönder"). */
+  full?: boolean;
   /** Kaydı yokken kartın altındaki etkinlik satırı ("14 kişi katılıyor"). */
   note?: ReactNode;
+  /** Kaydı yokken ikinci satır: "Son kayıt: yarın 14:00" (istek anında hesaplanır; WEB-175 K03). */
+  deadline?: ReactNode;
+  /** Onaylı kaydın iptal penceresi (sunucu hesaplar; yoksa düğme her zaman görünür, karar Go'nun). */
+  cancel?: CancelWindow;
   summary: RegistrationSummary;
   calendar?: RegistrationCalendar;
 }) {
   const t = useTranslations('registration');
-  if (registration) return <ExistingRegistration registration={registration} />;
+  if (registration)
+    return <ExistingRegistration registration={registration} cancelWindow={cancel} />;
   return (
     <RegistrationSheet
       eventId={eventId}
-      waitlist={waitlist}
-      approval={approval}
+      kind={{ waitlist, approval, full }}
       summary={summary}
       calendar={calendar}
-      note={note ?? (approval ? <p className={NOTE}>{t('approvalLine')}</p> : null)}
+      note={
+        <>
+          {note ?? (approval ? <p className={NOTE}>{t('approvalLine')}</p> : null)}
+          {deadline}
+        </>
+      }
     />
   );
 }
 
-function ExistingRegistration({ registration }: { registration: MyRegistrationDTO }) {
+function ExistingRegistration({
+  registration,
+  cancelWindow,
+}: {
+  registration: MyRegistrationDTO;
+  cancelWindow?: CancelWindow;
+}) {
   const t = useTranslations('registration');
   const router = useRouter();
   const { tk } = useKeyTranslator();
@@ -140,6 +185,7 @@ function ExistingRegistration({ registration }: { registration: MyRegistrationDT
   const ticket = HAS_TICKET.has(registration.status);
   const waitlisted = registration.status === 'waitlisted';
   const pending = registration.status === 'pending';
+  const text = useExitText(exitOf(registration.status), cancelWindow?.until);
 
   async function cancel() {
     const result = await action.run(async () =>
@@ -147,24 +193,24 @@ function ExistingRegistration({ registration }: { registration: MyRegistrationDT
     );
     if (!result.ok) return;
     setConfirming(false);
-    toast.info(waitlisted ? t('leftToast') : t('cancelledToast'));
+    toast.info(text.done);
     router.refresh();
   }
 
-  const cancelLabel = waitlisted ? t('leaveWaitlist') : t('cancel');
   const dialog = (
     <OnayPenceresi
       open={confirming}
       onOpenChange={setConfirming}
-      title={waitlisted ? t('leaveTitle') : t('cancelTitle')}
-      body={waitlisted ? t('leaveBody') : t('cancelBody')}
+      title={text.title}
+      body={text.body}
       cancel={t('back')}
-      confirm={waitlisted ? t('leaveConfirm') : t('cancelConfirm')}
+      confirm={text.confirm}
       onConfirm={() => void cancel()}
       pending={action.pending}
       error={action.errorKey ? tk(action.errorKey) : undefined}
     />
   );
+  const cancellable = cancelWindow?.open ?? true;
 
   if (ticket) {
     return (
@@ -178,7 +224,7 @@ function ExistingRegistration({ registration }: { registration: MyRegistrationDT
         <p data-slot="cta-note" className={NOTE}>
           {t('confirmedLine')}
         </p>
-        {registration.status === 'confirmed' ? (
+        {registration.status === 'confirmed' && cancellable ? (
           <p data-slot="cta-extra" className="m-0">
             <button
               type="button"
@@ -203,7 +249,7 @@ function ExistingRegistration({ registration }: { registration: MyRegistrationDT
             onClick={() => setConfirming(true)}
             className={buttonVariants({ variant: 'secondary' })}
           >
-            {cancelLabel}
+            {text.label}
           </button>
         </span>
         <p data-slot="cta-note" className={NOTE}>
@@ -235,15 +281,13 @@ function ExistingRegistration({ registration }: { registration: MyRegistrationDT
 /** Kayıt penceresi: form, sonra sonuç. */
 function RegistrationSheet({
   eventId,
-  waitlist,
-  approval,
+  kind,
   summary,
   calendar,
   note,
 }: {
   eventId: string;
-  waitlist: boolean;
-  approval: boolean;
+  kind: StartKind;
   summary: RegistrationSummary;
   calendar?: RegistrationCalendar;
   note?: ReactNode;
@@ -266,7 +310,7 @@ function RegistrationSheet({
 
   return (
     <>
-      {waitlist ? <DurumRozeti tone="dolu">{t('fullBadge')}</DurumRozeti> : null}
+      <FullBadge kind={kind} />
       <KoroSheet
         open={open}
         onOpenChange={(next) => {
@@ -277,7 +321,7 @@ function RegistrationSheet({
       >
         <span ref={trigger} data-slot="cta-action" className="flex">
           <KoroSheetTrigger asChild>
-            <StartButton waitlist={waitlist} />
+            <StartButton kind={kind} />
           </KoroSheetTrigger>
         </span>
         <KoroSheetContent title={t('sheetTitle')}>
@@ -291,10 +335,13 @@ function RegistrationSheet({
                 onRegistered={setCreated}
                 footer={
                   <>
-                    {approval || waitlist ? (
+                    {kind.approval || kind.waitlist ? (
                       <p className="m-0 flex items-start gap-2 text-[15px] leading-[22px] text-muted-foreground">
                         <InfoIcon aria-hidden="true" className="mt-0.5 size-4.5 shrink-0" />
-                        {waitlist ? t('waitlistNote') : t('approvalNote')}
+                        {/* Elle onayda Go önce "onay bekliyor" der: kulüp notu bekleme notunun önündedir (K04). */}
+                        {kind.approval
+                          ? t(kind.full ? 'approvalFullNote' : 'approvalNote')
+                          : t('waitlistNote')}
                       </p>
                     ) : null}
                   </>
@@ -412,26 +459,31 @@ function RegistrationResult({
 export function RegistrationSignIn({
   waitlist = false,
   approval = false,
+  full = false,
   note,
+  deadline,
   summary,
   loginHref,
   registerHref,
 }: {
   waitlist?: boolean;
   approval?: boolean;
+  full?: boolean;
   note?: ReactNode;
+  deadline?: ReactNode;
   summary: RegistrationSummary;
   loginHref: { pathname: string; query: Record<string, string> };
   registerHref: { pathname: string; query: Record<string, string> };
 }) {
   const t = useTranslations('registration');
+  const kind = { waitlist, approval, full };
   return (
     <>
-      {waitlist ? <DurumRozeti tone="dolu">{t('fullBadge')}</DurumRozeti> : null}
+      <FullBadge kind={kind} />
       <KoroSheet>
         <span data-slot="cta-action" className="flex">
           <KoroSheetTrigger asChild>
-            <StartButton waitlist={waitlist} />
+            <StartButton kind={kind} />
           </KoroSheetTrigger>
         </span>
         <KoroSheetContent title={t('sheetTitle')}>
@@ -459,6 +511,42 @@ export function RegistrationSignIn({
         </KoroSheetContent>
       </KoroSheet>
       {note ?? (approval ? <p className={NOTE}>{t('approvalLine')}</p> : null)}
+      {deadline}
+    </>
+  );
+}
+
+/**
+ * Okurun kayıt durumu okunamadı (WEB-175 K05): form yerine "Kaydını kontrol edemedik", "Yeniden dene" (sayfanın kayıt
+ * deliği yeniden çizilir) ve Biletler. Kaydı olan öğrenci kaydının alınmadığını sanıp formu yeniden doldurmaz.
+ */
+export function RegistrationUnknown() {
+  const t = useTranslations('registration');
+  const router = useRouter();
+  const hydrated = useHydrated();
+  return (
+    <>
+      <p data-slot="cta-note" role="status" className="m-0 text-[17px] leading-6 font-semibold">
+        {t('unknownTitle')}
+      </p>
+      <span data-slot="cta-action" className="flex">
+        <button
+          type="button"
+          disabled={!hydrated}
+          onClick={() => router.refresh()}
+          className={buttonVariants()}
+        >
+          {t('retry')}
+        </button>
+      </span>
+      <p data-slot="cta-extra" className="m-0">
+        <Link
+          href={TICKETS_PATH}
+          className="-ml-2 inline-flex min-h-11 items-center rounded-full px-2 text-[15px] font-semibold text-foreground underline underline-offset-[3px] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          {t('toTickets')}
+        </Link>
+      </p>
     </>
   );
 }

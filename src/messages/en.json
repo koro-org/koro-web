@@ -1794,7 +1794,7 @@
       "when": "Date",
       "where": "Location",
       "online": "Online",
-      "onlineJoin": "Joining link",
+      "onlineJoin": "Join online",
       "onlineAfterRegistration": "Online · link after registration",
       "about": "About",
       "readMore": "Read more",
@@ -1822,7 +1822,13 @@
         "ended": "This event has ended.",
         "cancelled": "Cancelled",
         "cancelledWithReason": "Cancelled: {reason}",
-        "fullBadge": "Full"
+        "fullBadge": "Full",
+        "registrationOpensToday": "Registration opens today at {time}.",
+        "registrationOpensTomorrow": "Registration opens tomorrow at {time}.",
+        "registrationOpensOn": "Registration opens on {date} at {time}.",
+        "registrationDeadlineToday": "Registration closes today at {time}",
+        "registrationDeadlineTomorrow": "Registration closes tomorrow at {time}",
+        "registrationDeadlineOn": "Registration closes on {date} at {time}"
       }
     },
     "agenda": {
@@ -3733,13 +3739,10 @@
       "createdAt": "Registered on",
       "yes": "Yes",
       "no": "No",
-      "cancelRegistration": "Cancel registration",
-      "cancelTitle": "Do you want to cancel your registration?",
-      "cancelBody": "Your spot goes to the first person on the waitlist.",
-      "cancelConfirm": "Cancel my registration",
-      "cancelled": "Your registration was cancelled.",
       "notFound": "This ticket wasn't found.",
-      "notFoundAction": "Back to tickets"
+      "notFoundAction": "Back to tickets",
+      "joinOnline": "Join online",
+      "eventPage": "Event page"
     }
   },
   "myEvents": {
@@ -3815,7 +3818,7 @@
     "awaitingLine": "We’ll let you know when the club approves.",
     "waitlistLine": "If a spot opens, your ticket comes here.",
     "cancelTitle": "Cancel your registration?",
-    "cancelBody": "Your spot goes to the first person on the waiting list. If you register again later, you join the queue.",
+    "cancelBody": "Your ticket becomes invalid and your spot is released. If you register again later, there may be no spots left.",
     "cancelConfirm": "Cancel my registration",
     "leaveTitle": "Leave the waiting list?",
     "leaveBody": "Your place is removed. If you join again, you go to the end of the list.",
@@ -3845,7 +3848,22 @@
       "showTicket": "Show ticket"
     },
     "fullBadge": "Full",
-    "lastSpotTaken": "We could not complete your registration: the last spot was taken. You are not registered."
+    "lastSpotTaken": "We could not complete your registration: the last spot was taken. You are not registered.",
+    "approvalSend": "Send for club approval",
+    "approvalFullNote": "The event is full. Your application goes to the club for approval; we'll let you know once they decide.",
+    "withdraw": "Withdraw request",
+    "withdrawTitle": "Withdraw your approval request?",
+    "withdrawBody": "Your application to the club is closed. You can register again later.",
+    "withdrawConfirm": "Withdraw request",
+    "withdrawnToast": "Your approval request was withdrawn.",
+    "cancelUntilToday": "You can cancel until today at {time}.",
+    "cancelUntilTomorrow": "You can cancel until tomorrow at {time}.",
+    "cancelUntilOn": "You can cancel until {date} at {time}.",
+    "unknownTitle": "We couldn't check your registration.",
+    "retry": "Try again",
+    "toTickets": "Go to tickets",
+    "chooseOne": "Choose your answer.",
+    "chooseSome": "Choose at least one answer."
   },
   "notifications": {
     "title": "Notifications",

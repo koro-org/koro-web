@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { screen, within } from '@testing-library/react';
+import { cleanup, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { toEtkinlikKaynagi } from '@/components/koro/kaynak';
@@ -125,6 +125,54 @@ describe('EventDetails (D şablonu, Koro etkinliği)', () => {
     expect(screen.getAllByText('İptal edildi: Hava').length).toBeGreaterThan(0);
     expect(container.querySelector('script[type="application/ld+json"]')).toBeNull();
     expect(screen.queryByRole('button', { name: D.share })).toBeNull();
+  });
+
+  it('K02: kontenjan dolu, liste yok: okurun kaydı için yuva "closed" ile çağrılır; yuva yoksa "Dolu"', () => {
+    const { action, calls } = slot();
+    renderWithProviders(
+      <EventDetails event={view({ capacity: 2, confirmed_count: 2 })} url={URL_} action={action} />,
+    );
+    expect(calls).toHaveLength(2);
+    expect(calls[0]).toMatchObject({ closed: { key: 'full' }, full: true, waitlist: false });
+    expect(calls[0]!.timing).toMatchObject({
+      startsAt: '2027-03-10T15:00:00Z',
+      timeZone: 'Europe/Istanbul',
+    });
+    cleanup();
+    renderWithProviders(
+      <EventDetails event={view({ capacity: 2, confirmed_count: 2 })} url={URL_} />,
+    );
+    expect(screen.getAllByText(D.notes.fullBadge).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: 'Etkinliğe kaydol' })).toBeNull();
+  });
+
+  it('K04: elle onaylı dolu etkinlikte yuva bekleme listesiyle değil onayla çağrılır', () => {
+    const { action, calls } = slot();
+    renderWithProviders(
+      <EventDetails
+        event={view({
+          capacity: 2,
+          confirmed_count: 2,
+          waitlist_enabled: true,
+          registration_mode: 'manual',
+        })}
+        action={action}
+      />,
+    );
+    expect(calls[0]).toMatchObject({ waitlist: false, approval: true, full: true });
+  });
+
+  it('K01: çevrim içi satırı okura göre yuvadan; yoksa "bağlantı kayıttan sonra"', () => {
+    renderWithProviders(
+      <EventDetails
+        event={view({ format: 'online' })}
+        online={<a href="https://meet.example/go">{D.onlineJoin}</a>}
+      />,
+    );
+    expect(screen.getByRole('link', { name: 'Çevrim içi katıl' }).getAttribute('href')).toBe(
+      'https://meet.example/go',
+    );
+    expect(screen.queryByText(D.onlineAfterRegistration)).toBeNull();
   });
 
   it('biten etkinlikte durum tarih satırında bir kez görünür, kayıt çubuğu yoktur', () => {

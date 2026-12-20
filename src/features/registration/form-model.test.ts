@@ -4,7 +4,13 @@ import type { z } from 'zod';
 import type { EventFormDTO, FormField, NoticeDTO } from '@/lib/api/generated/model';
 import { FORM_ERROR_KEYS, zodIssueKey } from '@/lib/forms/zod-messages';
 
-import { answerSchema, buildRegistrationForm, localized, registrationBody } from './form-model';
+import {
+  answerSchema,
+  buildRegistrationForm,
+  CHOICE_ERROR_KEYS,
+  localized,
+  registrationBody,
+} from './form-model';
 
 const notice = {
   notice_version_id: '0192f5c4-0000-7000-8000-00000000nv11',
@@ -110,7 +116,8 @@ describe('buildRegistrationForm', () => {
   it('kurallar answers_schema’dan: zorunlu, uzunluk, seçim, sayı', () => {
     expect(issues(model.schema, model.defaults)).toEqual([
       ['answers.motivation', FORM_ERROR_KEYS.required],
-      ['answers.topics', FORM_ERROR_KEYS.required],
+      // Boş zorunlu seçim öğrenciye dönük tek uyarı (koro-ux `ogrenci-etkinlik-sorulari`, WEB-175).
+      ['answers.topics', CHOICE_ERROR_KEYS.some],
     ]);
     const filled = {
       answers: { motivation: 'x'.repeat(801), tshirt: 'xl', topics: ['go'], age: '15' },
@@ -119,6 +126,28 @@ describe('buildRegistrationForm', () => {
       ['answers.motivation', FORM_ERROR_KEYS.tooLong],
       ['answers.tshirt', FORM_ERROR_KEYS.choose],
       ['answers.age', FORM_ERROR_KEYS.tooShort],
+    ]);
+  });
+
+  it('zorunlu tek seçimde boş yanıt "Yanıtını seç.", listede olmayan değer genel uyarı', () => {
+    const one = buildRegistrationForm(
+      {
+        ...sample,
+        answers_schema: {
+          type: 'object',
+          properties: { tshirt: { type: 'string', enum: ['s', 'm'] } },
+          required: ['tshirt'],
+        },
+        schema: {
+          ...sample.schema,
+          fields: sample.schema.fields.filter((f) => f.key === 'tshirt'),
+        },
+      },
+      'tr',
+    );
+    expect(issues(one.schema, one.defaults)).toEqual([['answers.tshirt', CHOICE_ERROR_KEYS.one]]);
+    expect(issues(one.schema, { answers: { tshirt: 'xl' } })).toEqual([
+      ['answers.tshirt', FORM_ERROR_KEYS.choose],
     ]);
   });
 

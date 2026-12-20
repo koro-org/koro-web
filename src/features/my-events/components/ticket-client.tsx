@@ -28,6 +28,8 @@ import {
 import { FieldError } from '@/components/ui/field';
 import { toast } from '@/components/ui/toast';
 import { UcSes } from '@/components/ui/uc-ses';
+import type { CtaMoment } from '@/features/events/detail';
+import { exitOf, useExitText } from '@/features/registration/exit';
 import { useRouter } from '@/i18n/navigation';
 import { useApiAction } from '@/lib/actions/use-api-action';
 import {
@@ -36,7 +38,7 @@ import {
   reissueMyTicket,
   resendMyTicket,
 } from '@/lib/api/generated/endpoints/events/events';
-import type { TicketDTO } from '@/lib/api/generated/model';
+import type { RegistrationSelfDTO, TicketDTO } from '@/lib/api/generated/model';
 import { useEphemeralRead } from '@/lib/api/ephemeral';
 import { okData } from '@/lib/api/http';
 import { problemMessageKey } from '@/lib/api/problems';
@@ -53,8 +55,8 @@ import { cn } from '@/lib/utils';
  * (`QrCode`, Q-19); yük metin olarak sayfaya yazılmaz. Koçan QR'ı 240 px, "Tam ekran aç" penceresinde 320 px.
  *
  * Eylemler: aynı bileti e-postayla yeniden gönder (`resendMyTicket`, 202; saatte en çok 3) ve bileti yenile
- * (`reissueMyTicket`; eski QR ve kod geçersiz, onay penceresiyle). Kaydı iptal (`cancelMyRegistration`; onaylı kayıtta
- * bilet geçersiz, bekleyen/sıradaki kayıt geri çekilir) onay penceresiyle, gerekçesiz; sayfa sunucuda yeniden çizilir.
+ * (`reissueMyTicket`; eski QR ve kod geçersiz, onay penceresiyle). Kayıttan çıkış (`cancelMyRegistration`; onaylı
+ * kayıtta bilet geçersiz, bekleyen/sıradaki kayıt geri çekilir) onay penceresiyle, gerekçesiz; sayfa yeniden çizilir.
  * Her bilinçli tık yeni `Idempotency-Key`; 429 `Retry-After` beklemesi `useApiAction`'dan.
  */
 type TicketQuery = ReturnType<typeof useEphemeralRead<TicketDTO>>;
@@ -254,18 +256,31 @@ export function TicketMailActions({ registrationId }: { registrationId: string }
   );
 }
 
-/** "Kaydı iptal et": onay penceresi (Vazgeç önce); başarıda bildirim ve sayfa sunucuda yeniden çizilir. */
-export function CancelRegistration({ registrationId }: { registrationId: string }) {
-  const t = useTranslations('tickets.detail');
+/**
+ * Kayıttan çıkış: onaylı kayıtta "Kaydı iptal et", onay bekleyende "Onay talebini geri çek", sıradakinde "Bekleme
+ * listesinden çık" (WEB-175 K06; metinler etkinlik sayfasındaki kayıt kartıyla ortak). Onay penceresi (Vazgeç önce);
+ * başarıda bildirim ve sayfa sunucuda yeniden çizilir.
+ */
+export function CancelRegistration({
+  registrationId,
+  status = 'confirmed',
+  until,
+}: {
+  registrationId: string;
+  status?: RegistrationSelfDTO['status'];
+  /** Kulübün son iptal anı (yalnız onaylı kayıtta gösterilir). */
+  until?: CtaMoment;
+}) {
   const router = useRouter();
   const action = useApiAction();
   const { tk } = useKeyTranslator();
+  const text = useExitText(exitOf(status), until);
   const cancel = async () => {
     const result = await action.run(async () =>
       okData(await cancelMyRegistration(registrationId, {})),
     );
     if (result.ok) {
-      toast.info(t('cancelled'));
+      toast.info(text.done);
       router.refresh();
     }
   };
@@ -277,12 +292,12 @@ export function CancelRegistration({ registrationId }: { registrationId: string 
           aria-disabled={action.blocked || undefined}
           aria-describedby={action.wait > 0 ? 'ticket-cancel-wait' : undefined}
         >
-          {t('cancelRegistration')}
+          {text.label}
         </AlertDialogTrigger>
         <ConfirmContent
-          title={t('cancelTitle')}
-          body={t('cancelBody')}
-          confirm={t('cancelConfirm')}
+          title={text.title}
+          body={text.body}
+          confirm={text.confirm}
           onConfirm={() => void cancel()}
         />
       </AlertDialog>

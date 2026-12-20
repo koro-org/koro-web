@@ -1794,7 +1794,7 @@
       "when": "Tarih",
       "where": "Yer",
       "online": "Çevrim içi",
-      "onlineJoin": "Katılım bağlantısı",
+      "onlineJoin": "Çevrim içi katıl",
       "onlineAfterRegistration": "Çevrim içi · bağlantı kayıttan sonra",
       "about": "Hakkında",
       "readMore": "Devamını oku",
@@ -1822,7 +1822,13 @@
         "ended": "Etkinlik sona erdi.",
         "cancelled": "İptal edildi",
         "cancelledWithReason": "İptal edildi: {reason}",
-        "fullBadge": "Dolu"
+        "fullBadge": "Dolu",
+        "registrationOpensToday": "Kayıt bugün {time}''{suffix} açılıyor.",
+        "registrationOpensTomorrow": "Kayıt yarın {time}''{suffix} açılıyor.",
+        "registrationOpensOn": "Kayıt {date} {time}''{suffix} açılıyor.",
+        "registrationDeadlineToday": "Son kayıt: bugün {time}",
+        "registrationDeadlineTomorrow": "Son kayıt: yarın {time}",
+        "registrationDeadlineOn": "Son kayıt: {date} {time}"
       }
     },
     "agenda": {
@@ -3733,13 +3739,10 @@
       "createdAt": "Kayıt tarihi",
       "yes": "Evet",
       "no": "Hayır",
-      "cancelRegistration": "Kaydı iptal et",
-      "cancelTitle": "Kaydını iptal etmek istiyor musun?",
-      "cancelBody": "Yerin bekleme listesindeki ilk kişiye geçer.",
-      "cancelConfirm": "Kaydımı iptal et",
-      "cancelled": "Kaydın iptal edildi.",
       "notFound": "Bu bilet bulunamadı.",
-      "notFoundAction": "Biletlere dön"
+      "notFoundAction": "Biletlere dön",
+      "joinOnline": "Çevrim içi katıl",
+      "eventPage": "Etkinlik sayfası"
     }
   },
   "myEvents": {
@@ -3815,7 +3818,7 @@
     "awaitingLine": "Kulüp onaylayınca haber vereceğiz.",
     "waitlistLine": "Yer açılırsa biletin buraya gelir.",
     "cancelTitle": "Kaydını iptal etmek istiyor musun?",
-    "cancelBody": "Yerin bekleme listesindeki ilk kişiye geçer. Sonra yeniden kayıt olmak istersen sıraya girersin.",
+    "cancelBody": "Biletin geçersiz olur ve yerin boşalır. Sonra yeniden kaydolmak istersen yer kalmamış olabilir.",
     "cancelConfirm": "Kaydımı iptal et",
     "leaveTitle": "Bekleme listesinden çıkmak istiyor musun?",
     "leaveBody": "Sıran silinir. Yeniden girersen listenin sonuna eklenirsin.",
@@ -3845,7 +3848,22 @@
       "showTicket": "Bileti göster"
     },
     "fullBadge": "Dolu",
-    "lastSpotTaken": "Kaydı tamamlayamadık: son yer doldu. Kaydın alınmadı."
+    "lastSpotTaken": "Kaydı tamamlayamadık: son yer doldu. Kaydın alınmadı.",
+    "approvalSend": "Kulüp onayına gönder",
+    "approvalFullNote": "Kontenjan doldu. Başvurun kulübün onayına gider; kulüp karar verince haber veririz.",
+    "withdraw": "Onay talebini geri çek",
+    "withdrawTitle": "Onay talebini geri çekmek istiyor musun?",
+    "withdrawBody": "Kulübe gönderdiğin başvuru kapanır. İstersen sonra yeniden kaydolabilirsin.",
+    "withdrawConfirm": "Talebi geri çek",
+    "withdrawnToast": "Onay talebin geri çekildi.",
+    "cancelUntilToday": "Son iptal: bugün {time}.",
+    "cancelUntilTomorrow": "Son iptal: yarın {time}.",
+    "cancelUntilOn": "Son iptal: {date} {time}.",
+    "unknownTitle": "Kaydını kontrol edemedik.",
+    "retry": "Yeniden dene",
+    "toTickets": "Biletlere git",
+    "chooseOne": "Yanıtını seç.",
+    "chooseSome": "En az bir yanıt seç."
   },
   "notifications": {
     "title": "Bildirimler",

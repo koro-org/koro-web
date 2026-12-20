@@ -7,9 +7,12 @@ import {
   eventIcs,
   formatEventStart,
   formatEventWhen,
+  formatMoment,
+  hourSuffix,
   icsHref,
   mapSearchUrl,
   registrationCta,
+  registrationGate,
 } from './detail';
 import { toEventView } from './view';
 
@@ -43,9 +46,20 @@ describe('registrationCta (AS §4.3 durum tablosu)', () => {
     expect(
       registrationCta(view({ capacity: 50, confirmed_count: 50, waitlist_enabled: true })),
     ).toEqual({ kind: 'register', waitlist: true, note: { key: 'full' } });
+    // Yeni kayıt yok ama okurun kendi kaydı gösterilir (WEB-175 K02): `closed`, `none` değil.
     expect(
       registrationCta(view({ capacity: 50, confirmed_count: 50, waitlist_enabled: false })),
-    ).toEqual({ kind: 'none', note: { key: 'full' } });
+    ).toEqual({ kind: 'closed', note: { key: 'full' } });
+  });
+
+  it('K04: elle onaylı dolu etkinlik bekleme listesine değil kulüp onayına gider', () => {
+    for (const waitlist_enabled of [true, false]) {
+      expect(
+        registrationCta(
+          view({ capacity: 2, confirmed_count: 2, waitlist_enabled, registration_mode: 'manual' }),
+        ),
+      ).toEqual({ kind: 'register', waitlist: false, note: { key: 'full' } });
+    }
   });
 
   it('kayıt gerekmez: "Takvime ekle"; geçmiş ve iptalde düğme yok', () => {
@@ -60,6 +74,103 @@ describe('registrationCta (AS §4.3 durum tablosu)', () => {
     expect(registrationCta(view({ status: 'cancelled', cancel_reason: 'Hava' }))).toEqual({
       kind: 'none',
       note: { key: 'cancelled', reason: 'Hava' },
+    });
+  });
+});
+
+describe('registrationGate (WEB-175 K03: kayıt penceresi istek anında)', () => {
+  const timing = {
+    startsAt: '2027-05-08T15:00:00Z',
+    endsAt: '2027-05-08T18:00:00Z',
+    timeZone: TZ,
+    registrationOpensAt: '2027-05-01T07:00:00Z',
+    registrationClosesAt: '2027-05-07T11:00:00Z',
+  };
+  const at = (iso: string) => Date.parse(iso);
+
+  it('açılıştan önce "açılıyor" (an ve saat dilimiyle); açılış anında açık', () => {
+    expect(registrationGate(timing, { waitlist: false, now: at('2027-05-01T06:59:59Z') })).toEqual({
+      open: false,
+      note: {
+        key: 'registrationNotOpen',
+        at: '2027-05-01T07:00:00Z',
+        timeZone: TZ,
+        now: '2027-05-01T06:59:59.000Z',
+      },
+    });
+    expect(registrationGate(timing, { waitlist: false, now: at('2027-05-01T07:00:00Z') })).toEqual({
+      open: true,
+      deadline: {
+        key: 'registrationDeadline',
+        at: '2027-05-07T11:00:00Z',
+        timeZone: TZ,
+        now: '2027-05-01T07:00:00.000Z',
+      },
+    });
+  });
+
+  it('kapanışın bir saniye öncesi açık, tam kapanış anı ve sonrası kapalı (Go ile aynı sınır)', () => {
+    expect(
+      registrationGate(timing, { waitlist: false, now: at('2027-05-07T10:59:59Z') }).open,
+    ).toBe(true);
+    for (const now of ['2027-05-07T11:00:00Z', '2027-05-07T11:00:01Z']) {
+      expect(registrationGate(timing, { waitlist: false, now: at(now) })).toEqual({
+        open: false,
+        note: { key: 'registrationClosed' },
+      });
+    }
+  });
+
+  it('bitişten itibaren "sona erdi"; bekleme listesine başlangıçtan sonra girilmez', () => {
+    const open = { ...timing, registrationOpensAt: undefined, registrationClosesAt: undefined };
+    expect(registrationGate(open, { waitlist: false, now: at('2027-05-08T18:00:00Z') })).toEqual({
+      open: false,
+      note: { key: 'ended' },
+    });
+    expect(registrationGate(open, { waitlist: true, now: at('2027-05-08T15:00:00Z') })).toEqual({
+      open: false,
+      note: { key: 'full' },
+    });
+    expect(registrationGate(open, { waitlist: true, now: at('2027-05-08T14:59:59Z') })).toEqual({
+      open: true,
+    });
+    expect(registrationGate(open, { waitlist: false, now: at('2027-05-08T16:00:00Z') })).toEqual({
+      open: true,
+    });
+  });
+
+  it('Türkçe saat eki ve "bugün/yarın" etkinliğin saat diliminde', () => {
+    expect(
+      [
+        [10, 0],
+        [18, 0],
+        [14, 0],
+        [21, 40],
+        [9, 30],
+        [0, 0],
+        [13, 15],
+        [12, 20],
+        [11, 50],
+        [16, 0],
+      ].map(([h, m]) => hourSuffix(h!, m!)),
+    ).toEqual(['da', 'de', 'te', 'ta', 'da', 'da', 'te', 'de', 'de', 'da']);
+    const now = '2027-05-07T20:30:00Z'; // İstanbul'da 7 Mayıs 23:30
+    expect(formatMoment(format, { at: '2027-05-07T20:45:00Z', timeZone: TZ, now })).toEqual({
+      day: 'today',
+      date: 'Cum 7 May',
+      time: '23:45',
+      suffix: 'te',
+    });
+    expect(formatMoment(format, { at: '2027-05-07T21:00:00Z', timeZone: TZ, now })).toMatchObject({
+      day: 'tomorrow',
+      time: '00:00',
+      suffix: 'da',
+    });
+    expect(formatMoment(format, { at: '2027-05-09T11:00:00Z', timeZone: TZ, now })).toMatchObject({
+      day: 'date',
+      date: 'Paz 9 May',
+      time: '14:00',
+      suffix: 'te',
     });
   });
 });

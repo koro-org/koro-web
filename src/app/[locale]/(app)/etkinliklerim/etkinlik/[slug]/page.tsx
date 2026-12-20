@@ -7,7 +7,9 @@ import { eventKey, parseEventKey } from '@/features/events/key';
 import { toSignedInEventView } from '@/features/events/view';
 import { fetchMine } from '@/features/me/server/fetch';
 import { eventPath } from '@/features/public/paths';
-import { EventRegistration } from '@/features/registration/components/event-registration';
+import { OnlineJoinLink } from '@/features/registration/components/online-join';
+import { ViewerRegistrationView } from '@/features/registration/components/registration-action';
+import { onlineUrlOf, viewerFromEvent } from '@/features/registration/viewer-state';
 import { redirect } from '@/i18n/navigation';
 import { initLocale } from '@/i18n/server';
 import { type getEventResponse, getGetEventUrl } from '@/lib/api/generated/endpoints/events/events';
@@ -19,7 +21,8 @@ type Props = { params: Promise<{ locale: string; slug: string }> };
  * Oturumlu etkinlik görünümü (WEB-005): anonim okumada görünmeyen `university`/`members` etkinlikleri. Public sayfa
  * oturum cookie'si görünce buraya yönlendirir. Okuma **oturumla ve önbelleksiz** (`serverFetch`); görünürlük kararı
  * Go'da (yetkisizse 404). `noindex` (`(app)` düzeni), yapılandırılmış veri yok. Etkinlik public ise public sayfaya
- * döner (tek kanonik adres); kayıt durumu aynı yanıttaki `my_registration`'dan. Görünüm public sayfayla aynı bileşen
+ * döner (tek kanonik adres); kayıt durumu aynı yanıttaki `my_registration`'dan, kayıt penceresi istek anından
+ * (`viewerFromEvent`, public sayfanın deliğiyle aynı karar; WEB-175). Görünüm public sayfayla aynı bileşen
  * (`EventDetails`, D şablonu; WEB-099), JSON-LD ve paylaş simgesi olmadan.
  */
 /** İstek başına bir okuma (metadata + sayfa); React `cache` yalnız bu isteğin ömrüdür, "use cache" değil. */
@@ -49,13 +52,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function Page({ params }: Props) {
   const { dto, view } = await resolve(params);
+  // Okuma oturumla yapıldı (istek anı): kayıt penceresi ve iptal süresi şimdiye göre.
+  const viewer = viewerFromEvent(dto, new Date().getTime());
+  if (!viewer.signedIn) notFound();
   return (
     <EventDetails
       event={view}
-      onlineUrl={dto.online_url}
-      action={(cta) => (
-        <EventRegistration eventId={dto.event_id} registration={dto.my_registration} {...cta} />
-      )}
+      online={<OnlineJoinLink url={onlineUrlOf(dto)} />}
+      action={(cta) => <ViewerRegistrationView viewer={viewer} eventId={dto.event_id} {...cta} />}
     />
   );
 }

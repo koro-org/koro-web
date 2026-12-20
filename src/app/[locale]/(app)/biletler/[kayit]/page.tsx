@@ -8,6 +8,7 @@ import { fetchMine } from '@/features/me/server/fetch';
 import { appTitle } from '@/features/me/metadata';
 import { needsCurrentForm } from '@/features/my-events/answers';
 import { TicketPage } from '@/features/my-events/components/ticket-page';
+import { loadEventForTicket } from '@/features/my-events/server/event';
 import { loadFormForLabels } from '@/features/my-events/server/form';
 import { Link } from '@/i18n/navigation';
 import { initLocale } from '@/i18n/server';
@@ -37,11 +38,16 @@ export default async function Page({ params }: Props) {
       : null,
     getCurrentUser(),
   ]);
-  // Güncel form yalnız gerekiyorsa: yanıtlanan sürüm yoksa (eski kayıt) ya da rıza başlıkları için.
-  const form =
-    registration && needsCurrentForm(registration)
-      ? await loadFormForLabels(registration.event.event_id)
-      : null;
+  // Güncel form yalnız gerekiyorsa: yanıtlanan sürüm yoksa (eski kayıt) ya da rıza başlıkları için. Etkinliğin oturumlu
+  // okuması yalnız yayındaki etkinlikte (adres, toplantı adresi, son iptal; WEB-175).
+  const [form, event] = registration
+    ? await Promise.all([
+        needsCurrentForm(registration) ? loadFormForLabels(registration.event.event_id) : null,
+        registration.event.status === 'published'
+          ? loadEventForTicket(registration.event.event_id)
+          : null,
+      ])
+    : [null, null];
   return (
     <main id="main" className="-mt-6 sm:-mt-8">
       <GeriBaglanti href={TICKETS_PATH}>{t('back')}</GeriBaglanti>
@@ -50,6 +56,8 @@ export default async function Page({ params }: Props) {
         <TicketPage
           registration={registration}
           form={form}
+          event={event}
+          now={new Date().getTime()}
           holder={[me.first_name, me.last_name].filter(Boolean).join(' ')}
         />
       ) : (
