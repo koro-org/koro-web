@@ -265,7 +265,7 @@ describe('/universiteler', () => {
     return queries;
   }
 
-  it('kartlar ayrıntıya bağlanır; arama + şehir ve tür çipleri GET süzgeci, Go süzgeci alır', async () => {
+  it('kartlar ayrıntıya bağlanır; arama + şehir ve tür seçicileri GET süzgeci, Go süzgeci alır', async () => {
     const queries = listHandler({ '': { items: [card], next_cursor: 'n' } });
     await render(
       await ListPage({
@@ -286,25 +286,25 @@ describe('/universiteler', () => {
     expect(within(form).getByRole<HTMLInputElement>('searchbox', { name: T.search }).value).toBe(
       'odtü',
     );
-    const cities = within(form).getByRole('group', { name: tr.public.filters.city });
-    expect(within(cities).getByRole('link', { name: 'Ankara' }).getAttribute('aria-current')).toBe(
-      'true',
-    );
-    expect(
-      within(cities).getByRole('link', { name: tr.public.filters.allCities }).getAttribute('href'),
-    ).toBe('/universiteler?ara=odt%C3%BC&tur=devlet');
-    const types = within(form).getByRole('group', { name: T.type });
-    expect(
-      within(types).getByRole('link', { name: T.types.devlet }).getAttribute('aria-current'),
-    ).toBe('true');
-    expect(form.querySelector('input[type="hidden"][name="sehir"]')).toHaveProperty(
-      'value',
-      'Ankara',
-    );
-    expect(form.querySelector('input[type="hidden"][name="tur"]')).toHaveProperty(
-      'value',
-      'devlet',
-    );
+    // v1.2 F1 (WEB-172): tek satır, şehir ve tür yerel seçici; tür seçeneklerinde "Diğer".
+    const city = within(form).getByRole<HTMLSelectElement>('combobox', {
+      name: tr.public.filters.city,
+    });
+    expect(city.name).toBe('sehir');
+    expect(city.value).toBe('Ankara');
+    expect(city.options[0]?.textContent).toBe(tr.public.filters.allCities);
+    const type = within(form).getByRole<HTMLSelectElement>('combobox', { name: T.type });
+    expect(type.name).toBe('tur');
+    expect(type.value).toBe('devlet');
+    expect(Array.from(type.options).map((o) => o.textContent)).toEqual([
+      T.types.all,
+      T.types.devlet,
+      T.types.vakif,
+      T.types.diger,
+    ]);
+    expect(within(form).queryByRole('group')).toBeNull();
+    // Sonraki sayfa var: toplam bilinmiyor, sayı yazılmaz (canlı bölge boş).
+    expect(form.querySelector('[aria-live="polite"]')?.textContent).toBe('');
     expect(queries[0]?.get('city')).toBe('Ankara');
     expect(queries[0]?.get('type')).toBe('state');
     expect(queries[0]?.get('q')).toBe('odtü');
@@ -319,6 +319,26 @@ describe('/universiteler', () => {
     expect(screen.getByRole('link', { name: 'ODTÜ' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'İÜ' })).toBeTruthy();
     expect(screen.queryByRole('link', { name: tr.public.showMore })).toBeNull();
+    // Liste baştan sona okundu: sonuç sayısı kesin (F1, aria-live).
+    expect(
+      screen.getByRole('search', { name: T.search }).querySelector('[aria-live="polite"]')
+        ?.textContent,
+    ).toBe('2 üniversite');
+  });
+
+  it('"Diğer" türü Go’ya `other` olarak gider; imleçli adreste sayı yazılmaz', async () => {
+    const queries = listHandler({ '': { items: [card] }, c: { items: [second] } });
+    const first = await render(
+      await ListPage({ params, searchParams: searchParams({ tur: 'diger' }) }),
+    );
+    expect(queries[0]?.get('type')).toBe('other');
+    expect(screen.getByRole('search').querySelector('[aria-live="polite"]')?.textContent).toBe(
+      '1 üniversite',
+    );
+    first.unmount();
+    await render(await ListPage({ params, searchParams: searchParams({ sonraki: 'c' }) }));
+    expect(screen.getByRole('link', { name: 'İÜ' })).toBeTruthy();
+    expect(screen.getByRole('search').querySelector('[aria-live="polite"]')?.textContent).toBe('');
   });
 
   it('boş durum: süzgeçte "uyan üniversite yok" + temizle, süzgeçsiz "henüz yok" + etkinlikler', async () => {

@@ -14,7 +14,7 @@ import {
 import { rankCities } from '@/features/public/city-options';
 import { CITY_PARAM, hasFilterParam } from '@/features/public/list-filters';
 import { type ListPageProps, readListPage } from '@/features/public/list-page';
-import { loadPages, MORE_PARAM, readPageCount } from '@/features/public/more-pages';
+import { knownTotal, loadPages, MORE_PARAM, readPageCount } from '@/features/public/more-pages';
 import { UNIVERSITIES_PATH } from '@/features/public/paths';
 import { publicPageMetadata } from '@/features/public/seo';
 import { UniversiteKarti } from '@/features/universities/components/universite-karti';
@@ -53,9 +53,10 @@ export async function generateMetadata(props: ListPageProps): Promise<Metadata> 
 }
 
 /**
- * Üniversiteler (koro-design S1 B8; WEB-112): başlık, arama (ad, kısa ad, şehir) + Şehir ve Tür çip şeritleri,
- * `UniversiteKarti` ızgarası (kapak bandı + kısa ad), "Daha fazla göster". Ad sırası, imleçli okuma; süzgeçler Go'nun
- * `city`/`type`'ı. Şehir çipleri dizinden (en çok üniversitesi olan önce); dizin okunamazsa yalnız şehir çipleri düşer.
+ * Üniversiteler (koro-design S1 B8; WEB-112, v1.2 F1 WEB-172): başlık, tek satır süzgeç (arama: ad, kısa ad, şehir +
+ * Şehir ve Tür seçicileri + sonuç sayısı), `UniversiteKarti` ızgarası (kapak bandı + kısa ad), "Daha fazla göster".
+ * Ad sırası, imleçli okuma; süzgeçler Go'nun `city`/`type`'ı. Şehirler dizinden (en çok üniversitesi olan önce); dizin
+ * okunamazsa yalnız şehir seçicisi düşer. Sonuç sayısı yalnız liste baştan sona okunduysa yazılır (yanıtta toplam yok).
  */
 export default async function Page(props: ListPageProps) {
   const { cursor, search } = await readListPage(props);
@@ -85,6 +86,7 @@ export default async function Page(props: ListPageProps) {
     }),
   ]);
   if (list === null) notFound();
+  const total = knownTotal(list, cursor);
   const cities = rankCities(
     directory.map((u) => u.city),
     state.city,
@@ -93,6 +95,8 @@ export default async function Page(props: ListPageProps) {
     <main id="main">
       <ListeBasligi>{t('listTitle')}</ListeBasligi>
       <ListeFiltresi
+        duzen="satir"
+        sonuc={total === undefined ? undefined : t('resultCount', { count: total })}
         path={UNIVERSITIES_PATH}
         search={{
           name: UNIVERSITY_SEARCH_PARAM,

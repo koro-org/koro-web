@@ -61,16 +61,12 @@ test('süzgeçli adresin kanoniği süzgeçsiz liste', async ({ page }) => {
 
 test('üniversite sayfasının kulüp bağlantısı (WEB-070) süzgeçli liste açar', async ({ page }) => {
   await page.goto(`/kulupler?universite=${UNIVERSITY_ID}`);
-  const universities = page.getByRole('main').getByRole('group', { name: T.university });
-  await expect(universities.locator('a[aria-current="true"]')).toHaveCount(1);
-  await expect(universities.getByRole('link', { name: T.allUniversities })).not.toHaveAttribute(
-    'aria-current',
-    'true',
-  );
-  await expect(universities.getByRole('link', { name: T.allUniversities })).toHaveAttribute(
-    'href',
-    /\/kulupler$/,
-  );
+  // WEB-172 (v1.2 F1): tek satır; üniversite yerel seçici, "Tüm üniversiteler" seçilince süzgeç kalkar.
+  const university = page.getByRole('main').getByRole('combobox', { name: T.university });
+  await expect(university).toHaveValue(UNIVERSITY_ID);
+  await university.selectOption('');
+  await page.waitForURL((url) => url.pathname === '/kulupler' && url.search === '');
+  await expect(university).toHaveValue('');
 });
 
 test('"Daha fazla göster" sonraki sayfayı ekler, süzgeci taşır; yeni arama sayfa sayısını düşürür', async ({

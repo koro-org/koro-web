@@ -22,7 +22,7 @@ import {
   UNIVERSITY_PARAM,
 } from '@/features/public/list-filters';
 import { listPageMetadata, type ListPageProps, readListPage } from '@/features/public/list-page';
-import { loadPages, MORE_PARAM, readPageCount } from '@/features/public/more-pages';
+import { knownTotal, loadPages, MORE_PARAM, readPageCount } from '@/features/public/more-pages';
 import { CLUBS_PATH } from '@/features/public/paths';
 import { loadUniversityDirectory } from '@/features/universities/data';
 import { listClubsQueryQMax } from '@/lib/api/generated/zod/directory/directory.zod';
@@ -31,10 +31,10 @@ import { listClubsQueryQMax } from '@/lib/api/generated/zod/directory/directory.
 const PAGE_SIZE = 24;
 
 /**
- * Kulüp çipleri (prototip B6): hassas kategoriler (din, siyaset, kimlik) ve "Diğer" çip değildir; adresteki değer
- * yine okunur (`readClubFilters`).
+ * Kategori seçenekleri (koro-design v1.2 F1): dokuz kategori + "Diğer"; hassas kategoriler (din, siyaset, kimlik)
+ * seçenek değildir, adresteki değer yine okunur (`readClubFilters`).
  */
-const CHIP_CATEGORIES = [
+const LIST_CATEGORIES = [
   'academic',
   'technology',
   'career',
@@ -44,16 +44,18 @@ const CHIP_CATEGORIES = [
   'sports',
   'social_responsibility',
   'hobby',
+  'other',
 ] as const;
 
 export const generateMetadata = (props: ListPageProps) =>
   listPageMetadata(props, CLUBS_PATH, 'clubs', [...Object.values(CLUB_FILTER_PARAMS), MORE_PARAM]);
 
 /**
- * Kulüpler (koro-design S1 B6; WEB-112): başlık, arama + Üniversite ve Kategori çip şeritleri, `ClubListCard`
- * ızgarası, "Daha fazla göster" (sonraki sayfa altına eklenir). Ad sırası, imleçli okuma; süzgeç ve sayfa sayısı
- * adreste. Sahiplenme süzgeci herkese açık yüzde yok (prototip). Liste Go hatasında yerinde "Yüklenemedi." + Tekrar
- * dene; üniversite dizini okunamazsa yalnız üniversite çipleri düşer.
+ * Kulüpler (koro-design S1 B6; WEB-112, v1.2 F1 WEB-172): başlık, tek satır süzgeç (arama + Üniversite ve Kategori
+ * seçicileri + sonuç sayısı), `ClubListCard` ızgarası, "Daha fazla göster" (sonraki sayfa altına eklenir). Ad sırası,
+ * imleçli okuma; süzgeç ve sayfa sayısı adreste. Sahiplenme süzgeci herkese açık yüzde yok (prototip). Liste Go
+ * hatasında yerinde "Yüklenemedi." + Tekrar dene; üniversite dizini okunamazsa yalnız üniversite seçicisi düşer.
+ * Sonuç sayısı yalnız liste baştan sona okunduysa yazılır (`knownTotal`): yanıtta toplam yok.
  */
 export default async function Page(props: ListPageProps) {
   const { cursor, search } = await readListPage(props);
@@ -81,10 +83,13 @@ export default async function Page(props: ListPageProps) {
   ]);
   if (list === null) notFound();
   const universityLabel = new Map(universities.map((u) => [u.universityId, u.shortName ?? u.name]));
+  const total = knownTotal(list, cursor);
   return (
     <main id="main">
       <ListeBasligi>{t('listTitle')}</ListeBasligi>
       <ListeFiltresi
+        duzen="satir"
+        sonuc={total === undefined ? undefined : t('resultCount', { count: total })}
         path={CLUBS_PATH}
         search={{
           name: SEARCH_PARAM,
@@ -110,7 +115,7 @@ export default async function Page(props: ListPageProps) {
             label: t('category'),
             all: t('allCategories'),
             value: filters.category,
-            options: CHIP_CATEGORIES.map((value) => ({ value, label: tCategories(value) })),
+            options: LIST_CATEGORIES.map((value) => ({ value, label: tCategories(value) })),
           },
         ]}
       />
