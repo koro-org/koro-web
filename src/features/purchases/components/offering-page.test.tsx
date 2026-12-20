@@ -3,7 +3,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { OfferingCardDTO, OfferingDTO } from '@/lib/api/generated/model';
+import type { OfferingApprovalDTO, OfferingCardDTO, OfferingDTO } from '@/lib/api/generated/model';
 import { renderWithProviders } from '@/test/render';
 
 import { OfferingFilter } from './offering-filter';
@@ -13,6 +13,8 @@ import { OfferingPurchase, OfferingSummary } from './offering-page';
 vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation-mock')).navigationMock);
 
 const orgId = '0190a000-0000-7000-8000-00000000c001';
+/** 8 Mayıs 2027 13:00 Türkiye saati. */
+const NOW = Date.parse('2027-05-08T10:00:00Z');
 const path = `/sirket/${orgId}/teklifler`;
 const card: OfferingCardDTO = {
   currency: 'TRY',
@@ -84,6 +86,7 @@ describe('şirket paketleri', () => {
         filter={{}}
         filtered={false}
         clearHref={path}
+        now={NOW}
       />,
     );
     const cards = screen.getAllByRole('article');
@@ -91,31 +94,68 @@ describe('şirket paketleri', () => {
     expect(cards[1]!.textContent).toContain('₺250,00');
     for (const item of cards) {
       expect(item.textContent).toContain('Birim fiyat · KDV hariç (%20)');
-      expect(item.textContent).toContain('Varsa alıcı hizmet bedeli sepette hesaplanır.');
+      expect(item.textContent).toContain(
+        'Varsa alıcı hizmet bedeli paket sayfasında ve sepette görünür. Tutar sipariş verilince kesinleşir.',
+      );
       expect(item.textContent).not.toMatch(/ücretsiz|₺0,00|₺6,00/i);
     }
   });
 
-  it.each([
-    [600, 'Tahmini alıcı hizmet bedeli birim başına ₺6,00 (KDV dahil).'],
-    [0, 'Tahmini alıcı hizmet bedeli birim başına ₺0,00 (KDV dahil).'],
-    [undefined, 'Varsa alıcı hizmet bedeli sepette hesaplanır.'],
-  ] as const)('ayrıntıda sunucunun birim başına tahmini bedelini korur (%s)', (fee, expected) => {
-    const offering: OfferingDTO = {
+  it('kartta satış açılışını yalnız açılmadan önce, bitişi gün ve saatle gösterir (E12)', () => {
+    const later = {
       ...card,
-      deliverables: [],
-      ...(fee !== undefined ? { buyer_fee_amount: fee } : {}),
+      offering_id: 'sonra',
+      sales_start_at: '2027-05-08T11:00:00Z',
+      sales_end_at: '2027-05-12T09:30:00Z',
     };
+    const open = { ...later, offering_id: 'acik', sales_start_at: '2027-05-01T11:00:00Z' };
     renderWithProviders(
-      <>
-        <OfferingSummary offering={offering} />
-        <OfferingPurchase offering={offering} orgId={orgId} userId="u1" admin={false} />
-      </>,
+      <OfferingListView
+        orgId={orgId}
+        first={{ items: [later, open] }}
+        filter={{}}
+        filtered={false}
+        clearHref={path}
+        now={NOW}
+      />,
     );
-    expect(screen.getByText('Satıcı henüz paket kapsamını belirtmedi.')).toBeTruthy();
-    const purchase = screen.getByRole('complementary');
-    expect(purchase.textContent).toContain(expected);
-    expect(purchase.textContent).not.toContain('₺126,00');
-    expect(screen.queryByRole('button', { name: 'Sepete ekle' })).toBeNull();
+    const [first, second] = screen.getAllByRole('article');
+    expect(first!.textContent).toContain('Satış açılışı: 8 Mayıs 2027 14:00');
+    expect(first!.textContent).toContain('Satış bitişi: 12 Mayıs 2027 12:30');
+    expect(second!.textContent).not.toContain('Satış açılışı');
+    expect(second!.textContent).toContain('Satış bitişi: 12 Mayıs 2027 12:30');
   });
+
+  it.each([
+    [600, {}, 'Tahmini alıcı hizmet bedeli birim başına ₺6,00 (KDV dahil).'],
+    [0, {}, 'Tahmini alıcı hizmet bedeli birim başına ₺0,00 (KDV dahil).'],
+    [undefined, {}, 'Bu pakette alıcı hizmet bedeli yok.'],
+    [undefined, { status: 'sold_out' }, 'Varsa alıcı hizmet bedeli sepette hesaplanır.'],
+    [
+      undefined,
+      { approval: {} as OfferingApprovalDTO },
+      'Varsa alıcı hizmet bedeli sepette hesaplanır.',
+    ],
+  ] as const)(
+    'ayrıntıda sunucunun birim başına tahmini bedelini korur (%s, %j)',
+    (fee, over, expected) => {
+      const offering: OfferingDTO = {
+        ...card,
+        deliverables: [],
+        ...(over as Partial<OfferingDTO>),
+        ...(fee !== undefined ? { buyer_fee_amount: fee } : {}),
+      };
+      renderWithProviders(
+        <>
+          <OfferingSummary offering={offering} />
+          <OfferingPurchase offering={offering} orgId={orgId} userId="u1" admin={false} />
+        </>,
+      );
+      expect(screen.getByText('Satıcı henüz paket kapsamını belirtmedi.')).toBeTruthy();
+      const purchase = screen.getByRole('complementary');
+      expect(purchase.textContent).toContain(expected);
+      expect(purchase.textContent).not.toContain('₺126,00');
+      expect(screen.queryByRole('button', { name: 'Sepete ekle' })).toBeNull();
+    },
+  );
 });

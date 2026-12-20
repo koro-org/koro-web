@@ -1,4 +1,4 @@
-import { getLocale, getTranslations } from 'next-intl/server';
+import { getLocale, getNow, getTranslations } from 'next-intl/server';
 
 import { PanelBant, PanelBaslik, PanelSayfa } from '@/components/koro/panel/panel-p2';
 import { companyAdminHint } from '@/features/company/roles';
@@ -55,12 +55,13 @@ export default async function Page({
       ...(priceMax ? { price_max_amount: priceMax } : {}),
     };
     const locale = await getLocale();
-    const [t, first, universities] = await Promise.all([
+    const [t, first, universities, now] = await Promise.all([
       getTranslations('purchases.catalog'),
       fetchMine<browseOfferingsResponse>(
         getBrowseOfferingsUrl({ ...filter, limit: ORG_PAGE_SIZE }),
       ),
       loadUniversityCatalog(locale).catch(() => []),
+      getNow(),
     ]);
     const path = ctx.paths.offerings;
     const filtered = Boolean(q || category || universityId || priceMax);
@@ -86,6 +87,7 @@ export default async function Page({
             first={first}
             filtered={filtered}
             clearHref={path}
+            now={now.getTime()}
           />
         </PanelSayfa>
       </main>
