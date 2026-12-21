@@ -30,9 +30,9 @@ const textClassName = cn(
 
 /**
  * Takvimin süzgeci (WEB-186; tasarım §6.2, panelin tek satır süzgeç kalıbı): Üniversite, Kategori (seçince hemen
- * uygulanır), Kulüp adı; "Daha fazla" altında Şehir, Biçim ve takip Aşaması (WEB-188). Bilinçli GET süzgeci (sunucu
+ * uygulanır), Kulüp adı; "Daha fazla" altında Şehir, Biçim ve Aşama (WEB-188). Bilinçli GET süzgeci (sunucu
  * bileşeni, JS'siz çalışır; `architecture.test.ts` izin listesi): değerler herkese açık etkinlik ölçütleri ve sabit
- * aşama kodlarıdır (kişisel veri yok). Görünüm ve tarih gizli alanla korunur. "Yalnız takiptekiler" (WEB-187) onay
+ * aşama kodlarıdır (kişisel veri yok). Görünüm ve tarih gizli alanla korunur. "Yalnız izlenenler" (WEB-187) onay
  * kutusu işaretlenince hemen uygulanır; ikisini de Go süzer (`listCompanyCalendar` `tracked`, `stage`).
  */
 export function CalendarFilter({

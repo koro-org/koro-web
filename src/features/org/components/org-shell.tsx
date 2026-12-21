@@ -38,7 +38,7 @@ const SWITCHER_KINDS: readonly PanelKind[] = ['club', 'company', 'university'];
  * (public sayfası olan türde) ve şirkette sepet. Kurumun durumu (askı, inceleme, vergi kimliği) tek bant
  * (`OrgStatusBand`). İçerik oturumlu kapıların içinde (`SignedInGates`). Site üst çubuğu yok (iki menü üst üste
  * olmaz). Şirket yöneticisinde sepetin solunda bekleyenler (WEB-167; `PendingSlot` kendi `Suspense`'inde, kabuğu
- * bekletmez); işe alım rolünde de bekleyenler çizilir, Go yalnız izinli satırları (takip adımı) verir (WEB-188), sepet
+ * bekletmez); işe alım rolünde de bekleyenler çizilir, Go yalnız izinli satırları (adım) verir (WEB-188), sepet
  * yalnız yöneticide. Kulüp yöneticisinde de bekleyenler var (WEB-197). Yetki kararı yok.
  */
 export async function OrgShell({ ctx, children }: { ctx: OrgContext; children: ReactNode }) {

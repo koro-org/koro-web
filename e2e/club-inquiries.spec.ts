@@ -80,7 +80,7 @@ test('kapalıyken giriş noktası yok, adresler bulunamadı verir', async ({ pag
   await expect(panel.getByRole('link', { name: /Robotik Kulübü/ })).toBeVisible();
   await expect(panel.getByRole('button', { name: T.write.action.club })).toHaveCount(0);
 
-  // Takip kaydı: yazışma kartı yok.
+  // İzleme kaydı: yazışma kartı yok.
   await page.goto(`${COMPANY}/etkinlikler/takip/${COMPANY_ID}`);
   main = await loadedMain(page);
   await expect(main.getByRole('heading', { level: 1, name: SEED })).toBeVisible();
@@ -224,7 +224,7 @@ test.describe('açıkken', () => {
     await expect(main.getByRole('heading', { level: 2, name: RECEIVED_SUBJECT })).toBeFocused();
     await expect(main.getByRole('textbox')).toHaveCount(0);
 
-    // Şirket: takip kaydından yazılmamış etkinlik yok; takvimden yazıp geri çeker.
+    // Şirket: izleme kaydından yazılmamış etkinlik yok; takvimden yazıp geri çeker.
     await page.goto(`${COMPANY}/etkinlikler?gorunum=liste`);
     main = await loadedMain(page);
     await main.getByRole('link', { name: EVENT }).click();
@@ -251,13 +251,13 @@ test.describe('açıkken', () => {
     await expect(main.getByRole('textbox')).toHaveCount(0);
   });
 
-  test('takip kaydında talebin durumu; dar ekranda liste → talep → liste', async ({ page }) => {
+  test('izleme kaydında talebin durumu; dar ekranda liste → talep → liste', async ({ page }) => {
     await page.goto(`${COMPANY}/etkinlikler/takip/${COMPANY_ID}`);
     let main = await loadedMain(page);
     const card = main.getByRole('region', { name: tr.company.pipeline.inquiry.title.club });
     await expect(card.getByText(T.statuses.company.accepted, { exact: true })).toBeVisible();
     await expect(card.getByRole('button')).toHaveCount(0);
-    await auditEverywhere(page, 'takip kaydı');
+    await auditEverywhere(page, 'izleme kaydı');
     await card.getByRole('link', { name: T.write.open }).click();
     await expect(page.getByRole('heading', { level: 2, name: ACCEPTED_SUBJECT })).toBeVisible();
 

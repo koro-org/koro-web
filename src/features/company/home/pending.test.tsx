@@ -114,7 +114,7 @@ describe('bekleyenler modeli (saf)', () => {
     });
   });
 
-  it('bağlantılar (WEB-163 filtreleri): ödeme bekleyen sekmesi, tarihsiz onay, dönemli teslim bekleyen, takip adımları', () => {
+  it('bağlantılar (WEB-163 filtreleri): ödeme bekleyen sekmesi, tarihsiz onay, dönemli teslim bekleyen, zamanı gelen adımlar', () => {
     expect(hrefs).toMatchObject({
       orders_awaiting_payment: `${paths.company.orders}?durum=awaiting_payment`,
       deliveries_to_confirm: `${paths.company.orders}?teslim=marked`,
@@ -123,7 +123,7 @@ describe('bekleyenler modeli (saf)', () => {
     });
   });
 
-  it('takip adımı (WEB-188): kendi grubu; ticaret işi olmadan da menü çizilir, en sonda', () => {
+  it('adım (WEB-188): kendi grubu; ticaret işi olmadan da menü çizilir, en sonda', () => {
     const due = (count: number) => ({ key: 'pipeline_due' as const, count, more: false });
     expect(pendingView([due(2)])).toEqual({
       kind: 'dolu',
@@ -140,7 +140,7 @@ describe('bekleyenler modeli (saf)', () => {
         { key: 'pipeline_due', count: 3, more: false },
       ],
     });
-    // Takip adımı tek başına: istatistik sayısı (ticaret yok) satır olmaz.
+    // Adım tek başına: istatistik sayısı (ticaret yok) satır olmaz.
     expect(pendingView([due(0)], 4)).toEqual({ kind: 'bos' });
   });
 });
@@ -298,7 +298,7 @@ describe('kabuktaki bekleyenler yuvası (sunucu)', () => {
     ).toBe(`${paths.company.orders}?teslim=pending&baslangic=${RANGE.from}&bitis=${RANGE.to}`);
   });
 
-  it('işe alım rolü (WEB-188): yalnız takip adımı, istatistik okunmaz; satır takip listesine', async () => {
+  it('işe alım rolü (WEB-188): yalnız adım, istatistik okunmaz; satır izlenenler listesine', async () => {
     read.mockImplementation(async (path: string) => {
       if (path === summaryUrl) {
         return {
@@ -317,9 +317,7 @@ describe('kabuktaki bekleyenler yuvası (sunucu)', () => {
     expect(read.mock.calls.map(([path]) => path)).toEqual([summaryUrl]);
     await user.click(screen.getByRole('button', { name: 'Bekleyenler: 1 iş' }));
     expect(
-      (await screen.findByRole('link', { name: 'Zamanı gelen 3 takip adımı' })).getAttribute(
-        'href',
-      ),
+      (await screen.findByRole('link', { name: 'Zamanı gelen 3 adım' })).getAttribute('href'),
     ).toBe(hrefs.pipeline_due);
   });
 

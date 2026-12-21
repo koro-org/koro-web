@@ -19,7 +19,7 @@ import { CALENDAR_TIME_ZONE, type CalendarEvent, CELL_LIMIT, moveDay } from '../
  * Takvimin üç görünümü (WEB-186; tasarım §6.2): Ay ızgarası, Hafta (saat ızgarası yok, gün sütunlarında liste) ve gün
  * başlıklı Liste. Etkinlik bağlantısı adreste `?secili=<id>` taşır (JS'siz ve yeni sekmede çalışır); JS açıkken tıklama
  * gezinmeden yan paneli açar (`onSelect`). Günler "YYYY-MM-DD" (Türkiye saati); gün adı ve tarih UTC öğlenle
- * biçimlenir (saat dilimi günü kaydırmaz), saat Türkiye saatiyle. İşaretler (WEB-188, `listCompanyCalendar`): takipteyse
+ * biçimlenir (saat dilimi günü kaydırmaz), saat Türkiye saatiyle. İşaretler (WEB-188, `listCompanyCalendar`): izleniyorsa
  * aşama noktası ya da çipi, yöneticide "Sponsorsun" ve "Paket var".
  */
 export type SelectEvent = (id: string) => void;
@@ -30,7 +30,7 @@ type Shared = {
   today: string;
   href: EventHref;
   onSelect: SelectEvent;
-  /** Etkinlik kimliği → takip özeti (WEB-187/188): çipte aşama noktası, kartta aşama çipi. */
+  /** Etkinlik kimliği → izleme özeti (WEB-187/188): çipte aşama noktası, kartta aşama çipi. */
   tracking: Readonly<Record<string, TrackingSummary>>;
 };
 
@@ -56,8 +56,8 @@ function useEventTime() {
 }
 
 /**
- * Etkinlik çipi (ay hücresi, "+N daha" listesi): saat + kısaltılmış başlık; takipteyse aşama noktası (ekran okuyucuya
- * "Takipte: <aşama>"), şirket sponsorsa küçük el sıkışma simgesi (ekran okuyucuya "Sponsorsun").
+ * Etkinlik çipi (ay hücresi, "+N daha" listesi): saat + kısaltılmış başlık; izleniyorsa aşama noktası (ekran okuyucuya
+ * "İzleniyor: <aşama>"), şirket sponsorsa küçük el sıkışma simgesi (ekran okuyucuya "Sponsorsun").
  */
 function EventChip({
   event,
@@ -292,7 +292,7 @@ function DayMore({
 
 /**
  * Kart (hafta sütunu ve liste satırı; başlık h4): saat, başlık, düzenleyen · üniversite · şehir; işaretler: bitti,
- * takip aşaması (gecikmiş adımla), "Sponsorsun" ve "Paket var" (yalnız yöneticide gelir).
+ * izleme aşaması (gecikmiş adımla), "Sponsorsun" ve "Paket var" (yalnız yöneticide gelir).
  */
 function EventRow({
   event,

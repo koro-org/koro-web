@@ -4807,7 +4807,7 @@
         "pendingMembers": "Pending",
         "invitations": "Invitations",
         "team": "Team",
-        "posts": "Announcements",
+        "posts": "Posts",
         "companyPosts": "Posts",
         "segments": "Audiences",
         "packages": "Packages",
@@ -5139,7 +5139,7 @@
   "members": {
     "title": "Members",
     "statusFilter": "By status",
-    "allStatuses": "All",
+    "allStatuses": "All statuses",
     "filters": {
       "pending": "Join requests",
       "active": "Members"
@@ -5236,7 +5236,7 @@
       "title": "Events",
       "new": "New event",
       "statusFilter": "By status",
-      "allStatuses": "All",
+      "allStatuses": "All statuses",
       "empty": "No events."
     },
     "nav": {
@@ -5838,7 +5838,7 @@
       "new": "New post",
       "newTargeted": "Targeted post (members)",
       "statusFilter": "Filter by status",
-      "allStatuses": "All",
+      "allStatuses": "All statuses",
       "empty": "No posts yet.",
       "kind": "Type",
       "status": "Status",
@@ -10320,6 +10320,7 @@
   "panel": {
     "sidebar": "Side menu",
     "nav": "Panel menu",
+    "allTab": "All",
     "menu": "Menu",
     "search": "Search",
     "collapse": "Collapse menu",

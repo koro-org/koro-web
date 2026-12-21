@@ -10,12 +10,12 @@ import type {
 } from '@/lib/api/generated/model';
 
 /**
- * Takip kayıtları taklidi (WEB-187; BE-286 `…/pipeline/items…`): durumlu, bellek içi. Yalnız sabit şirketin kayıtları;
+ * İzleme kayıtları taklidi (WEB-187; BE-286 `…/pipeline/items…`): durumlu, bellek içi. Yalnız sabit şirketin kayıtları;
  * kayıt ETag'i `updated_at`'tir (PATCH `If-Match` ister: yoksa 428, eskiyse 412). Başta tek kayıt var ("Yapay Zekâ
  * Paneli", Talep iletildi, sonraki adımı gecikmiş): pano ve kart ayrıntısı (rota envanterinde kayıt kimliği olarak
- * şirketin kimliği verilir, `e2e/routes.ts`) boş açılmasın. Takvimdeki etkinlikler "Takibe al" ile eklenir.
+ * şirketin kimliği verilir, `e2e/routes.ts`) boş açılmasın. Takvimdeki etkinlikler "İzlemeye al" ile eklenir.
  *
- * WEB-188: takvim ucu (`…/pipeline/calendar`: pencere Türkiye günleri, takip işareti kayıtlardan, `tracked`/`stage`
+ * WEB-188: takvim ucu (`…/pipeline/calendar`: pencere Türkiye günleri, izleme işareti kayıtlardan, `tracked`/`stage`
  * süzgeçleri; ilk etkinlikte "Paket var", ikincide "Sponsorsun"), CSV dışa aktarma (`…/pipeline/export`, sunucu
  * dosya adıyla) ve başlangıç kaydında ödenmiş sipariş + Koro'nun sipariş satırı.
  */

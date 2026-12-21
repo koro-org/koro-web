@@ -52,7 +52,7 @@ const OFFERING_LIMIT = 5;
  *
  * Kulüp bloğunda "Kulübe yaz" (WEB-189, `WriteToHost`) yalnız yazışma açıkken (`inquiries` verildiyse).
  *
- * Takip bloğu ("Takibe al", aşama, sorumlu, sonraki adım, hızlı not) `tracking` yuvasına gelir (WEB-187,
+ * İzleme bloğu ("İzlemeye al", aşama, sorumlu, sonraki adım, hızlı not) `tracking` yuvasına gelir (WEB-187,
  * `TrackingBlock`; çağıran verir). Takvim yanıtında olmayan özet, mekân adı ve `targetable` panel açılınca tek
  * `getEvent` okumasıyla gelir (WEB-188; okunamazsa yalnız o satırlar ve Duyuru bloğu çizilmez). Okumalar panel açıkken,
  * ham Orval fonksiyonuyla bellekte (`useEphemeralRead`; TanStack önbelleği yok); kişisel veri okunmaz (katılımcı, üye,
@@ -70,7 +70,7 @@ export function EventPanel({
   orgId: string;
   /** Satın alma ipucu (`companyAdminHint`): Sponsorluk bloğu yalnız yöneticide. */
   admin: boolean;
-  /** Takip bloğunun yuvası (WEB-187). */
+  /** İzleme bloğunun yuvası (WEB-187). */
   tracking?: ReactNode;
   /** Kurumlar arası yazışma açıksa şirketin yazabilme ipucu (WEB-189); kapalıyken yok. */
   inquiries?: InquiryAccess;

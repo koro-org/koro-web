@@ -1156,7 +1156,7 @@ const COMPANY_HOME = {
   todos: [
     { key: 'orders_awaiting_payment' as const, count: 1, more: false },
     { key: 'deliveries_to_confirm' as const, count: 3, more: false },
-    // WEB-188: takip adımları (kendi kapısı; bekleyenlerde son satır).
+    // WEB-188: zamanı gelen adımlar (kendi kapısı; bekleyenlerde son satır).
     { key: 'pipeline_due' as const, count: 2, more: false },
   ],
   metrics: [
@@ -1754,7 +1754,7 @@ export const REGISTRATION_STATUS_COUNTS: RegistrationStatusCountsDTO = {
 export const fixtureHandlers = [
   http.get('*/api/v1/orgs/:orgId/*', mfaRequired),
   http.get('*/api/v1/admin/*', mfaRequired),
-  // Takip kayıtları (WEB-187): durumlu taklit, sabit şirketin kayıtları.
+  // İzleme kayıtları (WEB-187): durumlu taklit, sabit şirketin kayıtları.
   ...pipelineHandlers({
     companyId: COMPANY_ID,
     me: ME,

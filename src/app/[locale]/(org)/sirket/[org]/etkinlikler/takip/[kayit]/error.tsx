@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl';
 
 import { PanelRotaHatasi } from '@/components/koro/panel/rota-hatasi';
 
-/** Takip kartı ayrıntısının hata hâli (WEB-187): başlık yerinde, "Yüklenemedi." + Tekrar dene. */
+/** İzleme kaydı ayrıntısının hata hâli (WEB-187): başlık yerinde, "Yüklenemedi." + Tekrar dene. */
 export default function HataSiniri(props: {
   error: Error & { digest?: string };
   reset: () => void;

@@ -65,7 +65,7 @@ class StaleCard extends Error {
 type Move = { item: PipelineItemDTO; to: PipelineStage };
 
 /**
- * Takip panosu (WEB-187; tasarım §6.3): beş aşama sütunu, sütun başında Go'nun sayısı (`counts_by_stage`). Kartlar
+ * İzlenenler panosu (WEB-187; tasarım §6.3): beş aşama sütunu, sütun başında Go'nun sayısı (`counts_by_stage`). Kartlar
  * sonraki adım tarihine, sonra son harekete göre sıralı; kapalı iki sütun (Anlaşıldı, Vazgeçildi) daraltılmış gelir
  * ve yalnız son 90 günde kapananları gösterir.
  *

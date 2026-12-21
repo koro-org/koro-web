@@ -21,7 +21,7 @@ import {
 } from '../model';
 
 /**
- * Takip süzgeci (WEB-187; tasarım §6.3): Sorumlu (Herkes · Benim · Sahipsiz), Sonraki adım (Gecikmiş · Bugün · Bu
+ * İzlenenler süzgeci (WEB-187; tasarım §6.3): Sorumlu (Herkes · Benim · Sahipsiz), Sonraki adım (Gecikmiş · Bugün · Bu
  * hafta); listede ek olarak Aşama ve Sıralama. Bilinçli GET süzgeci (sunucu bileşeni, JS'siz çalışır; seçince hemen
  * uygulanır): değerler kod, kişisel veri yok (`architecture.test.ts` izin listesi). Görünüm gizli alanla korunur.
  */

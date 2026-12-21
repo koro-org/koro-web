@@ -36,10 +36,10 @@ import { NoteComposer, PipelineFieldsForm, StageChip, StaleBand } from './pipeli
 const ITEM_EXISTS = 'pipeline.item_exists';
 
 /**
- * Takvim yan panelinin Takip bloğu (WEB-187; tasarım §6.2-2, WEB-186'nın `tracking` yuvası). Kayıt yoksa "Takibe al"
+ * Takvim yan panelinin İzleme bloğu (WEB-187; tasarım §6.2-2, WEB-186'nın `tracking` yuvası). Kayıt yoksa "İzlemeye al"
  * (tek tık; aşama İlgileniliyor, sorumlu çağıran). 409 `pipeline.item_exists` (başkası az önce aldı) → kayıt
  * `?event_id=` ile bulunur ve açılır. Kayıt varsa aşama, sorumlu, sonraki adım + tarih (`If-Match`), hızlı not ve
- * "Takip kaydını aç". Değişen aşama `onChange` ile takvime bildirilir (çipteki işaret). Toast yok: blok yerinde değişir.
+ * "İzleme kaydını aç". Değişen aşama `onChange` ile takvime bildirilir (çipteki işaret). Toast yok: blok yerinde değişir.
  */
 export function TrackingBlock({
   orgId,

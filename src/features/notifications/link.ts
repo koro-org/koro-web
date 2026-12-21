@@ -39,9 +39,9 @@ export function orgKindLookup(
 
 /**
  * Bildirim türü (`kind`) verilirse genel org bağlantısı türün kendi ekranına daralır: `ingest.suggestions_ready`
- * (BE-210) → kulüp panelinin "Etkinlik önerileri" sayfası (WEB-092); takip bildirimleri (BE-288 `pipeline.*`; Go'nun
- * bağlantısı `/orgs/{org_id}`, takip rotası notify kataloğunda yok) → `data.item_id` varsa şirket panelinin takip kartı,
- * `pipeline.due_steps` → bugünün takip adımları listesi (WEB-188); iş birliği talebi bildirimleri (BE-289) →
+ * (BE-210) → kulüp panelinin "Etkinlik önerileri" sayfası (WEB-092); izleme bildirimleri (BE-288 `pipeline.*`; Go'nun
+ * bağlantısı `/orgs/{org_id}`, izleme rotası notify kataloğunda yok) → `data.item_id` varsa şirket panelinin izleme kaydı,
+ * `pipeline.due_steps` → bugünün adımları listesi (WEB-188); iş birliği talebi bildirimleri (BE-289) →
  * `data.club_inquiry_id`'nin yazışması, okurun tarafında (WEB-189; yazışma kapalıysa panelin ana sayfası). Okur o org'da o türün üyesi değilse olağan eşleme.
  */
 export async function notificationHref(

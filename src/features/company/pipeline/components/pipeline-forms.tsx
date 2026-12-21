@@ -44,7 +44,7 @@ import {
 } from '../model';
 
 /**
- * Takip kaydının ortak form parçaları (WEB-187): aşama çipi, alan düzenleme formu (`updatePipelineItem`, `If-Match`
+ * İzleme kaydının ortak form parçaları (WEB-187): aşama çipi, alan düzenleme formu (`updatePipelineItem`, `If-Match`
  * zorunlu; 412'de "kayıt sen bakarken değişti" bandı) ve not yazma (`addPipelineNote`, tür çipleri + KVKK uyarısı).
  * Hem kart ayrıntısında hem takvimin yan panelinde (`compact`) kullanılır. Yetki Go'da; burada yalnız gönderim.
  */

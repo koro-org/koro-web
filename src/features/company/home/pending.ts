@@ -12,10 +12,10 @@ import { COMPANY_TODOS } from '../insights/model';
  *
  * Satırlar: ödeme bekleyen sipariş ve onay bekleyen teslim (`HomeSummary.todos`, tüm tarihler) + teslim bekleyen kalem
  * (`CompanyStats.sponsorship.awaiting_delivery`, özetin dönemi; WEB-163'ün ana sayfa kartındaki bağlantının yeni yeri)
- * + takip adımları (WEB-188, BE-287 `pipeline_due`: açık kayıtların bugün ya da önce düşen sonraki adımları, çağırana
+ * + zamanı gelen adımlar (WEB-188, BE-287 `pipeline_due`: açık kayıtların bugün ya da önce düşen sonraki adımları, çağırana
  * atanmış ya da sahipsiz).
  *
- * Go işleri yetki gruplarıyla verir: ticaret işleri (`orders.order.list`) birlikte gelir ya da hiç gelmez; takip adımı
+ * Go işleri yetki gruplarıyla verir: ticaret işleri (`orders.order.list`) birlikte gelir ya da hiç gelmez; adım
  * kendi kapısıyla (`pipeline.item.list`; işe alım rolü dahil). Bu yüzden:
  * - hiçbir grup yoksa (yetki yok, başka türün özeti) menü çizilmez (`gizli`);
  * - bilinen her sayı 0 ise "Bekleyen işin yok." (`bos`);
@@ -107,7 +107,7 @@ export function clubPendingView(todos: readonly HomeTodoDTO[] | undefined): Pend
  * Satırların bağlantısı (WEB-163 filtreleri korunur): ödeme bekleyenler Siparişler'in "Ödeme bekleyen" sekmesine; onay
  * bekleyen teslimler tarihsiz teslim listesine (`deliveryHref(…, 'marked')`: bütün açık kalemler, Go'nun `todos`'u da
  * tarihsiz); teslim bekleyenler sayının döneminin listesine (`deliveryHref(…, 'pending', range)`: sayı ile liste
- * eşleşir); takip adımları Takip listesine, "bugün ya da gecikmiş" süzgeci ve sonraki adım sırasıyla (`pipelineDueHref`).
+ * eşleşir); zamanı gelen adımlar İzlenenler listesine, "bugün ya da gecikmiş" süzgeci ve sonraki adım sırasıyla (`pipelineDueHref`).
  */
 export function pendingHrefs(paths: OrgPanelPaths, range?: RangeDTO): Record<PendingKey, string> {
   return {
@@ -123,7 +123,7 @@ export function pendingHrefs(paths: OrgPanelPaths, range?: RangeDTO): Record<Pen
 }
 
 /**
- * Bugünün takip adımları (bekleyenler satırı ve sabah bildirimi): Takip listesi, `adim=bugun` (bugün ya da gecikmiş),
+ * Bugünün adımları (bekleyenler satırı ve sabah bildirimi): İzlenenler listesi, `adim=bugun` (bugün ya da gecikmiş),
  * sonraki adım sırasıyla. Sorumlu süzgeci yok: Go'nun sayısı "benim ya da sahipsiz"dir, listenin süzgeci ikisinden
  * birini seçer; ikisini birden gösteren liste herkesinkini de gösterir (sayı ≤ satır).
  */

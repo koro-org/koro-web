@@ -22,7 +22,7 @@ const col = createDataTableColumnHelper<PipelineItemDTO>();
 export const PIPELINE_PAGE_SIZE = 25;
 
 /**
- * Takip listesi (WEB-187; tasarım §6.3 `DataTable`): Etkinlik / Kulüp · Etkinlik tarihi · Aşama · Sorumlu · Sonraki
+ * İzlenenler listesi (WEB-187; tasarım §6.3 `DataTable`): Etkinlik / Kulüp · Etkinlik tarihi · Aşama · Sorumlu · Sonraki
  * adım · Son hareket. Sıra ve süzgeç sunucuda (`sirala`, `adim`, `sorumlu`, `asama`); tablo kendisi sıralamaz.
  * Devamı istemcide aynı süzgeçle (`useCursorPages`, imleç adreste değil). Satırın başlığı kart ayrıntısına gider.
  */

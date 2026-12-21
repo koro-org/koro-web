@@ -149,16 +149,16 @@ describe('şirket takvimi (WEB-186)', () => {
     );
   });
 
-  it('takipteki etkinlik (WEB-187): çipte aşama işareti, ekran okuyucuya aşamanın adı', () => {
+  it('izlenen etkinlik (WEB-187): çipte aşama işareti, ekran okuyucuya aşamanın adı', () => {
     renderCalendar({
       tracking: { [EVENTS[0]!.id]: { itemId: EVENTS[0]!.id, stage: 'negotiating' } },
     });
     const cell = screen.getByRole('grid').querySelector<HTMLElement>('td[data-day="2026-12-15"]')!;
     expect(
-      within(cell).getByRole('link', { name: /Etkinlik 1.*Takipte: Görüşülüyor/ }),
+      within(cell).getByRole('link', { name: /Etkinlik 1.*İzleniyor: Görüşülüyor/ }),
     ).toBeTruthy();
     expect(within(cell).getByRole('link', { name: /Etkinlik 2/ }).textContent).not.toContain(
-      'Takipte',
+      'İzleniyor',
     );
   });
 
@@ -198,7 +198,7 @@ describe('şirket takvimi (WEB-186)', () => {
     expect(within(dialog).getByText('Albert Long Hall, İstanbul')).toBeTruthy();
     // Sponsor değil: "siparişin var" bağlantısı yok.
     expect(within(dialog).queryByRole('link', { name: T.panel.ordered })).toBeNull();
-    // Takip bloğu (WEB-187): kayıt yok → "Takibe al".
+    // İzleme bloğu (WEB-187): kayıt yok → "İzlemeye al".
     expect(
       within(dialog).getByRole('heading', { name: tr.company.pipeline.tracking.title }),
     ).toBeTruthy();
@@ -248,7 +248,7 @@ describe('şirket takvimi (WEB-186)', () => {
     const cell = screen.getByRole('grid').querySelector<HTMLElement>('td[data-day="2026-12-15"]')!;
     expect(within(cell).getByRole('link', { name: /Etkinlik 1.*Sponsorsun/ })).toBeTruthy();
     expect(
-      within(cell).getByRole('link', { name: /Etkinlik 2.*Takipte: Talep iletildi/ }),
+      within(cell).getByRole('link', { name: /Etkinlik 2.*İzleniyor: Talep iletildi/ }),
     ).toBeTruthy();
     // Dar ekranın gün listesi (aynı DOM'da): kart çipleri.
     const [first, second] = screen.getAllByRole('article');

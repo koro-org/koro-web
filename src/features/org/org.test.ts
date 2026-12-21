@@ -178,7 +178,7 @@ describe('rol ipuçları (yetki kararı değil)', () => {
     expect(messages(false)).toEqual({ key: 'messages', icon: 'messages', href: home, tabs: [] });
   });
 
-  it('şirket menüsü: Etkinlikler Ana sayfa’nın altında, Takvim ve Takip sekmeleri; işe alım da görür (WEB-186, WEB-187)', () => {
+  it('şirket menüsü: Etkinlikler Ana sayfa’nın altında, Takvim ve İzlenenler sekmeleri; işe alım da görür (WEB-186, WEB-187)', () => {
     const paths = orgPanelPaths('company', ORG);
     for (const role of ['company_admin', 'recruiter']) {
       const items = orgNav('company', role, paths, { commerce: true }).items;

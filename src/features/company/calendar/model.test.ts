@@ -104,7 +104,7 @@ describe('şirket takvimi modeli (WEB-186)', () => {
     expect(readAnchor('2026-02-28')).toBe('2026-02-28');
   });
 
-  it('"Yalnız takiptekiler" (WEB-187): `takipte=1` okunur ve adreste korunur; başka değer yok sayılır', () => {
+  it('"Yalnız izlenenler" (WEB-187): `takipte=1` okunur ve adreste korunur; başka değer yok sayılır', () => {
     expect(readCalendarParams({ takipte: '1' }, '2026-12-21').filters).toEqual({ tracked: '1' });
     expect(readCalendarParams({ takipte: 'evet' }, '2026-12-21').filters).toEqual({});
     expect(calendarQuery({ view: 'liste', filters: { tracked: '1' } })).toEqual({

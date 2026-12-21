@@ -68,7 +68,7 @@ beforeEach(() => {
   navigationMock.router.push.mockClear();
 });
 
-describe('takip panosu (WEB-187)', () => {
+describe('izlenenler panosu (WEB-187)', () => {
   const items = [
     pipelineItem(1, {
       next_step: 'Kulübü ara',
@@ -154,7 +154,7 @@ describe('takip panosu (WEB-187)', () => {
   });
 });
 
-describe('takvim yan panelinde Takip bloğu (WEB-187)', () => {
+describe('takvim yan panelinde İzleme bloğu (WEB-187)', () => {
   const EVENT = '0192f0a4-3333-7000-8000-000000000001';
 
   function members() {
@@ -174,7 +174,7 @@ describe('takvim yan panelinde Takip bloğu (WEB-187)', () => {
     );
   }
 
-  it('"Takibe al" kaydı açar, düzenleyici gelir; aşama değişince takvime bildirilir', async () => {
+  it('"İzlemeye al" kaydı açar, düzenleyici gelir; aşama değişince takvime bildirilir', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
     const item = pipelineItem(1);
@@ -252,7 +252,7 @@ describe('takvim yan panelinde Takip bloğu (WEB-187)', () => {
   });
 });
 
-describe('takip kartı ayrıntısı (WEB-187)', () => {
+describe('izleme kaydı ayrıntısı (WEB-187)', () => {
   const item = pipelineItem(1, {
     created_by: { user_id: 'u1', display_name: 'Ayşe K.' },
     assignee: { user_id: 'u1', display_name: 'Ayşe K.' },
@@ -357,7 +357,7 @@ describe('takip kartı ayrıntısı (WEB-187)', () => {
   });
 });
 
-describe('takip kartında Koro bağlantıları (WEB-188)', () => {
+describe('izleme kaydında Koro bağlantıları (WEB-188)', () => {
   const ORDER = '0192f0a4-5555-7000-8000-000000000001';
   const order = {
     order_id: ORDER,
@@ -474,7 +474,7 @@ describe('takip kartında Koro bağlantıları (WEB-188)', () => {
   });
 });
 
-describe('takip kartında kulüple yazışma (WEB-189)', () => {
+describe('izleme kaydında kulüple yazışma (WEB-189)', () => {
   const INQUIRY = '0192f0a4-6666-7000-8000-000000000001';
   const lines: PipelineTimelineEntryDTO[] = [
     {
@@ -616,7 +616,7 @@ describe('Excel’e aktar (WEB-188)', () => {
     expect((await screen.findByRole('alert')).textContent).toBe(T.export.rateLimited);
     expect(button.getAttribute('aria-disabled')).toBe('true');
     expect(downloads.names).toEqual([]);
-    expect(EXPORT_FALLBACK_NAME).toBe('koro-takip.csv');
+    expect(EXPORT_FALLBACK_NAME).toBe('koro-izlenenler.csv');
     downloads.restore();
   });
 });

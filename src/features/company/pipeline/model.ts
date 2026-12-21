@@ -10,7 +10,7 @@ import type {
 } from '@/lib/api/generated/model';
 
 /**
- * Şirketin takip kayıtları (WEB-187; tasarım `docs/design/sirket-takvim-takip-2026-12-21.md` §3.2, §6.3; sözleşme
+ * Şirketin izleme kayıtları (WEB-187; tasarım `docs/design/sirket-takvim-takip-2026-12-21.md` §3.2, §6.3; sözleşme
  * BE-286 `listPipelineItems` …). Saf: aşamalar ve tonları, adres okuma (pano/liste, süzgeçler), Go sorgusu, pano
  * sütunlarının sırası, zaman çizelgesi satırının çeviri anahtarı. Yetki kararı yok: Go denetler.
  */

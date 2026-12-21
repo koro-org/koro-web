@@ -158,7 +158,7 @@ describe('notificationHref', () => {
     },
   );
 
-  it('pipeline.* (BE-288): data.item_id → takip kartı, sabah özeti → bugünün adımları (WEB-188)', async () => {
+  it('pipeline.* (BE-288): data.item_id → izleme kaydı, sabah özeti → bugünün adımları (WEB-188)', async () => {
     const orgKind = orgKindLookup([
       { org_id: CLUB, org_kind: 'club' },
       { org_id: COMPANY, org_kind: 'company' },
