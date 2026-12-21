@@ -183,7 +183,7 @@ export function OfferingFilter({
         </select>
         <button
           type="submit"
-          className="sr-only rounded-full px-4 font-semibold focus:not-sr-only focus:min-h-9 focus:bg-secondary"
+          className="sr-only rounded-full px-4 font-semibold focus:not-sr-only focus:min-h-9 focus:bg-secondary noscript:not-sr-only noscript:min-h-9 noscript:bg-secondary noscript:px-4"
         >
           {t('searchSubmit')}
         </button>

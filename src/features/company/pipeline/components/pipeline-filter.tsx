@@ -2,6 +2,7 @@ import { useTranslations } from 'next-intl';
 
 import { FilterAutoSubmit } from '@/components/koro/filter-auto-submit';
 import { panelEtiketClassName, panelSecimClassName } from '@/components/koro/panel/sayfa';
+import { SuzgecGonder } from '@/components/koro/suzgec-gonder';
 import { buttonVariants } from '@/components/ui/button';
 import { Link } from '@/i18n/navigation';
 
@@ -112,9 +113,7 @@ export function PipelineFilter({
             SORT_KEYS.map((value) => ({ value, label: t(`filter.sorts.${value}`) })),
           )
         : null}
-      <button type="submit" className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
-        {t('filter.apply')}
-      </button>
+      <SuzgecGonder>{t('filter.apply')}</SuzgecGonder>
       {hasPipelineFilters(filters) ? (
         <Link href={clearHref} className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
           {t('filter.clear')}

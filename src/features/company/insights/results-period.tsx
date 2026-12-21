@@ -2,7 +2,7 @@ import { useTranslations } from 'next-intl';
 
 import { FilterAutoSubmit } from '@/components/koro/filter-auto-submit';
 import { panelSecimClassName } from '@/components/koro/panel/sayfa';
-import { buttonVariants } from '@/components/ui/button';
+import { SuzgecGonder } from '@/components/koro/suzgec-gonder';
 import { PERIOD_PARAM, type StatsPeriod } from '@/features/stats/range';
 import { cn } from '@/lib/utils';
 
@@ -12,7 +12,8 @@ const DONEMLER = ['30', '7', '90'] as const satisfies readonly StatsPeriod[];
 /**
  * Sonuçlar sayfasının tek aracı (WEB-169; koro-design v1.2 `sonuclar.mjs` `donemSecici`): başlık satırının sağında
  * dönem seçici (Son 7/30/90 gün). Demografik filtre v1.2'de arayüzden kalktı. Bilinçli GET süzgeci (sunucu bileşeni):
- * JS açıkken seçim hemen uygulanır (`FilterAutoSubmit`), JS'siz "Uygula" düğmesi gönderir. Parametre kişisel değil.
+ * JS açıkken seçim hemen uygulanır (`FilterAutoSubmit`), "Uygula" yalnız JS'siz çizilir
+ * (`SuzgecGonder`, WEB-195). Parametre kişisel değil.
  */
 export function SonucDonemi({ period }: { period: StatsPeriod | 'ozel' }) {
   const t = useTranslations('company.insights');
@@ -40,9 +41,7 @@ export function SonucDonemi({ period }: { period: StatsPeriod | 'ozel' }) {
           </option>
         ))}
       </select>
-      <button type="submit" className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
-        {t('sonuclar.uygula')}
-      </button>
+      <SuzgecGonder>{t('sonuclar.uygula')}</SuzgecGonder>
     </form>
   );
 }

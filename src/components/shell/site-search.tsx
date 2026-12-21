@@ -46,11 +46,14 @@ export async function SiteSearch() {
         maxLength={listEventsQueryQMax}
         autoComplete="off"
         className={cn(
-          'h-12 w-full rounded-full border-[1.5px] border-input bg-card pr-4 pl-13 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-search-cancel-button]:hidden',
+          'h-12 w-full rounded-full border-[1.5px] border-input bg-card pr-4 pl-13 text-base text-foreground placeholder:text-muted-foreground lg:max-xl:pr-3 lg:max-xl:pl-11 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-search-cancel-button]:hidden',
           aramaGirdisiClass,
         )}
       />
-      <SearchIcon aria-hidden="true" className={cn(aramaSimgesiClass, 'left-4.5')} />
+      <SearchIcon
+        aria-hidden="true"
+        className={cn(aramaSimgesiClass, 'left-4.5 lg:max-xl:left-3.5')}
+      />
       <button type="submit" className={aramaGonderClass}>
         {t('submit')}
       </button>

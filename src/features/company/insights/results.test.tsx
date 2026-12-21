@@ -98,7 +98,7 @@ const tamMetin = (text: string) => (_: string, el: Element | null) =>
   el?.textContent === text && Array.from(el.children).every((c) => c.textContent !== text);
 
 describe('Sonuçlar v1.2 (WEB-169)', () => {
-  it('dönem seçici: yalnız dönem (GET `donem`), sıra 30/7/90, JS’siz Uygula; demografik alan yok', () => {
+  it('dönem seçici: yalnız dönem (GET `donem`), sıra 30/7/90; demografik alan ve (JS açıkken) Uygula yok', () => {
     renderWithProviders(<SonucDonemi period="7" />);
     const form = screen.getByRole('form', { name: S.donem });
     expect(form.getAttribute('method')).toBe('get');
@@ -106,7 +106,8 @@ describe('Sonuçlar v1.2 (WEB-169)', () => {
     expect(select.name).toBe('donem');
     expect(select.value).toBe('7');
     expect(Array.from(select.options).map((o) => o.value)).toEqual(['30', '7', '90']);
-    expect(within(form).getByRole('button', { name: S.uygula })).toBeTruthy();
+    // WEB-195: "Uygula" yalnız `<noscript>`te (`suzgec-gonder.test.tsx`).
+    expect(within(form).queryByRole('button')).toBeNull();
     expect(within(form).getAllByRole('combobox')).toHaveLength(1);
   });
 

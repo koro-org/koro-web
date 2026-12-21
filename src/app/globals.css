@@ -1306,6 +1306,27 @@
 }
 
 /*
+ * Metin alanı olan süzgecin "Uygula" düğmesi (`SuzgecMetinGonder`, WEB-195): JS açıkken seçimler hemen uygulanır,
+ * düğme yalnız uygulanacak metin varken görünür. Gizliyken de formun gönder düğmesidir (Enter) ve klavyeyle bulunur.
+ * `scripting` sorgusunu tanımayan tarayıcıda hep görünür.
+ */
+@media (scripting: enabled) {
+  form:not(:has(input:is([type='search'], [type='text']):not(:placeholder-shown)))
+    [data-slot='suzgec-metin-gonder']:not([data-aktif], :focus-visible) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border-width: 0;
+  }
+}
+
+/*
  * Panel yan menüsü (WEB-142): kısa ekranda liste kayar; kalan öğe olduğunu kenardaki ince, çizgi renginde iz söyler.
  * İlk iki katman içerikle birlikte kayar ve uçta izi örter (betiksiz); renk menünün zemini.
  */
