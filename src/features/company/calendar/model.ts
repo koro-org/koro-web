@@ -30,7 +30,7 @@ import { listCompanyCalendarQueryCityMax } from '@/lib/api/generated/zod/pipelin
  * Şirket paneli etkinlik takvimi (WEB-186; tasarım `docs/design/sirket-takvim-takip-2026-12-21.md` §6.2). Saf: adres
  * okuma, görünüm penceresi (ay 42 gün, hafta 7 gün, liste ayın günleri), günlere gruplama ve gezinme adresleri. Günler
  * Türkiye saatinde (`listCompanyCalendar`'ın `from`/`to` yorumu da Europe/Istanbul). Veri WEB-188'den beri tek uçtan:
- * BE-287 `listCompanyCalendar` (kulüp ve üniversitelerin herkese açık, yayımlanmış ya da bitmiş etkinlikleri; takip
+ * BE-287 `listCompanyCalendar` (kulüp ve üniversitelerin herkese açık, yayımlanmış ya da bitmiş etkinlikleri; izleme
  * işareti, yöneticide sponsor ve paket işaretleri).
  */
 export const CALENDAR_TIME_ZONE = 'Europe/Istanbul';
@@ -39,7 +39,7 @@ export const CALENDAR_TIME_ZONE = 'Europe/Istanbul';
 export const VIEW_PARAM = 'gorunum';
 export const CALENDAR_DATE_PARAM = 'tarih';
 export const SELECTED_PARAM = 'secili';
-/** "Yalnız takiptekiler" (WEB-187): şirketin takip kaydı olan etkinlikler (WEB-188: Go süzer, `tracked=true`). */
+/** "Yalnız izlenenler" (WEB-187): şirketin izleme kaydı olan etkinlikler (WEB-188: Go süzer, `tracked=true`). */
 export const TRACKED_PARAM = 'takipte';
 
 export const CALENDAR_VIEWS = ['ay', 'hafta', 'liste'] as const;
@@ -50,7 +50,7 @@ export const CELL_LIMIT = 3;
 
 /**
  * Takvim süzgeçleri (Go `listCompanyCalendar` alanları; `club` kulüp adı, sunucuda düzenleyen org kimliklerine
- * çevrilir: `host_org_id`). Aşama süzgeci yalnız takipteki etkinlikleri getirir (Go `stage`).
+ * çevrilir: `host_org_id`). Aşama süzgeci yalnız izlenen etkinlikleri getirir (Go `stage`).
  */
 export type CalendarFilters = {
   university_id?: string;
@@ -58,9 +58,9 @@ export type CalendarFilters = {
   category?: ListCompanyCalendarCategory;
   format?: ListCompanyCalendarFormat;
   city?: string;
-  /** Yalnız takiptekiler (Go `tracked=true`). */
+  /** Yalnız izlenenler (Go `tracked=true`). */
   tracked?: '1';
-  /** Takip aşaması (Go `stage`; yalnız takiptekiler). */
+  /** İzleme aşaması (Go `stage`; yalnız izlenenler). */
   stage?: PipelineStage;
 };
 
@@ -215,7 +215,7 @@ export type CalendarEvent = {
   hasOpenOfferings?: boolean;
 };
 
-/** Takvim yanıtının bir öğesi → etkinlik ve (varsa) takip özeti. Go yalnız gösterilecekleri verir. */
+/** Takvim yanıtının bir öğesi → etkinlik ve (varsa) izleme özeti. Go yalnız gösterilecekleri verir. */
 export function toCalendarEvent(entry: PipelineCalendarEntryDTO): {
   event: CalendarEvent;
   tracking?: TrackingSummary;

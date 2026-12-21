@@ -59,7 +59,7 @@ import { NoteComposer, PipelineFieldsForm, StaleBand } from './pipeline-forms';
 export const TIMELINE_PAGE_SIZE = 25;
 
 /**
- * Takip kartı ayrıntısı (WEB-187; tasarım §6.3, D2): solda not yazma ve birleşik zaman çizelgesi (notlar + geçmiş,
+ * İzleme kaydı ayrıntısı (WEB-187; tasarım §6.3, D2): solda not yazma ve birleşik zaman çizelgesi (notlar + geçmiş,
  * yeniden eskiye), sağda kaydın alanları (`If-Match`; 412 → bayat bandı + "Güncel hâlini yükle"), etkinlik kartı
  * (silinmiş/iptal bandı), Siparişler (WEB-188, BE-288: yalnız yöneticide gelir; ödenmiş sipariş varsa ve kayıt
  * açıksa "Anlaşıldı olarak işaretle" önerisi, `If-Match`), kulüple yazışma (WEB-189: talebin durumu ya da "Kulübe yaz";

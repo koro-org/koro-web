@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import { createContext, type ReactNode, useContext } from 'react';
 
@@ -37,7 +38,11 @@ export function Located({ children }: { children: (url: NavUrl) => ReactNode }) 
   return children({ pathname, search });
 }
 
-/** Öğenin sekme şeridi (koro-design v1.2 `p2-ust-sekmeler`, alt çizgili): sekme sayfasında ve ayrıntısında. */
+/**
+ * Öğenin sekme şeridi (koro-design v1.2 `p2-ust-sekmeler`, alt çizgili): sekme sayfasında ve ayrıntısında. Bölümle aynı
+ * adı taşıyan ilk sekme "Tümü" yazılır (WEB-200: "Duyurular" altında "Duyurular" tekrar etmez). Yalnız şeritte: menü
+ * verisinde sekmenin adı değişmez, konum ve ⌘K araması bölümün adını gösterir.
+ */
 function SectionTabs({
   location,
   active,
@@ -47,17 +52,19 @@ function SectionTabs({
   active: string;
   detail: boolean;
 }) {
+  const t = useTranslations('panel');
+  const { item } = location;
   return (
     <LinkTabs
-      label={location.item.label}
+      label={item.label}
       value={active}
       current={detail ? 'true' : 'page'}
       section
       className="mb-0"
-      items={(location.item.tabs ?? []).map((tab) => ({
+      items={(item.tabs ?? []).map((tab, index) => ({
         value: tab.key,
         href: tab.href,
-        label: tab.label,
+        label: index === 0 && tab.label === item.label ? t('allTab') : tab.label,
       }))}
     />
   );

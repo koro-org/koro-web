@@ -2,7 +2,7 @@ import type { PipelineItemDTO } from '@/lib/api/generated/model';
 
 const CLUB = '0192f0a4-2222-7000-8000-000000000001';
 
-/** Takip kaydı örneği (WEB-187 testleri): `n` kimliğin son hanesi ve etkinlik adı. */
+/** İzleme kaydı örneği (WEB-187 testleri): `n` kimliğin son hanesi ve etkinlik adı. */
 export function pipelineItem(n: number, over: Partial<PipelineItemDTO> = {}): PipelineItemDTO {
   return {
     item_id: `0192f0a4-4444-7000-8000-00000000000${n}`,

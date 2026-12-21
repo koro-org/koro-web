@@ -16,7 +16,7 @@ import {
   suggestsWon,
 } from './model';
 
-describe('takip modeli (WEB-187)', () => {
+describe('izleme modeli (WEB-187)', () => {
   it('adres: varsayılan Pano; aşama ve sıra yalnız listede; gecikmis=1 = adim=gecikmis; bilinmeyen yok sayılır', () => {
     expect(readPipelineParams({})).toEqual({ view: 'pano', filters: {} });
     expect(

@@ -179,10 +179,7 @@ test('kulüpte de Bildirim geçmişi sekmesi yok; eski adresler listeye ve çekm
       name: tr.org.nav.items.posts,
       exact: true,
     });
-    await expect(strip.getByRole('link')).toHaveText([
-      tr.org.nav.tabs.posts,
-      tr.org.nav.tabs.segments,
-    ]);
+    await expect(strip.getByRole('link')).toHaveText([tr.panel.allTab, tr.org.nav.tabs.segments]);
   }
 });
 

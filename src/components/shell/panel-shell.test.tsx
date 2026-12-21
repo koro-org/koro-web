@@ -394,6 +394,50 @@ describe('PanelShell', () => {
     expect((await screen.findByRole('dialog')).getAttribute('data-density')).toBe('panel');
   });
 
+  it('bölümle aynı adlı ilk sekme şeritte "Tümü"; konum ve ⌘K bölümün adını gösterir (WEB-200)', async () => {
+    const posts: PanelNav = {
+      groups: [
+        {
+          key: 'main',
+          items: [
+            {
+              key: 'posts',
+              href: '/sirket/1/duyurular',
+              label: 'Duyurular',
+              icon: 'megaphone',
+              tabs: [
+                { key: 'companyPosts', href: '/sirket/1/duyurular', label: 'Duyurular' },
+                { key: 'segments', href: '/sirket/1/duyurular/kitleler', label: 'Kitleler' },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    nav.pathname = '/sirket/1/duyurular';
+    const user = userEvent.setup();
+    renderWithProviders(
+      <PanelShell nav={posts} brand={null} userMenu={null}>
+        <main id="main">
+          <PanelBaslik>Duyurular</PanelBaslik>
+        </main>
+      </PanelShell>,
+    );
+    const strip = screen.getByRole('navigation', { name: 'Duyurular' });
+    expect(
+      within(strip)
+        .getAllByRole('link')
+        .map((a) => a.textContent),
+    ).toEqual(['Tümü', 'Kitleler']);
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Duyurular');
+    expect(within(screen.getByRole('banner')).queryByText('Tümü')).toBeNull();
+    expect(within(screen.getByRole('banner')).getByText('Duyurular')).toBeTruthy();
+    await user.keyboard('{Control>}k{/Control}');
+    const dialog = await screen.findByRole('dialog', { name: 'Hızlı arama' });
+    expect(within(dialog).getAllByRole('option')[0]!.textContent).toBe('Duyurular');
+    expect(within(dialog).queryByText('Tümü')).toBeNull();
+  });
+
   it('aynı yolda sorgulu sekme seçiliyken şeritte o sekme işaretli (WEB-096 "Bekleyen")', () => {
     const members: PanelNav = {
       groups: [

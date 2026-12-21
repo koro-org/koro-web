@@ -62,6 +62,16 @@ const SECTIONS: readonly [name: string, first: string, session?: string][] = [
   [admin.settings, '/admin/platform-rolleri'],
 ];
 
+/** İlk sekmesi bölümle aynı adı taşıyan, şeritte "Tümü" yazan bölümler (WEB-200). */
+const ALL_TAB_SECTIONS: readonly string[] = [
+  `${company}/duyurular`,
+  `${club}/etkinlikler`,
+  `${club}/uyeler`,
+  `${club}/duyurular`,
+  '/admin/kuruluslar',
+  '/admin/finans/odemeler',
+];
+
 /**
  * Ayrıntı sayfaları: bölümün adı, listesi (seçili sekme) ve kayıt. Org panelinde kayıt kimliği yerine org'un kimliği
  * (`e2e/routes.ts`: taklit sahipliği ona çevirir).
@@ -182,6 +192,17 @@ test.describe('sekme değişince başlık ve sekmeler yerinde kalır', () => {
           hrefs = await hrefsOf(strip);
           expect(hrefs.length, `${name}: sekmeler`).toBeGreaterThan(1);
           expect(hrefs[0]).toBe(first);
+          // Bölümün adı sekmede yinelenmez (WEB-200): yerine "Tümü" yazar; sayfada ikinci "Tümü" sekmesi yok, belge
+          // başlığı bölümün adıyla kalır.
+          await expect(strip.getByRole('link', { name, exact: true })).toHaveCount(0);
+          const all = { name: tr.panel.allTab, exact: true };
+          if (ALL_TAB_SECTIONS.includes(first)) {
+            await expect(strip.getByRole('link', all)).toHaveAttribute('aria-current', 'page');
+            await expect(main.getByRole('link', all)).toHaveCount(1);
+            await expect(page).toHaveTitle(new RegExp(`^${name}`));
+          } else {
+            await expect(strip.getByRole('link', all)).toHaveCount(0);
+          }
         }
         for (const width of WIDTHS) {
           await page.setViewportSize({ width, height: 900 });

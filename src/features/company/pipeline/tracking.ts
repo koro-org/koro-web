@@ -3,7 +3,7 @@ import type { PipelineItemDTO, PipelineTrackingDTO } from '@/lib/api/generated/m
 import type { PipelineStage } from './model';
 
 /**
- * Takvimdeki etkinliğin takip özeti (WEB-187; WEB-188'den beri takvim yanıtının `tracking`'i): kaydın kimliği, aşaması,
+ * Takvimdeki etkinliğin izleme özeti (WEB-187; WEB-188'den beri takvim yanıtının `tracking`'i): kaydın kimliği, aşaması,
  * sorumlunun görünen adı ("Ayşe K."), sonraki adım günü ve gecikmiş mi.
  */
 export type TrackingSummary = {

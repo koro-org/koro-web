@@ -23,7 +23,7 @@ import { INQUIRY_FORM_ID, InquiryForm, type InquiryTarget } from './inquiry-form
 type Current = ClubInquiryDTO | null;
 
 /**
- * Şirketin "Kulübe yaz" bölümü (WEB-189): takvimin etkinlik panelinde ve takip kaydında. Yalnız yazışma açıkken çizilir
+ * Şirketin "Kulübe yaz" bölümü (WEB-189): takvimin etkinlik panelinde ve izleme kaydında. Yalnız yazışma açıkken çizilir
  * (çağıran karar verir). Sırayla: kulübü Koro'da yöneten yoksa nedeni; açık talep varsa durumu ve bağlantısı (ikinci
  * talep açılmaz); kapanmış talep varsa durumu ve "Yeniden yaz"; yoksa düğme. Form yerinde açılır.
  *

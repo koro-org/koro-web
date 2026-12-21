@@ -6,7 +6,7 @@ import { aramaTaslagi } from './arama-taslagi';
 
 /**
  * JS açıkken filtre çubuğunun satır içi `<select data-auto-submit>`'leri seçilince (ve `data-auto-submit`'li onay
- * kutuları değişince, WEB-187 "Yalnız takiptekiler") formu gönderir (DS `Cip`: "Uygula"
+ * kutuları değişince, WEB-187 "Yalnız izlenenler") formu gönderir (DS `Cip`: "Uygula"
  * yok). JS'siz form aynı kalır ("Ara" düğmesi). Kendisi görünmez bir işaretçidir, formu `closest('form')` ile bulur.
  * `dropEmpty`: boş alanlar ("Tüm …" seçimi, boş arama) adrese yazılmaz (`?ara=x&sehir=&tur=` yerine `?ara=x`).
  * `draft`: başka formdaki arama kutusunda yazılmış ama gönderilmemiş metin bu formun gönderimine girer (filtre

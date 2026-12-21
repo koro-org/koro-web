@@ -8,7 +8,7 @@ import { EXPORT_FILE_NAME } from './pipeline';
 import { expect, loadedMain, test } from './test';
 
 /**
- * WEB-187: şirket paneli › Etkinlikler › Takip. Takvimde bugünkü "Bahar Kariyer Günü"nü takibe al → Takip panosunda
+ * WEB-187: şirket paneli › Etkinlikler › İzlenenler. Takvimde bugünkü "Bahar Kariyer Günü"nü izlemeye al → İzlenenler panosunda
  * İlgileniliyor'da gör → klavyeyle ("Aşamayı değiştir" menüsü) Görüşülüyor'a taşı → kartı aç, Telefon notu ekle →
  * zaman çizelgesinde not ve aşama değişikliği. Taklit durumludur (`e2e/pipeline.ts`): başta tek kayıt var ("Yapay
  * Zekâ Paneli", Talep iletildi, sonraki adımı gecikmiş). Her durumda axe (WCAG 2.2 AA) kritik/ciddi/orta ihlal 0.
@@ -54,10 +54,10 @@ async function expectNoAxeViolations(page: Page, label: string) {
 test.describe('geniş ekran', () => {
   test.use({ viewport: { width: 1280, height: 900 } });
 
-  test('takibe al → panoda gör → klavyeyle aşama değiştir → not ekle → zaman çizelgesi', async ({
+  test('izlemeye al → panoda gör → klavyeyle aşama değiştir → not ekle → zaman çizelgesi', async ({
     page,
   }) => {
-    // 1. Takvim: bugünkü etkinliğin yan panelinde "Takibe al".
+    // 1. Takvim: bugünkü etkinliğin yan panelinde "İzlemeye al".
     await page.goto(`${COMPANY}/etkinlikler?gorunum=liste`);
     let main = await loadedMain(page);
     await main.getByRole('link', { name: EVENT }).click();
@@ -70,17 +70,17 @@ test.describe('geniş ekran', () => {
     await expect(panel.getByText(T.notes.kvkk)).toBeVisible();
     const card = panel.getByRole('link', { name: T.tracking.openCard });
     await expect(card).toBeVisible();
-    await expectNoAxeViolations(page, 'yan panel takip');
+    await expectNoAxeViolations(page, 'yan panel izleme');
     await page.keyboard.press('Escape');
 
-    // WEB-188: "Yalnız takiptekiler" ve aşama süzgecini Go uygular; takibe alınan etkinlik çip/kartta aşamasıyla.
+    // WEB-188: "Yalnız izlenenler" ve aşama süzgecini Go uygular; izlemeye alınan etkinlik çip/kartta aşamasıyla.
     await page.goto(`${COMPANY}/etkinlikler?gorunum=liste&takipte=1&asama=interested`);
     main = await loadedMain(page);
     const trackedRow = main.getByRole('article').filter({ hasText: EVENT });
     await expect(trackedRow.getByText(T.stages.interested)).toBeVisible();
     await expect(main.getByRole('article')).toHaveCount(1);
 
-    // 2. Takip sekmesi: pano, İlgileniliyor sütununda kart.
+    // 2. İzlenenler sekmesi: pano, İlgileniliyor sütununda kart.
     await page.goto(`${COMPANY}/etkinlikler/takip`);
     main = await loadedMain(page);
     await expect(
@@ -143,7 +143,7 @@ test.describe('geniş ekran', () => {
     await main.getByRole('button', { name: T.export.action }).click();
     expect((await download).suggestedFilename()).toBe(EXPORT_FILE_NAME);
 
-    // 6. Kaydı sil (onay penceresi): Takip'e döner, kayıt panoda yok. Taklit başlangıç hâline döner (yinelemeler).
+    // 6. Kaydı sil (onay penceresi): İzlenenler'e döner, kayıt panoda yok. Taklit başlangıç hâline döner (yinelemeler).
     await row.getByRole('link', { name: EVENT }).click();
     await expect(page).toHaveURL(DETAIL);
     await expect(page.getByRole('heading', { level: 1, name: EVENT })).toBeVisible();

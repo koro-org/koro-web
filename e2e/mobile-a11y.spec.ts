@@ -1046,9 +1046,9 @@ test.describe('oturumlu', () => {
     await expect(
       pendingBox.getByRole('link', { name: /^Teslim bekleyen 1 kalem · son 30 gün/ }),
     ).toHaveAttribute('href', /\/siparisler\?teslim=pending&baslangic=\d{4}-\d{2}-\d{2}&bitis=/);
-    // WEB-188: takip adımları satırı, bugünün adımları listesine.
+    // WEB-188: zamanı gelen adımlar satırı, bugünün adımları listesine.
     await expect(
-      pendingBox.getByRole('link', { name: 'Zamanı gelen 2 takip adımı', exact: true }),
+      pendingBox.getByRole('link', { name: 'Zamanı gelen 2 adım', exact: true }),
     ).toHaveAttribute(
       'href',
       `/sirket/${COMPANY_ID}/etkinlikler/takip?gorunum=liste&adim=bugun&sirala=sonraki-adim`,

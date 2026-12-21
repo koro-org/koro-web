@@ -25,7 +25,7 @@ import { isUuid } from '@/lib/ids';
 export const generateMetadata = companyTitle('pipelineItem');
 
 /**
- * Takip kartı ayrıntısı (WEB-187; tasarım §6.3, D2): `getPipelineItem` ETag'iyle (düzenleme `If-Match`), zaman
+ * İzleme kaydı ayrıntısı (WEB-187; tasarım §6.3, D2): `getPipelineItem` ETag'iyle (düzenleme `If-Match`), zaman
  * çizelgesinin ilk sayfası ve sorumlu seçenekleri (şirketin aktif panel üyeleri). Başka şirketin ya da olmayan kayıt
  * Go'da 404 → sayfa bulunamadı. Silme düğmesi kaydı açan kişiye ve yöneticiye görünür (ipucu; Go denetler).
  */

@@ -12,14 +12,14 @@ import { type CalendarEvent, type CalendarFilters, toCalendarEvent } from '../mo
 
 export type CalendarData = {
   events: CalendarEvent[];
-  /** Etkinlik kimliği → takip özeti (yalnız takiptekiler). */
+  /** Etkinlik kimliği → izleme özeti (yalnız izlenenler). */
   tracking: Record<string, TrackingSummary>;
   truncated: boolean;
 };
 
 /**
  * Pencerenin etkinlikleri tek istekte (WEB-188; BE-287 `listCompanyCalendar`, `from`/`to` Türkiye günleri, iki uç
- * dahil, en çok 62 gün): takip işareti, yöneticide sponsor ve paket işaretleri aynı yanıtta. Go 500 etkinlikte keser
+ * dahil, en çok 62 gün): izleme işareti, yöneticide sponsor ve paket işaretleri aynı yanıtta. Go 500 etkinlikte keser
  * (`truncated`: "üniversite ya da kategoriyle daraltın"); imleç yok. Oturumlu, önbelleksiz okuma (`fetchMine`): panel
  * kodunda "use cache" yok. Kulüp süzgeci adı `listClubs` ile org kimliklerine çevrilir (`host_org_id`, public liste
  * kalıbı); eşleşen kulüp yoksa liste boş. Go 4xx'i (ör. geçersiz süzgeç) sayfa hata sınırına gider.

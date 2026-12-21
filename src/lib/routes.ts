@@ -317,7 +317,7 @@ function companyPanelPaths(home: string) {
   const clubInquiries = `${conversations}/kulupler`;
   return {
     // Etkinlik takvimi (WEB-186; tasarım `sirket-takvim-takip` §6.1): kulüp ve üniversite etkinlikleri ay, hafta ve
-    // liste görünümünde. Takip kayıtları (WEB-187) bu yolun altında: pano/liste ve kart ayrıntısı.
+    // liste görünümünde. İzleme kayıtları (WEB-187) bu yolun altında: pano/liste ve kart ayrıntısı.
     calendar: `${home}/etkinlikler`,
     pipeline: `${home}/etkinlikler/takip`,
     pipelineItem: (itemId: string) => `${home}/etkinlikler/takip/${itemId}`,

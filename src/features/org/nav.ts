@@ -201,7 +201,7 @@ const ORG_NAV: Record<PanelKind, KindNav> = {
   company: {
     items: [
       HOME,
-      // Etkinlik takvimi (WEB-186; tasarım `sirket-takvim-takip` §6.1 A): Düz 8 → 9, işe alım da görür. Takip sekmesi
+      // Etkinlik takvimi (WEB-186; tasarım `sirket-takvim-takip` §6.1 A): Düz 8 → 9, işe alım da görür. İzlenenler sekmesi
       // WEB-187'de eklenir (BE-286 sözleşmesi); o zamana dek tek sekme, şerit yok.
       { key: 'events', icon: 'calendar', tabs: ['companyCalendar', 'pipeline'] },
       RESULTS,

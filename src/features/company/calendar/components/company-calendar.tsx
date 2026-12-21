@@ -38,7 +38,7 @@ export function CompanyCalendar({
   period: { start: string; end: string };
   today: string;
   events: readonly CalendarEvent[];
-  /** Etkinlik kimliği → takip özeti (WEB-187). */
+  /** Etkinlik kimliği → izleme özeti (WEB-187). */
   tracking: Readonly<Record<string, TrackingSummary>>;
   selectedId?: string;
   admin: boolean;
@@ -51,7 +51,7 @@ export function CompanyCalendar({
   labelledBy: string;
 }) {
   const [selected, setSelected] = useState(selectedId);
-  // Takip özeti: panelde "Takibe al" ya da aşama değişince yerinde güncellenir (çipteki işaret).
+  // İzleme özeti: panelde "İzlemeye al" ya da aşama değişince yerinde güncellenir (çipteki işaret).
   const [tracking, setTracking] = useState(initialTracking);
   const [trackingSource, setTrackingSource] = useState(initialTracking);
   if (trackingSource !== initialTracking) {

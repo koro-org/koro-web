@@ -424,8 +424,8 @@
       "conversations": "Konuşmalar",
       "conversation": "Konuşma",
       "calendar": "Etkinlikler",
-      "pipeline": "Takip",
-      "pipelineItem": "Takip kaydı",
+      "pipeline": "İzlenenler",
+      "pipelineItem": "İzleme kaydı",
       "clubInquiries": "Kulüplerle yazışmalar",
       "clubInquiry": "Talep"
     },
@@ -598,7 +598,7 @@
         "orders_awaiting_payment": "Ödeme bekleyen <n>{sayi}</n> sipariş",
         "deliveries_to_confirm": "Teslimi onaylanacak <n>{sayi}</n> kalem",
         "deliveries_pending": "Teslim bekleyen <n>{sayi}</n> kalem · son 30 gün",
-        "pipeline_due": "Zamanı gelen <n>{sayi}</n> takip adımı",
+        "pipeline_due": "Zamanı gelen <n>{sayi}</n> adım",
         "membership_requests": "Kararını bekleyen <n>{sayi}</n> üyelik isteği",
         "event_suggestions": "İncelenecek <n>{sayi}</n> etkinlik önerisi",
         "orders_to_deliver": "Teslim edilecek <n>{sayi}</n> sipariş",
@@ -1125,8 +1125,8 @@
         "city": "Şehir",
         "format": "Biçim",
         "allFormats": "Tüm biçimler",
-        "tracked": "Yalnız takiptekiler",
-        "stage": "Takip aşaması",
+        "tracked": "Yalnız izlenenler",
+        "stage": "Aşama",
         "allStages": "Tüm aşamalar"
       },
       "panel": {
@@ -1154,18 +1154,18 @@
       }
     },
     "pipeline": {
-      "title": "Takip",
-      "back": "Takibe dön",
-      "itemTitle": "Takip kaydı",
+      "title": "İzlenenler",
+      "back": "İzlenenlere dön",
+      "itemTitle": "İzleme kaydı",
       "viewLabel": "Görünüm",
       "views": {
         "pano": "Pano",
         "liste": "Liste"
       },
-      "empty": "Henüz takipte etkinlik yok.",
-      "emptyBody": "Takvimde bir etkinliğe tıkla, sonra “Takibe al” düğmesine bas.",
+      "empty": "Henüz izlediğin etkinlik yok.",
+      "emptyBody": "Takvimde bir etkinliğe tıkla, sonra “İzlemeye al” düğmesine bas.",
       "toCalendar": "Takvime git",
-      "noResults": "Bu filtrelere uyan takip kaydı yok.",
+      "noResults": "Bu filtrelere uyan izleme kaydı yok.",
       "overdue": "gecikmiş",
       "eventDeleted": "Etkinlik silindi",
       "eventCancelled": "Etkinlik iptal edildi",
@@ -1292,13 +1292,13 @@
       "delete": {
         "hint": "Kaydı silmek notlarını ve geçmişini de siler.",
         "action": "Kaydı sil",
-        "title": "Takip kaydı silinsin mi?",
+        "title": "İzleme kaydı silinsin mi?",
         "body": "Kayıt, notları ve geçmişiyle birlikte kalıcı olarak silinir. Bu işlem geri alınamaz.",
         "confirm": "Kaydı sil",
         "cancel": "Vazgeç"
       },
       "filter": {
-        "label": "Takip kayıtlarını filtrele",
+        "label": "İzleme kayıtlarını filtrele",
         "assignee": "Sorumlu",
         "everyone": "Herkes",
         "assignees": {
@@ -1324,7 +1324,7 @@
         "clear": "Filtreleri temizle"
       },
       "list": {
-        "caption": "Takip kayıtları",
+        "caption": "İzleme kayıtları",
         "none": "Yok",
         "columns": {
           "title": "Etkinlik / kuruluş",
@@ -1336,16 +1336,16 @@
         }
       },
       "tracking": {
-        "title": "Takip",
-        "start": "Takibe al",
-        "starting": "Takibe alınıyor…",
+        "title": "İzleme",
+        "start": "İzlemeye al",
+        "starting": "İzlemeye alınıyor…",
         "startHint": "Sorumlu: sen · Aşama: İlgileniliyor",
-        "loading": "Takip kaydı yükleniyor",
+        "loading": "İzleme kaydı yükleniyor",
         "assignee": "Sorumlu: {name}",
         "unassigned": "Sorumlu yok",
         "quickNote": "Hızlı not",
-        "openCard": "Takip kaydını aç",
-        "trackedAs": "Takipte: {stage}"
+        "openCard": "İzleme kaydını aç",
+        "trackedAs": "İzleniyor: {stage}"
       },
       "overdueStep": "Adım gecikti",
       "export": {
@@ -3939,9 +3939,9 @@
     "pipeline": {
       "assignee_not_member": "Sorumlu, şirket ekibinden biri olmalı.",
       "empty_patch": "Bir değişiklik yapmadın.",
-      "event_not_trackable": "Bu etkinlik takibe alınamaz (taslak ya da iptal edilmiş).",
-      "host_not_trackable": "Bu kuruluş takibe alınamaz.",
-      "item_exists": "Bu etkinlik zaten takipte.",
+      "event_not_trackable": "Bu etkinlik izlemeye alınamaz (taslak ya da iptal edilmiş).",
+      "host_not_trackable": "Bu kuruluş izlemeye alınamaz.",
+      "item_exists": "Bu etkinlik zaten izleniyor.",
       "lost_reason_stage": "Vazgeçme nedeni yalnız Vazgeçildi aşamasında seçilir.",
       "export_too_large": "2000’den fazla kayıt var. Filtreyi daraltıp yeniden dene."
     }
@@ -4740,7 +4740,7 @@
       "message": "Mesaj",
       "limits": {
         "messages": "Yanıt gelene kadar en çok 3 mesaj yazabilirsin; bu mesaj da sayılır.",
-        "event": "Bir etkinlik için aynı anda tek talebin olabilir. Etkinlik Takip’e de eklenir.",
+        "event": "Bir etkinlik için aynı anda tek talebin olabilir. Etkinlik İzlenenler’e de eklenir.",
         "host": "Bir kuruluşa etkinlik belirtmeden aynı anda tek talep gönderebilirsin.",
         "daily": "Şirketin günde en çok 20 talep gönderebilir."
       },
@@ -4833,7 +4833,7 @@
         "clubClaims": "Kulüp sahiplenme başvuruları",
         "clubs": "Kulüpler",
         "companyCalendar": "Takvim",
-        "pipeline": "Takip",
+        "pipeline": "İzlenenler",
         "clubInquiries": "Kulüpler",
         "receivedInquiries": "Talepler"
       },
@@ -5139,7 +5139,7 @@
   "members": {
     "title": "Üyeler",
     "statusFilter": "Duruma göre",
-    "allStatuses": "Tümü",
+    "allStatuses": "Tüm durumlar",
     "filters": {
       "pending": "Üyelik istekleri",
       "active": "Üyeler"
@@ -5236,7 +5236,7 @@
       "title": "Etkinlikler",
       "new": "Yeni etkinlik",
       "statusFilter": "Duruma göre",
-      "allStatuses": "Tümü",
+      "allStatuses": "Tüm durumlar",
       "empty": "Etkinlik yok."
     },
     "nav": {
@@ -5838,7 +5838,7 @@
       "new": "Yeni duyuru",
       "newTargeted": "Hedefli duyuru (üyelere)",
       "statusFilter": "Duruma göre filtrele",
-      "allStatuses": "Tümü",
+      "allStatuses": "Tüm durumlar",
       "empty": "Henüz duyuru yok.",
       "kind": "Tür",
       "status": "Durum",
@@ -10320,6 +10320,7 @@
   "panel": {
     "sidebar": "Yan menü",
     "nav": "Panel menüsü",
+    "allTab": "Tümü",
     "menu": "Menü",
     "search": "Ara",
     "collapse": "Menüyü daralt",

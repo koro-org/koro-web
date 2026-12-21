@@ -41,10 +41,10 @@ const withQuery = (path: string, query: Record<string, string>) => {
 };
 
 /**
- * Şirket paneli › Etkinlikler › Takip (WEB-187; tasarım `sirket-takvim-takip-2026-12-21.md` §6.3): takip kayıtları
+ * Şirket paneli › Etkinlikler › İzlenenler (WEB-187; tasarım `sirket-takvim-takip-2026-12-21.md` §6.3): izleme kayıtları
  * Pano (beş aşama sütunu, klavyeyle "Aşamayı değiştir") ya da Liste (`?gorunum=liste`, `DataTable`) görünümünde;
  * süzgeçler Sorumlu, Sonraki adım ve listede Aşama, Sıralama. İşe alım rolü de görür (K1). Kayıt varken başlıkta
- * "Excel'e aktar (CSV)" (WEB-188, BE-287 `exportPipelineItems`; aynı süzgeçlerle). Boş: "Henüz takipte etkinlik yok" +
+ * "Excel'e aktar (CSV)" (WEB-188, BE-287 `exportPipelineItems`; aynı süzgeçlerle). Boş: "Henüz izlediğin etkinlik yok" +
  * Takvime git; süzgeç sonucu boş: `FiltreBos`.
  */
 export default async function Page({
