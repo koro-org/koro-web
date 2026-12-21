@@ -5,11 +5,9 @@ import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 
 import { Ikincil, PanelBaslik, PanelSayfa } from '@/components/koro/panel/panel-p2';
-import { buttonVariants } from '@/components/ui/button';
 import { fetchMine } from '@/features/me/server/fetch';
 import { ORG_PAGE_SIZE } from '@/features/org/list';
 import type { OrgContext } from '@/features/org/server/context';
-import { Link } from '@/i18n/navigation';
 import {
   getGetOrgPayoutUrl,
   getListOrgPayoutsUrl,
@@ -37,15 +35,7 @@ export async function renderSellerPayouts(ctx: OrgContext): Promise<ReactNode> {
   return (
     <main id="main">
       <PanelSayfa genis>
-        <PanelBaslik
-          sag={
-            <Link className={buttonVariants({ variant: 'outline' })} href={ctx.paths.payments}>
-              {t('paymentsLink')}
-            </Link>
-          }
-        >
-          {t('title')}
-        </PanelBaslik>
+        <PanelBaslik>{t('title')}</PanelBaslik>
         <Ikincil>{t('intro')}</Ikincil>
         <PayoutListView
           orgId={ctx.orgId}

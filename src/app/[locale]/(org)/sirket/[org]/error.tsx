@@ -1,6 +1,6 @@
 'use client';
 
-import { RouteError } from '@/components/route-error';
+import { PanelRotaHatasi } from '@/components/koro/panel/rota-hatasi';
 
-/** Kurum paneli sayfalarının hata sınırı: kabuğun (`OrgShell`) içinde kalır, menü görünür (WEB-096). */
-export default RouteError;
+/** Kurum paneli sayfalarının hata sınırı (WEB-096): kabuğun içinde kalır; başlık, sekmeler ve menü yerinde. */
+export default PanelRotaHatasi;

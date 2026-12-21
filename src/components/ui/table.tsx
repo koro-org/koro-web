@@ -103,7 +103,7 @@ export function TableRowHeader({ className, ...props }: ComponentProps<'th'>) {
     <th
       scope="row"
       className={cn(
-        'block min-w-0 text-start font-semibold md:table-cell md:px-3 md:py-2 md:align-top',
+        'block min-w-0 text-start font-semibold md:table-cell md:min-w-32 md:px-3 md:py-2 md:align-top',
         'md:panel:h-14 md:panel:border-t md:panel:align-middle',
         className,
       )}

@@ -1,7 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
-import { LinkRow } from '@/components/ui/link-row';
+import { PanelBaslik, PanelSayfa } from '@/components/koro/panel/panel-p2';
 import { companyTitle } from '@/features/company/metadata';
 import { companyAdminHint } from '@/features/company/roles';
 import { EvidenceFile } from '@/features/files/components/evidence-file';
@@ -15,7 +15,6 @@ import {
 import { RefundRequestSummary } from '@/features/refund-requests/components/refund-request-summary';
 import { isWaitingRefundRequest } from '@/features/refund-requests/model';
 import { loadBuyerRefundRequest } from '@/features/refund-requests/server/load';
-import { Link } from '@/i18n/navigation';
 import { isUuid } from '@/lib/ids';
 
 export const generateMetadata = companyTitle('refundRequest');
@@ -38,40 +37,41 @@ export default async function Page({ params }: OrgRouteParams<{ talep: string }>
     const admin = companyAdminHint(ctx.role);
     return (
       <main id="main">
-        <LinkRow>
-          <Link href={ctx.paths.company.refundRequests}>{t('back')}</Link>
-        </LinkRow>
-        <h1>{t('detailTitle', { orderNo: r.order_no })}</h1>
-        <RefundRequestSummary
-          request={r}
-          viewer="buyer"
-          orderHref={ctx.paths.company.order(r.order_id)}
-        />
-        {r.status === 'rejected' ? <p>{t('rejectedNote')}</p> : null}
-        {r.has_evidence ? (
-          <div>
-            <EvidenceFile
-              purpose="refund_request_evidence"
-              state={r.evidence_file_state}
-              download={
-                admin ? <RefundEvidenceDownload refundRequestId={r.refund_request_id} /> : null
-              }
-              replace={
-                admin && isWaitingRefundRequest(r.status) ? (
-                  <ReplaceRefundRequestEvidence
-                    refundRequestId={r.refund_request_id}
-                    orgId={ctx.orgId}
-                  />
-                ) : undefined
-              }
-            />
-          </div>
-        ) : null}
-        {admin && isWaitingRefundRequest(r.status) ? (
-          <div>
-            <WithdrawRefundRequest refundRequestId={r.refund_request_id} />
-          </div>
-        ) : null}
+        <PanelSayfa genis>
+          <PanelBaslik geri={{ href: ctx.paths.company.refundRequests, label: t('back') }}>
+            {t('detailTitle', { orderNo: r.order_no })}
+          </PanelBaslik>
+          <RefundRequestSummary
+            request={r}
+            viewer="buyer"
+            orderHref={ctx.paths.company.order(r.order_id)}
+          />
+          {r.status === 'rejected' ? <p>{t('rejectedNote')}</p> : null}
+          {r.has_evidence ? (
+            <div>
+              <EvidenceFile
+                purpose="refund_request_evidence"
+                state={r.evidence_file_state}
+                download={
+                  admin ? <RefundEvidenceDownload refundRequestId={r.refund_request_id} /> : null
+                }
+                replace={
+                  admin && isWaitingRefundRequest(r.status) ? (
+                    <ReplaceRefundRequestEvidence
+                      refundRequestId={r.refund_request_id}
+                      orgId={ctx.orgId}
+                    />
+                  ) : undefined
+                }
+              />
+            </div>
+          ) : null}
+          {admin && isWaitingRefundRequest(r.status) ? (
+            <div>
+              <WithdrawRefundRequest refundRequestId={r.refund_request_id} />
+            </div>
+          ) : null}
+        </PanelSayfa>
       </main>
     );
   });

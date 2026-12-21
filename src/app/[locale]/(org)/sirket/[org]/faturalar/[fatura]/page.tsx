@@ -1,7 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
-import { LinkRow } from '@/components/ui/link-row';
+import { PanelBaslik, PanelSayfa } from '@/components/koro/panel/panel-p2';
 import { EvidenceFile } from '@/features/files/components/evidence-file';
 import { InvoicePdfDownload } from '@/features/invoices/components/invoice-actions';
 import {
@@ -13,7 +13,6 @@ import { fetchMine } from '@/features/me/server/fetch';
 import { orgTitle } from '@/features/org/metadata';
 import { openOrgPage, type OrgRouteParams } from '@/features/org/server/context';
 import { guardOrgPage } from '@/features/org/server/guard';
-import { Link } from '@/i18n/navigation';
 import {
   getGetInvoiceUrl,
   type getInvoiceResponse,
@@ -41,19 +40,20 @@ export default async function Page({ params }: OrgRouteParams<{ fatura: string }
     if (!invoice || !invoiceBelongsTo(invoice, ctx.orgId)) notFound();
     return (
       <main id="main">
-        <LinkRow>
-          <Link href={ctx.paths.invoices}>{tCompany('back')}</Link>
-        </LinkRow>
-        <h1>{t(`kinds.${invoice.kind}`)}</h1>
-        <InvoiceDetails invoice={invoice} />
-        {invoice.has_pdf && invoice.status === 'issued' ? (
-          <EvidenceFile
-            purpose="invoice_pdf"
-            state={invoice.pdf_file_state}
-            download={<InvoicePdfDownload invoiceId={invoice.invoice_id} />}
-          />
-        ) : null}
-        <InvoicePdfReplacedNote invoice={invoice} />
+        <PanelSayfa genis>
+          <PanelBaslik geri={{ href: ctx.paths.invoices, label: tCompany('back') }}>
+            {t(`kinds.${invoice.kind}`)}
+          </PanelBaslik>
+          <InvoiceDetails invoice={invoice} />
+          {invoice.has_pdf && invoice.status === 'issued' ? (
+            <EvidenceFile
+              purpose="invoice_pdf"
+              state={invoice.pdf_file_state}
+              download={<InvoicePdfDownload invoiceId={invoice.invoice_id} />}
+            />
+          ) : null}
+          <InvoicePdfReplacedNote invoice={invoice} />
+        </PanelSayfa>
       </main>
     );
   });

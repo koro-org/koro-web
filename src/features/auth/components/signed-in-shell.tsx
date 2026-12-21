@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { StepUpProvider } from '@/components/forms/step-up';
 import { PageContainer, PanelFrame } from '@/components/shell/page-container';
 import { SiteHeader } from '@/components/shell/site-header';
+import { getCurrentUser } from '@/features/auth/server/current-user';
 import { BirthDateGate } from '@/features/birth-date/components/birth-date-gate';
 import { TermsGate } from '@/features/consent/terms-gate';
 import { SignupDetailsGate } from '@/features/signup-details/components/signup-details-gate';
@@ -42,9 +43,10 @@ export function SignedInShell({
  * → `SignupDetailsGate` (Go `getMe.signup_details_unconfirmed`; BE-269, WEB-150) → `BirthDateGate`. Gezinme kapıların
  * dışında kalır.
  */
-export function SignedInGates({ children }: { children: ReactNode }) {
+export async function SignedInGates({ children }: { children: ReactNode }) {
+  const me = await getCurrentUser();
   return (
-    <StepUpProvider>
+    <StepUpProvider mfaEnabled={me.mfa_enabled}>
       <TermsGate>
         <SignupDetailsGate>
           <BirthDateGate>{children}</BirthDateGate>

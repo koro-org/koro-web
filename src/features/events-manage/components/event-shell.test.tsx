@@ -15,7 +15,6 @@ vi.mock('@/i18n/navigation', async () => ({
   ...(await import('@/test/navigation-mock')).navigationMock,
   usePathname: () => '/kulup/k1/etkinlikler/e1/kapi',
 }));
-vi.mock('next/navigation', () => ({ useSelectedLayoutSegment: () => 'kapi' }));
 vi.mock('next-intl/server', () => ({
   getTimeZone: async () => 'Europe/Istanbul',
   getFormatter: async () => createFormatter({ locale: 'tr', timeZone: 'Europe/Istanbul' }),

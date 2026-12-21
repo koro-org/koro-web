@@ -1,7 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
 import { KartAkisi, PanelBaslik, PanelSayfa } from '@/components/koro/panel/panel-p2';
-import { EventSummary } from '@/features/events-manage/components/event-shell';
 import { loadClub } from '@/features/club/server/club';
 import { EditEventForm } from '@/features/events-manage/components/event-form';
 import { EventStatusActions } from '@/features/events-manage/components/event-status-actions';
@@ -36,8 +35,7 @@ export default async function Page({ params }: Props) {
     return (
       <main id="main">
         <PanelSayfa>
-          <PanelBaslik>{event.data.title}</PanelBaslik>
-          <EventSummary event={event.data} />
+          <PanelBaslik boy="gizli">{event.data.title}</PanelBaslik>
           <KartAkisi className="*:my-0">
             {event.data.status === 'cancelled' || event.data.status === 'completed' ? (
               <p>{t('form.readOnly')}</p>

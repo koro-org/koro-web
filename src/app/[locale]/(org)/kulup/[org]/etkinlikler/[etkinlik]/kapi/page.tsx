@@ -52,7 +52,7 @@ export default async function Page({ params }: Props) {
     return (
       <main id="main">
         <PanelSayfa>
-          <PanelBaslik>{t('title')}</PanelBaslik>
+          <PanelBaslik boy="kucuk">{t('title')}</PanelBaslik>
           {view.state !== 'open' ? (
             <DoorClosed
               state={view.state}

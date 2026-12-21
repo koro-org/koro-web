@@ -72,6 +72,7 @@ export async function OrgShell({ ctx, children }: { ctx: OrgContext; children: R
           tabs: entry.tabs.map((tab) => ({
             key: tab.key,
             href: tab.href,
+            ...(tab.match ? { match: tab.match } : {}),
             label: navLabel(entry, tNav(`tabs.${tab.key}`)),
           })),
         }
@@ -81,8 +82,6 @@ export async function OrgShell({ ctx, children }: { ctx: OrgContext; children: R
   const nav: PanelNav = {
     groups: [{ key: 'main', items: visible.items.map(item) }],
     footer: visible.footer.map(item),
-    // Şirket paneli (koro-design v1.2, WEB-166): sekme sayfasında h1 bölümün adı, şerit başlığın altında.
-    ...(ctx.kind === 'company' ? { sectionHeading: true } : {}),
   };
   const actions = orgNavActions(ctx.kind, ctx.role, ctx.paths).map((action) => ({
     key: action.key,

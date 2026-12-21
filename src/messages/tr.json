@@ -3183,8 +3183,11 @@
   },
   "security": {
     "stepUp": {
-      "title": "Bu oturumu doğrula",
-      "intro": "Bu işlem için oturumunun iki adımlı doğrulamayla onaylanması gerekiyor. Kimlik doğrulama uygulamandaki kodu gir; işlem ardından kendiliğinden yinelenir.",
+      "title": "Doğrulama kodunu gir",
+      "intro": "Kod, telefonundaki doğrulama uygulamasında. Doğrulayınca kaldığın yerden devam edersin.",
+      "setupTitle": "İki adımlı doğrulama gerekiyor",
+      "setupIntro": "Yetkili bir rolün olduğu için hesabında iki adımlı doğrulama açık olmalı. Kurduktan sonra bu işlemi yeniden dene.",
+      "setup": "Doğrulamayı kur",
       "code": "Doğrulama kodu",
       "submit": "Doğrula",
       "cancel": "Vazgeç"
@@ -4789,10 +4792,14 @@
     },
     "forbidden": {
       "title": "Bu sayfaya erişimin yok",
-      "body": "Bu sayfa organizasyonun yetkili kişilerine açık. Rolün değiştiyse sayfayı yenile ya da organizasyonun yöneticisine başvur.",
+      "body": "Bu sayfayı yalnız yetkili üyeler görebilir. Rolün yeni değiştiyse sayfayı yenile. Erişmen gerekiyorsa kuruluşunun yöneticisine yaz.",
       "verify": "Öğrenci doğrulamasına git",
       "studentDataSuspended": "Öğrencilerin bilgileri askı süresince kapalı; askı kalkınca geri gelir.",
-      "stepUp": "Oturumunu doğrula"
+      "mfaTitle": "İki adımlı doğrulama gerekiyor",
+      "mfaSetupBody": "Yetkili bir rolün olduğu için hesabında iki adımlı doğrulama açık olmalı. Telefonundaki bir doğrulama uygulamasıyla birkaç dakikada kurabilirsin.",
+      "mfaVerifyBody": "Yetkili bir rolün olduğu için bu sayfa doğrulama kodu istiyor. Kod, telefonundaki doğrulama uygulamasında.",
+      "mfaSetup": "Doğrulamayı kur",
+      "stepUp": "Kodu gir"
     },
     "profile": {
       "title": "Genel bilgiler",

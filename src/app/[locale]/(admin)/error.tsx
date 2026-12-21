@@ -1,6 +1,9 @@
 'use client';
 
-import { RouteError } from '@/components/route-error';
+import { PanelRotaHatasi } from '@/components/koro/panel/rota-hatasi';
 
-/** Yönetim panelinin hata sınırı (ortak `RouteError`; 403/404 sayfada `guardAdminPage` ile karşılanır). */
-export default RouteError;
+/**
+ * Yönetim panelinin hata sınırı: başlık, sekmeler ve menü yerinde (403 sayfada `guardAdminPage`, 404 `not-found.tsx`
+ * ile karşılanır).
+ */
+export default PanelRotaHatasi;

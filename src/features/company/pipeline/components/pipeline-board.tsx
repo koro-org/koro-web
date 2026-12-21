@@ -75,7 +75,7 @@ type Move = { item: PipelineItemDTO; to: PipelineStage };
  * güncel hâliyle yeniler ve söyler; PATCH 412 de aynı yoldan. Başarıda kart yeni sütununa geçer, sayaçlar yerinde
  * güncellenir, odak kartın menü düğmesine döner ve sonuç canlı bölgede duyurulur.
  *
- * Dar ekranda (1024 px altı) pano aşama düğmelerine döner: bir seferde tek sütun (yatay kaydırma yok).
+ * Dar ekranda (1280 px altı; beş sütun okunur genişlikte sığmaz) pano aşama düğmelerine döner: bir seferde tek sütun (yatay kaydırma yok).
  */
 export function PipelineBoard({
   orgId,
@@ -220,7 +220,7 @@ export function PipelineBoard({
       <div
         role="group"
         aria-label={t('board.stageSwitch')}
-        className="flex flex-wrap gap-2 lg:hidden"
+        className="flex flex-wrap gap-2 xl:hidden"
       >
         {PIPELINE_STAGES.map((stage) => (
           <button
@@ -241,7 +241,7 @@ export function PipelineBoard({
           </button>
         ))}
       </div>
-      <div className="grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-[repeat(3,minmax(0,1fr))_repeat(2,minmax(0,0.8fr))]">
+      <div className="grid min-w-0 grid-cols-1 items-start gap-4 xl:grid-cols-[repeat(3,minmax(0,1fr))_repeat(2,minmax(0,0.8fr))]">
         {PIPELINE_STAGES.map((stage) => {
           const closed = (CLOSED_STAGES as readonly string[]).includes(stage);
           return (
@@ -337,14 +337,14 @@ function BoardColumn({
       onDrop={onDrop}
       className={cn(
         'min-w-0 flex-col gap-3 rounded-2xl bg-muted/60 p-3 ring-1 ring-transparent ring-inset',
-        selected ? 'flex' : 'hidden lg:flex',
+        selected ? 'flex' : 'hidden xl:flex',
         dragOver && 'ring-primary',
       )}
     >
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-x-2">
         <h2
           id={headingId}
-          className="m-0 flex items-center gap-2 text-[15px] leading-[22px] font-bold"
+          className="m-0 flex min-h-8 items-center gap-2 text-[15px] leading-[22px] font-bold whitespace-nowrap"
         >
           <StageDot stage={stage} />
           {t(`stages.${stage}`)}
@@ -359,7 +359,10 @@ function BoardColumn({
             aria-expanded={expanded}
             aria-controls={listId}
             onClick={onToggle}
-            className={buttonVariants({ variant: 'ghost', size: 'sm' })}
+            className={cn(
+              buttonVariants({ variant: 'ghost', size: 'sm' }),
+              '-mx-2 px-2 panel:px-2',
+            )}
           >
             {expanded ? t('board.collapse') : t('board.expand')}
             <ChevronDownIcon aria-hidden="true" className={cn(expanded && 'rotate-180')} />

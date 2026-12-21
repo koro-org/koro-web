@@ -10,7 +10,10 @@ import {
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 
-import { PanelSectionHeading } from '@/components/shell/panel-section';
+import {
+  PanelSectionHeading,
+  type PanelSectionHeadingProps,
+} from '@/components/shell/panel-section';
 import { UcSes } from '@/components/ui/uc-ses';
 import { cn } from '@/lib/utils';
 
@@ -23,7 +26,9 @@ import { cn } from '@/lib/utils';
 /**
  * Sayfa gövdesi (`p2-sayfa`): kart akışı 960 px; tablolu sayfada (`genis`) tam genişlik. Bölümler arası boşluk yalnız
  * `gap`'ten: çocukların kendi dikey boşluğu (taban stilin `main form` altı, `DataTable`, sayfalama çubuğu) sıfırlanır,
- * yoksa üst üste biniyordu (WEB-142).
+ * yoksa üst üste biniyordu (WEB-142). Bölüm başlığı ve sekme şeridi iki genişlikte de tam genişliktedir: kart akışlı ve
+ * tablolu sekme arasında şeridin çizgisi ve başlığın düğmesi yer değiştirmez (WEB-193). 960 px sınırı bu yüzden kabın
+ * değil çocuklarınındır (`globals.css` taban katmanı; kendi `max-w-*`'ı olan çocuk onu kullanır).
  */
 export function PanelSayfa({
   genis = false,
@@ -35,24 +40,24 @@ export function PanelSayfa({
   children: ReactNode;
 }) {
   return (
-    <div className={cn('flex flex-col gap-6 *:my-0', !genis && 'max-w-240', className)}>
+    <div
+      data-slot="panel-sayfa"
+      data-genis={genis || undefined}
+      className={cn('flex flex-col gap-6 *:my-0 [&>button]:self-start', className)}
+    >
       {children}
     </div>
   );
 }
 
 /**
- * Başlık satırı (`p1-baslik-satiri`): h1 solda, araçlar sağda; dar ekranda alta kırılır. Şirket panelinin sekme
- * sayfalarında (WEB-166, koro-design v1.2) h1 bölümün adıdır ve öğenin sekme şeridi başlığın altına gelir
+ * Başlık satırı (`p1-baslik-satiri`): h1 solda, araçlar sağda; dar ekranda alta kırılır. Panelin sekme sayfalarında
+ * (WEB-166, WEB-193; koro-design v1.2) h1 bölümün adıdır ve öğenin sekme şeridi başlığın altına gelir
  * (`PanelSectionHeading`); `children` o zaman yalnız öteki sayfalarda görünür. `children` verilmezse (yükleniyor hâli)
- * yalnız bölüm kipinde çizilir. `focus`: ilk görünüşte başlığa odak (rota hata hâli).
+ * yalnız sekme sayfasında çizilir. Panel sayfası h1'i kendisi yazmaz, her hâlini (dolu, boş, yükleniyor, hata, erişim
+ * yok) bununla açar (`src/architecture.test.ts`).
  */
-export function PanelBaslik(props: {
-  children?: ReactNode;
-  sag?: ReactNode;
-  id?: string;
-  focus?: boolean;
-}) {
+export function PanelBaslik(props: PanelSectionHeadingProps) {
   return <PanelSectionHeading {...props} />;
 }
 

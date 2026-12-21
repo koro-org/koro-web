@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useParams } from 'next/navigation';
 
 import { BosDurum } from '@/components/koro/bos-durum';
-import { PanelSayfa } from '@/components/koro/panel/panel-p2';
+import { PanelBaslik, PanelSayfa } from '@/components/koro/panel/panel-p2';
 import { buttonVariants } from '@/components/ui/button';
 import { Link } from '@/i18n/navigation';
 import { orgPanelPaths } from '@/lib/routes';
@@ -20,12 +20,9 @@ export default function NotFound() {
   return (
     <main id="main">
       <PanelSayfa>
-        <p className="m-0">
-          <Link href={paths.students} className="inline-flex min-h-9 items-center">
-            {t('profile.back')}
-          </Link>
-        </p>
-        <h1 className="m-0 panel-baslik-1">{t('revoked.heading')}</h1>
+        <PanelBaslik geri={{ href: paths.students, label: t('profile.back') }}>
+          {t('revoked.heading')}
+        </PanelBaslik>
         <BosDurum
           kind="no-results"
           title={t('revoked.title')}

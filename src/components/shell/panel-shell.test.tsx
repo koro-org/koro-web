@@ -26,7 +26,8 @@ vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(n
 
 const { PanelShell } = await import('./panel-shell');
 const { PanelBaslik } = await import('@/components/koro/panel/panel-p2');
-const { PanelSectionTabs } = await import('./panel-section');
+const { PanelDurum } = await import('@/components/koro/panel/panel-durum');
+const { PanelRotaHatasi } = await import('@/components/koro/panel/rota-hatasi');
 
 const NAV: PanelNav = {
   groups: [
@@ -69,7 +70,7 @@ function ui() {
       actions={[{ key: 'newClub', href: '/admin/kulupler/yeni', label: 'Kulüp ekle' }]}
     >
       <main id="main">
-        <h1>Şikâyetler</h1>
+        <PanelBaslik>Şikâyet listesi</PanelBaslik>
       </main>
     </PanelShell>
   );
@@ -152,9 +153,8 @@ describe('PanelShell', () => {
     expect(screen.queryByRole('navigation', { name: 'Sponsorluk' })).toBeNull();
   });
 
-  it('bölüm başlığı kipi (WEB-166): sekme sayfasında h1 bölümün adı, şerit başlığın altında; öteki sayfada kendi adı', () => {
+  it('bölüm başlığı (WEB-166): sekme sayfasında h1 bölümün adı, şerit başlığın altında; öteki sayfada kendi adı', () => {
     const company: PanelNav = {
-      sectionHeading: true,
       groups: [
         {
           key: 'main',
@@ -202,7 +202,7 @@ describe('PanelShell', () => {
     const { unmount } = renderWithProviders(shell('Siparişler'));
     const main = screen.getByRole('main');
     expect(within(main).getByRole('heading', { level: 1 }).textContent).toBe('Sponsorluk');
-    // Sayfanın eylemi başlık satırında kalır; şerit kabukta değil, başlığın hemen altında (main'in içinde).
+    // Sayfanın eylemi başlık satırında kalır; şerit başlığın hemen altında (main'in içinde).
     expect(within(main).getByRole('button', { name: 'Sipariş ver' })).toBeTruthy();
     const strip = within(main).getByRole('navigation', { name: 'Sponsorluk' });
     expect(
@@ -240,49 +240,118 @@ describe('PanelShell', () => {
     const empty = renderWithProviders(shell());
     expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
     empty.unmount();
+  });
 
-    // Kendi başlığını çizen 403 / askı ekranı: şerit main'in üstünde, tek (kabuk çizmez).
-    nav.pathname = '/sirket/1/kesif';
-    renderWithProviders(
-      <PanelShell nav={company} brand={null} userMenu={null}>
-        <PanelSectionTabs />
-        <main id="main">
-          <h1>Bu sayfaya erişimin yok</h1>
-        </main>
-      </PanelShell>,
-    );
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Bu sayfaya erişimin yok');
-    const tabs = screen.getByRole('navigation', { name: 'Keşif (Askıda)' });
-    expect(within(tabs).getByRole('link', { name: 'Profiller' }).getAttribute('aria-current')).toBe(
+  /** DOM sırası: h1 → sekme şeridi → `after`. */
+  function expectFrame(name: string, tab: string, after: HTMLElement) {
+    const main = screen.getByRole('main');
+    const heading = within(main).getByRole('heading', { level: 1 });
+    expect(heading.textContent).toBe(name);
+    const strips = screen.getAllByRole('navigation', { name });
+    expect(strips).toHaveLength(1);
+    const strip = strips[0]!;
+    expect(within(strip).getByRole('link', { name: tab }).getAttribute('aria-current')).toBe(
       'page',
     );
-    expect(screen.getAllByRole('navigation', { name: 'Keşif (Askıda)' })).toHaveLength(1);
-  });
+    const follows = (a: Element, b: Element) =>
+      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(follows(heading, strip)).toBe(true);
+    expect(follows(strip, after)).toBe(true);
+  }
 
-  it('bölüm kipi kapalıyken (kulüp, yönetim) PanelBaslik sayfanın adı, şerit kabukta', () => {
-    renderWithProviders(
-      <PanelShell nav={NAV} brand={null} userMenu={null}>
-        <main id="main">
+  it('dolu, erişim yok, hata ve yükleniyor hâlleri aynı çerçevede: başlık → sekmeler → içerik (WEB-193)', () => {
+    const states: [string, ReactNode, () => HTMLElement][] = [
+      [
+        'dolu',
+        <main id="main" key="dolu">
           <PanelBaslik>Şikâyet listesi</PanelBaslik>
-        </main>
-      </PanelShell>,
-    );
-    const main = screen.getByRole('main');
-    expect(within(main).getByRole('heading', { level: 1 }).textContent).toBe('Şikâyet listesi');
-    expect(within(main).queryByRole('navigation', { name: 'Moderasyon' })).toBeNull();
-    expect(screen.getByRole('navigation', { name: 'Moderasyon' })).toBeTruthy();
+          <p>Liste</p>
+        </main>,
+        () => screen.getByText('Liste'),
+      ],
+      [
+        'erişim yok',
+        <PanelDurum key="yok" title="Bu sayfaya erişimin yok" body="Neden" />,
+        () => screen.getByRole('heading', { level: 2, name: 'Bu sayfaya erişimin yok' }),
+      ],
+      [
+        'hata',
+        <PanelRotaHatasi key="hata" error={new Error('x')} reset={vi.fn()} />,
+        () => screen.getByRole('alert'),
+      ],
+      [
+        'yükleniyor',
+        <main id="main" key="bekle">
+          <PanelBaslik />
+          <p>Yükleniyor</p>
+        </main>,
+        () => screen.getByText('Yükleniyor'),
+      ],
+    ];
+    for (const [, state, after] of states) {
+      const { unmount } = renderWithProviders(
+        <PanelShell nav={NAV} brand={null} userMenu={null}>
+          {state}
+        </PanelShell>,
+      );
+      expectFrame('Moderasyon', 'Şikâyetler', after());
+      unmount();
+    }
   });
 
-  it('bölüm kipi kapalıyken PanelSectionTabs bir şey çizmez (şerit kabukta, tek)', () => {
-    renderWithProviders(
+  it('menüde olmayan adreste durumun kendisi h1, tek sayfalık öğede h1 öğenin adı (WEB-193)', () => {
+    const shell = () => (
       <PanelShell nav={NAV} brand={null} userMenu={null}>
-        <PanelSectionTabs />
+        <PanelDurum title="Bu sayfa yok." body="Adres yanlış olabilir." icon="yok" />
+      </PanelShell>
+    );
+    nav.pathname = '/admin/moderasyon/sikayetler/123';
+    const { unmount } = renderWithProviders(shell());
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Bu sayfa yok.');
+    expect(screen.queryByRole('heading', { level: 2 })).toBeNull();
+    expect(screen.queryByRole('navigation', { name: 'Moderasyon' })).toBeNull();
+    unmount();
+    nav.pathname = '/admin/katalog/teklifler';
+    renderWithProviders(shell());
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Teklifler');
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Bu sayfa yok.');
+  });
+
+  it('sekmenin ikinci görünümü (`match`; Haklar | Kullanım) da bölüm başlığı ve şeritle çizilir', () => {
+    const company: PanelNav = {
+      groups: [
+        {
+          key: 'main',
+          items: [
+            {
+              key: 'sponsorship',
+              href: '/sirket/1/teklifler',
+              label: 'Sponsorluk',
+              icon: 'package',
+              tabs: [
+                { key: 'catalog', href: '/sirket/1/teklifler', label: 'Paketler' },
+                {
+                  key: 'entitlements',
+                  href: '/sirket/1/haklar',
+                  label: 'Haklar',
+                  match: ['/sirket/1/haklar/kullanim'],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    nav.pathname = '/sirket/1/haklar/kullanim';
+    renderWithProviders(
+      <PanelShell nav={company} brand={null} userMenu={null}>
         <main id="main">
-          <h1>Bu sayfaya erişimin yok</h1>
+          <PanelBaslik>Haklar</PanelBaslik>
+          <p>Kayıtlar</p>
         </main>
       </PanelShell>,
     );
-    expect(screen.getAllByRole('navigation', { name: 'Moderasyon' })).toHaveLength(1);
+    expectFrame('Sponsorluk', 'Haklar', screen.getByText('Kayıtlar'));
   });
 
   it('panelden açılan diyalog <body>’ye taşınsa da panel yoğunluğunda (WEB-142)', async () => {
@@ -315,7 +384,7 @@ describe('PanelShell', () => {
     const shell = () => (
       <PanelShell nav={members} brand={<span>Kulüp</span>} userMenu={<span>Ada</span>}>
         <main id="main">
-          <h1>Üyeler</h1>
+          <PanelBaslik>Üyeler</PanelBaslik>
         </main>
       </PanelShell>
     );

@@ -1,6 +1,7 @@
 import { getLocale, getTranslations } from 'next-intl/server';
 import { Fragment } from 'react';
 
+import { PanelBaslik } from '@/components/koro/panel/panel-p2';
 import { Badge, statusBadgeVariant } from '@/components/ui/badge';
 import { SectionCard } from '@/components/ui/card';
 import { DescriptionList } from '@/components/ui/description-list';
@@ -37,9 +38,7 @@ export async function OrgRegistrationDetail({
   ] as const;
   return (
     <>
-      <h1>
-        {r.user.first_name} {r.user.last_name}
-      </h1>
+      <PanelBaslik boy="kucuk">{`${r.user.first_name} ${r.user.last_name}`}</PanelBaslik>
       <SectionCard aria-labelledby="registrant-title">
         <h2 id="registrant-title">{t('registrant')}</h2>
         <DescriptionList>

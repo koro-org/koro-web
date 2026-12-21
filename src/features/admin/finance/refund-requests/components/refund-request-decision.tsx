@@ -76,14 +76,16 @@ export function RefundRequestDecision({
       </p>
       {canDecide ? <WaitingNote waiting={hint.waiting} /> : null}
       {canDecide && hint.steps.length === 0 && !hint.waiting ? <p>{t('decided')}</p> : null}
-      {canDecide
-        ? hint.steps.map((step) => (
+      {canDecide && hint.steps.length > 0 ? (
+        <div className="flex flex-col gap-4">
+          {hint.steps.map((step) => (
             <div key={step}>
               {step === 'accept' ? <p className="mb-2 text-sm">{t('acceptEffect')}</p> : null}
               <DecisionStep step={step} request={r} onDone={() => done(step)} />
             </div>
-          ))
-        : null}
+          ))}
+        </div>
+      ) : null}
     </SectionCard>
   );
 }

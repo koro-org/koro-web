@@ -22,7 +22,7 @@ test('bekleyen kuruluşlara dönüşte satırı korur, doğrudan açılışta b�
   await page.goto(list);
   const main = await loadedMain(page);
   await page.waitForLoadState('networkidle');
-  await expect(main.getByRole('heading', { level: 1 })).toHaveText(orgs.applicationsTitle);
+  await expect(main.getByRole('heading', { level: 1 })).toHaveText(tr.admin.nav.items.orgs);
   await expect(main.getByRole('combobox', { name: orgs.kindFilter })).toHaveValue('');
   await expect(main.getByRole('combobox', { name: orgs.statusFilter })).toHaveValue(
     'pending_review',

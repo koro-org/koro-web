@@ -86,7 +86,7 @@ export function AudienceCount({
     );
   }
   return (
-    <div>
+    <div className="flex flex-col items-start gap-2 *:my-0">
       <button
         type="button"
         onClick={() => void run()}

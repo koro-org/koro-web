@@ -48,7 +48,7 @@ export default async function Page({ params, searchParams }: Props) {
     ]);
     return (
       <KurumListeSayfasi>
-        <PanelBaslik>{t('title')}</PanelBaslik>
+        <PanelBaslik boy="kucuk">{t('title')}</PanelBaslik>
         <PanelBant>{t('auditNote')}</PanelBant>
         <RegistrationFilters
           path={paths.registrations}

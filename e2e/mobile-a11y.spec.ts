@@ -78,8 +78,9 @@ const BLOCKING = new Set(['critical', 'serious', 'moderate']);
 /**
  * `modal`: kipli pencere açık (Radix sayfanın kalanını `aria-hidden` yapar): "İçeriğe geç" DOM'da kalır ama erişilebilirlik
  * ağacında pencerenin arkasındadır.
+ * `durum`: beklenen ekran bir durum ekranı (erişim yok; `PanelDurum`).
  */
-type AuditOptions = { disableRules?: readonly string[]; modal?: boolean };
+type AuditOptions = { disableRules?: readonly string[]; modal?: boolean; durum?: boolean };
 
 async function audit(page: Page, path: string, options: AuditOptions = {}) {
   const response = await page.goto(path);
@@ -95,6 +96,10 @@ async function audit(page: Page, path: string, options: AuditOptions = {}) {
   const heading = (await page.locator('h1').first().textContent())?.trim();
   expect(heading, `${path} hata/404 ekranı açılmamalı`).not.toBe(tr.errorPages.notFound.title);
   expect(heading, `${path} hata/404 ekranı açılmamalı`).not.toBe(tr.errorPages.error.title);
+  // Panelde durum ekranı başlığı yerinde bırakır (WEB-193): erişim yok / bulunamadı `data-durum` ile ayırt edilir.
+  await expect(page.locator('main[data-durum]'), `${path} durum ekranı`).toHaveCount(
+    options.durum ? 1 : 0,
+  );
   await expectPageChecks(page, path, options);
 }
 
@@ -1136,7 +1141,7 @@ test.describe('oturumlu', () => {
     page,
   }) => {
     const R = tr.admin.moderation.report;
-    await audit(page, `/admin/moderasyon/sikayetler/${INTERESTED_REPORT_ID}`);
+    await audit(page, `/admin/moderasyon/sikayetler/${INTERESTED_REPORT_ID}`, { durum: true });
     await expect(page.getByText(R.interested)).toBeVisible();
     await expect(page.getByRole('link', { name: R.back })).toBeVisible();
   });
@@ -1309,7 +1314,13 @@ test.describe('oturumlu', () => {
     const O = tr.admin.orgs;
     const R = O.actions.taxIdReview;
     await audit(page, '/admin/kuruluslar?vergi-incelemesi=1');
-    await expect(page.getByRole('heading', { name: O.taxReviewTitle, level: 1 })).toBeVisible();
+    // WEB-193: h1 bölümün adı, kuyruk seçili sekmede.
+    await expect(
+      page.getByRole('heading', { name: tr.admin.nav.items.verification, level: 1 }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('link', { name: tr.admin.nav.tabs.taxIdReviews, exact: true }),
+    ).toHaveAttribute('aria-current', 'page');
     const reviewFilter = page.getByRole('combobox', { name: O.taxIdReviewFilter });
     await expect(reviewFilter).toHaveValue('1');
     await expect(reviewFilter.locator('option:checked')).toHaveText(O.taxIdReviewPending);

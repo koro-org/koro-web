@@ -345,7 +345,10 @@ function Kalemler({ order: o, admin }: { order: OrderDTO; admin: boolean }) {
                     </span>
                   </span>
                 </TableRowHeader>
-                <TableCell label={t(`${s}.quantity`)} className="tabular-nums md:text-end">
+                <TableCell
+                  label={t(`${s}.quantity`)}
+                  className="whitespace-nowrap tabular-nums md:text-end"
+                >
                   {format.number(line.quantity)}
                 </TableCell>
                 <TableCell

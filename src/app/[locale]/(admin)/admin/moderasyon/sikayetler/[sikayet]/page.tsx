@@ -1,7 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
-import { LinkRow } from '@/components/ui/link-row';
+import { buttonVariants } from '@/components/ui/button';
 import { AdminPage } from '@/features/admin/components/admin-page';
 import { adminTitle } from '@/features/admin/metadata';
 import { ReportDetail } from '@/features/admin/moderation/components/report-detail';
@@ -56,10 +56,14 @@ export default async function Page({ params }: AdminRouteParams<{ sikayet: strin
 async function ReportInterested() {
   const t = await getTranslations('admin.moderation.report');
   return (
-    <ForbiddenScreen title={t('title')} fallback={t('interested')}>
-      <LinkRow>
-        <Link href={ADMIN_PATHS.reports}>{t('back')}</Link>
-      </LinkRow>
-    </ForbiddenScreen>
+    <ForbiddenScreen
+      title={t('title')}
+      fallback={t('interested')}
+      action={
+        <Link href={ADMIN_PATHS.reports} className={buttonVariants({ variant: 'secondary' })}>
+          {t('back')}
+        </Link>
+      }
+    />
   );
 }

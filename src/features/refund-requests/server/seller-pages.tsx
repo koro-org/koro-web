@@ -57,15 +57,7 @@ export async function renderSellerRefundRequests(
   ]);
   return (
     <KurumListeSayfasi>
-      <PanelBaslik
-        sag={
-          <Link className={buttonVariants({ variant: 'outline' })} href={ctx.paths.sales}>
-            {t('salesBack')}
-          </Link>
-        }
-      >
-        {t('listTitle')}
-      </PanelBaslik>
+      <PanelBaslik>{t('listTitle')}</PanelBaslik>
       <Ikincil>{t('listIntro')}</Ikincil>
       <FilterNav
         label={tList('list.statusFilter')}

@@ -1,0 +1,237 @@
+import type { Locator, Page } from '@playwright/test';
+
+import tr from '@/messages/tr.json' with { type: 'json' };
+
+import {
+  CLUB_ID,
+  COMPANY_ID,
+  EVENT_ID,
+  MFA_SETUP_SESSION_VALUE,
+  MFA_VERIFY_SESSION_VALUE,
+  UNIVERSITY_ID,
+} from './fixtures';
+import { expect, loadedMain, SESSION, test } from './test';
+
+/**
+ * Panel sayfalarının çerçevesi (WEB-193): dört panelde de sıra sayfa başlığı → sekmeler → içerik. Aynı bölümün bütün
+ * sekmelerinde başlık ve şerit aynı yerdedir (sekme değişince oynamaz); içerik şeride yapışmaz. Erişim yok, iki adımlı
+ * doğrulama ve bulunamadı hâlleri aynı çerçeveyi kullanır.
+ */
+const WIDTHS = [1440, 1024, 390];
+/** Şerit ile içerik arasında en az boşluk (`PanelSayfa` 24 px; alt piksel payı). */
+const MIN_GAP = 20;
+
+const company = `/sirket/${COMPANY_ID}`;
+const club = `/kulup/${CLUB_ID}`;
+const university = `/universite/${UNIVERSITY_ID}`;
+const org = tr.org.nav.items;
+const admin = tr.admin.nav.items;
+
+/** Bölümün adı (h1) ve ilk sekmesinin adresi; öteki sekmeler şeridin kendisinden okunur. */
+const SECTIONS: readonly [name: string, first: string][] = [
+  [org.events, `${company}/etkinlikler`],
+  [org.sponsorship, `${company}/teklifler`],
+  [org.posts, `${company}/duyurular`],
+  [org.discovery, `${company}/kesif`],
+  [org.finance, `${company}/faturalar`],
+  [org.settings, `${company}/profil`],
+  [org.events, `${club}/etkinlikler`],
+  [org.members, `${club}/uyeler`],
+  [org.posts, `${club}/duyurular`],
+  [org.sponsorship, `${club}/teklifler`],
+  [org.finance, `${club}/odemeler`],
+  [org.settings, `${club}/profil`],
+  [org.approvals, `${university}/teklif-onaylari`],
+  [org.sponsorship, `${university}/teklifler`],
+  [org.finance, `${university}/odemeler`],
+  [org.settings, `${university}/profil`],
+  [admin.verification, '/admin/ogrenci-belgeleri'],
+  [admin.moderation, '/admin/moderasyon/inceleme'],
+  [admin.orgs, '/admin/kuruluslar'],
+  [admin.payments, '/admin/finans/odemeler'],
+  [admin.refunds, '/admin/finans/iadeler'],
+  [admin.parties, '/admin/finans/yasal-taraflar'],
+  [admin.audit, '/admin/denetim'],
+  [admin.settings, '/admin/platform-rolleri'],
+];
+
+type Frame = { heading: number[]; tabs: number[] };
+
+/** Başlığın ve şeridin yeri (sol, üst, genişlik/yükseklik); içerik şeridin altında ve aralıklı. */
+async function frame(main: Locator, strip: Locator, at: string): Promise<Frame> {
+  const box = async (locator: Locator) => {
+    const b = (await locator.boundingBox())!;
+    return [b.x, b.y, b.width, b.height].map(Math.round) as [number, number, number, number];
+  };
+  const heading = await box(main.getByRole('heading', { level: 1 }));
+  const tabs = await box(strip);
+  expect(tabs[1], `${at}: şerit başlığın altında`).toBeGreaterThanOrEqual(heading[1] + heading[3]);
+  // Şeridin altındaki ilk görünür metin ya da denetim.
+  const gap = await main.evaluate((root, bottom) => {
+    const strip = root.querySelector('[data-slot="bolum-basligi"] [data-slot="link-tabs"]')!;
+    let first = Infinity;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT);
+    while (walker.nextNode()) {
+      const el = walker.currentNode as HTMLElement;
+      if (!(strip.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
+      const r = el.getBoundingClientRect();
+      // Geniş ekranda eylem başlığın sağındadır (DOM'da şeritten sonra gelir).
+      if (r.width < 2 || r.height < 2 || r.bottom <= bottom) continue;
+      if (getComputedStyle(el).position === 'absolute') continue;
+      first = Math.min(first, r.top - bottom);
+    }
+    return first;
+  }, tabs[1] + tabs[3]);
+  expect(gap, `${at}: içerik şeride yapışık`).toBeGreaterThanOrEqual(MIN_GAP);
+  return { heading, tabs };
+}
+
+async function hrefsOf(strip: Locator) {
+  return strip
+    .getByRole('link')
+    .evaluateAll((links) => links.map((a) => a.getAttribute('href')!.replace(/^\/tr(?=\/)/, '')));
+}
+
+test.describe('sekme değişince başlık ve sekmeler yerinde kalır', () => {
+  test.describe.configure({ mode: 'parallel' });
+  test.use({ signedIn: true });
+
+  for (const [name, first] of SECTIONS) {
+    test(first, async ({ page }) => {
+      const expected = new Map<number, Frame>();
+      let hrefs = [first];
+      for (let i = 0; i < hrefs.length; i += 1) {
+        const href = hrefs[i]!;
+        await page.setViewportSize({ width: WIDTHS[0]!, height: 900 });
+        await page.goto(href);
+        const main = await loadedMain(page);
+        const strip = main.getByRole('navigation', { name, exact: true });
+        await expect(main.getByRole('heading', { level: 1, name, exact: true })).toBeVisible();
+        await expect(strip, `${href}: tek şerit`).toHaveCount(1);
+        await expect(strip.locator('[aria-current="page"]')).toHaveCount(1);
+        if (i === 0) {
+          hrefs = await hrefsOf(strip);
+          expect(hrefs.length, `${name}: sekmeler`).toBeGreaterThan(1);
+          expect(hrefs[0]).toBe(first);
+        }
+        for (const width of WIDTHS) {
+          await page.setViewportSize({ width, height: 900 });
+          const at = `${href} (${width} px)`;
+          expect(
+            await page.evaluate(() => document.documentElement.scrollWidth),
+            `${at}: yatay kaydırma`,
+          ).toBeLessThanOrEqual(width);
+          const seen = await frame(main, strip, at);
+          const before = expected.get(width);
+          if (before) expect(seen, `${at}: başlık ya da şerit yer değiştirdi`).toEqual(before);
+          else expected.set(width, seen);
+        }
+      }
+    });
+  }
+
+  test('etkinlik yönetimi: ad ve sekmeler bütün alt sayfalarda aynı yerde', async ({ page }) => {
+    const base = `${club}/etkinlikler/${EVENT_ID}`;
+    const seen: number[][] = [];
+    for (const path of ['', '/form', '/kayitlar', '/gorevliler', '/kapi', '/disa-aktarma']) {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto(base + path);
+      await loadedMain(page);
+      const strip = page.getByRole('navigation', { name: tr.eventsManage.nav.label, exact: true });
+      const box = (await strip.boundingBox())!;
+      seen.push([box.x, box.y, box.width, box.height].map(Math.round));
+      await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
+    }
+    expect(new Set(seen.map(String)).size, JSON.stringify(seen)).toBe(1);
+  });
+});
+
+test.describe('açılamayan sayfalar aynı çerçevede', () => {
+  const F = tr.org.forbidden;
+  const session = (value: string) => ({ cookie: `__Host-koro_session=${value}` });
+
+  async function openState(page: Page, path: string, name: string, title: string) {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(path);
+    const main = await loadedMain(page);
+    await expect(main.getByRole('heading', { level: 1 })).toHaveText(name);
+    await expect(main.getByRole('heading', { level: 2, name: title, exact: true })).toBeVisible();
+    return main;
+  }
+
+  test('iki adımlı doğrulama kurulu değil: neden + kurulum; kod sorulmaz', async ({
+    page,
+    context,
+  }) => {
+    await context.setExtraHTTPHeaders(session(MFA_SETUP_SESSION_VALUE));
+    for (const [name, path] of [
+      [org.events, `${company}/etkinlikler`],
+      [org.settings, `${company}/uyeler`],
+      [org.members, `${club}/uyeler`],
+      [org.settings, `${university}/uyeler`],
+      [admin.moderation, '/admin/moderasyon/sikayetler'],
+    ] as const) {
+      const main = await openState(page, path, name, F.mfaTitle);
+      await expect(main.getByText(F.mfaSetupBody, { exact: true })).toBeVisible();
+      await expect(main.getByText(F.title, { exact: true })).toHaveCount(0);
+      await expect(main.getByRole('link', { name: F.mfaSetup, exact: true })).toHaveAttribute(
+        'href',
+        /\/ayarlar\/guvenlik$/,
+      );
+      await expect(main.getByRole('button', { name: F.stepUp, exact: true })).toHaveCount(0);
+      const strip = main.getByRole('navigation', { name, exact: true });
+      for (const width of WIDTHS) {
+        await page.setViewportSize({ width, height: 900 });
+        await frame(main, strip, `${path} (${width} px)`);
+      }
+    }
+  });
+
+  test('kurulu ama bu oturum doğrulanmamış: kod penceresi açılır, doğrulayınca sayfa gelir', async ({
+    page,
+    context,
+  }) => {
+    await context.setExtraHTTPHeaders(session(MFA_VERIFY_SESSION_VALUE));
+    const main = await openState(page, `${company}/uyeler`, org.settings, F.mfaTitle);
+    await expect(main.getByText(F.mfaVerifyBody, { exact: true })).toBeVisible();
+    const before = await main.getByRole('heading', { level: 1 }).boundingBox();
+    await main.getByRole('button', { name: F.stepUp, exact: true }).click();
+    const S = tr.security.stepUp;
+    const dialog = page.getByRole('dialog', { name: S.title, exact: true });
+    await expect(dialog).toBeVisible();
+    // Pencere sayfanın üstünde açılır, başlığı ve sekmeleri aşağı itmez.
+    expect(await page.locator('main#main h1').boundingBox()).toEqual(before);
+    // Taklit durumsuz: doğrulanmış oturumu yeni çerez değeri temsil eder.
+    await context.setExtraHTTPHeaders({ cookie: SESSION });
+    await dialog.getByLabel(S.code).fill('123456');
+    await dialog.getByRole('button', { name: S.submit, exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.locator('main#main table')).toBeVisible();
+    await expect(page.locator('main#main h1')).toHaveText(org.settings);
+  });
+});
+
+test.describe('bulunamayan kayıt', () => {
+  test.use({ signedIn: true });
+
+  test('panelin menüsü ve ana sayfa bağlantısı yerinde', async ({ page }) => {
+    for (const [path, home] of [
+      [`${club}/satislar/bozuk-kimlik`, club],
+      [`${company}/faturalar/bozuk-kimlik`, company],
+      [`${university}/satislar/bozuk-kimlik`, university],
+      ['/admin/finans/siparisler/bozuk-kimlik', '/admin'],
+    ] as const) {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto(path);
+      const main = await loadedMain(page);
+      await expect(main.getByRole('heading', { level: 1 })).toHaveText(
+        tr.errorPages.notFound.title,
+      );
+      await expect(page.getByRole('navigation', { name: tr.panel.nav, exact: true })).toBeVisible();
+      await expect(main.getByRole('link', { name: tr.errorPages.home })).toHaveAttribute(
+        'href',
+        new RegExp(`${home}$`),
+      );
+    }
+  });
+});

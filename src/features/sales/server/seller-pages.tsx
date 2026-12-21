@@ -5,7 +5,6 @@ import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 
 import { Ikincil, PanelBaslik, PanelSayfa } from '@/components/koro/panel/panel-p2';
-import { buttonVariants } from '@/components/ui/button';
 import { SectionCard } from '@/components/ui/card';
 import { LinkRow } from '@/components/ui/link-row';
 import { fetchMine } from '@/features/me/server/fetch';
@@ -52,16 +51,15 @@ const STATUSES = Object.values(ListOrgSalesFulfillmentStatus);
 
 /**
  * Satışlar (`listOrgSales`): satılan kalemler, teslim durumu süzgeci (Go'nun değerleri), teslim eylemleri; satılan
- * kalemlerin iade taleplerine bağlantı (WEB-024). Etkinlik süzgeci (BE-199, WEB-086) kulüp istatistiklerinin seçili
+ * kalemlerin iade talepleri yandaki sekmede. Etkinlik süzgeci (BE-199, WEB-086) kulüp istatistiklerinin seçili
  * etkinliğinden gelir (`?etkinlik=<id>`, notla kaldırılır); teslim sekmeleri onu korur, devam sayfaları aynı süzgeçle.
  */
 export async function renderSellerSales(ctx: OrgContext, search: SearchParams): Promise<ReactNode> {
   const fulfillment = enumParam(search, STATUS_PARAM, STATUSES);
   const eventId = idParam(search, EVENT_PARAM);
   const query = { [STATUS_PARAM]: fulfillment, [EVENT_PARAM]: eventId };
-  const [t, tRefund, first] = await Promise.all([
+  const [t, first] = await Promise.all([
     getTranslations('sales'),
-    getTranslations('refundRequests.seller'),
     fetchMine<listOrgSalesResponse>(
       getListOrgSalesUrl(ctx.orgId, {
         limit: ORG_PAGE_SIZE,
@@ -72,18 +70,7 @@ export async function renderSellerSales(ctx: OrgContext, search: SearchParams): 
   ]);
   return (
     <KurumListeSayfasi>
-      <PanelBaslik
-        sag={
-          <Link
-            className={buttonVariants({ variant: 'outline' })}
-            href={ctx.paths.salesRefundRequests}
-          >
-            {tRefund('salesLink')}
-          </Link>
-        }
-      >
-        {t('list.title')}
-      </PanelBaslik>
+      <PanelBaslik>{t('list.title')}</PanelBaslik>
       <Ikincil>{t('list.intro')}</Ikincil>
       {eventId ? (
         <FilterNote
