@@ -1,8 +1,9 @@
+import { KIND_PARAM } from '@/features/admin/list';
 import { dayNumber, dayString, FROM_PARAM } from '@/features/audit/filters';
 import { NORTH_STAR } from '@/features/stats/format';
 import { type QueueHref, type QueueKey, queueRows } from '@/features/stats/queues';
+import { hasRange, type StatsQuery } from '@/features/stats/range';
 import type {
-  AuditEventDTO,
   IngestSummaryDTO,
   MetricDTO,
   ProductMetricsDTO,
@@ -13,7 +14,7 @@ import { ADMIN_PATHS } from '@/lib/routes';
 
 /**
  * Yönetim genel bakışının gösterim kararları (WEB-102, 07 §4.7 PA; saf, birim testli). Sayılar Go'nun; burada yalnız
- * hangi işin, hangi ölçümün ve hangi denetim satırının görüneceği seçilir.
+ * hangi işin ve hangi ölçümün görüneceği seçilir. Grafiklerin kararları `charts.ts`'te.
  */
 
 // --- Bekleyen işler (BE-196 `getAdminQueues`; satırlar ve hedefler `queueRows`) ---
@@ -61,6 +62,38 @@ export function homeKpis(metrics: ProductMetricsDTO) {
   return { period: selected(metrics.period), current: selected(metrics.current) };
 }
 
+/** Kuruluş listesi, yalnız kulüpler. */
+export const CLUBS_HREF = { pathname: ADMIN_PATHS.orgs, query: { [KIND_PARAM]: 'club' } };
+
+/** Listesi olan sayılar o listeye gider. */
+export const KPI_HREFS: Partial<Record<HomeKpi, HomeHref>> = {
+  verified_active_students: ADMIN_PATHS.users,
+  verified_clubs: CLUBS_HREF,
+};
+
+/**
+ * Sayının altındaki cümle (WEB-198): sayının neyi saydığı ya da kaçın içinden geldiği. Pay ve payda ölçümün kendi
+ * yanıtındadır. Cümlenin yazacağı terim gizliyse (`null`) ya da payda sıfırsa cümle yoktur.
+ */
+export function kpiContext(metric: MetricDTO & { metric: HomeKpi }): {
+  id: 'engaged' | 'attendance' | 'active' | 'clubs';
+  values: Record<string, number>;
+} | null {
+  const { numerator, denominator } = metric;
+  switch (metric.metric) {
+    case NORTH_STAR:
+      return { id: 'engaged', values: {} };
+    case 'event_attendance_rate':
+      return denominator && numerator !== null
+        ? { id: 'attendance', values: { registered: denominator, checkedIn: numerator } }
+        : null;
+    case 'verified_active_students':
+      return denominator ? { id: 'active', values: { verified: denominator } } : null;
+    case 'verified_clubs':
+      return denominator ? { id: 'clubs', values: { total: denominator } } : null;
+  }
+}
+
 // --- Ölçüm dönemi (yalnız ölçümleri etkiler; kuyruklar anlık) ---
 
 export const RANGE_PRESETS = [7, 30, 90] as const;
@@ -87,34 +120,16 @@ export function activePreset(range: RangeDTO, today: string): number | null {
   return (RANGE_PRESETS as readonly number[]).includes(days) ? days : null;
 }
 
-// --- Son işlemler (BE-128 `adminQueryAuditEvents`) ---
-
-export const RECENT_ROWS = 8;
 /**
- * Okunan satır sayısı: Go her aramayı denetim kaydına yazar (`audit.event.list`); panonun kendi okumaları listeyi
- * doldurmasın diye bu eylem ayıklanır, kalan ilk 8 satır gösterilir.
+ * Seçili dönem son 30 gün mü (adreste dönem yok ya da aynı aralık elle seçilmiş). Değilse grafikler için son 30 günün
+ * ölçümleri ayrıca okunur.
  */
-export const RECENT_FETCH = 25;
-export const AUDIT_SEARCH_ACTION = 'audit.event.list';
-/** Okunan dönem (gün): son işlemler için bir hafta yeter; satır yoksa bölüm "kayıt yok" der. */
-export const RECENT_DAYS = 7;
-
-export function recentSearch(today: string) {
-  return {
-    occurred_from: dayString(dayNumber(today)! - (RECENT_DAYS - 1)),
-    occurred_to: today,
-    limit: RECENT_FETCH,
-  };
-}
-
-/** İşlem adı yalnız sunucuda çeviri seçmek için kullanılır. Kimlik ve kişi bilgileri özete taşınmaz. */
-export type RecentRow = Pick<AuditEventDTO, 'action' | 'outcome' | 'occurred_at'>;
-
-export function recentRows(items: readonly AuditEventDTO[]): RecentRow[] {
-  return items
-    .filter((e) => e.action !== AUDIT_SEARCH_ACTION)
-    .slice(0, RECENT_ROWS)
-    .map(({ action, outcome, occurred_at }) => ({ action, outcome, occurred_at }));
+export function isDefaultPeriod(query: StatsQuery, today: string): boolean {
+  if (!hasRange(query)) return true;
+  return (
+    query.from !== undefined &&
+    activePreset({ from: query.from, to: query.to ?? today }, today) === DEFAULT_PRESET
+  );
 }
 
 // --- Bölüm hatası (07 §4.10: "Yüklenemedi." + küçük istek kimliği) ---

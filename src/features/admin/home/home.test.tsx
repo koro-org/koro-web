@@ -5,13 +5,15 @@ import { createFormatter, createTranslator } from 'next-intl';
 import type { ReactElement, ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { getAdminQueryAuditEventsUrl } from '@/lib/api/generated/endpoints/audit/audit';
 import { getAdminGetIngestSummaryUrl } from '@/lib/api/generated/endpoints/ingest/ingest';
 import { getAdminGetProductMetricsUrl } from '@/lib/api/generated/endpoints/kvkk/kvkk';
-import { getGetAdminQueuesUrl } from '@/lib/api/generated/endpoints/stats/stats';
+import {
+  getGetAdminQueuesUrl,
+  getGetAdminStatsUrl,
+} from '@/lib/api/generated/endpoints/stats/stats';
 import type {
-  AuditEventDTO,
   MetricDTO,
+  PlatformStats,
   ProductMetricsDTO,
   QueueStats,
 } from '@/lib/api/generated/model';
@@ -23,15 +25,14 @@ import { renderWithProviders } from '@/test/render';
 import { resolveServerTree } from '@/test/server-tree';
 
 import type { PlatformRole } from '../roles';
+import { studentChart } from './charts';
 import {
   activePreset,
   homeAlerts,
   homeKpis,
+  isDefaultPeriod,
   pendingBoxes,
   presetHref,
-  RECENT_ROWS,
-  recentRows,
-  recentSearch,
   requestIdOf,
 } from './home';
 
@@ -61,8 +62,9 @@ vi.mock('next-intl/server', () => ({
     }),
 }));
 
-const { HomeAlerts, HomeKpis, RangeMenu, RecentActivity, HomeSectionError } =
+const { HomeAlerts, HomeKpis, RangeMenu, HomeSectionError } =
   await import('./components/home-sections');
+const { HomeCharts } = await import('./components/home-charts');
 const { PendingWork } = await import('./components/pending-work');
 const { default: Page } = await import('@/app/[locale]/(admin)/admin/page');
 
@@ -92,21 +94,43 @@ const metric = (over: Partial<MetricDTO>): MetricDTO => ({
   ...over,
 });
 
-const audit = (over: Partial<AuditEventDTO>): AuditEventDTO => ({
-  event_id: crypto.randomUUID(),
-  action: 'orgs.org.verify',
-  outcome: 'success',
-  actor: { display: 'Ayşe Yönetici', user_id: crypto.randomUUID() },
-  occurred_at: '2026-12-02T08:00:00Z',
-  ...over,
-});
+const students = (over: Partial<MetricDTO> = {}) =>
+  metric({
+    metric: 'verified_active_students',
+    numerator: 1120,
+    denominator: 2140,
+    value: 1120,
+    ...over,
+  });
+const clubs = (over: Partial<MetricDTO> = {}) =>
+  metric({ metric: 'verified_clubs', numerator: 41, denominator: 273, value: 41, ...over });
+const engaged = (count: number | null) =>
+  metric({
+    metric: 'engaged_verified_students',
+    numerator: count,
+    value: count,
+    suppressed: count === null,
+  });
+const platform = (accounts: number, upcoming = 22) =>
+  ({
+    users: { by_persona: accounts ? [{ key: 'student', count: accounts }] : [] },
+    events: { upcoming },
+  }) as unknown as PlatformStats;
 
 describe('yönetim açılışı', () => {
   async function open(
     roles: PlatformRole[],
     queues: QueueStats | ApiError,
     ingest?: number | ApiError,
-    history: AuditEventDTO[] | ApiError = [],
+    {
+      metrics = () => new ApiError(403, null),
+      stats = new ApiError(403, null),
+      search = {},
+    }: {
+      metrics?: (from: string | null) => ProductMetricsDTO | ApiError;
+      stats?: PlatformStats | ApiError;
+      search?: Record<string, string>;
+    } = {},
   ) {
     context.mockResolvedValue({ roles });
     read.mockReset().mockImplementation(async (url: string) => {
@@ -114,11 +138,15 @@ describe('yönetim açılışı', () => {
         if (queues instanceof ApiError) throw queues;
         return { status: 200, data: queues };
       }
-      if (url === getAdminQueryAuditEventsUrl()) {
-        if (history instanceof ApiError) throw history;
-        return { status: 200, data: { items: history } };
+      if (url.startsWith(getAdminGetProductMetricsUrl())) {
+        const answer = metrics(new URL(url, 'http://go').searchParams.get('from'));
+        if (answer instanceof ApiError) throw answer;
+        return { status: 200, data: answer };
       }
-      if (url === getAdminGetProductMetricsUrl()) throw new ApiError(403, null);
+      if (url === getGetAdminStatsUrl()) {
+        if (stats instanceof ApiError) throw stats;
+        return { status: 200, data: stats };
+      }
       if (url === getAdminGetIngestSummaryUrl() && ingest !== undefined) {
         if (ingest instanceof ApiError) throw ingest;
         return {
@@ -128,7 +156,9 @@ describe('yönetim açılışı', () => {
       }
       throw new Error(url);
     });
-    return draw(<Page params={Promise.resolve({ locale })} searchParams={Promise.resolve({})} />);
+    return draw(
+      <Page params={Promise.resolve({ locale })} searchParams={Promise.resolve(search)} />,
+    );
   }
 
   it('finans rolünde sayaç yokken üç iş listesi var, sayı ve boşluk iddiası yok', async () => {
@@ -179,31 +209,64 @@ describe('yönetim açılışı', () => {
     expect(screen.queryByRole('region', { name: H.pending.title })).toBeNull();
   });
 
-  it('yönetici özetinde yalnız izinli eylem metni kalır, aynı işlem ayrı satırlarda görünür', async () => {
-    const rows = [
-      audit({ action: 'identity.session.create' }),
-      audit({ action: 'audit.event.list' }),
-      audit({ action: 'identity.session.create' }),
-    ];
-    await open(['platform_admin'], NONE, 0, rows);
-    const section = screen.getByRole('region', { name: H.recent.title });
-    expect(within(section).getAllByText('Oturum açıldı')).toHaveLength(2);
-    expect(within(section).getAllByRole('listitem')).toHaveLength(2);
-    expect(section.innerHTML).not.toContain('identity.session.create');
-    expect(section.innerHTML).not.toContain('Ayşe Yönetici');
+  const report = (from: string | null): ProductMetricsDTO => ({
+    from: from ?? '2026-11-03',
+    to: TODAY,
+    as_of: '2026-12-02T08:00:00Z',
+    period: [engaged(from ? 96 : 318)],
+    current: [students(), clubs()],
   });
 
-  it('son işlemler yüklenemezse hata metni ve tekrar deneme görünür, istek kimliği görünmez', async () => {
-    await open(
-      ['dpo'],
-      NONE,
-      undefined,
-      new ApiError(503, { instance: 'urn:koro:request:privateID' }),
-    );
-    const section = screen.getByRole('region', { name: H.recent.title });
-    expect(within(section).getByText(H.error.message)).toBeTruthy();
-    expect(within(section).getByRole('link', { name: H.error.retry })).toBeTruthy();
-    expect(section.innerHTML).not.toContain('privateID');
+  it('son işlemler yok, denetim kaydı okunmaz; grafikler dönem seçiminden etkilenmez', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-02T09:00:00Z'), toFake: ['Date'] });
+    try {
+      await open(['platform_admin'], NONE, 0, {
+        metrics: report,
+        stats: platform(3120),
+        search: { baslangic: '2026-11-26' },
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(read.mock.calls.map(([url]) => url).filter((url) => url.includes('audit'))).toEqual([]);
+    const kpis = screen.getByRole('region', { name: H.kpis.title });
+    expect(within(kpis).getByText('96')).toBeTruthy();
+    expect(screen.getByText(H.charts.period)).toBeTruthy();
+    const chart = screen.getByRole('region', { name: H.charts.students.title });
+    expect(within(chart).getAllByText('318').length).toBeGreaterThan(0);
+    expect(within(chart).queryByText('96')).toBeNull();
+    // Menüde zaten var; platform yöneticisinin sayfasında ayrıca bağlantı yok.
+    expect(screen.queryByRole('link', { name: tr.admin.audit.title })).toBeNull();
+  });
+
+  it('dönem son 30 günse ölçümler bir kez okunur', async () => {
+    await open(['platform_admin'], NONE, 0, { metrics: report, stats: platform(3120) });
+    const urls = read.mock.calls.map(([url]) => url as string);
+    expect(urls.filter((url) => url.startsWith(getAdminGetProductMetricsUrl()))).toHaveLength(1);
+  });
+
+  it('öğrenci sayıları okunamazsa yalnız o kart hata verir, dört sayı ve kulüpler kalır', async () => {
+    await open(['platform_admin'], NONE, 0, {
+      metrics: report,
+      stats: new ApiError(503, null),
+    });
+    const chart = screen.getByRole('region', { name: H.charts.students.title });
+    expect(within(chart).getByText(H.error.message)).toBeTruthy();
+    expect(within(chart).queryByRole('listitem')).toBeNull();
+    expect(screen.getAllByText(H.error.message)).toHaveLength(1);
+    const clubCard = screen.getByRole('region', { name: H.charts.clubs.title });
+    expect(within(clubCard).getAllByText('273').length).toBeGreaterThan(0);
+    expect(clubCard.textContent).not.toContain('yaklaşan');
+  });
+
+  it('ölçümler okunamazsa tek hata var, grafik yok', async () => {
+    await open(['platform_admin'], NONE, 0, {
+      metrics: () => new ApiError(503, null),
+      stats: platform(3120),
+    });
+    expect(screen.getAllByText(H.error.message)).toHaveLength(1);
+    expect(screen.queryByRole('region', { name: H.charts.students.title })).toBeNull();
+    expect(screen.queryByText(H.charts.period)).toBeNull();
   });
 
   it.each([
@@ -218,16 +281,14 @@ describe('yönetim açılışı', () => {
     expect(screen.queryByText(H.kpis.title)).toBeNull();
     if (role === 'dpo') {
       expect(screen.getByText('1 KVKK talebi işlem bekliyor')).toBeTruthy();
-      expect(screen.getByRole('region', { name: H.recent.title })).toBeTruthy();
-      expect(read).toHaveBeenCalledWith(
-        getAdminQueryAuditEventsUrl(),
-        expect.objectContaining({ method: 'POST' }),
+      expect(screen.getByRole('link', { name: tr.admin.audit.title }).getAttribute('href')).toBe(
+        ADMIN_PATHS.audit,
       );
     } else {
-      expect(screen.queryByRole('region', { name: H.recent.title })).toBeNull();
-      expect(read).toHaveBeenCalledTimes(1);
-      expect(read.mock.calls.map(([url]) => url)).not.toContain(getAdminQueryAuditEventsUrl());
+      expect(screen.queryByRole('link', { name: tr.admin.audit.title })).toBeNull();
     }
+    expect(screen.queryByText(H.charts.period)).toBeNull();
+    expect(read).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -299,20 +360,12 @@ describe('genel bakış kararları (WEB-102)', () => {
     expect(activePreset({ from: '2026-10-26', to: '2026-11-01' }, TODAY)).toBeNull();
   });
 
-  it('son işlemler: son 7 gün gövdede, panonun kendi aramaları ayıklanır, en çok 8 satır', () => {
-    expect(recentSearch(TODAY)).toEqual({
-      occurred_from: '2026-11-26',
-      occurred_to: TODAY,
-      limit: 25,
-    });
-    const items = [
-      audit({ action: 'audit.event.list' }),
-      ...Array.from({ length: 10 }, () => audit({})),
-    ];
-    const rows = recentRows(items);
-    expect(rows).toHaveLength(RECENT_ROWS);
-    expect(rows.some((r) => r.action === 'audit.event.list')).toBe(false);
-    expect(Object.keys(rows[0]!).sort()).toEqual(['action', 'occurred_at', 'outcome']);
+  it('son 30 gün mü: adressiz ya da aynı aralık elle seçilmiş', () => {
+    expect(isDefaultPeriod({}, TODAY)).toBe(true);
+    expect(isDefaultPeriod({ from: '2026-11-03' }, TODAY)).toBe(true);
+    expect(isDefaultPeriod({ from: '2026-11-03', to: TODAY }, TODAY)).toBe(true);
+    expect(isDefaultPeriod({ from: '2026-11-26' }, TODAY)).toBe(false);
+    expect(isDefaultPeriod({ to: '2026-12-01' }, TODAY)).toBe(false);
   });
 
   it('istek kimliği yalnız urn:koro:request biçiminden', () => {
@@ -442,77 +495,6 @@ describe('genel bakış bölümleri (WEB-102)', () => {
     );
   });
 
-  it.each([
-    [
-      'tr',
-      tr.admin.home.recent,
-      'Etkinlik kaydı oluşturuldu',
-      'Oturum açıldı',
-      '1 saat önce',
-      'İşlem tamamlandı',
-    ],
-    [
-      'en',
-      en.admin.home.recent,
-      'Event registration created',
-      'Signed in',
-      '1 hour ago',
-      'Action completed',
-    ],
-  ] as const)(
-    '%s son işlemler yalnız işlem, sonuç ve zamandan oluşur',
-    async (language, labels, registration, signIn, time, fallback) => {
-      locale = language;
-      const rows = [
-        audit({
-          action: 'events.registration.create',
-          ip: '203.0.113.7',
-          metadata: { note: 'privateNote' },
-        }),
-        audit({ action: 'identity.session.create', outcome: 'denied', actor: {} }),
-        audit({
-          action: 'identity.session.create',
-          outcome: 'failure',
-          actor: { user_id: 'hiddenID' },
-        }),
-        audit({ action: 'identity.session.create' }),
-        audit({ action: 'future.unknown' }),
-      ];
-      await draw(<RecentActivity rows={rows} now={new Date('2026-12-02T09:00:00Z')} />);
-      const region = screen.getByRole('region', { name: labels.title });
-      const items = within(region).getAllByRole('listitem');
-      expect(items).toHaveLength(rows.length);
-      expect(items[0]!.textContent).toContain(registration);
-      expect(within(items[1]!).getByText(labels.outcomes.denied)).toBeTruthy();
-      expect(items[1]!.textContent).not.toContain(signIn);
-      expect(within(items[2]!).getByText(labels.outcomes.failure)).toBeTruthy();
-      expect(items[2]!.textContent).not.toContain(signIn);
-      expect(items[3]!.textContent).toContain(signIn);
-      expect(items[4]!.textContent).toContain(fallback);
-      expect(within(region).getAllByText(time)).toHaveLength(rows.length);
-      expect(within(region).getByRole('link', { name: labels.all }).getAttribute('href')).toBe(
-        ADMIN_PATHS.audit,
-      );
-      expect(
-        region.querySelector(
-          'code, details, summary, button, [title], [role="tooltip"], li svg, li a, li [aria-label], li [aria-describedby]',
-        ),
-      ).toBeNull();
-      for (const row of rows) {
-        expect(region.innerHTML).not.toContain(row.action);
-        expect(region.innerHTML).not.toContain(row.event_id);
-      }
-      expect(region.innerHTML).not.toMatch(
-        /Ayşe Yönetici|hiddenID|203\.0\.113\.7|privateNote|Bilinmeyen kullanıcı|Unknown user|kimin yaptığı|actor information/i,
-      );
-    },
-  );
-
-  it('son işlemler boşsa tek cümle', async () => {
-    await draw(<RecentActivity rows={[]} />);
-    expect(screen.getByText(H.recent.empty)).toBeTruthy();
-  });
-
   it('bölüm hatası: "Yüklenemedi.", aynı sayfaya tekrar dene, istek kimliği', async () => {
     await draw(<HomeSectionError requestId="abc123" />);
     expect(screen.getByText(H.error.message)).toBeTruthy();
@@ -520,5 +502,191 @@ describe('genel bakış bölümleri (WEB-102)', () => {
       ADMIN_PATHS.home,
     );
     expect(screen.getByText('İstek kimliği: abc123')).toBeTruthy();
+  });
+});
+
+describe('dört sayının altındaki cümleler (WEB-198)', () => {
+  const kpis = (period: MetricDTO[], current: MetricDTO[]) =>
+    draw(
+      <HomeKpis
+        today={TODAY}
+        metrics={{ from: '2026-11-03', to: TODAY, as_of: '2026-12-02T08:00:00Z', period, current }}
+      />,
+    );
+  const rate = (over: Partial<MetricDTO>) =>
+    metric({ metric: 'event_attendance_rate', unit: 'ratio', ...over });
+
+  it('pay ve payda yazılır; aktif öğrenci ve kulüp kendi listesine gider', async () => {
+    await kpis(
+      [engaged(318), rate({ numerator: 806, denominator: 1240, value: 0.65 })],
+      [students(), clubs()],
+    );
+    for (const text of [
+      H.kpis.context.engaged,
+      '1.240 kayıttan 806 giriş',
+      'Doğrulanmış 2.140 öğrenciden',
+      '273 kulüpten',
+    ]) {
+      expect(screen.getByText(text)).toBeTruthy();
+    }
+    const href = (name: string) => screen.getByRole('link', { name }).getAttribute('href');
+    expect(href(H.kpis.names.verified_active_students)).toBe(ADMIN_PATHS.users);
+    expect(href(H.kpis.names.verified_clubs)).toBe(`${ADMIN_PATHS.orgs}?tur=club`);
+    expect(screen.getAllByRole('link')).toHaveLength(2);
+  });
+
+  it('pay ya da payda gizliyse cümle yok, görünen terim de yazılmaz', async () => {
+    const { container } = await kpis(
+      [rate({ numerator: null, denominator: 57, value: null, suppressed: true })],
+      [students({ numerator: null, denominator: null, value: null, suppressed: true })],
+    );
+    expect(container.textContent).not.toMatch(/57|kayıttan|öğrenciden/);
+    expect(screen.getAllByText(H.kpis.suppressed)).toHaveLength(2);
+  });
+
+  it('payda sıfırsa cümle yok', async () => {
+    const { container } = await kpis(
+      [rate({ numerator: 0, denominator: 0, value: null })],
+      [clubs({ numerator: 0, denominator: 0, value: 0 })],
+    );
+    expect(container.textContent).not.toMatch(/kayıt|kulüpten/);
+  });
+});
+
+describe('Öğrenciler ve Kulüpler (WEB-198)', () => {
+  const S = H.charts.students;
+  const C = H.charts.clubs;
+  const charts = (
+    current: MetricDTO[],
+    stats: PlatformStats | null,
+    period30: MetricDTO[] | null = [engaged(318)],
+  ) =>
+    draw(
+      <HomeCharts
+        current={current}
+        period30={{ ok: true, value: period30 }}
+        stats={{ ok: true, value: stats }}
+      />,
+    );
+  const rowsOf = (region: HTMLElement) =>
+    within(region)
+      .getAllByRole('listitem')
+      .map((li) => li.textContent);
+
+  it('dört ve iki çubuk, cümleler, bağlantılar', async () => {
+    await charts([students(), clubs()], platform(3120));
+    const s = screen.getByRole('region', { name: S.title });
+    expect(rowsOf(s)).toEqual([
+      `${S.rows.accounts}3.120`,
+      `${S.rows.verified}2.140`,
+      `${S.rows.active}1.120`,
+      `${S.rows.engaged}318`,
+    ]);
+    expect(s.textContent).toContain(
+      '3.120 kişi öğrenci olarak kaydoldu. Doğrulanmış 2.140 öğrencinin 1.120 tanesi son 30 günde Koro’yu açtı.',
+    );
+    expect(within(s).getByRole('link', { name: S.open }).getAttribute('href')).toBe(
+      ADMIN_PATHS.users,
+    );
+    const c = screen.getByRole('region', { name: C.title });
+    expect(rowsOf(c)).toEqual([`${C.rows.total}273`, `${C.rows.approved}41`]);
+    expect(c.textContent).toContain('273 kulüpten 41 tanesinin yönetimi onaylı.');
+    expect(c.textContent).toContain(
+      'Kulüplerin ve üniversitelerin yayında 22 yaklaşan etkinliği var.',
+    );
+    expect(within(c).getByRole('link', { name: C.open }).getAttribute('href')).toBe(
+      `${ADMIN_PATHS.orgs}?tur=club`,
+    );
+  });
+
+  it('10’un altı: sayı HTML’de yok, çubuk hep aynı boyda, cümle yazılmaz', async () => {
+    const markup = async (accounts: number) => {
+      const { container, unmount } = await charts(
+        [students({ numerator: null, denominator: null, value: null, suppressed: true })],
+        platform(accounts),
+        [engaged(null)],
+      );
+      const region = screen.getByRole('region', { name: S.title });
+      expect(rowsOf(region)).toEqual(
+        [S.rows.accounts, S.rows.verified, S.rows.active, S.rows.engaged].map(
+          (name) => `${name}10’dan az`,
+        ),
+      );
+      expect(region.textContent).not.toContain('kaydoldu.');
+      // React'in ürettiği kimlikler çizimden çizime değişir.
+      const html = container.innerHTML.replace(/_r_[^"]*/g, '');
+      unmount();
+      return html;
+    };
+    // 3 ile 9 arasında tek bir harf fark yok: gizli sayı hiçbir yerden okunamaz.
+    expect(await markup(3)).toBe(await markup(9));
+  });
+
+  it('gizli aktif öğrenci: görünen satırlar kalır, cümle yok', async () => {
+    await charts([students({ numerator: null, value: null, suppressed: true })], platform(60), []);
+    const region = screen.getByRole('region', { name: S.title });
+    // 60 kaydolan < 2.140 doğrulanmış: çelişen satır da çizilmez.
+    expect(rowsOf(region)).toEqual([`${S.rows.verified}2.140`, `${S.rows.active}10’dan az`]);
+    expect(region.textContent).not.toMatch(/tanesi|hiçbiri|tamamı/);
+  });
+
+  it('payda gizliyken payı 0 gelse de üstteki kutuyla aynı: 10’dan az', () => {
+    const { rows, summary } = studentChart(
+      [students({ numerator: 0, denominator: null, value: 0, suppressed: true })],
+      [],
+      platform(12),
+    );
+    expect(rows.map(({ key, count }) => [key, count.tur])).toEqual([
+      ['accounts', 'tam'],
+      ['verified', 'esikAlti'],
+      ['active', 'esikAlti'],
+    ]);
+    expect(summary).toBeNull();
+  });
+
+  it('doğrulanmış öğrenci kaydolandan çoksa kaydolan satırı ve cümlesi yok', () => {
+    const chart = studentChart(
+      [students({ numerator: 30, denominator: 55, value: 30 })],
+      [engaged(12)],
+      platform(40),
+    );
+    expect(chart.rows.map(({ key }) => key)).toEqual(['verified', 'active', 'engaged']);
+    expect(chart.summary).toEqual({ accounts: null, verified: 55, active: 30 });
+  });
+
+  it.each([
+    [0, 0, S.noneVerified],
+    [0, 24, 'Doğrulanmış 24 öğrencinin hiçbiri son 30 günde Koro’yu açmadı.'],
+    [24, 24, 'Doğrulanmış 24 öğrencinin tamamı son 30 günde Koro’yu açtı.'],
+  ])('uç değerler: %i / %i', async (active, verified, sentence) => {
+    await charts(
+      [students({ numerator: active, denominator: verified, value: active })],
+      platform(80),
+    );
+    expect(screen.getByRole('region', { name: S.title }).textContent).toContain(sentence);
+  });
+
+  it('boş: öğrenci ve kulüp yokken grafik yerine tek cümle, kulüp eklenebilir', async () => {
+    await charts(
+      [
+        students({ numerator: 0, denominator: 0, value: 0 }),
+        clubs({ numerator: 0, denominator: 0, value: 0 }),
+      ],
+      platform(0, 0),
+      [engaged(0)],
+    );
+    expect(screen.getByText(S.empty)).toBeTruthy();
+    expect(screen.getByText(C.empty)).toBeTruthy();
+    expect(screen.getByText('Yayında yaklaşan etkinlik yok.')).toBeTruthy();
+    expect(screen.getByRole('link', { name: C.add }).getAttribute('href')).toBe(
+      ADMIN_PATHS.newClub,
+    );
+    expect(screen.queryByRole('figure')).toBeNull();
+  });
+
+  it('yetki dışı istatistik (Go 403): kaydolan satırı ve etkinlik cümlesi yok', async () => {
+    await charts([students(), clubs()], null);
+    expect(rowsOf(screen.getByRole('region', { name: S.title }))).toHaveLength(3);
+    expect(screen.queryByText(/yaklaşan/)).toBeNull();
   });
 });

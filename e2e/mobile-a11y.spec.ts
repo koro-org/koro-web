@@ -952,6 +952,18 @@ test.describe('oturumlu', () => {
       .click();
     await page.getByRole('menuitem', { name: H.range.preset.replace('{days}', '7') }).click();
     await page.waitForURL(/baslangic=\d{4}-\d{2}-\d{2}/);
+    // Üstteki sayı seçilen döneme geçer, grafik son 30 günde kalır (WEB-198).
+    const engaged = H.kpis.names.engaged_verified_students;
+    await expect(
+      kpis.locator('dt', { hasText: engaged }).locator('xpath=following-sibling::dd[1]'),
+    ).toHaveText('96');
+    await expect(page.getByText(H.charts.period)).toBeVisible();
+    await expect(
+      page
+        .getByRole('region', { name: H.charts.students.title })
+        .getByRole('listitem')
+        .filter({ hasText: H.charts.students.rows.engaged }),
+    ).toContainText('412');
     await expectPageChecks(page, '/admin (dönem seçili)');
 
     await audit(page, `/kulup/${CLUB_ID}`);
@@ -1192,22 +1204,57 @@ test.describe('oturumlu', () => {
       'href',
       /\/admin\/toplama\/kaynaklar$/,
     );
-    const recent = page.getByRole('region', { name: tr.admin.home.recent.title });
-    await expect(recent.getByText('Oturum açıldı', { exact: true })).toBeVisible();
-    await expect(recent.getByText('İşlem tamamlandı', { exact: true })).toBeVisible();
-    await expect(recent.locator('li time')).toHaveCount(2);
-    await expect(
-      recent.locator('code, details, summary, button, [title], [role="tooltip"], li svg'),
-    ).toHaveCount(0);
-    expect(await recent.innerHTML()).not.toMatch(
-      /identity\.session\.create|future\.unknown|Özet Test Kullanıcısı|Bilinmeyen kullanıcı/,
-    );
-    await expect(recent.getByRole('link', { name: tr.admin.home.recent.all })).toHaveAttribute(
-      'href',
-      '/admin/denetim',
-    );
+    await expect(page.getByText('Son işlemler')).toHaveCount(0);
     await first.press('Enter');
     await page.waitForURL('**/admin/kuruluslar?durum=pending_review');
+  });
+
+  test('yönetim genel bakışı (WEB-198): Öğrenciler ve Kulüpler grafikleri, tablo klavyeyle açılır', async ({
+    page,
+  }) => {
+    const C = tr.admin.home.charts;
+    await audit(page, '/admin');
+    const students = page.getByRole('region', { name: C.students.title });
+    await expect(students.getByRole('listitem')).toHaveText([
+      `${C.students.rows.accounts}1.600`,
+      `${C.students.rows.verified}1.320`,
+      `${C.students.rows.active}860`,
+      `${C.students.rows.engaged}412`,
+    ]);
+    await students.getByText('Tablo olarak gör').press('Enter');
+    await expect(students.getByRole('rowheader', { name: C.students.rows.active })).toBeVisible();
+    const clubs = page.getByRole('region', { name: C.clubs.title });
+    await expect(clubs.getByText('60 kulüpten 41 tanesinin yönetimi onaylı.')).toBeVisible();
+    await expect(
+      clubs.getByText('Kulüplerin ve üniversitelerin yayında 14 yaklaşan etkinliği var.'),
+    ).toBeVisible();
+    await expectPageChecks(page, '/admin (tablo açık)');
+    await clubs.getByRole('link', { name: C.clubs.open }).press('Enter');
+    await page.waitForURL('**/admin/kuruluslar?tur=club');
+  });
+
+  test('denetim kaydı (WEB-198): sayfa kendiliğinden aramaz, "Son 7 günü göster" arar', async ({
+    page,
+  }) => {
+    const S = tr.admin.audit.search;
+    const searches: { occurred_from: string; occurred_to: string }[] = [];
+    page.on('request', (request) => {
+      if (request.url().endsWith('/audit-events/search')) searches.push(request.postDataJSON());
+    });
+    await audit(page, '/admin/denetim');
+    const button = page.getByRole('button', { name: S.last7 });
+    await expect(button).toBeEnabled();
+    expect(searches).toEqual([]);
+    await button.press('Enter');
+    const results = page.getByRole('region', { name: S.results });
+    await expect(results.getByRole('listitem')).toHaveCount(2);
+    expect(searches).toHaveLength(1);
+    const [{ occurred_from, occurred_to }] = searches as [(typeof searches)[number]];
+    expect((Date.parse(occurred_to) - Date.parse(occurred_from)) / 86_400_000).toBe(6);
+    await expect(page.getByLabel(S.from, { exact: true }).first()).toHaveValue(occurred_from);
+    await expect(button).toBeFocused();
+    expect(page.url()).not.toContain('?');
+    await expectPageChecks(page, '/admin/denetim (son 7 gün)');
   });
 
   test('eşleme kuyruğu (WEB-147): kulüp, hesap, karar onaydan sonra gider, sonuç; CSV satır hataları', async ({
