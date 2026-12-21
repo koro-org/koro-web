@@ -2,6 +2,7 @@ import { useTranslations } from 'next-intl';
 
 import { FilterAutoSubmit } from '@/components/koro/filter-auto-submit';
 import { panelSecimClassName } from '@/components/koro/panel/sayfa';
+import { SuzgecGonder } from '@/components/koro/suzgec-gonder';
 import { STATUS_PARAM } from '@/features/org/list';
 
 import {
@@ -15,7 +16,7 @@ import {
 /**
  * Faturaların süzgeci (koro-design `finans.html` `p1-filtre`; WEB-114): yön, tür, durum seçicileri. Bilinçli GET
  * süzgeci (sunucu bileşeni, JS'siz çalışır; `architecture.test.ts` izin listesi): değerler Go'nun enum değerleri
- * (kişisel veri yok). JS açıkken seçim formu hemen gönderir; JS'siz gizli "Uygula" odakla görünür.
+ * (kişisel veri yok). JS açıkken seçim formu hemen gönderir; "Uygula" yalnız JS'siz çizilir.
  */
 export function CompanyInvoiceFilter({
   direction,
@@ -87,12 +88,7 @@ export function CompanyInvoiceFilter({
           </select>
         </span>
       ))}
-      <button
-        type="submit"
-        className="sr-only rounded-full px-4 font-semibold focus:not-sr-only focus:min-h-9 focus:bg-secondary"
-      >
-        {t('filters.apply')}
-      </button>
+      <SuzgecGonder>{t('filters.apply')}</SuzgecGonder>
     </form>
   );
 }

@@ -154,8 +154,11 @@ describe('mimari', () => {
       );
     }
     // Gönder düğmesi yalnız ClientSubmitButton (hidrasyon kapısı) ve GET süzgeçlerinde yazılır.
+    // Süzgecin ortak "Uygula" düğmesi (WEB-195) onu çizen dosyada sayılır: kendisi de yalnız süzgeçlerde kullanılır.
+    const filterSubmit = 'components/koro/suzgec-gonder.tsx';
     const submits = files
-      .filter(({ text }) => /type=\{?["']submit["']\}?/.test(code(text)))
+      .filter(({ path }) => path !== filterSubmit)
+      .filter(({ text }) => /type=\{?["']submit["']\}?|<Suzgec(Metin)?Gonder\b/.test(code(text)))
       .map(({ path }) => path)
       .sort();
     expect(submits).toEqual(['components/forms/client-form.tsx', ...getFilters].sort());

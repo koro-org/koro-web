@@ -14,7 +14,8 @@ import { cn } from '@/lib/utils';
 /**
  * Ana sayfanın arama hapı (koro-design S1 `koro-arama-hapi`; AS §4.1, WEB-098 → WEB-109): arama kutusu · üniversite
  * seçici · yuvarlak birincil "Ara" düğmesi (gece temada lavanta + gece yazı, koro-design#3 A1). 640 px üstünde
- * tek hap (gölgeli, ortada ince ayraç), altında kutu ve düğme yan yana, seçici alt satırda. Etkinlik keşfine
+ * tek hap (gölgeli, ortada ince ayraç; arama kutusu yer tutucuyu kesmeden sığdırır, uzun üniversite adı seçicide
+ * kısalır: WEB-195, `e2e/search-fit.spec.ts`), altında kutu ve düğme yan yana, seçici alt satırda. Etkinlik keşfine
  * (`/etkinlikler?ara=…&universite=…`) giden GET formu: sunucu bileşeni, JS'siz çalışır (Enter ya da düğme gönderir), kişisel/gizli alan yok (`architecture.test.ts` GET izin listesi). JS
  * açıkken üniversite seçimi formu hemen gönderir (`FilterAutoSubmit`). Odak halkası alanın kendisinde (WCAG 2.4.7;
  * hap kapsayıcısının kenarına oturur).
@@ -35,7 +36,7 @@ export async function HomeSearch({ locale }: { locale: Locale }) {
       aria-label={t('searchEvents')}
       className={cn(
         'mb-0 grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-3',
-        'sm:max-w-160 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center sm:gap-0 sm:rounded-full sm:border-[1.5px] sm:border-input sm:bg-card sm:p-1.5 sm:shadow-card',
+        'sm:max-w-160 sm:grid-cols-[minmax(17rem,1fr)_minmax(0,auto)_auto] sm:items-center sm:gap-0 sm:rounded-full sm:border-[1.5px] sm:border-input sm:bg-card sm:p-1.5 sm:shadow-card',
       )}
     >
       <FilterAutoSubmit />
@@ -75,7 +76,7 @@ export async function HomeSearch({ locale }: { locale: Locale }) {
             name={UNIVERSITY_PARAM}
             defaultValue=""
             data-auto-submit=""
-            className="h-12 w-full cursor-pointer appearance-none rounded-full border-0 bg-transparent pr-11 pl-5 text-base font-semibold text-foreground focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring sm:min-w-50 sm:text-[17px]"
+            className="h-12 w-full cursor-pointer appearance-none rounded-full border-0 bg-transparent pr-11 pl-5 text-base font-semibold text-foreground focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring truncate sm:min-w-54 sm:text-[17px]"
           >
             <option value="">{t('allUniversities')}</option>
             {universities.map((option) => (

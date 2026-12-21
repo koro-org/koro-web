@@ -17,7 +17,8 @@ export const VITRIN_ATTRIBUTE = 'data-koro-vitrin';
  * Ana sitenin ve öğrenci alanının üst çubuğu (koro-design S1 `koro-ust-cubuk`, WEB-107): logo, ana menü (`nav`,
  * `SiteNav`), oturumsuzken geniş ekranda arama kutusu (`search`, `SiteSearch`) ve sağ uç (`end`: arama düğmesi +
  * Giriş yap / Kayıt ol ya da arama + zil + hesap menüsü). 1024 px altında iki satır: üstte logo ve sağ uç, altta ana
- * menü (yatay kayar; düğme arkasında menü yok). Yapışkan; yüksekliği `--ust-cubuk-yukseklik` (93 / 1024 üstü 73 px).
+ * menü (yatay kayar; düğme arkasında menü yok). 1024–1279 px'te arama kutulu çubuğun aralıkları daralır: menü de
+ * kutunun yer tutucusu da kesilmez (WEB-195, `e2e/search-fit.spec.ts`). Yapışkan; yüksekliği `--ust-cubuk-yukseklik` (93 / 1024 üstü 73 px).
  */
 export function SiteTopBar({
   nav,
@@ -33,9 +34,21 @@ export function SiteTopBar({
 }) {
   return (
     <header className="sticky top-0 z-30 border-b bg-background text-foreground">
-      <div className="flex min-h-16 koro-kap flex-wrap items-center gap-x-6 lg:min-h-18 lg:flex-nowrap">
-        <SiteLogo className="mr-auto lg:mr-4" />
-        <div className="order-3 min-w-0 basis-full lg:order-none lg:basis-auto">{nav}</div>
+      <div
+        className={cn(
+          'flex min-h-16 koro-kap flex-wrap items-center gap-x-6 lg:min-h-18 lg:flex-nowrap',
+          search && 'lg:max-xl:gap-x-3',
+        )}
+      >
+        <SiteLogo className={cn('mr-auto lg:mr-4', search && 'lg:max-xl:mr-0')} />
+        <div
+          className={cn(
+            'order-3 min-w-0 basis-full lg:order-none lg:shrink-0 lg:basis-auto',
+            search && 'lg:max-xl:[&_ul]:gap-4',
+          )}
+        >
+          {nav}
+        </div>
         {search}
         <div
           className={cn(

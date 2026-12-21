@@ -3,6 +3,7 @@ import { useTranslations } from 'next-intl';
 
 import { FilterAutoSubmit } from '@/components/koro/filter-auto-submit';
 import { panelEtiketClassName, panelSecimClassName } from '@/components/koro/panel/sayfa';
+import { SuzgecMetinGonder } from '@/components/koro/suzgec-gonder';
 import { buttonVariants } from '@/components/ui/button';
 import { fieldClasses } from '@/components/ui/field';
 import { PIPELINE_STAGES, STAGE_PARAM } from '@/features/company/pipeline/model';
@@ -132,9 +133,9 @@ export function CalendarFilter({
             {t('tracked')}
           </label>
         </div>
-        <button type="submit" className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
+        <SuzgecMetinGonder aktif={Boolean(filters.club || filters.city)}>
           {t('apply')}
-        </button>
+        </SuzgecMetinGonder>
         {filtered ? (
           <Link href={clearHref} className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
             {t('clear')}
@@ -157,6 +158,8 @@ export function CalendarFilter({
               name={CITY_PARAM}
               defaultValue={filters.city ?? ''}
               maxLength={listCompanyCalendarQueryCityMax}
+              // Görünür yer tutucu yok; boşluk, "alan boş" ölçütünü (`:placeholder-shown`) çalıştırır.
+              placeholder=" "
               autoComplete="off"
               className={textClassName}
             />
