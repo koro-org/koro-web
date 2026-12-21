@@ -34,7 +34,7 @@ import {
   type PanelNavGroup,
   type PanelNavItem,
 } from './panel-nav';
-import { Located, PanelNavContext, SectionTabs } from './panel-section';
+import { Located, PanelNavContext } from './panel-section';
 
 /**
  * Panel kabuğu (07 §3.3–3.4, §2.3–2.4; WEB-095): yönetim paneli ve kurum panelleri (WEB-096) aynı bileşeni kullanır.
@@ -42,8 +42,8 @@ import { Located, PanelNavContext, SectionTabs } from './panel-section';
  * ```
  * [ortam şeridi]
  * ┌ yan menü 240 px (daralınca 64) ┬ üst çubuk: [Menü] konum           [Ara ⌘K] [uç] ┐
- * │ marka / kurum seçici            │ bölüm sekmeleri (öğenin sekmeleri)               │
- * │ gruplu menü + sayaçlar          │ sayfa (<main id="main"> sayfanın kendisinde)    │
+ * │ marka / kurum seçici            │ sayfa (<main id="main"> sayfanın kendisinde):    │
+ * │ gruplu menü + sayaçlar          │ başlık → bölüm sekmeleri → içerik                │
  * │ alt öğeler · kullanıcı menüsü   │                                                  │
  * └─────────────────────────────────┴──────────────────────────────────────────────────┘
  * ```
@@ -51,9 +51,8 @@ import { Located, PanelNavContext, SectionTabs } from './panel-section';
  * - < 1024 px yan menü yerine üst çubukta "Menü" düğmesi, menü soldan `Sheet`. Menü tek `<nav aria-label="Panel
  *   menüsü">`; etkin öğe `aria-current` (`page` sayfanın kendisi, `true` alt sayfası), vurgu rengi ve limon nokta.
  * - Daralma tercihi çerezde (`usePanelCollapsed`); daralınca adlar ekran okuyucuda kalır, üzerine gelince ipucu.
- * - Öğenin sekmeleri (Faz A: eski rotalar) yalnız sekme sayfalarından birindeyken içerik üstünde `LinkTabs` olur;
- *   `nav.sectionHeading` (şirket paneli, WEB-166) ise sayfanın h1'i bölümün adıdır ve şerit onun altındadır
- *   (`PanelBaslik` → `PanelSectionHeading`, gezinme verisi `PanelNavContext` ile).
+ * - Öğenin sekmelerini kabuk çizmez: sekme sayfasında h1 bölümün adıdır ve şerit onun altındadır (`PanelBaslik` →
+ *   `PanelSectionHeading`, gezinme verisi `PanelNavContext` ile). Dört panelde ve bütün hâllerde aynı (WEB-193).
  * - ⌘K / Ctrl+K komut paleti: menüdeki sayfalar (rol süzgeçli veri), `actions` ve `commandExtras` (ör. kayda git).
  *
  * Veri (`nav`, `actions`) sunucuda rol ipucuyla süzülmüş ve çevrilmiş gelir; yuvalar (`brand`, `userMenu`,
@@ -166,7 +165,7 @@ export function PanelShell({
                   onClick={() => setPalette(true)}
                 >
                   <SearchIcon aria-hidden="true" />
-                  <span>{nav.grouped?.search ?? t('search')}</span>
+                  <span className="max-sm:sr-only">{nav.grouped?.search ?? t('search')}</span>
                   <kbd
                     aria-hidden="true"
                     className="hidden rounded border px-1 font-sans text-xs text-muted-foreground sm:inline"
@@ -184,10 +183,6 @@ export function PanelShell({
                 nav.grouped ? 'lg:px-[clamp(2rem,4vw,4.5rem)] lg:py-10' : 'lg:p-8',
               )}
             >
-              {/* Bölüm başlığı kipinde şerit sayfa başlığının altında (`PanelBaslik`), burada değil (WEB-166). */}
-              {nav.sectionHeading ? null : (
-                <Located>{(url) => <SectionTabs location={locate(nav, url)} url={url} />}</Located>
-              )}
               <PanelNavContext value={nav}>{children}</PanelNavContext>
             </div>
           </div>
@@ -409,8 +404,9 @@ function NavLink({
 }
 
 /**
- * Üst çubuktaki konum: menü öğesi ve (ilk sekme değilse) sekmesi; 640 px altında yer dar, yalnız sonuncusu. Ayrı
- * gezinme bölgesi değil, düz metin.
+ * Üst çubuktaki konum: menü öğesi ve (ilk sekme değilse) sekmesi; 640 px altında yer dar, yalnız sonuncusu. Adın
+ * sığmadığı yerde (telefonda şirketin beş düğmesi) "E…" gibi kırpılmaz, hiç çizilmez; ad sayfa başlığında zaten var.
+ * Ayrı gezinme bölgesi değil, düz metin.
  */
 function Crumbs({
   location,
@@ -429,24 +425,26 @@ function Crumbs({
     );
   const showTab = tab && tab.href !== item.href;
   return (
-    <p className="my-0 flex min-w-0 flex-1 items-center gap-1.5 truncate text-sm text-muted-foreground">
-      <Link
-        href={item.href}
-        className={cn(
-          'truncate text-muted-foreground no-underline hover:underline',
-          showTab && 'max-sm:hidden',
-        )}
-      >
-        {item.label}
-      </Link>
-      {showTab ? (
-        <>
-          <span aria-hidden="true" className="max-sm:hidden">
-            /
-          </span>
-          <span className="truncate font-medium text-foreground">{tab.label}</span>
-        </>
-      ) : null}
-    </p>
+    <div className="@container/konum min-w-0 flex-1">
+      <p className="my-0 hidden min-w-0 items-center gap-1.5 truncate text-sm text-muted-foreground @min-[6rem]/konum:flex">
+        <Link
+          href={item.href}
+          className={cn(
+            'truncate text-muted-foreground no-underline hover:underline',
+            showTab && 'max-sm:hidden',
+          )}
+        >
+          {item.label}
+        </Link>
+        {showTab ? (
+          <>
+            <span aria-hidden="true" className="max-sm:hidden">
+              /
+            </span>
+            <span className="truncate font-medium text-foreground">{tab.label}</span>
+          </>
+        ) : null}
+      </p>
+    </div>
   );
 }

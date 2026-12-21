@@ -1,6 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 
-import { PanelSayfa } from '@/components/koro/panel/panel-p2';
+import { PanelBaslik, PanelSayfa } from '@/components/koro/panel/panel-p2';
 import { EmptyState } from '@/components/ui/empty-state';
 import {
   FinanceWork,
@@ -68,7 +68,7 @@ export default async function Page({
   const queueData = queues?.ok ? queues.value : null;
   return (
     <main id="main">
-      <h1 className="sr-only">{t('title')}</h1>
+      <PanelBaslik boy="gizli">{t('title')}</PanelBaslik>
       <PanelSayfa genis className="mx-auto max-w-[1260px] gap-8 *:min-w-0 lg:gap-10">
         {ctx.roles.length === 0 ? <EmptyState title={t('noSections')} /> : null}
         {pendingBoxes(queueData, kvkkSecondApprovalOnly, ingestPending) !== null ? (

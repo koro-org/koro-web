@@ -1,7 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
-import { LinkRow } from '@/components/ui/link-row';
+import { PanelBaslik, PanelSayfa } from '@/components/koro/panel/panel-p2';
 import { companyAdminHint } from '@/features/company/roles';
 import { DocumentUploadForm } from '@/features/legal-parties/components/documents';
 import { LegalPartyDetails } from '@/features/legal-parties/components/legal-party-details';
@@ -10,7 +10,6 @@ import { orgTitle } from '@/features/org/metadata';
 import { openOrgPage, type OrgRouteParams } from '@/features/org/server/context';
 import { guardOrgPage } from '@/features/org/server/guard';
 import { EditPartyForm } from '@/features/purchases/components/party-forms';
-import { Link } from '@/i18n/navigation';
 import {
   getGetOrgLegalPartyUrl,
   type getOrgLegalPartyResponse,
@@ -39,13 +38,14 @@ export default async function Page({ params }: OrgRouteParams<{ taraf: string }>
     const admin = companyAdminHint(ctx.role);
     return (
       <main id="main">
-        <LinkRow>
-          <Link href={ctx.paths.legalParties}>{t('back')}</Link>
-        </LinkRow>
-        <h1>{party.data.title}</h1>
-        <LegalPartyDetails orgId={ctx.orgId} party={party.data} canUpload={admin} />
-        {admin ? <EditPartyForm orgId={ctx.orgId} party={party.data} etag={party.etag} /> : null}
-        {admin ? <DocumentUploadForm orgId={ctx.orgId} partyId={party.data.party_id} /> : null}
+        <PanelSayfa genis>
+          <PanelBaslik geri={{ href: ctx.paths.legalParties, label: t('back') }}>
+            {party.data.title}
+          </PanelBaslik>
+          <LegalPartyDetails orgId={ctx.orgId} party={party.data} canUpload={admin} />
+          {admin ? <EditPartyForm orgId={ctx.orgId} party={party.data} etag={party.etag} /> : null}
+          {admin ? <DocumentUploadForm orgId={ctx.orgId} partyId={party.data.party_id} /> : null}
+        </PanelSayfa>
       </main>
     );
   });

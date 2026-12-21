@@ -106,6 +106,11 @@ const TAB_HREF: Record<OrgNavTabKey, (p: OrgPanelPaths) => string> = {
   clubs: (p) => universityPanelPaths(p.home).clubs,
 };
 
+/** Sekmenin ikinci görünümü (ayrı rota, aynı başlık ve şerit): Haklar | Kullanım. */
+const TAB_VIEWS: Partial<Record<OrgNavTabKey, (p: OrgPanelPaths) => readonly string[]>> = {
+  entitlements: (p) => [p.company.usages],
+};
+
 /** Menüde ve sekmelerde olmayan sayfa: şirketin sepeti (üst çubuktaki simgeden açılır). */
 export type OrgNavPageKey = 'cart';
 
@@ -236,7 +241,7 @@ const HIDDEN_FOR_ROLE: Partial<Record<string, readonly OrgNavTabKey[]>> = {
   ],
 };
 
-export type OrgNavTab = { key: OrgNavTabKey; href: string };
+export type OrgNavTab = { key: OrgNavTabKey; href: string; match?: readonly string[] };
 
 export type OrgNavItem = {
   key: OrgNavItemKey;
@@ -273,7 +278,10 @@ export function orgNav(
       if (def.commerce && !commerce) return [];
       const tabs = def.tabs
         .filter((key) => !hidden.includes(key) && (key !== 'invitations' || showInvitations))
-        .map((key) => ({ key, href: TAB_HREF[key](paths) }));
+        .map((key): OrgNavTab => {
+          const match = TAB_VIEWS[key]?.(paths);
+          return { key, href: TAB_HREF[key](paths), ...(match ? { match } : {}) };
+        });
       const [first] = tabs;
       if (!first) return [];
       return [

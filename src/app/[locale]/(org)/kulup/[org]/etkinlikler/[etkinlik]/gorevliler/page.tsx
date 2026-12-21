@@ -27,7 +27,7 @@ export default async function Page({ params }: Props) {
     return (
       <main id="main">
         <PanelSayfa>
-          <PanelBaslik>{t('title')}</PanelBaslik>
+          <PanelBaslik boy="kucuk">{t('title')}</PanelBaslik>
           <StaffManager eventId={id} staff={staff.items} />
         </PanelSayfa>
       </main>

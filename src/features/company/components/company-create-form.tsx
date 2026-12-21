@@ -10,7 +10,7 @@ import { focusOnMount } from '@/components/forms/focus';
 import { SelectField, SubmitButton, TextField } from '@/components/forms/fields';
 import { istekKimligi, bolumHatasiMi } from '@/components/koro/panel/hata';
 import { cumleSinifi, YalinKart } from '@/components/koro/panel/panel-p2';
-import { HataKutusu, ikincilClassName } from '@/components/koro/panel/sayfa';
+import { baglantiClassName, HataKutusu, ikincilClassName } from '@/components/koro/panel/sayfa';
 import { buttonVariants } from '@/components/ui/button';
 import type { SectorOption } from '@/features/companies/sectors';
 import { SIZE_BANDS } from '@/features/companies/view';
@@ -105,7 +105,7 @@ export function CompanyCreateForm({
     <div className="flex flex-col gap-6 [&_input:not([type=checkbox],[type=radio])]:max-w-none [&_select]:max-w-none">
       <header className="flex flex-col items-start gap-3">
         {hasCompany ? (
-          <Link href={COMPANY_PANEL_PATH} className={buttonVariants({ variant: 'link' })}>
+          <Link href={COMPANY_PANEL_PATH} className={baglantiClassName}>
             {t('backToCompany')}
           </Link>
         ) : null}

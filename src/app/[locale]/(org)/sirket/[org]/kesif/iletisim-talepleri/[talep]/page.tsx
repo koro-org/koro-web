@@ -1,14 +1,13 @@
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
-import { LinkRow } from '@/components/ui/link-row';
+import { PanelBaslik, PanelSayfa } from '@/components/koro/panel/panel-p2';
 import { getCurrentUser } from '@/features/auth/server/current-user';
 import { ContactRequestDetail } from '@/features/contact-requests/components/contact-request-detail';
 import { companyTitle } from '@/features/company/metadata';
 import { fetchMine } from '@/features/me/server/fetch';
 import { openOrgPage, type OrgRouteParams } from '@/features/org/server/context';
 import { guardCompanyStudentPage } from '@/features/org/server/guard';
-import { Link } from '@/i18n/navigation';
 import {
   getGetSentContactRequestUrl,
   type getSentContactRequestResponse,
@@ -33,15 +32,17 @@ export default async function Page({ params }: OrgRouteParams<{ talep: string }>
     ]);
     return (
       <main id="main">
-        <LinkRow>
-          <Link href={ctx.paths.company.contactRequests}>{t('back')}</Link>
-        </LinkRow>
-        <ContactRequestDetail
-          orgId={ctx.orgId}
-          request={request}
-          paths={ctx.paths.company}
-          userId={me.user_id}
-        />
+        <PanelSayfa genis>
+          <PanelBaslik geri={{ href: ctx.paths.company.contactRequests, label: t('back') }}>
+            {request.subject}
+          </PanelBaslik>
+          <ContactRequestDetail
+            orgId={ctx.orgId}
+            request={request}
+            paths={ctx.paths.company}
+            userId={me.user_id}
+          />
+        </PanelSayfa>
       </main>
     );
   });

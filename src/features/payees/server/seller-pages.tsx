@@ -4,7 +4,6 @@ import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 
 import { Ikincil, PanelBaslik, PanelSayfa } from '@/components/koro/panel/panel-p2';
-import { buttonVariants } from '@/components/ui/button';
 import { SectionCard } from '@/components/ui/card';
 import { CardList, CardListItem } from '@/components/ui/card-list';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -28,22 +27,14 @@ import { loadPayee, loadPayees } from './payees';
 
 /**
  * Ödemeler: org adına ödeme alan alacaklılar (hukuki taraf, onaylı hesabın maskeli IBAN'ı) ve hakediş bakiyeleri
- * (`listOrgPayees` + `getPayeeBalance`), hakediş ödemelerine bağlantı. Alacaklıyı finans ekibi tanımlar.
+ * (`listOrgPayees` + `getPayeeBalance`). Alacaklıyı finans ekibi tanımlar.
  */
 export async function renderSellerPayees(ctx: OrgContext): Promise<ReactNode> {
   const [t, payees] = await Promise.all([getTranslations('payees'), loadPayees(ctx.orgId)]);
   return (
     <main id="main">
       <PanelSayfa>
-        <PanelBaslik
-          sag={
-            <Link className={buttonVariants({ variant: 'outline' })} href={ctx.paths.payouts}>
-              {t('payoutsLink')}
-            </Link>
-          }
-        >
-          {t('title')}
-        </PanelBaslik>
+        <PanelBaslik>{t('title')}</PanelBaslik>
         <Ikincil>{t('intro')}</Ikincil>
         {payees.length === 0 ? <EmptyState title={t('empty')} /> : null}
         <CardList>

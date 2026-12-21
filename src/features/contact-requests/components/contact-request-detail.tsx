@@ -37,7 +37,6 @@ export async function ContactRequestDetail({
     format.dateTime(new Date(iso), { dateStyle: 'long', timeStyle: 'short' });
   return (
     <>
-      <h1>{r.subject}</h1>
       <DescriptionList>
         <dt>{t('status')}</dt>
         <dd>

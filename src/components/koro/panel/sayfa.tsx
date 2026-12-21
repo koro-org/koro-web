@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils';
 import { BosDurum } from '../bos-durum';
 import type { ChipHref } from '../cip';
 import { IskeletKart } from '../iskelet';
+import { baglantiClassName } from './baslik-satiri';
 import { PanelBaslik } from './panel-p2';
 
 /**
@@ -40,9 +41,7 @@ export const panelEtiketClassName = 'text-sm leading-5 font-semibold';
 /** İkincil küçük metin sınıfı (`p1-ikincil`, 13/18; öğesi `Ikincil`). */
 export const ikincilClassName = 'm-0 panel-govde-kucuk text-muted-foreground';
 
-/** Metin içi bağlantı (prototip `p4-geri`, "İade talebi oluştur"): mor, altı çizili. */
-export const baglantiClassName =
-  'inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring lg:min-h-8';
+export { baglantiClassName };
 
 /** Bölüm başlığı (`panel-baslik-2`, 18/26). */
 export function BolumBasligi({ className, ...props }: ComponentProps<'h2'>) {
@@ -52,7 +51,8 @@ export function BolumBasligi({ className, ...props }: ComponentProps<'h2'>) {
 /**
  * Küçük hata/uyarı kutusu (`p2-hata`, `p2-hata--kucuk`): simge + başlık + kısa metin + isteğe bağlı eylem. Sayfa
  * bölümü hatası `PanelHata`'dır; bu, form ve önizleme içindeki durumlar içindir (önizleme hesaplanamadı, sipariş
- * oluşmuş olabilir, talep engeli). Duyuru rolü: hata `alert`, sonucu belirsiz uyarı `status`.
+ * oluşmuş olabilir, talep engeli). Duyuru rolü: hata `alert`, sonucu belirsiz uyarı `status`, sayfanın kendi durumu
+ * (`PanelDurum`: zaten yeni sayfa) `null`. `heading`: kutu sayfanın bölüm başlığıysa başlık `h2`.
  */
 export function HataKutusu({
   title,
@@ -60,31 +60,41 @@ export function HataKutusu({
   action,
   small = false,
   icon: Icon = CircleAlertIcon,
+  iconClassName = 'text-destructive',
+  heading = false,
   role = 'alert',
   className,
 }: {
-  title: ReactNode;
+  /** Yalnız sayfanın h1'i durumu zaten söylüyorsa boş (`PanelDurum`, menüde olmayan adres). */
+  title?: ReactNode;
   body?: ReactNode;
   action?: ReactNode;
   small?: boolean;
   icon?: LucideIcon;
-  role?: 'alert' | 'status';
+  iconClassName?: string;
+  heading?: boolean;
+  role?: 'alert' | 'status' | null;
   className?: string;
 }) {
+  const Title = heading ? 'h2' : 'p';
   return (
     <div
-      role={role}
+      role={role ?? undefined}
       className={cn(
         'flex flex-wrap items-center text-foreground',
         small ? 'gap-3' : 'gap-4',
         className,
       )}
     >
-      <Icon aria-hidden="true" className="size-6 shrink-0 text-destructive" />
-      <div className="flex min-w-0 flex-[1_1_16em] flex-col gap-0.5">
-        <p className={cn('m-0 font-bold', small ? 'text-[15px] leading-[22px]' : 'panel-baslik-2')}>
-          {title}
-        </p>
+      <Icon aria-hidden="true" className={cn('size-6 shrink-0', iconClassName)} />
+      <div className={cn('flex min-w-0 flex-[1_1_16em] flex-col', heading ? 'gap-1' : 'gap-0.5')}>
+        {title ? (
+          <Title
+            className={cn('m-0 font-bold', small ? 'text-[15px] leading-[22px]' : 'panel-baslik-2')}
+          >
+            {title}
+          </Title>
+        ) : null}
         {body ? <p className={ikincilClassName}>{body}</p> : null}
       </div>
       {action}

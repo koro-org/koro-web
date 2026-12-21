@@ -1,7 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
-import { LinkRow } from '@/components/ui/link-row';
+import { PanelBaslik, PanelSayfa } from '@/components/koro/panel/panel-p2';
 import { Notice } from '@/components/ui/notice';
 import { companyTitle } from '@/features/company/metadata';
 import { openOrgPage, type OrgRouteParams } from '@/features/org/server/context';
@@ -12,7 +12,6 @@ import {
 } from '@/features/purchases/components/payment-instructions';
 import { loadBuyerOrder } from '@/features/purchases/server/order';
 import { readPaymentInstructions } from '@/features/purchases/server/payment';
-import { Link } from '@/i18n/navigation';
 import { isUuid } from '@/lib/ids';
 
 export const generateMetadata = companyTitle('payment');
@@ -35,17 +34,18 @@ export default async function Page({ params }: OrgRouteParams<{ siparis: string 
       order.status === 'awaiting_payment' ? await readPaymentInstructions(order.order_id) : null;
     return (
       <main id="main">
-        <LinkRow>
-          <Link href={ctx.paths.company.order(order.order_id)}>{t('back')}</Link>
-        </LinkRow>
-        <h1>{t('title', { no: order.order_no })}</h1>
-        {read === null ? (
-          <Notice role="status" className="mb-4">
-            {t('notAwaiting')}
-          </Notice>
-        ) : null}
-        {read?.ok ? <PaymentInstructions instructions={read.instructions} /> : null}
-        {read && !read.ok ? <PaymentUnavailable code={read.code} /> : null}
+        <PanelSayfa genis>
+          <PanelBaslik geri={{ href: ctx.paths.company.order(order.order_id), label: t('back') }}>
+            {t('title', { no: order.order_no })}
+          </PanelBaslik>
+          {read === null ? (
+            <Notice role="status" className="mb-4">
+              {t('notAwaiting')}
+            </Notice>
+          ) : null}
+          {read?.ok ? <PaymentInstructions instructions={read.instructions} /> : null}
+          {read && !read.ok ? <PaymentUnavailable code={read.code} /> : null}
+        </PanelSayfa>
       </main>
     );
   });

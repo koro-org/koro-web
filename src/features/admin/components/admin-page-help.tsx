@@ -14,7 +14,7 @@ export function AdminPageHelp({ title, children }: { title: string; children: st
       <PopoverTrigger
         type="button"
         aria-label={label}
-        className="inline-flex size-10 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+        className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground lg:size-9"
       >
         <Info aria-hidden="true" className="size-5" />
       </PopoverTrigger>

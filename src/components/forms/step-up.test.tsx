@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -35,7 +35,7 @@ describe('StepUpProvider + useStepUpGuard', () => {
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Sil' }));
 
-    const title = await screen.findByRole('heading', { name: 'Bu oturumu doğrula' });
+    const title = await screen.findByRole('heading', { name: 'Doğrulama kodunu gir' });
     expect(document.activeElement).toBe(title);
     await user.type(screen.getByLabelText('Doğrulama kodu'), '123456');
     await user.click(screen.getByRole('button', { name: 'Doğrula' }));
@@ -43,7 +43,29 @@ describe('StepUpProvider + useStepUpGuard', () => {
     await waitFor(() => expect(done).toHaveBeenCalledTimes(1));
     expect(action).toHaveBeenCalledTimes(2);
     expect(verify.bodies).toEqual([{ code: '123456' }]);
-    expect(screen.queryByRole('heading', { name: 'Bu oturumu doğrula' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Doğrulama kodunu gir' })).toBeNull();
+  });
+
+  it('hesapta doğrulama uygulaması yoksa kod istenmez, kuruluma bağlantı verilir (WEB-193)', async () => {
+    const action = vi.fn().mockRejectedValue(mfaRequired());
+    renderWithProviders(
+      <StepUpProvider mfaEnabled={false}>
+        {/* İç sağlayıcı (çekmece) bilgiyi üsttekinden alır. */}
+        <StepUpProvider>
+          <ActionButton run={action}>Sil</ActionButton>
+        </StepUpProvider>
+      </StepUpProvider>,
+    );
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Sil' }));
+    const dialog = await screen.findByRole('dialog', { name: 'İki adımlı doğrulama gerekiyor' });
+    expect(within(dialog).queryByRole('textbox')).toBeNull();
+    expect(within(dialog).getByRole('link', { name: 'Doğrulamayı kur' }).getAttribute('href')).toBe(
+      '/ayarlar/guvenlik',
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Vazgeç' }));
+    expect(action).toHaveBeenCalledTimes(1);
+    expect((await screen.findByRole('alert')).textContent).toContain('iki adımlı doğrulamayla');
   });
 
   it('vazgeçilirse ilk hata gösterilir, eylem yinelenmez', async () => {

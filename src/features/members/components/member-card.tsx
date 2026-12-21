@@ -1,5 +1,6 @@
 import { getFormatter, getTranslations } from 'next-intl/server';
 
+import { PanelBaslik } from '@/components/koro/panel/panel-p2';
 import { DescriptionList } from '@/components/ui/description-list';
 import { RoleName } from '@/features/org/components/role-name';
 import type { MemberCardDTO } from '@/lib/api/generated/model';
@@ -15,9 +16,7 @@ export async function MemberCard({ card }: { card: MemberCardDTO }) {
   const joined = card.membership.joined_at;
   return (
     <article aria-labelledby="member-card-title">
-      <h1 id="member-card-title">
-        {card.first_name} {card.last_name}
-      </h1>
+      <PanelBaslik id="member-card-title">{`${card.first_name} ${card.last_name}`}</PanelBaslik>
       <DescriptionList>
         {card.university ? (
           <>

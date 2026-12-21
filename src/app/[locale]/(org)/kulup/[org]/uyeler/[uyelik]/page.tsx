@@ -24,7 +24,7 @@ export default async function Page({ params }: OrgRouteParams<{ uyelik: string }
     return (
       <main id="main">
         <PanelSayfa>
-          <YalinKart className="[&_dl]:mb-0 [&_h1]:mt-0">
+          <YalinKart className="[&_dl]:mt-4 [&_dl]:mb-0">
             <MemberCard card={card} />
           </YalinKart>
         </PanelSayfa>

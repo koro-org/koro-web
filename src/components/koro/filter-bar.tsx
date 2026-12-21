@@ -239,9 +239,13 @@ export function FilterBar({
         ))}
         <div
           className={cn(
-            'grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 lg:flex-1',
+            'min-w-0 items-center gap-2 lg:flex-1',
+            search ? 'grid grid-cols-[minmax(0,1fr)_auto]' : 'flex',
             inline.length > 0 &&
-              'md:grid-cols-[minmax(0,1.3fr)_minmax(0,1.4fr)_auto] lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.9fr)_auto]',
+              (search
+                ? 'md:grid-cols-[minmax(0,1.3fr)_minmax(0,1.4fr)_auto] lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.9fr)_auto]'
+                : // Aramasız çubukta (Çekimler) "Filtre" düğmesi boş sütuna yayılmasın.
+                  'md:grid md:grid-cols-[minmax(0,30rem)_auto] md:justify-start'),
           )}
         >
           {search ? (

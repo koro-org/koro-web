@@ -50,12 +50,9 @@ export default async function Page({ params }: OrgRouteParams<{ ogrenci: string 
     return (
       <main id="main">
         <PanelSayfa genis>
-          <p className="m-0">
-            <Link href={ctx.paths.company.students} className="inline-flex min-h-9 items-center">
-              {t('back')}
-            </Link>
-          </p>
-          <PanelBaslik>{`${profile.first_name} ${profile.last_name}`}</PanelBaslik>
+          <PanelBaslik
+            geri={{ href: ctx.paths.company.students, label: t('back') }}
+          >{`${profile.first_name} ${profile.last_name}`}</PanelBaslik>
           <div className={yanKartliClassName}>
             <div className="flex min-w-0 flex-col gap-6">
               <StudentProfile profile={profile} />

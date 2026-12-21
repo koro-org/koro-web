@@ -46,16 +46,9 @@ export function AdminPage({
       <header className="flex flex-col gap-2">
         {back ? <ListReturnLink {...back} className={cn(baglantiClassName, 'self-start')} /> : null}
         <PanelBaslik
-          sag={
-            help ? (
-              <>
-                <AdminPageHelp title={title}>{help}</AdminPageHelp>
-                {actions}
-              </>
-            ) : (
-              actions
-            )
-          }
+          yardim={help ? <AdminPageHelp title={title}>{help}</AdminPageHelp> : undefined}
+          sag={actions}
+          ozet={summary ? <Ikincil>{summary}</Ikincil> : undefined}
         >
           {title}
           {count !== undefined ? (
@@ -67,7 +60,6 @@ export function AdminPage({
             </span>
           ) : null}
         </PanelBaslik>
-        {summary ? <Ikincil>{summary}</Ikincil> : null}
       </header>
       {children}
     </PanelSayfa>

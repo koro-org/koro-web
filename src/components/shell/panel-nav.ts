@@ -6,7 +6,7 @@ import type { PanelIconName } from './panel-icons';
  * kabuğu yalnız çizer. Yetki kararı değildir; her sayfa Go'nun cevabını çizer.
  *
  * - **Öğe** (`PanelNavItem`): yan menüde bir satır. İkon adı (`PANEL_ICONS`), isteğe bağlı sayaç (kuyruk) ve sekmeler.
- * - **Sekme** (`PanelNavTab`): Faz A'da öğenin altında toplanan eski rotalar; içerik üstünde `LinkTabs` şeridi olur.
+ * - **Sekme** (`PanelNavTab`): Faz A'da öğenin altında toplanan eski rotalar; sayfa başlığının altında `LinkTabs` şeridi olur.
  *   Öğenin adresi ilk görünen sekmenin adresidir.
  * - **Eşleşme:** adres önek olarak eşleşir (`/admin/kullanicilar` → `/admin/kullanicilar/<id>`). Bağlantıdaki sorgu
  *   (`?vergi-incelemesi=1`) geçerli adreste de olmalıdır; sorgulu bağlantı aynı yoldaki sorgusuzdan önce gelir.
@@ -36,7 +36,7 @@ export type PanelNavItem = PanelNavLink & {
   count?: PanelNavCount;
   /** Dar menüde de görünen askı işareti. Erişilebilir adı label içerir. */
   suspended?: boolean;
-  /** Bölüm başlığı (`PanelNav.sectionHeading`): label'dan farklıysa (askı eki olmadan öğenin adı). */
+  /** Bölüm başlığı (`PanelSectionHeading`): label'dan farklıysa (askı eki olmadan öğenin adı). */
   title?: string;
   tabs?: readonly PanelNavTab[];
   /** Menüde ve sekme şeridinde görünmeyen, öğeye ait sayfalar (şirket sepeti): konumda adıyla yazılır, öğe etkin olur. */
@@ -57,11 +57,6 @@ export type PanelNav = {
   grouped?: { homeTitle: string; search: string; pages: PanelCommandEntry[] };
   /** Menünün altında, kullanıcı menüsünün üstünde duran öğeler (Denetim kaydı, Ayarlar). */
   footer?: readonly PanelNavItem[];
-  /**
-   * Bölüm başlığı kipi (şirket paneli, WEB-166; koro-design v1.2): sekme sayfasında h1 öğenin adıdır ve sekme şeridi
-   * başlığın altındadır (`PanelBaslik`). Yoksa şerit kabukta, içeriğin üstünde; h1 sayfanın kendi adı.
-   */
-  sectionHeading?: boolean;
 };
 
 export type PanelLocation = { item: PanelNavItem; tab?: PanelNavTab };

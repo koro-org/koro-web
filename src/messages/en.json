@@ -3183,8 +3183,11 @@
   },
   "security": {
     "stepUp": {
-      "title": "Verify this session",
-      "intro": "This action needs your session to be confirmed with two-step verification. Enter the code from your authenticator app; the action is then repeated automatically.",
+      "title": "Enter your verification code",
+      "intro": "You can find the code in the authenticator app on your phone. Once verified, you continue where you left off.",
+      "setupTitle": "Two-step verification needed",
+      "setupIntro": "People with your role need two-step verification on their account. Try this action again after setting it up.",
+      "setup": "Set up verification",
       "code": "Verification code",
       "submit": "Verify",
       "cancel": "Cancel"
@@ -4792,7 +4795,11 @@
       "body": "This page is open to the organization's authorised people. If your role changed, refresh the page or contact an admin of the organization.",
       "verify": "Go to student verification",
       "studentDataSuspended": "Student information is unavailable during the suspension. Access will return when the suspension ends.",
-      "stepUp": "Verify your session"
+      "mfaTitle": "Two-step verification needed",
+      "mfaSetupBody": "People with your role need two-step verification on their account. You can set it up in a few minutes with an authenticator app on your phone.",
+      "mfaVerifyBody": "People with your role need a verification code to open this page. You can find it in your authenticator app.",
+      "mfaSetup": "Set up verification",
+      "stepUp": "Enter code"
     },
     "profile": {
       "title": "General details",

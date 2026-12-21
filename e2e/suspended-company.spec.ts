@@ -46,7 +46,8 @@ test('askıdaki şirket siparişleri okuyabilir, teslimleri onaylayamaz ve öğr
     await page.goto(`${company}/${path}`);
     const main = await loadedMain(page);
     await expect(main.getByText(notice, { exact: true })).toBeVisible();
-    await expect(main.locator('form,table,a')).toHaveCount(0);
+    // Sekme şeridi yerinde (WEB-193); öğrenci verisi, arama ya da sonraki adım yok.
+    await expect(main.locator('form,table,a:not([data-slot="link-tabs"] a)')).toHaveCount(0);
   }
 });
 

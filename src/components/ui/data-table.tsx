@@ -299,110 +299,121 @@ export function DataTable<TData extends RowData>({
         </div>
       ) : null}
 
-      <Table aria-busy={loading || undefined} className="mb-0">
-        <TableCaption className={cn(captionHidden && 'sr-only md:sr-only')}>{caption}</TableCaption>
-        <TableHead>
-          {table.getHeaderGroups().map((group) => (
-            <tr key={group.id}>
-              {group.headers.map((header) => {
-                const meta = header.column.columnDef.meta;
-                const sorted = header.column.getIsSorted();
-                const content = header.isPlaceholder
-                  ? null
-                  : flexRender(header.column.columnDef.header, header.getContext());
-                return (
-                  <TableHeader
-                    key={header.id}
-                    aria-sort={
-                      sorted === 'asc' ? 'ascending' : sorted === 'desc' ? 'descending' : undefined
-                    }
-                    className={cn(
-                      meta?.align === 'end' && 'text-end',
-                      (header.column.id === SELECT_COLUMN || header.column.id === ACTIONS_COLUMN) &&
-                        'w-12',
-                    )}
-                  >
-                    {header.column.getCanSort() ? (
-                      <button
-                        type="button"
-                        onClick={header.column.getToggleSortingHandler()}
-                        className={cn(
-                          '-mx-2 inline-flex min-h-9 items-center gap-1.5 rounded-md px-2 font-semibold hover:bg-accent hover:text-accent-foreground [&_svg]:size-3.5 [&_svg]:shrink-0',
-                          sorted && 'text-foreground',
-                        )}
-                      >
-                        {content}
-                        {sorted === 'asc' ? (
-                          <ArrowUpIcon aria-hidden="true" />
-                        ) : sorted === 'desc' ? (
-                          <ArrowDownIcon aria-hidden="true" />
-                        ) : (
-                          <ArrowUpDownIcon aria-hidden="true" className="opacity-50" />
-                        )}
-                      </button>
-                    ) : (
-                      content
-                    )}
-                  </TableHeader>
-                );
-              })}
-            </tr>
-          ))}
-        </TableHead>
-        <TableBody>
-          {loading ? (
-            Array.from({ length: loadingRows }, (_, index) => (
-              <TableRow key={`loading-${index}`} aria-hidden="true">
-                {table.getVisibleLeafColumns().map((column) => (
-                  <TableCell key={column.id}>
-                    <Skeleton className="h-5 w-full max-w-40" />
-                  </TableCell>
-                ))}
-              </TableRow>
-            ))
-          ) : rows.length === 0 ? (
-            <TableRow>
-              <TableCell
-                colSpan={visibleColumnCount}
-                className="py-8 text-center text-muted-foreground"
-              >
-                {empty ?? t('tableEmpty')}
-              </TableCell>
-            </TableRow>
-          ) : (
-            rows.map((row) => (
-              <TableRow
-                key={row.id}
-                data-state={row.getIsSelected() ? 'selected' : undefined}
-                className="data-[state=selected]:bg-accent/60"
-              >
-                {row.getVisibleCells().map((cell) => {
-                  const meta = cell.column.columnDef.meta;
-                  const value = flexRender(cell.column.columnDef.cell, cell.getContext());
-                  const control =
-                    cell.column.id === SELECT_COLUMN || cell.column.id === ACTIONS_COLUMN;
-                  if (meta?.rowHeader) {
-                    return <TableRowHeader key={cell.id}>{value}</TableRowHeader>;
-                  }
+      {/* Sütunlar sığmazsa sözcük bölünmez, sayfa değil tablo kayar (1024 px'te sekiz sütun; WEB-193).
+          `relative`: görünmez başlık ve etiketler de kabın içinde kalsın. */}
+      <div className="relative -m-1 min-w-0 p-1 md:overflow-x-auto md:[overflow-wrap:break-word]">
+        <Table aria-busy={loading || undefined} className="mb-0">
+          <TableCaption className={cn(captionHidden && 'sr-only md:sr-only')}>
+            {caption}
+          </TableCaption>
+          <TableHead>
+            {table.getHeaderGroups().map((group) => (
+              <tr key={group.id}>
+                {group.headers.map((header) => {
+                  const meta = header.column.columnDef.meta;
+                  const sorted = header.column.getIsSorted();
+                  const content = header.isPlaceholder
+                    ? null
+                    : flexRender(header.column.columnDef.header, header.getContext());
                   return (
-                    <TableCell
-                      key={cell.id}
-                      label={control ? undefined : columnLabel(cell.column)}
+                    <TableHeader
+                      key={header.id}
+                      aria-sort={
+                        sorted === 'asc'
+                          ? 'ascending'
+                          : sorted === 'desc'
+                            ? 'descending'
+                            : undefined
+                      }
                       className={cn(
-                        meta?.align === 'end' && 'md:text-end',
-                        control && 'md:w-12',
-                        cell.column.id === ACTIONS_COLUMN && 'self-end md:self-auto',
+                        meta?.align === 'end' && 'text-end',
+                        (header.column.id === SELECT_COLUMN ||
+                          header.column.id === ACTIONS_COLUMN) &&
+                          'w-12',
                       )}
                     >
-                      {value}
-                    </TableCell>
+                      {header.column.getCanSort() ? (
+                        <button
+                          type="button"
+                          onClick={header.column.getToggleSortingHandler()}
+                          className={cn(
+                            '-mx-2 inline-flex min-h-9 items-center gap-1.5 rounded-md px-2 font-semibold hover:bg-accent hover:text-accent-foreground [&_svg]:size-3.5 [&_svg]:shrink-0',
+                            sorted && 'text-foreground',
+                          )}
+                        >
+                          {content}
+                          {sorted === 'asc' ? (
+                            <ArrowUpIcon aria-hidden="true" />
+                          ) : sorted === 'desc' ? (
+                            <ArrowDownIcon aria-hidden="true" />
+                          ) : (
+                            <ArrowUpDownIcon aria-hidden="true" className="opacity-50" />
+                          )}
+                        </button>
+                      ) : (
+                        content
+                      )}
+                    </TableHeader>
                   );
                 })}
+              </tr>
+            ))}
+          </TableHead>
+          <TableBody>
+            {loading ? (
+              Array.from({ length: loadingRows }, (_, index) => (
+                <TableRow key={`loading-${index}`} aria-hidden="true">
+                  {table.getVisibleLeafColumns().map((column) => (
+                    <TableCell key={column.id}>
+                      <Skeleton className="h-5 w-full max-w-40" />
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))
+            ) : rows.length === 0 ? (
+              <TableRow>
+                <TableCell
+                  colSpan={visibleColumnCount}
+                  className="py-8 text-center text-muted-foreground"
+                >
+                  {empty ?? t('tableEmpty')}
+                </TableCell>
               </TableRow>
-            ))
-          )}
-        </TableBody>
-      </Table>
+            ) : (
+              rows.map((row) => (
+                <TableRow
+                  key={row.id}
+                  data-state={row.getIsSelected() ? 'selected' : undefined}
+                  className="data-[state=selected]:bg-accent/60"
+                >
+                  {row.getVisibleCells().map((cell) => {
+                    const meta = cell.column.columnDef.meta;
+                    const value = flexRender(cell.column.columnDef.cell, cell.getContext());
+                    const control =
+                      cell.column.id === SELECT_COLUMN || cell.column.id === ACTIONS_COLUMN;
+                    if (meta?.rowHeader) {
+                      return <TableRowHeader key={cell.id}>{value}</TableRowHeader>;
+                    }
+                    return (
+                      <TableCell
+                        key={cell.id}
+                        label={control ? undefined : columnLabel(cell.column)}
+                        className={cn(
+                          meta?.align === 'end' && 'md:text-end md:whitespace-nowrap',
+                          control && 'md:w-12',
+                          cell.column.id === ACTIONS_COLUMN && 'self-end md:self-auto',
+                        )}
+                      >
+                        {value}
+                      </TableCell>
+                    );
+                  })}
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </div>
       {loading ? (
         <p role="status" className="sr-only">
           {t('loading')}

@@ -48,7 +48,7 @@ async function renderAs(me: Partial<MeDTO>, pathname = '/panel') {
   });
   // Doğrudan çağrı: `resolveServerTree` yalnız async bileşenleri açar.
   const tree = await resolveServerTree(
-    SignedInGates({
+    await SignedInGates({
       children: (
         <main id="main">
           <h1>Sayfa içeriği</h1>

@@ -468,6 +468,14 @@
   :where([data-density='panel'] [class*='gap-'] > section) {
     margin-block-end: 0;
   }
+  /* Kart akışlı panel sayfasının 960 px sınırı (`PanelSayfa`): bölüm başlığı ve sekme şeridi hariç her çocuk. Taban
+     katmanında: çocuğun kendi genişlik sınıfı (dar form, sihirbaz) kazanır (WEB-193). */
+  :where(
+    [data-slot='panel-sayfa']:not([data-genis])
+      > :not([data-slot='bolum-basligi'], :has(> [data-slot='bolum-basligi']))
+  ) {
+    max-width: 60rem;
+  }
   :where(main ul:not(nav ul), main ol:not(nav ol)) {
     padding-inline-start: 1.25rem;
     margin-block-end: 1rem;

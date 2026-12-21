@@ -1,13 +1,12 @@
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
-import { LinkRow } from '@/components/ui/link-row';
+import { PanelBaslik, PanelSayfa } from '@/components/koro/panel/panel-p2';
 import { companyTitle } from '@/features/company/metadata';
 import { EntitlementDetail } from '@/features/entitlements/components/entitlement-detail';
 import { fetchMine } from '@/features/me/server/fetch';
 import { openOrgPage, type OrgRouteParams } from '@/features/org/server/context';
 import { guardOrgPage } from '@/features/org/server/guard';
-import { Link } from '@/i18n/navigation';
 import {
   getGetOrgEntitlementUrl,
   type getOrgEntitlementResponse,
@@ -28,11 +27,12 @@ export default async function Page({ params }: OrgRouteParams<{ hak: string }>) 
     ]);
     return (
       <main id="main">
-        <LinkRow>
-          <Link href={ctx.paths.company.entitlements}>{t('back')}</Link>
-        </LinkRow>
-        <h1>{t(`features.${entitlement.feature}`)}</h1>
-        <EntitlementDetail entitlement={entitlement} />
+        <PanelSayfa genis>
+          <PanelBaslik geri={{ href: ctx.paths.company.entitlements, label: t('back') }}>
+            {t(`features.${entitlement.feature}`)}
+          </PanelBaslik>
+          <EntitlementDetail entitlement={entitlement} />
+        </PanelSayfa>
       </main>
     );
   });

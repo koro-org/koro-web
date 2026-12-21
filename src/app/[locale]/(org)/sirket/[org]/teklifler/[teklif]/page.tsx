@@ -1,7 +1,7 @@
 import { getFormatter, getNow, getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
-import { DurumCipi, PanelSayfa } from '@/components/koro/panel/panel-p2';
+import { DurumCipi, PanelBaslik, PanelSayfa } from '@/components/koro/panel/panel-p2';
 import { yanKartliClassName } from '@/components/koro/panel/sayfa';
 import { companyAdminHint } from '@/features/company/roles';
 import { fetchMine } from '@/features/me/server/fetch';
@@ -55,12 +55,15 @@ export default async function Page({ params }: OrgRouteParams<{ teklif: string }
     return (
       <main id="main">
         <PanelSayfa genis>
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="m-0 panel-baslik-1">{offering.title}</h1>
-            <DurumCipi>
-              {tCat.has(category as never) ? tCat(category as never) : category}
-            </DurumCipi>
-          </div>
+          <PanelBaslik
+            yardim={
+              <DurumCipi className="ml-2">
+                {tCat.has(category as never) ? tCat(category as never) : category}
+              </DurumCipi>
+            }
+          >
+            {offering.title}
+          </PanelBaslik>
           <div className={yanKartliClassName}>
             <OfferingSummary offering={offering} />
             <OfferingPurchase

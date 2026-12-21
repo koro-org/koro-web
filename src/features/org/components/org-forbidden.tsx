@@ -1,53 +1,62 @@
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 
-import { PanelSectionTabs } from '@/components/shell/panel-section';
-import { LinkRow } from '@/components/ui/link-row';
-import { Notice } from '@/components/ui/notice';
+import { PanelDurum } from '@/components/koro/panel/panel-durum';
+import { buttonVariants } from '@/components/ui/button';
+import { getCurrentUser } from '@/features/auth/server/current-user';
 import { Link } from '@/i18n/navigation';
 import { problemCodes } from '@/lib/api/generated/problem-codes';
-import { EDU_VERIFICATION_PATH } from '@/lib/routes';
+import { EDU_VERIFICATION_PATH, SECURITY_PATH } from '@/lib/routes';
 
 import { StepUpRetry } from './step-up-retry';
 
 /**
  * Go'nun 403'ünün ortak ekranı (org paneli, yönetim paneli): kod ne diyorsa o anlatılır, ayrıntı (Go metni) gösterilmez.
- * - `authz.mfa_required`: rol MFA'lı oturum ister → oturumu doğrula, sayfa yenilenir (`StepUpRetry`; `stepUp: false`
- *   ise çağıran kendi yönlendirmesini `children`'da verir, ör. TOTP kurulu değil);
+ * Çerçeve `PanelDurum` (WEB-193): sayfa başlığı ve sekmeler yerinde, neden tek kartta.
+ * - `authz.mfa_required`: kişinin erişimi var, eksik olan yalnız iki adımlı doğrulama (`MfaRequiredScreen`);
  * - kataloğu çevrili diğer kodlar (ör. `orgs.org_suspended`) kendi metniyle; gerisi `fallback`.
- * Şirket panelinin bölüm kipinde sekme şeridi `main`'in üstünde (`PanelSectionTabs`, WEB-166; eski kabuk yeri gibi,
- * `main` yalnız açıklamayı taşır); öteki panellerde şerit kabukta.
  */
 export async function ForbiddenScreen({
   code,
   title,
   fallback,
-  stepUp = true,
-  children,
+  action,
 }: {
   code?: string;
   title: string;
   fallback: string;
-  stepUp?: boolean;
-  children?: ReactNode;
+  action?: ReactNode;
 }) {
+  if (code === 'authz.mfa_required') return <MfaRequiredScreen />;
   const t = await getTranslations();
   const known =
     code && problemCodes.has(code) && t.has(`errors.${code}` as never)
       ? t(`errors.${code}` as never)
       : undefined;
+  return <PanelDurum title={title} body={known ?? fallback} action={action} />;
+}
+
+/**
+ * Rol iki adımlı doğrulama istiyor, bu oturumda yok (03 §6.4). Hesapta doğrulama uygulaması kurulu değilse Go'nun
+ * `verifyMfa`'sı kodu kabul etmez → düğme kuruluma gider (kurulum oturumu da doğrulanmış sayar); kuruluysa kod
+ * penceresi açılır, doğrulanınca sayfa yeniden okunur (`StepUpRetry`).
+ */
+async function MfaRequiredScreen() {
+  const [t, me] = await Promise.all([getTranslations('org.forbidden'), getCurrentUser()]);
   return (
-    <>
-      <PanelSectionTabs />
-      <main id="main">
-        <h1>{title}</h1>
-        <Notice variant="warning" className="mb-4">
-          {known ?? fallback}
-        </Notice>
-        {stepUp && code === 'authz.mfa_required' ? <StepUpRetry /> : null}
-        {children}
-      </main>
-    </>
+    <PanelDurum
+      title={t('mfaTitle')}
+      body={t(me.mfa_enabled ? 'mfaVerifyBody' : 'mfaSetupBody')}
+      action={
+        me.mfa_enabled ? (
+          <StepUpRetry />
+        ) : (
+          <Link href={SECURITY_PATH} className={buttonVariants()}>
+            {t('mfaSetup')}
+          </Link>
+        )
+      }
+    />
   );
 }
 
@@ -57,28 +66,23 @@ export async function ForbiddenScreen({
 export async function OrgForbidden({ code }: { code?: string }) {
   const t = await getTranslations('org.forbidden');
   return (
-    <ForbiddenScreen code={code} title={t('title')} fallback={t('body')}>
-      {code === 'students.verification_required' ? (
-        <LinkRow>
-          <Link href={EDU_VERIFICATION_PATH}>{t('verify')}</Link>
-        </LinkRow>
-      ) : null}
-    </ForbiddenScreen>
+    <ForbiddenScreen
+      code={code}
+      title={t('title')}
+      fallback={t('body')}
+      action={
+        code === 'students.verification_required' ? (
+          <Link href={EDU_VERIFICATION_PATH} className={buttonVariants()}>
+            {t('verify')}
+          </Link>
+        ) : undefined
+      }
+    />
   );
 }
 
 /** Yalnız şirketin öğrenci sayfalarında. Diğer askı hataları kendi genel metnini korur. */
 export async function StudentDataSuspended() {
   const t = await getTranslations('org.forbidden');
-  return (
-    <>
-      <PanelSectionTabs />
-      <main id="main">
-        <h1>{t('title')}</h1>
-        <Notice role="alert" variant="warning">
-          {t('studentDataSuspended')}
-        </Notice>
-      </main>
-    </>
-  );
+  return <PanelDurum title={t('title')} body={t('studentDataSuspended')} />;
 }

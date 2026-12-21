@@ -1305,6 +1305,30 @@ export const LOGIN_REFUSED = {
  */
 export const SUSPENDED_COMPANY_SESSION_VALUE = 'e2e-askida';
 
+/**
+ * İki adımlı doğrulama isteyen rol (WEB-193; Go `authz.mfa_required`): bu oturum değerlerinde kurum ve yönetim
+ * panelinin veri okumaları 403 döner. `SETUP`: hesapta doğrulama uygulaması yok (kurulum gerekir); `VERIFY`: kurulu
+ * ama bu oturum doğrulanmamış (kod gerekir). Kabuğun okudukları (`getMe`, `getOrg`, üyelikler) açık kalır.
+ */
+export const MFA_SETUP_SESSION_VALUE = 'e2e-mfa-kurulum';
+export const MFA_VERIFY_SESSION_VALUE = 'e2e-mfa-kod';
+
+const hasSession = (request: Request, value: string) =>
+  request.headers.get('cookie')?.includes(`=${value}`) ?? false;
+
+const mfaRequired: HttpResponseResolver = ({ request }) =>
+  hasSession(request, MFA_SETUP_SESSION_VALUE) || hasSession(request, MFA_VERIFY_SESSION_VALUE)
+    ? HttpResponse.json(
+        {
+          type: 'urn:koro:problem:authz.mfa_required',
+          title: 'Multi-factor authentication required',
+          status: 403,
+          code: 'authz.mfa_required',
+        },
+        { status: 403, headers: { 'Content-Type': 'application/problem+json' } },
+      )
+    : undefined;
+
 const IMPORTED_EVENT: ImportedEventDTO = {
   id: IMPORTED_EVENT_ID,
   kind: 'imported',
@@ -1650,6 +1674,8 @@ export const REGISTRATION_STATUS_COUNTS: RegistrationStatusCountsDTO = {
 };
 
 export const fixtureHandlers = [
+  http.get('*/api/v1/orgs/:orgId/*', mfaRequired),
+  http.get('*/api/v1/admin/*', mfaRequired),
   // Takip kayıtları (WEB-187): durumlu taklit, sabit şirketin kayıtları.
   ...pipelineHandlers({
     companyId: COMPANY_ID,
@@ -1885,6 +1911,7 @@ export const fixtureHandlers = [
     const cookie = request.headers.get('cookie');
     if (cookie?.includes(`=${PLAIN_SESSION_VALUE}`)) return { ...ME, platform_roles: [] };
     if (cookie?.includes(`=${DPO_SESSION_VALUE}`)) return { ...ME, platform_roles: ['dpo'] };
+    if (hasSession(request, MFA_SETUP_SESSION_VALUE)) return { ...ME, mfa_enabled: false };
     return ME;
   }),
   // Vergi kimliği incelemesi (WEB-091): karar uçları `If-Match` ister → okuma ETag'li.

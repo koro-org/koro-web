@@ -88,6 +88,20 @@ describe('mimari', () => {
     expect(offenders).toEqual([]);
   });
 
+  it('panel sayfası h1’i ve sekme şeridini kendisi çizmez: PanelBaslik (WEB-193)', () => {
+    // Başlık ve sekmelerin yeri her sayfada ve her hâlde (dolu, erişim yok, hata, yükleniyor) aynı kalsın.
+    // Kabuk dışındaki seçici ve kayıt sayfaları `features/` altında kendi başlığını çizer.
+    const pages = files.filter(({ path }) => /^app\/\[locale\]\/\((org|admin)\)\//.test(path));
+    expect(pages.length).toBeGreaterThan(150);
+    expect(pages.filter(({ text }) => /<h1\b/.test(text)).map(({ path }) => path)).toEqual([]);
+    // Genel hata sayfası (`RouteError`) panelde başlığı ve sekmeleri düşürürdü.
+    const boundaries = pages.filter(({ path }) =>
+      /\[org\]\/error\.tsx$|\(admin\)\/error\.tsx$/.test(path),
+    );
+    expect(boundaries.length).toBeGreaterThanOrEqual(4);
+    expect(boundaries.filter(({ text }) => !text.includes('PanelRotaHatasi'))).toEqual([]);
+  });
+
   it('formlar adrese düşmez: <form> yalnız ClientForm’da ve bilinçli GET süzgeçlerinde (WEB-051)', () => {
     const code = (text: string) =>
       text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');

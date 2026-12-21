@@ -7,8 +7,8 @@ import { buttonVariants } from '@/components/ui/button';
 import { useRouter } from '@/i18n/navigation';
 
 /**
- * Sunucu okuması `authz.mfa_required` döndü (MFA isteyen rol, oturum MFA'sız): doğrulama paneli (`StepUpProvider`,
- * `(org)` layout'u) açılır; doğrulanınca sayfa sunucuda yeniden okunur.
+ * Sunucu okuması `authz.mfa_required` döndü (MFA isteyen rol, oturum MFA'sız, doğrulama uygulaması kurulu): kod
+ * penceresi (`StepUpProvider`) açılır; doğrulanınca sayfa sunucuda yeniden okunur.
  */
 export function StepUpRetry() {
   const t = useTranslations('org.forbidden');
@@ -21,7 +21,7 @@ export function StepUpRetry() {
       onClick={async () => {
         if (await requestStepUp()) router.refresh();
       }}
-      className={buttonVariants({ variant: 'outline' })}
+      className={buttonVariants()}
     >
       {t('stepUp')}
     </button>
