@@ -28,11 +28,11 @@ export const UNREAD_SCAN_LIMIT = 100;
  * Mesajları en eskiden en yeniye, kimliğe göre tekilleştirerek birleştirir (Go en yeni önce verir; yoklama ve "daha
  * eski" sayfaları aynı mesajı yeniden getirebilir). Sıra `created_at`, eşitlikte kimlik (uuidv7, zamana göre artar).
  */
-export function mergeMessages(
-  current: readonly MessageDTO[],
-  incoming: readonly MessageDTO[],
-): MessageDTO[] {
-  const byId = new Map<string, MessageDTO>();
+export function mergeMessages<T extends Pick<MessageDTO, 'message_id' | 'created_at'>>(
+  current: readonly T[],
+  incoming: readonly T[],
+): T[] {
+  const byId = new Map<string, T>();
   for (const m of current) byId.set(m.message_id, m);
   for (const m of incoming) byId.set(m.message_id, m);
   return [...byId.values()].sort(
@@ -99,7 +99,7 @@ export function displayText(text: string): string {
 }
 
 /** Gönderimde Go'nun reddettiği karakterler (satır sonu ve sekme serbest): kontrol ve yön karakterleri. */
-const UNSAFE_INPUT =
+export const UNSAFE_INPUT =
   /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u;
 
 /** Go uzunluğu kod noktasıyla sayar (`utf8.RuneCountInString`); `string.length` emojiyi iki sayar. */

@@ -42,6 +42,8 @@ const DIRS = [
   'features/refund-requests',
   // Konuşmalar (WEB-047; öğrenci ve şirket yüzeyi ortak): mesaj metni kişisel veridir.
   'features/conversations',
+  // Kurumlar arası iş birliği talepleri (WEB-189).
+  'features/club-inquiries',
   'app/[locale]/(org)/sirket',
 ];
 

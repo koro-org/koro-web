@@ -21,6 +21,8 @@ import {
   viewDate,
 } from '@/features/company/calendar/model';
 import { loadCalendar } from '@/features/company/calendar/server/load';
+import { inquiryAccess } from '@/features/club-inquiries/model';
+import { inquiriesOpen } from '@/features/club-inquiries/server/status';
 import { companyTitle } from '@/features/company/metadata';
 import { companyAdminHint } from '@/features/company/roles';
 import type { SearchParams } from '@/features/org/list';
@@ -40,7 +42,7 @@ const PERIOD_ID = 'takvim-donem';
  * süzgeçlerle; etkinliğe basınca yan panel (`?secili=`). Veri tek istekte `listCompanyCalendar` (WEB-188, BE-287):
  * takip işareti (aşama noktası), yöneticide "Sponsorsun" ve "Paket var" işaretleri; "Yalnız takiptekiler" ve aşama
  * süzgecini Go uygular. İşe alım rolü de görür; Sponsorluk bloğu yalnız yöneticide. Takip (WEB-187): yan panelde
- * "Takibe al" ve kaydın alanları.
+ * "Takibe al" ve kaydın alanları. Kurumlar arası yazışma açıksa panelde "Kulübe yaz" (WEB-189).
  */
 export default async function Page({
   params,
@@ -53,12 +55,15 @@ export default async function Page({
     const { view, anchor, filters, selected } = readCalendarParams(search, today);
     const window = calendarWindow(view, anchor, today);
     const pathname = ctx.paths.company.calendar;
-    const [t, format, { events, tracking, truncated }, universities] = await Promise.all([
-      getTranslations('company.calendar'),
-      getFormatter(),
-      loadCalendar(ctx.orgId, filters, window),
-      universityFilterOptions(locale as Locale),
-    ]);
+    const [t, format, { events, tracking, truncated }, universities, inquiries] = await Promise.all(
+      [
+        getTranslations('company.calendar'),
+        getFormatter(),
+        loadCalendar(ctx.orgId, filters, window),
+        universityFilterOptions(locale as Locale),
+        inquiriesOpen(ctx),
+      ],
+    );
     const date = viewDate(view, anchor);
     const query = calendarQuery({ view, filters, date });
     const at = (to: string) => ({ pathname, query: { ...query, [CALENDAR_DATE_PARAM]: to } });
@@ -157,6 +162,7 @@ export default async function Page({
               tracking={tracking}
               {...(selected ? { selectedId: selected } : {})}
               admin={companyAdminHint(ctx.role)}
+              {...(inquiries ? { inquiries: inquiryAccess(ctx.org.status) } : {})}
               pathname={pathname}
               query={query}
               labelledBy={PERIOD_ID}

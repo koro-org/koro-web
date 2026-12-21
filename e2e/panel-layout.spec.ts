@@ -1,15 +1,17 @@
-import type { Locator, Page } from '@playwright/test';
+import type { Locator, Page, Response } from '@playwright/test';
 
 import tr from '@/messages/tr.json' with { type: 'json' };
 
 import {
   CLUB_ID,
   COMPANY_ID,
+  CONVERSATION_ID,
   EVENT_ID,
   MFA_SETUP_SESSION_VALUE,
   MFA_VERIFY_SESSION_VALUE,
   UNIVERSITY_ID,
 } from './fixtures';
+import { INQUIRIES_SESSION_VALUE } from './inquiries';
 import { expect, loadedMain, SESSION, test } from './test';
 
 /**
@@ -27,12 +29,14 @@ const university = `/universite/${UNIVERSITY_ID}`;
 const org = tr.org.nav.items;
 const admin = tr.admin.nav.items;
 
-/** Bölümün adı (h1) ve ilk sekmesinin adresi; öteki sekmeler şeridin kendisinden okunur. */
-const SECTIONS: readonly [name: string, first: string][] = [
+/** Bölümün adı (h1), ilk sekmesinin adresi ve gerekirse oturum değeri; öteki sekmeler şeridin kendisinden okunur. */
+const SECTIONS: readonly [name: string, first: string, session?: string][] = [
   [org.events, `${company}/etkinlikler`],
   [org.sponsorship, `${company}/teklifler`],
   [org.posts, `${company}/duyurular`],
   [org.discovery, `${company}/kesif`],
+  // Mesajlar'ın sekmeleri yalnız kurumlar arası yazışma açıkken (WEB-189).
+  [org.messages, `${company}/konusmalar`, INQUIRIES_SESSION_VALUE],
   [org.finance, `${company}/faturalar`],
   [org.settings, `${company}/profil`],
   [org.events, `${club}/etkinlikler`],
@@ -54,6 +58,8 @@ const SECTIONS: readonly [name: string, first: string][] = [
   [admin.audit, '/admin/denetim'],
   [admin.settings, '/admin/platform-rolleri'],
 ];
+
+const session = (value: string) => ({ cookie: `__Host-koro_session=${value}` });
 
 type Frame = { heading: number[]; tabs: number[] };
 
@@ -86,6 +92,21 @@ async function frame(main: Locator, strip: Locator, at: string): Promise<Frame> 
   return { heading, tabs };
 }
 
+/**
+ * Sunucu başlığı, sekmeleri ve menüyü bir kez gönderir (WEB-189). Yedekli gönderim (`Suspense` sınırı) onları önce
+ * sorgusuz çizip sonra sökerek yenisiyle değiştirir: başlık bir an ekrandan kalkar, sorgulu sekmede yanlış sekme
+ * seçili görünür. Yanıtın kendisi sayılır, zamanlamaya bağlı değil. `loading.tsx`'li sayfada iskeletin `main`'i de
+ * kendi başlığını taşır.
+ */
+async function expectSentOnce(response: Response | null, at: string) {
+  const html = await response!.text();
+  const count = (part: string) => html.split(part).length - 1;
+  expect(count('data-slot="bolum-basligi"'), `${at}: başlık bir kez`).toBe(
+    count('<main id="main"'),
+  );
+  expect(count(`<nav aria-label="${tr.panel.nav}"`), `${at}: menü bir kez`).toBe(1);
+}
+
 async function hrefsOf(strip: Locator) {
   return strip
     .getByRole('link')
@@ -96,14 +117,15 @@ test.describe('sekme değişince başlık ve sekmeler yerinde kalır', () => {
   test.describe.configure({ mode: 'parallel' });
   test.use({ signedIn: true });
 
-  for (const [name, first] of SECTIONS) {
-    test(first, async ({ page }) => {
+  for (const [name, first, sessionValue] of SECTIONS) {
+    test(first, async ({ page, context }) => {
+      if (sessionValue) await context.setExtraHTTPHeaders(session(sessionValue));
       const expected = new Map<number, Frame>();
       let hrefs = [first];
       for (let i = 0; i < hrefs.length; i += 1) {
         const href = hrefs[i]!;
         await page.setViewportSize({ width: WIDTHS[0]!, height: 900 });
-        await page.goto(href);
+        await expectSentOnce(await page.goto(href), href);
         const main = await loadedMain(page);
         const strip = main.getByRole('navigation', { name, exact: true });
         await expect(main.getByRole('heading', { level: 1, name, exact: true })).toBeVisible();
@@ -130,6 +152,63 @@ test.describe('sekme değişince başlık ve sekmeler yerinde kalır', () => {
     });
   }
 
+  test('Mesajlar: konuşma ve talep açıkken başlık ve şerit yerinde (WEB-189)', async ({
+    page,
+    context,
+  }) => {
+    await context.setExtraHTTPHeaders(session(INQUIRIES_SESSION_VALUE));
+    const expected = new Map<number, Frame>();
+    for (const path of [
+      `${company}/konusmalar`,
+      `${company}/konusmalar/${CONVERSATION_ID}`,
+      `${company}/konusmalar/kulupler/${COMPANY_ID}`,
+    ]) {
+      await page.goto(path);
+      const main = await loadedMain(page);
+      const strip = main.getByRole('navigation', { name: org.messages, exact: true });
+      for (const width of WIDTHS) {
+        await page.setViewportSize({ width, height: 900 });
+        const seen = await frame(main, strip, `${path} (${width} px)`);
+        expect(seen, `${path} (${width} px)`).toEqual(expected.get(width) ?? seen);
+        expected.set(width, seen);
+      }
+    }
+  });
+
+  test('Talepler: liste ve talep aynı başlığın altında (WEB-189)', async ({ page, context }) => {
+    await context.setExtraHTTPHeaders(session(INQUIRIES_SESSION_VALUE));
+    for (const [panel, id] of [
+      [club, CLUB_ID],
+      [university, UNIVERSITY_ID],
+    ] as const) {
+      const expected = new Map<number, number[]>();
+      for (const path of [`${panel}/talepler`, `${panel}/talepler/${id}`]) {
+        await page.goto(path);
+        const main = await loadedMain(page);
+        const heading = main.getByRole('heading', { level: 1, name: org.inquiries, exact: true });
+        for (const width of WIDTHS) {
+          await page.setViewportSize({ width, height: 900 });
+          const at = `${path} (${width} px)`;
+          const box = (await heading.boundingBox())!;
+          const seen = [box.x, box.y, box.width, box.height].map(Math.round);
+          expect(seen, at).toEqual(expected.get(width) ?? seen);
+          expected.set(width, seen);
+          // Başlıktan sonraki ilk görünen bölüm başlığa yapışmaz.
+          const top = await main.evaluate((root) => {
+            const page = root.querySelector('[data-slot="panel-sayfa"]')!;
+            const [head, content] = [...page.children] as [Element, Element];
+            return content.getBoundingClientRect().top - head.getBoundingClientRect().bottom;
+          });
+          expect(top, `${at}: içerik başlığa yapışık`).toBeGreaterThanOrEqual(MIN_GAP);
+          expect(
+            await page.evaluate(() => document.documentElement.scrollWidth),
+            at,
+          ).toBeLessThanOrEqual(width);
+        }
+      }
+    }
+  });
+
   test('etkinlik yönetimi: ad ve sekmeler bütün alt sayfalarda aynı yerde', async ({ page }) => {
     const base = `${club}/etkinlikler/${EVENT_ID}`;
     const seen: number[][] = [];
@@ -148,7 +227,6 @@ test.describe('sekme değişince başlık ve sekmeler yerinde kalır', () => {
 
 test.describe('açılamayan sayfalar aynı çerçevede', () => {
   const F = tr.org.forbidden;
-  const session = (value: string) => ({ cookie: `__Host-koro_session=${value}` });
 
   async function openState(page: Page, path: string, name: string, title: string) {
     await page.setViewportSize({ width: 1440, height: 900 });

@@ -114,7 +114,8 @@ import {
   getSearchOrgsMockHandler,
 } from '@/lib/api/generated/endpoints/orgs/orgs.msw';
 
-import { pipelineHandlers } from './pipeline';
+import { inquiryHandlers } from './inquiries';
+import { pipelineHandlers, SEED_EVENT } from './pipeline';
 
 /**
  * Uçtan uca testlerin sabit verisi (WEB-048c): kritik sayfaların açılması için gereken kimlikler ve yanıtlar. Geri
@@ -1682,6 +1683,14 @@ export const fixtureHandlers = [
     me: ME,
     host: { org_id: CLUB_ID, kind: 'club', name: ORGS[CLUB_ID]!.name, slug: CLUB_SLUG },
     events: [EVENT, NEXT_EVENT],
+  }),
+  // İş birliği talepleri (WEB-189): varsayılan kapalı, `INQUIRIES_SESSION_VALUE` oturumunda açık.
+  ...inquiryHandlers({
+    company: { org_id: COMPANY_ID, ...ORGS[COMPANY_ID]! },
+    club: { org_id: CLUB_ID, ...ORGS[CLUB_ID]! },
+    university: { org_id: UNIVERSITY_ID, ...ORGS[UNIVERSITY_ID]! },
+    events: [EVENT, NEXT_EVENT],
+    acceptedEvent: SEED_EVENT,
   }),
   http.get(`*/api/v1/orgs/${CLUB_ID}/members`, ({ request }) => {
     const status = new URL(request.url).searchParams.get('status');

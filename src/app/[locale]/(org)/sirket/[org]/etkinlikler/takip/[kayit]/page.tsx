@@ -4,6 +4,8 @@ import { notFound } from 'next/navigation';
 import { GeriBaglanti } from '@/components/koro/geri-baglanti';
 import { PanelBaslik, PanelSayfa } from '@/components/koro/panel/panel-p2';
 import { ikincilClassName } from '@/components/koro/panel/sayfa';
+import { inquiryAccess } from '@/features/club-inquiries/model';
+import { inquiriesOpen } from '@/features/club-inquiries/server/status';
 import { companyTitle } from '@/features/company/metadata';
 import { ItemDetail, TIMELINE_PAGE_SIZE } from '@/features/company/pipeline/components/item-detail';
 import { StageChip } from '@/features/company/pipeline/components/pipeline-forms';
@@ -33,7 +35,7 @@ export default async function Page({ params }: OrgRouteParams<{ kayit: string }>
   const { kayit } = await params;
   if (!isUuid(kayit)) notFound();
   return guardOrgPage(async () => {
-    const [t, read, timeline, assignees] = await Promise.all([
+    const [t, read, timeline, assignees, inquiries] = await Promise.all([
       getTranslations('company.pipeline'),
       fetchMineVersioned<getPipelineItemResponse>(getGetPipelineItemUrl(ctx.orgId, kayit), {
         missing: [404],
@@ -43,6 +45,7 @@ export default async function Page({ params }: OrgRouteParams<{ kayit: string }>
         { missing: [404] },
       ),
       loadAssignees(ctx.orgId),
+      inquiriesOpen(ctx),
     ]);
     if (!read || !timeline) notFound();
     const item = read.data;
@@ -60,6 +63,7 @@ export default async function Page({ params }: OrgRouteParams<{ kayit: string }>
             timeline={timeline}
             assignees={assignees}
             canDelete={canDelete}
+            {...(inquiries ? { inquiries: inquiryAccess(ctx.org.status) } : {})}
           />
         </PanelSayfa>
       </main>

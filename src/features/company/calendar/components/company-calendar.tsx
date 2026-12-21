@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react';
 
+import type { InquiryAccess } from '@/features/club-inquiries/model';
 import { TrackingBlock } from '@/features/company/pipeline/components/tracking-block';
 import type { TrackingSummary } from '@/features/company/pipeline/tracking';
 
@@ -26,6 +27,7 @@ export function CompanyCalendar({
   tracking: initialTracking,
   selectedId,
   admin,
+  inquiries,
   pathname,
   query,
   labelledBy,
@@ -40,6 +42,8 @@ export function CompanyCalendar({
   tracking: Readonly<Record<string, TrackingSummary>>;
   selectedId?: string;
   admin: boolean;
+  /** Kurumlar arası yazışma açıksa yazabilme ipucu (WEB-189). */
+  inquiries?: InquiryAccess;
   /** Sayfanın yolu ve geçerli sorgusu (seçimsiz): etkinlik bağlantıları `?secili=` ekler. */
   pathname: string;
   query: Record<string, string>;
@@ -116,6 +120,7 @@ export function CompanyCalendar({
         event={current}
         orgId={orgId}
         admin={admin}
+        inquiries={inquiries}
         onClose={close}
         tracking={
           current ? (

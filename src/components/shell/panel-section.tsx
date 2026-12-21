@@ -1,7 +1,7 @@
 'use client';
 
 import { useSearchParams } from 'next/navigation';
-import { createContext, type ReactNode, Suspense, useContext } from 'react';
+import { createContext, type ReactNode, useContext } from 'react';
 
 import { baglantiClassName, BaslikSatiri } from '@/components/koro/panel/baslik-satiri';
 import { focusOnMount } from '@/components/forms/focus';
@@ -18,28 +18,13 @@ import { isCurrentPage, locate, type NavUrl, type PanelLocation, type PanelNav }
  */
 export const PanelNavContext = createContext<PanelNav | null>(null);
 
-const EMPTY_SEARCH = { get: () => null };
-
 /**
- * Geçerli adres (yol + sorgu). Sorgu `useSearchParams` ile okunur; ön çizimde (prerender) sorgu yoksa `Suspense`
- * yedeği yalnız yolla çizer, böylece kabuk sorgu yüzünden düşmez.
+ * Geçerli adres (yol + sorgu). Çevresinde `Suspense` yoktur (WEB-189): panel istek anında çizilir (kök layout
+ * `connection()`), sorgu her zaman bellidir. Sınır olsaydı sunucu akışı sınırın içini ayrı gönderirdi: menü, başlık ve
+ * sekmeler önce sorgusuz yedekle ("Bekleyen" yerine "Üyeler" seçili) çizilir, sonra sökülüp yenileri takılırdı.
  */
 export function Located({ children }: { children: (url: NavUrl) => ReactNode }) {
   const pathname = usePathname();
-  return (
-    <Suspense fallback={children({ pathname, search: EMPTY_SEARCH })}>
-      <WithSearch pathname={pathname}>{children}</WithSearch>
-    </Suspense>
-  );
-}
-
-function WithSearch({
-  pathname,
-  children,
-}: {
-  pathname: string;
-  children: (url: NavUrl) => ReactNode;
-}) {
   const search = useSearchParams();
   return children({ pathname, search });
 }
@@ -47,7 +32,7 @@ function WithSearch({
 /**
  * Konum bir sekme sayfasının kendisiyse o sekme (alt ayrıntı sayfasında, ör. `/siparisler/<id>`, yok). Seçili sekme
  * `locate`'in seçtiğidir: aynı yolda sorgulu sekme ("Bekleyen" = `uyeler?durum=pending`) sorgusuzdan önce gelir.
- * Sekmenin `match` yolu da sekme sayfasıdır (Haklar'ın Kullanım görünümü).
+ * Sekmenin `match` yolu da sekme sayfasıdır (Haklar'ın Kullanım görünümü); bölünmüş görünümde (`split`) kaydın sayfası da.
  */
 function activeTab(location: PanelLocation | undefined, url: NavUrl) {
   const tabs = location?.item.tabs;
@@ -55,7 +40,7 @@ function activeTab(location: PanelLocation | undefined, url: NavUrl) {
   return tabs.find(
     (tab) =>
       tab === location.tab &&
-      (isCurrentPage(url, tab.href) || (tab.match ?? []).includes(url.pathname)),
+      (tab.split || isCurrentPage(url, tab.href) || (tab.match ?? []).includes(url.pathname)),
   );
 }
 

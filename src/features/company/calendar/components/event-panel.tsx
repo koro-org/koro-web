@@ -18,6 +18,8 @@ import { TakvimYapragi } from '@/components/koro/takvim-yapragi';
 import { buttonVariants } from '@/components/ui/button';
 import { SheetClose } from '@/components/ui/sheet';
 import { Skeleton } from '@/components/ui/skeleton';
+import { WriteToHost } from '@/features/club-inquiries/components/write-to-host';
+import { type InquiryAccess, isInquiryHost } from '@/features/club-inquiries/model';
 import { clubSocialLinks, toClubView } from '@/features/clubs/view';
 import { EVENT_CATEGORIES, EVENT_FORMATS } from '@/features/events/filters';
 import { EVENT_PARAM } from '@/features/org/list';
@@ -48,6 +50,8 @@ const OFFERING_LIMIT = 5;
  * `browseOfferings?event_id`) · Duyuru (Go `targetable` ise hedefli duyuru kısayolu; k16) · alt çubukta Kapat ve
  * "Etkinlik sayfası ↗".
  *
+ * Kulüp bloğunda "Kulübe yaz" (WEB-189, `WriteToHost`) yalnız yazışma açıkken (`inquiries` verildiyse).
+ *
  * Takip bloğu ("Takibe al", aşama, sorumlu, sonraki adım, hızlı not) `tracking` yuvasına gelir (WEB-187,
  * `TrackingBlock`; çağıran verir). Takvim yanıtında olmayan özet, mekân adı ve `targetable` panel açılınca tek
  * `getEvent` okumasıyla gelir (WEB-188; okunamazsa yalnız o satırlar ve Duyuru bloğu çizilmez). Okumalar panel açıkken,
@@ -59,6 +63,7 @@ export function EventPanel({
   orgId,
   admin,
   tracking,
+  inquiries,
   onClose,
 }: {
   event: CalendarEvent | undefined;
@@ -67,6 +72,8 @@ export function EventPanel({
   admin: boolean;
   /** Takip bloğunun yuvası (WEB-187). */
   tracking?: ReactNode;
+  /** Kurumlar arası yazışma açıksa şirketin yazabilme ipucu (WEB-189); kapalıyken yok. */
+  inquiries?: InquiryAccess;
   onClose: () => void;
 }) {
   const t = useTranslations('company.calendar.panel');
@@ -106,7 +113,14 @@ export function EventPanel({
       }
     >
       {event ? (
-        <PanelBody key={event.id} event={event} orgId={orgId} admin={admin} tracking={tracking} />
+        <PanelBody
+          key={event.id}
+          event={event}
+          orgId={orgId}
+          admin={admin}
+          tracking={tracking}
+          inquiries={inquiries}
+        />
       ) : null}
     </YanPanel>
   );
@@ -120,11 +134,13 @@ function PanelBody({
   orgId,
   admin,
   tracking,
+  inquiries,
 }: {
   event: CalendarEvent;
   orgId: string;
   admin: boolean;
   tracking?: ReactNode;
+  inquiries?: InquiryAccess;
 }) {
   const details = useEphemeralRead<EventDetails>(`event:${event.id}`, async (signal) => {
     const dto = okData(await getEvent(event.id, { signal, ...NO_STORE }));
@@ -138,7 +154,7 @@ function PanelBody({
     <>
       <EventSummary event={event} details={details.data} />
       {tracking}
-      <HostSection event={event} />
+      <HostSection event={event} orgId={orgId} inquiries={inquiries} />
       {admin ? <SponsorshipSection event={event} orgId={orgId} /> : null}
       {details.data?.targetable ? <AudienceSection orgId={orgId} /> : null}
     </>
@@ -227,7 +243,15 @@ type HostInfo = {
 };
 
 /** Düzenleyen kurum: kulüpte `getClub` (üniversite, sahiplenme, sosyal bağlantılar), öteki türde `getOrg` (web sitesi). */
-function HostSection({ event }: { event: CalendarEvent }) {
+function HostSection({
+  event,
+  orgId,
+  inquiries,
+}: {
+  event: CalendarEvent;
+  orgId: string;
+  inquiries?: InquiryAccess;
+}) {
   const t = useTranslations('company.calendar.panel');
   const tSocial = useTranslations('clubs');
   const { host } = event;
@@ -275,12 +299,22 @@ function HostSection({ event }: { event: CalendarEvent }) {
             )}
           </p>
           {read.data.university ? <p className={ikincilClassName}>{read.data.university}</p> : null}
-          {read.data.unclaimed ? <p className={ikincilClassName}>{t('unclaimed')}</p> : null}
+          {read.data.unclaimed && !inquiries ? (
+            <p className={ikincilClassName}>{t('unclaimed')}</p>
+          ) : null}
           {read.data.links.length > 0 ? (
             <SosyalBaglantilar links={read.data.links} label={tSocial('social')} />
           ) : (
             <p className={ikincilClassName}>{t('noLinks')}</p>
           )}
+          {inquiries && isInquiryHost(host.kind) ? (
+            <WriteToHost
+              orgId={orgId}
+              host={{ kind: host.kind, managed: !read.data.unclaimed }}
+              target={{ event_id: event.id }}
+              access={inquiries}
+            />
+          ) : null}
         </>
       )}
     </section>

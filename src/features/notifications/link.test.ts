@@ -185,6 +185,27 @@ describe('notificationHref', () => {
     expect(await href(`/orgs/${E}`, 'pipeline.due_steps')).toBeUndefined();
   });
 
+  it('messaging.club_inquiry_* (BE-289): yazışma açıksa okurun tarafındaki talep, kapalıysa panelin ana sayfası (WEB-189)', async () => {
+    const orgKind = orgKindLookup([
+      { org_id: CLUB, org_kind: 'club' },
+      { org_id: COMPANY, org_kind: 'company' },
+      { org_id: UNI, org_kind: 'university' },
+    ]);
+    const href = (orgId: string, open: boolean, id = R) =>
+      notificationHref(
+        `/orgs/${orgId}`,
+        { ...ctx(), orgKind, inquiriesOpen: async () => open },
+        'messaging.club_inquiry_received',
+        { club_inquiry_id: id },
+      );
+    expect(await href(CLUB, true)).toBe(`/kulup/${CLUB}/talepler/${R}`);
+    expect(await href(UNI, true)).toBe(`/universite/${UNI}/talepler/${R}`);
+    expect(await href(COMPANY, true)).toBe(`/sirket/${COMPANY}/konusmalar/kulupler/${R}`);
+    expect(await href(CLUB, false)).toBe(`/kulup/${CLUB}`);
+    expect(await href(CLUB, true, 'x')).toBe(`/kulup/${CLUB}`);
+    expect(await href(E, true)).toBeUndefined();
+  });
+
   it('paneli olmayan üyelik türü yok sayılır', () => {
     const orgKind = orgKindLookup([{ org_id: CLUB, org_kind: 'platform' }]);
     expect(orgKind(CLUB)).toBeUndefined();

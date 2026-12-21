@@ -423,7 +423,9 @@
       "conversation": "Konuşma",
       "calendar": "Etkinlikler",
       "pipeline": "Takip",
-      "pipelineItem": "Takip kaydı"
+      "pipelineItem": "Takip kaydı",
+      "clubInquiries": "Kulüplerle yazışmalar",
+      "clubInquiry": "Talep"
     },
     "insights": {
       "donem": "{label} · {from} – {to}",
@@ -1249,14 +1251,17 @@
           "event_cancelled": "Etkinlik iptal edildi.",
           "event_rescheduled": "Etkinliğin tarihi değişti.",
           "assignee_left": "Sorumlu ekipten ayrıldı; kaydın sorumlusu kalmadı.",
-          "inquiry_sent": "{actor} kulübe iş birliği talebi gönderdi.",
-          "inquiry_answered": "Kulüp talebe yanıt verdi.",
+          "inquiry_sent": "{actor} iş birliği talebi gönderdi: {host}.",
+          "inquiry_answered": "Talep yanıtlandı: {host}.",
           "order_expired": "Siparişin ödeme süresi doldu.",
           "event_rescheduled_from": "Etkinliğin tarihi değişti: {from} → {to}.",
           "event_rescheduled_to": "Etkinliğin tarihi değişti; yeni başlangıç: {to}.",
-          "other": "{actor} kaydı güncelledi."
+          "other": "{actor} kaydı güncelledi.",
+          "inquiry_accepted": "{host} ilgilendiğini bildirdi.",
+          "inquiry_declined": "{host} talebi uygun bulmadı."
         },
-        "openOrder": "Siparişi aç"
+        "openOrder": "Siparişi aç",
+        "openInquiry": "Talebi aç"
       },
       "event": {
         "title": "Etkinlik",
@@ -1345,6 +1350,12 @@
         "paidHint": "Bu kayda bağlı sipariş ödendi. Kaydı Anlaşıldı olarak işaretlemek ister misin?",
         "markWon": "Anlaşıldı olarak işaretle",
         "markingWon": "İşaretleniyor…"
+      },
+      "inquiry": {
+        "title": {
+          "club": "Kulüple yazışma",
+          "university": "Üniversiteyle yazışma"
+        }
       }
     }
   },
@@ -3055,8 +3066,6 @@
     "seller": {
       "listTitle": "İade talepleri",
       "listIntro": "Alıcıların, sattığın kalemler için açtığı iade talepleri. En yenisi en üstte. Kararı Koro finans ekibi verir; alıcının IBAN’ı sana gösterilmez.",
-      "salesLink": "İade taleplerini gör",
-      "salesBack": "Siparişlere dön",
       "back": "İade taleplerine dön",
       "detailTitle": "İade talebi · {orderNo}",
       "decisionNote": "Kararı Koro finans ekibi verir. Talep kabul edilirse para alıcıya iade edilir; kalemin hakedişi ödendiyse satıcı payı, alacaklının Koro’ya borcu olarak kaydedilir.",
@@ -3746,7 +3755,12 @@
       "invalid_state": "Bu talep artık yanıt beklemiyor. Sayfayı yenile.",
       "request_pending": "Bu öğrenciye yanıt bekleyen bir talebin zaten var.",
       "awaiting_reply": "Öğrenci yanıt verene kadar en çok 5 mesaj gönderebilirsin. Yanıtını bekle.",
-      "conversation_closed": "Bu konuşma kapandı; artık mesaj gönderilemez."
+      "conversation_closed": "Bu konuşma kapandı; artık mesaj gönderilemez.",
+      "inquiry_open": "Bu konuda açık bir talebin zaten var. Mesajlar’daki Kulüpler sekmesinden devam et.",
+      "inquiry_daily_limit": "Şirketin bugünkü 20 talep hakkı doldu. Gece yarısından sonra yeniden gönderebilirsin.",
+      "inquiry_host_unmanaged": "Bu kuruluşu şu an Koro’da yöneten kimse yok, talebini okuyan olmaz. Herkese açık bağlantılarından ulaşabilirsin.",
+      "inquiry_event_not_open": "Bu etkinlik artık yayında değil, hakkında talep gönderemezsin. Takvimden başka bir etkinlik seç.",
+      "inquiry_awaiting_reply": "Yanıt gelene kadar en çok 3 mesaj yazabilirsin. Karşı tarafın yanıtını bekle."
     },
     "notify": {
       "notification_not_found": "Bildirim bulunamadı.",
@@ -4613,6 +4627,139 @@
       "hintCompanyRemaining": "Öğrenci yanıt verene kadar en çok 5 mesaj gönderebilirsin. Kalan: {count, number}."
     }
   },
+  "clubInquiries": {
+    "topics": {
+      "sponsorship": "Sponsorluk",
+      "booth": "Stant",
+      "speaker": "Konuşmacı",
+      "collaboration": "İş birliği",
+      "other": "Başka bir konu"
+    },
+    "statuses": {
+      "company": {
+        "sent": "Gönderildi",
+        "seen": "Görüldü",
+        "accepted": "İlgileniyor",
+        "declined": "Uygun bulmadı",
+        "withdrawn": "Geri çekildi",
+        "expired": "Süresi doldu"
+      },
+      "host": {
+        "sent": "Yeni",
+        "seen": "Yanıt bekliyor",
+        "accepted": "İlgileniyoruz",
+        "declined": "Uygun değil",
+        "withdrawn": "Geri çekildi",
+        "expired": "Süresi doldu"
+      }
+    },
+    "list": {
+      "title": "Talepler",
+      "back": "Bütün talepler",
+      "choose": "Soldan bir talep seç.",
+      "unreadSr": "okunmamış mesaj"
+    },
+    "empty": {
+      "company": {
+        "title": "Henüz bir kulübe yazmadın.",
+        "body": "Takvimden bir etkinlik seçip “Kulübe yaz” düğmesiyle talep gönderebilirsin.",
+        "action": "Takvime git"
+      },
+      "host": {
+        "title": "Henüz talep yok.",
+        "body": "Şirketler iş birliği için yazdığında taleplerini burada görürsün."
+      }
+    },
+    "notes": {
+      "company": {
+        "sent": "{name} talebini henüz açmadı. {date} gününe kadar yanıt gelmezse talep kendiliğinden kapanır.",
+        "seen": "{name} talebini gördü, henüz yanıtlamadı. {date} gününe kadar yanıt gelmezse talep kendiliğinden kapanır.",
+        "accepted": "{name} ilgilendiğini bildirdi. Buradan yazışabilirsiniz.",
+        "declined": "{name} bu talebi uygun bulmadı, yazışma kapandı.",
+        "withdrawn": "Bu talep geri çekildi, yazışma kapandı. Yeni bir talep gönderebilirsin.",
+        "expired": "30 gün içinde yanıt gelmediği için talep kapandı. Yeni bir talep gönderebilirsin."
+      },
+      "host": {
+        "sent": "{name} yanıtını bekliyor. {date} gününe kadar yanıtlamazsan talep kendiliğinden kapanır.",
+        "seen": "{name} yanıtını bekliyor. {date} gününe kadar yanıtlamazsan talep kendiliğinden kapanır.",
+        "accepted": "Bu talebe “İlgileniyoruz” yanıtı verildi. Buradan yazışabilirsiniz.",
+        "declined": "Bu talebe “Uygun değil” yanıtı verildi, yazışma kapandı.",
+        "withdrawn": "{name} talebini geri çekti, yazışma kapandı.",
+        "expired": "30 gün içinde yanıtlanmadığı için talep kapandı."
+      }
+    },
+    "thread": {
+      "messages": "Mesajlar",
+      "loadOlder": "Daha eski mesajları göster",
+      "loadingOlder": "Yükleniyor…",
+      "newMessages": "{count, number} yeni mesaj geldi.",
+      "sent": "Mesajın gönderildi.",
+      "answerTitle": "Yanıtın",
+      "writeTitle": "Mesaj yaz",
+      "newTab": "yeni sekmede açılır",
+      "withdraw": "Talebi geri çek",
+      "withdrawTitle": "Talebi geri çekmek istiyor musun?",
+      "withdrawBody": "{name} talebini artık yanıtlayamaz. Geri çektiğin talep de günlük 20 talep hakkından düşer.",
+      "withdrawConfirm": "Geri çek",
+      "cancel": "Vazgeç"
+    },
+    "answer": {
+      "message": "Mesaj (isteğe bağlı)",
+      "hint": "Yanıtını sonradan değiştiremezsin.",
+      "accept": "İlgileniyoruz",
+      "decline": "Uygun değil",
+      "declineTitle": "Talep kapatılsın mı?",
+      "declineBody": "{company} talebinin uygun bulunmadığını görür, yazışma kapanır. Bunu geri alamazsın.",
+      "declineConfirm": "Talebi kapat",
+      "cancel": "Vazgeç",
+      "messageInvalid": "Mesajın gönderilemiyor. Vazgeçip mesajını düzelt."
+    },
+    "composer": {
+      "limit": "Yanıt gelene kadar en çok 3 mesaj yazabilirsin. Kalan: {count, number}.",
+      "privacy": {
+        "company": "Karşı taraf yalnız şirketinin adını görür, senin adını görmez. Başkalarının telefonu ya da e-postası gibi kişisel bilgileri yazma.",
+        "host": "Şirket yalnız kuruluşunun adını görür, senin adını görmez. Üyelerin telefonu ya da e-postası gibi kişisel bilgileri yazma."
+      },
+      "spent": "3 mesaj hakkını kullandın. {name} yanıt verince yeniden yazabilirsin.",
+      "unavailable": "Şu an mesaj yazamazsın. İki kuruluştan birinin hesabı askıda ya da kapalı olabilir."
+    },
+    "form": {
+      "topic": "Ne hakkında?",
+      "chooseTopic": "Seç",
+      "subject": "Konu",
+      "message": "Mesaj",
+      "limits": {
+        "messages": "Yanıt gelene kadar en çok 3 mesaj yazabilirsin; bu mesaj da sayılır.",
+        "event": "Bir etkinlik için aynı anda tek talebin olabilir. Etkinlik Takip’e de eklenir.",
+        "host": "Bir kuruluşa etkinlik belirtmeden aynı anda tek talep gönderebilirsin.",
+        "daily": "Şirketin günde en çok 20 talep gönderebilir."
+      },
+      "submit": "Talebi gönder",
+      "cancel": "Vazgeç"
+    },
+    "write": {
+      "action": {
+        "club": "Kulübe yaz",
+        "university": "Üniversiteye yaz"
+      },
+      "again": "Yeniden yaz",
+      "open": "Talebi aç",
+      "current": "Talebin:",
+      "last": "Son talebin:",
+      "loading": "Talep bilgisi yükleniyor",
+      "sent": "Talebin gönderildi. Yanıt gelince bildirim alırsın.",
+      "exists": "Ekibin bu konuda zaten yazmış. Açık talepten devam edebilirsin.",
+      "unmanaged": {
+        "club": "Bu kulüp henüz Koro’da yönetilmiyor.",
+        "university": "Bu üniversite henüz Koro’da yönetilmiyor."
+      },
+      "access": {
+        "pending": "Şirketin onaylanınca buradan yazabilirsin.",
+        "suspended": "Şirketin askıdayken talep gönderemezsin.",
+        "event": "Bu etkinlik yayında olmadığı için yeni talep gönderemezsin."
+      }
+    }
+  },
   "org": {
     "area": {
       "label": "Kuruluş menüsü",
@@ -4638,7 +4785,8 @@
         "messages": "Mesajlar",
         "approvals": "Onaylar",
         "clubs": "Kulüpler",
-        "settings": "Ayarlar"
+        "settings": "Ayarlar",
+        "inquiries": "Talepler"
       },
       "tabs": {
         "overview": "Ana sayfa",
@@ -4671,12 +4819,14 @@
         "discovery": "Profiller",
         "students": "Erişim verenler",
         "contactRequests": "İletişim talepleri",
-        "conversations": "Mesajlar",
+        "conversations": "Öğrenciler",
         "offeringApprovals": "Kulüp paketleri",
         "clubClaims": "Kulüp sahiplenme başvuruları",
         "clubs": "Kulüpler",
         "companyCalendar": "Takvim",
-        "pipeline": "Takip"
+        "pipeline": "Takip",
+        "clubInquiries": "Kulüpler",
+        "receivedInquiries": "Talepler"
       },
       "actions": {
         "newEvent": "Etkinlik oluştur",
@@ -4788,7 +4938,9 @@
       "legalParties": "Fatura bilgileri",
       "legalParty": "Fatura bilgisi",
       "cart": "Sepet",
-      "importedEvents": "Etkinlik önerileri"
+      "importedEvents": "Etkinlik önerileri",
+      "receivedInquiries": "Talepler",
+      "receivedInquiry": "Talep"
     },
     "forbidden": {
       "title": "Bu sayfaya erişimin yok",
@@ -6241,7 +6393,6 @@
   "payees": {
     "title": "Bakiye",
     "intro": "Satışlardaki payını alacaklıya (örneğin üniversite vakfına) öderiz. Alacaklıyı Koro finans ekibi tanımlar. Banka hesabı başvurusunu sen yaparsın, iki ayrı finans yetkilisi onaylar.",
-    "payoutsLink": "Hakedişleri gör",
     "empty": "Henüz tanımlı bir alacaklın yok. Satışa başlamak için Koro ekibiyle iletişime geç.",
     "detailTitle": "Alacaklı",
     "legalPartyLink": "Fatura bilgileri ve belgeler",
@@ -6334,7 +6485,6 @@
   "payouts": {
     "title": "Hakedişler",
     "intro": "Koro’nun alacaklıya gönderdiği ödemeler. Ödemeyi finans ekibinden biri hazırlar, başka biri onaylar. Transferden sonra dekont eklenir ve ödeme “Ödendi” olur.",
-    "paymentsLink": "Bakiyeye dön",
     "empty": "Henüz hakediş yok.",
     "rowTitle": "{amount}, {date}",
     "detailTitle": "Hakediş",
@@ -6972,8 +7122,7 @@
     "forbidden": {
       "title": "Bu sayfaya erişimin yok",
       "body": "Bu bölüm Koro ekibinin ilgili rollerine açık. Rolün yeni değiştiyse çıkış yapıp yeniden gir.",
-      "noRole": "Yönetim sayfaları Koro ekibine açık; hesabında platform rolü yok.",
-      "mfaSetup": "İki adımlı doğrulamayı kur (güvenlik ayarları)"
+      "noRole": "Yönetim sayfaları Koro ekibine açık; hesabında platform rolü yok."
     },
     "roles": {
       "platform_admin": "Platform yöneticisi",

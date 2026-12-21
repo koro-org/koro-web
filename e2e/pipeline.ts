@@ -38,6 +38,11 @@ export const PIPELINE_ORDER: PipelineOrderDTO = {
   currency: 'TRY',
   placed_at: '2026-11-25T09:00:00Z',
 };
+/** Başlangıç kaydının etkinliği. */
+export const SEED_EVENT = {
+  event_id: '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7f01',
+  title: 'Yapay Zekâ Paneli',
+};
 /** Taklidin dışa aktarma dosyasının adı (Go `koro-takip-YYYY-MM-DD.csv`). */
 export const EXPORT_FILE_NAME = 'koro-takip-2026-12-21.csv';
 type Me = { user_id: string; first_name: string; last_name: string };
@@ -90,11 +95,10 @@ export function pipelineHandlers({
     created_by: person,
     host,
     event: {
-      event_id: '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7f01',
+      ...SEED_EVENT,
       live: true,
       deleted: false,
       slug: 'yapay-zeka-paneli',
-      title: 'Yapay Zekâ Paneli',
       status: 'published',
       starts_at: '2027-01-14T14:00:00Z',
       ends_at: '2027-01-14T17:00:00Z',

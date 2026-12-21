@@ -10,6 +10,8 @@ import { sellerManagerHint, showsManagement, universityPlatformHint } from './ro
  * - Yönetim rolü taşımayan üye yalnız Ana sayfa'yı görür (`showsManagement`).
  * - `HIDDEN_FOR_ROLE` sekme düzeyinde çalışır: sekmesi kalmayan öğe düşer, öğenin adresi ilk görünen sekmedir.
  * - Ticaret kapalı satıcıda (kulüp, üniversite) Sponsorluk ve Finans görünmez (Q-91; `commerce`).
+ * - Kurumlar arası yazışma (WEB-189; `inquiries`) kapalıyken "Talepler" ve Mesajlar'ın "Kulüpler" sekmesi yoktur; açıkken
+ *   ticaretten bağımsızdır.
  */
 
 /** Sekme = bir sayfa (rota). Etiketi `org.nav.tabs.<anahtar>`. */
@@ -47,6 +49,8 @@ export type OrgNavTabKey =
   | 'students'
   | 'contactRequests'
   | 'conversations'
+  | 'clubInquiries'
+  | 'receivedInquiries'
   | 'offeringApprovals'
   | 'clubClaims'
   | 'clubs';
@@ -62,6 +66,7 @@ export type OrgNavItemKey =
   | 'finance'
   | 'discovery'
   | 'messages'
+  | 'inquiries'
   | 'approvals'
   | 'clubs'
   | 'settings';
@@ -101,6 +106,8 @@ const TAB_HREF: Record<OrgNavTabKey, (p: OrgPanelPaths) => string> = {
   students: (p) => p.company.students,
   contactRequests: (p) => p.company.contactRequests,
   conversations: (p) => p.company.conversations,
+  clubInquiries: (p) => p.company.clubInquiries,
+  receivedInquiries: (p) => p.receivedInquiries,
   offeringApprovals: (p) => universityPanelPaths(p.home).offeringApprovals,
   clubClaims: (p) => universityPanelPaths(p.home).clubClaims,
   clubs: (p) => universityPanelPaths(p.home).clubs,
@@ -110,6 +117,15 @@ const TAB_HREF: Record<OrgNavTabKey, (p: OrgPanelPaths) => string> = {
 const TAB_VIEWS: Partial<Record<OrgNavTabKey, (p: OrgPanelPaths) => readonly string[]>> = {
   entitlements: (p) => [p.company.usages],
 };
+
+/** Yalnız kurumlar arası yazışma açıkken görünen sekmeler (WEB-189; Go `getClubInquiryStatus`). */
+const INQUIRY_TABS: readonly OrgNavTabKey[] = ['clubInquiries', 'receivedInquiries'];
+
+/**
+ * Bölünmüş görünümlü sekmeler (solda liste, sağda kayıt): kaydın sayfası da sekmenin sayfasıdır, başlık ve şerit
+ * liste ile kayıt arasında yerinde kalır.
+ */
+const SPLIT_TABS: readonly OrgNavTabKey[] = ['conversations', 'clubInquiries'];
 
 /** Menüde ve sekmelerde olmayan sayfa: şirketin sepeti (üst çubuktaki simgeden açılır). */
 export type OrgNavPageKey = 'cart';
@@ -127,6 +143,9 @@ type ItemDef = {
   /** Satıcı ticareti: ticaret kapalıyken öğe görünmez (Q-91). */
   commerce?: true;
 };
+
+/** Şirketlerden gelen iş birliği talepleri (kulüp ve üniversite; WEB-189). Ticaretten bağımsız. */
+const INQUIRIES: ItemDef = { key: 'inquiries', icon: 'inbox', tabs: ['receivedInquiries'] };
 
 type KindNav = { items: readonly ItemDef[]; footer: readonly ItemDef[] };
 
@@ -153,6 +172,7 @@ const ORG_NAV: Record<PanelKind, KindNav> = {
       { key: 'events', icon: 'calendar', tabs: ['events', 'importedEvents'] },
       { key: 'members', icon: 'users', tabs: ['members', 'pendingMembers', 'invitations'] },
       { key: 'posts', icon: 'megaphone', tabs: ['posts', 'dispatches', 'segments'] },
+      INQUIRIES,
       SELLER_SPONSORSHIP,
       SELLER_FINANCE,
     ],
@@ -181,7 +201,7 @@ const ORG_NAV: Record<PanelKind, KindNav> = {
         icon: 'compass',
         tabs: ['discovery', 'contactRequests', 'students'],
       },
-      { key: 'messages', icon: 'messages', tabs: ['conversations'] },
+      { key: 'messages', icon: 'messages', tabs: ['conversations', 'clubInquiries'] },
       { key: 'finance', icon: 'wallet', tabs: ['invoices', 'legalParties'] },
     ],
     footer: [
@@ -198,6 +218,7 @@ const ORG_NAV: Record<PanelKind, KindNav> = {
       HOME,
       { key: 'approvals', icon: 'badgeCheck', tabs: ['offeringApprovals', 'clubClaims'] },
       { key: 'clubs', icon: 'building', tabs: ['clubs'] },
+      INQUIRIES,
       SELLER_SPONSORSHIP,
       SELLER_FINANCE,
     ],
@@ -241,7 +262,13 @@ const HIDDEN_FOR_ROLE: Partial<Record<string, readonly OrgNavTabKey[]>> = {
   ],
 };
 
-export type OrgNavTab = { key: OrgNavTabKey; href: string; match?: readonly string[] };
+export type OrgNavTab = {
+  key: OrgNavTabKey;
+  href: string;
+  match?: readonly string[];
+  /** Alt sayfaları da sekme sayfasıdır (`SPLIT_TABS`). */
+  split?: true;
+};
 
 export type OrgNavItem = {
   key: OrgNavItemKey;
@@ -259,6 +286,8 @@ export type OrgNavItem = {
 export type OrgNavOptions = {
   /** Satıcı ticareti açık mı (Q-91; `commerceOpen`). Alıcı şirkette kullanılmaz. */
   commerce: boolean;
+  /** Kurumlar arası yazışma açık mı (WEB-189; `loadInquiriesOpen`). Verilmezse kapalı. */
+  inquiries?: boolean;
   suspended?: boolean;
   platformAdmin?: boolean;
 };
@@ -267,7 +296,7 @@ export function orgNav(
   kind: PanelKind,
   role: string | undefined,
   paths: OrgPanelPaths,
-  { commerce, suspended, platformAdmin = false }: OrgNavOptions,
+  { commerce, inquiries = false, suspended, platformAdmin = false }: OrgNavOptions,
 ): { items: OrgNavItem[]; footer: OrgNavItem[] } {
   const management = showsManagement(kind, role);
   const hidden = (role && HIDDEN_FOR_ROLE[role]) || [];
@@ -277,10 +306,20 @@ export function orgNav(
       if (def.key !== 'home' && !management) return [];
       if (def.commerce && !commerce) return [];
       const tabs = def.tabs
-        .filter((key) => !hidden.includes(key) && (key !== 'invitations' || showInvitations))
+        .filter(
+          (key) =>
+            !hidden.includes(key) &&
+            (key !== 'invitations' || showInvitations) &&
+            (inquiries || !INQUIRY_TABS.includes(key)),
+        )
         .map((key): OrgNavTab => {
           const match = TAB_VIEWS[key]?.(paths);
-          return { key, href: TAB_HREF[key](paths), ...(match ? { match } : {}) };
+          return {
+            key,
+            href: TAB_HREF[key](paths),
+            ...(match ? { match } : {}),
+            ...(SPLIT_TABS.includes(key) ? { split: true as const } : {}),
+          };
         });
       const [first] = tabs;
       if (!first) return [];

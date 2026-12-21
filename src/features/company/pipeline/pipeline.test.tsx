@@ -474,6 +474,83 @@ describe('takip kartında Koro bağlantıları (WEB-188)', () => {
   });
 });
 
+describe('takip kartında kulüple yazışma (WEB-189)', () => {
+  const INQUIRY = '0192f0a4-6666-7000-8000-000000000001';
+  const lines: PipelineTimelineEntryDTO[] = [
+    {
+      entry_id: 'i2',
+      type: 'activity',
+      kind: 'inquiry_answered',
+      to_value: 'accepted',
+      ref: { kind: 'inquiry', id: INQUIRY },
+      system: true,
+      can_delete: false,
+      created_at: '2026-12-20T10:00:00Z',
+    },
+    {
+      entry_id: 'i1',
+      type: 'activity',
+      kind: 'inquiry_sent',
+      ref: { kind: 'inquiry', id: INQUIRY },
+      actor: { user_id: 'u1', display_name: 'Ayşe K.' },
+      system: false,
+      can_delete: false,
+      created_at: '2026-12-19T10:00:00Z',
+    },
+  ];
+  const renderWith = (item: PipelineItemDTO, inquiries?: 'ready') =>
+    renderWithProviders(
+      <ItemDetail
+        orgId={ORG}
+        item={item}
+        etag='"v1"'
+        timeline={{ items: lines }}
+        assignees={[]}
+        canDelete={false}
+        {...(inquiries ? { inquiries } : {})}
+      />,
+    );
+
+  it('kapalıyken kart yok, satırlar bağlantısız', () => {
+    renderWith(pipelineItem(1));
+    expect(screen.queryByRole('region', { name: T.inquiry.title.club })).toBeNull();
+    const list = screen.getByRole('list', { name: T.timeline.title });
+    expect(within(list).getByText('Robotik Kulübü ilgilendiğini bildirdi.')).toBeTruthy();
+    expect(
+      within(list).getByText('Ayşe K. iş birliği talebi gönderdi: Robotik Kulübü.'),
+    ).toBeTruthy();
+    expect(within(list).queryByRole('link')).toBeNull();
+  });
+
+  it('açıkken "Kulübe yaz" ve talebe bağlantılar; yayında olmayan etkinlikte neden yazılamadığı', async () => {
+    const asked: string[] = [];
+    server.use(
+      http.get(`*/api/v1/orgs/${ORG}/club-inquiries`, ({ request }) => {
+        asked.push(new URL(request.url).search);
+        return HttpResponse.json({ items: [] });
+      }),
+    );
+    const item = pipelineItem(1);
+    const view = renderWith(item, 'ready');
+    const card = screen.getByRole('region', { name: T.inquiry.title.club });
+    expect(
+      await within(card).findByRole('button', { name: tr.clubInquiries.write.action.club }),
+    ).toBeTruthy();
+    expect(asked[0]).toContain(`event_id=${item.event!.event_id}`);
+    const list = screen.getByRole('list', { name: T.timeline.title });
+    expect(
+      within(list)
+        .getAllByRole('link', { name: T.timeline.openInquiry })
+        .map((a) => a.getAttribute('href')),
+    ).toEqual(Array(2).fill(`/sirket/${ORG}/konusmalar/kulupler/${INQUIRY}`));
+    view.unmount();
+
+    renderWith(pipelineItem(1, { event: { ...item.event!, status: 'cancelled' } }), 'ready');
+    expect(await screen.findByText(tr.clubInquiries.write.access.event)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: tr.clubInquiries.write.action.club })).toBeNull();
+  });
+});
+
 describe('Excel’e aktar (WEB-188)', () => {
   const EXPORT = `/api/v1/orgs/${ORG}/pipeline/export`;
 

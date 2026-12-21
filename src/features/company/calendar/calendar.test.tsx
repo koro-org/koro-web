@@ -12,6 +12,7 @@ import {
   getGetClubMockHandler,
   getGetClubResponseMock,
 } from '@/lib/api/generated/endpoints/directory/directory.msw';
+import type { InquiryAccess } from '@/features/club-inquiries/model';
 import type { TrackingSummary } from '@/features/company/pipeline/tracking';
 import {
   getGetEventMockHandler,
@@ -64,6 +65,8 @@ function renderCalendar({
   selectedId,
   tracking = {},
   targetable = true,
+  claimed = false,
+  inquiries,
 }: {
   admin?: boolean;
   events?: CalendarEvent[];
@@ -71,13 +74,16 @@ function renderCalendar({
   tracking?: Record<string, TrackingSummary>;
   /** Panelin `getEvent` okumasının `targetable`'ı (duyuru kısayolu). */
   targetable?: boolean;
+  claimed?: boolean;
+  /** Kurumlar arası yazışma açıksa (WEB-189). */
+  inquiries?: InquiryAccess;
 } = {}) {
   const window = calendarWindow('ay', '2026-12-01', TODAY);
   server.use(
     getGetClubMockHandler(
       getGetClubResponseMock({
         club_id: CLUB,
-        claim_status: 'unclaimed',
+        claim_status: claimed ? 'claimed' : 'unclaimed',
         social_links: { instagram: 'https://instagram.com/robotik' },
         university: {
           university_id: CLUB,
@@ -118,6 +124,7 @@ function renderCalendar({
         tracking={tracking}
         {...(selectedId ? { selectedId } : {})}
         admin={admin}
+        {...(inquiries ? { inquiries } : {})}
         pathname={`/sirket/${ORG}/etkinlikler`}
         query={{ tarih: '2026-12' }}
         labelledBy="donem"
@@ -270,6 +277,38 @@ describe('şirket takvimi (WEB-186)', () => {
     );
     expect(within(dialog).getByText(T.panel.noOfferings)).toBeTruthy();
     expect(browsed).toBe(false);
+  });
+
+  it('Kulübe yaz (WEB-189): kapalıyken yok; açıkken sahiplenilmiş kulüpte düğme, sahipsizde nedeni', async () => {
+    const I = tr.clubInquiries.write;
+    let asked = 0;
+    const listen = () =>
+      server.use(
+        http.get('*/club-inquiries', () => {
+          asked += 1;
+          return HttpResponse.json({ items: [] });
+        }),
+      );
+    const closed = renderCalendar({ selectedId: EVENTS[0]!.id, claimed: true });
+    listen();
+    expect(await screen.findByText('Boğaziçi Üniversitesi')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: I.action.club })).toBeNull();
+    expect(asked).toBe(0);
+    closed.unmount();
+
+    const open = renderCalendar({
+      selectedId: EVENTS[0]!.id,
+      claimed: true,
+      inquiries: 'ready',
+    });
+    listen();
+    expect(await screen.findByRole('button', { name: I.action.club })).toBeTruthy();
+    open.unmount();
+
+    renderCalendar({ selectedId: EVENTS[0]!.id, inquiries: 'ready' });
+    expect(await screen.findByText(I.unmanaged.club)).toBeTruthy();
+    expect(screen.queryByText(T.panel.unclaimed)).toBeNull();
+    expect(screen.queryByRole('button', { name: I.action.club })).toBeNull();
   });
 
   it('adresteki seçim paneli açık getirir', async () => {
