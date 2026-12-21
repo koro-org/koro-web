@@ -1078,6 +1078,8 @@ const COMPANY_HOME = {
   todos: [
     { key: 'orders_awaiting_payment' as const, count: 1, more: false },
     { key: 'deliveries_to_confirm' as const, count: 3, more: false },
+    // WEB-188: takip adımları (kendi kapısı; bekleyenlerde son satır).
+    { key: 'pipeline_due' as const, count: 2, more: false },
   ],
   metrics: [
     { key: 'posts_published' as const, format: 'count' as const, value: 6 },

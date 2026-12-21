@@ -36,7 +36,8 @@ const SWITCHER_KINDS: readonly PanelKind[] = ['club', 'company', 'university'];
  * (public sayfası olan türde) ve şirkette sepet. Kurumun durumu (askı, inceleme, vergi kimliği) tek bant
  * (`OrgStatusBand`). İçerik oturumlu kapıların içinde (`SignedInGates`). Site üst çubuğu yok (iki menü üst üste
  * olmaz). Şirket yöneticisinde sepetin solunda bekleyenler (WEB-167; `PendingSlot` kendi `Suspense`'inde, kabuğu
- * bekletmez). Yetki kararı yok.
+ * bekletmez); işe alım rolünde de bekleyenler çizilir, Go yalnız izinli satırları (takip adımı) verir (WEB-188), sepet
+ * yalnız yöneticide. Yetki kararı yok.
  */
 export async function OrgShell({ ctx, children }: { ctx: OrgContext; children: ReactNode }) {
   const [t, tNav, tRoles, tPanel, me, memberships, commerce] = await Promise.all([
@@ -134,13 +135,13 @@ export async function OrgShell({ ctx, children }: { ctx: OrgContext; children: R
               <span className="max-sm:sr-only">{t('viewPage')}</span>
             </Link>
           ) : null}
+          {ctx.kind === 'company' && ctx.management ? (
+            <Suspense fallback={<PendingMenuLoading />}>
+              <PendingSlot ctx={ctx} />
+            </Suspense>
+          ) : null}
           {ctx.kind === 'company' && ctx.management && companyAdminHint(ctx.role) ? (
-            <>
-              <Suspense fallback={<PendingMenuLoading />}>
-                <PendingSlot ctx={ctx} />
-              </Suspense>
-              <OrgCartButton orgId={ctx.orgId} userId={ctx.userId} />
-            </>
+            <OrgCartButton orgId={ctx.orgId} userId={ctx.userId} />
           ) : null}
         </>
       }

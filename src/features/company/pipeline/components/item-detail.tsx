@@ -14,25 +14,43 @@ import {
 } from '@/components/koro/panel/sayfa';
 import { TakvimYapragi } from '@/components/koro/takvim-yapragi';
 import { LoadMore } from '@/components/load-more';
+import { FieldError } from '@/components/ui/field';
+import { buttonVariants } from '@/components/ui/button';
 import { EVENT_CATEGORIES } from '@/features/events/filters';
 import { SELECTED_PARAM } from '@/features/company/calendar/model';
 import { eventPath, orgPath } from '@/features/public/paths';
+import { ORDER_STATUS_TONE } from '@/features/purchases/components/order-list';
 import { Link, useRouter } from '@/i18n/navigation';
+import { useApiAction } from '@/lib/actions/use-api-action';
 import {
   deletePipelineItem,
   deletePipelineNote,
   listPipelineItemTimeline,
+  updatePipelineItem,
 } from '@/lib/api/generated/endpoints/pipeline/pipeline';
-import type { PipelineItemDTO, PipelineTimelineEntryDTO } from '@/lib/api/generated/model';
+import type {
+  PipelineItemDTO,
+  PipelineOrderDTO,
+  PipelineTimelineEntryDTO,
+} from '@/lib/api/generated/model';
 import { type CursorPage, useCursorPages } from '@/lib/api/cursor-pages';
 import { okData } from '@/lib/api/http';
 import { NO_STORE } from '@/lib/download';
-import { useEtagVersion } from '@/lib/forms/use-etag';
+import { type EtagVersion, useEtagVersion } from '@/lib/forms/use-etag';
+import { useKeyTranslator } from '@/lib/forms/use-api-form';
+import { formatMoney } from '@/lib/money';
 import { orgPanelPaths } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 
 import type { Assignee } from '../assignees';
-import { activityKey, isNoteKind, isStage, PIPELINE_TIME_ZONE } from '../model';
+import {
+  activityKey,
+  isKoroEntry,
+  isNoteKind,
+  isStage,
+  PIPELINE_TIME_ZONE,
+  suggestsWon,
+} from '../model';
 import { NoteComposer, PipelineFieldsForm, StaleBand } from './pipeline-forms';
 
 /** Zaman çizelgesi sayfa boyu. */
@@ -41,8 +59,10 @@ export const TIMELINE_PAGE_SIZE = 25;
 /**
  * Takip kartı ayrıntısı (WEB-187; tasarım §6.3, D2): solda not yazma ve birleşik zaman çizelgesi (notlar + geçmiş,
  * yeniden eskiye), sağda kaydın alanları (`If-Match`; 412 → bayat bandı + "Güncel hâlini yükle"), etkinlik kartı
- * (silinmiş/iptal bandı) ve kaydı silme (kendi açtığı ya da yönetici; ipucu, Go denetler). Her yazmadan sonra sayfa
- * verisi yenilenir (`router.refresh()`): yeni ETag ve zaman çizelgesinin ilk sayfası sunucudan gelir.
+ * (silinmiş/iptal bandı), Siparişler (WEB-188, BE-288: yalnız yöneticide gelir; ödenmiş sipariş varsa ve kayıt
+ * açıksa "Anlaşıldı olarak işaretle" önerisi, `If-Match`) ve kaydı silme (kendi açtığı ya da yönetici; ipucu, Go
+ * denetler). Her yazmadan sonra sayfa verisi yenilenir (`router.refresh()`): yeni ETag ve zaman çizelgesinin ilk
+ * sayfası sunucudan gelir.
  */
 export function ItemDetail({
   orgId,
@@ -76,7 +96,13 @@ export function ItemDetail({
             onAdded={() => router.refresh()}
           />
         </div>
-        <Timeline orgId={orgId} itemId={item.item_id} first={timeline} assignees={assignees} />
+        <Timeline
+          orgId={orgId}
+          itemId={item.item_id}
+          first={timeline}
+          assignees={assignees}
+          {...(item.orders ? { orders: item.orders } : {})}
+        />
       </section>
       <aside aria-labelledby="takip-kayit" className="flex min-w-0 flex-col gap-4">
         <div className={cn(panelKartClassName, 'flex flex-col gap-4')}>
@@ -94,6 +120,15 @@ export function ItemDetail({
           />
         </div>
         <EventCard orgId={orgId} item={item} />
+        {item.orders ? (
+          <OrdersCard
+            orgId={orgId}
+            item={item}
+            orders={item.orders}
+            send={version.send}
+            onWon={() => router.refresh()}
+          />
+        ) : null}
         {canDelete ? (
           <div className={cn(panelKartClassName, 'flex flex-col items-start gap-2')}>
             <p className={ikincilClassName}>{t('delete.hint')}</p>
@@ -230,19 +265,114 @@ function EventCard({ orgId, item }: { orgId: string; item: PipelineItemDTO }) {
 }
 
 /**
+ * Siparişler (WEB-188; BE-288 `getPipelineItem.orders`, en çok 20, yeniden eskiye; yalnız yönetici: recruiter'da alan
+ * yok, kart çizilmez): sipariş no (sipariş ayrıntısına), durum, tutar (Go'nun kuruşu, `formatMoney`) ve verildiği gün.
+ * Kayıt açıkken ödenmiş sipariş varsa öneri: "Anlaşıldı olarak işaretle" (Go aşamayı kendiliğinden değiştirmez; kullanıcı
+ * onaylar, `If-Match`; 412'de alan kartının bayat bandı çıkar).
+ */
+function OrdersCard({
+  orgId,
+  item,
+  orders,
+  send,
+  onWon,
+}: {
+  orgId: string;
+  item: PipelineItemDTO;
+  orders: readonly PipelineOrderDTO[];
+  send: EtagVersion['send'];
+  onWon: () => void;
+}) {
+  const t = useTranslations('company.pipeline.orders');
+  const tStatus = useTranslations('purchases.orderStatuses');
+  const format = useFormatter();
+  const paths = orgPanelPaths('company', orgId);
+  const action = useApiAction();
+  const { tk } = useKeyTranslator();
+  const markWon = async () => {
+    const result = await action.run(async () =>
+      okData(
+        await send((headers) =>
+          updatePipelineItem(orgId, item.item_id, { stage: 'won' }, { headers }),
+        ),
+      ),
+    );
+    if (result.ok) onWon();
+  };
+  return (
+    <section
+      aria-labelledby="takip-siparisler"
+      className={cn(panelKartClassName, 'flex flex-col gap-3')}
+    >
+      <BolumBasligi id="takip-siparisler">{t('title')}</BolumBasligi>
+      {suggestsWon(item) ? (
+        <div className="flex flex-col items-start gap-2 rounded-xl bg-muted px-3 py-2.5">
+          <p className="m-0">{t('paidHint')}</p>
+          <button
+            type="button"
+            onClick={() => void markWon()}
+            aria-disabled={action.blocked || undefined}
+            className={buttonVariants({ size: 'sm' })}
+          >
+            {action.pending ? t('markingWon') : t('markWon')}
+          </button>
+          {action.errorKey ? <FieldError role="alert">{tk(action.errorKey)}</FieldError> : null}
+        </div>
+      ) : null}
+      {orders.length > 0 ? (
+        <ul className="m-0 flex list-none flex-col gap-2 p-0">
+          {orders.map((order) => (
+            <li key={order.order_id} className="flex min-w-0 flex-col gap-1">
+              <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1">
+                <Link href={paths.company.order(order.order_id)} className={baglantiClassName}>
+                  {t('orderNo', { no: order.order_no })}
+                </Link>
+                <DurumCipi ton={ORDER_STATUS_TONE[order.status] ?? 'notr'}>
+                  {tStatus.has(order.status as never)
+                    ? tStatus(order.status as never)
+                    : order.status}
+                </DurumCipi>
+              </p>
+              <p className={ikincilClassName}>
+                <span className="tabular-nums">
+                  {formatMoney(order.total_amount, order.currency)}
+                </span>
+                {' · '}
+                <time dateTime={order.placed_at}>
+                  {format.dateTime(new Date(order.placed_at), {
+                    dateStyle: 'medium',
+                    timeZone: PIPELINE_TIME_ZONE,
+                  })}
+                </time>
+              </p>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className={ikincilClassName}>{t('none')}</p>
+      )}
+    </section>
+  );
+}
+
+/**
  * Birleşik zaman çizelgesi: not (yazan, tür, isteğe bağlı görüşme günü, metin; `can_delete` ise "Notu sil") ve
- * geçmiş satırı ("Ayşe K. aşamayı Görüşülüyor yaptı"). Sistem satırları "Koro". Devamı istemcide ham istekle.
+ * geçmiş satırı ("Ayşe K. aşamayı Görüşülüyor yaptı"). Koro'nun kendi satırları (BE-288: sipariş, etkinlik iptali ya da
+ * tarih değişikliği, sorumlunun ayrılması) "Koro" etiketiyle; sipariş satırı yöneticide sipariş ayrıntısına bağlanır
+ * (`orders` yalnız yöneticide gelir). Devamı istemcide ham istekle.
  */
 function Timeline({
   orgId,
   itemId,
   first,
   assignees,
+  orders,
 }: {
   orgId: string;
   itemId: string;
   first: CursorPage<PipelineTimelineEntryDTO>;
   assignees: readonly Assignee[];
+  orders?: readonly PipelineOrderDTO[];
 }) {
   const t = useTranslations('company.pipeline');
   const pages = useCursorPages(first, (cursor) =>
@@ -261,6 +391,7 @@ function Timeline({
             itemId={itemId}
             entry={entry}
             assignees={assignees}
+            {...(orders ? { orders } : {})}
           />
         ))}
       </ol>
@@ -274,18 +405,21 @@ function TimelineEntry({
   itemId,
   entry,
   assignees,
+  orders,
 }: {
   orgId: string;
   itemId: string;
   entry: PipelineTimelineEntryDTO;
   assignees: readonly Assignee[];
+  orders?: readonly PipelineOrderDTO[];
 }) {
   const t = useTranslations('company.pipeline');
   const format = useFormatter();
   const now = useNow();
   const router = useRouter();
+  const koro = isKoroEntry(entry);
   const actor =
-    entry.actor?.display_name || (entry.system ? t('timeline.koro') : t('timeline.formerMember'));
+    entry.actor?.display_name || (koro ? t('timeline.koro') : t('timeline.formerMember'));
   const when = (
     <time dateTime={entry.created_at} className={ikincilClassName}>
       {format.relativeTime(new Date(entry.created_at), now)}
@@ -331,21 +465,44 @@ function TimelineEntry({
   const stage = (value: string | undefined) => (isStage(value) ? t(`stages.${value}`) : '—');
   const personName = (id: string | undefined) =>
     assignees.find((a) => a.userId === id)?.name ?? t('timeline.someone');
+  // Yalnız gün değeri biçimlenir (aşama kodu gibi öteki değerler `date`'e girmez; geçersiz tarih biçimleyiciyi düşürür).
   const day = (value: string | undefined) =>
-    value
+    value && /^\d{4}-\d{2}-\d{2}$/.test(value)
       ? format.dateTime(new Date(`${value}T12:00:00Z`), { dateStyle: 'medium', timeZone: 'UTC' })
       : '';
+  const moment = (value: string | undefined) =>
+    value && !Number.isNaN(Date.parse(value))
+      ? format.dateTime(new Date(value), {
+          dateStyle: 'medium',
+          timeStyle: 'short',
+          timeZone: PIPELINE_TIME_ZONE,
+        })
+      : '';
   const key = activityKey(entry);
+  const rescheduled = entry.kind === 'event_rescheduled';
   const text = t(`timeline.activity.${key}` as 'timeline.activity.other', {
     actor,
-    from: stage(entry.from_value),
-    to: stage(entry.to_value),
+    from: rescheduled ? moment(entry.from_value) : stage(entry.from_value),
+    to: rescheduled ? moment(entry.to_value) : stage(entry.to_value),
     person: personName(entry.ref?.kind === 'user' ? entry.ref.id : undefined),
     date: day(entry.to_value),
   });
+  const orderId = entry.ref?.kind === 'order' ? entry.ref.id : undefined;
+  const order = orderId ? orders?.find((o) => o.order_id === orderId) : undefined;
   return (
-    <li className="flex flex-wrap items-baseline gap-x-2 px-1 panel-govde-kucuk">
+    <li className="flex flex-wrap items-baseline gap-x-2 gap-y-1 px-1 panel-govde-kucuk">
+      {koro && entry.kind !== 'created' ? (
+        <DurumCipi ton="vurgu">{t('timeline.koro')}</DurumCipi>
+      ) : null}
       <span>{text}</span>
+      {orderId && orders ? (
+        <Link
+          href={orgPanelPaths('company', orgId).company.order(orderId)}
+          className={baglantiClassName}
+        >
+          {order ? t('orders.orderNo', { no: order.order_no }) : t('timeline.openOrder')}
+        </Link>
+      ) : null}
       {when}
     </li>
   );

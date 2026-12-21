@@ -30,7 +30,7 @@ import { useIdempotencyKeeper } from '@/lib/idempotency';
 import { orgPanelPaths } from '@/lib/routes';
 
 import { type Assignee, toAssignees } from '../assignees';
-import type { TrackingSummary } from '../tracking';
+import { type TrackingSummary, trackingOf } from '../tracking';
 import { NoteComposer, PipelineFieldsForm, StageChip, StaleBand } from './pipeline-forms';
 
 const ITEM_EXISTS = 'pipeline.item_exists';
@@ -103,7 +103,7 @@ function StartTracking({
     });
     if (result.ok) {
       idempotency.reset();
-      onChange({ itemId: result.value.item_id, stage: result.value.stage });
+      onChange(trackingOf(result.value));
     }
   };
   return (
@@ -195,7 +195,7 @@ function TrackedEditor({
         onSaved={(next) => {
           // Yalnız kayıt yenilenir; ETag okumadaki kalır (yenisi `send`'de): sürüm durumu sıfırlanmaz.
           read.replace({ ...data, item: next });
-          onChange({ itemId: next.item_id, stage: next.stage });
+          onChange(trackingOf(next));
         }}
       />
       <div className="flex flex-col gap-2 border-t pt-4">

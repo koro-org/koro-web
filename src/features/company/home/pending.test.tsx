@@ -92,12 +92,34 @@ describe('bekleyenler modeli (saf)', () => {
     });
   });
 
-  it('bağlantılar (WEB-163 filtreleri): ödeme bekleyen sekmesi, tarihsiz onay, dönemli teslim bekleyen', () => {
+  it('bağlantılar (WEB-163 filtreleri): ödeme bekleyen sekmesi, tarihsiz onay, dönemli teslim bekleyen, takip adımları', () => {
     expect(hrefs).toEqual({
       orders_awaiting_payment: `${paths.company.orders}?durum=awaiting_payment`,
       deliveries_to_confirm: `${paths.company.orders}?teslim=marked`,
       deliveries_pending: `${paths.company.orders}?teslim=pending&baslangic=2026-11-21&bitis=2026-12-20`,
+      pipeline_due: `${paths.company.pipeline}?gorunum=liste&adim=bugun&sirala=sonraki-adim`,
     });
+  });
+
+  it('takip adımı (WEB-188): kendi grubu; ticaret işi olmadan da menü çizilir, en sonda', () => {
+    const due = (count: number) => ({ key: 'pipeline_due' as const, count, more: false });
+    expect(pendingView([due(2)])).toEqual({
+      kind: 'dolu',
+      eksik: false,
+      rows: [{ key: 'pipeline_due', count: 2, more: false }],
+    });
+    expect(pendingView([due(0)])).toEqual({ kind: 'bos' });
+    expect(pendingView([...both(1, 0), due(3)], 2)).toEqual({
+      kind: 'dolu',
+      eksik: false,
+      rows: [
+        { key: 'orders_awaiting_payment', count: 1, more: false },
+        { key: 'deliveries_pending', count: 2, more: false },
+        { key: 'pipeline_due', count: 3, more: false },
+      ],
+    });
+    // Takip adımı tek başına: istatistik sayısı (ticaret yok) satır olmaz.
+    expect(pendingView([due(0)], 4)).toEqual({ kind: 'bos' });
   });
 });
 
@@ -221,6 +243,29 @@ describe('kabuktaki bekleyenler yuvası (sunucu)', () => {
         await screen.findByRole('link', { name: 'Teslim bekleyen 2 kalem · son 30 gün' })
       ).getAttribute('href'),
     ).toBe(`${paths.company.orders}?teslim=pending&baslangic=${RANGE.from}&bitis=${RANGE.to}`);
+  });
+
+  it('işe alım rolü (WEB-188): yalnız takip adımı, istatistik okunmaz; satır takip listesine', async () => {
+    read.mockImplementation(async (path: string) => {
+      if (path === summaryUrl) {
+        return {
+          status: 200,
+          data: {
+            org_kind: 'company',
+            range: RANGE,
+            todos: [{ key: 'pipeline_due', count: 3, more: false }],
+          },
+        };
+      }
+      throw new Error(path);
+    });
+    const user = userEvent.setup();
+    await draw();
+    expect(read.mock.calls.map(([path]) => path)).toEqual([summaryUrl]);
+    await user.click(screen.getByRole('button', { name: 'Bekleyenler: 1 iş' }));
+    expect(
+      (await screen.findByRole('link', { name: 'Takip: bugün 3 adım' })).getAttribute('href'),
+    ).toBe(hrefs.pipeline_due);
   });
 
   it('Go 403 ya da şirket işi yok → menü yok, istatistik okunmaz', async () => {

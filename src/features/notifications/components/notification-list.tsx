@@ -47,7 +47,8 @@ export async function NotificationList({ items }: { items: NotificationDTO[] }) 
   const hrefs = new Map(
     await Promise.all(
       items.map(
-        async (n) => [n.notification_id, await notificationHref(n.link_path, ctx, n.kind)] as const,
+        async (n) =>
+          [n.notification_id, await notificationHref(n.link_path, ctx, n.kind, n.data)] as const,
       ),
     ),
   );

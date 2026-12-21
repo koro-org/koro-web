@@ -1,5 +1,6 @@
 'use client';
 
+import { HandshakeIcon } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { type KeyboardEvent, type MouseEvent, useRef, useState } from 'react';
 
@@ -12,13 +13,14 @@ import type { TrackingSummary } from '@/features/company/pipeline/tracking';
 import { Link } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
 
-import { type CalendarEvent, CELL_LIMIT, moveDay } from '../model';
+import { CALENDAR_TIME_ZONE, type CalendarEvent, CELL_LIMIT, moveDay } from '../model';
 
 /**
  * Takvimin üç görünümü (WEB-186; tasarım §6.2): Ay ızgarası, Hafta (saat ızgarası yok, gün sütunlarında liste) ve gün
  * başlıklı Liste. Etkinlik bağlantısı adreste `?secili=<id>` taşır (JS'siz ve yeni sekmede çalışır); JS açıkken tıklama
  * gezinmeden yan paneli açar (`onSelect`). Günler "YYYY-MM-DD" (Türkiye saati); gün adı ve tarih UTC öğlenle
- * biçimlenir (saat dilimi günü kaydırmaz), saat etkinliğin kendi diliminde.
+ * biçimlenir (saat dilimi günü kaydırmaz), saat Türkiye saatiyle. İşaretler (WEB-188, `listCompanyCalendar`): takipteyse
+ * aşama noktası ya da çipi, yöneticide "Sponsorsunuz" ve "Paket var".
  */
 export type SelectEvent = (id: string) => void;
 export type EventHref = (id: string) => { pathname: string; query: Record<string, string> };
@@ -28,7 +30,7 @@ type Shared = {
   today: string;
   href: EventHref;
   onSelect: SelectEvent;
-  /** Etkinlik kimliği → takip özeti (WEB-187): çipte aşama noktası, kartta aşama çipi. */
+  /** Etkinlik kimliği → takip özeti (WEB-187/188): çipte aşama noktası, kartta aşama çipi. */
   tracking: Readonly<Record<string, TrackingSummary>>;
 };
 
@@ -49,13 +51,13 @@ function useEventTime() {
     format.dateTime(new Date(event.startsAt), {
       hour: '2-digit',
       minute: '2-digit',
-      timeZone: event.timeZone,
+      timeZone: CALENDAR_TIME_ZONE,
     });
 }
 
 /**
- * Etkinlik çipi (ay hücresi, "+N daha" listesi): saat + kısaltılmış başlık; iptal edilen çizili ve adıyla; takipteyse
- * aşama noktası (ekran okuyucuya "Takipte: <aşama>").
+ * Etkinlik çipi (ay hücresi, "+N daha" listesi): saat + kısaltılmış başlık; takipteyse aşama noktası (ekran okuyucuya
+ * "Takipte: <aşama>"), şirket sponsorsa küçük el sıkışma simgesi (ekran okuyucuya "Sponsorsunuz").
  */
 function EventChip({
   event,
@@ -71,7 +73,6 @@ function EventChip({
   const t = useTranslations('company.calendar');
   const tPipeline = useTranslations('company.pipeline');
   const time = useEventTime()(event);
-  const cancelled = event.status === 'cancelled';
   return (
     <Link
       href={href(event.id)}
@@ -81,19 +82,27 @@ function EventChip({
       className={cn(
         'flex min-h-11 min-w-0 items-center gap-1.5 rounded-lg bg-muted px-2 text-[13px] leading-[18px] text-foreground no-underline lg:min-h-7',
         'hover:bg-accent focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-ring',
-        cancelled && 'text-muted-foreground',
       )}
     >
       <span className="shrink-0 font-semibold tabular-nums">{time}</span>
-      <span className={cn('truncate', cancelled && 'line-through')}>{event.title}</span>
-      {cancelled ? <span className="sr-only">{t('cancelled')}</span> : null}
-      {tracked ? (
-        <>
-          <StageDot stage={tracked.stage} className="ml-auto size-2" />
-          <span className="sr-only">
-            {tPipeline('tracking.trackedAs', { stage: tPipeline(`stages.${tracked.stage}`) })}
-          </span>
-        </>
+      <span className="truncate">{event.title}</span>
+      {tracked || event.sponsored ? (
+        <span className="ml-auto flex shrink-0 items-center gap-1">
+          {event.sponsored ? (
+            <>
+              <HandshakeIcon aria-hidden="true" className="size-3.5 text-success" />
+              <span className="sr-only">{t('marks.sponsored')}</span>
+            </>
+          ) : null}
+          {tracked ? (
+            <>
+              <StageDot stage={tracked.stage} className="size-2" />
+              <span className="sr-only">
+                {tPipeline('tracking.trackedAs', { stage: tPipeline(`stages.${tracked.stage}`) })}
+              </span>
+            </>
+          ) : null}
+        </span>
       ) : null}
     </Link>
   );
@@ -281,7 +290,10 @@ function DayMore({
   );
 }
 
-/** Kart (hafta sütunu ve liste satırı; başlık h4): saat, başlık, düzenleyen · şehir; iptal/bitti çipi. */
+/**
+ * Kart (hafta sütunu ve liste satırı; başlık h4): saat, başlık, düzenleyen · üniversite · şehir; işaretler: bitti,
+ * takip aşaması (gecikmiş adımla), "Sponsorsunuz" ve "Paket var" (yalnız yöneticide gelir).
+ */
 function EventRow({
   event,
   href,
@@ -294,8 +306,11 @@ function EventRow({
   tracked: TrackingSummary | undefined;
 }) {
   const t = useTranslations('company.calendar');
+  const tPipeline = useTranslations('company.pipeline');
   const time = useEventTime()(event);
   const place = event.format === 'online' ? t('online') : event.city;
+  const marks =
+    event.status !== 'published' || tracked || event.sponsored || event.hasOpenOfferings;
   return (
     <article className="relative flex min-w-0 flex-col gap-1 rounded-xl bg-card px-3 py-2.5 ring-1 ring-border ring-inset has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-ring hover:ring-input">
       <p className="m-0 text-[13px] leading-[18px] font-semibold text-muted-foreground tabular-nums">
@@ -307,25 +322,25 @@ function EventRow({
           scroll={false}
           data-event-id={event.id}
           onClick={(e) => selectOnClick(e, event.id, onSelect)}
-          className={cn(
-            'text-foreground no-underline outline-none after:absolute after:inset-0 after:rounded-xl after:content-[""] hover:text-primary',
-            event.status === 'cancelled' && 'line-through',
-          )}
+          className='text-foreground no-underline outline-none after:absolute after:inset-0 after:rounded-xl after:content-[""] hover:text-primary'
         >
           {event.title}
         </Link>
       </h4>
       <p className={cn(ikincilClassName, 'truncate')}>
-        {[event.host.name, place].filter(Boolean).join(' · ')}
+        {[event.host.name, event.host.university, place].filter(Boolean).join(' · ')}
       </p>
-      {event.status !== 'published' || tracked ? (
+      {marks ? (
         <p className="m-0 flex flex-wrap gap-1.5">
           {event.status !== 'published' ? (
-            <DurumCipi ton={event.status === 'cancelled' ? 'hata' : 'notr'}>
-              {t(`status.${event.status}`)}
-            </DurumCipi>
+            <DurumCipi ton="notr">{t(`status.${event.status}`)}</DurumCipi>
           ) : null}
           {tracked ? <StageChip stage={tracked.stage} /> : null}
+          {tracked?.overdue ? <DurumCipi ton="uyari">{tPipeline('overdueStep')}</DurumCipi> : null}
+          {event.sponsored ? <DurumCipi ton="basari">{t('marks.sponsored')}</DurumCipi> : null}
+          {event.hasOpenOfferings ? (
+            <DurumCipi ton="vurgu">{t('marks.offerings')}</DurumCipi>
+          ) : null}
         </p>
       ) : null}
     </article>

@@ -5,6 +5,7 @@ import { pipelineItem } from '@/test/fixtures/pipeline';
 import {
   activityKey,
   boardColumns,
+  isKoroEntry,
   initials,
   itemFieldsOf,
   moveCounts,
@@ -12,6 +13,7 @@ import {
   pipelineListParams,
   pipelineQuery,
   readPipelineParams,
+  suggestsWon,
 } from './model';
 
 describe('takip modeli (WEB-187)', () => {
@@ -95,5 +97,43 @@ describe('takip modeli (WEB-187)', () => {
     expect(activityKey({ kind: 'next_step_set', to_value: '' })).toBe('next_step_cleared');
     expect(activityKey({ kind: 'next_step_set', to_value: '2026-12-22' })).toBe('next_step_set');
     expect(activityKey({ kind: 'yeni_tur' })).toBe('other');
+  });
+});
+
+describe('Koro bağlantıları (WEB-188)', () => {
+  it('zaman çizelgesi anahtarı: süresi dolan sipariş ve tarihi değişen etkinlik', () => {
+    expect(activityKey({ kind: 'order_cancelled', to_value: 'cancelled' })).toBe('order_cancelled');
+    expect(activityKey({ kind: 'order_cancelled', to_value: 'expired' })).toBe('order_expired');
+    expect(activityKey({ kind: 'event_rescheduled', from_value: 'a', to_value: 'b' })).toBe(
+      'event_rescheduled_from',
+    );
+    expect(activityKey({ kind: 'event_rescheduled', to_value: 'b' })).toBe('event_rescheduled_to');
+    expect(activityKey({ kind: 'event_rescheduled' })).toBe('event_rescheduled');
+  });
+
+  it('Koro satırı: aktörsüz sistem satırı Koro türündeyse ya da sistemin açtığı kayıtsa', () => {
+    expect(isKoroEntry({ kind: 'order_placed', system: true })).toBe(true);
+    expect(isKoroEntry({ kind: 'created', system: true })).toBe(true);
+    expect(isKoroEntry({ kind: 'stage_changed', system: true })).toBe(false);
+    expect(
+      isKoroEntry({
+        kind: 'order_placed',
+        system: false,
+        actor: { user_id: 'u', display_name: 'A' },
+      }),
+    ).toBe(false);
+  });
+
+  it('"Anlaşıldı" önerisi: açık kayıt ve ödenmiş sipariş', () => {
+    const paid = { status: 'paid' } as never;
+    expect(suggestsWon({ stage: 'negotiating', orders: [paid] })).toBe(true);
+    expect(suggestsWon({ stage: 'interested', orders: [{ status: 'completed' } as never] })).toBe(
+      true,
+    );
+    expect(suggestsWon({ stage: 'won', orders: [paid] })).toBe(false);
+    expect(
+      suggestsWon({ stage: 'contacted', orders: [{ status: 'awaiting_payment' } as never] }),
+    ).toBe(false);
+    expect(suggestsWon({ stage: 'contacted' })).toBe(false);
   });
 });

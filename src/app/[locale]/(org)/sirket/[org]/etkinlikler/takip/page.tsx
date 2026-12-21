@@ -8,6 +8,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { LinkTabs } from '@/components/ui/link-tabs';
 import { companyTitle } from '@/features/company/metadata';
 import { PipelineBoard } from '@/features/company/pipeline/components/pipeline-board';
+import { PipelineExport } from '@/features/company/pipeline/components/pipeline-export';
 import { PipelineFilter } from '@/features/company/pipeline/components/pipeline-filter';
 import {
   PIPELINE_PAGE_SIZE,
@@ -42,8 +43,9 @@ const withQuery = (path: string, query: Record<string, string>) => {
 /**
  * Şirket paneli › Etkinlikler › Takip (WEB-187; tasarım `sirket-takvim-takip-2026-12-21.md` §6.3): takip kayıtları
  * Pano (beş aşama sütunu, klavyeyle "Aşamayı değiştir") ya da Liste (`?gorunum=liste`, `DataTable`) görünümünde;
- * süzgeçler Sorumlu, Sonraki adım ve listede Aşama, Sıralama. İşe alım rolü de görür (K1). Boş: "Henüz takipte
- * etkinlik yok" + Takvime git; süzgeç sonucu boş: `FiltreBos`.
+ * süzgeçler Sorumlu, Sonraki adım ve listede Aşama, Sıralama. İşe alım rolü de görür (K1). Kayıt varken başlıkta
+ * "Excel'e aktar (CSV)" (WEB-188, BE-287 `exportPipelineItems`; aynı süzgeçlerle). Boş: "Henüz takipte etkinlik yok" +
+ * Takvime git; süzgeç sonucu boş: `FiltreBos`.
  */
 export default async function Page({
   params,
@@ -77,8 +79,10 @@ export default async function Page({
     );
 
     let content;
+    let any = false;
     if (view === 'pano') {
       const board = await loadBoard(ctx.orgId, filters);
+      any = board.items.length > 0;
       content =
         board.items.length === 0 ? (
           filtered ? (
@@ -115,6 +119,7 @@ export default async function Page({
       const first = await fetchMine<listPipelineItemsResponse>(
         getListPipelineItemsUrl(ctx.orgId, { ...listParams, limit: PIPELINE_PAGE_SIZE }),
       );
+      any = first.items.length > 0;
       content =
         first.items.length === 0 ? (
           filtered ? (
@@ -130,7 +135,15 @@ export default async function Page({
     return (
       <main id="main">
         <PanelSayfa genis>
-          <PanelBaslik>{t('title')}</PanelBaslik>
+          <PanelBaslik
+            sag={
+              any ? (
+                <PipelineExport orgId={ctx.orgId} params={pipelineListParams(filters)} />
+              ) : undefined
+            }
+          >
+            {t('title')}
+          </PanelBaslik>
           <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
             <PipelineFilter view={view} filters={filters} keep={keep} clearHref={clearHref} />
             <LinkTabs

@@ -7,7 +7,7 @@ import { COMPANY_ID } from './fixtures';
 import { expect, loadedMain, test } from './test';
 
 /**
- * WEB-186: şirket paneli › Etkinlikler › Takvim. Taklitte bugün "Bahar Kariyer Günü", yarın "Bilim Söyleşisi"
+ * WEB-186 (WEB-188: veri `listCompanyCalendar`'dan, işaretlerle): şirket paneli › Etkinlikler › Takvim. Taklitte bugün "Bahar Kariyer Günü", yarın "Bilim Söyleşisi"
  * (`e2e/fixtures.ts` `eventCards`: tarih aralığına göre). Varsayılan oturum şirketin sahibi (Sponsorluk bloğu açık).
  * Ay ızgarasında klavyeyle gezinme, etkinlikten yan panel, Hafta ve Liste görünümleri, dar ekranda gün listesi; her
  * durumda axe (WCAG 2.2 AA) kritik/ciddi/orta ihlal 0.
@@ -83,6 +83,11 @@ test.describe('geniş ekran', () => {
     await expect(
       panel.getByRole('heading', { name: T.panel.sponsorship, exact: true }),
     ).toBeVisible();
+    // WEB-188: takvim işareti "Sponsorsunuz" → Siparişler'in etkinlik süzgecine bağlantı.
+    await expect(panel.getByRole('link', { name: T.panel.ordered })).toHaveAttribute(
+      'href',
+      /\/siparisler\?etkinlik=/,
+    );
     await expect(panel.getByRole('link', { name: new RegExp(T.panel.eventPage) })).toHaveAttribute(
       'target',
       '_blank',
@@ -115,6 +120,12 @@ test.describe('geniş ekran', () => {
       .click();
     await expect(page).toHaveURL(/gorunum=liste/);
     main = await loadedMain(page);
+    // WEB-188 işaretleri (`listCompanyCalendar`): bugünkünde "Paket var", yarınkinde "Sponsorsunuz".
+    const todayRow = main.getByRole('article').filter({ hasText: TODAY_EVENT });
+    await expect(todayRow.getByText(T.marks.offerings)).toBeVisible();
+    await expect(
+      main.getByRole('article').filter({ hasText: TOMORROW_EVENT }).getByText(T.marks.sponsored),
+    ).toBeVisible();
     await main.getByRole('link', { name: TODAY_EVENT }).click();
     await expect(page.getByRole('dialog', { name: TODAY_EVENT })).toBeVisible();
     const selected = page.url();
