@@ -1039,54 +1039,114 @@ const PRODUCT_METRICS = {
   ],
 };
 
+const clubEvent = (
+  id: number,
+  title: string,
+  day: number,
+  registered: number,
+  checkedIn: number | null,
+) => ({
+  event_id: `0b8f7a52-3c1e-4c55-9a51-6d2a1f0e8a0${id}`,
+  title,
+  starts_at: `${addDays(EVENT_TODAY, -day)}T15:00:00Z`,
+  ends_at: `${addDays(EVENT_TODAY, -day)}T18:00:00Z`,
+  status: 'completed' as const,
+  held: true,
+  checkin_enabled: checkedIn !== null,
+  registered,
+  checked_in: checkedIn ?? 0,
+  no_show: checkedIn === null ? 0 : registered - checkedIn,
+  attendance_rate: checkedIn === null ? null : Math.round((checkedIn / registered) * 1000) / 1000,
+});
+
+/** İçinde olunan aydan `n` ay öncesi (`YYYY-MM`). */
+const monthBack = (n: number) => {
+  const [year, month] = EVENT_TODAY.split('-').map(Number) as [number, number];
+  return new Date(Date.UTC(year, month - 1 - n, 15)).toISOString().slice(0, 7);
+};
+
+/**
+ * Kulüp istatistiği (BE-291): biri henüz yapılmamış, biri 10 kayıttan az, biri okutmasız etkinlik. Taklit dizileri dört
+ * öğeye kısaltır (`sanitize`).
+ */
 const CLUB_STATS = {
-  range: { from: '2025-12-01', to: '2026-10-31' },
+  range: { from: `${monthBack(11)}-01`, to: EVENT_TODAY },
   members: {
-    active: 42,
+    active: 148,
     pending_requests: 3,
-    joined_in_range: 30,
-    left_in_range: 6,
-    net_growth: 24,
+    joined_in_range: 37,
+    left_in_range: 9,
+    net_growth: 28,
     monthly: [
-      { month: '2026-09', joined: 12, left: 1 },
-      { month: '2026-10', joined: 9, left: 2 },
-      { month: '2026-11', joined: 1, left: 0 },
-    ],
+      [8, 2],
+      [14, 3],
+      [6, 1],
+      [9, 3],
+    ].map(([joined, left], i) => ({ month: monthBack(3 - i), joined: joined!, left: left! })),
   },
   events: {
-    count: 2,
+    count: 4,
     cancelled: 0,
-    registered: 64,
-    checked_in: 51,
-    no_show: 13,
-    attendance_rate: 0.797,
+    registered: 128,
+    checked_in: 57,
+    no_show: 31,
+    attendance_registered: 88,
+    attendance_checked_in: 57,
+    attendance_rate: 0.648,
     partial: false,
     items: [
       {
         event_id: EVENT_ID,
         title: 'Bahar Kariyer Günü',
-        starts_at: '2026-12-10T09:00:00Z',
+        starts_at: `${EVENT_TODAY}T20:59:00Z`,
+        ends_at: `${EVENT_TODAY}T21:00:00Z`,
         status: 'published' as const,
         held: false,
-        registered: 20,
+        checkin_enabled: true,
+        registered: 42,
         checked_in: 0,
         no_show: 0,
         attendance_rate: null,
       },
-      {
-        event_id: REGISTRATION_ID,
-        title: 'Robot Yarışması Hazırlık Atölyesi',
-        starts_at: '2026-10-18T12:00:00Z',
-        status: 'completed' as const,
-        held: true,
-        registered: 44,
-        checked_in: 51,
-        no_show: 13,
-        attendance_rate: 0.797,
-      },
+      clubEvent(1, 'Yapay Zekâ Söyleşisi', 6, 80, 52),
+      clubEvent(2, 'Kitap Kulübü', 26, 8, 5),
+      clubEvent(3, 'Film Gecesi', 60, 40, null),
     ],
   },
   sponsorship: { orders: 2, by_status: kc({ paid: 1, completed: 1 }) },
+};
+
+const CLUB_MONTH = { from: addDays(EVENT_TODAY, -29), to: EVENT_TODAY };
+
+/** Son 30 günün istatistiği (ana sayfadaki sayıların cümleleri). */
+const CLUB_MONTH_STATS = {
+  ...CLUB_STATS,
+  range: CLUB_MONTH,
+  members: { ...CLUB_STATS.members, joined_in_range: 12, left_in_range: 3, net_growth: 9 },
+  events: {
+    ...CLUB_STATS.events,
+    count: 3,
+    registered: 88,
+    items: CLUB_STATS.events.items.slice(0, 3),
+  },
+};
+
+/** Kulüp ana sayfası (`getOrgHomeSummary`; WEB-197). */
+const CLUB_HOME = {
+  org_kind: 'club' as const,
+  range: CLUB_MONTH,
+  todos: [
+    { key: 'membership_requests' as const, count: 3, more: false },
+    { key: 'event_suggestions' as const, count: 0, more: false },
+    { key: 'orders_to_deliver' as const, count: 1, more: false },
+    { key: 'payout_account_missing' as const, count: 0, more: false },
+  ],
+  metrics: [
+    { key: 'members' as const, format: 'count' as const, value: 148 },
+    { key: 'registrations' as const, format: 'count' as const, value: 88 },
+    { key: 'attendance_rate' as const, format: 'rate' as const, value: 0.648 },
+    { key: 'sponsorship_orders' as const, format: 'count' as const, value: 2 },
+  ],
 };
 
 /** Şirket ana sayfası (`getOrgHomeSummary`; koro-design `panel-ornek.mjs` `ANA_SAYFA`): yapılacaklar + 4 ölçü. */
@@ -1988,6 +2048,12 @@ export const fixtureHandlers = [
     const entry = Object.entries(ORGS).find(([, o]) => o.slug === params.slug);
     return org(entry ? entry[0] : CLUB_ID);
   }),
+  // Kulüp ana sayfasının "Sıradaki etkinlik" okuması (WEB-197; 100'erli, yalnız yayındakiler); öteki listeler üretilir.
+  http.get(`*/api/v1/orgs/${CLUB_ID}/events`, ({ request }) =>
+    new URL(request.url).searchParams.get('limit') === '100'
+      ? HttpResponse.json({ items: [NEXT_EVENT] })
+      : undefined,
+  ),
   getGetEventMockHandler(({ params }) => {
     if (params.eventId === MEMBERS_EVENT_ID) return MEMBERS_EVENT;
     return params.eventId === NEXT_EVENT.event_id ? NEXT_EVENT : EVENT;
@@ -2026,10 +2092,18 @@ export const fixtureHandlers = [
       },
     ],
   }),
-  getGetClubStatsMockHandler(CLUB_STATS),
+  getGetClubStatsMockHandler(({ request }) =>
+    new URL(request.url).searchParams.get('from') === CLUB_MONTH.from
+      ? CLUB_MONTH_STATS
+      : CLUB_STATS,
+  ),
   getGetCompanyStatsMockHandler(COMPANY_STATS),
   getGetOrgHomeSummaryMockHandler(({ params }) =>
-    String(params.orgId) === COMPANY_ID ? COMPANY_HOME : getGetOrgHomeSummaryResponseMock(),
+    String(params.orgId) === COMPANY_ID
+      ? COMPANY_HOME
+      : String(params.orgId) === CLUB_ID
+        ? CLUB_HOME
+        : getGetOrgHomeSummaryResponseMock(),
   ),
   getGetUniversityStatsMockHandler(UNIVERSITY_STATS),
   getListEventsMockHandler(({ request }) => eventCards(request)),

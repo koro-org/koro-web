@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { unstable_rethrow } from 'next/navigation';
+import { cache } from 'react';
 
 import { fetchMine } from '@/features/me/server/fetch';
 import {
@@ -53,9 +54,10 @@ export async function loadSwitcherMemberships(): Promise<{
 
 /**
  * Satıcının ticareti açık mı (Q-91 ipucu, `commerceOpen`): paket (taslak dahil) ya da alacaklı var mı. Yalnız satıcı
- * panelinde (kulüp, üniversite) ve yönetim menüsü görünürken okunur; okunamayan liste ticareti kapatmaz.
+ * panelinde (kulüp, üniversite) ve yönetim menüsü görünürken okunur; okunamayan liste ticareti kapatmaz. Kabuk ve kulüp
+ * ana sayfası aynı istekte bir kez okur (`cache`; `loadOrgContext` aynı nesneyi döndürür).
  */
-export async function loadCommerceOpen(ctx: OrgContext): Promise<boolean> {
+export const loadCommerceOpen = cache(async (ctx: OrgContext): Promise<boolean> => {
   if (ctx.kind === 'company' || !ctx.management) return true;
   const [offerings, payees] = await Promise.all([
     quietly(() =>
@@ -64,4 +66,4 @@ export async function loadCommerceOpen(ctx: OrgContext): Promise<boolean> {
     quietly(() => fetchMine<listOrgPayeesResponse>(getListOrgPayeesUrl(ctx.orgId))),
   ]);
   return commerceOpen(offerings?.items, payees?.items);
-}
+});

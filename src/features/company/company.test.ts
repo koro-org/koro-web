@@ -59,7 +59,7 @@ describe('şirket gezinmesi ve ipuçları', () => {
     expect(item('results')).toEqual({
       key: 'results',
       icon: 'chartColumn',
-      href: p.results,
+      href: paths.results,
       tabs: [],
     });
     // koro-design v1.2 (WEB-166): Duyurular yalnız Gönderiler · Kitleler ("Duyuru yaz" başlık düğmesi ve ⌘K eylemi,
@@ -80,7 +80,7 @@ describe('şirket gezinmesi ve ipuçları', () => {
     // Sekme sayfaları öğenin yolunun altında (WEB-113 rota haritası); gönderim ayrıntısı listenin çekmecesi (WEB-196).
     expect(paths.dispatch('d')).toBe(`/sirket/${ORG}/duyurular?gonderim=d`);
     expect(paths.segments).toBe(`/sirket/${ORG}/duyurular/kitleler`);
-    expect(p.results).toBe(`/sirket/${ORG}/sonuclar`);
+    expect(paths.results).toBe(`/sirket/${ORG}/sonuclar`);
     // Tek sekmeli öğe: şerit yok, adres sayfanın kendisi.
     expect(item('messages')).toEqual({
       key: 'messages',

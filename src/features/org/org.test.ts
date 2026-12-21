@@ -71,12 +71,13 @@ describe('rol ipuçları (yetki kararı değil)', () => {
     expect(showsManagement('company', 'recruiter')).toBe(true);
   });
 
-  it('kulüp menüsü (07 §3.3): 6 öğe + Ayarlar, sekmeler eski rotalar; yönetici olmayan üyeye yalnız Ana sayfa', () => {
+  it('kulüp menüsü (07 §3.3): 7 öğe + Ayarlar, sekmeler eski rotalar; yönetici olmayan üyeye yalnız Ana sayfa', () => {
     const paths = orgPanelPaths('club', ORG);
     const nav = orgNav('club', 'club_admin', paths, { commerce: true });
     expect(nav.items.map((i) => i.key)).toEqual([
       'home',
       'events',
+      'results',
       'members',
       'posts',
       'sponsorship',
@@ -88,6 +89,13 @@ describe('rol ipuçları (yetki kararı değil)', () => {
       icon: 'house',
       href: paths.home,
       exact: true,
+      tabs: [],
+    });
+    // Sonuçlar tek sayfalık öğe (WEB-197).
+    expect(nav.items.find((i) => i.key === 'results')).toEqual({
+      key: 'results',
+      icon: 'chartColumn',
+      href: `/kulup/${ORG}/sonuclar`,
       tabs: [],
     });
     const tabs = (key: string) => nav.items.find((i) => i.key === key)?.tabs.map((t) => t.key);
@@ -120,10 +128,10 @@ describe('rol ipuçları (yetki kararı değil)', () => {
     });
   });
 
-  it('ticaret kapalı kulüpte menü 4 öğe + Ayarlar (Q-91); paket oluşturma ⌘K eyleminde kalır', () => {
+  it('ticaret kapalı kulüpte menü 5 öğe + Ayarlar (Q-91); paket oluşturma ⌘K eyleminde kalır', () => {
     const paths = orgPanelPaths('club', ORG);
     const nav = orgNav('club', 'club_admin', paths, { commerce: false });
-    expect(nav.items.map((i) => i.key)).toEqual(['home', 'events', 'members', 'posts']);
+    expect(nav.items.map((i) => i.key)).toEqual(['home', 'events', 'results', 'members', 'posts']);
     expect(nav.footer.map((i) => i.key)).toEqual(['settings']);
     expect(orgNavActions('club', 'club_admin', paths)).toEqual([
       { key: 'newEvent', href: paths.newEvent },

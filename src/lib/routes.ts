@@ -316,8 +316,6 @@ function companyPanelPaths(home: string) {
   const conversations = `${home}/konusmalar`;
   const clubInquiries = `${conversations}/kulupler`;
   return {
-    // Sonuçlar (WEB-113, Q-99): dönem ve demografik filtreli içgörü kartları + sponsorluk sonuçları.
-    results: `${home}/sonuclar`,
     // Etkinlik takvimi (WEB-186; tasarım `sirket-takvim-takip` §6.1): kulüp ve üniversite etkinlikleri ay, hafta ve
     // liste görünümünde. Takip kayıtları (WEB-187) bu yolun altında: pano/liste ve kart ayrıntısı.
     calendar: `${home}/etkinlikler`,
@@ -362,6 +360,8 @@ export function orgPanelPaths(kind: PanelKind, orgId: string) {
   const receivedInquiries = `${home}/talepler`;
   return {
     home,
+    // Sonuçlar: dönem seçimi ve ayrıntılı sayılar; ana sayfada yalnız özeti var (şirket WEB-113, kulüp WEB-197).
+    results: `${home}/sonuclar`,
     profile: `${home}/profil`,
     members: `${home}/uyeler`,
     member: (membershipId: string) => `${home}/uyeler/${membershipId}`,

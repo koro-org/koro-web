@@ -270,7 +270,8 @@ export async function HomeKpis({ metrics, today }: { metrics: ProductMetricsDTO;
                   const view = metricView(metric);
                   const value =
                     view.kind === 'suppressed'
-                      ? t('suppressed')
+                      ? // Oranda "10’dan az" yüzde sanılır (WEB-197).
+                        t(metric.unit === 'ratio' ? 'hidden' : 'suppressed')
                       : view.kind === 'none' || view.kind === 'money'
                         ? t('noData')
                         : view.kind === 'ratio'

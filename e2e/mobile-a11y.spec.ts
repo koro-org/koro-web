@@ -939,6 +939,7 @@ test.describe('oturumlu', () => {
 
   test('panel istatistikleri (WEB-049, WEB-085): kutucuklar, tahminler, aralık seçici, süzgeçler, sponsorluk', async ({
     page,
+    request,
   }) => {
     const S = tr.stats;
     const H = tr.admin.home;
@@ -970,7 +971,47 @@ test.describe('oturumlu', () => {
     ).toContainText('412');
     await expectPageChecks(page, '/admin (dönem seçili)');
 
+    // WEB-197: kulüp ana sayfası özet; eski dönem bağlantısı Sonuçlar'a gider.
+    const K = tr.club.home;
     await audit(page, `/kulup/${CLUB_ID}`);
+    const strip = page.getByRole('region', { name: K.sayilar.baslik, exact: true });
+    await expect(strip.locator('dt')).toHaveCount(4);
+    await expect(strip.getByText('88 kayıttan 57 kişi geldi', { exact: true })).toBeVisible();
+    const attendance = page.getByRole('region', { name: K.katilim.baslik, exact: true });
+    await expect(
+      attendance.getByRole('img', {
+        name: 'Yapay Zekâ Söyleşisi: 80 kayıttan 52 kişi geldi, %65',
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(attendance.getByRole('listitem').filter({ hasText: 'Film Gecesi' })).toContainText(
+      K.katilim.okutulmadi,
+    );
+    await attendance.getByText(tr.koro.grafik.tabloOlarakGor).click();
+    await page
+      .getByRole('region', { name: K.uyelik.baslik, exact: true })
+      .getByText(tr.koro.grafik.tabloOlarakGor)
+      .click();
+    await expectPageChecks(page, 'kulüp ana sayfası (tablolar açık)');
+    const clubPending = page.getByRole('button', { name: 'Bekleyenler: 2 iş', exact: true });
+    await clubPending.focus();
+    await page.keyboard.press('Enter');
+    await expect(
+      page.getByRole('link', { name: 'Kararını bekleyen 3 üyelik isteği', exact: true }),
+    ).toHaveAttribute('href', `/kulup/${CLUB_ID}/uyeler?durum=pending`);
+    await page.keyboard.press('Escape');
+    await expect(clubPending).toBeFocused();
+
+    // Sahte oturum çerezi yönlendirmede taşınmaz (`test.ts`): yönlendirme istekle, sayfa ayrıca denetlenir.
+    const moved = await request.get(`/kulup/${CLUB_ID}?baslangic=2026-09-01&bitis=2026-10-31`, {
+      headers: { cookie: SESSION },
+      maxRedirects: 0,
+    });
+    expect(moved.status()).toBe(308);
+    expect(moved.headers().location).toMatch(
+      new RegExp(`/kulup/${CLUB_ID}/sonuclar\\?baslangic=2026-09-01&bitis=2026-10-31$`),
+    );
+    await audit(page, `/kulup/${CLUB_ID}/sonuclar`);
     await expect(page.getByRole('region', { name: S.club.members.title })).toBeVisible();
     await expect(page.getByText(S.club.events.notHeld)).toBeVisible();
     // WEB-085: etkinlik seçimi dönemin etkinliklerinden.

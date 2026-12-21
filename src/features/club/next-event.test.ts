@@ -74,6 +74,7 @@ describe('loadNextEvent', () => {
       state: 'found',
       event: future,
       confirmed: 12,
+      door: false,
     });
     const urls = fetchMine.mock.calls.map((c) => new URL(String(c[0]), 'http://x'));
     expect(urls[0]!.pathname).toBe(`/api/v1/orgs/${ORG}/events`);

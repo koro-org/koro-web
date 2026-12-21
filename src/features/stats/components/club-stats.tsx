@@ -14,6 +14,7 @@ import {
   TableRow,
   TableRowHeader,
 } from '@/components/ui/table';
+import { attendanceOf, usedCheckin } from '@/features/club/home/model';
 import { EVENT_PARAM, STATUS_PARAM } from '@/features/org/list';
 import type { OrgContext } from '@/features/org/server/context';
 import { Link } from '@/i18n/navigation';
@@ -25,8 +26,9 @@ import { Breakdown, StatsSection, statsText } from './parts';
 /**
  * Kulüp paneli istatistikleri (WEB-049; BE-163 `getClubStats`, kulüp yöneticisi + platform yöneticisi). Kulübün kendi
  * üye/kayıt sayıları tamdır (k ≥ 10 yok); ay ay katılım/ayrılış tablosu, etkinlik tablosu (yapılmamış etkinlikte oran
- * yok), sponsorluk siparişlerinin durum dağılımı (tutar yok). Etkinlik seçimi (WEB-085, BE-190 `event_id`, `eventId`)
- * yalnız etkinlik kartını o etkinliğe daraltır (tarihten bağımsız); üyeler ve sponsorluk dönemin sayılarıdır.
+ * yok; girişte bilet okutulmadıysa oranın yerinde bu yazar, BE-291), sponsorluk siparişlerinin durum dağılımı (tutar
+ * yok). Etkinlik seçimi (WEB-085, BE-190 `event_id`, `eventId`) yalnız etkinlik kartını o etkinliğe daraltır (tarihten
+ * bağımsız); üyeler ve sponsorluk dönemin sayılarıdır.
  */
 export async function ClubStatsView({
   stats,
@@ -44,6 +46,7 @@ export async function ClubStatsView({
   ]);
   const m = stats.members;
   const e = stats.events;
+  const attendance = attendanceOf(e);
   // Go `YYYY-MM` verir; biçim dışı değer olduğu gibi gösterilir (geçersiz tarih sayfayı düşürmesin).
   const month = (ym: string) =>
     /^\d{4}-\d{2}$/.test(ym)
@@ -127,7 +130,22 @@ export async function ClubStatsView({
           <Stat label={t('events.registered')} value={num(e.registered)} />
           <Stat label={t('events.checkedIn')} value={num(e.checked_in)} />
           <Stat label={t('events.noShow')} value={num(e.no_show)} />
-          <Stat label={t('events.attendanceRate')} value={rate(e.attendance_rate)} />
+          <Stat
+            label={t('events.attendanceRate')}
+            value={rate(e.attendance_rate)}
+            hint={
+              attendance && attendance.registered > 0
+                ? t(
+                    attendance.registered < e.registered
+                      ? 'club.events.cameScanned'
+                      : 'club.events.came',
+                    attendance,
+                  )
+                : attendance && e.registered > 0
+                  ? t('club.events.notScanned')
+                  : undefined
+            }
+          />
         </StatGrid>
         {e.partial ? (
           <Notice role="status" className="mb-2">
@@ -181,7 +199,11 @@ export async function ClubStatsView({
                     label={t('events.attendanceRate')}
                     className="tabular-nums md:text-end"
                   >
-                    {item.held ? rate(item.attendance_rate) : t('club.events.notHeld')}
+                    {!item.held
+                      ? t('club.events.notHeld')
+                      : item.registered > 0 && !usedCheckin(item)
+                        ? t('club.events.notScanned')
+                        : rate(item.attendance_rate)}
                   </TableCell>
                 </TableRow>
               ))}

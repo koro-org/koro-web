@@ -39,7 +39,7 @@ const SWITCHER_KINDS: readonly PanelKind[] = ['club', 'company', 'university'];
  * (`OrgStatusBand`). İçerik oturumlu kapıların içinde (`SignedInGates`). Site üst çubuğu yok (iki menü üst üste
  * olmaz). Şirket yöneticisinde sepetin solunda bekleyenler (WEB-167; `PendingSlot` kendi `Suspense`'inde, kabuğu
  * bekletmez); işe alım rolünde de bekleyenler çizilir, Go yalnız izinli satırları (takip adımı) verir (WEB-188), sepet
- * yalnız yöneticide. Yetki kararı yok.
+ * yalnız yöneticide. Kulüp yöneticisinde de bekleyenler var (WEB-197). Yetki kararı yok.
  */
 export async function OrgShell({ ctx, children }: { ctx: OrgContext; children: ReactNode }) {
   const [t, tNav, tRoles, tPanel, me, memberships, commerce, inquiries] = await Promise.all([
@@ -144,7 +144,7 @@ export async function OrgShell({ ctx, children }: { ctx: OrgContext; children: R
               <span className="max-sm:sr-only">{t('viewPage')}</span>
             </Link>
           ) : null}
-          {ctx.kind === 'company' && ctx.management ? (
+          {(ctx.kind === 'company' || ctx.kind === 'club') && ctx.management ? (
             <Suspense fallback={<PendingMenuLoading />}>
               <PendingSlot ctx={ctx} />
             </Suspense>

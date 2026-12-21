@@ -51,7 +51,7 @@ export default async function Page({
   return (
     <Suspense
       fallback={
-        <main id="main">
+        <main id="main" aria-busy="true">
           <PanelSayfa>
             <PanelBaslik>{t('sonuclar.baslik')}</PanelBaslik>
             <TabloIskeleti satir={3} label={t('yukleniyor')} />

@@ -47,7 +47,8 @@ export function SayiMetni({
     case 'esikAlti':
       return <span className="whitespace-nowrap">{t(`${g}.esikAlti`)}</span>;
     case 'veriYok':
-      return <span className="text-muted-foreground">{t(`${g}.veriYok`)}</span>;
+    case 'gosterilmiyor':
+      return <span className="text-muted-foreground">{t(`${g}.${sayi.tur}`)}</span>;
   }
 }
 
@@ -67,6 +68,7 @@ export function useSayiMetni(birim?: SayiBirimi): (sayi: Sayi) => string {
         return t.markup(`${g}.${sayi.tur}`, { count: sayi.deger, q: (chunks) => chunks });
       case 'esikAlti':
       case 'veriYok':
+      case 'gosterilmiyor':
         return t(`${g}.${sayi.tur}`);
     }
   };

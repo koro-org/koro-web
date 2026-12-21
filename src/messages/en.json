@@ -75,14 +75,16 @@
         "yaklasik": "<q>about</q> {count, number}",
         "enAz": "<q>at least</q> {count, number}",
         "esikAlti": "fewer than 10",
-        "veriYok": "no data"
+        "veriYok": "no data",
+        "gosterilmiyor": "Not shown"
       },
       "sayiOgrenci": {
         "tam": "{count, number} {count, plural, one {student} other {students}}",
         "yaklasik": "<q>about</q> {count, number} students",
         "enAz": "<q>at least</q> {count, number} students",
         "esikAlti": "fewer than 10 students",
-        "veriYok": "no data"
+        "veriYok": "no data",
+        "gosterilmiyor": "Not shown"
       },
       "tabloOlarakGor": "Show as table",
       "temsili": "Bar length is illustrative.",
@@ -596,7 +598,11 @@
         "orders_awaiting_payment": "<n>{sayi}</n> orders awaiting payment",
         "deliveries_to_confirm": "<n>{sayi}</n> deliveries to confirm",
         "deliveries_pending": "<n>{sayi}</n> items awaiting delivery · last 30 days",
-        "pipeline_due": "Follow-up: <n>{sayi}</n> steps due today"
+        "pipeline_due": "Follow-up: <n>{sayi}</n> steps due today",
+        "membership_requests": "<n>{sayi}</n> join requests await your decision",
+        "event_suggestions": "<n>{sayi}</n> event suggestions to review",
+        "orders_to_deliver": "<n>{sayi}</n> orders to deliver",
+        "payout_account_missing": "You need an approved bank account to get paid"
       },
       "empty": "Nothing waiting for you.",
       "partial": "Some pending tasks couldn’t be shown.",
@@ -4993,30 +4999,98 @@
   },
   "club": {
     "overview": {
-      "title": "{name} club panel",
       "members": "Members",
       "membershipPrivate": "Hidden (sensitive club)",
       "fewMembers": "Fewer than 10 (not shown)",
-      "pendingRequests": "Pending join requests",
-      "newEvent": "Create an event",
-      "editProfile": "Edit the club profile",
-      "publicPage": "The club's public page",
-      "next": {
-        "title": "Next event",
-        "none": "No upcoming published event.",
-        "events": "Go to events",
-        "ongoing": "Happening now",
-        "confirmed": "{count, plural, =0 {No confirmed registrations yet} one {# confirmed registration} other {# confirmed registrations}}",
-        "confirmedOf": "{count, number} / {capacity, number} confirmed registrations",
-        "registrations": "See the registrations",
-        "noRegistration": "This event needs no registration."
+      "publicPage": "The club's public page"
+    },
+    "home": {
+      "siradaki": {
+        "baslik": "Next event",
+        "yok": "No upcoming published event.",
+        "etkinlikler": "Go to events",
+        "suruyor": "Happening now",
+        "kayit": "{count, plural, =0 {No confirmed registrations yet} one {# confirmed registration} other {# confirmed registrations}}",
+        "kayitKontenjan": "{count, number} / {capacity, number} confirmed registrations",
+        "kayitsiz": "No registration needed",
+        "kayitlar": "See the registrations",
+        "kapi": "Open the door"
       },
-      "pending": {
-        "title": "Join requests",
-        "count": "{count, plural, one {# request awaits your decision} other {# requests await your decision}}",
-        "none": "No pending join requests.",
-        "link": "Review the requests"
-      }
+      "sayilar": {
+        "baslik": "Last 30 days",
+        "tumu": "All results",
+        "ad": {
+          "members": "Members",
+          "registrations": "Event registrations",
+          "attendance_rate": "Attendance rate",
+          "sponsorship_orders": "Sponsorship orders"
+        }
+      },
+      "baglam": {
+        "uyeDegisti": "{joined, number} joined, {left, number} left",
+        "uyeKatildi": "{joined, number} joined",
+        "uyeAyrildi": "{left, number} left",
+        "uyeAyni": "No change in this period",
+        "etkinlikte": "Across {count, plural, one {# event held} other {# events held}}",
+        "etkinlikYok": "No event held in this period",
+        "kayitYok": "No registrations for {count, plural, one {# event held} other {# events held}}",
+        "geldi": "{checkedIn, number} of {registered, number} registered came",
+        "okutulanlardaGeldi": "{checkedIn, number} of {registered, number} registered came to events with ticket scanning",
+        "okutulmadi": "Tickets were not scanned at the door",
+        "teslimBekliyor": "{count, number} awaiting delivery",
+        "teslimBekleyenYok": "None awaiting delivery"
+      },
+      "katilim": {
+        "baslik": "Event attendance",
+        "ayrinti": "Details",
+        "cumle": "<n>{checkedIn, number}</n> of <n>{registered, number}</n> registered came to {count, plural, one {# event} other {# events}} with ticket scanning.",
+        "cumleGelenYok": "None of <n>{registered, number}</n> registered came to {count, plural, one {# event} other {# events}} with ticket scanning.",
+        "okutulmadiCumle": "{count, plural, one {Tickets were not scanned at your last event.} other {Tickets were not scanned at your last # events.}}",
+        "kayitYokCumle": "{count, plural, one {Your last event has no registrations.} other {Your last # events have no registrations.}}",
+        "okutmaIpucu": "Turn on “Check-in at the door” in the event’s settings to see here how many people came.",
+        "satir": "{title}: {checkedIn, number} of {registered, number} registered came, {oran}",
+        "satirOransiz": "{title}: {checkedIn, number} of {registered, number} registered came",
+        "okutulmadi": "Tickets not scanned",
+        "kayitYok": "No registrations",
+        "gosterge": {
+          "gelen": "Came",
+          "kayitli": "Registered"
+        },
+        "tablo": {
+          "etkinlik": "Event",
+          "oran": "Rate",
+          "okutulmadi": "Not scanned",
+          "gizli": "Not shown",
+          "yok": "—"
+        },
+        "kapsam": "Events that ended in the last 12 months.",
+        "kapsamSon": "The latest {count, number} events that ended in the last 12 months.",
+        "bos": "No event ended in the last 12 months.",
+        "bosEylem": "Create an event"
+      },
+      "uyelik": {
+        "baslik": "Membership",
+        "git": "Go to members",
+        "grafik": "Members who joined, by month",
+        "cumle": "In the last 6 months <n>{joined, number}</n> joined and <n>{left, number}</n> left.",
+        "cumleKatilan": "In the last 6 months <n>{joined, number}</n> joined and no one left.",
+        "cumleAyrilan": "In the last 6 months <n>{left, number}</n> left and no one joined.",
+        "cumleAyni": "No one joined or left in the last 6 months.",
+        "buAy": "This month",
+        "tablo": {
+          "ay": "Month",
+          "katilan": "Joined",
+          "ayrilan": "Left"
+        },
+        "bos": "You have no members yet.",
+        "bosEylem": "Invite members"
+      },
+      "bos": {
+        "baslik": "No event ended in the last 12 months.",
+        "metin": "Once you create an event, registrations and attendance appear here.",
+        "eylem": "Create an event"
+      },
+      "etkinlikOlustur": "Create an event"
     },
     "profile": {
       "title": "Club profile",
@@ -6974,6 +7048,7 @@
         "title": "Metrics",
         "about": "Metric definitions for {name}",
         "suppressed": "Fewer than 10",
+        "hidden": "Not shown",
         "noData": "No data",
         "names": {
           "engaged_verified_students": "Engaged students",
@@ -10484,7 +10559,10 @@
         "empty": "No events in this period.",
         "filtered": "Showing the figures of “{title}” only.",
         "chosen": "the event you chose",
-        "emptyFiltered": "The event you chose has no figures (it may be a draft)."
+        "emptyFiltered": "The event you chose has no figures (it may be a draft).",
+        "notScanned": "Tickets were not scanned at the door",
+        "came": "{checkedIn, number} of {registered, number} registered came",
+        "cameScanned": "{checkedIn, number} of {registered, number} registered came to events with ticket scanning"
       },
       "sponsorship": {
         "title": "Sponsorship and offering orders",

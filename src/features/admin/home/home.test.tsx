@@ -541,7 +541,11 @@ describe('dört sayının altındaki cümleler (WEB-198)', () => {
       [students({ numerator: null, denominator: null, value: null, suppressed: true })],
     );
     expect(container.textContent).not.toMatch(/57|kayıttan|öğrenciden/);
-    expect(screen.getAllByText(H.kpis.suppressed)).toHaveLength(2);
+    // Oranda "10’dan az" yüzde sanılırdı (WEB-197).
+    const value = (name: string) =>
+      screen.getByText(name).closest('dt')!.nextElementSibling!.textContent;
+    expect(value(H.kpis.names.event_attendance_rate)).toBe('Gösterilmiyor');
+    expect(value(H.kpis.names.verified_active_students)).toBe('10’dan az');
   });
 
   it('payda sıfırsa cümle yok', async () => {

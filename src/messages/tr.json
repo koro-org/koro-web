@@ -75,14 +75,16 @@
         "yaklasik": "<q>yaklaşık</q> {count, number}",
         "enAz": "<q>en az</q> {count, number}",
         "esikAlti": "10’dan az",
-        "veriYok": "veri yok"
+        "veriYok": "veri yok",
+        "gosterilmiyor": "Gösterilmiyor"
       },
       "sayiOgrenci": {
         "tam": "{count, number} öğrenci",
         "yaklasik": "<q>yaklaşık</q> {count, number} öğrenci",
         "enAz": "<q>en az</q> {count, number} öğrenci",
         "esikAlti": "10’dan az öğrenci",
-        "veriYok": "veri yok"
+        "veriYok": "veri yok",
+        "gosterilmiyor": "Gösterilmiyor"
       },
       "tabloOlarakGor": "Tablo olarak gör",
       "temsili": "Çubuk boyu temsilidir.",
@@ -596,7 +598,11 @@
         "orders_awaiting_payment": "Ödeme bekleyen <n>{sayi}</n> sipariş",
         "deliveries_to_confirm": "Teslimi onaylanacak <n>{sayi}</n> kalem",
         "deliveries_pending": "Teslim bekleyen <n>{sayi}</n> kalem · son 30 gün",
-        "pipeline_due": "Zamanı gelen <n>{sayi}</n> takip adımı"
+        "pipeline_due": "Zamanı gelen <n>{sayi}</n> takip adımı",
+        "membership_requests": "Kararını bekleyen <n>{sayi}</n> üyelik isteği",
+        "event_suggestions": "İncelenecek <n>{sayi}</n> etkinlik önerisi",
+        "orders_to_deliver": "Teslim edilecek <n>{sayi}</n> sipariş",
+        "payout_account_missing": "Ödeme alman için onaylı banka hesabı gerekiyor"
       },
       "empty": "Bekleyen işin yok.",
       "partial": "Bekleyen işlerin bir kısmı gösterilemedi.",
@@ -4993,30 +4999,98 @@
   },
   "club": {
     "overview": {
-      "title": "{name} kulüp paneli",
       "members": "Üyeler",
       "membershipPrivate": "Gizli (hassas kulüp)",
       "fewMembers": "10’dan az (gösterilmiyor)",
-      "pendingRequests": "Bekleyen üyelik istekleri",
-      "newEvent": "Yeni etkinlik oluştur",
-      "editProfile": "Kulüp profilini düzenle",
-      "publicPage": "Kulübün herkese açık sayfası",
-      "next": {
-        "title": "Sıradaki etkinlik",
-        "none": "Yayında yaklaşan etkinlik yok.",
-        "events": "Etkinliklere git",
-        "ongoing": "Şu an sürüyor",
-        "confirmed": "{count, plural, =0 {Henüz onaylı kayıt yok} other {# onaylı kayıt}}",
-        "confirmedOf": "{count, number} / {capacity, number} onaylı kayıt",
-        "registrations": "Kayıtları gör",
-        "noRegistration": "Bu etkinliğe kayıt gerekmiyor."
+      "publicPage": "Kulübün herkese açık sayfası"
+    },
+    "home": {
+      "siradaki": {
+        "baslik": "Sıradaki etkinlik",
+        "yok": "Yayında yaklaşan etkinlik yok.",
+        "etkinlikler": "Etkinliklere git",
+        "suruyor": "Şu an sürüyor",
+        "kayit": "{count, plural, =0 {Henüz onaylı kayıt yok} other {# onaylı kayıt}}",
+        "kayitKontenjan": "{count, number} / {capacity, number} onaylı kayıt",
+        "kayitsiz": "Kayıt gerekmiyor",
+        "kayitlar": "Kayıtları gör",
+        "kapi": "Kapıyı aç"
       },
-      "pending": {
-        "title": "Üyelik istekleri",
-        "count": "{count, plural, other {# istek kararını bekliyor}}",
-        "none": "Bekleyen üyelik isteği yok.",
-        "link": "İstekleri incele"
-      }
+      "sayilar": {
+        "baslik": "Son 30 gün",
+        "tumu": "Tüm sonuçlar",
+        "ad": {
+          "members": "Üye",
+          "registrations": "Etkinlik kaydı",
+          "attendance_rate": "Katılım oranı",
+          "sponsorship_orders": "Sponsorluk siparişi"
+        }
+      },
+      "baglam": {
+        "uyeDegisti": "{joined, number} kişi katıldı, {left, number} kişi ayrıldı",
+        "uyeKatildi": "{joined, number} kişi katıldı",
+        "uyeAyrildi": "{left, number} kişi ayrıldı",
+        "uyeAyni": "Bu dönemde değişmedi",
+        "etkinlikte": "Yapılan {count, number} etkinlikte",
+        "etkinlikYok": "Bu dönemde yapılan etkinlik yok",
+        "kayitYok": "Yapılan {count, number} etkinlikte kayıt yok",
+        "geldi": "{checkedIn, plural, =0 {{registered, number} kayıttan gelen olmadı} other {{registered, number} kayıttan {checkedIn, number} kişi geldi}}",
+        "okutulanlardaGeldi": "{checkedIn, plural, =0 {Bilet okutulan etkinliklerde {registered, number} kayıttan gelen olmadı} other {Bilet okutulan etkinliklerde {registered, number} kayıttan {checkedIn, number} kişi geldi}}",
+        "okutulmadi": "Girişte bilet okutulmadı",
+        "teslimBekliyor": "{count, number} tanesi teslim bekliyor",
+        "teslimBekleyenYok": "Teslim bekleyen yok"
+      },
+      "katilim": {
+        "baslik": "Etkinliklere katılım",
+        "ayrinti": "Ayrıntı",
+        "cumle": "Girişte bilet okutulan {count, number} etkinlikte <n>{registered, number}</n> kayıttan <n>{checkedIn, number}</n> kişi geldi.",
+        "cumleGelenYok": "Girişte bilet okutulan {count, number} etkinlikte <n>{registered, number}</n> kayıttan gelen olmadı.",
+        "okutulmadiCumle": "{count, plural, =1 {Son etkinliğinde girişte bilet okutulmadı.} other {Son # etkinliğinde girişte bilet okutulmadı.}}",
+        "kayitYokCumle": "{count, plural, =1 {Son etkinliğine kayıt yok.} other {Son # etkinliğine kayıt yok.}}",
+        "okutmaIpucu": "Etkinlik ayarlarında “Kapıda giriş kontrolü”nü açarsan kaç kişinin geldiğini burada görürsün.",
+        "satir": "{title}: {registered, number} kayıttan {checkedIn, number} kişi geldi, {oran}",
+        "satirOransiz": "{title}: {registered, number} kayıttan {checkedIn, number} kişi geldi",
+        "okutulmadi": "Girişte bilet okutulmadı",
+        "kayitYok": "Kayıt yok",
+        "gosterge": {
+          "gelen": "Gelen",
+          "kayitli": "Kayıtlı"
+        },
+        "tablo": {
+          "etkinlik": "Etkinlik",
+          "oran": "Oran",
+          "okutulmadi": "Okutulmadı",
+          "gizli": "Gösterilmiyor",
+          "yok": "—"
+        },
+        "kapsam": "Son 12 ayda biten etkinlikler.",
+        "kapsamSon": "Son 12 ayda biten en yeni {count, number} etkinlik.",
+        "bos": "Son 12 ayda biten etkinliğin yok.",
+        "bosEylem": "Etkinlik oluştur"
+      },
+      "uyelik": {
+        "baslik": "Üyelik",
+        "git": "Üyelere git",
+        "grafik": "Aylara göre katılan üye",
+        "cumle": "Son 6 ayda <n>{joined, number}</n> kişi katıldı, <n>{left, number}</n> kişi ayrıldı.",
+        "cumleKatilan": "Son 6 ayda <n>{joined, number}</n> kişi katıldı, ayrılan olmadı.",
+        "cumleAyrilan": "Son 6 ayda <n>{left, number}</n> kişi ayrıldı, katılan olmadı.",
+        "cumleAyni": "Son 6 ayda katılan ya da ayrılan olmadı.",
+        "buAy": "Bu ay",
+        "tablo": {
+          "ay": "Ay",
+          "katilan": "Katılan",
+          "ayrilan": "Ayrılan"
+        },
+        "bos": "Henüz üyen yok.",
+        "bosEylem": "Üye davet et"
+      },
+      "bos": {
+        "baslik": "Son 12 ayda biten etkinliğin yok.",
+        "metin": "Etkinlik oluşturduğunda kayıtlar ve katılım burada görünür.",
+        "eylem": "Etkinlik oluştur"
+      },
+      "etkinlikOlustur": "Etkinlik oluştur"
     },
     "profile": {
       "title": "Kulüp profili",
@@ -6974,6 +7048,7 @@
         "title": "Ölçümler",
         "about": "{name} nasıl hesaplanıyor?",
         "suppressed": "10’dan az",
+        "hidden": "Gösterilmiyor",
         "noData": "Veri yok",
         "names": {
           "engaged_verified_students": "Etkileşimde bulunan öğrenci",
@@ -10484,7 +10559,10 @@
         "empty": "Bu dönemde etkinlik yok.",
         "filtered": "Yalnız “{title}” etkinliğinin sayıları gösteriliyor.",
         "chosen": "seçtiğin etkinlik",
-        "emptyFiltered": "Seçtiğin etkinlik için gösterilecek sayı yok; etkinlik taslak olabilir."
+        "emptyFiltered": "Seçtiğin etkinlik için gösterilecek sayı yok; etkinlik taslak olabilir.",
+        "notScanned": "Girişte bilet okutulmadı",
+        "came": "{checkedIn, plural, =0 {{registered, number} kayıttan gelen olmadı} other {{registered, number} kayıttan {checkedIn, number} kişi geldi}}",
+        "cameScanned": "{checkedIn, plural, =0 {Bilet okutulan etkinliklerde {registered, number} kayıttan gelen olmadı} other {Bilet okutulan etkinliklerde {registered, number} kayıttan {checkedIn, number} kişi geldi}}"
       },
       "sponsorship": {
         "title": "Sponsorluk ve paket siparişleri",

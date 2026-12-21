@@ -1,148 +1,162 @@
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
+import { type ReactNode, Suspense } from 'react';
 
-import { KartAkisi, PanelBaslik, PanelSayfa, YalinKart } from '@/components/koro/panel/panel-p2';
-import { panelKartClassName } from '@/components/koro/panel/sayfa';
-import { actionBarClassName } from '@/components/ui/action-bar';
+import { bolumHatasiMi } from '@/components/koro/panel/hata';
+import { BolumHatasi } from '@/components/koro/panel/bolum-hatasi';
+import { KartIskeletleri, PanelBaslik, PanelSayfa } from '@/components/koro/panel/panel-p2';
 import { buttonVariants } from '@/components/ui/button';
-import { DescriptionList } from '@/components/ui/description-list';
-import { LinkRow } from '@/components/ui/link-row';
-import { loadClub } from '@/features/club/server/club';
-import { ClubPriorities } from '@/features/club/components/club-priorities';
-import { loadNextEvent } from '@/features/club/server/overview';
-import { clubPath } from '@/features/public/paths';
-import { orgTitle } from '@/features/org/metadata';
-import { guardOrgPage } from '@/features/org/server/guard';
-import { openOrgPage, type OrgRouteParams } from '@/features/org/server/context';
-import { type SearchParams } from '@/features/org/list';
-import { todayIn } from '@/features/audit/filters';
-import { ClubStatsView } from '@/features/stats/components/club-stats';
-import { StatsRangeForm } from '@/features/stats/components/parts';
-import { statsFilters } from '@/features/stats/filters';
-import { statsRange } from '@/features/stats/range';
-import { clubFilterSet } from '@/features/stats/server/panel-filters';
-import { readStats } from '@/features/stats/server/read';
-import { Link } from '@/i18n/navigation';
+import { FROM_PARAM, TO_PARAM, todayIn } from '@/features/audit/filters';
+import { KulupOzeti } from '@/features/club/home/facts';
+import { nothingYet } from '@/features/club/home/model';
 import {
-  getGetClubStatsUrl,
-  type getClubStatsResponse,
-} from '@/lib/api/generated/endpoints/stats/stats';
+  KatilimGrafigi,
+  KulupBos,
+  KulupSayilari,
+  SiradakiEtkinlik,
+  UyelikGrafigi,
+} from '@/features/club/home/sections';
+import { loadClubHomeSummary, loadClubStats } from '@/features/club/server/home';
+import { loadNextEvent } from '@/features/club/server/overview';
+import { DonemCipiMetni } from '@/features/company/insights/period';
+import { EVENT_PARAM, type SearchParams } from '@/features/org/list';
+import { orgTitle } from '@/features/org/metadata';
+import { type OrgContext, openOrgPage, type OrgRouteParams } from '@/features/org/server/context';
+import { guardOrgPage } from '@/features/org/server/guard';
+import { loadCommerceOpen } from '@/features/org/server/shell';
+import { Link, permanentRedirect } from '@/i18n/navigation';
 
 export const generateMetadata = orgTitle('overview');
 
+/** Dönem ve etkinlik seçimi WEB-197'ye kadar bu sayfadaydı; o adresler Sonuçlar'a gider. */
+const MOVED_PARAMS = [FROM_PARAM, TO_PARAM, EVENT_PARAM];
+
 /**
- * Kulüp paneli genel bakış: yönetim rolünde önce sıradaki etkinlik ve bekleyen katılma talepleri (WEB-177,
- * `kulup-panel`; istatistik döneminden bağımsız), sonra katalog özeti, sık işler (bağlantılar yalnız kolaylık; yetki
- * Go'da) ve istatistikler (WEB-049, BE-163 `getClubStats`; varsayılan son 12 takvim ayı). İstatistik okuması ikincil:
- * düz üyede Go 403, hassas kulüpte platform personeline 404 → bölüm gizlenir, talep sayısı da (bağlantı kalır). Etkinlik
- * seçimi (WEB-085, BE-190 `event_id`): dönemin etkinliklerinden biri, aralık seçiciyle aynı formda; yalnız etkinlik
- * kartı daralır.
+ * Kulüp paneli Ana sayfa (WEB-197; tasarım `kulup-yonetim-icgoruleri-2026-12-21` §2, §5.1): sıradaki etkinlik, son 30
+ * günün sayıları, iki grafik. Sayılar özetin dönemiyle (`HomeSummary.range`), grafikler Go'nun varsayılan dönemiyle
+ * (son 12 takvim ayı) okunur. Ayrıntılı istatistik Sonuçlar'da, kulüp bilgileri Ayarlar'da, bekleyen işler üst
+ * çubukta. Yönetici olmayan üye ve Go'nun içgörü vermediği okur kısa kulüp özetini görür.
+ * Okunamayan bölüm yerinde "Yüklenemedi." der; ötekiler görünür.
  */
 export default async function Page({
   params,
   searchParams,
 }: OrgRouteParams & { searchParams: Promise<SearchParams> }) {
   const ctx = await openOrgPage(params, 'club');
-  return guardOrgPage(async () => {
-    const now = new Date();
-    const today = todayIn(now);
+  if (ctx.management) {
     const search = await searchParams;
-    const range = statsRange(search, today);
-    const [t, tClubs, club, stats, next] = await Promise.all([
-      getTranslations('club.overview'),
-      getTranslations('clubs'),
-      loadClub(ctx.orgId),
-      ctx.management
-        ? readStats<getClubStatsResponse>(
-            (query) => getGetClubStatsUrl(ctx.orgId, query),
-            range,
-            statsFilters(search, 'club'),
-          )
-        : null,
-      ctx.management ? loadNextEvent(ctx.orgId, now) : null,
+    const query = Object.fromEntries(
+      MOVED_PARAMS.flatMap((name) => {
+        const value = [search[name]].flat()[0];
+        return value ? [[name, value]] : [];
+      }),
+    );
+    if (Object.keys(query).length > 0) {
+      permanentRedirect({
+        href: { pathname: ctx.paths.results, query },
+        locale: await getLocale(),
+      });
+    }
+  }
+  const [t, tNav] = await Promise.all([
+    getTranslations('company.insights'),
+    getTranslations('org.nav.items'),
+  ]);
+  return (
+    <Suspense
+      fallback={
+        <main id="main" aria-busy="true">
+          <PanelSayfa>
+            <PanelBaslik>{tNav('home')}</PanelBaslik>
+            <KartIskeletleri adet={3} label={t('yukleniyor')} />
+          </PanelSayfa>
+        </main>
+      }
+    >
+      <AnaSayfa ctx={ctx} />
+    </Suspense>
+  );
+}
+
+/** Okuma ya sonuç ya da Go 5xx/ağ hatası; öteki hatalar (oturum, Next sinyalleri) fırlar. */
+type Okuma<T> = { veri: T } | { hata: unknown };
+
+async function oku<T>(read: Promise<T>): Promise<Okuma<T>> {
+  try {
+    return { veri: await read };
+  } catch (hata) {
+    if (!bolumHatasiMi(hata)) throw hata;
+    return { hata };
+  }
+}
+
+async function AnaSayfa({ ctx }: { ctx: OrgContext }) {
+  return guardOrgPage(async () => {
+    const [tNav, tHome] = await Promise.all([
+      getTranslations('org.nav.items'),
+      getTranslations('club.home'),
     ]);
-    const filterSet = stats ? await clubFilterSet(stats.data, stats, range) : null;
-    const c = club.data;
-    return (
+    const { orgId, paths } = ctx;
+    const sayfa = (govde: ReactNode, sag?: ReactNode) => (
       <main id="main">
         <PanelSayfa>
-          <PanelBaslik
-            sag={
-              ctx.management ? (
-                <Link className={buttonVariants()} href={ctx.paths.newEvent}>
-                  {t('newEvent')}
-                </Link>
-              ) : null
-            }
-          >
-            {t('title', { name: ctx.org.name })}
-          </PanelBaslik>
-          <KartAkisi className="*:my-0">
-            {ctx.management ? (
-              <ClubPriorities
-                paths={ctx.paths}
-                next={next}
-                pending={stats ? stats.data.members.pending_requests : null}
-                joinPolicy={c.join_policy}
-                now={now}
-              />
-            ) : null}
-            <YalinKart className="gap-4 *:my-0">
-              <DescriptionList>
-                <dt>{tClubs('university')}</dt>
-                <dd>{c.university.name}</dd>
-                <dt>{tClubs('category')}</dt>
-                <dd>
-                  {tClubs.has(`categories.${c.category}` as never)
-                    ? tClubs(`categories.${c.category}` as never)
-                    : c.category}
-                </dd>
-                <dt>{tClubs('joinPolicy')}</dt>
-                <dd>{tClubs(`joinPolicies.${c.join_policy}`)}</dd>
-                <dt>{t('members')}</dt>
-                <dd>
-                  {c.membership_private
-                    ? t('membershipPrivate')
-                    : c.member_count === null
-                      ? t('fewMembers')
-                      : tClubs('members', { count: c.member_count })}
-                </dd>
-              </DescriptionList>
-              {ctx.management ? (
-                <ul className={actionBarClassName}>
-                  <li>
-                    <Link
-                      className={buttonVariants({ variant: 'outline' })}
-                      href={ctx.paths.profile}
-                    >
-                      {t('editProfile')}
-                    </Link>
-                  </li>
-                </ul>
-              ) : null}
-              {ctx.org.status === 'active' ? (
-                <LinkRow>
-                  <Link href={clubPath(ctx.org.slug)}>{t('publicPage')}</Link>
-                </LinkRow>
-              ) : null}
-            </YalinKart>
-            {stats ? (
-              <>
-                <div className={panelKartClassName}>
-                  <StatsRangeForm
-                    id="club-stats-range"
-                    path={ctx.paths.home}
-                    range={stats.data.range}
-                    today={today}
-                    invalid={stats.invalid}
-                    filters={filterSet ?? undefined}
-                  />
-                </div>
-                <ClubStatsView stats={stats.data} ctx={ctx} eventId={stats.applied.event_id} />
-              </>
-            ) : null}
-          </KartAkisi>
+          <PanelBaslik sag={sag}>{tNav('home')}</PanelBaslik>
+          <div className="flex flex-col gap-8">{govde}</div>
         </PanelSayfa>
       </main>
+    );
+    if (!ctx.management) return sayfa(<KulupOzeti ctx={ctx} />);
+
+    const now = new Date();
+    const [ozet, yil, siradaki, commerce] = await Promise.all([
+      // Kabuktaki bekleyenlerle aynı okuma (`cache`).
+      oku(loadClubHomeSummary(orgId)),
+      oku(loadClubStats(orgId)),
+      oku(loadNextEvent(orgId, now)),
+      loadCommerceOpen(ctx),
+    ]);
+    const summary = 'veri' in ozet ? ozet.veri : null;
+    const stats = 'veri' in yil ? yil.veri : null;
+    // Okunamayan etkinlik "yok" diye yazılmaz, satır çizilmez.
+    const next = 'veri' in siradaki ? siradaki.veri : null;
+    const { metrics, range } = summary ?? {};
+    // İstatistik okunamazsa sayılar cümlesiz kalır; grafiğin kendi okuması ayrıdır.
+    const ay = metrics && range ? await oku(loadClubStats(orgId, range)) : null;
+    const yeni = stats !== null && nothingYet(stats);
+    const icgoru = Boolean(metrics || stats || 'hata' in ozet || 'hata' in yil);
+    return sayfa(
+      <>
+        {next ? <SiradakiEtkinlik next={next} paths={paths} now={now} /> : null}
+        {icgoru ? null : <KulupOzeti ctx={ctx} />}
+        {'hata' in ozet ? <BolumHatasi error={ozet.hata} /> : null}
+        {metrics ? (
+          <KulupSayilari
+            metrics={metrics}
+            stats={ay && 'veri' in ay ? ay.veri : null}
+            commerce={commerce}
+            paths={paths}
+            baglamli={!yeni}
+          />
+        ) : null}
+        {'hata' in yil ? <BolumHatasi error={yil.hata} /> : null}
+        {!stats ? null : yeni ? (
+          <KulupBos newEventHref={paths.newEvent} />
+        ) : (
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
+            <KatilimGrafigi stats={stats} paths={paths} now={now} />
+            <UyelikGrafigi stats={stats} paths={paths} thisMonth={todayIn(now).slice(0, 7)} />
+          </div>
+        )}
+      </>,
+      <>
+        {metrics && range ? (
+          <span className="max-sm:hidden">
+            <DonemCipiMetni period="30" range={range} />
+          </span>
+        ) : null}
+        <Link href={paths.newEvent} className={buttonVariants()}>
+          {tHome('etkinlikOlustur')}
+        </Link>
+      </>,
     );
   });
 }

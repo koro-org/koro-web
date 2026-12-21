@@ -69,8 +69,6 @@ export type EntryRow = {
 
 export type EntryChart = {
   rows: EntryRow[];
-  /** Ortak ölçek: en büyük kayıt. */
-  max: number;
   /** Girişlerin toplamı; bir giriş eşik altındaysa `null` (toplam yazılmaz). */
   total: number | null;
   /** Yapılmış ama katılımı gösterilemeyen etkinlikler (hassas kategori, okunamayan, eşik altı kayıt). */
@@ -98,11 +96,10 @@ export function entryChart(events: readonly SponsoredEventDTO[]): EntryChart {
       checkedIn: checked.below_threshold || checked.count === null ? null : checked.count,
     });
   }
-  const max = Math.max(0, ...rows.map((row) => row.registered));
   const total = rows.every((row) => row.checkedIn !== null)
     ? rows.reduce((sum, row) => sum + (row.checkedIn ?? 0), 0)
     : null;
-  return { rows, max, total, hidden };
+  return { rows, total, hidden };
 }
 
 /** Giriş yüzdesi (0–1); giriş eşik altındaysa yok. */

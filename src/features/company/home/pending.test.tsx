@@ -17,7 +17,7 @@ import { renderWithProviders } from '@/test/render';
 import { resolveServerTree } from '@/test/server-tree';
 
 import type { OrgContext } from '../../org/server/context';
-import { pendingHrefs, pendingOwners, pendingView } from './pending';
+import { clubPendingView, pendingHrefs, pendingOwners, pendingView } from './pending';
 import { PendingMenu, PendingMenuLoading, type PendingMenuState } from './pending-menu';
 import { PendingSlot } from './pending-slot';
 
@@ -92,8 +92,30 @@ describe('bekleyenler modeli (saf)', () => {
     });
   });
 
+  it('kulüp (WEB-197): yalnız Go’nun verdiği işler; 0 → yok, hiçbiri verilmediyse menü yok', () => {
+    const todo = (key: never, count: number, more = false) => ({ key, count, more });
+    const requests = todo('membership_requests' as never, 2);
+    const suggestions = todo('event_suggestions' as never, 100, true);
+    const payout = todo('payout_account_missing' as never, 0);
+    expect(clubPendingView([payout, suggestions, requests])).toEqual({
+      kind: 'dolu',
+      eksik: false,
+      rows: [requests, suggestions],
+    });
+    expect(clubPendingView([payout])).toEqual({ kind: 'bos' });
+    expect(clubPendingView([])).toEqual({ kind: 'gizli' });
+    expect(clubPendingView(both(1, 1))).toEqual({ kind: 'gizli' });
+    const club = orgPanelPaths('club', ORG);
+    expect(pendingHrefs(club)).toMatchObject({
+      membership_requests: `${club.members}?durum=pending`,
+      event_suggestions: club.importedEvents,
+      orders_to_deliver: club.sales,
+      payout_account_missing: club.payments,
+    });
+  });
+
   it('bağlantılar (WEB-163 filtreleri): ödeme bekleyen sekmesi, tarihsiz onay, dönemli teslim bekleyen, takip adımları', () => {
-    expect(hrefs).toEqual({
+    expect(hrefs).toMatchObject({
       orders_awaiting_payment: `${paths.company.orders}?durum=awaiting_payment`,
       deliveries_to_confirm: `${paths.company.orders}?teslim=marked`,
       deliveries_pending: `${paths.company.orders}?teslim=pending&baslangic=2026-11-21&bitis=2026-12-20`,
@@ -329,5 +351,30 @@ describe('kabuktaki bekleyenler yuvası (sunucu)', () => {
     read.mockRejectedValue(new ApiError(503, { code: 'unavailable' }));
     await draw();
     expect(screen.getByRole('button', { name: T.label.error })).toBeTruthy();
+  });
+
+  it('kulüp (WEB-197): yalnız özet okunur; satırlar kulübün sayfalarına; Go 404 → menü yok', async () => {
+    const club = orgPanelPaths('club', ORG);
+    const ctx = { orgId: ORG, kind: 'club', paths: club } as unknown as OrgContext;
+    const todos = [
+      { key: 'membership_requests', count: 2, more: false },
+      { key: 'payout_account_missing', count: 1, more: false },
+    ];
+    read.mockResolvedValue({ status: 200, data: { org_kind: 'club', range: RANGE, todos } });
+    const drawClub = async () =>
+      renderWithProviders((await resolveServerTree(<PendingSlot ctx={ctx} />)) as ReactElement);
+    const { unmount } = await drawClub();
+    expect(read.mock.calls.map(([path]) => path)).toEqual([getGetOrgHomeSummaryUrl(ORG)]);
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Bekleyenler: 2 iş' }));
+    expect(
+      screen.getByRole('link', { name: 'Kararını bekleyen 2 üyelik isteği' }).getAttribute('href'),
+    ).toBe(`${club.members}?durum=pending`);
+    expect(
+      screen.getByRole('link', { name: T.rows.payout_account_missing }).getAttribute('href'),
+    ).toBe(club.payments);
+    unmount();
+    read.mockRejectedValue(new ApiError(404, { code: 'not_found' }));
+    await drawClub();
+    expect(screen.queryByRole('button')).toBeNull();
   });
 });

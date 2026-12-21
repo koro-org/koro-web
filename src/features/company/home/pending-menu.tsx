@@ -2,10 +2,13 @@
 
 import {
   CalendarClockIcon,
+  CalendarPlusIcon,
   CircleAlertIcon,
   ClipboardCheckIcon,
   ClockIcon,
+  type LucideIcon,
   PackageIcon,
+  UserPlusIcon,
   WalletIcon,
 } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
@@ -26,12 +29,17 @@ const SIMGE = {
   deliveries_to_confirm: ClipboardCheckIcon,
   deliveries_pending: PackageIcon,
   pipeline_due: CalendarClockIcon,
-};
+  membership_requests: UserPlusIcon,
+  event_suggestions: CalendarPlusIcon,
+  orders_to_deliver: PackageIcon,
+  payout_account_missing: WalletIcon,
+} satisfies Record<PendingKey, LucideIcon>;
 
 const N = (chunks: ReactNode) => <strong className="font-semibold tabular-nums">{chunks}</strong>;
 
 /**
- * Üst çubuktaki bekleyenler (WEB-167; koro-design v1.2 `bekleyenMenu`): sepetin solunda saat simgesi. Şirketin yapacağı
+ * Üst çubuktaki bekleyenler (WEB-167; koro-design v1.2 `bekleyenMenu`): saat simgesi, şirkette sepetin solunda; kulüpte
+ * de aynı menü (WEB-197). Şirketin yapacağı
  * iş varsa köşede `--destructive` renginde dolu 8 px aciliyet noktası; yalnız satıcının teslimi bekleniyorsa sarı, içi
  * açık halka (E45, WEB-196). Ayrım yalnız renkte değil: biçim, tetikleyicinin adı ve satırdaki "Satıcının teslim etmesi
  * bekleniyor" da söyler. Tıklayınca açılır kutu (Radix `Popover`: Enter/Space
