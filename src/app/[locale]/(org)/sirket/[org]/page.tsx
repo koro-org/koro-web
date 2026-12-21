@@ -1,14 +1,13 @@
 import { getTranslations } from 'next-intl/server';
 import { type ReactNode, Suspense } from 'react';
 
-import { bolumHatasiMi, istekKimligi } from '@/components/koro/panel/hata';
-import { PanelHata } from '@/components/koro/panel/panel-hata';
+import { BolumHatasi } from '@/components/koro/panel/bolum-hatasi';
+import { bolumHatasiMi } from '@/components/koro/panel/hata';
 import {
   Ikincil,
   KartIskeletleri,
   PanelBaslik,
   PanelSayfa,
-  YalinKart,
 } from '@/components/koro/panel/panel-p2';
 import {
   AnaSayfaBos,
@@ -56,14 +55,6 @@ export default async function Page({ params }: OrgRouteParams) {
   );
 }
 
-function hataKarti(error: unknown) {
-  return (
-    <YalinKart>
-      <PanelHata istekKimligi={istekKimligi(error)} />
-    </YalinKart>
-  );
-}
-
 async function AnaSayfa({ ctx }: { ctx: OrgContext }) {
   return guardOrgPage(async () => {
     const [tNav, tHome] = await Promise.all([
@@ -85,7 +76,7 @@ async function AnaSayfa({ ctx }: { ctx: OrgContext }) {
       summary = await loadCompanyHomeSummary(ctx.orgId);
     } catch (error) {
       if (!bolumHatasiMi(error)) throw error;
-      return sayfa(null, hataKarti(error));
+      return sayfa(null, <BolumHatasi error={error} />);
     }
     const range = summary?.range;
     const cip = range ? <DonemCipiMetni period="30" range={range} /> : null;
@@ -111,7 +102,7 @@ async function AnaSayfa({ ctx }: { ctx: OrgContext }) {
             on="ana-bos"
             metrics={metrics}
             stats={stats}
-            sonuclarHref={p.company.results}
+            sonuclarHref={p.results}
             baglamli={false}
           />
           <AnaSayfaBos on="ana-bos" yazHref={p.newPost} />
@@ -121,12 +112,12 @@ async function AnaSayfa({ ctx }: { ctx: OrgContext }) {
     return sayfa(
       cip,
       <>
-        <SonOtuzGun on="ana" metrics={metrics} stats={stats} sonuclarHref={p.company.results} />
-        {statsError ? hataKarti(statsError) : null}
+        <SonOtuzGun on="ana" metrics={metrics} stats={stats} sonuclarHref={p.results} />
+        {statsError ? <BolumHatasi error={statsError} /> : null}
         {stats ? (
           <>
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
-              <GirisGrafigi on="ana" events={stats.sponsorship.events} href={p.company.results} />
+              <GirisGrafigi on="ana" events={stats.sponsorship.events} href={p.results} />
               <TalepGrafigi on="ana" stats={stats} href={p.company.contactRequests} />
             </div>
             <Ikincil>{tHome('gizlilik')}</Ikincil>

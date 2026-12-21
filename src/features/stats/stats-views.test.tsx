@@ -131,6 +131,8 @@ describe('kulüp paneli istatistikleri', () => {
         registered: 80,
         checked_in: 60,
         no_show: 20,
+        attendance_registered: 80,
+        attendance_checked_in: 60,
         attendance_rate: 0.75,
         partial: false,
         items: [
@@ -138,6 +140,8 @@ describe('kulüp paneli istatistikleri', () => {
             event_id: 'e1',
             title: 'Robot Yarışması',
             starts_at: '2026-10-20T10:00:00Z',
+            ends_at: '2026-10-20T12:00:00Z',
+            checkin_enabled: true,
             status: 'completed',
             held: true,
             registered: 80,
@@ -149,6 +153,8 @@ describe('kulüp paneli istatistikleri', () => {
             event_id: 'e2',
             title: 'Kodlama Atölyesi',
             starts_at: '2026-12-01T10:00:00Z',
+            ends_at: '2026-12-01T12:00:00Z',
+            checkin_enabled: true,
             status: 'published',
             held: false,
             registered: 10,
@@ -176,12 +182,35 @@ describe('kulüp paneli istatistikleri', () => {
     expect(within(events).getByRole('link', { name: 'Robot Yarışması' }).getAttribute('href')).toBe(
       `/kulup/${ORG}/etkinlikler/e1`,
     );
+    expect(within(events).getByText('80 kayıttan 60 kişi geldi')).toBeTruthy();
     const sponsorship = section(T.club.sponsorship.title);
     expect(stat(sponsorship, tr.sales.orderStatuses.paid)).toBe('4');
     expect(within(events).queryByRole('note')).toBeNull();
     expect(
       within(sponsorship).queryByRole('link', { name: T.club.sponsorship.eventSalesLink }),
     ).toBeNull();
+
+    // Girişte okutma kullanılmayan etkinlik (BE-291): oranın yerinde "Girişte bilet okutulmadı", hem satırda hem özette.
+    document.body.innerHTML = '';
+    const [first] = stats.events.items;
+    await draw(
+      <ClubStatsView
+        stats={{
+          ...stats,
+          events: {
+            ...stats.events,
+            attendance_registered: 0,
+            attendance_checked_in: 0,
+            attendance_rate: null,
+            items: [{ ...first!, checkin_enabled: false, checked_in: 0, attendance_rate: null }],
+          },
+        }}
+        ctx={ctx('club')}
+      />,
+    );
+    expect(
+      within(section(T.club.events.title)).getAllByText(T.club.events.notScanned),
+    ).toHaveLength(2);
 
     // WEB-085: etkinlik seçiliyken yalnız etkinlik kartında not (etkinliğin adıyla).
     document.body.innerHTML = '';

@@ -14,6 +14,8 @@ export type CubukSatiri = {
   /** Görünen ad; simge taşıyabilir ("Gönderilemedi" önünde hata simgesi). Tabloda da aynısı. */
   ad: ReactNode;
   deger: Sayi;
+  /** Yalnız "Tablo olarak gör"deki ek sütunlar (`tablo.ek` ile aynı sırada). */
+  ek?: readonly ReactNode[];
 };
 
 /**
@@ -32,7 +34,7 @@ export function CubukListesi({
   baslikGizli?: boolean;
   satirlar: readonly CubukSatiri[];
   /** "Tablo olarak gör" sütun başlıkları: ad ve değer ("Kitle" / "Tahmin", "Durum" / "Sayı"). */
-  tablo: { ad: string; deger: string };
+  tablo: { ad: string; deger: string; ek?: readonly string[] };
 }) {
   const t = useTranslations('koro.grafik');
   if (satirlar.length === 0) return null;
@@ -45,10 +47,10 @@ export function CubukListesi({
       tablo={
         <GrafikTablosu
           baslik={baslik}
-          sutunlar={[tablo.ad, tablo.deger]}
+          sutunlar={[tablo.ad, tablo.deger, ...(tablo.ek ?? [])]}
           satirlar={satirlar.map((satir) => ({
             ad: satir.ad,
-            degerler: [<SayiMetni key="d" sayi={satir.deger} />],
+            degerler: [<SayiMetni key="d" sayi={satir.deger} />, ...(satir.ek ?? [])],
           }))}
         />
       }

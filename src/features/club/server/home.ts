@@ -1,0 +1,31 @@
+import 'server-only';
+
+import { cache } from 'react';
+
+import { fetchMine } from '@/features/me/server/fetch';
+import {
+  type getClubStatsResponse,
+  getGetClubStatsUrl,
+  getGetOrgHomeSummaryUrl,
+  type getOrgHomeSummaryResponse,
+} from '@/lib/api/generated/endpoints/stats/stats';
+
+/**
+ * Kulüp ana sayfasının okumaları (WEB-197). Go 403 (rol, MFA) ya da 404 (hassas kulüpte platform personeli) → `null`:
+ * içgörü çizilmez. 5xx ve ağ hatası fırlar, çağıran yerinde "Yüklenemedi." der. `cache`: kabuktaki bekleyenler ve
+ * sayfa aynı istekte tek okuma; istekler arası saklama yok.
+ */
+const HIDDEN = { missing: [403, 404] };
+
+/** Bekleyenler + son 30 günün sayıları (`getOrgHomeSummary`). */
+export const loadClubHomeSummary = cache(async (orgId: string) =>
+  fetchMine<getOrgHomeSummaryResponse>(getGetOrgHomeSummaryUrl(orgId), HIDDEN),
+);
+
+/** Kulüp istatistiği: verilen dönem (özetin `range`'i) ya da Go'nun varsayılanı (son 12 takvim ayı). */
+export async function loadClubStats(orgId: string, range?: { from: string; to: string }) {
+  return fetchMine<getClubStatsResponse>(
+    getGetClubStatsUrl(orgId, range && { from: range.from, to: range.to }),
+    HIDDEN,
+  );
+}

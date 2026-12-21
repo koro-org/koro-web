@@ -256,6 +256,57 @@ test.describe('sekme değişince başlık ve sekmeler yerinde kalır', () => {
     }
   });
 
+  test('Ana sayfa ve Sonuçlar: başlık aynı yerde, içerik yapışmaz (WEB-197)', async ({ page }) => {
+    for (const panel of [club, company]) {
+      const expected = new Map<number, number[]>();
+      for (const [name, path] of [
+        [org.home, panel],
+        [org.results, `${panel}/sonuclar`],
+      ] as const) {
+        await page.setViewportSize({ width: WIDTHS[0]!, height: 900 });
+        await page.goto(path);
+        const main = await loadedMain(page);
+        const heading = main.getByRole('heading', { level: 1, name, exact: true });
+        await expect(
+          page
+            .getByRole('navigation', { name: tr.panel.nav, exact: true })
+            .getByRole('link', { name, exact: true }),
+          path,
+        ).toHaveAttribute('aria-current', 'page');
+        for (const width of WIDTHS) {
+          await page.setViewportSize({ width, height: 900 });
+          const at = `${path} (${width} px)`;
+          const [x, y, , height] = await boxOf(heading);
+          expect([x, y, height], at).toEqual(expected.get(width) ?? [x, y, height]);
+          expected.set(width, [x, y, height]);
+          const gap = await main.evaluate((root) => {
+            const [head, content] = [
+              ...root.querySelector('[data-slot="panel-sayfa"]')!.children,
+            ] as [Element, Element];
+            return content.getBoundingClientRect().top - head.getBoundingClientRect().bottom;
+          });
+          expect(gap, `${at}: içerik başlığa yapışık`).toBeGreaterThanOrEqual(MIN_GAP);
+          expect(
+            await page.evaluate(() => document.documentElement.scrollWidth),
+            `${at}: yatay kaydırma`,
+          ).toBeLessThanOrEqual(width);
+        }
+      }
+    }
+  });
+
+  test('kulüp ana sayfası: 1280×800’de sıradaki etkinlik ve sayılar kaydırmadan görünür (WEB-197)', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(club);
+    const main = await loadedMain(page);
+    const H = tr.club.home;
+    for (const name of [H.siradaki.baslik, H.sayilar.baslik]) {
+      await expect(main.getByRole('region', { name, exact: true })).toBeInViewport({ ratio: 1 });
+    }
+  });
+
   for (const [name, list, record] of DETAILS) {
     test(`ayrıntı: ${list}${record}`, async ({ page }) => {
       const expected = new Map<number, Frame>();

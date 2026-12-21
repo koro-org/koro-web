@@ -25,7 +25,20 @@ const COMMERCE_TODOS = COMPANY_TODOS;
 const PIPELINE_TODOS = ['pipeline_due'] as const;
 const TODO_GROUPS = [COMMERCE_TODOS, PIPELINE_TODOS] as const;
 
-export const PENDING_KEYS = [...COMMERCE_TODOS, 'deliveries_pending', ...PIPELINE_TODOS] as const;
+/** Kulübün işleri (WEB-197), gösterim sırasıyla. Her birinin Go'da kendi kapısı var. */
+const CLUB_TODOS = [
+  'membership_requests',
+  'event_suggestions',
+  'orders_to_deliver',
+  'payout_account_missing',
+] as const;
+
+export const PENDING_KEYS = [
+  ...COMMERCE_TODOS,
+  'deliveries_pending',
+  ...PIPELINE_TODOS,
+  ...CLUB_TODOS,
+] as const;
 export type PendingKey = (typeof PENDING_KEYS)[number];
 
 /** Satıcının yapacağı iş: şirket yalnız bekler (tasarım cevabı E45, WEB-196). Gerisi şirketin kendi işidir. */
@@ -79,6 +92,17 @@ export function pendingView(
   return eksik ? { kind: 'eksik' } : { kind: 'bos' };
 }
 
+/** Kulübün bekleyenleri: yalnız Go'nun verdiği işler; hiçbiri verilmediyse (yetki yok) menü çizilmez. */
+export function clubPendingView(todos: readonly HomeTodoDTO[] | undefined): PendingView {
+  const known = CLUB_TODOS.flatMap((key): PendingRow[] => {
+    const todo = todos?.find((item) => item.key === key);
+    return todo ? [{ key, count: todo.count, more: todo.more }] : [];
+  });
+  if (known.length === 0) return { kind: 'gizli' };
+  const rows = known.filter((row) => row.count > 0);
+  return rows.length > 0 ? { kind: 'dolu', rows, eksik: false } : { kind: 'bos' };
+}
+
 /**
  * Satırların bağlantısı (WEB-163 filtreleri korunur): ödeme bekleyenler Siparişler'in "Ödeme bekleyen" sekmesine; onay
  * bekleyen teslimler tarihsiz teslim listesine (`deliveryHref(…, 'marked')`: bütün açık kalemler, Go'nun `todos`'u da
@@ -91,6 +115,10 @@ export function pendingHrefs(paths: OrgPanelPaths, range?: RangeDTO): Record<Pen
     deliveries_to_confirm: deliveryHref(paths.company.orders, 'marked'),
     deliveries_pending: deliveryHref(paths.company.orders, 'pending', range),
     pipeline_due: pipelineDueHref(paths),
+    membership_requests: `${paths.members}?${STATUS_PARAM}=pending`,
+    event_suggestions: paths.importedEvents,
+    orders_to_deliver: paths.sales,
+    payout_account_missing: paths.payments,
   };
 }
 

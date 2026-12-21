@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { doorState } from '@/features/checkin/door';
 import { fetchMine } from '@/features/me/server/fetch';
 import {
   getGetEventUrl,
@@ -10,7 +11,7 @@ import {
 import type { EventCardDTO } from '@/lib/api/generated/model';
 import { ApiError } from '@/lib/api/server';
 
-import { pickNextEvent } from '../next-event';
+import { isEventDay, pickNextEvent } from '../next-event';
 
 /** Yayındaki etkinlikler bu kadar sayfa taranır (100'erli). Bitmiş ama tamamlanmamış etkinlikler başta birikebilir. */
 const PAGE_LIMIT = 100;
@@ -23,6 +24,8 @@ export type NextEvent =
       event: EventCardDTO;
       /** Onaylı kayıt sayısı (`getEvent.confirmed_count`); okunamazsa yok. */
       confirmed?: number;
+      /** Bugün etkinlik günü ve kapı açık (girişte bilet okutma açık, yoklama kapanmamış). */
+      door?: boolean;
     };
 
 /**
@@ -45,7 +48,7 @@ export async function loadNextEvent(orgId: string, now: Date): Promise<NextEvent
         }),
       );
       const event = pickNextEvent(list.items, now);
-      if (event) return { state: 'found', event, confirmed: await confirmedCount(event.event_id) };
+      if (event) return { state: 'found', event, ...(await eventDetails(event, now)) };
       cursor = list.next_cursor;
       if (!cursor) return { state: 'none' };
     }
@@ -57,11 +60,18 @@ export async function loadNextEvent(orgId: string, now: Date): Promise<NextEvent
   }
 }
 
-async function confirmedCount(eventId: string): Promise<number | undefined> {
+async function eventDetails(
+  card: EventCardDTO,
+  now: Date,
+): Promise<{ confirmed?: number; door?: boolean }> {
   try {
-    return (await fetchMine<getEventResponse>(getGetEventUrl(eventId))).confirmed_count;
+    const event = await fetchMine<getEventResponse>(getGetEventUrl(card.event_id));
+    return {
+      confirmed: event.confirmed_count,
+      door: isEventDay(card, now) && doorState(event, now) === 'open',
+    };
   } catch (error) {
-    if (error instanceof ApiError) return undefined;
+    if (error instanceof ApiError) return {};
     throw error;
   }
 }

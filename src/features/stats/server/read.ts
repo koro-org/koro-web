@@ -14,7 +14,8 @@ import { hasRange, type StatsQuery, type StatsRange } from '../range';
 /**
  * Panel istatistiği okuması (WEB-049; `get…Stats`, `adminGetProductMetrics`). Sayfanın ikincil okumasıdır: Go 403
  * (rol yok, MFA'sız oturum) ya da 404 (hassas kulüpte platform personeli, BE-163 k41) → `null`, bölüm gizlenir, sayfa
- * düşmez. Önbellek yok (`fetchMine` no-store).
+ * düşmez. Önbellek yok (`fetchMine` no-store). `hidden: []`: okuma sayfanın kendisidir, 403/404 sayfa kapısına
+ * (`guardOrgPage`) düşer (kulüp Sonuçlar'ı, WEB-197).
  *
  * Go 422 verirse (WEB-085) `errors[].location` okunur: `query.from`/`query.to` ya da konumsuz ret (`kvkk.invalid_period`)
  * → aralık düşer, `invalid`; `query.<süzgeç>` → o süzgeç düşer ve `rejected`'a `invalid` olarak yazılır (alanında
@@ -44,9 +45,21 @@ function rejectedParams(error: ApiError): string[] {
 export async function readStats<R extends OrvalResponse, P extends Query = Query>(
   url: (query: P) => string,
   range: StatsRange,
+  filters: StatsFilters,
+  hidden: readonly [],
+): Promise<StatsRead<Success<R>>>;
+export async function readStats<R extends OrvalResponse, P extends Query = Query>(
+  url: (query: P) => string,
+  range: StatsRange,
+  filters?: StatsFilters,
+): Promise<StatsRead<Success<R>> | null>;
+export async function readStats<R extends OrvalResponse, P extends Query = Query>(
+  url: (query: P) => string,
+  range: StatsRange,
   filters: StatsFilters = NO_FILTERS,
+  hidden: readonly number[] = HIDDEN,
 ): Promise<StatsRead<Success<R>> | null> {
-  const read = async (query: Query) => fetchMine<R>(url(query as P), { missing: HIDDEN });
+  const read = async (query: Query) => fetchMine<R>(url(query as P), { missing: hidden });
   const result = (
     data: Success<R> | null,
     invalid: boolean,

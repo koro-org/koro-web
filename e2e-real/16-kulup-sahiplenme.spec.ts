@@ -87,11 +87,23 @@ async function expectClubAdmin(page: Page, email: string, clubId: string, clubNa
   await expect(main.getByText(statuses.approved, { exact: true })).toBeVisible();
   expect(await myOrgId(page, 'club', 'club_admin')).toBe(clubId);
   await page.goto(orgPanelPaths('club', clubId).home);
-  await expect(main.getByRole('heading', { level: 1 })).toContainText(clubName);
-  // Yönetim menüsü (WEB-096): yönetici kulübün Etkinlikler ve Üyeler öğelerini görür.
+  // Başlık her kulüpte "Ana sayfa" (WEB-197): hangi kulübün paneli olduğunu kurum seçici söyler.
+  await expect(
+    page.getByRole('button', {
+      name: fmt(tr.org.switcher.trigger, { name: clubName }),
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(main.getByRole('heading', { level: 1 })).toHaveText(tr.org.nav.items.home);
+  // Yöneticinin ana sayfası: Go içgörüleri verir (hassas kulüpte de; Koro ekibi ve düz üye yalnız kısa özeti görür).
+  await expect(
+    main.getByRole('region', { name: tr.club.home.sayilar.baslik, exact: true }),
+  ).toBeVisible();
+  // Yönetim menüsü (WEB-096): yönetici kulübün Etkinlikler, Sonuçlar ve Üyeler öğelerini görür.
   const menu = page.getByRole('navigation', { name: tr.panel.nav });
-  await expect(menu.getByRole('link', { name: tr.org.nav.items.events })).toBeVisible();
-  await expect(menu.getByRole('link', { name: tr.org.nav.items.members })).toBeVisible();
+  for (const item of ['events', 'results', 'members'] as const) {
+    await expect(menu.getByRole('link', { name: tr.org.nav.items[item] })).toBeVisible();
+  }
 }
 
 test('öğrenci sahiplenilmemiş kulübe başvurur, üniversite temsilcisi onaylar', async ({

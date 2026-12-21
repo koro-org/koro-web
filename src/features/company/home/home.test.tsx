@@ -230,7 +230,6 @@ describe('ana sayfa modeli (saf)', () => {
       ['ARTLAB 2026', 600, 350],
       ['Kariyer Günü', 40, null],
     ]);
-    expect(chart.max).toBe(600);
     expect(chart.total).toBeNull();
     expect(chart.hidden).toBe(1);
     expect(entryRate(chart.rows[0]!)).toBeCloseTo(350 / 600);
@@ -262,7 +261,7 @@ describe('şirket ana sayfası (v1.2)', () => {
       expect(sayilar.getByText(text)).toBeTruthy();
     }
     expect(sayilar.getByRole('link', { name: H.sayilar.tumu }).getAttribute('href')).toBe(
-      paths.company.results,
+      paths.results,
     );
     const giris = within(region(H.giris.baslik));
     expect(giris.getByText(/kayıt ve giriş tahmini/)).toBeTruthy();

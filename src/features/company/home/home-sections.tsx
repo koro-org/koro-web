@@ -1,14 +1,14 @@
-import { CalendarIcon, ChevronRightIcon } from 'lucide-react';
+import { CalendarIcon } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
-import type { ReactNode } from 'react';
 
 import { BosDurum } from '@/components/koro/bos-durum';
 import { BolumluCubuk } from '@/components/koro/grafik/bolumlu';
-import { esikAltiDokusu, Grafik, GrafikTablosu } from '@/components/koro/grafik/grafik';
-import { ESIK_ALTI_ORANI, oranSinifi } from '@/components/koro/grafik/oran';
-import { metrikSayisi } from '@/components/koro/grafik/sayi';
+import { Grafik, GrafikTablosu } from '@/components/koro/grafik/grafik';
+import { IzGrafigi } from '@/components/koro/grafik/iz-grafigi';
+import { metrikSayisi, type Sayi } from '@/components/koro/grafik/sayi';
 import { SayiMetni, useSayiMetni } from '@/components/koro/grafik/sayi-metni';
-import { Ikincil, YalinKart } from '@/components/koro/panel/panel-p2';
+import { cumleSayisi, GrafikKarti, KartCumlesi, SayiSeridi } from '@/components/koro/panel/ozet';
+import { Ikincil } from '@/components/koro/panel/panel-p2';
 import { buttonVariants } from '@/components/ui/button';
 import { Link } from '@/i18n/navigation';
 import type { CompanyStats, HomeMetricDTO, SponsoredEventDTO } from '@/lib/api/generated/model';
@@ -27,43 +27,9 @@ import {
  * Şirket paneli Ana sayfa bölümleri (WEB-168; koro-design v1.2 `sayfalar/panel/genel-bakis.mjs`, `panel.css` `s1-*`,
  * `s2-*`): az kart, çok tipografi. (a) "Son 30 gün": tek şeritte dört sayı, her birinin altında bağlam cümlesi;
  * (b) iki grafik kartı: Etkinliklere giriş ve İletişim talepleri. Trend ve önceki dönem yok (sözleşmede yok). Renkler
- * yalnız token (`--veri-*`, `--veri-iz`, `--border`). Kimlikler `on` önekiyle sayfada benzersiz.
+ * yalnız token (`--veri-*`, `--veri-iz`, `--border`). Kimlikler `on` önekiyle sayfada benzersiz. Sayı şeridi, grafik
+ * kartı ve iz çubukları kulüp ana sayfasıyla ortaktır (`panel/ozet.tsx`, `grafik/iz-grafigi.tsx`; WEB-197).
  */
-
-const N = (chunks: ReactNode) => <strong className="font-bold tabular-nums">{chunks}</strong>;
-
-const bagSinifi =
-  'inline-flex min-h-11 items-center gap-1 rounded-sm text-[13px] leading-[18px] font-medium whitespace-nowrap text-muted-foreground no-underline hover:text-foreground hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring lg:min-h-8';
-
-/** Bölüm üstü (`s1-bolum__ust`): küçük başlık solda, ikincil bağlantı sağda. */
-function BolumUst({
-  id,
-  baslik,
-  href,
-  bag,
-}: {
-  id: string;
-  baslik: string;
-  href?: string;
-  bag?: string;
-}) {
-  return (
-    <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
-      <h2
-        id={id}
-        className="m-0 text-[13px] leading-[18px] font-semibold tracking-[0.01em] text-muted-foreground"
-      >
-        {baslik}
-      </h2>
-      {href && bag ? (
-        <Link href={href} className={bagSinifi}>
-          {bag}
-          <ChevronRightIcon aria-hidden="true" className="size-3.5" />
-        </Link>
-      ) : null}
-    </div>
-  );
-}
 
 type Metric = HomeMetricDTO & { key: CompanyMetricKey };
 
@@ -86,64 +52,22 @@ export function SonOtuzGun({
 }) {
   const t = useTranslations('company.home');
   const id = `${on}-sayilar`;
-  if (metrics.length === 0) return null;
   return (
-    <section aria-labelledby={id} className="m-0 flex flex-col gap-3">
-      <BolumUst id={id} baslik={t('sayilar.baslik')} href={sonuclarHref} bag={t('sayilar.tumu')} />
-      <dl className="m-0 grid grid-cols-2 border-y lg:grid-cols-4">
-        {metrics.map((metric) => {
-          const sayi = metrikSayisi(metric);
-          const baglam = baglamli ? metricContext(metric, stats) : null;
-          return (
-            <div
-              key={metric.key}
-              className="flex min-w-0 flex-col gap-1 py-4 pr-4 even:border-l even:pl-4 even:pr-0 [&:nth-child(n+3)]:border-t lg:px-6 lg:py-5 lg:first:pl-0 lg:even:pr-6 lg:[&:nth-child(n+2)]:border-l lg:[&:nth-child(n+3)]:border-t-0"
-            >
-              <dt className="text-[13px] leading-[18px] font-medium text-muted-foreground">
-                {t(`sayilar.ad.${metric.key}`)}
-              </dt>
-              <dd
-                className={cn(
-                  'm-0',
-                  sayi.tur === 'veriYok'
-                    ? 'text-lg leading-[34px] font-medium text-muted-foreground'
-                    : 'panel-sayi',
-                )}
-              >
-                <SayiMetni sayi={sayi} />
-              </dd>
-              {baglam ? (
-                <dd className="m-0 text-[13px] leading-[18px] text-muted-foreground tabular-nums">
-                  {t(`baglam.${baglam.id}`, baglam.values ?? {})}
-                </dd>
-              ) : null}
-            </div>
-          );
-        })}
-      </dl>
-    </section>
-  );
-}
-
-/** Kayıt izi + giriş çubuğu (prototip `s2-giris__iz`): ortak ölçek en büyük kayıt; eşik altı giriş taralı, sabit boy. */
-function GirisIzi({ row, max, etiket }: { row: EntryRow; max: number; etiket: string }) {
-  return (
-    <span role="img" aria-label={etiket} className="relative block h-3">
-      <span
-        className={cn(
-          'absolute inset-y-0 left-0 w-(--oran) rounded-[4px] bg-(--veri-iz) ring-1 ring-border ring-inset',
-          oranSinifi(row.registered, max),
-        )}
-      />
-      <span
-        className={cn(
-          'absolute inset-y-0 left-0 w-(--oran) rounded-[4px]',
-          row.checkedIn === null
-            ? cn(ESIK_ALTI_ORANI, esikAltiDokusu)
-            : cn('bg-(--veri-1)', oranSinifi(row.checkedIn, max)),
-        )}
-      />
-    </span>
+    <SayiSeridi
+      id={id}
+      baslik={t('sayilar.baslik')}
+      href={sonuclarHref}
+      bag={t('sayilar.tumu')}
+      sayilar={metrics.map((metric) => {
+        const baglam = baglamli ? metricContext(metric, stats) : null;
+        return {
+          anahtar: metric.key,
+          ad: t(`sayilar.ad.${metric.key}`),
+          sayi: metrikSayisi(metric),
+          baglam: baglam && t(`baglam.${baglam.id}`, baglam.values ?? {}),
+        };
+      })}
+    />
   );
 }
 
@@ -171,28 +95,51 @@ export function GirisGrafigi({
   const yuzde = (oran: number) =>
     format.number(oran, { style: 'percent', maximumFractionDigits: 0 });
   const ad = (row: EntryRow) => row.title || tDurum('okunamadi');
-  const girisMetni = (row: EntryRow) =>
-    metin(row.checkedIn === null ? { tur: 'esikAlti' } : { tur: 'yaklasik', deger: row.checkedIn });
+  const girisSayisi = (row: EntryRow): Sayi =>
+    row.checkedIn === null ? { tur: 'esikAlti' } : { tur: 'yaklasik', deger: row.checkedIn };
   const kayitMetni = (row: EntryRow) => metin({ tur: 'yaklasik', deger: row.registered });
   return (
-    <YalinKart aria-labelledby={id} className="gap-4 lg:px-6 lg:py-5">
-      <BolumUst id={id} baslik={t('baslik')} href={href} bag={t('ayrinti')} />
+    <GrafikKarti id={id} baslik={t('baslik')} href={href} bag={t('ayrinti')}>
       {chart.rows.length === 0 ? (
-        <p className="m-0 text-lg leading-[26px] font-medium tracking-[-0.01em]">{t('bos')}</p>
+        <KartCumlesi>{t('bos')}</KartCumlesi>
       ) : (
         <>
-          <p className="m-0 text-lg leading-[26px] font-medium tracking-[-0.01em]">
+          <KartCumlesi>
             {chart.total === null
               ? t('cumleToplamsiz', { count: chart.rows.length })
               : t.rich('cumle', {
                   count: chart.rows.length,
                   total: format.number(chart.total),
-                  n: N,
+                  n: cumleSayisi,
                 })}
-          </p>
-          <Grafik
+          </KartCumlesi>
+          <IzGrafigi
             baslik={t('baslik')}
-            baslikGizli
+            gosterge={{ dolu: t('gosterge.giris'), iz: t('gosterge.kayit') }}
+            satirlar={chart.rows.map((row) => {
+              const oran = entryRate(row);
+              const yuzdesi = oran === null ? undefined : yuzde(oran);
+              return {
+                anahtar: row.id,
+                ad: ad(row),
+                deger: (
+                  <>
+                    <SayiMetni sayi={girisSayisi(row)} /> / {format.number(row.registered)}
+                  </>
+                ),
+                yuzde: yuzdesi,
+                cubuk: {
+                  iz: row.registered,
+                  dolu: row.checkedIn,
+                  etiket: t(oran === null ? 'satirOransiz' : 'satir', {
+                    title: ad(row),
+                    kayit: kayitMetni(row),
+                    giris: metin(girisSayisi(row)),
+                    oran: yuzdesi ?? '',
+                  }),
+                },
+              };
+            })}
             tablo={
               <GrafikTablosu
                 baslik={t('baslik')}
@@ -208,63 +155,14 @@ export function GirisGrafigi({
                     ad: ad(row),
                     degerler: [
                       kayitMetni(row),
-                      girisMetni(row),
+                      metin(girisSayisi(row)),
                       oran === null ? t('oranYok') : yuzde(oran),
                     ],
                   };
                 })}
               />
             }
-          >
-            <ul className="m-0 flex list-none flex-col gap-4 p-0">
-              {chart.rows.map((row) => {
-                const oran = entryRate(row);
-                const etiket = t(oran === null ? 'satirOransiz' : 'satir', {
-                  title: ad(row),
-                  kayit: kayitMetni(row),
-                  giris: girisMetni(row),
-                  oran: oran === null ? '' : yuzde(oran),
-                });
-                return (
-                  <li key={row.id} className="flex flex-col gap-1.5">
-                    <div className="flex items-baseline justify-between gap-3 text-[13px] leading-[18px]">
-                      <span className="min-w-0 truncate font-medium">{ad(row)}</span>
-                      <span className="shrink-0 text-muted-foreground tabular-nums">
-                        <SayiMetni
-                          sayi={
-                            row.checkedIn === null
-                              ? { tur: 'esikAlti' }
-                              : { tur: 'yaklasik', deger: row.checkedIn }
-                          }
-                        />{' '}
-                        / {format.number(row.registered)}
-                        {oran === null ? null : (
-                          <span className="ml-1.5 font-bold text-foreground">{yuzde(oran)}</span>
-                        )}
-                      </span>
-                    </div>
-                    <GirisIzi row={row} max={chart.max} etiket={etiket} />
-                  </li>
-                );
-              })}
-            </ul>
-            <p className="m-0 flex flex-wrap gap-4 text-xs text-muted-foreground">
-              <span className="inline-flex items-center gap-1.5">
-                <span
-                  aria-hidden="true"
-                  className="inline-block size-2.5 rounded-[3px] bg-(--veri-1)"
-                />
-                {t('gosterge.giris')}
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span
-                  aria-hidden="true"
-                  className="inline-block size-2.5 rounded-[3px] bg-(--veri-iz) ring-1 ring-border ring-inset"
-                />
-                {t('gosterge.kayit')}
-              </span>
-            </p>
-          </Grafik>
+          />
         </>
       )}
       {chart.hidden > 0 ? <Ikincil>{t('gizli', { count: chart.hidden })}</Ikincil> : null}
@@ -282,7 +180,7 @@ export function GirisGrafigi({
           })}
         </p>
       ) : null}
-    </YalinKart>
+    </GrafikKarti>
   );
 }
 
@@ -326,20 +224,19 @@ export function TalepGrafigi({
     deger: s.count,
   }));
   return (
-    <YalinKart aria-labelledby={id} className="gap-4 lg:px-6 lg:py-5">
-      <BolumUst id={id} baslik={t('baslik')} href={href} bag={t('git')} />
+    <GrafikKarti id={id} baslik={t('baslik')} href={href} bag={t('git')}>
       {c.sent === 0 ? (
-        <p className="m-0 text-lg leading-[26px] font-medium tracking-[-0.01em]">{t('bos')}</p>
+        <KartCumlesi>{t('bos')}</KartCumlesi>
       ) : (
         <>
-          <p className="m-0 text-lg leading-[26px] font-medium tracking-[-0.01em]">
+          <KartCumlesi>
             {t.rich('cumle', {
               sent: format.number(c.sent),
               accepted: format.number(countOf(c.by_status, 'accepted')),
               pending: format.number(countOf(c.by_status, 'pending')),
-              n: N,
+              n: cumleSayisi,
             })}
-          </p>
+          </KartCumlesi>
           <Grafik
             baslik={t('baslik')}
             baslikGizli
@@ -369,7 +266,7 @@ export function TalepGrafigi({
           </Grafik>
         </>
       )}
-    </YalinKart>
+    </GrafikKarti>
   );
 }
 

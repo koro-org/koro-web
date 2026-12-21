@@ -129,6 +129,7 @@ const PANEL: Readonly<Record<string, Eslem>> = {
  */
 const KURUM: readonly string[] = [
   '/kulup/[org]',
+  '/kulup/[org]/sonuclar',
   '/kulup/[org]/uyeler',
   '/kulup/[org]/profil',
   '/kulup/[org]/odemeler',

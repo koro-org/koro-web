@@ -10,7 +10,8 @@ import type { AudienceCountDTO, HomeMetricDTO } from '@/lib/api/generated/model'
  * - `enAz`: ulaşılan kitle ("en az 1.800"; dağıtım sayaçları),
  * - `oran`: 0–1 arası oran (Go üç ondalıkla verir; yalnız yüzde olarak yazılır),
  * - `esikAlti`: "10’dan az" (sayı yok),
- * - `veriYok`: sayı yok ve eşik de bilinmiyor (oransız oran, henüz koşmamış dağıtım).
+ * - `veriYok`: sayı yok ve eşik de bilinmiyor (oransız oran, henüz koşmamış dağıtım),
+ * - `gosterilmiyor`: oran var ama az kişiye dayandığı için yazılmaz ("10’dan az" yüzde sanılırdı; WEB-197).
  */
 export type Sayi =
   | { tur: 'tam'; deger: number }
@@ -18,7 +19,8 @@ export type Sayi =
   | { tur: 'enAz'; deger: number }
   | { tur: 'oran'; deger: number }
   | { tur: 'esikAlti' }
-  | { tur: 'veriYok' };
+  | { tur: 'veriYok' }
+  | { tur: 'gosterilmiyor' };
 
 export const tamSayi = (deger: number): Sayi => ({ tur: 'tam', deger });
 

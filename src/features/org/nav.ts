@@ -72,7 +72,7 @@ export type OrgNavItemKey =
 
 const TAB_HREF: Record<OrgNavTabKey, (p: OrgPanelPaths) => string> = {
   overview: (p) => p.home,
-  results: (p) => p.company.results,
+  results: (p) => p.results,
   events: (p) => p.events,
   companyCalendar: (p) => p.company.calendar,
   pipeline: (p) => p.company.pipeline,
@@ -150,6 +150,7 @@ const INQUIRIES: ItemDef = { key: 'inquiries', icon: 'inbox', tabs: ['receivedIn
 type KindNav = { items: readonly ItemDef[]; footer: readonly ItemDef[] };
 
 const HOME: ItemDef = { key: 'home', icon: 'house', tabs: ['overview'] };
+const RESULTS: ItemDef = { key: 'results', icon: 'chartColumn', tabs: ['results'] };
 const SELLER_SPONSORSHIP: ItemDef = {
   key: 'sponsorship',
   icon: 'handshake',
@@ -166,7 +167,8 @@ const SELLER_FINANCE: ItemDef = {
 
 /** 07 §3.3'teki üç tablo. Sırası menünün sırasıdır; Ayarlar altta (`footer`). */
 const ORG_NAV: Record<PanelKind, KindNav> = {
-  // Kulüp: 6 öğe + Ayarlar; ticaret kapalıyken 4 + Ayarlar. Duyurular'ın sekmeleri şirketle aynı (v1.2, WEB-196).
+  // Kulüp: 7 öğe + Ayarlar (Sonuçlar WEB-197); ticaret kapalıyken 5 + Ayarlar. Duyurular'ın sekmeleri şirketle aynı
+  // (v1.2, WEB-196).
   club: {
     items: [
       HOME,
@@ -177,6 +179,7 @@ const ORG_NAV: Record<PanelKind, KindNav> = {
         // Etkinlik yönetiminin kendi başlığı ve sekmeleri var (`etkinlikler/[etkinlik]/layout.tsx`).
         standalone: (p) => [p.events],
       },
+      RESULTS,
       { key: 'members', icon: 'users', tabs: ['members', 'pendingMembers', 'invitations'] },
       {
         key: 'posts',
@@ -201,7 +204,7 @@ const ORG_NAV: Record<PanelKind, KindNav> = {
       // Etkinlik takvimi (WEB-186; tasarım `sirket-takvim-takip` §6.1 A): Düz 8 → 9, işe alım da görür. Takip sekmesi
       // WEB-187'de eklenir (BE-286 sözleşmesi); o zamana dek tek sekme, şerit yok.
       { key: 'events', icon: 'calendar', tabs: ['companyCalendar', 'pipeline'] },
-      { key: 'results', icon: 'chartColumn', tabs: ['results'] },
+      RESULTS,
       {
         key: 'sponsorship',
         icon: 'package',
