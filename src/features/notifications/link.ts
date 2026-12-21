@@ -1,9 +1,10 @@
+import { pipelineDueHref } from '@/features/company/home/pending';
 import { clubPath } from '@/features/public/paths';
 import { LEGACY_CLUB_PATTERN, matchAppLink, type RouteContext, webRouteOf } from '@/lib/app-links';
 import { isUuid } from '@/lib/ids';
 import { isPanelKind, orgPanelPaths, type PanelKind } from '@/lib/routes';
 
-import { INGEST_SUGGESTIONS_KIND } from './kind';
+import { INGEST_SUGGESTIONS_KIND, PIPELINE_DUE_KIND, PIPELINE_KIND_PREFIX } from './kind';
 
 /**
  * Bildirimin `link_path`'i → web bağlantısı. Eşleme tek tablodadır (`@/lib/app-links`, sözleşmenin
@@ -28,18 +29,30 @@ export function orgKindLookup(
 
 /**
  * Bildirim türü (`kind`) verilirse genel org bağlantısı türün kendi ekranına daralır: `ingest.suggestions_ready`
- * (BE-210) → kulüp panelinin "Etkinlik önerileri" sayfası (WEB-092); okur o org'da kulüp üyesi değilse olağan eşleme.
+ * (BE-210) → kulüp panelinin "Etkinlik önerileri" sayfası (WEB-092); takip bildirimleri (BE-288 `pipeline.*`; Go'nun
+ * bağlantısı `/orgs/{org_id}`, takip rotası notify kataloğunda yok) → `data.item_id` varsa şirket panelinin takip kartı,
+ * `pipeline.due_steps` → bugünün takip adımları listesi (WEB-188). Okur o org'da o türün üyesi değilse olağan eşleme.
  */
 export async function notificationHref(
   linkPath: string | undefined,
   { clubSlug, ...ctx }: NotificationLinkContext,
   kind?: string,
+  data?: Readonly<Record<string, string>>,
 ): Promise<string | undefined> {
   const match = matchAppLink(linkPath);
   if (!match) return undefined;
   if (kind === INGEST_SUGGESTIONS_KIND && match.pattern === '/orgs/{org_id}') {
     const orgId = match.params.org_id!;
     if (ctx.orgKind?.(orgId) === 'club') return orgPanelPaths('club', orgId).importedEvents;
+  }
+  if (kind?.startsWith(PIPELINE_KIND_PREFIX) && match.pattern === '/orgs/{org_id}') {
+    const orgId = match.params.org_id!;
+    if (ctx.orgKind?.(orgId) === 'company') {
+      const paths = orgPanelPaths('company', orgId);
+      const itemId = data?.item_id;
+      if (itemId && isUuid(itemId)) return paths.company.pipelineItem(itemId);
+      if (kind === PIPELINE_DUE_KIND) return pipelineDueHref(paths);
+    }
   }
   if (match.pattern === LEGACY_CLUB_PATTERN) {
     const id = match.params.club_org_id;

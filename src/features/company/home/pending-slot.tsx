@@ -2,14 +2,14 @@ import { unstable_rethrow } from 'next/navigation';
 
 import type { OrgContext } from '@/features/org/server/context';
 
-import { type DeliveryPending, pendingHrefs, pendingView } from './pending';
+import { type DeliveryPending, hasCommerceTodos, pendingHrefs, pendingView } from './pending';
 import { PendingMenu, type PendingMenuState } from './pending-menu';
 import { loadCompanyHomeStats, loadCompanyHomeSummary } from './summary';
 
 /**
- * Kabuğun bekleyenler yuvası (WEB-167; sunucu bileşeni, kabukta `Suspense` içinde): şirket özetini, sonra özetin
- * dönemiyle istatistiği okur (teslim bekleyen kalemler) ve menüyü çizer. Go 403 ya da yanıtta şirket işi yok → hiçbir
- * şey. Okuma hatası (5xx/ağ) kabuğu düşürmez: özet okunamazsa menü "yüklenemedi", istatistik okunamazsa okunan satırlar
+ * Kabuğun bekleyenler yuvası (WEB-167; sunucu bileşeni, kabukta `Suspense` içinde): şirket özetini, özette ticaret
+ * işleri varsa özetin dönemiyle istatistiği okur (teslim bekleyen kalemler) ve menüyü çizer. İşe alım rolünde yalnız
+ * takip adımı gelir (WEB-188): istatistik okunmaz. Go 403 ya da yanıtta şirket işi yok → hiçbir şey. Okuma hatası (5xx/ağ) kabuğu düşürmez: özet okunamazsa menü "yüklenemedi", istatistik okunamazsa okunan satırlar
  * + "bir kısmı gösterilemedi" der; ikisinde de "bekleyen yok" demez. Oturum düşmesi ve Next sinyalleri yeniden fırlar.
  */
 export async function PendingSlot({ ctx }: { ctx: OrgContext }) {
@@ -20,12 +20,14 @@ export async function PendingSlot({ ctx }: { ctx: OrgContext }) {
     if (pendingView(summary?.todos).kind === 'gizli' || !summary) return null;
     range = summary.range;
     let delivery: DeliveryPending;
-    try {
-      const stats = await loadCompanyHomeStats(ctx.orgId, range.from, range.to);
-      delivery = stats?.sponsorship.awaiting_delivery;
-    } catch (error) {
-      unstable_rethrow(error);
-      delivery = 'hata';
+    if (hasCommerceTodos(summary.todos)) {
+      try {
+        const stats = await loadCompanyHomeStats(ctx.orgId, range.from, range.to);
+        delivery = stats?.sponsorship.awaiting_delivery;
+      } catch (error) {
+        unstable_rethrow(error);
+        delivery = 'hata';
+      }
     }
     state = pendingView(summary.todos, delivery) as PendingMenuState;
   } catch (error) {

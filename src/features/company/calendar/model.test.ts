@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { EventCardDTO } from '@/lib/api/generated/model';
+import type { PipelineCalendarEntryDTO } from '@/lib/api/generated/model';
 
 import {
   calendarHref,
@@ -17,26 +17,41 @@ import {
 const UNI = '0192f0a4-2222-7000-8000-000000000001';
 const EVENT = '0192f0a4-3333-7000-8000-000000000001';
 
-function card(over: Partial<EventCardDTO> = {}): EventCardDTO {
+type Over = Partial<PipelineCalendarEntryDTO['event']> &
+  Pick<PipelineCalendarEntryDTO, 'tracking' | 'sponsored' | 'has_open_offerings'>;
+
+function card({
+  tracking,
+  sponsored,
+  has_open_offerings,
+  ...over
+}: Over = {}): PipelineCalendarEntryDTO {
   return {
-    category: 'career',
-    display_timezone: 'Europe/Istanbul',
-    ends_at: '2026-12-15T18:00:00Z',
-    event_id: EVENT,
-    format: 'in_person',
-    org: { kind: 'club', name: 'Robotik Kulübü', org_id: UNI, slug: 'robotik' },
-    registration_mode: 'auto',
-    requires_registration: true,
-    shareable_by_others: true,
-    slug: 'kariyer-gunu',
-    starts_at: '2026-12-15T09:00:00Z',
-    status: 'published',
-    targetable: true,
-    title: 'Kariyer Günü',
-    visibility: 'public',
-    ...over,
-  } as EventCardDTO;
+    event: {
+      category: 'career',
+      ends_at: '2026-12-15T18:00:00Z',
+      event_id: EVENT,
+      format: 'in_person',
+      slug: 'kariyer-gunu',
+      starts_at: '2026-12-15T09:00:00Z',
+      status: 'published',
+      title: 'Kariyer Günü',
+      ...over,
+    },
+    host: {
+      kind: 'club',
+      name: 'Robotik Kulübü',
+      org_id: UNI,
+      slug: 'robotik',
+      university: { university_id: UNI, name: 'Boğaziçi Üniversitesi', short_name: 'BOUN' },
+    },
+    ...(tracking ? { tracking } : {}),
+    ...(sponsored !== undefined ? { sponsored } : {}),
+    ...(has_open_offerings !== undefined ? { has_open_offerings } : {}),
+  };
 }
+
+const ev = (over: Over = {}) => toCalendarEvent(card(over)).event;
 
 describe('şirket takvimi modeli (WEB-186)', () => {
   it('adres: geçersiz değerler yok sayılır, görünüm varsayılanı Ay, tarih yoksa bugün', () => {
@@ -135,24 +150,66 @@ describe('şirket takvimi modeli (WEB-186)', () => {
     expect(viewDate('liste', '2026-12-24')).toBe('2026-12');
   });
 
-  it('kart: yalnız herkese açık ve yayımlanmış/biten/iptal; gün Türkiye saatinde', () => {
-    expect(toCalendarEvent(card({ visibility: 'members' }))).toBeNull();
-    expect(toCalendarEvent(card({ visibility: 'university' }))).toBeNull();
-    expect(toCalendarEvent(card({ status: 'draft' }))).toBeNull();
-    const late = toCalendarEvent(card({ starts_at: '2026-12-15T22:30:00Z' }));
-    expect(late?.day).toBe('2026-12-16');
-    expect(toCalendarEvent(card())).toMatchObject({
+  it('takvim öğesi (WEB-188): gün Türkiye saatinde, üniversitenin kısa adı, işaretler yalnız gelirse', () => {
+    expect(ev({ starts_at: '2026-12-15T22:30:00Z' }).day).toBe('2026-12-16');
+    const plain = toCalendarEvent(card());
+    expect(plain.tracking).toBeUndefined();
+    expect(plain.event).toEqual({
       id: EVENT,
-      host: { orgId: UNI, kind: 'club', name: 'Robotik Kulübü', slug: 'robotik' },
-      targetable: true,
+      slug: 'kariyer-gunu',
+      title: 'Kariyer Günü',
+      startsAt: '2026-12-15T09:00:00Z',
+      endsAt: '2026-12-15T18:00:00Z',
+      day: '2026-12-15',
+      category: 'career',
+      format: 'in_person',
       status: 'published',
+      host: {
+        orgId: UNI,
+        kind: 'club',
+        name: 'Robotik Kulübü',
+        slug: 'robotik',
+        university: 'BOUN',
+      },
+    });
+    const marked = toCalendarEvent(
+      card({
+        sponsored: true,
+        has_open_offerings: false,
+        tracking: {
+          item_id: EVENT,
+          stage: 'negotiating',
+          assignee: { user_id: UNI, display_name: 'Ayşe K.' },
+          next_step_on: '2026-12-20',
+          overdue: true,
+        },
+      }),
+    );
+    expect(marked.event).toMatchObject({ sponsored: true, hasOpenOfferings: false });
+    expect(marked.tracking).toEqual({
+      itemId: EVENT,
+      stage: 'negotiating',
+      assignee: 'Ayşe K.',
+      nextStepOn: '2026-12-20',
+      overdue: true,
+    });
+  });
+
+  it('aşama süzgeci (WEB-188): `asama` okunur ve adreste korunur; bilinmeyen değer yok sayılır', () => {
+    expect(readCalendarParams({ asama: 'won', takipte: '1' }, '2026-12-21').filters).toEqual({
+      stage: 'won',
+      tracked: '1',
+    });
+    expect(readCalendarParams({ asama: 'kazandi' }, '2026-12-21').filters).toEqual({});
+    expect(calendarQuery({ view: 'ay', filters: { stage: 'contacted' } })).toEqual({
+      asama: 'contacted',
     });
   });
 
   it('günlere gruplama başlangıç sırasıyla; pencere dışı düşer', () => {
-    const a = toCalendarEvent(card({ event_id: 'a', starts_at: '2026-12-15T12:00:00Z' }))!;
-    const b = toCalendarEvent(card({ event_id: 'b', starts_at: '2026-12-15T08:00:00Z' }))!;
-    const out = toCalendarEvent(card({ event_id: 'c', starts_at: '2027-03-01T08:00:00Z' }))!;
+    const a = ev({ event_id: 'a', starts_at: '2026-12-15T12:00:00Z' });
+    const b = ev({ event_id: 'b', starts_at: '2026-12-15T08:00:00Z' });
+    const out = ev({ event_id: 'c', starts_at: '2027-03-01T08:00:00Z' });
     const map = groupByDay([a, b, out], ['2026-12-15', '2026-12-16']);
     expect(map.get('2026-12-15')?.map((e) => e.id)).toEqual(['b', 'a']);
     expect(map.get('2026-12-16')).toEqual([]);

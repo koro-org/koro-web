@@ -951,7 +951,7 @@ test.describe('oturumlu', () => {
       }),
     ).toBeVisible();
     // WEB-167 (v1.2): bekleyenler üst çubukta; açılır kutu klavyeyle açılır, Esc kapatır.
-    const pending = page.getByRole('button', { name: 'Bekleyenler: 3 iş', exact: true });
+    const pending = page.getByRole('button', { name: 'Bekleyenler: 4 iş', exact: true });
     await pending.focus();
     await page.keyboard.press('Enter');
     const pendingBox = page.getByRole('dialog', { name: tr.company.pending.title, exact: true });
@@ -964,6 +964,13 @@ test.describe('oturumlu', () => {
     await expect(
       pendingBox.getByRole('link', { name: 'Teslim bekleyen 1 kalem · son 30 gün', exact: true }),
     ).toHaveAttribute('href', /\/siparisler\?teslim=pending&baslangic=\d{4}-\d{2}-\d{2}&bitis=/);
+    // WEB-188: takip adımları satırı, bugünün adımları listesine.
+    await expect(
+      pendingBox.getByRole('link', { name: 'Takip: bugün 2 adım', exact: true }),
+    ).toHaveAttribute(
+      'href',
+      `/sirket/${COMPANY_ID}/etkinlikler/takip?gorunum=liste&adim=bugun&sirala=sonraki-adim`,
+    );
     await expectPageChecks(page, '/sirket/… (bekleyenler açık)');
     await page.keyboard.press('Escape');
     await expect(pendingBox).toBeHidden();

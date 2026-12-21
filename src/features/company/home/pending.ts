@@ -1,3 +1,4 @@
+import { pipelineQuery } from '@/features/company/pipeline/model';
 import { STATUS_PARAM } from '@/features/org/list';
 import { deliveryHref } from '@/features/purchases/delivery';
 import type { HomeTodoDTO, RangeDTO } from '@/lib/api/generated/model';
@@ -10,14 +11,21 @@ import { COMPANY_TODOS } from '../insights/model';
  * "Bekleyenler üst çubukta"). Saf: Go'nun yanıtlarından menünün hâli. Sayı hesaplanmaz.
  *
  * Satırlar: ödeme bekleyen sipariş ve onay bekleyen teslim (`HomeSummary.todos`, tüm tarihler) + teslim bekleyen kalem
- * (`CompanyStats.sponsorship.awaiting_delivery`, özetin dönemi; WEB-163'ün ana sayfa kartındaki bağlantının yeni yeri).
+ * (`CompanyStats.sponsorship.awaiting_delivery`, özetin dönemi; WEB-163'ün ana sayfa kartındaki bağlantının yeni yeri)
+ * + takip adımları (WEB-188, BE-287 `pipeline_due`: açık kayıtların bugün ya da önce düşen sonraki adımları, çağırana
+ * atanmış ya da sahipsiz).
  *
- * Go, şirketin iki işini aynı yetkiyle (`orders.order.list`) birlikte verir ya da hiç vermez. Bu yüzden:
- * - iki iş de yoksa (yetki yok, başka türün özeti) menü çizilmez (`gizli`);
+ * Go işleri yetki gruplarıyla verir: ticaret işleri (`orders.order.list`) birlikte gelir ya da hiç gelmez; takip adımı
+ * kendi kapısıyla (`pipeline.item.list`; işe alım rolü dahil). Bu yüzden:
+ * - hiçbir grup yoksa (yetki yok, başka türün özeti) menü çizilmez (`gizli`);
  * - bilinen her sayı 0 ise "Bekleyen işin yok." (`bos`);
- * - bir iş eksik gelirse ya da istatistik okunamadıysa okunan satırlar gösterilir ama "yok" denmez (`eksik`).
+ * - bir grubun işi eksik gelirse ya da istatistik okunamadıysa okunan satırlar gösterilir ama "yok" denmez (`eksik`).
  */
-export const PENDING_KEYS = [...COMPANY_TODOS, 'deliveries_pending'] as const;
+const COMMERCE_TODOS = COMPANY_TODOS;
+const PIPELINE_TODOS = ['pipeline_due'] as const;
+const TODO_GROUPS = [COMMERCE_TODOS, PIPELINE_TODOS] as const;
+
+export const PENDING_KEYS = [...COMMERCE_TODOS, 'deliveries_pending', ...PIPELINE_TODOS] as const;
 export type PendingKey = (typeof PENDING_KEYS)[number];
 
 export type PendingRow = { key: PendingKey; count: number; more: boolean };
@@ -34,19 +42,29 @@ export type PendingView =
   | { kind: 'dolu'; rows: PendingRow[]; eksik: boolean }
   | { kind: 'eksik' };
 
+/** Özette ticaret işleri var mı (yoksa teslim bekleyen kalem için istatistik okunmaz). */
+export const hasCommerceTodos = (todos: readonly HomeTodoDTO[] | undefined) =>
+  COMMERCE_TODOS.some((key) => todos?.some((item) => item.key === key));
+
 export function pendingView(
   todos: readonly HomeTodoDTO[] | undefined,
   delivery?: DeliveryPending,
 ): PendingView {
-  const known: PendingRow[] = COMPANY_TODOS.flatMap((key) => {
+  const rowOf = (key: (typeof TODO_GROUPS)[number][number]): PendingRow[] => {
     const todo = todos?.find((item) => item.key === key);
     return todo ? [{ key, count: todo.count, more: todo.more }] : [];
-  });
-  if (known.length === 0) return { kind: 'gizli' };
-  if (typeof delivery === 'number') {
+  };
+  const groups = TODO_GROUPS.map((group) => group.flatMap(rowOf));
+  const [commerce, pipeline] = groups as [PendingRow[], PendingRow[]];
+  if (commerce.length + pipeline.length === 0) return { kind: 'gizli' };
+  const known = [...commerce];
+  if (commerce.length > 0 && typeof delivery === 'number') {
     known.push({ key: 'deliveries_pending', count: delivery, more: false });
   }
-  const eksik = known.length < COMPANY_TODOS.length || delivery === 'hata';
+  known.push(...pipeline);
+  const eksik =
+    groups.some((rows, i) => rows.length > 0 && rows.length < TODO_GROUPS[i]!.length) ||
+    (commerce.length > 0 && delivery === 'hata');
   const rows = known.filter((row) => row.count > 0);
   if (rows.length > 0) return { kind: 'dolu', rows, eksik };
   return eksik ? { kind: 'eksik' } : { kind: 'bos' };
@@ -56,12 +74,23 @@ export function pendingView(
  * Satırların bağlantısı (WEB-163 filtreleri korunur): ödeme bekleyenler Siparişler'in "Ödeme bekleyen" sekmesine; onay
  * bekleyen teslimler tarihsiz teslim listesine (`deliveryHref(…, 'marked')`: bütün açık kalemler, Go'nun `todos`'u da
  * tarihsiz); teslim bekleyenler sayının döneminin listesine (`deliveryHref(…, 'pending', range)`: sayı ile liste
- * eşleşir).
+ * eşleşir); takip adımları Takip listesine, "bugün ya da gecikmiş" süzgeci ve sonraki adım sırasıyla (`pipelineDueHref`).
  */
 export function pendingHrefs(paths: OrgPanelPaths, range?: RangeDTO): Record<PendingKey, string> {
   return {
     orders_awaiting_payment: `${paths.company.orders}?${STATUS_PARAM}=awaiting_payment`,
     deliveries_to_confirm: deliveryHref(paths.company.orders, 'marked'),
     deliveries_pending: deliveryHref(paths.company.orders, 'pending', range),
+    pipeline_due: pipelineDueHref(paths),
   };
+}
+
+/**
+ * Bugünün takip adımları (bekleyenler satırı ve sabah bildirimi): Takip listesi, `adim=bugun` (bugün ya da gecikmiş),
+ * sonraki adım sırasıyla. Sorumlu süzgeci yok: Go'nun sayısı "benim ya da sahipsiz"dir, listenin süzgeci ikisinden
+ * birini seçer; ikisini birden gösteren liste herkesinkini de gösterir (sayı ≤ satır).
+ */
+export function pipelineDueHref(paths: OrgPanelPaths): string {
+  const query = pipelineQuery({ view: 'liste', filters: { due: 'bugun', sort: 'sonraki-adim' } });
+  return `${paths.company.pipeline}?${new URLSearchParams(query)}`;
 }

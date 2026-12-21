@@ -158,6 +158,33 @@ describe('notificationHref', () => {
     },
   );
 
+  it('pipeline.* (BE-288): data.item_id → takip kartı, sabah özeti → bugünün adımları (WEB-188)', async () => {
+    const orgKind = orgKindLookup([
+      { org_id: CLUB, org_kind: 'club' },
+      { org_id: COMPANY, org_kind: 'company' },
+    ]);
+    const href = (path: string, kind: string, data?: Record<string, string>) =>
+      notificationHref(path, { ...ctx(), orgKind }, kind, data);
+    expect(await href(`/orgs/${COMPANY}`, 'pipeline.event_cancelled', { item_id: R })).toBe(
+      `/sirket/${COMPANY}/etkinlikler/takip/${R}`,
+    );
+    expect(await href(`/orgs/${COMPANY}`, 'pipeline.event_rescheduled', { item_id: R })).toBe(
+      `/sirket/${COMPANY}/etkinlikler/takip/${R}`,
+    );
+    expect(await href(`/orgs/${COMPANY}`, 'pipeline.due_steps', { count: '3' })).toBe(
+      `/sirket/${COMPANY}/etkinlikler/takip?gorunum=liste&adim=bugun&sirala=sonraki-adim`,
+    );
+    // Biçim dışı kimlik, kimliksiz iptal, şirket olmayan ya da üye olunmayan org: olağan eşleme.
+    expect(await href(`/orgs/${COMPANY}`, 'pipeline.event_cancelled', { item_id: 'x' })).toBe(
+      `/sirket/${COMPANY}`,
+    );
+    expect(await href(`/orgs/${COMPANY}`, 'pipeline.event_cancelled')).toBe(`/sirket/${COMPANY}`);
+    expect(await href(`/orgs/${CLUB}`, 'pipeline.event_cancelled', { item_id: R })).toBe(
+      `/kulup/${CLUB}`,
+    );
+    expect(await href(`/orgs/${E}`, 'pipeline.due_steps')).toBeUndefined();
+  });
+
   it('paneli olmayan üyelik türü yok sayılır', () => {
     const orgKind = orgKindLookup([{ org_id: CLUB, org_kind: 'platform' }]);
     expect(orgKind(CLUB)).toBeUndefined();

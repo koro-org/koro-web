@@ -591,7 +591,8 @@
       "rows": {
         "orders_awaiting_payment": "Ödeme bekleyen <n>{sayi}</n> sipariş",
         "deliveries_to_confirm": "Teslimi onaylanacak <n>{sayi}</n> kalem",
-        "deliveries_pending": "Teslim bekleyen <n>{sayi}</n> kalem · son 30 gün"
+        "deliveries_pending": "Teslim bekleyen <n>{sayi}</n> kalem · son 30 gün",
+        "pipeline_due": "Takip: bugün <n>{sayi}</n> adım"
       },
       "empty": "Bekleyen işin yok.",
       "partial": "Bekleyen işlerin bir kısmı gösterilemedi.",
@@ -1089,15 +1090,13 @@
       "truncated": "Bu dönemde çok etkinlik var; üniversite ya da kategoriyle daraltın.",
       "noResults": "Bu filtrelere uyan etkinlik yok.",
       "empty": "Bu tarihlerde yayımlanmış etkinlik yok.",
-      "cancelled": "İptal edildi",
       "eventCount": "{count, plural, =0 {etkinlik yok} other {# etkinlik}}",
       "more": "+{count} daha",
       "moreLabel": "+{count} daha: {date}",
       "online": "Çevrim içi",
       "status": {
         "published": "Yayında",
-        "completed": "Bitti",
-        "cancelled": "İptal edildi"
+        "completed": "Bitti"
       },
       "noEventsDay": "Etkinlik yok",
       "noEventsPeriod": "Bu dönemde etkinlik yok.",
@@ -1115,7 +1114,9 @@
         "city": "Şehir",
         "format": "Biçim",
         "allFormats": "Tüm biçimler",
-        "tracked": "Yalnız takiptekiler"
+        "tracked": "Yalnız takiptekiler",
+        "stage": "Takip aşaması",
+        "allStages": "Tüm aşamalar"
       },
       "panel": {
         "eventPage": "Etkinlik sayfası",
@@ -1135,6 +1136,10 @@
         "audience": "Duyuru",
         "audienceHint": "Duyuru yaz sayfasının kitle adımında bu etkinliğe katılanları seçebilirsin.",
         "audienceAction": "Hedefli duyuru yaz"
+      },
+      "marks": {
+        "sponsored": "Sponsorsunuz",
+        "offerings": "Paket var"
       }
     },
     "pipeline": {
@@ -1239,15 +1244,19 @@
           "next_step_set": "{actor} sonraki adımı {date} gününe koydu.",
           "next_step_cleared": "{actor} sonraki adımın tarihini kaldırdı.",
           "note_deleted": "{actor} bir notu sildi.",
-          "order_placed": "Koro: Sipariş verildi.",
-          "order_cancelled": "Koro: Sipariş iptal edildi.",
-          "event_cancelled": "Koro: Etkinlik iptal edildi.",
-          "event_rescheduled": "Koro: Etkinliğin tarihi değişti.",
-          "assignee_left": "Koro: Sorumlu ekipten ayrıldı; kayıt sahipsiz kaldı.",
+          "order_placed": "Sipariş verildi.",
+          "order_cancelled": "Sipariş iptal edildi.",
+          "event_cancelled": "Etkinlik iptal edildi.",
+          "event_rescheduled": "Etkinliğin tarihi değişti.",
+          "assignee_left": "Sorumlu ekipten ayrıldı; kayıt sahipsiz kaldı.",
           "inquiry_sent": "{actor} kulübe iş birliği talebi gönderdi.",
-          "inquiry_answered": "Koro: Kulüp talebe yanıt verdi.",
+          "inquiry_answered": "Kulüp talebe yanıt verdi.",
+          "order_expired": "Siparişin ödeme süresi doldu.",
+          "event_rescheduled_from": "Etkinliğin tarihi değişti: {from} → {to}.",
+          "event_rescheduled_to": "Etkinliğin tarihi değişti; yeni başlangıç: {to}.",
           "other": "{actor} kaydı güncelledi."
-        }
+        },
+        "openOrder": "Siparişi aç"
       },
       "event": {
         "title": "Etkinlik",
@@ -1322,6 +1331,20 @@
         "quickNote": "Hızlı not",
         "openCard": "Takip kartını aç",
         "trackedAs": "Takipte: {stage}"
+      },
+      "overdueStep": "Adım gecikti",
+      "export": {
+        "action": "Excel’e aktar (CSV)",
+        "pending": "Hazırlanıyor…",
+        "rateLimited": "Saatte en çok 5 kez dışa aktarabilirsin. Biraz sonra yeniden dene."
+      },
+      "orders": {
+        "title": "Siparişler",
+        "none": "Bu kayda bağlı sipariş yok.",
+        "orderNo": "Sipariş {no}",
+        "paidHint": "Bu kayda bağlı sipariş ödendi. Kaydı Anlaşıldı olarak işaretlemek ister misin?",
+        "markWon": "Anlaşıldı olarak işaretle",
+        "markingWon": "İşaretleniyor…"
       }
     }
   },
@@ -3892,7 +3915,8 @@
       "event_not_trackable": "Bu etkinlik takibe alınamaz (taslak ya da iptal edilmiş).",
       "host_not_trackable": "Bu kurum takibe alınamaz.",
       "item_exists": "Bu etkinlik zaten takipte.",
-      "lost_reason_stage": "Vazgeçme nedeni yalnız Vazgeçildi aşamasında seçilir."
+      "lost_reason_stage": "Vazgeçme nedeni yalnız Vazgeçildi aşamasında seçilir.",
+      "export_too_large": "2000’den fazla kayıt var; süzgeci daraltıp yeniden dene."
     }
   },
   "errorPages": {

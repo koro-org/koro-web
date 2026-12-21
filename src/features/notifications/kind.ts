@@ -15,3 +15,11 @@ export function isSecurityNotification(kind: string): boolean {
  * (`notificationHref`, WEB-092).
  */
 export const INGEST_SUGGESTIONS_KIND = 'ingest.suggestions_ready';
+
+/**
+ * Şirketin takip bildirimleri (BE-288: `pipeline.event_cancelled`, `pipeline.event_rescheduled`, `pipeline.due_steps`;
+ * yalnız uygulama içi). Go bağlantısı genel org yolu; web kaydı `data.item_id`'den, sabah özetini takip listesinden
+ * açar (`notificationHref`, WEB-188).
+ */
+export const PIPELINE_KIND_PREFIX = 'pipeline.';
+export const PIPELINE_DUE_KIND = 'pipeline.due_steps';

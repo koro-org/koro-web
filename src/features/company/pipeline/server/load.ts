@@ -19,7 +19,6 @@ import {
   type PipelineFilters,
   pipelineListParams,
 } from '../model';
-import type { TrackingSummary } from '../tracking';
 
 /**
  * Pano verisi (WEB-187): açık aşamalar sonraki adım sırasıyla (`counts=true`: sütun sayaçları, aşama süzgeci hariç
@@ -63,30 +62,4 @@ export async function loadAssignees(orgId: string): Promise<Assignee[]> {
     getListOrgMembersUrl(orgId, { status: 'active', limit: 100 }),
   );
   return toAssignees(page.items);
-}
-
-/** Takvim için en çok okunan sayfa (× 100 kayıt). */
-const TRACKED_MAX_PAGES = 5;
-
-/**
- * Takvimdeki etkinliklerin takip özeti (etkinlik kimliği → kayıt): yan paneldeki Takip bloğu, "Yalnız takiptekiler"
- * süzgeci ve çipteki aşama işareti. BE-287'nin `listCompanyCalendar`'ı gelince (WEB-188) bu okuma kalkar, özet takvim
- * yanıtında gelir. Sayfa sınırı aşılırsa eksik özet zararsızdır: panel kaydı yine bulur (409 → `event_id` okuması).
- */
-export async function loadTrackedEvents(orgId: string): Promise<Record<string, TrackingSummary>> {
-  const out: Record<string, TrackingSummary> = {};
-  let cursor: string | undefined;
-  for (let n = 0; n < TRACKED_MAX_PAGES; n++) {
-    const page = await fetchMine<listPipelineItemsResponse>(
-      getListPipelineItemsUrl(orgId, { limit: 100, ...(cursor ? { cursor } : {}) }),
-    );
-    for (const item of page.items) {
-      const eventId = item.event?.event_id;
-      if (eventId) out[eventId] = { itemId: item.item_id, stage: item.stage };
-    }
-    const next = page.next_cursor || undefined;
-    if (!next || next === cursor) break;
-    cursor = next;
-  }
-  return out;
 }

@@ -5,6 +5,7 @@ import { FilterAutoSubmit } from '@/components/koro/filter-auto-submit';
 import { panelEtiketClassName, panelSecimClassName } from '@/components/koro/panel/sayfa';
 import { buttonVariants } from '@/components/ui/button';
 import { fieldClasses } from '@/components/ui/field';
+import { PIPELINE_STAGES, STAGE_PARAM } from '@/features/company/pipeline/model';
 import { EVENT_CATEGORIES, EVENT_FORMATS } from '@/features/events/filters';
 import {
   CATEGORY_PARAM,
@@ -15,10 +16,8 @@ import {
   UNIVERSITY_PARAM,
 } from '@/features/public/list-filters';
 import { Link } from '@/i18n/navigation';
-import {
-  listEventsQueryCityMax,
-  listEventsQueryQMax,
-} from '@/lib/api/generated/zod/events/events.zod';
+import { listEventsQueryQMax } from '@/lib/api/generated/zod/events/events.zod';
+import { listCompanyCalendarQueryCityMax } from '@/lib/api/generated/zod/pipeline/pipeline.zod';
 import { cn } from '@/lib/utils';
 
 import { type CalendarFilters, hasFilters, TRACKED_PARAM } from '../model';
@@ -30,10 +29,10 @@ const textClassName = cn(
 
 /**
  * Takvimin süzgeci (WEB-186; tasarım §6.2, panelin tek satır süzgeç kalıbı): Üniversite, Kategori (seçince hemen
- * uygulanır), Kulüp adı; "Daha fazla" altında Şehir ve Biçim. Bilinçli GET süzgeci (sunucu bileşeni, JS'siz çalışır;
- * `architecture.test.ts` izin listesi): değerler herkese açık etkinlik ölçütleridir (kişisel veri yok). Görünüm ve tarih
- * gizli alanla korunur. "Yalnız takiptekiler" (WEB-187) onay kutusu: işaretlenince hemen uygulanır; Go'ya gitmez,
- * sayfa şirketin takip kayıtlarıyla süzer.
+ * uygulanır), Kulüp adı; "Daha fazla" altında Şehir, Biçim ve takip Aşaması (WEB-188). Bilinçli GET süzgeci (sunucu
+ * bileşeni, JS'siz çalışır; `architecture.test.ts` izin listesi): değerler herkese açık etkinlik ölçütleri ve sabit
+ * aşama kodlarıdır (kişisel veri yok). Görünüm ve tarih gizli alanla korunur. "Yalnız takiptekiler" (WEB-187) onay
+ * kutusu işaretlenince hemen uygulanır; ikisini de Go süzer (`listCompanyCalendar` `tracked`, `stage`).
  */
 export function CalendarFilter({
   filters,
@@ -50,8 +49,9 @@ export function CalendarFilter({
 }) {
   const t = useTranslations('company.calendar.filter');
   const tEvents = useTranslations('events');
+  const tStages = useTranslations('company.pipeline.stages');
   const filtered = hasFilters(filters);
-  const moreOpen = Boolean(filters.city || filters.format);
+  const moreOpen = Boolean(filters.city || filters.format || filters.stage);
   return (
     <form
       key={JSON.stringify(filters)}
@@ -156,7 +156,7 @@ export function CalendarFilter({
               type="text"
               name={CITY_PARAM}
               defaultValue={filters.city ?? ''}
-              maxLength={listEventsQueryCityMax}
+              maxLength={listCompanyCalendarQueryCityMax}
               autoComplete="off"
               className={textClassName}
             />
@@ -176,6 +176,25 @@ export function CalendarFilter({
               {EVENT_FORMATS.map((format) => (
                 <option key={format} value={format}>
                   {tEvents(`formats.${format}`)}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <label htmlFor="takvim-asama" className={panelEtiketClassName}>
+              {t('stage')}
+            </label>
+            <select
+              id="takvim-asama"
+              name={STAGE_PARAM}
+              defaultValue={filters.stage ?? ''}
+              data-auto-submit=""
+              className={panelSecimClassName}
+            >
+              <option value="">{t('allStages')}</option>
+              {PIPELINE_STAGES.map((stage) => (
+                <option key={stage} value={stage}>
+                  {tStages(stage)}
                 </option>
               ))}
             </select>

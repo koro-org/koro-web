@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  CalendarClockIcon,
   CircleAlertIcon,
   ClipboardCheckIcon,
   ClockIcon,
@@ -24,6 +25,7 @@ const SIMGE = {
   orders_awaiting_payment: WalletIcon,
   deliveries_to_confirm: ClipboardCheckIcon,
   deliveries_pending: PackageIcon,
+  pipeline_due: CalendarClockIcon,
 };
 
 const N = (chunks: ReactNode) => <strong className="font-semibold tabular-nums">{chunks}</strong>;

@@ -13,7 +13,10 @@ import {
   getGetClubResponseMock,
 } from '@/lib/api/generated/endpoints/directory/directory.msw';
 import type { TrackingSummary } from '@/features/company/pipeline/tracking';
-import { getListOrgOrdersMockHandler } from '@/lib/api/generated/endpoints/orders/orders.msw';
+import {
+  getGetEventMockHandler,
+  getGetEventResponseMock,
+} from '@/lib/api/generated/endpoints/events/events.msw';
 import tr from '@/messages/tr.json';
 import { server } from '@/test/msw';
 import { renderWithProviders } from '@/test/render';
@@ -35,14 +38,20 @@ function event(n: number, over: Partial<CalendarEvent> = {}): CalendarEvent {
     title: `Etkinlik ${n}`,
     startsAt: `2026-12-15T0${n}:00:00Z`,
     endsAt: `2026-12-15T1${n}:00:00Z`,
-    timeZone: 'Europe/Istanbul',
     day: '2026-12-15',
     category: 'career',
     format: 'in_person',
     city: 'İstanbul',
     status: 'published',
-    host: { orgId: CLUB, kind: 'club', name: 'Robotik Kulübü', slug: 'robotik' },
-    targetable: true,
+    host: {
+      orgId: CLUB,
+      kind: 'club',
+      name: 'Robotik Kulübü',
+      slug: 'robotik',
+      university: 'Boğaziçi',
+    },
+    sponsored: false,
+    hasOpenOfferings: true,
     ...over,
   };
 }
@@ -54,11 +63,14 @@ function renderCalendar({
   events = EVENTS,
   selectedId,
   tracking = {},
+  targetable = true,
 }: {
   admin?: boolean;
   events?: CalendarEvent[];
   selectedId?: string;
   tracking?: Record<string, TrackingSummary>;
+  /** Panelin `getEvent` okumasının `targetable`'ı (duyuru kısayolu). */
+  targetable?: boolean;
 } = {}) {
   const window = calendarWindow('ay', '2026-12-01', TODAY);
   server.use(
@@ -85,7 +97,13 @@ function renderCalendar({
       })),
       next_cursor: undefined,
     }),
-    getListOrgOrdersMockHandler({ items: [], next_cursor: undefined }),
+    getGetEventMockHandler(() =>
+      getGetEventResponseMock({
+        summary: 'Kariyer söyleşisi',
+        location_name: 'Albert Long Hall',
+        targetable,
+      }),
+    ),
   );
   return renderWithProviders(
     <>
@@ -167,7 +185,12 @@ describe('şirket takvimi (WEB-186)', () => {
     expect(within(dialog).getByText(T.panel.unclaimed)).toBeTruthy();
     expect(within(dialog).getByRole('heading', { name: T.panel.sponsorship })).toBeTruthy();
     expect(await within(dialog).findByRole('link', { name: 'Stant paketi' })).toBeTruthy();
-    expect(within(dialog).getByRole('link', { name: T.panel.audienceAction })).toBeTruthy();
+    expect(await within(dialog).findByRole('link', { name: T.panel.audienceAction })).toBeTruthy();
+    // Takvim yanıtında olmayan özet ve mekân panelin `getEvent` okumasından (WEB-188).
+    expect(within(dialog).getByText('Kariyer söyleşisi')).toBeTruthy();
+    expect(within(dialog).getByText('Albert Long Hall, İstanbul')).toBeTruthy();
+    // Sponsor değil: "siparişiniz var" bağlantısı yok.
+    expect(within(dialog).queryByRole('link', { name: T.panel.ordered })).toBeNull();
     // Takip bloğu (WEB-187): kayıt yok → "Takibe al".
     expect(
       within(dialog).getByRole('heading', { name: tr.company.pipeline.tracking.title }),
@@ -184,7 +207,11 @@ describe('şirket takvimi (WEB-186)', () => {
 
   it('işe alım rolünde Sponsorluk bloğu yok; hedeflenemeyen etkinlikte duyuru kısayolu yok', async () => {
     let browsed = false;
-    renderCalendar({ admin: false, events: [event(1, { targetable: false })] });
+    renderCalendar({
+      admin: false,
+      targetable: false,
+      events: [event(1, { sponsored: undefined, hasOpenOfferings: undefined } as never)],
+    });
     server.use(
       http.get('*/api/v1/offerings', () => {
         browsed = true;
@@ -195,8 +222,53 @@ describe('şirket takvimi (WEB-186)', () => {
     await user.click(within(screen.getByRole('grid')).getByRole('link', { name: /Etkinlik 1/ }));
     const dialog = await screen.findByRole('dialog', { name: 'Etkinlik 1' });
     expect(await within(dialog).findByText('Boğaziçi Üniversitesi')).toBeTruthy();
+    expect(await within(dialog).findByText('Kariyer söyleşisi')).toBeTruthy();
     expect(within(dialog).queryByRole('heading', { name: T.panel.sponsorship })).toBeNull();
     expect(within(dialog).queryByRole('link', { name: T.panel.audienceAction })).toBeNull();
+    expect(browsed).toBe(false);
+  });
+
+  it('işaretler (WEB-188): sponsor çipte el sıkışma, kartta "Sponsorsunuz", "Paket var", aşama ve gecikmiş adım', () => {
+    renderCalendar({
+      events: [
+        event(1, { sponsored: true, hasOpenOfferings: true }),
+        event(2, { hasOpenOfferings: false }),
+      ],
+      tracking: {
+        [EVENTS[1]!.id]: { itemId: EVENTS[1]!.id, stage: 'contacted', overdue: true },
+      },
+    });
+    const cell = screen.getByRole('grid').querySelector<HTMLElement>('td[data-day="2026-12-15"]')!;
+    expect(within(cell).getByRole('link', { name: /Etkinlik 1.*Sponsorsunuz/ })).toBeTruthy();
+    expect(
+      within(cell).getByRole('link', { name: /Etkinlik 2.*Takipte: Talep iletildi/ }),
+    ).toBeTruthy();
+    // Dar ekranın gün listesi (aynı DOM'da): kart çipleri.
+    const [first, second] = screen.getAllByRole('article');
+    expect(within(first!).getByText(T.marks.sponsored)).toBeTruthy();
+    expect(within(first!).getByText(T.marks.offerings)).toBeTruthy();
+    expect(within(first!).getByText('Robotik Kulübü · Boğaziçi · İstanbul')).toBeTruthy();
+    expect(within(second!).queryByText(T.marks.offerings)).toBeNull();
+    expect(within(second!).getByText(tr.company.pipeline.stages.contacted)).toBeTruthy();
+    expect(within(second!).getByText(tr.company.pipeline.overdueStep)).toBeTruthy();
+  });
+
+  it('Sponsorluk bloğu takvim işaretinden: sponsorsa sipariş bağlantısı, paket yoksa paketler okunmaz', async () => {
+    let browsed = false;
+    renderCalendar({ events: [event(1, { sponsored: true, hasOpenOfferings: false })] });
+    server.use(
+      http.get('*/api/v1/offerings', () => {
+        browsed = true;
+        return HttpResponse.json({ items: [] });
+      }),
+    );
+    const user = userEvent.setup();
+    await user.click(within(screen.getByRole('grid')).getByRole('link', { name: /Etkinlik 1/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'Etkinlik 1' });
+    expect(within(dialog).getByRole('link', { name: T.panel.ordered }).getAttribute('href')).toBe(
+      `/sirket/${ORG}/siparisler?etkinlik=${EVENTS[0]!.id}`,
+    );
+    expect(within(dialog).getByText(T.panel.noOfferings)).toBeTruthy();
     expect(browsed).toBe(false);
   });
 

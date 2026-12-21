@@ -1,4 +1,10 @@
 import { addDays, dayKey } from '@/components/koro/dates';
+import {
+  PIPELINE_STAGES,
+  type PipelineStage,
+  STAGE_PARAM,
+} from '@/features/company/pipeline/model';
+import { type TrackingSummary, trackingOf } from '@/features/company/pipeline/tracking';
 import { EVENT_CATEGORIES, EVENT_FORMATS } from '@/features/events/filters';
 import { enumParam, type SearchParams } from '@/features/org/list';
 import {
@@ -12,18 +18,20 @@ import {
   SEARCH_MIN_LENGTH,
   UNIVERSITY_PARAM,
 } from '@/features/public/list-filters';
-import type { EventCardDTO, ListEventsCategory, ListEventsFormat } from '@/lib/api/generated/model';
-import {
-  listEventsQueryCityMax,
-  listEventsQueryQMax,
-} from '@/lib/api/generated/zod/events/events.zod';
+import type {
+  ListCompanyCalendarCategory,
+  ListCompanyCalendarFormat,
+  PipelineCalendarEntryDTO,
+} from '@/lib/api/generated/model';
+import { listEventsQueryQMax } from '@/lib/api/generated/zod/events/events.zod';
+import { listCompanyCalendarQueryCityMax } from '@/lib/api/generated/zod/pipeline/pipeline.zod';
 
 /**
  * Şirket paneli etkinlik takvimi (WEB-186; tasarım `docs/design/sirket-takvim-takip-2026-12-21.md` §6.2). Saf: adres
  * okuma, görünüm penceresi (ay 42 gün, hafta 7 gün, liste ayın günleri), günlere gruplama ve gezinme adresleri. Günler
- * Türkiye saatinde (`listEvents`'in `YYYY-MM-DD` yorumu da Europe/Istanbul). Veri bugünkü `listEvents`'ten gelir
- * (yalnız yayımlanmış ve herkese açık etkinlikler); BE-287'nin `listCompanyCalendar`'ı gelince kaynak değişir, görünüm
- * kalır.
+ * Türkiye saatinde (`listCompanyCalendar`'ın `from`/`to` yorumu da Europe/Istanbul). Veri WEB-188'den beri tek uçtan:
+ * BE-287 `listCompanyCalendar` (kulüp ve üniversitelerin herkese açık, yayımlanmış ya da bitmiş etkinlikleri; takip
+ * işareti, yöneticide sponsor ve paket işaretleri).
  */
 export const CALENDAR_TIME_ZONE = 'Europe/Istanbul';
 
@@ -31,7 +39,7 @@ export const CALENDAR_TIME_ZONE = 'Europe/Istanbul';
 export const VIEW_PARAM = 'gorunum';
 export const CALENDAR_DATE_PARAM = 'tarih';
 export const SELECTED_PARAM = 'secili';
-/** "Yalnız takiptekiler" (WEB-187): şirketin takip kaydı olan etkinlikler. */
+/** "Yalnız takiptekiler" (WEB-187): şirketin takip kaydı olan etkinlikler (WEB-188: Go süzer, `tracked=true`). */
 export const TRACKED_PARAM = 'takipte';
 
 export const CALENDAR_VIEWS = ['ay', 'hafta', 'liste'] as const;
@@ -40,15 +48,20 @@ export type CalendarView = (typeof CALENDAR_VIEWS)[number];
 /** Gün hücresinde gösterilen en çok etkinlik; fazlası "+N daha". */
 export const CELL_LIMIT = 3;
 
-/** Takvim süzgeçleri (Go `listEvents` alanları; `club` kulüp adı, sunucuda org kimliklerine çevrilir). */
+/**
+ * Takvim süzgeçleri (Go `listCompanyCalendar` alanları; `club` kulüp adı, sunucuda düzenleyen org kimliklerine
+ * çevrilir: `host_org_id`). Aşama süzgeci yalnız takipteki etkinlikleri getirir (Go `stage`).
+ */
 export type CalendarFilters = {
   university_id?: string;
   club?: string;
-  category?: ListEventsCategory;
-  format?: ListEventsFormat;
+  category?: ListCompanyCalendarCategory;
+  format?: ListCompanyCalendarFormat;
   city?: string;
-  /** Yalnız takiptekiler (WEB-187; Go'ya gitmez, sayfa takip özetiyle süzer). */
+  /** Yalnız takiptekiler (Go `tracked=true`). */
   tracked?: '1';
+  /** Takip aşaması (Go `stage`; yalnız takiptekiler). */
+  stage?: PipelineStage;
 };
 
 /** Süzgeç alanı → adres parametresi. */
@@ -59,6 +72,7 @@ export const CALENDAR_FILTER_PARAMS = {
   format: FORMAT_PARAM,
   city: CITY_PARAM,
   tracked: TRACKED_PARAM,
+  stage: STAGE_PARAM,
 } as const satisfies Record<keyof CalendarFilters, string>;
 
 export type CalendarParams = {
@@ -103,8 +117,9 @@ export function readCalendarParams(search: SearchParams, today: string): Calenda
       club: filterText(search, CLUB_PARAM, { min: SEARCH_MIN_LENGTH, max: listEventsQueryQMax }),
       category: enumParam(search, CATEGORY_PARAM, EVENT_CATEGORIES),
       format: enumParam(search, FORMAT_PARAM, EVENT_FORMATS),
-      city: filterText(search, CITY_PARAM, { max: listEventsQueryCityMax }),
+      city: filterText(search, CITY_PARAM, { max: listCompanyCalendarQueryCityMax }),
       tracked: enumParam(search, TRACKED_PARAM, ['1'] as const),
+      stage: enumParam(search, STAGE_PARAM, PIPELINE_STAGES),
     }),
     ...(selected && UUID.test(selected) ? { selected } : {}),
   };
@@ -177,58 +192,60 @@ export function calendarWindow(view: CalendarView, anchor: string, today: string
   return { from: gridStart, to: addDays(gridStart, 41), days: range(gridStart, 42), ...nav };
 }
 
-/** Takvimde gösterilen etkinlik (izin listesi; kişisel veri yok: katılımcı, kayıt sayısı, kapak yok). */
+/**
+ * Takvimde gösterilen etkinlik (izin listesi; kişisel veri yok: katılımcı, kayıt sayısı yok). Saatler Türkiye saatiyle
+ * yazılır (takvim uçu etkinliğin kendi saat dilimini vermez; ızgara da Türkiye günleridir).
+ */
 export type CalendarEvent = {
   id: string;
   slug: string;
   title: string;
-  summary?: string;
   startsAt: string;
   endsAt: string;
-  /** Etkinliğin saat dilimi (saatler bununla yazılır). */
-  timeZone: string;
   /** Başlangıç günü, Türkiye saatinde (ızgaradaki yeri). */
   day: string;
   category: string;
-  format: EventCardDTO['format'];
+  format: string;
   city?: string;
-  locationName?: string;
-  status: 'published' | 'completed' | 'cancelled';
-  host: { orgId: string; kind: string; name: string; slug: string };
-  /** Go'nun `targetable` bayrağı (03 k16): şirket kitle tanımında bu etkinliği adlandırabilir. */
-  targetable: boolean;
+  status: 'published' | 'completed';
+  host: { orgId: string; kind: string; name: string; slug?: string; university?: string };
+  /** Yalnız yöneticide gelir (recruiter'da alan yok): şirketin bu etkinlikte canlı siparişi var. */
+  sponsored?: boolean;
+  /** Yalnız yöneticide gelir: pazaryerinde bu etkinliğin satıştaki paketi var. */
+  hasOpenOfferings?: boolean;
 };
 
-const SHOWN_STATUSES: readonly string[] = ['published', 'completed', 'cancelled'];
-
-/**
- * Takvim kartı. Yalnız **herkese açık** ve yayımlanmış (biten, iptal edilen dahil) etkinlik: oturumlu okuma üyesi
- * olunan kulübün `members`/`university` etkinliğini de döndürebilir, şirket takvimine girmez (tasarım §3.3).
- */
-export function toCalendarEvent(dto: EventCardDTO): CalendarEvent | null {
-  if (dto.visibility !== 'public' || !SHOWN_STATUSES.includes(dto.status)) return null;
-  return {
+/** Takvim yanıtının bir öğesi → etkinlik ve (varsa) takip özeti. Go yalnız gösterilecekleri verir. */
+export function toCalendarEvent(entry: PipelineCalendarEntryDTO): {
+  event: CalendarEvent;
+  tracking?: TrackingSummary;
+} {
+  const { event: dto, host } = entry;
+  const university = host.university;
+  const event: CalendarEvent = {
     id: dto.event_id,
     slug: dto.slug,
     title: dto.title,
-    ...(dto.summary ? { summary: dto.summary } : {}),
     startsAt: dto.starts_at,
     endsAt: dto.ends_at,
-    timeZone: dto.display_timezone,
     day: dayKey(dto.starts_at, CALENDAR_TIME_ZONE),
     category: dto.category,
     format: dto.format,
     ...(dto.city ? { city: dto.city } : {}),
-    ...(dto.location_name ? { locationName: dto.location_name } : {}),
-    status: dto.status as CalendarEvent['status'],
+    status: dto.status,
     host: {
-      orgId: dto.org.org_id,
-      kind: dto.org.kind,
-      name: dto.org.name,
-      slug: dto.org.slug,
+      orgId: host.org_id,
+      kind: host.kind,
+      name: host.name,
+      ...(host.slug ? { slug: host.slug } : {}),
+      ...(university ? { university: university.short_name ?? university.name } : {}),
     },
-    targetable: dto.targetable,
+    ...(entry.sponsored !== undefined ? { sponsored: entry.sponsored } : {}),
+    ...(entry.has_open_offerings !== undefined
+      ? { hasOpenOfferings: entry.has_open_offerings }
+      : {}),
   };
+  return { event, ...(entry.tracking ? { tracking: trackingOf(entry.tracking) } : {}) };
 }
 
 /** Günlere gruplama (yalnız `days` içindekiler; gün içinde başlangıç sırası). Çok günlü etkinlik başladığı günde. */

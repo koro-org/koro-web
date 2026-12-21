@@ -1,7 +1,10 @@
 import { http, HttpResponse } from 'msw';
 
+import { dayKey } from '@/components/koro/dates';
 import type {
+  PipelineCalendarEntryDTO,
   PipelineItemDTO,
+  PipelineOrderDTO,
   PipelineStageCountsDTO,
   PipelineTimelineEntryDTO,
 } from '@/lib/api/generated/model';
@@ -11,8 +14,32 @@ import type {
  * kayıt ETag'i `updated_at`'tir (PATCH `If-Match` ister: yoksa 428, eskiyse 412). Başta tek kayıt var ("Yapay Zekâ
  * Paneli", Talep iletildi, sonraki adımı gecikmiş): pano ve kart ayrıntısı (rota envanterinde kayıt kimliği olarak
  * şirketin kimliği verilir, `e2e/routes.ts`) boş açılmasın. Takvimdeki etkinlikler "Takibe al" ile eklenir.
+ *
+ * WEB-188: takvim ucu (`…/pipeline/calendar`: pencere Türkiye günleri, takip işareti kayıtlardan, `tracked`/`stage`
+ * süzgeçleri; ilk etkinlikte "Paket var", ikincide "Sponsorsunuz"), CSV dışa aktarma (`…/pipeline/export`, sunucu
+ * dosya adıyla) ve başlangıç kaydında ödenmiş sipariş + Koro'nun sipariş satırı.
  */
-type Event = { event_id: string; slug: string; title: string; starts_at: string; ends_at: string };
+type Event = {
+  event_id: string;
+  slug: string;
+  title: string;
+  starts_at: string;
+  ends_at: string;
+  category?: string;
+  format?: string;
+  city?: string;
+};
+/** Sabit sipariş (başlangıç kaydına bağlı, ödenmiş): kartta Siparişler ve "Anlaşıldı" önerisi. */
+export const PIPELINE_ORDER: PipelineOrderDTO = {
+  order_id: '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7f02',
+  order_no: 'KR8F2K',
+  status: 'paid',
+  total_amount: 1500000,
+  currency: 'TRY',
+  placed_at: '2026-11-25T09:00:00Z',
+};
+/** Taklidin dışa aktarma dosyasının adı (Go `koro-takip-YYYY-MM-DD.csv`). */
+export const EXPORT_FILE_NAME = 'koro-takip-2026-12-21.csv';
 type Me = { user_id: string; first_name: string; last_name: string };
 type Host = { org_id: string; kind: 'club'; name: string; slug: string };
 
@@ -75,6 +102,7 @@ export function pipelineHandlers({
       format: 'in_person',
       city: 'İstanbul',
     },
+    orders: [PIPELINE_ORDER],
     last_activity_at: tick(),
     created_at: '2026-11-20T09:00:00Z',
     updated_at: '2026-11-20T09:00:00Z',
@@ -82,6 +110,18 @@ export function pipelineHandlers({
   items.set(seed.item_id, seed);
   activity(seed.item_id, 'created', undefined, 'interested');
   activity(seed.item_id, 'stage_changed', 'interested', 'contacted');
+  timelines.set(seed.item_id, [
+    {
+      entry_id: newId('0b8f7a52'),
+      type: 'activity',
+      kind: 'order_placed',
+      ref: { kind: 'order', id: PIPELINE_ORDER.order_id },
+      system: true,
+      can_delete: false,
+      created_at: tick(),
+    },
+    ...(timelines.get(seed.item_id) ?? []),
+  ]);
 
   const etag = (item: PipelineItemDTO) => `"${item.updated_at}"`;
   const json = (item: PipelineItemDTO, status = 200) =>
@@ -97,7 +137,68 @@ export function pipelineHandlers({
       { status, headers: { 'content-type': 'application/problem+json' } },
     );
 
+  const calendarEntry = (event: Event, index: number): PipelineCalendarEntryDTO => {
+    const item = [...items.values()].find((i) => i.event?.event_id === event.event_id);
+    return {
+      event: {
+        event_id: event.event_id,
+        slug: event.slug,
+        title: event.title,
+        status: 'published',
+        starts_at: event.starts_at,
+        ends_at: event.ends_at,
+        category: event.category ?? 'career',
+        format: event.format ?? 'in_person',
+        ...(event.city ? { city: event.city } : {}),
+      },
+      host,
+      ...(item
+        ? {
+            tracking: {
+              item_id: item.item_id,
+              stage: item.stage,
+              overdue: item.overdue,
+              ...(item.assignee ? { assignee: item.assignee } : {}),
+              ...(item.next_step_on ? { next_step_on: item.next_step_on } : {}),
+            },
+          }
+        : {}),
+      sponsored: index === 1,
+      has_open_offerings: index === 0,
+    };
+  };
+
   return [
+    http.get(`*/api/v1/orgs/${companyId}/pipeline/calendar`, ({ request }) => {
+      const query = new URL(request.url).searchParams;
+      const from = query.get('from') ?? '';
+      const to = query.get('to') ?? '';
+      const stages = query.getAll('stage');
+      const tracked = query.get('tracked') === 'true' || stages.length > 0;
+      const entries = events
+        .map(calendarEntry)
+        .filter((entry) => {
+          const day = dayKey(entry.event.starts_at, 'Europe/Istanbul');
+          return (
+            (!from || day >= from) &&
+            (!to || day <= to) &&
+            (!tracked || entry.tracking) &&
+            (stages.length === 0 || stages.includes(entry.tracking?.stage ?? ''))
+          );
+        })
+        .sort((a, b) => a.event.starts_at.localeCompare(b.event.starts_at));
+      return HttpResponse.json({ from, to, truncated: false, items: entries });
+    }),
+    http.get(`*/api/v1/orgs/${companyId}/pipeline/export`, () => {
+      const rows = [...items.values()].map((i) => `${i.event?.title ?? i.host.name};${i.stage}`);
+      return new HttpResponse(`\uFEFFEtkinlik;Aşama\r\n${rows.join('\r\n')}\r\n`, {
+        headers: {
+          'Content-Type': 'text/csv; charset=utf-8',
+          'Content-Disposition': `attachment; filename="${EXPORT_FILE_NAME}"`,
+          'Cache-Control': 'no-store',
+        },
+      });
+    }),
     http.get(base, ({ request }) => {
       const query = new URL(request.url).searchParams;
       const stages = query.getAll('stage');

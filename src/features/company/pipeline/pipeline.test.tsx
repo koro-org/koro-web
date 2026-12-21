@@ -13,6 +13,7 @@ import { problem, server } from '@/test/msw';
 import { renderWithProviders } from '@/test/render';
 
 import { ItemDetail } from './components/item-detail';
+import { EXPORT_FALLBACK_NAME, PipelineExport } from './components/pipeline-export';
 import { PipelineBoard } from './components/pipeline-board';
 import { TrackingBlock } from './components/tracking-block';
 import type { TrackingSummary } from './tracking';
@@ -206,7 +207,9 @@ describe('takvim yan panelinde Takip bloğu (WEB-187)', () => {
     expect(screen.getByText(T.tracking.startHint)).toBeTruthy();
     await user.click(screen.getByRole('button', { name: T.tracking.start }));
     await waitFor(() =>
-      expect(onChange).toHaveBeenCalledWith({ itemId: item.item_id, stage: 'interested' }),
+      expect(onChange).toHaveBeenCalledWith(
+        expect.objectContaining({ itemId: item.item_id, stage: 'interested' }),
+      ),
     );
     expect(created).toEqual({ event_id: EVENT });
     expect(idempotency).toBeTruthy();
@@ -220,7 +223,9 @@ describe('takvim yan panelinde Takip bloğu (WEB-187)', () => {
     await user.selectOptions(stage, 'contacted');
     await user.click(screen.getByRole('button', { name: T.fields.save }));
     await waitFor(() =>
-      expect(onChange).toHaveBeenLastCalledWith({ itemId: item.item_id, stage: 'contacted' }),
+      expect(onChange).toHaveBeenLastCalledWith(
+        expect.objectContaining({ itemId: item.item_id, stage: 'contacted' }),
+      ),
     );
   });
 
@@ -240,7 +245,9 @@ describe('takvim yan panelinde Takip bloğu (WEB-187)', () => {
     );
     await user.click(screen.getByRole('button', { name: T.tracking.start }));
     await waitFor(() =>
-      expect(onChange).toHaveBeenCalledWith({ itemId: item.item_id, stage: 'negotiating' }),
+      expect(onChange).toHaveBeenCalledWith(
+        expect.objectContaining({ itemId: item.item_id, stage: 'negotiating' }),
+      ),
     );
   });
 });
@@ -347,5 +354,192 @@ describe('takip kartı ayrıntısı (WEB-187)', () => {
     await waitFor(() => expect(navigationMock.router.refresh).toHaveBeenCalled());
     expect(body).toEqual({ kind: 'meeting', body: 'Toplantı yapıldı' });
     expect(key).toBeTruthy();
+  });
+});
+
+describe('takip kartında Koro bağlantıları (WEB-188)', () => {
+  const ORDER = '0192f0a4-5555-7000-8000-000000000001';
+  const order = {
+    order_id: ORDER,
+    order_no: 'KR8F2K',
+    status: 'paid',
+    total_amount: 1500000,
+    currency: 'TRY',
+    placed_at: '2026-12-19T10:00:00Z',
+  };
+  const koroLines: PipelineTimelineEntryDTO[] = [
+    {
+      entry_id: 's1',
+      type: 'activity',
+      kind: 'order_placed',
+      ref: { kind: 'order', id: ORDER },
+      system: true,
+      can_delete: false,
+      created_at: '2026-12-19T10:00:00Z',
+    },
+    {
+      entry_id: 's2',
+      type: 'activity',
+      kind: 'event_rescheduled',
+      from_value: '2026-12-28T09:00:00Z',
+      to_value: '2027-01-04T10:30:00Z',
+      system: true,
+      can_delete: false,
+      created_at: '2026-12-18T10:00:00Z',
+    },
+    {
+      entry_id: 's3',
+      type: 'activity',
+      kind: 'order_cancelled',
+      to_value: 'expired',
+      ref: { kind: 'order', id: ORDER },
+      system: true,
+      can_delete: false,
+      created_at: '2026-12-17T10:00:00Z',
+    },
+    {
+      entry_id: 's4',
+      type: 'activity',
+      kind: 'stage_changed',
+      to_value: 'contacted',
+      system: true,
+      can_delete: false,
+      created_at: '2026-12-16T10:00:00Z',
+    },
+  ];
+
+  function renderWith(item: PipelineItemDTO) {
+    return renderWithProviders(
+      <ItemDetail
+        orgId={ORG}
+        item={item}
+        etag='"v1"'
+        timeline={{ items: koroLines }}
+        assignees={[]}
+        canDelete={false}
+      />,
+    );
+  }
+
+  it('yönetici: Siparişler bloğu (no, durum, tutar) ve ödenmiş siparişte "Anlaşıldı" önerisi If-Match ile', async () => {
+    const user = userEvent.setup();
+    const item = pipelineItem(1, { stage: 'negotiating', orders: [order] });
+    const sent = itemApi(item);
+    renderWith(item);
+    const card = screen.getByRole('region', { name: T.orders.title });
+    const link = within(card).getByRole('link', { name: 'Sipariş KR8F2K' });
+    expect(link.getAttribute('href')).toBe(`/sirket/${ORG}/siparisler/${ORDER}`);
+    expect(within(card).getByText(tr.purchases.orderStatuses.paid)).toBeTruthy();
+    expect(card.textContent).toMatch(/15\.000,00/);
+    await user.click(within(card).getByRole('button', { name: T.orders.markWon }));
+    await waitFor(() => expect(navigationMock.router.refresh).toHaveBeenCalled());
+    expect(sent[0]).toEqual(expect.objectContaining({ ifMatch: '"v1"', body: { stage: 'won' } }));
+  });
+
+  it('öneri yalnız açık kayıtta ve ödenmiş siparişte; işe alım rolünde (orders yok) blok yok', () => {
+    const { unmount } = renderWith(pipelineItem(1, { stage: 'won', orders: [order] }));
+    expect(screen.queryByRole('button', { name: T.orders.markWon })).toBeNull();
+    unmount();
+    const again = renderWith(
+      pipelineItem(1, { orders: [{ ...order, status: 'awaiting_payment' }] }),
+    );
+    expect(screen.queryByRole('button', { name: T.orders.markWon })).toBeNull();
+    again.unmount();
+    renderWith(pipelineItem(1, { orders: [] }));
+    expect(screen.getByText(T.orders.none)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: T.orders.markWon })).toBeNull();
+  });
+
+  it('zaman çizelgesi: Koro satırları etiketli, sipariş satırı yöneticide siparişe bağlanır, tarih değişikliği iki uçla', () => {
+    renderWith(pipelineItem(1, { orders: [order] }));
+    const list = screen.getByRole('list', { name: T.timeline.title });
+    const [placed, moved, expired, erased] = within(list).getAllByRole('listitem');
+    expect(within(placed!).getByText(T.timeline.koro)).toBeTruthy();
+    expect(placed!.textContent).toContain(T.timeline.activity.order_placed);
+    expect(within(placed!).getByRole('link', { name: 'Sipariş KR8F2K' })).toBeTruthy();
+    expect(moved!.textContent).toMatch(
+      /Etkinliğin tarihi değişti: 28 Ara 2026 12:00 → 4 Oca 2027 13:30\./,
+    );
+    expect(expired!.textContent).toContain(T.timeline.activity.order_expired);
+    // Aktörsüz ama Koro'nun olmayan tür: silinmiş hesap.
+    expect(within(erased!).queryByText(T.timeline.koro)).toBeNull();
+    expect(erased!.textContent).toContain(`${T.timeline.formerMember} aşamayı`);
+  });
+
+  it('işe alım rolü: sipariş satırı bağlantısız, Siparişler bloğu yok', () => {
+    renderWith(pipelineItem(1));
+    expect(screen.queryByRole('region', { name: T.orders.title })).toBeNull();
+    const list = screen.getByRole('list', { name: T.timeline.title });
+    expect(within(list).queryByRole('link')).toBeNull();
+  });
+});
+
+describe('Excel’e aktar (WEB-188)', () => {
+  const EXPORT = `/api/v1/orgs/${ORG}/pipeline/export`;
+
+  /** jsdom'da `blob:` adresi yok: indirme bağlantısının adı ve tıklanması yakalanır. */
+  function captureDownloads() {
+    const names: string[] = [];
+    const create = vi.fn(() => 'blob:koro-test');
+    const revoke = vi.fn();
+    Object.assign(URL, { createObjectURL: create, revokeObjectURL: revoke });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      names.push(this.download);
+    });
+    return { names, restore: () => click.mockRestore() };
+  }
+
+  it('süzgeçlerle ister, dosya adı sunucudan', async () => {
+    const user = userEvent.setup();
+    let url = '';
+    server.use(
+      http.get(`*${EXPORT}`, ({ request }) => {
+        url = request.url;
+        return new HttpResponse('\uFEFFEtkinlik;Aşama\r\n', {
+          headers: {
+            'Content-Type': 'text/csv; charset=utf-8',
+            'Content-Disposition': 'attachment; filename="koro-takip-2026-12-21.csv"',
+          },
+        });
+      }),
+    );
+    const downloads = captureDownloads();
+    renderWithProviders(
+      <PipelineExport orgId={ORG} params={{ assignee: 'me', due: 'today', stage: ['won'] }} />,
+    );
+    await user.click(screen.getByRole('button', { name: T.export.action }));
+    await waitFor(() => expect(downloads.names).toEqual(['koro-takip-2026-12-21.csv']));
+    expect(new URL(url).search).toBe('?assignee=me&due=today&stage=won');
+    downloads.restore();
+  });
+
+  it('2000’i aşan süzgeç ve saatlik sınır: kibar ileti, dosya inmez', async () => {
+    const user = userEvent.setup();
+    const downloads = captureDownloads();
+    server.use(problem('get', EXPORT, { code: 'pipeline.export_too_large', status: 422 }));
+    const { unmount } = renderWithProviders(<PipelineExport orgId={ORG} params={{}} />);
+    await user.click(screen.getByRole('button', { name: T.export.action }));
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      tr.errors.pipeline.export_too_large,
+    );
+    unmount();
+    server.use(
+      problem(
+        'get',
+        EXPORT,
+        { code: 'rate_limited', status: 429 },
+        { headers: { 'Retry-After': '600' } },
+      ),
+    );
+    renderWithProviders(<PipelineExport orgId={ORG} params={{}} />);
+    const button = screen.getByRole('button', { name: T.export.action });
+    await user.click(button);
+    expect((await screen.findByRole('alert')).textContent).toBe(T.export.rateLimited);
+    expect(button.getAttribute('aria-disabled')).toBe('true');
+    expect(downloads.names).toEqual([]);
+    expect(EXPORT_FALLBACK_NAME).toBe('koro-takip.csv');
+    downloads.restore();
   });
 });

@@ -231,14 +231,45 @@ export const isNoteKind = (value: string): value is NoteKind =>
   (NOTE_KINDS as readonly string[]).includes(value);
 
 /**
- * Zaman çizelgesi etkinlik satırının çeviri anahtarı (`company.pipeline.timeline.activity.<anahtar>`). Tarih
- * değişikliğinde yeni değer boşsa "kaldırdı" anahtarı; bilinmeyen tür `other`.
+ * Koro'nun kendi satırları (BE-288; aktörsüz, `system: true`): zaman çizelgesinde "Koro" etiketiyle yazılır. Öteki
+ * türlerde aktörsüz satır silinmiş bir hesabındır; yalnız sistemin açtığı kayıt (`created`, sipariş verilince) Koro'dur.
  */
-export function activityKey(entry: Pick<PipelineTimelineEntryDTO, 'kind' | 'to_value'>): string {
+export const KORO_KINDS: readonly string[] = [
+  'order_placed',
+  'order_cancelled',
+  'event_cancelled',
+  'event_rescheduled',
+  'assignee_left',
+  'inquiry_answered',
+];
+
+export const isKoroEntry = (entry: Pick<PipelineTimelineEntryDTO, 'kind' | 'system' | 'actor'>) =>
+  entry.system && !entry.actor && (KORO_KINDS.includes(entry.kind) || entry.kind === 'created');
+
+/**
+ * Zaman çizelgesi etkinlik satırının çeviri anahtarı (`company.pipeline.timeline.activity.<anahtar>`). Tarih
+ * değişikliğinde yeni değer boşsa "kaldırdı" anahtarı; süresi dolan sipariş (`order_cancelled` → `expired`) ayrı;
+ * tarihi değişen etkinlikte yeni başlangıç yoksa tarihsiz metin; bilinmeyen tür `other`.
+ */
+export function activityKey(
+  entry: Pick<PipelineTimelineEntryDTO, 'kind' | 'to_value' | 'from_value'>,
+): string {
   const kind = (ACTIVITY_KINDS as readonly string[]).includes(entry.kind) ? entry.kind : 'other';
   if (kind === 'next_step_set' && !entry.to_value) return 'next_step_cleared';
+  if (kind === 'order_cancelled' && entry.to_value === 'expired') return 'order_expired';
+  if (kind === 'event_rescheduled' && entry.to_value) {
+    return entry.from_value ? 'event_rescheduled_from' : 'event_rescheduled_to';
+  }
   return kind;
 }
+
+/** Siparişin ödendiği durumlar (BE-288 önerisi: ödenen siparişin kaydı "Anlaşıldı" yapılabilir). */
+export const PAID_ORDER_STATUSES: readonly string[] = ['paid', 'in_fulfilment', 'completed'];
+
+/** Açık kayıtta ödenmiş sipariş varsa "Anlaşıldı olarak işaretle" önerisi (kullanıcı onaylar; Go değiştirmez). */
+export const suggestsWon = (item: Pick<PipelineItemDTO, 'stage' | 'orders'>) =>
+  !isClosedStage(item.stage) &&
+  (item.orders ?? []).some((order) => PAID_ORDER_STATUSES.includes(order.status));
 
 /**
  * Düzenleme formunun değerlerinden PATCH gövdesi: yalnız değişen alanlar; boş dize alanı boşaltır (Go sözleşmesi).

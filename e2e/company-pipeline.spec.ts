@@ -4,6 +4,7 @@ import type { Page } from '@playwright/test';
 import tr from '@/messages/tr.json' with { type: 'json' };
 
 import { COMPANY_ID } from './fixtures';
+import { EXPORT_FILE_NAME } from './pipeline';
 import { expect, loadedMain, test } from './test';
 
 /**
@@ -72,6 +73,13 @@ test.describe('geniş ekran', () => {
     await expectNoAxeViolations(page, 'yan panel takip');
     await page.keyboard.press('Escape');
 
+    // WEB-188: "Yalnız takiptekiler" ve aşama süzgecini Go uygular; takibe alınan etkinlik çip/kartta aşamasıyla.
+    await page.goto(`${COMPANY}/etkinlikler?gorunum=liste&takipte=1&asama=interested`);
+    main = await loadedMain(page);
+    const trackedRow = main.getByRole('article').filter({ hasText: EVENT });
+    await expect(trackedRow.getByText(T.stages.interested)).toBeVisible();
+    await expect(main.getByRole('article')).toHaveCount(1);
+
     // 2. Takip sekmesi: pano, İlgileniliyor sütununda kart.
     await page.goto(`${COMPANY}/etkinlikler/takip`);
     main = await loadedMain(page);
@@ -125,12 +133,15 @@ test.describe('geniş ekran', () => {
     );
     await expectNoAxeViolations(page, 'kart ayrıntısı');
 
-    // 5. Liste görünümü: aynı kayıt, aşama çipiyle.
+    // 5. Liste görünümü: aynı kayıt, aşama çipiyle; "Excel'e aktar (CSV)" dosyayı sunucunun adıyla indirir (WEB-188).
     await page.goto(`${COMPANY}/etkinlikler/takip?gorunum=liste`);
     main = await loadedMain(page);
     const row = main.getByRole('row', { name: new RegExp(EVENT) });
     await expect(row.getByText(T.stages.negotiating)).toBeVisible();
     await expectNoAxeViolations(page, 'liste');
+    const download = page.waitForEvent('download');
+    await main.getByRole('button', { name: T.export.action }).click();
+    expect((await download).suggestedFilename()).toBe(EXPORT_FILE_NAME);
 
     // 6. Kaydı sil (onay penceresi): Takip'e döner, kayıt panoda yok. Taklit başlangıç hâline döner (yinelemeler).
     await row.getByRole('link', { name: EVENT }).click();
@@ -145,6 +156,33 @@ test.describe('geniş ekran', () => {
     main = page.getByRole('main');
     await expect(main.getByRole('link', { name: SEED })).toBeVisible();
     await expect(main.getByRole('link', { name: EVENT })).toHaveCount(0);
+  });
+});
+
+test.describe('Koro bağlantıları (WEB-188)', () => {
+  test.use({ viewport: { width: 1280, height: 900 } });
+
+  test('kart ayrıntısı: Siparişler, "Anlaşıldı" önerisi ve Koro satırı siparişe bağlı', async ({
+    page,
+  }) => {
+    await page.goto(`${COMPANY}/etkinlikler/takip`);
+    let main = await loadedMain(page);
+    await main.getByRole('link', { name: SEED }).click();
+    await expect(page.getByRole('heading', { level: 1, name: SEED })).toBeVisible();
+    main = page.getByRole('main');
+    const orders = main.getByRole('region', { name: T.orders.title });
+    await expect(orders.getByRole('link', { name: 'Sipariş KR8F2K' })).toHaveAttribute(
+      'href',
+      new RegExp(`${COMPANY}/siparisler/`),
+    );
+    await expect(orders.getByRole('button', { name: T.orders.markWon })).toBeVisible();
+    const timeline = main.getByRole('list', { name: T.timeline.title });
+    const koro = timeline
+      .getByRole('listitem')
+      .filter({ hasText: T.timeline.activity.order_placed });
+    await expect(koro.getByText(T.timeline.koro, { exact: true })).toBeVisible();
+    await expect(koro.getByRole('link', { name: 'Sipariş KR8F2K' })).toBeVisible();
+    await expectNoAxeViolations(page, 'kart ayrıntısı siparişler');
   });
 });
 
