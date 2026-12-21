@@ -249,7 +249,7 @@ export const isKoroEntry = (entry: Pick<PipelineTimelineEntryDTO, 'kind' | 'syst
 /**
  * Zaman çizelgesi etkinlik satırının çeviri anahtarı (`company.pipeline.timeline.activity.<anahtar>`). Tarih
  * değişikliğinde yeni değer boşsa "kaldırdı" anahtarı; süresi dolan sipariş (`order_cancelled` → `expired`) ayrı;
- * tarihi değişen etkinlikte yeni başlangıç yoksa tarihsiz metin; bilinmeyen tür `other`.
+ * tarihi değişen etkinlikte yeni başlangıç yoksa tarihsiz metin; talebin yanıtı kabul ve ret olarak ayrı (WEB-189); bilinmeyen tür `other`.
  */
 export function activityKey(
   entry: Pick<PipelineTimelineEntryDTO, 'kind' | 'to_value' | 'from_value'>,
@@ -259,6 +259,10 @@ export function activityKey(
   if (kind === 'order_cancelled' && entry.to_value === 'expired') return 'order_expired';
   if (kind === 'event_rescheduled' && entry.to_value) {
     return entry.from_value ? 'event_rescheduled_from' : 'event_rescheduled_to';
+  }
+  if (kind === 'inquiry_answered') {
+    if (entry.to_value === 'accepted') return 'inquiry_accepted';
+    if (entry.to_value === 'declined') return 'inquiry_declined';
   }
   return kind;
 }

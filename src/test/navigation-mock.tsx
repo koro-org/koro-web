@@ -13,11 +13,13 @@ export const navigationMock = {
   Link({
     href,
     children,
+    prefetch: _prefetch,
     ...rest
   }: {
     href: string | { pathname: string; query?: Record<string, string> };
     children: ReactNode;
     target?: string;
+    prefetch?: boolean;
     rel?: string;
     className?: string;
     'aria-label'?: string;

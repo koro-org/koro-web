@@ -111,6 +111,17 @@ describe('Koro bağlantıları (WEB-188)', () => {
     expect(activityKey({ kind: 'event_rescheduled' })).toBe('event_rescheduled');
   });
 
+  it('zaman çizelgesi anahtarı: iş birliği talebinin yanıtı (WEB-189)', () => {
+    expect(activityKey({ kind: 'inquiry_sent' })).toBe('inquiry_sent');
+    expect(activityKey({ kind: 'inquiry_answered', to_value: 'accepted' })).toBe(
+      'inquiry_accepted',
+    );
+    expect(activityKey({ kind: 'inquiry_answered', to_value: 'declined' })).toBe(
+      'inquiry_declined',
+    );
+    expect(activityKey({ kind: 'inquiry_answered' })).toBe('inquiry_answered');
+  });
+
   it('Koro satırı: aktörsüz sistem satırı Koro türündeyse ya da sistemin açtığı kayıtsa', () => {
     expect(isKoroEntry({ kind: 'order_placed', system: true })).toBe(true);
     expect(isKoroEntry({ kind: 'created', system: true })).toBe(true);

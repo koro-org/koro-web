@@ -423,7 +423,9 @@
       "conversation": "Conversation",
       "calendar": "Events",
       "pipeline": "Tracking",
-      "pipelineItem": "Tracking card"
+      "pipelineItem": "Tracking card",
+      "clubInquiries": "Conversations with clubs",
+      "clubInquiry": "Request"
     },
     "insights": {
       "donem": "{label} · {from} – {to}",
@@ -1249,14 +1251,17 @@
           "event_cancelled": "The event was cancelled.",
           "event_rescheduled": "The event’s date changed.",
           "assignee_left": "The owner left the team; the record is unassigned.",
-          "inquiry_sent": "{actor} sent the club a collaboration request.",
-          "inquiry_answered": "The club answered the request.",
+          "inquiry_sent": "{actor} sent a collaboration request: {host}.",
+          "inquiry_answered": "The request was answered: {host}.",
           "order_expired": "An order’s payment period ran out.",
           "event_rescheduled_from": "The event’s date changed: {from} → {to}.",
           "event_rescheduled_to": "The event’s date changed; new start: {to}.",
-          "other": "{actor} updated the record."
+          "other": "{actor} updated the record.",
+          "inquiry_accepted": "{host} is interested.",
+          "inquiry_declined": "{host} turned the request down."
         },
-        "openOrder": "Open the order"
+        "openOrder": "Open the order",
+        "openInquiry": "Open the request"
       },
       "event": {
         "title": "Event",
@@ -1345,6 +1350,12 @@
         "paidHint": "An order linked to this record has been paid. Mark the record as Agreed?",
         "markWon": "Mark as Agreed",
         "markingWon": "Marking…"
+      },
+      "inquiry": {
+        "title": {
+          "club": "Conversation with the club",
+          "university": "Conversation with the university"
+        }
       }
     }
   },
@@ -3055,8 +3066,6 @@
     "seller": {
       "listTitle": "Refund requests",
       "listIntro": "The refund requests buyers opened for the lines you sold, newest first. Koro finance decides; the buyer’s IBAN is not shown to the seller.",
-      "salesLink": "Refund requests on the lines you sold",
-      "salesBack": "Back to sales",
       "back": "Back to refund requests",
       "detailTitle": "Refund request · {orderNo}",
       "decisionNote": "Koro finance decides. The money of an accepted request is refunded to the buyer; for a line already paid out, the seller’s share is recorded as a receivable.",
@@ -3746,7 +3755,12 @@
       "invalid_state": "This request is no longer awaiting an answer.",
       "request_pending": "You already have a request awaiting this student’s reply.",
       "awaiting_reply": "Wait for the student's reply: at most 5 messages can be sent before the student answers.",
-      "conversation_closed": "This conversation is closed; no more messages can be sent."
+      "conversation_closed": "This conversation is closed; no more messages can be sent.",
+      "inquiry_open": "You already have an open request about this. Continue in the Clubs tab of Messages.",
+      "inquiry_daily_limit": "Your company has used its 20 requests for today. You can send more after midnight.",
+      "inquiry_host_unmanaged": "Nobody runs this organization on Koro right now, so nobody would read your request. You can reach them through their public links.",
+      "inquiry_event_not_open": "This event is no longer published, so you can’t send a request about it. Choose another event in the calendar.",
+      "inquiry_awaiting_reply": "You can write at most 3 messages until they answer. Wait for their reply."
     },
     "notify": {
       "notification_not_found": "Notification not found.",
@@ -4613,6 +4627,139 @@
       "hintCompanyRemaining": "You can send at most 5 messages until the student replies. Remaining: {count, number}."
     }
   },
+  "clubInquiries": {
+    "topics": {
+      "sponsorship": "Sponsorship",
+      "booth": "Booth",
+      "speaker": "Speaker",
+      "collaboration": "Collaboration",
+      "other": "Something else"
+    },
+    "statuses": {
+      "company": {
+        "sent": "Sent",
+        "seen": "Seen",
+        "accepted": "Interested",
+        "declined": "Not a fit",
+        "withdrawn": "Withdrawn",
+        "expired": "Expired"
+      },
+      "host": {
+        "sent": "New",
+        "seen": "Awaiting your answer",
+        "accepted": "Interested",
+        "declined": "Not a fit",
+        "withdrawn": "Withdrawn",
+        "expired": "Expired"
+      }
+    },
+    "list": {
+      "title": "Requests",
+      "back": "All requests",
+      "choose": "Choose a request on the left.",
+      "unreadSr": "unread messages"
+    },
+    "empty": {
+      "company": {
+        "title": "You haven’t written to a club yet.",
+        "body": "Choose an event in the calendar and send a request with “Write to the club”.",
+        "action": "Go to the calendar"
+      },
+      "host": {
+        "title": "No requests yet.",
+        "body": "When companies write to you about working together, you’ll see their requests here."
+      }
+    },
+    "notes": {
+      "company": {
+        "sent": "{name} hasn’t opened your request yet. If there is no answer by {date}, the request closes by itself.",
+        "seen": "{name} has seen your request but hasn’t answered yet. If there is no answer by {date}, the request closes by itself.",
+        "accepted": "{name} is interested. You can write to each other here.",
+        "declined": "{name} turned this request down and the conversation is closed.",
+        "withdrawn": "This request was withdrawn and the conversation is closed. You can send a new request.",
+        "expired": "The request closed because there was no answer within 30 days. You can send a new request."
+      },
+      "host": {
+        "sent": "{name} is waiting for your answer. If you don’t answer by {date}, the request closes by itself.",
+        "seen": "{name} is waiting for your answer. If you don’t answer by {date}, the request closes by itself.",
+        "accepted": "This request was answered “We’re interested”. You can write to each other here.",
+        "declined": "This request was answered “Not a fit” and the conversation is closed.",
+        "withdrawn": "{name} withdrew the request and the conversation is closed.",
+        "expired": "The request closed because it wasn’t answered within 30 days."
+      }
+    },
+    "thread": {
+      "messages": "Messages",
+      "loadOlder": "Show older messages",
+      "loadingOlder": "Loading…",
+      "newMessages": "{count, plural, one {# new message} other {# new messages}}.",
+      "sent": "Your message was sent.",
+      "answerTitle": "Your answer",
+      "writeTitle": "Write a message",
+      "newTab": "opens in a new tab",
+      "withdraw": "Withdraw request",
+      "withdrawTitle": "Withdraw this request?",
+      "withdrawBody": "{name} will no longer be able to answer it. A withdrawn request still counts towards your 20 requests a day.",
+      "withdrawConfirm": "Withdraw",
+      "cancel": "Cancel"
+    },
+    "answer": {
+      "message": "Message (optional)",
+      "hint": "You can’t change your answer later.",
+      "accept": "We’re interested",
+      "decline": "Not a fit",
+      "declineTitle": "Close this request?",
+      "declineBody": "{company} will see that the request isn’t a fit and the conversation closes. You can’t undo this.",
+      "declineConfirm": "Close request",
+      "cancel": "Cancel",
+      "messageInvalid": "Your message can’t be sent. Cancel and fix it."
+    },
+    "composer": {
+      "limit": "You can write at most 3 messages until they answer. Left: {count, number}.",
+      "privacy": {
+        "company": "They only see your company’s name, not yours. Don’t share other people’s personal details, such as a phone number or email.",
+        "host": "The company only sees your organization’s name, not yours. Don’t share members’ personal details, such as a phone number or email."
+      },
+      "spent": "You’ve used your 3 messages. You can write again once {name} answers.",
+      "unavailable": "You can’t write right now. One of the two organizations may be suspended or closed."
+    },
+    "form": {
+      "topic": "What is it about?",
+      "chooseTopic": "Choose",
+      "subject": "Subject",
+      "message": "Message",
+      "limits": {
+        "messages": "You can write at most 3 messages until they answer; this one counts.",
+        "event": "You can have one open request per event. The event is also added to Tracking.",
+        "host": "You can have one open request per organization without naming an event.",
+        "daily": "Your company can send at most 20 requests a day."
+      },
+      "submit": "Send request",
+      "cancel": "Cancel"
+    },
+    "write": {
+      "action": {
+        "club": "Write to the club",
+        "university": "Write to the university"
+      },
+      "again": "Write again",
+      "open": "Open the request",
+      "current": "Your request:",
+      "last": "Your last request:",
+      "loading": "Loading request details",
+      "sent": "Your request was sent. You’ll be notified when they answer.",
+      "exists": "Your team has already written about this. You can continue in the open request.",
+      "unmanaged": {
+        "club": "This club is not run on Koro yet.",
+        "university": "This university is not run on Koro yet."
+      },
+      "access": {
+        "pending": "You can write here once your company is approved.",
+        "suspended": "You can’t send requests while your company is suspended.",
+        "event": "You can’t send a new request because this event isn’t published."
+      }
+    }
+  },
   "org": {
     "area": {
       "label": "Organization area",
@@ -4638,7 +4785,8 @@
         "messages": "Messages",
         "approvals": "Approvals",
         "clubs": "Clubs",
-        "settings": "Settings"
+        "settings": "Settings",
+        "inquiries": "Requests"
       },
       "tabs": {
         "overview": "Home",
@@ -4671,12 +4819,14 @@
         "discovery": "Profiles",
         "students": "Granted access",
         "contactRequests": "Contact requests",
-        "conversations": "Messages",
+        "conversations": "Students",
         "offeringApprovals": "Club offerings",
         "clubClaims": "Club admin applications",
         "clubs": "Clubs",
         "companyCalendar": "Calendar",
-        "pipeline": "Tracking"
+        "pipeline": "Tracking",
+        "clubInquiries": "Clubs",
+        "receivedInquiries": "Requests"
       },
       "actions": {
         "newEvent": "Create event",
@@ -4788,7 +4938,9 @@
       "legalParties": "Billing details",
       "legalParty": "Billing details",
       "cart": "Cart",
-      "importedEvents": "Event suggestions"
+      "importedEvents": "Event suggestions",
+      "receivedInquiries": "Requests",
+      "receivedInquiry": "Request"
     },
     "forbidden": {
       "title": "You cannot access this page",
@@ -6241,7 +6393,6 @@
   "payees": {
     "title": "Balance",
     "intro": "Sales proceeds go to the payee designated by Koro’s finance team. You submit the bank account application. Two separate finance officers approve it.",
-    "payoutsLink": "See payouts",
     "empty": "No payee is set up for this organization. Contact the Koro team to start selling.",
     "detailTitle": "Payee",
     "legalPartyLink": "Legal party details and documents",
@@ -6334,7 +6485,6 @@
   "payouts": {
     "title": "Payouts",
     "intro": "Payments Koro sends to the payee. One finance staff member prepares a payout, a different one approves it; after the transfer it is marked paid with a bank receipt.",
-    "paymentsLink": "Back to payees and balance",
     "empty": "No payouts yet.",
     "rowTitle": "{amount}, {date}",
     "detailTitle": "Payout",
@@ -6972,8 +7122,7 @@
     "forbidden": {
       "title": "You do not have access to this page",
       "body": "This section is for the platform team's relevant roles. If your role just changed, sign out and sign in again.",
-      "noRole": "Administration pages are for the platform team; your account has no platform role.",
-      "mfaSetup": "Set up two-step verification (security settings)"
+      "noRole": "Administration pages are for the platform team; your account has no platform role."
     },
     "roles": {
       "platform_admin": "Platform admin",

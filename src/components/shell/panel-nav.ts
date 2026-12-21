@@ -21,7 +21,10 @@ export type PanelNavLink = {
   exact?: boolean;
 };
 
-export type PanelNavTab = PanelNavLink;
+export type PanelNavTab = PanelNavLink & {
+  /** Bölünmüş görünüm (liste + kayıt): kaydın alt sayfası da sekme sayfasıdır; başlık ve şerit yerinde kalır. */
+  split?: boolean;
+};
 
 export type PanelNavCount = {
   value: number;

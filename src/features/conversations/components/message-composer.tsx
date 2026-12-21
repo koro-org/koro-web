@@ -1,24 +1,28 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
 
 import { ApiForm } from '@/components/forms/api-form';
 import { SubmitButton, TextAreaField } from '@/components/forms/fields';
 import { useStepUpGuard } from '@/components/forms/step-up';
-import type { MessageDTO } from '@/lib/api/generated/model';
+import type { SendMessageBody } from '@/lib/api/generated/model';
 import { ApiError } from '@/lib/api/http';
 import { useApiForm } from '@/lib/forms/use-api-form';
 import { useIdempotencyKeeper } from '@/lib/idempotency';
 
-import type { ConversationApi } from '../api';
 import { messageFormSchema } from '../model';
 
 /** Gönderme hakkını değiştiren yanıtlar: konuşmanın güncel hâli yeniden okunur (`can_send`, `status`). */
 const STATE_CODES = new Set([
   'messaging.conversation_closed',
   'messaging.awaiting_reply',
+  'messaging.inquiry_awaiting_reply',
   'orgs.org_suspended',
 ]);
+
+/** Yazma formunun kimliği; metin alanı `<kimlik>-text` (`fieldId`). */
+export const composerId = (id: string) => `composer-${id}`;
 
 /**
  * Mesaj yaz (`send…ConversationMessage`; WEB-047): düz metin, 1–2000 karakter (sözleşmeden), kontrol/yön karakteri
@@ -30,25 +34,24 @@ const STATE_CODES = new Set([
  *
  * Görünüm yüzeye göre (WEB-143): öğrenci sitesinde alan ve düğme yan yana, alt kenarları hizalı (`koro-yazma`,
  * WEB-145: "Mesajın" etiketi yalnız ekran okuyucuya, alan 2 satır ve en az 104 px; 480 px altında alt alta); şirket
- * panelinde (`panel`) 96 px alan bütün genişlikte, altında sınırın açıklaması ve düğme (`p4-yaz-kutu`). Açıklamanın
- * sonunda "Kalan: N" (`remaining`, Go'nun `remaining_unanswered`'ı; BE-266) yalnız Go gönderdiyse; gönderip
- * gönderemeyeceğine yine `can_send` karar verir (0 iken bu kutu hiç çizilmez).
+ * panelinde (`panel`) 96 px alan bütün genişlikte, altında açıklama (`hint`: sınır ve kalan hak) ve düğme
+ * (`p4-yaz-kutu`). Kurumlar arası talebin yazışması da bunu kullanır (WEB-189): isteği `send` ile çağıran verir.
  */
-export function MessageComposer({
-  api,
-  conversationId,
+export function MessageComposer<Message>({
+  id,
+  send,
   onSent,
   onStateChanged,
   panel = false,
-  remaining,
+  hint,
 }: {
-  api: ConversationApi;
-  conversationId: string;
-  onSent: (message: MessageDTO) => void;
+  /** Yazışmanın kimliği (`composer-<id>` formu). */
+  id: string;
+  send: (body: SendMessageBody, options: { headers: Record<string, string> }) => Promise<Message>;
+  onSent: (message: Message) => void;
   onStateChanged: () => void;
   panel?: boolean;
-  /** Şirketin öğrenci yanıtlayana kadar gönderebileceği kalan mesaj (yalnız şirket görünümü). */
-  remaining?: number;
+  hint?: ReactNode;
 }) {
   const t = useTranslations('conversations.composer');
   const guard = useStepUpGuard();
@@ -56,14 +59,14 @@ export function MessageComposer({
   const form = useApiForm(messageFormSchema, { text: '' });
   return (
     <ApiForm
-      id={`composer-${conversationId}`}
+      id={composerId(id)}
       form={form}
       labels={{ text: t(panel ? 'labelCompany' : 'label') }}
       submit={(values) =>
         guard(async () => {
           const body = { text: values.text };
           try {
-            return await api.send(conversationId, body, { headers: idempotency.headers(body) });
+            return await send(body, { headers: idempotency.headers(body) });
           } catch (error) {
             if (error instanceof ApiError && error.code && STATE_CODES.has(error.code)) {
               onStateChanged();
@@ -89,15 +92,7 @@ export function MessageComposer({
           name="text"
           rows={2}
           required
-          hint={
-            panel ? (
-              <span className="panel-govde-kucuk">
-                {remaining === undefined
-                  ? t('hintCompany')
-                  : t('hintCompanyRemaining', { count: remaining })}
-              </span>
-            ) : undefined
-          }
+          hint={hint ? <span className="panel-govde-kucuk">{hint}</span> : undefined}
         />
         <SubmitButton>{t('submit')}</SubmitButton>
       </div>

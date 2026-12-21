@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 
 import { Amblem } from '@/components/koro/kulup-karti';
 import { getCurrentUser } from '@/features/auth/server/current-user';
+import { readInquiriesOpen } from '@/features/club-inquiries/server/status';
 import { loadClub } from '@/features/clubs/data';
 import { DurumCipi } from '@/features/me/components/site-page';
 import type { NotificationDTO } from '@/lib/api/generated/model';
@@ -43,6 +44,7 @@ export async function NotificationList({ items }: { items: NotificationDTO[] }) 
     clubSlug,
     orgKind: orgKindLookup(me.memberships),
     platformRoles: me.platform_roles,
+    inquiriesOpen: readInquiriesOpen,
   };
   const hrefs = new Map(
     await Promise.all(

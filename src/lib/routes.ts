@@ -314,6 +314,7 @@ function companyPanelPaths(home: string) {
   const students = `${discovery}/erisim-verenler`;
   const contactRequests = `${discovery}/iletisim-talepleri`;
   const conversations = `${home}/konusmalar`;
+  const clubInquiries = `${conversations}/kulupler`;
   return {
     // Sonuçlar (WEB-113, Q-99): dönem ve demografik filtreli içgörü kartları + sponsorluk sonuçları.
     results: `${home}/sonuclar`,
@@ -344,6 +345,9 @@ function companyPanelPaths(home: string) {
     // Kabul edilen talepten doğan konuşmalar (WEB-047, BE-162).
     conversations,
     conversation: (conversationId: string) => `${conversations}/${conversationId}`,
+    // Mesajlar'ın "Kulüpler" sekmesi (WEB-189): şirketin kulüp ve üniversitelere yazdıkları.
+    clubInquiries,
+    clubInquiry: (inquiryId: string) => `${clubInquiries}/${inquiryId}`,
   };
 }
 
@@ -356,6 +360,7 @@ export function orgPanelPaths(kind: PanelKind, orgId: string) {
   const posts = `${home}/duyurular`;
   const dispatches = `${posts}/gonderimler`;
   const segments = `${posts}/kitleler`;
+  const receivedInquiries = `${home}/talepler`;
   return {
     home,
     profile: `${home}/profil`,
@@ -378,6 +383,9 @@ export function orgPanelPaths(kind: PanelKind, orgId: string) {
     newSegment: `${segments}/yeni`,
     segment: (segmentId: string) => `${segments}/${segmentId}`,
     audit: `${home}/denetim`,
+    // Şirketlerden gelen iş birliği talepleri (kulüp ve üniversite; WEB-189).
+    receivedInquiries,
+    receivedInquiry: (inquiryId: string) => `${receivedInquiries}/${inquiryId}`,
     ...commercePanelPaths(home),
     company: companyPanelPaths(home),
   };

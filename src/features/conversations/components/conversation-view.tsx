@@ -96,6 +96,7 @@ export function ConversationView({
   studentProfileHref?: string;
 }) {
   const t = useTranslations('conversations.detail');
+  const tComposer = useTranslations('conversations.composer');
   const blockT = useTranslations('kvkk.blocks');
   const { tk, has, audience } = useKeyTranslator();
   const reportProblem = useReportProblem();
@@ -365,9 +366,16 @@ export function ConversationView({
         {conversation.can_send ? (
           <MessageComposer
             panel={panel}
-            api={api}
-            conversationId={id}
-            remaining={conversation.remaining_unanswered}
+            id={id}
+            send={(body, options) => api.send(id, body, options)}
+            hint={
+              // "Kalan: N" yalnız Go kalan hakkı gönderdiyse (BE-266); 0 iken kutu hiç çizilmez (`can_send`).
+              !panel
+                ? undefined
+                : conversation.remaining_unanswered === undefined
+                  ? tComposer('hintCompany')
+                  : tComposer('hintCompanyRemaining', { count: conversation.remaining_unanswered })
+            }
             onSent={(message) => {
               // Gönderim kapıdan geçti: koşullar kabul edilmiş, okundu işareti yeniden açık.
               markBlocked.current = false;

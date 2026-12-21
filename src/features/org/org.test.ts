@@ -133,6 +133,43 @@ describe('rol ipuçları (yetki kararı değil)', () => {
     expect(orgNavActions('club', 'member', paths)).toEqual([]);
   });
 
+  it('kurumlar arası yazışma (WEB-189): açıkken Talepler (ticaretten bağımsız) ve Mesajlar › Kulüpler; kapalıyken ikisi de yok', () => {
+    const nav = (kind: 'club' | 'university' | 'company', role: string, inquiries?: boolean) =>
+      orgNav(kind, role, orgPanelPaths(kind, ORG), {
+        commerce: false,
+        ...(inquiries === undefined ? {} : { inquiries }),
+      }).items;
+    for (const [kind, role] of [
+      ['club', 'club_admin'],
+      ['university', 'university_rep'],
+      ['university', 'career_staff'],
+    ] as const) {
+      expect(nav(kind, role, true).find((i) => i.key === 'inquiries')).toEqual({
+        key: 'inquiries',
+        icon: 'inbox',
+        href: `${orgPanelPaths(kind, ORG).home}/talepler`,
+        tabs: [],
+      });
+      expect(nav(kind, role, false).some((i) => i.key === 'inquiries')).toBe(false);
+      expect(nav(kind, role)).toEqual(nav(kind, role, false));
+    }
+    expect(nav('club', 'member', true).map((i) => i.key)).toEqual(['home']);
+
+    const home = `/sirket/${ORG}/konusmalar`;
+    const messages = (inquiries?: boolean) =>
+      nav('company', 'recruiter', inquiries).find((i) => i.key === 'messages');
+    expect(messages(true)).toEqual({
+      key: 'messages',
+      icon: 'messages',
+      href: home,
+      tabs: [
+        { key: 'conversations', href: home, split: true },
+        { key: 'clubInquiries', href: `${home}/kulupler`, split: true },
+      ],
+    });
+    expect(messages(false)).toEqual({ key: 'messages', icon: 'messages', href: home, tabs: [] });
+  });
+
   it('şirket menüsü: Etkinlikler Ana sayfa’nın altında, Takvim ve Takip sekmeleri; işe alım da görür (WEB-186, WEB-187)', () => {
     const paths = orgPanelPaths('company', ORG);
     for (const role of ['company_admin', 'recruiter']) {

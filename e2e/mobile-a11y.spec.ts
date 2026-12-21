@@ -39,6 +39,7 @@ import {
   UNIVERSITY_NO_MATCH,
   UNIVERSITY_RECORD,
 } from './fixtures';
+import { INQUIRIES_SESSION_VALUE } from './inquiries';
 import { EVENT_KEY, fillPattern, listRoutes, routeParam, SIGNED_OUT_GROUPS } from './routes';
 import { expect, SESSION, test } from './test';
 
@@ -163,6 +164,18 @@ const EXCEPTIONS: Readonly<
   },
 };
 
+/** Varsayılan oturumda kapalı olan sayfalar: denetim açık oldukları oturumla (WEB-189; kapalı hâli kendi testinde). */
+const ROUTE_SESSIONS: Readonly<Record<string, string>> = Object.fromEntries(
+  [
+    '/sirket/[org]/konusmalar/kulupler',
+    '/sirket/[org]/konusmalar/kulupler/[talep]',
+    '/kulup/[org]/talepler',
+    '/kulup/[org]/talepler/[talep]',
+    '/universite/[org]/talepler',
+    '/universite/[org]/talepler/[talep]',
+  ].map((pattern) => [pattern, INQUIRIES_SESSION_VALUE]),
+);
+
 const ROUTES = listRoutes().map((route) => ({
   ...route,
   path: fillPattern(route.pattern, routeParam),
@@ -176,7 +189,7 @@ test('rota envanteri: bütün gruplar, istisnalar güncel', () => {
   );
   const patterns = new Set(ROUTES.map((r) => r.pattern));
   expect(
-    Object.keys(EXCEPTIONS).filter((p) => !patterns.has(p)),
+    [...Object.keys(EXCEPTIONS), ...Object.keys(ROUTE_SESSIONS)].filter((p) => !patterns.has(p)),
     'eskimiş istisna',
   ).toEqual([]);
 });
@@ -188,8 +201,12 @@ for (const signedIn of [false, true]) {
     test.use({ signedIn });
     for (const route of ROUTES.filter((r) => SIGNED_OUT_GROUPS.includes(r.group) !== signedIn)) {
       const { exception } = route;
-      test(`${route.pattern} (${route.group})`, async ({ page }) => {
+      test(`${route.pattern} (${route.group})`, async ({ page, context }) => {
         test.skip(Boolean(exception?.skip), exception?.reason);
+        const session = ROUTE_SESSIONS[route.pattern];
+        if (session) {
+          await context.setExtraHTTPHeaders({ cookie: `__Host-koro_session=${session}` });
+        }
         await audit(page, route.path, { disableRules: exception?.disableRules });
       });
     }
