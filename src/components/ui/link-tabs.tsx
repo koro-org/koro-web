@@ -36,6 +36,7 @@ export function LinkTabs({
   className,
   site = false,
   section = false,
+  current = 'page',
 }: {
   items: readonly LinkTabItem[];
   /** Seçili sekmenin değeri. */
@@ -47,6 +48,8 @@ export function LinkTabs({
   site?: boolean;
   /** Panel bölüm şeridi (`p2-ust-sekmeler`: alt çizgili, noktasız; WEB-166). */
   section?: boolean;
+  /** Seçili sekmenin `aria-current`'ı: sekmenin altındaki ayrıntı sayfasında `true` (sayfanın kendisi değil). */
+  current?: 'page' | 'true';
 }) {
   return (
     <nav aria-label={label} data-slot="link-tabs" className={cn('mb-4', className)}>
@@ -63,7 +66,7 @@ export function LinkTabs({
           <li key={item.value} className="shrink-0">
             <Link
               href={item.href}
-              aria-current={item.value === value ? 'page' : undefined}
+              aria-current={item.value === value ? current : undefined}
               className={cn(
                 tabTriggerClassName,
                 site && siteTabTriggerClassName,

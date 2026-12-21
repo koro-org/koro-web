@@ -77,8 +77,8 @@ describe('şirket gezinmesi ve ipuçları', () => {
     expect(orgNavActions('company', 'company_admin', paths)).toEqual([
       { key: 'newPost', href: paths.newPost },
     ]);
-    // Sekme sayfaları öğenin yolunun altında (WEB-113 rota haritası); eski Gönderimler adresi Gönderiler'e döner.
-    expect(paths.dispatches).toBe(`/sirket/${ORG}/duyurular/gonderimler`);
+    // Sekme sayfaları öğenin yolunun altında (WEB-113 rota haritası); gönderim ayrıntısı listenin çekmecesi (WEB-196).
+    expect(paths.dispatch('d')).toBe(`/sirket/${ORG}/duyurular?gonderim=d`);
     expect(paths.segments).toBe(`/sirket/${ORG}/duyurular/kitleler`);
     expect(p.results).toBe(`/sirket/${ORG}/sonuclar`);
     // Tek sekmeli öğe: şerit yok, adres sayfanın kendisi.

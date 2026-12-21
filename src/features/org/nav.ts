@@ -28,7 +28,6 @@ export type OrgNavTabKey =
   | 'team'
   | 'posts'
   | 'companyPosts'
-  | 'dispatches'
   | 'segments'
   | 'packages'
   | 'sales'
@@ -85,7 +84,6 @@ const TAB_HREF: Record<OrgNavTabKey, (p: OrgPanelPaths) => string> = {
   team: (p) => p.members,
   posts: (p) => p.posts,
   companyPosts: (p) => p.posts,
-  dispatches: (p) => p.dispatches,
   segments: (p) => p.segments,
   packages: (p) => p.offerings,
   sales: (p) => p.sales,
@@ -140,6 +138,8 @@ type ItemDef = {
   tabs: readonly OrgNavTabKey[];
   /** Sekmesi olmayan sayfalar (sepet): üst çubukta konum, menüde etkin öğe. */
   pages?: readonly OrgNavPageKey[];
+  /** Bölüm şeridi çizilmeyen alt sayfalar (oluşturma formu, kendi çerçevesi olan kayıt; `PanelNavItem`). */
+  standalone?: (p: OrgPanelPaths) => readonly string[];
   /** Satıcı ticareti: ticaret kapalıyken öğe görünmez (Q-91). */
   commerce?: true;
 };
@@ -154,6 +154,7 @@ const SELLER_SPONSORSHIP: ItemDef = {
   key: 'sponsorship',
   icon: 'handshake',
   tabs: ['packages', 'sales', 'salesRefunds'],
+  standalone: (p) => [p.newOffering],
   commerce: true,
 };
 const SELLER_FINANCE: ItemDef = {
@@ -165,13 +166,24 @@ const SELLER_FINANCE: ItemDef = {
 
 /** 07 §3.3'teki üç tablo. Sırası menünün sırasıdır; Ayarlar altta (`footer`). */
 const ORG_NAV: Record<PanelKind, KindNav> = {
-  // Kulüp: 6 öğe + Ayarlar; ticaret kapalıyken 4 + Ayarlar.
+  // Kulüp: 6 öğe + Ayarlar; ticaret kapalıyken 4 + Ayarlar. Duyurular'ın sekmeleri şirketle aynı (v1.2, WEB-196).
   club: {
     items: [
       HOME,
-      { key: 'events', icon: 'calendar', tabs: ['events', 'importedEvents'] },
+      {
+        key: 'events',
+        icon: 'calendar',
+        tabs: ['events', 'importedEvents'],
+        // Etkinlik yönetiminin kendi başlığı ve sekmeleri var (`etkinlikler/[etkinlik]/layout.tsx`).
+        standalone: (p) => [p.events],
+      },
       { key: 'members', icon: 'users', tabs: ['members', 'pendingMembers', 'invitations'] },
-      { key: 'posts', icon: 'megaphone', tabs: ['posts', 'dispatches', 'segments'] },
+      {
+        key: 'posts',
+        icon: 'megaphone',
+        tabs: ['posts', 'segments'],
+        standalone: (p) => [p.newPost, p.newTargetedPost],
+      },
       INQUIRIES,
       SELLER_SPONSORSHIP,
       SELLER_FINANCE,
@@ -181,7 +193,8 @@ const ORG_NAV: Record<PanelKind, KindNav> = {
   // Şirket (alıcı): 8 öğe + Ayarlar (WEB-113, Q-99: prototip P2 menüsü). Sepet menüde değil, üst çubukta simge
   // (`OrgShell`). Duyurular ve Keşif sekmelerinin yolları öğenin yolunun altında (`orgPanelPaths`). Sekmeler
   // koro-design v1.2 (WEB-166): Duyurular yalnız Gönderiler · Kitleler ("Duyuru yaz" başlık düğmesi ve ⌘K eylemi;
-  // Gönderimler sayfası kalktı, eski adres Gönderiler'e döner), Keşif Profiller · İletişim talepleri · Erişim verenler.
+  // Gönderimler sayfası kalktı, eski adres Gönderiler'e döner; kulüpte de öyle, WEB-196), Keşif Profiller ·
+  // İletişim talepleri · Erişim verenler.
   company: {
     items: [
       HOME,
@@ -195,7 +208,12 @@ const ORG_NAV: Record<PanelKind, KindNav> = {
         tabs: ['catalog', 'orders', 'entitlements', 'refundRequests'],
         pages: ['cart'],
       },
-      { key: 'posts', icon: 'megaphone', tabs: ['companyPosts', 'segments'] },
+      {
+        key: 'posts',
+        icon: 'megaphone',
+        tabs: ['companyPosts', 'segments'],
+        standalone: (p) => [p.newPost, p.newTargetedPost],
+      },
       {
         key: 'discovery',
         icon: 'compass',
@@ -281,6 +299,7 @@ export type OrgNavItem = {
   /** Görünen sekmeler; tek sekmeli öğede boş (şerit yok). */
   tabs: OrgNavTab[];
   pages?: { key: OrgNavPageKey; href: string }[];
+  standalone?: readonly string[];
 };
 
 export type OrgNavOptions = {
@@ -337,6 +356,7 @@ export function orgNav(
           ...(def.pages
             ? { pages: def.pages.map((key) => ({ key, href: PAGE_HREF[key](paths) })) }
             : {}),
+          ...(def.standalone && tabs.length > 1 ? { standalone: def.standalone(paths) } : {}),
         },
       ];
     });

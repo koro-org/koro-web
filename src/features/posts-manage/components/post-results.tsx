@@ -22,7 +22,7 @@ import type { OrgPanelPaths } from '@/lib/routes';
 /**
  * Duyuru sonuçları tablosu (WEB-113; prototip P2 `gonderiler.html`, brief 04 §4.9): başlık (+ Tanıtım), tür, kitle
  * (hedefli gönderide Go'nun yayımlanmış tahmini "yaklaşık N"), durum, yayın günü, beğeni, kaydetme ve gönderim (aynı
- * sayfadaki `listDispatches` ile `dispatch_id` üzerinden yalnız birleştirme: durum çipi gönderim ayrıntısına, ulaşan
+ * sayfadaki `listDispatches` ile `dispatch_id` üzerinden yalnız birleştirme: durum çipi gönderim çekmecesini açar, ulaşan
  * "en az N"). Satır eylemleri (yayımla, sil, kitleye bildir) gönderinin sayfasında.
  */
 
@@ -42,10 +42,13 @@ export function PostResultsTable({
   items,
   dispatches,
   paths,
+  dispatchHref,
 }: {
   items: readonly PostManageDTO[];
   dispatches: ReadonlyMap<string, DispatchDTO>;
-  paths: Pick<OrgPanelPaths, 'post' | 'dispatch'>;
+  paths: Pick<OrgPanelPaths, 'post'>;
+  /** Gönderim çekmecesinin adresi (listenin süzgeci ve sayfası korunur). */
+  dispatchHref: (dispatchId: string) => string;
 }) {
   const t = useTranslations('postsManage');
   const tDispatch = useTranslations('outreach.statuses');
@@ -131,7 +134,9 @@ export function PostResultsTable({
                 {dispatch ? (
                   <span className="flex flex-col items-start gap-1">
                     <Link
-                      href={paths.dispatch(dispatch.dispatch_id)}
+                      href={dispatchHref(dispatch.dispatch_id)}
+                      scroll={false}
+                      data-gonderim={dispatch.dispatch_id}
                       className="rounded-full focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     >
                       <DurumCipi ton={GONDERIM_TONU[dispatch.status] ?? 'notr'}>
@@ -154,7 +159,13 @@ export function PostResultsTable({
                     ) : null}
                   </span>
                 ) : post.dispatch_id ? (
-                  <Link href={paths.dispatch(post.dispatch_id)}>{t('sonuclar.gonderimGor')}</Link>
+                  <Link
+                    href={dispatchHref(post.dispatch_id)}
+                    scroll={false}
+                    data-gonderim={post.dispatch_id}
+                  >
+                    {t('sonuclar.gonderimGor')}
+                  </Link>
                 ) : (
                   <span className="panel-govde-kucuk text-muted-foreground">
                     {t('sonuclar.gonderimYok')}

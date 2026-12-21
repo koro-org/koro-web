@@ -174,7 +174,7 @@ describe('içgörü kartları', () => {
   it('cümleler sözleşmenin sayılarıyla: "en az", "yaklaşık", oran yüzde; eşik altı "10’dan az"', () => {
     renderWithProviders(
       <>
-        <GonderimKarti on="t" stats={STATS} href={P.dispatches} durumlar />
+        <GonderimKarti on="t" stats={STATS} href={P.posts} durumlar />
         <TalepKarti on="t" stats={STATS} />
         <KitleKarti on="t" stats={STATS} />
         <PaketKarti on="t" stats={STATS} />

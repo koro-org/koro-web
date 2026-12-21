@@ -108,7 +108,7 @@ describe('PanelShell', () => {
     expect(within(menu).getByRole('link', { name: 'Ayarlar' })).toBeTruthy();
   });
 
-  it('sekme sayfasında öğenin sekme şeridi ve konum; alt ayrıntı sayfasında şerit yok', () => {
+  it('sekme sayfasında ve ayrıntısında öğenin sekme şeridi ve konum (WEB-196)', () => {
     const { unmount } = renderWithProviders(ui());
     const tabs = screen.getByRole('navigation', { name: 'Moderasyon' });
     expect(
@@ -118,7 +118,12 @@ describe('PanelShell', () => {
     unmount();
     nav.pathname = '/admin/moderasyon/sikayetler/123';
     renderWithProviders(ui());
-    expect(screen.queryByRole('navigation', { name: 'Moderasyon' })).toBeNull();
+    // Ayrıntıda seçili sekme sayfanın kendisi değil, üstüdür: `true`.
+    expect(
+      within(screen.getByRole('navigation', { name: 'Moderasyon' }))
+        .getByRole('link', { name: 'Şikâyetler' })
+        .getAttribute('aria-current'),
+    ).toBe('true');
   });
 
   it('sekmesi olmayan sayfa (sepet): öğe etkin, konumda adı var, sekme şeridi yok (WEB-142)', () => {
@@ -168,6 +173,7 @@ describe('PanelShell', () => {
                 { key: 'catalog', href: '/sirket/1/teklifler', label: 'Paketler' },
                 { key: 'orders', href: '/sirket/1/siparisler', label: 'Siparişler' },
               ],
+              standalone: ['/sirket/1/teklifler/yeni'],
             },
             {
               key: 'discovery',
@@ -219,18 +225,44 @@ describe('PanelShell', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Keşif');
     suspended.unmount();
 
-    // Ayrıntı sayfası ve tek sayfalık öğe: sayfanın kendi başlığı, şerit yok.
+    // Ayrıntı sayfası (WEB-196): bölüm adı ve şerit yerinde, tek h1 kaydın adı ve şeridin altında; eylem kaydın.
     nav.pathname = '/sirket/1/siparisler/42';
     const detail = renderWithProviders(shell('Sipariş 42'));
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Sipariş 42');
-    expect(screen.queryByRole('navigation', { name: 'Sponsorluk' })).toBeNull();
+    const h1 = screen.getByRole('heading', { level: 1 });
+    expect(h1.textContent).toBe('Sipariş 42');
+    const detailStrip = screen.getByRole('navigation', { name: 'Sponsorluk' });
+    const frame = detail.container.querySelector('[data-slot="bolum-basligi"]')!;
+    expect(frame.querySelector('[data-slot="bolum-adi"]')?.textContent).toBe('Sponsorluk');
+    expect(frame.contains(detailStrip)).toBe(true);
+    expect(frame.contains(screen.getByRole('button', { name: 'Sipariş ver' }))).toBe(false);
+    expect(detailStrip.compareDocumentPosition(h1) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     detail.unmount();
+    // Yönetim paneli (gruplu menü): ayrıntıda şerit yok, karar ilk ekranda kalır.
+    const admin = renderWithProviders(
+      <PanelShell
+        nav={{ ...company, grouped: { homeTitle: '', search: 'Menüde ara', pages: [] } }}
+        brand={null}
+        userMenu={null}
+      >
+        <main id="main">
+          <PanelBaslik>Sipariş 42</PanelBaslik>
+        </main>
+      </PanelShell>,
+    );
+    expect(within(screen.getByRole('main')).queryByRole('navigation')).toBeNull();
+    admin.unmount();
+    // Oluşturma formu (`standalone`) ve tek sayfalık öğe: sayfanın kendi başlığı, şerit yok.
+    nav.pathname = '/sirket/1/teklifler/yeni';
+    const form = renderWithProviders(shell('Yeni paket'));
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Yeni paket');
+    expect(screen.queryByRole('navigation', { name: 'Sponsorluk' })).toBeNull();
+    form.unmount();
     nav.pathname = '/sirket/1/konusmalar';
     const messages = renderWithProviders(shell('Mesajlar'));
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Mesajlar');
     messages.unmount();
 
-    // Yükleniyor hâli (başlıksız): sekme sayfasında bölüm başlığı ve şerit, öteki sayfada hiçbir şey.
+    // Yükleniyor hâli (başlıksız): sekme sayfasında bölüm başlığı ve şerit; ayrıntıda aynı şerit, h1 kayıt gelince.
     nav.pathname = '/sirket/1/teklifler';
     const loading = renderWithProviders(shell());
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Sponsorluk');
@@ -239,6 +271,7 @@ describe('PanelShell', () => {
     nav.pathname = '/sirket/1/siparisler/42';
     const empty = renderWithProviders(shell());
     expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
+    expect(screen.getByRole('navigation', { name: 'Sponsorluk' })).toBeTruthy();
     empty.unmount();
   });
 
@@ -299,7 +332,7 @@ describe('PanelShell', () => {
     }
   });
 
-  it('menüde olmayan adreste durumun kendisi h1, tek sayfalık öğede h1 öğenin adı (WEB-193)', () => {
+  it('ayrıntı adresinde durumun kendisi h1 (şeridin altında), tek sayfalık öğede h1 öğenin adı (WEB-193)', () => {
     const shell = () => (
       <PanelShell nav={NAV} brand={null} userMenu={null}>
         <PanelDurum title="Bu sayfa yok." body="Adres yanlış olabilir." icon="yok" />
@@ -309,7 +342,7 @@ describe('PanelShell', () => {
     const { unmount } = renderWithProviders(shell());
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Bu sayfa yok.');
     expect(screen.queryByRole('heading', { level: 2 })).toBeNull();
-    expect(screen.queryByRole('navigation', { name: 'Moderasyon' })).toBeNull();
+    expect(screen.getByRole('navigation', { name: 'Moderasyon' })).toBeTruthy();
     unmount();
     nav.pathname = '/admin/katalog/teklifler';
     renderWithProviders(shell());

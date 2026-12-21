@@ -588,7 +588,9 @@
         "count": "Pending: {count, plural, one {# task} other {# tasks}}",
         "none": "Pending: none",
         "error": "Pending: couldn’t load",
-        "loading": "Loading pending tasks"
+        "loading": "Loading pending tasks",
+        "sellerOnly": "Pending: only waiting for the seller to deliver",
+        "both": "Pending: {count, plural, one {# task} other {# tasks}}, also waiting for the seller to deliver"
       },
       "rows": {
         "orders_awaiting_payment": "<n>{sayi}</n> orders awaiting payment",
@@ -599,7 +601,8 @@
       "empty": "Nothing waiting for you.",
       "partial": "Some pending tasks couldn’t be shown.",
       "error": "Couldn’t load pending tasks.",
-      "retry": "Try again"
+      "retry": "Try again",
+      "waiting": "Waiting for the seller to deliver"
     },
     "home": {
       "sayilar": {
@@ -1146,6 +1149,7 @@
     },
     "pipeline": {
       "title": "Tracking",
+      "back": "Back to tracking",
       "itemTitle": "Tracking card",
       "viewLabel": "View",
       "views": {
@@ -4799,7 +4803,6 @@
         "team": "Team",
         "posts": "Announcements",
         "companyPosts": "Posts",
-        "dispatches": "Notification history",
         "segments": "Audiences",
         "packages": "Packages",
         "sales": "Orders",
@@ -4917,8 +4920,6 @@
       "newPost": "New announcement",
       "newTargetedPost": "Targeted announcement",
       "post": "Announcement",
-      "dispatches": "Notification history",
-      "dispatch": "Dispatch",
       "segments": "Segments",
       "segment": "Segment",
       "newSegment": "Create audience",
@@ -5925,12 +5926,12 @@
       "cumleBasarisiz": "The dispatch couldn’t finish: students reached <sayi></sayi>.",
       "izinVeren": "Consented",
       "kitle": "Audience",
-      "bosBaslik": "Dispatch",
       "bulunamadi": "Dispatch not found.",
-      "bulunamadiMetin": "The link may be old, or the dispatch belongs to another company.",
-      "gonderilereDon": "Back to posts",
+      "bulunamadiMetin": "The link may be old, or the dispatch belongs to another organisation.",
       "duyuruyuGor": "See the post",
-      "kanal": "Channel"
+      "kanal": "Channel",
+      "baslik": "Notification details",
+      "kapat": "Close"
     },
     "estimate": {
       "atLeast": "at least {count, number} students",
@@ -5987,27 +5988,12 @@
       "failed": "Failed"
     },
     "dispatch": {
-      "title": "Dispatch",
-      "backToList": "Back to dispatches",
-      "estimatesNote": "Numbers are rounded estimates; there is no number below 10 or before the dispatch runs.",
-      "status": "Status",
-      "kind": "Type",
-      "commercial": "Commercial message (consenting students only)",
-      "informational": "Informational notice",
-      "channels": "Channels",
       "created": "Scheduled",
       "started": "Started",
       "completed": "Finished",
-      "eligible": "Students reached",
-      "consented": "Consenting and reachable",
       "reachable": "Reachable on a channel",
-      "sent": "Notified",
       "failure": "Why it was not sent",
-      "post": "Links",
-      "openPost": "Post",
-      "openSegment": "Segment",
-      "open": "Details",
-      "cancel": "Cancel",
+      "cancel": "Cancel the dispatch",
       "cancelTitle": "Do you want to cancel the dispatch?",
       "cancelKeep": "Keep the dispatch",
       "cancelSubmit": "Cancel the dispatch",
@@ -6016,12 +6002,6 @@
     },
     "failureReasons": {
       "unknown": "The dispatch could not be completed."
-    },
-    "list": {
-      "title": "Notification history",
-      "empty": "No notifications sent yet.",
-      "toPosts": "Go to announcements",
-      "intro": "You can publish announcements without sending notifications."
     }
   },
   "segments": {

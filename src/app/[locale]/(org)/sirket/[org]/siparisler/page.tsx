@@ -2,7 +2,7 @@ import { XIcon } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 
 import { DurumCipi, PanelBaslik, PanelSayfa } from '@/components/koro/panel/panel-p2';
-import { YoneticiyeAcik } from '@/components/koro/panel/sayfa';
+import { BolumBasligi, YoneticiyeAcik } from '@/components/koro/panel/sayfa';
 import { buttonVariants } from '@/components/ui/button';
 import { LinkTabs } from '@/components/ui/link-tabs';
 import { todayIn } from '@/features/audit/filters';
@@ -23,7 +23,7 @@ import { openOrgPage, type OrgRouteParams } from '@/features/org/server/context'
 import { guardOrgPage } from '@/features/org/server/guard';
 import { DeliveryListView } from '@/features/purchases/components/delivery-list';
 import { OrderListView } from '@/features/purchases/components/order-list';
-import { DELIVERY_PARAM, DELIVERY_STATUSES } from '@/features/purchases/delivery';
+import { DELIVERY_PARAM, DELIVERY_STATUSES, deliveryHref } from '@/features/purchases/delivery';
 import { ORDER_TAB_KEYS, ORDER_TABS } from '@/features/purchases/params';
 import { statsRange } from '@/features/stats/range';
 import { Link } from '@/i18n/navigation';
@@ -49,7 +49,8 @@ const withQuery = (path: string, query: Record<string, string>) => {
  * Şirketin siparişleri (WEB-013 `listOrgOrders` → WEB-114 koro-design `siparisler.html`): durum sekmeleri ve tablo.
  * Etkinlik süzgeci (BE-199, WEB-086) sponsorluk sonuçlarındaki etkinlik satırından gelir (`?etkinlik=<id>`, sekmesi
  * yok): "Etkinlik: <ad>" çipi + "Filtreyi kaldır"; sekmeler onu korur. İmleç adreste değil. Recruiter'a "yalnız
- * yöneticilere açık" ekranı (satın alma ekranları; Go zaten 403 döner).
+ * yöneticilere açık" ekranı (satın alma ekranları; Go zaten 403 döner). Başlıkta "Teslim bekleyen kalemler" listesine
+ * bağlantı var (WEB-196, E51; tarihsiz: bütün açık kalemler), bekleyenler menüsündeki dönemli satır da kalır.
  */
 export default async function Page({
   params,
@@ -100,6 +101,7 @@ export default async function Page({
             >
               {t(`delivery.${delivery}`)}
             </PanelBaslik>
+            <BolumBasligi>{t(`delivery.${delivery}`)}</BolumBasligi>
             {first ? (
               <DeliveryListView orgId={ctx.orgId} filter={filter} first={first} />
             ) : (
@@ -127,7 +129,18 @@ export default async function Page({
     return (
       <main id="main">
         <PanelSayfa genis>
-          <PanelBaslik>{t('title')}</PanelBaslik>
+          <PanelBaslik
+            sag={
+              <Link
+                href={deliveryHref(path, 'pending')}
+                className={buttonVariants({ variant: 'secondary', size: 'sm' })}
+              >
+                {t('delivery.pending')}
+              </Link>
+            }
+          >
+            {t('title')}
+          </PanelBaslik>
           {eventId ? (
             <p className="m-0 flex flex-wrap items-center gap-3">
               <DurumCipi>

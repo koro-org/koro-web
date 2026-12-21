@@ -86,6 +86,7 @@ export async function OrgShell({ ctx, children }: { ctx: OrgContext; children: R
           })),
         }
       : {}),
+    ...(entry.standalone ? { standalone: entry.standalone } : {}),
     ...(entry.pages ? { pages: entry.pages.map((page) => ({ ...page, label: t(page.key) })) } : {}),
   });
   const nav: PanelNav = {

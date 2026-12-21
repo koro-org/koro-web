@@ -9,7 +9,15 @@ import { LinkTabs } from '@/components/ui/link-tabs';
 import { Link, usePathname } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
 
-import { isCurrentPage, locate, type NavUrl, type PanelLocation, type PanelNav } from './panel-nav';
+import {
+  detailTab,
+  isCurrentPage,
+  locate,
+  type NavUrl,
+  pageTab,
+  type PanelLocation,
+  type PanelNav,
+} from './panel-nav';
 
 /**
  * Panel kabuğunun bölüm parçaları (WEB-166): geçerli adres (`Located`), sayfa başlığı ve sekme şeridi
@@ -29,27 +37,21 @@ export function Located({ children }: { children: (url: NavUrl) => ReactNode }) 
   return children({ pathname, search });
 }
 
-/**
- * Konum bir sekme sayfasının kendisiyse o sekme (alt ayrıntı sayfasında, ör. `/siparisler/<id>`, yok). Seçili sekme
- * `locate`'in seçtiğidir: aynı yolda sorgulu sekme ("Bekleyen" = `uyeler?durum=pending`) sorgusuzdan önce gelir.
- * Sekmenin `match` yolu da sekme sayfasıdır (Haklar'ın Kullanım görünümü); bölünmüş görünümde (`split`) kaydın sayfası da.
- */
-function activeTab(location: PanelLocation | undefined, url: NavUrl) {
-  const tabs = location?.item.tabs;
-  if (!location || !tabs || tabs.length < 2) return undefined;
-  return tabs.find(
-    (tab) =>
-      tab === location.tab &&
-      (tab.split || isCurrentPage(url, tab.href) || (tab.match ?? []).includes(url.pathname)),
-  );
-}
-
-/** Öğenin sekme şeridi (koro-design v1.2 `p2-ust-sekmeler`, alt çizgili): yalnız sekme sayfalarından birindeyken. */
-function SectionTabs({ location, active }: { location: PanelLocation; active: string }) {
+/** Öğenin sekme şeridi (koro-design v1.2 `p2-ust-sekmeler`, alt çizgili): sekme sayfasında ve ayrıntısında. */
+function SectionTabs({
+  location,
+  active,
+  detail,
+}: {
+  location: PanelLocation;
+  active: string;
+  detail: boolean;
+}) {
   return (
     <LinkTabs
       label={location.item.label}
       value={active}
+      current={detail ? 'true' : 'page'}
       section
       className="mb-0"
       items={(location.item.tabs ?? []).map((tab) => ({
@@ -83,8 +85,12 @@ export type PanelSectionHeadingProps = {
  * Sayfa başlığı (`PanelBaslik`'in istemci yarısı). Dört panelde de sıra aynıdır (WEB-166, WEB-193): sayfa başlığı →
  * sekmeler → içerik. Adres bir sekme sayfasıysa h1 bölümün adıdır ("Ayarlar", "Sponsorluk") ve sekme değişince
  * değişmez; sayfanın kendi adı seçili sekmede ve belge başlığında kalır. Satır yüksekliği sabittir: eylemi olan ve
- * olmayan sekme arasında şerit oynamaz. Öteki her durumda sayfanın kendi başlığı (`children`); `children` yoksa
- * (yükleniyor hâli) hiçbir şey. Yetki kararı yok: menü verisi zaten rol ipucuyla süzülmüş gelir.
+ * olmayan sekme arasında şerit oynamaz.
+ *
+ * Kurum panelinde sekmenin altındaki ayrıntı sayfasında (paket, sipariş, aday; WEB-196) bölüm adı ve şerit
+ * listedekiyle aynı yerdedir; bölüm adı burada düz metindir, h1 altındaki kaydın başlığıdır (`children`, `geri`,
+ * `sag`). `children` yoksa (yükleniyor hâli) yalnız bölüm adı ve şerit kalır. Öteki her durumda (oluşturma formu, sekmesiz sayfa, `boy` verilen
+ * alt sayfa) yalnız sayfanın kendi başlığı. Yetki kararı yok: menü verisi zaten rol ipucuyla süzülmüş gelir.
  */
 export function PanelSectionHeading(props: PanelSectionHeadingProps) {
   const nav = useContext(PanelNavContext);
@@ -93,11 +99,19 @@ export function PanelSectionHeading(props: PanelSectionHeadingProps) {
     <Located>
       {(url) => {
         const location = locate(nav, url);
-        const active = activeTab(location, url);
-        return location && active ? (
-          <SectionHeading location={location} active={active.key} {...props} />
-        ) : (
-          <OwnHeading {...props} />
+        const active = pageTab(url, location);
+        if (location && active) {
+          return <SectionHeading location={location} active={active.key} {...props} />;
+        }
+        // Yönetim panelinde (gruplu menü) yok: kayıt ayrıntısında karar ilk ekranda kalır (`admin-application.spec.ts`).
+        const parent = props.boy || nav.grouped ? undefined : detailTab(url, location);
+        return (
+          <>
+            {location && parent ? (
+              <SectionHeading detail location={location} active={parent.key} />
+            ) : null}
+            <OwnHeading {...props} />
+          </>
         );
       }}
     </Located>
@@ -112,20 +126,27 @@ function SectionHeading({
   ozet,
   id,
   focus,
-}: PanelSectionHeadingProps & { location: PanelLocation; active: string }) {
+  detail = false,
+}: PanelSectionHeadingProps & {
+  location: PanelLocation;
+  active: string;
+  /** Ayrıntı sayfası: h1 kaydın başlığıdır, bölüm adı düz metin. */
+  detail?: boolean;
+}) {
+  const Title = detail ? 'p' : 'h1';
   return (
     <div
       data-slot="bolum-basligi"
       className="grid grid-cols-[minmax(0,1fr)] gap-x-6 gap-y-6 sm:grid-cols-[minmax(0,1fr)_auto]"
     >
       <div className="flex min-h-11 items-center gap-1 lg:min-h-9">
-        <h1 id={id} className="m-0 panel-baslik-1">
+        <Title id={id} data-slot="bolum-adi" className="m-0 panel-baslik-1">
           <HeadingText focus={focus}>{sectionTitle(location)}</HeadingText>
-        </h1>
+        </Title>
         {yardim}
       </div>
       <div className="min-w-0 sm:col-span-2 sm:row-start-2">
-        <SectionTabs location={location} active={active} />
+        <SectionTabs location={location} active={active} detail={detail} />
       </div>
       {sag ? (
         <div className="flex flex-wrap items-center gap-3 sm:col-start-2 sm:row-start-1">{sag}</div>
@@ -191,7 +212,7 @@ export function PanelPageName({ children }: { children: (name: string | undefine
       {(url) => {
         const location = locate(nav, url);
         const onPage =
-          location && (activeTab(location, url) || isCurrentPage(url, location.item.href));
+          location && (pageTab(url, location) || isCurrentPage(url, location.item.href));
         return children(onPage ? sectionTitle(location) : undefined);
       }}
     </Located>

@@ -124,7 +124,7 @@ describe('gönderi satırı eylemleri', () => {
     await user.click(screen.getByRole('checkbox', { name: 'Anlık bildirim' }));
     await user.click(screen.getByRole('button', { name: 'Bildirimi planla' }));
     const link = await screen.findByRole('link', { name: 'Gönderimi gör' });
-    expect(link.getAttribute('href')).toBe(`/kulup/${ORG}/duyurular/gonderimler/${DISPATCH}`);
+    expect(link.getAttribute('href')).toBe(`/kulup/${ORG}/duyurular?gonderim=${DISPATCH}`);
     expect(created.bodies).toEqual([{ channels: ['push'] }]);
     expect(keys[0]).toBeTruthy();
   });
@@ -162,7 +162,7 @@ describe('gönderi satırı eylemleri', () => {
     );
     renderWithProviders(<CancelDispatch orgId={ORG} dispatchId={DISPATCH} />);
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'İptal et' }));
+    await user.click(screen.getByRole('button', { name: 'Gönderimi iptal et' }));
     const dialog = await screen.findByRole('alertdialog', {
       name: 'Gönderimi iptal etmek istiyor musun?',
     });

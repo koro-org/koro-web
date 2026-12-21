@@ -476,6 +476,28 @@
   ) {
     max-width: 60rem;
   }
+  /*
+   * JavaScript kapalıyken panel sayfası (WEB-196): `loading.tsx` altındaki içerik sayfanın sonunda gizli gelir ve yerine
+   * betik koyar; betik yoksa yalnız iskelet görünürdü. İskelet gizlenir, içerik yan menünün sağında açılır.
+   */
+  @media (scripting: none) {
+    [data-density='panel'] main[aria-busy='true'] {
+      display: none;
+    }
+    [data-density='panel']:has(main[aria-busy='true']) {
+      flex: none !important;
+      min-height: 0 !important;
+    }
+    body > [hidden][id^='S:']:has(> main) {
+      display: block !important;
+      padding: 1.5rem 1rem;
+      @media (width >= 64rem) {
+        position: absolute;
+        inset: 3.5rem 0 auto 15rem;
+        padding: 2rem;
+      }
+    }
+  }
   :where(main ul:not(nav ul), main ol:not(nav ol)) {
     padding-inline-start: 1.25rem;
     margin-block-end: 1rem;

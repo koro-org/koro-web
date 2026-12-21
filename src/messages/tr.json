@@ -588,7 +588,9 @@
         "count": "Bekleyenler: {count, plural, other {# iş}}",
         "none": "Bekleyenler: yok",
         "error": "Bekleyenler: yüklenemedi",
-        "loading": "Bekleyenler yükleniyor"
+        "loading": "Bekleyenler yükleniyor",
+        "sellerOnly": "Bekleyenler: yalnız satıcının teslimi bekleniyor",
+        "both": "Bekleyenler: {count, plural, other {# iş}}, ayrıca satıcının teslimi bekleniyor"
       },
       "rows": {
         "orders_awaiting_payment": "Ödeme bekleyen <n>{sayi}</n> sipariş",
@@ -599,7 +601,8 @@
       "empty": "Bekleyen işin yok.",
       "partial": "Bekleyen işlerin bir kısmı gösterilemedi.",
       "error": "Bekleyenler yüklenemedi.",
-      "retry": "Tekrar dene"
+      "retry": "Tekrar dene",
+      "waiting": "Satıcının teslim etmesi bekleniyor"
     },
     "home": {
       "sayilar": {
@@ -1146,6 +1149,7 @@
     },
     "pipeline": {
       "title": "Takip",
+      "back": "Takibe dön",
       "itemTitle": "Takip kaydı",
       "viewLabel": "Görünüm",
       "views": {
@@ -4799,7 +4803,6 @@
         "team": "Ekip",
         "posts": "Duyurular",
         "companyPosts": "Duyurular",
-        "dispatches": "Bildirim geçmişi",
         "segments": "Kitleler",
         "packages": "Paketler",
         "sales": "Siparişler",
@@ -4917,8 +4920,6 @@
       "newPost": "Yeni duyuru",
       "newTargetedPost": "Hedefli duyuru",
       "post": "Duyuru",
-      "dispatches": "Bildirim geçmişi",
-      "dispatch": "Bildirim ayrıntısı",
       "segments": "Kitleler",
       "segment": "Kitle",
       "newSegment": "Kitle oluştur",
@@ -5925,12 +5926,12 @@
       "cumleBasarisiz": "Gönderim tamamlanamadı. Ulaşan öğrenci: <sayi></sayi>.",
       "izinVeren": "İzin veren",
       "kitle": "Kitle",
-      "bosBaslik": "Gönderim",
       "bulunamadi": "Gönderim bulunamadı.",
-      "bulunamadiMetin": "Bağlantı eski olabilir ya da gönderim başka bir şirkete ait.",
-      "gonderilereDon": "Duyurulara dön",
+      "bulunamadiMetin": "Bağlantı eski olabilir ya da gönderim başka bir kuruluşa ait.",
       "duyuruyuGor": "Duyuruyu gör",
-      "kanal": "Kanal"
+      "kanal": "Kanal",
+      "baslik": "Bildirim ayrıntısı",
+      "kapat": "Kapat"
     },
     "estimate": {
       "atLeast": "en az {count, number} öğrenci",
@@ -5987,27 +5988,12 @@
       "failed": "Gönderilemedi"
     },
     "dispatch": {
-      "title": "Gönderim",
-      "backToList": "Bildirim geçmişine dön",
-      "estimatesNote": "Sayılar yuvarlanmış tahminlerdir. 10’dan az olan sayılar gösterilmez; gönderim başlamadan da sayı görünmez.",
-      "status": "Durum",
-      "kind": "Tür",
-      "commercial": "Ticari ileti (yalnız izin verenlere)",
-      "informational": "Bilgilendirme",
-      "channels": "Kanallar",
       "created": "Planlandı",
       "started": "Başladı",
       "completed": "Bitti",
-      "eligible": "Ulaşılan öğrenci",
-      "consented": "İzni olan ve ulaşılabilen",
       "reachable": "Bu kanaldan ulaşılabilen",
-      "sent": "Bildirim gönderilen",
       "failure": "Neden gönderilmedi",
-      "post": "Bağlantılar",
-      "openPost": "Duyuru",
-      "openSegment": "Kitle",
-      "open": "Ayrıntı",
-      "cancel": "İptal et",
+      "cancel": "Gönderimi iptal et",
       "cancelTitle": "Gönderimi iptal etmek istiyor musun?",
       "cancelKeep": "Gönderim kalsın",
       "cancelSubmit": "Gönderimi iptal et",
@@ -6016,12 +6002,6 @@
     },
     "failureReasons": {
       "unknown": "Gönderim tamamlanamadı."
-    },
-    "list": {
-      "title": "Bildirim geçmişi",
-      "empty": "Henüz bildirim gönderilmedi.",
-      "toPosts": "Duyurulara git",
-      "intro": "Duyurularını bildirim göndermeden de yayımlayabilirsin."
     }
   },
   "segments": {

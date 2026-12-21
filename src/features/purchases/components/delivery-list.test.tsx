@@ -149,7 +149,7 @@ function query() {
 }
 
 describe('üst çubuktaki bekleyenlerden sipariş kalemlerine', () => {
-  const pendingName = (n: number) => `Teslim bekleyen ${n} kalem · son 30 gün`;
+  const pendingName = (n: number) => new RegExp(`^Teslim bekleyen ${n} kalem · son 30 gün`);
   const confirmName = (n: number) => `Teslimi onaylanacak ${n} kalem`;
 
   it('onay yokken iki teslim aynı siparişte de ayrı açılır, aralık ve ödeme durumu korunur', async () => {
@@ -161,7 +161,9 @@ describe('üst çubuktaki bekleyenlerden sipariş kalemlerine', () => {
     readLines([first, second]);
     await open(href);
     expect(query()).toEqual({ fulfillment_status: 'pending', ...range, limit: '25' });
-    expect(screen.getByRole('heading', { name: 'Teslim bekleyen kalemler' })).toBeTruthy();
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Teslim bekleyen kalemler' }),
+    ).toBeTruthy();
     expect(screen.getAllByText('Ödeme bekliyor')).toHaveLength(2);
     for (const line of [first, second]) {
       expect(screen.getByRole('link', { name: line.title_snapshot }).getAttribute('href')).toBe(
@@ -192,6 +194,19 @@ describe('üst çubuktaki bekleyenlerden sipariş kalemlerine', () => {
     readLines([]);
     await open(todo);
     expect(screen.getByText(tr.purchases.orders.delivery.empty)).toBeTruthy();
+  });
+
+  it('Siparişler’in başlığından da açılır (E51): tarihsiz, bütün açık kalemler', async () => {
+    readLines([]);
+    const list = await open(paths.company.orders);
+    const href = screen
+      .getByRole('link', { name: 'Teslim bekleyen kalemler' })
+      .getAttribute('href')!;
+    expect(href).toBe(`${paths.company.orders}?teslim=pending`);
+    list.unmount();
+    readLines([first]);
+    await open(href);
+    expect(query()).toEqual({ fulfillment_status: 'pending', limit: '25' });
   });
 
   it('kapanmış kalemlerin geçmiş durumunu açık iş saymaz', async () => {

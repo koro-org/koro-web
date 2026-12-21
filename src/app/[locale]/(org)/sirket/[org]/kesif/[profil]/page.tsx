@@ -2,7 +2,7 @@ import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
 import { PanelBaslik, PanelSayfa } from '@/components/koro/panel/panel-p2';
-import { baglantiClassName, yanKartliClassName } from '@/components/koro/panel/sayfa';
+import { yanKartliClassName } from '@/components/koro/panel/sayfa';
 import { companyTitle } from '@/features/company/metadata';
 import { companyAdminHint } from '@/features/company/roles';
 import { ContactRequestForm } from '@/features/contact-requests/components/contact-request-form';
@@ -11,7 +11,6 @@ import { AnonProfile } from '@/features/discovery/components/anon-profile';
 import { fetchMine } from '@/features/me/server/fetch';
 import { openOrgPage, type OrgRouteParams } from '@/features/org/server/context';
 import { guardCompanyStudentPage } from '@/features/org/server/guard';
-import { Link } from '@/i18n/navigation';
 import {
   getGetDiscoveryProfileUrl,
   type getDiscoveryProfileResponse,
@@ -70,12 +69,9 @@ export default async function Page({ params }: OrgRouteParams<{ profil: string }
     return (
       <main id="main">
         <PanelSayfa genis>
-          <p className="m-0">
-            <Link href={ctx.paths.company.discovery} className={baglantiClassName}>
-              {t('back')}
-            </Link>
-          </p>
-          <PanelBaslik>{t('profile.title', { code: profile.anon_id })}</PanelBaslik>
+          <PanelBaslik geri={{ href: ctx.paths.company.discovery, label: t('back') }}>
+            {t('profile.title', { code: profile.anon_id })}
+          </PanelBaslik>
           <div className={yanKartliClassName}>
             <AnonProfile profile={profile} />
             <aside

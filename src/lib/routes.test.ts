@@ -8,6 +8,7 @@ import {
   INVITATION_ACCEPT_PATH,
   isProtectedPath,
   MOVED_PATHS,
+  orgPanelPaths,
   PASSWORD_RESET_PATH,
   safeNextPath,
   ticketPath,
@@ -123,6 +124,17 @@ describe('dataRequestPath', () => {
       '/ayarlar/kvkk/0190a000-0000-7000-8000-000000000001',
     );
     expect(dataRequestPath('a/b?c')).toBe('/ayarlar/kvkk/a%2Fb%3Fc');
+  });
+});
+
+describe('gönderim çekmecesi (WEB-196)', () => {
+  it('eski gönderim ayrıntısı adresi duyurular listesinin çekmecesine kalıcı taşınır', () => {
+    expect(orgPanelPaths('club', 'o').dispatch('d')).toBe('/kulup/o/duyurular?gonderim=d');
+    expect(MOVED_PATHS).toContainEqual({
+      source:
+        '/:panel(kulup|sirket)/:org([0-9a-fA-F-]{36})/duyurular/gonderimler/:gonderim([0-9a-fA-F-]{36})',
+      destination: '/:panel/:org/duyurular?gonderim=:gonderim',
+    });
   });
 });
 

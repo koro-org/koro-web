@@ -93,7 +93,7 @@ describe('rol ipuçları (yetki kararı değil)', () => {
     const tabs = (key: string) => nav.items.find((i) => i.key === key)?.tabs.map((t) => t.key);
     expect(tabs('events')).toEqual(['events', 'importedEvents']);
     expect(tabs('members')).toEqual(['members', 'pendingMembers', 'invitations']);
-    expect(tabs('posts')).toEqual(['posts', 'dispatches', 'segments']);
+    expect(tabs('posts')).toEqual(['posts', 'segments']);
     expect(tabs('sponsorship')).toEqual(['packages', 'sales', 'salesRefunds']);
     expect(tabs('finance')).toEqual(['payments', 'payouts', 'invoices', 'legalParties']);
     expect(nav.footer[0]?.tabs.map((t) => t.key)).toEqual(['clubProfile', 'audit']);
