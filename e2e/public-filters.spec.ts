@@ -64,11 +64,59 @@ test('üniversite sayfasının kulüp bağlantısı (WEB-070) süzgeçli liste a
   // WEB-172 (v1.2 F1): tek satır; üniversite yerel seçici, "Tüm üniversiteler" seçilince süzgeç kalkar.
   const university = page.getByRole('main').getByRole('combobox', { name: T.university });
   await expect(university).toHaveValue(UNIVERSITY_ID);
-  // Seçim JS ile gönderilir: hidrasyondan önceki seçim kaybolur (ana bölüm `loading.tsx` sınırında ayrıca hidratlanır).
+  // Burada sınanan hidrasyon sonrası seçim (ana bölüm `loading.tsx` sınırında ayrıca hidratlanır); hidrasyondan önceki
+  // seçim aşağıdaki WEB-192 testinde.
   await expect(page.getByRole('main').getByRole('search').locator('[data-hazir]')).toBeAttached();
   await university.selectOption('');
   await page.waitForURL((url) => url.pathname === '/kulupler' && url.search === '');
   await expect(university).toHaveValue('');
+});
+
+/**
+ * WEB-192: yavaş cihazda hidrasyondan önce yapılan seçim kaybolmaz. CPU CDP ile yavaşlatılır; JS parçaları seçim
+ * yapılana dek bekletilir (yarışı belirleyici kılar). Dinleyici bağlanınca seçim bir kez gönderilir; geri dönüşte
+ * tarayıcının geri yüklediği eski seçim yeniden gönderilmez, alan adresteki değeri gösterir.
+ */
+test('yavaş cihazda hidrasyondan önceki seçim gönderilir; geri dönüş yeniden göndermez (WEB-192)', async ({
+  page,
+}) => {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 });
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  // Yalnız betik parçaları: CSS de aynı klasörde; bekleyen stil sayfası satır içi akış betiklerini (Suspense) durdurur.
+  await page.route('**/_next/static/chunks/**/*.js', async (route) => {
+    await gate;
+    await route.continue();
+  });
+
+  await page.goto(`/kulupler?universite=${UNIVERSITY_ID}`, { waitUntil: 'commit' });
+  const university = page.getByRole('main').getByRole('combobox', { name: T.university });
+  await expect(university).toHaveValue(UNIVERSITY_ID);
+  const ready = page.getByRole('main').getByRole('search').locator('[data-hazir]');
+  await expect(ready).not.toBeAttached();
+  await university.selectOption('');
+  await expect(ready).not.toBeAttached();
+
+  release();
+  await page.waitForURL((url) => url.pathname === '/kulupler' && url.search === '');
+  await expect(university).toHaveValue('');
+  await page.unrouteAll();
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+
+  await page.goBack();
+  await expect(page).toHaveURL(new RegExp(`/kulupler\\?universite=${UNIVERSITY_ID}$`));
+  await expect(ready).toBeAttached();
+  // Gönderim dinleyici bağlandığı anda olurdu; kısa süre içinde başka gezinme yok.
+  const navigated = await page
+    .waitForEvent('framenavigated', { timeout: 1_500 })
+    .then(() => true)
+    .catch(() => false);
+  expect(navigated).toBe(false);
+  await expect(page).toHaveURL(new RegExp(`/kulupler\\?universite=${UNIVERSITY_ID}$`));
+  await expect(university).toHaveValue(UNIVERSITY_ID);
 });
 
 test('"Daha fazla göster" sonraki sayfayı ekler, süzgeci taşır; yeni arama sayfa sayısını düşürür', async ({
