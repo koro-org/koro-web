@@ -16,6 +16,7 @@ import { fetchMine } from '@/features/me/server/fetch';
 import { enumParam, ORG_PAGE_SIZE, type SearchParams, STATUS_PARAM } from '@/features/org/list';
 import type { OrgContext } from '@/features/org/server/context';
 import { audienceEstimate, clubMembersDefinition } from '@/features/outreach/estimate';
+import { renderDispatchDrawer } from '@/features/outreach/server/dispatch-drawer';
 import { Pager } from '@/features/public/components/pager';
 import { readStats } from '@/features/stats/server/read';
 import { CURSOR_PARAM, readCursor } from '@/features/public/paths';
@@ -41,7 +42,7 @@ import {
   type getCompanyStatsResponse,
 } from '@/lib/api/generated/endpoints/stats/stats';
 import type { GetCompanyStatsParams } from '@/lib/api/generated/model';
-import type { PanelKind } from '@/lib/routes';
+import { DISPATCH_PARAM, type PanelKind } from '@/lib/routes';
 
 import { DispatchLink } from '../components/dispatch-link';
 import { PostResultsEmpty, PostResultsTable } from '../components/post-results';
@@ -63,12 +64,21 @@ import { loadEventOptions, openPostPage } from './post';
 /**
  * Gönderiler = duyuru sonuçları (`listOrgPostsManage`; WEB-113 prototip P2 `gonderiler.html`): başlık + "Duyuru yaz",
  * şirkette dönemin "Duyuru erişimi" kartı (`getCompanyStats`, eylemsiz; okunamazsa kart düşer), durum sekmeleri, sonuç
- * tablosu (gönderim sütunu aynı sayfanın `listDispatches`'iyle birleştirilir), boş ve filtre-boş hâlleri.
+ * tablosu (gönderim sütunu aynı sayfanın `listDispatches`'iyle birleştirilir), boş ve filtre-boş hâlleri, gönderim
+ * ayrıntısı çekmecesi (`?gonderim=<id>`; WEB-196).
  */
 export async function renderPostList(ctx: OrgContext, search: SearchParams): Promise<ReactNode> {
   const status = enumParam(search, STATUS_PARAM, POST_STATUSES);
   const cursor = readCursor(search[CURSOR_PARAM]);
-  const [t, page, dispatches, stats] = await Promise.all([
+  const query = {
+    ...(status ? { [STATUS_PARAM]: status } : {}),
+    ...(cursor ? { [CURSOR_PARAM]: cursor } : {}),
+  };
+  const listHref = (extra: Record<string, string> = {}) => {
+    const params = new URLSearchParams({ ...query, ...extra }).toString();
+    return params ? `${ctx.paths.posts}?${params}` : ctx.paths.posts;
+  };
+  const [t, page, dispatches, stats, drawer] = await Promise.all([
     getTranslations('postsManage'),
     fetchMine<listOrgPostsManageResponse>(
       getListOrgPostsManageUrl(ctx.orgId, {
@@ -81,6 +91,7 @@ export async function renderPostList(ctx: OrgContext, search: SearchParams): Pro
       missing: [403],
     }),
     ctx.kind === 'company' && ctx.management ? readPostReach(ctx.orgId) : null,
+    renderDispatchDrawer(ctx, search, { closeHref: listHref() }),
   ]);
   const byId = new Map((dispatches?.items ?? []).map((d) => [d.dispatch_id, d]));
   const empty = page.items.length === 0 && !cursor;
@@ -107,6 +118,7 @@ export async function renderPostList(ctx: OrgContext, search: SearchParams): Pro
         >
           {t('sonuclar.baslik')}
         </PanelBaslik>
+        {drawer}
         {empty && !status ? (
           <PostResultsEmpty
             filtered={false}
@@ -132,7 +144,12 @@ export async function renderPostList(ctx: OrgContext, search: SearchParams): Pro
             {page.items.length === 0 ? (
               <PostResultsEmpty filtered newHref={ctx.paths.newPost} clearHref={ctx.paths.posts} />
             ) : (
-              <PostResultsTable items={page.items} dispatches={byId} paths={ctx.paths} />
+              <PostResultsTable
+                items={page.items}
+                dispatches={byId}
+                paths={ctx.paths}
+                dispatchHref={(id) => listHref({ [DISPATCH_PARAM]: id })}
+              />
             )}
             <Pager
               path={ctx.paths.posts}
@@ -262,22 +279,29 @@ async function renderCompanyCompose(
 
 /**
  * Gönderi (BE-127 `getPostManage`): durum ve kitle, durum eylemleri (yayımla, sil/kaldır, bildir; listedekiyle aynı
- * `PostRowActions`), dağıtım bağlantısı (`dispatch_id`), sayılar (`getPostStats`) ve düzenleme (`updatePost`,
- * `If-Match` = bu okumanın ETag'i). Kaldırılmış gönderi yalnız durumuyla görünür; düzenlenemeyen durumda form yok.
+ * `PostRowActions`), gönderim çekmecesi (`dispatch_id`; `?gonderim=<id>`, WEB-196), sayılar (`getPostStats`) ve
+ * düzenleme (`updatePost`, `If-Match` = bu okumanın ETag'i). Kaldırılmış gönderi yalnız durumuyla görünür; düzenlenemeyen durumda form yok.
  */
 export async function renderPost(
   params: Promise<{ locale: string; org: string; gonderi: string }>,
+  search: SearchParams,
   kind: PanelKind,
 ): Promise<ReactNode> {
   const { ctx, post } = await openPostPage(params, kind);
   const actions = postActions(post.data);
   const body = actions.edit ? toRichBlocks(post.data.body_json) : [];
-  const [t, stats, events] = await Promise.all([
-    getTranslations('postsManage'),
+  const t = await getTranslations('postsManage');
+  const title = post.data.title || t(`form.kinds.${post.data.kind}`);
+  const postHref = ctx.paths.post(post.data.post_id);
+  const [stats, events, drawer] = await Promise.all([
     actions.edit
       ? fetchMine<getPostStatsResponse>(getGetPostStatsUrl(post.data.post_id))
       : undefined,
     actions.edit ? loadEventOptions(ctx, post.data.event) : [],
+    renderDispatchDrawer(ctx, search, {
+      closeHref: postHref,
+      post: { title, dispatchId: post.data.dispatch_id },
+    }),
   ]);
   return (
     <main id="main">
@@ -289,8 +313,9 @@ export async function renderPost(
             </Link>
           }
         >
-          {post.data.title || t(`form.kinds.${post.data.kind}`)}
+          {title}
         </PanelBaslik>
+        {drawer}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <Badge variant={statusBadgeVariant(post.data.status)}>
             {t(`statuses.${post.data.status}`)}
@@ -326,7 +351,7 @@ export async function renderPost(
             </details>
           </>
         ) : null}
-        <DispatchLink orgId={ctx.orgId} kind={kind} dispatchId={post.data.dispatch_id} />
+        <DispatchLink postHref={postHref} dispatchId={post.data.dispatch_id} />
         <PostRowActions
           orgId={ctx.orgId}
           kind={kind}

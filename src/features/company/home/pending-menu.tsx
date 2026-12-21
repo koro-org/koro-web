@@ -16,7 +16,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Link, useRouter } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
 
-import type { PendingKey, PendingView } from './pending';
+import { type PendingKey, pendingOwners, type PendingView, SELLER_KEYS } from './pending';
 
 /** Menünün hâli: Go yanıtından (`pendingView`) ya da okunamadı (`hata`). */
 export type PendingMenuState = Exclude<PendingView, { kind: 'gizli' }> | { kind: 'hata' };
@@ -31,11 +31,14 @@ const SIMGE = {
 const N = (chunks: ReactNode) => <strong className="font-semibold tabular-nums">{chunks}</strong>;
 
 /**
- * Üst çubuktaki bekleyenler (WEB-167; koro-design v1.2 `bekleyenMenu`): sepetin solunda saat simgesi; bekleyen varsa
- * köşede `--destructive` (hata) renginde 8 px aciliyet noktası. Tıklayınca açılır kutu (Radix `Popover`: Enter/Space
+ * Üst çubuktaki bekleyenler (WEB-167; koro-design v1.2 `bekleyenMenu`): sepetin solunda saat simgesi. Şirketin yapacağı
+ * iş varsa köşede `--destructive` renginde dolu 8 px aciliyet noktası; yalnız satıcının teslimi bekleniyorsa sarı, içi
+ * açık halka (E45, WEB-196). Ayrım yalnız renkte değil: biçim, tetikleyicinin adı ve satırdaki "Satıcının teslim etmesi
+ * bekleniyor" da söyler. Tıklayınca açılır kutu (Radix `Popover`: Enter/Space
  * açar, Esc kapatır, odak içeri taşınır ve tetikleyiciye döner): başlık "Bekleyenler" + satırlar (simge, sayı,
  * bağlantı) ya da "Bekleyen işin yok.". Okunamadıysa ya da yanıt eksikse "yok" denmez: hata metni + Tekrar dene, ya
- * da "bir kısmı gösterilemedi" notu. Ekran okuyucu adı tetikleyicide ("Bekleyenler: 2 iş"); nokta süstür.
+ * da "bir kısmı gösterilemedi" notu. Ekran okuyucu adı tetikleyicide ("Bekleyenler: 2 iş", "Bekleyenler: yalnız
+ * satıcının teslimi bekleniyor"); nokta süstür.
  */
 export function PendingMenu({
   state,
@@ -51,9 +54,12 @@ export function PendingMenu({
   const [refreshing, startTransition] = useTransition();
   const titleId = useId();
   const rows = state.kind === 'dolu' ? state.rows : [];
+  const { own, seller } = pendingOwners(rows);
   const label =
     state.kind === 'dolu'
-      ? t('label.count', { count: rows.length })
+      ? own === 0
+        ? t('label.sellerOnly')
+        : t(seller ? 'label.both' : 'label.count', { count: own })
       : state.kind === 'bos'
         ? t('label.none')
         : state.kind === 'hata'
@@ -68,7 +74,13 @@ export function PendingMenu({
             <span
               aria-hidden="true"
               data-testid="bekleyen-noktasi"
-              className="absolute top-1 right-1 size-2 rounded-full bg-destructive ring-2 ring-background"
+              data-sahip={own > 0 ? 'sirket' : 'satici'}
+              className={cn(
+                'absolute top-1 right-1 rounded-full ring-2 ring-background max-lg:top-2.5 max-lg:right-2.5',
+                own > 0
+                  ? 'size-2 bg-destructive'
+                  : 'size-2.5 border-2 border-foreground bg-koro-limon',
+              )}
             />
           ) : null}
         </Button>
@@ -98,7 +110,14 @@ export function PendingMenu({
                     className="flex min-h-11 items-center gap-3 rounded-md px-2 py-2 text-sm text-foreground no-underline hover:bg-muted focus-visible:outline-3 focus-visible:outline-offset-[-3px] focus-visible:outline-ring lg:min-h-9"
                   >
                     <Simge aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
-                    <span>{t.rich(`rows.${row.key}`, { sayi, n: N })}</span>
+                    <span className="flex flex-col">
+                      <span>{t.rich(`rows.${row.key}`, { sayi, n: N })}</span>
+                      {SELLER_KEYS.includes(row.key) ? (
+                        <span className="text-[13px] leading-[18px] text-muted-foreground">
+                          {t('waiting')}
+                        </span>
+                      ) : null}
+                    </span>
                   </Link>
                 </li>
               );

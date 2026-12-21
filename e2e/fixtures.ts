@@ -115,6 +115,7 @@ import {
   getSearchOrgsMockHandler,
 } from '@/lib/api/generated/endpoints/orgs/orgs.msw';
 
+import { dispatchHandlers } from './dispatches';
 import { inquiryHandlers } from './inquiries';
 import { pipelineHandlers, SEED_EVENT } from './pipeline';
 
@@ -1708,6 +1709,15 @@ export const fixtureHandlers = [
     events: [EVENT, NEXT_EVENT],
     acceptedEvent: SEED_EVENT,
   }),
+  // Duyurular ve gönderimleri (WEB-196): şirkette ve kulüpte her durumdan biri.
+  ...dispatchHandlers(
+    [COMPANY_ID, CLUB_ID].map((id) => ({
+      org_id: id,
+      kind: ORGS[id]!.kind,
+      name: ORGS[id]!.name,
+      slug: ORGS[id]!.slug,
+    })),
+  ),
   http.get(`*/api/v1/orgs/${CLUB_ID}/members`, ({ request }) => {
     const status = new URL(request.url).searchParams.get('status');
     return HttpResponse.json({

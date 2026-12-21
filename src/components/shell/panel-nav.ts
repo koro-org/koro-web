@@ -44,6 +44,11 @@ export type PanelNavItem = PanelNavLink & {
   tabs?: readonly PanelNavTab[];
   /** Menüde ve sekme şeridinde görünmeyen, öğeye ait sayfalar (şirket sepeti): konumda adıyla yazılır, öğe etkin olur. */
   pages?: readonly PanelNavLink[];
+  /**
+   * Bölüm şeridi çizilmeyen alt sayfaların yol önekleri: oluşturma formu ("Duyuru yaz") ve kendi başlığı ile şeridi
+   * olan kayıt (etkinlik yönetimi). Öteki ayrıntı sayfalarında şerit görünür (`detailTab`).
+   */
+  standalone?: readonly string[];
 };
 
 export type PanelNavGroup = {
@@ -124,6 +129,35 @@ export function locate(nav: PanelNav, url: Url): PanelLocation | undefined {
 /** Bağlantı geçerli sayfanın kendisi mi (yol ve sorgusu tam tutar): `aria-current="page"` için. */
 export function isCurrentPage(url: Url, href: string): boolean {
   return url.pathname === splitHref(href).path && linkScore(url, href) >= 0;
+}
+
+/**
+ * Konum bir sekme sayfasının kendisiyse o sekme (alt ayrıntı sayfasında, ör. `/siparisler/<id>`, yok). Seçili sekme
+ * `locate`'in seçtiğidir: aynı yolda sorgulu sekme ("Bekleyen" = `uyeler?durum=pending`) sorgusuzdan önce gelir.
+ * Sekmenin `match` yolu da sekme sayfasıdır (Haklar'ın Kullanım görünümü); bölünmüş görünümde (`split`) kaydın
+ * sayfası da.
+ */
+export function pageTab(url: Url, location: PanelLocation | undefined): PanelNavTab | undefined {
+  const tab = sectionTab(location);
+  if (!tab) return undefined;
+  return tab.split || isCurrentPage(url, tab.href) || (tab.match ?? []).includes(url.pathname)
+    ? tab
+    : undefined;
+}
+
+/** Konum bir sekmenin altındaki ayrıntı sayfasıysa (`/siparisler/<id>`) o sekme; `standalone` yollarda yok. */
+export function detailTab(url: Url, location: PanelLocation | undefined): PanelNavTab | undefined {
+  const tab = sectionTab(location);
+  if (!tab || pageTab(url, location)) return undefined;
+  return location!.item.standalone?.some((path) => pathMatches(url.pathname, path))
+    ? undefined
+    : tab;
+}
+
+/** Konumun şeritte görünen sekmesi (tek sekmeli öğede ve `pages` sayfasında yok). */
+function sectionTab(location: PanelLocation | undefined): PanelNavTab | undefined {
+  const tabs = location?.item.tabs ?? [];
+  return tabs.length > 1 ? tabs.find((tab) => tab === location?.tab) : undefined;
 }
 
 /** Yan menü bağlantısının `aria-current`'ı: sayfanın kendisi `page`, bölümün alt sayfası `true`. */

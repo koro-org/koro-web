@@ -134,7 +134,6 @@ const FIXED_PARAMS: Readonly<Record<string, string>> = {
 const RECORD_PARAMS = new Set([
   'alacakli',
   'basvuru',
-  'dagitim',
   'fatura',
   'gonderi',
   'hak',

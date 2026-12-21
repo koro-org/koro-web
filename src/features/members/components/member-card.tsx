@@ -1,6 +1,6 @@
 import { getFormatter, getTranslations } from 'next-intl/server';
 
-import { PanelBaslik } from '@/components/koro/panel/panel-p2';
+import { YalinKart } from '@/components/koro/panel/panel-p2';
 import { DescriptionList } from '@/components/ui/description-list';
 import { RoleName } from '@/features/org/components/role-name';
 import type { MemberCardDTO } from '@/lib/api/generated/model';
@@ -15,8 +15,7 @@ export async function MemberCard({ card }: { card: MemberCardDTO }) {
   const format = await getFormatter();
   const joined = card.membership.joined_at;
   return (
-    <article aria-labelledby="member-card-title">
-      <PanelBaslik id="member-card-title">{`${card.first_name} ${card.last_name}`}</PanelBaslik>
+    <YalinKart aria-labelledby="member-card-title" className="[&_dl]:mb-0">
       <DescriptionList>
         {card.university ? (
           <>
@@ -57,6 +56,6 @@ export async function MemberCard({ card }: { card: MemberCardDTO }) {
           </>
         ) : null}
       </DescriptionList>
-    </article>
+    </YalinKart>
   );
 }

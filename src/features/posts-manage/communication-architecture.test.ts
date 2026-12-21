@@ -56,18 +56,15 @@ describe('kulüp iletişim alanı', () => {
       ({ path }) => path.includes('/duyurular/') && !path.includes('/kitleler/'),
     );
     const club = routes.filter(({ path }) => path.includes('/kulup/'));
-    expect(club.length).toBe(7);
-    // Şirketin Gönderimler listesi koro-design v1.2'de kalktı (WEB-166): rota yalnız Gönderiler'e yönlendirir.
-    const companyOnly = ['/duyurular/gonderimler/page.tsx'];
+    expect(club.length).toBe(6);
     for (const { path, text } of club) {
       const twin = routes.find((r) => r.path === path.replace('/kulup/', '/sirket/'));
       expect(twin, path).toBeDefined();
-      if (companyOnly.some((suffix) => path.endsWith(suffix))) {
-        expect(twin!.text, path).toContain("redirect({ href: orgPanelPaths('company', org).posts");
-        continue;
-      }
       expect(twin!.text.replace("'company'", "'club'"), path).toBe(text);
     }
+    // Gönderimler listesi iki panelde de kalktı (WEB-166, WEB-196): eski adres yalnız Duyurular'a yönlendirir.
+    const list = club.find(({ path }) => path.endsWith('/duyurular/gonderimler/page.tsx'));
+    expect(list?.text).toContain("redirect({ href: orgPanelPaths('club', org).posts");
   });
 
   it('görsel ve denetim kaydı adresleri/kişisel alanları <img>’e ya da bağlantıya gitmez', () => {

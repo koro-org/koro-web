@@ -159,7 +159,11 @@ const EXCEPTIONS: Readonly<
 > = {
   '/sirket/[org]/duyurular/gonderimler': {
     reason:
-      'WEB-166: sayfa kalktı, eski adres imleçsiz Gönderiler’e yönlenir (denetlenecek sayfa yok); yönlendirme "panel istatistikleri" testinde',
+      'WEB-166: sayfa kalktı, eski adres imleçsiz Duyurular’a yönlenir (denetlenecek sayfa yok); yönlendirme `dispatch-drawer.spec.ts`’te',
+    skip: true,
+  },
+  '/kulup/[org]/duyurular/gonderimler': {
+    reason: 'WEB-196: şirketteki gibi yalnız yönlendirme; `dispatch-drawer.spec.ts`’te',
     skip: true,
   },
 };
@@ -985,7 +989,10 @@ test.describe('oturumlu', () => {
       }),
     ).toBeVisible();
     // WEB-167 (v1.2): bekleyenler üst çubukta; açılır kutu klavyeyle açılır, Esc kapatır.
-    const pending = page.getByRole('button', { name: 'Bekleyenler: 4 iş', exact: true });
+    const pending = page.getByRole('button', {
+      name: 'Bekleyenler: 3 iş, ayrıca satıcının teslimi bekleniyor',
+      exact: true,
+    });
     await pending.focus();
     await page.keyboard.press('Enter');
     const pendingBox = page.getByRole('dialog', { name: tr.company.pending.title, exact: true });
@@ -996,7 +1003,7 @@ test.describe('oturumlu', () => {
       pendingBox.getByRole('link', { name: 'Teslimi onaylanacak 3 kalem', exact: true }),
     ).toHaveAttribute('href', `/sirket/${COMPANY_ID}/siparisler?teslim=marked`);
     await expect(
-      pendingBox.getByRole('link', { name: 'Teslim bekleyen 1 kalem · son 30 gün', exact: true }),
+      pendingBox.getByRole('link', { name: /^Teslim bekleyen 1 kalem · son 30 gün/ }),
     ).toHaveAttribute('href', /\/siparisler\?teslim=pending&baslangic=\d{4}-\d{2}-\d{2}&bitis=/);
     // WEB-188: takip adımları satırı, bugünün adımları listesine.
     await expect(
@@ -1038,10 +1045,6 @@ test.describe('oturumlu', () => {
         .getByRole('link', { name: N.tabs.orders, exact: true }),
     ).toHaveAttribute('aria-current', 'page');
     await expect(page.getByText(/^Etkinlik( filtresi|: )/)).toBeVisible();
-    // Gönderimler sayfası kalktı: eski adres Gönderiler'e döner (imleç taşınmaz).
-    await page.goto(`/sirket/${COMPANY_ID}/duyurular/gonderimler?sonraki=eski`);
-    await expect(page).toHaveURL(new RegExp(`/sirket/${COMPANY_ID}/duyurular$`));
-    await audit(page, ordersHref);
     await expect(
       page.getByRole('link', { name: tr.purchases.orders.eventFilterClearLabel }),
     ).toHaveAttribute('href', `/sirket/${COMPANY_ID}/siparisler`);

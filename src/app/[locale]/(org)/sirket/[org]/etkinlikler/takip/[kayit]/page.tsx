@@ -1,7 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 
-import { GeriBaglanti } from '@/components/koro/geri-baglanti';
 import { PanelBaslik, PanelSayfa } from '@/components/koro/panel/panel-p2';
 import { ikincilClassName } from '@/components/koro/panel/sayfa';
 import { inquiryAccess } from '@/features/club-inquiries/model';
@@ -53,9 +52,13 @@ export default async function Page({ params }: OrgRouteParams<{ kayit: string }>
     return (
       <main id="main">
         <PanelSayfa genis>
-          <GeriBaglanti href={ctx.paths.company.pipeline}>{t('title')}</GeriBaglanti>
-          <PanelBaslik sag={<StageChip stage={item.stage} />}>{itemTitle(item)}</PanelBaslik>
-          <p className={ikincilClassName}>{hostLine(item)}</p>
+          <PanelBaslik
+            geri={{ href: ctx.paths.company.pipeline, label: t('back') }}
+            sag={<StageChip stage={item.stage} />}
+            ozet={<p className={ikincilClassName}>{hostLine(item)}</p>}
+          >
+            {itemTitle(item)}
+          </PanelBaslik>
           <ItemDetail
             orgId={ctx.orgId}
             item={item}

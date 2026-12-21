@@ -4,11 +4,10 @@ import { initLocale } from '@/i18n/server';
 import { orgPanelPaths } from '@/lib/routes';
 
 /**
- * Eski Gönderimler listesi (`listDispatches`; WEB-052). koro-design v1.2'de (WEB-166) bu sayfa kalktı: her bildirim tek
- * hedefli duyuruya bağlı ve durumu Gönderiler tablosundaki satırında. Eski adres (yer imi, ana sayfa ve Sonuçlar
- * kartlarının bağlantısı, imleçli sayfa) Gönderiler'e döner; imleç taşınmaz (başka listenin imleci). Org kimliğini ve
- * erişimi Gönderiler sayfası denetler. Gönderim ayrıntısı (`[dagitim]`: iptal, başarısızlık nedeni, sayılar) şimdilik
- * yerinde kalır; gönderi sayfası ve tablo satırı oraya bağlanır.
+ * Eski Gönderimler listesi (`listDispatches`). koro-design v1.2'de bu sayfa kalktı (şirket WEB-166, kulüp WEB-196): her
+ * bildirim tek hedefli duyuruya bağlı ve durumu Duyurular tablosundaki satırında. Eski adres (yer imi, imleçli sayfa)
+ * Duyurular'a döner; imleç taşınmaz (başka listenin imleci). Org kimliğini ve erişimi Duyurular sayfası denetler.
+ * Gönderim ayrıntısının eski adresi (`gonderimler/<id>`) listenin çekmecesine 308 ile gider (`MOVED_PATHS`).
  */
 export default async function Page({ params }: OrgRouteParams) {
   const locale = await initLocale(params);

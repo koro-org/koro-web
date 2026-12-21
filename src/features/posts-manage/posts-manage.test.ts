@@ -258,7 +258,7 @@ describe('iletişim yolları', () => {
     expect(p.posts).toBe(`/kulup/${ORG}/duyurular`);
     expect(p.newTargetedPost).toBe(`/kulup/${ORG}/duyurular/hedefli`);
     expect(p.post('x')).toBe(`/kulup/${ORG}/duyurular/x`);
-    expect(p.dispatch('d')).toBe(`/kulup/${ORG}/duyurular/gonderimler/d`);
+    expect(p.dispatch('d')).toBe(`/kulup/${ORG}/duyurular?gonderim=d`);
     expect(p.segment('s')).toBe(`/kulup/${ORG}/duyurular/kitleler/s`);
     expect(p.audit).toBe(`/kulup/${ORG}/denetim`);
   });

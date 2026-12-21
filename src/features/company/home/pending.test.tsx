@@ -17,7 +17,7 @@ import { renderWithProviders } from '@/test/render';
 import { resolveServerTree } from '@/test/server-tree';
 
 import type { OrgContext } from '../../org/server/context';
-import { pendingHrefs, pendingView } from './pending';
+import { pendingHrefs, pendingOwners, pendingView } from './pending';
 import { PendingMenu, PendingMenuLoading, type PendingMenuState } from './pending-menu';
 import { PendingSlot } from './pending-slot';
 
@@ -127,7 +127,9 @@ describe('bekleyenler menüsü', () => {
   it('bekleyen varken nokta ve sayılı ad; klavyeyle açılır, satırlar bağlantı, Esc kapatır', async () => {
     const user = userEvent.setup();
     renderWithProviders(<PendingMenu state={shown(both(1, 3, true), 2)} hrefs={hrefs} />);
-    const trigger = screen.getByRole('button', { name: 'Bekleyenler: 3 iş' });
+    const trigger = screen.getByRole('button', {
+      name: 'Bekleyenler: 2 iş, ayrıca satıcının teslimi bekleniyor',
+    });
     expect(screen.getByTestId('bekleyen-noktasi').getAttribute('aria-hidden')).toBe('true');
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
     trigger.focus();
@@ -138,11 +140,36 @@ describe('bekleyenler menüsü', () => {
     expect(links.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
       ['Ödeme bekleyen 1 sipariş', hrefs.orders_awaiting_payment],
       ['Teslimi onaylanacak 3+ kalem', hrefs.deliveries_to_confirm],
-      ['Teslim bekleyen 2 kalem · son 30 gün', hrefs.deliveries_pending],
+      [`Teslim bekleyen 2 kalem · son 30 gün${T.waiting}`, hrefs.deliveries_pending],
     ]);
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(document.activeElement).toBe(trigger);
+  });
+
+  it('noktanın sahibi (E45): şirketin işi varsa dolu kırmızı; yalnız satıcının teslimi bekleniyorsa sarı halka ve ayrı ad', () => {
+    const due = { key: 'pipeline_due' as const, count: 1, more: false };
+    const cases: [Parameters<typeof shown>, string, string][] = [
+      [[both(1, 0)], 'sirket', 'Bekleyenler: 1 iş'],
+      [[both(0, 1)], 'sirket', 'Bekleyenler: 1 iş'],
+      [[[...both(0, 0), due]], 'sirket', 'Bekleyenler: 1 iş'],
+      [
+        [[...both(1, 0), due], 4],
+        'sirket',
+        'Bekleyenler: 2 iş, ayrıca satıcının teslimi bekleniyor',
+      ],
+      [[both(0, 0), 4], 'satici', 'Bekleyenler: yalnız satıcının teslimi bekleniyor'],
+    ];
+    for (const [args, owner, name] of cases) {
+      const { unmount } = renderWithProviders(<PendingMenu state={shown(...args)} hrefs={hrefs} />);
+      expect(screen.getByRole('button', { name })).toBeTruthy();
+      const dot = screen.getByTestId('bekleyen-noktasi');
+      expect(dot.dataset.sahip).toBe(owner);
+      expect(dot.classList.contains('bg-destructive')).toBe(owner === 'sirket');
+      expect(dot.classList.contains('bg-koro-limon')).toBe(owner === 'satici');
+      unmount();
+    }
+    expect(pendingOwners([])).toEqual({ own: 0, seller: false });
   });
 
   it('bağlantıya basınca kutu kapanır', async () => {
@@ -237,10 +264,14 @@ describe('kabuktaki bekleyenler yuvası (sunucu)', () => {
     const user = userEvent.setup();
     await draw();
     expect(read.mock.calls.map(([path]) => path)).toEqual([summaryUrl, statsUrl]);
-    await user.click(screen.getByRole('button', { name: 'Bekleyenler: 2 iş' }));
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Bekleyenler: 1 iş, ayrıca satıcının teslimi bekleniyor',
+      }),
+    );
     expect(
       (
-        await screen.findByRole('link', { name: 'Teslim bekleyen 2 kalem · son 30 gün' })
+        await screen.findByRole('link', { name: /^Teslim bekleyen 2 kalem · son 30 gün/ })
       ).getAttribute('href'),
     ).toBe(`${paths.company.orders}?teslim=pending&baslangic=${RANGE.from}&bitis=${RANGE.to}`);
   });

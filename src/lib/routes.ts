@@ -355,10 +355,9 @@ function companyPanelPaths(home: string) {
 export function orgPanelPaths(kind: PanelKind, orgId: string) {
   const home = `${ORG_PANEL_PATHS[kind]}/${orgId}`;
   const events = `${home}/etkinlikler`;
-  // İletişim (WEB-011): gönderiler/duyurular, hedefli dağıtımlar, segmentler, denetim kaydı. Dağıtım ve segment
-  // "Duyurular" menü öğesinin sekmeleri: yolları onun altında, menü adıyla (WEB-113, Q-99: Gönderimler, Kitleler).
+  // İletişim (WEB-011): gönderiler/duyurular, hedefli dağıtımlar, segmentler, denetim kaydı. Kitleler (segment)
+  // "Duyurular"ın sekmesidir, yolu onun altında (WEB-113, Q-99).
   const posts = `${home}/duyurular`;
-  const dispatches = `${posts}/gonderimler`;
   const segments = `${posts}/kitleler`;
   const receivedInquiries = `${home}/talepler`;
   return {
@@ -376,8 +375,8 @@ export function orgPanelPaths(kind: PanelKind, orgId: string) {
     newPost: `${posts}/yeni`,
     newTargetedPost: `${posts}/hedefli`,
     post: (postId: string) => `${posts}/${postId}`,
-    dispatches,
-    dispatch: (dispatchId: string) => `${dispatches}/${dispatchId}`,
+    // Gönderim ayrıntısı listenin çekmecesidir (WEB-196); eski `duyurular/gonderimler/<id>` buraya 308.
+    dispatch: (dispatchId: string) => `${posts}?${DISPATCH_PARAM}=${dispatchId}`,
     segments,
     // Kitle düzenleyicisi (WEB-113, prototip `kitle.html` "Kitle oluştur"): statik `yeni` UUID'li `[segment]`'ten önce.
     newSegment: `${segments}/yeni`,
@@ -515,6 +514,9 @@ export const ADMIN_PATHS = {
   finance: ADMIN_FINANCE_PATHS,
 } as const;
 
+/** Gönderim ayrıntısı çekmecesi (WEB-196): duyurular listesinde ve duyuru sayfasında `?gonderim=<id>`. */
+export const DISPATCH_PARAM = 'gonderim';
+
 const PANEL_ORG = `/:panel(kulup|sirket)/:org([0-9a-fA-F-]{36})`;
 const COMPANY_ORG = `${COMPANY_PANEL_PATH}/:org([0-9a-fA-F-]{36})`;
 
@@ -523,6 +525,10 @@ const PANEL_MOVED_PATHS = [
   {
     source: `${PANEL_ORG}/dagitimlar/:rest*`,
     destination: '/:panel/:org/duyurular/gonderimler/:rest*',
+  },
+  {
+    source: `${PANEL_ORG}/duyurular/gonderimler/:gonderim([0-9a-fA-F-]{36})`,
+    destination: `/:panel/:org/duyurular?${DISPATCH_PARAM}=:gonderim`,
   },
   {
     source: `${PANEL_ORG}/segmentler/:rest*`,

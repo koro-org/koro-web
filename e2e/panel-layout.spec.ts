@@ -3,12 +3,14 @@ import type { Locator, Page, Response } from '@playwright/test';
 import tr from '@/messages/tr.json' with { type: 'json' };
 
 import {
+  ANON_PROFILE_ID,
   CLUB_ID,
   COMPANY_ID,
   CONVERSATION_ID,
   EVENT_ID,
   MFA_SETUP_SESSION_VALUE,
   MFA_VERIFY_SESSION_VALUE,
+  RECORD_ID,
   UNIVERSITY_ID,
 } from './fixtures';
 import { INQUIRIES_SESSION_VALUE } from './inquiries';
@@ -17,7 +19,8 @@ import { expect, loadedMain, SESSION, test } from './test';
 /**
  * Panel sayfalarının çerçevesi (WEB-193): dört panelde de sıra sayfa başlığı → sekmeler → içerik. Aynı bölümün bütün
  * sekmelerinde başlık ve şerit aynı yerdedir (sekme değişince oynamaz); içerik şeride yapışmaz. Erişim yok, iki adımlı
- * doğrulama ve bulunamadı hâlleri aynı çerçeveyi kullanır.
+ * doğrulama ve bulunamadı hâlleri aynı çerçeveyi kullanır. Kayıt ayrıntısında da bölüm adı ve şerit listedekiyle aynı
+ * yerdedir, kaydın başlığı şeridin altındadır (WEB-196).
  */
 const WIDTHS = [1440, 1024, 390];
 /** Şerit ile içerik arasında en az boşluk (`PanelSayfa` 24 px; alt piksel payı). */
@@ -59,18 +62,62 @@ const SECTIONS: readonly [name: string, first: string, session?: string][] = [
   [admin.settings, '/admin/platform-rolleri'],
 ];
 
+/**
+ * Ayrıntı sayfaları: bölümün adı, listesi (seçili sekme) ve kayıt. Org panelinde kayıt kimliği yerine org'un kimliği
+ * (`e2e/routes.ts`: taklit sahipliği ona çevirir).
+ */
+const DETAILS: readonly [name: string, list: string, detail: string][] = [
+  [org.sponsorship, `${company}/teklifler`, `/${COMPANY_ID}`],
+  [org.sponsorship, `${company}/siparisler`, `/${COMPANY_ID}`],
+  [org.sponsorship, `${company}/siparisler`, `/${COMPANY_ID}/odeme`],
+  [org.sponsorship, `${company}/haklar`, `/${COMPANY_ID}`],
+  [org.sponsorship, `${company}/iade-talepleri`, `/${COMPANY_ID}`],
+  [org.discovery, `${company}/kesif`, `/${ANON_PROFILE_ID}`],
+  [org.discovery, `${company}/kesif/iletisim-talepleri`, `/${COMPANY_ID}`],
+  [org.discovery, `${company}/kesif/erisim-verenler`, `/${COMPANY_ID}`],
+  [org.events, `${company}/etkinlikler/takip`, `/${COMPANY_ID}`],
+  [org.posts, `${company}/duyurular`, `/${COMPANY_ID}`],
+  [org.posts, `${company}/duyurular/kitleler`, `/${COMPANY_ID}`],
+  [org.finance, `${company}/faturalar`, `/${COMPANY_ID}`],
+  [org.finance, `${company}/yasal`, `/${COMPANY_ID}`],
+  [org.members, `${club}/uyeler`, `/${CLUB_ID}`],
+  [org.posts, `${club}/duyurular`, `/${CLUB_ID}`],
+  [org.posts, `${club}/duyurular/kitleler`, `/${CLUB_ID}`],
+  [org.sponsorship, `${club}/teklifler`, `/${CLUB_ID}`],
+  [org.sponsorship, `${club}/satislar`, `/${CLUB_ID}`],
+  [org.sponsorship, `${club}/satislar/iade-talepleri`, `/${CLUB_ID}`],
+  [org.finance, `${club}/odemeler/hakedisler`, `/${CLUB_ID}`],
+  [org.sponsorship, `${university}/satislar`, `/${UNIVERSITY_ID}`],
+  [org.finance, `${university}/faturalar`, `/${UNIVERSITY_ID}`],
+];
+
+/**
+ * Şeritsiz kalan alt sayfalar: oluşturma formları (koro-design `duyuru-yaz.html`) ve yönetim panelinin ayrıntıları
+ * (karar ilk ekranda kalır, `admin-application.spec.ts`).
+ */
+const WITHOUT_STRIP: readonly [name: string, path: string][] = [
+  [org.posts, `${company}/duyurular/yeni`],
+  [org.posts, `${club}/duyurular/hedefli`],
+  [org.events, `${club}/etkinlikler/yeni`],
+  [org.sponsorship, `${university}/teklifler/yeni`],
+  [admin.orgs, `/admin/kuruluslar/${COMPANY_ID}`],
+  [admin.payments, `/admin/finans/odemeler/${RECORD_ID}`],
+];
+
 const session = (value: string) => ({ cookie: `__Host-koro_session=${value}` });
 
 type Frame = { heading: number[]; tabs: number[] };
 
+/** Öğenin yeri: sol, üst, genişlik, yükseklik. */
+async function boxOf(locator: Locator) {
+  const b = (await locator.boundingBox())!;
+  return [b.x, b.y, b.width, b.height].map(Math.round) as [number, number, number, number];
+}
+
 /** Başlığın ve şeridin yeri (sol, üst, genişlik/yükseklik); içerik şeridin altında ve aralıklı. */
 async function frame(main: Locator, strip: Locator, at: string): Promise<Frame> {
-  const box = async (locator: Locator) => {
-    const b = (await locator.boundingBox())!;
-    return [b.x, b.y, b.width, b.height].map(Math.round) as [number, number, number, number];
-  };
-  const heading = await box(main.getByRole('heading', { level: 1 }));
-  const tabs = await box(strip);
+  const heading = await boxOf(main.locator('[data-slot="bolum-adi"]'));
+  const tabs = await boxOf(strip);
   expect(tabs[1], `${at}: şerit başlığın altında`).toBeGreaterThanOrEqual(heading[1] + heading[3]);
   // Şeridin altındaki ilk görünür metin ya da denetim.
   const gap = await main.evaluate((root, bottom) => {
@@ -206,6 +253,60 @@ test.describe('sekme değişince başlık ve sekmeler yerinde kalır', () => {
           ).toBeLessThanOrEqual(width);
         }
       }
+    }
+  });
+
+  for (const [name, list, record] of DETAILS) {
+    test(`ayrıntı: ${list}${record}`, async ({ page }) => {
+      const expected = new Map<number, Frame>();
+      for (const href of [list, list + record]) {
+        await page.setViewportSize({ width: WIDTHS[0]!, height: 900 });
+        await page.goto(href);
+        const main = await loadedMain(page);
+        const strip = main.getByRole('navigation', { name, exact: true });
+        await expect(strip, `${href}: tek şerit`).toHaveCount(1);
+        const detail = href !== list;
+        // Seçili sekme iki sayfada da listeninki; ayrıntıda sayfanın kendisi değil, üstü.
+        await expect(strip.locator('[aria-current]')).toHaveAttribute(
+          'aria-current',
+          detail ? 'true' : 'page',
+        );
+        expect(
+          await strip
+            .locator('[aria-current]')
+            .evaluate((a) => a.getAttribute('href')!.replace(/^\/tr(?=\/)/, '')),
+        ).toBe(list);
+        const heading = main.getByRole('heading', { level: 1 });
+        await expect(heading, `${href}: tek h1`).toHaveCount(1);
+        for (const width of WIDTHS) {
+          await page.setViewportSize({ width, height: 900 });
+          const at = `${href} (${width} px)`;
+          expect(
+            await page.evaluate(() => document.documentElement.scrollWidth),
+            `${at}: yatay kaydırma`,
+          ).toBeLessThanOrEqual(width);
+          const seen = await frame(main, strip, at);
+          if (!detail) {
+            expected.set(width, seen);
+            continue;
+          }
+          expect(seen, `${at}: bölüm adı ya da şerit yer değiştirdi`).toEqual(expected.get(width));
+          const [, top] = await boxOf(heading);
+          expect(top, `${at}: kaydın başlığı şeridin altında`).toBeGreaterThanOrEqual(
+            seen.tabs[1]! + seen.tabs[3]! + MIN_GAP,
+          );
+        }
+      }
+    });
+  }
+
+  test('oluşturma formlarında ve yönetim ayrıntılarında bölüm şeridi yok', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    for (const [name, path] of WITHOUT_STRIP) {
+      await page.goto(path);
+      const main = await loadedMain(page);
+      await expect(main.getByRole('heading', { level: 1 }), path).toHaveCount(1);
+      await expect(main.getByRole('navigation', { name, exact: true }), path).toHaveCount(0);
     }
   });
 

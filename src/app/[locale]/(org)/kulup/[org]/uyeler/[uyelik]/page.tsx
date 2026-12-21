@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 
-import { PanelSayfa, YalinKart } from '@/components/koro/panel/panel-p2';
+import { PanelBaslik, PanelSayfa } from '@/components/koro/panel/panel-p2';
 import { MemberCard } from '@/features/members/components/member-card';
 import { fetchMine } from '@/features/me/server/fetch';
 import { orgTitle } from '@/features/org/metadata';
@@ -24,9 +24,8 @@ export default async function Page({ params }: OrgRouteParams<{ uyelik: string }
     return (
       <main id="main">
         <PanelSayfa>
-          <YalinKart className="[&_dl]:mt-4 [&_dl]:mb-0">
-            <MemberCard card={card} />
-          </YalinKart>
+          <PanelBaslik id="member-card-title">{`${card.first_name} ${card.last_name}`}</PanelBaslik>
+          <MemberCard card={card} />
         </PanelSayfa>
       </main>
     );

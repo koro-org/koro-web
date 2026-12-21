@@ -28,6 +28,15 @@ const TODO_GROUPS = [COMMERCE_TODOS, PIPELINE_TODOS] as const;
 export const PENDING_KEYS = [...COMMERCE_TODOS, 'deliveries_pending', ...PIPELINE_TODOS] as const;
 export type PendingKey = (typeof PENDING_KEYS)[number];
 
+/** Satıcının yapacağı iş: şirket yalnız bekler (tasarım cevabı E45, WEB-196). Gerisi şirketin kendi işidir. */
+export const SELLER_KEYS: readonly PendingKey[] = ['deliveries_pending'];
+
+/** Bekleyenlerin sahibi: şirketin kendi iş türü sayısı ve satıcıdan teslim beklenip beklenmediği. */
+export function pendingOwners(rows: readonly PendingRow[]): { own: number; seller: boolean } {
+  const seller = rows.filter((row) => SELLER_KEYS.includes(row.key)).length;
+  return { own: rows.length - seller, seller: seller > 0 };
+}
+
 export type PendingRow = { key: PendingKey; count: number; more: boolean };
 
 /**
