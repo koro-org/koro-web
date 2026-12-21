@@ -44,9 +44,9 @@ describe('gönderi satırı eylemleri', () => {
     renderWithProviders(<PostRowActions orgId={ORG} kind="club" post={row()} />);
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Yayımla' }));
-    expect(screen.getByText('"Tanışma" yayımlansın mı?')).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: 'Evet: Yayımla' }));
-    expect(await screen.findByText(/moderatör onayına gönderildi/)).toBeTruthy();
+    expect(screen.getByText('“Tanışma” yayımlansın mı?')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Yayımla' }));
+    expect(await screen.findByText(/Koro ekibinin onayına gönderildi/)).toBeTruthy();
     expect(navigationMock.router.refresh).toHaveBeenCalled();
   });
 
@@ -57,7 +57,7 @@ describe('gönderi satırı eylemleri', () => {
     renderWithProviders(<PostRowActions orgId={ORG} kind="club" post={row()} />);
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Yayımla' }));
-    await user.click(screen.getByRole('button', { name: 'Evet: Yayımla' }));
+    await user.click(screen.getByRole('button', { name: 'Yayımla' }));
     expect((await screen.findByRole('alert')).textContent).toContain('virüs taramasından');
   });
 
@@ -73,7 +73,7 @@ describe('gönderi satırı eylemleri', () => {
     await user.click(screen.getByText('Diğer işlemler'));
     await user.click(screen.getByRole('button', { name: 'Yayından kaldır' }));
     expect(deleted).toBe(0);
-    await user.click(screen.getByRole('button', { name: 'Evet: Yayından kaldır' }));
+    await user.click(screen.getByRole('button', { name: 'Yayından kaldır' }));
     await waitFor(() => expect(navigationMock.router.refresh).toHaveBeenCalled());
     expect(deleted).toBe(1);
   });
@@ -87,7 +87,7 @@ describe('gönderi satırı eylemleri', () => {
     const user = userEvent.setup();
     await user.click(screen.getByText('Diğer işlemler'));
     await user.click(screen.getByRole('button', { name: 'Taslağı sil' }));
-    await user.click(screen.getByRole('button', { name: 'Evet: Taslağı sil' }));
+    await user.click(screen.getByRole('button', { name: 'Taslağı sil' }));
     await waitFor(() =>
       expect(navigationMock.router.push).toHaveBeenCalledWith('/kulup/x/duyurular'),
     );
@@ -101,7 +101,7 @@ describe('gönderi satırı eylemleri', () => {
         post={row({ status: 'published', audience_kind: 'segment', dispatch_id: DISPATCH })}
       />,
     );
-    expect(screen.queryByRole('button', { name: 'Kitleye bildir' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Kitleye bildirim planla' })).toBeNull();
     expect(screen.getByText('Yayından kaldır').closest('details')?.open).toBe(false);
   });
 
@@ -119,11 +119,11 @@ describe('gönderi satırı eylemleri', () => {
       <PostRowActions orgId={ORG} kind="club" post={row({ audience_kind: 'segment' })} />,
     );
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Kitleye bildir' }));
+    await user.click(screen.getByRole('button', { name: 'Kitleye bildirim planla' }));
     expect(screen.getByRole('checkbox', { name: 'Uygulama içi' })).toBeTruthy();
     await user.click(screen.getByRole('checkbox', { name: 'Anlık bildirim' }));
     await user.click(screen.getByRole('button', { name: 'Bildirimi planla' }));
-    const link = await screen.findByRole('link', { name: 'Dağıtımı gör' });
+    const link = await screen.findByRole('link', { name: 'Gönderimi gör' });
     expect(link.getAttribute('href')).toBe(`/kulup/${ORG}/duyurular/gonderimler/${DISPATCH}`);
     expect(created.bodies).toEqual([{ channels: ['push'] }]);
     expect(keys[0]).toBeTruthy();
@@ -144,7 +144,7 @@ describe('gönderi satırı eylemleri', () => {
       />,
     );
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Kitleye bildir' }));
+    await user.click(screen.getByRole('button', { name: 'Kitleye bildirim planla' }));
     expect(screen.queryByRole('checkbox', { name: 'Uygulama içi' })).toBeNull();
     expect(screen.getByText(/yalnız ticari ileti izni veren/)).toBeTruthy();
     await user.click(screen.getByRole('checkbox', { name: 'E-posta' }));

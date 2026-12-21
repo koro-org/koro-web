@@ -80,7 +80,7 @@ describe('dışa aktarma', () => {
       reason: 'Yaka kartı basımı için',
       reauth: { password: 'gizli-parola' },
     });
-    expect(await screen.findByText(/sıraya alındı/)).toBeTruthy();
+    expect(await screen.findByText(/Dosya hazırlanıyor/)).toBeTruthy();
   });
 
   it('sütun seçilmeden gönderilmez', async () => {

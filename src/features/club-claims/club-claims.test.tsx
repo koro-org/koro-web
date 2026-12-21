@@ -92,8 +92,8 @@ describe('ClubClaimForm', () => {
   });
 
   it.each([
-    ['directory.claim_pending', 409, 'incelenen bir talebin zaten var'],
-    ['directory.minor_restricted', 403, 'yalnız reşit öğrencilere'],
+    ['directory.claim_pending', 409, 'incelenen bir başvurun zaten var'],
+    ['directory.minor_restricted', 403, 'yalnız 18 yaşını doldurmuş öğrenciler'],
     ['directory.university_mismatch', 422, 'kendi üniversitenin kulüplerini'],
     ['students.verification_required', 403, 'öğrenci doğrulaması gerekiyor'],
   ])('Go %s → formun hata iletisi, yönlenmez', async (code, status, text) => {

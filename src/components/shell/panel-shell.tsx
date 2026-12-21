@@ -69,7 +69,7 @@ export type PanelShellProps = {
   topbarEnd?: ReactNode;
   /** Ortam şeridi (`EnvBanner`). */
   banner?: ReactNode;
-  /** Komut paletinde "Eylemler" grubu (sayfaya giden eylemler: "Kulüp ekle"). */
+  /** Komut paletinde "İşlemler" grubu (sayfaya giden eylemler: "Kulüp ekle"). */
   actions?: readonly PanelCommandEntry[];
   /** Komut paletinin ek grupları (`CommandGroup`; arama metni `useCommandState` ile okunur). */
   commandExtras?: ReactNode;

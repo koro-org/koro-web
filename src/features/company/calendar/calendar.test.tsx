@@ -189,7 +189,7 @@ describe('şirket takvimi (WEB-186)', () => {
     // Takvim yanıtında olmayan özet ve mekân panelin `getEvent` okumasından (WEB-188).
     expect(within(dialog).getByText('Kariyer söyleşisi')).toBeTruthy();
     expect(within(dialog).getByText('Albert Long Hall, İstanbul')).toBeTruthy();
-    // Sponsor değil: "siparişiniz var" bağlantısı yok.
+    // Sponsor değil: "siparişin var" bağlantısı yok.
     expect(within(dialog).queryByRole('link', { name: T.panel.ordered })).toBeNull();
     // Takip bloğu (WEB-187): kayıt yok → "Takibe al".
     expect(
@@ -228,7 +228,7 @@ describe('şirket takvimi (WEB-186)', () => {
     expect(browsed).toBe(false);
   });
 
-  it('işaretler (WEB-188): sponsor çipte el sıkışma, kartta "Sponsorsunuz", "Paket var", aşama ve gecikmiş adım', () => {
+  it('işaretler (WEB-188): sponsor çipte el sıkışma, kartta "Sponsorsun", "Paket var", aşama ve gecikmiş adım', () => {
     renderCalendar({
       events: [
         event(1, { sponsored: true, hasOpenOfferings: true }),
@@ -239,7 +239,7 @@ describe('şirket takvimi (WEB-186)', () => {
       },
     });
     const cell = screen.getByRole('grid').querySelector<HTMLElement>('td[data-day="2026-12-15"]')!;
-    expect(within(cell).getByRole('link', { name: /Etkinlik 1.*Sponsorsunuz/ })).toBeTruthy();
+    expect(within(cell).getByRole('link', { name: /Etkinlik 1.*Sponsorsun/ })).toBeTruthy();
     expect(
       within(cell).getByRole('link', { name: /Etkinlik 2.*Takipte: Talep iletildi/ }),
     ).toBeTruthy();

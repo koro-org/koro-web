@@ -215,7 +215,7 @@ describe('maliyet ve tazelik şeridi', () => {
     expect(items).toEqual([
       'Bu ay $12,40 / $50',
       '1.240 çağrı',
-      'Son çekim 12 dakika önce',
+      'Son tarama 12 dakika önce',
       'Onay bekleyen 9',
     ]);
     expect(strip.dataset.alert).toBeUndefined();
@@ -284,7 +284,7 @@ describe('onay kuyruğu', () => {
     expect(within(panel).getByText('0,62 (orta)')).toBeTruthy();
     expect(within(panel).getByText(Q.reviewReasons.low_confidence)).toBeTruthy();
     expect(within(panel).getByText(Q.reviewReasons.club_unreviewed)).toBeTruthy();
-    expect(within(panel).getByText('Kanıtta yok: yer')).toBeTruthy();
+    expect(within(panel).getByText('Kaynaktaki metinde yok: yer')).toBeTruthy();
     expect(within(panel).getByText('27 Kasım ArtLab')).toBeTruthy();
     expect(
       within(panel)
@@ -553,8 +553,8 @@ const RUN_ROW: AdminIngestRunDTO = {
   },
 };
 
-describe('çekimler', () => {
-  it('gün başlığı, başarısız çekim insan diliyle, ayrıntı yerinde katlı', () => {
+describe('taramalar', () => {
+  it('gün başlığı, başarısız tarama insan diliyle, ayrıntı yerinde katlı', () => {
     renderWithProviders(
       <RunLog
         params={{}}

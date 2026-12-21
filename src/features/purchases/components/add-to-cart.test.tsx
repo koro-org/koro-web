@@ -87,7 +87,7 @@ describe('AddToCart (istek yok, sepet sekme belleğinde)', () => {
       <AddToCart orgId={ORG} userId={USER} offeringId={OFFERING} title="Stant" />,
     );
     await userEvent.setup().click(screen.getByRole('button', { name: 'Sepete ekle' }));
-    expect(await screen.findByText(/Sepet dolu/)).toBeTruthy();
+    expect(await screen.findByText(/Sepetin dolu/)).toBeTruthy();
     expect(cartStore.read(OWNER).lines).toHaveLength(CART_MAX_LINES);
   });
 

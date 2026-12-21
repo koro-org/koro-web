@@ -170,7 +170,7 @@ describe('PhoneSection', () => {
     await waitFor(() =>
       expect(screen.getByRole('alert').textContent).toContain('Çok fazla kod istendi'),
     );
-    expect(screen.getByRole('alert').textContent).toContain('45 sn sonra tekrar deneyin.');
+    expect(screen.getByRole('alert').textContent).toContain('45 sn sonra tekrar dene.');
     expect(submit.getAttribute('aria-disabled')).toBe('true');
     expect(submit.getAttribute('aria-describedby')).toBeTruthy();
     await user.click(submit);
@@ -183,9 +183,9 @@ describe('PhoneSection', () => {
     const user = userEvent.setup();
     await startVerification(user);
     await waitFor(() =>
-      expect(screen.getByRole('alert').textContent).toContain('Çok fazla deneme yaptınız'),
+      expect(screen.getByRole('alert').textContent).toContain('Çok fazla deneme yaptın'),
     );
-    expect(screen.queryByText(/sonra tekrar deneyin/)).toBeNull();
+    expect(screen.queryByText(/sonra tekrar dene/)).toBeNull();
     expect(
       screen.getByRole('button', { name: 'Doğrulama kodu gönder' }).getAttribute('aria-disabled'),
     ).toBeNull();
@@ -239,7 +239,7 @@ describe('PhoneSection', () => {
     await user.type(within(region).getByLabelText('Doğrulama kodu'), '654321');
     await user.click(within(region).getByRole('button', { name: 'SMS ile girişi aç' }));
     expect((await within(region).findByRole('alert')).textContent).toContain(
-      'Rolün yalnız kimlik doğrulama uygulamasını (TOTP) kullanabilir',
+      'Rolün gereği yalnız kimlik doğrulama uygulamasını kullanabilirsin',
     );
     expect(navigationMock.router.refresh).not.toHaveBeenCalled();
   });

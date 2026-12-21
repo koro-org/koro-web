@@ -53,7 +53,7 @@ import { useTermsGate } from './terms-retry';
  *   `aria-disabled` ve yanında kalan süre ("1 dk 30 sn sonra tekrar deneyin"), hata özetinde ilk bekleme. Başlık yoksa
  *   (kilitli hesap gibi beklemenin işe yaramadığı durum) yalnız Go kodunun metni, bekleme yok.
  * - `invalidMessages`: Go alan hatasını koduz (genel `validation_failed`) verdiğinde o alanın metni (çeviri anahtarı);
- *   "Bu değer geçersiz." yerine alanın kuralını söyler (ör. şirketin e-posta alan adı, WEB-078).
+ *   "Bu değer geçersiz. Kontrol et." yerine alanın kuralını söyler (ör. şirketin e-posta alan adı, WEB-078).
  * - `labels`: görünen alanların adları, sayfa sırasıyla. Hem `<label>` hem hata özeti buradan okur; Go hatası
  *   yalnız bu alanlara bağlanır (gizli alanların hatası form düzeyine düşer).
  */

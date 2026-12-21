@@ -100,7 +100,7 @@ function toNumber(value: unknown): unknown {
 const required = { error: () => FORM_ERROR_KEYS.required };
 
 /**
- * Seçimli zorunlu soru boş bırakılınca genel "Bir seçenek seçin." yerine öğrenciye dönük tek uyarı: "Yanıtını seç." /
+ * Seçimli zorunlu soru boş bırakılınca genel "Bir seçenek seç." yerine öğrenciye dönük tek uyarı: "Yanıtını seç." /
  * "En az bir yanıt seç." (koro-ux `ogrenci-etkinlik-sorulari`, WEB-175). Soru adı uyarının hemen üstündeki başlıkta;
  * odak ilk seçeneğe gider (`ApiForm` `errorFocus`). Seçilen değer listede yoksa genel anahtar kalır.
  */

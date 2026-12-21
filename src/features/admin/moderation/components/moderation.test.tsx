@@ -161,7 +161,7 @@ describe('ReportDetail', () => {
     renderWithProviders(
       <ReportDetail report={report()} me={ME} canSuspendOrg={false} canReadUsers={false} />,
     );
-    expect(screen.getByText('Rolün kullanıcı hesaplarını göremiyor')).toBeTruthy();
+    expect(screen.getByText('Rolün kullanıcı hesaplarını görmeye yetmiyor')).toBeTruthy();
     expect(screen.getByText('Başvuru ücreti 500 TL')).toBeTruthy();
     const resolve = screen.getByRole('region', { name: 'Şikâyeti sonuçlandır' });
     const u = userEvent.setup();
@@ -242,7 +242,7 @@ describe('ReportDetail', () => {
     expect(within(items[0]!).getByRole('link').getAttribute('href')).toBe(
       'https://s3.koro.example/media/old.png?X-Amz-Signature=b',
     );
-    expect(items[1]!.textContent).toContain('Görsel 2 (açıklama yok)');
+    expect(items[1]!.textContent).toContain('2. görsel (açıklama yok)');
     expect(within(items[1]!).queryByRole('link')).toBeNull();
     expect(screen.getByRole('button', { name: 'Bağlantıları yenile' })).toBeTruthy();
   });
@@ -359,7 +359,7 @@ describe('ReportDetail — kuruluş şikâyeti (BE-180)', () => {
   it('güncel logo henüz sunulmuyorsa "saklanmıyor" denmez', () => {
     draw(orgReport({ logo_file_id: 'f-scan', reported_snapshot: snapshot() }));
     const now = screen.getByRole('region', { name: 'Güncel profil' });
-    expect(within(now).getByText('dosya şu an sunulmuyor')).toBeTruthy();
+    expect(within(now).getByText('dosya şu an açılamıyor')).toBeTruthy();
     expect(within(now).queryByText('Logo artık saklanmıyor')).toBeNull();
   });
 
@@ -381,9 +381,9 @@ describe('ReportDetail — kuruluş şikâyeti (BE-180)', () => {
     const items = within(dropped).getAllByRole('listitem');
     expect(items).toHaveLength(2);
     expect(items[0]!.textContent).toContain('değiştirildi:');
-    expect(within(items[0]!).getByRole('link', { name: 'Logo 1: yeni sekmede aç' })).toBeTruthy();
+    expect(within(items[0]!).getByRole('link', { name: '1. logoyu yeni sekmede aç' })).toBeTruthy();
     expect(within(items[1]!).queryByRole('link')).toBeNull();
-    expect(items[1]!.textContent).toContain('dosya şu an sunulmuyor');
+    expect(items[1]!.textContent).toContain('dosya şu an açılamıyor');
     expect(screen.getByRole('button', { name: 'Bağlantıları yenile' })).toBeTruthy();
   });
 
@@ -622,7 +622,7 @@ describe('changedOrgProfileFields', () => {
 });
 
 describe('ReportDetail — taraf moderatör (BE-183)', () => {
-  const INTERESTED = 'Bu şikâyette tarafsın, başka bir moderatör ele almalı.';
+  const INTERESTED = 'Bu şikâyetin tarafısın; başka bir moderatör incelemeli.';
   const messageReport = (over: Partial<AdminReportDTO> = {}) =>
     report({ target_type: 'message', target: undefined, ...over });
 
@@ -778,7 +778,7 @@ describe('ReportDetail — mesaj şikâyeti (BE-162b)', () => {
     renderWithProviders(
       <ReportDetail report={messageReport()} me={ME} canSuspendOrg canReadUsers={false} />,
     );
-    expect(screen.queryByRole('region', { name: 'Hedef' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Şikâyet edilen' })).toBeNull();
     expect(screen.queryByRole('region', { name: 'Gönderiye karar ver' })).toBeNull();
     expect(screen.queryByRole('region', { name: 'Kuruluş hakkında karar ver' })).toBeNull();
     const section = screen.getByRole('region', { name: 'Şikâyet edilen mesajlar' });
@@ -816,7 +816,7 @@ describe('ReportDetail — mesaj şikâyeti (BE-162b)', () => {
       <ReportDetail report={messageReport()} me={ME} canSuspendOrg canReadUsers />,
     );
     let resolve = screen.getByRole('region', { name: 'Şikâyeti sonuçlandır' });
-    expect(within(resolve).getByText(/Alınan tedbiri sonuç notuna yaz/)).toBeTruthy();
+    expect(within(resolve).getByText(/Aldığın önlemi sonuç notuna yaz/)).toBeTruthy();
     const u = userEvent.setup();
     await u.click(within(resolve).getByRole('radio', { name: /İşlem yapıldı/ }));
     await u.click(within(resolve).getByRole('button', { name: 'Kaydet' }));
@@ -827,7 +827,7 @@ describe('ReportDetail — mesaj şikâyeti (BE-162b)', () => {
       'Şirket askıya alındı',
     );
     await u.click(within(resolve).getByRole('button', { name: 'Kaydet' }));
-    expect(await screen.findByText(/işlem yapıldı olarak kapatıldı/)).toBeTruthy();
+    expect(await screen.findByText(/“İşlem yapıldı” olarak kapatıldı/)).toBeTruthy();
     expect(bodies.bodies).toEqual([
       { status: 'actioned', resolution_note: 'Şirket askıya alındı' },
     ]);

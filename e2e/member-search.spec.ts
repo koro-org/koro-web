@@ -35,7 +35,7 @@ test('üye araması iki harften sonra Go’da yapılır; ad ve imleç adrese gir
 
   // "kaya": ilk tarama partisinde eşleşme yok ama devam imleci var → boş sayfa + "Daha fazla göster".
   await box.fill('kaya');
-  await expect(main.getByRole('status')).toContainText('Şimdiye dek bu adla kimse bulunmadı.');
+  await expect(main.getByRole('status')).toContainText('Şimdilik bu adla kimse çıkmadı.');
   await expect(main.getByRole('article')).toHaveCount(0);
   await main.getByRole('button', { name: tr.forms.loadMore, exact: true }).click();
   await expect(main.getByRole('article', { name: 'Ece Kaya' })).toBeVisible();

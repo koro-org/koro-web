@@ -49,14 +49,14 @@ describe('tutar parçaları (WEB-025)', () => {
     const text = plain(container.textContent);
     expect(text).toContain('Net₺7.500,00');
     expect(text).toContain('KDV₺750,00 (%10)');
-    expect(text).toContain('Platform ücreti₺180,00');
+    expect(text).toContain('Koro hizmet bedeli₺180,00');
     expect(text).toContain('Ödenecek₺8.430,00');
     expect(text).not.toContain('Tevkifat');
   });
 
   it('düşen kalem notu alıcıya: tutarı sipariş toplamında değil; tarih <time>', () => {
     renderWithProviders(<DroppedLineNote at="2026-10-27T09:30:00Z" view="buyer" />);
-    const note = screen.getByText(/^Düştü:/);
+    const note = screen.getByText(/^Siparişten çıkarıldı:/);
     expect(note.textContent).toContain('sipariş toplamına dahil değil');
     expect(note.querySelector('time')?.getAttribute('dateTime')).toBe('2026-10-27T09:30:00Z');
     expect(note.querySelector('time')?.textContent).toMatch(/27 Eki 2026/);

@@ -108,7 +108,7 @@ describe('reddedilen dekont (BE-154 receipt_file_state)', () => {
       'rejected',
     );
     render({ receipt_file_state: 'rejected' });
-    expect(screen.getByText('Dekont reddedildi (güvenlik taraması).')).toBeTruthy();
+    expect(screen.getByText('Dekont güvenlik taramasından geçmedi.')).toBeTruthy();
     expect(screen.getByText(/finans ekibi dekontu yeniden yükleyecek/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Dekontu indir' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Dekontu yeniden yükle' })).toBeNull();

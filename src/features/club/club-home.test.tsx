@@ -13,7 +13,7 @@ import { resolveServerTree } from '@/test/server-tree';
 import type { NextEvent } from './server/overview';
 
 /**
- * Kulüp paneli genel bakış (WEB-177, `kulup-panel`): sıradaki etkinlik ve bekleyen katılma talepleri istatistik
+ * Kulüp paneli genel bakış (WEB-177, `kulup-panel`): sıradaki etkinlik ve bekleyen üyelik istekleri istatistik
  * döneminden bağımsız, ilk kartlarda. Okumalar taklit; istatistik görünümü ve dönem formu yer tutucu.
  */
 vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation-mock')).navigationMock);
@@ -140,10 +140,10 @@ describe('kulüp paneli genel bakış (kulup-panel)', () => {
     expect(state.nextCalls).toHaveLength(1);
     expect(state.nextCalls[0]![0]).toBe(ORG);
 
-    const pending = card('Katılma talepleri');
-    expect(within(pending).getByText('3 talep kararını bekliyor')).toBeTruthy();
+    const pending = card('Üyelik istekleri');
+    expect(within(pending).getByText('3 istek kararını bekliyor')).toBeTruthy();
     expect(
-      within(pending).getByRole('link', { name: 'Talepleri incele' }).getAttribute('href'),
+      within(pending).getByRole('link', { name: 'İstekleri incele' }).getAttribute('href'),
     ).toBe(`${paths.members}?durum=pending`);
 
     // İlk ekran: önce sıradaki iş, sonra dönem formu ve istatistik; yeni etkinlik düğmesi korunur.
@@ -164,12 +164,10 @@ describe('kulüp paneli genel bakış (kulup-panel)', () => {
     expect(within(next).getByRole('link', { name: 'Etkinliklere git' }).getAttribute('href')).toBe(
       paths.events,
     );
-    const pending = card('Katılma talepleri');
-    expect(within(pending).queryByText(/kararını bekliyor|Bekleyen katılma talebi yok/)).toBeNull();
+    const pending = card('Üyelik istekleri');
+    expect(within(pending).queryByText(/kararını bekliyor|Bekleyen üyelik isteği yok/)).toBeNull();
     expect(
-      within(pending)
-        .getByRole('link', { name: 'Bekleyen katılma talepleri' })
-        .getAttribute('href'),
+      within(pending).getByRole('link', { name: 'Bekleyen üyelik istekleri' }).getAttribute('href'),
     ).toBe(`${paths.members}?durum=pending`);
   });
 
@@ -180,7 +178,7 @@ describe('kulüp paneli genel bakış (kulup-panel)', () => {
     await draw();
     expect(screen.queryByRole('region', { name: 'Sıradaki etkinlik' })).toBeNull();
     expect(screen.queryByText('Yayında yaklaşan etkinlik yok.')).toBeNull();
-    expect(screen.queryByRole('region', { name: 'Katılma talepleri' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Üyelik istekleri' })).toBeNull();
   });
 
   it('onaylı kulüpte talep yoksa "yok" yazar, bağlantı yok; kayıt istemeyen etkinlikte sayı yerine not', async () => {
@@ -190,11 +188,11 @@ describe('kulüp paneli genel bakış (kulup-panel)', () => {
       event: { ...future, requires_registration: false, capacity: undefined },
     } satisfies NextEvent;
     await draw();
-    const pending = card('Katılma talepleri');
-    expect(within(pending).getByText('Bekleyen katılma talebi yok.')).toBeTruthy();
+    const pending = card('Üyelik istekleri');
+    expect(within(pending).getByText('Bekleyen üyelik isteği yok.')).toBeTruthy();
     expect(within(pending).queryByRole('link')).toBeNull();
     const next = card('Sıradaki etkinlik');
-    expect(within(next).getByText('Bu etkinlik kayıt istemiyor.')).toBeTruthy();
+    expect(within(next).getByText('Bu etkinliğe kayıt gerekmiyor.')).toBeTruthy();
     expect(within(next).queryByRole('link', { name: 'Kayıtları gör' })).toBeNull();
   });
 
@@ -203,7 +201,7 @@ describe('kulüp paneli genel bakış (kulup-panel)', () => {
     await draw();
     expect(state.nextCalls).toHaveLength(0);
     expect(screen.queryByRole('region', { name: 'Sıradaki etkinlik' })).toBeNull();
-    expect(screen.queryByRole('region', { name: 'Katılma talepleri' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Üyelik istekleri' })).toBeNull();
     expect(screen.getByText('Örnek Üniversitesi')).toBeTruthy();
   });
 });

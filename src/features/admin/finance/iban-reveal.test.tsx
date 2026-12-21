@@ -22,7 +22,7 @@ import { IbanReveal, type IbanRevealTarget, REVEAL_SECONDS } from './components/
 vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation-mock')).navigationMock);
 
 /**
- * "IBAN'ı göster" (Q-27, BE-129): rol ipucu, gerekçe başlığı (RFC 8187), numaranın yalnız bileşen belleğinde kalması
+ * "IBAN’ı göster" (Q-27, BE-129): rol ipucu, gerekçe başlığı (RFC 8187), numaranın yalnız bileşen belleğinde kalması
  * (sorgu/mutation önbelleği, tarayıcı deposu, adres yok), 60 sn / Gizle / `pagehide` ile silinmesi, kopyala ve
  * gösterme ucunun hataları.
  */

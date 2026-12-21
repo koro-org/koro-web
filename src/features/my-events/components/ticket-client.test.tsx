@@ -106,7 +106,7 @@ describe('bilet parçaları', () => {
       }),
     );
     renderWithProviders(<Ticket />);
-    expect((await screen.findByRole('alert')).textContent).toMatch(/uygun durumda değil/);
+    expect((await screen.findByRole('alert')).textContent).toMatch(/durumu değişmiş olabilir/);
     expect(screen.getByRole('button', { name: 'Tekrar dene' })).toBeTruthy();
   });
 

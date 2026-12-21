@@ -48,9 +48,9 @@ describe('BirthDateGateView (BE-202, WEB-088)', () => {
     expect(field.getAttribute('type')).toBe('date');
     expect(field.getAttribute('autocomplete')).toBe('bday');
     expect(field.hasAttribute('required')).toBe(true);
-    expect(
-      screen.getByRole('link', { name: 'Kişisel veri başvurularım' }).getAttribute('href'),
-    ).toBe('/ayarlar/kvkk');
+    expect(screen.getByRole('link', { name: 'Kişisel veri taleplerim' }).getAttribute('href')).toBe(
+      '/ayarlar/kvkk',
+    );
     expect(screen.getByRole('link', { name: 'İzinlerim' }).getAttribute('href')).toBe(
       '/ayarlar/gizlilik#izinler',
     );
@@ -99,7 +99,7 @@ describe('BirthDateGateView (BE-202, WEB-088)', () => {
     await waitFor(() =>
       expect(screen.getByLabelText('Doğum tarihi').getAttribute('aria-invalid')).toBe('true'),
     );
-    expect(screen.getAllByText('Doğum tarihi geçersiz.').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Geçerli bir doğum tarihi gir.').length).toBeGreaterThan(0);
     expect(navigationMock.router.refresh).not.toHaveBeenCalled();
   });
 

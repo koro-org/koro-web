@@ -84,7 +84,7 @@ describe('CvManager', () => {
       );
       renderWithProviders(<CvManager cvs={[cv()]} />);
       const user = userEvent.setup();
-      const choice = screen.getByRole('checkbox', { name: "Bunu güncel CV'm yap" });
+      const choice = screen.getByRole('checkbox', { name: 'Bunu güncel CV’m yap' });
       expect((choice as HTMLInputElement).checked).toBe(false);
       await user.upload(screen.getByLabelText('CV dosyası'), pdf());
       if (makeCurrent) await user.click(choice);
@@ -157,7 +157,7 @@ describe('CvManager', () => {
     const first = screen.getByRole('heading', { name: 'Deniz-CV.pdf' }).closest('article')!;
     expect(within(first).queryByRole('button', { name: 'Güncel yap' })).toBeNull();
     await user.click(within(first).getByRole('button', { name: 'Sil' }));
-    await user.click(within(first).getByRole('button', { name: 'Evet: Sil' }));
+    await user.click(within(first).getByRole('button', { name: 'Sil' }));
     await waitFor(() => expect(deleted).toEqual(['0190a000-0000-7000-8000-0000000000b1']));
     expect(navigationMock.router.refresh).toHaveBeenCalled();
   });

@@ -62,7 +62,7 @@ test('platform yöneticisi şirket başvurusunu onaylar; şirket etkinleşir', a
     const actions = orgs.actions;
     await adminMain.getByRole('button', { name: actions.verify, exact: true }).click();
     await adminMain
-      .getByRole('button', { name: fmt(tr.appShell.actions.confirm, { action: actions.verify }) })
+      .getByRole('button', { name: actions.taxIdReview.approveSubmit, exact: true })
       .click();
     await expect(adminMain.getByText(actions.done.verified, { exact: true })).toBeVisible();
     await expect(status).toHaveText(tr.admin.orgStatuses.active);

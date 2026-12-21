@@ -79,7 +79,7 @@ describe('CompanySettingsForm (updateOrg; ayarlar → şirket profili, WEB-114)'
     renderEditor();
     const user = userEvent.setup();
     await user.selectOptions(screen.getByLabelText('Çalışan sayısı'), '51-200');
-    await user.click(screen.getByRole('button', { name: 'Bilgileri güncelle' }));
+    await user.click(screen.getByRole('button', { name: 'Değişiklikleri kaydet' }));
     await vi.waitFor(() => expect(navigationMock.router.refresh).toHaveBeenCalled());
     expect(seen).toEqual([{ ifMatch: '"o1"', body: { size_band: '51-200' } }]);
   });
@@ -96,11 +96,11 @@ describe('CompanySettingsForm (updateOrg; ayarlar → şirket profili, WEB-114)'
       'ornek.com.tr',
     );
     expect(screen.getByText('Alan adı doğrulandı')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Bilgileri güncelle' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Değişiklikleri kaydet' })).toBeNull();
     const user = userEvent.setup();
     await user.clear(screen.getByLabelText('Merkez şehir'));
-    expect(screen.getByText('Güncellemediğin değişiklikler var.')).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: 'Bilgileri güncelle' }));
+    expect(screen.getByText('Kaydetmediğin değişiklikler var.')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Değişiklikleri kaydet' }));
     await vi.waitFor(() => expect(seen).toHaveLength(1));
     expect(seen[0]!.body).toEqual({ hq_city: '' });
   });
@@ -112,7 +112,7 @@ describe('CompanySettingsForm (updateOrg; ayarlar → şirket profili, WEB-114)'
     const user = userEvent.setup();
     expect(screen.getByRole('combobox', { name: 'Sektör' }).textContent).toBe('Bilişim ve yazılım');
     await pickOption(user, 'Sektör', 'ENERJİ', 'Enerji');
-    await user.click(screen.getByRole('button', { name: 'Bilgileri güncelle' }));
+    await user.click(screen.getByRole('button', { name: 'Değişiklikleri kaydet' }));
     await vi.waitFor(() => expect(seen).toHaveLength(1));
     expect(seen[0]!.body).toEqual({ sector_code: 'energy' });
   });
@@ -127,7 +127,7 @@ describe('CompanySettingsForm (updateOrg; ayarlar → şirket profili, WEB-114)'
     expect(hint?.textContent).toContain('yazilim');
     const user = userEvent.setup();
     await user.selectOptions(screen.getByLabelText('Çalışan sayısı'), '51-200');
-    await user.click(screen.getByRole('button', { name: 'Bilgileri güncelle' }));
+    await user.click(screen.getByRole('button', { name: 'Değişiklikleri kaydet' }));
     await vi.waitFor(() => expect(seen).toHaveLength(1));
     expect(seen[0]!.body).toEqual({ size_band: '51-200' });
   });
@@ -137,7 +137,7 @@ describe('CompanySettingsForm (updateOrg; ayarlar → şirket profili, WEB-114)'
     expect(screen.getByText('Alan adı doğrulanmadı')).toBeTruthy();
   });
 
-  it('ad ve şirket alanı tek PATCH; ikinci güncelleme yanıtın ETag’iyle gider (412 yok); "Değişiklikleri at" geri alır', async () => {
+  it('ad ve şirket alanı tek PATCH; ikinci güncelleme yanıtın ETag’iyle gider (412 yok); "Değişiklikleri geri al" geri alır', async () => {
     const seen: { ifMatch: string | null; body: unknown }[] = [];
     server.use(patchHandler(seen));
     renderEditor();
@@ -145,18 +145,18 @@ describe('CompanySettingsForm (updateOrg; ayarlar → şirket profili, WEB-114)'
     await user.clear(screen.getByLabelText('Şirket adı'));
     await user.type(screen.getByLabelText('Şirket adı'), 'Yeni Ad');
     await user.selectOptions(screen.getByLabelText('Çalışan sayısı'), '51-200');
-    await user.click(screen.getByRole('button', { name: 'Bilgileri güncelle' }));
+    await user.click(screen.getByRole('button', { name: 'Değişiklikleri kaydet' }));
     await vi.waitFor(() => expect(seen).toHaveLength(1));
     await user.clear(screen.getByLabelText('Merkez şehir'));
     await user.type(screen.getByLabelText('Merkez şehir'), 'Ankara');
-    await user.click(screen.getByRole('button', { name: 'Bilgileri güncelle' }));
+    await user.click(screen.getByRole('button', { name: 'Değişiklikleri kaydet' }));
     await vi.waitFor(() => expect(seen).toHaveLength(2));
     expect(seen).toEqual([
       { ifMatch: '"o1"', body: { name: 'Yeni Ad', size_band: '51-200' } },
       { ifMatch: '"o2"', body: { hq_city: 'Ankara' } },
     ]);
     await user.type(screen.getByLabelText('Web sitesi'), 'https://x.example');
-    await user.click(screen.getByRole('button', { name: 'Değişiklikleri at' }));
+    await user.click(screen.getByRole('button', { name: 'Değişiklikleri geri al' }));
     expect((screen.getByLabelText('Web sitesi') as HTMLInputElement).value).toBe('');
   });
 });
@@ -174,7 +174,7 @@ describe('CompanySettingsForm vergi kimliği (BE-165, WEB-054)', () => {
         platformAdmin={false}
       />,
     );
-  const save = () => screen.getByRole('button', { name: 'Bilgileri güncelle' });
+  const save = () => screen.getByRole('button', { name: 'Değişiklikleri kaydet' });
 
   function patchHandler(seen: unknown[], problem?: object) {
     return http.patch('*/api/v1/orgs/:orgId', async ({ request }) => {
@@ -245,7 +245,7 @@ describe('CompanySettingsForm vergi kimliği (BE-165, WEB-054)', () => {
     server.use(patchHandler(seen));
     renderEditor({ ...base, tax_id_kind: 'tckn', tax_office: 'Kadıköy', tax_id_valid: true });
     expect(screen.getByText(/Kayıtlı TCKN gösterilmez/)).toBeTruthy();
-    expect((screen.getByLabelText('TC kimlik numarası') as HTMLInputElement).value).toBe('');
+    expect((screen.getByLabelText('T.C. kimlik numarası') as HTMLInputElement).value).toBe('');
     const user = userEvent.setup();
     await user.click(screen.getByLabelText('Tüzel kişi'));
     const vkn = screen.getByLabelText('Vergi kimlik numarası');
@@ -290,7 +290,7 @@ describe('CompanySettingsForm vergi kimliği değişimi (BE-183, WEB-078)', () =
         platformAdmin={platformAdmin}
       />,
     );
-  const save = () => screen.getByRole('button', { name: 'Bilgileri güncelle' });
+  const save = () => screen.getByRole('button', { name: 'Değişiklikleri kaydet' });
   const problemResponse = (code: string, status: number) =>
     HttpResponse.json(
       { type: `urn:koro:problem:${code}`, title: code, status, code },
@@ -340,7 +340,7 @@ describe('CompanySettingsForm vergi kimliği değişimi (BE-183, WEB-078)', () =
     const proof = await screen.findByLabelText(/parola/i);
     expect(number.value).toBe(NEW_VKN);
     // BE-206 (WEB-091): şirket açık kalır; eski "yeniden incelemeye düşer, profil kapanır" metni yok.
-    expect(screen.getByText(/kuruluşun açık kalır/)).toBeTruthy();
+    expect(screen.getByText(/şirketin açık kalır/)).toBeTruthy();
     expect(screen.queryByText(/incelemeye düşer|profil kapalı/)).toBeNull();
     expect(seen[0]!.body).toEqual({ tax_no: NEW_VKN });
 
@@ -353,7 +353,7 @@ describe('CompanySettingsForm vergi kimliği değişimi (BE-183, WEB-078)', () =
     await user.clear(proof);
     await user.type(proof, 'dogru-parola');
     await user.click(save());
-    expect(await screen.findByText(/incelemesine gönderildi/)).toBeTruthy();
+    expect(await screen.findByText(/incelenmek üzere Koro ekibine gönderildi/)).toBeTruthy();
     expect(seen.map((s) => s.ifMatch)).toEqual(['"o1"', '"o1"', '"o1"']);
     expect(seen[2]!.body).toEqual({ tax_no: NEW_VKN, reauth: { password: 'dogru-parola' } });
     expect(screen.queryByLabelText(/parola/i)).toBeNull();
@@ -374,7 +374,7 @@ describe('CompanySettingsForm vergi kimliği değişimi (BE-183, WEB-078)', () =
     await vi.waitFor(() => expect(navigationMock.router.refresh).toHaveBeenCalled());
     await vi.waitFor(() => expect(seen).toHaveLength(2));
     expect(seen[1]!.body).toEqual({ tax_no: NEW_VKN, reauth: { totp_code: '123456' } });
-    expect(screen.queryByText(/incelemesine gönderildi/)).toBeNull();
+    expect(screen.queryByText(/incelenmek üzere Koro ekibine gönderildi/)).toBeNull();
   });
 
   it('numara silinince kanıt adımı kapanır, diğer alan kanıtsız gider', async () => {
@@ -423,7 +423,9 @@ describe('CompanySettingsForm vergi kimliği değişimi (BE-183, WEB-078)', () =
     const user = userEvent.setup();
     await user.type(screen.getByLabelText('E-posta alan adı'), 'outlook.de');
     await user.click(save());
-    expect((await screen.findAllByText(/kurumun kendi alan adı olmalı/)).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText(/Şirketinin kendi alan adını yaz/)).length).toBeGreaterThan(
+      0,
+    );
     expect(screen.queryByText(/Bu değer geçersiz/)).toBeNull();
   });
 });
@@ -458,7 +460,7 @@ describe('şirketin vergi kimliği bandı (BE-206, BE-208; WEB-091)', () => {
       <CompanyTaxIdNotice state={{ kind: 'review', since: AT }} />,
     );
     expect(screen.getByRole('status').textContent).toMatch(
-      /10 Kas 2026 tarihinden beri Koro ekibinin incelemesinde; bu sürede kuruluşun açık kalır/,
+      /10 Kas 2026 tarihinden beri Koro ekibi inceliyor; bu sürede şirketin açık kalır/,
     );
     unmount();
     renderWithProviders(
@@ -467,7 +469,7 @@ describe('şirketin vergi kimliği bandı (BE-206, BE-208; WEB-091)', () => {
       />,
     );
     const band = screen.getByRole('status');
-    expect(band.textContent).toContain('reddedildi ve kuruluşun askıya alındı');
+    expect(band.textContent).toContain('reddedildi ve şirketin askıya alındı');
     expect(band.textContent).toContain('Gerekçe: Vergi levhası eşleşmiyor.');
     expect(band.textContent).toContain('Koro destek ekibine ilet');
   });
@@ -489,7 +491,7 @@ describe('WithdrawContactRequest', () => {
     const dialog = await screen.findByRole('alertdialog', {
       name: 'Talebi geri çekmek istiyor musun?',
     });
-    expect(dialog.textContent).toContain('Harcanan hak iade edilmez');
+    expect(dialog.textContent).toContain('Kullandığın hak iade edilmez');
     // İlk odak Vazgeç (koro-design: Vazgeç birincilden önce).
     expect(document.activeElement?.textContent).toBe('Vazgeç');
     expect(withdrawn).not.toHaveBeenCalled();

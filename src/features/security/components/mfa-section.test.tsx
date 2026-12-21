@@ -149,7 +149,7 @@ describe('MfaSection: açıkken', () => {
       }),
     );
     await user.click(screen.getByRole('button', { name: 'Kapat' }));
-    expect((await screen.findByRole('alert')).textContent).toContain('Rolün iki adımlı');
+    expect((await screen.findByRole('alert')).textContent).toContain('Rolün gereği iki adımlı');
   });
 
   it('TOTP kodu biçimi istemcide de denetlenir (kurtarma kodu kabul edilmez)', async () => {

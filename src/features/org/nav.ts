@@ -312,7 +312,7 @@ export function commerceOpen(
 
 export type OrgNavActionKey = 'newEvent' | 'newPost' | 'newOffering';
 
-/** ⌘K "Eylemler" (sayfaya giden eylemler; etiketi `org.nav.actions.<anahtar>`). Yalnız yönetim menüsü görünürken. */
+/** ⌘K "İşlemler" (sayfaya giden eylemler; etiketi `org.nav.actions.<anahtar>`). Yalnız yönetim menüsü görünürken. */
 const ACTIONS: Record<PanelKind, readonly OrgNavActionKey[]> = {
   club: ['newEvent', 'newPost', 'newOffering'],
   company: ['newPost'],

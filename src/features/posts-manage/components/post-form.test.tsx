@@ -81,7 +81,7 @@ describe('gönderi oluşturma', () => {
     renderWithProviders(<CreatePostForm orgId={ORG} kind="club" events={[]} />);
     const user = userEvent.setup();
     await user.type(screen.getByLabelText('Başlık'), 'Tanışma');
-    await user.type(screen.getByLabelText('Gönderi metni'), 'Herkes davetli');
+    await user.type(screen.getByLabelText('Duyuru metni'), 'Herkes davetli');
     await user.click(screen.getByRole('radio', { name: 'Takipçiler ve üyeler' }));
     await user.click(screen.getByRole('button', { name: 'Taslağı kaydet' }));
     await waitFor(() =>
@@ -127,7 +127,7 @@ describe('gönderi oluşturma', () => {
     await user.click(screen.getByRole('button', { name: 'Görsel ekle' }));
     await user.upload(screen.getByLabelText('2. görsel'), png('salon.png'));
     await user.click(screen.getByRole('button', { name: 'Taslağı kaydet' }));
-    expect(await screen.findByText(/gönderi paylaşması şu anda durduruldu/)).toBeTruthy();
+    expect(await screen.findByText(/duyuru yayımlaması şu anda durduruldu/)).toBeTruthy();
     expect(bodies).toEqual([
       {
         kind: 'image',
@@ -222,7 +222,7 @@ describe('gönderi oluşturma', () => {
     expect(screen.getByText(/Kulübün yayımlanmış ve herkese açık bir etkinliği yok/)).toBeTruthy();
     await user.type(screen.getByLabelText('Etkinlik ara'), 'r');
     await user.keyboard('{Enter}');
-    expect(screen.getAllByText('Bu değer çok kısa.').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Çok kısa, biraz daha uzun yaz.').length).toBeGreaterThan(0);
     expect(searches).toHaveLength(0);
     await user.type(screen.getByLabelText('Etkinlik ara'), 'obot{Enter}');
     const pick = await screen.findByRole('button', {
@@ -234,9 +234,7 @@ describe('gönderi oluşturma', () => {
     expect(screen.queryByText(/Üyelere özel/)).toBeNull();
     const sensitive = screen.getByText(/Destek Buluşması/).closest('li')!;
     expect(within(sensitive).queryByRole('button')).toBeNull();
-    expect(
-      within(sensitive).getByText('Bu etkinlik başka kuruluşlarca paylaşılamaz.'),
-    ).toBeTruthy();
+    expect(within(sensitive).getByText('Bu etkinliği başka kuruluşlar paylaşamaz.')).toBeTruthy();
     expect(
       screen.getByRole('button', { name: 'Kendi Buluşmamız (Bizim Kulüp) etkinliğini seç' }),
     ).toBeTruthy();
@@ -301,8 +299,8 @@ describe('gönderi düzenleme', () => {
     renderWithProviders(
       <EditPostForm orgId={ORG} kind="club" post={post} etag={'"v1"'} events={[]} />,
     );
-    await user.type(screen.getByLabelText('Gönderi metni'), 'B');
+    await user.type(screen.getByLabelText('Duyuru metni'), 'B');
     await user.click(screen.getByRole('button', { name: 'Değişiklikleri kaydet' }));
-    expect(await screen.findByText(/başka biri tarafından güncellendi/)).toBeTruthy();
+    expect(await screen.findByText(/başka biri bu kaydı güncelledi/)).toBeTruthy();
   });
 });

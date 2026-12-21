@@ -177,7 +177,7 @@ describe('şirket segmenti: etkinlik boyutu (WEB-046)', () => {
     await user.type(screen.getByLabelText('Kitle adı'), 'Kariyer adayları');
     await user.click(screen.getByLabelText('3. sınıf'));
     expect(screen.getByText('1/4 ölçüt')).toBeTruthy();
-    expect(screen.queryByLabelText('Yalnız girişi yapanlar')).toBeNull();
+    expect(screen.queryByLabelText('Yalnız giriş yapanlar')).toBeNull();
 
     await user.type(screen.getByLabelText('Etkinlik ara'), 'kariyer{Enter}');
     const pick = await screen.findByRole('button', {
@@ -195,8 +195,8 @@ describe('şirket segmenti: etkinlik boyutu (WEB-046)', () => {
     await user.click(pick);
     expect(screen.getByRole('button', { name: 'Kariyer Günleri etkinliğini çıkar' })).toBeTruthy();
     expect(screen.getByText('2/4 ölçüt')).toBeTruthy();
-    expect(screen.getByText(/yalnız ticari ileti izni veren öğrencileri sayar/)).toBeTruthy();
-    await user.click(screen.getByLabelText('Yalnız girişi yapanlar'));
+    expect(screen.getByText(/yalnız ticari ileti izni veren öğrenciler sayılır/)).toBeTruthy();
+    await user.click(screen.getByLabelText('Yalnız giriş yapanlar'));
     await user.click(screen.getByRole('button', { name: 'Kitle oluştur' }));
     await waitFor(() =>
       expect(navigationMock.router.push).toHaveBeenCalledWith(
@@ -223,7 +223,7 @@ describe('şirket segmenti: etkinlik boyutu (WEB-046)', () => {
     const user = userEvent.setup();
     await user.type(screen.getByLabelText('Kitle adı'), 'Boş');
     await user.click(screen.getByRole('button', { name: 'Kitle oluştur' }));
-    expect((await screen.findAllByText(/En az bir boyut seç/)).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText(/En az bir ölçüt seç/)).length).toBeGreaterThan(0);
 
     await user.click(screen.getByLabelText('1. sınıf'));
     await user.click(screen.getByRole('button', { name: 'Kitle büyüklüğünü tahmin et' }));
@@ -394,13 +394,15 @@ describe('şirket segmenti: etkinlik boyutu (WEB-046)', () => {
     const closedDept = screen.getByText(/Fizik · Ege Üniversitesi/, { selector: 'li > span' });
     expect(within(closedDept).getByText('Kapanmış bölüm')).toBeTruthy();
     const unknownDept = screen.getByText(/Adı gösterilemeyen bölüm/, { selector: 'li > span' });
-    expect(within(unknownDept).getByText(/Artık okunamıyor/)).toBeTruthy();
+    expect(within(unknownDept).getByText(/Artık kullanılamıyor/)).toBeTruthy();
     await user.click(
       screen.getByRole('button', { name: 'Adı gösterilemeyen bölüm bölümünü çıkar' }),
     );
     const sensitive = screen.getByText(/Destek Grubu/, { selector: 'li > span' });
-    expect(within(sensitive).getByText(/Hassas ya da okunamayan kulüp/)).toBeTruthy();
-    const unknown = screen.getByText(/Okunamayan etkinlik/, { selector: 'li > span' });
+    expect(
+      within(sensitive).getByText(/Bu kulüp hassas olduğu ya da artık bulunamadığı için/),
+    ).toBeTruthy();
+    const unknown = screen.getByText(/Bulunamayan etkinlik/, { selector: 'li > span' });
     const warning = within(unknown).getByText(/Artık hedeflemede kullanılamaz/);
     expect(warning.querySelector('svg[aria-hidden="true"]')).toBeTruthy();
     expect(unknown.closest('li')?.classList.contains('bg-warning')).toBe(true);
@@ -408,11 +410,13 @@ describe('şirket segmenti: etkinlik boyutu (WEB-046)', () => {
     expect(closedDept.closest('li')?.classList.contains('bg-koro-mor')).toBe(true);
 
     await user.click(screen.getByRole('button', { name: 'Kitleyi güncelle' }));
-    expect((await screen.findAllByText(/En çok 4 boyut/)).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText(/En çok 4 ölçüt/)).length).toBeGreaterThan(0);
     expect(updated.bodies).toHaveLength(0);
 
     await user.click(screen.getByRole('button', { name: 'Kariyer Günleri etkinliğini çıkar' }));
-    await user.click(screen.getByRole('button', { name: 'Okunamayan etkinlik etkinliğini çıkar' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Bulunamayan etkinlik etkinliğini çıkar' }),
+    );
     expect(screen.queryByRole('button', { name: /etkinliğini çıkar$/ })).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Kitleyi güncelle' }));
     await waitFor(() => expect(navigationMock.router.refresh).toHaveBeenCalled());
@@ -428,7 +432,7 @@ describe('şirket segmenti: etkinlik boyutu (WEB-046)', () => {
     renderWithProviders(<CreateSegmentForm orgId={ORG} kind="club" definition={{ club: [ORG] }} />);
     expect(screen.queryByText('Etkinlik')).toBeNull();
     expect(screen.queryByLabelText('Etkinlik ara')).toBeNull();
-    expect(screen.queryByLabelText('Yalnız girişi yapanlar')).toBeNull();
+    expect(screen.queryByLabelText('Yalnız giriş yapanlar')).toBeNull();
   });
 });
 

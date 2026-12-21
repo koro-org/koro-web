@@ -81,12 +81,12 @@ describe('ClubCatalogForm (ETag / If-Match)', () => {
     const user = userEvent.setup();
     await user.click(screen.getByRole('radio', { name: 'Herkese açık' }));
     await user.click(screen.getByRole('button', { name: 'Kaydet' }));
-    expect(await screen.findByText(/başka biri tarafından güncellendi/)).toBeTruthy();
+    expect(await screen.findByText(/başka biri bu kaydı güncelledi/)).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Güncel hâlini yükle' }));
     expect(navigationMock.router.refresh).toHaveBeenCalled();
 
     await user.click(screen.getByRole('button', { name: 'sunucudan yeni sürüm' }));
-    expect(screen.queryByText(/başka biri tarafından güncellendi/)).toBeNull();
+    expect(screen.queryByText(/başka biri bu kaydı güncelledi/)).toBeNull();
     expect((screen.getByLabelText('Kategori') as HTMLSelectElement).value).toBe('arts');
     expect(
       (screen.getByRole('radio', { name: 'Yönetici onayıyla' }) as HTMLInputElement).checked,
@@ -105,14 +105,14 @@ describe('ClubCatalogForm (ETag / If-Match)', () => {
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Bağlantı ekle' }));
     // Ağ adı sözleşmenin deseninde (BE-127: `^[a-z][a-z0-9_]{1,29}$`): tek harf istemcide durur.
-    await user.type(screen.getByLabelText('Bağlantı 2: ağ adı'), 'x');
-    await user.type(screen.getByLabelText('Bağlantı 2: adres'), 'https://x.com/robotik');
-    await user.click(screen.getByRole('button', { name: "Bağlantı 1'i kaldır" }));
+    await user.type(screen.getByLabelText('2. bağlantı: ağ adı'), 'x');
+    await user.type(screen.getByLabelText('2. bağlantı: adres'), 'https://x.com/robotik');
+    await user.click(screen.getByRole('button', { name: '1. bağlantıyı kaldır' }));
     await user.click(screen.getByRole('button', { name: 'Kaydet' }));
-    expect((await screen.findAllByText(/biçimi geçersiz/)).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText(/biçimi hatalı/)).length).toBeGreaterThan(0);
     expect(bodies).toHaveLength(0);
-    await user.clear(screen.getByLabelText('Bağlantı 1: ağ adı'));
-    await user.type(screen.getByLabelText('Bağlantı 1: ağ adı'), 'twitter');
+    await user.clear(screen.getByLabelText('1. bağlantı: ağ adı'));
+    await user.type(screen.getByLabelText('1. bağlantı: ağ adı'), 'twitter');
     await user.click(screen.getByRole('button', { name: 'Kaydet' }));
     await vi.waitFor(() => expect(bodies).toHaveLength(1));
     expect(bodies[0]).toEqual({ social_links: { twitter: 'https://x.com/robotik' } });

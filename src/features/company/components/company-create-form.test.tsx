@@ -98,9 +98,9 @@ describe('CompanyCreateForm (createCompany; WEB-036, Q-33)', () => {
     await user.click(screen.getByLabelText(/Şahıs şirketi/));
     expect(screen.queryByText(/10 haneli vergi kimlik numarasını/)).toBeNull();
     expect(screen.getByText(/11 haneli/)).toBeTruthy();
-    await user.type(screen.getByLabelText('TC kimlik numarası'), '10000000146');
+    await user.type(screen.getByLabelText('T.C. kimlik numarası'), '10000000146');
     await user.click(screen.getByLabelText(/Tüzel kişi/));
-    expect(screen.queryByLabelText('TC kimlik numarası')).toBeNull();
+    expect(screen.queryByLabelText('T.C. kimlik numarası')).toBeNull();
     expect(screen.queryByText(/11 haneli/)).toBeNull();
     await user.click(submit());
     await vi.waitFor(() => expect(seen).toHaveLength(1));
@@ -184,9 +184,9 @@ describe('CompanyCreateForm (createCompany; WEB-036, Q-33)', () => {
     await user.click(submit());
     const slug = screen.getByLabelText('Şirket sayfası adresi');
     await vi.waitFor(() => expect(slug.getAttribute('aria-invalid')).toBe('true'));
-    expect(
-      screen.getAllByText('Bu adres başka bir organizasyonda kullanılıyor.').length,
-    ).toBeGreaterThan(0);
+    expect(screen.getAllByText('Bu adresi başka bir kuruluş kullanıyor.').length).toBeGreaterThan(
+      0,
+    );
 
     await user.click(submit());
     await vi.waitFor(() => expect(keys).toHaveLength(2));
@@ -241,7 +241,7 @@ describe('CompanyCreateForm (createCompany; WEB-036, Q-33)', () => {
     await fillRequired(user);
     await user.click(screen.getByLabelText(/Şahıs şirketi/));
     expect(screen.queryByLabelText('Vergi kimlik numarası')).toBeNull();
-    const tckn = screen.getByLabelText('TC kimlik numarası');
+    const tckn = screen.getByLabelText('T.C. kimlik numarası');
     expect(tckn.getAttribute('autocomplete')).toBe('off');
     expect(screen.getByText(/yalnız doğrular; saklamaz/)).toBeTruthy();
     await user.type(tckn, '10000000146');
@@ -265,7 +265,7 @@ describe('CompanyCreateForm (createCompany; WEB-036, Q-33)', () => {
     await vi.waitFor(() => expect(vkn.getAttribute('aria-invalid')).toBe('true'));
     expect(screen.getAllByText('VKN 10 rakamdan oluşur.').length).toBeGreaterThan(0);
     await user.click(screen.getByLabelText(/Şahıs şirketi/));
-    await user.type(screen.getByLabelText('TC kimlik numarası'), '1234567890');
+    await user.type(screen.getByLabelText('T.C. kimlik numarası'), '1234567890');
     await user.click(submit());
     expect((await screen.findAllByText('TCKN 11 rakamdan oluşur.')).length).toBeGreaterThan(0);
     expect(seen).toEqual([]);

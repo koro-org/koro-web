@@ -43,7 +43,7 @@ describe('OrgSwitcher (WEB-096)', () => {
         personalHref="/panel"
       />,
     );
-    const trigger = screen.getByRole('button', { name: 'Kulüp 1, kurumu değiştir' });
+    const trigger = screen.getByRole('button', { name: 'Kulüp 1, kuruluşu değiştir' });
     expect(trigger.textContent).toContain('Kulüp');
     await userEvent.click(trigger);
     const list = screen.getByRole('listbox');
@@ -64,7 +64,7 @@ describe('OrgSwitcher (WEB-096)', () => {
         personalHref="/panel"
       />,
     );
-    await userEvent.click(screen.getByRole('button', { name: 'Kulüp 1, kurumu değiştir' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Kulüp 1, kuruluşu değiştir' }));
     await userEvent.type(screen.getByRole('combobox'), 'kulup 6');
     const list = screen.getByRole('listbox');
     expect(
@@ -99,7 +99,7 @@ describe('OrgSwitcher (WEB-096)', () => {
         personalHref="/panel"
       />,
     );
-    await userEvent.click(screen.getByRole('button', { name: 'Acme, kurumu değiştir' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Acme, kuruluşu değiştir' }));
     const options = within(screen.getByRole('listbox'))
       .getAllByRole('option')
       .map((o) => o.textContent);
@@ -125,9 +125,9 @@ describe('OrgSwitcher (WEB-096)', () => {
         personalHref="/panel"
       />,
     );
-    await userEvent.click(screen.getByRole('button', { name: 'Kulüp 1, kurumu değiştir' }));
-    expect(screen.getByRole('status').textContent).toBe('Kurumların yüklenemedi.');
-    expect(screen.queryByText('Kurum bulunamadı.')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Kulüp 1, kuruluşu değiştir' }));
+    expect(screen.getByRole('status').textContent).toBe('Kuruluşların yüklenemedi.');
+    expect(screen.queryByText('Kuruluş bulunamadı.')).toBeNull();
     await userEvent.click(screen.getByRole('option', { name: 'Yeniden dene' }));
     expect(refresh).toHaveBeenCalledTimes(1);
     expect(push).not.toHaveBeenCalled();

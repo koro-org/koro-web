@@ -243,7 +243,7 @@ describe('RegisterForm (koro-design B13)', () => {
     expect(summary.textContent).toContain(
       'Bu adresle çok fazla deneme yapıldı, biraz sonra tekrar dene.',
     );
-    expect(summary.textContent).toContain('2 dk sonra tekrar deneyin.');
+    expect(summary.textContent).toContain('2 dk sonra tekrar dene.');
     expect(document.body.textContent).not.toMatch(/ağdan|ağ adres/i);
   });
 
@@ -301,7 +301,7 @@ describe('RegisterForm (koro-design B13)', () => {
     );
     renderWithProviders(<RegisterForm />);
     const user = await fillStudent();
-    expect((await screen.findByRole('alert')).textContent).toContain('Kayıt şu anda yapılamıyor');
+    expect((await screen.findByRole('alert')).textContent).toContain('şu anda kayıt olamazsın');
     await user.click(screen.getByRole('button', SUBMIT));
     await waitFor(() =>
       expect(screen.getAllByRole('alert').some((a) => a.textContent?.includes('Formda'))).toBe(

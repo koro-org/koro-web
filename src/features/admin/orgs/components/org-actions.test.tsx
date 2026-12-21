@@ -111,7 +111,7 @@ describe('kuruluş başvurusu', () => {
     expect(document.activeElement).toBe(approve);
     expect(seen).toEqual([]);
     await user.keyboard('{Enter}');
-    await user.click(button('Evet: Başvuruyu onayla'));
+    await user.click(button('Onayla'));
     await screen.findByText('Başvuru onaylandı ve kuruluş etkinleşti.');
     expect(seen).toEqual([{}]);
     expect(navigationMock.router.refresh).toHaveBeenCalledTimes(1);
@@ -151,12 +151,12 @@ describe('kuruluş başvurusu', () => {
     await user.click(ack());
     expect(reason().value).toBe('');
     expect(code().value).toBe('');
-    await user.click(button('Organizasyonu kapat'));
+    await user.click(button('Kuruluşu kapat'));
     await screen.findByRole('alert');
     expect(seen).toEqual([]);
     await user.type(reason(), 'Eksik belge');
     await user.type(code(), '654321');
-    await user.click(button('Organizasyonu kapat'));
+    await user.click(button('Kuruluşu kapat'));
     await vi.waitFor(() =>
       expect(navigationMock.router.replace).toHaveBeenCalledWith(ADMIN_PATHS.orgs),
     );
@@ -166,8 +166,8 @@ describe('kuruluş başvurusu', () => {
   });
 
   it.each([
-    [409, 'orgs.open_commerce', 'Açık sipariş ya da ödeme varken organizasyon kapatılamaz.'],
-    [403, 'forbidden', 'Bu işlem için yetkiniz yok.'],
+    [409, 'orgs.open_commerce', 'Açık sipariş ya da ödeme varken kuruluş kapatılamaz.'],
+    [403, 'forbidden', 'Bu işlem için yetkin yok.'],
   ] as const)('Go %i döndüğünde kapanış gerçekleşmez', async (status, code, message) => {
     server.use(problem('post', CLOSE, { status, code }));
     const user = application();
@@ -175,7 +175,7 @@ describe('kuruluş başvurusu', () => {
     await user.click(screen.getByRole('checkbox', { name: 'Anladım, kapatmak istiyorum' }));
     await user.type(screen.getByLabelText('Kapatma gerekçesi'), 'Belge eksik');
     await user.type(screen.getByLabelText(/Doğrulama kodu/), '123456');
-    await user.click(button('Organizasyonu kapat'));
+    await user.click(button('Kuruluşu kapat'));
     expect((await screen.findByRole('alert')).textContent).toContain(message);
     expect(navigationMock.router.replace).not.toHaveBeenCalled();
   });

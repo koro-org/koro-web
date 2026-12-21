@@ -62,7 +62,7 @@ describe('ClubClaimList', () => {
     await user.click(within(card).getByRole('button', { name: 'Kararı kaydet' }));
     await vi.waitFor(() => expect(navigationMock.router.refresh).toHaveBeenCalled());
     expect(bodies.bodies).toEqual([{ decision: 'approved', decision_note: 'Tüzük uygun' }]);
-    expect(screen.getByText('Satranç Kulübü için talep onaylandı.')).toBeTruthy();
+    expect(screen.getByText('Satranç Kulübü için başvuru onaylandı.')).toBeTruthy();
   });
 
   it('kanıt dosyası yalnız tıklanınca, önbelleksiz okunup açılır', async () => {
@@ -107,7 +107,7 @@ describe('ClubClaimList', () => {
     expect(screen.queryByRole('button', { name: 'Kararı kaydet' })).toBeNull();
     expect(screen.getByText('Tamam')).toBeTruthy();
     await userEvent.setup().click(screen.getByRole('button', { name: 'Kanıt dosyasını indir' }));
-    expect(await screen.findByText(/virüs taramasından henüz geçmedi/)).toBeTruthy();
+    expect(await screen.findByText(/henüz virüs taramasından geçmedi/)).toBeTruthy();
     expect(hardNavigate).not.toHaveBeenCalled();
   });
 
@@ -145,7 +145,7 @@ describe('ClubClaimList', () => {
 
   describe('yönetim paneli: form yalnız platformun karar vereceği talepte (BE-184 `approver`)', () => {
     const SUBMIT = 'Kararı kaydet';
-    const REP_NOTE = /Bu talebe üniversite temsilcisi karar verir/;
+    const REP_NOTE = /Bu başvuruya üniversite temsilcisi karar verir/;
 
     it('temsilcinin talebinde platform yöneticisi formu görmez, kendi talebinde görür', () => {
       renderWithProviders(
@@ -170,7 +170,7 @@ describe('ClubClaimList', () => {
       const own = within(screen.getByRole('article', { name: 'Hassas Kulüp' }));
       expect(own.getByRole('button', { name: SUBMIT })).toBeTruthy();
       expect(own.queryByText(REP_NOTE)).toBeNull();
-      expect(own.getByText('Platform yöneticisi')).toBeTruthy();
+      expect(own.getByText('Koro ekibi')).toBeTruthy();
     });
 
     it('destek rolü karar veremez: platformun talebinde de form yok', () => {

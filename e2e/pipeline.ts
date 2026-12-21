@@ -16,7 +16,7 @@ import type {
  * şirketin kimliği verilir, `e2e/routes.ts`) boş açılmasın. Takvimdeki etkinlikler "Takibe al" ile eklenir.
  *
  * WEB-188: takvim ucu (`…/pipeline/calendar`: pencere Türkiye günleri, takip işareti kayıtlardan, `tracked`/`stage`
- * süzgeçleri; ilk etkinlikte "Paket var", ikincide "Sponsorsunuz"), CSV dışa aktarma (`…/pipeline/export`, sunucu
+ * süzgeçleri; ilk etkinlikte "Paket var", ikincide "Sponsorsun"), CSV dışa aktarma (`…/pipeline/export`, sunucu
  * dosya adıyla) ve başlangıç kaydında ödenmiş sipariş + Koro'nun sipariş satırı.
  */
 type Event = {

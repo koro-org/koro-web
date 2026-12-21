@@ -24,7 +24,9 @@ beforeEach(() => navigationMock.router.refresh.mockClear());
 
 describe('PostActionsBar: gizle (WEB-111)', () => {
   it('onay metni geri almanın yerini söyler (WEB-038)', () => {
-    expect(tr.feed.hide.confirm).toMatch(/Gizlediklerinden geri alabilirsin/);
+    expect(tr.feed.hide.confirm).toMatch(
+      /Gizlenenler bölümünden istediğin zaman geri getirebilirsin/,
+    );
     expect(tr.feed.hide.confirm).not.toMatch(/geri alınamaz/i);
   });
 

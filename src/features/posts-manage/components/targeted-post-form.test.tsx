@@ -51,8 +51,10 @@ describe('hedefli gönderi', () => {
     expect(screen.queryByRole('radio', { name: 'Kayıtlı bir kitle' })).toBeNull();
     expect(screen.queryByRole('radio', { name: 'Kulübün bütün üyeleri' })).toBeNull();
     expect(screen.getByText(/Yalnızca kulüp üyeleri görür/)).toBeTruthy();
-    await user.type(screen.getByLabelText('Gönderi metni'), 'Genel kurul cuma');
-    await user.click(screen.getByRole('checkbox', { name: 'Yayımlanınca kitleye bildir' }));
+    await user.type(screen.getByLabelText('Duyuru metni'), 'Genel kurul cuma');
+    await user.click(
+      screen.getByRole('checkbox', { name: 'Yayımlanınca kitleye bildirim gönder' }),
+    );
     await user.click(screen.getByRole('checkbox', { name: 'E-posta' }));
     await user.click(screen.getByRole('button', { name: 'Hedefli taslağı kaydet' }));
     await waitFor(() =>
@@ -77,10 +79,12 @@ describe('hedefli gönderi', () => {
       }),
     );
     const user = renderForm();
-    await user.type(screen.getByLabelText('Gönderi metni'), 'x');
-    await user.click(screen.getByRole('checkbox', { name: 'Yayımlanınca kitleye bildir' }));
+    await user.type(screen.getByLabelText('Duyuru metni'), 'x');
+    await user.click(
+      screen.getByRole('checkbox', { name: 'Yayımlanınca kitleye bildirim gönder' }),
+    );
     await user.click(screen.getByRole('button', { name: 'Hedefli taslağı kaydet' }));
-    expect(await screen.findByText(/Bildirim kanalları: Bir seçenek seçin/)).toBeTruthy();
+    expect(await screen.findByText(/Bildirim kanalları: Bir seçenek seç/)).toBeTruthy();
     expect(created.bodies).toEqual([]);
   });
 
@@ -96,10 +100,10 @@ describe('hedefli gönderi', () => {
     ]);
     await user.click(screen.getByRole('radio', { name: 'Kayıtlı bir kitle' }));
     await user.selectOptions(screen.getByLabelText(/^Kayıtlı kitle/), SEGMENT);
-    expect(screen.getByText(/10'dan az öğrenci/)).toBeTruthy();
-    await user.type(screen.getByLabelText('Gönderi metni'), 'x');
+    expect(screen.getByText(/10’dan az öğrenci/)).toBeTruthy();
+    await user.type(screen.getByLabelText('Duyuru metni'), 'x');
     await user.click(screen.getByRole('button', { name: 'Hedefli taslağı kaydet' }));
-    expect(await screen.findByText(/Kulüp yalnız kendi üyelerini hedefleyebilir/)).toBeTruthy();
+    expect(await screen.findByText(/Kulüpler yalnız kendi üyelerini hedefleyebilir/)).toBeTruthy();
   });
 
   it('kitle sayımı yalnız düğmeyle; 10’un altında sayı yok', async () => {
@@ -114,7 +118,7 @@ describe('hedefli gönderi', () => {
     expect(counted.bodies).toEqual([]);
     await user.click(screen.getByRole('button', { name: 'Tahmini üye sayısını göster' }));
     expect((await screen.findByText(/Tahmini kitle/)).textContent).toBe(
-      "Tahmini kitle: 10'dan az öğrenci",
+      'Tahmini kitle: 10’dan az öğrenci',
     );
     expect(counted.bodies).toEqual([{ definition }]);
   });
@@ -168,10 +172,10 @@ describe('şirketin hedefli gönderisi (WEB-052)', () => {
     );
     const user = renderCompany();
     expect(screen.queryByRole('checkbox', { name: /Sponsorlu/ })).toBeNull();
-    expect(screen.getByText(/Şirket gönderisi her zaman tanıtım/)).toBeTruthy();
-    await user.type(screen.getByLabelText('Gönderi metni'), 'Staj programı');
+    expect(screen.getByText(/Şirket duyuruları her zaman “Tanıtım”/)).toBeTruthy();
+    await user.type(screen.getByLabelText('Duyuru metni'), 'Staj programı');
     await user.click(screen.getByRole('button', { name: 'Hedefli taslağı kaydet' }));
-    expect((await screen.findAllByText(/En az bir boyut seç/)).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText(/En az bir ölçüt seç/)).length).toBeGreaterThan(0);
     expect(created.bodies).toEqual([]);
 
     await user.click(screen.getByLabelText('4. sınıf'));
@@ -179,7 +183,9 @@ describe('şirketin hedefli gönderisi (WEB-052)', () => {
     await user.click(
       await screen.findByRole('button', { name: 'Ege Üniversitesi üniversitesini seç' }),
     );
-    await user.click(screen.getByRole('checkbox', { name: 'Yayımlanınca kitleye bildir' }));
+    await user.click(
+      screen.getByRole('checkbox', { name: 'Yayımlanınca kitleye bildirim gönder' }),
+    );
     expect(screen.queryByRole('checkbox', { name: 'Uygulama içi' })).toBeNull();
     await user.click(screen.getByRole('checkbox', { name: 'E-posta' }));
     await user.click(screen.getByRole('button', { name: 'Hedefli taslağı kaydet' }));
@@ -209,7 +215,7 @@ describe('şirketin hedefli gönderisi (WEB-052)', () => {
     ]);
     await user.click(screen.getByRole('radio', { name: 'Kayıtlı bir kitle' }));
     await user.selectOptions(screen.getByLabelText(/^Kayıtlı kitle/), SEGMENT);
-    await user.type(screen.getByLabelText('Gönderi metni'), 'x');
+    await user.type(screen.getByLabelText('Duyuru metni'), 'x');
     server.use(
       problem('post', '/api/v1/orgs/:orgId/targeted-posts', {
         status: 403,
@@ -217,7 +223,7 @@ describe('şirketin hedefli gönderisi (WEB-052)', () => {
       }),
     );
     await user.click(screen.getByRole('button', { name: 'Hedefli taslağı kaydet' }));
-    expect(await screen.findByText(/kullanılabilir hakkın yok/)).toBeTruthy();
+    expect(await screen.findByText(/kullanmak için hakkın yok/)).toBeTruthy();
   });
 
   it('değer alt sınırı (BE-203): kitle konumu forma çevrilir, seçim işaretlenir, sayı yok (WEB-090)', async () => {
@@ -229,7 +235,7 @@ describe('şirketin hedefli gönderisi (WEB-052)', () => {
       }),
     );
     const user = renderCompany();
-    await user.type(screen.getByLabelText('Gönderi metni'), 'Staj programı');
+    await user.type(screen.getByLabelText('Duyuru metni'), 'Staj programı');
     const group = screen.getByText('Kulüp kategorisi', { selector: 'legend' }).closest('fieldset')!;
     await user.click(within(group).getByLabelText('Kariyer'));
     await user.click(within(group).getByLabelText('Teknoloji'));
@@ -256,7 +262,7 @@ describe('şirketin hedefli gönderisi (WEB-052)', () => {
     await user.click(screen.getByRole('radio', { name: 'Kayıtlı bir kitle' }));
     await user.selectOptions(screen.getByLabelText(/^Kayıtlı kitle/), SEGMENT);
     expect(screen.getByText(/yaklaşık 40 öğrenci/)).toBeTruthy();
-    await user.type(screen.getByLabelText('Gönderi metni'), 'x');
+    await user.type(screen.getByLabelText('Duyuru metni'), 'x');
     await user.click(screen.getByRole('button', { name: 'Hedefli taslağı kaydet' }));
     const select = screen.getByLabelText(/^Kayıtlı kitle/);
     await waitFor(() => expect(select.getAttribute('aria-invalid')).toBe('true'));

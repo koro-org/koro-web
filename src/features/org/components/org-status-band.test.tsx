@@ -7,7 +7,7 @@ import { renderWithProviders } from '@/test/render';
 import { OrgStatusBand } from './org-status-band';
 
 const AT = '2026-12-18T09:00:00Z';
-const SUSPENDED = 'Bu organizasyon askıya alındı; değişiklik yapılamaz.';
+const SUSPENDED = 'Bu kuruluş askıya alındı; değişiklik yapılamaz.';
 
 describe('kurum panelinin durum bandı (BE-252, WEB-134)', () => {
   it('askıda: askı metni, tarih ve kuruma yazılan gerekçe tek bantta', () => {
@@ -16,7 +16,7 @@ describe('kurum panelinin durum bandı (BE-252, WEB-134)', () => {
         org={{ status: 'suspended', suspended_at: AT, suspension_reason: 'Tüzük eksik.' }}
       />,
     );
-    const band = screen.getByRole('region', { name: 'Kurum durumu' });
+    const band = screen.getByRole('region', { name: 'Kuruluş durumu' });
     expect([...band.querySelectorAll('p')].map((p) => p.textContent)).toEqual([
       SUSPENDED,
       'Askı tarihi: 18 Ara 2026',
@@ -64,6 +64,6 @@ describe('kurum panelinin durum bandı (BE-252, WEB-134)', () => {
     const { container } = renderWithProviders(<OrgStatusBand org={{ status: 'active' }} />);
     expect(container.textContent).toBe('');
     renderWithProviders(<OrgStatusBand org={{ status: 'pending_review' }} />);
-    expect(screen.getByRole('status').textContent).toBe('Bu organizasyon inceleme bekliyor.');
+    expect(screen.getByRole('status').textContent).toBe('Bu kuruluş inceleme bekliyor.');
   });
 });

@@ -83,7 +83,7 @@ test('yan panel ve açılır menü', async ({ page }) => {
 });
 
 test('açılır kutu ve ipucu', async ({ page }) => {
-  // "Keşif" bölümündeki filtre çubuğunun "Filtre" penceresi düğmesi de aynı adı taşır: açılır kutu "Katmanlar"da.
+  // "Keşif" bölümündeki filtre çubuğunun "Filtre" penceresi düğmesi de aynı adı taşır: açılır kutu "Açılan pencereler"de.
   await page
     .getByRole('region', { name: p.overlays })
     .getByRole('button', { name: tr.ui.filter, exact: true })

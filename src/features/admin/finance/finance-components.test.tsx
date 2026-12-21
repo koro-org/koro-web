@@ -110,7 +110,7 @@ describe('RefundCard (dört göz)', () => {
     );
     expect(screen.queryByRole('button', { name: 'İadeyi onayla' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Talebi geri çek' })).toBeTruthy();
-    expect(screen.getByText(/onay ikinci bir finans yöneticisini bekliyor/)).toBeTruthy();
+    expect(screen.getByText(/ikinci bir finans yöneticisinin onayı bekleniyor/)).toBeTruthy();
   });
 
   it('başkasının talebi: açık onay kutusu + yeniden doğrulama + Idempotency-Key ile onaylanır', async () => {
@@ -174,7 +174,7 @@ describe('RefundCard (dört göz)', () => {
         onDone={vi.fn()}
       />,
     );
-    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(["IBAN'ı göster"]);
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['IBAN’ı göster']);
   });
 
   it('hedef IBAN’ı olmayan iadede (ör. kart) gösterme düğmesi yok', () => {
@@ -213,7 +213,7 @@ describe('CreateRefundForm', () => {
     );
     const u = userEvent.setup();
     expect((screen.getByLabelText('Tutar (TL)') as HTMLInputElement).value).toBe('1250,50');
-    const iban = screen.getByLabelText("Alıcının IBAN'ı");
+    const iban = screen.getByLabelText('Alıcının IBAN’ı');
     expect(iban.getAttribute('autocomplete')).toBe('off');
     await u.type(iban, 'TR34 0006 1005 1978 6457 8413 26');
     await u.click(screen.getByRole('button', { name: 'İade talebi aç' }));
@@ -257,7 +257,7 @@ describe('PayoutSteps (dört göz + erken EFT)', () => {
       <PayoutSteps payout={payout({ created_by: ME })} me={ME} roles={FIN} reauth="totp" />,
     );
     expect(screen.queryByRole('button', { name: 'Hakedişi onayla' })).toBeNull();
-    expect(screen.getByText(/onay ikinci bir finans yöneticisini bekliyor/)).toBeTruthy();
+    expect(screen.getByText(/ikinci bir finans yöneticisinin onayı bekleniyor/)).toBeTruthy();
   });
 
   it('başkası onaylayabilir; platform yöneticisine adım yok', () => {
@@ -286,9 +286,9 @@ describe('PayoutSteps (dört göz + erken EFT)', () => {
       />,
     );
     const u = userEvent.setup();
-    await u.click(screen.getByRole('button', { name: "EFT'yi kaydet" }));
+    await u.click(screen.getByRole('button', { name: 'EFT’yi kaydet' }));
     await u.click(screen.getByLabelText('Bu adımın geri alınamayacağını anladım.'));
-    const paidAt = screen.getByLabelText('Paranın bankadan çıkışı');
+    const paidAt = screen.getByLabelText('Paranın bankadan çıkış zamanı');
     expect(screen.queryByText(/ikinci onaydan önce/)).toBeNull();
     // 26 Ekim 11:00 İstanbul = 08:00Z, onaydan (09:00Z) önce.
     await u.type(paidAt, '2026-10-26T11:00');
@@ -491,7 +491,7 @@ describe('TransferSteps (eşleştirme elle, iade dört göz)', () => {
       <TransferSteps transfer={returning} me={ME} roles={FIN} reauth="totp" />,
     );
     expect(screen.queryByRole('button', { name: 'İadeyi onayla' })).toBeNull();
-    expect(screen.getByText(/onay ikinci bir finans yöneticisini bekliyor/)).toBeTruthy();
+    expect(screen.getByText(/ikinci bir finans yöneticisinin onayı bekleniyor/)).toBeTruthy();
     unmount();
 
     const sent = capture();
@@ -707,7 +707,7 @@ describe('Alıcının iade talebine karar (WEB-024; Q-29, dört göz)', () => {
     const u = userEvent.setup();
     await u.click(screen.getByRole('button', { name: 'İncelemeye al' }));
     expect(reviewed).not.toHaveBeenCalled();
-    await u.click(screen.getByRole('button', { name: 'Evet: İncelemeye al' }));
+    await u.click(screen.getByRole('button', { name: 'İncelemeye al' }));
     await vi.waitFor(() => expect(navigationMock.router.refresh).toHaveBeenCalled());
     expect(reviewed).toHaveBeenCalledTimes(1);
     expect(screen.getByText('Talep incelemeye alındı; alıcıya bildirildi.')).toBeTruthy();
@@ -737,7 +737,9 @@ describe('Alıcının iade talebine karar (WEB-024; Q-29, dört göz)', () => {
     const u = userEvent.setup();
     await u.click(screen.getByRole('button', { name: 'Talebi kabul et' }));
     expect(
-      screen.getByText(/₺1\.250,50 tutarındaki iade TR33 \*\*\*\* .* 8413 26 hesabına açılacak/),
+      screen.getByText(
+        /TR33 \*\*\*\* .* 8413 26 hesabına ₺1\.250,50 tutarında iade kaydı açılacak/,
+      ),
     ).toBeTruthy();
     expect(screen.queryByLabelText('Kaynak ödeme')).toBeNull();
     await u.click(screen.getByLabelText('Bu adımın geri alınamayacağını anladım.'));
@@ -778,7 +780,7 @@ describe('Alıcının iade talebine karar (WEB-024; Q-29, dört göz)', () => {
     expect(screen.queryByLabelText('Ret gerekçesi')).toBeNull();
     await u.click(
       screen.getByLabelText(
-        'Gerekçenin alıcıya aynen gideceğini ve retin geri alınamayacağını anladım.',
+        'Gerekçenin alıcıya aynen gideceğini ve reddin geri alınamayacağını anladım.',
       ),
     );
     await u.type(screen.getByLabelText('Ret gerekçesi'), 'Teslim kanıtı satıcıda mevcut.');

@@ -113,11 +113,11 @@ describe('alıcı: iade talebi formu', () => {
     const user = userEvent.setup();
     const amount = screen.getByLabelText('Tutar (TL)') as HTMLInputElement;
     expect(amount.value).toBe('1250,50');
-    expect(screen.getByText('En çok ₺1.250,50; Koro’nun hesapladığı tutarla başlar.')).toBeTruthy();
+    expect(screen.getByText('En çok ₺1.250,50 talep edebilirsin.')).toBeTruthy();
     await user.clear(amount);
     await user.type(amount, '1250,51');
     await user.type(screen.getByLabelText('Açıklama'), 'Stant kurulmadı, alan boştu.');
-    const iban = screen.getByLabelText('Hedef IBAN');
+    const iban = screen.getByLabelText('İadenin yapılacağı IBAN');
     expect(iban.getAttribute('autocomplete')).toBe('off');
     await user.type(iban, 'TR34 0006 1005 1978 6457 8413 26');
     await user.click(screen.getByRole('button', { name: 'Talebi gönder' }));
@@ -161,7 +161,7 @@ describe('alıcı: iade talebi formu', () => {
     renderOptions();
     const user = userEvent.setup();
     await user.type(screen.getByLabelText('Açıklama'), 'Etkinlik iptal edildi.');
-    await user.type(screen.getByLabelText('Hedef IBAN'), FULL_IBAN);
+    await user.type(screen.getByLabelText('İadenin yapılacağı IBAN'), FULL_IBAN);
     await user.upload(screen.getByLabelText('Kanıt (isteğe bağlı)'), pdf('iptal.pdf'));
     await user.click(screen.getByRole('button', { name: 'Talebi gönder' }));
     await waitFor(() => expect(created.bodies).toHaveLength(1));
@@ -181,7 +181,7 @@ describe('alıcı: iade talebi formu', () => {
     renderOptions();
     const user = userEvent.setup();
     await user.type(screen.getByLabelText('Açıklama'), 'Teslim edilmedi hiç.');
-    await user.type(screen.getByLabelText('Hedef IBAN'), FULL_IBAN);
+    await user.type(screen.getByLabelText('İadenin yapılacağı IBAN'), FULL_IBAN);
     await user.click(screen.getByRole('button', { name: 'Talebi gönder' }));
     expect((await screen.findByRole('alert')).textContent).toContain(
       tr.errors.payments.refund_request_window_closed,
@@ -210,7 +210,7 @@ describe('alıcı: iade talebi yan paneli (WEB-114)', () => {
     const name = tr.refundRequests.order.panelTitle;
     const panel = screen.getByRole('dialog', { name });
     await user.type(within(panel).getByLabelText('Açıklama'), 'Teslim edilmedi hiç.');
-    await user.type(within(panel).getByLabelText('Hedef IBAN'), FULL_IBAN);
+    await user.type(within(panel).getByLabelText('İadenin yapılacağı IBAN'), FULL_IBAN);
     await user.click(within(panel).getByRole('button', { name: 'Talebi gönder' }));
     await waitFor(() =>
       expect(navigationMock.router.push).toHaveBeenCalledWith(

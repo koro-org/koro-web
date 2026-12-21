@@ -90,7 +90,7 @@ describe('davetler', () => {
     expect(screen.getByText(/gönderildi: 26 Eki 2026/)).toBeTruthy();
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Daveti geri al' }));
-    await user.click(screen.getByRole('button', { name: 'Evet: Daveti geri al' }));
+    await user.click(screen.getByRole('button', { name: 'Daveti geri al' }));
     await vi.waitFor(() => expect(revoked).toEqual([INV]));
     expect(navigationMock.router.refresh).toHaveBeenCalled();
   });

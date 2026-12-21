@@ -65,7 +65,7 @@ describe('fatura bilgisi formları', () => {
     await user.type(within(panel).getByLabelText('İl'), 'İstanbul');
     await user.type(within(panel).getByLabelText('Adres'), 'Moda Cd. 1');
     await user.type(within(panel).getByLabelText('Fatura e-postası'), 'fatura@ornek.com.tr');
-    await user.click(within(panel).getByRole('button', { name: 'Bilgiyi gönder' }));
+    await user.click(within(panel).getByRole('button', { name: 'Doğrulamaya gönder' }));
     await vi.waitFor(() => expect(navigationMock.router.refresh).toHaveBeenCalled());
     await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(bodies).toEqual([
@@ -97,7 +97,7 @@ describe('fatura bilgisi formları', () => {
       '',
     );
     expect(screen.getByText(/Kayıtlı: \*\*\*\*\*\*7890/)).toBeTruthy();
-    expect(screen.getByText(/doğrulamayı yeniden başlatır/)).toBeTruthy();
+    expect(screen.getByText(/bilgiler yeniden doğrulanır/)).toBeTruthy();
     const user = userEvent.setup();
     const phone = screen.getByLabelText('Telefon');
     await user.type(phone, '+905551112233');

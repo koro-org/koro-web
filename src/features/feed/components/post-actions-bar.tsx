@@ -43,7 +43,7 @@ export type PostHideMode = 'refresh' | 'status' | 'undo';
 /**
  * Gönderi kartının eylem satırı (koro-design `koro-akis-gonderi__eylemler`, WEB-111): beğen (kalp + sayı,
  * `aria-pressed`), kaydet (yer imi, `aria-pressed`), sağda "Gönderi menüsü" (`⋯`: Gizle → onay penceresi
- * "Gizlediklerinden geri alabilirsin."; Şikâyet et → sheet'te gerekçe formu). Gizlenenler'de "Gizlemeyi geri al".
+ * "Gizlenenler bölümünden istediğin zaman geri getirebilirsin."; Şikâyet et → sheet'te gerekçe formu). Gizlenenler'de "Gizlemeyi geri al".
  * Beğen/kaydet idempotent ve geri alınabilir: onaysız, sonuç kısa bildirimle. Beğeni sayısı Go'nun `like_count`'u,
  * yalnız okurun kendi beğenisi kadar yerinde değişir. Hata okur dilinden (`readerErrors`).
  */

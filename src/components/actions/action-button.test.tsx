@@ -51,9 +51,9 @@ describe('ActionButton 429 Retry-After (WEB-067)', () => {
       renderWithProviders(<ActionButton run={send}>Takip et</ActionButton>);
       const button = screen.getByRole('button', { name: 'Takip et' });
       await user.click(button);
-      expect((await screen.findByRole('alert')).textContent).toContain('Çok fazla deneme yaptınız');
+      expect((await screen.findByRole('alert')).textContent).toContain('Çok fazla deneme yaptın');
       expect(button.getAttribute('aria-disabled')).toBe('true');
-      const note = screen.getByText('1 dk sonra tekrar deneyin.');
+      const note = screen.getByText('1 dk sonra tekrar dene.');
       expect(button.getAttribute('aria-describedby')).toBe(note.id);
       await user.click(button);
       expect(state.calls).toBe(1);
@@ -73,7 +73,7 @@ describe('ActionButton 429 Retry-After (WEB-067)', () => {
     const user = userEvent.setup();
     renderWithProviders(<ActionButton run={send}>Takip et</ActionButton>);
     await user.click(screen.getByRole('button', { name: 'Takip et' }));
-    expect(await screen.findByText('8 sa 5 dk sonra tekrar deneyin.')).toBeTruthy();
+    expect(await screen.findByText('8 sa 5 dk sonra tekrar dene.')).toBeTruthy();
   });
 
   it('başlıksız 429: bekleme yok, yalnız Go kodunun metni', async () => {
@@ -82,7 +82,7 @@ describe('ActionButton 429 Retry-After (WEB-067)', () => {
     renderWithProviders(<ActionButton run={send}>Takip et</ActionButton>);
     const button = screen.getByRole('button', { name: 'Takip et' });
     await user.click(button);
-    expect((await screen.findByRole('alert')).textContent).toContain('Çok fazla deneme yaptınız');
+    expect((await screen.findByRole('alert')).textContent).toContain('Çok fazla deneme yaptın');
     expect(button.getAttribute('aria-disabled')).toBeNull();
     expect(screen.queryByText(/sonra tekrar deneyin/)).toBeNull();
     await user.click(button);

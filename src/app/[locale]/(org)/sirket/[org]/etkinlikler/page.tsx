@@ -38,7 +38,7 @@ const PERIOD_ID = 'takvim-donem';
  * Şirket paneli › Etkinlikler › Takvim (WEB-186; tasarım `sirket-takvim-takip-2026-12-21.md` §6.2): kulüp ve
  * üniversitelerin yayımlanmış, herkese açık etkinlikleri ay, hafta ve liste görünümünde (`?gorunum=`, `?tarih=`),
  * süzgeçlerle; etkinliğe basınca yan panel (`?secili=`). Veri tek istekte `listCompanyCalendar` (WEB-188, BE-287):
- * takip işareti (aşama noktası), yöneticide "Sponsorsunuz" ve "Paket var" işaretleri; "Yalnız takiptekiler" ve aşama
+ * takip işareti (aşama noktası), yöneticide "Sponsorsun" ve "Paket var" işaretleri; "Yalnız takiptekiler" ve aşama
  * süzgecini Go uygular. İşe alım rolü de görür; Sponsorluk bloğu yalnız yöneticide. Takip (WEB-187): yan panelde
  * "Takibe al" ve kaydın alanları.
  */

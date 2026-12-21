@@ -116,7 +116,7 @@ describe('UserAccountActions', () => {
         reauth="totp"
       />,
     );
-    expect(screen.getByText('Kendi hesabında bu işlemler yapılamaz.')).toBeTruthy();
+    expect(screen.getByText('Bu işlemleri kendi hesabında yapamazsın.')).toBeTruthy();
     expect(screen.queryByRole('button')).toBeNull();
   });
 
@@ -155,7 +155,7 @@ describe('UserAccountActions', () => {
     const u = userEvent.setup();
     await u.click(screen.getByRole('button', { name: 'Askıya alma talebi oluştur' }));
     await u.type(screen.getByLabelText('Gerekçe'), 'Hesap ele geçirilmiş olabilir');
-    await u.click(screen.getByRole('button', { name: 'Evet: Askıya alma talebi oluştur' }));
+    await u.click(screen.getByRole('button', { name: 'Askıya alma talebi oluştur' }));
     expect(await screen.findByText(/Askıya alma talebin/)).toBeTruthy();
     expect(bodies.bodies).toEqual([{ reason: 'Hesap ele geçirilmiş olabilir' }]);
     expect(screen.queryByRole('button', { name: 'Askıya alma talebi oluştur' })).toBeNull();
@@ -218,7 +218,7 @@ describe('UserAccountActions', () => {
     const u = userEvent.setup();
     await u.click(screen.getByRole('button', { name: 'Bütün oturumlarını kapat' }));
     await u.type(screen.getByLabelText('Gerekçe'), 'Kullanıcı istedi');
-    await u.click(screen.getByRole('button', { name: 'Evet: Bütün oturumlarını kapat' }));
+    await u.click(screen.getByRole('button', { name: 'Bütün oturumlarını kapat' }));
     expect(await screen.findByText('Bütün oturumlar kapatıldı.')).toBeTruthy();
     expect(navigationMock.router.refresh).toHaveBeenCalled();
   });
@@ -303,12 +303,12 @@ describe('UserRecords (break-glass)', () => {
     renderWithProviders(<UserRecords userId={OTHER} roles={['support']} />);
     const section = screen.getByRole('region', { name: 'Öğrenci profili (gerekçeli erişim)' });
     const u = userEvent.setup();
-    await u.click(within(section).getByRole('button', { name: 'Profili oku' }));
+    await u.click(within(section).getByRole('button', { name: 'Profili göster' }));
     expect(await within(section).findByRole('alert')).toBeTruthy();
     expect(seen).toHaveLength(0);
     await u.type(within(section).getByLabelText('Erişim gerekçesi'), 'Şifre sıfırlama şikâyeti');
     await u.type(within(section).getByLabelText('Destek kaydı numarası'), 'DST-42');
-    await u.click(within(section).getByRole('button', { name: 'Profili oku' }));
+    await u.click(within(section).getByRole('button', { name: 'Profili göster' }));
     expect(await within(section).findByText('Bilgisayar mühendisliği öğrencisi')).toBeTruthy();
     expect(seen[0]!.headers.get('X-Koro-Access-Reason')).toBe(
       `UTF-8''${encodeURIComponent('Şifre sıfırlama şikâyeti')}`,
@@ -319,7 +319,7 @@ describe('UserRecords (break-glass)', () => {
 
   it('rol ipucu: destek rıza ve teslim kayıtlarını gerekçeyle, pad rıza kaydını görmez', () => {
     renderWithProviders(<UserRecords userId={OTHER} roles={['platform_admin']} />);
-    expect(screen.queryByRole('region', { name: 'Rıza ispatı' })).toBeNull();
-    expect(screen.getByRole('region', { name: 'Bildirim teslim kayıtları' })).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'Rıza kayıtları' })).toBeNull();
+    expect(screen.getByRole('region', { name: 'Bildirim gönderim kayıtları' })).toBeTruthy();
   });
 });

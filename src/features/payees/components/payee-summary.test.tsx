@@ -33,7 +33,7 @@ it('bekleyen ödeme toplamın içindedir, ödenen ve borç ayrı gösterilir', (
   );
   const amount = (term: string) => screen.getByText(term).nextElementSibling?.textContent;
   expect(amount('Toplam ödenecek')).toBe(formatMoney(10000));
-  expect(amount('Bunun içinde onay veya transfer bekleyen')).toBe(formatMoney(2500));
+  expect(amount('Bunun onay ya da transfer bekleyen kısmı')).toBe(formatMoney(2500));
   expect(amount('Bugüne kadar ödenen')).toBe(formatMoney(3200));
   expect(amount('Koro’ya borç')).toBe(formatMoney(150));
 });

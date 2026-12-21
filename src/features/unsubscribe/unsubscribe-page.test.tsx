@@ -77,7 +77,7 @@ describe('/abonelikten-cik/[token]', () => {
     expect(screen.getByRole('link', { name: T.homeLink }).getAttribute('href')).toBe('/');
   });
 
-  it('düğmede Go 422 → "Çıkışını alamadık." + tek genel ileti, "Tekrar dene" düğmeye döner', async () => {
+  it('düğmede Go 422 → "Seni listeden çıkaramadık." + tek genel ileti, "Tekrar dene" düğmeye döner', async () => {
     server.use(problem('post', GO_PATH, { code: 'consent.invalid_unsubscribe_link', status: 422 }));
     await openPage();
     const user = userEvent.setup();

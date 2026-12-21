@@ -51,9 +51,9 @@ describe('SMS ile parola sıfırlama (BE-186, WEB-074)', () => {
     const user = userEvent.setup();
     const card = within(region());
     expect(card.getByText(/^Kapalı: parola sıfırlama bağlantısı e-postana gider/)).toBeTruthy();
-    expect(card.getByText(/E-posta standart yoldur/)).toBeTruthy();
-    expect(card.getByText(/varsayılan olarak kapalıdır/)).toBeTruthy();
-    expect(card.getByText(/telefon hattına erişen kişi .*parolanı sıfırlayabilir/)).toBeTruthy();
+    expect(card.getByText(/Parola normalde e-postayla sıfırlanır/)).toBeTruthy();
+    expect(card.getByText(/bu seçenek kapalı gelir/)).toBeTruthy();
+    expect(card.getByText(/telefon hattına erişen biri .*parolanı sıfırlayabilir/)).toBeTruthy();
     expect(card.getByText(/yedi gün sonra çalışır/)).toBeTruthy();
     expect(card.getByText(/\(TOTP\)/)).toBeTruthy();
 

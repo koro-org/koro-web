@@ -240,7 +240,7 @@ describe('telefon faktörü değişiminde kod (BE-186, WEB-074)', () => {
     await user.click(form.getByRole('button', { name: 'Numarayı kaldır' }));
     const code = await form.findByLabelText(CODE_LABEL);
     await waitFor(() => expect(document.activeElement).toBe(code));
-    expect(form.getByRole('alert').textContent).toContain('mevcut numarana gönderilen kodu');
+    expect(form.getByRole('alert').textContent).toContain('mevcut numarana gelen kodu');
     expect(form.getByRole('button', { name: SEND })).toBeTruthy();
     expect(navigationMock.router.refresh).toHaveBeenCalled();
   });

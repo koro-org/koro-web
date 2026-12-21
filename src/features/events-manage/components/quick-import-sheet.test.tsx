@@ -260,7 +260,7 @@ describe('Afişle doldur', () => {
   });
 
   it.each([
-    [403, 'forbidden', 'Bu işlem için yetkiniz yok.'],
+    [403, 'forbidden', 'Bu işlem için yetkin yok.'],
     [422, 'ingest.quick_import_images_off', 'Afiş okuma kapalı.'],
     [429, 'rate_limited', 'öneri sınırına ulaşıldı'],
     [503, 'unavailable', 'Şu anda öneri alamıyoruz.'],

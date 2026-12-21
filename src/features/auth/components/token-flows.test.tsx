@@ -133,7 +133,7 @@ describe('EmailVerification (/dogrula)', () => {
         'Bu adresle çok fazla deneme yapıldı, biraz sonra tekrar dene.',
       ),
     );
-    expect(screen.getByRole('alert').textContent).toContain('1 dk 30 sn sonra tekrar deneyin.');
+    expect(screen.getByRole('alert').textContent).toContain('1 dk 30 sn sonra tekrar dene.');
   });
 });
 
@@ -146,7 +146,9 @@ describe('PasswordReset (/sifre-sifirla)', () => {
     const user = userEvent.setup();
     await user.type(await screen.findByLabelText('Hesabındaki e-posta adresi'), 'biri@ornek.test');
     await user.click(screen.getByRole('button', { name: 'E-postayla bağlantı gönder' }));
-    expect(await screen.findByText('Hesap varsa sıfırlama bağlantısını gönderdik.')).toBeTruthy();
+    expect(
+      await screen.findByText('Bu adresle bir hesap varsa sıfırlama bağlantısını gönderdik.'),
+    ).toBeTruthy();
     expect(calls.bodies).toEqual([{ email: 'biri@ornek.test', channel: 'email' }]);
   });
 
@@ -182,7 +184,7 @@ describe('PasswordReset (/sifre-sifirla)', () => {
     expect(document.activeElement).toBe(title);
     // Hesap, numara, tercih var mı sızmaz: metin her durumda aynı (BE-186).
     expect(screen.getByRole('status').textContent).toBe(
-      'Hesap varsa ve SMS ile sıfırlama açıksa 6 haneli bir kod gönderdik.',
+      'Bu adresle bir hesap varsa ve SMS ile sıfırlama açıksa 6 haneli bir kod gönderdik.',
     );
     expect(requests.bodies).toEqual([{ email: 'biri@ornek.test', channel: 'sms' }]);
     expect(screen.queryByLabelText('Hesabındaki e-posta adresi')).toBeNull();
@@ -328,7 +330,7 @@ describe('PasswordReset (/sifre-sifirla)', () => {
     const submit = screen.getByRole('button', { name: 'Kodu doğrula' });
     await user.click(submit);
     await waitFor(() =>
-      expect(screen.getByRole('alert').textContent).toContain('45 sn sonra tekrar deneyin.'),
+      expect(screen.getByRole('alert').textContent).toContain('45 sn sonra tekrar dene.'),
     );
     expect(submit.getAttribute('aria-disabled')).toBe('true');
     await user.click(submit);
@@ -370,7 +372,7 @@ describe('PasswordReset (/sifre-sifirla)', () => {
     await user.click(screen.getByRole('button', { name: 'Parolayı değiştir' }));
     const password = screen.getByLabelText('Yeni parola', { exact: true });
     await waitFor(() => expect(password.getAttribute('aria-invalid')).toBe('true'));
-    expect(document.body.textContent).toContain('Bu parola çok yaygın ya da kolay tahmin edilir');
+    expect(document.body.textContent).toContain('Bu parola çok yaygın ya da tahmin edilmesi kolay');
     expect(screen.getByRole('heading', { name: 'Yeni parola belirle' })).toBeTruthy();
 
     await user.clear(password);
@@ -469,7 +471,7 @@ describe('PasswordReset (/sifre-sifirla)', () => {
         screen.getByLabelText('Yeni parola', { exact: true }).getAttribute('aria-invalid'),
       ).toBe('true'),
     );
-    expect(document.body.textContent).toContain('Bu parola çok yaygın ya da kolay tahmin edilir');
+    expect(document.body.textContent).toContain('Bu parola çok yaygın ya da tahmin edilmesi kolay');
     expect(document.body.textContent).not.toContain('is a common or breached password');
   });
 });
@@ -500,7 +502,7 @@ describe('EduVerification (/dogrula/ogrenci)', () => {
       .setup()
       .click(await screen.findByRole('button', { name: 'Öğrenciliğimi doğrula' }));
     expect((await screen.findByRole('alert')).textContent).toContain(
-      'Bu üniversite adresi başka bir hesabı doğruluyor.',
+      'Bu üniversite e-postası başka bir hesapta kullanılıyor.',
     );
   });
 
