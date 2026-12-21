@@ -78,7 +78,7 @@ describe('LogoutButton', () => {
     renderWithProviders(<LogoutButton />);
     await userEvent.setup().click(screen.getByRole('button', { name: 'Çıkış yap' }));
     expect((await screen.findByRole('alert')).textContent).toBe(
-      'Hizmet şu anda kullanılamıyor. Biraz sonra tekrar deneyin.',
+      'Hizmet şu anda kullanılamıyor. Biraz sonra tekrar dene.',
     );
     expect(hardNavigate).not.toHaveBeenCalled();
   });

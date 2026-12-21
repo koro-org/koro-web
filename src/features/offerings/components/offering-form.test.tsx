@@ -100,7 +100,7 @@ describe('teklif formu', () => {
     await user.type(screen.getByLabelText('Paket içeriği'), '3x3 stant');
     await user.type(screen.getByLabelText('Birim fiyat (TL, KDV hariç)'), '1,250.50');
     await user.click(screen.getByRole('button', { name: 'Taslağı oluştur' }));
-    expect((await screen.findByRole('alert')).textContent).toContain('biçimi geçersiz');
+    expect((await screen.findByRole('alert')).textContent).toContain('biçimi hatalı');
     expect(created.bodies).toEqual([]);
   });
 

@@ -73,9 +73,7 @@ describe('AccessGrants', () => {
       within(suspended!).queryByRole('button', { name: 'E-posta paylaşımını kaldır' }),
     ).toBeNull();
     await user.click(within(active!).getByRole('button', { name: 'E-posta paylaşımını kaldır' }));
-    await user.click(
-      within(active!).getByRole('button', { name: 'Evet: E-posta paylaşımını kaldır' }),
-    );
+    await user.click(within(active!).getByRole('button', { name: 'E-posta paylaşımını kaldır' }));
     await waitFor(() => expect(unshared).toBe(1));
   });
 
@@ -89,8 +87,8 @@ describe('AccessGrants', () => {
     renderWithProviders(<AccessGrants first={{ items: [grant({ status: 'suspended' })] }} />);
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Devam ettir' }));
-    await user.click(screen.getByRole('button', { name: 'Evet: Devam ettir' }));
-    expect((await screen.findByRole('alert')).textContent).toContain('devam ettirilemez');
+    await user.click(screen.getByRole('button', { name: 'Devam ettir' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('devam ettirme süresi doldu');
   });
 
   it('şirketi engelleme (onaylı)', async () => {
@@ -99,7 +97,7 @@ describe('AccessGrants', () => {
     renderWithProviders(<AccessGrants first={{ items: [grant()] }} />);
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Şirketi engelle' }));
-    await user.click(screen.getByRole('button', { name: 'Evet: Şirketi engelle' }));
+    await user.click(screen.getByRole('button', { name: 'Şirketi engelle' }));
     await waitFor(() => expect(blocked).toEqual(['0190a000-0000-7000-8000-000000000701']));
   });
 });

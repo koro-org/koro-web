@@ -261,7 +261,7 @@ describe('LoginForm', () => {
       // Yalnız challenge'ın yöntemleri: TOTP ve kurtarma kodu yok.
       expect(screen.queryByRole('button', { name: 'Kurtarma kodu kullan' })).toBeNull();
       expect(screen.queryByLabelText('Kod')).toBeNull();
-      expect(screen.getByText(/uygulamasındaki kod ayrıca istenir/)).toBeTruthy();
+      expect(screen.getByText(/uygulamandaki kod da istenir/)).toBeTruthy();
 
       await user.click(send);
       const code = await screen.findByLabelText('SMS kodu');
@@ -314,7 +314,7 @@ describe('LoginForm', () => {
           await waitFor(() => expect(count).toBe(n));
         }
         expect(screen.queryByRole('button', { name: 'Kodu yeniden gönder' })).toBeNull();
-        expect(screen.getByText(/en çok 3 kod gönderilebilir/)).toBeTruthy();
+        expect(screen.getByText(/en çok 3 kod gönderebiliriz/)).toBeTruthy();
       } finally {
         vi.useRealTimers();
       }
@@ -371,7 +371,7 @@ describe('LoginForm', () => {
         await screen.findByRole('button', { name: `Kodu ${PHONE_HINT} numarasına gönder` }),
       );
       expect((await screen.findByRole('alert')).textContent).toContain(
-        'Çok fazla kod istendi. Girişi baştan başlatın.',
+        'Çok fazla kod istendi. Baştan giriş yap.',
       );
       expect(
         screen.queryByRole('button', { name: `Kodu ${PHONE_HINT} numarasına gönder` }),

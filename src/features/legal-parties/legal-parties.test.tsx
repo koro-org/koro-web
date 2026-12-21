@@ -55,7 +55,7 @@ describe('hukuki taraf', () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch');
     renderWithProviders(<LegalPartyDetails orgId={ORG} party={party} canUpload />);
     expect(screen.getByText('******7890')).toBeTruthy();
-    expect(screen.getByText(/son 4 hane dışında gizlenir/)).toBeTruthy();
+    expect(screen.getByText(/yalnız son 4 hanesi gösterilir/)).toBeTruthy();
     expect(screen.getByText('Vergi levhası')).toBeTruthy();
     expect(fetchSpy).not.toHaveBeenCalled();
     await userEvent.setup().click(screen.getByRole('button', { name: 'Belgeyi indir' }));

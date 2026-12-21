@@ -46,7 +46,7 @@ describe('sipariş eylemleri', () => {
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Siparişi iptal et' }));
     await user.type(screen.getByLabelText('İptal gerekçesi'), 'Bütçe onayı çıkmadı');
-    await user.click(screen.getByRole('button', { name: 'Evet: Siparişi iptal et' }));
+    await user.click(screen.getByRole('button', { name: 'Siparişi iptal et' }));
     await vi.waitFor(() => expect(navigationMock.router.refresh).toHaveBeenCalled());
     expect(calls).toEqual([
       { body: { reason: 'Bütçe onayı çıkmadı' }, key: expect.stringMatching(/^[\w-]{8,}$/) },
@@ -64,7 +64,7 @@ describe('sipariş eylemleri', () => {
     await user.click(screen.getByRole('button', { name: 'Teslimi onayla' }));
     expect(screen.getByText(/“Stant alanı” teslimi onaylansın mı/)).toBeTruthy();
     expect(confirmed).not.toHaveBeenCalled();
-    await user.click(screen.getByRole('button', { name: 'Evet: Teslimi onayla' }));
+    await user.click(screen.getByRole('button', { name: 'Teslimi onayla' }));
     await vi.waitFor(() => expect(confirmed).toHaveBeenCalledTimes(1));
 
     server.use(
@@ -75,7 +75,7 @@ describe('sipariş eylemleri', () => {
     );
     await user.click(screen.getByRole('button', { name: 'İtiraz et' }));
     await user.type(screen.getByLabelText('İtiraz gerekçesi'), 'Logo afişte yoktu');
-    await user.click(screen.getByRole('button', { name: 'Evet: İtiraz et' }));
+    await user.click(screen.getByRole('button', { name: 'İtiraz et' }));
     expect(await screen.findByText('Bu kalem için itiraz süresi doldu.')).toBeTruthy();
   });
 

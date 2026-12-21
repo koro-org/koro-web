@@ -147,24 +147,24 @@ describe('görev adıyla yönetim araması', () => {
 
   it.each([
     ['support', 'Kuruluş onayı', A.orgs + '?durum=pending_review'],
-    ['support', 'Başvuru listesini aç', A.orgs + '?durum=pending_review'],
+    ['support', 'Kuruluş başvurularını incele', A.orgs + '?durum=pending_review'],
     ['support', 'Kuruluş başvuruları', A.orgs + '?durum=pending_review'],
     ['support', 'ogrenci belgeleri', A.eduVerifications],
-    ['support', 'Kulüp sahipliği', A.clubClaims + '?durum=pending'],
+    ['support', 'Kulüp sahiplenme', A.clubClaims + '?durum=pending'],
     ['support', 'Ayarlar', A.emailSuppressions],
     ['moderator', 'Doğrulama', A.orgs + '?vergi-incelemesi=1'],
-    ['moderator', 'İnceleme', A.reviewQueue],
-    ['platform_admin', 'Ön onay kuyruğu', A.reviewQueue],
-    ['platform_admin', 'Onay kuyruğu', A.importedEvents],
+    ['moderator', 'Ön onay', A.reviewQueue],
+    ['platform_admin', 'Gönderi ön onayı', A.reviewQueue],
+    ['platform_admin', 'Onay bekleyen etkinlikler', A.importedEvents],
     ['platform_admin', 'Etkinlik onayları', A.importedEvents],
     ['platform_admin', 'Kuruluşlar', A.orgs],
-    ['platform_admin', 'Kuruluşların finansı', A.finance.orgs],
+    ['platform_admin', 'Kuruluşların finans bilgileri', A.finance.orgs],
     ['platform_admin', 'Ekip ve roller', A.platformRoles],
     ['platform_admin', 'KVKK ikinci onay', A.dataRequests],
     ['finance_admin', 'Eşleşmeyen havaleler', A.finance.transfers + '?durum=unmatched'],
     ['finance_admin', 'Onay bekleyen iadeler', A.finance.refunds + '?durum=requested'],
-    ['finance_admin', 'Ödenebilir kalemler', A.finance.payables],
-    ['dpo', 'Veri sahibi başvuruları', A.dataRequests],
+    ['finance_admin', 'Hakedişe hazır kalemler', A.finance.payables],
+    ['dpo', 'KVKK talepleri', A.dataRequests],
   ])('%s · %s + Enter', async (role, search, href) => {
     const user = draw(role);
     await user.keyboard('{Control>}k{/Control}');

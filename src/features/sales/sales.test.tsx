@@ -119,10 +119,12 @@ describe('satışlar', () => {
       />,
     );
     const rows = screen.getAllByRole('article');
-    expect(within(rows[0]!).getByText(/^Düştü: teklif iptal edildiği için/)).toBeTruthy();
+    expect(
+      within(rows[0]!).getByText(/^Siparişten çıkarıldı: paket iptal edildiği için/),
+    ).toBeTruthy();
     expect(rows[0]!.querySelector('time')?.getAttribute('dateTime')).toBe('2026-10-27T09:30:00Z');
     expect(within(rows[0]!).getByText(/Bu kalem için ödeme yapılmaz/)).toBeTruthy();
-    expect(within(rows[1]!).queryByText(/Düştü/)).toBeNull();
+    expect(within(rows[1]!).queryByText(/Siparişten çıkarıldı/)).toBeNull();
     view.unmount();
 
     renderWithProviders(
@@ -158,7 +160,7 @@ describe('satışlar', () => {
       />,
     );
     const article = screen.getByRole('article', { name: 'Bahar Şenliği Stant Paketi' });
-    expect(within(article).getByText(/^Düştü:/)).toBeTruthy();
+    expect(within(article).getByText(/^Siparişten çıkarıldı:/)).toBeTruthy();
     expect(within(article).getByText('İptal edildi')).toBeTruthy();
   });
 
@@ -222,7 +224,7 @@ describe('satışlar', () => {
     await user.click(screen.getByRole('button', { name: 'Teslim edildi olarak işaretle' }));
     await user.type(screen.getByLabelText('Not'), 'Stant kuruldu');
     await user.upload(screen.getByLabelText('Teslim kanıtı'), pdf('stant.pdf'));
-    await user.click(screen.getByRole('button', { name: 'Evet: Teslim edildi olarak işaretle' }));
+    await user.click(screen.getByRole('button', { name: 'Teslim edildi olarak işaretle' }));
     await waitFor(() => expect(navigationMock.router.refresh).toHaveBeenCalled());
     expect(api.create.bodies).toEqual([
       expect.objectContaining({ purpose: 'delivery_evidence', org_id: ORG }),
@@ -241,7 +243,7 @@ describe('satışlar', () => {
     renderWithProviders(<SalesListView orgId={ORG} kind="club" first={{ items: [sale()] }} />);
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Teslim edildi olarak işaretle' }));
-    await user.click(screen.getByRole('button', { name: 'Evet: Teslim edildi olarak işaretle' }));
+    await user.click(screen.getByRole('button', { name: 'Teslim edildi olarak işaretle' }));
     expect((await screen.findByRole('alert')).textContent).toContain('henüz ödenmedi');
   });
 
@@ -294,7 +296,7 @@ describe('satışlar', () => {
         }}
       />,
     );
-    expect(screen.getByText('Teslim kanıtı reddedildi (güvenlik taraması).')).toBeTruthy();
+    expect(screen.getByText('Teslim kanıtı güvenlik taramasından geçmedi.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Teslim kanıtını indir' })).toBeNull();
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Kanıtı yeniden yükle' }));
@@ -556,7 +558,7 @@ describe('satışlar', () => {
     expect(within(article).queryByRole('button')).toBeNull();
     expect(screen.getByText('Örnek Teknoloji A.Ş.')).toBeTruthy();
     // Ödeme modeli ve ödenme zamanı satıcıya da döner (03 k26, BE-127).
-    expect(screen.getByText(/C: alıcı payını doğrudan/)).toBeTruthy();
+    expect(screen.getByText(/C: alıcı, payını doğrudan/)).toBeTruthy();
     expect(screen.getByText('Ödeme tarihi')).toBeTruthy();
   });
 });

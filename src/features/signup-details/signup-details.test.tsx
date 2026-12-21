@@ -75,9 +75,9 @@ describe('Kayıt bilgilerinin onayı (BE-269, WEB-150)', () => {
     expect((within(persona).getByLabelText('Öğrenciyim') as HTMLInputElement).checked).toBe(true);
     expect(screen.getByLabelText('Doğum tarihi').hasAttribute('required')).toBe(true);
     expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual([SUBMIT.name]);
-    expect(
-      screen.getByRole('link', { name: 'Kişisel veri başvurularım' }).getAttribute('href'),
-    ).toBe('/ayarlar/kvkk');
+    expect(screen.getByRole('link', { name: 'Kişisel veri taleplerim' }).getAttribute('href')).toBe(
+      '/ayarlar/kvkk',
+    );
   });
 
   it('doğum tarihi yazılmadan gitmez; tek istek hepsini yazar ve onaylar, sonra sayfa yenilenir', async () => {
@@ -89,7 +89,7 @@ describe('Kayıt bilgilerinin onayı (BE-269, WEB-150)', () => {
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', SUBMIT));
     expect((await screen.findByRole('alert')).textContent).toContain(
-      'Doğum tarihi: Bu alanı doldurun.',
+      'Doğum tarihi: Bu alanı doldur.',
     );
     expect(calls.bodies).toEqual([]);
 

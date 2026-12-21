@@ -15,7 +15,7 @@ const IN_SCOPE = ['web', 'api', 'mobile'] as const;
 const OUT_OF_SCOPE = ['dos', 'social', 'physical', 'thirdParty', 'noImpact'] as const;
 
 /**
- * Bölümler (koro-design S1 B29 `adim=guvenlik`): Kapsam · Nasıl bildirirsin · Bizden beklentin. Taslaktaki dördüncü
+ * Bölümler (koro-design S1 B29 `adim=guvenlik`): Kapsam · Açığı nasıl bildirirsin? · Bizden ne bekleyebilirsin? Taslaktaki dördüncü
  * "Güvenli liman" bölümü çıkarıldı (koro-design#3 A14, WEB-125).
  */
 const SECTIONS = ['scope', 'report', 'response'] as const;

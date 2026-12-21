@@ -18,7 +18,7 @@ it('ikinci onay ve düzeltme filtrelerini birlikte kaldırır', () => {
   renderWithProviders(
     <DsrQueue {...shared} params={{ status: 'awaiting_second_approval', type: 'rectification' }} />,
   );
-  expect(screen.getByText('İkinci onayı bekleyen düzeltme başvurusu yok.')).toBeTruthy();
+  expect(screen.getByText('İkinci onayı bekleyen düzeltme talebi yok.')).toBeTruthy();
   expect(screen.getByRole('link', clear).getAttribute('href')).toBe(ADMIN_PATHS.dataRequests);
 });
 

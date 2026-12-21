@@ -58,7 +58,7 @@ describe('banka hesabı başvurusu', () => {
       <BankAccountForm orgId={ORG} payeeId={PAYEE} reauth="password" pending={false} />,
     );
     await fill('TR34 0006 1005 1978 6457 8413 26');
-    expect((await screen.findByRole('alert')).textContent).toContain('denetim basamakları hatalı');
+    expect((await screen.findByRole('alert')).textContent).toContain('IBAN geçerli değil');
     expect(api.create.bodies).toEqual([]);
     expect(submitted.bodies).toEqual([]);
   });

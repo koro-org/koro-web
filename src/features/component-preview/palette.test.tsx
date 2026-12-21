@@ -24,7 +24,7 @@ describe('önizleme komut paleti', () => {
     await act(async () => {
       fireEvent.keyDown(document.body, { key: 'k', ctrlKey: true });
     });
-    expect(screen.getByRole('dialog', { name: 'Komut paleti' })).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: 'Hızlı arama' })).toBeTruthy();
   });
 
   // WEB-106: e2e ⌘K'ya basmadan önce düğmedeki işareti bekler; işaret sunucu HTML'inde yok, hidrasyondan sonra var
@@ -51,6 +51,6 @@ describe('önizleme komut paleti', () => {
     await act(async () => {
       fireEvent.keyDown(document.body, { key: 'k', ctrlKey: true });
     });
-    expect(screen.getByRole('dialog', { name: 'Komut paleti' })).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: 'Hızlı arama' })).toBeTruthy();
   });
 });

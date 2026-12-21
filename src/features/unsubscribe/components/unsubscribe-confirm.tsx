@@ -16,8 +16,8 @@ import { useKeyTranslator } from '@/lib/forms/use-api-form';
 /**
  * Abonelikten çıkma onayı (WEB-037; koro-design B32, WEB-110): amaç + tek düğme. Düğme tarayıcıdan aynı origin Go'ya
  * `confirmUnsubscribe` (ham fonksiyon; hook önbelleği yok) gönderir: aynı sayfa oturumlu da açılsa Go bu uçta
- * cookie'yi yok sayar, kimlik belirteçtir; koşul kapısı public uçlarda yoktur. 204 → "Çıkışın alındı." (abonelik vardı
- * ya da yoktu, metin aynı); hata → "Çıkışını alamadık." + Go kodunun genel iletisi (422 →
+ * cookie'yi yok sayar, kimlik belirteçtir; koşul kapısı public uçlarda yoktur. 204 → "Listeden çıktın." (abonelik vardı
+ * ya da yoktu, metin aynı); hata → "Seni listeden çıkaramadık." + Go kodunun genel iletisi (422 →
  * `errors.consent.invalid_unsubscribe_link`) + "Tekrar dene"; 429 `Retry-After` beklemesi `useApiAction`'dan.
  */
 export function UnsubscribeConfirm({

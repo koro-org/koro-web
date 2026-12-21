@@ -126,7 +126,7 @@ describe('DataRequestForm', () => {
     );
     renderWithProviders(<DataRequestForm mfaEnabled={false} />);
     await userEvent.setup().click(screen.getByRole('button', { name: 'Talebi gönder' }));
-    expect((await screen.findByRole('alert')).textContent).toContain('açık bir başvurun zaten var');
+    expect((await screen.findByRole('alert')).textContent).toContain('açık bir talebin zaten var');
   });
 });
 
@@ -139,7 +139,7 @@ describe('DataRequestActions', () => {
     const { unmount } = renderWithProviders(<DataRequestActions dsr={dsr()} />);
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Talebi geri çek' }));
-    await user.click(screen.getByRole('button', { name: 'Evet: Talebi geri çek' }));
+    await user.click(screen.getByRole('button', { name: 'Talebi geri çek' }));
     await waitFor(() => expect(cancelled).toBe(1));
     expect(navigationMock.router.refresh).toHaveBeenCalled();
     unmount();

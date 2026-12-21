@@ -88,10 +88,10 @@ describe('CompanyCompose (Duyuru yaz: İçerik · Kime? · Bildirim; WEB-114)', 
     await user.click(screen.getByRole('radio', { name: 'Metin' }));
     await user.type(screen.getByLabelText('Başlık'), 'Yaz stajı');
     await user.click(screen.getByRole('button', { name: 'Devam et: Kime?' }));
-    expect(screen.getByText(/hedefli gönderi hakkı kullanmaz/)).toBeTruthy();
+    expect(screen.getByText(/hedefli duyuru hakkından düşmez/)).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Devam et: Bildirim' }));
     expect(screen.getByText('Bildirim yalnız hedefli duyurularda gönderilir.')).toBeTruthy();
-    expect(screen.getByLabelText('Push bildirim').matches(':disabled')).toBe(true);
+    expect(screen.getByLabelText('Anlık bildirim').matches(':disabled')).toBe(true);
     await user.click(screen.getByRole('button', { name: 'Yayımla' }));
     await vi.waitFor(() =>
       expect(navigationMock.router.push).toHaveBeenCalledWith(`/sirket/${ORG}/duyurular`),
@@ -134,9 +134,9 @@ describe('CompanyCompose (Duyuru yaz: İçerik · Kime? · Bildirim; WEB-114)', 
     expect(screen.getByLabelText('Kayıtlı kitle')).toBeTruthy();
     await user.selectOptions(segment, 'seg-1');
     expect(screen.getByText('yaklaşık 1.250 öğrenci', { exact: false })).toBeTruthy();
-    expect(screen.getByText(/Kalan hedefli gönderi hakkın: 1/)).toBeTruthy();
+    expect(screen.getByText(/Kalan hedefli duyuru hakkın: 1/)).toBeTruthy();
     await user.click(next);
-    await user.click(screen.getByLabelText('Push bildirim'));
+    await user.click(screen.getByLabelText('Anlık bildirim'));
     expect(screen.getByText(/Kalan hedefli bildirim hakkın: 2/)).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Yayımla · 1 hak kullanılır' }));
     await vi.waitFor(() => expect(navigationMock.router.push).toHaveBeenCalled());
@@ -146,7 +146,7 @@ describe('CompanyCompose (Duyuru yaz: İçerik · Kime? · Bildirim; WEB-114)', 
       dispatch: { channels: ['push'] },
       publish: true,
     });
-    expect(success).toHaveBeenCalledWith(expect.stringMatching(/moderatör onayına gönderildi/));
+    expect(success).toHaveBeenCalledWith(expect.stringMatching(/Koro ekibinin onayına gönderildi/));
   });
 
   it.each(['public', 'targeted'] as const)(
@@ -297,7 +297,7 @@ describe('CompanyCompose (Duyuru yaz: İçerik · Kime? · Bildirim; WEB-114)', 
     const { unmount } = render({ initialReach: 'targeted', targetedPostRemaining: 0 });
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Devam et: Kime?' }));
-    expect(within(screen.getByRole('alert')).getByText('Hedefli gönderi hakkın yok.')).toBeTruthy();
+    expect(within(screen.getByRole('alert')).getByText('Hedefli duyuru hakkın yok.')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Hak satın al' }).getAttribute('href')).toBe(
       `/sirket/${ORG}/teklifler`,
     );
@@ -307,7 +307,7 @@ describe('CompanyCompose (Duyuru yaz: İçerik · Kime? · Bildirim; WEB-114)', 
     unmount();
     render({ initialReach: 'targeted', targetedPostRemaining: 0, admin: false });
     await user.click(screen.getByRole('button', { name: 'Devam et: Kime?' }));
-    expect(screen.getByText('Hak satın alma yöneticilere açık.')).toBeTruthy();
+    expect(screen.getByText('Yalnız şirket yöneticileri hak satın alabilir.')).toBeTruthy();
   });
 
   it('şirket incelemede: bant ve Yayımla kapalı (neden yazılı)', async () => {

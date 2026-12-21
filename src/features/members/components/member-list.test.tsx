@@ -90,12 +90,12 @@ describe('MemberListView', () => {
       within(row).getByRole('link', { name: 'Deniz Yılmaz: üye kartı' }).getAttribute('href'),
     ).toBe(`/kulup/${ORG}/uyeler/${active.membership_id}`);
     await user.click(within(row).getByRole('button', { name: 'Kulüp yöneticisi yap' }));
-    await user.click(screen.getByRole('button', { name: 'Evet: Kulüp yöneticisi yap' }));
+    await user.click(screen.getByRole('button', { name: 'Kulüp yöneticisi yap' }));
     await vi.waitFor(() => expect(roles.bodies).toEqual([{ role: 'club_admin' }]));
     expect(within(row).queryByRole('button', { name: 'Üye yap' })).toBeNull();
 
     await user.click(within(row).getByRole('button', { name: 'Üyelikten çıkar' }));
-    await user.click(screen.getByRole('button', { name: 'Evet: Üyelikten çıkar' }));
+    await user.click(screen.getByRole('button', { name: 'Üyelikten çıkar' }));
     await vi.waitFor(() => expect(removed).toBe(1));
   });
 
@@ -133,7 +133,7 @@ describe('MemberListView', () => {
         first={{ items: [] }}
       />,
     );
-    expect(screen.getByText('Bu süzgeçte kimse yok.')).toBeTruthy();
+    expect(screen.getByText('Bu filtreye uyan kimse yok.')).toBeTruthy();
   });
 
   it('şirkette üye kartı bağlantısı yok; sahip satırında rol/çıkar düğmesi yok', () => {
@@ -318,7 +318,7 @@ describe('üye bulma ve yetki işlemleri (WEB-177, kulup-uyeler)', () => {
     await user.type(screen.getByRole('searchbox', { name: 'Ada göre ara' }), 'kaya');
     await vi.waitFor(() =>
       expect(screen.getByRole('status').textContent).toBe(
-        'Şimdiye dek bu adla kimse bulunmadı. Daha fazla göstererek aramayı sürdürebilirsin.',
+        'Şimdilik bu adla kimse çıkmadı. Aramaya devam etmek için daha fazla göster.',
       ),
     );
     expect(screen.queryAllByRole('article')).toHaveLength(0);

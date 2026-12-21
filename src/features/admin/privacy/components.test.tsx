@@ -88,17 +88,17 @@ describe('DsrActions', () => {
       <DsrActions dsr={dsrFields()} etag='"v1"' me={ME} roles={['dpo']} reauth="password" />,
     );
     expect(screen.getByText(/hesabı kapatılır, bütün oturumları hemen sonlandırılır/)).toBeTruthy();
-    expect(screen.queryByLabelText('Başvurana yanıt')).toBeNull();
+    expect(screen.queryByLabelText('Talep sahibine yanıt')).toBeNull();
     const u = userEvent.setup();
-    await u.click(screen.getByLabelText('Sonucunu okudum; başvuruyu tamamlamak istiyorum.'));
-    expect((screen.getByLabelText('Başvurana yanıt') as HTMLTextAreaElement).value).toBe(
+    await u.click(screen.getByLabelText('Sonuçlarını okudum; talebi tamamlamak istiyorum.'));
+    expect((screen.getByLabelText('Talep sahibine yanıt') as HTMLTextAreaElement).value).toBe(
       'Hesabınız silinecek.',
     );
     await u.click(screen.getByRole('button', { name: 'Yanıtla ve tamamla' }));
     expect(requests).toHaveLength(0);
     await u.type(screen.getByLabelText('Mevcut parolan'), 'gizli-parola');
     await u.click(screen.getByRole('button', { name: 'Yanıtla ve tamamla' }));
-    expect(await screen.findByText(/Başvuru tamamlandı/)).toBeTruthy();
+    expect(await screen.findByText(/Talep tamamlandı/)).toBeTruthy();
     expect(await requests[0]!.json()).toEqual({
       response_summary: 'Hesabınız silinecek.',
       reauth: { password: 'gizli-parola' },
@@ -124,16 +124,16 @@ describe('DsrActions', () => {
         reauth="password"
       />,
     );
-    expect(screen.getByText(/kimliğinin doğrulandığı anı kaydet/)).toBeTruthy();
-    expect(screen.queryByText('Başvuruyu yanıtla ve tamamla')).toBeNull();
+    expect(screen.getByText(/kimliğinin ne zaman doğrulandığını kaydet/)).toBeTruthy();
+    expect(screen.queryByText('Talebi yanıtla ve tamamla')).toBeNull();
     const u = userEvent.setup();
-    await u.click(screen.getByRole('button', { name: 'Başvuruyu işle' }));
-    await u.click(screen.getByLabelText('Başvuruyu üstlen'));
-    fireEvent.change(screen.getByLabelText('Kimliğin doğrulandığı an'), {
+    await u.click(screen.getByRole('button', { name: 'Talebi işle' }));
+    await u.click(screen.getByLabelText('Talebi üstlen'));
+    fireEvent.change(screen.getByLabelText('Kimliğin doğrulanma zamanı'), {
       target: { value: '2026-10-05T14:30' },
     });
     await u.click(screen.getByRole('button', { name: 'Kaydet' }));
-    expect(await screen.findByText('Başvuru güncellendi.')).toBeTruthy();
+    expect(await screen.findByText('Talep güncellendi.')).toBeTruthy();
     expect(requests[0]!.headers.get('If-Match')).toBe('"v1"');
     expect(await requests[0]!.json()).toEqual({
       identity_verified_at: '2026-10-05T11:30:00.000Z',
@@ -170,11 +170,11 @@ describe('DsrActions', () => {
         reauth="totp"
       />,
     );
-    expect(screen.queryByRole('button', { name: 'Başvuruyu işle' })).toBeNull();
-    expect(screen.queryByText('Başvuruyu reddet')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Talebi işle' })).toBeNull();
+    expect(screen.queryByText('Talebi reddet')).toBeNull();
     const u = userEvent.setup();
     await u.click(screen.getByRole('button', { name: 'İkinci onayı ver' }));
-    await u.click(screen.getByRole('button', { name: 'Evet: İkinci onayı ver' }));
+    await u.click(screen.getByRole('button', { name: 'İkinci onayı ver' }));
     expect(await screen.findByText('Onay kaydedildi.')).toBeTruthy();
     expect(bodies).toEqual([{ stage: 'second' }]);
   });
@@ -197,9 +197,7 @@ describe('DsrActions', () => {
       />,
     );
     expect(fetchSpy).not.toHaveBeenCalled();
-    await userEvent
-      .setup()
-      .click(screen.getByRole('button', { name: 'Dışa aktarma dosyasını indir' }));
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Veri kopyasını indir' }));
     await vi.waitFor(() =>
       expect(hardNavigate).toHaveBeenCalledWith('https://s3.koro.example/export.zip?sig=x'),
     );
@@ -217,7 +215,7 @@ describe('DsrActions', () => {
         reauth="password"
       />,
     );
-    expect(screen.getByText(/Personel kendi başvurusunu işleyemez/)).toBeTruthy();
+    expect(screen.getByText(/Kendi talebini işleyemezsin/)).toBeTruthy();
     expect(screen.queryByRole('button')).toBeNull();
   });
 });
@@ -247,12 +245,12 @@ describe('NoticeTransition', () => {
         reauth="totp"
       />,
     );
-    expect(screen.getByText(/KULLANIM KOŞULLARI sürümü/)).toBeTruthy();
+    expect(screen.getByText(/kullanım koşulları sürümü/)).toBeTruthy();
     expect(screen.getByText(/e-posta gider/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Yayımla' })).toBeNull();
     const u = userEvent.setup();
     await u.click(
-      screen.getByLabelText('Yayının sonucunu okudum; bu sürümü yayımlamak istiyorum.'),
+      screen.getByLabelText('Yayımlamanın sonuçlarını okudum; bu sürümü yayımlamak istiyorum.'),
     );
     await u.type(screen.getByLabelText('Doğrulama kodu'), '123456');
     await u.click(screen.getByRole('button', { name: 'Yayımla' }));
@@ -313,7 +311,7 @@ describe('RetentionPolicies', () => {
     await u.click(screen.getByRole('button', { name: 'Düzenle' }));
     expect(screen.queryByLabelText('Onay referansı')).toBeNull();
     await u.click(
-      screen.getByLabelText('İmha sonuçlarını okudum; politikayı değiştirmek istiyorum.'),
+      screen.getByLabelText('İmhanın sonuçlarını okudum; politikayı değiştirmek istiyorum.'),
     );
     await u.click(screen.getByLabelText('Hukuk onaylı'));
     await u.type(screen.getByLabelText('Mevcut parolan'), 'gizli-parola');
@@ -361,12 +359,12 @@ describe('BreachList', () => {
     renderWithProviders(<BreachList params={{}} first={{ items: [breach] }} me={ME} />);
     const item = screen.getByRole('article', { name: /Yanlış alıcıya e-posta/ });
     expect(within(item).getByText(/50 saat kaldı/)).toBeTruthy();
-    expect(within(item).getByText('Bildirilmedi, süre 1 saat geçti')).toBeTruthy();
+    expect(within(item).getByText('Bildirilmedi, süre 1 saat önce doldu')).toBeTruthy();
     const u = userEvent.setup();
     expect(within(item).queryByRole('button', { name: 'Kaydı kapat' })).toBeNull();
     await u.click(within(item).getByLabelText('Kaydı kapatmak istiyorum.'));
     await u.click(within(item).getByRole('button', { name: 'Kaydı kapat' }));
-    await u.click(within(item).getByRole('button', { name: 'Evet: Kaydı kapat' }));
+    await u.click(within(item).getByRole('button', { name: 'Kaydı kapat' }));
     expect(await screen.findByText('İhlal kaydı kapatıldı.')).toBeTruthy();
     expect(requests[0]!.headers.get('If-Match')).toBe('"b1"');
     expect(await requests[0]!.json()).toEqual({ status: 'closed' });
@@ -401,7 +399,7 @@ describe('BreachList', () => {
     );
     await userEvent.setup().click(screen.getByRole('button', { name: 'Daha fazla göster' }));
     const old = await screen.findByRole('article', { name: /Eski ihlal/ });
-    expect(within(old).getByText("Kurul'a bildirilmeden kapatıldı")).toBeTruthy();
+    expect(within(old).getByText('Kurul’a bildirilmeden kapatıldı')).toBeTruthy();
     expect(within(old).getByText('Veri sorumlusuna bildirilmeden kapatıldı')).toBeTruthy();
     expect(Object.fromEntries(urls[0]!.searchParams)).toEqual({
       status: 'closed',
@@ -461,7 +459,7 @@ describe('TalentSubjectReport', () => {
     const u = userEvent.setup();
     await u.type(screen.getByLabelText('Erişim gerekçesi'), 'İtiraz incelemesi, başvuru DSR-12');
     await u.type(screen.getByLabelText('Kullanıcı kimliği'), SUBJECT.toUpperCase());
-    await u.click(screen.getByRole('button', { name: 'Raporu oku' }));
+    await u.click(screen.getByRole('button', { name: 'Raporu göster' }));
     expect(await screen.findByText(SUBJECT)).toBeTruthy();
     expect(new URL(reads[0]!.url).pathname).toBe(`/api/v1/admin/talent/subjects/${SUBJECT}/report`);
     const reason = `UTF-8''${encodeURIComponent('İtiraz incelemesi, başvuru DSR-12')}`;
@@ -470,7 +468,7 @@ describe('TalentSubjectReport', () => {
     expect(navigationMock.router.push).not.toHaveBeenCalled();
 
     await u.click(screen.getByRole('button', { name: 'Ters kayıtla düzelt' }));
-    await u.type(screen.getByLabelText('Neden yanlış'), 'Check-in yanlış etkinliğe yazılmış');
+    await u.type(screen.getByLabelText('Düzeltme nedeni'), 'Check-in yanlış etkinliğe yazılmış');
     await u.type(screen.getByLabelText('Mevcut parolan'), 'gizli-parola');
     await u.click(screen.getByRole('button', { name: 'Ters kaydı ekle' }));
     expect(await screen.findByText(/Ters kayıt eklendi/)).toBeTruthy();
@@ -494,7 +492,7 @@ describe('TalentSubjectReport', () => {
     const u = userEvent.setup();
     await u.type(screen.getByLabelText('Erişim gerekçesi'), 'Rutin denetim kontrolu');
     await u.type(screen.getByLabelText('Kullanıcı kimliği'), SUBJECT);
-    await u.click(screen.getByRole('button', { name: 'Raporu oku' }));
+    await u.click(screen.getByRole('button', { name: 'Raporu göster' }));
     expect(await screen.findByText(/Talent denetimi şu an kapalı/)).toBeTruthy();
     expect(screen.queryByText('Bant')).toBeNull();
   });
@@ -511,7 +509,7 @@ describe('TalentSubjectReport', () => {
     const u = userEvent.setup();
     await u.type(screen.getByLabelText('Erişim gerekçesi'), 'Rutin denetim kontrolu');
     await u.type(screen.getByLabelText('Kullanıcı kimliği'), 'ada@example.com');
-    await u.click(screen.getByRole('button', { name: 'Raporu oku' }));
+    await u.click(screen.getByRole('button', { name: 'Raporu göster' }));
     expect(await screen.findByRole('alert')).toBeTruthy();
     expect(spy).not.toHaveBeenCalled();
   });

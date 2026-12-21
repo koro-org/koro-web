@@ -95,7 +95,7 @@ describe('şirket paketleri', () => {
     for (const item of cards) {
       expect(item.textContent).toContain('Birim fiyat · KDV hariç (%20)');
       expect(item.textContent).toContain(
-        'Varsa alıcı hizmet bedeli paket sayfasında ve sepette görünür. Tutar sipariş verilince kesinleşir.',
+        'Koro hizmet bedeli varsa paket sayfasında ve sepette görürsün. Tutar sipariş verilince kesinleşir.',
       );
       expect(item.textContent).not.toMatch(/ücretsiz|₺0,00|₺6,00/i);
     }
@@ -127,14 +127,14 @@ describe('şirket paketleri', () => {
   });
 
   it.each([
-    [600, {}, 'Tahmini alıcı hizmet bedeli birim başına ₺6,00 (KDV dahil).'],
-    [0, {}, 'Tahmini alıcı hizmet bedeli birim başına ₺0,00 (KDV dahil).'],
-    [undefined, {}, 'Bu pakette alıcı hizmet bedeli yok.'],
-    [undefined, { status: 'sold_out' }, 'Varsa alıcı hizmet bedeli sepette hesaplanır.'],
+    [600, {}, 'Tahmini Koro hizmet bedeli birim başına ₺6,00 (KDV dahil).'],
+    [0, {}, 'Tahmini Koro hizmet bedeli birim başına ₺0,00 (KDV dahil).'],
+    [undefined, {}, 'Bu pakette Koro hizmet bedeli yok.'],
+    [undefined, { status: 'sold_out' }, 'Koro hizmet bedeli varsa sepette hesaplanır.'],
     [
       undefined,
       { approval: {} as OfferingApprovalDTO },
-      'Varsa alıcı hizmet bedeli sepette hesaplanır.',
+      'Koro hizmet bedeli varsa sepette hesaplanır.',
     ],
   ] as const)(
     'ayrıntıda sunucunun birim başına tahmini bedelini korur (%s, %j)',

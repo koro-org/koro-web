@@ -255,8 +255,8 @@ describe('şirket ana sayfası (v1.2)', () => {
     const sayilar = within(region(H.sayilar.baslik));
     for (const text of [
       '3 tanesi hedefli kitleye',
-      '30 haktan 16 kaldı',
-      '10 yanıttan 5 kabul',
+      '30 haktan 16 tanesi kaldı',
+      '10 yanıtın 5 tanesi kabul',
       '1 tanesi ödeme bekliyor',
     ]) {
       expect(sayilar.getByText(text)).toBeTruthy();
@@ -274,7 +274,9 @@ describe('şirket ana sayfası (v1.2)', () => {
     expect(
       giris.getByRole('img', { name: 'Kariyer Günü: kayıt yaklaşık 40, giriş 10’dan az' }),
     ).toBeTruthy();
-    expect(giris.getByText('Katılımı gösterilemeyen 1 etkinlik grafikte yok.')).toBeTruthy();
+    expect(
+      giris.getByText('1 etkinliğin katılım sayısı gösterilemediği için grafikte yok.'),
+    ).toBeTruthy();
     expect(giris.getByText(/^Sıradaki: Yapay Zekâ Zirvesi · 12 Oca/)).toBeTruthy();
     expect(giris.getByText(H.giris.kapsam)).toBeTruthy();
     const talep = within(region(H.talep.baslik));
@@ -376,7 +378,7 @@ describe('şirket ana sayfası (v1.2)', () => {
     answer(SUMMARY, 'hata');
     await draw();
     expect(region(H.sayilar.baslik)).toBeTruthy();
-    expect(screen.queryByText('30 haktan 16 kaldı')).toBeNull();
+    expect(screen.queryByText('30 haktan 16 tanesi kaldı')).toBeNull();
     expect(screen.getByRole('alert').textContent).toContain(tr.company.insights.hata.baslik);
     expect(screen.queryByRole('region', { name: H.giris.baslik })).toBeNull();
   });

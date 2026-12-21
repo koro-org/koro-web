@@ -54,7 +54,7 @@ describe('etkinlik durum eylemleri', () => {
     await user.click(screen.getByText('Diğer işlemler'));
     await user.click(screen.getByRole('button', { name: 'Etkinliği iptal et' }));
     await user.type(screen.getByLabelText('İptal gerekçesi'), 'Salon kullanılamıyor');
-    await user.click(screen.getByRole('button', { name: 'Evet: Etkinliği iptal et' }));
+    await user.click(screen.getByRole('button', { name: 'Etkinliği iptal et' }));
     await vi.waitFor(() => expect(navigationMock.router.refresh).toHaveBeenCalled());
     expect(bodies).toEqual([{ cancel_reason: 'Salon kullanılamıyor' }]);
   });
@@ -76,15 +76,15 @@ describe('etkinlik durum eylemleri', () => {
       />,
     );
     // Okunamayan form "sürüm yok" sayılmaz: hazırla düğmesi değil, açıklama + yayımlama.
-    expect(screen.getByText(/Kayıt formunun durumu okunamadı/)).toBeTruthy();
+    expect(screen.getByText(/Kayıt formunun durumunu okuyamadık/)).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Kayıt formunu hazırla' })).toBeNull();
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Etkinliği yayımla' }));
-    await user.click(screen.getByRole('button', { name: 'Evet: Etkinliği yayımla' }));
-    expect((await screen.findByRole('alert')).textContent).toMatch(/kayıt formunun bir sürümünü/);
+    await user.click(screen.getByRole('button', { name: 'Etkinliği yayımla' }));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/önce kayıt formunu yayımla/);
     await user.click(screen.getByText('Diğer işlemler'));
     await user.click(screen.getByRole('button', { name: 'Taslağı sil' }));
-    await user.click(screen.getByRole('button', { name: 'Evet: Taslağı sil' }));
+    await user.click(screen.getByRole('button', { name: 'Taslağı sil' }));
     await vi.waitFor(() =>
       expect(navigationMock.router.replace).toHaveBeenCalledWith(`/kulup/${ORG}/etkinlikler`),
     );
@@ -107,7 +107,7 @@ describe('taslağa dönen yöneticinin sıradaki adımı (WEB-177, E8)', () => {
     expect(screen.getByRole('link', { name: 'Kayıt formunu hazırla' }).getAttribute('href')).toBe(
       formPath,
     );
-    expect(screen.getByText(/kayıt formunun bir sürümünü yayımla/)).toBeTruthy();
+    expect(screen.getByText(/kayıt formunu yayımla/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Etkinliği yayımla' })).toBeNull();
     // Taslağı silme yine "Diğer işlemler"de.
     expect(screen.getByRole('button', { name: 'Taslağı sil' })).toBeTruthy();
@@ -124,7 +124,7 @@ describe('taslağa dönen yöneticinin sıradaki adımı (WEB-177, E8)', () => {
     );
     expect(screen.getByRole('button', { name: 'Etkinliği yayımla' })).toBeTruthy();
     expect(screen.getByText(/2\. sürümüyle alınır/).textContent).toMatch(
-      /yayımlamadığın değişiklikler kullanılmaz/,
+      /Taslakta kalan değişiklikler kullanılmaz/,
     );
     expect(screen.getByRole('link', { name: 'Kayıt formunu gör' }).getAttribute('href')).toBe(
       formPath,
@@ -207,7 +207,7 @@ describe('kayda org eylemleri', () => {
     const user = userEvent.setup();
     expect(screen.queryByRole('button', { name: 'Kararı kaydet' })).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Bileti yenile' }));
-    await user.click(screen.getByRole('button', { name: 'Evet: Bileti yenile' }));
+    await user.click(screen.getByRole('button', { name: 'Bileti yenile' }));
     expect(await screen.findByText(/sürüm 3/)).toBeTruthy();
     expect(keys[0]).toBeTruthy();
   });
@@ -243,7 +243,7 @@ describe('görevliler', () => {
     );
     const user = userEvent.setup();
     expect(screen.getByRole('radio', { name: 'Giriş kaydı' })).toBeTruthy();
-    expect(screen.getByText(/Web’de bilet kodunu elle girer/)).toBeTruthy();
+    expect(screen.getByText(/Web’de bilet kodunu elle girerek/)).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Kapı yönetimi yetkisi ver' }));
     await vi.waitFor(() => expect(updated).toEqual([{ role: 'manager' }]));
     await user.type(screen.getByLabelText('E-posta adresi'), 'ali@ogr.edu.tr');

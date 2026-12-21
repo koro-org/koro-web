@@ -101,7 +101,7 @@ describe('hesabı okumayı durdur', () => {
     const dialog = await screen.findByRole('alertdialog', {
       name: '“@Robotik” artık okunmasın mı?',
     });
-    expect(within(dialog).getByText(/bir yönetici geri alana kadar geçerli/)).toBeTruthy();
+    expect(within(dialog).getByText(/bir yönetici yeniden izin verene kadar okunmaz/)).toBeTruthy();
     for (const line of [O.dialog.sources, O.dialog.events, O.dialog.promoted, O.dialog.kept]) {
       expect(within(dialog).getByText(line)).toBeTruthy();
     }
@@ -284,7 +284,9 @@ describe('çıkış listesi', () => {
     return userEvent.setup();
   };
   const openDialog = async (user: ReturnType<typeof userEvent.setup>) => {
-    await user.click(screen.getByRole('button', { name: 'Geri al: Instagram, ornek.kulup' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Okumaya izin ver: Instagram, ornek.kulup' }),
+    );
     return screen.findByRole('dialog', { name: '“ornek.kulup” yeniden okunabilsin mi?' });
   };
   const withdrawServer = (reply: SocialOptOutWithdrawalDTO) => {
@@ -329,7 +331,7 @@ describe('çıkış listesi', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     await waitFor(() =>
       expect(document.activeElement).toBe(
-        screen.getByRole('button', { name: 'Geri al: Instagram, ornek.kulup' }),
+        screen.getByRole('button', { name: 'Okumaya izin ver: Instagram, ornek.kulup' }),
       ),
     );
     expect(seen).toEqual([]);

@@ -83,7 +83,7 @@ test.describe('geniş ekran', () => {
     await expect(
       panel.getByRole('heading', { name: T.panel.sponsorship, exact: true }),
     ).toBeVisible();
-    // WEB-188: takvim işareti "Sponsorsunuz" → Siparişler'in etkinlik süzgecine bağlantı.
+    // WEB-188: takvim işareti "Sponsorsun" → Siparişler'in etkinlik süzgecine bağlantı.
     await expect(panel.getByRole('link', { name: T.panel.ordered })).toHaveAttribute(
       'href',
       /\/siparisler\?etkinlik=/,
@@ -120,7 +120,7 @@ test.describe('geniş ekran', () => {
       .click();
     await expect(page).toHaveURL(/gorunum=liste/);
     main = await loadedMain(page);
-    // WEB-188 işaretleri (`listCompanyCalendar`): bugünkünde "Paket var", yarınkinde "Sponsorsunuz".
+    // WEB-188 işaretleri (`listCompanyCalendar`): bugünkünde "Paket var", yarınkinde "Sponsorsun".
     const todayRow = main.getByRole('article').filter({ hasText: TODAY_EVENT });
     await expect(todayRow.getByText(T.marks.offerings)).toBeVisible();
     await expect(

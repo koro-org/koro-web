@@ -264,7 +264,7 @@ describe('hukuki taraf belgesi', () => {
     renderWithProviders(
       <LegalPartyDetails orgId={ORG} party={party('rejected')} canUpload={false} />,
     );
-    expect(screen.getByText('Belge dosyası reddedildi (güvenlik taraması).')).toBeTruthy();
+    expect(screen.getByText('Belge güvenlik taramasından geçmedi.')).toBeTruthy();
     expect(screen.getByText(/finans ekibi yeniden doğrulayacak/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Belgeyi indir' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Belgeyi yeniden yükle' })).toBeNull();
@@ -301,7 +301,7 @@ describe('banka hesabı kanıtı', () => {
     renderWithProviders(
       <BankAccountList accounts={[account({ status: 'approved' })]} replace={replace} />,
     );
-    expect(screen.getByText('Banka hesabı kanıtı reddedildi (güvenlik taraması).')).toBeTruthy();
+    expect(screen.getByText('Banka hesabı kanıtı güvenlik taramasından geçmedi.')).toBeTruthy();
     expect(screen.getByText(/Onaylı hesap için yeniden başvurulur/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Kanıtı yeniden yükle' })).toBeNull();
   });

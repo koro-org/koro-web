@@ -53,7 +53,7 @@ export function EventDetailLayout({
   media: ReactNode;
   /** Kayıt kartının içi (≥ 1024 px). */
   card: ReactNode;
-  /** Kayıt kartının ekran okuyucu başlığı ("Etkinlik Kaydı"). */
+  /** Kayıt kartının ekran okuyucu başlığı ("Etkinlik kaydı"). */
   cardLabel: string;
   /**
    * Eylem çubuğu (< 1024 px): kısa tarih; `action` kartla aynı yuva: birincil düğme (`data-slot="cta-action"`, sağda)

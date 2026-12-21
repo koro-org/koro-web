@@ -107,7 +107,7 @@ describe('EmailSuppressions', () => {
     expect(reads[0]!.headers.get('X-Koro-Access-Reason')).toBe(header);
     expect(decodeURIComponent(header.slice("UTF-8''".length))).toBe('Kullanıcı e-posta alamıyor');
     await u.click(screen.getByRole('button', { name: 'Listeden kaldır' }));
-    await u.click(screen.getByRole('button', { name: 'Evet: Listeden kaldır' }));
+    await u.click(screen.getByRole('button', { name: 'Listeden kaldır' }));
     expect(await screen.findByText(/Bir kayıt kaldırıldı/)).toBeTruthy();
     expect(deletes[0]!.headers.get('X-Koro-Access-Reason')).toBe(header);
     expect(window.location.search).toBe('');

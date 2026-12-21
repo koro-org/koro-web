@@ -291,7 +291,7 @@ describe('EventRegistration', () => {
     expect(consent.checked).toBe(false);
 
     await user.click(screen.getByRole('button', { name: 'Kaydı tamamla' }));
-    expect(await screen.findByText('Bu alanı doldurun.')).toBeTruthy();
+    expect(await screen.findByText('Bu alanı doldur.')).toBeTruthy();
     expect(screen.getByLabelText(question)).toBe(document.activeElement);
     expect(screen.queryByRole('alert')).toBeNull();
     expect(calls).toEqual([]);
@@ -414,7 +414,7 @@ describe('EventRegistration', () => {
     const user = userEvent.setup();
     renderWithProviders(<EventRegistration eventId={EVENT_ID} summary={SUMMARY} />);
     await user.click(screen.getByRole('button', { name: 'Etkinliğe kaydol' }));
-    expect(await screen.findByText(/web'de doldurulamıyor/)).toBeTruthy();
+    expect(await screen.findByText(/web’de doldurulamıyor/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Kaydı tamamla' })).toBeNull();
   });
 });
@@ -657,7 +657,7 @@ describe('Etkinliğe kaydol düğmesi hazır olmadan açık görünmez', () => {
     const button = screen.getByRole('button', { name: 'Etkinliğe kaydol' });
     expect(button).toHaveProperty('disabled', false);
     await userEvent.setup().click(button);
-    expect(await screen.findByRole('dialog', { name: 'Etkinlik Kaydı' })).toBeTruthy();
+    expect(await screen.findByRole('dialog', { name: 'Etkinlik kaydı' })).toBeTruthy();
     // Hidrasyon uyuşmazlığı yok.
     expect(errors).not.toHaveBeenCalled();
     errors.mockRestore();

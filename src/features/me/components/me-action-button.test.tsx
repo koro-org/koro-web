@@ -35,7 +35,7 @@ describe('MeActionButton', () => {
     expect(calls).toBe(0);
 
     await user.click(screen.getByRole('button', { name: 'Üyelikten ayrıl' }));
-    const yes = screen.getByRole('button', { name: 'Evet: Üyelikten ayrıl' });
+    const yes = screen.getByRole('button', { name: 'Üyelikten ayrıl' });
     expect(document.activeElement).toBe(yes);
     await user.click(yes);
     await vi.waitFor(() => expect(navigationMock.router.refresh).toHaveBeenCalledTimes(1));

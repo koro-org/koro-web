@@ -102,6 +102,6 @@ describe('DiscoverySearch', () => {
     );
     renderWithProviders(<DiscoverySearch {...props} />);
     await userEvent.setup().click(screen.getByRole('button', { name: 'Ara' }));
-    expect(await screen.findByText(/kullanılabilir hakkın yok/)).toBeTruthy();
+    expect(await screen.findByText(/kullanmak için hakkın yok/)).toBeTruthy();
   });
 });

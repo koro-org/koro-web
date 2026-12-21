@@ -134,7 +134,7 @@ describe('Sonuçlar v1.2 (WEB-169)', () => {
       satir.getByRole('link', { name: 'ARTLAB 2026: siparişleri gör' }).getAttribute('href'),
     ).toBe(`${P.company.orders}?etkinlik=${EVENT}`);
     const ikinci = within(okunamayan!);
-    expect(ikinci.getByRole('rowheader').textContent).toContain('Etkinlik bilgisi okunamadı');
+    expect(ikinci.getByRole('rowheader').textContent).toContain('Etkinlik bilgisi yüklenemedi');
     expect(ikinci.getByText('Yok')).toBeTruthy();
     expect(ikinci.getByText('Etkinlik henüz yapılmadı')).toBeTruthy();
     expect(within(section).getByText('İlk 2 etkinlik gösteriliyor (toplam 3).')).toBeTruthy();
@@ -240,7 +240,7 @@ describe('Sonuçlar v1.2 (WEB-169)', () => {
     const section = screen.getByRole('region', { name: S.kalanHaklar });
     const satirlar = within(section).getAllByRole('listitem');
     expect(satirlar).toHaveLength(4);
-    expect(satirlar[0]!.textContent).toBe('Hedefli gönderi3 / 4, kalan 1');
+    expect(satirlar[0]!.textContent).toBe('Hedefli duyuru3 / 4, kalan 1');
     expect(within(satirlar[3]!).getByText('28 Şubat 2027 tarihine kadar')).toBeTruthy();
     expect(within(section).getByRole('link', { name: S.haklariGor }).getAttribute('href')).toBe(
       P.company.entitlements,

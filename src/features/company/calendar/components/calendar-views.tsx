@@ -20,7 +20,7 @@ import { CALENDAR_TIME_ZONE, type CalendarEvent, CELL_LIMIT, moveDay } from '../
  * başlıklı Liste. Etkinlik bağlantısı adreste `?secili=<id>` taşır (JS'siz ve yeni sekmede çalışır); JS açıkken tıklama
  * gezinmeden yan paneli açar (`onSelect`). Günler "YYYY-MM-DD" (Türkiye saati); gün adı ve tarih UTC öğlenle
  * biçimlenir (saat dilimi günü kaydırmaz), saat Türkiye saatiyle. İşaretler (WEB-188, `listCompanyCalendar`): takipteyse
- * aşama noktası ya da çipi, yöneticide "Sponsorsunuz" ve "Paket var".
+ * aşama noktası ya da çipi, yöneticide "Sponsorsun" ve "Paket var".
  */
 export type SelectEvent = (id: string) => void;
 export type EventHref = (id: string) => { pathname: string; query: Record<string, string> };
@@ -57,7 +57,7 @@ function useEventTime() {
 
 /**
  * Etkinlik çipi (ay hücresi, "+N daha" listesi): saat + kısaltılmış başlık; takipteyse aşama noktası (ekran okuyucuya
- * "Takipte: <aşama>"), şirket sponsorsa küçük el sıkışma simgesi (ekran okuyucuya "Sponsorsunuz").
+ * "Takipte: <aşama>"), şirket sponsorsa küçük el sıkışma simgesi (ekran okuyucuya "Sponsorsun").
  */
 function EventChip({
   event,
@@ -292,7 +292,7 @@ function DayMore({
 
 /**
  * Kart (hafta sütunu ve liste satırı; başlık h4): saat, başlık, düzenleyen · üniversite · şehir; işaretler: bitti,
- * takip aşaması (gecikmiş adımla), "Sponsorsunuz" ve "Paket var" (yalnız yöneticide gelir).
+ * takip aşaması (gecikmiş adımla), "Sponsorsun" ve "Paket var" (yalnız yöneticide gelir).
  */
 function EventRow({
   event,

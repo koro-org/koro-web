@@ -167,7 +167,7 @@ describe('içgörü kartları', () => {
         }}
       />,
     );
-    expect(heading(/Hedefli gönderi hakkından 4 tanesi kaldı/)).toBeTruthy();
+    expect(heading(/Hedefli duyuru için 4 hakkın kaldı/)).toBeTruthy();
     expect(screen.getByText('Kalan 4 / 5')).toBeTruthy();
   });
 
@@ -183,8 +183,8 @@ describe('içgörü kartları', () => {
     expect(heading(/^Gönderimlerin ulaştığı öğrenci: en az 1\.800\.$/)).toBeTruthy();
     expect(heading(/^İletişim taleplerinin kabul oranı %50\.$/)).toBeTruthy();
     expect(heading(/^4 etkin kitlen var; en büyüğü yaklaşık 3\.400 öğrenci\.$/)).toBeTruthy();
-    // Hedefli gönderi hakkı öncelikli (prototip cümlesi).
-    expect(heading(/^Hedefli gönderi hakkından 1 tanesi kaldı\.$/)).toBeTruthy();
+    // Hedefli duyuru hakkı öncelikli (prototip cümlesi).
+    expect(heading(/^Hedefli duyuru için 1 hakkın kaldı\.$/)).toBeTruthy();
     expect(screen.getAllByText('10’dan az').length).toBeGreaterThan(0);
     // Eylemsiz kart bağlantı çizmez.
     expect(screen.queryByRole('link', { name: 'Talepleri gör' })).toBeNull();
@@ -200,6 +200,6 @@ describe('içgörü kartları', () => {
         }}
       />,
     );
-    expect(heading(/Kabul oranı için veri yok/)).toBeTruthy();
+    expect(heading(/Henüz yanıtlanan talep yok/)).toBeTruthy();
   });
 });

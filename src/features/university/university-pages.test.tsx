@@ -90,8 +90,8 @@ describe('üniversite ana sayfası', () => {
     expect(links).toHaveLength(2);
     expect(links[0]?.getAttribute('href')).toBe(university.offeringApprovals);
     expect(links[1]?.getAttribute('href')).toBe(`${university.clubClaims}?durum=pending`);
-    expect(within(pending()).getByRole('link', { name: 'Kulüp teklifleri 1' })).toBe(links[0]);
-    expect(within(pending()).getByRole('link', { name: 'Kulüp yöneticiliği başvuruları 0' })).toBe(
+    expect(within(pending()).getByRole('link', { name: 'Kulüp paketleri 1' })).toBe(links[0]);
+    expect(within(pending()).getByRole('link', { name: 'Kulüp sahiplenme başvuruları 0' })).toBe(
       links[1],
     );
     expect(screen.queryByRole('link', { name: /Davetler/ })).toBeNull();
@@ -106,7 +106,7 @@ describe('üniversite ana sayfası', () => {
     view.unmount();
     read.mockResolvedValueOnce(null);
     await draw(home());
-    expect(within(pending()).getByRole('link', { name: 'Kulüp teklifleri' })).toBeTruthy();
+    expect(within(pending()).getByRole('link', { name: 'Kulüp paketleri' })).toBeTruthy();
     expect(screen.queryByText(tr.stats.university.pending.empty)).toBeNull();
     expect(within(pending()).queryByText('0')).toBeNull();
   });

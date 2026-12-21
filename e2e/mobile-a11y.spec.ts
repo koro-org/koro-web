@@ -891,7 +891,7 @@ test.describe('oturumlu', () => {
     await expect(current.getByRole('link')).toHaveCount(1);
     await expect(current.getByRole('link', { name: O.openCurrentLogo })).toBeVisible();
     const dropped = page.getByRole('region', { name: O.droppedLogos });
-    await expect(dropped.getByRole('link', { name: 'Logo 1: yeni sekmede aç' })).toBeVisible();
+    await expect(dropped.getByRole('link', { name: '1. logoyu yeni sekmede aç' })).toBeVisible();
   });
 
   test('moderasyon (WEB-076): gönderi şikâyetinde şikâyet anındaki içerik ve güncel içerik', async ({
@@ -941,7 +941,7 @@ test.describe('oturumlu', () => {
     // WEB-168 (v1.2): Ana sayfa dört sayı + bağlam ve iki grafik; dönem ve ayrıntı Sonuçlar sayfasında.
     const I = tr.company.insights;
     await audit(page, `/sirket/${COMPANY_ID}`);
-    await expect(page.getByText('20 haktan 15 kaldı', { exact: true })).toBeVisible();
+    await expect(page.getByText('20 haktan 15 tanesi kaldı', { exact: true })).toBeVisible();
     const entries = page.getByRole('region', { name: tr.company.home.giris.baslik, exact: true });
     // Giriş 10'un altında: "10’dan az", yüzde ve toplam yok.
     await expect(
@@ -966,7 +966,7 @@ test.describe('oturumlu', () => {
     ).toHaveAttribute('href', /\/siparisler\?teslim=pending&baslangic=\d{4}-\d{2}-\d{2}&bitis=/);
     // WEB-188: takip adımları satırı, bugünün adımları listesine.
     await expect(
-      pendingBox.getByRole('link', { name: 'Takip: bugün 2 adım', exact: true }),
+      pendingBox.getByRole('link', { name: 'Zamanı gelen 2 takip adımı', exact: true }),
     ).toHaveAttribute(
       'href',
       `/sirket/${COMPANY_ID}/etkinlikler/takip?gorunum=liste&adim=bugun&sirala=sonraki-adim`,
@@ -1148,7 +1148,7 @@ test.describe('oturumlu', () => {
     await audit(page, '/admin');
     const pending = page.getByRole('region', { name: P.title });
     // Fikstür oturumu dpo olmayan platform yöneticisi: Go yalnız ikinci onay bekleyenleri sayar.
-    await expect(pending.getByText('1 KVKK başvurusu ikinci onay bekliyor')).toBeVisible();
+    await expect(pending.getByText('1 KVKK talebi ikinci onay bekliyor')).toBeVisible();
     // Sıfır olan kuyruklar (öğrenci belgesi, vergi kimliği) görünmez.
     await expect(pending.getByText(P.open.studentDocuments)).toHaveCount(0);
     await expect(pending.getByText(P.open.taxIdReviews)).toHaveCount(0);
@@ -1163,7 +1163,9 @@ test.describe('oturumlu', () => {
     );
     // Uyarılar: yalnız hatalı kaynak (sessiz kaynak yok); kaynak listesine gider.
     const alerts = page.getByRole('region', { name: tr.admin.home.alerts.title });
-    await expect(alerts.getByText('1 toplama kaynağı hata veriyor', { exact: true })).toBeVisible();
+    await expect(
+      alerts.getByText('1 etkinlik kaynağı hata veriyor', { exact: true }),
+    ).toBeVisible();
     await expect(alerts.getByRole('link', { name: tr.admin.home.alerts.open })).toHaveAttribute(
       'href',
       /\/admin\/toplama\/kaynaklar$/,

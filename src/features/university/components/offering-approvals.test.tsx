@@ -68,7 +68,7 @@ describe('OfferingApprovalList', () => {
     const card = screen.getByRole('article', { name: 'Kariyer günü stant' });
     expect(within(card).getByText('Bilişim Kulübü')).toBeTruthy();
     expect(within(card).getByText(/1\.500,00.*%20 KDV/)).toBeTruthy();
-    expect(within(card).getByText('Platform incelemesi sürüyor')).toBeTruthy();
+    expect(within(card).getByText('Koro ekibi inceliyor')).toBeTruthy();
     expect(within(card).getByText('Afişte logo')).toBeTruthy();
 
     const user = userEvent.setup();
@@ -79,9 +79,7 @@ describe('OfferingApprovalList', () => {
     expect(bodies.bodies).toEqual([{ decision: 'approved', note: 'Uygun' }]);
     expect(keys[0]).toBeTruthy();
     expect(
-      screen.getByText(
-        '“Kariyer günü stant” onaylandı; platform incelemesinden sonra satışa çıkar.',
-      ),
+      screen.getByText('“Kariyer günü stant” onaylandı. Koro ekibi de onaylayınca satışa çıkar.'),
     ).toBeTruthy();
   });
 
@@ -114,7 +112,9 @@ describe('OfferingApprovalList', () => {
     await user.click(screen.getByRole('radio', { name: 'Onayla' }));
     await user.click(screen.getByRole('button', { name: 'Kararı kaydet' }));
     expect(
-      await screen.findAllByText('Teklif artık bu karara uygun durumda değil. Sayfayı yenile.'),
+      await screen.findAllByText(
+        'Paketin durumu değişmiş olabilir, bu işlem şu an yapılamıyor. Sayfayı yenile.',
+      ),
     ).not.toHaveLength(0);
     expect(navigationMock.router.refresh).not.toHaveBeenCalled();
   });
@@ -141,6 +141,6 @@ describe('OfferingApprovalList', () => {
 
   it('boş liste', () => {
     renderWithProviders(<OfferingApprovalList orgId={UNI} first={{ items: [] }} />);
-    expect(screen.getByText('Onay bekleyen teklif yok.')).toBeTruthy();
+    expect(screen.getByText('Onay bekleyen paket yok.')).toBeTruthy();
   });
 });

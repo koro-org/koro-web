@@ -343,7 +343,7 @@ describe('PanelShell', () => {
     const user = userEvent.setup();
     renderWithProviders(ui());
     await user.keyboard('{Control>}k{/Control}');
-    const dialog = await screen.findByRole('dialog', { name: 'Komut paleti' });
+    const dialog = await screen.findByRole('dialog', { name: 'Hızlı arama' });
     expect(within(dialog).getByText('Kulüp ekle')).toBeTruthy();
     await user.keyboard('teklif');
     expect(within(dialog).queryByText('Genel bakış')).toBeNull();
@@ -356,7 +356,7 @@ describe('PanelShell', () => {
     const user = userEvent.setup();
     renderWithProviders(ui());
     await user.click(screen.getByRole('button', { name: /Ara/ }));
-    expect(await screen.findByRole('dialog', { name: 'Komut paleti' })).toBeTruthy();
+    expect(await screen.findByRole('dialog', { name: 'Hızlı arama' })).toBeTruthy();
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).toBeNull();
   });

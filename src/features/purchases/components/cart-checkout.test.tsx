@@ -248,7 +248,7 @@ describe('CartCheckout (quoteOrder önizlemesi + createOrder, çok kalemli sepet
     expect(screen.queryByText(/Tahmini toplam/)).toBeNull();
     expect(await screen.findByText('Tahmini toplam ₺426,00', {}, LATER)).toBeTruthy();
     expect(screen.getByText('2 ayrı sipariş')).toBeTruthy();
-    expect(screen.getByRole('button', { name: '2 sipariş oluştur' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '2 siparişi ver' })).toBeTruthy();
     const draft = (n: number) =>
       plain(screen.getByRole('article', { name: `Taslak sipariş ${n}` }).textContent);
     expect(draft(1)).toContain('Ödenecek₺126,00');
@@ -259,16 +259,14 @@ describe('CartCheckout (quoteOrder önizlemesi + createOrder, çok kalemli sepet
     await user.type(quantity, '2');
     expect(screen.getByText('Tutarlar hesaplanıyor…')).toBeTruthy();
     expect(screen.queryByText(/Tahmini toplam/)).toBeNull();
-    expect(screen.queryByRole('button', { name: '2 sipariş oluştur' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '2 siparişi ver' })).toBeNull();
     expect(await screen.findByText('Tahmini toplam ₺552,00', {}, LATER)).toBeTruthy();
     expect(draft(1)).toContain('Ödenecek₺252,00');
     expect(draft(1)).toContain('Koro hesabına₺12,00');
     expect(draft(1)).toContain('Satıcıya doğrudan₺240,00');
     expect(draft(2)).toContain('Ödenecek₺300,00');
-    expect(screen.getByRole('button', { name: '2 sipariş oluştur' })).toBeTruthy();
-    expect(
-      screen.getByText(/kendi ödeme talimatına ve referans koduna göre ayrı öde/),
-    ).toBeTruthy();
+    expect(screen.getByRole('button', { name: '2 siparişi ver' })).toBeTruthy();
+    expect(screen.getByText(/kendi havale bilgileri ve referans koduyla ayrı öde/)).toBeTruthy();
   });
 
   it('iki kalemi tek siparişte toplayan yanıtta düğme tekildir, toplam yanıtın alanından gelir', async () => {
@@ -366,7 +364,7 @@ describe('CartCheckout (quoteOrder önizlemesi + createOrder, çok kalemli sepet
     renderWithProviders(<CartCheckout orgId={ORG} userId={USER} parties={PARTIES} />);
     const user = userEvent.setup();
 
-    expect(screen.getByRole('heading', { name: 'Satırlar' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Sepetindeki paketler' })).toBeTruthy();
     expect(screen.getByText(/stok sipariş anında kesinleşir/)).toBeTruthy();
     expect(screen.getByText('Tutarlar hesaplanıyor…')).toBeTruthy();
     const draftA = await screen.findByRole('article', { name: 'Taslak sipariş 1' }, LATER);
@@ -389,7 +387,7 @@ describe('CartCheckout (quoteOrder önizlemesi + createOrder, çok kalemli sepet
     // Ödenecekle aynı "Toplam" ikinci kez yazılmaz.
     expect(within(draftA).queryByText('Toplam')).toBeNull();
     const draftC = screen.getByRole('article', { name: 'Taslak sipariş 2' });
-    expect(plain(draftC.textContent)).toContain('Platform ücreti₺60,00');
+    expect(plain(draftC.textContent)).toContain('Koro hizmet bedeli₺60,00');
     expect(plain(draftC.textContent)).toContain('Ödenecek₺2.810,00');
     expect(plain(draftC.textContent)).toContain('Koro hesabına₺60,00');
     expect(plain(draftC.textContent)).toContain('Satıcıya doğrudan₺2.750,00');
@@ -400,7 +398,7 @@ describe('CartCheckout (quoteOrder önizlemesi + createOrder, çok kalemli sepet
     expect(within(stand).getByText('Tutar dökümü').tagName).toBe('SUMMARY');
     expect(plain(stand.textContent)).toContain('KDV₺200,00 (%20)');
     expect(plain(stand.textContent)).toContain('Ödenecek₺1.200,00');
-    expect(plain(line('Atölye paketi').textContent)).toContain('Platform ücreti₺60,00');
+    expect(plain(line('Atölye paketi').textContent)).toContain('Koro hizmet bedeli₺60,00');
 
     // Adet değişince eski tutarlar kalkar; yazma bitince tek yeni önizleme (ara değer '' istek göndermez).
     const quantity = within(line('Atölye paketi')).getByLabelText('Adet');
@@ -426,7 +424,7 @@ describe('CartCheckout (quoteOrder önizlemesi + createOrder, çok kalemli sepet
       'Satıcıya doğrudan₺8.250,00',
     );
 
-    await user.click(screen.getByRole('button', { name: '2 sipariş oluştur' }));
+    await user.click(screen.getByRole('button', { name: '2 siparişi ver' }));
     expect(await screen.findByRole('heading', { name: '2 siparişin oluştu' })).toBeTruthy();
     expect(bodies).toEqual([quotes[1]]);
     expect(keys[0]).toMatch(/^[A-Za-z0-9_-]{8,}$/);
@@ -573,7 +571,7 @@ describe('CartCheckout (quoteOrder önizlemesi + createOrder, çok kalemli sepet
     fillCart(STAND);
     renderWithProviders(<CartCheckout orgId={ORG} userId={USER} parties={PARTIES} />);
     const user = userEvent.setup();
-    expect(await screen.findByText(/Çok fazla deneme yaptınız/, {}, LATER)).toBeTruthy();
+    expect(await screen.findByText(/Çok fazla deneme yaptın/, {}, LATER)).toBeTruthy();
     expect(screen.queryByText(/Tahmini toplam/)).toBeNull();
     await new Promise((resolve) => setTimeout(resolve, 1200));
     expect(calls).toBe(1);
@@ -752,7 +750,7 @@ describe('CartCheckout (quoteOrder önizlemesi + createOrder, çok kalemli sepet
       </ProblemAudienceProvider>,
       { locale },
     );
-  const BUYER_PAYEE = 'Bu teklif şu an satın alınamıyor: satıcının ödeme bilgileri tamamlanmamış.';
+  const BUYER_PAYEE = 'Bu paket şu an satın alınamıyor: satıcının ödeme bilgileri tamamlanmamış.';
 
   it('sipariş reddinde iki farklı kodlu kalem kendi satırında kendi metniyle (alıcı yüzeyi)', async () => {
     server.use(

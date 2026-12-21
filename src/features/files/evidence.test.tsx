@@ -63,7 +63,7 @@ describe('kanıt dosyası durumu (BE-154)', () => {
         download={<button type="button">indir</button>}
       />,
     );
-    expect(screen.getByText('Teslim kanıtı reddedildi (güvenlik taraması).')).toBeTruthy();
+    expect(screen.getByText('Teslim kanıtı güvenlik taramasından geçmedi.')).toBeTruthy();
     expect(screen.getByText(/satıcı kanıtı yeniden yükleyecek/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'indir' })).toBeNull();
   });
@@ -107,7 +107,7 @@ describe('kanıt dosyası durumu (BE-154)', () => {
         <EvidenceStateNote purpose="payout_receipt" state="pending" />
       </>,
     );
-    expect(screen.getByText('Dekont reddedildi (güvenlik taraması).')).toBeTruthy();
+    expect(screen.getByText('Dekont güvenlik taramasından geçmedi.')).toBeTruthy();
     expect(screen.getByText('Dekont güvenlik taramasında.')).toBeTruthy();
   });
 

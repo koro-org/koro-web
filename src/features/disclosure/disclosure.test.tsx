@@ -115,7 +115,7 @@ describe('/guvenlik', () => {
     expect(screen.getByText(T.response.acknowledge)).toBeTruthy();
     expect(screen.getByText(T.scope.out.dos)).toBeTruthy();
     expect(screen.queryByText(tr.legal.notPublished)).toBeNull();
-    // İçindekiler (S1 B29): Kapsam · Nasıl bildirirsin · Bizden beklentin.
+    // İçindekiler (S1 B29): Kapsam · Açığı nasıl bildirirsin? · Bizden ne bekleyebilirsin?
     const toc = screen.getByRole('navigation', { name: tr.legal.toc });
     expect(
       within(toc)

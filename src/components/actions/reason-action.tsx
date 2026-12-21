@@ -13,7 +13,7 @@ import { useApiForm } from '@/lib/forms/use-api-form';
 
 /**
  * Gerekçe isteyen tek eylem (etkinliği iptal et, kaydı org adına iptal et, check-in'i geçersiz kıl …; WEB-010): düğme
- * yerinde küçük bir form açar (gerekçe + "Evet, …"), vazgeçince odak düğmeye döner. Gerekçenin kuralı ucun sözleşme
+ * yerinde küçük bir form açar (gerekçe + onay düğmesi), vazgeçince odak düğmeye döner. Gerekçenin kuralı ucun sözleşme
  * şemasından (`schema`), gövdedeki adı `field` (Go hatası `body.<field>` alana bağlanır). Gönderim `ApiForm` kalıbıyla
  * (çift gönderim, koşul kapısı, MFA adımı); başarıda form kapanır ve `onDone` çalışır.
  */

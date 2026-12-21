@@ -149,7 +149,7 @@ describe('ConversationView', () => {
     await user.type(screen.getByRole('textbox', { name: /Mesajın/ }), 'abc\u202Edef');
     await user.click(screen.getByRole('button', { name: 'Mesajı gönder' }));
     expect(await screen.findByRole('alert')).toBeTruthy();
-    expect(screen.getAllByText(/yazı yönü karakterleri/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/görünmeyen özel karakterler/).length).toBeGreaterThan(0);
   });
 
   it('şirket: gönderimden sonraki okumada askı 403’ü eski konuşmayı ve yazma alanını kaldırır', async () => {

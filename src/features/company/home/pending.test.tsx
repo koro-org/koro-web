@@ -264,7 +264,9 @@ describe('kabuktaki bekleyenler yuvası (sunucu)', () => {
     expect(read.mock.calls.map(([path]) => path)).toEqual([summaryUrl]);
     await user.click(screen.getByRole('button', { name: 'Bekleyenler: 1 iş' }));
     expect(
-      (await screen.findByRole('link', { name: 'Takip: bugün 3 adım' })).getAttribute('href'),
+      (await screen.findByRole('link', { name: 'Zamanı gelen 3 takip adımı' })).getAttribute(
+        'href',
+      ),
     ).toBe(hrefs.pipeline_due);
   });
 

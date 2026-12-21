@@ -137,7 +137,8 @@ export function ApplicationDecision({
                 aria-describedby={verify.wait > 0 ? 'admin-verify-wait' : undefined}
                 onClick={() => void approve()}
               >
-                {verify.pending ? actions('working') : actions('confirm', { action: t('verify') })}
+                {/* Üstteki açma düğmesi ekranda kalır; aynı adla ikinci düğme olmasın. */}
+                {verify.pending ? actions('working') : t('taxIdReview.approveSubmit')}
               </Button>
             ) : null}
           </div>

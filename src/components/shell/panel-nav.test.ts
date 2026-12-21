@@ -105,7 +105,7 @@ describe('panel menüsünde geçerli yer', () => {
 describe('komut paletinin sayfaları', () => {
   it('ilk sekmenin ek adlarını aynı hedefte tek arama sonucunda tutar', () => {
     const href = '/universite/x/teklif-onaylari';
-    const aliases = ['Kulüp teklifleri', 'Sponsorluk paketleri'];
+    const aliases = ['Kulüp paketleri', 'Sponsorluk paketleri'];
     const items = [
       {
         key: 'approvals',
@@ -114,7 +114,7 @@ describe('komut paletinin sayfaları', () => {
         href,
         aliases,
         tabs: [
-          { key: 'offeringApprovals', href, label: 'Kulüp teklifleri' },
+          { key: 'offeringApprovals', href, label: 'Kulüp paketleri' },
           { key: 'clubClaims', href: '/universite/x/sahiplik-talepleri', label: 'Başvurular' },
         ],
       },

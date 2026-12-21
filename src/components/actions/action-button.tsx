@@ -13,7 +13,7 @@ import { useKeyTranslator } from '@/lib/forms/use-api-form';
 
 /**
  * Stilsiz eylem düğmesi (`useApiAction`). Geri alınamaz ya da sonucu ağır eylemde (`confirm`) ilk tık yerinde bir onay
- * sorusu açar; soru ve "Evet" düğmesi grup olarak duyurulur, odak "Evet"e geçer, vazgeçince düğmeye döner. İstek
+ * sorusu açar; soru ve onay düğmesi grup olarak duyurulur, odak onaya geçer, vazgeçince düğmeye döner. İstek
  * sürerken ve 429 `Retry-After` beklemesinde (WEB-067; kalan süre düğmenin açıklamasında) düğme `aria-disabled`
  * (odak kaybolmasın diye `disabled` değil). Hata `role="alert"` ile düğmenin altında.
  */
@@ -31,7 +31,7 @@ export function ActionButton<T>({
   children: string;
   /** Metnin önündeki süs simge (`aria-hidden`). */
   icon?: ReactNode;
-  /** Onay sorusu; verilirse eylem ikinci adımda ("Evet, …" = `children`) çalışır. */
+  /** Onay sorusu; verilirse eylem ikinci adımda (onay düğmesi aynı adla) çalışır. */
   confirm?: string;
   onDone?: (value: T) => void | Promise<void>;
   /** Düğme görünümü; varsayılan ikincil (`outline`). Görünümde tek birincil eylem (07 ilke 3): ör. kulüp başlığında "Takip et". */

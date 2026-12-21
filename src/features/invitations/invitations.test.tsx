@@ -152,9 +152,9 @@ describe('InvitationAccept (/davet)', () => {
   });
 
   it.each([
-    ['orgs.invitation_expired', 409, 'Davetin süresi dolmuş.'],
+    ['orgs.invitation_expired', 409, 'Davetin süresi dolmuş. Yeni bir davet iste.'],
     ['orgs.already_member', 409, 'Zaten üyesin'],
-    ['orgs.club_admin_requires_adult_student', 422, 'reşit bir öğrenci'],
+    ['orgs.club_admin_requires_adult_student', 422, '18 yaşını doldurmuş'],
   ])('Go %s → formun hata iletisi', async (code, status, text) => {
     server.use(problem('post', ACCEPT, { code, status }));
     renderWithProviders(<InvitationAccept signedIn />);

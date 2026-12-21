@@ -217,7 +217,7 @@ describe('yönetim açılışı', () => {
     expect(within(pending).getByRole('link').getAttribute('href')).toBe(href);
     expect(screen.queryByText(H.kpis.title)).toBeNull();
     if (role === 'dpo') {
-      expect(screen.getByText('1 KVKK başvurusu işlem bekliyor')).toBeTruthy();
+      expect(screen.getByText('1 KVKK talebi işlem bekliyor')).toBeTruthy();
       expect(screen.getByRole('region', { name: H.recent.title })).toBeTruthy();
       expect(read).toHaveBeenCalledWith(
         getAdminQueryAuditEventsUrl(),
@@ -436,7 +436,7 @@ describe('genel bakış bölümleri (WEB-102)', () => {
       />,
     );
     const region = screen.getByRole('region', { name: H.alerts.title });
-    expect(within(region).getByText('3 toplama kaynağı hata veriyor')).toBeTruthy();
+    expect(within(region).getByText('3 etkinlik kaynağı hata veriyor')).toBeTruthy();
     expect(within(region).getByRole('link', { name: H.alerts.open }).getAttribute('href')).toBe(
       '/admin/x',
     );

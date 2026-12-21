@@ -862,7 +862,7 @@
     },
     "settings": {
       "title": "Settings",
-      "adminOnlyBody": "This section is hidden for the recruiter role.",
+      "adminOnlyBody": "If you need access, ask your company admin.",
       "backToProfile": "Back to company profile",
       "profile": {
         "formLabel": "Company profile",
@@ -890,8 +890,8 @@
         "staleReload": "Load latest version"
       },
       "danger": {
-        "title": "Danger zone",
-        "body": "Only the company owner sees this section. Both actions ask for confirmation.",
+        "title": "Ownership and closing",
+        "body": "Only the company owner sees this section. These actions cannot be undone.",
         "cancel": "Cancel",
         "transfer": "Transfer ownership",
         "transferTitle": "Do you want to transfer ownership?",
@@ -900,7 +900,7 @@
         "chooseOwner": "Choose",
         "newOwnerHint": "Only admins on your team can be chosen.",
         "noCandidates": "There is no admin on your team to transfer ownership to.",
-        "transferAck": "I understand that I am transferring ownership.",
+        "transferAck": "I understand that I will lose my owner rights.",
         "close": "Close company",
         "closeTitle": "Do you want to close the company?",
         "closeBody": "Open orders and remaining entitlements are affected by closing. Closing cannot be undone.",
@@ -1422,11 +1422,11 @@
     },
     "form": {
       "title": "Send a contact request",
-      "unitWarning": "Each request uses one contact request entitlement. The student answers within 14 days. If the student declines, you can’t send a new request for 90 days. The entitlement is not refunded.",
+      "unitWarning": "Each request uses one contact request entitlement. The student has 14 days to answer. If the student declines, your company can’t send them a new request for 90 days. The entitlement is not refunded.",
       "subject": "Subject",
       "message": "Message",
       "submit": "Send request · 1 entitlement",
-      "sentBody": "Your request was sent. The student answers within 14 days.",
+      "sentBody": "Your request was sent. The student has 14 days to answer.",
       "sentLink": "Go to contact requests",
       "opportunity": "Opportunity call (optional)",
       "noOpportunity": "None",
@@ -1464,7 +1464,7 @@
       "filterEmpty": "No records match this filter.",
       "none": "None",
       "noAction": "No action",
-      "declinedNote": "You can’t send a new request for 90 days.",
+      "declinedNote": "You can’t send this student a new request for 90 days.",
       "columns": {
         "candidate": "Candidate",
         "subject": "Subject",
@@ -1496,7 +1496,7 @@
       "message": "Message",
       "withdrawNote": "If you withdraw it, the spent unit is not given back.",
       "withdraw": "Withdraw the request",
-      "withdrawConfirm": "A withdrawn request doesn’t reach the student. The entitlement used is not refunded.",
+      "withdrawConfirm": "The student can no longer answer a withdrawn request. The entitlement used is not refunded.",
       "openConversation": "Go to the conversation",
       "withdrawShort": "Withdraw",
       "withdrawTitle": "Do you want to withdraw the request?",
@@ -1605,7 +1605,7 @@
     },
     "sources": {
       "order_line": "Order line",
-      "admin_grant": "Admin",
+      "admin_grant": "Koro team",
       "promo": "Promotion"
     },
     "empty": "You have no entitlements yet.",
@@ -2725,7 +2725,7 @@
     "order": {
       "pageTitle": "Order",
       "adminOnly": "Only company admins see orders.",
-      "adminOnlyNote": "Purchase screens are closed for the recruiter role.",
+      "adminOnlyNote": "If you need access, ask your company admin.",
       "toHome": "Back to home",
       "notFound": "Order not found.",
       "notFoundNote": "The link may be old, or the order belongs to another company.",
@@ -2753,7 +2753,7 @@
         "disputeUntil": "Last day to dispute: {date}",
         "evidenceRejected": "Proof rejected; you can’t confirm until a proof is accepted",
         "completed": "You confirmed the delivery; the order is complete.",
-        "completedNote": "The item closed as delivered and left your to-do list.",
+        "completedNote": "There is nothing else you need to do for this order.",
         "disputed": "Your dispute was sent; the Koro team is reviewing it.",
         "disputedNote": "You’ll see the outcome on this page."
       },
@@ -2773,7 +2773,7 @@
       "summary": {
         "label": "Order summary",
         "amount": "Amount",
-        "amountNote": "The total is the amount of the order’s items as returned.",
+        "amountNote": "Order total including VAT.",
         "order": "Order",
         "refund": "Refund",
         "refundLink": "Request a refund"
@@ -3298,7 +3298,7 @@
       "revokeConfirm": "Close this session?"
     },
     "events": {
-      "title": "Security events",
+      "title": "Security history",
       "empty": "No events recorded yet.",
       "outcomes": {
         "success": "succeeded",
@@ -3983,7 +3983,7 @@
     },
     "actions": {
       "working": "Working…",
-      "confirm": "Yes: {action}",
+      "confirm": "{action}",
       "cancel": "Cancel",
       "retry": "Try again"
     }
@@ -4249,7 +4249,7 @@
     "eventOrganizer": "Organised by",
     "deadline": "Apply by",
     "applyExternal": "Go to the application page",
-    "applyContact": "The company reaches you with a contact request.",
+    "applyContact": "The company sends contact requests to students it is interested in.",
     "likes": "{count, plural, one {# like} other {# likes}}",
     "like": "Like",
     "unlike": "Remove like",
@@ -4739,7 +4739,7 @@
     },
     "titles": {
       "clubPicker": "Club panel",
-      "overview": "Overview",
+      "overview": "Home",
       "results": "Results",
       "profile": "Profile",
       "members": "Members",
@@ -4769,21 +4769,21 @@
       "segments": "Segments",
       "segment": "Segment",
       "newSegment": "Create audience",
-      "offerings": "Offerings",
-      "newOffering": "New offering",
-      "offering": "Offering",
-      "sales": "Sales",
+      "offerings": "Packages",
+      "newOffering": "New package",
+      "offering": "Package",
+      "sales": "Orders",
       "sale": "Order",
       "salesRefundRequests": "Refund requests",
       "salesRefundRequest": "Refund request",
-      "payments": "Payments",
+      "payments": "Balance",
       "payee": "Payee",
       "payouts": "Payouts",
       "payout": "Payout",
       "invoices": "Invoices",
       "invoice": "Invoice",
-      "legalParties": "Legal details",
-      "legalParty": "Legal party",
+      "legalParties": "Billing details",
+      "legalParty": "Billing details",
       "cart": "Cart",
       "importedEvents": "Event suggestions"
     },
@@ -4795,7 +4795,7 @@
       "stepUp": "Verify your session"
     },
     "profile": {
-      "title": "Organization details",
+      "title": "General details",
       "name": "Name",
       "description": "Description",
       "descriptionHint": "Shown on the public page. Leave it empty to remove it.",
@@ -4814,7 +4814,7 @@
       "removeLogoConfirm": "Remove the logo?"
     },
     "danger": {
-      "title": "Hard-to-undo actions",
+      "title": "Ownership and closing",
       "clubHandover": "To hand over the club, make a member a club admin; then you can lower your own role to member.",
       "clubHandoverLink": "Go to members",
       "closeByPlatform": "Closing the organization is done by the platform team; contact support if needed.",
@@ -4863,10 +4863,10 @@
       "sensitiveNote": "This club is marked sensitive: its membership is never shown and only club admins see the member list."
     },
     "catalog": {
-      "title": "Catalogue details",
+      "title": "Club details",
       "category": "Category",
       "categoryHint": "Religious, political and identity categories need the club to be marked sensitive first.",
-      "joinPolicy": "Join policy",
+      "joinPolicy": "New members",
       "joinPolicyDescriptions": {
         "open": "Students become members right away when they ask to join.",
         "approval": "Join requests wait for a club admin's approval."
@@ -5036,7 +5036,7 @@
     "form": {
       "basics": "Basics",
       "title": "Title",
-      "slug": "Address part",
+      "slug": "Page address",
       "slugHint": "Shown in the event's address (lower case, digits, hyphens). Leave it empty to derive it from the title.",
       "summary": "Short summary",
       "description": "Description",
@@ -5044,7 +5044,7 @@
       "descriptionRichHint": "This description has formatting such as headings, lists or links. If you change it, it is saved as plain text and the formatting is lost; if you do not, it stays as it is.",
       "category": "Category",
       "sensitiveCategory": "Sensitive topic (religion, politics etc.)",
-      "sensitiveCategoryHint": "Attending events on sensitive topics never produces a talent signal.",
+      "sensitiveCategoryHint": "Attending events on sensitive topics does not count towards the student’s talent assessment.",
       "timeAndPlace": "Format and location",
       "startsAt": "Starts",
       "endsAt": "Ends",
@@ -5373,8 +5373,8 @@
       "failedHint": "Send the same code again before letting the person in; there is no double check-in."
     },
     "stats": {
-      "title": "Counter",
-      "confirmed": "Seat holders",
+      "title": "Check-in counts",
+      "confirmed": "Confirmed registrations",
       "checkedIn": "Checked in",
       "voided": "Voided",
       "waitlisted": "On the waiting list",
@@ -5384,7 +5384,7 @@
       "refreshing": "Refreshing…"
     },
     "list": {
-      "title": "Latest scans",
+      "title": "Recent check-ins",
       "empty": "No scans yet.",
       "hiddenName": "Name hidden",
       "methods": {
@@ -6016,7 +6016,7 @@
   },
   "offerings": {
     "list": {
-      "title": "Offerings",
+      "title": "Packages",
       "intro": "The packages you offer to companies. An offering starts as a draft and is submitted for approval; it goes on sale once the platform (and, for a club offering that asks for it, the university) approves it.",
       "new": "Create an offering",
       "statusFilter": "Status",
@@ -6147,7 +6147,7 @@
   },
   "sales": {
     "list": {
-      "title": "Sales",
+      "title": "Orders",
       "intro": "The lines companies bought. Amounts are Koro’s: the gross amount includes VAT; your net share is what remains after the commission and its VAT.",
       "fulfillmentFilter": "Delivery status",
       "allStatuses": "All",
@@ -6232,7 +6232,7 @@
     }
   },
   "payees": {
-    "title": "Payout balance",
+    "title": "Balance",
     "intro": "Sales proceeds go to the payee designated by Koro’s finance team. You submit the bank account application. Two separate finance officers approve it.",
     "payoutsLink": "See payouts",
     "empty": "No payee is set up for this organization. Contact the Koro team to start selling.",
@@ -6488,7 +6488,7 @@
       "provider": "Invoicing provider",
       "manual_upload": "Uploaded by Koro",
       "seller_uploaded": "Uploaded by the seller",
-      "koro_on_behalf": "Issued by Koro on behalf"
+      "koro_on_behalf": "Issued by Koro on the seller’s behalf"
     },
     "triggers": {
       "on_payment": "When payment is received",
@@ -6545,7 +6545,7 @@
     "pdfReplacedVerified": "The PDF was replaced after the security scan rejected it; the finance team verified the new file."
   },
   "legalParties": {
-    "title": "Legal details",
+    "title": "Billing details",
     "intro": "The legal parties that receive the sales payments and issue the invoices (for example the university foundation). Koro’s finance team verifies and updates the details; you can add documents here.",
     "empty": "No legal party is set up.",
     "maskedNote": "For security, the tax number and MERSIS number are hidden except for the last 4 digits.",

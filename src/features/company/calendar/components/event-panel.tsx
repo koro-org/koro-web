@@ -44,7 +44,7 @@ const OFFERING_LIMIT = 5;
 /**
  * Etkinlik yan paneli (WEB-186; tasarım §6.2; `YanPanel` 440 px, dar ekranda tam genişlik). Bloklar: üst kısım (yaprak,
  * tarih ve saat, yer, kategori, biçim, durum, özet) · Kulüp (üniversite, sahiplenme, herkese açık bağlantılar) ·
- * Sponsorluk (yalnız yönetici: "Sponsorsunuz" takvim işaretinden, satıştaki paketler yalnız "Paket var" işaretliyse
+ * Sponsorluk (yalnız yönetici: "Sponsorsun" takvim işaretinden, satıştaki paketler yalnız "Paket var" işaretliyse
  * `browseOfferings?event_id`) · Duyuru (Go `targetable` ise hedefli duyuru kısayolu; k16) · alt çubukta Kapat ve
  * "Etkinlik sayfası ↗".
  *
@@ -290,7 +290,7 @@ function HostSection({ event }: { event: CalendarEvent }) {
 type Sponsorship = { offerings: OfferingCardDTO[]; more: boolean };
 
 /**
- * Sponsorluk (yalnız yönetici; recruiter'da blok yok, Go zaten satın almayı reddeder). "Sponsorsunuz" takvimin
+ * Sponsorluk (yalnız yönetici; recruiter'da blok yok, Go zaten satın almayı reddeder). "Sponsorsun" takvimin
  * işaretinden (WEB-188: canlı siparişin kalemi var) → Siparişler sayfasının etkinlik süzgecine bağlantı (BE-199).
  * Satıştaki paketler (ad, KDV hariç fiyat; tutar Go'nun kuruşu, yalnız `formatMoney`) yalnız "Paket var" işaretliyse
  * okunur; işaret yoksa "satışta paket yok" okumasız yazılır. İşaret gelmediyse (eski sunucu) paketler okunur.

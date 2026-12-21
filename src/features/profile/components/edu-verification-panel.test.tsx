@@ -85,7 +85,7 @@ describe('EduVerificationPanel', () => {
     const user = userEvent.setup();
     await user.type(screen.getByLabelText('Üniversite e-posta adresin'), 'deniz@ornek.edu.tr');
     await user.click(screen.getByRole('button', { name: 'Doğrulama bağlantısı gönder' }));
-    expect((await screen.findByRole('alert')).textContent).toContain('Öğrenci belgesiyle');
+    expect((await screen.findByRole('alert')).textContent).toContain('öğrenci belgenle');
   });
 
   it('belge: üniversite aranır (Enter formu göndermez), dosya imzalı adrese yüklenir, belge gönderilir', async () => {
@@ -200,7 +200,7 @@ describe('EduVerificationPanel', () => {
       expect(within(form).getByLabelText('Doğum tarihi').getAttribute('aria-invalid')).toBe('true'),
     );
     expect(
-      within(form).getAllByText('Öğrenciler için doğum tarihi zorunludur.').length,
+      within(form).getAllByText('Öğrenciysen doğum tarihini girmen gerekiyor.').length,
     ).toBeGreaterThan(0);
   });
 

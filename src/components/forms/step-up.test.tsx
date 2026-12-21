@@ -114,7 +114,7 @@ describe('ActionButton (ortak, components/actions)', () => {
     expect(action).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole('button', { name: 'Sil' }));
-    await user.click(screen.getByRole('button', { name: 'Evet: Sil' }));
+    await user.click(screen.getByRole('button', { name: 'Sil' }));
     await waitFor(() => expect(action).toHaveBeenCalledTimes(1));
   });
 
