@@ -1,10 +1,15 @@
-import { ArrowRightIcon, ChevronDownIcon, InfoIcon, TriangleAlertIcon } from 'lucide-react';
+import {
+  ArrowRightIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
+  InfoIcon,
+  TriangleAlertIcon,
+} from 'lucide-react';
 import { getFormatter, getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 
 import { Ikincil } from '@/components/koro/panel/panel-p2';
-import { baglantiClassName, BolumBasligi } from '@/components/koro/panel/sayfa';
-import { Badge } from '@/components/ui/badge';
+import { BolumBasligi } from '@/components/koro/panel/sayfa';
 import { Button, buttonVariants } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -19,7 +24,6 @@ import { Link } from '@/i18n/navigation';
 import type { ProductMetricsDTO, RangeDTO } from '@/lib/api/generated/model';
 import { ADMIN_PATHS } from '@/lib/routes';
 import { cn } from '@/lib/utils';
-import type messages from '@/messages/tr.json';
 
 import { financeTasks } from '../finance';
 import {
@@ -27,9 +31,10 @@ import {
   type HomeAlert,
   type HomeHref,
   homeKpis,
+  KPI_HREFS,
+  kpiContext,
   presetHref,
   RANGE_PRESETS,
-  type RecentRow,
 } from '../home';
 
 /**
@@ -59,6 +64,28 @@ export function HomeSection({
   );
 }
 
+function RowLink({ href, children }: { href: HomeHref; children: ReactNode }) {
+  return (
+    <Link
+      href={href}
+      className="flex min-h-14 items-center justify-between gap-4 py-3 font-semibold text-primary hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring"
+    >
+      {children}
+      <ArrowRightIcon aria-hidden="true" className="size-4 shrink-0" />
+    </Link>
+  );
+}
+
+/** Denetim kaydına giden satır (KVKK sorumlusu). Kayıt burada okunmaz: her okuma denetim kaydına yazılır. */
+export async function AuditLink() {
+  const t = await getTranslations('admin.audit');
+  return (
+    <div className="border-y">
+      <RowLink href={ADMIN_PATHS.audit}>{t('title')}</RowLink>
+    </div>
+  );
+}
+
 export async function FinanceWork({ roles }: { roles: readonly string[] }) {
   const tasks = financeTasks(roles);
   if (tasks.length === 0) return null;
@@ -68,13 +95,7 @@ export async function FinanceWork({ roles }: { roles: readonly string[] }) {
       <ul className="m-0 list-none divide-y border-y p-0">
         {tasks.map(({ key, href }) => (
           <li key={key}>
-            <Link
-              href={href}
-              className="flex min-h-14 items-center justify-between gap-4 py-3 font-semibold text-primary hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            >
-              {t(key)}
-              <ArrowRightIcon aria-hidden="true" className="size-4 shrink-0" />
-            </Link>
+            <RowLink href={href}>{t(key)}</RowLink>
           </li>
         ))}
       </ul>
@@ -258,19 +279,45 @@ export async function HomeKpis({ metrics, today }: { metrics: ProductMetricsDTO;
                               maximumFractionDigits: 1,
                             })
                           : format.number(view.value, { maximumFractionDigits: 1 });
+                  const context = kpiContext(metric);
+                  const href = KPI_HREFS[metric.metric];
+                  const name = t(`names.${metric.metric}`);
+                  // Ad, sayı ve cümle yan yana kutularda aynı hizada (alt ızgara).
                   return (
-                    <div key={metric.metric} className="flex min-w-0 flex-col gap-1.5">
+                    <div
+                      key={metric.metric}
+                      className="relative row-span-3 grid min-w-0 grid-rows-subgrid gap-y-1"
+                    >
                       <dt className="text-[13px] font-medium text-muted-foreground lg:text-sm">
-                        {t(`names.${metric.metric}`)}
+                        {href ? (
+                          // Dokunma alanı bütün kutu; bağlantının adı ölçümün adı.
+                          <Link
+                            href={href}
+                            className="text-inherit no-underline after:absolute after:-inset-1 after:rounded-md hover:underline focus-visible:outline-none focus-visible:after:outline-3 focus-visible:after:outline-ring"
+                          >
+                            {name}
+                            <ChevronRightIcon
+                              aria-hidden="true"
+                              className="ml-0.5 inline size-3.5 align-[-2px]"
+                            />
+                          </Link>
+                        ) : (
+                          name
+                        )}
                       </dt>
                       <dd
                         className={cn(
-                          'mt-auto mb-0 text-2xl leading-8 font-bold tracking-tight tabular-nums',
+                          'm-0 self-end text-2xl leading-8 font-bold tracking-tight tabular-nums',
                           view.kind === 'suppressed' && 'text-xl',
                         )}
                       >
                         {value}
                       </dd>
+                      {context ? (
+                        <dd className="m-0 text-[13px] leading-[18px] text-muted-foreground tabular-nums">
+                          {t(`context.${context.id}`, context.values)}
+                        </dd>
+                      ) : null}
                     </div>
                   );
                 })}
@@ -280,69 +327,5 @@ export async function HomeKpis({ metrics, today }: { metrics: ProductMetricsDTO;
         );
       })}
     </section>
-  );
-}
-
-// --- Son işlemler (denetimden 8 satır) ---
-
-const OUTCOME_VARIANT = { denied: 'warning', failure: 'destructive' } as const;
-type RecentAction = keyof typeof messages.admin.home.recent.actions;
-
-export async function RecentActivity({
-  rows,
-  now = new Date(),
-}: {
-  rows: readonly RecentRow[];
-  /** Göreli zamanın tabanı (test sabitler). */
-  now?: Date;
-}) {
-  const [t, format] = await Promise.all([getTranslations('admin.home.recent'), getFormatter()]);
-  return (
-    <HomeSection
-      id="admin-home-recent"
-      title={t('title')}
-      action={
-        <Link
-          href={ADMIN_PATHS.audit}
-          className={cn(baglantiClassName, 'gap-2 no-underline hover:underline')}
-        >
-          {t('all')}
-          <ArrowRightIcon aria-hidden="true" className="size-4" />
-        </Link>
-      }
-    >
-      {rows.length === 0 ? (
-        <Ikincil>{t('empty')}</Ikincil>
-      ) : (
-        <ol className="m-0 list-none divide-y border-t p-0 panel-govde">
-          {rows.map(({ occurred_at, action, outcome }, index) => {
-            const key = action.replaceAll('.', '_') as RecentAction;
-            // Tanımsız bir eylemde de yalnız genel sonuç gösterilir.
-            const label = t.has(`actions.${key}`)
-              ? t(`actions.${key}`, { outcome })
-              : t('other', { outcome });
-            return (
-              <li
-                key={index}
-                className="grid min-h-14 items-center gap-x-4 gap-y-1 py-3 sm:grid-cols-[1fr_auto]"
-              >
-                <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 font-medium">
-                  {label}
-                  {outcome === 'success' ? null : (
-                    <Badge variant={OUTCOME_VARIANT[outcome]}>{t(`outcomes.${outcome}`)}</Badge>
-                  )}
-                </span>
-                <time
-                  dateTime={occurred_at}
-                  className="panel-govde-kucuk text-muted-foreground tabular-nums"
-                >
-                  {format.relativeTime(new Date(occurred_at), now)}
-                </time>
-              </li>
-            );
-          })}
-        </ol>
-      )}
-    </HomeSection>
   );
 }

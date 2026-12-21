@@ -2,6 +2,7 @@ import { faker } from '@faker-js/faker';
 import { http, HttpResponse, type HttpResponseResolver } from 'msw';
 
 import { addDays, dayKey } from '@/components/koro/dates';
+import { dayNumber, dayString, todayIn } from '@/features/audit/filters';
 import { foldName } from '@/features/members/search';
 import { getAdminQueryAuditEventsMockHandler } from '@/lib/api/generated/endpoints/audit/audit.msw';
 import {
@@ -1000,9 +1001,24 @@ const metric = (
   value: number | null,
 ) => ({ metric: name, unit, numerator, denominator, value, suppressed: numerator === null });
 
+/**
+ * Go gibi: aralık verilmezse bugün dahil son 30 gün. Seçilen dönemde etkileşimde bulunan öğrenci sayısı başkadır;
+ * grafikler (WEB-198) yine son 30 günün sayısını gösterir.
+ */
+function productMetrics(request: Request) {
+  const from = new URL(request.url).searchParams.get('from');
+  const today = todayIn(new Date());
+  return {
+    ...PRODUCT_METRICS,
+    from: from ?? dayString(dayNumber(today)! - 29),
+    to: today,
+    period: PRODUCT_METRICS.period.map((m) =>
+      from && m.metric === 'engaged_verified_students' ? { ...m, numerator: 96, value: 96 } : m,
+    ),
+  };
+}
+
 const PRODUCT_METRICS = {
-  from: RANGE.from,
-  to: RANGE.to,
   as_of: NOW,
   period: [
     metric('engaged_verified_students', 'count', 412, null, 412),
@@ -1981,7 +1997,7 @@ export const fixtureHandlers = [
   getAdminGetIngestSummaryMockHandler(INGEST_SUMMARY),
   getAdminListSocialOptOutsMockHandler(SOCIAL_OPT_OUTS),
   getAdminListIngestSourcesMockHandler(({ request }) => matchSources(request)),
-  getAdminGetProductMetricsMockHandler(PRODUCT_METRICS),
+  getAdminGetProductMetricsMockHandler(({ request }) => productMetrics(request)),
   getAdminQueryAuditEventsMockHandler({
     items: [
       {

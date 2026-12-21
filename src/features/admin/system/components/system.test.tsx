@@ -70,6 +70,32 @@ describe('AuditSearch', () => {
   });
 });
 
+describe('AuditSearch: son 7 gün (WEB-198)', () => {
+  it('açılışta arama yok; düğme bugün dahil 7 günü arar, tarihleri forma yazar, öteki ölçütü korur', async () => {
+    const bodies: unknown[] = [];
+    server.use(
+      getAdminQueryAuditEventsMockHandler(async ({ request }) => {
+        bodies.push(await request.json());
+        return { items: [] };
+      }),
+    );
+    renderWithProviders(<AuditSearch from="2026-09-27" to="2026-10-26" today="2026-10-26" />);
+    const u = userEvent.setup();
+    await u.selectOptions(screen.getByLabelText('Sonuç'), 'denied');
+    expect(bodies).toEqual([]);
+    const button = screen.getByRole('button', { name: 'Son 7 günü göster' });
+    button.focus();
+    await u.keyboard('{Enter}');
+    expect(await screen.findByText('Bu ölçütlere uyan kayıt yok.')).toBeTruthy();
+    expect(bodies).toEqual([
+      { occurred_from: '2026-10-20', occurred_to: '2026-10-26', outcome: 'denied', limit: 25 },
+    ]);
+    expect((screen.getByLabelText('Başlangıç') as HTMLInputElement).value).toBe('2026-10-20');
+    expect(document.activeElement).toBe(button);
+    expect(window.location.search).toBe('');
+  });
+});
+
 describe('EmailSuppressions', () => {
   it('okuma ve kaldırma aynı UTF-8 gerekçe başlığıyla; adres yalnız gövdede', async () => {
     const reads: Request[] = [];

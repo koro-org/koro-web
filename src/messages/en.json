@@ -7008,103 +7008,58 @@
           "event_attendance_rate": "Checked-in attendees over registrations in events with check-in that started in the period."
         },
         "period": "Period metrics",
-        "current": "Current status"
+        "current": "Current status",
+        "context": {
+          "engaged": "Attended an event, applied or accepted a contact request",
+          "attendance": "{checkedIn, plural, =0 {{registered, number} registrations, no check-ins} other {{checkedIn, number} check-ins from {registered, number} registrations}}",
+          "active": "Of {verified, number} verified students",
+          "clubs": "{total, plural, one {Of # club} other {Of # clubs}}"
+        }
       },
-      "recent": {
-        "title": "Recent activity",
-        "all": "Audit log",
-        "empty": "No records in the last 7 days.",
-        "outcomes": {
-          "denied": "Denied",
-          "failure": "Failed"
+      "charts": {
+        "period": "The period you pick does not change the charts below. They always show the current status and the last 30 days.",
+        "students": {
+          "title": "Students",
+          "open": "Users",
+          "accounts": "<n>{count, number}</n> people signed up as students.",
+          "active": {
+            "some": "<n>{active, number}</n> of <n>{verified, number}</n> verified students opened Koro in the last 30 days.",
+            "all": "All <n>{verified, number}</n> verified students opened Koro in the last 30 days.",
+            "none": "None of the <n>{verified, number}</n> verified students opened Koro in the last 30 days."
+          },
+          "noneVerified": "No student is verified yet.",
+          "rows": {
+            "accounts": "Signed up as a student",
+            "verified": "Verified as a student",
+            "active": "Opened Koro in the last 30 days",
+            "engaged": "Engaged in the last 30 days"
+          },
+          "table": {
+            "name": "Students",
+            "count": "Count"
+          },
+          "scope": "Only verified students count towards the last 30 days.",
+          "empty": "No student accounts yet."
         },
-        "other": "{outcome, select, success {Action completed} other {Action}}",
-        "actions": {
-          "events_registration_create": "{outcome, select, success {Event registration created} other {Event registration}}",
-          "events_registration_cancel": "{outcome, select, success {Event registration cancelled} other {Event registration cancellation}}",
-          "events_registration_cancel_own": "{outcome, select, success {Event registration cancelled} other {Event registration cancellation}}",
-          "events_registration_decide": "{outcome, select, success {Event registration reviewed} other {Event registration review}}",
-          "events_event_create": "{outcome, select, success {Event created} other {Event creation}}",
-          "events_event_publish": "{outcome, select, success {Event published} other {Event publication}}",
-          "events_event_update": "{outcome, select, success {Event updated} other {Event update}}",
-          "events_event_cancel": "{outcome, select, success {Event cancelled} other {Event cancellation}}",
-          "events_event_delete": "{outcome, select, success {Event deleted} other {Event deletion}}",
-          "events_checkin_create": "{outcome, select, success {Event check-in recorded} other {Event check-in}}",
-          "events_checkin_void": "{outcome, select, success {Event check-in voided} other {Voiding an event check-in}}",
-          "identity_session_create": "{outcome, select, success {Signed in} other {Sign-in}}",
-          "identity_session_delete_current": "{outcome, select, success {Signed out} other {Sign-out}}",
-          "identity_session_revoke_own": "{outcome, select, success {Session ended} other {Ending a session}}",
-          "identity_account_register": "{outcome, select, success {Account created} other {Account creation}}",
-          "identity_account_update_own": "{outcome, select, success {Account details updated} other {Account update}}",
-          "identity_mfa_enroll": "{outcome, select, success {Two-step verification setup started} other {Two-step verification setup}}",
-          "identity_mfa_confirm": "{outcome, select, success {Two-step verification enabled} other {Enabling two-step verification}}",
-          "identity_mfa_disable": "{outcome, select, success {Two-step verification disabled} other {Disabling two-step verification}}",
-          "identity_mfa_verify": "{outcome, select, success {Session verified} other {Session verification}}",
-          "identity_mfa_recovery_regenerate": "{outcome, select, success {Recovery codes regenerated} other {Regenerating recovery codes}}",
-          "identity_password_change": "{outcome, select, success {Password changed} other {Password change}}",
-          "identity_password_reset": "{outcome, select, success {Password reset completed} other {Password reset}}",
-          "identity_password_reset_request": "{outcome, select, success {Password reset requested} other {Password reset request}}",
-          "identity_email_verify": "{outcome, select, success {Email address verified} other {Email verification}}",
-          "identity_email_change_request": "{outcome, select, success {Email address change requested} other {Email address change request}}",
-          "identity_email_change_confirm": "{outcome, select, success {Email address changed} other {Email address change}}",
-          "identity_phone_verify": "{outcome, select, success {Phone number verified} other {Phone number verification}}",
-          "identity_edu_verification_start": "{outcome, select, success {Student verification started} other {Starting student verification}}",
-          "identity_edu_verification_confirm": "{outcome, select, success {Student status verified} other {Student verification}}",
-          "identity_edu_verification_submit_document": "{outcome, select, success {Student document submitted} other {Student document submission}}",
-          "identity_edu_verification_review": "{outcome, select, success {Student document reviewed} other {Student document review}}",
-          "identity_user_search": "{outcome, select, success {Users searched} other {User search}}",
-          "identity_user_read": "{outcome, select, success {User details viewed} other {Viewing user details}}",
-          "identity_user_suspend": "{outcome, select, success {Account suspension action recorded} other {Account suspension action}}",
-          "identity_user_reset_mfa": "{outcome, select, success {Two-step verification reset action recorded} other {Two-step verification reset}}",
-          "identity_user_revoke_sessions": "{outcome, select, success {Session revocation recorded} other {Revoking sessions}}",
-          "identity_platform_role_grant": "{outcome, select, success {Role assignment action recorded} other {Role assignment}}",
-          "identity_platform_role_revoke": "{outcome, select, success {Role removal action recorded} other {Role removal}}",
-          "terms_accepted": "{outcome, select, success {Terms of use accepted} other {Accepting the terms of use}}",
-          "notice_shown": "{outcome, select, success {Privacy notice displayed} other {Displaying a privacy notice}}",
-          "consent_record_create": "{outcome, select, success {Consent recorded} other {Recording consent}}",
-          "consent_notice_manage": "{outcome, select, success {Notice version action recorded} other {Notice version action}}",
-          "orgs_org_verify": "{outcome, select, success {Organisation verification completed} other {Organisation verification}}",
-          "orgs_org_close": "{outcome, select, success {Organisation closed} other {Organisation closure}}",
-          "orgs_org_suspend": "{outcome, select, success {Organisation suspension action recorded} other {Organisation suspension action}}",
-          "orgs_org_update": "{outcome, select, success {Organisation updated} other {Organisation update}}",
-          "orgs_company_create": "{outcome, select, success {Company application created} other {Company application}}",
-          "orgs_member_join": "{outcome, select, success {Membership request recorded} other {Membership request}}",
-          "orgs_member_decide": "{outcome, select, success {Membership request reviewed} other {Membership review}}",
-          "orgs_member_remove": "{outcome, select, success {Member removed} other {Member removal}}",
-          "orgs_member_change_role": "{outcome, select, success {Member role changed} other {Member role change}}",
-          "orgs_invitation_create": "{outcome, select, success {Invitation created} other {Creating an invitation}}",
-          "orgs_invitation_accept": "{outcome, select, success {Invitation accepted} other {Accepting an invitation}}",
-          "directory_club_create": "{outcome, select, success {Club added} other {Adding a club}}",
-          "directory_club_claim_create": "{outcome, select, success {Club ownership claim created} other {Club ownership claim}}",
-          "directory_club_claim_decide": "{outcome, select, success {Club ownership claim reviewed} other {Club ownership review}}",
-          "kvkk_dsr_create": "{outcome, select, success {KVKK request created} other {Creating a KVKK request}}",
-          "kvkk_dsr_create_admin": "{outcome, select, success {KVKK request recorded} other {Recording a KVKK request}}",
-          "kvkk_dsr_read": "{outcome, select, success {KVKK request viewed} other {Viewing a KVKK request}}",
-          "kvkk_dsr_update": "{outcome, select, success {KVKK request updated} other {Updating a KVKK request}}",
-          "kvkk_dsr_approve": "{outcome, select, success {KVKK request approval recorded} other {KVKK request approval}}",
-          "kvkk_dsr_complete": "{outcome, select, success {KVKK request completed} other {Completing a KVKK request}}",
-          "kvkk_dsr_reject": "{outcome, select, success {KVKK request rejected} other {Rejecting a KVKK request}}",
-          "kvkk_dsr_export_download": "{outcome, select, success {KVKK export downloaded} other {Downloading a KVKK export}}",
-          "kvkk_metrics_read": "{outcome, select, success {Product metrics viewed} other {Viewing product metrics}}",
-          "feed_report_create": "{outcome, select, success {Report filed} other {Filing a report}}",
-          "feed_report_resolve": "{outcome, select, success {Report resolved} other {Resolving a report}}",
-          "feed_post_moderate": "{outcome, select, success {Post reviewed} other {Post review}}",
-          "feed_post_publish": "{outcome, select, success {Post published} other {Publishing a post}}",
-          "ingest_imported_event_moderate": "{outcome, select, success {Collected event reviewed} other {Collected event review}}",
-          "ingest_source_create": "{outcome, select, success {Event source added} other {Adding an event source}}",
-          "ingest_source_update": "{outcome, select, success {Event source updated} other {Updating an event source}}",
-          "orders_order_create": "{outcome, select, success {Order created} other {Order creation}}",
-          "orders_order_cancel": "{outcome, select, success {Order cancelled} other {Order cancellation}}",
-          "payments_transfer_match": "{outcome, select, success {Transfer matched} other {Transfer matching}}",
-          "payments_refund_create": "{outcome, select, success {Refund record created} other {Creating a refund record}}",
-          "payments_refund_approve": "{outcome, select, success {Refund approved} other {Refund approval}}",
-          "payments_refund_reject": "{outcome, select, success {Refund rejected} other {Rejecting a refund}}",
-          "payments_refund_complete": "{outcome, select, success {Refund completed} other {Completing a refund}}",
-          "payments_refund_request_accept": "{outcome, select, success {Buyer refund request accepted} other {Accepting a refund request}}",
-          "payments_refund_request_reject": "{outcome, select, success {Buyer refund request rejected} other {Rejecting a refund request}}",
-          "ledger_payout_create": "{outcome, select, success {Payout created} other {Creating a payout}}",
-          "ledger_payout_approve": "{outcome, select, success {Payout approved} other {Payout approval}}",
-          "ledger_payout_mark_paid": "{outcome, select, success {Payout marked as paid} other {Marking a payout as paid}}"
+        "clubs": {
+          "title": "Clubs",
+          "open": "Go to clubs",
+          "approved": {
+            "some": "The management of <n>{approved, number}</n> of <n>{total, number}</n> clubs is confirmed.",
+            "all": "The management of every club (<n>{total, number}</n>) is confirmed.",
+            "none": "The management of none of the <n>{total, number}</n> clubs is confirmed yet."
+          },
+          "rows": {
+            "total": "Clubs on Koro",
+            "approved": "Management confirmed"
+          },
+          "table": {
+            "name": "Clubs",
+            "count": "Count"
+          },
+          "upcoming": "{count, plural, =0 {No upcoming event is published.} one {Clubs and universities have # upcoming event published.} other {Clubs and universities have # upcoming events published.}}",
+          "empty": "No clubs yet.",
+          "add": "Add a club"
         }
       },
       "error": {
@@ -8116,6 +8071,7 @@
       "search": {
         "title": "Search records",
         "intro": "Choose the start and end dates in Türkiye time, including the end date. Each search logs who searched for what. Criteria and results are visible only on this page.",
+        "last7": "Show the last 7 days",
         "from": "Start",
         "to": "End",
         "action": "Action code",

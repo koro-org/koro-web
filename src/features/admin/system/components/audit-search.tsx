@@ -6,10 +6,13 @@ import { z } from 'zod';
 
 import { ApiForm } from '@/components/forms/api-form';
 import { SelectField, SubmitButton, TextField } from '@/components/forms/fields';
+import { useHydrated } from '@/components/forms/client-form';
 import { useStepUpGuard } from '@/components/forms/step-up';
 import { LoadMore } from '@/components/load-more';
+import { Button } from '@/components/ui/button';
 import { SectionCard } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
+import { dayNumber, dayString } from '@/features/audit/filters';
 import { Link } from '@/i18n/navigation';
 import {
   adminQueryAuditEvents,
@@ -32,7 +35,7 @@ import { ADMIN_PAGE_SIZE } from '../../list';
 /**
  * Platform denetim kaydı araması (`adminQueryAuditEvents`, POST gövdesi; BE-128; 03 §5.21 `audit.event.list`: DPO + pad) ve zincir doğrulama
  * (`adminVerifyAuditChain`, `audit.chain.verify`). **Her arama Go'da denetlenir** ("kim kimin kaydını aradı"; `search`
- * hız sınırı): arama yalnız düğmeyle; ölçütler (kişi/org/kaynak kimliği dahil) ve sonuçlar yalnız bu bileşenin
+ * hız sınırı): arama yalnız düğmeyle ("Ara" ya da "Son 7 günü göster"; WEB-198), sayfa açılınca arama yapılmaz; ölçütler (kişi/org/kaynak kimliği dahil) ve sonuçlar yalnız bu bileşenin
  * belleğinde — adres çubuğuna, geçmişe, önbelleğe, istek dizgisine yazılmaz (ölçütler, `limit`, imleç gövdede). Aralık zorunlu (Türkiye günü, bitiş dahil). DPO'nun
  * haftalık break-glass incelemesi için "yalnız gerekçeli erişimler" süzgeci var (03 §6.3). Satırın teknik ayrıntısı
  * (IP, tarayıcı, Go'nun metadata'sı; sır içermez) açılır bölümde.
@@ -42,6 +45,9 @@ const OUTCOMES = Q.outcome.unwrap().options;
 /** Seçim kutusunun değerleri; gövdede boolean (`break_glass`). */
 const BREAK_GLASS = ['true', 'false'] as const;
 const DAY = z.iso.date();
+const FORM_ID = 'admin-audit-search';
+/** "Son 7 günü göster": bugün dahil. */
+const RECENT_DAYS = 7;
 
 /** Gövde tipi (üretilen model adı `AdminQueryInputBody` başka modüllerle çakışıp numaralanabilir). */
 type AuditSearchBody = Parameters<typeof adminQueryAuditEvents>[0];
@@ -66,6 +72,7 @@ export function AuditSearch({ from, to, today }: { from: string; to: string; tod
   const t = useTranslations('admin.audit.search');
   const tOutcome = useTranslations('audit.outcomes');
   const guard = useStepUpGuard();
+  const hydrated = useHydrated();
   const [search, setSearch] = useState<Search>();
   const form = useApiForm(searchSchema, {
     occurred_from: from,
@@ -78,13 +85,30 @@ export function AuditSearch({ from, to, today }: { from: string; to: string; tod
     resource_type: '',
     resource_id: '',
   });
+  const { isSubmitting } = form.formState;
+  // Yalnız tarihleri değiştirip aynı formu gönderir: öteki ölçütler ekranda göründüğü gibi geçerli kalır.
+  const showRecent = () => {
+    if (isSubmitting) return;
+    form.setValue('occurred_from', dayString(dayNumber(today)! - (RECENT_DAYS - 1)));
+    form.setValue('occurred_to', today);
+    (document.getElementById(FORM_ID) as HTMLFormElement | null)?.requestSubmit();
+  };
   return (
     <>
       <SectionCard aria-labelledby="admin-audit-search-title">
         <h2 id="admin-audit-search-title">{t('title')}</h2>
         <p>{t('intro')}</p>
+        <Button
+          variant="outline"
+          className="mb-6"
+          disabled={!hydrated}
+          aria-disabled={isSubmitting || undefined}
+          onClick={showRecent}
+        >
+          {t('last7')}
+        </Button>
         <ApiForm
-          id="admin-audit-search"
+          id={FORM_ID}
           form={form}
           labels={{
             occurred_from: t('from'),
