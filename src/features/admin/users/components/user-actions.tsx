@@ -50,7 +50,8 @@ import { canHint } from '../../roles';
 
 /**
  * Hesap işlemleri (03 §5.1): askıya al / kaldır (`identity.user.suspend`, pad), bütün oturumları kapat
- * (`identity.user.revoke_sessions`, destek + pad), TOTP'yi sıfırla (`identity.user.reset_mfa`, pad · R · k2). Her biri
+ * (`identity.user.revoke_sessions`, destek + pad), iki adımlı doğrulamayı sıfırla (`identity.user.reset_mfa`, pad · R · k2;
+ * uygulama ya da SMS adımı açıkken, ikisini birden kapatır; BE-311). Her biri
  * gerekçe ister (denetim kaydı). Düğmeler rol ipucuna göre; karar Go'da.
  *
  * **Dört göz (06 H-47):** hedef ayrıcalıklı rol (platform/finans yöneticisi, talent denetçisi) taşıyorsa ilk çağrı
@@ -71,7 +72,7 @@ export function UserAccountActions({
   /** Yalnız eylemlerin gördüğü alanlar (istemciye kişisel veri taşınmaz). */
   user: Pick<
     AdminUserDTO,
-    'user_id' | 'status' | 'mfa_enabled' | 'platform_roles' | 'pending_actions'
+    'user_id' | 'status' | 'mfa_enabled' | 'sms_mfa_enabled' | 'platform_roles' | 'pending_actions'
   >;
   me: string;
   roles: readonly string[];
@@ -175,7 +176,9 @@ export function UserAccountActions({
           onDone={(request) => settle('revoke_sessions', request)}
         />
       ) : null}
-      {canHint(roles, 'userResetMfa') && user.mfa_enabled && !own.reset_mfa ? (
+      {canHint(roles, 'userResetMfa') &&
+      (user.mfa_enabled || user.sms_mfa_enabled) &&
+      !own.reset_mfa ? (
         <ResetMfa
           label={
             pending.reset_mfa

@@ -1,14 +1,14 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { z } from 'zod';
 
+import { ToggleSection } from '@/components/actions/toggle-section';
 import { ApiForm } from '@/components/forms/api-form';
-import { SubmitButton, TextField } from '@/components/forms/fields';
+import { SubmitButton } from '@/components/forms/fields';
 import { focusOnMount } from '@/components/forms/focus';
 import { useStepUpGuard } from '@/components/forms/step-up';
-import { QrCode } from '@/components/qr-code';
 import { buttonVariants } from '@/components/ui/button';
 import { SectionCard } from '@/components/ui/card';
 import { useRouter } from '@/i18n/navigation';
@@ -19,71 +19,111 @@ import {
   regenerateRecoveryCodes,
 } from '@/lib/api/generated/endpoints/identity/identity';
 import {
-  ConfirmTotpBody,
   DisableTotpBody,
   EnrollTotpBody,
   RegenerateRecoveryCodesBody,
 } from '@/lib/api/generated/zod/identity/identity.zod';
 import { okData } from '@/lib/api/http';
-import { filled } from '@/lib/forms/schema';
 import { useApiForm } from '@/lib/forms/use-api-form';
 
 import { EMPTY_REAUTH, ReauthField, reauthSchema, useReauthLabels } from '../reauth';
+import { AuthenticatorChange } from './authenticator-change';
+import { type AuthenticatorSecret, AuthenticatorStep, secretOf } from './authenticator-step';
 
 /**
  * İki adımlı doğrulama (TOTP). Kurulum: parola (06 H-46) → Go yeni sırrı **yalnız bu yanıtta** verir →
  * uygulamaya elle girilir → ilk kod + parola ile onay → on tek kullanımlık kurtarma kodu **bir kez** gösterilir.
- * Açıkken: kurtarma kodlarını yenile (TOTP kanıtı; eski kodlar geçersiz) ya da kapat (TOTP kanıtı; MFA isteyen rolde
- * Go 409 `identity.mfa_required_by_role`).
+ * Açıkken: uygulamayı değiştir (`AuthenticatorChange`; MFA isteyen rolde de), kurtarma kodlarını yenile (TOTP kanıtı;
+ * eski kodlar geçersiz) ya da kapat (TOTP kanıtı; MFA isteyen rolde Go 409 `identity.mfa_required_by_role`).
  *
  * Sır ve kodlar: yalnız bu bileşenin durumunda (bellek). Orval'ın **ham** istek fonksiyonları kullanılır (mutation
  * hook'u yanıtı TanStack önbelleğinde tutardı); URL'ye, tarayıcı deposuna, loga girmez; "kaydettim"
- * ya da sayfadan ayrılınca silinir. `otpauth://` URI'si yalnız tarayıcıda QR olarak çizilir (`QrCode`, Q-19); bağlantı
- * (`href`) ya da metin olarak sayfaya girmez. Elle giriş için anahtar ayrıca gösterilir.
+ * ya da sayfadan ayrılınca silinir. Anahtar ve QR `AuthenticatorStep`'te.
  */
-type Secret = { secret: string; uri: string };
+type Codes = { codes: string[]; changed: boolean };
 
 export function MfaSection({ enabled }: { enabled: boolean }) {
   const t = useTranslations('security.mfa');
   const router = useRouter();
-  const [codes, setCodes] = useState<string[] | null>(null);
+  const title = useRef<HTMLHeadingElement>(null);
+  const [codes, setCodes] = useState<Codes | null>(null);
+  // Yeni uygulamanın sırrı ekrandayken bölümün öteki formları kalkar (kurulumdaki gibi tek iş).
+  const [changing, setChanging] = useState(false);
+  const [stopped, setStopped] = useState<{ spent: boolean }>();
+  const show = (next: string[], changed: boolean) => {
+    setChanging(false);
+    setStopped(undefined);
+    setCodes({ codes: next, changed });
+  };
   const done = () => {
     setCodes(null);
+    // Düğme kalkar; odak gövdeye düşmesin.
+    title.current?.focus();
     router.refresh();
   };
 
   return (
     <SectionCard aria-labelledby="mfa-title">
-      <h2 id="mfa-title">{t('title')}</h2>
+      <h2 id="mfa-title" tabIndex={-1} ref={title}>
+        {t('title')}
+      </h2>
       <p>{enabled ? t('statusOn') : t('statusOff')}</p>
       {codes ? (
-        <RecoveryCodes codes={codes} onDone={done} />
+        <RecoveryCodes
+          codes={codes.codes}
+          note={codes.changed ? t('change.done') : undefined}
+          onDone={done}
+        />
       ) : enabled ? (
         <>
-          <RegenerateCodes onCodes={setCodes} />
-          <DisableMfa onDisabled={() => router.refresh()} />
+          <div role="status">
+            {stopped ? (
+              <p>
+                {t('change.cancelled')}
+                {stopped.spent ? ` ${t('change.spent')}` : null}
+              </p>
+            ) : null}
+          </div>
+          <div className="mb-6 [&>section]:mb-0">
+            <ToggleSection label={t('change.title')}>
+              {(close) => (
+                <AuthenticatorChange
+                  onStarted={() => {
+                    setChanging(true);
+                    setStopped(undefined);
+                  }}
+                  onStopped={({ cancelled, spent }) => {
+                    setChanging(false);
+                    setStopped(cancelled ? { spent } : undefined);
+                  }}
+                  onCodes={(next) => show(next, true)}
+                  onClose={close}
+                />
+              )}
+            </ToggleSection>
+          </div>
+          {changing ? null : (
+            <>
+              <RegenerateCodes onCodes={(next) => show(next, false)} />
+              <DisableMfa onDisabled={() => router.refresh()} />
+            </>
+          )}
         </>
       ) : (
-        <MfaEnroll onCodes={setCodes} />
+        <MfaEnroll onCodes={(next) => show(next, false)} />
       )}
     </SectionCard>
   );
 }
 
 const enrollSchema = z.object({ reauth: reauthSchema(EnrollTotpBody.shape.reauth, 'password') });
-const confirmSchema = z.object({
-  code: filled(ConfirmTotpBody.shape.code),
-  reauth: reauthSchema(ConfirmTotpBody.shape.reauth, 'password'),
-});
 
 function MfaEnroll({ onCodes }: { onCodes: (codes: string[]) => void }) {
   const t = useTranslations('security.mfa');
-  const tSecurity = useTranslations('security');
   const passwordLabels = useReauthLabels('password');
   const guard = useStepUpGuard();
-  const [secret, setSecret] = useState<Secret | null>(null);
+  const [secret, setSecret] = useState<AuthenticatorSecret | null>(null);
   const startForm = useApiForm(enrollSchema, { reauth: EMPTY_REAUTH });
-  const confirmForm = useApiForm(confirmSchema, { code: '', reauth: EMPTY_REAUTH });
 
   if (!secret) {
     return (
@@ -96,7 +136,7 @@ function MfaEnroll({ onCodes }: { onCodes: (codes: string[]) => void }) {
           submit={(data) => guard(async () => okData(await enrollTotp(data)))}
           onSuccess={(result) => {
             startForm.reset({ reauth: EMPTY_REAUTH });
-            setSecret({ secret: result.secret_base32, uri: result.otpauth_uri });
+            setSecret(secretOf(result));
           }}
         >
           <ReauthField kind="password" />
@@ -106,55 +146,26 @@ function MfaEnroll({ onCodes }: { onCodes: (codes: string[]) => void }) {
     );
   }
   return (
-    <>
-      <h3 tabIndex={-1} ref={focusOnMount}>
-        {t('secretTitle')}
-      </h3>
-      <p>{t('secretIntro')}</p>
-      <QrCode value={secret.uri} label={t('qrLabel')} />
-      <p>
-        {t('secretLabel')} <code translate="no">{groupSecret(secret.secret)}</code>
-      </p>
+    <AuthenticatorStep
+      id="mfa-confirm"
+      secret={secret}
+      texts={{
+        title: t('secretTitle'),
+        intro: t('secretIntro'),
+        code: t('code'),
+        submit: t('confirmSubmit'),
+        cancel: t('cancel'),
+      }}
+      confirm={async (data) => okData(await confirmTotp(data))}
+      onCodes={(codes) => {
+        setSecret(null);
+        onCodes(codes);
+      }}
+      onCancel={() => setSecret(null)}
+    >
       <p>{t('secretOnce')}</p>
-      <p>{tSecurity('secondStepNote')}</p>
-      <ApiForm
-        id="mfa-confirm"
-        form={confirmForm}
-        labels={{ code: t('code'), ...passwordLabels }}
-        submit={(data) => guard(async () => okData(await confirmTotp(data)))}
-        onSuccess={(result) => {
-          confirmForm.reset({ code: '', reauth: EMPTY_REAUTH });
-          setSecret(null);
-          onCodes(result.recovery_codes);
-        }}
-      >
-        <TextField
-          name="code"
-          autoComplete="one-time-code"
-          inputMode="numeric"
-          spellCheck={false}
-          autoCapitalize="off"
-          required
-        />
-        <ReauthField kind="password" />
-        <SubmitButton>{t('confirmSubmit')}</SubmitButton>
-      </ApiForm>
-      <p>
-        <button
-          type="button"
-          onClick={() => setSecret(null)}
-          className={buttonVariants({ variant: 'outline' })}
-        >
-          {t('cancel')}
-        </button>
-      </p>
-    </>
+    </AuthenticatorStep>
   );
-}
-
-/** `ABCD EFGH …`: elle girişte okunabilirlik için dörtlü gruplar (değer değişmez). */
-export function groupSecret(secret: string): string {
-  return secret.replace(/\s+/g, '').replace(/(.{4})(?=.)/g, '$1 ');
 }
 
 const regenerateSchema = z.object({
@@ -215,8 +226,16 @@ function DisableMfa({ onDisabled }: { onDisabled: () => void }) {
   );
 }
 
-/** Kurtarma kodları: bir kez gösterilir; "kaydettim" ile bellekten de silinir. */
-function RecoveryCodes({ codes, onDone }: { codes: readonly string[]; onDone: () => void }) {
+/** Kurtarma kodları: bir kez gösterilir; "kaydettim" ile bellekten de silinir. `note`: işlemin sonucu. */
+function RecoveryCodes({
+  codes,
+  note,
+  onDone,
+}: {
+  codes: readonly string[];
+  note?: string;
+  onDone: () => void;
+}) {
   const t = useTranslations('security.mfa');
   return (
     <section
@@ -227,6 +246,7 @@ function RecoveryCodes({ codes, onDone }: { codes: readonly string[]; onDone: ()
       <h3 id="mfa-codes-title" tabIndex={-1} ref={focusOnMount}>
         {t('codesTitle')}
       </h3>
+      {note ? <p>{note}</p> : null}
       <p>{t('codesIntro')}</p>
       <ol translate="no">
         {codes.map((code) => (

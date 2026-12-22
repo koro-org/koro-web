@@ -53,6 +53,7 @@ export default async function Page({ params }: AdminRouteParams<{ kullanici: str
             user_id: user.user_id,
             status: user.status,
             mfa_enabled: user.mfa_enabled,
+            sms_mfa_enabled: user.sms_mfa_enabled,
             platform_roles: user.platform_roles,
             pending_actions: user.pending_actions,
           }}

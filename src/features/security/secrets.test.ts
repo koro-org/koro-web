@@ -58,9 +58,11 @@ const ui = (path: string) => /^(features|components)\//.test(path);
 
 describe('istemcide sır yok', () => {
   it('sır/kod taşıyan uçlar mutation hook’uyla çağrılmaz', () => {
-    expect(offenders(/\buse(EnrollTotp|ConfirmTotp|RegenerateRecoveryCodes|VerifyMfa)\b/)).toEqual(
-      [],
-    );
+    expect(
+      offenders(
+        /\buse(EnrollTotp|ConfirmTotp|StartTotpChange|ConfirmTotpChange|DisableTotp|RegenerateRecoveryCodes|VerifyMfa)\b/,
+      ),
+    ).toEqual([]);
     // SMS (WEB-063): numara, kod ve kanıt taşıyan uçlar; girişin ikinci adımı da.
     expect(
       offenders(
@@ -175,9 +177,12 @@ describe('istemcide sır yok', () => {
   });
 
   it('otpauth URI’si ve bilet yükü yalnız QR bileşenine verilir (bağlantı/metin değil)', () => {
-    expect(offenders(/otpauth_uri/)).toEqual(['features/security/components/mfa-section.tsx']);
+    // Kurulum ve uygulama değiştirme (WEB-221) aynı adımı çizer: sır yalnız orada QR'a ve elle giriş metnine gider.
+    const STEP = 'features/security/components/authenticator-step.tsx';
+    expect(offenders(/otpauth_uri/)).toEqual([STEP]);
+    expect(offenders(/secret_base32/)).toEqual([STEP]);
     expect(offenders(/qr_payload/)).toEqual(['features/my-events/components/ticket-client.tsx']);
-    const mfa = files.find((f) => f.path.endsWith('mfa-section.tsx'))!.text;
+    const mfa = files.find((f) => f.path === STEP)!.text;
     expect(mfa).toMatch(/<QrCode value=\{secret\.uri\}/);
     expect(mfa.match(/secret\.uri/g)).toHaveLength(1);
     // Bilet koçanı (240 px) ve tam ekran penceresi (320 px): iki yer, ikisi de yalnız QR değeri (WEB-110).

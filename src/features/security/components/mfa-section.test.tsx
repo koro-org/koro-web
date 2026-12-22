@@ -14,7 +14,8 @@ import { problem, recorder, server } from '@/test/msw';
 import { navigationMock } from '@/test/navigation-mock';
 import { renderWithProviders } from '@/test/render';
 
-import { groupSecret, MfaSection } from './mfa-section';
+import { groupSecret } from './authenticator-step';
+import { MfaSection } from './mfa-section';
 
 vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation-mock')).navigationMock);
 

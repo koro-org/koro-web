@@ -20,6 +20,12 @@ function languageName(tag: string, locale: string): string {
   }
 }
 
+/** Açık olan ikinci adım; SMS adımının numarası yanıtta yoktur (BE-311). */
+function secondStep({ mfa_enabled: app, sms_mfa_enabled: sms }: AdminUserDTO) {
+  if (app) return sms ? 'mfaBoth' : 'mfaApp';
+  return sms ? 'mfaSms' : 'mfaOff';
+}
+
 /**
  * Hesap özeti (`adminGetUser`; 03 §5.1 `identity.user.read`, 04 §V.5): durum, roller, öğrenci doğrulaması, kulüp dışı
  * üyelikler. Profil içeriği ve kulüp üyeliği **yoktur** (hassas üyelik görünmesin; Go döndürmez); doğum tarihi yalnız
@@ -74,7 +80,7 @@ export function UserSummary({
         </>
       ) : null}
       <dt>{t('mfa')}</dt>
-      <dd>{user.mfa_enabled ? t('mfaOn') : t('mfaOff')}</dd>
+      <dd>{t(secondStep(user))}</dd>
       <dt>{t('createdAt')}</dt>
       <dd>{date(user.created_at)}</dd>
       <dt>{t('lastLogin')}</dt>

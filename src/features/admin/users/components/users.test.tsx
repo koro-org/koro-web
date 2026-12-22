@@ -19,6 +19,7 @@ import { renderWithProviders } from '@/test/render';
 import { UserAccountActions } from './user-actions';
 import { UserRecords } from './user-records';
 import { UserSearch } from './user-search';
+import { UserSummary } from './user-summary';
 
 vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation-mock')).navigationMock);
 
@@ -34,6 +35,7 @@ const user = (over: Partial<AdminUserDTO> = {}): AdminUserDTO => ({
   created_at: '2026-01-10T10:00:00Z',
   locale: 'tr-TR',
   mfa_enabled: true,
+  sms_mfa_enabled: false,
   memberships: [],
   platform_roles: [],
   pending_actions: [],
@@ -248,6 +250,27 @@ describe('UserAccountActions', () => {
       reason: 'Telefonunu kaybetti',
       reauth: { totp_code: '123456' },
     });
+  });
+});
+
+describe('ikinci adım: uygulama ve SMS (WEB-221)', () => {
+  const t = tr.admin.users;
+  it.each([
+    [true, false, t.detail.mfaApp],
+    [false, true, t.detail.mfaSms],
+    [true, true, t.detail.mfaBoth],
+    [false, false, t.detail.mfaOff],
+  ])('uygulama %s, SMS %s: özet "%s", sıfırlama yalnız biri açıkken', (app, sms, text) => {
+    const target = user({ mfa_enabled: app, sms_mfa_enabled: sms });
+    renderWithProviders(
+      <>
+        <UserSummary user={target} />
+        <UserAccountActions user={target} me={ME} roles={['platform_admin']} reauth="totp" />
+      </>,
+    );
+    expect(screen.getByText(t.detail.mfa).nextElementSibling?.textContent).toBe(text);
+    const reset = screen.queryByRole('heading', { name: t.actions.resetMfa });
+    expect(reset !== null).toBe(app || sms);
   });
 });
 
