@@ -26,6 +26,9 @@ export const ICON_FILES = {
   'apple-touch-icon.png': { kind: 'icon', size: 180, purpose: 'maskable' },
 } as const satisfies Record<string, IconFile>;
 
+/** Sayfaların `<link rel="icon">`'u ve `/favicon.ico` aynı simge. */
+export const SITE_ICON_FILE = 'icon-192.png' satisfies keyof typeof ICON_FILES;
+
 export const manifestFileName = (locale: Locale) => `manifest.${locale}.webmanifest`;
 export const offlineFileName = (locale: Locale) => `offline.${locale}.html`;
 

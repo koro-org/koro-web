@@ -1,5 +1,6 @@
 import { useTranslations } from 'next-intl';
-import { Fragment } from 'react';
+
+import { ActionCode } from './action-code';
 
 /** Go'nun işlem kodu → `audit.actions` anahtarı (`orgs.member.remove` → `orgs_member_remove`). */
 export const actionKey = (action: string) => action.replace(/\./g, '_');
@@ -11,16 +12,6 @@ export function useActionName() {
     const key = actionKey(action) as never;
     return t.has(key) ? t(key) : undefined;
   };
-}
-
-/** Ham kod; dar yerde kelimenin ortasından değil nokta ve alt çizgiden sonra bölünür. */
-export function ActionCode({ action }: { action: string }) {
-  return action.split(/(?<=[._])/).map((part, i) => (
-    <Fragment key={i}>
-      {i > 0 ? <wbr /> : null}
-      {part}
-    </Fragment>
-  ));
 }
 
 /**

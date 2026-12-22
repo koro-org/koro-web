@@ -11,6 +11,7 @@ import { reauthKind } from '@/features/security/reauth-kind';
 import { PasswordSheet } from '@/features/settings/components/password-sheet';
 import { SettingsPage } from '@/features/settings/components/settings-page';
 import { titleMetadata } from '@/i18n/metadata';
+import { PageMessages } from '@/i18n/panel-messages';
 import { initLocale, type LocaleParams } from '@/i18n/server';
 import {
   getListMySecurityEventsUrl,
@@ -41,7 +42,9 @@ export default async function Page({ params }: LocaleParams) {
       <MfaSection enabled={me.mfa_enabled} />
       <PhoneSection available={me.sms_available} phone={me.phone} reauth={reauth} />
       <SessionsList first={sessions} reauth={reauth} />
-      <SecurityEvents first={events} />
+      <PageMessages namespace="audit.actions">
+        <SecurityEvents first={events} />
+      </PageMessages>
     </SettingsPage>
   );
 }

@@ -8,7 +8,7 @@ import { Providers } from '@/components/providers';
 import { SkipLink } from '@/components/shell/skip-link';
 import { Toaster } from '@/components/ui/toast';
 import { TermsPromptProvider } from '@/features/consent/terms-prompt';
-import { APPLE_TOUCH_ICON_PATH, manifestPath, pwaPath } from '@/features/pwa/files';
+import { APPLE_TOUCH_ICON_PATH, manifestPath, pwaPath, SITE_ICON_FILE } from '@/features/pwa/files';
 import { ServiceWorkerRegistration } from '@/features/pwa/registration';
 import { readThemeChoice } from '@/features/theme/server';
 import { themeAttribute } from '@/features/theme/theme';
@@ -36,7 +36,7 @@ import '../globals.css';
  * Yazı tipi (WEB-093): Lexend Deca `next/font/local` (`app/fonts`); `--font-lexend-deca` `<html>`'de. Kısa bildirim
  * alanı `Toaster` (`toast()`; yalnız istemcide çizilir, CSP).
  * Çeviri (WEB-211): tarayıcıya yalnız genel sitenin istemci metinleri gider (`i18n/client-messages.ts`); `(app)`, `(org)`
- * ve `(admin)` düzenleri sözlüğün tamamını kendi `NextIntlClientProvider`'ıyla sağlar.
+ * ve `(admin)` düzenleri kendi metinlerini `PanelMessages` ile sağlar.
  * Tema (WEB-183): `koro_tema` çerezindeki tercih sunucuda `<html data-theme>`'e basılır (ilk boyamada doğru tema,
  * betik yok); `ThemeProvider` seçiciyi ve `<meta name="theme-color">`'ı (`viewport.themeColor` yerine) yönetir.
  */
@@ -52,7 +52,7 @@ export async function generateMetadata({ params }: LocaleParams): Promise<Metada
   return {
     title: { default: t('appName'), template: `%s · ${t('appName')}` },
     manifest: manifestPath(locale),
-    icons: { icon: pwaPath('icon-192.png'), apple: APPLE_TOUCH_ICON_PATH },
+    icons: { icon: pwaPath(SITE_ICON_FILE), apple: APPLE_TOUCH_ICON_PATH },
     appleWebApp: { capable: true, title: t('appName'), statusBarStyle: 'default' },
   };
 }

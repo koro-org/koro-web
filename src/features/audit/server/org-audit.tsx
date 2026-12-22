@@ -9,6 +9,7 @@ import { Notice } from '@/components/ui/notice';
 import { fetchMine } from '@/features/me/server/fetch';
 import { ORG_PAGE_SIZE, type SearchParams } from '@/features/org/list';
 import type { OrgContext } from '@/features/org/server/context';
+import { PageMessages } from '@/i18n/panel-messages';
 import {
   getQueryOrgAuditEventsUrl,
   type queryOrgAuditEventsResponse,
@@ -120,12 +121,14 @@ export async function renderOrgAudit(ctx: OrgContext, search: SearchParams): Pro
           ) : null}
         </Ikincil>
         {first ? (
-          <AuditLog
-            key={`${filter.from}|${filter.to}|${filter.action ?? ''}`}
-            orgId={ctx.orgId}
-            query={{ from: filter.from, to: filter.to, action: filter.action }}
-            first={first}
-          />
+          <PageMessages namespace="audit.actions">
+            <AuditLog
+              key={`${filter.from}|${filter.to}|${filter.action ?? ''}`}
+              orgId={ctx.orgId}
+              query={{ from: filter.from, to: filter.to, action: filter.action }}
+              first={first}
+            />
+          </PageMessages>
         ) : null}
       </PanelSayfa>
     </main>

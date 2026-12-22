@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
 import { type ReactElement, type ReactNode, Suspense } from 'react';
 import { renderToString } from 'react-dom/server';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import {
   getCreateRegistrationMockHandler,
@@ -132,6 +132,11 @@ async function openForm() {
   await screen.findByLabelText(question);
   return user;
 }
+
+// Form açılınca iner (WEB-213): ilk açan test, modülün derlenmesini `findBy` süresinden harcamasın.
+beforeAll(async () => {
+  await import('./registration-form');
+});
 
 describe('EventRegistration', () => {
   it('oturumsuz kayıt penceresi her iki hesap bağlantısına da form işaretini ekler', async () => {

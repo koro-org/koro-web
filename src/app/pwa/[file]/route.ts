@@ -1,5 +1,5 @@
 import { PWA_FILES } from '@/features/pwa/files';
-import { renderIcon } from '@/features/pwa/icon';
+import { iconResponse } from '@/features/pwa/icon';
 import { pwaShell } from '@/features/pwa/server';
 
 /**
@@ -22,11 +22,7 @@ export async function GET(
   const entry = Object.hasOwn(PWA_FILES, file) ? PWA_FILES[file] : undefined;
   if (!entry) return new Response(null, { status: 404, headers: { 'Cache-Control': 'no-store' } });
 
-  if (entry.kind === 'icon') {
-    const image = renderIcon(entry);
-    image.headers.set('Cache-Control', 'public, max-age=86400');
-    return image;
-  }
+  if (entry.kind === 'icon') return iconResponse(entry);
 
   const shell = await pwaShell();
   const body = shell.texts.get(file)!;

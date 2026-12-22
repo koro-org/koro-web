@@ -3,7 +3,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { createFormatter, createTranslator } from 'next-intl';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import type { ImportedEventDTO } from '@/lib/api/generated/model';
 import tr from '@/messages/tr.json';
@@ -59,6 +59,11 @@ const DTO: ImportedEventDTO = {
   university_id: '0190a000-0000-7000-8000-0000000092u1',
   club: { id: ORG, name: 'Robotik Kulübü', slug: 'robotik' },
 };
+
+// Form açılınca iner (WEB-213): ilk açan test, modülün derlenmesini `findBy` süresinden harcamasın.
+beforeAll(async () => {
+  await import('./components/removal-form');
+});
 
 describe('görünüm (izin listesi)', () => {
   it('kaynak adresi yalnız http(s): javascript:, data: ve göreli adres bağlantı olmaz', () => {
@@ -166,8 +171,8 @@ describe('kaldırma isteği ("Bilgi hatalı mı? Bildir" diyaloğu; oturumsuz, y
     renderWithProviders(<RemovalRequest importedEventId={ID} />);
     await user.click(screen.getByRole('button', { name: T.removal.open }));
     const dialog = screen.getByRole('dialog', { name: T.removal.title });
+    expect(await within(dialog).findAllByRole('radio')).toHaveLength(5);
     expect(within(dialog).queryByRole('textbox')).toBeNull();
-    expect(within(dialog).getAllByRole('radio')).toHaveLength(5);
     await user.click(within(dialog).getByRole('radio', { name: T.removal.reasons.incorrect }));
     await user.click(within(dialog).getByRole('button', { name: T.removal.submit }));
     expect(await within(dialog).findByText(T.removal.done)).toBeTruthy();
@@ -186,7 +191,7 @@ describe('kaldırma isteği ("Bilgi hatalı mı? Bildir" diyaloğu; oturumsuz, y
     const user = userEvent.setup();
     renderWithProviders(<RemovalRequest importedEventId={ID} />);
     await user.click(screen.getByRole('button', { name: T.removal.open }));
-    await user.click(screen.getByRole('button', { name: T.removal.submit }));
+    await user.click(await screen.findByRole('button', { name: T.removal.submit }));
     expect(screen.queryByText(T.removal.done)).toBeNull();
     await user.click(screen.getByRole('radio', { name: T.removal.reasons.cancelled }));
     await user.click(screen.getByRole('button', { name: T.removal.submit }));

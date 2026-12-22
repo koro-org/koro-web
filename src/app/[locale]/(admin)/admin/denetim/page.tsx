@@ -6,6 +6,7 @@ import { type AdminRouteParams, openAdminPage } from '@/features/admin/server/co
 import { guardAdminAction } from '@/features/admin/server/guard';
 import { AuditChainVerify, AuditSearch } from '@/features/admin/system/components/audit-search';
 import { auditFilter, todayIn } from '@/features/audit/filters';
+import { PageMessages } from '@/i18n/panel-messages';
 
 export const generateMetadata = adminTitle('audit');
 
@@ -22,7 +23,9 @@ export default async function Page({ params }: AdminRouteParams) {
     const range = auditFilter({}, today);
     return (
       <AdminPage title={t('title')}>
-        <AuditSearch from={range.from} to={range.to} today={today} />
+        <PageMessages namespace="audit.actions">
+          <AuditSearch from={range.from} to={range.to} today={today} />
+        </PageMessages>
         <AuditChainVerify from={today} to={today} />
       </AdminPage>
     );

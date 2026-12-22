@@ -33,6 +33,7 @@ vi.mock('@/lib/api/server', async () => ({
 vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation-mock')).navigationMock);
 vi.mock('next-intl/server', () => ({
   getLocale: async () => locale,
+  getMessages: async () => (locale === 'en' ? en : tr),
   getFormatter: async () => createFormatter({ locale, timeZone: 'Europe/Istanbul' }),
   getTranslations: async (namespace?: string) =>
     createTranslator({

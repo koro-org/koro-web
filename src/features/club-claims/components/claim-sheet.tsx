@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
+import { lazyForm } from '@/components/forms/lazy-form';
 import {
   KoroSheet,
   KoroSheetClose,
@@ -13,7 +14,10 @@ import { buttonVariants } from '@/components/ui/button';
 import { Link } from '@/i18n/navigation';
 import { CLUB_CLAIMS_PATH } from '@/lib/routes';
 
-import { ClubClaimForm } from './club-claim-form';
+const ClubClaimForm = lazyForm({
+  name: 'club-claim',
+  load: () => import('./club-claim-form').then((module) => module.ClubClaimForm),
+});
 
 /**
  * Kulüp sayfasının en altındaki "Bu kulübü yönetiyor musun? **Sahiplen**" (koro-design S1 `#sahiplen-sheet`) ve

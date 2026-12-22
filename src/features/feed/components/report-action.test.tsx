@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import en from '@/messages/en.json';
 import tr from '@/messages/tr.json';
@@ -21,8 +21,14 @@ async function openPostReport() {
   const user = userEvent.setup();
   renderWithProviders(<ReportAction target={{ target_type: 'post', target_id: POST }} />);
   await user.click(screen.getByRole('button', { name: 'Şikâyet et' }));
+  await screen.findByRole('radiogroup'); // alanlar açılınca iner (WEB-213)
   return user;
 }
+
+// Form açılınca iner (WEB-213): ilk açan test, modülün derlenmesini `findBy` süresinden harcamasın.
+beforeAll(async () => {
+  await import('./report-fields');
+});
 
 describe('ReportAction', () => {
   it('gerekçe kodları sözleşmeden; her birinin tr/en metni var', () => {
@@ -106,6 +112,17 @@ describe('ReportAction', () => {
     expect((await screen.findByRole('alert')).textContent).toContain(tr.errors.rate_limited);
   });
 
+  it('açılınca odak başlıkta, alanlar inmeden de vazgeçilir', () => {
+    renderWithProviders(<ReportAction target={{ target_type: 'post', target_id: POST }} />);
+    // `fireEvent` eş zamanlı: `userEvent` beklerken alanlar iner.
+    fireEvent.click(screen.getByRole('button', { name: 'Şikâyet et' }));
+    expect(document.activeElement?.textContent).toBe('Şikâyet et');
+    expect(document.activeElement?.tagName).toBe('P');
+    expect(screen.queryByRole('radiogroup')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Vazgeç' }));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Şikâyet et' }));
+  });
+
   it('vazgeç: istek yok, odak düğmeye döner', async () => {
     const user = await openPostReport();
     await user.click(screen.getByRole('button', { name: 'Vazgeç' }));
@@ -125,7 +142,7 @@ describe('ReportAction', () => {
     await user.click(screen.getByRole('button', { name: 'Kuruluşu şikâyet et' }));
     expect(screen.getByText(tr.feed.report.anonymityOrg)).toBeTruthy();
     await user.click(
-      screen.getByRole('radio', { name: 'Dolandırıcılık ya da yanıltıcı iş ilanı' }),
+      await screen.findByRole('radio', { name: 'Dolandırıcılık ya da yanıltıcı iş ilanı' }),
     );
     await user.click(screen.getByRole('button', { name: 'Şikâyeti gönder' }));
     expect(await screen.findByRole('status')).toBeTruthy();
