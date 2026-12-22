@@ -14,7 +14,7 @@ export default defineConfig({
     environment: 'node',
     // next-intl'in ESM derlemesi `next/server`'ı uzantısız import eder; Vite üzerinden çözülsün.
     server: { deps: { inline: ['next-intl'] } },
-    include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
+    include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'lighthouse/**/*.test.ts'],
     // Mac yük kuralı: tek işçi (koro-files CLAUDE.md). CI'da dosyalar dört işe bölünür (`--shard`, ci.yml `unit`; OPS-043).
     maxWorkers: 1,
     fileParallelism: false,
