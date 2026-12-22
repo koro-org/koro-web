@@ -1,0 +1,29 @@
+# gitleaks istisnaları (ci.yml `static`, OPS-046). Her satır tek bulgu: commit:dosya:kural:satır; yol ya da kural
+# kapatılmaz. Yalnız taramadan önceki commit'ler için: hepsi test verisi, 2026-12-22'de tek tek kodda doğrulandı.
+# Yeni yanlış alarm buraya değil, satırına gerekçeli `// gitleaks:allow` ile (rebase-merge SHA'yı değiştirir).
+
+# Kaynak kodda uydurulmuş belirteçler: base64url çözümleri "foobarbazqux-bar_baz", "invite-token-for-tests",
+# "sms-reset-grant-token-for-tests", "e2e-sms-reset-grant-WEB127-token".
+51c54a5bd2aa21d75d88bd4a2ff9e00aa9f0873c:e2e/fixtures.ts:generic-api-key:1097
+51c54a5bd2aa21d75d88bd4a2ff9e00aa9f0873c:src/features/auth/components/token-flows.test.tsx:generic-api-key:33
+905798ae1476d73055f8cc269c439a8841ffed4b:src/features/invitations/invitations.test.tsx:generic-api-key:27
+a103d217424bc311593e33d742a9fd3b481c0123:src/features/auth/components/registration-return.test.tsx:generic-api-key:48
+cce6b07b017ba344de2e1cb1c659f913c4a8062b:src/features/auth/components/token-flows.test.tsx:generic-api-key:22
+
+# Uydurma test parolaları (`e2e-…`); yalnız API taklidine karşı kullanılır.
+51c54a5bd2aa21d75d88bd4a2ff9e00aa9f0873c:e2e/mobile-a11y.spec.ts:generic-api-key:509
+c0db410a6c2f17e04541cecbdcd5c0ff04cf110f:e2e/form-security.spec.ts:generic-api-key:14
+
+# Uydurma HMAC anahtarı (`test-secret-…`).
+acae9416a751b2a4776c326cc7e7e7a3481d2b0b:src/app/api/revalidate/route.test.ts:generic-api-key:11
+acae9416a751b2a4776c326cc7e7e7a3481d2b0b:src/lib/revalidate.test.ts:generic-api-key:5
+
+# BE-062 imzalı abonelik belirteci örneği: uydurma kullanıcı kimliği, süresi 2024'te dolmuş; anahtar içermez.
+8ba1d57aaf250009fce25c14405d1f404e155e74:src/app/api/one-click-unsubscribe/[token]/route.test.ts:generic-api-key:14
+8ba1d57aaf250009fce25c14405d1f404e155e74:src/features/unsubscribe/link.test.ts:generic-api-key:16
+8ba1d57aaf250009fce25c14405d1f404e155e74:src/features/unsubscribe/server/load.test.ts:generic-api-key:18
+8ba1d57aaf250009fce25c14405d1f404e155e74:src/features/unsubscribe/unsubscribe-page.test.tsx:generic-api-key:31
+
+# Web Push örnekleri: VAPID *açık* anahtarı ve sahte aboneliğin (`…/send/e2e-abonelik`) p256dh/auth değerleri.
+811137e8e29b8ecc97f670e128192d8942dfd718:e2e/pwa.spec.ts:generic-api-key:155
+811137e8e29b8ecc97f670e128192d8942dfd718:src/test/web-push.ts:generic-api-key:8
