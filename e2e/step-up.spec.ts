@@ -1,4 +1,4 @@
-import type { Page, Route } from '@playwright/test';
+import type { BrowserContext, Page, Route } from '@playwright/test';
 
 import tr from '@/messages/tr.json' with { type: 'json' };
 
@@ -8,6 +8,7 @@ import { expect, loadedMain, test } from './test';
 /**
  * Ek doğrulama penceresi (WEB-004, WEB-193): kod formu sayfayla değil, pencere açılınca iner (WEB-214). İnemezse istek
  * doğrulanmadan yinelenmez, pencere kapatılabilir; indiğinde akış ve odak formun sayfayla geldiği zamankiyle aynıdır.
+ * Kapanınca odak pencereyi açan düğmeye döner (WEB-217).
  */
 test.use({ signedIn: true, reducedMotion: 'reduce' });
 
@@ -72,7 +73,7 @@ test('form açılınca iner: odak başlıkta, pencere yerinde; doğrulanınca is
     let release = () => {};
     const arrived = new Promise<void>((resolve) => (release = resolve));
     // Form parçası, yükleniyor hâli ölçülene dek bekletilir.
-    const { seen } = await openStepUp(page, async (route) => {
+    const { seen, button } = await openStepUp(page, async (route) => {
       await arrived;
       await route.fallback();
     });
@@ -95,6 +96,7 @@ test('form açılınca iner: odak başlıkta, pencere yerinde; doğrulanınca is
     expect(seen).toMatchObject({ action: 1, verify: 0 });
     await verify(page);
     await expect.poll(() => seen).toMatchObject({ action: 2, verify: 1 });
+    await expect(button).toBeFocused();
     await page.unrouteAll();
   }
 });
@@ -120,14 +122,18 @@ test('form inemezse hata ve "Tekrar dene"; inince aynı akış', async ({ page }
   await expect.poll(() => seen).toMatchObject({ action: 2, verify: 1 });
 });
 
-for (const [name, close] of [
+/** Pencereyi kapatmanın vazgeçme sayılan her yolu. */
+const CLOSE = [
   ['Vazgeç', (page: Page) => dialogOf(page).getByRole('button', { name: S.cancel }).press('Enter')],
   [
     'Kapat',
     (page: Page) => dialogOf(page).getByRole('button', { name: tr.ui.close }).press('Enter'),
   ],
   ['Escape', (page: Page) => page.keyboard.press('Escape')],
-] as const) {
+  ['dışarı tıklama', (page: Page) => page.mouse.click(5, 5)],
+] as const;
+
+for (const [name, close] of CLOSE) {
   test(`form inemezken ${name}: ilk hata görünür, istek yinelenmez`, async ({ page }) => {
     const { seen, button } = await openStepUp(page, block);
     await failed(page);
@@ -138,6 +144,7 @@ for (const [name, close] of [
     );
     // Bekleyen istek bitti: düğme yeniden basılabilir.
     await expect(button).not.toHaveAttribute('aria-disabled', 'true');
+    await expect(button).toBeFocused();
     expect(seen).toMatchObject({ action: 1, verify: 0 });
 
     // Yeniden denenince form yine istenir; doğrulama atlanmaz.
@@ -149,6 +156,34 @@ for (const [name, close] of [
     await expect.poll(() => seen).toMatchObject({ action: 3, verify: 1 });
   });
 }
+
+for (const [name, close] of CLOSE) {
+  test(`form inmişken ${name}: odak açan düğmede`, async ({ page }) => {
+    const { seen, button } = await openStepUp(page, (route) => route.fallback());
+    await expect(dialogOf(page).getByLabel(S.code)).toBeVisible();
+    await close(page);
+    await expect(dialogOf(page)).toHaveCount(0);
+    await expect(button).toBeFocused();
+    expect(seen).toMatchObject({ action: 1, verify: 0 });
+  });
+}
+
+test('açan düğme o sırada devre dışıysa odak `body`’ye düşmez, sayfanın içeriğine gider', async ({
+  page,
+}) => {
+  await openStepUp(page, (route) => route.fallback());
+  // Pencere açıkken sayfa ekran okuyucudan gizli; düğme rolüyle ancak böyle bulunur.
+  await page
+    .getByRole('button', {
+      name: tr.notifications.markAllRead,
+      exact: true,
+      includeHidden: true,
+    })
+    .evaluate((el: HTMLButtonElement) => (el.disabled = true));
+  await page.keyboard.press('Escape');
+  await expect(dialogOf(page)).toHaveCount(0);
+  await expect(page.locator('main#main')).toBeFocused();
+});
 
 test('odak Vazgeç’teyken form gelirse odak pencerede kalır', async ({ page }) => {
   await openStepUp(page, block);
@@ -175,16 +210,15 @@ test('panel uyarısından açılan pencere: form inemezse vazgeçilir, uyarı ye
   await failed(page);
   await page.keyboard.press('Escape');
   await expect(dialogOf(page)).toHaveCount(0);
+  await expect(open).toBeFocused();
 
   await page.unroute(CHUNKS);
   await open.press('Enter');
   await expect(dialogOf(page).getByLabel(S.code)).toBeVisible();
 });
 
-test('uygulaması kurulu olmayan hesap: kurulum bağlantısı form indirmeden görünür', async ({
-  page,
-  context,
-}) => {
+/** Doğrulama uygulaması kurulu olmayan hesapla "Tümünü okundu say": kod yerine kurulum bağlantısı. */
+async function openSetup(page: Page, context: BrowserContext) {
   await context.setExtraHTTPHeaders(session(MFA_SETUP_SESSION_VALUE));
   await page.route(READ_ALL, (route) =>
     route.fulfill({
@@ -196,17 +230,49 @@ test('uygulaması kurulu olmayan hesap: kurulum bağlantısı form indirmeden g�
   await page.goto('/bildirimler');
   await loadedMain(page);
   await page.waitForLoadState('networkidle');
-  await page.route(CHUNKS, (route) => route.abort());
-  await page
-    .getByRole('button', { name: tr.notifications.markAllRead, exact: true })
-    .press('Enter');
+  const button = page.getByRole('button', { name: tr.notifications.markAllRead, exact: true });
   const dialog = page.getByRole('dialog', { name: S.setupTitle, exact: true });
-  await expect(dialog.getByRole('link', { name: S.setup, exact: true })).toHaveAttribute(
-    'href',
-    /\/ayarlar\/guvenlik$/,
-  );
+  return { button, dialog, link: dialog.getByRole('link', { name: S.setup, exact: true }) };
+}
+
+test('uygulaması kurulu olmayan hesap: kurulum bağlantısı form indirmeden görünür', async ({
+  page,
+  context,
+}) => {
+  const { button, dialog, link } = await openSetup(page, context);
+  await page.route(CHUNKS, (route) => route.abort());
+  await button.press('Enter');
+  await expect(link).toHaveAttribute('href', /\/ayarlar\/guvenlik$/);
   await expect(dialog.getByRole('alert')).toHaveCount(0);
   await dialog.getByRole('button', { name: S.cancel, exact: true }).click();
   await expect(dialog).toHaveCount(0);
   await expect(page.locator('main').getByRole('alert')).toContainText(tr.errors.authz.mfa_required);
+  await expect(button).toBeFocused();
+});
+
+test('kurulum bağlantısı pencereyi kapatır; odak yeni sayfada, açan düğmede değil', async ({
+  page,
+  context,
+}) => {
+  const { button, dialog, link } = await openSetup(page, context);
+  await button.press('Enter');
+  await link.press('Enter');
+  await expect(page).toHaveURL(/\/ayarlar\/guvenlik$/);
+  // Önceki sayfa DOM'da gizli durur.
+  await expect(page.locator('main#main:not([aria-busy="true"]):visible')).toBeVisible();
+  await expect(dialog).toHaveCount(0);
+  // Sıradan bir bağlantıyla gelinmiş gibi: odak belgenin başında, ilk durak "İçeriğe geç".
+  expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('BODY');
+  await page.keyboard.press('Tab');
+  await expect(
+    page.getByRole('link', { name: tr.common.skipToContent, exact: true }),
+  ).toBeFocused();
+
+  // Bekleyen istek "doğrulanmadı" ile bitti: geri gelince hata yerinde, düğme basılabilir.
+  await page.goBack();
+  await expect(page.locator('main:visible').getByRole('alert')).toContainText(
+    tr.errors.authz.mfa_required,
+  );
+  await expect(button).not.toHaveAttribute('aria-disabled', 'true');
+  await expect(dialog).toHaveCount(0);
 });
