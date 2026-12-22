@@ -2,9 +2,13 @@
 
 import { useEffect, useRef, useState } from 'react';
 
+import { sessionAlive } from '@/lib/api/session-alive';
+
 import type { ConversationSurface } from './api';
 import {
   LIVE_MAX_FAILURES,
+  LIVE_SESSION_ENDED,
+  LIVE_STABLE_MS,
   LIVE_STOP_CODES,
   type LiveSignal,
   liveUrl,
@@ -25,7 +29,8 @@ type Handlers = {
 /**
  * Konuşma sinyalinin WebSocket'i (BE-162b, WEB-056; kurallar `live.ts`). `enabled` iken (sekme görünür) tek bağlantı
  * açar: kişi başı en çok 3 eşzamanlı bağlantı var, gizli sekme bağlantı tutmaz. Kopunca üstel geri çekilmeyle yeniden
- * bağlanır; 4401/4403/1008'de ya da üst üste başarısız el sıkışmalarda bırakır. `connected` false iken çağıran yoklama
+ * bağlanır; 4403/1008'de ya da üst üste başarısız el sıkışmalarda bırakır. 4401'de oturum denetlenir, açıksa bir kez
+ * yeniden bağlanır (WEB-208). `connected` false iken çağıran yoklama
  * yedeğini çalıştırır. Çevrimiçi olununca beklemeden yeniden dener. Sinyal ve hata loglanmaz.
  */
 export function useConversationLive(
@@ -51,15 +56,28 @@ export function useConversationLive(
     let opened = false;
     let stopped = false;
     let halted = false;
+    let renewed = false;
+
+    /** 4401: oturum açıksa yeni çerezle bir kez yeniden bağlan; denetim sürerken başka bağlantı açılmaz. */
+    const renew = async (openedAt: number) => {
+      halted = true;
+      if (renewed && Date.now() - openedAt < LIVE_STABLE_MS) return;
+      renewed = true;
+      if (!(await sessionAlive()) || stopped) return;
+      halted = false;
+      connect();
+    };
 
     const connect = () => {
       timer = undefined;
       if (stopped || halted) return;
       let open = false;
+      let openedAt = Date.now();
       const ws = new WebSocket(url);
       socket = ws;
       ws.onopen = () => {
         open = true;
+        openedAt = Date.now();
         attempt = 0;
         failures = 0;
         setConnected(true);
@@ -74,6 +92,10 @@ export function useConversationLive(
         if (socket === ws) socket = undefined;
         setConnected(false);
         if (stopped) return;
+        if (event.code === LIVE_SESSION_ENDED) {
+          void renew(openedAt);
+          return;
+        }
         if (LIVE_STOP_CODES.has(event.code)) {
           halted = true;
           return;

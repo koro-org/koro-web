@@ -10,6 +10,9 @@ import { listMySecurityEvents } from '@/lib/api/generated/endpoints/audit/audit'
 import type { SecurityEventDTO, SecurityEventList } from '@/lib/api/generated/model';
 import { useCursorPages } from '@/lib/api/cursor-pages';
 
+/** Yeni girişin kapattığı eski oturum (BE-307): kod "çıkış" kodudur ama kişi çıkış yapmadı. */
+const SESSION_REPLACED = 'session_replaced';
+
 /**
  * Hesabımın güvenlik olayları (`listMySecurityEvents`): giriş, parola, oturum, MFA, rıza olayları; hesaba yapılan
  * reddedilmiş girişler (kim yaptıysa; ardışık aynı nedenli denemeler tek satır) ve destek ekibinin acil erişimleri
@@ -39,7 +42,9 @@ export function SecurityEvents({ first }: { first: SecurityEventList }) {
             <p>
               <time dateTime={e.occurred_at}>{when(e.occurred_at)}</time>
               {' · '}
-              {actionName(e.action) ?? <ActionCode action={e.action} />}
+              {e.reason === SESSION_REPLACED
+                ? t('sessionReplaced')
+                : (actionName(e.action) ?? <ActionCode action={e.action} />)}
               {' · '}
               {t(`outcomes.${e.outcome}`)}
             </p>

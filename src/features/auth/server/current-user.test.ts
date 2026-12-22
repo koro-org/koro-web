@@ -10,8 +10,10 @@ const redirect = vi.fn((_: unknown): never => {
 vi.mock('@/lib/api/server', async () => ({
   ...(await vi.importActual<typeof import('@/lib/api/http')>('@/lib/api/http')),
   serverFetch: (...args: unknown[]) => serverFetch(...args),
+  sessionCookieTrace: async () => undefined,
 }));
 vi.mock('@/i18n/navigation', () => ({ redirect: (arg: unknown) => redirect(arg) }));
+vi.mock('next/headers', () => ({ headers: async () => new Headers() }));
 vi.mock('next-intl/server', () => ({ getLocale: async () => 'en' }));
 
 const { getCurrentUser } = await import('./current-user');

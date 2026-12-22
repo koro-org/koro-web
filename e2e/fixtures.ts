@@ -28,6 +28,7 @@ import { getQuoteOrderMockHandler } from '@/lib/api/generated/endpoints/orders/o
 import {
   getGetMeMockHandler,
   getGetMeResponseMock,
+  getListMySessionsMockHandler,
   getVerifyPasswordResetSmsCodeMockHandler,
 } from '@/lib/api/generated/endpoints/identity/identity.msw';
 import {
@@ -182,6 +183,23 @@ faker.seed(20261102);
 /** Platform rolsüz okurun oturum değeri (WEB-065; `e2e/test.ts` `PLAIN_SESSION`). */
 const PLAIN_SESSION_VALUE = 'e2e-rolsuz';
 export const DPO_SESSION_VALUE = 'e2e-dpo';
+
+/** Yalnız bu oturumu açık okur (WEB-208): "diğer oturumların hepsini kapat" düğmesi yok. */
+export const SINGLE_SESSION_VALUE = 'e2e-tek-oturum';
+
+const session = (n: number, current: boolean, device_label: string) => ({
+  session_id: `0192f0a4-5e55-7000-8000-00000000000${n}`,
+  client_kind: n === 3 ? ('mobile' as const) : ('web' as const),
+  current,
+  device_label,
+  created_at: NOW,
+  last_seen_at: NOW,
+});
+const MY_SESSIONS = [
+  session(1, true, 'Chrome, macOS'),
+  session(2, false, 'Firefox, Windows'),
+  session(3, false, 'Koro, Android'),
+];
 
 const ME = getGetMeResponseMock({
   user_id: '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7c09',
@@ -2118,6 +2136,10 @@ export const fixtureHandlers = [
         : MESSAGE_REPORT,
   ),
   getAdminGetReportedMessagesMockHandler(REPORTED_MESSAGES),
+  getListMySessionsMockHandler(({ request }) => ({
+    items: hasSession(request, SINGLE_SESSION_VALUE) ? MY_SESSIONS.slice(0, 1) : MY_SESSIONS,
+    next_cursor: undefined,
+  })),
   getGetMeMockHandler(({ request }) => {
     const cookie = request.headers.get('cookie');
     if (cookie?.includes(`=${PLAIN_SESSION_VALUE}`)) return { ...ME, platform_roles: [] };

@@ -78,6 +78,7 @@ const confirmSchema = z.object({
 
 function MfaEnroll({ onCodes }: { onCodes: (codes: string[]) => void }) {
   const t = useTranslations('security.mfa');
+  const tSecurity = useTranslations('security');
   const passwordLabels = useReauthLabels('password');
   const guard = useStepUpGuard();
   const [secret, setSecret] = useState<Secret | null>(null);
@@ -115,6 +116,7 @@ function MfaEnroll({ onCodes }: { onCodes: (codes: string[]) => void }) {
         {t('secretLabel')} <code translate="no">{groupSecret(secret.secret)}</code>
       </p>
       <p>{t('secretOnce')}</p>
+      <p>{tSecurity('secondStepNote')}</p>
       <ApiForm
         id="mfa-confirm"
         form={confirmForm}
@@ -162,6 +164,7 @@ const disableSchema = z.object({ reauth: reauthSchema(DisableTotpBody.shape.reau
 
 function RegenerateCodes({ onCodes }: { onCodes: (codes: string[]) => void }) {
   const t = useTranslations('security.mfa');
+  const tSecurity = useTranslations('security');
   const totpLabels = useReauthLabels('totp');
   const guard = useStepUpGuard();
   const form = useApiForm(regenerateSchema, { reauth: EMPTY_REAUTH });
@@ -169,6 +172,7 @@ function RegenerateCodes({ onCodes }: { onCodes: (codes: string[]) => void }) {
     <SectionCard aria-labelledby="mfa-regenerate-title">
       <h3 id="mfa-regenerate-title">{t('regenerateTitle')}</h3>
       <p>{t('regenerateIntro')}</p>
+      <p>{tSecurity('secondStepNote')}</p>
       <ApiForm
         id="mfa-regenerate"
         form={form}
@@ -188,6 +192,7 @@ function RegenerateCodes({ onCodes }: { onCodes: (codes: string[]) => void }) {
 
 function DisableMfa({ onDisabled }: { onDisabled: () => void }) {
   const t = useTranslations('security.mfa');
+  const tSecurity = useTranslations('security');
   const totpLabels = useReauthLabels('totp');
   const guard = useStepUpGuard();
   const form = useApiForm(disableSchema, { reauth: EMPTY_REAUTH });
@@ -195,6 +200,7 @@ function DisableMfa({ onDisabled }: { onDisabled: () => void }) {
     <SectionCard aria-labelledby="mfa-disable-title">
       <h3 id="mfa-disable-title">{t('disableTitle')}</h3>
       <p>{t('disableIntro')}</p>
+      <p>{tSecurity('secondStepNote')}</p>
       <ApiForm
         id="mfa-disable"
         form={form}

@@ -105,34 +105,37 @@ export function PhoneSection({
       )}
       {phone ? (
         <>
-          <ToggleSection label={t('change')}>
-            {(close) => (
-              <PhoneVerification
-                reauth={reauth}
-                title={t('change')}
-                smsMfaEnabled={phone.sms_mfa_enabled}
-                onCancel={close}
-                // Aynı numara yeniden doğrulanırsa tercih değişmez; yanıt söyler.
-                onVerified={(result) =>
-                  changed(
-                    phone.sms_reset_enabled && !result.sms_reset_enabled
-                      ? 'verifiedResetOff'
-                      : 'verified',
-                  )
-                }
-              />
-            )}
-          </ToggleSection>
-          <ToggleSection label={t('remove.open')}>
-            {(close) => (
-              <RemovePhone
-                reauth={reauth}
-                smsMfaEnabled={phone.sms_mfa_enabled}
-                onCancel={close}
-                onRemoved={() => changed('removed')}
-              />
-            )}
-          </ToggleSection>
+          {/* Açılan form kartı bütün satırı kaplar; alttaki kartla boşluk kabındır. */}
+          <div className="mb-6 flex flex-wrap gap-3 [&>section]:mb-0 [&>section]:min-w-0 [&>section]:basis-full [&>section+section]:mt-3">
+            <ToggleSection label={t('change')}>
+              {(close) => (
+                <PhoneVerification
+                  reauth={reauth}
+                  title={t('change')}
+                  smsMfaEnabled={phone.sms_mfa_enabled}
+                  onCancel={close}
+                  // Aynı numara yeniden doğrulanırsa tercih değişmez; yanıt söyler.
+                  onVerified={(result) =>
+                    changed(
+                      phone.sms_reset_enabled && !result.sms_reset_enabled
+                        ? 'verifiedResetOff'
+                        : 'verified',
+                    )
+                  }
+                />
+              )}
+            </ToggleSection>
+            <ToggleSection label={t('remove.open')}>
+              {(close) => (
+                <RemovePhone
+                  reauth={reauth}
+                  smsMfaEnabled={phone.sms_mfa_enabled}
+                  onCancel={close}
+                  onRemoved={() => changed('removed')}
+                />
+              )}
+            </ToggleSection>
+          </div>
           <SmsMfa
             key={String(phone.sms_mfa_enabled)}
             enabled={phone.sms_mfa_enabled}
@@ -183,6 +186,7 @@ function PhoneVerification({
   onCancel?: () => void;
 }) {
   const t = useTranslations('security.phone');
+  const tSecurity = useTranslations('security');
   const reauthLabels = useReauthLabels(reauth);
   const guard = useStepUpGuard();
   const cooldown = useCooldown();
@@ -205,6 +209,7 @@ function PhoneVerification({
     return (
       <SectionCard aria-labelledby="phone-start-title">
         <h3 id="phone-start-title">{title}</h3>
+        {smsMfaEnabled ? <p>{tSecurity('secondStepNote')}</p> : null}
         <ApiForm
           id="phone-start"
           form={startForm}
@@ -317,6 +322,7 @@ function RemovePhone({
   onRemoved: () => void;
 }) {
   const t = useTranslations('security.phone.remove');
+  const tSecurity = useTranslations('security');
   const reauthLabels = useReauthLabels(reauth);
   const guard = useStepUpGuard();
   const phoneCode = usePhoneCodeRule(reauth, smsMfaEnabled);
@@ -330,6 +336,7 @@ function RemovePhone({
         {t('title')}
       </h3>
       <p>{t('intro')}</p>
+      {smsMfaEnabled ? <p>{tSecurity('secondStepNote')}</p> : null}
       <ApiForm
         id="phone-remove"
         form={form}
@@ -369,6 +376,7 @@ function SmsMfa({
   onChanged: (enabled: boolean) => void;
 }) {
   const t = useTranslations('security.smsMfa');
+  const tSecurity = useTranslations('security');
   const reauthLabels = useReauthLabels(reauth);
   const guard = useStepUpGuard();
   const phoneCode = usePhoneCodeRule(reauth, enabled);
@@ -382,6 +390,7 @@ function SmsMfa({
       <p>{enabled ? t('statusOn') : t('statusOff')}</p>
       <p>{t('risk')}</p>
       {!enabled && resetEnabled ? <p>{t('resetWarning')}</p> : null}
+      <p>{tSecurity('secondStepNote')}</p>
       <ApiForm
         id="sms-mfa"
         form={form}

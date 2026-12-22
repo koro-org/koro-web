@@ -1,5 +1,7 @@
 import 'server-only';
 
+import { createHash } from 'node:crypto';
+
 import { headers as nextHeaders } from 'next/headers';
 
 import { stripDocumentMark } from '../html-limited-bots';
@@ -149,4 +151,17 @@ export function carriesSession(incoming: HeaderSource | null): boolean {
  */
 export async function hasSessionCookie(): Promise<boolean> {
   return carriesSession(await nextHeaders());
+}
+
+/**
+ * Gelen isteğin oturum çerezinin kısa, geri çevrilemez izi; çerez yoksa `undefined`. Yalnız "aynı çerez mi" sorusu için
+ * (401'den sonra oturum denetimi, `features/auth/server/session-check.ts`, WEB-208): kimlik yerine geçmez.
+ */
+export async function sessionCookieTrace(): Promise<string | undefined> {
+  const session = readSessionCookie((await nextHeaders()).get('cookie'));
+  if (!session) return undefined;
+  return createHash('sha256')
+    .update(`koro-web/oturum-denetimi:${session}`)
+    .digest('base64url')
+    .slice(0, 12);
 }

@@ -3217,6 +3217,7 @@
       "totpCode": "Doğrulama kodu",
       "totpHint": "Kimlik doğrulama uygulamandaki 6 haneli kod (kurtarma kodu kabul edilmez)."
     },
+    "secondStepNote": "Bu işlem diğer cihazlardaki oturumlarını kapatır.",
     "mfa": {
       "title": "İki adımlı doğrulama",
       "statusOn": "İki adımlı doğrulama açık.",
@@ -3317,7 +3318,13 @@
       "lastSeenAt": "Son etkinlik:",
       "currentHint": "Bu oturumu kapatmak için çıkış yap.",
       "revoke": "Oturumu kapat",
-      "revokeConfirm": "Bu oturum kapatılsın mı?"
+      "revokeConfirm": "Bu oturum kapatılsın mı?",
+      "revokeOthers": "Diğer oturumların hepsini kapat",
+      "revokeOthersTitle": "Diğer oturumların kapatılsın mı?",
+      "revokeOthersIntro": "Diğer cihaz ve tarayıcılardaki oturumların kapanır. Bu oturum açık kalır.",
+      "revokeOthersSubmit": "Hepsini kapat",
+      "revokeOthersCancel": "Vazgeç",
+      "revokeOthersDone": "Diğer oturumların kapatıldı."
     },
     "events": {
       "title": "Güvenlik geçmişi",
@@ -3328,6 +3335,7 @@
         "failure": "başarısız"
       },
       "breakGlass": "Koro destek ekibi verilerine erişti. Gerekçe:",
+      "sessionReplaced": "Oturum kapandı",
       "reason": "Neden:",
       "attempts": "{count, plural, other {# deneme}}",
       "firstAttempt": "İlki:",
@@ -3337,7 +3345,8 @@
         "invalid_mfa_code": "yanlış doğrulama kodu",
         "invalid_sms_code": "yanlış SMS kodu",
         "reauth_failed": "yeniden doğrulama başarısız",
-        "email_not_verified": "e-posta doğrulanmamış"
+        "email_not_verified": "e-posta doğrulanmamış",
+        "session_replaced": "yeni girişte kapandı"
       }
     }
   },
@@ -6021,6 +6030,7 @@
       "identity_session_create": "Giriş",
       "identity_session_delete_current": "Çıkış",
       "identity_session_list_own": "Kendi oturumlarını görüntüleme",
+      "identity_session_revoke_others": "Diğer oturumları kapatma",
       "identity_session_revoke_own": "Oturum kapatma",
       "identity_sms_mfa_disable": "SMS ile iki adımlı girişi kapatma",
       "identity_sms_mfa_enable": "SMS ile iki adımlı girişi açma",

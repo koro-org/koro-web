@@ -10,8 +10,11 @@ const redirect = vi.fn((_: unknown): never => {
 vi.mock('@/lib/api/server', async () => ({
   ...(await vi.importActual<typeof import('@/lib/api/http')>('@/lib/api/http')),
   serverFetch: (...args: unknown[]) => serverFetch(...args),
+  sessionCookieTrace: async () => (incoming.headers.has('cookie') ? 'iz0123456789' : undefined),
 }));
 vi.mock('@/i18n/navigation', () => ({ redirect: (arg: unknown) => redirect(arg) }));
+const incoming = vi.hoisted(() => ({ headers: new Headers() }));
+vi.mock('next/headers', () => ({ headers: async () => incoming.headers }));
 vi.mock('next-intl/server', () => ({ getLocale: async () => 'tr' }));
 
 const { fetchMine, fetchMineVersioned } = await import('./fetch');
@@ -21,6 +24,7 @@ type R = { status: 200; data: { ok: boolean } } | { status: 404; data: unknown }
 beforeEach(() => {
   serverFetch.mockReset();
   redirect.mockClear();
+  incoming.headers = new Headers();
 });
 
 describe('fetchMine', () => {
@@ -54,6 +58,21 @@ describe('fetchMine', () => {
 
     serverFetch.mockRejectedValue(new ApiError(503, { code: 'unavailable' }));
     await expect(fetchMine<R>('/x', { missing: [404] })).rejects.toMatchObject({ status: 503 });
+  });
+
+  it('401 ve sayfanın adresi biliniyorsa girişten önce oturum denetimine (WEB-208)', async () => {
+    incoming.headers = new Headers({
+      cookie: '__Host-koro_session=tok',
+      'x-koro-page-path': '/ayarlar/guvenlik',
+    });
+    serverFetch.mockRejectedValue(new ApiError(401, { code: 'unauthenticated' }));
+    await expect(fetchMine<R>('/x')).rejects.toThrow('NEXT_REDIRECT');
+    expect(redirect).toHaveBeenCalledWith({
+      href: expect.stringMatching(
+        /^\/oturum-denetimi\?next=%2Fayarlar%2Fguvenlik&iz=iz0123456789$/,
+      ),
+      locale: 'tr',
+    });
   });
 
   it('missing Go sorun kodu da olabilir: yalnız o kod null, aynı durumlu başka hata fırlar', async () => {

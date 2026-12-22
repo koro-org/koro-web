@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { http, HttpResponse } from 'msw';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { meLive, orgLive } from '@/test/live';
@@ -86,6 +87,60 @@ describe('useConversationLive (BE-162b)', () => {
     await waitFor(() => expect(connections).toBe(2), { timeout: 3_000 });
     await waitFor(() => expect(onReconnect).toHaveBeenCalledTimes(1));
     expect(await screen.findByText('bağlı')).toBeTruthy();
+  });
+
+  /** Go'nun 4401'i: ilk `ended` bağlantı açılınca kapanır; oturum denetimi `session` durumunu verir. */
+  function sessionEnds(ended: number, session: number) {
+    const seen = { connections: 0, probes: 0 };
+    server.use(
+      meLive.addEventListener('connection', ({ client }) => {
+        seen.connections += 1;
+        if (seen.connections <= ended) setTimeout(() => client.close(4401, 'unauthenticated'), 20);
+      }),
+      http.get('*/api/v1/me', () => {
+        seen.probes += 1;
+        return new HttpResponse(null, { status: session });
+      }),
+    );
+    return seen;
+  }
+
+  it('4401: çerez yenilenmiş, oturum açıksa bir kez yeniden bağlanır ve kaçanları okutur (WEB-208)', async () => {
+    const seen = sessionEnds(1, 200);
+    const onReconnect = vi.fn();
+    render(<Probe surface={{ kind: 'me' }} onSignal={vi.fn()} onReconnect={onReconnect} />);
+    await waitFor(() => expect(onReconnect).toHaveBeenCalledTimes(1), { timeout: 3_000 });
+    expect(await screen.findByText('bağlı')).toBeTruthy();
+    expect(seen).toEqual({ connections: 2, probes: 1 });
+  });
+
+  it('4401: oturum kapanmışsa yeniden bağlanmaz', async () => {
+    const seen = sessionEnds(Infinity, 401);
+    render(<Probe surface={{ kind: 'me' }} onSignal={vi.fn()} />);
+    await waitFor(() => expect(seen.probes).toBe(1));
+    await new Promise((resolve) => setTimeout(resolve, 900));
+    expect(seen).toEqual({ connections: 1, probes: 1 });
+    expect(screen.getByText('bağlı değil')).toBeTruthy();
+  });
+
+  it('4401 sürerse döngü yok: tek yeniden bağlanmadan sonra bırakır', async () => {
+    const seen = sessionEnds(Infinity, 200);
+    render(<Probe surface={{ kind: 'me' }} onSignal={vi.fn()} />);
+    await waitFor(() => expect(seen.connections).toBe(2), { timeout: 3_000 });
+    await new Promise((resolve) => setTimeout(resolve, 900));
+    expect(seen).toEqual({ connections: 2, probes: 1 });
+    expect(screen.getByText('bağlı değil')).toBeTruthy();
+  });
+
+  it('denetim sürerken sekme gizlenirse yeniden bağlanmaz', async () => {
+    const seen = sessionEnds(1, 200);
+    const { rerender } = render(<Probe surface={{ kind: 'me' }} onSignal={vi.fn()} />);
+    await screen.findByText('bağlı');
+    await screen.findByText('bağlı değil');
+    rerender(<Probe surface={{ kind: 'me' }} enabled={false} onSignal={vi.fn()} />);
+    await waitFor(() => expect(seen.probes).toBe(1));
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(seen.connections).toBe(1);
   });
 
   it('kapalıyken (gizli sekme) bağlanmaz; kapanınca bağlantı kapanır', async () => {

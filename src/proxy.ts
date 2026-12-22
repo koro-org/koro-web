@@ -4,7 +4,7 @@ import { type NextRequest, NextResponse } from 'next/server';
 import { INSTAGRAM_PAGE_HEADERS, instagramQueryHash } from './features/instagram/proxy-rules';
 import { oneClickRewritePath } from './features/unsubscribe/link';
 import { localePrefix, routing } from './i18n/routing';
-import { isProtectedPath, LOGIN_PATH } from './lib/routes';
+import { isProtectedPath, LOGIN_PATH, PAGE_PATH_HEADER } from './lib/routes';
 import { appLinkRedirect } from './lib/app-links';
 import { isDocumentRequest, markDocumentRequest } from './lib/html-limited-bots';
 import {
@@ -39,6 +39,8 @@ import { readSessionCookie } from './lib/session';
  * 8. Belge isteği işareti (WEB-185; `lib/html-limited-bots.ts`): GET/HEAD belge isteğinin (istemci gezinmesi ya da
  *    prefetch değil) User-Agent'ına `KoroDocumentRender` eklenir; Next boş prerender kabuğunu atlar, `notFound()`
  *    gerçek 404 döner.
+ * 9. Sayfanın dil öneksiz adresi istek başlığında (`PAGE_PATH_HEADER`, WEB-208): Go 401 verirse sunucu okuması oturum
+ *    denetiminden sonra dönülecek yeri bilir. İstemcinin gönderdiği değerin üstüne yazılır.
  * Giriş sayfasından "cookie var → panele" yönlendirmesi bilerek yok: süresi dolmuş cookie döngü yaratır.
  */
 const intl = createIntlMiddleware(routing);
@@ -128,6 +130,7 @@ export function proxy(request: NextRequest): NextResponse {
   // next-intl, gelen istek başlıklarını kopyalayıp Next'e iletir; nonce render'a böyle ulaşır.
   request.headers.set('x-nonce', nonce);
   request.headers.set('content-security-policy', csp);
+  request.headers.set(PAGE_PATH_HEADER, `${path}${request.nextUrl.search}`);
   // Belge isteği boş prerender kabuğunu atlar: `notFound()`/`permanentRedirect()` gerçek 404/308 olur (WEB-185).
   if (isDocumentRequest(request.method, request.headers)) markDocumentRequest(request.headers);
 

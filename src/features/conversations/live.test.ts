@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { LIVE_STOP_CODES, livePath, liveUrl, parseLiveSignal, reconnectDelay } from './live';
+import {
+  LIVE_SESSION_ENDED,
+  LIVE_STOP_CODES,
+  livePath,
+  liveUrl,
+  parseLiveSignal,
+  reconnectDelay,
+} from './live';
 
 const ORG = '0192f0a4-0000-7000-8000-0000000000a1';
 const C = '0192f0a4-0000-7000-8000-0000000000c1';
@@ -60,8 +67,9 @@ describe('yeniden bağlanma', () => {
     expect(reconnectDelay(5000, () => 1)).toBe(60_000);
   });
 
-  it('4401 (oturum), 4403 (yetki) ve 1008 (kural) yeniden denenmez', () => {
-    expect([...LIVE_STOP_CODES].sort()).toEqual([1008, 4401, 4403]);
+  it('4403 (yetki) ve 1008 (kural) yeniden denenmez; 4401 önce oturum denetler (WEB-208)', () => {
+    expect([...LIVE_STOP_CODES].sort()).toEqual([1008, 4403]);
+    expect(LIVE_SESSION_ENDED).toBe(4401);
     expect(LIVE_STOP_CODES.has(1006)).toBe(false);
     expect(LIVE_STOP_CODES.has(1001)).toBe(false);
   });
