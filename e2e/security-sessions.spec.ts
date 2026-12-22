@@ -87,7 +87,7 @@ test.describe('diğer oturumların hepsini kapat', () => {
 });
 
 /**
- * Yarış zamana bırakılmaz: Go'nun yanıtı bekletilir (`/__fixtures/hold`), istek eski çerezle yola çıkınca çerez
+ * Yarış zamana bırakılmaz: Go'nun yanıtı bekletilir (`/__fixtures/hold`), istek eski çerezle Go'ya varınca çerez
  * değişir, eski oturum biter ve yanıt bırakılır. Çerez depoda olmalı (`signedIn` başlığı yönlendirmede gitmez).
  */
 test.describe('eski çerezle yola çıkmış sayfa isteği', () => {
@@ -115,6 +115,11 @@ test.describe('eski çerezle yola çıkmış sayfa isteği', () => {
       });
       const started = start();
       await sent;
+      // Çerezi tarayıcı istek duyurulduktan sonra ekler: araya giren yeni çerez yarışı yok eder (WEB-226). Eski çerezin
+      // gittiği, istek Go'da beklerken kesindir.
+      await expect
+        .poll(async () => (await fixture('GET', `hold/${old!.value}`)).json(), 'Go’da bekleyen')
+        .toBeGreaterThan(0);
       if (renewed) await setSession(context, renewed);
       await fixture('PUT', `end-session/${old!.value}`);
       await fixture('DELETE', `hold/${old!.value}`);

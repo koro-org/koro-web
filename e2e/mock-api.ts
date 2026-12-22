@@ -137,9 +137,12 @@ export function adoptOrg(body: unknown, path: string): unknown {
 /**
  * Bekletilen istekler (WEB-199): `PUT /__fixtures/hold/<anahtar>?path=<parça>` sonrası adresinde ya da çerezinde anahtar
  * geçen ve yolu parçayı içeren istek, `DELETE` gelene dek yanıtsız kalır ("Go yavaş" hâli, süre tahmini yok). Sıraya
- * girmeden beklenir: başka testlerin istekleri durmaz.
+ * girmeden beklenir: başka testlerin istekleri durmaz. `GET` beklemeye giren istek sayısını verir (WEB-226).
  */
-const holds = new Map<string, { path: string; released: Promise<void>; release: () => void }>();
+const holds = new Map<
+  string,
+  { path: string; waiting: number; released: Promise<void>; release: () => void }
+>();
 
 /**
  * Biten oturumlar (WEB-208): `PUT /__fixtures/end-session/<anahtar>` sonrası çerezinde anahtar geçen istek 401 alır
@@ -169,9 +172,17 @@ const UNAUTHENTICATED = {
   }),
 };
 
+const HOLD_PATH = /^\/__fixtures\/hold\/([\w-]+)$/;
+
+/** `GET /__fixtures/hold/<anahtar>` değilse `undefined`. */
+function heldCount(request: Request): number | undefined {
+  const key = HOLD_PATH.exec(new URL(request.url).pathname)?.[1];
+  return key && request.method === 'GET' ? (holds.get(key)?.waiting ?? 0) : undefined;
+}
+
 function controlHold(request: Request): boolean {
   const url = new URL(request.url);
-  const key = /^\/__fixtures\/hold\/([\w-]+)$/.exec(url.pathname)?.[1];
+  const key = HOLD_PATH.exec(url.pathname)?.[1];
   if (!key) return false;
   holds.get(key)?.release();
   holds.delete(key);
@@ -179,6 +190,7 @@ function controlHold(request: Request): boolean {
     const { promise, resolve } = Promise.withResolvers<void>();
     holds.set(key, {
       path: url.searchParams.get('path') ?? '',
+      waiting: 0,
       released: promise,
       release: resolve,
     });
@@ -189,9 +201,10 @@ function controlHold(request: Request): boolean {
 async function waitWhileHeld(request: Request) {
   const url = new URL(request.url);
   const cookie = request.headers.get('cookie') ?? '';
-  for (const [key, { path, released }] of holds) {
-    if ((url.search.includes(key) || cookie.includes(key)) && url.pathname.includes(path)) {
-      await released;
+  for (const [key, hold] of holds) {
+    if ((url.search.includes(key) || cookie.includes(key)) && url.pathname.includes(hold.path)) {
+      hold.waiting += 1;
+      await hold.released;
     }
   }
 }
@@ -260,6 +273,11 @@ export function startMockApi(
         ),
         body: req.method === 'GET' || req.method === 'HEAD' ? undefined : body,
       });
+      const held = heldCount(request);
+      if (held !== undefined) {
+        res.writeHead(200, { 'content-type': 'application/json' }).end(String(held));
+        return;
+      }
       if (controlHold(request) || controlEndedSession(request)) {
         res.writeHead(204).end();
         return;
