@@ -38,6 +38,8 @@ async function settle(page: Page) {
 
 async function expectNoAxeViolations(page: Page, label: string) {
   await settle(page);
+  // İstemci gezinmesinde Next sayfa başlığını gövdeden sonra gönderebilir; arada `<title>` yoktur.
+  await expect(page).toHaveTitle(/\S/);
   // Kabuğun kurum seçicisi geniş ekranda `label-content-name-mismatch` veriyor (WEB-186 bulgusu, kapsam dışı).
   const { violations } = await new AxeBuilder({ page })
     .exclude('[data-slot="popover-trigger"].min-h-10')
