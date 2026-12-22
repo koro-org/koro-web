@@ -48,6 +48,19 @@ const fieldId = (name: string) => `liste-${name}`;
 const listeAramaGirdisiClass =
   'h-12 w-full rounded-full border-[1.5px] border-input bg-card pr-4 pl-12 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-search-cancel-button]:hidden';
 
+const formSinifi = {
+  satir: cn(
+    'mb-6 grid min-w-0 grid-cols-2 items-center gap-2',
+    'sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:gap-x-3',
+    'lg:grid-cols-[minmax(0,1.5fr)_minmax(180px,1fr)_minmax(180px,1fr)_auto] lg:gap-3',
+  ),
+  cip: 'mb-8 flex min-w-0 flex-col gap-3',
+} as const;
+const satirAramaSinifi = 'col-span-2 sm:col-span-3 lg:col-span-1';
+const satirSonucSinifi =
+  'col-span-2 m-0 justify-self-end text-sm leading-5 font-semibold whitespace-nowrap text-muted-foreground tabular-nums sm:col-span-1 lg:pl-2';
+const cipAramaSatiriSinifi = 'flex min-w-0 flex-col gap-3 md:flex-row md:items-center';
+
 function AramaAlani({
   search,
   submit,
@@ -134,15 +147,7 @@ export async function ListeFiltresi({
       method="get"
       role="search"
       aria-label={search.label}
-      className={
-        satir
-          ? cn(
-              'mb-6 grid min-w-0 grid-cols-2 items-center gap-2',
-              'sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:gap-x-3',
-              'lg:grid-cols-[minmax(0,1.5fr)_minmax(180px,1fr)_minmax(180px,1fr)_auto] lg:gap-3',
-            )
-          : 'mb-8 flex min-w-0 flex-col gap-3'
-      }
+      className={formSinifi[duzen]}
     >
       {satir ? (
         <>
@@ -151,7 +156,7 @@ export async function ListeFiltresi({
             key={anahtar}
             search={search}
             submit={t('submit')}
-            className="col-span-2 sm:col-span-3 lg:col-span-1"
+            className={satirAramaSinifi}
           />
           {groups.map((group) => (
             <div key={group.name} className="relative min-w-0">
@@ -179,10 +184,7 @@ export async function ListeFiltresi({
               />
             </div>
           ))}
-          <p
-            aria-live="polite"
-            className="col-span-2 m-0 justify-self-end text-sm leading-5 font-semibold whitespace-nowrap text-muted-foreground tabular-nums sm:col-span-1 lg:pl-2"
-          >
+          <p aria-live="polite" className={satirSonucSinifi}>
             {sonuc}
           </p>
         </>
@@ -197,7 +199,7 @@ export async function ListeFiltresi({
               <input key={group.name} type="hidden" name={group.name} value={group.value} />
             ) : null,
           )}
-          <div className="flex min-w-0 flex-col gap-3 md:flex-row md:items-center">
+          <div className={cipAramaSatiriSinifi}>
             <AramaAlani search={search} submit={t('submit')} className="max-w-130" />
             {selector}
           </div>
@@ -254,5 +256,36 @@ export async function ListeFiltresi({
         </>
       )}
     </form>
+  );
+}
+
+const iskeletAlaniSinifi = 'block w-full rounded-full border-[1.5px] border-input bg-card';
+
+/**
+ * Süzgecin yükleniyor hâli (WEB-211): aynı ızgarada boş alanlar, aynı yükseklik; liste gelince kartlar yerinden
+ * oynamaz. Süstür (`aria-hidden`): seçenekler (üniversiteler, şehirler) Go'dan gelir, o ana dek alan etkin değildir.
+ * `cip`: arama + sektör seçici, altında şehir süzgeci.
+ */
+export function ListeFiltresiIskeleti({ duzen }: { duzen: 'cip' | 'satir' }) {
+  return (
+    <div aria-hidden="true" data-slot="liste-filtresi-iskeleti" className={formSinifi[duzen]}>
+      {duzen === 'satir' ? (
+        <>
+          <span className={cn(iskeletAlaniSinifi, 'h-12', satirAramaSinifi)} />
+          <span className={cn(iskeletAlaniSinifi, 'h-12')} />
+          <span className={cn(iskeletAlaniSinifi, 'h-12')} />
+          {/* Sonuç sayısı satırı: ilk sayfa listenin tamamı değilse sayı yazılmaz, satır boştur. */}
+          <span className={satirSonucSinifi} />
+        </>
+      ) : (
+        <>
+          <div className={cipAramaSatiriSinifi}>
+            <span className={cn(iskeletAlaniSinifi, 'h-12 max-w-130')} />
+            <span className={cn(iskeletAlaniSinifi, 'h-11 sm:max-w-80 md:shrink-0')} />
+          </div>
+          <span className={cn(iskeletAlaniSinifi, 'h-11 max-w-60')} />
+        </>
+      )}
+    </div>
   );
 }

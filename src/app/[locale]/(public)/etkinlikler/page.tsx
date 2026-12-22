@@ -56,7 +56,12 @@ export default async function Page(props: ListPageProps) {
       <EventFilterForm filters={filters} preset={preset} locale={locale} />
       <Suspense
         key={JSON.stringify([filters, preset, count])}
-        fallback={<SectionLoading count={8} label={t('loading')} />}
+        fallback={
+          // Ajandanın uzunluğu bilinmeden altlık çizilmez (`globals.css`, WEB-211).
+          <div data-uzunluk="belirsiz">
+            <SectionLoading count={8} label={t('loading')} />
+          </div>
+        }
       >
         <Agenda now={now} filters={filters} preset={preset} count={count} />
       </Suspense>

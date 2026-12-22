@@ -1353,6 +1353,22 @@ main:not([style*='display: none']) ~ main {
 }
 
 /*
+ * Altlık içerikle birlikte görünür (WEB-211). Sayfa iskeletteyken sonucun uzunluğu bilinmez: altlık iskeletin altında
+ * çizilirse içerik gelince yukarı (kısa liste) ya da aşağı (uzun metin) sıçrar. O arada yerini korur ama çizilmez;
+ * içerik gelince doğru yerinde görünür. Gizli tutulan önceki sayfanın iskeleti (`<Activity>`) sayılmaz. JS kapalıyken
+ * iskelet hiç değişmez, altlık açık kalır.
+ */
+@media (scripting: enabled) {
+  div:has(
+      main[aria-busy='true']:not([style*='display: none'], [style*='display: none'] *),
+      main:not([style*='display: none']) > [data-uzunluk='belirsiz']
+    )
+    + footer {
+    visibility: hidden;
+  }
+}
+
+/*
  * Metin alanı olan süzgecin "Uygula" düğmesi (`SuzgecMetinGonder`, WEB-195): JS açıkken seçimler hemen uygulanır,
  * düğme yalnız uygulanacak metin varken görünür. Gizliyken de formun gönder düğmesidir (Enter) ve klavyeyle bulunur.
  * `scripting` sorgusunu tanımayan tarayıcıda hep görünür.

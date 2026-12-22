@@ -26,12 +26,14 @@ function Cizgi({
  * İskelet kart (koro-design `Iskelet` / `koro-iskelet`, WEB-107): içerik gelene kadar kartın biçimini tutar. Kapak
  * (170 px açık mavi) + başlık ve iki satır çizgisi; nabız yok (sistemin tek hareketi üç ses). Ekranda tek bir kart
  * `live` olur: kapağında canlı üç ses (`role="img"`, "Yükleniyor") ve metni (`label`, "Etkinlikler yükleniyor…");
- * öbürleri süstür (`aria-hidden`). Dönen gösterge yok.
+ * öbürleri süstür (`aria-hidden`). Dönen gösterge yok. `kapaksiz`: kapağı olmayan kartların (kulüp, şirket) iskeleti;
+ * yükseklik `className`'den, gerçek kartınki kadar (WEB-211). Canlı kartta üç ses ve metin kartı doldurur.
  */
 export function IskeletKart({
   live = false,
   label,
   liveLabel,
+  kapaksiz = false,
   className,
 }: {
   live?: boolean;
@@ -39,8 +41,10 @@ export function IskeletKart({
   label?: ReactNode;
   /** Canlı üç sesin ekran okuyucu adı ("Yükleniyor"). */
   liveLabel?: string;
+  kapaksiz?: boolean;
   className?: string;
 }) {
+  const kapak = !kapaksiz || live;
   return (
     <div
       data-slot="iskelet"
@@ -50,19 +54,33 @@ export function IskeletKart({
         className,
       )}
     >
-      <div className="flex h-[170px] flex-col items-center justify-center gap-3.5 bg-muted text-sm text-muted-foreground">
-        {live ? (
-          <>
-            <UcSes animated label={liveLabel} className="w-16" />
-            {label ? <span>{label}</span> : null}
-          </>
-        ) : null}
-      </div>
-      <div className="flex flex-col gap-3 px-6.5 pt-6 pb-7">
-        <Cizgi oran="koro-oran-80" baslik />
-        <Cizgi oran="koro-oran-60" />
-        <Cizgi oran="koro-oran-40" />
-      </div>
+      {kapak ? (
+        <div
+          className={cn(
+            'flex flex-col items-center justify-center gap-3.5 bg-muted text-sm text-muted-foreground',
+            kapaksiz ? 'h-full' : 'h-[170px]',
+          )}
+        >
+          {live ? (
+            <>
+              <UcSes animated label={liveLabel} className="w-16" />
+              {label ? <span>{label}</span> : null}
+            </>
+          ) : null}
+        </div>
+      ) : null}
+      {kapaksiz && live ? null : (
+        <div
+          className={cn(
+            'flex flex-col gap-3 px-6.5',
+            kapaksiz ? 'h-full justify-center' : 'pt-6 pb-7',
+          )}
+        >
+          <Cizgi oran="koro-oran-80" baslik />
+          <Cizgi oran="koro-oran-60" />
+          <Cizgi oran="koro-oran-40" />
+        </div>
+      )}
     </div>
   );
 }
@@ -75,6 +93,7 @@ export function IskeletListesi({
   count = 4,
   label,
   liveLabel,
+  kart,
   className,
 }: {
   count?: number;
@@ -82,13 +101,15 @@ export function IskeletListesi({
   liveLabel: string;
   /** Canlı kartın görünür metni ("Etkinlikler yükleniyor…"). */
   label?: ReactNode;
+  /** Kartın biçimi (`IskeletKart` `kapaksiz`, `className`); verilmezse kapaklı kart. */
+  kart?: { kapaksiz?: boolean; className?: string };
   className?: string;
 }) {
   return (
     <ul aria-label={liveLabel} className={cn('m-0 grid list-none gap-3 p-0', className)}>
       {Array.from({ length: count }, (_, i) => (
         <li key={i}>
-          <IskeletKart live={i === 0} label={label} liveLabel={liveLabel} />
+          <IskeletKart live={i === 0} label={label} liveLabel={liveLabel} {...kart} />
         </li>
       ))}
     </ul>
