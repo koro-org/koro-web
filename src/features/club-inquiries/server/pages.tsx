@@ -11,6 +11,7 @@ import { baglantiClassName, FiltreBos } from '@/components/koro/panel/sayfa';
 import { buttonVariants } from '@/components/ui/button';
 import { fetchMine } from '@/features/me/server/fetch';
 import { FilterNav } from '@/features/org/components/filter-nav';
+import { OrgForbidden } from '@/features/org/components/org-forbidden';
 import { enumParam, type SearchParams, STATUS_PARAM } from '@/features/org/list';
 import type { OrgContext } from '@/features/org/server/context';
 import { Link } from '@/i18n/navigation';
@@ -38,7 +39,8 @@ import { requireInquiries } from './status';
 /**
  * Yazışma sayfaları (WEB-189): şirkette Mesajlar › Kulüpler, kulüp ve üniversitede Talepler. Üç panelin rota dosyaları
  * bu iki işleyiciyi çağırır (tür dışında aynı). Solda talepler, sağda seçilen talep; dar ekranda talep açıkken liste
- * yerine dönüş bağlantısı. Süzgeç (`?durum=`: Go `status_group`) ikisinin üstünde, talep açıkken de korunur. Yazışma kapalıysa sayfa bulunamadı (`requireInquiries`). Önbelleksiz; çağıran
+ * yerine dönüş bağlantısı. Süzgeç (`?durum=`: Go `status_group`) ikisinin üstünde, talep açıkken de korunur. Yazışma kapalıysa sayfa bulunamadı, okurun
+ * iki adımlı doğrulaması eksikse paneldeki ortak uyarı (`requireInquiries`; WEB-210). Önbelleksiz; çağıran
  * `guardOrgPage` içinde bekler.
  */
 type Search = Promise<SearchParams>;
@@ -61,7 +63,8 @@ export async function renderInquiry(
 
 /** Talep alınmayan şirketler (WEB-203): yalnız kulüp ve üniversitede. */
 export async function renderInquiryBlocks(ctx: OrgContext): Promise<ReactNode> {
-  await requireInquiries(ctx);
+  const { mfaRequired } = await requireInquiries(ctx);
+  if (mfaRequired) return <OrgForbidden code="authz.mfa_required" />;
   const [t, first] = await Promise.all([
     getTranslations('clubInquiries'),
     fetchMine<listClubInquiryBlocksResponse>(
@@ -97,7 +100,8 @@ async function renderMailbox(
   search: SearchParams,
   activeId?: string,
 ): Promise<ReactNode> {
-  await requireInquiries(ctx);
+  const { mfaRequired } = await requireInquiries(ctx);
+  if (mfaRequired) return <OrgForbidden code="authz.mfa_required" />;
   const surface: InquirySurface = { orgId: ctx.orgId, kind: ctx.kind };
   const side = sideOf(surface);
   const paths = inquiryPaths(surface);

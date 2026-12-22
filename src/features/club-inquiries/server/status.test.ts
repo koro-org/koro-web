@@ -19,7 +19,7 @@ describe('yazışma kapısı (WEB-189)', () => {
     fetchMine.mockResolvedValue({ enabled: true });
     expect(await inquiriesOpen(ctx)).toBe(true);
     expect(fetchMine).toHaveBeenCalledWith(`/api/v1/orgs/${ctx.orgId}/club-inquiry-status`);
-    await expect(requireInquiries(ctx)).resolves.toBeUndefined();
+    await expect(requireInquiries(ctx)).resolves.toEqual({ mfaRequired: false });
   });
 
   it('kapalıyken ve okunamayınca giriş noktası yok, sayfa bulunamadı', async () => {
@@ -64,14 +64,23 @@ describe('yazışma kapısı (WEB-189)', () => {
     expect(await inquiryMenu(ctx)).toEqual({ open: true, attention: 0 });
   });
 
-  it('MFA eksik yöneticide hata menüyü düşürmez, sayı 0 (WEB-203, WEB-207)', async () => {
-    const mfa = new ApiError(403, { code: 'authz.mfa_required', status: 403 });
-    // Go iki ucu da aynı rol koşuluyla korur: özelliğin açık olduğu bilinmez, Talepler çizilmez, sayı sorulmaz.
-    fetchMine.mockRejectedValue(mfa);
-    await expect(inquiryMenu(ctx)).resolves.toEqual({ open: false, attention: 0 });
-    expect(fetchMine).toHaveBeenCalledTimes(1);
+  it('MFA eksik yöneticide Talepler menüde, sayı sorulmaz, sayfa uyarıyı çizer (WEB-210, BE-304)', async () => {
+    fetchMine.mockResolvedValue({ enabled: true, mfa_required: true });
+    await expect(inquiryMenu(ctx)).resolves.toEqual({ open: true, attention: 0 });
+    expect(fetchMine.mock.calls.map(([url]) => url)).toEqual([
+      `/api/v1/orgs/${ctx.orgId}/club-inquiry-status`,
+    ]);
+    expect(await inquiriesOpen(ctx)).toBe(true);
+    await expect(requireInquiries(ctx)).resolves.toEqual({ mfaRequired: true });
 
-    // Doğrulama yalnız sayı okunurken düşmüşse Talepler durur, sayısı olmaz.
+    // Kapalı özellikte doğrulama sorulmaz: sayfa yine bulunamadı.
+    fetchMine.mockResolvedValue({ enabled: false, mfa_required: true });
+    await expect(inquiryMenu(ctx)).resolves.toEqual({ open: false, attention: 0 });
+    expect(await digestOf(requireInquiries(ctx))).toMatch(/404/);
+  });
+
+  it('doğrulama yalnız sayı okunurken düşmüşse Talepler durur, sayısı olmaz (WEB-203)', async () => {
+    const mfa = new ApiError(403, { code: 'authz.mfa_required', status: 403 });
     fetchMine.mockImplementation(async (url: string) => {
       if (url.endsWith('/club-inquiry-status')) return { enabled: true };
       throw mfa;

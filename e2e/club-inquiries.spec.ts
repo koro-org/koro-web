@@ -8,6 +8,7 @@ import { MOCK_API_PORT } from './global-setup';
 import {
   ACCEPTED_SUBJECT,
   BLOCKED_COMPANY,
+  INQUIRIES_MFA_SESSION_VALUE,
   INQUIRIES_RESET_PATH,
   INQUIRIES_SESSION_VALUE,
   RECEIVED_SUBJECT,
@@ -123,6 +124,82 @@ test('kapalıyken giriş noktası yok, adresler bulunamadı verir', async ({ pag
       tr.errorPages.notFound.title,
     );
   }
+});
+
+test('açık, iki adımlı doğrulama eksik: Talepler menüde sayısız, sayfalar uyarıyı gösterir (WEB-210)', async ({
+  page,
+  context,
+}) => {
+  await context.setExtraHTTPHeaders({
+    cookie: `__Host-koro_session=${INQUIRIES_MFA_SESSION_VALUE}`,
+  });
+  const F = tr.org.forbidden;
+  for (const [path, item] of [
+    [`${UNIVERSITY}/talepler`, NAV.items.inquiries],
+    [`${UNIVERSITY}/talepler/${UNIVERSITY_ID}`, NAV.items.inquiries],
+    [`${UNIVERSITY}/talepler/engellenenler`, NAV.items.inquiries],
+    [`${CLUB}/talepler`, NAV.items.inquiries],
+    [`${COMPANY}/konusmalar/kulupler`, NAV.items.messages],
+    [`${COMPANY}/konusmalar/kulupler/${COMPANY_ID}`, NAV.items.messages],
+    // "Kulübe yaz" girişleri: takvim ve izleme kaydı.
+    [`${COMPANY}/etkinlikler?gorunum=liste`, NAV.items.messages],
+    [`${COMPANY}/etkinlikler/takip/${COMPANY_ID}`, NAV.items.messages],
+  ] as const) {
+    await page.goto(path);
+    const main = await loadedMain(page);
+    await expect(main.getByRole('heading', { name: F.mfaTitle, exact: true }), path).toBeVisible();
+    await expect(main.getByText(F.mfaVerifyBody, { exact: true }), path).toBeVisible();
+    await expect(main.getByRole('button', { name: F.stepUp, exact: true }), path).toBeVisible();
+    // Adı tam eşleşir: yanında sayı olsaydı bağlantının adına girerdi.
+    const menu = page.getByRole('navigation', { name: tr.panel.nav, exact: true });
+    await expect(menu.getByRole('link', { name: item, exact: true }), path).toBeVisible();
+  }
+  await page.goto(`${UNIVERSITY}/talepler`);
+  await loadedMain(page);
+  await auditEverywhere(page, 'Talepler, doğrulama eksik');
+
+  // Kod girilince aynı adreste talepler gelir (taklit durumsuz: doğrulanmış oturum yeni çerez değeridir).
+  await page.getByRole('button', { name: F.stepUp, exact: true }).click();
+  const S = tr.security.stepUp;
+  const dialog = page.getByRole('dialog', { name: S.title, exact: true });
+  await context.setExtraHTTPHeaders({ cookie: `__Host-koro_session=${INQUIRIES_SESSION_VALUE}` });
+  await dialog.getByLabel(S.code).fill('123456');
+  await dialog.getByRole('button', { name: S.submit, exact: true }).click();
+  await expect(page.locator('main#main').getByText(SENDER_COMPANY).first()).toBeVisible();
+});
+
+test('şikâyet kuyruğu: yazışma kapalıyken "Talep mesajı" süzgeci yok, eski şikâyet satırda (WEB-210)', async ({
+  page,
+  context,
+}) => {
+  const M = tr.admin.moderation;
+  const QUEUE = '/admin/moderasyon/sikayetler';
+  const type = M.targets.club_inquiry_message;
+  const open = async (path: string) => {
+    await page.goto(path);
+    const main = await loadedMain(page);
+    await main.locator('details > summary').click();
+    const filter = main.getByRole('navigation', { name: M.reports.targetFilter, exact: true });
+    await expect(filter.getByRole('link', { name: M.targets.message, exact: true })).toBeVisible();
+    return { main, option: filter.getByRole('link', { name: type, exact: true }) };
+  };
+  const rows = '[data-slot="card-list-item"]';
+
+  let { main, option } = await open(QUEUE);
+  await expect(option).toHaveCount(0);
+  await expect(main.locator(rows).filter({ hasText: type })).toHaveCount(1);
+
+  // Eski bir bağlantıyla gelen süzgeç uygulanır, özetinde yazar ve temizlenebilir.
+  ({ main, option } = await open(`${QUEUE}?hedef=club_inquiry_message`));
+  await expect(option).toHaveCount(0);
+  await expect(main.locator('details > summary')).toContainText(type);
+  await expect(main.locator(rows)).toHaveCount(1);
+  await main.getByRole('link', { name: tr.koro.panelSayfa.clearFilters, exact: true }).click();
+  await expect(main.locator(rows)).toHaveCount(4);
+
+  await context.setExtraHTTPHeaders({ cookie: `__Host-koro_session=${INQUIRIES_SESSION_VALUE}` });
+  ({ option } = await open(QUEUE));
+  await expect(option).toBeVisible();
 });
 
 test.describe('açıkken', () => {

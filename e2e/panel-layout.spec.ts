@@ -458,6 +458,28 @@ test.describe('açılamayan sayfalar aynı çerçevede', () => {
     }
   });
 
+  test('toplama ekranları: özet şeridi yerine sayfanın doğrulama uyarısı (WEB-210)', async ({
+    page,
+    context,
+  }) => {
+    await context.setExtraHTTPHeaders(session(MFA_VERIFY_SESSION_VALUE));
+    for (const path of [
+      'kaynaklar',
+      'cekimler',
+      'etkinlikler',
+      'kulupler',
+      'eslemeler',
+      'cikislar',
+    ]) {
+      await page.goto(`/admin/toplama/${path}`);
+      const main = await loadedMain(page);
+      await expect(main.getByRole('heading', { name: F.mfaTitle, exact: true }), path).toHaveCount(
+        1,
+      );
+      await expect(main.getByRole('button', { name: F.stepUp, exact: true }), path).toBeVisible();
+    }
+  });
+
   test('platform rolü yok: arama ve oluşturma sayfaları boş form değil, erişim ekranı (WEB-207)', async ({
     page,
     context,
@@ -539,7 +561,7 @@ test('şikâyet kuyruğu: 200 karakterlik bölünmez başlık satırı taşırma
     await page.goto('/admin/moderasyon/sikayetler');
     const main = await loadedMain(page);
     const rows = main.locator('[data-slot="card-list-item"]');
-    await expect(rows).toHaveCount(3);
+    await expect(rows).toHaveCount(4);
     await expect(rows.nth(0)).toContainText(REPORT_QUEUE_NAMES.unbroken);
     const name = main.getByRole('link', { name: REPORT_QUEUE_NAMES.org }).locator('span');
     const measured = await name.evaluate((el) => {

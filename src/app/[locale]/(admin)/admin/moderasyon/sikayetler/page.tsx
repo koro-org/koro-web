@@ -32,7 +32,8 @@ const NEWEST = '-created_at';
 
 /**
  * Şikâyetler (WEB-015; `adminListReports`). Varsayılan açık ve incelemedeki şikâyetler, en eskisi önce; süzgeçler (durum,
- * neden, hedef türü, sıra) Go enum değerleri, adreste.
+ * neden, hedef türü, sıra) Go enum değerleri, adreste. Kurumlar arası yazışma kapalıyken (`club_inquiries_enabled`;
+ * BE-304) "Talep mesajı" türü seçeneklerde yok; eski şikâyetin satırı ve adresle gelen süzgeç çalışır (WEB-210).
  */
 export default async function Page({
   params,
@@ -68,6 +69,9 @@ export default async function Page({
       [SORT_PARAM]: newest,
     };
     const path = ADMIN_PATHS.reports;
+    const targets = first.club_inquiries_enabled
+      ? TARGETS
+      : TARGETS.filter((value) => value !== AdminListReportsTargetType.club_inquiry_message);
     return (
       <AdminPage title={t('title')} help={t('help')}>
         <FilterNav
@@ -108,7 +112,7 @@ export default async function Page({
               query={current}
               options={[
                 { label: t('all') },
-                ...TARGETS.map((value) => ({ value, label: tTargets(value) })),
+                ...targets.map((value) => ({ value, label: tTargets(value) })),
               ]}
             />
             <FilterNav

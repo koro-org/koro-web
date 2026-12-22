@@ -23,6 +23,8 @@ import type {
  * talep almayı kapatma (başta kulübün kapattığı bir şirket), menü sayısı, süzgeç ve yönetimin gördüğü şikâyet kopyası.
  */
 export const INQUIRIES_SESSION_VALUE = 'e2e-yazisma';
+/** Yazışma açık, ama oturumda iki adımlı doğrulama eksik (WEB-210; BE-304 `mfa_required`): öteki okumalar 403. */
+export const INQUIRIES_MFA_SESSION_VALUE = 'e2e-yazisma-mfa';
 /** Taklidi başlangıç hâline döndüren yol (gerçek API'de yok). */
 export const INQUIRIES_RESET_PATH = '/api/v1/e2e/inquiries/reset';
 
@@ -34,6 +36,16 @@ export const RECEIVED_EVENT_TITLE = 'Bahar Kariyer Günü';
 export const BLOCKED_COMPANY = 'Örnek Tanıtım Ajansı';
 /** Yönetimin talep şikâyeti (`target_type=club_inquiry_message`). */
 export const INQUIRY_REPORT_ID = '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7f20';
+export const INQUIRY_REPORT: AdminReportDTO = {
+  report_id: INQUIRY_REPORT_ID,
+  reason: 'spam',
+  status: 'open',
+  reporter_user_id: '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7f21',
+  target_type: 'club_inquiry_message',
+  target_id: '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7f22',
+  created_at: '2026-12-20T09:00:00Z',
+  updated_at: '2026-12-20T09:00:00Z',
+};
 
 /** Takip kaydının taşıdığı talep (`PipelineItemDTO.inquiry`): taklit kurulunca etkinliğin talebini okur. */
 export const inquiryLink: { of: (eventId?: string) => PipelineInquiryDTO | undefined } = {
@@ -41,6 +53,19 @@ export const inquiryLink: { of: (eventId?: string) => PipelineInquiryDTO | undef
 };
 export const inquiriesOpenIn = (request: Request) =>
   request.headers.get('cookie')?.includes(`=${INQUIRIES_SESSION_VALUE}`) ?? false;
+export const inquiriesNeedMfa = (request: Request) =>
+  request.headers.get('cookie')?.includes(`=${INQUIRIES_MFA_SESSION_VALUE}`) ?? false;
+
+/** Durum ucu iki adımlı doğrulama istemez (BE-304): 403 veren genel taklitten önce kurulur. */
+export const inquiryStatusHandler = http.get(
+  '*/api/v1/orgs/:orgId/club-inquiry-status',
+  ({ request }) =>
+    HttpResponse.json({
+      // `INQUIRIES_MFA_SESSION_VALUE` aynı önekle başlar: ikisinde de açık.
+      enabled: inquiriesOpenIn(request),
+      ...(inquiriesNeedMfa(request) ? { mfa_required: true } : {}),
+    }),
+);
 
 type Row = Omit<ClubInquiryDTO, 'can_send' | 'remaining_unanswered' | 'unread_count'> & {
   messages: ClubInquiryMessageDTO[];
@@ -273,11 +298,6 @@ export function inquiryHandlers({
       reset();
       return new HttpResponse(null, { status: 204 });
     }),
-    http.get(`${base}/club-inquiry-status`, ({ request }) =>
-      HttpResponse.json({
-        enabled: inquiriesOpenIn(request),
-      }),
-    ),
     http.get(`${base}/club-inquiries`, ({ params, request }) => {
       const query = new URL(request.url).searchParams;
       const eventId = query.get('event_id');
@@ -394,16 +414,7 @@ export function inquiryHandlers({
       return new HttpResponse(null, { status: 204 });
     }),
     http.get(`*/api/v1/admin/reports/${INQUIRY_REPORT_ID}`, () =>
-      HttpResponse.json({
-        report_id: INQUIRY_REPORT_ID,
-        reason: 'spam',
-        status: 'open',
-        reporter_user_id: '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7f21',
-        target_type: 'club_inquiry_message',
-        target_id: '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7f22',
-        created_at: '2026-12-20T09:00:00Z',
-        updated_at: '2026-12-20T09:00:00Z',
-      } satisfies AdminReportDTO),
+      HttpResponse.json(INQUIRY_REPORT),
     ),
     http.get(`*/api/v1/admin/reports/${INQUIRY_REPORT_ID}/club-inquiry`, () =>
       HttpResponse.json({

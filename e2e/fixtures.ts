@@ -118,7 +118,13 @@ import {
 } from '@/lib/api/generated/endpoints/orgs/orgs.msw';
 
 import { dispatchHandlers } from './dispatches';
-import { inquiryHandlers } from './inquiries';
+import {
+  inquiriesNeedMfa,
+  inquiriesOpenIn,
+  INQUIRY_REPORT,
+  inquiryHandlers,
+  inquiryStatusHandler,
+} from './inquiries';
 import { pipelineHandlers, SEED_EVENT } from './pipeline';
 
 /**
@@ -837,6 +843,8 @@ const REPORT_QUEUE: AdminReportDTO[] = [
   { ...POST_REPORT, target: undefined, target_name: REPORT_QUEUE_NAMES.unbroken },
   { ...ORG_REPORT, target: undefined, target_name: REPORT_QUEUE_NAMES.org },
   MESSAGE_REPORT,
+  // Yazışma kapanmadan önce açılmış talep şikâyeti kuyrukta kalır (BE-304).
+  INQUIRY_REPORT,
 ];
 const REPORTED_MESSAGES: ReportedMessagesDTO = {
   report_id: MESSAGE_REPORT_ID,
@@ -1493,7 +1501,9 @@ const hasSession = (request: Request, value: string) =>
   request.headers.get('cookie')?.includes(`=${value}`) ?? false;
 
 const mfaRequired: HttpResponseResolver = ({ request }) =>
-  hasSession(request, MFA_SETUP_SESSION_VALUE) || hasSession(request, MFA_VERIFY_SESSION_VALUE)
+  hasSession(request, MFA_SETUP_SESSION_VALUE) ||
+  hasSession(request, MFA_VERIFY_SESSION_VALUE) ||
+  inquiriesNeedMfa(request)
     ? HttpResponse.json(
         {
           type: 'urn:koro:problem:authz.mfa_required',
@@ -1850,6 +1860,7 @@ export const REGISTRATION_STATUS_COUNTS: RegistrationStatusCountsDTO = {
 };
 
 export const fixtureHandlers = [
+  inquiryStatusHandler,
   http.get('*/api/v1/orgs/:orgId/*', mfaRequired),
   http.get('*/api/v1/admin/*', mfaRequired),
   // İzleme kayıtları (WEB-187): durumlu taklit, sabit şirketin kayıtları.
@@ -2092,7 +2103,13 @@ export const fixtureHandlers = [
       { status: 403, headers: { 'Content-Type': 'application/problem+json' } },
     ),
   ),
-  getAdminListReportsMockHandler({ items: REPORT_QUEUE, next_cursor: undefined }),
+  getAdminListReportsMockHandler(({ request }) => {
+    const target = new URL(request.url).searchParams.get('target_type');
+    return {
+      items: REPORT_QUEUE.filter((r) => !target || r.target_type === target),
+      club_inquiries_enabled: inquiriesOpenIn(request),
+    };
+  }),
   getAdminGetReportMockHandler(({ params }) =>
     params.reportId === ORG_REPORT_ID
       ? ORG_REPORT
