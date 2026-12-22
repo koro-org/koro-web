@@ -9,7 +9,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import tr from '@/messages/tr.json';
 import { renderWithProviders } from '@/test/render';
 
-import { panelMenuCookie, parsePanelMenuCookie } from './panel-menu';
+import { panelMenuCookies, parsePanelMenuCookie } from './panel-menu';
 import type { PanelNav } from './panel-nav';
 
 const nav = vi.hoisted(() => ({
@@ -558,7 +558,9 @@ describe('PanelShell', () => {
 
   it('tercih çerezi: yalnız kendi adı ve değeri okunur, geniş menü çerezi siler', () => {
     expect(parsePanelMenuCookie('a=1; koro_panel_menu=dar; b=2')).toBe(true);
-    expect(parsePanelMenuCookie(panelMenuCookie(true).split(';')[0])).toBe(true);
+    for (const secure of [true, false]) {
+      expect(parsePanelMenuCookie(panelMenuCookies(true, secure)[0]!.split(';')[0])).toBe(true);
+    }
     for (const other of [
       null,
       undefined,
@@ -570,6 +572,9 @@ describe('PanelShell', () => {
     ]) {
       expect(parsePanelMenuCookie(other), String(other)).toBe(false);
     }
-    expect(panelMenuCookie(false)).toContain('max-age=0');
+    expect(panelMenuCookies(true, true)[0]).toBe(
+      '__Host-koro_panel_menu=dar; Max-Age=31536000; Path=/; SameSite=Lax; Secure',
+    );
+    expect(panelMenuCookies(false, true).every((line) => line.includes('Max-Age=0'))).toBe(true);
   });
 });

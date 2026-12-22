@@ -12,7 +12,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { toast } from '@/components/ui/toast';
 import { useLogout } from '@/features/auth/components/logout-button';
 import { Link } from '@/i18n/navigation';
 import { FOLLOWS_PATH, MESSAGES_PATH, PROFILE_PATH, SETTINGS_PATH } from '@/lib/routes';
@@ -48,7 +47,7 @@ const ITEM_CLASS = 'min-h-11 rounded-[10px] px-3 text-base text-foreground focus
  * alt satır), kişisel bağlantılar, yetkiye göre panel bağlantıları (`panels`: `areaLinks` ipucu, yalnız
  * yönetim ya da platform rolü taşıyana; prototipte yok, kurum yöneticisinin panele tek girişi: koro-design#3 A3) ve
  * ayrı grupta Çıkış yap. Radix açılır menüsü
- * (içerik yalnız istemcide açılınca çizilir; CSP). Çıkış `useLogout` (`LogoutButton` ile aynı akış); hata toast'la.
+ * (içerik yalnız istemcide açılınca çizilir; CSP). Çıkış `useLogout` (`LogoutButton` ile aynı akış).
  * Mesajlar sayacı yalnız `messagesUnread` verilirse (sözleşmede tek sayaç ucu yok; bugün çizilmez).
  */
 export function SiteAccountMenu({
@@ -65,11 +64,7 @@ export function SiteAccountMenu({
   panels: readonly { href: string; label: string }[];
   messagesUnread?: number;
 }) {
-  const { logout, tk } = useLogout();
-  const onLogout = async () => {
-    const errorKey = await logout();
-    if (errorKey) toast.error(tk(errorKey));
-  };
+  const { logout } = useLogout();
   return (
     <DropdownMenu>
       {/* Ad içerikten (`sr-only`), `aria-label` değil: görünür baş harfler `aria-label`'da geçmeyince axe
@@ -120,7 +115,7 @@ export function SiteAccountMenu({
         ) : null}
         <DropdownMenuSeparator className="mx-0 my-0" />
         <DropdownMenuGroup className="pt-1">
-          <DropdownMenuItem className={ITEM_CLASS} onSelect={() => void onLogout()}>
+          <DropdownMenuItem className={ITEM_CLASS} onSelect={() => void logout()}>
             {labels.logout}
           </DropdownMenuItem>
         </DropdownMenuGroup>

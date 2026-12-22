@@ -53,7 +53,7 @@ export function HesapBaslik({
 }
 
 /** Başlık altındaki tek açıklama cümlesi (`koro-hesap__metin`). */
-export function HesapMetin({ children, role }: { children: ReactNode; role?: 'status' }) {
+export function HesapMetin({ children, role }: { children: ReactNode; role?: 'status' | 'alert' }) {
   return (
     <p role={role} className="m-0 text-base leading-6 text-muted-foreground">
       {children}
@@ -103,8 +103,8 @@ export function HesapDurumu({
   children?: ReactNode;
   action?: ReactNode;
   headingRef?: Ref<HTMLHeadingElement>;
-  /** Sonuç duyurusu (`status`): metin değişince ekran okuyucu okur. */
-  role?: 'status';
+  /** Sonuç duyurusu (`status`): metin değişince ekran okuyucu okur; hemen okunacak sorun `alert`. */
+  role?: 'status' | 'alert';
 }) {
   const Icon = SIMGE[icon];
   return (

@@ -12,15 +12,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { toast } from '@/components/ui/toast';
 import { useLogout } from '@/features/auth/components/logout-button';
 import { Link } from '@/i18n/navigation';
-import { useKeyTranslator } from '@/lib/forms/key-translator';
 
 /**
  * Panelin kullanıcı menüsü (07 §3.3 `UserMenu`; WEB-095): yan menünün dibinde ad, rol (ya da kurum rolü) ve
  * bağlantılar (Profil, Kişisel alan) + Çıkış. Yönetimdeki eski rol kartının yerine geçer. Daralmış menüde yalnız
- * baş harfler görünür, ad ekran okuyucuda kalır. Çıkış hatası kalıcı bildirimle (`toast.error`).
+ * baş harfler görünür, ad ekran okuyucuda kalır.
  */
 export function PanelUserMenu({
   name,
@@ -32,7 +30,6 @@ export function PanelUserMenu({
   links: readonly { href: string; label: string }[];
 }) {
   const t = useTranslations('panel');
-  const { tk } = useKeyTranslator();
   const { logout, isPending } = useLogout();
   return (
     <DropdownMenu>
@@ -68,14 +65,7 @@ export function PanelUserMenu({
           </DropdownMenuItem>
         ))}
         <DropdownMenuSeparator />
-        <DropdownMenuItem
-          aria-disabled={isPending || undefined}
-          onSelect={() => {
-            void logout().then((key) => {
-              if (key) toast.error(tk(key));
-            });
-          }}
-        >
+        <DropdownMenuItem aria-disabled={isPending || undefined} onSelect={() => void logout()}>
           <LogOutIcon aria-hidden="true" />
           {t('logout')}
         </DropdownMenuItem>

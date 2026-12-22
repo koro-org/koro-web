@@ -88,7 +88,8 @@ export function buildCsp(
     'worker-src': ["'self'"],
     'manifest-src': ["'self'"],
     'object-src': ["'none'"],
-    'base-uri': ["'self'"],
+    // Uygulama ve kitaplıkları `<base>` kullanmaz (WEB-223).
+    'base-uri': ["'none'"],
     'form-action': ["'self'"],
     'frame-ancestors': ["'none'"],
   };

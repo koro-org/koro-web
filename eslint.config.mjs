@@ -18,7 +18,14 @@ export default defineConfig([
   {
     files: ['src/**/*.{ts,tsx}'],
     // instrumentation.ts: Next'in belgelediği `process.env.NEXT_RUNTIME` kalıbı (derlemede sabitlenir).
-    ignores: ['src/lib/env.ts', 'src/lib/env.test.ts', 'src/proxy.ts', 'src/instrumentation.ts'],
+    // i18n/routing.ts: tarayıcıda da çalışır, yalnız `NODE_ENV` (derlemede sabitlenir; WEB-223).
+    ignores: [
+      'src/lib/env.ts',
+      'src/lib/env.test.ts',
+      'src/proxy.ts',
+      'src/instrumentation.ts',
+      'src/i18n/routing.ts',
+    ],
     rules: {
       'no-restricted-properties': [
         'error',

@@ -1872,7 +1872,15 @@
       "invalidBody": "Try the link in the newest email or request a new one."
     },
     "session": {
-      "logout": "Sign out"
+      "logout": "Sign out",
+      "incomplete": {
+        "title": "Sign-out isn’t finished",
+        "network": "The data on this device was deleted, but your session couldn’t be closed. Try again when you’re back online.",
+        "server": "The data on this device was deleted, but your session couldn’t be closed. Try again in a little while.",
+        "retry": "Try again",
+        "retrying": "Trying…",
+        "stillOpen": "That didn’t work. Your session is still open."
+      }
     }
   },
   "sms": {
