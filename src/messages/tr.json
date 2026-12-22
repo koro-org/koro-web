@@ -1872,7 +1872,15 @@
       "invalidBody": "En yeni e-postadaki bağlantıyı dene ya da yeni bir bağlantı iste."
     },
     "session": {
-      "logout": "Çıkış yap"
+      "logout": "Çıkış yap",
+      "incomplete": {
+        "title": "Çıkış tamamlanmadı",
+        "network": "Bu cihazdaki veriler silindi, ama oturum kapatılamadı. İnternet gelince yeniden dene.",
+        "server": "Bu cihazdaki veriler silindi, ama oturum kapatılamadı. Biraz sonra yeniden dene.",
+        "retry": "Yeniden dene",
+        "retrying": "Deneniyor…",
+        "stillOpen": "Olmadı, oturum hâlâ açık."
+      }
     }
   },
   "sms": {

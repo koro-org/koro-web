@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { PWA_COLORS } from '@/features/pwa/theme';
 
-import { parseThemeCookie, themeAttribute, themeColors, themeCookie, THEME_COOKIE } from './theme';
+import { parseThemeCookie, themeAttribute, themeColors, themeCookies, THEME_COOKIE } from './theme';
 
 const cookieHeader = vi.hoisted(() => ({ value: null as string | null }));
 vi.mock('next/headers', () => ({
@@ -10,8 +10,8 @@ vi.mock('next/headers', () => ({
 }));
 
 describe('tema tercihi (WEB-183)', () => {
-  it('çerez adı koro_tema', () => {
-    expect(THEME_COOKIE).toBe('koro_tema');
+  it('çerez adı __Host-koro_tema, HTTP’de koro_tema (WEB-223)', () => {
+    expect(THEME_COOKIE).toEqual({ name: '__Host-koro_tema', plain: 'koro_tema' });
   });
 
   it.each([
@@ -23,6 +23,9 @@ describe('tema tercihi (WEB-183)', () => {
     ['koro_tema=', 'sistem'],
     ['x_koro_tema=gece', 'sistem'],
     ['koro_tema=GECE', 'sistem'],
+    ['__Host-koro_tema=gece', 'gece'],
+    ['koro_tema=beyaz; __Host-koro_tema=gece', 'gece'],
+    ['__Secure-koro_tema=gece', 'sistem'],
   ])('çerez başlığı %j → %s', (header, expected) => {
     expect(parseThemeCookie(header)).toBe(expected);
   });
@@ -33,14 +36,16 @@ describe('tema tercihi (WEB-183)', () => {
     expect(themeAttribute('gece')).toBe('gece');
   });
 
-  it('çerez: bir yıl, Path=/, SameSite=Lax; Secure yalnız HTTPS’te; Sistem siler', () => {
-    expect(themeCookie('gece', true)).toBe(
-      'koro_tema=gece; Max-Age=31536000; Path=/; SameSite=Lax; Secure',
-    );
-    expect(themeCookie('beyaz', false)).toBe(
+  it('çerez: bir yıl, Path=/, SameSite=Lax; önek ve Secure yalnız HTTPS’te; Sistem siler', () => {
+    const gone = 'koro_tema=; Max-Age=0; Path=/; SameSite=Lax; Secure';
+    expect(themeCookies('gece', true)).toEqual([
+      '__Host-koro_tema=gece; Max-Age=31536000; Path=/; SameSite=Lax; Secure',
+      gone,
+    ]);
+    expect(themeCookies('sistem', true)).toEqual([`__Host-${gone}`, gone]);
+    expect(themeCookies('beyaz', false)).toEqual([
       'koro_tema=beyaz; Max-Age=31536000; Path=/; SameSite=Lax',
-    );
-    expect(themeCookie('sistem', true)).toBe('koro_tema=; Max-Age=0; Path=/; SameSite=Lax; Secure');
+    ]);
   });
 
   it('theme-color: Sistem’de medya sorgulu iki renk, seçili temada tek renk', () => {

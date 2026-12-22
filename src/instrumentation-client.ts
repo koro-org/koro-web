@@ -1,3 +1,5 @@
+import { holdHistoryDuringTakeover } from './lib/screen-takeover';
+
 /**
  * Hidrasyondan önce, sayfanın kendi modüllerinden önce çalışır (Next `instrumentation-client`).
  *
@@ -12,4 +14,5 @@
 const scope = globalThis as { __zod_globalConfig?: { jitless?: boolean } };
 (scope.__zod_globalConfig ??= {}).jitless = true;
 
-export {};
+// Next'in `popstate` dinleyicisinden önce (WEB-223).
+if (typeof window !== 'undefined') holdHistoryDuringTakeover();

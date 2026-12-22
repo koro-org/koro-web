@@ -296,3 +296,47 @@ describe('config.matcher', () => {
     (path) => expect(re.test(path)).toBe(true),
   );
 });
+
+describe('dil çerezi (WEB-223)', () => {
+  const NAME = '__Host-NEXT_LOCALE';
+  const cookies = (res: ReturnType<typeof proxy>) => res.headers.getSetCookie();
+  /** Türkçe tarayıcıdan istek: next-intl çerezi yalnız dil tarayıcınınkinden farklıysa yazar. */
+  const visit = (path: string, cookie?: string) => {
+    const request = get(path, cookie);
+    request.headers.set('accept-language', 'tr-TR,tr;q=0.9');
+    return proxy(request);
+  };
+
+  it('yeni ziyaret: __Host- önekli, Secure, Path=/, SameSite=lax, oturumluk', () => {
+    expect(cookies(visit('/en/etkinlikler'))).toEqual([`${NAME}=en; Path=/; Secure; SameSite=lax`]);
+    expect(cookies(visit('/etkinlikler'))).toEqual([]);
+  });
+
+  it('eski addaki dil o istekte geçerlidir, yeni ada taşınır, eskisi silinir', () => {
+    const res = visit('/etkinlikler', 'NEXT_LOCALE=en');
+    expect(new URL(res.headers.get('location')!).pathname).toBe('/en/etkinlikler');
+    const written = cookies(res);
+    expect(written).toHaveLength(2);
+    expect(written).toContain(`${NAME}=en; Path=/; Secure; SameSite=lax`);
+    expect(written.find((line) => line.startsWith('NEXT_LOCALE='))).toMatch(
+      /Expires=Thu, 01 Jan 1970/,
+    );
+  });
+
+  it('yeni ad varsa o geçerlidir; adresteki dil ikisini de ezer', () => {
+    const both = visit('/etkinlikler', `NEXT_LOCALE=en; ${NAME}=tr`);
+    expect(both.headers.get('location')).toBeNull();
+    expect(cookies(both)).toHaveLength(1);
+    expect(cookies(both)[0]).toMatch(/^NEXT_LOCALE=;.*Expires=Thu, 01 Jan 1970/);
+
+    const path = visit('/en/etkinlikler', 'NEXT_LOCALE=tr');
+    expect(cookies(path)).toContain(`${NAME}=en; Path=/; Secure; SameSite=lax`);
+  });
+
+  it('tanınmayan eski değer taşınmaz; Next’e giden çerez başlığı değişmez', () => {
+    expect(cookies(visit('/etkinlikler', 'NEXT_LOCALE=xx'))).toHaveLength(1);
+    const header = `a=1%2F2; ${SESSION_COOKIE}=tok+/=; NEXT_LOCALE=tr`;
+    const res = visit('/panel', header);
+    expect(res.headers.get('x-middleware-request-cookie')).toBe(header);
+  });
+});

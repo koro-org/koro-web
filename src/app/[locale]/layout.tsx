@@ -5,6 +5,7 @@ import { connection } from 'next/server';
 import type { ReactNode } from 'react';
 
 import { Providers } from '@/components/providers';
+import { ScreenOutlet } from '@/components/shell/screen-outlet';
 import { SkipLink } from '@/components/shell/skip-link';
 import { Toaster } from '@/components/ui/toast';
 import { TermsPromptProvider } from '@/features/consent/terms-prompt';
@@ -37,6 +38,7 @@ import '../globals.css';
  * alanı `Toaster` (`toast()`; yalnız istemcide çizilir, CSP).
  * Çeviri (WEB-211): tarayıcıya yalnız genel sitenin istemci metinleri gider (`i18n/client-messages.ts`); `(app)`, `(org)`
  * ve `(admin)` düzenleri kendi metinlerini `PanelMessages` ile sağlar.
+ * Tamamlanamayan çıkış (WEB-223): `ScreenOutlet` bütün sayfanın yerine durum ekranını koyar.
  * Tema (WEB-183): `koro_tema` çerezindeki tercih sunucuda `<html data-theme>`'e basılır (ilk boyamada doğru tema,
  * betik yok); `ThemeProvider` seçiciyi ve `<meta name="theme-color">`'ı (`viewport.themeColor` yerine) yönetir.
  */
@@ -78,7 +80,9 @@ export default async function LocaleLayout({
           <ThemeProvider initial={theme}>
             <Providers>
               <div className="flex flex-1 flex-col">
-                <TermsPromptProvider>{children}</TermsPromptProvider>
+                <ScreenOutlet>
+                  <TermsPromptProvider>{children}</TermsPromptProvider>
+                </ScreenOutlet>
               </div>
               <Toaster />
             </Providers>

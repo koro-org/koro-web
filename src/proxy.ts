@@ -3,7 +3,7 @@ import { type NextRequest, NextResponse } from 'next/server';
 
 import { INSTAGRAM_PAGE_HEADERS, instagramQueryHash } from './features/instagram/proxy-rules';
 import { oneClickRewritePath } from './features/unsubscribe/link';
-import { localePrefix, routing } from './i18n/routing';
+import { localeCookie, localePrefix, OLD_LOCALE_COOKIE, routing } from './i18n/routing';
 import { isProtectedPath, LOGIN_PATH, PAGE_PATH_HEADER } from './lib/routes';
 import { appLinkRedirect } from './lib/app-links';
 import { isDocumentRequest, markDocumentRequest } from './lib/html-limited-bots';
@@ -41,6 +41,7 @@ import { readSessionCookie } from './lib/session';
  *    gerçek 404 döner.
  * 9. Sayfanın dil öneksiz adresi istek başlığında (`PAGE_PATH_HEADER`, WEB-208): Go 401 verirse sunucu okuması oturum
  *    denetiminden sonra dönülecek yeri bilir. İstemcinin gönderdiği değerin üstüne yazılır.
+ * 10. Dil çerezinin eski adı (WEB-223): değeri bu istekte de geçerlidir, yanıtta yeni ada taşınır (`withLocaleCookie`).
  * Giriş sayfasından "cookie var → panele" yönlendirmesi bilerek yok: süresi dolmuş cookie döngü yaratır.
  */
 const intl = createIntlMiddleware(routing);
@@ -89,6 +90,31 @@ function instagramRedirect(request: NextRequest): NextResponse | undefined {
   return NextResponse.redirect(url, { status: 303, headers: INSTAGRAM_PAGE_HEADERS });
 }
 
+/**
+ * next-intl'i çalıştırır; eski adlı dil çerezi varsa değerini yeni ada taşır, eskisini siler (WEB-223). next-intl değeri
+ * `request.cookies`'ten okur. `cookies.set` istek başlığını da baştan yazar (değerleri kodlayarak): Next'e giden başlık,
+ * oturum çerezi değişmesin diye gelen hâline döndürülür.
+ */
+function withLocaleCookie(request: NextRequest): NextResponse {
+  const { name, ...attributes } = localeCookie;
+  const old =
+    name === OLD_LOCALE_COOKIE ? undefined : request.cookies.get(OLD_LOCALE_COOKIE)?.value;
+  if (old === undefined) return intl(request);
+
+  const move = !request.cookies.has(name) && routing.locales.some((locale) => locale === old);
+  if (move) {
+    const header = request.headers.get('cookie')!;
+    request.cookies.set(name, old);
+    request.headers.set('cookie', header);
+  }
+  const response = intl(request);
+  // next-intl bu istekte başka bir dil yazdıysa (adres `/en/…`) o geçerlidir.
+  if (move && !response.cookies.has(name)) response.cookies.set(name, old, attributes);
+  // `maxAge: 0` değil: Next ara katmanın çerezini yeniden yazarken sıfırı düşürür, eski ad boş değerle kalırdı.
+  response.cookies.set(OLD_LOCALE_COOKIE, '', { ...attributes, expires: new Date(0) });
+  return response;
+}
+
 export function proxy(request: NextRequest): NextResponse {
   const oneClick = oneClickRewritePath(request.method, request.nextUrl.pathname);
   if (oneClick) {
@@ -134,7 +160,7 @@ export function proxy(request: NextRequest): NextResponse {
   // Belge isteği boş prerender kabuğunu atlar: `notFound()`/`permanentRedirect()` gerçek 404/308 olur (WEB-185).
   if (isDocumentRequest(request.method, request.headers)) markDocumentRequest(request.headers);
 
-  const response = intl(request);
+  const response = withLocaleCookie(request);
   response.headers.set('Content-Security-Policy', csp);
   return response;
 }
