@@ -99,7 +99,7 @@ export function CompanyCalendar({
     <>
       {view === 'ay' ? (
         <>
-          <div className="hidden md:block">
+          <div className="hidden xl:block">
             <MonthGrid
               days={days}
               month={period.start.slice(0, 7)}
@@ -107,7 +107,7 @@ export function CompanyCalendar({
               {...shared}
             />
           </div>
-          <div className="md:hidden">
+          <div className="xl:hidden">
             <DayList days={periodDays} idPrefix="ay-liste" {...shared} />
           </div>
         </>

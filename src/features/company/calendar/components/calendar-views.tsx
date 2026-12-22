@@ -56,8 +56,9 @@ function useEventTime() {
 }
 
 /**
- * Etkinlik çipi (ay hücresi, "+N daha" listesi): saat + kısaltılmış başlık; izleniyorsa aşama noktası (ekran okuyucuya
- * "İzleniyor: <aşama>"), şirket sponsorsa küçük el sıkışma simgesi (ekran okuyucuya "Sponsorsun").
+ * Etkinlik çipi (ay hücresi, "+N daha" listesi): saat ve işaretler üstte, altında en çok iki satır başlık (WEB-206);
+ * izleniyorsa aşama noktası (ekran okuyucuya "İzleniyor: <aşama>"), şirket sponsorsa küçük el sıkışma simgesi (ekran
+ * okuyucuya "Sponsorsun").
  */
 function EventChip({
   event,
@@ -80,14 +81,16 @@ function EventChip({
       data-event-id={event.id}
       onClick={(e) => selectOnClick(e, event.id, onSelect)}
       className={cn(
-        'flex min-h-11 min-w-0 items-center gap-1.5 rounded-lg bg-muted px-2 text-[13px] leading-[18px] text-foreground no-underline lg:min-h-7',
+        'grid min-h-11 min-w-0 grid-cols-[1fr_auto] items-center gap-x-1.5 rounded-lg bg-muted px-2 py-1 text-[13px] leading-[18px] text-foreground no-underline',
         'hover:bg-accent focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-ring',
       )}
     >
-      <span className="shrink-0 font-semibold tabular-nums">{time}</span>
-      <span className="truncate">{event.title}</span>
+      <span className="font-semibold tabular-nums">{time}</span>
+      <span title={event.title} className="col-span-2 row-start-2 line-clamp-2">
+        {event.title}
+      </span>
       {tracked || event.sponsored ? (
-        <span className="ml-auto flex shrink-0 items-center gap-1">
+        <span className="col-start-2 row-start-1 flex items-center gap-1">
           {event.sponsored ? (
             <>
               <HandshakeIcon aria-hidden="true" className="size-3.5 text-success" />
@@ -327,7 +330,7 @@ function EventRow({
           {event.title}
         </Link>
       </h4>
-      <p className={cn(ikincilClassName, 'truncate')}>
+      <p className={ikincilClassName}>
         {[event.host.name, event.host.university, place].filter(Boolean).join(' · ')}
       </p>
       {marks ? (
@@ -366,13 +369,13 @@ function DayHeading({ day, today, id }: { day: string; today: string; id: string
 }
 
 /**
- * Hafta görünümü: yedi gün, 1024 px üstünde yan yana sütun, altında gün gün liste (yatay kaydırma yok). Etkinliksiz
- * gün "Etkinlik yok" der.
+ * Hafta görünümü: yedi gün, 1280 px üstünde yan yana sütun, altında gün gün liste (yatay kaydırma yok). Etkinliksiz
+ * gün "Etkinlik yok" der ve yalnız metni kadar yer tutar; kalan genişlik etkinlikli günlerin (WEB-206).
  */
 export function WeekColumns({ days, ...shared }: Shared & { days: readonly string[] }) {
   const t = useTranslations('company.calendar');
   return (
-    <ol className="m-0 grid list-none grid-cols-1 gap-4 p-0 lg:grid-cols-7 lg:gap-2">
+    <ol className="m-0 grid list-none grid-cols-1 gap-4 p-0 xl:grid-cols-[repeat(7,minmax(0,auto))] xl:gap-2">
       {days.map((day) => {
         const events = shared.byDay.get(day) ?? [];
         const id = `hafta-${day}`;

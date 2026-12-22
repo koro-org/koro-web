@@ -137,6 +137,26 @@ test.describe('geniş ekran', () => {
   });
 });
 
+test('1280 px altında ay listeye döner; adlar kısalmaz (WEB-206)', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 900 });
+  await page.goto(PATH);
+  const main = await loadedMain(page);
+  const row = main.getByRole('article').filter({ hasText: TODAY_EVENT });
+  for (const width of [1024, 768, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(main.getByRole('grid')).toBeHidden();
+    await expect(row).toBeVisible();
+    expect(
+      await row.evaluate((el) =>
+        [...el.querySelectorAll('*')]
+          .filter((part) => getComputedStyle(part).textOverflow === 'ellipsis')
+          .map((part) => part.textContent),
+      ),
+      `${width} px`,
+    ).toEqual([]);
+  }
+});
+
 test('360 px: ay görünümü gün listesine döner, yatay kaydırma yok, panel açılır', async ({
   page,
 }) => {
