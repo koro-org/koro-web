@@ -55,20 +55,37 @@ const previewOffServer = {
 };
 
 /**
- * Aynı derlemenin uzun adlı taklide bağlı üçüncü sunucusu (WEB-206, `e2e/text-fit.spec.ts`). Ayrı süreç: public
- * okumaların önbelleği (`use cache`) sunucunun belleğinde, uzun adlar öteki testlere karışmaz.
+ * Metin sığma ölçümünün (WEB-206, `e2e/text-fit.spec.ts`) saati: Next sunucusu, API taklidi ve tarayıcı aynı anda
+ * durur, tarihler koşunun gününe göre değişmez. Başka bir günü denemek için `E2E_FROZEN_NOW`.
+ */
+export const FROZEN_NOW = process.env.E2E_FROZEN_NOW ?? '2026-12-23T11:48:00Z';
+
+/** Uzun adlı API taklidi (`e2e/long-names.ts`); ayrı süreç, çünkü saati durmuş. */
+const longNamesApi = {
+  command:
+    'node --import ./e2e/frozen-clock.mjs --import ./e2e/ts-resolve.mjs e2e/long-names-server.ts',
+  port: MOCK_API_PORT + 1,
+  reuseExistingServer: false,
+  timeout: 60_000,
+  env: { PORT: String(MOCK_API_PORT + 1), E2E_FROZEN_NOW: FROZEN_NOW },
+};
+
+/**
+ * Aynı derlemenin uzun adlı taklide bağlı üçüncü sunucusu. Ayrı süreç: public okumaların önbelleği (`use cache`)
+ * sunucunun belleğinde, uzun adlar öteki testlere karışmaz.
  */
 const LONG_NAMES_PORT = PORT + 2;
 export const longNamesURL = `http://localhost:${LONG_NAMES_PORT}`;
 const longNamesServer = {
   ...webServer,
-  command: 'node .next/standalone/server.js',
+  command: 'node --import ./e2e/frozen-clock.mjs .next/standalone/server.js',
   url: `${longNamesURL}/healthz`,
   env: {
     ...webServer.env,
     PORT: String(LONG_NAMES_PORT),
     KORO_API_INTERNAL_URL: `http://127.0.0.1:${MOCK_API_PORT + 1}`,
     KORO_PUBLIC_SITE_URL: longNamesURL,
+    E2E_FROZEN_NOW: FROZEN_NOW,
   },
 };
 
@@ -95,5 +112,5 @@ export default defineConfig({
     serviceWorkers: 'block',
   },
   projects: [{ name: 'chromium' }],
-  webServer: [webServer, previewOffServer, longNamesServer],
+  webServer: [webServer, previewOffServer, longNamesApi, longNamesServer],
 });

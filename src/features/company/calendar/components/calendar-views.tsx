@@ -81,7 +81,7 @@ function EventChip({
       data-event-id={event.id}
       onClick={(e) => selectOnClick(e, event.id, onSelect)}
       className={cn(
-        'grid min-h-11 min-w-0 grid-cols-[1fr_auto] items-center gap-x-1.5 rounded-lg bg-muted px-2 py-1 text-[13px] leading-[18px] text-foreground no-underline',
+        'grid min-h-11 min-w-0 grid-cols-[1fr_auto] items-center gap-x-1.5 rounded-lg bg-muted px-1.5 py-1 text-[13px] leading-[18px] text-foreground no-underline',
         'hover:bg-accent focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-ring',
       )}
     >

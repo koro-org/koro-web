@@ -117,6 +117,7 @@ export function inquiryHandlers({
 
   const reset = () => {
     clock = Date.parse('2026-12-15T09:00:00Z');
+    seq = 0;
     const agency: ClubInquiryOrgDTO = {
       org_id: '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7f11',
       kind: 'company',

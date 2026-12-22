@@ -186,6 +186,7 @@ function kindOf(key: string, parent: string, siblings: Json): Kind | undefined {
     const orgKind = siblings.kind ?? siblings.org_kind;
     if (orgKind === 'university' || 'yok_code' in siblings) return 'university';
     if (orgKind === 'company') return 'company';
+    if ('skill_id' in siblings) return 'group';
     return NAME_BY_PARENT.find(([pattern]) => pattern.test(parent))?.[1] ?? 'club';
   }
   return BY_KEY.find(([pattern]) => pattern.test(key))?.[1];
@@ -222,7 +223,8 @@ export function withLongNames(value: unknown, key = '', parent = '', siblings: J
       ? value * 137
       : value;
   }
-  if (typeof value !== 'string' || !value) return value;
+  // Tarih alanı metin türüne benzeyen ad taşıyabilir (`email_verified_at`).
+  if (typeof value !== 'string' || !value || /^\d{4}-\d{2}-\d{2}(T|$)/.test(value)) return value;
   const random = isRandom(value);
   if (!random && isOption(value)) return value;
   const kind = kindOf(key.toLowerCase(), parent, siblings);

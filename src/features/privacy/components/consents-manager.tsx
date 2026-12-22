@@ -7,6 +7,7 @@ import type { ReactNode } from 'react';
 import { ActionButton } from '@/components/actions/action-button';
 import { QueryStatus } from '@/components/actions/query-status';
 import { LoadMore } from '@/components/load-more';
+import { ActionCode } from '@/features/audit/components/action-name';
 import { NoticeText } from '@/features/consent/notice-text';
 import { collectableConsents, type ConsentNotice, consentProof } from '@/features/consent/notices';
 import { useCurrentNotices } from '@/features/consent/use-current-notices';
@@ -152,7 +153,10 @@ export function ConsentsManager({
               key={stateKey(c)}
               id={`consent-${stateKey(c).replace(/[^A-Za-z0-9_-]/g, '-')}`}
               title={
-                c.scope_id ? `${title(c.purpose_code)} (${t('scoped')})` : title(c.purpose_code)
+                <>
+                  {titles.get(c.purpose_code) ?? <ActionCode action={c.purpose_code} />}
+                  {c.scope_id ? ` (${t('scoped')})` : null}
+                </>
               }
               state={consentState(c)}
               note={verificationNote(c.purpose_code, c)}
@@ -179,7 +183,7 @@ function IzinSatiri({
   action,
 }: {
   id: string;
-  title: string;
+  title: ReactNode;
   state: IzinDurumu;
   note?: string;
   text?: ReactNode;
