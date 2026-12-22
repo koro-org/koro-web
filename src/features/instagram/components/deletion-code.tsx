@@ -22,7 +22,7 @@ export function DeletionCode() {
   return (
     <div className="rounded-[20px] bg-secondary p-4 text-secondary-foreground">
       <p className="m-0 text-sm">{t('code')}</p>
-      <p className="m-0 font-semibold break-all">
+      <p className="m-0 font-semibold wrap-anywhere">
         <code>{code}</code>
       </p>
     </div>

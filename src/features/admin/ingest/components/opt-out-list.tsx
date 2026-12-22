@@ -82,7 +82,6 @@ export function OptOutList({
       col.accessor('handle', {
         header: t('columns.handle'),
         meta: { rowHeader: true },
-        cell: (c) => <span className="break-all">{c.getValue()}</span>,
       }),
       col.accessor('platform', {
         header: t('columns.platform'),

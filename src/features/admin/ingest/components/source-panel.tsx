@@ -84,7 +84,7 @@ export function SourcePanel({
             </div>
             <div>
               <dt>{t('detail.url')}</dt>
-              <dd className="break-all">{source.url}</dd>
+              <dd className="wrap-anywhere">{source.url}</dd>
             </div>
             <div>
               <dt>{t('detail.interval')}</dt>

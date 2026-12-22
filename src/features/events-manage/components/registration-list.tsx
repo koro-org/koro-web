@@ -82,9 +82,11 @@ export function RegistrationListView({
               </TableRowHeader>
               <TableCell label={t('university')}>{r.university ?? ''}</TableCell>
               <TableCell label={t('status')}>
-                <Badge variant={statusBadgeVariant(r.status)}>{tStatus(r.status)}</Badge>
+                <Badge variant={statusBadgeVariant(r.status)} className="panel:whitespace-nowrap">
+                  {tStatus(r.status)}
+                </Badge>
               </TableCell>
-              <TableCell label={t('createdAt')}>
+              <TableCell label={t('createdAt')} className="md:whitespace-nowrap">
                 <time dateTime={r.createdAt}>
                   {format.dateTime(new Date(r.createdAt), {
                     dateStyle: 'medium',

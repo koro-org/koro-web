@@ -304,7 +304,7 @@ export function CompanyInvitationTable({ orgId, first }: { orgId: string; first:
     invCol.accessor('email', {
       header: t('columns.email'),
       meta: { rowHeader: true },
-      cell: (c) => <span className="font-semibold break-all">{c.getValue()}</span>,
+      cell: (c) => <span className="font-semibold wrap-anywhere">{c.getValue()}</span>,
     }),
     invCol.accessor('role', { header: t('columns.role'), cell: (c) => roleLabel(c.getValue()) }),
     invCol.accessor('created_at', {

@@ -198,7 +198,7 @@ export function LastProblem({ run }: { run: IngestRunDTO }) {
               <>
                 <dt>{t('errorCode')}</dt>
                 <dd className="m-0">
-                  <code className="break-all">{run.error_code}</code>
+                  <code className="wrap-anywhere">{run.error_code}</code>
                 </dd>
               </>
             ) : null}

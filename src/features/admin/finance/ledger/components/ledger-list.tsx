@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { Fragment } from 'react';
 import { z } from 'zod';
 
 import { ApiForm } from '@/components/forms/api-form';
@@ -41,6 +42,24 @@ import { FROM_PARAM, RECORD_PARAM, TO_PARAM } from '../../model';
  * kimlikle süzülür).
  */
 const F = ADMIN_PATHS.finance;
+
+/** Kayıt kimliği (UUID): satıra sığmazsa tire yerinden geçer, sütun en uzun parçasından geniş olmak zorunda kalmaz. */
+function Kimlik({ id }: { id: string }) {
+  return (
+    <code>
+      {id.split('-').map((parca, i) => (
+        <Fragment key={i}>
+          {i > 0 ? (
+            <>
+              -<wbr />
+            </>
+          ) : null}
+          {parca}
+        </Fragment>
+      ))}
+    </code>
+  );
+}
 
 function refHref(t: LedgerTransactionDTO) {
   switch (t.ref_type) {
@@ -97,16 +116,19 @@ export function LedgerListView({
                   {tx.entries.map((e) => (
                     <TableRow key={e.entry_id} className="bg-muted md:bg-transparent">
                       <TableCell label={t('account')}>
-                        <code className="break-all">{e.account_code}</code>
+                        <code>{e.account_code}</code>
                       </TableCell>
                       <TableCell label={t('side')}>
                         {e.amount < 0 ? t('credit') : t('debit')}
                       </TableCell>
-                      <TableCell label={t('amount')} className="tabular-nums md:text-end">
+                      <TableCell
+                        label={t('amount')}
+                        className="tabular-nums md:text-end md:whitespace-nowrap"
+                      >
                         {formatMoney(e.amount, e.currency)}
                       </TableCell>
                       <TableCell label={t('payee')}>
-                        {e.payee_id ? <code className="break-all">{e.payee_id}</code> : null}
+                        {e.payee_id ? <Kimlik id={e.payee_id} /> : null}
                       </TableCell>
                     </TableRow>
                   ))}

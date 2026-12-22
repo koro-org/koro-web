@@ -38,7 +38,7 @@ export default async function Page({ params }: LocaleParams) {
           {t('contact')}{' '}
           <a
             href={contact.href}
-            className="font-semibold break-all text-primary underline underline-offset-3"
+            className="font-semibold wrap-anywhere text-primary underline underline-offset-3"
           >
             {contact.label}
           </a>

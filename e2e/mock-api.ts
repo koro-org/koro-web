@@ -206,7 +206,11 @@ export function respond(
   return next;
 }
 
-export function startMockApi(port: number): Promise<Server> {
+/** `transform`: başarılı JSON yanıtının son hâli (WEB-206 uzun adlar). */
+export function startMockApi(
+  port: number,
+  transform?: (body: unknown) => unknown,
+): Promise<Server> {
   const server = createServer((req, res) => {
     const chunks: Buffer[] = [];
     req.on('data', (c: Buffer) => chunks.push(c));
@@ -229,7 +233,8 @@ export function startMockApi(port: number): Promise<Server> {
           headers.delete('content-length');
           headers.delete('content-encoding');
           res.writeHead(status, Object.fromEntries(headers));
-          res.end(out);
+          const json = status < 400 && out && headers.get('content-type')?.includes('json');
+          res.end(transform && json ? JSON.stringify(transform(JSON.parse(out))) : out);
         })
         .catch((error: unknown) => {
           console.error('[mock-api]', error);

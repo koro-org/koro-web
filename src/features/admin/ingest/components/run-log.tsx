@@ -142,16 +142,16 @@ function RunLine({ run }: { run: AdminIngestRunDTO }) {
           <>
             <dt className="text-muted-foreground">{t('errorCode')}</dt>
             <dd className="m-0">
-              <code className="break-all">{run.error_code}</code>
+              <code className="wrap-anywhere">{run.error_code}</code>
             </dd>
           </>
         ) : null}
         <dt className="text-muted-foreground">{t('runId')}</dt>
         <dd className="m-0">
-          <code className="break-all">{run.id}</code>
+          <code className="wrap-anywhere">{run.id}</code>
         </dd>
         <dt className="text-muted-foreground">{t('source')}</dt>
-        <dd className="m-0 break-all">
+        <dd className="m-0 wrap-anywhere">
           <Link href={sourcePanelHref(run.source.id)}>{run.source.host}</Link>
         </dd>
       </dl>

@@ -10,6 +10,7 @@ import {
   COMPANY_SLUG,
   CONTACT_REQUEST_ID,
   CONVERSATION_ID,
+  DPO_SESSION_VALUE,
   EVENT_ID,
   EVENT_SLUG,
   MEMBERS_EVENT_ID,
@@ -19,6 +20,7 @@ import {
   REGISTRATION_ID,
   UNIVERSITY_ID,
 } from './fixtures';
+import { INQUIRIES_SESSION_VALUE } from './inquiries';
 
 /**
  * Rota envanteri (WEB-059): uçtan uca erişilebilirlik testinin sayfa listesi elle yazılmaz, `src/app/[locale]`
@@ -103,6 +105,24 @@ const MEMBERS_EVENT_KEY = `${MEMBERS_EVENT_ID}-${MEMBERS_EVENT_SLUG}`;
 
 /** Oturumsuz açılan rota grupları; gerisi oturumlu. */
 export const SIGNED_OUT_GROUPS: readonly RouteGroup[] = ['public', 'auth', 'email'];
+
+/** Varsayılan oturumda kapalı olan sayfalar: denetim açık oldukları oturumla (WEB-189; kapalı hâli kendi testinde). */
+export const ROUTE_SESSIONS: Readonly<Record<string, string>> = {
+  // Form yalnız KVKK sorumlusuna açık (WEB-207); öteki rol "erişimin yok" görür.
+  '/admin/kvkk/basvurular/yeni': DPO_SESSION_VALUE,
+  ...Object.fromEntries(
+    [
+      '/sirket/[org]/konusmalar/kulupler',
+      '/sirket/[org]/konusmalar/kulupler/[talep]',
+      '/kulup/[org]/talepler',
+      '/kulup/[org]/talepler/[talep]',
+      '/kulup/[org]/talepler/engellenenler',
+      '/universite/[org]/talepler',
+      '/universite/[org]/talepler/[talep]',
+      '/universite/[org]/talepler/engellenenler',
+    ].map((pattern) => [pattern, INQUIRIES_SESSION_VALUE]),
+  ),
+};
 
 /** Org panelinin kökü → sabit kuruluş. */
 const PANEL_ORGS: Readonly<Record<string, string>> = {

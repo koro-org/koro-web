@@ -52,7 +52,7 @@ function Kanit({ ev }: { ev: SponsoredEventDTO }) {
       </span>
       {ev.evidence_rejected > 0 ? (
         <span className={cn(satir, 'text-destructive')}>
-          <TriangleAlertIcon aria-hidden="true" className="size-4" />
+          <TriangleAlertIcon aria-hidden="true" className="size-4 shrink-0" />
           {t('reddedildi', { count: ev.evidence_rejected })}
         </span>
       ) : null}
@@ -84,6 +84,15 @@ function SiparisOzeti({ ev }: { ev: SponsoredEventDTO }) {
   return <span className="panel-govde-kucuk text-muted-foreground">{parcalar.join(' · ')}</span>;
 }
 
+/** Tahmin tek parça kalır ("yaklaşık 1.200"); dar sütunda satır onun önünden kırılır. */
+function Tahmin({ deger }: { deger: Parameters<typeof kitleTahmini>[0] }) {
+  return (
+    <span className="whitespace-nowrap">
+      <SayiMetni sayi={kitleTahmini(deger)} />
+    </span>
+  );
+}
+
 /** Katılım tahmini (`s1-katilim`): "Kayıt yaklaşık N · giriş yaklaşık N"; yoksa nedeni ("Veri yok" / henüz yapılmadı). */
 function Katilim({ ev }: { ev: SponsoredEventDTO }) {
   const t = useTranslations('company.insights.sponsor');
@@ -96,10 +105,10 @@ function Katilim({ ev }: { ev: SponsoredEventDTO }) {
     );
   }
   return (
-    <span className="panel-govde-kucuk whitespace-nowrap">
+    <span className="panel-govde-kucuk xl:whitespace-nowrap">
       {t.rich('katilim', {
-        kayit: () => <SayiMetni sayi={kitleTahmini(p.registered)} />,
-        giris: () => <SayiMetni sayi={kitleTahmini(p.checked_in)} />,
+        kayit: () => <Tahmin deger={p.registered} />,
+        giris: () => <Tahmin deger={p.checked_in} />,
       })}
     </span>
   );
@@ -141,7 +150,7 @@ export function SponsorlukTablosu({
           {sp.events.map((ev) => (
             <TableRow key={ev.event_id}>
               <TableRowHeader>
-                <span className="flex min-w-48 flex-col">
+                <span className="flex flex-col xl:min-w-48">
                   <span>{ad(ev)}</span>
                   <span className="panel-govde-kucuk font-normal text-muted-foreground">
                     {[

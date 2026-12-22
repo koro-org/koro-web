@@ -45,7 +45,7 @@ export function PanelRotaHatasi({
               <>
                 {t('metin')}
                 {error.digest ? (
-                  <span className="block break-all">{t('istek', { id: error.digest })}</span>
+                  <span className="block wrap-anywhere">{t('istek', { id: error.digest })}</span>
                 ) : null}
               </>
             }

@@ -60,14 +60,14 @@ export function CompanyAuditTable({
     col.accessor('action', {
       header: t('columns.what'),
       enableSorting: false,
-      cell: (c) => <code className="text-sm break-all">{c.getValue()}</code>,
+      cell: (c) => <code className="text-sm wrap-anywhere">{c.getValue()}</code>,
     }),
     col.accessor('resource_type', {
       header: t('columns.target'),
       enableSorting: false,
       cell: (c) => {
         const value = c.getValue();
-        return value ? <code className="text-sm break-all">{value}</code> : '—';
+        return value ? <code className="text-sm">{value}</code> : '—';
       },
     }),
   ];

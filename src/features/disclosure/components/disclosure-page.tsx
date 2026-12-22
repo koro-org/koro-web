@@ -64,7 +64,7 @@ export async function DisclosurePage({ view }: { view: DisclosureView }) {
             {contact.kind === 'email' ? t('report.email') : t('report.form')}{' '}
             <a
               href={contact.href}
-              className={`${EXTERNAL_LINK} break-all`}
+              className={`${EXTERNAL_LINK} wrap-anywhere`}
               rel={contact.kind === 'url' ? 'noopener noreferrer' : undefined}
             >
               {contact.label}

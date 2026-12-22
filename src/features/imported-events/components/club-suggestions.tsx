@@ -95,7 +95,7 @@ function Suggestion({
   return (
     <article className="flex min-w-0 flex-col gap-2" aria-labelledby={`suggestion-${item.id}`}>
       <p className="m-0">
-        <Badge variant="outline" className="max-w-full whitespace-normal break-all">
+        <Badge variant="outline" className="max-w-full whitespace-normal wrap-anywhere">
           {t('label', { host: item.source_host })}
         </Badge>
       </p>

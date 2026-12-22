@@ -69,7 +69,7 @@ export type GrafikTablosuSatiri = { ad: ReactNode; degerler: readonly ReactNode[
 
 /**
  * "Tablo olarak gör" (`koro-grafik__tablo`): JS'siz `<details>`; ilk sütun satır başlığı, kalanlar sayı (sağa yaslı).
- * Dar ekranda `Table` satırı karta döner, hücre etiketi sütun başlığıdır.
+ * Dar ekranda, üç ve daha çok sayı sütununda da dar kartta, `Table` satırı karta döner; hücre etiketi sütun başlığıdır.
  */
 export function GrafikTablosu({
   baslik,
@@ -89,35 +89,40 @@ export function GrafikTablosu({
       <summary className="inline-flex min-h-11 cursor-pointer items-center rounded-sm text-[13px] font-semibold text-primary focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring group-open:mb-2 lg:min-h-8">
         {t('tabloOlarakGor')}
       </summary>
-      <Table className="mb-0">
-        {baslik ? <TableCaption className="sr-only">{baslik}</TableCaption> : null}
-        <TableHead>
-          <tr>
-            <TableHeader>{adSutunu}</TableHeader>
-            {degerSutunlari.map((sutun) => (
-              <TableHeader key={sutun} className="text-end">
-                {sutun}
-              </TableHeader>
-            ))}
-          </tr>
-        </TableHead>
-        <TableBody>
-          {satirlar.map((satir, i) => (
-            <TableRow key={i}>
-              <TableRowHeader className="font-normal md:panel:h-10">{satir.ad}</TableRowHeader>
-              {satir.degerler.map((deger, j) => (
-                <TableCell
-                  key={j}
-                  label={degerSutunlari[j]}
-                  className="tabular-nums md:text-end md:whitespace-nowrap md:panel:h-10"
-                >
-                  {deger}
-                </TableCell>
+      {/* Üç ve daha çok sayı sütunu dar kartta sığmaz: görünüm kartın genişliğine bakar (WEB-206). */}
+      <div
+        {...(degerSutunlari.length > 2 && { 'data-tablo-kap': '', className: '@container/tablo' })}
+      >
+        <Table className="mb-0">
+          {baslik ? <TableCaption className="sr-only">{baslik}</TableCaption> : null}
+          <TableHead>
+            <tr>
+              <TableHeader>{adSutunu}</TableHeader>
+              {degerSutunlari.map((sutun) => (
+                <TableHeader key={sutun} className="text-end tablo:panel:whitespace-normal">
+                  {sutun}
+                </TableHeader>
               ))}
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+            </tr>
+          </TableHead>
+          <TableBody>
+            {satirlar.map((satir, i) => (
+              <TableRow key={i}>
+                <TableRowHeader className="font-normal tablo:panel:h-10">{satir.ad}</TableRowHeader>
+                {satir.degerler.map((deger, j) => (
+                  <TableCell
+                    key={j}
+                    label={degerSutunlari[j]}
+                    className="tabular-nums tablo:text-end tablo:whitespace-nowrap tablo:panel:h-10"
+                  >
+                    {deger}
+                  </TableCell>
+                ))}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
     </details>
   );
 }

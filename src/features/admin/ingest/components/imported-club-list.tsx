@@ -67,7 +67,7 @@ export function ImportedClubList({
               {c.contact_email ? (
                 <>
                   {' · '}
-                  <span className="break-all">{c.contact_email}</span>
+                  <span className="wrap-anywhere">{c.contact_email}</span>
                 </>
               ) : null}
             </p>
