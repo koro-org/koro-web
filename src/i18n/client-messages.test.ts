@@ -11,6 +11,7 @@ import {
   mergeMessages,
   omitMessages,
   PAGE_CLIENT_NAMESPACES,
+  type PageNamespace,
   pickMessages,
   SITE_CLIENT_NAMESPACES,
 } from './client-messages';
@@ -229,7 +230,19 @@ describe('panel ekranlarının istemci çevirileri', () => {
   /** Ad alanlarının listesi (`AddMessages` ile istemciye de iner); metin istemez. */
   const catalog = join(src, 'i18n/client-messages.ts');
   const provides = (path: string, namespace: string) =>
-    read(path).code.includes(`<PageMessages namespace="${namespace}">`);
+    [...read(path).code.matchAll(/<PageMessages namespaces=\{\[([^\]]*)\]\}>/g)].some(([, names]) =>
+      names!.includes(`'${namespace}'`),
+    );
+  const AUDIT_PAGES = [
+    '(admin)/admin/denetim/page.tsx',
+    '(org)/kulup/[org]/denetim/page.tsx',
+    '(org)/sirket/[org]/denetim/page.tsx',
+    '(org)/universite/[org]/denetim/page.tsx',
+  ];
+  const ASKING: Record<PageNamespace, string[]> = {
+    'audit.actions': [...AUDIT_PAGES, '(app)/ayarlar/guvenlik/page.tsx'],
+    'audit.resources': AUDIT_PAGES,
+  };
 
   it.each(PAGE_CLIENT_NAMESPACES)('%s: isteyen her ekran kendisi sağlar', (namespace) => {
     expect(files.length).toBeGreaterThan(150); // tarama boşa düşmedi
@@ -246,13 +259,9 @@ describe('panel ekranlarının istemci çevirileri', () => {
         (path) => path !== catalog && wants(path, namespace),
       ),
     );
-    expect(asking.map((path) => relative(locale, path)).sort()).toEqual([
-      '(admin)/admin/denetim/page.tsx',
-      '(app)/ayarlar/guvenlik/page.tsx',
-      '(org)/kulup/[org]/denetim/page.tsx',
-      '(org)/sirket/[org]/denetim/page.tsx',
-      '(org)/universite/[org]/denetim/page.tsx',
-    ]);
+    expect(asking.map((path) => relative(locale, path)).sort()).toEqual(
+      [...ASKING[namespace]].sort(),
+    );
   });
 
   it('değişkenle verilen ad alanları bilinir: tarama göremez, düzenin verdiği metinlerdendir', () => {
@@ -274,6 +283,7 @@ describe('panel ekranlarının istemci çevirileri', () => {
     for (const messages of [tr, en as unknown as typeof tr]) {
       const layout = omitMessages(messages, PAGE_CLIENT_NAMESPACES);
       expect(layout.audit).not.toHaveProperty('actions');
+      expect(layout.audit).not.toHaveProperty('resources');
       expect(layout.audit?.outcomes).toBe(messages.audit.outcomes);
       expect(mergeMessages(layout, pickMessages(messages, PAGE_CLIENT_NAMESPACES))).toEqual(
         messages,

@@ -2214,6 +2214,7 @@ export const fixtureHandlers = [
         actor: { display: 'Özet Test Kullanıcısı' },
         occurred_at: NOW,
         outcome: 'success',
+        resource_type: 'platform_role_assignment',
       },
       {
         event_id: '0b8f7a52-3c1e-4c55-9a51-6d2a1f0e7f92',
@@ -2221,6 +2222,7 @@ export const fixtureHandlers = [
         actor: {},
         occurred_at: NOW,
         outcome: 'success',
+        resource_type: 'future_type',
       },
     ],
   }),

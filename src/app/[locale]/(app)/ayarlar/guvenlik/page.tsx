@@ -42,7 +42,7 @@ export default async function Page({ params }: LocaleParams) {
       <MfaSection enabled={me.mfa_enabled} />
       <PhoneSection available={me.sms_available} phone={me.phone} reauth={reauth} />
       <SessionsList first={sessions} reauth={reauth} />
-      <PageMessages namespace="audit.actions">
+      <PageMessages namespaces={['audit.actions']}>
         <SecurityEvents first={events} />
       </PageMessages>
     </SettingsPage>

@@ -12,14 +12,15 @@ import { useCursorPages } from '@/lib/api/cursor-pages';
 
 import { type AuditQuery, orgAuditSearch } from '../filters';
 import { ActionName, useActionName } from './action-name';
+import { ResourceName } from './resource-name';
 
 const col = createDataTableColumnHelper<AuditEventDTO>();
 
 /**
  * Şirketin denetim kaydı tablosu (koro-design `ayarlar.html` `adim=denetim`; WEB-114): Zaman · Kim · Ne · Neye. "Ne"
  * işlemin okunur adı ve altında Go'nun eylem kodu (`ActionName`, WEB-212); reddedilen ve başarısız denemede sonuç da
- * yazar, yapılmış iş gibi okunmasın. "Neye" kaynak türü (olduğu gibi). KVKK veri en azaltma: IP, tarayıcı ve ayrıntı
- * (metadata) gösterilmez. Devamı istemcide POST gövdesiyle (`queryOrgAuditEvents`), süzgeç aynı.
+ * yazar, yapılmış iş gibi okunmasın. "Neye" ilgili kaydın türü (`ResourceName`, WEB-215). KVKK veri en
+ * azaltma: IP, tarayıcı ve ayrıntı (metadata) gösterilmez. Devamı istemcide POST gövdesiyle (`queryOrgAuditEvents`), süzgeç aynı.
  */
 export function CompanyAuditTable({
   orgId,
@@ -79,7 +80,7 @@ export function CompanyAuditTable({
       enableSorting: false,
       cell: (c) => {
         const value = c.getValue();
-        return value ? <code className="text-sm">{value}</code> : '—';
+        return value ? <ResourceName type={value} /> : '—';
       },
     }),
   ];

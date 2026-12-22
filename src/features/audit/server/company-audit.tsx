@@ -74,7 +74,7 @@ export async function renderCompanyAudit(
           </Notice>
         ) : null}
         {first ? (
-          <PageMessages namespace="audit.actions">
+          <PageMessages namespaces={['audit.actions', 'audit.resources']}>
             <CompanyAuditTable
               key={`${filter.from}|${filter.to}|${filter.action ?? ''}`}
               orgId={ctx.orgId}

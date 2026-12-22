@@ -7,7 +7,13 @@ import { getGetMeUrl, type getMeResponse } from '@/lib/api/generated/endpoints/i
 import { okData } from '@/lib/api/http';
 import { serverFetch, sessionCookieTrace } from '@/lib/api/server';
 import { isDocumentRequest } from '@/lib/html-limited-bots';
-import { LOGIN_PATH, PAGE_PATH_HEADER, safeNextPath, SESSION_CHECK_PATH } from '@/lib/routes';
+import {
+  LOGIN_PATH,
+  NOTIFICATION_OPEN_PATH,
+  PAGE_PATH_HEADER,
+  safeNextPath,
+  SESSION_CHECK_PATH,
+} from '@/lib/routes';
 
 /**
  * Sunucu okumasının 401'inden sonra, girişe yönlendirmeden önceki tek oturum denetimi (WEB-208). İkinci adım değişince
@@ -20,15 +26,31 @@ import { LOGIN_PATH, PAGE_PATH_HEADER, safeNextPath, SESSION_CHECK_PATH } from '
  *   verisi gelmez ve içerik boş kalır. `null` = tarayıcı denetim adresini tam sayfa açsın.
  *
  * Aynı sayfada birden çok okuma 401 alırsa hepsi aynı adrese yönlenir: tek denetim.
+ *
+ * Bildirim bağlantısının çözücüsü (`/bildirim-ac/…`) de bu denetimden geçer (WEB-215); girişe düşerse bağlantı kaybolmaz
+ * (`loginHref`).
  */
 const NEXT_PARAM = 'next';
 const SEEN_PARAM = 'iz';
 
-/** 401 alan sayfanın yönleneceği yer (dil öneksiz). Sayfanın adresi bilinmiyorsa doğrudan giriş. */
-export async function loginOrSessionCheck(): Promise<string> {
+/**
+ * Giriş (dil öneksiz). Yalnız bildirim bağlantısında dönüş adresi taşır (WEB-061): o adres bir sayfa değildir, okur
+ * girişten sonra bildirimin açtığı sayfayı başka türlü bulamaz.
+ */
+function loginHref(page: string | null | undefined): string {
+  const next = safeNextPath(page);
+  if (!next.startsWith(`${NOTIFICATION_OPEN_PATH}/`)) return LOGIN_PATH;
+  return `${LOGIN_PATH}?${new URLSearchParams({ [NEXT_PARAM]: next })}`;
+}
+
+/**
+ * 401 alan isteğin yönleneceği yer (dil öneksiz). `page`: dönülecek adres; verilmezse sayfanın kendi adresi. Adres
+ * bilinmiyorsa doğrudan giriş.
+ */
+export async function loginOrSessionCheck(page?: string): Promise<string> {
   const trace = await sessionCookieTrace();
-  const page = (await headers()).get(PAGE_PATH_HEADER);
-  if (!trace || !page) return LOGIN_PATH;
+  page ??= (await headers()).get(PAGE_PATH_HEADER) ?? undefined;
+  if (!trace || !page) return loginHref(page);
   const query = new URLSearchParams({ [NEXT_PARAM]: page, [SEEN_PARAM]: trace });
   return `${SESSION_CHECK_PATH}?${query}`;
 }
@@ -40,7 +62,8 @@ export async function resolveSessionCheck(
 ): Promise<string | null> {
   const query = new URL(request.url).searchParams;
   const prefix = localePrefix(locale);
-  const login = `${prefix}${LOGIN_PATH}`;
+  const next = query.get(NEXT_PARAM);
+  const login = `${prefix}${loginHref(next)}`;
   const trace = await sessionCookieTrace();
   const seen = query.get(SEEN_PARAM);
   if (!trace || !seen || trace === seen) return login;
@@ -50,5 +73,5 @@ export async function resolveSessionCheck(
   } catch {
     return login;
   }
-  return `${prefix}${safeNextPath(query.get(NEXT_PARAM))}`;
+  return `${prefix}${safeNextPath(next)}`;
 }

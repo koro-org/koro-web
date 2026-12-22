@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { SectionCard } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ActionName } from '@/features/audit/components/action-name';
+import { ResourceName } from '@/features/audit/components/resource-name';
 import { dayNumber, dayString } from '@/features/audit/filters';
 import { Link } from '@/i18n/navigation';
 import {
@@ -217,7 +218,7 @@ function AuditResults({ params, first }: { params: AuditSearchBody; first: Audit
               {e.resource_type ? (
                 <>
                   {' · '}
-                  {t('resourceLabel')} <code>{e.resource_type}</code>
+                  {t('resourceLabel')} <ResourceName type={e.resource_type} withCode />
                   {e.resource_id ? (
                     <>
                       {' '}

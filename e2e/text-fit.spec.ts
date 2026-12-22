@@ -24,6 +24,7 @@ const widthsOf = (pattern = '') => [1280, 1024, ...(TABLET_ROUTES.has(pattern) ?
 /** İki sütunlu düzeni ya da sıkışık tablosu 768 px'te ayrıca ölçülen sayfalar (WEB-204'te kusur orada görüldü). */
 const TABLET_ROUTES: ReadonlySet<string> = new Set([
   '/admin/finans/defter',
+  '/admin/katalog/beceriler',
   '/admin/toplama/cikislar',
   '/admin/toplama/kaynaklar',
   '/etkinlikler/[slug]',

@@ -79,7 +79,7 @@ export function SkillList({
               {tCategories.has(skill.category) ? tCategories(skill.category) : skill.category}
               {skill.is_active ? null : ` · ${t('inactive')}`}
             </p>{' '}
-            <ToggleSection label={t('edit', { name: skill.name_tr })}>
+            <ToggleSection label={t('edit', { name: skill.name_tr })} className="whitespace-normal">
               {(close) => (
                 <UpdateSkillForm
                   skill={skill}

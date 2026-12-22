@@ -38,6 +38,7 @@ describe('AuditSearch', () => {
               outcome: 'success',
               occurred_at: '2026-10-25T09:00:00Z',
               actor: { user_id: ACTOR, display: 'Destek Kişisi' },
+              resource_type: 'student_profile',
               reason: 'Sifre sifirlama sikayeti',
               ip: '203.0.113.7',
               metadata: { break_glass: true, ticket_ref: 'DST-42' },
@@ -51,10 +52,13 @@ describe('AuditSearch', () => {
     const u = userEvent.setup();
     await u.selectOptions(screen.getByLabelText('Gerekçeli erişim'), 'true');
     await u.type(screen.getByLabelText('Yapan kişinin kimliği'), ACTOR);
+    await u.type(screen.getByLabelText('Kayıt türü'), 'student_profile');
     await u.click(screen.getByRole('button', { name: 'Ara' }));
     const result = await screen.findByRole('region', { name: 'Kayıtlar' });
     expect(within(result).getByText('Öğrenci profiline gerekçeli erişim')).toBeTruthy();
     expect(within(result).getByText('students.profile.read_admin')).toBeTruthy();
+    expect(within(result).getByText('Öğrenci profili')).toBeTruthy();
+    expect(within(result).getByText('student_profile')).toBeTruthy();
     expect(within(result).getByText('Sifre sifirlama sikayeti')).toBeTruthy();
     expect(within(result).getByRole('link', { name: 'Destek Kişisi' }).getAttribute('href')).toBe(
       `/admin/kullanicilar/${ACTOR}`,
@@ -65,6 +69,7 @@ describe('AuditSearch', () => {
       occurred_to: '2026-10-26',
       break_glass: true,
       actor_user_id: ACTOR,
+      resource_type: 'student_profile',
       limit: 25,
     });
     expect(navigationMock.router.push).not.toHaveBeenCalled();
