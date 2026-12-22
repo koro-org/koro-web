@@ -11,13 +11,15 @@ import type { AuditEventDTO, AuditEventList } from '@/lib/api/generated/model';
 import { useCursorPages } from '@/lib/api/cursor-pages';
 
 import { type AuditQuery, orgAuditSearch } from '../filters';
+import { ActionName, useActionName } from './action-name';
 
 const col = createDataTableColumnHelper<AuditEventDTO>();
 
 /**
  * Şirketin denetim kaydı tablosu (koro-design `ayarlar.html` `adim=denetim`; WEB-114): Zaman · Kim · Ne · Neye. "Ne"
- * Go'nun authz eylem kodu, "Neye" kaynak türü (olduğu gibi; sözleşmede insan diliyle ad yok). KVKK veri en azaltma: IP,
- * tarayıcı ve ayrıntı (metadata) gösterilmez. Devamı istemcide POST gövdesiyle (`queryOrgAuditEvents`), süzgeç aynı.
+ * işlemin okunur adı ve altında Go'nun eylem kodu (`ActionName`, WEB-212); reddedilen ve başarısız denemede sonuç da
+ * yazar, yapılmış iş gibi okunmasın. "Neye" kaynak türü (olduğu gibi). KVKK veri en azaltma: IP, tarayıcı ve ayrıntı
+ * (metadata) gösterilmez. Devamı istemcide POST gövdesiyle (`queryOrgAuditEvents`), süzgeç aynı.
  */
 export function CompanyAuditTable({
   orgId,
@@ -30,6 +32,7 @@ export function CompanyAuditTable({
 }) {
   const t = useTranslations('company.settings.audit');
   const tAudit = useTranslations('audit');
+  const actionName = useActionName();
   const format = useFormatter();
   const pages = useCursorPages<AuditEventDTO>(first, (cursor) =>
     queryOrgAuditEvents(orgId, orgAuditSearch(query, ORG_PAGE_SIZE, cursor)),
@@ -60,7 +63,16 @@ export function CompanyAuditTable({
     col.accessor('action', {
       header: t('columns.what'),
       enableSorting: false,
-      cell: (c) => <code className="text-sm wrap-anywhere">{c.getValue()}</code>,
+      cell: (c) => (
+        <span className="flex flex-col items-start">
+          <ActionName action={c.getValue()} />
+          {c.row.original.outcome === 'success' ? null : (
+            <span className="text-xs text-muted-foreground">
+              {tAudit(`outcomes.${c.row.original.outcome}`)}
+            </span>
+          )}
+        </span>
+      ),
     }),
     col.accessor('resource_type', {
       header: t('columns.target'),
@@ -82,7 +94,7 @@ export function CompanyAuditTable({
         columns={columns}
         data={pages.items}
         getRowId={(e) => e.event_id}
-        rowLabel={(e) => e.action}
+        rowLabel={(e) => actionName(e.action) ?? e.action}
         columnToggle={false}
       />
       <LoadMore pages={pages} />

@@ -10,11 +10,12 @@ import type { AuditEventDTO, AuditEventList } from '@/lib/api/generated/model';
 import { useCursorPages } from '@/lib/api/cursor-pages';
 
 import { type AuditQuery, orgAuditSearch } from '../filters';
+import { ActionName } from './action-name';
 
 /**
  * Org'un denetim kaydı (WEB-014; kulüp paneliyle ortak, WEB-011; `queryOrgAuditEvents` POST gövdesi, BE-128; 03 §5.21
  * `audit.event.list_org`). Satır:
- * zaman, eylem adı (Go'nun authz eylem kodu, olduğu gibi), sonuç, yapan (Go'nun verdiği görünen ad; sistem işi için
+ * zaman, işlem (`ActionName`: okunur ad + Go'nun eylem kodu, WEB-212), sonuç, yapan (Go'nun verdiği görünen ad; sistem işi için
  * "sistem"), kaynak türü ve gerekçe. KVKK veri en azaltma: Go döndürse de IP, tarayıcı bilgisi ve ayrıntı (metadata)
  * gösterilmez. Kişisel veri: sunucuda önbelleksiz, devamı istemcide ham istekle, süzgeç aynı kalır. Bileşen org
  * türünden bağımsızdır (kulüp/şirket panelleri de kullanabilir). Satır anahtarı Go'nun kalıcı kayıt kimliği
@@ -50,7 +51,7 @@ export function AuditLog({
                 })}
               </time>
               {' · '}
-              <code>{e.action}</code>
+              <ActionName action={e.action} />
               {' · '}
               {t(`outcomes.${e.outcome}`)}
             </p>

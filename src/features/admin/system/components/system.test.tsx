@@ -53,6 +53,8 @@ describe('AuditSearch', () => {
     await u.type(screen.getByLabelText('Yapan kişinin kimliği'), ACTOR);
     await u.click(screen.getByRole('button', { name: 'Ara' }));
     const result = await screen.findByRole('region', { name: 'Kayıtlar' });
+    expect(within(result).getByText('Öğrenci profiline gerekçeli erişim')).toBeTruthy();
+    expect(within(result).getByText('students.profile.read_admin')).toBeTruthy();
     expect(within(result).getByText('Sifre sifirlama sikayeti')).toBeTruthy();
     expect(within(result).getByRole('link', { name: 'Destek Kişisi' }).getAttribute('href')).toBe(
       `/admin/kullanicilar/${ACTOR}`,
