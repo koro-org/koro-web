@@ -276,6 +276,27 @@ describe('mimari', () => {
     expect(offenders).toEqual([]);
   });
 
+  it('pencere yalnız odağı geri veren ortak bileşenlerden açılır (WEB-219)', () => {
+    // Radix penceresi tetikleyicisizken odağı `body`'de bırakır; `ui/opener-focus.tsx` açan öğeye döndürür.
+    const wrappers = files.filter(
+      ({ text }) =>
+        /from ['"](@radix-ui\/react-(alert-)?dialog|radix-ui)['"]/.test(text) ||
+        /<dialog\b|\.showModal\(/.test(text.replace(/\/\*[\s\S]*?\*\//g, '')),
+    );
+    expect(wrappers.map(({ path }) => path).sort()).toEqual([
+      'components/koro/koro-sheet.tsx',
+      'components/ui/alert-dialog.tsx',
+      'components/ui/dialog.tsx',
+      'components/ui/sheet.tsx',
+    ]);
+    const offenders = wrappers.filter(
+      ({ text }) =>
+        !text.includes('<OpenerFocus open={props.open}>') ||
+        !text.includes('onCloseAutoFocus={closeAutoFocus}'),
+    );
+    expect(offenders.map(({ path }) => path)).toEqual([]);
+  });
+
   it('iskelet ya sayfanın <main>’idir ya da template.tsx’in kalıcı öğesindedir (WEB-199)', () => {
     // Akarken geçilen sayfa: kendi `<main>`'i olanı `globals.css` (`main ~ main`), `<main>`'i layout'ta olan bölümün
     // içeriğini `SegmentFrame` gizli tutar.

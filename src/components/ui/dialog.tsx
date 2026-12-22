@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils';
 
 import { buttonVariants } from './button';
 import { useDensity } from './density';
+import { OpenerFocus, useCloseAutoFocus } from './opener-focus';
 
 ensureStyleNonce();
 
@@ -19,6 +20,7 @@ ensureStyleNonce();
  *
  * - Başlık (`DialogTitle`) zorunlu; açıklama yoksa `aria-describedby={undefined}` ver.
  * - İçerik `<body>`'ye taşınır (Portal): `<main>` dışındadır. Testte `page.getByRole('dialog')` ile ara.
+ * - Kapanınca odak tetikleyiciye, yoksa pencereyi açan öğeye döner (`opener-focus.tsx`, WEB-219).
  * - İçindeki form da `ClientForm` kalıbıdır (mimari test; `<form>` yalnız orada).
  * - CSP: içerik yalnız açılınca istemcide çizilir; kaydırma kilidinin `<style>`'ı `ensureStyleNonce` ile nonce'lu.
  *
@@ -34,7 +36,11 @@ ensureStyleNonce();
  * ```
  */
 export function Dialog(props: ComponentProps<typeof DialogPrimitive.Root>) {
-  return <DialogPrimitive.Root data-slot="dialog" {...props} />;
+  return (
+    <OpenerFocus open={props.open}>
+      <DialogPrimitive.Root data-slot="dialog" {...props} />
+    </OpenerFocus>
+  );
 }
 
 export function DialogTrigger(props: ComponentProps<typeof DialogPrimitive.Trigger>) {
@@ -87,9 +93,11 @@ export function DialogContent({
   className,
   children,
   showCloseButton = true,
+  onCloseAutoFocus,
   ...props
 }: ComponentProps<typeof DialogPrimitive.Content> & { showCloseButton?: boolean }) {
   const density = useDensity();
+  const closeAutoFocus = useCloseAutoFocus(onCloseAutoFocus);
   return (
     <DialogPortal>
       <DialogOverlay />
@@ -101,6 +109,7 @@ export function DialogContent({
           className,
         )}
         {...props}
+        onCloseAutoFocus={closeAutoFocus}
       >
         {children}
         {showCloseButton ? <OverlayCloseButton /> : null}

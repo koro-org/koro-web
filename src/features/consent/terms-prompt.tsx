@@ -2,8 +2,10 @@
 
 import { useTranslations } from 'next-intl';
 import { type ReactNode, useCallback, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 
 import { focusOnMount } from '@/components/forms/focus';
+import { type FocusPlace, focusPlace, returnFocus } from '@/components/forms/return-focus';
 import { type RequestTermsAcceptance, TermsPromptContext } from '@/components/forms/terms-retry';
 import { buttonVariants } from '@/components/ui/button';
 import { SectionCard } from '@/components/ui/card';
@@ -40,15 +42,22 @@ const loadForm = () =>
  * Kök düzende (`[locale]/layout.tsx`): oturumlu alan, public sayfa eylemleri ve org panelleri aynı diyaloğu kullanır.
  * Form (Markdown işleyicisi, zod, react-hook-form) yalnız gerekince iner (WEB-211): her sayfa taşımasın. İndirilemezse
  * kabul alınamamış sayılır, ilk hata gösterilir.
+ * Kart kapanınca odak isteği gönderen düğmeye döner (WEB-219), ardından istek sonuçlanır: yinelenen istek ek doğrulama
+ * isterse o pencere de aynı düğmeye döner.
  */
 export function TermsPromptProvider({ children }: { children: ReactNode }) {
   const [prompt, setPrompt] = useState<Prompt | null>(null);
   const pending = useRef<((accepted: boolean) => void) | null>(null);
 
+  const place = useRef<FocusPlace | null>(null);
+
   const finish = useCallback((accepted: boolean) => {
+    // Kart hemen kalkar; odak kalkan düğmesindeyken geri verilemez.
+    flushSync(() => setPrompt(null));
+    if (place.current) returnFocus(place.current);
+    place.current = null;
     pending.current?.(accepted);
     pending.current = null;
-    setPrompt(null);
   }, []);
 
   const show = useCallback(async (onMissing: (accepted: boolean) => void) => {
@@ -59,8 +68,9 @@ export function TermsPromptProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const request = useCallback<RequestTermsAcceptance>(
-    () =>
+    (opener) =>
       new Promise<boolean>((resolve) => {
+        if (!pending.current) place.current = focusPlace(opener);
         pending.current?.(false);
         pending.current = resolve;
         void show((accepted) => {

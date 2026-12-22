@@ -4,6 +4,8 @@ import { createContext, useCallback, useContext } from 'react';
 
 import { ApiError } from '@/lib/api/http';
 
+import { focusedElement } from './return-focus';
+
 /**
  * Kullanım koşulları kapısı (BE-124, WEB-009): güncel koşulları kabul etmemiş kullanıcının korumalı yazma isteği
  * (`x-koro-terms-gate: enforced`) 403 `consent.terms_acceptance_required` alır (Go gövdeyi okumadan reddeder). Ortak
@@ -16,8 +18,10 @@ import { ApiError } from '@/lib/api/http';
  */
 export const TERMS_ACCEPTANCE_REQUIRED = 'consent.terms_acceptance_required';
 
-/** Kabul diyaloğunu açar; `true` = koşullar kabul edildi (istek yinelenebilir). */
-export type RequestTermsAcceptance = () => Promise<boolean>;
+/**
+ * Kabul diyaloğunu açar; `true` = koşullar kabul edildi (istek yinelenebilir). `opener`: kapanınca odağın döneceği öğe.
+ */
+export type RequestTermsAcceptance = (opener: HTMLElement | null) => Promise<boolean>;
 
 export const TermsPromptContext = createContext<RequestTermsAcceptance | null>(null);
 
@@ -29,10 +33,15 @@ export function useTermsGate() {
   const requestAcceptance = useContext(TermsPromptContext);
   return useCallback(
     async <R>(run: () => Promise<R>): Promise<R> => {
+      const opener = focusedElement();
       try {
         return await run();
       } catch (error) {
-        if (isTermsAcceptanceRequired(error) && requestAcceptance && (await requestAcceptance())) {
+        if (
+          isTermsAcceptanceRequired(error) &&
+          requestAcceptance &&
+          (await requestAcceptance(opener))
+        ) {
           return run();
         }
         throw error;

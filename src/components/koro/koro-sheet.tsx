@@ -5,6 +5,7 @@ import { XIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ComponentProps, ReactNode } from 'react';
 
+import { OpenerFocus, useCloseAutoFocus } from '@/components/ui/opener-focus';
 import { ensureStyleNonce } from '@/lib/security/style-nonce';
 import { cn } from '@/lib/utils';
 
@@ -28,7 +29,11 @@ ensureStyleNonce();
  * ```
  */
 export function KoroSheet(props: ComponentProps<typeof DialogPrimitive.Root>) {
-  return <DialogPrimitive.Root data-slot="koro-sheet" {...props} />;
+  return (
+    <OpenerFocus open={props.open}>
+      <DialogPrimitive.Root data-slot="koro-sheet" {...props} />
+    </OpenerFocus>
+  );
 }
 
 export function KoroSheetTrigger(props: ComponentProps<typeof DialogPrimitive.Trigger>) {
@@ -45,6 +50,7 @@ export function KoroSheetContent({
   actions,
   children,
   className,
+  onCloseAutoFocus,
   ...props
 }: Omit<ComponentProps<typeof DialogPrimitive.Content>, 'title'> & {
   title: ReactNode;
@@ -54,6 +60,7 @@ export function KoroSheetContent({
   actions?: ReactNode;
 }) {
   const t = useTranslations('ui');
+  const closeAutoFocus = useCloseAutoFocus(onCloseAutoFocus);
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-perde animate-fade-in motion-reduce:animate-none" />
@@ -66,6 +73,7 @@ export function KoroSheetContent({
           className,
         )}
         {...props}
+        onCloseAutoFocus={closeAutoFocus}
       >
         <div
           aria-hidden="true"
