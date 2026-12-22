@@ -133,6 +133,40 @@ export function adoptOrg(body: unknown, path: string): unknown {
   return out;
 }
 
+/**
+ * Bekletilen istekler (WEB-199): `PUT /__fixtures/hold/<anahtar>?path=<parça>` sonrası adresinde ya da çerezinde anahtar
+ * geçen ve yolu parçayı içeren istek, `DELETE` gelene dek yanıtsız kalır ("Go yavaş" hâli, süre tahmini yok). Sıraya
+ * girmeden beklenir: başka testlerin istekleri durmaz.
+ */
+const holds = new Map<string, { path: string; released: Promise<void>; release: () => void }>();
+
+function controlHold(request: Request): boolean {
+  const url = new URL(request.url);
+  const key = /^\/__fixtures\/hold\/([\w-]+)$/.exec(url.pathname)?.[1];
+  if (!key) return false;
+  holds.get(key)?.release();
+  holds.delete(key);
+  if (request.method === 'PUT') {
+    const { promise, resolve } = Promise.withResolvers<void>();
+    holds.set(key, {
+      path: url.searchParams.get('path') ?? '',
+      released: promise,
+      release: resolve,
+    });
+  }
+  return true;
+}
+
+async function waitWhileHeld(request: Request) {
+  const url = new URL(request.url);
+  const cookie = request.headers.get('cookie') ?? '';
+  for (const [key, { path, released }] of holds) {
+    if ((url.search.includes(key) || cookie.includes(key)) && url.pathname.includes(path)) {
+      await released;
+    }
+  }
+}
+
 let queue: Promise<unknown> = Promise.resolve();
 
 /** Tek isteğin yanıtı (sıralı; faker tohumu isteğe bağlı). Eşleşmeyen istek 404 problem+json. */
@@ -185,7 +219,12 @@ export function startMockApi(port: number): Promise<Server> {
         ),
         body: req.method === 'GET' || req.method === 'HEAD' ? undefined : body,
       });
-      respond(request)
+      if (controlHold(request)) {
+        res.writeHead(204).end();
+        return;
+      }
+      waitWhileHeld(request)
+        .then(() => respond(request))
         .then(({ status, headers, body: out }) => {
           headers.delete('content-length');
           headers.delete('content-encoding');

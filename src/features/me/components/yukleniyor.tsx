@@ -30,5 +30,11 @@ export function SayfaYukleniyor({
       <IskeletListesi count={count} liveLabel={label} label={`${label}…`} />
     </div>
   );
-  return main ? <main id="main">{body}</main> : body;
+  return main ? (
+    <main id="main" aria-busy="true">
+      {body}
+    </main>
+  ) : (
+    body
+  );
 }
