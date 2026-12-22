@@ -23,16 +23,23 @@ import {
   EnrollTotpBody,
   RegenerateRecoveryCodesBody,
 } from '@/lib/api/generated/zod/identity/identity.zod';
-import { okData } from '@/lib/api/http';
-import { useApiForm } from '@/lib/forms/use-api-form';
+import { ApiError, okData } from '@/lib/api/http';
+import { useApiForm, useKeyTranslator } from '@/lib/forms/use-api-form';
 
 import { EMPTY_REAUTH, ReauthField, reauthSchema, useReauthLabels } from '../reauth';
 import { AuthenticatorChange } from './authenticator-change';
-import { type AuthenticatorSecret, AuthenticatorStep, secretOf } from './authenticator-step';
+import {
+  type AuthenticatorSecret,
+  AuthenticatorStep,
+  RestartNotice,
+  secretOf,
+} from './authenticator-step';
+import { usePhoneCodeRule } from './phone-code';
 
 /**
  * İki adımlı doğrulama (TOTP). Kurulum: parola (06 H-46) → Go yeni sırrı **yalnız bu yanıtta** verir →
- * uygulamaya elle girilir → ilk kod + parola ile onay → on tek kullanımlık kurtarma kodu **bir kez** gösterilir.
+ * uygulamaya elle girilir → ilk kod + parola ile onay → on tek kullanımlık kurtarma kodu **bir kez** gösterilir. SMS
+ * adımı açıksa onay mevcut numaraya gelen kodu da ister (BE-314, WEB-224); alan baştan görünür, kodsuz denenmez.
  * Açıkken: uygulamayı değiştir (`AuthenticatorChange`; MFA isteyen rolde de), kurtarma kodlarını yenile (TOTP kanıtı;
  * eski kodlar geçersiz) ya da kapat (TOTP kanıtı; MFA isteyen rolde Go 409 `identity.mfa_required_by_role`).
  *
@@ -42,7 +49,14 @@ import { type AuthenticatorSecret, AuthenticatorStep, secretOf } from './authent
  */
 type Codes = { codes: string[]; changed: boolean };
 
-export function MfaSection({ enabled }: { enabled: boolean }) {
+export function MfaSection({
+  enabled,
+  smsMfaEnabled = false,
+}: {
+  enabled: boolean;
+  /** `getMe.phone.sms_mfa_enabled`: yalnız uygulama kurulumunu etkiler. */
+  smsMfaEnabled?: boolean;
+}) {
   const t = useTranslations('security.mfa');
   const router = useRouter();
   const title = useRef<HTMLHeadingElement>(null);
@@ -110,7 +124,7 @@ export function MfaSection({ enabled }: { enabled: boolean }) {
           )}
         </>
       ) : (
-        <MfaEnroll onCodes={(next) => show(next, false)} />
+        <MfaEnroll smsMfaEnabled={smsMfaEnabled} onCodes={(next) => show(next, false)} />
       )}
     </SectionCard>
   );
@@ -118,16 +132,30 @@ export function MfaSection({ enabled }: { enabled: boolean }) {
 
 const enrollSchema = z.object({ reauth: reauthSchema(EnrollTotpBody.shape.reauth, 'password') });
 
-function MfaEnroll({ onCodes }: { onCodes: (codes: string[]) => void }) {
+function MfaEnroll({
+  smsMfaEnabled,
+  onCodes,
+}: {
+  smsMfaEnabled: boolean;
+  onCodes: (codes: string[]) => void;
+}) {
   const t = useTranslations('security.mfa');
+  const { tk } = useKeyTranslator();
   const passwordLabels = useReauthLabels('password');
   const guard = useStepUpGuard();
   const [secret, setSecret] = useState<AuthenticatorSecret | null>(null);
+  const [restarted, setRestarted] = useState(false);
+  const phoneCode = usePhoneCodeRule('password', smsMfaEnabled);
   const startForm = useApiForm(enrollSchema, { reauth: EMPTY_REAUTH });
 
   if (!secret) {
     return (
       <>
+        {restarted ? (
+          <RestartNotice>
+            <p>{tk('errors.identity.mfa_not_enrolled')}</p>
+          </RestartNotice>
+        ) : null}
         <p>{t('enrollIntro')}</p>
         <ApiForm
           id="mfa-enroll"
@@ -136,6 +164,7 @@ function MfaEnroll({ onCodes }: { onCodes: (codes: string[]) => void }) {
           submit={(data) => guard(async () => okData(await enrollTotp(data)))}
           onSuccess={(result) => {
             startForm.reset({ reauth: EMPTY_REAUTH });
+            setRestarted(false);
             setSecret(secretOf(result));
           }}
         >
@@ -156,7 +185,23 @@ function MfaEnroll({ onCodes }: { onCodes: (codes: string[]) => void }) {
         submit: t('confirmSubmit'),
         cancel: t('cancel'),
       }}
-      confirm={async (data) => okData(await confirmTotp(data))}
+      phoneCode={phoneCode}
+      confirm={async (data) => {
+        try {
+          return okData(await confirmTotp(data));
+        } catch (error) {
+          // SMS adımı kapalı hesapta ileti bugünkü gibi formda kalır.
+          if (
+            phoneCode.required &&
+            error instanceof ApiError &&
+            error.code === 'identity.mfa_not_enrolled'
+          ) {
+            setSecret(null);
+            setRestarted(true);
+          }
+          throw error;
+        }
+      }}
       onCodes={(codes) => {
         setSecret(null);
         onCodes(codes);

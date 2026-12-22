@@ -45,6 +45,7 @@ const summary = (over: Partial<AdminUserSummaryDTO> = {}): AdminUserSummaryDTO =
   last_name: 'Yılmaz',
   status: 'suspended',
   mfa_enabled: true,
+  sms_mfa_enabled: false,
   signup_persona: 'company',
   created_at: '2026-01-10T10:00:00Z',
   last_login_at: '2026-12-01T10:00:00Z',

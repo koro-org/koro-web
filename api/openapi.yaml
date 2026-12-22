@@ -1367,6 +1367,7 @@ components:
           format: uuid
           type: string
         resource_type:
+          description: "Exact resource type (the values: AuditEventDTO.resource_type)"
           maxLength: 64
           pattern: ^[a-z_]+$
           type: string
@@ -2256,6 +2257,7 @@ components:
         last_name:
           type: string
         mfa_enabled:
+          description: TOTP is on
           type: boolean
         signup_persona:
           description: The role chosen at sign-up (BE-190)
@@ -2266,6 +2268,9 @@ components:
             - club
             - platform
           type: string
+        sms_mfa_enabled:
+          description: The SMS second step is on (its number is not shown)
+          type: boolean
         status:
           enum:
             - pending_email
@@ -2281,6 +2286,7 @@ components:
         - status
         - signup_persona
         - mfa_enabled
+        - sms_mfa_enabled
         - created_at
       type: object
     AdminVerifyAccountInputBody:
@@ -2588,7 +2594,86 @@ components:
           format: uuid
           type: string
         resource_type:
+          description: "Type of the record the event is about. x-koro-audit-resource-types lists the values; more may be added and an old event may carry another one: show an unknown value as is"
           type: string
+          x-koro-audit-resource-types:
+            - access_grant
+            - admin_surface
+            - anon_profile
+            - audit_log
+            - bank_account
+            - breach_incident
+            - checkin
+            - club
+            - club_claim
+            - club_inquiry
+            - collection_account
+            - commerce_policy
+            - consent_purpose
+            - consent_record
+            - contact_block
+            - contact_request
+            - content_report
+            - conversation
+            - department
+            - dispatch
+            - dsr
+            - edu_verification
+            - email_suppression
+            - entitlement
+            - event
+            - event_export
+            - event_form
+            - event_form_version
+            - event_staff
+            - faculty
+            - file
+            - form_lint_rule
+            - imported_event
+            - incoming_transfer
+            - ingest_social_optout
+            - ingest_source
+            - integration
+            - invoice
+            - legal_party
+            - legal_party_document
+            - notice_version
+            - notification
+            - notification_pref
+            - offering
+            - order
+            - order_line
+            - org
+            - org_invitation
+            - org_member
+            - payee
+            - payment
+            - payout
+            - pipeline_item
+            - pipeline_note
+            - platform_role_assignment
+            - post
+            - push_token
+            - receivable_collection
+            - refund
+            - refund_request
+            - registration
+            - retention_policy
+            - segment
+            - service
+            - session
+            - skill
+            - student_cv
+            - student_profile
+            - subprocessor
+            - talent_config_version
+            - talent_distribution
+            - talent_subject
+            - terms_acceptance
+            - ticket
+            - university
+            - user
+            - web_push_subscription
         user_agent:
           type: string
       required:
@@ -3491,6 +3576,20 @@ components:
           type: string
       required:
         - challenge_id
+      type: object
+    ChangeConfirmInputBody:
+      additionalProperties: false
+      properties:
+        code:
+          description: The current 6-digit TOTP code of the app being set up
+          maxLength: 16
+          minLength: 1
+          type: string
+        reauth:
+          $ref: "#/components/schemas/ReauthDTO"
+          description: "Re-authentication proof (06 H-46): reauth.password"
+      required:
+        - code
       type: object
     ChangePasswordInputBody:
       additionalProperties: false
@@ -4985,6 +5084,10 @@ components:
           description: The current 6-digit TOTP code of the app being set up
           maxLength: 16
           minLength: 1
+          type: string
+        phone_code:
+          description: The code of sendPhoneChangeCode, while the SMS second step is on
+          maxLength: 16
           type: string
         reauth:
           $ref: "#/components/schemas/ReauthDTO"
@@ -10924,6 +11027,9 @@ components:
           type: array
         mfa_enabled:
           type: boolean
+        mfa_required_by_role:
+          description: "A role of the caller requires TOTP: disableTotp answers 409 identity.mfa_required_by_role and enableSmsMfa 409 identity.sms_mfa_not_allowed, so offer neither. It does not say that TOTP is on (mfa_enabled)"
+          type: boolean
         phone:
           $ref: "#/components/schemas/PhoneDTO"
           description: The verified mobile number, masked (BE-172); absent without one
@@ -10962,6 +11068,7 @@ components:
         - signup_persona
         - signup_details_unconfirmed
         - mfa_enabled
+        - mfa_required_by_role
         - is_minor
         - birth_date_required
         - student
@@ -34926,7 +35033,7 @@ paths:
       x-koro-terms-gate: enforced
   /api/v1/me:
     get:
-      description: capabilities are menu hints, not authorization decisions.
+      description: capabilities and mfa_required_by_role are menu hints, not authorization decisions.
       operationId: getMe
       responses:
         "200":
@@ -36632,7 +36739,7 @@ paths:
       x-koro-terms-gate: enforced
   /api/v1/me/email-change:
     post:
-      description: "A confirmation link goes to the new address, a notice to the current one. A new password ends an unconfirmed change: ask for it again."
+      description: "A confirmation link goes to the new address, a notice to the current one. The answer, its time (at least 0.5 s past the proof) and the notice are the same when another account has the address; that one gets no link. A new request or a new password ends an unconfirmed change: ask for it again."
       operationId: requestEmailChange
       requestBody:
         content:
@@ -37061,7 +37168,7 @@ paths:
       x-koro-terms-gate: exempt
   /api/v1/me/mfa/totp:
     post:
-      description: reauth.password is the proof (06 H-46). Returns a new TOTP secret (only in this response; stored encrypted). An earlier unconfirmed enrollment is replaced. 409 identity.mfa_already_enabled when TOTP is on.
+      description: "reauth.password is the proof (06 H-46). Returns a new TOTP secret (only in this response; stored encrypted). An earlier unconfirmed enrollment is replaced. 409 identity.mfa_already_enabled when TOTP is on. While the SMS second step is on, confirmTotp also takes a code of the current number: send it with sendPhoneChangeCode (this call does not take one)."
       operationId: enrollTotp
       requestBody:
         content:
@@ -37141,7 +37248,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/ConfirmInputBody"
+              $ref: "#/components/schemas/ChangeConfirmInputBody"
         required: true
       responses:
         "200":
@@ -37181,7 +37288,7 @@ paths:
       x-koro-terms-gate: exempt
   /api/v1/me/mfa/totp/confirm:
     post:
-      description: "reauth.password is the proof (06 H-46). The first code from the authenticator turns MFA on and returns ten single-use recovery codes (shown once). The current session becomes MFA-verified. A wrong code is 422 identity.invalid_mfa_code. Every other session of the account closes, and the current one goes on with a new credential: the cookie for web clients, the X-Koro-Session-Token response header for mobile ones (store it before the next request; the credential of this request stops working)."
+      description: "reauth.password is the proof (06 H-46). The first code from the authenticator turns MFA on and returns ten single-use recovery codes (shown once). The current session becomes MFA-verified. A wrong code is 422 identity.invalid_mfa_code; 409 identity.mfa_not_enrolled when there is no enrollment to confirm, or another one replaced the one whose code this is. While the SMS second step is on and the proof is the password, phone_code must carry the code of sendPhoneChangeCode (403 identity.phone_code_required without it; 422 identity.invalid_sms_code for a wrong, used or expired one, counted towards the account lockout). The code stays usable when the call fails for another reason, so one SMS is enough for the setup. Every other session of the account closes, and the current one goes on with a new credential: the cookie for web clients, the X-Koro-Session-Token response header for mobile ones (store it before the next request; the credential of this request stops working)."
       operationId: confirmTotp
       requestBody:
         content:
@@ -37723,7 +37830,7 @@ paths:
       x-koro-terms-gate: exempt
   /api/v1/me/phone/change-code:
     post:
-      description: reauth is the proof. A 6-digit code goes by SMS to the account's number (valid 10 minutes); startPhoneVerification, removeMyPhone and disableSmsMfa take it as phone_code while the SMS second step is on. 409 identity.phone_not_verified without a number; 409 identity.phone_code_not_required when the step is off or the proof is a totp_code. Without the phone, an admin's MFA reset turns the step off. Sends are limited (429); 503 identity.sms_unavailable without an SMS provider or while the platform's SMS budget is spent (with Retry-After).
+      description: reauth is the proof. A 6-digit code goes by SMS to the account's number (valid 10 minutes); startPhoneVerification, removeMyPhone, disableSmsMfa and confirmTotp take it as phone_code while the SMS second step is on, from the session that asked for it. 409 identity.phone_not_verified without a number; 409 identity.phone_code_not_required when the step is off or the proof is a totp_code. Without the phone, an admin's MFA reset turns the step off. Sends are limited (429); 503 identity.sms_unavailable without an SMS provider or while the platform's SMS budget is spent (with Retry-After).
       operationId: sendPhoneChangeCode
       requestBody:
         content:

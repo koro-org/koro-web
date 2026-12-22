@@ -27,7 +27,8 @@ import { type ReauthKind, reauthSchema } from '../reauth';
 /**
  * Telefon faktörü değişiminde mevcut numaraya kod (BE-186, WEB-074). SMS ikinci adımı açık ve kanıt parolaysa
  * (`me.mfa_enabled === false`) üç eylem (numara değiştir, kaldır, SMS adımını kapat) `phone_code` ister; TOTP kanıtı
- * yeter, bu adım hiç görünmez. Karar Go'nundur, sayfa verisi yalnız ipucu: Go 403 `identity.phone_code_required` derse
+ * yeter, bu adım hiç görünmez. Doğrulama uygulaması kurulumunun onayı da aynı adımı çizer (`AuthenticatorStep`;
+ * BE-314, WEB-224). Karar Go'nundur, sayfa verisi yalnız ipucu: Go 403 `identity.phone_code_required` derse
  * adım açılır ve odak kod alanına gider; kod gönderimi 409 `identity.phone_code_not_required` derse adım kapanır,
  * asıl eylem kullanıcının düğmesiyle kodsuz gider (kaldırma gibi eylem kendiliğinden yapılmaz). Yanlış kod (422) hesap
  * kilidine sayılır: alan boşalır, kod yeniden yazılmadan tekrar gönderilemez. Kod ve kanıt yalnız formun belleğinde,
@@ -77,14 +78,10 @@ export function usePhoneCodeRule(reauth: ReauthKind, smsMfaEnabled: boolean) {
   };
 }
 
+export type PhoneCodeRule = ReturnType<typeof usePhoneCodeRule>;
+
 /** `ApiForm` içinde, kanıt alanından sonra: gerekmiyorsa hiçbir şey çizmez. */
-export function PhoneCodeStep({
-  rule,
-  reauth,
-}: {
-  rule: ReturnType<typeof usePhoneCodeRule>;
-  reauth: ReauthKind;
-}) {
+export function PhoneCodeStep({ rule, reauth }: { rule: PhoneCodeRule; reauth: ReauthKind }) {
   const t = useTranslations('security.phoneCode');
   if (rule.skipped) return <p role="status">{t('notRequired')}</p>;
   if (!rule.required) return null;
