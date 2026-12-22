@@ -1,9 +1,10 @@
-import { execFileSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 
 import { test } from '@playwright/test';
 
 import { CLUB_SLUG, EVENT_ID, EVENT_SLUG } from '../e2e/fixtures';
+import { failureMessage, lhciOutcome } from './outcome';
 
 /**
  * Ana public sayfaların mobil Lighthouse ölçümü (WEB-080). Sürüm sabit, `npx` ile (bağımlılık eklenmez); ayar ve
@@ -14,6 +15,11 @@ import { CLUB_SLUG, EVENT_ID, EVENT_SLUG } from '../e2e/fixtures';
  * Chrome `--lang`'ı yok saydı (Accept-Language en-US → beş sayfa da `/en`'e yönlendi), bu yüzden başlık
  * `lighthouserc.json` `extraHeaders` ile gönderilir (e2e'nin `locale: 'tr-TR'`'si gibi). Ölçülen son adres
  * istenen yoldan farklıysa (dil ya da başka yönlendirme) test düşer: yanlış sayfanın skoru raporlanmaz.
+ *
+ * Boş sayfa (OPS-047): Lighthouse her ölçüme `about:blank`'ten başlar. Sayfalarımız `Cross-Origin-Opener-Policy:
+ * same-origin` gönderdiği için Chrome o geçişte süreç değiştirir ve yeni süreçte iz kaydı bazen geç açılır; izde
+ * `navigationStart` olmaz, ölçüm `NO_NAVSTART` ile düşer (GoogleChrome/lighthouse#15382, #17725; Chromium kusuru).
+ * Aynı başlığı gönderen, betiksiz `robots.txt`'ten başlayınca süreç, iz kaydından önce değişir.
  */
 const LHCI = '@lhci/cli@0.15.1';
 const OUTPUT_DIR = 'lighthouse-report';
@@ -34,23 +40,41 @@ type ManifestEntry = {
 };
 
 test('public sayfalar: mobil Lighthouse', async ({ baseURL }) => {
+  let failure: string | null;
   try {
-    execFileSync(
-      'npx',
-      [
-        '--yes',
-        LHCI,
-        'autorun',
-        '--config=lighthouserc.json',
-        ...PAGES.map((page) => `--collect.url=${baseURL}${page}`),
-      ],
-      { stdio: 'inherit' },
-    );
+    const { exitCode, output } = await runLhci([
+      'autorun',
+      '--config=lighthouserc.json',
+      `--collect.settings.blankPage=${baseURL}/robots.txt`,
+      ...PAGES.map((page) => `--collect.url=${baseURL}${page}`),
+    ]);
+    failure = failureMessage(lhciOutcome(exitCode, output));
   } finally {
     writeSummary();
   }
+  if (failure) throw new Error(failure);
   assertNoRedirects();
 });
+
+/** LHCI'yi çalıştırır; çıktıyı günlüğe olduğu gibi aktarır, sonucu ayırmak için biriktirir. */
+function runLhci(args: string[]): Promise<{ exitCode: number | null; output: string }> {
+  return new Promise((resolve, reject) => {
+    const child = spawn('npx', ['--yes', LHCI, ...args], { stdio: ['ignore', 'pipe', 'pipe'] });
+    let output = '';
+    for (const [stream, target] of [
+      [child.stdout, process.stdout],
+      [child.stderr, process.stderr],
+    ] as const) {
+      stream.setEncoding('utf8');
+      stream.on('data', (chunk: string) => {
+        output += chunk;
+        target.write(chunk);
+      });
+    }
+    child.on('error', reject);
+    child.on('close', (exitCode) => resolve({ exitCode, output }));
+  });
+}
 
 /** Her koşu istenen yolu ölçtü mü (WEB-082: `/en` yönlendirmesi skoru yanlış sayfaya yazıyordu)? */
 function assertNoRedirects(): void {

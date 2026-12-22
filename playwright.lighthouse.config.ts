@@ -10,6 +10,8 @@ import base, { baseURL, webServer } from './playwright.config';
  */
 export default defineConfig({
   testDir: './lighthouse',
+  // `*.test.ts` birim testidir (Vitest).
+  testMatch: '**/*.spec.ts',
   globalSetup: base.globalSetup,
   fullyParallel: false,
   workers: 1,
