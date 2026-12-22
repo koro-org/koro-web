@@ -75,7 +75,9 @@ type Move = { item: PipelineItemDTO; to: PipelineStage };
  * güncel hâliyle yeniler ve söyler; PATCH 412 de aynı yoldan. Başarıda kart yeni sütununa geçer, sayaçlar yerinde
  * güncellenir, odak kartın menü düğmesine döner ve sonuç canlı bölgede duyurulur.
  *
- * Dar ekranda (1280 px altı; beş sütun okunur genişlikte sığmaz) pano aşama düğmelerine döner: bir seferde tek sütun (yatay kaydırma yok).
+ * Dar ekranda (1280 px altı; beş sütun okunur genişlikte sığmaz) pano aşama düğmelerine döner: bir seferde tek sütun
+ * (yatay kaydırma yok). Geniş ekranda açık sütunlar eşit, daraltılmış sütun onların 0,8'i genişliktedir: kapalı sütunlar
+ * açılınca beşi de kaydırmadan sığar (WEB-201; 1280 px'te kartın içi ~145 px).
  */
 export function PipelineBoard({
   orgId,
@@ -241,7 +243,7 @@ export function PipelineBoard({
           </button>
         ))}
       </div>
-      <div className="grid min-w-0 grid-cols-1 items-start gap-4 xl:grid-cols-[repeat(3,minmax(0,1fr))_repeat(2,minmax(0,0.8fr))]">
+      <div className="flex min-w-0 flex-col gap-4 xl:flex-row xl:items-start xl:gap-3">
         {PIPELINE_STAGES.map((stage) => {
           const closed = (CLOSED_STAGES as readonly string[]).includes(stage);
           return (
@@ -336,8 +338,9 @@ function BoardColumn({
       onDragLeave={onDragLeave}
       onDrop={onDrop}
       className={cn(
-        'min-w-0 flex-col gap-3 rounded-2xl bg-muted/60 p-3 ring-1 ring-transparent ring-inset',
+        'min-w-0 flex-col gap-3 rounded-2xl bg-muted/60 p-3 ring-1 ring-transparent ring-inset xl:p-2',
         selected ? 'flex' : 'hidden xl:flex',
+        expanded ? 'xl:flex-1' : 'xl:flex-[0.8]',
         dragOver && 'ring-primary',
       )}
     >
@@ -381,6 +384,11 @@ function BoardColumn({
   );
 }
 
+/**
+ * Pano kartı. Dar kartta (panonun sütunları, telefon) üst satır takvim yaprağı ve sorumlu, altında kartın bütün
+ * genişliğinde ad ve kulüp; 28rem'den geniş kartta (tablet ve dar dizüstünün tek sütunu) ad ve kulüp yaprağın yanında.
+ * Ad kelime ortasından bölünmez: yalnız kartın genişliğine tek başına sığmayan kelime kırılır (WEB-201).
+ */
 function BoardCard({
   orgId,
   item,
@@ -398,6 +406,7 @@ function BoardCard({
   const t = useTranslations('company.pipeline');
   const format = useFormatter();
   const title = itemTitle(item);
+  const starts = item.event?.starts_at;
   const paths = orgPanelPaths('company', orgId);
   const nextOn = item.next_step_on
     ? format.dateTime(new Date(`${item.next_step_on}T12:00:00Z`), {
@@ -414,13 +423,16 @@ function BoardCard({
         event.dataTransfer.setData('text/plain', item.item_id);
         event.dataTransfer.effectAllowed = 'move';
       }}
-      className="relative flex min-w-0 flex-col gap-2 rounded-xl bg-card p-3 ring-1 ring-border ring-inset has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-ring hover:ring-input"
+      className="@container/kart relative flex min-w-0 flex-col gap-2 rounded-xl bg-card p-3 ring-1 ring-border ring-inset has-[a:focus-visible]:outline-3 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-ring hover:ring-input"
     >
-      <div className="flex min-w-0 items-start gap-3">
-        {item.event?.starts_at ? (
-          <TakvimYapragi date={item.event.starts_at} timeZone={PIPELINE_TIME_ZONE} size="sm" />
-        ) : null}
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 @md/kart:grid-cols-[auto_minmax(0,1fr)_auto]">
+        {starts ? <TakvimYapragi date={starts} timeZone={PIPELINE_TIME_ZONE} size="sm" /> : null}
+        <div
+          className={cn(
+            'col-span-2 row-start-2 flex min-w-0 flex-col gap-0.5 @md/kart:row-start-1',
+            starts && '@md/kart:col-span-1 @md/kart:col-start-2',
+          )}
+        >
           <h3 className="m-0 text-[15px] leading-[22px] font-semibold">
             <Link
               href={paths.company.pipelineItem(item.item_id)}
@@ -429,11 +441,11 @@ function BoardCard({
               {title}
             </Link>
           </h3>
-          <p className={cn(ikincilClassName, 'truncate')}>{hostLine(item)}</p>
+          <p className={ikincilClassName}>{hostLine(item)}</p>
         </div>
         <span
           className={cn(
-            'inline-flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-bold',
+            'col-start-2 row-start-1 inline-flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-bold @md/kart:col-start-3',
             assignee ? 'bg-secondary text-secondary-foreground' : 'bg-muted text-muted-foreground',
           )}
           title={assignee ? t('board.assignee', { name: assignee }) : t('board.unassigned')}
@@ -471,7 +483,10 @@ function BoardCard({
               data-stage-trigger={item.item_id}
               aria-label={t('board.moveLabel', { title })}
               aria-disabled={busy || undefined}
-              className={buttonVariants({ variant: 'ghost', size: 'sm' })}
+              className={cn(
+                buttonVariants({ variant: 'ghost', size: 'sm' }),
+                '-mx-2 max-w-none px-2 panel:px-2',
+              )}
             >
               <MoveIcon aria-hidden="true" />
               {t('board.move')}
