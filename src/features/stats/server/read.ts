@@ -119,10 +119,12 @@ export async function readStatsOrMfa<R extends OrvalResponse, P extends Query = 
 
 /**
  * Kuyruk kartının okuması (BE-196 `getAdminQueues`, WEB-086): sayfanın ikincil okuması, aralık ve süzgeç yok. Go
- * 403/404 ya da oran sınırı (429) → `null`, kart gizlenir, sayfa düşmez.
+ * 403/404 ya da oran sınırı (429) → `null`, kart gizlenir, sayfa düşmez. MFA eksikse fırlar (`surfaceMfa`, WEB-209):
+ * çağıran `settle` ile karşılar, genel bakış doğrulama uyarısını gösterir.
  */
 export async function readQueues(): Promise<QueueStats | null> {
   return fetchMine<getAdminQueuesResponse>(getGetAdminQueuesUrl(), {
     missing: [...HIDDEN, 429],
+    surfaceMfa: true,
   });
 }

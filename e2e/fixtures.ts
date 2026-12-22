@@ -32,6 +32,7 @@ import {
 } from '@/lib/api/generated/endpoints/identity/identity.msw';
 import {
   getAdminGetReportMockHandler,
+  getAdminListReportsMockHandler,
   getGetFeedMockHandler,
   getGetFeedResponseMock,
   getGetPostResponseMock,
@@ -824,6 +825,19 @@ const POST_REPORT: AdminReportDTO = {
     },
   },
 };
+/**
+ * Şikâyet kuyruğu (WEB-209, BE-300): Go listede hedef özeti yerine yalnız adı verir, mesaj şikâyetinde onu da vermez.
+ * 200 karakterlik bölünmez başlık ve uzun kuruluş adı satırı taşırmamalı.
+ */
+export const REPORT_QUEUE_NAMES = {
+  unbroken: 'uzunbolunmezbaslik'.repeat(12).slice(0, 200),
+  org: 'Uluslararası İlişkiler ve Karşılaştırmalı Siyaset Araştırmaları Topluluğu',
+};
+const REPORT_QUEUE: AdminReportDTO[] = [
+  { ...POST_REPORT, target: undefined, target_name: REPORT_QUEUE_NAMES.unbroken },
+  { ...ORG_REPORT, target: undefined, target_name: REPORT_QUEUE_NAMES.org },
+  MESSAGE_REPORT,
+];
 const REPORTED_MESSAGES: ReportedMessagesDTO = {
   report_id: MESSAGE_REPORT_ID,
   conversation_id: CONVERSATION_ID,
@@ -2078,6 +2092,7 @@ export const fixtureHandlers = [
       { status: 403, headers: { 'Content-Type': 'application/problem+json' } },
     ),
   ),
+  getAdminListReportsMockHandler({ items: REPORT_QUEUE, next_cursor: undefined }),
   getAdminGetReportMockHandler(({ params }) =>
     params.reportId === ORG_REPORT_ID
       ? ORG_REPORT

@@ -11,6 +11,7 @@ import {
   MFA_SETUP_SESSION_VALUE,
   MFA_VERIFY_SESSION_VALUE,
   RECORD_ID,
+  REPORT_QUEUE_NAMES,
   UNIVERSITY_ID,
 } from './fixtures';
 import { INQUIRIES_SESSION_VALUE } from './inquiries';
@@ -443,7 +444,7 @@ test.describe('açılamayan sayfalar aynı çerçevede', () => {
     context,
   }) => {
     await context.setExtraHTTPHeaders(session(MFA_SETUP_SESSION_VALUE));
-    for (const path of [university, company]) {
+    for (const path of [university, company, '/admin']) {
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto(path);
       const main = await loadedMain(page);
@@ -504,6 +505,61 @@ test.describe('açılamayan sayfalar aynı çerçevede', () => {
     await expect(page.locator('main#main table')).toBeVisible();
     await expect(page.locator('main#main h1')).toHaveText(org.settings);
   });
+
+  test('yönetim genel bakışı: kod girilince uyarının yerine bekleyen işler gelir (WEB-209)', async ({
+    page,
+    context,
+  }) => {
+    await context.setExtraHTTPHeaders(session(MFA_VERIFY_SESSION_VALUE));
+    await page.goto('/admin');
+    const main = await loadedMain(page);
+    const title = main.getByRole('heading', { level: 2, name: F.mfaTitle, exact: true });
+    const pending = main.getByRole('region', { name: tr.admin.home.pending.title, exact: true });
+    await expect(title).toHaveCount(1);
+    await expect(main.getByText(F.mfaVerifyBody, { exact: true })).toBeVisible();
+    await expect(pending).toHaveCount(0);
+    await main.getByRole('button', { name: F.stepUp, exact: true }).click();
+    const S = tr.security.stepUp;
+    const dialog = page.getByRole('dialog', { name: S.title, exact: true });
+    await context.setExtraHTTPHeaders({ cookie: SESSION });
+    await dialog.getByLabel(S.code).fill('123456');
+    await dialog.getByRole('button', { name: S.submit, exact: true }).click();
+    await expect(pending).toBeVisible();
+    await expect(title).toHaveCount(0);
+  });
+});
+
+test('şikâyet kuyruğu: 200 karakterlik bölünmez başlık satırı taşırmaz, olağan ad kelimeden bölünmez (WEB-209)', async ({
+  page,
+  context,
+}) => {
+  await context.setExtraHTTPHeaders({ cookie: SESSION });
+  for (const width of [360, 390, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/admin/moderasyon/sikayetler');
+    const main = await loadedMain(page);
+    const rows = main.locator('[data-slot="card-list-item"]');
+    await expect(rows).toHaveCount(3);
+    await expect(rows.nth(0)).toContainText(REPORT_QUEUE_NAMES.unbroken);
+    const name = main.getByRole('link', { name: REPORT_QUEUE_NAMES.org }).locator('span');
+    const measured = await name.evaluate((el) => {
+      const node = el.firstChild!;
+      const range = document.createRange();
+      const split = [...node.textContent!.matchAll(/\S+/g)].filter(({ 0: word, index }) => {
+        range.setStart(node, index);
+        range.setEnd(node, index + word.length);
+        return range.getClientRects().length > 1;
+      });
+      const card = el.closest('ul')!;
+      return {
+        split: split.map(([word]) => word),
+        overflow:
+          card.scrollWidth > card.clientWidth ||
+          document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      };
+    });
+    expect(measured, `${width} px`).toEqual({ split: [], overflow: false });
+  }
 });
 
 test.describe('bulunamayan kayıt', () => {

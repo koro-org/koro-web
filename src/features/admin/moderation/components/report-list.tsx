@@ -5,6 +5,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { LoadMore } from '@/components/load-more';
 import { CardList, CardListItem } from '@/components/ui/card-list';
 import { EmptyState } from '@/components/ui/empty-state';
+import { displayText } from '@/features/conversations/model';
 import { Link } from '@/i18n/navigation';
 import { adminListReports } from '@/lib/api/generated/endpoints/feed/feed';
 import type {
@@ -20,7 +21,9 @@ import { ADMIN_PAGE_SIZE } from '../../list';
 
 /**
  * Şikâyet kuyruğu (`adminListReports`; 03 §5.7 `feed.report.list`: moderatör + pad), varsayılan en eskisi önce. Satır:
- * hedef (gönderi/org adı), neden, durum, tarih; ayrıntı ve karar şikâyet sayfasında. Şikâyet edenin kimliği yalnız
+ * hedefin adı (`target_name`, BE-300: gönderinin başlığı ya da kuruluşun adı) ve türü, neden, durum, tarih; ayrıntı ve
+ * karar şikâyet sayfasında. Mesaj ve talep şikâyetinde, başlıksız gönderide ad gelmez: yalnız tür yazılır. Bağlantı
+ * satırın tamamıyla okunur: aynı hedefin birden çok şikâyeti ve adsız satırlar birbirinden ayrılsın. Şikâyet edenin kimliği yalnız
  * ayrıntıda (yazar org hiçbir uçtan göremez). Süzgeçler Go enum'ları (adreste). Go tarafı olunan şikâyeti her hedefte sayfadan
  * çıkarır (BE-183 mesaj, BE-194 gönderi/org): sayfa kısa, hatta boş olup devam imleci taşıyabilir; boş sayfa ancak imleç yoksa "liste bitti" demektir.
  */
@@ -47,22 +50,38 @@ export function ReportList({
         {pages.items.map((r) => (
           <CardListItem key={r.report_id}>
             <p>
-              <Link href={ADMIN_PATHS.report(r.report_id)}>
-                {r.target?.post?.title ||
-                  r.target?.org.name ||
-                  label('admin.moderation.targets', r.target_type)}
+              <Link
+                href={ADMIN_PATHS.report(r.report_id)}
+                id={`report-${r.report_id}`}
+                aria-labelledby={`report-${r.report_id} report-info-${r.report_id}`}
+              >
+                {r.target_name ? (
+                  <span dir="auto" className="break-words">
+                    {displayText(r.target_name)}
+                  </span>
+                ) : (
+                  label('admin.moderation.targets', r.target_type)
+                )}
               </Link>
               {' · '}
-              {label('admin.moderation.reasonCodes', r.reason)}
-              {' · '}
-              {label('admin.moderation.reports.statuses', r.status)}
-              {' · '}
-              <time dateTime={r.created_at}>
-                {format.dateTime(new Date(r.created_at), {
-                  dateStyle: 'medium',
-                  timeStyle: 'short',
-                })}
-              </time>
+              <span id={`report-info-${r.report_id}`}>
+                {r.target_name ? (
+                  <>
+                    {label('admin.moderation.targets', r.target_type)}
+                    {' · '}
+                  </>
+                ) : null}
+                {label('admin.moderation.reasonCodes', r.reason)}
+                {' · '}
+                {label('admin.moderation.reports.statuses', r.status)}
+                {' · '}
+                <time dateTime={r.created_at}>
+                  {format.dateTime(new Date(r.created_at), {
+                    dateStyle: 'medium',
+                    timeStyle: 'short',
+                  })}
+                </time>
+              </span>
             </p>
           </CardListItem>
         ))}

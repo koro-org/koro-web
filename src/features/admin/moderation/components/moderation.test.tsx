@@ -733,6 +733,40 @@ describe('ReportList (BE-183, BE-194: her hedefte kısa ya da boş sayfa)', () =
     renderWithProviders(<ReportList params={{}} first={{ items: [] }} />);
     expect(screen.getByText('Seçili filtrelere uyan şikâyet yok.')).toBeTruthy();
   });
+
+  it('satır: hedefin adı ve türü; ad gelmezse yalnız tür (WEB-209)', () => {
+    const row = (id: string, over: Partial<AdminReportDTO>) =>
+      report({ report_id: id, target: undefined, ...over });
+    renderWithProviders(
+      <ReportList
+        params={{}}
+        first={{
+          items: [
+            row('r1', { target_name: '<b>Bahar</b> şenliği\u202e' }),
+            row('r2', { target_type: 'org', target_name: 'Robotik Kulübü' }),
+            row('r3', { target_type: 'message' }),
+            row('r4', { target_type: 'club_inquiry_message', status: 'in_review' }),
+            row('r5', {}),
+          ],
+        }}
+      />,
+    );
+    // Ad kullanıcı içeriğidir: biçim yorumlanmaz, yön karakteri görünür yer tutucuya döner.
+    expect(screen.getAllByRole('link').map((a) => a.textContent)).toEqual([
+      '<b>Bahar</b> şenliği\ufffd',
+      'Robotik Kulübü',
+      'Konuşma mesajı',
+      'Talep mesajı',
+      'Gönderi',
+    ]);
+    const rows = screen.getAllByRole('listitem').map((li) => li.textContent ?? '');
+    expect(rows[0]).toContain('şenliği\ufffd · Gönderi · ');
+    expect(rows[1]).toContain('Robotik Kulübü · Kuruluş · ');
+    expect(rows[2]!.match(/Konuşma mesajı/g)).toHaveLength(1);
+    // Okunur ad satırın tamamı: adsız satırlar da ayrılır.
+    expect(screen.getByRole('link', { name: /^Robotik Kulübü Kuruluş · .+2026/ })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /^Talep mesajı .+İncelemede · .+2026/ })).toBeTruthy();
+  });
 });
 
 describe('ReportDetail — mesaj şikâyeti (BE-162b)', () => {
