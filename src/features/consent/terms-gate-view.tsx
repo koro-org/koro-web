@@ -1,19 +1,31 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import dynamic from 'next/dynamic';
 import type { ReactNode } from 'react';
 
+import { lazyGateRetry } from '@/components/forms/lazy-gate';
 import { Notice } from '@/components/ui/notice';
 import { Link, usePathname } from '@/i18n/navigation';
 import { TERMS_PATH } from '@/lib/routes';
 
-import { TermsAcceptance } from './terms-acceptance';
 import {
   isTermsExemptPath,
   termsExemptHref,
   type TermsExemptSection,
   termsExemptSection,
 } from './terms-exempt';
+
+/** Kapı oturumlu her sayfanın kabuğunda, ekranı nadiren çizilir: formu çizilince iner (WEB-214). */
+const TermsAcceptance = dynamic(() =>
+  import('./terms-acceptance')
+    .then((module) => module.TermsAcceptance)
+    .catch(
+      lazyGateRetry('terms-acceptance', () =>
+        import('./terms-acceptance').then((module) => module.TermsAcceptance),
+      ),
+    ),
+);
 
 /**
  * Kabul bekleyen kullanıcının ekranı (`TermsGate`'in istemci yarısı): yol muafsa (konuşmalar; T-404, BE-162b) içerik

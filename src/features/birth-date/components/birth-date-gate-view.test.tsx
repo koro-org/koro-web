@@ -35,10 +35,16 @@ function renderAt(pathname: string) {
 
 const TITLE = 'Doğum tarihini ekle';
 
+/** İstem çizilince iner (WEB-214): inene dek içerik görünmez. */
+async function promptAt(pathname: string) {
+  renderAt(pathname);
+  expect(screen.queryByText('Sayfa içeriği')).toBeNull();
+  await screen.findByRole('heading', { level: 1, name: TITLE });
+}
+
 describe('BirthDateGateView (BE-202, WEB-088)', () => {
-  it('istem içeriği örter, kapatılamaz; reşit olmayan korumasını ve KVKK yollarını söyler', () => {
-    renderAt('/panel');
-    expect(screen.getByRole('heading', { level: 1, name: TITLE })).toBeTruthy();
+  it('istem içeriği örter, kapatılamaz; reşit olmayan korumasını ve KVKK yollarını söyler', async () => {
+    await promptAt('/panel');
     expect(screen.queryByRole('heading', { name: 'Sayfa içeriği' })).toBeNull();
     expect(screen.getAllByRole('main')).toHaveLength(1);
     expect(screen.getByText(/18 yaşından küçük biri gibi korunur/)).toBeTruthy();
@@ -73,7 +79,7 @@ describe('BirthDateGateView (BE-202, WEB-088)', () => {
     server.use(
       getUpdateMeMockHandler(async (info) => (await calls.record(info), getUpdateMeResponseMock())),
     );
-    renderAt('/panel');
+    await promptAt('/panel');
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Kaydet ve devam et' }));
     expect((await screen.findByRole('alert')).textContent).toContain('Doğum tarihi');
@@ -92,7 +98,7 @@ describe('BirthDateGateView (BE-202, WEB-088)', () => {
         errors: [{ location: 'body.birth_date', code: 'identity.invalid_birth_date' }],
       }),
     );
-    renderAt('/panel');
+    await promptAt('/panel');
     const user = userEvent.setup();
     await user.type(screen.getByLabelText('Doğum tarihi'), '2099-01-01');
     await user.click(screen.getByRole('button', { name: 'Kaydet ve devam et' }));
@@ -105,7 +111,7 @@ describe('BirthDateGateView (BE-202, WEB-088)', () => {
 
   it('tarih başka yerden yazılmışsa (409 locked) ileti + sayfa yenilenir', async () => {
     server.use(problem('patch', '/api/v1/me', { code: 'identity.birth_date_locked', status: 409 }));
-    renderAt('/panel');
+    await promptAt('/panel');
     const user = userEvent.setup();
     await user.type(screen.getByLabelText('Doğum tarihi'), '2004-05-17');
     await user.click(screen.getByRole('button', { name: 'Kaydet ve devam et' }));

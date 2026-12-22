@@ -1,12 +1,24 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import type { ReactNode } from 'react';
 
+import { lazyGateRetry } from '@/components/forms/lazy-gate';
 import { usePathname } from '@/i18n/navigation';
 
-import { isBirthDateExemptPath } from '../birth-date';
-import { BirthDatePrompt } from './birth-date-prompt';
+import { isBirthDateExemptPath } from '../birth-date-exempt';
 import { ExemptNote } from './exempt-note';
+
+/** Kapı oturumlu her sayfanın kabuğunda, ekranı nadiren çizilir: formu çizilince iner (WEB-214). */
+const BirthDatePrompt = dynamic(() =>
+  import('./birth-date-prompt')
+    .then((module) => module.BirthDatePrompt)
+    .catch(
+      lazyGateRetry('birth-date-prompt', () =>
+        import('./birth-date-prompt').then((module) => module.BirthDatePrompt),
+      ),
+    ),
+);
 
 /**
  * Doğum tarihi isteyen hesabın ekranı (`BirthDateGate`'in istemci yarısı): yol muafsa (kişisel veri başvuruları,
