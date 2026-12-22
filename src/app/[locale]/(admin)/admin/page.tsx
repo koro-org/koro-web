@@ -18,6 +18,7 @@ import { adminTitle } from '@/features/admin/metadata';
 import { canHint } from '@/features/admin/roles';
 import { type AdminRouteParams, openAdminPage } from '@/features/admin/server/context';
 import { todayIn } from '@/features/audit/filters';
+import { MfaRequiredCard } from '@/features/org/components/org-forbidden';
 import type { SearchParams } from '@/features/org/list';
 import { type StatsRange, statsRange } from '@/features/stats/range';
 import { readQueues, readStats } from '@/features/stats/server/read';
@@ -50,7 +51,7 @@ const readMetrics = (range: StatsRange) =>
  * dört ölçüm (BE-164 `adminGetProductMetrics`, yalnız platform yöneticisi; dönem seçici yalnız dönem ölçümlerinde, kuyrukları
  * etkilemez) ve dönem seçiciden bağımsız grafikler (WEB-198: Öğrenciler, Kulüpler; BE-163 `getAdminStats` + aynı ölçümler,
  * her zaman son 30 gün; WEB-202: aktif öğrencinin 12 haftası). KVKK sorumlusunda denetim kaydına bağlantı. Denetim kaydı burada okunmaz. Her okuma ikincildir: Go 403/404/429 →
- * bölüm yok; başka Go hatası → bölüm yerinde "Yüklenemedi." Menüyü tekrar eden bölüm kartları yok (07 §1 ilke 8).
+ * bölüm yok; oturumda ikinci adım eksikse sayıların yerinde tek doğrulama uyarısı (`MfaRequiredCard`, WEB-209); başka Go hatası → bölüm yerinde "Yüklenemedi." Menüyü tekrar eden bölüm kartları yok (07 §1 ilke 8).
  */
 export default async function Page({
   params,
@@ -96,7 +97,8 @@ export default async function Page({
             ingestUnavailable={showIngest && summary === null}
           />
         ) : null}
-        {queues && !queues.ok ? (
+        {queues && !queues.ok && queues.mfaRequired ? <MfaRequiredCard /> : null}
+        {queues && !queues.ok && !queues.mfaRequired ? (
           <HomeSection
             id="admin-home-queues-error"
             title={ingestPending ? t('pending.others') : t('pending.title')}

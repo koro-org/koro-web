@@ -293,8 +293,10 @@ test('yönetici şikâyet edilen duyuruyu kaldırır; karar denetim kaydında, d
     const report = tr.admin.moderation.report;
     const post = tr.admin.moderation.post;
     await admin.goto(ADMIN_PATHS.reports);
-    // Kuyruk satırı kimlikle bulunur: Go listede hedefi (duyurunun başlığını) göndermez, yalnız ayrıntıda.
-    await adminMain.locator(`a[href$="${ADMIN_PATHS.report(reportId)}"]`).click();
+    // Kuyruk satırı duyurunun başlığını taşır (BE-300 `target_name`).
+    const row = adminMain.getByRole('link', { name: startsWith(title) });
+    await expect(row).toHaveAttribute('href', new RegExp(`${ADMIN_PATHS.report(reportId)}$`));
+    await row.click();
     await expect(adminMain.getByText(startsWith(title)).first()).toBeVisible();
     await expect(adminMain.getByText(details, { exact: true })).toBeVisible();
 

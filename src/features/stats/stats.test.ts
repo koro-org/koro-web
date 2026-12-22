@@ -337,7 +337,7 @@ describe('kuyruk kartı (BE-196, WEB-086)', () => {
     ]);
   });
 
-  it('okuma ikincil: 403/404/429 → kart yok, diğer hata sayfaya düşer', async () => {
+  it('okuma ikincil: 403/404/429 → kart yok, MFA eksikliği ve diğer hata çağırana düşer', async () => {
     serverFetch.mockReset();
     const q = { ...none, org_reviews: 1 };
     serverFetch.mockResolvedValue({ status: 200, data: q });
@@ -347,8 +347,13 @@ describe('kuyruk kartı (BE-196, WEB-086)', () => {
       serverFetch.mockRejectedValue(new ApiError(status, null));
       await expect(readQueues()).resolves.toBeNull();
     }
-    serverFetch.mockRejectedValue(new ApiError(500, null));
-    await expect(readQueues()).rejects.toThrow();
+    for (const error of [
+      new ApiError(500, null),
+      new ApiError(403, { code: 'authz.mfa_required' }),
+    ]) {
+      serverFetch.mockRejectedValue(error);
+      await expect(readQueues()).rejects.toBe(error);
+    }
   });
 
   it('hepsi null (finans, talent) → kart yok', () => {

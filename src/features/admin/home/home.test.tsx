@@ -19,7 +19,7 @@ import type {
   WeeklyCountDTO,
 } from '@/lib/api/generated/model';
 import { ApiError } from '@/lib/api/http';
-import { ADMIN_PATHS } from '@/lib/routes';
+import { ADMIN_PATHS, SECURITY_PATH } from '@/lib/routes';
 import en from '@/messages/en.json';
 import tr from '@/messages/tr.json';
 import { renderWithProviders } from '@/test/render';
@@ -38,7 +38,12 @@ import {
   waitingDays,
 } from './home';
 
-const { read, context } = vi.hoisted(() => ({ read: vi.fn(), context: vi.fn() }));
+const { read, context, me } = vi.hoisted(() => ({
+  read: vi.fn(),
+  context: vi.fn(),
+  me: { mfa_enabled: true },
+}));
+vi.mock('@/features/auth/server/current-user', () => ({ getCurrentUser: async () => me }));
 let locale: 'tr' | 'en' = 'tr';
 afterEach(() => {
   locale = 'tr';
@@ -216,8 +221,33 @@ describe('yönetim açılışı', () => {
   it('yetki dışı okumada toplama sıfırıyla genel boşluk veya hata göstermez', async () => {
     await open(['platform_admin'], new ApiError(403, null), 0);
     expect(screen.queryByText(H.error.message)).toBeNull();
+    expect(screen.queryByText(tr.org.forbidden.mfaTitle)).toBeNull();
     expect(screen.queryByText(H.pending.none)).toBeNull();
     expect(screen.queryByRole('region', { name: H.pending.title })).toBeNull();
+  });
+
+  it('oturumda ikinci adım eksikse sayıların yerinde tek uyarı; bağlantılar kalır (WEB-209)', async () => {
+    const F = tr.org.forbidden;
+    const mfa = () => new ApiError(403, { code: 'authz.mfa_required' });
+    const all = { metrics: mfa, stats: mfa() };
+    const view = await open(['platform_admin', 'finance_admin'], mfa(), mfa(), all);
+    expect(screen.getAllByRole('heading', { level: 2, name: F.mfaTitle })).toHaveLength(1);
+    expect(screen.getByText(F.mfaVerifyBody)).toBeTruthy();
+    // Kod düğmesi kabuğun sağlayıcısını ister; `e2e/panel-layout.spec.ts`'te sınanır.
+    expect(screen.queryByRole('link', { name: F.mfaSetup })).toBeNull();
+    expect(screen.queryByText(H.error.message)).toBeNull();
+    expect(screen.queryByText(H.pending.none)).toBeNull();
+    expect(screen.getByRole('link', { name: H.finance.transfers })).toBeTruthy();
+    view.unmount();
+    me.mfa_enabled = false;
+    try {
+      await open(['moderator'], mfa());
+      expect(screen.getByRole('link', { name: F.mfaSetup }).getAttribute('href')).toBe(
+        SECURITY_PATH,
+      );
+    } finally {
+      me.mfa_enabled = true;
+    }
   });
 
   const report = (from: string | null): ProductMetricsDTO => ({
