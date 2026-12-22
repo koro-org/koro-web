@@ -45,10 +45,87 @@ export const SEED_EVENT = {
 };
 /** Taklidin dışa aktarma dosyasının adı (Go `koro-takip-YYYY-MM-DD.csv`). */
 export const EXPORT_FILE_NAME = 'koro-takip-2026-12-21.csv';
-type Me = { user_id: string; first_name: string; last_name: string };
-type Host = { org_id: string; kind: 'club'; name: string; slug: string };
+/** Yanıt olduğu gibi gitsin: `mock-api.ts` `sanitize` listeleri dört öğeye kısaltır. */
+export const RAW_HEADER = 'x-e2e-raw';
 
 const STAGES = ['interested', 'contacted', 'negotiating', 'won', 'lost'] as const;
+
+/**
+ * Bu oturumda pano doludur (WEB-201): her sütunda gerçekçi uzunlukta etkinlik ve kulüp adları; tek kelimelik kısa ad,
+ * satıra sığmayan tek kelime ve etkinliksiz kayıt (`title` boş: kartın adı kulübün adıdır) dahil. Bu kayıtların
+ * değişikliği saklanmaz: PATCH yeni hâlini döner, sonraki okuma başlangıçtaki panoyu verir.
+ */
+export const FULL_BOARD_SESSION_VALUE = 'e2e-dolu-pano';
+const FULL_BOARD: readonly [
+  stage: (typeof STAGES)[number],
+  title: string | undefined,
+  host: string,
+  startsAt: string,
+  assignee?: string,
+  step?: [text: string, day: string],
+][] = [
+  [
+    'interested',
+    'Bahar Kariyer Zirvesi',
+    'Kariyer Kulübü',
+    '2027-03-10T07:00:00Z',
+    'Deniz Y.',
+    ['Stant ücretini sor', '2026-12-28'],
+  ],
+  [
+    'interested',
+    'Ürün Tasarımı Atölyesi',
+    'Endüstri Ürünleri Tasarımı Topluluğu',
+    '2027-01-16T10:00:00Z',
+  ],
+  ['interested', 'Güneş Arabası Tanıtım Günü', 'Enerji Kulübü', '2027-02-06T08:00:00Z', 'Selin A.'],
+  ['interested', undefined, 'Münazara Topluluğu', '', 'Mert K.'],
+  [
+    'contacted',
+    'Yapay Zekâ Paneli',
+    'Veri Bilimi Topluluğu',
+    '2027-01-14T14:00:00Z',
+    'Deniz Y.',
+    ['Kulüp başkanını ara', '2026-12-01'],
+  ],
+  [
+    'contacted',
+    'Üniversitelerarası Girişimcilik Kampı',
+    'Girişimcilik ve Yenilikçilik Kulübü',
+    '2027-01-22T07:00:00Z',
+    'Mert K.',
+    ['Yanıt gelmezse yeniden yaz', '2027-01-04'],
+  ],
+  [
+    'negotiating',
+    'Robot Yarışması Finali',
+    'Robotik Kulübü',
+    '2027-01-09T07:00:00Z',
+    'Deniz Y.',
+    ['Sponsorluk paketini kararlaştır', '2027-01-03'],
+  ],
+  [
+    'negotiating',
+    '24 Saat Kodlama Maratonu',
+    'Yazılım Topluluğu',
+    '2027-02-20T07:00:00Z',
+    'Selin A.',
+    ['Mentor listesini gönder', '2027-01-04'],
+  ],
+  ['negotiating', '#GeleceğinMühendisleriBuluşuyor', 'IEEE', '2027-03-02T10:00:00Z'],
+  ['won', 'Hackathon', 'Kariyer Kulübü', '2026-12-29T11:00:00Z', 'Deniz Y.'],
+  ['won', 'Veri Analizi Eğitimi', 'Veri Bilimi Topluluğu', '2026-12-16T10:00:00Z', 'Mert K.'],
+  [
+    'lost',
+    'Yıl Sonu Tasarım Sergisi',
+    'Endüstri Ürünleri Tasarımı Topluluğu',
+    '2026-12-19T09:00:00Z',
+    'Selin A.',
+  ],
+  ['lost', 'Enerji Verimliliği Semineri', 'Enerji Kulübü', '2026-12-10T11:00:00Z', 'Mert K.'],
+];
+type Me = { user_id: string; first_name: string; last_name: string };
+type Host = { org_id: string; kind: 'club'; name: string; slug: string };
 
 export function pipelineHandlers({
   companyId,
@@ -126,6 +203,21 @@ export function pipelineHandlers({
     },
     ...(timelines.get(seed.item_id) ?? []),
   ]);
+
+  const fullBoard = FULL_BOARD.map(
+    ([stage, title, hostName, startsAt, assignee, step]): PipelineItemDTO => ({
+      ...seed,
+      item_id: newId('0b8f7a53'),
+      stage,
+      host: { ...host, name: hostName },
+      event: title ? { ...seed.event!, title, starts_at: startsAt } : undefined,
+      assignee: assignee ? { user_id: newId('0b8f7a54'), display_name: assignee } : undefined,
+      next_step: step?.[0],
+      next_step_on: step?.[1],
+      overdue: step?.[1] === seed.next_step_on,
+      orders: [],
+    }),
+  );
 
   const etag = (item: PipelineItemDTO) => `"${item.updated_at}"`;
   const json = (item: PipelineItemDTO, status = 200) =>
@@ -208,7 +300,8 @@ export function pipelineHandlers({
       const stages = query.getAll('stage');
       const eventId = query.get('event_id');
       const assignee = query.get('assignee');
-      const scoped = [...items.values()].filter(
+      const full = request.headers.get('cookie')?.includes(`=${FULL_BOARD_SESSION_VALUE}`);
+      const scoped = (full ? fullBoard : [...items.values()]).filter(
         (i) =>
           (!eventId || i.event?.event_id === eventId) &&
           (assignee !== 'me' || i.assignee?.user_id === me.user_id) &&
@@ -221,10 +314,13 @@ export function pipelineHandlers({
       const list = scoped
         .filter((i) => stages.length === 0 || stages.includes(i.stage))
         .sort((a, b) => b.last_activity_at.localeCompare(a.last_activity_at));
-      return HttpResponse.json({
-        items: list,
-        ...(query.get('counts') === 'true' ? { counts_by_stage: counts } : {}),
-      });
+      return HttpResponse.json(
+        {
+          items: list,
+          ...(query.get('counts') === 'true' ? { counts_by_stage: counts } : {}),
+        },
+        full ? { headers: { [RAW_HEADER]: '1' } } : undefined,
+      );
     }),
     http.post(base, async ({ request }) => {
       const body = (await request.json()) as { event_id?: string };
@@ -283,11 +379,12 @@ export function pipelineHandlers({
       return new HttpResponse(null, { status: 204 });
     }),
     http.get(`${base}/:id`, ({ params }) => {
-      const item = items.get(String(params.id));
+      const item = items.get(String(params.id)) ?? fullBoard.find((i) => i.item_id === params.id);
       return item ? json(item) : notFound();
     }),
     http.patch(`${base}/:id`, async ({ params, request }) => {
-      const item = items.get(String(params.id));
+      const full = fullBoard.find((i) => i.item_id === params.id);
+      const item = items.get(String(params.id)) ?? full;
       if (!item) return notFound();
       const match = request.headers.get('if-match');
       if (!match) return problem(428, 'precondition_required');
@@ -315,7 +412,7 @@ export function pipelineHandlers({
         if (body.assignee_user_id) next.assignee = person;
         else delete next.assignee;
       }
-      items.set(next.item_id, next);
+      if (!full) items.set(next.item_id, next);
       return json(next);
     }),
     http.delete(`${base}/:id`, ({ params }) => {
