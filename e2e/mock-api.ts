@@ -31,6 +31,7 @@ import { getStudentsMock } from '@/lib/api/generated/endpoints/students/students
 import { getTalentMock } from '@/lib/api/generated/endpoints/talent/talent.msw';
 
 import { FIXTURE_ORG_KINDS, fixtureHandlers } from './fixtures';
+import { RAW_HEADER } from './pipeline';
 
 /**
  * Go API'nin uçtan uca test taklidi (WEB-048c): Next sunucusu (`KORO_API_INTERNAL_URL`) ve tarayıcı istekleri
@@ -154,7 +155,9 @@ export function respond(
     }
     const text = await response.text();
     const type = response.headers.get('content-type') ?? '';
-    const json = type.includes('json') && text ? sanitize(JSON.parse(text)) : undefined;
+    // Elle yazılmış tam liste (`RAW_HEADER`): dört öğeye kısaltılmaz.
+    const raw = response.headers.has(RAW_HEADER);
+    const json = type.includes('json') && text && !raw ? sanitize(JSON.parse(text)) : undefined;
     const body =
       json === undefined ? text : JSON.stringify(fixed ? json : adoptOrg(json, url.pathname));
     return { status: response.status, headers: response.headers, body };
