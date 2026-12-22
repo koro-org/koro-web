@@ -1,8 +1,15 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { createContext, type ReactNode, useCallback, useContext, useRef, useState } from 'react';
-import { z } from 'zod';
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 
 import { Button, buttonVariants } from '@/components/ui/button';
 import {
@@ -14,17 +21,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { fieldClasses } from '@/components/ui/field';
 import { Link } from '@/i18n/navigation';
-import { verifyMfa } from '@/lib/api/generated/endpoints/identity/identity';
-import { VerifyMfaBody } from '@/lib/api/generated/zod/identity/identity.zod';
-import { okData } from '@/lib/api/http';
-import { filled } from '@/lib/forms/schema';
-import { useApiForm } from '@/lib/forms/use-api-form';
 import { SECURITY_PATH } from '@/lib/routes';
+import { cn } from '@/lib/utils';
 
-import { ApiForm } from './api-form';
-import { SubmitButton, TextField } from './fields';
 import { focusOnMount } from './focus';
+import { lazyForm } from './lazy-form';
+import type { StepUpFormProps } from './step-up-form';
 import { type RequestStepUp, StepUpContext } from './step-up-guard';
 
 export { useMfaStepUp, useRequestStepUp, useStepUpGuard } from './step-up-guard';
@@ -34,6 +38,10 @@ const MfaEnabledContext = createContext(true);
 /**
  * Doğrulama penceresi (kurallar ve kancalar `step-up-guard.ts`). `mfaEnabled` = `getMe.mfa_enabled`; verilmezse üstteki
  * sağlayıcınınki (çekmece içindeki ikinci sağlayıcı).
+ *
+ * Oturumlu her sayfanın kabuğundadır; kod formu (zod, react-hook-form) bu yüzden pencere açılınca iner (WEB-214).
+ * İnerken ve inemezse pencere kapatılabilir. Kapanmanın her yolu (Vazgeç, Kapat, Escape, sayfadan ayrılma) bekleyen
+ * isteğe "doğrulanmadı" der; `true` yalnız `verifyMfa` başarılıysa döner.
  */
 export function StepUpProvider({
   mfaEnabled,
@@ -56,18 +64,19 @@ export function StepUpProvider({
       }),
     [],
   );
-  const finish = (verified: boolean) => {
+  const finish = useCallback((verified: boolean) => {
     pending.current?.(verified);
     pending.current = null;
     setOpen(false);
-  };
+  }, []);
+  useEffect(() => () => finish(false), [finish]);
 
   return (
     <StepUpContext.Provider value={request}>
       <MfaEnabledContext.Provider value={enabled}>
         <Dialog open={open} onOpenChange={(next) => (next ? undefined : finish(false))}>
           <DialogContent className="max-w-md" onOpenAutoFocus={(event) => event.preventDefault()}>
-            {enabled ? <StepUpForm onDone={finish} /> : <StepUpSetup />}
+            {enabled ? <StepUpCode onDone={finish} /> : <StepUpSetup />}
           </DialogContent>
         </Dialog>
         {children}
@@ -76,11 +85,14 @@ export function StepUpProvider({
   );
 }
 
-const stepUpSchema = z.object({ code: filled(VerifyMfaBody.shape.code) });
+const StepUpForm = lazyForm<StepUpFormProps>({
+  name: 'step-up',
+  load: () => import('./step-up-form').then((module) => module.StepUpForm),
+  fallback: (status, { onDone }) => <StepUpWaiting status={status} onDone={onDone} />,
+});
 
-function StepUpForm({ onDone }: { onDone: (verified: boolean) => void }) {
+function StepUpCode({ onDone }: StepUpFormProps) {
   const t = useTranslations('security.stepUp');
-  const form = useApiForm(stepUpSchema, { code: '' });
   return (
     <>
       <DialogHeader>
@@ -89,30 +101,32 @@ function StepUpForm({ onDone }: { onDone: (verified: boolean) => void }) {
         </DialogTitle>
         <DialogDescription>{t('intro')}</DialogDescription>
       </DialogHeader>
-      <ApiForm
-        id="step-up"
-        form={form}
-        labels={{ code: t('code') }}
-        // Ham fonksiyon (mutation önbelleği yok); kod yalnız bu isteğin gövdesinde.
-        submit={async (data) => okData(await verifyMfa(data))}
-        onSuccess={() => onDone(true)}
-      >
-        <TextField
-          name="code"
-          autoComplete="one-time-code"
-          inputMode="numeric"
-          spellCheck={false}
-          autoCapitalize="off"
-          required
-        />
-        <DialogFooter className="mt-4">
-          <Button variant="secondary" onClick={() => onDone(false)}>
-            {t('cancel')}
-          </Button>
-          <SubmitButton>{t('submit')}</SubmitButton>
-        </DialogFooter>
-      </ApiForm>
+      <StepUpForm onDone={onDone} />
     </>
+  );
+}
+
+/** Form inerken ve inemezse: durum ve Vazgeç. Alanın ve gönder düğmesinin yeri boş durur, pencere sonra oynamaz. */
+function StepUpWaiting({ status, onDone }: StepUpFormProps & { status: ReactNode }) {
+  const t = useTranslations('security.stepUp');
+  return (
+    <div>
+      <div className="grid *:[grid-area:1/1]">
+        <div aria-hidden="true" className={cn(fieldClasses.root, 'invisible mb-0')}>
+          <span className={fieldClasses.label}>{t('code')}</span>
+          <span className={fieldClasses.control} />
+        </div>
+        <div>{status}</div>
+      </div>
+      <DialogFooter className="mt-4">
+        <Button variant="secondary" onClick={() => onDone(false)}>
+          {t('cancel')}
+        </Button>
+        <span aria-hidden="true" className={buttonVariants({ className: 'invisible' })}>
+          {t('submit')}
+        </span>
+      </DialogFooter>
+    </div>
   );
 }
 
