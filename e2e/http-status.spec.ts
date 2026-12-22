@@ -2,7 +2,7 @@ import tr from '@/messages/tr.json' with { type: 'json' };
 
 import { previewOffURL } from '../playwright.config';
 import { EVENT_ID, EVENT_SLUG } from './fixtures';
-import { expect, test } from './test';
+import { expect, SESSION, test } from './test';
 
 /**
  * Belge isteklerinde gerçek HTTP durumu (WEB-185). cacheComponents'ta Next boş prerender kabuğunu gönderip durumu
@@ -75,4 +75,16 @@ test('istemci prefetch’i işaretlenmez: önceden çizilmiş kabuk gelir', asyn
   const response = await prefetch;
   expect(response.status()).toBe(200);
   expect(response.headers()['x-nextjs-prerender'], response.url()).toBe('1');
+});
+
+test('/favicon.ico: site simgesi, oturumdan ve dilden bağımsız (WEB-213)', async ({ request }) => {
+  const visitors: Record<string, string>[] = [{}, { cookie: SESSION }, { 'accept-language': 'en' }];
+  for (const headers of visitors) {
+    const response = await request.get('/favicon.ico', { headers, maxRedirects: 0 });
+    expect(response.status()).toBe(200);
+    expect(response.headers()['content-type']).toBe('image/png');
+    expect(response.headers()).not.toHaveProperty('set-cookie');
+    const icon = await request.get('/pwa/icon-192.png');
+    expect((await response.body()).equals(await icon.body())).toBe(true);
+  }
 });

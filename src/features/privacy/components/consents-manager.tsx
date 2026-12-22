@@ -7,7 +7,7 @@ import type { ReactNode } from 'react';
 import { ActionButton } from '@/components/actions/action-button';
 import { QueryStatus } from '@/components/actions/query-status';
 import { LoadMore } from '@/components/load-more';
-import { ActionCode } from '@/features/audit/components/action-name';
+import { ActionCode } from '@/features/audit/components/action-code';
 import { NoticeText } from '@/features/consent/notice-text';
 import { collectableConsents, type ConsentNotice, consentProof } from '@/features/consent/notices';
 import { useCurrentNotices } from '@/features/consent/use-current-notices';

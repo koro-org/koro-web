@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { type ComponentProps, type ReactNode, useEffect, useRef, useState } from 'react';
 
 import { useHydrated } from '@/components/forms/client-form';
+import { lazyForm } from '@/components/forms/lazy-form';
 import {
   KoroSheet,
   KoroSheetClose,
@@ -20,14 +21,13 @@ import { cancelMyRegistration } from '@/lib/api/generated/endpoints/events/event
 import type { MyRegistrationDTO, RegistrationSelfDTO } from '@/lib/api/generated/model';
 import { okData } from '@/lib/api/http';
 import { useApiAction } from '@/lib/actions/use-api-action';
-import { useKeyTranslator } from '@/lib/forms/use-api-form';
+import { useKeyTranslator } from '@/lib/forms/key-translator';
 import { cn } from '@/lib/utils';
 import { TICKETS_PATH, ticketPath } from '@/lib/routes';
 
 import { exitOf, useExitText } from '../exit';
 import { REGISTRATION_HASH } from '../return-path';
 import type { CancelWindow } from '../viewer-state';
-import { RegistrationForm } from './registration-form';
 import {
   DurumRozeti,
   KayitOzeti,
@@ -35,6 +35,12 @@ import {
   type RegistrationCalendar,
   type RegistrationSummary,
 } from './registration-parts';
+
+const RegistrationForm = lazyForm({
+  name: 'registration',
+  load: () => import('./registration-form').then((module) => module.RegistrationForm),
+  loading: 'registration.loadingForm',
+});
 
 /** Kayıt geçerli bilet taşıyor mu (onaylı ya da kapıdan girmiş): birincil eylem "Bileti göster". */
 const HAS_TICKET: ReadonlySet<MyRegistrationDTO['status']> = new Set(['confirmed', 'checked_in']);

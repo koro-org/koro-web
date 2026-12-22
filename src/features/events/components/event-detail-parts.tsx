@@ -17,6 +17,14 @@ import { type CtaMoment, type CtaNote, formatMoment } from '../detail';
  * (sunucu ve istemcide, testte `renderWithProviders` ile çizilir).
  */
 
+/** Görsel yuvasının ölçüleri; `before`: şablonun dar ekranda görsel gelmeden tuttuğu yer (aynı ölçü, WEB-213). */
+export const POSTER_FRAME = {
+  self: 'aspect-[4/5] max-h-[70svh] w-full',
+  before:
+    'max-md:before:aspect-[4/5] max-md:before:max-h-[70svh] max-md:before:w-full max-md:before:self-start',
+};
+export const STRIP_HEIGHT = { self: 'h-20', before: 'max-md:before:h-20' };
+
 /**
  * Görsel yuvası (S1 `koro-detay__gorsel`): 4:5 çerçeve, afiş kırpılmadan (`object-contain`); yoksa kırpma kapak (dar
  * ekranda şerit, 768 px üstünde dikey).
@@ -33,7 +41,7 @@ export function EventMedia({
 }) {
   if (src) {
     return (
-      <div className="aspect-[4/5] max-h-[70svh] w-full overflow-hidden bg-secondary">
+      <div className={cn(POSTER_FRAME.self, 'overflow-hidden bg-secondary')}>
         <PublicImage src={src} alt={alt} className="size-full object-contain" />
       </div>
     );
@@ -41,7 +49,7 @@ export function EventMedia({
   // Dar ekranda yalnız geometrik kapağın ortasını al. Afişin tamamı yukarıda görünür.
   return (
     <>
-      <div className="flex h-20 items-center overflow-hidden md:hidden">
+      <div className={cn(STRIP_HEIGHT.self, 'flex items-center overflow-hidden md:hidden')}>
         <KirpmaKapak seed={seed} ratio="genis" decorative className="w-full shrink-0" />
       </div>
       <KirpmaKapak

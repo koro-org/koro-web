@@ -293,7 +293,10 @@ describe('yazışmayı bitirme (WEB-203)', () => {
 describe('şikâyet (WEB-203)', () => {
   const submitReport = async (user: ReturnType<typeof userEvent.setup>, dialog: HTMLElement) => {
     await user.click(
-      within(dialog).getByRole('radio', { name: tr.feed.report.reasons.scam_or_misleading_job }),
+      // Şikâyetin alanları pencere açılınca iner (WEB-213).
+      await within(dialog).findByRole('radio', {
+        name: tr.feed.report.reasons.scam_or_misleading_job,
+      }),
     );
     await user.click(within(dialog).getByRole('button', { name: tr.feed.report.submit }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());

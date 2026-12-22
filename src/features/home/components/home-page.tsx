@@ -167,7 +167,8 @@ async function Vitrin({ locale }: { locale: Locale }) {
       <div className="mt-2 w-full max-w-160 text-left lg:mt-3">
         <HomeSearch locale={locale} />
       </div>
-      <Suspense fallback={null}>
+      {/* Sayacın satırı baştan ayrılır: sonradan gelince altındaki bölüm 42 px kaymasın (WEB-213). */}
+      <Suspense fallback={<div aria-hidden="true" className="mt-1 h-[22px]" />}>
         <Sayac />
       </Suspense>
     </section>

@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
-import { NextIntlClientProvider } from 'next-intl';
 import type { ReactNode } from 'react';
 
 import { PageContainer } from '@/components/shell/page-container';
 import { SiteFooter } from '@/components/shell/site-footer';
 import { SignedInGates } from '@/features/auth/components/signed-in-shell';
 import { SignedInSiteHeader, SiteBottomBarFor } from '@/features/auth/components/site-chrome';
+import { PanelMessages } from '@/i18n/panel-messages';
 import { initLocale, type LocaleParams } from '@/i18n/server';
 
 /**
@@ -19,13 +19,13 @@ export const metadata: Metadata = { robots: { index: false, follow: false } };
 export default async function Layout({ children, params }: LocaleParams & { children: ReactNode }) {
   await initLocale(params);
   return (
-    <NextIntlClientProvider>
+    <PanelMessages>
       <SignedInSiteHeader />
       <PageContainer footer className="flex-1">
         <SignedInGates>{children}</SignedInGates>
       </PageContainer>
       <SiteFooter slogan={false} />
       <SiteBottomBarFor />
-    </NextIntlClientProvider>
+    </PanelMessages>
   );
 }

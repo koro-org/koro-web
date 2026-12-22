@@ -43,3 +43,10 @@ export function renderIcon({ size, purpose }: IconFile): ImageResponse {
     { width: size, height: size },
   );
 }
+
+/** Simgenin HTTP yanıtı (`/pwa/<ad>.png`, `/favicon.ico`): bir gün önbellek, sürüm değişince yeni çizim gelir. */
+export function iconResponse(icon: IconFile): Response {
+  const image = renderIcon(icon);
+  image.headers.set('Cache-Control', 'public, max-age=86400');
+  return image;
+}

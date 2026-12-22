@@ -62,10 +62,9 @@ export const test = base.extend<{ signedIn: boolean; apiPort: number }>({
       );
     });
     await use(page);
-    expect(
-      [...new Set(violations)],
-      `${page.url()}: CSP ihlali\n${[...new Set(details)].join('\n')}`,
-    ).toEqual([]);
+    // Olay da sayılır: kitaplığın yakaladığı `eval` denemesi konsola düşmez, Lighthouse'a ve ihlal raporuna düşer
+    // (WEB-213: zod, `src/instrumentation-client.ts`).
+    expect([...new Set([...violations, ...details])], `${page.url()}: CSP ihlali`).toEqual([]);
   },
   context: async ({ context, signedIn, apiPort }, use) => {
     // `__Host-` önekli Secure cookie http'de depoya yazılamaz, `route.continue` da Cookie başlığını değiştiremez;

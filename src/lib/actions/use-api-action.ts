@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react';
 
-import { useMfaStepUp } from '@/components/forms/step-up';
+import { useMfaStepUp } from '@/components/forms/step-up-guard';
 import { useTermsGate } from '@/components/forms/terms-retry';
 import { useCooldown } from '@/lib/forms/cooldown';
 import { problemOutcome } from '@/lib/forms/problem-fields';

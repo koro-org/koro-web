@@ -283,6 +283,7 @@ describe('config.matcher', () => {
     '/api/revalidate',
     '/api/v1/me',
     '/robots.txt',
+    '/favicon.ico',
     '/_next/static/x.js',
     // PWA (WEB-057): service worker ve kabuk dosyaları dil/oturum/sayfa CSP'si almaz.
     '/sw.js',

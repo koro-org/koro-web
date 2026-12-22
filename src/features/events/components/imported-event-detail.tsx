@@ -10,7 +10,7 @@ import { SOURCES_PATH } from '@/lib/routes';
 
 import { formatEventStart, formatEventWhen } from '../detail';
 import { EventDetailLayout } from './event-detail-layout';
-import { EventMedia, ExternalAction, Fact, FactList, Organizer } from './event-detail-parts';
+import { ExternalAction, Fact, FactList, Organizer } from './event-detail-parts';
 
 /**
  * Toplanan etkinliğin detay verisi (WEB-092 `ImportedEventView`'dan `toImportedEventDetailView` ile eşlenir; sayfa
@@ -118,13 +118,11 @@ export function ImportedEventDetail({
           ) : null}
         </FactList>
       }
-      media={
-        <EventMedia
-          src={event.posterUrl}
-          alt={t('posterAlt', { title: event.title })}
-          seed={event.club?.name ?? (event.source.kind === 'web' ? event.source.host : event.title)}
-        />
-      }
+      media={{
+        src: event.posterUrl,
+        alt: t('posterAlt', { title: event.title }),
+        seed: event.club?.name ?? (event.source.kind === 'web' ? event.source.host : event.title),
+      }}
       cardLabel={t('participation')}
       cardAlways
       card={

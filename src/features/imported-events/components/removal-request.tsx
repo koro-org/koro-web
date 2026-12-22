@@ -2,44 +2,31 @@
 
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { z } from 'zod';
 
-import { ApiForm } from '@/components/forms/api-form';
-import { RadioGroup, SubmitButton } from '@/components/forms/fields';
-import {
-  KoroSheet,
-  KoroSheetClose,
-  KoroSheetContent,
-  KoroSheetTrigger,
-} from '@/components/koro/koro-sheet';
+import { lazyForm } from '@/components/forms/lazy-form';
+import { KoroSheet, KoroSheetContent, KoroSheetTrigger } from '@/components/koro/koro-sheet';
 import { buttonVariants } from '@/components/ui/button';
 import { EVENTS_PATH } from '@/features/public/paths';
 import { Link } from '@/i18n/navigation';
-import { requestImportedEventRemoval } from '@/lib/api/generated/endpoints/ingest/ingest';
-import { RequestImportedEventRemovalBody } from '@/lib/api/generated/zod/ingest/ingest.zod';
-import { okData } from '@/lib/api/http';
-import { useApiForm } from '@/lib/forms/use-api-form';
 import { useIdempotencyKeeper } from '@/lib/idempotency';
 
-/** Gerekçe kodları sözleşmeden (`personal_data|incorrect|copyright|cancelled|other`); serbest metin alanı yok. */
-export const REMOVAL_REASONS = RequestImportedEventRemovalBody.shape.reason.options;
-
-const schema = z.object({ reason: RequestImportedEventRemovalBody.shape.reason });
+const RemovalForm = lazyForm({
+  name: 'imported-event-removal',
+  load: () => import('./removal-form').then((module) => module.RemovalForm),
+});
 
 /**
  * "Bilgi hatalı mı? **Bildir**" (koro-design S1 `#bildir-sheet`; 07 §6.2, WEB-092 `requestImportedEventRemoval`,
  * BE-210): metin düğmesi pencereyi açar: "Bu kayıtta ne yanlış?", gerekçe radyoları (5), "Hesap gerekmez.", Vazgeç ·
  * Bildir. Oturum gerekmez, gövde yalnız gerekçe kodu (kişisel veri toplanmaz). Go 202 → kayıt anında gizlenir;
  * pencere "Teşekkürler. Kaydı gizledik, ekibimiz inceleyecek." + "Etkinliklere dön" olur; kapanınca tetikleyicinin yerinde
- * durum satırı kalır.
+ * durum satırı kalır. Form açılınca iner (`RemovalForm`); yineleme anahtarı burada: pencere kapanıp açılınca değişmez.
  */
 export function RemovalRequest({ importedEventId }: { importedEventId: string }) {
   const t = useTranslations('importedEvents.removal');
   const idempotency = useIdempotencyKeeper();
   const [done, setDone] = useState(false);
   const [open, setOpen] = useState(false);
-  const form = useApiForm(schema, {});
-  const formId = `removal-${importedEventId}`;
   if (done && !open) {
     // Pencere kapanınca tetikleyicinin yerinde aynı durum satırı kalır (yeniden bildirim yok).
     return (
@@ -76,35 +63,11 @@ export function RemovalRequest({ importedEventId }: { importedEventId: string })
             <p className="m-0 text-base leading-6 text-muted-foreground">{t('done')}</p>
           </div>
         ) : (
-          <ApiForm
-            id={`${formId}-form`}
-            form={form}
-            labels={{ reason: t('reason') }}
-            submit={async (body) =>
-              okData(
-                await requestImportedEventRemoval(importedEventId, body, {
-                  headers: idempotency.headers(body),
-                }),
-              )
-            }
-            onSuccess={() => {
-              idempotency.reset();
-              setDone(true);
-            }}
-          >
-            <RadioGroup
-              name="reason"
-              options={REMOVAL_REASONS.map((value) => ({ value, label: t(`reasons.${value}`) }))}
-              required
-            />
-            <p className="m-0 text-[15px] leading-[22px] text-muted-foreground">{t('intro')}</p>
-            <div className="mt-2 flex flex-wrap gap-3 *:flex-[1_1_auto]">
-              <KoroSheetClose className={buttonVariants({ variant: 'secondary' })}>
-                {t('cancel')}
-              </KoroSheetClose>
-              <SubmitButton>{t('submit')}</SubmitButton>
-            </div>
-          </ApiForm>
+          <RemovalForm
+            importedEventId={importedEventId}
+            idempotency={idempotency}
+            onDone={() => setDone(true)}
+          />
         )}
       </KoroSheetContent>
     </KoroSheet>

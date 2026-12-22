@@ -1,9 +1,11 @@
 import { ArrowLeftIcon } from 'lucide-react';
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 
 import { TakvimYapragi } from '@/components/koro/takvim-yapragi';
 import { Link } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
+
+import { EventMedia, POSTER_FRAME, STRIP_HEIGHT } from './event-detail-parts';
 
 /**
  * Etkinlik ayrıntı şablonu (koro-design S1 `koro-detay`; 07 §4.2 "D", WEB-099 → WEB-109). Koro etkinliği ve toplanan
@@ -19,7 +21,8 @@ import { cn } from '@/lib/utils';
  *
  * Birincil eylem iki yerde çizilir (kart ve çubuk), ama her genişlikte yalnız biri görünür (`display: none`;
  * erişilebilirlik ağacında tek düğme). DOM sırası okuma sırasıdır: başlık (`h1`) görselden önce (görsel süstür, odak
- * almaz; dar ekranda `order` ile üste alınır).
+ * almaz; dar ekranda ızgaranın ilk satırına alınır). Belge parça parça gelir ve bilgi görselden önce çizilebilir: dar
+ * ekranda `before:` öğesi görselin yerini aynı ölçüyle tutar, görsel gelince bilgi aşağı kaymaz (WEB-213).
  */
 export function EventDetailLayout({
   back,
@@ -49,8 +52,8 @@ export function EventDetailLayout({
   organizer?: ReactNode;
   /** Olgular: tarih, yer. */
   facts: ReactNode;
-  /** Kapak, afiş ya da yedek kapak. */
-  media: ReactNode;
+  /** Kapak, afiş ya da yedek kapak (`EventMedia`). */
+  media: ComponentProps<typeof EventMedia>;
   /** Kayıt kartının içi (≥ 1024 px). */
   card: ReactNode;
   /** Kayıt kartının ekran okuyucu başlığı ("Etkinlik kaydı"). */
@@ -87,8 +90,14 @@ export function EventDetailLayout({
         </Link>
       </p>
       {notice}
-      <article className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,9fr)_minmax(0,10fr)] md:items-start md:gap-x-8 md:gap-y-10 lg:gap-x-16">
-        <div className="flex min-w-0 flex-col gap-4 md:col-start-2 md:row-span-2 md:row-start-1 lg:sticky lg:top-(--s1-yapis)">
+      <article
+        className={cn(
+          "grid grid-cols-1 gap-6 max-md:before:col-start-1 max-md:before:row-start-1 max-md:before:content-['']",
+          media.src ? POSTER_FRAME.before : STRIP_HEIGHT.before,
+          'md:grid-cols-[minmax(0,9fr)_minmax(0,10fr)] md:items-start md:gap-x-8 md:gap-y-10 lg:gap-x-16',
+        )}
+      >
+        <div className="flex min-w-0 flex-col gap-4 max-md:row-start-2 md:col-start-2 md:row-span-2 md:row-start-1 lg:sticky lg:top-(--s1-yapis)">
           <header className="flex min-w-0 flex-col gap-4">
             {category ? (
               <p className="m-0 flex">
@@ -128,15 +137,16 @@ export function EventDetailLayout({
           {secondary ? <div className="flex flex-wrap gap-2">{secondary}</div> : null}
         </div>
         <div
+          data-slot="event-media"
           className={cn(
-            'relative -order-1 overflow-hidden rounded-koro-pano md:order-none md:col-start-1 md:row-start-1',
+            'relative col-start-1 row-start-1 overflow-hidden rounded-koro-pano',
             "after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:shadow-[inset_0_0_0_1px_var(--s1-kapak-cizgi)] after:content-['']",
           )}
         >
-          {media}
+          <EventMedia {...media} />
         </div>
         {children ? (
-          <div className="flex min-w-0 flex-col md:col-start-1 md:row-start-2 [&>*+*]:mt-8 [&>*+*]:border-t [&>*+*]:pt-8">
+          <div className="flex min-w-0 flex-col max-md:row-start-3 md:col-start-1 md:row-start-2 [&>*+*]:mt-8 [&>*+*]:border-t [&>*+*]:pt-8">
             {children}
           </div>
         ) : null}

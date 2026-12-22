@@ -34,7 +34,7 @@ import {
 import { eventJsonLd } from '../seo';
 import type { EventView } from '../view';
 import { DetailSection, EventDetailLayout } from './event-detail-layout';
-import { CtaStatus, EventMedia, Fact, FactList, Organizer } from './event-detail-parts';
+import { CtaStatus, Fact, FactList, Organizer } from './event-detail-parts';
 import { ReadMore } from './read-more';
 import { RichText } from './rich-text';
 import { ShareButton } from './share-button';
@@ -210,13 +210,11 @@ export function EventDetails({
           ) : null}
         </FactList>
       }
-      media={
-        <EventMedia
-          src={event.coverUrl}
-          alt={tDetail('coverAlt', { title: event.title })}
-          seed={event.organizer.slug || event.organizer.name}
-        />
-      }
+      media={{
+        src: event.coverUrl,
+        alt: tDetail('coverAlt', { title: event.title }),
+        seed: event.organizer.slug || event.organizer.name,
+      }}
       cardLabel={tDetail('participation')}
       card={ended ? null : primary()}
       bar={ended ? undefined : { when: start, action: primary() }}

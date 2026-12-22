@@ -7,12 +7,19 @@ import { describe, expect, it } from 'vitest';
 import en from '@/messages/en.json';
 import tr from '@/messages/tr.json';
 
-import { pickMessages, SITE_CLIENT_NAMESPACES } from './client-messages';
+import {
+  mergeMessages,
+  omitMessages,
+  PAGE_CLIENT_NAMESPACES,
+  pickMessages,
+  SITE_CLIENT_NAMESPACES,
+} from './client-messages';
 
 /**
  * Genel sayfaya giden çeviri ve betik (WEB-211), kaynak taramasıyla: sayfa ve düzen dosyalarından başlayıp içe
  * aktarmalar izlenir, `'use client'` modülünden sonrası istemci sayılır.
  * - İstemci bileşeninin istediği ad alanı `SITE_CLIENT_NAMESPACES`'te yoksa ekranda metin yerine anahtar görünür.
+ * - Panel düzenleri `PAGE_CLIENT_NAMESPACES`'i vermez (WEB-213): isteyen ekran `<PageMessages>` ile sarmazsa aynı kusur.
  * - Kök düzenden ulaşılan paket her sayfaya iner: form ve Markdown kitaplıkları orada durmaz.
  */
 const src = fileURLToPath(new URL('..', import.meta.url));
@@ -67,8 +74,11 @@ function read(path: string): Module {
   return found;
 }
 
-/** Giriş dosyalarından ulaşılan istemci modülleri. */
-function clientModules(entries: string[], { lazy }: { lazy: boolean }): string[] {
+/** Giriş dosyalarından ulaşılan istemci modülleri; `stop` dediği modülün içe aktardıkları izlenmez. */
+function clientModules(
+  entries: string[],
+  { lazy, stop = () => false }: { lazy: boolean; stop?: (path: string) => boolean },
+): string[] {
   const server = new Set<string>();
   const client = new Set<string>();
   const queue = entries.map((path) => ({ path, inClient: false }));
@@ -78,9 +88,19 @@ function clientModules(entries: string[], { lazy }: { lazy: boolean }): string[]
     const seen = inClient ? client : server;
     if (seen.has(item.path)) continue;
     seen.add(item.path);
+    if (stop(item.path)) continue;
     for (const path of [...imports, ...(lazy ? later : [])]) queue.push({ path, inClient });
   }
   return [...client];
+}
+
+/** Uygulama kaynağı (testler ve test yardımcıları hariç). */
+function sourceFiles(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) return /^(test|generated)$/.test(entry.name) ? [] : sourceFiles(path);
+    return /\.tsx$/.test(entry.name) && !/\.test\.tsx$/.test(entry.name) ? [path] : [];
+  });
 }
 
 function routeFiles(dir: string): string[] {
@@ -104,12 +124,33 @@ const message = (path: string) =>
 const inside = (path: string, namespace: string) =>
   path === namespace || path.startsWith(`${namespace}.`);
 
+/** İstemci modülünün `useTranslations(…)` çağrılarının ham argümanları (`'audit.actions'`; boşsa kök). */
+const namespaceArguments = (path: string) =>
+  [...read(path).code.matchAll(/\buseTranslations(?:<[^>]*>)?\(\s*([^)]*?)\s*\)/g)].map(
+    ([, argument]) => argument!,
+  );
+
+/**
+ * Modül `namespace`'in metnini istiyor mu: ad alanı ya da altı, tam anahtar (`'audit.actions.x'`) ya da üst ad alanından
+ * göreli anahtar (`useTranslations('audit')` + `t('actions.x')`).
+ */
+function wants(path: string, namespace: string): boolean {
+  const { code } = read(path);
+  const literal = (key: string) =>
+    new RegExp(`['"\`]${key.replaceAll('.', '\\.')}(?:\\.|['"\`])`).test(code);
+  return (
+    literal(namespace) ||
+    namespaceArguments(path).some((argument) => {
+      const parent = argument.slice(1, -1);
+      return namespace.startsWith(`${parent}.`) && literal(namespace.slice(parent.length + 1));
+    })
+  );
+}
+
 describe('istemci çevirileri', () => {
   const modules = clientModules([...rootFiles, ...siteFiles], { lazy: true });
   const calls = modules.flatMap((path) =>
-    [...read(path).code.matchAll(/\buseTranslations(?:<[^>]*>)?\(\s*([^)]*?)\s*\)/g)].map(
-      ([, argument]) => ({ path: relative(src, path), argument: argument! }),
-    ),
+    namespaceArguments(path).map((argument) => ({ path: relative(src, path), argument })),
   );
   /** Çalışma anında çevrilen sabit anahtarlar (`message: 'forms.errors.required'`, `tk('sms.rateLimited')`). */
   const keys = modules.flatMap((path) =>
@@ -146,13 +187,23 @@ describe('istemci çevirileri', () => {
     ).toEqual([]);
   });
 
-  it('kök düzen yalnız bu ad alanlarını verir; paneller sözlüğün tamamını kendi sağlar', () => {
+  it('kök düzen yalnız bu ad alanlarını verir; paneller kendi metinlerini sağlar', () => {
     expect(read(join(locale, 'layout.tsx')).code).toContain(
       '<NextIntlClientProvider messages={pickMessages(messages, SITE_CLIENT_NAMESPACES)}>',
     );
     for (const path of ['(app)/layout.tsx', '(org)/layout.tsx', '(admin)/layout.tsx']) {
-      expect(read(join(locale, path)).code, path).toContain('<NextIntlClientProvider>');
+      expect(read(join(locale, path)).code, path).toContain('<PanelMessages>');
     }
+    // İç içe sağlayıcı üsttekinin metinlerini siler: yenisi buraya ve taramaya eklenmeden kullanılmaz.
+    const providers = sourceFiles(src).filter((path) =>
+      /<NextIntlClientProvider\b/.test(read(path).code),
+    );
+    expect(providers.map((path) => relative(src, path)).sort()).toEqual([
+      'app/[locale]/(public)/bilesenler/page.tsx',
+      'app/[locale]/layout.tsx',
+      'i18n/add-messages.tsx',
+      'i18n/panel-messages.tsx',
+    ]);
   });
 
   it('seçilen metinler iki dilde aynı yapıda; panel ve yönetim metni taşımaz', () => {
@@ -171,21 +222,102 @@ describe('istemci çevirileri', () => {
   });
 });
 
+describe('panel ekranlarının istemci çevirileri', () => {
+  const groups = ['(app)', '(org)', '(admin)'];
+  // Her rota dosyası tek başına: hata sınırı ve `not-found` sayfanın sarmalayıcısının dışında çizilir.
+  const files = groups.flatMap((group) => routeFiles(join(locale, group)));
+  /** Ad alanlarının listesi (`AddMessages` ile istemciye de iner); metin istemez. */
+  const catalog = join(src, 'i18n/client-messages.ts');
+  const provides = (path: string, namespace: string) =>
+    read(path).code.includes(`<PageMessages namespace="${namespace}">`);
+
+  it.each(PAGE_CLIENT_NAMESPACES)('%s: isteyen her ekran kendisi sağlar', (namespace) => {
+    expect(files.length).toBeGreaterThan(150); // tarama boşa düşmedi
+    expect(files.filter((path) => path.endsWith('error.tsx')).length).toBeGreaterThan(20);
+    const missing = files.flatMap((file) =>
+      clientModules([file], { lazy: true, stop: (path) => provides(path, namespace) })
+        .filter((path) => path !== catalog && wants(path, namespace))
+        .map((path) => `${relative(locale, file)} → ${relative(src, path)}`),
+    );
+    expect(missing).toEqual([]);
+    // Tarama isteyenleri gerçekten görüyor ve sarmalayan ekranlar bunlar.
+    const asking = files.filter((file) =>
+      clientModules([file], { lazy: true }).some(
+        (path) => path !== catalog && wants(path, namespace),
+      ),
+    );
+    expect(asking.map((path) => relative(locale, path)).sort()).toEqual([
+      '(admin)/admin/denetim/page.tsx',
+      '(app)/ayarlar/guvenlik/page.tsx',
+      '(org)/kulup/[org]/denetim/page.tsx',
+      '(org)/sirket/[org]/denetim/page.tsx',
+      '(org)/universite/[org]/denetim/page.tsx',
+    ]);
+  });
+
+  it('değişkenle verilen ad alanları bilinir: tarama göremez, düzenin verdiği metinlerdendir', () => {
+    const dynamic = clientModules(files, { lazy: true }).flatMap((path) =>
+      namespaceArguments(path)
+        .filter((argument) => !/^'[\w.]+'$/.test(argument))
+        .map((argument) => `${relative(src, path)}: ${argument}`),
+    );
+    expect([...new Set(dynamic)].sort()).toEqual([
+      'features/birth-date/components/exempt-note.tsx: namespace',
+      'features/files/components/replace-evidence.tsx: `evidence.${purpose}`',
+      'features/files/components/replace-evidence.tsx: `evidence.${target.purpose}`',
+      'features/segments/components/definition-fields.tsx: `segments.definition.pickers.${dimension}`',
+      'lib/forms/key-translator.ts: ',
+    ]);
+  });
+
+  it('düzen metinleri ile ekranın eki sözlüğün tamamını verir', () => {
+    for (const messages of [tr, en as unknown as typeof tr]) {
+      const layout = omitMessages(messages, PAGE_CLIENT_NAMESPACES);
+      expect(layout.audit).not.toHaveProperty('actions');
+      expect(layout.audit?.outcomes).toBe(messages.audit.outcomes);
+      expect(mergeMessages(layout, pickMessages(messages, PAGE_CLIENT_NAMESPACES))).toEqual(
+        messages,
+      );
+      expect(messages.audit).toHaveProperty('actions');
+    }
+    expect(() => omitMessages(tr, ['audit.yok'])).toThrow();
+  });
+});
+
 describe('her sayfaya inen betik', () => {
+  const heavy =
+    /^(zod|react-hook-form|@hookform\/|react-markdown|remark-gfm|cmdk|@tanstack\/react-table)/;
+  const heavyModules = (modules: string[]) =>
+    modules.flatMap((path) =>
+      read(path)
+        .packages.filter((name) => heavy.test(name))
+        .map((name) => `${relative(src, path)}: ${name}`),
+    );
+
   it('kök ve genel site düzeni form ya da Markdown kitaplığı taşımaz', () => {
     const modules = clientModules(
       [join(locale, 'layout.tsx'), join(locale, '(public)/layout.tsx')],
       { lazy: false },
     );
     expect(modules.length).toBeGreaterThan(30);
-    const heavy =
-      /^(zod|react-hook-form|@hookform\/|react-markdown|remark-gfm|cmdk|@tanstack\/react-table)/;
-    expect(
-      modules.flatMap((path) =>
-        read(path)
-          .packages.filter((name) => heavy.test(name))
-          .map((name) => `${relative(src, path)}: ${name}`),
-      ),
-    ).toEqual([]);
+    expect(heavyModules(modules)).toEqual([]);
+  });
+
+  it('etkinlik ve kulüp ayrıntısının formları açılınca iner (WEB-213)', () => {
+    const pages = [
+      '(public)/etkinlikler/[slug]/page.tsx',
+      '(public)/etkinlikler/toplanan/[toplanan]/page.tsx',
+      '(public)/kulupler/[slug]/page.tsx',
+    ].map((path) => join(locale, path));
+    expect(heavyModules(clientModules(pages, { lazy: false }))).toEqual([]);
+    const forms = clientModules(pages, { lazy: true }).map((path) => relative(src, path));
+    expect(forms).toEqual(
+      expect.arrayContaining([
+        'features/registration/components/registration-form.tsx',
+        'features/club-claims/components/club-claim-form.tsx',
+        'features/feed/components/report-fields.tsx',
+        'features/imported-events/components/removal-form.tsx',
+      ]),
+    );
   });
 });

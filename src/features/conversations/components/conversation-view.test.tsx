@@ -422,7 +422,7 @@ describe('mesaj şikâyeti (BE-162b)', () => {
     expect(
       within(dialog).getByText(/öncesindeki 5 mesaj moderatörlere iletilir; karşı taraf kimin/),
     ).toBeTruthy();
-    await user.click(within(dialog).getByRole('radio', { name: 'Taciz ya da zorbalık' }));
+    await user.click(await within(dialog).findByRole('radio', { name: 'Taciz ya da zorbalık' }));
     await user.type(within(dialog).getByRole('textbox', { name: /Açıklama/ }), 'Israrlı ve kaba');
     await user.click(within(dialog).getByRole('button', { name: 'Şikâyeti gönder' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
@@ -453,7 +453,9 @@ describe('mesaj şikâyeti (BE-162b)', () => {
       within(dialog).getByRole('radio', { name: 'Şirketin kendisi: Örnek Teknoloji' }),
     );
     expect(within(dialog).getByText(/Kuruluş şikâyet edenin kim olduğunu öğrenmez/)).toBeTruthy();
-    await user.click(within(dialog).getByRole('radio', { name: 'İstenmeyen içerik (spam)' }));
+    await user.click(
+      await within(dialog).findByRole('radio', { name: 'İstenmeyen içerik (spam)' }),
+    );
     await user.click(within(dialog).getByRole('button', { name: 'Şikâyeti gönder' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(bodies).toEqual([
@@ -489,7 +491,7 @@ describe('mesaj şikâyeti (BE-162b)', () => {
     const [teamItem, studentItem] = screen.getAllByRole('listitem');
     expect(within(teamItem!).queryByRole('button', { name: 'Mesajı şikâyet et' })).toBeNull();
     await user.click(within(studentItem!).getByRole('button', { name: 'Mesajı şikâyet et' }));
-    await user.click(screen.getByRole('radio', { name: 'İstenmeyen içerik (spam)' }));
+    await user.click(await screen.findByRole('radio', { name: 'İstenmeyen içerik (spam)' }));
     await user.click(screen.getByRole('button', { name: 'Şikâyeti gönder' }));
     expect(await screen.findByText(/açık bir şikâyetin zaten var/)).toBeTruthy();
     expect(urls).toEqual([

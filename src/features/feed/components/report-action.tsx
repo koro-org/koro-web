@@ -3,25 +3,15 @@
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState } from 'react';
 
-import { ApiForm } from '@/components/forms/api-form';
-import { RadioGroup, SubmitButton, TextAreaField } from '@/components/forms/fields';
 import { focusOnMount } from '@/components/forms/focus';
+import { lazyForm } from '@/components/forms/lazy-form';
 import { buttonVariants } from '@/components/ui/button';
 import { ProblemAudienceProvider } from '@/lib/api/problem-audience';
-import { useApiForm } from '@/lib/forms/use-api-form';
 import { cn } from '@/lib/utils';
 
-import {
-  type MessageReportTarget,
-  REPORT_REASONS,
-  type ReportOutcome,
-  type ReportTarget,
-  reportFormSchema,
-  sendReport,
-} from '../report';
-
-/** Gönderi/kuruluş (`createContentReport`) ya da konuşma mesajı (BE-162b; gönderimi konuşma yüzeyi yapar). */
-type Target = ReportTarget | MessageReportTarget;
+import type { ReportOutcome } from '../report';
+import { ReportCancel } from './report-cancel';
+import type { ReportFieldsProps } from './report-fields';
 
 const COPY = {
   post: { open: 'openPost', anonymity: 'anonymityPost' },
@@ -42,7 +32,7 @@ export function ReportAction({
   label: ownLabel,
   className,
 }: {
-  target: Target;
+  target: ReportFieldsProps['target'];
   /** Düğmenin ve formun adı; verilmezse hedef türünün adı (`COPY`). */
   label?: string;
   /** Düğmenin ek sınıfı (şirket panelinde balonun altındaki küçük düğme). */
@@ -101,25 +91,31 @@ export function ReportAction({
   );
 }
 
+const ReportFields = lazyForm<ReportFieldsProps>({
+  name: 'report',
+  load: () => import('./report-fields').then((module) => module.ReportFields),
+  fallback: (status, { onCancel }) => (
+    <div className="flex flex-col items-start gap-3">
+      {status}
+      <ReportCancel onCancel={onCancel} />
+    </div>
+  ),
+});
+
+/** Şikâyet formunun kabı: başlık (odak burada açılır) ve bilgi metni; alanlar açılınca iner (`report-fields.tsx`). */
 export function ReportForm({
   target,
   title,
   note,
   onDone,
   onCancel,
-}: {
-  target: Target;
+}: ReportFieldsProps & {
   title: string;
   /** Kimin ne göreceği; verilmezse hedef türünün metni (`COPY`). */
   note?: string;
-  onDone: (outcome: ReportOutcome) => void;
-  onCancel: () => void;
 }) {
   const t = useTranslations('feed.report');
-  const actions = useTranslations('appShell.actions');
-  const id = `report-${target.target_type}-${target.target_id}`;
   const titleId = useId();
-  const form = useApiForm(reportFormSchema, { reason: undefined, details: '' });
   return (
     <div role="group" aria-labelledby={titleId} className="w-full rounded-lg border bg-card p-4">
       <p id={titleId} tabIndex={-1} ref={focusOnMount} className="font-medium">
@@ -128,35 +124,7 @@ export function ReportForm({
       <p className="text-sm text-muted-foreground">
         {note ?? t(COPY[target.target_type].anonymity)}
       </p>
-      <ApiForm
-        id={id}
-        form={form}
-        labels={{ reason: t('reason'), details: t('details') }}
-        submit={(values) =>
-          target.target_type === 'message' ? target.send(values) : sendReport(target, values)
-        }
-        onSuccess={(outcome) => onDone(outcome)}
-      >
-        <RadioGroup
-          name="reason"
-          required
-          options={REPORT_REASONS.map((reason) => ({
-            value: reason,
-            label: t(`reasons.${reason}`),
-          }))}
-        />
-        <TextAreaField name="details" hint={t('detailsHint')} rows={4} />
-        <div className="flex flex-wrap gap-2">
-          <SubmitButton>{t('submit')}</SubmitButton>
-          <button
-            type="button"
-            onClick={onCancel}
-            className={buttonVariants({ variant: 'outline' })}
-          >
-            {actions('cancel')}
-          </button>
-        </div>
-      </ApiForm>
+      <ReportFields target={target} onDone={onDone} onCancel={onCancel} />
     </div>
   );
 }
