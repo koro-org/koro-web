@@ -23,7 +23,7 @@ import type { OrgPanelPaths } from '@/lib/routes';
  * Duyuru sonuçları tablosu (WEB-113; prototip P2 `gonderiler.html`, brief 04 §4.9): başlık (+ Tanıtım), tür, kitle
  * (hedefli gönderide Go'nun yayımlanmış tahmini "yaklaşık N"), durum, yayın günü, beğeni, kaydetme ve gönderim (aynı
  * sayfadaki `listDispatches` ile `dispatch_id` üzerinden yalnız birleştirme: durum çipi gönderim çekmecesini açar, ulaşan
- * "en az N"). Satır eylemleri (yayımla, sil, kitleye bildir) gönderinin sayfasında.
+ * "en az N"). 1280 px altında sekiz sütun sığmaz: tür ayrı sütun değil, başlığın altında (WEB-206). Satır eylemleri (yayımla, sil, kitleye bildir) gönderinin sayfasında.
  */
 
 const POST_TONU: Partial<Record<PostManageDTO['status'], DurumTonu>> = {
@@ -60,7 +60,9 @@ export function PostResultsTable({
       <TableHead>
         <tr>
           <TableHeader scope="col">{t(`${s}.baslik`)}</TableHeader>
-          <TableHeader scope="col">{t(`${s}.tur`)}</TableHeader>
+          <TableHeader scope="col" className="tablo:max-xl:hidden">
+            {t(`${s}.tur`)}
+          </TableHeader>
           <TableHeader scope="col">{t(`${s}.kitle`)}</TableHeader>
           <TableHeader scope="col">{t(`${s}.durum`)}</TableHeader>
           <TableHeader scope="col">{t(`${s}.yayin`)}</TableHeader>
@@ -86,14 +88,20 @@ export function PostResultsTable({
                   >
                     {post.title || t(`form.kinds.${post.kind}`)}
                   </Link>
-                  {post.commercial_label ? (
-                    <span className="panel-govde-kucuk font-normal text-muted-foreground">
-                      {t('sonuclar.tanitim')}
-                    </span>
-                  ) : null}
+                  <span className="panel-govde-kucuk font-normal text-muted-foreground">
+                    {post.title ? (
+                      <span className="hidden tablo:max-xl:inline">
+                        {t(`form.kinds.${post.kind}`)}
+                        {post.commercial_label ? ' · ' : null}
+                      </span>
+                    ) : null}
+                    {post.commercial_label ? t('sonuclar.tanitim') : null}
+                  </span>
                 </span>
               </TableRowHeader>
-              <TableCell label={t(`${s}.tur`)}>{t(`form.kinds.${post.kind}`)}</TableCell>
+              <TableCell label={t(`${s}.tur`)} className="tablo:max-xl:hidden">
+                {t(`form.kinds.${post.kind}`)}
+              </TableCell>
               <TableCell label={t(`${s}.kitle`)}>
                 <span className="flex flex-col">
                   <span>{t(`sonuclar.hedef.${post.audience_kind}`)}</span>

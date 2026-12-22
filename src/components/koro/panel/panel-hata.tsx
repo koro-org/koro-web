@@ -22,7 +22,7 @@ export function PanelHata({ istekKimligi }: { istekKimligi?: string }) {
         <p className="m-0 panel-baslik-2">{t('baslik')}</p>
         <p className="m-0 panel-govde-kucuk text-muted-foreground">{t('metin')}</p>
         {istekKimligi ? (
-          <p className="m-0 panel-govde-kucuk break-all text-muted-foreground">
+          <p className="m-0 panel-govde-kucuk wrap-anywhere text-muted-foreground">
             {t('istek', { id: istekKimligi })}
           </p>
         ) : null}

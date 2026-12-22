@@ -151,7 +151,7 @@ export function CompanyCreateForm({
                 <>
                   {t('failedBody')}
                   {failed.requestId ? (
-                    <span className="block break-all">
+                    <span className="block wrap-anywhere">
                       {t('requestId', { id: failed.requestId })}
                     </span>
                   ) : null}

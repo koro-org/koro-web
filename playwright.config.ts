@@ -54,6 +54,24 @@ const previewOffServer = {
   },
 };
 
+/**
+ * Aynı derlemenin uzun adlı taklide bağlı üçüncü sunucusu (WEB-206, `e2e/text-fit.spec.ts`). Ayrı süreç: public
+ * okumaların önbelleği (`use cache`) sunucunun belleğinde, uzun adlar öteki testlere karışmaz.
+ */
+const LONG_NAMES_PORT = PORT + 2;
+export const longNamesURL = `http://localhost:${LONG_NAMES_PORT}`;
+const longNamesServer = {
+  ...webServer,
+  command: 'node .next/standalone/server.js',
+  url: `${longNamesURL}/healthz`,
+  env: {
+    ...webServer.env,
+    PORT: String(LONG_NAMES_PORT),
+    KORO_API_INTERNAL_URL: `http://127.0.0.1:${MOCK_API_PORT + 1}`,
+    KORO_PUBLIC_SITE_URL: longNamesURL,
+  },
+};
+
 export default defineConfig({
   testDir: './e2e',
   globalSetup: './e2e/global-setup.ts',
@@ -77,5 +95,5 @@ export default defineConfig({
     serviceWorkers: 'block',
   },
   projects: [{ name: 'chromium' }],
-  webServer: [webServer, previewOffServer],
+  webServer: [webServer, previewOffServer, longNamesServer],
 });

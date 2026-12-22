@@ -72,7 +72,7 @@ export function SourceTable({
             <Link href={sourcePanelHref(s.id, query)} scroll={false} className="font-semibold">
               {s.label}
             </Link>
-            <span className="text-xs font-normal break-all text-muted-foreground">
+            <span className="text-xs font-normal wrap-anywhere text-muted-foreground">
               {s.host} · {kind(s.kind, s.adapter)}
             </span>
           </span>

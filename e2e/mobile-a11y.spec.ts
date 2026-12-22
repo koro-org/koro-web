@@ -15,7 +15,6 @@ import {
   CONTACT_REQUEST_ID,
   CONVERSATION_ID,
   CONVERSATION_SUBJECT,
-  DPO_SESSION_VALUE,
   FEED_KIND_CURSOR,
   INSTAGRAM_BROKEN_SESSION_VALUE,
   INSTAGRAM_CONNECTED_SESSION_VALUE,
@@ -40,8 +39,15 @@ import {
   UNIVERSITY_NO_MATCH,
   UNIVERSITY_RECORD,
 } from './fixtures';
-import { INQUIRIES_SESSION_VALUE, INQUIRY_REPORT_ID } from './inquiries';
-import { EVENT_KEY, fillPattern, listRoutes, routeParam, SIGNED_OUT_GROUPS } from './routes';
+import { INQUIRY_REPORT_ID } from './inquiries';
+import {
+  EVENT_KEY,
+  fillPattern,
+  listRoutes,
+  ROUTE_SESSIONS,
+  routeParam,
+  SIGNED_OUT_GROUPS,
+} from './routes';
 import { expect, SESSION, test } from './test';
 
 /**
@@ -167,24 +173,6 @@ const EXCEPTIONS: Readonly<
     reason: 'WEB-196: şirketteki gibi yalnız yönlendirme; `dispatch-drawer.spec.ts`’te',
     skip: true,
   },
-};
-
-/** Varsayılan oturumda kapalı olan sayfalar: denetim açık oldukları oturumla (WEB-189; kapalı hâli kendi testinde). */
-const ROUTE_SESSIONS: Readonly<Record<string, string>> = {
-  // Form yalnız KVKK sorumlusuna açık (WEB-207); öteki rol "erişimin yok" görür.
-  '/admin/kvkk/basvurular/yeni': DPO_SESSION_VALUE,
-  ...Object.fromEntries(
-    [
-      '/sirket/[org]/konusmalar/kulupler',
-      '/sirket/[org]/konusmalar/kulupler/[talep]',
-      '/kulup/[org]/talepler',
-      '/kulup/[org]/talepler/[talep]',
-      '/kulup/[org]/talepler/engellenenler',
-      '/universite/[org]/talepler',
-      '/universite/[org]/talepler/[talep]',
-      '/universite/[org]/talepler/engellenenler',
-    ].map((pattern) => [pattern, INQUIRIES_SESSION_VALUE]),
-  ),
 };
 
 const ROUTES = listRoutes().map((route) => ({

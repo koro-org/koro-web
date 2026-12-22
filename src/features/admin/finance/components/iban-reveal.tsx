@@ -162,7 +162,7 @@ export function IbanReveal({
           <p id={`${id}-shown`} tabIndex={-1} ref={focusOnMount} className="font-medium">
             {t('fullIban')}
           </p>
-          <p className="font-mono text-lg tracking-wider break-all">
+          <p className="font-mono text-lg tracking-wider wrap-anywhere">
             <code>{grouped(revealed.iban)}</code>
           </p>
           <p className="text-sm">{t('hidesIn', { seconds: left })}</p>

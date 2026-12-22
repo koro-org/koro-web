@@ -24,8 +24,10 @@ export const PLAIN_SESSION = '__Host-koro_session=e2e-rolsuz';
 /** Tarayıcı isteğinden taklide aktarılan başlıklar (içerik türü dışında). */
 const FORWARDED_HEADERS = ['if-match', 'idempotency-key'] as const;
 
-export const test = base.extend<{ signedIn: boolean }>({
+export const test = base.extend<{ signedIn: boolean; apiPort: number }>({
   signedIn: [false, { option: true }],
+  // Tarayıcı isteklerinin gittiği taklit; sayfanın sunucusuyla aynı veriyi vermeli (WEB-206 uzun adlar).
+  apiPort: [MOCK_API_PORT, { option: true }],
   // CSP ihlali (WEB-051): üretim derlemesinde nonce'suz satır içi betik/stil olmamalı (`unsafe-inline` yok). Tarayıcı
   // ihlali konsola yazar; her test sonunda boş olmalı. (`next dev`'in araç çubuğu nonce'suz stil ekler: yalnız dev.)
   // Kaynak (WEB-122): konsol iletisi yalnız yönergeyi ve özeti söyler; `securitypolicyviolation` olayından yönerge
@@ -65,32 +67,29 @@ export const test = base.extend<{ signedIn: boolean }>({
       `${page.url()}: CSP ihlali\n${[...new Set(details)].join('\n')}`,
     ).toEqual([]);
   },
-  context: async ({ context, signedIn }, use) => {
+  context: async ({ context, signedIn, apiPort }, use) => {
     // `__Host-` önekli Secure cookie http'de depoya yazılamaz, `route.continue` da Cookie başlığını değiştiremez;
     // Chromium ek başlığı her isteğe ekler.
     if (signedIn) await context.setExtraHTTPHeaders({ cookie: SESSION });
     await context.route('**/api/v1/**', async (route) => {
       const request = route.request();
       const url = new URL(request.url());
-      const response = await fetch(
-        `http://127.0.0.1:${MOCK_API_PORT}${url.pathname}${url.search}`,
-        {
-          method: request.method(),
-          // Sürüm ve yineleme başlıkları da taklide gider (WEB-187: PATCH `If-Match`, `Idempotency-Key`).
-          headers: {
-            'content-type': request.headers()['content-type'] ?? 'application/json',
-            ...Object.fromEntries(
-              FORWARDED_HEADERS.flatMap((name) => {
-                const value = request.headers()[name];
-                return value ? [[name, value]] : [];
-              }),
-            ),
-          },
-          body: ['GET', 'HEAD'].includes(request.method())
-            ? undefined
-            : (request.postData() ?? undefined),
+      const response = await fetch(`http://127.0.0.1:${apiPort}${url.pathname}${url.search}`, {
+        method: request.method(),
+        // Sürüm ve yineleme başlıkları da taklide gider (WEB-187: PATCH `If-Match`, `Idempotency-Key`).
+        headers: {
+          'content-type': request.headers()['content-type'] ?? 'application/json',
+          ...Object.fromEntries(
+            FORWARDED_HEADERS.flatMap((name) => {
+              const value = request.headers()[name];
+              return value ? [[name, value]] : [];
+            }),
+          ),
         },
-      );
+        body: ['GET', 'HEAD'].includes(request.method())
+          ? undefined
+          : (request.postData() ?? undefined),
+      });
       return route.fulfill({
         status: response.status,
         headers: Object.fromEntries(response.headers),

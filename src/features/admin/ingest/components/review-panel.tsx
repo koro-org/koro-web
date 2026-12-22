@@ -166,7 +166,7 @@ export function ReviewPanel({ event }: { event: AdminImportedEventDTO }) {
               <span className="sr-only"> {t('sourceNewTab', { host: event.source_host })}</span>
             </a>
           ) : (
-            <span className="break-all text-muted-foreground">
+            <span className="wrap-anywhere text-muted-foreground">
               {tShared('source')}: {event.source_host}
             </span>
           )}

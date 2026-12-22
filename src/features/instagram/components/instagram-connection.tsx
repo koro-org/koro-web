@@ -116,7 +116,7 @@ function StatusText({ connection }: { connection: InstagramConnectionDTO }) {
   const { status, username, last_read_at, ended_reason } = connection;
   return (
     <>
-      {username ? <p className="font-semibold break-all">@{username}</p> : null}
+      {username ? <p className="font-semibold wrap-anywhere">@{username}</p> : null}
       {status === 'broken' ? (
         ended_reason && <p>{t(`ended.${ended_reason}`)}</p>
       ) : (

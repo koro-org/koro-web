@@ -8,6 +8,11 @@ import { cn } from '@/lib/utils';
  * Hücre etiketi `label` ile verilir (`data-label` → CSS `::before`; ekran okuyucu tablo düzeninde sütun başlığını
  * okur, kart düzeninde etiket görsel kalır). Yatay kaydırma yok: 360 px'de içerik sarar.
  *
+ * Tablo görünümü `tablo:` varyantındadır (`globals.css`): sütun en uzun kelimesinden dar olmaz, kelime ve sayı
+ * bölünmez (WEB-206). Dar bir kartın içindeki tablo `data-tablo-kap` + `@container/tablo` kabıyla kartın genişliğine
+ * bakar. Sütunlar 1024 px'te (kenar çubuğu açık, içerik ~720 px) sığmıyorsa ikincil sütun `tablo:max-xl:hidden` ile
+ * gizlenir, bilgisi başlığın altına yazılır (`PostResultsTable`).
+ *
  * ```tsx
  * <Table>
  *   <TableHead><tr><TableHeader>Ad</TableHeader><TableHeader>Durum</TableHeader></tr></TableHead>
@@ -25,8 +30,8 @@ export function Table({ className, ...props }: ComponentProps<'table'>) {
   return (
     <table
       className={cn(
-        'mb-4 block w-full text-sm md:table md:border-collapse',
-        'md:panel:border-separate md:panel:border-spacing-0 md:panel:rounded-2xl md:panel:shadow-[inset_0_0_0_1px_var(--border)]',
+        'mb-4 block w-full text-sm tablo:table tablo:border-collapse',
+        'tablo:panel:border-separate tablo:panel:border-spacing-0 tablo:panel:rounded-2xl tablo:panel:shadow-[inset_0_0_0_1px_var(--border)]',
         className,
       )}
       {...props}
@@ -36,14 +41,17 @@ export function Table({ className, ...props }: ComponentProps<'table'>) {
 
 export function TableHead({ className, ...props }: ComponentProps<'thead'>) {
   return (
-    <thead className={cn('sr-only md:not-sr-only md:table-header-group', className)} {...props} />
+    <thead
+      className={cn('sr-only tablo:not-sr-only tablo:table-header-group', className)}
+      {...props}
+    />
   );
 }
 
 export function TableBody({ className, ...props }: ComponentProps<'tbody'>) {
   return (
     <tbody
-      className={cn('flex flex-col gap-3 md:table-row-group md:gap-0', className)}
+      className={cn('flex flex-col gap-3 tablo:table-row-group tablo:gap-0', className)}
       {...props}
     />
   );
@@ -53,7 +61,7 @@ export function TableRow({ className, ...props }: ComponentProps<'tr'>) {
   return (
     <tr
       className={cn(
-        'flex flex-col gap-1 rounded-lg border bg-card p-3 md:table-row md:rounded-none md:border-0 md:border-b md:bg-transparent md:p-0 md:panel:hover:bg-muted/60',
+        'flex flex-col gap-1 rounded-lg border bg-card p-3 tablo:table-row tablo:rounded-none tablo:border-0 tablo:border-b tablo:bg-transparent tablo:p-0 tablo:panel:hover:bg-muted/60',
         className,
       )}
       {...props}
@@ -67,7 +75,7 @@ export function TableHeader({ className, ...props }: ComponentProps<'th'>) {
       scope="col"
       className={cn(
         'border-b px-3 py-2 text-start align-bottom font-semibold text-muted-foreground',
-        'md:panel:h-10 md:panel:border-b-0 md:panel:bg-muted md:panel:py-0 md:panel:align-middle md:panel:text-xs md:panel:leading-4 md:panel:whitespace-nowrap md:panel:first:rounded-tl-2xl md:panel:last:rounded-tr-2xl',
+        'tablo:panel:h-10 tablo:panel:border-b-0 tablo:panel:bg-muted tablo:panel:py-0 tablo:panel:align-middle tablo:panel:text-xs tablo:panel:leading-4 tablo:panel:whitespace-nowrap tablo:panel:first:rounded-tl-2xl tablo:panel:last:rounded-tr-2xl',
         className,
       )}
       {...props}
@@ -86,10 +94,10 @@ export function TableCell({
     <td
       data-label={label}
       className={cn(
-        'block min-w-0 md:table-cell md:px-3 md:py-2 md:align-top',
-        'md:panel:h-14 md:panel:border-t md:panel:align-middle',
+        'block min-w-0 tablo:table-cell tablo:wrap-break-word tablo:px-3 tablo:py-2 tablo:align-top',
+        'tablo:panel:h-14 tablo:panel:border-t tablo:panel:align-middle',
         label &&
-          'before:mr-2 before:font-medium before:text-muted-foreground before:content-[attr(data-label)] md:before:content-none',
+          'before:mr-2 before:font-medium before:text-muted-foreground before:content-[attr(data-label)] tablo:before:content-none',
         className,
       )}
       {...props}
@@ -103,8 +111,8 @@ export function TableRowHeader({ className, ...props }: ComponentProps<'th'>) {
     <th
       scope="row"
       className={cn(
-        'block min-w-0 text-start font-semibold md:table-cell md:min-w-32 md:px-3 md:py-2 md:align-top',
-        'md:panel:h-14 md:panel:border-t md:panel:align-middle',
+        'block min-w-0 text-start font-semibold tablo:table-cell tablo:min-w-32 tablo:wrap-break-word tablo:px-3 tablo:py-2 tablo:align-top',
+        'tablo:panel:h-14 tablo:panel:border-t tablo:panel:align-middle',
         className,
       )}
       {...props}
@@ -117,7 +125,7 @@ export function TableCaption({ className, ...props }: ComponentProps<'caption'>)
   return (
     <caption
       className={cn(
-        'mb-2 block text-start text-sm text-muted-foreground md:table-caption',
+        'mb-2 block text-start text-sm text-muted-foreground tablo:table-caption',
         className,
       )}
       {...props}

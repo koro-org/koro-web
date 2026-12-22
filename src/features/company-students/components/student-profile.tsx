@@ -23,8 +23,9 @@ export async function StudentProfile({ profile: p }: { profile: StudentProfileL3
     getTranslations('profile.experiences.kinds'),
   ]);
   const chip = (key: string, text: ReactNode) => (
-    <li key={key}>
-      <DurumCipi>{text}</DurumCipi>
+    <li key={key} className="min-w-0">
+      {/* Kulüp adı ve görev telefonda bir satıra sığmayabilir: durum çiplerinden farklı olarak bu liste sarar. */}
+      <DurumCipi className="max-w-full rounded-xl whitespace-normal">{text}</DurumCipi>
     </li>
   );
   const chips = (label: string, items: ReactNode[]) => (

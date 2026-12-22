@@ -80,7 +80,7 @@ export function HataKimligi({
   return (
     <p className="m-0 inline-flex flex-wrap items-center justify-center gap-2 text-sm text-muted-foreground">
       <span>{label}</span>
-      <code className="text-sm break-all text-foreground">{value}</code>
+      <code className="text-sm wrap-anywhere text-foreground">{value}</code>
       {action}
     </p>
   );

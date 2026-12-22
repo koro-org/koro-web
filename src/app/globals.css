@@ -317,6 +317,21 @@
 @custom-variant panel (&:where([data-density='panel'], [data-density='panel'] *));
 
 /*
+ * `Table`ın tablo görünümü (altında satırlar kart olur; WEB-206): ekran 768 px'ten genişse. Kartın içindeki tablo
+ * ekrana değil kabına bakar: `data-tablo-kap` + `@container/tablo` kabı 480 px'ten genişse.
+ */
+@custom-variant tablo {
+  @media (width >= 48rem) {
+    &:not(:where([data-tablo-kap] *)) {
+      @slot;
+    }
+  }
+  @container tablo (width >= 30rem) {
+    @slot;
+  }
+}
+
+/*
  * Katman açılış hareketleri (WEB-093): diyalog, yan panel, açılır menü, ipucu, bildirim. Yalnız açılışta; kapanışta
  * hareket yok (Radix içeriği hemen kaldırır). "Hareketi azalt" açıkken bileşenler `motion-reduce:animate-none` verir.
  */
