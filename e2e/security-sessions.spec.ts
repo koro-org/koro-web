@@ -6,7 +6,7 @@ import type { BrowserContext, Page } from '@playwright/test';
 import tr from '@/messages/tr.json' with { type: 'json' };
 
 import { baseURL } from '../playwright.config';
-import { SINGLE_SESSION_VALUE } from './fixtures';
+import { COMPANY_ID, RECORD_ID, SINGLE_SESSION_VALUE } from './fixtures';
 import { MOCK_API_PORT } from './global-setup';
 import { expect, loadedMain, test } from './test';
 
@@ -96,12 +96,13 @@ test.describe('eski çerezle yola çıkmış sayfa isteği', () => {
   const setSession = (context: BrowserContext, value: string) =>
     context.addCookies([{ name: COOKIE, value, domain: 'localhost', path: '/', secure: true }]);
 
-  /** `start` isteği eski çerezle çıkarır; `renewed` verilirse yanıt gelmeden çerez yenilenir. */
+  /** `start`, `path` isteğini eski çerezle çıkarır; `renewed` verilirse yanıt gelmeden çerez yenilenir. */
   async function race(
     page: Page,
     context: BrowserContext,
     start: () => Promise<unknown>,
     renewed?: string,
+    path = PATH,
   ) {
     const [old] = (await context.cookies(baseURL.replace('http:', 'https:'))).filter(
       (cookie) => cookie.name === COOKIE,
@@ -110,7 +111,7 @@ test.describe('eski çerezle yola çıkmış sayfa isteği', () => {
     try {
       const sent = page.waitForRequest((request) => {
         const url = new URL(request.url());
-        return url.pathname === PATH && !request.headers()['next-router-prefetch'];
+        return url.pathname === path && !request.headers()['next-router-prefetch'];
       });
       const started = start();
       await sent;
@@ -192,5 +193,35 @@ test.describe('eski çerezle yola çıkmış sayfa isteği', () => {
     await race(page, context, () => link.click());
     await expect(page).toHaveURL(`${baseURL}/giris`);
     await expect(page.getByRole('heading', { name: tr.auth.login.title, level: 1 })).toBeVisible();
+  });
+
+  /** WEB-215: e-postadaki kuruluş bağlantısı; çözücü (`/bildirim-ac/…`) aynı yarışta. */
+  test.describe('bildirim bağlantısı', () => {
+    const APP_PATH = `/orgs/${COMPANY_ID}/orders/${RECORD_ID}`;
+    const RESOLVER = `/bildirim-ac${APP_PATH}`;
+
+    test('oturum açıksa bildirimin sayfası açılır, giriş görünmez', async ({ page, context }) => {
+      await setSession(context, `e2e-${randomUUID()}`);
+      const paths = visited(page);
+      await race(page, context, () => page.goto(APP_PATH), `e2e-${randomUUID()}`, RESOLVER);
+      await expect(page).toHaveURL(`${baseURL}/sirket/${COMPANY_ID}/siparisler/${RECORD_ID}`);
+      await expect((await loadedMain(page)).locator('h1')).toBeVisible();
+      expect(paths.filter((path) => path === '/oturum-denetimi')).toHaveLength(1);
+      expect(paths).not.toContain('/giris');
+    });
+
+    test('oturum kapanmışsa giriş açılır, dönüş adresi bildirimin bağlantısı', async ({
+      page,
+      context,
+    }) => {
+      await setSession(context, `e2e-${randomUUID()}`);
+      await race(page, context, () => page.goto(APP_PATH), undefined, RESOLVER);
+      await expect(
+        page.getByRole('heading', { name: tr.auth.login.title, level: 1 }),
+      ).toBeVisible();
+      const url = new URL(page.url());
+      expect(url.pathname).toBe('/giris');
+      expect([...url.searchParams]).toEqual([['next', RESOLVER]]);
+    });
   });
 });

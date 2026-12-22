@@ -121,7 +121,7 @@ export async function renderOrgAudit(ctx: OrgContext, search: SearchParams): Pro
           ) : null}
         </Ikincil>
         {first ? (
-          <PageMessages namespace="audit.actions">
+          <PageMessages namespaces={['audit.actions', 'audit.resources']}>
             <AuditLog
               key={`${filter.from}|${filter.to}|${filter.action ?? ''}`}
               orgId={ctx.orgId}

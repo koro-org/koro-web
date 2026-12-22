@@ -84,6 +84,17 @@ const LONG = {
     // Sözlükte adı olmayan kod ham hâliyle görünür (WEB-212).
     'future_module.unknown_long_entity.not_yet_named',
   ],
+  resourceType: [
+    // Sözlükte adı olmayan tür ham hâliyle görünür (WEB-215).
+    'future_unknown_long_resource_type',
+    // Üç kurumun kaydında da en az biri çıkar (`audit-names.spec.ts`); sıra seçimi belirler.
+    'receivable_collection',
+    'event_export',
+  ],
+  skill: [
+    'İstatistiksel Süreç Kontrolü ve Altı Sigma Yöntemleriyle Kalite İyileştirme (DMAIC, Minitab ve Kontrol Grafikleri Uygulamaları)',
+    'Coğrafi Bilgi Sistemleriyle Mekânsal Veri Analizi, Uzaktan Algılama ve Tematik Harita Üretimi (ArcGIS Pro, QGIS, Google Earth Engine)',
+  ],
   service: ['social_media_post', 'targeted_post_quota'],
   code: ['document_verification_required'],
   userAgent: [
@@ -110,15 +121,16 @@ const ONLY_RANDOM: ReadonlySet<Kind> = new Set<Kind>([
   'reference',
   'account',
   'action',
+  'resourceType',
   'service',
   'orderNo',
   'invoiceNo',
   'group',
 ]);
 
-/** Metin olmayan alanlar (kimlik, durum, dosya adresi). `action` ve `account_code` aşağıda ayrıca ele alınır. */
+/** Metin olmayan alanlar (kimlik, durum, dosya adresi). `action`, `resource_type` ve `account_code` aşağıda ayrıca. */
 const NOT_TEXT =
-  /(^|_)(id|ids|slug|cursor|url_token|token|etag|sha256|key|payload|secret_base32|otpauth_uri|link_path|path|status|kind|currency|timezone|locale|format|metric|module|template|resource_type|anchor|column|pattern)$|^(logo|cover|avatar|image|upload|receipt|download|authorize).*url$/;
+  /(^|_)(id|ids|slug|cursor|url_token|token|etag|sha256|key|payload|secret_base32|otpauth_uri|link_path|path|status|kind|currency|timezone|locale|format|metric|module|template|anchor|column|pattern)$|^(logo|cover|avatar|image|upload|receipt|download|authorize).*url$/;
 
 /** Alan adı → tür; ilk eşleşen kazanır. */
 const BY_KEY: readonly (readonly [RegExp, Kind])[] = [
@@ -172,7 +184,8 @@ const NAME_BY_PARENT: readonly (readonly [RegExp, Kind])[] = [
   [/univers/, 'university'],
   [/department|faculty|program/, 'department'],
   [/company|buyer|sponsor/, 'company'],
-  [/category|sector|skill|interest/, 'group'],
+  [/skill/, 'skill'],
+  [/category|sector|interest/, 'group'],
 ];
 
 type Json = Record<string, unknown>;
@@ -180,6 +193,7 @@ type Json = Record<string, unknown>;
 function kindOf(key: string, parent: string, siblings: Json): Kind | undefined {
   if (key === 'account_code') return 'account';
   if (key === 'action') return 'action';
+  if (key === 'resource_type') return 'resourceType';
   const has = (...names: string[]) => names.some((name) => name in siblings);
   if (key === 'service_code' || (key === 'code' && has('fulfillment_type'))) return 'service';
   if (
@@ -194,7 +208,7 @@ function kindOf(key: string, parent: string, siblings: Json): Kind | undefined {
     const orgKind = siblings.kind ?? siblings.org_kind;
     if (orgKind === 'university' || 'yok_code' in siblings) return 'university';
     if (orgKind === 'company') return 'company';
-    if ('skill_id' in siblings) return 'group';
+    if ('skill_id' in siblings) return 'skill';
     return NAME_BY_PARENT.find(([pattern]) => pattern.test(parent))?.[1] ?? 'club';
   }
   return BY_KEY.find(([pattern]) => pattern.test(key))?.[1];

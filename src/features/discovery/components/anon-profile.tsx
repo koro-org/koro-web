@@ -54,6 +54,15 @@ function Etiketler({ label, children }: { label: string; children: ReactNode }) 
   );
 }
 
+/** Beceri adı bir satıra sığmayabilir: durum çiplerinden farklı olarak bu etiket sarar (WEB-215). */
+function Etiket({ children }: { children: ReactNode }) {
+  return (
+    <li className="min-w-0">
+      <DurumCipi className="max-w-full rounded-xl whitespace-normal">{children}</DurumCipi>
+    </li>
+  );
+}
+
 /** Keşif sonucundaki aday kartı (`p4-aday`): başlık bağlantısı profil sayfasına gider. */
 export function AnonProfileCard({ profile: p, href }: { profile: AnonProfileDTO; href: string }) {
   const { t, degree, skill, language, experience } = useProfileText();
@@ -83,9 +92,7 @@ export function AnonProfileCard({ profile: p, href }: { profile: AnonProfileDTO;
       {p.skills.length > 0 ? (
         <Etiketler label={t('skills')}>
           {p.skills.map((s) => (
-            <li key={s.skill_id}>
-              <DurumCipi>{skill(s)}</DurumCipi>
-            </li>
+            <Etiket key={s.skill_id}>{skill(s)}</Etiket>
           ))}
         </Etiketler>
       ) : null}
@@ -141,9 +148,7 @@ export function AnonProfile({ profile: p }: { profile: AnonProfileDTO }) {
           <BolumBasligi id="aday-beceri">{t('skills')}</BolumBasligi>
           <Etiketler label={t('skills')}>
             {p.skills.map((s) => (
-              <li key={s.skill_id}>
-                <DurumCipi>{skill(s)}</DurumCipi>
-              </li>
+              <Etiket key={s.skill_id}>{skill(s)}</Etiket>
             ))}
           </Etiketler>
         </section>
@@ -153,9 +158,7 @@ export function AnonProfile({ profile: p }: { profile: AnonProfileDTO }) {
           <BolumBasligi id="aday-dil">{t('languages')}</BolumBasligi>
           <Etiketler label={t('languages')}>
             {p.languages.map((l) => (
-              <li key={l.language_code}>
-                <DurumCipi>{language(l)}</DurumCipi>
-              </li>
+              <Etiket key={l.language_code}>{language(l)}</Etiket>
             ))}
           </Etiketler>
         </section>

@@ -20,7 +20,7 @@ const event = (over: Partial<AuditEventDTO> = {}): AuditEventDTO => ({
   outcome: 'success',
   ip: '203.0.113.7',
   user_agent: 'Mozilla/5.0',
-  resource_type: 'membership',
+  resource_type: 'org_member',
   ...over,
 });
 
@@ -35,6 +35,8 @@ describe('AuditLog', () => {
     );
     expect(screen.getAllByText('Üye çıkarma')).toHaveLength(2);
     expect(screen.getAllByText('orgs.member.remove')).toHaveLength(2);
+    expect(screen.getAllByText('Üyelik')).toHaveLength(2);
+    expect(screen.queryByText('org_member')).toBeNull();
     expect(screen.getByText(/Ayşe Demir/)).toBeTruthy();
     expect(screen.getByText(/sistem/)).toBeTruthy();
     expect(screen.getByText(/reddedildi/)).toBeTruthy();

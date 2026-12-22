@@ -39,12 +39,14 @@ export const SITE_CLIENT_NAMESPACES = [
 
 /**
  * Yalnız birkaç panel ekranının kullandığı büyük ad alanları (WEB-213): grup düzenleri bunları **vermez**, ekran kendisi
- * `<PageMessages namespace="…">` ile ekler. Eksik kalırsa ad yerine ham anahtar ya da kod çizilir;
+ * `<PageMessages namespaces={[…]}>` ile ekler. Eksik kalırsa ad yerine ham anahtar ya da kod çizilir;
  * `client-messages.test.ts` her panel rotasını tarar.
  */
 export const PAGE_CLIENT_NAMESPACES = [
   // Denetim işlemlerinin adları (433 ad, sıkıştırılmış ~7 KB): denetim ekranları ve güvenlik geçmişi.
   'audit.actions',
+  // İlgili kaydın türü (77 ad, WEB-215): yalnız denetim ekranları.
+  'audit.resources',
 ] as const;
 export type PageNamespace = (typeof PAGE_CLIENT_NAMESPACES)[number];
 

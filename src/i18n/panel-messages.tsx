@@ -16,15 +16,15 @@ export async function PanelMessages({ children }: { children: ReactNode }) {
   return <NextIntlClientProvider messages={messages}>{children}</NextIntlClientProvider>;
 }
 
-/** Ekrana özel ad alanını (`PAGE_CLIENT_NAMESPACES`) düzenin metinlerine ekler; kullanan istemci bileşenini sarar. */
+/** Ekrana özel ad alanlarını (`PAGE_CLIENT_NAMESPACES`) düzenin metinlerine ekler; kullanan istemci bileşenini sarar. */
 export async function PageMessages({
-  namespace,
+  namespaces,
   children,
 }: {
-  namespace: PageNamespace;
+  namespaces: readonly PageNamespace[];
   children: ReactNode;
 }) {
   return (
-    <AddMessages extra={pickMessages(await getMessages(), [namespace])}>{children}</AddMessages>
+    <AddMessages extra={pickMessages(await getMessages(), namespaces)}>{children}</AddMessages>
   );
 }

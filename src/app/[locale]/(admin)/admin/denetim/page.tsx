@@ -23,7 +23,7 @@ export default async function Page({ params }: AdminRouteParams) {
     const range = auditFilter({}, today);
     return (
       <AdminPage title={t('title')}>
-        <PageMessages namespace="audit.actions">
+        <PageMessages namespaces={['audit.actions', 'audit.resources']}>
           <AuditSearch from={range.from} to={range.to} today={today} />
         </PageMessages>
         <AuditChainVerify from={today} to={today} />

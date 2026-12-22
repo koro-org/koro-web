@@ -11,12 +11,13 @@ import { useCursorPages } from '@/lib/api/cursor-pages';
 
 import { type AuditQuery, orgAuditSearch } from '../filters';
 import { ActionName } from './action-name';
+import { ResourceName } from './resource-name';
 
 /**
  * Org'un denetim kaydı (WEB-014; kulüp paneliyle ortak, WEB-011; `queryOrgAuditEvents` POST gövdesi, BE-128; 03 §5.21
  * `audit.event.list_org`). Satır:
  * zaman, işlem (`ActionName`: okunur ad + Go'nun eylem kodu, WEB-212), sonuç, yapan (Go'nun verdiği görünen ad; sistem işi için
- * "sistem"), kaynak türü ve gerekçe. KVKK veri en azaltma: Go döndürse de IP, tarayıcı bilgisi ve ayrıntı (metadata)
+ * "sistem"), ilgili kaydın türü (`ResourceName`, WEB-215) ve gerekçe. KVKK veri en azaltma: Go döndürse de IP, tarayıcı bilgisi ve ayrıntı (metadata)
  * gösterilmez. Kişisel veri: sunucuda önbelleksiz, devamı istemcide ham istekle, süzgeç aynı kalır. Bileşen org
  * türünden bağımsızdır (kulüp/şirket panelleri de kullanabilir). Satır anahtarı Go'nun kalıcı kayıt kimliği
  * (`event_id`, BE-127): sayfalar birleşirken satır karışmaz, satır `#denetim-<event_id>` ile doğrudan açılır.
@@ -60,7 +61,7 @@ export function AuditLog({
               {e.resource_type ? (
                 <>
                   {' · '}
-                  {t('resource')} <code>{e.resource_type}</code>
+                  {t('resource')} <ResourceName type={e.resource_type} />
                 </>
               ) : null}
             </p>

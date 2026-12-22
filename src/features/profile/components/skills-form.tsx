@@ -22,6 +22,7 @@ import {
 import { okData } from '@/lib/api/http';
 import { blankAsUndefined } from '@/lib/forms/schema';
 import { useApiForm } from '@/lib/forms/use-api-form';
+import { cn } from '@/lib/utils';
 
 import type { SkillOption } from '../catalog';
 import { skillName } from '../skills';
@@ -109,7 +110,7 @@ export function SkillsForm({
                 <button
                   type="button"
                   onClick={() => remove(i)}
-                  className={buttonVariants({ variant: 'outline' })}
+                  className={cn(buttonVariants({ variant: 'outline' }), 'whitespace-normal')}
                 >
                   {t('remove', { name: label })}
                 </button>

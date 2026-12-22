@@ -1,3 +1,4 @@
+import { HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -19,6 +20,7 @@ vi.mock('next/server', async (original) => ({
 }));
 
 const { GET } = await import('./route');
+const { GET: checkSession } = await import('../../oturum-denetimi/route');
 
 const CLUB = '0192f0a4-7b1c-7d2e-8f3a-000000000001';
 const COMPANY = '0192f0a4-7b1c-7d2e-8f3a-000000000002';
@@ -131,12 +133,9 @@ describe('org bağlantı çözücüsü (WEB-061)', () => {
     expect(asked).toBe(false);
   });
 
-  it('oturum geçersiz (401) → giriş; dönüş aynı çözücüye', async () => {
+  it('çerezsiz istekte 401 → doğrudan giriş; dönüş aynı çözücüye', async () => {
+    incoming.headers = new Headers();
     server.use(problem('get', '/api/v1/me', { status: 401, code: 'auth.unauthenticated' }));
-    const location = await target(`/orgs/${COMPANY}/orders/${ID}`);
-    const url = new URL(location!, 'http://koro.invalid');
-    expect(url.pathname).toBe('/giris');
-    expect(url.searchParams.get('next')).toBe(`/bildirim-ac/orgs/${COMPANY}/orders/${ID}`);
     expect(await target(`/orgs/${COMPANY}`, 'en')).toBe(
       `/en/giris?next=${encodeURIComponent(`/bildirim-ac/orgs/${COMPANY}`)}`,
     );
@@ -150,6 +149,103 @@ describe('org bağlantı çözücüsü (WEB-061)', () => {
   it('geçersiz dil parametresi varsayılan dile düşer', async () => {
     server.use(me(MEMBER_OF_ALL));
     expect(await target(`/orgs/${CLUB}`, 'xx')).toBe(`/kulup/${CLUB}`);
+  });
+});
+
+describe('401 alan bağlantı önce oturum denetiminden geçer (WEB-215)', () => {
+  const PATH = `/orgs/${COMPANY}/orders/${ID}`;
+  const LOGIN = `giris?next=${encodeURIComponent(`/bildirim-ac${PATH}`)}`;
+  const session = (value: string) => {
+    incoming.headers = new Headers({ cookie: `__Host-koro_session=${value}` });
+  };
+
+  /** Go: yalnız `alive` çerezinin oturumu açık; kaç kez sorulduğu sayılır. */
+  function go(alive: string | null, memberships = MEMBER_OF_ALL, roles: string[] = []) {
+    const asked: string[] = [];
+    server.use(
+      getGetMeMockHandler(({ request }) => {
+        const cookie = request.headers.get('cookie')!;
+        asked.push(cookie);
+        if (cookie !== `__Host-koro_session=${alive}`) {
+          throw HttpResponse.json({ code: 'unauthenticated', status: 401 }, { status: 401 });
+        }
+        return getGetMeResponseMock({ memberships, platform_roles: roles });
+      }),
+    );
+    return asked;
+  }
+
+  /** Tarayıcı denetim adresini açar; `Location` döner. */
+  async function check(href: string, locale = 'tr') {
+    expect(new URL(href, 'http://x').pathname).toBe(
+      locale === 'tr' ? '/oturum-denetimi' : `/${locale}/oturum-denetimi`,
+    );
+    const response = await checkSession(new Request(new URL(href, 'http://web:3000')), {
+      params: Promise.resolve({ locale }),
+    });
+    expect(response.status).toBe(307);
+    return response.headers.get('location');
+  }
+
+  it.each([
+    ['tr', ''],
+    ['en', '/en'],
+  ])('çerez yenilendiyse aynı bağlantıya dönülür, bildirimin sayfası açılır (%s)', async (l, p) => {
+    go('yeni');
+    session('eski');
+    const href = (await target(PATH, l))!;
+    session('yeni');
+    expect(await check(href, l)).toBe(`${p}/bildirim-ac${PATH}`);
+    expect(await target(PATH, l)).toBe(`${p}/sirket/${COMPANY}/siparisler/${ID}`);
+  });
+
+  it.each([
+    ['tr', '/'],
+    ['en', '/en/'],
+  ])('oturum kapalıysa giriş, dönüşte aynı bağlantı (%s)', async (l, p) => {
+    const asked = go(null);
+    session('eski');
+    expect(await check((await target(PATH, l))!, l)).toBe(`${p}${LOGIN}`);
+    expect(asked).toHaveLength(1);
+  });
+
+  it('döngü yok: yeni çerez de 401 alırsa giriş, bağlantı yine korunur', async () => {
+    go('yeni');
+    session('eski');
+    const first = (await target(PATH))!;
+    session('yeni');
+    expect(await check(first)).toBe(`/bildirim-ac${PATH}`);
+    go(null);
+    expect(await check((await target(PATH))!)).toBe(`/${LOGIN}`);
+  });
+
+  it('platform ekibinde kuruluş okuması 401 alırsa da bağlantı kaybolmaz', async () => {
+    go('eski', [], ['platform_admin']);
+    server.use(problem('get', '/api/v1/orgs/:orgId', { status: 401, code: 'unauthenticated' }));
+    session('eski');
+    const href = (await target(`/orgs/${STRANGER}`))!;
+    go('yeni', [], ['platform_admin']);
+    session('yeni');
+    expect(await check(href)).toBe(`/bildirim-ac/orgs/${STRANGER}`);
+  });
+
+  it('adresteki sorgu ya da başlık hedefi değiştiremez: dönüş yalnız çözücüye', async () => {
+    go(null);
+    incoming.headers = new Headers({
+      cookie: '__Host-koro_session=eski',
+      'x-koro-page-path': 'https://evil.example/bildirim-ac/x',
+    });
+    const href = new URL((await target(PATH))!, 'http://x');
+    expect(href.searchParams.get('next')).toBe(`/bildirim-ac${PATH}`);
+    for (const next of [
+      'https://evil.example/bildirim-ac/x',
+      '//evil.example/bildirim-ac/x',
+      '/bildirim-ac/../ayarlar',
+      '/bildirim-acik',
+    ]) {
+      href.searchParams.set('next', next);
+      expect(await check(`${href.pathname}${href.search}`)).toBe('/giris');
+    }
   });
 });
 
