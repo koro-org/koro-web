@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 import { getCurrentUser } from '@/features/auth/server/current-user';
-import { PhoneSection } from '@/features/security/components/phone-section';
+import { LazyPhoneSection } from '@/features/security/components/phone-section-lazy';
 import { reauthKind } from '@/features/security/reauth-kind';
 
 import { termsToAccept } from './terms-status';
@@ -23,7 +23,7 @@ export async function TermsGate({ children }: { children: ReactNode }) {
   if (!noticeVersionId) return children;
   const sections = {
     securityPhone: me.sms_available ? (
-      <PhoneSection available phone={me.phone} reauth={reauthKind(me.mfa_enabled)} />
+      <LazyPhoneSection available phone={me.phone} reauth={reauthKind(me.mfa_enabled)} />
     ) : undefined,
   };
   return (

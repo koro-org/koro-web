@@ -35,6 +35,7 @@ function renderAt(
   );
 }
 
+const TITLE = 'Kullanım koşullarını kabul et';
 const phoneSection = { securityPhone: <PhoneSection available reauth="password" /> };
 
 describe('TermsGateView (T-404, BE-162b)', () => {
@@ -45,12 +46,14 @@ describe('TermsGateView (T-404, BE-162b)', () => {
     expect(
       screen.getByRole('link', { name: 'Koşulları oku ve kabul et' }).getAttribute('href'),
     ).toBe('/ayarlar/kullanim-kosullari');
-    expect(screen.queryByRole('heading', { name: 'Kullanım koşullarını kabul et' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: TITLE })).toBeNull();
   });
 
   it('başka ekran kabul ekranıyla örtülür; muaf konuşmalara bağlantı verilir', async () => {
     renderAt('/panel');
-    expect(screen.getByRole('heading', { name: 'Kullanım koşullarını kabul et' })).toBeTruthy();
+    // Ekran çizilince iner (WEB-214): inene dek içerik görünmez.
+    expect(screen.queryByText('Konuşmalar')).toBeNull();
+    expect(await screen.findByRole('heading', { name: TITLE })).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Konuşmalar' })).toBeNull();
     expect(screen.getByRole('link', { name: 'Konuşmalara git' }).getAttribute('href')).toBe(
       '/mesajlar',
@@ -60,7 +63,7 @@ describe('TermsGateView (T-404, BE-162b)', () => {
 
   it('güvenlik ayarları: kabul ekranı + altında yalnız telefon/SMS bölümü; sayfanın geri kalanı örtülü (WEB-067)', async () => {
     renderAt('/ayarlar/guvenlik', phoneSection);
-    expect(screen.getByRole('heading', { name: 'Kullanım koşullarını kabul et' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: TITLE })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Telefon numarası' })).toBeTruthy();
     expect(screen.getByText(/koşulları kabul etmeden de yönetebilirsin/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Doğrulama kodu gönder' })).toBeTruthy();
@@ -69,8 +72,9 @@ describe('TermsGateView (T-404, BE-162b)', () => {
     expect(await screen.findByRole('checkbox')).toBeTruthy();
   });
 
-  it('telefon bölümü başka ekranda kabul ekranına eklenmez', () => {
+  it('telefon bölümü başka ekranda kabul ekranına eklenmez', async () => {
     renderAt('/panel', phoneSection);
+    expect(await screen.findByRole('heading', { name: TITLE })).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Telefon numarası' })).toBeNull();
     expect(screen.queryByText(/koşulları kabul etmeden de yönetebilirsin/)).toBeNull();
   });

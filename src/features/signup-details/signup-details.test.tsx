@@ -4,12 +4,14 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SignedInGates } from '@/features/auth/components/signed-in-shell';
+import { getGetNoticeVersionMockHandler } from '@/lib/api/generated/endpoints/consent/consent.msw';
 import {
   getGetMeResponseMock,
   getUpdateMeMockHandler,
   getUpdateMeResponseMock,
 } from '@/lib/api/generated/endpoints/identity/identity.msw';
 import type { MeDTO } from '@/lib/api/generated/model';
+import { termsNotice } from '@/test/fixtures/notices';
 import { problem, recorder, server } from '@/test/msw';
 import { navigationMock } from '@/test/navigation-mock';
 import { renderWithProviders } from '@/test/render';
@@ -57,6 +59,8 @@ async function renderAs(me: Partial<MeDTO>, pathname = '/panel') {
     }),
   );
   renderWithProviders(<>{tree}</>);
+  // Kapı ekranları çizilince iner (WEB-214).
+  await screen.findByRole('heading', { level: 1 });
 }
 
 beforeEach(() => navigationMock.router.refresh.mockReset());
@@ -161,6 +165,7 @@ describe('Kayıt bilgilerinin onayı (BE-269, WEB-150)', () => {
   });
 
   it('sıra: önce koşul kabulü; onaylı hesapta (ve alanı bilmeyen Go’da) yalnız eski istemler', async () => {
+    server.use(getGetNoticeVersionMockHandler(termsNotice));
     await renderAs({
       terms: {
         acceptance_required: true,

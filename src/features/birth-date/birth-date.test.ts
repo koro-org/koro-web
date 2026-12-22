@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { eduBirthDate, isBirthDateExemptPath, withBirthDate } from './birth-date';
+import { eduBirthDate, withBirthDate } from './birth-date';
+import { isBirthDateExemptPath } from './birth-date-exempt';
 
 describe('doğum tarihi istemi (BE-202, WEB-088)', () => {
   it('yalnız kişisel veri başvuruları ve izinler istemden muaf', () => {

@@ -1489,6 +1489,9 @@ export const BIRTH_DATE_SESSION_VALUE = 'e2e-dogum-tarihi';
  */
 export const SIGNUP_DETAILS_SESSION_VALUE = 'e2e-kayit-bilgisi';
 
+/** Koşul kabulü bekleyen hesap (WEB-214): bu oturum değerinde `getMe.terms` yeni sürümün kabulünü ister. */
+export const TERMS_SESSION_VALUE = 'e2e-kosul-kabulu';
+
 /** Girişin tek reddi (WEB-150, BE-269): tarayıcı isteğine `route.fulfill` ile verilir. */
 export const LOGIN_REFUSED = {
   status: 401,
@@ -1790,12 +1793,14 @@ const CONSENTS_TO_RENEW: MyConsentsDTO = {
   items: [],
 };
 
+const TERMS_NOTICE_ID = '0190a000-0000-7000-8000-0000000000e2';
+
 /** Kayıt formunun süzgeçsiz okuduğu metinler; yalnız görüntüde, `page.route` ile verilir (metin uydurma). */
 export const REGISTRATION_NOTICES = [
   LEGAL_PRIVACY_NOTICE,
   {
     ...LEGAL_PRIVACY_NOTICE,
-    notice_version_id: '0190a000-0000-7000-8000-0000000000e2',
+    notice_version_id: TERMS_NOTICE_ID,
     kind: 'terms_of_use',
     title: 'E2E koşulları',
     body_md: 'E2E sınama gövdesi, gerçek metin değildir.',
@@ -2053,6 +2058,14 @@ export const fixtureHandlers = [
       is_minor: true,
     });
   }),
+  http.get('*/api/v1/me', ({ request }) =>
+    request.headers.get('cookie')?.includes(`=${TERMS_SESSION_VALUE}`)
+      ? HttpResponse.json({
+          ...ME,
+          terms: { acceptance_required: true, current_notice_version_id: TERMS_NOTICE_ID },
+        })
+      : undefined,
+  ),
   http.get('*/api/v1/me', ({ request }) => {
     const session = /__Host-koro_session=([^;]+)/.exec(request.headers.get('cookie') ?? '')?.[1];
     const phone = PHONE_STATES[session as keyof typeof PHONE_STATES];

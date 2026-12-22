@@ -313,6 +313,37 @@ describe('her sayfaya inen betik', () => {
     expect(heavyModules(modules)).toEqual([]);
   });
 
+  it('oturumlu alanların düzenleri form kitaplığı taşımaz: ek doğrulama ve kapı ekranları çizilince iner (WEB-214)', () => {
+    const site = ['(app)/layout.tsx', '(org)/layout.tsx'];
+    const panels = [
+      '(org)/kulup/[org]/layout.tsx',
+      '(org)/sirket/[org]/layout.tsx',
+      '(org)/universite/[org]/layout.tsx',
+      '(admin)/layout.tsx',
+    ];
+    const heavyOf = (paths: string[]) =>
+      heavyModules(
+        clientModules(
+          paths.map((path) => join(locale, path)),
+          { lazy: false },
+        ),
+      );
+    expect(heavyOf(site)).toEqual([]);
+    // Panel kabuğunda komut menüsü (cmdk), sepet ve denetim süzgeci (zod şeması) durur; form yok.
+    expect(heavyOf(panels).filter((entry) => /react-hook-form|@hookform/.test(entry))).toEqual([]);
+    const layouts = [...site, ...panels].map((path) => join(locale, path));
+    const forms = clientModules(layouts, { lazy: true }).map((path) => relative(src, path));
+    expect(forms).toEqual(
+      expect.arrayContaining([
+        'components/forms/step-up-form.tsx',
+        'features/consent/terms-acceptance.tsx',
+        'features/signup-details/components/signup-details-prompt.tsx',
+        'features/birth-date/components/birth-date-prompt.tsx',
+        'features/security/components/phone-section.tsx',
+      ]),
+    );
+  });
+
   it('etkinlik ve kulüp ayrıntısının formları açılınca iner (WEB-213)', () => {
     const pages = [
       '(public)/etkinlikler/[slug]/page.tsx',

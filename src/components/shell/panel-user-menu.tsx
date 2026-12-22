@@ -15,7 +15,7 @@ import {
 import { toast } from '@/components/ui/toast';
 import { useLogout } from '@/features/auth/components/logout-button';
 import { Link } from '@/i18n/navigation';
-import { useKeyTranslator } from '@/lib/forms/use-api-form';
+import { useKeyTranslator } from '@/lib/forms/key-translator';
 
 /**
  * Panelin kullanıcı menüsü (07 §3.3 `UserMenu`; WEB-095): yan menünün dibinde ad, rol (ya da kurum rolü) ve
