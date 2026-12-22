@@ -47,6 +47,13 @@ export const INSTAGRAM_RETURN_PATH = '/instagram-baglantisi';
  * kodu>` Go'dan). Oturumsuz, arama motoruna kapalı; kodu proxy adres parçasına taşır.
  */
 export const INSTAGRAM_DELETION_PATH = '/instagram-veri-silme';
+/**
+ * Go'nun 401'inden sonra, girişten önceki oturum denetimi (WEB-208; `app/[locale]/oturum-denetimi/route.ts`): oturum
+ * açıksa sayfaya geri, kapanmışsa girişe.
+ */
+export const SESSION_CHECK_PATH = '/oturum-denetimi';
+/** Proxy'nin sayfa isteğine yazdığı dil öneksiz adres (yol + sorgu; WEB-208). Go'ya iletilmez. */
+export const PAGE_PATH_HEADER = 'x-koro-page-path';
 /** Girişten sonra varsayılan hedef. */
 export const HOME_AFTER_LOGIN = '/panel';
 
@@ -184,6 +191,7 @@ export const AUTH_PATHS = [
   PASSWORD_RESET_PATH,
   INVITATION_ACCEPT_PATH,
   INSTAGRAM_RETURN_PATH,
+  SESSION_CHECK_PATH,
   '/auth',
   '/invitations',
 ] as const;

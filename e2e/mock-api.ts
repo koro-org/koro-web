@@ -141,6 +141,34 @@ export function adoptOrg(body: unknown, path: string): unknown {
  */
 const holds = new Map<string, { path: string; released: Promise<void>; release: () => void }>();
 
+/**
+ * Biten oturumlar (WEB-208): `PUT /__fixtures/end-session/<anahtar>` sonrası çerezinde anahtar geçen istek 401 alır
+ * (Go çerezi yeniledi ya da oturumu kapattı).
+ */
+const ended = new Set<string>();
+
+function controlEndedSession(request: Request): boolean {
+  const key = /^\/__fixtures\/end-session\/([\w-]+)$/.exec(new URL(request.url).pathname)?.[1];
+  if (key) ended.add(key);
+  return Boolean(key);
+}
+
+const sessionEnded = (request: Request) => {
+  const cookie = request.headers.get('cookie') ?? '';
+  return [...ended].some((key) => cookie.includes(key));
+};
+
+const UNAUTHENTICATED = {
+  status: 401,
+  headers: new Headers({ 'content-type': 'application/problem+json' }),
+  body: JSON.stringify({
+    type: 'urn:koro:problem:unauthenticated',
+    title: 'Unauthenticated',
+    status: 401,
+    code: 'unauthenticated',
+  }),
+};
+
 function controlHold(request: Request): boolean {
   const url = new URL(request.url);
   const key = /^\/__fixtures\/hold\/([\w-]+)$/.exec(url.pathname)?.[1];
@@ -232,12 +260,12 @@ export function startMockApi(
         ),
         body: req.method === 'GET' || req.method === 'HEAD' ? undefined : body,
       });
-      if (controlHold(request)) {
+      if (controlHold(request) || controlEndedSession(request)) {
         res.writeHead(204).end();
         return;
       }
       waitWhileHeld(request)
-        .then(() => respond(request, { stateless }))
+        .then(() => (sessionEnded(request) ? UNAUTHENTICATED : respond(request, { stateless })))
         .then(({ status, headers, body: out }) => {
           headers.delete('content-length');
           headers.delete('content-encoding');

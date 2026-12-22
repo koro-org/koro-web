@@ -50,6 +50,7 @@ describe('MfaSection: kurulum', () => {
 
     const secretTitle = await screen.findByRole('heading', { name: 'Anahtarı uygulamana ekle' });
     expect(document.activeElement).toBe(secretTitle);
+    expect(screen.getByText('Bu işlem diğer cihazlardaki oturumlarını kapatır.')).toBeTruthy();
     expect(screen.getByText(groupSecret(SECRET))).toBeTruthy();
     // otpauth:// URI'si yalnız QR deseni olarak çizilir: bağlantı ya da metin olarak sayfada yok (Q-19)
     const qr = screen.getByRole('img', {

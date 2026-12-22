@@ -2,7 +2,7 @@
  * Oturum cookie'si (backend ADR-0006): Go'nun `Set-Cookie` ile verdiği opak token, `__Host-` önekli,
  * HttpOnly, Secure, SameSite=Lax. Next bu değeri **okumaz, çözmez, doğrulamaz**; yalnızca
  * - `proxy.ts`'te varlığına bakarak iyimser yönlendirme yapar,
- * - `lib/api/server.ts`'te Go'ya iletir.
+ * - `lib/api/server.ts`'te Go'ya iletir; 401'den sonra çerez değişti mi diye kısa izini alır (`sessionCookieTrace`).
  * Gerçek kimlik/yetki kontrolü her istekte Go'dadır.
  * Ad, sözleşmedeki `components.securitySchemes.sessionCookie.name` ile aynı olmalı (test denetler).
  */

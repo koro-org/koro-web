@@ -2,11 +2,11 @@ import 'server-only';
 
 import { getLocale } from 'next-intl/server';
 
+import { loginOrSessionCheck } from '@/features/auth/server/session-check';
 import { redirect } from '@/i18n/navigation';
 import { etagOf } from '@/lib/api/etag';
 import { isMfaRequired, okData } from '@/lib/api/http';
 import { ApiError, serverFetch } from '@/lib/api/server';
-import { LOGIN_PATH } from '@/lib/routes';
 
 export type OrvalResponse = { status: number; data: unknown; headers?: Headers };
 export type Success<R extends OrvalResponse> = Extract<
@@ -17,7 +17,8 @@ export type Success<R extends OrvalResponse> = Extract<
 /**
  * Oturumlu sunucu okuması (`serverFetch`: cookie iletilir, `no-store`; "use cache" yok, kişisel veri istekler arası
  * saklanmaz). `R` Orval'ın yanıt birliğidir (`getMeResponse` …), yol üretilen `get…Url()` yardımcısından. Oturum
- * geçersizse (401) giriş sayfasına yönlendirir; `missing` (HTTP durumu ya da Go sorun kodu, ör. `404`,
+ * geçersizse (401) giriş sayfasına yönlendirir; çerez bu sırada yenilendiyse önce oturum denetlenir
+ * (`loginOrSessionCheck`, WEB-208). `missing` (HTTP durumu ya da Go sorun kodu, ör. `404`,
  * `'students.verification_required'`) `null` döner, diğer hatalar sayfanın hata sınırına (`(app)/error.tsx`) düşer.
  * Kod, durumdan daha dar seçimdir: "öğrenci doğrulaması yok" 403'ü başka bir 403'le karışmaz (WEB-004).
  *
@@ -53,7 +54,9 @@ async function readMine<R extends OrvalResponse>(
     return response;
   } catch (error) {
     if (error instanceof ApiError) {
-      if (error.status === 401) redirect({ href: LOGIN_PATH, locale: await getLocale() });
+      if (error.status === 401) {
+        redirect({ href: await loginOrSessionCheck(), locale: await getLocale() });
+      }
       if (surfaceMfa && isMfaRequired(error)) throw error;
       if (missing.includes(error.status) || (error.code && missing.includes(error.code))) {
         return null;

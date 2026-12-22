@@ -31,6 +31,7 @@ export default async function Page({ params }: LocaleParams) {
     fetchMine<listMySessionsResponse>(getListMySessionsUrl()),
     fetchMine<listMySecurityEventsResponse>(getListMySecurityEventsUrl()),
   ]);
+  const reauth = reauthKind(me.mfa_enabled);
   return (
     <SettingsPage title={t('sections.security.title')}>
       <AyarKarti id="parola" title={t('password.title')}>
@@ -38,12 +39,8 @@ export default async function Page({ params }: LocaleParams) {
         <PasswordSheet mfaEnabled={me.mfa_enabled} />
       </AyarKarti>
       <MfaSection enabled={me.mfa_enabled} />
-      <PhoneSection
-        available={me.sms_available}
-        phone={me.phone}
-        reauth={reauthKind(me.mfa_enabled)}
-      />
-      <SessionsList first={sessions} />
+      <PhoneSection available={me.sms_available} phone={me.phone} reauth={reauth} />
+      <SessionsList first={sessions} reauth={reauth} />
       <SecurityEvents first={events} />
     </SettingsPage>
   );

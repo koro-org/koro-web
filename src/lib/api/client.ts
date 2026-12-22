@@ -5,6 +5,7 @@
  * Sunucu tarafında kullanma: orada `lib/api/server.ts`.
  */
 import { type ApiError, toApiResponse } from './http';
+import { sessionAlive } from './session-alive';
 
 export { ApiError, type Problem } from './http';
 
@@ -17,6 +18,13 @@ export type ErrorType<_Error> = ApiError;
 /** Orval üretilen fonksiyonlarda istek gövdesi tipi. */
 export type BodyType<BodyData> = BodyData;
 
+/** Kendiliğinden yinelenebilen istek: yalnız okuma. */
+const isRead = (method = 'GET') => ['GET', 'HEAD'].includes(method.toUpperCase());
+
+/**
+ * Okuma 401 alırsa oturum bir kez denetlenir (`sessionAlive`, WEB-208); açıksa okuma bir kez yinelenir. Yazma isteği
+ * kendiliğinden yinelenmez: 401'i çağırana gider.
+ */
 export const apiClient = async <T>(url: string, init: RequestInit = {}): Promise<T> => {
   if (!url.startsWith('/') || url.startsWith('//')) {
     throw new Error('apiClient: yalnız aynı origin göreli yol kabul edilir');
@@ -27,7 +35,11 @@ export const apiClient = async <T>(url: string, init: RequestInit = {}): Promise
   if (!headers.has('Accept-Language') && typeof document !== 'undefined') {
     headers.set('Accept-Language', document.documentElement.lang || 'tr');
   }
-  const response = await fetch(url, { ...init, headers, credentials: 'same-origin' });
+  const send = () => fetch(url, { ...init, headers, credentials: 'same-origin' });
+  let response = await send();
+  if (response.status === 401 && isRead(init.method) && (await sessionAlive())) {
+    response = await send();
+  }
   return toApiResponse<T>(response);
 };
 

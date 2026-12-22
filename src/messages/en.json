@@ -3217,6 +3217,7 @@
       "totpCode": "Verification code",
       "totpHint": "The 6-digit code from your authenticator app (recovery codes are not accepted)."
     },
+    "secondStepNote": "This closes your sessions on other devices.",
     "mfa": {
       "title": "Two-step verification",
       "statusOn": "Two-step verification is on.",
@@ -3317,7 +3318,13 @@
       "lastSeenAt": "Last active:",
       "currentHint": "Sign out to close this session.",
       "revoke": "Close session",
-      "revokeConfirm": "Close this session?"
+      "revokeConfirm": "Close this session?",
+      "revokeOthers": "Close all other sessions",
+      "revokeOthersTitle": "Close your other sessions?",
+      "revokeOthersIntro": "Your sessions on other devices and browsers will be closed. This session stays open.",
+      "revokeOthersSubmit": "Close all",
+      "revokeOthersCancel": "Cancel",
+      "revokeOthersDone": "Your other sessions were closed."
     },
     "events": {
       "title": "Security history",
@@ -3328,6 +3335,7 @@
         "failure": "failed"
       },
       "breakGlass": "Koro support accessed your data. Justification:",
+      "sessionReplaced": "Session closed",
       "reason": "Reason:",
       "attempts": "{count, plural, one {# attempt} other {# attempts}}",
       "firstAttempt": "First:",
@@ -3337,7 +3345,8 @@
         "invalid_mfa_code": "wrong verification code",
         "invalid_sms_code": "wrong SMS code",
         "reauth_failed": "re-authentication failed",
-        "email_not_verified": "email not verified"
+        "email_not_verified": "email not verified",
+        "session_replaced": "closed by a new sign-in"
       }
     }
   },
@@ -6021,6 +6030,7 @@
       "identity_session_create": "Sign-in",
       "identity_session_delete_current": "Sign-out",
       "identity_session_list_own": "View of own sessions",
+      "identity_session_revoke_others": "Other sessions closed",
       "identity_session_revoke_own": "Session closed",
       "identity_sms_mfa_disable": "Turning off two-step sign-in by SMS",
       "identity_sms_mfa_enable": "Turning on two-step sign-in by SMS",

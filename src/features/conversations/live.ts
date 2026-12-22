@@ -54,10 +54,18 @@ export function parseLiveSignal(data: unknown): LiveSignal | undefined {
 }
 
 /**
- * Yeniden bağlanmama nedenleri: Go 4401 (oturum bitti), 4403 (yetki gitti: rol alındı, şirket görünmez), 1008 (istemci
- * kuralı çiğnedi; döngü olmasın). Bunlarda yoklama yedeği sürer; sayfa yeniden görünür olunca baştan denenir.
+ * Yeniden bağlanmama nedenleri: Go 4403 (yetki gitti: rol alındı, şirket görünmez), 1008 (istemci kuralı çiğnedi; döngü
+ * olmasın). Bunlarda yoklama yedeği sürer; sayfa yeniden görünür olunca baştan denenir.
  */
-export const LIVE_STOP_CODES: ReadonlySet<number> = new Set([4401, 4403, 1008]);
+export const LIVE_STOP_CODES: ReadonlySet<number> = new Set([4403, 1008]);
+
+/**
+ * Go 4401: bağlantının çerezi artık geçersiz. Oturum kapanmış ya da ikinci adım değiştiği için çerezi yenilenmiş
+ * olabilir (WEB-208): oturum denetlenir, açıksa bağlantı bir kez yeniden kurulur. Yeni bağlantı `LIVE_STABLE_MS`
+ * dolmadan yine 4401 alırsa bırakılır (döngü olmasın).
+ */
+export const LIVE_SESSION_ENDED = 4401;
+export const LIVE_STABLE_MS = 60_000;
 
 /** Hiç açılmadan üst üste bu kadar başarısız el sıkışmadan sonra bırakılır (Go 401/403/404/429'u kapanış kodu vermez). */
 export const LIVE_MAX_FAILURES = 8;

@@ -44,6 +44,14 @@ describe('proxy', () => {
     expect(res.headers.get('x-middleware-request-content-security-policy')).toBe(csp);
   });
 
+  it('sayfanın dil öneksiz adresini istek başlığına yazar, istemcininkini ezer (WEB-208)', () => {
+    const request = get('/en/ayarlar/guvenlik?a=1', `${SESSION_COOKIE}=tok`);
+    request.headers.set('x-koro-page-path', '//evil.example');
+    expect(proxy(request).headers.get('x-middleware-request-x-koro-page-path')).toBe(
+      '/ayarlar/guvenlik?a=1',
+    );
+  });
+
   it('Go’nun e-posta uygulama yolu → Türkçe rota (307, sorgu atılır; T-377)', () => {
     const id = '0192f0a4-7b1c-7d2e-8f3a-123456789abc';
     const res = proxy(get(`/me/registrations/${id}?utm=x`));

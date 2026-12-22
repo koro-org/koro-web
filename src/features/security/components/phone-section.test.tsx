@@ -273,4 +273,21 @@ describe('PhoneSection', () => {
     expect(await screen.findByText('SMS ile iki adımlı giriş kapatıldı.')).toBeTruthy();
     expect(disable.bodies).toEqual([{ reauth: { totp_code: '654321' } }]);
   });
+
+  it.each([true, false])(
+    'numara değiştirme ve kaldırma: diğer oturumlar yalnız SMS adımı açıksa kapanır (%s)',
+    async (sms_mfa_enabled) => {
+      renderWithProviders(
+        <PhoneSection available phone={{ ...PHONE, sms_mfa_enabled }} reauth="totp" />,
+      );
+      const user = userEvent.setup();
+      for (const name of ['Numarayı değiştir', 'Numarayı kaldır']) {
+        await user.click(screen.getByRole('button', { name }));
+        const note = within(screen.getByRole('region', { name })).queryByText(
+          'Bu işlem diğer cihazlardaki oturumlarını kapatır.',
+        );
+        expect(note !== null, name).toBe(sms_mfa_enabled);
+      }
+    },
+  );
 });
