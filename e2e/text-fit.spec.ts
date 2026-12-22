@@ -3,7 +3,9 @@ import type { Page } from '@playwright/test';
 import tr from '@/messages/tr.json' with { type: 'json' };
 
 import { longNamesURL } from '../playwright.config';
+import { COMPANY_ID } from './fixtures';
 import { LONG_NAMES_API_PORT } from './global-setup';
+import { INQUIRY_REPORT_ID } from './inquiries';
 import { fillPattern, listRoutes, ROUTE_SESSIONS, routeParam, SIGNED_OUT_GROUPS } from './routes';
 import { expect, SESSION, test } from './test';
 import { type FitIssue, measureTextFit } from './text-fit';
@@ -13,15 +15,10 @@ import { type FitIssue, measureTextFit } from './text-fit';
  * envanteri (`routes.ts`) uzun kurum, etkinlik ve kişi adlarıyla (`long-names.ts`; kendi API taklidi ve Next sunucusu)
  * açılır ve sırayla 1280, 1024 ve 390 px'te ölçülür (`text-fit.ts`). 1024 px panelin en dar tablosudur: kenar çubuğu
  * açılınca içerik 768 px'tekinden az yer bulur. "Tablo olarak gör" gibi kapalı bölümler açılır. Kısaltılan metin (`…`)
- * kusur sayılmaz (şirket takviminin dar hücrelerindeki kesik adlar WEB-199'dan sonra ele alınacak).
+ * kusur sayılmaz.
  */
 
-const widthsOf = (pattern: string) => [
-  1280,
-  1024,
-  ...(TABLET_ROUTES.has(pattern) ? [768] : []),
-  390,
-];
+const widthsOf = (pattern = '') => [1280, 1024, ...(TABLET_ROUTES.has(pattern) ? [768] : []), 390];
 
 /** İki sütunlu düzeni ya da sıkışık tablosu 768 px'te ayrıca ölçülen sayfalar (WEB-204'te kusur orada görüldü). */
 const TABLET_ROUTES: ReadonlySet<string> = new Set([
@@ -62,6 +59,18 @@ const KNOWN: readonly { pattern: string; text: RegExp; reason: string }[] = [
 
 const ROUTES = listRoutes().filter((route) => !REDIRECTS.has(route.pattern));
 
+/** Envanterdeki bir sayfanın ayrı düzeni olan öteki hâlleri. */
+const VIEWS: readonly { name: string; path: string }[] = [
+  {
+    name: 'şirket takvimi, hafta görünümü',
+    path: `/sirket/${COMPANY_ID}/etkinlikler?gorunum=hafta`,
+  },
+  {
+    name: 'şikâyet ayrıntısı, şikâyet edilen talep (WEB-203)',
+    path: `/admin/moderasyon/sikayetler/${INQUIRY_REPORT_ID}`,
+  },
+];
+
 test.use({ baseURL: longNamesURL, apiPort: LONG_NAMES_API_PORT, reducedMotion: 'reduce' });
 
 /** Yazı tipi, akan içerik ve boyut değişimi yerleşti: iki kare sonra ölçülür. */
@@ -76,12 +85,17 @@ async function openPage(page: Page, path: string) {
   await page.goto(path);
   await page.waitForLoadState('networkidle');
   expect(decodeURIComponent(new URL(page.url()).pathname), `${path} yönlendirilmemeli`).toBe(
-    decodeURIComponent(path),
+    decodeURIComponent(path.split('?')[0]!),
   );
   const heading = (await page.locator('h1').first().textContent())?.trim();
   expect(heading, `${path} hata/404 ekranı açılmamalı`).not.toBe(tr.errorPages.notFound.title);
   expect(heading, `${path} hata/404 ekranı açılmamalı`).not.toBe(tr.errorPages.error.title);
   await expect(page.locator('main[data-durum]'), `${path} durum ekranı`).toHaveCount(0);
+  // Biçem dosyası gelmediyse hiçbir şey bölünmez ve ölçüm boşuna geçer; bu kural `globals.css`'te.
+  expect(
+    await page.evaluate(() => getComputedStyle(document.body).overflowWrap),
+    `${path} biçemsiz açılmamalı`,
+  ).toBe('anywhere');
   await page.evaluate(() => {
     for (const details of document.querySelectorAll('main details')) {
       (details as HTMLDetailsElement).open = true;
@@ -98,6 +112,29 @@ test('envanter: istisnalar ve 768 px listesi güncel', () => {
   ).toEqual([]);
 });
 
+/** Sayfayı bir kez açar, her genişlikte ölçer; `KNOWN` dışındaki bulgu ve eskimiş istisna testi düşürür. */
+async function measure(page: Page, path: string, pattern?: string) {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await openPage(page, path);
+  const known = KNOWN.filter((entry) => entry.pattern === pattern);
+  const seen = new Set<string>();
+  const issues: (FitIssue & { width: number })[] = [];
+  for (const width of widthsOf(pattern)) {
+    await page.setViewportSize({ width, height: width < 768 ? 844 : 900 });
+    await settle(page);
+    for (const issue of await page.evaluate(measureTextFit)) {
+      const match = known.find((entry) => entry.text.test(issue.text));
+      if (match) seen.add(match.reason);
+      else issues.push({ width, ...issue });
+    }
+  }
+  expect(issues, `${path}: bölünen ya da taşan metin`).toEqual([]);
+  expect(
+    known.map((entry) => entry.reason).filter((reason) => !seen.has(reason)),
+    `${path}: eskimiş istisna (KNOWN'dan sil)`,
+  ).toEqual([]);
+}
+
 test.describe('metin sığar', () => {
   // Sayfalar bağımsız: işçilere ve CI parçalarına tek tek dağılır.
   test.describe.configure({ mode: 'parallel' });
@@ -109,25 +146,13 @@ test.describe('metin sığar', () => {
           cookie: session ? `__Host-koro_session=${session}` : SESSION,
         });
       }
-      await page.setViewportSize({ width: 1280, height: 900 });
-      await openPage(page, fillPattern(pattern, routeParam));
-      const known = KNOWN.filter((entry) => entry.pattern === pattern);
-      const seen = new Set<string>();
-      const issues: (FitIssue & { width: number })[] = [];
-      for (const width of widthsOf(pattern)) {
-        await page.setViewportSize({ width, height: width < 768 ? 844 : 900 });
-        await settle(page);
-        for (const issue of await page.evaluate(measureTextFit)) {
-          const match = known.find((entry) => entry.text.test(issue.text));
-          if (match) seen.add(match.reason);
-          else issues.push({ width, ...issue });
-        }
-      }
-      expect(issues, `${pattern}: bölünen ya da taşan metin`).toEqual([]);
-      expect(
-        known.map((entry) => entry.reason).filter((reason) => !seen.has(reason)),
-        `${pattern}: eskimiş istisna (KNOWN'dan sil)`,
-      ).toEqual([]);
+      await measure(page, fillPattern(pattern, routeParam), pattern);
+    });
+  }
+  for (const { name, path } of VIEWS) {
+    test(name, async ({ page, context }) => {
+      await context.setExtraHTTPHeaders({ cookie: SESSION });
+      await measure(page, path);
     });
   }
 });
