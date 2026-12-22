@@ -104,11 +104,14 @@ export function ReportAction({
 export function ReportForm({
   target,
   title,
+  note,
   onDone,
   onCancel,
 }: {
   target: Target;
   title: string;
+  /** Kimin ne göreceği; verilmezse hedef türünün metni (`COPY`). */
+  note?: string;
   onDone: (outcome: ReportOutcome) => void;
   onCancel: () => void;
 }) {
@@ -122,7 +125,9 @@ export function ReportForm({
       <p id={titleId} tabIndex={-1} ref={focusOnMount} className="font-medium">
         {title}
       </p>
-      <p className="text-sm text-muted-foreground">{t(COPY[target.target_type].anonymity)}</p>
+      <p className="text-sm text-muted-foreground">
+        {note ?? t(COPY[target.target_type].anonymity)}
+      </p>
       <ApiForm
         id={id}
         form={form}

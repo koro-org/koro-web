@@ -30,6 +30,8 @@ export type PanelNavCount = {
   value: number;
   /** Eşik aşıldı: sayaç `destructive` renginde (07 §3.4). */
   alert?: boolean;
+  /** Sayının ne saydığı; yalnız ekran okuyucuya ("3 talep seni bekliyor"). Verilmezse yalın sayı okunur. */
+  label?: string;
 };
 
 export type PanelNavItem = PanelNavLink & {

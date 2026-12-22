@@ -1,19 +1,31 @@
 'use client';
 
-import { InfoIcon } from 'lucide-react';
+import { BanIcon, FlagIcon, InfoIcon, MoreHorizontalIcon } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { ActionButton } from '@/components/actions/action-button';
 import { fieldId } from '@/components/forms/api-form';
 import { OnayPenceresi } from '@/components/koro/panel/onay';
 import { baglantiClassName, ikincilClassName } from '@/components/koro/panel/sayfa';
 import { buttonVariants } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { paginationClassName } from '@/components/ui/pagination';
+import { toast } from '@/components/ui/toast';
 import { composerId, MessageComposer } from '@/features/conversations/components/message-composer';
 import { displayText, mergeMessages, POLL_MS, shortDay } from '@/features/conversations/model';
 import { eventPath, orgPath } from '@/features/public/paths';
 import { Link, useRouter } from '@/i18n/navigation';
-import { withdrawClubInquiry } from '@/lib/api/generated/endpoints/messaging/messaging';
+import {
+  blockClubInquiryCompany,
+  unblockClubInquiryCompany,
+  withdrawClubInquiry,
+} from '@/lib/api/generated/endpoints/messaging/messaging';
 import type {
   ClubInquiryDTO,
   ClubInquiryMessageDTO,
@@ -27,16 +39,18 @@ import { orgPanelPaths } from '@/lib/routes';
 import { usePageVisible } from '@/lib/use-page-visible';
 import { cn } from '@/lib/utils';
 
-import { inquiryApi, type InquirySurface, sideOf } from '../api';
-import { counterpart, INQUIRY_MESSAGE_PAGE_SIZE, isActive, isWaiting } from '../model';
+import { type InquiryApi, inquiryApi, type InquirySurface, sideOf } from '../api';
+import { counterpart, INQUIRY_MESSAGE_PAGE_SIZE, isActive, isOngoing, isWaiting } from '../model';
 import { AnswerForm } from './answer-form';
 import { InquiryChip } from './inquiry-chip';
+import { InquiryReportDialog } from './inquiry-report';
 
 /**
  * Bir talep ve iki kurumun yazışması (WEB-189; BE-289). Şirket ve kulüp/üniversite aynı ekranı görür: başlıkta konu, karşı
  * kurum, etkinlik ve durum; altında durumun ne anlama geldiği; mesajlar eskiden yeniye; en altta sıradaki iş (şirket:
  * yazma kutusu ve "Geri çek"; kulüp: önce yanıt, kabulden sonra yazma kutusu). Mesajın yazanı yalnız kurum adıyla
- * yazılır, kişi yok. Canlı sinyal yok: açık talepte sekme görünürken `POLL_MS`'de bir yeniden okunur.
+ * yazılır, kişi yok. Süren yazışmayı iki taraf da bitirebilir (geri alınamaz); menüde şikâyet, kulüp ve üniversitede
+ * şirketten talep almayı kapatma var (WEB-203). Şirkete kapatıldığı hiçbir yerde yazılmaz. Canlı sinyal yok: açık talepte sekme görünürken `POLL_MS`'de bir yeniden okunur.
  *
  * Odak: kabulden sonra yazma alanına; bölümü kaldıran öteki sonuçlarda (ret, geri çekme, mesaj hakkı bitmesi) konu
  * başlığına gider. Durum açıklaması canlı bölgedir (`role="status"`), sonucu o söyler.
@@ -68,7 +82,7 @@ export function InquiryThread({
   const version = useRef(0);
   const id = inquiry.club_inquiry_id;
   const other = counterpart(inquiry, side);
-  const active = isActive(inquiry.status);
+  const active = isActive(inquiry);
 
   const messagesRef = useRef(messages);
   useEffect(() => {
@@ -111,12 +125,16 @@ export function InquiryThread({
     target.focus();
   }, [id, inquiry]);
 
-  /** Eylemin sonucu: yeni hâl hemen çizilir, mesajlar ve liste arkadan yenilenir. */
-  const settle = (next: ClubInquiryDTO, focus?: 'composer' | 'heading') => {
+  /** Talep, liste ve menüdeki sayı yeniden okunur. */
+  const reload = (focus?: 'composer' | 'heading') => {
     focusNext.current = focus;
-    setInquiry(next);
     void refresh();
     router.refresh();
+  };
+  /** Eylemin sonucu: yeni hâl hemen çizilir, gerisi arkadan yenilenir. */
+  const settle = (next: ClubInquiryDTO, focus?: 'composer' | 'heading') => {
+    setInquiry(next);
+    reload(focus);
   };
   /** Talep başka yerde değişmiş: güncel hâli okunur, kalkan bölümün odağı başlığa gider. */
   const stale = () => {
@@ -140,6 +158,10 @@ export function InquiryThread({
     }
   };
 
+  // Son sözü karşı taraf söylediyse açmak onu okunmuş yaptı (Go). Yanıt bekleyen talep okununca kulübün sayısı düşmez.
+  const countChanged =
+    first.messages[0]?.sender_side !== side &&
+    !(side === 'host' && isWaiting(first.inquiry.status));
   const waiting = isWaiting(inquiry.status);
   const spent = side === 'company' && inquiry.remaining_unanswered === 0;
   return (
@@ -166,8 +188,41 @@ export function InquiryThread({
             onDone={(next) => settle(next, 'heading')}
           />
         ) : null}
+        {isOngoing(inquiry) ? (
+          <OnayPenceresi
+            trigger={t('end')}
+            title={t('endTitle')}
+            body={t('endBody', { name: other.name })}
+            confirm={t('end')}
+            cancel={t('cancel')}
+            run={async () => {
+              try {
+                return await api.end(id);
+              } catch (error) {
+                if (error instanceof ApiError && error.code === 'messaging.invalid_state') stale();
+                throw error;
+              }
+            }}
+            onDone={(next) => settle(next, 'heading')}
+          />
+        ) : null}
+        <ThreadMenu
+          surface={surface}
+          api={api}
+          inquiry={inquiry}
+          messages={messages.filter((m) => m.sender_side !== side)}
+          onBlocked={() => reload()}
+        />
       </Header>
       <StatusNote surface={surface} inquiry={inquiry} />
+      {countChanged ? <RefreshMenuCount /> : null}
+      {side === 'host' && inquiry.company_blocked ? (
+        <BlockedNote
+          orgId={surface.orgId}
+          company={inquiry.company}
+          onOpened={() => reload('heading')}
+        />
+      ) : null}
 
       <section aria-labelledby="talep-mesajlar" className="mb-0 flex flex-col gap-3">
         <h3 id="talep-mesajlar" className="sr-only">
@@ -267,6 +322,13 @@ export function InquiryThread({
   );
 }
 
+/** Menüdeki talep sayısı kabukta, önceki okumadan kalmadır: talep açılınca sayfa verisi bir kez yenilenir. */
+function RefreshMenuCount() {
+  const router = useRouter();
+  useEffect(() => router.refresh(), [router]);
+  return null;
+}
+
 function Header({
   surface,
   inquiry,
@@ -276,7 +338,7 @@ function Header({
   surface: InquirySurface;
   inquiry: ClubInquiryDTO;
   heading: React.RefObject<HTMLHeadingElement | null>;
-  /** Sağdaki eylem. */
+  /** Sağdaki eylemler. */
   children: ReactNode;
 }) {
   const t = useTranslations('clubInquiries');
@@ -313,7 +375,7 @@ function Header({
           ) : (
             <span className="font-semibold">{other.name}</span>
           )}
-          <InquiryChip status={inquiry.status} side={side} />
+          <InquiryChip inquiry={inquiry} side={side} />
         </p>
         <p className={cn(ikincilClassName, 'break-words')}>
           {t(`topics.${inquiry.topic}`)}
@@ -336,8 +398,85 @@ function Header({
           ) : null}
         </p>
       </div>
-      {children}
+      <div className="flex items-center gap-2">{children}</div>
     </div>
+  );
+}
+
+/**
+ * Seyrek işler (öğrenci konuşmasındaki menünün panel hâli): şikâyet ve kulüpte, üniversitede şirketten talep almayı
+ * kapatma. Şirkette karşı taraf henüz yazmadıysa yapılacak iş yok, düğme çizilmez.
+ */
+function ThreadMenu({
+  surface,
+  api,
+  inquiry,
+  messages,
+  onBlocked,
+}: {
+  surface: InquirySurface;
+  api: InquiryApi;
+  inquiry: ClubInquiryDTO;
+  /** Karşı tarafın mesajları. */
+  messages: ClubInquiryMessageDTO[];
+  onBlocked: () => void;
+}) {
+  const t = useTranslations('clubInquiries.thread');
+  const tReport = useTranslations('clubInquiries.report');
+  const button = useRef<HTMLButtonElement>(null);
+  const [reporting, setReporting] = useState(false);
+  const [blocking, setBlocking] = useState(false);
+  const side = sideOf(surface);
+  const { company } = inquiry;
+  if (side === 'company' && messages.length === 0) return null;
+  return (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          ref={button}
+          aria-label={t('menu')}
+          className={buttonVariants({ variant: 'ghost', size: 'icon' })}
+        >
+          <MoreHorizontalIcon aria-hidden="true" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="min-w-55">
+          <DropdownMenuItem className="min-h-11" onSelect={() => setReporting(true)}>
+            <FlagIcon aria-hidden="true" />
+            {tReport('title')}
+          </DropdownMenuItem>
+          {side === 'host' && !inquiry.company_blocked ? (
+            <DropdownMenuItem
+              variant="destructive"
+              className="min-h-11"
+              onSelect={() => setBlocking(true)}
+            >
+              <BanIcon aria-hidden="true" />
+              {t('block')}
+            </DropdownMenuItem>
+          ) : null}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <InquiryReportDialog
+        open={reporting}
+        onOpenChange={setReporting}
+        returnFocus={button}
+        api={api}
+        inquiryId={inquiry.club_inquiry_id}
+        side={side}
+        messages={messages}
+      />
+      {side === 'host' ? (
+        <OnayPenceresi
+          opened={{ open: blocking, onOpenChange: setBlocking, returnFocus: button }}
+          title={t('blockTitle', { name: company.name })}
+          body={t('blockBody')}
+          confirm={t('blockConfirm')}
+          cancel={t('cancel')}
+          run={async () => okData(await blockClubInquiryCompany(surface.orgId, company.org_id))}
+          onDone={onBlocked}
+        />
+      ) : null}
+    </>
   );
 }
 
@@ -350,12 +489,45 @@ function StatusNote({ surface, inquiry }: { surface: InquirySurface; inquiry: Cl
     <p role="status" className="m-0 flex items-start gap-2 panel-govde">
       <InfoIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
       <span>
-        {t(`${side}.${inquiry.status}`, {
-          name: counterpart(inquiry, side).name,
-          date: format.dateTime(new Date(inquiry.expires_at), { day: 'numeric', month: 'long' }),
-        })}
+        {t(
+          inquiry.ended_at
+            ? `${side}.ended.${inquiry.ended_by ?? 'host'}`
+            : `${side}.${inquiry.status}`,
+          {
+            name: counterpart(inquiry, side).name,
+            date: format.dateTime(new Date(inquiry.expires_at), { day: 'numeric', month: 'long' }),
+          },
+        )}
       </span>
     </p>
+  );
+}
+
+/** Şirketten talep alınmıyor (yalnız kulüp ve üniversitede); yeniden açmak onay istemez. */
+function BlockedNote({
+  orgId,
+  company,
+  onOpened,
+}: {
+  orgId: string;
+  company: ClubInquiryDTO['company'];
+  onOpened: () => void;
+}) {
+  const t = useTranslations('clubInquiries.thread');
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-muted px-4 py-3">
+      <p className="m-0 panel-govde">{t('blocked', { name: company.name })}</p>
+      <ActionButton
+        appearance={{ variant: 'outline', size: 'sm' }}
+        run={async () => okData(await unblockClubInquiryCompany(orgId, company.org_id))}
+        onDone={() => {
+          toast.success(t('unblocked', { name: company.name }));
+          onOpened();
+        }}
+      >
+        {t('unblock')}
+      </ActionButton>
+    </div>
   );
 }
 

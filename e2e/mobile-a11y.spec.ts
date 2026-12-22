@@ -40,7 +40,7 @@ import {
   UNIVERSITY_NO_MATCH,
   UNIVERSITY_RECORD,
 } from './fixtures';
-import { INQUIRIES_SESSION_VALUE } from './inquiries';
+import { INQUIRIES_SESSION_VALUE, INQUIRY_REPORT_ID } from './inquiries';
 import { EVENT_KEY, fillPattern, listRoutes, routeParam, SIGNED_OUT_GROUPS } from './routes';
 import { expect, SESSION, test } from './test';
 
@@ -179,8 +179,10 @@ const ROUTE_SESSIONS: Readonly<Record<string, string>> = {
       '/sirket/[org]/konusmalar/kulupler/[talep]',
       '/kulup/[org]/talepler',
       '/kulup/[org]/talepler/[talep]',
+      '/kulup/[org]/talepler/engellenenler',
       '/universite/[org]/talepler',
       '/universite/[org]/talepler/[talep]',
+      '/universite/[org]/talepler/engellenenler',
     ].map((pattern) => [pattern, INQUIRIES_SESSION_VALUE]),
   ),
 };
@@ -902,6 +904,21 @@ test.describe('oturumlu', () => {
     expect(reasons).toEqual([`UTF-8''${encodeURIComponent('Şikâyet incelemesi için gerekli')}`]);
     expect(page.url()).not.toContain('gerekli');
     await expectPageChecks(page, `${path} (mesajlar açık)`);
+  });
+
+  test('moderasyon (WEB-203): talep şikâyetinde iki kurum ve taraf, kişi yok', async ({ page }) => {
+    const M = tr.admin.moderation.reportedInquiry;
+    const path = `/admin/moderasyon/sikayetler/${INQUIRY_REPORT_ID}`;
+    await audit(page, path);
+    const section = page.getByRole('region', { name: M.title });
+    await section.getByLabel(tr.admin.breakGlass.reason).fill('Şikâyet incelemesi için gerekli');
+    await section.getByRole('button', { name: M.submit }).click();
+    await expect(
+      section.getByText(tr.admin.moderation.reportedMessages.reported, { exact: true }),
+    ).toBeVisible();
+    await expect(section.getByRole('link')).toHaveText(['Deneme Lojistik A.Ş.', 'Robotik Kulübü']);
+    expect(page.url()).not.toContain('gerekli');
+    await expectPageChecks(page, `${path} (talep açık)`);
   });
 
   test('moderasyon (WEB-068): kuruluş şikâyetinde kopya, güncel profil, saklanan logo', async ({

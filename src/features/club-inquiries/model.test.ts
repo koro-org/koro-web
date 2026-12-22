@@ -5,6 +5,7 @@ import { inquiry } from '@/test/fixtures/inquiry';
 import {
   answerFormSchema,
   currentInquiry,
+  hasAnswer,
   inquiryAccess,
   inquiryFormSchema,
   isActive,
@@ -14,7 +15,7 @@ import {
 describe('iş birliği talebi kuralları (WEB-189)', () => {
   it('kabul edilen talep de açıktır; yalnız gönderilen ve görülen yanıt bekler', () => {
     const statuses = ['sent', 'seen', 'accepted', 'declined', 'withdrawn', 'expired'] as const;
-    expect(statuses.filter(isActive)).toEqual(['sent', 'seen', 'accepted']);
+    expect(statuses.filter((status) => isActive({ status }))).toEqual(['sent', 'seen', 'accepted']);
     expect(statuses.filter(isWaiting)).toEqual(['sent', 'seen']);
   });
 
@@ -26,6 +27,23 @@ describe('iş birliği talebi kuralları (WEB-189)', () => {
     expect(currentInquiry([])).toBeUndefined();
     const plain = inquiry({ club_inquiry_id: 'c', event: undefined, status: 'expired' });
     expect(currentInquiry([accepted, plain], { withoutEvent: true })).toBe(plain);
+  });
+
+  it('bitirilen yazışma "kabul edildi" kalır ama açık değildir (WEB-203)', () => {
+    const ended = inquiry({ status: 'accepted', ended_at: '2026-12-21T09:00:00Z' });
+    expect(isActive(ended)).toBe(false);
+    const waiting = inquiry({ club_inquiry_id: 'b', status: 'seen' });
+    expect(currentInquiry([ended, waiting])).toBe(waiting);
+    expect(currentInquiry([ended])).toBe(ended);
+  });
+
+  it('"Yanıt geldi": kabul, ret ya da okunmamış mesaj (WEB-203)', () => {
+    const statuses = ['sent', 'seen', 'accepted', 'declined', 'withdrawn', 'expired'] as const;
+    expect(statuses.filter((status) => hasAnswer({ status, unread_count: 0 }))).toEqual([
+      'accepted',
+      'declined',
+    ]);
+    expect(hasAnswer({ status: 'seen', unread_count: 1 })).toBe(true);
   });
 
   it('yazabilme ipucu şirketin durumundan', () => {

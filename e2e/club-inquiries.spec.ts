@@ -7,6 +7,7 @@ import { CLUB_ID, COMPANY_ID, UNIVERSITY_ID } from './fixtures';
 import { MOCK_API_PORT } from './global-setup';
 import {
   ACCEPTED_SUBJECT,
+  BLOCKED_COMPANY,
   INQUIRIES_RESET_PATH,
   INQUIRIES_SESSION_VALUE,
   RECEIVED_SUBJECT,
@@ -87,6 +88,10 @@ test('kapalıyken giriş noktası yok, adresler bulunamadı verir', async ({ pag
   await expect(
     main.getByRole('heading', { name: tr.company.pipeline.inquiry.title.club }),
   ).toHaveCount(0);
+  await page.goto(`${COMPANY}/etkinlikler/takip`);
+  main = await loadedMain(page);
+  await expect(main.getByRole('link', { name: SEED })).toBeVisible();
+  await expect(main.getByText(T.write.answered)).toHaveCount(0);
 
   // Mesajlar: sekme şeridi yok; kulüp ve üniversitede "Talepler" yok.
   await page.goto(`${COMPANY}/konusmalar`);
@@ -99,7 +104,7 @@ test('kapalıyken giriş noktası yok, adresler bulunamadı verir', async ({ pag
     await loadedMain(page);
     const menu = page.getByRole('navigation', { name: tr.panel.nav, exact: true });
     await expect(menu.getByRole('link', { name: NAV.items.home, exact: true })).toBeVisible();
-    await expect(menu.getByRole('link', { name: NAV.items.inquiries, exact: true })).toHaveCount(0);
+    await expect(menu.getByRole('link', { name: NAV.items.inquiries })).toHaveCount(0);
   }
 
   for (const path of [
@@ -107,8 +112,10 @@ test('kapalıyken giriş noktası yok, adresler bulunamadı verir', async ({ pag
     `${COMPANY}/konusmalar/kulupler/${COMPANY_ID}`,
     `${CLUB}/talepler`,
     `${CLUB}/talepler/${CLUB_ID}`,
+    `${CLUB}/talepler/engellenenler`,
     `${UNIVERSITY}/talepler`,
     `${UNIVERSITY}/talepler/${UNIVERSITY_ID}`,
+    `${UNIVERSITY}/talepler/engellenenler`,
   ]) {
     await page.goto(path);
     main = await loadedMain(page);
@@ -177,7 +184,7 @@ test.describe('açıkken', () => {
     await expect(
       page
         .getByRole('navigation', { name: tr.panel.nav, exact: true })
-        .getByRole('link', { name: NAV.items.inquiries, exact: true }),
+        .getByRole('link', { name: NAV.items.inquiries }),
     ).toHaveAttribute('aria-current', 'page');
     await expect(main.getByText(RECEIVED_SUBJECT)).toBeVisible();
     await main.getByRole('link', { name: new RegExp(SUBJECT) }).click();
@@ -268,5 +275,150 @@ test.describe('açıkken', () => {
     await main.getByRole('link', { name: T.list.back }).click();
     await expect(main.getByRole('navigation', { name: T.list.title, exact: true })).toBeVisible();
     await expect(main.getByText(ACCEPTED_SUBJECT)).toBeVisible();
+  });
+
+  test('kulüp: süzgeç, menü sayısı, şikâyet, bitirme (WEB-203)', async ({ page }) => {
+    const menuLink = page
+      .getByRole('navigation', { name: tr.panel.nav, exact: true })
+      .getByRole('link', { name: NAV.items.inquiries });
+    await page.goto(`${CLUB}/talepler`);
+    let main = await loadedMain(page);
+    // Bir talep yanıt bekliyor; kabul edilmiş yazışmada kulübün okumadığı mesaj yok.
+    await expect(menuLink).toHaveAccessibleName(`${NAV.items.inquiries} 1 talep seni bekliyor`);
+
+    // Süzgeç adreste; talep açılınca ve geri dönünce korunur.
+    const filter = main.getByRole('navigation', { name: T.filter.label });
+    await filter.getByRole('link', { name: T.filter.closed, exact: true }).click();
+    await expect(main.getByText(T.filter.empty)).toBeVisible();
+    await auditEverywhere(page, 'süzgeç boş');
+    await filter.getByRole('link', { name: T.filter.waiting, exact: true }).click();
+    await expect(main.getByText(RECEIVED_SUBJECT)).toBeVisible();
+    await expect(main.getByText(ACCEPTED_SUBJECT)).toHaveCount(0);
+    await filter.getByRole('link', { name: T.filter.open, exact: true }).click();
+    await main.getByRole('link', { name: new RegExp(ACCEPTED_SUBJECT) }).click();
+    await expect(page.getByRole('heading', { level: 2, name: ACCEPTED_SUBJECT })).toBeVisible();
+    expect(new URL(page.url()).search).toBe('?durum=open');
+    main = page.getByRole('main');
+    await expect(filter.getByRole('link', { name: T.filter.open, exact: true })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+
+    // Şikâyet: talebin kendisi seçili gelir, karşı tarafa bildirilmediği yazar; klavyeyle.
+    const menu = main.getByRole('button', { name: T.thread.menu });
+    await menu.focus();
+    await page.keyboard.press('Enter');
+    await page.getByRole('menuitem', { name: T.report.title }).press('Enter');
+    const report = page.getByRole('dialog', { name: T.report.title });
+    await expect(report.getByText(T.report.note)).toBeVisible();
+    await expect(report.getByRole('radio', { name: new RegExp(T.report.whole) })).toBeChecked();
+    await auditEverywhere(page, 'şikâyet penceresi');
+    await report.getByRole('radio', { name: tr.feed.report.reasons.spam }).check();
+    await report.getByRole('button', { name: tr.feed.report.submit }).click();
+    await expect(page.getByText(tr.feed.report.created, { exact: true })).toBeVisible();
+    await expect(menu).toBeFocused();
+
+    // Bitirme: geri alınamaz, onay ister; sonra yazma kutusu yok, kimin bitirdiği yazar.
+    await main.getByRole('button', { name: T.thread.end }).click();
+    const end = page.getByRole('alertdialog', { name: T.thread.endTitle });
+    await expect(end.getByRole('button', { name: T.thread.cancel })).toBeFocused();
+    await end.getByRole('button', { name: T.thread.end }).click();
+    await expect(
+      main.getByRole('status').filter({ hasText: T.notes.host.ended.host }),
+    ).toBeVisible();
+    await expect(main.getByRole('heading', { level: 2, name: ACCEPTED_SUBJECT })).toBeFocused();
+    await expect(main.getByRole('textbox')).toHaveCount(0);
+    await auditEverywhere(page, 'biten yazışma');
+
+    // Şirket: "Bitti", kulübün adıyla; kayıt yeniden yazmaya izin verir.
+    await page.goto(`${COMPANY}/konusmalar/kulupler/${COMPANY_ID}`);
+    main = await loadedMain(page);
+    await expect(
+      main.getByRole('status').filter({ hasText: 'Robotik Kulübü yazışmayı bitirdi.' }),
+    ).toBeVisible();
+    await expect(main.getByRole('textbox')).toHaveCount(0);
+    await page.goto(`${COMPANY}/etkinlikler/takip/${COMPANY_ID}`);
+    main = await loadedMain(page);
+    const card = main.getByRole('region', { name: tr.company.pipeline.inquiry.title.club });
+    await expect(card.getByText(T.statuses.ended, { exact: true })).toBeVisible();
+    await expect(card.getByRole('button', { name: T.write.again })).toBeVisible();
+  });
+
+  test('kulüp bir şirketten talep almayı kapatır ve yeniden açar; şirkete söylenmez (WEB-203)', async ({
+    page,
+  }) => {
+    // Şirketin kabul edilmiş yazışması üzerinden kapatılır.
+    await page.goto(`${CLUB}/talepler/${COMPANY_ID}`);
+    let main = await loadedMain(page);
+    await main.getByRole('button', { name: T.thread.menu }).click();
+    await page.getByRole('menuitem', { name: T.thread.block }).click();
+    const confirm = page.getByRole('alertdialog');
+    await expect(confirm.getByText(T.thread.blockBody)).toBeVisible();
+    await auditEverywhere(page, 'kapatma onayı');
+    await confirm.getByRole('button', { name: T.thread.blockConfirm }).click();
+    await expect(main.getByRole('button', { name: T.thread.unblock })).toBeVisible();
+    await expect(main.getByRole('textbox')).toHaveCount(0);
+
+    // Şirket: olağan bir bitiş görür; yeni talebi nötr metinle geri çevrilir, engelden söz edilmez.
+    await page.goto(`${COMPANY}/konusmalar/kulupler/${COMPANY_ID}`);
+    main = await loadedMain(page);
+    await expect(
+      main.getByRole('status').filter({ hasText: 'Robotik Kulübü yazışmayı bitirdi.' }),
+    ).toBeVisible();
+    await expect(main).not.toContainText(/engel|talep almıyor/i);
+    await page.goto(`${COMPANY}/etkinlikler/takip/${COMPANY_ID}`);
+    main = await loadedMain(page);
+    const card = main.getByRole('region', { name: tr.company.pipeline.inquiry.title.club });
+    await card.getByRole('button', { name: T.write.again }).click();
+    await card.getByRole('combobox', { name: T.form.topic }).selectOption('other');
+    await card.getByRole('textbox', { name: T.form.subject, exact: true }).fill('Yeni bir teklif');
+    await card
+      .getByRole('textbox', { name: T.form.message, exact: true })
+      .fill('Merhaba, yeniden görüşmek isteriz.');
+    await card.getByRole('button', { name: T.form.submit }).click();
+    await expect(card.getByRole('alert')).toContainText(tr.errors.messaging.inquiry_not_taken);
+    await expect(card).not.toContainText(/engel/i);
+
+    // Kulübün listesi: yeniden açılan şirket kalkar, odak listede kalır.
+    await page.goto(`${CLUB}/talepler`);
+    main = await loadedMain(page);
+    await main.getByRole('link', { name: T.blocks.title }).click();
+    await expect(page.getByRole('heading', { level: 1, name: T.blocks.title })).toBeVisible();
+    main = page.getByRole('main');
+    const list = main.getByRole('list', { name: T.blocks.title });
+    await expect(list.getByRole('listitem')).toHaveCount(2);
+    await auditEverywhere(page, 'talep alınmayan şirketler');
+    await list
+      .getByRole('listitem')
+      .filter({ hasText: BLOCKED_COMPANY })
+      .getByRole('button', { name: T.thread.unblock })
+      .click();
+    await expect(list.getByRole('listitem')).toHaveCount(1);
+    await expect(list).toBeFocused();
+    await list.getByRole('button', { name: T.thread.unblock }).click();
+    await expect(main.getByText(T.blocks.empty)).toBeVisible();
+  });
+
+  test('takip panosu ve listesinde "Yanıt geldi", şirketin menü sayısı (WEB-203)', async ({
+    page,
+  }) => {
+    for (const path of ['takip', 'takip?gorunum=liste']) {
+      await page.goto(`${COMPANY}/etkinlikler/${path}`);
+      const main = await loadedMain(page);
+      await expect(main.getByText(T.write.answered, { exact: true })).toBeVisible();
+      await auditEverywhere(page, path);
+    }
+    const messages = page
+      .getByRole('navigation', { name: tr.panel.nav, exact: true })
+      .getByRole('link', { name: NAV.items.messages });
+    await expect(messages).toHaveAccessibleName(`${NAV.items.messages} 1 talepte yeni mesaj var`);
+    // Talebi açmak okunmuş yapar: sayı yenilemeden kalkar.
+    await page.goto(`${COMPANY}/konusmalar/kulupler`);
+    await page
+      .getByRole('main')
+      .getByRole('link', { name: new RegExp(ACCEPTED_SUBJECT) })
+      .click();
+    await expect(page.getByRole('heading', { level: 2, name: ACCEPTED_SUBJECT })).toBeVisible();
+    await expect(messages).toHaveAccessibleName(NAV.items.messages);
   });
 });

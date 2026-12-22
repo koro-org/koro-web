@@ -98,6 +98,33 @@ describe('Kulübe yaz (WEB-189)', () => {
     expect(onSent).not.toHaveBeenCalled();
   });
 
+  it('409 inquiry_not_taken: engelden ve tarihten söz etmeyen nötr metin (WEB-203)', async () => {
+    const { user } = draw([]);
+    await fill(user);
+    server.use(problem('post', PATH, { code: 'messaging.inquiry_not_taken', status: 409 }));
+    await submit(user);
+    const text = (await screen.findByRole('alert')).textContent!;
+    expect(text).toContain(tr.errors.messaging.inquiry_not_taken);
+    expect(text).not.toMatch(/engel|kapat|\d/i);
+  });
+
+  it('çağıranın verdiği talep (WEB-203): okunmaz; bitmişse "Bitti" ve "Yeniden yaz"', async () => {
+    const reads: string[] = [];
+    draw([], {
+      known: { club_inquiry_id: INQUIRY_ID, status: 'accepted', ended_at: '2026-12-21T09:00:00Z' },
+    });
+    server.use(
+      http.get(`*${PATH}`, ({ request }) => {
+        reads.push(request.url);
+        return HttpResponse.json({ items: [] });
+      }),
+    );
+    expect(screen.getByText(T.statuses.ended)).toBeTruthy();
+    expect(screen.getByRole('button', { name: T.write.again })).toBeTruthy();
+    expect(screen.getByRole('link', { name: T.write.open }).getAttribute('href')).toBe(HREF);
+    expect(reads).toEqual([]);
+  });
+
   it('günlük sınır (429): ne zaman yeniden gönderilebileceği yazar, düğme bekler', async () => {
     const { user } = draw([]);
     await fill(user);

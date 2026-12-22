@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useState, type ReactNode, type RefObject } from 'react';
 
 import { RetryAfterNote } from '@/components/forms/retry-after-note';
 import {
@@ -22,10 +22,12 @@ import { useKeyTranslator } from '@/lib/forms/use-api-form';
  * Onay penceresi (koro-design panel `onayDialog` → `AlertDialog`; WEB-114): başlık, kısa metin, "Vazgeç" birincilden
  * önce ve ilk odak (Radix `AlertDialogCancel`), Esc kapatır, odak açan düğmeye döner. Eylem `useApiAction` ile
  * (adım yükseltme, koşul kapısı, 429 bekleme, Go hata metni pencerede); başarıda pencere kapanır, `onDone` çalışır.
- * `tone="hata"` geri alınmaz eylem (kırmızı), `birincil` zararsız onay.
+ * `tone="hata"` geri alınmaz eylem (kırmızı), `birincil` zararsız onay. Menü öğesinden açılan pencerede `trigger`
+ * yerine `opened` verilir: açıklık çağıranda, kapanınca odak `returnFocus`'a (menü düğmesi) döner.
  */
 export function OnayPenceresi<T>({
   trigger,
+  opened,
   triggerAppearance = { variant: 'secondary', size: 'sm' },
   title,
   body,
@@ -37,7 +39,12 @@ export function OnayPenceresi<T>({
   children,
 }: {
   /** Açan düğmenin metni. */
-  trigger: ReactNode;
+  trigger?: ReactNode;
+  opened?: {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    returnFocus: RefObject<HTMLElement | null>;
+  };
   triggerAppearance?: ButtonVariants;
   title: ReactNode;
   body: ReactNode;
@@ -49,18 +56,31 @@ export function OnayPenceresi<T>({
   /** Pencere gövdesindeki ek içerik (ör. onay kutusu). */
   children?: ReactNode;
 }) {
-  const [open, setOpen] = useState(false);
+  const own = useState(false);
+  const [open, setOpen] = opened ? [opened.open, opened.onOpenChange] : own;
   const action = useApiAction();
   const { tk } = useKeyTranslator();
   const waitId = `onay-bekle-${confirm}`;
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
-      <AlertDialogTrigger asChild>
-        <button type="button" className={buttonVariants(triggerAppearance)}>
-          {trigger}
-        </button>
-      </AlertDialogTrigger>
-      <AlertDialogContent data-density="panel">
+      {opened ? null : (
+        <AlertDialogTrigger asChild>
+          <button type="button" className={buttonVariants(triggerAppearance)}>
+            {trigger}
+          </button>
+        </AlertDialogTrigger>
+      )}
+      <AlertDialogContent
+        data-density="panel"
+        {...(opened
+          ? {
+              onCloseAutoFocus: (event: Event) => {
+                event.preventDefault();
+                opened.returnFocus.current?.focus();
+              },
+            }
+          : {})}
+      >
         <AlertDialogHeader>
           <AlertDialogTitle className="panel-baslik-2">{title}</AlertDialogTitle>
           <AlertDialogDescription className="panel-govde">{body}</AlertDialogDescription>

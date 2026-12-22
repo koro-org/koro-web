@@ -2,7 +2,12 @@ import { z } from 'zod';
 
 import type { DurumTonu } from '@/components/koro/panel/panel-p2';
 import { UNSAFE_INPUT } from '@/features/conversations/model';
-import type { ClubInquiryDTO, OrgPublicDTO } from '@/lib/api/generated/model';
+import {
+  type ClubInquiryDTO,
+  ListSentClubInquiriesStatusGroup,
+  type OrgPublicDTO,
+  type PipelineInquiryDTO,
+} from '@/lib/api/generated/model';
 import {
   CreateClubInquiryBody,
   createClubInquiryBodyMessageMax,
@@ -19,6 +24,12 @@ import {
  */
 export type InquirySide = 'company' | 'host';
 export type InquiryStatus = ClubInquiryDTO['status'];
+/** Durumu belirleyen alanlar: bitmiş yazışma `accepted` kalır, `ended_at` ayırır (BE-292). */
+export type InquiryState = Pick<ClubInquiryDTO, 'status' | 'ended_at'>;
+
+/** Liste süzgeci (`status_group`): açık, yanıt bekleyen, kapalı. */
+export type InquiryGroup = ListSentClubInquiriesStatusGroup;
+export const INQUIRY_GROUPS = Object.values(ListSentClubInquiriesStatusGroup);
 
 /** Bir sayfadaki talep ve mesaj sayısı. */
 export const INQUIRY_PAGE_SIZE = 25;
@@ -49,8 +60,15 @@ export const INQUIRY_TONE: Record<InquirySide, Record<InquiryStatus, DurumTonu>>
 /** Yanıt bekleyen talep: kulüp yanıtlayabilir, şirket geri çekebilir. */
 export const isWaiting = (status: InquiryStatus) => status === 'sent' || status === 'seen';
 
-/** Açık talep (kabul edilmiş yazışma dahil): aynı etkinlik ya da kurum için ikincisi açılmaz (Go 409). */
-export const isActive = (status: InquiryStatus) => isWaiting(status) || status === 'accepted';
+/** Süren yazışma: kabul edilmiş ve iki taraftan biri bitirmemiş. */
+export const isOngoing = ({ status, ended_at }: InquiryState) => status === 'accepted' && !ended_at;
+
+/** Açık talep (süren yazışma dahil): aynı etkinlik ya da kurum için ikincisi açılmaz (Go 409). */
+export const isActive = (inquiry: InquiryState) => isWaiting(inquiry.status) || isOngoing(inquiry);
+
+/** Takip kaydında "Yanıt geldi" (BE-292): kurum yanıtladı ya da okunmamış mesajı var. */
+export const hasAnswer = (inquiry: Pick<PipelineInquiryDTO, 'status' | 'unread_count'>) =>
+  inquiry.status === 'accepted' || inquiry.status === 'declined' || inquiry.unread_count > 0;
 
 /** Yazılabilen kurum türleri (etkinliği düzenleyen kulüp ya da üniversite). */
 export const isInquiryHost = (kind: string): kind is 'club' | 'university' =>
@@ -71,7 +89,7 @@ export function currentInquiry(
   { withoutEvent = false }: { withoutEvent?: boolean } = {},
 ): ClubInquiryDTO | undefined {
   const own = withoutEvent ? items.filter((i) => !i.event) : items;
-  return own.find((i) => isActive(i.status)) ?? own[0];
+  return own.find(isActive) ?? own[0];
 }
 
 /**

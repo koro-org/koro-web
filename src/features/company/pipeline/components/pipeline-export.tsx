@@ -18,7 +18,7 @@ export const EXPORT_FALLBACK_NAME = 'koro-izlenenler.csv';
 
 /**
  * "Excel'e aktar (CSV)" (WEB-188; BE-287 `exportPipelineItems`): sayfadaki süzgeçlerle (sorumlu, sonraki adım, listede
- * aşama ve sıralama) şirketin izleme kayıtları CSV olarak iner; dosya adı sunucudan (`koro-takip-YYYY-MM-DD.csv`). Not
+ * aşama ve sıralama) şirketin izleme kayıtları CSV olarak iner; dosya adı sunucudan (`koro-izlenenler-YYYY-MM-DD.csv`). Not
  * metni dosyaya girmez (Go). 2000'den fazla kayıt → 422 `pipeline.export_too_large` ("süzgeci daraltın"); saatte 5
  * dışa aktarma sınırı → 429 (kibar ileti, `Retry-After` kadar düğme bekler). Toast yok: ileti düğmenin altında.
  */
