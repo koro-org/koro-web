@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { connection } from 'next/server';
 
+import { wholePage } from '@/components/shell/whole-page';
 import { publicPageMetadata } from '@/features/public/seo';
 import { SourcesPage } from '@/features/sources/components/sources-page';
 import { SOURCES_PATH } from '@/features/sources/view';
@@ -25,7 +26,9 @@ export async function generateMetadata({ params }: LocaleParams): Promise<Metada
  * yönlenir (`next.config.ts`). Metin taslaktır; ayardan yalnız iletişim adresi okunur
  * (`KORO_BOT_CONTACT`, WEB-153).
  */
-export default async function Page({ params }: LocaleParams) {
+async function Page({ params }: LocaleParams) {
   await initLocale(params);
   return <SourcesPage />;
 }
+
+export default wholePage(Page);

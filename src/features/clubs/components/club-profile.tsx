@@ -5,6 +5,7 @@ import { type ReactNode, Suspense } from 'react';
 import { BosDurum } from '@/components/koro/bos-durum';
 import type { EtkinlikKartiVerisi } from '@/components/koro/etkinlik-karti';
 import { SosyalBaglantilar } from '@/components/koro/sosyal-baglantilar';
+import { LateSection } from '@/components/shell/late-section';
 import { buttonVariants } from '@/components/ui/button';
 import { ClaimSheet } from '@/features/club-claims/components/claim-sheet';
 import { EventGrid } from '@/features/events/components/event-agenda';
@@ -73,9 +74,10 @@ export async function ClubProfile({
         {tab === 'about' ? (
           <ClubAbout club={club} />
         ) : (
-          <Suspense
+          <LateSection
+            order={1}
             fallback={
-              <section aria-labelledby="club-events">
+              <section aria-labelledby="club-events" data-gec-yedek="">
                 <h2 id="club-events" className={SECTION_TITLE}>
                   {t('upcoming')}
                 </h2>
@@ -88,12 +90,15 @@ export async function ClubProfile({
               load={events}
               posts={posts?.items.length ? <ClubPosts club={club} page={posts} /> : null}
             />
-          </Suspense>
+          </LateSection>
         )}
       </div>
 
       {org.suspended || club.claimed ? null : (
-        <p className="mt-14 mb-0 flex flex-wrap items-center gap-2 text-[15px] text-muted-foreground">
+        <p
+          data-gec-ardi=""
+          className="mt-14 mb-0 flex flex-wrap items-center gap-2 text-[15px] text-muted-foreground"
+        >
           {t('claimPrompt')}
           <Suspense fallback={null}>
             <ClaimAction club={club} />

@@ -317,7 +317,7 @@ describe('mimari', () => {
     expect(offenders.map(({ path }) => path)).toEqual([]);
   });
 
-  it('iskelet altındaki oturumlu sayfa tek parça gelir: guard…Page ya da wholePage (WEB-220)', () => {
+  it('iskelet altındaki sayfa tek parça gelir: guard…Page ya da wholePage (WEB-220, WEB-225)', () => {
     // Yoksa JavaScript'siz okurda geç gelen bağlantı ve satırlar gizli kalır (`components/shell/arrive-whole.tsx`).
     const under = (path: string, dirs: ReadonlySet<string>) => {
       for (let dir = dirname(path); dir !== '.'; dir = dirname(dir)) if (dirs.has(dir)) return true;
@@ -328,7 +328,7 @@ describe('mimari', () => {
     );
     const pages = files.filter(
       ({ path }) =>
-        /^app\/\[locale\]\/\((app|org|admin)\)\/.*\/page\.tsx$/.test(path) &&
+        /^app\/\[locale\]\/\((app|org|admin|public)\)\/.*\/page\.tsx$/.test(path) &&
         under(path, loadingDirs),
     );
     expect(pages.length).toBeGreaterThan(40);
@@ -337,6 +337,28 @@ describe('mimari', () => {
         !/\bguard\w*Page\(|^export default wholePage\(Page\);$|\bredirect\(/m.test(text),
     );
     expect(offenders.map(({ path }) => path)).toEqual([]);
+  });
+
+  it('genel sayfanın içerik bölümü `LateSection` ile gelir; düz `<Suspense>` yalnız bu deliklerde (WEB-225)', () => {
+    // Düz `<Suspense>`'in içeriği JavaScript'siz okurda görünmez, yedeği kalır. Oturuma göre değişen delikte istenen
+    // budur (WEB-151). Ötekiler: ana sayfanın sayacı (ek bilgi) ve kaynaklar sayfasındaki iletişim bağlantısı.
+    const PUBLIC =
+      /^(app\/\[locale\]\/\(public\)|features\/(clubs|companies|disclosure|events|feed|follows|home|imported-events|legal|products|public|registration|sources|universities))\//;
+    const plain = files.filter(
+      ({ path, text }) =>
+        PUBLIC.test(path) && /^\s*(\(?<Suspense|.*[>(]\s*<Suspense)\b/m.test(text),
+    );
+    expect(plain.map(({ path }) => path).sort()).toEqual([
+      'features/clubs/components/club-profile.tsx',
+      'features/feed/components/post-page-parts.tsx',
+      'features/feed/components/post-viewer-actions.tsx',
+      'features/follows/components/org-actions.tsx',
+      'features/home/components/home-page.tsx',
+      'features/public/components/public-header.tsx',
+      'features/registration/components/online-join.tsx',
+      'features/registration/components/registration-action.tsx',
+      'features/sources/components/sources-page.tsx',
+    ]);
   });
 
   it('iskeletin <main>’i aria-busy taşır: yüklenmiş sayfadan ayırt edilir (WEB-199)', () => {

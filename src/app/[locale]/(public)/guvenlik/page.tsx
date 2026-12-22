@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { connection } from 'next/server';
 
+import { wholePage } from '@/components/shell/whole-page';
 import { DisclosurePage } from '@/features/disclosure/components/disclosure-page';
 import { DISCLOSURE_PATH, disclosureView } from '@/features/disclosure/view';
 import { publicPageMetadata } from '@/features/public/seo';
@@ -27,8 +28,10 @@ export async function generateMetadata({ params }: LocaleParams): Promise<Metada
  * Sorumlu ifşa (WEB-079). İletişim adresi security.txt ile aynı ayardan (`KORO_SECURITY_CONTACT`), istek anında
  * okunur (tek imaj, çok ortam).
  */
-export default async function Page({ params }: LocaleParams) {
+async function Page({ params }: LocaleParams) {
   await initLocale(params);
   await connection();
   return <DisclosurePage view={disclosureView(serverEnv())} />;
 }
+
+export default wholePage(Page);

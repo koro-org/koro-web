@@ -62,14 +62,14 @@ export async function expectNoShift(page: Page, limit = 0.05) {
 
 /**
  * Yarış zamana bırakılmaz: adresinde ya da çerezinde `key` geçen `api` isteğinin Go yanıtı `run` bitene dek bekler
- * (`e2e/mock-api.ts` `hold`).
+ * (`e2e/mock-api.ts` `hold`). Anahtar verilebilir: adresinde kendi kimliği geçen sayfada o kimlik.
  */
 export async function whileHeld(
   page: Page,
   api: string,
   run: (key: string) => Promise<void>,
+  key = `bekle-${randomUUID()}`,
 ): Promise<void> {
-  const key = `bekle-${randomUUID()}`;
   const hold = `http://127.0.0.1:${MOCK_API_PORT}/__fixtures/hold/${key}`;
   expect((await page.request.put(`${hold}?path=${api}`)).status()).toBe(204);
   try {

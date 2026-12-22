@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server';
 import { notFound, unstable_rethrow } from 'next/navigation';
 
 import { compactQuery } from '@/components/koro/filter-query';
+import { wholePage } from '@/components/shell/whole-page';
 import { DahaFazla } from '@/features/public/components/daha-fazla';
 import { ListeFiltresi } from '@/features/public/components/liste-filtresi';
 import {
@@ -58,7 +59,7 @@ export async function generateMetadata(props: ListPageProps): Promise<Metadata> 
  * Ad sırası, imleçli okuma; süzgeçler Go'nun `city`/`type`'ı. Şehirler dizinden (en çok üniversitesi olan önce); dizin
  * okunamazsa yalnız şehir seçicisi düşer. Sonuç sayısı yalnız liste baştan sona okunduysa yazılır (yanıtta toplam yok).
  */
-export default async function Page(props: ListPageProps) {
+async function Page(props: ListPageProps) {
   const { cursor, search } = await readListPage(props);
   const q = readUniversitySearch(search[UNIVERSITY_SEARCH_PARAM]);
   const state = readUniversityFilters(search);
@@ -158,3 +159,5 @@ export default async function Page(props: ListPageProps) {
     </main>
   );
 }
+
+export default wholePage(Page);

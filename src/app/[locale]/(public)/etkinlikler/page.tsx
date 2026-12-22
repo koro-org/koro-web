@@ -1,7 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
-import { Suspense } from 'react';
 
+import { LateSection } from '@/components/shell/late-section';
 import { DATE_PARAM, type DatePreset, dayKey } from '@/components/koro/dates';
 import {
   AGENDA_TIME_ZONE,
@@ -40,7 +40,7 @@ export const generateMetadata = (props: ListPageProps) =>
  * Etkinlik keşfi (koro-design S1 `etkinlikler`; WEB-098 → WEB-109): başlık, üst çubuğun altına yapışan filtre çubuğu,
  * Koro etkinlikleri ve otomatik toplanan etkinlikler aynı kartla, 14 günlük tarih penceresinde gün gün (yapışkan gün
  * yaprağı). Filtre adreste (WEB-069 parametreleri + `tarih` çipi); "Daha fazla göster" pencereyi uzatır (`pencere`),
- * sayfa numarası yok. Liste kendi `<Suspense>` deliğinde: beklerken iskelet, Go hatasında bölüm hatası ("Tekrar dene").
+ * sayfa numarası yok. Liste kendi `<Suspense>` deliğinde (`LateSection`): beklerken iskelet, Go hatasında bölüm hatası ("Tekrar dene").
  * Gün ve "bugün" istek anında, Türkiye saatinde.
  */
 export default async function Page(props: ListPageProps) {
@@ -54,17 +54,18 @@ export default async function Page(props: ListPageProps) {
       <h1 className={cn(listeBaslikSinifi, 'mb-4 sm:mb-4')}>{t('listTitle')}</h1>
       <AramaKapsami current="events" query={filters.q} universityId={filters.university_id} />
       <EventFilterForm filters={filters} preset={preset} locale={locale} />
-      <Suspense
+      <LateSection
+        order={1}
         key={JSON.stringify([filters, preset, count])}
         fallback={
           // Ajandanın uzunluğu bilinmeden altlık çizilmez (`globals.css`, WEB-211).
-          <div data-uzunluk="belirsiz">
+          <div data-uzunluk="belirsiz" data-gec-yedek="">
             <SectionLoading count={8} label={t('loading')} />
           </div>
         }
       >
         <Agenda now={now} filters={filters} preset={preset} count={count} />
-      </Suspense>
+      </LateSection>
     </main>
   );
 }
