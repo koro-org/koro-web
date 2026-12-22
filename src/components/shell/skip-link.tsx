@@ -33,7 +33,7 @@ export function visibleMain(root: ParentNode = document): HTMLElement | null {
  * Odağı `main`'e taşır: sıralı gezinme oradan sürer, ekran okuyucu ana bölgeyi duyurur. Odaklanamıyorsa geçici
  * `tabindex="-1"` (odak çıkınca kaldırılır; fareyle tıklama `main`'i odak hedefi yapmasın).
  */
-export function focusMain(main: HTMLElement) {
+export function focusMain(main: HTMLElement, options?: FocusOptions) {
   if (!main.hasAttribute('tabindex')) {
     main.setAttribute('tabindex', '-1');
     main.setAttribute(SKIP_FOCUS_ATTR, '');
@@ -46,7 +46,7 @@ export function focusMain(main: HTMLElement) {
       { once: true },
     );
   }
-  main.focus();
+  main.focus(options);
 }
 
 /**

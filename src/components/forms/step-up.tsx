@@ -28,6 +28,7 @@ import { cn } from '@/lib/utils';
 
 import { focusOnMount } from './focus';
 import { lazyForm } from './lazy-form';
+import { focusedElement, type FocusPlace, focusPlace, returnFocus } from './return-focus';
 import type { StepUpFormProps } from './step-up-form';
 import { type RequestStepUp, StepUpContext } from './step-up-guard';
 
@@ -42,6 +43,9 @@ const MfaEnabledContext = createContext(true);
  * Oturumlu her sayfanın kabuğundadır; kod formu (zod, react-hook-form) bu yüzden pencere açılınca iner (WEB-214).
  * İnerken ve inemezse pencere kapatılabilir. Kapanmanın her yolu (Vazgeç, Kapat, Escape, sayfadan ayrılma) bekleyen
  * isteğe "doğrulanmadı" der; `true` yalnız `verifyMfa` başarılıysa döner.
+ *
+ * Kapanınca odak pencereyi açan öğeye döner (`return-focus.ts`, WEB-217); sayfadan ayrılırken (kurulum bağlantısı,
+ * sağlayıcının sökülmesi) dönmez, yeni sayfanın odağına karışılmaz.
  */
 export function StepUpProvider({
   mfaEnabled,
@@ -54,10 +58,13 @@ export function StepUpProvider({
   const enabled = mfaEnabled ?? inherited;
   const [open, setOpen] = useState(false);
   const pending = useRef<((verified: boolean) => void) | null>(null);
+  const place = useRef<FocusPlace | null>(null);
 
   const request = useCallback<RequestStepUp>(
-    () =>
+    (opener) =>
       new Promise<boolean>((resolve) => {
+        // Pencere zaten açıksa odak onun içindedir; ilk açanın yeri korunur.
+        if (!pending.current) place.current = focusPlace(opener ?? focusedElement());
         pending.current?.(false);
         pending.current = resolve;
         setOpen(true);
@@ -69,14 +76,30 @@ export function StepUpProvider({
     pending.current = null;
     setOpen(false);
   }, []);
-  useEffect(() => () => finish(false), [finish]);
+  const leave = useCallback(() => {
+    place.current = null;
+    finish(false);
+  }, [finish]);
+  useEffect(() => leave, [leave]);
 
   return (
     <StepUpContext.Provider value={request}>
       <MfaEnabledContext.Provider value={enabled}>
         <Dialog open={open} onOpenChange={(next) => (next ? undefined : finish(false))}>
-          <DialogContent className="max-w-md" onOpenAutoFocus={(event) => event.preventDefault()}>
-            {enabled ? <StepUpCode onDone={finish} /> : <StepUpSetup />}
+          <DialogContent
+            className="max-w-md"
+            onOpenAutoFocus={(event) => event.preventDefault()}
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              if (place.current) returnFocus(place.current);
+              place.current = null;
+            }}
+          >
+            {enabled ? (
+              <StepUpCode onDone={finish} />
+            ) : (
+              <StepUpSetup onStay={() => finish(false)} onLeave={leave} />
+            )}
           </DialogContent>
         </Dialog>
         {children}
@@ -131,7 +154,7 @@ function StepUpWaiting({ status, onDone }: StepUpFormProps & { status: ReactNode
 }
 
 /** Doğrulama uygulaması kurulu değil: kod sorulmaz (Go `verifyMfa` kabul etmez), sonraki adım kurulum. */
-function StepUpSetup() {
+function StepUpSetup({ onStay, onLeave }: { onStay: () => void; onLeave: () => void }) {
   const t = useTranslations('security.stepUp');
   return (
     <>
@@ -145,7 +168,12 @@ function StepUpSetup() {
         <DialogClose asChild>
           <Button variant="secondary">{t('cancel')}</Button>
         </DialogClose>
-        <Link href={SECURITY_PATH} className={buttonVariants()}>
+        <Link
+          href={SECURITY_PATH}
+          className={buttonVariants()}
+          // Yeni sekmede açılınca çalışmaz, pencere kalır. Zaten güvenlik sayfasındaysa ayrılma yoktur.
+          onNavigate={() => (location.pathname.endsWith(SECURITY_PATH) ? onStay() : onLeave())}
+        >
           {t('setup')}
         </Link>
       </DialogFooter>

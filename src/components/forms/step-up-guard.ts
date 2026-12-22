@@ -5,6 +5,8 @@ import { createContext, useCallback, useContext } from 'react';
 import { useRouter } from '@/i18n/navigation';
 import { ApiError } from '@/lib/api/http';
 
+import { focusedElement } from './return-focus';
+
 /**
  * Go'nun cevabına göre ek doğrulama (03 §6.2; gerçek karar her istekte Go'da):
  *
@@ -23,13 +25,14 @@ import { ApiError } from '@/lib/api/http';
  * Kancalar pencereden ayrı modülde (WEB-213): takip düğmesi gibi formsuz eylemler doğrulama formunu (zod,
  * react-hook-form) genel sayfaya getirmesin.
  */
-export type RequestStepUp = () => Promise<boolean>;
+export type RequestStepUp = (opener?: HTMLElement | null) => Promise<boolean>;
 
 /** `StepUpProvider` (`step-up.tsx`) doldurur. */
 export const StepUpContext = createContext<RequestStepUp | null>(null);
 /**
  * Doğrulama penceresini doğrudan açar (`true` = oturum doğrulandı): istek dışında MFA isteyen ekran (ör. sunucu okuması
- * `authz.mfa_required` döndü; org paneli, WEB-010) sonrasında sayfayı yeniler. Sağlayıcı yoksa `null`.
+ * `authz.mfa_required` döndü; org paneli, WEB-010) sonrasında sayfayı yeniler. Sağlayıcı yoksa `null`. `opener`:
+ * pencere kapanınca odağın döneceği öğe; verilmezse çağrı anında odakta olan (WEB-217).
  */
 export function useRequestStepUp(): RequestStepUp | null {
   return useContext(StepUpContext);
@@ -43,11 +46,13 @@ export function useMfaStepUp() {
   const requestStepUp = useContext(StepUpContext);
   return useCallback(
     async <R>(run: () => Promise<R>): Promise<R> => {
+      // Yanıt gelene dek düğme odağı kaybedebilir (ör. `disabled` olur); açan öğe istekten önce alınır.
+      const opener = focusedElement();
       try {
         return await run();
       } catch (error) {
         const code = error instanceof ApiError ? error.code : undefined;
-        if (code === 'authz.mfa_required' && requestStepUp && (await requestStepUp())) {
+        if (code === 'authz.mfa_required' && requestStepUp && (await requestStepUp(opener))) {
           return run();
         }
         throw error;

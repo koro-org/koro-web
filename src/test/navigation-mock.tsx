@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import { vi } from 'vitest';
 
 /**
@@ -14,12 +14,14 @@ export const navigationMock = {
     href,
     children,
     prefetch: _prefetch,
+    onNavigate,
     ...rest
   }: {
     href: string | { pathname: string; query?: Record<string, string> };
     children: ReactNode;
     target?: string;
     prefetch?: boolean;
+    onNavigate?: () => void;
     rel?: string;
     className?: string;
     'aria-label'?: string;
@@ -31,7 +33,18 @@ export const navigationMock = {
         ? href
         : `${href.pathname}${href.query && Object.keys(href.query).length > 0 ? `?${new URLSearchParams(href.query).toString()}` : ''}`;
     return (
-      <a href={url} {...rest}>
+      <a
+        href={url}
+        {...rest}
+        {...(onNavigate
+          ? {
+              onClick: (event: MouseEvent) => {
+                event.preventDefault(); // jsdom gezinemez.
+                onNavigate();
+              },
+            }
+          : {})}
+      >
         {children}
       </a>
     );
