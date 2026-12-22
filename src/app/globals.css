@@ -1369,6 +1369,27 @@ main:not([style*='display: none']) ~ main {
 }
 
 /*
+ * Sırayla görünen bölümler (WEB-214; panel özeti). `data-sirali` kabında satır sayısı bilinmeyen bölüm
+ * (`data-uzunluk="belirsiz"`: `<Suspense>` yedeği) gelene dek altındaki kardeşler yerini korur ama çizilmez: içerik
+ * gelince aşağı kaymaz, doğru yerinde görünür. Altlık da bekler. Yavaş uç sayfayı kilitlemez: 2 sn sonra gelmemiş
+ * bölümün altı yine görünür. Gizli önceki sayfa sayılmaz, JS kapalıyken hepsi açıktır (yukarıdaki kural gibi).
+ */
+@media (scripting: enabled) {
+  [data-sirali] > :is([data-uzunluk='belirsiz'], :has([data-uzunluk='belirsiz'])) ~ *,
+  div:has(main[data-sirali]:not([style*='display: none']) [data-uzunluk='belirsiz']) + footer {
+    animation: koro-sirasini-bekle 0s 2s both;
+  }
+}
+@keyframes koro-sirasini-bekle {
+  from {
+    visibility: hidden;
+  }
+  to {
+    visibility: visible;
+  }
+}
+
+/*
  * Metin alanı olan süzgecin "Uygula" düğmesi (`SuzgecMetinGonder`, WEB-195): JS açıkken seçimler hemen uygulanır,
  * düğme yalnız uygulanacak metin varken görünür. Gizliyken de formun gönder düğmesidir (Enter) ve klavyeyle bulunur.
  * `scripting` sorgusunu tanımayan tarayıcıda hep görünür.

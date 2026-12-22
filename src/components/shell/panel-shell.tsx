@@ -50,7 +50,7 @@ import { Located, PanelNavContext } from './panel-section';
  * - Kök `data-density="panel"` (panel yoğunluğu). Yan menü `zemin-ton`, ana alan beyaz; gölge yok.
  * - < 1024 px yan menü yerine üst çubukta "Menü" düğmesi, menü soldan `Sheet`. Menü tek `<nav aria-label="Panel
  *   menüsü">`; etkin öğe `aria-current` (`page` sayfanın kendisi, `true` alt sayfası), vurgu rengi ve limon nokta.
- * - Daralma tercihi çerezde (`usePanelCollapsed`); daralınca adlar ekran okuyucuda kalır, üzerine gelince ipucu.
+ * - Daralma tercihi çerezde (`panel-menu.ts`; sunucu da okur, sayfa sonradan yana kaymaz); daralınca adlar ekran okuyucuda kalır, üzerine gelince ipucu.
  * - Öğenin sekmelerini kabuk çizmez: sekme sayfasında h1 bölümün adıdır ve şerit onun altındadır (`PanelBaslik` →
  *   `PanelSectionHeading`, gezinme verisi `PanelNavContext` ile). Dört panelde ve bütün hâllerde aynı (WEB-193).
  * - ⌘K / Ctrl+K komut paleti: menüdeki sayfalar (rol süzgeçli veri), `actions` ve `commandExtras` (ör. kayda git).
@@ -72,6 +72,8 @@ export type PanelShellProps = {
   actions?: readonly PanelCommandEntry[];
   /** Komut paletinin ek grupları (`CommandGroup`; arama metni `useCommandState` ile okunur). */
   commandExtras?: ReactNode;
+  /** İsteğin yan menü tercihi (`readPanelCollapsed`). */
+  collapsed?: boolean;
   children: ReactNode;
 };
 
@@ -83,10 +85,11 @@ export function PanelShell({
   banner,
   actions,
   commandExtras,
+  collapsed: initialCollapsed = false,
   children,
 }: PanelShellProps) {
   const t = useTranslations('panel');
-  const [collapsed, setCollapsed] = usePanelCollapsed();
+  const [collapsed, setCollapsed] = usePanelCollapsed(initialCollapsed);
   const [drawer, setDrawer] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   const [palette, setPalette] = useState(false);

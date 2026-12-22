@@ -2,6 +2,7 @@ import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 
 import { EnvBanner } from '@/components/shell/env-banner';
+import { readPanelCollapsed } from '@/components/shell/panel-menu-server';
 import { PanelShell } from '@/components/shell/panel-shell';
 import { PanelUserMenu } from '@/components/shell/panel-user-menu';
 import { SignedInGates } from '@/features/auth/components/signed-in-shell';
@@ -27,7 +28,7 @@ import { ListReturnProvider } from './list-return';
  */
 export async function AdminShell({ children }: { children: ReactNode }) {
   const ctx = await loadAdminContext();
-  const [me, t, tNav, tRoles, tCommon, tPanel, queues] = await Promise.all([
+  const [me, t, tNav, tRoles, tCommon, tPanel, queues, collapsed] = await Promise.all([
     getCurrentUser(),
     getTranslations('admin.shell'),
     getTranslations('admin'),
@@ -35,6 +36,7 @@ export async function AdminShell({ children }: { children: ReactNode }) {
     getTranslations('common'),
     getTranslations('panel'),
     ctx.roles.length > 0 ? settle(readQueues()) : null,
+    readPanelCollapsed(),
   ]);
   const { nav, actions } = adminPanelNav(ctx.roles, queues?.ok ? queues.value : null, tNav);
   const name = [me.first_name, me.last_name].filter(Boolean).join(' ');
@@ -42,6 +44,7 @@ export async function AdminShell({ children }: { children: ReactNode }) {
   return (
     <PanelShell
       nav={nav}
+      collapsed={collapsed}
       actions={actions}
       banner={
         <>

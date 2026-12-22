@@ -7,8 +7,9 @@ import { describe, expect, it } from 'vitest';
 /**
  * Mimari kuralların kaynak taraması (AGENTS.md "Mimari"):
  * - Next oturum cookie'sini okumaz/çözmez: oturum modülünü yalnız proxy (iyimser yönlendirme) ve sunucu istemcisi
- *   (Go'ya iletme) kullanır; `next/headers`'tan `cookies()` yok. Çerez başlığını bunlardan başka yalnız tema okuyucu
- *   (`features/theme/server.ts`, WEB-183) okur ve yalnız `koro_tema`'yı ayıklar.
+ *   (Go'ya iletme) kullanır; `next/headers`'tan `cookies()` yok. Çerez başlığını bunlardan başka yalnız iki görünüm
+ *   tercihinin okuyucusu okur: tema (`features/theme/server.ts`, WEB-183; yalnız `koro_tema`) ve panelin yan menüsü
+ *   (`components/shell/panel-menu-server.ts`, WEB-214; yalnız `koro_panel_menu`).
  * - Kişisel veri "use cache"e girmez: önbellek yönergesi taşıyan dosya kimlikli çağrı yapamaz.
  * - İmzalı kısa ömürlü görsel adresi (`logo_url`, `cover_url`) hiç okunmaz; görsel yalnız kalıcı public medya
  *   adresinden ve tek bileşenden (`PublicImage`, düz `<img>`; BE-120).
@@ -54,15 +55,22 @@ describe('mimari', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('istek çerez başlığını yalnız proxy, sunucu istemcisi ve tema okuyucu okur (WEB-183)', () => {
+  it('istek çerez başlığını yalnız proxy, sunucu istemcisi ve görünüm tercihleri okur (WEB-183, WEB-214)', () => {
     const offenders = files
       .filter(({ text }) => /\.get\(\s*['"]cookie['"]\s*\)/.test(text))
       .map(({ path }) => path)
       .sort();
-    expect(offenders).toEqual(['features/theme/server.ts', 'lib/api/server.ts', 'proxy.ts']);
+    expect(offenders).toEqual([
+      'components/shell/panel-menu-server.ts',
+      'features/theme/server.ts',
+      'lib/api/server.ts',
+      'proxy.ts',
+    ]);
     // Tema okuyucu çerez başlığını yalnız `parseThemeCookie`'ye verir (yalnız `koro_tema`).
     const theme = files.find(({ path }) => path === 'features/theme/server.ts')!.text;
     expect(theme).toContain("parseThemeCookie((await headers()).get('cookie'))");
+    const menu = files.find(({ path }) => path === 'components/shell/panel-menu-server.ts')!.text;
+    expect(menu).toContain("parsePanelMenuCookie((await headers()).get('cookie'))");
   });
 
   it('"use cache" yönergeli dosyalar kimlikli çağrı yapmaz', () => {

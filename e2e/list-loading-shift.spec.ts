@@ -1,8 +1,6 @@
-import { randomUUID } from 'node:crypto';
-
 import type { Page } from '@playwright/test';
 
-import { MOCK_API_PORT } from './global-setup';
+import { expectNoShift, firstPaint, recordShifts, whileHeld } from './layout-shift';
 import { expect, loadedMain, test } from './test';
 
 /**
@@ -39,71 +37,28 @@ const VIEWPORTS = [
   { width: 1280, height: 900 },
 ];
 
-type Shift = PerformanceEntry & {
-  value: number;
-  sources: { node: Node | null; previousRect: DOMRect; currentRect: DOMRect }[];
-};
-type Probe = Window & { __kayma: { value: number; sources: string[] }[] };
-
 const top = (page: Page, selector: string) =>
   page
     .locator(selector)
     .first()
     .evaluate((el) => el.getBoundingClientRect().top);
 
-/** Son yerleşimin çizilip kayma kaydının teslim edilmesi: iki kare. */
-const painted = (page: Page) =>
-  page.evaluate(
-    () =>
-      new Promise<void>((resolve) =>
-        requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve))),
-      ),
-  );
-
 for (const viewport of VIEWPORTS) {
   for (const { path, api, card, query } of LISTS) {
     test(`${path} yüklenirken kaymaz (${viewport.width} px)`, async ({ page }) => {
       await page.setViewportSize(viewport);
-      await page.addInitScript(() => {
-        const probe = window as unknown as Probe;
-        probe.__kayma = [];
-        new PerformanceObserver((list) => {
-          for (const { value, sources } of list.getEntries() as Shift[]) {
-            probe.__kayma.push({
-              value,
-              sources: sources.map(
-                ({ node, previousRect: from, currentRect: to }) =>
-                  `${node?.nodeName}: ${from.top}+${from.height} → ${to.top}+${to.height}`,
-              ),
-            });
-          }
-        }).observe({ type: 'layout-shift', buffered: true });
-      });
-
-      const key = `bekle-${randomUUID()}`;
-      const hold = `http://127.0.0.1:${MOCK_API_PORT}/__fixtures/hold/${key}`;
-      expect((await page.request.put(`${hold}?path=${api}`)).status()).toBe(204);
-      let skeletonTop: number;
-      try {
+      await recordShifts(page);
+      let skeletonTop = 0;
+      await whileHeld(page, api, async (key) => {
         await page.goto(`${path}?${query?.(key) ?? `sonraki=${key}`}`, { waitUntil: 'commit' });
         await expect(page.locator(SKELETON).first()).toBeVisible();
-        await page.waitForFunction(
-          () => performance.getEntriesByName('first-contentful-paint').length > 0,
-        );
-        await page.evaluate(() => document.fonts.ready);
-        await painted(page);
+        await firstPaint(page);
         skeletonTop = await top(page, SKELETON);
-      } finally {
-        await page.request.delete(hold);
-      }
+      });
       await expect(page.locator(SKELETON)).toHaveCount(0);
       await loadedMain(page);
       await expect(page.getByRole('contentinfo')).toBeVisible();
-      await painted(page);
-
-      const shifts = await page.evaluate(() => (window as unknown as Probe).__kayma);
-      const total = shifts.reduce((sum, { value }) => sum + value, 0);
-      expect(total, JSON.stringify(shifts, null, 1)).toBeLessThan(0.05);
+      await expectNoShift(page);
       if (card) {
         expect(
           Math.abs((await top(page, card)) - skeletonTop),

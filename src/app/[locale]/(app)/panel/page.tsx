@@ -16,7 +16,7 @@ export default async function Page({ params }: LocaleParams) {
     loadEduVerification(),
   ]);
   return (
-    <main id="main">
+    <main id="main" data-sirali>
       <h1>{t('title')}</h1>
       <Dashboard me={me} edu={edu} />
     </main>

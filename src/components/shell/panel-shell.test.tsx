@@ -1,11 +1,15 @@
 // @vitest-environment jsdom
 import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { NextIntlClientProvider } from 'next-intl';
 import type { ReactNode } from 'react';
+import { renderToString } from 'react-dom/server';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import tr from '@/messages/tr.json';
 import { renderWithProviders } from '@/test/render';
 
+import { panelMenuCookie, parsePanelMenuCookie } from './panel-menu';
 import type { PanelNav } from './panel-nav';
 
 const nav = vi.hoisted(() => ({
@@ -67,9 +71,10 @@ const NAV: PanelNav = {
   ],
 };
 
-function ui() {
+function ui(collapsed?: boolean) {
   return (
     <PanelShell
+      collapsed={collapsed}
       nav={NAV}
       brand={<span>Yönetim</span>}
       userMenu={<span>Ada</span>}
@@ -538,5 +543,33 @@ describe('PanelShell', () => {
       await user.click(screen.getByRole('button', { name: 'Menüyü genişlet' }));
     });
     expect(root.getAttribute('data-collapsed')).toBe('false');
+  });
+
+  it('sunucu menüyü isteğin çerezindeki genişlikte çizer (WEB-214)', () => {
+    const html = (collapsed: boolean) =>
+      renderToString(
+        <NextIntlClientProvider locale="tr" messages={tr} timeZone="Europe/Istanbul">
+          {ui(collapsed)}
+        </NextIntlClientProvider>,
+      );
+    expect(html(true)).toContain('data-collapsed="true"');
+    expect(html(false)).toContain('data-collapsed="false"');
+  });
+
+  it('tercih çerezi: yalnız kendi adı ve değeri okunur, geniş menü çerezi siler', () => {
+    expect(parsePanelMenuCookie('a=1; koro_panel_menu=dar; b=2')).toBe(true);
+    expect(parsePanelMenuCookie(panelMenuCookie(true).split(';')[0])).toBe(true);
+    for (const other of [
+      null,
+      undefined,
+      '',
+      'koro_panel_menu=',
+      'koro_panel_menu=darr',
+      'x_koro_panel_menu=dar',
+      'a=koro_panel_menu=dar',
+    ]) {
+      expect(parsePanelMenuCookie(other), String(other)).toBe(false);
+    }
+    expect(panelMenuCookie(false)).toContain('max-age=0');
   });
 });

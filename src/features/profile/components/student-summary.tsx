@@ -30,9 +30,13 @@ type CardFrame = {
   title: string;
   className?: string;
   more?: { href: string; label: string };
+  /** Satır sayısı henüz bilinmiyor (yükleniyor): altındaki kartlar bekler (`data-sirali`, globals.css). */
+  pending?: boolean;
 };
 
 const LIST_CLASS = 'mb-3 grid list-none gap-3 p-0';
+/** Geniş ekranda ilk kartın yanında durur, onun uzunluğunu beklemez. */
+const REQUESTS_CARD_CLASS = 'md:animate-none!';
 const PRIVACY_CARD_CLASS = 'md:col-span-2';
 
 function SummaryCard({
@@ -40,10 +44,15 @@ function SummaryCard({
   title,
   className,
   more,
+  pending,
   children,
 }: CardFrame & { children: ReactNode }) {
   return (
-    <SectionCard aria-labelledby={id} className={cn('min-w-0', className)}>
+    <SectionCard
+      aria-labelledby={id}
+      className={cn('min-w-0', className)}
+      data-uzunluk={pending ? 'belirsiz' : undefined}
+    >
       <h2 id={id}>{title}</h2>
       {children}
       {more ? (
@@ -125,6 +134,7 @@ async function PendingContactRequests() {
     <SummaryCard
       id="summary-requests"
       title={t('requestsTitle')}
+      className={REQUESTS_CARD_CLASS}
       more={{ href: MESSAGES_PATH, label: t('allRequests') }}
     >
       {result.failed ? (
@@ -193,21 +203,23 @@ async function PrivacyStatus({ isMinor }: { isMinor: boolean }) {
 /**
  * Öğrenci paneli özeti: yaklaşan kayıtlar, yanıt bekleyen iletişim talepleri, gizlilik durumu ve ilgili sayfalara
  * bağlantılar (var olan uçlar). Her kart kendi `<Suspense>` deliğinde ve kendi hatasını taşır: yavaş ya da düşen uç
- * öteki kartları ve paneli bekletmez, düşürmez. Kişisel veri: `fetchMine` (no-store), "use cache" yok.
+ * öteki kartları ve paneli bekletmez, düşürmez. Kartlar sırayla görünür (`data-sirali`, WEB-214): üsttekinin satır
+ * sayısı gelmeden alttaki çizilip sonra aşağı kaymaz; yavaş uç en çok 2 sn bekletir. Kişisel veri: `fetchMine`
+ * (no-store), "use cache" yok.
  */
 export async function StudentSummary({ isMinor }: { isMinor: boolean }) {
   const t = await getTranslations('profile.dashboard.summary');
   const loading = (title: string, id: string, className?: string) => (
-    <SummaryCard id={id} title={title} className={className}>
+    <SummaryCard id={id} title={title} className={className} pending>
       <Spinner label={t('loading')} />
     </SummaryCard>
   );
   return (
-    <div className="grid items-start gap-x-6 md:grid-cols-2">
+    <div data-sirali className="grid items-start gap-x-6 md:grid-cols-2">
       <Suspense fallback={loading(t('registrationsTitle'), 'summary-registrations')}>
         <UpcomingRegistrations />
       </Suspense>
-      <Suspense fallback={loading(t('requestsTitle'), 'summary-requests')}>
+      <Suspense fallback={loading(t('requestsTitle'), 'summary-requests', REQUESTS_CARD_CLASS)}>
         <PendingContactRequests />
       </Suspense>
       <Suspense fallback={loading(t('privacyTitle'), 'summary-privacy', PRIVACY_CARD_CLASS)}>

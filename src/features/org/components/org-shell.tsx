@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server';
 import { type ReactNode, Suspense } from 'react';
 
 import { EnvBanner } from '@/components/shell/env-banner';
+import { readPanelCollapsed } from '@/components/shell/panel-menu-server';
 import type { PanelNav, PanelNavItem } from '@/components/shell/panel-nav';
 import { PanelShell } from '@/components/shell/panel-shell';
 import { PanelUserMenu } from '@/components/shell/panel-user-menu';
@@ -42,8 +43,8 @@ const SWITCHER_KINDS: readonly PanelKind[] = ['club', 'company', 'university'];
  * yalnız yöneticide. Kulüp yöneticisinde de bekleyenler var (WEB-197). Yetki kararı yok.
  */
 export async function OrgShell({ ctx, children }: { ctx: OrgContext; children: ReactNode }) {
-  const [t, tNav, tRoles, tPanel, tBadge, me, memberships, commerce, inquiries] = await Promise.all(
-    [
+  const [t, tNav, tRoles, tPanel, tBadge, me, memberships, commerce, inquiries, collapsed] =
+    await Promise.all([
       getTranslations('org.shell'),
       getTranslations('org.nav'),
       getTranslations('org.roles'),
@@ -53,8 +54,8 @@ export async function OrgShell({ ctx, children }: { ctx: OrgContext; children: R
       loadSwitcherMemberships(),
       loadCommerceOpen(ctx),
       inquiryMenu(ctx),
-    ],
-  );
+      readPanelCollapsed(),
+    ]);
   const visible = orgNav(ctx.kind, ctx.role, ctx.paths, {
     commerce,
     inquiries: inquiries.open,
@@ -125,6 +126,7 @@ export async function OrgShell({ ctx, children }: { ctx: OrgContext; children: R
   return (
     <PanelShell
       nav={nav}
+      collapsed={collapsed}
       actions={actions}
       banner={
         <>
