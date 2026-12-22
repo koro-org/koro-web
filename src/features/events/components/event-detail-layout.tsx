@@ -97,14 +97,15 @@ export function EventDetailLayout({
                 </span>
               </p>
             ) : null}
-            <div className="flex items-start gap-4">
+            {/* 1024 px altında yaprak başlığın üstünde: başlık sütunun bütün enini alır, uzun kelime bölünmez (WEB-206). */}
+            <div className="flex flex-col items-start gap-4 lg:flex-row">
               <TakvimYapragi
                 date={date.startsAt}
                 timeZone={date.timeZone}
                 size="sm"
-                className="mt-2 lg:mt-1"
+                className="mt-2 lg:mt-0 xl:mt-1"
               />
-              <h1 className="m-0 min-w-0 text-[32px] leading-[38px] font-bold tracking-[-0.03em] text-balance break-words sm:text-5xl sm:leading-[52px] sm:tracking-[-0.035em]">
+              <h1 className="m-0 min-w-0 text-[32px] leading-[38px] font-bold tracking-[-0.03em] text-balance break-words xl:text-5xl xl:leading-[52px] xl:tracking-[-0.035em]">
                 {title}
               </h1>
             </div>

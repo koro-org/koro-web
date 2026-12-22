@@ -56,8 +56,8 @@ export default async function Page({ params }: OrgRouteParams<{ teklif: string }
       <main id="main">
         <PanelSayfa genis>
           <PanelBaslik
-            yardim={
-              <DurumCipi className="ml-2">
+            cip={
+              <DurumCipi>
                 {tCat.has(category as never) ? tCat(category as never) : category}
               </DurumCipi>
             }

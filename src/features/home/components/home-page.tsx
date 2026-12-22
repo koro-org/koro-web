@@ -379,7 +379,7 @@ async function Universities() {
               <span className="text-[15px] leading-5 font-bold tracking-[-0.01em]">
                 {university.shortName ?? university.name}
               </span>
-              <span className="text-[13px] leading-[18px] text-muted-foreground">
+              <span className="shrink-0 text-[13px] leading-[18px] text-muted-foreground">
                 {university.city}
               </span>
             </Link>
