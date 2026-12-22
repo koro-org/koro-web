@@ -9,7 +9,7 @@ import { type ButtonVariants, buttonVariants } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field';
 import { noticeVariants } from '@/components/ui/notice';
 import { useApiAction } from '@/lib/actions/use-api-action';
-import { useKeyTranslator } from '@/lib/forms/use-api-form';
+import { useKeyTranslator } from '@/lib/forms/key-translator';
 
 /**
  * Stilsiz eylem düğmesi (`useApiAction`). Geri alınamaz ya da sonucu ağır eylemde (`confirm`) ilk tık yerinde bir onay

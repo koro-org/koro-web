@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
  * - `createOrder` bütün `src/`'te yalnız sepetin sipariş bileşeninden, bir kez, gövdeye bağlı `Idempotency-Key` ile
  *   (tek kalemli ikinci bir satın alma yolu yok).
  * - Sepet durumu (model + depo) tutar taşımaz ve biçimlemez; adrese, yönlendiriciye, sekmeler arası kanala yazılmaz.
- *   Tarayıcı deposu yalnız `store.ts`'te ve yalnız `sessionStorage` (Q-30, WEB-028; kayıt şeması `store.test.ts`).
+ *   Tarayıcı deposu yalnız `state.ts`'te ve yalnız `sessionStorage` (Q-30, WEB-028; kayıt şeması `store.test.ts`).
  * - Sepet bileşenlerinde toplam yok: dizi toplama (`.reduce(`) ve adetle çarpma yok.
  * - Önizleme (WEB-025, BE-136): `quoteOrder` bütün `src/`'te yalnız `cart/quote.ts`'ten, bir kez, ham fonksiyonla
  *   (`NO_STORE` + iptal sinyali; TanStack önbelleği ve `Idempotency-Key` yok), bekleme süresinden sonra; önizleme de
@@ -34,7 +34,11 @@ const files = sources(src).map((path) => ({
 }));
 
 const CHECKOUT = 'features/purchases/components/cart-checkout.tsx';
-const STATE = ['features/purchases/cart/model.ts', 'features/purchases/cart/store.ts'];
+const STATE = [
+  'features/purchases/cart/model.ts',
+  'features/purchases/cart/state.ts',
+  'features/purchases/cart/store.ts',
+];
 const QUOTE = 'features/purchases/cart/quote.ts';
 const CART_UI = [
   CHECKOUT,
@@ -64,7 +68,7 @@ describe('sepet: para ve durum', () => {
     expect(code).toMatch(/onSuccess=\{\(result\) => \{\s*idempotency\.reset\(\);\s*clear\(\);/);
   });
 
-  it('sepet durumu tutar taşımaz, adrese yazılmaz; depo yalnız store.ts’te sessionStorage', () => {
+  it('sepet durumu tutar taşımaz, adrese yazılmaz; depo yalnız state.ts’te sessionStorage, tek yazım store.ts’te', () => {
     for (const path of STATE) {
       const code = file(path);
       expect(code, path).not.toMatch(/_amount|\bprice\b|formatMoney|@\/lib\/money/);
@@ -74,7 +78,8 @@ describe('sepet: para ve durum', () => {
     }
     expect(file(STATE[0]!)).not.toMatch(/sessionStorage/);
     // Depoya tek yazım yeri: şemadan geçen kayıt (`StoredCart`).
-    const store = file(STATE[1]!);
+    expect(file(STATE[1]!)).not.toMatch(/\.setItem\(/);
+    const store = file(STATE[2]!);
     expect(store.match(/\.setItem\(/g)).toHaveLength(1);
     expect(store).toMatch(/const record: StoredCart = \{/);
   });

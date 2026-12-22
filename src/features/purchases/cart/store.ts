@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { z } from 'zod';
 
-import type { IdempotencyAttempt, IdempotencyPersistence } from '@/lib/idempotency';
+import type { IdempotencyPersistence } from '@/lib/idempotency';
 
 import {
   type Cart,
@@ -14,13 +14,27 @@ import {
   removeLine,
   setLineQuantity,
 } from './model';
+import {
+  attempts,
+  carts,
+  clearAllCarts,
+  listeners,
+  loaded,
+  memory,
+  notify,
+  removeStored,
+  storage,
+  storageKey,
+  storedKeys,
+} from './state';
 
 /**
  * Sepetin durumu (WEB-023; Q-30, WEB-028): sekmenin belleğinde (modül düzeyinde, şirket kimliğine göre) ve aynı
- * sekmenin `sessionStorage`'ında. Sayfa yenilenince sepet geri gelir; sekme kapanınca tarayıcı siler, çıkışta
- * (`clearAll`, `LogoutButton`) ve başka şirketin paneline geçince (`useCart` → `activate`) bu modül siler.
+ * sekmenin oturum deposunda. Sayfa yenilenince sepet geri gelir; sekme kapanınca tarayıcı siler, çıkışta
+ * (`clearAll`, `LogoutButton`) ve başka şirketin paneline geçince (`useCart` → `activate`) bu modül siler. Bellek ve depo
+ * erişimi `state.ts`'te (WEB-211).
  *
- * Tarayıcı deposu yasağının (`features/security/secrets.test.ts`) **tek, adlandırılmış istisnası** bu modüldür ve
+ * Tarayıcı deposu yasağının (`features/security/secrets.test.ts`) **tek, adlandırılmış istisnası** `state.ts`'tir;
  * yazılan kaydın şeması sabittir (`store.test.ts`): `user_id` (sepetin sahibi, WEB-030), `lines[]` = yalnız
  * `offering_id`, `quantity` (kullanıcının yazdığı metin), `title` (katalogdaki teklif başlığı); tutar ve kişisel
  * veri yok. `attempt` = sonucu henüz onaylanmamış
@@ -33,8 +47,6 @@ import {
  * `user_id` taşır. Bellek tek kullanıcınındır: başka kullanıcı gelince (oturum düşüp aynı sekmede başkası girdi)
  * bellek boşalır, depodaki kaydı kullanıcısı tutmuyorsa okunmadan silinir. Aynı kullanıcı yeniden girince sepet kalır.
  */
-const STORAGE_PREFIX = 'koro.cart.v1.';
-const storageKey = (orgId: string) => `${STORAGE_PREFIX}${orgId}`;
 
 /** Depoya yazılan kaydın şeması (fazla alan → kayıt geçersiz). */
 export const storedCartSchema = z.strictObject({
@@ -61,49 +73,13 @@ export type StoredCart = z.infer<typeof storedCartSchema>;
 /** Sepetin sahibi: şirket + oturumdaki kullanıcı (`getMe.user_id`; sunucu bağlamından, `OrgContext.userId`). */
 export type CartOwner = { orgId: string; userId: string };
 
-const carts = new Map<string, Cart>();
-const attempts = new Map<string, IdempotencyAttempt>();
-/** Deposu bu sekmede bir kez okunmuş şirketler. */
-const loaded = new Set<string>();
-const listeners = new Set<() => void>();
-/** Belleğin sahibi kullanıcı (bu sekmede en son işlem yapan). */
-let currentUser: string | undefined;
-
 /** Kullanıcı değiştiyse önceki kullanıcının belleği silinir; depodaki kayıtlar okunurken denetlenir (`load`). */
 function own(userId: string): void {
-  if (currentUser === userId) return;
+  if (memory.user === userId) return;
   carts.clear();
   attempts.clear();
   loaded.clear();
-  currentUser = userId;
-}
-
-function storage(): Storage | undefined {
-  if (typeof window === 'undefined') return undefined;
-  try {
-    return window.sessionStorage;
-  } catch {
-    return undefined;
-  }
-}
-
-function storedKeys(store: Storage): string[] {
-  const keys: string[] = [];
-  for (let i = 0; i < store.length; i += 1) {
-    const key = store.key(i);
-    if (key?.startsWith(STORAGE_PREFIX)) keys.push(key);
-  }
-  return keys;
-}
-
-function removeStored(keys: (store: Storage) => string[]): void {
-  const store = storage();
-  if (!store) return;
-  try {
-    for (const key of keys(store)) store.removeItem(key);
-  } catch {
-    // Depo erişilemez: bellekteki durum yine silinir.
-  }
+  memory.user = userId;
 }
 
 /** Şirketin kaydını depodan belleğe bir kez alır (yalnız tarayıcıda). */
@@ -116,7 +92,7 @@ function load(orgId: string): void {
     const raw = store.getItem(storageKey(orgId));
     if (raw === null) return;
     const parsed = storedCartSchema.safeParse(JSON.parse(raw));
-    if (!parsed.success || parsed.data.user_id !== currentUser) {
+    if (!parsed.success || parsed.data.user_id !== memory.user) {
       store.removeItem(storageKey(orgId));
       return;
     }
@@ -143,12 +119,12 @@ function persist(orgId: string): void {
   if (!store) return;
   const cart = carts.get(orgId);
   try {
-    if (!cart || currentUser === undefined) {
+    if (!cart || memory.user === undefined) {
       store.removeItem(storageKey(orgId));
       return;
     }
     const record: StoredCart = {
-      user_id: currentUser,
+      user_id: memory.user,
       lines: cart.lines.map((l) => ({
         offering_id: l.offeringId,
         quantity: l.quantity,
@@ -161,10 +137,6 @@ function persist(orgId: string): void {
   } catch {
     // Kota ya da engelli depo: sepet yalnız bellekte.
   }
-}
-
-function notify(): void {
-  for (const listener of listeners) listener();
 }
 
 function subscribe(listener: () => void): () => void {
@@ -213,7 +185,7 @@ export const cartStore = {
   /** Başka şirketin paneline geçildi: öteki şirketlerin sepetleri (bellek + depo) silinir. */
   activate({ orgId, userId }: CartOwner): void {
     if (typeof window === 'undefined') return;
-    const switched = currentUser !== undefined && currentUser !== userId;
+    const switched = memory.user !== undefined && memory.user !== userId;
     own(userId);
     const others = [...new Set([...carts.keys(), ...attempts.keys()])].filter((id) => id !== orgId);
     removeStored((store) => storedKeys(store).filter((key) => key !== storageKey(orgId)));
@@ -225,14 +197,7 @@ export const cartStore = {
     if (switched || others.length > 0) notify();
   },
   /** Çıkış: bütün sepetler (bellek + depo) silinir. */
-  clearAll(): void {
-    removeStored(storedKeys);
-    carts.clear();
-    attempts.clear();
-    loaded.clear();
-    currentUser = undefined;
-    notify();
-  },
+  clearAll: clearAllCarts,
   /**
    * Sipariş denemesinin anahtarı sepetle birlikte saklanır (`useIdempotencyKeeper`): yenilemeden sonra aynı gövdeyle
    * yeniden deneme aynı anahtarı taşır. Sepet boşken saklanmaz.

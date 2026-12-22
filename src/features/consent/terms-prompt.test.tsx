@@ -162,6 +162,29 @@ describe('TermsPromptProvider + useApiAction (formsuz eylem)', () => {
     expect(run).toHaveBeenCalledTimes(1);
   });
 
+  it('form indirilemezse diyalog açılmaz, ilk hata gösterilir (WEB-211)', async () => {
+    useTermsBackend();
+    const { run } = gatedAction(Infinity);
+    vi.doMock('./terms-acceptance', () => {
+      throw new Error('parça indirilemedi');
+    });
+    try {
+      renderWithProviders(
+        <TermsPromptProvider>
+          <ActionButton run={run}>Kaydol</ActionButton>
+        </TermsPromptProvider>,
+      );
+      await userEvent.setup().click(screen.getByRole('button', { name: 'Kaydol' }));
+      expect((await screen.findByRole('alert')).textContent).toContain(
+        'Devam etmek için güncel kullanım koşullarını kabul etmelisin.',
+      );
+      expect(run).toHaveBeenCalledTimes(1);
+      expect(screen.queryByRole('heading', { name: PROMPT })).toBeNull();
+    } finally {
+      vi.doUnmock('./terms-acceptance');
+    }
+  });
+
   it('sağlayıcı yoksa hata olduğu gibi gösterilir (en)', async () => {
     const { run } = gatedAction(Infinity);
     renderWithProviders(<ActionButton run={run}>Join</ActionButton>, { locale: 'en' });

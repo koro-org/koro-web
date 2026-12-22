@@ -3,7 +3,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
-import { cartStore } from '@/features/purchases/cart/store';
+import { clearAllCarts } from '@/features/purchases/cart/state';
 import { forgetWebPush } from '@/features/web-push/client';
 
 /**
@@ -16,7 +16,7 @@ export function useClearSessionState(): () => void {
   const queryClient = useQueryClient();
   return useCallback(() => {
     queryClient.clear();
-    cartStore.clearAll();
+    clearAllCarts();
     void forgetWebPush().catch(() => {});
   }, [queryClient]);
 }

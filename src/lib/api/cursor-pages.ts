@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react';
 
-import { useKeyTranslator } from '@/lib/forms/use-api-form';
+import { useKeyTranslator } from '@/lib/forms/key-translator';
 
 import { okData } from './http';
 import { useReportProblem } from './problem-boundary';

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { NextIntlClientProvider } from 'next-intl';
 import type { ReactNode } from 'react';
 
 import { PageContainer } from '@/components/shell/page-container';
@@ -18,13 +19,13 @@ export const metadata: Metadata = { robots: { index: false, follow: false } };
 export default async function Layout({ children, params }: LocaleParams & { children: ReactNode }) {
   await initLocale(params);
   return (
-    <>
+    <NextIntlClientProvider>
       <SignedInSiteHeader />
       <PageContainer footer className="flex-1">
         <SignedInGates>{children}</SignedInGates>
       </PageContainer>
       <SiteFooter slogan={false} />
       <SiteBottomBarFor />
-    </>
+    </NextIntlClientProvider>
   );
 }

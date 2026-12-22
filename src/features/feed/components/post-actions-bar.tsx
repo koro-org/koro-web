@@ -27,7 +27,7 @@ import { useRouter } from '@/i18n/navigation';
 import type { ViewerDTO } from '@/lib/api/generated/model';
 import { ProblemAudienceProvider } from '@/lib/api/problem-audience';
 import { useApiAction } from '@/lib/actions/use-api-action';
-import { useKeyTranslator } from '@/lib/forms/use-api-form';
+import { useKeyTranslator } from '@/lib/forms/key-translator';
 import { cn } from '@/lib/utils';
 
 import { runMeAction } from '../../me/actions';

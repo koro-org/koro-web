@@ -5,7 +5,7 @@ import { HttpResponse, http } from 'msw';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { cartStore } from '@/features/purchases/cart/store';
+import * as cartState from '@/features/purchases/cart/state';
 import { getCreateCompanyResponseMock } from '@/lib/api/generated/endpoints/orgs/orgs.msw';
 import { problem, server } from '@/test/msw';
 import { pickOption } from '@/test/combobox';
@@ -126,7 +126,7 @@ describe('CompanyCreateForm (createCompany; WEB-036, Q-33)', () => {
   it('boş isteğe bağlı alanlar gönderilmez; Idempotency-Key taşır; başarıda oturum durumu silinir, yeniden giriş bağlantısı panele döner', async () => {
     const seen: Seen[] = [];
     server.use(createHandler(seen));
-    const clearAll = vi.spyOn(cartStore, 'clearAll');
+    const clearAll = vi.spyOn(cartState, 'clearAllCarts');
     const { client } = renderWithProviders(<CompanyCreateForm sectors={SECTORS} />);
     client.setQueryData(['/api/v1/me'], { user_id: 'u1' });
     const user = userEvent.setup();

@@ -9,7 +9,7 @@ import { getPathname } from '@/i18n/navigation';
 import { useDeleteCurrentSession } from '@/lib/api/generated/endpoints/identity/identity';
 import { ApiError } from '@/lib/api/http';
 import { problemMessageKey } from '@/lib/api/problems';
-import { useKeyTranslator } from '@/lib/forms/use-api-form';
+import { useKeyTranslator } from '@/lib/forms/key-translator';
 import { hardNavigate } from '@/lib/hard-navigate';
 import { LOGIN_PATH } from '@/lib/routes';
 

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { NextIntlClientProvider } from 'next-intl';
 import type { ReactNode } from 'react';
 
 import { initLocale, type LocaleParams } from '@/i18n/server';
@@ -13,5 +14,5 @@ export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 export default async function Layout({ children, params }: LocaleParams & { children: ReactNode }) {
   await initLocale(params);
-  return children;
+  return <NextIntlClientProvider>{children}</NextIntlClientProvider>;
 }

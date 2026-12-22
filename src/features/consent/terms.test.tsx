@@ -11,8 +11,9 @@ import { problem, recorder, server } from '@/test/msw';
 import { navigationMock } from '@/test/navigation-mock';
 import { renderWithProviders } from '@/test/render';
 
-import { isTermsNotCurrent, termsToAccept } from './terms';
+import { isTermsNotCurrent } from './terms';
 import { TermsAcceptance } from './terms-acceptance';
+import { termsToAccept } from './terms-status';
 
 vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation-mock')).navigationMock);
 

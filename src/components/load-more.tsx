@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl';
 
 import { buttonVariants } from '@/components/ui/button';
 import { paginationClassName } from '@/components/ui/pagination';
-import { useKeyTranslator } from '@/lib/forms/use-api-form';
+import { useKeyTranslator } from '@/lib/forms/key-translator';
 
 /** `useCursorPages` için "daha fazla göster" düğmesi + hata iletisi (sayfalama çubuğunda, WEB-048). */
 export function LoadMore({
