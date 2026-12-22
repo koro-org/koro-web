@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils';
 import { buttonVariants } from './button';
 import { useDensity } from './density';
 import { overlayClassName } from './dialog';
+import { OpenerFocus, useCloseAutoFocus } from './opener-focus';
 
 ensureStyleNonce();
 
@@ -21,10 +22,15 @@ ensureStyleNonce();
  * - Düğmeler ne olacağını söyler: "Kaydımı iptal et" / "Kaydım kalsın". "Evet/Hayır", "Tamam/İptal" yok.
  * - Yıkıcı eylem `AlertDialogAction variant="destructive"`. Odak açılışta vazgeçme düğmesindedir (Radix), Esc vazgeçer.
  * - `role="alertdialog"`, başlık ve açıklama bağlı. Dış tıklama pencereyi kapatmaz.
+ * - Kapanınca odak tetikleyiciye, yoksa pencereyi açan öğeye döner (`opener-focus.tsx`, WEB-219).
  * - Para adımlarının açık onay kutusu kuralı (`finance-architecture.test.ts`) bu pencereyle kalkmaz.
  */
 export function AlertDialog(props: ComponentProps<typeof AlertDialogPrimitive.Root>) {
-  return <AlertDialogPrimitive.Root data-slot="alert-dialog" {...props} />;
+  return (
+    <OpenerFocus open={props.open}>
+      <AlertDialogPrimitive.Root data-slot="alert-dialog" {...props} />
+    </OpenerFocus>
+  );
 }
 
 export function AlertDialogTrigger(props: ComponentProps<typeof AlertDialogPrimitive.Trigger>) {
@@ -50,9 +56,11 @@ export function AlertDialogOverlay({
 
 export function AlertDialogContent({
   className,
+  onCloseAutoFocus,
   ...props
 }: ComponentProps<typeof AlertDialogPrimitive.Content>) {
   const density = useDensity();
+  const closeAutoFocus = useCloseAutoFocus(onCloseAutoFocus);
   return (
     <AlertDialogPortal>
       <AlertDialogOverlay />
@@ -64,6 +72,7 @@ export function AlertDialogContent({
           className,
         )}
         {...props}
+        onCloseAutoFocus={closeAutoFocus}
       />
     </AlertDialogPortal>
   );

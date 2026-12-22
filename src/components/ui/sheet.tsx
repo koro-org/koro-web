@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils';
 
 import { useDensity } from './density';
 import { OverlayCloseButton, overlayClassName } from './dialog';
+import { OpenerFocus, useCloseAutoFocus } from './opener-focus';
 
 ensureStyleNonce();
 
@@ -18,10 +19,15 @@ ensureStyleNonce();
  *
  * - Başlık (`SheetTitle`) zorunlu. Karar düğmeleri `SheetFooter`'da, panelin altında sabit.
  * - Panel durumu adrese yazılacaksa yalnız kişisel olmayan kimlik (UUID); arama metni yazılmaz (gizlilik kuralı).
+ * - Kapanınca odak tetikleyiciye, yoksa pencereyi açan öğeye döner (`opener-focus.tsx`, WEB-219).
  * - İçerik `<body>`'ye taşınır (`<main>` dışında); içindeki form `ClientForm` kalıbıdır.
  */
 export function Sheet(props: ComponentProps<typeof SheetPrimitive.Root>) {
-  return <SheetPrimitive.Root data-slot="sheet" {...props} />;
+  return (
+    <OpenerFocus open={props.open}>
+      <SheetPrimitive.Root data-slot="sheet" {...props} />
+    </OpenerFocus>
+  );
 }
 
 export function SheetTrigger(props: ComponentProps<typeof SheetPrimitive.Trigger>) {
@@ -54,10 +60,12 @@ export function SheetContent({
   children,
   side,
   showCloseButton = true,
+  onCloseAutoFocus,
   ...props
 }: ComponentProps<typeof SheetPrimitive.Content> &
   VariantProps<typeof sheetVariants> & { showCloseButton?: boolean }) {
   const density = useDensity();
+  const closeAutoFocus = useCloseAutoFocus(onCloseAutoFocus);
   return (
     <SheetPrimitive.Portal>
       <SheetPrimitive.Overlay className={overlayClassName} />
@@ -66,6 +74,7 @@ export function SheetContent({
         data-density={density}
         className={cn(sheetVariants({ side }), className)}
         {...props}
+        onCloseAutoFocus={closeAutoFocus}
       >
         {children}
         {showCloseButton ? <OverlayCloseButton /> : null}

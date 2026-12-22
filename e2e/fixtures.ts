@@ -1003,7 +1003,15 @@ export const MATCH_SOURCES = [
 /** Eşleme süzgecini Go gibi uygular; süzgeç yoksa (Kaynaklar) sözleşmeden üretilen liste. */
 function matchSources(request: Request) {
   const refused = new URL(request.url).searchParams.get('club_match_refused');
-  if (!refused) return getAdminListIngestSourcesResponseMock();
+  if (!refused) {
+    // Üretilen kimlik UUID değildir; satırın bağlantısı (`?secili=<uuid>`) paneli açabilsin.
+    const list = getAdminListIngestSourcesResponseMock();
+    const items = list.items.map((source, i) => ({
+      ...source,
+      id: `0190a000-0000-7000-8000-0000000005${String(i).padStart(2, '0')}`,
+    }));
+    return { ...list, items };
+  }
   return { items: MATCH_SOURCES.filter((s) => String(!!s.club_match_refused) === refused) };
 }
 
@@ -1796,7 +1804,7 @@ const CONSENTS_TO_RENEW: MyConsentsDTO = {
   items: [],
 };
 
-const TERMS_NOTICE_ID = '0190a000-0000-7000-8000-0000000000e2';
+export const TERMS_NOTICE_ID = '0190a000-0000-7000-8000-0000000000e2';
 
 /** Kayıt formunun süzgeçsiz okuduğu metinler; yalnız görüntüde, `page.route` ile verilir (metin uydurma). */
 export const REGISTRATION_NOTICES = [
