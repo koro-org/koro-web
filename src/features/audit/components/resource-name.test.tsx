@@ -62,7 +62,7 @@ const ENTITIES: Record<string, string> = {
   feed: 'feed follow hide moderation_action mute org post reaction report review_queue save',
   files: 'file upload',
   identity:
-    'account edu_verification email email_change mfa mfa_recovery password phone platform_role session sms_mfa sms_reset user',
+    'account edu_verification email email_change mfa mfa_change mfa_recovery password phone platform_role session sms_mfa sms_reset user',
   ingest: 'imported_club imported_event instagram instagram_webhook quick_import source suggestion',
   kvkk: 'breach destruction_log dsr metrics retention_policy subprocessor',
   ledger: 'balance iban journal payable payout',

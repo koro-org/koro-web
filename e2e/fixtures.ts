@@ -27,6 +27,7 @@ import { getSearchDiscoveryMockHandler } from '@/lib/api/generated/endpoints/dis
 import { getQuoteOrderMockHandler } from '@/lib/api/generated/endpoints/orders/orders.msw';
 import {
   getGetMeMockHandler,
+  getAdminGetUserResponseMock,
   getGetMeResponseMock,
   getListMySessionsMockHandler,
   getVerifyPasswordResetSmsCodeMockHandler,
@@ -189,6 +190,14 @@ export const DPO_SESSION_VALUE = 'e2e-dpo';
 
 /** Yalnız bu oturumu açık okur (WEB-208): "diğer oturumların hepsini kapat" düğmesi yok. */
 export const SINGLE_SESSION_VALUE = 'e2e-tek-oturum';
+
+/** Yönetimdeki hesap özetinin ikinci adımları (WEB-221): kimlik, uygulama ve SMS adımının dört hâlinden birini seçer. */
+export const ADMIN_USER_STEPS = {
+  '0192f0a4-22a0-7000-8000-000000000001': { mfa_enabled: true, sms_mfa_enabled: false },
+  '0192f0a4-22a0-7000-8000-000000000002': { mfa_enabled: false, sms_mfa_enabled: true },
+  '0192f0a4-22a0-7000-8000-000000000003': { mfa_enabled: true, sms_mfa_enabled: true },
+  '0192f0a4-22a0-7000-8000-000000000004': { mfa_enabled: false, sms_mfa_enabled: false },
+} as const;
 
 const session = (n: number, current: boolean, device_label: string) => ({
   session_id: `0192f0a4-5e55-7000-8000-00000000000${n}`,
@@ -2160,6 +2169,23 @@ export const fixtureHandlers = [
         : MESSAGE_REPORT,
   ),
   getAdminGetReportedMessagesMockHandler(REPORTED_MESSAGES),
+  http.get('*/api/v1/admin/users/:userId', ({ params }) => {
+    const steps = ADMIN_USER_STEPS[params.userId as keyof typeof ADMIN_USER_STEPS];
+    return steps
+      ? HttpResponse.json(
+          getAdminGetUserResponseMock({
+            user_id: String(params.userId),
+            status: 'active',
+            suspended_at: undefined,
+            platform_roles: [],
+            memberships: [],
+            pending_action: undefined,
+            pending_actions: [],
+            ...steps,
+          }),
+        )
+      : undefined;
+  }),
   getListMySessionsMockHandler(({ request }) => ({
     items: hasSession(request, SINGLE_SESSION_VALUE) ? MY_SESSIONS.slice(0, 1) : MY_SESSIONS,
     next_cursor: undefined,
